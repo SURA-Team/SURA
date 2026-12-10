@@ -32,7 +32,8 @@ describe("LinkCard", () => {
 
     expect(iconNames).toEqual(expect.arrayContaining(["grid", "edit", "chevron-right"]));
     expect(renderer.root.findByType(StatusBadge).props.icon).toBe("edit");
-    expect(texts(renderer)).toEqual(["Setores", "Cargos de cada setor", "Pode editar", "24 setores"]);
+    // Rodapé: a contagem à esquerda e o selo à direita (VINC 02 e 03.1).
+    expect(texts(renderer)).toEqual(["Setores", "Cargos de cada setor", "24 setores", "Pode editar"]);
     expect(renderer.root.findByProps({ accessibilityRole: "button" }).props.accessibilityLabel).toBe(
       "Setores, Cargos de cada setor, Pode editar, 24 setores",
     );
@@ -44,5 +45,61 @@ describe("LinkCard", () => {
 
     expect(iconNames).toEqual(["chevron-right"]);
     expect(texts(renderer)).toEqual(["Setores", "Cargos de cada setor", "Ativo"]);
+  });
+});
+
+// SPEC-008: "+ Adicionar" no fim da lista do bloco (D5) e "Limpar seleção"
+// ao lado do contador (D4; DEC-033 q2).
+describe("LinkChecklist", () => {
+  const LinkChecklist = require("@/features/links/components/LinkChecklist").default;
+  const Button = require("@/components/ui/Button").default;
+  const { Text } = require("react-native");
+  const choices = [
+    { id: "a", name: "Copa" },
+    { id: "b", name: "Recepção" },
+  ];
+
+  function renderChecklist(props) {
+    let renderer;
+    act(() => {
+      renderer = create(
+        React.createElement(LinkChecklist, {
+          title: "Setores do tipo",
+          choices,
+          selectedIds: ["a"],
+          onToggle: () => {},
+          ...props,
+        }),
+      );
+    });
+    return renderer;
+  }
+
+  function clearButton(renderer) {
+    return renderer.root.findAllByType(Button).find((node) => node.props.label === "Limpar seleção");
+  }
+
+  it("mostra o rodapé depois das caixas de seleção", () => {
+    const renderer = renderChecklist({ footer: React.createElement(Text, null, "+ Adicionar setor") });
+    const labels = texts(renderer);
+
+    expect(labels.indexOf("+ Adicionar setor")).toBeGreaterThan(labels.indexOf("Recepção"));
+  });
+
+  it("mostra \"Limpar seleção\" ao lado do contador, desabilitado com 0 marcados", () => {
+    const onClear = jest.fn();
+    let renderer = renderChecklist({ onClear });
+
+    expect(texts(renderer)).toContain("1 de 2 selecionado");
+    expect(clearButton(renderer).props.disabled).toBe(false);
+    act(() => clearButton(renderer).props.onPress());
+    expect(onClear).toHaveBeenCalledTimes(1);
+
+    renderer = renderChecklist({ onClear, selectedIds: [] });
+    expect(clearButton(renderer).props.disabled).toBe(true);
+  });
+
+  it("não mostra \"Limpar seleção\" sem `onClear`", () => {
+    expect(clearButton(renderChecklist({}))).toBeUndefined();
   });
 });

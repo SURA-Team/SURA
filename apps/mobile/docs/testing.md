@@ -182,9 +182,12 @@ código fora do catálogo, repetido, `admin`, 503 e 403) e as chamadas reais.
 `updateJobTitleParent`: só o cargo superior muda, e o próprio cargo, o cargo
 inativo e o ciclo são recusados.
 
-`src/features/properties/__tests__/property-type-sectors-model.test.js` cobre os
-textos dos setores do tipo: o bloqueio com até 3 propriedades, as mensagens de
-400 e 403 e os pop-ups de alcance e de bloqueio.
+`src/features/links/__tests__/link-blocked-removal.test.js` cobre os textos das
+retiradas bloqueadas de Vínculos (VINC 12.1 e 12.2): o bloqueio com até 3
+propriedades, os cargos com os ocupantes, o complemento dos convites de
+`details.effects`, o filtro de "Ver colaboradores" e as mensagens de 400, 403 e
+503. `created-item-handoff.test.js` e `selection-actions.test.js` cobrem a volta
+do item cadastrado e a barra de ação das seleções.
 
 `src/features/chat/__tests__/conversation-list.test.js` (SPEC-022, T046) abre a
 lista de conversas sobre o mock: o canal geral e o canal da propriedade
@@ -236,13 +239,14 @@ tipo de vínculo, a seleção, os textos do Conteúdo e Mensagens — Vínculos 
 montagem das permissões do perfil. `link-screens.test.js` abre as telas de
 Vínculos sobre o mock pelos critérios de aceite da TASK-ORG-018: o item do menu
 por permissão, os tipos com "Pode editar" ou "Só consulta", o aviso de
-administrador único, o aviso de alcance antes de gravar, a seleção vazia, as
-retiradas bloqueadas de setor e de cargo, o conflito (412) com "Recarregar", as
-seleções só para consulta, o `admin` fora dos cargos, o cargo sem perfil, o
-seletor de cargo superior sem o próprio cargo e sem os descendentes diretos e
-indiretos (TASK-ORG-067), o ciclo que surge depois de a tela carregar, o
-próprio cargo como superior, as duas gravações independentes de
-Cargos, o `admin` sem edição em Perfis e os escopos aceitos.
+administrador único, as seleções só para consulta, o `admin` fora dos cargos, o
+cargo sem perfil, o seletor de cargo superior sem o próprio cargo e sem os
+descendentes diretos e indiretos (TASK-ORG-067), o `admin` sem edição em Perfis
+e os escopos aceitos. Os cenários de aceite da SPEC-008 ficam em
+`link-property-type-sectors.test.js` (setores do tipo),
+`link-sector-job-titles.test.js` (lista de setores e cargos do setor),
+`link-job-title-parent.test.js` (lista de cargos e cargo superior) e
+`link-created-item.test.js` (o "Adicionar" e a volta com o item marcado).
 
 `src/features/users/__tests__/user-transfer-screen.test.js` abre o detalhe e a
 transferência de usuário sobre o mock (TASK-USER-018): o botão só com
@@ -443,17 +447,25 @@ Figma (Especificação de UX/UI — Vínculos, seção 7):
 - [ ] Com `admin`, a tela mostra os quatro tipos com "Pode editar" e, no topo, o
       aviso fixo "Só existe um administrador" (VINC 08); com `manager`, só
       Propriedades e Setores, com "Só consulta" (VINC 02.1).
-- [ ] Em Propriedades → Hotéis, marcar Qualidade e salvar pede "Alterar o tipo
-      Hotéis?" e, com "Aplicar a todas", mostra "Alterações salvas" (VINC 14 e
-      09.1).
-- [ ] Desmarcar Recepção e aplicar mostra "Não é possível remover", com até 3
-      propriedades nomeadas e "e mais N propriedades" (VINC 12.1).
+- [ ] Em Propriedades → Hotéis, marcar Qualidade mostra "Salvar alterações (1)"
+      na barra fixa; salvar pede "Esta troca vale para todo o tipo" e, com
+      "Salvar troca", mostra "Alterações salvas" (VINC 14 e 09.1).
+- [ ] Desmarcar Recepção e salvar mostra "Não é possível remover", com até 3
+      propriedades nomeadas, "e mais N propriedades", o complemento dos
+      convites, "Ver colaboradores" e "Entendi" (VINC 12.1).
+- [ ] "Limpar seleção" desmarca todos, e "+ Adicionar setor", no fim da lista,
+      abre o cadastro e volta com o setor novo marcado, sem gravar.
 - [ ] Desmarcar todos e salvar mostra "Selecione ao menos um setor para o
       tipo.", sem pop-up.
-- [ ] Numa sede, marcar Qualidade e aplicar mostra "Esta lista foi alterada" e
-      "Recarregar", que traz Qualidade marcada e diz o que mudou (VINC 11.1).
+- [ ] Numa sede, marcar Qualidade e salvar mostra "Esta lista foi alterada" e
+      "Recarregar e revisar", que traz Qualidade marcada e diz o que mudou
+      (VINC 11.1).
 - [ ] Em Setores → Recepção, desmarcar Recepcionista e salvar mostra "Não é
-      possível retirar o cargo" com as contagens (VINC 12.2).
+      possível retirar o cargo" com as contagens, "Ver colaboradores" e
+      "Entendi" (VINC 12.2).
+- [ ] Em Cargos → Concierge, a tela "Cargo superior — Concierge" mostra a
+      "Árvore de cargos" com a barra fixa e, abaixo, o bloco de perfis com
+      "Cancelar" e "Salvar perfil" (DEC-033 q3).
 - [ ] Em Cargos, o Agente de Reservas aparece "Sem perfil" e abre com o aviso
       de cargo sem perfil e "Salvar perfil" bloqueado; o "Perfil do cargo"
       aceita um único perfil.

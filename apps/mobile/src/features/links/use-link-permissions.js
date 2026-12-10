@@ -12,6 +12,10 @@ import { linkPermissionsOf } from "./link-permissions";
  * dependem do conteúdo dos papéis, e não da referência do `user`: a retomada
  * da sessão traz um `user` novo, e as seleções não podem recarregar e perder o
  * que a pessoa estava editando (revisão do sura-app#39).
+ *
+ * `sessionPermissions` são as permissões da sessão, sem o filtro de Vínculos:
+ * os botões que abrem cadastros fora de Vínculos as usam, como o de cargo
+ * (`canCreateJobTitle`, D13 da SPEC-008).
  */
 export default function useLinkPermissionsState() {
   const { user } = useAuth();
@@ -27,5 +31,5 @@ export default function useLinkPermissionsState() {
     [admin, state.permissions],
   );
 
-  return { ...state, permissions, serviceContext };
+  return { ...state, permissions, sessionPermissions: state.permissions, serviceContext };
 }

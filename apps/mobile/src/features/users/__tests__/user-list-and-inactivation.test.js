@@ -177,3 +177,28 @@ describe("apresentação", () => {
     );
   });
 });
+
+// SPEC-008 (D8): "Ver colaboradores" abre a lista filtrada pela rota.
+describe("userFiltersFromRouteParams", () => {
+  const { userFiltersFromRouteParams } = require("../user-list-model");
+
+  it("lê `propertyId`, `sectorId` e `jobTitleId` da rota e ignora o resto", () => {
+    expect(userFiltersFromRouteParams({ sectorId: "sector-recepcao", search: "x" })).toEqual({
+      ...EMPTY_USER_FILTERS,
+      sectorId: "sector-recepcao",
+    });
+    expect(userFiltersFromRouteParams({ jobTitleId: ["job-title-receptionist"], propertyId: " p1 " })).toEqual({
+      ...EMPTY_USER_FILTERS,
+      jobTitleId: "job-title-receptionist",
+      propertyId: "p1",
+    });
+    expect(userFiltersFromRouteParams({})).toEqual(EMPTY_USER_FILTERS);
+    expect(userFiltersFromRouteParams(undefined)).toEqual(EMPTY_USER_FILTERS);
+  });
+
+  it("vira o filtro do serviço", () => {
+    expect(toServiceFilters(userFiltersFromRouteParams({ jobTitleId: "job-title-concierge" }))).toEqual({
+      filters: { jobTitleId: "job-title-concierge" },
+    });
+  });
+});

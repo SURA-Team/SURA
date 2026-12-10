@@ -10,44 +10,67 @@ import StateCard from "@/components/ui/StateCard";
 import LinkChecklist from "@/features/links/components/LinkChecklist";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import SelectionActions from "@/features/links/components/SelectionActions";
-import { forbiddenDialog, savedDialog } from "@/features/links/link-dialogs";
+import {
+  BLOCKED_SECTOR_REMOVAL_TITLE,
+  EMPTY_SELECTION_MESSAGE,
+  collaboratorsFilterOf,
+  describeBlockedRemoval,
+  typeSectorsErrorMessage,
+} from "@/features/links/link-blocked-removal";
+import {
+  blockedRemovalWithCollaboratorsDialog,
+  forbiddenDialog,
+  savedDialog,
+  typeSectorsReachDialog,
+} from "@/features/links/link-dialogs";
 import {
   CONFLICT_TITLE,
   buildChoices,
   conflictDescription,
+  countSelectionChanges,
   describeListChanges,
   getPropertyTypeLinkLabel,
-  isSameSelection,
 } from "@/features/links/link-messages";
-import { listAllActiveSectors } from "@/features/links/link-loaders";
+import {
+  HANDOFF_KINDS,
+  startItemHandoff,
+  takeItemHandoff,
+} from "@/features/links/item-handoff";
 import useLeaveGuard from "@/features/links/use-leave-guard";
-import {
-  sectorRemovalBlockedDialog,
-  typeSectorsReachDialog,
-} from "@/features/properties/property-dialogs";
-import {
-  EMPTY_SELECTION_MESSAGE,
-  describeBlockedRemoval,
-  typeSectorsErrorMessage,
-} from "@/features/properties/property-type-sectors-model";
 import useLinkPermissionsState from "@/features/links/use-link-permissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import {
   getPropertyTypeSectors,
   replacePropertyTypeSectors,
 } from "@/services/sectors/sectors-service";
-import { colors } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 const PROPERTY_TYPES = ["hotel", "headquarters"];
 
 /**
+ * Lista completa de setores (VINC 15), que volta com os setores escolhidos
+ * marcados, sem gravar (DEC-045; D15). Os setores que já estão na seleção
+ * aparecem nela como "já vinculado".
+ */
+function openAddSectors(type, lockedIds) {
+  startItemHandoff(HANDOFF_KINDS.SECTORS_TO_ADD, { lockedIds });
+  router.push({ pathname: "/links/properties/add-sectors", params: { type } });
+}
+
+/**
  * Vínculos → Propriedades → setores do tipo (VINC 03.2 e estados, 09.1, 10.1,
  * 11.1, 12.1 e 14; seção 6.2 da Especificação de UX/UI — Vínculos; ADR-017).
- * Substitui a tela que ficava no detalhe da propriedade (TASK-ORG-012).
+ * É a fonte única da edição dos setores do tipo: a tela PROP 06.x não vale
+ * (FR-019 da SPEC-008; DOC-071 q5).
  *
- * Envia sempre a lista completa, depois do aviso de alcance e com o `ETag` da
- * leitura em `If-Match`. Com HTTP 412, nada foi salvo: a seleção fica na tela,
- * o aviso "Esta lista foi alterada" aparece, e "Salvar" vira "Recarregar".
+ * Mostra só os setores do tipo e os acrescentados pela lista completa, que o
+ * "+ Adicionar setor" abre (DEC-045; D14 e D15 da pesquisa da SPEC-008).
+ *
+ * Envia sempre a lista completa, depois do aviso de alcance (VINC 14) e com o
+ * `ETag` da leitura em `If-Match`. A barra fixa mostra "Salvar alterações (N)",
+ * com N mudanças em relação à lista carregada. Com HTTP 412, nada foi salvo: a
+ * seleção fica na tela, o aviso "Esta lista foi alterada" aparece, e o salvar
+ * vira "Recarregar e revisar".
  */
 export default function LinkPropertyTypeSectorsScreen() {
   const params = useLocalSearchParams();
@@ -62,7 +85,6 @@ export default function LinkPropertyTypeSectorsScreen() {
   const { roles } = serviceContext;
   const canRead = permissions.includes(PERMISSIONS.SECTORS_READ);
   const canEdit = permissions.includes(PERMISSIONS.PROPERTY_TYPE_SECTORS_UPDATE);
-  const canCreateSector = permissions.includes(PERMISSIONS.SECTORS_CREATE);
   const typeLabel = getPropertyTypeLinkLabel(type);
   const isKnownType = PROPERTY_TYPES.includes(type);
 
@@ -80,7 +102,8 @@ export default function LinkPropertyTypeSectorsScreen() {
   const hasLoaded = useRef(false);
 
   const savedIds = saved.sectors.map((sector) => sector.id);
-  const isDirty = canEdit && !isSameSelection(selectedIds, savedIds);
+  const changesCount = countSelectionChanges(savedIds, selectedIds);
+  const isDirty = canEdit && changesCount > 0;
 
   const { requestLeave } = useLeaveGuard({
     isDirty,
@@ -93,10 +116,10 @@ export default function LinkPropertyTypeSectorsScreen() {
 
     let isMounted = true;
 
-    Promise.all([listAllActiveSectors(), getPropertyTypeSectors(type)])
-      .then(([available, current]) => {
+    getPropertyTypeSectors(type)
+      .then((current) => {
         if (!isMounted) return;
-        setChoices(buildChoices({ available, current: current.sectors }));
+        setChoices(buildChoices({ current: current.sectors }));
         setSaved({ sectors: current.sectors, etag: current.etag });
         setSelectedIds(current.sectors.map((sector) => sector.id));
         setLoadState("ready");
@@ -111,22 +134,21 @@ export default function LinkPropertyTypeSectorsScreen() {
     };
   }, [canRead, isKnownType, permissionsLoaded, reloadKey, type]);
 
-  // Ao voltar do cadastro de setor ("+ Adicionar setor"), o setor novo passa a
-  // ser oferecido, sem desfazer a seleção em andamento.
+  // Ao voltar da lista completa ("Adicionar N setores"), os setores escolhidos
+  // entram na lista marcados, sem desfazer a seleção em andamento nem gravar
+  // nada (FR-018 da SPEC-008; DEC-045).
   useFocusEffect(
     useCallback(() => {
-      if (!hasLoaded.current) return undefined;
+      if (!hasLoaded.current) return;
 
-      let isMounted = true;
-      listAllActiveSectors()
-        .then((available) => {
-          if (isMounted) setChoices((current) => buildChoices({ available, current }));
-        })
-        .catch(() => {});
+      const picked = takeItemHandoff(HANDOFF_KINDS.SECTORS_TO_ADD);
+      if (!picked?.length) return;
 
-      return () => {
-        isMounted = false;
-      };
+      setChoices((current) => buildChoices({ available: picked, current }));
+      setSelectedIds((current) => [
+        ...current,
+        ...picked.map((sector) => sector.id).filter((id) => !current.includes(id)),
+      ]);
     }, []),
   );
 
@@ -150,7 +172,16 @@ export default function LinkPropertyTypeSectorsScreen() {
     );
   }
 
-  /** "Recarregar": a lista atual e o novo `ETag`; a pessoa refaz a seleção sobre ela. */
+  /** "Limpar seleção": desmarca todos, sem gravar (FR-005; DEC-033 q2). */
+  function clearSelection() {
+    clearFeedback();
+    setSelectedIds([]);
+  }
+
+  /**
+   * "Recarregar e revisar": a lista atual e o novo `ETag`; a pessoa refaz a
+   * seleção sobre ela. Os setores acrescentados e não gravados saem (D14).
+   */
   async function reloadAfterConflict() {
     const before = saved.sectors;
 
@@ -158,7 +189,7 @@ export default function LinkPropertyTypeSectorsScreen() {
       const latest = await getPropertyTypeSectors(type);
       setSaved({ sectors: latest.sectors, etag: latest.etag });
       setSelectedIds(latest.sectors.map((sector) => sector.id));
-      setChoices((current) => buildChoices({ available: current, current: latest.sectors }));
+      setChoices(buildChoices({ current: latest.sectors }));
       setIsConflict(false);
       setChangesNotice(describeListChanges(before, latest.sectors, "Setores"));
     } catch {
@@ -166,7 +197,7 @@ export default function LinkPropertyTypeSectorsScreen() {
     }
   }
 
-  async function applyToAll() {
+  async function saveToType() {
     setIsSaving(true);
     clearFeedback();
 
@@ -187,9 +218,19 @@ export default function LinkPropertyTypeSectorsScreen() {
       setDialog(savedDialog());
     } catch (error) {
       switch (error?.code) {
-        case "SECTOR_HAS_LINKED_USERS":
-          setDialog(sectorRemovalBlockedDialog(describeBlockedRemoval(error.details, typeLabel)));
+        case "SECTOR_HAS_LINKED_USERS": {
+          const filter = collaboratorsFilterOf(error.details);
+          setDialog(
+            blockedRemovalWithCollaboratorsDialog({
+              title: BLOCKED_SECTOR_REMOVAL_TITLE,
+              description: describeBlockedRemoval(error.details, typeLabel),
+              onShowCollaborators: filter
+                ? () => router.push({ pathname: "/users", params: filter })
+                : undefined,
+            }),
+          );
           return;
+        }
         // 428 chega quando a leitura não trouxe `ETag` (ADR-017): recarregar
         // também resolve.
         case "PRECONDITION_FAILED":
@@ -223,17 +264,23 @@ export default function LinkPropertyTypeSectorsScreen() {
       return;
     }
 
-    setDialog(typeSectorsReachDialog(typeLabel, applyToAll));
+    setDialog(typeSectorsReachDialog(typeLabel, saveToType));
   }
 
-  const addSectorButton = canCreateSector ? (
+  const openAddList = () => openAddSectors(type, choices.map((sector) => sector.id));
+
+  // VINC 03.2: botão de contorno no fim da lista do bloco (D5), que abre a
+  // lista completa (DEC-045).
+  const addSectorButton = canEdit ? (
     <Button
-      buttonStyle={BUTTON_STYLES.CLEAR}
+      buttonStyle={BUTTON_STYLES.OUTLINE}
       iconLeft="plus"
       iconSize={14}
       label="Adicionar setor"
-      onPress={() => router.push("/sectors/new")}
-      size={BUTTON_SIZES.SMALL}
+      onPress={openAddList}
+      size={BUTTON_SIZES.LARGE}
+      style={styles.addButton}
+      textStyle={styles.addButtonText}
     />
   ) : null;
 
@@ -262,19 +309,18 @@ export default function LinkPropertyTypeSectorsScreen() {
       return <LinkNoAccess access="a visualização de setores" />;
     }
 
-    if (!permissionsLoaded || loadState === "loading") return <LinkLoading entity="setores" />;
+    if (!permissionsLoaded || loadState === "loading") return <LinkLoading count={5} entity="setores" />;
 
     if (choices.length === 0) {
+      // Seleção vazia: texto da DEC-046 q3 (UX/UI, 2026-12-07).
       return (
         <StateCard
           action={
-            canCreateSector
-              ? { label: "Adicionar setor", onPress: () => router.push("/sectors/new"), primary: true }
-              : undefined
+            canEdit ? { label: "Adicionar setor", onPress: openAddList, primary: true } : undefined
           }
-          description={`Cadastre um setor para vincular ao tipo ${typeLabel}.`}
+          description={`Adicione os setores usados nas propriedades do tipo ${typeLabel}.`}
           icon="sector"
-          title="Nenhum setor disponível"
+          title="Nenhum setor no tipo"
         />
       );
     }
@@ -298,25 +344,24 @@ export default function LinkPropertyTypeSectorsScreen() {
           description={`Os setores marcados ficam disponíveis nas propriedades do tipo ${typeLabel}.`}
           disabled={!canEdit || isSaving}
           error={showEmptyError ? EMPTY_SELECTION_MESSAGE : null}
-          headerRight={addSectorButton}
+          footer={addSectorButton}
+          onClear={canEdit ? clearSelection : undefined}
           onToggle={toggle}
           selectedIds={selectedIds}
           title="Setores do tipo"
         />
-
-        {canEdit ? (
-          <SelectionActions
-            isConflict={isConflict}
-            isSaving={isSaving}
-            onCancel={requestLeave}
-            onReload={reloadAfterConflict}
-            onSave={handleSave}
-            saveDisabled={!isDirty}
-          />
-        ) : null}
       </>
     );
   }
+
+  // A barra fixa só aparece com a seleção na tela e a quem pode editar (FR-013).
+  const showActionBar =
+    canEdit &&
+    isKnownType &&
+    permissionsLoaded &&
+    !permissionsFailed &&
+    loadState === "ready" &&
+    choices.length > 0;
 
   return (
     <View style={styles.screen}>
@@ -332,6 +377,18 @@ export default function LinkPropertyTypeSectorsScreen() {
         />
         {renderContent()}
       </ScrollView>
+
+      {showActionBar ? (
+        <SelectionActions
+          changesCount={changesCount}
+          fixed
+          isConflict={isConflict}
+          isSaving={isSaving}
+          onCancel={requestLeave}
+          onReload={reloadAfterConflict}
+          onSave={handleSave}
+        />
+      ) : null}
 
       <AppModal
         {...(dialog ?? {})}
@@ -353,4 +410,12 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
+  // 48 de altura, raio 12, contorno de 1,5 e texto Inter de 16 (VINC 03.2 e 04.2).
+  addButton: {
+    width: "100%",
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: colors.palette.primary[500],
+  },
+  addButtonText: { ...fontVariants.inter.semiBold, fontSize: 16, color: colors.brand.primary },
 });

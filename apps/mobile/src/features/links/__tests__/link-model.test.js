@@ -1,11 +1,17 @@
 // Regras puras do menu Vínculos (TASK-ORG-018): permissões por tipo, textos do
 // Conteúdo e Mensagens — Vínculos e montagem das permissões do perfil.
 import {
+  blockedRemovalWithCollaboratorsDialog,
+  discardChangesDialog,
+  typeSectorsReachDialog,
+} from "../link-dialogs";
+import {
   buildChoices,
-  describeBlockedJobTitles,
+  countSelectionChanges,
   describeListChanges,
   describeParent,
   describeRolePermissions,
+  describeSectorTypes,
   formatSelectionCounter,
   groupPermissionsByModule,
   isSamePermissionSelection,
@@ -18,6 +24,7 @@ import {
 } from "../link-messages";
 import {
   LINK_TYPES,
+  canCreateJobTitle,
   canEditLinkType,
   canSeeLinkType,
   canSeeLinks,
@@ -107,32 +114,18 @@ describe("seleção", () => {
   });
 });
 
+describe("lista de setores (VINC 04.1)", () => {
+  it("nomeia os tipos como em Vínculos: Hotéis e Sede, no singular", () => {
+    expect(describeSectorTypes(["hotel"], "Sem tipo")).toBe("Setor do tipo Hotéis");
+    expect(describeSectorTypes(["headquarters"], "Sem tipo")).toBe("Setor do tipo Sede");
+    expect(describeSectorTypes(["hotel", "headquarters"], "Sem tipo")).toBe(
+      "Setor do tipo Hotéis e Sede",
+    );
+    expect(describeSectorTypes([], "Sem tipo")).toBe("Sem tipo");
+  });
+});
+
 describe("cargos do setor (seção 5.1 das Mensagens)", () => {
-  it("nomeia o cargo bloqueado, sem a parte zerada", () => {
-    expect(
-      describeBlockedJobTitles({
-        jobTitles: [{ id: "c", name: "Concierge", linkedUsersCount: 4, pendingInvitationsCount: 0 }],
-      }),
-    ).toEqual({
-      title: "Não é possível retirar o cargo",
-      description:
-        "Concierge tem 4 ocupantes neste setor. Transfira os ocupantes e cancele os convites antes de retirar. Nenhuma alteração foi feita.",
-    });
-  });
-
-  it("lista os cargos quando há vários", () => {
-    const { title, description } = describeBlockedJobTitles({
-      jobTitles: [
-        { id: "a", name: "Recepcionista", linkedUsersCount: 1, pendingInvitationsCount: 1 },
-        { id: "b", name: "Camareira", linkedUsersCount: 12, pendingInvitationsCount: 0 },
-      ],
-    });
-
-    expect(title).toBe("Não é possível retirar os cargos");
-    expect(description).toContain("Recepcionista: 1 ocupante e 1 convite pendente");
-    expect(description).toContain("Camareira: 12 ocupantes");
-  });
-
   it("explica o setor inativo e o cargo recusado", () => {
     expect(sectorJobTitlesErrorMessage({ code: "SECTOR_ALREADY_INACTIVE" })).toBe(
       "Este setor está inativo e não recebe cargos. Nenhuma alteração foi feita.",
@@ -217,5 +210,92 @@ describe("permissões do perfil (seção 7.1 das Mensagens)", () => {
     expect(describeRolePermissions({ protected: false, permissions: [{ code: "a" }] })).toBe(
       "1 permissão",
     );
+  });
+});
+
+// SPEC-008, D2: "Salvar alterações (N)" da barra fixa (seção 1 de
+// contracts/regras-do-aplicativo.md).
+describe("countSelectionChanges", () => {
+  it("conta a diferença simétrica entre a lista carregada e a seleção", () => {
+    expect(countSelectionChanges(["a", "b"], ["a", "c"])).toBe(2);
+    expect(countSelectionChanges(["a"], ["a"])).toBe(0);
+    expect(countSelectionChanges([], ["a", "b", "c"])).toBe(3);
+    expect(countSelectionChanges(["a", "b", "c", "d"], [])).toBe(4);
+  });
+
+  it("volta a 0 ao marcar e desmarcar o mesmo item e ignora a ordem", () => {
+    const saved = ["a", "b"];
+    const marked = [...saved, "c"];
+    const unmarked = marked.filter((id) => id !== "c");
+
+    expect(countSelectionChanges(saved, marked)).toBe(1);
+    expect(countSelectionChanges(saved, unmarked)).toBe(0);
+    expect(countSelectionChanges(["a", "b", "c"], ["c", "a", "b"])).toBe(0);
+  });
+});
+
+// SPEC-008: rótulos dos frames revisados (DEC-033 q1) e "Ver colaboradores"
+// (DOC-066 b8).
+describe("pop-ups das seleções", () => {
+  it("pede o descarte com \"Sim, descartar\" e \"Continuar editando\" (VINC 10.1)", () => {
+    const onDiscard = jest.fn();
+    const dialog = discardChangesDialog(onDiscard);
+
+    expect(dialog.title).toBe("Descartar alterações?");
+    expect(dialog.primaryAction).toMatchObject({ label: "Sim, descartar", onPress: onDiscard });
+    expect(dialog.secondaryAction.label).toBe("Continuar editando");
+  });
+
+  it("avisa o alcance com \"Salvar troca\" e \"Voltar\", sem a quantidade de propriedades (VINC 14)", () => {
+    const onSave = jest.fn();
+    const dialog = typeSectorsReachDialog("Hotéis", onSave);
+
+    expect(dialog.title).toBe("Esta troca vale para todo o tipo");
+    expect(dialog.description).toBe(
+      "Os setores marcados passam a valer em todas as propriedades do tipo Hotéis. Setores desmarcados deixam de ser oferecidos nelas.",
+    );
+    expect(dialog.description).not.toMatch(/\d/);
+    expect(dialog.primaryAction).toMatchObject({ label: "Salvar troca", onPress: onSave, closeOnPress: false });
+    expect(dialog.secondaryAction.label).toBe("Voltar");
+  });
+
+  it("bloqueia a retirada com \"Ver colaboradores\" e \"Entendi\" (VINC 12.1 e 12.2)", () => {
+    const onShowCollaborators = jest.fn();
+    const dialog = blockedRemovalWithCollaboratorsDialog({
+      title: "Não é possível remover",
+      description: "x",
+      onShowCollaborators,
+    });
+
+    expect(dialog).toMatchObject({
+      title: "Não é possível remover",
+      description: "x",
+      primaryAction: { label: "Ver colaboradores", onPress: onShowCollaborators },
+      secondaryAction: { label: "Entendi" },
+    });
+    expect(
+      blockedRemovalWithCollaboratorsDialog({ title: "t", description: "d" }),
+    ).toMatchObject({ primaryAction: { label: "Entendi" } });
+  });
+});
+
+// SPEC-008, D13: botões de Vínculos que abrem o cadastro de cargo.
+describe("canCreateJobTitle", () => {
+  const FORM = ["structures.jobTitles.create", "users.roles.read", "users.jobTitleRoles.update"];
+
+  it("exige as três permissões do cadastro de cargo", () => {
+    expect(canCreateJobTitle(FORM)).toBe(true);
+    expect(canCreateJobTitle(["structures.jobTitles.create"])).toBe(false);
+    expect(canCreateJobTitle(["structures.jobTitles.create", "users.roles.read"])).toBe(false);
+    expect(canCreateJobTitle([])).toBe(false);
+  });
+
+  it("vale para quem não é admin, com as permissões da sessão", () => {
+    // `linkPermissionsOf` tira as de perfis de quem não é admin; o botão usa as
+    // da sessão e aparece para o RH, que consegue concluir o cadastro.
+    const session = [...FORM, "structures.jobTitles.read"];
+
+    expect(canCreateJobTitle(linkPermissionsOf(session, ["hr"]))).toBe(false);
+    expect(canCreateJobTitle(session)).toBe(true);
   });
 });

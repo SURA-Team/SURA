@@ -6,13 +6,16 @@ import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
 import FilterPanel from "@/components/ui/FilterPanel";
 import PageHeading from "@/components/ui/PageHeading";
-import Pagination from "@/components/ui/Pagination";
 import SearchFilterBar from "@/components/ui/SearchFilterBar";
 import StateCard from "@/components/ui/StateCard";
 import LinkCard from "@/features/links/components/LinkCard";
+import {
+  LIST_SORT_ORDERS,
+  LinkListHeader,
+  LinkLoadMore,
+} from "@/features/links/components/LinkListControls";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
-import { countLabel } from "@/features/links/link-messages";
-import { findPageOutOfRange } from "@/features/properties/property-list-filters";
+import { countLabel, describeSectorTypes } from "@/features/links/link-messages";
 import {
   EMPTY_SECTOR_FILTERS,
   SECTOR_FILTER_FIELDS,
@@ -20,28 +23,29 @@ import {
 } from "@/features/sectors/sector-list-filters";
 import {
   SECTOR_WITHOUT_PRESENCE_LABEL,
-  getSectorPresenceLabel,
   getSectorStatusPresentation,
+  propertyTypesOfPresence,
 } from "@/features/sectors/sector-presentation";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useLinkPermissionsState from "@/features/links/use-link-permissions";
+import useLoadMoreList from "@/features/links/use-load-more-list";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { getSectorJobTitles, listSectors } from "@/services/sectors/sectors-service";
 import { colors, fontVariants } from "@/theme";
 
-// Seis por página, como as demais listas de Estrutura Organizacional.
+// Seis por vez, como o "Mostrar mais 6" do VINC 04.1.
 const PAGE_SIZE = 6;
+const SECTOR_LABELS = ["setor", "setores"];
 
 function leave() {
   if (router.canGoBack()) router.back();
   else router.replace("/links");
 }
 
-/** "Setor do tipo Hotéis e sedes", ou o texto do setor sem presença. */
+/** "Setor do tipo Hotéis e Sede", ou o texto do setor sem presença. */
 function describePresence(presence) {
-  const label = getSectorPresenceLabel(presence);
-  return label === SECTOR_WITHOUT_PRESENCE_LABEL ? label : `Setor do tipo ${label}`;
+  return describeSectorTypes(propertyTypesOfPresence(presence), SECTOR_WITHOUT_PRESENCE_LABEL);
 }
 
 /** Quantos cargos cada setor da página tem; a falha de um não derruba a lista. */
@@ -73,50 +77,37 @@ export default function LinkSectorsScreen() {
   } = useLinkPermissionsState();
   const canRead = permissions.includes(PERMISSIONS.SECTORS_READ);
   const canCreate = permissions.includes(PERMISSIONS.SECTORS_CREATE);
-  const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search.trim());
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [draftFilters, setDraftFilters] = useState(EMPTY_SECTOR_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_SECTOR_FILTERS);
-  const [response, setResponse] = useState(null);
-  const [jobTitleCounts, setJobTitleCounts] = useState({});
-  const [loadState, setLoadState] = useState("loading");
+  const [sortOrder, setSortOrder] = useState(LIST_SORT_ORDERS.ASC);
+
+  // Cada página traz junto a quantidade de cargos de cada setor dela.
+  const fetchPage = useCallback(
+    async (page) => {
+      const response = await listSectors({
+        page,
+        pageSize: PAGE_SIZE,
+        search: debouncedSearch,
+        filters: appliedFilters,
+        sortOrder,
+      });
+      return { ...response, details: await countJobTitles(response.items) };
+    },
+    [appliedFilters, debouncedSearch, sortOrder],
+  );
+  const list = useLoadMoreList({
+    enabled: permissionsLoaded && canRead,
+    pageSize: PAGE_SIZE,
+    queryKey: JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sortOrder }),
+    fetchPage,
+  });
+  const { loadState } = list;
 
   // Recarrega a cada foco: ao voltar da seleção, as contagens mudam.
-  const loadList = useCallback(() => {
-    if (!permissionsLoaded || !canRead) return undefined;
-
-    let isMounted = true;
-    setLoadState("loading");
-
-    listSectors({ page, pageSize: PAGE_SIZE, search: debouncedSearch, filters: appliedFilters })
-      .then(async (nextResponse) => {
-        if (!isMounted) return;
-
-        // A página aberta deixou de existir: pede a última, que recarrega.
-        const lastPage = findPageOutOfRange(nextResponse.pagination, page);
-        if (lastPage !== null) {
-          setPage(lastPage);
-          return;
-        }
-
-        const counts = await countJobTitles(nextResponse.items);
-        if (!isMounted) return;
-        setJobTitleCounts(counts);
-        setResponse(nextResponse);
-        setLoadState("ready");
-      })
-      .catch((error) => {
-        if (isMounted) setLoadState(error?.code === "FORBIDDEN" ? "forbidden" : "error");
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [appliedFilters, canRead, debouncedSearch, page, permissionsLoaded]);
-
-  useFocusEffect(loadList);
+  useFocusEffect(list.reload);
 
   useHardwareBack(
     useCallback(() => {
@@ -127,13 +118,17 @@ export default function LinkSectorsScreen() {
 
   function handleSearchChange(value) {
     setSearch(value);
-    setPage(1);
   }
 
   function applyFilters(nextFilters) {
     setDraftFilters(nextFilters);
     setAppliedFilters(nextFilters);
-    setPage(1);
+  }
+
+  function toggleSort() {
+    setSortOrder((current) =>
+      current === LIST_SORT_ORDERS.DESC ? LIST_SORT_ORDERS.ASC : LIST_SORT_ORDERS.DESC,
+    );
   }
 
   // "Limpar busca" limpa a busca e os filtros (seção 5.1 da especificação).
@@ -146,17 +141,16 @@ export default function LinkSectorsScreen() {
     (permissionsLoaded && !permissionsFailed && !canRead) || loadState === "forbidden";
   const isFiltering =
     Boolean(debouncedSearch) || Object.values(appliedFilters).some(Boolean);
-  const isEmpty =
-    loadState === "ready" && response?.pagination.totalItems === 0 && !isFiltering;
-  const isWithoutResults =
-    loadState === "ready" && response?.pagination.totalItems === 0 && isFiltering;
+  const isEmpty = loadState === "ready" && list.totalItems === 0 && !isFiltering;
+  const isWithoutResults = loadState === "ready" && list.totalItems === 0 && isFiltering;
+  const hasList = loadState === "ready" && list.totalItems > 0;
 
   function renderContent() {
     if (permissionsFailed || loadState === "error") {
       return (
         <LinkLoadError
           entity="os setores"
-          onRetry={permissionsFailed ? reloadPermissions : loadList}
+          onRetry={permissionsFailed ? reloadPermissions : list.reload}
         />
       );
     }
@@ -196,25 +190,36 @@ export default function LinkSectorsScreen() {
     return (
       <>
         <View style={styles.list}>
-          {response.items.map((sector) => {
+          {list.items.map((sector) => {
             const status = getSectorStatusPresentation(sector.status);
-            const count = jobTitleCounts[sector.id];
+            const count = list.details[sector.id];
 
+            // VINC 04.1: ícone de grade, tipos sob o nome, "N cargos" no
+            // rodapé e a situação à direita.
             return (
               <LinkCard
                 badges={[{ ...status, accessibilityLabel: `Situação: ${status.label}` }]}
+                icon="grid"
                 key={sector.id}
-                lines={[
-                  describePresence(sector.presence),
-                  count === undefined ? null : countLabel(count, "cargo", "cargos"),
-                ]}
+                lines={[describePresence(sector.presence)]}
+                meta={count === undefined ? undefined : countLabel(count, "cargo", "cargos")}
                 onPress={() => router.push(`/links/sectors/${sector.id}`)}
                 title={sector.name}
               />
             );
           })}
         </View>
-        <Pagination {...response.pagination} itemLabel="setores" onPageChange={setPage} />
+        <LinkLoadMore
+          entity="os setores"
+          failed={list.loadMoreFailed}
+          hasMore={list.hasMore}
+          itemLabels={SECTOR_LABELS}
+          loaded={list.items.length}
+          loadingMore={list.loadingMore}
+          nextCount={list.nextCount}
+          onLoadMore={list.loadMore}
+          total={list.totalItems}
+        />
       </>
     );
   }
@@ -259,27 +264,42 @@ export default function LinkSectorsScreen() {
                 values={draftFilters}
               />
             ) : null}
+            {/* VINC 04.1: o total e a ordem ficam acima da lista. */}
+            {hasList && !filtersVisible ? (
+              <LinkListHeader
+                itemLabels={SECTOR_LABELS}
+                onToggleSort={toggleSort}
+                sortOrder={sortOrder}
+                total={list.totalItems}
+              />
+            ) : null}
             <FilterChips
               chips={buildSectorFilterChips(appliedFilters)}
               onClear={() => applyFilters(EMPTY_SECTOR_FILTERS)}
               onRemove={(key) => applyFilters({ ...appliedFilters, [key]: "" })}
             />
-            {/* No estado vazio o botão fica dentro do cartão (seção 5.1). */}
-            {canCreate && !isEmpty ? (
-              <Button
-                iconLeft="plus"
-                iconSize={16}
-                label="Adicionar setor"
-                onPress={() => router.push("/sectors/new")}
-                size={BUTTON_SIZES.LARGE}
-                style={styles.addButton}
-                textStyle={styles.addButtonText}
-              />
-            ) : null}
             {renderContent()}
           </>
         )}
       </KeyboardAwareScrollView>
+
+      {/* Barra de ação fixa enquanto a lista rola (VINC 04.1; D9 da SPEC-008),
+          como em `app/properties/index.jsx`. Não aparece no vazio, que traz o
+          botão no cartão (seção 5.1), nem sem permissão de leitura. Abre o
+          mesmo cadastro da tela de setores, sem `origin` (FR-012). */}
+      {canCreate && !isForbidden && !isEmpty ? (
+        <View style={styles.actionBar}>
+          <Button
+            iconLeft="plus"
+            iconSize={20}
+            label="Adicionar setor"
+            onPress={() => router.push("/sectors/new")}
+            size={BUTTON_SIZES.LARGE}
+            style={styles.addButton}
+            textStyle={styles.addButtonText}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -295,6 +315,18 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   list: { gap: 16 },
-  addButton: { borderRadius: 8 },
-  addButtonText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+  actionBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  addButton: { width: "100%", maxWidth: 720, alignSelf: "center", borderRadius: 12 },
+  addButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },
 });

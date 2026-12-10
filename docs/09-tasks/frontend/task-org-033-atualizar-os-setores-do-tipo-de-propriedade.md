@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-ORG-033
 modulo: estrutura-organizacional
 area: frontend
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/frontend
   - modulo/estrutura-organizacional
 ---
 
 # TASK-ORG-033 — Atualizar a tela de setores do tipo de propriedade conforme a revisão de telas
+
+Substituída pela spec specs/008-vinculos/ (ADR-039).
 
 ## Objetivo
 

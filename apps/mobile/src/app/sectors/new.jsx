@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
@@ -7,6 +7,12 @@ import PageHeading from "@/components/ui/PageHeading";
 import ReviewStepForm from "@/components/ui/ReviewStepForm";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
+import {
+  HANDOFF_KINDS,
+  LINKS_ORIGIN,
+  handoffItem,
+  offerItemHandoff,
+} from "@/features/links/item-handoff";
 import { discardChangesDialog } from "@/features/properties/property-dialogs";
 import SectorDataFields from "@/features/sectors/components/SectorDataFields";
 import {
@@ -34,8 +40,15 @@ import { colors } from "@/theme";
  * Nome e tipo obrigatórios (RN-ORG-200); o código interno é gerado pelo
  * servidor e não aparece (RN-ORG-66). O cadastro não pede cargos: a etapa
  * "Cargos" do SET 02.2 sai com o menu Vínculos (TASK-DOC-043).
+ *
+ * Aberto pela lista completa de Vínculos (`origin=links`, DEC-045), ao concluir
+ * oferece o setor à lista e volta para ela, sem a confirmação de cadastro concluído
+ * (FR-018 e D6 da SPEC-008). Sem o parâmetro, nada muda.
  */
 export default function NewSectorScreen() {
+  const params = useLocalSearchParams();
+  const origin = Array.isArray(params?.origin) ? params.origin[0] : params?.origin;
+  const fromLinks = origin === LINKS_ORIGIN;
   const { user } = useAuth();
   const roles = user?.roles;
   const [permissions, setPermissions] = useState(null);
@@ -92,6 +105,13 @@ export default function NewSectorScreen() {
     }
 
     setIsDirty(false);
+
+    if (fromLinks) {
+      offerItemHandoff(HANDOFF_KINDS.CREATED_SECTOR, handoffItem(sector));
+      leaveForm();
+      return;
+    }
+
     setDialog(
       sectorCreatedDialog(sector.name, {
         onShowSector: () => router.replace(`/sectors/${sector.id}`),

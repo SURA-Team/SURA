@@ -6,25 +6,31 @@ import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
 import FilterPanel from "@/components/ui/FilterPanel";
 import PageHeading from "@/components/ui/PageHeading";
-import Pagination from "@/components/ui/Pagination";
 import SearchFilterBar from "@/components/ui/SearchFilterBar";
 import StateCard from "@/components/ui/StateCard";
 import { getJobTitleStatusPresentation } from "@/features/job-titles/job-title-presentation";
 import LinkCard from "@/features/links/components/LinkCard";
+import {
+  LIST_SORT_ORDERS,
+  LinkListHeader,
+  LinkLoadMore,
+} from "@/features/links/components/LinkListControls";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import { countLabel, describeParent } from "@/features/links/link-messages";
+import { canCreateJobTitle } from "@/features/links/link-permissions";
 import { WITHOUT_ROLES_BADGE } from "@/features/links/link-presentation";
-import { findPageOutOfRange } from "@/features/properties/property-list-filters";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useLinkPermissionsState from "@/features/links/use-link-permissions";
+import useLoadMoreList from "@/features/links/use-load-more-list";
 import { getJobTitleRoles } from "@/services/job-title-roles/job-title-roles-service";
 import { getJobTitle, listJobTitles } from "@/services/job-titles/job-titles-service";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { colors, fontVariants } from "@/theme";
 
-// Seis por página, como as demais listas de Estrutura Organizacional.
+// Seis por vez, como o "Mostrar mais 6" do VINC 05.1.
 const PAGE_SIZE = 6;
+const JOB_TITLE_LABELS = ["cargo", "cargos"];
 
 const EMPTY_FILTERS = Object.freeze({ status: "" });
 
@@ -103,68 +109,63 @@ export default function LinkJobTitlesScreen() {
     isLoaded: permissionsLoaded,
     hasError: permissionsFailed,
     reload: reloadPermissions,
+    sessionPermissions,
     serviceContext,
   } = useLinkPermissionsState();
   const { roles } = serviceContext;
   const canRead = permissions.includes(PERMISSIONS.JOB_TITLES_READ);
   const canReadRoles = permissions.includes(PERMISSIONS.ROLES_READ);
-  const canCreate = permissions.includes(PERMISSIONS.JOB_TITLES_CREATE);
-  const [page, setPage] = useState(1);
+  // Só oferece o cadastro a quem consegue concluí-lo (D13 da SPEC-008).
+  const canCreate = canCreateJobTitle(sessionPermissions);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search.trim());
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [draftFilters, setDraftFilters] = useState(EMPTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
-  const [response, setResponse] = useState(null);
-  const [details, setDetails] = useState({ parentNames: {}, roleCounts: {} });
-  const [loadState, setLoadState] = useState("loading");
+  const [sortOrder, setSortOrder] = useState(LIST_SORT_ORDERS.ASC);
+
+  // Cada página traz junto, por cargo, o nome do cargo superior e a
+  // quantidade de perfis.
+  const fetchPage = useCallback(
+    async (page) => {
+      const context = { roles };
+      const response = await listJobTitles(
+        {
+          page,
+          pageSize: PAGE_SIZE,
+          search: debouncedSearch,
+          status: appliedFilters.status || undefined,
+          sortOrder,
+        },
+        context,
+      );
+      const [parentNames, roleCounts] = await Promise.all([
+        readParentNames(response.items, context),
+        countRoles(response.items, context, canReadRoles),
+      ]);
+      const details = Object.fromEntries(
+        response.items.map((jobTitle) => [
+          jobTitle.id,
+          {
+            parentName: jobTitle.parentJobTitleId ? parentNames[jobTitle.parentJobTitleId] : null,
+            rolesCount: roleCounts[jobTitle.id],
+          },
+        ]),
+      );
+      return { ...response, details };
+    },
+    [appliedFilters, canReadRoles, debouncedSearch, roles, sortOrder],
+  );
+  const list = useLoadMoreList({
+    enabled: permissionsLoaded && canRead,
+    pageSize: PAGE_SIZE,
+    queryKey: JSON.stringify({ search: debouncedSearch, filters: appliedFilters, sortOrder }),
+    fetchPage,
+  });
+  const { loadState } = list;
 
   // Recarrega a cada foco: ao voltar da seleção, o cargo superior e os perfis mudam.
-  const loadList = useCallback(() => {
-    if (!permissionsLoaded || !canRead) return undefined;
-
-    let isMounted = true;
-    const context = { roles };
-    setLoadState("loading");
-
-    listJobTitles(
-      {
-        page,
-        pageSize: PAGE_SIZE,
-        search: debouncedSearch,
-        status: appliedFilters.status || undefined,
-      },
-      context,
-    )
-      .then(async (nextResponse) => {
-        if (!isMounted) return;
-
-        // A página aberta deixou de existir: pede a última, que recarrega.
-        const lastPage = findPageOutOfRange(nextResponse.pagination, page);
-        if (lastPage !== null) {
-          setPage(lastPage);
-          return;
-        }
-
-        const [parentNames, roleCounts] = await Promise.all([
-          readParentNames(nextResponse.items, context),
-          countRoles(nextResponse.items, context, canReadRoles),
-        ]);
-        if (!isMounted) return;
-        setDetails({ parentNames, roleCounts });
-        setResponse(nextResponse);
-        setLoadState("ready");
-      })
-      .catch((error) => {
-        if (isMounted) setLoadState(error?.code === "FORBIDDEN" ? "forbidden" : "error");
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [appliedFilters, canRead, canReadRoles, debouncedSearch, page, permissionsLoaded, roles]);
-
-  useFocusEffect(loadList);
+  useFocusEffect(list.reload);
 
   useHardwareBack(
     useCallback(() => {
@@ -175,13 +176,17 @@ export default function LinkJobTitlesScreen() {
 
   function handleSearchChange(value) {
     setSearch(value);
-    setPage(1);
   }
 
   function applyFilters(nextFilters) {
     setDraftFilters(nextFilters);
     setAppliedFilters(nextFilters);
-    setPage(1);
+  }
+
+  function toggleSort() {
+    setSortOrder((current) =>
+      current === LIST_SORT_ORDERS.DESC ? LIST_SORT_ORDERS.ASC : LIST_SORT_ORDERS.DESC,
+    );
   }
 
   // "Limpar busca" limpa a busca e os filtros (seção 5.1 da especificação).
@@ -193,29 +198,28 @@ export default function LinkJobTitlesScreen() {
   const isForbidden =
     (permissionsLoaded && !permissionsFailed && !canRead) || loadState === "forbidden";
   const isFiltering = Boolean(debouncedSearch) || Boolean(appliedFilters.status);
-  const isEmpty =
-    loadState === "ready" && response?.pagination.totalItems === 0 && !isFiltering;
-  const isWithoutResults =
-    loadState === "ready" && response?.pagination.totalItems === 0 && isFiltering;
+  const isEmpty = loadState === "ready" && list.totalItems === 0 && !isFiltering;
+  const isWithoutResults = loadState === "ready" && list.totalItems === 0 && isFiltering;
+  const hasList = loadState === "ready" && list.totalItems > 0;
 
   function cardOf(jobTitle) {
     const status = getJobTitleStatusPresentation(jobTitle.status);
-    const rolesCount = details.roleCounts[jobTitle.id];
-    const parentName = jobTitle.parentJobTitleId
-      ? details.parentNames[jobTitle.parentJobTitleId]
-      : null;
+    const { rolesCount, parentName = null } = list.details[jobTitle.id] ?? {};
     const badges = [{ ...status, accessibilityLabel: `Situação: ${status.label}` }];
     if (rolesCount === 0) badges.push(WITHOUT_ROLES_BADGE);
 
     return (
+      // VINC 05.1: ícone de maleta, cargo superior sob o nome, "N perfis" no
+      // rodapé e os selos à direita.
       <LinkCard
         badges={badges}
+        icon="briefcase"
         key={jobTitle.id}
         lines={[
           // Cargo superior que não foi possível ler: a linha fica de fora.
           jobTitle.parentJobTitleId && !parentName ? null : describeParent(parentName),
-          rolesCount > 0 ? countLabel(rolesCount, "perfil", "perfis") : null,
         ]}
+        meta={rolesCount > 0 ? countLabel(rolesCount, "perfil", "perfis") : undefined}
         onPress={() => router.push(`/links/job-titles/${jobTitle.id}`)}
         title={jobTitle.name}
       />
@@ -225,7 +229,7 @@ export default function LinkJobTitlesScreen() {
   function renderContent() {
     if (permissionsFailed || loadState === "error") {
       return (
-        <LinkLoadError entity="os cargos" onRetry={permissionsFailed ? reloadPermissions : loadList} />
+        <LinkLoadError entity="os cargos" onRetry={permissionsFailed ? reloadPermissions : list.reload} />
       );
     }
 
@@ -263,8 +267,18 @@ export default function LinkJobTitlesScreen() {
 
     return (
       <>
-        <View style={styles.list}>{response.items.map(cardOf)}</View>
-        <Pagination {...response.pagination} itemLabel="cargos" onPageChange={setPage} />
+        <View style={styles.list}>{list.items.map(cardOf)}</View>
+        <LinkLoadMore
+          entity="os cargos"
+          failed={list.loadMoreFailed}
+          hasMore={list.hasMore}
+          itemLabels={JOB_TITLE_LABELS}
+          loaded={list.items.length}
+          loadingMore={list.loadingMore}
+          nextCount={list.nextCount}
+          onLoadMore={list.loadMore}
+          total={list.totalItems}
+        />
       </>
     );
   }
@@ -309,27 +323,42 @@ export default function LinkJobTitlesScreen() {
                 values={draftFilters}
               />
             ) : null}
+            {/* VINC 05.1: o total e a ordem ficam acima da lista. */}
+            {hasList && !filtersVisible ? (
+              <LinkListHeader
+                itemLabels={JOB_TITLE_LABELS}
+                onToggleSort={toggleSort}
+                sortOrder={sortOrder}
+                total={list.totalItems}
+              />
+            ) : null}
             <FilterChips
               chips={buildChips(appliedFilters)}
               onClear={() => applyFilters(EMPTY_FILTERS)}
               onRemove={(key) => applyFilters({ ...appliedFilters, [key]: "" })}
             />
-            {/* No estado vazio o botão fica dentro do cartão (seção 5.1). */}
-            {canCreate && !isEmpty ? (
-              <Button
-                iconLeft="plus"
-                iconSize={16}
-                label="Adicionar cargo"
-                onPress={() => router.push("/job-titles/new")}
-                size={BUTTON_SIZES.LARGE}
-                style={styles.addButton}
-                textStyle={styles.addButtonText}
-              />
-            ) : null}
             {renderContent()}
           </>
         )}
       </KeyboardAwareScrollView>
+
+      {/* Barra de ação fixa enquanto a lista rola (VINC 05.1; D9 da SPEC-008),
+          como em `app/properties/index.jsx`. Não aparece no vazio, que traz o
+          botão no cartão (seção 5.1), nem sem permissão de leitura. Abre o
+          mesmo cadastro da tela de cargos, sem `origin` (FR-012). */}
+      {canCreate && !isForbidden && !isEmpty ? (
+        <View style={styles.actionBar}>
+          <Button
+            iconLeft="plus"
+            iconSize={20}
+            label="Adicionar cargo"
+            onPress={() => router.push("/job-titles/new")}
+            size={BUTTON_SIZES.LARGE}
+            style={styles.addButton}
+            textStyle={styles.addButtonText}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -345,6 +374,18 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   list: { gap: 16 },
-  addButton: { borderRadius: 8 },
-  addButtonText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+  actionBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  addButton: { width: "100%", maxWidth: 720, alignSelf: "center", borderRadius: 12 },
+  addButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },
 });

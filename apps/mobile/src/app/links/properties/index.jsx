@@ -6,7 +6,7 @@ import LinkCard from "@/features/links/components/LinkCard";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import { countLabel, getPropertyTypeLinkLabel } from "@/features/links/link-messages";
 import { LINK_TYPES, canEditLinkType } from "@/features/links/link-permissions";
-import { editabilityBadge } from "@/features/links/link-presentation";
+import { typeEditabilityBadge } from "@/features/links/link-presentation";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useLinkPermissionsState from "@/features/links/use-link-permissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
@@ -91,10 +91,13 @@ export default function LinkPropertyTypesScreen() {
     return (
       <View style={styles.list}>
         {PROPERTY_TYPES.map((type) => (
+          // VINC 03.1: ícone do prédio, "N setores" no rodapé e o selo à
+          // direita, sem a quantidade de propriedades (FR-017).
           <LinkCard
-            badges={[editabilityBadge(canEdit)]}
+            badges={[typeEditabilityBadge(canEdit)]}
+            icon="building"
             key={type}
-            lines={[countLabel(sectorCounts[type], "setor", "setores")]}
+            meta={countLabel(sectorCounts[type], "setor", "setores")}
             onPress={() => router.push(`/links/properties/${type}`)}
             title={getPropertyTypeLinkLabel(type)}
           />

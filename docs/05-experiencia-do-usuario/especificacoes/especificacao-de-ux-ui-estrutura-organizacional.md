@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-26
+atualizado_em: 2026-12-04
 tags:
   - tipo/ux
   - status/aprovado
@@ -479,35 +479,13 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 
 ### 5.6 Setores da propriedade e do tipo de propriedade
 
-**Frames:** lista de setores em [PROP 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15477), [PROP 06.1 · Tipo — Aviso de alcance](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5264), [PROP 06.2 · Tipo — Setor em uso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5280), [PROP 06.3 · Tipo — Nenhum setor selecionado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2108) e [PROP 06.4 · Tipo — Erro ao salvar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2188).
+**Frames:** lista de setores em [PROP 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15477).
 
-**Tela de alteração:** "Setores do tipo de propriedade" / "Escolha quais setores fazem parte deste tipo.", com o tipo ("Hotel") e "<n> setores disponíveis"; o bloco "Setores" ("Marque os setores que estarão disponíveis para as propriedades deste tipo.") com caixas de seleção, o contador "<n> de <total> selecionados" e o link "Limpar seleção"; "Cancelar" e "Salvar alterações"; e a nota "As alterações serão registradas no histórico do tipo de propriedade."
+**Na propriedade:** os setores aparecem só para leitura no detalhe (5.3). São os setores do tipo da propriedade (Hotel ou Sede), e não há opção de incluir ou retirar setor de uma única propriedade (FEAT-ORG-002 e ADR-017).
 
-**Comportamento** (FEAT-ORG-002 e ADR-017):
+**Alteração dos setores do tipo:** fica só em Vínculos → Propriedades, especificada na seção 6.2 da [Especificação de UX/UI — Vínculos](especificacao-de-ux-ui-vinculos.md), com os textos da seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional e a permissão `structures.propertyTypeSectors.update`. O contrato tem `GET` e `PUT /property-types/{type}/sectors` (`getPropertyTypeSectors` e `replacePropertyTypeSectors`), conforme o ADR-017.
 
-- Na propriedade, os setores são somente leitura e não há opção de incluir ou retirar setor de uma única propriedade.
-- A alteração é feita por tipo de propriedade (Hotel ou Sede): o colaborador marca e desmarca setores ativos e confirma. A lista enviada é sempre a completa.
-- Antes de confirmar, o aplicativo avisa que a mudança vale para **todas** as propriedades do tipo, com o texto da seção 4.5 das Mensagens.
-- Permissão própria: `structures.propertyTypeSectors.update`.
-
-| Resultado | Comportamento |
-| --- | --- |
-| Sucesso | Todas as propriedades do tipo passam a ter exatamente os setores marcados |
-| Setor inexistente | HTTP 400; nada é alterado; texto na seção 4.5 das Mensagens |
-| Setor não permitido ao colaborador | HTTP 403; nada é alterado; texto na seção 4.5 das Mensagens |
-| Setor repetido | Considerado uma vez, sem erro |
-| Nenhum setor marcado | A alteração não é enviada; a tela mostra "Selecione ao menos um setor para o tipo." e "0 de <total> selecionados" |
-| Retirada bloqueada | `SECTOR_HAS_LINKED_USERS`; nada é alterado, e a tela lista as propriedades e as contagens que impediram a retirada, a partir de `details`. O pop-up "Não é possível remover" / "<setor> tem usuários ativos ou convites pendentes em propriedades do tipo <tipo>. Resolva esses vínculos antes de remover o setor do tipo.", com "Entendi" |
-| Versão desatualizada | Ver 4.3, com recarga da lista do tipo |
-| Erro ao salvar | Nada é alterado; o aviso "Não foi possível salvar os setores do tipo. Tente novamente em instantes." aparece na tela, que mantém a seleção |
-
-> O aviso de alcance é o pop-up "Alterar o tipo Hotel?" / "Os setores marcados valem para todas as propriedades do tipo Hotel. Setores desmarcados deixam de ser oferecidos nelas.", com as ações "Aplicar a todas" e "Cancelar".
-
-> **Decisão:** por Bianca Volpato em 2026-10-08, a alteração dos setores do tipo de propriedade exige ao menos um setor marcado ("Selecione ao menos um setor para o tipo."), e o pop-up de aviso de alcance tem as ações "Aplicar a todas" e "Cancelar".
-
-> **PENDENTE:** os frames não cobrem os erros de setor inexistente e sem permissão, e falta definir onde a tela fica na navegação.
-
-> O contrato tem `GET` e `PUT /property-types/{type}/sectors` (`getPropertyTypeSectors` e `replacePropertyTypeSectors`), conforme o ADR-017. A alteração dos setores do tipo é feita em Vínculos → Propriedades ([FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md)), e não na propriedade. O comportamento acima vale para essa tela, que é especificada na [TASK-UX-016](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md) e implementada na [TASK-ORG-018](../../09-tasks/frontend/task-org-018-telas-de-vinculos.md).
+> **Decisão:** pela UX/UI em 2026-11-10, na decisão DOC-071 do Suricato (q5), a edição dos setores do tipo fica só em Vínculos → Propriedades ([FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md)), e esta seção passa a apontar para lá. A tela de alteração que esta seção descrevia e os frames PROP 06.1 a 06.4 deixam de valer. Pela UX/UI em 2026-12-04, na [DEC-033](https://suricatotask.lovable.app/decisoes) do Suricato (q1), o aviso de alcance segue o frame VINC 14, com "Salvar troca" e "Voltar". As duas decisões substituem a de 2026-10-08, registrada nesta seção, que dava ao aviso de alcance as ações "Aplicar a todas" e "Cancelar". A exigência de ao menos um setor marcado, da mesma decisão de 2026-10-08, continua, na seção 6.2 da Especificação de UX/UI — Vínculos.
 
 ### 5.7 Setor na propriedade
 

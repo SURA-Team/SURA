@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-17
+atualizado_em: 2026-12-04
 tags:
   - status/aprovado
   - tipo/ux
@@ -216,14 +216,16 @@ Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022
 
 ### 4.5 Setores do tipo de propriedade
 
-**Aviso de alcance** (PROP 06.1)
+**Aviso de alcance** (VINC 14)
 
 | Elemento | Conteúdo |
 | --- | --- |
-| Título | **Alterar o tipo {Hotel ou Sede}?** |
-| Mensagem | **Os setores marcados valem para todas as propriedades do tipo {Hotel ou Sede}. Setores desmarcados deixam de ser oferecidos nelas.** |
-| Ação principal | **Aplicar a todas** |
-| Ação secundária | **Cancelar** |
+| Título | **Esta troca vale para todo o tipo** |
+| Mensagem | **Os setores marcados passam a valer em todas as propriedades do tipo {Hotel ou Sede}. Setores desmarcados deixam de ser oferecidos nelas.** |
+| Ação principal | **Salvar troca** |
+| Ação secundária | **Voltar** |
+
+O aviso segue o frame VINC 14, sem a quantidade de propriedades do tipo, que ainda não tem fonte (SPEC-011), por decisão da UX/UI de 2026-12-04, na [DEC-033](https://suricatotask.lovable.app/decisoes) do Suricato (q1). Opção não escolhida: o texto do frame PROP 06.1 (**Alterar o tipo {Hotel ou Sede}?**, com **Aplicar a todas** e **Cancelar**). A edição dos setores do tipo fica só em Vínculos → Propriedades, e os frames PROP 06.x não valem, por decisão da UX/UI de 2026-11-10, na DOC-071 do Suricato (q5).
 
 **Validação e erros**
 
@@ -241,10 +243,15 @@ Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022
 | Título | **Não é possível remover** |
 | Mensagem | **<Setor> tem usuários ativos em propriedades do tipo {Hotel ou Sede}. Transfira ou inative esses usuários antes de remover o setor do tipo.** |
 | Lista de bloqueios | **Propriedades que impediram a retirada: {lista das propriedades, cada uma com a quantidade de usuários ativos}.** |
-| Complemento, com convites pendentes | **Ao remover o setor do tipo, {m} convites pendentes nas propriedades do tipo {Hotel ou Sede} serão cancelados, e quem enviou cada um será avisado.** Com um convite: **Ao remover o setor do tipo, 1 convite pendente será cancelado, e quem o enviou será avisado.** |
-| Ação | **Entendi** |
+| Complemento, com convites pendentes | **Ao remover o setor do tipo, {m} convites pendentes nas propriedades do tipo {Hotel ou Sede} serão cancelados.** Com um convite: **Ao remover o setor do tipo, 1 convite pendente será cancelado.** |
+| Ação principal | **Ver colaboradores**, que abre a lista de usuários filtrada pelo setor |
+| Ação secundária | **Entendi** |
 
 Os convites pendentes deixaram de impedir a retirada e passam a ser cancelados, com notificação, no aplicativo, a quem enviou cada convite, por decisão do Tech Lead de 2026-10-31. Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022: os convites pendentes não aparecem como impedimento, e o complemento sobre os convites só aparece quando a contagem informativa de `details.effects` é maior que zero. O valor de `{m}` é `details.effects.pendingInvitationsCount`, o total dos convites pendentes do setor que seriam cancelados em todas as propriedades do tipo, inclusive nas que não têm usuários ativos e por isso não aparecem na lista de bloqueios, por decisão do responsável pela Task de 2026-11-10, na revisão do PR #240. Opção não escolhida: `{m}` somar só os convites das propriedades que bloquearam.
+
+O complemento não diz que quem enviou cada convite será avisado, até o aviso existir (SPEC-028), por decisão da UX/UI de 2026-12-04, na [DEC-033](https://suricatotask.lovable.app/decisoes) do Suricato (q4), como na DEC-031 q4 para a inativação de cargo. O trecho ", e quem enviou cada um será avisado" volta quando o aviso for entregue.
+
+A retirada bloqueada tem **Ver colaboradores** e **Entendi**, por decisão do Tech Lead de 2026-11-05, na DOC-066 do Suricato (b6 e b8): todo bloqueio causado por usuários vinculados leva à lista de usuários filtrada. Opção não escolhida: só **Entendi**.
 
 > **PENDENTE:** validar, com UX, os textos propostos acima, na TASK-UX-022.
 

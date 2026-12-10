@@ -5,7 +5,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-07
 tags:
   - status/aprovado
   - tipo/ux
@@ -101,18 +101,20 @@ Só aparecem os tipos de vínculo que o colaborador pode ver ou editar.
 
 ## 6. Botão "adicionar"
 
-| Tela | Leva ao cadastro de |
+| Tela | Leva a |
 | --- | --- |
-| Propriedades → setores do tipo | Setor |
-| Setores → lista | Setor |
-| Setores → cargos do setor | Cargo |
-| Cargos → lista | Cargo |
-| Cargos → perfis do cargo | Perfil |
-| Perfis → lista | Perfil |
+| Propriedades → setores do tipo | Lista completa de setores (VINC 15), com "+ Cadastrar novo setor" |
+| Setores → lista | Cadastro de setor |
+| Setores → cargos do setor | Lista completa de cargos (VINC 16), com "+ Cadastrar novo cargo" |
+| Cargos → lista | Cadastro de cargo |
+| Cargos → perfis do cargo | Cadastro de perfil |
+| Perfis → lista | Cadastro de perfil |
 
 O botão só aparece para quem tem a permissão de cadastro correspondente.
 
-> **PENDENTE:** definir para onde o colaborador volta ao concluir ou cancelar o cadastro aberto pelo botão "adicionar", e se o item recém-cadastrado volta já marcado na tela de seleção.
+Nos setores do tipo e nos cargos do setor, o "+ Adicionar" abre a lista completa, e o cadastro é aberto por ela. Ao concluir o cadastro, o colaborador volta à lista completa com o item recém-cadastrado já escolhido; ao cancelar, volta sem nada novo escolhido. "Adicionar" leva os itens escolhidos à seleção, marcados e ainda sem gravar. Decisão da UX/UI (Bee) de 2026-12-07, na [DEC-045](https://suricatotask.lovable.app/decisoes) do Suricato; o comportamento está na [Especificação de UX/UI — Vínculos](../especificacoes/especificacao-de-ux-ui-vinculos.md), seção 5.3.
+
+> **PENDENTE:** nas demais telas da tabela, definir para onde o colaborador volta ao concluir ou cancelar o cadastro aberto pelo botão "adicionar" e, nos perfis do cargo, se o perfil recém-cadastrado volta já marcado.
 
 ## 7. Bloqueios e exceções
 

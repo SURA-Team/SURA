@@ -16,10 +16,6 @@ const READ_ONLY_BADGE = Object.freeze({
   color: colors.status.neutralText,
 });
 
-export function editabilityBadge(canEdit) {
-  return canEdit ? EDITABLE_BADGE : READ_ONLY_BADGE;
-}
-
 // Selos dos cartões da tela de tipos revisada (VINC 02 da página REVIEW TELAS;
 // TASK-ORG-045): com o lápis ou o cadeado e as cores do frame. O cinza do
 // fundo de "Só consulta" (#F1F2F4) não tem token; o grey 100 é o mais próximo.
@@ -37,7 +33,7 @@ const TYPE_READ_ONLY_BADGE = Object.freeze({
   color: colors.palette.grey[500],
 });
 
-/** "Pode editar" ou "Só consulta" no cartão do tipo de vínculo (VINC 02). */
+/** "Pode editar" ou "Só consulta" no cartão do tipo de vínculo (VINC 02 e 03.1). */
 export function typeEditabilityBadge(canEdit) {
   return canEdit ? TYPE_EDITABLE_BADGE : TYPE_READ_ONLY_BADGE;
 }

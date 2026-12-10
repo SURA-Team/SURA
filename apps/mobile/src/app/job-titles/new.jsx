@@ -1,5 +1,5 @@
-import { router } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
@@ -21,6 +21,12 @@ import {
   toRoleOptions,
   validateNewJobTitleForm,
 } from "@/features/job-titles/job-title-form-model";
+import {
+  HANDOFF_KINDS,
+  LINKS_ORIGIN,
+  handoffItem,
+  offerItemHandoff,
+} from "@/features/links/item-handoff";
 import { discardChangesDialog } from "@/features/properties/property-dialogs";
 import useAuth from "@/hooks/useAuth";
 import {
@@ -48,8 +54,19 @@ const ROLES_PAGE_SIZE = 100;
  * `replaceJobTitleRoles` com ao menos um perfil, sem o `admin`. Se a segunda
  * falhar, o cargo fica criado e sem perfil, e a tela avisa para concluir em
  * Vínculos → Cargos.
+ *
+ * Aberto pela lista completa de Vínculos (`origin=links`, DEC-045), ao concluir
+ * oferece o cargo à lista e volta para ela, sem a confirmação de cadastro concluído.
+ * Se os perfis falharem, o pop-up "Perfis não gravados" continua e, ao ser
+ * fechado, volta à lista completa com o cargo marcado: o cargo já existe (FR-018 e
+ * D6 da SPEC-008). Sem o parâmetro, nada muda.
  */
 export default function NewJobTitleScreen() {
+  const params = useLocalSearchParams();
+  const origin = Array.isArray(params?.origin) ? params.origin[0] : params?.origin;
+  const fromLinks = origin === LINKS_ORIGIN;
+  // Ação ao fechar o pop-up "Perfis não gravados" sem escolher "Ir para Vínculos".
+  const afterDialogCloseRef = useRef(null);
   const { user } = useAuth();
   const roles = user?.roles;
   const [permissions, setPermissions] = useState(null);
@@ -119,6 +136,7 @@ export default function NewJobTitleScreen() {
     // Daqui em diante o cargo existe: uma falha não volta ao formulário, que
     // tentaria criá-lo de novo.
     setIsDirty(false);
+    if (fromLinks) offerItemHandoff(HANDOFF_KINDS.CREATED_JOB_TITLE, handoffItem(jobTitle));
     const actions = {
       onShowJobTitle: () => router.replace(`/job-titles/${jobTitle.id}`),
       onBackToList: leaveForm,
@@ -127,12 +145,31 @@ export default function NewJobTitleScreen() {
     try {
       await replaceJobTitleRoles(jobTitle.id, { roles: values.roles }, { roles });
     } catch {
+      if (fromLinks) {
+        // Fechar o pop-up, por "Agora não" ou fora dele, volta à lista completa.
+        afterDialogCloseRef.current = leaveForm;
+        setDialog(
+          jobTitleRolesNotSavedDialog({
+            onGoToLinks: () => {
+              afterDialogCloseRef.current = null;
+              router.replace(`/links/job-titles/${jobTitle.id}`);
+            },
+          }),
+        );
+        return;
+      }
+
       setDialog(
         jobTitleRolesNotSavedDialog({
           onGoToLinks: () => router.replace(`/links/job-titles/${jobTitle.id}`),
           onBackToList: leaveForm,
         }),
       );
+      return;
+    }
+
+    if (fromLinks) {
+      leaveForm();
       return;
     }
 
@@ -205,7 +242,12 @@ export default function NewJobTitleScreen() {
 
       <AppModal
         {...(dialog ?? {})}
-        onRequestClose={() => setDialog(null)}
+        onRequestClose={() => {
+          const afterClose = afterDialogCloseRef.current;
+          afterDialogCloseRef.current = null;
+          setDialog(null);
+          afterClose?.();
+        }}
         visible={Boolean(dialog)}
       />
     </View>
