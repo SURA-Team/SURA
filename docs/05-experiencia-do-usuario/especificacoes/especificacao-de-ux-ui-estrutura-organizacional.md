@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-26
+atualizado_em: 2026-12-10
 tags:
   - tipo/ux
   - status/aprovado
@@ -77,10 +77,13 @@ Os frames foram consultados no Figma em 2026-10-08. Os textos entre aspas nesta 
 | --- | --- | --- | --- |
 | Carregando | Ao abrir a lista, buscar, filtrar ou ordenar | Cards em esqueleto no lugar dos registros e o texto "Carregando propriedades…", "Carregando setores…" ou "Carregando cargos…"; busca e filtros permanecem visíveis | [PROP 01.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1136), [SET 01.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1653), [CARG 01.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-2541) |
 | Preenchido | A consulta retorna registros | Cards, contagem acumulada "Mostrando <carregados> de <total> <entidade>", controle "Ordenar" e o botão "Mostrar mais" (4.4) | PROP 01, SET 01, CARG 01 |
-| Vazio | Não há nenhum registro cadastrado | Bloco com título, texto e o botão de adicionar dentro dele; o botão de adicionar do topo não aparece | PROP 01.3, SET 01.3, CARG 01.3 |
-| Nenhum resultado | A busca ou os filtros não retornam registros | Bloco com título, texto que repete o termo buscado e o botão "Limpar busca", que limpa a busca e os filtros; contagem e "Mostrar mais" não aparecem | PROP 01.2, SET 01.2, CARG 01.2 |
-| Erro de carregamento | A consulta falha | Bloco com título, "Verifique sua conexão e tente novamente." e o botão "Tentar novamente", que repete a consulta | PROP 01.4, SET 01.4, CARG 01.4 |
+| Vazio | Não há nenhum registro cadastrado | Bloco com título, texto e o botão de adicionar dentro dele; o botão de adicionar continua fixo no rodapé | PROP 01.3, SET 01.3, [CARG 07.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-5545) |
+| Nenhum resultado | A busca ou os filtros não retornam registros | Bloco com título, texto que repete o termo buscado e o botão "Limpar busca", que limpa a busca e os filtros; a contagem continua visível, com zero ("0 propriedades", "0 setores", "0 cargos"); "Mostrar mais" não aparece | PROP 01.2, SET 01.2, [CARG 07.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-5610) |
+| Erro de carregamento | A consulta falha, ou falta conexão antes de qualquer registro ser carregado | Bloco com título, "Verifique sua conexão e tente novamente." e o botão "Tentar novamente", que repete a consulta | PROP 01.4, SET 01.4, [CARG 07.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-5679) |
+| Sem conexão | Falta conexão com registros já na tela | Faixa de sem conexão com o texto e o comportamento do frame da tela; os registros, a busca e os filtros ficam na tela. A faixa só tem "Tentar novamente" quando o frame o mostra; sem o botão, o aplicativo tira a faixa sozinho quando a conexão volta. O que o frame bloqueia, como o botão de adicionar, volta a ser liberado com a conexão | [CARG 07.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-5919) |
 | Sem permissão | O colaborador não tem a permissão de leitura da entidade | A lista e a busca não são exibidas (FEAT-ORG-007). A tela mantém o título e o subtítulo e mostra "Você não tem acesso a esta área", "Fale com um administrador para liberar a visualização de <entidade>." e o botão "Voltar ao início" | [PROP 01.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1309), [SET 01.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1874), [CARG 01.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-2841) |
+
+> **Decisão:** por Bianca Volpato em 2026-12-10, na [DEC-096](https://suricatotask.lovable.app/decisoes), a partir da conferência das telas de Cargos da SPEC-007: nas listas de propriedades, setores e cargos, o botão de adicionar fica fixo no rodapé também no estado vazio (q1), e a contagem continua visível, com zero, no estado de nenhum resultado (q2). Cada faixa de sem conexão segue o texto e o comportamento do seu frame, sem "Tentar novamente" quando o frame não o mostra (q3). A q3 substitui o texto único "Sem conexão. Verifique a internet e tente novamente." da DEC-029 q5 e da DEC-031 q3. O erro de carregamento mantém o texto das Mensagens.
 
 Regras comuns de busca e paginação (FEAT-ORG-007):
 
