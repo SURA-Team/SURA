@@ -19,16 +19,23 @@
 - [SPEC-023 — Solicitações de conversa e perfil restrito](../023-solicitacoes-e-perfil-restrito/spec.md): o estado de solicitação que limita o status a "entregue".
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seção 4.5: 14,6% citam demora ou falta de retorno.
 
+## Dependências entre specs
+
+Specs ainda sem merge na `dev` que este `spec.md` declara como dependência (Referências do acervo e Premissas):
+
+- SPEC-024 — Envio e recebimento de mensagens em tempo real: o envio e a confirmação do servidor, que esta spec acompanha com o status, e o "não enviada" do CHAT 25.02 (confirmar na trilha de specs).
+- SPEC-023 — Solicitações de conversa e perfil restrito: o estado de solicitação que limita o status a "entregue" (CHAT 25.09) (confirmar na trilha de specs).
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 025 — STATUS DE ENTREGA E LEITURA, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4599)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
 
-| Tela | Frames | Estados que se aplicam |
-| --- | --- | --- |
-| Conversa 1 pra 1 | [CHAT 25.01 · Enviada, entregue e lida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-4727), [CHAT 25.02 · Mensagem enviada com erro](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-4818), [CHAT 25.03 · Status sem conexão (último conhecido)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-4925) | Preenchido, erro, offline |
-| Grupo, leitura por participante | [CHAT 25.04 · Status e resumo de leitura no grupo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5025), [CHAT 25.05 · Informações da mensagem preenchida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5058), [CHAT 25.06 · Informações da mensagem carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5141), [CHAT 25.07 · Ações em mensagem de outra pessoa, sem "Informações"](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5260) | Carregamento, preenchido, sem permissão |
-| Canais e Solicitações | [CHAT 25.08 · Canal sem indicador de entrega e leitura](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5389), [CHAT 25.09 · Conversa ainda em Solicitações, autor vê só "Entregue"](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5484) | Preenchido |
-| Informações da mensagem, erro e sem conexão | [CHAT 25.10 · Erro ao carregar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-42249), [CHAT 25.11 · Sem conexão, lista já carregada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-42329), [CHAT 25.12 · Sem conexão, ainda não carregou](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-42403) | Erro, offline |
+| Tela | Frames | Estados que se aplicam | Depende de |
+| --- | --- | --- | --- |
+| Conversa 1 pra 1 | [CHAT 25.01 · Enviada, entregue e lida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-4727), [CHAT 25.02 · Mensagem enviada com erro](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-4818), [CHAT 25.03 · Status sem conexão (último conhecido)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-4925) | Preenchido, erro, offline | SPEC-024 (confirmar na trilha) |
+| Grupo, leitura por participante | [CHAT 25.04 · Status e resumo de leitura no grupo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5025), [CHAT 25.05 · Informações da mensagem preenchida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5058), [CHAT 25.06 · Informações da mensagem carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5141), [CHAT 25.07 · Ações em mensagem de outra pessoa, sem "Informações"](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5260) | Carregamento, preenchido, sem permissão | SPEC-024 (confirmar na trilha) |
+| Canais e Solicitações | [CHAT 25.08 · Canal sem indicador de entrega e leitura](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5389), [CHAT 25.09 · Conversa ainda em Solicitações, autor vê só "Entregue"](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2895-5484) | Preenchido | SPEC-024, SPEC-023 (confirmar na trilha) |
+| Informações da mensagem, erro e sem conexão | [CHAT 25.10 · Erro ao carregar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-42249), [CHAT 25.11 · Sem conexão, lista já carregada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-42329), [CHAT 25.12 · Sem conexão, ainda não carregou](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-42403) | Erro, offline | SPEC-024 (confirmar na trilha) |
 
 Componentes do Design System: Avatar. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
 
