@@ -186,6 +186,82 @@ inativo e o ciclo são recusados.
 textos dos setores do tipo: o bloqueio com até 3 propriedades, as mensagens de
 400 e 403 e os pop-ups de alcance e de bloqueio.
 
+`src/features/chat/__tests__/conversation-list.test.js` (SPEC-022, T046) abre a
+lista de conversas sobre o mock: o canal geral e o canal da propriedade
+identificáveis pelo tipo (cenário 2.1), a conversa 1 pra 1, o grupo e o canal
+manual, o colega inativo com "(inativo)", a ordem da API, "Carregar mais
+conversas" pelo cursor, o convite do primeiro acesso (CHAT 22.03), o botão
+único "Nova conversa" e os estados de carregamento, erro e sem conexão.
+`conversation-screen.test.js` (T038) abre a conversa: no canal geral, sem a
+permissão de publicar, a área das mensagens aparece e o campo de escrever não
+(cenário 2.6); com a permissão (cenário 2.7) e no canal da propriedade (cenário
+2.8), o campo aparece, com o enviar desabilitado enquanto está vazio; sem o campo, aparece o
+aviso com o cadeado, também na conversa só leitura, e, na conversa 1 pra 1 com o colega inativo (T057,
+cenário 1.4), o nome com "(inativo)" e sem o campo, mesmo com `canPublish`; e os
+estados de sem conexão e de conversa não encontrada.
+`new-conversation.test.js` (T051 e T056) abre a nova conversa: a busca mostra
+nome, foto, cargo e propriedade, sem telefone nem e-mail (cenário 1.1);
+"Nenhum colega encontrado", com "Limpar busca"; as sugestões antes de digitar;
+a busca pelo nome só com 2 caracteres ou mais; "Carregar
+mais colegas"; o toque abre a conversa existente (cenário 1.3) ou a criada; o
+colega indisponível recebe o aviso, sem conversa nova (cenário 1.4); os estados
+de erro e sem conexão, com a criação bloqueada; o colega inativo com "(inativo)"
+na lista; e "Nova conversa" na lista, bloqueada sem conexão.
+`group.test.js` (T063 e T067) cobre os grupos: sem "Adicionar" e "Remover" para
+quem não é dono, e a recusa do servidor direto na API (cenário 3.4); o dono
+primeiro, com as ações de dono só para ele; a confirmação antes de remover e
+antes de sair; o dono com outros participantes levado à escolha do novo dono,
+que exige a escolha antes da confirmação e passa o grupo à pessoa escolhida
+(cenário 3.6), inclusive quando a saída volta com o 409 de sucessor; os avisos
+de criação, de quem foi adicionado e de quem saiu na conversa (cenário 3.5,
+CHAT 22.10) e o aviso flutuante de criação; a criação, com o nome sem os espaços das
+pontas, o grupo aberto e quem criou como dono (cenário 3.1), os erros de nome e
+de participante e o colega recusado pelo 409 retirado da seleção; a criação
+bloqueada sem conexão, com o aviso (CHAT 22.29); e a adição de participantes
+pelo dono (cenário 3.2), com quem já participa apagado (CHAT 22.23).
+`channel.test.js` (T071 e T074) cobre os canais manuais: a opção de canal na
+criação só com `chat.channels.create` nas permissões da sessão, e a recusa 403
+do servidor sem ela (cenário 4.2); a criação com quem publica sempre dentro dos
+participantes (cenário 4.1); o campo de escrever do dono, de quem foi liberado
+e de quem só lê (cenário 4.3); quem publica e quem só lê no detalhe, a
+liberação e a retirada com confirmação pelo dono e por quem tem
+`chat.channels.manage`, e as recusas do mock iguais às do servidor (403 e 409);
+a saída do participante (cenário 4.4) e a do dono, com o novo dono passando a
+publicar (cenário 4.6); e sem "Sair" nem ações de dono no canal geral e no da
+propriedade (cenário 4.5), em que o detalhe mostra só a quantidade de participantes e o
+aviso de que o canal acompanha a lotação (CHAT 22.14).
+
+As mensagens da SPEC-024 rodam sobre o mock de cliente e o mock da conexão em
+tempo real, com o `expo-crypto` e o `expo-network` simulados.
+`src/features/chat/__tests__/conversation-messages.test.js` (T033) abre a
+conversa: as mensagens em ordem, com autor, data e hora (cenário 1.1); a nova
+pelo evento, sem recarregar; o evento repetido sem duplicar; a enviada na
+posição do `seq` (cenário 1.3); a de outro aparelho do mesmo colaborador
+(cenário 1.4); o "Enviando…"; emoji e quebras de linha; a marca de leitura ao
+abrir e, para o que chega, só com interação recente; e a conversa 1 pra 1 vazia
+(CHAT 24.03). `conversation-list-realtime.test.js` (T034) cobre a lista: a
+prévia ("Você: …", "<autor>: …" ou só o texto) e o ponto de não lida; a
+conversa que recebe mensagem no topo, sem recarregar a lista; a conversa que
+ainda não estava na lista; e a conversa aberta, que não fica como não lida.
+`composer.test.js` (T035) cobre o campo de escrever: o enviar desabilitado sem
+texto ou só com espaços (cenário 1.5), o aviso acima de 4.000 caracteres
+(cenário 1.6) e o toque duplo com um envio só. `send-permission.test.js` (T051)
+cobre quem escreve: o campo ausente sem `canPublish` ou com `readOnly` (CHAT
+24.08), as recusas 404, 409 e 403 do envio e a sessão expirada, com o mesmo
+`clientMessageId` depois da renovação. `offline-and-retry.test.js` (T060) cobre
+a falta de conexão: o aviso com o `expo-network` sem rede ou com a conexão
+fechada há mais de 5 segundos (cenário 3.1), "Conectado de novo.", a mensagem
+não enviada com "Tentar de novo" (cenários 3.2, 3.3 e 3.5), a recuperação do
+intervalo ao reconectar (cenário 3.4), a lista recarregada e a busca da lacuna
+com `afterSeq`, adiada sem interação.
+`src/services/chat/realtime/__tests__/realtime-client.test.js` (T059) cobre a
+conexão em tempo real com um `WebSocket` simulado: o ticket a cada abertura, o
+`ping` de 5 minutos, a espera de 1 a 30 segundos entre as tentativas, a
+reconexão na volta da rede e do primeiro plano, a renovação pelo 401 do ticket
+ao fim da conexão, sem renovar o token por tempo, a espera pela interação e o
+fim depois de `userInactivated`. `src/services/__tests__/chat.test.js` (T025)
+cobre também as quatro operações de mensagens na API e no mock.
+
 `src/features/links/__tests__/link-model.test.js` cobre as permissões de cada
 tipo de vínculo, a seleção, os textos do Conteúdo e Mensagens — Vínculos e a
 montagem das permissões do perfil. `link-screens.test.js` abre as telas de
@@ -446,6 +522,26 @@ telas sobre o mock; o checklist confere o que eles não alcançam.
       Arquivos chegam ao armazenamento: o `PUT` na URL assinada responde 200, e
       o `sizeBytes` do `POST /files` é o tamanho do arquivo escolhido
       (TASK-ARQ-007).
+
+### Mensagens do Chat (SPEC-024)
+
+Cenários do mock em [mocks.md](mocks.md#chat-spec-022-e-spec-024). Os testes
+automatizados cobrem os cenários de aceite; o checklist confere o que eles não
+alcançam.
+
+- [ ] No Android e no iOS, o campo de escrever sobe com o teclado e fica logo
+      acima dele, sem espaço vazio nem sobreposição com a barra de navegação.
+- [ ] A conversa abre no fim, e a mensagem nova rola a área quando o
+      colaborador está perto do fim, mas não quando ele está lendo mensagens
+      antigas.
+- [ ] Em dois aparelhos, sem mocks, com o `chat-api` no Compose, a mensagem
+      enviada num aparece no outro sem recarregar a conversa, e a lista do
+      outro leva a conversa ao topo com o ponto de não lida.
+- [ ] Com o modo avião ligado, a faixa "Sem conexão." aparece; ao desligá-lo,
+      "Conectado de novo." aparece, e as mensagens enviadas pelo colega nesse
+      intervalo aparecem em ordem.
+- [ ] O leitor de tela (TalkBack e VoiceOver) lê o autor, o texto, a hora e a
+      situação ("Enviando…", "Não enviada") de cada balão.
 
 ### Teclado
 
