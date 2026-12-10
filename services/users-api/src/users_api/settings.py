@@ -10,6 +10,10 @@ from dataclasses import dataclass, field
 SURA_ENVS = ("local", "test", "development", "production")
 DEFAULT_DATABASE_URL = ""
 DEFAULT_SURA_ENV = "local"
+# Ambientes em que as rotas internas dispensam o token de servico (ADR-031). Fora deles,
+# o servico nao sobe sem `SERVICE_CLIENT_SECRET`: sem o token, toda chamada interna
+# receberia 401 (SPEC-022, T086).
+ENVS_WITHOUT_SERVICE_TOKEN = ("local", "test")
 # Emissor dos tokens da Auth API, conferido no token de servico (ADR-031).
 DEFAULT_JWT_ISSUER = "sura-auth-api"
 # Auth API, que resolve as permissoes de quem chama (ADR-007). Mesmos nomes e padroes
@@ -42,6 +46,13 @@ DEFAULT_FILES_API_TIMEOUT_SECONDS = 2.0
 DEFAULT_FILES_API_MAX_RETRIES = 1
 DEFAULT_FILES_API_CIRCUIT_FAILURE_THRESHOLD = 5
 DEFAULT_FILES_API_CIRCUIT_RESET_SECONDS = 30.0
+# Chat, que recebe a situacao e a lotacao do colaborador (`syncChatMember`, SPEC-022). O
+# chat-api responde sob /api/v1 na porta 8040. Ate 3 tentativas (pesquisa da SPEC-022, R3).
+DEFAULT_CHAT_API_BASE_URL = "http://localhost:8040/api/v1"
+DEFAULT_CHAT_API_TIMEOUT_SECONDS = 2.0
+DEFAULT_CHAT_API_MAX_RETRIES = 2
+DEFAULT_CHAT_API_CIRCUIT_FAILURE_THRESHOLD = 5
+DEFAULT_CHAT_API_CIRCUIT_RESET_SECONDS = 30.0
 
 
 @dataclass(frozen=True)
@@ -71,6 +82,15 @@ class UsersSettings:
     files_api_max_retries: int = DEFAULT_FILES_API_MAX_RETRIES
     files_api_circuit_failure_threshold: int = DEFAULT_FILES_API_CIRCUIT_FAILURE_THRESHOLD
     files_api_circuit_reset_seconds: float = DEFAULT_FILES_API_CIRCUIT_RESET_SECONDS
+    chat_api_base_url: str = DEFAULT_CHAT_API_BASE_URL
+    chat_api_timeout_seconds: float = DEFAULT_CHAT_API_TIMEOUT_SECONDS
+    chat_api_max_retries: int = DEFAULT_CHAT_API_MAX_RETRIES
+    chat_api_circuit_failure_threshold: int = DEFAULT_CHAT_API_CIRCUIT_FAILURE_THRESHOLD
+    chat_api_circuit_reset_seconds: float = DEFAULT_CHAT_API_CIRCUIT_RESET_SECONDS
+    # Segredo do users-api para pedir o token de servico a Auth API (ADR-031). Vazio, o
+    # users-api nao envia o token ao Chat, o que so `local` e `test` aceitam; fora deles,
+    # a carga recusa.
+    service_client_secret: str = field(default="", repr=False)
 
 
 def load_users_settings(env: Mapping[str, str] | None = None) -> UsersSettings:
@@ -81,6 +101,10 @@ def load_users_settings(env: Mapping[str, str] | None = None) -> UsersSettings:
 
     if sura_env not in SURA_ENVS:
         raise ValueError(f"SURA_ENV deve ser um de: {', '.join(SURA_ENVS)}.")
+
+    service_client_secret = _read_string(source, "SERVICE_CLIENT_SECRET", "")
+    if sura_env not in ENVS_WITHOUT_SERVICE_TOKEN and not service_client_secret:
+        raise ValueError("SERVICE_CLIENT_SECRET e obrigatorio fora de local e test (ADR-031).")
 
     return UsersSettings(
         database_url=_read_string(source, "DATABASE_URL", DEFAULT_DATABASE_URL),
@@ -170,6 +194,28 @@ def load_users_settings(env: Mapping[str, str] | None = None) -> UsersSettings:
             float,
             0,
         ),
+        chat_api_base_url=_read_string(source, "CHAT_API_BASE_URL", DEFAULT_CHAT_API_BASE_URL),
+        chat_api_timeout_seconds=_read_number(
+            source, "CHAT_API_TIMEOUT_SECONDS", DEFAULT_CHAT_API_TIMEOUT_SECONDS, float, 0
+        ),
+        chat_api_max_retries=_read_number(
+            source, "CHAT_API_MAX_RETRIES", DEFAULT_CHAT_API_MAX_RETRIES, int, -1
+        ),
+        chat_api_circuit_failure_threshold=_read_number(
+            source,
+            "CHAT_API_CIRCUIT_FAILURE_THRESHOLD",
+            DEFAULT_CHAT_API_CIRCUIT_FAILURE_THRESHOLD,
+            int,
+            0,
+        ),
+        chat_api_circuit_reset_seconds=_read_number(
+            source,
+            "CHAT_API_CIRCUIT_RESET_SECONDS",
+            DEFAULT_CHAT_API_CIRCUIT_RESET_SECONDS,
+            float,
+            0,
+        ),
+        service_client_secret=service_client_secret,
     )
 
 
