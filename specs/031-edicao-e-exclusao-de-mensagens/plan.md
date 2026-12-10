@@ -58,7 +58,7 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md).
 
 ## Verificação da constituição
 
-*Conferida antes da Fase 0 e de novo depois do desenho da Fase 1. Sem violação.*
+*Conferida antes da Fase 0, de novo depois do desenho da Fase 1 e depois do `/speckit-analyze`. Sem violação de princípio; uma exceção de fluxo justificada em [Acompanhamento de complexidade](#acompanhamento-de-complexidade) (a DEC-090 em aberto).*
 
 | Princípio | Situação | Como o plano atende |
 | --- | --- | --- |
@@ -223,12 +223,14 @@ apps/mobile/src/
 
 1. Trazer de novo a base (024 e `dev`) e conferir os testes do `chat-api` e do aplicativo.
 2. Fundação: migração (`kind`, colunas e `message_versions`), domínio, `kind` no envio, `present_message` por lista fechada, `MessagePreview` com `deletion`, ajustes dos testes, mocks e cliente da 024. O mock de cliente das operações novas sai aqui, para o aplicativo andar em paralelo.
-3. História 1: `editMessage`, versões, auditoria, `message.updated`.
+3. História 1: `editMessage`, versões, auditoria, `message.updated` (as versões e a auditoria esperam o #206).
 4. História 2: `deleteMessage` do autor (espera o #206).
-5. História 3: moderação, permissão e `canModerateMessages`.
+5. História 3: moderação, permissão e `canModerateMessages` (a gravação e a auditoria esperam o #206).
 6. Aplicativo por história, pelos frames da spec.
 7. Medição do SC-003 no ambiente local, com o resultado no PR.
 
 ## Acompanhamento de complexidade
 
-Sem violação a justificar.
+| Violação | Por que é necessária | Alternativa mais simples descartada porque |
+|----------|----------------------|--------------------------------------------|
+| O plano segue para as tarefas com um `[NEEDS CLARIFICATION: DEC-090]` aberto (constituição, "Fluxo de desenvolvimento", "Decisão que falta") | A pendência é só de tela e escopo (contador do CHAT 31.01 e "Enviar como nova mensagem" do CHAT 31.07) e não muda o contrato, o modelo de dados nem as decisões técnicas: o contrato já atende aos dois caminhos. As duas tarefas que dependem dela (T045 e T046) estão marcadas "Espera a DEC-090" e saem da lista se a resposta for não. Modo direto do Tech Lead, 2026-12-10 | Esperar a DEC-090 para gerar as tarefas atrasaria as 77 tarefas que não dependem dela |
