@@ -230,6 +230,22 @@ Tudo na branch `feat/SPEC-010-bloqueios-de-inativacao`, no PR #189, conforme o i
   - Convite criado ou aceito durante a operação pode escapar do cancelamento (D15). Recomendação: conferir a estrutura no primeiro acesso do convidado, numa spec própria.
   - A SPEC-040 precisa incluir o aviso do convite cancelado (DEC-060).
 
+## Análise de 2026-12-10 (`/speckit-analyze`)
+
+Brechas resolvidas neste plano e no `tasks.md`:
+- Tarefas marcadas `[P]` que escreviam no mesmo arquivo de teste (T009 e T010; T019 a T021, T025 e T026; T034 a T040; T057 a T063) passaram a arquivos próprios.
+- T076 deixou de citar linhas do `README.md` do `org-api` e passou a citar as pendências pelo texto.
+- FR-021, FR-022 e SC-005 são entregas da UX/UI: o `tasks.md` registra a dependência e as conferências (T064 e T074), sem tarefa de código.
+- As quatro tarefas `[NEEDS CLARIFICATION]` (T070 a T073) são de tela e dependem da PO ou da UX/UI. Nenhuma decisão técnica deste plano está em aberto: o backend e as demais tarefas de tela seguem.
+
+Ajustes do `spec.md` levados à PO (a spec é dela; não foram feitos aqui):
+- citar o ADR-052 nas referências, como fonte dos bloqueios;
+- na última frase do FR-024, apontar para `effects.cancelledInvitationsCount` (D19), já no contrato;
+- nas premissas, registrar que esta spec confere e ajusta os bloqueios, o 503 e os avisos de sucesso das SPEC-005 a SPEC-008 aos frames 10.x (D20);
+- na entidade "Efeito", acrescentar que a quantidade cancelada volta na resposta da operação concluída;
+- opcional: o SC-003 pode passar a citar os cenários 4.1 a 4.4 e 4.6 a 4.8, que o `tasks.md` já automatiza;
+- responder os dois frames sem requisito (CARG 10.01 e 10.02; SET 10.03).
+
 ## Acompanhamento de complexidade
 
 Sem violações a justificar.
