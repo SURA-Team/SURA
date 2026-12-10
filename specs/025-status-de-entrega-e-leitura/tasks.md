@@ -24,6 +24,7 @@ description: "Lista de tarefas da SPEC-025 — Status de envio, entrega e leitur
 
 - **(espera o merge do #160)**: depende do código da SPEC-023 (Solicitações). Antes do merge, o teste usa o adaptador falso de `RequestStatusReader` ([pesquisa, R6](research.md#r6-leitura-escondida-em-solicitações)); a tarefa marcada é a ligação real.
 - **(espera o merge do #206)**: depende do ADR-059 (retenção e expurgo do Chat).
+- **#208** (revisão do ADR-019): acrescenta `MESSAGE_NOT_FOUND` (404) ao catálogo da classe Chat; as respostas 404 de `getMessageInfo` só vão para produção depois do merge.
 - **(espera o merge do #209)**: depende do ADR-062 (a conexão em tempo real aceita o `confirmDelivery`, revisão do item 1 do ADR-043).
 - **(DEC-085 q1)** e **(DEC-085 q2)**: dependem da resposta da DEC-085, pendente ([pesquisa, R10](research.md#r10-dec-085-contagem-no-resumo-e-quem-ainda-não-recebeu)). Se a resposta for "não", a tarefa sai da lista.
 
