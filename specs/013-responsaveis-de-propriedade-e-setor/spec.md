@@ -94,7 +94,7 @@ Conferência dos frames com esta spec em 2026-12-09. A tela segue o frame, salvo
 
 > **Divergência resolvida:** vale a tela: a confirmação do PROP 13.14 aparece ao tocar em "Tornar principal", dentro da edição, sem salvar nada; a troca é gravada no salvamento da edição. O SC-004 conta um único salvamento, com a confirmação incluída.
 
-> **Frame sem requisito:** a barra de ações fixa, o "Salvando…" (PROP 13.15), o rodapé e o conflito de edição (PROP 13.17) diferem da edição de propriedade já entregue e valem para todas as seções, não só para os responsáveis. Recomendação: a PO decide se entram numa spec própria da edição de propriedade; até lá, o aplicativo segue a edição já entregue. Decidido na [DEC-077](https://suricatotask.lovable.app/decisoes), em 2026-12-09: os quatro itens ficam fora desta spec, que segue o PROP 04.6 (T074), e viram spec própria da edição de propriedade quando a PO a priorizar.
+> **Frame de outra spec:** a barra de ações fixa, o "Salvando…" (PROP 13.15), o rodapé e o conflito de edição (PROP 13.17) valem para todas as seções da edição de propriedade e são da SPEC-005, no FR-027, pela [DEC-082](https://suricatotask.lovable.app/decisoes) q2 (2026-12-10), que substituiu a DEC-077 q1 e a spec própria prevista nela. Nesta spec, os PROP 13.15 a 13.17 valem só para o bloco de responsáveis: a barra, o "Salvando…", o rodapé e o conflito seguem a edição que estiver na `dev` (hoje o PROP 04.6, T074) e passam a seguir a da SPEC-005 depois do merge dela. Não implementar nesta spec.
 
 ## Cenários de usuário e testes *(obrigatório)*
 
