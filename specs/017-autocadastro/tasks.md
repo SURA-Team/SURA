@@ -20,7 +20,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 - **[P]**: pode rodar em paralelo (arquivos diferentes, sem dependências)
 - **[História]**: história de usuário a que a tarefa pertence (US1 a US6)
 - **⏳ ADR-057**: a tarefa espera o merge do PR #205 (ADR-057 — CPF já em uso no autocadastro e limite de tentativas). O código pode ser escrito na branch, mas o PR desta spec só recebe merge depois do merge do #205 (AGENTS.md, "Como agir", item 2).
-- **⏳ UX-1** e **⏳ UX-2**: a tarefa espera a resposta da UX/UI aos pontos UX-1 e UX-2 do [plan.md](plan.md#pontos-que-dependem-da-uxui).
+- **⏳ UX-1** e **⏳ UX-2**: a tarefa espera a resposta da UX/UI aos pontos UX-1 e UX-2 (DEC-084 q1 e q2, aba Decisões do Suricato) do [plan.md](plan.md#pontos-que-dependem-da-uxui).
 
 ## Convenções de caminho
 
@@ -73,7 +73,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 - [ ] T011 [US1] Ajustar cabeçalho, indicador de etapas ("Etapa X de 4" e "cerca de 3 min") e textos de cada etapa aos frames em `apps/mobile/src/app/first-access/registration.jsx` e `apps/mobile/src/components/ui/Stepper/` (sem mudar o componente para as outras telas que o usam)
 - [ ] T012 [US1] Pôr os campos da etapa Dados na ordem do USR 17.01 (nome e sobrenome lado a lado, CPF, telefone) em `apps/mobile/src/features/first-access/components/RegistrationDataStep/index.jsx`
 - [ ] T013 [US1] Mover as ações de cada etapa para a barra fixa do rodapé do frame (FR-013), com o par de botões de cada etapa, em `apps/mobile/src/features/first-access/components/FirstAccessLayout/index.jsx` e `apps/mobile/src/app/first-access/registration.jsx`
-- [ ] T014 [US1] ⏳ UX-2 — Ligar o botão "Cancelar" da etapa Dados ao destino que a UX/UI decidir; até a resposta, ele faz o mesmo que o "Voltar" atual (`leaveToLogin`), e o comentário `PENDENTE` de `apps/mobile/src/app/first-access/registration.jsx` passa a citar a UX-2
+- [ ] T014 [US1] ⏳ UX-2 (DEC-084 q2) — Ligar o botão "Cancelar" da etapa Dados ao destino que a UX/UI decidir; até a resposta, ele faz o mesmo que o "Voltar" atual (`leaveToLogin`), e o comentário `PENDENTE` de `apps/mobile/src/app/first-access/registration.jsx` passa a citar a UX-2
 - [ ] T015 [US1] Ajustar a tela de conclusão ao USR 17.20 em `apps/mobile/src/features/first-access/components/RegistrationDone/index.jsx`
 - [ ] T016 [US1] Conferência com o Figma: comparar Dados, Endereço, Perfil, Revisão e Conclusão com USR 17.01, 17.08, 17.12, 17.17 e 17.20 pelo MCP do Figma e registrar o resultado, tela por tela, na descrição do PR; divergência com regra ou contrato vai como pedido à UX/UI
 
@@ -211,7 +211,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 - [ ] T069 [P] [US6] Pop-up do USR 17.21 com `AppModal` em `apps/mobile/src/features/first-access/components/RejectedPhotoNotice/index.jsx`
 - [ ] T070 [US6] Verificar `photoStatus` depois do `getMyProfile` da abertura e quando o app volta ao primeiro plano (`AppState` → `active`), só com o acesso liberado, e apagar a marca na saída da conta, em `apps/mobile/src/providers/AuthProvider.jsx` e `apps/mobile/src/services/auth/access-stage.js`
 - [ ] T071 [US6] "Enviar nova foto": abrir a escolha de foto com as regras do FR-011, enviar por `uploadProfilePhoto` e gravar por `updateMyProfile` em `apps/mobile/src/features/first-access/components/RejectedPhotoNotice/index.jsx` e `apps/mobile/src/services/users/users-service.{api,mock}.js`
-- [ ] T072 [US6] ⏳ UX-1 — Estados de envio, sucesso e falha depois de "Enviar nova foto", conforme a resposta da UX/UI, em `apps/mobile/src/features/first-access/components/RejectedPhotoNotice/index.jsx`, com o teste em `apps/mobile/src/features/first-access/__tests__/rejected-photo-notice.test.js`
+- [ ] T072 [US6] ⏳ UX-1 (DEC-084 q1) — Estados de envio, sucesso e falha depois de "Enviar nova foto", conforme a resposta da UX/UI, em `apps/mobile/src/features/first-access/components/RejectedPhotoNotice/index.jsx`, com o teste em `apps/mobile/src/features/first-access/__tests__/rejected-photo-notice.test.js`
 - [ ] T073 [US6] Conferência com o Figma: comparar o pop-up com o USR 17.21 pelo MCP do Figma e registrar o resultado na descrição do PR (os estados de T072 esperam o frame da UX-1)
 
 **Ponto de verificação**: todas as histórias funcionam

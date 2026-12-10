@@ -129,8 +129,8 @@ Todas de mão dupla pelo teste do AGENTS.md (acréscimos opcionais, sem dado sal
 
 Não decididos aqui; rascunhos de DEC no relatório do planejamento. As tarefas que dependem deles estão marcadas no `tasks.md`.
 
-- **UX-1** — [NEEDS CLARIFICATION: o que a tela mostra depois de "Enviar nova foto" no pop-up do USR 17.21 — envio em andamento, sucesso e falha não têm frame.] O resto do aviso (abrir o pop-up, "Agora não", abrir a escolha de foto e gravar a foto por `updateMyProfile`) não depende deste ponto.
-- **UX-2** — [NEEDS CLARIFICATION: destino do botão "Cancelar" da barra de ação da etapa Dados (USR 17.01 a 17.06 e 17.22), que não tem requisito na spec; o código atual encerra a sessão e volta ao login pelo "Voltar".] Até a resposta, o código mantém o comportamento atual.
+- **UX-1** — [NEEDS CLARIFICATION (DEC-084 q1, https://suricatotask.lovable.app/decisoes): o que a tela mostra depois de "Enviar nova foto" no pop-up do USR 17.21 — envio em andamento, sucesso e falha não têm frame.] O resto do aviso (abrir o pop-up, "Agora não", abrir a escolha de foto e gravar a foto por `updateMyProfile`) não depende deste ponto.
+- **UX-2** — [NEEDS CLARIFICATION (DEC-084 q2, https://suricatotask.lovable.app/decisoes): destino do botão "Cancelar" da barra de ação da etapa Dados (USR 17.01 a 17.06 e 17.22), que não tem requisito na spec; o código atual encerra a sessão e volta ao login pelo "Voltar".] Até a resposta, o código mantém o comportamento atual.
 
 O frame USR 17.22 já existe e tem o texto do FR-015 (conferido em 2026-12-10); o pedido da Mensagem 4 à UX/UI está atendido.
 
