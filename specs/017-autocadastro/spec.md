@@ -69,7 +69,7 @@ Componentes do Design System: o indicador de etapas (stepper), campos de texto c
 
 > **Frame novo (ADR-057):** o [USR 17.22 · Limite de tentativas com CPF já cadastrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3403-10435) mostra, na etapa Dados, o aviso "Muitas tentativas com CPF já cadastrado" com "Tente de novo amanhã ou fale com o RH." (FR-015).
 
-> **Telas a desenhar (DEC-084 q1):** os estados depois de "Enviar nova foto" no USR 17.21 (botão "Enviando foto…" e alerta de falha com "Tentar novamente") ainda não têm frame. A UX/UI desenha, seguindo o USR 17.15.
+> **Frames novos (DEC-084 q1):** [USR 17.23 · Foto recusada — Enviando nova foto](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3461-1321) e [USR 17.24 · Foto recusada — Falha ao enviar a nova foto](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3461-1353) mostram os estados depois de "Enviar nova foto" no USR 17.21. O texto do alerta do USR 17.24 ("Não foi possível enviar a foto" / "Confira sua conexão e tente de novo. A foto anterior continua recusada.") segue o alerta do USR 17.19.
 
 ## Cenários de usuário e testes
 
@@ -175,7 +175,7 @@ Quando a verificação recusa a foto depois que o funcionário já seguiu em fre
 
 1. **Dado** uma foto recusada depois da conclusão, **quando** o aviso é exibido, **então** o pop-up "Sua foto foi recusada" mostra "Enviar nova foto", que abre a escolha de foto, e "Agora não", que o fecha (USR 17.21).
 2. **Dado** uma foto de perfil recusada depois da conclusão e ainda sem aviso visto, **quando** o usuário abre o aplicativo ou volta a ele, **então** o pop-up do USR 17.21 aparece uma vez e não volta depois de "Agora não" para a mesma foto (FR-010).
-3. **Dado** o pop-up do USR 17.21, **quando** o usuário toca em "Enviar nova foto" e escolhe uma foto, **então** o botão mostra "Enviando foto…"; se o envio der certo, o pop-up fecha; se falhar, aparece um alerta com "Tentar novamente", como no USR 17.15 (DEC-084 q1; frames a desenhar).
+3. **Dado** o pop-up do USR 17.21, **quando** o usuário toca em "Enviar nova foto" e escolhe uma foto, **então** o botão mostra "Enviando foto…"; se o envio der certo, o pop-up fecha; se falhar, aparece um alerta com "Tentar novamente", como no USR 17.15 (DEC-084 q1; USR 17.23 e USR 17.24).
 
 ---
 
@@ -208,7 +208,7 @@ Quando a verificação recusa a foto depois que o funcionário já seguiu em fre
 - **FR-013**: A barra de ação DEVE ficar fixa no rodapé enquanto a tela rola, onde o frame a mostra, e textos, cores, espaçamentos e componentes DEVEM seguir os frames e o Design System.
 - **FR-014**: O aplicativo DEVE reaproveitar os serviços, o mock de cliente e os componentes criados na TASK-USER-022, sem regra de negócio no cliente além da validação de resposta rápida (a regra vale no servidor).
 - **FR-015**: Depois de 5 recusas por CPF já cadastrado em 24 horas, o autocadastro da pessoa DEVE ser recusado, sem consultar o CPF, até completar 24 horas da primeira recusa contada, e a tela DEVE mostrar, na etapa Dados, "Muitas tentativas com CPF já cadastrado. Tente de novo amanhã ou fale com o RH.". O limite vale no servidor, e cada recusa, por CPF em uso ou pelo limite, fica na auditoria sem o CPF em texto claro (ADR-057 — CPF já em uso e limite de tentativas, no PR #205, itens 2 a 4). Tela: USR 17.22.
-- **FR-016**: Depois de "Enviar nova foto" no pop-up do USR 17.21, com a foto escolhida, o botão DEVE mostrar "Enviando foto…"; o pop-up DEVE fechar quando o envio der certo; se falhar, DEVE aparecer um alerta com "Tentar novamente", como no USR 17.15 (DEC-084 q1, na [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes)). Os frames desses estados são desenhados pela UX/UI.
+- **FR-016**: Depois de "Enviar nova foto" no pop-up do USR 17.21, com a foto escolhida, o botão DEVE mostrar "Enviando foto…"; o pop-up DEVE fechar quando o envio der certo; se falhar, DEVE aparecer um alerta com "Tentar novamente", como no USR 17.15 (DEC-084 q1, na [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes)). Frames: USR 17.23 e USR 17.24.
 - **FR-017**: "Cancelar" na etapa Dados (USR 17.01 a 17.06 e 17.22) DEVE encerrar a sessão e voltar ao login, sem guardar o que foi preenchido, porque o autocadastro não tem rascunho (DEC-084 q2 e DEC-074 q4).
 
 ### Entidades principais
@@ -220,7 +220,7 @@ Quando a verificação recusa a foto depois que o funcionário já seguiu em fre
 
 ### Resultados mensuráveis
 
-- **SC-001**: Cada um dos 22 frames USR 17.01 a 17.22 tem a tela ou o estado correspondente no aplicativo, conferidos pela UX.
+- **SC-001**: Cada um dos 24 frames USR 17.01 a 17.24 tem a tela ou o estado correspondente no aplicativo, conferidos pela UX.
 - **SC-002**: Um funcionário conclui o autocadastro com dados válidos e sem foto em até 3 minutos, o tempo anunciado na primeira etapa ("cerca de 3 min").
 - **SC-003**: Em 100% dos envios que falham, os dados preenchidos são mantidos e o funcionário repete o envio sem digitar de novo.
 - **SC-004**: Em 100% dos casos de campo recusado, o funcionário vê a mensagem do frame junto ao campo, sem avançar com erro.
