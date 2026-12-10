@@ -5,6 +5,16 @@
 
 import { BUTTON_STYLES } from "@/components/ui/Button";
 
+/**
+ * Mensagens das confirmações de inativação (seção 6.2 das Mensagens) e de
+ * reativação (seção 6.4). O bloco de ações do detalhe as usa como explicação
+ * do efeito, para o mesmo efeito ter um só texto (DEC-031 q2 e DEC-029 q2).
+ */
+export const JOB_TITLE_INACTIVATION_MESSAGE =
+  "Este cargo deixa de aparecer nas listas e não pode ser atribuído a novos colaboradores. O histórico é mantido.";
+export const JOB_TITLE_ACTIVATION_MESSAGE =
+  "Este cargo volta a ficar ativo e pode ser atribuído a novos colaboradores. Os colaboradores que o ocupavam não voltam a ele.";
+
 /** CARG 07, 07.1 e 07.2: o servidor recusou com `FORBIDDEN`. */
 export function jobTitleForbiddenDialog(action) {
   return {
@@ -35,35 +45,63 @@ export function jobTitleDiscardChangesDialog(onDiscard) {
   };
 }
 
-/** CARG 03.1. Não se fecha sozinho: `onConfirm` decide o pop-up seguinte. */
+/**
+ * CARG 03.1. Não se fecha sozinho: `onConfirm` decide o pop-up seguinte.
+ *
+ * Botões **Sim, inativar** e **Manter ativo**, do frame e da spec, conforme a
+ * DEC-031 q1; a seção 6.2 das Mensagens passa a seguir o mesmo texto (D12).
+ */
 export function jobTitleInactivationConfirmDialog(onConfirm) {
   return {
     iconName: "alert",
     title: "Inativar cargo?",
-    description:
-      "Este cargo deixa de aparecer nas listas e não pode ser atribuído a novos colaboradores. O histórico é mantido.",
+    description: JOB_TITLE_INACTIVATION_MESSAGE,
     primaryAction: {
-      label: "Inativar",
+      label: "Sim, inativar",
       buttonStyle: BUTTON_STYLES.DANGER,
       onPress: onConfirm,
       closeOnPress: false,
     },
-    secondaryAction: { label: "Cancelar" },
+    secondaryAction: { label: "Manter ativo" },
   };
 }
 
 /**
- * CARG 03.2. "Ver vínculos" fica de fora até a especificação definir o
- * destino.
+ * CARG 03.2, com a mensagem e os complementos de
+ * `describeJobTitleInactivationBlock`. **Ver colaboradores** abre a lista de
+ * usuários filtrada pelo cargo (SPEC-007, D12).
  */
-export function jobTitleInactivationBlockedDialog(description) {
+export function jobTitleInactivationBlockedDialog(description, { onShowUsers } = {}) {
   return {
     iconName: "alert",
     title: "Não é possível inativar",
     description,
-    primaryAction: { label: "Entendi" },
+    primaryAction: { label: "Ver colaboradores", onPress: onShowUsers },
+    secondaryAction: { label: "Entendi" },
   };
 }
+
+/**
+ * 503 na inativação: o Serviço de Usuários não respondeu, e nada mudou (seção
+ * 3.2 das Mensagens; SPEC-007, D12).
+ */
+export const JOB_TITLE_SAVE_FAILED_DIALOG = Object.freeze({
+  iconName: "error",
+  title: "Não foi possível inativar",
+  description: "Não foi possível salvar. Tente novamente.",
+  primaryAction: { label: "Entendi" },
+});
+
+/**
+ * Falha de rede ou tempo esgotado ao salvar (SPEC-007, D8), com o texto da
+ * DEC-031 q3 (mesma resposta da DEC-029 q5).
+ */
+export const JOB_TITLE_OFFLINE_DIALOG = Object.freeze({
+  iconName: "alert",
+  title: "Sem conexão",
+  description: "Verifique a internet e tente novamente.",
+  primaryAction: { label: "Entendi" },
+});
 
 /** `JOB_TITLE_ALREADY_INACTIVE`. Texto provisório, no padrão da propriedade. */
 export const JOB_TITLE_ALREADY_INACTIVE_DIALOG = Object.freeze({
@@ -73,14 +111,18 @@ export const JOB_TITLE_ALREADY_INACTIVE_DIALOG = Object.freeze({
   primaryAction: { label: "Entendi" },
 });
 
-/** CARG 02.8, com o texto proposto na seção 3.3 das Mensagens. */
-export function jobTitleCreatedDialog(name, { onShowJobTitle, onBackToList }) {
+/**
+ * CARG 02.8, com o texto proposto na seção 3.3 das Mensagens. "Cadastrar outro
+ * cargo" reabre o formulário vazio (SPEC-007, D9).
+ */
+export function jobTitleCreatedDialog(name, { onShowJobTitle, onBackToList, onCreateAnother }) {
   return {
     iconName: "confirmed",
     title: "Cargo cadastrado",
     description: `${name} foi criado e já aparece na lista de cargos.`,
     primaryAction: { label: "Ver cargo", onPress: onShowJobTitle },
     secondaryAction: { label: "Voltar à lista", onPress: onBackToList },
+    tertiaryAction: { label: "Cadastrar outro cargo", onPress: onCreateAnother },
   };
 }
 
@@ -108,8 +150,7 @@ export function jobTitleActivationConfirmDialog(onConfirm) {
   return {
     iconName: "alert",
     title: "Reativar cargo?",
-    description:
-      "Este cargo volta a ficar ativo e pode ser atribuído a novos colaboradores. Os colaboradores que o ocupavam não voltam a ele.",
+    description: JOB_TITLE_ACTIVATION_MESSAGE,
     primaryAction: { label: "Reativar", onPress: onConfirm, closeOnPress: false },
     secondaryAction: { label: "Cancelar" },
   };

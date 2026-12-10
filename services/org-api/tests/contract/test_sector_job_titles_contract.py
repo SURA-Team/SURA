@@ -38,6 +38,7 @@ def test_CargoAtivoVinculadoASetorAtivoApareceNaListaDoSetor(integ: IntegrationC
         "name": "Recepcionista",
         "status": "active",
         "parentJobTitleId": None,
+        "updatedAt": job_title["updatedAt"],
     }
     assert _ids(integ.get_sector_job_titles(sector["id"])) == [job_title["id"]]
 

@@ -79,6 +79,16 @@ export function hasJobTitleChanges(values, savedValues) {
  *
  * Devolve `{ field, fieldMessage, message }`.
  */
+// Texto de sem conexão conforme a DEC-031 q3 (mesma resposta da DEC-029 q5) (D8).
+export const JOB_TITLE_OFFLINE_MESSAGE = "Sem conexão. Verifique a internet e tente novamente.";
+
+/** Falha de rede ou tempo esgotado (SPEC-007, D8). */
+export function isJobTitleOfflineError(error) {
+  return (
+    error?.code === "NETWORK_ERROR" || error?.code === "REQUEST_TIMEOUT" || error?.status === 0
+  );
+}
+
 export function readJobTitleSubmitError(error) {
   if (!(error instanceof ApiRequestError)) {
     return { message: "Não foi possível salvar. Tente novamente." };
@@ -96,23 +106,22 @@ export function readJobTitleSubmitError(error) {
     return { message: "Confira os campos preenchidos e tente de novo." };
   }
 
-  if (error.status === 0) {
-    return { message: "Não foi possível conectar. Verifique sua internet e tente novamente." };
+  if (isJobTitleOfflineError(error)) {
+    return { message: JOB_TITLE_OFFLINE_MESSAGE };
   }
 
   return { message: "Não foi possível salvar. Tente novamente." };
 }
 
-/** Linhas da etapa "Revisão" (CARG 02.2), com o nome do perfil escolhido. */
+/** Dados da etapa "Revisão" (CARG 02.2), com o nome do perfil escolhido. */
 export function describeJobTitleReview(values, roleOptions = []) {
   const roleNames = roleOptions
     .filter((option) => values.roles?.includes(option.value))
     .map((option) => option.label);
 
-  return [
-    ["Nome do cargo", values.name.trim()],
-    ["Perfil do cargo", roleNames.join(", ")],
-    ["Situação", "Ativo"],
-    ["Descrição do cargo", values.description.trim()],
-  ];
+  return {
+    name: values.name.trim(),
+    roleNames,
+    description: values.description.trim(),
+  };
 }

@@ -51,7 +51,9 @@ def test_DefineOSuperiorEDevolveOCargoComParentJobTitleId(jt: JobTitleContractCo
     response = _set_parent(jt, manager["id"], {"parentJobTitleId": hotel["id"]})
 
     assert response.status_code == 200, response.text
-    assert response.json() == {
+    body = response.json()
+    assert body["data"].pop("updatedAt").endswith("Z")
+    assert body == {
         "success": True,
         "data": {
             "id": manager["id"],
@@ -155,6 +157,19 @@ def _assert_parent_validation_error(response) -> None:  # type: ignore[no-untype
     assert response.status_code == 400, response.text
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
     assert response.json()["error"]["details"] == {"field": "parentJobTitleId"}
+
+
+def test_UpdatedAtMudaNaTrocaDoCargoSuperior(jt: JobTitleContractContext) -> None:
+    """SPEC-007, D2."""
+
+    hotel = jt.create("Gerente de hotel")
+    manager = jt.create("Gerente de recepção")
+    before = jt.backdate(manager["id"])
+
+    response = _set_parent(jt, manager["id"], {"parentJobTitleId": hotel["id"]})
+
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["updatedAt"] > before
 
 
 def test_SuperiorInexistenteRetorna400(jt: JobTitleContractContext) -> None:

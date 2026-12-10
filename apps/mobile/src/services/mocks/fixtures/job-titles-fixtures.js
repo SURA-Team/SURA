@@ -11,18 +11,40 @@ export const JOB_TITLE_STATUS = Object.freeze({
   INACTIVE: "inactive",
 });
 
+// Valores de `status` em `listJobTitles` (`StatusFilter` do contrato): `all` é
+// a opção "Todas" da lista, sem filtro de situação (SPEC-007, D1).
+export const JOB_TITLE_STATUS_FILTER = Object.freeze({
+  ALL: "all",
+  ...JOB_TITLE_STATUS,
+});
+
 // Busca reservada que dispara o erro interno determinístico; como nome no
 // cadastro ou na edição, dispara o mesmo erro ao salvar.
 export const MOCK_JOB_TITLE_ERROR_NAME = "erro";
 
-// Ocupantes ativos e convites pendentes de cada cargo, que bloqueiam a
-// inativação (RN-ORG-84 e RN-ORG-100) e a retirada do cargo da lista de um setor
-// com colaboradores. O Serviço de Usuários ainda não tem operação que os liste.
+// Ocupantes ativos e convites pendentes de cada cargo. Na inativação, só os
+// ocupantes bloqueiam (RN-ORG-84), e os convites são cancelados (TASK-DOC-066;
+// SPEC-007, D12); na retirada do cargo da lista de um setor, valem os dois. O
+// Serviço de Usuários ainda não tem operação que os liste.
 export const MOCK_JOB_TITLE_LINKED_USERS = Object.freeze({
   "job-title-receptionist": Object.freeze({ linkedUsersCount: 6, pendingInvitationsCount: 0 }),
   "job-title-room-attendant": Object.freeze({ linkedUsersCount: 12, pendingInvitationsCount: 1 }),
   "job-title-concierge": Object.freeze({ linkedUsersCount: 0, pendingInvitationsCount: 1 }),
 });
+
+// Interruptor do Serviço de Usuários fora do ar, só para a inativação de cargo:
+// com ele desligado, `inactivateJobTitle` responde 503 e nada muda (SPEC-007,
+// D12). PENDENTE: a SPEC-006 tem o mesmo interruptor para setores, em
+// `sectors-fixtures.js`; o segundo merge pode juntar os dois.
+let usersServiceAvailable = true;
+
+export function setMockJobTitleUsersServiceAvailable(available) {
+  usersServiceAvailable = Boolean(available);
+}
+
+export function isMockJobTitleUsersServiceAvailable() {
+  return usersServiceAvailable;
+}
 
 // [id, nome, descrição, cargo superior, status, setores que listam o cargo]
 //
@@ -55,6 +77,8 @@ export const MOCK_JOB_TITLES = Object.freeze(
         description,
         parentJobTitleId: parentKey ? `job-title-${parentKey}` : null,
         status,
+        // Última alteração do cargo, em UTC (SPEC-007, D2).
+        updatedAt: `2026-11-${String(index + 1).padStart(2, "0")}T13:00:00.000Z`,
         sectorIds: Object.freeze(sectorNames.map(sectorIdOf)),
       }),
   ),

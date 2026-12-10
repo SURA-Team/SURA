@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-17
+atualizado_em: 2026-12-07
 tags:
   - status/aprovado
   - tipo/ux
@@ -363,8 +363,10 @@ A mensagem de nome já usado vale para o cadastro e para a troca de nome, confor
 | --- | --- |
 | Título | **Inativar cargo?** |
 | Mensagem | **Este cargo deixa de aparecer nas listas e não pode ser atribuído a novos colaboradores. O histórico é mantido.** |
-| Ação principal | **Inativar** |
-| Ação secundária | **Cancelar** |
+| Ação principal | **Sim, inativar** |
+| Ação secundária | **Manter ativo** |
+
+Os botões seguem o frame CARG 03.1, por decisão de 2026-12-03 registrada na [DEC-031](https://suricatotask.lovable.app/decisoes) (q1). Opção não escolhida: **Inativar** e **Cancelar**, como na inativação de propriedade e de setor.
 
 **Bloqueio** (CARG 03.2)
 
@@ -372,7 +374,7 @@ A mensagem de nome já usado vale para o cadastro e para a troca de nome, confor
 | --- | --- | --- |
 | Colaboradores ativos no cargo, mais de um | **Não é possível inativar** | **Este cargo ainda tem {n} colaboradores. Transfira esses colaboradores para outro cargo antes de inativá-lo.** |
 | Colaboradores ativos no cargo, um | **Não é possível inativar** | **Este cargo ainda tem 1 colaborador. Transfira esse colaborador para outro cargo antes de inativá-lo.** |
-| Complemento, com convites pendentes | — | **Na inativação, {m} convites pendentes para o cargo serão cancelados, e quem enviou cada um será avisado.** Com um convite: **Na inativação, 1 convite pendente para o cargo será cancelado, e quem o enviou será avisado.** |
+| Complemento, com convites pendentes | — | **Na inativação, {m} convites pendentes para o cargo serão cancelados.** Com um convite: **Na inativação, 1 convite pendente para o cargo será cancelado.** |
 | Complemento, com cargos inferiores | — | **Na inativação, {k} cargos diretamente abaixo deste passam a ficar abaixo do cargo superior dele.** Com um cargo: **Na inativação, 1 cargo diretamente abaixo deste passa a ficar abaixo do cargo superior dele.** |
 | Complemento, com cargos inferiores, quando o cargo está no topo | — | **Na inativação, {k} cargos diretamente abaixo deste passam ao topo da hierarquia.** Com um cargo: **Na inativação, 1 cargo diretamente abaixo deste passa ao topo da hierarquia.** |
 
@@ -380,9 +382,7 @@ As ações do bloqueio são **Ver colaboradores**, que abre a tela de usuários 
 
 Os convites pendentes para o cargo deixaram de bloquear a inativação: são cancelados, com notificação, no aplicativo, a quem enviou cada convite, por decisão do Tech Lead de 2026-10-31. Opção não escolhida: os convites bloquearem, como na `RN-ORG-100` (em revisão).
 
-Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022: os convites pendentes não aparecem como impedimento, e o complemento sobre os convites só aparece quando a contagem informativa de `details.effects` é maior que zero. O valor de `{n}` é `details.linkedUsersCount`; o de `{m}`, `details.effects.pendingInvitationsCount`; e o de `{k}`, `details.effects.subordinatesCount`.
-
-> **PENDENTE:** validar, com UX, os textos propostos acima, na TASK-UX-022.
+Textos propostos em 2026-11-07, na TASK-DOC-066, e validados em 2026-12-03 na [DEC-031](https://suricatotask.lovable.app/decisoes) (q4): os convites pendentes não aparecem como impedimento, e o complemento sobre os convites só aparece quando a contagem informativa de `details.effects` é maior que zero. O valor de `{n}` é `details.linkedUsersCount`; o de `{m}`, `details.effects.pendingInvitationsCount`; e o de `{k}`, `details.effects.subordinatesCount`. O complemento dos convites não diz que quem enviou cada um será avisado enquanto esse aviso não existir (SPEC-028); quando ele for entregue, o trecho "e quem enviou cada um será avisado" volta. Opção não escolhida: o texto com o aviso desde já.
 
 Os cargos inferiores ativos não bloqueiam a inativação: cada cargo diretamente abaixo passa a ter como cargo superior o cargo superior do cargo inativado, por decisão do Tech Lead de 2026-10-31, confirmada por ele em 2026-11-05 e registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: os cargos inferiores bloquearem, no mesmo código, com `details.subordinatesCount`, decidida pelo responsável pela Task em 2026-10-31. Quando o cargo inativado está no topo, sem cargo superior, os cargos diretamente abaixo passam ao topo, por decisão do Tech Lead de 2026-11-09, e vale o complemento do cargo no topo, proposto em 2026-11-10, na revisão do PR #240.
 

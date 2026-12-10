@@ -530,6 +530,65 @@ describe("Setores → cargos do setor", () => {
   });
 });
 
+// SPEC-007, D6: a lista de cargos ganhou "Todas" (`status=all`), mas Vínculos →
+// Cargos continua só com os ativos por padrão, sem `status` e sem "Todas".
+describe("Vínculos → Cargos: filtro de situação", () => {
+  const JobTitlesLinksScreen = require("../../../app/links/job-titles/index").default;
+  const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
+  const FilterPanel = require("@/components/ui/FilterPanel").default;
+
+  it("abre só com os ativos e sem a opção \"Todas\"", async () => {
+    await render(JobTitlesLinksScreen);
+    const searchFor = async (value) => {
+      await act(async () => {
+        renderer.root.findByType(SearchFilterBar).props.onChangeText(value);
+      });
+      await act(async () => {});
+    };
+
+    await searchFor("Recep");
+    expect(texts()).toContain("Recepcionista");
+    // O único inativo das fixtures não aparece sem `status`.
+    await searchFor("Auditor");
+    expect(texts()).not.toContain("Auditor Noturno");
+
+    await act(async () => {
+      renderer.root.findByType(SearchFilterBar).props.onFilterPress();
+    });
+    const [statusField] = renderer.root.findByType(FilterPanel).props.fields;
+    expect(statusField.options.map((option) => option.label)).not.toContain("Todas");
+    expect(statusField.options.map((option) => option.value)).not.toContain("all");
+  });
+});
+
+// SPEC-007, cenário 8 da história 2 (FR-012): "Adicionar cargo" de Vínculos abre
+// o mesmo cadastro, sem campo de setor.
+describe("Vínculos → cadastro de cargo", () => {
+  const JobTitlesLinksScreen = require("../../../app/links/job-titles/index").default;
+  const NewJobTitleScreen = require("../../../app/job-titles/new").default;
+
+  it("Vínculos → Cargos e Vínculos → Setores abrem `/job-titles/new`", async () => {
+    await render(JobTitlesLinksScreen);
+    await act(async () => {});
+    await pressButton("Adicionar cargo");
+    expect(router.push).toHaveBeenLastCalledWith("/job-titles/new");
+
+    act(() => renderer.unmount());
+    await render(SectorJobTitlesScreen, { params: { id: "sector-recepcao" } });
+    await act(async () => {});
+    await pressButton("Adicionar cargo");
+    expect(router.push).toHaveBeenLastCalledWith("/job-titles/new");
+  });
+
+  it("o cadastro não tem campo de setor", async () => {
+    await render(NewJobTitleScreen);
+    await act(async () => {});
+
+    expect(texts()).toContain("Cadastrar cargo");
+    expect(texts().some((text) => /setor/i.test(text))).toBe(false);
+  });
+});
+
 describe("Cargos → perfis e cargo superior", () => {
   it("escolhe um único perfil, sem o admin", async () => {
     await render(JobTitleScreen, { params: { id: "job-title-concierge" } });
@@ -682,6 +741,7 @@ describe("Cargos → perfis e cargo superior", () => {
     await expect(getJobTitle("job-title-concierge", ADMIN)).resolves.toEqual({
       ...before,
       parentJobTitleId: "job-title-hotel-manager",
+      updatedAt: expect.any(String),
     });
     const { roles } = await getJobTitleRoles("job-title-concierge", ADMIN);
     expect(roles.map((role) => role.code)).toEqual(["colaborador"]);

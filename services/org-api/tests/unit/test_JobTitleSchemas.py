@@ -7,7 +7,8 @@ from pydantic import ValidationError
 
 from org_api.api.schemas.job_title import JobTitleInput, JobTitleListQuery, SortOrder
 from org_api.application.ports.job_title_repository import JobTitleSortBy
-from org_api.domain.job_title import JobTitleData, JobTitleStatus
+from org_api.domain.job_title import JobTitleData
+from org_api.domain.status_filter import StatusFilter
 
 
 def test_EntradaMinimaTemSoONome() -> None:
@@ -70,7 +71,13 @@ def test_ConsultaAceitaTodosOsParametrosDoContrato() -> None:
     assert (query.page, query.pageSize) == (2, 50)
     assert query.sortBy is JobTitleSortBy.CREATED_AT
     assert query.sortOrder is SortOrder.DESC
-    assert query.status is JobTitleStatus.INACTIVE
+    assert query.status is StatusFilter.INACTIVE
+
+
+def test_ConsultaAceitaStatusAll() -> None:
+    """`all` e a opcao "Todas" do filtro de situacao (SPEC-007, D1; DEC-012)."""
+
+    assert JobTitleListQuery.model_validate({"status": "all"}).status is StatusFilter.ALL
 
 
 @pytest.mark.parametrize(
@@ -81,7 +88,7 @@ def test_ConsultaAceitaTodosOsParametrosDoContrato() -> None:
         {"pageSize": "101"},
         {"sortBy": "code"},
         {"sortOrder": "up"},
-        {"status": "all"},
+        {"status": "todos"},
         {"sectorType": "hotel"},
         {"orderBy": "name"},
     ],

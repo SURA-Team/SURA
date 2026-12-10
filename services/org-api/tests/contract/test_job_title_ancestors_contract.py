@@ -36,7 +36,10 @@ def test_DevolveACadeiaDoSuperiorImediatoAoTopoSemOProprioCargo(jt: JobTitleCont
     response = _ancestors(jt, receptionist["id"])
 
     assert response.status_code == 200
-    assert response.json() == {
+    body = response.json()
+    # `updatedAt` sai em cada superior (SPEC-007, D2); o valor e conferido em outros testes.
+    assert all(item.pop("updatedAt").endswith("Z") for item in body["data"]["ancestors"])
+    assert body == {
         "success": True,
         "data": {
             "jobTitleId": receptionist["id"],

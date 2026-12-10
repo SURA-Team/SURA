@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
-import { Keyboard, StyleSheet, View } from "react-native";
+import { Keyboard, StyleSheet, Text, View } from "react-native";
+import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FormSection from "@/components/ui/FormSection";
 import InlineNotice from "@/components/ui/InlineNotice";
@@ -7,7 +8,7 @@ import LabeledValue from "@/components/ui/LabeledValue";
 import PageHeading from "@/components/ui/PageHeading";
 import Stepper from "@/components/ui/Stepper";
 import useHardwareBack from "@/hooks/useHardwareBack";
-import { fontVariants } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 const STEPS = Object.freeze([
   Object.freeze({ key: "data", label: "Dados" }),
@@ -40,6 +41,19 @@ function noticeOf(errors) {
  * @param {(error) => { field?, fieldMessage?, message? }} readSubmitError
  *   tradução da recusa do servidor.
  * @param {(values) => Promise<void>} onSubmit rejeitar mostra o erro na tela.
+ * @param {(stepIndex: number, totalSteps: number) => string} [formatProgress]
+ *   texto acima do indicador de etapas, como "Etapa 1 de 2 · cerca de 2 min"
+ *   (seção 4.5; SPEC-006, D12). Sem ele, não há texto.
+ * @param {boolean} [fixedActionBar] o próprio componente rola o conteúdo e deixa
+ *   os botões numa barra fixa no rodapé (SPEC-006, D12). Quem usa não o põe
+ *   dentro de outra rolagem. Sem ele, os botões ficam no fim do conteúdo.
+ * @param {string} [subtitle] texto abaixo do título, só na etapa "Dados".
+ * @param {string} [nextLabel] rótulo do botão que leva à revisão; padrão "Próximo".
+ * @param {string} [nextIconRight] ícone à direita desse botão.
+ * @param {string} [cancelButtonStyle] estilo do botão "Cancelar"/"Voltar";
+ *   padrão contornado.
+ * @param {(values) => ReactNode} [renderReview] conteúdo próprio da etapa
+ *   "Revisão", no lugar da lista de `describeReview`.
  */
 export default function ReviewStepForm({
   title,
@@ -54,6 +68,13 @@ export default function ReviewStepForm({
   onSubmit,
   onCancel,
   onDirtyChange,
+  formatProgress,
+  fixedActionBar = false,
+  subtitle,
+  nextLabel = "Próximo",
+  nextIconRight,
+  cancelButtonStyle = BUTTON_STYLES.OUTLINE,
+  renderReview,
 }) {
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
@@ -140,9 +161,36 @@ export default function ReviewStepForm({
 
   const isReview = currentStep === 1;
 
-  return (
-    <View style={styles.container}>
-      <PageHeading onBack={goBack} title={title} />
+  const actions = (
+    <View style={styles.actions}>
+      <Button
+        buttonStyle={cancelButtonStyle}
+        disabled={isSubmitting}
+        label={isReview ? "Voltar" : "Cancelar"}
+        onPress={isReview ? goBack : onCancel}
+        size={BUTTON_SIZES.LARGE}
+        style={[styles.actionButton, isSubmitting && styles.dimmed]}
+        textStyle={styles.actionText}
+      />
+      <Button
+        iconRight={isReview ? undefined : nextIconRight}
+        label={isReview ? submitLabel : nextLabel}
+        loading={isSubmitting}
+        loadingLabel="Enviando…"
+        onPress={isReview ? handleSubmit : goToReview}
+        size={BUTTON_SIZES.LARGE}
+        style={styles.actionButton}
+        textStyle={styles.actionText}
+      />
+    </View>
+  );
+
+  const content = (
+    <>
+      <PageHeading onBack={goBack} subtitle={isReview ? undefined : subtitle} title={title} />
+      {formatProgress ? (
+        <Text style={styles.progress}>{formatProgress(currentStep, STEPS.length)}</Text>
+      ) : null}
       <Stepper
         currentStep={currentStep}
         furthestStep={currentStep}
@@ -150,7 +198,9 @@ export default function ReviewStepForm({
         steps={STEPS}
       />
 
-      {isReview ? (
+      {isReview && renderReview ? (
+        renderReview(values)
+      ) : isReview ? (
         <FormSection description={reviewDescription} title={reviewTitle}>
           {describeReview(values).map(([label, value]) => (
             <LabeledValue key={label} label={label} value={value} />
@@ -166,26 +216,31 @@ export default function ReviewStepForm({
       )}
 
       {submitError ? <InlineNotice message={submitError} /> : null}
+    </>
+  );
 
-      <View style={styles.actions}>
-        <Button
-          buttonStyle={BUTTON_STYLES.OUTLINE}
-          disabled={isSubmitting}
-          label={isReview ? "Voltar" : "Cancelar"}
-          onPress={isReview ? goBack : onCancel}
-          size={BUTTON_SIZES.LARGE}
-          style={[styles.actionButton, isSubmitting && styles.dimmed]}
-          textStyle={styles.actionText}
-        />
-        <Button
-          label={isReview ? submitLabel : "Próximo"}
-          loading={isSubmitting}
-          loadingLabel="Enviando…"
-          onPress={isReview ? handleSubmit : goToReview}
-          size={BUTTON_SIZES.LARGE}
-          style={styles.actionButton}
-          textStyle={styles.actionText}
-        />
+  if (!fixedActionBar) {
+    return (
+      <View style={styles.container}>
+        {content}
+        {actions}
+      </View>
+    );
+  }
+
+  // Barra de ação fixa enquanto o formulário rola, como no cadastro de
+  // propriedade (PROP 02.1; SPEC-006, D12).
+  return (
+    <View style={styles.screen}>
+      <KeyboardAwareScrollView
+        contentContainerStyle={styles.scrollContent}
+        extraBottomInset={24}
+        showsVerticalScrollIndicator={false}
+      >
+        {content}
+      </KeyboardAwareScrollView>
+      <View style={styles.actionBar}>
+        <View style={styles.actionBarContent}>{actions}</View>
       </View>
     </View>
   );
@@ -193,6 +248,35 @@ export default function ReviewStepForm({
 
 const styles = StyleSheet.create({
   container: { gap: 16, paddingBottom: 20 },
+  screen: { flex: 1 },
+  scrollContent: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    paddingHorizontal: 16,
+    paddingTop: 24,
+    paddingBottom: 20,
+    gap: 16,
+  },
+  // "Etapa X de 2 · cerca de 2 min" (seção 4.5).
+  progress: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    color: colors.brand.deep,
+  },
+  actionBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  actionBarContent: { width: "100%", maxWidth: 720, alignSelf: "center" },
   actions: { flexDirection: "row", gap: 12 },
   actionButton: { flex: 1, borderRadius: 8 },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },

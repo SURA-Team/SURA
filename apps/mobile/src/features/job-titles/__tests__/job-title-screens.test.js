@@ -122,6 +122,38 @@ describe("catálogo de cargos", () => {
   });
 });
 
+// SPEC-007, FR-002 e FR-022; contracts/regras-do-aplicativo.md, seção 2.
+describe("card do cargo", () => {
+  const JobTitleCard = require("@/features/job-titles/components/JobTitleCard").default;
+  const { Text } = require("react-native");
+
+  it("nome longo com emoji em até duas linhas, com badge, sem descrição, `CAR-` nem setor (CARG 01)", async () => {
+    const name = `${"Coordenador de experiência do hóspede 🌟 ".repeat(3)}`.slice(0, 120);
+    await act(async () => {
+      renderer = create(
+        React.createElement(JobTitleCard, {
+          jobTitle: {
+            id: "job-title-x",
+            code: "CAR-0099",
+            name,
+            description: "Acolhe os hóspedes.",
+            status: "active",
+          },
+          onPress: () => {},
+        }),
+      );
+    });
+
+    const nameText = renderer.root.findAllByType(Text).find((node) => node.props.children === name);
+    expect(nameText.props.numberOfLines).toBe(2);
+    expect(texts()).toContain("Ativo");
+    expect(texts()).not.toContain("Acolhe os hóspedes.");
+    expect(texts()).not.toContain("Ver detalhes");
+    expect(showsInternalCode()).toBe(false);
+    expect(texts().some((text) => /setor|colaborador/i.test(text))).toBe(false);
+  });
+});
+
 describe("cadastro de cargo", () => {
   async function fill(name, roleCodes = ["recepcao"]) {
     const fields = renderer.root.findByType(JobTitleDataFields);
@@ -133,7 +165,7 @@ describe("cadastro de cargo", () => {
 
   async function fillAndSubmit(name, roleCodes) {
     await fill(name, roleCodes);
-    await pressButton("Próximo");
+    await pressButton("Continuar: Revisão");
     await pressButton("Cadastrar cargo");
   }
 
@@ -160,10 +192,10 @@ describe("cadastro de cargo", () => {
   it("não avança sem perfil", async () => {
     await render(NewJobTitleScreen);
     await fill("Sommelier", []);
-    await pressButton("Próximo");
+    await pressButton("Continuar: Revisão");
 
     expect(texts()).toContain("Selecione um perfil.");
-    expect(texts()).not.toContain("Cadastrar cargo");
+    expect(texts()).not.toContain("Etapa 2 de 2 · última etapa");
   });
 
   it("cadastra em duas etapas, e o cargo aparece no catálogo com o perfil", async () => {
@@ -173,8 +205,11 @@ describe("cadastro de cargo", () => {
     await act(async () => roleOption("Governança").props.onPress());
     await act(async () => roleOption("Recepção").props.onPress());
     expect(roleOption("Governança").props.accessibilityState.checked).toBe(false);
-    await pressButton("Próximo");
-    expect(texts()).toContain("Recepção");
+    await pressButton("Continuar: Revisão");
+    // CARG 02.2: o nome em destaque, o perfil abaixo dele e o bloco "Ativo".
+    expect(texts()).toEqual(
+      expect.arrayContaining(["Perfil: Recepção", "Ativo", "Descrição e responsabilidades"]),
+    );
     await pressButton("Cadastrar cargo");
 
     expect(texts()).toContain("Cargo cadastrado");
@@ -225,6 +260,129 @@ describe("cadastro de cargo", () => {
     await render(NewJobTitleScreen, { roles: ["manager"] });
 
     expect(texts()).toContain("Sem permissão para esta ação");
+  });
+
+  // SPEC-007, história 2 (CARG 02.1 a 02.8; D8 e D9).
+  describe("SPEC-007", () => {
+    const ReviewStepForm = require("@/components/ui/ReviewStepForm").default;
+    const jobTitlesService = require("@/services/job-titles/job-titles-service");
+    const jobTitleRolesService = require("@/services/job-title-roles/job-title-roles-service");
+    const { ApiRequestError } = require("@/services/http/errors");
+
+    afterEach(() => jest.restoreAllMocks());
+
+    function nameValue() {
+      return renderer.root.findByType(JobTitleDataFields).props.values.name;
+    }
+
+    it("\"Etapa X de 2 · cerca de 1 min\" nas duas etapas, com a barra fixa (FR-007)", async () => {
+      await render(NewJobTitleScreen);
+
+      expect(renderer.root.findByType(ReviewStepForm).props.fixedActionBar).toBe(true);
+      expect(texts()).toContain("Etapa 1 de 2 · cerca de 1 min");
+      await fill("Sommelier");
+      await pressButton("Continuar: Revisão");
+      expect(texts()).toContain("Etapa 2 de 2 · última etapa");
+    });
+
+    it.each(["", "   "])("nome %j bloqueia o avanço com o campo indicado (cenário 1)", async (name) => {
+      await render(NewJobTitleScreen);
+      await fill(name);
+      await pressButton("Continuar: Revisão");
+
+      expect(texts()).toContain("Campo obrigatório.");
+      expect(texts()).toContain("Etapa 1 de 2 · cerca de 1 min");
+    });
+
+    it("conclusão com Ver cargo, Voltar à lista e Cadastrar outro cargo, que reabre vazio (cenário 3)", async () => {
+      await render(NewJobTitleScreen);
+      await fillAndSubmit("Sommelier");
+
+      const modal = renderer.root.findByType(AppModal).props;
+      expect(modal.title).toBe("Cargo cadastrado");
+      expect([
+        modal.primaryAction.label,
+        modal.secondaryAction.label,
+        modal.tertiaryAction.label,
+      ]).toEqual(["Ver cargo", "Voltar à lista", "Cadastrar outro cargo"]);
+      expect(texts().some((text) => /setor|CAR-\d{4}/i.test(text))).toBe(false);
+
+      await act(async () => modal.tertiaryAction.onPress());
+      await act(async () => renderer.root.findByType(AppModal).props.onRequestClose());
+      expect(nameValue()).toBe("");
+      expect(texts()).toContain("Etapa 1 de 2 · cerca de 1 min");
+    });
+
+    it("nome repetido não chama `replaceJobTitleRoles` (cenário 4)", async () => {
+      const replace = jest.spyOn(jobTitleRolesService, "replaceJobTitleRoles");
+      await render(NewJobTitleScreen);
+      await fillAndSubmit("recepcionista");
+
+      expect(texts()).toContain("Já existe um cargo com este nome no SURA.");
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it("falha de rede em `replaceJobTitleRoles` mostra \"Perfis não gravados\" (cenário 5)", async () => {
+      jest
+        .spyOn(jobTitleRolesService, "replaceJobTitleRoles")
+        .mockRejectedValueOnce(new ApiRequestError("Sem rede.", { status: 0, code: "NETWORK_ERROR" }));
+      await render(NewJobTitleScreen);
+      await fillAndSubmit("Sommelier");
+
+      expect(texts()).toContain("Perfis não gravados");
+      expect(texts()).toContain("Ir para Vínculos");
+    });
+
+    it.each(["NETWORK_ERROR", "REQUEST_TIMEOUT"])(
+      "%s em `createJobTitle` mostra o aviso de sem conexão e mantém o preenchido",
+      async (code) => {
+        jest
+          .spyOn(jobTitlesService, "createJobTitle")
+          .mockRejectedValueOnce(new ApiRequestError("Sem rede.", { status: 0, code }));
+        await render(NewJobTitleScreen);
+        await fillAndSubmit("Sommelier");
+
+        expect(texts()).toContain("Sem conexão. Verifique a internet e tente novamente.");
+        expect(texts()).toContain("Cadastrar cargo");
+        await pressButton("Voltar");
+        expect(nameValue()).toBe("Sommelier");
+      },
+    );
+
+    it("falha de rede ao carregar as permissões e os perfis mostra o estado sem conexão", async () => {
+      jest
+        .spyOn(jobTitleRolesService, "listRoles")
+        .mockRejectedValueOnce(new ApiRequestError("Sem rede.", { status: 0, code: "NETWORK_ERROR" }));
+      await render(NewJobTitleScreen);
+      await act(async () => {});
+
+      expect(texts()).toContain("Sem conexão");
+      await pressButton("Tentar novamente");
+      await act(async () => {});
+      expect(renderer.root.findAllByType(JobTitleDataFields)).toHaveLength(1);
+    });
+
+    it("`FORBIDDEN` do servidor mostra o pop-up CARG 07.1 (cenário 7)", async () => {
+      jest
+        .spyOn(jobTitlesService, "createJobTitle")
+        .mockRejectedValueOnce(new ApiRequestError("Proibido.", { status: 403, code: "FORBIDDEN" }));
+      await render(NewJobTitleScreen);
+      await fillAndSubmit("Sommelier");
+
+      const modal = renderer.root.findByType(AppModal).props;
+      expect(modal.title).toBe("Sem permissão para esta ação");
+      expect(modal.description).toBe(
+        "Seu perfil não permite cadastrar cargos. Fale com o administrador do SURA.",
+      );
+    });
+
+    it("Cancelar com alterações pede a confirmação do descarte (D9, sem rascunho)", async () => {
+      await render(NewJobTitleScreen);
+      await fill("Sommelier");
+      await pressButton("Cancelar");
+
+      expect(renderer.root.findByType(AppModal).props.title).toBe("Descartar alterações?");
+    });
   });
 });
 
@@ -420,7 +578,7 @@ describe("reativação de cargo", () => {
 
   it("pede confirmação e reativa o cargo", async () => {
     await render(JobTitleDetailsScreen, { params: { id: INACTIVE_JOB_TITLE } });
-    await pressButton("Reativar cargo");
+    await pressButton("Reativar");
 
     expect(dialog().props.title).toBe("Reativar cargo?");
 
@@ -435,7 +593,7 @@ describe("reativação de cargo", () => {
     await render(JobTitleDetailsScreen, { params: { id: INACTIVE_JOB_TITLE } });
     await activateJobTitle(INACTIVE_JOB_TITLE, { roles: ["admin"] });
 
-    await pressButton("Reativar cargo");
+    await pressButton("Reativar");
     await pressDialogButton("Reativar");
 
     expect(dialog().props.title).toBe("Cargo já ativo");
@@ -449,7 +607,7 @@ describe("reativação de cargo", () => {
     );
     await render(JobTitleDetailsScreen, { params: { id: INACTIVE_JOB_TITLE } });
 
-    await pressButton("Reativar cargo");
+    await pressButton("Reativar");
     await pressDialogButton("Reativar");
 
     expect(dialog().props.title).toBe("Sem permissão para esta ação");
@@ -458,12 +616,354 @@ describe("reativação de cargo", () => {
 
   it("a lista mostra o cargo ativo depois da reativação", async () => {
     await render(JobTitleDetailsScreen, { params: { id: INACTIVE_JOB_TITLE } });
-    await pressButton("Reativar cargo");
+    await pressButton("Reativar");
     await pressDialogButton("Reativar");
     act(() => renderer.unmount());
 
     await render(JobTitlesScreen);
 
     expect(texts()).toContain("Auditor Noturno");
+  });
+});
+
+// SPEC-007, história 4 (CARG 03.1 e 03.2; D8 e D12;
+// contracts/regras-do-aplicativo.md, seção 5).
+describe("inativação de cargo (SPEC-007)", () => {
+  const AppModal = require("@/components/ui/AppModal").default;
+  const { router } = require("expo-router");
+  const jobTitlesService = require("@/services/job-titles/job-titles-service");
+  const { ApiRequestError } = require("@/services/http/errors");
+  const mock = require("@/services/job-titles/job-titles-service.mock");
+  const {
+    setMockJobTitleUsersServiceAvailable,
+  } = require("@/services/mocks/fixtures/job-titles-fixtures");
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    setMockJobTitleUsersServiceAvailable(true);
+  });
+
+  function modal() {
+    return renderer.root.findByType(AppModal).props;
+  }
+
+  async function openConfirmation(id) {
+    await render(JobTitleDetailsScreen, { params: { id } });
+    await act(async () => {});
+    await pressButton("Inativar");
+  }
+
+  async function confirm() {
+    await act(async () => {
+      await modal().primaryAction.onPress();
+    });
+    await act(async () => {});
+  }
+
+  it("confirma com Sim, inativar e Manter ativo e mostra \"Cargo inativado.\" (cenário 1)", async () => {
+    await openConfirmation("job-title-concierge");
+
+    expect(modal().title).toBe("Inativar cargo?");
+    expect(modal().primaryAction.label).toBe("Sim, inativar");
+    expect(modal().primaryAction.closeOnPress).toBe(false);
+    expect(modal().secondaryAction.label).toBe("Manter ativo");
+    // CARG 03.1: a caixa só com a linha do histórico; a de colaboradores exige
+    // uma contagem que o contrato não tem (TASK-UX-015).
+    expect(texts()).toContain("Histórico mantido · dá para reativar depois");
+    expect(texts().some((text) => /colaborador vinculado/i.test(text))).toBe(false);
+
+    await confirm();
+
+    expect(texts()).toContain("Cargo inativado.");
+    expect(texts()).toContain("Inativo");
+  });
+
+  it("Manter ativo não chama o serviço (cenário 5)", async () => {
+    const inactivate = jest.spyOn(jobTitlesService, "inactivateJobTitle");
+    await openConfirmation("job-title-concierge");
+
+    await act(async () => modal().secondaryAction.onPress?.());
+    await act(async () => modal().onRequestClose());
+
+    expect(inactivate).not.toHaveBeenCalled();
+    expect(texts()).toContain("Ativo");
+  });
+
+  it("bloqueio com a mensagem, os complementos e Ver colaboradores (cenário 2)", async () => {
+    await openConfirmation("job-title-room-attendant");
+    await confirm();
+
+    expect(modal().title).toBe("Não é possível inativar");
+    expect(modal().description).toBe(
+      "Este cargo ainda tem 12 colaboradores. Transfira esses colaboradores para outro cargo antes de inativá-lo.\n\nNa inativação, 1 convite pendente para o cargo será cancelado.",
+    );
+    expect(modal().secondaryAction.label).toBe("Entendi");
+
+    await act(async () => modal().primaryAction.onPress());
+    expect(router.push).toHaveBeenCalledWith("/users?jobTitleId=job-title-room-attendant");
+  });
+
+  it("o complemento dos cargos inferiores usa o cargo superior do cargo carregado", async () => {
+    jest.spyOn(jobTitlesService, "inactivateJobTitle").mockRejectedValueOnce(
+      new ApiRequestError("Ocupado.", {
+        status: 409,
+        code: "JOB_TITLE_HAS_LINKED_USERS",
+        details: {
+          linkedUsersCount: 1,
+          effects: { pendingInvitationsCount: 0, subordinatesCount: 2 },
+        },
+      }),
+    );
+    await openConfirmation("job-title-reception-manager");
+    await confirm();
+
+    expect(modal().description).toContain(
+      "Na inativação, 2 cargos diretamente abaixo deste passam a ficar abaixo do cargo superior dele.",
+    );
+  });
+
+  it("`FORBIDDEN` mostra CARG 07 (cenário 6)", async () => {
+    jest
+      .spyOn(jobTitlesService, "inactivateJobTitle")
+      .mockRejectedValueOnce(new ApiRequestError("Proibido.", { status: 403, code: "FORBIDDEN" }));
+    await openConfirmation("job-title-concierge");
+    await confirm();
+
+    expect(modal().title).toBe("Sem permissão para esta ação");
+  });
+
+  it("sem a permissão de edição, não há ação de inativar (cenário 6)", async () => {
+    await render(JobTitleDetailsScreen, {
+      roles: ["employee"],
+      params: { id: "job-title-concierge" },
+    });
+    await act(async () => {});
+
+    expect(texts()).not.toContain("Inativar cargo");
+  });
+
+  it("503 mostra \"Não foi possível salvar. Tente novamente.\", recarrega e continua ativo", async () => {
+    const get = jest.spyOn(jobTitlesService, "getJobTitle");
+    await openConfirmation("job-title-concierge");
+    const loads = get.mock.calls.length;
+    setMockJobTitleUsersServiceAvailable(false);
+
+    await confirm();
+
+    expect(modal().description).toBe("Não foi possível salvar. Tente novamente.");
+    expect(get.mock.calls.length).toBeGreaterThan(loads);
+    expect(texts()).toContain("Ativo");
+  });
+
+  it("`JOB_TITLE_ALREADY_INACTIVE` recarrega e mostra \"Cargo já inativo\"", async () => {
+    await openConfirmation("job-title-concierge");
+    // Outra pessoa inativou o cargo enquanto a confirmação estava aberta.
+    await mock.inactivateJobTitle("job-title-concierge", { roles: ["admin"] });
+
+    await confirm();
+
+    expect(modal().title).toBe("Cargo já inativo");
+    expect(texts()).toContain("Inativo");
+  });
+
+  it.each(["NETWORK_ERROR", "REQUEST_TIMEOUT"])(
+    "%s mostra o aviso de sem conexão e não muda a situação",
+    async (code) => {
+      jest
+        .spyOn(jobTitlesService, "inactivateJobTitle")
+        .mockRejectedValueOnce(new ApiRequestError("Sem rede.", { status: 0, code }));
+      await openConfirmation("job-title-concierge");
+      await confirm();
+
+      expect(modal().title).toBe("Sem conexão");
+      expect(texts()).toContain("Ativo");
+      expect(texts()).not.toContain("Cargo inativado.");
+    },
+  );
+});
+
+// SPEC-007, história 3: falha de rede no carregamento do detalhe (D8; T037).
+describe("detalhe sem conexão (SPEC-007)", () => {
+  const jobTitlesService = require("@/services/job-titles/job-titles-service");
+  const { ApiRequestError } = require("@/services/http/errors");
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each(["NETWORK_ERROR", "REQUEST_TIMEOUT"])(
+    "%s mostra o estado sem conexão, e Tentar novamente carrega o cargo",
+    async (code) => {
+      jest
+        .spyOn(jobTitlesService, "getJobTitle")
+        .mockRejectedValueOnce(new ApiRequestError("Sem rede.", { status: 0, code }));
+      await render(JobTitleDetailsScreen, { params: { id: "job-title-concierge" } });
+      await act(async () => {});
+
+      expect(texts()).toContain("Sem conexão");
+      await pressButton("Tentar novamente");
+      await act(async () => {});
+      expect(texts()).toContain("Concierge");
+    },
+  );
+});
+
+// SPEC-007, história 3 (CARG 03 e 07; D11 e D13; T034;
+// contracts/regras-do-aplicativo.md, seção 4).
+describe("detalhe do cargo (SPEC-007)", () => {
+  const jobTitlesService = require("@/services/job-titles/job-titles-service");
+  const usersService = require("@/services/users/users-service");
+  const { ApiRequestError } = require("@/services/http/errors");
+  const {
+    JOB_TITLE_ACTIVATION_MESSAGE,
+    JOB_TITLE_INACTIVATION_MESSAGE,
+  } = require("@/features/job-titles/job-title-dialogs");
+
+  afterEach(() => jest.restoreAllMocks());
+
+  async function openDetails(id, roles) {
+    await render(JobTitleDetailsScreen, { roles, params: { id } });
+    await act(async () => {});
+  }
+
+
+  it("cargo ativo mostra nome, situação, descrição e data, sem código, setor nem Propriedades (cenário 1)", async () => {
+    await openDetails("job-title-concierge");
+    const shown = texts();
+
+    expect(shown).toEqual(
+      expect.arrayContaining([
+        "Concierge",
+        "Ativo",
+        "CARGO",
+        "Resumo do cargo",
+        "Atualizado em",
+        "04/11/2026",
+        "Sobre o cargo",
+        "Propósito e principais entregas.",
+        "DESCRIÇÃO",
+        "Orienta hóspedes sobre serviços e passeios.",
+      ]),
+    );
+    expect(shown).not.toContain("Situação");
+    expect(showsInternalCode()).toBe(false);
+    expect(shown.some((text) => /setor|propriedades/i.test(text))).toBe(false);
+  });
+
+  it("não mostra colaboradores vinculados nem chama o Serviço de Usuários (cenário 2; SC-006)", async () => {
+    const spies = Object.keys(usersService)
+      .filter((key) => typeof usersService[key] === "function")
+      .map((key) => jest.spyOn(usersService, key));
+
+    await openDetails("job-title-concierge");
+
+    expect(texts().some((text) => /colaboradores vinculados/i.test(text))).toBe(false);
+    spies.forEach((spy) => expect(spy).not.toHaveBeenCalled());
+  });
+
+  it("cargo inativo mostra a situação inativa, sem Inativar cargo e com Reativar cargo (cenário 3; FR-023)", async () => {
+    await openDetails("job-title-night-auditor");
+    const shown = texts();
+
+    expect(shown).toContain("Inativo");
+    expect(shown).not.toContain("Inativar cargo");
+    expect(shown).toEqual(
+      expect.arrayContaining(["Editar cargo", "Reativar cargo", JOB_TITLE_ACTIVATION_MESSAGE]),
+    );
+  });
+
+  // Nenhum perfil do mock só lê cargos: a sessão do `admin` passa a receber só a
+  // leitura, e o serviço de cargos continua respondendo.
+  function onlyReadPermission() {
+    const permissionsService = require("@/services/permissions/permissions-service");
+    jest
+      .spyOn(permissionsService, "getUserGrants")
+      .mockResolvedValue([{ code: "structures.jobTitles.read" }]);
+  }
+
+  it("sem structures.jobTitles.update, não há Editar cargo nem bloco de inativação (cenário 4)", async () => {
+    onlyReadPermission();
+    await openDetails("job-title-concierge");
+
+    expect(texts()).toContain("Concierge");
+    expect(texts()).not.toContain("Editar cargo");
+    expect(texts()).not.toContain("Inativar cargo");
+    expect(texts()).not.toContain(JOB_TITLE_INACTIVATION_MESSAGE);
+  });
+
+  it("com a permissão e cargo ativo, Editar cargo fica no card do cargo e o bloco Inativar cargo vem no fim (CARG 03)", async () => {
+    await openDetails("job-title-concierge");
+    const shown = texts();
+
+    expect(shown.indexOf("Editar cargo")).toBeLessThan(shown.indexOf("Resumo do cargo"));
+    expect(shown.indexOf("Inativar cargo")).toBeGreaterThan(shown.indexOf("Sobre o cargo"));
+    expect(shown[shown.length - 1]).toBe("Inativar");
+    expect(shown.lastIndexOf(JOB_TITLE_INACTIVATION_MESSAGE)).toBeGreaterThan(
+      shown.lastIndexOf("Inativar cargo"),
+    );
+    expect(shown).not.toContain("Reativar cargo");
+  });
+
+  it("Editar cargo abre a edição", async () => {
+    const { router } = require("expo-router");
+    await openDetails("job-title-concierge");
+    await pressButton("Editar cargo");
+
+    expect(router.push).toHaveBeenCalledWith("/job-titles/job-title-concierge/edit");
+  });
+
+  it("cargo sem descrição não mostra linha vazia (estado vazio)", async () => {
+    const actual = await jobTitlesService.getJobTitle("job-title-concierge", { roles: ["admin"] });
+    jest
+      .spyOn(jobTitlesService, "getJobTitle")
+      .mockResolvedValue({ ...actual, description: "" });
+
+    await openDetails("job-title-concierge");
+
+    expect(texts()).not.toContain("Sobre o cargo");
+    expect(texts()).not.toContain("DESCRIÇÃO");
+    expect(texts()).not.toContain("Não informado");
+    expect(texts()).toContain("04/11/2026");
+  });
+
+  it("cargo sem descrição e sem updatedAt não mostra \"Sobre o cargo\" nem \"Resumo do cargo\"", async () => {
+    const actual = await jobTitlesService.getJobTitle("job-title-concierge", { roles: ["admin"] });
+    jest
+      .spyOn(jobTitlesService, "getJobTitle")
+      .mockResolvedValue({ ...actual, description: null, updatedAt: undefined });
+
+    await openDetails("job-title-concierge");
+
+    expect(texts()).not.toContain("Sobre o cargo");
+    expect(texts()).not.toContain("Resumo do cargo");
+    expect(texts()).toContain("Concierge");
+  });
+
+  it("JOB_TITLE_NOT_FOUND mostra \"Cargo não encontrado\" com Voltar à lista", async () => {
+    await openDetails("job-title-inexistente");
+
+    expect(texts()).toContain("Cargo não encontrado");
+    expect(texts()).toContain("Voltar à lista");
+  });
+
+  it("erro de carregamento oferece Tentar novamente, que carrega o cargo", async () => {
+    jest
+      .spyOn(jobTitlesService, "getJobTitle")
+      .mockRejectedValueOnce(new ApiRequestError("Falhou.", { status: 500, code: "INTERNAL_ERROR" }));
+    await openDetails("job-title-concierge");
+
+    expect(texts()).toContain("Não foi possível carregar o cargo");
+    await pressButton("Tentar novamente");
+    await act(async () => {});
+    expect(texts()).toContain("Concierge");
+  });
+
+  it("nenhuma ação de excluir, com ou sem permissão (FR-019)", async () => {
+    await openDetails("job-title-concierge");
+    expect(texts().some((text) => /excluir/i.test(text))).toBe(false);
+    act(() => renderer.unmount());
+
+    onlyReadPermission();
+    await openDetails("job-title-concierge");
+    expect(texts()).toContain("Concierge");
+    expect(texts().some((text) => /excluir/i.test(text))).toBe(false);
   });
 });

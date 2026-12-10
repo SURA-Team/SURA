@@ -1,12 +1,32 @@
-import { MOCK_JOB_TITLES } from "./fixtures/job-titles-fixtures";
+import { MOCK_JOB_TITLE_LINKED_USERS, MOCK_JOB_TITLES } from "./fixtures/job-titles-fixtures";
 
 // Catálogo de cargos vigente no mock de cliente (ADR-021): os das fixtures mais
 // os cadastrados e editados na execução atual. A edição de cargo não tem
 // controle otimista (TASK-DOC-042), por isso não há versão. O estado vive só em
-// memória.
+// memória. Cada gravação renova `updatedAt`, como o servidor (SPEC-007, D2).
 
 const createdJobTitles = [];
 const jobTitleOverrides = new Map();
+// Cargos cujos convites pendentes foram cancelados na inativação (D12).
+const cancelledInvitations = new Set();
+
+/** Ocupantes ativos e convites pendentes do cargo, com os cancelamentos. */
+export function jobTitleUsage(id) {
+  const usage = MOCK_JOB_TITLE_LINKED_USERS[id] ?? {
+    linkedUsersCount: 0,
+    pendingInvitationsCount: 0,
+  };
+
+  return {
+    linkedUsersCount: usage.linkedUsersCount,
+    pendingInvitationsCount: cancelledInvitations.has(id) ? 0 : usage.pendingInvitationsCount,
+  };
+}
+
+/** Cancela os convites pendentes do cargo (inativação; D12). */
+export function cancelJobTitleInvitations(id) {
+  cancelledInvitations.add(id);
+}
 
 /** Cargos vigentes, sem os setores que os listam (`sector-job-titles-store`). */
 export function allJobTitleRecords() {
@@ -36,6 +56,7 @@ export function addJobTitleRecord({ name, description, parentJobTitleId }) {
     ...(description ? { description } : {}),
     parentJobTitleId: parentJobTitleId ?? null,
     status: "active",
+    updatedAt: new Date().toISOString(),
   });
 
   createdJobTitles.unshift(jobTitle);
@@ -44,7 +65,11 @@ export function addJobTitleRecord({ name, description, parentJobTitleId }) {
 }
 
 export function saveJobTitleRecord(current, changes) {
-  const jobTitle = Object.freeze({ ...current, ...changes });
+  const jobTitle = Object.freeze({
+    ...current,
+    ...changes,
+    updatedAt: new Date().toISOString(),
+  });
 
   jobTitleOverrides.set(jobTitle.id, jobTitle);
 
@@ -55,4 +80,5 @@ export function saveJobTitleRecord(current, changes) {
 export function resetJobTitles() {
   createdJobTitles.length = 0;
   jobTitleOverrides.clear();
+  cancelledInvitations.clear();
 }

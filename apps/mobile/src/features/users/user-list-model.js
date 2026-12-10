@@ -14,6 +14,25 @@ export const EMPTY_USER_FILTERS = Object.freeze({
   createdTo: "",
 });
 
+/**
+ * Filtros com que a lista abre, a partir dos parâmetros da rota. Com
+ * `propertyId`, `sectorId` ou `jobTitleId`, como em "Ver colaboradores" do
+ * bloqueio da inativação da propriedade ou do cargo, a lista abre já filtrada
+ * (SPEC-005, D9; SPEC-007, D12; DOC-066, a13). Uma só função para as três
+ * chaves (SPEC-007, plano, conflito 7).
+ */
+export function initialUserFilters(params = {}) {
+  const fromRoute = {};
+  for (const key of ["propertyId", "sectorId", "jobTitleId"]) {
+    const value = [].concat(params[key] ?? [])[0];
+    if (value) fromRoute[key] = value;
+  }
+
+  return Object.keys(fromRoute).length > 0
+    ? { ...EMPTY_USER_FILTERS, ...fromRoute }
+    : EMPTY_USER_FILTERS;
+}
+
 export const INVALID_DATE_MESSAGE = "Informe as datas no formato dd/mm/aaaa.";
 export const INVALID_PERIOD_MESSAGE = "A data inicial deve ser anterior à data final.";
 
