@@ -19,6 +19,8 @@ O autor vê, em cada mensagem que enviou numa conversa 1 pra 1 ou num grupo, se 
 
 Ponto em aberto: **DEC-085** (pendente, para a Bianca). `[NEEDS CLARIFICATION: DEC-085 q1/q2]` — q1 (escopo), o resumo "Lida por X de Y · toque para ver" do CHAT 25.04; q2 (tela), a seção "Ainda não recebeu" em "Informações da mensagem". O modelo já calcula a contagem e o contrato já devolve quem não recebeu ([R10](research.md#r10-dec-085-contagem-no-resumo-e-quem-ainda-não-recebeu)). Só as tarefas marcadas com DEC-085 no `tasks.md` esperam a resposta.
 
+Ponto em aberto: **DEC-098** (pendente, para a Bianca). `[NEEDS CLARIFICATION: DEC-098]` — tela: se a legenda "Enviada · Entregue · Lida" no topo do CHAT 25.01 aparece no aplicativo. Recomendação: não, é anotação do wireframe. Só a conferência da T034 depende dela; nenhuma tarefa de código muda.
+
 ## Contexto técnico
 
 **Linguagem e versão**: Python 3.12 no `chat-api`; JavaScript (React Native com Expo) no aplicativo.

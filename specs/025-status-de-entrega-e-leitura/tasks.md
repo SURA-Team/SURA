@@ -40,6 +40,7 @@ description: "Lista de tarefas da SPEC-025 — Status de envio, entrega e leitur
 - **ADR-059** (PR #206): o expurgo apaga os recibos com a mensagem. Só a tarefa marcada espera o merge.
 - **ADR-062** (PR #209): a conexão em tempo real aceita o `confirmDelivery`. T029 e T032 esperam o merge; os testes de T018, T019 e T025 que exercitam a confirmação só passam depois delas.
 - **DEC-085** (pendente): resumo "Lida por X de Y" e seção "Ainda não recebeu".
+- **DEC-098** (pendente): legenda "Enviada · Entregue · Lida" no topo do CHAT 25.01. Recomendação: não aparece no aplicativo. Só a T034 a considera.
 - **Por tela** (coluna "Depende de" do `spec.md`, conferida no [plano](plan.md#contratos-e-decisões-do-acervo)): CHAT 25.01 a 25.08 e 25.10 a 25.12 dependem só da SPEC-024; o CHAT 25.09 depende também da SPEC-023 (T059 a T061, #160).
 - **Frames do Chat no Figma** (UX/UI): CHAT 25.01 a 25.12. Faltam os frames de quem ainda não recebeu e de quem saiu do grupo (spec, "Telas a desenhar").
 
@@ -107,7 +108,7 @@ description: "Lista de tarefas da SPEC-025 — Status de envio, entrega e leitur
 - [ ] T031 [US1] Montar `deliveryStatus` em `Message` e o evento `receipt.updated`, e ligar o `ReceiptService` e a distribuição nas dependências e no runtime em tempo real, em services/chat-api/src/chat_api/api/schemas/messages.py, services/chat-api/src/chat_api/api/dependencies.py e services/chat-api/src/chat_api/api/realtime_runtime.py
 - [ ] T032 [P] [US1] (espera o merge do #209) Mandar `confirmDelivery` a cada `message.created` de outro autor e repassar `receipt.updated` às telas, em apps/mobile/src/services/chat/realtime/realtime-client.js
 - [ ] T033 [US1] Mostrar o indicador de enviada, entregue e lida no balão das mensagens próprias pelo `deliveryStatus`, aplicar `receipt.updated` na lista de mensagens, recarregar a última página ao reconectar e ao voltar ao primeiro plano (decisão D8) e mostrar o texto do aviso de sem conexão do CHAT 25.03, em apps/mobile/src/features/chat/components/MessageBubble/index.jsx, apps/mobile/src/features/chat/useConversationMessages.js e apps/mobile/src/features/chat/useRealtimeStatus.js
-- [ ] T034 [US1] Conferir pelo MCP do Figma, antes do código da tela e com ela pronta, os frames CHAT 25.01, 25.02 e 25.03 contra o balão e o aviso de sem conexão, e registrar o resultado, tela por tela, na descrição do PR
+- [ ] T034 [US1] (DEC-098: sem a legenda do topo do CHAT 25.01 até a resposta) Conferir pelo MCP do Figma, antes do código da tela e com ela pronta, os frames CHAT 25.01, 25.02 e 25.03 contra o balão e o aviso de sem conexão, e registrar o resultado, tela por tela, na descrição do PR
 
 **Ponto de verificação**: a história 1 funciona sozinha na conversa 1 pra 1
 
