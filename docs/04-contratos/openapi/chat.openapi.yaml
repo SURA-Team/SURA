@@ -2,25 +2,28 @@
 #
 # Nome: Contrato OpenAPI — Chat
 # Status: aprovado
-# atualizado_em: 2026-12-07
-# Tasks: SPEC-022, SPEC-024
-# Origem da alteração: SPEC-022 (T086, DEC-032 q1): `syncChatMember` declara o token de serviço do ADR-031 (`security: serviceToken`), no lugar do `bearerAuth` herdado da raiz, com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Usuários passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos, e sai da operação a nota de que a credencial não era declarada. O `chat-api` já exigia o token fora de `local` e `test`, e o Serviço de Usuários é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: as mensagens (`sendMessage`, `listConversationMessages` e `markConversationRead`), o ticket da conexão em tempo real (`createRealtimeTicket`), a prévia da última mensagem e a indicação de não lida na lista de conversas, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), o `contracts/README.md` dela e o ADR-043. Todas as alterações são acréscimos. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: primeira versão do contrato REST do Serviço de Chat, com as conversas, os participantes, o diretório de colegas, o histórico das conversas e a sincronização interna da participação com a lotação, conforme o plano da spec (`specs/022-conversas/plan.md`), a DEC-003, a DEC-007 q2, a DEC-017 q2 e q3 e o ADR-042. As mensagens e o contrato WebSocket ficam para a SPEC-024.
+# atualizado_em: 2026-12-10
+# Tasks: SPEC-022, SPEC-024, SPEC-032
+# Origem da alteração: SPEC-032 — Formatação em markdown e prévia de links: a prévia de link pedida antes do envio (`createLinkPreview`) e a imagem dela servida pelo próprio Serviço de Chat (`getLinkPreviewImage`), o campo opcional `linkPreviewId` em `SendMessageInput`, o campo opcional `linkPreview` em `Message`, os esquemas `LinkPreview`, `LinkPreviewInput` e `LinkPreviewResult`, a resposta `LinkPreviewNotFound` (`LINK_PREVIEW_NOT_FOUND`) e a descrição da marcação em `body` e do texto sem marcação em `MessagePreview.body`, conforme o plano da spec (`specs/032-formatacao-e-previa-de-links/plan.md`) e o ADR-051. Todas as alterações são acréscimos; os campos novos convivem com a forma de `Message` e `SendMessageInput` da SPEC-031, dona dos dois esquemas. Alteração anterior — SPEC-022 (T086, DEC-032 q1): `syncChatMember` declara o token de serviço do ADR-031 (`security: serviceToken`), no lugar do `bearerAuth` herdado da raiz, com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Usuários passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos, e sai da operação a nota de que a credencial não era declarada. O `chat-api` já exigia o token fora de `local` e `test`, e o Serviço de Usuários é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: as mensagens (`sendMessage`, `listConversationMessages` e `markConversationRead`), o ticket da conexão em tempo real (`createRealtimeTicket`), a prévia da última mensagem e a indicação de não lida na lista de conversas, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), o `contracts/README.md` dela e o ADR-043. Todas as alterações são acréscimos. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: primeira versão do contrato REST do Serviço de Chat, com as conversas, os participantes, o diretório de colegas, o histórico das conversas e a sincronização interna da participação com a lotação, conforme o plano da spec (`specs/022-conversas/plan.md`), a DEC-003, a DEC-007 q2, a DEC-017 q2 e q3 e o ADR-042. As mensagens e o contrato WebSocket ficam para a SPEC-024.
 
 openapi: 3.0.3
 
 info:
   title: SURA — Chat
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Contrato REST do Serviço de Chat do SURA — Sistema Unificado Rede Andrade: conversas
     1 pra 1, grupos, canal geral, canais das propriedades e canais com participantes
     selecionados, com os participantes de cada conversa, o diretório de colegas, o
-    histórico das conversas e as mensagens de texto.
+    histórico das conversas e as mensagens de texto, com a formatação em markdown e a
+    prévia de links.
 
     Elaborado pela SPEC-022 (`specs/022-conversas/`), a partir das decisões DEC-003,
     DEC-007 q2 e DEC-017 q2 e q3 da aba Decisões do Suricato e do ADR-042, e ampliado
     pela SPEC-024 (`specs/024-mensagens-em-tempo-real/`) com as mensagens e o ticket da
-    conexão em tempo real (ADR-043). A entrega das mensagens novas em tempo real está no
+    conexão em tempo real (ADR-043), e pela SPEC-032
+    (`specs/032-formatacao-e-previa-de-links/`) com a formatação e a prévia de links
+    (ADR-051). A entrega das mensagens novas em tempo real está no
     Contrato WebSocket do Chat (`docs/04-contratos/websocket/chat.asyncapi.yaml`), que
     usa o esquema `Message` deste contrato. O módulo ainda não tem Overview, requisitos
     nem regras de negócio próprias; as operações citam as decisões e as specs.
@@ -82,8 +85,9 @@ tags:
     description: Busca de colegas para conversar e para adicionar a grupos e canais.
   - name: Mensagens
     description: |
-      Envio, leitura e marcação de leitura das mensagens de texto, e o ticket da conexão
-      em tempo real. A entrega das mensagens novas está no Contrato WebSocket do Chat.
+      Envio, leitura e marcação de leitura das mensagens de texto, a prévia de links e o
+      ticket da conexão em tempo real. A entrega das mensagens novas está no Contrato
+      WebSocket do Chat.
   - name: Interno
     description: |
       Operações consumidas apenas por outros serviços do SURA, e não pelos clientes.
@@ -108,6 +112,7 @@ x-sura-adrs:
   - ADR-031 — Autenticação entre serviços e exposição das rotas internas
   - ADR-042 — Canais automáticos e participação nas conversas do Chat
   - ADR-043 — Conexão em tempo real do Chat
+  - ADR-051 — Prévia de links no Chat
 
 x-sura-pendencias:
   - >-
@@ -741,16 +746,39 @@ paths:
         **Texto.** `body` de 1 a 4.000 caracteres, contados por ponto de código Unicode,
         gravado como foi escrito, com quebras de linha e emoji. Vazio, só com espaços em
         branco, acima do limite ou com caractere de controle além de quebra de linha e
-        tabulação: HTTP 400 `VALIDATION_ERROR`, com `details.field` igual a `body`.
+        tabulação: HTTP 400 `VALIDATION_ERROR`, com `details.field` igual a `body`. A
+        marcação de formatação faz parte do texto e conta no limite; o servidor não a
+        valida nem a converte (SPEC-032).
+
+        **Prévia de link (SPEC-032, ADR-051).** O aplicativo pede a prévia antes do envio
+        em `createLinkPreview` e manda só o identificador, em `linkPreviewId`; título,
+        descrição e imagem nunca vêm do aplicativo. A prévia entra na mensagem
+        (`linkPreview`) só se foi pedida por quem envia, está pronta, não venceu, não foi
+        usada em outro envio e é do primeiro link do texto. Se qualquer conferência
+        falhar, a mensagem é gravada sem prévia, sem erro (ADR-051, item 4). Sem
+        `linkPreviewId`, a mensagem sai sem prévia: é assim que o autor a remove. O
+        servidor nunca busca a prévia no envio. `linkPreviewId` fora do formato de UUID:
+        HTTP 400 `VALIDATION_ERROR`, com `details.field` igual a `linkPreviewId`. A
+        repetição com o mesmo `clientMessageId` não olha `linkPreviewId` e devolve a
+        mensagem como foi gravada.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/SendMessageInput'
-            example:
-              clientMessageId: 3f1c2b7e-8a4d-4c55-9a51-7d2f0e6b1a90
-              body: Bom dia! O quarto 204 já está liberado.
+            examples:
+              texto:
+                summary: Mensagem com formatação
+                value:
+                  clientMessageId: 3f1c2b7e-8a4d-4c55-9a51-7d2f0e6b1a90
+                  body: Bom dia! O quarto **204** já está liberado.
+              comPrevia:
+                summary: Mensagem com a prévia do primeiro link
+                value:
+                  clientMessageId: 9b0e4a12-5c7d-4f3e-8a21-6d4c2b1e0f37
+                  body: Escala da semana em https://exemplo.com.br/escala
+                  linkPreviewId: 1d6f0c3a-2b84-4e57-9c1d-8a7e5f4b3c20
       responses:
         '200':
           description: Mensagem já gravada antes com o mesmo `clientMessageId`. Nada é gravado de novo.
@@ -905,6 +933,156 @@ paths:
           $ref: '#/components/responses/PasswordChangeRequired'
         '404':
           $ref: '#/components/responses/ConversationNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/link-previews:
+    post:
+      tags: [Mensagens]
+      summary: Pedir a prévia de um link antes do envio
+      operationId: createLinkPreview
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e o colaborador ativo no Chat
+      description: |
+        O Serviço de Chat busca a página do endereço e guarda a prévia com um
+        identificador opaco, que o aplicativo manda depois em `sendMessage`
+        (`linkPreviewId`). Só o servidor busca a página; o aparelho nunca acessa o
+        endereço (ADR-051, item 1; DEC-017 q6). O aplicativo pede a prévia só do primeiro
+        link do texto (ADR-051, item 3).
+
+        **Resposta.** Sempre HTTP 200:
+
+        - `status: ready`, com `preview` e `expiresAt`, quando a página oferece título,
+          descrição ou imagem;
+        - `status: unavailable`, sem `preview`, em qualquer outro caso: endereço interno
+          da rede ou do próprio SURA, porta fora de 80 e 443, tempo esgotado, resposta
+          grande demais, página sem os dados ou com erro, limite de pedidos atingido ou
+          prévia desligada. O motivo não é devolvido. O aplicativo mostra só o link
+          (ADR-051, item 4).
+
+        **Proteções da busca (ADR-051, item 2).** Tempo limite, tamanho máximo, limite de
+        redirecionamentos (cada salto conferido de novo), sem cookies, sem
+        `Authorization`, sem `Referer` e sem nenhum dado do colaborador, e bloqueio dos
+        endereços internos da rede e dos servidores do SURA. Os valores estão no plano da
+        SPEC-032.
+
+        **Uso da prévia.** Só quem pediu a usa num envio, até `expiresAt` (60 minutos
+        depois do pedido), uma vez. Depois disso, o envio sai sem prévia. Cada colaborador
+        faz até 20 pedidos por minuto; acima disso, `status: unavailable`.
+
+        `url` sem esquema `http` ou `https`, sem nome de servidor ou acima de 2.048
+        caracteres: HTTP 400 `VALIDATION_ERROR`, com `details.field` igual a `url`.
+        Colaborador que não está ativo no Chat: HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkPreviewInput'
+            example:
+              url: https://exemplo.com.br/escala
+      responses:
+        '200':
+          description: Resultado do pedido, com ou sem a prévia.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/LinkPreviewResult'
+              examples:
+                pronta:
+                  summary: Página com os dados
+                  value:
+                    success: true
+                    data:
+                      status: ready
+                      url: https://exemplo.com.br/escala
+                      preview:
+                        id: 1d6f0c3a-2b84-4e57-9c1d-8a7e5f4b3c20
+                        url: https://exemplo.com.br/escala
+                        title: Escala da semana
+                        description: Plantões de 8 a 14 de dezembro.
+                        siteName: Exemplo
+                        hasImage: true
+                      expiresAt: '2026-12-10T13:00:00Z'
+                indisponivel:
+                  summary: Sem prévia
+                  value:
+                    success: true
+                    data:
+                      status: unavailable
+                      url: https://exemplo.com.br/escala
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/link-previews/{linkPreviewId}/image:
+    parameters:
+      - $ref: '#/components/parameters/LinkPreviewId'
+    get:
+      tags: [Mensagens]
+      summary: Imagem da prévia de um link
+      operationId: getLinkPreviewImage
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: >-
+        Prévia ainda não enviada: só quem a pediu. Prévia de uma mensagem: participante
+        com período vigente que entrou na conversa até o envio da mensagem (DEC-017 q3).
+      description: |
+        Imagem da prévia, buscada na origem pelo Serviço de Chat a cada pedido, com as
+        mesmas proteções de `createLinkPreview`, conferida pelo conteúdo (JPEG, PNG, GIF
+        ou WebP; nunca SVG) e recodificada em JPEG de até 800 pixels no maior lado, sem
+        metadados. O aparelho nunca acessa a origem (ADR-051, item 1), e a imagem não é
+        guardada no Serviço de Arquivos.
+
+        A resposta pode ficar em cache curto no aparelho (`Cache-Control: private,
+        max-age=600`), só na memória. Cada pedido autenticado renova a janela de
+        inatividade da sessão (ADR-005); por isso o aplicativo só carrega a imagem de uma
+        mensagem recebida em tempo real depois de interação do colaborador (ADR-043,
+        item 4).
+
+        Prévia inexistente, sem imagem, que o colaborador não vê, de mensagem excluída,
+        imagem que a origem não serve dentro dos limites ou prévia desligada: HTTP 404
+        `LINK_PREVIEW_NOT_FOUND`, a mesma resposta para todos os casos (ADR-019). O
+        aplicativo mostra a prévia sem a imagem.
+      responses:
+        '200':
+          description: Imagem recodificada.
+          headers:
+            Cache-Control:
+              description: Sempre `private, max-age=600`.
+              schema:
+                type: string
+                enum: ['private, max-age=600']
+            X-Content-Type-Options:
+              description: Sempre `nosniff`.
+              schema:
+                type: string
+                enum: [nosniff]
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/LinkPreviewNotFound'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -1130,6 +1308,15 @@ components:
         type: string
         minLength: 1
         maxLength: 64
+
+    LinkPreviewId:
+      name: linkPreviewId
+      in: path
+      required: true
+      description: Identificador opaco da prévia de link, devolvido por `createLinkPreview`.
+      schema:
+        type: string
+        format: uuid
 
     UserId:
       name: userId
@@ -1622,7 +1809,14 @@ components:
           type: string
           minLength: 1
           maxLength: 4000
-          description: Texto como foi escrito, com quebras de linha e emoji.
+          description: |
+            Texto como foi escrito, com quebras de linha e emoji, e com a marcação de
+            formatação do Chat, que o aplicativo desenha (SPEC-032): negrito (`**texto**`),
+            itálico (`*texto*` ou `_texto_`), tachado (`~~texto~~`), código (`` `texto` ``
+            e bloco entre linhas com três crases), lista (linha começando por `- `, `* ` ou
+            número seguido de `. ` ou `) `) e link (endereço `http`, `https` ou `www.`, ou
+            `[texto](endereço)`). Outra marcação e a que não fecha aparecem como foram
+            escritas. Nada no texto é executado.
         createdAt:
           type: string
           format: date-time
@@ -1631,6 +1825,8 @@ components:
           type: string
           format: uuid
           description: Presente só para o autor, para o aparelho casar a mensagem enviada com a confirmada.
+        linkPreview:
+          $ref: '#/components/schemas/LinkPreview'
 
     MessagePreview:
       type: object
@@ -1651,7 +1847,9 @@ components:
         body:
           type: string
           maxLength: 200
-          description: Começo do texto, até 200 caracteres, cortado pelo servidor.
+          description: |
+            Começo do texto, sem os símbolos da marcação de formatação, até 200
+            caracteres, cortado pelo servidor depois de tirar a marcação (SPEC-032).
         createdAt:
           type: string
           format: date-time
@@ -1684,6 +1882,78 @@ components:
             De 1 a 4.000 caracteres, contados por ponto de código Unicode. Não pode ser só
             espaços em branco nem ter caractere de controle além de quebra de linha e
             tabulação.
+        linkPreviewId:
+          type: string
+          format: uuid
+          description: |
+            Opcional. Identificador devolvido por `createLinkPreview` para o primeiro link
+            do texto. A prévia que não confere é ignorada, e a mensagem sai sem ela
+            (SPEC-032, ADR-051).
+
+    LinkPreview:
+      type: object
+      description: |
+        Prévia do primeiro link de uma mensagem, buscada e guardada pelo Serviço de Chat
+        (ADR-051). Título, descrição e nome do site são texto simples, sem formatação. A
+        imagem, quando `hasImage`, é lida em `getLinkPreviewImage`, nunca na origem. Na
+        mensagem excluída (SPEC-031), a prévia não é devolvida.
+      required: [id, url, hasImage]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+          maxLength: 2048
+          description: O endereço da prévia, o primeiro link do texto.
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 300
+        siteName:
+          type: string
+          maxLength: 100
+        hasImage:
+          type: boolean
+          description: A página oferece uma imagem, servida por `getLinkPreviewImage`.
+
+    LinkPreviewInput:
+      type: object
+      required: [url]
+      additionalProperties: false
+      properties:
+        url:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: |
+            O primeiro link do texto, com esquema `http` ou `https` (`www.` vira
+            `https://`).
+
+    LinkPreviewResult:
+      type: object
+      required: [status, url]
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum: [ready, unavailable]
+          description: |
+            `ready`: a prévia está em `preview`, e `expiresAt` diz até quando ela pode
+            entrar num envio. `unavailable`: sem prévia, sem o motivo; o aplicativo mostra
+            só o link.
+        url:
+          type: string
+          maxLength: 2048
+          description: O endereço pedido.
+        preview:
+          $ref: '#/components/schemas/LinkPreview'
+        expiresAt:
+          type: string
+          format: date-time
 
     MarkReadInput:
       type: object
@@ -1852,6 +2122,22 @@ components:
               message: Você não tem permissão para esta ação.
               details:
                 requiredPermission: chat.channels.create
+
+    LinkPreviewNotFound:
+      description: |
+        `LINK_PREVIEW_NOT_FOUND` — prévia inexistente, sem imagem, que o colaborador não
+        vê, de mensagem excluída, imagem que a origem não serve dentro dos limites ou
+        prévia desligada. Todos os casos têm a mesma resposta, para não revelar a prévia
+        (ADR-019).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: LINK_PREVIEW_NOT_FOUND
+              message: Imagem indisponível.
 
     ConversationNotFound:
       description: |

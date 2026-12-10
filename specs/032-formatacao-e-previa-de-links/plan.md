@@ -1,0 +1,256 @@
+# Plano de implementação: Formatação em markdown e prévia de links
+
+**Branch da spec**: `feat/SPEC-032-formatacao-e-previa-de-links` | **Data**: 2026-12-10 | **Spec**: [spec.md](spec.md)
+
+**Entrada**: especificação da funcionalidade em `specs/032-formatacao-e-previa-de-links/spec.md`
+
+**Observação**: este arquivo é do Tech Lead (ADR-039, item 4): as decisões técnicas da funcionalidade ficam aqui. Uma dúvida do dev durante a implementação indica que o plano precisa de ajuste. Planejado no modo direto do Tech Lead, com as respostas às brechas do Chat aceitas de antemão em 2026-12-10.
+
+## Resumo
+
+O colaborador formata a mensagem com negrito, itálico, tachado, código, listas e links, digitando a marcação ou pelos botões do campo de escrever, e os participantes a veem formatada. Quando a mensagem tem um link, a conversa mostra a prévia do primeiro link, buscada só pelo servidor (ADR-051).
+
+- **Formatação sem mudar o dado.** `body` continua sendo o texto como foi escrito, com a marcação. O aplicativo desenha os seis formatos com um leitor próprio, sem HTML e sem `WebView`. O servidor tira a marcação onde precisa de texto simples, por uma função única, `strip_markdown`, que a 028, a 030 e a 033 também vão usar.
+- **Prévia pedida antes do envio.** A operação nova `createLinkPreview` busca a página com as proteções do ADR-051 e guarda a prévia com um identificador opaco. O envio leva só o identificador (`linkPreviewId`); a prévia que não confere é ignorada, e a mensagem sai sem ela.
+- **Imagem pelo `chat-api`.** A operação nova `getLinkPreviewImage` busca a imagem na origem a cada pedido, recodifica e devolve com cache curto, sem gravar no Serviço de Arquivos.
+- **Aplicativo:** balão formatado, botões de formatação, prévia no campo de escrever e no balão, pelos frames CHAT 32.01 a 32.09.
+
+As decisões técnicas, com as alternativas, estão na [pesquisa](research.md).
+
+## Contexto técnico
+
+**Linguagem e versão**: Python 3.12 no backend; JavaScript (React Native com Expo 58) no aplicativo.
+
+**Dependências principais**:
+
+- `chat-api`: as da SPEC-024, mais o **Pillow** (`pillow>=12.0.0,<13.0.0`, a mesma faixa do `files-api`), para conferir e recodificar a imagem da prévia ([pesquisa, R8](research.md#r8-a-imagem-passa-pelo-chat-api)). A busca usa o `httpx` e o `httpcore`, já dependências; a leitura da página usa o `html.parser` da biblioteca padrão.
+- Aplicativo: nenhuma dependência nova. O leitor de marcação é próprio; o link abre pelo `expo-web-browser`, e a imagem aparece pelo `expo-image`, já instalados.
+
+**Armazenamento**: PostgreSQL, banco `sura_chat` (ADR-001). Migração nova `20261210_chat032_previas_de_link`, sobre a `20261202_chat002` da SPEC-024, com a tabela `link_previews` ([modelo de dados](data-model.md)). Nenhuma coluna nova em `messages`: a marcação fica em `body`.
+
+**Testes**:
+
+- `chat-api`, em `tests/unit`: `strip_markdown` e `first_link` contra o arquivo comum de casos; conferência de endereço (faixas bloqueadas, IPv6, IPv4 dentro de IPv6, servidores do SURA, portas, esquemas); redirecionamentos; leitura da página; limpeza dos textos; recodificação da imagem; regras de uso da prévia no envio; limite de pedidos; configuração.
+- `chat-api`, em `tests/contract`: `createLinkPreview`, `getLinkPreviewImage`, `sendMessage` com `linkPreviewId`, `Message.linkPreview`, `MessagePreview.body` sem marcação e o `message.created` com a prévia contra o AsyncAPI.
+- `chat-api`, em `tests/integration`: busca contra um servidor HTTP local (página com dados, sem dados, lenta, grande, redirecionando para endereço interno, imagem válida, SVG, imagem gigante), *DNS rebinding* por um resolvedor de teste, ligação da prévia na transação do envio, limpeza das prévias vencidas e nenhum dado do colaborador nos cabeçalhos recebidos pelo servidor local.
+- Aplicativo: Jest e React Native Testing Library, com o mock de cliente; o leitor de marcação contra o mesmo arquivo de casos do `chat-api`.
+
+**Plataforma alvo**: `chat-api` em contêineres gerenciados (ADR-002), agora com saída para a internet nas portas 80 e 443; aplicativo Android, iOS e web.
+
+**Partes afetadas**:
+
+- `services/chat-api`: domínio da marcação e da prévia, busca segura, caso de uso da prévia, envio, montagem da mensagem, rotas, configuração, migração e a rotina de reconciliação (limpeza);
+- `apps/mobile`: leitor de marcação, balão, botões no campo de escrever, prévia no campo de escrever e no balão, cliente REST e mock;
+- no acervo: o Contrato OpenAPI de Chat, já alterado nesta branch ([contracts/README.md](contracts/README.md));
+- o `README.md` do `chat-api`, com as variáveis novas, e o `.env.example`.
+
+A infraestrutura na nuvem fica fora: o repositório ainda não tem Terraform. O que ela precisa está em [Dependências e o que espera merge](#dependências-e-o-que-espera-merge).
+
+**Metas de desempenho**:
+
+- SC-003: prévia em até 3 segundos para páginas públicas que respondem. A busca da página tem 2,5 segundos no total; o pedido sai 600 ms depois da última tecla, fora da medição. Medição manual no [guia de validação](quickstart.md), cenário 8.
+- `sendMessage` mantém o p95 abaixo de 300 ms da SPEC-024: a ligação da prévia é um `UPDATE` na mesma transação, sem chamada externa.
+- `getLinkPreviewImage`: até 3 segundos na primeira busca; as seguintes, da memória da instância.
+
+**Restrições**:
+
+- só o servidor busca a página e a imagem (ADR-051, item 1; DEC-017 q6);
+- a busca nunca leva dados do colaborador (FR-007) e nunca alcança endereço interno nem o próprio SURA (FR-006, SC-004);
+- a falha da prévia nunca impede o envio (ADR-051, item 4);
+- nada é executado a partir do texto (FR-003, SC-002);
+- endereço pedido, título, descrição e texto da mensagem nunca vão a log (princípio IV);
+- nada do Chat fica guardado no aparelho (DEC-017 q4): a imagem fica só na memória.
+
+**Escala e escopo**: as mesmas da SPEC-024. A prévia custa uma busca externa por pedido, limitada a 20 por colaborador por minuto. São 2 operações REST novas, 1 alterada, 3 esquemas novos e 3 alterados, 1 tabela e os frames CHAT 32.01 a 32.09.
+
+## Verificação da constituição
+
+*Conferida antes da Fase 0, de novo depois do desenho da Fase 1 e depois do `/speckit-analyze`. Sem violação de princípio; uma dependência nova justificada em [Acompanhamento de complexidade](#acompanhamento-de-complexidade).*
+
+| Princípio | Situação | Como o plano atende |
+| --- | --- | --- |
+| I. Spec primeiro | Atende | `spec.md` na branch; plano e contrato antes do código. As decisões de como guardar a marcação e servir a imagem, que a spec e o ADR-051 deixaram ao plano, estão aqui |
+| II. Contrato primeiro | Atende | Contrato OpenAPI alterado nesta branch, antes do código, só com acréscimos: duas operações, campos opcionais em `Message` e `SendMessageInput`, três esquemas. ADR-010 (`camelCase`), ADR-011 (400 estrito, `additionalProperties: false` nos esquemas novos), ADR-012 (`/api/v1`) e ADR-019 (404 sem revelar). Os campos convivem com a forma de `Message` da SPEC-031 (T1). Mock de cliente pelo ADR-021 |
+| III. Dados por serviço | Atende | `link_previews` no `sura_chat`; nenhum dado de outro serviço. `strip_markdown` fica no domínio do Chat, e não em `packages/`. A imagem não vai ao Serviço de Arquivos (T19) |
+| IV. Segurança e LGPD | Atende | Mão única no ADR-051, já na `dev`; os valores que ele delega estão na [pesquisa, R6](research.md#r6-proteções-da-busca). Conferência do endereço na abertura da conexão (contra *DNS rebinding*), redirecionamentos conferidos, sem dados do colaborador, motivo da indisponibilidade não revelado, limite de pedidos, imagem recodificada sem metadados, nada executado do texto, endereço fora dos logs, prévia não usada apagada |
+| V. Auditoria e logs | Atende | Pedir prévia não é evento do ADR-008. Log `chat_link_preview_fetch` JSON com resultado, categoria, duração e correlação, sem endereço. Histórico funcional sem mudança |
+| VI. Testes em camadas | Atende | Unitários, de contrato e de integração com servidor HTTP local; cada cenário de aceite com teste no `tasks.md`; SC-003 com medição manual no PR |
+| VII. Telas e estados | Atende, com pedidos à UX/UI | A spec liga os estados aos frames CHAT 32.01 a 32.09. Dois pontos sem frame viram pedido à UX/UI ([Pendências](#pendências-de-tela-e-escopo)) |
+| VIII. Clientes sem regra | Atende | O aplicativo escolhe o primeiro link para pedir a prévia, mas o servidor confere de novo no envio. O aparelho nunca acessa o site |
+| IX. Simplicidade | Atende, com justificativa | Sem serviço, fila, Redis nem *proxy* de saída; leitor de marcação próprio no lugar de biblioteca. Uma dependência nova, o Pillow, justificada abaixo |
+
+## Contratos e decisões do acervo
+
+- **Contratos** (alterados nesta branch; resumo em [contracts/README.md](contracts/README.md)):
+  - [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml), 0.3.0: `createLinkPreview`, `getLinkPreviewImage`, `LinkPreview`, `LinkPreviewInput`, `LinkPreviewResult`, `LinkPreviewNotFound` (`LINK_PREVIEW_NOT_FOUND`), `Message.linkPreview`, `SendMessageInput.linkPreviewId` e as descrições de `Message.body` e `MessagePreview.body`;
+  - [Contrato WebSocket do Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml): sem mudança; `message.created` leva `linkPreview` pelo esquema `Message`.
+- **ADRs seguidos**: ADR-001, ADR-005, ADR-007, ADR-010, ADR-011, ADR-012, ADR-019, ADR-021, ADR-024, ADR-051 e, nas branches, ADR-043 (#161) e ADR-059 (#206).
+- **Sem ADR novo**: a decisão de mão única da prévia está no ADR-051, e a forma de servir a imagem é a T19, que o ADR-051 deixou a este plano.
+- **Decisões do Suricato**: DEC-017 q3, q4 e q6; decisões da PO de 2026-11-24 e 2026-11-26, registradas na spec. Nenhuma DEC pendente desta spec.
+
+## Decisões do Tech Lead
+
+As respostas às brechas do Chat que esta spec leva (mapa do Chat, seção 9).
+
+**T18 — `strip_markdown` compartilhada.** Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10): uma função `strip_markdown` no domínio do Chat, usada por `MessagePreview`, 028, 030 e 033. Forma aplicada: módulo `services/chat-api/src/chat_api/domain/markdown.py`, importado como `from chat_api.domain.markdown import strip_markdown, first_link`, com as assinaturas `strip_markdown(text: str) -> str` e `first_link(text: str) -> str | None`. Pura, sem corte e sem juntar linhas; o dialeto e o que cada função tira estão na [pesquisa, R2 e R3](research.md#r3-strip_markdown-e-first_link-no-domínio-do-chat).
+Motivo: evita três versões da limpeza e impede que o cliente forje o conteúdo da prévia.
+Como desfazer: aceitar a prévia do cliente, o que contraria o ADR-051, item 1.
+
+**T18 / ADR-051, item 1 — prévia guardada no servidor com identificador opaco.** Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10): a prévia antes do envio fica guardada no servidor com um identificador opaco, e o envio só aceita esse identificador, nunca título ou imagem vindos do app. Forma aplicada ([pesquisa, R5 e R9](research.md#r5-a-prévia-é-pedida-antes-do-envio-e-guardada-no-servidor)):
+
+- rota `POST /api/v1/chat/link-previews` (`createLinkPreview`), resposta 200 com `status: ready` ou `unavailable`, sem o motivo;
+- validade de 60 minutos (`expiresAt`), uso único;
+- só quem pediu usa a prévia num envio;
+- vencida, de outra pessoa, já usada ou de outro link que não o primeiro do texto: a mensagem sai sem prévia, sem erro.
+
+Motivo: evita três versões da limpeza e impede que o cliente forje o conteúdo da prévia.
+Como desfazer: aceitar a prévia do cliente, o que contraria o ADR-051, item 1.
+
+**T19 — imagem pelo `chat-api`, sem ADR novo.** Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10): a imagem da prévia é servida por uma rota do `chat-api`, que a busca na origem com as proteções do ADR-051, recodifica e devolve com cache curto no cliente, sem gravar no Serviço de Arquivos. Título e descrição ficam guardados com a prévia. Forma aplicada: `GET /api/v1/chat/link-previews/{linkPreviewId}/image` (`getLinkPreviewImage`), JPEG até 800 pixels, `Cache-Control: private, max-age=600`, 404 `LINK_PREVIEW_NOT_FOUND` em todos os casos sem imagem ([pesquisa, R8](research.md#r8-a-imagem-passa-pelo-chat-api)).
+Motivo: o aparelho nunca acessa o site (ADR-051, item 1), e o Arquivos não ganha finalidade nova.
+Como desfazer: lançar a prévia sem imagem (`hasImage` sempre falso e a rota respondendo 404).
+
+**T1 e T2 — forma de `Message` e evento.** Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10), consumida aqui: a SPEC-031 é dona de `Message`, `SendMessageInput` e `message.updated`. Esta spec só acrescenta os campos opcionais `Message.linkPreview` e `SendMessageInput.linkPreviewId`, e não cria `kind`, `deletion` nem evento. Quando a prévia de uma mensagem muda depois do envio (só na edição, [pesquisa, R10](research.md#r10-edição-e-exclusão-spec-031)), o aviso aos participantes é o `message.updated` da SPEC-031. A prévia fica fora da lista fechada de campos da mensagem excluída.
+Motivo: o app do Chat ainda não está nas lojas, então tornar `body` opcional é mão dupla. Com um dono só, cinco specs não disputam o mesmo schema.
+Como desfazer: voltar `body` a obrigatório antes da primeira publicação do app, com mensagens sem corpo recebendo um texto padrão.
+
+**T3 — migração.** Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10): cada spec cria a migração Alembic sobre a ponta da própria base. Quem faz o segundo merge refaz o `down_revision`, sem migração de junção de cabeças. Aqui: `20261210_chat032_previas_de_link`, sobre a `20261202_chat002` ([pesquisa, R11](research.md#r11-migração)).
+Motivo: evita reservar números para specs que podem mudar de ordem.
+Como desfazer: nenhuma ação: é só ordem de arquivo.
+
+## Decisões técnicas novas (mão dupla, para veto do Tech Lead)
+
+Aplicadas neste plano pela recomendação; o Tech Lead pode vetar no relatório da etapa.
+
+| Id | Decisão | Motivo | Como desfazer |
+| --- | --- | --- | --- |
+| N1 | `body` guarda a marcação como foi escrita; o servidor não converte nem valida ([R1](research.md#r1-a-marcação-é-guardada-como-foi-escrita)) | Sem migração; a edição troca o mesmo campo; a marcação malformada não se perde | Guardar uma segunda forma numa coluna nova, preenchida a partir de `body` |
+| N2 | Dialeto do MVP: `**`, `*` e `_`, `~~`, crase e bloco de três crases, listas `- `, `* ` e numeradas, links `http`, `https`, `www.` e `[texto](endereço)`; uma linha nova é quebra de linha; `\` escapa ([R2](research.md#r2-o-aplicativo-desenha-a-marcação-com-um-leitor-próprio)) | É o markdown que as pessoas já digitam em outros chats, sem o que a PO deixou fora | Mudar o leitor e o arquivo de casos |
+| N3 | Leitor de marcação próprio no aplicativo, sem biblioteca nem `WebView` | As bibliotecas desenham mais do que o MVP e teriam de ser podadas; sem dependência nova | Trocar por uma biblioteca, mantendo os testes de segurança |
+| N4 | Um arquivo de casos do dialeto, `services/chat-api/tests/fixtures/markdown_cases.json`, lido pelos testes do servidor e do aplicativo ([R4](research.md#r4-um-arquivo-de-casos-para-o-servidor-e-o-aplicativo)) | O servidor e o aplicativo não podem divergir no primeiro link nem no texto limpo | Copiar os casos nos dois lados |
+| N5 | `createLinkPreview` sempre responde 200; `unavailable` não diz o motivo ([R5](research.md#r5-a-prévia-é-pedida-antes-do-envio-e-guardada-no-servidor)) | A operação não vira sonda da rede interna; o aplicativo trata todos os casos igual (CHAT 32.08) | Devolver uma categoria do motivo |
+| N6 | Limite de 20 pedidos de prévia por colaborador por minuto, contado no banco; acima dele, `unavailable` | Impede o uso do `chat-api` como buscador de páginas; vale entre instâncias sem Redis | Ajustar `CHAT_LINK_PREVIEW_MAX_PER_MINUTE` |
+| N7 | Valores das proteções: só portas 80 e 443, só endereços globais, 3 redirecionamentos, 2,5 s e 512 KB na página, 3 s e 5 MB na imagem, conexão ao endereço conferido ([R6](research.md#r6-proteções-da-busca)) | O ADR-051 deixou os valores ao plano; 2,5 s cabe no SC-003 | Ajustar as variáveis de ambiente |
+| N8 | Sem reaproveitamento da prévia entre pessoas nem entre envios | O ADR-051 deixou ao plano; com o volume do chat interno, a busca repetida custa pouco e evita decidir a validade de uma prévia compartilhada | Acrescentar cache por endereço com prazo |
+| N9 | Imagem em JPEG até 800 pixels, cache de 10 minutos e 32 MB na memória de cada instância, `cachePolicy: memory` no aplicativo ([R8](research.md#r8-a-imagem-passa-pelo-chat-api)) | O canal geral não busca a mesma imagem uma vez por participante; nada fica no disco do aparelho (DEC-017 q4) | Tirar o cache do servidor |
+| N10 | A rota da imagem usa a autenticação comum, e o aplicativo só carrega a imagem de mensagem recebida em tempo real depois de interação (ADR-043, item 4) | Evita um mecanismo de autenticação novo (URL assinada, que seria mão única) e não mantém a sessão viva sem interação | URL assinada, com ADR |
+| N11 | `CHAT_LINK_PREVIEW_ENABLED` desliga a busca e a imagem | É o "desfazer" do ADR-051, sem migração | Não se aplica |
+| N12 | Edição (SPEC-031): `linkPreviewId` ausente mantém a prévia se o primeiro link não mudou; `null` remove; um `id` troca pelas conferências do envio ([R10](research.md#r10-edição-e-exclusão-spec-031)) | O caso de borda pede que a prévia valha para o texto novo; corrigir um erro de digitação não deve tirar a prévia | A edição sempre tirar a prévia |
+| N13 | Prévia não usada apagada pela rotina `chat-member-reconciliation` depois de vencer; endereço e textos fora dos logs ([R13](research.md#r13-logs-e-dados-pessoais)) | O endereço digitado e não enviado é dado do colaborador | Prazo maior ou rotina própria |
+| N14 | `CHAT_LINK_PREVIEW_TEST_ALLOWED_HOSTS` só em `local` e `test`; fora deles, a carga recusa | Os testes de integração usam um servidor local, que é endereço interno | Não se aplica: é proteção |
+| N15 | O aplicativo pede a prévia 600 ms depois da última tecla e de novo, no toque em enviar, se ela vence em menos de 60 segundos | Menos pedidos ao digitar; a prévia não vence entre o pedido e o envio | Ajustar os tempos no aplicativo |
+
+## Pendências de tela e escopo
+
+Não há DEC pendente desta spec. Dois pontos sem frame viram pedido à UX/UI (item 3 de "Como agir" do `AGENTS.md`); as tarefas do aplicativo que dependem deles ficam marcadas, e o resto segue.
+
+- **Pedido à UX/UI — o toque em enviar enquanto a prévia carrega** (CHAT 32.05 não diz). Recomendação: a mensagem sai na hora, sem a prévia, e o pedido em andamento é descartado; o envio nunca espera a prévia (ADR-051, item 4). Alternativa: esperar até a prévia chegar ou o tempo de 2,5 segundos acabar, mostrando "carregando".
+- **Pedido à UX/UI — a prévia sem imagem** (página com título ou descrição e sem imagem, ou imagem que não carrega; CHAT 32.06 e 32.07 a conferir). Recomendação: o mesmo cartão, sem a área da imagem, com título, descrição e nome do site. Se a conferência com o Figma mostrar que o frame já desenha esse estado, o pedido sai.
+
+## Dependências e o que espera merge
+
+- **Empilhada na SPEC-024** (PR #161, sem merge), conforme o ADR-039, item 3: o planejamento da 024 está concluído, a base foi trazida por `git merge` e é o único nível sem merge. O PR da 032 fica em rascunho até o merge do #161. Antes do código, trazer de novo a `feat/SPEC-024-mensagens-em-tempo-real` e a `dev`.
+- **SPEC-031** (PR #168, sem merge), dona de `Message`, `SendMessageInput`, `EditMessageInput` e `message.updated`. Esta branch **não** traz a branch da 031: o contrato aqui está na forma da 024, e os campos novos são opcionais. O merge da 031 e da 032 junta os dois acréscimos ([contracts/README.md](contracts/README.md#junção-com-a-spec-031-pr-168)). As tarefas da edição, da prévia fora da mensagem excluída e da imagem da mensagem excluída ficam marcadas "espera o merge do #168"; o resto da spec não depende da 031.
+- **ADR-059** (PR #206, sem merge): só a retenção da prévia junto com a mensagem; nenhuma tarefa desta spec espera o merge dele, porque o `ON DELETE CASCADE` já atende.
+- **SPEC-028, SPEC-030 e SPEC-033:** usam `strip_markdown` e `first_link`; esta spec é a dona. O push sem marcação (028) e o trecho citado sem marcação (030), do cenário 1.7, são testados nelas.
+- **Infraestrutura na nuvem** (sem Terraform ainda, ADR-024): saída do `chat-api` para a internet nas portas 80 e 443, sem acesso aos metadados da nuvem; a lista `CHAT_LINK_PREVIEW_BLOCKED_HOSTS` de cada ambiente com os domínios públicos do SURA.
+
+## Riscos com as outras specs do Chat
+
+| Spec | Risco | Como se evita |
+| --- | --- | --- |
+| 023 | `chat003` e `chat032` sobre a `chat002`: duas cabeças | T3: quem fizer o segundo merge refaz o `down_revision` |
+| 024 | `MessagePreview.body` passa a vir sem marcação; testes da 024 que comparam o começo do texto | Tarefa de base ajusta os testes da 024 nesta branch |
+| 026 | O acesso de ex-participante por períodos (T7) precisa valer também para a imagem da prévia | A rota da imagem usa a mesma conferência de "quem vê a mensagem"; a 026, ao estendê-la, estende a imagem |
+| 028 | O push precisa do texto sem marcação | Importa `strip_markdown`; o teste do push é da 028 |
+| 030 | Citação e resposta mostram o trecho sem marcação; a mensagem citada com prévia | Importa `strip_markdown`; o trecho citado não leva a prévia |
+| 031 | Mesmos esquemas (`Message`, `SendMessageInput`, `MessagePreview`), mesma versão 0.3.0, mesma montagem da mensagem (`present_message` por lista fechada), mesma `chat002` | Campos só opcionais; junção descrita em [contracts/README.md](contracts/README.md#junção-com-a-spec-031-pr-168); `linkPreview` fora da lista fechada; quem entrar depois sobe a versão e refaz o `down_revision` |
+| 033 | A busca precisa procurar o texto sem marcação | Importa `strip_markdown` no índice |
+| 034 | Mesmo arquivo de contrato (`ConversationSummary`) na mesma etapa | Mudanças em esquemas diferentes; `git merge` da base e cabeçalho juntado |
+| Todas | Arquivo único de OpenAPI e a versão | Merge com `git merge` da base; quem entrar depois sobe a versão de novo |
+
+## Estrutura do projeto
+
+### Documentação (desta funcionalidade)
+
+```text
+specs/032-formatacao-e-previa-de-links/
+├── spec.md
+├── plan.md              # Este arquivo
+├── research.md          # Fase 0
+├── data-model.md        # Fase 1
+├── quickstart.md        # Fase 1
+├── contracts/README.md  # Fase 1; o oficial fica em docs/04-contratos/
+├── checklists/requirements.md
+└── tasks.md             # Fase 2 (/speckit-tasks)
+```
+
+### Código-fonte (raiz do repositório)
+
+Caminhos sobre a estrutura do `chat-api` da SPEC-022 e da SPEC-024.
+
+```text
+services/chat-api/
+├── pyproject.toml                                  # + pillow
+├── alembic/versions/20261210_chat032_previas_de_link.py   # novo: link_previews
+├── src/chat_api/
+│   ├── settings.py                                 # + CHAT_LINK_PREVIEW_*
+│   ├── domain/
+│   │   ├── markdown.py                             # novo: strip_markdown, first_link (T18)
+│   │   ├── link_preview.py                         # novo: prévia, validade, conferências do envio, limpeza dos textos
+│   │   └── outbound_address.py                     # novo: conferência de endereço, porta, esquema e servidores do SURA
+│   ├── application/
+│   │   ├── link_preview_service.py                 # novo: createLinkPreview, getLinkPreviewImage, limite de pedidos
+│   │   ├── message_service.py                      # + linkPreviewId no envio
+│   │   ├── conversation_queries.py                 # + MessagePreview.body com strip_markdown
+│   │   ├── member_reconciliation.py                # + limpeza das prévias vencidas
+│   │   └── ports/                                  # + LinkPreviewRepository, PageFetcher, ImageFetcher, ImageRecoder
+│   ├── api/
+│   │   ├── routes/link_previews.py                 # novo
+│   │   └── schemas/messages.py                     # + linkPreview na mensagem, linkPreviewId no envio
+│   └── infrastructure/
+│       ├── postgres_link_preview_repository.py     # novo
+│       └── link_preview/
+│           ├── safe_network_backend.py             # novo: resolve e confere na abertura da conexão (R6)
+│           ├── safe_fetcher.py                     # novo: cliente HTTP sem dados do colaborador, redirecionamentos, limites
+│           ├── page_metadata_parser.py             # novo: html.parser (R7)
+│           ├── pillow_image_recoder.py             # novo: confere e recodifica (R8)
+│           └── image_memory_cache.py               # novo: 10 min, 32 MB
+└── tests/
+    ├── fixtures/markdown_cases.json                # novo: casos comuns com o aplicativo (R4)
+    ├── unit/                                       # marcação, endereço, prévia, leitura, recodificação, envio
+    ├── contract/                                   # operações novas, sendMessage, Message, MessagePreview, evento
+    └── integration/                                # servidor HTTP local, rebinding, transação do envio, limpeza
+
+apps/mobile/src/
+├── services/chat/
+│   └── chat-service*.js                            # + createLinkPreview, linkPreviewId no envio, imagem (API e mock)
+├── features/chat/
+│   ├── markdown/                                   # novo: parse, firstLink, plainText (R2)
+│   ├── useLinkPreviewDraft.js                      # novo: prévia no campo de escrever (R14)
+│   └── components/
+│       ├── FormattedText/                          # novo: desenha os trechos com Text aninhados
+│       ├── LinkPreviewCard/                        # novo: prévia no balão e no campo de escrever
+│       ├── MessageBubble/                          # + FormattedText e LinkPreviewCard
+│       └── Composer/                               # + barra de formatação e prévia antes do envio
+└── app/chat/[id]/index.jsx                         # sem rota nova
+```
+
+**Decisão de estrutura**: a marcação é regra pura do domínio (`domain/markdown.py`), sem banco nem HTTP, para as outras specs importarem. A conferência de endereço também é pura (`domain/outbound_address.py`), testável sem rede. A busca fica na infraestrutura, atrás das portas `PageFetcher` e `ImageFetcher`, com o *backend* de rede que confere o endereço na abertura da conexão. O caso de uso da prévia (`link_preview_service`) é separado do envio; o envio só chama o repositório para ligar a prévia na mesma transação. No aplicativo, o leitor de marcação não conhece componentes, e os componentes só desenham o que ele devolve.
+
+### Ordem de implementação sugerida
+
+1. Trazer de novo a base (024 e `dev`) e conferir os testes do `chat-api` e do aplicativo.
+2. Base: `domain/markdown.py` e o arquivo de casos; `MessagePreview.body` sem marcação; o leitor do aplicativo contra os mesmos casos.
+3. História 1: balão formatado, botões de formatação, testes de segurança da exibição.
+4. Base da história 2: migração, configuração, conferência de endereço, busca segura, leitura da página, recodificação, repositório.
+5. História 2: `createLinkPreview`, `getLinkPreviewImage`, `linkPreviewId` no envio, `Message.linkPreview`, limpeza; o mock de cliente sai junto, para o aplicativo andar em paralelo.
+6. Aplicativo da história 2, pelos frames da spec.
+7. Depois do merge do #168: `linkPreviewId` em `EditMessageInput` (contrato antes do código), a regra da edição e os testes da mensagem excluída.
+8. Medição do SC-003 no ambiente local, com o resultado no PR.
+
+## Acompanhamento de complexidade
+
+| Violação | Por que é necessária | Alternativa mais simples descartada porque |
+|----------|----------------------|--------------------------------------------|
+| Dependência nova no `chat-api`: Pillow (princípio IX) | A T19 manda recodificar a imagem da prévia, e conferir o tipo pelo conteúdo e limitar os pixels antes de abrir exige uma biblioteca de imagem. O `files-api` já usa o Pillow, na mesma faixa de versão, então o time já mantém essa dependência ([pesquisa, R8](research.md#r8-a-imagem-passa-pelo-chat-api)) | Repassar a imagem sem recodificar: entregaria ao aparelho bytes de terceiros sem conferência, com metadados. Pedir a recodificação ao Serviço de Arquivos: o Arquivos não tem essa operação e não deve ganhar finalidade nova (T19) |
