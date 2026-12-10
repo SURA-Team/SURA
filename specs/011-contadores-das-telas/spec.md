@@ -54,16 +54,27 @@ Esta spec substitui as Tasks [TASK-DOC-065](../../docs/09-tasks/documentacao/tas
 - P: Quem são os "Responsáveis por hotel" do detalhe do setor? → R: Os responsáveis do setor em cada propriedade, e não o responsável da propriedade, como no esclarecimento de 2026-12-07 (DEC-068 q1, Bee, 2026-12-09).
 - P: De onde vem a quantidade de propriedades e de colaboradores por cargo? → R: Do Serviço de Usuários, porque quem ocupa cada cargo é dado de Usuários (ADR-016) e um serviço não lê o banco do outro (ADR-001). Corrige o "de onde" da DOC-065 q2 (DEC-068 q2, Eduardo Kipper, 2026-12-09).
 
+## Dependências entre specs
+
+Specs sem merge na `dev` que este `spec.md` declara como dependência ou como base das telas:
+
+- SPEC-005 — Propriedades: a lista de propriedades em que entra o dado de colaboradores do card (PROP 11.01 a PROP 11.03; "specs de origem" das telas) (confirmar na trilha de specs).
+- SPEC-006 — Setores: o detalhe do setor em que entram "Gestão por unidade" e "Cargos do setor" (SET 11.01 e SET 11.02; FR-011 e DEC-028 q2) (confirmar na trilha de specs).
+- SPEC-007 — Cargos: a lista e o detalhe de cargos em que entram os indicadores e os vinculados (CARG 11.01 a CARG 11.04; FR-004) (confirmar na trilha de specs).
+- SPEC-008 — Vínculos: a escolha do tipo e o aviso de alcance em que entra a quantidade de propriedades (VINC 11.01, VINC 11.02 e VINC 11.04) (confirmar na trilha de specs).
+- SPEC-009 — Setor dentro da propriedade: os responsáveis do setor na propriedade, de que o bloco "Gestão por unidade" depende (Premissas) (confirmar na trilha de specs).
+- SPEC-013 — Responsáveis de propriedade e de setor: os responsáveis do setor na propriedade, de que o bloco "Gestão por unidade" depende (Premissas) (confirmar na trilha de specs).
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 011 — CONTADORES E DADOS AGREGADOS, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-4721)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais. Carregando, erro, sem permissão e offline seguem os frames de cada tela nas páginas das specs de origem (SPEC-005 a SPEC-008).
 
-| Tela | Frames | Estados que se aplicam |
-| --- | --- | --- |
-| Propriedades, colaboradores no card | [PROP 11.01 · Lista com colaboradores](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-4724), [PROP 11.02 · Sem colaboradores](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-4879), [PROP 11.03 · Colaboradores indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-4997) | Preenchido, vazio, indisponível |
-| Cargos, indicadores e vinculados | [CARG 11.01 · Lista — Indicadores e vinculados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5128), [CARG 11.02 · Lista — Colaboradores indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5266), [CARG 11.03 · Detalhe — Colaboradores e propriedades](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5405), [CARG 11.04 · Detalhe — Colaboradores indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5496) | Preenchido, vazio ("Nenhum vinculado"), indisponível |
-| Setor, dados por unidade | [SET 11.01 · Detalhe — Gestão por unidade e colaboradores por cargo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5566), [SET 11.02 · Detalhe — Números indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5702) | Preenchido, indisponível |
-| Vínculos, propriedades por tipo | [VINC 11.01 · Tipos com quantidade de propriedades](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5841), [VINC 11.02 · Aviso de alcance com quantidade](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5922), [VINC 11.04 · Aviso de alcance sem a quantidade](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-6009) | Preenchido, confirmação, indisponível |
+| Tela | Frames | Estados que se aplicam | Depende de |
+| --- | --- | --- | --- |
+| Propriedades, colaboradores no card | [PROP 11.01 · Lista com colaboradores](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-4724), [PROP 11.02 · Sem colaboradores](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-4879), [PROP 11.03 · Colaboradores indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-4997) | Preenchido, vazio, indisponível | SPEC-005 (confirmar na trilha) |
+| Cargos, indicadores e vinculados | [CARG 11.01 · Lista — Indicadores e vinculados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5128), [CARG 11.02 · Lista — Colaboradores indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5266), [CARG 11.03 · Detalhe — Colaboradores e propriedades](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5405), [CARG 11.04 · Detalhe — Colaboradores indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5496) | Preenchido, vazio ("Nenhum vinculado"), indisponível | SPEC-007 (confirmar na trilha) |
+| Setor, dados por unidade | [SET 11.01 · Detalhe — Gestão por unidade e colaboradores por cargo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5566), [SET 11.02 · Detalhe — Números indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5702) | Preenchido, indisponível | SPEC-006, SPEC-009 e SPEC-013 (confirmar na trilha) |
+| Vínculos, propriedades por tipo | [VINC 11.01 · Tipos com quantidade de propriedades](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5841), [VINC 11.02 · Aviso de alcance com quantidade](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-5922), [VINC 11.04 · Aviso de alcance sem a quantidade](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3135-6009) | Preenchido, confirmação, indisponível | SPEC-008 (confirmar na trilha) |
 
 > **Divergência resolvida:** vale a tela. Os avatares do card da propriedade entram no MVP (PROP 11.01), só para quem pode consultar os usuários da propriedade; os demais veem "N colaboradores" (esclarecimento de 2026-12-09, FR-016 e FR-017).
 
