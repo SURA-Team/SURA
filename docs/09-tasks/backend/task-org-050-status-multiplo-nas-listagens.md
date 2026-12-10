@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-ORG-050
 modulo:
   - estrutura-organizacional
@@ -8,12 +8,14 @@ area: backend
 atualizado_em: 2026-11-17
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/backend
   - modulo/estrutura-organizacional
 ---
 
 # TASK-ORG-050 — Aceitar `status=all` nas listagens de Estrutura Organizacional
+
+Substituída pela spec specs/019-opcoes-de-filtro-do-servidor/ (ADR-039).
 
 ## Objetivo
 

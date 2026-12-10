@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-DOC-073
 modulo: usuarios
 area: documentacao
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/documentacao
   - modulo/usuarios
 ---
 
 # TASK-DOC-073 — Descrever no contrato as operações de opções de filtro, convite e transferência de Usuários
+
+Substituída pela spec specs/019-opcoes-de-filtro-do-servidor/ (ADR-039).
 
 ## Objetivo
 
