@@ -50,7 +50,7 @@ Sem chave estrangeira: `user_id` é o identificador do Serviço de Usuários, co
 
 O `status` vem de `chat_members`, mantido pelo `syncChatMember` (ADR-042). A marcação de restrito vem de `chatPermissions` do diretório do Chat, pelo cache de perfis de 60 s (ADR-045, item 6; SPEC-023). A permissão de quem recebe é a da conexão ([R6](research.md#r6-quando-a-permissão-de-quem-recebe-é-conferida), em aberto).
 
-## Coluna nova em `realtime_tickets` (SPEC-024) — espera o ADR do R6
+## Coluna nova em `realtime_tickets` (SPEC-024) — espera o merge do #209 (ADR-062)
 
 | Coluna | Tipo | Regras |
 | --- | --- | --- |

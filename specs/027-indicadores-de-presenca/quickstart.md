@@ -33,7 +33,7 @@ Os testes de integração do `chat-api` sobem duas instâncias sobre o mesmo ban
 | 5 | B liga o modo avião por 3 s e volta | A não vê B piscar para "Ausente" | FR-006 |
 | 6 | Esperar a troca de conexão de B (até 15 min, com interação) | B não pisca | FR-006 |
 | 7 | B em dois aparelhos; fechar um | B continua "Online" | caso de borda |
-| 8 | A busca "R" na busca de colegas | R sem indicador e o aviso do frame; L, na mesma busca, vê R com presença | FR-005a (CHAT 27.03); a parte de L só depois do ADR do R6 e do merge da SPEC-023 (T041 e T042) |
+| 8 | A busca "R" na busca de colegas | R sem indicador e o aviso do frame; L, na mesma busca, vê R com presença | FR-005a (CHAT 27.03); a parte de L só depois do merge do #209 (ADR-062) e do merge da SPEC-023 (T041 e T042) |
 | 9 | A abre o detalhe do grupo | Presença de cada participante, inclusive "Você" | 2.1 (CHAT 27.04) |
 | 10 | A abre o detalhe do canal | Nenhum indicador e o texto do frame | 2.2 (CHAT 27.05) |
 | 11 | Inativar I; A abre a conversa antiga com I | Só "(inativo)", sem indicador | 1.5 (CHAT 27.06) |

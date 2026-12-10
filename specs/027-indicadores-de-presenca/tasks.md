@@ -19,7 +19,7 @@ description: "Lista de tarefas da SPEC-027 — Indicadores de presença"
 
 - **[P]**: pode rodar em paralelo (arquivos diferentes, sem dependências)
 - **[História]**: história de usuário a que a tarefa pertence (US1 ou US2)
-- **Marcas de espera**: "espera ADR (R6)" depende do ADR da [pesquisa, R6](research.md#r6-quando-a-permissão-de-quem-recebe-é-conferida); "espera merge da 023" depende do merge da SPEC-023 (#160); "espera DEC" depende da decisão de tela e escopo do [plano](plan.md#decisões-pendentes-de-tela-e-escopo).
+- **Marcas de espera**: "espera o merge do #209" depende do ADR-062, que decidiu o [R6 da pesquisa](research.md#r6-quando-a-permissão-de-quem-recebe-é-conferida); "espera merge da 023" depende do merge da SPEC-023 (#160); "espera DEC" depende da decisão de tela e escopo do [plano](plan.md#decisões-pendentes-de-tela-e-escopo).
 
 ## Convenções de caminho
 
@@ -31,7 +31,7 @@ description: "Lista de tarefas da SPEC-027 — Indicadores de presença"
 
 - **SPEC-024** (sem merge): conexão, registro em memória, canal `chat_realtime`, ticket e cliente em tempo real. Empilhada nesta branch; o PR fica em rascunho até o merge dela.
 - **SPEC-023** (#160, sem merge): `chatPermissions` no cache de perfis e `contactRestricted` na busca. Até o merge, o filtro é testado com fixture, e o adaptador provisório falha fechado (todo colega conferido como "não foi possível conferir", portanto `hidden`).
-- **ADR do R6** (Tech Lead): quando a permissão de quem recebe é conferida. Até ele, `can_contact_restricted` é sempre falso, o lado seguro. O PR não recebe merge antes do ADR.
+- **ADR-062** (PR #209, Tech Lead): a permissão de quem recebe é resolvida no ticket. Até o merge, `can_contact_restricted` é sempre falso, o lado seguro. O PR não recebe merge antes do #209.
 - **Frames do Chat no Figma** (UX/UI): CHAT 27.01 a 27.07, da tabela de telas da spec.
 
 ---
@@ -114,7 +114,7 @@ description: "Lista de tarefas da SPEC-027 — Indicadores de presença"
 - [ ] T033 [US1] Mostrar a presença em cada resultado da busca de colegas, assinando a página exibida, e nenhum indicador para quem vem `hidden` (CHAT 27.03); testes, em apps/mobile/src/features/chat/components/ColleagueRow/index.jsx, apps/mobile/src/app/chat/new.jsx e apps/mobile/src/features/chat/__tests__/new-conversation.test.js
 - [ ] T034 [US1] Conferir com o Figma, pelo MCP, as telas da história 1 contra os frames CHAT 27.01, 27.02, 27.03, 27.06 e 27.07 antes de pedir a revisão, e registrar o resultado tela por tela na descrição do PR (AGENTS.md, Spec-Driven Development, regra 8)
 
-**Ponto de verificação**: história 1 funcional e testada, com o filtro em falha fechada até a SPEC-023 e o ADR do R6.
+**Ponto de verificação**: história 1 funcional e testada, com o filtro em falha fechada até a SPEC-023 e o merge do #209.
 
 ---
 
@@ -143,8 +143,8 @@ description: "Lista de tarefas da SPEC-027 — Indicadores de presença"
 
 **Objetivo**: ligar o filtro do perfil restrito ao dado real.
 
-- [ ] T040 Espera ADR (R6): criar a migração `chat_s027_permissao_no_ticket` (`revision = "20261210_chat_s027_permissao_no_ticket"`, `down_revision = "20261210_chat_s027_presenca"`) com `realtime_tickets.can_contact_restricted` conforme data-model.md, e o modelo, em services/chat-api/alembic/versions/20261210_chat_s027_permissao_no_ticket.py e services/chat-api/src/chat_api/infrastructure/database/models.py
-- [ ] T041 Espera ADR (R6): em `createRealtimeTicket`, gravar no ticket se o `Principal` resolvido pela Auth API tem `chat.restrictedProfiles.contact` sem escopo; na abertura, passar o valor ao `RealtimeConnection`; teste de integração: ticket com e sem a permissão muda o que a conexão recebe de um colega restrito, e a permissão retirada vale na conexão seguinte, em services/chat-api/src/chat_api/application/realtime_connection_service.py, services/chat-api/src/chat_api/infrastructure/postgres_realtime_repository.py e services/chat-api/tests/integration/test_presence_viewer_permission.py
+- [ ] T040 Espera o merge do #209 (ADR-062): criar a migração `chat_s027_permissao_no_ticket` (`revision = "20261210_chat_s027_permissao_no_ticket"`, `down_revision = "20261210_chat_s027_presenca"`) com `realtime_tickets.can_contact_restricted` conforme data-model.md, e o modelo, em services/chat-api/alembic/versions/20261210_chat_s027_permissao_no_ticket.py e services/chat-api/src/chat_api/infrastructure/database/models.py
+- [ ] T041 Espera o merge do #209 (ADR-062): em `createRealtimeTicket`, gravar no ticket se o `Principal` resolvido pela Auth API tem `chat.restrictedProfiles.contact` sem escopo; na abertura, passar o valor ao `RealtimeConnection`; teste de integração: ticket com e sem a permissão muda o que a conexão recebe de um colega restrito, e a permissão retirada vale na conexão seguinte, em services/chat-api/src/chat_api/application/realtime_connection_service.py, services/chat-api/src/chat_api/infrastructure/postgres_realtime_repository.py e services/chat-api/tests/integration/test_presence_viewer_permission.py
 - [ ] T042 Espera merge da 023: trocar o adaptador provisório por um que lê `chatPermissions` (`chat.restrictedProfile.apply`) do cache de perfis de 60 s da SPEC-023 (ADR-045, item 6), com falha do Serviço de Usuários dando marcação desconhecida; rodar o T024 também com o adaptador real e com o mock do Serviço de Usuários, em services/chat-api/src/chat_api/infrastructure/clients/restricted_profile_lookup.py e services/chat-api/tests/integration/test_clients_against_mocks.py
 - [ ] T043 Espera merge da 023: mostrar na busca o aviso do frame CHAT 27.03 ("Só quem pode conversar com estas pessoas vê se elas estão online.") quando a página tem colega com `contactRestricted`; teste, em apps/mobile/src/app/chat/new.jsx e apps/mobile/src/features/chat/__tests__/new-conversation.test.js
 
@@ -200,4 +200,4 @@ US1, aplicativo: T031 junto com T026 a T029 (servidor).
 
 1. **MVP (US1):** Fases 1 e 2 e a Fase 3. Com o adaptador provisório, ninguém de perfil restrito tem presença; os demais funcionam de ponta a ponta.
 2. **US2:** Fase 4, menos o T038 até a DEC.
-3. **Merge:** só depois do merge da SPEC-024 (base), do ADR do R6 e do merge da SPEC-023, com a Fase 5 feita. O PR fica em rascunho até lá.
+3. **Merge:** só depois do merge da SPEC-024 (base), do #209 (ADR-062) e do merge da SPEC-023, com a Fase 5 feita. O PR fica em rascunho até lá.

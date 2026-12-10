@@ -16,7 +16,7 @@ O colaborador vê se o colega está online ou ausente na conversa 1 pra 1, na bu
 - **Assinatura pelo WebSocket.** O aparelho envia `presence.subscribe` com os colegas da tela em foco, até 100, e recebe `presence.updated` com o estado inicial e as mudanças. O servidor filtra por quem recebe.
 - **Segundo plano.** O aplicativo fecha a conexão ao ir para o segundo plano e reconecta ao voltar.
 
-As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). Fica em aberto um ponto de mão única, o [R6](research.md#r6-quando-a-permissão-de-quem-recebe-é-conferida): quando a permissão de quem recebe é conferida.
+As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). O ponto de mão única do [R6](research.md#r6-quando-a-permissão-de-quem-recebe-é-conferida), quando a permissão de quem recebe é conferida, foi decidido pelo Tech Lead no [ADR-062](../../docs/02-arquitetura/adrs/ADR-062-mensagens-do-aparelho-na-conexao-e-permissao-da-presenca.md) (PR #209, sem merge).
 
 ## Contexto técnico
 
@@ -24,7 +24,7 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). 
 
 **Dependências principais**: as da SPEC-024, sem dependência nova. O `LISTEN` e o `NOTIFY` vêm do `psycopg` 3; as tarefas de batimento e de varredura usam o `asyncio`, como a verificação de prazo da SPEC-024. No aplicativo, o `AppState` do React Native e o `useFocusEffect` do Expo Router, já usados.
 
-**Armazenamento**: PostgreSQL, banco `sura_chat` (ADR-001). Tabela nova `UNLOGGED` `chat_presence_connections`, na migração `chat_s027_presenca`, sobre a `chat002`. Coluna `realtime_tickets.can_contact_restricted`, em migração própria, depois do ADR do R6. Ver o [modelo de dados](data-model.md).
+**Armazenamento**: PostgreSQL, banco `sura_chat` (ADR-001). Tabela nova `UNLOGGED` `chat_presence_connections`, na migração `chat_s027_presenca`, sobre a `chat002`. Coluna `realtime_tickets.can_contact_restricted`, em migração própria, depois do merge do #209 (ADR-062). Ver o [modelo de dados](data-model.md).
 
 **Testes**:
 
@@ -66,7 +66,7 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). 
 | I. Spec primeiro | Atende | `spec.md` esclarecido e com os frames; plano e contrato antes do código, na mesma branch. A spec aponta a SPEC-022, a SPEC-023 e a SPEC-024 e descreve só a presença |
 | II. Contrato primeiro | Atende | O Contrato WebSocket do Chat ganha `presence.subscribe` e `presence.updated`, só acréscimos, com `x-sura-status: APROVADO_NAO_IMPLEMENTADO` ([contracts/README.md](contracts/README.md)). Nenhuma rota REST muda; lint do Redocly do Contrato OpenAPI de Chat sem erro. Mock da conexão pelo ADR-021 |
 | III. Dados por serviço | Atende | Tudo no `sura_chat`. A marcação de perfil restrito do colega vem de `lookupUserDirectory` (ADR-045, item 6), com o cache de 60 s, sem cópia guardada |
-| IV. Segurança e LGPD | **Pendente de ADR (R6)** | O filtro do ADR-050, item 2, é do servidor e falha fechado. A marcação do colega segue o ADR-045, item 6. Falta decidir quando a permissão de quem recebe é conferida, que é de mão única: `[NEEDS CLARIFICATION]` em [R6](research.md#r6-quando-a-permissão-de-quem-recebe-é-conferida), com as tarefas dependentes marcadas. Sem "visto por último" (ADR-050, item 1) |
+| IV. Segurança e LGPD | **Cumpre, com o ADR-062 (PR #209)** | O filtro do ADR-050, item 2, é do servidor e falha fechado. A marcação do colega segue o ADR-045, item 6. A permissão de quem recebe é resolvida no ticket e vale até o prazo da conexão (ADR-062, item 2; [R6](research.md#r6-quando-a-permissão-de-quem-recebe-é-conferida)); as tarefas dependentes esperam o merge do #209. Sem "visto por último" (ADR-050, item 1) |
 | V. Auditoria e logs | Atende | Presença não é evento de auditoria (ADR-008) nem histórico funcional (ADR-029). Logs JSON com correlação, só com quantidades, sem o colaborador nem a hora de saída ([R9](research.md#r9-logs-e-o-visto-por-último)) |
 | VI. Testes em camadas | Atende | Unitários, de contrato dos eventos e de integração, com duas instâncias e o teste de segurança do filtro. Cada cenário de aceite tem teste no `tasks.md`; os tempos do SC-001 têm verificação manual medida |
 | VII. Telas e estados | Atende, com uma pendência de tela | Estados ligados aos frames CHAT 27.01 a 27.07. A contagem "· N online" do resumo do grupo (CHAT 27.04) não tem requisito: [decisão pendente](#decisões-pendentes-de-tela-e-escopo) |
@@ -79,7 +79,7 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). 
   - alterado: o [Contrato WebSocket do Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml), com as operações `receberAssinaturaDePresenca` e `enviarPresenca`, as mensagens `presence.subscribe` e `presence.updated` e os esquemas `PresenceStatus`, `PresenceSubscribeMessage` e `PresenceUpdatedEvent`. Resumo em [contracts/README.md](contracts/README.md);
   - sem mudança: o [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml) e o [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml).
 - **ADRs seguidos**: ADR-001, ADR-002, ADR-005, ADR-007, ADR-008, ADR-012, ADR-021, ADR-022, ADR-029, ADR-031, ADR-042, ADR-043, ADR-044, [ADR-045 — Perfil restrito e Solicitações no Chat](../../docs/02-arquitetura/adrs/ADR-045-perfil-restrito-e-solicitacoes-no-chat.md) e [ADR-050 — Presença, notificações e mensagens fixadas no Chat](../../docs/02-arquitetura/adrs/ADR-050-presenca-notificacoes-e-fixadas-no-chat.md), que já está na `dev`.
-- **ADR novo**: nenhum escrito nesta etapa. O R6 pede um ADR do Tech Lead (revisão do ADR-050, item 2, e do texto do ADR-043, item 1); o rascunho está no relatório do planejamento.
+- **ADR novo**: [ADR-062](../../docs/02-arquitetura/adrs/ADR-062-mensagens-do-aparelho-na-conexao-e-permissao-da-presenca.md) (PR #209, sem merge), escrito pelo Tech Lead para o R6: complementa o ADR-050, item 2, e revisa o texto do ADR-043, item 1 (a conexão aceita `presence.subscribe` e o `confirmDelivery` da SPEC-025).
 - **Dependências de outras specs**:
   - [SPEC-024 — Envio e recebimento de mensagens em tempo real](../024-mensagens-em-tempo-real/plan.md) (sem merge): a conexão, o registro em memória, o canal `chat_realtime`, o ticket e o cliente em tempo real do aplicativo. Empilhada nesta branch (ADR-039, item 3); o PR fica em rascunho até o merge dela, e depois a base passa a ser a `dev`.
   - [SPEC-023 — Solicitações de conversa e perfil restrito](../023-solicitacoes-e-perfil-restrito/plan.md) (sem merge): `chatPermissions` no cache de perfis do `chat-api` e `contactRestricted` na busca. Até o merge dela, o filtro é testado com fixture; a ligação com o código da 023 espera o merge (C5 do mapa do G4).
@@ -104,7 +104,7 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). 
 
 ### Decisão de mão única pendente
 
-- **R6 — quando a permissão de quem recebe é conferida.** `[NEEDS CLARIFICATION]` em [R6](research.md#r6-quando-a-permissão-de-quem-recebe-é-conferida). Recomendação para o ADR: a Auth API resolve em `createRealtimeTicket`, o ticket guarda `can_contact_restricted`, e a conexão usa esse valor até o prazo dela (no máximo 15 minutos, ADR-043, item 3). Até o ADR, o padrão é `false`: a presença de quem tem perfil restrito não é enviada a ninguém, o que é o lado seguro. As tarefas marcadas "espera ADR (R6)" no `tasks.md` dependem dele, e o PR não recebe merge antes do ADR.
+- **R6 — quando a permissão de quem recebe é conferida.** Decidido no ADR-062 (PR #209), como recomendado: a Auth API resolve em `createRealtimeTicket`, o ticket guarda `can_contact_restricted`, e a conexão usa esse valor até o prazo dela (no máximo 15 minutos, ADR-043, item 3). Até o merge do #209, o padrão é `false`: a presença de quem tem perfil restrito não é enviada a ninguém, o que é o lado seguro. As tarefas marcadas "espera o merge do #209 (ADR-062)" no `tasks.md` dependem dele, e o PR não recebe merge antes disso.
 
 ### Decisões pendentes de tela e escopo
 
@@ -138,7 +138,7 @@ Caminhos sobre a estrutura do `chat-api` da SPEC-022 e da SPEC-024.
 services/chat-api/
 ├── alembic/versions/
 │   ├── 20261210_chat_s027_presenca.py            # novo: chat_presence_connections (UNLOGGED)
-│   └── 20261210_chat_s027_permissao_no_ticket.py # novo, depois do ADR do R6: realtime_tickets.can_contact_restricted
+│   └── 20261210_chat_s027_permissao_no_ticket.py # novo, depois do merge do #209 (ADR-062): realtime_tickets.can_contact_restricted
 ├── src/chat_api/
 │   ├── settings.py                    # CHAT_PRESENCE_HEARTBEAT_SECONDS, _TTL_SECONDS, _GRACE_SECONDS, _SWEEP_SECONDS
 │   ├── domain/
@@ -181,7 +181,7 @@ apps/mobile/src/
 1. Trazer de novo a `feat/SPEC-024` (e a `dev`) e conferir os testes do `chat-api`. Contrato WebSocket já alterado.
 2. `chat-api`: migração, domínio, repositório, batimento, carência e varredura (FR-001, FR-002, FR-006).
 3. Aviso `presence`, assinatura, estado inicial e entrega entre instâncias (FR-003), inativação (FR-005).
-4. Filtro do perfil restrito com fixture (FR-005a); ligação com a SPEC-023 depois do merge dela; permissão de quem recebe depois do ADR do R6.
+4. Filtro do perfil restrito com fixture (FR-005a); ligação com a SPEC-023 depois do merge dela; permissão de quem recebe depois do merge do #209 (ADR-062).
 5. Aplicativo: segundo plano, armazenamento, gancho e telas, pelos frames CHAT 27.01 a 27.07.
 6. Medição do SC-001 no ambiente local, com o resultado no PR.
 

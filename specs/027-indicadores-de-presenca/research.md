@@ -4,7 +4,7 @@
 
 As decisões de produto estão na spec e na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): DEC-017 q1 e DEC-018 q2, que o [ADR-050 — Presença, notificações e mensagens fixadas no Chat](../../docs/02-arquitetura/adrs/ADR-050-presenca-notificacoes-e-fixadas-no-chat.md), itens 1 e 2, registra. A conexão em tempo real é a da [SPEC-024](../024-mensagens-em-tempo-real/plan.md) e do [ADR-043 — Conexão em tempo real do Chat](../../docs/02-arquitetura/adrs/ADR-043-conexao-em-tempo-real-do-chat.md), empilhada nesta branch. O perfil restrito é o do [ADR-045 — Perfil restrito e Solicitações no Chat](../../docs/02-arquitetura/adrs/ADR-045-perfil-restrito-e-solicitacoes-no-chat.md), implementado pela [SPEC-023](../023-solicitacoes-e-perfil-restrito/plan.md).
 
-Aqui ficam as decisões técnicas, com as alternativas. Fica em aberto um ponto de mão única, o [R6](#r6-quando-a-permissão-de-quem-recebe-é-conferida), que espera ADR.
+Aqui ficam as decisões técnicas, com as alternativas. O ponto de mão única do [R6](#r6-quando-a-permissão-de-quem-recebe-é-conferida) foi decidido no [ADR-062](../../docs/02-arquitetura/adrs/ADR-062-mensagens-do-aparelho-na-conexao-e-permissao-da-presenca.md) (PR #209).
 
 ## R1. Presença numa tabela `UNLOGGED` do `sura_chat`, uma linha por conexão
 
@@ -73,7 +73,7 @@ Aqui ficam as decisões técnicas, com as alternativas. Fica em aberto um ponto 
 
 ## R6. Quando a permissão de quem recebe é conferida
 
-**[NEEDS CLARIFICATION: mão única (toca em permissões e LGPD). Espera ADR do Tech Lead, rascunho no relatório do planejamento.]**
+**Decidido pelo Tech Lead no ADR-062 (PR #209, sem merge), como recomendado abaixo. O código dependente espera o merge.**
 
 - **O que já está decidido:** a presença de quem tem `chat.restrictedProfile.apply` só chega a quem tem `chat.restrictedProfiles.contact`, aplicada no servidor (ADR-050, item 2; DEC-018 q2). A marcação de restrito **do colega observado** vem do diretório do Chat, `chatPermissions` em `lookupUserDirectory`, com o cache de perfis de 60 s (ADR-045, item 6: "as telas podem mostrar a regra com até 1 minuto de atraso").
 - **O que falta:** a permissão **de quem recebe** tem de vir da Auth API (ADR-045, item 6; ADR-007). A conexão WebSocket não carrega o access token (ADR-043, item 2), e a assinatura chega pela conexão, sem token.
