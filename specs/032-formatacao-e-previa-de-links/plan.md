@@ -142,10 +142,10 @@ Aplicadas neste plano pela recomendação; o Tech Lead pode vetar no relatório 
 
 ## Pendências de tela e escopo
 
-Não há DEC pendente desta spec. Dois pontos sem frame viram pedido à UX/UI (item 3 de "Como agir" do `AGENTS.md`); as tarefas do aplicativo que dependem deles ficam marcadas, e o resto segue.
+Dois pontos sem frame viraram a **DEC-101** (q1 e q2), pendente no Suricato, para a Bianca, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes) (item 3 de "Como agir" do `AGENTS.md`). As tarefas do aplicativo que dependem dela ficam marcadas, e o resto segue.
 
-- **Pedido à UX/UI — o toque em enviar enquanto a prévia carrega** (CHAT 32.05 não diz). Recomendação: a mensagem sai na hora, sem a prévia, e o pedido em andamento é descartado; o envio nunca espera a prévia (ADR-051, item 4). Alternativa: esperar até a prévia chegar ou o tempo de 2,5 segundos acabar, mostrando "carregando".
-- **Pedido à UX/UI — a prévia sem imagem** (página com título ou descrição e sem imagem, ou imagem que não carrega; CHAT 32.06 e 32.07 a conferir). Recomendação: o mesmo cartão, sem a área da imagem, com título, descrição e nome do site. Se a conferência com o Figma mostrar que o frame já desenha esse estado, o pedido sai.
+- **DEC-101 q1 — o toque em enviar enquanto a prévia carrega** (CHAT 32.05 não diz). Recomendação: a mensagem sai na hora, sem a prévia, e o pedido em andamento é descartado; o envio nunca espera a prévia (ADR-051, item 4). Alternativa: esperar até a prévia chegar ou o tempo de 2,5 segundos acabar, mostrando "carregando".
+- **DEC-101 q2 — a prévia sem imagem** (página com título ou descrição e sem imagem, ou imagem que não carrega; CHAT 32.06 e 32.07 a conferir). Recomendação: o mesmo cartão, sem a área da imagem, com título, descrição e nome do site. Se a conferência com o Figma mostrar que o frame já desenha esse estado, o pedido sai.
 
 ## Dependências e o que espera merge
 
@@ -171,6 +171,7 @@ Ficam para o `spec.md`, como sugestão à PO (o plano não o altera):
 | Spec | Risco | Como se evita |
 | --- | --- | --- |
 | 023 | `chat003` e `chat032` sobre a `chat002`: duas cabeças | T3: quem fizer o segundo merge refaz o `down_revision` |
+| ADR-019 | `LINK_PREVIEW_NOT_FOUND` é código novo da classe Chat | Entra no catálogo do ADR-019 pelo PR #210 (revisão junto com o ADR-063); o #208 também revisa o ADR-019, e quem fizer o segundo merge junta as entradas |
 | 024 | `MessagePreview.body` passa a vir sem marcação; testes da 024 que comparam o começo do texto | Tarefa de base ajusta os testes da 024 nesta branch |
 | 026 | O acesso de ex-participante por períodos (T7) precisa valer também para a imagem da prévia | A rota da imagem usa a mesma conferência de "quem vê a mensagem"; a 026, ao estendê-la, estende a imagem |
 | 028 | O push precisa do texto sem marcação | Importa `strip_markdown`; o teste do push é da 028 |

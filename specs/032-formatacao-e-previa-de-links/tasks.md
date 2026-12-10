@@ -31,7 +31,7 @@ description: "Lista de tarefas da SPEC-032 — Formatação em markdown e prévi
 - **SPEC-024** (PR #161): o envio, a mensagem, o tempo real e a regra de interação do ADR-043. Está empilhada nesta branch (ADR-039, item 3): as tarefas não esperam o merge dela, mas começam por T001, e o PR fica em rascunho até esse merge.
 - **SPEC-031** (PR #168): dona de `Message`, `SendMessageInput`, `EditMessageInput`, da lista fechada da mensagem excluída e do `message.updated`. Só a Fase 5 espera o merge dela; a branch da 031 **não** é trazida para cá antes disso.
 - **SPEC-028 e SPEC-030**: o push e o trecho citado sem marcação do cenário 1.7 são testados nelas, com `strip_markdown` desta spec.
-- **Frames do Chat no Figma** (UX/UI): CHAT 32.01 a 32.09, ligados na tabela de telas da spec. Dois pedidos à UX/UI estão no [plano, Pendências](plan.md#pendências-de-tela-e-escopo); as tarefas que dependem deles estão marcadas "Espera o pedido à UX/UI".
+- **Frames do Chat no Figma** (UX/UI): CHAT 32.01 a 32.09, ligados na tabela de telas da spec. Dois pontos sem frame estão na **DEC-101**, pendente no Suricato ([plano, Pendências](plan.md#pendências-de-tela-e-escopo)); as tarefas que dependem dela estão marcadas "Espera a DEC-101".
 
 ---
 
@@ -151,8 +151,8 @@ description: "Lista de tarefas da SPEC-032 — Formatação em markdown e prévi
 - [ ] T065 [P] [US2] Criar o cartão da prévia, nas variantes do campo de escrever (com "remover") e do balão, pelos frames CHAT 32.05 a 32.08, em apps/mobile/src/features/chat/components/LinkPreviewCard/index.jsx
 - [ ] T066 [US2] Mostrar no campo de escrever "carregando", a prévia com "remover" e só o link quando indisponível, e enviar com `linkPreviewId` só da prévia pronta e não removida, em apps/mobile/src/features/chat/components/Composer/index.jsx
 - [ ] T067 [US2] Mostrar a prévia no balão quando há `linkPreview`, pedindo a imagem só com interação recente para mensagens que chegaram pelo tempo real (pela regra de apps/mobile/src/services/chat/realtime/user-activity.js), em apps/mobile/src/features/chat/components/MessageBubble/index.jsx
-- [ ] T068 [US2] Toque em enviar enquanto a prévia carrega: aplicar a resposta da UX/UI ao pedido do [plano, Pendências](plan.md#pendências-de-tela-e-escopo); até ela, a mensagem sai na hora sem a prévia (recomendação). Espera o pedido à UX/UI. Em apps/mobile/src/features/chat/components/Composer/index.jsx
-- [ ] T069 [US2] Prévia sem imagem: aplicar o frame da UX/UI, se T048 mostrar que ele não existe; até ele, o cartão sem a área da imagem (recomendação). Espera o pedido à UX/UI. Em apps/mobile/src/features/chat/components/LinkPreviewCard/index.jsx
+- [ ] T068 [US2] Toque em enviar enquanto a prévia carrega: aplicar a resposta da **DEC-101 q1** ([plano, Pendências](plan.md#pendências-de-tela-e-escopo)); até ela, a mensagem sai na hora sem a prévia (recomendação). Espera a DEC-101 q1. Em apps/mobile/src/features/chat/components/Composer/index.jsx
+- [ ] T069 [US2] Prévia sem imagem: aplicar a resposta da **DEC-101 q2**, se T048 mostrar que o frame não existe; até ele, o cartão sem a área da imagem (recomendação). Espera a DEC-101 q2. Em apps/mobile/src/features/chat/components/LinkPreviewCard/index.jsx
 - [ ] T070 [US2] Conferir as telas prontas contra os frames CHAT 32.05 a 32.09 pelo MCP do Figma, tela por tela, e registrar o resultado na descrição do PR
 
 **Ponto de controle**: história 2 testável sozinha, com a história 1 pronta ou não ([quickstart.md](quickstart.md), cenários 8 a 14).
