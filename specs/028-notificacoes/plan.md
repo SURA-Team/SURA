@@ -139,6 +139,7 @@ Mão dupla pelo teste do `AGENTS.md`: nenhuma altera dado salvo (só tabelas nov
 | PR #206 (ADR-060) | O código do registro, do envio, dos emissores e da operação interna **espera o merge do #206**. Contador, total, silêncio e evento não dependem dele | Sem merge |
 | SPEC-023 (PR #160) | `request_effect` no push (história 4, FR-006) e a exclusão de Solicitações do total (cenário 1.4) **esperam o merge do #160**; até lá, regra testada com dados de teste | Sem merge |
 | SPEC-030 | Menção e @todos reais (cenários 3.3 e 3.4) e o teste de ponta a ponta deles; aqui, a regra com dados de teste | Sem plano |
+| SPEC-025 | Nenhuma no código: a leitura que zera o contador é o `markConversationRead` da SPEC-024. O `spec.md` declara a SPEC-025 em "Dependências entre specs" e na coluna "Depende de"; ver o [ajuste 9](#ajustes-sugeridos-ao-specmd) | — |
 | SPEC-026 (PR #163) | Abrir na primeira não lida pelo toque no push (`aroundSeq`, `viewer.lastReadSeq`); até lá, o aplicativo abre no fim da conversa, como na SPEC-024 | Sem merge |
 | DEC-087 | Só o aviso dentro do aplicativo ([Decisão pendente](#decisão-pendente-dec-087)) | Pendente |
 | `tarefas` em `ServiceIdentifier` | Chamada real da SPEC-037 fora de `local` e `test`; entra no PR que cadastra o `tasks-api` (SPEC-035 ou SPEC-037) | Fora desta spec |
@@ -255,9 +256,10 @@ Para a PO, sem mudar o plano:
 6. **História 1, cenário 4:** deixar claro que o número da aba Solicitações é a quantidade de solicitações (`pendingCount` da SPEC-023), e não de mensagens.
 7. **Casos de borda:** o agrupamento por conversa substitui o push anterior pelo "N novas mensagens" (CHAT 28.03); registrar que menção e @todos não são substituídos.
 8. **SC-002:** "verificado nos testes de contrato" vale para os dados que o servidor manda ao FCM e ao APNs ([contracts/README.md](contracts/README.md#formato-do-push-enviado-ao-fcm-e-ao-apns-não-é-contrato-do-sura)).
-9. **Premissa "A leitura que zera o contador é a da SPEC-025":** a marca de leitura que zera o contador é o `markConversationRead` da SPEC-024; a SPEC-025 só mostra o recibo de leitura a quem enviou. Trocar a referência para a SPEC-024.
+9. **Premissa "A leitura que zera o contador é a da SPEC-025":** a marca de leitura que zera o contador é o `markConversationRead` da SPEC-024; a SPEC-025 só mostra o recibo de leitura a quem enviou. Trocar a referência para a SPEC-024 na premissa, na seção "Dependências entre specs" e na coluna "Depende de" das linhas "Lista e avisos no app" e "Permissão e conexão".
 10. **Caso de borda "Mensagem apagada antes de o push ser exibido":** depende da exclusão da SPEC-031; esta spec não tem teste para ele. Citar a SPEC-031 no caso de borda.
 11. **SC-001:** dizer de onde se conta o tempo (gravação da mensagem no servidor) e que a medida no celular depende das contas do FCM e do APNs (`PENDENTE`).
+12. **Seção "Dependências entre specs":** acrescentar a SPEC-024 (PR #161, sem merge: mensagens, `markConversationRead` e eventos em tempo real, base de todo o código desta spec) e a SPEC-026 (PR #163, sem merge: abrir a conversa na primeira não lida pelo toque no push). Na linha "Permissão e conexão" da tabela de telas, a dependência da SPEC-023 não aparece nos frames 28.08 e 28.09; confirmar ou tirar.
 
 ## Acompanhamento de complexidade
 
