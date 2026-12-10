@@ -78,6 +78,7 @@ export default function PropertyManagersSheet({
   const [items, setItems] = useState(initialItems ?? []);
   const [status, setStatus] = useState(initialItems ? "ready" : "loading");
   const [selected, setSelected] = useState([]);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
   const requestRef = useRef(0);
 
   useEffect(() => {
@@ -146,7 +147,7 @@ export default function PropertyManagersSheet({
         return (
           <View style={styles.empty}>
             <View style={styles.emptyIcon}>
-              <Icon color={colors.palette.grey[600]} name="search" size={28} />
+              <Icon color={colors.palette.grey[500]} name="search" size={32} />
             </View>
             <Text style={styles.emptyTitle}>{empty.title}</Text>
             <Text style={styles.emptyDescription}>{empty.description}</Text>
@@ -239,17 +240,23 @@ export default function PropertyManagersSheet({
               onPress={onClose}
               style={styles.close}
             >
-              <Icon color={colors.palette.grey[800]} name="x" size={20} />
+              <Icon color={colors.palette.grey[900]} name="x" size={20} />
             </Pressable>
           </View>
 
+          {/* PROP 09.15 e 09.48: campo de 50, raio 12, borda roxa de 2 em foco
+              e o "x" que apaga a busca. */}
           <SearchField
             accessibilityLabel={searchPlaceholder}
+            onBlur={() => setIsSearchFocused(false)}
             onChangeText={changeQuery}
+            onClear={() => changeQuery("")}
+            onFocus={() => setIsSearchFocused(true)}
             placeholder={searchPlaceholder}
             placeholderTextColor={colors.palette.grey[500]}
-            style={styles.search}
+            style={[styles.search, isSearchFocused && styles.searchFocused]}
             value={query}
+            variant="frame"
           />
           {hint ? <Text style={styles.hint}>{hint}</Text> : null}
 
@@ -279,17 +286,18 @@ export default function PropertyManagersSheet({
 
 const styles = StyleSheet.create({
   hint: {
-    ...typography.small,
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[600],
+    color: colors.palette.grey[500],
   },
   // PROP 09.48: busca sem resultado num cartão, com o ícone num círculo cinza,
   // o título em 18 e "Limpar busca" contornado.
   empty: {
     alignItems: "center",
-    gap: 8,
-    paddingVertical: 24,
-    paddingHorizontal: 16,
+    gap: 12,
+    paddingVertical: 32,
+    paddingHorizontal: 24,
     borderWidth: 1,
     borderColor: colors.palette.grey[200],
     borderRadius: 16,
@@ -303,7 +311,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.palette.grey[100],
   },
   emptyTitle: {
-    marginTop: 4,
     fontSize: 18,
     lineHeight: 26,
     ...fontVariants.inter.bold,
@@ -317,7 +324,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: colors.palette.grey[500],
   },
-  emptyButton: { marginTop: 8, alignSelf: "center", paddingHorizontal: 28, borderRadius: 12 },
+  emptyButton: { alignSelf: "center", paddingHorizontal: 28, borderRadius: 12, borderWidth: 1.5 },
   emptyButtonText: { fontSize: 16, lineHeight: 20, ...fontVariants.inter.semiBold },
   confirm: { borderRadius: 12 },
   confirmDisabled: {
@@ -337,8 +344,8 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 32,
     gap: 12,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     backgroundColor: colors.surface.default,
   },
   handle: {
@@ -346,7 +353,7 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: 2,
     alignSelf: "center",
-    backgroundColor: colors.border.default,
+    backgroundColor: colors.palette.grey[300],
   },
   // PROP 13.02: título em 18, "x" numa área de toque de 44 à direita; o campo
   // de busca não encolhe quando a lista é longa, e a lista rola entre eles.
@@ -367,7 +374,8 @@ const styles = StyleSheet.create({
   },
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   fixed: { flexShrink: 0 },
-  search: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", borderRadius: 12 },
+  search: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", height: 50, borderRadius: 12 },
+  searchFocused: { paddingHorizontal: 13, borderWidth: 2, borderColor: colors.brand.primary },
   scrollArea: { flexGrow: 0, flexShrink: 1 },
   scroll: { paddingBottom: 4 },
   list: {
