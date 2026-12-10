@@ -22,15 +22,23 @@
 - [Visão do Produto](../../docs/01-produto/visao-e-estrategia/visao-do-produto.md): indicador "tempo de ciclo das demandas". A operação funciona 24 horas, e as equipes usam o celular.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md): 14,6% citam demora ou falta de retorno.
 
+## Dependências entre specs
+
+Dependências declaradas neste `spec.md` com specs que ainda não têm merge na `dev`:
+
+- SPEC-028 — Notificações e silenciar conversa: a base do push no aparelho, que os avisos desta spec usam (confirmar na trilha de specs).
+- SPEC-035 — Criar e atribuir tarefa: o modelo da tarefa, quem vê, o histórico e as regras de inativação e transferência (DEC-024) (confirmar na trilha de specs).
+- SPEC-036 — Minhas tarefas: o que conta como atrasada, a conclusão, a devolução, a troca de responsável e a edição do prazo, que geram os avisos, e a tela Minhas tarefas e o detalhe que o push abre (confirmar na trilha de specs).
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 037 — PRAZOS E AVISOS, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2975-4596)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
 
-| Tela | Frames | Estados que se aplicam |
-| --- | --- | --- |
-| Push no celular | [TAR 37.01 · Push — Avisos de atribuição e de prazo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4590), [TAR 37.02 · Push — Avisos do que muda na tarefa](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4635), [TAR 37.03 · Push — Vários avisos de prazo agrupados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4680) | Preenchido, agrupado |
-| Aberto pelo push | [TAR 37.04 · Detalhe aberto pelo push — Tarefa recebida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4707), [TAR 37.05 · Tarefa indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4832), [TAR 37.06 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4882) | Preenchido, indisponível, offline |
-| No app | [TAR 37.07 · Menu — Entrada de Minhas tarefas com contador](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4937), [TAR 37.08 · Menu — Entrada sem novidades](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-5015), [TAR 37.09 · Minhas tarefas — Itens com marca de novo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-5091), [TAR 37.10 · Textos dos avisos (referência para a UX/UI)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-5237) | Preenchido (com novidades), vazio (sem novidades); o 37.10 é a referência dos textos de cada tipo de push e do agrupamento |
+| Tela | Frames | Estados que se aplicam | Depende de |
+| --- | --- | --- | --- |
+| Push no celular | [TAR 37.01 · Push — Avisos de atribuição e de prazo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4590), [TAR 37.02 · Push — Avisos do que muda na tarefa](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4635), [TAR 37.03 · Push — Vários avisos de prazo agrupados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4680) | Preenchido, agrupado | SPEC-028 (confirmar na trilha) |
+| Aberto pelo push | [TAR 37.04 · Detalhe aberto pelo push — Tarefa recebida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4707), [TAR 37.05 · Tarefa indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4832), [TAR 37.06 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4882) | Preenchido, indisponível, offline | SPEC-028, SPEC-035 e SPEC-036 (confirmar na trilha) |
+| No app | [TAR 37.07 · Menu — Entrada de Minhas tarefas com contador](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4937), [TAR 37.08 · Menu — Entrada sem novidades](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-5015), [TAR 37.09 · Minhas tarefas — Itens com marca de novo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-5091), [TAR 37.10 · Textos dos avisos (referência para a UX/UI)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-5237) | Preenchido (com novidades), vazio (sem novidades); o 37.10 é a referência dos textos de cada tipo de push e do agrupamento | SPEC-036 (confirmar na trilha) |
 
 Componentes do Design System: Avatar (pessoas) e Button. Componentes do módulo, na seção "COMPONENTES — TAREFAS" da página SPEC 035: `Tarefas / Item de tarefa`, `Tarefas / Selo de status`, `Tarefas / Card indicador`, `Tarefas / Pessoa da equipe` e `Tarefas / Aviso flutuante`. Do Chat: `Chat / Navbar Top` e os ícones Phosphor.
 
