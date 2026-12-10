@@ -63,7 +63,9 @@ const styles = StyleSheet.create({
     borderWidth: 1.25,
     borderRadius: 8,
   },
-  filterButtonFit: { width: undefined, minWidth: 92, flexShrink: 0 },
+  // `width: undefined` não desfaz a largura fixa na web (o navegador mantinha
+  // 92 px e cortava "Filtros (1)"); "auto" vale no celular e na web.
+  filterButtonFit: { width: "auto", minWidth: 92, flexShrink: 0 },
   filterButtonText: {
     ...typography.p,
     ...fontVariants.inter.semiBold,

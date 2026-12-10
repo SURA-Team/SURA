@@ -179,7 +179,13 @@ export default function ReviewStepForm({
         label={isReview ? "Voltar" : "Cancelar"}
         onPress={isReview ? goBack : onCancel}
         size={BUTTON_SIZES.LARGE}
-        style={[styles.actionButton, isSubmitting && styles.dimmed]}
+        // Na barra fixa (CARG 07.14 a 07.17), "Cancelar"/"Voltar" fica do
+        // tamanho do texto e o botão principal ocupa o resto, sem cortar
+        // "Continuar: Revisão" na largura do celular.
+        style={[
+          fixedActionBar ? styles.fixedSecondaryButton : styles.actionButton,
+          isSubmitting && styles.dimmed,
+        ]}
         textStyle={styles.actionText}
       />
       <Button
@@ -291,6 +297,7 @@ const styles = StyleSheet.create({
   actionBarContent: { width: "100%", maxWidth: 720, alignSelf: "center" },
   actions: { flexDirection: "row", gap: 12 },
   actionButton: { flex: 1, borderRadius: 8 },
+  fixedSecondaryButton: { flexGrow: 0, flexShrink: 0, paddingHorizontal: 20, borderRadius: 8 },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
   dimmed: { opacity: 0.5 },
 });
