@@ -124,7 +124,7 @@ Mão dupla pelo teste do `AGENTS.md`: nenhuma remove rota ou campo, todas se des
 | --- | --- | --- |
 | SPEC-024 (PR #161) | Nada além da base: a 026 reescreve `message_service`, o repositório de mensagens e o aplicativo da 024, sobre a ponta dela (ADR-039, item 3, um nível), trazida de novo sempre que mudar (T001). O PR #163 fica em rascunho até o merge da 024 | Sem merge |
 | PR #206 (ADR-059) | O código do expurgo (rotina, configuração, ponto de extensão) **espera o merge do #206** | Sem merge |
-| Revisão do ADR-019 (PR a abrir) | O código da leitura por quem não participa mais (T7, D3; T043 a T045) **espera a revisão do ADR-019**: a seção dos códigos do Chat passa a dizer que, nas leituras que seguem o ADR-042, item 6, o 404 é para a conversa inexistente e para quem nunca participou. O Tech Lead escreve a revisão num PR de docs próprio | A abrir |
+| Revisão do ADR-019 (PR #208) | O código da leitura por quem não participa mais (T7, D3; T043 a T045) **espera a revisão do ADR-019**: a seção dos códigos do Chat passa a dizer que, nas leituras que seguem o ADR-042, item 6, o 404 é para a conversa inexistente e para quem nunca participou. O Tech Lead escreve a revisão num PR de docs próprio | A abrir |
 | DEC-086 | Só a lista ([Decisão pendente](#decisão-pendente-dec-086)) | Pendente |
 | SPEC-023 | A migração `chat003` também altera `conversation_participants`; quem fizer o segundo merge refaz o `down_revision` (T3) | Sem merge |
 | ADR-060 | Nada nesta spec | — |
@@ -193,7 +193,7 @@ apps/mobile/src/
 1. Migração, domínio dos períodos (D1) e da janela (D2), com os testes unitários; mock do aplicativo com os modos novos, para o aplicativo andar em paralelo.
 2. `listConversationMessages` com os modos, para quem participa hoje (US1 no servidor).
 3. Aplicativo: janela, não lidas, rolagem e estados (US1).
-4. Destino da transferência (D6) e gravação de `propertyInactivated` (D5), já. Depois da revisão do ADR-019 (PR a abrir): leitura por quem participou (D3), a visibilidade do aviso a quem saiu e o teste de segurança por período completo (US2).
+4. Destino da transferência (D6) e gravação de `propertyInactivated` (D5), já. Depois da revisão do ADR-019 (PR #208): leitura por quem participou (D3), a visibilidade do aviso a quem saiu e o teste de segurança por período completo (US2).
 5. Depois do merge do #206: expurgo (US3, D7).
 6. Medições do SC-001 e do SC-002 ([guia de validação](quickstart.md)).
 
