@@ -658,12 +658,18 @@ paths:
       tags: [Perfil próprio]
       summary: Consultar o próprio perfil
       operationId: getMyProfile
-      x-sura-status: IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       description: |
         Devolve todos os dados do próprio usuário, inclusive CPF, endereço, documentos,
         vínculo oficial e data de admissão, conforme a FEAT-USER-014. Disponível em
         qualquer situação que permita sessão, inclusive `registration_pending`.
+
+        Com foto de perfil, devolve também `photoStatus`, a situação da verificação da
+        foto (ADR-023), consultada no Serviço de Arquivos a cada resposta, sem cópia
+        guardada. Com o Serviço de Arquivos indisponível, o campo é omitido, e o perfil
+        é devolvido normalmente (ADR-015). O aplicativo usa `rejected` para avisar que a
+        foto foi recusada depois da conclusão do autocadastro (SPEC-017, FR-010).
 
         A primeira requisição autenticada que o Serviço de Usuários recebe de um usuário
         na situação `invited` o passa a `registration_pending`, conforme o ADR-026: ela só
@@ -682,7 +688,7 @@ paths:
       tags: [Perfil próprio]
       summary: Editar o próprio perfil
       operationId: updateMyProfile
-      x-sura-status: IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       x-sura-pendencia: >-
         Definir a lista de dados opcionais além da data de nascimento, e a lista, os tipos e
@@ -698,6 +704,13 @@ paths:
         corpo e são recusados como campos desconhecidos (`VALIDATION_ERROR`, ADR-011). No
         MVP, nenhum usuário os altera nos dados de outro: a edição por terceiros não
         existe, pela decisão DOC-072 (ADR-034 e FEAT-USER-004).
+
+        **Foto.** Um `photoFileId` novo é vinculado ao perfil no Serviço de Arquivos
+        (`linkFile`) antes da confirmação, como em `completeMyRegistration`: arquivo
+        inexistente ou removido retorna `VALIDATION_ERROR` com `details.field`
+        `photoFileId`, e o Serviço de Arquivos indisponível retorna `SERVICE_UNAVAILABLE`,
+        sem alterar nada. A resposta traz `photoStatus`, como em `getMyProfile`
+        (SPEC-017).
 
         Cada alteração gera evento de auditoria, com valor anterior e novo, sem registrar
         CPF ou endereço em texto claro no evento.
@@ -729,17 +742,16 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '409':
           $ref: '#/components/responses/InvalidState'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /users/me/registration:
     post:
       tags: [Perfil próprio]
       summary: Concluir o autocadastro
       operationId: completeMyRegistration
-      x-sura-status: IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: nenhuma; exige apenas autenticação
-      x-sura-pendencia: >-
-        Definir se há outro dado obrigatório além dos listados (P-03 da TASK-DOC-041,
-        transferida à FEAT-USER-013).
       description: |
         Conclui o autocadastro do primeiro acesso, conforme a FEAT-USER-013. Exige a
         situação `registration_pending`; em outra situação, a resposta é
@@ -748,19 +760,44 @@ paths:
         **Campos obrigatórios:** `firstName`, `lastName`, `cpf`, `phone` e `address`, com
         `postalCode`, `street`, `district`, `city` e `state`. **Opcionais:** `number`,
         `complement` e `photoFileId`. O endereço pode vir de `lookupAddressByPostalCode`
-        ou ser preenchido manualmente (ADR-027).
+        ou ser preenchido manualmente (ADR-027). Não há outro dado obrigatório nem aceite
+        de termos no MVP (`DEC-074` q3, P-03 e P-05 da TASK-DOC-041).
+
+        **Campos recusados.** O `VALIDATION_ERROR` traz `details.field`, com o primeiro
+        campo recusado, e `details.fields`, com todos os campos recusados, na ordem do
+        corpo, para o cliente levar o usuário à primeira etapa com campo indicado
+        (SPEC-017).
+
+        **Ordem das verificações.** Corpo (`VALIDATION_ERROR`), situação
+        (`USER_INVALID_STATE`), limite de recusas (`USER_CPF_ATTEMPTS_EXCEEDED`), CPF em
+        uso (`USER_CPF_ALREADY_IN_USE`) e vínculo da foto.
 
         **CPF.** 11 dígitos, sem máscara, com dígitos verificadores válidos e sem todos os
         números iguais; caso contrário, `VALIDATION_ERROR`. CPF já cadastrado em outro
-        usuário retorna `USER_CPF_ALREADY_IN_USE` (HTTP 409).
+        usuário retorna `USER_CPF_ALREADY_IN_USE` (HTTP 409), sem dizer a quem o CPF
+        pertence nem a situação dessa pessoa (ADR-057).
+
+        **Limite de recusas por CPF em uso (ADR-057).** O serviço conta, por usuário, as
+        recusas por `USER_CPF_ALREADY_IN_USE`. Com 5 recusas em 24 horas, as chamadas
+        seguintes desse usuário são recusadas com `USER_CPF_ATTEMPTS_EXCEEDED` (HTTP 429),
+        antes de consultar o CPF e com qualquer CPF, até completar 24 horas da primeira
+        recusa contada; `Retry-After` informa os segundos restantes. Se o contador não
+        puder ser lido ou gravado, a operação é recusada com `SERVICE_UNAVAILABLE`
+        (*fail closed*). Cada recusa, por CPF em uso ou pelo limite, gera evento de
+        auditoria sem o CPF.
 
         **Telefone e CEP.** Seguem as regras de `phone` em `RegistrationInput` e de
         `postalCode` em `Address` (DOC-062); fora delas, `VALIDATION_ERROR` com
         `details.field` e `details.reason`. As mesmas regras valem em `updateMyProfile`.
 
         **Foto.** `photoFileId` referencia um arquivo previamente enviado ao Serviço de
-        Arquivos (ADR-015). A foto passa pela verificação do ADR-023; reprovada, ela não é
-        gravada, e o autocadastro pode ser concluído sem foto.
+        Arquivos (ADR-015) e é vinculado ao perfil (`linkFile`) antes da confirmação. A
+        foto passa pela verificação assíncrona do ADR-023: a que já foi reprovada quando
+        o autocadastro chega é recusada com `VALIDATION_ERROR` e `details.field`
+        `photoFileId`, e o cliente oferece escolher outra foto ou concluir sem foto; a
+        que ainda está em verificação é gravada, e a resposta traz `photoStatus`
+        `verifying`. Com o Serviço de Arquivos indisponível, nada é gravado, e a resposta
+        é `SERVICE_UNAVAILABLE`. O autocadastro pode ser concluído sem foto.
 
         Concluído o autocadastro, o usuário passa à situação `active`. Gera evento de
         auditoria.
@@ -806,6 +843,10 @@ paths:
                 error:
                   code: USER_CPF_ALREADY_IN_USE
                   message: Este CPF já está cadastrado.
+        '429':
+          $ref: '#/components/responses/CpfAttemptsExceeded'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /users/address-lookup:
     get:
@@ -3656,6 +3697,14 @@ components:
         photoFileId:
           type: string
           description: Identificador da foto de perfil no Serviço de Arquivos (ADR-015).
+        photoStatus:
+          allOf:
+            - $ref: '#/components/schemas/ProfilePhotoStatus'
+          description: |
+            Situação da verificação da foto de perfil. Só de leitura e opcional: vem só
+            nas respostas do próprio perfil (`getMyProfile`, `completeMyRegistration` e
+            `updateMyProfile`) e só quando há `photoFileId`; é omitida quando o Serviço
+            de Arquivos não responde (SPEC-017).
         invitation:
           allOf:
             - $ref: '#/components/schemas/Invitation'
@@ -3678,6 +3727,20 @@ components:
           description: |
             Motivo informado na inativação. Presente somente quando o usuário está
             inativo.
+
+    ProfilePhotoStatus:
+      type: string
+      enum: [verifying, approved, rejected]
+      description: |
+        Situação da foto de perfil, derivada da situação do arquivo no Serviço de
+        Arquivos (ADR-023) no momento da consulta, sem cópia guardada (SPEC-017):
+
+        | Valor | Situação | Arquivo |
+        |---|---|---|
+        | `verifying` | Em verificação | `quarantined` |
+        | `approved` | Aprovada | `released` |
+        | `rejected` | Recusada: reprovada ou sem resultado da verificação | `removed` |
+      example: rejected
 
     InactivationInput:
       type: object
@@ -4105,6 +4168,11 @@ components:
         Nos campos de telefone e CEP (`phone` e `address.postalCode`), `details` traz
         também `reason`, com o motivo da recusa (DOC-062, q5): `invalid_format` ou
         `invalid_area_code`.
+
+        Opcional: `details.fields`, lista com todos os campos recusados, na ordem do
+        corpo, quando a operação a devolve (hoje, `completeMyRegistration`, SPEC-017).
+        `details.field` continua com o primeiro campo recusado, e `details.reason` se
+        refere a ele.
       content:
         application/json:
           schema:
@@ -4310,6 +4378,29 @@ components:
             error:
               code: USER_INVALID_STATE
               message: Esta ação não está disponível para a situação atual do usuário.
+
+    CpfAttemptsExceeded:
+      description: |
+        `USER_CPF_ATTEMPTS_EXCEEDED` — o usuário teve 5 recusas por CPF já em uso em 24
+        horas, e o autocadastro fica recusado, sem consultar o CPF, até completar 24 horas
+        da primeira recusa contada (ADR-057). Distinto do limite por volume do gateway: o
+        cliente mostra a orientação própria deste caso.
+      headers:
+        Retry-After:
+          description: Segundos até o fim do bloqueio.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: USER_CPF_ATTEMPTS_EXCEEDED
+              message: Muitas tentativas com CPF já cadastrado. Tente de novo mais tarde.
 
     ServiceUnavailable:
       description: |

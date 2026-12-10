@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-USER-029
 modulo: usuarios
 area: frontend
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/frontend
   - modulo/usuarios
 ---
 
 # TASK-USER-029 — Atualizar o autocadastro no primeiro acesso conforme a revisão de telas
+
+Substituída pela spec specs/017-autocadastro/ (ADR-039).
 
 ## Objetivo
 

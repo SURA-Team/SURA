@@ -436,19 +436,23 @@ paths:
       summary: Emitir URL assinada de leitura para outro serviço
       operationId: issueFileReadUrl
       x-sura-status: IMPLEMENTADO
-      x-sura-consumidor: [estrutura-organizacional, chat]
+      x-sura-consumidor: [estrutura-organizacional, chat, usuarios]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o serviço consumidor, que autoriza o
         próprio recurso antes de chamar, como `structures.properties.read` para a foto da
         propriedade, ou a autenticação do colaborador no Chat para a foto de perfil dos
-        colegas (DEC-003 q3). A autenticação do serviço chamador segue o ADR-031: token de serviço em
+        colegas (DEC-003 q3), ou o próprio usuário autenticado, no Serviço de Usuários,
+        para a situação da própria foto de perfil (SPEC-017). A autenticação do serviço chamador segue o ADR-031: token de serviço em
         `Authorization`, aceito só para os serviços de `x-sura-consumidor`. Até a
         implementação pela TASK-USER-034, a operação não declara essa credencial.
       description: |
         Operação de consumo interno. Emite uma URL assinada de leitura do conteúdo do
         arquivo, com validade de **15 minutos** (ADR-015). Estrutura Organizacional a usa
         para resolver `photoUrl` a partir de `photoFileId`, e o Serviço de Chat, para a
-        foto de perfil dos colegas a partir do `photoFileId` de Usuários (SPEC-022).
+        foto de perfil dos colegas a partir do `photoFileId` de Usuários (SPEC-022). O
+        Serviço de Usuários a usa só para saber a situação da foto de perfil do próprio
+        usuário (`photoStatus`, SPEC-017): 200, 409 e 404 indicam aprovada, em verificação
+        e recusada, e a URL é descartada.
 
         A URL só é emitida para arquivo `released`. Arquivo em quarentena recebe HTTP 409
         com `FILE_IN_QUARANTINE`, e nenhuma URL de leitura é emitida para ele (ADR-023).
