@@ -10,7 +10,7 @@
 
 O autor vê, em cada mensagem que enviou numa conversa 1 pra 1 ou num grupo, se ela foi enviada, entregue ou lida, e, no grupo, quem recebeu e quem leu em "Informações da mensagem". Nos canais não há indicador, e na conversa em Solicitações a leitura só aparece depois do aceite. A spec cresce sobre o `chat-api` e as mensagens da [SPEC-024](../024-mensagens-em-tempo-real/plan.md), empilhada nesta branch.
 
-- **Entrega.** O aparelho confirma cada `message.created` recebido pelo próprio WebSocket (`confirmDelivery`), sem chamada REST, para não renovar a sessão (ADR-005). As buscas que já trazem a conversa (`listConversations`, `getConversation`, `listConversationMessages`) também contam como entrega ([pesquisa, R1 e R2](research.md#r1-confirmação-de-entrega-pelo-websocket)).
+- **Entrega.** O aparelho confirma cada `message.created` recebido pelo próprio WebSocket (`confirmDelivery`, tratado em sequência na conexão), sem chamada REST, para não renovar a sessão (ADR-005). As buscas que já trazem a conversa (`listConversations`, `getConversation`, `listConversationMessages`) também contam como entrega ([pesquisa, R1 e R2](research.md#r1-confirmação-de-entrega-pelo-websocket)).
 - **Leitura.** É gravada quando o `last_read_seq` da SPEC-024 avança, por `markConversationRead` ou pelo envio de quem responde, para todas as mensagens do intervalo de uma vez ([R3](research.md#r3-leitura-pela-marca-de-leitura-da-spec-024)).
 - **Recibos.** Tabela própria por mensagem e destinatário, apagada com a mensagem, e a marca `delivered_seq` na participação ([R4](research.md#r4-recibos-em-tabela-própria)). O status resumido é calculado na consulta, contando só os participantes do envio que continuam (DEC-053 q1, [R5](research.md#r5-status-resumido-e-quem-conta)).
 - **Tempo real.** O evento `receipt.updated` vai só às conexões do autor, pelo mesmo aviso entre instâncias da SPEC-024 ([R7](research.md#r7-evento-de-recibo-só-ao-autor)).
@@ -100,6 +100,7 @@ Ponto em aberto: **DEC-085** (pendente, para a Bianca). `[NEEDS CLARIFICATION: D
 | D6 | Evento `receipt.updated` com um destinatário e até 100 mensagens por evento, sem evento na saída de participante ([R7](research.md#r7-evento-de-recibo-só-ao-autor)) | Abrir uma conversa com muitas não lidas não manda um evento por mensagem | Um evento por mensagem; evento na saída de participante |
 | D7 | Participante do envio = período que cobre o `created_at` da mensagem; quem saiu e voltou conta como quem saiu ([R5](research.md#r5-status-resumido-e-quem-conta)) | O período novo não vê a mensagem (DEC-017 q3) | Contar pelo usuário, e não pelo período |
 | D8 | Ao reconectar e ao voltar ao primeiro plano, o aplicativo recarrega a última página da conversa aberta para atualizar os status ([R9](research.md#r9-sem-conexão-e-reconexão)) | Os status mudam sem mensagem nova, e a recuperação por `afterSeq` não os traz; é uma chamada já feita em interação | Operação própria de status por intervalo de `seq` |
+| D10 | Campo opcional `ConversationViewer.awaitingCounterpartAcceptance`, verdadeiro na conversa 1 pra 1 enquanto o colega não aceitou, sem dizer se ele arquivou ou excluiu ([R6](research.md#r6-leitura-escondida-em-solicitações)); acrescentado na análise de 2026-12-10 | Sem ele, o aplicativo de quem enviou não tem como mostrar o aviso do CHAT 25.09: `viewer.requestStatus` só traz o estado do próprio colaborador | Tirar o campo; o aviso do CHAT 25.09 sai da tela |
 | D9 | Esta spec cria a folha de ações da mensagem (toque longo) com "Informações da mensagem" nas mensagens próprias em grupo; a SPEC-030 e a SPEC-031 acrescentam as ações delas na mesma folha ([R13](research.md#r13-aplicativo)) | O CHAT 25.07 é desta spec, e a folha ainda não existe no aplicativo | Mover "Informações da mensagem" para outro ponto de entrada, com frame da UX/UI |
 
 Nenhuma decisão nova é de mão única pelo teste do `AGENTS.md`: nada altera dado já salvo em produção (a SPEC-024 ainda não está em produção), o contrato só recebe acréscimos, a regra de quem vê a leitura já está decidida (DEC-006 q1, DEC-015 q6, FR-007) e não há custo nem fornecedor.
@@ -107,7 +108,7 @@ Nenhuma decisão nova é de mão única pelo teste do `AGENTS.md`: nada altera d
 ## Contratos e decisões do acervo
 
 - **Contratos** (resumo em [contracts/README.md](contracts/README.md)):
-  - [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml): operação nova `getMessageInfo`; `Message.deliveryStatus` opcional; `MessageDeliveryStatus`, `MessageRecipient`, `MessageInfo`, `MessageInfoEnvelope`; parâmetro `MessageId`; resposta `ConversationOrMessageNotFound` (`MESSAGE_NOT_FOUND`); textos de `listConversations`, `getConversation`, `listConversationMessages`, `markConversationRead`, `sendMessage` e `ConversationConflict`;
+  - [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml): operação nova `getMessageInfo`; `Message.deliveryStatus` e `ConversationViewer.awaitingCounterpartAcceptance` opcionais; `MessageDeliveryStatus`, `MessageRecipient`, `MessageInfo`, `MessageInfoEnvelope`; parâmetro `MessageId`; resposta `ConversationOrMessageNotFound` (`MESSAGE_NOT_FOUND`); textos de `listConversations`, `getConversation`, `listConversationMessages`, `markConversationRead`, `sendMessage` e `ConversationConflict`;
   - [Contrato WebSocket do Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml): `confirmDelivery` (`receive`) e `receipt.updated` (`send`).
 - **ADRs seguidos**: ADR-001, ADR-005, ADR-007, ADR-010, ADR-011, ADR-012, ADR-019, ADR-021, ADR-029, ADR-042, ADR-043 (da SPEC-024, nesta branch pelo empilhamento), ADR-045 (item 7, a leitura em Solicitações) e ADR-050. O ADR-059 (retenção, item 3) está no PR #206, sem merge.
 - **ADR novo**: nenhum.
@@ -193,3 +194,13 @@ apps/mobile/src/
 ## Acompanhamento de complexidade
 
 Sem violação a justificar.
+
+## Análise (`/speckit-analyze`, 2026-12-10)
+
+Resolvido no plano e nas tarefas:
+
+- o aviso do CHAT 25.09 não tinha dado para quem enviou: entrou `ConversationViewer.awaitingCounterpartAcceptance` (decisão D10) no contrato, na pesquisa (R6) e nas tarefas T003, T057, T059 e T061;
+- a entrega implícita só tinha teste em `listConversations`: T019 passou a cobrir também `getConversation`, `listConversationMessages` e a falha na gravação sem mudar a resposta;
+- a confirmação em excesso por uma conexão: tratada em sequência no laço da própria conexão (R1), coberta em T019.
+
+Cobertura: os 8 FR, os 3 SC e os 13 cenários de aceite têm tarefa, e os 5 casos de borda também (T023, T039, T064 e T066). Nenhuma violação da constituição. Os ajustes de texto do `spec.md` ficam com a Bianca, fora deste plano.

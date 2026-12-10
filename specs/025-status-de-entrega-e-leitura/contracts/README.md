@@ -4,7 +4,7 @@ Os contratos oficiais ficam em `docs/04-contratos/` (constituição, princípio 
 
 | Contrato | O que muda |
 | --- | --- |
-| [Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml) | Operação nova `getMessageInfo`; campo opcional `Message.deliveryStatus`; esquemas `MessageDeliveryStatus`, `MessageRecipient`, `MessageInfo` e `MessageInfoEnvelope`; parâmetro `MessageId`; resposta `ConversationOrMessageNotFound` com o código novo `MESSAGE_NOT_FOUND`; texto de `ConversationConflict`; descrições de `listConversations`, `getConversation`, `listConversationMessages`, `markConversationRead` e `sendMessage` |
+| [Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml) | Operação nova `getMessageInfo`; campos opcionais `Message.deliveryStatus` e `ConversationViewer.awaitingCounterpartAcceptance`; esquemas `MessageDeliveryStatus`, `MessageRecipient`, `MessageInfo` e `MessageInfoEnvelope`; parâmetro `MessageId`; resposta `ConversationOrMessageNotFound` com o código novo `MESSAGE_NOT_FOUND`; texto de `ConversationConflict`; descrições de `listConversations`, `getConversation`, `listConversationMessages`, `markConversationRead` e `sendMessage` |
 | [Contrato WebSocket do Chat](../../../docs/04-contratos/websocket/chat.asyncapi.yaml) | Operação `receive` nova `receberConfirmacaoDeEntrega` (mensagem `confirmDelivery`); operação `send` nova `enviarRecibo` (evento `receipt.updated`, esquema `ReceiptUpdatedEvent`); parágrafo "Confirmação de entrega" da descrição |
 
 O `info.version` dos dois contratos não foi trocado nesta branch: outras specs do Chat (023, 026 a 028 e 031) alteram os mesmos arquivos em paralelo, e quem fizer o merge ajusta a versão, como os cabeçalhos `Tasks` e `Origem da alteração`.
@@ -25,6 +25,7 @@ Esquemas:
 - `MessageDeliveryStatus` — `sent`, `delivered`, `read`.
 - `MessageRecipient` — `profile` (`ChatProfile`), `deliveredAt`, `readAt`, `leftAt`, todos opcionais menos `profile`.
 - `MessageInfo` — `messageId`, `conversationId`, `seq`, `deliveryStatus`, `recipients`.
+- `ConversationViewer.awaitingCounterpartAcceptance` — opcional, só na conversa 1 pra 1: o colega ainda não aceitou, e quem enviou vê só "entregue" (CHAT 25.09; [pesquisa, R6](../research.md#r6-leitura-escondida-em-solicitações)). Preenchido com o `request_status` da SPEC-023, depois do merge do #160. A SPEC-023 também acrescenta campos a `ConversationViewer`: no merge, os dois acréscimos ficam.
 
 Pendente da DEC-085 q1: `readCount` e `recipientsCount`, opcionais, em `Message` e nos itens de `receipt.updated`, só se a resposta for sim ([pesquisa, R10](../research.md#r10-dec-085-contagem-no-resumo-e-quem-ainda-não-recebeu)).
 

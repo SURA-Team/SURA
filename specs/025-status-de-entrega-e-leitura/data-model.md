@@ -97,3 +97,4 @@ Cada instância com conexões abertas lê, no intervalo, as mensagens cujos auto
 | Campo | Origem | Uso |
 | --- | --- | --- |
 | `conversation_participants.request_status` | Migração `chat003` da SPEC-023 (#160) | Esconde a leitura enquanto quem recebe não aceitou ([pesquisa, R6](research.md#r6-leitura-escondida-em-solicitações)). Lido pela porta `RequestStatusReader`; até o merge do #160, o adaptador responde `accepted` |
+| `request_status` do colega | Idem | `ConversationViewer.awaitingCounterpartAcceptance` de quem enviou: verdadeiro quando o do colega não é `accepted`; ausente fora da conversa 1 pra 1 |
