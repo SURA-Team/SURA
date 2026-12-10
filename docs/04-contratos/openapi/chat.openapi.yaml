@@ -988,7 +988,7 @@ paths:
       x-sura-permissao: >-
         Autor da mensagem, com participação vigente e só até `editableUntil` (DEC-004
         q1). Em grupos e canais, para a mensagem de outra pessoa, a qualquer tempo: dono
-        do grupo ou do canal manual, ou `chat.messages.moderate` (DEC-004 q4).
+        do grupo ou do canal manual, ou `chat.messages.moderate` (DEC-004 q4, ADR-063).
       description: |
         Exclui a mensagem de forma lógica: no lugar dela fica o aviso, com o autor e a
         hora (`deletion`), e nenhuma operação devolve mais o texto, as versões anteriores

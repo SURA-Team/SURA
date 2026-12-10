@@ -102,7 +102,7 @@ Como desfazer: nenhuma ação: é só ordem de arquivo.
 Motivo: a DEC-007 q1 pedia ADR.
 Como desfazer: ver o ADR-059.
 
-**T17 — prazo, moderação, versões, mídia e auditoria.** Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10): janela de 15 minutos medida pelo relógio do servidor. A permissão de moderação tem nome no `plan.md` da 031 e entra no catálogo do Chat: **`chat.messages.moderate`**, sem escopo ([pesquisa, R9](research.md#r9-permissão-de-moderação)). As versões anteriores ficam numa tabela própria, `message_versions` (ADR-059). Na mídia, só a legenda é editável: `editMessage` só troca `body`, e a spec dona de cada `kind` diz se a legenda é editável. A auditoria vai em "Alterações de cadastro", sem texto (ADR-059, item 7).
+**T17 — prazo, moderação, versões, mídia e auditoria.** Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10): janela de 15 minutos medida pelo relógio do servidor. A permissão de moderação tem nome no `plan.md` da 031 e entra no catálogo do Chat: **`chat.messages.moderate`**, sem escopo ([pesquisa, R9](research.md#r9-permissão-de-moderação)). Na conferência da etapa 9, o Tech Lead reclassificou a permissão nova e a regra de quem modera como de mão única, por tocar em permissões (princípio IV): estão no [ADR-063 — Moderação e fixação de mensagens no Chat](../../docs/02-arquitetura/adrs/ADR-063-moderacao-e-fixacao-de-mensagens-no-chat.md) (PR #210, sem merge), itens 1 a 3 e 5 a 7, e o código que autoriza a remoção pela moderação espera o merge dele. As versões anteriores ficam numa tabela própria, `message_versions` (ADR-059). Na mídia, só a legenda é editável: `editMessage` só troca `body`, e a spec dona de cada `kind` diz se a legenda é editável. A auditoria vai em "Alterações de cadastro", sem texto (ADR-059, item 7).
 Motivo: DEC-004; relógio do app não é confiável.
 Como desfazer: ajustar a janela por configuração (`CHAT_MESSAGE_EDIT_WINDOW_SECONDS`).
 
@@ -128,8 +128,8 @@ Aplicadas neste plano pela recomendação; o Tech Lead pode vetar no relatório 
 ## Pendências de tela e escopo
 
 - **`[NEEDS CLARIFICATION: DEC-090]`** (pendente no Suricato, para a PO e UX/UI): o contador de tempo restante do CHAT 31.01 ("disponíveis por mais 12 min") e o "Enviar como nova mensagem" do CHAT 31.07 entram na spec? Recomendação registrada: sim para os dois, com o tempo calculado por `editableUntil` e o prazo conferido no servidor. O contrato já atende aos dois caminhos; só as tarefas de tela marcadas "espera a DEC-090" dependem dela.
-- **Pedido à UX/UI — recusa da edição com o texto vazio** (cenário 1.6, sem frame; a spec já registra "A UX/UI desenha"). Recomendação: o botão de salvar fica desabilitado com o texto vazio ou só com espaços, como o envio da SPEC-024, sem mensagem de erro. A tarefa do aplicativo espera o frame; o servidor já recusa com 400.
-- **Pedido à UX/UI — balão de `kind` desconhecido** ("mensagem não suportada nesta versão", T1), sem frame. Recomendação: o mesmo balão da mensagem apagada, com esse texto, sem ações. Só aparece quando outra spec acrescentar um `kind`; a tarefa do aplicativo espera o frame.
+- **DEC-100 q1** (pendente no Suricato, para a Bianca) — **recusa da edição com o texto vazio** (cenário 1.6, sem frame; a spec já registra "A UX/UI desenha"). Recomendação: o botão de salvar fica desabilitado com o texto vazio ou só com espaços, como o envio da SPEC-024, sem mensagem de erro. A tarefa do aplicativo espera o frame; o servidor já recusa com 400.
+- **DEC-100 q2** (pendente no Suricato, para a Bianca) — **balão de `kind` desconhecido** ("mensagem não suportada nesta versão", T1), sem frame. Recomendação: o mesmo balão da mensagem apagada, com esse texto, sem ações. Só aparece quando outra spec acrescentar um `kind`; a tarefa do aplicativo espera o frame.
 
 ## Dependências e o que espera merge
 
@@ -153,6 +153,7 @@ Aplicadas neste plano pela recomendação; o Tech Lead pode vetar no relatório 
 | 032 | Prévia de link na edição (link novo ou removido) | Fica no plano da 032; `linkPreview` fica fora do aviso |
 | 033 | Busca não pode achar texto excluído nem versão anterior | A 033 indexa só `body` atual de mensagem sem `deleted_at` (ADR-059) |
 | 034 | Fixada ou favorita excluída | A 034 esconde a mensagem com `deletion` (caso de borda da spec) |
+| 025, 034 | `MessageId`, `ConversationOrMessageNotFound` e `MESSAGE_NOT_FOUND` também criados na branch da 025 (texto um pouco diferente) e na da 034 (texto igual ao desta) | No merge, fica uma cópia só, com o texto desta spec, dona de `Message`. `MESSAGE_NOT_FOUND` entra no ADR-019 pelo #208, e `MESSAGE_WINDOW_EXPIRED`, pelo #210 |
 | Todas | Arquivos únicos de OpenAPI e AsyncAPI e as versões 0.3.0 e 0.2.0 | Merge com `git merge` da base; quem entrar depois sobe a versão de novo |
 
 ## Estrutura do projeto

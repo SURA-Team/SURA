@@ -19,7 +19,8 @@ description: "Lista de tarefas da SPEC-031 — Edição e exclusão de mensagens
 
 - **Espera o #206**: a tarefa aplica o ADR-059 (versões anteriores, exclusão lógica ou auditoria do fato). Pode ser escrita antes, mas o PR só recebe merge depois do merge do #206 (AGENTS.md, "Como agir", item 2).
 - **Espera a DEC-090**: a tarefa só entra se a PO confirmar o contador do CHAT 31.01 e o "Enviar como nova mensagem" do CHAT 31.07. Se a resposta for não, a tarefa sai da lista.
-- **Espera a UX/UI**: o estado não tem frame; a tarefa espera o pedido à UX/UI do [plano](plan.md#pendências-de-tela-e-escopo).
+- **Espera a UX/UI**: o estado não tem frame; a tarefa espera a **DEC-100** (pendente no Suricato, para a Bianca), do [plano](plan.md#pendências-de-tela-e-escopo).
+- **Espera o merge do #210**: a tarefa aplica o ADR-063 (permissão `chat.messages.moderate` e quem modera). Pode ser escrita antes, mas o PR só recebe merge depois do merge do #210.
 
 ## Formato: `[ID] [P?] [História] Descrição`
 
@@ -185,9 +186,9 @@ description: "Lista de tarefas da SPEC-031 — Edição e exclusão de mensagens
 
 ### Implementação da história de usuário 3
 
-- [ ] T067 [US3] Acrescentar `chat.messages.moderate` ao catálogo, às descrições e aos escopos (nenhum) ([pesquisa, R9](research.md#r9-permissão-de-moderação)), em services/chat-api/src/chat_api/domain/permissions.py
-- [ ] T068 [US3] Calcular `can_moderate_messages` no viewer da conversa e devolvê-lo como `canModerateMessages` na lista e no detalhe, em services/chat-api/src/chat_api/domain/conversation.py, services/chat-api/src/chat_api/application/conversation_queries.py e services/chat-api/src/chat_api/api/schemas/conversations.py
-- [ ] T069 [US3] Implementar no caso de uso a remoção pela moderação, com `ChatMessageRemovedByModeration` (metadata `messageAuthorId`) nas ações de auditoria: 403 com `chat.messages.moderate` em grupo e canal sem dono nem permissão, 409 na 1 pra 1, a qualquer tempo, `deletion_reason = moderation` e `deleted_by_user_id` de quem removeu (data-model.md: `messages.deletion_reason`, `messages.deleted_by_user_id`). **Espera o #206** para a gravação e a auditoria. Em services/chat-api/src/chat_api/application/message_change_service.py e services/chat-api/src/chat_api/domain/audit.py
+- [ ] T067 [US3] Acrescentar `chat.messages.moderate` ao catálogo, às descrições e aos escopos (nenhum) ([pesquisa, R9](research.md#r9-permissão-de-moderação), ADR-063). **Espera o merge do #210.** em services/chat-api/src/chat_api/domain/permissions.py
+- [ ] T068 [US3] **Espera o merge do #210.** Calcular `can_moderate_messages` no viewer da conversa (ADR-063, item 2) e devolvê-lo como `canModerateMessages` na lista e no detalhe, em services/chat-api/src/chat_api/domain/conversation.py, services/chat-api/src/chat_api/application/conversation_queries.py e services/chat-api/src/chat_api/api/schemas/conversations.py
+- [ ] T069 [US3] Implementar no caso de uso a remoção pela moderação, com `ChatMessageRemovedByModeration` (metadata `messageAuthorId`) nas ações de auditoria: 403 com `chat.messages.moderate` em grupo e canal sem dono nem permissão, 409 na 1 pra 1, a qualquer tempo, `deletion_reason = moderation` e `deleted_by_user_id` de quem removeu (data-model.md: `messages.deletion_reason`, `messages.deleted_by_user_id`). **Espera o #206** para a gravação e a auditoria, e **o merge do #210** para a regra de quem modera. Em services/chat-api/src/chat_api/application/message_change_service.py e services/chat-api/src/chat_api/domain/audit.py
 
 ### Aplicativo da história de usuário 3
 
