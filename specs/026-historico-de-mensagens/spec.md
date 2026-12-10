@@ -22,15 +22,23 @@
 - [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../022-conversas/spec.md) e [SPEC-024 — Envio e recebimento de mensagens em tempo real](../024-mensagens-em-tempo-real/spec.md).
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seções 4.5 e 4.7: 33,3% citam falta de histórico e 75% pedem histórico permanente.
 
+## Dependências entre specs
+
+Dependências declaradas neste `spec.md` com specs que ainda não têm merge na `dev`:
+
+- SPEC-024 — Envio e recebimento de mensagens em tempo real: a mensagem, com a data e a hora usadas para o prazo de guarda, é definida na SPEC-024; nas telas, o envio, os balões e a chegada de mensagem nova (confirmar na trilha de specs).
+- SPEC-027 — Indicadores de presença: a conversa com colega inativado (cenário 4 da história de usuário 2) usa o frame CHAT 27.06, da página da SPEC 027 (confirmar na trilha de specs).
+- SPEC-031 — Edição e exclusão de mensagens: o aviso "mensagem apagada" no histórico e a exclusão de mensagens uma a uma seguem a SPEC-031 (confirmar na trilha de specs).
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 026 — HISTÓRICO E ROLAGEM, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4602)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
 
-| Tela | Frames | Estados que se aplicam |
-| --- | --- | --- |
-| Conversa e rolagem | [CHAT 26.01 · Divisão por data e início das não lidas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-4669), [CHAT 26.02 · Carregando ao abrir](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-4762), [CHAT 26.03 · Carregando mensagens antigas ao rolar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-4870), [CHAT 26.04 · Início do histórico](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-4970), [CHAT 26.05 · Mensagem nova durante a leitura](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5080), [CHAT 26.06 · Vazia](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5157) | Carregamento, vazio, preenchido, início do histórico, mensagem nova durante a leitura |
-| Quem vê qual parte do histórico | [CHAT 26.07 · Participante novo vê a partir da entrada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5265), [CHAT 26.08 · Você saiu do grupo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5355), [CHAT 26.09 · Você foi removido do grupo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5434), [CHAT 26.10 · Canal da propriedade antiga após transferência](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5529) | Preenchido, sem permissão (só leitura até a saída) |
-| Erro e sem conexão | [CHAT 26.11 · Erro ao carregar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5614), [CHAT 26.12 · Sem conexão, só o que já estava na tela](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5716), [CHAT 26.13 · Erro ao carregar mensagens antigas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5819) | Erro, offline |
+| Tela | Frames | Estados que se aplicam | Depende de |
+| --- | --- | --- | --- |
+| Conversa e rolagem | [CHAT 26.01 · Divisão por data e início das não lidas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-4669), [CHAT 26.02 · Carregando ao abrir](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-4762), [CHAT 26.03 · Carregando mensagens antigas ao rolar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-4870), [CHAT 26.04 · Início do histórico](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-4970), [CHAT 26.05 · Mensagem nova durante a leitura](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5080), [CHAT 26.06 · Vazia](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5157) | Carregamento, vazio, preenchido, início do histórico, mensagem nova durante a leitura | SPEC-024, SPEC-027 (confirmar na trilha) |
+| Quem vê qual parte do histórico | [CHAT 26.07 · Participante novo vê a partir da entrada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5265), [CHAT 26.08 · Você saiu do grupo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5355), [CHAT 26.09 · Você foi removido do grupo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5434), [CHAT 26.10 · Canal da propriedade antiga após transferência](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5529) | Preenchido, sem permissão (só leitura até a saída) | SPEC-024 (confirmar na trilha) |
+| Erro e sem conexão | [CHAT 26.11 · Erro ao carregar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5614), [CHAT 26.12 · Sem conexão, só o que já estava na tela](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5716), [CHAT 26.13 · Erro ao carregar mensagens antigas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2896-5819) | Erro, offline | SPEC-024, SPEC-027 (confirmar na trilha) |
 
 Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
 
