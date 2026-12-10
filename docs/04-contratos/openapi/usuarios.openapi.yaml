@@ -879,6 +879,264 @@ paths:
                   code: ADDRESS_NOT_FOUND
                   message: Não encontramos o endereço deste CEP. Preencha os dados manualmente.
 
+  /users/filter-options:
+    get:
+      tags: [Usuários]
+      summary: Consultar as opções do filtro da lista de usuários
+      operationId: getUserFilterOptions
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.users.read
+      x-sura-regras: [RN-ORG-167]
+      description: |
+        Opções de Propriedade, Setor e Cargo do painel "Filtrar usuários" (FEAT-USER-008),
+        numa única chamada, para o cliente não percorrer as listagens de Estrutura
+        Organizacional (SPEC-019, FR-005, FR-008 e FR-011). Consumida pelo aplicativo na
+        lista de usuários, inclusive na SPEC-015, que a reaproveita.
+
+        **Árvore.** A resposta é a árvore propriedade → setor → cargo no esquema comum
+        `StructureOptions`, a mesma de `getInvitationOptions` e de
+        `getUserTransferOptions`. Só entram as propriedades ativas, os setores ativos do
+        tipo de cada propriedade (ADR-017) e os cargos ativos de cada setor; os inativos
+        ficam fora, como nas listas de seleção (`RN-ORG-167`). A ordem é alfabética pelo
+        nome em cada nível. Um ramo sem filhos no alcance continua na árvore, com a lista
+        vazia.
+
+        **Escopo.** A árvore já vem cortada pelo alcance de `users.users.read` (ADR-007 e
+        decisão DOC-073 q1, de Eduardo Kipper, 2026-11-06): sem escopo, todas as
+        propriedades ativas; com `property`, só a propriedade do vínculo oficial de quem
+        consulta; com `sector`, só essa propriedade e, nela, só o setor do vínculo. Os
+        escopos concedidos por perfis diferentes se somam, e a concessão sem escopo
+        prevalece. `fixed` indica o que o escopo fixa, como no convite; o painel de
+        filtros não trava campos e só mostra as opções recebidas. Quem tem a permissão
+        só com escopo e não tem vínculo oficial recebe `FORBIDDEN`. A operação não exige
+        `structures.*.read`: o Serviço de Usuários monta a árvore com o token de serviço,
+        em `getActiveStructureTree` do contrato de Estrutura Organizacional (ADR-031).
+
+        **Consulta.** Não aceita parâmetros: parâmetro desconhecido retorna
+        `VALIDATION_ERROR` (ADR-011). Somente leitura e idempotente.
+
+        **Indisponibilidade.** Com Estrutura Organizacional indisponível, a resposta é
+        `SERVICE_UNAVAILABLE`, sem opções parciais; o cliente mostra o erro com "Tentar
+        novamente" e mantém os filtros de situação e data (USR 19.03).
+      responses:
+        '200':
+          description: Opções do filtro, já cortadas pelo escopo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StructureOptionsEnvelope'
+              example:
+                success: true
+                data:
+                  fixed:
+                    propertyId: property-1
+                    sectorId: null
+                  properties:
+                    - id: property-1
+                      name: Hotel Batel
+                      sectors:
+                        - id: sector-housekeeping
+                          name: Governança
+                          jobTitles:
+                            - id: job-title-housekeeper
+                              name: Camareira
+                        - id: sector-reception
+                          name: Recepção
+                          jobTitles:
+                            - id: job-title-receptionist
+                              name: Recepcionista
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/invitation-options:
+    get:
+      tags: [Convites]
+      summary: Consultar as opções do vínculo no convite
+      operationId: getInvitationOptions
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.invitations.create
+      x-sura-regras: [RN-ORG-167]
+      description: |
+        Opções de propriedade, setor e cargo do formulário "Convidar colaborador"
+        (FEAT-USER-012), com os campos que o escopo trava, numa única chamada (SPEC-019,
+        FR-005 e FR-006). Consumida pelo aplicativo no convite, inclusive na SPEC-015, que a
+        reaproveita. Substitui a montagem das opções no cliente com `listProperties`,
+        `getPropertyTypeSectors`, `getSectorJobTitles` e `listJobTitles` com
+        `descendantOf`.
+
+        **Árvore.** Esquema comum `StructureOptions`, com os mesmos critérios de
+        `getUserFilterOptions`: propriedades, setores e cargos ativos, em ordem alfabética,
+        e ramo sem filhos no alcance mantido com a lista vazia, para o cliente mostrar o
+        campo sem opção (DEC-070 q2).
+
+        **Escopo e travas, aplicados no servidor.** Seguem o alcance de
+        `users.invitations.create` descrito em `inviteUser` (ADR-007 e ADR-030):
+
+        | Permissão de quem convida | Propriedades | Setores | Cargos | `fixed` |
+        |---|---|---|---|---|
+        | Sem escopo | Todas as ativas | Os ativos do tipo de cada uma | Todos os ativos do setor | `propertyId` e `sectorId` nulos |
+        | `property` | Só a do vínculo oficial | Os ativos do tipo dela | Só os inferiores ao cargo de quem convida na árvore de cargos | `propertyId` |
+        | `sector` | Só a do vínculo oficial | Só o do vínculo | Só os inferiores ao cargo de quem convida | `propertyId` e `sectorId` |
+
+        Os escopos concedidos por perfis diferentes se somam, e a concessão sem escopo
+        prevalece. Quem tem a permissão só com escopo e não tem vínculo oficial recebe
+        `FORBIDDEN`. As opções não substituem a validação: `inviteUser` continua
+        conferindo o alcance, as travas e o vínculo ao gravar.
+
+        **Consulta.** Não aceita parâmetros: parâmetro desconhecido retorna
+        `VALIDATION_ERROR` (ADR-011). Somente leitura e idempotente.
+
+        **Indisponibilidade.** Com Estrutura Organizacional indisponível, a resposta é
+        `SERVICE_UNAVAILABLE`, sem opções parciais; o cliente bloqueia propriedade, setor e
+        cargo, desabilita o envio e mostra o alerta "Opções indisponíveis" com "Tentar
+        novamente", mantendo os demais campos (USR 19.06 e DEC-070 q3).
+      responses:
+        '200':
+          description: Opções do convite, já cortadas pelo escopo e pelas travas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StructureOptionsEnvelope'
+              example:
+                success: true
+                data:
+                  fixed:
+                    propertyId: property-1
+                    sectorId: sector-reception
+                  properties:
+                    - id: property-1
+                      name: Hotel Batel
+                      sectors:
+                        - id: sector-reception
+                          name: Recepção
+                          jobTitles:
+                            - id: job-title-receptionist
+                              name: Recepcionista
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/{id}/transfer-options:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Usuários]
+      summary: Consultar a origem e os destinos da transferência de um usuário
+      operationId: getUserTransferOptions
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.users.transfer
+      x-sura-regras: [RN-ORG-167]
+      description: |
+        Vínculo atual do usuário, só para leitura, e destinos que quem transfere pode
+        escolher em "Transferir usuário" (FEAT-USER-005), numa única chamada (SPEC-019,
+        FR-005 e FR-007). Consumida pelo aplicativo na transferência individual e
+        reaproveitável pela transferência em lote da SPEC-018 para o destino.
+
+        **Origem.** `currentLink` traz o vínculo oficial atual, com os nomes, como em
+        `getUser`; é `null` para o usuário sem vínculo oficial, como o administrador
+        inicial. Os campos de destino do cliente começam vazios (USR 19.08).
+
+        **Destinos.** Esquema comum `StructureOptions`, com os mesmos critérios de
+        `getInvitationOptions`, pelo alcance de `users.users.transfer` (ADR-007 e
+        ADR-030): sem escopo, qualquer cargo ativo do setor; com `property` ou `sector`,
+        só a propriedade (e, com `sector`, o setor) do vínculo de quem transfere, com
+        `fixed` preenchido, e só cargos inferiores ao cargo de quem transfere. O vínculo
+        atual não é retirado dos destinos: escolher o mesmo destino continua recusado por
+        `transferUser` com `TRANSFER_SAME_DESTINATION`. A resposta não traz perfis: a
+        transferência nunca atribui nem remove o `admin`, e os perfis do cargo de destino
+        continuam em `getJobTitleRoles`.
+
+        **Recusas antes das opções.** Na mesma ordem de `transferUser`, para a tela não
+        oferecer o que a gravação recusaria: permissão (`FORBIDDEN`); usuário inexistente
+        (`USER_NOT_FOUND` para quem tem a permissão sem escopo; com escopo, `FORBIDDEN`,
+        como em `getUser`); usuário inativo (`USER_ALREADY_INACTIVE`) ou convite pendente
+        (`USER_INVALID_STATE`); travas do ADR-030 (o `admin` só é transferido por quem
+        tem o `admin`; quem não tem o `admin` só transfere quem está abaixo dele na
+        árvore de cargos) e origem fora do alcance do escopo (`FORBIDDEN`). Quem tem a
+        permissão só com escopo e não tem vínculo oficial recebe `FORBIDDEN`. As opções
+        não substituem a validação: `transferUser` confere tudo de novo ao gravar.
+
+        **Consulta.** Não aceita parâmetros na consulta: parâmetro desconhecido retorna
+        `VALIDATION_ERROR` (ADR-011). Somente leitura e idempotente.
+
+        **Indisponibilidade.** Com Estrutura Organizacional indisponível, a resposta é
+        `SERVICE_UNAVAILABLE`, sem opções parciais; o cliente mostra o alerta "Opções
+        indisponíveis" com "Tentar novamente", os campos bloqueados e "Transferir"
+        desabilitado (USR 19.17 e DEC-070 q3).
+      responses:
+        '200':
+          description: Origem e destinos da transferência, já cortados pelo escopo e pelas travas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferOptionsEnvelope'
+              example:
+                success: true
+                data:
+                  currentLink:
+                    property:
+                      id: property-1
+                      name: Hotel Batel
+                    sector:
+                      id: sector-reception
+                      name: Recepção
+                    jobTitle:
+                      id: job-title-receptionist
+                      name: Recepcionista
+                  fixed:
+                    propertyId: property-1
+                    sectorId: null
+                  properties:
+                    - id: property-1
+                      name: Hotel Batel
+                      sectors:
+                        - id: sector-housekeeping
+                          name: Governança
+                          jobTitles:
+                            - id: job-title-housekeeper
+                              name: Camareira
+                        - id: sector-reception
+                          name: Recepção
+                          jobTitles:
+                            - id: job-title-receptionist
+                              name: Recepcionista
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          description: |
+            | Código | Condição |
+            |---|---|
+            | `USER_ALREADY_INACTIVE` | O usuário está inativo e não tem vínculo oficial a transferir |
+            | `USER_INVALID_STATE` | O usuário é um convite pendente (`invited`, `invitation_expired` ou `invitation_cancelled`) |
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: USER_ALREADY_INACTIVE
+                  message: O usuário está inativo.
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
   /users/links:
     get:
       tags: [Interno]
@@ -4021,6 +4279,120 @@ components:
           enum: [true]
         data:
           $ref: '#/components/schemas/UserOfficialLink'
+
+    StructureOptions:
+      type: object
+      description: |
+        Árvore propriedade → setor → cargo das opções de `getUserFilterOptions`,
+        `getInvitationOptions` e `getUserTransferOptions` (SPEC-019), já cortada pelo
+        escopo e pelas travas no servidor. Só registros ativos, em ordem alfabética pelo
+        nome em cada nível. Um ramo sem filhos no alcance aparece com a lista vazia.
+        Consumida também pela SPEC-015 (filtro e convite) e pela SPEC-018 (destino da
+        transferência em lote).
+      required: [fixed, properties]
+      additionalProperties: false
+      properties:
+        fixed:
+          $ref: '#/components/schemas/FixedOptionFields'
+        properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/PropertyOption'
+
+    FixedOptionFields:
+      type: object
+      description: |
+        Campos que o escopo de quem consulta fixa, com o valor fixado; `null` quando o
+        campo é livre. Com `property`, só `propertyId`; com `sector`, os dois; sem escopo,
+        nenhum. O valor fixado é o único da árvore naquele nível.
+      required: [propertyId, sectorId]
+      additionalProperties: false
+      properties:
+        propertyId:
+          type: string
+          nullable: true
+          example: property-1
+        sectorId:
+          type: string
+          nullable: true
+          example: null
+
+    PropertyOption:
+      type: object
+      description: Propriedade ativa no alcance, com os setores ativos do tipo dela (ADR-017).
+      required: [id, name, sectors]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: property-1
+        name:
+          type: string
+          example: Hotel Batel
+        sectors:
+          type: array
+          items:
+            $ref: '#/components/schemas/SectorOption'
+
+    SectorOption:
+      type: object
+      description: Setor ativo no alcance, com os cargos ativos dele que podem ser escolhidos.
+      required: [id, name, jobTitles]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: sector-reception
+        name:
+          type: string
+          example: Recepção
+        jobTitles:
+          type: array
+          items:
+            $ref: '#/components/schemas/NamedRef'
+
+    StructureOptionsEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/StructureOptions'
+
+    TransferOptions:
+      type: object
+      description: |
+        Origem e destinos de `getUserTransferOptions`: o vínculo atual do usuário, só
+        para leitura, e a árvore de destinos no formato de `StructureOptions`.
+      required: [currentLink, fixed, properties]
+      additionalProperties: false
+      properties:
+        currentLink:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/OfficialLinkDetail'
+          description: Vínculo oficial atual; `null` para o usuário sem vínculo oficial.
+        fixed:
+          $ref: '#/components/schemas/FixedOptionFields'
+        properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/PropertyOption'
+
+    TransferOptionsEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/TransferOptions'
 
     Error:
       type: object

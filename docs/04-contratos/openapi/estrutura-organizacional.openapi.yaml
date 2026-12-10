@@ -153,7 +153,10 @@ paths:
 
         Sem o filtro `status`, as propriedades inativas não são devolvidas: a listagem traz
         apenas as ativas. Com `status: inactive`, as inativas são devolvidas (RN-ORG-167,
-        RN-ORG-168 e RN-ORG-169).
+        RN-ORG-168 e RN-ORG-169). Com `status: all`, que a opção "Todas" envia, vêm as
+        propriedades de todas as situações, e `pagination.totalItems` e
+        `pagination.totalPages` contam todas elas, na mesma ordem das demais situações
+        (ADR-048 e SPEC-019).
 
         Ordenação aceita: `sortBy` com `name` ou `createdAt` e `sortOrder` com `asc` ou
         `desc`. O padrão é `name` em ordem `asc`.
@@ -175,7 +178,8 @@ paths:
             Situação das propriedades devolvidas, uma por vez (TASK-DOC-057). `all` devolve
             as propriedades de todas as situações, inclusive as inativas: é o que a opção
             "Todas", padrão da lista, envia (RN-ORG-169). Quando omitido, as inativas não
-            são devolvidas.
+            são devolvidas. Valor fora de `StatusFilter`, inclusive `implementation`, ou o
+            parâmetro repetido retornam `VALIDATION_ERROR` (ADR-011 e ADR-048).
           schema:
             $ref: '#/components/schemas/StatusFilter'
         - name: search
@@ -3420,6 +3424,98 @@ paths:
         '503':
           $ref: '#/components/responses/PermissionResolutionUnavailable'
 
+  /structure-tree:
+    get:
+      tags: [Interno]
+      summary: Consultar a estrutura ativa (propriedades, setores e cargos)
+      operationId: getActiveStructureTree
+      security:
+        - serviceToken: []
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-consumidor: [usuarios]
+      x-sura-permissao: >-
+        Não exige permissão nem credencial de usuário: o chamador é o Serviço de Usuários,
+        que corta a árvore pelo escopo e pelas travas de quem consulta antes de devolvê-la
+        em `getUserFilterOptions`, `getInvitationOptions` e `getUserTransferOptions` do
+        contrato de Usuários (SPEC-019). A autenticação do serviço chamador segue o
+        ADR-031: token de serviço em `Authorization`, aceito só para os serviços de
+        `x-sura-consumidor`.
+        Pelo ADR-031, a rota nunca é exposta no gateway de API.
+      description: |
+        **Consumo interno.** Chamada apenas pelo Serviço de Usuários, para montar as opções
+        de propriedade, setor e cargo numa única chamada entre serviços, sem consultar
+        propriedade, setor e cargo um a um (SPEC-019, FR-010; ADR-001). Os clientes usam
+        as listagens deste contrato.
+
+        **Resposta.** A estrutura ativa inteira, em quatro listas, sem paginação:
+        `properties` (propriedades ativas), `propertyTypeSectors` (os setores ativos de
+        cada tipo de propriedade, ADR-017), `sectors` (setores ativos, com os cargos ativos
+        da lista de cada um) e `jobTitles` (cargos ativos, com o cargo superior, para o
+        Serviço de Usuários aplicar a hierarquia do ADR-030). Os registros inativos não
+        entram (`RN-ORG-167`). Cada lista vem em ordem alfabética pelo nome; os
+        identificadores de `sectorIds` e `jobTitleIds` seguem a ordem do nome. O cargo
+        superior inativo ou ausente vem como `null`: o cargo fica no topo para a
+        hierarquia. Somente leitura, sem efeito colateral e idempotente.
+
+        **Consulta.** Não aceita parâmetros: parâmetro desconhecido retorna
+        `VALIDATION_ERROR` (ADR-011).
+      responses:
+        '200':
+          description: Estrutura ativa.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/ActiveStructureTree'
+              example:
+                success: true
+                data:
+                  properties:
+                    - id: property-1
+                      name: Hotel Batel
+                      type: hotel
+                  propertyTypeSectors:
+                    - type: hotel
+                      sectorIds: [sector-housekeeping, sector-reception]
+                    - type: headquarters
+                      sectorIds: [sector-finance]
+                  sectors:
+                    - id: sector-finance
+                      name: Financeiro
+                      jobTitleIds: []
+                    - id: sector-housekeeping
+                      name: Governança
+                      jobTitleIds: [job-title-housekeeper]
+                    - id: sector-reception
+                      name: Recepção
+                      jobTitleIds: [job-title-receptionist, job-title-reception-manager]
+                  jobTitles:
+                    - id: job-title-housekeeper
+                      name: Camareira
+                      parentJobTitleId: job-title-hotel-manager
+                    - id: job-title-hotel-manager
+                      name: Gerente de hotel
+                      parentJobTitleId: null
+                    - id: job-title-reception-manager
+                      name: Gerente de recepção
+                      parentJobTitleId: job-title-hotel-manager
+                    - id: job-title-receptionist
+                      name: Recepcionista
+                      parentJobTitleId: job-title-reception-manager
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
+
 components:
 
   securitySchemes:
@@ -4362,6 +4458,94 @@ components:
           example: Recepcionista
         status:
           $ref: '#/components/schemas/JobTitleStatus'
+
+    ActiveStructureTree:
+      type: object
+      description: |
+        Estrutura ativa devolvida por `getActiveStructureTree` ao Serviço de Usuários
+        (SPEC-019). Só registros ativos; cada lista em ordem alfabética pelo nome.
+      required: [properties, propertyTypeSectors, sectors, jobTitles]
+      additionalProperties: false
+      properties:
+        properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActiveStructureProperty'
+        propertyTypeSectors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActiveStructurePropertyType'
+        sectors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActiveStructureSector'
+        jobTitles:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActiveStructureJobTitle'
+
+    ActiveStructureProperty:
+      type: object
+      required: [id, name, type]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: property-1
+        name:
+          type: string
+          example: Hotel Batel
+        type:
+          $ref: '#/components/schemas/PropertyType'
+
+    ActiveStructurePropertyType:
+      type: object
+      description: Setores ativos vinculados ao tipo de propriedade (ADR-017).
+      required: [type, sectorIds]
+      additionalProperties: false
+      properties:
+        type:
+          $ref: '#/components/schemas/PropertyType'
+        sectorIds:
+          type: array
+          items:
+            type: string
+          example: [sector-housekeeping, sector-reception]
+
+    ActiveStructureSector:
+      type: object
+      description: Setor ativo, com os cargos ativos da lista dele.
+      required: [id, name, jobTitleIds]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: sector-reception
+        name:
+          type: string
+          example: Recepção
+        jobTitleIds:
+          type: array
+          items:
+            type: string
+          example: [job-title-receptionist]
+
+    ActiveStructureJobTitle:
+      type: object
+      description: Cargo ativo, com o cargo superior ativo; `null` no topo da árvore de cargos.
+      required: [id, name, parentJobTitleId]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: job-title-receptionist
+        name:
+          type: string
+          example: Recepcionista
+        parentJobTitleId:
+          type: string
+          nullable: true
+          example: job-title-reception-manager
 
     JobTitleInput:
       type: object
