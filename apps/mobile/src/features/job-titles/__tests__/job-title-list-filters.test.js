@@ -22,10 +22,10 @@ describe("filtro da lista de cargos", () => {
   it("chip só com Ativas ou Inativas; \"Todas\" não é filtro ativo", () => {
     expect(buildJobTitleFilterChips({ status: "all" })).toEqual([]);
     expect(buildJobTitleFilterChips({ status: "active" })).toEqual([
-      { key: "status", label: "Situação: Ativas" },
+      { key: "status", label: "Ativas" },
     ]);
     expect(buildJobTitleFilterChips({ status: "inactive" })).toEqual([
-      { key: "status", label: "Situação: Inativas" },
+      { key: "status", label: "Inativas" },
     ]);
     expect(hasActiveJobTitleListFilters(JOB_TITLE_LIST_DEFAULT_FILTERS)).toBe(false);
     expect(hasActiveJobTitleListFilters({ status: "inactive" })).toBe(true);

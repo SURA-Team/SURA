@@ -271,7 +271,7 @@ export default function JobTitlesScreen() {
             onPress: permissionsFailed ? reloadPermissions : loadList,
           }}
           description="Verifique sua conexão e tente novamente."
-          icon="alert-circle"
+          icon="alert-triangle"
           title="Não foi possível carregar os cargos"
           tone={STATE_CARD_TONES.WARNING}
         />
@@ -287,15 +287,11 @@ export default function JobTitlesScreen() {
         <StateCard
           action={
             canCreate
-              ? {
-                  label: "Adicionar cargo",
-                  onPress: () => router.push("/job-titles/new"),
-                  primary: true,
-                }
+              ? { label: "Adicionar cargo", onPress: () => router.push("/job-titles/new") }
               : undefined
           }
-          description="Cadastre o primeiro cargo para começar a organizar a estrutura da rede."
-          icon="sector"
+          description="Cadastre o primeiro cargo para usá-lo nos setores e nos convites."
+          icon="user"
           title="Nenhum cargo cadastrado ainda"
         />
       );
@@ -307,10 +303,10 @@ export default function JobTitlesScreen() {
           action={{ label: "Limpar busca", onPress: handleClearSearch }}
           description={
             debouncedSearch
-              ? `Não encontramos cargos para “${debouncedSearch}”. Revise a busca ou limpe os filtros.`
+              ? `Não encontramos cargos com "${debouncedSearch}".`
               : "Não encontramos cargos com esses filtros. Revise a busca ou limpe os filtros."
           }
-          icon="search-minus"
+          icon="search"
           title="Nenhum cargo encontrado"
         />
       );
@@ -348,14 +344,23 @@ export default function JobTitlesScreen() {
           {/* CARG 07.11: o aviso fica abaixo do botão, e só a próxima página é
               pedida de novo. */}
           {loadMoreFailed && !isOffline ? (
-            <View accessibilityLiveRegion="polite" style={styles.loadMoreFailed}>
-              <Text style={styles.loadMoreFailedText}>{LOAD_MORE_FAILED_MESSAGE}</Text>
-              <Button
-                buttonStyle={BUTTON_STYLES.CLEAR}
-                label="Tentar novamente"
-                onPress={handleLoadMore}
-                size={BUTTON_SIZES.SMALL}
-              />
+            <View
+              accessibilityLiveRegion="polite"
+              accessibilityRole="alert"
+              style={styles.loadMoreFailed}
+            >
+              <Icon color={colors.status.danger} name="alert-circle" size={18} />
+              <View style={styles.loadMoreFailedTexts}>
+                <Text style={styles.loadMoreFailedText}>{LOAD_MORE_FAILED_MESSAGE}</Text>
+                <Button
+                  buttonStyle={BUTTON_STYLES.CLEAR}
+                  label="Tentar novamente"
+                  onPress={handleLoadMore}
+                  size={BUTTON_SIZES.SMALL}
+                  style={styles.loadMoreRetry}
+                  textStyle={styles.loadMoreRetryText}
+                />
+              </View>
             </View>
           ) : null}
         </View>
@@ -370,8 +375,10 @@ export default function JobTitlesScreen() {
         extraBottomInset={24}
         showsVerticalScrollIndicator={false}
       >
+        {/* CARG 07.13: a faixa de sem conexão fica no topo, acima do título. */}
+        {isOffline && !isForbidden ? <JobTitleOfflineBanner onRetry={loadList} /> : null}
         <PageHeading
-          subtitle="Gerencie cargos e vínculos com setores."
+          subtitle="Todos os cargos da rede. Cada setor escolhe seus cargos em Vínculos."
           title="Cargos"
         />
 
@@ -388,6 +395,7 @@ export default function JobTitlesScreen() {
             <SearchFilterBar
               // Estado "Filtrada" da história 1: "Filtros (N)" com filtro aplicado.
               filterLabel={activeFilterCount > 0 ? `Filtros (${activeFilterCount})` : "Filtros"}
+              fitFilterLabel
               filtersVisible={filtersVisible}
               onChangeText={setSearch}
               onFilterPress={() => setFiltersVisible((visible) => !visible)}
@@ -419,8 +427,12 @@ export default function JobTitlesScreen() {
                 applyFilters({ ...appliedFilters, [key]: JOB_TITLE_LIST_DEFAULT_FILTERS[key] })
               }
             />
-            {isOffline ? <JobTitleOfflineBanner onRetry={loadList} /> : null}
             {/* CARG 01 e 01.8: o total e a ordem ficam acima da lista. */}
+            {hasList && !filtersVisible ? (
+              <Text accessibilityRole="header" style={styles.sectionTitle}>
+                Cargos cadastrados
+              </Text>
+            ) : null}
             {hasList && !filtersVisible ? (
               <View style={styles.listHeader}>
                 <Text style={styles.listTotal}>{formatJobTitleTotal(totalItems)}</Text>
@@ -450,7 +462,7 @@ export default function JobTitlesScreen() {
                   >
                     <Icon
                       color={colors.brand.primary}
-                      name={sort.sortOrder === "asc" ? "arrow-up" : "arrow-down"}
+                      name={sort.sortOrder === "asc" ? "sort-up" : "sort-down"}
                       size={16}
                     />
                   </Pressable>
@@ -525,12 +537,39 @@ const styles = StyleSheet.create({
   addButton: { width: "100%", maxWidth: 720, alignSelf: "center", borderRadius: 12 },
   addButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },
   loadMore: { gap: 12 },
-  loadMoreFailed: { alignItems: "center", gap: 4 },
+  sectionTitle: {
+    ...fontVariants.inter.bold,
+    fontSize: 16,
+    lineHeight: 22,
+    color: colors.palette.grey[900],
+    marginBottom: -4,
+  },
+  // CARG 07.11: caixa de erro com o ícone, o texto e "Tentar novamente" dentro.
+  loadMoreFailed: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    padding: 12,
+    borderRadius: 10,
+    backgroundColor: colors.status.dangerBackground,
+  },
+  loadMoreFailedTexts: { flex: 1, gap: 4 },
   loadMoreFailedText: {
     ...typography.body,
     ...fontVariants.inter.regular,
-    textAlign: "center",
     color: colors.wireframe.errorText,
+  },
+  loadMoreRetry: {
+    alignSelf: "flex-start",
+    minHeight: 0,
+    paddingHorizontal: 0,
+    paddingVertical: 2,
+  },
+  loadMoreRetryText: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 14,
+    lineHeight: 18,
+    color: colors.brand.primary,
   },
   loadedSummary: {
     ...typography.body,
@@ -538,10 +577,12 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: colors.palette.grey[600],
   },
+  // CARG 07.01 e 07.11: contorno roxo sobre fundo branco.
   loadMoreButton: {
-    borderRadius: 8,
-    borderColor: colors.palette.primary[50],
-    backgroundColor: colors.palette.primary[50],
+    borderRadius: 10,
+    borderWidth: 1.25,
+    borderColor: colors.brand.primary,
+    backgroundColor: colors.surface.default,
   },
   loadMoreButtonText: {
     ...fontVariants.inter.semiBold,

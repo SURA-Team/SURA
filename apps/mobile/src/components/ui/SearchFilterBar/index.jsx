@@ -19,6 +19,8 @@ export default function SearchFilterBar({
   filterAccessibilityLabel = "Exibir filtros",
   filtersVisible = false,
   onFilterPress,
+  // Quem mostra "Filtros (N)" deixa o botão crescer com o texto (CARG 07.05).
+  fitFilterLabel = false,
   style,
 }) {
   return (
@@ -42,7 +44,7 @@ export default function SearchFilterBar({
         label={filterLabel}
         onPress={onFilterPress}
         size={BUTTON_SIZES.LARGE}
-        style={styles.filterButton}
+        style={[styles.filterButton, fitFilterLabel && styles.filterButtonFit]}
         textStyle={styles.filterButtonText}
       />
     </View>
@@ -61,6 +63,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.25,
     borderRadius: 8,
   },
+  filterButtonFit: { width: undefined, minWidth: 92, flexShrink: 0 },
   filterButtonText: {
     ...typography.p,
     ...fontVariants.inter.semiBold,

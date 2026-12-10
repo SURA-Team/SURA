@@ -31,7 +31,8 @@ export function buildJobTitleFilterChips(filters) {
   if (!hasActiveJobTitleListFilters(filters)) return [];
 
   const option = JOB_TITLE_STATUS_FIELD.options.find((item) => item.value === filters.status);
-  return [{ key: "status", label: `Situação: ${option?.label ?? filters.status}` }];
+  // CARG 07.05: o chip mostra só a situação escolhida ("Inativas").
+  return [{ key: "status", label: option?.label ?? filters.status }];
 }
 
 /** "Ver N cargos" no painel; sem o total, como na falha, "Ver cargos". */

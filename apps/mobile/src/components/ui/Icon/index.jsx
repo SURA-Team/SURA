@@ -723,6 +723,52 @@ const icons = {
       </>
     ),
   },
+  // Pessoa: item da lista de cargos e estado vazio (CARG 07.01 e 07.08).
+  user: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={8.5} r={3.6} stroke={color} strokeWidth={1.6} />
+        <Path d="M5 19.5C5 15.91 8.13 13.5 12 13.5C15.87 13.5 19 15.91 19 19.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+      </>
+    ),
+  },
+  // Triângulo de alerta: erro de carregamento (CARG 07.10 e 07.33).
+  "alert-triangle": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Path d="M10.27 4.5L3.2 17.25C2.43 18.58 3.39 20.25 4.93 20.25H19.07C20.61 20.25 21.57 18.58 20.8 17.25L13.73 4.5C12.96 3.17 11.04 3.17 10.27 4.5Z" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
+        <Path d="M12 9.5V13.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+        <Circle cx={12} cy={16.5} r={1} fill={color} />
+      </>
+    ),
+  },
+  // Wi-fi cortado: faixa de sem conexão (CARG 07.13, 07.26, 07.34 e 07.42).
+  "wifi-off": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Path d="M2.5 8.8C4.2 7.3 6.2 6.2 8.4 5.7M12 5.5C15.6 5.5 19 6.85 21.5 8.8" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+        <Path d="M5.6 12.2C6.9 11.1 8.4 10.4 10 10.05M14.6 10.3C16 10.75 17.3 11.4 18.4 12.2" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+        <Path d="M8.9 15.4C9.8 14.75 10.85 14.4 12 14.4C13.15 14.4 14.2 14.75 15.1 15.4" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+        <Circle cx={12} cy={18.8} r={1.1} fill={color} />
+        <Path d="M3.5 3.5L20.5 20.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+      </>
+    ),
+  },
+  // Setas em círculo: algo mudou e a tela pode ser atualizada (CARG 07.41).
+  refresh: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Path d="M19.5 12C19.5 16.14 16.14 19.5 12 19.5C9.2 19.5 6.76 17.96 5.47 15.69" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+        <Path d="M4.5 12C4.5 7.86 7.86 4.5 12 4.5C14.8 4.5 17.24 6.04 18.53 8.31" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+        <Path d="M18.9 4.6V8.6H14.9" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M5.1 19.4V15.4H9.1" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    ),
+  },
 };
 
 export const iconNames = Object.keys(icons);
