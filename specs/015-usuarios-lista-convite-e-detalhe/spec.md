@@ -56,7 +56,7 @@ Frames da página SPEC 015 — USUÁRIOS — LISTA, CONVITE E DETALHE, seção M
 
 > **Frames únicos:** o USR 15.38 (detalhe do usuário inativo) e o USR 15.30 (e-mail de usuário inativo no convite) são o frame único de cada tela, com o botão de reativar da SPEC-016 só para quem tem `users.users.reactivate` (DEC-072 q3).
 
-> **Divergência com o ADR-055:** o USR 15.37 mostra o e-mail como `ma***@redeandrade.com.br`, com dois caracteres antes de `***`; vale o formato do FR-026, com um caractere (`m***@redeandrade.com.br`), e a UX/UI ajusta o frame. O CPF (`***.456.789-**`) e o celular (`(41) *****-4321`) do frame já seguem o FR-026; o frame não mostra telefone fixo.
+> **Divergência resolvida (ADR-055):** o USR 15.37 mostrava o e-mail como `ma***@redeandrade.com.br`; o frame passou a mostrar `m***@redeandrade.com.br`, com um caractere, como no FR-026. O CPF (`***.456.789-**`) e o celular (`(41) *****-4321`) já seguiam o FR-026; o frame não mostra telefone fixo.
 
 > **Telas sem frame:** as recusas da inativação pelo único administrador (`USER_ADMIN_MINIMUM`) e pela trava de cargo seguem o padrão do bloqueio do USR 15.50, com **Entendi** e os textos do FR-028 (DEC-072 q2).
 
