@@ -19,15 +19,21 @@
 - [SPEC-024 — Envio e recebimento de mensagens em tempo real](../024-mensagens-em-tempo-real/spec.md): a conexão em tempo real, que é o que define se a pessoa está online.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seção 4.8: 70,8% pedem restrição de acesso a informações de contato; a presença é informação sobre a pessoa e segue o mesmo cuidado.
 
+## Dependências entre specs
+
+Dependências declaradas neste `spec.md` com specs que ainda não têm merge na `dev`:
+
+- SPEC-024 — Envio e recebimento de mensagens em tempo real: a conexão em tempo real, que define se a pessoa está online; nas telas da conversa, o envio e os balões (confirmar na trilha de specs).
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 027 — INDICADORES DE PRESENÇA, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4605)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
 
-| Tela | Frames | Estados que se aplicam |
-| --- | --- | --- |
-| Conversa 1 pra 1 | [CHAT 27.01 · Colega online](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-4645), [CHAT 27.02 · Colega ausente](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-4741) | Preenchido (online, ausente) |
-| Busca e detalhes | [CHAT 27.03 · Busca de colegas, presença em cada resultado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-4774), [CHAT 27.04 · Detalhe do grupo, presença por participante](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-4878), [CHAT 27.05 · Detalhe do canal, sem indicador de presença](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-4989) | Preenchido, sem indicador (canal e perfil restrito) |
-| Sem indicador | [CHAT 27.06 · Colega inativado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-5128), [CHAT 27.07 · Sem conexão, presença não é mostrada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-5224) | Sem permissão (inativado), offline |
+| Tela | Frames | Estados que se aplicam | Depende de |
+| --- | --- | --- | --- |
+| Conversa 1 pra 1 | [CHAT 27.01 · Colega online](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-4645), [CHAT 27.02 · Colega ausente](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-4741) | Preenchido (online, ausente) | SPEC-024 (confirmar na trilha) |
+| Busca e detalhes | [CHAT 27.03 · Busca de colegas, presença em cada resultado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-4774), [CHAT 27.04 · Detalhe do grupo, presença por participante](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-4878), [CHAT 27.05 · Detalhe do canal, sem indicador de presença](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-4989) | Preenchido, sem indicador (canal e perfil restrito) | SPEC-024 (confirmar na trilha) |
+| Sem indicador | [CHAT 27.06 · Colega inativado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-5128), [CHAT 27.07 · Sem conexão, presença não é mostrada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2897-5224) | Sem permissão (inativado), offline | SPEC-024 (confirmar na trilha) |
 
 Componentes do Design System: Avatar. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
 
