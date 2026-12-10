@@ -16,7 +16,8 @@ Nenhuma tabela desta spec aponta para `messages`: o expurgo de 5 anos do ADR-059
 | `device_key` | texto (64), único | SHA-256 em hexadecimal do `deviceIdentifier` do ADR-005; o valor bruto nunca é gravado |
 | `user_id` | texto (64) | Colaborador autenticado no registro |
 | `platform` | texto (8) | `android` ou `ios` (`CHECK`) |
-| `push_token` | texto, único | Token nativo do FCM ou do APNs. Dado pessoal: só aqui, sem histórico, nunca em log completo |
+| `push_token` | texto | Token nativo do FCM ou do APNs, até 4.096 caracteres (`PushDeviceInput.pushToken`). Dado pessoal: só aqui, sem histórico, nunca em log completo |
+| `push_token_hash` | texto (64), único | SHA-256 em hexadecimal do `push_token`. A unicidade fica no resumo porque o índice B-tree do PostgreSQL não aceita chave acima de cerca de 2.700 bytes; também é o resumo usado nos logs (8 primeiros caracteres) |
 | `registered_at` | timestamptz | Primeiro registro deste aparelho para este usuário |
 | `renewed_at` | timestamptz | Última chamada de `registerPushDevice` |
 | `expires_at` | timestamptz | `renewed_at` + 7 dias |
@@ -25,7 +26,7 @@ Nenhuma tabela desta spec aponta para `messages`: o expurgo de 5 anos do ADR-059
 
 **Gravação (`registerPushDevice`)**, numa transação:
 
-1. apaga a linha com o mesmo `push_token` e `device_key` diferente (o token mudou de aparelho);
+1. apaga a linha com o mesmo `push_token_hash` e `device_key` diferente (o token mudou de aparelho);
 2. `INSERT … ON CONFLICT (device_key) DO UPDATE` com o `user_id`, a plataforma, o token, `renewed_at` e `expires_at` novos; `registered_at` só muda quando o `user_id` muda (outra pessoa no mesmo aparelho).
 
 ### Ciclo de vida

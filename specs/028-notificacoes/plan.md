@@ -255,6 +255,9 @@ Para a PO, sem mudar o plano:
 6. **História 1, cenário 4:** deixar claro que o número da aba Solicitações é a quantidade de solicitações (`pendingCount` da SPEC-023), e não de mensagens.
 7. **Casos de borda:** o agrupamento por conversa substitui o push anterior pelo "N novas mensagens" (CHAT 28.03); registrar que menção e @todos não são substituídos.
 8. **SC-002:** "verificado nos testes de contrato" vale para os dados que o servidor manda ao FCM e ao APNs ([contracts/README.md](contracts/README.md#formato-do-push-enviado-ao-fcm-e-ao-apns-não-é-contrato-do-sura)).
+9. **Premissa "A leitura que zera o contador é a da SPEC-025":** a marca de leitura que zera o contador é o `markConversationRead` da SPEC-024; a SPEC-025 só mostra o recibo de leitura a quem enviou. Trocar a referência para a SPEC-024.
+10. **Caso de borda "Mensagem apagada antes de o push ser exibido":** depende da exclusão da SPEC-031; esta spec não tem teste para ele. Citar a SPEC-031 no caso de borda.
+11. **SC-001:** dizer de onde se conta o tempo (gravação da mensagem no servidor) e que a medida no celular depende das contas do FCM e do APNs (`PENDENTE`).
 
 ## Acompanhamento de complexidade
 

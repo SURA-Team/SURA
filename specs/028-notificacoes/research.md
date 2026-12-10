@@ -54,7 +54,7 @@ Fontes: [ADR-060 — Push do aplicativo por FCM e APNs](../../docs/02-arquitetur
 
 - **Decisão (D3; ADR-060, itens 4 e 5):** tabela `push_devices` no `sura_chat`, com operações `registerPushDevice` (`PUT /chat/push-device`) e `removePushDevice` (`POST /chat/push-device/remove`).
   - O aplicativo envia o mesmo `deviceIdentifier` do login (ADR-005), a plataforma e o token nativo de push. O serviço guarda o SHA-256 do `deviceIdentifier` (`device_key`), não o valor.
-  - Um registro por `device_key` e um por `push_token`: o novo registro do mesmo aparelho substitui o anterior, inclusive de outra pessoa (ADR-060, item 5), e o mesmo token vindo de outro aparelho apaga o registro antigo.
+  - Um registro por `device_key` e um por token de push (pela unicidade do SHA-256 do token, `push_token_hash`, porque o token pode passar do limite do índice do PostgreSQL): o novo registro do mesmo aparelho substitui o anterior, inclusive de outra pessoa (ADR-060, item 5), e o mesmo token vindo de outro aparelho apaga o registro antigo.
   - `expires_at` = última chamada + 7 dias. O aplicativo chama depois do login, a cada abertura e na troca do token; o envio ignora registro vencido.
   - O registro exige colaborador ativo no Chat (409 `CONVERSATION_ACTION_NOT_ALLOWED`, como `createRealtimeTicket`).
   - A remoção só apaga o registro do próprio colaborador e responde 204 sempre, sem revelar se existe.
