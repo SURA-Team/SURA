@@ -446,7 +446,7 @@ Pontos desta spec que tocam a SPEC-001. São só acréscimos, sem mudar o que el
 
 ## Análise (`/speckit-analyze`, 2026-12-10)
 
-Sem violação de MUST da constituição em aberto. Resolvido no `tasks.md` e neste plano:
+Sem violação de MUST da constituição em aberto. Resolvido no `tasks.md` e neste plano na primeira análise:
 
 - testes de integração do `org-api` e do `users-api` para as consultas novas e a migração de `includedInAdmin` (princípio VI);
 - propagação da correlação nos clientes novos (princípio V);
@@ -454,7 +454,19 @@ Sem violação de MUST da constituição em aberto. Resolvido no `tasks.md` e ne
 - casos de borda do `spec.md` sem teste (unidade sem responsável, concessão de quem deixou de ser responsável, pessoa que sai da unidade, arquivo em verificação dentro da pasta);
 - a dependência E6: tudo o que usa o banco do `files-api` espera o código da SPEC-001 nesta branch, porque a migração encadeia na `20261209_spec001b`.
 
-Ficam para a PO, no `spec.md`, os ajustes AJ-01 a AJ-12 listados no `tasks.md` e as inconsistências de texto apontadas no relatório da análise (FR-014 sem cenário de aceite, o "Já decidido" que diz que quem tem `files.files.create` cria pastas, a nota "Frame sem requisito" já resolvida pela `DEC-066` q2, o esclarecimento que diz que os frames de acesso individual e de emergência não existem e a FR-016 sem a renomeação e com a categoria de auditoria já decidida no ADR-054, item 10).
+**Reconferência de 2026-12-10**, depois dos commits `33cd5850` e `fb3471e5` da PO (`DEC-080`, `DEC-081`, FR-016 e frames novos):
+
+- os 23 FR e os 6 SC têm tarefa; os 32 cenários de aceite (12 da História 1, 7 da 2, 4 da 3, 2 da 4, 5 da 5 e 2 da 6) têm teste automatizado na matriz de cobertura do `tasks.md`, inclusive os novos US1-c10 a US1-c12 e US2-c7;
+- cada história com tela tem a sua conferência com o Figma (T054, T073, T083, T089, T098, T102 e T109), e o ARQ 02.49 entrou na T054;
+- os rótulos provisórios (AJ-01 a AJ-12, US1-A a US1-G, US2-A e US2-B) saíram das tarefas, e a E5 foi cumprida pelo ARQ 02.49;
+- a auditoria ficou numa tabela só ([Auditoria e histórico](#auditoria-e-histórico-adr-054-item-10)), conferida contra o ADR-054, item 10, o ADR-008 e o ADR-029; o registro da troca de modo do arquivo virou a decisão M4, e o `data-model.md` deixou de supor item de histórico para a concessão individual.
+
+Ficam para a PO, no `spec.md`, só ajustes de texto, sem efeito nas tarefas:
+
+- o link do ADR-003 em "Referências do acervo" aponta para o nome antigo do arquivo (`ADR-003-armazenamento-de-arquivos-no-amazon-s3.md`); o atual é `ADR-003-armazenamento-de-arquivos-em-buckets-privados.md`;
+- o "Teste independente" da História 1 diz "um cria uma pasta"; pela `DEC-080` q2, é "o responsável de uma unidade cria uma pasta";
+- a nota "A desenhar" cita o ARQ 02.49, que já existe; a frase pode sair da nota, que fica só com a contagem de pessoas e o ponto de partida do envio (FR-021);
+- a coluna de estados da tela "Pastas e subpastas" não cita o estado do ARQ 02.49 (subpasta sem acesso à pasta-mãe).
 
 ## Acompanhamento de complexidade
 
