@@ -18,15 +18,21 @@
 - [Constituição do SURA](../../.specify/memory/constitution.md), princípio IV: a prévia exige que o SURA acesse endereços externos, o que é assunto de segurança e de mão única.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seção 4.9: 64,6% pedem linguagem simples; a formatação ajuda a organizar recados longos.
 
+## Dependências entre specs
+
+Dependências declaradas neste `spec.md` com specs que ainda não têm merge na `dev`:
+
+- SPEC-024 — Envio e recebimento de mensagens em tempo real: a mensagem de texto que recebe a formatação e a prévia de link, e o envio que as leva aos participantes (confirmar na trilha de specs).
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 032 — FORMATAÇÃO E PRÉVIA DE LINKS, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4620)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
 
-| Tela | Frames | Estados que se aplicam |
-| --- | --- | --- |
-| Formatação | [CHAT 32.01 · Os seis formatos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-4667), [CHAT 32.02 · Botões de formatação com texto selecionado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-4803), [CHAT 32.03 · Marcação digitada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-4897), [CHAT 32.04 · Lista de conversas sem símbolos de marcação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-4930) | Inicial, preenchido |
-| Prévia de link | [CHAT 32.05 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5060), [CHAT 32.06 · Antes do envio, com opção de remover](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5157), [CHAT 32.07 · Enviada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5260), [CHAT 32.08 · Falhou (só o link)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5354) | Carregamento, confirmação (remover a prévia), preenchido, erro (só o link, sem impedir o envio) |
-| Sem conexão | [CHAT 32.09 · Formatação normal, prévia não buscada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5456) | Offline (a formatação aparece; a prévia não é buscada) |
+| Tela | Frames | Estados que se aplicam | Depende de |
+| --- | --- | --- | --- |
+| Formatação | [CHAT 32.01 · Os seis formatos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-4667), [CHAT 32.02 · Botões de formatação com texto selecionado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-4803), [CHAT 32.03 · Marcação digitada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-4897), [CHAT 32.04 · Lista de conversas sem símbolos de marcação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-4930) | Inicial, preenchido | SPEC-024 (confirmar na trilha) |
+| Prévia de link | [CHAT 32.05 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5060), [CHAT 32.06 · Antes do envio, com opção de remover](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5157), [CHAT 32.07 · Enviada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5260), [CHAT 32.08 · Falhou (só o link)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5354) | Carregamento, confirmação (remover a prévia), preenchido, erro (só o link, sem impedir o envio) | SPEC-024 (confirmar na trilha) |
+| Sem conexão | [CHAT 32.09 · Formatação normal, prévia não buscada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2903-5456) | Offline (a formatação aparece; a prévia não é buscada) | SPEC-024 (confirmar na trilha) |
 
 Componentes do Design System: Avatar. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Linha de conversa`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
 
