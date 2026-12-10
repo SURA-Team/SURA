@@ -54,7 +54,7 @@ createFile ──► quarantined (aguardando envio)
 released/quarantined ── rotina de órfãos ──► removed
 ```
 
-- **Rotina de órfãos (D1):** remove `propertyPhoto`, `profilePhoto` e `chatAttachment` sem vínculo há mais de 24 horas, como hoje; na biblioteca (`general`), remove só o registro `quarantined` sem verificação pedida há mais de 24 horas (conteúdo nunca recebido). A regra está na revisão de 2026-12-09 do ADR-015.
+- **Rotina de órfãos (D1):** remove `propertyPhoto`, `profilePhoto` e `chatAttachment` sem vínculo há mais de 24 horas, como hoje; na biblioteca (`general`), remove só o registro `quarantined` sem verificação pedida e com `uploaded_at` (criação do registro) há mais de 24 horas (conteúdo nunca recebido). A regra está na revisão de 2026-12-09 do ADR-015.
 - **Motivo da remoção:** só no registro interno (`RejectionReason`), com os valores novos `document_not_allowed` e `audio_not_allowed` ([pesquisa, R5](research.md#r5-validação-própria-de-documento-e-de-áudio-adr-053-item-3)). Nunca vai ao cliente (FR-012).
 
 ## Vínculo (`file_links`)

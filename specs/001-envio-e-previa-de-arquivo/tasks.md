@@ -15,15 +15,15 @@ description: "Lista de tarefas da SPEC-001 — Envio e pré-visualização de ar
 
 **Organização**: as tarefas são agrupadas por história de usuário, para que cada história possa ser implementada e testada de forma independente.
 
-**Ajustes do spec.md já decididos**: as tarefas seguem o spec.md com os ajustes abaixo. A PO os aplicou no commit `675b5e15` (2026-12-09), depois da geração desta lista; os rótulos provisórios foram trocados pelos dela: o limite de 10 é o **cenário 10 da História 1** (US1-c10), e o lote é o **FR-022**, sem cenário próprio no `spec.md` (brecha para a PO; o teste segue como US5-c3).
+**Decisões que o spec.md já traz**: a PO aplicou as decisões nos commits `675b5e15` (2026-12-09), `66acb98c`, `e6cdbd7f` e `23f04787` (2026-12-10). Os rótulos desta lista são os números definitivos do `spec.md`; não há rótulo provisório.
 
-- `DEC-065`: FR-011 e ARQ 01.19 sem promessa de aviso; a História 6 e o FR-021 saem (nenhuma tarefa para eles); nada de "baixar"; FR e cenário novos para as URLs de leitura em lote (`getFileReadUrls`, `DEC-025` q2), aqui sob a US5 com o **FR-022**, o mesmo número que a PO usou ([plano, M2](plan.md#m2--rótulo-do-cenário-novo-das-urls-em-lote)); FR-004 e a premissa de documentos citam o ADR-053;
-- foto de perfil de outra pessoa entregue a qualquer pessoa autenticada em `getFileReadUrls` (D2 do plano, revisão de 2026-12-09 do ADR-049, item 3);
-- `DEC-079` q1: até 10 arquivos por envio; ao escolher mais de 10, aviso "Você pode enviar até 10 arquivos por vez", e ficam os 10 primeiros, num frame novo no padrão do ARQ 01.12 que a UX/UI ainda vai desenhar. No `spec.md`, é o cenário 10 da História 1 (US1-c10);
-- `DEC-079` q2: "Cancelar" volta sem pop-up e sem rascunho; o cenário 3 da História 3 e o ARQ 01.18 saem (nenhuma tarefa);
-- `DEC-079` q3: a tela de resultado (ARQ 01.19 a 01.22) mostra a situação enquanto está aberta; o texto do ARQ 01.19 diz que o arquivo aparece em "Ver arquivos" quando for liberado; a busca continua só com os liberados.
+- `DEC-065`: FR-011 e ARQ 01.19 sem promessa de aviso; a História 6 e o FR-021 saem (nenhuma tarefa para eles); nada de "baixar"; as URLs de leitura em lote (`getFileReadUrls`, `DEC-025` q2) são o **FR-022** e o **cenário 3 da História 5** (US5-c3); FR-004 e a premissa de documentos citam o ADR-053;
+- foto de perfil de outra pessoa entregue a qualquer pessoa autenticada em `getFileReadUrls` (FR-022 e US5-c3; D2 do plano, revisão de 2026-12-09 do ADR-049, item 3);
+- `DEC-079` q1: até 10 arquivos por envio; ao escolher mais de 10, ficam os 10 primeiros, com o aviso "Você pode enviar até 10 arquivos por vez" do **ARQ 01.34** (**cenário 10 da História 1**, US1-c10, e FR-003); o limite aparece escrito no ARQ 01.01, "Você pode escolher até 10 arquivos de uma vez" (FR-002);
+- `DEC-079` q2: "Cancelar" volta sem pop-up e sem rascunho (**FR-014** e **cenário 11 da História 1**, US1-c11); o cenário 3 da História 3 sai, e o "Continuar de onde parou?" do envio é o **ARQ 14.01, da SPEC-014**, que esta spec não mostra (nenhuma tarefa de tela para ele);
+- `DEC-079` q3: a tela de resultado (ARQ 01.19 a 01.22) mostra a situação enquanto está aberta; o texto do ARQ 01.19 diz que o arquivo aparece em "Ver arquivos" quando for liberado; a busca continua só com os liberados, também quando o colaborador fecha o aplicativo durante o envio ou a verificação (caso de borda).
 
-**Figma**: o MCP do Figma não estava disponível na geração desta lista. As tarefas de conferência abrem os frames pelos links da tabela "Telas e frames do Figma" do spec.md.
+**Figma**: o MCP do Figma não foi usado na geração desta lista. As tarefas de conferência abrem os frames pelos links da tabela "Telas e frames do Figma" do spec.md; o ARQ 14.01 está na página da SPEC-014 (WIREFRAME, `node-id=3179-41493`).
 
 Escreva em português do Brasil.
 
@@ -61,7 +61,7 @@ Escreva em português do Brasil.
 - [ ] T008 [P] Testes unitários da visibilidade por finalidade em `services/files-api/tests/unit/test_FileRecordVisibility.py`, pela tabela "Quem vê cada arquivo" do [modelo de dados](data-model.md#quem-vê-cada-arquivo-filerecordis_visible_to), inclusive a foto de perfil de outra pessoa só pelo lote (D2)
 - [ ] T009 [P] Testes unitários das permissões por finalidade e do catálogo em `services/files-api/tests/unit/test_FilePermissions.py` e `services/files-api/tests/unit/test_RegisterPermissionCatalog.py`: `files.chatAttachments.create` para `chatAttachment`, `files.files.create` para as demais (ADR-054, item 4)
 - [ ] T010 [P] Testes das migrações em `services/files-api/tests/unit/test_AlembicMigrations.py`: `20261209_spec001a` alarga `content_type` e cria `ix_files_uploaders`; `20261209_spec001b` troca para `propertyPhoto` só os `general` com vínculo `property`, e o `downgrade` volta a `general`
-- [ ] T011 [P] Testes da rotina de órfãos por finalidade em `services/files-api/tests/unit/test_OrphanFileCleanup.py` e `services/files-api/tests/unit/test_RemoveOrphanFilesJob.py`: `propertyPhoto`, `profilePhoto` e `chatAttachment` sem vínculo há mais de 24 h são removidos; `general` liberado nunca; `general` em quarentena sem `scan_requested_at` há mais de 24 h é removido (D1, revisão de 2026-12-09 do ADR-015)
+- [ ] T011 [P] Testes da rotina de órfãos por finalidade em `services/files-api/tests/unit/test_OrphanFileCleanup.py` e `services/files-api/tests/unit/test_RemoveOrphanFilesJob.py`: `propertyPhoto`, `profilePhoto` e `chatAttachment` sem vínculo há mais de 24 h são removidos; `general` liberado nunca; `general` em quarentena, sem `scan_requested_at` e com `uploaded_at` (criação do registro) há mais de 24 h (conteúdo nunca recebido), é removido, e o criado há menos de 24 h não (D1, revisão de 2026-12-09 do ADR-015). Cobre o caso de borda do registro cujo conteúdo nunca chega
 
 ### Implementação da base
 
@@ -70,7 +70,7 @@ Escreva em português do Brasil.
 - [ ] T014 [P] Acrescentar `FILES_CHAT_ATTACHMENTS_CREATE` e a permissão exigida por finalidade em `services/files-api/src/files_api/domain/permissions.py` e o código novo em `services/files-api/src/files_api/register_permission_catalog.py`
 - [ ] T015 Criar a migração `services/files-api/alembic/versions/20261209_spec001a_tipos_e_responsaveis.py` e ajustar `services/files-api/src/files_api/infrastructure/database/models/file.py`, conforme [data-model.md](data-model.md), campo `Arquivo.content_type` (`VARCHAR(128)`) e índice `ix_files_uploaders`
 - [ ] T016 Criar a migração de dados `services/files-api/alembic/versions/20261209_spec001b_finalidade_foto_da_propriedade.py`, encadeada na `spec001a`, conforme [data-model.md](data-model.md), campo `Arquivo.purpose` (D1)
-- [ ] T017 Aplicar a regra por finalidade, conforme [data-model.md](data-model.md#situações-e-transições), campos `Arquivo.unlinked_at` e `Arquivo.scan_requested_at`, em `services/files-api/src/files_api/application/orphan_cleanup.py` e no filtro do repositório em `services/files-api/src/files_api/infrastructure/repositories/postgres_file_repository.py` e `in_memory_file_repository.py` (D1; depende de T012)
+- [ ] T017 Aplicar a regra por finalidade, conforme [data-model.md](data-model.md#situações-e-transições), campos `Arquivo.unlinked_at`, `Arquivo.scan_requested_at` e `Arquivo.uploaded_at` (a janela de 24 h do `general` em quarentena conta da criação do registro), em `services/files-api/src/files_api/application/orphan_cleanup.py` e no filtro do repositório em `services/files-api/src/files_api/infrastructure/repositories/postgres_file_repository.py` e `in_memory_file_repository.py` (D1; depende de T012)
 - [ ] T018 [P] Acrescentar `exists(key)` à porta `services/files-api/src/files_api/application/ports/object_storage.py`, a `services/files-api/src/files_api/infrastructure/storage/s3_object_storage.py` e a `services/files-api/tests/unit/storage_fakes.py`, com teste em `services/files-api/tests/unit/test_S3ObjectStorage.py`
 - [ ] T019 Atualizar os esquemas e literais em `services/files-api/src/files_api/api/schemas/file.py` e `services/files-api/src/files_api/api/routes/files.py`: `FilePurpose`, `FileContentType`, `ResourceType` com `chatMessage`, `sizeBytes` até 25 MB, `name` até 255 caracteres; e as respostas `UploadForbidden` (403), `FileUploadClosed` (409 `FILE_UPLOAD_CLOSED`) e `FileContentNotReceived` (409 `FILE_CONTENT_NOT_RECEIVED`) em `services/files-api/src/files_api/api/errors.py` e `services/files-api/src/files_api/application/errors.py` (ADR-019 revisado nesta branch)
 - [ ] T020 [P] Carregar as operações e os esquemas novos em `services/files-api/tests/contract/files_contract_support.py` e cobrir `chatMessage` em `linkFile` e `unlinkFile` em `services/files-api/tests/contract/test_file_links_contract.py`
@@ -99,8 +99,8 @@ Escreva em português do Brasil.
 - [ ] T028 [P] [US1] Teste de contrato de `completeFileUpload` em `services/files-api/tests/contract/test_complete_file_upload_contract.py`: 202 com o arquivo, 409 `FILE_CONTENT_NOT_RECEIVED` sem o objeto, 403 para quem não criou, 404, idempotência. Cobre US1-c7 no servidor
 - [ ] T029 [P] [US1] Testes unitários de `createFile` por finalidade em `services/files-api/tests/unit/test_FileServiceCreate.py` e de `completeFileUpload` em `services/files-api/tests/unit/test_UploadCompletion.py` (existência do objeto, só quem criou, log `file_upload_completed` com a correlação e sem o nome do arquivo)
 - [ ] T030 [P] [US1] Teste de integração do envio em `services/files-api/tests/integration/test_UploadCompletionIntegration.py`: `createFile` → `PUT` no armazenamento local com `Content-Type` e `sizeBytes` fixados → `completeFileUpload` com 202
-- [ ] T031 [P] [US1] Testes do modelo do envio em `apps/mobile/src/features/files/__tests__/file-models.test.js`: itens, situações, limite de 10 que mantém os 10 primeiros e sinaliza o excesso. Cobre US1-L no modelo
-- [ ] T032 [P] [US1] Testes de tela (RNTL) do envio em `apps/mobile/src/features/files/__tests__/file-upload-flow.test.js`, com o mock de cliente: US1-c1 (indicador das três etapas e "Etapa X de 3 · cerca de 1 min"), US1-c2 (ARQ 01.07), US1-c3 (ARQ 01.08 com nome e motivo), US1-c4 (ARQ 01.09 com nome e tamanho), US1-c5 (ARQ 01.10 e 01.11, a etapa não avança), US1-c6 (a Revisão mostra nome, tipo e tamanho de cada arquivo, ARQ 01.05 e 01.06, FR-007; no envio, porcentagem e "x de y MB", sem tempo restante, botão bloqueado), US1-c8 (ARQ 01.17 com o 403 do servidor) e US1-c9 (vários arquivos, cada um com nome, andamento e resultado, e a falha de um não desfaz os outros)
+- [ ] T031 [P] [US1] Testes do modelo do envio em `apps/mobile/src/features/files/__tests__/file-models.test.js`: itens, situações, limite de 10 que mantém os 10 primeiros, na ordem de escolha, e sinaliza o excesso, também quando a pessoa acrescenta arquivos a uma seleção já feita ([plano, M6](plan.md#m6--limite-de-10-contado-sobre-o-envio-inteiro)). Cobre US1-c10 no modelo
+- [ ] T032 [P] [US1] Testes de tela (RNTL) do envio em `apps/mobile/src/features/files/__tests__/file-upload-flow.test.js`, com o mock de cliente: US1-c1 (indicador das três etapas e "Etapa X de 3 · cerca de 1 min"), US1-c2 (ARQ 01.07), US1-c3 (ARQ 01.08 com nome e motivo), US1-c4 (ARQ 01.09 com nome e tamanho), US1-c5 (ARQ 01.10 e 01.11, a etapa não avança), US1-c6 (a Revisão mostra nome, tipo e tamanho de cada arquivo, ARQ 01.05 e 01.06, FR-007; no envio, porcentagem e "x de y MB", sem tempo restante, botão bloqueado), US1-c8 (ARQ 01.17 com o 403 do servidor), US1-c9 (vários arquivos, cada um com nome, andamento e resultado, e a falha de um não desfaz os outros) e US1-c11 (em cada uma das três etapas, "Cancelar" encerra o envio e volta sem pop-up de confirmação, sem gravar rascunho no aparelho e sem mostrar "Continuar de onde parou?" ao reabrir, FR-014)
 - [ ] T033 [P] [US1] Teste de tela (RNTL) do resultado em `apps/mobile/src/features/files/__tests__/file-upload-result.test.js`: US1-c7 (ARQ 01.19 com "Enviar outro arquivo" e "Ver arquivos", sem ação de abrir nem de baixar, sem promessa de aviso e com o texto de que o arquivo aparece em "Ver arquivos" quando for liberado, `DEC-065` q1 e `DEC-079` q3)
 - [ ] T034 [P] [US1] Teste do envio binário com progresso em `apps/mobile/src/services/__tests__/upload-binary.test.js`, com o `expo-file-system` e o `XMLHttpRequest` simulados: progresso em bytes, `Content-Type` igual ao declarado e falha no meio
 
@@ -111,12 +111,12 @@ Escreva em português do Brasil.
 - [ ] T037 [US1] Expor `GET /files/upload-policy` e `POST /files/{fileId}/upload-completion` em `services/files-api/src/files_api/api/routes/files.py`, com `services/files-api/src/files_api/api/presenters.py` e a injeção em `services/files-api/src/files_api/api/dependencies.py` (depende de T035 e T036)
 - [ ] T038 [P] [US1] Criar `apps/mobile/src/services/files/upload-binary.js` e `apps/mobile/src/services/files/upload-binary.web.js` com o envio por `PUT` e o progresso, pelo resultado de T006
 - [ ] T039 [US1] Reescrever `apps/mobile/src/features/files/file-upload-model.js` com os itens do envio (até 10), as situações e o encadeamento `createFile` → `PUT` → `completeFileUpload`, um arquivo por vez, conforme [data-model.md](data-model.md#aplicativo), modelo "Item do envio" ([pesquisa, R11](research.md#r11-vários-arquivos-e-falha-parcial-fr-003))
-- [ ] T040 [US1] Etapa Arquivo em `apps/mobile/src/features/files/components/FileSelectStep/index.jsx`: `expo-document-picker` com vários arquivos e os tipos da política, `expo-image-picker` com `selectionLimit` 10, formatos e tamanho máximo vindos de `getFileUploadPolicy`, erros ARQ 01.07, 01.08, 01.09 e 01.12 por arquivo
+- [ ] T040 [US1] Etapa Arquivo em `apps/mobile/src/features/files/components/FileSelectStep/index.jsx`: `expo-document-picker` com vários arquivos e os tipos da política, `expo-image-picker` com `selectionLimit` igual às vagas que restam até 10 (M6), formatos e tamanho máximo vindos de `getFileUploadPolicy`, erros ARQ 01.07, 01.08, 01.09 e 01.12 por arquivo
 - [ ] T041 [P] [US1] Etapas Detalhes e Revisão em `apps/mobile/src/features/files/components/FileDetailsStep/index.jsx` e `apps/mobile/src/features/files/components/FileReviewStep/index.jsx`: nome por arquivo, preenchido e editável, ARQ 01.10 e 01.11; nome, tipo e tamanho por arquivo (ARQ 01.03 a 01.06)
-- [ ] T042 [US1] Fluxo e andamento em `apps/mobile/src/features/files/components/FileUploadFlow/index.jsx`, `apps/mobile/src/features/files/components/FileUploadProgress/index.jsx` (novo) e `apps/mobile/src/app/files/upload.jsx`: Stepper "Etapa X de 3 · cerca de 1 min", barra de ação fixa, ARQ 01.13 e 01.14, ARQ 01.17 (depende de T038 a T041)
+- [ ] T042 [US1] Fluxo e andamento em `apps/mobile/src/features/files/components/FileUploadFlow/index.jsx`, `apps/mobile/src/features/files/components/FileUploadProgress/index.jsx` (novo) e `apps/mobile/src/app/files/upload.jsx`: Stepper "Etapa X de 3 · cerca de 1 min", barra de ação fixa, ARQ 01.13 e 01.14, ARQ 01.17; "Cancelar" encerra o envio e volta sem pop-up e sem rascunho, e o envio não guarda nada no aparelho nem mostra o "Continuar de onde parou?" (ARQ 14.01, da SPEC-014), retirando qualquer resto do pop-up de descarte (FR-014, US1-c11, `DEC-079` q2) (depende de T038 a T041)
 - [ ] T043 [US1] Estado "Enviado e em verificação" (ARQ 01.19) e resultado de vários arquivos (ARQ 01.22) em `apps/mobile/src/features/files/components/FileUploadResult/index.jsx`, com o texto da `DEC-079` q3
-- [ ] T044 [US1] Aviso de limite de arquivos em `apps/mobile/src/features/files/components/FileSelectStep/index.jsx` e `apps/mobile/src/features/files/components/FileUploadAlert/index.jsx`: "Você pode enviar até 10 arquivos por vez", mantendo os 10 primeiros, e o limite junto dos formatos no ARQ 01.01, com teste de tela em `apps/mobile/src/features/files/__tests__/file-upload-flow.test.js`. Cobre US1-L (depende de T040). **Bloqueada até o frame novo da UX/UI no padrão do ARQ 01.12 (`DEC-079` q1, D3)**
-- [ ] T045 [US1] Conferência com o Figma: abrir os frames ARQ 01.01 a 01.17 e 01.19 (e o frame do limite, quando existir) e conferir as telas prontas; registrar o resultado tela por tela na descrição do PR, e a divergência do frame com a regra como pedido à UX/UI (por exemplo, se o ARQ 01.19 ainda prometer aviso)
+- [ ] T044 [US1] Aviso de limite de arquivos (ARQ 01.34, no padrão do ARQ 01.12) em `apps/mobile/src/features/files/components/FileSelectStep/index.jsx` e `apps/mobile/src/features/files/components/FileUploadAlert/index.jsx`: "Você pode enviar até 10 arquivos por vez", mantendo os 10 primeiros, e o limite escrito junto dos formatos no ARQ 01.01, "Você pode escolher até 10 arquivos de uma vez" (FR-002), com teste de tela em `apps/mobile/src/features/files/__tests__/file-upload-flow.test.js`: 12 documentos escolhidos deixam os 10 primeiros e mostram o aviso; o texto do limite aparece na etapa Arquivo. Cobre US1-c10 (depende de T040)
+- [ ] T045 [US1] Conferência com o Figma: abrir os frames ARQ 01.01 a 01.17, 01.19 e 01.34 e conferir as telas prontas; registrar o resultado tela por tela na descrição do PR, e a divergência do frame com a regra como pedido à UX/UI (por exemplo, se o ARQ 01.19 ainda prometer aviso). Abrir também o ARQ 14.01, da SPEC-014 (WIREFRAME, `node-id=3179-41493`), só para o trecho que cabe a esta spec: a etapa Arquivo por baixo do aviso segue o ARQ 01.01, e o envio desta spec não mostra o aviso "Continuar de onde parou?" nem o selo "Rascunho salvo" (US1-c11, `DEC-079` q2); o aviso e o selo são conferidos pela SPEC-014
 
 **Ponto de verificação**: a história 1 funciona sozinha: o envio chega ao ARQ 01.19 com o serviço local e com o mock.
 
@@ -131,7 +131,7 @@ Escreva em português do Brasil.
 ### Testes da história de usuário 2 (ao menos um por cenário de aceite) ⚠️
 
 - [ ] T046 [P] [US2] Teste de integração da verificação imediata em `services/files-api/tests/integration/test_UploadCompletionIntegration.py`: com a rotina `files-quarantine` parada, `completeFileUpload` leva o arquivo a `released` com a varredura simulada `approve`. Cobre US2-c1
-- [ ] T047 [P] [US2] Testes unitários da verificação em `services/files-api/tests/unit/test_QuarantineVerification.py`: validador por família de tipo, cópia do conteúdo verificado para a chave própria, `reject` e validação recusada levam a `removed` com o `RejectionReason` só no registro interno, `no_response` e `unavailable` no prazo do ADR-023 levam a `removed` e nunca a `released`. Cobre US2-c2, US2-c3 e US2-c4 no servidor
+- [ ] T047 [P] [US2] Testes unitários da verificação em `services/files-api/tests/unit/test_QuarantineVerification.py`: validador por família de tipo, cópia do conteúdo verificado para a chave própria, `reject` e validação recusada levam a `removed` com o `RejectionReason` só no registro interno, `no_response` e `unavailable` no prazo do ADR-023 levam a `removed` e nunca a `released`; o conteúdo que não corresponde ao tipo declarado é recusado na verificação. Cobre US2-c2, US2-c3 e US2-c4 no servidor e o caso de borda do conteúdo diferente do tipo declarado
 - [ ] T048 [P] [US2] Testes unitários dos validadores em `services/files-api/tests/unit/test_PdfValidator.py`, `test_OoxmlValidator.py`, `test_TextValidator.py` e `test_Mp4AudioValidator.py`, com as recusas da tabela de [pesquisa, R5](research.md#r5-validação-própria-de-documento-e-de-áudio-adr-053-item-3) (PDF criptografado, com `/JavaScript`, `/Launch` ou arquivo embutido; OOXML com macro, sem a parte principal ou acima dos limites de descompactação; texto não UTF-8 ou com byte nulo; áudio fora de `M4A`, com mais de uma trilha ou acima de 300 s)
 - [ ] T049 [P] [US2] Teste de integração do tempo de validação de 25 MB em `services/files-api/tests/integration/test_DocumentValidationIntegration.py`, com PDF, XLSX e áudio; o tempo vai na descrição do PR (critério de revisão do ADR-023)
 - [ ] T050 [P] [US2] Ampliar `services/files-api/tests/contract/test_get_file_preview_url_contract.py` e `services/files-api/tests/contract/test_get_file_contract.py`: arquivo `quarantined` não recebe URL de leitura, e `getFile` devolve só a situação, sem motivo. Cobre US2-c5 no servidor
@@ -155,7 +155,7 @@ Escreva em português do Brasil.
 
 ## Fase 5: História de usuário 3 - Tentar de novo depois de uma falha no envio (Prioridade: P2)
 
-**Objetivo**: falha total e parcial, nova tentativa no mesmo registro, nova URL de escrita e "Cancelar" sem pop-up
+**Objetivo**: falha total e parcial, nova tentativa no mesmo registro e nova URL de escrita. "Cancelar" sem pop-up (FR-014) é o cenário 11 da História 1 e fica na Fase 3 (T032 e T042)
 
 **Teste independente**: simular no mock a falha no meio do envio e conferir a tela de falha e a nova tentativa
 
@@ -163,13 +163,13 @@ Escreva em português do Brasil.
 
 - [ ] T061 [P] [US3] Teste de contrato de `renewFileUploadUrl` em `services/files-api/tests/contract/test_renew_file_upload_url_contract.py`: nova URL para o mesmo `fileId`, 409 `FILE_UPLOAD_CLOSED` depois de pedida a verificação ou com o arquivo `removed`, 403 para quem não criou, 404. Cobre US3-c2 no servidor
 - [ ] T062 [P] [US3] Testes unitários de `renewFileUploadUrl` em `services/files-api/tests/unit/test_FileServiceRenewUploadUrl.py`
-- [ ] T063 [P] [US3] Testes de tela (RNTL) da falha em `apps/mobile/src/features/files/__tests__/file-upload-retry.test.js`, com a falha do mock: US3-c1 (ARQ 01.15 mantém o arquivo e o nome; ARQ 01.16 quando só parte falha), US3-c2 ("Tentar de novo" repete só os que falharam, sem novo `createFile`; tenta `completeFileUpload` antes de reenviar; pede `renewFileUploadUrl` se a URL venceu) e o FR-014 ("Cancelar" volta sem pop-up e sem rascunho, [plano, M5](plan.md#m5--cancelar-fr-014-sem-cenário-de-aceite))
+- [ ] T063 [P] [US3] Testes de tela (RNTL) da falha em `apps/mobile/src/features/files/__tests__/file-upload-retry.test.js`, com a falha do mock: US3-c1 (ARQ 01.15 mantém o arquivo e o nome; ARQ 01.16 quando só parte falha), US3-c2 ("Tentar de novo" repete só os que falharam, sem novo `createFile`; tenta `completeFileUpload` antes de reenviar; pede `renewFileUploadUrl` se a URL venceu)
 
 ### Implementação da história de usuário 3
 
 - [ ] T064 [US3] Implementar `renewFileUploadUrl` (permissão de `createFile` para a finalidade e só quem criou) em `services/files-api/src/files_api/application/file_service.py` e expor `POST /files/{fileId}/upload-url` em `services/files-api/src/files_api/api/routes/files.py` (campo `Arquivo.scan_requested_at` de [data-model.md](data-model.md) fecha a renovação)
 - [ ] T065 [US3] Nova tentativa no mesmo `fileId` em `apps/mobile/src/features/files/file-upload-model.js`: confirmar antes de reenviar, reenviar pela URL vigente ou pedir outra ([pesquisa, R2](research.md#r2-url-de-escrita-e-nova-tentativa-t2))
-- [ ] T066 [US3] Estados ARQ 01.15 e 01.16 e "Cancelar" sem pop-up e sem rascunho em `apps/mobile/src/features/files/components/FileUploadFlow/index.jsx` e `apps/mobile/src/features/files/components/FileUploadAlert/index.jsx`; retirar do envio qualquer resto do pop-up de descarte e de "Continuar de onde parou?" (`DEC-079` q2)
+- [ ] T066 [US3] Estados ARQ 01.15 e 01.16 em `apps/mobile/src/features/files/components/FileUploadFlow/index.jsx` e `apps/mobile/src/features/files/components/FileUploadAlert/index.jsx`, mantendo o arquivo escolhido e o nome preenchido
 - [ ] T067 [US3] Conferência com o Figma: frames ARQ 01.15 e 01.16, com o resultado na descrição do PR
 
 **Ponto de verificação**: a falha no mock não perde o arquivo nem o nome, e a nova tentativa não cria registro (quickstart, cenários 8 e 9).
@@ -210,10 +210,10 @@ Escreva em português do Brasil.
 ### Testes da história de usuário 5 (ao menos um por cenário de aceite) ⚠️
 
 - [ ] T077 [P] [US5] Testes unitários do cliente de Usuários e do token de serviço em `services/files-api/tests/unit/test_UsersApiLookup.py` e `services/files-api/tests/unit/test_ServiceToken.py`: até 100 identificadores por chamada, timeout, uma retentativa, circuit breaker, falha devolve sem nomes e registra `users_lookup_failed` com a correlação e sem o nome; a chamada leva o identificador de correlação da requisição
-- [ ] T078 [P] [US5] Ampliar `services/files-api/tests/contract/test_get_file_contract.py` e `services/files-api/tests/contract/test_search_files_contract.py`: `uploadedByName` presente com Usuários respondendo e ausente sem resposta, sem falhar; `searchFiles` só com `general` liberado. Cobre US5-c1 no servidor
+- [ ] T078 [P] [US5] Ampliar `services/files-api/tests/contract/test_get_file_contract.py` e `services/files-api/tests/contract/test_search_files_contract.py`: `uploadedByName` presente com Usuários respondendo e ausente sem resposta, sem falhar; `searchFiles` só com `general` liberado, sem o arquivo em quarentena cujo envio ou verificação ficou pela metade. Cobre US5-c1 no servidor e o caso de borda do aplicativo fechado durante o envio ou a verificação (`DEC-079` q3, `DEC-011` q1)
 - [ ] T079 [P] [US5] Teste de contrato de `getFileUploaderOptions` em `services/files-api/tests/contract/test_get_file_uploader_options_contract.py`: agrupado por quem enviou, ordenado pelo envio mais recente, paginado (padrão 20, máximo 100), com os nomes. Cobre US5-c2 no servidor
-- [ ] T080 [P] [US5] Teste de contrato de `getFileReadUrls` em `services/files-api/tests/contract/test_get_file_read_urls_contract.py`: só os liberados que a pessoa pode receber, na ordem pedida, repetido volta uma vez, validade de 15 minutos, 0 ou 101 identificadores e identificador acima de 64 caracteres com 400. Cobre US5-c3 (FR-022)
-- [ ] T081 [P] [US5] Testes unitários de `getFileReadUrls` em `services/files-api/tests/unit/test_FileReadUrlsService.py`: `general` com `files.files.read`; `propertyPhoto` e `chatAttachment` só para quem enviou; foto de perfil de outra pessoa a qualquer pessoa autenticada se `released` e com vínculo `userProfile` vigente, e a trocada não (D2). Cobre US5-c3
+- [ ] T080 [P] [US5] Teste de contrato de `getFileReadUrls` em `services/files-api/tests/contract/test_get_file_read_urls_contract.py`: só os liberados que a pessoa pode receber, na ordem pedida, repetido volta uma vez, validade de 15 minutos, 0 ou 101 identificadores e identificador acima de 64 caracteres com 400; foto de perfil de outra pessoa entregue a quem tem só a sessão ativa, sem permissão `files.*`, e sem token com 401. Cobre US5-c3 (FR-022)
+- [ ] T081 [P] [US5] Testes unitários de `getFileReadUrls` em `services/files-api/tests/unit/test_FileReadUrlsService.py`: `general` com `files.files.read`; `propertyPhoto` e `chatAttachment` só para quem enviou; foto de perfil de outra pessoa a qualquer pessoa autenticada se `released` e com vínculo `userProfile` vigente, e a trocada (sem vínculo vigente) não (D2). Cobre US5-c3 (FR-022)
 - [ ] T082 [P] [US5] Teste de integração em `services/files-api/tests/integration/test_PostgresIntegration.py`: o lote faz uma consulta ao banco, e `getFileUploaderOptions` usa `ix_files_uploaders`; e em `services/files-api/tests/integration/test_UsersLookupIntegration.py`, o cliente de Usuários contra o `mock-usuarios`
 - [ ] T083 [P] [US5] Testes de tela (RNTL) em `apps/mobile/src/features/files/__tests__/file-screens.test.js`: US5-c1 ("Enviado por <nome>" na lista e no detalhe, ARQ 01.32, e sem o nome quando ele não vem) e US5-c2 (opções do filtro "Responsável pelo envio" não vazias, ARQ 01.33)
 - [ ] T084 [P] [US5] Testes do gancho `useFileReadUrls` em `apps/mobile/src/features/files/__tests__/file-read-urls.test.js`: uma chamada por página, pede de novo perto de `expiresAt`, não guarda a URL além dele, iniciais enquanto a foto não chega (ADR-049). Cobre US5-c3 no aplicativo
@@ -241,7 +241,7 @@ Escreva em português do Brasil.
 - [ ] T094 Conferir que o código segue o contrato de Arquivos e que o contrato não precisa de ajuste; se precisar, alterar `docs/04-contratos/openapi/arquivos.openapi.yaml` na mesma branch e validar com `npx --yes @redocly/cli@latest lint docs/04-contratos/openapi/arquivos.openapi.yaml`
 - [ ] T095 Rodar `python -m ruff check services/files-api/src services/files-api/tests`, `python -m pytest services/files-api`, `npm --prefix apps/mobile test` e `npm --prefix apps/mobile run lint`, e as verificações de `apps/mobile/AGENTS.md`
 - [ ] T096 Percorrer o [quickstart.md](quickstart.md), cenários 1 a 17, e medir o tempo de um envio de ponta a ponta em conexão estável (SC-001, até 2 minutos) e o p95 de `getFileReadUrls` com 100 identificadores (meta do plano); registrar na descrição do PR
-- [ ] T097 Montar a descrição do PR: conferência com o Figma tela por tela (T045, T060, T067, T076, T092), verificações manuais (T005, T006, T072), tempo de validação de 25 MB (T049), as decisões M1 a M5 do plano no formato Decisão / Motivo / Como desfazer e a situação de T044 (frame do limite) e de T089 (SPEC-009)
+- [ ] T097 Montar a descrição do PR: conferência com o Figma tela por tela (T045, com o ARQ 01.34 e o trecho do ARQ 14.01; T060, T067, T076, T092), verificações manuais (T005, T006, T072), tempo de validação de 25 MB (T049), as decisões M1 a M6 do plano no formato Decisão / Motivo / Como desfazer e a situação de T089 (SPEC-009)
 
 ---
 
@@ -259,7 +259,6 @@ Escreva em português do Brasil.
 
 ### Dependências fora da lista
 
-- **T044** espera o frame do aviso de limite (`DEC-079` q1)
 - **T089** espera o merge da SPEC-009 (M3)
 - **T035** (`name` obrigatório) entra junto ou depois de **T025** (`propertyPhoto` no aplicativo), pela D1
 
@@ -330,7 +329,8 @@ Tarefa: "T052 Testes de tela do resultado em apps/mobile/src/features/files/__te
 | US1-c7 | T028, T030, T033 | — |
 | US1-c8 | T027, T032 | — |
 | US1-c9 | T031, T032 | — |
-| US1-c10 (`DEC-079` q1) | T031, T044 | T045 (frame novo) |
+| US1-c10 (`DEC-079` q1) | T031, T044 | T045 (ARQ 01.34) |
+| US1-c11 (FR-014, `DEC-079` q2) | T032 | T045 (trecho do ARQ 14.01) |
 | US2-c1 | T046 | — |
 | US2-c2 | T047, T052 | — |
 | US2-c3 | T047, T048, T052 | — |
@@ -348,10 +348,11 @@ Tarefa: "T052 Testes de tela do resultado em apps/mobile/src/features/files/__te
 | US4-c8 | T070 | — |
 | US5-c1 | T078, T083 | — |
 | US5-c2 | T079, T083 | — |
-| US5-c3 (FR-022, com a D2; sem cenário no `spec.md`) | T080, T081, T082, T084 | — |
-| FR-014 (sem cenário, M5) | T063 | — |
+| US5-c3 (FR-022, com a D2) | T080, T081, T082, T084 | — |
 
-Fora desta lista, por decisão: o cenário 3 da História 3 e o ARQ 01.18 (`DEC-079` q2), a História 6 e o FR-021 (`DEC-065` q3), o aviso de liberação (SPEC-040) e o download (`DEC-065` q4).
+Casos de borda que viraram comportamento: registro cujo conteúdo nunca chega (T011), aplicativo fechado durante o envio ou a verificação (T078, quickstart 4), conteúdo diferente do tipo declarado (T047), vários arquivos com falha parcial (T032, T063), verificação que termina com a tela aberta ou fechada (T051), HEIC (T070) e documento sem pré-visualização (T070).
+
+Fora desta lista, por decisão: o cenário 3 da História 3 e o "Continuar de onde parou?" do envio (ARQ 14.01, da SPEC-014; `DEC-079` q2), a História 6 e o FR-021 (`DEC-065` q3), o aviso de liberação (SPEC-040) e o download (`DEC-065` q4).
 
 ## Observações
 
