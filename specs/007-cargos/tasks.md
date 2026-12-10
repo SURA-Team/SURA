@@ -241,7 +241,7 @@
 - [X] T085 [US2] Resultado do cadastro num card na própria página, no lugar dos pop-ups (CARG 07.18 e 07.23), por apps/mobile/src/features/job-titles/components/JobTitleResultCard/index.jsx, e o texto do frame no "Cargo criado sem perfis", em apps/mobile/src/features/job-titles/job-title-dialogs.js e apps/mobile/src/app/job-titles/new.jsx (D9)
 - [X] T086 [US4] Toast "Cargo inativado." no rodapé (CARG 07.38) pelo componente novo apps/mobile/src/components/ui/Toast/index.jsx, com o teste apps/mobile/src/components/ui/__tests__/toast.test.js, e as faixas do detalhe e da inativação com os textos dos CARG 07.34 e 07.42, em apps/mobile/src/app/job-titles/[id]/index.jsx
 - [X] T087 [US3] **Concluir em Vínculos → Cargos** na largura do card "Perfis do cargo" (CARG 07.44); quem só lê vê só o aviso (CARG 07.45), em apps/mobile/src/features/job-titles/components/JobTitleRolesCard/index.jsx
-- [ ] T088 Conferir no celular e no PC, depois de T082 a T087, os frames CARG 07.01, 07.08, 07.09, 07.13, 07.17, 07.18, 07.23, 07.26, 07.34, 07.38, 07.42, 07.44 e 07.45
+- [X] T088 Conferir no celular e no PC, depois de T082 a T087, os frames CARG 07.01, 07.08, 07.09, 07.13, 07.17, 07.18, 07.23, 07.26, 07.34, 07.38, 07.42, 07.44 e 07.45 (feito em 2026-12-10: PC no modo mock e Android no modo API; o CARG 07.08 só pelo teste de T082, porque o ambiente de teste não tem a lista vazia; as faixas sem conexão com o gateway parado)
 
 ---
 
