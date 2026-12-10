@@ -243,6 +243,14 @@
 - [X] T087 [US3] **Concluir em Vínculos → Cargos** na largura do card "Perfis do cargo" (CARG 07.44); quem só lê vê só o aviso (CARG 07.45), em apps/mobile/src/features/job-titles/components/JobTitleRolesCard/index.jsx
 - [X] T088 Conferir no celular e no PC, depois de T082 a T087, os frames CARG 07.01, 07.08, 07.09, 07.13, 07.17, 07.18, 07.23, 07.26, 07.34, 07.38, 07.42, 07.44 e 07.45 (feito em 2026-12-10: PC no modo mock e Android no modo API; o CARG 07.08 só pelo teste de T082, porque o ambiente de teste não tem a lista vazia; as faixas sem conexão com o gateway parado)
 
+## Conferência com o Figma de 2026-12-10 (relatório de diferenças)
+
+**Objetivo**: aproximar as telas de cargo dos frames CARG 07.xx, pelo relatório de diferenças de 2026-12-10, sem mudar as outras telas do aplicativo. Os componentes compartilhados ganham aparências opcionais, ligadas só nas telas de cargo (D17).
+
+- [X] T089 Medidas dos frames só nas telas de cargo: linha da lista de 64 e os espaços acima do card (CARG 07.01); selo de situação de ~44 × 20 (CARG 07.01 e 07.27); perfis em chips pequenos e roxos no campo e na revisão (CARG 07.16 e 07.17) e regulares no detalhe (CARG 07.27); subtítulo da página também na revisão (CARG 07.17 e 07.26); faixa de sem conexão e aviso de "Mostrar mais" com texto de 13 (CARG 07.11, 07.13 e 07.34). Em apps/mobile/src/features/job-titles/job-title-tag-styles.js e nas telas e componentes de cargo
+- [X] T090 Aparências opcionais dos componentes compartilhados, ligadas só nas telas de cargo (D17): "Filtros" em pílula e busca com moldura roxa e "x" (`SearchFilterBar`, CARG 07.01, 07.05 e 07.09); painel de filtros em folha (`FilterPanel`, CARG 07.04); chip de filtro roxo (`FilterChips`, CARG 07.05); indicador em barras, com "cerca de 1 min" à direita (`Stepper` e `ReviewStepForm`, CARG 07.14 e 07.17); folha de perfis com caixas de seleção, subtítulo e a nota do Administrador (`OptionSheet`, CARG 07.15); pop-ups com o ícone num disco e título em Inter (`AppModal`, CARG 07.25, 07.36 e 07.41); botão indisponível em cinza (`Button`, CARG 07.13 e 07.26); disco cinza no sem resultados e no não encontrado (`StateCard`, CARG 07.09 e 07.32); seta do **Voltar** azul-marinho (`PageHeading`); borda de erro mais forte nos campos e aviso sem borda (`TextField`, CARG 07.19). Testes em apps/mobile/src/components/ui/__tests__/frame-appearances.test.js e nos testes das telas de cargo
+- [X] T091 Conferir no navegador, depois de T089 e T090, os frames com captura (feito em 2026-12-10 no modo API, em 1440 × 1000 e em 390 × 844; sem o celular)
+
 ---
 
 ## Fase 7: Acabamento e assuntos transversais

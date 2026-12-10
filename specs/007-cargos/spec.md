@@ -167,7 +167,7 @@ O colaborador com permissão de cadastro (RH e Administrador) toca em **Adiciona
 
 | Estado | Comportamento |
 | --- | --- |
-| Inicial | Etapa 1 de 2 (Dados) com "Etapa X de 2 · cerca de 1 min" (seção 4.5); campos Nome, Perfis do cargo e Descrição (CARG 07.14). "Perfis do cargo" abre a folha "Perfis do cargo", de seleção múltipla, sem o perfil Administrador e com **Confirmar (N)** (CARG 07.15); os perfis escolhidos aparecem em chips no campo (CARG 07.16). Se houver rascunho, o aviso "Continuar de onde parou?" (CARG 07.24, mecanismo da SPEC-014) |
+| Inicial | Etapa 1 de 2 (Dados) com "Etapa X de 2" à esquerda e "cerca de 1 min" à direita, sobre uma barra por etapa (seção 4.5; CARG 07.14); campos Nome, Perfis do cargo e Descrição (CARG 07.14). "Perfis do cargo" abre a folha "Perfis do cargo", de seleção múltipla, sem o perfil Administrador e com **Confirmar (N)** (CARG 07.15); os perfis escolhidos aparecem em chips no campo (CARG 07.16). Se houver rascunho, o aviso "Continuar de onde parou?" (CARG 07.24, mecanismo da SPEC-014) |
 | Preenchido | Etapa 2 (Revisão): nome e perfis no mesmo card, situação "Ativo" e descrição; **Voltar** e **Cadastrar cargo** (CARG 07.17) |
 | Erro de validação | Nome vazio ou nenhum perfil escolhido: aviso acima dos campos e campo em destaque com a mensagem associada a ele (CARG 07.19, com os textos da seção 3.4 das Mensagens); o cadastro não avança |
 | Carregamento / envio | Botão com "Enviando…", **Voltar** desabilitado e sem toque duplo (CARG 07.20) |

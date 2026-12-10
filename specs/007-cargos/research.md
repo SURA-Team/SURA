@@ -202,6 +202,16 @@ Acessibilidade (FR-022): o badge já tem texto; as mensagens de validação já 
 
 **Alternativas descartadas**: uma folha própria em `features/job-titles/` (duplicaria a base da folha); manter o `CheckboxGroup` (contraria o frame).
 
+### D17. Aparência dos frames de cargo nos componentes compartilhados
+
+**Decisão**: na conferência com o Figma de 2026-12-10, os componentes de `components/ui/` usados pelas telas de cargo ganham aparências opcionais, e o padrão de hoje continua: `SearchFilterBar` (`appearance` `PILL`, `filterActive`, `onClear` e `highlightOnFocus`), `FilterPanel` (`presentation` `SHEET`), `FilterChips` (`appearance` `FILLED`), `Stepper` (`variant` `BARS`), `ReviewStepForm` (`stepperVariant`, `progressHint`, `backIconColor` e `disabledAppearance`), `OptionSheet` (`appearance` `CHECKLIST`, `subtitle` e `note`), `AppModal` (`iconBackground` e `titleStyle`), `Button` (`disabledAppearance` `NEUTRAL`), `StateCard` (tom `NEUTRAL`), `PageHeading` (`backIconColor`), `TextField` (`errorStyle`), `SearchField` (`highlightOnFocus`), `Chip` (`textStyle` e o ícone do "x") e os ícones `lock-dot`, `x-circle` e `x`. Só as telas de cargo ligam essas opções (T090).
+
+**Motivo**: os frames de cargo usam o mesmo Design System das outras telas, mas mudar os componentes no aplicativo todo altera telas de outras specs e depende da UX/UI e do Tech Lead (escolha do João em 2026-12-10). Com as opções, levar a aparência às outras telas é trocar uma propriedade.
+
+**Alternativas descartadas**: mudar os componentes no aplicativo todo nesta spec (altera telas de outras specs sem decisão); componentes próprios em `features/job-titles/` (duplicariam a base).
+
+> **PENDENTE (UX/UI e Tech Lead):** usar essas aparências no aplicativo todo; o cabeçalho com busca e sino (a maioria dos frames) ou só com o menu (CARG 07.44 e 07.45); e o ícone "+" de **Adicionar cargo**, que o frame não mostra.
+
 ## Itens conferidos sem mudança
 
 - Código `CAR-xxxx`: gerado depois das validações e nunca exibido (RN-ORG-88, RN-ORG-109 e RN-ORG-110).
