@@ -77,7 +77,7 @@ Componentes do Design System, citados pelo nome (seção 10 da Especificação d
 
 ### Sessão 2026-12-10
 
-- Q: O rascunho do cadastro ("Rascunho salvo" e "Continuar de onde parou?", SET 06.29) entra nesta spec? → A: Não; o rascunho sai desta spec, como na DEC-079 q2 da SPEC-001, e volta quando existir o mecanismo de rascunho (SPEC-014), com o parecer do Jurídico; "Cancelar" sai sem pop-up e sem guardar rascunho. A SPEC-014 não é dependência direta desta spec (Regras para telas do SURA, E2; decisão da UX/UI de 2026-12-10, a registrar na aba Decisões do Suricato).
+- Q: O rascunho do cadastro ("Rascunho salvo" e "Continuar de onde parou?", SET 06.29) entra nesta spec? → A: Não; o rascunho sai desta spec, como na DEC-079 q2 da SPEC-001, e volta quando existir o mecanismo de rascunho (SPEC-014), com o parecer do Jurídico; "Cancelar" sai sem pop-up e sem guardar rascunho. A SPEC-014 não é dependência direta desta spec (Regras para telas do SURA, E2; [DEC-099](https://suricatotask.lovable.app/decisoes) q1 e q2, Bee, 2026-12-10).
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -213,7 +213,7 @@ Cadastro
 
 - **FR-006**: O cadastro DEVE ter duas etapas (Dados e Revisão), com nome e tipo obrigatórios, indicador de etapas com tempo estimado e barra de ação fixa. NÃO DEVE pedir cargos nem enviar `jobTitleIds`. Ao concluir, DEVE mostrar a confirmação de SET 06.25 com as ações **Vincular a propriedades**, **Ver setor** e **Cadastrar outro setor** (sessão de clarificação de 2026-11-27); o destino de **Vincular a propriedades** é Vínculos (SPEC-008). Os campos opcionais do cadastro DEVEM levar "(opcional)" no rótulo, e os obrigatórios ficam sem marca (DEC-063 q2).
 - **FR-007**: O cadastro DEVE recusar nome ou tipo ausente, indicando o campo, e DEVE recusar nome já usado, sem diferenciar maiúsculas e acentos, voltando à etapa Dados com a mensagem de duplicidade.
-- **FR-008**: O cadastro DEVE mostrar os estados enviando, erro de validação e sem permissão, e "Cancelar" DEVE sair sem pop-up e sem guardar rascunho (SET 06.26, 06.27 e 06.30; sessão de clarificação de 2026-12-10).
+- **FR-008**: O cadastro DEVE mostrar os estados enviando, erro de validação e sem permissão, e "Cancelar" DEVE sair sem pop-up e sem guardar rascunho (SET 06.26, 06.27 e 06.30; DEC-099 q2).
 - **FR-009**: O setor DEVE nascer ativo, sem cargos, com presença vazia e contagens em zero, e o código interno NÃO DEVE aparecer em nenhuma tela (`RN-ORG-66`).
 
 Detalhe e inativação
