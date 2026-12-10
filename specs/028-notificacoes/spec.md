@@ -26,16 +26,24 @@
 
 - Q: O CHAT 28.03 mostra o push de solicitação com o título "Nova solicitação de conversa" e o texto "Roberto Lima quer conversar com você", e a DEC-015 q6 fala em "Nova solicitação de conversa de X"; qual texto vale? → A: O do frame: título "Nova solicitação de conversa" e texto "X quer conversar com você". É só redação: continua um push só, na primeira mensagem, com o nome de quem enviou e sem o texto da mensagem. Substitui a redação do push da DEC-015 q6 nesta spec; a decisão no Suricato precisa ser atualizada, e a SPEC-023 precisa acompanhar (revisão dos frames do Figma, 2026-12-09).
 
+## Dependências entre specs
+
+Dependências declaradas neste `spec.md` com specs que ainda não têm merge na `dev`:
+
+- SPEC-023 — Solicitações de conversa e perfil restrito: as regras de Solicitações e de Solicitações Arquivadas que mudam a notificação (história de usuário 5, que "depende de Solicitações (SPEC-023) estar pronta"); nas telas, a aba Solicitações com o contador e o push de solicitação (confirmar na trilha de specs).
+- SPEC-025 — Status de entrega e leitura: a leitura que zera o contador de não lidas (confirmar na trilha de specs).
+- SPEC-030 — Menções, reações, citações e comandos: a menção direta e o @todos, que notificam mesmo com a conversa silenciada (confirmar na trilha de specs).
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 028 — NOTIFICAÇÕES E SILENCIAR, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4608)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
 
-| Tela | Frames | Estados que se aplicam |
-| --- | --- | --- |
-| Lista e avisos no app | [CHAT 28.01 · Lista de conversas com contadores e silenciadas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4590), [CHAT 28.02 · Aviso no app, mensagem nova em outra tela](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4753) | Preenchido |
-| Push no celular | [CHAT 28.03 · Push de mensagem, grupo e solicitação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4865), [CHAT 28.04 · Push de menção e @todos em conversa silenciada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4887) | Preenchido |
-| Silenciar conversa | [CHAT 28.05 · Escolher período](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4951), [CHAT 28.06 · Sucesso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-5093), [CHAT 28.07 · Conversa silenciada, indicação e tirar silêncio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-5202) | Inicial, confirmação, sucesso, silenciada |
-| Permissão e conexão | [CHAT 28.08 · Notificações desligadas no celular](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-5236), [CHAT 28.09 · Lista de conversas sem conexão (último valor)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-5396) | Sem permissão, offline |
+| Tela | Frames | Estados que se aplicam | Depende de |
+| --- | --- | --- | --- |
+| Lista e avisos no app | [CHAT 28.01 · Lista de conversas com contadores e silenciadas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4590), [CHAT 28.02 · Aviso no app, mensagem nova em outra tela](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4753) | Preenchido | SPEC-023, SPEC-025 (confirmar na trilha) |
+| Push no celular | [CHAT 28.03 · Push de mensagem, grupo e solicitação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4865), [CHAT 28.04 · Push de menção e @todos em conversa silenciada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4887) | Preenchido | SPEC-023, SPEC-030 (confirmar na trilha) |
+| Silenciar conversa | [CHAT 28.05 · Escolher período](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-4951), [CHAT 28.06 · Sucesso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-5093), [CHAT 28.07 · Conversa silenciada, indicação e tirar silêncio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-5202) | Inicial, confirmação, sucesso, silenciada | SPEC-030 (confirmar na trilha) |
+| Permissão e conexão | [CHAT 28.08 · Notificações desligadas no celular](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-5236), [CHAT 28.09 · Lista de conversas sem conexão (último valor)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2898-5396) | Sem permissão, offline | SPEC-023, SPEC-025 (confirmar na trilha) |
 
 Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Linha de conversa`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
 
