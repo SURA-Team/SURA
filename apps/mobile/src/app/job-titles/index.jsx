@@ -11,7 +11,9 @@ import SearchFilterBar from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import JobTitleCard from "@/features/job-titles/components/JobTitleCard";
-import JobTitleOfflineBanner from "@/features/job-titles/components/JobTitleOfflineBanner";
+import JobTitleOfflineBanner, {
+  JOB_TITLE_OFFLINE_MESSAGES,
+} from "@/features/job-titles/components/JobTitleOfflineBanner";
 import {
   JOB_TITLE_LIST_DEFAULT_FILTERS,
   JOB_TITLE_LIST_FILTER_FIELDS,
@@ -299,28 +301,35 @@ export default function JobTitlesScreen() {
 
     if (isWithoutResults) {
       return (
-        <StateCard
-          action={{ label: "Limpar busca", onPress: handleClearSearch }}
-          description={
-            debouncedSearch
-              ? `Não encontramos cargos com "${debouncedSearch}".`
-              : "Não encontramos cargos com esses filtros. Revise a busca ou limpe os filtros."
-          }
-          icon="search"
-          title="Nenhum cargo encontrado"
-        />
+        <>
+          {/* CARG 07.09: a contagem continua, com zero (DEC-096 q2). */}
+          <Text style={styles.listTotal}>{formatJobTitleTotal(0)}</Text>
+          <StateCard
+            action={{ label: "Limpar busca", onPress: handleClearSearch }}
+            description={
+              debouncedSearch
+                ? `Não encontramos cargos com "${debouncedSearch}".`
+                : "Não encontramos cargos com esses filtros. Revise a busca ou limpe os filtros."
+            }
+            icon="search"
+            title="Nenhum cargo encontrado"
+          />
+        </>
       );
     }
 
     return (
       <>
+        {/* CARG 07.01: um cartão só, com uma linha por cargo e divisórias. */}
         <View style={styles.list}>
-          {items.map((jobTitle) => (
-            <JobTitleCard
-              jobTitle={jobTitle}
-              key={jobTitle.id}
-              onPress={() => router.push(`/job-titles/${jobTitle.id}`)}
-            />
+          {items.map((jobTitle, index) => (
+            <View key={jobTitle.id}>
+              {index > 0 ? <View style={styles.divider} /> : null}
+              <JobTitleCard
+                jobTitle={jobTitle}
+                onPress={() => router.push(`/job-titles/${jobTitle.id}`)}
+              />
+            </View>
           ))}
         </View>
         <View style={styles.loadMore}>
@@ -376,7 +385,9 @@ export default function JobTitlesScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* CARG 07.13: a faixa de sem conexão fica no topo, acima do título. */}
-        {isOffline && !isForbidden ? <JobTitleOfflineBanner onRetry={loadList} /> : null}
+        {isOffline && !isForbidden ? (
+          <JobTitleOfflineBanner message={JOB_TITLE_OFFLINE_MESSAGES.list} onRetry={loadList} />
+        ) : null}
         <PageHeading
           subtitle="Todos os cargos da rede. Cada setor escolhe seus cargos em Vínculos."
           title="Cargos"
@@ -474,10 +485,10 @@ export default function JobTitlesScreen() {
         )}
       </KeyboardAwareScrollView>
 
-      {/* Barra de ação fixa enquanto a lista rola (D5). Não aparece no vazio,
-          que traz o botão no cartão (CARG 01.3), nem sem permissão de leitura
-          (CARG 01.6). */}
-      {canCreate && !isForbidden && !isEmpty ? (
+      {/* Barra de ação fixa enquanto a lista rola (D5), também no vazio, que
+          traz o botão no cartão e no rodapé (CARG 07.08; DEC-096 q1). Não
+          aparece sem permissão de leitura (CARG 07.12). */}
+      {canCreate && !isForbidden ? (
         <View style={styles.actionBar}>
           <Button
             disabled={isOffline}
@@ -505,7 +516,14 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
-  list: { gap: 16 },
+  list: {
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: colors.border.default,
+    borderRadius: 16,
+    backgroundColor: colors.surface.default,
+  },
+  divider: { height: 1, backgroundColor: colors.palette.grey[200] },
   listHeader: {
     flexDirection: "row",
     alignItems: "center",

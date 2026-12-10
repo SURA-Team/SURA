@@ -9,11 +9,14 @@ import ReviewStepForm from "@/components/ui/ReviewStepForm";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import JobTitleDataFields from "@/features/job-titles/components/JobTitleDataFields";
-import JobTitleOfflineBanner from "@/features/job-titles/components/JobTitleOfflineBanner";
+import JobTitleOfflineBanner, {
+  JOB_TITLE_OFFLINE_MESSAGES,
+} from "@/features/job-titles/components/JobTitleOfflineBanner";
+import JobTitleResultCard from "@/features/job-titles/components/JobTitleResultCard";
 import JobTitleReview from "@/features/job-titles/components/JobTitleReview";
 import {
-  jobTitleCreatedDialog,
-  jobTitleCreatedWithoutRolesDialog,
+  jobTitleCreatedResult,
+  jobTitleCreatedWithoutRolesResult,
   jobTitleForbiddenDialog,
 } from "@/features/job-titles/job-title-dialogs";
 import {
@@ -25,6 +28,7 @@ import {
   toRoleOptions,
   validateNewJobTitleForm,
 } from "@/features/job-titles/job-title-form-model";
+import useReconnectWatch from "@/features/job-titles/use-reconnect-watch";
 import { discardChangesDialog } from "@/features/properties/property-dialogs";
 import useAuth from "@/hooks/useAuth";
 import {
@@ -32,7 +36,6 @@ import {
   replaceJobTitleRoles,
 } from "@/services/job-title-roles/job-title-roles-service";
 import { createJobTitle } from "@/services/job-titles/job-titles-service";
-import { isOnline } from "@/services/network/network-service";
 import {
   JOB_TITLE_FORM_PERMISSIONS,
   PERMISSIONS,
@@ -44,21 +47,16 @@ import { colors, fontVariants, typography } from "@/theme";
 const ROLES_PAGE_SIZE = 100;
 
 /**
- * Texto acima do indicador (FR-007; SPEC-007, D9): "cerca de 1 min" na etapa
- * "Dados" e "última etapa" na revisão (VINC 07.3 e 07.4).
+ * Texto acima do indicador (FR-007; SPEC-007, D9): "cerca de 1 min" nas duas
+ * etapas, como nos frames CARG 07.14 e 07.17 (resposta da UX/UI de 2026-12-10).
  */
 function formatJobTitleStepProgress(stepIndex, totalSteps) {
-  const hint = stepIndex === totalSteps - 1 ? "última etapa" : "cerca de 1 min";
-  return `Etapa ${stepIndex + 1} de ${totalSteps} · ${hint}`;
+  return `Etapa ${stepIndex + 1} de ${totalSteps} · cerca de 1 min`;
 }
 
 // Título e subtítulo do CARG 07.14.
 const TITLE = "Cadastrar novo cargo";
 const SUBTITLE = "O cargo não fica preso a um setor. Cada setor escolhe seus cargos em Vínculos.";
-
-// Texto do estado sem conexão conforme a DEC-031 q3 (mesma resposta da DEC-029 q5).
-const OFFLINE_TITLE = "Sem conexão";
-const OFFLINE_DESCRIPTION = "Verifique a internet e tente novamente.";
 
 /**
  * Cadastro de cargo em duas etapas (TASK-ORG-013; CARG 02.1, 02.2 e 02.5 a
@@ -69,11 +67,12 @@ const OFFLINE_DESCRIPTION = "Verifique a internet e tente novamente.";
  * Grava em duas etapas, conforme o ADR-030: `createJobTitle` e, em seguida,
  * `replaceJobTitleRoles` com ao menos um perfil, sem o `admin`. Se a segunda
  * falhar, inclusive por rede, o cargo fica criado e sem perfil, e a tela mostra
- * "Cargo criado sem perfis" (CARG 07.23; SPEC-007, D9).
+ * "Cargo criado sem perfis" (CARG 07.23; SPEC-007, D9). Os dois resultados são
+ * um cartão na própria página, no lugar do formulário (CARG 07.18 e 07.23).
  *
- * Sem conexão em `createJobTitle` (CARG 07.26; D8): a faixa aparece, o
- * preenchido fica e **Cadastrar cargo** fica indisponível. **Tentar novamente**
- * confere a conexão e, com ela, tira a faixa, sem reenviar.
+ * Sem conexão em `createJobTitle` (CARG 07.26; D8; DEC-096 q3): a faixa aparece,
+ * sem botão, o preenchido fica e **Cadastrar cargo** fica indisponível. Quando a
+ * conexão volta, a faixa sai sozinha e o botão volta, sem reenviar.
  */
 export default function NewJobTitleScreen() {
   const { user } = useAuth();
@@ -89,6 +88,10 @@ export default function NewJobTitleScreen() {
   // (CARG 02.8), como no cadastro de propriedade.
   const [formKey, setFormKey] = useState(0);
   const [isOffline, setIsOffline] = useState(false);
+  // Resultado do cadastro (CARG 07.18 ou 07.23), mostrado no lugar do formulário.
+  const [result, setResult] = useState(null);
+
+  useReconnectWatch(isOffline, () => setIsOffline(false));
 
   useEffect(() => {
     let isMounted = true;
@@ -159,7 +162,10 @@ export default function NewJobTitleScreen() {
     const actions = {
       onShowJobTitle: () => router.replace(`/job-titles/${jobTitle.id}`),
       onBackToList: leaveForm,
-      onCreateAnother: () => setFormKey((key) => key + 1),
+      onCreateAnother: () => {
+        setResult(null);
+        setFormKey((key) => key + 1);
+      },
     };
 
     // A falha de rede aqui também cai em "Cargo criado sem perfis": o cargo
@@ -167,8 +173,8 @@ export default function NewJobTitleScreen() {
     try {
       await replaceJobTitleRoles(jobTitle.id, { roles: values.roles }, { roles });
     } catch {
-      setDialog(
-        jobTitleCreatedWithoutRolesDialog({
+      setResult(
+        jobTitleCreatedWithoutRolesResult(jobTitle.name, {
           onCompleteInLinks: () => router.replace(`/links/job-titles/${jobTitle.id}`),
           onShowJobTitle: () => router.replace(`/job-titles/${jobTitle.id}`),
         }),
@@ -177,12 +183,7 @@ export default function NewJobTitleScreen() {
     }
 
     const { roleNames } = describeJobTitleReview(values, roleOptions);
-    setDialog(jobTitleCreatedDialog(jobTitle.name, roleNames, actions));
-  }
-
-  // "Tentar novamente" da faixa: só confere a conexão; não reenvia (D8).
-  async function retryConnection() {
-    if (await isOnline()) setIsOffline(false);
+    setResult(jobTitleCreatedResult(jobTitle.name, roleNames, actions));
   }
 
   function retryLoad() {
@@ -191,18 +192,8 @@ export default function NewJobTitleScreen() {
   }
 
   function renderBlocked() {
-    if (loadError === "offline") {
-      return (
-        <StateCard
-          action={{ label: "Tentar novamente", onPress: retryLoad }}
-          description={OFFLINE_DESCRIPTION}
-          icon="offline"
-          title={OFFLINE_TITLE}
-          tone={STATE_CARD_TONES.WARNING}
-        />
-      );
-    }
-
+    // Sem conexão antes de carregar, o erro de carregamento, com o texto das
+    // Mensagens (seção 4.1 da especificação de UX/UI; DEC-096 q3).
     if (loadError) {
       return (
         <StateCard
@@ -221,7 +212,7 @@ export default function NewJobTitleScreen() {
     return null;
   }
 
-  const canShowForm = !loadError && !isLoading && canCreate;
+  const canShowForm = !result && !loadError && !isLoading && canCreate;
   const isWithoutPermission = !loadError && !isLoading && !canCreate;
   const noPermissionDialog = {
     ...jobTitleForbiddenDialog("cadastrar"),
@@ -235,7 +226,9 @@ export default function NewJobTitleScreen() {
         // O formulário rola sozinho, com a barra de ação fixa (FR-007; D9).
         <ReviewStepForm
           key={formKey}
-          banner={isOffline ? <JobTitleOfflineBanner onRetry={retryConnection} /> : null}
+          banner={
+            isOffline ? <JobTitleOfflineBanner message={JOB_TITLE_OFFLINE_MESSAGES.form} /> : null
+          }
           cancelButtonStyle={BUTTON_STYLES.CLEAR}
           fixedActionBar
           formatProgress={formatJobTitleStepProgress}
@@ -257,6 +250,31 @@ export default function NewJobTitleScreen() {
           title={TITLE}
           validate={validateNewJobTitleForm}
         />
+      ) : result ? (
+        // CARG 07.18 e 07.23: o resultado num cartão, no lugar do formulário.
+        <KeyboardAwareScrollView
+          contentContainerStyle={styles.content}
+          extraBottomInset={24}
+          showsVerticalScrollIndicator={false}
+        >
+          <JobTitleResultCard result={result}>
+            {result.summary ? (
+              <View style={styles.summary}>
+                {result.summary.map((row) => (
+                  <View
+                    accessibilityLabel={`${row.label}: ${row.value}`}
+                    accessible
+                    key={row.label}
+                    style={styles.summaryRow}
+                  >
+                    <Text style={styles.summaryLabel}>{row.label}</Text>
+                    <Text style={styles.summaryValue}>{row.value}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </JobTitleResultCard>
+        </KeyboardAwareScrollView>
       ) : (
         <KeyboardAwareScrollView
           contentContainerStyle={styles.content}
@@ -272,24 +290,7 @@ export default function NewJobTitleScreen() {
         {...(modalProps ?? {})}
         onRequestClose={() => (dialog ? setDialog(null) : leaveForm())}
         visible={Boolean(modalProps)}
-      >
-        {/* CARG 07.18: resumo num bloco, com o rótulo à esquerda e o valor à direita. */}
-        {dialog?.summary ? (
-          <View style={styles.summary}>
-            {dialog.summary.map((row) => (
-              <View
-                accessibilityLabel={`${row.label}: ${row.value}`}
-                accessible
-                key={row.label}
-                style={styles.summaryRow}
-              >
-                <Text style={styles.summaryLabel}>{row.label}</Text>
-                <Text style={styles.summaryValue}>{row.value}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
-      </AppModal>
+      />
     </View>
   );
 }

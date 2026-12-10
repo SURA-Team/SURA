@@ -3,22 +3,30 @@ import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import { colors, fontVariants } from "@/theme";
 
-// Texto da DEC-031 q3 (mesma resposta da DEC-029 q5). Os textos próprios de cada
-// frame (CARG 07.13, 07.26, 07.34 e 07.42) não valem (SPEC-007, D8).
-export const JOB_TITLE_OFFLINE_MESSAGE = "Sem conexão. Verifique a internet e tente novamente.";
+// Texto de cada faixa, como no frame da tela (DEC-096 q3, que substitui o texto
+// único da DEC-031 q3 e da DEC-029 q5).
+export const JOB_TITLE_OFFLINE_MESSAGES = Object.freeze({
+  // CARG 07.13: lista, com Tentar novamente.
+  list: "Sem internet. Sua busca continua aqui.",
+  // CARG 07.26: cadastro, sem botão; a faixa sai sozinha quando a conexão volta.
+  form: "Sem internet. O rascunho continua salvo. Você pode cadastrar quando a internet voltar.",
+  // CARG 07.34: detalhe, com Tentar novamente.
+  detail: "Sem internet. Você está vendo os últimos dados carregados.",
+  // CARG 07.42: inativação, com Tentar novamente.
+  inactivation: "Sem internet. Não foi possível inativar e nada foi alterado.",
+});
 
 /**
  * Faixa de sem conexão das telas de cargo (SPEC-007, D8): aparece no topo da
  * tela depois de uma falha de rede, e o que já estava na tela continua nela.
- * Segue o desenho dos frames CARG 07.13, 07.26, 07.34 e 07.42: faixa escura,
- * ícone de wi-fi cortado e **Tentar novamente** dentro dela; só o texto é o da
- * DEC-031 q3. O aviso é anunciado a tecnologias assistivas.
+ * Segue os frames CARG 07.13, 07.26, 07.34 e 07.42: faixa escura, ícone de
+ * wi-fi cortado, o texto da tela e **Tentar novamente** só quando o frame o
+ * mostra (`onRetry`). O aviso é anunciado a tecnologias assistivas.
  *
- * Só das telas de cargo: a SPEC-006 decide se a de setores é a mesma (D8).
- *
- * @param {() => void} onRetry repete o que falhou ("Tentar novamente").
+ * @param {string} message texto da faixa (`JOB_TITLE_OFFLINE_MESSAGES`).
+ * @param {() => void} [onRetry] repete o que falhou; sem ele, não há botão.
  */
-export default function JobTitleOfflineBanner({ onRetry, style }) {
+export default function JobTitleOfflineBanner({ message, onRetry, style }) {
   return (
     <View
       accessibilityLiveRegion="polite"
@@ -27,15 +35,17 @@ export default function JobTitleOfflineBanner({ onRetry, style }) {
     >
       <Icon color={colors.text.onBrand} name="wifi-off" size={18} />
       <View style={styles.texts}>
-        <Text style={styles.message}>{JOB_TITLE_OFFLINE_MESSAGE}</Text>
-        <Button
-          buttonStyle={BUTTON_STYLES.CLEAR}
-          label="Tentar novamente"
-          onPress={onRetry}
-          size={BUTTON_SIZES.SMALL}
-          style={styles.retry}
-          textStyle={styles.retryText}
-        />
+        <Text style={styles.message}>{message}</Text>
+        {onRetry ? (
+          <Button
+            buttonStyle={BUTTON_STYLES.CLEAR}
+            label="Tentar novamente"
+            onPress={onRetry}
+            size={BUTTON_SIZES.SMALL}
+            style={styles.retry}
+            textStyle={styles.retryText}
+          />
+        ) : null}
       </View>
     </View>
   );

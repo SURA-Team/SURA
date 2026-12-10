@@ -3,18 +3,17 @@ import Icon from "@/components/ui/Icon";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { getJobTitleStatusPresentation } from "@/features/job-titles/job-title-presentation";
 import { JOB_TITLE_STATUS } from "@/services/job-titles/job-titles-service";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 /**
- * Item do catálogo de cargos (CARG 07.01): ícone de pessoa, nome, situação e
- * seta na mesma linha; o nome do cargo inativo fica em cinza. Tocar no item
+ * Linha do catálogo de cargos (CARG 07.01): ícone de pessoa, nome, situação e
+ * seta na mesma linha; o nome do cargo inativo fica em cinza. Tocar na linha
  * abre o detalhe. O cargo do catálogo não tem setor (RN-ORG-201), e a contagem
  * de colaboradores fica para a SPEC-011 (SPEC-007, FR-002 e FR-004). O código
  * interno não aparece (RN-ORG-88).
  *
- * O frame agrupa os itens num cartão só, com divisórias; a spec (história 1)
- * fala em "um card por cargo". Enquanto a UX/UI não decide, cada cargo segue
- * no seu cartão.
+ * As linhas ficam num cartão único, com divisórias, como no frame (resposta da
+ * UX/UI de 2026-12-10): o cartão e as divisórias são da lista.
  */
 export default function JobTitleCard({ jobTitle, onPress }) {
   const status = getJobTitleStatusPresentation(jobTitle.status);
@@ -26,7 +25,7 @@ export default function JobTitleCard({ jobTitle, onPress }) {
       accessibilityLabel={`${jobTitle.name}, ${status.label}`}
       accessibilityRole="button"
       onPress={() => onPress?.(jobTitle)}
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
     >
       <View style={styles.iconBox}>
         <Icon color={colors.brand.primary} name="user" size={20} />
@@ -41,18 +40,13 @@ export default function JobTitleCard({ jobTitle, onPress }) {
 }
 
 const styles = StyleSheet.create({
-  card: {
+  row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 16,
-    backgroundColor: colors.surface.default,
-    ...shadows.card,
+    paddingVertical: 14,
   },
-  cardPressed: { opacity: 0.85 },
+  rowPressed: { opacity: 0.7 },
   iconBox: {
     width: 40,
     height: 40,

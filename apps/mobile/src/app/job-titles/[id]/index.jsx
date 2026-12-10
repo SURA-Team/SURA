@@ -5,12 +5,15 @@ import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
+import Toast from "@/components/ui/Toast";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import StatusBadge from "@/components/ui/StatusBadge";
 import Icon from "@/components/ui/Icon";
-import JobTitleOfflineBanner from "@/features/job-titles/components/JobTitleOfflineBanner";
+import JobTitleOfflineBanner, {
+  JOB_TITLE_OFFLINE_MESSAGES,
+} from "@/features/job-titles/components/JobTitleOfflineBanner";
 import JobTitleRolesCard from "@/features/job-titles/components/JobTitleRolesCard";
 import {
   JOB_TITLE_ALREADY_ACTIVE_DIALOG,
@@ -149,6 +152,8 @@ export default function JobTitleDetailsScreen() {
   }, [jobTitle]);
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState(null);
+  // CARG 07.38: "Cargo inativado." num aviso escuro no rodapé (toast).
+  const [toast, setToast] = useState(null);
 
   const leaveDetails = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -216,7 +221,8 @@ export default function JobTitleDetailsScreen() {
 
       setJobTitle(result);
       setDialog(null);
-      setNotice("Cargo inativado.");
+      setNotice(null);
+      setToast("Cargo inativado.");
     } catch (error) {
       // Cada recusa vira o seu pop-up; o `AppModal` fecha o de confirmação.
       switch (error?.code) {
@@ -465,9 +471,12 @@ export default function JobTitleDetailsScreen() {
           title="Detalhes do cargo"
         />
         {isInactivationOffline ? (
-          <JobTitleOfflineBanner onRetry={openInactivationConfirm} />
+          <JobTitleOfflineBanner
+            message={JOB_TITLE_OFFLINE_MESSAGES.inactivation}
+            onRetry={openInactivationConfirm}
+          />
         ) : isOffline ? (
-          <JobTitleOfflineBanner onRetry={loadDetails} />
+          <JobTitleOfflineBanner message={JOB_TITLE_OFFLINE_MESSAGES.detail} onRetry={loadDetails} />
         ) : null}
         {notice ? <InlineNotice message={notice} tone={NOTICE_TONES.SUCCESS} /> : null}
         {renderContent()}
@@ -486,6 +495,8 @@ export default function JobTitleDetailsScreen() {
           />
         </View>
       ) : null}
+
+      <Toast message={toast} onHide={() => setToast(null)} />
 
       <AppModal
         {...(dialog ?? {})}

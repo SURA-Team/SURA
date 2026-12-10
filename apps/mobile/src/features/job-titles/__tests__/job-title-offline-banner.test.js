@@ -1,9 +1,9 @@
-// Faixa de sem conexão das telas de cargo (SPEC-007, T062; D8 e
+// Faixa de sem conexão das telas de cargo (SPEC-007, T062; D8; DEC-096 q3 e
 // contracts/regras-do-aplicativo.md, seções 1, 3, 4 e 5).
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const JobTitleOfflineBanner = require("@/features/job-titles/components/JobTitleOfflineBanner").default;
-const { JOB_TITLE_OFFLINE_MESSAGE } = require("@/features/job-titles/components/JobTitleOfflineBanner");
+const { JOB_TITLE_OFFLINE_MESSAGES } = require("@/features/job-titles/components/JobTitleOfflineBanner");
 
 function render(props) {
   let renderer;
@@ -19,16 +19,28 @@ function texts(renderer) {
     .map((node) => node.props.children);
 }
 
-it("mostra o texto da DEC-031 q3", () => {
-  const renderer = render({ onRetry: jest.fn() });
+it("cada tela tem o texto do seu frame (CARG 07.13, 07.26, 07.34 e 07.42; DEC-096 q3)", () => {
+  expect(JOB_TITLE_OFFLINE_MESSAGES).toEqual({
+    list: "Sem internet. Sua busca continua aqui.",
+    form: "Sem internet. O rascunho continua salvo. Você pode cadastrar quando a internet voltar.",
+    detail: "Sem internet. Você está vendo os últimos dados carregados.",
+    inactivation: "Sem internet. Não foi possível inativar e nada foi alterado.",
+  });
+  const renderer = render({ message: JOB_TITLE_OFFLINE_MESSAGES.detail, onRetry: jest.fn() });
 
-  expect(JOB_TITLE_OFFLINE_MESSAGE).toBe("Sem conexão. Verifique a internet e tente novamente.");
-  expect(texts(renderer)).toContain(JOB_TITLE_OFFLINE_MESSAGE);
+  expect(texts(renderer)).toContain(JOB_TITLE_OFFLINE_MESSAGES.detail);
+});
+
+it("sem `onRetry`, a faixa não tem Tentar novamente (CARG 07.26)", () => {
+  const renderer = render({ message: JOB_TITLE_OFFLINE_MESSAGES.form });
+
+  expect(texts(renderer)).toContain(JOB_TITLE_OFFLINE_MESSAGES.form);
+  expect(renderer.root.findAll((node) => node.props.label === "Tentar novamente")).toHaveLength(0);
 });
 
 it("\"Tentar novamente\" chama a função recebida", () => {
   const onRetry = jest.fn();
-  const renderer = render({ onRetry });
+  const renderer = render({ message: JOB_TITLE_OFFLINE_MESSAGES.list, onRetry });
 
   const retry = renderer.root.find(
     (node) => node.props.label === "Tentar novamente" && typeof node.props.onPress === "function",
@@ -39,7 +51,7 @@ it("\"Tentar novamente\" chama a função recebida", () => {
 });
 
 it("o texto é anunciado a tecnologias assistivas", () => {
-  const renderer = render({ onRetry: jest.fn() });
+  const renderer = render({ message: JOB_TITLE_OFFLINE_MESSAGES.list, onRetry: jest.fn() });
 
   const announced = renderer.root.findAll(
     (node) => node.props.accessibilityLiveRegion === "polite" && node.props.accessibilityRole === "alert",

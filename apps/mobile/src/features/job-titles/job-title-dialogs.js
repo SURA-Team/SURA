@@ -121,18 +121,19 @@ export function jobTitleAlreadyInactiveDialog({ onShowCurrent }) {
 }
 
 /**
- * CARG 07.18, com o texto proposto na seção 3.3 das Mensagens e o resumo dos
- * perfis e da situação do frame (rótulo à esquerda, valor à direita). "Cadastrar
- * outro cargo" reabre o formulário vazio (SPEC-007, D9). `summary` vai como
- * conteúdo do `AppModal`.
+ * Cargo cadastrado (CARG 07.18): cartão na própria página, no lugar do
+ * formulário (resposta da UX/UI de 2026-12-10), com o resumo de perfis e
+ * situação, sem setor e sem código. O texto é o da seção 3.3 das Mensagens
+ * (tabela de divergências da spec).
  */
-export function jobTitleCreatedDialog(
+export function jobTitleCreatedResult(
   name,
   roleNames,
   { onShowJobTitle, onBackToList, onCreateAnother },
 ) {
   return {
     iconName: "confirmed",
+    tone: "success",
     title: "Cargo cadastrado",
     description: `${name} foi criado e já aparece na lista de cargos.`,
     summary: [
@@ -147,16 +148,16 @@ export function jobTitleCreatedDialog(
 
 /**
  * Cargo criado, perfis não gravados (CARG 07.23; SPEC-007, D9; ADR-030): o cargo
- * fica sem perfil e não recebe convite até concluir em Vínculos → Cargos. O
- * texto é o da seção 6.3 das Mensagens de Vínculos, proposto e a validar pela
- * UX/UI (spec, "Pendências").
+ * fica sem perfil e não recebe convite até concluir em Vínculos → Cargos.
+ * Cartão na própria página, com o texto do frame (resposta da UX/UI de
+ * 2026-12-10, que vale no lugar do da seção 6.3 das Mensagens de Vínculos).
  */
-export function jobTitleCreatedWithoutRolesDialog({ onCompleteInLinks, onShowJobTitle }) {
+export function jobTitleCreatedWithoutRolesResult(name, { onCompleteInLinks, onShowJobTitle }) {
   return {
-    iconName: "alert",
+    iconName: "alert-triangle",
+    tone: "warning",
     title: "Cargo criado sem perfis",
-    description:
-      "O cargo foi cadastrado, mas os perfis não foram gravados. Conclua em Vínculos → Cargos.",
+    description: `"${name}" foi cadastrado, mas os perfis não foram salvos. Sem perfil, o cargo não pode ser usado em convites.`,
     primaryAction: { label: "Concluir em Vínculos → Cargos", onPress: onCompleteInLinks },
     secondaryAction: { label: "Ver cargo", onPress: onShowJobTitle },
   };

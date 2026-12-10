@@ -267,14 +267,14 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
       );
       await search("recep");
 
-      expect(texts()).toContain("Sem conexão. Verifique a internet e tente novamente.");
+      expect(texts()).toContain("Sem internet. Sua busca continua aqui.");
       expect(renderer.root.findByType(SearchFilterBar).props.value).toBe("recep");
       expect(cardNames()).toEqual(before);
       expect(button("Adicionar cargo").props.disabled).toBe(true);
 
       await press("Tentar novamente");
       expect(cardNames()).toEqual(["Gerente de Recepção", "Recepcionista"]);
-      expect(hasText("Sem conexão. Verifique a internet e tente novamente.")).toBe(false);
+      expect(hasText("Sem internet. Sua busca continua aqui.")).toBe(false);
       expect(button("Adicionar cargo").props.disabled).toBeFalsy();
     },
   );
@@ -288,7 +288,7 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
       await render();
 
       expect(texts()).toContain("Não foi possível carregar os cargos");
-      expect(hasText("Sem conexão. Verifique a internet e tente novamente.")).toBe(false);
+      expect(hasText("Sem internet. Sua busca continua aqui.")).toBe(false);
       await press("Tentar novamente");
       expect(cardNames()).toHaveLength(10);
     },
@@ -338,7 +338,7 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
     }
   });
 
-  it("no estado vazio, Adicionar cargo fica dentro do cartão", async () => {
+  it("no estado vazio, Adicionar cargo fica dentro do cartão e na barra fixa (CARG 07.08; DEC-096 q1)", async () => {
     jobTitlesService.listJobTitles.mockResolvedValueOnce({
       items: [],
       pagination: { page: 1, pageSize: 10, totalItems: 0, totalPages: 0 },
@@ -348,7 +348,19 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
     expect(texts()).toContain("Nenhum cargo cadastrado ainda");
     expect(
       renderer.root.findAll((node) => node.props.label === "Adicionar cargo" && node.props.onPress),
-    ).toHaveLength(1);
+    ).toHaveLength(2);
+  });
+
+  it("sem resultados, a contagem continua, com zero (CARG 07.09; DEC-096 q2)", async () => {
+    await render();
+    jobTitlesService.listJobTitles.mockResolvedValueOnce({
+      items: [],
+      pagination: { page: 1, pageSize: 10, totalItems: 0, totalPages: 0 },
+    });
+    await search("sommelier");
+
+    expect(texts()).toContain("Nenhum cargo encontrado");
+    expect(texts()).toContain("0 cargos");
   });
 
   // CARG 01 e seção 4.4 da especificação de UX/UI (TASK-DOC-056): "N cargos" e

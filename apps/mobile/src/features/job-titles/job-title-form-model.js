@@ -81,7 +81,9 @@ export function hasJobTitleChanges(values, savedValues) {
  *
  * Devolve `{ field, fieldMessage, message }`.
  */
-// Texto de sem conexão conforme a DEC-031 q3 (mesma resposta da DEC-029 q5) (D8).
+// Aviso da edição na falha de rede ao salvar. A edição não tem frame de sem
+// conexão: o texto segue o da DEC-031 q3, que a DEC-096 q3 trocou só nas
+// faixas desenhadas. PENDENTE (UX/UI): texto próprio da edição, se houver.
 export const JOB_TITLE_OFFLINE_MESSAGE = "Sem conexão. Verifique a internet e tente novamente.";
 
 /** Falha de rede ou tempo esgotado (SPEC-007, D8). */

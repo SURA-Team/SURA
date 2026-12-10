@@ -43,6 +43,12 @@ const {
 const { listJobTitles } = require("@/services/job-titles/job-titles-service");
 const KeyboardAwareScrollView = require("@/components/layout/KeyboardAwareScrollView");
 const AppModal = require("@/components/ui/AppModal").default;
+const JobTitleResultCard = require("@/features/job-titles/components/JobTitleResultCard").default;
+
+// Resultado do cadastro, num cartão da página (CARG 07.18 e 07.23).
+function resultCard() {
+  return renderer.root.findByType(JobTitleResultCard).props.result;
+}
 const Chip = require("@/components/ui/Chip").default;
 const OptionSheet = require("@/components/ui/OptionSheet").default;
 const Card = require("@/components/ui/Card").default;
@@ -259,7 +265,7 @@ describe("cadastro de cargo", () => {
     expect(texts()).toContain("Corrija os campos destacados para continuar.");
     expect(texts()).toContain("Campo obrigatório.");
     expect(texts()).toContain("Selecione uma opção válida.");
-    expect(texts()).not.toContain("Etapa 2 de 2 · última etapa");
+    expect(texts()).not.toContain("Etapa 2 de 2 · cerca de 1 min");
   });
 
   it("só sem perfil, o aviso no singular", async () => {
@@ -293,15 +299,17 @@ describe("cadastro de cargo", () => {
     );
     await pressButton("Cadastrar cargo");
 
-    // CARG 07.18: o texto da seção 3.3 e o resumo dos perfis e da situação.
-    const modal = renderer.root.findByType(AppModal).props;
-    expect(modal.title).toBe("Cargo cadastrado");
-    expect(modal.description).toBe("Sommelier foi criado e já aparece na lista de cargos.");
-    expect(modal.summary).toEqual([
+    // CARG 07.18: cartão na página, com o texto da seção 3.3 e o resumo dos
+    // perfis e da situação; sem pop-up.
+    const result = resultCard();
+    expect(result.title).toBe("Cargo cadastrado");
+    expect(result.description).toBe("Sommelier foi criado e já aparece na lista de cargos.");
+    expect(result.summary).toEqual([
       { label: "Perfis", value: expect.stringMatching(/Recepção|Governança/) },
       { label: "Situação", value: "Ativo" },
     ]);
-    expect(modal.summary[0].value.split(", ").sort()).toEqual(["Governança", "Recepção"]);
+    expect(result.summary[0].value.split(", ").sort()).toEqual(["Governança", "Recepção"]);
+    expect(renderer.root.findByType(AppModal).props.visible).toBe(false);
     act(() => renderer.unmount());
 
     const { items } = await listJobTitles({ search: "somm" }, { roles: ["admin"] });
@@ -318,10 +326,11 @@ describe("cadastro de cargo", () => {
     await render(NewJobTitleScreen);
     await fillAndSubmit("Falha nos perfis");
 
-    // Texto da seção 6.3 das Mensagens de Vínculos.
+    // Texto do frame, no lugar do da seção 6.3 das Mensagens de Vínculos
+    // (resposta da UX/UI de 2026-12-10).
     expect(texts()).toContain("Cargo criado sem perfis");
     expect(texts()).toContain(
-      "O cargo foi cadastrado, mas os perfis não foram gravados. Conclua em Vínculos → Cargos.",
+      '"Falha nos perfis" foi cadastrado, mas os perfis não foram salvos. Sem perfil, o cargo não pode ser usado em convites.',
     );
 
     // O cargo ficou criado, sem perfil.
@@ -334,14 +343,14 @@ describe("cadastro de cargo", () => {
     // "Concluir em Vínculos → Cargos" abre os perfis do cargo em Vínculos → Cargos,
     // e "Ver cargo", o detalhe.
     const { router } = require("expo-router");
-    const modal = renderer.root.findByType(AppModal).props;
-    expect([modal.primaryAction.label, modal.secondaryAction.label]).toEqual([
+    const result = resultCard();
+    expect([result.primaryAction.label, result.secondaryAction.label]).toEqual([
       "Concluir em Vínculos → Cargos",
       "Ver cargo",
     ]);
     await pressButton("Concluir em Vínculos → Cargos");
     expect(router.replace).toHaveBeenCalledWith(`/links/job-titles/${items[0].id}`);
-    await act(async () => modal.secondaryAction.onPress());
+    await act(async () => result.secondaryAction.onPress());
     expect(router.replace).toHaveBeenCalledWith(`/job-titles/${items[0].id}`);
   });
 
@@ -378,7 +387,7 @@ describe("cadastro de cargo", () => {
       expect(texts()).toContain("Etapa 1 de 2 · cerca de 1 min");
       await fill("Sommelier");
       await pressButton("Continuar: Revisão");
-      expect(texts()).toContain("Etapa 2 de 2 · última etapa");
+      expect(texts()).toContain("Etapa 2 de 2 · cerca de 1 min");
     });
 
     it.each(["", "   "])("nome %j bloqueia o avanço com o campo indicado (cenário 1)", async (name) => {
@@ -394,17 +403,17 @@ describe("cadastro de cargo", () => {
       await render(NewJobTitleScreen);
       await fillAndSubmit("Sommelier");
 
-      const modal = renderer.root.findByType(AppModal).props;
-      expect(modal.title).toBe("Cargo cadastrado");
+      const result = resultCard();
+      expect(result.title).toBe("Cargo cadastrado");
       expect([
-        modal.primaryAction.label,
-        modal.secondaryAction.label,
-        modal.tertiaryAction.label,
+        result.primaryAction.label,
+        result.secondaryAction.label,
+        result.tertiaryAction.label,
       ]).toEqual(["Ver cargo", "Voltar à lista", "Cadastrar outro cargo"]);
       expect(texts().some((text) => /setor|CAR-\d{4}/i.test(text))).toBe(false);
 
-      await act(async () => modal.tertiaryAction.onPress());
-      await act(async () => renderer.root.findByType(AppModal).props.onRequestClose());
+      await act(async () => result.tertiaryAction.onPress());
+      expect(renderer.root.findAllByType(JobTitleResultCard)).toHaveLength(0);
       expect(nameValue()).toBe("");
       expect(texts()).toContain("Etapa 1 de 2 · cerca de 1 min");
     });
@@ -457,7 +466,7 @@ describe("cadastro de cargo", () => {
       const heading = renderer.root.findByType(ReviewStepForm).findByType(PageHeading);
       expect(typeof heading.props.onBack).toBe("function");
       await act(async () => heading.props.onBack());
-      expect(texts()).toContain("Etapa 2 de 2 · última etapa");
+      expect(texts()).toContain("Etapa 2 de 2 · cerca de 1 min");
       act(() => {
         actionButton("Cadastrar cargo").props.onPress();
       });
@@ -474,36 +483,44 @@ describe("cadastro de cargo", () => {
       await fillAndSubmit("Sommelier");
 
       expect(texts()).toContain("Não foi possível salvar. Tente novamente.");
-      expect(texts()).toContain("Etapa 2 de 2 · última etapa");
+      expect(texts()).toContain("Etapa 2 de 2 · cerca de 1 min");
       expect(renderer.root.findAllByType(AppModal).every((modal) => !modal.props.visible)).toBe(true);
       expect(actionButton("Cadastrar cargo").props.disabled).toBeFalsy();
       await pressButton("Cadastrar cargo");
-      expect(renderer.root.findByType(AppModal).props.title).toBe("Cargo cadastrado");
+      expect(resultCard().title).toBe("Cargo cadastrado");
     });
 
     it.each(["NETWORK_ERROR", "REQUEST_TIMEOUT"])(
-      "%s em `createJobTitle` mostra a faixa, mantém o preenchido e desabilita Cadastrar cargo (CARG 07.26)",
+      "%s em `createJobTitle` mostra a faixa sem botão, mantém o preenchido e desabilita Cadastrar cargo até a conexão voltar (CARG 07.26; DEC-096 q3)",
       async (code) => {
         const networkService = require("@/services/network/network-service");
-        const online = jest.spyOn(networkService, "isOnline").mockResolvedValueOnce(false);
+        const { RECONNECT_CHECK_INTERVAL_MS } = require("@/features/job-titles/use-reconnect-watch");
+        const online = jest.spyOn(networkService, "isOnline").mockResolvedValue(false);
+        const intervals = jest.spyOn(global, "setInterval");
         const create = jest
           .spyOn(jobTitlesService, "createJobTitle")
           .mockRejectedValueOnce(new ApiRequestError("Sem rede.", { status: 0, code }));
         await render(NewJobTitleScreen);
         await fillAndSubmit("Sommelier");
 
-        expect(texts()).toContain("Sem conexão. Verifique a internet e tente novamente.");
+        expect(texts()).toContain("Sem internet. O rascunho continua salvo. Você pode cadastrar quando a internet voltar.");
+        expect(renderer.root.findAll((node) => node.props.label === "Tentar novamente")).toHaveLength(0);
         expect(actionButton("Cadastrar cargo").props.disabled).toBe(true);
 
-        // Sem conexão ainda: a faixa continua.
-        await pressButton("Tentar novamente");
+        // A tela confere a conexão sozinha enquanto a faixa aparece.
+        const check = intervals.mock.calls.find(([, delay]) => delay === RECONNECT_CHECK_INTERVAL_MS)[0];
+        await act(async () => {
+          await check();
+        });
         expect(online).toHaveBeenCalledTimes(1);
-        expect(texts()).toContain("Sem conexão. Verifique a internet e tente novamente.");
+        expect(texts()).toContain("Sem internet. O rascunho continua salvo. Você pode cadastrar quando a internet voltar.");
 
         // Com conexão: a faixa sai e o botão volta, sem reenviar sozinho.
-        online.mockResolvedValueOnce(true);
-        await pressButton("Tentar novamente");
-        expect(texts()).not.toContain("Sem conexão. Verifique a internet e tente novamente.");
+        online.mockResolvedValue(true);
+        await act(async () => {
+          await check();
+        });
+        expect(texts()).not.toContain("Sem internet. O rascunho continua salvo. Você pode cadastrar quando a internet voltar.");
         expect(actionButton("Cadastrar cargo").props.disabled).toBeFalsy();
         expect(create).toHaveBeenCalledTimes(1);
 
@@ -512,14 +529,15 @@ describe("cadastro de cargo", () => {
       },
     );
 
-    it("falha de rede ao carregar as permissões e os perfis mostra o estado sem conexão", async () => {
+    it("falha de rede ao carregar as permissões e os perfis mostra o erro de carregamento (seção 4.1; DEC-096 q3)", async () => {
       jest
         .spyOn(jobTitleRolesService, "listRoles")
         .mockRejectedValueOnce(new ApiRequestError("Sem rede.", { status: 0, code: "NETWORK_ERROR" }));
       await render(NewJobTitleScreen);
       await act(async () => {});
 
-      expect(texts()).toContain("Sem conexão");
+      expect(texts()).toContain("Não foi possível carregar o cadastro");
+      expect(texts()).toContain("Verifique sua conexão e tente novamente.");
       await pressButton("Tentar novamente");
       await act(async () => {});
       expect(renderer.root.findAllByType(JobTitleDataFields)).toHaveLength(1);
@@ -1012,14 +1030,14 @@ describe("inativação de cargo (SPEC-007)", () => {
       await confirm();
 
       expect(renderer.root.findByType(AppModal).props.visible).toBe(false);
-      expect(texts()).toContain("Sem conexão. Verifique a internet e tente novamente.");
+      expect(texts()).toContain("Sem internet. Não foi possível inativar e nada foi alterado.");
       expect(texts()).toContain("Ativo");
       expect(texts()).not.toContain("Cargo inativado.");
 
       await pressButton("Tentar novamente");
       expect(modal().visible).toBe(true);
       expect(modal().title).toBe("Inativar cargo?");
-      expect(texts()).not.toContain("Sem conexão. Verifique a internet e tente novamente.");
+      expect(texts()).not.toContain("Sem internet. Não foi possível inativar e nada foi alterado.");
     },
   );
 });
@@ -1037,7 +1055,7 @@ describe("detalhe do cargo (SPEC-007)", () => {
   } = require("@/services/mocks/fixtures/job-titles-fixtures");
   const { JOB_TITLE_INACTIVATION_MESSAGE } = require("@/features/job-titles/job-title-dialogs");
   const JobTitleRolesCard = require("@/features/job-titles/components/JobTitleRolesCard").default;
-  const OFFLINE_MESSAGE = "Sem conexão. Verifique a internet e tente novamente.";
+  const OFFLINE_MESSAGE = "Sem internet. Você está vendo os últimos dados carregados.";
 
   afterEach(() => {
     jest.restoreAllMocks();
