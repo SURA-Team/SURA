@@ -216,6 +216,7 @@ Tudo na branch `feat/SPEC-010-bloqueios-de-inativacao`, no PR #189, conforme o i
 
 ## Pendências que não bloqueiam o plano
 
+- **DEC-083** ([aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes), criada em 2026-12-10, pendente): q1 e q2 de UX/UI, q3 e q4 da PO, com as recomendações abaixo.
 - **PO** (frames sem requisito, "Telas e estados" do `spec.md`). Cada um trava só a tarefa de tela correspondente, marcada `[NEEDS CLARIFICATION]` no `tasks.md`:
   - quantos cargos logo abaixo passam ao cargo superior, no CARG 10.01 e no CARG 10.02 (recomendação da PO: entra no FR-024; a consulta prévia já devolve `effects.subordinatesCount`);
   - a ação **Abrir Vínculos → Propriedades** no SET 10.03 (recomendação da PO: entra no FR-019).
