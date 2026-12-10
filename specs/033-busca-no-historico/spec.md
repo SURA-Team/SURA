@@ -19,15 +19,22 @@
 - [Discovery de busca global entre módulos](../../docs/01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md): a busca global entre módulos é outro assunto; esta spec trata só da busca dentro do Chat.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seção 4.5: 56,3% relatam perda de informação.
 
+## Dependências entre specs
+
+Dependências declaradas neste `spec.md` com specs que ainda não têm merge na `dev`:
+
+- SPEC-026 — Histórico persistente e rolagem: a regra de quem vê qual parte do histórico, que a busca segue, e a conversa aberta no ponto do resultado (CHAT 33.07) (confirmar na trilha de specs).
+- SPEC-034 — Mensagens fixadas, favoritas e categorias: as categorias do filtro "Categoria" (confirmar na trilha de specs).
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 033 — BUSCA NO HISTÓRICO, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4623)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
 
-| Tela | Frames | Estados que se aplicam |
-| --- | --- | --- |
-| Busca | [CHAT 33.01 · Inicial](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-4590), [CHAT 33.02 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-4686), [CHAT 33.03 · Resultados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-4794), [CHAT 33.04 · Nenhuma mensagem encontrada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-4915) | Inicial, carregamento, preenchido (com a marca de solicitação), vazio (com "Limpar filtros") |
-| Filtros e resultado | [CHAT 33.05 · Filtros preenchidos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5011), [CHAT 33.06 · Filtros ativos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5181), [CHAT 33.07 · Resultado aberto, mensagem em destaque](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5376) | Preenchido, sucesso |
-| Erro e sem conexão | [CHAT 33.08 · Erro](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5410), [CHAT 33.09 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5504) | Erro (com "Tentar novamente"), offline (busca indisponível) |
+| Tela | Frames | Estados que se aplicam | Depende de |
+| --- | --- | --- | --- |
+| Busca | [CHAT 33.01 · Inicial](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-4590), [CHAT 33.02 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-4686), [CHAT 33.03 · Resultados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-4794), [CHAT 33.04 · Nenhuma mensagem encontrada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-4915) | Inicial, carregamento, preenchido (com a marca de solicitação), vazio (com "Limpar filtros") | SPEC-026 e SPEC-034 (confirmar na trilha) |
+| Filtros e resultado | [CHAT 33.05 · Filtros preenchidos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5011), [CHAT 33.06 · Filtros ativos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5181), [CHAT 33.07 · Resultado aberto, mensagem em destaque](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5376) | Preenchido, sucesso | SPEC-026 e SPEC-034 (confirmar na trilha) |
+| Erro e sem conexão | [CHAT 33.08 · Erro](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5410), [CHAT 33.09 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2904-5504) | Erro (com "Tentar novamente"), offline (busca indisponível) | SPEC-034 (confirmar na trilha) |
 
 Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
 
