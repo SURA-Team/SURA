@@ -24,16 +24,25 @@
 - [SPEC-024 — Envio e recebimento de mensagens em tempo real](../024-mensagens-em-tempo-real/spec.md): o anexo é enviado como mensagem da conversa.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md), seção 4.7: 56,3% pedem anexos para confiar no Chat.
 
+## Dependências entre specs
+
+Dependências declaradas neste `spec.md` com specs que ainda não têm merge na `dev`:
+
+- SPEC-024 — Envio e recebimento de mensagens em tempo real: o anexo é enviado como mensagem da conversa, com as regras de quem pode escrever (FR-007), a legenda como texto comum e o "não enviada" com tentar de novo (confirmar na trilha de specs).
+- SPEC-026 — Histórico persistente e rolagem: quem saiu de um grupo vê os anexos até a data de saída, como o histórico (confirmar na trilha de specs).
+- SPEC-028 — Notificações e silenciar conversa: o nome do arquivo não aparece no push (confirmar na trilha de specs).
+- SPEC-031 — Edição e exclusão de mensagens: a mensagem com anexo apagada pelo autor deixa de mostrar o anexo (confirmar na trilha de specs).
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 029 — ENVIO DE ARQUIVOS, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4611)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
 
-| Tela | Frames | Estados que se aplicam |
-| --- | --- | --- |
-| Anexar e prévia | [CHAT 29.01 · Anexar, opções](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-4633), [CHAT 29.02 · Prévia de imagem](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-4731), [CHAT 29.03 · Prévia de álbum (até 10)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-4776) | Inicial, preenchido; documento e áudio "Em breve" até a liberação do antivírus |
-| Envio e verificação | [CHAT 29.04 · Enviando com progresso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-4850), [CHAT 29.05 · Em verificação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-4939), [CHAT 29.06 · Imagem, documento e áudio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5078), [CHAT 29.07 · Recusado e falha no envio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5240) | Carregamento, em verificação, preenchido, erro (recusado por tipo, tamanho ou verificação; não enviada, com tentar de novo) |
-| Imagem e áudio | [CHAT 29.08 · Imagem em tela cheia](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5273), [CHAT 29.09 · Gravando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5350), [CHAT 29.10 · Ouvir antes de enviar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5445), [CHAT 29.11 · Limite de 5 minutos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5540) | Preenchido, gravando, confirmação (enviar ou descartar) |
-| Permissão e conexão | [CHAT 29.12 · Sem permissão, câmera ou galeria](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5600), [CHAT 29.13 · Sem permissão, microfone](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5621), [CHAT 29.14 · Anexar sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5703) | Sem permissão (com o caminho para conceder no celular), offline (anexar indisponível; anexos já carregados continuam visíveis) |
+| Tela | Frames | Estados que se aplicam | Depende de |
+| --- | --- | --- | --- |
+| Anexar e prévia | [CHAT 29.01 · Anexar, opções](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-4633), [CHAT 29.02 · Prévia de imagem](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-4731), [CHAT 29.03 · Prévia de álbum (até 10)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-4776) | Inicial, preenchido; documento e áudio "Em breve" até a liberação do antivírus | SPEC-024 (confirmar na trilha) |
+| Envio e verificação | [CHAT 29.04 · Enviando com progresso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-4850), [CHAT 29.05 · Em verificação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-4939), [CHAT 29.06 · Imagem, documento e áudio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5078), [CHAT 29.07 · Recusado e falha no envio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5240) | Carregamento, em verificação, preenchido, erro (recusado por tipo, tamanho ou verificação; não enviada, com tentar de novo) | SPEC-024 (confirmar na trilha) |
+| Imagem e áudio | [CHAT 29.08 · Imagem em tela cheia](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5273), [CHAT 29.09 · Gravando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5350), [CHAT 29.10 · Ouvir antes de enviar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5445), [CHAT 29.11 · Limite de 5 minutos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5540) | Preenchido, gravando, confirmação (enviar ou descartar) | SPEC-024 (confirmar na trilha) |
+| Permissão e conexão | [CHAT 29.12 · Sem permissão, câmera ou galeria](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5600), [CHAT 29.13 · Sem permissão, microfone](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5621), [CHAT 29.14 · Anexar sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2899-5703) | Sem permissão (com o caminho para conceder no celular), offline (anexar indisponível; anexos já carregados continuam visíveis) | SPEC-024 (confirmar na trilha) |
 
 Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever` e os ícones `ic/…` (Phosphor Regular).
 
