@@ -20,7 +20,8 @@ description: "Lista de tarefas da SPEC-034 — Mensagens fixadas, favoritas e ca
 - **Espera o merge da 026 (#163)**: usa o `aroundSeq` (T6) ou a leitura por período (T7) da SPEC-026. O contrato já está definido; o código só entra depois do merge dela.
 - **Espera o merge da 031 (#168)**: usa a exclusão, o `message.updated` ou as ações da mensagem da SPEC-031. É feita na branch que entrar por último entre a 031 e esta.
 - **Espera o merge do #206**: aplica o ADR-059 no expurgo, que é da SPEC-026.
-- **Espera a D-034-1** e **Espera a D-034-2**: rascunhos de decisão do [plano](plan.md#pendências-de-tela-e-escopo).
+- **Espera o merge do #210**: aplica o ADR-063 (quem fixa e o alcance de `chat.channels.manage`).
+- **Espera a DEC-102**: entrada para "Mensagens salvas", pendente no Suricato, para a Bianca.
 - **Espera a UX/UI**: o estado não tem frame (pedido registrado na spec).
 
 ## Formato: `[ID] [P?] [História] Descrição`
@@ -93,8 +94,8 @@ description: "Lista de tarefas da SPEC-034 — Mensagens fixadas, favoritas e ca
 
 ### Implementação da história de usuário 1
 
-- [ ] T023 [US1] Implementar `can_pin_messages`, `PinRefusal` e `pin_refusal` e o campo `can_pin_messages` em `ConversationViewer` e `build_viewer`, pela regra literal da T21 ([pesquisa, R2](research.md#r2-quem-fixa-e-o-que-é-recusado)), em services/chat-api/src/chat_api/domain/conversation.py
-- [ ] T024 [US1] **Espera a D-034-1.** Se a resposta for sim, acrescentar o dono do canal manual (`role = owner`) a `can_pin_messages`, com o caso no teste T016; a regra toca permissões, então o código só recebe merge depois do ADR que registrar a decisão (AGENTS.md, "Como agir", item 2). Se for não, a tarefa sai da lista, em services/chat-api/src/chat_api/domain/conversation.py
+- [ ] T023 [US1] Implementar `can_pin_messages`, `PinRefusal` e `pin_refusal` e o campo `can_pin_messages` em `ConversationViewer` e `build_viewer`, pela T21 e pelo ADR-063 ([pesquisa, R2](research.md#r2-quem-fixa-e-o-que-é-recusado)); **o código espera o merge do #210**, em services/chat-api/src/chat_api/domain/conversation.py
+- [ ] T024 [US1] **Espera o merge do #210.** Acrescentar o dono do canal manual (`role = owner`) a `can_pin_messages` (ADR-063, item 4; D-034-1 resolvida), com o caso no teste T016, em services/chat-api/src/chat_api/domain/conversation.py
 - [ ] T025 [US1] Implementar o repositório das fixadas: vigentes da conversa (`pinned_messages.expires_at` de [data-model.md](data-model.md#pinned_messages--mensagem-fixada-nova)), apagar as vencidas da conversa, contar, gravar ou trocar o tempo (`pinned_messages.duration`, `pinned_messages.pinned_at`, `pinned_messages.pinned_by_user_id`) e apagar, em services/chat-api/src/chat_api/infrastructure/postgres_pinned_message_repository.py
 - [ ] T026 [US1] Acrescentar o aviso `pinnedMessages` (`conversationId`, `correlationId`) ao `pg_notify` e ao despacho do `LISTEN`, em services/chat-api/src/chat_api/infrastructure/realtime/postgres_notifier.py
 - [ ] T027 [US1] Implementar `pin_message`, `unpin_message` e `pinned_messages_for(viewer)`, com o autor de cada mensagem resolvido pelo cache de perfis da SPEC-022: participação vigente, `pin_refusal`, `readable_message`, trava da conversa, limite de 3, gravação, aviso só com mudança e log JSON com correlação, sem texto ([pesquisa, R3](research.md#r3-prazo-da-fixada-conferido-na-consulta-e-limite-de-3) e [R4](research.md#r4-quem-vê-cada-fixada)), em services/chat-api/src/chat_api/application/pinned_message_service.py
@@ -145,7 +146,7 @@ description: "Lista de tarefas da SPEC-034 — Mensagens fixadas, favoritas e ca
 - [ ] T050 [US2] Acrescentar "Favoritar" e "Desfavoritar" ao menu de ações, desabilitados sem conexão, com o `viewerMarks` atualizado na resposta, em apps/mobile/src/features/chat/components/MessageActions/index.jsx e apps/mobile/src/features/chat/useConversationMessages.js
 - [ ] T051 [US2] **Espera o merge da 026 (#163).** Tocar numa favorita abre a conversa em volta da mensagem (`aroundSeq`, T6), com teste (cenário 2.3), em apps/mobile/src/app/chat/saved/index.jsx e apps/mobile/src/features/chat/__tests__/favorite-messages.test.js
 - [ ] T052 [US2] **Espera o merge da 026 (#163).** Trocar `readable_message` pela leitura por período da SPEC-026 (faixas `joined_seq`/`left_seq`, T7), para favoritar e categorizar em conversa de que a pessoa saiu, com o teste de segurança por período (nunca participou, período encerrado, dois períodos, depois da saída) (FR-005, cenário 2.5), em services/chat-api/src/chat_api/infrastructure/postgres_message_repository.py e services/chat-api/tests/integration/test_readable_message.py
-- [ ] T053 [US2] **Espera a D-034-2.** Criar a entrada para "Mensagens salvas" no lugar que a UX/UI desenhar, com teste de navegação, em apps/mobile/src/app/chat/index.jsx e apps/mobile/src/features/chat/__tests__/favorite-messages.test.js
+- [ ] T053 [US2] **Espera a DEC-102.** Criar a entrada para "Mensagens salvas" no lugar que a resposta da DEC-102 indicar (recomendação: ícone no cabeçalho da lista de conversas), com teste de navegação, em apps/mobile/src/app/chat/index.jsx e apps/mobile/src/features/chat/__tests__/favorite-messages.test.js
 - [ ] T054 [US2] Conferência com o Figma: abrir pelo MCP do Figma os frames CHAT 34.08 a 34.10 e 34.18 antes de escrever as telas e conferir cada tela pronta contra eles antes de pedir a revisão; registrar o resultado, tela por tela, na descrição do PR
 
 **Ponto de verificação**: as histórias 1 e 2 funcionam sozinhas
@@ -225,7 +226,7 @@ O filtro por categoria na busca (FR-007) é da SPEC-033, que consome a forma est
 - **Espera o merge da 026 (#163)**: T036, T051, T052, T071 e T072.
 - **Espera o merge da 031 (#168)**: T068, T069 e T070.
 - **Espera o merge do #206**: T071.
-- **Espera a D-034-1**: T024. **Espera a D-034-2**: T053.
+- **Espera o merge do #210**: T023 e T024 (o código; os testes podem ser escritos antes). **Espera a DEC-102**: T053.
 - **Espera a UX/UI**: T065 e T066.
 
 ### Dentro de cada história

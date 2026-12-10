@@ -97,7 +97,7 @@ A categoria não é ligada a uma mensagem: não sai no expurgo e fica até o don
 
 | Campo | Origem |
 | --- | --- |
-| `ConversationViewer.canPinMessages` | `can_pin_messages` do domínio: 1 pra 1, os dois; grupo, `role = owner`; canal, `chat.channels.manage`; falso em `readOnly` ([pesquisa, R2](research.md#r2-quem-fixa-e-o-que-é-recusado)) |
+| `ConversationViewer.canPinMessages` | `can_pin_messages` do domínio: 1 pra 1, os dois; grupo, `role = owner`; canal manual, `role = owner` ou `chat.channels.manage`; canal geral e da propriedade, `chat.channels.manage` (ADR-063); falso em `readOnly` ([pesquisa, R2](research.md#r2-quem-fixa-e-o-que-é-recusado)) |
 | `Conversation.pinnedMessages` | `pinned_messages` vigentes da conversa, filtradas pelo que a pessoa pode ler, de `pinned_at` mais recente para o mais antigo; ausente para quem não participa hoje ([pesquisa, R4](research.md#r4-quem-vê-cada-fixada)) |
 | `PinnedMessage.message` | A `Message` atual, sem os campos só do autor e sem `viewerMarks` |
 | `Message.viewerMarks` | `favorite_messages` e `message_category_marks` da pessoa, para os ids da página ([pesquisa, R7](research.md#r7-marcações-pessoais-na-mensagem-messageviewermarks)) |

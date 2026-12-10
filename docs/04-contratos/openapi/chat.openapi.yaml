@@ -49,7 +49,7 @@ info:
       - `chat.channels.create` — criar canal com participantes selecionados (DEC-003 q4);
       - `chat.channels.manage` — gerenciar participantes e quem publica em qualquer canal
         criado manualmente, mesmo sem ser o dono; e fixar e desafixar mensagens em
-        qualquer canal (DEC-008 q2, SPEC-034).
+        qualquer canal (DEC-008 q2, SPEC-034, ADR-063).
 
     O uso comum do Chat — ver as conversas, conversar 1 pra 1 e criar grupos — exige só
     autenticação (DEC-003 q3 e q4). Favoritar e categorizar também: as favoritas e as
@@ -889,8 +889,10 @@ paths:
       operationId: pinMessage
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: >-
-        Participação vigente e `viewer.canPinMessages`: o dono do grupo; no canal, quem tem
-        `chat.channels.manage`; na conversa 1 pra 1, qualquer um dos dois (DEC-008 q2).
+        Participação vigente e `viewer.canPinMessages`: o dono do grupo; no canal manual, o
+        dono ou quem tem `chat.channels.manage`; no canal geral e no da propriedade, quem
+        tem `chat.channels.manage`; na conversa 1 pra 1, qualquer um dos dois (DEC-008 q2,
+        ADR-063).
       description: |
         Fixa a mensagem no topo da conversa, para todos os participantes, pelo tempo
         escolhido: 24 horas (`oneDay`), 7 dias (`sevenDays`) ou sempre (`always`)
@@ -903,8 +905,8 @@ paths:
 
         - conversa inexistente ou de que o colaborador não participa hoje: HTTP 404
           `CONVERSATION_NOT_FOUND`;
-        - canal sem `chat.channels.manage`: HTTP 403 `FORBIDDEN`, com
-          `details.requiredPermission` (ADR-019);
+        - canal sem `chat.channels.manage`, sem ser o dono do canal manual: HTTP 403
+          `FORBIDDEN`, com `details.requiredPermission` (ADR-019, ADR-063);
         - grupo sem ser o dono, ou conversa só leitura (`readOnly`): HTTP 409
           `CONVERSATION_ACTION_NOT_ALLOWED`.
 
@@ -1766,9 +1768,10 @@ components:
         canPinMessages:
           type: boolean
           description: |
-            Se fixa e desafixa mensagens na conversa (DEC-008 q2): o dono do grupo; em
-            qualquer canal, quem tem `chat.channels.manage`; na conversa 1 pra 1, os dois
-            participantes. Sempre falso na conversa só leitura (`readOnly`). Aplicada no
+            Se fixa e desafixa mensagens na conversa (DEC-008 q2, ADR-063): o dono do
+            grupo; no canal manual, o dono ou quem tem `chat.channels.manage`; no canal geral
+            e no da propriedade, quem tem `chat.channels.manage`; na conversa 1 pra 1, os
+            dois participantes. Sempre falso na conversa só leitura (`readOnly`). Aplicada no
             servidor por `pinMessage` e `unpinMessage` (SPEC-034).
 
     ConversationSummary:

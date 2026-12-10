@@ -22,12 +22,13 @@ A spec cresce sobre o `chat-api` da SPEC-022 (em `dev`) e as mensagens da SPEC-0
 - **Decisão (T21):** `can_pin_messages(shape, context)` no domínio da conversa, ao lado de `can_publish`:
   - conversa 1 pra 1: os dois participantes vigentes (decisão da PO de 2026-11-26);
   - grupo: `role = owner` do período vigente (DEC-008 q2);
-  - canal, de qualquer tipo (geral, propriedade, manual): quem tem `chat.channels.manage` (DEC-008 q2, T21);
+  - canal manual: o dono vigente (`role = owner`) ou quem tem `chat.channels.manage` (ADR-063, item 4);
+  - canal geral e canal da propriedade: quem tem `chat.channels.manage` (DEC-008 q2, T21, ADR-063, item 4);
   - sempre falso na conversa só leitura (`readOnly`: 1 pra 1 com o colega inativo, canal de propriedade inativa).
   
-  Vira `ConversationViewer.canPinMessages`. As recusas seguem o padrão da SPEC-022 e do ADR-019: quem não participa hoje, 404 `CONVERSATION_NOT_FOUND`; canal sem a permissão, 403 `FORBIDDEN` com `details.requiredPermission: chat.channels.manage`; grupo sem ser o dono ou conversa só leitura, 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
+  Vira `ConversationViewer.canPinMessages`. As recusas seguem o padrão da SPEC-022 e do ADR-019: quem não participa hoje, 404 `CONVERSATION_NOT_FOUND`; canal sem a permissão e sem ser o dono, 403 `FORBIDDEN` com `details.requiredPermission: chat.channels.manage` (ADR-063, item 6); grupo sem ser o dono ou conversa só leitura, 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
 - **Motivo:** a mesma forma de `canPublish` e `send_refusal` (SPEC-024, R11), com o servidor aplicando a regra também na chamada direta (cenário 1.3, princípio VIII). A permissão é a que a spec manda fixar no plano ("Premissas").
-- **Ponto em aberto:** o dono do canal manual (`role = owner`) sem `chat.channels.manage` também "gerencia o canal"? Rascunho de decisão no [plano](plan.md#pendências-de-tela-e-escopo); até a resposta, vale a regra literal da T21, e a mudança, se vier, é uma condição a mais nesta função.
+- **Dono do canal manual (D-034-1):** fixa, porque já gerencia o próprio canal (ADR-042, item 4). Decisão do Tech Lead no [ADR-063](../../docs/02-arquitetura/adrs/ADR-063-moderacao-e-fixacao-de-mensagens-no-chat.md), item 4 (PR #210, sem merge); o código espera o merge.
 - **Alternativas:** usar `canManageParticipants`, recusado porque, no canal manual, ele inclui o dono e exclui os canais automáticos, o que contraria a T21 nos dois sentidos.
 
 ## R3. Prazo da fixada conferido na consulta e limite de 3

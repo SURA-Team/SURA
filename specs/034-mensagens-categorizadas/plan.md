@@ -65,7 +65,7 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md).
 | I. Spec primeiro | Atende | `spec.md` na branch; plano e contratos antes do código. Um ponto de regra (dono do canal manual) e dois de tela em aberto, marcados, sem efeito no contrato |
 | II. Contrato primeiro | Atende | OpenAPI e AsyncAPI alterados nesta branch, antes do código, só com acréscimos, com ADR-010 (`camelCase`), ADR-011 (400 estrito, `additionalProperties: false`), ADR-012 (`/api/v1`) e ADR-019 (403 com `requiredPermission`, 404 sem revelar, códigos novos na tabela). Campos novos em `Message` são opcionais, como a T1 manda. Lint do Redocly sem erro. Mocks pelo ADR-021 |
 | III. Dados por serviço | Atende | Tudo no `sura_chat`; nada copiado de outro serviço. A permissão vem da Auth API |
-| IV. Segurança e LGPD | Atende, com um ponto ao Tech Lead | Quem fixa conferido no servidor, pela permissão do catálogo (ADR-007) e pela regra da DEC-008 q2; favoritas e categorias isoladas por pessoa, com a categoria alheia respondendo como inexistente (404). Fixadas filtradas pela entrada (DEC-017 q3). Expurgo pelo `CASCADE` (ADR-059, item 3). Nenhuma decisão nova de mão única neste plano; a D-034-1, se aceita, é de mão única e pede ADR. Ponto da análise: a T21 amplia o uso de `chat.channels.manage` (de "canal manual" para "fixar em qualquer canal") e foi classificada como mão dupla no mapa do Chat; o princípio IV manda ADR para decisão que toca permissões. Fica para o Tech Lead confirmar a classificação (ver [Análise](#análise-de-consistência-2026-12-10)) |
+| IV. Segurança e LGPD | Atende | Quem fixa conferido no servidor, pela permissão do catálogo (ADR-007) e pela regra da DEC-008 q2; favoritas e categorias isoladas por pessoa, com a categoria alheia respondendo como inexistente (404). Fixadas filtradas pela entrada (DEC-017 q3). Expurgo pelo `CASCADE` (ADR-059, item 3). Quem fixa e o alcance de `chat.channels.manage` estão no [ADR-063 — Moderação e fixação de mensagens no Chat](../../docs/02-arquitetura/adrs/ADR-063-moderacao-e-fixacao-de-mensagens-no-chat.md) (PR #210, sem merge): o Tech Lead reclassificou a T21 como de mão única na conferência da etapa 9, por tocar em permissões. O código que autoriza a fixação espera o merge do #210 |
 | V. Auditoria e logs | Atende | Sem evento do ADR-008 e sem item de histórico (ADR-029), justificado em [R12](research.md#r12-auditoria-histórico-e-logs). Logs JSON com correlação, sem nome de categoria nem texto |
 | VI. Testes em camadas | Atende | Unitários, de contrato (REST e evento) e de integração; cada cenário de aceite com teste no `tasks.md`; SC-003 com medição no PR |
 | VII. Telas e estados | Atende, com pedidos à UX/UI | Os estados da spec ligados aos frames CHAT 34.01 a 34.18, conferidos no Figma em 2026-12-10. Pontos sem frame viram pedido |
@@ -79,14 +79,14 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md).
   - [Contrato WebSocket do Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml), 0.2.0: `conversation.pinnedMessagesUpdated`;
   - [README dos contratos OpenAPI](../../docs/04-contratos/openapi/README.md): os códigos novos e o uso de `chat.channels.manage` para fixar.
 - **ADRs seguidos**: ADR-001, ADR-007, ADR-008, ADR-010, ADR-011, ADR-012, ADR-019, ADR-021, ADR-029, ADR-030, ADR-042 (item 6), ADR-050 e, nas branches, ADR-043 (#161) e ADR-059 (#206).
-- **Sem ADR novo**: nenhuma decisão desta spec é de mão única. Quem fixa já está na DEC-008 q2 e na T21; a retenção das marcações segue o ADR-059.
+- **ADR novo:** [ADR-063 — Moderação e fixação de mensagens no Chat](../../docs/02-arquitetura/adrs/ADR-063-moderacao-e-fixacao-de-mensagens-no-chat.md) (PR #210, sem merge). Quem fixa em cada tipo de conversa, com o dono do canal manual incluído e `chat.channels.manage` valendo também nos canais automáticos, e as recusas. A retenção das marcações segue o ADR-059.
 - **Decisões do Suricato**: DEC-008 q2, DEC-017 q3 e q4, DEC-018 q3 e as decisões da PO de 2026-11-26 citadas na spec.
 
 ## Decisões do Tech Lead
 
 As respostas às brechas do Chat que esta spec leva ou usa (mapa do Chat, seção 9).
 
-**T21 — fixar, favoritar e categorias.** Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10): quem fixa é o dono do grupo, quem tem `chat.channels.manage` no canal e qualquer participante na conversa 1 pra 1 (DEC-008 q2). O prazo da fixada é conferido na consulta, sem rotina. Limite de 3 fixadas e até 20 categorias. O expurgo remove as entradas (ADR-059). Favoritas e categorias são pessoais. Forma aplicada: [pesquisa, R2](research.md#r2-quem-fixa-e-o-que-é-recusado), [R3](research.md#r3-prazo-da-fixada-conferido-na-consulta-e-limite-de-3) e [R10](research.md#r10-categorias-nome-limite-e-ordem).
+**T21 — fixar, favoritar e categorias.** Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10): quem fixa é o dono do grupo, quem tem `chat.channels.manage` no canal e qualquer participante na conversa 1 pra 1 (DEC-008 q2). O prazo da fixada é conferido na consulta, sem rotina. Limite de 3 fixadas e até 20 categorias. O expurgo remove as entradas (ADR-059). Favoritas e categorias são pessoais. A permissão e o dono do canal manual ficaram no ADR-063 (PR #210), que reclassificou essa parte como de mão única. Forma aplicada: [pesquisa, R2](research.md#r2-quem-fixa-e-o-que-é-recusado), [R3](research.md#r3-prazo-da-fixada-conferido-na-consulta-e-limite-de-3) e [R10](research.md#r10-categorias-nome-limite-e-ordem).
 Motivo: DEC-008 q2 e DEC-018 q3; menos uma rotina.
 Como desfazer: rotina de limpeza, se a consulta ficar lenta.
 
@@ -130,16 +130,16 @@ Aplicadas neste plano pela recomendação; o Tech Lead pode vetar no relatório 
 
 ## Pendências de tela e escopo
 
-Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes); não foram criados no Suricato. O que depende deles está marcado no `tasks.md`; o resto segue.
+O que depende destes pontos está marcado no `tasks.md`; o resto segue.
 
-**D-034-1 — O dono do canal manual também fixa?** (regra de negócio, para a PO)
+**D-034-1 — O dono do canal manual também fixa?** Resolvida pelo Tech Lead no ADR-063, item 4 (PR #210): sim. O rascunho fica abaixo como registro.
 
 - Contexto: a DEC-008 q2 diz que, em canais, fixa "quem tem a permissão de gerenciar o canal", e a T21 aplicou isso como `chat.channels.manage`. O dono do canal manual (`role = owner`) já gerencia os participantes dele (`canManageParticipants`, SPEC-022), mas pode não ter a permissão. O estado vazio do canal diz "Quem gerencia o canal pode fixar".
 - Pergunta: o dono do canal manual, sem `chat.channels.manage`, fixa e desafixa mensagens no canal dele?
 - Recomendação: sim. Motivo: ele já "gerencia o canal" para a SPEC-022, e o texto da tela fala em quem gerencia. A mudança é uma condição a mais em `can_pin_messages`.
 - Tipo: regra de negócio da PO e **mão única** pelo teste do `AGENTS.md`, porque muda quem tem uma permissão (constituição, princípio IV): se a resposta for sim, quem decidiu escreve o ADR de 1 página, e o código (T024) só recebe merge depois dele. Até a resposta, vale a regra literal da T21; só a T024 muda.
 
-**D-034-2 — Por onde se chega a "Mensagens salvas"?** (tela, para a UX/UI)
+**D-034-2 — Por onde se chega a "Mensagens salvas"?** (tela) Criada no Suricato como **DEC-102**, pendente, para a Bianca, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes).
 
 - Contexto: os frames CHAT 34.08 a 34.18 desenham "Mensagens salvas", mas nenhum mostra a entrada para ela.
 - Pergunta: onde fica o acesso a "Mensagens salvas"?
@@ -157,7 +157,7 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 | SPEC-031 (PR #168) | A remoção das marcações na exclusão, o filtro `deleted_at` e a recusa de mensagem excluída **esperam o merge da 031 (#168)**, na branch que entrar por último. `viewerMarks` convive com a forma de `Message` da 031 | Sem merge |
 | PR #206 (ADR-059) | A conferência das entradas no expurgo **espera o merge do #206** e o da SPEC-026 (dona da rotina) | Sem merge |
 | SPEC-023 (PR #160) | Só a ordem da migração (`chat003`) | Sem merge |
-| D-034-1, D-034-2 e os frames da spec | Ver [Pendências](#pendências-de-tela-e-escopo) | Rascunhos |
+| ADR-063 (D-034-1), DEC-102 (D-034-2) e os frames da spec | Ver [Pendências](#pendências-de-tela-e-escopo) | ADR-063 no PR #210; DEC-102 pendente |
 
 ## O que a SPEC-033 pode consumir
 
@@ -170,6 +170,7 @@ A busca (FR-007, etapa 10) usa o filtro de categoria desta spec, na forma estáv
 | 023 | `chat003` e `chat034` sobre a `chat002` | T3: quem fizer o segundo merge refaz o `down_revision` |
 | 024 | Testes de contrato da 024 com `Message` sem `viewerMarks` | Campo opcional; os testes da 024 continuam valendo |
 | 025 | Recibo com evento próprio, só ao autor | Sem campo comum |
+| 025 e ADR-019 | A branch da 025 também cria `MessageId`, `ConversationOrMessageNotFound` e `MESSAGE_NOT_FOUND`, com texto um pouco diferente; os quatro códigos novos desta spec entram no catálogo da classe Chat do ADR-019 | No merge, fica a cópia da 031, dona de `Message`, igual à desta branch. `MESSAGE_NOT_FOUND` entra no ADR-019 pelo #208; os quatro códigos desta spec, pelo #210 |
 | 026 | `listConversationMessages` reescrita pela 026 (modos e períodos); `viewerMarks` precisa entrar em todos os modos; a regra de leitura é dela | `viewerMarks` montado depois da consulta, sobre a página, sem depender do modo; `readable_message` trocado pela regra da 026 no merge |
 | 028 | Nenhum campo comum | — |
 | 029, 030, 032 | `Message` com anexos, citação e prévia dentro de `PinnedMessage` e `SavedMessage` | Os dois esquemas usam `Message` inteira; cada spec acrescenta os campos dela em um lugar só |
@@ -278,8 +279,8 @@ Para a PO, sem mudar o plano:
 
 1. "Dependências entre specs": acrescentar a SPEC-031 (a mensagem apagada sai das listas, casos de borda e FR-006) e trocar "confirmar na trilha" da SPEC-026 por "confirmado": o salto usa o `aroundSeq` dela (cenários 1.4 e 2.3), e a leitura por período sustenta o cenário 2.5.
 2. Cenário 1.1 e FR-002: registrar que o participante só vê as fixadas a partir da entrada dele (DEC-017 q3), mesmo que a fixada seja de antes.
-3. Registrar a resposta da D-034-1 no FR-001, se for "sim".
-4. Tabela de telas: a entrada para "Mensagens salvas" (D-034-2) não tem frame.
+3. FR-001: no canal, fixa "quem gerencia o canal": o dono do canal manual e quem tem a permissão de gerenciar canais, que vale também no canal geral e no da propriedade (ADR-063, item 4).
+4. Tabela de telas: a entrada para "Mensagens salvas" não tem frame (DEC-102).
 5. O link da SPEC-033 nas Referências só resolve depois do merge dela.
 6. História 3, "Teste independente": o "filtro na busca" só é testável na SPEC-033 (FR-007); sugerir "conferir a lista da categoria; o filtro na busca é conferido na SPEC-033".
 
@@ -287,9 +288,9 @@ Para a PO, sem mudar o plano:
 
 Resultado do `/speckit-analyze` sobre `spec.md`, `plan.md` e `tasks.md`, com as brechas do plano e das tarefas já resolvidas nesta branch:
 
-- **Resolvido no `tasks.md`:** faltava a tarefa que, depois do merge da SPEC-026, garante `pinnedMessages` ausente e `canPinMessages` falso para quem não participa mais (N3) — criada a T072. A T024 passou a dizer que o código da D-034-1 espera o ADR, se a resposta for sim. A T027 passou a citar a resolução do autor pelo cache de perfis.
-- **Resolvido no plano:** a D-034-1 passou a mão única (toca permissões, princípio IV).
-- **Para o Tech Lead (veto ou confirmação):** a T21 usa `chat.channels.manage` para fixar em qualquer canal, inclusive no geral e no da propriedade, o que amplia o que a permissão permite. O mapa classificou a T21 como mão dupla. Pelo princípio IV e pelo teste de mão única do `AGENTS.md`, mudança em permissões é mão única e pede ADR. Recomendação: registrar a ampliação num ADR de 1 página (ou como revisão do ADR-042, que trata das conversas do Chat) antes do merge do código da história 1; a DEC-008 q2 já é a decisão de produto, e o ADR só registra a forma. Até a resposta, o contrato e as tarefas seguem como estão.
+- **Resolvido no `tasks.md`:** faltava a tarefa que, depois do merge da SPEC-026, garante `pinnedMessages` ausente e `canPinMessages` falso para quem não participa mais (N3) — criada a T072. A T024 passou a esperar o ADR da D-034-1 (ADR-063, PR #210). A T027 passou a citar a resolução do autor pelo cache de perfis.
+- **Resolvido no plano:** a D-034-1 passou a mão única (toca permissões, princípio IV) e foi decidida no ADR-063.
+- **Resolvido pelo Tech Lead (2026-12-10), no ADR-063 (PR #210):** a T21 usa `chat.channels.manage` para fixar em qualquer canal, inclusive no geral e no da propriedade, o que amplia o que a permissão permite. O mapa classificou a T21 como mão dupla. Pelo princípio IV e pelo teste de mão única do `AGENTS.md`, mudança em permissões é mão única e pede ADR. Recomendação: registrar a ampliação num ADR de 1 página (ou como revisão do ADR-042, que trata das conversas do Chat) antes do merge do código da história 1; a DEC-008 q2 já é a decisão de produto, e o ADR só registra a forma. O Tech Lead aceitou a recomendação: o ADR-063 registra a ampliação, e o código da história 1 que autoriza a fixação espera o merge do #210.
 - **Cenários que só têm teste depois de um merge:** 1.4 (T036) e 2.3 (T051) dependem do `aroundSeq` da SPEC-026. Os testes estão nas tarefas e entram com elas.
 - **FR-007:** sem tarefa nesta spec, por desenho: o filtro é da SPEC-033, que consome a forma de [O que a SPEC-033 pode consumir](#o-que-a-spec-033-pode-consumir).
 - **Brechas do `spec.md`** (para a PO, sem mudança aqui): estão em [Ajustes sugeridos ao `spec.md`](#ajustes-sugeridos-ao-specmd), com o item 6 acrescentado pela análise.
@@ -298,4 +299,4 @@ Resultado do `/speckit-analyze` sobre `spec.md`, `plan.md` e `tasks.md`, com as 
 
 | Violação | Por que é necessária | Alternativa mais simples descartada porque |
 |----------|----------------------|--------------------------------------------|
-| O plano segue para as tarefas com dois rascunhos em aberto (D-034-1, regra; D-034-2, tela), sem DEC criada (constituição, "Fluxo de desenvolvimento", "Decisão que falta") | Nenhum muda o contrato, o modelo de dados nem as decisões técnicas. A D-034-1 muda uma condição de `can_pin_messages`; a D-034-2, só a entrada da tela. As tarefas que dependem deles estão marcadas. Modo direto do Tech Lead, 2026-12-10 | Esperar as respostas atrasaria as tarefas que não dependem delas |
+| O plano segue para as tarefas com a DEC-102 pendente (tela) e o ADR-063 sem merge (constituição, "Fluxo de desenvolvimento", "Decisão que falta") | Nenhum muda o contrato nem o modelo de dados. O ADR-063 já decide a condição de `can_pin_messages`, e o código espera o merge; a DEC-102 muda só a entrada da tela. As tarefas que dependem deles estão marcadas. Modo direto do Tech Lead, 2026-12-10 | Esperar as respostas atrasaria as tarefas que não dependem delas |

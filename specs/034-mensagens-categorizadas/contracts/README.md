@@ -38,7 +38,7 @@ Códigos novos: `PINNED_MESSAGES_LIMIT_REACHED`, `MESSAGE_CATEGORY_NAME_TAKEN`, 
 
 **Repetidos da SPEC-031, com o mesmo texto:** o parâmetro `MessageId`, a resposta `ConversationOrMessageNotFound` e o código `MESSAGE_NOT_FOUND`. São da 031 e estão aqui para o contrato valer nesta branch; no merge, fica uma cópia só.
 
-Permissão: nenhuma nova. `chat.channels.manage` passa a fixar e desafixar em qualquer canal (DEC-008 q2, T21); a descrição muda no contrato, no catálogo do README dos contratos e no `PERMISSION_DESCRIPTIONS` do `chat-api`.
+Permissão: nenhuma nova. `chat.channels.manage` passa a fixar e desafixar em qualquer canal, e o dono do canal manual também fixa (DEC-008 q2, T21, [ADR-063](../../../docs/02-arquitetura/adrs/ADR-063-moderacao-e-fixacao-de-mensagens-no-chat.md), PR #210); a descrição muda no contrato, no catálogo do README dos contratos e no `PERMISSION_DESCRIPTIONS` do `chat-api`.
 
 ## Contrato WebSocket do Chat — 0.2.0
 
