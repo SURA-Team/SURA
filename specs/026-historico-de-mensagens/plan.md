@@ -38,7 +38,7 @@ O aviso de propriedade inativada não está no `spec.md`: entra neste plano pela
 **Partes afetadas**:
 
 - `services/chat-api`: migração, domínio dos períodos e da janela, repositórios de mensagens, conversas e histórico, `message_service`, `conversation_queries`, `member_sync_service` (destino da transferência e `left_seq`), `member_reconciliation` (passo das propriedades), rotina nova de expurgo e `settings.py`;
-- `infra/compose`: serviço da rotina de expurgo, sob demanda ou num laço diário, como a reconciliação;
+- `infra/compose`: serviço da rotina de expurgo num laço diário (`CHAT_MESSAGE_PURGE_INTERVAL_SECONDS`, padrão 86400, só no Compose), como a reconciliação. O agendamento diário na nuvem fica fora, como na SPEC-024 (o repositório ainda não tem Terraform), e fica descrito no README do `chat-api` (SC-003);
 - `apps/mobile`: cliente e mock de `listConversationMessages`, `useConversationMessages` com janela, `MessageArea` em `FlatList`, divisões por data e de não lidas, avisos e faixas dos CHAT 26.07 a 26.10 e 22.19;
 - `.env.example`: `CHAT_MESSAGE_RETENTION_MONTHS` e `CHAT_MESSAGE_PURGE_BATCH_SIZE`;
 - acervo: o Contrato OpenAPI de Chat ([contracts/README.md](contracts/README.md)).
@@ -122,9 +122,9 @@ Mão dupla pelo teste do `AGENTS.md`: nenhuma remove rota ou campo, todas se des
 
 | Dependência | O que espera | Situação |
 | --- | --- | --- |
-| SPEC-024 (PR #161) | Todo o código: a 026 altera `message_service`, o repositório de mensagens e o aplicativo da 024. Esta branch está sobre a ponta dela (ADR-039, item 3, um nível), e o PR #163 fica em rascunho até o merge da 024 | Sem merge |
+| SPEC-024 (PR #161) | Nada além da base: a 026 reescreve `message_service`, o repositório de mensagens e o aplicativo da 024, sobre a ponta dela (ADR-039, item 3, um nível), trazida de novo sempre que mudar (T001). O PR #163 fica em rascunho até o merge da 024 | Sem merge |
 | PR #206 (ADR-059) | O código do expurgo (rotina, configuração, ponto de extensão) **espera o merge do #206** | Sem merge |
-| Revisão de texto do ADR-019 | O código da leitura por quem não participa mais (T7, D3) **espera o merge da revisão**: a seção dos códigos do Chat passa a dizer que, nas leituras que seguem o ADR-042, item 6, o 404 é para a conversa inexistente e para quem nunca participou. Rascunho no relatório do planejamento, para o Tech Lead incluir no #206 ou num PR próprio | A escrever |
+| Revisão do ADR-019 (PR a abrir) | O código da leitura por quem não participa mais (T7, D3; T043 a T045) **espera a revisão do ADR-019**: a seção dos códigos do Chat passa a dizer que, nas leituras que seguem o ADR-042, item 6, o 404 é para a conversa inexistente e para quem nunca participou. O Tech Lead escreve a revisão num PR de docs próprio | A abrir |
 | DEC-086 | Só a lista ([Decisão pendente](#decisão-pendente-dec-086)) | Pendente |
 | SPEC-023 | A migração `chat003` também altera `conversation_participants`; quem fizer o segundo merge refaz o `down_revision` (T3) | Sem merge |
 | ADR-060 | Nada nesta spec | — |
@@ -193,7 +193,7 @@ apps/mobile/src/
 1. Migração, domínio dos períodos (D1) e da janela (D2), com os testes unitários; mock do aplicativo com os modos novos, para o aplicativo andar em paralelo.
 2. `listConversationMessages` com os modos, para quem participa hoje (US1 no servidor).
 3. Aplicativo: janela, não lidas, rolagem e estados (US1).
-4. Depois da revisão do ADR-019: leitura por quem participou (D3) e teste de segurança por período (US2); destino da transferência (D6); `propertyInactivated` (D5).
+4. Destino da transferência (D6) e gravação de `propertyInactivated` (D5), já. Depois da revisão do ADR-019 (PR a abrir): leitura por quem participou (D3), a visibilidade do aviso a quem saiu e o teste de segurança por período completo (US2).
 5. Depois do merge do #206: expurgo (US3, D7).
 6. Medições do SC-001 e do SC-002 ([guia de validação](quickstart.md)).
 
@@ -216,6 +216,9 @@ Para a PO, sem mudar o plano:
 4. História de usuário 2, cenário 3: citar o texto do CHAT 26.10, com a propriedade de destino.
 5. História de usuário 3, teste independente: o anexo é da SPEC-029; nesta spec o teste usa uma extensão de expurgo de teste, e o ponta a ponta com anexo fica na SPEC-029.
 6. Premissa "o tamanho de cada trecho e a forma de paginação ficam no `plan.md`": pode apontar para a [pesquisa, R2](research.md#r2-beforeseq-e-aroundseq-em-listconversationmessages-t6).
+7. História de usuário 1, cenário 2: o CHAT 26.01 mostra a contagem "N mensagens não lidas"; o cenário fala só da "indicação de onde começam as novas". Citar a contagem, se for o desejado.
+8. FR-004 e história de usuário 3: anexos e versões anteriores só existem com a SPEC-029 e a SPEC-031; a remoção deles pelo expurgo é testada nessas specs. Registrar como premissa.
+9. SC-003: depende de a rotina rodar todo dia em produção; o agendamento na nuvem fica com a infraestrutura (sem Terraform no repositório). Registrar como premissa.
 
 ## Acompanhamento de complexidade
 
