@@ -44,7 +44,7 @@ A decisão é de mão única pelo [ADR-032 — Quem decide e como se aprova](ADR
 - Como o "visto por último" não é guardado, não há histórico de presença para recuperar se a decisão mudar.
 - O evento de presença é filtrado por destinatário, pela permissão de quem recebe, e não só por conversa.
 - A mensagem fixada ganha um dado novo: até quando fica fixada. O Tech Lead o considera no `plan.md` da SPEC-034.
-- O push depende do ADR do envio por FCM e APNs, pedido pela DEC-006 q2, que ainda não foi escrito. Este ADR define só o conteúdo do push.
+- O envio do push por FCM e APNs, pedido pela DEC-006 q2, está no [ADR-060 — Push do aplicativo por FCM e APNs, com o registro do aparelho no Serviço de Chat](ADR-060-push-do-aplicativo-por-fcm-e-apns.md). Este ADR define só o conteúdo do push.
 - O @todos alcança quem silenciou a conversa. O alcance é limitado pela DEC-008 q1, que nos canais só deixa publicar quem tem a permissão.
 
 ## Alternativas consideradas

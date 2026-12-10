@@ -5,7 +5,7 @@ identificador: ADR-054
 decisao: aceito
 modulo: arquivos
 area: arquitetura
-atualizado_em: 2026-12-09
+atualizado_em: 2026-12-10
 tags:
   - tipo/adr
   - status/aprovado
@@ -22,7 +22,7 @@ tags:
 | Data | 2026-12-09 |
 | Decisores | Tech Lead |
 | Decisão no Suricato | Decisões do Tech Lead de 2026-10-28 (TASK-DOC-082) e de 2026-12-09 (planejamento da SPEC-001 e da SPEC-002); escopo da SPEC-002 na `DEC-066`; regras de criação e de acesso próprio na `DEC-080`, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes) |
-| Revisão | Revisa o [ADR-030](ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) (o `admin` deixa de receber a permissão da Diretoria e o conteúdo das pastas) e o [ADR-008](ADR-008-retencao-e-integridade-da-auditoria.md) (categoria "Acesso excepcional a arquivos"). Revisão de 2026-12-09, no planejamento da SPEC-002 (PR #190): unidade dona da subpasta, quem cria pasta e concessões iniciais do arquivo com acesso próprio (`DEC-080`), nos itens 2, 3 e 4 |
+| Revisão | Revisa o [ADR-030](ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) (o `admin` deixa de receber a permissão da Diretoria e o conteúdo das pastas) e o [ADR-008](ADR-008-retencao-e-integridade-da-auditoria.md) (categoria "Acesso excepcional a arquivos"). Revisão de 2026-12-09, no planejamento da SPEC-002 (PR #190): unidade dona da subpasta, quem cria pasta e concessões iniciais do arquivo com acesso próprio (`DEC-080`), nos itens 2, 3 e 4. Revisão de 2026-12-10, no planejamento do Chat (brecha T13 da SPEC-029): o vínculo do anexo do Chat confere a finalidade e quem enviou o arquivo, no item 11 |
 
 ## Contexto
 
@@ -62,6 +62,7 @@ A decisão é de mão única pelo [ADR-032 — Quem decide e como se aprova](ADR
 10. **Auditoria e histórico.**
     - O acesso de emergência (abertura, fim e cada arquivo acessado) e o acesso individual (concessão, retirada e vencimento) entram na categoria nova "Acesso excepcional a arquivos" do ADR-008, com 5 anos de guarda e retenção imutável.
     - Os demais eventos da SPEC-002 seguem o [ADR-029](ADR-029-historico-funcional-separado-da-auditoria.md): item no histórico funcional mais o evento de "Alterações de cadastro". São eles: criação, renomeação e exclusão de pasta; concessão e retirada por perfil e por unidade; e troca do arquivo entre seguir a pasta e ter acesso próprio.
+11. **Vínculo do anexo do Chat** (revisão de 2026-12-10). O `linkFile` com o tipo de recurso `chatMessage` só vincula o arquivo que tem a finalidade `chatAttachment` e foi enviado pela pessoa que o Serviço de Chat informa como autora da mensagem. O Chat informa essa pessoa num parâmetro do `linkFile`, obrigatório só para `chatMessage`, com nome no `plan.md` da SPEC-029. Se a finalidade ou quem enviou não conferem, a resposta é a mesma do arquivo inexistente, HTTP 404 com `FILE_NOT_FOUND`, sem revelar que o arquivo existe. Assim, ninguém anexa a uma mensagem, pelo `fileId`, um arquivo de outra pessoa ou da biblioteca e o expõe aos participantes da conversa, que leem o anexo pelo Chat.
 
 ## Consequências
 
@@ -73,6 +74,7 @@ A decisão é de mão única pelo [ADR-032 — Quem decide e como se aprova](ADR
 - O aviso do acesso de emergência usa a notificação do aplicativo, que sai do Chat para uma spec própria (`DEC-060`, pendente). Até ela existir, o aviso não é entregue, e a abertura fica só na auditoria.
 - Quem tem `files.files.read` continua vendo os arquivos fora de pastas. Para restringi-los, eles precisam ser movidos para uma pasta.
 - Desde a revisão de 2026-12-09, quem não é responsável da unidade dona deixa de criar pasta e pede a um responsável. A tela só mostra a criação a quem pode criar (UX/UI). Para desfazer a revisão, a criação volta a exigir só `files.files.create`, e é preciso decidir de novo que acesso tem quem cria sem ser responsável.
+- O `chat` entra no `x-sura-consumidor` do `linkFile` e do `unlinkFile`, e o parâmetro do item 11 entra no contrato de Arquivos, no `plan.md` da SPEC-029. Os consumidores atuais, Estrutura Organizacional e Usuários, não mudam: o parâmetro só vale para `chatMessage`.
 - Para desfazer, volta-se à regra atual de leitura. As tabelas novas podem ficar sem uso, mas os acessos já concedidos e a auditoria permanecem.
 
 ## Alternativas consideradas
