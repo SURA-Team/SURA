@@ -5,7 +5,7 @@ aliases:
   - Convenções dos contratos OpenAPI
 status: aprovado
 area: contratos
-atualizado_em: 2026-12-04
+atualizado_em: 2026-12-10
 tags:
   - tipo/contrato
   - status/aprovado
@@ -44,7 +44,8 @@ TASK-DOC-033 e pela TASK-DOC-040, a partir do
 das Feature Specs de Arquivos.
 
 O contrato REST do Chat nasceu na SPEC-022, com as conversas e os participantes; as
-mensagens e o contrato WebSocket entram pela SPEC-024. O contrato de Gerenciamento de
+mensagens e o contrato WebSocket entram pela SPEC-024, e as mensagens fixadas, favoritas e
+categorizadas, pela SPEC-034. O contrato de Gerenciamento de
 Tarefas ainda não existe.
 
 Os contratos permanecem em arquivos separados porque cada microsserviço publica e evolui o
@@ -142,6 +143,7 @@ mantidos porque descrevem falhas de domínio com tratamentos distintos no client
 | Perfis e permissões | `ROLE_NOT_FOUND` (404), `ROLE_ALREADY_EXISTS`, `ROLE_IN_USE`, `ROLE_IS_PROTECTED`, `JOB_TITLE_WITHOUT_ROLES`, `USER_ADMIN_MINIMUM`, `USER_WITHOUT_ROLES` (409) | Contrato de Usuários e [ADR-030](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) |
 | Árvore de cargos | `JOB_TITLE_HIERARCHY_CYCLE`, `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` (409) | Contrato de Estrutura Organizacional e ADR-030 |
 | Chat | `CONVERSATION_NOT_FOUND` (404), `CONVERSATION_ACTION_NOT_ALLOWED`, `CONVERSATION_USER_UNAVAILABLE`, `CONVERSATION_OWNER_SUCCESSOR_REQUIRED` (409) | Contrato de Chat e revisão de 2026-12-01 do ADR-019 (SPEC-022) |
+| Chat — mensagens fixadas e salvas | `MESSAGE_NOT_FOUND`, `MESSAGE_CATEGORY_NOT_FOUND` (404), `PINNED_MESSAGES_LIMIT_REACHED`, `MESSAGE_CATEGORY_NAME_TAKEN`, `MESSAGE_CATEGORY_LIMIT_REACHED` (409). `MESSAGE_NOT_FOUND` é da SPEC-031 | Contrato de Chat (SPEC-034) |
 
 Toda falha de validação usa `VALIDATION_ERROR`, conforme o ADR-011. As falhas específicas
 da recuperação de senha retornam HTTP 400 sem revelar se a conta existe, e o esgotamento
@@ -242,7 +244,7 @@ reutilizado.
 | --- | --- |
 | Usuários | `users.users.read`, `users.users.transfer`, `users.users.inactivate`, `users.links.read`, `users.invitations.create` e `users.personalData.read`. `users.users.create` foi removido com o `createUser`, em 2026-10-07 (TASK-DOC-041). Perfis e permissões: `users.roles.read`, `users.roles.create`, `users.roles.update`, `users.roles.delete`, `users.jobTitleRoles.update`, `users.userRoles.update` e `users.adminRole.assign`, esta reservada ao `admin` (ADR-030) |
 | Autenticação e Acessos | `auth.audit.read` — consultar e exportar a auditoria exigida pelo [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), sem escopo. Código decidido pelo Tech Lead em 2026-10-08 (ADR-030) |
-| Chat | `chat.generalChannel.publish`, `chat.channels.create` e `chat.channels.manage`, sem escopo (SPEC-022 e [ADR-042](../../02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md)) |
+| Chat | `chat.generalChannel.publish`, `chat.channels.create` e `chat.channels.manage`, sem escopo (SPEC-022 e [ADR-042](../../02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md)). `chat.channels.manage` também fixa e desafixa mensagens em qualquer canal (DEC-008 q2, SPEC-034) |
 
 As operações e os escopos aceitos de cada permissão estão na
 [Matriz de Permissões — Usuários](../../03-modulos/usuarios/matriz-de-permissoes.md), na
@@ -329,7 +331,8 @@ HTTP 428 (`PRECONDITION_REQUIRED`).
 ## Pastas relacionadas
 
 - `docs/04-contratos/websocket/` — [Contrato WebSocket do Chat](../websocket/chat.asyncapi.yaml),
-  em AsyncAPI 3.0, com os eventos que o servidor envia ao aparelho (SPEC-024 e ADR-043);
+  em AsyncAPI 3.0, com os eventos que o servidor envia ao aparelho (SPEC-024, SPEC-034 e
+  ADR-043);
 - `docs/04-contratos/eventos/` — contratos de eventos, a serem criados somente quando sua
   adoção estiver confirmada.
 

@@ -2,15 +2,15 @@
 #
 # Nome: Contrato WebSocket — Chat
 # Status: aprovado
-# atualizado_em: 2026-12-02
-# Tasks: SPEC-024
-# Origem da alteração: SPEC-024 — Envio e recebimento de mensagens em tempo real: primeira versão do contrato WebSocket do Serviço de Chat, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), a seção 5.5 do HLD geral, o ADR-012 e o ADR-043.
+# atualizado_em: 2026-12-10
+# Tasks: SPEC-024, SPEC-034
+# Origem da alteração: SPEC-034 — Mensagens fixadas, favoritas e categorias: o evento `conversation.pinnedMessagesUpdated`, com as fixadas da conversa, enviado aos participantes a cada fixação e desafixação, conforme o plano da spec (`specs/034-mensagens-categorizadas/plan.md`), a DEC-008 q2 e a DEC-018 q3. Acréscimo; as favoritas e as categorias são pessoais e não têm evento. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: primeira versão do contrato WebSocket do Serviço de Chat, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), a seção 5.5 do HLD geral, o ADR-012 e o ADR-043.
 
 asyncapi: 3.0.0
 
 info:
   title: SURA — Chat em tempo real
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Contrato da conexão WebSocket do Serviço de Chat do SURA — Sistema Unificado Rede
     Andrade, pela qual o aparelho recebe as mensagens novas sem atualizar a tela.
@@ -75,8 +75,8 @@ info:
     Documentos relacionados:
       - HLD geral: `docs/02-arquitetura/hld/hld-geral-sura.md`, seção 5.5
       - Contrato OpenAPI de Chat: `docs/04-contratos/openapi/chat.openapi.yaml`
-        (`sendMessage`, `listConversationMessages`, `markConversationRead` e
-        `createRealtimeTicket`)
+        (`sendMessage`, `listConversationMessages`, `markConversationRead`,
+        `createRealtimeTicket`, `pinMessage` e `unpinMessage`)
       - Organização dos contratos: `docs/04-contratos/openapi/README.md`
   x-sura-adrs:
     - ADR-005 — Ciclo de vida dos tokens e sessões
@@ -135,6 +135,8 @@ channels:
         $ref: '#/components/messages/messageCreated'
       connectionClosing:
         $ref: '#/components/messages/connectionClosing'
+      pinnedMessagesUpdated:
+        $ref: '#/components/messages/pinnedMessagesUpdated'
       ping:
         $ref: '#/components/messages/ping'
       pong:
@@ -160,6 +162,32 @@ operations:
       - $ref: '#/components/securitySchemes/ticket'
     messages:
       - $ref: '#/channels/tempoReal/messages/messageCreated'
+
+  enviarFixadasDaConversa:
+    action: send
+    channel:
+      $ref: '#/channels/tempoReal'
+    title: Fixadas da conversa mudaram
+    summary: Avisa os participantes de que uma mensagem foi fixada ou desafixada.
+    description: |
+      Enviado depois que `pinMessage` ou `unpinMessage` grava a mudança, a todas as
+      conexões abertas dos participantes vigentes da conversa, inclusive as de quem fixou.
+      Também é enviado quando uma mensagem fixada é excluída (SPEC-031) e sai das fixadas.
+      Traz a lista inteira das fixadas não vencidas, como em `Conversation.pinnedMessages`:
+      o aparelho troca a lista que tem pela recebida. Cada participante recebe só as
+      fixadas que pode ler, a partir da entrada dele (DEC-017 q3).
+
+      A fixação que vence não gera evento: o aparelho a tira do topo em `expiresAt`. As
+      favoritas e as categorias são pessoais e não têm evento; o outro aparelho da pessoa
+      as vê na próxima carga (SPEC-034).
+
+      Não é entregue de novo depois de queda: ao reconectar, o aparelho busca
+      `getConversation` da conversa aberta, que traz `pinnedMessages`.
+    x-sura-status: APROVADO_NAO_IMPLEMENTADO
+    security:
+      - $ref: '#/components/securitySchemes/ticket'
+    messages:
+      - $ref: '#/channels/tempoReal/messages/pinnedMessagesUpdated'
 
   avisarFechamento:
     action: send
@@ -246,6 +274,34 @@ components:
             data:
               reason: expired
 
+    pinnedMessagesUpdated:
+      name: conversation.pinnedMessagesUpdated
+      title: Fixadas da conversa mudaram
+      payload:
+        $ref: '#/components/schemas/PinnedMessagesUpdatedEvent'
+      examples:
+        - name: fixadaNoGrupo
+          payload:
+            type: conversation.pinnedMessagesUpdated
+            eventId: 9c2e4d1a-7b3f-4a8e-b6d5-1f0e2c3b4a59
+            occurredAt: '2026-12-10T12:00:00.120Z'
+            data:
+              conversationId: conv-2
+              pinnedMessages:
+                - message:
+                    id: 3a7d0f7e-1c64-4f0b-8f43-0d5c8e9b2a10
+                    conversationId: conv-2
+                    seq: 42
+                    author:
+                      id: user-2
+                      name: Carlos Pereira
+                      status: active
+                    body: Check-in do grupo da excursão às 15h. Usar a entrada principal.
+                    createdAt: '2026-12-10T10:20:00Z'
+                  duration: sevenDays
+                  pinnedAt: '2026-12-10T12:00:00.100Z'
+                  expiresAt: '2026-12-17T12:00:00.100Z'
+
     ping:
       name: ping
       title: Ping do aparelho
@@ -313,6 +369,32 @@ components:
                     vem só nas conexões do autor.
                   allOf:
                     - $ref: '../openapi/chat.openapi.yaml#/components/schemas/Message'
+
+    PinnedMessagesUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              type: string
+              enum: [conversation.pinnedMessagesUpdated]
+            data:
+              type: object
+              required: [conversationId, pinnedMessages]
+              additionalProperties: false
+              properties:
+                conversationId:
+                  type: string
+                pinnedMessages:
+                  type: array
+                  maxItems: 3
+                  description: |
+                    As fixadas não vencidas da conversa que o participante pode ler, no
+                    formato e na ordem de `Conversation.pinnedMessages`. Vazia quando não
+                    sobrou nenhuma.
+                  items:
+                    $ref: '../openapi/chat.openapi.yaml#/components/schemas/PinnedMessage'
 
     ConnectionClosingEvent:
       allOf:
