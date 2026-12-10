@@ -231,6 +231,20 @@
 
 ---
 
+## Ajustes de 2026-12-10 (respostas da UX/UI e [DEC-096](https://suricatotask.lovable.app/decisoes))
+
+**Objetivo**: aplicar as respostas da UX/UI à conferência com o Figma (sessão de 2026-12-10 do spec.md) e a DEC-096.
+
+- [X] T082 [US1] Em apps/mobile/src/app/job-titles/index.jsx e apps/mobile/src/features/job-titles/components/JobTitleCard/index.jsx: lista num card único, com uma linha por cargo e divisórias (CARG 07.01); **Adicionar cargo** também na barra fixa no estado vazio (CARG 07.08; DEC-096 q1); "0 cargos" no sem resultados (CARG 07.09; DEC-096 q2). Testes em apps/mobile/src/features/job-titles/__tests__/job-title-list-screen.test.js
+- [X] T083 [P] Em apps/mobile/src/features/job-titles/components/JobTitleOfflineBanner/index.jsx: o texto de cada frame (`JOB_TITLE_OFFLINE_MESSAGES`, CARG 07.13, 07.26, 07.34 e 07.42) e **Tentar novamente** só quando a tela passa `onRetry` (DEC-096 q3). Testes em apps/mobile/src/features/job-titles/__tests__/job-title-offline-banner.test.js
+- [X] T084 [US2] Em apps/mobile/src/app/job-titles/new.jsx: "cerca de 1 min" nas duas etapas; faixa do CARG 07.26 sem botão, que sai sozinha quando a conexão volta, por apps/mobile/src/features/job-titles/use-reconnect-watch.js (D8); sem conexão ao abrir o cadastro, o erro de carregamento (seção 4.1). Testes em apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js
+- [X] T085 [US2] Resultado do cadastro num card na própria página, no lugar dos pop-ups (CARG 07.18 e 07.23), por apps/mobile/src/features/job-titles/components/JobTitleResultCard/index.jsx, e o texto do frame no "Cargo criado sem perfis", em apps/mobile/src/features/job-titles/job-title-dialogs.js e apps/mobile/src/app/job-titles/new.jsx (D9)
+- [X] T086 [US4] Toast "Cargo inativado." no rodapé (CARG 07.38) pelo componente novo apps/mobile/src/components/ui/Toast/index.jsx, com o teste apps/mobile/src/components/ui/__tests__/toast.test.js, e as faixas do detalhe e da inativação com os textos dos CARG 07.34 e 07.42, em apps/mobile/src/app/job-titles/[id]/index.jsx
+- [X] T087 [US3] **Concluir em Vínculos → Cargos** na largura do card "Perfis do cargo" (CARG 07.44); quem só lê vê só o aviso (CARG 07.45), em apps/mobile/src/features/job-titles/components/JobTitleRolesCard/index.jsx
+- [ ] T088 Conferir no celular e no PC, depois de T082 a T087, os frames CARG 07.01, 07.08, 07.09, 07.13, 07.17, 07.18, 07.23, 07.26, 07.34, 07.38, 07.42, 07.44 e 07.45
+
+---
+
 ## Fase 7: Acabamento e assuntos transversais
 
 **Objetivo**: contrato sincronizado, verificações completas e textos provisórios rastreáveis

@@ -55,7 +55,8 @@ Os frames são os da página [SPEC 007 — CARGOS → Mobile](https://www.figma.
 - CARG 07.01 e 07.02: "N cargos", "Ordenar" (Nome ou Data, com a seta de direção, seção 4.4), cards sem setor, código nem quantidade de colaboradores; "Mostrando X de Y cargos" com "Mostrar mais"; barra fixa **Adicionar cargo** que continua visível ao rolar.
 - CARG 07.04 e 07.05: painel só com "Situação", "Ver N cargos" mudando a cada escolha, "Filtros (1)", chip e **Limpar filtros**.
 - CARG 07.06 (só leitura, sem a barra fixa), 07.07 (carregando), 07.08 (vazio), 07.09 (sem resultados), 07.10 (erro), 07.11 (erro em "Mostrar mais") e 07.12 (sem permissão).
-- CARG 07.13: com a lista carregada, modo avião e uma nova busca: faixa de sem conexão com o texto da DEC-031 q3, busca e lista mantidas, **Adicionar cargo** desabilitado.
+- CARG 07.13: com a lista carregada, modo avião e uma nova busca: faixa "Sem internet. Sua busca continua aqui." com **Tentar novamente**, busca e lista mantidas, **Adicionar cargo** desabilitado (DEC-096 q3).
+- CARG 07.26: na revisão do cadastro, modo avião e **Cadastrar cargo**: faixa "Sem internet. O rascunho continua salvo. Você pode cadastrar quando a internet voltar.", sem botão, e **Cadastrar cargo** desabilitado; ao desligar o modo avião, a faixa sai sozinha em poucos segundos e o botão volta.
 
 ### Cadastro (história 2)
 
@@ -73,7 +74,7 @@ Os frames são os da página [SPEC 007 — CARGOS → Mobile](https://www.figma.
 - CARG 07.29: cargo inativo, com "Perfis do cargo", só o card "Reativar cargo" e sem **Editar cargo**.
 - CARG 07.30: usuário só com `structures.jobTitles.read` e `users.roles.read`, sem o card de ações e sem a barra fixa. Repetir sem `users.roles.read`: o detalhe abre sem o card "Perfis do cargo" (cenário 5).
 - CARG 07.43: no modo mock, com o interruptor do Serviço de Usuários fora do ar; no modo API, com o `users-api` parado: o detalhe abre e o card mostra "Perfis indisponíveis no momento." (cenário 6).
-- Cargo sem perfil (falha simulada no cadastro): card com o texto provisório do item 9 de "Pendências" do plano.
+- Cargo sem perfil (falha simulada no cadastro): card "Cargo criado sem perfis" na página e, no detalhe, "Nenhum perfil definido." com **Concluir em Vínculos → Cargos** para quem pode editar (CARG 07.44) ou só o aviso (CARG 07.45).
 - CARG 07.31 (carregando), 07.32 (abrir `/job-titles/inexistente`), 07.33 (erro), 07.34 (modo avião e voltar à tela com o cargo carregado) e 07.35 (resposta 403 numa ação).
 - Com a SPEC-012: "Histórico recente".
 

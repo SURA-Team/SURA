@@ -53,7 +53,7 @@ Atualizado em 2026-12-09 (D11 e D15), na ordem da tela (CARG 07.27):
 | "Sobre o cargo" | `description` | Sempre presente; sem `description`, "Nenhuma descrição informada." (CARG 07.28) |
 | "Perfis do cargo" | `getJobTitleRoles` (contrato de Usuários), `roles[].name` | Só com `users.roles.read`; chips em ordem alfabética; falha (menos `FORBIDDEN`): "Perfis indisponíveis no momento." (CARG 07.43); `FORBIDDEN`: o card não aparece; lista vazia: texto provisório "Nenhum perfil definido." (item 9 de "Pendências" do plano) (DEC-055 q1) |
 | "Histórico recente" | `listJobTitleHistory` | Da SPEC-012 (D4) |
-| Card "Ações do cargo" | `status` e a permissão `structures.jobTitles.update` | Ativo: "Inativar cargo", com a explicação do efeito (DEC-031 q2); inativo: só "Reativar cargo" (DEC-030 q1); sem a permissão, o card não aparece |
+| Cards "Inativar cargo" e "Reativar cargo" | `status` e a permissão `structures.jobTitles.update` | Ativo: card "Inativar cargo", com a explicação do efeito (DEC-031 q2); inativo: só o card "Reativar cargo" (DEC-030 q1); sem a permissão, nenhum dos dois aparece (CARG 07.27, 07.29 e 07.30) |
 | Barra fixa | `status` e a permissão `structures.jobTitles.update` | **Editar cargo** só no cargo ativo e com a permissão (CARG 07.27 e 07.29; DOC-070 q5) |
 
 `code` e `parentJobTitleId` nunca aparecem. `parentJobTitleId` só escolhe o texto do complemento dos cargos inferiores no bloqueio (D12).
