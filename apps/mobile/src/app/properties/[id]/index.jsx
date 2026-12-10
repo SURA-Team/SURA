@@ -325,6 +325,7 @@ export default function PropertyDetailsScreen() {
       {/* Um só pop-up: a recusa da reativação troca o conteúdo sem fechar e
           reabrir um Modal nativo, o que no iOS pode engolir o segundo. */}
       <AppModal
+        variant="frame"
         {...(activation
           ? activationConfirmDialog({
               onConfirm: confirmActivation,
@@ -347,6 +348,7 @@ export default function PropertyDetailsScreen() {
                 setActivation((current) => ({ ...current, managers, fieldError: null }))
               }
               onSearch={searchManagers}
+              variant="frame"
             />
           </>
         ) : null}

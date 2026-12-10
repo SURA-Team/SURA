@@ -56,7 +56,9 @@ export default function NewPrimaryManagersField({
           <View accessibilityLabel={title} key={block.propertyId} style={styles.block}>
             {compact ? (
               <View style={styles.header}>
-                <Text style={[fieldStyles.label, styles.label]}>{NEW_PRIMARY_MESSAGES.remainingTitle}</Text>
+                <Text style={[fieldStyles.label, styles.label, styles.compactLabel]}>
+                  {NEW_PRIMARY_MESSAGES.remainingTitle}
+                </Text>
                 <Text style={styles.count}>{formatCount(managers.length)}</Text>
               </View>
             ) : (
@@ -101,10 +103,14 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   label: { marginBottom: 0 },
+  // PROP 13.27: rótulo em 13, sem espaçamento entre as letras, e a contagem
+  // em cinza 500.
+  compactLabel: { fontSize: 13, lineHeight: 19, letterSpacing: 0, color: colors.palette.grey[600] },
   count: {
-    ...typography.small,
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[600],
+    color: colors.palette.grey[500],
   },
   error: {
     ...typography.small,

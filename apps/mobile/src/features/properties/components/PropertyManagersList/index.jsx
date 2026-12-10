@@ -91,7 +91,12 @@ export default function PropertyManagersList({
                   </Pressable>
                 ) : null}
               </View>
-              {!editable && manager.primary ? <PrimaryManagerBadge /> : null}
+              {/* PROP 13.07: na leitura, o selo fica à direita, no meio da linha. */}
+              {!editable && manager.primary ? (
+                <View style={styles.badgeRight}>
+                  <PrimaryManagerBadge />
+                </View>
+              ) : null}
               {onRemove ? (
                 <Pressable
                   accessibilityLabel={`Retirar ${name}`}
@@ -146,6 +151,7 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[500],
   },
   badgeBelow: { flexDirection: "row", marginTop: 2 },
+  badgeRight: { alignSelf: "center" },
   badge: {
     paddingVertical: 2,
     paddingHorizontal: 8,
