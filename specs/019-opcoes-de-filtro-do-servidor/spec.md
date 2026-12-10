@@ -17,7 +17,7 @@ Esta spec descreve só o que falta. O comportamento atual e as decisões já tom
 - [Especificação de UX/UI — Estrutura Organizacional](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seção 4.1 (estados e filtro de situação das listas), e [Especificação de UX/UI — Usuários](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), seções 5.1 (convite), 9 (lista) e 12 (transferência).
 - [ADR-007 — Modelo de autorização](../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) (escopo das permissões), [ADR-030 — Perfis por cargo e hierarquia de cargos](../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) (travas por cargo) e [ADR-011 — Validação HTTP 400](../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md).
 - Decisões DOC-057 (q2 e q3, Tech Lead, 2026-10-28) e DEC-012 (Tech Lead, 2026-11-16, com a q1 atualizada em 2026-11-17), da aba Decisões do Suricato: a situação é filtrada uma por vez, sem status múltiplo, e "Todas" nas listas de Estrutura Organizacional envia `status=all`; "Convite pendente" continua com duas requisições juntadas no aplicativo.
-- [Contrato OpenAPI — Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) (valor `all` do schema `StatusFilter`, já descrito, em `AJUSTE_APROVADO`) e [Contrato OpenAPI — Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml) (ainda sem operações de opções).
+- [Contrato OpenAPI — Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) (valor `all` do schema `StatusFilter`, já descrito, em `AJUSTE_APROVADO`) e [Contrato OpenAPI — Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml), com as três operações novas desta spec: `getUserFilterOptions` (opções do filtro de usuários), `getInvitationOptions` (opções do convite) e `getUserTransferOptions` (opções da transferência). A SPEC-015 (lista, filtro e convite de usuários) e a SPEC-018 (transferência de colaboradores) usam essas operações.
 - Substitui as Tasks TASK-ORG-050, TASK-USER-033, TASK-USER-037 e TASK-DOC-073 (ADR-039). A TASK-DOC-057, que decidiu o filtro de situação, já está concluída e não entra aqui.
 
 ### O que já está entregue e fica fora
@@ -194,8 +194,8 @@ Nenhuma tela do escopo percorre todas as páginas de uma listagem no aplicativo 
 - **FR-012**: O aplicativo DEVE enviar `status=all` quando a opção "Todas" estiver escolhida na lista de Propriedades, e uma situação por vez nas demais opções (DEC-012).
 - **FR-013**: O modo de dados simulados DEVE continuar funcionando, com o mesmo formato de resposta do contrato (ADR-021), coberto por testes automatizados.
 - **FR-014**: Cada tela do escopo DEVE tratar os estados de carregamento, erro de carregamento das opções, sem permissão e offline conforme os frames da página SPEC 019 (USR 19.01 a 19.07, 19.09, 19.17 e 19.19), sem outra alteração visual. Quando Estrutura Organizacional estiver indisponível ao montar as opções do convite e da transferência, os campos de propriedade, setor e cargo DEVEM ficar bloqueados ("Indisponível"), o envio DEVE ficar desabilitado, e o alerta "Opções indisponíveis" DEVE oferecer "Tentar novamente", mantendo os demais campos preenchidos, como nos USR 19.06 e 19.17.
-- **FR-015**: O contrato DEVE ser alterado no PR da spec e do plano, antes do PR de implementação, e as operações novas DEVEM entrar com a situação de implementação do contrato coerente com o código (`AJUSTE_APROVADO` até a entrega); a FEAT-USER-008 e a FEAT-USER-012 DEVEM citar as novas operações pelo identificador de operação do contrato.
-- **FR-016**: As opções do convite e da transferência DEVEM seguir a regra de avaliação de escopo da TASK-DOC-075 e a avaliação do escopo da TASK-USER-035; esta spec NÃO redefine essa regra e depende dela (ver Premissas).
+- **FR-015**: O contrato DEVE ser alterado no PR da spec e do plano, antes do PR de implementação, e as três operações novas (`getUserFilterOptions`, `getInvitationOptions` e `getUserTransferOptions`) DEVEM entrar como aprovadas e não implementadas (`APROVADO_NAO_IMPLEMENTADO`) até a entrega; a FEAT-USER-008 e a FEAT-USER-012 DEVEM citar as novas operações pelo identificador de operação do contrato.
+- **FR-016**: As opções do convite e da transferência DEVEM seguir a avaliação do escopo das permissões da [SPEC-020 — Escopo das permissões no backend e no aplicativo](../020-escopo-de-permissoes/spec.md); esta spec NÃO redefine essa regra e depende dela (ver Premissas).
 
 ### Fora do escopo
 
@@ -203,7 +203,7 @@ Nenhuma tela do escopo percorre todas as páginas de uma listagem no aplicativo 
 - Juntar "Convite pendente" em uma única requisição: continua com duas requisições juntadas no aplicativo.
 - Opção ou selo "Em implantação" na lista de propriedades.
 - `status=all` nas listas de Setores e de Cargos e no relatório de setores: ficam com a SPEC-006 (Setores) e a SPEC-007 (Cargos) (DEC-070 q1).
-- A avaliação geral do escopo das permissões nos serviços (TASK-USER-035) e a regra definida na TASK-DOC-075.
+- A avaliação geral do escopo das permissões nos serviços, que é da [SPEC-020 — Escopo das permissões no backend e no aplicativo](../020-escopo-de-permissoes/spec.md).
 - Mudar telas, fluxo ou layout além do que está nos frames da página SPEC 019; novas opções de filtro.
 - Edição de dados de outro usuário e reativação (ADR-034).
 - As telas de detalhe do setor e de inativação de usuário, que também montam dados no cliente: ficam para uma spec própria, que define as operações do servidor (FR-011).
@@ -232,7 +232,7 @@ Nenhuma tela do escopo percorre todas as páginas de uma listagem no aplicativo 
 - Os nomes e formatos das operações de opções, a representação dos campos travados e o desenho da consulta entre serviços ficam no plano, por serem decisão de "como"; o contrato é alterado no PR da spec e do plano.
 - Os textos dos estados de carregamento e de erro das opções são os dos frames USR 19.01 a 19.19; onde divergem dos propostos na especificação de UX/UI de Usuários, vale o frame.
 - A paginação, a ordem alfabética por nome e a permissão de leitura de cada lista já existem e não mudam.
-- Dependência: a regra de avaliação de escopo (TASK-DOC-075) e a avaliação do escopo nos serviços (TASK-USER-035) eram dependências bloqueantes das Tasks de origem das opções do convite e da transferência; as histórias 2 e 4 só podem ser implementadas depois delas. A história 1 não depende delas.
+- Dependência: a avaliação do escopo das permissões é da [SPEC-020 — Escopo das permissões no backend e no aplicativo](../020-escopo-de-permissoes/spec.md), que já está na `dev` e substitui a TASK-DOC-075 e a TASK-USER-035; as histórias 2 e 4 seguem essa avaliação. A história 1 não depende dela.
 - Depende do Serviço de Estrutura Organizacional (propriedades, setores e cargos) e da Auth API para as permissões e o escopo, conforme os ADR-007, ADR-030 e ADR-031.
 - Enquanto uma operação de opções não existir no serviço, o aplicativo usa os mocks gerados do contrato (ADR-021).
 - O alvo de tempo do SC-005 é uma expectativa padrão de aplicativo móvel, sem requisito formal no acervo.

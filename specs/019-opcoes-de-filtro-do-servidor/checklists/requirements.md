@@ -13,7 +13,7 @@
 
 ## Completude dos requisitos
 
-- [x] Sem marcadores [NEEDS CLARIFICATION] (3 em aberto: FR-008, FR-011 e FR-014)
+- [x] Sem marcadores [NEEDS CLARIFICATION]
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Critérios de sucesso sem detalhe de tecnologia
@@ -27,7 +27,3 @@
 - [x] Requisitos funcionais com critério de aceite
 - [x] Cenários cobrem os fluxos principais
 - [x] Estados de cada tela e frames do Figma registrados (constituição, princípio VII)
-
-## Notas
-
-- Os três marcadores abertos precisam de resposta antes do /speckit-plan.
