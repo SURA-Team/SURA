@@ -40,6 +40,8 @@ Os testes dessas tarefas podem ser escritos antes, com a marca da tarefa que ele
 
 - **SPEC-024** (PR #161, sem merge): esta branch está empilhada na ponta dela (ADR-039, item 3). Nada além da base depende do merge: as tarefas reescrevem código da 024 (`list_page`, `facts_for`, `useConversationMessages`, `MessageArea`), e T001 traz a ponta de novo sempre que ela mudar. O PR #163 fica em rascunho até o merge do #161.
 - **SPEC-023** (PR #160): a migração `chat003` também altera `conversation_participants`; quem fizer o segundo merge refaz o `down_revision` de T003 (T3 do mapa).
+- **SPEC-027** (PR #164): dependência de tela declarada no spec.md. O cabeçalho da conversa e o CHAT 27.06 vêm da página da SPEC 027; a 026 não implementa presença, e T032 e T048 registram no PR o que do frame depende dela.
+- **SPEC-031** (PR #168): dependência declarada no spec.md. "Mensagem apagada" e a exclusão uma a uma são dela; a janela devolve a `Message` como a 031 a definir, e o expurgo remove as versões dela pela chave estrangeira (D7 do plano). Quem fizer o segundo merge roda de novo T014 e T015 com mensagens apagadas.
 - **Frames do Figma** (UX/UI): CHAT 26.01 a 26.13, 27.06 e 22.19, ligados no spec.md e conferidos no plano.
 
 ---
@@ -104,7 +106,7 @@ Os testes dessas tarefas podem ser escritos antes, com a marca da tarefa que ele
 - [ ] T029 [US1] Trocar o `ScrollView` por `FlatList` com `maintainVisibleContentPosition`, com os estados dos CHAT 26.02, 26.03, 26.04, 26.06, 26.11 e 26.13 e o botão "N mensagens novas" do CHAT 26.05, com os componentes do Design System citados no spec.md, em apps/mobile/src/features/chat/components/MessageArea/index.jsx
 - [ ] T030 [US1] Abrir a conversa pelo modo certo (`hasUnread` e `viewer.lastReadSeq` do item da lista; `getConversation` antes quando a conversa é aberta por outro caminho), em apps/mobile/src/app/chat/[id]/
 - [ ] T031 [US1] Verificação manual no Android e no iOS: com 500 mensagens, carregar três trechos antigos e conferir que a mensagem que estava no topo da tela continua no mesmo lugar (FR-007, cenário 1.3); resultado na descrição do PR
-- [ ] T032 [US1] Conferência com o Figma pelo MCP: abrir os frames CHAT 26.01 a 26.06 e 26.11 a 26.13 antes do código de T029 e conferir a tela pronta contra eles, frame a frame; resultado na descrição do PR, e divergência com regra ou contrato como pedido à UX/UI
+- [ ] T032 [US1] Conferência com o Figma pelo MCP: abrir os frames CHAT 26.01 a 26.06 e 26.11 a 26.13 antes do código de T029 e conferir a tela pronta contra eles, frame a frame; o que do cabeçalho depende da SPEC-027 (presença) fica anotado como dependência, sem implementar; resultado na descrição do PR, e divergência com regra ou contrato como pedido à UX/UI
 
 **Ponto de verificação**: a história 1 funciona sozinha para quem participa da conversa.
 
@@ -136,7 +138,7 @@ Os testes dessas tarefas podem ser escritos antes, com a marca da tarefa que ele
 - [ ] T045 [US2] **Espera a revisão do ADR-019 (PR #208).** `listConversationHistory` para quem participou, com os itens dos períodos dele mais os `propertyInactivated` do canal, e `toProperty` resolvido em `lookupPropertiesByIds` só quando o `subject` é quem consulta, em services/chat-api/src/chat_api/infrastructure/postgres_history_repository.py, services/chat-api/src/chat_api/application/conversation_queries.py e services/chat-api/src/chat_api/api/schemas/conversations.py
 - [ ] T046 [US2] Avisos do sistema (`propertyInactivated`, transferência com e sem destino), aviso do CHAT 26.07 e faixa no lugar do campo de escrever para `viewer.leftAt` (CHAT 26.08 a 26.10) e para o canal de propriedade inativa (CHAT 22.19), em apps/mobile/src/features/chat/components/ChatParts/index.jsx e apps/mobile/src/features/chat/components/Composer/
 - [ ] T047 [US2] [NEEDS CLARIFICATION: DEC-086] Só se a resposta for "sim": `listConversations` traz as conversas com o último período encerrado, ordenadas por `LEAST(last_activity_at, left_at)`, com o `viewer` de T044 e `hasUnread` falso; texto da operação no contrato; linha da conversa com a marca de só leitura desenhada pela UX/UI; teste de integração de que a ordem não revela atividade posterior à saída, em services/chat-api/src/chat_api/infrastructure/postgres_conversation_repository.py, docs/04-contratos/openapi/chat.openapi.yaml, apps/mobile/src/features/chat/components/ConversationRow/ e services/chat-api/tests/integration/test_former_conversations_in_list.py
-- [ ] T048 [US2] Conferência com o Figma pelo MCP: abrir os frames CHAT 26.07 a 26.10, 27.06 e 22.19 antes do código de T046 e conferir a tela pronta contra eles; resultado na descrição do PR
+- [ ] T048 [US2] Conferência com o Figma pelo MCP: abrir os frames CHAT 26.07 a 26.10, 27.06 (da página da SPEC 027) e 22.19 antes do código de T046 e conferir a tela pronta contra eles; o que do 27.06 depende da SPEC-027 (presença) fica anotado como dependência; resultado na descrição do PR
 
 **Ponto de verificação**: as histórias 1 e 2 funcionam; nenhuma leitura passa dos períodos da pessoa.
 
@@ -255,7 +257,7 @@ Tarefa: "T039 Testes do aplicativo em apps/mobile/src/features/chat/__tests__/hi
 | 3.3 | T051 |
 | Casos de borda: milhares de mensagens; sem conexão; conversa só leitura | T017; T023; T036 e T038 |
 
-Os casos de borda "mensagem apagada pelo autor", "solicitação excluída" e "conversa só leitura por perfil restrito" são testados nas specs donas (SPEC-031 e SPEC-023): esta spec não muda o que elas entregam.
+Os casos de borda "mensagem apagada pelo autor", "solicitação excluída" e "conversa só leitura por perfil restrito" são testados nas specs donas (SPEC-031 e SPEC-023): esta spec não muda o que elas entregam. Depois do merge da 031, T014 e T015 rodam de novo com mensagens apagadas na janela.
 
 ## Observações
 

@@ -124,9 +124,11 @@ Mão dupla pelo teste do `AGENTS.md`: nenhuma remove rota ou campo, todas se des
 | --- | --- | --- |
 | SPEC-024 (PR #161) | Nada além da base: a 026 reescreve `message_service`, o repositório de mensagens e o aplicativo da 024, sobre a ponta dela (ADR-039, item 3, um nível), trazida de novo sempre que mudar (T001). O PR #163 fica em rascunho até o merge da 024 | Sem merge |
 | PR #206 (ADR-059) | O código do expurgo (rotina, configuração, ponto de extensão) **espera o merge do #206** | Sem merge |
-| Revisão do ADR-019 (PR #208) | O código da leitura por quem não participa mais (T7, D3; T043 a T045) **espera a revisão do ADR-019**: a seção dos códigos do Chat passa a dizer que, nas leituras que seguem o ADR-042, item 6, o 404 é para a conversa inexistente e para quem nunca participou. O Tech Lead escreve a revisão num PR de docs próprio | A abrir |
+| Revisão do ADR-019 (PR #208) | O código da leitura por quem não participa mais (T7, D3; T043 a T045) **espera a revisão do ADR-019**: a seção dos códigos do Chat passa a dizer que, nas leituras que seguem o ADR-042, item 6, o 404 é para a conversa inexistente e para quem nunca participou | Aberto, sem merge |
 | DEC-086 | Só a lista ([Decisão pendente](#decisão-pendente-dec-086)) | Pendente |
 | SPEC-023 | A migração `chat003` também altera `conversation_participants`; quem fizer o segundo merge refaz o `down_revision` (T3) | Sem merge |
+| SPEC-027 (PR #164), dependência declarada no `spec.md` | Só tela: o cabeçalho da conversa nos CHAT 26.01 a 26.06 e 26.11 a 26.13 e o frame CHAT 27.06 (cenário 2.4) são da página da SPEC 027. A 026 não implementa presença: usa o cabeçalho como estiver na branch e, na conferência com o Figma (T032 e T048), registra no PR o que do frame depende da 027. O teste do cenário 2.4 (T036, T039) cobre só o histórico e o "(inativo)", que já vêm da SPEC-022 (DEC-007 q2) | Sem merge |
+| SPEC-031 (PR #168), dependência declarada no `spec.md` | O aviso "mensagem apagada" e a exclusão uma a uma são da 031 (T1 e T2 do mapa). A 026 devolve a `Message` como a 031 a definir, sem filtrar as apagadas, e o expurgo remove as versões anteriores pela chave estrangeira da tabela da 031 (D7). O cenário 3.3 (T051) confere só que não há exclusão em massa. Quem fizer o segundo merge roda os testes de janela (T014, T015) com as mensagens apagadas da 031 | Sem merge |
 | ADR-060 | Nada nesta spec | — |
 
 ## Estrutura do projeto
