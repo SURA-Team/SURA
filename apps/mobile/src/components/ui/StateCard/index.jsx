@@ -6,6 +6,7 @@ import { colors, fontVariants } from "@/theme";
 export const STATE_CARD_TONES = Object.freeze({
   BRAND: "brand",
   WARNING: "warning",
+  NEUTRAL: "neutral",
 });
 
 const TONES = {
@@ -17,6 +18,11 @@ const TONES = {
     circle: colors.palette.yellow[50],
     icon: colors.palette.yellow[800],
   },
+  // Círculo cinza dos estados de busca e de acesso (PROP 09.10, 09.11 e 09.48).
+  [STATE_CARD_TONES.NEUTRAL]: {
+    circle: colors.palette.grey[100],
+    icon: colors.palette.grey[600],
+  },
 };
 
 /**
@@ -25,7 +31,7 @@ const TONES = {
  * mesmos estados de setores e cargos).
  *
  * @param {string} icon nome do `Icon`.
- * @param {"brand" | "warning"} [tone] `STATE_CARD_TONES`.
+ * @param {"brand" | "warning" | "neutral"} [tone] `STATE_CARD_TONES`.
  * @param {{ label: string, onPress: () => void, primary?: boolean }} [action]
  *   botão único do cartão; contorno por padrão, preenchido com `primary`.
  */

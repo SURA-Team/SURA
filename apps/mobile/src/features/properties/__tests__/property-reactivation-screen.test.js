@@ -1,8 +1,9 @@
 // Reativação de propriedade no detalhe (TASK-ORG-024; seção 5.8 da
 // especificação de UX/UI e 4.6 das Mensagens): "Reativar" só na propriedade
-// inativa e para quem tem `structures.properties.update`, com o responsável
-// escolhido no próprio pop-up. As propriedades não têm `reset` no mock, então
-// cada teste que reativa usa uma propriedade inativa diferente.
+// inativa e para quem tem `structures.properties.update`, com os responsáveis
+// escolhidos no próprio pop-up. Desde a SPEC-013 (história 3; T037 e T076), o
+// pop-up aceita um ou mais responsáveis, com um principal, nos frames PROP
+// 13.18 a 13.23.
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -32,8 +33,14 @@ jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const AppModal = require("@/components/ui/AppModal").default;
-const AutocompleteField = require("@/components/ui/AutocompleteField").default;
+const Button = require("@/components/ui/Button").default;
+const PropertyManagersList = require("../components/PropertyManagersList").default;
+const PropertyManagersSheet = require("../components/PropertyManagersSheet").default;
+const { sortManagersForDisplay } = require("../property-presentation");
+const PropertyManagersField = require("@/features/properties/components/PropertyManagersField").default;
 const propertiesService = require("@/services/properties/properties-service");
+const { resetPropertiesMock } = require("@/services/properties/properties-service.mock");
+const { MOCK_MANAGER_CASES } = require("@/services/mocks/fixtures/properties-fixtures");
 const { MOCK_PROPERTY_MANAGERS } = require("@/services/mocks/fixtures/property-form-fixtures");
 const PropertyDetailsScreen = require("../../../app/properties/[id]/index").default;
 
@@ -64,7 +71,8 @@ async function pressButton(label) {
 
 function activationDialog() {
   return renderer.root.find(
-    (node) => node.type === AppModal && node.props.title === "Reativar propriedade?",
+    (node) =>
+      node.type === AppModal && /^Reativar .+\?$/.test(node.props.title ?? "") && node.props.children,
   );
 }
 
@@ -87,15 +95,54 @@ async function confirm() {
   });
 }
 
+/** "Adicionar responsável" abre a folha, que confirma a pessoa (PROP 13.02). */
 async function chooseManager(manager) {
+  const add = activationDialog().find(
+    (node) => node.type === Button && node.props.label === "Adicionar responsável",
+  );
   await act(async () => {
-    activationDialog().findByType(AutocompleteField).props.onSelect(manager);
+    add.props.onPress();
   });
+  await act(async () => {
+    activationDialog().findByType(PropertyManagersSheet).props.onConfirm([manager]);
+  });
+}
+
+async function addAnotherManager(manager) {
+  await chooseManager(manager);
+}
+
+function managersField() {
+  return activationDialog().findByType(PropertyManagersField);
+}
+
+/**
+ * Linhas da lista de responsáveis (`PropertyManagersList`, PROP 13.03 e 13.07),
+ * na ordem da tela: nome, se é o principal e as ações "x" e "Tornar principal".
+ */
+function managerRowsIn(root) {
+  return root.findAllByType(PropertyManagersList).flatMap((list) => {
+    const { managers, onSetPrimary, onRemove } = list.props;
+    const ordered = onSetPrimary || onRemove ? managers : sortManagersForDisplay(managers);
+
+    return ordered.map((manager) => ({
+      name: manager.name || "Responsável",
+      badge: manager.primary,
+      action: onRemove ? { onPress: () => onRemove(manager.id) } : undefined,
+      secondaryAction:
+        !manager.primary && onSetPrimary ? { onPress: () => onSetPrimary(manager.id) } : undefined,
+    }));
+  });
+}
+
+function rowsInDialog() {
+  return managerRowsIn(activationDialog());
 }
 
 afterEach(() => {
   act(() => renderer?.unmount());
   renderer = null;
+  resetPropertiesMock();
   jest.restoreAllMocks();
 });
 
@@ -117,17 +164,66 @@ describe("reativação de propriedade", () => {
     expect(texts()).not.toContain("Inativar");
   });
 
-  it("pede o responsável antes de habilitar \"Reativar\"", async () => {
+  it("abre com o nome da propriedade e os textos do PROP 13.18", async () => {
     await render({ id: "property-6" });
+    const { property } = await propertiesService.getProperty("property-6");
     await pressButton("Reativar");
 
     expect(activationDialog().props.visible).toBe(true);
-    expect(texts()).toContain("Responsável");
-    expect(confirmButton().props.disabled).toBe(true);
+    expect(activationDialog().props.title).toBe(`Reativar ${property.name}?`);
+    expect(activationDialog().props.description).toBe(
+      "A propriedade volta às listas. Escolha quem será responsável por ela.",
+    );
+    expect(texts()).toContain("Responsáveis");
+    expect(texts()).toContain("Escolha uma ou mais pessoas; uma delas será a principal.");
+    expect(confirmButton().props.disabled).toBeFalsy();
+  });
+
+  it("sem ninguém escolhido, mostra o erro do PROP 13.20 e não envia", async () => {
+    const activate = jest.spyOn(propertiesService, "activateProperty");
+    await render({ id: "property-6" });
+    await pressButton("Reativar");
+    await confirm();
+
+    expect(activate).not.toHaveBeenCalled();
+    expect(activationDialog().props.visible).toBe(true);
+    expect(texts()).toContain("Escolha pelo menos um responsável para reativar.");
 
     await chooseManager(manager);
 
-    expect(confirmButton().props.disabled).toBe(false);
+    expect(texts()).not.toContain("Escolha pelo menos um responsável para reativar.");
+  });
+
+  it("durante o envio, o pop-up continua à vista com \"Reativando…\" (PROP 13.21)", async () => {
+    let finish;
+    jest
+      .spyOn(propertiesService, "activateProperty")
+      .mockImplementation(() => new Promise((resolve, reject) => { finish = { resolve, reject }; }));
+    await render({ id: "property-6" });
+    await pressButton("Reativar");
+    await chooseManager(manager);
+
+    let pending;
+    await act(async () => {
+      pending = confirmButton().props.onPress();
+    });
+
+    const running = activationDialog().find(
+      (node) => node.type === Button && node.props.label === "Reativando…",
+    );
+    expect(running.props.disabled).toBe(true);
+    expect(
+      activationDialog().find((node) => node.type === Button && node.props.label === "Cancelar").props
+        .disabled,
+    ).toBe(true);
+
+    await act(async () => {
+      finish.reject(Object.assign(new Error("indisponível"), { status: 503, code: "SERVICE_UNAVAILABLE" }));
+      await pending;
+    });
+
+    expect(texts()).toContain("Não foi possível salvar. Tente novamente.");
+    expect(confirmButton().props.disabled).toBeFalsy();
   });
 
   it("reativa com o responsável escolhido", async () => {
@@ -143,16 +239,63 @@ describe("reativação de propriedade", () => {
     expect(texts()).toContain("Inativar");
   });
 
-  it("destaca o campo quando o responsável é recusado", async () => {
+  it("reativa com dois responsáveis, o primeiro como principal (SPEC-013, cenário 3.1)", async () => {
+    const activate = jest.spyOn(propertiesService, "activateProperty");
+    const other = MOCK_PROPERTY_MANAGERS[1];
+    await render({ id: MOCK_MANAGER_CASES.PI });
+    await pressButton("Reativar");
+    await chooseManager(manager);
+    await addAnotherManager(other);
+
+    expect(rowsInDialog().map((props) => props.name)).toEqual([manager.name, other.name]);
+    expect(confirmButton().props.disabled).toBe(false);
+
+    await confirm();
+
+    expect(activate.mock.calls[0][1]).toEqual({
+      managers: [
+        { id: manager.id, primary: true },
+        { id: other.id, primary: false },
+      ],
+    });
+    expect(texts()).toContain("Propriedade reativada.");
+    expect(
+      managerRowsIn(renderer.root).map((props) => [props.name, Boolean(props.badge)]),
+    ).toEqual([
+      [manager.name, true],
+      [other.name, false],
+    ]);
+  });
+
+  it("marca outro como principal antes de reativar (SPEC-013, RN-ORG-37)", async () => {
+    const activate = jest.spyOn(propertiesService, "activateProperty");
+    const other = MOCK_PROPERTY_MANAGERS[1];
+    await render({ id: "property-30" });
+    await pressButton("Reativar");
+    await chooseManager(manager);
+    await addAnotherManager(other);
+    await act(async () => {
+      rowsInDialog()
+        .find((props) => props.name === other.name)
+        .secondaryAction.onPress();
+    });
+    await confirm();
+
+    expect(activate.mock.calls[0][1].managers).toEqual([
+      { id: manager.id, primary: false },
+      { id: other.id, primary: true },
+    ]);
+  });
+
+  it("destaca a lista quando o responsável é recusado (SPEC-013, cenário 3.2)", async () => {
     await render({ id: "property-25" });
     await pressButton("Reativar");
-    await chooseManager({ id: "user-inexistente", name: "Pessoa Inexistente" });
+    await chooseManager({ id: MOCK_MANAGER_CASES.NC, name: "Pessoa Não Candidata" });
     await confirm();
 
     expect(activationDialog().props.visible).toBe(true);
-    expect(activationDialog().findByType(AutocompleteField).props.error).toBe(
-      "Escolha um responsável válido para a propriedade.",
-    );
+    expect(managersField().props.error).toBe("Escolha um responsável válido para a propriedade.");
+    expect(texts()).toContain("Escolha um responsável válido para a propriedade.");
   });
 
   it("mostra \"Propriedade não está inativa\" quando outra pessoa reativou antes", async () => {

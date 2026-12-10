@@ -6,6 +6,7 @@ import Card from "@/components/ui/Card";
 import Chip from "@/components/ui/Chip";
 import LabeledValue from "@/components/ui/LabeledValue";
 import StatusBadge from "@/components/ui/StatusBadge";
+import PropertyManagersList from "@/features/properties/components/PropertyManagersList";
 import {
   PROPERTY_PHOTO_CACHE_POLICY,
   getPropertyImageSource,
@@ -14,6 +15,7 @@ import {
   formatDate,
   formatDocument,
   formatPhone,
+  MANAGER_NAME_MISSING_NOTICE,
   getPropertyStatusPresentation,
   getPropertyTypeLabel,
 } from "@/features/properties/property-presentation";
@@ -30,6 +32,31 @@ function SummaryTile({ label, value }) {
       <Text style={styles.tileValue}>{value}</Text>
       <Text style={styles.tileLabel}>{label}</Text>
     </View>
+  );
+}
+
+/**
+ * Responsáveis da propriedade nas "Informações cadastrais" (SPEC-013, FR-005;
+ * PROP 13.07): todos, com o principal primeiro e o selo "Principal". Sem o nome
+ * de alguém (Serviço de Usuários fora do ar), a linha mostra "Responsável" e o
+ * aviso abaixo da lista, sem impedir a tela (PROP 13.09). A propriedade inativa
+ * não tem responsáveis (RN-ORG-40).
+ */
+function PropertyManagersValue({ managers }) {
+  const list = managers ?? [];
+  const missingName = list.some((manager) => !manager.name);
+
+  return (
+    <LabeledValue label="Responsáveis" value="">
+      {list.length > 0 ? (
+        <View style={styles.managers}>
+          <PropertyManagersList managers={list} />
+          {missingName ? (
+            <Text style={styles.managersWarning}>{MANAGER_NAME_MISSING_NOTICE}</Text>
+          ) : null}
+        </View>
+      ) : null}
+    </LabeledValue>
   );
 }
 
@@ -77,19 +104,24 @@ export default function PropertyDetails({
   const typeLabel = getPropertyTypeLabel(property.type);
   const location = [property.city, property.state].filter(Boolean).join(", ");
   const photoSource = getPropertyImageSource(property);
-  const sectors = property.sectors ?? [];
+  // Setores sem colaboradores ficam ocultos até alguém ser transferido ou
+  // convidado para eles; sem `linkStatus`, todos aparecem (SPEC-009, DOC-068 q5).
+  const sectors = (property.sectors ?? []).filter(
+    (sector) => sector.linkStatus !== "withoutCollaborators",
+  );
   const history = property.history ?? [];
   const visibleSectors = showAllSectors ? sectors : sectors.slice(0, VISIBLE_SECTORS);
   const hiddenSectors = sectors.length - visibleSectors.length;
   const visibleHistory = showAllHistory ? history : history.slice(0, VISIBLE_HISTORY);
   const isInactive = property.status === PROPERTY_STATUS.INACTIVE;
 
-  const details = [
+  const detailsBeforeManagers = [
     ["CNPJ", formatDocument(property.document)],
     ["Tipo de propriedade", typeLabel],
     ["Endereço completo", property.addressLine],
     ["Cidade e estado", location],
-    ["Responsável", property.managerName],
+  ];
+  const detailsAfterManagers = [
     ["Telefone de contato", property.phone ? formatPhone(property.phone) : ""],
     ["E-mail", property.email],
   ];
@@ -167,16 +199,24 @@ export default function PropertyDetails({
       <Card description="Dados cadastrais e principais contatos." elevated title="Informações cadastrais">
         <View style={styles.divider} />
         <View style={styles.details}>
-          {details.map(([label, value]) => (
+          {detailsBeforeManagers.map(([label, value]) => (
+            <LabeledValue key={label} label={label} value={value} />
+          ))}
+          <PropertyManagersValue managers={property.managers} />
+          {detailsAfterManagers.map(([label, value]) => (
             <LabeledValue key={label} label={label} value={value} />
           ))}
         </View>
       </Card>
 
+      {/* PROP 09.01 e 09.02 (SPEC-009): os setores abrem o detalhe do setor na
+          propriedade; os sem colaboradores ficam ocultos (DOC-068, q13). */}
       <Card
-        description={`${sectors.length} ${sectors.length === 1 ? "setor associado" : "setores associados"} a esta propriedade`}
+        description="Toque num setor para ver responsáveis, equipe e cargos."
+        descriptionStyle={styles.sectorsDescription}
         style={styles.compactCard}
-        title="Setores vinculados"
+        title="Setores"
+        titleStyle={styles.sectorsTitle}
       >
         {sectors.length > 0 ? (
           <View style={styles.chips}>
@@ -185,12 +225,16 @@ export default function PropertyDetails({
                 key={sector.id}
                 label={sector.name}
                 onPress={onOpenSector ? () => onOpenSector(sector) : undefined}
+                style={styles.sectorChip}
+                textStyle={styles.sectorChipText}
               />
             ))}
             {hiddenSectors > 0 ? (
               <Chip
                 label={`+${hiddenSectors} ${hiddenSectors === 1 ? "setor" : "setores"}`}
                 onPress={() => setShowAllSectors(true)}
+                style={[styles.sectorChip, styles.moreChip]}
+                textStyle={[styles.sectorChipText, styles.moreChipText]}
               />
             ) : null}
           </View>
@@ -198,6 +242,8 @@ export default function PropertyDetails({
           <Text style={styles.emptyText}>Nenhum setor vinculado.</Text>
         )}
       </Card>
+      {/* PROP 09.01: a nota fica abaixo do cartão. */}
+      <Text style={styles.sectorsNote}>Setores sem colaboradores não aparecem até alguém entrar neles.</Text>
 
       <Card title="Resumo organizacional">
         <View style={styles.tiles}>
@@ -280,8 +326,42 @@ const styles = StyleSheet.create({
   inactivateText: { color: colors.palette.red[900] },
   divider: { height: 1, backgroundColor: colors.palette.grey[200] },
   details: { gap: 2 },
+  managers: { gap: 8 },
+  managersWarning: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.status.warningText,
+  },
   compactCard: { gap: 12 },
   chips: { paddingTop: 4, flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  // Valores do PROP 09.01: título em 16, chips lilás com o texto roxo em 13 e
+  // o "+N setores" branco, com borda.
+  sectorsTitle: { fontSize: 16, lineHeight: 23 },
+  sectorsDescription: {
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
+  },
+  sectorChip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999 },
+  sectorChipText: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.medium,
+    color: colors.brand.primary,
+  },
+  moreChip: {
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+  },
+  moreChipText: { ...fontVariants.inter.semiBold },
+  sectorsNote: {
+    marginTop: -4,
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[500],
+  },
   emptyText: {
     ...typography.p,
     ...fontVariants.inter.regular,

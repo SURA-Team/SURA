@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-ORG-066
 modulo: estrutura-organizacional
 area: frontend
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/frontend
   - modulo/estrutura-organizacional
 ---
 
 # TASK-ORG-066 — Integrar o setor na propriedade com a API real
+
+Substituída pela spec specs/009-setor-na-propriedade/ (ADR-039).
 
 ## Objetivo
 

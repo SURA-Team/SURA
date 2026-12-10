@@ -15,10 +15,14 @@ export const CARD_VARIANTS = Object.freeze({
  * @param {boolean} [elevated] sombra suave, como nos cartões de resumo.
  * @param {React.ReactNode} [headerRight] conteúdo à direita do título, como o
  *   link "Ver mais" do histórico.
+ * @param {object} [titleStyle] ajuste do título, como o de 16 dos cartões do
+ *   setor na propriedade (PROP 09.03).
  */
 export default function Card({
   title,
+  titleStyle,
   description,
+  descriptionStyle,
   headerRight,
   variant = CARD_VARIANTS.DEFAULT,
   elevated = false,
@@ -43,13 +47,13 @@ export default function Card({
             {title ? (
               <Text
                 accessibilityRole="header"
-                style={isWarm ? styles.titleWarm : styles.title}
+                style={[isWarm ? styles.titleWarm : styles.title, titleStyle]}
               >
                 {title}
               </Text>
             ) : null}
             {description ? (
-              <Text style={styles.description}>{description}</Text>
+              <Text style={[styles.description, descriptionStyle]}>{description}</Text>
             ) : null}
           </View>
           {headerRight}

@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 from property_fixtures import (
     ADMIN,
     FIXED_NOW,
+    P2_MANAGERS,
     ServiceContext,
     inactivate_current,
     principal_with,
@@ -92,31 +95,39 @@ def test_InactivateConsultaOServicoDeUsuariosSemUsarOCache(ctx: ServiceContext) 
     assert ctx.counter.cache_uses[-1] is False
 
 
-def test_InactivateEncerraOResponsavelERegistraOHistoricoNaAuditoria(ctx: ServiceContext) -> None:
-    # RN-ORG-21 e RN-ORG-23 (decisao de Eduardo Kipper de 2026-10-23, TASK-ORG-023).
-    property_id = ctx.service.create(ADMIN, property_data(manager_id="user-10")).property.property_id
+def test_InactivateEncerraTodosOsResponsaveisERegistraNaAuditoria(ctx: ServiceContext) -> None:
+    # RN-ORG-21, RN-ORG-23 e RN-ORG-40 (TASK-ORG-023; SPEC-013, T035): a inativacao
+    # apaga a lista e audita o encerramento de cada responsavel.
+    property_id = ctx.service.create(ADMIN, property_data(managers=P2_MANAGERS)).property.property_id
 
     view = inactivate_current(ctx, ADMIN, property_id, correlation_id="corr-4")
 
-    assert view.property.data.manager_id is None
+    assert view.property.data.managers == ()
     stored = ctx.repository.get_by_id(property_id)
     assert stored is not None
-    assert stored.data.manager_id is None
+    assert stored.data.managers == ()
     event = ctx.audit.list_events()[-1]
     assert event.action is AuditAction.PROPERTY_INACTIVATED
     assert event.metadata == {
-        "endedResponsibility": {
-            "userId": "user-10",
-            "scope": "property",
-            "propertyId": property_id,
-            "endedAt": FIXED_NOW.isoformat(),
-            "origin": "inactivateProperty",
-        }
+        "endedResponsibilities": [
+            {
+                "userId": user_id,
+                "primary": primary,
+                "scope": "property",
+                "propertyId": property_id,
+                "endedAt": FIXED_NOW.isoformat(),
+                "origin": "inactivateProperty",
+            }
+            for user_id, primary in (("user-10", True), ("user-20", False))
+        ]
     }
 
 
 def test_InactivateSemResponsavelNaoRegistraEncerramento(ctx: ServiceContext) -> None:
-    property_id = ctx.service.create(ADMIN, property_data(manager_id=None)).property.property_id
+    created = ctx.service.create(ADMIN, property_data()).property
+    # Propriedade antiga, gravada sem responsavel antes da regra.
+    ctx.repository.save(created.with_data(replace(created.data, managers=())))
+    property_id = created.property_id
 
     inactivate_current(ctx, ADMIN, property_id)
 
@@ -132,4 +143,4 @@ def test_InactivateRecusadaNaoEncerraOResponsavel(ctx: ServiceContext) -> None:
 
     stored = ctx.repository.get_by_id(property_id)
     assert stored is not None
-    assert stored.data.manager_id == "user-10"
+    assert stored.data.primary_manager_id == "user-10"

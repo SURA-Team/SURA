@@ -13,7 +13,9 @@ from property_contract_support import (
     property_body,
     property_update_body,
 )
+from property_sector_contract_support import create_sector, link_to_type
 
+from org_api.application.ports.sector_link_counter import SectorLinkCount
 from org_api.domain.audit import AuditAction
 
 PROPERTY_REQUIRED_FIELDS = {
@@ -387,7 +389,7 @@ def test_EdicaoSemSituacaoDePropriedadeInativaMantemAInativa(api: ContractContex
     body = property_update_body(name="Hotel Centro")
     body.pop("status")
     # A propriedade inativa nao recebe responsavel pela edicao (decisao de 2026-11-06).
-    body.pop("managerId")
+    body.pop("managers")
 
     response = api.client.put(
         f"/api/v1/properties/{created['id']}", json=body, headers=api.headers()
@@ -634,3 +636,51 @@ def test_CorrelacaoLongaDemaisESubstituidaAntesDaAuditoria(api: ContractContext)
     [event] = api.audit.list_events()
     assert event.correlation_id != long_id
     assert len(event.correlation_id or "") <= 128
+
+
+# getProperty: `Property.sectors[].linkStatus` (SPEC-009, T023; research D6)
+
+
+def _sector_statuses(api: ContractContext, property_id: str) -> list[dict[str, str]]:
+    response = api.raw_client.get(f"/api/v1/properties/{property_id}", headers=api.headers())
+    assert response.status_code == 200, response.text
+    return response.json()["data"]["sectors"]
+
+
+def test_SetoresDoDetalheTrazemASituacaoNumaSoContagem(api: ContractContext) -> None:
+    reception = create_sector(api, "Recepção")
+    housekeeping = create_sector(api, "Governança")
+    finance = create_sector(api, "Financeiro")
+    link_to_type(api, reception, housekeeping, finance)
+    property_id = api.create()["id"]
+    api.sector_link_counts.counts[(reception, property_id)] = SectorLinkCount(4, 0)
+    # Convite pendente sem colaborador ativo conta (US1-1).
+    api.sector_link_counts.counts[(housekeeping, property_id)] = SectorLinkCount(0, 1)
+
+    sectors = _sector_statuses(api, property_id)
+
+    assert sectors == [
+        {"id": reception, "name": "Recepção", "linkStatus": "withCollaborators"},
+        {"id": housekeeping, "name": "Governança", "linkStatus": "withCollaborators"},
+        {"id": finance, "name": "Financeiro", "linkStatus": "withoutCollaborators"},
+    ]
+    assert api.sector_link_counts.calls == [((reception, housekeeping, finance), (property_id,))]
+
+
+def test_SemUsersApiASituacaoEOmitidaEmTodosOsSetores(api: ContractContext) -> None:
+    reception = create_sector(api, "Recepção")
+    link_to_type(api, reception)
+    property_id = api.create()["id"]
+    api.sector_link_counts.available = False
+
+    assert _sector_statuses(api, property_id) == [{"id": reception, "name": "Recepção"}]
+
+
+def test_SituacaoSoNoDetalheENaoNaEdicao(api: ContractContext) -> None:
+    reception = create_sector(api, "Recepção")
+    link_to_type(api, reception)
+    created = api.create()
+
+    # A resposta do cadastro traz os setores sem a situacao, so `getProperty` a calcula.
+    assert created["sectors"] == [{"id": reception, "name": "Recepção"}]
+    assert api.sector_link_counts.calls == []

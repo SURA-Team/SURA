@@ -21,6 +21,12 @@ const {
   validatePropertyFormStep,
   composeAddressLine,
   splitAddressLine,
+  PROPERTY_MANAGERS_LIMIT,
+  addPropertyManager,
+  canAddPropertyManager,
+  removePropertyManager,
+  setPrimaryPropertyManager,
+  toPropertyManagersInput,
 } = require("../property-form-model");
 const {
   MOCK_PROPERTIES,
@@ -39,9 +45,7 @@ const VALID_VALUES = Object.freeze({
   number: "1250",
   complement: "",
   district: "",
-  managerId: "manager-ana-prado",
-  managerName: "Ana Prado",
-  managerQuery: "Ana Prado",
+  managers: [{ id: "manager-ana-prado", name: "Ana Prado", primary: true }],
 });
 
 describe("formatStepProgress (TASK-ORG-030)", () => {
@@ -169,25 +173,31 @@ describe("validatePropertyFormStep", () => {
     expect(toPropertyInput(values).zipCode).toBe("00000000");
   });
 
-  describe("responsável", () => {
-    it("recusa texto digitado sem sugestão escolhida (RN-ORG-198)", () => {
-      const errors = validatePropertyFormStep(2, {
-        ...VALID_VALUES,
-        managerId: "",
-        managerQuery: "Ana Pra",
-      });
+  describe("responsáveis (SPEC-013)", () => {
+    it("recusa a lista vazia na propriedade ativa (RN-ORG-198 e RN-ORG-31)", () => {
+      const errors = validatePropertyFormStep(2, { ...VALID_VALUES, managers: [] });
 
-      expect(errors.managerId).toBe("Selecione uma opção válida.");
+      expect(errors.managers).toBe("Escolha pelo menos um responsável.");
     });
 
-    it("aceita quando há um identificador escolhido", () => {
-      const errors = validatePropertyFormStep(2, {
-        ...VALID_VALUES,
-        managerId: "manager-ana-prado",
-        managerQuery: "Ana Prado",
-      });
+    it("com dois ou mais, pede o principal (RN-ORG-34; PROP 13.05)", () => {
+      const managers = [
+        { id: "user-1", name: "Ana", primary: false },
+        { id: "user-2", name: "Bruno", primary: false },
+      ];
+      const errors = validatePropertyFormStep(2, { ...VALID_VALUES, managers });
 
-      expect(errors.managerId).toBeUndefined();
+      expect(errors.managers).toBe("Escolha quem será o responsável principal.");
+    });
+
+    it("aceita quando há ao menos um responsável escolhido", () => {
+      expect(validatePropertyFormStep(2, VALID_VALUES).managers).toBeUndefined();
+    });
+
+    it("a propriedade inativa fica sem responsáveis (RN-ORG-21 e RN-ORG-40)", () => {
+      const errors = validatePropertyFormStep(2, { ...VALID_VALUES, status: "inactive", managers: [] });
+
+      expect(errors).toEqual({});
     });
   });
 
@@ -215,8 +225,10 @@ describe("toPropertyFormValues", () => {
     state: "Paraná",
     city: "Curitiba",
     addressLine: "R. Bento Viana, 1250 — Batel",
-    managerId: "manager-ana-prado",
-    managerName: "Ana Prado",
+    managers: [
+      { id: "manager-ana-prado", name: "Ana Prado", primary: true },
+      { id: "manager-bruno-salgado", name: "Bruno Salgado", primary: false },
+    ],
     phone: "4133330190",
     email: "sede.curitiba@redeandrade.com.br",
     notes: "",
@@ -249,12 +261,19 @@ describe("toPropertyFormValues", () => {
     expect(values.phone).toBe("(41) 3333-0190");
   });
 
-  it("mostra o responsável no campo de busca sem perder o identificador", () => {
+  it("traz a lista de responsáveis, com o principal marcado (SPEC-013)", () => {
     const values = toPropertyFormValues(PROPERTY);
 
-    expect(values.managerId).toBe("manager-ana-prado");
-    expect(values.managerQuery).toBe("Ana Prado");
-    expect(values.managerName).toBe("Ana Prado");
+    expect(values.managers).toEqual([
+      { id: "manager-ana-prado", name: "Ana Prado", primary: true },
+      { id: "manager-bruno-salgado", name: "Bruno Salgado", primary: false },
+    ]);
+  });
+
+  it("a propriedade sem `managers`, como a inativa, abre com a lista vazia", () => {
+    const { managers: _managers, ...inactive } = PROPERTY;
+
+    expect(toPropertyFormValues({ ...inactive, status: "inactive" }).managers).toEqual([]);
   });
 
   it("marca a foto gravada como a atual", () => {
@@ -304,7 +323,7 @@ describe("navegação entre etapas", () => {
   it("localiza a etapa de um campo recusado pelo serviço", () => {
     expect(findStepByField("document")).toBe(0);
     expect(findStepByField("stateCode")).toBe(1);
-    expect(findStepByField("managerId")).toBe(2);
+    expect(findStepByField("managers")).toBe(2);
     expect(findStepByField("photoDescription")).toBe(3);
     expect(findStepByField("campo-inexistente")).toBe(-1);
   });
@@ -330,7 +349,7 @@ describe("conversão para o contrato", () => {
       stateCode: "PR",
       city: "Curitiba",
       addressLine: "R. Bento Viana, 1250",
-      managerId: "manager-ana-prado",
+      managers: [{ id: "manager-ana-prado", primary: true }],
       phone: "4133330190",
       email: "sede@redeandrade.com.br",
       photoFileId: "file-9",
@@ -352,7 +371,7 @@ describe("conversão para o contrato", () => {
   it("não envia campos que o contrato não aceita", () => {
     const input = toPropertyInput(WITH_OPTIONALS);
 
-    ["managerQuery", "managerName", "photo", "state"].forEach((field) => {
+    ["managerId", "managerQuery", "managerName", "photo", "state"].forEach((field) => {
       expect(input).not.toHaveProperty(field);
     });
   });
@@ -534,5 +553,117 @@ describe("endereço em campos separados", () => {
     });
 
     expect(readSubmitError(error)).toEqual(expect.objectContaining({ field: "street" }));
+  });
+});
+
+// SPEC-013, T024: a lista de responsáveis no formulário. O aplicativo só monta a
+// lista e desativa "Adicionar responsável" com 5; quem valida é o servidor.
+describe("lista de responsáveis (SPEC-013)", () => {
+  const ANA = Object.freeze({ id: "manager-ana-prado", name: "Ana Prado", phone: "41999990001" });
+  const BRUNO = Object.freeze({ id: "manager-bruno-salgado", name: "Bruno Salgado" });
+  const CAMILA = Object.freeze({ id: "manager-camila-antunes", name: "Camila Antunes" });
+
+  function listOf(...people) {
+    return people.reduce((managers, person) => addPropertyManager(managers, person), []);
+  }
+
+  it("o primeiro escolhido é o principal, e os seguintes entram como adicionais (RN-ORG-35 e RN-ORG-36)", () => {
+    expect(listOf(ANA, BRUNO)).toEqual([
+      { id: ANA.id, name: "Ana Prado", primary: true },
+      { id: BRUNO.id, name: "Bruno Salgado", primary: false },
+    ]);
+  });
+
+  it("não repete quem já está na lista", () => {
+    expect(addPropertyManager(listOf(ANA), ANA)).toHaveLength(1);
+  });
+
+  it("não passa de 5 e deixa de oferecer a adição com 5 (cenário 2.7, FR-011)", () => {
+    const five = listOf(
+      ANA,
+      BRUNO,
+      CAMILA,
+      { id: "m-4", name: "Pessoa 4" },
+      { id: "m-5", name: "Pessoa 5" },
+    );
+
+    expect(PROPERTY_MANAGERS_LIMIT).toBe(5);
+    expect(canAddPropertyManager(five.slice(0, 4))).toBe(true);
+    expect(canAddPropertyManager(five)).toBe(false);
+    expect(addPropertyManager(five, { id: "m-6", name: "Pessoa 6" })).toBe(five);
+  });
+
+  it("troca o principal e mantém o anterior como adicional numa só edição (SC-004, RN-ORG-37)", () => {
+    expect(setPrimaryPropertyManager(listOf(ANA, BRUNO), BRUNO.id)).toEqual([
+      { id: ANA.id, name: "Ana Prado", primary: false },
+      { id: BRUNO.id, name: "Bruno Salgado", primary: true },
+    ]);
+  });
+
+  it("retirar um adicional mantém o principal", () => {
+    expect(removePropertyManager(listOf(ANA, BRUNO, CAMILA), BRUNO.id)).toEqual([
+      { id: ANA.id, name: "Ana Prado", primary: true },
+      { id: CAMILA.id, name: "Camila Antunes", primary: false },
+    ]);
+  });
+
+  it("retirar o principal com outros restantes não promove ninguém (RN-ORG-38)", () => {
+    const remaining = removePropertyManager(listOf(ANA, BRUNO, CAMILA), ANA.id);
+
+    expect(remaining.map((manager) => manager.id)).toEqual([BRUNO.id, CAMILA.id]);
+    expect(remaining.some((manager) => manager.primary)).toBe(false);
+  });
+
+  it("quem sobra sozinho é o principal (RN-ORG-35)", () => {
+    expect(removePropertyManager(listOf(ANA, BRUNO), ANA.id)).toEqual([
+      { id: BRUNO.id, name: "Bruno Salgado", primary: true },
+    ]);
+  });
+
+  it("envia só o identificador e o principal de cada item, sem o nome", () => {
+    expect(toPropertyManagersInput(listOf(ANA, BRUNO))).toEqual([
+      { id: ANA.id, primary: true },
+      { id: BRUNO.id, primary: false },
+    ]);
+  });
+
+  it("o cadastro e a edição levam `managers`, e nunca `managerId` (research D1)", () => {
+    const values = { ...VALID_VALUES, managers: listOf(ANA, BRUNO) };
+
+    expect(toPropertyInput(values).managers).toEqual([
+      { id: ANA.id, primary: true },
+      { id: BRUNO.id, primary: false },
+    ]);
+    expect(toPropertyUpdateInput(values)).not.toHaveProperty("managerId");
+  });
+
+  it("a edição da propriedade inativa vai sem `managers` (RN-ORG-21)", () => {
+    const input = toPropertyUpdateInput({ ...VALID_VALUES, status: "inactive", managers: [] });
+
+    expect(input).not.toHaveProperty("managers");
+  });
+
+  it("a mudança na lista conta como alteração da seção Contato só quando o conteúdo muda", () => {
+    const saved = { ...VALID_VALUES, managers: listOf(ANA, BRUNO) };
+    const sameContent = { ...saved, managers: listOf(ANA, BRUNO) };
+    const swapped = { ...saved, managers: setPrimaryPropertyManager(saved.managers, BRUNO.id) };
+
+    expect(hasStepChanges(2, sameContent, saved)).toBe(false);
+    expect(hasStepChanges(2, swapped, saved)).toBe(true);
+  });
+
+  it("aponta a recusa do servidor na lista de responsáveis", () => {
+    const { ApiRequestError } = require("../../../services/http/errors");
+    const refusal = (field) =>
+      new ApiRequestError("x", { status: 400, code: "VALIDATION_ERROR", details: { field } });
+
+    expect(readSubmitError(refusal("managers"))).toEqual({
+      field: "managers",
+      fieldMessage: "Escolha de 1 a 5 responsáveis e marque o principal.",
+    });
+    expect(readSubmitError(refusal("managers[1].id"))).toEqual({
+      field: "managers",
+      fieldMessage: "Escolha um responsável válido para a propriedade.",
+    });
   });
 });

@@ -18,7 +18,20 @@ class UserLinkPage:
 class UserLinkRepository(Protocol):
     """Le os vinculos oficiais; colaborador e quem esta em `COLLABORATOR_STATUSES`."""
 
-    def list_by_property(self, property_id: str, offset: int, limit: int) -> UserLinkPage: ...
+    def list_by_property(
+        self, property_id: str, offset: int, limit: int, sector_id: str | None = None
+    ) -> UserLinkPage:
+        """Uma pagina dos colaboradores da propriedade, por nome e, sem nome, por ultimo;
+        com `sector_id`, so os do setor (SPEC-009)."""
+        ...
+
+    def list_named_by_property(
+        self, property_id: str, sector_id: str | None = None
+    ) -> tuple[UserLink, ...]:
+        """Todos os colaboradores com nome da propriedade, e do setor quando informado, na
+        ordem de `list_by_property`. E a base da busca por nome, filtrada na aplicacao para
+        ignorar acento sem a extensao `unaccent` (SPEC-009, D5)."""
+        ...
 
     def count_by_properties(self, property_ids: Sequence[str]) -> Mapping[str, int]: ...
 

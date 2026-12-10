@@ -2,15 +2,16 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
-import AutocompleteField from "@/components/ui/AutocompleteField";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import PropertyDetails from "@/features/properties/components/PropertyDetails";
+import PropertyManagersField from "@/features/properties/components/PropertyManagersField";
 import {
+  ACTIVATION_MANAGERS_EMPTY,
+  ACTIVATION_MANAGERS_HINT,
   ALREADY_INACTIVE_DIALOG,
-  INVALID_ACTIVATION_MANAGER_MESSAGE,
   NOT_INACTIVE_DIALOG,
   activationConfirmDialog,
   changesDialog,
@@ -19,10 +20,16 @@ import {
   inactivationBlockedDialog,
   inactivationConfirmDialog,
 } from "@/features/properties/property-dialogs";
+import { FloatingNotice } from "@/features/chat/components/ChatParts";
+import {
+  getManagersFieldMessage,
+  toPropertyManagersInput,
+} from "@/features/properties/property-form-model";
 import {
   describeInactivationBlock,
   describePropertyChanges,
 } from "@/features/properties/property-presentation";
+import { propertySectorRoute } from "@/features/properties/use-property-sector";
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { useUserPermissionsState } from "@/hooks/useUserPermissions";
@@ -33,7 +40,6 @@ import {
   inactivateProperty,
   listPropertyManagers,
 } from "@/services/properties/properties-service";
-import { isPropertySectorDetailAvailable } from "@/services/property-sectors/property-sectors-service";
 import { colors } from "@/theme";
 
 /** Estado da tela para uma falha ao carregar a propriedade. */
@@ -57,8 +63,11 @@ export default function PropertyDetailsScreen() {
   const [loadState, setLoadState] = useState("loading");
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState(null);
-  // Pop-up da reativação, com o campo "Responsável" (seção 5.8): `null` quando
-  // fechado.
+  // Aviso flutuante da reativação concluída (PROP 13.22).
+  const [floatingNotice, setFloatingNotice] = useState(null);
+  const hideFloatingNotice = useCallback(() => setFloatingNotice(null), []);
+  // Pop-up da reativação, com os responsáveis (seção 5.8 e SPEC-013): `null`
+  // quando fechado.
   const [activation, setActivation] = useState(null);
   // Na reativação, os candidatos são os desta propriedade (SPEC-020, D7).
   const searchManagers = useCallback(
@@ -162,7 +171,7 @@ export default function PropertyDetailsScreen() {
   }
 
   function openActivation() {
-    setActivation({ query: "", manager: null, fieldError: null, failure: null });
+    setActivation({ managers: [], fieldError: null, failure: null });
   }
 
   // Troca o pop-up da reativação pelo de uma recusa.
@@ -171,28 +180,35 @@ export default function PropertyDetailsScreen() {
     setDialog(nextDialog);
   }
 
-  // Seção 5.8: o responsável escolhido vai em `managerId`, com o `ETag` da
-  // leitura em `If-Match`. A propriedade volta sempre a `active`.
+  // Seção 5.8 e SPEC-013 (história 3): os responsáveis escolhidos vão em
+  // `managers`, com o `ETag` da leitura em `If-Match`. A propriedade volta
+  // sempre a `active`.
   async function confirmActivation() {
+    // Sem ninguém escolhido, o erro do PROP 13.20, sem enviar.
+    if (activation.managers.length === 0) {
+      setActivation((current) => ({ ...current, fieldError: ACTIVATION_MANAGERS_EMPTY }));
+      return;
+    }
+
     try {
       const result = await activateProperty(
         propertyId,
-        { managerId: activation.manager.id },
+        { managers: toPropertyManagersInput(activation.managers) },
         { etag: record.etag, roles: user?.roles },
       );
 
       setRecord(result);
       setActivation(null);
-      setNotice("Propriedade reativada.");
+      setFloatingNotice("Propriedade reativada.");
     } catch (error) {
       switch (error?.code) {
-        // O pop-up continua aberto, com o campo em destaque.
+        // O pop-up continua aberto, com a lista em destaque.
         case "VALIDATION_ERROR": {
-          const isManager = error.details?.field === "managerId";
+          const managersMessage = getManagersFieldMessage(error.details?.field);
           setActivation((current) => ({
             ...current,
-            fieldError: isManager ? INVALID_ACTIVATION_MANAGER_MESSAGE : null,
-            failure: isManager ? null : "Não foi possível salvar. Tente novamente.",
+            fieldError: managersMessage,
+            failure: managersMessage ? null : "Não foi possível salvar. Tente novamente.",
           }));
           return;
         }
@@ -280,10 +296,13 @@ export default function PropertyDetailsScreen() {
         onEdit={() => router.push(`/properties/${propertyId}/edit`)}
         onActivate={openActivation}
         onInactivate={() => setDialog(inactivationConfirmDialog(confirmInactivation))}
-        onOpenSector={
-          isPropertySectorDetailAvailable()
-            ? (sector) => router.push(`/properties/${propertyId}/sectors/${sector.id}`)
-            : undefined
+        onOpenSector={(sector) =>
+          router.push(
+            propertySectorRoute(propertyId, sector.id, {
+              name: record.property.name,
+              city: record.property.city,
+            }),
+          )
         }
         property={record.property}
       />
@@ -303,6 +322,8 @@ export default function PropertyDetailsScreen() {
           title="Detalhes da propriedade"
         />
         {notice ? <InlineNotice message={notice} tone={NOTICE_TONES.SUCCESS} /> : null}
+        {/* A edição do setor volta aqui quando o setor deixou a propriedade
+            durante a edição (SPEC-009, casos de borda). */}
         {renderContent()}
       </ScrollView>
 
@@ -312,7 +333,7 @@ export default function PropertyDetailsScreen() {
         {...(activation
           ? activationConfirmDialog({
               onConfirm: confirmActivation,
-              canConfirm: Boolean(activation.manager),
+              propertyName: record?.property?.name,
             })
           : (dialog ?? {}))}
         onRequestClose={() => (activation ? setActivation(null) : setDialog(null))}
@@ -321,23 +342,21 @@ export default function PropertyDetailsScreen() {
         {activation ? (
           <>
             {activation.failure ? <InlineNotice message={activation.failure} /> : null}
-            <AutocompleteField
+            {/* Um ou mais responsáveis, com o principal (PROP 13.18 a 13.23). */}
+            <PropertyManagersField
+              emptyHint={ACTIVATION_MANAGERS_HINT}
+              showPrimaryHint={false}
               error={activation.fieldError ?? undefined}
-              label="Responsável"
-              onQueryChange={(query) =>
-                setActivation((current) => ({ ...current, query, fieldError: null }))
+              managers={activation.managers}
+              onChange={(managers) =>
+                setActivation((current) => ({ ...current, managers, fieldError: null }))
               }
               onSearch={searchManagers}
-              onSelect={(manager) =>
-                setActivation((current) => ({ ...current, manager, fieldError: null }))
-              }
-              placeholder="Selecione o responsável"
-              query={activation.query}
-              selected={activation.manager}
             />
           </>
         ) : null}
       </AppModal>
+      <FloatingNotice message={floatingNotice} onHide={hideFloatingNotice} />
     </View>
   );
 }

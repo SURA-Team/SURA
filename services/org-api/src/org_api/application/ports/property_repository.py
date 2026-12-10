@@ -6,6 +6,9 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from org_api.application.ports.listing import ListSortBy
+from org_api.application.ports.property_sector_manager_repository import (
+    EndedSectorManagers,
+)
 from org_api.domain.property import Property, PropertyStatus, PropertyType
 
 
@@ -53,6 +56,17 @@ class PropertyRepository(Protocol):
         """
         ...
 
+    def inactivate(self, prop: Property) -> tuple[EndedSectorManagers, ...]:
+        """Grava a propriedade inativa e, na mesma transacao, encerra os responsaveis de
+        todos os setores dela, com as versoes das listas incrementadas (`RN-ORG-21`;
+        SPEC-009, research D7).
+
+        Devolve as listas que tinham responsaveis, para o evento
+        `PropertySectorManagersEnded`. Lanca PreconditionFailedError como `save`, e
+        entao nada e gravado.
+        """
+        ...
+
     def get_by_id(self, property_id: str) -> Property | None: ...
 
     def get_by_ids(self, property_ids: tuple[str, ...]) -> dict[str, Property]:
@@ -60,6 +74,10 @@ class PropertyRepository(Protocol):
         ...
 
     def get_by_document(self, document: str) -> Property | None: ...
+
+    def list_by_manager(self, user_id: str) -> tuple[Property, ...]:
+        """Propriedades em que o usuario e responsavel, principal ou adicional (SPEC-013)."""
+        ...
 
     def list_page(self, query: PropertyQuery) -> PropertyPage: ...
 

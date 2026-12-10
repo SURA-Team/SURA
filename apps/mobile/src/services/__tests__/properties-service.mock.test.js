@@ -12,14 +12,18 @@ const {
   listPropertyManagers,
   updateProperty,
 } = require("../properties/properties-service");
+const { resetPropertiesMock } = require("../properties/properties-service.mock");
+const { withPropertyManagers } = require("../properties/property-managers");
 const { uploadImage } = require("../files/files-service");
 const {
+  MOCK_MANAGER_CASES,
   MOCK_PROPERTIES,
   sectorsOfType,
 } = require("../mocks/fixtures/properties-fixtures");
 const {
   MOCK_PROPERTY_CONFLICT_NAME,
   MOCK_PROPERTY_ERROR_NAME,
+  MOCK_PROPERTY_MANAGERS,
 } = require("../mocks/fixtures/property-form-fixtures");
 const { ROLES } = require("../permissions/roles");
 
@@ -55,7 +59,7 @@ function buildInput(overrides = {}) {
     stateCode: "PR",
     city: "Curitiba",
     addressLine: "R. Bento Viana, 1250 — Batel",
-    managerId: "manager-ana-prado",
+    managers: [{ id: "manager-ana-prado" }],
     ...overrides,
   };
 }
@@ -224,7 +228,6 @@ describe("createProperty", () => {
     "stateCode",
     "city",
     "addressLine",
-    "managerId",
   ])("exige `%s` (RN-ORG-198)", async (field) => {
     await expect(
       createProperty(buildInput({ [field]: "" }), HR),
@@ -335,7 +338,7 @@ describe("updateProperty", () => {
       stateCode: property.stateCode,
       city: property.city,
       addressLine: property.addressLine,
-      managerId: property.managerId,
+      managers: property.managers?.map(({ id, primary }) => ({ id, primary })),
       ...overrides,
     };
   }
@@ -485,5 +488,389 @@ describe("uploadImage (mock do Serviço de Arquivos)", () => {
     await expect(
       uploadImage({ uri: "x", contentType: "image/gif", sizeBytes: 10 }),
     ).rejects.toMatchObject({ details: { field: "contentType" } });
+  });
+});
+
+// SPEC-013 (T002): as situações da tabela de casos
+// (`contracts/casos-de-teste-dos-responsaveis.md`) que fazem sentido no app.
+describe("SPEC-013 — situações da tabela de casos nas fixtures", () => {
+  afterEach(() => {
+    resetPropertiesMock();
+  });
+
+  const fixture = (id) => MOCK_PROPERTIES.find((property) => property.id === id);
+  const idsOf = (managers) => managers.map((manager) => manager.id);
+
+  it("P1: propriedade ativa com um responsável, o principal", () => {
+    const { managers, status } = fixture(MOCK_MANAGER_CASES.P1);
+
+    expect(status).toBe("active");
+    // Com o cargo e a propriedade do vínculo dela (research D10).
+    expect(managers).toEqual([
+      {
+        id: "manager-ana-prado",
+        name: "Ana Prado",
+        primary: true,
+        jobTitleName: "Gerente de Hospedagem",
+        linkPropertyName: "Sede Curitiba",
+      },
+    ]);
+  });
+
+  it("P2: propriedade ativa com dois responsáveis, o principal primeiro", () => {
+    const { managers, status } = fixture(MOCK_MANAGER_CASES.P2);
+
+    expect(status).toBe("active");
+    expect(managers.map(({ name, primary }) => [name, primary])).toEqual([
+      ["Carla Meneses", true],
+      ["Eduarda Nogueira", false],
+    ]);
+  });
+
+  it("P5: propriedade ativa com 5 responsáveis e um principal", () => {
+    const { managers, status } = fixture(MOCK_MANAGER_CASES.P5);
+
+    expect(status).toBe("active");
+    expect(managers).toHaveLength(5);
+    expect(managers.filter((manager) => manager.primary)).toHaveLength(1);
+  });
+
+  it("PI: propriedade inativa, sem responsáveis (RN-ORG-40)", () => {
+    const property = fixture(MOCK_MANAGER_CASES.PI);
+
+    expect(property.status).toBe("inactive");
+    expect(property.managers ?? []).toEqual([]);
+    expect(
+      MOCK_PROPERTIES.filter((item) => item.status === "inactive").every(
+        (item) => (item.managers ?? []).length === 0,
+      ),
+    ).toBe(true);
+  });
+
+  it("R: adicional em dois hotéis, sem ser o principal de nenhum (RN-ORG-51)", () => {
+    const managedBy = MOCK_PROPERTIES.filter((property) =>
+      idsOf(property.managers ?? []).includes(MOCK_MANAGER_CASES.R),
+    );
+
+    expect(managedBy.map((property) => property.type)).toEqual(["hotel", "hotel"]);
+    managedBy.forEach((property) => {
+      expect(property.managers.find((manager) => manager.id === MOCK_MANAGER_CASES.R).primary).toBe(
+        false,
+      );
+    });
+  });
+
+  it("C1 e C2 são candidatos de `listPropertyManagers`, e NC não é", () => {
+    const candidates = idsOf(MOCK_PROPERTY_MANAGERS);
+
+    expect(candidates).toEqual(expect.arrayContaining([MOCK_MANAGER_CASES.C1, MOCK_MANAGER_CASES.C2]));
+    expect(candidates).not.toContain(MOCK_MANAGER_CASES.NC);
+  });
+
+  it("toda propriedade ativa das fixtures tem de 1 a 5 responsáveis e exatamente um principal", () => {
+    MOCK_PROPERTIES.filter((property) => property.status !== "inactive").forEach((property) => {
+      expect(property.managers.length).toBeGreaterThanOrEqual(1);
+      expect(property.managers.length).toBeLessThanOrEqual(5);
+      expect(property.managers.filter((manager) => manager.primary)).toHaveLength(1);
+      expect(property.managers[0].primary).toBe(true);
+    });
+  });
+});
+
+// SPEC-013 (T017): leitura de `managers`, com `managerId` e `managerName` só
+// como fallback, e escrita só com `managers` (research D1).
+describe("SPEC-013 — responsáveis na leitura", () => {
+  afterEach(() => {
+    resetPropertiesMock();
+  });
+
+  it("`getProperty` traz todos os responsáveis, o principal primeiro (cenário 1.1)", async () => {
+    const { property } = await getProperty(MOCK_MANAGER_CASES.P2);
+
+    expect(property.managers).toEqual([
+      expect.objectContaining({ id: "manager-carla-meneses", name: "Carla Meneses", primary: true }),
+      expect.objectContaining({ id: "manager-eduarda-nogueira", name: "Eduarda Nogueira", primary: false }),
+    ]);
+  });
+
+  it("o aplicativo não vê os campos obsoletos `managerId` e `managerName`", async () => {
+    const { property } = await getProperty(MOCK_MANAGER_CASES.P2);
+    const { items } = await listProperties({ pageSize: 100 });
+
+    expect(property).not.toHaveProperty("managerId");
+    expect(property).not.toHaveProperty("managerName");
+    items.forEach((item) => {
+      expect(item).not.toHaveProperty("managerId");
+      expect(item).not.toHaveProperty("managerName");
+    });
+  });
+
+  it("`listProperties` traz `managers` em cada propriedade ativa, para o card", async () => {
+    const { items } = await listProperties({ pageSize: 100 });
+    const p2 = items.find((item) => item.id === MOCK_MANAGER_CASES.P2);
+
+    expect(items.every((item) => item.managers.length > 0)).toBe(true);
+    expect(p2.managers[0]).toEqual(expect.objectContaining({ name: "Carla Meneses", primary: true }));
+  });
+
+  it("a propriedade inativa vem sem `managers` (RN-ORG-40)", async () => {
+    const { property } = await getProperty(MOCK_MANAGER_CASES.PI);
+
+    expect(property).not.toHaveProperty("managers");
+  });
+
+  it("lê `managerId` e `managerName` só quando `managers` não vem (fallback de leitura)", () => {
+    expect(withPropertyManagers({ id: "p1", managerId: "u1", managerName: "Ana" })).toEqual({
+      id: "p1",
+      managers: [{ id: "u1", name: "Ana", primary: true }],
+    });
+    expect(withPropertyManagers({ id: "p1", managerId: "u1" })).toEqual({
+      id: "p1",
+      managers: [{ id: "u1", primary: true }],
+    });
+    expect(withPropertyManagers({ id: "p1" })).toEqual({ id: "p1" });
+  });
+
+  it("com `managers`, ignora os campos obsoletos e põe o principal primeiro", () => {
+    expect(
+      withPropertyManagers({
+        id: "p1",
+        managerId: "u2",
+        managerName: "Bia",
+        managers: [
+          { id: "u1", name: "Ana", primary: false },
+          { id: "u2", name: "Bia", primary: true },
+        ],
+      }),
+    ).toEqual({
+      id: "p1",
+      managers: [
+        { id: "u2", name: "Bia", primary: true },
+        { id: "u1", name: "Ana", primary: false },
+      ],
+    });
+  });
+
+  it("o responsável sem `name` continua na lista (Serviço de Usuários fora do ar)", () => {
+    expect(withPropertyManagers({ managers: [{ id: "u1", primary: true }] }).managers).toEqual([
+      { id: "u1", primary: true },
+    ]);
+  });
+});
+
+describe("SPEC-013 — responsáveis no cadastro", () => {
+  const [C1, C2] = [MOCK_MANAGER_CASES.C1, MOCK_MANAGER_CASES.C2];
+
+  afterEach(() => {
+    resetPropertiesMock();
+  });
+
+  it("cadastra com C1 principal e C2 adicional; o detalhe traz os dois (cenário 1.1)", async () => {
+    const created = await createProperty(
+      buildInput({ managers: [{ id: C2, primary: false }, { id: C1, primary: true }] }),
+      HR,
+    );
+    const { property } = await getProperty(created.id);
+
+    expect(property.managers.map(({ id, primary }) => [id, primary])).toEqual([
+      [C1, true],
+      [C2, false],
+    ]);
+    expect(property.managers[0].name).toBe("André Bittencourt");
+  });
+
+  it("um único item sem `primary` é o principal (cenário 1.2, RN-ORG-35)", async () => {
+    const created = await createProperty(buildInput({ managers: [{ id: C1 }] }), HR);
+
+    expect(created.managers).toEqual([
+      expect.objectContaining({ id: C1, name: "André Bittencourt", primary: true }),
+    ]);
+  });
+
+  it.each([
+    ["sem principal", [{ id: C1 }, { id: C2 }]],
+    ["com dois principais", [{ id: C1, primary: true }, { id: C2, primary: true }]],
+  ])("recusa a lista %s em `managers`, sem gravar (cenário 1.3)", async (_case, managers) => {
+    const before = (await listProperties({ pageSize: 100 })).pagination.totalItems;
+
+    await expect(createProperty(buildInput({ managers }), HR)).rejects.toMatchObject({
+      status: 400,
+      code: "VALIDATION_ERROR",
+      details: { field: "managers" },
+    });
+    expect((await listProperties({ pageSize: 100 })).pagination.totalItems).toBe(before);
+  });
+
+  it("recusa quem não é candidato e o repetido na posição do item, sem o valor (cenário 1.4)", async () => {
+    await expect(
+      createProperty(buildInput({ managers: [{ id: C1, primary: true }, { id: MOCK_MANAGER_CASES.NC }] }), HR),
+    ).rejects.toMatchObject({ details: { field: "managers[1].id" } });
+    await expect(
+      createProperty(buildInput({ managers: [{ id: C1, primary: true }, { id: C1 }] }), HR),
+    ).rejects.toMatchObject({ details: { field: "managers[1].id" } });
+  });
+
+  it("recusa mais de 5 responsáveis em `managers` (FR-011)", async () => {
+    const six = MOCK_PROPERTY_MANAGERS.slice(0, 6).map(({ id }, index) => ({ id, primary: index === 0 }));
+
+    await expect(createProperty(buildInput({ managers: six }), HR)).rejects.toMatchObject({
+      status: 400,
+      details: { field: "managers" },
+    });
+  });
+
+  it.each([
+    ["vazia", []],
+    ["ausente", undefined],
+  ])("recusa a lista %s em `managers` (RN-ORG-31)", async (_case, managers) => {
+    await expect(createProperty(buildInput({ managers }), HR)).rejects.toMatchObject({
+      status: 400,
+      details: { field: "managers" },
+    });
+  });
+
+  it("recusa `managerId`, que deixou de ser aceito (research D1)", async () => {
+    await expect(
+      createProperty(buildInput({ managerId: "manager-ana-prado" }), HR),
+    ).rejects.toMatchObject({ status: 400, details: { field: "managerId" } });
+  });
+});
+
+describe("SPEC-013 — responsáveis na edição", () => {
+  afterEach(() => {
+    resetPropertiesMock();
+  });
+
+  async function edit(id, managers) {
+    const { property, etag } = await getProperty(id);
+    const input = {
+      name: property.name,
+      document: property.document,
+      status: property.status,
+      zipCode: property.zipCode,
+      stateCode: property.stateCode,
+      city: property.city,
+      addressLine: property.addressLine,
+      ...(managers === undefined ? {} : { managers }),
+    };
+
+    return updateProperty(id, input, { etag, ...HR });
+  }
+
+  it("acrescentar um responsável mantém o principal; o novo é adicional (cenário 2.1)", async () => {
+    const { property } = await edit(MOCK_MANAGER_CASES.P1, [
+      { id: "manager-ana-prado", primary: true },
+      { id: MOCK_MANAGER_CASES.C1, primary: false },
+    ]);
+
+    expect(property.managers.map(({ id, primary }) => [id, primary])).toEqual([
+      ["manager-ana-prado", true],
+      [MOCK_MANAGER_CASES.C1, false],
+    ]);
+  });
+
+  it("troca o principal e mantém o anterior como adicional numa edição (cenário 2.2)", async () => {
+    const { property } = await edit(MOCK_MANAGER_CASES.P2, [
+      { id: "manager-carla-meneses", primary: false },
+      { id: "manager-eduarda-nogueira", primary: true },
+    ]);
+
+    expect(property.managers.map(({ name, primary }) => [name, primary])).toEqual([
+      ["Eduarda Nogueira", true],
+      ["Carla Meneses", false],
+    ]);
+  });
+
+  it("sem o principal e sem novo principal indicado, recusa e não promove ninguém (cenário 2.3)", async () => {
+    await expect(
+      edit(MOCK_MANAGER_CASES.P2, [
+        { id: "manager-eduarda-nogueira", primary: false },
+        { id: MOCK_MANAGER_CASES.C1, primary: false },
+      ]),
+    ).rejects.toMatchObject({ status: 400, details: { field: "managers" } });
+
+    const { property } = await getProperty(MOCK_MANAGER_CASES.P2);
+    expect(property.managers[0].name).toBe("Carla Meneses");
+  });
+
+  it.each([
+    ["vazia", []],
+    ["ausente", undefined],
+  ])("recusa a lista %s na propriedade ativa (cenário 2.4)", async (_case, managers) => {
+    await expect(edit(MOCK_MANAGER_CASES.P1, managers)).rejects.toMatchObject({
+      status: 400,
+      details: { field: "managers" },
+    });
+  });
+
+  it("a troca de responsáveis muda a versão: a edição aberta antes recebe 412 (cenário 2.5)", async () => {
+    const { etag } = await getProperty(MOCK_MANAGER_CASES.P2);
+
+    await edit(MOCK_MANAGER_CASES.P2, [
+      { id: "manager-carla-meneses", primary: true },
+      { id: MOCK_MANAGER_CASES.C1, primary: false },
+    ]);
+    const { property } = await getProperty(MOCK_MANAGER_CASES.P2);
+
+    await expect(
+      updateProperty(
+        property.id,
+        {
+          name: property.name,
+          document: property.document,
+          status: property.status,
+          zipCode: property.zipCode,
+          stateCode: property.stateCode,
+          city: property.city,
+          addressLine: property.addressLine,
+          managers: [{ id: "manager-carla-meneses" }],
+        },
+        { etag, ...HR },
+      ),
+    ).rejects.toMatchObject({ status: 412, code: "PRECONDITION_FAILED" });
+  });
+
+  it("recusa o sexto responsável (cenário 2.7)", async () => {
+    const { property } = await getProperty(MOCK_MANAGER_CASES.P5);
+
+    await expect(
+      edit(MOCK_MANAGER_CASES.P5, [
+        ...property.managers.map(({ id, primary }) => ({ id, primary })),
+        { id: MOCK_MANAGER_CASES.C1, primary: false },
+      ]),
+    ).rejects.toMatchObject({ status: 400, details: { field: "managers" } });
+  });
+
+  it("só confere os novos: quem já era responsável continua sem ser candidato de novo", async () => {
+    const { property } = await getProperty(MOCK_MANAGER_CASES.P2);
+
+    await expect(
+      edit(
+        MOCK_MANAGER_CASES.P2,
+        property.managers.map(({ id, primary }) => ({ id, primary })),
+      ),
+    ).resolves.toMatchObject({ property: { id: MOCK_MANAGER_CASES.P2 } });
+  });
+
+  it("a propriedade inativa aceita a edição sem `managers` e recusa com itens", async () => {
+    await expect(edit(MOCK_MANAGER_CASES.PI, undefined)).resolves.toMatchObject({
+      property: { status: "inactive" },
+    });
+    await expect(
+      edit(MOCK_MANAGER_CASES.PI, [{ id: MOCK_MANAGER_CASES.C1 }]),
+    ).rejects.toMatchObject({ status: 400, details: { field: "managers" } });
+  });
+
+  it("a inativação encerra todos os responsáveis (RN-ORG-21)", async () => {
+    const created = await createProperty(
+      buildInput({ managers: [{ id: MOCK_MANAGER_CASES.C1, primary: true }, { id: MOCK_MANAGER_CASES.C2 }] }),
+      HR,
+    );
+    const { etag } = await getProperty(created.id);
+
+    const { property } = await inactivateProperty(created.id, { etag, ...HR });
+
+    expect(property.status).toBe("inactive");
+    expect(property).not.toHaveProperty("managers");
   });
 });

@@ -32,6 +32,14 @@ class PostgresInactivationRepository:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 
+    def check(self, user_id: str) -> bool:
+        """Mesmas recusas de `start`, numa leitura sem trava e sem gravar (SPEC-013, D5)."""
+
+        with self._session_factory() as session:
+            _, pending = _validate(session, user_id)
+
+            return pending is not None
+
     def start(self, user_id: str, reason: str, now: datetime) -> InactivatedUser:
         with self._session_factory.begin() as session:
             # Serializa as inativacoes, e tambem as retiradas do `admin` em
@@ -40,32 +48,10 @@ class PostgresInactivationRepository:
             if session.get_bind().dialect.name == "postgresql":
                 session.execute(select(func.pg_advisory_xact_lock(func.hashtext("user-inactivation"))))
 
-            user = session.get(UserModel, user_id)
-            if user is None:
-                raise UserNotFoundError
-
-            pending = session.scalar(
-                select(UserInactivationModel).where(
-                    UserInactivationModel.user_id == user_id,
-                    UserInactivationModel.revoked_at.is_(None),
-                )
-            )
-
-            if user.status == UserStatus.INACTIVE:
-                if pending is None:
-                    raise UserAlreadyInactiveError
+            user, pending = _validate(session, user_id)
+            if pending is not None:
                 # Repeticao de um resultado desconhecido: mesma chave, nada e alterado.
                 return _snapshot(user, pending, resumed=True)
-
-            if user.status not in INACTIVATABLE_STATUSES:
-                raise UserInvalidStateError
-
-            if (
-                user.status == UserStatus.ACTIVE
-                and _is_admin(session, user_id)
-                and _active_admins(session) - 1 < ADMIN_MINIMUM
-            ):
-                raise AdminMinimumError
 
             user.status = UserStatus.INACTIVE.value
             inactivation = UserInactivationModel(
@@ -85,6 +71,40 @@ class PostgresInactivationRepository:
                 )
                 .values(revoked_at=now)
             )
+
+
+def _validate(
+    session: Session, user_id: str
+) -> tuple[UserModel, UserInactivationModel | None]:
+    """O usuario e a inativacao pendente a retomar; ou a recusa, sem alterar nada."""
+
+    user = session.get(UserModel, user_id)
+    if user is None:
+        raise UserNotFoundError
+
+    pending = session.scalar(
+        select(UserInactivationModel).where(
+            UserInactivationModel.user_id == user_id,
+            UserInactivationModel.revoked_at.is_(None),
+        )
+    )
+
+    if user.status == UserStatus.INACTIVE:
+        if pending is None:
+            raise UserAlreadyInactiveError
+        return user, pending
+
+    if user.status not in INACTIVATABLE_STATUSES:
+        raise UserInvalidStateError
+
+    if (
+        user.status == UserStatus.ACTIVE
+        and _is_admin(session, user_id)
+        and _active_admins(session) - 1 < ADMIN_MINIMUM
+    ):
+        raise AdminMinimumError
+
+    return user, None
 
 
 def _is_admin(session: Session, user_id: str) -> bool:

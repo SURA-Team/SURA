@@ -1,6 +1,9 @@
 """Contrato HTTP de activateSector e activateProperty e criterios de aceite da
 TASK-ORG-023 (RN-ORG-10, RN-ORG-27 a RN-ORG-31, RN-ORG-70, RN-ORG-71, ADR-017).
 
+Com a SPEC-013 (T036), a reativacao e a inativacao da propriedade tratam a lista de
+responsaveis `managers` (cenarios 3.1 a 3.3; ADR-040).
+
 Os testes usam o `raw_client`, que nao completa o `If-Match`, para exercitar o header.
 """
 
@@ -162,6 +165,12 @@ def test_ReativacaoDeSetorGeraEventoDeAuditoria(api: ContractContext) -> None:
 # --- Propriedade ---------------------------------------------------------------------------
 
 
+def _managers(*user_ids: str) -> list[dict[str, Any]]:
+    """Lista de responsaveis no corpo; o primeiro e o principal."""
+
+    return [{"id": user_id, "primary": index == 0} for index, user_id in enumerate(user_ids)]
+
+
 def _inactive_property(api: ContractContext, **overrides: Any) -> str:
     """Cria e inativa uma propriedade; o `ETag` atual fica `"v2"`."""
 
@@ -182,7 +191,7 @@ def _activate_property(
 ):
     return api.raw_client.post(
         f"/api/v1/properties/{property_id}/activate",
-        json={"managerId": "user-20"} if body is None else body,
+        json={"managers": _managers("user-20")} if body is None else body,
         headers=_headers(api, if_match, token),
     )
 
@@ -191,6 +200,10 @@ def _property(api: ContractContext, property_id: str) -> dict[str, Any]:
     return api.raw_client.get(
         f"/api/v1/properties/{property_id}", headers=api.headers()
     ).json()["data"]
+
+
+def _manager_ids(data: dict[str, Any]) -> list[tuple[str, bool]]:
+    return [(item["id"], item["primary"]) for item in data.get("managers", [])]
 
 
 @pytest.mark.parametrize("status", ["active", "implementation"])
@@ -205,20 +218,38 @@ def test_ReativacaoDePropriedadeDevolveAtivaComONovoResponsavelEETag(
     assert response.headers["ETag"] == '"v3"'
     data = response.json()["data"]
     assert (data["id"], data["status"], data["managerId"]) == (property_id, "active", "user-20")
+    assert _manager_ids(data) == [("user-20", True)]
     assert _property(api, property_id)["status"] == "active"
 
 
+def test_Cenario3_1_ReativacaoComDoisResponsaveisEUmPrincipal(api: ContractContext) -> None:
+    property_id = _inactive_property(api)
+
+    response = _activate_property(
+        api, property_id, '"v2"', {"managers": _managers("user-30", "user-20")}
+    )
+
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["status"] == "active"
+    assert data["managers"] == [
+        {"id": "user-30", "name": "Responsável user-30", "primary": True},
+        {"id": "user-20", "name": "Responsável user-20", "primary": False},
+    ]
+    assert (data["managerId"], data["managerName"]) == ("user-30", "Responsável user-30")
+
+
 def test_PropriedadeReativadaNaoRecuperaOResponsavelAnterior(api: ContractContext) -> None:
-    property_id = _inactive_property(api, managerId="user-10")
+    property_id = _inactive_property(api, managers=_managers("user-10"))
 
-    response = _activate_property(api, property_id, '"v2"', {"managerId": "user-30"})
+    response = _activate_property(api, property_id, '"v2"', {"managers": _managers("user-30")})
 
-    assert response.json()["data"]["managerId"] == "user-30"
-    assert _property(api, property_id)["managerId"] == "user-30"
+    assert _manager_ids(response.json()["data"]) == [("user-30", True)]
+    assert _manager_ids(_property(api, property_id)) == [("user-30", True)]
 
 
 @pytest.mark.parametrize("status", ["active", "implementation"])
-def test_ReativacaoDePropriedadeNaoInativaRetorna409PropertyNotInactive(
+def test_Cenario3_3_ReativacaoDePropriedadeNaoInativaRetorna409PropertyNotInactive(
     api: ContractContext, status: str
 ) -> None:
     property_id = api.create(status=status)["id"]
@@ -229,21 +260,41 @@ def test_ReativacaoDePropriedadeNaoInativaRetorna409PropertyNotInactive(
     assert _error(response)["code"] == "PROPERTY_NOT_INACTIVE"
     assert _error(response)["message"] == "A propriedade não está inativa."
     stored = _property(api, property_id)
-    assert (stored["status"], stored["managerId"]) == (status, "user-10")
+    assert (stored["status"], _manager_ids(stored)) == (status, [("user-10", True)])
 
 
 @pytest.mark.parametrize(
     ("body", "field"),
     [
-        ({}, "managerId"),
-        ({"managerId": ""}, "managerId"),
-        ({"managerId": None}, "managerId"),
-        ({"managerId": "x" * 65}, "managerId"),
-        ({"managerId": "user-20", "status": "implementation"}, "status"),
+        ({}, "managers"),
+        ({"managers": []}, "managers"),
+        ({"managers": None}, "managers"),
+        ({"managers": [{"id": ""}]}, "managers[0].id"),
+        ({"managers": [{"id": "x" * 65}]}, "managers[0].id"),
+        ({"managers": _managers("user-20", "user-30") + [{"id": "user-20"}]}, "managers[2].id"),
+        ({"managers": [{"id": "user-20"}, {"id": "user-30"}]}, "managers"),
+        ({"managers": _managers("user-20", "user-90")}, "managers[1].id"),
+        ({"managers": _managers("user-20", "user-99")}, "managers[1].id"),
+        ({"managers": _managers(*[f"user-{n}" for n in range(1, 7)])}, "managers"),
+        ({"managers": _managers("user-20"), "managerId": "user-20"}, "managerId"),
+        ({"managers": _managers("user-20"), "status": "implementation"}, "status"),
     ],
-    ids=["ausente", "vazio", "nulo", "longo", "campo-desconhecido"],
+    ids=[
+        "ausente",
+        "vazio",
+        "nulo",
+        "id-vazio",
+        "id-longo",
+        "repetido",
+        "sem-principal",
+        "nao-candidato",
+        "inexistente",
+        "seis",
+        "managerId-antigo",
+        "campo-desconhecido",
+    ],
 )
-def test_ReativacaoDePropriedadeComCorpoInvalidoRetorna400(
+def test_Cenario3_2_ReativacaoComCorpoInvalidoRetorna400(
     api: ContractContext, body: dict[str, Any], field: str
 ) -> None:
     property_id = _inactive_property(api)
@@ -253,6 +304,8 @@ def test_ReativacaoDePropriedadeComCorpoInvalidoRetorna400(
     assert response.status_code == 400
     assert _error(response)["code"] == "VALIDATION_ERROR"
     assert _error(response)["details"] == {"field": field}
+    # A recusa nao expoe o valor recebido (ADR-011).
+    assert "user-90" not in response.text and "user-99" not in response.text
     assert _property(api, property_id)["status"] == "inactive"
 
 
@@ -299,7 +352,7 @@ def test_ReativacaoDePropriedadeSemIfMatchRetorna428EDesatualizado412(
     assert _property(api, property_id)["status"] == "inactive"
 
 
-def test_ReativacaoDePropriedadeGeraEventoDeAuditoria(api: ContractContext) -> None:
+def test_ReativacaoDePropriedadeGeraEventosDeAuditoria(api: ContractContext) -> None:
     property_id = _inactive_property(api)
 
     _activate_property(api, property_id, '"v2"')
@@ -309,56 +362,66 @@ def test_ReativacaoDePropriedadeGeraEventoDeAuditoria(api: ContractContext) -> N
         AuditAction.PROPERTY_CREATED,
         AuditAction.PROPERTY_INACTIVATED,
         AuditAction.PROPERTY_ACTIVATED,
+        AuditAction.PROPERTY_MANAGERS_CHANGED,
     ]
-    assert (events[-1].resource_id, events[-1].user_id) == (property_id, "admin-1")
-    assert events[-1].success is True
+    assert (events[-2].resource_id, events[-2].user_id) == (property_id, "admin-1")
+    assert events[-2].success is True
+    assert events[-1].metadata["origin"] == "activate"
 
 
-def test_InativacaoEncerraOResponsavelEAPropriedadeInativaSaiSemManagerId(
+def test_InativacaoEncerraOsResponsaveisEAPropriedadeInativaSaiSemManagers(
     api: ContractContext,
 ) -> None:
-    # RN-ORG-21: o responsavel e encerrado; RN-ORG-23: o historico fica na auditoria.
-    property_id = api.create(managerId="user-10")["id"]
+    # RN-ORG-21 e RN-ORG-40: os responsaveis sao encerrados; RN-ORG-23: o encerramento fica
+    # na auditoria (SPEC-013, T036).
+    property_id = api.create(managers=_managers("user-10", "user-20"))["id"]
 
     inactivated = api.raw_client.post(
         f"/api/v1/properties/{property_id}/inactivate", headers=_headers(api, '"v1"')
     )
 
     assert inactivated.status_code == 200
-    assert "managerId" not in inactivated.json()["data"]
-    assert "managerId" not in _property(api, property_id)
+    for data in (inactivated.json()["data"], _property(api, property_id)):
+        assert {"managers", "managerId", "managerName"}.isdisjoint(data)
     listing = api.raw_client.get(
         "/api/v1/properties?status=inactive", headers=api.headers()
     ).json()["data"]
-    assert ["managerId" in item for item in listing["items"]] == [False]
+    assert [
+        {"managers", "managerId", "managerName"}.isdisjoint(item) for item in listing["items"]
+    ] == [True]
     event = [e for e in api.audit.list_events() if e.resource_type == "property"][-1]
     assert event.action is AuditAction.PROPERTY_INACTIVATED
-    assert event.metadata["endedResponsibility"]["userId"] == "user-10"
-    assert event.metadata["endedResponsibility"]["origin"] == "inactivateProperty"
+    ended = event.metadata["endedResponsibilities"]
+    assert [(item["userId"], item["origin"]) for item in ended] == [
+        ("user-10", "inactivateProperty"),
+        ("user-20", "inactivateProperty"),
+    ]
 
 
-def test_ReativacaoExigeNovoResponsavelDepoisDoEncerramento(api: ContractContext) -> None:
-    property_id = _inactive_property(api, managerId="user-10")
+def test_ReativacaoExigeNovosResponsaveisDepoisDoEncerramento(api: ContractContext) -> None:
+    property_id = _inactive_property(api, managers=_managers("user-10"))
 
     without = _activate_property(api, property_id, '"v2"', {})
-    with_manager = _activate_property(api, property_id, '"v2"', {"managerId": "user-10"})
+    with_manager = _activate_property(api, property_id, '"v2"', {"managers": _managers("user-10")})
 
-    assert (without.status_code, _error(without)["details"]) == (400, {"field": "managerId"})
+    assert (without.status_code, _error(without)["details"]) == (400, {"field": "managers"})
     assert with_manager.status_code == 200
-    assert with_manager.json()["data"]["managerId"] == "user-10"
+    assert _manager_ids(with_manager.json()["data"]) == [("user-10", True)]
 
 
-# --- Conferencia do responsavel (listPropertyManagerCandidates) --------------------------
+# --- Conferencia dos responsaveis (lookupUsersByIds) ---------------------------------------
 
 
-def test_CadastroComResponsavelQueNaoECandidatoRetorna400NoManagerId(api: ContractContext) -> None:
+def test_CadastroComResponsavelQueNaoECandidatoRetorna400NoItem(api: ContractContext) -> None:
     response = api.client.post(
-        "/api/v1/properties", json=property_body(managerId="user-99"), headers=api.headers()
+        "/api/v1/properties",
+        json=property_body(managers=_managers("user-10", "user-99")),
+        headers=api.headers(),
     )
 
     assert response.status_code == 400
     assert _error(response)["code"] == "VALIDATION_ERROR"
-    assert _error(response)["details"] == {"field": "managerId"}
+    assert _error(response)["details"] == {"field": "managers[1].id"}
     assert api.repository.list_selectable() == ()
 
 
@@ -372,28 +435,18 @@ def test_CadastroComUsuariosForaDoArRetorna503SemGravar(api: ContractContext) ->
     assert api.repository.list_selectable() == ()
 
 
-def test_EdicaoQueTrocaParaQuemNaoECandidatoRetorna400(api: ContractContext) -> None:
+def test_EdicaoQueAcrescentaQuemNaoECandidatoRetorna400(api: ContractContext) -> None:
     property_id = api.create()["id"]
 
     response = api.raw_client.put(
         f"/api/v1/properties/{property_id}",
-        json=property_update_body(managerId="user-99"),
+        json=property_update_body(managers=_managers("user-10", "user-99")),
         headers=_headers(api, '"v1"'),
     )
 
     assert response.status_code == 400
-    assert _error(response)["details"] == {"field": "managerId"}
-    assert _property(api, property_id)["managerId"] == "user-10"
-
-
-def test_ReativacaoComQuemNaoECandidatoRetorna400SemReativar(api: ContractContext) -> None:
-    property_id = _inactive_property(api)
-
-    response = _activate_property(api, property_id, '"v2"', {"managerId": "user-99"})
-
-    assert response.status_code == 400
-    assert _error(response)["details"] == {"field": "managerId"}
-    assert _property(api, property_id)["status"] == "inactive"
+    assert _error(response)["details"] == {"field": "managers[1].id"}
+    assert _manager_ids(_property(api, property_id)) == [("user-10", True)]
 
 
 def test_ReativacaoComUsuariosForaDoArRetorna503SemReativar(api: ContractContext) -> None:
@@ -404,4 +457,15 @@ def test_ReativacaoComUsuariosForaDoArRetorna503SemReativar(api: ContractContext
 
     assert response.status_code == 503
     assert _error(response)["code"] == "SERVICE_UNAVAILABLE"
+    api.managers.available = True
     assert _property(api, property_id)["status"] == "inactive"
+
+
+def test_ReativacaoConfereComOPropertyIdECadastroSemEle(api: ContractContext) -> None:
+    # SPEC-020: a conferencia leva o `propertyId` na reativacao, e nao no cadastro.
+    property_id = _inactive_property(api)
+    api.managers.lookup_calls.clear()
+
+    _activate_property(api, property_id, '"v2"', {"managers": _managers("user-20", "user-30")})
+
+    assert api.managers.lookup_calls[0] == (("user-20", "user-30"), property_id)

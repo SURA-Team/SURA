@@ -97,7 +97,7 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
       .map((node) => node.props.children);
 
     expect(labels).toEqual(expect.arrayContaining([
-      "Responsável",
+      "Responsáveis",
       "Telefone de contato (opcional)",
       "E-mail (opcional)",
       "Observações (opcional)",

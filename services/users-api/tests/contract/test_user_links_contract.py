@@ -304,3 +304,178 @@ def test_as_consultas_nao_alteram_nenhum_registro(api) -> None:
     api.client.get(COUNTS_PATH, params={"propertyId": ["property-1", "x"]}, headers=AUTHORIZED)
 
     assert snapshot() == before
+
+
+# --- SPEC-009 (T004): filtro por setor e busca por nome em `listPropertyUserLinks` ---
+
+SECTOR_COUNTS_PATH = "/api/v1/users/sector-link-counts"
+
+
+def _add_users(api, rows: list[tuple]) -> None:
+    """Acrescenta usuarios com vinculo oficial: (id, situacao, nome, sobrenome, propriedade,
+    setor, cargo)."""
+
+    with api.factory.begin() as session:
+        for user_id, status, first, last, *_ in rows:
+            session.add(
+                UserModel(
+                    id=user_id,
+                    email=f"{user_id}@exemplo.com",
+                    status=status,
+                    first_name=first,
+                    last_name=last,
+                )
+            )
+        session.flush()
+        for user_id, *_, property_id, sector_id, job_title_id in rows:
+            session.add(
+                UserOfficialLinkModel(
+                    user_id=user_id,
+                    property_id=property_id,
+                    sector_id=sector_id,
+                    job_title_id=job_title_id,
+                )
+            )
+
+
+def _ids(response) -> list[str]:
+    return [item["id"] for item in response.json()["data"]["items"]]
+
+
+def test_com_setor_lista_so_os_colaboradores_do_setor_na_propriedade(api) -> None:
+    # user-2 esta no setor, mas inativo; user-5 esta no setor, mas em outra propriedade.
+    params = {"propertyId": "property-1", "sectorId": "sector-reception"}
+
+    response = api.client.get(LINKS_PATH, params=params, headers=AUTHORIZED)
+
+    assert response.status_code == 200
+    assert response.json()["data"] == {
+        "items": [
+            _link("user-1", "sector-reception", "job-title-receptionist", "Adriana Almeida"),
+            _link("user-7", "sector-reception", "job-title-receptionist", "Gabriela Heck"),
+        ],
+        "pagination": {"page": 1, "pageSize": 20, "totalItems": 2, "totalPages": 1},
+    }
+
+
+@pytest.mark.parametrize(
+    "sector_id", ["sector-reception", "sector-kitchen", "setor-desconhecido"]
+)
+def test_total_com_setor_e_igual_ao_linked_users_count_do_par(api, sector_id: str) -> None:
+    listed = api.client.get(
+        LINKS_PATH,
+        params={"propertyId": "property-1", "sectorId": sector_id},
+        headers=AUTHORIZED,
+    )
+    counted = api.client.get(
+        SECTOR_COUNTS_PATH,
+        params={"sectorId": sector_id, "propertyId": "property-1"},
+        headers=AUTHORIZED,
+    )
+
+    assert listed.status_code == counted.status_code == 200
+    total = listed.json()["data"]["pagination"]["totalItems"]
+    assert total == counted.json()["data"]["items"][0]["linkedUsersCount"]
+    assert len(listed.json()["data"]["items"]) == total
+
+
+@pytest.mark.parametrize("search", ["erica", "ÉRICA", "avila", "Érica Áv", "rica"])
+def test_busca_no_nome_sem_diferenciar_maiusculas_e_acentos(api, search: str) -> None:
+    _add_users(
+        api,
+        [("user-8", "active", "Érica", "Ávila", "property-1", "sector-kitchen", "job-title-cook")],
+    )
+
+    response = api.client.get(
+        LINKS_PATH, params={"propertyId": "property-1", "search": search}, headers=AUTHORIZED
+    )
+
+    assert response.status_code == 200
+    assert _ids(response) == ["user-8"]
+    assert response.json()["data"]["pagination"]["totalItems"] == 1
+
+
+def test_busca_nao_procura_no_email(api) -> None:
+    # Todos os e-mails sao "<id>@exemplo.com"; nenhum nome tem "exemplo" nem "user-".
+    for search in ("exemplo", "user-1"):
+        response = api.client.get(
+            LINKS_PATH, params={"propertyId": "property-1", "search": search}, headers=AUTHORIZED
+        )
+
+        assert response.status_code == 200
+        assert response.json()["data"] == {
+            "items": [],
+            "pagination": {"page": 1, "pageSize": 20, "totalItems": 0, "totalPages": 0},
+        }
+
+
+def test_colaborador_sem_nome_fica_fora_da_busca(api) -> None:
+    # "a" esta em "Adriana Almeida" e em "Gabriela Heck"; user-4, sem nome, nao aparece.
+    response = api.client.get(
+        LINKS_PATH, params={"propertyId": "property-1", "search": "a"}, headers=AUTHORIZED
+    )
+
+    assert _ids(response) == ["user-1", "user-7"]
+    assert response.json()["data"]["pagination"]["totalItems"] == 2
+
+
+def test_busca_com_setor_e_paginacao_do_resultado(api) -> None:
+    _add_users(
+        api,
+        [
+            ("user-8", "active", "Ana", "Souza", "property-1", "sector-reception", "job-title-receptionist"),
+            ("user-9", "blocked", "Mariana", "Lima", "property-1", "sector-reception", "job-title-receptionist"),
+            # Mesmo nome, outro setor: fica fora pelo setor.
+            ("user-10", "active", "Ana", "Paula", "property-1", "sector-kitchen", "job-title-cook"),
+            # Mesmo nome e setor, mas inativa: nao e colaboradora.
+            ("user-11", "inactive", "Ana", "Reis", "property-1", "sector-reception", "job-title-receptionist"),
+        ],
+    )
+    params = {"propertyId": "property-1", "sectorId": "sector-reception", "search": "ana"}
+
+    first = api.client.get(LINKS_PATH, params=params | {"pageSize": 2}, headers=AUTHORIZED)
+    beyond = api.client.get(
+        LINKS_PATH, params=params | {"pageSize": 2, "page": 9}, headers=AUTHORIZED
+    )
+
+    # "ana" esta em Adriana Almeida, Ana Souza e Mariana Lima, na ordem do nome.
+    assert _ids(first) == ["user-1", "user-8"]
+    assert first.json()["data"]["pagination"] == {
+        "page": 1,
+        "pageSize": 2,
+        "totalItems": 3,
+        "totalPages": 2,
+    }
+    # Pagina alem da ultima devolve a ultima, como sem a busca.
+    assert _ids(beyond) == ["user-9"]
+    assert beyond.json()["data"]["pagination"]["page"] == 2
+
+
+@pytest.mark.parametrize(
+    ("params", "field"),
+    [
+        ({"propertyId": "property-1", "sectorId": ""}, "sectorId"),
+        ({"propertyId": "property-1", "sectorId": "s" * 65}, "sectorId"),
+        ({"propertyId": "property-1", "sectorId": ["sector-a", "sector-b"]}, "sectorId"),
+        ({"propertyId": "property-1", "search": ""}, "search"),
+        ({"propertyId": "property-1", "search": "a" * 101}, "search"),
+        ({"propertyId": "property-1", "search": ["ana", "bia"]}, "search"),
+    ],
+)
+def test_setor_ou_busca_invalidos_devolvem_400(api, params, field) -> None:
+    response = api.client.get(LINKS_PATH, params=params, headers=AUTHORIZED)
+
+    assert response.status_code == 400
+    assert response.json() == _error(
+        "VALIDATION_ERROR", "Um ou mais campos são inválidos.", {"field": field}
+    )
+
+
+def test_com_escopo_fora_da_propriedade_o_setor_nao_muda_o_403(api) -> None:
+    response = api.client.get(
+        LINKS_PATH,
+        params={"propertyId": "property-1", "sectorId": "sector-reception", "search": "a"},
+        headers={"Authorization": "Bearer com-escopo"},
+    )
+
+    assert response.status_code == 403

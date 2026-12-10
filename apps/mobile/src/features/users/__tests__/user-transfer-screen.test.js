@@ -40,8 +40,10 @@ const { ApiRequestError } = require("@/services/http/errors");
 const jobTitleRoles = require("@/services/job-title-roles/job-title-roles-service");
 const usersService = require("@/services/users/users-service");
 const { resetUsersMock } = require("@/services/users/users-service.mock");
+const { resetPropertiesMock } = require("@/services/properties/properties-service.mock");
 const {
   canTransferUser,
+  describeTransferWarnings,
   getTransferOutcome,
   isSameDestination,
   toTransferInput,
@@ -49,9 +51,15 @@ const {
 } = require("../user-transfer");
 const UserDetailsScreen = require("../../../app/users/[id]/index").default;
 const TransferUserScreen = require("../../../app/users/[id]/transfer").default;
+const NewPrimaryManagersField = require("../components/NewPrimaryManagersField").default;
+const PropertyManagersList = require("@/features/properties/components/PropertyManagersList").default;
 
-// Ana Prado: Sede (property-1), Financeiro, Gerente Financeiro.
+// Ana Prado: Sede (property-1), Financeiro, Gerente Financeiro. É a única
+// responsável pela Sede Curitiba (SPEC-013, P1): só sai dela sem trocar de
+// propriedade.
 const USER_ID = "user-31";
+// Marina Souza: o mesmo vínculo, sem ser responsável por propriedade.
+const NOT_MANAGER_ID = "user-1";
 
 let renderer;
 
@@ -122,6 +130,7 @@ afterEach(() => {
   act(() => renderer?.unmount());
   renderer = null;
   resetUsersMock();
+  resetPropertiesMock();
   jest.restoreAllMocks();
   router.push.mockClear();
   router.replace.mockClear();
@@ -171,7 +180,7 @@ describe("transferência", () => {
 
   it("transfere para outra propriedade sem trocar o cargo e sem enviar `roles`", async () => {
     const spy = jest.spyOn(usersService, "transferUser");
-    await render(TransferUserScreen);
+    await render(TransferUserScreen, { params: { id: NOT_MANAGER_ID } });
 
     await choose("Propriedade", "property-2");
     await choose("Setor", "sector-financeiro");
@@ -181,13 +190,13 @@ describe("transferência", () => {
     await confirmTransfer();
 
     expect(spy).toHaveBeenCalledWith(
-      USER_ID,
+      NOT_MANAGER_ID,
       { propertyId: "property-2", sectorId: "sector-financeiro", jobTitleId: "job-title-gerente-financeiro" },
       expect.anything(),
     );
     expect(modal("Colaborador transferido").props.visible).toBe(true);
 
-    const user = await usersService.getUser(USER_ID, { roles: ["admin"] });
+    const user = await usersService.getUser(NOT_MANAGER_ID, { roles: ["admin"] });
     expect(user.officialLink.property.id).toBe("property-2");
   });
 
@@ -358,5 +367,263 @@ describe("recusas", () => {
       toTransferInput(user, { propertyId: "p2", sectorId: "s1", jobTitleId: "j2" }, ["x", "admin"]),
     ).toEqual({ propertyId: "p2", sectorId: "s1", jobTitleId: "j2", roles: ["x"] });
     expect(isSameDestination(user, { propertyId: "p1", sectorId: "s1", jobTitleId: "j2" })).toBe(true);
+    // `primaryManagers` só no reenvio depois do 409 do principal (research D12).
+    expect(
+      toTransferInput(user, { propertyId: "p2", sectorId: "s1", jobTitleId: "j1" }, [], [
+        { propertyId: "p1", userId: "u2" },
+      ]),
+    ).toEqual({
+      propertyId: "p2",
+      sectorId: "s1",
+      jobTitleId: "j1",
+      primaryManagers: [{ propertyId: "p1", userId: "u2" }],
+    });
+  });
+});
+
+// SPEC-013, história 5 (T051 e T078): o bloqueio pelo último responsável (PROP
+// 13.28), a escolha do novo principal na confirmação depois do primeiro envio
+// (PROP 13.27; research D12) e o aviso de limite (PROP 13.29).
+describe("responsáveis da propriedade na transferência (SPEC-013)", () => {
+  async function userIdOf(name) {
+    const { items } = await usersService.listUsers({ search: name, pageSize: 50 }, { roles: ["admin"] });
+    return items.find((user) => user.name === name).id;
+  }
+
+  function visibleOutcome() {
+    return renderer.root.findAll(
+      (node) =>
+        "visible" in node.props &&
+        node.props.visible === true &&
+        node.props.title !== "Transferir colaborador?",
+    )[0];
+  }
+
+  it("a única responsável pela origem não vai para outra propriedade (cenário 5.3)", async () => {
+    await render(TransferUserScreen);
+    await choose("Propriedade", "property-2");
+    await choose("Setor", "sector-financeiro");
+    await choose("Cargo", "job-title-gerente-financeiro");
+    await confirmTransfer();
+
+    expect(visibleOutcome().props.title).toBe("Não é possível transferir");
+    expect(visibleOutcome().props.description).toBe(
+      "Ana Prado é a última pessoa responsável ativa pela propriedade Sede Curitiba. Defina outro responsável antes de transferir.",
+    );
+    expect(modal("Colaborador transferido").props.visible).toBe(false);
+    expect(texts()).toContain("Novo vínculo");
+    const user = await usersService.getUser(USER_ID, { roles: ["admin"] });
+    expect(user.officialLink.property.id).toBe("property-1");
+  });
+
+  // A escolha do novo principal usa a lista de responsáveis (PROP 13.24 e 13.27):
+  // o escolhido com o selo "Principal" e os demais com "Tornar principal".
+  function primaryFlags() {
+    return renderer.root
+      .findAllByType(NewPrimaryManagersField)
+      .flatMap((field) => field.findAllByType(PropertyManagersList))
+      .flatMap((list) => list.props.managers.map((manager) => manager.primary));
+  }
+
+  async function choosePrimary(name) {
+    const action = renderer.root.find(
+      (node) =>
+        node.props.accessibilityLabel === `Tornar ${name} principal` &&
+        typeof node.props.onPress === "function",
+    );
+    await act(async () => {
+      action.props.onPress();
+    });
+  }
+
+  async function transferCarlaToBeloHorizonte() {
+    const id = await userIdOf("Carla Meneses");
+    await render(TransferUserScreen, { params: { id } });
+    await choose("Propriedade", "property-21");
+    await choose("Setor", "sector-governanca");
+    await choose("Cargo", "job-title-governanta");
+    await confirmTransfer();
+    return id;
+  }
+
+  it("a principal com outros responsáveis vê de novo a confirmação, com quem fica, e nada muda (cenário 5.6; PROP 13.27)", async () => {
+    const id = await transferCarlaToBeloHorizonte();
+
+    const otherDialogs = renderer.root.findAll(
+      (node) =>
+        "visible" in node.props &&
+        node.props.visible === true &&
+        typeof node.props.title === "string" &&
+        node.props.title !== "Transferir Carla Meneses?",
+    );
+    expect(otherDialogs).toHaveLength(0);
+    const dialog = modal("Transferir Carla Meneses?");
+    expect(dialog.props.visible).toBe(true);
+    expect(dialog.props.description).toBe(
+      "Carla Meneses passa para a propriedade Rede Andrade Belo Horizonte e deixa de responder pela propriedade Rede Andrade Belém, onde é a principal. Escolha o novo principal entre os responsáveis que ficam.",
+    );
+    expect(dialog.props.primaryAction.label).toBe("Sim, transferir");
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Responsáveis que ficam",
+        "1 responsável",
+        "Eduarda Nogueira",
+        "Coordenador de Operações · Rede Andrade Santos",
+        "Tornar principal",
+        "Escolha o novo principal da propriedade Rede Andrade Belém para transferir Carla Meneses.",
+      ]),
+    );
+    expect(texts()).not.toContain("Novo principal da propriedade Rede Andrade Belém");
+    expect(primaryFlags()).toEqual([false]);
+    const user = await usersService.getUser(id, { roles: ["admin"] });
+    expect(user.officialLink.property.id).toBe("property-5");
+  });
+
+  it("sem escolher o novo principal, a confirmação fica aberta e nada é enviado", async () => {
+    await transferCarlaToBeloHorizonte();
+    const spy = jest.spyOn(usersService, "transferUser");
+
+    await act(async () => {
+      await modal("Transferir Carla Meneses?").props.primaryAction.onPress();
+    });
+
+    expect(spy).not.toHaveBeenCalled();
+    expect(modal("Transferir Carla Meneses?").props.visible).toBe(true);
+  });
+
+  it("escolhido o novo principal, o reenvio leva `primaryManagers` e conclui (cenário 5.5)", async () => {
+    const id = await transferCarlaToBeloHorizonte();
+    const spy = jest.spyOn(usersService, "transferUser");
+
+    await choosePrimary("Eduarda Nogueira");
+    expect(primaryFlags()).toEqual([true]);
+    await act(async () => {
+      await modal("Transferir Carla Meneses?").props.primaryAction.onPress();
+    });
+
+    expect(spy.mock.calls[0][1].primaryManagers).toEqual([
+      { propertyId: "property-5", userId: "manager-eduarda-nogueira" },
+    ]);
+    // Belo Horizonte já tem 5 responsáveis: a conclusão é o aviso do PROP 13.29.
+    expect(modal("Transferência concluída").props.visible).toBe(true);
+    const user = await usersService.getUser(id, { roles: ["admin"] });
+    expect(user.officialLink.property.id).toBe("property-21");
+  });
+
+  it("trocar a propriedade de destino recomeça a escolha", async () => {
+    await transferCarlaToBeloHorizonte();
+    await act(async () => {
+      await modal("Transferir Carla Meneses?").props.secondaryAction?.onPress?.();
+    });
+
+    await choose("Propriedade", "property-2");
+
+    expect(renderer.root.findAllByType(NewPrimaryManagersField)).toHaveLength(0);
+  });
+
+  it("o destino com 5 responsáveis não impede a transferência, e a conclusão avisa (cenário 5.7)", async () => {
+    const id = await userIdOf("Eduarda Nogueira");
+    await render(TransferUserScreen, { params: { id } });
+    await choose("Propriedade", "property-21");
+    await choose("Setor", "sector-recepcao");
+    await choose("Cargo", "job-title-supervisor-de-recepcao");
+    await confirmTransfer();
+
+    // PROP 13.29: o pop-up de conclusão é só o aviso.
+    const done = modal("Transferência concluída");
+    expect(done.props.visible).toBe(true);
+    expect(done.props.description).toBe(
+      "Eduarda Nogueira passou para a propriedade Rede Andrade Belo Horizonte, mas não virou responsável por ela: a propriedade Rede Andrade Belo Horizonte já tem 5 responsáveis.",
+    );
+    expect(done.props.primaryAction.label).toBe("Entendi");
+    // O ícone de atenção do frame, e não o de sucesso.
+    expect(done.props.iconName).toBe("alert");
+  });
+
+  it("traduz os dois 409 e não os trata como falha de conexão", () => {
+    const user = {
+      name: "Ana Prado",
+      officialLink: { property: { id: "property-1", name: "Sede Curitiba" } },
+    };
+
+    expect(
+      getTransferOutcome(
+        { status: 409, code: "USER_IS_LAST_PROPERTY_MANAGER", details: { propertyIds: ["property-1"] } },
+        user,
+      ).dialog,
+    ).toEqual(
+      expect.objectContaining({
+        title: "Não é possível transferir",
+        action: "stay",
+        description:
+          "Ana Prado é a última pessoa responsável ativa pela propriedade Sede Curitiba. Defina outro responsável antes de transferir.",
+      }),
+    );
+    // Com os responsáveis que ficam, a escolha do novo principal (research D12).
+    expect(
+      getTransferOutcome(
+        {
+          status: 409,
+          code: "USER_IS_PRIMARY_PROPERTY_MANAGER",
+          details: {
+            properties: [
+              { propertyId: "property-1", propertyName: "Sede Curitiba", remainingManagers: [{ id: "u2" }] },
+            ],
+          },
+        },
+        user,
+      ),
+    ).toEqual({
+      type: TRANSFER_OUTCOME.PRIMARY_CHOICE,
+      blocks: [{ propertyId: "property-1", propertyName: "Sede Curitiba", remainingManagers: [{ id: "u2" }] }],
+    });
+    // Sem eles, só a mensagem.
+    expect(
+      getTransferOutcome(
+        {
+          status: 409,
+          code: "USER_IS_PRIMARY_PROPERTY_MANAGER",
+          details: { properties: [{ propertyId: "property-1", propertyName: "Sede Curitiba" }] },
+        },
+        user,
+      ).dialog.description,
+    ).toBe(
+      "Ana Prado é a pessoa responsável principal pela propriedade Sede Curitiba, que tem outros responsáveis. Defina o novo responsável principal da propriedade antes de transferir.",
+    );
+    // `details.properties` dá o nome no bloqueio do último (research D11).
+    expect(
+      getTransferOutcome(
+        {
+          status: 409,
+          code: "USER_IS_LAST_PROPERTY_MANAGER",
+          details: { propertyIds: ["p9"], properties: [{ propertyId: "p9", propertyName: "Hotel Batel" }] },
+        },
+        user,
+      ).dialog.description,
+    ).toBe(
+      "Ana Prado é a última pessoa responsável ativa pela propriedade Hotel Batel. Defina outro responsável antes de transferir.",
+    );
+    expect(
+      getTransferOutcome(
+        { status: 400, code: "VALIDATION_ERROR", details: { field: "primaryManagers" } },
+        user,
+      ).type,
+    ).toBe(TRANSFER_OUTCOME.PRIMARY_RESET);
+  });
+
+  it("descreve o aviso de limite e ignora os códigos que não conhece", () => {
+    expect(
+      describeTransferWarnings(
+        [
+          { code: "PROPERTY_MANAGERS_LIMIT_REACHED", propertyId: "p5", propertyName: "Hotel Cheio" },
+          { code: "OUTRO_AVISO", propertyId: "p6" },
+        ],
+        { name: "Bia" },
+      ),
+    ).toBe(
+      "Bia passou para a propriedade Hotel Cheio, mas não virou responsável por ela: a propriedade Hotel Cheio já tem 5 responsáveis.",
+    );
+    expect(describeTransferWarnings([], { name: "Bia" })).toBe("");
+    expect(describeTransferWarnings(undefined, { name: "Bia" })).toBe("");
   });
 });

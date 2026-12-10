@@ -1,5 +1,5 @@
 import { MOCK_ACCOUNTS } from "./auth-fixtures";
-import { MOCK_PROPERTIES } from "./properties-fixtures";
+import { MOCK_PROPERTIES, primaryManagerOf } from "./properties-fixtures";
 import { MOCK_SECTORS, SECTOR_STATUS } from "./sectors-fixtures";
 import { USER_STATUS } from "../../users/user-status";
 import { AREA_CODES } from "../../validation/brazilian-formats";
@@ -75,7 +75,6 @@ export const MOCK_STRUCTURE = Object.freeze(
       Object.freeze({
         id: property.id,
         name: property.name,
-        managerName: property.managerName,
         sectors: Object.freeze(
           activeSectorsOf(property)
             .map((sector) =>
@@ -171,12 +170,23 @@ const USER_SEEDS = [
   ["Ricardo", "Lopes", 26, "Manutenção", "Eletricista", USER_STATUS.ACTIVE, "2026-02-09"],
   ["Sabrina", "Vieira", 0, "Jurídico", "Advogado", USER_STATUS.ACTIVE, "2026-04-14"],
   ["Otávio", "Prates", 3, "Recepção", "Mensageiro", USER_STATUS.ACTIVE, "2026-06-23"],
-  // Responsável único de uma propriedade: a inativação é bloqueada
-  // (`USER_IS_LAST_PROPERTY_MANAGER`).
+  // Única responsável pela Sede Curitiba (P1 da SPEC-013): a inativação e a
+  // transferência para outra propriedade são bloqueadas
+  // (`USER_IS_LAST_PROPERTY_MANAGER`). O mock de Usuários acha as
+  // responsabilidades pelo nome, nas propriedades.
   ["Ana", "Prado", 0, "Financeiro", "Gerente Financeiro", USER_STATUS.ACTIVE, "2024-03-01"],
   // A Auth API não confirma a revogação: a inativação falha com
   // `SERVICE_UNAVAILABLE`, sempre.
   ["Paulo", "Indisponível", 1, "Tecnologia", "Técnico de Suporte", USER_STATUS.ACTIVE, "2025-05-30"],
+  // Responsáveis da Rede Andrade Belém (P2 da SPEC-013): a principal não sai sem
+  // o novo principal (`USER_IS_PRIMARY_PROPERTY_MANAGER`); a adicional sai, e a
+  // transferência dela para a Rede Andrade Belo Horizonte, com 5 responsáveis,
+  // avisa `PROPERTY_MANAGERS_LIMIT_REACHED`.
+  ["Carla", "Meneses", 4, "Governança", "Governanta", USER_STATUS.ACTIVE, "2025-02-03"],
+  ["Eduarda", "Nogueira", 4, "Recepção", "Supervisor de Recepção", USER_STATUS.ACTIVE, "2025-04-07"],
+  // R da SPEC-013: vínculo oficial na Sede Curitiba e responsável adicional em
+  // dois hotéis; a transferência não mexe neles (FR-014).
+  ["Gabriel", "Assunção", 0, "Operações", "Coordenador de Operações", USER_STATUS.ACTIVE, "2025-03-10"],
 ];
 
 // Usuários com o perfil `admin`, para o filtro `role` de `listUsers`. Há um só
@@ -184,8 +194,7 @@ const USER_SEEDS = [
 // (ADR-030). Os demais perfis não têm usuários no mock.
 export const MOCK_ADMIN_USER_EMAILS = Object.freeze(["marina.souza@redeandrade.com.br"]);
 
-/** Cenários determinísticos de inativação, pelo e-mail do usuário. */
-export const MOCK_LAST_MANAGER_EMAIL = "ana.prado@redeandrade.com.br";
+/** Cenário determinístico de indisponibilidade, pelo e-mail do usuário. */
 export const MOCK_INACTIVATION_UNAVAILABLE_EMAIL = "paulo.indisponivel@redeandrade.com.br";
 
 function emailOf(firstName, lastName) {
@@ -203,11 +212,13 @@ function officialLinkOf(property, sectorName, jobTitleName) {
 }
 
 function managerOf(property, user) {
-  // O gestor é derivado da estrutura (`RN-ORG-113`): aqui, o responsável da
-  // propriedade. Ninguém é gestor de si mesmo.
-  if (!property.managerName || property.managerName === user.name) return undefined;
+  // O gestor é derivado da estrutura (`RN-ORG-113`): aqui, o responsável
+  // principal da propriedade (SPEC-013, cenário 4.3). Ninguém é gestor de si
+  // mesmo.
+  const primary = primaryManagerOf(property);
+  if (!primary?.name || primary.name === user.name) return undefined;
 
-  return { id: `manager-${slugOf(property.managerName)}`, name: property.managerName };
+  return { id: primary.id, name: primary.name };
 }
 
 function buildActiveOrInactiveUser(seed, index) {

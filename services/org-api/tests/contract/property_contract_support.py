@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -18,14 +18,17 @@ from org_api.api.dependencies import (
     get_photo_url_resolver,
     get_property_code_sequence,
     get_property_job_titles_reader,
-    get_property_manager_candidates,
     get_property_repository,
+    get_property_sector_manager_repository,
     get_property_type_sector_repository,
     get_property_user_links,
     get_sector_code_sequence,
     get_sector_collaborator_counter,
+    get_sector_job_title_repository,
+    get_sector_link_counter,
     get_sector_link_inspector,
     get_sector_repository,
+    get_user_lookup,
 )
 from org_api.application.errors import DependencyForbiddenError
 from org_api.application.ports.collaborator_counter import (
@@ -57,11 +60,21 @@ from org_api.application.ports.property_user_links import (
 from org_api.application.ports.sector_collaborator_counter import (
     SectorCollaboratorCountUnavailableError,
 )
+from org_api.application.ports.sector_link_counter import (
+    SectorLinkCount,
+    SectorLinkCountUnavailableError,
+)
 from org_api.application.ports.sector_link_inspector import SectorBlockingLinks
+from org_api.application.ports.user_lookup import (
+    UserLookupItem,
+    UserLookupUnavailableError,
+)
 from org_api.domain.permissions import (
     PROPERTIES_CREATE,
     PROPERTIES_READ,
     PROPERTIES_UPDATE,
+    PROPERTY_SECTOR_MANAGERS_UPDATE,
+    PROPERTY_TYPES_SECTORS_UPDATE,
     SECTORS_CREATE,
     SECTORS_READ,
     SECTORS_UPDATE,
@@ -69,12 +82,15 @@ from org_api.domain.permissions import (
     GrantedPermission,
     Principal,
 )
+from org_api.domain.search_text import normalize_search_text
 from org_api.infrastructure.audit import InMemoryAuditTrail
 from org_api.infrastructure.repositories import (
     InMemoryCodeSequence,
     InMemoryJobTitleRepository,
     InMemoryPropertyRepository,
+    InMemoryPropertySectorManagerRepository,
     InMemoryPropertyTypeSectorRepository,
+    InMemorySectorJobTitleRepository,
     InMemorySectorRepository,
 )
 from org_api.main import app
@@ -87,6 +103,10 @@ UNAVAILABLE_TOKEN = "token-indisponivel"
 PASSWORD_CHANGE_TOKEN = "token-senha-temporaria"
 WITHOUT_PROPERTY_READ_TOKEN = "token-sem-leitura-de-propriedade"
 PERSONAL_DATA_TOKEN = "token-dados-pessoais"
+# Administrador com `structures.propertySectorManagers.update` (SPEC-009, ADR-036).
+SECTOR_MANAGERS_TOKEN = "token-responsaveis-do-setor"
+# Quem substitui os setores de um tipo (ADR-017), para os efeitos da SPEC-009 (D7).
+TYPE_SECTORS_TOKEN = "token-setores-do-tipo"
 SCOPED_PERSONAL_DATA_TOKEN = "token-dados-pessoais-com-escopo"
 
 
@@ -115,6 +135,12 @@ class ContractPermissionResolver:
                 SECTORS_CREATE,
                 SECTORS_UPDATE,
             )
+        if access_token == SECTOR_MANAGERS_TOKEN:
+            return _principal(
+                "admin-setor-1", PROPERTIES_READ, SECTORS_READ, PROPERTY_SECTOR_MANAGERS_UPDATE
+            )
+        if access_token == TYPE_SECTORS_TOKEN:
+            return _principal("admin-tipos-1", SECTORS_READ, PROPERTY_TYPES_SECTORS_UPDATE)
         if access_token == READER_TOKEN:
             return _principal("reader-1", PROPERTIES_READ, SECTORS_READ)
         if access_token == WITHOUT_PROPERTY_READ_TOKEN:
@@ -204,15 +230,31 @@ class ContractPropertyUserLinks:
     # Permissao exigida num 403 do Servico de Usuarios (SPEC-020, D6).
     forbidden: str | None = None
     calls: list[tuple[str, int, int]] = field(default_factory=list)
+    # `sectorId` e `search` de cada consulta (SPEC-009, D5).
+    filters: list[tuple[str | None, str | None]] = field(default_factory=list)
 
-    def list_links(self, property_id: str, page: int, page_size: int) -> PropertyUserLinkPage:
+    def list_links(
+        self,
+        property_id: str,
+        page: int,
+        page_size: int,
+        sector_id: str | None = None,
+        search: str | None = None,
+    ) -> PropertyUserLinkPage:
         self.calls.append((property_id, page, page_size))
+        self.filters.append((sector_id, search))
         if self.forbidden is not None:
             raise PropertyUserLinksUnavailableError from DependencyForbiddenError(self.forbidden)
         if not self.available:
             raise PropertyUserLinksUnavailableError
 
-        items = self.links.get(property_id, [])
+        wanted = normalize_search_text(search) if search else ""
+        items = [
+            link
+            for link in self.links.get(property_id, [])
+            if (sector_id is None or link.sector_id == sector_id)
+            and (not wanted or wanted in normalize_search_text(link.name or ""))
+        ]
         total_pages = max(1, -(-len(items) // page_size))
         page = min(page, total_pages)
         start = (page - 1) * page_size
@@ -258,13 +300,76 @@ DEFAULT_MANAGER_CANDIDATES = ("user-10", "user-20", "user-30")
 
 @dataclass
 class ContractManagerCandidates:
-    """Substitui `listPropertyManagerCandidates` na conferencia do `managerId`."""
+    """Servico de Usuarios simulado para os responsaveis da propriedade.
+
+    `search` substitui `listPropertyManagerCandidates` (`listPropertyManagers`), e
+    `lookup` substitui `lookupUsersByIds`, na conferencia dos responsaveis e nos nomes da
+    leitura (SPEC-013, research D3 e D4). `known_ids` sao os usuarios que existem, mesmo
+    sem ser candidatos; `scoped` mapeia o candidato so com escopo a propriedade do
+    vinculo (SPEC-020).
+    """
 
     candidate_ids: list[str] = field(default_factory=lambda: list(DEFAULT_MANAGER_CANDIDATES))
     available: bool = True
     calls: list[tuple[str | None, int]] = field(default_factory=list)
     # `propertyId` de cada busca (SPEC-020, D7).
     property_ids: list[str | None] = field(default_factory=list)
+    known_ids: list[str] = field(default_factory=lambda: ["user-90"])
+    without_name: set[str] = field(default_factory=set)
+    scoped: dict[str, str] = field(default_factory=dict)
+    lookup_available: bool = True
+    lookup_calls: list[tuple[tuple[str, ...], str | None]] = field(default_factory=list)
+    # Colaboradores de cada par (propriedade, setor), para `sectorCollaborator` (SPEC-009).
+    sector_collaborators: dict[tuple[str, str], set[str]] = field(default_factory=dict)
+    inactive_ids: set[str] = field(default_factory=set)
+    # Consultas com `sectorId`: a conferencia de quem entra na lista do setor.
+    sector_lookup_calls: list[tuple[tuple[str, ...], str | None, str]] = field(
+        default_factory=list
+    )
+    # Vinculo oficial (`propertyId`, `jobTitleId`) de cada usuario, devolvido na consulta e
+    # na busca (SPEC-013, research D10).
+    links: dict[str, tuple[str | None, str | None]] = field(default_factory=dict)
+
+    def lookup(
+        self,
+        user_ids: Sequence[str],
+        property_id: str | None = None,
+        sector_id: str | None = None,
+    ) -> Mapping[str, UserLookupItem]:
+        if sector_id is None:
+            self.lookup_calls.append((tuple(user_ids), property_id))
+        else:
+            self.sector_lookup_calls.append((tuple(user_ids), property_id, sector_id))
+        if not self.available or not self.lookup_available:
+            raise UserLookupUnavailableError
+
+        collaborators = self.sector_collaborators.get((property_id or "", sector_id or ""), set())
+        existing = (
+            set(self.candidate_ids)
+            | set(self.known_ids)
+            | set(self.scoped)
+            | {user_id for ids in self.sector_collaborators.values() for user_id in ids}
+            | self.inactive_ids
+        )
+
+        return {
+            user_id: UserLookupItem(
+                id=user_id,
+                name=None if user_id in self.without_name else f"Responsável {user_id}",
+                manager_candidate=self._is_candidate(user_id, property_id),
+                status="inactive" if user_id in self.inactive_ids else "active",
+                sector_collaborator=(user_id in collaborators) if sector_id is not None else None,
+                property_id=self.links.get(user_id, (None, None))[0],
+                job_title_id=self.links.get(user_id, (None, None))[1],
+            )
+            for user_id in user_ids
+            if user_id in existing
+        }
+
+    def _is_candidate(self, user_id: str, property_id: str | None) -> bool:
+        if user_id in self.scoped:
+            return property_id is not None and self.scoped[user_id] == property_id
+        return user_id in self.candidate_ids
 
     def search(
         self, query: str | None, limit: int, property_id: str | None = None
@@ -275,9 +380,41 @@ class ContractManagerCandidates:
             raise PropertyManagerDirectoryUnavailableError
 
         return tuple(
-            PropertyManager(id=user_id, name=f"Responsável {user_id}")
+            PropertyManager(
+                id=user_id,
+                name=f"Responsável {user_id}",
+                property_id=self.links.get(user_id, (None, None))[0],
+                job_title_id=self.links.get(user_id, (None, None))[1],
+            )
             for user_id in self.candidate_ids[:limit]
         )
+
+
+@dataclass
+class ContractSectorLinkCounter:
+    """`countSectorUserLinks` do Servico de Usuarios simulado (SPEC-009, D6).
+
+    O par sem contagem informada tem zero colaboradores e zero convites.
+    """
+
+    counts: dict[tuple[str, str], SectorLinkCount] = field(default_factory=dict)
+    available: bool = True
+    calls: list[tuple[tuple[str, ...], tuple[str, ...]]] = field(default_factory=list)
+
+    def count(
+        self, sector_ids: Sequence[str], property_ids: Sequence[str]
+    ) -> dict[tuple[str, str], SectorLinkCount]:
+        self.calls.append((tuple(sector_ids), tuple(property_ids)))
+        if not self.available:
+            raise SectorLinkCountUnavailableError
+
+        return {
+            (sector_id, property_id): self.counts.get(
+                (sector_id, property_id), SectorLinkCount(0, 0)
+            )
+            for sector_id in sector_ids
+            for property_id in property_ids
+        }
 
 
 @dataclass
@@ -349,6 +486,15 @@ class ContractContext:
     sector_collaborators: ContractSectorCollaboratorCounter
     managers: ContractManagerCandidates = field(default_factory=ContractManagerCandidates)
     user_links: ContractPropertyUserLinks = field(default_factory=ContractPropertyUserLinks)
+    sector_link_counts: ContractSectorLinkCounter = field(
+        default_factory=ContractSectorLinkCounter
+    )
+    sector_managers: InMemoryPropertySectorManagerRepository = field(
+        default_factory=InMemoryPropertySectorManagerRepository
+    )
+    sector_job_titles: InMemorySectorJobTitleRepository = field(
+        default_factory=InMemorySectorJobTitleRepository
+    )
 
     def headers(self, token: str = ADMIN_TOKEN) -> dict[str, str]:
         return {"Authorization": f"Bearer {token}"}
@@ -373,7 +519,7 @@ def property_body(**overrides: Any) -> dict[str, Any]:
         "stateCode": "PR",
         "city": "Curitiba",
         "addressLine": "Avenida Central, 120 — Centro",
-        "managerId": "user-10",
+        "managers": [{"id": "user-10", "primary": True}],
         "phone": "41999990001",
         "email": "ana.prado@exemplo.com",
     }
@@ -402,15 +548,20 @@ def contract_context() -> Iterator[ContractContext]:
     files = ContractPhotoUrlResolver()
     links = ContractPhotoFileLinks()
     audit = InMemoryAuditTrail()
-    repository = InMemoryPropertyRepository()
+    sector_managers = InMemoryPropertySectorManagerRepository()
+    repository = InMemoryPropertyRepository(sector_managers=sector_managers)
     sector_repository = InMemorySectorRepository()
-    type_sectors = InMemoryPropertyTypeSectorRepository(sector_repository)
+    type_sectors = InMemoryPropertyTypeSectorRepository(
+        sector_repository, properties=repository, sector_managers=sector_managers
+    )
     sector_links = ContractSectorLinkInspector()
     property_job_titles = ContractPropertyJobTitles()
     job_titles = InMemoryJobTitleRepository()
     sector_collaborators = ContractSectorCollaboratorCounter()
     managers = ContractManagerCandidates()
     user_links = ContractPropertyUserLinks()
+    sector_link_counts = ContractSectorLinkCounter()
+    sector_job_titles = InMemorySectorJobTitleRepository(sector_repository, job_titles)
 
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
     # Vinculo de quem chama, para o escopo `property` (SPEC-020): stub sem rede.
@@ -432,8 +583,11 @@ def contract_context() -> Iterator[ContractContext]:
     app.dependency_overrides[get_sector_link_inspector] = lambda: sector_links
     app.dependency_overrides[get_property_job_titles_reader] = lambda: property_job_titles
     app.dependency_overrides[get_job_title_repository] = lambda: job_titles
-    app.dependency_overrides[get_property_manager_candidates] = lambda: managers
+    app.dependency_overrides[get_user_lookup] = lambda: managers
     app.dependency_overrides[get_property_user_links] = lambda: user_links
+    app.dependency_overrides[get_sector_link_counter] = lambda: sector_link_counts
+    app.dependency_overrides[get_property_sector_manager_repository] = lambda: sector_managers
+    app.dependency_overrides[get_sector_job_title_repository] = lambda: sector_job_titles
 
     client = ClientQueLeAVersao(app)
     client.repository = repository
@@ -456,6 +610,9 @@ def contract_context() -> Iterator[ContractContext]:
             sector_collaborators=sector_collaborators,
             managers=managers,
             user_links=user_links,
+            sector_link_counts=sector_link_counts,
+            sector_managers=sector_managers,
+            sector_job_titles=sector_job_titles,
         )
     finally:
         app.dependency_overrides.clear()

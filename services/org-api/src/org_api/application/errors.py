@@ -64,24 +64,6 @@ class PropertyHasLinkedUsersError(Exception):
         self.linked_users_count = linked_users_count
 
 
-class PropertyManagerNotEligibleError(Exception):
-    """O `managerId` informado nao e candidato a responsavel de propriedade: nao esta na
-    lista de `listPropertyManagerCandidates` do Servico de Usuarios (HTTP 400,
-    `VALIDATION_ERROR` no campo `managerId`; o contrato nao tem codigo proprio)."""
-
-
-class PropertyManagerRequiredError(Exception):
-    """A edicao de uma propriedade que nao esta inativa veio sem `managerId` (HTTP 400,
-    `VALIDATION_ERROR` no campo `managerId`, TASK-ORG-056)."""
-
-
-class PropertyManagerNotAllowedError(Exception):
-    """A edicao de uma propriedade inativa veio com `managerId` (HTTP 400,
-    `VALIDATION_ERROR` no campo `managerId`): a propriedade inativa fica sem responsavel,
-    e para definir um e preciso reativa-la (decisao de Eduardo Kipper de 2026-11-06,
-    TASK-ORG-056)."""
-
-
 class DependencyUnavailableError(Exception):
     """Uma dependencia necessaria a operacao nao respondeu (HTTP 503, `SERVICE_UNAVAILABLE`)."""
 

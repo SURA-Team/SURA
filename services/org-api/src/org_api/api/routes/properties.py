@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+import json
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, Request, Response, status
 from fastapi.exceptions import RequestValidationError
@@ -14,6 +15,7 @@ from org_api.api.dependencies import (
     get_correlation_id,
     get_principal,
     get_property_form_service,
+    get_property_sector_service,
     get_property_service,
     get_structure_lookup_queries,
 )
@@ -25,6 +27,10 @@ from org_api.api.presenters import (
     present_property_list,
 )
 from org_api.api.property_form_presenters import present_form_options, present_managers
+from org_api.api.property_sector_presenters import (
+    present_property_sector_detail,
+    present_property_sector_managers,
+)
 from org_api.api.schemas.listing import SortOrder
 from org_api.api.schemas.property import (
     CompanyLookupQuery,
@@ -34,20 +40,27 @@ from org_api.api.schemas.property import (
     PropertyLinkedUsersQuery,
     PropertyListQuery,
     PropertyManagersQuery,
+    PropertySectorManagersInput,
     PropertyUpdateInput,
 )
 from org_api.api.schemas.structure_lookup import parse_lookup_ids
 from org_api.application.company_lookup_service import CompanyLookupService
 from org_api.application.property_form_service import PropertyFormService
+from org_api.application.property_sector_service import (
+    PropertySectorManagersView,
+    PropertySectorService,
+)
 from org_api.application.property_service import PropertyService, PropertyView
 from org_api.application.structure_lookup_queries import StructureLookupQueries
 from org_api.domain.permissions import Principal
 from org_api.domain.property import Property
+from org_api.domain.property_sector_managers import SectorManagerRequest
 
 router = APIRouter(prefix="/api/v1/properties", tags=["Propriedades"])
 
 ServiceDep = Annotated[PropertyService, Depends(get_property_service)]
 FormServiceDep = Annotated[PropertyFormService, Depends(get_property_form_service)]
+SectorServiceDep = Annotated[PropertySectorService, Depends(get_property_sector_service)]
 CompanyLookupDep = Annotated[CompanyLookupService, Depends(get_company_lookup_service)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
 CorrelationDep = Annotated[str, Depends(get_correlation_id)]
@@ -178,10 +191,93 @@ def list_property_linked_users(
 
     query = _validate_query(PropertyLinkedUsersQuery, request)
     result = service.list_linked_users(
-        principal, property_id, page=query.page, page_size=query.pageSize
+        principal,
+        property_id,
+        page=query.page,
+        page_size=query.pageSize,
+        sector_id=query.sectorId,
+        search=query.search,
     )
 
     return build_success_response(present_linked_user_list(result))
+
+
+@router.get("/{property_id}/sectors/{sector_id}", operation_id="getPropertySector")
+def get_property_sector(
+    property_id: str,
+    sector_id: str,
+    response: Response,
+    service: SectorServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    """Setor dentro da propriedade (SPEC-009), com o `ETag` da lista de responsaveis."""
+
+    view = service.get_detail(principal, property_id, sector_id)
+    response.headers["ETag"] = format_etag(view.managers.version)
+
+    return build_success_response(present_property_sector_detail(view))
+
+
+@router.get(
+    "/{property_id}/sectors/{sector_id}/managers", operation_id="getPropertySectorManagers"
+)
+def get_property_sector_managers(
+    property_id: str,
+    sector_id: str,
+    response: Response,
+    service: SectorServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    return _with_sector_managers_etag(
+        response, service.get_managers(principal, property_id, sector_id)
+    )
+
+
+_INVALID_JSON = object()
+
+
+async def read_raw_json_body(request: Request) -> Any:
+    """Corpo lido sem validar: a troca o valida depois de 403, 404 e 428 (research D8)."""
+
+    raw = await request.body()
+    if not raw:
+        return None
+
+    try:
+        return json.loads(raw)
+    except ValueError:
+        return _INVALID_JSON
+
+
+@router.put(
+    "/{property_id}/sectors/{sector_id}/managers",
+    operation_id="replacePropertySectorManagers",
+)
+def replace_property_sector_managers(
+    property_id: str,
+    sector_id: str,
+    response: Response,
+    service: SectorServiceDep,
+    principal: PrincipalDep,
+    correlation_id: CorrelationDep,
+    raw_body: Annotated[Any, Depends(read_raw_json_body)],
+    if_match: IfMatchDep = None,
+) -> SuccessResponse:
+    """Substitui a lista de responsaveis do setor na propriedade (SPEC-009).
+
+    A ordem das respostas e a da pesquisa, D8: 401, 403, 404, 428, 400 do corpo, 409,
+    412, 400 do responsavel conferido e 503. Por isso o corpo e validado aqui, entre as
+    duas partes do caso de uso, e nao pelo FastAPI antes da rota.
+    """
+
+    target = service.target_for_replace(
+        principal, property_id, sector_id, parse_if_match(if_match)
+    )
+    view = service.replace(
+        principal, target, _sector_managers_body(raw_body), correlation_id=correlation_id
+    )
+
+    return _with_sector_managers_etag(response, view)
 
 
 @router.put("/{property_id}", operation_id="updateProperty")
@@ -239,7 +335,7 @@ def activate_property(
     view = service.activate(
         principal,
         property_id,
-        manager_id=body.managerId,
+        managers=body.managers_to_domain(),
         expected_version=parse_if_match(if_match),
         correlation_id=correlation_id,
     )
@@ -257,6 +353,32 @@ def _validate_query[ModelT: BaseModel](model: type[ModelT], request: Request) ->
         raise RequestValidationError(
             [{**error, "loc": ("query", *error["loc"])} for error in exc.errors()]
         ) from exc
+
+
+def _sector_managers_body(raw_body: Any) -> tuple[SectorManagerRequest, ...]:
+    """Valida o corpo com `PropertySectorManagersInput`, marcando a origem `body` no erro."""
+
+    if raw_body is _INVALID_JSON:
+        raise RequestValidationError(
+            [{"type": "json_invalid", "loc": ("body",), "msg": "JSON invalido", "input": None}]
+        )
+
+    try:
+        return PropertySectorManagersInput.model_validate(raw_body).to_domain()
+    except ValidationError as exc:
+        raise RequestValidationError(
+            [{**error, "loc": ("body", *error["loc"])} for error in exc.errors()]
+        ) from exc
+
+
+def _with_sector_managers_etag(
+    response: Response, view: PropertySectorManagersView
+) -> SuccessResponse:
+    """O `ETag` e a versao da lista do par, separada da versao da propriedade (ADR-017)."""
+
+    response.headers["ETag"] = format_etag(view.version)
+
+    return build_success_response(present_property_sector_managers(view))
 
 
 def _with_etag(response: Response, view: PropertyView) -> SuccessResponse:
