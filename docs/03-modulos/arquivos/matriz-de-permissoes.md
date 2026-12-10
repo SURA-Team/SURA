@@ -5,7 +5,7 @@ aliases:
 status: aprovado
 modulo: arquivos
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-09
 tags:
   - tipo/referencia
   - status/aprovado
@@ -44,7 +44,7 @@ As duas permissões são registradas sem escopo, conforme a [TASK-ARQ-006 — Re
 
 As permissões `files.*` dizem **o que** a pessoa pode fazer em Arquivos. **Onde** ela pode fazer, isto é, em quais pastas, será decidido por uma segunda camada de acesso, por pasta, fora do vocabulário de escopo do ADR-007. Só age sobre uma pasta quem tem a permissão e o acesso à pasta.
 
-> **PENDENTE:** registrar o modelo de acesso por pastas, as permissões novas que ele exige e o acesso do `admin` ao conteúdo das pastas. Destino: TASK-DOC-082, que registra as decisões do Tech Lead de 2026-10-28 e atualiza esta matriz.
+O modelo de acesso por pastas, as permissões novas (`files.folders.readAll` e `files.chatAttachments.create`) e o acesso de emergência do `admin` ao conteúdo das pastas estão no [ADR-054 — Modelo de acesso às pastas de Arquivos](../../02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md). As linhas dessas permissões entram nas seções 2 e 5 junto com o contrato, no PR da SPEC-002 e no da SPEC-001.
 
 ## 4. Operações sem permissão de usuário
 
