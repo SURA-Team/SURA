@@ -35,16 +35,26 @@ Cada permissão concedida a um perfil é um par formado pelo código da permiss�
 
 | Permissão | O que permite | Operações | Escopos aceitos |
 | --- | --- | --- | --- |
-| `files.files.read` | Buscar arquivos, consultar o detalhe de um arquivo e obter o acesso temporário de leitura para pré-visualização. | `searchFiles`, `getFile` e `getFilePreviewUrl` | Nenhum |
-| `files.files.create` | Criar o registro do arquivo e obter a URL assinada de escrita. | `createFile` | Nenhum |
+| `files.files.read` | Buscar arquivos, consultar o detalhe de um arquivo, listar os responsáveis pelo envio e obter o acesso temporário de leitura, um a um ou em lote; listar e consultar as pastas e ver quem acessa a pasta ou o arquivo. Nos arquivos e nas pastas, só onde a pessoa tem o acesso da seção 3. | `searchFiles`, `getFile`, `getFileUploaderOptions`, `getFilePreviewUrl` e `getFileReadUrls` (arquivos da biblioteca); `listFolders`, `getFolder`, `getFolderAccess` e `getFileAccess` | Nenhum |
+| `files.files.create` | Criar o registro de um arquivo da biblioteca ou de uma foto, obter a URL assinada de escrita, pedir uma nova e confirmar o fim do envio; criar, renomear e excluir pasta vazia. Na pasta, só com o acesso da seção 3. | `createFile` (finalidades `general`, `profilePhoto` e `propertyPhoto`), `renewFileUploadUrl` e `completeFileUpload`; `createFolder`, `renameFolder` e `deleteFolder` | Nenhum |
+| `files.chatAttachments.create` | Criar o registro de um anexo do Chat, obter a URL assinada de escrita, pedir uma nova e confirmar o fim do envio, sem acesso à biblioteca nem às pastas ([ADR-054](../../02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md), item 4). | `createFile` (finalidade `chatAttachment`), `renewFileUploadUrl` e `completeFileUpload` | Nenhum |
+| `files.folders.readAll` | Acessar as pastas de todas as unidades (Diretoria), com o que as demais permissões `files.*` do perfil permitem. Não dá a gestão do acesso. Fica fora do acesso implícito do `admin` ([ADR-054](../../02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md), itens 4 e 5). | Todas as operações da seção 3 que exigem o acesso à pasta | Nenhum |
 
-As duas permissões são registradas sem escopo, conforme a [TASK-ARQ-006 — Registrar o catálogo de permissões de Arquivos](../../09-tasks/backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md). Por decisão do Tech Lead de 2026-10-28, na TASK-DOC-051, as permissões de Arquivos continuam sem escopo, o que resolve a pendência de escopos da TASK-ARQ-006.
+`getFileUploadPolicy` não exige permissão do catálogo, só o access token. Em `renewFileUploadUrl` e `completeFileUpload`, além da permissão da finalidade, só age quem criou o registro.
+
+As permissões são registradas sem escopo, conforme a [TASK-ARQ-006 — Registrar o catálogo de permissões de Arquivos](../../09-tasks/backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md). Por decisão do Tech Lead de 2026-10-28, na TASK-DOC-051, as permissões de Arquivos continuam sem escopo, o que resolve a pendência de escopos da TASK-ARQ-006.
 
 ## 3. Acesso por pastas
 
 As permissões `files.*` dizem **o que** a pessoa pode fazer em Arquivos. **Onde** ela pode fazer, isto é, em quais pastas, será decidido por uma segunda camada de acesso, por pasta, fora do vocabulário de escopo do ADR-007. Só age sobre uma pasta quem tem a permissão e o acesso à pasta.
 
-O modelo de acesso por pastas, as permissões novas (`files.folders.readAll` e `files.chatAttachments.create`) e o acesso de emergência do `admin` ao conteúdo das pastas estão no [ADR-054 — Modelo de acesso às pastas de Arquivos](../../02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md). As linhas dessas permissões entram nas seções 2 e 5 junto com o contrato, no PR da SPEC-002 e no da SPEC-001.
+O modelo de acesso por pastas, as permissões novas (`files.folders.readAll` e `files.chatAttachments.create`) e o acesso de emergência do `admin` ao conteúdo das pastas estão no [ADR-054 — Modelo de acesso às pastas de Arquivos](../../02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md). Quem acessa uma pasta está na operação `listFolders` do [Contrato OpenAPI de Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml).
+
+Estas operações não exigem permissão `files.*` própria, e sim um papel na pasta ([ADR-054](../../02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md), itens 3 e 5):
+
+- `createFolderGrant`, `deleteFolderGrant`, `setFileAccessMode`, `createFileGrant` e `deleteFileGrant`: ser responsável da unidade dona da pasta;
+- `openFolderEmergencyAccess`: ter o perfil `admin`, além de `files.files.read`;
+- `getFolderEmergencyAccess`: ser responsável da unidade dona da pasta ou quem abriu o acesso.
 
 ## 4. Operações sem permissão de usuário
 
@@ -57,12 +67,16 @@ Os arquivos vinculados a um recurso, como a foto da propriedade ou do usuário, 
 
 ## 5. Perfis que possuem cada permissão
 
-Hoje existe apenas o perfil `admin`, que possui todas as permissões sem escopo. Esta tabela será adaptada quando houver outros perfis cadastrados, com uma coluna para cada perfil.
+Hoje existe apenas o perfil `admin`, que possui todas as permissões sem escopo, exceto `files.folders.readAll`. Esta tabela será adaptada quando houver outros perfis cadastrados, com uma coluna para cada perfil.
 
 | Permissão | `admin` |
 | --- | --- |
 | `files.files.read` | Sem escopo |
 | `files.files.create` | Sem escopo |
+| `files.chatAttachments.create` | Sem escopo |
+| `files.folders.readAll` | Não tem: fica fora do acesso implícito do `admin` |
+
+Nenhum perfil recebe `files.chatAttachments.create` automaticamente além do `admin`. O administrador a inclui nos perfis dos cargos em Vínculos → Perfis, e esta matriz recomenda incluí-la em todos os perfis, para que todo colaborador possa anexar no Chat ([ADR-054](../../02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md), item 4).
 
 ## Referências
 

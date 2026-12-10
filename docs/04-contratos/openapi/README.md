@@ -206,7 +206,7 @@ Lacunas que impedem a implementação são registradas como `PENDENTE`, nas exte
 | Propriedades, setores, vínculos propriedade–setor, catálogo e árvore de cargos | Estrutura Organizacional |
 | Usuários, movimentação e inativação de colaboradores | Usuários |
 | Perfis, catálogo de permissões, perfis dos cargos e perfis dos usuários | Usuários ([ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e ADR-030) |
-| Upload, armazenamento e entrega de fotos | Arquivos |
+| Upload, verificação, armazenamento e entrega de arquivos e fotos | Arquivos |
 | Conversas, participantes, canais automáticos e histórico das conversas | Chat ([ADR-042](../../02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md)) |
 
 Operações de consumo interno, chamadas apenas por outros serviços do SURA, ficam no
@@ -243,6 +243,7 @@ reutilizado.
 | Usuários | `users.users.read`, `users.users.transfer`, `users.users.inactivate`, `users.links.read`, `users.invitations.create` e `users.personalData.read`. `users.users.create` foi removido com o `createUser`, em 2026-10-07 (TASK-DOC-041). Perfis e permissões: `users.roles.read`, `users.roles.create`, `users.roles.update`, `users.roles.delete`, `users.jobTitleRoles.update`, `users.userRoles.update` e `users.adminRole.assign`, esta reservada ao `admin` (ADR-030) |
 | Autenticação e Acessos | `auth.audit.read` — consultar e exportar a auditoria exigida pelo [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), sem escopo. Código decidido pelo Tech Lead em 2026-10-08 (ADR-030) |
 | Chat | `chat.generalChannel.publish`, `chat.channels.create` e `chat.channels.manage`, sem escopo (SPEC-022 e [ADR-042](../../02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md)) |
+| Arquivos | `files.files.read`, `files.files.create`, `files.chatAttachments.create` e `files.folders.readAll`, sem escopo. A terceira é do anexo do Chat (SPEC-001), e a última, da Diretoria, fica fora do acesso implícito do `admin` (SPEC-002); as duas pelo [ADR-054](../../02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md) |
 
 As operações e os escopos aceitos de cada permissão estão na
 [Matriz de Permissões — Usuários](../../03-modulos/usuarios/matriz-de-permissoes.md), na
