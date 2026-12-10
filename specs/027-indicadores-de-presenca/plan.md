@@ -59,7 +59,7 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). 
 
 ## Verificação da constituição
 
-*Conferida antes da Fase 0 e de novo depois do desenho da Fase 1. Uma pendência de mão única (R6), sem violação; um item justificado em [Acompanhamento de complexidade](#acompanhamento-de-complexidade).*
+*Conferida antes da Fase 0 e de novo depois do desenho da Fase 1. O ponto de mão única (R6) foi decidido no ADR-062 (PR #209, sem merge); sem violação; um item justificado em [Acompanhamento de complexidade](#acompanhamento-de-complexidade).*
 
 | Princípio | Situação | Como o plano atende |
 | --- | --- | --- |
@@ -84,6 +84,7 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). 
   - [SPEC-024 — Envio e recebimento de mensagens em tempo real](../024-mensagens-em-tempo-real/plan.md) (sem merge): a conexão, o registro em memória, o canal `chat_realtime`, o ticket e o cliente em tempo real do aplicativo. Empilhada nesta branch (ADR-039, item 3); o PR fica em rascunho até o merge dela, e depois a base passa a ser a `dev`.
   - [SPEC-023 — Solicitações de conversa e perfil restrito](../023-solicitacoes-e-perfil-restrito/plan.md) (sem merge): `chatPermissions` no cache de perfis do `chat-api` e `contactRestricted` na busca. Até o merge dela, o filtro é testado com fixture; a ligação com o código da 023 espera o merge (C5 do mapa do G4).
   - [SPEC-022 — Conversas](../022-conversas/spec.md): `chat_members`, `syncChatMember` e as telas onde a presença aparece. Já na `dev`.
+  - A seção "Dependências entre specs" e a coluna "Depende de" do `spec.md` (2026-12-10) citam só a SPEC-024, com "confirmar na trilha". Confirmado: as três linhas da tabela de telas dependem da conexão da SPEC-024. Faltam lá a SPEC-023 (FR-005a, aviso do CHAT 27.03 e a linha "Busca e detalhes") e o #209 (ADR-062); vão na lista de ajustes para a Bianca. Este plano e o `tasks.md` já tratam as duas.
 
 ### Decisões do Tech Lead (mapa do G4, seção 9.1)
 
@@ -102,9 +103,9 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). 
 - **D5 — Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** uma linha por conexão, regravada pelo batimento com `INSERT ... ON CONFLICT`, para a tabela se refazer depois de uma queda do banco; o desligamento ordenado da instância põe as linhas dela em carência; a inativação apaga as linhas na transação do `syncChatMember`. **Motivo:** autocorreção sem rotina à parte e sem pisca-pisca na reimplantação. **Como desfazer:** trocar a regravação por `UPDATE` da validade. ([R2 e R3](research.md#r2-batimento-por-instância-e-autocorreção))
 - **D6 — Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** o aviso `presence` leva só o identificador; cada instância relê o estado e só envia a cada conexão quando ele difere do último enviado a ela. `occurredAt` é a hora do envio, e os logs de presença levam só quantidades. **Motivo:** avisos repetidos ou fora de ordem não deixam estado errado, e nada vira "visto por último" (SC-002). **Como desfazer:** mandar o estado no aviso. ([R4 e R9](research.md#r4-varredura-e-aviso-da-mudança))
 
-### Decisão de mão única pendente
+### Decisão de mão única (ADR-062)
 
-- **R6 — quando a permissão de quem recebe é conferida.** Decidido no ADR-062 (PR #209), como recomendado: a Auth API resolve em `createRealtimeTicket`, o ticket guarda `can_contact_restricted`, e a conexão usa esse valor até o prazo dela (no máximo 15 minutos, ADR-043, item 3). Até o merge do #209, o padrão é `false`: a presença de quem tem perfil restrito não é enviada a ninguém, o que é o lado seguro. As tarefas marcadas "espera o merge do #209 (ADR-062)" no `tasks.md` dependem dele, e o PR não recebe merge antes disso.
+- **R6 — quando a permissão de quem recebe é conferida.** Decidido no ADR-062 (PR #209), como recomendado: a Auth API resolve em `createRealtimeTicket`, o ticket guarda `can_contact_restricted`, e a conexão usa esse valor até o prazo dela (no máximo 15 minutos, ADR-043, item 3). Até o merge do #209, o padrão é `false`: a presença de quem tem perfil restrito não é enviada a ninguém, o que é o lado seguro. As tarefas marcadas "espera o merge do #209 (ADR-062)" no `tasks.md` dependem dele, e o PR não recebe merge antes disso. O item 3 do ADR-062 (falha fecha) já se cumpre pelo desenho da SPEC-024: `createRealtimeTicket` só emite o ticket com o `Principal` resolvido pela Auth API e responde 503 sem ela, então não há conexão, nem presença, sem a resolução; e um `Principal` sem a permissão gera o ticket com `can_contact_restricted` falso. O item 1 (mensagens do aparelho) vale para `presence.subscribe` como está no [R5](research.md#r5-assinatura-e-entrega-pelo-websocket).
 
 ### Decisões pendentes de tela e escopo
 
@@ -113,6 +114,8 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). 
 ### Análise (`/speckit-analyze`, 2026-12-10)
 
 Brechas resolvidas no `tasks.md`: FR-004 sem teste explícito (T022), citação dos campos da conexão no data-model.md (T013), fechamento pelo registro sem chamar a presença (T027, agora sempre no `finally`), batimento logo depois da inativação (T022) e medição dos 95% do SC-001 e do p95 do estado inicial (T045). As brechas do `spec.md` ficaram numa lista para a Bianca, no relatório do planejamento.
+
+Segunda passada (2026-12-10, depois do commit `579f773d` da Bianca e do ADR-062): textos que ainda tratavam o R6 como em aberto (verificação da constituição, `data-model.md` e R5 da pesquisa), item 3 do ADR-062 coberto pelo desenho da SPEC-024 e testado no T041, dependências da seção nova do `spec.md` conferidas.
 
 ## Estrutura do projeto
 
@@ -147,7 +150,7 @@ services/chat-api/
 │   │   ├── presence_service.py        # novo: estado inicial da assinatura e entrega do aviso `presence`
 │   │   ├── realtime_notice_router.py  # novo: aviso `message` -> MessageFanout; `presence` -> PresenceService
 │   │   ├── member_sync_service.py     # inativação apaga as linhas e avisa; reativação avisa
-│   │   ├── realtime_connection_service.py # (R6) permissão no ticket
+│   │   ├── realtime_connection_service.py # permissão no ticket (ADR-062, item 2)
 │   │   └── ports/presence.py          # novo: PresenceRepository, PresenceNotifier, RestrictedProfileLookup
 │   ├── api/
 │   │   ├── routes/realtime.py         # laço de recepção: `presence.subscribe`; abertura e fechamento chamam a presença

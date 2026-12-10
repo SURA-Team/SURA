@@ -2,7 +2,7 @@
 
 **Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-10
 
-Banco lógico `sura_chat`, do `chat-api` (ADR-001). Esta spec acrescenta uma tabela `UNLOGGED`, numa migração Alembic nova sobre a `chat002` da SPEC-024, com id de revisão `chat_s027_presenca` (T3 do mapa do G4: quem fizer o segundo merge refaz o `down_revision`). A coluna do ticket do [R6](research.md#r6-quando-a-permissão-de-quem-recebe-é-conferida) fica numa segunda migração, `chat_s027_permissao_no_ticket`, que só é criada depois do ADR.
+Banco lógico `sura_chat`, do `chat-api` (ADR-001). Esta spec acrescenta uma tabela `UNLOGGED`, numa migração Alembic nova sobre a `chat002` da SPEC-024, com id de revisão `chat_s027_presenca` (T3 do mapa do G4: quem fizer o segundo merge refaz o `down_revision`). A coluna do ticket do [R6](research.md#r6-quando-a-permissão-de-quem-recebe-é-conferida) fica numa segunda migração, `chat_s027_permissao_no_ticket`, que só é criada depois do merge do #209 ([ADR-062](../../docs/02-arquitetura/adrs/ADR-062-mensagens-do-aparelho-na-conexao-e-permissao-da-presenca.md)).
 
 Nada aqui guarda o "visto por último" (FR-002, SC-002): a única data é a validade de cada linha, e a linha vencida é apagada.
 
@@ -48,7 +48,7 @@ Sem chave estrangeira: `user_id` é o identificador do Serviço de Usuários, co
 | `online` | Fora do caso acima, existe linha com `expires_at > now()` |
 | `away` | Nos demais casos |
 
-O `status` vem de `chat_members`, mantido pelo `syncChatMember` (ADR-042). A marcação de restrito vem de `chatPermissions` do diretório do Chat, pelo cache de perfis de 60 s (ADR-045, item 6; SPEC-023). A permissão de quem recebe é a da conexão ([R6](research.md#r6-quando-a-permissão-de-quem-recebe-é-conferida), em aberto).
+O `status` vem de `chat_members`, mantido pelo `syncChatMember` (ADR-042). A marcação de restrito vem de `chatPermissions` do diretório do Chat, pelo cache de perfis de 60 s (ADR-045, item 6; SPEC-023). A permissão de quem recebe é a da conexão, resolvida no ticket (ADR-062, itens 2 e 3; [R6](research.md#r6-quando-a-permissão-de-quem-recebe-é-conferida)).
 
 ## Coluna nova em `realtime_tickets` (SPEC-024) — espera o merge do #209 (ADR-062)
 
