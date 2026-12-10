@@ -54,7 +54,7 @@ Frames da página SPEC 014 — RASCUNHO DOS FORMULÁRIOS, seção Mobile, do arq
 | Selo "Rascunho salvo" e estados | [PROP 14.05 · Vazio, sem selo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3138-5047), [PROP 14.06 · Selo ao sair do campo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3138-5152), [PROP 14.07 · Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3179-41301), [PROP 14.08 · Envio falhou (rascunho mantido)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3138-5381), [PROP 14.09 · Rascunho não pôde ser salvo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3138-5498), [PROP 14.10 · Sem conexão (rascunho salvo)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3138-5608) | Vazio, preenchido, carregamento (envio), erro, offline |
 | Outros cadastros | [SET 14.01 · Cadastro de setor — Aviso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3138-5720), [CARG 14.01 · Cadastro de cargo — Aviso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3138-5818), [ARQ 14.01 · Envio de arquivo — Aviso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3179-41493), [ARQ 14.02 · Envio de arquivo — Rascunho restaurado, arquivo não está mais no aparelho](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3342-9143), [ARQ 14.03 · Envio de arquivo — Selo "Rascunho salvo"](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3407-6203), [USR 14.01 · Convite de colaborador — Aviso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3179-41610) | Inicial; no ARQ 14.02, arquivo que sumiu do aparelho |
 
-O selo "Rascunho salvo" ainda não tem componente do Design System (seção 11 da Especificação de UX/UI — Estrutura Organizacional). A UX/UI define o componente.
+O selo "Rascunho salvo" é o componente **Selo / Rascunho salvo** da página da spec no WIREFRAME, usado em todos os frames que mostram o selo. Ele ainda não está no Design System publicado (seção 11 da Especificação de UX/UI — Estrutura Organizacional).
 
 > **Divergência resolvida:** vale o que a própria página desenha: a nota da página e os avisos PROP 14.01, SET 14.01, CARG 14.01 e USR 14.01 mostram o aviso sem o selo "Rascunho salvo", e o FR-003 segue igual. O ARQ 14.01 foi corrigido e abre o aviso sem selo, como os outros cadastros (conferido no Figma em 2026-12-10).
 
@@ -152,7 +152,7 @@ Aplica-se ao aviso "Continuar de onde parou?" e ao selo "Rascunho salvo" nos cad
 | Confirmação | O cadastro não pede confirmação ao cancelar e mantém o rascunho; a confirmação "Descartar alterações?" vale só para a edição, sem rascunho |
 | Offline | O rascunho é salvo e restaurado normalmente sem conexão (PROP 14.10) |
 
-Os frames de cada estado estão em "Telas e frames do Figma". O componente do Design System do selo "Rascunho salvo" continua pendente.
+Os frames de cada estado estão em "Telas e frames do Figma". O selo é o componente **Selo / Rascunho salvo** da página da spec, ainda fora do Design System publicado.
 
 ## Requisitos
 
