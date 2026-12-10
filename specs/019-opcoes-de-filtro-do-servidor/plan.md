@@ -164,6 +164,11 @@ infra/compose/gateway/nginx.conf                   # + transfer-options na regra
 
 - **Frames (DEC-070 q2)**: campo sem opção no alcance e transferência com escopo `sector`. O comportamento entra no código; as duas conferências com o Figma esperam os frames da UX/UI.
 - **Nenhum `[NEEDS CLARIFICATION]`** aberto neste plano.
+- **Ajustes propostos ao `spec.md`** (para a PO; o `/speckit-analyze` de 2026-12-10 os achou, e nenhum bloqueia a implementação):
+  1. FR-015: as operações novas entram como `APROVADO_NAO_IMPLEMENTADO` ("contrato definido, sem implementação", README dos contratos), e não `AJUSTE_APROVADO`, que vale para o que já existe; `listProperties` continua `AJUSTE_APROVADO` até a entrega.
+  2. FR-016 e a premissa de dependência: trocar a TASK-DOC-075 e a TASK-USER-035 pela SPEC-020, que já está na `dev` e entregou a regra e a avaliação do escopo (C10 do mapa do G1); as histórias 2 e 4 deixam de estar bloqueadas.
+  3. Referências: o contrato de Usuários deixa de estar "ainda sem operações de opções"; citar `getUserFilterOptions`, `getInvitationOptions` e `getUserTransferOptions`, e a SPEC-015 e a SPEC-018 como consumidoras (C9).
+  4. `checklists/requirements.md`: retirar "3 em aberto: FR-008, FR-011 e FR-014" e a nota de que precisam de resposta antes do plano; o `spec.md` não tem marcador aberto.
 
 ## Acompanhamento de complexidade
 
