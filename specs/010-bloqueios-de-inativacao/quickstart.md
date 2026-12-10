@@ -38,7 +38,7 @@ Para cada operação da tabela "Impedimentos e efeitos por operação" do [model
 
 Esperado:
 - Com um colaborador ativo em `P1`: a consulta prévia devolve `blocked: true`, e a ação, 409 com o mesmo `details`.
-- Sem o colaborador: a consulta prévia devolve `blocked: false`, com `effects.pendingInvitationsCount: 2`, e a ação é concluída.
+- Sem o colaborador: a consulta prévia devolve `blocked: false`, com `effects.pendingInvitationsCount: 2`, e a ação é concluída, com `effects.cancelledInvitationsCount: 2` na resposta 200.
 - `S2` inativado: a lista de cargos de `S2` fica vazia, e `effects.removedJobTitlesCount` era 2.
 - `C4` inativado: `C5` passa a ter `C6` como superior.
 
@@ -64,6 +64,8 @@ Rode o aplicativo apontando para o ambiente local (`apps/mobile/README.md`) e re
 Esperado:
 - A confirmação mostra a quantidade de convites que serão cancelados e não diz que quem convidou será avisado.
 - A confirmação do setor mostra os cargos que saem da lista.
+- Depois de concluir com convites, o aviso de sucesso mostra quantos foram cancelados, igual a `effects.cancelledInvitationsCount` da resposta.
+- Com o `users-api` parado, a ação mostra a tela de serviço indisponível, com **Tentar novamente** e **Fechar**.
 - Com bloqueio, o pop-up de bloqueio aparece direto.
 - Com a consulta prévia falhando, aparece o estado definido pela UX/UI (FR-018).
 

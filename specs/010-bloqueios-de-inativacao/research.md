@@ -1,8 +1,8 @@
 # Pesquisa: Bloqueios de inativação e cancelamento de convites
 
-**Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-08
+**Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-08, revista em 2026-12-10 (D14, D16, D17, D19 e D20)
 
-Decisões técnicas do Tech Lead para a SPEC-010 (ADR-039, item 4). Cada uma traz a decisão, o motivo e as alternativas descartadas. O estado atual do código foi conferido na `dev` em 2026-12-08, no merge `e6abe743` da branch.
+Decisões técnicas do Tech Lead para a SPEC-010 (ADR-039, item 4). As decisões de mão única dos bloqueios estão no [ADR-052 — Bloqueios de inativação e de retirada de vínculo](../../docs/02-arquitetura/adrs/ADR-052-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md); as daqui são o "como". Cada uma traz a decisão, o motivo e as alternativas descartadas. O estado atual do código foi conferido na `dev` em 2026-12-08, no merge `e6abe743` da branch.
 
 ## Estado atual do código
 
@@ -227,7 +227,7 @@ A contagem continua com o timeout de 2 s e uma repetição (`settings.py:20-28`)
 
 Pelo teste de mão única do AGENTS.md, isso muda o schema e retira a exigência de que só quem convidou cancela. Por isso, o [ADR-026 — Convite e credencial temporária](../../docs/02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) é revisto neste PR, com a seção "Cancelamento pela Estrutura Organizacional".
 
-**Motivo:** o FR-012 exige o motivo e a origem em cada convite cancelado, para a auditoria e para o aviso da SPEC-028. A tabela de cancelamentos já tem um registro por convite cancelado.
+**Motivo:** o FR-012 exige o motivo e a origem em cada convite cancelado, para a auditoria e para o aviso da SPEC-040 — Notificações do SURA (DEC-060, que substitui a DEC-048 q1 nesse ponto). A tabela de cancelamentos já tem um registro por convite cancelado.
 
 **Alternativa descartada:** guardar o motivo e a origem só em `invitation_events.details`. A retomada pela chave (D5) precisa consultar por coluna indexada.
 
@@ -251,7 +251,7 @@ Pelo teste de mão única do AGENTS.md, isso muda o schema e retira a exigência
 **Decisão:**
 - **Consultas prévias:** a permissão e o escopo da ação correspondente (`x-sura-permissao` igual).
 - **`cancelPendingInvitations`:** não confere permissão de usuário. Quem chama é o serviço `estrutura-organizacional`, que já conferiu a permissão da operação dele. O token do usuário é obrigatório só para identificar o autor na auditoria. Essa decisão entra na revisão do ADR-026 (D12).
-- **`countStructureUserLinks`:** exige `users.links.read` sem escopo, porque a contagem não pertence a uma propriedade. Com a permissão só com escopo, a resposta é `FORBIDDEN`, como nos históricos do setor e do cargo (SPEC-020). O `org-api` devolve esse 403 como 403 (`raise_forbidden_from`).
+- **`countStructureUserLinks`:** exige `users.links.read` sem escopo, porque a contagem não pertence a uma propriedade. Com a permissão só com escopo, a resposta é `FORBIDDEN`, como nos históricos do setor e do cargo (SPEC-020). O `org-api` devolve esse 403 como 403 (`raise_forbidden_from`) em todas as operações desta spec, inclusive as consultas prévias. Só a SPEC-011 converte o 403 da contagem em número ausente, e só nos campos agregados dela (mapa-G1, T4, aceito pelo Tech Lead); a semântica das operações de bloqueio não muda.
 
 **Motivo:** quem inativa um setor não é quem enviou os convites. Exigir `users.invitations.create` de cada autor tornaria a operação impossível.
 
@@ -274,7 +274,8 @@ A conferência no aceite e um novo cancelamento depois da conclusão ficam como 
   - Se `blocked`, abre o pop-up de bloqueio que já existe.
   - Se não, abre a confirmação com a quantidade de convites a cancelar e, no setor, a de cargos que saem da lista.
 - **Mock:** as contagens do mock seguem a mesma regra das recusas que o mock já implementa.
-- **Pendências da UX/UI:** o estado de falha da consulta prévia e os textos são da UX/UI (FR-018). As tarefas de tela esperam essas definições e o frame da confirmação de retirada de cargo.
+- **Conclusão:** depois do 200, a tela mostra o aviso de sucesso com `effects.cancelledInvitationsCount` quando ele for maior que zero (PROP 10.04, SET 10.04, CARG 10.04 e VINC 10.07); com zero ou sem o campo, vale o aviso de sucesso das specs das telas (D19).
+- **Pendências da UX/UI:** o estado de falha da consulta prévia, sem frame (FR-018), e o título do CARG 10.05. As tarefas de tela que dependem deles esperam a definição; as demais seguem os frames 10.x.
 
 **Motivo:** a regra de quantos convites são cancelados fica no servidor. O aplicativo só mostra o que a consulta prévia devolve (constituição, VIII).
 
@@ -287,7 +288,8 @@ A conferência no aceite e um novo cancelamento depois da conclusão ficam como 
    - Se não, a que receber merge depois resolve o conflito de texto.
    - O aplicativo das retiradas, os textos de bloqueio e o mock das retiradas são da SPEC-008 (plano dela, item 3). Esta spec acrescenta só a quantidade nas confirmações.
    - A confirmação do setor mostra os cargos que saem da lista pela consulta prévia, e não pela lista do detalhe (SPEC-006, FR-013).
-   - O estado de 503 próprio no CARG 03.2 fica como a SPEC-007 entregar ("Não foi possível salvar. Tente novamente."), salvo se a UX/UI desenhar outro (plano da SPEC-007, item 5).
+   - O 503 das cinco ações segue os frames PROP, SET, CARG e VINC 10.05 e 10.08 (D20). O título do CARG 10.05 ("Não foi possível salvar") diverge do PROP e do SET 10.05 e foi levado à UX/UI; até a resposta, vale o que a SPEC-007 entregar (plano da SPEC-007, item 5).
+   - Os bloqueios e os avisos de sucesso seguem os frames 10.x da página da spec, que substituem os PROP, SET e CARG 03.x e os VINC 12.1 e 14 (D20).
 
 **Motivo:** o backend não depende das telas, e as quatro specs dependem do backend desta. A branch empilhada só permite um nível (ADR-039).
 
@@ -296,3 +298,33 @@ A conferência no aceite e um novo cancelamento depois da conclusão ficam como 
 **Decisão:** é aceita nas cinco operações. São ações de administração raras, e a trava cobre só o registro (ou a lista) e, no cargo, a árvore. O limite é o timeout das chamadas (D10): 2 s com uma repetição na contagem e 15 s com uma repetição no cancelamento.
 
 **Motivo:** é o custo da opção A (D1). A alternativa seria a compensação entre serviços.
+
+## D19. Quantidade de convites cancelados na resposta de sucesso
+
+**Decisão** (Tech Lead, aceita de antemão no modo direto, 2026-12-10; DEC-061 q2):
+- As respostas 200 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles` ganham, ao lado de `data`, o objeto `effects` com `cancelledInvitationsCount`, a quantidade devolvida por `cancelPendingInvitations`.
+- O contrato o declara opcional, em envelopes próprios dessas cinco operações (`PropertyInactivationEnvelope`, `SectorInactivationEnvelope`, `JobTitleInactivationEnvelope`, `PropertyTypeSectorsReplacementEnvelope` e `SectorJobTitlesReplacementEnvelope`), e o schema `CompletedOperationEffects`. `data` não muda.
+- O `org-api` sempre o envia nessas cinco operações, com zero quando não houve cancelamento, inclusive na substituição que só acrescenta. A rota monta o envelope com `build_success_response` e acrescenta `effects`, sem mudar o `sura-common`.
+- O aplicativo lê o número da resposta, e não da consulta prévia: os dois podem diferir (caso de borda da spec). Sem o campo, trata como zero.
+- `deleteJobTitle` não cancela convites e não muda.
+
+**Motivo:** só a resposta da operação conhece a quantidade de fato cancelada. Manter `data` igual ao das leituras preserva o que as SPEC-005 a SPEC-008 e os mocks já leem. O nome espelha `details.effects` do 409: lá, o que seria cancelado; aqui, o que foi.
+
+**Alternativas descartadas:**
+- **Campo dentro de `data`:** misturaria o resultado da operação na entidade, e `Property`, `Sector` e `JobTitle` são usados pelas leituras, com `additionalProperties: false`.
+- **Cabeçalho HTTP:** foge do envelope e não aparece nos mocks gerados do contrato (ADR-021).
+- **Reusar o número da consulta prévia:** mostraria um número errado quando um convite muda de situação entre a confirmação e a conclusão.
+
+**Como desfazer:** o campo é opcional e o aplicativo ainda não está nas lojas; basta tirá-lo do contrato e do `org-api` e voltar os `$ref` aos envelopes antigos.
+
+## D20. Bloqueios, 503 e conclusão pelos frames 10.x
+
+**Decisão** (Tech Lead, aceita de antemão no modo direto, 2026-12-10):
+- Os frames PROP, SET, CARG e VINC 10.x da página [SPEC 010 — BLOQUEIOS E CANCELAMENTO DE CONVITES](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6271) são a referência das telas desta spec.
+- Esta spec confere com eles as telas de confirmação, de bloqueio, de 503 e o aviso de sucesso das cinco ações, sobre a versão das SPEC-005 a SPEC-008 na `dev` (D17), e ajusta o que divergir. As telas continuam das specs donas.
+- Os pontos sem frame ou sem requisito (estado de falha da consulta prévia, título do CARG 10.05, cargos inferiores no CARG 10.01 e 10.02, **Abrir Vínculos → Propriedades** no SET 10.03) ficam `[NEEDS CLARIFICATION]` só nas tarefas que dependem deles.
+- O NOTIF 10.01 é da SPEC-040 (DEC-060) e não é implementado.
+
+**Motivo:** a página da spec substitui os PROP, SET e CARG 03.x e os VINC 12.1 e 14, e os FR-018 a FR-020 e os cenários 4.2 a 4.4, 4.7 e 4.8 estão nesta spec. Sem a conferência aqui, nenhuma spec garantiria que as telas seguem os frames novos.
+
+**Como desfazer:** tirar as tarefas de conferência e ajuste do `tasks.md` e devolver a conferência às specs das telas.

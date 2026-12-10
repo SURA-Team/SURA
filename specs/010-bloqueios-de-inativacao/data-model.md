@@ -2,7 +2,7 @@
 
 **Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Pesquisa**: [research.md](research.md)
 
-Os nomes de tabela e coluna são os do código atual. As decisões estão na pesquisa, citadas por D1 a D18.
+Os nomes de tabela e coluna são os do código atual. As decisões estão na pesquisa, citadas por D1 a D20.
 
 ## Serviço de Usuários (`users-api`)
 
@@ -98,3 +98,11 @@ Impedimentos e efeitos por operação (contrato de Estrutura Organizacional):
 | Excluir cargo | `sectorsCount` > 0 ou `linkedUsersCount` > 0 | — |
 | Retirar setor do tipo | Algum par setor retirado e propriedade do tipo com `linkedUsersCount` > 0 | `pendingInvitationsCount`, por propriedade e no total |
 | Retirar cargo do setor | Algum cargo retirado com `linkedUsersCount` > 0 no setor | `pendingInvitationsCount`, por cargo e no total |
+
+## Efeitos da operação concluída (novo, só na resposta)
+
+Nas cinco operações que cancelam convites, a resposta 200 traz, ao lado de `data`, o objeto `effects` (schema `CompletedOperationEffects`, D19). Não é gravado no `org-api`: vem da resposta de `cancelPendingInvitations`.
+
+| Campo | Regra |
+| --- | --- |
+| `cancelledInvitationsCount` | Inteiro ≥ 0: a quantidade de convites cancelados com a `operationKey` da operação. Zero quando nada foi cancelado, inclusive na substituição de lista que só acrescenta. Sempre enviado pelo `org-api`; opcional no contrato, e o cliente trata a ausência como zero |

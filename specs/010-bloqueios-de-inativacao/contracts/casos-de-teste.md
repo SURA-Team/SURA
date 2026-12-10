@@ -33,6 +33,7 @@ Camadas: **U** é unitário (`tests/unit`), **C** é contrato (`tests/contract`)
 | 2.2 | Alvo por `sectorId`, `jobTitleId`, `sectorId` com `propertyIds` e `sectorId` com `jobTitleId` | users | U, I |
 | 2.3 | Convites já cancelados e usuários em outras situações não mudam nem entram na quantidade | users | U, I |
 | 2.4 | A resposta traz `cancelledCount`, e o evento `cancelled` traz o motivo e a origem | users | C |
+| 2.4 | A resposta 200 das cinco operações traz `effects.cancelledInvitationsCount` igual ao `cancelledCount` recebido, e zero sem convites ou na substituição que só acrescenta (D19, DEC-061 q2) | org | U, C |
 | 2.5 | Recusa (409) ou falha antes da confirmação: nenhuma chamada a `cancelPendingInvitations`, ou nada confirmado | org | U, C |
 | 2.5 | Falha da Auth API: 503, nenhuma situação muda, e a repetição com a mesma chave retoma (D2) | users | U, C |
 | D1 | `users-api` falha duas vezes: o `org-api` desfaz a transação e responde 503 | org | U |
@@ -54,11 +55,17 @@ Camadas: **U** é unitário (`tests/unit`), **C** é contrato (`tests/contract`)
 
 | Cenário | Caso | Camada |
 | --- | --- | --- |
-| 4.1 | As cinco confirmações mostram a quantidade de convites da consulta prévia, sem dizer que quem convidou será avisado, nos modos mock e API | J |
+| 4.1 | As cinco confirmações mostram a quantidade de convites da consulta prévia, sem dizer que quem convidou será avisado, nos modos mock e API (PROP, SET, CARG 10.01; VINC 10.01 e 10.04); sem convites, a linha não aparece (10.02; VINC 10.02 e 10.05) | J |
 | 4.1 | Consulta prévia com `blocked`: abre o bloqueio, sem a confirmação | J |
-| 4.1 | Estado de carregamento e estado de falha da consulta prévia, conforme a UX/UI (FR-018) | J |
-| 4.6 | A confirmação do setor mostra quantos cargos saem da lista | J |
-| 4.2 a 4.5 | Bloqueios e textos: são da SPEC-005 a SPEC-008 e das especificações de UX/UI. A verificação é manual, contra os frames, com o resultado na descrição do PR | Manual |
+| 4.1 | Estado de carregamento e estado de falha da consulta prévia, conforme a UX/UI (FR-018, sem frame: `[NEEDS CLARIFICATION]`) | J |
+| 4.2 | Bloqueio da propriedade: usuários em "O que impede" e, à parte, os convites que seriam cancelados, com **Ver colaboradores** e **Entendi** (PROP 10.03) | J |
+| 4.3 | Bloqueio do setor: tipos de propriedade em "O que impede" e **Ver colaboradores**, que abre a busca de usuários filtrada pelo setor (SET 10.03) | J |
+| 4.4 | Retiradas bloqueadas em Vínculos: propriedades com as pessoas ativas (VINC 10.03) ou cargos com pessoas ativas (VINC 10.06), sem convites como impedimento, só com **Entendi** | J |
+| 4.5 | Nenhum texto de bloqueio ou retirada cita convites, responsabilidades ou cargos ativos como impedimento: revisão das Mensagens e das telas contra os frames 10.x, com o resultado na descrição do PR | Manual |
+| 4.6 | A confirmação do setor informa que os cargos saem da lista e continuam ativos nos demais (SET 10.01 e 10.02) | J |
+| 4.7 | Aviso de sucesso com a quantidade de `effects.cancelledInvitationsCount` nas cinco ações (PROP, SET, CARG 10.04 e VINC 10.07, nas duas listas); com zero ou sem o campo, o aviso das specs das telas | J |
+| 4.8 | Serviço de Usuários fora (503): a tela diz que nada foi alterado e nenhum convite foi cancelado, com **Tentar novamente** e **Fechar** (PROP, SET, CARG 10.05 e VINC 10.08) | J |
+| Frames | Conferência de cada tela com os frames 10.x pelo MCP do Figma, com o resultado, tela por tela, na descrição do PR | Manual |
 
 ## Consulta prévia (FR-017)
 
