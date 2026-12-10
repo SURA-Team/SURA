@@ -107,8 +107,10 @@ export default function PropertyManagersList({
                   onPress={() => onRemove(manager.id)}
                   style={styles.remove}
                 >
+                  {/* PROP 13.13: o "x" que não retira fica em cinza 400, mais
+                      claro que o "x" ativo do PROP 13.11, em cinza 500. */}
                   <Icon
-                    color={colors.palette.grey[500]}
+                    color={removeDisabled ? colors.palette.grey[400] : colors.palette.grey[500]}
                     name="x"
                     size={20}
                   />

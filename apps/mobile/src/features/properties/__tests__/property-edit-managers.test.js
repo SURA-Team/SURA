@@ -46,6 +46,7 @@ const { sortManagersForDisplay } = require("../property-presentation");
 const { ApiRequestError } = require("@/services/http/errors");
 const { MOCK_MANAGER_CASES } = require("@/services/mocks/fixtures/properties-fixtures");
 const { MOCK_PROPERTY_MANAGERS } = require("@/services/mocks/fixtures/property-form-fixtures");
+const { colors } = require("@/theme");
 const propertiesService = require("@/services/properties/properties-service");
 const { resetPropertiesMock } = require("@/services/properties/properties-service.mock");
 const EditPropertyScreen = require("../../../app/properties/[id]/edit").default;
@@ -254,6 +255,9 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
       (node) => node.props.accessibilityLabel === "Retirar Ana Prado" && "disabled" in node.props,
     );
     expect(remove.props.disabled).toBe(true);
+    // O "x" que não retira é mais claro que o ativo, como no frame.
+    const icon = remove.find((node) => node.props.name === "x" && "color" in node.props);
+    expect(icon.props.color).toBe(colors.palette.grey[400]);
     expect(texts()).toContain(
       "Toda propriedade ativa precisa de pelo menos um responsável. Adicione outra pessoa antes de retirar esta.",
     );

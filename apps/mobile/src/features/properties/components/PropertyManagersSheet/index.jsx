@@ -1,5 +1,15 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Keyboard,
+  LayoutAnimation,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import * as SafeArea from "react-native-safe-area-context";
 import Avatar from "@/components/ui/Avatar";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
@@ -12,6 +22,27 @@ import { colors, fontVariants, typography } from "@/theme";
 // reativação) ou sem o contexto (testes que simulam o pacote), a margem é a
 // mínima.
 const InsetsContext = SafeArea.SafeAreaInsetsContext ?? createContext(null);
+
+/** Folga entre o topo da tela (abaixo da área segura) e a folha erguida pelo teclado. */
+const KEYBOARD_TOP_GAP = 8;
+
+// No iOS, o aviso chega antes de o teclado se mover, e a folha sobe junto com
+// ele; no Android, só o aviso de depois existe.
+const KEYBOARD_SHOW_EVENT = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+const KEYBOARD_HIDE_EVENT = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+
+/**
+ * Quanto o teclado cobre da folha: a distância entre o fim da camada escura e o
+ * topo do teclado. Quando a janela já encolheu com o teclado (Android sem
+ * edge-to-edge), a camada termina acima dele e nada precisa subir.
+ *
+ * @param {{ y: number, height: number } | null} overlay posição da camada na janela.
+ * @param {number | null} keyboardTop `screenY` do teclado aberto, ou `null`.
+ */
+export function keyboardOverlap(overlay, keyboardTop) {
+  if (!overlay || keyboardTop == null) return 0;
+  return Math.max(0, overlay.y + overlay.height - keyboardTop);
+}
 
 /** Espera entre a digitação e a busca no servidor. */
 const SEARCH_DEBOUNCE_MS = 300;
@@ -73,7 +104,11 @@ export default function PropertyManagersSheet({
   hint,
   emptyState = defaultEmptyState,
 }) {
-  const bottomInset = useContext(InsetsContext)?.bottom ?? 0;
+  const insets = useContext(InsetsContext);
+  const bottomInset = insets?.bottom ?? 0;
+  const topInset = insets?.top ?? 0;
+  const [overlayLayout, setOverlayLayout] = useState(null);
+  const [keyboardTop, setKeyboardTop] = useState(null);
   const [query, setQuery] = useState("");
   const [items, setItems] = useState(initialItems ?? []);
   const [status, setStatus] = useState(initialItems ? "ready" : "loading");
@@ -106,6 +141,45 @@ export default function PropertyManagersSheet({
 
     return () => clearTimeout(timer);
   }, [visible, query, onSearch, initialItems]);
+
+  // O teclado não empurra o conteúdo de um `Modal` (no Android com edge-to-edge,
+  // nem a janela encolhe): a folha sobe sozinha, para a busca e a lista ficarem
+  // visíveis enquanto se digita (homologação do #150, 2026-12-10).
+  useEffect(() => {
+    if (!visible) return undefined;
+
+    function animate(event) {
+      if (Platform.OS !== "ios" || !event?.duration) return;
+      LayoutAnimation.configureNext(
+        LayoutAnimation.create(event.duration, LayoutAnimation.Types.keyboard, "opacity"),
+      );
+    }
+
+    const show = Keyboard.addListener(KEYBOARD_SHOW_EVENT, (event) => {
+      animate(event);
+      setKeyboardTop(event.endCoordinates.screenY);
+    });
+    const hide = Keyboard.addListener(KEYBOARD_HIDE_EVENT, (event) => {
+      animate(event);
+      setKeyboardTop(null);
+    });
+
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [visible]);
+
+  const keyboardLift = keyboardOverlap(overlayLayout, keyboardTop);
+  // Com o teclado aberto, a folha usa o espaço que sobra acima dele, e a lista
+  // rola entre a busca e "Adicionar".
+  const liftedSheet =
+    keyboardLift > 0 && overlayLayout
+      ? {
+          maxHeight: Math.max(0, overlayLayout.height - keyboardLift - topInset - KEYBOARD_TOP_GAP),
+          paddingBottom: 16,
+        }
+      : { paddingBottom: Math.max(bottomInset, 32) };
 
   const selectedIds = selected.map((person) => person.id);
   const isFull = selected.length >= remaining;
@@ -223,12 +297,14 @@ export default function PropertyManagersSheet({
       transparent
       visible={visible}
     >
-      <Pressable accessibilityLabel="Fechar" onPress={onClose} style={styles.overlay}>
+      <Pressable
+        accessibilityLabel="Fechar"
+        onLayout={(event) => setOverlayLayout(event.nativeEvent.layout)}
+        onPress={onClose}
+        style={[styles.overlay, keyboardLift > 0 && { paddingBottom: keyboardLift }]}
+      >
         {/* O toque dentro da folha não pode fechar o modal junto com o de fora. */}
-        <Pressable
-          onPress={() => {}}
-          style={[styles.sheet, { paddingBottom: Math.max(bottomInset, 32) }]}
-        >
+        <Pressable onPress={() => {}} style={[styles.sheet, liftedSheet]}>
           <View style={[styles.handle, styles.fixed]} />
           <View style={[styles.header, styles.fixed]}>
             <Text accessibilityRole="header" style={styles.title}>
@@ -339,7 +415,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.overlay.modal,
   },
   sheet: {
-    maxHeight: "85%",
+    // O PROP 13.02 ocupa cerca de 58% da tela, com 4 pessoas; com mais, a lista rola.
+    maxHeight: "60%",
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 32,
@@ -374,7 +451,9 @@ const styles = StyleSheet.create({
   },
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   fixed: { flexShrink: 0 },
-  search: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", height: 50, borderRadius: 12 },
+  // `flex: 0` e não `flexBasis: "auto"`: no aplicativo (Yoga), o "auto" cai no
+  // `flex: 1` do campo e a base vira 0, o que espremia a busca a uma linha.
+  search: { flex: 0, flexGrow: 0, flexShrink: 0, height: 50, borderRadius: 12 },
   searchFocused: { paddingHorizontal: 13, borderWidth: 2, borderColor: colors.brand.primary },
   scrollArea: { flexGrow: 0, flexShrink: 1 },
   scroll: { paddingBottom: 4 },

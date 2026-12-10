@@ -43,7 +43,7 @@ function describeSection(sectionKey, property) {
     case "address":
       return `Atualize a localização da ${property.name}.`;
     case "contact":
-      return "Atualize o responsável e as informações de contato.";
+      return "Atualize os responsáveis e as informações de contato.";
     case "photo":
       return property.photoFileId
         ? "Atualize a imagem de identificação da propriedade."

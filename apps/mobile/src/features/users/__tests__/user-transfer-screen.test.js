@@ -460,7 +460,7 @@ describe("responsáveis da propriedade na transferência (SPEC-013)", () => {
     const dialog = modal("Transferir Carla Meneses?");
     expect(dialog.props.visible).toBe(true);
     expect(dialog.props.description).toBe(
-      "Carla Meneses passa para a propriedade Rede Andrade Belo Horizonte e deixa de responder pela propriedade Rede Andrade Belém, onde é a principal. Escolha o novo principal entre os responsáveis que ficam.",
+      "Carla Meneses passa para a propriedade Rede Andrade Belo Horizonte e deixa de responder pela propriedade Rede Andrade Belém, onde é responsável principal. Escolha o novo principal entre os responsáveis que ficam.",
     );
     expect(dialog.props.primaryAction.label).toBe("Sim, transferir");
     expect(texts()).toEqual(
