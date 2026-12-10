@@ -30,6 +30,7 @@ import {
   formatJobTitleUpdatedDate,
   getJobTitleStatusPresentation,
 } from "@/features/job-titles/job-title-presentation";
+import { jobTitleTagStyles } from "@/features/job-titles/job-title-tag-styles";
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { useUserPermissionsState } from "@/hooks/useUserPermissions";
@@ -328,7 +329,13 @@ export default function JobTitleDetailsScreen() {
               <Text accessibilityRole="header" style={styles.name}>
                 {jobTitle.name}
               </Text>
-              <StatusBadge background={status.background} color={status.color} label={status.label} />
+              <StatusBadge
+                background={status.background}
+                color={status.color}
+                label={status.label}
+                style={jobTitleTagStyles.badge}
+                textStyle={jobTitleTagStyles.badgeText}
+              />
             </View>
             {updatedDate ? (
               <Text style={styles.updatedAt}>{`Atualizado em ${updatedDate}`}</Text>

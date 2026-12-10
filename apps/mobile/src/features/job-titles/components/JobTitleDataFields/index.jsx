@@ -7,6 +7,7 @@ import Icon from "@/components/ui/Icon";
 import InlineNotice from "@/components/ui/InlineNotice";
 import OptionSheet from "@/components/ui/OptionSheet";
 import TextField, { FIELD_APPEARANCES, fieldStyles } from "@/components/ui/TextField";
+import { jobTitleTagStyles } from "@/features/job-titles/job-title-tag-styles";
 import { colors, fontVariants, typography } from "@/theme";
 
 export const JOB_TITLE_ROLES_LABEL = "Perfis do cargo";
@@ -44,7 +45,12 @@ function JobTitleRolesField({ options, values, error, onChange }) {
         {chosen.length > 0 ? (
           <View style={styles.chips}>
             {chosen.map((option) => (
-              <Chip key={option.value} label={option.label} />
+              <Chip
+                key={option.value}
+                label={option.label}
+                style={jobTitleTagStyles.roleChipSmall}
+                textStyle={jobTitleTagStyles.roleChipSmallText}
+              />
             ))}
           </View>
         ) : (
@@ -150,9 +156,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     height: undefined,
-    minHeight: 48,
+    // Com os chips pequenos, o campo fica baixo como no frame (CARG 07.16),
+    // sem perder a área de toque de 44.
+    minHeight: 44,
   },
-  chips: { flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 8, paddingVertical: 8 },
+  chips: { flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 8, paddingVertical: 10 },
   placeholder: {
     ...typography.p,
     ...fontVariants.inter.regular,

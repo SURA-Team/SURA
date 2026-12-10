@@ -2,8 +2,9 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { getJobTitleStatusPresentation } from "@/features/job-titles/job-title-presentation";
+import { jobTitleTagStyles } from "@/features/job-titles/job-title-tag-styles";
 import { JOB_TITLE_STATUS } from "@/services/job-titles/job-titles-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 /**
  * Linha do catálogo de cargos (CARG 07.01): ícone de pessoa, nome, situação e
@@ -33,18 +34,25 @@ export default function JobTitleCard({ jobTitle, onPress }) {
       <Text numberOfLines={2} style={[styles.name, isInactive && styles.nameInactive]}>
         {jobTitle.name}
       </Text>
-      <StatusBadge background={status.background} color={status.color} label={status.label} />
+      <StatusBadge
+        background={status.background}
+        color={status.color}
+        label={status.label}
+        style={jobTitleTagStyles.badge}
+        textStyle={jobTitleTagStyles.badgeText}
+      />
       <Icon color={colors.palette.grey[500]} name="chevron-right" size={18} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  // Linha de 64 com o ícone de 40, como no frame (CARG 07.01).
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingVertical: 14,
+    paddingVertical: 12,
   },
   rowPressed: { opacity: 0.7 },
   iconBox: {
@@ -56,8 +64,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.palette.primary[50],
   },
   name: {
-    ...typography.h6,
     ...fontVariants.inter.semiBold,
+    fontSize: 15,
+    lineHeight: 20,
     flex: 1,
     color: colors.text.primary,
   },

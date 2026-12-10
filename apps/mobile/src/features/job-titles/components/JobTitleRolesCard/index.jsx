@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Chip from "@/components/ui/Chip";
+import { jobTitleTagStyles } from "@/features/job-titles/job-title-tag-styles";
 import { colors, fontVariants, typography } from "@/theme";
 
 export const JOB_TITLE_ROLES_CARD_TITLE = "Perfis do cargo";
@@ -55,7 +56,12 @@ export default function JobTitleRolesCard({ roles = [], unavailable = false, onC
       ) : (
         <View accessibilityLabel={`Perfis: ${sorted.map((role) => role.name).join(", ")}`} style={styles.chips}>
           {sorted.map((role) => (
-            <Chip key={role.code} label={role.name} />
+            <Chip
+              key={role.code}
+              label={role.name}
+              style={jobTitleTagStyles.roleChip}
+              textStyle={jobTitleTagStyles.roleChipText}
+            />
           ))}
         </View>
       )}

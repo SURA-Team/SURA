@@ -9,12 +9,15 @@ import { colors, fontVariants } from "@/theme";
  * - filtro aplicado, com o "x" para retirá-lo, como no PROP 01.8 (`onRemove`).
  *
  * Com `onPress`, a etiqueta é tocável (o "+5 setores" do PROP 03).
+ *
+ * @param {object} [textStyle] estilo do rótulo, por cima do padrão, para a tela
+ *   que segue outro frame (como os perfis do cargo, CARG 07.16 e 07.27).
  */
-export default function Chip({ label, onPress, onRemove, removeLabel, style }) {
+export default function Chip({ label, onPress, onRemove, removeLabel, style, textStyle }) {
   if (onRemove) {
     return (
       <View style={[styles.filter, style]}>
-        <Text style={styles.filterText}>{label}</Text>
+        <Text style={[styles.filterText, textStyle]}>{label}</Text>
         <Pressable
           accessibilityLabel={removeLabel ?? `Remover ${label}`}
           accessibilityRole="button"
@@ -27,7 +30,7 @@ export default function Chip({ label, onPress, onRemove, removeLabel, style }) {
     );
   }
 
-  const content = <Text style={styles.tagText}>{label}</Text>;
+  const content = <Text style={[styles.tagText, textStyle]}>{label}</Text>;
 
   if (!onPress) return <View style={[styles.tag, style]}>{content}</View>;
 

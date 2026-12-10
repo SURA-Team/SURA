@@ -47,7 +47,8 @@ function noticeOf(errors) {
  * @param {boolean} [fixedActionBar] o próprio componente rola o conteúdo e deixa
  *   os botões numa barra fixa no rodapé (SPEC-006, D12). Quem usa não o põe
  *   dentro de outra rolagem. Sem ele, os botões ficam no fim do conteúdo.
- * @param {string} [subtitle] texto abaixo do título, só na etapa "Dados".
+ * @param {string} [subtitle] texto abaixo do título, nas duas etapas, como no
+ *   cadastro de cargo (CARG 07.14 e 07.17).
  * @param {string} [nextLabel] rótulo do botão que leva à revisão; padrão "Próximo".
  * @param {string} [nextIconRight] ícone à direita desse botão.
  * @param {string} [cancelButtonStyle] estilo do botão "Cancelar"/"Voltar";
@@ -204,7 +205,7 @@ export default function ReviewStepForm({
 
   const content = (
     <>
-      <PageHeading onBack={goBack} subtitle={isReview ? undefined : subtitle} title={title} />
+      <PageHeading onBack={goBack} subtitle={subtitle} title={title} />
       {banner ?? null}
       {formatProgress ? (
         <Text style={styles.progress}>{formatProgress(currentStep, STEPS.length)}</Text>

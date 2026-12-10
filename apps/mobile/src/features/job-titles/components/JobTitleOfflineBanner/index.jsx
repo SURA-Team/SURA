@@ -62,13 +62,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.palette.grey[600],
   },
   texts: { flex: 1, alignItems: "flex-start", gap: 2 },
+  // Texto de 13, como nas faixas dos frames (CARG 07.13 e 07.34).
   message: {
     ...fontVariants.inter.medium,
-    fontSize: 14,
-    lineHeight: 18,
+    fontSize: 13,
+    lineHeight: 19,
     color: colors.text.onBrand,
   },
   // O Button estica por padrão; no frame o link fica à esquerda, embaixo do texto.
   retry: { alignSelf: "flex-start", minHeight: 0, paddingHorizontal: 0, paddingVertical: 2 },
-  retryText: { ...fontVariants.inter.semiBold, fontSize: 14, color: colors.text.onBrand },
+  retryText: { ...fontVariants.inter.semiBold, fontSize: 13, color: colors.text.onBrand },
 });

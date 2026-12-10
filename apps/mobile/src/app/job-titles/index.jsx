@@ -47,6 +47,9 @@ import { colors, fontVariants, typography } from "@/theme";
 
 // Aviso da falha de "Mostrar mais" (CARG 07.11; SPEC-007, D5).
 const LOAD_MORE_FAILED_MESSAGE = "Não foi possível carregar mais itens.";
+// "Nome" e a seta do "Ordenar" ficam baixos como no frame (CARG 07.01); a área
+// de toque continua com mais de 44 de altura.
+const SORT_HIT_SLOP = { top: 12, bottom: 12, left: 4, right: 4 };
 
 /** Falha de rede ou tempo esgotado: faixa de sem conexão (SPEC-007, D8). */
 function isOfflineError(error) {
@@ -455,7 +458,7 @@ export default function JobTitlesScreen() {
                     accessibilityHint="Alterna a ordem entre nome e data"
                     accessibilityLabel={`Ordenar por ${getJobTitleSortCriterionLabel(sort)}`}
                     accessibilityRole="button"
-                    hitSlop={4}
+                    hitSlop={SORT_HIT_SLOP}
                     onPress={() => setSort(toggleJobTitleSortCriterion)}
                     style={({ pressed }) => [styles.sortButton, pressed && styles.pressed]}
                   >
@@ -467,7 +470,7 @@ export default function JobTitlesScreen() {
                       sort.sortOrder === "asc" ? "Ordem crescente" : "Ordem decrescente"
                     }
                     accessibilityRole="button"
-                    hitSlop={4}
+                    hitSlop={SORT_HIT_SLOP}
                     onPress={() => setSort(toggleJobTitleSortOrder)}
                     style={({ pressed }) => [styles.sortButton, pressed && styles.pressed]}
                   >
@@ -518,17 +521,20 @@ const styles = StyleSheet.create({
   },
   list: {
     paddingHorizontal: 16,
+    paddingVertical: 4,
     borderWidth: 1,
     borderColor: colors.border.default,
     borderRadius: 16,
     backgroundColor: colors.surface.default,
   },
   divider: { height: 1, backgroundColor: colors.palette.grey[200] },
+  // CARG 07.01: ~37 do título à contagem e ~27 da contagem ao cartão.
   listHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
+    marginBottom: -3,
   },
   listTotal: {
     ...fontVariants.inter.semiBold,
@@ -537,8 +543,14 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[900],
   },
   sortControl: { flexDirection: "row", alignItems: "center" },
-  sortButton: { paddingHorizontal: 4, paddingVertical: 12 },
-  sortText: { ...fontVariants.inter.medium, fontSize: 14, color: colors.brand.primary },
+  // Baixo como no frame; o hitSlop completa a área de toque.
+  sortButton: { paddingHorizontal: 4, paddingVertical: 4 },
+  sortText: {
+    ...fontVariants.inter.medium,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.brand.primary,
+  },
   pressed: { opacity: 0.7 },
   actionBar: {
     paddingHorizontal: 16,
@@ -566,26 +578,28 @@ const styles = StyleSheet.create({
   loadMoreFailed: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 10,
-    padding: 12,
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     borderRadius: 10,
     backgroundColor: colors.status.dangerBackground,
   },
-  loadMoreFailedTexts: { flex: 1, gap: 4 },
+  loadMoreFailedTexts: { flex: 1, gap: 2 },
   loadMoreFailedText: {
-    ...typography.body,
     ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 18,
     color: colors.wireframe.errorText,
   },
   loadMoreRetry: {
     alignSelf: "flex-start",
     minHeight: 0,
     paddingHorizontal: 0,
-    paddingVertical: 2,
+    paddingVertical: 0,
   },
   loadMoreRetryText: {
     ...fontVariants.inter.semiBold,
-    fontSize: 14,
+    fontSize: 13,
     lineHeight: 18,
     color: colors.brand.primary,
   },

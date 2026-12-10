@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import Card from "@/components/ui/Card";
 import Chip from "@/components/ui/Chip";
+import { jobTitleTagStyles } from "@/features/job-titles/job-title-tag-styles";
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
@@ -31,7 +32,12 @@ export default function JobTitleReview({ name, roleNames, description }) {
               style={styles.chips}
             >
               {roleNames.map((roleName) => (
-                <Chip key={roleName} label={roleName} />
+                <Chip
+                  key={roleName}
+                  label={roleName}
+                  style={jobTitleTagStyles.roleChipSmall}
+                  textStyle={jobTitleTagStyles.roleChipSmallText}
+                />
               ))}
             </View>
           ) : null}

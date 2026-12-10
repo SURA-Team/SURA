@@ -282,10 +282,11 @@ describe("cadastro de cargo", () => {
     await fill("Sommelier", []);
     await chooseRoles("Recepção", "Governança");
     await pressButton("Continuar: Revisão");
-    // CARG 07.17: um card, com o nome e os perfis em chips e as linhas de
-    // situação e descrição.
+    // CARG 07.17: o subtítulo da página continua; um card, com o nome e os
+    // perfis em chips e as linhas de situação e descrição.
     expect(texts()).toEqual(
       expect.arrayContaining([
+        "O cargo não fica preso a um setor. Cada setor escolhe seus cargos em Vínculos.",
         "Revise antes de cadastrar",
         "Confira os dados. Você ainda pode voltar e corrigir.",
         "Sommelier",
