@@ -54,21 +54,21 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). 
 - logs JSON com correlação, sem dado sensível; o nome de quem enviou não vai para o log;
 - a falha de Usuários não impede envio, consulta nem busca ([pesquisa, R6](research.md#r6-nome-de-quem-enviou-t3)).
 
-**Escala e escopo**: até 10 arquivos por envio, de até 25 MB; até 100 identificadores por chamada a Usuários e por lote de URLs. São 32 frames (ARQ 01.01 a 01.33, sem o ARQ 01.18, que saiu pela `DEC-079` q2) e o frame do aviso de limite, que a UX/UI ainda desenha (`DEC-079` q1); 5 operações novas e 4 alteradas no contrato de Arquivos.
+**Escala e escopo**: até 10 arquivos por envio, de até 25 MB; até 100 identificadores por chamada a Usuários e por lote de URLs. São 33 frames (ARQ 01.01 a 01.34, sem o ARQ 01.18, apagado do Figma: o "Continuar de onde parou?" do envio virou o ARQ 14.01, da SPEC-014, fora desta spec pela `DEC-079` q2), com o ARQ 01.34 do aviso de limite (`DEC-079` q1); 5 operações novas e 4 alteradas no contrato de Arquivos.
 
 ## Verificação da constituição
 
-*Conferida antes da Fase 0, de novo depois do desenho da Fase 1 e no `/speckit-analyze`. Sem violação. As quatro decisões de [Decisões pendentes](#decisões-pendentes) foram tomadas, e as revisões do ADR-015 e do ADR-049 já têm merge na `dev`. Só a tarefa de tela do aviso de limite espera o frame da UX/UI.*
+*Conferida antes da Fase 0, de novo depois do desenho da Fase 1 e no `/speckit-analyze`. Sem violação. As quatro decisões de [Decisões pendentes](#decisões-pendentes) foram tomadas, e as revisões do ADR-015 e do ADR-049 já têm merge na `dev`. Reconferida em 2026-12-10, depois dos commits `66acb98c`, `e6cdbd7f` e `23f04787` da PO: nenhuma tarefa espera frame.*
 
 | Princípio | Situação | Como o plano atende |
 | --- | --- | --- |
-| I. Spec primeiro | Atende | `spec.md` esclarecido; plano, contrato e revisão do ADR-019 nesta branch, antes do código. A História 6 e o FR-021 ficam fora (DEC-065 q3). A D1 e a D2 foram decididas pelo Tech Lead em 2026-12-09, e a revisão do ADR-015 e a do ADR-049 têm merge na `dev` (PR #202); D3 e D4 foram decididas pela UX/UI e pela PO na `DEC-079` (q1 e q2), em 2026-12-09. Os ajustes do `spec.md` que vêm da `DEC-065` e da `DEC-079` estão decididos e são aplicados pela PO na mesma branch; o `tasks.md` já os segue |
+| I. Spec primeiro | Atende | `spec.md` esclarecido; plano, contrato e revisão do ADR-019 nesta branch, antes do código. A História 6 e o FR-021 ficam fora (DEC-065 q3). A D1 e a D2 foram decididas pelo Tech Lead em 2026-12-09, e a revisão do ADR-015 e a do ADR-049 têm merge na `dev` (PR #202); D3 e D4 foram decididas pela UX/UI e pela PO na `DEC-079` (q1 e q2), em 2026-12-09. A PO aplicou no `spec.md` os ajustes da `DEC-065` e da `DEC-079` (`675b5e15`, `66acb98c`, `e6cdbd7f` e `23f04787`), e o `tasks.md` usa os números definitivos dela |
 | II. Contrato primeiro | Atende | Contrato de Arquivos alterado só com acréscimos e validado com o Redocly; `issueFileReadUrl`, `linkFile` e `unlinkFile` sem mudança de assinatura. Segue ADR-010 (`camelCase`), ADR-011 (400 estrito, sem eco do valor), ADR-012 (`/api/v1`) e ADR-019 (códigos novos no catálogo). Mocks: o de cliente no aplicativo e o Prism de Arquivos e de Usuários no Compose (ADR-021) |
 | III. Dados por serviço | Atende | Tudo no banco do `files-api`. O nome de quem enviou vem de Usuários por API a cada resposta, sem réplica (R6). Nada vai para `packages/` |
 | IV. Segurança e LGPD | Atende, com pendências | Permissões pela Auth API em *fail closed* (ADR-007); `files.chatAttachments.create` do ADR-054; token de serviço do ADR-031 para chamar Usuários; documento e áudio pelo ADR-053; arquivos das outras finalidades só para quem os enviou (ADR-054, item 6); URL de leitura de 15 minutos (ADR-015). A foto de perfil de outra pessoa no lote (D2) e a mudança da finalidade da foto da propriedade (D1) são de mão única e estão nas revisões de 2026-12-09 do ADR-049 (item 3) e do ADR-015, com merge na `dev` (PR #202) |
 | V. Auditoria e logs | Atende | O arquivo reprovado na varredura continua como evento de segurança (ADR-023 e ADR-008). Nenhum evento de auditoria ou de histórico novo: a spec não cria ação que o ADR-008 ou o ADR-029 mandem registrar. Logs `users_lookup_failed` e `file_upload_completed`, com a correlação |
 | VI. Testes em camadas | Atende | Unitários (política por finalidade, validadores de documento e de áudio, visibilidade, modelos do envio), de contrato (cada operação nova e alterada) e de integração (migração, existência do objeto, validação de 25 MB, cliente de Usuários contra o mock). Cada cenário de aceite ganha teste ou verificação manual no `tasks.md` |
-| VII. Telas e estados | Atende, com pendência | A spec liga cada estado a um frame (ARQ 01.01 a 01.33, sem o ARQ 01.18). O aviso de limite de arquivos foi decidido na `DEC-079` q1, e o frame dele ainda vai ser desenhado pela UX/UI: a tarefa de tela espera o frame (D3) |
+| VII. Telas e estados | Atende | A spec liga cada estado a um frame (ARQ 01.01 a 01.34, sem o ARQ 01.18). O aviso de limite de arquivos (`DEC-079` q1) é o ARQ 01.34. O "Continuar de onde parou?" do envio (ARQ 14.01) é da SPEC-014 e não é mostrado por esta spec; a conferência com o Figma da História 1 só confere o trecho dele que cabe aqui (T045) |
 | VIII. Clientes sem regra | Atende | Tipos e tamanhos vêm de `getFileUploadPolicy`; o aplicativo só antecipa a validação, e o servidor confere de novo (FR-005 e FR-013) |
 | IX. Simplicidade | Atende, com justificativa | Nenhum serviço, fila ou infraestrutura nova; a verificação imediata roda no próprio processo. Quatro dependências novas, justificadas em [Acompanhamento de complexidade](#acompanhamento-de-complexidade) |
 
@@ -81,14 +81,14 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). 
 - **Decisões do Suricato aplicadas**: DOC-076 q1 a q6, DOC-056 q5 (só "Cancelar volta sem pop-up", pela `DEC-079` q2), DEC-005, DEC-011, DEC-025 q2 e q3 (a q3, para a foto de perfil, com a revisão do ADR-049), DEC-065 q1 a q5 (a q1 corrigida pela `DEC-079` q3), DEC-066 q3 (o `folderId` é da SPEC-002) e DEC-079 q1 a q3. Respostas do Tech Lead de 2026-12-09: C1, C2, T1 a T4, T6 e T12.
 - **Dependências de outras specs**:
   - **SPEC-009** (planejamento do G1): implementa `lookupUsersByIds` no `users-api`. Até o merge dela, o `files-api` usa o mock de Usuários; depois, esta spec acrescenta `arquivos` aos consumidores da operação no `users-api` (uma linha em `internal_auth.py`).
-  - **TASK-ORG-064**: deixou de ser dependência. O rascunho do envio e o ARQ 01.18 saíram desta spec (`DEC-079` q2, D4).
+  - **TASK-ORG-064 e SPEC-014**: deixaram de ser dependência. O rascunho do envio e o "Continuar de onde parou?" (ARQ 14.01, da SPEC-014; antes ARQ 01.18) saíram desta spec (`DEC-079` q2, D4). Quem liga o mecanismo da SPEC-014 ao envio de arquivo, depois do merge dela, ainda não está decidido: ver [Conflito com a SPEC-014](#conflito-com-a-spec-014).
   - **SPEC-029**: consome `chatAttachment`, `files.chatAttachments.create`, `chatMessage`, o áudio e `completeFileUpload`. Ela registra no `plan.md` dela o `chat` como consumidor de `linkFile` e `unlinkFile` (C2).
   - **SPEC-002**: empilha nesta branch depois do planejamento concluído (ver [Para a SPEC-002](#para-a-spec-002)).
   - **SPEC-040**: aviso de liberação; até ela, a tela não promete aviso, mostra a situação enquanto está aberta e diz que o arquivo aparece em "Ver arquivos" quando for liberado (DEC-065 q1 e `DEC-079` q3).
 
 ## Decisões pendentes
 
-Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). Todas foram decididas: a D1 e a D2 pelo Tech Lead, com as revisões do ADR-015 e do ADR-049 já na `dev`, e a D3 e a D4 na `DEC-079`. Não há decisão em aberto; só o frame do aviso de limite (D3) falta desenhar.
+Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). Todas foram decididas: a D1 e a D2 pelo Tech Lead, com as revisões do ADR-015 e do ADR-049 já na `dev`, e a D3 e a D4 na `DEC-079`. Não há decisão em aberto, e o frame do aviso de limite (D3) já existe (ARQ 01.34).
 
 ### D1 — Finalidade da foto da propriedade e arquivos da biblioteca fora da rotina de órfãos — decidida
 
@@ -117,25 +117,25 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 
 ### D3 — Aviso ao escolher mais arquivos que o limite — decidida (`DEC-079` q1)
 
-- **Decisão (UX/UI, `DEC-079` q1, 2026-12-09):** como recomendado abaixo: um frame no padrão do ARQ 01.12 (Alert), que mantém os 10 primeiros e informa "Você pode enviar até 10 arquivos por vez", e o limite escrito junto dos formatos aceitos no ARQ 01.01. A tarefa de tela espera esse frame.
+- **Decisão (UX/UI, `DEC-079` q1, 2026-12-09):** como recomendado abaixo: um frame no padrão do ARQ 01.12 (Alert), que mantém os 10 primeiros e informa "Você pode enviar até 10 arquivos por vez", e o limite escrito junto dos formatos aceitos no ARQ 01.01. O frame é o **ARQ 01.34**, e o texto do ARQ 01.01 é "Você pode escolher até 10 arquivos de uma vez" (FR-002 e FR-003, cenário 10 da História 1; `e6cdbd7f`).
 
 - **Tipo:** tela (UX/UI).
 - **Contexto:** o FR-003 deixa o limite ao plano, que fixa 10 arquivos por envio ([pesquisa, R11](research.md#r11-vários-arquivos-e-falha-parcial-fr-003)). O seletor de documentos não deixa limitar a quantidade, e os frames ARQ 01.01 a 01.16 não mostram o que acontece ao escolher 11 ou mais.
 - **Pergunta:** o que a etapa Arquivo mostra quando a pessoa escolhe mais de 10 arquivos?
 - **Recomendação:** um frame no padrão do ARQ 01.12 (Alert), que mantém os 10 primeiros e informa "Você pode enviar até 10 arquivos por vez", e o limite escrito junto dos formatos aceitos no ARQ 01.01.
 - **Motivo:** reaproveita o padrão de erro por arquivo que a UX/UI já desenhou e evita recusar a seleção inteira.
-- **Até o frame:** a tarefa de tela do limite espera o frame. Só o seletor de imagens limita a seleção a 10 (`selectionLimit`, comportamento nativo do seletor). O aplicativo não corta em silêncio a seleção do seletor de documentos, que não permite limitar a quantidade.
+- **Com o frame:** o seletor de imagens limita a seleção às vagas que restam (`selectionLimit`); a seleção do seletor de documentos, que não permite limitar a quantidade, é cortada nos 10 primeiros, com o aviso do ARQ 01.34 (T044 e M6).
 
 ### D4 — Rascunho do envio sem o mecanismo da TASK-ORG-064 — decidida (`DEC-079` q2)
 
-- **Decisão (PO, `DEC-079` q2, 2026-12-09, com a concordância do Tech Lead):** como recomendado abaixo. A SPEC-001 entrega "Cancelar" sem pop-up e sem rascunho; o ARQ 01.18 e o cenário 3 da História 3 saem dela até existir o mecanismo de rascunho, com o parecer do Jurídico. O FR-014 fica só com "Cancelar volta sem pop-up".
+- **Decisão (PO, `DEC-079` q2, 2026-12-09, com a concordância do Tech Lead):** como recomendado abaixo. A SPEC-001 entrega "Cancelar" sem pop-up e sem rascunho; o "Continuar de onde parou?" (ARQ 01.18, hoje ARQ 14.01, da SPEC-014) e o cenário 3 da História 3 saem dela até existir o mecanismo de rascunho, com o parecer do Jurídico. O FR-014 fica só com "Cancelar volta sem pop-up", e a PO deu a ele o cenário 11 da História 1 (`66acb98c`).
 
 > **`DEC-079` q3 (UX/UI, 2026-12-09), que corrige a `DEC-065` q1:** até a SPEC-040, a tela de resultado (ARQ 01.19 a 01.22) mostra a situação enquanto está aberta, e o texto do ARQ 01.19 diz que o arquivo aparece em "Ver arquivos" quando for liberado. A busca continua devolvendo só os liberados (`DEC-011` q1), sem rota nova.
 
 - **Tipo:** escopo (PO).
-- **Contexto:** o FR-014 e o cenário 3 da História 3 pedem que "Cancelar" guarde o rascunho no aparelho e que o envio pergunte "Continuar de onde parou?" (ARQ 01.18). O aplicativo não tem mecanismo de rascunho: ele é da TASK-ORG-064, ainda sem responsável, e a cópia do arquivo no aparelho depende do Jurídico (premissa da spec; `PENDENTE` J1). A própria spec diz que "só usa o rascunho quando ele existir".
+- **Contexto:** o FR-014 e o cenário 3 da História 3 pedem que "Cancelar" guarde o rascunho no aparelho e que o envio pergunte "Continuar de onde parou?" (ARQ 01.18, hoje ARQ 14.01, da SPEC-014). O aplicativo não tem mecanismo de rascunho: ele é da TASK-ORG-064, ainda sem responsável, e a cópia do arquivo no aparelho depende do Jurídico (premissa da spec; `PENDENTE` J1). A própria spec diz que "só usa o rascunho quando ele existir".
 - **Pergunta:** a SPEC-001 entrega "Cancelar" sem pop-up e sem rascunho, e o "Continuar de onde parou?" sai dela até o mecanismo existir?
-- **Recomendação:** sim. O FR-014 fica só com "Cancelar volta sem pop-up"; o ARQ 01.18 e o cenário 3 da História 3 passam para a entrega do mecanismo de rascunho (TASK-ORG-064 ou a spec que a substituir), com o parecer do Jurídico.
+- **Recomendação:** sim. O FR-014 fica só com "Cancelar volta sem pop-up"; o "Continuar de onde parou?" e o cenário 3 da História 3 passam para a entrega do mecanismo de rascunho (TASK-ORG-064 ou a spec que a substituir), com o parecer do Jurídico.
 - **Motivo:** critério que depende de outra tarefa é dependência, e não critério (AGENTS.md); manter o cenário travaria a homologação da 001 por uma tarefa que nem começou.
 
 ## Decisões do modo direto
@@ -150,9 +150,9 @@ Decisões técnicas de mão dupla tomadas no `/speckit-tasks` e no `/speckit-ana
 
 ### M2 — Rótulo do cenário novo das URLs em lote
 
-- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** no `tasks.md`, o FR e o cenário novos das URLs de leitura em lote (`getFileReadUrls`, `DEC-025` q2 e `DEC-065` q5), com a regra da foto de perfil de outra pessoa (D2), ficam sob a História 5 (US5), com o FR provisório **FR-022** (o FR-021 sai com a História 6 e não é reaproveitado).
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** no `tasks.md`, o FR e o cenário novos das URLs de leitura em lote (`getFileReadUrls`, `DEC-025` q2 e `DEC-065` q5), com a regra da foto de perfil de outra pessoa (D2), ficam sob a História 5 (US5), com o **FR-022** (o FR-021 sai com a História 6 e não é reaproveitado). A PO confirmou os dois no `spec.md` (`66acb98c`): **FR-022** e **cenário 3 da História 5** (US5-c3).
 - **Motivo:** a História 5 já reúne os dados de apoio às listas (P3); o lote não muda o envio nem a pré-visualização.
-- **Como desfazer:** se a PO puser o cenário numa história própria ou mudar o número do FR, só os rótulos das tarefas da Fase 7 mudam.
+- **Como desfazer:** se a PO mudar o cenário de história ou o número do FR, só os rótulos das tarefas da Fase 7 mudam.
 
 ### M3 — Consumidor `arquivos` no `users-api` sem a SPEC-009
 
@@ -166,15 +166,26 @@ Decisões técnicas de mão dupla tomadas no `/speckit-tasks` e no `/speckit-ana
 - **Motivo:** o Jest não executa a WebView nem o PDF.js; a renderização só se confere no aparelho.
 - **Como desfazer:** trocar a verificação manual por um teste de ponta a ponta quando o projeto tiver Maestro ou Detox.
 
-### M5 — "Cancelar" (FR-014) sem cenário de aceite
+### M5 — "Cancelar" (FR-014) com teste próprio — cumprida pelo cenário 11 da História 1
 
-- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** com o cenário 3 da História 3 fora (`DEC-079` q2), o FR-014 ("Cancelar volta sem pop-up") continua com teste próprio no `tasks.md`, na História 3, e a PO recebe a recomendação de dar a ele um cenário.
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** com o cenário 3 da História 3 fora (`DEC-079` q2), o FR-014 ("Cancelar volta sem pop-up") continua com teste próprio no `tasks.md`, e a PO recebe a recomendação de dar a ele um cenário.
+- **Situação:** a PO criou o cenário 11 da História 1 (`66acb98c`). O teste e a implementação de "Cancelar" passaram da Fase 5 (História 3) para a Fase 3 (História 1), em T032 e T042.
 - **Motivo:** o requisito continua valendo e é barato de testar; sem teste, a homologação não teria como conferi-lo.
-- **Como desfazer:** retirar o teste se a PO tirar o FR-014.
+- **Como desfazer:** retirar o teste se a PO tirar o FR-014 e o cenário 11 da História 1.
+
+### M6 — Limite de 10 contado sobre o envio inteiro
+
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** o limite de 10 (FR-003, cenário 10 da História 1, ARQ 01.34) vale para o total de arquivos do envio, na ordem de escolha. Quando uma seleção, sozinha ou somada aos arquivos já escolhidos, passa de 10, o modelo do envio mantém os 10 primeiros e mostra o aviso do ARQ 01.34; o seletor de imagens recebe `selectionLimit` igual às vagas que restam. Se a etapa Arquivo não deixar acrescentar arquivos a uma seleção já feita (ARQ 01.02), vale só a seleção única.
+- **Motivo:** o servidor recebe um `createFile` por arquivo e não conhece o lote; o limite é do aplicativo (research R11), e contar sobre o total evita que duas seleções seguidas passem de 10.
+- **Como desfazer:** contar só a última seleção em `file-upload-model.js` e voltar o `selectionLimit` a 10.
 
 ### Nota — frame do aviso de limite (D3)
 
-A tarefa de tela do aviso de limite fica bloqueada até o frame da UX/UI (`DEC-079` q1). Enquanto isso, o modelo do envio já limita a 10 itens, com teste, e o seletor de imagens usa `selectionLimit`. Se o frame não chegar até o fim da implementação, a tarefa segue a regra dos cenários travados há mais de 3 dias úteis (AGENTS.md, Spec-Driven Development, regra 9).
+O frame chegou: é o ARQ 01.34 (`e6cdbd7f`). A T044 deixou de estar bloqueada.
+
+### Conflito com a SPEC-014
+
+A SPEC-014 (branch `feat/SPEC-014-rascunho-de-formularios`, sem merge) entrega o mecanismo de rascunho e diz que cada módulo liga o rascunho ao próprio formulário "nas specs que substituem" as Tasks visuais, entre elas a TASK-ARQ-009, que esta spec substitui. Esta spec, pela `DEC-079` q2, não liga o rascunho ao envio, e o `spec.md` diz que o rascunho e o ARQ 14.01 "voltam com a SPEC-014". Nenhuma das duas fica com a ligação do rascunho ao envio de arquivo. É escopo, da PO: o rascunho de DEC está no relatório do `/speckit-analyze` de 2026-12-10, com a recomendação de uma spec de continuação da 001 depois do merge da SPEC-014 e do parecer do Jurídico. Nenhuma tarefa desta spec muda.
 
 ## Resultado do `/speckit-analyze`
 
@@ -267,7 +278,7 @@ apps/mobile/
 3. Validadores de documento e de áudio e a medição de 25 MB.
 4. Nome de quem enviou, `getFileUploaderOptions` e `getFileReadUrls` (História 5 e DEC-025).
 5. Aplicativo: prova do PDF na WebView e do envio com progresso; depois as telas, pelos frames, com a conferência com o Figma.
-6. A tela do aviso de limite, depois do frame da UX/UI (D3, `DEC-079` q1). A D1 e a D2 não esperam mais nada: as revisões do ADR-015 e do ADR-049 já estão na `dev`; dentro do passo 2, o envio de `propertyPhoto` pelo aplicativo vem antes ou junto da obrigatoriedade de `name` (D1).
+6. A D1 e a D2 não esperam mais nada: as revisões do ADR-015 e do ADR-049 já estão na `dev`; dentro do passo 2, o envio de `propertyPhoto` pelo aplicativo vem antes ou junto da obrigatoriedade de `name` (D1).
 
 ## Para a SPEC-002
 

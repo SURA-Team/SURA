@@ -38,7 +38,8 @@ Os testes de contrato do `files-api` conferem cada operação nova e alterada co
 | 8 | Falha e nova tentativa (História 3) | No mock do app, ligue a falha no meio do envio; ou derrube a rede durante o `PUT` | ARQ 01.15 com o arquivo e o nome mantidos; "Tentar de novo" reusa o `fileId` (confira no log do `files-api` que não houve novo `createFile`) |
 | 9 | URL vencida | `FILES_UPLOAD_URL_TTL_SECONDS=5`, falhe o envio e espere | A nova tentativa chama `renewFileUploadUrl`; depois da verificação, a mesma chamada responde 409 `FILE_UPLOAD_CLOSED` |
 | 10 | Vários arquivos (FR-003) | Escolha 3 arquivos, um deles com tipo não aceito | ARQ 01.12; os outros dois seguem, cada um com andamento e resultado (ARQ 01.14 e 01.22) |
-| 10a | Limite de 10 (`DEC-079` q1) | Escolha 12 documentos | Ficam os 10 primeiros, com o aviso "Você pode enviar até 10 arquivos por vez", no frame novo da UX/UI |
+| 10a | Limite de 10 (`DEC-079` q1) | Escolha 12 documentos | Ficam os 10 primeiros, com o aviso "Você pode enviar até 10 arquivos por vez" (ARQ 01.34); a etapa Arquivo mostra "Você pode escolher até 10 arquivos de uma vez" (ARQ 01.01) |
+| 10b | "Cancelar" (FR-014) | Em cada etapa, toque em "Cancelar" e reabra o envio | Volta sem pop-up; ao reabrir, o envio começa vazio, sem "Continuar de onde parou?" (ARQ 14.01, da SPEC-014) |
 | 11 | Pré-visualização (História 4) | Abra uma imagem, um PDF, um XLSX, um arquivo em verificação, um inexistente | ARQ 01.23, 01.24, 01.25, 01.27 e 01.30; sem ação de baixar |
 | 12 | Acesso expirado (FR-016) | Mock com acesso de 10 s | Ao vencer, o conteúdo some e aparece ARQ 01.29 |
 | 13 | Quem enviou (História 5) | Arquivos de dois usuários; `GET /files/uploaders` | Nomes no "Enviado por" e no filtro; com o mock de Usuários parado, a lista e o detalhe continuam, sem o nome |
@@ -47,4 +48,4 @@ Os testes de contrato do `files-api` conferem cada operação nova e alterada co
 | 16 | Sem permissão de envio (FR-013) | Usuário sem `files.files.create` | ARQ 01.17; a API responde 403 |
 | 17 | Tempo de validação de 25 MB | Teste de integração com PDF, XLSX e áudio de 25 MB | Tempo registrado na descrição do PR (critério de revisão do ADR-023) |
 
-A conferência das telas contra os frames ARQ 01.01 a 01.33, tela por tela, vai na descrição do PR (AGENTS.md, Spec-Driven Development, regra 8).
+A conferência das telas contra os frames ARQ 01.01 a 01.34 (sem o ARQ 01.18) e o trecho do ARQ 14.01 que cabe a esta spec, tela por tela, vai na descrição do PR (AGENTS.md, Spec-Driven Development, regra 8).

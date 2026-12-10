@@ -87,13 +87,13 @@ A quarentena ganha um validador por família de tipo, atrás de uma porta única
 
 - **Decisão:** até **10 arquivos por envio**. Cada arquivo tem o próprio registro, a própria URL e a própria confirmação; não há operação em lote no servidor. O aplicativo envia um arquivo por vez, na ordem da seleção, e mostra o andamento de cada um (ARQ 01.14). A falha de um não interrompe os seguintes nem desfaz os já enviados (ARQ 01.16). "Tentar de novo" repete só os que falharam, com o mesmo `fileId` (R2). O resultado de cada um vem do acompanhamento de R8 (ARQ 01.22).
 - **Motivo:** um por vez mantém o uso da rede previsível no celular e a barra de cada arquivo fiel; 10 cobre o envio de um conjunto de documentos sem deixar a tela de andamento longa.
-- **Aviso de limite:** os frames não mostram o que acontece ao escolher mais de 10. Decidido pela UX/UI na `DEC-079` q1: Alert no padrão do ARQ 01.12, que mantém os 10 primeiros. Até o frame, só o seletor de imagens limita a seleção (`selectionLimit` do `expo-image-picker`, comportamento nativo); a seleção do seletor de documentos não é cortada em silêncio, e a tarefa de tela do limite espera o frame.
+- **Aviso de limite:** os frames não mostram o que acontece ao escolher mais de 10. Decidido pela UX/UI na `DEC-079` q1: Alert no padrão do ARQ 01.12, que mantém os 10 primeiros, desenhado no ARQ 01.34. O seletor de imagens limita a seleção às vagas que restam (`selectionLimit` do `expo-image-picker`); a seleção do seletor de documentos é cortada nos 10 primeiros, com o aviso do ARQ 01.34, e o limite conta o envio inteiro ([plano, M6](plan.md#m6--limite-de-10-contado-sobre-o-envio-inteiro)).
 - **Escolha de documentos:** `expo-document-picker` (dependência nova do Expo SDK 58), com vários arquivos e os tipos da política. Imagens continuam pelo `expo-image-picker`.
 
 ## R12. Rascunho do envio e "Cancelar" (FR-014) — decidida (`DEC-079` q2)
 
 - **Situação:** o aplicativo não tem mecanismo de rascunho. Ele é da TASK-ORG-064, ainda sem responsável, e a cópia do arquivo no aparelho depende do Jurídico (premissa da spec, L250; J1). A spec diz que "só usa o rascunho quando ele existir".
-- **Decisão (`DEC-079` q2, PO, 2026-12-09):** esta spec entrega "Cancelar" sem pop-up e sem rascunho; o "Continuar de onde parou?" (ARQ 01.18) e o cenário 3 da História 3 saem da 001 e entram com o mecanismo de rascunho. Critério que depende de outra tarefa é dependência, e não critério (AGENTS.md).
+- **Decisão (`DEC-079` q2, PO, 2026-12-09):** esta spec entrega "Cancelar" sem pop-up e sem rascunho; o "Continuar de onde parou?" (ARQ 01.18, hoje ARQ 14.01, da SPEC-014) e o cenário 3 da História 3 saem da 001 e entram com o mecanismo de rascunho. Critério que depende de outra tarefa é dependência, e não critério (AGENTS.md).
 
 ## R13. Progresso do envio (FR-008)
 
