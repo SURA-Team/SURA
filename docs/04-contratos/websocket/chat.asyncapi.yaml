@@ -2,15 +2,15 @@
 #
 # Nome: Contrato WebSocket — Chat
 # Status: aprovado
-# atualizado_em: 2026-12-02
-# Tasks: SPEC-024
-# Origem da alteração: SPEC-024 — Envio e recebimento de mensagens em tempo real: primeira versão do contrato WebSocket do Serviço de Chat, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), a seção 5.5 do HLD geral, o ADR-012 e o ADR-043.
+# atualizado_em: 2026-12-10
+# Tasks: SPEC-024, SPEC-027
+# Origem da alteração: SPEC-027 — Indicadores de presença: assinatura de presença enviada pelo aparelho (`presence.subscribe`), evento `presence.updated` filtrado por quem recebe (ADR-050) e fechamento da conexão no segundo plano, conforme o plano da spec (`specs/027-indicadores-de-presenca/plan.md`). Só acréscimos. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: primeira versão do contrato WebSocket do Serviço de Chat, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), a seção 5.5 do HLD geral, o ADR-012 e o ADR-043.
 
 asyncapi: 3.0.0
 
 info:
   title: SURA — Chat em tempo real
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Contrato da conexão WebSocket do Serviço de Chat do SURA — Sistema Unificado Rede
     Andrade, pela qual o aparelho recebe as mensagens novas sem atualizar a tela.
@@ -24,8 +24,9 @@ info:
     envia ao aparelho, e `receive`, o que o aparelho envia ao servidor.
 
     **Envio pelo REST, recebimento pelo WebSocket.** O aparelho envia mensagens pela
-    operação REST `sendMessage`. A conexão WebSocket só leva eventos do servidor ao
-    aparelho, além do `ping` (ADR-043, item 1).
+    operação REST `sendMessage`. A conexão WebSocket leva os eventos do servidor ao
+    aparelho; do aparelho ao servidor, só o `ping` (ADR-043, item 1) e a assinatura de
+    presença (SPEC-027).
 
     **Autenticação da conexão.** O aparelho pede um ticket com a operação REST
     `createRealtimeTicket`, autenticada pelo access token (ADR-005), e abre a conexão no
@@ -67,6 +68,30 @@ info:
     aleatória de 1, 2, 4, 8, 16 e no máximo 30 segundos, e recupera as mensagens como
     acima. Com `userInactivated`, não reconecta.
 
+    **Segundo plano (SPEC-027).** Quando o aplicativo vai para o segundo plano, o aparelho
+    fecha a conexão (código 1000) e não tenta reconectar; ao voltar ao primeiro plano,
+    reconecta com ticket novo e recupera as mensagens como acima. Com o aplicativo no
+    segundo plano, o colaborador aparece como ausente.
+
+    **Presença (SPEC-027).** O aparelho assina a presença dos colegas que a tela mostra com
+    `presence.subscribe`, com até 100 identificadores. Cada assinatura substitui a
+    anterior, e a lista vazia cancela. A assinatura vale só para a conexão em que foi
+    feita: a cada conexão nova, o aparelho assina de novo. O servidor responde com um
+    `presence.updated` com o estado atual de cada identificador assinado e, depois, envia
+    `presence.updated` só quando o estado de um deles muda para aquela conexão:
+      - `online`: o colega tem ao menos um aparelho conectado ao Chat;
+      - `away`: o colega está ativo e não tem aparelho conectado;
+      - `hidden`: não há indicador. Vale para colaborador inativado ou desconhecido,
+        para quem tem perfil restrito quando quem recebe não tem
+        `chat.restrictedProfiles.contact` (ADR-050, item 2) e para a presença que o
+        servidor não conseguiu conferir.
+    O servidor aplica o filtro e não envia a presença a quem não pode vê-la. Ele não guarda
+    nem envia a última vez em que o colega esteve online (ADR-050, item 1): `occurredAt`
+    do evento é a hora do envio. Uma queda curta da conexão do colega não troca o estado
+    (carência de alguns segundos, no plano da spec); a mudança chega em até 1 minuto. Sem
+    a conexão, o aparelho não mostra presença. A assinatura inválida (mais de 100
+    identificadores ou formato errado) é ignorada, sem resposta.
+
     **Mensagens enviadas pelo aparelho sem conexão.** Ficam com o aparelho, marcadas como
     não enviadas, e são reenviadas pelo REST com o mesmo `clientMessageId` quando o
     colaborador toca em "tentar de novo"; o servidor grava cada `clientMessageId` uma vez
@@ -77,6 +102,7 @@ info:
       - Contrato OpenAPI de Chat: `docs/04-contratos/openapi/chat.openapi.yaml`
         (`sendMessage`, `listConversationMessages`, `markConversationRead` e
         `createRealtimeTicket`)
+      - ADR-050 — Presença, notificações e mensagens fixadas no Chat
       - Organização dos contratos: `docs/04-contratos/openapi/README.md`
   x-sura-adrs:
     - ADR-005 — Ciclo de vida dos tokens e sessões
@@ -85,6 +111,8 @@ info:
     - ADR-031 — Autenticação entre serviços e exposição das rotas internas
     - ADR-042 — Canais automáticos e participação nas conversas do Chat
     - ADR-043 — Conexão em tempo real do Chat
+    - ADR-045 — Perfil restrito e Solicitações no Chat
+    - ADR-050 — Presença, notificações e mensagens fixadas no Chat
   x-sura-pendencias:
     - >-
       PENDENTE: definir os hosts de desenvolvimento, homologação e produção, como no
@@ -139,6 +167,10 @@ channels:
         $ref: '#/components/messages/ping'
       pong:
         $ref: '#/components/messages/pong'
+      presenceSubscribe:
+        $ref: '#/components/messages/presenceSubscribe'
+      presenceUpdated:
+        $ref: '#/components/messages/presenceUpdated'
 
 operations:
   enviarMensagemNova:
@@ -196,6 +228,47 @@ operations:
         $ref: '#/channels/tempoReal'
       messages:
         - $ref: '#/channels/tempoReal/messages/pong'
+
+  receberAssinaturaDePresenca:
+    action: receive
+    channel:
+      $ref: '#/channels/tempoReal'
+    title: Assinatura de presença
+    summary: Diz de quais colegas o aparelho quer a presença nesta conexão.
+    description: |
+      Substitui a assinatura anterior da conexão. Até 100 identificadores, sem repetição;
+      a lista vazia cancela. Enviada quando a tela que mostra presença abre ou muda
+      (conversa 1 pra 1, busca de colegas, detalhe do grupo) e a cada conexão nova. Não
+      renova a sessão (ADR-005): o Serviço de Chat responde sem consultar a Auth API.
+      Inválida, é ignorada, sem resposta.
+    x-sura-status: APROVADO_NAO_IMPLEMENTADO
+    security:
+      - $ref: '#/components/securitySchemes/ticket'
+    messages:
+      - $ref: '#/channels/tempoReal/messages/presenceSubscribe'
+    reply:
+      channel:
+        $ref: '#/channels/tempoReal'
+      messages:
+        - $ref: '#/channels/tempoReal/messages/presenceUpdated'
+
+  enviarPresenca:
+    action: send
+    channel:
+      $ref: '#/channels/tempoReal'
+    title: Presença
+    summary: Estado atual dos colegas assinados e, depois, cada mudança.
+    description: |
+      Logo depois de `presence.subscribe`, com o estado de todos os identificadores
+      assinados; depois, só com os que mudaram para esta conexão. Filtrado por quem recebe
+      (ADR-050, item 2): a presença de quem tem perfil restrito só chega a quem tem
+      `chat.restrictedProfiles.contact`; para os demais, vem `hidden` e nenhuma mudança
+      depois. Sem "visto por último" (ADR-050, item 1).
+    x-sura-status: APROVADO_NAO_IMPLEMENTADO
+    security:
+      - $ref: '#/components/securitySchemes/ticket'
+    messages:
+      - $ref: '#/channels/tempoReal/messages/presenceUpdated'
 
 components:
   securitySchemes:
@@ -274,6 +347,37 @@ components:
             type: string
             enum: [pong]
 
+    presenceSubscribe:
+      name: presence.subscribe
+      title: Assinatura de presença
+      payload:
+        $ref: '#/components/schemas/PresenceSubscribeMessage'
+      examples:
+        - name: buscaDeColegas
+          payload:
+            action: presence.subscribe
+            userIds: [user-2, user-3, user-4]
+
+    presenceUpdated:
+      name: presence.updated
+      title: Presença
+      payload:
+        $ref: '#/components/schemas/PresenceUpdatedEvent'
+      examples:
+        - name: estadoInicial
+          payload:
+            type: presence.updated
+            eventId: 2d4f6a8c-1b3e-4c5d-8e7f-9a0b1c2d3e4f
+            occurredAt: '2026-12-10T12:00:00Z'
+            data:
+              presences:
+                - userId: user-2
+                  status: online
+                - userId: user-3
+                  status: away
+                - userId: user-4
+                  status: hidden
+
   schemas:
     EventEnvelope:
       type: object
@@ -336,3 +440,61 @@ components:
                     reconecta com ticket novo, se ainda não tiver aberto outra conexão.
                     `userInactivated`: o colaborador foi inativado (DEC-007 q2); o aparelho
                     não reconecta, e as operações REST respondem HTTP 401.
+
+    PresenceStatus:
+      type: string
+      enum: [online, away, hidden]
+      description: |
+        `online`: ao menos um aparelho do colega conectado ao Chat. `away`: colega ativo sem
+        aparelho conectado, inclusive com o aplicativo no segundo plano. `hidden`: sem
+        indicador (inativado, desconhecido, perfil restrito para quem não tem
+        `chat.restrictedProfiles.contact`, ou presença que o servidor não conseguiu
+        conferir).
+
+    PresenceSubscribeMessage:
+      type: object
+      required: [action, userIds]
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+          enum: [presence.subscribe]
+        userIds:
+          type: array
+          maxItems: 100
+          uniqueItems: true
+          description: Colegas cuja presença a tela mostra. Lista vazia cancela a assinatura.
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+
+    PresenceUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              type: string
+              enum: [presence.updated]
+            data:
+              type: object
+              required: [presences]
+              additionalProperties: false
+              properties:
+                presences:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    required: [userId, status]
+                    additionalProperties: false
+                    properties:
+                      userId:
+                        type: string
+                        minLength: 1
+                        maxLength: 64
+                      status:
+                        $ref: '#/components/schemas/PresenceStatus'
