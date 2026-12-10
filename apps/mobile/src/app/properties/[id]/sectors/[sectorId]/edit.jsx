@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
@@ -9,10 +9,11 @@ import Icon from "@/components/ui/Icon";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
-import { InfoNote, OfflineBanner } from "@/features/chat/components/ChatParts";
+import { OfflineBanner } from "@/features/chat/components/ChatParts";
 import useLeaveGuard from "@/features/links/use-leave-guard";
 import PropertyManagersList from "@/features/properties/components/PropertyManagersList";
 import PropertyManagersSheet from "@/features/properties/components/PropertyManagersSheet";
+import { SectorInfoNote } from "@/features/properties/components/PropertySectorParts";
 import PropertySectorStates from "@/features/properties/components/PropertySectorStates";
 import {
   PROPERTY_SECTOR_MANAGERS_LIMIT,
@@ -33,7 +34,6 @@ import usePropertySector, {
 import useAuth from "@/hooks/useAuth";
 import {
   getPropertySectorManagers,
-  isPropertySectorHistoryAvailable,
   listPropertySectorCollaborators,
   replacePropertySectorManagers,
 } from "@/services/property-sectors/property-sectors-service";
@@ -41,6 +41,9 @@ import { colors, fontVariants, typography } from "@/theme";
 
 // A busca traz 10 colaboradores por vez, como as outras listas (FR-012).
 const SEARCH_PAGE_SIZE = 10;
+// Página única, no máximo do contrato, de onde sai o cargo de quem já é
+// responsável (PROP 09.14 mostra "cargo · propriedade" em todas as pessoas).
+const JOB_TITLES_PAGE_SIZE = 100;
 
 // Textos dos frames PROP 09.14 a 09.29 e 09.48 (página SPEC 009 do Figma). O
 // nome do setor e o da propriedade vêm depois de "setor" e de "propriedade",
@@ -53,8 +56,6 @@ const MESSAGES = Object.freeze({
   offline: "Sem internet. Suas mudanças continuam aqui e podem ser salvas quando a internet voltar.",
   limit: `Já são ${PROPERTY_SECTOR_MANAGERS_LIMIT} responsáveis, o máximo. Retire alguém para adicionar outra pessoa.`,
   saved: "Responsáveis atualizados.",
-  savedWithHistory: "Responsáveis atualizados. A troca foi registrada no histórico.",
-  history: "As mudanças ficam no histórico do setor nesta propriedade.",
 });
 
 /** PROP 09.21: sair com alterações não salvas. */
@@ -99,15 +100,52 @@ const FORBIDDEN_DIALOG = Object.freeze({
   primaryAction: { label: "Entendi" },
 });
 
-/** Item da lista de responsáveis (`PropertyManagersList`) a partir do rascunho. */
-function toListItem(manager, propertyName) {
+/**
+ * Item da lista de responsáveis (`PropertyManagersList`) a partir do rascunho.
+ * Quem já era responsável vem do contrato sem o cargo (`PropertySectorManager`):
+ * o cargo sai da lista de colaboradores do setor, quando ela carregou.
+ */
+function toListItem(manager, propertyName, jobTitles) {
+  const jobTitleName = manager.jobTitleName ?? jobTitles[manager.userId];
+
   return {
     id: manager.userId,
     name: manager.name ?? undefined,
     primary: manager.primary,
-    jobTitleName: manager.jobTitleName ?? undefined,
-    linkPropertyName: manager.jobTitleName ? propertyName ?? undefined : undefined,
+    jobTitleName: jobTitleName ?? undefined,
+    linkPropertyName: jobTitleName ? propertyName ?? undefined : undefined,
   };
+}
+
+/**
+ * Cargo de cada colaborador do setor na propriedade, por id, numa página única
+ * de `listPropertyLinkedUsers` com `sectorId`. Sem a lista (falha ou sem
+ * `users.links.read`), as pessoas aparecem só com o nome.
+ */
+function useSectorJobTitles(propertyId, sectorId, enabled) {
+  const [jobTitles, setJobTitles] = useState({});
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+
+    let isMounted = true;
+    listPropertySectorCollaborators(propertyId, sectorId, { page: 1, pageSize: JOB_TITLES_PAGE_SIZE })
+      .then((result) => {
+        if (!isMounted) return;
+        const byId = {};
+        for (const person of result.items) {
+          if (person.jobTitle?.name) byId[person.id] = person.jobTitle.name;
+        }
+        setJobTitles(byId);
+      })
+      .catch(() => {});
+
+    return () => {
+      isMounted = false;
+    };
+  }, [enabled, propertyId, sectorId]);
+
+  return jobTitles;
 }
 
 /**
@@ -120,9 +158,8 @@ function toListItem(manager, propertyName) {
  *
  * O aplicativo só avisa antes de salvar (limite de 5 e principal obrigatório);
  * o servidor confere tudo (constituição, princípio VIII). Salva, a tela volta ao
- * detalhe com o aviso do PROP 09.23. As frases sobre o histórico só aparecem
- * enquanto o histórico existe só no mock: no modo API, ele é da SPEC-012
- * (DEC-020), e a troca fica só na auditoria.
+ * detalhe com o aviso do PROP 09.23. A edição não fala em histórico, como os
+ * frames PROP 09.14 a 09.23: o histórico é da SPEC-012 (DEC-020).
  */
 export default function EditPropertySectorScreen() {
   const { user } = useAuth();
@@ -150,7 +187,7 @@ export default function EditPropertySectorScreen() {
   const problem = findSectorManagersProblem(current);
   const sectorName = data?.sector.name;
   const referenceName = data?.reference?.manager?.name;
-  const withHistory = isPropertySectorHistoryAvailable();
+  const jobTitles = useSectorJobTitles(propertyId, sectorId, loadState === "ready");
 
   const detailRoute = propertySectorRoute(propertyId, sectorId, propertyName);
   const { leave, requestLeave } = useLeaveGuard({
@@ -227,11 +264,7 @@ export default function EditPropertySectorScreen() {
       );
 
       setDraftState(null);
-      setPropertySectorNotice(
-        propertyId,
-        sectorId,
-        withHistory ? MESSAGES.savedWithHistory : MESSAGES.saved,
-      );
+      setPropertySectorNotice(propertyId, sectorId, MESSAGES.saved);
       leave();
     } catch (error) {
       if (error?.status === 404) {
@@ -287,7 +320,7 @@ export default function EditPropertySectorScreen() {
       ? `${collaboratorsCount} ${collaboratorsCount === 1 ? "colaborador" : "colaboradores"}`
       : null;
   const summary = [propertyLabel, collaboratorsLabel].filter(Boolean).join(" • ");
-  const listItems = current.map((manager) => toListItem(manager, propertyName));
+  const listItems = current.map((manager) => toListItem(manager, propertyName, jobTitles));
   const canAdd = canAddSectorManager(current);
   const primaryMissing = isDirty && problem === SECTOR_MANAGERS_PROBLEMS.PRIMARY_REQUIRED;
   const saveDisabled =
@@ -296,7 +329,7 @@ export default function EditPropertySectorScreen() {
   function renderEmpty() {
     // Sem responsável específico, vale o da propriedade (RN-ORG-46; PROP 09.19).
     return (
-      <InfoNote
+      <SectorInfoNote
         message={
           referenceName
             ? `Sem responsável próprio, quem responde é o responsável da propriedade (${referenceName}).`
@@ -323,6 +356,7 @@ export default function EditPropertySectorScreen() {
               : undefined
           }
           title="Editar responsáveis"
+          variant="frame"
         />
 
         {isRemoved ? (
@@ -408,7 +442,6 @@ export default function EditPropertySectorScreen() {
               {canAdd ? null : <Text style={styles.limit}>{MESSAGES.limit}</Text>}
             </Card>
 
-            {withHistory ? <Text style={styles.historyNote}>{MESSAGES.history}</Text> : null}
           </>
         )}
       </ScrollView>
@@ -459,6 +492,7 @@ export default function EditPropertySectorScreen() {
       ) : null}
 
       <AppModal
+        variant="frame"
         {...(dialog ?? {})}
         onRequestClose={() => setDialog(null)}
         visible={Boolean(dialog)}
@@ -475,7 +509,7 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    paddingTop: 11,
     gap: 16,
   },
   // Valores do PROP 09.14.
@@ -533,16 +567,10 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.semiBold,
     color: colors.brand.deep,
   },
-  historyNote: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    textAlign: "center",
-    color: colors.palette.grey[600],
-  },
   gap6: { gap: 6 },
   gap12: { gap: 12 },
   textButton: { alignSelf: "flex-start", paddingHorizontal: 0 },
-  button: { borderRadius: 12 },
+  button: { borderRadius: 12, borderWidth: 1.5 },
   // PROP 09.17: com 5, "Adicionar responsável" fica cinza, e o aviso em 13.
   addDisabled: { opacity: 1, borderColor: colors.palette.grey[200] },
   limit: {

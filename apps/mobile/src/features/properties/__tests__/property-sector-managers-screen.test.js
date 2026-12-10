@@ -158,7 +158,7 @@ afterEach(() => {
 
 describe("edição dos responsáveis do setor no modo API (PROP 09.14 a 09.29)", () => {
   it("mostra o título, o resumo, o contador e a orientação do PROP 09.14", async () => {
-    serve();
+    const collaborators = serve();
     await render();
 
     expect(texts()).toEqual(
@@ -172,6 +172,12 @@ describe("edição dos responsáveis do setor no modo API (PROP 09.14 a 09.29)",
         "Ana Souza",
       ]),
     );
+    // PROP 09.14: quem já é responsável também mostra "cargo · propriedade",
+    // que sai da lista de colaboradores do setor (o contrato não traz o cargo).
+    expect(collaborators).toHaveBeenCalledWith("property-1", "sector-1", { page: 1, pageSize: 100 });
+    expect(texts()).toContain("Analista · Sede Curitiba");
+    // A edição não fala em histórico (PROP 09.14 a 09.23).
+    expect(texts().some((text) => text.includes("histórico"))).toBe(false);
 
     act(() => renderer.unmount());
     jest.spyOn(propertySectorsService, "getPropertySector").mockResolvedValue({

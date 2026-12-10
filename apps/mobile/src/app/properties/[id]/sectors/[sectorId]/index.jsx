@@ -6,8 +6,9 @@ import Card from "@/components/ui/Card";
 import PageHeading from "@/components/ui/PageHeading";
 import PersonRow from "@/components/ui/PersonRow";
 import StatusBadge from "@/components/ui/StatusBadge";
-import { FloatingNotice, InfoNote, OfflineBanner, OptionRow } from "@/features/chat/components/ChatParts";
+import { OfflineBanner, OptionRow } from "@/features/chat/components/ChatParts";
 import { PrimaryManagerBadge } from "@/features/properties/components/PropertyManagersList";
+import { SectorInfoNote, SectorSavedNotice } from "@/features/properties/components/PropertySectorParts";
 import PropertySectorStates from "@/features/properties/components/PropertySectorStates";
 import {
   formatManagerName,
@@ -206,6 +207,7 @@ export default function PropertySectorScreen() {
               : undefined
           }
           title="Detalhes do setor"
+          variant="frame"
         />
 
         {loadState !== "ready" ? (
@@ -277,7 +279,7 @@ export default function PropertySectorScreen() {
               titleStyle={styles.sectionTitle}
             >
               {isPropertyInactive ? (
-                <InfoNote message="Sem responsável" />
+                <SectorInfoNote message="Sem responsável" />
               ) : managers.length > 0 ? (
                 managers.map((manager, index) => (
                   <Fragment key={manager.id}>
@@ -289,8 +291,8 @@ export default function PropertySectorScreen() {
                   </Fragment>
                 ))
               ) : (
-                <View style={styles.gap10}>
-                  <InfoNote message="Este setor não tem responsável próprio. Quem responde é o responsável da propriedade." />
+                <View style={styles.gap12}>
+                  <SectorInfoNote message="Este setor não tem responsável próprio. Quem responde é o responsável da propriedade." />
                   {referenceName ? (
                     <PersonRow
                       name={referenceName}
@@ -343,7 +345,7 @@ export default function PropertySectorScreen() {
           </>
         )}
       </ScrollView>
-      <FloatingNotice message={notice} onHide={hideNotice} />
+      <SectorSavedNotice message={notice} onHide={hideNotice} />
     </View>
   );
 }
@@ -356,12 +358,12 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    paddingTop: 11,
     gap: 16,
   },
   gap6: { gap: 6 },
   gap8: { gap: 8 },
-  gap10: { gap: 10 },
+  gap12: { gap: 12 },
   nameRow: {
     minHeight: 44,
     flexDirection: "row",

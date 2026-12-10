@@ -33,6 +33,7 @@ export default function PropertySectorStates({ loadState, onRetry, onBack, onHom
   if (loadState === "not-found") {
     return (
       <StateCard
+        variant="frame"
         action={{ label: "Voltar à propriedade", onPress: onBack }}
         description="O setor pode ter sido retirado do tipo desta propriedade."
         icon="search"
@@ -45,6 +46,7 @@ export default function PropertySectorStates({ loadState, onRetry, onBack, onHom
   if (loadState === "forbidden") {
     return (
       <StateCard
+        variant="frame"
         action={{ label: "Voltar ao início", onPress: onHome ?? onBack }}
         description="Peça acesso a um administrador para ver esta propriedade."
         icon="lock"
@@ -57,6 +59,7 @@ export default function PropertySectorStates({ loadState, onRetry, onBack, onHom
   if (loadState === "offline") {
     return (
       <StateCard
+        variant="frame"
         action={{ label: "Tentar novamente", onPress: onRetry }}
         description="Não foi possível conectar. Verifique sua internet e tente novamente."
         icon="alert"
@@ -69,6 +72,7 @@ export default function PropertySectorStates({ loadState, onRetry, onBack, onHom
   if (loadState === "unavailable") {
     return (
       <StateCard
+        variant="frame"
         action={{ label: "Tentar novamente", onPress: onRetry }}
         description="O serviço está indisponível no momento. Tente novamente em instantes."
         icon="alert"
@@ -80,6 +84,7 @@ export default function PropertySectorStates({ loadState, onRetry, onBack, onHom
 
   return (
     <StateCard
+      variant="frame"
       action={{ label: "Tentar novamente", onPress: onRetry }}
       description="Confira sua internet e tente novamente."
       icon="alert"

@@ -133,6 +133,7 @@ export default function PropertySectorCollaboratorsScreen() {
           onBack={leave}
           subtitle={[propertyName, propertyCity].filter(Boolean).join(" — ") || undefined}
           title={sectorName ? `Colaboradores do setor ${sectorName}` : "Colaboradores do setor"}
+          variant="frame"
         />
 
         {loadState !== "ready" ? (
@@ -173,20 +174,23 @@ export default function PropertySectorCollaboratorsScreen() {
               />
             ) : null}
 
-            <Text style={styles.footer}>
-              {formatCollaboratorsSummary(items.length, pagination.totalItems)}
-            </Text>
-            {hasMoreProperties(pagination.page, pagination.totalPages) ? (
-              <Button
-                buttonStyle={BUTTON_STYLES.OUTLINE}
-                label={formatLoadMoreLabel(pagination.page, pagination.totalItems)}
-                loading={isLoadingMore}
-                onPress={loadMore}
-                size={BUTTON_SIZES.MEDIUM}
-                style={styles.loadMore}
-                textStyle={styles.actionText}
-              />
-            ) : null}
+            {/* PROP 09.05: a contagem e "Mostrar mais 10" num bloco com 10 entre eles. */}
+            <View style={styles.more}>
+              <Text style={styles.footer}>
+                {formatCollaboratorsSummary(items.length, pagination.totalItems)}
+              </Text>
+              {hasMoreProperties(pagination.page, pagination.totalPages) ? (
+                <Button
+                  buttonStyle={BUTTON_STYLES.OUTLINE}
+                  label={formatLoadMoreLabel(pagination.page, pagination.totalItems)}
+                  loading={isLoadingMore}
+                  onPress={loadMore}
+                  size={BUTTON_SIZES.LARGE}
+                  style={styles.loadMore}
+                  textStyle={styles.actionText}
+                />
+              ) : null}
+            </View>
           </>
         )}
       </ScrollView>
@@ -202,7 +206,7 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    paddingTop: 11,
     gap: 16,
   },
   // PROP 09.05: uma moldura com as pessoas separadas por divisórias.
@@ -226,6 +230,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: colors.palette.grey[500],
   },
-  loadMore: { borderRadius: 8 },
-  actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+  more: { gap: 10 },
+  loadMore: { borderRadius: 12, borderWidth: 1.5 },
+  actionText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },
 });
