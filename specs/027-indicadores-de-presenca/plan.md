@@ -110,6 +110,10 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md). 
 
 - **Contagem "· N online" no resumo do grupo (CHAT 27.04).** `[NEEDS CLARIFICATION: tela e escopo, para a Bianca]`. O frame mostra "Grupo · 5 participantes · 3 online", que nenhum requisito pede (o FR-003 fala da presença por participante). Contar exige a presença de todos os participantes, e os grupos não têm limite de tamanho (SPEC-022); contar quem tem perfil restrito revelaria, por diferença, a presença escondida. Recomendação: tirar a contagem do frame. A tarefa do resumo está marcada "espera DEC". O rascunho da DEC está no relatório do planejamento.
 
+### Análise (`/speckit-analyze`, 2026-12-10)
+
+Brechas resolvidas no `tasks.md`: FR-004 sem teste explícito (T022), citação dos campos da conexão no data-model.md (T013), fechamento pelo registro sem chamar a presença (T027, agora sempre no `finally`), batimento logo depois da inativação (T022) e medição dos 95% do SC-001 e do p95 do estado inicial (T045). As brechas do `spec.md` ficaram numa lista para a Bianca, no relatório do planejamento.
+
 ## Estrutura do projeto
 
 ### Documentação (desta funcionalidade)
