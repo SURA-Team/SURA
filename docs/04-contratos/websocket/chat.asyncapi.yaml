@@ -2,9 +2,9 @@
 #
 # Nome: Contrato WebSocket — Chat
 # Status: aprovado
-# atualizado_em: 2026-12-02
-# Tasks: SPEC-024
-# Origem da alteração: SPEC-024 — Envio e recebimento de mensagens em tempo real: primeira versão do contrato WebSocket do Serviço de Chat, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), a seção 5.5 do HLD geral, o ADR-012 e o ADR-043.
+# atualizado_em: 2026-12-10
+# Tasks: SPEC-024, SPEC-028
+# Origem da alteração: SPEC-028 — Notificações e silenciar conversa: o evento `notificationState.updated`, enviado só às conexões do próprio colaborador quando ele lê, silencia ou tira o silêncio de uma conversa, com o contador da conversa, o silêncio e o total de não lidas (T2 e T12 do mapa de contrato do Chat), conforme o plano da spec (`specs/028-notificacoes/plan.md`). Só acréscimo. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: primeira versão do contrato WebSocket do Serviço de Chat, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), a seção 5.5 do HLD geral, o ADR-012 e o ADR-043.
 
 asyncapi: 3.0.0
 
@@ -135,6 +135,8 @@ channels:
         $ref: '#/components/messages/messageCreated'
       connectionClosing:
         $ref: '#/components/messages/connectionClosing'
+      notificationStateUpdated:
+        $ref: '#/components/messages/notificationStateUpdated'
       ping:
         $ref: '#/components/messages/ping'
       pong:
@@ -175,6 +177,29 @@ operations:
       - $ref: '#/components/securitySchemes/ticket'
     messages:
       - $ref: '#/channels/tempoReal/messages/connectionClosing'
+
+  avisarEstadoDeNotificacao:
+    action: send
+    channel:
+      $ref: '#/channels/tempoReal'
+    title: Contador e silêncio de uma conversa
+    summary: Avisa os aparelhos do próprio colaborador que o contador ou o silêncio de uma conversa mudou.
+    description: |
+      Enviado só às conexões abertas do colaborador que agiu, inclusive à de onde veio o
+      pedido, depois que `markConversationRead` avança a marca de leitura e depois de
+      `muteConversation` e `unmuteConversation` (SPEC-028, FR-008, história de usuário 3,
+      cenário 7). Nunca vai a outros participantes.
+
+      A mensagem nova não gera este evento: o aparelho soma 1 ao contador da conversa ao
+      receber `message.created` de outro autor, fora da conversa aberta, e ao total
+      quando a conversa não está silenciada. O valor do servidor (`listConversations` e
+      `getChatUnreadSummary`) vale ao reconectar e ao voltar ao primeiro plano, como em
+      "Mensagens não entregues".
+    x-sura-status: APROVADO_NAO_IMPLEMENTADO
+    security:
+      - $ref: '#/components/securitySchemes/ticket'
+    messages:
+      - $ref: '#/channels/tempoReal/messages/notificationStateUpdated'
 
   receberPing:
     action: receive
@@ -245,6 +270,26 @@ components:
             occurredAt: '2026-12-02T12:15:00Z'
             data:
               reason: expired
+
+    notificationStateUpdated:
+      name: notificationState.updated
+      title: Contador e silêncio de uma conversa
+      payload:
+        $ref: '#/components/schemas/NotificationStateUpdatedEvent'
+      examples:
+        - name: conversaSilenciada
+          payload:
+            type: notificationState.updated
+            eventId: 1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f
+            occurredAt: '2026-12-10T13:31:00Z'
+            data:
+              conversationId: conv-2
+              unreadCount: 2
+              lastReadSeq: 40
+              mute:
+                duration: eightHours
+                until: '2026-12-10T21:31:00Z'
+              unreadTotal: 1
 
     ping:
       name: ping
@@ -336,3 +381,39 @@ components:
                     reconecta com ticket novo, se ainda não tiver aberto outra conexão.
                     `userInactivated`: o colaborador foi inativado (DEC-007 q2); o aparelho
                     não reconecta, e as operações REST respondem HTTP 401.
+
+    NotificationStateUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              type: string
+              enum: [notificationState.updated]
+            data:
+              type: object
+              required: [conversationId, unreadCount, lastReadSeq, unreadTotal]
+              additionalProperties: false
+              properties:
+                conversationId:
+                  type: string
+                unreadCount:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: Como `unreadCount` em `ConversationSummary`.
+                lastReadSeq:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: Último `seq` que o colaborador viu na conversa.
+                mute:
+                  description: Silêncio vigente; ausente quando a conversa não está silenciada.
+                  allOf:
+                    - $ref: '../openapi/chat.openapi.yaml#/components/schemas/ConversationMute'
+                unreadTotal:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: Como `unreadTotal` em `getChatUnreadSummary`.
