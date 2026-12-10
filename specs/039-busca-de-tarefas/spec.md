@@ -24,15 +24,24 @@
 - [Discovery de busca global entre módulos](../../docs/01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md): a busca entre módulos é outro assunto. Esta spec trata só da busca dentro do Gerenciamento de Tarefas.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md): 56,3% relatam perda de informação e 33,3% apontam falta de histórico.
 
+## Dependências entre specs
+
+Dependências declaradas neste `spec.md` com specs que ainda não têm merge na `dev`:
+
+- SPEC-033 — Busca no histórico: as regras de texto da busca (pelo menos 2 caracteres, sem diferenciar maiúsculas, minúsculas e acentos) (confirmar na trilha de specs).
+- SPEC-035 — Criar e atribuir tarefa: o modelo da tarefa e quem vê cada uma (confirmar na trilha de specs).
+- SPEC-036 — Minhas tarefas: os blocos (Lembrete, Recebida e Enviada), o que conta como atrasada, a tarefa devolvida e o detalhe da tarefa aberto pelo resultado (confirmar na trilha de specs).
+- SPEC-038 — Painel da equipe: o que o gestor vê das tarefas da equipe, só para leitura, usado no filtro "Minhas / Equipe" (confirmar na trilha de specs).
+
 ## Telas e frames do Figma
 
 Frames da página SPEC 039 — BUSCA E FILTROS DE TAREFAS, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2975-4602)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais.
 
-| Tela | Frames | Estados que se aplicam |
-| --- | --- | --- |
-| Busca | [TAR 39.01 · Inicial](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-4590), [TAR 39.02 · Inicial do gestor (Minhas / Equipe)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-4672), [TAR 39.03 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-4745), [TAR 39.04 · Resultados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-4834), [TAR 39.05 · Nenhuma tarefa encontrada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-4972), [TAR 39.06 · Digite pelo menos 2 letras](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5051) | Inicial, carregamento, preenchido, vazio, erro de validação (menos de 2 caracteres) |
-| Filtros | [TAR 39.07 · Filtros — Status, responsável e prazo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5121), [TAR 39.08 · Filtro de responsável — Escolher pessoa](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5248), [TAR 39.09 · Só filtros, sem texto](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5342), [TAR 39.10 · Equipe (visão do gestor)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5443) | Preenchido, filtros ativos, busca sem texto, visão do gestor |
-| Erro e sem conexão | [TAR 39.11 · Erro](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5554), [TAR 39.12 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5636) | Erro, offline |
+| Tela | Frames | Estados que se aplicam | Depende de |
+| --- | --- | --- | --- |
+| Busca | [TAR 39.01 · Inicial](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-4590), [TAR 39.02 · Inicial do gestor (Minhas / Equipe)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-4672), [TAR 39.03 · Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-4745), [TAR 39.04 · Resultados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-4834), [TAR 39.05 · Nenhuma tarefa encontrada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-4972), [TAR 39.06 · Digite pelo menos 2 letras](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5051) | Inicial, carregamento, preenchido, vazio, erro de validação (menos de 2 caracteres) | SPEC-033, SPEC-035, SPEC-036, SPEC-038 (confirmar na trilha) |
+| Filtros | [TAR 39.07 · Filtros — Status, responsável e prazo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5121), [TAR 39.08 · Filtro de responsável — Escolher pessoa](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5248), [TAR 39.09 · Só filtros, sem texto](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5342), [TAR 39.10 · Equipe (visão do gestor)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5443) | Preenchido, filtros ativos, busca sem texto, visão do gestor | SPEC-035, SPEC-036, SPEC-038 (confirmar na trilha) |
+| Erro e sem conexão | [TAR 39.11 · Erro](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5554), [TAR 39.12 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2990-5636) | Erro, offline | — |
 
 Componentes do Design System: Avatar (pessoas) e Button. Componentes do módulo, na seção "COMPONENTES — TAREFAS" da página SPEC 035: `Tarefas / Item de tarefa`, `Tarefas / Selo de status`, `Tarefas / Card indicador`, `Tarefas / Pessoa da equipe` e `Tarefas / Aviso flutuante`. Do Chat: `Chat / Navbar Top` e os ícones Phosphor.
 
