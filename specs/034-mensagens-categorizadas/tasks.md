@@ -11,7 +11,7 @@ description: "Lista de tarefas da SPEC-034 — Mensagens fixadas, favoritas e ca
 
 **Pré-requisitos**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/README.md](contracts/README.md), o [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml) e o [Contrato WebSocket do Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml).
 
-**Testes**: cada cenário de aceite do spec.md tem ao menos uma tarefa de teste automatizado, indicada entre parênteses (por exemplo, "cenário 2.3"), e os casos de borda também. O SC-003 tem verificação manual medida (T074), com o resultado na descrição do PR.
+**Testes**: cada cenário de aceite do spec.md tem ao menos uma tarefa de teste automatizado, indicada entre parênteses (por exemplo, "cenário 2.3"), e os casos de borda também. O SC-003 tem verificação manual medida (T075), com o resultado na descrição do PR.
 
 **Organização**: as tarefas são agrupadas por história de usuário (US1 a US3), na ordem de prioridade da spec. As três são independentes depois da Base.
 
@@ -94,10 +94,10 @@ description: "Lista de tarefas da SPEC-034 — Mensagens fixadas, favoritas e ca
 ### Implementação da história de usuário 1
 
 - [ ] T023 [US1] Implementar `can_pin_messages`, `PinRefusal` e `pin_refusal` e o campo `can_pin_messages` em `ConversationViewer` e `build_viewer`, pela regra literal da T21 ([pesquisa, R2](research.md#r2-quem-fixa-e-o-que-é-recusado)), em services/chat-api/src/chat_api/domain/conversation.py
-- [ ] T024 [US1] **Espera a D-034-1.** Se a resposta for sim, acrescentar o dono do canal manual (`role = owner`) a `can_pin_messages`, com o caso no teste T016; se for não, a tarefa sai da lista, em services/chat-api/src/chat_api/domain/conversation.py
+- [ ] T024 [US1] **Espera a D-034-1.** Se a resposta for sim, acrescentar o dono do canal manual (`role = owner`) a `can_pin_messages`, com o caso no teste T016; a regra toca permissões, então o código só recebe merge depois do ADR que registrar a decisão (AGENTS.md, "Como agir", item 2). Se for não, a tarefa sai da lista, em services/chat-api/src/chat_api/domain/conversation.py
 - [ ] T025 [US1] Implementar o repositório das fixadas: vigentes da conversa (`pinned_messages.expires_at` de [data-model.md](data-model.md#pinned_messages--mensagem-fixada-nova)), apagar as vencidas da conversa, contar, gravar ou trocar o tempo (`pinned_messages.duration`, `pinned_messages.pinned_at`, `pinned_messages.pinned_by_user_id`) e apagar, em services/chat-api/src/chat_api/infrastructure/postgres_pinned_message_repository.py
 - [ ] T026 [US1] Acrescentar o aviso `pinnedMessages` (`conversationId`, `correlationId`) ao `pg_notify` e ao despacho do `LISTEN`, em services/chat-api/src/chat_api/infrastructure/realtime/postgres_notifier.py
-- [ ] T027 [US1] Implementar `pin_message`, `unpin_message` e `pinned_messages_for(viewer)`: participação vigente, `pin_refusal`, `readable_message`, trava da conversa, limite de 3, gravação, aviso só com mudança e log JSON com correlação, sem texto ([pesquisa, R3](research.md#r3-prazo-da-fixada-conferido-na-consulta-e-limite-de-3) e [R4](research.md#r4-quem-vê-cada-fixada)), em services/chat-api/src/chat_api/application/pinned_message_service.py
+- [ ] T027 [US1] Implementar `pin_message`, `unpin_message` e `pinned_messages_for(viewer)`, com o autor de cada mensagem resolvido pelo cache de perfis da SPEC-022: participação vigente, `pin_refusal`, `readable_message`, trava da conversa, limite de 3, gravação, aviso só com mudança e log JSON com correlação, sem texto ([pesquisa, R3](research.md#r3-prazo-da-fixada-conferido-na-consulta-e-limite-de-3) e [R4](research.md#r4-quem-vê-cada-fixada)), em services/chat-api/src/chat_api/application/pinned_message_service.py
 - [ ] T028 [US1] Tratar o aviso `pinnedMessages` na distribuição: participantes vigentes com conexão aberta na instância, lista montada por destinatário e evento `conversation.pinnedMessagesUpdated` ([pesquisa, R5](research.md#r5-evento-conversationpinnedmessagesupdated-t2)), em services/chat-api/src/chat_api/application/message_fanout.py
 - [ ] T029 [US1] Acrescentar `canPinMessages` ao `viewer` da lista e do detalhe e `pinnedMessages` ao detalhe, só para quem participa hoje, em services/chat-api/src/chat_api/application/conversation_queries.py e services/chat-api/src/chat_api/api/schemas/conversations.py
 - [ ] T030 [US1] Implementar as rotas `PUT` e `DELETE /chat/conversations/{conversationId}/messages/{messageId}/pin`, em services/chat-api/src/chat_api/api/routes/saved_messages.py
@@ -192,6 +192,7 @@ description: "Lista de tarefas da SPEC-034 — Mensagens fixadas, favoritas e ca
 - [ ] T069 **Espera o merge da 031 (#168).** Mensagem editada continua fixada, favorita e categorizada com o texto novo: teste de integração no servidor e, no aplicativo, a fixada trocada pelo `id` no `message.updated`, mantendo o `viewerMarks` conhecido (caso de borda), em services/chat-api/tests/integration/test_saved_messages_on_edit.py, apps/mobile/src/features/chat/usePinnedMessages.js e apps/mobile/src/features/chat/__tests__/pinned-messages.test.js
 - [ ] T070 **Espera o merge da 031 (#168).** Juntar as entradas desta spec e as da SPEC-031 num só `MessageActions` (N15), com os testes das duas passando, em apps/mobile/src/features/chat/components/MessageActions/index.jsx
 - [ ] T071 **Espera o merge do #206 e o da 026 (#163).** Teste de integração do expurgo da SPEC-026: a mensagem vencida sai com a fixação, a favorita e as marcações, pelo `CASCADE` (ADR-059, item 3; caso de borda "apagada pelo prazo de 5 anos"), em services/chat-api/tests/integration/test_message_purge_saved_entries.py
+- [ ] T072 **Espera o merge da 026 (#163).** Com a leitura por quem saiu da SPEC-026 (D3 dela), conferir que `getConversation` para quem não participa mais traz `canPinMessages` falso e `pinnedMessages` ausente (N3), e que `pinMessage` e `unpinMessage` continuam respondendo 404 a essa pessoa, com teste de contrato, em services/chat-api/src/chat_api/application/conversation_queries.py e services/chat-api/tests/contract/test_conversation_pins_contract.py
 
 ---
 
@@ -199,11 +200,11 @@ description: "Lista de tarefas da SPEC-034 — Mensagens fixadas, favoritas e ca
 
 **Objetivo**: logs, documentação técnica, situação do contrato e medição.
 
-- [ ] T072 Estender a busca de dados sensíveis nos logs (criada pela SPEC-024; se ainda não existir, criá-la aqui) às operações desta spec: nenhum nome de categoria nem texto de mensagem nos logs capturados (princípio IV), em services/chat-api/tests/integration/test_no_sensitive_data_in_logs.py
-- [ ] T073 [P] Documentar as operações novas e o evento na documentação técnica, em services/chat-api/README.md e apps/mobile/docs/api-contract.md
-- [ ] T074 Rodar o [quickstart.md](quickstart.md) no ambiente local e medir o SC-003 (p95 de `listFavoriteMessages` com 500 favoritas e o tempo até a lista aparecer no aplicativo), com o resultado e a conferência dos cenários manuais na descrição do PR
-- [ ] T075 Trocar `x-sura-status` das 11 operações e da operação `enviarFixadasDaConversa` para `IMPLEMENTADO` quando os testes de contrato passarem, em docs/04-contratos/openapi/chat.openapi.yaml e docs/04-contratos/websocket/chat.asyncapi.yaml
-- [ ] T076 Rodar as verificações da área alterada (`python -m ruff check services/chat-api/src services/chat-api/tests`, `python -m pytest services/chat-api`, `npm --prefix apps/mobile run lint`, `npm --prefix apps/mobile run test`) antes de pedir a revisão
+- [ ] T073 Estender a busca de dados sensíveis nos logs (criada pela SPEC-024; se ainda não existir, criá-la aqui) às operações desta spec: nenhum nome de categoria nem texto de mensagem nos logs capturados (princípio IV), em services/chat-api/tests/integration/test_no_sensitive_data_in_logs.py
+- [ ] T074 [P] Documentar as operações novas e o evento na documentação técnica, em services/chat-api/README.md e apps/mobile/docs/api-contract.md
+- [ ] T075 Rodar o [quickstart.md](quickstart.md) no ambiente local e medir o SC-003 (p95 de `listFavoriteMessages` com 500 favoritas e o tempo até a lista aparecer no aplicativo), com o resultado e a conferência dos cenários manuais na descrição do PR
+- [ ] T076 Trocar `x-sura-status` das 11 operações e da operação `enviarFixadasDaConversa` para `IMPLEMENTADO` quando os testes de contrato passarem, em docs/04-contratos/openapi/chat.openapi.yaml e docs/04-contratos/websocket/chat.asyncapi.yaml
+- [ ] T077 Rodar as verificações da área alterada (`python -m ruff check services/chat-api/src services/chat-api/tests`, `python -m pytest services/chat-api`, `npm --prefix apps/mobile run lint`, `npm --prefix apps/mobile run test`) antes de pedir a revisão
 
 O filtro por categoria na busca (FR-007) é da SPEC-033, que consome a forma estável do [plano](plan.md#o-que-a-spec-033-pode-consumir); não há tarefa dele aqui.
 
@@ -221,7 +222,7 @@ O filtro por categoria na busca (FR-007) é da SPEC-033, que consome a forma est
 
 ### Dependências externas por tarefa
 
-- **Espera o merge da 026 (#163)**: T036, T051, T052 e T071.
+- **Espera o merge da 026 (#163)**: T036, T051, T052, T071 e T072.
 - **Espera o merge da 031 (#168)**: T068, T069 e T070.
 - **Espera o merge do #206**: T071.
 - **Espera a D-034-1**: T024. **Espera a D-034-2**: T053.
@@ -269,4 +270,4 @@ Tarefa: "T031 Testes do aplicativo em apps/mobile/src/features/chat/__tests__/pi
 
 - Cenários de aceite e onde são testados: 1.1 (T017, T018, T022, T031), 1.2 (T016, T017, T031), 1.3 (T016, T017, T031), 1.4 (T036), 1.5 (T017, T022, T031), 1.6 (T016, T017, T031), 1.7 (T017, T019, T031), 1.8 (T006, T017, T020, T031), 1.9 (T018, T031), 2.1 (T038, T041, T047), 2.2 (T039), 2.3 (T051), 2.4 (T038, T041, T047), 2.5 (T042, T052), 3.1 (T055, T057, T061), 3.2 (T055, T056, T061), 3.3 (T055, T056, T065), 3.4 (T055, T056, T061), 3.5 (T006, T055, T056, T061), 3.6 (T055, T056, T066).
 - Casos de borda: apagada pelo autor ou pela moderação (T068), editada (T069), prazo de 5 anos (T041 pelo `CASCADE`, T071 pela rotina), dono do grupo que sai (T021).
-- SC-001 (T036), SC-002 (T039, T057), SC-003 (medição manual em T074).
+- SC-001 (T036), SC-002 (T039, T057), SC-003 (medição manual em T075).
