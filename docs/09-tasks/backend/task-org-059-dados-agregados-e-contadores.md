@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-ORG-059
 modulo:
   - estrutura-organizacional
@@ -9,13 +9,15 @@ area: backend
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/backend
   - modulo/estrutura-organizacional
   - modulo/usuarios
 ---
 
 # TASK-ORG-059 — Disponibilizar os dados agregados e os contadores das telas
+
+Substituída pela spec specs/011-contadores-das-telas/ (ADR-039).
 
 ## Objetivo
 
