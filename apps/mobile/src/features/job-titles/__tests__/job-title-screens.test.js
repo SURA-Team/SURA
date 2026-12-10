@@ -229,6 +229,9 @@ describe("cadastro de cargo", () => {
     const sheet = rolesSheet().props;
     expect(sheet.visible).toBe(true);
     expect(sheet.title).toBe("Perfis do cargo");
+    expect(sheet.appearance).toBe("checklist");
+    expect(sheet.subtitle).toBe("Escolha um ou mais");
+    expect(sheet.note).toBe("O perfil Administrador não pode ser dado a um cargo.");
     const options = sheet.options.map((option) => option.label);
     expect(options).toEqual(expect.arrayContaining(["Recepção", "Governança"]));
     expect(options).not.toContain("Administrador");
@@ -265,7 +268,7 @@ describe("cadastro de cargo", () => {
     expect(texts()).toContain("Corrija os campos destacados para continuar.");
     expect(texts()).toContain("Campo obrigatório.");
     expect(texts()).toContain("Selecione uma opção válida.");
-    expect(texts()).not.toContain("Etapa 2 de 2 · cerca de 1 min");
+    expect(texts()).not.toContain("Etapa 2 de 2");
   });
 
   it("só sem perfil, o aviso no singular", async () => {
@@ -381,14 +384,16 @@ describe("cadastro de cargo", () => {
       return renderer.root.findByType(JobTitleDataFields).props.values.name;
     }
 
-    it("\"Etapa X de 2 · cerca de 1 min\" nas duas etapas, com a barra fixa (FR-007)", async () => {
+    it("\"Etapa X de 2\" e \"cerca de 1 min\" nas duas etapas, com barras e a barra fixa (FR-007; CARG 07.14)", async () => {
       await render(NewJobTitleScreen);
 
-      expect(renderer.root.findByType(ReviewStepForm).props.fixedActionBar).toBe(true);
-      expect(texts()).toContain("Etapa 1 de 2 · cerca de 1 min");
+      const form = renderer.root.findByType(ReviewStepForm).props;
+      expect(form.fixedActionBar).toBe(true);
+      expect(form.stepperVariant).toBe("bars");
+      expect(texts()).toEqual(expect.arrayContaining(["Etapa 1 de 2", "cerca de 1 min"]));
       await fill("Sommelier");
       await pressButton("Continuar: Revisão");
-      expect(texts()).toContain("Etapa 2 de 2 · cerca de 1 min");
+      expect(texts()).toEqual(expect.arrayContaining(["Etapa 2 de 2", "cerca de 1 min"]));
     });
 
     it.each(["", "   "])("nome %j bloqueia o avanço com o campo indicado (cenário 1)", async (name) => {
@@ -397,7 +402,7 @@ describe("cadastro de cargo", () => {
       await pressButton("Continuar: Revisão");
 
       expect(texts()).toContain("Campo obrigatório.");
-      expect(texts()).toContain("Etapa 1 de 2 · cerca de 1 min");
+      expect(texts()).toContain("Etapa 1 de 2");
     });
 
     it("conclusão com Ver cargo, Voltar à lista e Cadastrar outro cargo, que reabre vazio (cenário 3)", async () => {
@@ -416,7 +421,7 @@ describe("cadastro de cargo", () => {
       await act(async () => result.tertiaryAction.onPress());
       expect(renderer.root.findAllByType(JobTitleResultCard)).toHaveLength(0);
       expect(nameValue()).toBe("");
-      expect(texts()).toContain("Etapa 1 de 2 · cerca de 1 min");
+      expect(texts()).toContain("Etapa 1 de 2");
     });
 
     it("nome repetido não chama `replaceJobTitleRoles` (cenário 4)", async () => {
@@ -467,7 +472,7 @@ describe("cadastro de cargo", () => {
       const heading = renderer.root.findByType(ReviewStepForm).findByType(PageHeading);
       expect(typeof heading.props.onBack).toBe("function");
       await act(async () => heading.props.onBack());
-      expect(texts()).toContain("Etapa 2 de 2 · cerca de 1 min");
+      expect(texts()).toContain("Etapa 2 de 2");
       act(() => {
         actionButton("Cadastrar cargo").props.onPress();
       });
@@ -484,7 +489,7 @@ describe("cadastro de cargo", () => {
       await fillAndSubmit("Sommelier");
 
       expect(texts()).toContain("Não foi possível salvar. Tente novamente.");
-      expect(texts()).toContain("Etapa 2 de 2 · cerca de 1 min");
+      expect(texts()).toContain("Etapa 2 de 2");
       expect(renderer.root.findAllByType(AppModal).every((modal) => !modal.props.visible)).toBe(true);
       expect(actionButton("Cadastrar cargo").props.disabled).toBeFalsy();
       await pressButton("Cadastrar cargo");
@@ -553,6 +558,9 @@ describe("cadastro de cargo", () => {
 
       const modal = renderer.root.findByType(AppModal).props;
       expect(modal.title).toBe("Sem permissão para esta ação");
+      // CARG 07.25: cadeado com ponto num disco cinza.
+      expect(modal.iconName).toBe("lock-dot");
+      expect(modal.iconBackground).toBeDefined();
       expect(modal.description).toBe(
         "Seu perfil não permite cadastrar cargos. Fale com o administrador do SURA.",
       );

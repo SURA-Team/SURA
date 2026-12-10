@@ -757,6 +757,35 @@ const icons = {
       </>
     ),
   },
+  // Cadeado com um ponto: pop-up de sem permissão (CARG 07.25 e 07.35).
+  "lock-dot": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Rect x={4.5} y={10.5} width={15} height={10} rx={2} stroke={color} strokeWidth={1.6} />
+        <Path d="M8 10.5V7.5C8 5.29 9.79 3.5 12 3.5C14.21 3.5 16 5.29 16 7.5V10.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+        <Circle cx={12} cy={15.5} r={1.1} fill={color} />
+      </>
+    ),
+  },
+  // "x" simples: fechar as folhas e retirar o filtro nos frames de cargo
+  // (CARG 07.04, 07.05 e 07.15).
+  x: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M6 6L18 18M18 6L6 18" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+    ),
+  },
+  // "x" em círculo: pop-up de bloqueio (CARG 07.39).
+  "x-circle": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={12} r={8.5} stroke={color} strokeWidth={1.6} />
+        <Path d="M9.2 9.2L14.8 14.8M14.8 9.2L9.2 14.8" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+      </>
+    ),
+  },
   // Setas em círculo: algo mudou e a tela pode ser atualizada (CARG 07.41).
   refresh: {
     viewBox: "0 0 24 24",

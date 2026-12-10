@@ -4,7 +4,42 @@
 // não tem controle otimista, então não há pop-up de conflito (TASK-DOC-042).
 
 import { BUTTON_STYLES } from "@/components/ui/Button";
-import { colors } from "@/theme";
+import { colors, fontVariants } from "@/theme";
+
+// Ícone num disco colorido e título em Inter, como nos pop-ups dos frames
+// (CARG 07.25, 07.36, 07.39, 07.40 e 07.41). Só os pop-ups de cargo usam.
+const DIALOG_TITLE_STYLE = Object.freeze({ ...fontVariants.inter.bold, fontSize: 22, lineHeight: 28 });
+
+export const JOB_TITLE_DIALOG_LOOKS = Object.freeze({
+  lock: Object.freeze({
+    iconName: "lock-dot",
+    iconSize: 28,
+    iconColor: colors.palette.grey[500],
+    iconBackground: colors.palette.grey[100],
+    titleStyle: DIALOG_TITLE_STYLE,
+  }),
+  warning: Object.freeze({
+    iconName: "alert-triangle",
+    iconSize: 28,
+    iconColor: colors.palette.yellow[700],
+    iconBackground: colors.palette.yellow[50],
+    titleStyle: DIALOG_TITLE_STYLE,
+  }),
+  error: Object.freeze({
+    iconName: "x-circle",
+    iconSize: 28,
+    iconColor: colors.wireframe.errorText,
+    iconBackground: colors.palette.red[50],
+    titleStyle: DIALOG_TITLE_STYLE,
+  }),
+  refresh: Object.freeze({
+    iconName: "refresh",
+    iconSize: 28,
+    iconColor: colors.brand.primary,
+    iconBackground: colors.palette.primary[50],
+    titleStyle: DIALOG_TITLE_STYLE,
+  }),
+});
 
 /**
  * Mensagens das confirmações de inativação (seção 6.2 das Mensagens) e de
@@ -22,9 +57,7 @@ export const JOB_TITLE_ACTIVATION_MESSAGE =
  */
 export function jobTitleForbiddenDialog(action) {
   return {
-    iconName: "lock",
-    iconSize: 48,
-    iconColor: colors.palette.grey[500],
+    ...JOB_TITLE_DIALOG_LOOKS.lock,
     title: "Sem permissão para esta ação",
     description: `Seu perfil não permite ${action} cargos. Fale com o administrador do SURA.`,
     primaryAction: { label: "Entendi" },
@@ -38,7 +71,7 @@ export function jobTitleForbiddenDialog(action) {
  */
 export function jobTitleDiscardChangesDialog(onDiscard) {
   return {
-    iconName: "alert",
+    ...JOB_TITLE_DIALOG_LOOKS.warning,
     title: "Descartar alterações?",
     description:
       "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.",
@@ -59,7 +92,7 @@ export function jobTitleDiscardChangesDialog(onDiscard) {
  */
 export function jobTitleInactivationConfirmDialog(onConfirm) {
   return {
-    iconName: "alert",
+    ...JOB_TITLE_DIALOG_LOOKS.warning,
     title: "Inativar cargo?",
     description: JOB_TITLE_INACTIVATION_MESSAGE,
     primaryAction: {
@@ -82,7 +115,7 @@ export function jobTitleInactivationConfirmDialog(onConfirm) {
 export function jobTitleInactivationBlockedDialog(description, { onShowUsers } = {}) {
   return {
     // CARG 07.39: o bloqueio é erro (X vermelho); o aviso é o da falha (07.40).
-    iconName: "error",
+    ...JOB_TITLE_DIALOG_LOOKS.error,
     title: "Não é possível inativar",
     description,
     primaryAction: { label: "Ver colaboradores", onPress: onShowUsers },
@@ -96,7 +129,7 @@ export function jobTitleInactivationBlockedDialog(description, { onShowUsers } =
  */
 export function jobTitleInactivationFailedDialog({ onRetry }) {
   return {
-    iconName: "alert",
+    ...JOB_TITLE_DIALOG_LOOKS.warning,
     title: "Não foi possível salvar",
     description: "Não foi possível salvar. Tente novamente. Nada foi alterado e o cargo continua ativo.",
     primaryAction: { label: "Tentar novamente", onPress: onRetry, closeOnPress: false },
@@ -111,9 +144,7 @@ export function jobTitleInactivationFailedDialog({ onRetry }) {
  */
 export function jobTitleAlreadyInactiveDialog({ onShowCurrent }) {
   return {
-    iconName: "refresh",
-    iconSize: 48,
-    iconColor: colors.brand.primary,
+    ...JOB_TITLE_DIALOG_LOOKS.refresh,
     title: "Este cargo já foi inativado",
     description: "Outra pessoa inativou o cargo enquanto você confirmava. Veja como ele está agora.",
     primaryAction: { label: "Ver situação atual", onPress: onShowCurrent },
@@ -169,7 +200,7 @@ export function jobTitleCreatedWithoutRolesResult(name, { onCompleteInLinks, onS
  */
 export function jobTitleActivationConfirmDialog(onConfirm) {
   return {
-    iconName: "alert",
+    ...JOB_TITLE_DIALOG_LOOKS.warning,
     title: "Reativar cargo?",
     description: JOB_TITLE_ACTIVATION_MESSAGE,
     primaryAction: { label: "Reativar", onPress: onConfirm, closeOnPress: false },
@@ -179,7 +210,7 @@ export function jobTitleActivationConfirmDialog(onConfirm) {
 
 /** `JOB_TITLE_ALREADY_ACTIVE` (seção 6.4 das Mensagens). */
 export const JOB_TITLE_ALREADY_ACTIVE_DIALOG = Object.freeze({
-  iconName: "alert",
+  ...JOB_TITLE_DIALOG_LOOKS.warning,
   title: "Cargo já ativo",
   description: "Este cargo já está ativo. Atualizamos a tela com a situação atual.",
   primaryAction: { label: "Entendi" },

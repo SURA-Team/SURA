@@ -1,10 +1,18 @@
 import { Fragment, useEffect, useState } from "react";
-import { Animated, Easing, Pressable, StyleSheet, View } from "react-native";
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
 import useReducedMotion from "@/hooks/useReducedMotion";
 import { colors, fontVariants, typography } from "@/theme";
 
 const STEP_TRANSITION_MS = 320;
+
+// `NODES` (padrão): círculos numerados ligados por uma linha. `BARS`: uma barra
+// por etapa, roxa até a atual, com o rótulo embaixo, alinhado à esquerda, como
+// nos frames de cargo (CARG 07.14 e 07.17).
+export const STEPPER_VARIANTS = Object.freeze({
+  NODES: "nodes",
+  BARS: "bars",
+});
 
 /**
  * Barra de progresso de um fluxo em etapas, com os nós clicáveis.
@@ -22,14 +30,70 @@ const STEP_TRANSITION_MS = 320;
  * @param {number} [furthestStep] etapa mais avançada já alcançada. Os nós até a
  *   seguinte ficam clicáveis; o resto fica desabilitado. Padrão: `currentStep`.
  * @param {(index: number) => void} [onStepPress] toque em um nó liberado.
+ * @param {"nodes" | "bars"} [variant] `STEPPER_VARIANTS`.
  */
 export default function Stepper({
   steps,
   currentStep,
   furthestStep = currentStep,
   onStepPress,
+  variant = STEPPER_VARIANTS.NODES,
   style,
 }) {
+  if (variant === STEPPER_VARIANTS.BARS) {
+    return (
+      <StepperBars
+        currentStep={currentStep}
+        furthestStep={furthestStep}
+        onStepPress={onStepPress}
+        steps={steps}
+        style={style}
+      />
+    );
+  }
+
+  return (
+    <StepperNodes
+      currentStep={currentStep}
+      furthestStep={furthestStep}
+      onStepPress={onStepPress}
+      steps={steps}
+      style={style}
+    />
+  );
+}
+
+/** Barras do CARG 07.14: sem animação, a cor acompanha a etapa atual. */
+function StepperBars({ steps, currentStep, furthestStep, onStepPress, style }) {
+  return (
+    <View accessibilityRole="tablist" style={[styles.bars, style]}>
+      {steps.map((step, index) => {
+        const isCurrent = index === currentStep;
+        const isEnabled = index <= furthestStep + 1;
+
+        return (
+          <Pressable
+            accessibilityLabel={`Etapa ${index + 1} de ${steps.length}: ${step.label}`}
+            accessibilityRole="tab"
+            accessibilityState={{ disabled: !isEnabled, selected: isCurrent }}
+            disabled={!isEnabled}
+            hitSlop={{ top: 8, bottom: 8 }}
+            key={step.key}
+            onPress={() => onStepPress?.(index)}
+            style={({ pressed }) => [styles.barStep, pressed && styles.nodePressed]}
+          >
+            <View style={[styles.bar, index <= currentStep && styles.barFilled]} />
+            <Text numberOfLines={1} style={[styles.barLabel, isCurrent && styles.barLabelCurrent]}>
+              {step.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function StepperNodes({ steps, currentStep, furthestStep, onStepPress, style }) {
   const [progress] = useState(() => new Animated.Value(currentStep));
   const prefersReducedMotion = useReducedMotion();
 
@@ -241,4 +305,19 @@ const styles = StyleSheet.create({
   },
   labelCurrent: { ...fontVariants.inter.bold },
   labelPending: { ...fontVariants.inter.medium },
+  bars: { flexDirection: "row", gap: 8 },
+  barStep: { flex: 1, gap: 10 },
+  bar: {
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.palette.grey[200],
+  },
+  barFilled: { backgroundColor: colors.brand.primary },
+  barLabel: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.palette.grey[600],
+  },
+  barLabelCurrent: { ...fontVariants.inter.semiBold, color: colors.brand.primary },
 });

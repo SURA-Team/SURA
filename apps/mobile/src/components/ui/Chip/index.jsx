@@ -12,8 +12,21 @@ import { colors, fontVariants } from "@/theme";
  *
  * @param {object} [textStyle] estilo do rótulo, por cima do padrão, para a tela
  *   que segue outro frame (como os perfis do cargo, CARG 07.16 e 07.27).
+ * @param {string} [removeIconName] ícone do "x" do filtro aplicado.
+ * @param {string} [removeIconColor] cor do "x" do filtro aplicado.
+ * @param {number} [removeIconSize] tamanho do "x" do filtro aplicado.
  */
-export default function Chip({ label, onPress, onRemove, removeLabel, style, textStyle }) {
+export default function Chip({
+  label,
+  onPress,
+  onRemove,
+  removeLabel,
+  removeIconName = "close",
+  removeIconColor = colors.brand.deep,
+  removeIconSize = 12,
+  style,
+  textStyle,
+}) {
   if (onRemove) {
     return (
       <View style={[styles.filter, style]}>
@@ -24,7 +37,7 @@ export default function Chip({ label, onPress, onRemove, removeLabel, style, tex
           hitSlop={10}
           onPress={onRemove}
         >
-          <Icon color={colors.brand.deep} name="close" size={12} />
+          <Icon color={removeIconColor} name={removeIconName} size={removeIconSize} />
         </Pressable>
       </View>
     );

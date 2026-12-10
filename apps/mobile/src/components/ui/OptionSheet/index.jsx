@@ -12,6 +12,15 @@ import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import { colors, fontVariants, typography } from "@/theme";
 
+// `LIST` (padrão): opções soltas, a escolhida em destaque com "✓". `CHECKLIST`:
+// "x" no topo, subtítulo, opções num cartão com divisórias e caixas de seleção à
+// direita, nota abaixo e a folha na largura da coluna no computador, como nos
+// frames de cargo (CARG 07.15).
+export const OPTION_SHEET_APPEARANCES = Object.freeze({
+  LIST: "list",
+  CHECKLIST: "checklist",
+});
+
 /**
  * Folha ancorada na base da tela com uma lista de opções de escolha única. É a
  * lista do `SelectField` e serve a qualquer escolha disparada por um botão, como
@@ -29,6 +38,10 @@ import { colors, fontVariants, typography } from "@/theme";
  * @param {unknown[]} [selectedValues] valores já escolhidos (seleção múltipla).
  * @param {(values: unknown[]) => void} [onConfirm] chamado com os escolhidos;
  *   a folha não fecha sozinha.
+ * @param {"list" | "checklist"} [appearance] `OPTION_SHEET_APPEARANCES`.
+ * @param {string} [subtitle] na `CHECKLIST`, linha em caixa alta acima das
+ *   opções, como "Escolha um ou mais".
+ * @param {string} [note] na `CHECKLIST`, texto abaixo das opções.
  */
 export default function OptionSheet({
   visible,
@@ -40,8 +53,12 @@ export default function OptionSheet({
   emptyLabel = "Nenhuma opção disponível",
   selectedValues,
   onConfirm,
+  appearance = OPTION_SHEET_APPEARANCES.LIST,
+  subtitle,
+  note,
 }) {
   const insets = useSafeAreaInsets();
+  const isChecklist = appearance === OPTION_SHEET_APPEARANCES.CHECKLIST;
   const isMultiple = Array.isArray(selectedValues) && typeof onConfirm === "function";
   // Escolha em andamento: volta à recebida cada vez que a folha abre.
   const [draft, setDraft] = useState(selectedValues ?? []);
@@ -76,23 +93,81 @@ export default function OptionSheet({
         <Pressable
           accessibilityRole="menu"
           onPress={() => {}}
-          style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) }]}
+          style={[
+            styles.sheet,
+            isChecklist && styles.sheetChecklist,
+            { paddingBottom: Math.max(insets.bottom, 12) + (isChecklist ? 8 : 0) },
+          ]}
         >
           <View style={styles.handle} />
-          <Text style={styles.title}>{title}</Text>
+          {isChecklist ? (
+            <View style={styles.header}>
+              <Text accessibilityRole="header" style={[styles.title, styles.titleChecklist]}>
+                {title}
+              </Text>
+              <Pressable
+                accessibilityLabel="Fechar"
+                accessibilityRole="button"
+                hitSlop={12}
+                onPress={onClose}
+                style={({ pressed }) => pressed && styles.pressed}
+              >
+                <Icon color={colors.palette.grey[900]} name="x" size={22} />
+              </Pressable>
+            </View>
+          ) : (
+            <Text style={styles.title}>{title}</Text>
+          )}
+          {isChecklist && subtitle ? (
+            <Text style={styles.subtitle}>{subtitle.toUpperCase()}</Text>
+          ) : null}
 
           <ScrollView
             bounces={false}
-            contentContainerStyle={styles.list}
+            contentContainerStyle={isChecklist ? styles.checklist : styles.list}
             showsVerticalScrollIndicator={false}
+            style={isChecklist && styles.checklistScroll}
           >
             {options.length === 0 ? (
               <Text style={styles.empty}>{emptyLabel}</Text>
             ) : null}
-            {options.map((option) => {
+            {options.map((option, index) => {
               const isSelected = isMultiple
                 ? draft.includes(option.value)
                 : option.value === value;
+
+              if (isChecklist) {
+                return (
+                  <Pressable
+                    accessibilityLabel={option.label}
+                    accessibilityRole={isMultiple ? "checkbox" : "menuitem"}
+                    accessibilityState={
+                      isMultiple ? { checked: isSelected } : { selected: isSelected }
+                    }
+                    key={String(option.value)}
+                    onPress={() => (isMultiple ? toggle(option.value) : onSelect(option))}
+                    style={({ pressed }) => [
+                      styles.checkRow,
+                      index > 0 && styles.checkRowDivided,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <View style={styles.optionTexts}>
+                      <Text style={[styles.checkText, isSelected && styles.checkTextSelected]}>
+                        {option.label}
+                      </Text>
+                      {option.description ? (
+                        <Text style={styles.optionDescription}>{option.description}</Text>
+                      ) : null}
+                    </View>
+                    <View style={[styles.checkbox, isSelected && styles.checkboxChecked]}>
+                      {isSelected ? (
+                        <Icon color={colors.text.onBrand} name="check" size={14} />
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              }
 
               return (
                 <Pressable
@@ -122,12 +197,14 @@ export default function OptionSheet({
               );
             })}
           </ScrollView>
+          {isChecklist && note ? <Text style={styles.note}>{note}</Text> : null}
           {isMultiple ? (
             <Button
               label={`Confirmar (${draft.length})`}
               onPress={confirm}
               size={BUTTON_SIZES.LARGE}
-              style={styles.confirm}
+              style={isChecklist ? styles.confirmChecklist : styles.confirm}
+              textStyle={isChecklist && styles.confirmChecklistText}
             />
           ) : null}
         </Pressable>
@@ -195,4 +272,70 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.72 },
   confirm: { marginTop: 8, borderRadius: 8 },
+  // CARG 07.15.
+  sheetChecklist: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    marginBottom: 12,
+  },
+  titleChecklist: { flex: 1, marginBottom: 0, fontSize: 18, lineHeight: 24 },
+  subtitle: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.6,
+    marginBottom: 8,
+    color: colors.palette.grey[700],
+  },
+  checklistScroll: { flexGrow: 0 },
+  checklist: {
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 12,
+  },
+  checkRow: {
+    minHeight: 48,
+    paddingVertical: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  checkRowDivided: { borderTopWidth: 1, borderTopColor: colors.palette.grey[200] },
+  checkText: {
+    ...fontVariants.inter.regular,
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.palette.grey[900],
+  },
+  checkTextSelected: { ...fontVariants.inter.bold },
+  checkbox: {
+    width: 22,
+    height: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderColor: colors.palette.grey[400],
+    borderRadius: 6,
+    backgroundColor: colors.surface.default,
+  },
+  checkboxChecked: { borderColor: colors.brand.primary, backgroundColor: colors.brand.primary },
+  note: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 8,
+    color: colors.palette.grey[500],
+  },
+  confirmChecklist: { marginTop: 16, borderRadius: 12 },
+  confirmChecklistText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },
 });

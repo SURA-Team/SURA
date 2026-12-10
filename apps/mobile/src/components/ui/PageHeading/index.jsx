@@ -7,6 +7,9 @@ import { colors, fontVariants, typography } from "@/theme";
  * "Voltar", o título e o subtítulo opcional (PROP 02.1, 03, 04.1 e 05).
  *
  * Sem `onBack`, o link não aparece.
+ *
+ * @param {string} [backIconColor] cor da seta do "Voltar"; nos frames de cargo
+ *   a seta é azul-marinho como o texto (CARG 07.14 e 07.27).
  */
 export default function PageHeading({
   title,
@@ -14,6 +17,7 @@ export default function PageHeading({
   onBack,
   backLabel = "Voltar",
   backAccessibilityLabel,
+  backIconColor = colors.brand.primary,
   style,
 }) {
   return (
@@ -26,7 +30,7 @@ export default function PageHeading({
           onPress={onBack}
           style={({ pressed }) => [styles.back, pressed && styles.pressed]}
         >
-          <Icon color={colors.brand.primary} name="arrow-left" size={20} />
+          <Icon color={backIconColor} name="arrow-left" size={20} />
           <Text style={styles.backLabel}>{backLabel}</Text>
         </Pressable>
       ) : null}

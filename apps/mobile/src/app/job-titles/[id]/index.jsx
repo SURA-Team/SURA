@@ -17,6 +17,7 @@ import JobTitleOfflineBanner, {
 import JobTitleRolesCard from "@/features/job-titles/components/JobTitleRolesCard";
 import {
   JOB_TITLE_ALREADY_ACTIVE_DIALOG,
+  JOB_TITLE_DIALOG_LOOKS,
   JOB_TITLE_INACTIVATION_MESSAGE,
   jobTitleActivationConfirmDialog,
   jobTitleAlreadyInactiveDialog,
@@ -300,7 +301,7 @@ export default function JobTitleDetailsScreen() {
           return;
         default:
           setDialog({
-            iconName: "error",
+            ...JOB_TITLE_DIALOG_LOOKS.error,
             title: "Não foi possível reativar",
             description: "Não foi possível salvar. Tente novamente.",
             primaryAction: { label: "Entendi" },
@@ -426,6 +427,7 @@ export default function JobTitleDetailsScreen() {
           description="Não encontramos este registro. Volte à lista e tente de novo."
           icon="search"
           title="Cargo não encontrado"
+          tone={STATE_CARD_TONES.NEUTRAL}
         />
       );
     }
@@ -474,6 +476,7 @@ export default function JobTitleDetailsScreen() {
             mostra: a tela fica sem subtítulo até a UX/UI dar o texto. */}
         <PageHeading
           backAccessibilityLabel="Voltar para cargos"
+          backIconColor={colors.brand.deep}
           onBack={leaveDetails}
           title="Detalhes do cargo"
         />

@@ -1,12 +1,16 @@
 import { useCallback, useRef, useState } from "react";
 import { Keyboard, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
-import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import Button, {
+  BUTTON_DISABLED_APPEARANCES,
+  BUTTON_SIZES,
+  BUTTON_STYLES,
+} from "@/components/ui/Button";
 import FormSection from "@/components/ui/FormSection";
 import InlineNotice from "@/components/ui/InlineNotice";
 import LabeledValue from "@/components/ui/LabeledValue";
 import PageHeading from "@/components/ui/PageHeading";
-import Stepper from "@/components/ui/Stepper";
+import Stepper, { STEPPER_VARIANTS } from "@/components/ui/Stepper";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { colors, fontVariants } from "@/theme";
 
@@ -59,6 +63,14 @@ function noticeOf(errors) {
  *   conexão do cadastro de cargo (SPEC-007, D8).
  * @param {boolean} [submitDisabled] deixa o botão de envio indisponível
  *   enquanto a faixa pede (SPEC-007, D8).
+ *
+ * Aparência dos frames de cargo (CARG 07.14 a 07.26), ligada por quem usa:
+ * @param {"nodes" | "bars"} [stepperVariant] `STEPPER_VARIANTS` do indicador.
+ * @param {string} [progressHint] texto à direita de `formatProgress`, como
+ *   "cerca de 1 min".
+ * @param {string} [backIconColor] cor da seta do "Voltar" do topo.
+ * @param {"faded" | "neutral"} [disabledAppearance] botão de envio
+ *   indisponível (`BUTTON_DISABLED_APPEARANCES`).
  */
 export default function ReviewStepForm({
   title,
@@ -82,6 +94,10 @@ export default function ReviewStepForm({
   renderReview,
   banner,
   submitDisabled = false,
+  stepperVariant = STEPPER_VARIANTS.NODES,
+  progressHint,
+  backIconColor,
+  disabledAppearance = BUTTON_DISABLED_APPEARANCES.FADED,
 }) {
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
@@ -191,6 +207,7 @@ export default function ReviewStepForm({
       />
       <Button
         disabled={isReview && submitDisabled}
+        disabledAppearance={disabledAppearance}
         iconRight={isReview ? undefined : nextIconRight}
         label={isReview ? submitLabel : nextLabel}
         loading={isSubmitting}
@@ -205,17 +222,30 @@ export default function ReviewStepForm({
 
   const content = (
     <>
-      <PageHeading onBack={goBack} subtitle={subtitle} title={title} />
-      {banner ?? null}
-      {formatProgress ? (
-        <Text style={styles.progress}>{formatProgress(currentStep, STEPS.length)}</Text>
-      ) : null}
-      <Stepper
-        currentStep={currentStep}
-        furthestStep={currentStep}
-        onStepPress={(step) => (step === 0 ? goToStep(0) : goToReview())}
-        steps={STEPS}
+      <PageHeading
+        backIconColor={backIconColor}
+        onBack={goBack}
+        subtitle={subtitle}
+        title={title}
       />
+      {banner ?? null}
+      <View
+        style={stepperVariant === STEPPER_VARIANTS.BARS ? styles.barsGroup : styles.nodesGroup}
+      >
+        {formatProgress ? (
+          <View style={styles.progressRow}>
+            <Text style={styles.progress}>{formatProgress(currentStep, STEPS.length)}</Text>
+            {progressHint ? <Text style={styles.progressHint}>{progressHint}</Text> : null}
+          </View>
+        ) : null}
+        <Stepper
+          currentStep={currentStep}
+          furthestStep={currentStep}
+          onStepPress={(step) => (step === 0 ? goToStep(0) : goToReview())}
+          steps={STEPS}
+          variant={stepperVariant}
+        />
+      </View>
 
       {isReview && renderReview ? (
         renderReview(values)
@@ -283,6 +313,21 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.brand.deep,
   },
+  progressRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  progressHint: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    color: colors.palette.grey[600],
+  },
+  // Texto e barras juntos, como no frame (CARG 07.14).
+  barsGroup: { gap: 8 },
+  // Mesmo espaço do conteúdo entre o texto e os círculos, como antes.
+  nodesGroup: { gap: 16 },
   actionBar: {
     paddingHorizontal: 16,
     paddingVertical: 12,

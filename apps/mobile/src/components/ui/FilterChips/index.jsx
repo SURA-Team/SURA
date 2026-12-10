@@ -2,6 +2,14 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Chip from "@/components/ui/Chip";
 import { colors, fontVariants } from "@/theme";
 
+// `LIGHT` (padrão): chips lavanda com "Limpar filtros" logo depois. `FILLED`:
+// chips roxos com o "x" branco e "Limpar filtros" à direita da linha, como nos
+// frames de cargo (CARG 07.05).
+export const FILTER_CHIPS_APPEARANCES = Object.freeze({
+  LIGHT: "light",
+  FILLED: "filled",
+});
+
 /**
  * Filtros aplicados a uma lista, cada um com o "x" para retirá-lo, e o link
  * "Limpar filtros" (PROP 01.8, SET 01.8 e CARG 01.8).
@@ -15,9 +23,35 @@ export default function FilterChips({
   onRemove,
   onClear,
   clearLabel = "Limpar filtros",
+  appearance = FILTER_CHIPS_APPEARANCES.LIGHT,
   style,
 }) {
   if (chips.length === 0) return null;
+
+  if (appearance === FILTER_CHIPS_APPEARANCES.FILLED) {
+    return (
+      <View style={[styles.filledRow, style]}>
+        <View style={styles.container}>
+          {chips.map((chip) => (
+            <Chip
+              key={chip.key}
+              label={chip.label}
+              onRemove={() => onRemove(chip.key)}
+              removeIconColor={colors.text.onBrand}
+              removeIconName="x"
+              removeIconSize={16}
+              removeLabel={`Remover o filtro ${chip.label}`}
+              style={styles.filledChip}
+              textStyle={styles.filledChipText}
+            />
+          ))}
+        </View>
+        <Pressable accessibilityRole="button" hitSlop={8} onPress={onClear}>
+          <Text style={[styles.clear, styles.clearFilled]}>{clearLabel}</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, style]}>
@@ -49,4 +83,21 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     color: colors.brand.primary,
   },
+  filledRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  // Pílula roxa de ~40 de altura (CARG 07.05).
+  filledChip: {
+    minHeight: 40,
+    paddingLeft: 14,
+    paddingRight: 12,
+    gap: 8,
+    borderColor: colors.brand.primary,
+    backgroundColor: colors.brand.primary,
+  },
+  filledChipText: { ...fontVariants.inter.medium, fontSize: 13, lineHeight: 18, color: colors.text.onBrand },
+  clearFilled: { fontSize: 14, lineHeight: 20 },
 });

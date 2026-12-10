@@ -226,6 +226,7 @@ export default function EditJobTitleScreen() {
       >
         <PageHeading
           backAccessibilityLabel="Voltar para o cargo"
+          backIconColor={colors.brand.deep}
           onBack={handleCancel}
           subtitle={
             canShowForm ? "Atualize as informações e mantenha o cadastro completo." : undefined

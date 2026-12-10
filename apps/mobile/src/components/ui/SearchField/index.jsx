@@ -1,5 +1,5 @@
-import { useRef } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { useRef, useState } from "react";
+import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import Icon from "@/components/ui/Icon";
 import useKeyboardAwareInput from "@/hooks/useKeyboardAwareInput";
 import { colors, fontVariants, typography } from "@/theme";
@@ -14,6 +14,8 @@ import { colors, fontVariants, typography } from "@/theme";
  *   teclado confirma a busca.
  * @param {() => void} [onClear] com ele, o campo preenchido mostra o "x" que
  *   apaga a busca (CHAT 22.04 e 22.05).
+ * @param {boolean} [highlightOnFocus] com foco, a moldura fica roxa e mais
+ *   grossa, sem o contorno do navegador na web (CARG 07.09 e 07.13).
  */
 export default function SearchField({
   value = "",
@@ -24,28 +26,40 @@ export default function SearchField({
   inputRef,
   onFocus,
   onClear,
+  highlightOnFocus = false,
   style,
+  onBlur,
   ...textInputProps
 }) {
   const internalRef = useRef(null);
   const effectiveRef = inputRef ?? internalRef;
-  const handleFocus = useKeyboardAwareInput(effectiveRef, onFocus);
+  const [isFocused, setIsFocused] = useState(false);
+  const handleFocus = useKeyboardAwareInput(effectiveRef, (event) => {
+    if (highlightOnFocus) setIsFocused(true);
+    onFocus?.(event);
+  });
 
   return (
-    <View style={[styles.container, style]}>
+    <View
+      style={[styles.container, highlightOnFocus && isFocused && styles.containerFocused, style]}
+    >
       <Icon color={colors.icon.subtle} name="search" size={20} />
       <TextInput
         accessibilityLabel={accessibilityLabel ?? placeholder}
         autoCapitalize="none"
         autoCorrect={false}
         onChangeText={onChangeText}
+        onBlur={(event) => {
+          if (highlightOnFocus) setIsFocused(false);
+          onBlur?.(event);
+        }}
         onFocus={handleFocus}
         onSubmitEditing={() => onSubmit?.(value)}
         ref={effectiveRef}
         placeholder={placeholder}
         placeholderTextColor={colors.palette.grey[800]}
         returnKeyType="search"
-        style={styles.input}
+        style={[styles.input, highlightOnFocus && styles.inputWithoutOutline]}
         value={value}
         {...textInputProps}
       />
@@ -77,6 +91,13 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: colors.surface.default,
   },
+  // A borda cresce 1 para dentro: o padding compensa, e o texto não pula.
+  containerFocused: {
+    paddingHorizontal: 13,
+    borderWidth: 2,
+    borderColor: colors.brand.primary,
+  },
+  inputWithoutOutline: Platform.OS === "web" ? { outlineStyle: "none" } : {},
   input: {
     ...typography.p,
     ...fontVariants.inter.regular,

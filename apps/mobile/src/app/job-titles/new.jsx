@@ -3,10 +3,11 @@ import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
-import { BUTTON_STYLES } from "@/components/ui/Button";
+import { BUTTON_DISABLED_APPEARANCES, BUTTON_STYLES } from "@/components/ui/Button";
 import PageHeading from "@/components/ui/PageHeading";
 import ReviewStepForm from "@/components/ui/ReviewStepForm";
 import SkeletonList from "@/components/ui/SkeletonList";
+import { STEPPER_VARIANTS } from "@/components/ui/Stepper";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import JobTitleDataFields from "@/features/job-titles/components/JobTitleDataFields";
 import JobTitleOfflineBanner, {
@@ -15,6 +16,7 @@ import JobTitleOfflineBanner, {
 import JobTitleResultCard from "@/features/job-titles/components/JobTitleResultCard";
 import JobTitleReview from "@/features/job-titles/components/JobTitleReview";
 import {
+  JOB_TITLE_DIALOG_LOOKS,
   jobTitleCreatedResult,
   jobTitleCreatedWithoutRolesResult,
   jobTitleForbiddenDialog,
@@ -47,12 +49,15 @@ import { colors, fontVariants, typography } from "@/theme";
 const ROLES_PAGE_SIZE = 100;
 
 /**
- * Texto acima do indicador (FR-007; SPEC-007, D9): "cerca de 1 min" nas duas
- * etapas, como nos frames CARG 07.14 e 07.17 (resposta da UX/UI de 2026-12-10).
+ * Texto acima das barras (FR-007; SPEC-007, D9): "Etapa X de 2" à esquerda e
+ * "cerca de 1 min" à direita, nas duas etapas, como nos frames CARG 07.14 e
+ * 07.17 (resposta da UX/UI de 2026-12-10).
  */
 function formatJobTitleStepProgress(stepIndex, totalSteps) {
-  return `Etapa ${stepIndex + 1} de ${totalSteps} · cerca de 1 min`;
+  return `Etapa ${stepIndex + 1} de ${totalSteps}`;
 }
+
+const STEP_PROGRESS_HINT = "cerca de 1 min";
 
 // Título e subtítulo do CARG 07.14.
 const TITLE = "Cadastrar novo cargo";
@@ -131,7 +136,7 @@ export default function NewJobTitleScreen() {
   }
 
   function handleCancel() {
-    if (isDirty) setDialog(discardChangesDialog(leaveForm));
+    if (isDirty) setDialog({ ...discardChangesDialog(leaveForm), ...JOB_TITLE_DIALOG_LOOKS.warning });
     else leaveForm();
   }
 
@@ -229,7 +234,10 @@ export default function NewJobTitleScreen() {
           banner={
             isOffline ? <JobTitleOfflineBanner message={JOB_TITLE_OFFLINE_MESSAGES.form} /> : null
           }
+          backIconColor={colors.brand.deep}
           cancelButtonStyle={BUTTON_STYLES.CLEAR}
+          // CARG 07.26: "Cadastrar cargo" indisponível em cinza.
+          disabledAppearance={BUTTON_DISABLED_APPEARANCES.NEUTRAL}
           fixedActionBar
           formatProgress={formatJobTitleStepProgress}
           initialValues={INITIAL_JOB_TITLE_FORM_VALUES}
@@ -237,6 +245,7 @@ export default function NewJobTitleScreen() {
           onCancel={handleCancel}
           onDirtyChange={setIsDirty}
           onSubmit={handleSubmit}
+          progressHint={STEP_PROGRESS_HINT}
           readSubmitError={readJobTitleSubmitError}
           renderDataStep={(stepProps) => (
             <JobTitleDataFields {...stepProps} roleOptions={roleOptions} />
@@ -244,6 +253,8 @@ export default function NewJobTitleScreen() {
           renderReview={(values) => (
             <JobTitleReview {...describeJobTitleReview(values, roleOptions)} />
           )}
+          // CARG 07.14 e 07.17: uma barra por etapa.
+          stepperVariant={STEPPER_VARIANTS.BARS}
           submitDisabled={isOffline}
           submitLabel="Cadastrar cargo"
           subtitle={SUBTITLE}
@@ -281,7 +292,12 @@ export default function NewJobTitleScreen() {
           extraBottomInset={24}
           showsVerticalScrollIndicator={false}
         >
-          <PageHeading onBack={leaveForm} subtitle={SUBTITLE} title={TITLE} />
+          <PageHeading
+            backIconColor={colors.brand.deep}
+            onBack={leaveForm}
+            subtitle={SUBTITLE}
+            title={TITLE}
+          />
           {renderBlocked()}
         </KeyboardAwareScrollView>
       )}

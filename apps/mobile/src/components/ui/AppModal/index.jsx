@@ -12,6 +12,9 @@ import { colors, fontVariants, typography } from "@/theme";
  * responsável); com ele, o cartão fica numa rolagem que sobe acima do teclado.
  * Uma ação com `disabled` aparece desabilitada. `tertiaryAction` é um link
  * abaixo dos botões, como "Cadastrar outra propriedade" (PROP 02.8).
+ *
+ * Com `iconBackground`, o ícone fica num disco dessa cor, como nos frames de
+ * cargo (CARG 07.25, 07.36 e 07.41); `titleStyle` troca a fonte do título.
  */
 export default function AppModal({
   visible,
@@ -24,6 +27,8 @@ export default function AppModal({
   secondaryAction,
   tertiaryAction,
   onRequestClose,
+  iconBackground,
+  titleStyle,
   children,
 }) {
   const [loadingAction, setLoadingAction] = useState(null);
@@ -83,11 +88,17 @@ export default function AppModal({
     >
       {iconName ? (
         <View style={styles.iconContainer}>
-          <Icon name={iconName} size={iconSize} color={iconColor} />
+          {iconBackground ? (
+            <View style={[styles.iconDisc, { backgroundColor: iconBackground }]}>
+              <Icon name={iconName} size={iconSize} color={iconColor} />
+            </View>
+          ) : (
+            <Icon name={iconName} size={iconSize} color={iconColor} />
+          )}
         </View>
       ) : null}
 
-      {title ? <Text style={styles.title}>{title}</Text> : null}
+      {title ? <Text style={[styles.title, titleStyle]}>{title}</Text> : null}
       {description ? (
         <Text style={styles.description}>{description}</Text>
       ) : null}
@@ -183,6 +194,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 16,
+  },
+  iconDisc: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: "center",
+    justifyContent: "center",
   },
   // Pop-ups dos wireframes (AUTH 05, PROP 02.8, 03.1, 04.6 e afins).
   title: {

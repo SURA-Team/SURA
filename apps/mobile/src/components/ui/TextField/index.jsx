@@ -30,6 +30,8 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {string} [hint] texto de apoio, exibido só quando não há erro.
  * @param {boolean} [locked] valor só para leitura, com cadeado (PROP 04.1).
  * @param {"default" | "edit"} [appearance] `FIELD_APPEARANCES`.
+ * @param {object} [errorStyle] estilo do campo com erro, por cima do padrão,
+ *   como a borda mais grossa e escura dos frames de cargo (CARG 07.19).
  * @param {string} [labelAside] texto curto à direita do rótulo, como "Opcional"
  *   (CARG 07.14).
  */
@@ -40,6 +42,7 @@ export default function TextField({
   placeholder,
   error,
   errorTone = "error",
+  errorStyle,
   hint,
   labelAside,
   multiline = false,
@@ -94,6 +97,7 @@ export default function TextField({
             multiline && styles.inputMultiline,
             error && styles.inputError,
             error && errorTone === "warning" && styles.inputWarning,
+            error && errorStyle,
           ]}
           value={value}
           {...textInputProps}

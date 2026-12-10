@@ -2,12 +2,16 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
-import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import FilterChips from "@/components/ui/FilterChips";
-import FilterPanel from "@/components/ui/FilterPanel";
+import Button, {
+  BUTTON_DISABLED_APPEARANCES,
+  BUTTON_SIZES,
+  BUTTON_STYLES,
+} from "@/components/ui/Button";
+import FilterChips, { FILTER_CHIPS_APPEARANCES } from "@/components/ui/FilterChips";
+import FilterPanel, { FILTER_PANEL_PRESENTATIONS } from "@/components/ui/FilterPanel";
 import Icon from "@/components/ui/Icon";
 import PageHeading from "@/components/ui/PageHeading";
-import SearchFilterBar from "@/components/ui/SearchFilterBar";
+import SearchFilterBar, { SEARCH_FILTER_APPEARANCES } from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import JobTitleCard from "@/features/job-titles/components/JobTitleCard";
@@ -316,6 +320,7 @@ export default function JobTitlesScreen() {
             }
             icon="search"
             title="Nenhum cargo encontrado"
+            tone={STATE_CARD_TONES.NEUTRAL}
           />
         </>
       );
@@ -406,22 +411,26 @@ export default function JobTitlesScreen() {
           />
         ) : (
           <>
+            {/* CARG 07.01 a 07.05: "Filtros" em pílula cinza, roxa só com filtro
+                aplicado; a busca com foco fica com a moldura roxa e o "x". */}
             <SearchFilterBar
               // Estado "Filtrada" da história 1: "Filtros (N)" com filtro aplicado.
+              appearance={SEARCH_FILTER_APPEARANCES.PILL}
+              filterActive={activeFilterCount > 0}
               filterLabel={activeFilterCount > 0 ? `Filtros (${activeFilterCount})` : "Filtros"}
-              fitFilterLabel
               filtersVisible={filtersVisible}
+              highlightOnFocus
               onChangeText={setSearch}
+              onClear={() => setSearch("")}
               onFilterPress={() => setFiltersVisible((visible) => !visible)}
               placeholder="Buscar cargo"
               value={search}
             />
+            {/* CARG 07.04: folha que sobe do rodapé, sobre a lista. */}
             {filtersVisible ? (
               <FilterPanel
                 applyLabel={formatJobTitlePreviewLabel(previewTotal)}
-                clearButtonStyle={BUTTON_STYLES.OUTLINE}
                 fields={JOB_TITLE_LIST_FILTER_FIELDS}
-                fillApply
                 onApply={() => {
                   applyFilters(draftFilters);
                   setFiltersVisible(false);
@@ -430,11 +439,19 @@ export default function JobTitlesScreen() {
                   setDraftFilters((current) => ({ ...current, [key]: value }))
                 }
                 onClear={handleClearFilters}
+                // Fechar sem "Ver N cargos" descarta a escolha em andamento.
+                onClose={() => {
+                  setDraftFilters(appliedFilters);
+                  setFiltersVisible(false);
+                }}
+                presentation={FILTER_PANEL_PRESENTATIONS.SHEET}
                 title="Filtrar cargos"
                 values={draftFilters}
+                visible
               />
             ) : null}
             <FilterChips
+              appearance={FILTER_CHIPS_APPEARANCES.FILLED}
               chips={buildJobTitleFilterChips(appliedFilters)}
               onClear={handleClearFilters}
               onRemove={(key) =>
@@ -442,12 +459,12 @@ export default function JobTitlesScreen() {
               }
             />
             {/* CARG 01 e 01.8: o total e a ordem ficam acima da lista. */}
-            {hasList && !filtersVisible ? (
+            {hasList ? (
               <Text accessibilityRole="header" style={styles.sectionTitle}>
                 Cargos cadastrados
               </Text>
             ) : null}
-            {hasList && !filtersVisible ? (
+            {hasList ? (
               <View style={styles.listHeader}>
                 <Text style={styles.listTotal}>{formatJobTitleTotal(totalItems)}</Text>
                 <View
@@ -495,6 +512,8 @@ export default function JobTitlesScreen() {
         <View style={styles.actionBar}>
           <Button
             disabled={isOffline}
+            // CARG 07.13: indisponível em cinza, como no frame.
+            disabledAppearance={BUTTON_DISABLED_APPEARANCES.NEUTRAL}
             iconLeft="plus"
             iconSize={20}
             label="Adicionar cargo"

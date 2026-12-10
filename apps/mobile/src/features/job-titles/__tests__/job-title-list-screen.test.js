@@ -189,8 +189,13 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
 
   it("\"Ver N cargos\" muda a cada escolha e a lista só muda ao aplicar, com chip e Limpar filtros (cenário 3)", async () => {
     await render();
+    // CARG 07.01: "Filtros" em pílula, sem preenchimento sem filtro aplicado.
+    expect(renderer.root.findByType(SearchFilterBar).props.appearance).toBe("pill");
+    expect(renderer.root.findByType(SearchFilterBar).props.filterActive).toBe(false);
     await openFilters();
 
+    // CARG 07.04: folha que sobe do rodapé.
+    expect(panel().presentation).toBe("sheet");
     expect(panel().fields.map((field) => field.label)).toEqual(["Situação"]);
     expect(panel().applyLabel).toBe(`Ver ${TOTAL} cargos`);
     await chooseStatus("inactive");
@@ -206,6 +211,9 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
     expect(texts()).toContain("Ativas");
     // Estado "Filtrada": "Filtros (1)" com o filtro aplicado (spec, história 1).
     expect(renderer.root.findByType(SearchFilterBar).props.filterLabel).toBe("Filtros (1)");
+    expect(renderer.root.findByType(SearchFilterBar).props.filterActive).toBe(true);
+    // CARG 07.05: chip roxo cheio.
+    expect(renderer.root.findByType(FilterChips).props.appearance).toBe("filled");
     expect(texts()).toContain(`Mostrando 10 de ${ACTIVE_TOTAL} cargos`);
     expect(jobTitlesService.listJobTitles).toHaveBeenLastCalledWith(
       expect.objectContaining({ status: "active", page: 1 }),
@@ -221,6 +229,21 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
       expect.objectContaining({ status: "all" }),
       expect.anything(),
     );
+  });
+
+  it("fechar a folha sem \"Ver N cargos\" descarta a escolha (CARG 07.04)", async () => {
+    await render();
+    await openFilters();
+    await chooseStatus("inactive");
+    expect(panel().values).toEqual({ status: "inactive" });
+
+    await act(async () => panel().onClose());
+    await act(async () => {});
+    expect(renderer.root.findAllByType(FilterPanel)).toHaveLength(0);
+    expect(renderer.root.findByType(SearchFilterBar).props.filterLabel).toBe("Filtros");
+
+    await openFilters();
+    expect(panel().values).toEqual({ status: "all" });
   });
 
   it("\"Ver cargos\" quando a contagem falha", async () => {

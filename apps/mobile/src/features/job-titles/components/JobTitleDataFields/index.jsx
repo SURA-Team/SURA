@@ -5,7 +5,7 @@ import FieldError from "@/components/ui/FieldError";
 import FormSection from "@/components/ui/FormSection";
 import Icon from "@/components/ui/Icon";
 import InlineNotice from "@/components/ui/InlineNotice";
-import OptionSheet from "@/components/ui/OptionSheet";
+import OptionSheet, { OPTION_SHEET_APPEARANCES } from "@/components/ui/OptionSheet";
 import TextField, { FIELD_APPEARANCES, fieldStyles } from "@/components/ui/TextField";
 import { jobTitleTagStyles } from "@/features/job-titles/job-title-tag-styles";
 import { colors, fontVariants, typography } from "@/theme";
@@ -39,6 +39,7 @@ function JobTitleRolesField({ options, values, error, onChange }) {
           fieldStyles.input,
           styles.rolesTrigger,
           error && fieldStyles.inputError,
+          error && frameStyles.inputError,
           pressed && styles.pressed,
         ]}
       >
@@ -60,7 +61,11 @@ function JobTitleRolesField({ options, values, error, onChange }) {
       </Pressable>
       {error ? <FieldError message={error} /> : <Text style={fieldStyles.hintText}>{ROLES_HINT}</Text>}
 
+      {/* CARG 07.15: caixas de seleção num cartão, com "x", subtítulo e a nota
+          do Administrador, que não aparece entre as opções. */}
       <OptionSheet
+        appearance={OPTION_SHEET_APPEARANCES.CHECKLIST}
+        note="O perfil Administrador não pode ser dado a um cargo."
         onClose={() => setIsOpen(false)}
         onConfirm={(nextValues) => {
           onChange(nextValues);
@@ -68,6 +73,7 @@ function JobTitleRolesField({ options, values, error, onChange }) {
         }}
         options={options}
         selectedValues={values}
+        subtitle="Escolha um ou mais"
         title={JOB_TITLE_ROLES_LABEL}
         visible={isOpen}
       />
@@ -106,12 +112,13 @@ export default function JobTitleDataFields({
       }
       title="Dados do cargo"
     >
-      {notice ? <InlineNotice message={notice} /> : null}
+      {notice ? <InlineNotice message={notice} style={frameStyles.notice} /> : null}
 
       <TextField
         appearance={appearance}
         autoCapitalize="sentences"
         error={errors.name}
+        errorStyle={frameStyles.inputError}
         hint={
           isEditing ? "O nome é único em todo o SURA." : "O nome não pode ser igual ao de outro cargo."
         }
@@ -133,6 +140,7 @@ export default function JobTitleDataFields({
       <TextField
         appearance={appearance}
         error={errors.description}
+        errorStyle={frameStyles.inputError}
         hint={isEditing ? "Opcional." : undefined}
         label={isEditing ? "Descrição do cargo" : "Descrição"}
         labelAside={isEditing ? undefined : "Opcional"}
@@ -148,6 +156,18 @@ export default function JobTitleDataFields({
     </FormSection>
   );
 }
+
+// CARG 07.19: campo com erro com borda de 2 em vermelho-escuro, e o aviso do
+// topo sem borda. Só nos campos de cargo.
+const frameStyles = StyleSheet.create({
+  inputError: {
+    paddingHorizontal: 13,
+    borderWidth: 2,
+    borderColor: colors.wireframe.errorText,
+    borderRadius: 10,
+  },
+  notice: { borderWidth: 0 },
+});
 
 const styles = StyleSheet.create({
   rolesField: { gap: 6 },
