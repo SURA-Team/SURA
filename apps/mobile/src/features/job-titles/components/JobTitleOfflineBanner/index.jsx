@@ -58,6 +58,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: colors.text.onBrand,
   },
-  retry: { minHeight: 0, paddingHorizontal: 0, paddingVertical: 2 },
+  // O Button estica por padrão; no frame o link fica à esquerda, embaixo do texto.
+  retry: { alignSelf: "flex-start", minHeight: 0, paddingHorizontal: 0, paddingVertical: 2 },
   retryText: { ...fontVariants.inter.semiBold, fontSize: 14, color: colors.text.onBrand },
 });
