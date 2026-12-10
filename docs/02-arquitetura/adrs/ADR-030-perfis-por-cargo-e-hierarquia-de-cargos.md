@@ -8,7 +8,7 @@ modulo:
   - autenticacao-e-acessos
   - estrutura-organizacional
 area: arquitetura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-09
 tags:
   - tipo/adr
   - status/aprovado
@@ -26,7 +26,7 @@ tags:
 | Status | Aceito |
 | Data | 2026-10-08 |
 | Decisores | Tech Lead |
-| Revisão | Revisa o [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md) quanto à origem do vínculo entre usuário e perfil. Revisto em 2026-10-09, antes do merge, com os perfis do cargo como modelo inicial, as travas da transferência e da inativação, o mínimo de dois administradores e a árvore de cargos mantida em Vínculos. Revisão de 2026-10-22: o registro de catálogo que inclui permissões passa a invalidar o cache de autorização dos usuários com o `admin`, por decisão do Tech Lead, a partir do teste da [TASK-USER-014](../../09-tasks/backend/task-user-014-registrar-catalogo-de-permissoes-de-usuarios.md) e da [TASK-ARQ-006](../../09-tasks/backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md). Revisão de 2026-11-05: os cargos inferiores ativos deixam de impedir a inativação e a exclusão do cargo e herdam o cargo superior dele, por decisão do Tech Lead, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md) |
+| Revisão | Revisa o [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md) quanto à origem do vínculo entre usuário e perfil. Revisto em 2026-10-09, antes do merge, com os perfis do cargo como modelo inicial, as travas da transferência e da inativação, o mínimo de dois administradores e a árvore de cargos mantida em Vínculos. Revisão de 2026-10-22: o registro de catálogo que inclui permissões passa a invalidar o cache de autorização dos usuários com o `admin`, por decisão do Tech Lead, a partir do teste da [TASK-USER-014](../../09-tasks/backend/task-user-014-registrar-catalogo-de-permissoes-de-usuarios.md) e da [TASK-ARQ-006](../../09-tasks/backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md). Revisão de 2026-11-05: os cargos inferiores ativos deixam de impedir a inativação e a exclusão do cargo e herdam o cargo superior dele, por decisão do Tech Lead, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Revisão de 2026-12-09: o `admin` deixa de receber as permissões que o catálogo marca como fora do acesso implícito, começando por `files.folders.readAll`, e não acessa o conteúdo das pastas de Arquivos, conforme o [ADR-054 — Modelo de acesso às pastas de Arquivos](ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md) |
 
 ## Contexto
 
@@ -84,7 +84,7 @@ O cargo é cadastrado em Estrutura Organizacional, e os perfis dele no Serviço 
 
 ### Perfil `admin`
 
-- O `admin` recebe implicitamente todas as permissões registradas, sem escopo, inclusive as registradas depois. As permissões dele não são editáveis;
+- O `admin` recebe implicitamente todas as permissões registradas, sem escopo, inclusive as registradas depois, exceto as que o catálogo marca como fora do acesso implícito, como `files.folders.readAll`, e não acessa o conteúdo das pastas de Arquivos pelo perfil ([ADR-054](ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md)). As permissões dele não são editáveis;
 - o `admin` não pode ser vinculado a cargo: só chega ao usuário pela tela do usuário, nunca por convite nem por transferência;
 - só quem tem o `admin` atribui ou remove o `admin`, inclusive o de outro administrador.
 
