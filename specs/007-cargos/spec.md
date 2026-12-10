@@ -58,7 +58,7 @@ Os frames de lista, cadastro e detalhe da página REVIEW TELAS mostravam setor e
 
 ### Sessão 2026-12-10
 
-- Q: O rascunho do cadastro ("Rascunho salvo" e "Continuar de onde parou?", CARG 07.24) entra nesta spec? → A: Não; o rascunho sai desta spec, como na DEC-079 q2 da SPEC-001, e volta quando existir o mecanismo de rascunho (SPEC-014), com o parecer do Jurídico; "Cancelar" sai sem pop-up e sem guardar rascunho. A SPEC-014 não é dependência direta desta spec (Regras para telas do SURA, E2; decisão da UX/UI de 2026-12-10, a registrar na aba Decisões do Suricato).
+- Q: O rascunho do cadastro ("Rascunho salvo" e "Continuar de onde parou?", CARG 07.24) entra nesta spec? → A: Não; o rascunho sai desta spec, como na DEC-079 q2 da SPEC-001, e volta quando existir o mecanismo de rascunho (SPEC-014), com o parecer do Jurídico; "Cancelar" sai sem pop-up e sem guardar rascunho. A SPEC-014 não é dependência direta desta spec (Regras para telas do SURA, E2; [DEC-099](https://suricatotask.lovable.app/decisoes) q1 e q2, Bee, 2026-12-10).
 
 ## Dependências entre specs
 
@@ -173,7 +173,7 @@ O colaborador com permissão de cadastro (RH e Administrador) toca em **Adiciona
 | Sem permissão | Pop-up "Sem permissão para esta ação" com **Entendi** (CARG 07.25); a ação não é oferecida a quem não tem `structures.jobTitles.create` |
 | Indisponível | Serviço de Usuários fora do ar: o cargo pode ser criado, mas os perfis não são gravados (CARG 07.23); nada é perdido do que foi preenchido |
 | Offline | Faixa de sem conexão, com o texto de sem conexão da DEC-031 q3, e **Cadastrar cargo** desabilitado (CARG 07.26) |
-| Confirmação | Cancelar sai do cadastro sem pop-up de descarte e sem guardar rascunho (sessão de clarificação de 2026-12-10) |
+| Confirmação | Cancelar sai do cadastro sem pop-up de descarte e sem guardar rascunho (DEC-099 q2) |
 | Vazio | Não se aplica |
 
 **Cenários de aceite**:
@@ -330,7 +330,7 @@ Quem tem `structures.jobTitles.update` inativa um cargo que saiu de uso. O aplic
 
 - O contrato atual cobre `listJobTitles` (busca, situação, ordenação e paginação), `createJobTitle`, `getJobTitle`, `inactivateJobTitle` e `listJobTitleHistory`, e o Serviço de Usuários, `replaceJobTitleRoles`; o que faltar entra no contrato no PR do plano, antes da implementação (constituição, princípio II).
 - A TASK-ORG-013 já entregou o serviço de cliente, o mock e os componentes do catálogo, que são reaproveitados; esta spec não os refaz.
-- O cargo superior em Vínculos → Cargos (TASK-ORG-048) e a edição de cargo (TASK-ORG-044) são entregas à parte, que esta spec só referencia. O mecanismo de rascunho (SPEC-014) está fora desta spec (sessão de clarificação de 2026-12-10).
+- O cargo superior em Vínculos → Cargos (TASK-ORG-048) e a edição de cargo (TASK-ORG-044) são entregas à parte, que esta spec só referencia. O mecanismo de rascunho (SPEC-014) está fora desta spec (DEC-099 q2).
 - O texto do pop-up "Cargo cadastrado" (CARG 07.18), o de "Cargo inativado." (CARG 07.38) e o do aviso de perfis não gravados (CARG 07.23) estão propostos nas Mensagens; a UX/UI os valida. Onde o frame contradiz a regra, vale a regra, e o ajuste do frame é da UX/UI.
 - "Ver colaboradores" abre a tela de usuários existente com o filtro por cargo; a spec não cria essa tela.
 - Os frames novos (CARG 07.01 a 07.43) já saem sem indicadores, sem quantidade por card, sem colaboradores vinculados e sem o filtro "Setor" (FR-004 e FR-006). Os frames antigos da página REVIEW TELAS que ainda os mostram não são mais referência desta spec.
