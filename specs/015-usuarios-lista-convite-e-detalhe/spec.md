@@ -25,7 +25,7 @@ O que já existe e **não é repetido aqui**: as telas de Usuários do aplicativ
 
 - Q: Os textos da inativação podem prometer "dá para reativar depois", e a 015 inclui a ação de reativar? → A: os textos ficam, porque a reativação está no MVP (DOC-072 q4, ADR-034); a ação e o fluxo de reativar são da SPEC-016, e a 015 não oferece ação de reativar.
 - Q: Como aparece o card de quem está em "Convite pendente" ou "Cadastro pendente" e ainda não tem nome, e a busca o encontra? → A: o card mostra o e-mail no lugar do nome, com cargo, setor, propriedade e a situação; a busca por e-mail encontra a pessoa.
-- Q: Qual o formato do CPF mascarado e quem aplica a máscara? → A: o Serviço de Usuários devolve o CPF já mascarado, no formato `***.456.789-**`, a quem não tem `users.personalData.read`; o CPF completo nunca chega ao aparelho. Decisão de mão única que cabe ao Eduardo Kipper (DOC-072): registrada como proposta, a confirmar por ele na aba Decisões antes do plano.
+- Q: Qual o formato do CPF mascarado e quem aplica a máscara? → A: o Serviço de Usuários devolve o CPF já mascarado, no formato `***.456.789-**`, a quem não tem `users.personalData.read`; o CPF completo nunca chega ao aparelho. Decisão de mão única que cabe ao Eduardo Kipper (DOC-072): registrada como proposta, a confirmar por ele na aba Decisões antes do plano. *(Confirmada no item 4 do ADR-055 — Mascaramento de dados pessoais em Usuários, no PR #205.)*
 
 ### Sessão 2026-12-09
 
@@ -33,7 +33,7 @@ O que já existe e **não é repetido aqui**: as telas de Usuários do aplicativ
 - Q: Como aparecem as recusas da inativação que não têm frame? → A: No padrão do bloqueio do USR 15.50, com **Entendi**, e os textos "Não é possível inativar o único administrador." (`USER_ADMIN_MINIMUM`) e "Você só pode inativar quem tem cargo abaixo do seu." (trava de cargo) (DEC-072 q2, Bee, 2026-12-09).
 - Q: O detalhe do usuário inativo e o aviso de e-mail inativo no convite viram um frame só cada um, com o botão da SPEC-016? E o detalhe do inativo mostra do vínculo e do motivo só o que o contrato devolve? → A: Sim, as duas. O USR 15.38 e o USR 15.30 são os frames únicos, com o botão da SPEC-016 só para quem tem `users.users.reactivate`; do vínculo e do motivo, o detalhe do inativo mostra só o que o contrato devolve. Se o Tech Lead incluir no contrato o que o frame mostra a mais, o frame fica como está (DEC-072 q3, Bee, 2026-12-09).
 - Q: A escolha do cargo no convite oferece só os cargos ativos do setor escolhido? → A: Sim, como no USR 15.20 (DEC-072 q4, Bee, 2026-12-09).
-- Q: O e-mail e o telefone também aparecem mascarados para quem não tem a permissão de dados pessoais, como no USR 15.37? → A: Sim, porque também são dados pessoais. A DOC-072 q3 e o FR-026 passam a cobrir o CPF, o e-mail e o telefone, e o Tech Lead registra a regra num ADR de LGPD (DEC-072 q5, Bee, 2026-12-09).
+- Q: O e-mail e o telefone também aparecem mascarados para quem não tem a permissão de dados pessoais, como no USR 15.37? → A: Sim, porque também são dados pessoais. A DOC-072 q3 e o FR-026 passam a cobrir o CPF, o e-mail e o telefone, e o Tech Lead registra a regra num ADR de LGPD (DEC-072 q5, Bee, 2026-12-09). *(Registrada no ADR-055 — Mascaramento de dados pessoais em Usuários, no PR #205, com os formatos do FR-026 e a busca só por nome sem a permissão.)*
 - Q: O que o filtro de situação "Todos" mostra? → A: Tudo menos os inativos, incluindo convite cancelado e usuário bloqueado, como na proposta técnica do Tech Lead de 2026-12-09 (DEC-072 q6, Bee, 2026-12-09).
 
 ## Telas e frames do Figma
@@ -56,13 +56,15 @@ Frames da página SPEC 015 — USUÁRIOS — LISTA, CONVITE E DETALHE, seção M
 
 > **Frames únicos:** o USR 15.38 (detalhe do usuário inativo) e o USR 15.30 (e-mail de usuário inativo no convite) são o frame único de cada tela, com o botão de reativar da SPEC-016 só para quem tem `users.users.reactivate` (DEC-072 q3).
 
+> **Divergência com o ADR-055:** o USR 15.37 mostra o e-mail como `ma***@redeandrade.com.br`, com dois caracteres antes de `***`; vale o formato do FR-026, com um caractere (`m***@redeandrade.com.br`), e a UX/UI ajusta o frame. O CPF (`***.456.789-**`) e o celular (`(41) *****-4321`) do frame já seguem o FR-026; o frame não mostra telefone fixo.
+
 > **Telas sem frame:** as recusas da inativação pelo único administrador (`USER_ADMIN_MINIMUM`) e pela trava de cargo seguem o padrão do bloqueio do USR 15.50, com **Entendi** e os textos do FR-028 (DEC-072 q2).
 
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História de usuário 1 - Encontrar usuários na lista revisada (Prioridade: P1)
 
-O colaborador com permissão de consulta abre "Usuários", vê quantos usuários existem, busca por nome ou e-mail, ordena, filtra por situação, propriedade, setor, cargo e data de cadastro e carrega mais resultados com "Mostrar mais". A lista sempre respeita o escopo da permissão e esconde os inativos, salvo com o filtro de situação.
+O colaborador com permissão de consulta abre "Usuários", vê quantos usuários existem, busca por nome (e por e-mail, com a permissão de dados pessoais), ordena, filtra por situação, propriedade, setor, cargo e data de cadastro e carrega mais resultados com "Mostrar mais". A lista sempre respeita o escopo da permissão e esconde os inativos, salvo com o filtro de situação.
 
 **Por que esta prioridade**: é a porta de entrada do módulo; o detalhe, o convite e a inativação partem dela.
 
@@ -77,6 +79,7 @@ O colaborador com permissão de consulta abre "Usuários", vê quantos usuários
 5. **Dado** a situação "Todos", **quando** a lista é carregada, **então** aparecem os usuários de todas as situações, inclusive convite cancelado e bloqueado, e nenhum inativo (DEC-072 q6); com a situação "Inativo", só inativos aparecem (USR 15.03).
 6. **Dado** um usuário fora do escopo do colaborador, **quando** qualquer busca ou filtro é feito, **então** esse usuário nunca aparece.
 7. **Dado** cada situação de tela (carregando, vazio, nenhum resultado, erro de carregamento, sem permissão), **quando** ela ocorre, **então** a lista mostra o estado correspondente da tabela "Estados da lista" abaixo, com a ação indicada.
+8. **Dado** um colaborador sem `users.personalData.read`, **quando** busca por um trecho do e-mail de outro usuário, **então** a busca considera só o nome, e o usuário não aparece por causa do e-mail; com a permissão, a busca encontra pelo nome e pelo e-mail (FR-001, ADR-055, item 5).
 
 **Estados da lista** (frames em "Telas e frames do Figma"):
 
@@ -147,11 +150,12 @@ O colaborador abre um usuário da lista e vê o resumo, o vínculo, o contato e,
 **Cenários de aceite**:
 
 1. **Dado** um usuário ativo dentro do escopo, **quando** o colaborador abre o detalhe, **então** vê nome, situação, cargo e os dados do usuário (vínculo com propriedade, gestor e setor; contato com e-mail e telefone; dados pessoais), como em USR 15.36, e o bloco "Inativar usuário" no fim da tela com a explicação do efeito.
-2. **Dado** o colaborador sem a permissão de dados pessoais, **quando** abre o detalhe de outro usuário, **então** o endereço não aparece e o CPF, o e-mail e o telefone aparecem mascarados (FR-026, USR 15.37).
+2. **Dado** o colaborador sem a permissão de dados pessoais, **quando** abre o detalhe de outro usuário, **então** o endereço não aparece e o CPF, o e-mail e o telefone aparecem mascarados nos formatos do FR-026, por exemplo `***.456.789-**`, `m***@redeandrade.com.br` e `(41) *****-4321` (USR 15.37).
 3. **Dado** um usuário inativo, **quando** o colaborador abre o detalhe, **então** vê o aviso de acesso bloqueado, sem dados restritos e sem as ações de inativar e transferir, e, do vínculo e do motivo da inativação, só o que o contrato devolve (USR 15.38, DEC-072 q3); o botão de reativar da SPEC-016 aparece só para quem tem `users.users.reactivate`.
 4. **Dado** um usuário inexistente ou fora do escopo, **quando** o colaborador abre o detalhe, **então** vê a mesma tela para os dois casos, com **Voltar para usuários** (USR 15.42).
 5. **Dado** o carregamento ou a falha dele, **quando** o detalhe é aberto, **então** vê o estado de carregando (USR 15.40) ou o de erro com **Tentar novamente** (USR 15.41; sem conexão, USR 15.43).
 6. **Dado** qualquer usuário, **quando** o detalhe é aberto, **então** não há ação de editar os dados de outro usuário (ADR-034), e **Transferir usuário** continua onde a especificação de UX/UI o definiu (USR 15.36).
+7. **Dado** o colaborador sem a permissão de dados pessoais, **quando** abre o próprio detalhe, **então** vê o próprio CPF, e-mail e telefone completos (FR-026).
 
 **Estados do detalhe** (frames em "Telas e frames do Figma"):
 
@@ -225,7 +229,7 @@ Os códigos FR valem só dentro desta spec; regras e requisitos do acervo são c
 
 **Lista**
 
-- **FR-001**: A lista DEVE mostrar a busca por nome ou e-mail, o botão **Filtros**, a quantidade de usuários, o controle **Ordenar** e um card por usuário com iniciais, nome, cargo, setor, situação em texto e propriedade (USR 15.01).
+- **FR-001**: A lista DEVE mostrar a busca por nome e, para quem tem `users.personalData.read`, também por e-mail; sem a permissão, a busca DEVE procurar só no nome, para que buscas sucessivas não revelem o e-mail de ninguém (ADR-055, item 5). A lista DEVE mostrar também o botão **Filtros**, a quantidade de usuários, o controle **Ordenar** e um card por usuário com iniciais, nome, cargo, setor, situação em texto e propriedade (USR 15.01).
 - **FR-002**: A lista DEVE carregar 10 usuários por vez, com **Mostrar mais** e a contagem acumulada, conforme DOC-056 (USR 15.01, 15.05 e 15.14).
 - **FR-003**: O painel de filtros DEVE oferecer situação (Todos, Ativo, Inativo, Convite pendente, Cadastro pendente), propriedade, setor, cargo e data de cadastro (De e Até), e mostrar os filtros preenchidos (USR 15.06, 15.07 e 15.09); "Convite pendente" junta convidado e convite expirado (DEC-012).
 - **FR-004**: A lista DEVE ocultar os inativos, exceto com o filtro de situação "Inativo" (`RN-ORG-167` e `RN-ORG-168`); com "Todos", DEVE mostrar todas as outras situações, inclusive convite cancelado e bloqueado (DEC-072 q6), e DEVE mostrar só usuários dentro do escopo da permissão.
@@ -263,8 +267,8 @@ Os códigos FR valem só dentro desta spec; regras e requisitos do acervo são c
 
 - **FR-023**: Toda ação (convite, inativação) DEVE aparecer como concluída só depois da resposta de sucesso; em falha, DEVE informar que não foi concluída e permitir repetir.
 - **FR-024**: Nenhuma mensagem de falta de permissão DEVE mostrar o nome técnico da permissão.
-- **FR-025**: A lista DEVE exibir os usuários nas situações "Convite pendente" e "Cadastro pendente", que ainda não têm nome: o card DEVE mostrar o e-mail no lugar do nome, com as iniciais tiradas do e-mail, o cargo, o setor, a propriedade e a situação, e a busca por e-mail DEVE encontrá-los. Se o contrato da busca já aceita essas situações, e como, fica no plano.
-- **FR-026**: O detalhe de outro usuário DEVE mostrar o CPF, o e-mail e o telefone mascarados a quem não tem `users.personalData.read`, e completos a quem tem (DOC-072 q3 e DEC-072 q5). O CPF segue o formato `***.456.789-**` (três primeiros e dois últimos dígitos ocultos); o e-mail e o telefone, a máscara do USR 15.37. A máscara DEVE ser aplicada pelo Serviço de Usuários: o dado completo NÃO DEVE chegar ao aparelho de quem não tem a permissão (Constituição, princípios IV e VIII). O Tech Lead registra a regra num ADR de LGPD (DEC-072 q5); a confirmação do formato do CPF pelo Eduardo Kipper (DOC-072) fica pendente antes do plano.
+- **FR-025**: A lista DEVE exibir os usuários nas situações "Convite pendente" e "Cadastro pendente", que ainda não têm nome: o card DEVE mostrar o e-mail no lugar do nome, com as iniciais tiradas do e-mail, o cargo, o setor, a propriedade e a situação, e a busca por e-mail DEVE encontrá-los para quem tem `users.personalData.read`. Sem a permissão, o card mostra o e-mail mascarado (FR-026), e a busca, que procura só no nome, não os encontra (FR-001). Se o contrato da busca já aceita essas situações, e como, fica no plano.
+- **FR-026**: A lista e o detalhe DEVEM mostrar o CPF, o e-mail e o telefone de outro usuário mascarados a quem não tem `users.personalData.read`, e completos a quem tem (DOC-072 q3 e DEC-072 q5). A pessoa DEVE ver sempre os próprios dados completos. Os formatos são: CPF `***.456.789-**` (do 4º ao 9º dígito visíveis); e-mail com o primeiro caractere, `***`, `@` e o domínio completo (`a***@exemplo.com`); celular `(41) *****-8888`; fixo `(41) ****-8888` (DDD e os 4 últimos dígitos). A máscara DEVE ser aplicada pelo Serviço de Usuários: o dado completo NÃO DEVE chegar ao aparelho de quem não tem a permissão (Constituição, princípios IV e VIII). Regra e formatos no ADR-055 — Mascaramento de dados pessoais em Usuários, no PR #205, itens 1, 2 e 4.
 
 ### Entidades principais
 
