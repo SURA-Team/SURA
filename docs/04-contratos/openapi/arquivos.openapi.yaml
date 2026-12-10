@@ -1191,7 +1191,7 @@ paths:
         por onde ser aberta. Essas vêm com `sharedWithoutParent` verdadeiro, e o
         aplicativo as mostra junto das pastas da raiz, sem o caminho nem o nome da
         pasta-mãe e com o nome da unidade dona (`ownerUnit`), como a UX/UI decidiu na
-        `DEC-081` q1. Os arquivos fora de pastas são listados por `searchFiles` com
+        `DEC-081` q1 (FR-022, ARQ 02.49). Os arquivos fora de pastas são listados por `searchFiles` com
         `withoutFolder=true` (ARQ 02.01, `DEC-066` q2).
 
         **Criar neste nível.** `canCreateFolder` diz se a pessoa pode criar uma pasta no
@@ -1338,7 +1338,7 @@ paths:
         `VALIDATION_ERROR` e `details.field: name`. Não se repete entre as pastas do mesmo
         nível, sem diferenciar maiúsculas de minúsculas: na raiz, entre as da mesma
         unidade dona; na subpasta, entre as irmãs. Repetido, HTTP 409
-        `FOLDER_NAME_ALREADY_EXISTS` (ARQ 02.11).
+        `FOLDER_NAME_ALREADY_EXISTS` (FR-023, `DEC-081` q2; ARQ 02.11).
 
         **Registro.** A criação grava o item do histórico funcional na mesma transação e
         o evento de "Alterações de cadastro" (ADR-029 e ADR-054, item 10). O acesso não
@@ -1956,12 +1956,15 @@ paths:
         item 10). A concessão vencida ou retirada não é copiada.
 
         Com `folder`, as concessões próprias são removidas e o arquivo volta a ter o
-        acesso da pasta. Os responsáveis da unidade, a Diretoria (`files.folders.readAll`)
-        e o acesso de emergência valem nos dois modos.
+        acesso da pasta; cada concessão individual removida gera o evento de retirada da
+        categoria "Acesso excepcional a arquivos". Os responsáveis da unidade, a
+        Diretoria (`files.folders.readAll`) e o acesso de emergência valem nos dois
+        modos.
 
         Pedir o modo atual não muda nada e responde HTTP 200, sem registro. A troca grava
-        o item do histórico funcional e o evento de "Alterações de cadastro" (ADR-029 e
-        ADR-054, item 10).
+        um item do histórico funcional e um evento de "Alterações de cadastro", com o
+        modo anterior e o novo e as concessões por perfil e por unidade copiadas ou
+        removidas (ADR-029 e ADR-054, item 10; decisão M4 do plano da SPEC-002).
       requestBody:
         required: true
         content:
@@ -2590,8 +2593,9 @@ components:
           description: |
             Verdadeiro quando a pessoa acessa esta subpasta, mas não a pasta-mãe, e por
             isso a recebe em `listFolders` sem `parentId`, no início de Arquivos. O nome
-            e o caminho da pasta-mãe não são devolvidos. Onde o aplicativo a mostra é
-            decisão da UX/UI (D3 do plano da SPEC-002).
+            e o caminho da pasta-mãe não são devolvidos. O aplicativo a mostra junto das
+            pastas da raiz, com o nome da unidade dona (`DEC-081` q1; SPEC-002, FR-022;
+            ARQ 02.49).
         ownerUnit:
           $ref: '#/components/schemas/FolderOwnerUnit'
         createdById:

@@ -73,11 +73,11 @@ Só inclusão: o serviço nunca altera nem apaga uma linha.
 | --- | --- | --- |
 | `id` | `String(64)`, chave | |
 | `folder_id` | `String(64)`, FK `folders.id` | |
-| `file_id` | `String(64)`, nulo | Preenchido na troca do modo do arquivo e nas concessões dele |
-| `action` | `String(32)` | `folderCreated`, `folderRenamed`, `folderDeleted`, `grantCreated`, `grantRevoked`, `fileAccessModeChanged` |
+| `file_id` | `String(64)`, nulo | Preenchido na troca do modo do arquivo e nas concessões por perfil e por unidade dele |
+| `action` | `String(32)` | `folderCreated`, `folderRenamed`, `folderDeleted`, `grantCreated`, `grantRevoked`, `fileAccessModeChanged`. `grantCreated` e `grantRevoked` só para as concessões por perfil e por unidade: a individual vai só para a auditoria "Acesso excepcional a arquivos" (ADR-054, item 10; decisão M4 do plano) |
 | `actor_id` | `String(64)` | |
 | `occurred_at` | data | |
-| `details` | JSONB | Nome anterior e novo, tipo e valor da concessão, modo novo. Sem motivo de concessão individual |
+| `details` | JSONB | Nome anterior e novo, tipo e valor da concessão, modo anterior e novo e, na troca de modo, as concessões por perfil e por unidade copiadas ou retiradas (M4) |
 
 O histórico não é exposto por operação nesta spec: o contrato não tem a rota de leitura. A tela de histórico, se vier, é outra spec.
 

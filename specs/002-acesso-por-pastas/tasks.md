@@ -11,7 +11,7 @@ description: "Lista de tarefas da SPEC-002 — Acesso por pastas em Arquivos"
 
 **Pré-requisitos**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/README.md](contracts/README.md), [quickstart.md](quickstart.md) e o [Contrato OpenAPI de Arquivos](../../docs/04-contratos/openapi/arquivos.openapi.yaml), o [de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml) e o [de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml).
 
-**Testes**: cada cenário de aceite do `spec.md` e cada cenário dos ajustes abaixo tem ao menos uma tarefa de teste automatizado (`tests/unit`, `tests/contract` ou `tests/integration` no serviço; Jest e React Native Testing Library no aplicativo). O que não pode ser automatizado, como a conferência com o Figma, tem a verificação manual descrita, e o resultado vai na descrição do PR (princípio VI da constituição). A [matriz de cobertura](#matriz-de-cobertura) liga cada cenário às tarefas.
+**Testes**: cada cenário de aceite do `spec.md` e a verificação técnica da D1 do plano têm ao menos uma tarefa de teste automatizado (`tests/unit`, `tests/contract` ou `tests/integration` no serviço; Jest e React Native Testing Library no aplicativo). O que não pode ser automatizado, como a conferência com o Figma, tem a verificação manual descrita, e o resultado vai na descrição do PR (princípio VI da constituição). A [matriz de cobertura](#matriz-de-cobertura) liga cada cenário às tarefas.
 
 **Organização**: as tarefas são agrupadas por história de usuário, para que cada história possa ser implementada e testada de forma independente.
 
@@ -20,6 +20,7 @@ description: "Lista de tarefas da SPEC-002 — Acesso por pastas em Arquivos"
 - **[P]**: pode rodar em paralelo (arquivos diferentes, sem dependências)
 - **[História]**: história de usuário a que a tarefa pertence (US1 a US6)
 - **⏳ En**: a tarefa espera a dependência externa `En` (tabela abaixo)
+- **USn-cN**: cenário de aceite N da história de usuário n do `spec.md` (por exemplo, US1-c11 é o cenário 11 da História 1)
 
 ## Dependências externas
 
@@ -29,30 +30,28 @@ description: "Lista de tarefas da SPEC-002 — Acesso por pastas em Arquivos"
 | **E2** | Merge da SPEC-013 (`property_managers`) e da SPEC-009 (`property_sector_managers`) na `dev` | T110, T112, T113 a T116 e T118 (`getUserManagedUnits` no `org-api`). Até lá, o `files-api` usa o mock do Prism (ADR-021) |
 | **E3** | Merge da SPEC-009 na `dev` | T111, T112, T117 e T118 (`listPropertyDirectory` no `org-api`). Até lá, o mock do Prism |
 | **E4** | SPEC-040 — notificação do aplicativo (`DEC-060`) | T100 a T102 (aviso aos responsáveis, FR-018, ARQ 02.43 e 02.44). Até lá, a abertura fica só na auditoria e o SC-004 é cumprido em parte (ADR-054, Consequências) |
-| **E5** | Frame da UX/UI da pasta compartilhada sem a pasta-mãe no início de Arquivos (`DEC-081` q1; o frame ainda não existe) | T051 e o item correspondente de T054 |
-| **E7** | Frame da UX/UI do ponto de partida do envio, dentro de uma pasta ou na raiz, com o nome da pasta de destino na etapa Detalhes (`DEC-066` q3) | T052 e o item correspondente de T054 |
+| ~~**E5**~~ | **Cumprida em 2026-12-10:** o frame da subpasta sem acesso à pasta-mãe é o ARQ 02.49 (`DEC-081` q1, FR-022; commit `fb3471e5` da PO) | Nenhuma: T051 e T054 seguem o ARQ 02.49 |
+| **E7** | Frame da UX/UI do ponto de partida do envio, dentro de uma pasta ou na raiz, com o nome da pasta de destino na etapa Detalhes (`DEC-066` q3, FR-021; o `spec.md` ainda o dá como "a desenhar") | T052 e o item correspondente de T054 |
 | **E6** | O código da SPEC-001 nesta branch (o Tech Lead traz a `feat/SPEC-001-envio-e-previa-de-arquivo` no fim), com a migração `20261209_spec001b`, `getFileReadUrls`, `getFileUploaderOptions` e o `createFile` com `name` | T011, T018, T019, T036 e T040 a T043; por consequência, tudo o que usa o banco do `files-api` (T022, T028, T029 e os testes de integração), porque a migração encadeia na `20261209_spec001b`. O domínio, os clientes e o aplicativo sobre o mock não esperam |
 
-## Ajustes do `spec.md` tratados como vigentes
+## Correspondência com o `spec.md`
 
-Decididos e tratados como vigentes; a PO os aplica. As tarefas e os testes já os seguem. Os códigos `AJ-nn` valem só nesta spec.
+Desde os commits `33cd5850` e `fb3471e5` da PO (2026-12-10), o `spec.md` tem os FR, os cenários e os frames de todas as decisões (`DEC-066`, `DEC-080` e `DEC-081`). Os rótulos provisórios das versões anteriores desta lista saíram, e as tarefas citam os números do `spec.md`:
 
-**Atualização de 2026-12-09, depois do commit `1fda4cf2` da PO (`DEC-066`):** já estão no `spec.md` o AJ-01 (premissa), o AJ-02 (FR-020 e cenário 8 da História 1), o AJ-03 (FR-019 e cenário 9), o AJ-04 (FR-021 e cenário 7) e o AJ-05 (cenário 2 da História 2). O AJ-04 ficou diferente do previsto: o destino é a pasta em que o envio começou, ou "Arquivos fora de pastas" se começou na raiz, sem escolha de pasta, e a etapa Detalhes mostra o nome da pasta de destino; o ponto de partida tem frame a desenhar (E7). Faltam o AJ-06 e os AJ-07 a AJ-12 (`DEC-080`, `DEC-081` e D1).
-
-| Código | Origem | Ajuste | Cenário de aceite tratado como vigente |
-| --- | --- | --- | --- |
-| AJ-01 | `DEC-066` q1 | Premissa: a implementação espera um perfil além do `admin` | — (dependência E1) |
-| AJ-02 | `DEC-066` q2 | FR nova: "Arquivos fora de pastas" (ARQ 02.01) | **US1-A**: Dado um arquivo `general` sem pasta, quando quem tem `files.files.read` abre o início de Arquivos, então o arquivo aparece em "Arquivos fora de pastas", com a regra atual de leitura (ADR-054, item 6) |
-| AJ-03 | `DEC-066` q2 | FR nova: renomear pasta (ARQ 02.09 e 02.12), com o item no histórico | **US1-B**: Dado quem tem `files.files.create` e acesso à pasta, quando a renomeia, então o novo nome aparece e a mudança fica no histórico funcional e em "Alterações de cadastro"; com nome repetido no mesmo nível, recusa (ARQ 02.11) |
-| AJ-04 | `DEC-066` q3 | FR-021: o envio grava na pasta em que começou, ou em "Arquivos fora de pastas" se começou na raiz; Detalhes mostra a pasta de destino (`folderId` em `createFile`) | **US1-C**: Dado quem tem `files.files.create` e acesso à pasta, quando envia um arquivo com a pasta de destino, então o arquivo nasce na pasta e segue o acesso dela; sem acesso à pasta, o envio é negado |
-| AJ-05 | `DEC-066` q2 | Sai a contagem de pessoas antes de salvar (ARQ 02.17, 02.23, 02.24 e 02.28); o "alcance da retirada" do cenário 2 da História 2 vira a confirmação da retirada | **US2-c2 ajustado**: antes de retirar, a tela pede confirmação, sem contagem de pessoas |
-| AJ-06 | `DEC-066` | A premissa da permissão da Diretoria e da auditoria cita o ADR-054 (itens 4, 5 e 10) | — (texto) |
-| AJ-07 | `DEC-080` q2 | FR-001: só os responsáveis da unidade dona, com `files.files.create`, criam pastas e subpastas; cenários 1 e 2 da História 1 passam a "responsável da unidade"; o botão de criar só aparece para quem pode criar | **US1-c1 e US1-c2 ajustados** e **US1-D**: Dado quem tem `files.files.create` e não é responsável da unidade dona, quando tenta criar pasta ou subpasta, então é negado (403 `unitManager`) e a tela não mostra a criação |
-| AJ-08 | `DEC-080` q1 | FR-002: a subpasta é da unidade dona da pasta-mãe | **US1-E**: Dado uma pasta do Financeiro, quando um responsável dela cria uma subpasta, então a subpasta é do Financeiro, qualquer que seja o vínculo oficial de quem cria |
-| AJ-09 | `DEC-080` q3 | FR-014: o arquivo que passa a ter acesso próprio começa com cópia das concessões vigentes da pasta | **US2-A**: Dado uma pasta com concessões vigentes, quando o responsável deixa um arquivo com acesso próprio, então o arquivo começa com a cópia dessas concessões, ninguém perde o acesso pela troca, e as mudanças seguintes na pasta não valem para ele (ARQ 02.27 e 02.28) |
-| AJ-10 | `DEC-081` q1 | A subpasta acessível cuja pasta-mãe a pessoa não acessa aparece no início, com as pastas da raiz, sem caminho e com o nome da unidade dona (`sharedWithoutParent`, `ownerUnit`) | **US1-F**: Dado uma subpasta concedida a quem não acessa a pasta-mãe, quando ele abre o início de Arquivos, então a subpasta aparece com as pastas da raiz, sem o caminho e com o nome da unidade dona |
-| AJ-11 | `DEC-081` q2 | O nome não se repete no mesmo nível, sem diferenciar maiúsculas de minúsculas (raiz: mesma unidade dona; subpasta: irmãs), ARQ 02.11 | **US1-G**: Dado uma pasta "Notas fiscais", quando alguém cria "notas FISCAIS" no mesmo nível, então é recusado; em outro nível ou noutra unidade dona na raiz, é aceito |
-| AJ-12 | D1 do plano | A tela de conceder (ARQ 02.22) e os nomes de perfil, propriedade e setor vêm de `getFolderGrantOptions`, `listRoleDirectory` e `listPropertyDirectory` | **US2-B**: Dado o responsável da unidade dona, sem `users.roles.read` nem `structures.*.read`, quando abre a tela de conceder, então vê os perfis (sem o `admin`), as propriedades e os setores ativos com os nomes |
+| Rótulo antigo | Agora | Decisão |
+| --- | --- | --- |
+| AJ-01 | Premissa do `spec.md` (dependência E1) | `DEC-066` q1 |
+| AJ-02, US1-A | FR-020, US1-c8 (ARQ 02.01) | `DEC-066` q2 |
+| AJ-03, US1-B | FR-019, US1-c9 (ARQ 02.09 e 02.12) | `DEC-066` q2 |
+| AJ-04, US1-C | FR-021, US1-c7 (frame do ponto de partida: E7) | `DEC-066` q3 |
+| AJ-05 | US2-c2 (confirmação da retirada, sem contagem) | `DEC-066` q2 |
+| AJ-06 | Premissa do `spec.md` e FR-016 (ADR-054, itens 4 e 10) | ADR-054 |
+| AJ-07, US1-D | FR-001, US1-c1, US1-c2 e US1-c10 | `DEC-080` q2 |
+| AJ-08, US1-E | FR-002 (coberto por US1-c2 e pelos testes do FR-002) | `DEC-080` q1 |
+| AJ-09, US2-A | FR-014, US2-c7 (ARQ 02.27 e 02.28) | `DEC-080` q3 |
+| AJ-10, US1-F | FR-022, US1-c11 (ARQ 02.49) | `DEC-081` q1 |
+| AJ-11, US1-G | FR-023, US1-c12 (ARQ 02.11) | `DEC-081` q2 |
+| AJ-12, US2-B | **D1 do plano** (verificação técnica, sem cenário no `spec.md`): o responsável sem `users.roles.read` nem `structures.*.read` vê na tela de conceder (ARQ 02.22) os perfis, sem o `admin`, e as propriedades e os setores ativos, com os nomes | D1 do plano |
 
 ## Convenções de caminho
 
@@ -86,12 +85,12 @@ Decididos e tratados como vigentes; a PO os aplica. As tarefas e os testes já o
 
 - [ ] T006 [P] Escrever os casos de acesso compartilhados em services/files-api/tests/support/access_cases.py: os 4 caminhos do ADR-054 (Diretoria, responsável da unidade dona, concessão `role`/`property`/`propertySector`/`user`, emergência do `admin`), o responsável da propriedade-sede negado na pasta de setor (FR-005), a subpasta sem herança (FR-009), a concessão individual e a emergência pela hora da consulta (T11), o arquivo `folder` e `own`, a pessoa com mais de um caminho o arquivo `general` fora de pastas e a pasta cuja unidade dona não tem responsável (só a Diretoria e a emergência acessam)
 - [ ] T007 [P] Testes unitários do avaliador com os casos de T006, inclusive a razão da negação (`folderAccess`, `unitManager`, `adminOnly`, `ownerUnit`), em services/files-api/tests/unit/test_AccessEvaluator.py
-- [ ] T008 [P] Testes unitários da pasta (regras de `data-model.md` `folders.name`; unidade dona na raiz: propriedade no hotel, setor na propriedade na sede; subpasta com a unidade dona da pasta-mãe, AJ-08) em services/files-api/tests/unit/test_FolderDomain.py
+- [ ] T008 [P] Testes unitários da pasta (regras de `data-model.md` `folders.name`; unidade dona na raiz: propriedade no hotel, setor na propriedade na sede; subpasta com a unidade dona da pasta-mãe, FR-002) em services/files-api/tests/unit/test_FolderDomain.py
 - [ ] T009 [P] Testes unitários do acesso de emergência (1 hora, vigência, sem prorrogação, FR-015) em services/files-api/tests/unit/test_EmergencyAccessDomain.py
 - [ ] T010 [P] Testes unitários dos clientes, com token de serviço, propagação do identificador de correlação (princípio V), timeout, retentativa, *circuit breaker* e *fail closed*: services/files-api/tests/unit/test_UsersApiAccessClient.py (`getUserAuthorization` lendo só `roles`, `getUserOfficialLink`, `listRoleDirectory`) e services/files-api/tests/unit/test_OrgApiManagedUnitsClient.py (`getUserManagedUnits` com listas vazias para pessoa desconhecida, `lookupPropertiesByIds`, `listPropertyDirectory`)
 - [ ] T011 [P] Testes da migração `20261210_spec002a` (encadeia na `20261209_spec001b`, só acrescenta; arquivos existentes com `folder_id` nulo e `access_mode = folder`) em services/files-api/tests/unit/test_AlembicMigrations.py ⏳ E6
 - [ ] T012 [P] Testes unitários do contexto de acesso: as 3 consultas em paralelo, nenhuma consulta para o arquivo fora de pastas nem para quem tem `files.folders.readAll`, duas consultas seguidas consultam duas vezes (sem cache, SC-002) e a fonte fora do ar marcada como indisponível, em services/files-api/tests/unit/test_AccessContextService.py
-- [ ] T013 [P] Testes unitários da auditoria de acesso ("Acesso excepcional a arquivos" e "Alterações de cadastro", ADR-054, item 10; motivo e nome fora do log técnico) em services/files-api/tests/unit/test_StructuredLogAccessAuditLog.py
+- [ ] T013 [P] Testes unitários da auditoria de acesso: cada evento da tabela "Auditoria e histórico" do plano vai à categoria dela ("Acesso excepcional a arquivos" ou "Alterações de cadastro", ADR-054, item 10), com os campos do ADR-008 (usuário, ação, recurso, resultado, data e hora e identificador de correlação) e, quando houver, motivo e validade; motivo e nome fora do log técnico, em services/files-api/tests/unit/test_StructuredLogAccessAuditLog.py
 - [ ] T014 [P] `users-api`: testes de `includedInAdmin` (padrão verdadeiro; o `admin` não recebe a permissão com falso em `getUserAuthorization`; outro perfil que a tenha a recebe; mudar o campo invalida o cache dos usuários com `admin`) em services/users-api/tests/unit/test_RegisterPermissionCatalog.py e services/users-api/tests/contract/test_authorization_contract.py
 - [ ] T015 [P] Teste de contrato dos códigos novos (`FOLDER_ACCESS_DENIED` com `details.reason` e sem `requiredPermission`, os outros 6 códigos e `ServiceUnavailable`, ADR-019) em services/files-api/tests/contract/test_folder_errors_contract.py
 
@@ -110,7 +109,7 @@ Decididos e tratados como vigentes; a PO os aplica. As tarefas e os testes já o
 - [ ] T026 Implementar o contexto de acesso em services/files-api/src/files_api/application/access_context_service.py (passa T012; depende de T024 e T025)
 - [ ] T027 [P] Implementar a auditoria em services/files-api/src/files_api/infrastructure/audit/structured_log_access_audit_log.py (passa T013)
 - [ ] T028 Implementar o repositório de pastas e concessões e o predicado de visibilidade em SQL em services/files-api/src/files_api/infrastructure/repositories/postgres_folder_repository.py e o equivalente em memória em services/files-api/src/files_api/infrastructure/repositories/in_memory_folder_repository.py (depende de T022)
-- [ ] T029 Teste de integração da paridade entre o avaliador e o SQL, com os casos de T006, e dos índices únicos (nome sem diferenciar maiúsculas, AJ-11; concessão repetida) em services/files-api/tests/integration/test_visibility_parity.py (depende de T020 e T028)
+- [ ] T029 Teste de integração da paridade entre o avaliador e o SQL, com os casos de T006, e dos índices únicos (nome sem diferenciar maiúsculas no mesmo nível, FR-023; concessão repetida) em services/files-api/tests/integration/test_visibility_parity.py (depende de T020 e T028)
 - [ ] T030 [P] Acrescentar os códigos novos e `ServiceUnavailable` em services/files-api/src/files_api/api/errors.py (passa T015)
 - [ ] T031 [P] `users-api`: coluna `included_in_admin` com padrão verdadeiro em services/users-api/alembic/versions/20261210_spec002a_included_in_admin.py; regra em services/users-api/src/users_api/domain/authorization.py; campo em services/users-api/src/users_api/api/routes.py e services/users-api/src/users_api/api/schemas.py; invalidação do cache em services/users-api/src/users_api/application/permission_catalog_service.py (passa T014)
 - [ ] T032 [P] `users-api`: `arquivos` como consumidor de `getUserOfficialLink` e de `getUserAuthorization` em services/users-api/src/users_api/api/internal_auth.py, com o teste em services/users-api/tests/contract/test_internal_service_auth_contract.py
@@ -122,18 +121,18 @@ Decididos e tratados como vigentes; a PO os aplica. As tarefas e os testes já o
 
 ## Fase 3: História de usuário 1 - Criar pastas e subpastas da unidade e enxergar só o que é permitido (Prioridade: P1) 🎯 MVP
 
-**Objetivo**: os responsáveis criam pastas e subpastas da unidade; a regra de pasta vale em listar, buscar, abrir e enviar; entram "Arquivos fora de pastas", renomear e a pasta de destino no envio (AJ-02, AJ-03, AJ-04, AJ-07, AJ-08, AJ-10, AJ-11). ⏳ E1
+**Objetivo**: os responsáveis criam pastas e subpastas da unidade; a regra de pasta vale em listar, buscar, abrir e enviar; entram "Arquivos fora de pastas", renomear, a pasta de destino no envio, a subpasta sem acesso à pasta-mãe e o nome sem repetição (FR-001, FR-002 e FR-019 a FR-023). ⏳ E1
 
 **Teste independente**: com dois colaboradores de unidades diferentes, o responsável de uma cria uma pasta e envia um arquivo; o outro não a vê na lista nem na busca e não abre o arquivo.
 
 ### Testes da história de usuário 1
 
 - [ ] T034 [P] [US1] Testes de contrato de `listFolders` (com `sharedWithoutParent`, `ownerUnit`, `canCreateFolder` e o filtro `search`), `createFolder` (403 `unitManager` e `ownerUnit`, 409 `FOLDER_NAME_ALREADY_EXISTS`, 400 `parentId`, 503), `getFolder` e `renameFolder` em services/files-api/tests/contract/test_folders_contract.py
-- [ ] T035 [P] [US1] Testes unitários da criação e da renomeação: US1-c1 (responsável da propriedade de hotel cria; a pasta é da propriedade), US1-c2 (responsável do Financeiro na sede cria pasta e subpasta; ambas do setor), US1-D (quem tem `files.files.create` sem ser responsável é negado com `unitManager`; `canCreateFolder` falso), US1-E (subpasta com a unidade dona da pasta-mãe), US1-G (nome repetido no mesmo nível, sem diferenciar maiúsculas), US1-B (renomear grava o histórico e "Alterações de cadastro"), sem vínculo oficial na raiz com `ownerUnit`, em services/files-api/tests/unit/test_FolderService.py
+- [ ] T035 [P] [US1] Testes unitários da criação e da renomeação: US1-c1 (responsável da propriedade de hotel cria; a pasta é da propriedade, quem a criou a acessa como responsável e nenhuma concessão é criada; a criação grava o histórico e "Alterações de cadastro", FR-016), US1-c2 (responsável do Financeiro na sede cria pasta e, dentro dela, subpasta; ambas do setor), US1-c10 (quem tem `files.files.create` sem ser responsável é negado com `unitManager`; `canCreateFolder` falso na raiz e na pasta), FR-002 (subpasta com a unidade dona da pasta-mãe, qualquer que seja o vínculo oficial de quem a cria), US1-c12 (nome repetido no mesmo nível, sem diferenciar maiúsculas, na criação e na renomeação; na raiz só entre pastas da mesma unidade dona, na subpasta entre as irmãs; aceito em outro nível ou noutra unidade dona), US1-c9 (renomear grava o histórico com o nome anterior e o novo e "Alterações de cadastro", FR-016), sem vínculo oficial na raiz com `ownerUnit`, em services/files-api/tests/unit/test_FolderService.py
 - [ ] T036 [P] [US1] Testes de contrato da regra de pasta nas operações da SPEC-001: `searchFiles` com `folderId` e `withoutFolder` (juntos, 400; pasta inexistente, 404; sem acesso, 403), `getFile`, `getFilePreviewUrl`, `getFileReadUrls`, `getFileUploaderOptions` e `createFile` com `folderId` (403 `FOLDER_ACCESS_DENIED`; outra finalidade, 400 com `field: folderId`; 503), em services/files-api/tests/contract/test_search_files_contract.py, test_get_file_contract.py, test_get_file_preview_url_contract.py, test_create_file_contract.py e nos testes de contrato de `getFileReadUrls` e `getFileUploaderOptions` da SPEC-001 ⏳ E6
-- [ ] T037 [P] [US1] Testes unitários da leitura por pasta: US1-c3 (subpasta não concedida não aparece nem abre), US1-c4 (sem acesso, o arquivo não aparece na lista nem na busca e a abertura direta é negada com `FOLDER_ACCESS_DENIED`; SC-001), US1-c5 (acesso à pasta sem `files.files.create`: o envio na pasta é negado com `FORBIDDEN`), US1-c6 (`profilePhoto`, `propertyPhoto` e `chatAttachment` nunca entram em pasta nem em `withoutFolder`), US1-A (`withoutFolder` lista o `general` sem pasta para quem tem `files.files.read`), US1-C (o envio com `folderId` nasce na pasta com `access_mode = folder`), o arquivo em verificação dentro da pasta (não abre nem baixa, além do acesso à pasta) em services/files-api/tests/unit/test_FileQueryService.py, test_FileSearchService.py, test_FileReadUrlService.py e test_FileServiceCreate.py
-- [ ] T038 [P] [US1] Testes de integração da visibilidade no PostgreSQL: `listFolders` na raiz com as subpastas `sharedWithoutParent` (US1-F), paginação de `searchFiles` com o predicado, e *fail closed* (fonte fora: a lista esconde só o que dependia dela; a abertura direta responde 503), em services/files-api/tests/integration/test_FolderVisibilityIntegration.py
-- [ ] T039 [P] [US1] Testes do aplicativo (Jest e RNTL) do início e do conteúdo da pasta: ARQ 02.01 (pastas e "Arquivos fora de pastas", US1-A), 02.02, 02.03, 02.04, 02.05, 02.06, 02.07 (sem acesso, pelo `FOLDER_ACCESS_DENIED` com `folderAccess`), a criação só com `canCreateFolder` (US1-D), 02.10, 02.11, 02.16, 02.09 e 02.12 (renomear, US1-B), 02.15 (sem permissão para organizar) e o envio com a pasta de destino (US1-C), em apps/mobile/src/features/files/__tests__/folder-screens.test.js e apps/mobile/src/features/files/__tests__/folder-models.test.js
+- [ ] T037 [P] [US1] Testes unitários da leitura por pasta: US1-c3 (subpasta não concedida não aparece nem abre), US1-c4 (sem acesso, o arquivo não aparece na lista nem na busca e a abertura direta é negada com `FOLDER_ACCESS_DENIED`; SC-001), US1-c5 (acesso à pasta sem `files.files.create`: o envio na pasta é negado com `FORBIDDEN`), US1-c6 (`profilePhoto`, `propertyPhoto` e `chatAttachment` nunca entram em pasta nem em `withoutFolder`), US1-c8 (`withoutFolder` lista o `general` sem pasta para quem tem `files.files.read`), US1-c7 (o envio com `folderId` nasce na pasta com `access_mode = folder`; sem `folderId`, fica fora de pastas), o arquivo em verificação dentro da pasta (não abre nem baixa, além do acesso à pasta) em services/files-api/tests/unit/test_FileQueryService.py, test_FileSearchService.py, test_FileReadUrlService.py e test_FileServiceCreate.py
+- [ ] T038 [P] [US1] Testes de integração da visibilidade no PostgreSQL: `listFolders` na raiz com as subpastas `sharedWithoutParent` e o `ownerUnit`, sem a pasta-mãe (US1-c11), paginação de `searchFiles` com o predicado, e *fail closed* (fonte fora: a lista esconde só o que dependia dela; a abertura direta responde 503), em services/files-api/tests/integration/test_FolderVisibilityIntegration.py
+- [ ] T039 [P] [US1] Testes do aplicativo (Jest e RNTL) do início e do conteúdo da pasta: ARQ 02.01 (pastas e "Arquivos fora de pastas", US1-c8), 02.02, 02.03, 02.04, 02.05, 02.06, 02.07 (sem acesso, pelo `FOLDER_ACCESS_DENIED` com `folderAccess`), 02.49 (subpasta com `sharedWithoutParent` junto das pastas da raiz, com o nome da unidade dona e sem caminho, US1-c11), o botão de criar pasta só com `canCreateFolder`, no início e dentro da pasta (US1-c10), 02.10, 02.11 (nome repetido na criação e na renomeação, US1-c12), 02.16, 02.09 e 02.12 (renomear, US1-c9), 02.15 (sem permissão para organizar) e o envio com a pasta de destino (US1-c7), em apps/mobile/src/features/files/__tests__/folder-screens.test.js e apps/mobile/src/features/files/__tests__/folder-models.test.js
 
 ### Implementação da história de usuário 1
 
@@ -141,17 +140,17 @@ Decididos e tratados como vigentes; a PO os aplica. As tarefas e os testes já o
 - [ ] T041 [US1] Acrescentar `folderId` e `withoutFolder` e a regra de pasta em services/files-api/src/files_api/application/file_search_service.py, com o predicado SQL de T028 ⏳ E6
 - [ ] T042 [US1] Aplicar a regra de pasta em services/files-api/src/files_api/application/file_uploader_options.py ⏳ E6
 - [ ] T043 [US1] `createFile` com `folderId` só com `general`, acesso à pasta e `access_mode = folder` em services/files-api/src/files_api/application/file_service.py e services/files-api/src/files_api/api/schemas/file.py (`data-model.md` `files.folder_id`) ⏳ E6
-- [ ] T044 [US1] Implementar listar, criar (só responsável da unidade dona, AJ-07; unidade dona da subpasta, AJ-08), consultar e renomear em services/files-api/src/files_api/application/folder_service.py, com `canCreateFolder` e o histórico em `folder_history` na mesma transação (`data-model.md` `folder_history.action`, `folder_history.details`)
+- [ ] T044 [US1] Implementar listar, criar (só responsável da unidade dona, FR-001; unidade dona da subpasta, FR-002; nome sem repetição, FR-023), consultar e renomear em services/files-api/src/files_api/application/folder_service.py, com `canCreateFolder`, o histórico em `folder_history` na mesma transação e o evento de "Alterações de cadastro" (ADR-054, item 10; tabela de auditoria do plano) (`data-model.md` `folder_history.action`, `folder_history.details`)
 - [ ] T045 [US1] Criar os schemas em services/files-api/src/files_api/api/schemas/folder.py e as rotas `listFolders`, `createFolder`, `getFolder` e `renameFolder` em services/files-api/src/files_api/api/routes/folders.py, registradas em services/files-api/src/files_api/main.py
 - [ ] T046 [US1] Logs JSON com a correlação nas operações de pasta, sem nome de pessoa, em services/files-api/src/files_api/api/routes/folders.py
 - [ ] T047 [P] [US1] Implementar o cliente real das operações de pasta em apps/mobile/src/services/files/folders-service.api.js, com o teste em apps/mobile/src/services/__tests__/folders-service.api.test.js
 - [ ] T048 [P] [US1] Estados das telas de pasta em apps/mobile/src/features/files/folder-model.js
 - [ ] T049 [US1] Início de Arquivos com as pastas e "Arquivos fora de pastas" (ARQ 02.01 a 02.07) em apps/mobile/src/app/files/index.jsx e conteúdo da pasta em apps/mobile/src/app/files/folders/[id]/index.jsx, com `FolderCard` em apps/mobile/src/features/files/components/FolderCard/; ao `admin` negado, a tela segue para a da emergência (ARQ 02.35, US5), pelo `isAdmin` de apps/mobile/src/services/permissions/permissions-service.js
-- [ ] T050 [US1] Criar e renomear pasta (ARQ 02.09 a 02.12, 02.15 e 02.16), com a criação só quando `canCreateFolder` (AJ-07), em apps/mobile/src/features/files/components/FolderForm/
-- [ ] T051 [US1] Mostrar a pasta com `sharedWithoutParent` no início, sem caminho e com o nome da unidade dona (AJ-10), pelo frame da UX/UI, em apps/mobile/src/app/files/index.jsx e FolderCard ⏳ E5
-- [ ] T052 [US1] Pasta de destino no envio (AJ-04, FR-021): o envio iniciado dentro de uma pasta manda o `folderId` dela, o iniciado na raiz não manda `folderId`, e a etapa Detalhes mostra o nome da pasta de destino, sem escolha de pasta, em apps/mobile/src/app/files/upload.jsx e apps/mobile/src/features/files/file-upload-model.js, pelo frame da UX/UI ⏳ E7.
-- [ ] T053 [US1] Rota do `files-api` para `/api/v1/folders` conferida pelo gateway local (T004) e cenários 1, 2, 3, 5, 13, 14, 15, 16 e 18 do [quickstart](quickstart.md) rodados, com o resultado na descrição do PR
-- [ ] T054 [US1] **Conferência com o Figma (manual)**: abrir pelo MCP do Figma os frames ARQ 02.01 a 02.16 citados no `spec.md` antes de escrever as telas e conferir as telas prontas contra eles; o resultado, tela por tela, vai na descrição do PR. A divergência com regra ou decisão vai como pedido à UX/UI. Sem frame: a pasta `sharedWithoutParent` (E5) e o ponto de partida do envio com a pasta de destino (E7)
+- [ ] T050 [US1] Criar e renomear pasta (ARQ 02.09 a 02.12, 02.15 e 02.16), com a criação só quando `canCreateFolder` (FR-001, US1-c10) e a mensagem do ARQ 02.11 na criação e na renomeação (FR-023), em apps/mobile/src/features/files/components/FolderForm/
+- [ ] T051 [US1] Mostrar a subpasta com `sharedWithoutParent` no início, junto das pastas da raiz, sem caminho e com o nome da unidade dona (FR-022), pelo ARQ 02.49, em apps/mobile/src/app/files/index.jsx e FolderCard
+- [ ] T052 [US1] Pasta de destino no envio (FR-021, US1-c7): o envio iniciado dentro de uma pasta manda o `folderId` dela, o iniciado na raiz não manda `folderId`, e a etapa Detalhes mostra o nome da pasta de destino, sem escolha de pasta, em apps/mobile/src/app/files/upload.jsx e apps/mobile/src/features/files/file-upload-model.js, pelo frame da UX/UI ⏳ E7.
+- [ ] T053 [US1] Rota do `files-api` para `/api/v1/folders` conferida pelo gateway local (T004) e cenários 1, 2, 3, 5, 13, 14, 15, 16, 18 e 19 do [quickstart](quickstart.md) rodados, com o resultado na descrição do PR
+- [ ] T054 [US1] **Conferência com o Figma (manual)**: abrir pelo MCP do Figma os frames ARQ 02.01 a 02.16 e 02.49 citados no `spec.md` antes de escrever as telas e conferir as telas prontas contra eles; o resultado, tela por tela, vai na descrição do PR. A divergência com regra ou decisão vai como pedido à UX/UI. Sem frame: o ponto de partida do envio com a pasta de destino (E7); o ARQ 02.49 (subpasta sem acesso à pasta-mãe) entra na conferência
 
 **Ponto de verificação**: a história 1 funciona e pode ser testada sozinha
 
@@ -159,7 +158,7 @@ Decididos e tratados como vigentes; a PO os aplica. As tarefas e os testes já o
 
 ## Fase 4: História de usuário 2 - Responsáveis da unidade concedem e retiram o acesso à pasta (Prioridade: P1)
 
-**Objetivo**: conceder e retirar por perfil e por unidade, opções e nomes pela D1, acesso próprio do arquivo com a cópia das concessões (FR-014, AJ-05, AJ-09, AJ-12). ⏳ E1
+**Objetivo**: conceder e retirar por perfil e por unidade, opções e nomes pela D1, acesso próprio do arquivo com a cópia das concessões (FR-006, FR-014, US2-c2, US2-c7 e D1 do plano). ⏳ E1
 
 **Teste independente**: um responsável concede a uma unidade o acesso a uma pasta e o colaborador dessa unidade passa a vê-la; ao retirar, ela some.
 
@@ -168,16 +167,16 @@ Decididos e tratados como vigentes; a PO os aplica. As tarefas e os testes já o
 - [ ] T055 [P] [US2] Testes de contrato de `getFolderAccess` (`canManageAccess`), `createFolderGrant` (409 repetida; 400 ao perfil `admin`, a usuário ou propriedade desconhecidos), `deleteFolderGrant` (204 idempotente) e `getFolderGrantOptions` (sem o `admin`; 503) em services/files-api/tests/contract/test_folder_access_contract.py
 - [ ] T056 [P] [US2] Testes de contrato de `getFileAccess`, `setFileAccessMode` (o modo atual responde 200 sem registro), `createFileGrant` (só em `own`) e `deleteFileGrant`, e 404 `FILE_NOT_FOUND` para o arquivo fora da pasta do caminho, em services/files-api/tests/contract/test_file_access_contract.py
 - [ ] T057 [P] [US2] Testes unitários das concessões: US2-c1 (concessão a perfil e a unidade dá acesso conforme as `files.*` de cada um, com histórico e "Alterações de cadastro"), US2-c2 (a retirada tira o acesso de quem só o tinha por ela; quem tem outro caminho continua), US2-c3 (quem não é responsável é negado com `unitManager` e recebe `canManageAccess` falso), US2-c4 (responsável do RH negado na pasta do Financeiro), US2-c5 (responsável da propriedade-sede negado na pasta de setor), US2-c6 (a concessão na pasta não dá a subpasta), recusa da concessão ao `admin`, a concessão feita por quem deixou de ser responsável continua valendo e a pessoa que sai da unidade ou perde o perfil deixa de ter o acesso concedido a eles (casos de borda do `spec.md`), em services/files-api/tests/unit/test_AccessGrantService.py
-- [ ] T058 [P] [US2] Testes unitários do acesso próprio do arquivo: US2-A (a troca para `own` copia as concessões vigentes, inclusive a individual com o mesmo motivo e a mesma validade, sem a vencida nem a retirada; ninguém perde o acesso; a mudança seguinte na pasta não vale para o arquivo), a volta a `folder` retira as concessões próprias, responsáveis, Diretoria e emergência valem nos dois modos, e a troca grava histórico e "Alterações de cadastro", em services/files-api/tests/unit/test_FileAccessModeService.py
-- [ ] T059 [P] [US2] Testes unitários das opções da concessão (US2-B): perfis sem o `admin`, propriedades e setores ativos com os nomes, 503 com Usuários ou Estrutura fora, em services/files-api/tests/unit/test_FolderGrantOptionsService.py
+- [ ] T058 [P] [US2] Testes unitários do acesso próprio do arquivo: US2-c7 (com concessões vigentes a um perfil e a uma unidade, a troca para `own` copia as concessões vigentes, inclusive a individual com o mesmo motivo e a mesma validade, sem a vencida nem a retirada; ninguém perde o acesso; a mudança seguinte na pasta não vale para o arquivo; a troca grava histórico e "Alterações de cadastro", e cada cópia de concessão individual, "Acesso excepcional a arquivos", M2), a volta a `folder` retira as concessões próprias (cada individual retirada vai a "Acesso excepcional a arquivos", M4), responsáveis, Diretoria e emergência valem nos dois modos, em services/files-api/tests/unit/test_FileAccessModeService.py
+- [ ] T059 [P] [US2] Testes unitários das opções da concessão (D1 do plano): perfis sem o `admin`, propriedades e setores ativos com os nomes, 503 com Usuários ou Estrutura fora, em services/files-api/tests/unit/test_FolderGrantOptionsService.py
 - [ ] T060 [P] [US2] Teste de integração do SC-002: a concessão e a retirada valem na consulta seguinte, sem cache, com os mocks de Usuários e de Estrutura, em services/files-api/tests/integration/test_FolderGrantsIntegration.py
 - [ ] T061 [P] [US2] `users-api`: testes de contrato de `listRoleDirectory` (token de serviço, consumidor `arquivos`, sem o `admin`, ordenado pelo nome) em services/users-api/tests/contract/test_role_directory_contract.py
-- [ ] T062 [P] [US2] Testes do aplicativo das telas de acesso: ARQ 02.17 (preenchido, sem contagem de pessoas, AJ-05), 02.18, 02.19, 02.20, 02.21 (somente leitura, US2-c3), 02.22 (opções de `getFolderGrantOptions`, US2-B), 02.23 (confirmação da retirada, sem contagem, AJ-05), 02.24 (salvando, sem contagem), 02.25, 02.26, e do acesso do arquivo, 02.27 e 02.28 (sem contagem; com as concessões copiadas, US2-A), em apps/mobile/src/features/files/__tests__/folder-access-screens.test.js
+- [ ] T062 [P] [US2] Testes do aplicativo das telas de acesso: ARQ 02.17 (preenchido, sem contagem de pessoas, `DEC-066` q2), 02.18, 02.19, 02.20, 02.21 (somente leitura, US2-c3), 02.22 (opções de `getFolderGrantOptions`, D1 do plano), 02.23 (confirmação da retirada, sem contagem, US2-c2), 02.24 (salvando, sem contagem), 02.25, 02.26, e do acesso do arquivo, 02.27 e 02.28 (sem contagem; com as concessões copiadas, US2-c7), em apps/mobile/src/features/files/__tests__/folder-access-screens.test.js
 
 ### Implementação da história de usuário 2
 
 - [ ] T063 [US2] Implementar conceder e retirar na pasta em services/files-api/src/files_api/application/access_grant_service.py ([pesquisa, R9](research.md#r9-concessões-numa-tabela-só); `data-model.md` `access_grants.grant_type`, `access_grants.role_code`, `access_grants.property_id`, `access_grants.sector_id`, `access_grants.revoked_at`), com usuário e propriedade conferidos por `lookupUsersByIds` e `lookupPropertiesByIds`
-- [ ] T064 [US2] Implementar a troca de modo, com a cópia das concessões vigentes na mesma transação (AJ-09, decisão M2 do plano), e conceder e retirar no arquivo, em services/files-api/src/files_api/application/access_grant_service.py (`data-model.md` `files.access_mode`, `access_grants.file_id`)
+- [ ] T064 [US2] Implementar a troca de modo, com a cópia das concessões vigentes na mesma transação (FR-014, US2-c7, decisões M2 e M4 do plano), e conceder e retirar no arquivo, em services/files-api/src/files_api/application/access_grant_service.py (`data-model.md` `files.access_mode`, `access_grants.file_id`)
 - [ ] T065 [P] [US2] Implementar as opções da concessão em services/files-api/src/files_api/application/folder_grant_options_service.py, com os nomes de `listRoleDirectory` e `listPropertyDirectory` também em `getFolderAccess`
 - [ ] T066 [US2] Rotas `getFolderAccess`, `createFolderGrant`, `deleteFolderGrant`, `getFolderGrantOptions`, `getFileAccess`, `setFileAccessMode`, `createFileGrant` e `deleteFileGrant` em services/files-api/src/files_api/api/routes/folders.py e services/files-api/src/files_api/api/schemas/folder.py
 - [ ] T067 [P] [US2] `users-api`: teste de integração de `listRoleDirectory` contra o PostgreSQL e da migração `20261210_spec002a_included_in_admin` em services/users-api/tests/integration/test_RoleDirectoryIntegration.py e services/users-api/tests/unit/test_AlembicMigrations.py (princípio VI)
@@ -201,7 +200,7 @@ Decididos e tratados como vigentes; a PO os aplica. As tarefas e os testes já o
 ### Testes da história de usuário 3
 
 - [ ] T074 [P] [US3] Testes de contrato de `createFolderGrant` do tipo `user` (400 sem `reason`, sem `expiresAt` ou com `expiresAt` no passado; `expired` em `getFolderAccess`) em services/files-api/tests/contract/test_folder_access_contract.py
-- [ ] T075 [P] [US3] Testes unitários: US3-c1 (acesso até a data e auditoria "Acesso excepcional a arquivos" com o motivo), US3-c2 (sem motivo ou sem validade, nada é criado e a resposta diz o campo), US3-c3 (depois da validade, negado e fora da lista, sem ação de ninguém, e `expired: true` na tela de acesso; SC-003), US3-c4 (retirada antes do vencimento encerra na hora), em services/files-api/tests/unit/test_IndividualGrant.py
+- [ ] T075 [P] [US3] Testes unitários: US3-c1 (acesso até a data e auditoria "Acesso excepcional a arquivos" com o motivo), US3-c2 (sem motivo ou sem validade, nada é criado e a resposta diz o campo), US3-c3 (depois da validade, negado e fora da lista, sem ação de ninguém, e `expired: true` na tela de acesso; SC-003), US3-c4 (retirada antes do vencimento encerra na hora e vai à auditoria "Acesso excepcional a arquivos"), em services/files-api/tests/unit/test_IndividualGrant.py
 - [ ] T076 [P] [US3] Testes unitários da rotina do fim e do vencimento (grava uma vez cada vencimento e cada fim de emergência, marca `expiry_recorded_at` e `end_recorded_at`, nunca muda acesso; T11) em services/files-api/tests/unit/test_RecordAccessExpirationsJob.py
 - [ ] T077 [P] [US3] Testes do aplicativo: ARQ 02.29, 02.30 (campos que faltam), 02.31, 02.32, 02.33 e 02.34 (vencido) em apps/mobile/src/features/files/__tests__/individual-grant-screens.test.js
 
@@ -326,26 +325,25 @@ Decididos e tratados como vigentes; a PO os aplica. As tarefas e os testes já o
 
 | Cenário | Testes automatizados | Verificação manual |
 | --- | --- | --- |
-| US1-c1, US1-c2 (ajustados por AJ-07) | T035, T034 | T053 |
+| US1-c1, US1-c2 (FR-001, FR-002) | T035, T034, T008 | T053 |
 | US1-c3 | T037, T007 | T053 |
 | US1-c4 (SC-001) | T037, T036, T038, T039 | — |
 | US1-c5 | T037, T036 | — |
 | US1-c6 | T037 | — |
-| US1-c8 (AJ-02, FR-020) | T037, T036, T039 | T053 |
-| US1-c9 (AJ-03, FR-019) | T035, T034, T039 | T053 |
-| US1-c7 (AJ-04, FR-021) | T037, T036, T039 | T053 |
-| US1-D (AJ-07) | T035, T034, T039 | T053 |
-| US1-E (AJ-08) | T035, T008 | — |
-| US1-F (AJ-10) | T038, T034 | T054 (espera E5) |
-| US1-G (AJ-11) | T035, T029, T039 | T053 |
+| US1-c7 (FR-021) | T037, T036, T039 | T053; frame do ponto de partida: T054 (espera E7) |
+| US1-c8 (FR-020) | T037, T036, T039 | T053 |
+| US1-c9 (FR-019) | T035, T034, T039 | T053 |
+| US1-c10 (FR-001) | T035, T034, T039 | T053 |
+| US1-c11 (FR-022) | T038, T034, T039 | T054 (ARQ 02.49) |
+| US1-c12 (FR-023) | T035, T029, T034, T039 | T053 |
 | US2-c1 | T057, T055, T062 | T072 |
-| US2-c2 (ajustado por AJ-05) | T057, T060, T062 | T072 |
+| US2-c2 | T057, T060, T062 | T072 |
 | US2-c3 | T057, T055, T062 | — |
 | US2-c4 | T057, T007 | — |
 | US2-c5 | T057, T007 | — |
 | US2-c6 | T057, T007 | T053 |
-| US2-A (AJ-09) | T058, T056, T062 | T072 |
-| US2-B (AJ-12) | T059, T055, T061, T067, T062; rotas reais: T111, T112 | — |
+| US2-c7 (FR-014) | T058, T056, T062 | T072 |
+| D1 do plano (sem cenário no `spec.md`) | T059, T055, T061, T067, T062; rotas reais: T111, T112 | — |
 | US3-c1 | T075, T074, T077 | T082 |
 | US3-c2 | T075, T074, T077 | — |
 | US3-c3 (SC-003) | T075, T076, T077 | T082 |

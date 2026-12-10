@@ -19,7 +19,7 @@ Esta pasta não guarda contrato. Os contratos oficiais foram alterados nesta bra
 | `openFolderEmergencyAccess` | `POST /folders/{folderId}/emergency-accesses` | Perfil `admin` e `files.files.read` (senão, `adminOnly`) |
 | `getFolderEmergencyAccess` | `GET /folders/{folderId}/emergency-accesses/{emergencyAccessId}` | Responsável da unidade dona ou quem abriu |
 | `getFileAccess` | `GET /folders/{folderId}/files/{fileId}/access` | `files.files.read` e acesso ao arquivo |
-| `setFileAccessMode` | `PUT /folders/{folderId}/files/{fileId}/access` | Responsável da unidade dona; ao passar a `own`, copia as concessões vigentes da pasta (`DEC-080` q3, M2 do plano) |
+| `setFileAccessMode` | `PUT /folders/{folderId}/files/{fileId}/access` | Responsável da unidade dona; ao passar a `own`, copia as concessões vigentes da pasta (`DEC-080` q3, M2 do plano); a troca é um item só no histórico (M4) |
 | `createFileGrant` | `POST /folders/{folderId}/files/{fileId}/access/grants` | Responsável da unidade dona; arquivo em `own` |
 | `deleteFileGrant` | `DELETE /folders/{folderId}/files/{fileId}/access/grants/{grantId}` | Responsável da unidade dona; idempotente |
 | `getFolderGrantOptions` | `GET /folders/{folderId}/grant-options` | Responsável da unidade dona; perfis (menos o `admin`), propriedades e setores ativos, com os nomes (D1); 503 se Usuários ou Estrutura falharem |

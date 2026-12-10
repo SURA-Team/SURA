@@ -56,5 +56,6 @@ npx --yes @redocly/cli lint arquivos usuarios estrutura-organizacional
 | 14 | Arquivos fora de pastas | `searchFiles` com `withoutFolder=true` | Os arquivos `general` sem pasta, para quem tem `files.files.read` |
 | 15 | Fonte fora do ar (*fail closed*) | Pare o mock de Estrutura e repita os cenários 2 e 4 | A listagem esconde só o que dependia dela; a abertura direta responde 503 `SERVICE_UNAVAILABLE`; nada é concedido |
 | 16 | Renomear (`DEC-066` q2) | Ana renomeia a pasta | Novo nome na lista; item novo no histórico funcional |
-| 17 | Conferência com o Figma | Telas ARQ 02.01 a 02.44, menos as que a `DEC-066` q2 tira | Resultado tela por tela na descrição do PR |
+| 17 | Conferência com o Figma | Telas ARQ 02.01 a 02.44 e 02.49, menos o que a `DEC-066` q2 tira | Resultado tela por tela na descrição do PR |
 | 18 | Criar sem ser responsável (`DEC-080` q2) | Bruno lista a raiz e tenta criar uma pasta | `listFolders` devolve `canCreateFolder` falso; `createFolder` responde 403 `FOLDER_ACCESS_DENIED` com `details.reason: unitManager` |
+| 19 | Subpasta sem a pasta-mãe (`DEC-081` q1, FR-022) | Ana retira a concessão de "Notas fiscais" a Sede e Comercial e concede a subpasta "2026" a Sede e Comercial; Carla lista a raiz | "2026" vem com `sharedWithoutParent` verdadeiro e `ownerUnit` Sede e Financeiro, sem o nome nem o caminho de "Notas fiscais"; Carla abre "2026", e `getFolder` de "Notas fiscais" responde 403 |

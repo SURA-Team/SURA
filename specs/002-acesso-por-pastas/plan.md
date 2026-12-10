@@ -1,6 +1,6 @@
 # Plano de implementação: Acesso por pastas em Arquivos
 
-**Branch da spec**: `feat/SPEC-002-acesso-por-pastas` | **Data**: 2026-12-09 | **Spec**: [spec.md](spec.md)
+**Branch da spec**: `feat/SPEC-002-acesso-por-pastas` | **Data**: 2026-12-09, reconferido em 2026-12-10 contra o `spec.md` dos commits `33cd5850` e `fb3471e5` da PO | **Spec**: [spec.md](spec.md)
 
 **Entrada**: especificação da funcionalidade em `specs/002-acesso-por-pastas/spec.md`
 
@@ -24,7 +24,7 @@ A biblioteca de arquivos da SPEC-001 ganha pastas e subpastas com acesso control
   - A migração só acrescenta colunas e tabelas (ADR-054, item 7).
 - **Regra de leitura por pasta.** Um predicado único (ADR-054, item 9) vale em `searchFiles`, `getFile`, `getFilePreviewUrl`, `getFileReadUrls` e `getFileUploaderOptions`.
 - **Validade conferida na consulta (T11).** Uma passagem na rotina que já existe só grava na auditoria o fim e o vencimento dos acessos.
-- **Auditoria e histórico separados** (ADR-054, item 10; ADR-008 e ADR-029).
+- **Auditoria e histórico separados** (ADR-054, item 10; ADR-008 e ADR-029), com a categoria e os campos de cada evento em [Auditoria e histórico](#auditoria-e-histórico-adr-054-item-10).
 - **Aplicativo.**
   - O início de Arquivos mostra as pastas e "Arquivos fora de pastas", e cada pasta abre o seu conteúdo.
   - Telas para criar, renomear e excluir pasta.
@@ -115,21 +115,21 @@ Nenhuma dependência nova.
 - Arquivos: 15 operações novas e 6 alteradas;
 - Estrutura: 2 operações novas e 1 com consumidor a mais;
 - Usuários: 1 operação nova, 2 com consumidor a mais e o campo `includedInAdmin`;
-- telas: 44 frames (ARQ 02.01 a 02.44), menos os que a `DEC-066` q2 tira.
+- telas: 45 frames (ARQ 02.01 a 02.44 e 02.49), menos o que a `DEC-066` q2 tira; falta o frame do ponto de partida do envio (FR-021, E7 do `tasks.md`).
 
 ## Verificação da constituição
 
-*Conferida antes da Fase 0, de novo depois do desenho da Fase 1 e outra vez em 2026-12-10, depois do merge na `dev` da revisão do ADR-054 (PR #203, `3ea02e65`) e da do ADR-015 e do ADR-049 (PR #202, `30f86dd1`), sem violação e sem decisão em aberto.*
+*Conferida antes da Fase 0, de novo depois do desenho da Fase 1, outra vez em 2026-12-10, depois do merge na `dev` da revisão do ADR-054 (PR #203, `3ea02e65`) e da do ADR-015 e do ADR-049 (PR #202, `30f86dd1`), e na reconferência de 2026-12-10 contra o `spec.md` com a `DEC-080` e a `DEC-081` aplicadas, sem violação e sem decisão em aberto.*
 
 | Princípio | Situação | Como o plano atende |
 | --- | --- | --- |
-| I. Spec primeiro | Atende, com ajustes do `spec.md` a aplicar pela PO | O `spec.md` está esclarecido, e o plano, os contratos e o `tasks.md` estão nesta branch, antes do código. A D1 e as q1 a q3 da D2 (`DEC-080`) foram decididas pelo Tech Lead em 2026-12-09; a q4 da D2 e a D3, pela UX/UI na `DEC-081`, no mesmo dia. Os ajustes do `spec.md` pela `DEC-066`, pela `DEC-080` e pela `DEC-081` estão listados no `tasks.md` (seção "Ajustes do `spec.md` tratados como vigentes") e são aplicados pela PO; as tarefas e os testes já os seguem |
+| I. Spec primeiro | Atende | O `spec.md` está esclarecido, e o plano, os contratos e o `tasks.md` estão nesta branch, antes do código. A D1 e as q1 a q3 da D2 (`DEC-080`) foram decididas pelo Tech Lead em 2026-12-09; a q4 da D2 e a D3, pela UX/UI na `DEC-081`, no mesmo dia. A PO aplicou no `spec.md` a `DEC-066`, a `DEC-080` e a `DEC-081` (FR-001, FR-002, FR-014, FR-016 e FR-019 a FR-023; commits `1fda4cf2`, `33cd5850` e `fb3471e5`), e o `tasks.md` cita os números dela. Sobram ajustes de texto no `spec.md`, sem efeito nas tarefas ([Análise](#análise-speckit-analyze-2026-12-10)) |
 | II. Contrato primeiro | Atende | Os contratos de Arquivos, de Usuários e de Estrutura foram alterados só com acréscimos e validados com o Redocly, sem aviso. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam (C9). Seguem o ADR-010, o ADR-011 (400 estrito), o ADR-012 (`/api/v1`), o ADR-019 (códigos novos no catálogo, revisado nesta branch) e o ADR-031 (rotas internas com token de serviço). Os mocks vêm do Prism (ADR-021) |
 | III. Dados por serviço | Atende | Tudo fica no banco do `files-api`. Perfis, vínculo, responsabilidades e nomes vêm por API a cada pedido, sem réplica ([pesquisa, R1](research.md#r1-contexto-de-acesso-t8)). Nada vai para `packages/` |
 | IV. Segurança e LGPD | Atende, com pendências | Segue o modelo de acesso do ADR-054 (mão única, aceito) e a marcação `includedInAdmin` no catálogo, que revisa o ADR-030 pelo ADR-054. Usa o token de serviço do ADR-031 e a negação do ADR-019, e recusa a concessão ao perfil `admin`. As regras da D2 (`DEC-080`), que tocam permissões, estão no ADR-054 revisado (PR #203, com merge na `dev`) |
 | V. Auditoria e logs | Atende | A emergência e o acesso individual vão para a categoria "Acesso excepcional a arquivos" (ADR-008). O resto vai para o histórico funcional e para "Alterações de cadastro" (ADR-029), na mesma transação. O fim e o vencimento são registrados pela rotina ([R5](research.md#r5-validade-e-registro-do-fim-t11)). O aviso aos responsáveis depende da `DEC-060` |
 | VI. Testes em camadas | Atende | Unitários (avaliador de acesso e regras), de contrato (cada operação) e de integração (predicado SQL, migração e clientes). Cada cenário de aceite ganha teste ou verificação manual no `tasks.md` |
-| VII. Telas e estados | Atende, com pendência de frame | A spec liga cada estado a um frame. A D3 foi decidida pela UX/UI (`DEC-081` q1), mas o frame da pasta compartilhada sem a pasta-mãe ainda não existe: a tarefa dessa tela espera o frame. A conferência com o Figma fica no `tasks.md`: o MCP do Figma não estava disponível no planejamento nem na geração das tarefas |
+| VII. Telas e estados | Atende, com pendência de frame | A spec liga cada estado a um frame. A D3 foi decidida pela UX/UI (`DEC-081` q1), com o frame ARQ 02.49. Falta só o frame do ponto de partida do envio (FR-021, `DEC-066` q3), e a tarefa dessa tela espera por ele (E7). A conferência com o Figma fica no `tasks.md`: o MCP do Figma não estava disponível no planejamento nem na geração das tarefas |
 | VIII. Clientes sem regra | Atende | O servidor decide o acesso. O aplicativo usa `viewerAccess.canManageAccess` e `FOLDER_ACCESS_DENIED.details.reason` só para escolher a tela |
 | IX. Simplicidade | Atende | Nenhum serviço, fila ou infraestrutura nova. A auditoria de vencimentos entra no laço que já existe ([R5](research.md#r5-validade-e-registro-do-fim-t11)) |
 
@@ -160,13 +160,39 @@ O resumo está em [contracts/README.md](contracts/README.md).
 - **Revisado nesta branch:** o [ADR-019 — Respostas e erros de autorização](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) ganha os códigos de pasta e a segunda exceção do "Detalhe do 403" (`FOLDER_ACCESS_DENIED`).
 - **Seguidos:** ADR-001, ADR-002, ADR-003, ADR-007, ADR-008, ADR-010, ADR-011, ADR-012, ADR-013, ADR-015, ADR-017, ADR-019, ADR-021, ADR-022, ADR-029, ADR-030, ADR-031, ADR-036, ADR-044 e ADR-054.
 
+### Auditoria e histórico (ADR-054, item 10)
+
+Conferido em 2026-12-10 contra o FR-016 do `spec.md`, o [ADR-008](../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), o [ADR-029](../../docs/02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md) e a [pesquisa, R6](research.md#r6-auditoria-e-histórico-t10-e-adr-054-item-10).
+
+- **Todo evento de auditoria** leva os campos do ADR-008: usuário, ação, recurso, resultado, data e hora e identificador de correlação. Nos eventos gravados pela rotina `record_access_expirations` ([R5](research.md#r5-validade-e-registro-do-fim-t11)), o usuário é a própria rotina.
+- **Todo item do histórico funcional** (`folder_history`) leva os campos do ADR-029: ação, registro afetado, responsável, data e hora e valores anteriores e novos. É gravado na mesma transação da alteração, e a mesma alteração emite o evento de "Alterações de cadastro".
+- O motivo e o nome da pessoa não vão para o log técnico.
+
+| Evento | Destino | Campos próprios |
+| --- | --- | --- |
+| Criação de pasta | Histórico (`folderCreated`) e "Alterações de cadastro" | Nome, pasta-mãe e unidade dona |
+| Renomeação de pasta | Histórico (`folderRenamed`) e "Alterações de cadastro" | Nome anterior e novo |
+| Exclusão de pasta | Histórico (`folderDeleted`) e "Alterações de cadastro"; cada concessão individual removida junto, como retirada em "Acesso excepcional a arquivos" | Nome e unidade dona |
+| Concessão e retirada por perfil ou por unidade, na pasta ou no arquivo | Histórico (`grantCreated`, `grantRevoked`) e "Alterações de cadastro" | Tipo e valor da concessão; arquivo, quando houver |
+| Troca do arquivo entre seguir a pasta e ter acesso próprio | Histórico (`fileAccessModeChanged`) e "Alterações de cadastro" | Modo anterior e novo e as concessões por perfil e por unidade copiadas ou retiradas (M4) |
+| Concessão individual, inclusive a cópia na troca para `own` (M2) | "Acesso excepcional a arquivos" | Pessoa, motivo, validade, pasta e arquivo, quando houver |
+| Retirada da concessão individual (pelo responsável, na exclusão da pasta ou na volta do arquivo a `folder`, M4) | "Acesso excepcional a arquivos" | Pessoa, pasta e arquivo, quando houver |
+| Vencimento da concessão individual | "Acesso excepcional a arquivos", pela rotina | Pessoa, validade; marca `expiry_recorded_at` |
+| Abertura do acesso de emergência | "Acesso excepcional a arquivos" | Motivo, pasta e fim previsto (1 hora) |
+| Fim do acesso de emergência | "Acesso excepcional a arquivos", pela rotina | Pasta e hora do fim; marca `end_recorded_at` |
+| Cada arquivo acessado na emergência | "Acesso excepcional a arquivos" | Arquivo, pasta, acesso de emergência e operação (`getFile`, `getFilePreviewUrl`, `getFileReadUrls` ou a URL de `searchFiles`) |
+
+A concessão individual não gera item no histórico nem evento em "Alterações de cadastro": o ADR-054, item 10, a põe só em "Acesso excepcional a arquivos", e o contrato de `createFolderGrant` já diz o mesmo.
+
 ### Decisões aplicadas
 
 - **`DEC-066`, do Suricato:**
   - q1: dependência de perfil;
   - q2: entram "Arquivos fora de pastas" e renomear pasta; saem a contagem de pessoas e o efeito antes de salvar;
   - q3: pasta de destino no envio, com `folderId` opcional.
+- **`DEC-080`** (Tech Lead, q1 a q3) e **`DEC-081`** (UX/UI, q1 e q2), no ADR-054 revisado e no `spec.md` (FR-001, FR-002, FR-014, FR-022 e FR-023).
 - **Respostas do Tech Lead de 2026-12-09:** T8, T9 (ADR-054), T10 e T11.
+- **Permissões:** criar, renomear e excluir pasta usam `files.files.create`, e conceder e retirar exigem ser responsável da unidade dona (ADR-054, item 4). Esta spec não cria permissão `files.*` para ações futuras sobre arquivos, como excluir arquivo, que ficam fora dela (premissa do `spec.md`).
 - **D1 da SPEC-001:** decidida pelo Tech Lead em 2026-12-09 (detalhe em Dependências, abaixo).
 
 ### Dependências
@@ -258,7 +284,7 @@ Rascunhos para a aba [Decisões do Suricato](https://suricatotask.lovable.app/de
 
 ### D3 — Onde aparece a pasta acessível cuja pasta-mãe a pessoa não acessa — decidida (`DEC-081` q1)
 
-- **Decisão (UX/UI, `DEC-081` q1, 2026-12-09):** como recomendado: no início de Arquivos, junto das pastas da raiz, sem o caminho nem o nome da pasta-mãe, e com o nome da unidade dona (`ownerUnit`). O aplicativo usa `sharedWithoutParent` só para não mostrar o caminho. O frame desse caso ainda não existe; a tarefa da tela espera por ele (pedido à UX/UI).
+- **Decisão (UX/UI, `DEC-081` q1, 2026-12-09):** como recomendado: no início de Arquivos, junto das pastas da raiz, sem o caminho nem o nome da pasta-mãe, e com o nome da unidade dona (`ownerUnit`). O aplicativo usa `sharedWithoutParent` só para não mostrar o caminho. O frame desse caso é o ARQ 02.49, no `spec.md` desde o commit `fb3471e5` (FR-022, cenário 11 da História 1).
 
 - **Tipo:** tela e fluxo, decididos pela UX/UI.
 - **Contexto:** o acesso não é herdado. Quem recebe acesso só a uma subpasta não chega a ela navegando, porque não abre a pasta-mãe. Os frames ARQ 02.01 e 02.08 não mostram esse caso.
@@ -292,6 +318,12 @@ Decisões técnicas de mão dupla que faltavam ao gerar as tarefas e na análise
 - **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** a tela de acesso do arquivo (ARQ 02.27 e 02.28) fica em `apps/mobile/src/app/files/folders/[id]/files/[fileId]/access.jsx`, no mesmo caminho da operação do contrato.
 - **Motivo:** o arquivo só tem acesso a configurar dentro da pasta, e o caminho leva a pasta, como no contrato.
 - **Como desfazer:** mover a rota do Expo Router; nada no backend muda.
+
+### M4 — Registro da troca de modo do arquivo
+
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** a troca do arquivo entre `folder` e `own` grava um só item `fileAccessModeChanged` no histórico e um só evento em "Alterações de cadastro", com as concessões por perfil e por unidade copiadas (ida a `own`) ou retiradas (volta a `folder`) no `details`, sem itens `grantCreated` ou `grantRevoked` separados. Cada concessão individual copiada (M2) ou retirada na volta gera o seu evento em "Acesso excepcional a arquivos".
+- **Motivo:** a troca é uma ação só do responsável, e o histórico a mostra assim. A concessão individual continua inteira na categoria do ADR-054, item 10, como na exclusão da pasta. Fecha a diferença entre o `data-model.md` e o contrato, que não diziam o que se grava na volta a `folder`.
+- **Como desfazer:** passar a gravar um item por concessão copiada ou retirada; a tabela só recebe inclusões, e o `action` já tem os valores. Nada do que já foi gravado muda.
 
 ## Estrutura do projeto
 

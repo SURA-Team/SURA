@@ -94,7 +94,8 @@ Decisões técnicas do [plano](plan.md), com o motivo e as alternativas. As regr
 
 - O histórico fica na tabela `folder_history`, só com inclusão, gravada na mesma transação da alteração.
 - A auditoria segue o padrão atual do `files-api`: log estruturado (`structured_log_security_event_log.py`), com uma porta nova, `AccessAuditLog`.
-- O motivo e o nome da pessoa vão para a auditoria e para o histórico, e não para o log técnico.
+- O motivo e o nome da pessoa vão para a auditoria, e não para o log técnico. A concessão individual não gera item no histórico (decisão M4 do plano).
+- Os campos de cada evento e o detalhe da troca de modo do arquivo estão na seção "Auditoria e histórico" do [plano](plan.md#auditoria-e-histórico-adr-054-item-10).
 
 **Motivo.** O ADR-029 separa o que o usuário vê do que a auditoria guarda; o ADR-054, item 10, diz o que vai para cada lado.
 
