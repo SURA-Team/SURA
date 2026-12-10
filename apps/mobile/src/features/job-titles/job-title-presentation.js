@@ -59,7 +59,19 @@ export function formatJobTitleUpdatedDate(updatedAt) {
  * cargos inferiores muda conforme o cargo tem cargo superior
  * (`parentJobTitleId`) ou está no topo (SPEC-007, D12).
  */
-export function describeJobTitleInactivationBlock(details = {}, { hasParent = false } = {}) {
+export function describeJobTitleInactivationBlock(details = {}, options = {}) {
+  const { message, complements } = describeJobTitleInactivationBlockParts(details, options);
+  return [message, ...complements].join("\n\n");
+}
+
+/**
+ * O mesmo texto em partes: a mensagem e os complementos, que o pop-up mostra
+ * numa caixa à parte, cada um com o ícone "i" (CARG 07.39).
+ */
+export function describeJobTitleInactivationBlockParts(
+  details = {},
+  { hasParent = false } = {},
+) {
   const users = details.linkedUsersCount ?? 0;
   const invitations = details.effects?.pendingInvitationsCount ?? 0;
   const subordinates = details.effects?.subordinatesCount ?? 0;
@@ -90,5 +102,6 @@ export function describeJobTitleInactivationBlock(details = {}, { hasParent = fa
     );
   }
 
-  return parts.join("\n\n");
+  const [message, ...complements] = parts;
+  return { message, complements };
 }

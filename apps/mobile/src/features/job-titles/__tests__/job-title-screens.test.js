@@ -895,8 +895,10 @@ describe("inativação de cargo (SPEC-007)", () => {
 
     expect(modal().title).toBe("Não é possível inativar");
     expect(modal().description).toBe(
-      "Este cargo ainda tem 12 colaboradores. Transfira esses colaboradores para outro cargo antes de inativá-lo.\n\nNa inativação, 1 convite pendente para o cargo será cancelado.",
+      "Este cargo ainda tem 12 colaboradores. Transfira esses colaboradores para outro cargo antes de inativá-lo.",
     );
+    // CARG 07.39: os complementos ficam numa caixa à parte, com o ícone "i".
+    expect(texts()).toContain("Na inativação, 1 convite pendente para o cargo será cancelado.");
     expect(modal().secondaryAction.label).toBe("Entendi");
 
     await act(async () => modal().primaryAction.onPress());
@@ -917,7 +919,7 @@ describe("inativação de cargo (SPEC-007)", () => {
     await openConfirmation("job-title-reception-manager");
     await confirm();
 
-    expect(modal().description).toContain(
+    expect(texts()).toContain(
       "Na inativação, 2 cargos diretamente abaixo deste passam a ficar abaixo do cargo superior dele.",
     );
   });
@@ -1033,10 +1035,7 @@ describe("detalhe do cargo (SPEC-007)", () => {
   const {
     setMockJobTitleUsersServiceAvailable,
   } = require("@/services/mocks/fixtures/job-titles-fixtures");
-  const {
-    JOB_TITLE_ACTIVATION_MESSAGE,
-    JOB_TITLE_INACTIVATION_MESSAGE,
-  } = require("@/features/job-titles/job-title-dialogs");
+  const { JOB_TITLE_INACTIVATION_MESSAGE } = require("@/features/job-titles/job-title-dialogs");
   const JobTitleRolesCard = require("@/features/job-titles/components/JobTitleRolesCard").default;
   const OFFLINE_MESSAGE = "Sem conexão. Verifique a internet e tente novamente.";
 
@@ -1108,10 +1107,10 @@ describe("detalhe do cargo (SPEC-007)", () => {
 
     expect(texts()).toContain("Perfis do cargo");
     expect(chipLabels()).toEqual(["Colaborador", "Governança", "Recepção"]);
-    // Antes do card de ações (CARG 07.27).
+    // Antes do card "Inativar cargo" (CARG 07.27).
     const shown = texts();
     expect(shown.indexOf("Perfis do cargo")).toBeGreaterThan(shown.indexOf("Sobre o cargo"));
-    expect(shown.indexOf("Perfis do cargo")).toBeLessThan(shown.indexOf("Ações do cargo"));
+    expect(shown.indexOf("Perfis do cargo")).toBeLessThan(shown.indexOf("Inativar cargo"));
   });
 
   it("o card de perfis também aparece no cargo inativo (CARG 07.29)", async () => {
@@ -1206,13 +1205,17 @@ describe("detalhe do cargo (SPEC-007)", () => {
     expect(texts()).not.toContain("Concluir em Vínculos → Cargos");
   });
 
-  it("cargo ativo com a permissão: card Ações do cargo com Inativar cargo e Editar cargo na barra fixa (cenário 1; CARG 07.27)", async () => {
+  it("cargo ativo com a permissão: card Inativar cargo e Editar cargo na barra fixa (cenário 1; CARG 07.27)", async () => {
     await openDetails("job-title-concierge");
     const shown = texts();
 
     expect(shown).toEqual(
-      expect.arrayContaining(["Ações do cargo", "Inativar cargo", JOB_TITLE_INACTIVATION_MESSAGE, "Editar cargo"]),
+      expect.arrayContaining(["Inativar cargo", JOB_TITLE_INACTIVATION_MESSAGE, "Editar cargo"]),
     );
+    // Sem o rótulo "CARGO", o subtítulo de "Sobre o cargo" e o card "Ações do cargo".
+    expect(shown).not.toContain("CARGO");
+    expect(shown).not.toContain("Propósito e principais entregas.");
+    expect(shown).not.toContain("Ações do cargo");
     expect(shown).not.toContain("Reativar cargo");
     // Editar cargo fica fora da rolagem, na barra fixa.
     const scroll = renderer.root.findByType(require("react-native").ScrollView);
@@ -1227,7 +1230,10 @@ describe("detalhe do cargo (SPEC-007)", () => {
     const shown = texts();
 
     expect(shown).toContain("Inativo");
-    expect(shown).toEqual(expect.arrayContaining(["Reativar cargo", JOB_TITLE_ACTIVATION_MESSAGE]));
+    // Texto do card "Reativar cargo" do CARG 07.29.
+    expect(shown).toEqual(
+      expect.arrayContaining(["Reativar cargo", "O cargo volta a aparecer nos setores e nos convites."]),
+    );
     expect(shown).not.toContain("Inativar cargo");
     expect(shown).not.toContain("Editar cargo");
   });

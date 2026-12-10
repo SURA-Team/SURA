@@ -123,7 +123,7 @@ describe.each([
   it("o detalhe tem o card de perfis, o card de ações e Editar cargo", async () => {
     await render(JobTitleDetailsScreen, { user: { roles }, params: { id: "job-title-concierge" } });
 
-    expect(texts()).toEqual(expect.arrayContaining(["Concierge", "Perfis do cargo", "Ações do cargo", "Editar cargo"]));
+    expect(texts()).toEqual(expect.arrayContaining(["Concierge", "Perfis do cargo", "Inativar cargo", "Editar cargo"]));
   });
 
   it("o cadastro abre com a folha de perfis", async () => {
@@ -191,7 +191,7 @@ describe("contas novas: concessões com escopo (SPEC-020)", () => {
     act(() => renderer.unmount());
 
     await render(JobTitleDetailsScreen, { user: SESSION, params: { id: "job-title-concierge" } });
-    expect(texts()).toEqual(expect.arrayContaining(["Perfis do cargo", "Ações do cargo", "Editar cargo"]));
+    expect(texts()).toEqual(expect.arrayContaining(["Perfis do cargo", "Inativar cargo", "Editar cargo"]));
     act(() => renderer.unmount());
 
     await render(NewJobTitleScreen, { user: SESSION });

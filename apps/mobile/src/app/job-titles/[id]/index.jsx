@@ -5,7 +5,6 @@ import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
-import LabeledValue from "@/components/ui/LabeledValue";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
@@ -14,7 +13,6 @@ import Icon from "@/components/ui/Icon";
 import JobTitleOfflineBanner from "@/features/job-titles/components/JobTitleOfflineBanner";
 import JobTitleRolesCard from "@/features/job-titles/components/JobTitleRolesCard";
 import {
-  JOB_TITLE_ACTIVATION_MESSAGE,
   JOB_TITLE_ALREADY_ACTIVE_DIALOG,
   JOB_TITLE_INACTIVATION_MESSAGE,
   jobTitleActivationConfirmDialog,
@@ -25,7 +23,7 @@ import {
   jobTitleInactivationFailedDialog,
 } from "@/features/job-titles/job-title-dialogs";
 import {
-  describeJobTitleInactivationBlock,
+  describeJobTitleInactivationBlockParts,
   formatJobTitleUpdatedDate,
   getJobTitleStatusPresentation,
 } from "@/features/job-titles/job-title-presentation";
@@ -44,18 +42,32 @@ import { colors, fontVariants, typography } from "@/theme";
 
 // Sem descrição, "Sobre o cargo" continua, com este texto (CARG 07.28; D11).
 const WITHOUT_DESCRIPTION = "Nenhuma descrição informada.";
+// Texto do card "Reativar cargo" do CARG 07.29 e 07.38. A confirmação usa o da
+// seção 6.4 das Mensagens.
+const ACTIVATION_CARD_TEXT = "O cargo volta a aparecer nos setores e nos convites.";
 
-/**
- * Caixa da confirmação de inativação (CARG 03.1). A linha "Nenhum colaborador
- * vinculado" do frame exige uma contagem prévia que o contrato não tem: a
- * caixa sai só com a do histórico, e o ajuste do frame fica com a UX/UI
- * (TASK-UX-015).
- */
+/** Caixa da confirmação de inativação (CARG 07.36 e 07.37). */
 function InactivationNote() {
   return (
     <View style={styles.note}>
-      <Icon color={colors.palette.green[700]} name="clock" size={16} />
+      <Icon color={colors.palette.grey[500]} name="clock-outline" size={16} />
       <Text style={styles.noteText}>Histórico mantido · dá para reativar depois</Text>
+    </View>
+  );
+}
+
+/** Complementos do bloqueio, cada um com o ícone "i" (CARG 07.39). */
+function InactivationBlockComplements({ complements }) {
+  return (
+    <View style={styles.note}>
+      <View style={styles.complements}>
+        {complements.map((complement) => (
+          <View key={complement} style={styles.complement}>
+            <Icon color={colors.palette.grey[500]} name="info" size={16} />
+            <Text style={styles.noteText}>{complement}</Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
@@ -131,6 +143,7 @@ export default function JobTitleDetailsScreen() {
   const [loadState, setLoadState] = useState("loading");
   // O cargo da última carga que deu certo, lido na falha de rede (D8).
   const jobTitleRef = useRef(jobTitle);
+  const scrollRef = useRef(null);
   useEffect(() => {
     jobTitleRef.current = jobTitle;
   }, [jobTitle]);
@@ -207,19 +220,23 @@ export default function JobTitleDetailsScreen() {
     } catch (error) {
       // Cada recusa vira o seu pop-up; o `AppModal` fecha o de confirmação.
       switch (error?.code) {
-        case "JOB_TITLE_HAS_LINKED_USERS":
-          setDialog(
-            jobTitleInactivationBlockedDialog(
-              describeJobTitleInactivationBlock(error.details, {
-                hasParent: Boolean(jobTitle?.parentJobTitleId),
-              }),
-              {
-                onShowUsers: () =>
-                  router.push(`/users?jobTitleId=${encodeURIComponent(jobTitleId)}`),
-              },
-            ),
+        case "JOB_TITLE_HAS_LINKED_USERS": {
+          const { message, complements } = describeJobTitleInactivationBlockParts(
+            error.details,
+            { hasParent: Boolean(jobTitle?.parentJobTitleId) },
           );
+          setDialog({
+            ...jobTitleInactivationBlockedDialog(message, {
+              onShowUsers: () =>
+                router.push(`/users?jobTitleId=${encodeURIComponent(jobTitleId)}`),
+            }),
+            children:
+              complements.length > 0 ? (
+                <InactivationBlockComplements complements={complements} />
+              ) : undefined,
+          });
           return;
+        }
         case "JOB_TITLE_ALREADY_INACTIVE":
           // CARG 07.41: a recarga fica para o toque em Ver situação atual.
           setDialog(jobTitleAlreadyInactiveDialog({ onShowCurrent: loadDetails }));
@@ -234,6 +251,8 @@ export default function JobTitleDetailsScreen() {
           // mostrado como inativo (D8).
           setDialog(null);
           setIsInactivationOffline(true);
+          // A faixa fica no topo: a tela sobe até ela (CARG 07.42).
+          scrollRef.current?.scrollTo?.({ y: 0, animated: true });
           return;
         default:
           // 503 e falha genérica (CARG 07.40): nada mudou no servidor; recarrega
@@ -297,9 +316,8 @@ export default function JobTitleDetailsScreen() {
         {/* CARG 07.27: topo com nome, situação e a data da última atualização.
             Os indicadores de colaboradores e de propriedades ficam para a
             SPEC-011 (FR-004 e FR-013). */}
-        <Card elevated>
+        <Card>
           <View style={styles.summary}>
-            <Text style={styles.overline}>CARGO</Text>
             <View style={styles.nameRow}>
               <Text accessibilityRole="header" style={styles.name}>
                 {jobTitle.name}
@@ -312,14 +330,11 @@ export default function JobTitleDetailsScreen() {
           </View>
         </Card>
 
-        {/* "Sobre o cargo" sempre aparece (CARG 07.28; D11). */}
-        <Card description="Propósito e principais entregas." elevated title="Sobre o cargo">
-          <View style={styles.divider} />
-          {description ? (
-            <LabeledValue label="DESCRIÇÃO" style={styles.descriptionValue} value={description} />
-          ) : (
-            <Text style={styles.emptyDescription}>{WITHOUT_DESCRIPTION}</Text>
-          )}
+        {/* "Sobre o cargo" sempre aparece (CARG 07.27 e 07.28; D11). */}
+        <Card title="Sobre o cargo">
+          <Text style={description ? styles.description : styles.emptyDescription}>
+            {description || WITHOUT_DESCRIPTION}
+          </Text>
         </Card>
 
         {rolesCard ? (
@@ -339,11 +354,9 @@ export default function JobTitleDetailsScreen() {
 
         {/* Aqui a SPEC-012 encaixa o "Histórico recente" (DEC-030 q2). */}
 
-        {canUpdate ? (
-          <Card elevated title="Ações do cargo">
-            {isInactive ? renderActivationAction() : renderInactivationAction()}
-          </Card>
-        ) : null}
+        {/* CARG 07.27 e 07.29: um card próprio, "Inativar cargo" ou "Reativar
+            cargo", com o botão na largura toda. */}
+        {canUpdate ? (isInactive ? renderActivationAction() : renderInactivationAction()) : null}
       </View>
     );
   }
@@ -352,53 +365,39 @@ export default function JobTitleDetailsScreen() {
   // (DEC-031 q2), e não o texto do frame.
   function renderInactivationAction() {
     return (
-          <View style={[styles.actionBlock, styles.dangerBlock]}>
-            <Text accessibilityRole="header" style={[styles.actionTitle, styles.dangerTitle]}>
-              Inativar cargo
-            </Text>
-            <Text style={[styles.actionExplanation, styles.dangerExplanation]}>
-              {JOB_TITLE_INACTIVATION_MESSAGE}
-            </Text>
-            <Button
-              accessibilityHint="Pede confirmação antes de inativar"
-              accessibilityLabel="Inativar cargo"
-              buttonStyle={BUTTON_STYLES.OUTLINE}
-              iconColor={colors.palette.red[800]}
-              iconLeft="minus-circle"
-              iconSize={16}
-              label="Inativar"
-              onPress={openInactivationConfirm}
-              size={BUTTON_SIZES.MEDIUM}
-              style={[styles.actionButton, styles.inactivateButton]}
-              textStyle={[styles.actionText, styles.inactivateText]}
-            />
-          </View>
+      <Card title="Inativar cargo">
+        <Text style={styles.actionExplanation}>{JOB_TITLE_INACTIVATION_MESSAGE}</Text>
+        <Button
+          accessibilityHint="Pede confirmação antes de inativar"
+          accessibilityLabel="Inativar cargo"
+          buttonStyle={BUTTON_STYLES.OUTLINE}
+          label="Inativar"
+          onPress={openInactivationConfirm}
+          size={BUTTON_SIZES.LARGE}
+          style={[styles.actionButton, styles.inactivateButton]}
+          textStyle={[styles.actionText, styles.inactivateText]}
+        />
+      </Card>
     );
   }
 
-  // CARG 07.29: no cargo inativo, só "Reativar cargo" (FR-023; DOC-070 q5).
-  // PENDENTE (T060): conferir o texto com o do CARG 07.29; até lá, o da seção
-  // 6.4 das Mensagens.
+  // CARG 07.29: no cargo inativo, só "Reativar cargo" (FR-023; DOC-070 q5), com
+  // o texto do frame.
   function renderActivationAction() {
     return (
-          <View style={styles.actionBlock}>
-            <Text accessibilityRole="header" style={styles.actionTitle}>
-              Reativar cargo
-            </Text>
-            <Text style={styles.actionExplanation}>{JOB_TITLE_ACTIVATION_MESSAGE}</Text>
-            <Button
-              accessibilityHint="Pede confirmação antes de reativar"
-              accessibilityLabel="Reativar cargo"
-              buttonStyle={BUTTON_STYLES.OUTLINE}
-              iconLeft="check-circle"
-              iconSize={16}
-              label="Reativar"
-              onPress={() => setDialog(jobTitleActivationConfirmDialog(confirmActivation))}
-              size={BUTTON_SIZES.MEDIUM}
-              style={styles.actionButton}
-              textStyle={styles.actionText}
-            />
-          </View>
+      <Card title="Reativar cargo">
+        <Text style={styles.actionExplanation}>{ACTIVATION_CARD_TEXT}</Text>
+        <Button
+          accessibilityHint="Pede confirmação antes de reativar"
+          accessibilityLabel="Reativar cargo"
+          buttonStyle={BUTTON_STYLES.OUTLINE}
+          label="Reativar"
+          onPress={() => setDialog(jobTitleActivationConfirmDialog(confirmActivation))}
+          size={BUTTON_SIZES.LARGE}
+          style={[styles.actionButton, styles.activateButton]}
+          textStyle={styles.actionText}
+        />
+      </Card>
     );
   }
 
@@ -412,7 +411,7 @@ export default function JobTitleDetailsScreen() {
         <StateCard
           action={{ label: "Voltar à lista", onPress: () => router.replace("/job-titles") }}
           description="Não encontramos este registro. Volte à lista e tente de novo."
-          icon="sector"
+          icon="search"
           title="Cargo não encontrado"
         />
       );
@@ -440,7 +439,7 @@ export default function JobTitleDetailsScreen() {
             },
           }}
           description="Verifique sua conexão e tente novamente."
-          icon="alert-circle"
+          icon="alert-triangle"
           title="Não foi possível carregar o cargo"
           tone={STATE_CARD_TONES.WARNING}
         />
@@ -454,6 +453,7 @@ export default function JobTitleDetailsScreen() {
     <View style={styles.screen}>
       <ScrollView
         contentContainerStyle={styles.content}
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
       >
         {/* O subtítulo do frame, "Resumo, equipe e atividade recente.", cita a
@@ -478,8 +478,6 @@ export default function JobTitleDetailsScreen() {
       {loadState === "ready" && jobTitle && canUpdate && jobTitle.status !== JOB_TITLE_STATUS.INACTIVE ? (
         <View style={styles.actionBar}>
           <Button
-            iconLeft="edit"
-            iconSize={18}
             label="Editar cargo"
             onPress={() => router.push(`/job-titles/${jobTitleId}/edit`)}
             size={BUTTON_SIZES.LARGE}
@@ -510,13 +508,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   container: { gap: 16 },
-  summary: { gap: 12 },
-  overline: {
-    ...fontVariants.inter.semiBold,
-    fontSize: 12,
-    letterSpacing: 1,
-    color: colors.brand.primary,
-  },
+  summary: { gap: 8 },
   nameRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -536,6 +528,11 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     color: colors.palette.grey[600],
   },
+  description: {
+    ...typography.body,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[800],
+  },
   emptyDescription: {
     ...typography.body,
     ...fontVariants.inter.regular,
@@ -553,50 +550,35 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 8,
   },
-  divider: { height: 1, backgroundColor: colors.palette.grey[200] },
-  descriptionValue: { paddingVertical: 0 },
-  actionBlock: {
-    padding: 16,
-    gap: 8,
-    borderWidth: 1,
-    borderColor: colors.palette.grey[200],
-    borderRadius: 16,
-    backgroundColor: colors.surface.default,
-  },
-  dangerBlock: {
-    borderColor: colors.palette.red[600],
-    backgroundColor: colors.palette.red[50],
-  },
-  actionTitle: {
-    ...typography.h6,
-    ...fontVariants.inter.bold,
-    color: colors.palette.grey[900],
-  },
-  dangerTitle: { color: colors.palette.red[800] },
   actionExplanation: {
     ...typography.body,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[700],
+    color: colors.palette.grey[500],
   },
-  dangerExplanation: { color: colors.palette.red[800] },
   actionButton: {
-    alignSelf: "flex-start",
-    minHeight: 44,
-    marginTop: 4,
-    borderRadius: 8,
-    paddingHorizontal: 16,
+    alignSelf: "stretch",
+    borderRadius: 10,
+    borderWidth: 1.25,
+    backgroundColor: colors.surface.default,
   },
-  actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
-  inactivateButton: { borderColor: colors.palette.red[800], backgroundColor: colors.surface.default },
+  actionText: { ...fontVariants.inter.semiBold, fontSize: 16 },
+  inactivateButton: { borderColor: colors.palette.red[800] },
   inactivateText: { color: colors.palette.red[800] },
+  activateButton: { borderColor: colors.brand.primary },
+  // Caixa branca com borda das notas dos pop-ups (CARG 07.36 e 07.39).
   note: {
+    alignSelf: "stretch",
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 8,
     padding: 12,
-    borderRadius: 8,
-    backgroundColor: colors.palette.red[50],
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 10,
+    backgroundColor: colors.surface.default,
   },
+  complements: { flex: 1, gap: 8 },
+  complement: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   noteText: {
     ...typography.body,
     ...fontVariants.inter.regular,

@@ -35,7 +35,7 @@ export default function JobTitleRolesCard({ roles = [], unavailable = false, onC
   const sorted = sortRolesByName(roles);
 
   return (
-    <Card elevated title={JOB_TITLE_ROLES_CARD_TITLE}>
+    <Card title={JOB_TITLE_ROLES_CARD_TITLE}>
       {unavailable ? (
         <Text style={styles.message}>{JOB_TITLE_ROLES_UNAVAILABLE}</Text>
       ) : sorted.length === 0 ? (

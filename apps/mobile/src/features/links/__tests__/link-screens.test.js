@@ -584,8 +584,13 @@ describe("Vínculos → cadastro de cargo", () => {
     await render(NewJobTitleScreen);
     await act(async () => {});
 
-    expect(texts()).toContain("Cadastrar cargo");
-    expect(texts().some((text) => /setor/i.test(text))).toBe(false);
+    // Título do CARG 07.14; só o subtítulo dele fala em setor.
+    expect(texts()).toContain("Cadastrar novo cargo");
+    expect(
+      texts().some(
+        (text) => /setor/i.test(text) && !text.startsWith("O cargo não fica preso a um setor"),
+      ),
+    ).toBe(false);
   });
 });
 
