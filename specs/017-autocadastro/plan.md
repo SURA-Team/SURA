@@ -69,7 +69,7 @@ Todas de mão dupla pelo teste do AGENTS.md (acréscimos opcionais, sem dado sal
 
 ### D1 — Situação da foto pela resposta do próprio perfil (T10)
 
-**Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** campo opcional `photoStatus` (`verifying`, `approved`, `rejected`, schema `ProfilePhotoStatus`) em `User`, só nas respostas do próprio perfil e só com `photoFileId`. O `users-api` o obtém de `issueFileReadUrl` (200, 409 e 404), com token de serviço, a cada resposta; Arquivos indisponível omite o campo. O contrato de Arquivos ganha `usuarios` como consumidor.
+**Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** campo opcional `photoStatus` (`verifying`, `approved`, `rejected`, schema `ProfilePhotoStatus`) em `User`, só nas respostas do próprio perfil e só com `photoFileId`. O `users-api` o obtém de `issueFileReadUrl` (200, 409 e 404), a cada resposta, com o token de serviço do `users-api` em `Authorization` e o do usuário em `X-Forwarded-Authorization`, como o cliente do Chat (`services/chat-api/src/chat_api/infrastructure/clients/files_api_read_url.py`) e o `service_token.py` que o `users-api` já tem; Arquivos indisponível omite o campo. O contrato de Arquivos ganha `usuarios` como consumidor.
 **Motivo:** o app não tem como consultar a foto sem `files.files.read`; a situação muda de forma assíncrona, e o Arquivos não avisa (pesquisa, R1). O nome provisório `photoStatus` fica, coerente com `status`.
 **Como desfazer:** retirar o campo, o schema e o consumidor dos contratos e a chamada do `users-api`; o app volta a não mostrar o USR 17.21. Nada gravado.
 
@@ -102,6 +102,16 @@ Todas de mão dupla pelo teste do AGENTS.md (acréscimos opcionais, sem dado sal
 **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** a verificação roda depois do `getMyProfile` da abertura (`access-stage.js`) e quando o app volta ao primeiro plano (`AppState` → `active`), só com o acesso liberado; a marca é por usuário e `photoFileId`, num arquivo do app (`expo-file-system`; no web, `localStorage`), apagada na saída da conta.
 **Motivo:** FR-010 (pesquisa, R5).
 **Como desfazer:** apagar a marca e a verificação; nada no servidor.
+
+### D7 — "Não encontrado" e "indisponível" na consulta de CEP (USR 17.09 e 17.10)
+
+**Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** o contrato de `lookupAddressByPostalCode` não muda: CEP inexistente e ViaCEP sem resposta voltam como 404 `ADDRESS_NOT_FOUND` e mostram o texto do USR 17.09; o texto do USR 17.10 aparece quando o próprio Serviço de Usuários não responde (rede, 5xx, tempo esgotado do app).
+**Motivo:** o contrato já junta os dois casos do ViaCEP de propósito (ADR-027), e separá-los mudaria uma operação que o mapa G2 não dá a esta spec; nos dois textos a pessoa preenche à mão e segue.
+**Como desfazer:** acrescentar ao 404 um código ou `details` que separe o ViaCEP indisponível, numa spec própria, e trocar o mapeamento no app.
+
+### Fora desta spec
+
+- A notificação da foto recusada (FR-010, "quando elas existirem") é da SPEC-028; nenhuma tarefa aqui.
 
 ## Comportamento do app por resposta de `completeMyRegistration`
 

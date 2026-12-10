@@ -102,7 +102,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 ### Implementação da história de usuário 2
 
 - [ ] T026 [US2] Devolver todos os campos recusados em `_validate_registration` (`details.fields`, sem repetição, na ordem do corpo; `details.field` = primeiro; `details.reason` dele) em `services/users-api/src/users_api/api/self_registration.py` e em `InvalidFieldError`/tratador de `services/users-api/src/users_api/application/errors.py` e `api/` (sem mudar as outras operações)
-- [ ] T027 [US2] ⏳ ADR-057 — Migração Alembic aditiva com `users.cpf_refusals_count` e `users.cpf_refusals_window_started_at` ([data-model.md](data-model.md), seção 1), com `downgrade`, em `services/users-api/alembic/versions/20261210_spec017a_cpf_refusals.py`, e as colunas no modelo SQLAlchemy de `services/users-api/src/users_api/infrastructure/database/models/`
+- [ ] T027 [US2] ⏳ ADR-057 — Migração Alembic aditiva com as colunas `users.cpf_refusals_count` ([data-model.md](data-model.md), `users.cpf_refusals_count`) e `users.cpf_refusals_window_started_at` ([data-model.md](data-model.md), `users.cpf_refusals_window_started_at`), com `downgrade`, em `services/users-api/alembic/versions/20261210_spec017a_cpf_refusals.py`, e as colunas no modelo SQLAlchemy de `services/users-api/src/users_api/infrastructure/database/models/`
 - [ ] T028 [P] [US2] ⏳ ADR-057 — Regra pura da janela (`is_blocked`, `register_refusal`, `retry_after_seconds`) em `services/users-api/src/users_api/domain/cpf_refusal_window.py`, citando o ADR-057
 - [ ] T029 [US2] ⏳ ADR-057 — `CpfAttemptsExceededError(retry_after_seconds)` em `services/users-api/src/users_api/application/errors.py`; ações `USER_REGISTRATION_CPF_REFUSED` e `USER_REGISTRATION_ATTEMPTS_EXCEEDED` em `services/users-api/src/users_api/domain/audit.py`
 - [ ] T030 [US2] ⏳ ADR-057 — No repositório, conferir o limite antes da consulta do CPF e gravar a recusa numa transação que confirma antes de lançar `CpfAlreadyInUseError` (inclusive na corrida de `IntegrityError`), em `services/users-api/src/users_api/infrastructure/postgres_self_profile_repository.py` e no port de `services/users-api/src/users_api/application/ports/self_registration.py`
@@ -127,12 +127,12 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 
 - [ ] T037 [P] [US3] Teste de tela do cenário 1 (consulta em andamento: "Buscando o endereço…", campos esmaecidos e "Continuar" desabilitado) em `apps/mobile/src/features/first-access/__tests__/registration-address.test.js`
 - [ ] T038 [P] [US3] Teste de tela do cenário 2 (CEP encontrado: rua, bairro e cidade/UF preenchidos e bloqueados; número e complemento editáveis) e do caso de borda "CEP alterado refaz a consulta e substitui o preenchido" em `apps/mobile/src/features/first-access/__tests__/registration-address.test.js`
-- [ ] T039 [P] [US3] Teste de tela do cenário 3 (`ADDRESS_NOT_FOUND` → texto do USR 17.09; falha de rede, 5xx ou tempo esgotado → texto do USR 17.10; nos dois, campos editáveis e "Continuar" habilitado) em `apps/mobile/src/features/first-access/__tests__/registration-address.test.js`
+- [ ] T039 [P] [US3] Teste de tela do cenário 3 (`ADDRESS_NOT_FOUND` → texto do USR 17.09; falha de rede, 5xx ou tempo esgotado do Serviço de Usuários → texto do USR 17.10, D7 do plano; nos dois, campos editáveis e "Continuar" habilitado) em `apps/mobile/src/features/first-access/__tests__/registration-address.test.js`
 - [ ] T040 [P] [US3] Teste de tela do cenário 4 (CEP com formato inválido → "Confira o CEP: são 8 números.", sem chamar `lookupAddressByPostalCode`, "Continuar" desabilitado) em `apps/mobile/src/features/first-access/__tests__/registration-address.test.js`
 
 ### Implementação da história de usuário 3
 
-- [ ] T041 [US3] Separar o estado "não encontrado" (`ADDRESS_NOT_FOUND`) do "indisponível" (rede, 5xx, tempo esgotado) em `LOOKUP_STATE` e em `lookUpPostalCode` de `apps/mobile/src/features/first-access/components/RegistrationAddressStep/index.jsx` e `apps/mobile/src/app/first-access/registration.jsx`
+- [ ] T041 [US3] Separar o estado "não encontrado" (`ADDRESS_NOT_FOUND`, inclusive o ViaCEP sem resposta) do "indisponível" (Serviço de Usuários sem resposta: rede, 5xx, tempo esgotado), conforme a D7 do plano, em `LOOKUP_STATE` e em `lookUpPostalCode` de `apps/mobile/src/features/first-access/components/RegistrationAddressStep/index.jsx` e `apps/mobile/src/app/first-access/registration.jsx`
 - [ ] T042 [US3] Mostrar "Confira o CEP: são 8 números." enquanto o CEP digitado tem formato inválido e desabilitar "Continuar" (USR 17.11), sem consulta, em `apps/mobile/src/features/first-access/components/RegistrationAddressStep/index.jsx`
 - [ ] T043 [US3] Conferência com o Figma: comparar a etapa Endereço com USR 17.07 a 17.11 pelo MCP do Figma e registrar o resultado na descrição do PR
 
@@ -152,7 +152,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 - [ ] T045 [P] [US5] Teste de tela do cenário 2 (durante o envio: "Criando conta…", botão bloqueado, "Voltar" e "Editar" esmaecidos; segundo toque não envia de novo) em `apps/mobile/src/features/first-access/__tests__/registration-review.test.js`
 - [ ] T046 [P] [US5] Teste de tela do cenário 3 (503, falha de rede e 429 sem o código do limite → alerta "Não foi possível criar sua conta", dados mantidos, "Tentar novamente", conta não mostrada como criada) e do caso de borda "nova tentativa não duplica" (a repetição depois de um sucesso perdido recebe `USER_INVALID_STATE` e segue para o início) em `apps/mobile/src/features/first-access/__tests__/registration-review.test.js`
 - [ ] T047 [P] [US5] Teste de tela do cenário 4 (a conclusão só aparece com a resposta de sucesso) em `apps/mobile/src/features/first-access/__tests__/registration-review.test.js`
-- [ ] T048 [P] [US5] Teste de contrato: `completeMyRegistration` com o Serviço de Arquivos indisponível responde 503 `SERVICE_UNAVAILABLE`, conforme o contrato, em `services/users-api/tests/contract/test_self_registration_contract.py`
+- [ ] T048 [P] [US5] Teste de contrato: `completeMyRegistration` com o Serviço de Arquivos indisponível responde 503 `SERVICE_UNAVAILABLE`, conforme o contrato; e o 409 `USER_CPF_ALREADY_IN_USE` não traz `details` nem dado do dono do CPF (FR-003, ADR-057, item 1), em `services/users-api/tests/contract/test_self_registration_contract.py`
 
 ### Implementação da história de usuário 5
 
@@ -181,7 +181,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 ### Implementação da história de usuário 4
 
 - [ ] T057 [US4] Mapear `photoFileId` para a etapa Perfil e o estado `PHOTO_STATE.REJECTED` em `FIELD_STEPS`/`getRegistrationErrorFeedback` de `apps/mobile/src/features/first-access/registration-form-model.js` e em `submit` de `apps/mobile/src/app/first-access/registration.jsx` (D2 do plano)
-- [ ] T058 [US4] Ajustar textos, ações ("Remover foto") e a lista de formatos do FR-011 aos frames USR 17.12 a 17.16 em `apps/mobile/src/features/first-access/components/RegistrationPhotoStep/index.jsx`
+- [ ] T058 [US4] Ajustar textos, ações ("Remover foto") e a lista de formatos do FR-011 aos frames USR 17.12 a 17.16, e recusar na escolha só o que o ADR-015 não aceita (tipo e 10 MB, pelas regras de `apps/mobile/src/services/files/file-rules.js`), sem regra além da resposta rápida, em `apps/mobile/src/features/first-access/components/RegistrationPhotoStep/index.jsx`
 - [ ] T059 [US4] Conferência com o Figma: comparar a etapa Perfil com USR 17.12 a 17.16 pelo MCP do Figma e registrar o resultado na descrição do PR
 
 **Ponto de verificação**: a história 4 funciona sozinha
@@ -204,8 +204,8 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 
 ### Implementação da história de usuário 6
 
-- [ ] T065 [P] [US6] Cliente `issueFileReadUrl` com token de serviço (ADR-031), timeout, retentativa e circuit breaker, que devolve a situação da foto, em `services/users-api/src/users_api/infrastructure/clients/files_api_profile_photo_status.py`, e o port em `services/users-api/src/users_api/application/ports/self_registration.py`
-- [ ] T066 [US6] Calcular `photoStatus` nas respostas do próprio perfil (`getMyProfile`, `completeMyRegistration` e `updateMyProfile`) em `services/users-api/src/users_api/application/self_registration_service.py` e incluí-lo em `_present_self` de `services/users-api/src/users_api/api/self_registration.py`
+- [ ] T065 [P] [US6] Cliente `issueFileReadUrl` com o token de serviço do `users-api` em `Authorization` e o do usuário em `X-Forwarded-Authorization` (ADR-031, como `services/chat-api/src/chat_api/infrastructure/clients/files_api_read_url.py`, reaproveitando `services/users-api/src/users_api/infrastructure/clients/service_token.py`), timeout, retentativa e circuit breaker, que devolve a situação da foto ([data-model.md](data-model.md), `User.photoStatus`), em `services/users-api/src/users_api/infrastructure/clients/files_api_profile_photo_status.py`, e o port em `services/users-api/src/users_api/application/ports/self_registration.py`
+- [ ] T066 [US6] Calcular `photoStatus` ([data-model.md](data-model.md), `User.photoStatus`, valores de `ProfilePhotoStatus`) nas respostas do próprio perfil (`getMyProfile`, `completeMyRegistration` e `updateMyProfile`) em `services/users-api/src/users_api/application/self_registration_service.py` e incluí-lo em `_present_self` de `services/users-api/src/users_api/api/self_registration.py`
 - [ ] T067 [US6] `updateMyProfile` vincula o `photoFileId` novo por `linkFile` antes de confirmar (D5 do plano) em `services/users-api/src/users_api/application/self_registration_service.py` e `services/users-api/src/users_api/api/self_registration.py`
 - [ ] T068 [P] [US6] Regra "uma vez por foto" e a marca de aviso visto por usuário e `photoFileId` ([data-model.md](data-model.md), seção 3, "Marca de aviso visto"), com `expo-file-system` e, no web, `localStorage`, em `apps/mobile/src/features/first-access/rejected-photo-notice.js`
 - [ ] T069 [P] [US6] Pop-up do USR 17.21 com `AppModal` em `apps/mobile/src/features/first-access/components/RejectedPhotoNotice/index.jsx`
