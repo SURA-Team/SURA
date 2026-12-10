@@ -13,7 +13,7 @@ Lista fechada em `features/drafts/draft-form-types.js` (FR-004 e FR-015):
 | `property` | Cadastro de propriedade (com foto) | PROP 14.01 a 14.11 |
 | `sector` | Cadastro de setor | SET 14.01 |
 | `jobTitle` | Cadastro de cargo | CARG 14.01 |
-| `fileUpload` | Envio de arquivo (um ou vários arquivos) | ARQ 14.01 e 14.02 |
+| `fileUpload` | Envio de arquivo (um ou vários arquivos) | ARQ 14.01, 14.02 e 14.03 |
 | `invitation` | Convite de colaborador | USR 14.01 |
 
 Não há tipo para edições nem para o autocadastro (SPEC-017). O gancho recusa (erro de programação) um tipo fora da lista.

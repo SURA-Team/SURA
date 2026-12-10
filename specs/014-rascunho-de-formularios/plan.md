@@ -2,7 +2,7 @@
 
 **Branch da spec**: `feat/SPEC-014-rascunho-de-formularios` | **Data**: 2026-12-10 | **Spec**: [spec.md](spec.md)
 
-**Entrada**: especificação da funcionalidade em `specs/014-rascunho-de-formularios/spec.md` (passada da UX/UI e PO no commit `3eb6008e`)
+**Entrada**: especificação da funcionalidade em `specs/014-rascunho-de-formularios/spec.md` (passada da UX/UI e PO no commit `3eb6008e`; frame ARQ 14.03 acrescentado em `c35faee5`)
 
 **Observação**: este arquivo é do Tech Lead (ADR-039, item 4): as decisões técnicas da funcionalidade ficam aqui. Uma dúvida do dev durante a implementação indica que o plano precisa de ajuste. Plano feito no modo direto: as decisões técnicas de mão dupla que faltavam foram aplicadas com a recomendação e estão marcadas como "Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10)".
 
@@ -149,6 +149,18 @@ apps/mobile/src/
 - **SPEC-017 (autocadastro)**: sem rascunho (FR-015; DEC-074 q4). `draft-form-types.js` não tem o tipo do autocadastro, e um teste garante isso.
 - **`AuthProvider.jsx`**: outras specs do app que mexem na sessão (por exemplo, a 016, reativação com senha temporária) podem conflitar no mesmo arquivo; as mudanças daqui são chamadas pontuais, fáceis de juntar.
 - **SecureStore com várias chaves**: a gravação em partes não é atômica; o índice só é atualizado depois das partes, e uma leitura com parte faltando ou JSON inválido trata o rascunho como inexistente e o apaga.
+
+### Ajustes do `spec.md` levados à PO e à UX/UI (análise de 2026-12-10)
+
+O `/speckit-analyze` não achou violação da constituição. Os pontos abaixo são do `spec.md` e não bloqueiam as tarefas, que já os tratam:
+
+1. Acrescentar o FR do aviso "O rascunho anterior foi descartado." (DEC-071 q1) e tirar a nota "Frame sem requisito" do PROP 14.04.
+2. Acrescentar o FR e o cenário do arquivo que sumiu do aparelho (DEC-071 q2), citar os frames PROP 14.11 e ARQ 14.02, que já estão na página, e tirar a nota "Telas a desenhar".
+3. Ampliar o FR-016 e o cenário 2.4 com a expiração da sessão e a troca de usuário, e citar a chave por usuário (T13).
+4. Ajustar o FR-011: o apagamento depois da validade acontece na próxima abertura do app (D4).
+5. Registrar como premissa que, na web, o rascunho guarda só os campos, sem cópia de arquivo (D3).
+6. Registrar que o selo aparece no rascunho restaurado, como no PROP 14.03 e no PROP 14.11 (D11).
+7. Informar nas Referências que a SPEC-015 e as specs de Estrutura Organizacional e de Arquivos ligam o mecanismo depois do merge desta.
 
 ## Acompanhamento de complexidade
 
