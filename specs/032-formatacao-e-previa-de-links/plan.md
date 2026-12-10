@@ -155,6 +155,17 @@ Não há DEC pendente desta spec. Dois pontos sem frame viram pedido à UX/UI (i
 - **SPEC-028, SPEC-030 e SPEC-033:** usam `strip_markdown` e `first_link`; esta spec é a dona. O push sem marcação (028) e o trecho citado sem marcação (030), do cenário 1.7, são testados nelas.
 - **Infraestrutura na nuvem** (sem Terraform ainda, ADR-024): saída do `chat-api` para a internet nas portas 80 e 443, sem acesso aos metadados da nuvem; a lista `CHAT_LINK_PREVIEW_BLOCKED_HOSTS` de cada ambiente com os domínios públicos do SURA.
 
+## Análise (`/speckit-analyze`, 2026-12-10)
+
+Sem violação de MUST da constituição. Todos os FR, SC e cenários de aceite têm tarefa; os campos de `link_previews` e de `Message.linkPreview` estão citados nas tarefas que os implementam (T049, T059). Ajustes feitos no `tasks.md`: o caminho relativo do arquivo de casos no teste do aplicativo (T011) e a prévia em `MessageView`, para chegar à listagem e ao `message.created` (T058).
+
+Ficam para o `spec.md`, como sugestão à PO (o plano não o altera):
+
+- cenário 1.7: o push (SPEC-028) e o trecho citado (SPEC-030) dependem de outras specs; pela regra de critérios de aceite do `AGENTS.md`, viram dependência, e o cenário fica com a lista de conversas (T030 registra no PR);
+- premissas: "até o merge do ADR, a prévia fica fora" está superada pelo ADR-051, já na `dev`; e a imagem não é guardada pelo SURA (T19), então a premissa do ADR-023 e do Serviço de Arquivos não se aplica;
+- "Dependências entre specs": acrescentar a SPEC-031 (edição e mensagem excluída) e tirar o "confirmar na trilha" da SPEC-024, já confirmada;
+- SC-003: dizer de onde se contam os 3 segundos (do pedido da prévia, como mede o T085).
+
 ## Riscos com as outras specs do Chat
 
 | Spec | Risco | Como se evita |
