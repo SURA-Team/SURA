@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
 import { BUTTON_STYLES } from "@/components/ui/Button";
@@ -8,7 +8,6 @@ import PageHeading from "@/components/ui/PageHeading";
 import ReviewStepForm from "@/components/ui/ReviewStepForm";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
-import LabeledValue from "@/components/ui/LabeledValue";
 import JobTitleDataFields from "@/features/job-titles/components/JobTitleDataFields";
 import JobTitleOfflineBanner from "@/features/job-titles/components/JobTitleOfflineBanner";
 import JobTitleReview from "@/features/job-titles/components/JobTitleReview";
@@ -39,7 +38,7 @@ import {
   PERMISSIONS,
   getUserPermissions,
 } from "@/services/permissions/permissions-service";
-import { colors } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 // O máximo de `pageSize` no contrato de Usuários; os perfis cabem numa página.
 const ROLES_PAGE_SIZE = 100;
@@ -53,7 +52,9 @@ function formatJobTitleStepProgress(stepIndex, totalSteps) {
   return `Etapa ${stepIndex + 1} de ${totalSteps} · ${hint}`;
 }
 
-const TITLE = "Cadastrar cargo";
+// Título e subtítulo do CARG 07.14.
+const TITLE = "Cadastrar novo cargo";
+const SUBTITLE = "O cargo não fica preso a um setor. Cada setor escolhe seus cargos em Vínculos.";
 
 // Texto do estado sem conexão conforme a DEC-031 q3 (mesma resposta da DEC-029 q5).
 const OFFLINE_TITLE = "Sem conexão";
@@ -216,17 +217,17 @@ export default function NewJobTitleScreen() {
 
     if (isLoading) return <SkeletonList count={2} label="Carregando" />;
 
-    return (
-      <StateCard
-        action={{ label: "Voltar à lista", onPress: leaveForm }}
-        description="Seu perfil não permite cadastrar cargos. Fale com o administrador do SURA."
-        icon="lock"
-        title="Sem permissão para esta ação"
-      />
-    );
+    // CARG 07.25: sem permissão, o pop-up abaixo; "Entendi" volta à lista.
+    return null;
   }
 
   const canShowForm = !loadError && !isLoading && canCreate;
+  const isWithoutPermission = !loadError && !isLoading && !canCreate;
+  const noPermissionDialog = {
+    ...jobTitleForbiddenDialog("cadastrar"),
+    primaryAction: { label: "Entendi", onPress: leaveForm },
+  };
+  const modalProps = dialog ?? (isWithoutPermission ? noPermissionDialog : null);
 
   return (
     <View style={styles.screen}>
@@ -239,7 +240,6 @@ export default function NewJobTitleScreen() {
           fixedActionBar
           formatProgress={formatJobTitleStepProgress}
           initialValues={INITIAL_JOB_TITLE_FORM_VALUES}
-          nextIconRight="arrow-right"
           nextLabel="Continuar: Revisão"
           onCancel={handleCancel}
           onDirtyChange={setIsDirty}
@@ -253,7 +253,7 @@ export default function NewJobTitleScreen() {
           )}
           submitDisabled={isOffline}
           submitLabel="Cadastrar cargo"
-          subtitle="Preencha as informações para criar um novo cargo."
+          subtitle={SUBTITLE}
           title={TITLE}
           validate={validateNewJobTitleForm}
         />
@@ -263,20 +263,29 @@ export default function NewJobTitleScreen() {
           extraBottomInset={24}
           showsVerticalScrollIndicator={false}
         >
-          <PageHeading onBack={leaveForm} title={TITLE} />
+          <PageHeading onBack={leaveForm} subtitle={SUBTITLE} title={TITLE} />
           {renderBlocked()}
         </KeyboardAwareScrollView>
       )}
 
       <AppModal
-        {...(dialog ?? {})}
-        onRequestClose={() => setDialog(null)}
-        visible={Boolean(dialog)}
+        {...(modalProps ?? {})}
+        onRequestClose={() => (dialog ? setDialog(null) : leaveForm())}
+        visible={Boolean(modalProps)}
       >
+        {/* CARG 07.18: resumo num bloco, com o rótulo à esquerda e o valor à direita. */}
         {dialog?.summary ? (
           <View style={styles.summary}>
             {dialog.summary.map((row) => (
-              <LabeledValue key={row.label} label={row.label} value={row.value} />
+              <View
+                accessibilityLabel={`${row.label}: ${row.value}`}
+                accessible
+                key={row.label}
+                style={styles.summaryRow}
+              >
+                <Text style={styles.summaryLabel}>{row.label}</Text>
+                <Text style={styles.summaryValue}>{row.value}</Text>
+              </View>
             ))}
           </View>
         ) : null}
@@ -287,7 +296,26 @@ export default function NewJobTitleScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
-  summary: { alignSelf: "stretch", gap: 8 },
+  summary: {
+    alignSelf: "stretch",
+    gap: 8,
+    padding: 14,
+    borderRadius: 10,
+    backgroundColor: colors.palette.primary[50],
+  },
+  summaryRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  summaryLabel: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[600],
+  },
+  summaryValue: {
+    ...typography.small,
+    ...fontVariants.inter.bold,
+    flex: 1,
+    textAlign: "right",
+    color: colors.palette.grey[900],
+  },
   content: {
     width: "100%",
     maxWidth: 720,

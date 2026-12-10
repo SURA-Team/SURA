@@ -1,79 +1,84 @@
 import { StyleSheet, Text, View } from "react-native";
 import Card from "@/components/ui/Card";
-import LabeledValue from "@/components/ui/LabeledValue";
+import Chip from "@/components/ui/Chip";
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
- * Etapa "Revisão" do cadastro de cargo (CARG 02.2, 02.6 e VINC 07.4): o card
- * com o nome em destaque e a situação "Ativo", e o card "Descrição e
- * responsabilidades".
- *
- * O frame não desenha o perfil, obrigatório no cadastro (RN-ORG-107 e
- * ADR-030): ele aparece no card do nome, abaixo dele, até a UX/UI desenhá-lo
- * (TASK-UX-015). O cargo não tem setor (RN-ORG-201).
+ * Etapa "Revisão" do cadastro de cargo (CARG 07.17): um card só, "Revise antes
+ * de cadastrar", com o nome e os perfis num bloco e a situação "Ativo" e a
+ * descrição noutro, em linhas de rótulo e valor. O cargo não tem setor
+ * (RN-ORG-201).
  *
  * @param {{ name: string, roleNames: string[], description: string }} props
  */
 export default function JobTitleReview({ name, roleNames, description }) {
+  const trimmedDescription = description?.trim();
+
   return (
-    <View style={styles.container}>
-      <Card elevated>
-        <View style={styles.summary}>
+    <Card
+      description="Confira os dados. Você ainda pode voltar e corrigir."
+      title="Revise antes de cadastrar"
+    >
+      <View style={styles.content}>
+        <View style={styles.block}>
           <Text accessibilityRole="header" style={styles.name}>
             {name}
           </Text>
           {roleNames.length > 0 ? (
-            <Text style={styles.roles}>
-              {`${roleNames.length === 1 ? "Perfil" : "Perfis"}: ${roleNames.join(", ")}`}
-            </Text>
+            <View
+              accessibilityLabel={`${roleNames.length === 1 ? "Perfil" : "Perfis"}: ${roleNames.join(", ")}`}
+              accessible
+              style={styles.chips}
+            >
+              {roleNames.map((roleName) => (
+                <Chip key={roleName} label={roleName} />
+              ))}
+            </View>
           ) : null}
-          <View style={styles.statusBox}>
-            <Text style={styles.statusText}>Ativo</Text>
-          </View>
         </View>
-      </Card>
-      <Card
-        description="Confira as informações antes de cadastrar."
-        elevated
-        title="Descrição e responsabilidades"
-      >
-        <LabeledValue
-          emptyLabel="Não informada"
-          label="DESCRIÇÃO"
-          style={styles.description}
-          value={description}
-        />
-      </Card>
+        <View style={styles.block}>
+          <ReviewRow label="Situação" value="Ativo" />
+          <ReviewRow label="Descrição" value={trimmedDescription || "Não informada"} />
+        </View>
+      </View>
+    </Card>
+  );
+}
+
+function ReviewRow({ label, value }) {
+  return (
+    <View accessibilityLabel={`${label}: ${value}`} accessible style={styles.row}>
+      <Text style={styles.rowLabel}>{label}</Text>
+      <Text style={styles.rowValue}>{value}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 16 },
-  summary: { gap: 12 },
-  name: {
-    ...typography.h4,
-    ...fontVariants.inter.semiBold,
-    color: colors.palette.grey[900],
-  },
-  roles: {
-    ...typography.p,
-    ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
-  },
-  statusBox: {
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    minHeight: 56,
-    borderWidth: 1,
-    borderColor: colors.palette.primary[100],
-    borderRadius: 8,
+  content: { gap: 16 },
+  block: {
+    gap: 10,
+    padding: 14,
+    borderRadius: 10,
     backgroundColor: colors.palette.primary[50],
   },
-  statusText: {
+  name: {
     ...typography.h6,
-    ...fontVariants.inter.semiBold,
+    ...fontVariants.inter.bold,
     color: colors.brand.deep,
   },
-  description: { paddingVertical: 0 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  row: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  rowLabel: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[600],
+  },
+  rowValue: {
+    ...typography.small,
+    ...fontVariants.inter.semiBold,
+    flex: 1,
+    textAlign: "right",
+    color: colors.palette.grey[900],
+  },
 });

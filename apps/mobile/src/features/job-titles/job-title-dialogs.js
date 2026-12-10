@@ -4,6 +4,7 @@
 // não tem controle otimista, então não há pop-up de conflito (TASK-DOC-042).
 
 import { BUTTON_STYLES } from "@/components/ui/Button";
+import { colors } from "@/theme";
 
 /**
  * Mensagens das confirmações de inativação (seção 6.2 das Mensagens) e de
@@ -15,10 +16,15 @@ export const JOB_TITLE_INACTIVATION_MESSAGE =
 export const JOB_TITLE_ACTIVATION_MESSAGE =
   "Este cargo volta a ficar ativo e pode ser atribuído a novos colaboradores. Os colaboradores que o ocupavam não voltam a ele.";
 
-/** CARG 07, 07.1 e 07.2: o servidor recusou com `FORBIDDEN`. */
+/**
+ * CARG 07.25 e 07.35: sem permissão para cadastrar, editar ou inativar. O
+ * cadeado é o dos frames; o texto é o da seção 3.1 das Mensagens.
+ */
 export function jobTitleForbiddenDialog(action) {
   return {
-    iconName: "alert",
+    iconName: "lock",
+    iconSize: 48,
+    iconColor: colors.palette.grey[500],
     title: "Sem permissão para esta ação",
     description: `Seu perfil não permite ${action} cargos. Fale com o administrador do SURA.`,
     primaryAction: { label: "Entendi" },
@@ -75,7 +81,8 @@ export function jobTitleInactivationConfirmDialog(onConfirm) {
  */
 export function jobTitleInactivationBlockedDialog(description, { onShowUsers } = {}) {
   return {
-    iconName: "alert",
+    // CARG 07.39: o bloqueio é erro (X vermelho); o aviso é o da falha (07.40).
+    iconName: "error",
     title: "Não é possível inativar",
     description,
     primaryAction: { label: "Ver colaboradores", onPress: onShowUsers },
@@ -89,7 +96,7 @@ export function jobTitleInactivationBlockedDialog(description, { onShowUsers } =
  */
 export function jobTitleInactivationFailedDialog({ onRetry }) {
   return {
-    iconName: "error",
+    iconName: "alert",
     title: "Não foi possível salvar",
     description: "Não foi possível salvar. Tente novamente. Nada foi alterado e o cargo continua ativo.",
     primaryAction: { label: "Tentar novamente", onPress: onRetry, closeOnPress: false },
@@ -99,24 +106,25 @@ export function jobTitleInactivationFailedDialog({ onRetry }) {
 
 /**
  * `JOB_TITLE_ALREADY_INACTIVE` (CARG 07.41; SPEC-007, D12): outra pessoa
- * inativou o cargo. **Ver situação atual** recarrega o detalhe.
- *
- * PENDENTE (T061): o frame pode ter um texto de apoio; a spec só dá o título.
+ * inativou o cargo. **Ver situação atual** recarrega o detalhe. Ícone e texto
+ * de apoio do frame.
  */
 export function jobTitleAlreadyInactiveDialog({ onShowCurrent }) {
   return {
-    iconName: "alert",
+    iconName: "refresh",
+    iconSize: 48,
+    iconColor: colors.brand.primary,
     title: "Este cargo já foi inativado",
+    description: "Outra pessoa inativou o cargo enquanto você confirmava. Veja como ele está agora.",
     primaryAction: { label: "Ver situação atual", onPress: onShowCurrent },
   };
 }
 
 /**
  * CARG 07.18, com o texto proposto na seção 3.3 das Mensagens e o resumo dos
- * perfis e da situação do frame. "Cadastrar outro cargo" reabre o formulário
- * vazio (SPEC-007, D9). `summary` vai como conteúdo do `AppModal`.
- *
- * PENDENTE (T059): conferir o formato do resumo com o CARG 07.18.
+ * perfis e da situação do frame (rótulo à esquerda, valor à direita). "Cadastrar
+ * outro cargo" reabre o formulário vazio (SPEC-007, D9). `summary` vai como
+ * conteúdo do `AppModal`.
  */
 export function jobTitleCreatedDialog(
   name,
@@ -128,8 +136,8 @@ export function jobTitleCreatedDialog(
     title: "Cargo cadastrado",
     description: `${name} foi criado e já aparece na lista de cargos.`,
     summary: [
-      { label: roleNames.length === 1 ? "PERFIL" : "PERFIS", value: roleNames.join(", ") },
-      { label: "SITUAÇÃO", value: "Ativo" },
+      { label: roleNames.length === 1 ? "Perfil" : "Perfis", value: roleNames.join(", ") },
+      { label: "Situação", value: "Ativo" },
     ],
     primaryAction: { label: "Ver cargo", onPress: onShowJobTitle },
     secondaryAction: { label: "Voltar à lista", onPress: onBackToList },

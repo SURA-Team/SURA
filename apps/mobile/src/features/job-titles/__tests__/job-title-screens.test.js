@@ -230,7 +230,12 @@ describe("cadastro de cargo", () => {
     await act(async () => sheetOption("Recepção").props.onPress());
     await act(async () => sheetOption("Governança").props.onPress());
     expect(confirmButton().props.label).toBe("Confirmar (2)");
-    expect(texts().some((text) => /setor/i.test(text))).toBe(false);
+    // Sem campo de setor: só o subtítulo do CARG 07.14 fala em setor.
+    expect(
+      texts().some(
+        (text) => /setor/i.test(text) && !text.startsWith("O cargo não fica preso a um setor"),
+      ),
+    ).toBe(false);
   });
 
   it("os perfis confirmados aparecem em chips; fechar sem confirmar não muda nada (CARG 07.16)", async () => {
@@ -271,11 +276,21 @@ describe("cadastro de cargo", () => {
     await fill("Sommelier", []);
     await chooseRoles("Recepção", "Governança");
     await pressButton("Continuar: Revisão");
-    // CARG 07.17: nome e perfis no mesmo card, e a situação "Ativo".
+    // CARG 07.17: um card, com o nome e os perfis em chips e as linhas de
+    // situação e descrição.
     expect(texts()).toEqual(
-      expect.arrayContaining(["Ativo", "Descrição e responsabilidades"]),
+      expect.arrayContaining([
+        "Revise antes de cadastrar",
+        "Confira os dados. Você ainda pode voltar e corrigir.",
+        "Sommelier",
+        "Recepção",
+        "Governança",
+        "Situação",
+        "Ativo",
+        "Descrição",
+        "Não informada",
+      ]),
     );
-    expect(texts().some((text) => /^Perfis: /.test(text) && text.includes("Recepção") && text.includes("Governança"))).toBe(true);
     await pressButton("Cadastrar cargo");
 
     // CARG 07.18: o texto da seção 3.3 e o resumo dos perfis e da situação.
@@ -283,8 +298,8 @@ describe("cadastro de cargo", () => {
     expect(modal.title).toBe("Cargo cadastrado");
     expect(modal.description).toBe("Sommelier foi criado e já aparece na lista de cargos.");
     expect(modal.summary).toEqual([
-      { label: "PERFIS", value: expect.stringMatching(/Recepção|Governança/) },
-      { label: "SITUAÇÃO", value: "Ativo" },
+      { label: "Perfis", value: expect.stringMatching(/Recepção|Governança/) },
+      { label: "Situação", value: "Ativo" },
     ]);
     expect(modal.summary[0].value.split(", ").sort()).toEqual(["Governança", "Recepção"]);
     act(() => renderer.unmount());

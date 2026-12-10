@@ -10,8 +10,9 @@ import TextField, { FIELD_APPEARANCES, fieldStyles } from "@/components/ui/TextF
 import { colors, fontVariants, typography } from "@/theme";
 
 export const JOB_TITLE_ROLES_LABEL = "Perfis do cargo";
-// PENDENTE (T059): conferir o texto do campo vazio com o CARG 07.14.
-const ROLES_PLACEHOLDER = "Selecione os perfis";
+// Textos do campo vazio e da ajuda do CARG 07.14.
+const ROLES_PLACEHOLDER = "Escolha pelo menos um perfil";
+const ROLES_HINT = "Os perfis definem o que quem ocupa o cargo pode fazer.";
 
 /**
  * "Perfis do cargo" (CARG 07.14 a 07.16; SPEC-007, D16): o campo abre a folha
@@ -51,7 +52,7 @@ function JobTitleRolesField({ options, values, error, onChange }) {
         )}
         <Icon color={colors.palette.grey[600]} name="chevron-down" size={16} />
       </Pressable>
-      <FieldError message={error} />
+      {error ? <FieldError message={error} /> : <Text style={fieldStyles.hintText}>{ROLES_HINT}</Text>}
 
       <OptionSheet
         onClose={() => setIsOpen(false)}
@@ -75,8 +76,8 @@ function JobTitleRolesField({ options, values, error, onChange }) {
  *
  * Os perfis só aparecem no cadastro, sem o `admin` (ADR-030), e podem ser
  * vários (SPEC-007, D16). A edição não oferece perfil nem cargo superior: eles
- * ficam no menu Vínculos (TASK-ORG-018). No cadastro, o subtítulo e os exemplos
- * seguem o VINC 07.3; a edição (TASK-ORG-044) mantém os seus.
+ * ficam no menu Vínculos (TASK-ORG-018). No cadastro, os textos seguem o CARG
+ * 07.14; a edição (TASK-ORG-044), sem frame na SPEC-007, mantém os seus.
  *
  * @param {{ label: string, value: string, description?: string }[]} [roleOptions]
  *   perfis oferecidos no cadastro. Sem eles, o campo não aparece.
@@ -95,7 +96,7 @@ export default function JobTitleDataFields({
     <FormSection
       appearance={appearance}
       description={
-        isEditing ? "Atualize as informações do cargo." : "Informe o nome e a descrição do cargo."
+        isEditing ? "Atualize as informações do cargo." : "Nome, perfis e descrição."
       }
       title="Dados do cargo"
     >
@@ -105,10 +106,12 @@ export default function JobTitleDataFields({
         appearance={appearance}
         autoCapitalize="sentences"
         error={errors.name}
-        hint="O nome é único em todo o SURA."
+        hint={
+          isEditing ? "O nome é único em todo o SURA." : "O nome não pode ser igual ao de outro cargo."
+        }
         label="Nome do cargo"
         onChangeText={(value) => onChange("name", value)}
-        placeholder={isEditing ? "Ex.: Recepcionista" : "Ex.: Coordenador de Operações"}
+        placeholder="Ex.: Recepcionista"
         value={values.name}
       />
 
@@ -124,12 +127,15 @@ export default function JobTitleDataFields({
       <TextField
         appearance={appearance}
         error={errors.description}
-        hint="Opcional."
-        label="Descrição do cargo"
+        hint={isEditing ? "Opcional." : undefined}
+        label={isEditing ? "Descrição do cargo" : "Descrição"}
+        labelAside={isEditing ? undefined : "Opcional"}
         multiline
         onChangeText={(value) => onChange("description", value)}
         placeholder={
-          isEditing ? "Descreva as atividades do cargo" : "Descreva o propósito deste cargo"
+          isEditing
+            ? "Descreva as atividades do cargo"
+            : "Ex.: Atende os hóspedes na chegada e na saída"
         }
         value={values.description}
       />

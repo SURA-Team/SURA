@@ -30,6 +30,8 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {string} [hint] texto de apoio, exibido só quando não há erro.
  * @param {boolean} [locked] valor só para leitura, com cadeado (PROP 04.1).
  * @param {"default" | "edit"} [appearance] `FIELD_APPEARANCES`.
+ * @param {string} [labelAside] texto curto à direita do rótulo, como "Opcional"
+ *   (CARG 07.14).
  */
 export default function TextField({
   label,
@@ -39,6 +41,7 @@ export default function TextField({
   error,
   errorTone = "error",
   hint,
+  labelAside,
   multiline = false,
   locked = false,
   appearance = FIELD_APPEARANCES.DEFAULT,
@@ -54,7 +57,14 @@ export default function TextField({
 
   return (
     <View style={[styles.container, style]}>
-      <Text style={styles.label}>{label}</Text>
+      {labelAside ? (
+        <View style={styles.labelRow}>
+          <Text style={[styles.label, styles.labelFlex]}>{label}</Text>
+          <Text style={styles.labelAside}>{labelAside}</Text>
+        </View>
+      ) : (
+        <Text style={styles.label}>{label}</Text>
+      )}
 
       {locked ? (
         <View
@@ -140,6 +150,13 @@ export const fieldStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   container: { gap: 6 },
   ...fieldStyles,
+  labelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  labelFlex: { flex: 1 },
+  labelAside: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[500],
+  },
   inputText: {
     ...typography.p,
     ...fontVariants.inter.regular,

@@ -42,11 +42,14 @@ export function validateNewJobTitleForm(values) {
   return errors;
 }
 
-/** Perfis oferecidos no cadastro: todos, menos os protegidos, como o `admin`. */
+/**
+ * Perfis oferecidos no cadastro: todos, menos os protegidos, como o `admin`. A
+ * folha mostra só o nome de cada perfil (CARG 07.15).
+ */
 export function toRoleOptions(roles = []) {
   return roles
     .filter((role) => !role.protected)
-    .map((role) => ({ label: role.name, value: role.code, description: role.description }));
+    .map((role) => ({ label: role.name, value: role.code }));
 }
 
 /**
