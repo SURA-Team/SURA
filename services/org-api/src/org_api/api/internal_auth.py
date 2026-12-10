@@ -33,11 +33,15 @@ from org_api.settings import OrgSettings
 # Identificador deste servico em `x-sura-consumidor` e no `aud` do token de servico.
 SERVICE_IDENTIFIER = "estrutura-organizacional"
 _CHAT = frozenset({"chat"})
+_CHAT_AND_TASKS = frozenset({"chat", "gerenciamento-de-tarefas"})
 # Copia de `x-sura-consumidor` do contrato de Estrutura Organizacional, so das operacoes
 # protegidas por esta dependencia; conferida por teste de contrato.
 INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
     "lookupPropertiesByIds": _CHAT,
-    "lookupJobTitlesByIds": _CHAT,
+    # Tarefas mostra o cargo na escolha do responsavel (SPEC-035, ADR-047).
+    "lookupJobTitlesByIds": _CHAT_AND_TASKS,
+    # Troca automatica do responsavel inativado (SPEC-035, D11, ADR-046).
+    "resolveOrganizationalManager": frozenset({"gerenciamento-de-tarefas"}),
 }
 SERVICE_TOKEN_EXEMPT_ENVIRONMENTS = frozenset({"local", "test"})
 # Relativo: `AUTH_API_BASE_URL` ja termina em `/api/v1`.

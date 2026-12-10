@@ -76,7 +76,8 @@ class SectorLinkCount:
 
 @dataclass(frozen=True, slots=True)
 class UserDirectoryEntry:
-    """Colaborador do diretorio do Chat (`UserDirectoryEntry`, SPEC-022, DEC-003 q3).
+    """Colaborador do diretorio do Chat e de Tarefas (`UserDirectoryEntry`, SPEC-022 e
+    SPEC-035, DEC-003 q3).
 
     So o que o Chat mostra e usa para a participacao: nunca e-mail, telefone, CPF ou
     endereco. Propriedade e cargo sao os do vinculo oficial vigente; o inativo nao tem
@@ -90,3 +91,5 @@ class UserDirectoryEntry:
     photo_file_id: str | None
     property_id: str | None
     job_title_id: str | None
+    # Setor do vinculo oficial vigente, para o gestor organizacional (SPEC-035, ADR-046).
+    sector_id: str | None = None

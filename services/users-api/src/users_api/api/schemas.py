@@ -131,10 +131,12 @@ class PropertyManagerCandidatesQuery(BaseModel):
 
 
 class UserDirectoryQuery(BaseModel):
-    """`listUserDirectory`: `search` opcional, de 2 a 100 caracteres, e paginacao padrao 20."""
+    """`listUserDirectory`: `propertyId` opcional, de 1 a 64 caracteres (SPEC-035), `search`
+    opcional, de 2 a 100 caracteres, e paginacao padrao 20."""
 
     model_config = ConfigDict(extra="forbid")
 
+    propertyId: Annotated[PropertyId, StringConstraints(max_length=64)] | None = None
     search: (
         Annotated[
             str,

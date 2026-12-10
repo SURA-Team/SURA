@@ -17,6 +17,9 @@ from sura_common.tracing import (
 
 from org_api.application.company_lookup_service import CompanyLookupService
 from org_api.application.job_title_service import JobTitleService
+from org_api.application.organizational_manager_queries import (
+    OrganizationalManagerQueries,
+)
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
 from org_api.application.ports.collaborator_counter import CollaboratorCounter
@@ -579,6 +582,14 @@ def get_structure_lookup_queries(
     """Consultas internas por identificador, para o Servico de Chat (SPEC-022)."""
 
     return StructureLookupQueries(properties=properties, job_titles=job_titles)
+
+
+def get_organizational_manager_queries(
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
+) -> OrganizationalManagerQueries:
+    """Gestor organizacional, para o Servico de Gerenciamento de Tarefas (SPEC-035)."""
+
+    return OrganizationalManagerQueries(properties=properties)
 
 
 def get_sector_collaborator_counter(

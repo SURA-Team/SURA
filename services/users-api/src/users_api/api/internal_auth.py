@@ -43,7 +43,7 @@ from users_api.settings import UsersSettings
 SERVICE_IDENTIFIER = "usuarios"
 _STRUCTURE = frozenset({"estrutura-organizacional"})
 _AUTH = frozenset({"autenticacao-e-acessos"})
-_CHAT = frozenset({"chat"})
+_CHAT_AND_TASKS = frozenset({"chat", "gerenciamento-de-tarefas"})
 # Copia de `x-sura-consumidor` do contrato de Usuarios, conferida por teste de contrato.
 # `registerPermissionCatalog` e consumida por todos os servicos do SURA.
 INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
@@ -56,9 +56,9 @@ INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
     "findUserIdentityByEmail": _AUTH,
     "getUserIdentity": _AUTH,
     "getUserAuthorization": _AUTH,
-    # Diretorio de colaboradores do Chat (SPEC-022).
-    "listUserDirectory": _CHAT,
-    "lookupUserDirectory": _CHAT,
+    # Diretorio de colaboradores do Chat (SPEC-022) e de Tarefas (SPEC-035).
+    "listUserDirectory": _CHAT_AND_TASKS,
+    "lookupUserDirectory": _CHAT_AND_TASKS,
     # O Chat tambem registra o proprio catalogo (SPEC-022, T086).
     "registerPermissionCatalog": frozenset(
         {"autenticacao-e-acessos", "usuarios", "estrutura-organizacional", "arquivos", "chat"}
