@@ -58,9 +58,9 @@ Componentes do Design System: o indicador de etapas (stepper), campos de texto c
 
 **Estados que não se aplicam a esta tela:** vazio de lista (não há lista) e sem permissão (a tela exige só autenticação, e o usuário está em cadastro pendente). O estado offline é tratado como "Falha ao criar conta" (USR 17.19) no envio. Os frames não mostram o estado offline nas etapas anteriores ao envio.
 
-> **Frame sem requisito — resolvido (`DEC-074` q2):** os frames da etapa Dados (USR 17.01 a 17.06) mostram o campo "E-mail de acesso", travado e "Definido pelo convite.". O campo fica fora, e a UX/UI o tira dos frames.
+> **Frame sem requisito — resolvido (`DEC-074` q2):** os frames da etapa Dados (USR 17.01 a 17.06) mostravam o campo "E-mail de acesso", travado e "Definido pelo convite.". O campo fica fora e já não aparece nesses frames; a Revisão (USR 17.17 a 17.19) continua mostrando o e-mail que veio do convite.
 
-> **A desenhar (UX/UI, ADR-057):** o estado da etapa Dados quando o limite de tentativas com CPF já cadastrado é atingido, com o texto "Muitas tentativas com CPF já cadastrado. Tente de novo amanhã ou fale com o RH." (FR-015).
+> **Frame novo (ADR-057):** o [USR 17.22 · Limite de tentativas com CPF já cadastrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3403-10435) mostra, na etapa Dados, o aviso "Muitas tentativas com CPF já cadastrado" com "Tente de novo amanhã ou fale com o RH." (FR-015).
 
 ## Cenários de usuário e testes
 
@@ -97,7 +97,7 @@ O funcionário vê, junto a cada campo recusado, a mensagem do frame, e um CPF j
 3. **Dado** um CPF com dígito verificador inválido ou com todos os números iguais, **quando** ele toca em "Continuar", **então** o campo mostra "Informe um CPF válido." (USR 17.03).
 4. **Dado** um CPF já usado por outro usuário, **quando** o servidor recusa o autocadastro, **então** a tela leva à etapa Dados e mostra "Este CPF já tem uma conta na rede.", sem o link "Já tenho conta — Entrar", que saiu pela `DEC-074` q1 (USR 17.05).
 5. **Dado** que o servidor recusa o envio por validação em campos de mais de uma etapa, **quando** a resposta chega, **então** a tela leva à primeira etapa que tem campo indicado, com o aviso "A conta não foi criada" no topo (USR 17.06).
-6. **Dado** uma pessoa que teve 5 recusas por CPF já cadastrado em 24 horas, **quando** ela envia o autocadastro de novo, com qualquer CPF, **então** o envio é recusado sem consultar o CPF, a tela leva à etapa Dados e mostra "Muitas tentativas com CPF já cadastrado. Tente de novo amanhã ou fale com o RH.", no frame que a UX/UI vai desenhar, até completar 24 horas da primeira recusa contada (FR-015, ADR-057).
+6. **Dado** uma pessoa que teve 5 recusas por CPF já cadastrado em 24 horas, **quando** ela envia o autocadastro de novo, com qualquer CPF, **então** o envio é recusado sem consultar o CPF, a tela leva à etapa Dados e mostra "Muitas tentativas com CPF já cadastrado. Tente de novo amanhã ou fale com o RH.", como no USR 17.22, até completar 24 horas da primeira recusa contada (FR-015, ADR-057).
 
 ---
 
@@ -184,7 +184,7 @@ Quando a verificação recusa a foto depois que o funcionário já seguiu em fre
 
 - **FR-001**: O aplicativo DEVE mostrar "Crie sua conta" em quatro etapas (Dados, Endereço, Perfil e Revisão), com "Etapa X de 4", conforme os frames USR 17.01, 17.08, 17.12 e 17.17.
 - **FR-002**: O aplicativo DEVE mostrar, junto a cada campo recusado, as mensagens dos frames USR 17.03, 17.04 e 17.05, e DEVE levar o usuário à primeira etapa que tem campo indicado quando o servidor recusar o envio (USR 17.06).
-- **FR-003**: Um CPF já usado DEVE levar à etapa Dados com a mensagem do USR 17.05. O link "Já tenho conta — Entrar" NÃO DEVE aparecer (`DEC-074` q1); a UX/UI o tira do frame. A resposta NÃO DEVE dizer a quem o CPF pertence nem a situação dessa pessoa (ADR-057, item 1).
+- **FR-003**: Um CPF já usado DEVE levar à etapa Dados com a mensagem do USR 17.05. O link "Já tenho conta — Entrar" NÃO DEVE aparecer (`DEC-074` q1), como no USR 17.05. A resposta NÃO DEVE dizer a quem o CPF pertence nem a situação dessa pessoa (ADR-057, item 1).
 - **FR-004**: O aplicativo DEVE mostrar os estados do endereço pelo CEP: consulta em andamento, encontrado, não encontrado com preenchimento manual e inválido, conforme os frames USR 17.07 a 17.11; a mensagem de CEP inválido DEVE ser "Confira o CEP: são 8 números.", a mesma da propriedade (DEC-062 q1).
 - **FR-005**: A foto de perfil DEVE ser opcional e permitir escolher, trocar, remover e pular, com os estados de erro de tamanho, foto em verificação e foto recusada (USR 17.12 a 17.16), e uma foto recusada NÃO DEVE impedir a conclusão.
 - **FR-006**: A revisão DEVE mostrar dados pessoais, endereço e foto, cada bloco com "Editar", o estado de envio ("Criando conta…") e a falha ao criar a conta com os dados mantidos e "Tentar novamente" (USR 17.17, 17.18 e 17.19).
@@ -196,7 +196,7 @@ Quando a verificação recusa a foto depois que o funcionário já seguiu em fre
 - **FR-012**: O telefone DEVE ser só do Brasil, com DDD obrigatório: DDD + 8 números (fixo) ou DDD + 9 números começando com 9 (celular), e DEVE ser guardado só com números, sem máscara; a máscara "(12) 34567-8901" é só de exibição. Fora da regra, o campo DEVE mostrar "Informe um telefone com DDD." (USR 17.03), e o servidor DEVE recusar com o erro padrão de validação, com o campo e o motivo (DOC-062 q4, q5 e q6).
 - **FR-013**: A barra de ação DEVE ficar fixa no rodapé enquanto a tela rola, onde o frame a mostra, e textos, cores, espaçamentos e componentes DEVEM seguir os frames e o Design System.
 - **FR-014**: O aplicativo DEVE reaproveitar os serviços, o mock de cliente e os componentes criados na TASK-USER-022, sem regra de negócio no cliente além da validação de resposta rápida (a regra vale no servidor).
-- **FR-015**: Depois de 5 recusas por CPF já cadastrado em 24 horas, o autocadastro da pessoa DEVE ser recusado, sem consultar o CPF, até completar 24 horas da primeira recusa contada, e a tela DEVE mostrar, na etapa Dados, "Muitas tentativas com CPF já cadastrado. Tente de novo amanhã ou fale com o RH.". O limite vale no servidor, e cada recusa, por CPF em uso ou pelo limite, fica na auditoria sem o CPF em texto claro (ADR-057 — CPF já em uso e limite de tentativas, no PR #205, itens 2 a 4). O frame é com a UX/UI.
+- **FR-015**: Depois de 5 recusas por CPF já cadastrado em 24 horas, o autocadastro da pessoa DEVE ser recusado, sem consultar o CPF, até completar 24 horas da primeira recusa contada, e a tela DEVE mostrar, na etapa Dados, "Muitas tentativas com CPF já cadastrado. Tente de novo amanhã ou fale com o RH.". O limite vale no servidor, e cada recusa, por CPF em uso ou pelo limite, fica na auditoria sem o CPF em texto claro (ADR-057 — CPF já em uso e limite de tentativas, no PR #205, itens 2 a 4). Tela: USR 17.22.
 
 ### Entidades principais
 
