@@ -115,6 +115,15 @@ Nenhuma decisão nova é de mão única pelo teste do `AGENTS.md`: nada altera d
 - **Dependências de outras specs**:
   - [SPEC-024](../024-mensagens-em-tempo-real/plan.md) (PR #161, sem merge): empilhada nesta branch. O `/speckit-implement` não espera o merge dela; o PR fica em rascunho até esse merge (ADR-039, item 3).
   - [SPEC-023](../023-solicitacoes-e-perfil-restrito/plan.md) (PR #160, sem merge): o FR-005 e os cenários 3.2 e 3.3 são testados com o estado de Solicitações simulado; o adaptador real e o gancho no aceite esperam o merge do #160. Esta branch já recebeu o planejamento da SPEC-023 em 2026-12-08 (merge `a651b99b`), sem código dela.
+  - **Por tela** (conferência da coluna "Depende de" e da seção "Dependências entre specs" do `spec.md`, 2026-12-10):
+
+    | Tela (frames) | Depende de | Como o plano trata |
+    | --- | --- | --- |
+    | Conversa 1 pra 1 (CHAT 25.01 a 25.03) | SPEC-024: confirmação do servidor, "em envio" e "não enviada" do CHAT 25.02, aviso de sem conexão | Confirmado. A SPEC-024 está empilhada; o balão e o aviso dela recebem só o indicador e o texto do CHAT 25.03 (T033). A confirmação pelo aparelho também espera o ADR-062 (#209: T029, T032) |
+    | Grupo e "Informações da mensagem" (CHAT 25.04 a 25.07, 25.10 a 25.12) | SPEC-024 | Confirmado; nenhuma dependência da SPEC-023. O resumo "Lida por X de Y" do CHAT 25.04 espera a DEC-085 q1 (T051 a T053) |
+    | Canal (CHAT 25.08) | SPEC-024 | Confirmado; a linha "Canais e Solicitações" do `spec.md` junta as duas telas, mas o canal não depende da SPEC-023 |
+    | Solicitações (CHAT 25.09) | SPEC-024 e SPEC-023 | Confirmado. Regra testada com o estado simulado (T055 a T057); a ligação real, a entrega implícita em `listConversationRequests` e o aviso da tela esperam o merge do #160 (T059 a T061) |
+
   - SPEC-031: dona de `Message`, de `message.updated` e da mensagem apagada, que deixa de mostrar o status (caso de borda).
   - SPEC-026: expurgo que apaga os recibos pela cascata (ADR-059).
   - SPEC-028: contador de não lidas, que não muda aqui.
@@ -204,3 +213,5 @@ Resolvido no plano e nas tarefas:
 - a confirmação em excesso por uma conexão: tratada em sequência no laço da própria conexão (R1), coberta em T019.
 
 Cobertura: os 8 FR, os 3 SC e os 13 cenários de aceite têm tarefa, e os 5 casos de borda também (T023, T039, T064 e T066). Nenhuma violação da constituição. Os ajustes de texto do `spec.md` ficam com a Bianca, fora deste plano.
+
+Segunda passada (2026-12-10, depois do `f15b746d` da Bianca, "Dependências entre specs" e coluna "Depende de"): as dependências por tela do `spec.md` conferem com o plano; entrou a tabela "Por tela" em [Contratos e decisões do acervo](#contratos-e-decisões-do-acervo) e a nota correspondente no `tasks.md`, com o ADR-062 (#209) nas dependências externas. Nenhuma tarefa nova.

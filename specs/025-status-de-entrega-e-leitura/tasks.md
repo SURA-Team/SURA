@@ -38,7 +38,9 @@ description: "Lista de tarefas da SPEC-025 — Status de envio, entrega e leitur
 - **SPEC-024** (PR #161): mensagens, `seq`, `last_read_seq`, `markConversationRead`, conexão em tempo real, aviso entre instâncias e o `MessageBubble`. Está empilhada nesta branch (ADR-039, item 3); o PR fica em rascunho até o merge dela.
 - **SPEC-023** (PR #160): `request_status` e o caso de uso de aceite. Só as tarefas marcadas esperam o merge.
 - **ADR-059** (PR #206): o expurgo apaga os recibos com a mensagem. Só a tarefa marcada espera o merge.
+- **ADR-062** (PR #209): a conexão em tempo real aceita o `confirmDelivery`. T029 e T032 esperam o merge; os testes de T018, T019 e T025 que exercitam a confirmação só passam depois delas.
 - **DEC-085** (pendente): resumo "Lida por X de Y" e seção "Ainda não recebeu".
+- **Por tela** (coluna "Depende de" do `spec.md`, conferida no [plano](plan.md#contratos-e-decisões-do-acervo)): CHAT 25.01 a 25.08 e 25.10 a 25.12 dependem só da SPEC-024; o CHAT 25.09 depende também da SPEC-023 (T059 a T061, #160).
 - **Frames do Chat no Figma** (UX/UI): CHAT 25.01 a 25.12. Faltam os frames de quem ainda não recebeu e de quem saiu do grupo (spec, "Telas a desenhar").
 
 ---
