@@ -7,7 +7,7 @@ import struct
 import zipfile
 
 from pypdf import PdfWriter
-from pypdf.generic import DictionaryObject, NameObject, TextStringObject
+from pypdf.generic import DictionaryObject, NameObject, NumberObject, TextStringObject
 
 CONTENT_TYPES_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
 
@@ -38,6 +38,16 @@ def pdf(pages: int = 1, javascript: bool = False, attachment: bool = False) -> b
         writer.add_js("app.alert('oi');")
     if attachment:
         writer.add_attachment("anexo.txt", b"conteudo embutido")
+    return _write(writer)
+
+
+def pdf_with_declared_count(pages: int, declared: int) -> bytes:
+    """PDF cujo `/Count` informa um total diferente do real."""
+
+    writer = PdfWriter()
+    for _ in range(pages):
+        writer.add_blank_page(width=200, height=200)
+    writer.root_object["/Pages"].get_object()[NameObject("/Count")] = NumberObject(declared)
     return _write(writer)
 
 

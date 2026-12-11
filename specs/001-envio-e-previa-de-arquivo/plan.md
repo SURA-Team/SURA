@@ -179,6 +179,12 @@ Decisões técnicas de mão dupla tomadas no `/speckit-tasks` e no `/speckit-ana
 - **Motivo:** o servidor recebe um `createFile` por arquivo e não conhece o lote; o limite é do aplicativo (research R11), e contar sobre o total evita que duas seleções seguidas passem de 10.
 - **Como desfazer:** contar só a última seleção em `file-upload-model.js` e voltar o `selectionLimit` a 10.
 
+### M7 — Limite de páginas e prazo da análise do PDF
+
+- **Decisão (Tech Lead, 2026-12-11, durante a implementação):** o validador do PDF (R5) recusa o documento com mais de **5.000 páginas** e a análise que passa de **5 segundos**, com o motivo genérico de documento não aceito (fail closed). O total declarado (`/Count`) é lido antes e recusa logo o caso comum; o percurso dos objetos conta as páginas de verdade, porque o declarado pode mentir, e substitui a lista de páginas do `pypdf`, que montava a árvore inteira antes de responder.
+- **Motivo:** a verificação roda no processo da API (R1). Antes, um PDF montado com 100 mil páginas em branco (12,8 MB) levava 10,6 s até a recusa. Com a mudança, o pior caso medido fica em cerca de 1,4 s, e 5.000 páginas são analisadas em 0,2 s. O limite de 25 MB já restringe o documento real: o escaneado tem algumas centenas de páginas, e o digital só com texto, até cerca de 5.000.
+- **Como desfazer:** mudar `MAX_PAGES` e `VALIDATION_DEADLINE_SECONDS` em `services/files-api/src/files_api/infrastructure/documents/pdf_validator.py`.
+
 ### Nota — frame do aviso de limite (D3)
 
 O frame chegou: é o ARQ 01.34 (`e6cdbd7f`). A T044 deixou de estar bloqueada.

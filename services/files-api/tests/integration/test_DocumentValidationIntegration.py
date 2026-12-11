@@ -13,10 +13,10 @@ import time
 import zipfile
 
 import pytest
-from document_samples import CONTENT_TYPES_NS, MAIN_PARTS, m4a
+from document_samples import CONTENT_TYPES_NS, MAIN_PARTS, m4a, pdf_with_declared_count
 from PIL import Image
-from pypdf import PdfWriter
 
+from files_api.application.ports.content_validator import ContentRejectedError
 from files_api.domain.file import MAX_DOCUMENT_SIZE_BYTES, FileContentType
 from files_api.infrastructure.documents.document_validator import (
     DocumentContentValidator,
@@ -42,13 +42,9 @@ def _pdf_near_limit() -> bytes:
 
 
 def _pdf_many_objects() -> bytes:
-    # O pior caso do validador e percorrer o grafo: 20.000 paginas, cerca de 60.000 objetos.
-    writer = PdfWriter()
-    for _ in range(20_000):
-        writer.add_blank_page(width=600, height=800)
-    output = io.BytesIO()
-    writer.write(output)
-    return output.getvalue()
+    # O pior caso medido: 100.000 paginas em branco que declaram uma so. O validador
+    # recusa pelo limite de 5.000 paginas, contadas no percurso (plano, M7).
+    return pdf_with_declared_count(pages=100_000, declared=1)
 
 
 def _xlsx_near_limit() -> bytes:
@@ -71,22 +67,28 @@ def _audio_near_limit() -> bytes:
 
 
 @pytest.mark.parametrize(
-    ("build", "declared", "validator"),
+    ("build", "declared", "validator", "accepted"),
     [
-        (_pdf_near_limit, FileContentType.PDF, DocumentContentValidator()),
-        (_pdf_many_objects, FileContentType.PDF, DocumentContentValidator()),
-        (_xlsx_near_limit, FileContentType.XLSX, DocumentContentValidator()),
-        (_audio_near_limit, FileContentType.AUDIO_MP4, Mp4AudioValidator()),
+        (_pdf_near_limit, FileContentType.PDF, DocumentContentValidator(), True),
+        (_pdf_many_objects, FileContentType.PDF, DocumentContentValidator(), False),
+        (_xlsx_near_limit, FileContentType.XLSX, DocumentContentValidator(), True),
+        (_audio_near_limit, FileContentType.AUDIO_MP4, Mp4AudioValidator(), True),
     ],
     ids=["pdf", "pdf-muitos-objetos", "xlsx", "audio"],
 )
-def test_TempoDaValidacaoPertoDe25Mb(build, declared: FileContentType, validator) -> None:
+def test_TempoDaValidacaoPertoDe25Mb(
+    build, declared: FileContentType, validator, accepted: bool
+) -> None:
     content = build()
     assert len(content) <= MAX_DOCUMENT_SIZE_BYTES
 
     started = time.perf_counter()
-    validator.validate(declared, content)
+    if accepted:
+        validator.validate(declared, content)
+    else:
+        with pytest.raises(ContentRejectedError):
+            validator.validate(declared, content)
     elapsed = time.perf_counter() - started
 
-    # Sem limite de tempo decidido: o tempo vai na descricao do PR (ADR-023).
+    # O PDF tem prazo de 5 s (plano, M7); o tempo de cada tipo vai na descricao do PR.
     print(f"\n{declared.value}: {len(content) / 1_048_576:.1f} MB em {elapsed:.2f} s")

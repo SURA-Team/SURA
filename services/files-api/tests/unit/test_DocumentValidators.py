@@ -15,6 +15,7 @@ from document_samples import (
     m4a,
     ooxml,
     pdf,
+    pdf_with_declared_count,
     pdf_with_launch_action,
     video_track,
 )
@@ -25,7 +26,7 @@ from files_api.infrastructure.documents.document_validator import (
     DocumentContentValidator,
 )
 from files_api.infrastructure.documents.ooxml_validator import OoxmlValidator
-from files_api.infrastructure.documents.pdf_validator import PdfValidator
+from files_api.infrastructure.documents.pdf_validator import MAX_PAGES, PdfValidator
 from files_api.infrastructure.documents.text_validator import TextValidator
 from files_api.infrastructure.media.mp4_audio_validator import Mp4AudioValidator
 
@@ -64,6 +65,47 @@ def test_PdfComConteudoAtivoOuCriptografadoERecusado(content: bytes) -> None:
 
 def test_PdfSemPaginasERecusado() -> None:
     assert _rejected(PdfValidator(), FileContentType.PDF, pdf(pages=0)) is DOCUMENT
+
+
+def test_PdfNoLimiteDePaginasEAceito() -> None:
+    # Plano da SPEC-001, M7: ate 5.000 paginas.
+    assert MAX_PAGES == 5_000
+    PdfValidator().validate(FileContentType.PDF, pdf(pages=MAX_PAGES))
+
+
+def test_PdfAcimaDoLimiteDePaginasERecusado() -> None:
+    assert _rejected(PdfValidator(), FileContentType.PDF, pdf(pages=MAX_PAGES + 1)) is DOCUMENT
+
+
+def test_PdfQueDeclaraMenosPaginasDoQueTemERecusado() -> None:
+    # O `/Count` pode mentir: o percurso conta as paginas de verdade.
+    content = pdf_with_declared_count(pages=12, declared=1)
+
+    assert _rejected(PdfValidator(max_pages=10), FileContentType.PDF, content) is DOCUMENT
+
+
+def test_PdfQueDeclaraMaisPaginasDoQueOLimiteERecusadoSemPercorrer() -> None:
+    content = pdf_with_declared_count(pages=1, declared=MAX_PAGES + 1)
+
+    assert _rejected(PdfValidator(), FileContentType.PDF, content) is DOCUMENT
+
+
+def test_PdfCujaAnaliseVenceOPrazoERecusado() -> None:
+    # Plano da SPEC-001, M7: a analise tem ate 5 s; passou, e recusada (fail closed).
+    instants = iter([0.0, 6.0])
+
+    def clock() -> float:
+        return next(instants, 6.0)
+
+    validator = PdfValidator(deadline_seconds=5.0, clock=clock)
+
+    assert _rejected(validator, FileContentType.PDF, pdf(pages=2)) is DOCUMENT
+
+
+def test_PdfDentroDoPrazoEAceito() -> None:
+    validator = PdfValidator(deadline_seconds=5.0, clock=lambda: 0.0)
+
+    validator.validate(FileContentType.PDF, pdf(pages=2))
 
 
 def test_ArquivoQueNaoEPdfERecusadoPeloTipo() -> None:
