@@ -1,12 +1,11 @@
 """Contrato HTTP do cadastro de propriedades ajustado as decisoes do MVP (TASK-ORG-014).
 
-Responsavel e situacao obrigatorios (`RN-ORG-198`), cadastro sem propriedade inativa
-(`RN-ORG-199`) e codigo interno gerado pelo sistema (`RN-ORG-02`).
+Responsavel obrigatorio (`RN-ORG-198`), cadastro sempre Ativo e sem situacao na entrada
+(ADR-037) e codigo interno gerado pelo sistema (`RN-ORG-02`).
 """
 
 from __future__ import annotations
 
-import pytest
 from property_contract_support import (
     ContractContext,
     property_body,
@@ -18,8 +17,8 @@ def _post(api: ContractContext, body: dict) -> object:
     return api.client.post("/api/v1/properties", json=body, headers=api.headers())
 
 
-@pytest.mark.parametrize("field", ["managerId", "status"])
-def test_CadastroSemCampoObrigatorioRetorna400(api: ContractContext, field: str) -> None:
+def test_CadastroSemResponsavelRetorna400(api: ContractContext) -> None:
+    field = "managerId"
     body = property_body()
     del body[field]
 
@@ -43,12 +42,11 @@ def test_CadastroInativoRetorna400MesmoComPermissaoDeEdicao(api: ContractContext
     assert api.audit.list_events() == []
 
 
-@pytest.mark.parametrize("status", ["active", "implementation"])
-def test_CadastroCriaComASituacaoInformada(api: ContractContext, status: str) -> None:
-    response = _post(api, property_body(status=status))
+def test_CadastroCriaSempreAtiva(api: ContractContext) -> None:
+    response = _post(api, property_body())
 
     assert response.status_code == 201
-    assert response.json()["data"]["status"] == status
+    assert response.json()["data"]["status"] == "active"
 
 
 def test_CadastrosSeguidosRecebemCodigosSequenciais(api: ContractContext) -> None:

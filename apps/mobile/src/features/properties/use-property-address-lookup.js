@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { digitsOf } from "@/features/properties/property-form-model";
-import { lookupAddressByPostalCode } from "@/services/users/users-service";
+import { lookupPropertyAddress } from "@/services/properties/properties-service";
 import { normalizePostalCode } from "@/services/validation/brazilian-formats";
 
 /** CEP começado e ainda sem os 8 dígitos (seção 5.2.1: CEP em formato inválido). */
@@ -29,6 +29,9 @@ export const ADDRESS_LOOKUP_STATE = Object.freeze({
   LOADING: "loading",
   FOUND: "found",
   NOT_FOUND: "not-found",
+  // Serviço de CEP fora ou sem resposta (PROP 05.09): também libera o
+  // preenchimento manual, com outro aviso.
+  UNAVAILABLE: "unavailable",
 });
 
 // Campos que o CEP não encontrado deixa vazios para o preenchimento manual
@@ -45,7 +48,8 @@ const MANUAL_ADDRESS_FIELDS = Object.freeze([
 /**
  * Consulta do endereço pelo CEP no cadastro e na edição de propriedade
  * (TASK-ORG-025; seção 5.2.1 da especificação de UX/UI), no modelo do
- * autocadastro.
+ * autocadastro. A consulta é a do Serviço de Estrutura Organizacional
+ * (`lookupPropertyAddress`; SPEC-005, D6; DOC-058).
  *
  * Só a consulta mais recente escreve no formulário: cada uma leva um número de
  * ordem, e uma resposta que chega depois de o CEP mudar é descartada. Os campos
@@ -66,12 +70,12 @@ export default function usePropertyAddressLookup() {
     setLookupState(ADDRESS_LOOKUP_STATE.LOADING);
 
     try {
-      const address = await lookupAddressByPostalCode(zipCode);
+      const address = await lookupPropertyAddress(zipCode);
       if (lookupId !== lookupIdRef.current) return;
 
       const found = Object.fromEntries(
         Object.entries({
-          stateCode: address.state,
+          stateCode: address.stateCode,
           city: address.city,
           street: address.street,
           district: address.district,
@@ -91,7 +95,11 @@ export default function usePropertyAddressLookup() {
       }
 
       onChange(Object.fromEntries(MANUAL_ADDRESS_FIELDS.map((field) => [field, ""])));
-      setLookupState(ADDRESS_LOOKUP_STATE.NOT_FOUND);
+      setLookupState(
+        error?.code === "ADDRESS_NOT_FOUND"
+          ? ADDRESS_LOOKUP_STATE.NOT_FOUND
+          : ADDRESS_LOOKUP_STATE.UNAVAILABLE,
+      );
     }
   }
 

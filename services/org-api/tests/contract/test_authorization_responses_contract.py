@@ -80,6 +80,9 @@ ERROR_CODE_CATALOG = frozenset(
         # Consulta de empresa por CNPJ: contrato de Estrutura Organizacional e ADR-033
         # (TASK-ORG-054). A entrada no catalogo do ADR-019 e pendencia do contrato.
         "COMPANY_NOT_FOUND",
+        # Consulta de endereco por CEP: contrato de Estrutura Organizacional e ADR-027
+        # (SPEC-005). A entrada no catalogo do ADR-019 e pendencia do contrato.
+        "ADDRESS_NOT_FOUND",
     }
 )
 

@@ -10,7 +10,6 @@ from uuid import uuid4
 
 from org_api.application.errors import (
     DependencyUnavailableError,
-    InvalidStatusChangeError,
     PermissionDeniedError,
     PreconditionFailedError,
     PreconditionRequiredError,
@@ -198,7 +197,7 @@ class PropertyService:
     ) -> PropertyView:
         """Cadastra uma propriedade com CNPJ inedito e codigo interno gerado (`RN-ORG-02`).
 
-        A situacao `inactive` e recusada antes, na validacao da entrada (`RN-ORG-199`).
+        A propriedade nasce `active`: a entrada nao aceita situacao (ADR-037).
         """
 
         _require(principal, PROPERTIES_CREATE)
@@ -230,7 +229,8 @@ class PropertyService:
         expected_version: int | None,
         correlation_id: str | None = None,
     ) -> PropertyView:
-        """Substitui os dados editaveis de uma propriedade, preservando o tipo.
+        """Substitui os dados editaveis de uma propriedade, preservando o tipo e a situacao,
+        que so muda por inativar e reativar (ADR-037).
 
         `expected_version` e a versao do `If-Match`; None quando o header nao veio
         (HTTP 428). Se ela nao e a versao atual, a edicao e recusada (HTTP 412, ADR-017).
@@ -245,7 +245,6 @@ class PropertyService:
 
         current = self._get_for_write(property_id, expected_version)
         data = changes.apply_to(current.data)
-        _ensure_status_change_allowed(current.status, data.status)
         if data.manager_id is None and not current.is_inactive:
             raise PropertyManagerRequiredError
         if data.manager_id is not None and current.is_inactive:
@@ -334,8 +333,7 @@ class PropertyService:
         (`activateProperty`, TASK-ORG-023).
 
         Exige `structures.properties.update` e o `If-Match` com a versao atual (ADR-017).
-        A propriedade `active` ou em `implementation` e recusada com
-        `PROPERTY_NOT_INACTIVE`. Vinculos, responsabilidades e convites encerrados na
+        A propriedade `active` e recusada com `PROPERTY_NOT_INACTIVE`. Vinculos, responsabilidades e convites encerrados na
         inativacao nao voltam (`RN-ORG-27` a `RN-ORG-29`).
         """
 
@@ -828,16 +826,6 @@ def _ended_manager_metadata(before: Property, after: Property) -> dict[str, Any]
             "origin": "inactivateProperty",
         }
     }
-
-
-def _ensure_status_change_allowed(current: PropertyStatus, requested: PropertyStatus) -> None:
-    """Aceita manter a situacao ou alternar entre ativa e em implantacao."""
-
-    if current is requested:
-        return
-
-    if PropertyStatus.INACTIVE in (current, requested):
-        raise InvalidStatusChangeError
 
 
 def _require(principal: Principal, permission: str) -> None:

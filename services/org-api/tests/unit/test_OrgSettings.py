@@ -144,6 +144,49 @@ def test_LoadOrgSettingsRecusaValoresInvalidosDaBrasilApi(env: dict[str, str]) -
         load_org_settings(env)
 
 
+def test_LoadOrgSettingsUsaOViaCepRealPorPadrao() -> None:
+    # SPEC-005, D4: os mesmos padroes do users-api (ADR-027).
+    settings = load_org_settings({})
+
+    assert settings.viacep_base_url == "https://viacep.com.br/ws"
+    assert settings.viacep_timeout_seconds == 2.0
+    assert settings.viacep_max_retries == 1
+    assert settings.viacep_circuit_failure_threshold == 5
+    assert settings.viacep_circuit_reset_seconds == 30.0
+
+
+def test_LoadOrgSettingsLeAsVariaveisDoViaCep() -> None:
+    settings = load_org_settings(
+        {
+            "VIACEP_BASE_URL": "http://localhost:9998/ws",
+            "VIACEP_TIMEOUT_SECONDS": "0.5",
+            "VIACEP_MAX_RETRIES": "0",
+            "VIACEP_CIRCUIT_FAILURE_THRESHOLD": "2",
+            "VIACEP_CIRCUIT_RESET_SECONDS": "5",
+        }
+    )
+
+    assert settings.viacep_base_url == "http://localhost:9998/ws"
+    assert settings.viacep_timeout_seconds == 0.5
+    assert settings.viacep_max_retries == 0
+    assert settings.viacep_circuit_failure_threshold == 2
+    assert settings.viacep_circuit_reset_seconds == 5
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        {"VIACEP_TIMEOUT_SECONDS": "0"},
+        {"VIACEP_MAX_RETRIES": "-1"},
+        {"VIACEP_CIRCUIT_FAILURE_THRESHOLD": "0"},
+        {"VIACEP_CIRCUIT_RESET_SECONDS": "abc"},
+    ],
+)
+def test_LoadOrgSettingsRecusaValoresInvalidosDoViaCep(env: dict[str, str]) -> None:
+    with pytest.raises(ValueError):
+        load_org_settings(env)
+
+
 def test_LoadOrgSettingsLeOAmbienteDosLogs() -> None:
     assert load_org_settings({}).sura_env == "local"
     assert load_org_settings({"SURA_ENV": " Development "}).sura_env == "development"

@@ -22,7 +22,6 @@ from org_api.domain.permissions import (
     PROPERTIES_CREATE,
     PROPERTIES_READ,
 )
-from org_api.domain.property import PropertyStatus
 
 
 def test_CreateCadastraPropriedadeComCnpjInedito(ctx: ServiceContext) -> None:
@@ -67,7 +66,7 @@ def test_CreateNaoReutilizaNumeroDeCadastroRecusado(ctx: ServiceContext) -> None
 
 
 def test_CodigoNaoMudaNaEdicaoNemNaInativacao(ctx: ServiceContext) -> None:
-    created = ctx.service.create(ADMIN, property_data(status=PropertyStatus.IMPLEMENTATION))
+    created = ctx.service.create(ADMIN, property_data())
 
     edited = update_current(
         ctx, ADMIN, created.property.property_id, property_update(name="Hotel Centro")

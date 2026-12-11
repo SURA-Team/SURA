@@ -1,8 +1,9 @@
-// Endereço da propriedade pelo CEP no modo real (TASK-ORG-025; seção 5.2.1 da
-// especificação de UX/UI), com o cliente HTTP simulado: o CEP completo chama
-// `GET /users/address-lookup`, o resultado preenche e bloqueia os campos, o CEP
-// não encontrado e o servidor indisponível liberam o preenchimento manual, e só
-// a consulta mais recente vale.
+// Endereço da propriedade pelo CEP no modo real (SPEC-005, história 2; seção
+// 5.2.1 da especificação de UX/UI), com o cliente HTTP simulado: o CEP completo
+// chama `GET /properties/address-lookup`, do Serviço de Estrutura Organizacional
+// (DOC-058 e ADR-027), o resultado preenche e bloqueia os campos, o CEP não
+// encontrado e o servidor indisponível liberam o preenchimento manual, e só a
+// consulta mais recente vale.
 process.env.EXPO_PUBLIC_USE_MOCKS = "false";
 
 jest.mock("@/services/http/client", () => ({ apiRequest: jest.fn() }));
@@ -43,7 +44,7 @@ const FOUND = Object.freeze({
   street: "Avenida Paulista",
   district: "Bela Vista",
   city: "São Paulo",
-  state: "SP",
+  stateCode: "SP",
 });
 
 function notFound() {
@@ -58,9 +59,8 @@ async function render() {
   await act(async () => {
     renderer = create(
       React.createElement(PropertyEditForm, {
-        options: { states: STATE_OPTIONS, types: [], statuses: [] },
+        options: { states: STATE_OPTIONS, types: [] },
         savedValues: SAVED,
-        currentStatus: "active",
         section: "address",
         onSectionChange: jest.fn(),
         onSubmit,
@@ -104,12 +104,12 @@ describe("endereço da propriedade pelo CEP", () => {
     expect(field("Número").props.value).toBe("1250");
   });
 
-  it("não consulta CEP incompleto, aponta o erro e desabilita \"Salvar alterações\"", async () => {
+  it("não consulta CEP incompleto, aponta o erro e desabilita \"Salvar alterações\" (cenário 4)", async () => {
     await render();
     await type("CEP", "01310");
 
     expect(apiRequest).not.toHaveBeenCalled();
-    expect(field("CEP").props.error).toBe("Informe um CEP válido.");
+    expect(field("CEP").props.error).toBe("Confira o CEP: são 8 números.");
     expect(saveButton().props.disabled).toBe(true);
   });
 
@@ -126,7 +126,7 @@ describe("endereço da propriedade pelo CEP", () => {
   });
 
   it("logradouro e bairro que o CEP novo não traz não ficam do endereço anterior", async () => {
-    apiRequest.mockResolvedValue({ postalCode: "89990000", street: "", district: "", city: "Cidade X", state: "SC" });
+    apiRequest.mockResolvedValue({ postalCode: "89990000", street: "", district: "", city: "Cidade X", stateCode: "SC" });
     await render();
     await type("CEP", "89990000");
 
@@ -136,15 +136,21 @@ describe("endereço da propriedade pelo CEP", () => {
     expect(field("Logradouro").props.locked).toBeFalsy();
   });
 
-  it("consulta o CEP completo, preenche e bloqueia os campos encontrados", async () => {
+  it("consulta o CEP completo, preenche e bloqueia os campos encontrados (cenário 1)", async () => {
     apiRequest.mockResolvedValue(FOUND);
     await render();
     await type("CEP", "01310100");
 
-    expect(apiRequest).toHaveBeenCalledWith("/users/address-lookup?postalCode=01310-100", {
+    expect(apiRequest).toHaveBeenCalledWith("/properties/address-lookup?postalCode=01310-100", {
       authenticated: true,
     });
+    expect(apiRequest).not.toHaveBeenCalledWith(
+      expect.stringContaining("/users/address-lookup"),
+      expect.anything(),
+    );
     expect(field("CEP").props.hint).toBe("Endereço encontrado");
+    // Com ícone e cor, como no autocadastro (USR 03.2 e 03.12).
+    expect(field("CEP").props.hintTone).toBe("success");
     expect(field("Estado").props).toEqual(expect.objectContaining({ locked: true, value: "SP — São Paulo" }));
     expect(field("Cidade").props).toEqual(expect.objectContaining({ locked: true, value: "São Paulo" }));
     expect(field("Logradouro").props).toEqual(
@@ -152,15 +158,18 @@ describe("endereço da propriedade pelo CEP", () => {
     );
     expect(field("Bairro").props).toEqual(expect.objectContaining({ locked: true, value: "Bela Vista" }));
     expect(field("Número").props.locked).toBeFalsy();
+    expect(field("Complemento").props.locked).toBeFalsy();
   });
 
-  it("desabilita \"Salvar alterações\" enquanto a consulta não volta", async () => {
+  it("desabilita \"Salvar alterações\" enquanto a consulta não volta (cenário 2)", async () => {
     let answer;
     apiRequest.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     await render();
     await type("CEP", "01310100");
 
     expect(field("CEP").props.hint).toBe("Buscando o endereço…");
+    // Com ícone e cor, como no autocadastro (USR 03.2 e 03.12).
+    expect(field("CEP").props.hintTone).toBe("info");
     expect(saveButton().props.disabled).toBe(true);
 
     await act(async () => answer(FOUND));
@@ -168,7 +177,7 @@ describe("endereço da propriedade pelo CEP", () => {
     expect(saveButton().props.disabled).toBe(false);
   });
 
-  it("com `ADDRESS_NOT_FOUND`, avisa e libera o preenchimento manual", async () => {
+  it("com `ADDRESS_NOT_FOUND`, avisa e libera o preenchimento manual (cenário 3)", async () => {
     apiRequest.mockRejectedValue(notFound());
     await render();
     await type("CEP", "99999999");
@@ -189,6 +198,13 @@ describe("endereço da propriedade pelo CEP", () => {
     );
     await render();
     await type("CEP", "99999999");
+    // Aviso próprio da busca indisponível, sem dizer que o CEP não existe.
+    expect(field("CEP").props).toEqual(
+      expect.objectContaining({
+        error: "Não foi possível buscar o endereço agora. Preencha abaixo.",
+        errorTone: "warning",
+      }),
+    );
     await act(async () => {
       renderer.root
         .find((node) => node.props.label === "Estado" && typeof node.props.onChange === "function")
@@ -220,7 +236,7 @@ describe("endereço da propriedade pelo CEP", () => {
     await type("CEP", "80010000");
 
     await act(async () =>
-      answers[1]({ postalCode: "80010000", street: "Rua XV de Novembro", district: "Centro", city: "Curitiba", state: "PR" }),
+      answers[1]({ postalCode: "80010000", street: "Rua XV de Novembro", district: "Centro", city: "Curitiba", stateCode: "PR" }),
     );
     await act(async () => answers[0](FOUND));
 

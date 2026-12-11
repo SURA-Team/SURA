@@ -137,6 +137,9 @@ const colors = {
     avatarInitials: "#E8E5FF",
     historyText: "#292B38",
     filterBorder: "#C2C4D1",
+    // Zona de atenção do "Inativar propriedade" (PROP 03, página REVIEW TELAS).
+    attentionSurface: "#FFF7F6",
+    attentionBorder: "#F4C7C3",
   },
   // Séries de gráfico: barra e texto de cada uma.
   chart: {

@@ -8,16 +8,16 @@ import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
+import PropertyChangesView from "@/features/properties/components/PropertyChangesView";
 import PropertyEditForm from "@/features/properties/components/PropertyEditForm";
 import {
-  changesDialog,
-  conflictDialog,
-  discardChangesDialog,
   forbiddenDialog,
+  propertyEditConflictDialog,
+  propertyEditDiscardChangesDialog,
 } from "@/features/properties/property-dialogs";
 import {
   PROPERTY_EDIT_SECTIONS,
-  filterStatusOptionsForEditing,
+  reviseOverCurrent,
   toPropertyFormValues,
   toPropertyUpdateInput,
 } from "@/features/properties/property-form-model";
@@ -37,27 +37,23 @@ import {
 } from "@/services/properties/properties-service";
 import { colors, fontVariants, typography } from "@/theme";
 
-/** Subtítulo de cada seção, como nos frames PROP 04.1 a 04.4 e 04.9. */
+/**
+ * Subtítulo da página: o mesmo em todas as seções (PROP 05.29 a 05.33), e o
+ * aviso de sem foto na seção Foto da propriedade sem foto (PROP 05.47).
+ */
 function describeSection(sectionKey, property) {
-  switch (sectionKey) {
-    case "address":
-      return `Atualize a localização da ${property.name}.`;
-    case "contact":
-      return "Atualize o responsável e as informações de contato.";
-    case "photo":
-      return property.photoFileId
-        ? "Atualize a imagem de identificação da propriedade."
-        : "Esta propriedade ainda não tem foto.";
-    default:
-      return `Atualize as informações cadastrais da ${property.name}.`;
+  if (sectionKey === "photo" && !property.photoFileId) {
+    return "Esta propriedade ainda não tem foto.";
   }
+  return `Atualize os dados da ${property.name}.`;
 }
 
 /**
- * Edição de propriedade por seção (TASK-ORG-012; PROP 04.1 a 04.9).
+ * Edição de propriedade por seção (PROP 05.29 a 05.48; SPEC-005, história 4).
  *
  * Salva com o `ETag` da leitura em `If-Match`; com HTTP 412, nada foi salvo e
- * a tela recarrega antes de nova tentativa, sem repetir o envio (ADR-017).
+ * a tela recarrega antes de nova tentativa, sem repetir o envio (ADR-017). O
+ * conflito abre o PROP 05.39, e "Ver alterações", a tela do PROP 05.40.
  */
 export default function EditPropertyScreen() {
   const { id } = useLocalSearchParams();
@@ -73,6 +69,10 @@ export default function EditPropertyScreen() {
   const [isDirty, setIsDirty] = useState(false);
   const [showSaved, setShowSaved] = useState(false);
   const [dialog, setDialog] = useState(null);
+  // "Revisar com a versão mais nova": o rascunho reaplicado depois do 412 (D10).
+  const [restoredDraft, setRestoredDraft] = useState(null);
+  // Tela "Ver alterações" (PROP 05.40): `{ changes, onReview, onDiscard }`.
+  const [changesView, setChangesView] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -106,14 +106,10 @@ export default function EditPropertyScreen() {
 
   const property = record?.property;
   const canUpdate = Boolean(permissions?.includes(PERMISSIONS.PROPERTIES_UPDATE));
-  const formOptions = useMemo(
-    () =>
-      options && {
-        ...options,
-        statuses: filterStatusOptionsForEditing(options.statuses, property?.status),
-      },
-    [options, property?.status],
-  );
+  // O `addressLine` lido fica em `savedAddressLine`: salvar outra seção, ou a
+  // seção Endereço sem mudar Logradouro, Número, Complemento e Bairro, o reenvia
+  // como veio; só a seção Endereço alterada envia o texto composto, e só ela
+  // valida Logradouro (SPEC-005, D7; `toPropertyUpdateInput`).
   const savedValues = useMemo(
     () => (property ? toPropertyFormValues(property) : null),
     [property],
@@ -130,7 +126,7 @@ export default function EditPropertyScreen() {
   }, [propertyId]);
 
   const handleCancel = useCallback(() => {
-    if (isDirty) setDialog(discardChangesDialog(leaveForm));
+    if (isDirty) setDialog(propertyEditDiscardChangesDialog(leaveForm));
     else leaveForm();
   }, [isDirty, leaveForm]);
 
@@ -168,14 +164,38 @@ export default function EditPropertyScreen() {
       // 428 chega quando a leitura não trouxe `ETag` (ADR-017); recarregar
       // também resolve.
       if (error?.code === "PRECONDITION_FAILED" || error?.code === "PRECONDITION_REQUIRED") {
-        // PROP 04.6. Recarrega antes do pop-up, como na inativação: fechar o
-        // pop-up não deixa o `ETag` antigo para a próxima tentativa.
-        const edited = record.property;
+        // PROP 05.39. Recarrega antes do pop-up, como na inativação: fechar o
+        // pop-up não deixa o `ETag` antigo para a próxima tentativa. Guarda as
+        // três versões: a aberta, a atual e o rascunho (SPEC-005, D10).
+        const opened = record.property;
         const latest = await reloadProperty();
+        const changes = describePropertyChanges(opened, latest, { states: options?.states });
         setDialog(
-          conflictDialog({
-            onShowChanges: () =>
-              setDialog(changesDialog(describePropertyChanges(edited, latest))),
+          propertyEditConflictDialog({
+            onShowChanges: latest
+              ? () => {
+                  setDialog(null);
+                  setChangesView({
+                    changes,
+                    // O formulário já recomeçou da versão atual, com o `ETag`
+                    // novo.
+                    onDiscard: () => {
+                      setRestoredDraft(null);
+                      setChangesView(null);
+                    },
+                    onReview: () => {
+                      setRestoredDraft(
+                        reviseOverCurrent(
+                          toPropertyFormValues(opened),
+                          toPropertyFormValues(latest),
+                          values,
+                        ),
+                      );
+                      setChangesView(null);
+                    },
+                  });
+                }
+              : undefined,
           }),
         );
         return;
@@ -191,13 +211,18 @@ export default function EditPropertyScreen() {
   }
 
   function renderBlocked() {
-    if (loadState === "loading") return <SkeletonList count={3} label="Carregando" />;
+    if (loadState === "loading") {
+      return <SkeletonList count={3} label="Carregando a propriedade…" />;
+    }
 
     if (loadState === "not-found") {
       return (
         <StateCard
-          action={{ label: "Voltar à lista", onPress: () => router.dismissTo("/properties") }}
-          description="Não encontramos este registro. Volte à lista e tente de novo."
+          action={{
+            label: "Voltar para propriedades",
+            onPress: () => router.dismissTo("/properties"),
+          }}
+          description="Ela pode ter sido removida ou o link está errado."
           icon="building"
           title="Propriedade não encontrada"
         />
@@ -208,7 +233,7 @@ export default function EditPropertyScreen() {
       return (
         <StateCard
           action={{ label: "Tentar novamente", onPress: retryLoad }}
-          description="Verifique sua conexão e tente novamente."
+          description="Confira sua internet e tente novamente."
           icon="alert-circle"
           title="Não foi possível carregar a propriedade"
           tone={STATE_CARD_TONES.WARNING}
@@ -219,7 +244,7 @@ export default function EditPropertyScreen() {
     return (
       <StateCard
         action={{ label: "Voltar à propriedade", onPress: leaveForm }}
-        description="Seu perfil não permite editar propriedades. Fale com o administrador do SURA."
+        description="Você não tem permissão para editar propriedades. Fale com o administrador do SURA."
         icon="lock"
         title="Sem permissão para esta ação"
       />
@@ -227,27 +252,37 @@ export default function EditPropertyScreen() {
   }
 
   const canShowForm = loadState === "ready" && canUpdate;
+  const heading = (
+    <PageHeading
+      backAccessibilityLabel="Voltar para a propriedade"
+      onBack={handleCancel}
+      subtitle={canShowForm ? describeSection(section, property) : undefined}
+      title="Editar propriedade"
+    />
+  );
 
-  return (
-    <View style={styles.screen}>
-      <KeyboardAwareScrollView
-        contentContainerStyle={styles.content}
-        extraBottomInset={24}
-        showsVerticalScrollIndicator={false}
-      >
-        <PageHeading
-          backAccessibilityLabel="Voltar para a propriedade"
-          onBack={handleCancel}
-          subtitle={canShowForm ? describeSection(section, property) : undefined}
-          title="Editar propriedade"
+  function renderForm() {
+    if (changesView) {
+      return (
+        <PropertyChangesView
+          changes={changesView.changes}
+          onBack={changesView.onDiscard}
+          onDiscard={changesView.onDiscard}
+          onReview={changesView.onReview}
         />
+      );
+    }
 
-        {canShowForm ? (
+    return (
+      <PropertyEditForm
+        header={
           <>
+            {heading}
+
+            {/* PROP 05.38. */}
             {showSaved ? (
               <InlineNotice
-                message="O histórico da propriedade foi atualizado."
-                title="Alterações salvas"
+                message="Alterações salvas. O histórico da propriedade foi atualizado."
                 tone={NOTICE_TONES.SUCCESS}
               />
             ) : null}
@@ -260,23 +295,37 @@ export default function EditPropertyScreen() {
                 {formatPropertyMeta(property, { withStatus: true })}
               </Text>
             </Card>
-
-            <PropertyEditForm
-              currentStatus={property.status}
-              onCancel={handleCancel}
-              onDirtyChange={handleDirtyChange}
-              onSectionChange={setSection}
-              onSubmit={handleSubmit}
-              options={formOptions}
-              propertyId={property.id}
-              savedValues={savedValues}
-              section={section}
-            />
           </>
-        ) : (
-          renderBlocked()
-        )}
-      </KeyboardAwareScrollView>
+        }
+        onCancel={handleCancel}
+        onDirtyChange={handleDirtyChange}
+        onSectionChange={setSection}
+        onSubmit={handleSubmit}
+        options={options}
+        propertyId={property.id}
+        restoredDraft={restoredDraft}
+        savedValues={savedValues}
+        section={section}
+      />
+    );
+  }
+
+  return (
+    <View style={styles.screen}>
+      {/* O formulário tem a própria rolagem, com a barra de ações fixa abaixo
+          dela (FR-027). */}
+      {canShowForm ? (
+        renderForm()
+      ) : (
+        <KeyboardAwareScrollView
+          contentContainerStyle={styles.content}
+          extraBottomInset={24}
+          showsVerticalScrollIndicator={false}
+        >
+          {heading}
+          {renderBlocked()}
+        </KeyboardAwareScrollView>
+      )}
 
       <AppModal
         {...(dialog ?? {})}

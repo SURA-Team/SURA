@@ -3,13 +3,17 @@ import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import AutocompleteField from "@/components/ui/AutocompleteField";
+import Button, { BUTTON_SIZES } from "@/components/ui/Button";
+import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
+import InactivationImpacts from "@/features/properties/components/InactivationImpacts";
 import PropertyDetails from "@/features/properties/components/PropertyDetails";
 import {
-  ALREADY_INACTIVE_DIALOG,
+  ALREADY_INACTIVE_NOTICE,
+  INACTIVATION_CONFLICT_DIALOG,
   INVALID_ACTIVATION_MANAGER_MESSAGE,
   NOT_INACTIVE_DIALOG,
   activationConfirmDialog,
@@ -18,6 +22,8 @@ import {
   forbiddenDialog,
   inactivationBlockedDialog,
   inactivationConfirmDialog,
+  inactivationUnavailableDialog,
+  inactivatedDialog,
 } from "@/features/properties/property-dialogs";
 import {
   describeInactivationBlock,
@@ -34,7 +40,7 @@ import {
   listPropertyManagers,
 } from "@/services/properties/properties-service";
 import { isPropertySectorDetailAvailable } from "@/services/property-sectors/property-sectors-service";
-import { colors } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 /** Estado da tela para uma falha ao carregar a propriedade. */
 function loadStateForError(error) {
@@ -44,7 +50,8 @@ function loadStateForError(error) {
 }
 
 /**
- * Detalhe da propriedade e inativação (TASK-ORG-012; PROP 03, 03.1, 03.2 e 07).
+ * Detalhe da propriedade e inativação (PROP 05.12 a 05.28; SPEC-005, história
+ * 3). "Editar propriedade" fica na barra fixa do rodapé (PROP 05.12).
  */
 export default function PropertyDetailsScreen() {
   const { id } = useLocalSearchParams();
@@ -119,44 +126,47 @@ export default function PropertyDetailsScreen() {
       });
 
       setRecord(result);
-      setDialog(null);
-      setNotice("Propriedade inativada.");
+      // Conclusão do PROP 05.24 no lugar do aviso curto.
+      setDialog(
+        inactivatedDialog(result.property?.name ?? record.property.name, {
+          onShowProperties: () => router.replace("/properties"),
+        }),
+      );
     } catch (error) {
       // Cada recusa vira o seu pop-up; o `AppModal` fecha o de confirmação.
       switch (error?.code) {
         case "PROPERTY_HAS_LINKED_USERS":
-          setDialog(inactivationBlockedDialog(describeInactivationBlock(error.details)));
+          setDialog(
+            inactivationBlockedDialog(
+              describeInactivationBlock(record.property.name, error.details),
+              {
+              // A lista de usuários abre já filtrada pela propriedade (D9).
+                onShowCollaborators: () =>
+                  router.push({ pathname: "/users", params: { propertyId } }),
+              },
+            ),
+          );
           return;
+        // PROP 05.25: a situação é recarregada e o aviso fica no detalhe.
         case "PROPERTY_ALREADY_INACTIVE":
           await loadProperty().catch(() => {});
-          setDialog(ALREADY_INACTIVE_DIALOG);
+          setDialog(null);
+          setNotice({ message: ALREADY_INACTIVE_NOTICE, tone: ALERT_TONES.INFO });
           return;
         // 428 chega quando a leitura não trouxe `ETag` (ADR-017): recarregar
         // também resolve.
+        // PROP 05.26: a versão mais nova já foi carregada antes do pop-up.
         case "PRECONDITION_FAILED":
-        case "PRECONDITION_REQUIRED": {
-          const before = record.property;
-          const latest = await loadProperty().catch(() => null);
-          setDialog(
-            conflictDialog({
-              onShowChanges: () =>
-                setDialog(
-                  changesDialog(describePropertyChanges(before, latest?.property)),
-                ),
-            }),
-          );
+        case "PRECONDITION_REQUIRED":
+          await loadProperty().catch(() => {});
+          setDialog(INACTIVATION_CONFLICT_DIALOG);
           return;
-        }
         case "FORBIDDEN":
           setDialog(forbiddenDialog("inativar"));
           return;
+        // PROP 05.28: nada foi alterado; "Tentar novamente" repete o envio.
         default:
-          setDialog({
-            iconName: "error",
-            title: "Não foi possível inativar",
-            description: "Não foi possível salvar. Tente novamente.",
-            primaryAction: { label: "Entendi" },
-          });
+          setDialog(inactivationUnavailableDialog(confirmInactivation));
       }
     }
   }
@@ -183,7 +193,7 @@ export default function PropertyDetailsScreen() {
 
       setRecord(result);
       setActivation(null);
-      setNotice("Propriedade reativada.");
+      setNotice({ message: "Propriedade reativada.", tone: NOTICE_TONES.SUCCESS });
     } catch (error) {
       switch (error?.code) {
         // O pop-up continua aberto, com o campo em destaque.
@@ -233,26 +243,29 @@ export default function PropertyDetailsScreen() {
   }
 
   function renderContent() {
+    // PROP 05.13.
     if (loadState === "loading") {
-      return <SkeletonList count={3} label="Carregando" />;
+      return <SkeletonList count={3} label="Carregando a propriedade…" />;
     }
 
+    // PROP 05.17.
     if (loadState === "not-found") {
       return (
         <StateCard
-          action={{ label: "Voltar à lista", onPress: () => router.replace("/properties") }}
-          description="Não encontramos este registro. Volte à lista e tente de novo."
+          action={{ label: "Voltar para propriedades", onPress: () => router.replace("/properties") }}
+          description="Ela pode ter sido removida ou o link está errado."
           icon="building"
           title="Propriedade não encontrada"
         />
       );
     }
 
+    // PROP 05.18: propriedade fora do alcance de quem abre.
     if (loadState === "forbidden") {
       return (
         <StateCard
-          action={{ label: "Voltar à lista", onPress: () => router.replace("/properties") }}
-          description="Fale com um administrador para liberar a visualização de propriedades."
+          action={{ label: "Voltar ao início", onPress: () => router.replace("/home") }}
+          description="Você não tem acesso a esta propriedade. Se precisar, peça a um administrador."
           icon="lock"
           title="Você não tem acesso a esta área"
         />
@@ -266,7 +279,7 @@ export default function PropertyDetailsScreen() {
             setLoadState("loading");
             loadDetails();
           } }}
-          description="Verifique sua conexão e tente novamente."
+          description="Confira sua internet e tente novamente."
           icon="alert-circle"
           title="Não foi possível carregar a propriedade"
           tone={STATE_CARD_TONES.WARNING}
@@ -277,9 +290,14 @@ export default function PropertyDetailsScreen() {
     return (
       <PropertyDetails
         canManage={canUpdate}
-        onEdit={() => router.push(`/properties/${propertyId}/edit`)}
         onActivate={openActivation}
-        onInactivate={() => setDialog(inactivationConfirmDialog(confirmInactivation))}
+        onInactivate={() =>
+          setDialog(
+            inactivationConfirmDialog(record.property.name, confirmInactivation, {
+              collaboratorsCount: record.property.collaboratorsCount,
+            }),
+          )
+        }
         onOpenSector={
           isPropertySectorDetailAvailable()
             ? (sector) => router.push(`/properties/${propertyId}/sectors/${sector.id}`)
@@ -290,6 +308,10 @@ export default function PropertyDetailsScreen() {
     );
   }
 
+  // `impacts` é a caixa dos PROP 05.20 e 05.23; o resto vai para o `AppModal`.
+  const { impacts, ...dialogProps } = dialog ?? {};
+  const showsEditBar = loadState === "ready" && canUpdate;
+
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -299,12 +321,31 @@ export default function PropertyDetailsScreen() {
         <PageHeading
           backAccessibilityLabel="Voltar para propriedades"
           onBack={leaveDetails}
-          subtitle="Consulte as informações cadastrais e organizacionais desta propriedade."
+          subtitle={
+            loadState === "ready" ? "Veja os dados e a equipe desta propriedade." : undefined
+          }
           title="Detalhes da propriedade"
         />
-        {notice ? <InlineNotice message={notice} tone={NOTICE_TONES.SUCCESS} /> : null}
+        {notice?.tone === ALERT_TONES.INFO ? (
+          <InlineAlert title={notice.message} tone={ALERT_TONES.INFO} />
+        ) : notice ? (
+          <InlineNotice message={notice.message} tone={notice.tone} />
+        ) : null}
         {renderContent()}
       </ScrollView>
+
+      {/* PROP 05.12: "Editar propriedade" na barra fixa do rodapé. */}
+      {showsEditBar ? (
+        <View style={styles.actionBar}>
+          <Button
+            label="Editar propriedade"
+            onPress={() => router.push(`/properties/${propertyId}/edit`)}
+            size={BUTTON_SIZES.LARGE}
+            style={styles.editButton}
+            textStyle={styles.editText}
+          />
+        </View>
+      ) : null}
 
       {/* Um só pop-up: a recusa da reativação troca o conteúdo sem fechar e
           reabrir um Modal nativo, o que no iOS pode engolir o segundo. */}
@@ -314,7 +355,7 @@ export default function PropertyDetailsScreen() {
               onConfirm: confirmActivation,
               canConfirm: Boolean(activation.manager),
             })
-          : (dialog ?? {}))}
+          : dialogProps)}
         onRequestClose={() => (activation ? setActivation(null) : setDialog(null))}
         visible={Boolean(activation || dialog)}
       >
@@ -336,6 +377,8 @@ export default function PropertyDetailsScreen() {
               selected={activation.manager}
             />
           </>
+        ) : impacts ? (
+          <InactivationImpacts items={impacts} />
         ) : null}
       </AppModal>
     </View>
@@ -344,6 +387,27 @@ export default function PropertyDetailsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
+  // PROP 05.12: barra branca com borda e sombra para cima. A área segura de
+  // baixo fica com o layout de Propriedades.
+  actionBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  editButton: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    borderRadius: 12,
+  },
+  editText: { ...typography.h6, ...fontVariants.inter.semiBold },
   content: {
     paddingBottom: 24,
     width: "100%",
