@@ -62,7 +62,8 @@ export default function PropertyContactStep({
   return (
     <FormSection
       appearance={appearance}
-      description="Quem responde pela propriedade e como falar com ela."
+      // Só o cadastro tem a frase abaixo do título (PROP 13.01 e 13.11).
+      description={isEditing ? undefined : "Quem responde pela propriedade e como falar com ela."}
       title="Contato e responsáveis"
     >
       {notice ? <InlineNotice message={notice} /> : null}

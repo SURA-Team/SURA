@@ -215,7 +215,7 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
       "Confira cada etapa. Toque em Alterar para corrigir.",
       "Dados", "Endereço", "Contato e responsáveis",
       "Hotel Curitiba", "Hotel", "Começa como Ativa",
-      "Avenida Central, 120 — Centro", "Curitiba, Paraná", "Ana Prado",
+      "Avenida Central, 120 — Centro", "Curitiba, Paraná", "Ana Prado (principal)",
       "Foto", "Opcional", "Adicionar foto",
     ]));
     // Telefone e e-mail em branco não aparecem no resumo.

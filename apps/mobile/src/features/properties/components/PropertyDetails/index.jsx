@@ -46,8 +46,8 @@ function SummaryTile({ label, value }) {
 
 /**
  * Responsáveis da propriedade no grupo "Contato" de "Dados da propriedade"
- * (SPEC-013, FR-005; PROP 13.07): todos, com o principal primeiro e o selo
- * "Principal", abaixo do rótulo. Sem o nome de alguém (Serviço de Usuários fora
+ * (SPEC-013, FR-005; PROP 13.07): o rótulo em caixa alta e, abaixo, todos, com
+ * o principal primeiro e o selo "Principal". Sem o nome de alguém (Serviço de Usuários fora
  * do ar), a linha mostra "Responsável" e o aviso abaixo da lista, sem impedir a
  * tela (PROP 13.09). A propriedade inativa não tem responsáveis (RN-ORG-40) e
  * mostra a linha com "Não informado".
@@ -60,7 +60,7 @@ function PropertyManagersRow({ managers }) {
 
   return (
     <View style={styles.managers}>
-      <Text style={styles.rowLabel}>Responsáveis</Text>
+      <Text style={styles.groupTitle}>Responsáveis</Text>
       <PropertyManagersList managers={list} />
       {missingName ? (
         <Text style={styles.managersWarning}>{MANAGER_NAME_MISSING_NOTICE}</Text>
@@ -153,8 +153,6 @@ export default function PropertyDetails({
     [
       "Contato",
       [
-        // A lista de responsáveis da SPEC-013 no lugar da linha "Responsável".
-        { label: "Responsáveis", isManagers: true, managers: property.managers },
         {
           label: "Telefone",
           value: phone,
@@ -167,6 +165,9 @@ export default function PropertyDetails({
           onPress: () => openContact(`mailto:${property.email}`),
           accessibilityLabel: `Enviar e-mail para ${property.email}`,
         },
+        // A lista de responsáveis da SPEC-013 no lugar da linha "Responsável",
+        // depois do contato (PROP 13.07).
+        { label: "Responsáveis", isManagers: true, managers: property.managers },
       ],
     ],
   ];

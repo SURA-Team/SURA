@@ -105,6 +105,20 @@ export function sortManagersForDisplay(managers) {
 }
 
 /**
+ * Responsáveis numa linha, como na Revisão do cadastro (PROP 05.52): o
+ * principal primeiro, com "(principal)", e os demais na ordem em que vieram,
+ * separados por vírgula e "e" antes do último. Sem responsáveis, "".
+ */
+export function describeManagersLine(managers) {
+  const names = sortManagersForDisplay(managers).map((manager) =>
+    manager.primary ? `${formatManagerName(manager)} (principal)` : formatManagerName(manager),
+  );
+
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}`;
+}
+
+/**
  * "Responsável: <nome>", com o principal, para o card da lista (SPEC-013,
  * FR-005). `null` na propriedade sem responsáveis ou sem o nome do principal:
  * o card omite a linha.
@@ -183,9 +197,16 @@ function comparableValue(property, field) {
 function describeChange(field, label, before, after, format, states) {
   if (field === "photoFileId") return { field, label, summary: "Foto alterada" };
 
-  // A lista de responsáveis (SPEC-013) aparece só como mudada: nenhum frame
-  // desenha a lista em "Ver alterações".
-  if (field === "managers") return { field, label, summary: "Responsáveis alterados" };
+  // A lista de responsáveis (SPEC-013), no texto da Revisão (PROP 05.52); sem
+  // o nome de alguém, só que mudou.
+  if (field === "managers") {
+    const hasAllNames = [before, after].every((version) =>
+      (version.managers ?? []).every((manager) => manager.name),
+    );
+    if (!hasAllNames) return { field, label, summary: "Responsáveis alterados" };
+    const line = (version) => describeManagersLine(version.managers) || EMPTY_CHANGE_VALUE;
+    return { field, label, before: line(before), after: line(after) };
+  }
 
   const show = (version) => {
     const value = String(version[field] ?? "");
@@ -203,7 +224,8 @@ function describeChange(field, label, before, after, format, states) {
  * Campos em que a versão aberta difere da atual, relida depois do HTTP 412,
  * com o valor anterior e o novo formatados como na tela: `{ field, label,
  * before, after }`, ou `{ field, label, summary }` para a foto e para os
- * responsáveis (SPEC-005, D10; seção 2 das regras do aplicativo; SPEC-013).
+ * responsáveis sem nome (SPEC-005, D10; seção 2 das regras do aplicativo;
+ * SPEC-013).
  * Campo ausente e campo vazio contam como iguais. `states` são as opções do
  * formulário, para o rótulo do estado.
  */

@@ -186,7 +186,12 @@ describe("\"Ver alterações\": campos com o valor anterior e o novo", () => {
       ),
     ).toEqual([
       { field: "addressLine", label: "Endereço", before: "Rua A, 1", after: "Rua B, 2" },
-      { field: "managers", label: "Responsáveis", summary: "Responsáveis alterados" },
+      {
+        field: "managers",
+        label: "Responsáveis",
+        before: "Ana (principal)",
+        after: "Bruno (principal)",
+      },
       { field: "email", label: "E-mail", before: "(vazio)", after: "a@x.com" },
     ]);
   });
@@ -204,8 +209,22 @@ describe("\"Ver alterações\": campos com o valor anterior e o novo", () => {
 
     expect(describePropertyChanges({ managers }, { managers: renamed })).toEqual([]);
     expect(describePropertyChanges({ managers }, { managers: swapped })).toEqual([
-      { field: "managers", label: "Responsáveis", summary: "Responsáveis alterados" },
+      {
+        field: "managers",
+        label: "Responsáveis",
+        before: "Ana (principal) e Bruno",
+        after: "Bruno (principal) e Ana",
+      },
     ]);
+  });
+
+  it("sem o nome de um responsável, diz só que eles mudaram", () => {
+    expect(
+      describePropertyChanges(
+        { managers: [{ id: "m-1", primary: true }] },
+        { managers: [{ id: "m-2", name: "Bruno", primary: true }] },
+      ),
+    ).toEqual([{ field: "managers", label: "Responsáveis", summary: "Responsáveis alterados" }]);
   });
 
   it("foto como \"Foto alterada\", sem valores", () => {
@@ -221,5 +240,30 @@ describe("\"Ver alterações\": campos com o valor anterior e o novo", () => {
         { name: "Sede", status: "inactive" },
       ),
     ).toEqual([]);
+  });
+});
+
+describe("linha de responsáveis (PROP 05.52; SPEC-013)", () => {
+  const { describeManagersLine } = require("../property-presentation");
+
+  it("o principal primeiro, com \"(principal)\", e \"e\" antes do último", () => {
+    expect(
+      describeManagersLine([
+        { id: "m-2", name: "Fernanda Rocha", primary: false },
+        { id: "m-1", name: "Marina Souza", primary: true },
+      ]),
+    ).toBe("Marina Souza (principal) e Fernanda Rocha");
+    expect(
+      describeManagersLine([
+        { id: "m-1", name: "Ana", primary: true },
+        { id: "m-2", name: "Bruno", primary: false },
+        { id: "m-3", name: "Carla", primary: false },
+      ]),
+    ).toBe("Ana (principal), Bruno e Carla");
+  });
+
+  it("sem responsáveis, vazio", () => {
+    expect(describeManagersLine([])).toBe("");
+    expect(describeManagersLine(undefined)).toBe("");
   });
 });

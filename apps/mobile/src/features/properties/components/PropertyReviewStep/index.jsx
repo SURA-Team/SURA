@@ -4,9 +4,8 @@ import InlineNotice from "@/components/ui/InlineNotice";
 import PropertyPhotoStep from "@/features/properties/components/PropertyPhotoStep";
 import { composeAddressLine } from "@/features/properties/property-form-model";
 import {
-  formatManagerName,
+  describeManagersLine,
   getPropertyTypeLabel,
-  sortManagersForDisplay,
 } from "@/features/properties/property-presentation";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -56,9 +55,8 @@ function ReviewBlock({ title, onEdit, items }) {
  * opcional, que também pode ser adicionada depois, na edição. Campos opcionais
  * em branco não aparecem no resumo.
  *
- * Responsáveis: os nomes da lista da SPEC-013, com o principal primeiro e
- * separados por vírgula. Os PROP 05.52 e 05.53 desenham um responsável só, e a
- * lista na Revisão espera a conferência da UX/UI.
+ * Responsáveis: a lista da SPEC-013 numa linha, como no PROP 05.52 ("Marina
+ * Souza (principal) e Fernanda Rocha").
  */
 export default function PropertyReviewStep({
   values,
@@ -110,9 +108,7 @@ export default function PropertyReviewStep({
         items={[
           {
             label: "Responsáveis",
-            value: sortManagersForDisplay(values.managers)
-              .map(formatManagerName)
-              .join(", "),
+            value: describeManagersLine(values.managers),
           },
           { label: "Telefone de contato", value: values.phone },
           { label: "E-mail", value: values.email.trim() },
