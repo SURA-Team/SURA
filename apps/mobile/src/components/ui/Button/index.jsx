@@ -27,7 +27,8 @@ export const BUTTON_STYLES = Object.freeze({
 
 // Aparência do botão desabilitado: `FADED` (padrão) esmaece a cor do botão;
 // `NEUTRAL` troca por fundo e texto cinza, como nos frames de cargo (CARG 07.13
-// e 07.26).
+// e 07.26). Com `NEUTRAL`, o envio com `loadingLabel` também fica cinza e só
+// com o texto, sem o indicador girando ("Enviando…", CARG 07.20).
 export const BUTTON_DISABLED_APPEARANCES = Object.freeze({
   FADED: "faded",
   NEUTRAL: "neutral",
@@ -67,8 +68,11 @@ export default function Button({
     "only icons",
   ].includes(normalizedContent);
   const iconOnlyName = iconLeft ?? iconRight;
+  const isNeutralLoading =
+    loading && Boolean(loadingLabel) && disabledAppearance === BUTTON_DISABLED_APPEARANCES.NEUTRAL;
   const isNeutralDisabled =
-    disabled && !loading && disabledAppearance === BUTTON_DISABLED_APPEARANCES.NEUTRAL;
+    (disabled && !loading && disabledAppearance === BUTTON_DISABLED_APPEARANCES.NEUTRAL) ||
+    isNeutralLoading;
   const resolvedIconColor = isNeutralDisabled
     ? colors.palette.grey[400]
     : (iconColor ?? buttonStyleConfig.iconColor);
@@ -84,7 +88,8 @@ export default function Button({
         isIconOnly && sizeConfig.iconOnly,
         pressed && !isDisabled && styles.pressed,
         disabled && !loading && (isNeutralDisabled ? styles.disabledNeutral : styles.disabled),
-        loading && loadingLabel && styles.loadingWithLabel,
+        isNeutralLoading && styles.disabledNeutral,
+        loading && loadingLabel && !isNeutralLoading && styles.loadingWithLabel,
         style,
       ]}
       accessibilityRole="button"
@@ -96,15 +101,23 @@ export default function Button({
     >
       {loading ? (
         <>
-          <Loading
-            accessible={false}
-            color={resolvedIconColor}
-            size={loadingLabel ? 18 : resolvedIconSize}
-          />
+          {isNeutralLoading ? null : (
+            <Loading
+              accessible={false}
+              color={resolvedIconColor}
+              size={loadingLabel ? 18 : resolvedIconSize}
+            />
+          )}
           {loadingLabel ? (
             <Text
               numberOfLines={1}
-              style={[styles.text, sizeConfig.text, buttonStyleConfig.text, textStyle]}
+              style={[
+                styles.text,
+                sizeConfig.text,
+                buttonStyleConfig.text,
+                textStyle,
+                isNeutralLoading && styles.disabledNeutralText,
+              ]}
             >
               {loadingLabel}
             </Text>

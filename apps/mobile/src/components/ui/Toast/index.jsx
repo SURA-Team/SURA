@@ -40,7 +40,7 @@ export default function Toast({
   return (
     <View pointerEvents="box-none" style={[styles.wrapper, { bottom: bottomOffset }]}>
       <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.toast}>
-        <Icon color={colors.palette.green[500]} name="check-circle" size={20} />
+        <Icon color={colors.frames.toastIcon} name="check-circle" size={20} />
         <Text style={styles.message}>{message}</Text>
       </View>
     </View>
@@ -54,16 +54,23 @@ const styles = StyleSheet.create({
     right: 16,
     alignItems: "center",
   },
+  // CARG 07.38: barra de 44, com 14 nas laterais, 12 em cima e embaixo, e uma
+  // sombra suave.
   toast: {
     width: "100%",
     maxWidth: 688,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     borderRadius: 12,
     backgroundColor: colors.palette.grey[900],
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    elevation: 6,
   },
   message: {
     ...typography.body,

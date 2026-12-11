@@ -3,6 +3,8 @@ import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import { colors, fontVariants } from "@/theme";
 
+const RETRY_HIT_SLOP = { top: 13, bottom: 13, left: 4, right: 4 };
+
 // Texto de cada faixa, como no frame da tela (DEC-096 q3, que substitui o texto
 // único da DEC-031 q3 e da DEC-029 q5).
 export const JOB_TITLE_OFFLINE_MESSAGES = Object.freeze({
@@ -33,12 +35,14 @@ export default function JobTitleOfflineBanner({ message, onRetry, style }) {
       accessibilityRole="alert"
       style={[styles.banner, style]}
     >
-      <Icon color={colors.text.onBrand} name="wifi-off" size={18} />
+      <Icon color={colors.text.onBrand} name="wifi-off" size={20} />
       <View style={styles.texts}>
         <Text style={styles.message}>{message}</Text>
         {onRetry ? (
           <Button
             buttonStyle={BUTTON_STYLES.CLEAR}
+            // Só a linha do texto, como no frame; a área de toque passa de 44.
+            hitSlop={RETRY_HIT_SLOP}
             label="Tentar novamente"
             onPress={onRetry}
             size={BUTTON_SIZES.SMALL}
@@ -61,7 +65,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.palette.grey[600],
   },
-  texts: { flex: 1, alignItems: "flex-start", gap: 2 },
+  texts: { flex: 1, alignItems: "flex-start", gap: 4 },
   // Texto de 13, como nas faixas dos frames (CARG 07.13 e 07.34).
   message: {
     ...fontVariants.inter.medium,
@@ -70,6 +74,17 @@ const styles = StyleSheet.create({
     color: colors.text.onBrand,
   },
   // O Button estica por padrão; no frame o link fica à esquerda, embaixo do texto.
-  retry: { alignSelf: "flex-start", minHeight: 0, paddingHorizontal: 0, paddingVertical: 2 },
-  retryText: { ...fontVariants.inter.semiBold, fontSize: 13, color: colors.text.onBrand },
+  retry: {
+    alignSelf: "flex-start",
+    height: undefined,
+    minHeight: 0,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+  },
+  retryText: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.text.onBrand,
+  },
 });

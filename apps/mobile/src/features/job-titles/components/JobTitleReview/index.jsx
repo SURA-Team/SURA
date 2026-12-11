@@ -1,8 +1,8 @@
 import { StyleSheet, Text, View } from "react-native";
-import Card from "@/components/ui/Card";
+import Card, { CARD_VARIANTS } from "@/components/ui/Card";
 import Chip from "@/components/ui/Chip";
 import { jobTitleTagStyles } from "@/features/job-titles/job-title-tag-styles";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 /**
  * Etapa "Revisão" do cadastro de cargo (CARG 07.17): um card só, "Revise antes
@@ -18,7 +18,9 @@ export default function JobTitleReview({ name, roleNames, description }) {
   return (
     <Card
       description="Confira os dados. Você ainda pode voltar e corrigir."
+      style={styles.card}
       title="Revise antes de cadastrar"
+      variant={CARD_VARIANTS.FRAME}
     >
       <View style={styles.content}>
         <View style={styles.block}>
@@ -60,30 +62,37 @@ function ReviewRow({ label, value }) {
   );
 }
 
+// CARG 07.17: blocos lilás de raio 12, com 8 entre as linhas; chave cinza e
+// valor semibold de 13.
 const styles = StyleSheet.create({
+  card: { gap: 16 },
   content: { gap: 16 },
   block: {
-    gap: 10,
-    padding: 14,
-    borderRadius: 10,
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 12,
     backgroundColor: colors.palette.primary[50],
   },
   name: {
-    ...typography.h6,
     ...fontVariants.inter.bold,
+    fontSize: 16,
+    lineHeight: 23,
     color: colors.brand.deep,
   },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   row: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   rowLabel: {
-    ...typography.small,
     ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
     color: colors.palette.grey[600],
   },
   rowValue: {
-    ...typography.small,
     ...fontVariants.inter.semiBold,
     flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
     textAlign: "right",
     color: colors.palette.grey[900],
   },

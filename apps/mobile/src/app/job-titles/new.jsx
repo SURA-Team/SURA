@@ -4,11 +4,11 @@ import { StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
 import { BUTTON_DISABLED_APPEARANCES, BUTTON_STYLES } from "@/components/ui/Button";
-import PageHeading from "@/components/ui/PageHeading";
-import ReviewStepForm from "@/components/ui/ReviewStepForm";
+import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
+import ReviewStepForm, { REVIEW_STEP_FORM_APPEARANCES } from "@/components/ui/ReviewStepForm";
 import SkeletonList from "@/components/ui/SkeletonList";
 import { STEPPER_VARIANTS } from "@/components/ui/Stepper";
-import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
+import StateCard, { STATE_CARD_APPEARANCES, STATE_CARD_TONES } from "@/components/ui/StateCard";
 import JobTitleDataFields from "@/features/job-titles/components/JobTitleDataFields";
 import JobTitleOfflineBanner, {
   JOB_TITLE_OFFLINE_MESSAGES,
@@ -24,6 +24,7 @@ import {
 import {
   INITIAL_JOB_TITLE_FORM_VALUES,
   describeJobTitleReview,
+  formatJobTitleFormNotice,
   isJobTitleOfflineError,
   readJobTitleSubmitError,
   toJobTitleInput,
@@ -43,7 +44,7 @@ import {
   PERMISSIONS,
   getUserPermissions,
 } from "@/services/permissions/permissions-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 // O máximo de `pageSize` no contrato de Usuários; os perfis cabem numa página.
 const ROLES_PAGE_SIZE = 100;
@@ -203,6 +204,7 @@ export default function NewJobTitleScreen() {
       return (
         <StateCard
           action={{ label: "Tentar novamente", onPress: retryLoad }}
+          appearance={STATE_CARD_APPEARANCES.FRAME}
           description="Verifique sua conexão e tente novamente."
           icon="alert-circle"
           title="Não foi possível carregar o cadastro"
@@ -231,6 +233,8 @@ export default function NewJobTitleScreen() {
         // O formulário rola sozinho, com a barra de ação fixa (FR-007; D9).
         <ReviewStepForm
           key={formKey}
+          // CARG 07.14 a 07.26: topo, etapas, aviso e barra como nos frames.
+          appearance={REVIEW_STEP_FORM_APPEARANCES.FRAME}
           banner={
             isOffline ? <JobTitleOfflineBanner message={JOB_TITLE_OFFLINE_MESSAGES.form} /> : null
           }
@@ -239,6 +243,8 @@ export default function NewJobTitleScreen() {
           // CARG 07.26: "Cadastrar cargo" indisponível em cinza.
           disabledAppearance={BUTTON_DISABLED_APPEARANCES.NEUTRAL}
           fixedActionBar
+          // CARG 07.19: "Preencha…"; o nome já usado (07.21) fica sem aviso.
+          formatNotice={formatJobTitleFormNotice}
           formatProgress={formatJobTitleStepProgress}
           initialValues={INITIAL_JOB_TITLE_FORM_VALUES}
           nextLabel="Continuar: Revisão"
@@ -288,11 +294,12 @@ export default function NewJobTitleScreen() {
         </KeyboardAwareScrollView>
       ) : (
         <KeyboardAwareScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, styles.contentWithBack]}
           extraBottomInset={24}
           showsVerticalScrollIndicator={false}
         >
           <PageHeading
+            appearance={PAGE_HEADING_APPEARANCES.FRAME}
             backIconColor={colors.brand.deep}
             onBack={leaveForm}
             subtitle={SUBTITLE}
@@ -313,23 +320,27 @@ export default function NewJobTitleScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
+  // CARG 07.18: resumo lilás de raio 12, chave cinza e valor semibold de 13.
   summary: {
     alignSelf: "stretch",
     gap: 8,
-    padding: 14,
-    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 12,
     backgroundColor: colors.palette.primary[50],
   },
   summaryRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   summaryLabel: {
-    ...typography.small,
     ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
     color: colors.palette.grey[600],
   },
   summaryValue: {
-    ...typography.small,
-    ...fontVariants.inter.bold,
+    ...fontVariants.inter.semiBold,
     flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
     textAlign: "right",
     color: colors.palette.grey[900],
   },
@@ -341,4 +352,6 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
+  // Com o "Voltar", 11 acima da linha dele, que tem 44 (CARG 07.14).
+  contentWithBack: { paddingTop: 11 },
 });

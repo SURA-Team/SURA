@@ -3,41 +3,49 @@
 // `AppModal`, sem `visible` nem `onRequestClose`, que ficam com a tela. O cargo
 // não tem controle otimista, então não há pop-up de conflito (TASK-DOC-042).
 
+import { APP_MODAL_APPEARANCES } from "@/components/ui/AppModal";
 import { BUTTON_STYLES } from "@/components/ui/Button";
 import { colors, fontVariants } from "@/theme";
 
-// Ícone num disco colorido e título em Inter, como nos pop-ups dos frames
-// (CARG 07.25, 07.36, 07.39, 07.40 e 07.41). Só os pop-ups de cargo usam.
-const DIALOG_TITLE_STYLE = Object.freeze({ ...fontVariants.inter.bold, fontSize: 22, lineHeight: 28 });
+// Ícone de 32 num disco colorido e título em Inter, como nos pop-ups dos
+// frames (CARG 07.25 e 07.35 a 07.41). Só os pop-ups de cargo usam.
+const DIALOG_TITLE_STYLE = Object.freeze({ ...fontVariants.inter.bold, fontSize: 22, lineHeight: 32 });
+const DIALOG_LOOK = Object.freeze({
+  iconSize: 32,
+  titleStyle: DIALOG_TITLE_STYLE,
+  appearance: APP_MODAL_APPEARANCES.FRAME,
+});
 
 export const JOB_TITLE_DIALOG_LOOKS = Object.freeze({
   lock: Object.freeze({
+    ...DIALOG_LOOK,
     iconName: "lock-dot",
-    iconSize: 28,
     iconColor: colors.palette.grey[500],
     iconBackground: colors.palette.grey[100],
-    titleStyle: DIALOG_TITLE_STYLE,
   }),
   warning: Object.freeze({
+    ...DIALOG_LOOK,
     iconName: "alert-triangle",
-    iconSize: 28,
-    iconColor: colors.palette.yellow[700],
-    iconBackground: colors.palette.yellow[50],
-    titleStyle: DIALOG_TITLE_STYLE,
+    iconColor: colors.frames.warningIcon,
+    iconBackground: colors.frames.warningSurface,
+    // CARG 07.37: durante "Inativando…", o ícone de carregando em disco lilás.
+    loadingLook: Object.freeze({
+      iconName: "loader",
+      iconColor: colors.brand.primary,
+      iconBackground: colors.palette.primary[50],
+    }),
   }),
   error: Object.freeze({
+    ...DIALOG_LOOK,
     iconName: "x-circle",
-    iconSize: 28,
-    iconColor: colors.wireframe.errorText,
-    iconBackground: colors.palette.red[50],
-    titleStyle: DIALOG_TITLE_STYLE,
+    iconColor: colors.frames.error,
+    iconBackground: colors.frames.errorSurface,
   }),
   refresh: Object.freeze({
+    ...DIALOG_LOOK,
     iconName: "refresh",
-    iconSize: 28,
     iconColor: colors.brand.primary,
     iconBackground: colors.palette.primary[50],
-    titleStyle: DIALOG_TITLE_STYLE,
   }),
 });
 

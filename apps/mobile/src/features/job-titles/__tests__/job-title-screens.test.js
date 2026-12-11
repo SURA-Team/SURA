@@ -261,13 +261,13 @@ describe("cadastro de cargo", () => {
     expect(chipLabels()).toHaveLength(2);
   });
 
-  it("nome vazio e nenhum perfil mostram o aviso e as mensagens da seção 3.4 (cenários 1 e 2; CARG 07.19)", async () => {
+  it("nome vazio e nenhum perfil mostram o aviso e as mensagens do frame (cenários 1 e 2; CARG 07.19)", async () => {
     await render(NewJobTitleScreen);
     await pressButton("Continuar: Revisão");
 
-    expect(texts()).toContain("Corrija os campos destacados para continuar.");
-    expect(texts()).toContain("Campo obrigatório.");
-    expect(texts()).toContain("Selecione uma opção válida.");
+    expect(texts()).toContain("Preencha os campos destacados para continuar.");
+    expect(texts()).toContain("Informe o nome do cargo.");
+    expect(texts()).toContain("Escolha pelo menos um perfil.");
     expect(texts()).not.toContain("Etapa 2 de 2");
   });
 
@@ -276,8 +276,8 @@ describe("cadastro de cargo", () => {
     await fill("Sommelier", []);
     await pressButton("Continuar: Revisão");
 
-    expect(texts()).toContain("Corrija o campo destacado para continuar.");
-    expect(texts()).toContain("Selecione uma opção válida.");
+    expect(texts()).toContain("Preencha o campo destacado para continuar.");
+    expect(texts()).toContain("Escolha pelo menos um perfil.");
   });
 
   it("cadastra com dois perfis, e o cargo aparece no catálogo com eles", async () => {
@@ -401,7 +401,7 @@ describe("cadastro de cargo", () => {
       await fill(name);
       await pressButton("Continuar: Revisão");
 
-      expect(texts()).toContain("Campo obrigatório.");
+      expect(texts()).toContain("Informe o nome do cargo.");
       expect(texts()).toContain("Etapa 1 de 2");
     });
 

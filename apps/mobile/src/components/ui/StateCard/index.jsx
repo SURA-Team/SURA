@@ -11,6 +11,14 @@ export const STATE_CARD_TONES = Object.freeze({
   NEUTRAL: "neutral",
 });
 
+export const STATE_CARD_APPEARANCES = Object.freeze({
+  DEFAULT: "default",
+  // Cartões de estado dos frames de cargo (CARG 07.08 a 07.12, 07.32 e 07.33):
+  // ícone de 32, disco âmbar no aviso e botão de contorno de raio 12 sobre o
+  // fundo da tela (SPEC-007, D18).
+  FRAME: "frame",
+});
+
 const TONES = {
   [STATE_CARD_TONES.BRAND]: {
     circle: colors.palette.primary[50],
@@ -26,6 +34,14 @@ const TONES = {
   },
 };
 
+const FRAME_TONES = {
+  ...TONES,
+  [STATE_CARD_TONES.WARNING]: {
+    circle: colors.frames.warningSurface,
+    icon: colors.frames.warningIcon,
+  },
+};
+
 /**
  * Estado de uma lista que não tem itens para mostrar: vazio, nenhum resultado,
  * erro de carregamento ou sem permissão (PROP 01.2, 01.3, 01.4 e 01.6, e os
@@ -35,6 +51,7 @@ const TONES = {
  * @param {"brand" | "warning" | "neutral"} [tone] `STATE_CARD_TONES`.
  * @param {{ label: string, onPress: () => void, primary?: boolean }} [action]
  *   botão único do cartão; contorno por padrão, preenchido com `primary`.
+ * @param {"default" | "frame"} [appearance] `STATE_CARD_APPEARANCES`.
  */
 export default function StateCard({
   icon,
@@ -42,27 +59,37 @@ export default function StateCard({
   title,
   description,
   action,
+  appearance = STATE_CARD_APPEARANCES.DEFAULT,
   style,
 }) {
-  const config = TONES[tone] ?? TONES[STATE_CARD_TONES.BRAND];
+  const isFrame = appearance === STATE_CARD_APPEARANCES.FRAME;
+  const tones = isFrame ? FRAME_TONES : TONES;
+  const config = tones[tone] ?? tones[STATE_CARD_TONES.BRAND];
 
   return (
-    <View accessibilityLiveRegion="polite" style={[styles.card, style]}>
+    <View accessibilityLiveRegion="polite" style={[styles.card, isFrame && frameStyles.card, style]}>
       <View style={[styles.circle, { backgroundColor: config.circle }]}>
-        <Icon color={config.icon} name={icon} size={28} />
+        <Icon color={config.icon} name={icon} size={isFrame ? 32 : 28} />
       </View>
-      <Text accessibilityRole="header" style={styles.title}>
+      <Text accessibilityRole="header" style={[styles.title, isFrame && frameStyles.title]}>
         {title}
       </Text>
-      {description ? <Text style={styles.description}>{description}</Text> : null}
+      {description ? (
+        <Text style={[styles.description, isFrame && frameStyles.description]}>{description}</Text>
+      ) : null}
       {action ? (
         <Button
           buttonStyle={action.primary ? BUTTON_STYLES.PRIMARY : BUTTON_STYLES.OUTLINE}
           label={action.label}
           onPress={action.onPress}
           size={BUTTON_SIZES.LARGE}
-          style={[styles.action, !action.primary && styles.actionOutline]}
-          textStyle={styles.actionText}
+          style={[
+            styles.action,
+            !action.primary && styles.actionOutline,
+            isFrame && frameStyles.action,
+            isFrame && !action.primary && frameStyles.actionOutline,
+          ]}
+          textStyle={[styles.actionText, isFrame && frameStyles.actionText]}
         />
       ) : null}
     </View>
@@ -104,4 +131,15 @@ const styles = StyleSheet.create({
   action: { alignSelf: "center", paddingHorizontal: 24, borderRadius: 10 },
   actionOutline: { backgroundColor: colors.surface.default },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+});
+
+// `STATE_CARD_APPEARANCES.FRAME` (CARG 07.08 a 07.12, 07.32 e 07.33).
+const frameStyles = StyleSheet.create({
+  card: { paddingVertical: 32 },
+  title: { lineHeight: 26 },
+  description: { lineHeight: 20 },
+  // Botão do tamanho do texto: 20 + 8 de cada lado, raio 12.
+  action: { paddingHorizontal: 28, borderRadius: 12 },
+  actionOutline: { borderWidth: 1.5, backgroundColor: "transparent" },
+  actionText: { fontSize: 16, lineHeight: 20 },
 });

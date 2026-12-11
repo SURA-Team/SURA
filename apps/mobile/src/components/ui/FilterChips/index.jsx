@@ -89,15 +89,17 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
   },
-  // Pílula roxa de ~40 de altura (CARG 07.05).
+  // Pílula roxa de 41, sem borda: 11 em cima e embaixo, 12 nas laterais e o
+  // "x" de 16 a 6 do texto (CARG 07.05).
   filledChip: {
-    minHeight: 40,
-    paddingLeft: 14,
+    paddingTop: 11,
+    paddingBottom: 11,
+    paddingLeft: 12,
     paddingRight: 12,
-    gap: 8,
-    borderColor: colors.brand.primary,
+    gap: 6,
+    borderWidth: 0,
     backgroundColor: colors.brand.primary,
   },
-  filledChipText: { ...fontVariants.inter.medium, fontSize: 13, lineHeight: 18, color: colors.text.onBrand },
+  filledChipText: { ...fontVariants.inter.medium, fontSize: 13, lineHeight: 19, color: colors.text.onBrand },
   clearFilled: { fontSize: 14, lineHeight: 20 },
 });

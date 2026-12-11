@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
+import Card, { CARD_VARIANTS } from "@/components/ui/Card";
 import Chip from "@/components/ui/Chip";
 import { jobTitleTagStyles } from "@/features/job-titles/job-title-tag-styles";
 import { colors, fontVariants, typography } from "@/theme";
@@ -36,7 +36,7 @@ export default function JobTitleRolesCard({ roles = [], unavailable = false, onC
   const sorted = sortRolesByName(roles);
 
   return (
-    <Card title={JOB_TITLE_ROLES_CARD_TITLE}>
+    <Card title={JOB_TITLE_ROLES_CARD_TITLE} variant={CARD_VARIANTS.FRAME}>
       {unavailable ? (
         <Text style={styles.message}>{JOB_TITLE_ROLES_UNAVAILABLE}</Text>
       ) : sorted.length === 0 ? (
@@ -72,15 +72,18 @@ export default function JobTitleRolesCard({ roles = [], unavailable = false, onC
 const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   empty: { gap: 12 },
+  // CARG 07.44: contorno de 1,5 sobre o card, raio 12.
   completeButton: {
     borderRadius: 12,
+    borderWidth: 1.5,
     borderColor: colors.brand.primary,
-    backgroundColor: colors.surface.default,
+    backgroundColor: "transparent",
   },
-  completeText: { ...fontVariants.inter.semiBold, fontSize: 16 },
+  completeText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },
+  // Texto de apoio em cinza (CARG 07.43 a 07.45).
   message: {
     ...typography.body,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[600],
+    color: colors.palette.grey[500],
   },
 });

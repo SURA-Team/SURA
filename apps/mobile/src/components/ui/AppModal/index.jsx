@@ -1,10 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { Keyboard, Modal, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
-import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import Button, {
+  BUTTON_DISABLED_APPEARANCES,
+  BUTTON_SIZES,
+  BUTTON_STYLES,
+} from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import Loading from "@/components/ui/Loading";
 import { colors, fontVariants, typography } from "@/theme";
+
+export const APP_MODAL_APPEARANCES = Object.freeze({
+  DEFAULT: "default",
+  // Pop-ups dos frames de cargo (CARG 07.25 e 07.35 a 07.41; SPEC-007, D18):
+  // 16 entre todos os itens, texto em #4D5461, contorno de 1,5, vermelho
+  // #A9302D na ação destrutiva e, durante a ação, os botões em cinza.
+  FRAME: "frame",
+});
 
 /**
  * Pop-up dos wireframes. `children` entra entre o texto e as ações, para um
@@ -15,6 +27,9 @@ import { colors, fontVariants, typography } from "@/theme";
  *
  * Com `iconBackground`, o ícone fica num disco dessa cor, como nos frames de
  * cargo (CARG 07.25, 07.36 e 07.41); `titleStyle` troca a fonte do título.
+ * `loadingLook` (`{ iconName, iconColor, iconBackground }`) troca o ícone
+ * enquanto uma ação com `loadingLabel` está em andamento (CARG 07.37).
+ * `appearance`: `APP_MODAL_APPEARANCES`.
  */
 export default function AppModal({
   visible,
@@ -29,8 +44,11 @@ export default function AppModal({
   onRequestClose,
   iconBackground,
   titleStyle,
+  loadingLook,
+  appearance = APP_MODAL_APPEARANCES.DEFAULT,
   children,
 }) {
+  const isFrame = appearance === APP_MODAL_APPEARANCES.FRAME;
   const [loadingAction, setLoadingAction] = useState(null);
   // Uma ação por vez. O loading só aparece na próxima renderização, e o cartão
   // continua tocável durante a animação de saída: sem a trava, um toque duplo
@@ -80,27 +98,36 @@ export default function AppModal({
       ]?.loadingLabel,
   );
 
+  const look = loadingAsButton && loadingLook ? loadingLook : null;
+  const shownIconName = look?.iconName ?? iconName;
+  const shownIconColor = look?.iconColor ?? iconColor;
+  const shownIconBackground = look?.iconBackground ?? iconBackground;
+
   const card = (
     <View
       accessibilityRole="alert"
       accessibilityLabel={title}
       style={styles.card}
     >
-      {iconName ? (
+      {shownIconName ? (
         <View style={styles.iconContainer}>
-          {iconBackground ? (
-            <View style={[styles.iconDisc, { backgroundColor: iconBackground }]}>
-              <Icon name={iconName} size={iconSize} color={iconColor} />
+          {shownIconBackground ? (
+            <View style={[styles.iconDisc, { backgroundColor: shownIconBackground }]}>
+              <Icon name={shownIconName} size={iconSize} color={shownIconColor} />
             </View>
           ) : (
-            <Icon name={iconName} size={iconSize} color={iconColor} />
+            <Icon name={shownIconName} size={iconSize} color={shownIconColor} />
           )}
         </View>
       ) : null}
 
-      {title ? <Text style={[styles.title, titleStyle]}>{title}</Text> : null}
+      {title ? (
+        <Text style={[styles.title, titleStyle, isFrame && frameStyles.title]}>{title}</Text>
+      ) : null}
       {description ? (
-        <Text style={styles.description}>{description}</Text>
+        <Text style={[styles.description, isFrame && frameStyles.description]}>
+          {description}
+        </Text>
       ) : null}
 
       {children ? <View style={styles.body}>{children}</View> : null}
@@ -114,6 +141,15 @@ export default function AppModal({
           if (!action) return null;
 
           const buttonStyle = action.buttonStyle ?? defaultStyle;
+          const isDisabled =
+            action.disabled || (loadingAsButton && loadingAction !== actionKey);
+          const isBusy = loadingAsButton && loadingAction === actionKey;
+          // CARG 07.37: nos frames, o botão indisponível ou em andamento fica
+          // cinza, sem esmaecer; o contorno fica só com a borda e o texto cinza.
+          const isFrameOutlineDisabled =
+            isFrame && isDisabled && buttonStyle === BUTTON_STYLES.OUTLINE;
+          const isFrameGrey =
+            isFrame && (isDisabled || isBusy) && buttonStyle !== BUTTON_STYLES.OUTLINE;
 
           return (
             <Button
@@ -121,15 +157,29 @@ export default function AppModal({
               label={action.label}
               size={action.size ?? BUTTON_SIZES.LARGE}
               buttonStyle={buttonStyle}
-              disabled={action.disabled || (loadingAsButton && loadingAction !== actionKey)}
-              loading={loadingAsButton && loadingAction === actionKey}
+              disabled={isDisabled}
+              disabledAppearance={
+                isFrame && buttonStyle !== BUTTON_STYLES.OUTLINE
+                  ? BUTTON_DISABLED_APPEARANCES.NEUTRAL
+                  : BUTTON_DISABLED_APPEARANCES.FADED
+              }
+              loading={isBusy}
               loadingLabel={action.loadingLabel}
               onPress={() => handleAction(action, actionKey)}
               style={[
                 styles.actionButton,
-                buttonStyle === BUTTON_STYLES.DANGER && styles.dangerButton,
+                buttonStyle === BUTTON_STYLES.DANGER && !isFrameGrey && styles.dangerButton,
+                isFrame && buttonStyle === BUTTON_STYLES.OUTLINE && frameStyles.outlineButton,
+                isFrame &&
+                  buttonStyle === BUTTON_STYLES.DANGER &&
+                  !isFrameGrey &&
+                  frameStyles.dangerButton,
+                isFrameOutlineDisabled && frameStyles.outlineDisabled,
               ]}
-              textStyle={styles.actionText}
+              textStyle={[
+                styles.actionText,
+                isFrameOutlineDisabled && frameStyles.outlineDisabledText,
+              ]}
             />
           );
         })}
@@ -146,7 +196,13 @@ export default function AppModal({
       onShow={() => Keyboard.dismiss()}
       onRequestClose={loadingAction ? () => {} : onRequestClose}
     >
-      <View style={[styles.overlay, loadingAction && !loadingAsButton && styles.loadingOverlay]}>
+      <View
+        style={[
+          styles.overlay,
+          isFrame && frameStyles.overlay,
+          loadingAction && !loadingAsButton && styles.loadingOverlay,
+        ]}
+      >
         {loadingAction && !loadingAsButton ? (
           <Loading accessibilityLabel="Processando ação" />
         ) : children ? (
@@ -227,4 +283,18 @@ const styles = StyleSheet.create({
     borderColor: colors.wireframe.errorText,
   },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },
+});
+
+// `APP_MODAL_APPEARANCES.FRAME` (CARG 07.25 e 07.35 a 07.41).
+const frameStyles = StyleSheet.create({
+  overlay: { backgroundColor: colors.frames.scrim },
+  title: { marginBottom: 16 },
+  description: { color: colors.palette.grey[600] },
+  outlineButton: { borderWidth: 1.5 },
+  dangerButton: {
+    backgroundColor: colors.palette.red[700],
+    borderColor: colors.palette.red[700],
+  },
+  outlineDisabled: { opacity: 1, borderColor: colors.palette.grey[200] },
+  outlineDisabledText: { color: colors.palette.grey[400] },
 });

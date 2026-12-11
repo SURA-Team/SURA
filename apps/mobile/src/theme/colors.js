@@ -138,6 +138,20 @@ const colors = {
     historyText: "#292B38",
     filterBorder: "#C2C4D1",
   },
+  // Cores dos frames da página SPEC 007 — CARGOS que não estão nas escalas
+  // acima; usadas só nas telas de cargo (SPEC-007, D18).
+  frames: {
+    error: "#B3261E",
+    errorSurface: "#FDECEB",
+    stepTrack: "#E3E5EB",
+    warningIcon: "#B26A00",
+    warningSurface: "#FFF3D6",
+    successIcon: "#2E7D4F",
+    successSurface: "#E7F5EC",
+    successText: "#1F6B3D",
+    scrim: "rgba(19,25,39,0.5)",
+    toastIcon: "#7FD8A2",
+  },
   // Séries de gráfico: barra e texto de cada uma.
   chart: {
     primary: "#4A45C0",

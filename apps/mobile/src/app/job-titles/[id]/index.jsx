@@ -3,12 +3,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
+import Card, { CARD_VARIANTS } from "@/components/ui/Card";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
 import Toast from "@/components/ui/Toast";
-import PageHeading from "@/components/ui/PageHeading";
+import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
-import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
+import StateCard, { STATE_CARD_APPEARANCES, STATE_CARD_TONES } from "@/components/ui/StateCard";
 import StatusBadge from "@/components/ui/StatusBadge";
 import Icon from "@/components/ui/Icon";
 import JobTitleOfflineBanner, {
@@ -324,10 +324,11 @@ export default function JobTitleDetailsScreen() {
         {/* CARG 07.27: topo com nome, situação e a data da última atualização.
             Os indicadores de colaboradores e de propriedades ficam para a
             SPEC-011 (FR-004 e FR-013). */}
-        <Card>
+        <Card variant={CARD_VARIANTS.FRAME}>
           <View style={styles.summary}>
             <View style={styles.nameRow}>
-              <Text accessibilityRole="header" style={styles.name}>
+              {/* Uma linha, com reticências, como no frame. */}
+              <Text accessibilityRole="header" numberOfLines={1} style={styles.name}>
                 {jobTitle.name}
               </Text>
               <StatusBadge
@@ -345,7 +346,7 @@ export default function JobTitleDetailsScreen() {
         </Card>
 
         {/* "Sobre o cargo" sempre aparece (CARG 07.27 e 07.28; D11). */}
-        <Card title="Sobre o cargo">
+        <Card title="Sobre o cargo" variant={CARD_VARIANTS.FRAME}>
           <Text style={description ? styles.description : styles.emptyDescription}>
             {description || WITHOUT_DESCRIPTION}
           </Text>
@@ -379,7 +380,7 @@ export default function JobTitleDetailsScreen() {
   // (DEC-031 q2), e não o texto do frame.
   function renderInactivationAction() {
     return (
-      <Card title="Inativar cargo">
+      <Card title="Inativar cargo" variant={CARD_VARIANTS.FRAME}>
         <Text style={styles.actionExplanation}>{JOB_TITLE_INACTIVATION_MESSAGE}</Text>
         <Button
           accessibilityHint="Pede confirmação antes de inativar"
@@ -399,7 +400,7 @@ export default function JobTitleDetailsScreen() {
   // o texto do frame.
   function renderActivationAction() {
     return (
-      <Card title="Reativar cargo">
+      <Card title="Reativar cargo" variant={CARD_VARIANTS.FRAME}>
         <Text style={styles.actionExplanation}>{ACTIVATION_CARD_TEXT}</Text>
         <Button
           accessibilityHint="Pede confirmação antes de reativar"
@@ -424,6 +425,7 @@ export default function JobTitleDetailsScreen() {
       return (
         <StateCard
           action={{ label: "Voltar à lista", onPress: () => router.replace("/job-titles") }}
+          appearance={STATE_CARD_APPEARANCES.FRAME}
           description="Não encontramos este registro. Volte à lista e tente de novo."
           icon="search"
           title="Cargo não encontrado"
@@ -436,9 +438,11 @@ export default function JobTitleDetailsScreen() {
       return (
         <StateCard
           action={{ label: "Voltar ao início", onPress: () => router.replace("/home") }}
+          appearance={STATE_CARD_APPEARANCES.FRAME}
           description="Fale com um administrador para liberar a visualização de cargos."
           icon="lock"
           title="Você não tem acesso a esta área"
+          tone={STATE_CARD_TONES.NEUTRAL}
         />
       );
     }
@@ -453,6 +457,7 @@ export default function JobTitleDetailsScreen() {
               loadDetails();
             },
           }}
+          appearance={STATE_CARD_APPEARANCES.FRAME}
           description="Verifique sua conexão e tente novamente."
           icon="alert-triangle"
           title="Não foi possível carregar o cargo"
@@ -475,6 +480,7 @@ export default function JobTitleDetailsScreen() {
             equipe (SPEC-011) e o histórico (SPEC-012), que esta tela não
             mostra: a tela fica sem subtítulo até a UX/UI dar o texto. */}
         <PageHeading
+          appearance={PAGE_HEADING_APPEARANCES.FRAME}
           backAccessibilityLabel="Voltar para cargos"
           backIconColor={colors.brand.deep}
           onBack={leaveDetails}
@@ -519,13 +525,14 @@ export default function JobTitleDetailsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
+  // CARG 07.27: 11 acima do "Voltar", que tem a própria linha de 44.
   content: {
     paddingBottom: 24,
     width: "100%",
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    paddingTop: 11,
     gap: 16,
   },
   container: { gap: 16 },
@@ -533,31 +540,34 @@ const styles = StyleSheet.create({
   nameRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
+    gap: 8,
   },
+  // O nome ocupa a linha e empurra o selo para a direita (CARG 07.27).
   name: {
-    ...typography.h4,
     ...fontVariants.inter.bold,
     flex: 1,
+    fontSize: 20,
+    lineHeight: 29,
     color: colors.palette.grey[900],
   },
   editButton: { width: "100%", maxWidth: 720, alignSelf: "center", borderRadius: 12 },
-  editText: { ...fontVariants.inter.semiBold, fontSize: 16 },
+  editText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },
+  // Texto de apoio em cinza: data, descrição vazia e explicação das ações.
   updatedAt: {
-    ...typography.body,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[600],
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
   },
   description: {
     ...typography.body,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
+    color: colors.palette.grey[900],
   },
   emptyDescription: {
     ...typography.body,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[600],
+    color: colors.palette.grey[500],
   },
   actionBar: {
     paddingHorizontal: 16,
@@ -565,45 +575,51 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
+    // CARG 07.27: sombra 0 -2 8 de 6% para cima.
     shadowColor: "#121A26",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 8,
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 4,
   },
   actionExplanation: {
     ...typography.body,
     ...fontVariants.inter.regular,
     color: colors.palette.grey[500],
   },
+  // CARG 07.27 e 07.29: contorno de 1,5, raio 12, sem fundo; "Inativar" em
+  // vermelho #A9302D.
   actionButton: {
     alignSelf: "stretch",
-    borderRadius: 10,
-    borderWidth: 1.25,
-    backgroundColor: colors.surface.default,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    backgroundColor: "transparent",
   },
-  actionText: { ...fontVariants.inter.semiBold, fontSize: 16 },
-  inactivateButton: { borderColor: colors.palette.red[800] },
-  inactivateText: { color: colors.palette.red[800] },
+  actionText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },
+  inactivateButton: { borderColor: colors.palette.red[700] },
+  inactivateText: { color: colors.palette.red[700] },
   activateButton: { borderColor: colors.brand.primary },
-  // Caixa branca com borda das notas dos pop-ups (CARG 07.36 e 07.39).
+  // Caixa branca com borda das notas dos pop-ups (CARG 07.36 e 07.39): raio
+  // 12, ícone de 16 e texto cinza de 13.
   note: {
     alignSelf: "stretch",
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     gap: 8,
-    padding: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     borderWidth: 1,
     borderColor: colors.palette.grey[200],
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: colors.surface.default,
   },
   complements: { flex: 1, gap: 8 },
   complement: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   noteText: {
-    ...typography.body,
     ...fontVariants.inter.regular,
     flex: 1,
-    color: colors.palette.grey[900],
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[600],
   },
 });

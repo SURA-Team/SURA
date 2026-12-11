@@ -7,12 +7,19 @@ import Button, {
   BUTTON_STYLES,
 } from "@/components/ui/Button";
 import FormSection from "@/components/ui/FormSection";
-import InlineNotice from "@/components/ui/InlineNotice";
+import InlineNotice, { NOTICE_APPEARANCES } from "@/components/ui/InlineNotice";
 import LabeledValue from "@/components/ui/LabeledValue";
-import PageHeading from "@/components/ui/PageHeading";
+import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
 import Stepper, { STEPPER_VARIANTS } from "@/components/ui/Stepper";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { colors, fontVariants } from "@/theme";
+
+export const REVIEW_STEP_FORM_APPEARANCES = Object.freeze({
+  DEFAULT: "default",
+  // Frames do cadastro de cargo (CARG 07.14 a 07.26; SPEC-007, D18): topo,
+  // textos das etapas, aviso de erro e barra de ação como no Figma.
+  FRAME: "frame",
+});
 
 const STEPS = Object.freeze([
   Object.freeze({ key: "data", label: "Dados" }),
@@ -64,7 +71,13 @@ function noticeOf(errors) {
  * @param {boolean} [submitDisabled] deixa o botão de envio indisponível
  *   enquanto a faixa pede (SPEC-007, D8).
  *
+ * @param {(errors: object) => string | null} [formatNotice] aviso acima dos
+ *   campos conforme os erros; padrão "Corrija o(s) campo(s) destacado(s)…".
+ *
  * Aparência dos frames de cargo (CARG 07.14 a 07.26), ligada por quem usa:
+ * @param {"default" | "frame"} [appearance] `REVIEW_STEP_FORM_APPEARANCES`:
+ *   topo, etapas, aviso de erro do envio (entre o topo e as etapas, CARG
+ *   07.22) e barra de ação dos frames.
  * @param {"nodes" | "bars"} [stepperVariant] `STEPPER_VARIANTS` do indicador.
  * @param {string} [progressHint] texto à direita de `formatProgress`, como
  *   "cerca de 1 min".
@@ -98,7 +111,10 @@ export default function ReviewStepForm({
   progressHint,
   backIconColor,
   disabledAppearance = BUTTON_DISABLED_APPEARANCES.FADED,
+  formatNotice = noticeOf,
+  appearance = REVIEW_STEP_FORM_APPEARANCES.DEFAULT,
 }) {
+  const isFrame = appearance === REVIEW_STEP_FORM_APPEARANCES.FRAME;
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
   const [currentStep, setCurrentStep] = useState(0);
@@ -201,9 +217,15 @@ export default function ReviewStepForm({
         // "Continuar: Revisão" na largura do celular.
         style={[
           fixedActionBar ? styles.fixedSecondaryButton : styles.actionButton,
-          isSubmitting && styles.dimmed,
+          isFrame && (fixedActionBar ? frameStyles.secondaryButton : frameStyles.button),
+          isSubmitting && (isFrame ? frameStyles.unavailable : styles.dimmed),
         ]}
-        textStyle={styles.actionText}
+        textStyle={[
+          styles.actionText,
+          isFrame && frameStyles.buttonText,
+          // CARG 07.20: "Voltar" indisponível só com o texto cinza.
+          isFrame && isSubmitting && frameStyles.unavailableText,
+        ]}
       />
       <Button
         disabled={isReview && submitDisabled}
@@ -214,28 +236,44 @@ export default function ReviewStepForm({
         loadingLabel="Enviando…"
         onPress={isReview ? handleSubmit : goToReview}
         size={BUTTON_SIZES.LARGE}
-        style={styles.actionButton}
-        textStyle={styles.actionText}
+        style={[styles.actionButton, isFrame && frameStyles.button]}
+        textStyle={[styles.actionText, isFrame && frameStyles.buttonText]}
       />
     </View>
   );
 
+  const submitNotice = submitError ? (
+    <InlineNotice
+      appearance={isFrame ? NOTICE_APPEARANCES.FRAME : NOTICE_APPEARANCES.DEFAULT}
+      message={submitError}
+    />
+  ) : null;
+
   const content = (
     <>
       <PageHeading
+        appearance={isFrame ? PAGE_HEADING_APPEARANCES.FRAME : PAGE_HEADING_APPEARANCES.DEFAULT}
         backIconColor={backIconColor}
         onBack={goBack}
         subtitle={subtitle}
         title={title}
       />
       {banner ?? null}
+      {/* CARG 07.22: nos frames, a falha do envio fica entre o topo e as etapas. */}
+      {isFrame ? submitNotice : null}
       <View
         style={stepperVariant === STEPPER_VARIANTS.BARS ? styles.barsGroup : styles.nodesGroup}
       >
         {formatProgress ? (
           <View style={styles.progressRow}>
-            <Text style={styles.progress}>{formatProgress(currentStep, STEPS.length)}</Text>
-            {progressHint ? <Text style={styles.progressHint}>{progressHint}</Text> : null}
+            <Text style={[styles.progress, isFrame && frameStyles.progress]}>
+              {formatProgress(currentStep, STEPS.length)}
+            </Text>
+            {progressHint ? (
+              <Text style={[styles.progressHint, isFrame && frameStyles.progressHint]}>
+                {progressHint}
+              </Text>
+            ) : null}
           </View>
         ) : null}
         <Stepper
@@ -259,12 +297,12 @@ export default function ReviewStepForm({
         renderDataStep({
           values,
           errors,
-          notice: noticeOf(errors),
+          notice: formatNotice(errors),
           onChange: updateValue,
         })
       )}
 
-      {submitError ? <InlineNotice message={submitError} /> : null}
+      {isFrame ? null : submitNotice}
     </>
   );
 
@@ -282,13 +320,13 @@ export default function ReviewStepForm({
   return (
     <View style={styles.screen}>
       <KeyboardAwareScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, isFrame && frameStyles.scrollContent]}
         extraBottomInset={24}
         showsVerticalScrollIndicator={false}
       >
         {content}
       </KeyboardAwareScrollView>
-      <View style={styles.actionBar}>
+      <View style={[styles.actionBar, isFrame && frameStyles.actionBar]}>
         <View style={styles.actionBarContent}>{actions}</View>
       </View>
     </View>
@@ -346,4 +384,19 @@ const styles = StyleSheet.create({
   fixedSecondaryButton: { flexGrow: 0, flexShrink: 0, paddingHorizontal: 20, borderRadius: 8 },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
   dimmed: { opacity: 0.5 },
+});
+
+// `REVIEW_STEP_FORM_APPEARANCES.FRAME` (CARG 07.14 a 07.26).
+const frameStyles = StyleSheet.create({
+  // 11 acima do "Voltar", que tem a própria linha de 44.
+  scrollContent: { paddingTop: 11 },
+  progress: { lineHeight: 18 },
+  progressHint: { ...fontVariants.inter.medium, lineHeight: 18 },
+  actionBar: { shadowOffset: { width: 0, height: -2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 4 },
+  button: { borderRadius: 12 },
+  // "Cancelar"/"Voltar" do tamanho do texto: 12 de cada lado.
+  secondaryButton: { paddingHorizontal: 12, borderRadius: 12 },
+  buttonText: { fontSize: 16, lineHeight: 20 },
+  unavailable: { opacity: 1 },
+  unavailableText: { color: colors.palette.grey[400] },
 });

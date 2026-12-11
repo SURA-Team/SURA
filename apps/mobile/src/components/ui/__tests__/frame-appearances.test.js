@@ -24,6 +24,21 @@ const { STATE_CARD_TONES } = require("@/components/ui/StateCard");
 const Stepper = require("@/components/ui/Stepper").default;
 const { STEPPER_VARIANTS } = require("@/components/ui/Stepper");
 const { colors } = require("@/theme");
+const Icon = require("@/components/ui/Icon").default;
+const { ICON_SETS, IconSetProvider } = require("@/components/ui/Icon");
+const {
+  PHOSPHOR_NAME_BY_ICON,
+  PHOSPHOR_REGULAR_PATHS,
+} = require("@/components/ui/Icon/phosphor-regular");
+const { APP_MODAL_APPEARANCES } = require("@/components/ui/AppModal");
+const Card = require("@/components/ui/Card").default;
+const { CARD_VARIANTS } = require("@/components/ui/Card");
+const InlineNotice = require("@/components/ui/InlineNotice").default;
+const { NOTICE_APPEARANCES } = require("@/components/ui/InlineNotice");
+const { PAGE_HEADING_APPEARANCES } = require("@/components/ui/PageHeading");
+const { STATE_CARD_APPEARANCES } = require("@/components/ui/StateCard");
+const TextField = require("@/components/ui/TextField").default;
+const { FIELD_APPEARANCES } = require("@/components/ui/TextField");
 
 let renderer;
 
@@ -47,6 +62,20 @@ function styleOf(node) {
 function pressable(label) {
   return renderer.root.find(
     (node) => typeof node.props.onPress === "function" && node.props.accessibilityLabel === label,
+  );
+}
+
+function iconSizes(name) {
+  return renderer.root
+    .findAll((node) => node.props.name === name && node.props.size !== undefined)
+    .map((node) => node.props.size);
+}
+
+/** Estilo achatado do primeiro texto com esse conteúdo. */
+function textStyle(content) {
+  return StyleSheet.flatten(
+    renderer.root.findAll((node) => node.props.children === content && node.props.style)[0].props
+      .style,
   );
 }
 
@@ -107,7 +136,13 @@ describe("SearchFilterBar", () => {
       />,
     );
     expect(styleOf(filterButton()).backgroundColor).toBe(colors.surface.default);
-    expect(styleOf(filterButton()).borderRadius).toBe(22);
+    // CARG 07.01: pílula de 43 (11 + 19 + 11 + borda), em raio total.
+    expect(styleOf(filterButton())).toMatchObject({
+      borderRadius: 999,
+      borderWidth: 1,
+      paddingVertical: 11,
+      paddingHorizontal: 12,
+    });
 
     act(() =>
       renderer.update(
@@ -120,6 +155,8 @@ describe("SearchFilterBar", () => {
       ),
     );
     expect(styleOf(filterButton()).backgroundColor).toBe(colors.brand.primary);
+    // CARG 07.05: cheia, sem borda (41 de altura).
+    expect(styleOf(filterButton()).borderWidth).toBe(0);
   });
 
   it("com highlightOnFocus, a busca com foco ganha a moldura roxa e o \"x\" limpa", () => {
@@ -234,10 +271,11 @@ describe("Stepper em barras (CARG 07.14 e 07.17)", () => {
       (node) => node.props.accessibilityRole === "tab" && typeof node.props.onPress === "function",
     );
     expect(tabs.map((tab) => tab.props.accessibilityState.selected)).toEqual([false, true]);
+    // CARG 07.14: barras de 5, com raio 3; a pendente em #E3E5EB.
     const barColors = () =>
       new Set(
         renderer.root
-          .findAll((node) => StyleSheet.flatten(node.props.style)?.height === 4)
+          .findAll((node) => StyleSheet.flatten(node.props.style)?.height === 5)
           .map((bar) => StyleSheet.flatten(bar.props.style).backgroundColor),
       );
     expect(barColors()).toEqual(new Set([colors.brand.primary]));
@@ -249,7 +287,7 @@ describe("Stepper em barras (CARG 07.14 e 07.17)", () => {
         <Stepper currentStep={0} onStepPress={onStepPress} steps={STEPS} variant={STEPPER_VARIANTS.BARS} />,
       ),
     );
-    expect(barColors()).toEqual(new Set([colors.brand.primary, colors.palette.grey[200]]));
+    expect(barColors()).toEqual(new Set([colors.brand.primary, colors.frames.stepTrack]));
   });
 });
 
@@ -327,5 +365,237 @@ describe("PageHeading", () => {
       ),
     );
     expect(iconColors("arrow-left")).toEqual([colors.brand.deep]);
+  });
+});
+
+// Conferência com o Figma de 2026-12-11 (SPEC-007, D18).
+describe("Ícones Phosphor (CARG 07.01 a 07.45)", () => {
+  function viewBoxes() {
+    return renderer.root
+      .findAll((node) => typeof node.props.viewBox === "string")
+      .map((node) => node.props.viewBox);
+  }
+
+  it("dentro do IconSetProvider PHOSPHOR, o nome com equivalente usa o desenho do Phosphor", () => {
+    render(
+      <IconSetProvider value={ICON_SETS.PHOSPHOR}>
+        <Icon color={colors.palette.grey[500]} name="search" size={20} />
+      </IconSetProvider>,
+    );
+    expect(viewBoxes()[0]).toBe("0 0 256 256");
+    const path = renderer.root.find(
+      (node) => node.props.d === PHOSPHOR_REGULAR_PATHS["magnifying-glass"],
+    );
+    expect(path.props.fill).toBe(colors.palette.grey[500]);
+  });
+
+  it("fora dele, e para um nome sem equivalente, o desenho do app", () => {
+    render(<Icon name="search" />);
+    expect(viewBoxes()[0]).toBe("0 0 24 24");
+    act(() =>
+      renderer.update(
+        <IconSetProvider value={ICON_SETS.PHOSPHOR}>
+          <Icon name="trash" />
+        </IconSetProvider>,
+      ),
+    );
+    expect(viewBoxes()[0]).toBe("0 0 24 24");
+  });
+
+  it("cada nome do mapa tem o desenho", () => {
+    for (const phosphorName of Object.values(PHOSPHOR_NAME_BY_ICON)) {
+      expect(PHOSPHOR_REGULAR_PATHS[phosphorName]).toEqual(expect.stringMatching(/^M/));
+    }
+  });
+});
+
+describe("Aparência FRAME (CARG 07.01 a 07.45)", () => {
+  it("PageHeading: Voltar de 16 numa linha de 44, título de 32 e subtítulo cinza", () => {
+    render(<PageHeading onBack={() => {}} subtitle="Todos os cargos." title="Cargos" />);
+    expect(textStyle("Todos os cargos.").color).toBe(colors.palette.grey[800]);
+
+    act(() =>
+      renderer.update(
+        <PageHeading
+          appearance={PAGE_HEADING_APPEARANCES.FRAME}
+          onBack={() => {}}
+          subtitle="Todos os cargos."
+          title="Cargos"
+        />,
+      ),
+    );
+    expect(textStyle("Todos os cargos.").color).toBe(colors.palette.grey[500]);
+    expect(textStyle("Cargos").lineHeight).toBe(32);
+    expect(textStyle("Voltar")).toMatchObject({ fontSize: 16, lineHeight: 23 });
+    expect(styleOf(pressable("Voltar"))).toMatchObject({ paddingTop: 13, paddingBottom: 8 });
+  });
+
+  it("InlineNotice: fundo rosado sem borda, ícone de 20 e texto em #B3261E", () => {
+    render(
+      <InlineNotice
+        appearance={NOTICE_APPEARANCES.FRAME}
+        message="Preencha os campos destacados para continuar."
+      />,
+    );
+    const box = renderer.root.find((node) => node.props.accessibilityRole === "alert");
+    expect(styleOf(box)).toMatchObject({
+      backgroundColor: colors.frames.errorSurface,
+      borderWidth: 0,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+    });
+    expect(iconSizes("alert-circle")).toEqual([20]);
+    expect(textStyle("Preencha os campos destacados para continuar.").color).toBe(
+      colors.frames.error,
+    );
+  });
+
+  it("StateCard: ícone de 32, disco âmbar no aviso e contorno de raio 12 sem fundo", () => {
+    render(
+      <StateCard
+        action={{ label: "Tentar novamente", onPress: () => {} }}
+        appearance={STATE_CARD_APPEARANCES.FRAME}
+        icon="alert-triangle"
+        title="Não foi possível carregar os cargos"
+        tone={STATE_CARD_TONES.WARNING}
+      />,
+    );
+    expect(iconSizes("alert-triangle")).toEqual([32]);
+    expect(iconColors("alert-triangle")).toEqual([colors.frames.warningIcon]);
+    expect(styleOf(pressable("Tentar novamente"))).toMatchObject({
+      borderRadius: 12,
+      borderWidth: 1.5,
+      backgroundColor: "transparent",
+    });
+  });
+
+  it("Card: 12 entre os itens e título com entrelinha de 23", () => {
+    render(
+      <Card title="Sobre o cargo" variant={CARD_VARIANTS.FRAME}>
+        {null}
+      </Card>,
+    );
+    const card = renderer.root.find((node) => styleOf(node).gap === 12 && styleOf(node).padding === 16);
+    expect(styleOf(card).borderRadius).toBe(16);
+    expect(textStyle("Sobre o cargo").lineHeight).toBe(23);
+  });
+
+  it("TextField: com erro, borda de 2 que soma à altura (51 → 53), sem mudar o recuo", () => {
+    render(
+      <TextField
+        appearance={FIELD_APPEARANCES.FRAME}
+        error="Informe o nome do cargo."
+        label="Nome do cargo"
+        onChangeText={() => {}}
+        value=""
+      />,
+    );
+    const input = renderer.root.find((node) => node.props.onChangeText && node.props.style);
+    expect(styleOf(input)).toMatchObject({
+      height: 53,
+      borderWidth: 2,
+      borderColor: colors.frames.error,
+      paddingHorizontal: 14,
+      borderRadius: 12,
+    });
+  });
+
+  it("SearchFilterBar em pílula: busca de raio 12, exemplo cinza e o \"x\" de 20", () => {
+    render(
+      <SearchFilterBar
+        appearance={SEARCH_FILTER_APPEARANCES.PILL}
+        onChangeText={() => {}}
+        onClear={() => {}}
+        onFilterPress={() => {}}
+        placeholder="Buscar cargo"
+        value="Recep"
+      />,
+    );
+    const input = renderer.root.find(
+      (node) => node.props.placeholder === "Buscar cargo" && node.props.placeholderTextColor,
+    );
+    expect(input.props.placeholderTextColor).toBe(colors.palette.grey[500]);
+    expect(iconSizes("close-circle-fill")).toEqual([20]);
+    expect(iconColors("close-circle-fill")).toEqual([colors.palette.grey[400]]);
+    const field = renderer.root.find(
+      (node) => node.type === "View" && styleOf(node).height === 48 && styleOf(node).flex === 1,
+    );
+    expect(styleOf(field).borderRadius).toBe(12);
+  });
+
+  it("folhas: check de 16 nos chips e nas caixas, e \"x\" de 20", () => {
+    render(
+      <FilterPanel
+        applyLabel="Ver 3 cargos"
+        fields={[{ key: "status", label: "Situação", options: [{ label: "Inativas", value: "inactive" }] }]}
+        onApply={() => {}}
+        onChange={() => {}}
+        onClear={() => {}}
+        onClose={() => {}}
+        presentation={FILTER_PANEL_PRESENTATIONS.SHEET}
+        title="Filtrar cargos"
+        values={{ status: "inactive" }}
+        visible
+      />,
+    );
+    expect(iconSizes("check")).toEqual([16]);
+    expect(iconSizes("x")).toEqual([20]);
+
+    act(() =>
+      renderer.update(
+        <OptionSheet
+          appearance={OPTION_SHEET_APPEARANCES.CHECKLIST}
+          onClose={() => {}}
+          onConfirm={() => {}}
+          options={[{ label: "Colaborador", value: "employee" }]}
+          selectedValues={["employee"]}
+          title="Perfis do cargo"
+          visible
+        />,
+      ),
+    );
+    expect(iconSizes("check")).toEqual([16]);
+    expect(iconSizes("x")).toEqual([20]);
+  });
+
+  it("AppModal: texto em #4D5461, contorno de 1,5, destrutivo em #A9302D e, durante a ação, o ícone de carregando", async () => {
+    const dialog = {
+      appearance: APP_MODAL_APPEARANCES.FRAME,
+      description: "Este cargo sai das listas.",
+      iconBackground: colors.frames.warningSurface,
+      iconColor: colors.frames.warningIcon,
+      iconName: "alert-triangle",
+      loadingLook: {
+        iconName: "loader",
+        iconColor: colors.brand.primary,
+        iconBackground: colors.palette.primary[50],
+      },
+      primaryAction: {
+        label: "Sim, inativar",
+        loadingLabel: "Inativando…",
+        buttonStyle: "danger",
+        closeOnPress: false,
+        onPress: () => new Promise(() => {}),
+      },
+      secondaryAction: { label: "Manter ativo" },
+      title: "Inativar cargo?",
+      visible: true,
+    };
+    render(<AppModal {...dialog} />);
+    expect(textStyle("Este cargo sai das listas.").color).toBe(colors.palette.grey[600]);
+    expect(styleOf(pressable("Manter ativo")).borderWidth).toBe(1.5);
+    expect(styleOf(pressable("Sim, inativar")).backgroundColor).toBe(colors.palette.red[700]);
+
+    await act(async () => {
+      pressable("Sim, inativar").props.onPress();
+    });
+    expect(iconColors("loader")).toEqual([colors.brand.primary]);
+    expect(iconColors("alert-triangle")).toEqual([]);
+    expect(texts()).toContain("Inativando…");
+    expect(styleOf(pressable("Sim, inativar")).backgroundColor).toBe(colors.palette.grey[200]);
+    expect(styleOf(pressable("Manter ativo"))).toMatchObject({
+      opacity: 1,
+      borderColor: colors.palette.grey[200],
+    });
   });
 });

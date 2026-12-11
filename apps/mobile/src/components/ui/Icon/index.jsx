@@ -1,6 +1,8 @@
 import { Platform } from "react-native";
 import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
 import { colors } from "@/theme";
+import { ICON_SETS, useIconSet } from "./icon-sets";
+import { PHOSPHOR_NAME_BY_ICON, PHOSPHOR_REGULAR_PATHS } from "./phosphor-regular";
 
 const icons = {
   "alert-circle": {
@@ -798,10 +800,28 @@ const icons = {
       </>
     ),
   },
+  // Raios em volta de um centro: ação em andamento no pop-up (CARG 07.37).
+  loader: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path
+        d="M12 3V6M12 18V21M5.64 5.64L7.76 7.76M16.24 16.24L18.36 18.36M3 12H6M18 12H21M5.64 18.36L7.76 16.24M16.24 7.76L18.36 5.64"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+      />
+    ),
+  },
 };
 
 export const iconNames = Object.keys(icons);
+export { ICON_SETS, IconSetProvider } from "./icon-sets";
 
+/**
+ * Ícone pelo nome. Dentro de um `IconSetProvider` com `ICON_SETS.PHOSPHOR`, o
+ * nome com equivalente no Phosphor Regular usa esse desenho (telas de cargo;
+ * SPEC-007, D18).
+ */
 export default function Icon({
   name,
   size = 24,
@@ -809,7 +829,14 @@ export default function Icon({
   accessibilityLabel,
   ...props
 }) {
-  const icon = icons[name];
+  const iconSet = useIconSet();
+  const phosphorPath =
+    iconSet === ICON_SETS.PHOSPHOR
+      ? PHOSPHOR_REGULAR_PATHS[PHOSPHOR_NAME_BY_ICON[name]]
+      : undefined;
+  const icon = phosphorPath
+    ? { viewBox: "0 0 256 256", content: (fill) => <Path d={phosphorPath} fill={fill} /> }
+    : icons[name];
 
   if (!icon) {
     if (__DEV__) {

@@ -41,7 +41,7 @@ export default function JobTitleCard({ jobTitle, onPress }) {
         style={jobTitleTagStyles.badge}
         textStyle={jobTitleTagStyles.badgeText}
       />
-      <Icon color={colors.palette.grey[500]} name="chevron-right" size={18} />
+      <Icon color={colors.palette.grey[400]} name="chevron-right" size={16} />
     </Pressable>
   );
 }
@@ -63,12 +63,13 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: colors.palette.primary[50],
   },
+  // CARG 07.01: Inter SemiBold 16, como o nome nas linhas do frame.
   name: {
     ...fontVariants.inter.semiBold,
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 23,
     flex: 1,
-    color: colors.text.primary,
+    color: colors.palette.grey[900],
   },
   nameInactive: { color: colors.palette.grey[500] },
 });

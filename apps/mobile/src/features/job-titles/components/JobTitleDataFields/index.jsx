@@ -1,12 +1,16 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Chip from "@/components/ui/Chip";
-import FieldError from "@/components/ui/FieldError";
+import FieldError, { FIELD_ERROR_TONES } from "@/components/ui/FieldError";
 import FormSection from "@/components/ui/FormSection";
 import Icon from "@/components/ui/Icon";
-import InlineNotice from "@/components/ui/InlineNotice";
+import InlineNotice, { NOTICE_APPEARANCES } from "@/components/ui/InlineNotice";
 import OptionSheet, { OPTION_SHEET_APPEARANCES } from "@/components/ui/OptionSheet";
-import TextField, { FIELD_APPEARANCES, fieldStyles } from "@/components/ui/TextField";
+import TextField, {
+  FIELD_APPEARANCES,
+  fieldStyles,
+  frameFieldStyles,
+} from "@/components/ui/TextField";
 import { jobTitleTagStyles } from "@/features/job-titles/job-title-tag-styles";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -27,7 +31,7 @@ function JobTitleRolesField({ options, values, error, onChange }) {
 
   return (
     <View style={styles.rolesField}>
-      <Text style={fieldStyles.label}>{JOB_TITLE_ROLES_LABEL}</Text>
+      <Text style={[fieldStyles.label, frameFieldStyles.label]}>{JOB_TITLE_ROLES_LABEL}</Text>
       <Pressable
         accessibilityHint="Abre a lista de perfis"
         accessibilityLabel={JOB_TITLE_ROLES_LABEL}
@@ -35,11 +39,13 @@ function JobTitleRolesField({ options, values, error, onChange }) {
         accessibilityState={{ expanded: isOpen, invalid: Boolean(error) }}
         accessibilityValue={{ text: summary || ROLES_PLACEHOLDER }}
         onPress={() => setIsOpen(true)}
+        // Uma linha de 42, ou 44 com a borda de erro, que só soma à altura
+        // (CARG 07.14 e 07.19); a área de toque passa de 44 pelo hitSlop.
+        hitSlop={1}
         style={({ pressed }) => [
           fieldStyles.input,
           styles.rolesTrigger,
-          error && fieldStyles.inputError,
-          error && frameStyles.inputError,
+          error && frameFieldStyles.inputError,
           pressed && styles.pressed,
         ]}
       >
@@ -57,9 +63,13 @@ function JobTitleRolesField({ options, values, error, onChange }) {
         ) : (
           <Text style={styles.placeholder}>{ROLES_PLACEHOLDER}</Text>
         )}
-        <Icon color={colors.palette.grey[600]} name="chevron-down" size={16} />
+        <Icon color={colors.palette.grey[500]} name="chevron-down" size={16} />
       </Pressable>
-      {error ? <FieldError message={error} /> : <Text style={fieldStyles.hintText}>{ROLES_HINT}</Text>}
+      {error ? (
+        <FieldError message={error} tone={FIELD_ERROR_TONES.FRAME} />
+      ) : (
+        <Text style={[fieldStyles.hintText, frameFieldStyles.hintText]}>{ROLES_HINT}</Text>
+      )}
 
       {/* CARG 07.15: caixas de seleção num cartão, com "x", subtítulo e a nota
           do Administrador, que não aparece entre as opções. */}
@@ -102,7 +112,9 @@ export default function JobTitleDataFields({
   notice,
   roleOptions,
 }) {
-  const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
+  // O cadastro segue os frames (CARG 07.14 a 07.21); a edição, sem frame,
+  // mantém o visual de edição, só com a descrição da seção em cinza.
+  const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.FRAME;
 
   return (
     <FormSection
@@ -110,15 +122,16 @@ export default function JobTitleDataFields({
       description={
         isEditing ? "Atualize as informações do cargo." : "Nome, perfis e descrição."
       }
+      descriptionStyle={isEditing ? editStyles.description : undefined}
       title="Dados do cargo"
     >
-      {notice ? <InlineNotice message={notice} style={frameStyles.notice} /> : null}
+      {notice ? <InlineNotice appearance={NOTICE_APPEARANCES.FRAME} message={notice} /> : null}
 
       <TextField
         appearance={appearance}
         autoCapitalize="sentences"
         error={errors.name}
-        errorStyle={frameStyles.inputError}
+        errorStyle={isEditing ? editStyles.inputError : undefined}
         hint={
           isEditing ? "O nome é único em todo o SURA." : "O nome não pode ser igual ao de outro cargo."
         }
@@ -140,7 +153,7 @@ export default function JobTitleDataFields({
       <TextField
         appearance={appearance}
         error={errors.description}
-        errorStyle={frameStyles.inputError}
+        errorStyle={isEditing ? editStyles.inputError : undefined}
         hint={isEditing ? "Opcional." : undefined}
         label={isEditing ? "Descrição do cargo" : "Descrição"}
         labelAside={isEditing ? undefined : "Opcional"}
@@ -157,30 +170,32 @@ export default function JobTitleDataFields({
   );
 }
 
-// CARG 07.19: campo com erro com borda de 2 em vermelho-escuro, e o aviso do
-// topo sem borda. Só nos campos de cargo.
-const frameStyles = StyleSheet.create({
+// Edição de cargo (sem frame): o campo com erro com borda de 2 em
+// vermelho-escuro, como já era, e a descrição da seção em cinza.
+const editStyles = StyleSheet.create({
   inputError: {
     paddingHorizontal: 13,
     borderWidth: 2,
     borderColor: colors.wireframe.errorText,
     borderRadius: 10,
   },
-  notice: { borderWidth: 0 },
+  description: { color: colors.palette.grey[500] },
 });
 
 const styles = StyleSheet.create({
   rolesField: { gap: 6 },
+  // CARG 07.14 e 07.16: raio 12, 14 nas laterais e 10 em cima e embaixo; com
+  // chips ou com o texto de ajuda, a linha tem 42.
   rolesTrigger: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     height: undefined,
-    // Com os chips pequenos, o campo fica baixo como no frame (CARG 07.16),
-    // sem perder a área de toque de 44.
-    minHeight: 44,
+    minHeight: 42,
+    paddingVertical: 10,
+    borderRadius: 12,
   },
-  chips: { flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 8, paddingVertical: 10 },
+  chips: { flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 8 },
   placeholder: {
     ...typography.p,
     ...fontVariants.inter.regular,

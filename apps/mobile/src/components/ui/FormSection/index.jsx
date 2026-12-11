@@ -8,8 +8,13 @@ import { colors, fontVariants, typography } from "@/theme";
  * O espaçamento entre os filhos vem do próprio cartão, então os campos entram
  * como irmãos diretos, sem precisar de um agrupador.
  *
- * @param {"default" | "edit"} [appearance] o cadastro tem borda cinza e sombra
- *   (PROP 02.x); a edição, borda bege e sem sombra (PROP 04.x).
+ * @param {"default" | "edit" | "frame"} [appearance] o cadastro tem borda cinza
+ *   e sombra (PROP 02.x); a edição, borda bege e sem sombra (PROP 04.x); os
+ *   frames de cargo, raio 16, sem sombra e descrição cinza (CARG 07.14).
+ * @param {object} [style] estilo próprio do cartão, como o raio dos frames de
+ *   cargo.
+ * @param {object} [descriptionStyle] estilo próprio da descrição; nos frames
+ *   de cargo, ela é cinza (CARG 07.14).
  */
 export default function FormSection({
   title,
@@ -17,12 +22,14 @@ export default function FormSection({
   appearance = FIELD_APPEARANCES.DEFAULT,
   children,
   style,
+  descriptionStyle,
 }) {
   return (
     <View
       style={[
         styles.card,
         appearance === FIELD_APPEARANCES.EDIT ? styles.cardEdit : styles.cardDefault,
+        appearance === FIELD_APPEARANCES.FRAME && styles.cardFrame,
         style,
       ]}
     >
@@ -31,7 +38,15 @@ export default function FormSection({
           {title}
         </Text>
         {description ? (
-          <Text style={styles.description}>{description}</Text>
+          <Text
+            style={[
+              styles.description,
+              appearance === FIELD_APPEARANCES.FRAME && styles.descriptionFrame,
+              descriptionStyle,
+            ]}
+          >
+            {description}
+          </Text>
         ) : null}
       </View>
 
@@ -57,6 +72,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   cardEdit: { borderColor: colors.wireframe.cardBorderWarm },
+  cardFrame: { borderRadius: 16, shadowOpacity: 0, elevation: 0 },
   header: { gap: 4 },
   title: {
     ...typography.h6,
@@ -68,4 +84,5 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     color: colors.palette.grey[800],
   },
+  descriptionFrame: { color: colors.palette.grey[500] },
 });

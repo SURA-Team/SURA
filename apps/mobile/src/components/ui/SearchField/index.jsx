@@ -4,6 +4,14 @@ import Icon from "@/components/ui/Icon";
 import useKeyboardAwareInput from "@/hooks/useKeyboardAwareInput";
 import { colors, fontVariants, typography } from "@/theme";
 
+export const SEARCH_FIELD_APPEARANCES = Object.freeze({
+  DEFAULT: "default",
+  // Busca dos frames de cargo (CARG 07.01, 07.09 e 07.13): raio 12, lupa e
+  // texto de exemplo em #6D717F, texto digitado em #131927 e o "x" de 20 em
+  // #9EA2AE (SPEC-007, D18).
+  FRAME: "frame",
+});
+
 /**
  * Campo de busca: ícone e entrada de texto dentro da mesma moldura.
  *
@@ -16,6 +24,7 @@ import { colors, fontVariants, typography } from "@/theme";
  *   apaga a busca (CHAT 22.04 e 22.05).
  * @param {boolean} [highlightOnFocus] com foco, a moldura fica roxa e mais
  *   grossa, sem o contorno do navegador na web (CARG 07.09 e 07.13).
+ * @param {"default" | "frame"} [appearance] `SEARCH_FIELD_APPEARANCES`.
  */
 export default function SearchField({
   value = "",
@@ -27,10 +36,12 @@ export default function SearchField({
   onFocus,
   onClear,
   highlightOnFocus = false,
+  appearance = SEARCH_FIELD_APPEARANCES.DEFAULT,
   style,
   onBlur,
   ...textInputProps
 }) {
+  const isFrame = appearance === SEARCH_FIELD_APPEARANCES.FRAME;
   const internalRef = useRef(null);
   const effectiveRef = inputRef ?? internalRef;
   const [isFocused, setIsFocused] = useState(false);
@@ -41,9 +52,14 @@ export default function SearchField({
 
   return (
     <View
-      style={[styles.container, highlightOnFocus && isFocused && styles.containerFocused, style]}
+      style={[
+        styles.container,
+        isFrame && frameStyles.container,
+        highlightOnFocus && isFocused && styles.containerFocused,
+        style,
+      ]}
     >
-      <Icon color={colors.icon.subtle} name="search" size={20} />
+      <Icon color={isFrame ? colors.palette.grey[500] : colors.icon.subtle} name="search" size={20} />
       <TextInput
         accessibilityLabel={accessibilityLabel ?? placeholder}
         autoCapitalize="none"
@@ -57,9 +73,13 @@ export default function SearchField({
         onSubmitEditing={() => onSubmit?.(value)}
         ref={effectiveRef}
         placeholder={placeholder}
-        placeholderTextColor={colors.palette.grey[800]}
+        placeholderTextColor={isFrame ? colors.palette.grey[500] : colors.palette.grey[800]}
         returnKeyType="search"
-        style={[styles.input, highlightOnFocus && styles.inputWithoutOutline]}
+        style={[
+          styles.input,
+          isFrame && frameStyles.input,
+          highlightOnFocus && styles.inputWithoutOutline,
+        ]}
         value={value}
         {...textInputProps}
       />
@@ -67,10 +87,14 @@ export default function SearchField({
         <Pressable
           accessibilityLabel="Limpar busca"
           accessibilityRole="button"
-          hitSlop={8}
+          hitSlop={isFrame ? 12 : 8}
           onPress={onClear}
         >
-          <Icon color={colors.icon.subtle} name="close-circle-fill" size={18} />
+          <Icon
+            color={isFrame ? colors.palette.grey[400] : colors.icon.subtle}
+            name="close-circle-fill"
+            size={isFrame ? 20 : 18}
+          />
         </Pressable>
       ) : null}
     </View>
@@ -107,4 +131,10 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
     color: colors.palette.grey[800],
   },
+});
+
+// `SEARCH_FIELD_APPEARANCES.FRAME` (CARG 07.01 e 07.09).
+const frameStyles = StyleSheet.create({
+  container: { borderRadius: 12 },
+  input: { color: colors.palette.grey[900] },
 });

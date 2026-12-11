@@ -187,23 +187,21 @@ function FilterSheet({
         {/* O toque dentro da folha não pode fechar o modal junto com o de fora. */}
         <Pressable
           onPress={() => {}}
-          style={[sheetStyles.sheet, { paddingBottom: Math.max(insets.bottom, 12) + 8 }]}
+          style={[sheetStyles.sheet, { paddingBottom: Math.max(insets.bottom, 24) + 8 }]}
         >
           <View style={sheetStyles.handle} />
-          <View style={sheetStyles.header}>
-            <Text accessibilityRole="header" style={sheetStyles.title}>
-              {title}
-            </Text>
-            <Pressable
-              accessibilityLabel="Fechar"
-              accessibilityRole="button"
-              hitSlop={12}
-              onPress={onClose}
-              style={({ pressed }) => pressed && sheetStyles.pressed}
-            >
-              <Icon color={colors.palette.grey[900]} name="x" size={22} />
-            </Pressable>
-          </View>
+          <Text accessibilityRole="header" style={sheetStyles.title}>
+            {title}
+          </Text>
+          {/* CARG 07.04: "x" de 20 numa área de 44, no canto, na altura do título. */}
+          <Pressable
+            accessibilityLabel="Fechar"
+            accessibilityRole="button"
+            onPress={onClose}
+            style={({ pressed }) => [sheetStyles.close, pressed && sheetStyles.pressed]}
+          >
+            <Icon color={colors.palette.grey[900]} name="x" size={20} />
+          </Pressable>
 
           {leading}
 
@@ -228,7 +226,7 @@ function FilterSheet({
                       ]}
                     >
                       {isSelected ? (
-                        <Icon color={colors.brand.primary} name="check" size={14} />
+                        <Icon color={colors.brand.primary} name="check" size={16} />
                       ) : null}
                       <Text style={[sheetStyles.optionText, isSelected && sheetStyles.optionTextSelected]}>
                         {option.label}
@@ -308,7 +306,7 @@ const sheetStyles = StyleSheet.create({
     alignSelf: "center",
     paddingHorizontal: 16,
     paddingTop: 10,
-    gap: 16,
+    gap: 12,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     backgroundColor: colors.surface.default,
@@ -320,38 +318,42 @@ const sheetStyles = StyleSheet.create({
     alignSelf: "center",
     backgroundColor: colors.palette.grey[300],
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
+  // CARG 07.04: o título fica numa caixa 20 mais estreita de cada lado,
+  // deixando lugar para o "x".
   title: {
     ...fontVariants.inter.bold,
-    flex: 1,
+    alignSelf: "stretch",
+    paddingHorizontal: 20,
     fontSize: 18,
-    lineHeight: 24,
+    lineHeight: 26,
     color: colors.palette.grey[900],
   },
-  field: { gap: 8 },
+  close: {
+    position: "absolute",
+    top: 17,
+    right: 4,
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  field: { alignSelf: "stretch", gap: 6 },
   fieldLabel: {
     ...fontVariants.inter.semiBold,
-    fontSize: 12,
-    lineHeight: 16,
-    letterSpacing: 0.6,
-    color: colors.palette.grey[700],
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[600],
   },
   options: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  // Chips de ~44 de altura; o escolhido fica lavanda, com borda roxa e "✓".
+  // Chips de 45 em pílula; o escolhido fica lavanda, com borda roxa e "✓".
   option: {
-    minHeight: 44,
-    paddingHorizontal: 14,
+    padding: 12,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
     borderWidth: 1,
     borderColor: colors.palette.grey[200],
-    borderRadius: 22,
+    borderRadius: 999,
     backgroundColor: colors.surface.default,
   },
   optionSelected: {
@@ -359,15 +361,21 @@ const sheetStyles = StyleSheet.create({
     backgroundColor: colors.palette.primary[50],
   },
   optionText: {
-    ...fontVariants.inter.regular,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.palette.grey[900],
+    ...fontVariants.inter.medium,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[600],
   },
-  optionTextSelected: { ...fontVariants.inter.medium, color: colors.brand.primary },
+  optionTextSelected: { color: colors.brand.primary },
   apply: { width: "100%", borderRadius: 12 },
   applyText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },
-  clear: { alignSelf: "center", paddingHorizontal: 16, paddingVertical: 10, marginTop: -8 },
+  // "Limpar": botão de texto da largura da folha, com 48 de altura.
+  clear: {
+    alignSelf: "stretch",
+    alignItems: "center",
+    paddingVertical: 14,
+    borderRadius: 12,
+  },
   clearText: {
     ...fontVariants.inter.semiBold,
     fontSize: 16,

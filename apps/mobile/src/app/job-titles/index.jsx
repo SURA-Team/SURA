@@ -10,10 +10,10 @@ import Button, {
 import FilterChips, { FILTER_CHIPS_APPEARANCES } from "@/components/ui/FilterChips";
 import FilterPanel, { FILTER_PANEL_PRESENTATIONS } from "@/components/ui/FilterPanel";
 import Icon from "@/components/ui/Icon";
-import PageHeading from "@/components/ui/PageHeading";
+import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
 import SearchFilterBar, { SEARCH_FILTER_APPEARANCES } from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
-import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
+import StateCard, { STATE_CARD_APPEARANCES, STATE_CARD_TONES } from "@/components/ui/StateCard";
 import JobTitleCard from "@/features/job-titles/components/JobTitleCard";
 import JobTitleOfflineBanner, {
   JOB_TITLE_OFFLINE_MESSAGES,
@@ -47,13 +47,16 @@ import {
   JOB_TITLE_FORM_PERMISSIONS,
   PERMISSIONS,
 } from "@/services/permissions/permissions-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 // Aviso da falha de "Mostrar mais" (CARG 07.11; SPEC-007, D5).
 const LOAD_MORE_FAILED_MESSAGE = "Não foi possível carregar mais itens.";
 // "Nome" e a seta do "Ordenar" ficam baixos como no frame (CARG 07.01); a área
 // de toque continua com mais de 44 de altura.
 const SORT_HIT_SLOP = { top: 12, bottom: 12, left: 4, right: 4 };
+// "Tentar novamente" do aviso tem só a linha do texto (CARG 07.11); a área de
+// toque passa de 44.
+const RETRY_HIT_SLOP = { top: 13, bottom: 13, left: 4, right: 4 };
 
 /** Falha de rede ou tempo esgotado: faixa de sem conexão (SPEC-007, D8). */
 function isOfflineError(error) {
@@ -71,7 +74,7 @@ function isOfflineError(error) {
  * vazio, nenhum resultado, erro de carregamento, sem conexão e sem permissão.
  *
  * Sem conexão (D8; CARG 07.13): com cargos na tela, a falha de rede mostra a
- * faixa de sem conexão, mantém a busca e os cargos e desabilita **Adicionar
+ * faixa de sem conexão, mantém a busca e os cargos e desabilita **Cadastrar
  * cargo** até a carga seguinte dar certo. Sem nenhum cargo carregado, mostra o
  * erro de carregamento (CARG 07.10), até a resposta da UX/UI na DEC-056 q2.
  * Os indicadores e a quantidade de colaboradores do CARG 01 ficam para a
@@ -279,6 +282,7 @@ export default function JobTitlesScreen() {
             label: "Tentar novamente",
             onPress: permissionsFailed ? reloadPermissions : loadList,
           }}
+          appearance={STATE_CARD_APPEARANCES.FRAME}
           description="Verifique sua conexão e tente novamente."
           icon="alert-triangle"
           title="Não foi possível carregar os cargos"
@@ -294,14 +298,17 @@ export default function JobTitlesScreen() {
     if (isEmpty) {
       return (
         <StateCard
+          // CARG 07.08: "Cadastrar cargo" no cartão e na barra fixa.
           action={
             canCreate
-              ? { label: "Adicionar cargo", onPress: () => router.push("/job-titles/new") }
+              ? { label: "Cadastrar cargo", onPress: () => router.push("/job-titles/new") }
               : undefined
           }
+          appearance={STATE_CARD_APPEARANCES.FRAME}
           description="Cadastre o primeiro cargo para usá-lo nos setores e nos convites."
           icon="user"
           title="Nenhum cargo cadastrado ainda"
+          tone={STATE_CARD_TONES.NEUTRAL}
         />
       );
     }
@@ -313,6 +320,7 @@ export default function JobTitlesScreen() {
           <Text style={styles.listTotal}>{formatJobTitleTotal(0)}</Text>
           <StateCard
             action={{ label: "Limpar busca", onPress: handleClearSearch }}
+            appearance={STATE_CARD_APPEARANCES.FRAME}
             description={
               debouncedSearch
                 ? `Não encontramos cargos com "${debouncedSearch}".`
@@ -366,11 +374,12 @@ export default function JobTitlesScreen() {
               accessibilityRole="alert"
               style={styles.loadMoreFailed}
             >
-              <Icon color={colors.status.danger} name="alert-circle" size={18} />
+              <Icon color={colors.frames.error} name="alert-circle" size={20} />
               <View style={styles.loadMoreFailedTexts}>
                 <Text style={styles.loadMoreFailedText}>{LOAD_MORE_FAILED_MESSAGE}</Text>
                 <Button
                   buttonStyle={BUTTON_STYLES.CLEAR}
+                  hitSlop={RETRY_HIT_SLOP}
                   label="Tentar novamente"
                   onPress={handleLoadMore}
                   size={BUTTON_SIZES.SMALL}
@@ -397,6 +406,7 @@ export default function JobTitlesScreen() {
           <JobTitleOfflineBanner message={JOB_TITLE_OFFLINE_MESSAGES.list} onRetry={loadList} />
         ) : null}
         <PageHeading
+          appearance={PAGE_HEADING_APPEARANCES.FRAME}
           subtitle="Todos os cargos da rede. Cada setor escolhe seus cargos em Vínculos."
           title="Cargos"
         />
@@ -405,9 +415,11 @@ export default function JobTitlesScreen() {
           // CARG 01.6: sem a permissão de leitura, nem busca nem filtros.
           <StateCard
             action={{ label: "Voltar ao início", onPress: () => router.replace("/home") }}
+            appearance={STATE_CARD_APPEARANCES.FRAME}
             description="Fale com um administrador para liberar a visualização de cargos."
             icon="lock"
             title="Você não tem acesso a esta área"
+            tone={STATE_CARD_TONES.NEUTRAL}
           />
         ) : (
           <>
@@ -479,7 +491,10 @@ export default function JobTitlesScreen() {
                     onPress={() => setSort(toggleJobTitleSortCriterion)}
                     style={({ pressed }) => [styles.sortButton, pressed && styles.pressed]}
                   >
-                    <Text style={styles.sortText}>{getJobTitleSortCriterionLabel(sort)}</Text>
+                    {/* CARG 07.01 e 07.02: "Ordenar: Nome" ou "Ordenar: Data". */}
+                    <Text style={styles.sortText}>
+                      {`Ordenar: ${getJobTitleSortCriterionLabel(sort)}`}
+                    </Text>
                   </Pressable>
                   <Pressable
                     accessibilityHint="Inverte a direção da ordem"
@@ -514,9 +529,8 @@ export default function JobTitlesScreen() {
             disabled={isOffline}
             // CARG 07.13: indisponível em cinza, como no frame.
             disabledAppearance={BUTTON_DISABLED_APPEARANCES.NEUTRAL}
-            iconLeft="plus"
-            iconSize={20}
-            label="Adicionar cargo"
+            // CARG 07.01: "Cadastrar cargo", sem ícone (SPEC-007, D18).
+            label="Cadastrar cargo"
             onPress={() => router.push("/job-titles/new")}
             size={BUTTON_SIZES.LARGE}
             style={styles.addButton}
@@ -566,8 +580,8 @@ const styles = StyleSheet.create({
   sortButton: { paddingHorizontal: 4, paddingVertical: 4 },
   sortText: {
     ...fontVariants.inter.medium,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 19,
     color: colors.brand.primary,
   },
   pressed: { opacity: 0.7 },
@@ -577,15 +591,17 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
+    // CARG 07.01: sombra 0 -2 8 de 6% para cima.
     shadowColor: "#121A26",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 8,
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 4,
   },
   addButton: { width: "100%", maxWidth: 720, alignSelf: "center", borderRadius: 12 },
-  addButtonText: { ...fontVariants.inter.semiBold, fontSize: 16 },
-  loadMore: { gap: 12 },
+  addButtonText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },
+  // CARG 07.01: 10 entre "Mostrando X de Y cargos" e o botão.
+  loadMore: { gap: 10 },
   sectionTitle: {
     ...fontVariants.inter.bold,
     fontSize: 16,
@@ -593,25 +609,27 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[900],
     marginBottom: -4,
   },
-  // CARG 07.11: caixa de erro com o ícone, o texto e "Tentar novamente" dentro.
+  // CARG 07.11: caixa rosada de raio 12 com o ícone de 20, o texto e
+  // "Tentar novamente" embaixo.
   loadMoreFailed: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 10,
-    backgroundColor: colors.status.dangerBackground,
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: colors.frames.errorSurface,
   },
-  loadMoreFailedTexts: { flex: 1, gap: 2 },
+  loadMoreFailedTexts: { flex: 1, alignItems: "flex-start", gap: 4 },
   loadMoreFailedText: {
-    ...fontVariants.inter.regular,
+    ...fontVariants.inter.medium,
     fontSize: 13,
-    lineHeight: 18,
-    color: colors.wireframe.errorText,
+    lineHeight: 19,
+    color: colors.frames.error,
   },
   loadMoreRetry: {
     alignSelf: "flex-start",
+    height: undefined,
     minHeight: 0,
     paddingHorizontal: 0,
     paddingVertical: 0,
@@ -619,25 +637,28 @@ const styles = StyleSheet.create({
   loadMoreRetryText: {
     ...fontVariants.inter.semiBold,
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 19,
     color: colors.brand.primary,
   },
+  // "Mostrando X de Y cargos" em cinza, como os outros textos de apoio.
   loadedSummary: {
-    ...typography.body,
     ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
     textAlign: "center",
-    color: colors.palette.grey[600],
+    color: colors.palette.grey[500],
   },
-  // CARG 07.01 e 07.11: contorno roxo sobre fundo branco.
+  // CARG 07.01 e 07.11: só o contorno roxo, com o fundo da tela aparecendo.
   loadMoreButton: {
-    borderRadius: 10,
-    borderWidth: 1.25,
+    borderRadius: 12,
+    borderWidth: 1.5,
     borderColor: colors.brand.primary,
-    backgroundColor: colors.surface.default,
+    backgroundColor: "transparent",
   },
   loadMoreButtonText: {
     ...fontVariants.inter.semiBold,
-    fontSize: 14,
+    fontSize: 16,
+    lineHeight: 20,
     color: colors.brand.primary,
   },
 });

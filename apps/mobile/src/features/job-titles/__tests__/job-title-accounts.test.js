@@ -90,7 +90,7 @@ describe("contas antigas: sessão sem papéis (gravada antes de User.Roles)", ()
     await render(JobTitlesScreen, { user: OLD_SESSION });
 
     expect(texts()).toContain(NO_ACCESS);
-    expect(texts()).not.toContain("Adicionar cargo");
+    expect(texts()).not.toContain("Cadastrar cargo");
   });
 
   it("o detalhe mostra o acesso negado, sem card de perfis nem ações", async () => {
@@ -113,11 +113,11 @@ describe.each([
   ["admin", ["admin"]],
   ["RH", ["hr"]],
 ])("contas antigas por papel, sem escopo: %s", (_, roles) => {
-  it("a lista abre com Adicionar cargo", async () => {
+  it("a lista abre com Cadastrar cargo", async () => {
     await render(JobTitlesScreen, { user: { roles } });
 
     expect(texts()).toContain("Concierge");
-    expect(texts()).toContain("Adicionar cargo");
+    expect(texts()).toContain("Cadastrar cargo");
   });
 
   it("o detalhe tem o card de perfis, o card de ações e Editar cargo", async () => {
@@ -187,7 +187,7 @@ describe("contas novas: concessões com escopo (SPEC-020)", () => {
 
     await render(JobTitlesScreen, { user: SESSION });
     expect(texts()).toContain("Concierge");
-    expect(texts()).toContain("Adicionar cargo");
+    expect(texts()).toContain("Cadastrar cargo");
     act(() => renderer.unmount());
 
     await render(JobTitleDetailsScreen, { user: SESSION, params: { id: "job-title-concierge" } });

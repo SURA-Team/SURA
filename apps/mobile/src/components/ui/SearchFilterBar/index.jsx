@@ -3,12 +3,13 @@ import Button, {
   BUTTON_SIZES,
   BUTTON_STYLES,
 } from "@/components/ui/Button";
-import SearchField from "@/components/ui/SearchField";
+import SearchField, { SEARCH_FIELD_APPEARANCES } from "@/components/ui/SearchField";
 import { colors, fontVariants, typography } from "@/theme";
 
 // Aparência do botão "Filtros": `OUTLINE` (padrão) tem contorno roxo e fica
 // preenchido com o painel aberto; `PILL` é a pílula cinza dos frames de cargo,
-// preenchida de roxo só com filtro aplicado (CARG 07.01, 07.04 e 07.05).
+// preenchida de roxo só com filtro aplicado (CARG 07.01, 07.04 e 07.05). Na
+// `PILL`, a busca também segue o frame: raio 12 e texto de exemplo cinza.
 export const SEARCH_FILTER_APPEARANCES = Object.freeze({
   OUTLINE: "outline",
   PILL: "pill",
@@ -44,12 +45,13 @@ export default function SearchFilterBar({
   const isFilled = isPill ? filterActive : filtersVisible;
 
   return (
-    <View style={[styles.container, style]}>
+    <View style={[styles.container, isPill && styles.containerPill, style]}>
       <SearchField
         highlightOnFocus={highlightOnFocus}
         onChangeText={onChangeText}
         onClear={onClear}
         onSubmit={onSubmit}
+        appearance={isPill ? SEARCH_FIELD_APPEARANCES.FRAME : SEARCH_FIELD_APPEARANCES.DEFAULT}
         placeholder={placeholder}
         value={value}
       />
@@ -65,6 +67,8 @@ export default function SearchFilterBar({
         iconSize={isPill ? 16 : 17}
         label={filterLabel}
         onPress={onFilterPress}
+        // A pílula do frame tem 43 (41 cheia); a área de toque passa de 44.
+        hitSlop={isPill ? 2 : undefined}
         size={BUTTON_SIZES.LARGE}
         style={
           isPill
@@ -100,25 +104,30 @@ const styles = StyleSheet.create({
     ...typography.p,
     ...fontVariants.inter.semiBold,
   },
-  // Pílula de ~44 de altura que cresce com o texto ("Filtros (1)").
+  // CARG 07.01: 8 entre a busca e a pílula.
+  containerPill: { gap: 8 },
+  // Pílula que cresce com o texto ("Filtros (1)"): 11 em cima e embaixo, 12
+  // nas laterais; 43 com a borda cinza e 41 cheia, sem borda (CARG 07.01 e
+  // 07.05).
   pillButton: {
     width: "auto",
-    height: 44,
-    minHeight: 44,
+    height: undefined,
+    minHeight: 0,
     flexShrink: 0,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
     gap: 6,
     borderWidth: 1,
-    borderRadius: 22,
+    borderRadius: 999,
   },
   pillButtonIdle: {
     borderColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
   },
   pillButtonFilled: {
-    borderColor: colors.brand.primary,
+    borderWidth: 0,
     backgroundColor: colors.brand.primary,
   },
-  pillButtonText: { ...fontVariants.inter.medium, fontSize: 14, lineHeight: 20 },
-  pillButtonTextIdle: { color: colors.palette.grey[700] },
+  pillButtonText: { ...fontVariants.inter.medium, fontSize: 13, lineHeight: 19 },
+  pillButtonTextIdle: { color: colors.palette.grey[600] },
 });

@@ -6,16 +6,17 @@ import AppModal from "@/components/ui/AppModal";
 import Card, { CARD_VARIANTS } from "@/components/ui/Card";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
-import PageHeading from "@/components/ui/PageHeading";
+import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeading";
 import SectionSelect from "@/components/ui/SectionSelect";
 import SkeletonList from "@/components/ui/SkeletonList";
-import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
+import StateCard, { STATE_CARD_APPEARANCES, STATE_CARD_TONES } from "@/components/ui/StateCard";
 import JobTitleDataFields from "@/features/job-titles/components/JobTitleDataFields";
 import {
   jobTitleDiscardChangesDialog,
   jobTitleForbiddenDialog,
 } from "@/features/job-titles/job-title-dialogs";
 import {
+  formatJobTitleFormNotice,
   hasJobTitleChanges,
   readJobTitleSubmitError,
   toJobTitleFormValues,
@@ -23,7 +24,6 @@ import {
   validateJobTitleForm,
 } from "@/features/job-titles/job-title-form-model";
 import { getJobTitleStatusPresentation } from "@/features/job-titles/job-title-presentation";
-import { getFormErrorNotice } from "@/features/properties/property-form-model";
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { getJobTitle, updateJobTitle } from "@/services/job-titles/job-titles-service";
@@ -186,9 +186,11 @@ export default function EditJobTitleScreen() {
       return (
         <StateCard
           action={{ label: "Voltar à lista", onPress: () => router.dismissTo("/job-titles") }}
+          appearance={STATE_CARD_APPEARANCES.FRAME}
           description="Não encontramos este registro. Volte à lista e tente de novo."
-          icon="sector"
+          icon="search"
           title="Cargo não encontrado"
+          tone={STATE_CARD_TONES.NEUTRAL}
         />
       );
     }
@@ -197,6 +199,7 @@ export default function EditJobTitleScreen() {
       return (
         <StateCard
           action={{ label: "Tentar novamente", onPress: retryLoad }}
+          appearance={STATE_CARD_APPEARANCES.FRAME}
           description="Verifique sua conexão e tente novamente."
           icon="alert-circle"
           title="Não foi possível carregar o cargo"
@@ -208,9 +211,11 @@ export default function EditJobTitleScreen() {
     return (
       <StateCard
         action={{ label: "Voltar ao cargo", onPress: leaveForm }}
+        appearance={STATE_CARD_APPEARANCES.FRAME}
         description="Seu perfil não permite editar cargos. Fale com o administrador do SURA."
         icon="lock"
         title="Sem permissão para esta ação"
+        tone={STATE_CARD_TONES.NEUTRAL}
       />
     );
   }
@@ -225,6 +230,7 @@ export default function EditJobTitleScreen() {
         showsVerticalScrollIndicator={false}
       >
         <PageHeading
+          appearance={PAGE_HEADING_APPEARANCES.FRAME}
           backAccessibilityLabel="Voltar para o cargo"
           backIconColor={colors.brand.deep}
           onBack={handleCancel}
@@ -263,7 +269,7 @@ export default function EditJobTitleScreen() {
             <JobTitleDataFields
               errors={errors}
               isEditing
-              notice={getFormErrorNotice(errors)}
+              notice={formatJobTitleFormNotice(errors)}
               onChange={updateValue}
               values={values}
             />
@@ -326,7 +332,9 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    // 11 acima do "Voltar", que tem a própria linha de 44, como nas outras
+    // telas de cargo (CARG 07.14 e 07.27).
+    paddingTop: 11,
     gap: 16,
   },
   summary: { gap: 6 },
@@ -335,10 +343,11 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.semiBold,
     color: colors.wireframe.heading,
   },
+  // Textos de apoio em cinza, como nas telas de cargo com frame.
   summaryMeta: {
     ...typography.small,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
+    color: colors.palette.grey[500],
   },
   actionBar: {
     backgroundColor: colors.surface.default,
@@ -355,13 +364,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 16,
   },
-  actionButton: { borderRadius: 8 },
+  // Raio 12 e texto de 16, como os botões dos frames de cargo.
+  actionButton: { borderRadius: 12 },
   submitButton: { flex: 1 },
-  actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+  actionText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },
   dimmed: { opacity: 0.5 },
   footnote: {
     ...typography.small,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
+    color: colors.palette.grey[500],
   },
 });

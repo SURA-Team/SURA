@@ -96,25 +96,25 @@ export default function OptionSheet({
           style={[
             styles.sheet,
             isChecklist && styles.sheetChecklist,
-            { paddingBottom: Math.max(insets.bottom, 12) + (isChecklist ? 8 : 0) },
+            { paddingBottom: isChecklist ? Math.max(insets.bottom, 24) + 8 : Math.max(insets.bottom, 12) },
           ]}
         >
-          <View style={styles.handle} />
+          <View style={[styles.handle, isChecklist && styles.handleChecklist]} />
           {isChecklist ? (
-            <View style={styles.header}>
+            <>
               <Text accessibilityRole="header" style={[styles.title, styles.titleChecklist]}>
                 {title}
               </Text>
+              {/* CARG 07.15: "x" de 20 numa área de 44, no canto, na altura do título. */}
               <Pressable
                 accessibilityLabel="Fechar"
                 accessibilityRole="button"
-                hitSlop={12}
                 onPress={onClose}
-                style={({ pressed }) => pressed && styles.pressed}
+                style={({ pressed }) => [styles.close, pressed && styles.pressed]}
               >
-                <Icon color={colors.palette.grey[900]} name="x" size={22} />
+                <Icon color={colors.palette.grey[900]} name="x" size={20} />
               </Pressable>
-            </View>
+            </>
           ) : (
             <Text style={styles.title}>{title}</Text>
           )}
@@ -162,7 +162,7 @@ export default function OptionSheet({
                     </View>
                     <View style={[styles.checkbox, isSelected && styles.checkboxChecked]}>
                       {isSelected ? (
-                        <Icon color={colors.text.onBrand} name="check" size={14} />
+                        <Icon color={colors.text.onBrand} name="check" size={16} />
                       ) : null}
                     </View>
                   </Pressable>
@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.72 },
   confirm: { marginTop: 8, borderRadius: 8 },
-  // CARG 07.15.
+  // CARG 07.15: 12 entre o puxador, o título, o campo, a nota e o botão.
   sheetChecklist: {
     width: "100%",
     maxWidth: 720,
@@ -280,32 +280,42 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
+  handleChecklist: { backgroundColor: colors.palette.grey[300] },
+  // O título fica numa caixa 20 mais estreita de cada lado, deixando lugar
+  // para o "x".
+  titleChecklist: {
     marginBottom: 12,
+    paddingHorizontal: 20,
+    fontSize: 18,
+    lineHeight: 26,
   },
-  titleChecklist: { flex: 1, marginBottom: 0, fontSize: 18, lineHeight: 24 },
+  close: {
+    position: "absolute",
+    top: 17,
+    right: 4,
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   subtitle: {
     ...fontVariants.inter.semiBold,
-    fontSize: 12,
-    lineHeight: 16,
-    letterSpacing: 0.6,
-    marginBottom: 8,
-    color: colors.palette.grey[700],
+    fontSize: 13,
+    lineHeight: 19,
+    marginBottom: 6,
+    color: colors.palette.grey[600],
   },
   checklistScroll: { flexGrow: 0 },
   checklist: {
     paddingHorizontal: 16,
+    paddingVertical: 4,
     borderWidth: 1,
     borderColor: colors.palette.grey[200],
-    borderRadius: 12,
+    borderRadius: 16,
   },
+  // Linha de 47: 12 em cima e embaixo do texto de 16.
   checkRow: {
-    minHeight: 48,
-    paddingVertical: 10,
+    paddingVertical: 12,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
@@ -313,17 +323,17 @@ const styles = StyleSheet.create({
   checkRowDivided: { borderTopWidth: 1, borderTopColor: colors.palette.grey[200] },
   checkText: {
     ...fontVariants.inter.regular,
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 23,
     color: colors.palette.grey[900],
   },
-  checkTextSelected: { ...fontVariants.inter.bold },
+  checkTextSelected: { ...fontVariants.inter.semiBold },
   checkbox: {
     width: 22,
     height: 22,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: colors.palette.grey[400],
     borderRadius: 6,
     backgroundColor: colors.surface.default,
@@ -332,10 +342,10 @@ const styles = StyleSheet.create({
   note: {
     ...fontVariants.inter.regular,
     fontSize: 13,
-    lineHeight: 18,
-    marginTop: 8,
+    lineHeight: 19,
+    marginTop: 12,
     color: colors.palette.grey[500],
   },
-  confirmChecklist: { marginTop: 16, borderRadius: 12 },
+  confirmChecklist: { marginTop: 12, borderRadius: 12 },
   confirmChecklistText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },
 });

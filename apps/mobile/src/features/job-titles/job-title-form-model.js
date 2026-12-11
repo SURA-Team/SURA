@@ -11,12 +11,30 @@
 
 import { ApiRequestError } from "@/services/http/errors";
 
+// Textos dos erros de campo como no CARG 07.19 e 07.21 (conferência com o
+// Figma de 2026-12-11; SPEC-007, D18). O nome vale também para a edição, que
+// não tem frame: é o mesmo campo.
 export const JOB_TITLE_FIELD_MESSAGES = Object.freeze({
-  required: "Campo obrigatório.",
+  required: "Informe o nome do cargo.",
   nameTaken: "Já existe um cargo com este nome no SURA.",
-  // Seleção obrigatória vazia, seção 3.4 das Mensagens (CARG 07.19; SPEC-007, D9).
-  rolesRequired: "Selecione uma opção válida.",
+  rolesRequired: "Escolha pelo menos um perfil.",
 });
+
+/**
+ * Aviso do topo do cartão "Dados do cargo" (CARG 07.19): só para campos que a
+ * pessoa precisa preencher. O nome já usado (CARG 07.21) mostra só o erro do
+ * campo, sem o aviso.
+ */
+export function formatJobTitleFormNotice(errors) {
+  const fields = Object.keys(errors).filter(
+    (field) => errors[field] !== JOB_TITLE_FIELD_MESSAGES.nameTaken,
+  );
+
+  if (fields.length === 0) return null;
+  return fields.length === 1
+    ? "Preencha o campo destacado para continuar."
+    : "Preencha os campos destacados para continuar.";
+}
 
 export const INITIAL_JOB_TITLE_FORM_VALUES = Object.freeze({
   name: "",

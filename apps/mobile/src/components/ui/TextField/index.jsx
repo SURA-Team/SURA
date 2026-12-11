@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
-import FieldError from "@/components/ui/FieldError";
+import FieldError, { FIELD_ERROR_TONES } from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
 import useKeyboardAwareInput from "@/hooks/useKeyboardAwareInput";
 import { colors, fontVariants, typography } from "@/theme";
@@ -10,6 +10,10 @@ export const FIELD_APPEARANCES = Object.freeze({
   DEFAULT: "default",
   // Edição: campo já preenchido, com a borda mais escura (PROP 04.x).
   EDIT: "edit",
+  // Frames da página SPEC 007 — CARGOS (CARG 07.14 a 07.21): rótulo cinza de
+  // 13, campo de raio 12 com texto de 16, ajuda de 13 e erro em #B3261E. Só
+  // nas telas de cargo (SPEC-007, D18).
+  FRAME: "frame",
 });
 
 /**
@@ -29,7 +33,7 @@ export const FIELD_APPEARANCES = Object.freeze({
  *   de digitação (e-mail com convite pendente, por exemplo).
  * @param {string} [hint] texto de apoio, exibido só quando não há erro.
  * @param {boolean} [locked] valor só para leitura, com cadeado (PROP 04.1).
- * @param {"default" | "edit"} [appearance] `FIELD_APPEARANCES`.
+ * @param {"default" | "edit" | "frame"} [appearance] `FIELD_APPEARANCES`.
  * @param {object} [errorStyle] estilo do campo com erro, por cima do padrão,
  *   como a borda mais grossa e escura dos frames de cargo (CARG 07.19).
  * @param {string} [labelAside] texto curto à direita do rótulo, como "Opcional"
@@ -57,16 +61,20 @@ export default function TextField({
   const internalRef = useRef(null);
   const effectiveRef = inputRef ?? internalRef;
   const handleFocus = useKeyboardAwareInput(effectiveRef, onFocus);
+  const isFrame = appearance === FIELD_APPEARANCES.FRAME;
+  const labelStyle = [styles.label, isFrame && frameFieldStyles.label];
 
   return (
     <View style={[styles.container, style]}>
       {labelAside ? (
         <View style={styles.labelRow}>
-          <Text style={[styles.label, styles.labelFlex]}>{label}</Text>
-          <Text style={styles.labelAside}>{labelAside}</Text>
+          <Text style={[labelStyle, styles.labelFlex]}>{label}</Text>
+          <Text style={[styles.labelAside, isFrame && frameFieldStyles.hintText]}>
+            {labelAside}
+          </Text>
         </View>
       ) : (
-        <Text style={styles.label}>{label}</Text>
+        <Text style={labelStyle}>{label}</Text>
       )}
 
       {locked ? (
@@ -94,9 +102,14 @@ export default function TextField({
             styles.input,
             styles.inputText,
             appearance === FIELD_APPEARANCES.EDIT && styles.inputEdit,
+            isFrame && frameFieldStyles.input,
+            isFrame && frameFieldStyles.inputText,
             multiline && styles.inputMultiline,
+            isFrame && multiline && frameFieldStyles.inputMultiline,
             error && styles.inputError,
             error && errorTone === "warning" && styles.inputWarning,
+            isFrame && error && errorTone !== "warning" && frameFieldStyles.inputError,
+            isFrame && error && errorTone !== "warning" && !multiline && frameFieldStyles.inputErrorSingleLine,
             error && errorStyle,
           ]}
           value={value}
@@ -105,9 +118,12 @@ export default function TextField({
       )}
 
       {error ? (
-        <FieldError message={error} tone={errorTone} />
+        <FieldError
+          message={error}
+          tone={isFrame && errorTone !== "warning" ? FIELD_ERROR_TONES.FRAME : errorTone}
+        />
       ) : hint ? (
-        <Text style={styles.hintText}>{hint}</Text>
+        <Text style={[styles.hintText, isFrame && frameFieldStyles.hintText]}>{hint}</Text>
       ) : null}
     </View>
   );
@@ -147,6 +163,39 @@ export const fieldStyles = StyleSheet.create({
     ...fontVariants.inter.regular,
     fontSize: 12,
     lineHeight: 16,
+    color: colors.palette.grey[500],
+  },
+});
+
+// `FIELD_APPEARANCES.FRAME` (CARG 07.14 a 07.21). Exportado para os campos
+// montados à parte, como a escolha de perfis do cadastro de cargo.
+export const frameFieldStyles = StyleSheet.create({
+  label: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    lineHeight: 19,
+    letterSpacing: 0,
+    textTransform: "uppercase",
+    color: colors.palette.grey[600],
+  },
+  // Entrada de 51: 13 em cima e embaixo, texto de 16 e a borda.
+  input: { height: 51, paddingHorizontal: 14, borderRadius: 12 },
+  inputText: { fontSize: 16, color: colors.palette.grey[900] },
+  inputMultiline: {
+    height: undefined,
+    minHeight: 74,
+    paddingTop: 13,
+    paddingBottom: 13,
+    lineHeight: 23,
+  },
+  // Com erro, a borda passa a 2 e soma 2 à altura (51 → 53), sem mexer no
+  // recuo do texto (CARG 07.19).
+  inputError: { borderWidth: 2, borderColor: colors.frames.error },
+  inputErrorSingleLine: { height: 53 },
+  hintText: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
     color: colors.palette.grey[500],
   },
 });

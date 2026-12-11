@@ -293,12 +293,12 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
       expect(texts()).toContain("Sem internet. Sua busca continua aqui.");
       expect(renderer.root.findByType(SearchFilterBar).props.value).toBe("recep");
       expect(cardNames()).toEqual(before);
-      expect(button("Adicionar cargo").props.disabled).toBe(true);
+      expect(button("Cadastrar cargo").props.disabled).toBe(true);
 
       await press("Tentar novamente");
       expect(cardNames()).toEqual(["Gerente de Recepção", "Recepcionista"]);
       expect(hasText("Sem internet. Sua busca continua aqui.")).toBe(false);
-      expect(button("Adicionar cargo").props.disabled).toBeFalsy();
+      expect(button("Cadastrar cargo").props.disabled).toBeFalsy();
     },
   );
 
@@ -338,9 +338,9 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
       .forEach((fn) => expect(fn).not.toHaveBeenCalled());
   });
 
-  it("Adicionar cargo na barra fixa só com as permissões do formulário", async () => {
+  it("Cadastrar cargo na barra fixa só com as permissões do formulário", async () => {
     await render();
-    await press("Adicionar cargo");
+    await press("Cadastrar cargo");
     expect(router.push).toHaveBeenCalledWith("/job-titles/new");
 
     act(() => renderer.unmount());
@@ -355,13 +355,13 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
     try {
       await render();
       expect(cardNames()).toHaveLength(10);
-      expect(button("Adicionar cargo")).toBeUndefined();
+      expect(button("Cadastrar cargo")).toBeUndefined();
     } finally {
       useUserPermissionsState.mockImplementation(actual);
     }
   });
 
-  it("no estado vazio, Adicionar cargo fica dentro do cartão e na barra fixa (CARG 07.08; DEC-096 q1)", async () => {
+  it("no estado vazio, Cadastrar cargo fica dentro do cartão e na barra fixa (CARG 07.08; DEC-096 q1)", async () => {
     jobTitlesService.listJobTitles.mockResolvedValueOnce({
       items: [],
       pagination: { page: 1, pageSize: 10, totalItems: 0, totalPages: 0 },
@@ -370,7 +370,7 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
 
     expect(texts()).toContain("Nenhum cargo cadastrado ainda");
     expect(
-      renderer.root.findAll((node) => node.props.label === "Adicionar cargo" && node.props.onPress),
+      renderer.root.findAll((node) => node.props.label === "Cadastrar cargo" && node.props.onPress),
     ).toHaveLength(2);
   });
 
@@ -412,7 +412,7 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
     await render();
 
     expect(texts()).toContain(`${TOTAL} cargos`);
-    expect(texts()).toContain("Nome");
+    expect(texts()).toContain("Ordenar: Nome");
     expect(pressable("Ordem crescente")).toBeDefined();
   });
 
@@ -435,7 +435,7 @@ describe("lista de cargos (SPEC-007, história 1)", () => {
     expect(lastQuery()).toEqual(
       expect.objectContaining({ sortBy: "createdAt", sortOrder: "asc", page: 1 }),
     );
-    expect(texts()).toContain("Data");
+    expect(texts()).toContain("Ordenar: Data");
 
     await tap("Ordenar por Data");
     expect(lastQuery()).toEqual(expect.objectContaining({ sortBy: "name" }));

@@ -83,7 +83,14 @@ function StepperBars({ steps, currentStep, furthestStep, onStepPress, style }) {
             style={({ pressed }) => [styles.barStep, pressed && styles.nodePressed]}
           >
             <View style={[styles.bar, index <= currentStep && styles.barFilled]} />
-            <Text numberOfLines={1} style={[styles.barLabel, isCurrent && styles.barLabelCurrent]}>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.barLabel,
+                index < currentStep && styles.barLabelDone,
+                isCurrent && styles.barLabelCurrent,
+              ]}
+            >
               {step.label}
             </Text>
           </Pressable>
@@ -306,18 +313,21 @@ const styles = StyleSheet.create({
   labelCurrent: { ...fontVariants.inter.bold },
   labelPending: { ...fontVariants.inter.medium },
   bars: { flexDirection: "row", gap: 8 },
-  barStep: { flex: 1, gap: 10 },
+  // CARG 07.14 e 07.17: barras de 5 com raio 3 e o nome 8 abaixo; a etapa
+  // seguinte em #6D717F, a concluída em #4D5461 e a atual em roxo.
+  barStep: { flex: 1, gap: 8 },
   bar: {
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.palette.grey[200],
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: colors.frames.stepTrack,
   },
   barFilled: { backgroundColor: colors.brand.primary },
   barLabel: {
-    ...fontVariants.inter.regular,
+    ...fontVariants.inter.medium,
     fontSize: 13,
     lineHeight: 18,
-    color: colors.palette.grey[600],
+    color: colors.palette.grey[500],
   },
+  barLabelDone: { color: colors.palette.grey[600] },
   barLabelCurrent: { ...fontVariants.inter.semiBold, color: colors.brand.primary },
 });
