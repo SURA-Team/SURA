@@ -3,8 +3,13 @@ const {
   changesDialog,
   conflictDialog,
   discardChangesDialog,
+  forbiddenDialog,
+  INACTIVATION_CONFLICT_DIALOG,
   inactivationBlockedDialog,
   inactivationConfirmDialog,
+  inactivationUnavailableDialog,
+  inactivatedDialog,
+  propertyEditConflictDialog,
   propertyEditDiscardChangesDialog,
   removePhotoDialog,
 } = require("../property-dialogs");
@@ -41,22 +46,23 @@ describe("conflito de edição", () => {
   });
 });
 
-// SPEC-005, história 3; seção 4.4 das Mensagens de Estrutura Organizacional.
+// SPEC-005, história 3; frames PROP 05.20 a 05.28.
 describe("inativação", () => {
-  it("pede a confirmação do PROP 03.1 com o texto do frame (cenário 4; DEC-049, q1)", () => {
+  it("pede a confirmação do PROP 05.20, com \"Inativando…\" no envio (cenário 4; PROP 05.22)", () => {
     const onConfirm = jest.fn();
     const dialog = inactivationConfirmDialog("Hotel Praia Grande", onConfirm, {
       collaboratorsCount: 0,
     });
 
     expect(dialog.title).toBe("Inativar Hotel Praia Grande?");
-    expect(dialog.description).toBe("Ela deixa de aparecer nas listas e não recebe novos vínculos.");
+    expect(dialog.description).toBe("Ela sai das listas e não recebe novas pessoas nem setores.");
     expect(dialog.impacts).toEqual([
-      "Nenhum colaborador ativo vinculado",
+      "Nenhum colaborador ativo nela",
       "Histórico mantido · dá para reativar depois",
     ]);
     expect(dialog.primaryAction).toMatchObject({
-      label: "Sim, inativar",
+      label: "Sim, inativar propriedade",
+      loadingLabel: "Inativando…",
       onPress: onConfirm,
       closeOnPress: false,
     });
@@ -72,47 +78,72 @@ describe("inativação", () => {
     },
   );
 
-  it("o bloqueio oferece \"Ver colaboradores\" e \"Entendi\" (cenário 5; DOC-066, a13)", () => {
+  it("o bloqueio oferece \"Ver colaboradores\" e \"Entendi\" (cenário 5; PROP 05.23; DOC-066, a13)", () => {
     const onShowCollaborators = jest.fn();
-    const dialog = inactivationBlockedDialog("Descrição", { onShowCollaborators });
+    const dialog = inactivationBlockedDialog(
+      { description: "Descrição", impacts: ["Item"] },
+      { onShowCollaborators },
+    );
 
     expect(dialog.title).toBe("Não é possível inativar");
     expect(dialog.description).toBe("Descrição");
+    expect(dialog.impacts).toEqual(["Item"]);
     expect(dialog.primaryAction).toMatchObject({
       label: "Ver colaboradores",
       onPress: onShowCollaborators,
     });
     expect(dialog.secondaryAction.label).toBe("Entendi");
   });
+
+  it("a conclusão do PROP 05.24 não traz o número de convites (cenário 6; DEC-061 q1)", () => {
+    expect(inactivatedDialog("Hotel Praia Grande").description).toBe(
+      "Hotel Praia Grande foi inativada e não aparece mais nas listas de propriedades ativas.",
+    );
+  });
+
+  it("o conflito da inativação é o PROP 05.26 (cenário 8)", () => {
+    expect(INACTIVATION_CONFLICT_DIALOG).toMatchObject({
+      title: "A propriedade mudou",
+      description:
+        "Outra pessoa alterou esta propriedade depois que você abriu a tela. Nada foi inativado.",
+      primaryAction: { label: "Carregar a versão mais nova" },
+      secondaryAction: { label: "Cancelar" },
+    });
+  });
+
+  it("sem resposta do serviço, o PROP 05.28 oferece tentar de novo (cenário 8)", () => {
+    const onRetry = jest.fn();
+    expect(inactivationUnavailableDialog(onRetry)).toMatchObject({
+      title: "Não foi possível inativar agora",
+      description:
+        "O sistema não respondeu. Nada foi alterado. Tente novamente em alguns instantes.",
+      primaryAction: { label: "Tentar novamente", onPress: onRetry, closeOnPress: false },
+      secondaryAction: { label: "Cancelar" },
+    });
+  });
+
+  it("sem permissão, o PROP 05.27 (cenário 7)", () => {
+    expect(forbiddenDialog("inativar")).toMatchObject({
+      title: "Sem permissão para esta ação",
+      description:
+        "Você não tem permissão para inativar propriedades. Fale com o administrador do SURA.",
+      primaryAction: { label: "Entendi" },
+    });
+  });
 });
 
-// SPEC-005, história 4, cenário 9; seção 2 das regras do aplicativo (D10).
-describe("\"Ver alterações\" com as duas escolhas", () => {
-  it("lista o valor anterior e o novo e oferece revisar e descartar", () => {
-    const onReview = jest.fn();
-    const onDiscard = jest.fn();
-    const dialog = changesDialog(
-      [
-        { field: "phone", label: "Telefone", before: "(41) 99999-0001", after: "(41) 98888-0002" },
-        { field: "photoFileId", label: "Foto", summary: "Foto alterada" },
-      ],
-      { onReview, onDiscard },
-    );
+// SPEC-005, história 4, cenário 5; PROP 05.39.
+describe("conflito da edição da propriedade", () => {
+  it("\"Ver alterações\" e \"Carregar a versão mais nova\"", () => {
+    const onShowChanges = jest.fn();
+    const dialog = propertyEditConflictDialog({ onShowChanges });
 
-    expect(dialog.title).toBe("Ver alterações");
+    expect(dialog.title).toBe("Outra pessoa salvou antes de você");
     expect(dialog.description).toBe(
-      "Campos alterados pela outra pessoa:\n" +
-        "Telefone: (41) 99999-0001 → (41) 98888-0002\n" +
-        "Foto alterada",
+      "Outra pessoa mudou esta propriedade enquanto você editava. Suas mudanças ainda não foram salvas.",
     );
-    expect(dialog.primaryAction).toMatchObject({
-      label: "Revisar sobre a versão atual",
-      onPress: onReview,
-    });
-    expect(dialog.secondaryAction).toMatchObject({
-      label: "Descartar minhas alterações",
-      onPress: onDiscard,
-    });
+    expect(dialog.primaryAction).toMatchObject({ label: "Ver alterações", onPress: onShowChanges });
+    expect(dialog.secondaryAction.label).toBe("Carregar a versão mais nova");
   });
 });
 

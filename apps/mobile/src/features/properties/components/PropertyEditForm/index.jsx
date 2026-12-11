@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Keyboard, StyleSheet, Text, View } from "react-native";
+import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import SectionSelect from "@/components/ui/SectionSelect";
@@ -44,7 +45,10 @@ function findSection(key) {
 }
 
 /**
- * Edição de uma propriedade, uma seção por vez.
+ * Edição de uma propriedade, uma seção por vez (PROP 05.29 a 05.48), com o
+ * seletor "O que editar" (DEC-062 q2) e a barra de ações fixa no rodapé, com
+ * "Salvando…" durante o envio (PROP 13.15 a 13.17; DEC-082 q2; SPEC-005,
+ * FR-027).
  *
  * Em vez de percorrer as quatro etapas do cadastro até o fim, o usuário escolhe
  * a seção que quer mudar e a salva ali mesmo. Só a seção aberta pode ter
@@ -57,8 +61,10 @@ function findSection(key) {
  * @param {(values: object) => Promise<void>} onSubmit recebe a propriedade
  *   inteira, com só a seção aberta alterada. Rejeitar mostra o erro na tela.
  * @param {object} [restoredDraft] valores a pôr no formulário por cima do que
- *   está gravado, como em "Revisar sobre a versão atual" depois do conflito
+ *   está gravado, como em "Revisar com a versão mais nova" depois do conflito
  *   (SPEC-005, D10). Cada objeto novo é aplicado uma vez.
+ * @param {React.ReactNode} [header] o que vem antes do seletor, na mesma
+ *   rolagem: título, avisos e o resumo da propriedade.
  */
 export default function PropertyEditForm({
   options,
@@ -70,6 +76,7 @@ export default function PropertyEditForm({
   onCancel,
   onDirtyChange,
   propertyId,
+  header,
 }) {
   const [values, setValues] = useState(savedValues);
   const [valuesSource, setValuesSource] = useState(savedValues);
@@ -189,57 +196,66 @@ export default function PropertyEditForm({
   useHardwareBack(handleHardwareBack);
 
   return (
-    <View style={styles.container}>
-      <SectionSelect
-        label="Seção da edição"
-        onChange={handleSectionChange}
-        options={SECTION_OPTIONS}
-        value={section}
-      />
+    <View style={styles.screen}>
+      <KeyboardAwareScrollView
+        contentContainerStyle={styles.content}
+        extraBottomInset={24}
+        showsVerticalScrollIndicator={false}
+      >
+        {header}
 
-      <StepComponent
-        addressLookup={addressLookup}
-        errors={errors}
-        isEditing
-        notice={getFormErrorNotice(errors)}
-        onChange={updateValue}
-        options={options}
-        propertyId={propertyId}
-        values={values}
-      />
-
-      {submitError ? <InlineNotice message={submitError} /> : null}
-
-      <View style={styles.actions}>
-        <Button
-          buttonStyle={BUTTON_STYLES.OUTLINE}
-          disabled={isSubmitting}
-          label="Cancelar"
-          onPress={onCancel}
-          size={BUTTON_SIZES.LARGE}
-          style={[styles.actionButton, isSubmitting && styles.dimmed]}
-          textStyle={styles.actionText}
+        <SectionSelect
+          label="O que editar"
+          onChange={handleSectionChange}
+          options={SECTION_OPTIONS}
+          value={section}
         />
-        <Button
-          disabled={!isDirty || isAddressBlocked}
-          label="Salvar alterações"
-          loading={isSubmitting}
-          loadingLabel="Enviando…"
-          onPress={handleSubmit}
-          size={BUTTON_SIZES.LARGE}
-          style={[
-            styles.actionButton,
-            (!isDirty || isAddressBlocked) && !isSubmitting && styles.dimmed,
-          ]}
-          textStyle={styles.actionText}
+
+        <StepComponent
+          addressLookup={addressLookup}
+          errors={errors}
+          isEditing
+          notice={getFormErrorNotice(errors, { action: "salvar" })}
+          onChange={updateValue}
+          options={options}
+          propertyId={propertyId}
+          values={values}
         />
+
+        {submitError ? <InlineNotice message={submitError} /> : null}
+
+        <Text style={styles.footnote}>As mudanças ficam no histórico da propriedade.</Text>
+      </KeyboardAwareScrollView>
+
+      {/* Barra de ações fixa (PROP 05.29 e 13.15; FR-027). */}
+      <View style={styles.actionBar}>
+        <View style={styles.actions}>
+          <Button
+            buttonStyle={BUTTON_STYLES.CLEAR}
+            disabled={isSubmitting}
+            label="Cancelar"
+            onPress={onCancel}
+            size={BUTTON_SIZES.LARGE}
+            style={[styles.secondaryAction, isSubmitting && styles.dimmed]}
+            textStyle={styles.actionText}
+          />
+          <Button
+            disabled={!isDirty || isAddressBlocked}
+            label="Salvar alterações"
+            loading={isSubmitting}
+            loadingLabel="Salvando…"
+            onPress={handleSubmit}
+            size={BUTTON_SIZES.LARGE}
+            style={[
+              styles.primaryAction,
+              (!isDirty || isAddressBlocked) && !isSubmitting && styles.dimmed,
+            ]}
+            textStyle={styles.actionText}
+          />
+        </View>
       </View>
 
-      <Text style={styles.footnote}>
-        As alterações serão registradas no histórico da propriedade.
-      </Text>
-
-      {/* PROP 04.8: trocar de seção com algo por salvar pede o descarte. */}
+      {/* PROP 05.41: trocar de seção com algo por salvar pede o descarte. */}
       <AppModal
         {...propertyEditDiscardChangesDialog(() => openSection(pendingSection))}
         onRequestClose={() => setPendingSection(null)}
@@ -250,10 +266,34 @@ export default function PropertyEditForm({
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 16, paddingBottom: 20 },
-  actions: { gap: 16 },
-  actionButton: { borderRadius: 8 },
-  actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+  screen: { flex: 1 },
+  content: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    paddingHorizontal: 16,
+    paddingTop: 24,
+    paddingBottom: 20,
+    gap: 16,
+  },
+  actionBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+  },
+  actions: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  secondaryAction: { alignSelf: "auto", paddingHorizontal: 16 },
+  primaryAction: { flex: 1, alignSelf: "auto", borderRadius: 12 },
+  actionText: { ...fontVariants.inter.semiBold, fontSize: 16 },
   dimmed: { opacity: 0.5 },
   footnote: {
     ...typography.small,

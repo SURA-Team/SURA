@@ -32,6 +32,8 @@ export const FIELD_APPEARANCES = Object.freeze({
  *   "success" mostram a dica com ícone e cor, como o "Buscando o endereço…" e o
  *   "Endereço encontrado" do CEP (USR 03.12 e 03.2).
  * @param {boolean} [locked] valor só para leitura, com cadeado (PROP 04.1).
+ * @param {boolean} [optional] mostra "Opcional" à direita do rótulo, como nos
+ *   frames do cadastro e da edição de propriedade (SPEC-005, FR-026).
  * @param {"default" | "edit"} [appearance] `FIELD_APPEARANCES`.
  */
 export const HINT_TONES = Object.freeze({
@@ -44,6 +46,21 @@ const HINT_TONE_STYLES = {
   [HINT_TONES.INFO]: { icon: "alert-circle", color: colors.brand.primary },
   [HINT_TONES.SUCCESS]: { icon: "check", color: colors.status.successText },
 };
+
+/**
+ * Rótulo do campo, com "Opcional" à direita quando o campo não é obrigatório
+ * (SPEC-005, FR-026; frames PROP 05.05 e 13.01).
+ */
+export function FieldLabel({ label, optional = false }) {
+  if (!optional) return <Text style={styles.label}>{label}</Text>;
+
+  return (
+    <View style={styles.labelRow}>
+      <Text style={[styles.label, styles.labelText]}>{label}</Text>
+      <Text style={styles.optional}>Opcional</Text>
+    </View>
+  );
+}
 
 /** Dica abaixo do campo; com tom, ganha o ícone e a cor dele. */
 function FieldHint({ hint, tone }) {
@@ -69,6 +86,7 @@ export default function TextField({
   hintTone = HINT_TONES.DEFAULT,
   multiline = false,
   locked = false,
+  optional = false,
   appearance = FIELD_APPEARANCES.DEFAULT,
   accessibilityState,
   inputRef,
@@ -82,7 +100,7 @@ export default function TextField({
 
   return (
     <View style={[styles.container, style]}>
-      <Text style={styles.label}>{label}</Text>
+      <FieldLabel label={label} optional={optional} />
 
       {locked ? (
         <View
@@ -169,6 +187,14 @@ const styles = StyleSheet.create({
   container: { gap: 6 },
   ...fieldStyles,
   hintRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  labelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  labelText: { flex: 1 },
+  optional: {
+    ...fontVariants.inter.regular,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.palette.grey[600],
+  },
   hintToneText: { ...fontVariants.inter.medium, flex: 1 },
   inputText: {
     ...typography.p,

@@ -1,5 +1,5 @@
-// Cadastro de propriedade revisado (TASK-ORG-030; PROP 02.1 a 02.10), sobre o
-// mock de cliente.
+// Cadastro de propriedade (TASK-ORG-030; SPEC-005, FR-026; PROP 05.01 a 05.11,
+// 05.52, 05.53 e 13.01 a 13.05), sobre o mock de cliente.
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -61,14 +61,18 @@ afterEach(() => {
 });
 
 describe("cadastro de propriedade (TASK-ORG-030)", () => {
-  it("mostra \"Etapa 1 de 4 · cerca de 2 min\" acima do indicador (PROP 02.1)", async () => {
+  it("mostra as barras de etapa Dados, Endereço, Contato e Revisão (PROP 05.01; FR-026)", async () => {
     await render();
+    const shown = texts();
 
-    expect(texts()).toContain("Cadastrar nova propriedade");
-    expect(texts()).toContain("Etapa 1 de 4 · cerca de 2 min");
+    expect(shown).toContain("Cadastrar nova propriedade");
+    expect(shown).toContain("Etapa 1 de 4");
+    expect(shown).toContain("cerca de 2 min");
+    ["Dados", "Endereço", "Contato", "Revisão"].forEach((label) => expect(shown).toContain(label));
+    expect(shown).not.toContain("Foto");
   });
 
-  it("a etapa 1 pede CNPJ, nome e tipo, sem situação, e avisa que entra como Ativa (PROP 02.1)", async () => {
+  it("a etapa 1 pede CNPJ, nome e tipo, sem situação, e avisa que entra como Ativa (PROP 05.01)", async () => {
     await render();
     // Cada rótulo aparece em mais de um nó (texto e rótulo acessível).
     const labels = [...new Set(texts().filter((text) =>
@@ -79,20 +83,19 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
     // Sem a consulta de CNPJ (TASK-DOC-061), a tela não promete o nome.
     expect(texts().join(" ")).not.toContain("preenchemos o nome");
     // ADR-037 e SPEC-005, história 1, cenário 4.
-    expect(texts()).toContain("A propriedade entra como Ativa.");
+    expect(texts()).toContain("A propriedade começa como Ativa. Para mudar, use Inativar ou Reativar.");
     expect(texts().join(" ")).not.toContain("Em implantação");
   });
 
-  it("o aviso de que entra como Ativa é a caixa de informação do PROP 02.1", async () => {
+  it("o aviso de que entra como Ativa é a caixa de informação do PROP 05.01", async () => {
     await render();
     const alert = renderer.root.findByType(InlineAlert).props;
 
     expect(alert.tone).toBe(ALERT_TONES.INFO);
-    // Sem o "Você pode mudar depois" do frame (Especificação de UX/UI, 5.2).
-    expect(alert.title).toBe("A propriedade entra como Ativa.");
+    expect(alert.title).toBe("A propriedade começa como Ativa. Para mudar, use Inativar ou Reativar.");
   });
 
-  it("indica os campos opcionais do contato (PROP 02.9)", async () => {
+  it("o contato marca \"Opcional\" ao lado do rótulo e não tem Observações (PROP 13.01; FR-026)", async () => {
     const { createElement } = React;
     const PropertyContactStep = require("../components/PropertyContactStep").default;
     let step;
@@ -109,15 +112,18 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
       .map((node) => node.props.children);
 
     expect(labels).toEqual(expect.arrayContaining([
+      "Contato e responsáveis",
       "Responsável",
-      "Telefone de contato (opcional)",
-      "E-mail (opcional)",
-      "Observações (opcional)",
+      "Telefone de contato",
+      "E-mail",
+      "Opcional",
     ]));
+    expect(labels.filter((label) => label === "Opcional").length).toBeGreaterThanOrEqual(2);
+    expect(labels).not.toContain("Observações");
     act(() => step.unmount());
   });
 
-  it("a barra fixa fica fora da rolagem, com \"Cancelar\" e \"Continuar: Endereço\" (PROP 02.1)", async () => {
+  it("a barra fixa fica fora da rolagem, com \"Cancelar\" e \"Continuar: Endereço\" (PROP 05.01)", async () => {
     await render();
     const Button = require("@/components/ui/Button").default;
     const ScrollView = require("@/components/layout/KeyboardAwareScrollView");
@@ -159,11 +165,11 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
         .props.onPress();
     });
 
-    expect(texts()).toContain("Etapa 2 de 4 · cerca de 2 min");
+    expect(texts()).toContain("Etapa 2 de 4");
     expect(mockScrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
   });
 
-  it("um campo obrigatório vazio impede avançar e mostra o aviso (PROP 02.5)", async () => {
+  it("um campo obrigatório vazio impede avançar e mostra o aviso (PROP 05.03)", async () => {
     await render();
     const Button = require("@/components/ui/Button").default;
     await act(async () => {
@@ -171,8 +177,114 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
         .props.onPress();
     });
 
-    expect(texts()).toContain("Etapa 1 de 4 · cerca de 2 min");
+    expect(texts()).toContain("Etapa 1 de 4");
     expect(texts()).toContain("Corrija os campos destacados para continuar.");
+  });
+
+  it("a Revisão mostra um bloco por etapa, \"Alterar\" volta à etapa e a foto é opcional (PROP 05.52 e 05.53; DEC-082 q1)", async () => {
+    const PropertyReviewStep = require("../components/PropertyReviewStep").default;
+    const onEditStep = jest.fn();
+    let step;
+    await act(async () => {
+      step = create(React.createElement(PropertyReviewStep, {
+        errors: {},
+        onChange: jest.fn(),
+        onEditStep,
+        options: { types: [{ value: "hotel", label: "Hotel" }], states: [{ value: "PR", label: "Paraná" }] },
+        values: {
+          ...EMPTY_VALUES,
+          document: "10.039.558/0001-34",
+          name: "Hotel Curitiba",
+          type: "hotel",
+          zipCode: "80420-100",
+          stateCode: "PR",
+          city: "Curitiba",
+          street: "Avenida Central",
+          number: "120",
+          district: "Centro",
+          managerId: "manager-ana-prado",
+          managerName: "Ana Prado",
+        },
+      }));
+    });
+    const shown = step.root
+      .findAll((node) => typeof node.props.children === "string")
+      .map((node) => node.props.children);
+
+    expect(shown).toEqual(expect.arrayContaining([
+      "Revisão",
+      "Confira cada etapa. Toque em Alterar para corrigir.",
+      "Dados", "Endereço", "Contato e responsáveis",
+      "Hotel Curitiba", "Hotel", "Começa como Ativa",
+      "Avenida Central, 120 — Centro", "Curitiba, Paraná", "Ana Prado",
+      "Foto", "Opcional", "Adicionar foto",
+    ]));
+    // Telefone e e-mail em branco não aparecem no resumo.
+    expect(shown).not.toContain("Telefone de contato");
+    expect(shown).not.toContain("E-mail");
+
+    const alterar = step.root.findAll(
+      (node) => typeof node.props.accessibilityLabel === "string"
+        && node.props.accessibilityLabel.startsWith("Alterar ")
+        && typeof node.props.onPress === "function",
+    );
+    const byLabel = Object.fromEntries(alterar.map((node) => [node.props.accessibilityLabel, node]));
+    act(() => byLabel["Alterar Endereço"].props.onPress());
+    act(() => byLabel["Alterar Contato e responsáveis"].props.onPress());
+    expect(onEditStep.mock.calls).toEqual([[1], [2]]);
+    act(() => step.unmount());
+  });
+
+  it("na Revisão, o botão principal é \"Cadastrar propriedade\" e a foto não é obrigatória (FR-026)", async () => {
+    const onSubmit = jest.fn();
+    await render();
+    const { options } = renderer.root.findByType(PropertyForm).props;
+    act(() => renderer.unmount());
+    await act(async () => {
+      renderer = create(
+        React.createElement(PropertyForm, {
+          options,
+          onSubmit,
+          onCancel: jest.fn(),
+          initialValues: {
+            ...EMPTY_VALUES,
+            name: "Rede Andrade Curitiba",
+            type: options.types[0].value,
+            document: "10.039.558/0001-34",
+            zipCode: "80420-100",
+            stateCode: "PR",
+            city: "Curitiba",
+            street: "Avenida Central",
+            number: "120",
+            managerId: "manager-ana-prado",
+            managerName: "Ana Prado",
+          },
+        }),
+      );
+    });
+    const Button = require("@/components/ui/Button").default;
+    const primary = () => renderer.root
+      .findAll((node) => node.type === Button)
+      .map((node) => node.props)
+      .find((props) => props.label?.startsWith("Continuar") || props.label === "Cadastrar propriedade");
+
+    // Espera a animação da troca de etapa, que segura o próximo toque.
+    for (let step = 0; step < 3; step += 1) {
+      await act(async () => {
+        await primary().onPress();
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      });
+    }
+
+    expect(texts()).toContain("Etapa 4 de 4");
+    expect(texts()).toContain("Confira os dados antes de cadastrar.");
+    expect(primary().label).toBe("Cadastrar propriedade");
+    await act(async () => {
+      await primary().onPress();
+    });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it("ao concluir, mostra o pop-up do PROP 02.8 com as três ações", async () => {

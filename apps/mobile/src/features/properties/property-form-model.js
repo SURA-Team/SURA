@@ -3,8 +3,9 @@
 //
 // A validação daqui é a do formulário: roda a cada "Próximo" para bloquear o
 // avanço e apontar o campo com erro. O servidor continua validando e responde
-// `VALIDATION_ERROR` com `details.field` (ADR-011). Os textos seguem a seção
-// 3.4 do Conteúdo e Mensagens de Estrutura Organizacional.
+// `VALIDATION_ERROR` com `details.field` (ADR-011). Os textos seguem os frames
+// da página SPEC 005 do Figma (PROP 05.03, 05.10 e 05.11), que valem sobre o
+// Conteúdo e Mensagens de Estrutura Organizacional (SPEC-005, "Telas e frames").
 
 import { ApiRequestError } from "@/services/http/errors";
 import { MOCK_PHOTO_DESCRIPTION_MAX_LENGTH } from "@/services/mocks/fixtures/property-form-fixtures";
@@ -19,25 +20,31 @@ import {
 export const PHOTO_DESCRIPTION_MAX_LENGTH = MOCK_PHOTO_DESCRIPTION_MAX_LENGTH;
 
 export const PROPERTY_FIELD_MESSAGES = Object.freeze({
-  required: "Campo obrigatório.",
-  invalidOption: "Selecione uma opção válida.",
+  required: "Preencha este campo.",
+  invalidOption: "Escolha uma das opções.",
   email: "Informe um e-mail válido.",
   document: "Informe um CNPJ válido.",
-  zipCode: "Informe um CEP válido.",
+  // PROP 05.10; a mesma mensagem vale no autocadastro (DEC-062 q1).
+  zipCode: "Confira o CEP: são 8 números.",
+  street: "Informe o logradouro.",
   phone: "Informe um telefone válido.",
   photoDescription: "A descrição pode ter até 500 caracteres.",
   photoPending: "Aguarde o envio da foto ou escolha outra.",
   documentTaken: "Este CNPJ já está cadastrado em outra propriedade.",
 });
 
-/** Aviso acima do formulário, conforme a quantidade de campos recusados. */
-export function getFormErrorNotice(errors) {
+/**
+ * Aviso acima do formulário, conforme a quantidade de campos recusados:
+ * "para continuar" no cadastro (PROP 05.03) e "para salvar" na edição
+ * (PROP 05.34).
+ */
+export function getFormErrorNotice(errors, { action = "continuar" } = {}) {
   const count = Object.keys(errors ?? {}).length;
 
   if (count === 0) return null;
   return count === 1
-    ? "Corrija o campo destacado para continuar."
-    : "Corrija os campos destacados para continuar.";
+    ? `Corrija o campo destacado para ${action}.`
+    : `Corrija os campos destacados para ${action}.`;
 }
 
 export const PROPERTY_FORM_STEPS = Object.freeze([
@@ -53,22 +60,21 @@ export const PROPERTY_FORM_STEPS = Object.freeze([
     label: "Contato",
     fields: ["managerId", "managerQuery", "managerName", "phone", "email", "notes"],
   }),
-  Object.freeze({ key: "photo", label: "Foto", fields: ["photo", "photoDescription"] }),
+  // A etapa "Revisão" substitui a "Foto": a foto vira um bloco opcional dela
+  // (DEC-082 q1; PROP 05.52 e 05.53; SPEC-005, FR-026).
+  Object.freeze({ key: "review", label: "Revisão", fields: ["photo", "photoDescription"] }),
 ]);
 
-/**
- * "Etapa 1 de 4 · cerca de 2 min", acima do indicador de etapas do cadastro
- * (PROP 02.1 a 02.4, TASK-ORG-030). O tempo é o que os frames trazem.
- */
-export function formatStepProgress(stepIndex, totalSteps = PROPERTY_FORM_STEPS.length) {
-  return `Etapa ${stepIndex + 1} de ${totalSteps} · cerca de 2 min`;
-}
+/** Tempo estimado do cadastro, à direita de "Etapa X de 4" (PROP 05.01). */
+export const PROPERTY_FORM_ESTIMATE = "cerca de 2 min";
 
 /** Seções da edição: as mesmas etapas, salvas uma de cada vez. */
 export const PROPERTY_EDIT_SECTIONS = Object.freeze([
   Object.freeze({ step: 0, key: "data", label: "Dados gerais" }),
   Object.freeze({ step: 1, key: "address", label: "Endereço" }),
   Object.freeze({ step: 2, key: "contact", label: "Contato" }),
+  // Na edição, a foto continua sendo uma seção (PROP 05.33); os campos são os
+  // da etapa "Revisão" do cadastro.
   Object.freeze({ step: 3, key: "photo", label: "Foto" }),
 ]);
 
@@ -77,7 +83,7 @@ export function findStepByField(field) {
 }
 
 /**
- * "Revisar sobre a versão atual" (SPEC-005, D10): os valores da versão atual,
+ * "Revisar com a versão mais nova" (SPEC-005, D10; PROP 05.40): os valores da versão atual,
  * com os campos que o rascunho mudou em relação à versão aberta por cima. Todos
  * no formato do formulário (`toPropertyFormValues`).
  */
@@ -232,9 +238,15 @@ const EMPTY_ADDRESS_FIELDS = Object.freeze({
 
 /**
  * Campos separados a partir do `addressLine` gravado, ou `null` quando o texto
- * não segue o formato de `composeAddressLine`, com ao menos logradouro e
- * número, como os endereços gravados antes dos campos separados (SPEC-005, D7).
- * Texto vazio volta com os campos vazios.
+ * não segue o formato de `composeAddressLine`, como os endereços gravados antes
+ * dos campos separados (SPEC-005, D7). Texto vazio volta com os campos vazios.
+ *
+ * O Número é opcional (`RN-ORG-198`; FR-011): "Rua Bento Viana — Batel" volta
+ * só com o logradouro e o bairro. Sem vírgula e sem o " — " do bairro, como
+ * "Rodovia BR-101 km 20", o texto não é separado: pode ser um endereço antigo
+ * inteiro, e não vai para Logradouro (D7). Sem número e com complemento, o
+ * texto composto ("Rua X, Bloco B — Centro") volta com o complemento no campo
+ * Número; a ida e volta continua exata.
  */
 export function splitAddressLine(addressLine) {
   const text = String(addressLine ?? "").trim();
@@ -251,11 +263,13 @@ export function splitAddressLine(addressLine) {
     [street, number].some((part) => /\s[–—-]\s/.test(part ?? "")) ||
     complement.some((part) => /\s[–—]\s/.test(part));
 
-  if (!street || !number || hasLooseDash || complement.some((part) => !part)) {
+  const hasNumberOrDistrict = Boolean(number) || separator >= 0;
+
+  if (!street || !hasNumberOrDistrict || hasLooseDash || complement.some((part) => !part)) {
     return null;
   }
 
-  return { street, number, complement: complement.join(", "), district };
+  return { street, number: number ?? "", complement: complement.join(", "), district };
 }
 
 /**
@@ -391,10 +405,10 @@ const STEP_VALIDATORS = [
     }
     if (!values.stateCode) errors.stateCode = PROPERTY_FIELD_MESSAGES.invalidOption;
     if (!values.city.trim()) errors.city = PROPERTY_FIELD_MESSAGES.required;
-    // Logradouro (RN-ORG-198) e Número obrigatórios; Complemento e Bairro
-    // opcionais, por decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-025).
-    if (!values.street.trim()) errors.street = PROPERTY_FIELD_MESSAGES.required;
-    if (!values.number.trim()) errors.number = PROPERTY_FIELD_MESSAGES.required;
+    // Só o Logradouro é obrigatório; Número, Complemento e Bairro são
+    // opcionais (RN-ORG-198; SPEC-005, FR-011). O PROP 05.11 desenha o Número
+    // como obrigatório, mas vale a regra; a divergência foi levada à UX/UI.
+    if (!values.street.trim()) errors.street = PROPERTY_FIELD_MESSAGES.street;
 
     return errors;
   },
@@ -414,7 +428,8 @@ const STEP_VALIDATORS = [
 
     return errors;
   },
-  function validatePhotoStep(values) {
+  // Etapa "Revisão" do cadastro e seção Foto da edição: só a foto é conferida.
+  function validateReviewStep(values) {
     const errors = {};
 
     if (values.photo && !values.photo.fileId) {
@@ -440,6 +455,9 @@ export function findFirstInvalidStep(values) {
   );
 }
 
+export const PROPERTY_OFFLINE_MESSAGE =
+  "Sem internet. Suas mudanças continuam aqui e podem ser salvas quando a internet voltar.";
+
 // Campo do contrato -> campo do formulário, para apontar o erro do servidor.
 // `addressLine` é composto dos campos separados; a recusa aponta Logradouro.
 const FORM_FIELD_BY_API_FIELD = Object.freeze({ photoFileId: "photo", addressLine: "street" });
@@ -449,6 +467,7 @@ const FIELD_FORMAT_MESSAGES = Object.freeze({
   zipCode: PROPERTY_FIELD_MESSAGES.zipCode,
   phone: PROPERTY_FIELD_MESSAGES.phone,
   email: PROPERTY_FIELD_MESSAGES.email,
+  street: PROPERTY_FIELD_MESSAGES.street,
   photoDescription: PROPERTY_FIELD_MESSAGES.photoDescription,
 });
 
@@ -489,7 +508,8 @@ export function readSubmitError(error) {
   }
 
   if (error.status === 0) {
-    return { message: "Não foi possível conectar. Verifique sua internet e tente novamente." };
+    // PROP 05.43: sem conexão, nada foi enviado e o formulário continua igual.
+    return { message: PROPERTY_OFFLINE_MESSAGE };
   }
 
   return { message: "Não foi possível salvar. Tente novamente." };

@@ -22,6 +22,7 @@ import { colors, fontVariants, typography } from "@/theme";
  *   correspondência entre as opções também cai nesse caso.
  * @param {boolean} [isOpen] estado controlado. Omitir deixa o controle interno.
  * @param {(isOpen: boolean) => void} [onOpenChange] par de `isOpen`.
+ * @param {string} [hint] texto de ajuda abaixo do campo.
  */
 export default function InlineSelect({
   label,
@@ -32,6 +33,7 @@ export default function InlineSelect({
   isOpen,
   onOpenChange,
   emptyLabel = "Nenhuma opção disponível",
+  hint,
   style,
 }) {
   const [isOpenInternally, setIsOpenInternally] = useState(false);
@@ -126,6 +128,8 @@ export default function InlineSelect({
           )}
         </View>
       )}
+
+      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
     </View>
   );
 }
@@ -161,6 +165,11 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[900],
   },
   placeholderText: { color: colors.palette.grey[500] },
+  hint: {
+    ...typography.label,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[700],
+  },
   options: {
     padding: 4,
     borderWidth: 1,

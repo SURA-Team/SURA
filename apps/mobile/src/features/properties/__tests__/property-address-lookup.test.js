@@ -109,7 +109,7 @@ describe("endereço da propriedade pelo CEP", () => {
     await type("CEP", "01310");
 
     expect(apiRequest).not.toHaveBeenCalled();
-    expect(field("CEP").props.error).toBe("Informe um CEP válido.");
+    expect(field("CEP").props.error).toBe("Confira o CEP: são 8 números.");
     expect(saveButton().props.disabled).toBe(true);
   });
 
@@ -158,7 +158,7 @@ describe("endereço da propriedade pelo CEP", () => {
     );
     expect(field("Bairro").props).toEqual(expect.objectContaining({ locked: true, value: "Bela Vista" }));
     expect(field("Número").props.locked).toBeFalsy();
-    expect(field("Complemento (opcional)").props.locked).toBeFalsy();
+    expect(field("Complemento").props.locked).toBeFalsy();
   });
 
   it("desabilita \"Salvar alterações\" enquanto a consulta não volta (cenário 2)", async () => {
@@ -198,6 +198,13 @@ describe("endereço da propriedade pelo CEP", () => {
     );
     await render();
     await type("CEP", "99999999");
+    // Aviso próprio da busca indisponível, sem dizer que o CEP não existe.
+    expect(field("CEP").props).toEqual(
+      expect.objectContaining({
+        error: "Não foi possível buscar o endereço agora. Preencha abaixo.",
+        errorTone: "warning",
+      }),
+    );
     await act(async () => {
       renderer.root
         .find((node) => node.props.label === "Estado" && typeof node.props.onChange === "function")

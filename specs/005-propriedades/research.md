@@ -83,6 +83,8 @@ Rodar de novo não encontra linhas e não grava nada. O `version + 1` invalida o
 
 Na edição, o formulário guarda o `addressLine` lido e só o substitui pelo texto composto quando a seção Endereço é salva com alteração. Salvar Dados gerais, Contato ou Foto reenvia o `addressLine` lido, sem recompor (a edição substitui a propriedade inteira). A obrigatoriedade de Logradouro (FR-011) só vale quando a seção Endereço é salva.
 
+Ajuste de 2026-12-11 (Número opcional, FR-011 e `RN-ORG-198`): o aplicativo exigia o Número, ao contrário do FR-011, e passou a exigir só o Logradouro. Para a ida e volta continuar segura, um texto sem número só é separado quando traz o separador " — " do bairro (`Rua XV de Novembro — Centro`); sem número e sem bairro, o texto inteiro poderia ser só o logradouro ou um endereço antigo qualquer, e fica como referência.
+
 **Motivo**: a sessão de clarificação de 2026-11-27 e o caso de borda da spec ("o texto que não segue o formato não é separado"). Um texto que sobrevive à ida e volta foi composto pelo próprio aplicativo, ou tem o mesmo formato; separar esse texto não perde nada. Hoje `splitAddressLine` põe o texto fora do formato inteiro em Logradouro, o que muda o endereço sem o colaborador perceber, e por isso sai.
 
 **Alternativas descartadas**: nunca separar (obrigaria a digitar de novo o endereço de toda propriedade a cada edição da seção); separar por heurística (vírgulas e travessões) qualquer texto (pode separar errado sem aviso).

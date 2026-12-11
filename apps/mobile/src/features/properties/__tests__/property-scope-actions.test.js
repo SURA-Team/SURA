@@ -133,7 +133,7 @@ describe("detalhe da propriedade com escopo", () => {
     expect(texts()).not.toContain("Editar propriedade");
   });
 
-  it("a recusa 403 da inativação mostra o aviso do PROP 07 (SPEC-005, história 3, cenário 7)", async () => {
+  it("a recusa 403 da inativação mostra o aviso do PROP 05.27 (SPEC-005, história 3, cenário 7)", async () => {
     const { ApiRequestError } = require("@/services/http/errors");
     const AppModal = require("@/components/ui/AppModal").default;
     grant({ code: PERMISSIONS.PROPERTIES_READ }, { code: PERMISSIONS.PROPERTIES_UPDATE });
@@ -155,7 +155,7 @@ describe("detalhe da propriedade com escopo", () => {
 
     expect(shown.props.title).toBe("Sem permissão para esta ação");
     expect(shown.props.description).toBe(
-      "Seu perfil não permite inativar propriedades. Fale com o administrador do SURA.",
+      "Você não tem permissão para inativar propriedades. Fale com o administrador do SURA.",
     );
   });
 

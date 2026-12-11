@@ -15,7 +15,8 @@ A abordagem técnica (detalhada na [pesquisa](research.md)):
 - no `org-api`, sai `implementation`, e as entradas deixam de aceitar `status`, recusado pelo `extra="forbid"` que os schemas já têm (D1); uma migração Alembic idempotente passa as propriedades a Ativa, com auditoria (D2);
 - a região já está implementada no `org-api`: este PR só a registra no contrato, como a DOC-060, q4, decidiu (D3);
 - `lookupPropertyAddressByPostalCode` entra no `org-api` no mesmo desenho da consulta de CNPJ, com um cliente do ViaCEP próprio (D4);
-- no aplicativo, a mudança é sobre telas que já existem: situação (D5), troca da consulta de CEP (D6), endereço antigo pela regra de ida e volta (D7), filtro de Região pelo servidor (D8), bloqueio com usuários e convites separados e "Ver colaboradores" (D9), "Ver alterações" com valores (D10) e contato clicável (D11).
+- no aplicativo, a mudança é sobre telas que já existem: situação (D5), troca da consulta de CEP (D6), endereço antigo pela regra de ida e volta (D7), filtro de Região pelo servidor (D8), bloqueio com usuários e convites separados e "Ver colaboradores" (D9), "Ver alterações" com valores (D10) e contato clicável (D11);
+- ajuste de 2026-12-11 aos frames PROP 05.xx (Fase 9 do [tasks.md](tasks.md)): o cadastro ganha o indicador de etapas em barras e a etapa "Revisão" no lugar de "Foto" (FR-026), com o componente de interface `StepProgress` em `apps/mobile/src/components/ui/`; a edição ganha a barra de ações fixa (FR-027); "Ver alterações" vira tela (PROP 05.40, D10); e o Número passa a opcional, com o ajuste da ida e volta em D7.
 
 Não há coluna nova, serviço novo nem dependência nova.
 
@@ -51,7 +52,7 @@ Não há coluna nova, serviço novo nem dependência nova.
 | IV. Segurança, autorização e LGPD | Passa | A consulta de CEP exige autenticação e `structures.properties.create` ou `.update` (ADR-027 e Matriz de permissões). Só o CEP vai ao ViaCEP, e o log não o leva. Sem mudança de permissão, token ou escopo: o escopo de leitura do detalhe é o da SPEC-020 |
 | V. Auditoria, histórico e observabilidade | Passa, com dependência | A migração grava um evento de auditoria por propriedade (ADR-008; D2). A edição continua auditada. O histórico funcional (ADR-029) é da SPEC-012 (D13). Logs JSON com correlação, como hoje |
 | VI. Testes em camadas | Passa | Unitários (região, regras, serviço de CEP), contrato (operações alteradas e a nova), integração (migração no PostgreSQL), Jest no aplicativo com as tabelas de [contracts/regras-do-aplicativo.md](contracts/regras-do-aplicativo.md); verificação manual dos estados visuais no [guia de validação](quickstart.md) |
-| VII. Telas e estados | Passa, com pedidos à UX/UI | Frames e estados na spec. Faltam frames e textos (veja "Pendências"); o código usa textos provisórios marcados, e a implementação do resto segue |
+| VII. Telas e estados | Passa, com pedidos à UX/UI | Frames e estados na spec (PROP 05.01 a 05.53 e PROP 13.01 a 13.05 e 13.15 a 13.17). As divergências entre frame e regra estão em "Pendências"; vale a regra |
 | VIII. Clientes sem regra de negócio | Passa | O aplicativo não deriva a região nem decide a situação; a separação do endereço é só apresentação, e o servidor guarda o texto que recebe (DOC-058) |
 | IX. Simplicidade | Passa | Sem serviço, tabela, coluna ou dependência nova. O resto da TASK-ORG-065, que é reorganização, fica fora (D12) |
 
@@ -171,7 +172,8 @@ O `org-api` deixa de aceitar `status` antes de o aplicativo parar de enviá-lo. 
 
 ## Pendências que não bloqueiam o plano
 
-- **UX/UI**: frames dos campos separados do endereço e dos estados do CEP na edição (PROP 04.2), da referência do endereço atual, das opções do filtro de Região e da tela de "Ver alterações"; textos de "Ver alterações", das duas escolhas e do valor vazio (FR-021). Peça como tarefa no Suricato, ou registre na aba Decisões, com a resposta recomendada: a referência como texto auxiliar abaixo do título da seção ("Endereço atual: …"), e as escolhas como "Descartar minhas alterações" e "Revisar sobre a versão atual".
+- **UX/UI**: os frames PROP 05.xx resolveram os frames e textos que faltavam (endereço, referência, filtro de Região e "Ver alterações"). Ficam três divergências entre frame e regra, em que o aplicativo segue a regra: (1) o PROP 05.11 mostra "Informe o número." e os PROP 05.05 e 05.30 marcam "Opcional" só no Complemento, mas o FR-011 e o `RN-ORG-198` deixam Número e Bairro opcionais, e o aplicativo marca os três como "Opcional"; (2) a Revisão (PROP 05.52) mostra "Responsáveis" com vários nomes, que são da SPEC-013, e o aplicativo mostra o responsável único de hoje; (3) o valor vazio em "Ver alterações" continua "(vazio)", que os frames não desenham. Peça à UX/UI que ajuste os frames 05.05, 05.11 e 05.30 ao FR-011.
+- **Fora da entrega**: o "Rascunho salvo" dos frames do cadastro (TASK-ORG-064) e o nome sugerido pelo CNPJ do PROP 05.02 (TASK-DOC-061).
 - **Acervo**: o rótulo "Ver vínculos" da seção 5.5 da Especificação de UX/UI de Estrutura Organizacional está desatualizado; o certo é "Ver colaboradores" (DOC-066, a13). A correção é da UX/UI.
 - **Fora do escopo, com impacto**: o catálogo de códigos do ADR-019 não tem `ADDRESS_NOT_FOUND` (nem em Usuários, onde já existe) nem `COMPANY_NOT_FOUND`, e o contrato registra isso como pendência em `lookupPropertyAddressByPostalCode`. Recomendação: uma tarefa técnica de documentação que complete o catálogo dos dois módulos.
 - **Fora do escopo, com impacto**: o que resta da TASK-ORG-065 (`toQueryString` duplicado em `files-service.api.js` e tipo de setor fixo em `sector-list-filters.js`) vira uma tarefa técnica própria (D12).

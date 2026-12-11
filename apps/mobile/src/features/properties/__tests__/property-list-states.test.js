@@ -551,7 +551,7 @@ describe("campo Região do filtro", () => {
     await render();
     await openFilters();
 
-    expect(regionSelect().props.placeholder).toBe("Carregando regiões…");
+    expect(regionSelect().props.placeholder).toBe("Carregando as opções…");
     expect(regionSelect().props.options).toEqual([{ label: "Todas as regiões", value: "" }]);
     expect(hasText("Sede Curitiba")).toBe(true);
   });
@@ -572,7 +572,10 @@ describe("campo Região do filtro", () => {
     await render();
     await openFilters();
 
-    expect(regionSelect().props.placeholder).toBe("Regiões indisponíveis no momento");
+    expect(regionSelect().props.placeholder).toBe("Indisponível");
+    expect(hasText(
+      "Não foi possível carregar as regiões. Os outros filtros e a lista continuam funcionando.",
+    )).toBe(true);
     expect(regionSelect().props.options).toEqual([{ label: "Todas as regiões", value: "" }]);
     expect(hasText("Sede Curitiba")).toBe(true);
     const InlineSelect = require("@/components/ui/InlineSelect").default;

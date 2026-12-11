@@ -122,7 +122,7 @@ export default function NewPropertyScreen() {
     return (
       <StateCard
         action={{ label: "Voltar à lista", onPress: leaveForm }}
-        description="Seu perfil não permite cadastrar propriedades. Fale com o administrador do SURA."
+        description="Você não tem permissão para cadastrar propriedades. Fale com o administrador do SURA."
         icon="lock"
         title="Sem permissão para esta ação"
       />

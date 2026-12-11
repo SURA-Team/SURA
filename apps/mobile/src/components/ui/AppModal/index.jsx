@@ -11,7 +11,10 @@ import { colors, fontVariants, typography } from "@/theme";
  * campo que a confirmação precise (a reativação de propriedade pede o
  * responsável); com ele, o cartão fica numa rolagem que sobe acima do teclado.
  * Uma ação com `disabled` aparece desabilitada. `tertiaryAction` é um link
- * abaixo dos botões, como "Cadastrar outra propriedade" (PROP 02.8).
+ * abaixo dos botões, como "Cadastrar outra propriedade" (PROP 02.8). Uma ação
+ * com `loadingLabel` mostra o carregamento no próprio botão, com o cartão à
+ * vista, como o "Inativando…" do PROP 05.22; sem ele, o cartão dá lugar ao
+ * indicador de carregamento.
  */
 export default function AppModal({
   visible,
@@ -27,6 +30,11 @@ export default function AppModal({
   children,
 }) {
   const [loadingAction, setLoadingAction] = useState(null);
+  const loadingInButton = [primaryAction, secondaryAction, tertiaryAction].some(
+    (action, index) =>
+      action?.loadingLabel && loadingAction === ["primary", "secondary", "tertiary"][index],
+  );
+  const showsLoadingOverlay = Boolean(loadingAction) && !loadingInButton;
   // Uma ação por vez. O loading só aparece na próxima renderização, e o cartão
   // continua tocável durante a animação de saída: sem a trava, um toque duplo
   // repetiria a ação — inativaria de novo, ou voltaria duas telas.
@@ -100,7 +108,9 @@ export default function AppModal({
               label={action.label}
               size={action.size ?? BUTTON_SIZES.LARGE}
               buttonStyle={buttonStyle}
-              disabled={action.disabled}
+              disabled={action.disabled || Boolean(loadingAction && loadingAction !== actionKey)}
+              loading={Boolean(action.loadingLabel) && loadingAction === actionKey}
+              loadingLabel={action.loadingLabel}
               onPress={() => handleAction(action, actionKey)}
               style={[
                 styles.actionButton,
@@ -123,8 +133,8 @@ export default function AppModal({
       onShow={() => Keyboard.dismiss()}
       onRequestClose={loadingAction ? () => {} : onRequestClose}
     >
-      <View style={[styles.overlay, loadingAction && styles.loadingOverlay]}>
-        {loadingAction ? (
+      <View style={[styles.overlay, showsLoadingOverlay && styles.loadingOverlay]}>
+        {showsLoadingOverlay ? (
           <Loading accessibilityLabel="Processando ação" />
         ) : children ? (
           <KeyboardAwareScrollView

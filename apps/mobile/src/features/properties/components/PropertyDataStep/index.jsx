@@ -8,16 +8,16 @@ import { getPropertyTypeLabel } from "@/features/properties/property-presentatio
 import { PROPERTY_STATUS_LABELS } from "@/services/properties/properties-service";
 
 /**
- * Dados básicos (PROP 02.1, 02.5, 02.7 e 04.1).
+ * "Dados básicos" no cadastro (PROP 05.01 a 05.03) e "Dados gerais" na edição
+ * (PROP 05.29, 05.34 e 05.35).
  *
- * No cadastro, o CNPJ vem primeiro, como no PROP 02.1 revisado (TASK-ORG-030);
- * a edição mantém nome, tipo e CNPJ, nessa ordem.
+ * No cadastro, o CNPJ vem primeiro; a edição mantém nome, tipo e CNPJ, nessa
+ * ordem.
  *
  * Na edição, o tipo é só leitura (ADR-017). A situação não é escolhida: a
- * propriedade entra como Ativa no cadastro (PROP 02.1), e na edição a situação
- * aparece só para leitura, porque muda apenas por inativar e reativar
- * (PROP 04.1 e 04.5; ADR-037). No cadastro, o aviso é a caixa de informação
- * do PROP 02.1, sem o "Você pode mudar depois" (Especificação de UX/UI, 5.2).
+ * propriedade começa como Ativa no cadastro, e na edição a situação aparece só
+ * para leitura, porque muda apenas por inativar e reativar (ADR-037; SPEC-005,
+ * FR-007).
  */
 export default function PropertyDataStep({
   values,
@@ -43,8 +43,8 @@ export default function PropertyDataStep({
   return (
     <FormSection
       appearance={appearance}
-      description="Preencha as informações cadastrais da propriedade."
-      title="Dados básicos"
+      description="Preencha os dados da propriedade."
+      title={isEditing ? "Dados gerais" : "Dados básicos"}
     >
       {notice ? <InlineNotice message={notice} /> : null}
 
@@ -82,13 +82,16 @@ export default function PropertyDataStep({
 
       {isEditing ? (
         <TextField
-          hint="A situação muda apenas por Inativar ou Reativar."
-          label="Status"
+          hint="Para mudar a situação, use Inativar ou Reativar."
+          label="Situação"
           locked
           value={PROPERTY_STATUS_LABELS[values.status] ?? ""}
         />
       ) : (
-        <InlineAlert title="A propriedade entra como Ativa." tone={ALERT_TONES.INFO} />
+        <InlineAlert
+          title="A propriedade começa como Ativa. Para mudar, use Inativar ou Reativar."
+          tone={ALERT_TONES.INFO}
+        />
       )}
     </FormSection>
   );

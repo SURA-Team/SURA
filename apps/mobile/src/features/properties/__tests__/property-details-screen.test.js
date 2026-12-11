@@ -1,5 +1,5 @@
-// Detalhe da propriedade e inativação (SPEC-005, história 3; PROP 03, 03.1,
-// 03.2, 03.3 e 07), sobre o mock de cliente. As propriedades não têm `reset`
+// Detalhe da propriedade e inativação (SPEC-005, história 3; PROP 05.12 a
+// 05.28), sobre o mock de cliente. As propriedades não têm `reset`
 // no mock, então cada teste que inativa usa uma propriedade diferente.
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
@@ -93,20 +93,21 @@ afterEach(() => {
 });
 
 describe("detalhe da propriedade (SPEC-005, história 3)", () => {
-  it("mostra o conteúdo do PROP 03 (cenário 1)", async () => {
-    const property = activeWith((item) => (item.sectors ?? []).length > 3);
+  it("mostra o conteúdo do PROP 05.12 (cenário 1)", async () => {
+    const property = activeWith((item) => (item.sectors ?? []).length > 5);
     await render(property.id);
     const shown = texts();
 
     expect(shown).toContain(property.name);
     expect(shown).toContain("Ativa");
     expect(shown).toContain("Editar propriedade");
-    expect(shown).toContain("Resumo organizacional");
+    expect(shown).toContain("Veja os dados e a equipe desta propriedade.");
+    expect(shown).toContain("Resumo");
     ["Colaboradores", "Cargos", "Setores"].forEach((label) => expect(shown).toContain(label));
-    expect(shown).toContain("Informações cadastrais");
+    expect(shown).toContain("Dados da propriedade");
     ["Identificação", "Localização", "Contato"].forEach((group) => expect(shown).toContain(group));
     expect(shown).toContain("Setores vinculados");
-    const hidden = property.sectors.length - 3;
+    const hidden = property.sectors.length - 5;
     expect(shown).toContain(`+${hidden} ${hidden === 1 ? "setor" : "setores"}`);
     expect(shown).toContain("Inativar propriedade");
     // O que o frame não tem sai do detalhe (DEC-049, q2).
@@ -141,23 +142,27 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
     const shown = texts();
 
     expect(renderer.root.findAll((node) => node.type === "ExpoImage")).toHaveLength(0);
-    expect(shown).not.toContain("Colaboradores");
+    // PROP 05.16: o card mostra "—" e o aviso, e o resto da tela funciona.
+    expect(shown).toContain("—");
+    expect(shown).toContain(
+      "A quantidade de colaboradores está indisponível agora. O restante da tela funciona normalmente.",
+    );
     expect(shown).toContain("Cargos");
     expect(shown).not.toContain("Não foi possível carregar a propriedade");
   });
 
-  it("\"Inativar\" abre a confirmação do PROP 03.1 (cenário 4; DEC-049, q1)", async () => {
+  it("\"Inativar\" abre a confirmação do PROP 05.20 (cenário 4; DEC-049, q1)", async () => {
     const property = withRecord({ collaboratorsCount: 0 });
     await render(property.id);
 
     await pressButton("Inativar");
 
     expect(openModal().title).toBe(`Inativar ${property.name}?`);
-    expect(openModal().primaryAction.label).toBe("Sim, inativar");
+    expect(openModal().primaryAction.label).toBe("Sim, inativar propriedade");
     expect(openModal().secondaryAction.label).toBe("Manter ativa");
     expect(texts()).toEqual(
       expect.arrayContaining([
-        "Nenhum colaborador ativo vinculado",
+        "Nenhum colaborador ativo nela",
         "Histórico mantido · dá para reativar depois",
       ]),
     );
@@ -178,8 +183,16 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
     await pressModal("primaryAction");
 
     expect(openModal().title).toBe("Não é possível inativar");
-    expect(openModal().description).toContain("3 usuários ativos");
-    expect(openModal().description).toContain("2 convites pendentes serão cancelados");
+    // PROP 05.23.
+    expect(openModal().description).toBe(
+      `${property.name} ainda tem 3 colaboradores ativos. Transfira ou inative essas pessoas antes.`,
+    );
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "3 colaboradores para transferir ou inativar",
+        "Além disso, 2 convites pendentes serão cancelados na inativação",
+      ]),
+    );
     expect(openModal().primaryAction.label).toBe("Ver colaboradores");
     expect(openModal().secondaryAction.label).toBe("Entendi");
 
@@ -210,10 +223,10 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
     await pressButton("Inativar");
     await pressModal("primaryAction");
 
-    // Conclusão do PROP 03.3.
+    // Conclusão do PROP 05.24.
     expect(openModal().title).toBe("Propriedade inativada");
     expect(openModal().description).toBe(
-      "Hotel Para Inativar foi inativada e não aparece mais nas listas ativas.",
+      "Hotel Para Inativar foi inativada e não aparece mais nas listas de propriedades ativas.",
     );
     expect(openModal().primaryAction.label).toBe("Ver propriedades");
     expect(texts()).toContain("Inativa");
@@ -235,27 +248,48 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
     await pressButton("Inativar");
     await pressModal("primaryAction");
 
+    // PROP 05.25: fecha a confirmação e avisa na tela.
     expect(read.mock.calls.length).toBe(readsBefore + 1);
-    expect(openModal().title).toBe("Propriedade já inativa");
+    expect(openModal()).toBeUndefined();
+    expect(texts()).toContain("Esta propriedade já estava inativa. Atualizamos a situação.");
   });
 
-  it("alterada por outra pessoa segue o conflito de edição (cenário 8)", async () => {
+  it("alterada por outra pessoa recarrega e mostra o PROP 05.26 (cenário 8)", async () => {
     jest.spyOn(propertiesService, "inactivateProperty").mockRejectedValue(
       new ApiRequestError("Conflito", { status: 412, code: "PRECONDITION_FAILED" }),
     );
+    const read = jest.spyOn(propertiesService, "getProperty");
+    await render(activeWith().id);
+    const readsBefore = read.mock.calls.length;
+
+    await pressButton("Inativar");
+    await pressModal("primaryAction");
+
+    expect(read.mock.calls.length).toBe(readsBefore + 1);
+    expect(openModal().title).toBe("A propriedade mudou");
+    expect(openModal().primaryAction.label).toBe("Carregar a versão mais nova");
+  });
+
+  it("sem resposta do serviço, o PROP 05.28 tenta de novo (cenário 8)", async () => {
+    const inactivate = jest
+      .spyOn(propertiesService, "inactivateProperty")
+      .mockRejectedValue(new ApiRequestError("Indisponível", { status: 503 }));
     await render(activeWith().id);
 
     await pressButton("Inativar");
     await pressModal("primaryAction");
 
-    expect(openModal().title).toBe("Edição em conflito");
+    expect(openModal().title).toBe("Não foi possível inativar agora");
+    await pressModal("primaryAction");
+    expect(inactivate).toHaveBeenCalledTimes(2);
   });
 
   it("propriedade inexistente informa e volta à lista (caso de borda)", async () => {
     await render("property-que-nao-existe");
 
     expect(texts()).toContain("Propriedade não encontrada");
-    await pressButton("Voltar à lista");
+    expect(texts()).toContain("Ela pode ter sido removida ou o link está errado.");
+    await pressButton("Voltar para propriedades");
     expect(router.replace).toHaveBeenCalledWith("/properties");
   });
 });

@@ -29,6 +29,9 @@ export const ADDRESS_LOOKUP_STATE = Object.freeze({
   LOADING: "loading",
   FOUND: "found",
   NOT_FOUND: "not-found",
+  // Serviço de CEP fora ou sem resposta (PROP 05.09): também libera o
+  // preenchimento manual, com outro aviso.
+  UNAVAILABLE: "unavailable",
 });
 
 // Campos que o CEP não encontrado deixa vazios para o preenchimento manual
@@ -92,7 +95,11 @@ export default function usePropertyAddressLookup() {
       }
 
       onChange(Object.fromEntries(MANUAL_ADDRESS_FIELDS.map((field) => [field, ""])));
-      setLookupState(ADDRESS_LOOKUP_STATE.NOT_FOUND);
+      setLookupState(
+        error?.code === "ADDRESS_NOT_FOUND"
+          ? ADDRESS_LOOKUP_STATE.NOT_FOUND
+          : ADDRESS_LOOKUP_STATE.UNAVAILABLE,
+      );
     }
   }
 

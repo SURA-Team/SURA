@@ -71,45 +71,61 @@ describe("apresentacao da propriedade", () => {
 // SPEC-005, história 3, cenário 5; seção 3 de
 // specs/005-propriedades/contracts/regras-do-aplicativo.md e seção 4.4 das
 // Mensagens de Estrutura Organizacional (D9).
+// PROP 05.23; SPEC-005, D9.
 describe("bloqueio da inativação", () => {
-  it("separa os usuários e os convites, lidos de `details.effects`", () => {
+  it("separa os colaboradores e os convites, lidos de `details.effects`", () => {
     expect(
-      describeInactivationBlock({ linkedUsersCount: 3, effects: { pendingInvitationsCount: 2 } }),
-    ).toBe(
-      "Esta propriedade ainda tem 3 usuários ativos. Transfira ou inative esses usuários antes de inativá-la.\n\n" +
-        "Na inativação, 2 convites pendentes serão cancelados, e quem enviou cada um será avisado.",
-    );
+      describeInactivationBlock("Hotel Praia Grande", {
+        linkedUsersCount: 12,
+        effects: { pendingInvitationsCount: 3 },
+      }),
+    ).toEqual({
+      description:
+        "Hotel Praia Grande ainda tem 12 colaboradores ativos. Transfira ou inative essas pessoas antes.",
+      impacts: [
+        "12 colaboradores para transferir ou inativar",
+        "Além disso, 3 convites pendentes serão cancelados na inativação",
+      ],
+    });
   });
 
-  it("com um usuário e um convite, usa o singular", () => {
+  it("com um colaborador e um convite, usa o singular", () => {
     expect(
-      describeInactivationBlock({ linkedUsersCount: 1, effects: { pendingInvitationsCount: 1 } }),
-    ).toBe(
-      "Esta propriedade ainda tem 1 usuário ativo. Transfira ou inative esse usuário antes de inativá-la.\n\n" +
-        "Na inativação, 1 convite pendente será cancelado, e quem o enviou será avisado.",
-    );
+      describeInactivationBlock("Sede", {
+        linkedUsersCount: 1,
+        effects: { pendingInvitationsCount: 1 },
+      }),
+    ).toEqual({
+      description: "Sede ainda tem 1 colaborador ativo. Transfira ou inative essa pessoa antes.",
+      impacts: [
+        "1 colaborador para transferir ou inativar",
+        "Além disso, 1 convite pendente será cancelado na inativação",
+      ],
+    });
   });
 
-  it("sem convites, não mostra o complemento", () => {
+  it("sem convites, não mostra o item dos convites", () => {
     expect(
-      describeInactivationBlock({ linkedUsersCount: 1, effects: { pendingInvitationsCount: 0 } }),
-    ).toBe(
-      "Esta propriedade ainda tem 1 usuário ativo. Transfira ou inative esse usuário antes de inativá-la.",
-    );
+      describeInactivationBlock("Sede", {
+        linkedUsersCount: 2,
+        effects: { pendingInvitationsCount: 0 },
+      }).impacts,
+    ).toEqual(["2 colaboradores para transferir ou inativar"]);
   });
 
-  it("sem `details.effects`, mostra só os usuários (antes da SPEC-010)", () => {
-    expect(describeInactivationBlock({ linkedUsersCount: 5 })).toBe(
-      "Esta propriedade ainda tem 5 usuários ativos. Transfira ou inative esses usuários antes de inativá-la.",
-    );
+  it("sem `details.effects`, mostra só os colaboradores (antes da SPEC-010)", () => {
+    expect(describeInactivationBlock("Sede", { linkedUsersCount: 5 }).impacts).toEqual([
+      "5 colaboradores para transferir ou inativar",
+    ]);
   });
 
-  it("não soma os convites aos usuários nem lê `details.pendingInvitationsCount`", () => {
+  it("não soma os convites aos colaboradores nem lê `details.pendingInvitationsCount`", () => {
     expect(
-      describeInactivationBlock({ linkedUsersCount: 2, pendingInvitationsCount: 4 }),
-    ).toBe(
-      "Esta propriedade ainda tem 2 usuários ativos. Transfira ou inative esses usuários antes de inativá-la.",
-    );
+      describeInactivationBlock("Sede", { linkedUsersCount: 2, pendingInvitationsCount: 4 }),
+    ).toEqual({
+      description: "Sede ainda tem 2 colaboradores ativos. Transfira ou inative essas pessoas antes.",
+      impacts: ["2 colaboradores para transferir ou inativar"],
+    });
   });
 });
 
@@ -125,7 +141,7 @@ describe("\"Ver alterações\": campos com o valor anterior e o novo", () => {
     expect(
       describePropertyChanges({ phone: "41999990001" }, { phone: "41988880002" }),
     ).toEqual([
-      { field: "phone", label: "Telefone", before: "(41) 99999-0001", after: "(41) 98888-0002" },
+      { field: "phone", label: "Telefone de contato", before: "(41) 99999-0001", after: "(41) 98888-0002" },
     ]);
   });
 

@@ -204,6 +204,20 @@
 
 ---
 
+## Fase 9: Ajuste aos frames PROP 05.xx (2026-12-09 e 2026-12-10)
+
+**Objetivo**: alinhar o aplicativo aos frames PROP 05.01 a 05.53 e PROP 13.01 a 13.05 e 13.15 a 13.17, para os quais a spec passou depois das conferências T072 a T076, e aplicar o FR-026 e o FR-027 (DEC-082 q1 e q2). Responde ao pedido de mudança da revisão do QA (B1 do PR #144).
+
+- [x] T077 [US1] [US2] [US3] [US4] [US5] Trocar os textos das telas de propriedade pelos dos frames PROP 05.xx: mensagens de campo ("Preencha este campo.", "Escolha uma das opções.", "Confira o CEP: são 8 números.", "Informe o logradouro."), CEP indisponível separado do CEP não encontrado (PROP 05.09), referência do endereço salvo antes (PROP 05.31), detalhe (PROP 05.12 a 05.19), inativação (PROP 05.20 e 05.22 a 05.28, com o já inativa como aviso na tela, o conflito e o indisponível próprios), edição (PROP 05.29 a 05.48, com "O que editar" e "Sem internet…"), foto e filtro de Região (PROP 05.49 a 05.51), em apps/mobile/src/features/properties/ e apps/mobile/src/app/properties/, com os testes de apps/mobile/src/features/properties/__tests__/
+- [x] T078 [US2] Número e Bairro opcionais no endereço, como manda o FR-011 (`RN-ORG-198`): só o Logradouro é obrigatório. Para não separar errado um endereço antigo sem número, o texto gravado só se separa nos campos quando tem número ou o separador " — " do bairro (D7), em apps/mobile/src/features/properties/property-form-model.js e seu teste
+- [x] T079 [US2] Esqueleto do cadastro (FR-026; DEC-082 q1): indicador de etapas em barras (apps/mobile/src/components/ui/StepProgress/), subtítulo por etapa, "Opcional" à direita do rótulo (`TextField`, `SelectField` e `FormSection`), Observações só na edição e a etapa "Revisão" no lugar de "Foto" (apps/mobile/src/features/properties/components/PropertyReviewStep/; PROP 05.52 e 05.53), com os testes em property-create-screen.test.js e property-form-model.test.js
+- [x] T080 [US4] Barra de ações fixa da edição (FR-027; DEC-082 q2): "Cancelar" e "Salvar alterações" fora da rolagem, "Salvando…" e o rodapé "As mudanças ficam no histórico da propriedade." em todas as seções (PROP 05.29, 05.37, 13.15 a 13.17), e "Editar propriedade" fixo no rodapé do detalhe (PROP 05.12), em PropertyEditForm, [id]/edit.jsx e [id]/index.jsx, com os testes de tela
+- [x] T081 [US4] "Ver alterações" como tela (PROP 05.40; FR-021, D10), aberta pelo pop-up do PROP 05.39, com "Revisar com a versão mais nova" e "Descartar minhas alterações", em apps/mobile/src/features/properties/components/PropertyChangesView/ e [id]/edit.jsx, com os testes em property-edit-screen.test.js e property-dialogs.test.js
+- [x] T082 Refazer as conferências T072 a T076 contra os frames PROP 05.01 a 05.53 e PROP 13.01 a 13.05 e 13.15 a 13.17 pelo MCP do Figma, frame por frame, e registrar o resultado e as divergências levadas à UX/UI na descrição do PR
+- [x] T083 Rodar, em `apps/mobile/`, `npm test`, `npm run lint` e `npx tsc --noEmit`, e atualizar apps/mobile/docs/product-status.md e apps/mobile/docs/testing.md
+
+---
+
 ## Dependências e ordem de execução
 
 ### Dependências entre fases

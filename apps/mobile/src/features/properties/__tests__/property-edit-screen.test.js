@@ -127,15 +127,15 @@ describe("edição de propriedade — situação (SPEC-005, história 1)", () =>
     ["active", "Ativa"],
     ["inactive", "Inativa"],
   ])(
-    "em Dados gerais, a situação %s aparece só para leitura, com o texto do PROP 04.1 (cenário 4)",
+    "em Dados gerais, a situação %s aparece só para leitura, com o texto do PROP 05.29 (cenário 4)",
     async (status, label) => {
       await render({ id: propertyWith(status).id });
 
-      const statusField = field("Status");
+      const statusField = field("Situação");
 
       expect(statusField.props.locked).toBe(true);
       expect(statusField.props.value).toBe(label);
-      expect(statusField.props.hint).toBe("A situação muda apenas por Inativar ou Reativar.");
+      expect(statusField.props.hint).toBe("Para mudar a situação, use Inativar ou Reativar.");
       expect(texts().join(" ")).not.toContain("Em implantação");
       expect(texts()).not.toContain("Selecione o status");
     },
@@ -154,7 +154,7 @@ describe("edição de propriedade — situação (SPEC-005, história 1)", () =>
     const [, input] = propertiesService.updateProperty.mock.calls[0];
     expect(input).not.toHaveProperty("status");
     expect(input.name).toBe(`${property.name} Centro`);
-    expect(texts()).toContain("Alterações salvas");
+    expect(texts()).toContain("Alterações salvas. O histórico da propriedade foi atualizado.");
   });
 });
 
@@ -180,10 +180,14 @@ describe("edição de propriedade — endereço (SPEC-005, história 2)", () => 
 
     expect(field("CEP").props.value).toBe("80420-100");
     expect(field("Cidade").props.value).toBe("Curitiba");
-    ["Logradouro", "Número", "Complemento (opcional)", "Bairro"].forEach((label) => {
+    ["Logradouro", "Número", "Complemento", "Bairro"].forEach((label) => {
       expect(field(label).props.value).toBe("");
     });
-    expect(texts()).toContain("Endereço atual: Rua XV de Novembro 300 - Centro");
+    // PROP 05.31: a referência do endereço salvo antes, que só muda ao salvar.
+    expect(texts()).toEqual(expect.arrayContaining([
+      "Preencha o endereço nos campos novos",
+      'Endereço salvo antes: "Rua XV de Novembro 300 - Centro". Preencha os campos abaixo. Ele só muda quando você salvar.',
+    ]));
   });
 
   it("salvar outra seção reenvia o `addressLine` lido (cenário 7)", async () => {
@@ -213,7 +217,7 @@ describe("edição de propriedade — endereço (SPEC-005, história 2)", () => 
 
     const [, input] = propertiesService.updateProperty.mock.calls[0];
     expect(input.addressLine).toBe("Rua XV de Novembro, 300 — Centro");
-    expect(texts().join(" ")).not.toContain("Endereço atual:");
+    expect(texts()).not.toContain("Preencha o endereço nos campos novos");
   });
 
   it("salvar a seção Endereço sem Logradouro aponta o campo e não envia (FR-011)", async () => {
@@ -227,7 +231,7 @@ describe("edição de propriedade — endereço (SPEC-005, história 2)", () => 
     await pressButton("Salvar alterações");
 
     expect(propertiesService.updateProperty).not.toHaveBeenCalled();
-    expect(field("Logradouro").props.error).toBe("Campo obrigatório.");
+    expect(field("Logradouro").props.error).toBe("Informe o logradouro.");
   });
 });
 
@@ -264,13 +268,27 @@ async function saveAsAnotherPerson(id, changes) {
 }
 
 describe("edição de propriedade — seções e estados (SPEC-005, história 4)", () => {
-  it("mostra o resumo, o seletor com as quatro seções e a barra de ação (cenário 1)", async () => {
+  it("mostra o resumo, o seletor com as quatro seções e a barra fixa (cenário 1; PROP 05.29; FR-027)", async () => {
     const property = propertyWith("active", 3);
     await render({ id: property.id });
     const select = renderer.root.findByType(SectionSelect).props;
+    const Button = require("@/components/ui/Button").default;
+    const ScrollView = require("@/components/layout/KeyboardAwareScrollView");
+    const save = renderer.root.find(
+      (node) => node.type === Button && node.props.label === "Salvar alterações",
+    );
 
     expect(texts()).toContain(property.name);
-    expect(select.label).toBe("Seção da edição");
+    expect(texts()).toContain(`Atualize os dados da ${property.name}.`);
+    expect(texts()).toContain("As mudanças ficam no histórico da propriedade.");
+    expect(save.props.loadingLabel).toBe("Salvando…");
+    // A barra fica fora da rolagem (FR-027).
+    expect(
+      renderer.root.findByType(ScrollView).findAll(
+        (node) => node.type === Button && node.props.label === "Salvar alterações",
+      ),
+    ).toHaveLength(0);
+    expect(select.label).toBe("O que editar");
     expect(select.options.map((option) => option.label)).toEqual([
       "Dados gerais",
       "Endereço",
@@ -324,7 +342,7 @@ describe("edição de propriedade — seções e estados (SPEC-005, história 4)
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it("a seção Foto pede confirmação para remover; sem foto, mostra o PROP 04.9 (cenário 7)", async () => {
+  it("a seção Foto pede confirmação para remover; sem foto, avisa (cenário 7; PROP 05.46 e 05.47)", async () => {
     const PhotoField = require("@/components/ui/PhotoField").default;
     const withPhoto = MOCK_PROPERTIES.find((item) => item.status === "active" && item.photoFileId);
     await render({ id: withPhoto.id });
@@ -361,15 +379,16 @@ describe("edição de propriedade — seções e estados (SPEC-005, história 4)
     });
     await pressButton("Salvar alterações");
 
+    // PROP 05.43.
     expect(texts()).toContain(
-      "Não foi possível conectar. Verifique sua internet e tente novamente.",
+      "Sem internet. Suas mudanças continuam aqui e podem ser salvas quando a internet voltar.",
     );
     expect(field("Nome da propriedade").props.value).toBe("Nome digitado");
   });
 });
 
 describe("edição em conflito e \"Ver alterações\" (SPEC-005, história 4, cenários 5 e 9)", () => {
-  it("o 412 mostra \"Edição em conflito\" sem reenviar (cenário 5)", async () => {
+  it("o 412 mostra o PROP 05.39 sem reenviar (cenário 5)", async () => {
     const property = propertyWith("active", 8);
     await render({ id: property.id });
     await saveAsAnotherPerson(property.id, { phone: "41988880002" });
@@ -380,10 +399,12 @@ describe("edição em conflito e \"Ver alterações\" (SPEC-005, história 4, ce
     await pressButton("Salvar alterações");
 
     expect(propertiesService.updateProperty).toHaveBeenCalledTimes(1);
-    expect(openModalProps().title).toBe("Edição em conflito");
+    expect(openModalProps().title).toBe("Outra pessoa salvou antes de você");
+    expect(openModalProps().primaryAction.label).toBe("Ver alterações");
+    expect(openModalProps().secondaryAction.label).toBe("Carregar a versão mais nova");
   });
 
-  it("\"Ver alterações\" mostra os valores e \"revisar\" mantém o digitado sobre a versão atual (cenário 9)", async () => {
+  it("\"Ver alterações\" abre o PROP 05.40 e \"Revisar\" mantém o digitado sobre a versão atual (cenário 9)", async () => {
     const property = propertyWith("active", 9);
     await render({ id: property.id });
     await saveAsAnotherPerson(property.id, { phone: "41988880002" });
@@ -394,11 +415,18 @@ describe("edição em conflito e \"Ver alterações\" (SPEC-005, história 4, ce
     await pressButton("Salvar alterações");
     await pressModal("primaryAction");
 
-    expect(openModalProps().title).toBe("Ver alterações");
-    expect(openModalProps().description).toContain("Telefone:");
-    expect(openModalProps().description).toContain("(41) 98888-0002");
+    expect(openModalProps()).toBeUndefined();
+    expect(texts()).toEqual(expect.arrayContaining([
+      "Ver alterações",
+      "Campos que outra pessoa mudou depois que você abriu a edição.",
+      "Telefone de contato",
+      "Antes",
+      "Agora",
+      "(41) 98888-0002",
+      "Escolha como continuar. Suas mudanças ainda não foram salvas.",
+    ]));
 
-    await pressModal("primaryAction");
+    await pressButton("Revisar com a versão mais nova");
     expect(field("Nome da propriedade").props.value).toBe("Nome meu");
 
     await pressButton("Salvar alterações");
@@ -407,7 +435,7 @@ describe("edição em conflito e \"Ver alterações\" (SPEC-005, história 4, ce
     const [, input, { etag }] = propertiesService.updateProperty.mock.calls[1];
     expect(input).toEqual(expect.objectContaining({ name: "Nome meu", phone: "41988880002" }));
     expect(etag).not.toBe(propertiesService.updateProperty.mock.calls[0][2].etag);
-    expect(texts()).toContain("Alterações salvas");
+    expect(texts()).toContain("Alterações salvas. O histórico da propriedade foi atualizado.");
   });
 
   it("\"descartar\" deixa o formulário com a versão atual (cenário 9)", async () => {
@@ -420,7 +448,7 @@ describe("edição em conflito e \"Ver alterações\" (SPEC-005, história 4, ce
     });
     await pressButton("Salvar alterações");
     await pressModal("primaryAction");
-    await pressModal("secondaryAction");
+    await pressButton("Descartar minhas alterações");
 
     expect(field("Nome da propriedade").props.value).toBe(`${property.name} (outra pessoa)`);
   });

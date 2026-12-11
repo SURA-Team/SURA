@@ -4,7 +4,6 @@ const {
   PROPERTY_FORM_STEPS,
   findFirstInvalidStep,
   findStepByField,
-  formatStepProgress,
   hasStepChanges,
   mergeStepValues,
   maskDocument,
@@ -42,10 +41,15 @@ const VALID_VALUES = Object.freeze({
   managerQuery: "Ana Prado",
 });
 
-describe("formatStepProgress (TASK-ORG-030)", () => {
-  it("monta \"Etapa X de 4 · cerca de 2 min\"", () => {
-    expect(formatStepProgress(0)).toBe("Etapa 1 de 4 · cerca de 2 min");
-    expect(formatStepProgress(3)).toBe("Etapa 4 de 4 · cerca de 2 min");
+describe("etapas do cadastro (SPEC-005, FR-026; DEC-082 q1)", () => {
+  it("são Dados, Endereço, Contato e Revisão, e a Revisão guarda a foto", () => {
+    expect(PROPERTY_FORM_STEPS.map((step) => step.label)).toEqual([
+      "Dados",
+      "Endereço",
+      "Contato",
+      "Revisão",
+    ]);
+    expect(PROPERTY_FORM_STEPS[3].fields).toEqual(["photo", "photoDescription"]);
   });
 });
 
@@ -156,7 +160,7 @@ describe("validatePropertyFormStep", () => {
   // SPEC-021, história 3, cenários 1 e 5.
   it.each(["8001-000", "8001A-000", "80010-0000"])("recusa o CEP %p", (zipCode) => {
     expect(validatePropertyFormStep(1, { ...VALID_VALUES, zipCode })).toEqual({
-      zipCode: "Informe um CEP válido.",
+      zipCode: "Confira o CEP: são 8 números.",
     });
   });
 
@@ -175,7 +179,7 @@ describe("validatePropertyFormStep", () => {
         managerQuery: "Ana Pra",
       });
 
-      expect(errors.managerId).toBe("Selecione uma opção válida.");
+      expect(errors.managerId).toBe("Escolha uma das opções.");
     });
 
     it("aceita quando há um identificador escolhido", () => {
@@ -390,7 +394,7 @@ describe("erros de envio", () => {
 
     expect(readSubmitError(error("stateCode"))).toMatchObject({
       field: "stateCode",
-      fieldMessage: "Selecione uma opção válida.",
+      fieldMessage: "Escolha uma das opções.",
     });
     expect(readSubmitError(error("photoFileId")).field).toBe("photo");
     expect(readSubmitError(error("desconhecido"))).toEqual({
@@ -404,14 +408,21 @@ describe("erros de envio", () => {
     expect(getFormErrorNotice({ name: "x", city: "y" })).toBe(
       "Corrija os campos destacados para continuar.",
     );
+    // Na edição, "para salvar" (PROP 05.34).
+    expect(getFormErrorNotice({ name: "x", city: "y" }, { action: "salvar" })).toBe(
+      "Corrija os campos destacados para salvar.",
+    );
   });
 });
 
 describe("edição por seção", () => {
-  it("tem uma seção para cada etapa, na mesma ordem", () => {
-    expect(PROPERTY_EDIT_SECTIONS.map((section) => section.key)).toEqual(
-      PROPERTY_FORM_STEPS.map((step) => step.key),
-    );
+  it("tem uma seção para cada etapa, na mesma ordem, com Foto no lugar de Revisão", () => {
+    expect(PROPERTY_EDIT_SECTIONS.map((section) => section.key)).toEqual([
+      "data",
+      "address",
+      "contact",
+      "photo",
+    ]);
     PROPERTY_EDIT_SECTIONS.forEach((section, index) => {
       expect(section.step).toBe(index);
     });
@@ -445,10 +456,18 @@ describe("edição por seção", () => {
 
 // TASK-ORG-025; seção 5.2.1 da especificação de UX/UI.
 describe("endereço em campos separados", () => {
-  it("exige Logradouro e Número; Complemento e Bairro são opcionais", () => {
+  it("exige só Logradouro; Número, Complemento e Bairro são opcionais (RN-ORG-198)", () => {
     const errors = validatePropertyFormStep(1, { ...VALID_VALUES, street: " ", number: "" });
 
-    expect(errors).toEqual({ street: "Campo obrigatório.", number: "Campo obrigatório." });
+    expect(errors).toEqual({ street: "Informe o logradouro." });
+  });
+
+  it("sem número, compõe e separa \"<logradouro> — <bairro>\" (RN-ORG-198; D7)", () => {
+    const address = { street: "Rua XV", number: "", complement: "", district: "Centro" };
+
+    expect(composeAddressLine(address)).toBe("Rua XV — Centro");
+    expect(splitAddressLine("Rua XV — Centro")).toEqual(address);
+    expect(separateAddressLine("Rua XV — Centro")).toEqual({ ...address, addressReference: "" });
   });
 
   it("compõe `addressLine` como `<logradouro>, <número>, <complemento> — <bairro>`", () => {
@@ -545,6 +564,10 @@ describe("endereço gravado: regra de ida e volta", () => {
       "Avenida Central, 120",
       { street: "Avenida Central", number: "120", complement: "", district: "" },
     ],
+    [
+      "Rua XV de Novembro — Centro",
+      { street: "Rua XV de Novembro", number: "", complement: "", district: "Centro" },
+    ],
   ])("separa %p nos quatro campos, sem referência", (addressLine, fields) => {
     expect(separateAddressLine(addressLine)).toEqual({ ...fields, addressReference: "" });
   });
@@ -553,6 +576,7 @@ describe("endereço gravado: regra de ida e volta", () => {
     ["Rua XV de Novembro 300 - Centro", "sem número separado"],
     ["R. Bento Viana, 1250 – Batel", "travessão solto no número"],
     ["Rua A,  10 — Centro", "não volta ao mesmo texto"],
+    ["Rodovia BR-101 km 20", "sem número nem bairro"],
   ])("não separa %p (%s): campos vazios e o texto como referência", (addressLine) => {
     expect(separateAddressLine(addressLine)).toEqual({
       ...EMPTY,

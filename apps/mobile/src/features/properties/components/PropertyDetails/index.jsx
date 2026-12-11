@@ -11,6 +11,7 @@ import {
   getPropertyImageSource,
 } from "@/features/properties/property-images";
 import {
+  COLLABORATORS_UNAVAILABLE,
   formatDocument,
   formatPhone,
   getPropertyStatusPresentation,
@@ -19,18 +20,17 @@ import {
 import { PROPERTY_STATUS } from "@/services/properties/properties-service";
 import { colors, fontVariants, typography } from "@/theme";
 
-// Explicação do bloco "Inativar propriedade", com o texto do frame PROP 03
-// (página REVIEW TELAS; conferência da T074).
+// Explicação do bloco "Inativar propriedade" (PROP 05.12).
 const INACTIVATE_BLOCK_DESCRIPTION =
-  "Ela sai das listas e não recebe novos vínculos. O histórico é mantido e você pode reativar depois.";
+  "Ela sai das listas e não recebe novas pessoas nem setores. O histórico fica guardado e dá para reativar depois.";
 
 /** Abre a ligação ou o e-mail; se o aparelho não puder, o texto segue visível (D11). */
 function openContact(url) {
   Linking.openURL(url).catch(() => {});
 }
 
-// Quantos setores aparecem antes de expandir.
-const VISIBLE_SECTORS = 3;
+// Quantos setores aparecem antes de expandir (PROP 05.12: cinco e "+N").
+const VISIBLE_SECTORS = 5;
 
 function SummaryTile({ label, value }) {
   return (
@@ -42,16 +42,15 @@ function SummaryTile({ label, value }) {
 }
 
 /**
- * Detalhe da propriedade (PROP 03; seção 5.3 da especificação de UX/UI).
+ * Detalhe da propriedade (PROP 05.12, 05.15, 05.16 e 05.19; SPEC-005, FR-016).
  *
  * O código interno (`code`) nunca aparece (RN-ORG-02). Sem foto, o resumo
- * aparece sem ela e sem erro; sem `collaboratorsCount` (Serviço de Usuários
- * fora), a contagem de colaboradores é omitida. Sem o quadro "Situação", sem o
- * card "Histórico recente" e sem descrição em "Informações cadastrais", como no
- * frame (DEC-049, q2).
+ * aparece sem ela e sem erro (PROP 05.15); sem `collaboratorsCount` (Serviço de
+ * Usuários fora), a contagem aparece como "—", com o aviso do PROP 05.16. O
+ * "Editar propriedade" fica na barra fixa da tela, fora deste componente.
  *
- * @param {boolean} [canManage] mostra "Editar" e "Inativar", ou "Reativar" na
- *   propriedade inativa (seção 5.8 da especificação de UX/UI).
+ * @param {boolean} [canManage] mostra o bloco "Inativar propriedade", ou
+ *   "Reativar" na propriedade inativa (seção 5.8 da especificação de UX/UI).
  * @param {(sector: { id: string, name: string }) => void} [onOpenSector] abre o
  *   setor na propriedade (PROP 05).
  *
@@ -61,7 +60,6 @@ function SummaryTile({ label, value }) {
 export default function PropertyDetails({
   property,
   canManage,
-  onEdit,
   onInactivate,
   onActivate,
   onOpenSector,
@@ -77,7 +75,8 @@ export default function PropertyDetails({
   const isInactive = property.status === PROPERTY_STATUS.INACTIVE;
 
   const phone = property.phone ? formatPhone(property.phone) : "";
-  // Informações cadastrais agrupadas como no PROP 03 (SPEC-005, história 3,
+  const hasCollaboratorsCount = typeof property.collaboratorsCount === "number";
+  // "Dados da propriedade" agrupados como no PROP 05.12 (SPEC-005, história 3,
   // cenário 1). Telefone e e-mail abrem a ligação e o e-mail (FR-017, D11).
   const detailGroups = [
     [
@@ -90,7 +89,7 @@ export default function PropertyDetails({
     [
       "Localização",
       [
-        { label: "Endereço completo", value: property.addressLine },
+        { label: "Endereço", value: property.addressLine },
         { label: "Cidade e estado", value: location },
       ],
     ],
@@ -99,7 +98,7 @@ export default function PropertyDetails({
       [
         { label: "Responsável", value: property.managerName },
         {
-          label: "Telefone de contato",
+          label: "Telefone",
           value: phone,
           onPress: () => openContact(`tel:${String(property.phone).replace(/\D/g, "")}`),
           accessibilityLabel: `Ligar para ${phone}`,
@@ -140,26 +139,15 @@ export default function PropertyDetails({
             <Text style={styles.metaType}>{typeLabel}</Text>
             {location ? `  •  ${location}` : ""}
           </Text>
-          {canManage ? (
+          {canManage && isInactive ? (
             <View style={styles.actions}>
-              {isInactive ? (
-                <Button
-                  accessibilityHint="Pede o responsável e a confirmação antes de reativar"
-                  buttonStyle={BUTTON_STYLES.OUTLINE}
-                  iconLeft="check-circle"
-                  iconSize={16}
-                  label="Reativar"
-                  onPress={onActivate}
-                  size={BUTTON_SIZES.MEDIUM}
-                  style={styles.actionButton}
-                  textStyle={styles.actionText}
-                />
-              ) : null}
               <Button
-                iconLeft="edit"
+                accessibilityHint="Pede o responsável e a confirmação antes de reativar"
+                buttonStyle={BUTTON_STYLES.OUTLINE}
+                iconLeft="check-circle"
                 iconSize={16}
-                label="Editar propriedade"
-                onPress={onEdit}
+                label="Reativar"
+                onPress={onActivate}
                 size={BUTTON_SIZES.MEDIUM}
                 style={styles.actionButton}
                 textStyle={styles.actionText}
@@ -169,17 +157,21 @@ export default function PropertyDetails({
         </View>
       </Card>
 
-      <Card title="Resumo organizacional">
+      <Card title="Resumo">
         <View style={styles.tiles}>
-          {typeof property.collaboratorsCount === "number" ? (
-            <SummaryTile label="Colaboradores" value={property.collaboratorsCount} />
-          ) : null}
+          <SummaryTile
+            label="Colaboradores"
+            value={hasCollaboratorsCount ? property.collaboratorsCount : "—"}
+          />
           <SummaryTile label="Cargos" value={property.jobTitlesCount ?? 0} />
           <SummaryTile label="Setores" value={sectors.length} />
         </View>
+        {hasCollaboratorsCount ? null : (
+          <Text style={styles.unavailableText}>{COLLABORATORS_UNAVAILABLE}</Text>
+        )}
       </Card>
 
-      <Card elevated title="Informações cadastrais">
+      <Card elevated title="Dados da propriedade">
         <View style={styles.divider} />
         {/* Cada grupo numa caixa, com o título em roxo (PROP 03). */}
         {detailGroups.map(([group, items]) => (
@@ -202,11 +194,7 @@ export default function PropertyDetails({
         ))}
       </Card>
 
-      <Card
-        description={`${sectors.length} ${sectors.length === 1 ? "setor associado" : "setores associados"} a esta propriedade`}
-        style={styles.compactCard}
-        title="Setores vinculados"
-      >
+      <Card style={styles.compactCard} title="Setores vinculados">
         {sectors.length > 0 ? (
           <View style={styles.chips}>
             {visibleSectors.map((sector) => (
@@ -286,8 +274,8 @@ const styles = StyleSheet.create({
   actions: { paddingTop: 4, flexDirection: "row", gap: 10 },
   actionButton: { flex: 1, height: 44, borderRadius: 8, paddingHorizontal: 16 },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
-  // Zona de atenção do PROP 03: fundo e borda avermelhados, botão do tamanho
-  // do texto.
+  // Zona de atenção do PROP 05.12: fundo e borda avermelhados, botão na
+  // largura do bloco.
   attentionZone: {
     padding: 16,
     gap: 12,
@@ -308,7 +296,7 @@ const styles = StyleSheet.create({
     color: colors.palette.red[900],
   },
   inactivateButton: {
-    alignSelf: "flex-start",
+    alignSelf: "stretch",
     height: 44,
     borderRadius: 8,
     paddingHorizontal: 16,
@@ -333,6 +321,11 @@ const styles = StyleSheet.create({
   },
   compactCard: { gap: 12 },
   chips: { paddingTop: 4, flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  unavailableText: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[800],
+  },
   emptyText: {
     ...typography.p,
     ...fontVariants.inter.regular,

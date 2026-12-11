@@ -48,12 +48,17 @@ export const REGION_OPTIONS_STATE = Object.freeze({
 
 const ALL_REGIONS_OPTION = Object.freeze({ label: "Todas as regiões", value: "" });
 
-// PENDENTE UX/UI (SPEC-005, plano, "Pendências"): textos provisórios do campo
-// Região enquanto as opções carregam e quando a consulta falha.
+// Textos do campo Região em cada estado das opções (PROP 05.49 a 05.51).
 const REGION_PLACEHOLDERS = Object.freeze({
-  [REGION_OPTIONS_STATE.LOADING]: "Carregando regiões…",
+  [REGION_OPTIONS_STATE.LOADING]: "Carregando as opções…",
   [REGION_OPTIONS_STATE.READY]: "Todas as regiões",
-  [REGION_OPTIONS_STATE.ERROR]: "Regiões indisponíveis no momento",
+  [REGION_OPTIONS_STATE.ERROR]: "Indisponível",
+});
+
+const REGION_HINTS = Object.freeze({
+  [REGION_OPTIONS_STATE.READY]: "A região vem do estado da propriedade.",
+  [REGION_OPTIONS_STATE.ERROR]:
+    "Não foi possível carregar as regiões. Os outros filtros e a lista continuam funcionando.",
 });
 
 /**
@@ -69,6 +74,7 @@ export function buildRegionField({ state = REGION_OPTIONS_STATE.LOADING, regions
     label: "Região",
     chipLabel: "Região",
     placeholder: REGION_PLACEHOLDERS[state] ?? REGION_PLACEHOLDERS[REGION_OPTIONS_STATE.LOADING],
+    hint: REGION_HINTS[state],
     options: [ALL_REGIONS_OPTION, ...(isReady ? regions : [])],
   };
 }

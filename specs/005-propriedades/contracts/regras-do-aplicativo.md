@@ -10,7 +10,7 @@ Pesquisa, D7. `compor` é `composeAddressLine`, e `separar` é `splitAddressLine
 
 **Regra**: o `addressLine` gravado é separado nos quatro campos só quando as duas condições valem:
 
-1. `separar` reconhece o formato, com as verificações que já tem: logradouro e número presentes, sem travessão ou hífen solto no logradouro ou no número, sem travessão no complemento e sem parte vazia. O caso de reserva de hoje, que põe o texto inteiro em Logradouro, deixa de existir: `separar` passa a indicar que não reconheceu o formato;
+1. `separar` reconhece o formato, com as verificações que já tem: logradouro presente e, como o Número é opcional (FR-011, `RN-ORG-198`), número presente ou, sem número, o separador " — " do bairro; sem travessão ou hífen solto no logradouro ou no número, sem travessão no complemento e sem parte vazia. O caso de reserva de hoje, que põe o texto inteiro em Logradouro, deixa de existir: `separar` passa a indicar que não reconheceu o formato;
 2. `compor(separar(texto)) === texto`, o que recusa, por exemplo, espaços a mais.
 
 Fora disso, os quatro campos ficam vazios e o texto aparece como referência.
@@ -21,6 +21,8 @@ Fora disso, os quatro campos ficam vazios e o texto aparece como referência.
 | `Rua das Flores, 45, Sala 2 — Batel` | Rua das Flores | 45 | Sala 2 | Batel | não |
 | `Rodovia BR-277, km 10, Galpão 3, Fundos — Distrito Industrial` | Rodovia BR-277 | km 10 | Galpão 3, Fundos | Distrito Industrial | não |
 | `Avenida Central, 120` | Avenida Central | 120 | (vazio) | (vazio) | não |
+| `Rua XV de Novembro — Centro` (sem número) | Rua XV de Novembro | (vazio) | (vazio) | Centro | não |
+| `Rodovia BR-101 km 20` (sem vírgula nem bairro) | (vazio) | (vazio) | (vazio) | (vazio) | sim: sem número nem bairro, não dá para saber onde termina o logradouro |
 | `Rua XV de Novembro 300 - Centro` (sem vírgula) | (vazio) | (vazio) | (vazio) | (vazio) | sim: sem número separado |
 | `R. Bento Viana, 1250 – Batel` (travessão curto) | (vazio) | (vazio) | (vazio) | (vazio) | sim: travessão solto no número |
 | `Rua A,  10 — Centro` (dois espaços) | (vazio) | (vazio) | (vazio) | (vazio) | sim: não volta ao mesmo texto |

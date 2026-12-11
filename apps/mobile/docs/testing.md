@@ -149,14 +149,16 @@ propriedades". O mesmo `property-list-states.test.js` cobre o painel de
 filtros (chips de situação, "Ver N propriedades" e "Limpar (n)") e o botão
 fixo "Adicionar propriedade". `property-routes-without-permission.test.js`
 abre o cadastro e a edição com o perfil `manager` e confere "Sem permissão para
-esta ação" (PROP 07.1 e 07.2); na web, abrir essas URLs direto reinicia o app e
+esta ação" (PROP 05.42); na web, abrir essas URLs direto reinicia o app e
 pede login.
 
-`property-create-screen.test.js` cobre o cadastro revisado (TASK-ORG-030): a
-linha "Etapa X de 4 · cerca de 2 min", a etapa 1 na ordem CNPJ, nome, tipo e
-situação, os rótulos "(opcional)" do contato, a barra fixa fora da rolagem com
-"Cancelar" e "Continuar: Endereço", o aviso de campos destacados e o pop-up de
-cadastro concluído com "Vincular setores agora", "Ver propriedade" e
+`property-create-screen.test.js` cobre o cadastro (TASK-ORG-030; SPEC-005,
+FR-026): as barras de etapa Dados, Endereço, Contato e Revisão com "Etapa X de
+4" e "cerca de 2 min", a etapa 1 na ordem CNPJ, nome e tipo, o "Opcional" ao
+lado do rótulo no contato, sem Observações, a barra fixa fora da rolagem com
+"Cancelar" e "Continuar: Endereço", o aviso de campos destacados, a etapa
+Revisão (blocos com "Alterar", foto opcional e "Cadastrar propriedade") e o
+pop-up de cadastro concluído com "Vincular setores agora", "Ver propriedade" e
 "Cadastrar outra propriedade".
 
 `src/features/sectors/__tests__/sector-screens.test.js` (TASK-ORG-013) abre as

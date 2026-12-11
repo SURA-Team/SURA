@@ -4,43 +4,45 @@
 
 import { BUTTON_STYLES } from "@/components/ui/Button";
 
-/** PROP 07, 07.1 e 07.2: o servidor recusou com `FORBIDDEN`. */
+/** PROP 05.27 e 05.42: o servidor recusou com `FORBIDDEN`. */
 export function forbiddenDialog(action) {
   return {
     iconName: "alert",
     title: "Sem permissão para esta ação",
-    description: `Seu perfil não permite ${action} propriedades. Fale com o administrador do SURA.`,
+    description: `Você não tem permissão para ${action} propriedades. Fale com o administrador do SURA.`,
     primaryAction: { label: "Entendi" },
   };
 }
 
-/** Itens da caixa do PROP 03.1, mostrados por `InactivationImpacts`. */
+/** Itens fixos da caixa do PROP 05.20, mostrados por `InactivationImpacts`. */
 export const INACTIVATION_IMPACTS = Object.freeze({
-  NO_ACTIVE_COLLABORATORS: "Nenhum colaborador ativo vinculado",
+  NO_ACTIVE_COLLABORATORS: "Nenhum colaborador ativo nela",
   HISTORY_KEPT: "Histórico mantido · dá para reativar depois",
 });
 
 /**
- * PROP 03.1, com o texto do frame da página REVIEW TELAS (DEC-049, q1). A
+ * PROP 05.20, com "Inativando…" no botão durante o envio (PROP 05.22). A
  * confirmação não se fecha sozinha: `onConfirm` decide entre fechar e trocar
- * pelo pop-up da recusa.
+ * pelo pop-up da recusa. Sem a contagem de convites antes da ação (o contrato
+ * ainda não tem a consulta prévia), o PROP 05.21 não é usado (SPEC-005).
  *
- * "Nenhum colaborador ativo vinculado" só aparece quando a contagem de
+ * "Nenhum colaborador ativo nela" só aparece quando a contagem de
  * colaboradores é zero: com colaboradores, ou sem a contagem (Serviço de
  * Usuários fora), o app não sabe se a frase é verdadeira, e quem decide é o
- * servidor, com o bloqueio do PROP 03.2.
+ * servidor, com o bloqueio do PROP 05.23.
  */
 export function inactivationConfirmDialog(name, onConfirm, { collaboratorsCount } = {}) {
   return {
     iconName: "alert",
     title: `Inativar ${name}?`,
-    description: "Ela deixa de aparecer nas listas e não recebe novos vínculos.",
+    description: "Ela sai das listas e não recebe novas pessoas nem setores.",
     impacts: [
       ...(collaboratorsCount === 0 ? [INACTIVATION_IMPACTS.NO_ACTIVE_COLLABORATORS] : []),
       INACTIVATION_IMPACTS.HISTORY_KEPT,
     ],
     primaryAction: {
-      label: "Sim, inativar",
+      label: "Sim, inativar propriedade",
+      loadingLabel: "Inativando…",
       buttonStyle: BUTTON_STYLES.DANGER,
       onPress: onConfirm,
       closeOnPress: false,
@@ -50,21 +52,27 @@ export function inactivationConfirmDialog(name, onConfirm, { collaboratorsCount 
 }
 
 /**
- * PROP 03.2. "Ver colaboradores" abre a tela de usuários filtrada pela
- * propriedade, e "Entendi" fecha (DOC-066, a12 e a13; SPEC-005, D9).
+ * PROP 05.23. O texto e a caixa vêm de `describeInactivationBlock`. "Ver
+ * colaboradores" abre a tela de usuários filtrada pela propriedade, e
+ * "Entendi" fecha (DOC-066, a12 e a13; SPEC-005, D9).
  */
-export function inactivationBlockedDialog(description, { onShowCollaborators } = {}) {
+export function inactivationBlockedDialog(
+  { description, impacts },
+  { onShowCollaborators } = {},
+) {
   return {
     iconName: "alert",
     title: "Não é possível inativar",
     description,
+    impacts,
     primaryAction: { label: "Ver colaboradores", onPress: onShowCollaborators },
     secondaryAction: { label: "Entendi" },
   };
 }
 
 /**
- * PROP 03.3: inativação concluída (SPEC-005, história 3, cenário 6). "Ver
+ * PROP 05.24: inativação concluída (SPEC-005, história 3, cenário 6), sem o
+ * número de convites cancelados até a SPEC-010 entregá-lo (DEC-061 q1). "Ver
  * propriedades" volta à lista; fechar mantém o detalhe, já com a situação
  * inativa.
  */
@@ -72,24 +80,68 @@ export function inactivatedDialog(name, { onShowProperties } = {}) {
   return {
     iconName: "confirmed",
     title: "Propriedade inativada",
-    description: `${name} foi inativada e não aparece mais nas listas ativas.`,
+    description: `${name} foi inativada e não aparece mais nas listas de propriedades ativas.`,
     primaryAction: { label: "Ver propriedades", onPress: onShowProperties },
   };
 }
 
-/** `PROPERTY_ALREADY_INACTIVE` (seção 4.4 das Mensagens). */
-export const ALREADY_INACTIVE_DIALOG = Object.freeze({
+/**
+ * `PROPERTY_ALREADY_INACTIVE` (PROP 05.25): a tela recarrega a situação e
+ * mostra este aviso no detalhe, sem pop-up.
+ */
+export const ALREADY_INACTIVE_NOTICE = "Esta propriedade já estava inativa. Atualizamos a situação.";
+
+/**
+ * PROP 05.26: HTTP 412 na inativação. Nada foi inativado, e a tela já
+ * recarregou a versão atual: "Carregar a versão mais nova" só fecha.
+ */
+export const INACTIVATION_CONFLICT_DIALOG = Object.freeze({
   iconName: "alert",
-  title: "Propriedade já inativa",
-  description: "Esta propriedade já está inativa. Atualizamos a tela com a situação atual.",
-  primaryAction: { label: "Entendi" },
+  title: "A propriedade mudou",
+  description:
+    "Outra pessoa alterou esta propriedade depois que você abriu a tela. Nada foi inativado.",
+  primaryAction: { label: "Carregar a versão mais nova" },
+  secondaryAction: { label: "Cancelar" },
 });
 
 /**
- * PROP 04.6: HTTP 412 `PRECONDITION_FAILED` (ADR-017). Nada foi salvo, e a
- * tela já recarregou a versão atual antes de abrir o pop-up: "Recarregar versão
- * atual" só o fecha. "Ver alterações" troca o pop-up pelo `changesDialog`, por
- * isso não fecha sozinho.
+ * PROP 05.28: o serviço não respondeu. Nada foi alterado; "Tentar novamente"
+ * repete a inativação (`onRetry` decide o pop-up seguinte).
+ */
+export function inactivationUnavailableDialog(onRetry) {
+  return {
+    iconName: "error",
+    title: "Não foi possível inativar agora",
+    description: "O sistema não respondeu. Nada foi alterado. Tente novamente em alguns instantes.",
+    primaryAction: { label: "Tentar novamente", onPress: onRetry, closeOnPress: false },
+    secondaryAction: { label: "Cancelar" },
+  };
+}
+
+/**
+ * PROP 05.39: HTTP 412 `PRECONDITION_FAILED` na edição (ADR-017). Nada foi
+ * salvo, e a tela já recarregou a versão atual antes de abrir o pop-up:
+ * "Carregar a versão mais nova" só o fecha. "Ver alterações" abre a tela do
+ * PROP 05.40.
+ */
+export function propertyEditConflictDialog({ onShowChanges }) {
+  return {
+    iconName: "alert",
+    title: "Outra pessoa salvou antes de você",
+    description:
+      "Outra pessoa mudou esta propriedade enquanto você editava. Suas mudanças ainda não foram salvas.",
+    primaryAction: { label: "Ver alterações", onPress: onShowChanges },
+    secondaryAction: { label: "Carregar a versão mais nova" },
+  };
+}
+
+/**
+ * Conflito de edição compartilhado com setores e com a reativação da
+ * propriedade, que não têm frame na SPEC-005: HTTP 412 `PRECONDITION_FAILED`
+ * (ADR-017). Nada foi salvo, e a tela já recarregou a versão atual antes de
+ * abrir o pop-up: "Recarregar versão atual" só o fecha. "Ver alterações" troca
+ * o pop-up pelo `changesDialog`, por isso não fecha sozinho. A edição e a
+ * inativação da propriedade usam os pop-ups dos PROP 05.39 e 05.26.
  */
 export function conflictDialog({ onShowChanges, subject = "esta propriedade" }) {
   return {
@@ -106,13 +158,11 @@ export function conflictDialog({ onShowChanges, subject = "esta propriedade" }) 
 }
 
 /**
- * "Ver alterações" (seção 4.3 da especificação de UX/UI; SPEC-005, D10): os
- * campos que a outra pessoa mudou, com o valor anterior e o novo
- * (`describePropertyChanges`). Na edição, oferece revisar as próprias mudanças
- * sobre a versão atual ou descartá-las. O texto não está nos frames nem no
- * Conteúdo e Mensagens: é provisório.
+ * "O que mudou" no conflito da reativação: os campos que a outra pessoa mudou,
+ * com o valor anterior e o novo (`describePropertyChanges`). Na edição, a
+ * mesma lista é a tela "Ver alterações" (PROP 05.40; `PropertyChangesView`).
  */
-export function changesDialog(changes, { onReview, onDiscard } = {}) {
+export function changesDialog(changes) {
   const lines = changes.map((change) =>
     change.summary ?? `${change.label}: ${change.before} → ${change.after}`,
   );
@@ -121,24 +171,11 @@ export function changesDialog(changes, { onReview, onDiscard } = {}) {
       ? ["Campos alterados pela outra pessoa:", ...lines].join("\n")
       : "A tela já mostra a versão atual da propriedade.";
 
-  // Sem rascunho a revisar, como no conflito da inativação, só informa.
-  if (!onReview) {
-    return {
-      iconName: "alert",
-      title: "O que mudou",
-      description,
-      primaryAction: { label: "Entendi" },
-    };
-  }
-
-  // PENDENTE UX/UI (SPEC-005, FR-021): título e escolhas provisórios, até a
-  // UX/UI definir o frame de "Ver alterações".
   return {
     iconName: "alert",
-    title: "Ver alterações",
+    title: "O que mudou",
     description,
-    primaryAction: { label: "Revisar sobre a versão atual", onPress: onReview },
-    secondaryAction: { label: "Descartar minhas alterações", onPress: onDiscard },
+    primaryAction: { label: "Entendi" },
   };
 }
 
@@ -186,7 +223,7 @@ export function discardChangesDialog(onDiscard) {
 }
 
 /**
- * PROP 04.8, com o botão do frame da página REVIEW TELAS (DEC-049, q1), como o
+ * PROP 05.41, com o botão "Sim, descartar" (DEC-049, q1), como o
  * `jobTitleDiscardChangesDialog` dos cargos.
  */
 export function propertyEditDiscardChangesDialog(onDiscard) {
@@ -194,13 +231,12 @@ export function propertyEditDiscardChangesDialog(onDiscard) {
   return { ...dialog, primaryAction: { ...dialog.primaryAction, label: "Sim, descartar" } };
 }
 
-/** PROP 04.7, com os botões do frame da página REVIEW TELAS (DEC-049, q1). */
+/** PROP 05.46. */
 export function removePhotoDialog(onRemove) {
   return {
     iconName: "alert",
     title: "Remover foto?",
-    description:
-      "A foto deixará de aparecer nos detalhes da propriedade. Você poderá enviar outra depois.",
+    description: "A foto sai dos detalhes da propriedade. Você pode enviar outra depois.",
     primaryAction: {
       label: "Sim, remover foto",
       buttonStyle: BUTTON_STYLES.DANGER,

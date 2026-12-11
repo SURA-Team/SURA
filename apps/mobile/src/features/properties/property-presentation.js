@@ -59,39 +59,48 @@ export function formatCollaboratorsCount(count) {
   return count === 1 ? "1 colaborador" : `${count} colaboradores`;
 }
 
-/** Texto no lugar da contagem quando o Serviço de Usuários não responde. */
+/**
+ * Aviso no resumo do detalhe quando o Serviço de Usuários não responde: a
+ * contagem aparece como "—" (PROP 05.16).
+ */
 export const COLLABORATORS_UNAVAILABLE =
-  "Quantidade de colaboradores indisponível no momento.";
+  "A quantidade de colaboradores está indisponível agora. O restante da tela funciona normalmente.";
 
 /**
- * Texto do bloqueio da inativação (`PROPERTY_HAS_LINKED_USERS`, PROP 03.2): os
- * usuários de `details.linkedUsersCount` e, separados, os convites pendentes de
- * `details.effects.pendingInvitationsCount`, como no contrato (SPEC-005, D9;
- * seção 4.4 das Mensagens). Sem `details.effects`, como antes da SPEC-010, só
- * os usuários.
+ * Bloqueio da inativação (`PROPERTY_HAS_LINKED_USERS`, PROP 05.23): o texto com
+ * os colaboradores de `details.linkedUsersCount` e a caixa com a quantidade a
+ * transferir ou inativar e, separados, os convites pendentes de
+ * `details.effects.pendingInvitationsCount`, como no contrato (SPEC-005, D9).
+ * Sem `details.effects`, como antes da SPEC-010, só os colaboradores. Devolve
+ * `{ description, impacts }`.
  */
-export function describeInactivationBlock(details = {}) {
+export function describeInactivationBlock(name, details = {}) {
   const users = details.linkedUsersCount ?? 0;
   const invitations = details.effects?.pendingInvitationsCount ?? 0;
-  const usersText =
+  const description =
     users === 1
-      ? "Esta propriedade ainda tem 1 usuário ativo. Transfira ou inative esse usuário antes de inativá-la."
-      : `Esta propriedade ainda tem ${users} usuários ativos. Transfira ou inative esses usuários antes de inativá-la.`;
+      ? `${name} ainda tem 1 colaborador ativo. Transfira ou inative essa pessoa antes.`
+      : `${name} ainda tem ${users} colaboradores ativos. Transfira ou inative essas pessoas antes.`;
+  const impacts = [
+    users === 1
+      ? "1 colaborador para transferir ou inativar"
+      : `${users} colaboradores para transferir ou inativar`,
+  ];
 
-  // Os convites não bloqueiam: são os que a inativação cancelaria, e o
-  // complemento só aparece com algum (DOC-066; seção 4.4 das Mensagens).
-  if (invitations === 0) return usersText;
+  // Os convites não bloqueiam: são os que a inativação cancelaria, e o item só
+  // aparece com algum (DOC-066).
+  if (invitations > 0) {
+    impacts.push(
+      invitations === 1
+        ? "Além disso, 1 convite pendente será cancelado na inativação"
+        : `Além disso, ${invitations} convites pendentes serão cancelados na inativação`,
+    );
+  }
 
-  const invitationsText =
-    invitations === 1
-      ? "Na inativação, 1 convite pendente será cancelado, e quem o enviou será avisado."
-      : `Na inativação, ${invitations} convites pendentes serão cancelados, e quem enviou cada um será avisado.`;
-
-  return `${usersText}\n\n${invitationsText}`;
+  return { description, impacts };
 }
 
-// PENDENTE UX/UI (SPEC-005, FR-021): texto provisório do valor vazio em
-// "Ver alterações".
+// Valor vazio em "Ver alterações" (PROP 05.40), que o frame não desenha.
 export const EMPTY_CHANGE_VALUE = "(vazio)";
 
 // Campos comparados em "Ver alterações", na ordem da tela, com o rótulo e a
@@ -104,7 +113,7 @@ const CHANGE_FIELDS = Object.freeze([
   ["city", "Cidade"],
   ["addressLine", "Endereço"],
   ["managerId", "Responsável"],
-  ["phone", "Telefone", formatPhone],
+  ["phone", "Telefone de contato", formatPhone],
   ["email", "E-mail"],
   ["notes", "Observações"],
   ["photoFileId", "Foto"],

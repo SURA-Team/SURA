@@ -144,14 +144,21 @@ describe("filtro de Região pelas opções do servidor", () => {
     ]);
   });
 
-  it("carregando ou com erro, o campo só oferece \"Todas as regiões\"", () => {
+  it("carregando ou com erro, o campo só oferece \"Todas as regiões\" (PROP 05.49 a 05.51)", () => {
     const loading = buildRegionField({ state: REGION_OPTIONS_STATE.LOADING });
     const failed = buildRegionField({ state: REGION_OPTIONS_STATE.ERROR });
 
     expect(loading.options).toEqual([{ label: "Todas as regiões", value: "" }]);
-    expect(loading.placeholder).toBe("Carregando regiões…");
+    expect(loading.placeholder).toBe("Carregando as opções…");
+    expect(loading.hint).toBeUndefined();
     expect(failed.options).toEqual([{ label: "Todas as regiões", value: "" }]);
-    expect(failed.placeholder).toBe("Regiões indisponíveis no momento");
+    expect(failed.placeholder).toBe("Indisponível");
+    expect(failed.hint).toBe(
+      "Não foi possível carregar as regiões. Os outros filtros e a lista continuam funcionando.",
+    );
+    expect(buildRegionField({ state: REGION_OPTIONS_STATE.READY }).hint).toBe(
+      "A região vem do estado da propriedade.",
+    );
   });
 
   it("não guarda lista própria de regiões", () => {
