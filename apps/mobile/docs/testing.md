@@ -475,19 +475,25 @@ Figma (Especificação de UX/UI — Vínculos, seção 7):
 ### Arquivos
 
 Cenários do mock em [mocks.md](mocks.md#arquivos). Os testes de
-`src/features/files/__tests__/file-screens.test.js` cobrem os estados das três
-telas sobre o mock; o checklist confere o que eles não alcançam.
+`src/features/files/__tests__/` cobrem os estados das telas sobre o mock: a
+lista e a pré-visualização em `file-screens.test.js`, o envio em
+`file-upload-flow.test.js` e o resultado em `file-upload-result.test.js`; o
+checklist confere o que eles não alcançam.
 
 - [ ] "Arquivos" aparece no menu para admin, RH e gestor, e não para as demais
       contas.
-- [ ] A galeria abre em Android e iOS, e uma foto HEIC do iPhone é aceita.
+- [ ] O seletor de arquivos abre em Android e iOS, escolhe vários arquivos de
+      uma vez, e uma foto HEIC do iPhone é aceita.
 - [ ] Busca, filtros, chips e "Limpar filtros" restringem e devolvem a lista.
 - [ ] Um envio aparece como "Em verificação" e, cerca de 5 s depois, como
       "Liberado", já na lista ao voltar.
 - [ ] Um arquivo com `recusad` no nome termina como "Arquivo recusado".
 - [ ] A pré-visualização de "Teste – acesso que expira em 30 s" some aos 30 s,
       e "Solicitar novo acesso" a traz de volta.
-- [ ] Sair do envio com arquivo escolhido pede "Descartar este envio?".
+- [ ] "Cancelar" com arquivo escolhido sai do envio sem pop-up, e o envio
+      reaberto começa do zero (`DEC-079` q2).
+- [ ] Um arquivo com `falha-envio` no nome mostra "Não foi possível enviar o
+      arquivo" e "Tentar novamente", com o nome preenchido mantido.
 - [ ] O voltar do Android volta uma etapa do envio e, na primeira, sai dele.
 - [ ] Sem mocks, no Android e no iOS, a foto da propriedade e o envio por
       Arquivos chegam ao armazenamento: o `PUT` na URL assinada responde 200, e

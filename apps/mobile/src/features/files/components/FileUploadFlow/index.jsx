@@ -1,321 +1,556 @@
-import * as ImagePicker from "expo-image-picker";
+import * as DocumentPicker from "expo-document-picker";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
-import BackButton from "@/components/ui/BackButton";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import Stepper from "@/components/ui/Stepper";
+import PageHeading from "@/components/ui/PageHeading";
+import StepProgress from "@/components/ui/StepProgress";
 import FileDetailsStep from "@/features/files/components/FileDetailsStep";
-import FileReviewStep from "@/features/files/components/FileReviewStep";
+import FileReviewStep, { REVIEW_PHASES } from "@/features/files/components/FileReviewStep";
 import FileSelectStep from "@/features/files/components/FileSelectStep";
 import FileUploadResult from "@/features/files/components/FileUploadResult";
 import {
-  FILE_NAME_ERROR,
-  MISSING_FILE_ERROR,
+  UPLOAD_ITEM_STATUS,
   UPLOAD_STEP,
   UPLOAD_STEPS,
-  describeSendError,
-  toSelectedFile,
-  validateFileName,
-  validateSelectedFile,
+  acceptedContentTypes,
+  acceptedFormatGroups,
+  addSelectedFiles,
+  applyUploadItemUpdate,
+  invalidNameItems,
+  removeUploadItem,
+  sendUploadItems,
+  toSelectedDocument,
+  validateUploadItem,
 } from "@/features/files/file-upload-model";
+import {
+  FILE_NAME_ERROR,
+  GENERIC_VALIDATION_ERROR,
+  fileStepContinueLabel,
+  sendLabel,
+  sizeRejectionAlert,
+  typeRejectionAlert,
+} from "@/features/files/file-upload-texts";
 import useFileVerification from "@/features/files/useFileVerification";
 import useHardwareBack from "@/hooks/useHardwareBack";
-import { readLocalFileSize, sendFile } from "@/services/files/files-service";
-import { colors, fontVariants, typography } from "@/theme";
+import {
+  FILE_PURPOSES,
+  getFileUploadPolicy,
+  readLocalFileSize,
+  sendFile,
+} from "@/services/files/files-service";
+import { colors, fontVariants } from "@/theme";
 
-const LIBRARY_PERMISSION_MESSAGE =
-  "Permita o acesso às fotos nas configurações do aparelho para escolher o arquivo.";
+// Tempo estimado do envio, no indicador de etapas (ARQ 01.01; FR-001).
+const UPLOAD_ESTIMATE = "cerca de 1 min";
+
+let nextItemId = 0;
+function makeItemId() {
+  nextItemId += 1;
+  return `item-${nextItemId}`;
+}
 
 /**
- * Envio de arquivo com detalhes (FEAT-ARQ-001): etapas Arquivo, Detalhes e
- * Revisão, envio em duas etapas (ADR-015) e acompanhamento da verificação até a
- * liberação ou a recusa (ADR-023). Reutilizável por outras telas.
+ * Acompanha a verificação de um item enviado (FR-011): uma consulta por
+ * arquivo, que para quando a tela sai. Não desenha nada.
+ */
+function ItemVerification({ itemId, fileId, context, onChange }) {
+  const verification = useFileVerification(fileId, context);
+  const status = verification?.status;
+  const isUnconfirmed = verification?.isUnconfirmed;
+
+  useEffect(() => {
+    if (status) onChange(itemId, { status, isUnconfirmed });
+  }, [isUnconfirmed, itemId, onChange, status]);
+
+  return null;
+}
+
+/**
+ * Envio de arquivos em três etapas, Arquivo, Detalhes e Revisão, com o andamento,
+ * a falha e o resultado da verificação de cada arquivo (SPEC-001, ARQ 01.01 a
+ * 01.22 e 01.34). Até 10 arquivos por envio, enviados um por vez (pesquisa R11).
+ *
+ * "Cancelar" sai sem pop-up e sem rascunho (FR-014; `DEC-079` q2).
  *
  * @param {object} context contexto do usuário para o Serviço de Arquivos.
- * @param {() => void} onExit sai do envio ("Voltar", "Cancelar" e descarte).
- * @param {() => void} [onViewFiles] ação "Ver arquivos" do resultado.
- * @param {(result: { fileId: string, status: string }) => void} [onSent]
- *   chamado quando o conteúdo chega ao armazenamento, ainda em verificação.
+ * @param {() => void} onExit sai do envio ("Cancelar" e "Voltar" na primeira etapa).
+ * @param {() => void} onViewFiles ação "Ver arquivos".
+ * @param {(fileId: string) => void} onViewFile ação "Ver arquivo" (ARQ 01.20).
  */
 export default function FileUploadFlow({
   context,
   onExit,
   onViewFiles,
-  onSent,
+  onViewFile,
   title = "Enviar arquivo",
 }) {
+  const [policy, setPolicy] = useState(null);
   const [step, setStep] = useState(UPLOAD_STEP.FILE);
-  const [file, setFile] = useState(null);
-  const [rejection, setRejection] = useState(null);
-  const [fileError, setFileError] = useState(null);
-  const [name, setName] = useState("");
-  const [nameError, setNameError] = useState(null);
+  const [items, setItems] = useState([]);
+  const [alerts, setAlerts] = useState([]);
+  const [limitExceeded, setLimitExceeded] = useState(false);
+  const [missingFile, setMissingFile] = useState(false);
+  const [pickerError, setPickerError] = useState(null);
+  const [nameErrors, setNameErrors] = useState({});
   const [stepError, setStepError] = useState(null);
-  const [isSending, setIsSending] = useState(false);
-  const [sendFailed, setSendFailed] = useState(false);
-  const [sent, setSent] = useState(null);
-  const [modal, setModal] = useState(null);
+  const [phase, setPhase] = useState(REVIEW_PHASES.REVIEW);
+  const [isDone, setIsDone] = useState(false);
+  const [verifications, setVerifications] = useState({});
+  const [isForbiddenVisible, setIsForbiddenVisible] = useState(false);
   const isPickingRef = useRef(false);
-  // Registro criado numa tentativa que falhou no envio do binário, com o
-  // arquivo e o nome usados nele: só a repetição com os mesmos dados o reutiliza.
-  const pendingUploadRef = useRef(null);
-  // O envio pode terminar depois de a tela sair; aí nada mais é atualizado.
   const isMountedRef = useRef(true);
-  const verification = useFileVerification(sent?.fileId, context);
+  const abortRef = useRef(null);
+  const scrollRef = useRef(null);
 
-  const hasDraft = Boolean(file) || Boolean(name.trim());
+  const isSending = phase === REVIEW_PHASES.SENDING;
+  const formatGroups = policy ? acceptedFormatGroups(policy, FILE_PURPOSES.GENERAL) : [];
 
   useEffect(() => {
     isMountedRef.current = true;
+    getFileUploadPolicy().then((loaded) => {
+      if (isMountedRef.current) setPolicy(loaded);
+    });
     return () => {
       isMountedRef.current = false;
+      // Sair da tela interrompe o envio em andamento (FR-014).
+      abortRef.current?.abort();
     };
+  }, []);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo?.({ y: 0, animated: false });
+  }, [step, isDone]);
+
+  const handleVerification = useCallback((itemId, verification) => {
+    setVerifications((current) => ({ ...current, [itemId]: verification }));
   }, []);
 
   function reset() {
     setStep(UPLOAD_STEP.FILE);
-    setFile(null);
-    setRejection(null);
-    setFileError(null);
-    setName("");
-    setNameError(null);
+    setItems([]);
+    setAlerts([]);
+    setLimitExceeded(false);
+    setMissingFile(false);
+    setPickerError(null);
+    setNameErrors({});
     setStepError(null);
-    setSendFailed(false);
-    setSent(null);
-    pendingUploadRef.current = null;
+    setPhase(REVIEW_PHASES.REVIEW);
+    setIsDone(false);
+    setVerifications({});
   }
 
-  const requestExit = useCallback(() => {
-    // Durante o envio não há como sair: o registro e o binário já estão a
-    // caminho do servidor (ARQ 02.8).
+  const goBack = useCallback(() => {
     if (isSending) return;
-    // Só confirma o descarte quando há algo a perder (ARQ 02.4).
-    if (hasDraft && !sent) setModal("discard");
-    else onExit();
-  }, [hasDraft, isSending, onExit, sent]);
+    if (isDone || step === UPLOAD_STEP.FILE) onExit();
+    else setStep(step - 1);
+  }, [isDone, isSending, onExit, step]);
 
   useHardwareBack(
     useCallback(() => {
-      if (isSending) return true;
-      if (!sent && step > UPLOAD_STEP.FILE) setStep(step - 1);
-      else requestExit();
+      goBack();
       return true;
-    }, [isSending, requestExit, sent, step]),
+    }, [goBack]),
   );
+
+  // Marca a recusa pela política em cada arquivo escolhido. Uma escolha sem
+  // nenhum arquivo aceito vira o aviso do ARQ 01.08 ou 01.09, e os recusados
+  // não ficam na lista; com algum aceito, eles ficam marcados (ARQ 01.12).
+  function applySelection(selectedFiles) {
+    const added = addSelectedFiles(
+      items.filter((item) => !item.rejection),
+      selectedFiles,
+      makeItemId,
+    );
+    const previousRejected = items.filter((item) => item.rejection);
+    const marked = added.items.map((item) => ({
+      ...item,
+      rejection: validateUploadItem(item, policy, FILE_PURPOSES.GENERAL),
+    }));
+    const next = [...marked.filter((item) => !item.rejection), ...previousRejected, ...marked.filter((item) => item.rejection)];
+    const accepted = next.filter((item) => !item.rejection);
+
+    setLimitExceeded(added.limitExceeded);
+    setMissingFile(false);
+
+    if (accepted.length === 0) {
+      const rejected = next.filter((item) => item.rejection);
+      const byType = rejected.filter((item) => item.rejection.kind === "type");
+      const bySize = rejected.filter((item) => item.rejection.kind === "size");
+      setAlerts(
+        [
+          byType.length
+            ? typeRejectionAlert(byType.map((item) => item.file.fileName), formatGroups)
+            : null,
+          bySize.length ? sizeRejectionAlert(bySize.map((item) => item.file), formatGroups) : null,
+        ].filter(Boolean),
+      );
+      setItems([]);
+      return;
+    }
+
+    setAlerts([]);
+    setItems(next);
+  }
 
   async function handlePick() {
     if (isPickingRef.current) return;
     isPickingRef.current = true;
+    setPickerError(null);
 
     try {
-      if (Platform.OS !== "web") {
-        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (!permission.granted) {
-          setFileError(LIBRARY_PERMISSION_MESSAGE);
-          return;
-        }
-      }
-
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ["images"],
-        quality: 1,
+      const types = policy ? acceptedContentTypes(policy, FILE_PURPOSES.GENERAL) : [];
+      const result = await DocumentPicker.getDocumentAsync({
+        type: types.length > 0 ? types : "*/*",
+        multiple: true,
+        copyToCacheDirectory: true,
       });
-      if (result.canceled || !result.assets?.[0]) return;
+      if (result.canceled || !result.assets?.length) return;
 
-      const picked = toSelectedFile(result.assets[0]);
       // O seletor nem sempre informa o tamanho; sem ele, o próprio arquivo o
       // informa, para a recusa por tamanho acontecer já nesta etapa.
-      const selected =
-        picked.sizeBytes === null
-          ? { ...picked, sizeBytes: await readLocalFileSize(picked.uri) }
-          : picked;
-      const nextRejection = validateSelectedFile(selected);
-      setFile(selected);
-      setRejection(nextRejection);
-      setFileError(null);
-      setSendFailed(false);
-      pendingUploadRef.current = null;
-      // O nome vem do arquivo escolhido e pode ser alterado na etapa seguinte.
-      if (!nextRejection) {
-        setName(selected.fileName);
-        setNameError(null);
-      }
+      const selected = await Promise.all(
+        result.assets.map(async (asset) => {
+          const file = toSelectedDocument(asset);
+          return file.sizeBytes === null
+            ? { ...file, sizeBytes: await readLocalFileSize(file.uri) }
+            : file;
+        }),
+      );
+      if (isMountedRef.current) applySelection(selected);
     } catch {
-      setFileError("Não foi possível abrir o arquivo. Tente novamente.");
+      if (isMountedRef.current) setPickerError("Não foi possível abrir os arquivos. Tente novamente.");
     } finally {
       isPickingRef.current = false;
     }
   }
 
+  function handleRemove(itemId) {
+    const next = removeUploadItem(items, itemId);
+    setLimitExceeded(false);
+    // Sem nenhum aceito, os recusados também saem.
+    setItems(next.some((item) => !item.rejection) ? next : []);
+  }
+
   function goToDetails() {
-    if (!file) {
-      setFileError(MISSING_FILE_ERROR);
+    const accepted = items.filter((item) => !item.rejection);
+    if (accepted.length === 0) {
+      setMissingFile(true);
       return;
     }
-    if (rejection) return;
+    // Os recusados ficam de fora do envio (ARQ 01.12).
+    setItems(accepted);
+    setAlerts([]);
+    setLimitExceeded(false);
     setStep(UPLOAD_STEP.DETAILS);
   }
 
   function goToReview() {
-    const error = validateFileName(name);
-    setNameError(error);
-    if (!error) {
-      setStepError(null);
-      setStep(UPLOAD_STEP.REVIEW);
-    }
+    const invalid = invalidNameItems(items);
+    setNameErrors(Object.fromEntries(invalid.map((item) => [item.id, FILE_NAME_ERROR])));
+    if (invalid.length > 0) return;
+    setStepError(null);
+    setStep(UPLOAD_STEP.REVIEW);
+  }
+
+  function handleNameChange(itemId, name) {
+    setItems((current) => applyUploadItemUpdate(current, itemId, { name }));
+    setNameErrors((current) => ({ ...current, [itemId]: undefined }));
   }
 
   async function handleSend() {
     if (isSending) return;
-    setIsSending(true);
-    setSendFailed(false);
+    setPhase(REVIEW_PHASES.SENDING);
+    const controller = new AbortController();
+    abortRef.current = controller;
 
-    const trimmedName = name.trim();
-    const pending = pendingUploadRef.current;
-    const pendingUpload =
-      pending?.uri === file.uri && pending?.name === trimmedName ? pending.upload : undefined;
+    let latest = items;
+    await sendUploadItems(items, {
+      send: (item, options) =>
+        sendFile(
+          {
+            uri: item.file.uri,
+            name: item.name.trim(),
+            contentType: item.file.contentType,
+            sizeBytes: item.file.sizeBytes,
+            purpose: FILE_PURPOSES.GENERAL,
+          },
+          context,
+          { ...options, signal: controller.signal },
+        ),
+      onUpdate: (itemId, patch) => {
+        latest = applyUploadItemUpdate(latest, itemId, patch);
+        if (isMountedRef.current) setItems(latest);
+      },
+      shouldContinue: () => isMountedRef.current,
+    });
+    if (!isMountedRef.current) return;
 
-    try {
-      const result = await sendFile(
-        {
-          uri: file.uri,
-          name: trimmedName,
-          contentType: file.contentType,
-          sizeBytes: file.sizeBytes,
-        },
-        context,
-        { pendingUpload },
-      );
-      pendingUploadRef.current = null;
-      onSent?.(result);
-      if (!isMountedRef.current) return;
-      setSent({ ...result, name: trimmedName });
-    } catch (error) {
-      pendingUploadRef.current = error?.pendingUpload
-        ? { upload: error.pendingUpload, uri: file.uri, name: trimmedName }
-        : null;
-      if (!isMountedRef.current) return;
-
-      const outcome = describeSendError(error, file);
-
-      // O cliente HTTP já levou o app ao login; a tela não mostra outro erro.
-      if (outcome.kind === "session-ended") return;
-      if (outcome.kind === "forbidden") setModal("forbidden");
-      else if (outcome.kind === "type" || outcome.kind === "size") {
-        setRejection(outcome);
-        setStep(UPLOAD_STEP.FILE);
-      } else if (outcome.kind === "name") {
-        setNameError(FILE_NAME_ERROR);
-        setStep(UPLOAD_STEP.DETAILS);
-      } else if (outcome.kind === "validation") {
-        setStepError(outcome.message);
-        setStep(UPLOAD_STEP.DETAILS);
-      } else if (outcome.kind === "failure") setSendFailed(true);
-    } finally {
-      if (isMountedRef.current) setIsSending(false);
+    const failed = latest.filter((item) => item.status === UPLOAD_ITEM_STATUS.FAILED);
+    if (failed.length === 0) {
+      setPhase(REVIEW_PHASES.REVIEW);
+      setIsDone(true);
+      return;
     }
+
+    const codes = new Set(failed.map((item) => item.error?.code));
+    // O cliente HTTP já levou o app ao login; a tela não mostra outro erro.
+    if (codes.has("SESSION_ENDED")) return;
+    if (codes.has("FORBIDDEN")) {
+      setPhase(REVIEW_PHASES.REVIEW);
+      setIsForbiddenVisible(true);
+      return;
+    }
+
+    const refused = failed.filter((item) => item.error?.code === "VALIDATION_ERROR");
+    if (refused.length > 0) {
+      setPhase(REVIEW_PHASES.REVIEW);
+      const fields = refused.map((item) => item.error.field);
+      if (fields.some((field) => field === "contentType" || field === "sizeBytes")) {
+        // O servidor recusou o tipo ou o tamanho: o arquivo volta marcado.
+        setItems(
+          latest.map((item) =>
+            refused.includes(item) && ["contentType", "sizeBytes"].includes(item.error.field)
+              ? { ...item, rejection: { kind: item.error.field === "sizeBytes" ? "size" : "type" } }
+              : item,
+          ),
+        );
+        setStep(UPLOAD_STEP.FILE);
+      } else if (fields.every((field) => field === "name")) {
+        setNameErrors(Object.fromEntries(refused.map((item) => [item.id, FILE_NAME_ERROR])));
+        setStep(UPLOAD_STEP.DETAILS);
+      } else {
+        setStepError(GENERIC_VALIDATION_ERROR);
+        setStep(UPLOAD_STEP.DETAILS);
+      }
+      return;
+    }
+
+    setPhase(REVIEW_PHASES.FAILED);
   }
 
   function handleStepPress(index) {
     if (!isSending && index < step) setStep(index);
   }
 
-  if (sent) {
+  const sentItems = items.filter((item) => item.fileId);
+  const watchers = sentItems.map((item) => (
+    <ItemVerification
+      context={context}
+      fileId={item.fileId}
+      itemId={item.id}
+      key={item.fileId}
+      onChange={handleVerification}
+    />
+  ));
+
+  if (isDone) {
+    const isMultiple = items.length > 1;
     return (
-      <FileUploadResult
-        file={{ name: sent.name, contentType: file.contentType, sizeBytes: file.sizeBytes }}
-        onSendAnother={reset}
-        onViewFiles={onViewFiles}
-        isUnconfirmed={verification.isUnconfirmed}
-        status={verification.status}
-      />
+      <View style={styles.screen}>
+        {watchers}
+        <KeyboardAwareScrollView
+          ref={scrollRef}
+          contentContainerStyle={styles.content}
+          extraBottomInset={24}
+          showsVerticalScrollIndicator={false}
+        >
+          <FileUploadResult
+            items={items}
+            onSendAnother={reset}
+            onViewFile={onViewFile}
+            onViewFiles={onViewFiles}
+            verifications={verifications}
+          />
+        </KeyboardAwareScrollView>
+        {isMultiple ? (
+          <View style={styles.actionBar}>
+            <View style={[styles.actions, styles.actionsStacked]}>
+              <Button
+                label="Enviar outros arquivos"
+                onPress={reset}
+                size={BUTTON_SIZES.LARGE}
+                style={styles.stackedAction}
+                textStyle={styles.actionText}
+              />
+              <Button
+                buttonStyle={BUTTON_STYLES.OUTLINE}
+                label="Ver arquivos"
+                onPress={onViewFiles}
+                size={BUTTON_SIZES.LARGE}
+                style={styles.stackedAction}
+                textStyle={styles.actionText}
+              />
+            </View>
+          </View>
+        ) : null}
+      </View>
     );
   }
 
+  const acceptedCount = items.filter((item) => !item.rejection).length;
+  const failedCount = items.filter((item) => item.status === UPLOAD_ITEM_STATUS.FAILED).length;
+  const isPartialFailure = phase === REVIEW_PHASES.FAILED && items.length > 1;
+
   const footer = {
     [UPLOAD_STEP.FILE]: {
-      secondary: { label: "Cancelar", onPress: requestExit },
-      primary: { label: "Próximo", onPress: goToDetails, disabled: Boolean(rejection) },
+      secondary: { label: "Cancelar", onPress: onExit },
+      primary: {
+        label: fileStepContinueLabel({
+          acceptedCount,
+          hasRejected: acceptedCount < items.length,
+          limitExceeded,
+        }),
+        onPress: goToDetails,
+      },
     },
     [UPLOAD_STEP.DETAILS]: {
-      secondary: { label: "Voltar", onPress: () => setStep(UPLOAD_STEP.FILE) },
-      primary: { label: "Próximo", onPress: goToReview },
+      secondary: { label: "Voltar", onPress: goBack },
+      primary: { label: "Continuar: Revisão", onPress: goToReview },
     },
     [UPLOAD_STEP.REVIEW]: {
-      secondary: { label: "Voltar", onPress: () => setStep(UPLOAD_STEP.DETAILS), disabled: isSending },
+      secondary: isPartialFailure
+        ? { label: "Ver arquivos", onPress: onViewFiles }
+        : { label: "Voltar", onPress: goBack },
       primary: {
-        label: isSending ? "Enviando…" : sendFailed ? "Tentar novamente" : "Enviar arquivo",
+        label: isSending
+          ? "Enviando…"
+          : phase === REVIEW_PHASES.FAILED
+            ? isPartialFailure
+              ? `Tentar novamente (${failedCount})`
+              : "Tentar novamente"
+            : sendLabel(items.length),
         onPress: handleSend,
-        disabled: isSending,
       },
     },
   }[step];
 
   return (
-    <View style={styles.container}>
-      <BackButton accessibilityLabel="Voltar para arquivos" onPress={requestExit} />
-      <Text style={styles.title}>{title}</Text>
-      <Stepper currentStep={step} onStepPress={handleStepPress} steps={UPLOAD_STEPS} />
+    <View style={styles.screen}>
+      {watchers}
+      <KeyboardAwareScrollView
+        ref={scrollRef}
+        contentContainerStyle={styles.content}
+        extraBottomInset={24}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* O "Voltar" continua visível durante o envio, como no ARQ 01.13, mas
+            o goBack não age enquanto ele não termina. */}
+        <PageHeading onBack={goBack} title={title} />
+        <StepProgress
+          currentStep={step}
+          estimate={UPLOAD_ESTIMATE}
+          onStepPress={handleStepPress}
+          steps={UPLOAD_STEPS}
+        />
 
-      {step === UPLOAD_STEP.FILE ? (
-        <FileSelectStep error={fileError} file={file} onPick={handlePick} rejection={rejection} />
-      ) : step === UPLOAD_STEP.DETAILS ? (
-        <FileDetailsStep
-          name={name}
-          nameError={nameError}
-          onNameChange={(value) => {
-            setName(value);
-            setNameError(null);
-          }}
-          stepError={stepError}
-        />
-      ) : (
-        <FileReviewStep file={file} name={name.trim()} sendFailed={sendFailed} />
-      )}
+        {step === UPLOAD_STEP.FILE ? (
+          <FileSelectStep
+            alerts={alerts}
+            formatGroups={formatGroups}
+            items={items}
+            limitExceeded={limitExceeded}
+            missingFile={missingFile}
+            onPick={handlePick}
+            onRemove={handleRemove}
+            pickerError={pickerError}
+          />
+        ) : step === UPLOAD_STEP.DETAILS ? (
+          <FileDetailsStep
+            items={items}
+            nameErrors={nameErrors}
+            onNameChange={handleNameChange}
+            stepError={stepError}
+          />
+        ) : (
+          <FileReviewStep items={items} phase={phase} />
+        )}
+      </KeyboardAwareScrollView>
 
-      <View style={styles.footer}>
-        <Button
-          buttonStyle={BUTTON_STYLES.OUTLINE}
-          disabled={footer.secondary.disabled}
-          label={footer.secondary.label}
-          onPress={footer.secondary.onPress}
-          size={BUTTON_SIZES.LARGE}
-          style={styles.footerButton}
-        />
-        <Button
-          disabled={footer.primary.disabled}
-          label={footer.primary.label}
-          onPress={footer.primary.onPress}
-          size={BUTTON_SIZES.LARGE}
-          style={styles.footerButton}
-        />
+      {/* Barra de ação fixa enquanto a etapa rola (ARQ 01.01). Durante o envio,
+          as duas ações ficam bloqueadas (ARQ 01.13). */}
+      <View style={styles.actionBar}>
+        <View style={styles.actions}>
+          <Button
+            buttonStyle={BUTTON_STYLES.CLEAR}
+            disabled={isSending}
+            label={footer.secondary.label}
+            onPress={footer.secondary.onPress}
+            size={BUTTON_SIZES.LARGE}
+            style={[styles.secondaryAction, isSending && styles.sendingSecondary]}
+            textStyle={[styles.actionText, isSending && styles.sendingText]}
+          />
+          <Button
+            disabled={isSending}
+            label={footer.primary.label}
+            onPress={footer.primary.onPress}
+            size={BUTTON_SIZES.LARGE}
+            style={[styles.primaryAction, isSending && styles.sendingAction]}
+            textStyle={[styles.actionText, isSending && styles.sendingText]}
+          />
+        </View>
       </View>
 
       <AppModal
-        description="O arquivo selecionado e as informações preenchidas serão perdidos."
-        iconName="alert"
-        onRequestClose={() => setModal(null)}
-        primaryAction={{ label: "Descartar envio", onPress: onExit }}
-        secondaryAction={{ label: "Continuar editando" }}
-        title="Descartar este envio?"
-        visible={modal === "discard"}
-      />
-      <AppModal
-        description="Seu perfil não pode enviar arquivos para a rede."
-        iconName="alert"
-        onRequestClose={() => setModal(null)}
+        description="Você não tem permissão para enviar arquivos."
+        iconBackground={colors.palette.grey[100]}
+        iconColor={colors.palette.grey[600]}
+        iconName="lock"
+        iconSize={32}
+        onRequestClose={() => setIsForbiddenVisible(false)}
         primaryAction={{ label: "Entendi" }}
         title="Sem permissão para enviar"
-        visible={modal === "forbidden"}
+        titleStyle={styles.modalTitle}
+        visible={isForbiddenVisible}
       />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 16 },
-  title: { ...typography.h3, ...fontVariants.inter.bold, color: colors.text.input },
-  footer: { flexDirection: "row", gap: 12 },
-  footerButton: { flex: 1, borderRadius: 10 },
+  screen: { flex: 1 },
+  content: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    paddingHorizontal: 16,
+    paddingTop: 24,
+    paddingBottom: 20,
+    gap: 16,
+  },
+  actionBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  actions: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  actionsStacked: { flexDirection: "column", alignItems: "stretch" },
+  secondaryAction: { alignSelf: "auto", paddingHorizontal: 12 },
+  primaryAction: { flex: 1, alignSelf: "auto", borderRadius: 12 },
+  stackedAction: { alignSelf: "stretch", borderRadius: 12 },
+  sendingAction: {
+    backgroundColor: colors.palette.grey[200],
+    borderColor: colors.palette.grey[200],
+    opacity: 1,
+  },
+  sendingSecondary: { opacity: 1 },
+  sendingText: { color: colors.palette.grey[400] },
+  actionText: { ...fontVariants.inter.semiBold, fontSize: 16 },
+  // Título do pop-up "Sem permissão para enviar" como no ARQ 01.17.
+  modalTitle: { ...fontVariants.inter.bold, fontSize: 22, lineHeight: 32 },
 });

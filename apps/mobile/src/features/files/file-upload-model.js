@@ -1,15 +1,13 @@
 import {
-  FILE_MAX_BYTES,
   FILE_PURPOSES,
   FILE_STATUS,
-  isAcceptedContentType,
   limitFor,
   resolveContentType,
+  typesForPurpose,
 } from "@/services/files/files-service";
-import { formatFileSize } from "./file-presentation";
+import { getContentTypeLabel } from "./file-presentation";
 
-// Envio de arquivo com detalhes (FEAT-ARQ-001), nas três etapas da
-// especificação de UX/UI de Arquivos, seção 5.
+// Envio de arquivo em três etapas (SPEC-001, ARQ 01.01 a 01.06).
 export const UPLOAD_STEPS = Object.freeze([
   { key: "file", label: "Arquivo" },
   { key: "details", label: "Detalhes" },
@@ -18,28 +16,10 @@ export const UPLOAD_STEPS = Object.freeze([
 
 export const UPLOAD_STEP = Object.freeze({ FILE: 0, DETAILS: 1, REVIEW: 2 });
 
-export const FILE_NAME_ERROR = "Revise o nome do arquivo.";
-// Mensagens marcadas "(proposto)" na especificação, sem frame.
-export const MISSING_FILE_ERROR = "Selecione um arquivo.";
-export const GENERIC_VALIDATION_ERROR =
-  "Revise os dados do arquivo e tente novamente.";
-
-/** Arquivo escolhido no seletor de imagens, no formato usado pelo envio. */
-export function toSelectedFile(asset) {
-  const fileName =
-    asset.fileName || String(asset.uri ?? "").split("/").pop() || "arquivo";
-
-  return {
-    uri: asset.uri,
-    fileName,
-    sizeBytes: Number.isFinite(asset.fileSize) ? asset.fileSize : null,
-    contentType: resolveContentType({ mimeType: asset.mimeType, fileName }),
-  };
-}
-
 /**
- * Documento escolhido no `expo-document-picker` (SPEC-001, pesquisa R11), no
- * mesmo formato de `toSelectedFile`.
+ * Arquivo escolhido no `expo-document-picker` (SPEC-001, pesquisa R11), no
+ * formato usado pelo envio. O tipo vem do seletor ou, se ele não souber, da
+ * extensão; o servidor confere o conteúdo real na verificação.
  */
 export function toSelectedDocument(asset) {
   const fileName = asset.name || String(asset.uri ?? "").split("/").pop() || "arquivo";
@@ -52,81 +32,14 @@ export function toSelectedDocument(asset) {
   };
 }
 
-/** Alerta da recusa por tipo (ARQ 02.5). */
-export function typeRejection(fileName) {
-  return {
-    kind: "type",
-    title: "Tipo de arquivo não aceito",
-    description: "Envie JPEG, PNG, WebP ou HEIC.",
-    detail: `O arquivo "${fileName}" não é de um tipo aceito.`,
-  };
-}
-
-/** Alerta da recusa por tamanho (ARQ 02.6). */
-export function sizeRejection(fileName, sizeBytes) {
-  const size = Number.isFinite(sizeBytes)
-    ? `tem ${formatFileSize(sizeBytes)}`
-    : "passa do limite";
-
-  return {
-    kind: "size",
-    title: "Arquivo acima do tamanho máximo",
-    description: "O máximo é 10 MB por arquivo.",
-    detail: `O arquivo "${fileName}" ${size}. Escolha um arquivo de até 10 MB.`,
-  };
-}
-
 /**
- * Conferência feita pelo app antes do envio; o servidor confere de novo. O
- * tamanho desconhecido segue para o servidor, que o recusa se passar do limite.
- */
-export function validateSelectedFile(file) {
-  if (!file) return null;
-  if (!isAcceptedContentType(file.contentType)) return typeRejection(file.fileName);
-  if (file.sizeBytes !== null && file.sizeBytes > FILE_MAX_BYTES) {
-    return sizeRejection(file.fileName, file.sizeBytes);
-  }
-  return null;
-}
-
-/**
- * O contrato pede no mínimo 1 caractere em `name`. A obrigatoriedade está
- * pendente (`INV-001`); como o nome vem preenchido, o app recusa só o vazio.
- */
-export function validateFileName(name) {
-  return String(name ?? "").trim() ? null : FILE_NAME_ERROR;
-}
-
-/**
- * Como a tela trata a recusa de `sendFile` (especificação, seções 4.2, 5.3 e
- * 5.4). `VALIDATION_ERROR` identifica o campo, mas nunca devolve o valor.
- */
-export function describeSendError(error, file) {
-  if (error?.code === "SESSION_ENDED") return { kind: "session-ended" };
-  if (error?.code === "FORBIDDEN") return { kind: "forbidden" };
-
-  if (error?.code === "VALIDATION_ERROR") {
-    const field = error.details?.field;
-    if (field === "contentType") {
-      return { ...typeRejection(file.fileName), step: UPLOAD_STEP.FILE };
-    }
-    if (field === "sizeBytes") {
-      return { ...sizeRejection(file.fileName, file.sizeBytes), step: UPLOAD_STEP.FILE };
-    }
-    if (field === "name") return { kind: "name", step: UPLOAD_STEP.DETAILS };
-    return { kind: "validation", message: GENERIC_VALIDATION_ERROR };
-  }
-
-  return { kind: "failure" };
-}
-
-/**
- * Textos do resultado da verificação (ARQ 02.9 a 02.11). Com `isUnconfirmed`,
- * a consulta terminou sem resultado e a tela deixa de prometer o aviso.
+ * Textos do resultado da verificação de um arquivo (ARQ 01.19 a 01.21). Com
+ * `isUnconfirmed`, a consulta terminou sem resultado e a tela deixa de dizer
+ * que está conferindo.
  */
 export function describeVerification(status, name, { isUnconfirmed = false } = {}) {
   // Arquivo que deixou de existir durante o acompanhamento: até a tela do ARQ
-  // 01.30, vale o texto da consulta sem resultado, sem prometer aviso.
+  // 01.30, vale o texto da consulta sem resultado.
   if (status === "unavailable") isUnconfirmed = true;
 
   if (status === FILE_STATUS.RELEASED) {
@@ -138,31 +51,32 @@ export function describeVerification(status, name, { isUnconfirmed = false } = {
     };
   }
 
+  // Texto genérico, sem o motivo da recusa (FR-012; DEC-065 q2).
   if (status === FILE_STATUS.REMOVED) {
     return {
       tone: "danger",
-      icon: "close",
+      icon: "x-circle",
       title: "Arquivo recusado",
-      description: `A verificação não aprovou "${name}". Envie outro arquivo.`,
+      description: "O arquivo não passou na verificação e foi removido.",
     };
   }
 
-  // Mensagem proposta, sem frame: a especificação de UX/UI de Arquivos (seção
-  // 5.4) não define o que a tela mostra quando a consulta termina sem resultado.
+  // Mensagem proposta, sem frame: a consulta terminou sem resultado.
   if (isUnconfirmed) {
     return {
       tone: "warning",
-      icon: "alert",
+      icon: "clock",
       title: "Arquivo enviado",
       description: `Ainda não foi possível confirmar a verificação de "${name}". Consulte a lista de arquivos mais tarde.`,
     };
   }
 
+  // ARQ 01.19, com o texto da DEC-079 q3.
   return {
     tone: "warning",
-    icon: "alert",
+    icon: "clock",
     title: "Arquivo enviado",
-    description: `Estamos verificando "${name}". Você será avisado quando ele for liberado.`,
+    description: `Estamos conferindo "${name}". Ele aparece em "Ver arquivos" quando for liberado.`,
   };
 }
 
@@ -199,7 +113,7 @@ export function createUploadItem(file, id) {
   return Object.freeze({
     id,
     file,
-    name: file.fileName,
+    name: defaultUploadName(file.fileName),
     fileId: null,
     pendingUpload: null,
     sentBytes: 0,
@@ -207,6 +121,85 @@ export function createUploadItem(file, id) {
     status: UPLOAD_ITEM_STATUS.PENDING,
     error: null,
   });
+}
+
+/**
+ * Nome sugerido na etapa Detalhes: o do arquivo escolhido, sem a extensão, como
+ * nos frames ARQ 01.03 e 01.04 ("Fachada Hotel Batel.jpg" vira "Fachada Hotel
+ * Batel"). Um nome que só tem extensão, como ".env", fica como está.
+ */
+export function defaultUploadName(fileName) {
+  const name = String(fileName ?? "").trim();
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? name.slice(0, dot).trim() : name;
+}
+
+/** Imagem ou não, para o ícone do item (ARQ 01.02: imagem ou documento). */
+export function isImageContentType(contentType) {
+  return String(contentType ?? "").startsWith("image/");
+}
+
+// Grupos dos formatos aceitos, na ordem dos frames ARQ 01.01 e 01.09.
+const FORMAT_GROUPS = Object.freeze([
+  { key: "image", label: "Imagens", match: (type) => type.startsWith("image/") },
+  { key: "audio", label: "Áudios", match: (type) => type.startsWith("audio/") },
+  { key: "document", label: "Documentos", match: () => true },
+]);
+
+/**
+ * Formatos aceitos na finalidade, agrupados em imagens, documentos e áudios,
+ * com o maior tamanho de cada grupo (ARQ 01.01 e 01.09; FR-002). Vêm da
+ * política de envio, e não de uma lista fixa no aplicativo.
+ *
+ * @returns {{ key: string, label: string, types: string[], maxSizeBytes: number }[]}
+ */
+export function acceptedFormatGroups(policy, purpose = FILE_PURPOSES.GENERAL) {
+  const groups = new Map();
+  for (const type of typesForPurpose(policy, purpose)) {
+    const group = FORMAT_GROUPS.find((item) => item.match(type.contentType));
+    const current = groups.get(group.key) ?? {
+      key: group.key,
+      label: group.label,
+      types: [],
+      maxSizeBytes: 0,
+    };
+    current.types.push(getContentTypeLabel(type.contentType));
+    current.maxSizeBytes = Math.max(current.maxSizeBytes, type.maxSizeBytes ?? 0);
+    groups.set(group.key, current);
+  }
+  // Imagens primeiro, depois documentos e áudios, como no ARQ 01.01.
+  return ["image", "document", "audio"].map((key) => groups.get(key)).filter(Boolean);
+}
+
+/** Tipos da finalidade, para o filtro do seletor de documentos (pesquisa R11). */
+export function acceptedContentTypes(policy, purpose = FILE_PURPOSES.GENERAL) {
+  return typesForPurpose(policy, purpose).map((type) => type.contentType);
+}
+
+/**
+ * Andamento do envio inteiro (ARQ 01.13 e 01.14): bytes enviados e totais,
+ * porcentagem inteira e quantos itens já chegaram.
+ */
+export function uploadTotals(items) {
+  let totalBytes = 0;
+  let sentBytes = 0;
+  let sentCount = 0;
+  for (const item of items) {
+    const total = Number.isFinite(item.totalBytes) ? item.totalBytes : 0;
+    totalBytes += total;
+    if (item.fileId) {
+      sentBytes += total;
+      sentCount += 1;
+    } else {
+      sentBytes += Math.min(item.sentBytes ?? 0, total);
+    }
+  }
+  return {
+    totalBytes,
+    sentBytes,
+    sentCount,
+    percent: totalBytes > 0 ? Math.floor((sentBytes / totalBytes) * 100) : 0,
+  };
 }
 
 /** Vagas que restam até o limite, para o `selectionLimit` do seletor de imagens (M6). */

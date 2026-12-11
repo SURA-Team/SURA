@@ -27,14 +27,14 @@ const {
   toggleSortOrder,
 } = require("../file-list-model");
 const {
-  FILE_NAME_ERROR,
-  UPLOAD_STEP,
-  describeSendError,
+  acceptedContentTypes,
+  acceptedFormatGroups,
+  defaultUploadName,
   describeVerification,
-  toSelectedFile,
-  validateFileName,
-  validateSelectedFile,
+  toSelectedDocument,
+  uploadTotals,
 } = require("../file-upload-model");
+const texts = require("../file-upload-texts");
 const {
   PREVIEW_STATE,
   msUntilAccessExpires,
@@ -190,9 +190,9 @@ describe("carga, ordem e contagens da lista de arquivos (TASK-ARQ-008)", () => {
   });
 });
 
-describe("envio de arquivo (FEAT-ARQ-001)", () => {
+describe("envio de arquivo (SPEC-001)", () => {
   it("deduz o tipo pela extensão quando o seletor não informa", () => {
-    expect(toSelectedFile({ uri: "file://a/foto.HEIC", fileSize: 10 })).toEqual({
+    expect(toSelectedDocument({ uri: "file://a/foto.HEIC", name: "foto.HEIC", size: 10 })).toEqual({
       uri: "file://a/foto.HEIC",
       fileName: "foto.HEIC",
       sizeBytes: 10,
@@ -201,58 +201,107 @@ describe("envio de arquivo (FEAT-ARQ-001)", () => {
   });
 
   it("normaliza o tipo informado e usa a extensão quando ele é genérico", () => {
-    const typeOf = (asset) => toSelectedFile({ fileSize: 10, ...asset }).contentType;
+    const typeOf = (asset) => toSelectedDocument({ size: 10, ...asset }).contentType;
 
-    expect(typeOf({ uri: "file://a/foto.jpg", mimeType: " image/pjpeg " })).toBe("image/jpeg");
-    expect(
-      typeOf({ uri: "file://a/foto.jpg", mimeType: "application/octet-stream" }),
-    ).toBe("image/jpeg");
-    expect(typeOf({ uri: "file://a/contrato.pdf", mimeType: "application/pdf" })).toBe(
+    expect(typeOf({ name: "foto.jpg", mimeType: " image/pjpeg " })).toBe("image/jpeg");
+    expect(typeOf({ name: "foto.jpg", mimeType: "application/octet-stream" })).toBe("image/jpeg");
+    expect(typeOf({ name: "contrato.pdf", mimeType: "application/pdf" })).toBe(
       "application/pdf",
     );
   });
 
-  it("recusa tipo não aceito e tamanho acima de 10 MB com o motivo (ARQ 02.5 e 02.6)", () => {
-    const pdf = { fileName: "contrato.pdf", contentType: "application/pdf", sizeBytes: 100 };
-    const big = { fileName: "foto.jpg", contentType: "image/jpeg", sizeBytes: 12 * 1024 * 1024 };
-
-    expect(validateSelectedFile(pdf)).toMatchObject({
-      kind: "type",
-      title: "Tipo de arquivo não aceito",
-      detail: 'O arquivo "contrato.pdf" não é de um tipo aceito.',
-    });
-    expect(validateSelectedFile(big)).toMatchObject({
-      kind: "size",
-      detail: 'O arquivo "foto.jpg" tem 12 MB. Escolha um arquivo de até 10 MB.',
-    });
-    expect(validateSelectedFile({ ...big, sizeBytes: 1024 })).toBeNull();
+  it("sugere o nome sem a extensão (ARQ 01.03 e 01.04)", () => {
+    expect(defaultUploadName("Fachada Hotel Batel.jpg")).toBe("Fachada Hotel Batel");
+    expect(defaultUploadName("relatorio.final.pdf")).toBe("relatorio.final");
+    expect(defaultUploadName(".env")).toBe(".env");
+    expect(defaultUploadName("sem-extensao")).toBe("sem-extensao");
   });
 
-  it("recusa nome vazio (ARQ 02.7)", () => {
-    expect(validateFileName("   ")).toBe(FILE_NAME_ERROR);
-    expect(validateFileName("Fachada")).toBeNull();
+  it("monta os formatos aceitos a partir da política (ARQ 01.01; FR-002)", () => {
+    const MB = 1024 * 1024;
+    const policy = {
+      purposes: [
+        {
+          purpose: "general",
+          types: [
+            { contentType: "image/jpeg", maxSizeBytes: 10 * MB },
+            { contentType: "image/png", maxSizeBytes: 10 * MB },
+            { contentType: "application/pdf", maxSizeBytes: 25 * MB },
+            { contentType: "text/csv", maxSizeBytes: 25 * MB },
+          ],
+        },
+      ],
+    };
+    const groups = acceptedFormatGroups(policy, "general");
+
+    expect(texts.acceptedFormatLines(groups)).toEqual([
+      "Imagens: JPEG e PNG, até 10 MB",
+      "Documentos: PDF e CSV, até 25 MB",
+      "Você pode escolher até 10 arquivos de uma vez",
+      "Use nomes claros para facilitar a busca",
+    ]);
+    expect(acceptedContentTypes(policy, "general")).toHaveLength(4);
+    expect(texts.sizeLimitsSentence(groups)).toBe(
+      "Documentos podem ter até 25 MB, e imagens, até 10 MB.",
+    );
   });
 
-  it("traduz as recusas do servidor", () => {
-    const file = { fileName: "a.jpg", sizeBytes: 1 };
+  it("monta as recusas e os avisos dos frames ARQ 01.08, 01.09, 01.12 e 01.16", () => {
+    const groups = [
+      { label: "Imagens", types: ["JPEG"], maxSizeBytes: 10 * 1024 * 1024 },
+      { label: "Documentos", types: ["PDF"], maxSizeBytes: 25 * 1024 * 1024 },
+    ];
 
-    expect(describeSendError({ code: "FORBIDDEN" }, file)).toEqual({ kind: "forbidden" });
+    expect(texts.typeRejectionAlert(["fotos-evento.zip"], groups).description).toBe(
+      'O arquivo "fotos-evento.zip" não é de um tipo aceito. Envie imagens ou documentos dos formatos abaixo.',
+    );
     expect(
-      describeSendError({ code: "VALIDATION_ERROR", details: { field: "contentType" } }, file),
-    ).toMatchObject({ kind: "type", step: UPLOAD_STEP.FILE });
-    expect(
-      describeSendError({ code: "VALIDATION_ERROR", details: { field: "name" } }, file),
-    ).toMatchObject({ kind: "name", step: UPLOAD_STEP.DETAILS });
-    expect(describeSendError({ code: "VALIDATION_ERROR" }, file)).toMatchObject({
-      kind: "validation",
-    });
-    expect(describeSendError({ code: "NETWORK_ERROR", status: 0 }, file)).toEqual({
-      kind: "failure",
-    });
+      texts.sizeRejectionAlert(
+        [{ fileName: "Planta completa.pdf", sizeBytes: 32 * 1024 * 1024 }],
+        groups,
+      ).description,
+    ).toBe(
+      'O arquivo "Planta completa.pdf" tem 32 MB. Documentos podem ter até 25 MB, e imagens, até 10 MB.',
+    );
+    expect(texts.partialRejectionWarning([{ name: "fotos-evento.zip", kind: "type" }], 2)).toBe(
+      '"fotos-evento.zip" não é de um tipo aceito e fica de fora. Os outros 2 arquivos seguem.',
+    );
+    expect(texts.partialFailureAlert(1, 3).description).toBe(
+      "1 de 3 arquivos não foi enviado. Os outros 2 foram enviados e estão em verificação.",
+    );
+    expect(texts.partialFailureAlert(3, 3).description).toBe(
+      "3 de 3 arquivos não foram enviados.",
+    );
   });
 
-  it("descreve cada resultado da verificação (ARQ 02.9 a 02.11)", () => {
-    expect(describeVerification("quarantined", "a.jpg").title).toBe("Arquivo enviado");
+  it("nomeia os botões das etapas como nos frames", () => {
+    expect(
+      texts.fileStepContinueLabel({ acceptedCount: 3, hasRejected: false, limitExceeded: false }),
+    ).toBe("Continuar: Detalhes");
+    expect(
+      texts.fileStepContinueLabel({ acceptedCount: 2, hasRejected: true, limitExceeded: false }),
+    ).toBe("Continuar com 2 arquivos");
+    expect(
+      texts.fileStepContinueLabel({ acceptedCount: 10, hasRejected: false, limitExceeded: true }),
+    ).toBe("Continuar com 10");
+    expect(texts.sendLabel(1)).toBe("Enviar arquivo");
+    expect(texts.sendLabel(3)).toBe("Enviar 3 arquivos");
+  });
+
+  it("soma o andamento do envio inteiro (ARQ 01.14)", () => {
+    expect(
+      uploadTotals([
+        { fileId: "f-1", totalBytes: 100, sentBytes: 100 },
+        { fileId: null, totalBytes: 200, sentBytes: 50 },
+        { fileId: null, totalBytes: 100, sentBytes: 0 },
+      ]),
+    ).toEqual({ totalBytes: 400, sentBytes: 150, sentCount: 1, percent: 37 });
+  });
+
+  it("descreve cada resultado da verificação (ARQ 01.19 a 01.21)", () => {
+    expect(describeVerification("quarantined", "a.jpg").description).toBe(
+      'Estamos conferindo "a.jpg". Ele aparece em "Ver arquivos" quando for liberado.',
+    );
     expect(describeVerification("released", "a.jpg").title).toBe("Arquivo liberado");
     expect(
       describeVerification("quarantined", "a.jpg", { isUnconfirmed: true }).description,
@@ -260,7 +309,7 @@ describe("envio de arquivo (FEAT-ARQ-001)", () => {
       'Ainda não foi possível confirmar a verificação de "a.jpg". Consulte a lista de arquivos mais tarde.',
     );
     expect(describeVerification("removed", "a.jpg").description).toBe(
-      'A verificação não aprovou "a.jpg". Envie outro arquivo.',
+      "O arquivo não passou na verificação e foi removido.",
     );
   });
 
@@ -481,7 +530,7 @@ describe("itens do envio da SPEC-001", () => {
     expect(MAX_UPLOAD_ITEMS).toBe(10);
     expect(limitExceeded).toBe(true);
     expect(items).toHaveLength(10);
-    expect(items.map((item) => item.name)).toEqual(
+    expect(items.map((item) => item.file.fileName)).toEqual(
       selecao.slice(0, 10).map((selected) => selected.fileName),
     );
     expect(remainingUploadSlots(items)).toBe(0);
@@ -503,7 +552,7 @@ describe("itens do envio da SPEC-001", () => {
       makeId,
     );
     expect(segunda.limitExceeded).toBe(true);
-    expect(segunda.items.map((item) => item.name).slice(-2)).toEqual(["b-1.jpg", "b-2.jpg"]);
+    expect(segunda.items.map((item) => item.file.fileName).slice(-2)).toEqual(["b-1.jpg", "b-2.jpg"]);
 
     const semUm = removeUploadItem(segunda.items, segunda.items[0].id);
     expect(semUm).toHaveLength(9);

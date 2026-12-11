@@ -1,12 +1,14 @@
 import { router } from "expo-router";
 import { useCallback } from "react";
 import { StyleSheet, View } from "react-native";
-import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import FileUploadFlow from "@/features/files/components/FileUploadFlow";
 import useFileServiceContext from "@/features/files/useFileServiceContext";
 import { colors } from "@/theme";
 
-/** Envio de arquivo a partir da lista (FEAT-ARQ-001, frames ARQ 02). */
+/**
+ * Envio de arquivos a partir da lista (SPEC-001, ARQ 01.01 a 01.22 e 01.34).
+ * O fluxo tem a própria rolagem, com a barra de ação fixa abaixo dela.
+ */
 export default function UploadFileScreen() {
   const context = useFileServiceContext();
 
@@ -15,26 +17,23 @@ export default function UploadFileScreen() {
     else router.replace("/files");
   }, []);
 
+  // "Ver arquivo" do ARQ 01.20 abre a pré-visualização no lugar do envio.
+  const viewFile = useCallback((fileId) => {
+    router.replace(`/files/${encodeURIComponent(fileId)}`);
+  }, []);
+
   return (
     <View style={styles.screen}>
-      <KeyboardAwareScrollView
-        contentContainerStyle={styles.content}
-        extraBottomInset={24}
-        showsVerticalScrollIndicator={false}
-      >
-        <FileUploadFlow context={context} onExit={leaveUpload} onViewFiles={leaveUpload} />
-      </KeyboardAwareScrollView>
+      <FileUploadFlow
+        context={context}
+        onExit={leaveUpload}
+        onViewFile={viewFile}
+        onViewFiles={leaveUpload}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
-  content: {
-    width: "100%",
-    maxWidth: 720,
-    alignSelf: "center",
-    paddingHorizontal: 16,
-    paddingTop: 24,
-  },
 });

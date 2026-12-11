@@ -1,91 +1,131 @@
+import { Fragment } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import FieldError from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
-import { formatFileSize } from "@/features/files/file-presentation";
-import { colors, fontVariants, shadows, typography } from "@/theme";
-
-const ACCEPTED_HINTS = [
-  "JPEG, PNG, WebP e HEIC",
-  "Tamanho máximo de 10 MB por arquivo",
-  "Use nomes claros para facilitar a busca",
-];
+import FileItemRow, { FileItemDivider } from "@/features/files/components/FileItemRow";
+import FileUploadAlert, { UPLOAD_ALERT_TONES } from "@/features/files/components/FileUploadAlert";
+import {
+  LIMIT_WARNING,
+  MISSING_FILE_ERROR,
+  acceptedFormatLines,
+  fileItemMeta,
+  filesCount,
+  partialRejectionWarning,
+  rejectedItemDetail,
+} from "@/features/files/file-upload-texts";
+import { colors, fontVariants } from "@/theme";
 
 /**
- * Etapa "Arquivo" do envio (ARQ 02.1, 02.5 e 02.6). A recusa por tipo ou
- * tamanho aparece na área de seleção, e o colaborador escolhe outro arquivo.
+ * Etapa "Arquivo" do envio (ARQ 01.01, 01.02, 01.07 a 01.09, 01.12 e 01.34).
  *
- * @param {{ title: string, description: string, detail: string }} [rejection]
- * @param {string} [error] mensagem sem arquivo escolhido, ou de permissão.
+ * @param {object[]} items arquivos escolhidos; o recusado pela política traz
+ *   `rejection` e fica na lista, marcado, até seguir para os Detalhes.
+ * @param {{ title: string, description: string }[]} alerts recusas de uma
+ *   escolha sem nenhum arquivo aceito (ARQ 01.08 e 01.09).
+ * @param {boolean} limitExceeded mostra o aviso do limite de 10 (ARQ 01.34).
+ * @param {boolean} missingFile mostra o erro "Selecione um arquivo." (ARQ 01.07).
  */
-export default function FileSelectStep({ file, rejection, error, onPick }) {
-  const hasFile = Boolean(file) && !rejection;
+export default function FileSelectStep({
+  items,
+  formatGroups,
+  alerts = [],
+  limitExceeded = false,
+  missingFile = false,
+  pickerError,
+  onPick,
+  onRemove,
+}) {
+  const rejected = items.filter((item) => item.rejection);
+  const acceptedCount = items.length - rejected.length;
 
   return (
     <View style={styles.card}>
-      <View style={styles.heading}>
-        <Text style={styles.title}>Selecione o arquivo</Text>
-        <Text style={styles.subtitle}>
-          Envie imagens JPEG, PNG, WebP ou HEIC de até 10 MB.
-        </Text>
-      </View>
+      <Text style={styles.title}>Selecione os arquivos</Text>
+      <Text style={styles.subtitle}>Envie imagens ou documentos para a biblioteca da rede.</Text>
 
-      <Pressable
-        accessibilityHint="Abre a galeria para escolher o arquivo"
-        accessibilityLabel={hasFile ? `Arquivo escolhido: ${file.fileName}` : "Adicione um arquivo"}
-        accessibilityRole="button"
-        onPress={onPick}
-        style={({ pressed }) => [
-          styles.dropzone,
-          rejection && styles.dropzoneRejected,
-          pressed && styles.pressed,
-        ]}
-      >
-        <Icon
-          color={rejection ? colors.status.danger : colors.brand.primary}
-          name={hasFile ? "file" : "upload"}
-          size={24}
+      {alerts.map((alert) => (
+        <FileUploadAlert
+          description={alert.description}
+          key={alert.title}
+          title={alert.title}
+          tone={UPLOAD_ALERT_TONES.DANGER}
         />
-        {rejection ? (
-          <>
-            <Text style={[styles.dropzoneTitle, styles.dangerText]}>{rejection.title}</Text>
-            <Text style={[styles.dropzoneHint, styles.dangerText]}>{rejection.description}</Text>
-          </>
-        ) : hasFile ? (
-          <>
-            <Text numberOfLines={2} style={styles.dropzoneTitle}>{file.fileName}</Text>
-            {Number.isFinite(file.sizeBytes) ? (
-              <Text style={styles.dropzoneHint}>{formatFileSize(file.sizeBytes)}</Text>
-            ) : null}
-          </>
-        ) : (
-          <>
-            <Text style={styles.dropzoneTitle}>Adicione um arquivo</Text>
-            <Text style={styles.dropzoneHint}>Toque para selecionar um arquivo</Text>
-          </>
-        )}
-      </Pressable>
-
-      {rejection?.detail || error ? (
-        <View accessibilityLiveRegion="polite" style={styles.errorRow}>
-          <Icon color={colors.status.dangerText} name="alert-circle" size={14} />
-          <Text style={styles.errorText}>{rejection?.detail ?? error}</Text>
-        </View>
+      ))}
+      {limitExceeded ? (
+        <FileUploadAlert description={LIMIT_WARNING} tone={UPLOAD_ALERT_TONES.WARNING} />
       ) : null}
+      {rejected.length > 0 && acceptedCount > 0 ? (
+        <FileUploadAlert
+          description={partialRejectionWarning(
+            rejected.map((item) => ({ name: item.file.fileName, kind: item.rejection.kind })),
+            acceptedCount,
+          )}
+          tone={UPLOAD_ALERT_TONES.WARNING}
+        />
+      ) : null}
+
+      {items.length > 0 ? (
+        <View>
+          <Text style={styles.count}>
+            {`${filesCount(items.length)} ${items.length === 1 ? "escolhido" : "escolhidos"}`}
+          </Text>
+          <View>
+            {items.map((item, index) => (
+              <Fragment key={item.id}>
+                {index > 0 ? <FileItemDivider /> : null}
+                <FileItemRow
+                  contentType={item.file.contentType}
+                  detail={
+                    item.rejection
+                      ? rejectedItemDetail(item.rejection.kind)
+                      : fileItemMeta(item.file)
+                  }
+                  detailTone={item.rejection ? "danger" : "default"}
+                  name={item.file.fileName}
+                  onRemove={() => onRemove(item.id)}
+                />
+              </Fragment>
+            ))}
+          </View>
+        </View>
+      ) : (
+        <>
+          <Pressable
+            accessibilityHint="Abre a escolha de arquivos"
+            accessibilityLabel="Adicione arquivos"
+            accessibilityRole="button"
+            onPress={onPick}
+            style={({ pressed }) => [
+              styles.dropzone,
+              missingFile && styles.dropzoneError,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Icon color={colors.brand.primary} name="paperclip" size={32} />
+            <Text style={styles.dropzoneTitle}>Adicione arquivos</Text>
+            <Text style={styles.dropzoneHint}>Toque para selecionar um ou mais arquivos</Text>
+          </Pressable>
+          {missingFile ? <FieldError message={MISSING_FILE_ERROR} /> : null}
+        </>
+      )}
+
+      {pickerError ? <FieldError message={pickerError} /> : null}
 
       <Button
         buttonStyle={BUTTON_STYLES.OUTLINE}
-        label={hasFile ? "Trocar arquivo" : "Selecionar arquivo"}
+        label={items.length > 0 ? "Adicionar mais arquivos" : "Selecionar arquivos"}
         onPress={onPick}
-        size={BUTTON_SIZES.MEDIUM}
+        size={BUTTON_SIZES.LARGE}
         style={styles.selectButton}
       />
 
-      <View style={styles.hints}>
-        <Text style={styles.hintsTitle}>Formatos aceitos</Text>
-        {ACCEPTED_HINTS.map((hint) => (
-          <View key={hint} style={styles.hintRow}>
-            <Icon color={colors.brand.primary} name="check" size={14} />
-            <Text style={styles.hintText}>{hint}</Text>
+      <Text style={styles.formatsTitle}>Formatos aceitos</Text>
+      <View style={styles.formats}>
+        {acceptedFormatLines(formatGroups).map((line) => (
+          <View key={line} style={styles.formatRow}>
+            <Icon color={colors.wireframe.acceptedCheck} name="check-thin" size={16} />
+            <Text style={styles.formatText}>{line}</Text>
           </View>
         ))}
       </View>
@@ -96,53 +136,74 @@ export default function FileSelectStep({ file, rejection, error, onPick }) {
 const styles = StyleSheet.create({
   card: {
     padding: 16,
-    gap: 16,
-    borderRadius: 17,
+    gap: 12,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border.default,
+    borderColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
-    ...shadows.card,
   },
-  heading: { gap: 4 },
-  title: { ...typography.h6, ...fontVariants.inter.bold, color: colors.text.primary },
-  subtitle: { ...typography.p, ...fontVariants.inter.regular, color: colors.text.secondary },
+  title: {
+    ...fontVariants.inter.bold,
+    fontSize: 16,
+    lineHeight: 23,
+    color: colors.palette.grey[900],
+  },
+  subtitle: {
+    ...fontVariants.inter.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.palette.grey[500],
+  },
+  count: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[600],
+  },
   dropzone: {
-    minHeight: 108,
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 24,
+    gap: 6,
+    alignItems: "center",
     borderRadius: 12,
     borderWidth: 1,
     borderStyle: "dashed",
-    borderColor: colors.border.violet,
-    backgroundColor: colors.surface.tintSoft,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
+    borderColor: colors.brand.primary,
+    backgroundColor: colors.palette.primary[50],
   },
-  dropzoneRejected: { borderColor: colors.status.dangerBorder },
+  dropzoneError: {
+    borderStyle: "solid",
+    borderWidth: 1.5,
+    borderColor: colors.wireframe.dangerNoticeText,
+  },
   pressed: { opacity: 0.8 },
   dropzoneTitle: {
-    ...typography.p,
-    ...fontVariants.inter.bold,
-    color: colors.brand.deep,
-    textAlign: "center",
+    ...fontVariants.inter.semiBold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.palette.grey[900],
   },
   dropzoneHint: {
-    ...typography.small,
     ...fontVariants.inter.regular,
-    color: colors.text.secondary,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[600],
     textAlign: "center",
   },
-  dangerText: { color: colors.status.dangerText },
-  errorRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
-  errorText: {
-    ...typography.small,
+  selectButton: { alignSelf: "stretch", borderRadius: 12 },
+  formatsTitle: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.palette.grey[900],
+  },
+  formats: { gap: 8 },
+  formatRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  formatText: {
     ...fontVariants.inter.regular,
     flex: 1,
-    color: colors.status.dangerText,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[900],
   },
-  selectButton: { borderRadius: 10 },
-  hints: { gap: 8 },
-  hintsTitle: { ...typography.p, ...fontVariants.inter.bold, color: colors.text.primary },
-  hintRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  hintText: { ...typography.p, ...fontVariants.inter.regular, color: colors.text.secondary },
 });

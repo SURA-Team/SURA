@@ -152,9 +152,13 @@ As rotas de propriedades, de usuários, de arquivos e do Chat são as únicas em
 sobre outra (as demais navegam com `replace`), então mantêm a animação padrão da
 pilha e voltam com `router.back()`.
 
-`FileUploadFlow` concentra as três etapas, o envio em duas etapas e o
-acompanhamento da verificação (`useFileVerification`), e recebe de quem o usa
-só o contexto do usuário e o que fazer ao sair. As regras puras ficam em
+`FileUploadFlow` concentra as três etapas, o envio dos itens um por vez
+(`sendUploadItems`) e o acompanhamento da verificação de cada um
+(`useFileVerification`), e recebe de quem o usa só o contexto do usuário e o que
+fazer ao sair e ao abrir um arquivo. Cada etapa é um componente próprio
+(`FileSelectStep`, `FileDetailsStep`, `FileReviewStep` e `FileUploadResult`),
+com `FileItemRow`, `FileUploadAlert` e `FileUploadProgress` em comum, e os textos
+que variam com a quantidade e com a política ficam em `file-upload-texts.js`. As regras puras ficam em
 `features/files/file-list-model.js`, `file-upload-model.js` e
 `file-preview-model.js`.
 

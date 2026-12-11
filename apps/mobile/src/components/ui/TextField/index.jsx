@@ -35,6 +35,9 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {boolean} [optional] mostra "Opcional" à direita do rótulo, como nos
  *   frames do cadastro e da edição de propriedade (SPEC-005, FR-026).
  * @param {"default" | "edit"} [appearance] `FIELD_APPEARANCES`.
+ * @param {object} [labelStyle] ajuste do rótulo para frames que o desenham
+ *   diferente, como os do envio de arquivo (ARQ 01.03 e 01.04).
+ * @param {object} [inputStyle] ajuste da caixa do campo, pelo mesmo motivo.
  */
 export const HINT_TONES = Object.freeze({
   DEFAULT: "default",
@@ -51,12 +54,12 @@ const HINT_TONE_STYLES = {
  * Rótulo do campo, com "Opcional" à direita quando o campo não é obrigatório
  * (SPEC-005, FR-026; frames PROP 05.05 e 13.01).
  */
-export function FieldLabel({ label, optional = false }) {
-  if (!optional) return <Text style={styles.label}>{label}</Text>;
+export function FieldLabel({ label, optional = false, style }) {
+  if (!optional) return <Text style={[styles.label, style]}>{label}</Text>;
 
   return (
     <View style={styles.labelRow}>
-      <Text style={[styles.label, styles.labelText]}>{label}</Text>
+      <Text style={[styles.label, styles.labelText, style]}>{label}</Text>
       <Text style={styles.optional}>Opcional</Text>
     </View>
   );
@@ -92,6 +95,8 @@ export default function TextField({
   inputRef,
   onFocus,
   style,
+  labelStyle,
+  inputStyle,
   ...textInputProps
 }) {
   const internalRef = useRef(null);
@@ -100,7 +105,7 @@ export default function TextField({
 
   return (
     <View style={[styles.container, style]}>
-      <FieldLabel label={label} optional={optional} />
+      <FieldLabel label={label} optional={optional} style={labelStyle} />
 
       {locked ? (
         <View
@@ -126,6 +131,7 @@ export default function TextField({
           style={[
             styles.input,
             styles.inputText,
+            inputStyle,
             appearance === FIELD_APPEARANCES.EDIT && styles.inputEdit,
             multiline && styles.inputMultiline,
             error && styles.inputError,
