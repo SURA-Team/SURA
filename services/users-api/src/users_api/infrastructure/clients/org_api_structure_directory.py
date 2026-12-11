@@ -116,7 +116,7 @@ class OrgApiStructureDirectory:
         So os nomes, sem validar a situacao: um convite continua aparecendo depois que a
         propriedade, o setor ou o cargo e inativado. Um 404 aqui e dado inconsistente, e
         nao campo recusado, e vira indisponibilidade. Do `getProperty` vem tambem o
-        responsavel da propriedade, sem outra consulta (TASK-USER-006).
+        responsavel principal da propriedade, sem outra consulta (TASK-USER-006, SPEC-013).
         """
 
         call = _Call(self, access_token, correlation_id)
@@ -274,11 +274,29 @@ def _text(data: dict[str, Any], key: str) -> str:
 
 
 def _manager(prop: dict[str, Any]) -> NamedRef | None:
-    """Responsavel da propriedade; sem `managerId` ou `managerName`, nao ha gestor."""
+    """Gestor derivado (RN-ORG-118): o responsavel principal da propriedade.
 
-    manager_id, manager_name = prop.get("managerId"), prop.get("managerName")
-    if isinstance(manager_id, str) and manager_id and isinstance(manager_name, str) and manager_name:
-        return NamedRef(manager_id, manager_name)
+    Le o item de `managers` com `primary` verdadeiro (SPEC-013, pesquisa D4, ADR-040). Sem
+    a lista, sem principal ou com o principal sem nome, usa `managerId` e `managerName`,
+    obsoletos, que o org-api ainda devolve com o principal. Sem nenhum dos dois completo,
+    nao ha gestor.
+    """
+
+    managers = prop.get("managers")
+    if isinstance(managers, list):
+        primary = next(
+            (item for item in managers if isinstance(item, dict) and item.get("primary") is True),
+            None,
+        )
+        if primary is not None and (found := _named(primary.get("id"), primary.get("name"))):
+            return found
+
+    return _named(prop.get("managerId"), prop.get("managerName"))
+
+
+def _named(user_id: Any, name: Any) -> NamedRef | None:
+    if isinstance(user_id, str) and user_id and isinstance(name, str) and name:
+        return NamedRef(user_id, name)
 
     return None
 

@@ -555,8 +555,12 @@ telas sobre o mock; o checklist confere o que eles não alcançam.
 - [ ] Com mocks e sem mocks, o detalhe de um cargo, de um setor e de uma
       propriedade inativos mostra "Reativar" a quem tem a permissão de edição,
       e o item ativo mostra "Inativar" (TASK-ORG-024).
-- [ ] A confirmação avisa que os vínculos anteriores não são restaurados; na
-      propriedade, "Reativar" só habilita depois de escolher o responsável.
+- [ ] No cargo e no setor, a confirmação avisa que os vínculos anteriores não
+      são restaurados. Na propriedade, o pop-up "Reativar <nome>?" pede os
+      responsáveis (PROP 13.18 a 13.23): sem ninguém escolhido, "Reativar"
+      mostra "Escolha pelo menos um responsável para reativar." sem enviar;
+      durante o envio, o botão mostra "Reativando…"; depois, o detalhe mostra
+      o aviso flutuante "Propriedade reativada.".
 - [ ] Depois de reativar, o detalhe mostra o item ativo e a lista, sem filtro de
       situação, volta a listá-lo.
 - [ ] Sem mocks, reativar um item que outra pessoa reativou antes mostra o

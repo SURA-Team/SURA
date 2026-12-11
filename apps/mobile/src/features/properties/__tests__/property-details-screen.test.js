@@ -214,7 +214,7 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
         stateCode: "PR",
         city: "Curitiba",
         addressLine: "Avenida Central, 120 — Centro",
-        managerId: "manager-ana-prado",
+        managers: [{ id: "manager-ana-prado", primary: true }],
       },
       { roles: ["admin"] },
     );

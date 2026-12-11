@@ -1,4 +1,4 @@
-"""Autenticacao do servico chamador nas operacoes internas (ADR-031, SPEC-022).
+"""Autenticacao do servico chamador nas operacoes internas (ADR-031; SPEC-013 e SPEC-022).
 
 Fora de `local` e `test`, a operacao interna exige em `Authorization` o token de servico
 emitido pela Auth API e so aceita os servicos listados em `x-sura-consumidor` do contrato
@@ -7,6 +7,12 @@ de Estrutura Organizacional. Em `local` e `test` o token de servico nao e exigid
 
 As operacoes protegidas aqui nao exigem credencial de usuario (`x-sura-permissao` do
 contrato): o token de servico e a unica credencial conferida.
+
+O Servico de Usuarios chama com o token as operacoes de responsaveis da SPEC-013 e os
+`lookup*ByIds`, desde a revisao do Tech Lead de 2026-12-09 no #150: ele ja obtem o token
+desde a SPEC-022 (T086). A lacuna que sobra e a do org-api para o users-api
+(`lookupUsersByIds` e `listPropertyManagerCandidates`), ate a TASK-USER-034 (plan.md da
+SPEC-013, "Acompanhamento de complexidade").
 """
 
 from __future__ import annotations
@@ -33,11 +39,16 @@ from org_api.settings import OrgSettings
 # Identificador deste servico em `x-sura-consumidor` e no `aud` do token de servico.
 SERVICE_IDENTIFIER = "estrutura-organizacional"
 _CHAT = frozenset({"chat"})
+_USERS = frozenset({"usuarios"})
 # Copia de `x-sura-consumidor` do contrato de Estrutura Organizacional, so das operacoes
 # protegidas por esta dependencia; conferida por teste de contrato.
 INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
-    "lookupPropertiesByIds": _CHAT,
-    "lookupJobTitlesByIds": _CHAT,
+    # O Servico de Usuarios mostra o cargo e a propriedade de cada responsavel que fica no
+    # 409 `USER_IS_PRIMARY_PROPERTY_MANAGER` (SPEC-013, research D10).
+    "lookupPropertiesByIds": _CHAT | _USERS,
+    "lookupJobTitlesByIds": _CHAT | _USERS,
+    "checkUserPropertyManagerChange": _USERS,
+    "applyUserPropertyManagerChange": _USERS,
 }
 SERVICE_TOKEN_EXEMPT_ENVIRONMENTS = frozenset({"local", "test"})
 # Relativo: `AUTH_API_BASE_URL` ja termina em `/api/v1`.

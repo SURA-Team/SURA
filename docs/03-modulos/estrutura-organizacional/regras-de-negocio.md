@@ -6,7 +6,7 @@ aliases:
 status: aprovado
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-17
+atualizado_em: 2026-12-03
 tags:
   - tipo/regra
   - status/aprovado
@@ -434,6 +434,8 @@ Um usuário pode ser responsável simultaneamente por mais de um Setor × Propri
 O usuário responsável não precisa possuir seu vínculo organizacional oficial na mesma propriedade ou no mesmo setor pelo qual responde.
 
 A regra vale para o responsável da propriedade, mas não para o responsável específico de Setor × Propriedade: este precisa ser colaborador do setor naquela propriedade, com vínculo oficial nela, pela decisão DOC-068 do Suricato, pergunta q8, do Tech Lead. A transferência para fora do setor ou da propriedade encerra a responsabilidade específica, como a inativação (`RN-ORG-111`), por decisão do executor da TASK-DOC-068 de 2026-11-17, registrada no [ADR-036 — Permissões dos responsáveis do setor na propriedade](../../02-arquitetura/adrs/ADR-036-permissoes-dos-responsaveis-do-setor-na-propriedade.md).
+
+Para o responsável da propriedade, a transferência para outra propriedade encerra só a responsabilidade pela propriedade de origem, e o usuário passa a responsável adicional do destino; as outras propriedades pelas quais ele responde, como as do gerente regional, não mudam, conforme a decisão 3 do [ADR-040 — Responsáveis da propriedade: lista, migração e efeitos da transferência](../../02-arquitetura/adrs/ADR-040-responsaveis-da-propriedade-lista-e-transferencia.md).
 
 ### RN-ORG-52 — Responsabilidade não cria estrutura
 

@@ -1,20 +1,24 @@
 import { useCallback } from "react";
-import AutocompleteField from "@/components/ui/AutocompleteField";
 import FormSection from "@/components/ui/FormSection";
 import InlineNotice from "@/components/ui/InlineNotice";
 import TextField, { FIELD_APPEARANCES } from "@/components/ui/TextField";
+import PropertyManagersField from "@/features/properties/components/PropertyManagersField";
 import { maskPhone } from "@/features/properties/property-form-model";
-import { listPropertyManagers } from "@/services/properties/properties-service";
+import { listPropertyManagers, PROPERTY_STATUS } from "@/services/properties/properties-service";
 
 /**
- * "Contato e responsáveis" no cadastro (PROP 13.01; DEC-082 q1) e "Contato e
- * observações" na edição (PROP 05.32). Observações fica só na edição até a
- * UX/UI dizer onde ele fica no cadastro (SPEC-005, FR-026). A escolha de mais
- * de um responsável, desenhada nesses frames, é da SPEC-013.
+ * Contato e responsáveis (PROP 13.01 a 13.06 no cadastro e PROP 13.11 na
+ * edição, página SPEC 013 do Figma). Observações fica só na edição (PROP
+ * 05.32) até a UX/UI dizer onde ele fica no cadastro (SPEC-005, FR-026).
  *
- * O frame desenha o responsável como seletor; o contrato o busca no servidor
- * (`listPropertyManagers`, com `query` e `limit`), então o campo é uma busca
- * com sugestões, que mostra a mesma coisa depois da escolha.
+ * Os responsáveis são uma lista de 1 a 5, com um principal (SPEC-013,
+ * `PropertyManagersField`). Os candidatos vêm do servidor
+ * (`listPropertyManagers`, com `query` e `limit`). A propriedade inativa fica
+ * sem responsáveis (RN-ORG-21): a edição dela não mostra a lista, e eles são
+ * escolhidos na reativação.
+ *
+ * @param {(available: boolean) => void} [onManagersAvailabilityChange] avisa
+ *   quando os candidatos não puderam ser carregados (PROP 13.06).
  */
 export default function PropertyContactStep({
   values,
@@ -23,8 +27,11 @@ export default function PropertyContactStep({
   isEditing,
   notice,
   propertyId,
+  onManagersAvailabilityChange,
 }) {
   const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
+  const managers = values.managers ?? [];
+  const isInactive = values.status === PROPERTY_STATUS.INACTIVE;
   // Na edição, os candidatos são os desta propriedade; no cadastro, sem
   // `propertyId`, só quem tem a permissão sem escopo (SPEC-020, D7).
   const searchManagers = useCallback(
@@ -33,48 +40,44 @@ export default function PropertyContactStep({
   );
 
   /**
-   * Escolher alguém traz o contato cadastrado dessa pessoa; os dois campos
-   * continuam editáveis para o caso de a unidade atender por outro número.
+   * O primeiro responsável escolhido, o principal, traz o contato cadastrado
+   * dele; os dois campos continuam editáveis para o caso de a unidade atender
+   * por outro número.
    */
-  function handleSelectManager(manager) {
-    if (!manager) {
-      onChange({ managerId: "", managerName: "" });
+  function handleManagersChange(nextManagers, added) {
+    const first = added?.[0];
+
+    if (first && managers.length === 0) {
+      onChange({
+        managers: nextManagers,
+        phone: maskPhone(first.phone ?? ""),
+        email: first.email ?? "",
+      });
       return;
     }
 
-    onChange({
-      managerId: manager.id,
-      managerName: manager.name,
-      phone: maskPhone(manager.phone ?? ""),
-      email: manager.email ?? "",
-    });
+    onChange({ managers: nextManagers });
   }
 
   return (
     <FormSection
       appearance={appearance}
-      description={
-        isEditing
-          ? "Responsável e dados de contato."
-          : "Quem responde pela propriedade e como falar com ela."
-      }
-      title={isEditing ? "Contato e observações" : "Contato e responsáveis"}
+      // Só o cadastro tem a frase abaixo do título (PROP 13.01 e 13.11).
+      description={isEditing ? undefined : "Quem responde pela propriedade e como falar com ela."}
+      title="Contato e responsáveis"
     >
       {notice ? <InlineNotice message={notice} /> : null}
 
-      <AutocompleteField
-        appearance={appearance}
-        error={errors.managerId}
-        label="Responsável"
-        onQueryChange={(query) => onChange("managerQuery", query)}
-        onSearch={searchManagers}
-        onSelect={handleSelectManager}
-        placeholder="Selecione o responsável"
-        query={values.managerQuery}
-        selected={
-          values.managerId ? { id: values.managerId, name: values.managerName } : null
-        }
-      />
+      {isInactive ? null : (
+        <PropertyManagersField
+          error={errors.managers}
+          isEditing={isEditing}
+          managers={managers}
+          onAvailabilityChange={onManagersAvailabilityChange}
+          onChange={handleManagersChange}
+          onSearch={searchManagers}
+        />
+      )}
 
       <TextField
         appearance={appearance}

@@ -103,7 +103,7 @@ def _input(name: str, document: str) -> PropertyInput:
             "stateCode": "PR",
             "city": "Curitiba",
             "addressLine": "Rua A, 1",
-            "managerId": "user-10",
+            "managers": [{"id": "user-10", "primary": True}],
         }
     )
 

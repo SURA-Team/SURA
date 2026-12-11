@@ -3,7 +3,10 @@ import FormSection from "@/components/ui/FormSection";
 import InlineNotice from "@/components/ui/InlineNotice";
 import PropertyPhotoStep from "@/features/properties/components/PropertyPhotoStep";
 import { composeAddressLine } from "@/features/properties/property-form-model";
-import { getPropertyTypeLabel } from "@/features/properties/property-presentation";
+import {
+  describeManagersLine,
+  getPropertyTypeLabel,
+} from "@/features/properties/property-presentation";
 import { colors, fontVariants, typography } from "@/theme";
 
 // Etapas que cada bloco reabre em "Alterar" (`PROPERTY_FORM_STEPS`).
@@ -52,7 +55,8 @@ function ReviewBlock({ title, onEdit, items }) {
  * opcional, que também pode ser adicionada depois, na edição. Campos opcionais
  * em branco não aparecem no resumo.
  *
- * Responsáveis: até a SPEC-013, a propriedade tem um só responsável.
+ * Responsáveis: a lista da SPEC-013 numa linha, como no PROP 05.52 ("Marina
+ * Souza (principal) e Fernanda Rocha").
  */
 export default function PropertyReviewStep({
   values,
@@ -102,7 +106,10 @@ export default function PropertyReviewStep({
 
       <ReviewBlock
         items={[
-          { label: "Responsável", value: values.managerName },
+          {
+            label: "Responsáveis",
+            value: describeManagersLine(values.managers),
+          },
           { label: "Telefone de contato", value: values.phone },
           { label: "E-mail", value: values.email.trim() },
         ]}

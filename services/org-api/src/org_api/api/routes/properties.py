@@ -272,7 +272,7 @@ def activate_property(
     view = service.activate(
         principal,
         property_id,
-        manager_id=body.managerId,
+        managers=body.managers_to_domain(),
         expected_version=parse_if_match(if_match),
         correlation_id=correlation_id,
     )

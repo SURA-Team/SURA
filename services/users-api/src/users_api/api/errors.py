@@ -47,7 +47,13 @@ from users_api.application.ports.permission_resolver import (
     PasswordChangeRequiredError,
     PermissionResolutionUnavailableError,
 )
+from users_api.application.ports.property_managers import (
+    LastPropertyManagerError,
+    PrimaryPropertyManagerError,
+    PropertyManagersUnavailableError,
+)
 from users_api.domain.audit import AuditAction
+from users_api.domain.property_managers import PrimaryManagerBlock, RemainingManager
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
 VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
@@ -79,6 +85,11 @@ SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente nov
 # Consulta de CEP (TASK-USER-016, ADR-027).
 ADDRESS_NOT_FOUND_CODE = "ADDRESS_NOT_FOUND"
 ADDRESS_NOT_FOUND_MESSAGE = "Não encontramos o endereço deste CEP. Preencha os dados manualmente."
+# Responsaveis de propriedade na transferencia e na inativacao (SPEC-013, pesquisa D9).
+USER_IS_LAST_PROPERTY_MANAGER_CODE = "USER_IS_LAST_PROPERTY_MANAGER"
+USER_IS_LAST_PROPERTY_MANAGER_MESSAGE = "O usuário é o último responsável de uma propriedade."
+USER_IS_PRIMARY_PROPERTY_MANAGER_CODE = "USER_IS_PRIMARY_PROPERTY_MANAGER"
+USER_IS_PRIMARY_PROPERTY_MANAGER_MESSAGE = "O usuário é o responsável principal de uma propriedade."
 
 
 def error_response(
@@ -277,13 +288,40 @@ def register_error_handlers(app: FastAPI) -> None:
         | JobTitleDirectoryUnavailableError
         | StructureUnavailableError
         | TemporaryPasswordUnavailableError
-        | TemporaryPasswordRevocationUnavailableError,
+        | TemporaryPasswordRevocationUnavailableError
+        | PropertyManagersUnavailableError,
     ) -> JSONResponse:
         del request, exc
         return error_response(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             SERVICE_UNAVAILABLE_CODE,
             SERVICE_UNAVAILABLE_MESSAGE,
+        )
+
+    async def on_last_property_manager(
+        request: Request, exc: LastPropertyManagerError
+    ) -> JSONResponse:
+        """`RN-ORG-39` e `RN-USER-85`: as propriedades que ficariam sem responsavel."""
+
+        del request
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            USER_IS_LAST_PROPERTY_MANAGER_CODE,
+            USER_IS_LAST_PROPERTY_MANAGER_MESSAGE,
+            _last_manager_details(exc),
+        )
+
+    async def on_primary_property_manager(
+        request: Request, exc: PrimaryPropertyManagerError
+    ) -> JSONResponse:
+        """`RN-ORG-38`: por propriedade, os responsaveis que ficam, com o nome (D9)."""
+
+        del request
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            USER_IS_PRIMARY_PROPERTY_MANAGER_CODE,
+            USER_IS_PRIMARY_PROPERTY_MANAGER_MESSAGE,
+            {"properties": [_present_block(block) for block in exc.properties]},
         )
 
     async def on_address_not_found(request: Request, exc: AddressNotFoundError) -> JSONResponse:
@@ -319,6 +357,45 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(StructureUnavailableError, on_service_unavailable)
     app.add_exception_handler(TemporaryPasswordUnavailableError, on_service_unavailable)
     app.add_exception_handler(TemporaryPasswordRevocationUnavailableError, on_service_unavailable)
+    app.add_exception_handler(PropertyManagersUnavailableError, on_service_unavailable)
+    app.add_exception_handler(LastPropertyManagerError, on_last_property_manager)
+    app.add_exception_handler(PrimaryPropertyManagerError, on_primary_property_manager)
+
+
+def _last_manager_details(exc: LastPropertyManagerError) -> dict[str, Any]:
+    """`propertyIds` e, quando o org-api os manda, os nomes em `properties` (research D11)."""
+
+    details: dict[str, Any] = {"propertyIds": list(exc.property_ids)}
+    if exc.properties:
+        details["properties"] = [
+            {"propertyId": item.property_id, "propertyName": item.property_name}
+            for item in exc.properties
+        ]
+
+    return details
+
+
+def _present_block(block: PrimaryManagerBlock) -> dict[str, Any]:
+    """Item de `details.properties`; `name` omitido para quem nao tem nome (pesquisa D9);
+    `jobTitleName` e `linkPropertyName` so quando obtidos (research D10)."""
+
+    return {
+        "propertyId": block.property_id,
+        "propertyName": block.property_name,
+        "remainingManagers": [_present_remaining(manager) for manager in block.remaining_managers],
+    }
+
+
+def _present_remaining(manager: RemainingManager) -> dict[str, str]:
+    optional = {
+        "name": manager.name,
+        "jobTitleName": manager.job_title_name,
+        "linkPropertyName": manager.link_property_name,
+    }
+
+    return {"id": manager.user_id} | {
+        key: value for key, value in optional.items() if value is not None
+    }
 
 
 def _first_field_details(errors: list[Any]) -> dict[str, str]:

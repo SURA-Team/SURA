@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
-from dataclasses import asdict, dataclass, field
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, fields
 from datetime import UTC, datetime
 
 from org_api.application.ports.collaborator_counter import (
@@ -15,6 +15,10 @@ from org_api.application.ports.photo_file_links import (
 from org_api.application.ports.photo_url_resolver import PhotoUrlUnavailableError
 from org_api.application.ports.property_job_titles import (
     PropertyJobTitlesUnavailableError,
+)
+from org_api.application.ports.user_lookup import (
+    UserLookupItem,
+    UserLookupUnavailableError,
 )
 from org_api.application.property_service import PropertyService
 from org_api.domain.permissions import (
@@ -30,6 +34,7 @@ from org_api.domain.property import (
     PropertyType,
     PropertyUpdate,
 )
+from org_api.domain.property_managers import PropertyManagerAssignment
 from org_api.infrastructure.audit import InMemoryAuditTrail
 from org_api.infrastructure.repositories import (
     InMemoryCodeSequence,
@@ -38,6 +43,77 @@ from org_api.infrastructure.repositories import (
 )
 
 FIXED_NOW = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
+
+# Situacoes da tabela de casos da SPEC-013 (contracts/casos-de-teste-dos-responsaveis.md):
+# C1 e C2 sao candidatos validos, NC nao e candidato, R e o gerente regional, adicional
+# em dois hoteis sem trabalhar em nenhum (RN-ORG-51).
+C1 = "user-10"
+C2 = "user-20"
+C3 = "user-30"
+NC = "user-90"
+R = "user-regional"
+DEFAULT_CANDIDATES = (C1, C2, C3, "user-40", "user-50", "user-60", R)
+
+
+def managers_of(*user_ids: str, primary: str | None = None) -> tuple[PropertyManagerAssignment, ...]:
+    """Lista de responsaveis na entrada; o principal e `primary` ou o primeiro."""
+
+    chosen = primary or (user_ids[0] if user_ids else None)
+
+    return tuple(
+        PropertyManagerAssignment(user_id=user_id, primary=user_id == chosen)
+        for user_id in user_ids
+    )
+
+
+# P1: um responsavel (A principal); P2: dois (A principal, B adicional); P5: cinco.
+P1_MANAGERS = managers_of(C1)
+P2_MANAGERS = managers_of(C1, C2)
+P5_MANAGERS = managers_of(C1, C2, C3, "user-40", "user-50")
+
+
+@dataclass
+class FakeUserLookup:
+    """`lookupUsersByIds` controlado pelos testes (SPEC-013, T002).
+
+    `candidates` sao os usuarios com `managerCandidate` verdadeiro; `names` os que tem
+    nome; `scoped` os candidatos so na propriedade do vinculo (SPEC-020).
+    """
+
+    candidates: set[str] = field(default_factory=lambda: set(DEFAULT_CANDIDATES))
+    names: dict[str, str] = field(
+        default_factory=lambda: {user_id: f"Nome {user_id}" for user_id in DEFAULT_CANDIDATES}
+    )
+    known: set[str] = field(default_factory=lambda: set(DEFAULT_CANDIDATES) | {NC})
+    scoped: dict[str, str] = field(default_factory=dict)
+    available: bool = True
+    calls: list[tuple[tuple[str, ...], str | None]] = field(default_factory=list)
+    # Vinculo oficial (`propertyId`, `jobTitleId`) de cada usuario (SPEC-013, research D10).
+    links: dict[str, tuple[str | None, str | None]] = field(default_factory=dict)
+
+    def lookup(
+        self, user_ids: Sequence[str], property_id: str | None = None
+    ) -> Mapping[str, UserLookupItem]:
+        self.calls.append((tuple(user_ids), property_id))
+        if not self.available:
+            raise UserLookupUnavailableError
+
+        return {
+            user_id: UserLookupItem(
+                id=user_id,
+                name=self.names.get(user_id),
+                manager_candidate=self._is_candidate(user_id, property_id),
+                property_id=self.links.get(user_id, (None, None))[0],
+                job_title_id=self.links.get(user_id, (None, None))[1],
+            )
+            for user_id in user_ids
+            if user_id in self.known
+        }
+
+    def _is_candidate(self, user_id: str, property_id: str | None) -> bool:
+        if user_id in self.scoped:
+            return property_id is not None and self.scoped[user_id] == property_id
+        return user_id in self.candidates
 
 
 @dataclass
@@ -148,7 +224,7 @@ def property_data(**overrides: object) -> PropertyData:
         "city": "Curitiba",
         "zip_code": "80000100",
         "address_line": "Avenida Central, 120 — Centro",
-        "manager_id": "user-10",
+        "managers": P1_MANAGERS,
     }
     values.update(overrides)
     return PropertyData(**values)  # type: ignore[arg-type]
@@ -158,14 +234,15 @@ def property_update(**overrides: object) -> PropertyUpdate:
     """Dados de edicao equivalentes a property_data(), sem o tipo (ADR-017) e sem a
     situacao, que muda so por inativar e reativar (ADR-037)."""
 
-    values = asdict(property_data())
+    data = property_data()
+    values = {item.name: getattr(data, item.name) for item in fields(data)}
     del values["type"]
     del values["status"]
     values.update(overrides)
     return PropertyUpdate(**values)  # type: ignore[arg-type]
 
 
-def build_context(manager_directory: object | None = None) -> ServiceContext:
+def build_context(user_lookup: object | None = None) -> ServiceContext:
     audit = InMemoryAuditTrail()
     repository = InMemoryPropertyRepository()
     counter = FakeCollaboratorCounter()
@@ -183,7 +260,7 @@ def build_context(manager_directory: object | None = None) -> ServiceContext:
         photo_file_links=links,
         job_titles_reader=property_job_titles,
         job_titles=job_titles,
-        manager_directory=manager_directory,  # type: ignore[arg-type]
+        user_lookup=user_lookup,  # type: ignore[arg-type]
         property_id_factory=lambda: f"property-{next(sequence)}",
         audit_event_id_factory=lambda: f"audit-{next(sequence)}",
         clock=lambda: FIXED_NOW,

@@ -1,4 +1,4 @@
-import { MOCK_PROPERTY_MANAGERS } from "./property-form-fixtures";
+import { managerLinkOf, MOCK_PROPERTY_MANAGERS, propertyManagerIdOf } from "./property-form-fixtures";
 
 export const PROPERTIES_PAGE_SIZE = 6;
 
@@ -49,7 +49,9 @@ const LOCATION_BY_INDEX = Object.freeze([
 
 // Os nomes saem do mesmo cadastro que a busca por responsavel consulta, para que
 // a edicao consiga reencontrar o identificador de quem ja responde pela
-// propriedade e mostrar o campo de responsavel ja preenchido.
+// propriedade e mostrar o campo de responsavel ja preenchido. O nome de cada
+// linha e o principal da propriedade; o telefone e o e-mail sao os da
+// propriedade.
 const MANAGERS = Object.freeze([
   ["Ana Prado", "(41) 99999-0001", "ana.prado"],
   ["Bruno Salgado", "(11) 98888-0003", "bruno.salgado"],
@@ -136,11 +138,68 @@ function photoKeyFor(type, ordinal) {
   return position === keys.length ? null : keys[position];
 }
 
-function managerIdOf(managerName) {
-  return (
-    MOCK_PROPERTY_MANAGERS.find((manager) => manager.name === managerName)?.id ??
-    ""
+// Responsáveis de cada propriedade (SPEC-013, ADR-040): de 1 a 5, o principal
+// primeiro. Sem entrada aqui, a propriedade tem só o principal de `MANAGERS`.
+// Os índices são os de `PROPERTY_SEEDS`.
+const MANAGERS_BY_INDEX = Object.freeze({
+  // P2 (Rede Andrade Belém): principal e um adicional. Carla e Eduarda também
+  // são usuárias no mock de Usuários, para a inativação e a transferência.
+  4: Object.freeze(["Carla Meneses", "Eduarda Nogueira"]),
+  // R (Gabriel Assunção): vínculo oficial na Sede Curitiba e adicional em dois
+  // hotéis, como o gerente regional (RN-ORG-51).
+  7: Object.freeze(["Bruno Salgado", "Gabriel Assunção"]),
+  8: Object.freeze(["Camila Antunes", "Gabriel Assunção"]),
+  // P5 (Rede Andrade Belo Horizonte): o limite de 5 (FR-011).
+  20: Object.freeze([
+    "Camila Antunes",
+    "Fábio Rezende",
+    "Inês Carvalho",
+    "João Mendonça",
+    "Júlia Barreto",
+  ]),
+});
+
+/** `PropertyManager` do contrato: `{ id, name, primary }`. */
+function managersOf(names) {
+  return Object.freeze(
+    names.map((name, position) => {
+      const id =
+        MOCK_PROPERTY_MANAGERS.find((manager) => manager.name === name)?.id ??
+        propertyManagerIdOf(name);
+
+      // Cargo e propriedade do vínculo, quando a pessoa tem (research D10).
+      return Object.freeze({ id, name, primary: position === 0, ...managerLinkOf(id) });
+    }),
   );
+}
+
+/**
+ * Situações da tabela de casos da SPEC-013
+ * (`specs/013-responsaveis-de-propriedade-e-setor/contracts/casos-de-teste-dos-responsaveis.md`)
+ * que fazem sentido no aplicativo. P1, P2, P5 e PI são propriedades; R, C1, C2
+ * e NC são identificadores de responsável.
+ */
+export const MOCK_MANAGER_CASES = Object.freeze({
+  // Ana Prado, única responsável e principal.
+  P1: "property-1",
+  // Carla Meneses principal e Eduarda Nogueira adicional.
+  P2: "property-5",
+  // Cinco responsáveis: "Adicionar responsável" desativado.
+  P5: "property-21",
+  // Inativa, sem responsáveis (RN-ORG-40).
+  PI: "property-6",
+  // Gabriel Assunção, adicional em `property-8` e `property-9`.
+  R: "manager-gabriel-assuncao",
+  // Candidatos que não respondem por nenhuma propriedade.
+  C1: "manager-andre-bittencourt",
+  C2: "manager-cassio-ferreira",
+  // Não é candidato: o cadastro, a edição e a reativação o recusam.
+  NC: "user-nao-candidato",
+});
+
+/** O responsável principal da propriedade, ou `undefined` na inativa. */
+export function primaryManagerOf(property) {
+  return (property?.managers ?? []).find((manager) => manager.primary);
 }
 
 // `occurredAt` em ISO 8601 UTC, como no contrato: a formatação é do cliente.
@@ -225,7 +284,8 @@ export const MOCK_PROPERTIES = Object.freeze(
       const ordinal =
         type === "headquarters" ? headquartersOrdinal++ : hotelOrdinal++;
       const [stateCode, state] = LOCATION_BY_INDEX[index];
-      const [managerName, phone, emailPrefix] = MANAGERS[index % MANAGERS.length];
+      const [defaultManagerName, phone, emailPrefix] = MANAGERS[index % MANAGERS.length];
+      const managerNames = MANAGERS_BY_INDEX[index] ?? [defaultManagerName];
       const sectors = sectorsOfType(type);
 
       return Object.freeze({
@@ -247,8 +307,9 @@ export const MOCK_PROPERTIES = Object.freeze(
         stateCode,
         zipCode: `${String(80000 + index * 137).padStart(5, "0")}${String(100 + index).slice(-3)}`,
         addressLine: `Avenida Central, ${120 + index * 17} — Centro`,
-        managerId: managerIdOf(managerName),
-        managerName,
+        // A propriedade inativa não tem responsáveis: a inativação os encerra
+        // (RN-ORG-21 e RN-ORG-40).
+        managers: status === "inactive" ? Object.freeze([]) : managersOf(managerNames),
         phone: phone.replace(/\D/g, ""),
         email: `${emailPrefix}@redeandrade.com.br`,
         notes: "",
@@ -256,7 +317,7 @@ export const MOCK_PROPERTIES = Object.freeze(
         photoDescription: `Fachada da ${NAME_PREFIX_BY_TYPE[type].toLowerCase()} em ${city}`,
         sectors,
         jobTitlesCount: Math.max(1, Math.ceil(teamSize / 15)),
-        history: buildHistory(index, managerName, sectors[0]),
+        history: buildHistory(index, managerNames[0], sectors[0]),
       });
     },
   ),

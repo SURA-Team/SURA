@@ -9,6 +9,8 @@ import { colors, fontVariants, typography } from "@/theme";
  * @param {() => void} [onPress] torna o valor um link, como o telefone e o
  *   e-mail do detalhe da propriedade; só vale com valor preenchido.
  * @param {string} [accessibilityLabel] descrição do link para leitor de tela.
+ * @param {import("react").ReactNode} [children] conteúdo no lugar do texto do
+ *   valor, como a lista de responsáveis da propriedade (SPEC-013).
  */
 export default function LabeledValue({
   label,
@@ -17,26 +19,28 @@ export default function LabeledValue({
   onPress,
   accessibilityLabel,
   style,
+  children,
 }) {
   const isLink = Boolean(value && onPress);
 
   return (
     <View style={[styles.container, style]}>
       <Text style={styles.label}>{label}</Text>
-      {isLink ? (
-        <Pressable
-          accessibilityLabel={accessibilityLabel}
-          accessibilityRole="link"
-          hitSlop={8}
-          onPress={onPress}
-        >
-          <Text style={[styles.value, styles.link]}>{value}</Text>
-        </Pressable>
-      ) : (
-        <Text selectable style={styles.value}>
-          {value || emptyLabel}
-        </Text>
-      )}
+      {children ??
+        (isLink ? (
+          <Pressable
+            accessibilityLabel={accessibilityLabel}
+            accessibilityRole="link"
+            hitSlop={8}
+            onPress={onPress}
+          >
+            <Text style={[styles.value, styles.link]}>{value}</Text>
+          </Pressable>
+        ) : (
+          <Text selectable style={styles.value}>
+            {value || emptyLabel}
+          </Text>
+        ))}
     </View>
   );
 }

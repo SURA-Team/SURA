@@ -49,7 +49,7 @@ from users_api.main import app
 
 PATH = "/api/v1/users/property-manager-candidates"
 MANAGE = "structures.properties.manage"
-CANDIDATE_FIELDS = {"id", "name", "phone", "email"}
+CANDIDATE_FIELDS = {"id", "name", "phone", "email", "propertyId", "jobTitleId"}
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
@@ -224,6 +224,8 @@ def _assert_candidate_schema(item: dict) -> None:
     assert isinstance(item["name"], str)
     assert "phone" not in item
     assert EMAIL_PATTERN.fullmatch(item["email"])
+    # `propertyId` e `jobTitleId` vem juntos, so com vinculo oficial (SPEC-013, research D10).
+    assert ("propertyId" in item) == ("jobTitleId" in item)
 
 
 def _snapshot(factory: sessionmaker[Session]) -> dict[str, list[tuple]]:
@@ -285,6 +287,24 @@ def test_com_escopo_e_sem_vinculo_nao_e_candidato_em_nenhuma(harness: Harness) -
     assert "user-bruna" not in {
         item["id"] for item in harness.items(limit=50, propertyId="property-1")
     }
+
+
+# Propriedade e cargo do vinculo oficial vigente (SPEC-013, research D10).
+
+
+def test_candidato_com_vinculo_traz_a_propriedade_e_o_cargo(harness: Harness) -> None:
+    [bruna] = [item for item in harness.items(limit=50, propertyId="property-1")
+               if item["id"] == "user-bruna"]
+
+    assert bruna["propertyId"] == "property-1"
+    assert bruna["jobTitleId"] == "jt-gerente"
+    _assert_candidate_schema(bruna)
+
+
+def test_candidato_sem_vinculo_vem_sem_a_propriedade_e_o_cargo(harness: Harness) -> None:
+    for item in harness.items(limit=50):
+        assert "propertyId" not in item
+        assert "jobTitleId" not in item
 
 
 @pytest.mark.parametrize("value", ["", "x" * 65])

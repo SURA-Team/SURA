@@ -80,6 +80,12 @@ ERROR_CODE_CATALOG = frozenset(
         # Consulta de empresa por CNPJ: contrato de Estrutura Organizacional e ADR-033
         # (TASK-ORG-054). A entrada no catalogo do ADR-019 e pendencia do contrato.
         "COMPANY_NOT_FOUND",
+        # Operacoes internas de transferencia e inativacao (SPEC-013, ADR-040).
+        # `USER_IS_LAST_PROPERTY_MANAGER` esta na classe Usuarios do ADR-019; os outros
+        # dois vem dos contratos de Estrutura Organizacional e de Usuarios.
+        "USER_IS_LAST_PROPERTY_MANAGER",
+        "USER_IS_PRIMARY_PROPERTY_MANAGER",
+        "OPERATION_ID_CONFLICT",
         # Consulta de endereco por CEP: contrato de Estrutura Organizacional e ADR-027
         # (SPEC-005). A entrada no catalogo do ADR-019 e pendencia do contrato.
         "ADDRESS_NOT_FOUND",

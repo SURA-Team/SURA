@@ -19,6 +19,7 @@ const { activateProperty, getProperty } = require("../properties/properties-serv
 const { resetJobTitles } = require("../mocks/job-titles-store");
 const { resetSectors } = require("../mocks/sectors-store");
 const { MOCK_PROPERTY_MANAGERS } = require("../mocks/fixtures/property-form-fixtures");
+const { MOCK_MANAGER_CASES } = require("../mocks/fixtures/properties-fixtures");
 
 const ADMIN = { roles: ["admin"] };
 const MANAGER = { roles: ["manager"] };
@@ -95,39 +96,57 @@ describe("activateSector (mock)", () => {
   });
 });
 
+// SPEC-013, história 3: a reativação pede um ou mais responsáveis, com um
+// principal, nas mesmas regras do cadastro (ADR-040).
 describe("activateProperty (mock)", () => {
-  const manager = MOCK_PROPERTY_MANAGERS[0];
+  const [first, second] = MOCK_PROPERTY_MANAGERS;
 
-  it("reativa como `active`, com o responsável escolhido", async () => {
+  it("reativa como `active`, com os responsáveis escolhidos (cenário 3.1)", async () => {
     const { etag } = await getProperty(INACTIVE_PROPERTY);
     const result = await activateProperty(
       INACTIVE_PROPERTY,
-      { managerId: manager.id },
+      { managers: [{ id: first.id, primary: true }, { id: second.id, primary: false }] },
       { etag, ...ADMIN },
     );
 
-    expect(result.property).toEqual(
-      expect.objectContaining({ status: "active", managerId: manager.id, managerName: manager.name }),
-    );
+    expect(result.property.status).toBe("active");
+    // Cada um pode trazer também o cargo e a propriedade do vínculo (research D10).
+    expect(result.property.managers).toEqual([
+      expect.objectContaining({ id: first.id, name: first.name, primary: true }),
+      expect.objectContaining({ id: second.id, name: second.name, primary: false }),
+    ]);
   });
 
-  it("recusa sem responsável com 400 em `managerId`", async () => {
+  it("recusa sem responsável com 400 em `managers` (cenário 3.2)", async () => {
     const { etag } = await getProperty(OTHER_INACTIVE_PROPERTY);
 
     await expect(
-      activateProperty(OTHER_INACTIVE_PROPERTY, { managerId: "" }, { etag, ...ADMIN }),
+      activateProperty(OTHER_INACTIVE_PROPERTY, { managers: [] }, { etag, ...ADMIN }),
     ).rejects.toMatchObject({
       status: 400,
       code: "VALIDATION_ERROR",
-      details: { field: "managerId" },
+      details: { field: "managers" },
     });
   });
 
-  it("recusa a propriedade que não está inativa com 409 PROPERTY_NOT_INACTIVE", async () => {
+  it("recusa quem não é candidato e a propriedade continua inativa (cenário 3.2)", async () => {
+    const { etag } = await getProperty(OTHER_INACTIVE_PROPERTY);
+
+    await expect(
+      activateProperty(
+        OTHER_INACTIVE_PROPERTY,
+        { managers: [{ id: MOCK_MANAGER_CASES.NC }] },
+        { etag, ...ADMIN },
+      ),
+    ).rejects.toMatchObject({ status: 400, details: { field: "managers[0].id" } });
+    expect((await getProperty(OTHER_INACTIVE_PROPERTY)).property.status).toBe("inactive");
+  });
+
+  it("recusa a propriedade que não está inativa com 409 PROPERTY_NOT_INACTIVE (cenário 3.3)", async () => {
     const { etag } = await getProperty("property-1");
 
     await expect(
-      activateProperty("property-1", { managerId: manager.id }, { etag, ...ADMIN }),
+      activateProperty("property-1", { managers: [{ id: first.id }] }, { etag, ...ADMIN }),
     ).rejects.toMatchObject({ status: 409, code: "PROPERTY_NOT_INACTIVE" });
   });
 });
@@ -159,16 +178,20 @@ describe("reativação na API real", () => {
     });
   });
 
-  it("activateProperty: POST com `managerId` no corpo e `If-Match`", async () => {
+  it("activateProperty: POST com `managers` no corpo e `If-Match` (SPEC-013)", async () => {
     apiRequest.mockResolvedValue({ data: { id: "p1" }, etag: '"3"' });
+    const managers = [
+      { id: "u1", primary: true },
+      { id: "u2", primary: false },
+    ];
 
     await expect(
-      propertiesApi.activateProperty("p1", { managerId: "u1" }, { etag: '"2"' }),
+      propertiesApi.activateProperty("p1", { managers }, { etag: '"2"' }),
     ).resolves.toEqual({ property: { id: "p1" }, etag: '"3"' });
     expect(apiRequest).toHaveBeenCalledWith("/properties/p1/activate", {
       method: "POST",
       authenticated: true,
-      body: { managerId: "u1" },
+      body: { managers },
       headers: { "If-Match": '"2"' },
       withEtag: true,
     });

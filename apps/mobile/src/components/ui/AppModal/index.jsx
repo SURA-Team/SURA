@@ -13,8 +13,14 @@ import { colors, fontVariants, typography } from "@/theme";
  * Uma ação com `disabled` aparece desabilitada. `tertiaryAction` é um link
  * abaixo dos botões, como "Cadastrar outra propriedade" (PROP 02.8). Uma ação
  * com `loadingLabel` mostra o carregamento no próprio botão, com o cartão à
- * vista, como o "Inativando…" do PROP 05.22; sem ele, o cartão dá lugar ao
- * indicador de carregamento.
+ * vista, como o "Inativando…" do PROP 05.22 e o "Reativando…" do PROP 13.21;
+ * sem ele, o cartão dá lugar ao indicador de carregamento.
+ *
+ * @param {"default" | "frame"} [variant] `frame` segue os pop-ups das páginas
+ *   SPEC 009 e SPEC 013 do Figma (PROP 09.21, 13.14, 13.17, 13.18 e 13.27):
+ *   largura de 342, título em Inter 22, frase em cinza 600, 16 entre os
+ *   blocos e botões contornados com borda de 1,5. O ícone num círculo de fundo
+ *   é um Retoque à parte (DEC-078, q7).
  */
 export default function AppModal({
   visible,
@@ -27,8 +33,10 @@ export default function AppModal({
   secondaryAction,
   tertiaryAction,
   onRequestClose,
+  variant = "default",
   children,
 }) {
+  const isFrame = variant === "frame";
   const [loadingAction, setLoadingAction] = useState(null);
   const loadingInButton = [primaryAction, secondaryAction, tertiaryAction].some(
     (action, index) =>
@@ -77,7 +85,7 @@ export default function AppModal({
     <View
       accessibilityRole="alert"
       accessibilityLabel={title}
-      style={styles.card}
+      style={[styles.card, isFrame && frameStyles.card]}
     >
       {iconName ? (
         <View style={styles.iconContainer}>
@@ -85,9 +93,9 @@ export default function AppModal({
         </View>
       ) : null}
 
-      {title ? <Text style={styles.title}>{title}</Text> : null}
+      {title ? <Text style={[styles.title, isFrame && frameStyles.title]}>{title}</Text> : null}
       {description ? (
-        <Text style={styles.description}>{description}</Text>
+        <Text style={[styles.description, isFrame && frameStyles.description]}>{description}</Text>
       ) : null}
 
       {children ? <View style={styles.body}>{children}</View> : null}
@@ -101,7 +109,6 @@ export default function AppModal({
           if (!action) return null;
 
           const buttonStyle = action.buttonStyle ?? defaultStyle;
-
           return (
             <Button
               key={actionKey}
@@ -115,6 +122,8 @@ export default function AppModal({
               style={[
                 styles.actionButton,
                 buttonStyle === BUTTON_STYLES.DANGER && styles.dangerButton,
+                isFrame && buttonStyle === BUTTON_STYLES.OUTLINE && frameStyles.outlineButton,
+                isFrame && buttonStyle === BUTTON_STYLES.DANGER && frameStyles.dangerButton,
               ]}
               textStyle={styles.actionText}
             />
@@ -150,6 +159,28 @@ export default function AppModal({
     </Modal>
   );
 }
+
+// Valores do PROP 13.19 e do PROP 09.21.
+const frameStyles = StyleSheet.create({
+  card: { maxWidth: 342, backgroundColor: colors.background.default },
+  title: {
+    ...fontVariants.inter.bold,
+    fontSize: 22,
+    lineHeight: 32,
+    color: colors.palette.grey[900],
+    marginBottom: 16,
+  },
+  description: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.palette.grey[600],
+  },
+  outlineButton: { borderWidth: 1.5 },
+  dangerButton: {
+    backgroundColor: colors.palette.red[700],
+    borderColor: colors.palette.red[700],
+  },
+});
 
 const styles = StyleSheet.create({
   overlay: {

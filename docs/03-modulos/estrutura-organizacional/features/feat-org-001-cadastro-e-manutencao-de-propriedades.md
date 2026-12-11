@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-ORG-001
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-26
+atualizado_em: 2026-12-03
 tags:
   - tipo/feature
   - status/aprovado
@@ -34,7 +34,7 @@ Permitir cadastrar, consultar, editar, listar e inativar as propriedades da Rede
 
 Cadastrar:
 
-1. O colaborador informa o tipo, o nome, o CNPJ, o endereço (CEP, UF, cidade e logradouro) e o responsável, que são obrigatórios, e, se quiser, o telefone, o e-mail, as observações e a foto.
+1. O colaborador informa o tipo, o nome, o CNPJ, o endereço (CEP, UF, cidade e logradouro) e os responsáveis, de 1 a 5 com um principal, que são obrigatórios, e, se quiser, o telefone, o e-mail, as observações e a foto.
    - Ao informar o CNPJ, o sistema consulta a empresa e sugere o nome da propriedade: o nome fantasia ou, sem ele, a razão social. A sugestão só preenche o nome quando o campo está vazio e nunca substitui o que o colaborador digitou; o nome continua editável. O endereço vem do CEP, e não do CNPJ. A consulta é um auxílio e não impede o cadastro: sem resposta, o colaborador preenche o nome manualmente. Decisões de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato) e de 2026-11-11 (revisão do docs-sura#244), na [TASK-DOC-061](../../../09-tasks/documentacao/task-doc-061-nome-sugerido-pelo-cnpj.md), conforme o [ADR-033 — Consulta de empresa por CNPJ com a BrasilAPI](../../../02-arquitetura/adrs/ADR-033-consulta-de-empresa-por-cnpj-com-brasilapi.md).
 2. A propriedade é cadastrada Ativa; o colaborador não escolhe a situação.
 3. O sistema valida os dados e a unicidade do CNPJ.
@@ -95,7 +95,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 | Elemento | Comportamento |
 | --- | --- |
-| Obrigatórios | Tipo, nome, CNPJ, CEP, UF, cidade, logradouro e responsável; telefone, e-mail, observações e foto são opcionais |
+| Obrigatórios | Tipo, nome, CNPJ, CEP, UF, cidade, logradouro e responsáveis (de 1 a 5, com um principal); telefone, e-mail, observações e foto são opcionais |
 | Situação na criação | Sempre Ativa |
 | Situação na edição | Não editável. Muda só pelas ações de inativar e reativar |
 | Código interno | Gerado pelo sistema no formato `PRO-0001`, único, permanente e nunca reutilizado; não é informado no cadastro nem exibido nas telas |
@@ -155,6 +155,8 @@ A notificação do cancelamento dos convites vai, no aplicativo, para quem envio
 
 > **PENDENTE (conflito):** a `RN-ORG-16` (em revisão) ainda trata os convites pendentes como impedimento. A conciliação fica para a TASK-DOC-052.
 
-> **PENDENTE:** conciliar as regras com o contrato. As regras preveem vários responsáveis com um principal, motivo na inativação e reativação; o contrato não tem esses elementos.
+> **PENDENTE:** conciliar as regras com o contrato quanto ao motivo na inativação e na reativação, que o contrato não tem.
+
+Os vários responsáveis da propriedade, com um principal, no cadastro, na edição, na reativação e na leitura, estão na [SPEC-013 — Responsáveis de propriedade e de setor](../../../../specs/013-responsaveis-de-propriedade-e-setor/spec.md), que passa a ser a referência dos responsáveis, e no [ADR-040 — Responsáveis da propriedade: lista, migração e efeitos da transferência](../../../02-arquitetura/adrs/ADR-040-responsaveis-da-propriedade-lista-e-transferencia.md).
 
 Inativa e reativa a propriedade quem tem `structures.properties.update`, a mesma permissão da edição, por decisão de Eduardo Kipper de 2026-10-28, registrada na TASK-DOC-051 e na [Matriz de Permissões — Estrutura Organizacional](../matriz-de-permissoes.md).

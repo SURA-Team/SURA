@@ -22,6 +22,7 @@ from sqlalchemy import text
 from org_api.application.property_service import PropertyService
 from org_api.domain.permissions import PROPERTIES_CREATE, GrantedPermission, Principal
 from org_api.domain.property import PropertyData, PropertyStatus, PropertyType
+from org_api.domain.property_managers import PropertyManagerAssignment
 from org_api.infrastructure.audit import InMemoryAuditTrail
 from org_api.infrastructure.database import (
     PROPERTY_CODE_SEQUENCE_NAME,
@@ -102,7 +103,7 @@ def _data(document: str) -> PropertyData:
         city="Curitiba",
         zip_code="80000100",
         address_line="Rua A, 1",
-        manager_id="user-10",
+        managers=(PropertyManagerAssignment("user-10", primary=True),),
     )
 
 

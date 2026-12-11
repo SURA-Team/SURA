@@ -3,6 +3,7 @@
 // `visible` nem `onRequestClose`, que ficam com a tela.
 
 import { BUTTON_STYLES } from "@/components/ui/Button";
+import { colors } from "@/theme";
 
 /** PROP 05.27 e 05.42: o servidor recusou com `FORBIDDEN`. */
 export function forbiddenDialog(action) {
@@ -263,26 +264,35 @@ export function createdDialog(name, { onLinkSectors, onShowProperty, onCreateAno
 }
 
 /**
- * Confirmação da reativação (seção 4.6 das Mensagens; TASK-ORG-024). O campo
- * "Responsável" é da tela, que o passa ao `AppModal` como `children`;
- * "Reativar" fica desabilitado até a escolha (`canConfirm`). Não se fecha
- * sozinha: `onConfirm` decide o pop-up seguinte.
+ * Confirmação da reativação (PROP 13.18 a 13.23, SPEC-013 T076; TASK-ORG-024).
+ * A lista de responsáveis é da tela, que a passa ao `AppModal` como
+ * `children`. "Reativar" fica sempre habilitado: sem ninguém escolhido, a tela
+ * mostra o erro do PROP 13.20 sem enviar. Durante o envio, o cartão continua à
+ * vista com "Reativando…" (PROP 13.21). Não se fecha sozinha: `onConfirm`
+ * decide o pop-up seguinte.
  */
-export function activationConfirmDialog({ onConfirm, canConfirm }) {
+export function activationConfirmDialog({ onConfirm, propertyName }) {
   return {
-    iconName: "alert",
-    title: "Reativar propriedade?",
-    description:
-      "Esta propriedade volta a ficar ativa e pode receber novos vínculos. Os responsáveis, usuários e convites anteriores não são restaurados. Escolha quem será o responsável pela propriedade.",
+    iconName: "refresh",
+    iconSize: 32,
+    iconColor: colors.brand.primary,
+    title: propertyName ? `Reativar ${propertyName}?` : "Reativar propriedade?",
+    description: "A propriedade volta às listas. Escolha quem será responsável por ela.",
     primaryAction: {
       label: "Reativar",
+      loadingLabel: "Reativando…",
       onPress: onConfirm,
       closeOnPress: false,
-      disabled: !canConfirm,
     },
     secondaryAction: { label: "Cancelar" },
   };
 }
+
+/** Reativação sem ninguém escolhido (PROP 13.20). */
+export const ACTIVATION_MANAGERS_EMPTY = "Escolha pelo menos um responsável para reativar.";
+
+/** Orientação da lista vazia no pop-up (PROP 13.18). */
+export const ACTIVATION_MANAGERS_HINT = "Escolha uma ou mais pessoas; uma delas será a principal.";
 
 /** `PROPERTY_NOT_INACTIVE` (seção 4.6 das Mensagens). */
 export const NOT_INACTIVE_DIALOG = Object.freeze({
@@ -293,6 +303,6 @@ export const NOT_INACTIVE_DIALOG = Object.freeze({
   primaryAction: { label: "Entendi" },
 });
 
-/** `VALIDATION_ERROR` em `managerId`, no campo Responsável (seção 4.6). */
-export const INVALID_ACTIVATION_MANAGER_MESSAGE =
-  "Escolha um responsável válido para a propriedade.";
+// O `VALIDATION_ERROR` dos responsáveis na reativação usa as mensagens da lista
+// (`getManagersFieldMessage`, em `property-form-model.js`), as mesmas do
+// cadastro e da edição.

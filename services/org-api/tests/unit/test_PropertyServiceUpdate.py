@@ -13,8 +13,6 @@ from property_fixtures import (
 from org_api.application.errors import (
     PermissionDeniedError,
     PropertyAlreadyExistsError,
-    PropertyManagerNotAllowedError,
-    PropertyManagerRequiredError,
     PropertyNotFoundError,
 )
 from org_api.domain.audit import AuditAction
@@ -24,6 +22,7 @@ from org_api.domain.permissions import (
     PROPERTIES_UPDATE,
 )
 from org_api.domain.property import Property, PropertyStatus, PropertyType
+from org_api.domain.property_managers import PropertyManagersInvalidError
 
 
 def test_UpdateAlteraOsDadosEOProximoDetalheMostraAAlteracao(ctx: ServiceContext) -> None:
@@ -93,11 +92,12 @@ def test_UpdateDePropriedadeAtivaSemResponsavelERecusado(ctx: ServiceContext) ->
 
     created = ctx.service.create(ADMIN, property_data())
 
-    with pytest.raises(PropertyManagerRequiredError):
+    with pytest.raises(PropertyManagersInvalidError) as exc:
         update_current(ctx,
-            ADMIN, created.property.property_id, property_update(manager_id=None)
+            ADMIN, created.property.property_id, property_update(managers=())
         )
 
+    assert exc.value.field == "managers"
     assert ctx.repository.get_by_id(created.property.property_id).version == 1
 
 
@@ -109,7 +109,7 @@ def test_UpdateEditaPropriedadeInativaSemReativar(ctx: ServiceContext) -> None:
     view = update_current(ctx,
         ADMIN,
         inactive.property_id,
-        property_update(name="Hotel Centro", manager_id=None),
+        property_update(name="Hotel Centro", managers=()),
     )
 
     assert view.property.status is PropertyStatus.INACTIVE
@@ -123,11 +123,12 @@ def test_UpdateDePropriedadeInativaComResponsavelERecusado(ctx: ServiceContext) 
     inactive: Property = created.property.inactivate()
     ctx.repository.save(inactive)
 
-    with pytest.raises(PropertyManagerNotAllowedError):
+    with pytest.raises(PropertyManagersInvalidError) as exc:
         update_current(ctx,
             ADMIN, inactive.property_id, property_update(name="Hotel Centro")
         )
 
+    assert exc.value.field == "managers"
     assert ctx.repository.get_by_id(inactive.property_id).data.name == inactive.data.name
 
 

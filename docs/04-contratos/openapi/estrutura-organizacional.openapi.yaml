@@ -3,9 +3,9 @@
 # Nome: Contrato OpenAPI — Estrutura Organizacional
 # Data: 2026-12-09
 # Status: aprovado
-# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026, TASK-DOC-059, TASK-DOC-066, TASK-DOC-078, TASK-ORG-056, TASK-DOC-061, TASK-DOC-064, TASK-DOC-057, TASK-ORG-054, TASK-ORG-052, TASK-DOC-058, TASK-DOC-084, TASK-DOC-068, SPEC-021, SPEC-020, SPEC-022 e SPEC-005
-# Origem da alteração: SPEC-005, revisão do PR #144 (2026-12-09): a descrição do parâmetro `postalCode` de `lookupPropertyAddressByPostalCode` passa a citar que o servidor também aceita ponto e espaço (SPEC-021); o `pattern` não muda. Alteração anterior — SPEC-005, implementação (2026-12-06): `createProperty`, `updateProperty` e `getPropertyFormOptions` passam a `IMPLEMENTADO`, com o `org-api` seguindo o ADR-037 (sem `implementation`, sem `status` na entrada e sem `statuses`); `lookupPropertyAddressByPostalCode` passa a `IMPLEMENTADO`, com o ViaCEP consultado pelo `org-api` (DOC-058 e ADR-027). `inactivateProperty` continua `AJUSTE_APROVADO` até a SPEC-010, e `getProperty`, até a SPEC-012. Alteração anterior — SPEC-022 (T086, DEC-032 q1): `lookupPropertiesByIds` e `lookupJobTitlesByIds` declaram o token de serviço do ADR-031 (`security: serviceToken`), com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Chat passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos; sai o `x-sura-pendencia` das duas operações. O `org-api` já exigia o token fora de `local` e `test`, e o Chat é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: operações internas `lookupPropertiesByIds` (`GET /properties/lookup`) e `lookupJobTitlesByIds` (`GET /job-titles/lookup`), com o parâmetro `LookupIds` e os schemas `PropertyLookupItem` e `JobTitleLookupItem`, para o Serviço de Chat mostrar a propriedade e o cargo dos colegas e o nome e a situação do canal da propriedade (DEC-003 q1 e q3, ADR-042 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimos. Alteração anterior — SPEC-005 (`specs/005-propriedades/`, plano de 2026-12-02): vocabulário de `region` pela decisão DOC-060 do Suricato (q1 a q7, de Bianca Volpato e Eduardo Kipper, confirmada em 2026-11-13): schema novo `PropertyRegion` com as cinco regiões do IBGE (`north`, `northeast`, `center_west`, `southeast` e `south`), derivadas de `stateCode` pelo servidor (q2 e q3); `Property.region` e o parâmetro `region` de `listProperties` passam a usar o schema, que já é o que o `org-api` aceita e devolve; `getPropertyFormOptions` ganha `regions`, sempre com as cinco, na ordem do filtro (q4 a q6); sai a pendência do vocabulário de `region`. Só acréscimos e o registro de valores que o servidor já aplica, sem remover rota ou campo. `getPropertyFormOptions` continua `AJUSTE_APROVADO`, porque o `org-api` ainda devolve `statuses` (ADR-037). Alteração anterior — SPEC-020 (escopo das permissões), decisões de Eduardo Kipper de 2026-11-24 e decisão DEC-016 do Suricato, de 2026-11-25 (as regras que eram do plano da SPEC-020 passam a citar a DEC-016; `listPropertyManagers` sem `propertyId` passa a ser permitida a quem tem a leitura só com escopo e vínculo, com só os candidatos sem escopo, e `getPropertyFormOptions` ganha o efeito do escopo, q5; `listPropertyManagers` volta a `IMPLEMENTADO` com a implementação na mesma branch, conferido em 2026-11-26):escopos aceitos das permissões `structures.*` na descrição geral, com a avaliação do ADR-007 pelo vínculo oficial obtido em `getUserOfficialLink` do contrato de Usuários; efeito do escopo `property` em `listProperties`, `getProperty` (e nas operações sob `/properties/{id}`), `listPropertyLinkedUsers`, `listPropertyManagers` e nos históricos; o histórico do setor e o do cargo recusam quem tem `structures.history.read` só com escopo, o que resolve a pendência da TASK-DOC-064; `propertyId` opcional em `listPropertyManagers`, repassado a `listPropertyManagerCandidates`, e na conferência do responsável de `updateProperty` e `activateProperty`; a recusa do Serviço de Usuários com `FORBIDDEN` passa a 403, e não 503; retiradas as pendências de "desenho provisório" sobre a permissão de inativar setor e cargo, decidida na TASK-DOC-051. Só acréscimos e restrições de alcance, sem remover rota ou campo. Alteração anterior — SPEC-021 (`specs/021-validacao-de-cnpj-cep-e-telefone/`): regras de formato de CNPJ, CEP e telefone pela decisão DOC-062 do Suricato, de Eduardo Kipper (q1 a q7), e pelos esclarecimentos de 2026-11-24 da spec. `document` de `PropertyInput`, `PropertyUpdateInput` e `lookupCompanyByDocument` com dígito verificador, recusa de CNPJ com todos os caracteres iguais e o formato com letras da Receita Federal, com letras maiúsculas ou minúsculas, gravado com os 14 caracteres em maiúsculas; `zipCode` com 8 dígitos; `phone` só do Brasil, fixo ou celular, com DDD da lista da Anatel e prefixo `+55` opcional, gravado só com os dígitos; máscara aceita e retirada; `details.reason` (`invalid_format`, `invalid_check_digit` ou `invalid_area_code`) acrescentado ao `VALIDATION_ERROR` desses campos; exemplos de CNPJ corrigidos para valores com dígito verificador válido. `lookupCompanyByDocument` passou de `IMPLEMENTADO` a `AJUSTE_APROVADO` e, com a implementação da spec no `org-api`, volta a `IMPLEMENTADO`; `createProperty` e `updateProperty` continuam `AJUSTE_APROVADO`, porque o `org-api` ainda não segue o ADR-037 (TASK-ORG-052). Decisões técnicas do plano da spec. As respostas não ganham padrão, e os registros anteriores à regra são devolvidos como foram gravados. Alteração anterior — TASK-DOC-068: operações do setor na propriedade conforme a decisão DOC-068 do Suricato, do Tech Lead (perguntas q1 a q19): `getPropertySector`, com a situação `withCollaborators` ou `withoutCollaborators` (q5 e q13); `getPropertySectorManagers`; `replacePropertySectorManagers`, com de 0 a 5 responsáveis (q7), só colaboradores do setor naquela propriedade (q8) e a permissão própria `structures.propertySectorManagers.update` (q9), com escopo `property` (ADR-036); `listPropertySectorHistory` e `exportPropertySectorHistory`, em CSV (q17 e q18); e o filtro opcional `sectorId` em `listPropertyLinkedUsers`, que passa de `IMPLEMENTADO` a `AJUSTE_APROVADO` até a TASK-ORG-063 entregar o filtro. "Inativar" e a exportação de dados do setor não existem (q11 e q15). Mudanças compatíveis em `listPropertyLinkedUsers`: o 404 passa a `PropertySectorNotFound`, que acrescenta `SECTOR_NOT_FOUND` ao `PROPERTY_NOT_FOUND` e só ocorre com o parâmetro novo, e o status passa a `AJUSTE_APROVADO`. Decisões do executor da Task (ADR-032): escopo `property` da permissão nova, saída do setor encerra a responsabilidade, operação própria para o histórico e colunas do CSV (2026-11-17); `PROPERTY_ALREADY_INACTIVE` na propriedade inativa e `userId` repetido recusado (2026-11-15). Fora isso, só acréscimos, sem remover rota ou campo existente. Alteração anterior — TASK-DOC-084: `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `lookupUsersByIds` (`GET /users/lookup`) do contrato de Usuários, e não mais nos primeiros resultados de `listPropertyManagerCandidates`; o `managerName` de `Property` vem da mesma operação; HTTP 503 só quando o Serviço de Usuários não responde, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4). Alteração anterior — TASK-DOC-058: operação `lookupPropertyAddressByPostalCode`, em que o Serviço de Estrutura Organizacional consulta o ViaCEP para o cadastro e a edição de propriedade, pela decisão DOC-058 do Suricato (q2, do Tech Lead, de 2026-11-06) e pelo ADR-027, com `structures.properties.create` ou `structures.properties.update`, por decisão do executor da Task de 2026-11-17; o endereço continua em `addressLine`, composto pelo aplicativo a partir dos campos separados da tela (q1). Só acréscimos. Alteração anterior — TASK-ORG-052 revista (DEC-013 e DOC-059, do Tech Lead; ADR-037): a propriedade só tem `active` e `inactive`; `implementation` sai de `PropertyStatus`; `status` sai de `PropertyInput` e de `PropertyUpdateInput` e, se enviado, é recusado com 400 (`createProperty` cadastra sempre `active`, e a situação só muda por `inactivateProperty` e `activateProperty`); `getPropertyFormOptions` deixa de devolver `statuses`; `createProperty`, `updateProperty` e `getPropertyFormOptions` passam a `AJUSTE_APROVADO`. Reverte o que a TASK-DOC-059 registrou em `updateProperty`. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors`, `listJobTitles` e `exportSectorsReport` aceita um valor por vez, com o valor novo `all` (schema `StatusFilter`) para a opção "Todas", padrão das listas, pela decisão DOC-057 q3 do Tech Lead, de 2026-10-28 (sem status múltiplo), e pela DEC-012 do Tech Lead, de 2026-11-16 (`status=all`, implementado no `org-api` pela TASK-ORG-050, revista no lugar pela DEC-012 q1, atualizada em 2026-11-17); sem opção de filtro para `implementation` (DOC-057 q2); as quatro operações passam a `AJUSTE_APROVADO`, porque o `org-api` ainda não aceita `all`. Reverte o status múltiplo (`style: form`, `explode: true` e lista de valores) que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17 depois da DEC-012. Alteração anterior — TASK-ORG-054 (`SURA-Team/SURA#128`, merge `0efda37` na `dev` em 2026-11-16): `lookupCompanyByDocument` passa a `IMPLEMENTADO`, a pedido do Tech Lead na revisão do PR. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors` e `listJobTitles` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, e `exportSectorsReport` acompanha `listSectors`, porque o relatório usa os mesmos filtros da lista; incorporada sobre a versão da TASK-DOC-064 no merge da `main`. Alteração anterior — TASK-DOC-064: operações `listPropertyHistory`, `listSectorHistory` e `listJobTitleHistory`, com filtros de período e de tipo de ação, e `Property.history` com as 5 alterações mais recentes no formato `HistoryEntry`, conforme as decisões de Eduardo Kipper de 2026-11-06 (ações, campos exibidos, filtros, quantidade no detalhe e permissão `structures.history.read` com escopo `property`) e o ADR-029; `getProperty` passa a `AJUSTE_APROVADO`, porque o `org-api` ainda não devolve `history` no formato `HistoryEntry`. Alteração anterior — TASK-DOC-061: operação `lookupCompanyByDocument`, que sugere o nome da propriedade a partir do CNPJ pela BrasilAPI, como auxílio que não bloqueia o cadastro, por decisões de Eduardo Kipper de 2026-11-06 e 2026-11-11 (o endereço vem só da consulta por CEP), conforme o ADR-033. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `org-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12), e merge da `main` na branch da Task: `exportSectorsReport` passa a `IMPLEMENTADO` (TASK-ORG-062, `SURA-Team/SURA#118`); `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `deleteJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles` passam a `AJUSTE_APROVADO`, porque a TASK-ORG-060, aprovada e ainda não integrada na `dev`, as altera para os impedimentos, os códigos e os `details.effects` da TASK-DOC-066. TASK-ORG-056 (`SURA-Team/SURA#119`): `cpf` retirado de `LinkedUser` (`listPropertyLinkedUsers`), porque o `UserLink` de `listPropertyUserLinks` do contrato de Usuários não traz o CPF, e `managerId` dispensado em `PropertyUpdateInput` quando a propriedade está inativa, que fica sem responsável (`RN-ORG-21`), por decisões de Eduardo Kipper de 2026-11-05; `x-sura-status` `IMPLEMENTADO` em `listProperties`, `getProperty`, `updateProperty` e `listPropertyLinkedUsers`, entregues pela TASK-ORG-056. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`). Alteração anterior — TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137); esclarecimentos de Eduardo Kipper de 2026-11-05: os cargos inferiores ativos não impedem a inativação nem a exclusão do cargo e herdam o cargo superior dele, e o cancelamento dos convites notifica quem enviou o convite, no aplicativo; decisões de Guilherme Fischer de 2026-11-07: o 409 traz à parte, em `details.effects`, o que seria cancelado ou reorganizado (esclarecimento 2), e a consulta prévia dos convites a cancelar fica PENDENTE até a TASK-UX-022 (esclarecimento 5); TASK-DOC-066, 2026-11-10: retiradas as pendências que pediam as novas versões do ADR-017 e do ADR-030, aprovadas em 2026-11-09; decisões de Eduardo Kipper de 2026-11-09, na revisão do PR #240: cargos abaixo de um cargo no topo passam ao topo, contagens com valor zero sempre aparecem, 503 na retirada de cargo com o Serviço de Usuários indisponível, `details.effects` aprovado e as responsabilidades do setor não impedem a inativação; decisão de Guilherme Fischer de 2026-11-10, na revisão do PR #240: total dos convites a cancelar em `details.effects.pendingInvitationsCount` nas retiradas de setor do tipo e de cargo do setor; decisões de Eduardo Kipper de 2026-11-10, na revisão do PR #240: a inativação do setor retira automaticamente os cargos da lista dele, e o bloqueio do setor detalha só por tipo de propriedade. Alteração anterior — TASK-DOC-059: em `updateProperty`, a situação passa de `implementation` para `active` com a permissão da edição, e a passagem para `inactive` ou a saída de `inactive` é recusada com 400 `VALIDATION_ERROR`, por decisão de Bianca Volpato de 2026-10-29; a passagem de `active` para `implementation` fica pendente.
-# Branch: docs/SPEC-005-propriedades
+# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047, TASK-ORG-026, TASK-DOC-059, TASK-DOC-066, TASK-DOC-078, TASK-ORG-056, TASK-DOC-061, TASK-DOC-064, TASK-DOC-057, TASK-ORG-054, TASK-ORG-052, TASK-DOC-058, TASK-DOC-084, TASK-DOC-068, SPEC-021, SPEC-020, SPEC-022, SPEC-005 e SPEC-013
+# Origem da alteração: SPEC-013 (ADR-040): Na revisão do Tech Lead de 2026-12-09 no PR #150, o Serviço de Usuários passa a chamar `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` com o token de serviço, que ele já obtém desde a SPEC-022 (T086), e sai a pendência das duas operações. Revisão com os frames PROP 13.01 a PROP 13.30 do Figma, decisões de Eduardo Kipper de 2026-12-09 (research D10 e D11 da spec): `PropertyManager` e `Manager` ganham os campos opcionais `jobTitleName` e `linkPropertyName`, com o cargo e a propriedade do vínculo oficial do responsável, resolvidos no próprio banco a partir de `jobTitleId` e `propertyId` devolvidos pelo Serviço de Usuários; o 409 `USER_IS_LAST_PROPERTY_MANAGER` de `checkUserPropertyManagerChange` ganha `details.properties` (`propertyId` e `propertyName`), mantendo `details.propertyIds`; `lookupPropertiesByIds` e `lookupJobTitlesByIds` passam a aceitar também o Serviço de Usuários. `listPropertyManagers`, `checkUserPropertyManagerChange`, `lookupPropertiesByIds` e `lookupJobTitlesByIds` passaram a `AJUSTE_APROVADO` e voltam a `IMPLEMENTADO` com a implementação na mesma branch (T082 a T086, conferido em 2026-12-09). Só acréscimos. Antes, na mesma spec: vários responsáveis por propriedade, de 1 a 5, com exatamente um principal (`RN-ORG-31` a `RN-ORG-40`). `Property` ganha `managers` (lista de `PropertyManager`), e `managerId` e `managerName` continuam na leitura com o principal, marcados `deprecated`; na escrita, `managers` (lista de `PropertyManagerInput`) substitui `managerId` em `PropertyInput`, `PropertyUpdateInput` e `PropertyActivateInput`, e `managerId` enviado é recusado com 400. Operações internas novas, consumidas só pelo Serviço de Usuários na transferência e na inativação: `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange`. `getPropertySector`: sai a pendência de desenho provisório de `reference.manager`, que já é o principal da propriedade. `createProperty`, `updateProperty`, `activateProperty`, `inactivateProperty`, `getProperty` e `listProperties` passam a `AJUSTE_APROVADO`. Decisões de Eduardo Kipper de 2026-11-25 e 2026-11-27, na SPEC-013. Com a implementação na mesma branch (conferido em 2026-12-03), `activateProperty`, `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` passam a `IMPLEMENTADO`; `createProperty` e `updateProperty` continuam `AJUSTE_APROVADO` pela TASK-ORG-052 (ADR-037), `inactivateProperty` pela TASK-ORG-060, `getProperty` pelo `history` da TASK-DOC-064 e `listProperties` pelo `status=all`. As respostas 401 e 403 das duas operações internas passam a seguir o ADR-031 (`AUTH_ACCESS_TOKEN_FAILED` e `FORBIDDEN`, sem código novo), no lugar do `UNAUTHORIZED` da versão anterior desta alteração. Na revisão do QA de 2026-12-06, a idempotência de `applyUserPropertyManagerChange` passa a reconhecer a mesma operação pelo `userId`, pelo `kind` e pelas propriedades de origem e de destino, sem `requestedBy` e `primaryManagers`, para que a retomada de uma inativação pendente por outra pessoa ou sem `primaryManagers` devolva o resultado gravado (research D5). Alteração anterior — SPEC-005, revisão do PR #144 (2026-12-09): a descrição do parâmetro `postalCode` de `lookupPropertyAddressByPostalCode` passa a citar que o servidor também aceita ponto e espaço (SPEC-021); o `pattern` não muda. Alteração anterior — SPEC-005, implementação (2026-12-06): `createProperty`, `updateProperty` e `getPropertyFormOptions` passam a `IMPLEMENTADO`, com o `org-api` seguindo o ADR-037 (sem `implementation`, sem `status` na entrada e sem `statuses`); `lookupPropertyAddressByPostalCode` passa a `IMPLEMENTADO`, com o ViaCEP consultado pelo `org-api` (DOC-058 e ADR-027). `inactivateProperty` continua `AJUSTE_APROVADO` até a SPEC-010, e `getProperty`, até a SPEC-012. Alteração anterior — SPEC-022 (T086, DEC-032 q1): `lookupPropertiesByIds` e `lookupJobTitlesByIds` declaram o token de serviço do ADR-031 (`security: serviceToken`), com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Chat passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos; sai o `x-sura-pendencia` das duas operações. O `org-api` já exigia o token fora de `local` e `test`, e o Chat é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: operações internas `lookupPropertiesByIds` (`GET /properties/lookup`) e `lookupJobTitlesByIds` (`GET /job-titles/lookup`), com o parâmetro `LookupIds` e os schemas `PropertyLookupItem` e `JobTitleLookupItem`, para o Serviço de Chat mostrar a propriedade e o cargo dos colegas e o nome e a situação do canal da propriedade (DEC-003 q1 e q3, ADR-042 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimos. Alteração anterior — SPEC-005 (`specs/005-propriedades/`, plano de 2026-12-02): vocabulário de `region` pela decisão DOC-060 do Suricato (q1 a q7, de Bianca Volpato e Eduardo Kipper, confirmada em 2026-11-13): schema novo `PropertyRegion` com as cinco regiões do IBGE (`north`, `northeast`, `center_west`, `southeast` e `south`), derivadas de `stateCode` pelo servidor (q2 e q3); `Property.region` e o parâmetro `region` de `listProperties` passam a usar o schema, que já é o que o `org-api` aceita e devolve; `getPropertyFormOptions` ganha `regions`, sempre com as cinco, na ordem do filtro (q4 a q6); sai a pendência do vocabulário de `region`. Só acréscimos e o registro de valores que o servidor já aplica, sem remover rota ou campo. `getPropertyFormOptions` continua `AJUSTE_APROVADO`, porque o `org-api` ainda devolve `statuses` (ADR-037). Alteração anterior — SPEC-020 (escopo das permissões), decisões de Eduardo Kipper de 2026-11-24 e decisão DEC-016 do Suricato, de 2026-11-25 (as regras que eram do plano da SPEC-020 passam a citar a DEC-016; `listPropertyManagers` sem `propertyId` passa a ser permitida a quem tem a leitura só com escopo e vínculo, com só os candidatos sem escopo, e `getPropertyFormOptions` ganha o efeito do escopo, q5; `listPropertyManagers` volta a `IMPLEMENTADO` com a implementação na mesma branch, conferido em 2026-11-26):escopos aceitos das permissões `structures.*` na descrição geral, com a avaliação do ADR-007 pelo vínculo oficial obtido em `getUserOfficialLink` do contrato de Usuários; efeito do escopo `property` em `listProperties`, `getProperty` (e nas operações sob `/properties/{id}`), `listPropertyLinkedUsers`, `listPropertyManagers` e nos históricos; o histórico do setor e o do cargo recusam quem tem `structures.history.read` só com escopo, o que resolve a pendência da TASK-DOC-064; `propertyId` opcional em `listPropertyManagers`, repassado a `listPropertyManagerCandidates`, e na conferência do responsável de `updateProperty` e `activateProperty`; a recusa do Serviço de Usuários com `FORBIDDEN` passa a 403, e não 503; retiradas as pendências de "desenho provisório" sobre a permissão de inativar setor e cargo, decidida na TASK-DOC-051. Só acréscimos e restrições de alcance, sem remover rota ou campo. Alteração anterior — SPEC-021 (`specs/021-validacao-de-cnpj-cep-e-telefone/`): regras de formato de CNPJ, CEP e telefone pela decisão DOC-062 do Suricato, de Eduardo Kipper (q1 a q7), e pelos esclarecimentos de 2026-11-24 da spec. `document` de `PropertyInput`, `PropertyUpdateInput` e `lookupCompanyByDocument` com dígito verificador, recusa de CNPJ com todos os caracteres iguais e o formato com letras da Receita Federal, com letras maiúsculas ou minúsculas, gravado com os 14 caracteres em maiúsculas; `zipCode` com 8 dígitos; `phone` só do Brasil, fixo ou celular, com DDD da lista da Anatel e prefixo `+55` opcional, gravado só com os dígitos; máscara aceita e retirada; `details.reason` (`invalid_format`, `invalid_check_digit` ou `invalid_area_code`) acrescentado ao `VALIDATION_ERROR` desses campos; exemplos de CNPJ corrigidos para valores com dígito verificador válido. `lookupCompanyByDocument` passou de `IMPLEMENTADO` a `AJUSTE_APROVADO` e, com a implementação da spec no `org-api`, volta a `IMPLEMENTADO`; `createProperty` e `updateProperty` continuam `AJUSTE_APROVADO`, porque o `org-api` ainda não segue o ADR-037 (TASK-ORG-052). Decisões técnicas do plano da spec. As respostas não ganham padrão, e os registros anteriores à regra são devolvidos como foram gravados. Alteração anterior — TASK-DOC-068: operações do setor na propriedade conforme a decisão DOC-068 do Suricato, do Tech Lead (perguntas q1 a q19): `getPropertySector`, com a situação `withCollaborators` ou `withoutCollaborators` (q5 e q13); `getPropertySectorManagers`; `replacePropertySectorManagers`, com de 0 a 5 responsáveis (q7), só colaboradores do setor naquela propriedade (q8) e a permissão própria `structures.propertySectorManagers.update` (q9), com escopo `property` (ADR-036); `listPropertySectorHistory` e `exportPropertySectorHistory`, em CSV (q17 e q18); e o filtro opcional `sectorId` em `listPropertyLinkedUsers`, que passa de `IMPLEMENTADO` a `AJUSTE_APROVADO` até a TASK-ORG-063 entregar o filtro. "Inativar" e a exportação de dados do setor não existem (q11 e q15). Mudanças compatíveis em `listPropertyLinkedUsers`: o 404 passa a `PropertySectorNotFound`, que acrescenta `SECTOR_NOT_FOUND` ao `PROPERTY_NOT_FOUND` e só ocorre com o parâmetro novo, e o status passa a `AJUSTE_APROVADO`. Decisões do executor da Task (ADR-032): escopo `property` da permissão nova, saída do setor encerra a responsabilidade, operação própria para o histórico e colunas do CSV (2026-11-17); `PROPERTY_ALREADY_INACTIVE` na propriedade inativa e `userId` repetido recusado (2026-11-15). Fora isso, só acréscimos, sem remover rota ou campo existente. Alteração anterior — TASK-DOC-084: `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `lookupUsersByIds` (`GET /users/lookup`) do contrato de Usuários, e não mais nos primeiros resultados de `listPropertyManagerCandidates`; o `managerName` de `Property` vem da mesma operação; HTTP 503 só quando o Serviço de Usuários não responde, por decisões do Tech Lead de 2026-11-05 e 2026-11-06 (decisão ORG-056 do Suricato, itens a2 e b2 a b4). Alteração anterior — TASK-DOC-058: operação `lookupPropertyAddressByPostalCode`, em que o Serviço de Estrutura Organizacional consulta o ViaCEP para o cadastro e a edição de propriedade, pela decisão DOC-058 do Suricato (q2, do Tech Lead, de 2026-11-06) e pelo ADR-027, com `structures.properties.create` ou `structures.properties.update`, por decisão do executor da Task de 2026-11-17; o endereço continua em `addressLine`, composto pelo aplicativo a partir dos campos separados da tela (q1). Só acréscimos. Alteração anterior — TASK-ORG-052 revista (DEC-013 e DOC-059, do Tech Lead; ADR-037): a propriedade só tem `active` e `inactive`; `implementation` sai de `PropertyStatus`; `status` sai de `PropertyInput` e de `PropertyUpdateInput` e, se enviado, é recusado com 400 (`createProperty` cadastra sempre `active`, e a situação só muda por `inactivateProperty` e `activateProperty`); `getPropertyFormOptions` deixa de devolver `statuses`; `createProperty`, `updateProperty` e `getPropertyFormOptions` passam a `AJUSTE_APROVADO`. Reverte o que a TASK-DOC-059 registrou em `updateProperty`. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors`, `listJobTitles` e `exportSectorsReport` aceita um valor por vez, com o valor novo `all` (schema `StatusFilter`) para a opção "Todas", padrão das listas, pela decisão DOC-057 q3 do Tech Lead, de 2026-10-28 (sem status múltiplo), e pela DEC-012 do Tech Lead, de 2026-11-16 (`status=all`, implementado no `org-api` pela TASK-ORG-050, revista no lugar pela DEC-012 q1, atualizada em 2026-11-17); sem opção de filtro para `implementation` (DOC-057 q2); as quatro operações passam a `AJUSTE_APROVADO`, porque o `org-api` ainda não aceita `all`. Reverte o status múltiplo (`style: form`, `explode: true` e lista de valores) que a versão anterior desta Task registrou em `SURA-Team/docs-sura#222`, que entrou na `main` em 2026-11-17 depois da DEC-012. Alteração anterior — TASK-ORG-054 (`SURA-Team/SURA#128`, merge `0efda37` na `dev` em 2026-11-16): `lookupCompanyByDocument` passa a `IMPLEMENTADO`, a pedido do Tech Lead na revisão do PR. Alteração anterior — TASK-DOC-057: o parâmetro `status` de `listProperties`, `listSectors` e `listJobTitles` aceita mais de um valor, por decisão de Bianca Volpato e Eduardo Kipper de 2026-10-28, e `exportSectorsReport` acompanha `listSectors`, porque o relatório usa os mesmos filtros da lista; incorporada sobre a versão da TASK-DOC-064 no merge da `main`. Alteração anterior — TASK-DOC-064: operações `listPropertyHistory`, `listSectorHistory` e `listJobTitleHistory`, com filtros de período e de tipo de ação, e `Property.history` com as 5 alterações mais recentes no formato `HistoryEntry`, conforme as decisões de Eduardo Kipper de 2026-11-06 (ações, campos exibidos, filtros, quantidade no detalhe e permissão `structures.history.read` com escopo `property`) e o ADR-029; `getProperty` passa a `AJUSTE_APROVADO`, porque o `org-api` ainda não devolve `history` no formato `HistoryEntry`. Alteração anterior — TASK-DOC-061: operação `lookupCompanyByDocument`, que sugere o nome da propriedade a partir do CNPJ pela BrasilAPI, como auxílio que não bloqueia o cadastro, por decisões de Eduardo Kipper de 2026-11-06 e 2026-11-11 (o endereço vem só da consulta por CEP), conforme o ADR-033. Alteração anterior — TASK-DOC-078 (`SURA-Team/docs-sura#234`): `x-sura-status` de cada operação conferido contra o `org-api` em `SURA-Team/SURA`, `origin/dev`, commit `50c919b` (2026-11-12), e merge da `main` na branch da Task: `exportSectorsReport` passa a `IMPLEMENTADO` (TASK-ORG-062, `SURA-Team/SURA#118`); `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `deleteJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles` passam a `AJUSTE_APROVADO`, porque a TASK-ORG-060, aprovada e ainda não integrada na `dev`, as altera para os impedimentos, os códigos e os `details.effects` da TASK-DOC-066. TASK-ORG-056 (`SURA-Team/SURA#119`): `cpf` retirado de `LinkedUser` (`listPropertyLinkedUsers`), porque o `UserLink` de `listPropertyUserLinks` do contrato de Usuários não traz o CPF, e `managerId` dispensado em `PropertyUpdateInput` quando a propriedade está inativa, que fica sem responsável (`RN-ORG-21`), por decisões de Eduardo Kipper de 2026-11-05; `x-sura-status` `IMPLEMENTADO` em `listProperties`, `getProperty`, `updateProperty` e `listPropertyLinkedUsers`, entregues pela TASK-ORG-056. Feita sobre a versão da TASK-DOC-078 (`SURA-Team/docs-sura#234`). Alteração anterior — TASK-DOC-066: impedimentos e respostas 409 de `inactivateProperty`, `inactivateSector`, `inactivateJobTitle`, `replacePropertyTypeSectors` e `replaceSectorJobTitles`, pelas decisões de Eduardo Kipper de 2026-10-30 e 2026-10-31 e de Guilherme Fischer de 2026-10-31: convites pendentes não impedem e são cancelados, com notificação ao solicitante; o setor só é bloqueado pelo vínculo com tipo de propriedade; `JOB_TITLE_HAS_LINKED_USERS` como código do cargo, também com os cargos inferiores (`details.subordinatesCount`); 503 com o Serviço de Usuários indisponível na inativação de setor e de cargo; um único 409 por operação; transferências pendentes não impedem (RN-ORG-137); esclarecimentos de Eduardo Kipper de 2026-11-05: os cargos inferiores ativos não impedem a inativação nem a exclusão do cargo e herdam o cargo superior dele, e o cancelamento dos convites notifica quem enviou o convite, no aplicativo; decisões de Guilherme Fischer de 2026-11-07: o 409 traz à parte, em `details.effects`, o que seria cancelado ou reorganizado (esclarecimento 2), e a consulta prévia dos convites a cancelar fica PENDENTE até a TASK-UX-022 (esclarecimento 5); TASK-DOC-066, 2026-11-10: retiradas as pendências que pediam as novas versões do ADR-017 e do ADR-030, aprovadas em 2026-11-09; decisões de Eduardo Kipper de 2026-11-09, na revisão do PR #240: cargos abaixo de um cargo no topo passam ao topo, contagens com valor zero sempre aparecem, 503 na retirada de cargo com o Serviço de Usuários indisponível, `details.effects` aprovado e as responsabilidades do setor não impedem a inativação; decisão de Guilherme Fischer de 2026-11-10, na revisão do PR #240: total dos convites a cancelar em `details.effects.pendingInvitationsCount` nas retiradas de setor do tipo e de cargo do setor; decisões de Eduardo Kipper de 2026-11-10, na revisão do PR #240: a inativação do setor retira automaticamente os cargos da lista dele, e o bloqueio do setor detalha só por tipo de propriedade. Alteração anterior — TASK-DOC-059: em `updateProperty`, a situação passa de `implementation` para `active` com a permissão da edição, e a passagem para `inactive` ou a saída de `inactive` é recusada com 400 `VALIDATION_ERROR`, por decisão de Bianca Volpato de 2026-10-29; a passagem de `active` para `implementation` fica pendente.
+# Branch: docs/SPEC-013-responsaveis-de-propriedade-e-setor
 
 openapi: 3.0.3
 
@@ -234,13 +234,28 @@ paths:
         `photoFileId` deve referenciar arquivo previamente criado no Serviço de Arquivos,
         conforme o ADR-015. As rotas desse serviço permanecem PENDENTE.
 
-        **Responsável conferido.** O `managerId` informado é conferido em `lookupUsersByIds`
-        (`GET /users/lookup`) do contrato de Usuários, pelo identificador: é candidato o
-        usuário devolvido com `managerCandidate` verdadeiro, ou seja, `active` com
-        `structures.properties.manage`. Quem não volta na lista ou não é candidato recebe
-        HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a `managerId`. A operação
-        responde HTTP 503 com `SERVICE_UNAVAILABLE`, sem gravar nada, só quando o Serviço de
-        Usuários não responde; a conferência não depende dos primeiros resultados de
+        **Responsáveis.** `managers` traz de 1 a 5 responsáveis, com exatamente um principal
+        (`RN-ORG-31` a `RN-ORG-35`, SPEC-013, ADR-040). Com um único item, `primary` pode ser
+        omitido, e ele é o principal (`RN-ORG-35`). As recusas, todas HTTP 400 com
+        `VALIDATION_ERROR` e sem o valor recusado, são, nesta ordem:
+
+        | Situação | `details.field` |
+        |---|---|
+        | `managers` ausente ou vazio | `managers` |
+        | Mais de 5 itens | `managers` |
+        | `id` repetido | `managers[<posição>].id` |
+        | Dois ou mais itens e nenhum `primary` verdadeiro, ou mais de um (`RN-ORG-34` e `RN-ORG-38`) | `managers` |
+        | Responsável que não é candidato ou que não existe | `managers[<posição>].id` |
+        | `managerId` no corpo, campo que deixou de ser aceito (ADR-011) | `managerId` |
+
+        Estas regras valem também em `updateProperty` e `activateProperty`.
+
+        **Responsáveis conferidos.** Cada responsável é conferido em `lookupUsersByIds`
+        (`GET /users/lookup`) do contrato de Usuários, numa só chamada, pelo identificador:
+        é candidato o usuário devolvido com `managerCandidate` verdadeiro, ou seja, `active`
+        com `structures.properties.manage`. A operação responde HTTP 503 com
+        `SERVICE_UNAVAILABLE`, sem gravar nada, só quando o Serviço de Usuários não responde;
+        a conferência não depende dos primeiros resultados de
         `listPropertyManagerCandidates`. Decisões do Tech Lead de 2026-10-23
         (TASK-ORG-023) e de 2026-11-05 e 2026-11-06 (TASK-ORG-056 e TASK-DOC-084).
         No cadastro, a conferência não informa `propertyId`: quem tem
@@ -262,8 +277,8 @@ paths:
         '400':
           description: |
             `VALIDATION_ERROR` — campo ausente, inválido ou desconhecido, parâmetro de
-            consulta desconhecido, referência de arquivo inválida ou responsável
-            (`managerId`) que não é candidato ou que não existe.
+            consulta desconhecido, referência de arquivo inválida ou lista de responsáveis
+            (`managers`) recusada pelas regras da descrição.
           content:
             application/json:
               schema:
@@ -286,8 +301,8 @@ paths:
         '503':
           description: |
             `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
-            ADR-025), ou o Serviço de Usuários não respondeu à conferência do responsável
-            (`managerId`) em `lookupUsersByIds`, e nada foi gravado. Um responsável que não
+            ADR-025), ou o Serviço de Usuários não respondeu à conferência dos responsáveis
+            (`managers`) em `lookupUsersByIds`, e nada foi gravado. Um responsável que não
             é candidato, ou que não existe, é HTTP 400, nunca 503.
           content:
             application/json:
@@ -588,7 +603,13 @@ paths:
         operação de consumo interno `listPropertyManagerCandidates`
         (`GET /users/property-manager-candidates`) do contrato de Usuários, repassando
         `query`, `limit` e `propertyId`, e devolve os itens recebidos, na mesma ordem. Nada é
-        replicado no banco de Estrutura Organizacional. A consulta segue a seção 5.4 do
+        replicado no banco de Estrutura Organizacional.
+
+        **Cargo e propriedade.** Com o `jobTitleId` e o `propertyId` do vínculo oficial
+        que o Serviço de Usuários devolve em cada candidato, Estrutura Organizacional
+        acrescenta `jobTitleName` e `linkPropertyName`, com os nomes do próprio banco, e
+        não devolve os identificadores. Sem vínculo, os dois campos ficam ausentes
+        (SPEC-013, research D10). A consulta segue a seção 5.4 do
         HLD geral: timeout, retentativa só em leitura e circuit breaker.
 
         **Quem pode ser responsável.** Usuários com situação `active` cujos perfis
@@ -708,7 +729,7 @@ paths:
       security:
         - serviceToken: []
       x-sura-status: IMPLEMENTADO
-      x-sura-consumidor: [chat]
+      x-sura-consumidor: [chat, usuarios]
       x-sura-permissao: >-
         Não exige permissão nem credencial de usuário: o chamador é o Serviço de Chat, que
         mostra a propriedade dos colegas e o nome e a situação do canal da propriedade a
@@ -717,7 +738,9 @@ paths:
         de `x-sura-consumidor`.
         Pelo ADR-031, a rota nunca é exposta no gateway de API.
       description: |
-        **Consumo interno.** Chamada apenas pelo Serviço de Chat (SPEC-022 e ADR-042). Os
+        **Consumo interno.** Chamada pelo Serviço de Chat (SPEC-022 e ADR-042) e pelo
+        Serviço de Usuários, que mostra a propriedade do vínculo de cada responsável que
+        fica no 409 `USER_IS_PRIMARY_PROPERTY_MANAGER` (SPEC-013, research D10). Os
         clientes usam `listProperties` e `getProperty`.
 
         **Resposta.** Um item para cada identificador que corresponde a uma propriedade,
@@ -825,32 +848,40 @@ paths:
         Exige controle otimista de concorrência: o cliente envia em `If-Match` o `ETag`
         obtido em `GET /properties/{id}` (ADR-017).
 
-        **Responsável conferido.** O `managerId` é conferido só quando muda: manter o
-        responsável atual não consulta o Serviço de Usuários. O novo responsável é conferido
-        em `lookupUsersByIds` (`GET /users/lookup`) do contrato de Usuários, pelo
-        identificador: é candidato o usuário devolvido com `managerCandidate` verdadeiro, ou
-        seja, `active` com `structures.properties.manage`. Quem não volta na lista ou não é
-        candidato recebe HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a
-        `managerId`. A operação responde HTTP 503 com `SERVICE_UNAVAILABLE`, sem gravar nada,
-        só quando o Serviço de Usuários não responde; a conferência não depende dos primeiros
-        resultados de `listPropertyManagerCandidates`. Decisões do Tech Lead de
-        2026-10-23 (TASK-ORG-023) e de 2026-11-05 e 2026-11-06 (TASK-ORG-056 e
-        TASK-DOC-084).
+        **Responsáveis.** `managers` é a lista final de responsáveis, com as regras e as
+        recusas de `createProperty` (de 1 a 5, exatamente um principal, sem repetição;
+        SPEC-013, ADR-040). Quem adiciona um responsável mantém o principal atual, e o novo
+        entra como adicional (`RN-ORG-36`). A troca do principal pode manter o anterior como
+        adicional na mesma edição (`RN-ORG-37`). Quem retira o principal e mantém outros
+        envia o novo principal: o servidor nunca promove um adicional por conta própria
+        (`RN-ORG-38`). Toda mudança na lista grava `managersChanged` no histórico da
+        propriedade (ADR-029) e incrementa a versão (`ETag`).
+
+        **Responsáveis conferidos.** Só os responsáveis novos são conferidos: quem já era
+        responsável e continua na lista não consulta o Serviço de Usuários. Os novos são
+        conferidos em `lookupUsersByIds` (`GET /users/lookup`) do contrato de Usuários, numa
+        só chamada, pelo identificador: é candidato o usuário devolvido com
+        `managerCandidate` verdadeiro, ou seja, `active` com `structures.properties.manage`.
+        A operação responde HTTP 503 com `SERVICE_UNAVAILABLE`, sem gravar nada, só quando o
+        Serviço de Usuários não responde; a conferência não depende dos primeiros resultados
+        de `listPropertyManagerCandidates`. Decisões do Tech Lead de 2026-10-23
+        (TASK-ORG-023) e de 2026-11-05 e 2026-11-06 (TASK-ORG-056 e TASK-DOC-084).
         A conferência informa o `propertyId` da propriedade: quem tem
         `structures.properties.manage` só com escopo é candidato apenas na propriedade do
-        próprio vínculo oficial (SPEC-020).
+        próprio vínculo oficial, e isso vale para cada responsável novo (SPEC-020).
 
-        **Responsável obrigatório, exceto na propriedade inativa.** Sem `managerId`, ou com
-        `null`, a edição de uma propriedade `active` responde HTTP 400
-        com `VALIDATION_ERROR` e `details.field` igual a `managerId`, e nada é gravado. A
-        propriedade inativa fica sem responsável (`RN-ORG-21`), e a edição dela aceita o
-        corpo sem `managerId`. Decisão de Eduardo Kipper de 2026-11-05 (TASK-ORG-056).
+        **Responsáveis obrigatórios, exceto na propriedade inativa.** Sem `managers`, ou com a
+        lista vazia, a edição de uma propriedade `active` responde HTTP 400 com
+        `VALIDATION_ERROR` e `details.field` igual a `managers`, e nada é gravado
+        (`RN-ORG-39`). A propriedade inativa fica sem responsáveis (`RN-ORG-21`), e a edição
+        dela aceita o corpo sem `managers`. Decisão de Eduardo Kipper de 2026-11-05
+        (TASK-ORG-056).
 
-        **Sem responsável na propriedade inativa.** Na edição de uma propriedade inativa,
-        um `managerId` informado responde HTTP 400 com `VALIDATION_ERROR` e
-        `details.field` igual a `managerId`, sem consultar o Serviço de Usuários, e nada é
-        gravado. Para definir um responsável, a propriedade é reativada
-        (`activateProperty`). Decisão de Eduardo Kipper de 2026-11-06 (TASK-ORG-056).
+        **Sem responsáveis na propriedade inativa.** Na edição de uma propriedade inativa,
+        `managers` com itens responde HTTP 400 com `VALIDATION_ERROR` e `details.field`
+        igual a `managers`, sem consultar o Serviço de Usuários, e nada é gravado. Para
+        definir responsáveis, a propriedade é reativada (`activateProperty`). Decisão de
+        Eduardo Kipper de 2026-11-06 (TASK-ORG-056).
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -872,8 +903,8 @@ paths:
         '400':
           description: |
             `VALIDATION_ERROR` — campo ausente, inválido ou desconhecido, inclusive `type`,
-            parâmetro de consulta desconhecido ou responsável (`managerId`) novo que não é
-            candidato ou que não existe.
+            parâmetro de consulta desconhecido ou lista de responsáveis (`managers`) recusada
+            pelas regras de `createProperty`.
           content:
             application/json:
               schema:
@@ -892,8 +923,8 @@ paths:
         '503':
           description: |
             `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
-            ADR-025), ou o Serviço de Usuários não respondeu à conferência do responsável
-            (`managerId`) em `lookupUsersByIds`, e nada foi gravado. Um responsável que não
+            ADR-025), ou o Serviço de Usuários não respondeu à conferência dos responsáveis
+            (`managers`) em `lookupUsersByIds`, e nada foi gravado. Um responsável que não
             é candidato, ou que não existe, é HTTP 400, nunca 503.
           content:
             application/json:
@@ -952,18 +983,19 @@ paths:
         Sem corpo. Exige controle otimista de concorrência: o cliente envia em `If-Match`
         o `ETag` obtido em `GET /properties/{id}` (ADR-017).
 
-        **Responsável encerrado.** A inativação encerra o responsável da propriedade
-        (RN-ORG-21): a propriedade inativa deixa de ter `managerId`, que não aparece na
-        resposta desta operação nem em `getProperty` e `listProperties`. O encerramento é
-        preservado no evento de auditoria da inativação, com o usuário responsável, o
-        escopo, a propriedade, a data de encerramento e a origem (RN-ORG-23). A
-        reativação exige um responsável novo (`activateProperty`). Decisão de Eduardo
-        Kipper de 2026-10-23.
+        **Responsáveis encerrados.** A inativação encerra todos os responsáveis da
+        propriedade (RN-ORG-21 e RN-ORG-40): a propriedade inativa deixa de ter `managers`,
+        `managerId` e `managerName`, que não aparecem na resposta desta operação nem em
+        `getProperty` e `listProperties`. O encerramento é preservado no histórico da
+        propriedade (`managersChanged`) e no evento de auditoria da inativação, com cada
+        usuário responsável, o escopo, a propriedade, a data de encerramento e a origem
+        (RN-ORG-23). A reativação exige responsáveis novos (`activateProperty`). Decisões de
+        Eduardo Kipper de 2026-10-23 e da SPEC-013.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       responses:
         '200':
-          description: Propriedade inativada, sem `managerId`.
+          description: Propriedade inativada, sem responsáveis.
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
@@ -1021,26 +1053,23 @@ paths:
         Reativa uma propriedade inativa (RN-ORG-10). A propriedade volta sempre à situação
         `active`, por decisão de Eduardo Kipper de 2026-10-22.
 
-        **Responsável obrigatório.** O corpo informa em `managerId` o responsável da
-        propriedade reativada, com o mesmo campo e as mesmas validações do cadastro e da
-        edição (`PropertyInput` e `PropertyUpdateInput`). Assim, a propriedade reativada
-        atende à `RN-ORG-31`, embora a inativação tenha encerrado as responsabilidades
-        anteriores (`RN-ORG-21`). Sem o responsável, a reativação é recusada com HTTP 400 e
-        `VALIDATION_ERROR`, como toda falha de validação do corpo (ADR-011), por decisão de
-        Eduardo Kipper de 2026-10-22.
+        **Responsáveis obrigatórios.** O corpo informa em `managers` os responsáveis da
+        propriedade reativada, de 1 a 5 e com um principal, com o mesmo campo, as mesmas
+        regras e as mesmas recusas do cadastro (`createProperty`; SPEC-013, ADR-040). Assim, a
+        propriedade reativada atende à `RN-ORG-31`, embora a inativação tenha encerrado as
+        responsabilidades anteriores (`RN-ORG-21`), que não voltam sozinhas (`RN-ORG-40`).
+        Sem responsáveis, a reativação é recusada com HTTP 400 e `VALIDATION_ERROR`, como
+        toda falha de validação do corpo (ADR-011), por decisão de Eduardo Kipper de
+        2026-10-22.
 
-        **Responsável conferido.** O `managerId` informado é conferido em `lookupUsersByIds`
-        (`GET /users/lookup`) do contrato de Usuários, pelo identificador: é candidato o
-        usuário devolvido com `managerCandidate` verdadeiro, ou seja, `active` com
-        `structures.properties.manage`. Quem não volta na lista ou não é candidato recebe
-        HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a `managerId`. A operação
-        responde HTTP 503 com `SERVICE_UNAVAILABLE`, sem gravar nada, só quando o Serviço de
-        Usuários não responde; a conferência não depende dos primeiros resultados de
-        `listPropertyManagerCandidates`. Decisões do Tech Lead de 2026-10-23
-        (TASK-ORG-023) e de 2026-11-05 e 2026-11-06 (TASK-ORG-056 e TASK-DOC-084).
+        **Responsáveis conferidos.** Todos os responsáveis informados são conferidos em
+        `lookupUsersByIds` (`GET /users/lookup`) do contrato de Usuários, numa só chamada,
+        como no cadastro. A operação responde HTTP 503 com `SERVICE_UNAVAILABLE`, sem gravar
+        nada, só quando o Serviço de Usuários não responde. Decisões do Tech Lead de
+        2026-10-23 (TASK-ORG-023) e de 2026-11-05 e 2026-11-06 (TASK-ORG-056 e TASK-DOC-084).
         A conferência informa o `propertyId` da propriedade: quem tem
         `structures.properties.manage` só com escopo é candidato apenas na propriedade do
-        próprio vínculo oficial (SPEC-020).
+        próprio vínculo oficial, e isso vale para cada responsável informado (SPEC-020).
 
         A reativação não restaura vínculos, responsáveis nem convites: os vínculos com
         setores e as responsabilidades encerrados na inativação não voltam (RN-ORG-27);
@@ -1079,8 +1108,8 @@ paths:
         '400':
           description: |
             `VALIDATION_ERROR` — campo ausente, vazio, inválido ou desconhecido no corpo,
-            inclusive a falta do responsável (`managerId`, RN-ORG-31) ou o responsável que
-            não é candidato ou que não existe, conforme o ADR-011.
+            inclusive a falta de responsáveis (`managers`, RN-ORG-31) ou a lista recusada
+            pelas regras de `createProperty`, conforme o ADR-011.
           content:
             application/json:
               schema:
@@ -1091,7 +1120,7 @@ paths:
                   code: VALIDATION_ERROR
                   message: Um ou mais campos são inválidos.
                   details:
-                    field: managerId
+                    field: managers
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
@@ -1117,8 +1146,8 @@ paths:
         '503':
           description: |
             `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
-            ADR-025), ou o Serviço de Usuários não respondeu à conferência do responsável
-            (`managerId`) em `lookupUsersByIds`, e nada foi gravado. Um responsável que não
+            ADR-025), ou o Serviço de Usuários não respondeu à conferência dos responsáveis
+            (`managers`) em `lookupUsersByIds`, e nada foi gravado. Um responsável que não
             é candidato, ou que não existe, é HTTP 400, nunca 503.
           content:
             application/json:
@@ -1228,8 +1257,6 @@ paths:
         - >-
           No detalhe da propriedade, os setores sem colaboradores ficam ocultos (DOC-068, q5), mas `Property.sectors` não traz a situação de cada setor. Acrescentar a situação a `Property.sectors`, como campo opcional, é dependência da TASK-ORG-063 e da TASK-ORG-066.
         - >-
-          Desenho provisório: `reference.manager` traz o responsável único da propriedade (`managerId`), como o contrato está hoje. Se a TASK-DOC-083 passar a ter vários responsáveis por propriedade, o campo muda para uma lista, o que será acréscimo ou nova versão conforme o desenho dela. Aguarda a TASK-DOC-083.
-        - >-
           O contrato de Usuários não tem a contagem de colaboradores por setor em uma propriedade com a mesma resposta que `countSectorUserLinks` dá por pares de setor e propriedade; o detalhe usa `countSectorUserLinks` com um setor e uma propriedade. É dependência da TASK-ORG-063. Os nomes dos responsáveis vêm de `lookupUsersByIds`, do contrato de Usuários, pelo `userId`, como o `managerName` de `Property` (TASK-DOC-084).
       description: |
         Devolve o setor dentro da propriedade (RN-ORG-164): a situação, os responsáveis
@@ -1254,11 +1281,11 @@ paths:
         **Responsáveis.** `managers` traz os responsáveis específicos do setor na
         propriedade, com exatamente um principal quando a lista não estiver vazia
         (RN-ORG-43). Sem responsável específico, a lista vem vazia, e `reference` indica que
-        vale o responsável da propriedade (`reference.source` igual a `property`,
+        vale o principal da propriedade (`reference.source` igual a `property`,
         RN-ORG-46 e RN-ORG-48). Com responsáveis, `reference` traz o principal do setor
         (`reference.source` igual a `sector`). A única exceção é a inativação do principal
         com dois ou mais responsáveis restantes: a lista fica sem principal, e `reference`
-        volta ao responsável da propriedade até a escolha do novo principal (RN-ORG-47,
+        volta ao principal da propriedade até a escolha do novo principal (RN-ORG-47,
         `replacePropertySectorManagers`). Em propriedade inativa não há responsáveis
         (RN-ORG-21), e `reference.manager` é omitido.
 
@@ -1401,7 +1428,7 @@ paths:
 
         | Situação da lista | Resultado |
         |---|---|
-        | Vazia | Válida. Encerra as responsabilidades específicas, e a referência volta ao responsável da propriedade (RN-ORG-48) |
+        | Vazia | Válida. Encerra as responsabilidades específicas, e a referência volta ao principal da propriedade (RN-ORG-48) |
         | Com um único item | Esse usuário vira o principal automaticamente, com `primary` verdadeiro, falso ou omitido (RN-ORG-44) |
         | Com dois ou mais itens e exatamente um `primary` verdadeiro | Válida; os demais são responsáveis adicionais, que não substituem o principal (RN-ORG-45) |
         | Com dois ou mais itens e nenhum `primary` verdadeiro | HTTP 400, `details.field` igual a `managers`. O servidor nunca promove um adicional por conta própria (RN-ORG-38 e RN-ORG-47): quem retira o principal e mantém outros envia o novo principal |
@@ -1730,6 +1757,200 @@ paths:
           $ref: '#/components/responses/PropertyNotFound'
         '503':
           $ref: '#/components/responses/PermissionResolutionUnavailable'
+
+  /property-managers/user-changes/check:
+    post:
+      tags: [Interno]
+      summary: Calcular o efeito de uma transferência ou inativação sobre os responsáveis
+      operationId: checkUserPropertyManagerChange
+      security: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: usuarios
+      x-sura-regras: [RN-ORG-31, RN-ORG-34, RN-ORG-36, RN-ORG-38, RN-ORG-39, RN-ORG-50, RN-ORG-51, RN-ORG-111, RN-USER-85]
+      x-sura-permissao: >-
+        Não exige permissão nem credencial de usuário: o chamador é o Serviço de Usuários,
+        que já verificou `users.users.transfer` ou `users.users.inactivate`, com as travas e o
+        alcance do ADR-030. Para escolher o novo principal, basta a permissão da própria
+        operação (ADR-040, decisão 5). A autenticação do serviço chamador segue o ADR-031:
+        token de serviço em `Authorization`, aceito só para os serviços de
+        `x-sura-consumidor`. A rota nunca é exposta no gateway de API.
+      description: |
+        **Consumo interno.** Chamada pelo Serviço de Usuários em `transferUser` e
+        `inactivateUser`, antes de gravar, para saber se a operação muda responsáveis de
+        propriedade e se algum bloqueio a impede (SPEC-013, ADR-040, decisão 6). Somente
+        consulta, sem efeito colateral e idempotente. Os clientes não chamam esta operação.
+
+        **Propriedades afetadas.**
+
+        | `kind` | Propriedades | Efeito |
+        |---|---|---|
+        | `inactivation` | Todas em que o usuário é responsável (`RN-ORG-111`) | `ended` em cada uma |
+        | `transfer` com destino diferente da origem | Só a origem, se o usuário for responsável por ela (`RN-ORG-50` e `RN-ORG-51`) | `ended` na origem e `added` no destino, como adicional (`RN-ORG-36`) |
+        | `transfer` com destino igual à origem | Nenhuma | Nenhum |
+
+        As outras propriedades pelas quais o usuário responde não mudam na transferência. Se
+        ele já é responsável pelo destino, não há `added`, e o papel dele no destino continua.
+
+        **Bloqueios**, em cada propriedade com `ended`, nesta ordem:
+
+        | Código (HTTP 409) | Condição |
+        |---|---|
+        | `USER_IS_LAST_PROPERTY_MANAGER` | O usuário é o único responsável da propriedade (`RN-ORG-39` e `RN-USER-85`); `details.propertyIds` lista as propriedades, e `details.properties` traz, por propriedade, `propertyId` e `propertyName` (SPEC-013, research D11) |
+        | `USER_IS_PRIMARY_PROPERTY_MANAGER` | O usuário é o principal, há outros responsáveis e `primaryManagers` não traz o novo principal da propriedade (`RN-ORG-38`); `details.properties` traz, por propriedade, `propertyId`, `propertyName` e `remainingManagerIds` |
+
+        Quando os dois ocorrem, vale o primeiro, que não se resolve no mesmo fluxo.
+
+        **Validação** (HTTP 400, `VALIDATION_ERROR`): `originPropertyId` ou
+        `destinationPropertyId` ausente em `transfer`, ou informado em `inactivation`;
+        `primaryManagers` com propriedade em que o usuário não é o principal encerrado, com
+        propriedade repetida ou com usuário que não está entre os responsáveis que ficam
+        (`details.field` igual a `primaryManagers`).
+
+        **Aviso.** Se o destino já tem 5 responsáveis (FR-011), não há `added`, e
+        `warnings` traz `PROPERTY_MANAGERS_LIMIT_REACHED` com o destino (FR-012). A
+        operação não é bloqueada.
+
+        O efeito sobre o responsável do setor na propriedade (ADR-036) não faz parte desta
+        operação. A spec que o implementar acrescenta os efeitos sem mudar a entrada.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserPropertyManagerChangeInput'
+      responses:
+        '200':
+          description: Efeito calculado, sem bloqueio. Nada foi gravado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPropertyManagerChangeEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          description: '`AUTH_ACCESS_TOKEN_FAILED` — token de serviço ausente, inválido, expirado ou com `aud` de outro serviço (ADR-031).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: '`FORBIDDEN` — token de serviço válido, mas o serviço não está em `x-sura-consumidor` (ADR-031).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: |
+            `USER_IS_LAST_PROPERTY_MANAGER` ou `USER_IS_PRIMARY_PROPERTY_MANAGER`, conforme a
+            tabela de bloqueios.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: USER_IS_PRIMARY_PROPERTY_MANAGER
+                  message: O usuário é o responsável principal de uma propriedade.
+                  details:
+                    properties:
+                      - propertyId: property-1
+                        propertyName: Hotel Rede Andrade Lapa
+                        remainingManagerIds: [user-14, user-15]
+        '503':
+          description: '`SERVICE_UNAVAILABLE` — falha temporária ao consultar os responsáveis.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /property-managers/user-changes/{operationId}:
+    parameters:
+      - name: operationId
+        in: path
+        required: true
+        description: |
+          Chave da operação no Serviço de Usuários: o identificador da transferência ou o
+          `inactivationId` da inativação. Garante a idempotência.
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+    put:
+      tags: [Interno]
+      summary: Aplicar o efeito de uma transferência ou inativação sobre os responsáveis
+      operationId: applyUserPropertyManagerChange
+      security: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: usuarios
+      x-sura-regras: [RN-ORG-23, RN-ORG-38, RN-ORG-39, RN-ORG-54, RN-ORG-111]
+      x-sura-permissao: >-
+        Mesma regra de `checkUserPropertyManagerChange`: token de serviço do ADR-031, aceito
+        só para o Serviço de Usuários, que já verificou a permissão da operação de origem.
+      description: |
+        **Consumo interno.** Chamada pelo Serviço de Usuários em `transferUser` e
+        `inactivateUser`, antes de confirmar a própria gravação (SPEC-013, ADR-040, decisão
+        6). Recalcula o efeito com as regras, os bloqueios e as validações de
+        `checkUserPropertyManagerChange` e o aplica numa só transação. Os clientes não
+        chamam esta operação.
+
+        **Idempotência.** A primeira chamada com um `operationId` grava o resultado. Repetir
+        com o mesmo `operationId` e a mesma operação — o mesmo `userId`, `kind`,
+        `originPropertyId` e `destinationPropertyId` — devolve o resultado gravado, sem
+        aplicar de novo. `requestedBy` e `primaryManagers` não contam: a retomada de uma
+        inativação pendente por outra pessoa, ou sem repetir `primaryManagers`, é a mesma
+        operação. Repetir com o mesmo `operationId` e outra operação responde HTTP 409 com
+        `OPERATION_ID_CONFLICT`, e nada muda.
+
+        **Efeitos gravados.** Em cada propriedade alterada: a lista de responsáveis muda, a
+        versão da propriedade é incrementada (ADR-017), o histórico da propriedade recebe
+        `managersChanged` com `requestedBy` como autor (ADR-029) e a auditoria recebe o
+        evento `PROPERTY_MANAGERS_CHANGED`, com a origem (`transfer` ou `inactivation`) e o
+        `operationId` (ADR-008 e `RN-ORG-23`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserPropertyManagerChangeInput'
+      responses:
+        '200':
+          description: Efeito aplicado, ou resultado gravado de uma chamada anterior com o mesmo `operationId`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPropertyManagerChangeEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          description: '`AUTH_ACCESS_TOKEN_FAILED` — token de serviço ausente, inválido, expirado ou com `aud` de outro serviço (ADR-031).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: '`FORBIDDEN` — token de serviço válido, mas o serviço não está em `x-sura-consumidor` (ADR-031).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: |
+            | Código | Condição |
+            |---|---|
+            | `USER_IS_LAST_PROPERTY_MANAGER` | Como em `checkUserPropertyManagerChange` |
+            | `USER_IS_PRIMARY_PROPERTY_MANAGER` | Como em `checkUserPropertyManagerChange` |
+            | `OPERATION_ID_CONFLICT` | O `operationId` já foi usado em outra operação: outro `userId`, `kind`, `originPropertyId` ou `destinationPropertyId` |
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: '`SERVICE_UNAVAILABLE` — falha temporária ao gravar; nada foi aplicado, e a chamada pode ser repetida com o mesmo `operationId`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
   /property-types/{type}/sectors:
     parameters:
@@ -2958,7 +3179,7 @@ paths:
       security:
         - serviceToken: []
       x-sura-status: IMPLEMENTADO
-      x-sura-consumidor: [chat]
+      x-sura-consumidor: [chat, usuarios]
       x-sura-permissao: >-
         Não exige permissão nem credencial de usuário: o chamador é o Serviço de Chat, que
         mostra o cargo dos colegas a todo colaborador autenticado (DEC-003 q3). A
@@ -2966,8 +3187,10 @@ paths:
         `Authorization`, aceito só para os serviços de `x-sura-consumidor`.
         Pelo ADR-031, a rota nunca é exposta no gateway de API.
       description: |
-        **Consumo interno.** Chamada apenas pelo Serviço de Chat (SPEC-022). Os clientes
-        usam `listJobTitles` e `getJobTitle`.
+        **Consumo interno.** Chamada pelo Serviço de Chat (SPEC-022) e pelo Serviço de
+        Usuários, que mostra o cargo de cada responsável que fica no 409
+        `USER_IS_PRIMARY_PROPERTY_MANAGER` (SPEC-013, research D10). Os clientes usam
+        `listJobTitles` e `getJobTitle`.
 
         **Resposta.** Um item para cada identificador que corresponde a um cargo, em
         qualquer situação, só com `id`, `name` e `status`, com as mesmas regras de
@@ -3909,22 +4132,36 @@ components:
             Especificação de UX/UI de Estrutura Organizacional). O servidor guarda o texto
             como recebido, sem decompor.
           example: Avenida Central, 120 — Centro
+        managers:
+          type: array
+          minItems: 1
+          maxItems: 5
+          description: |
+            Responsáveis da propriedade, de 1 a 5, com exatamente um principal (`RN-ORG-31` a
+            `RN-ORG-36`, SPEC-013, ADR-040), em `getProperty` e em `listProperties`. O
+            principal vem primeiro, e os adicionais seguem na ordem de início da
+            responsabilidade. Ausente na propriedade inativa: a inativação encerra os
+            responsáveis (RN-ORG-21 e RN-ORG-40), e a reativação informa novos
+            (`activateProperty`).
+          items:
+            $ref: '#/components/schemas/PropertyManager'
         managerId:
           type: string
+          deprecated: true
           description: |
-            Responsável da propriedade. Ausente na propriedade inativa: a inativação
-            encerra o responsável (RN-ORG-21), e a reativação informa um novo
-            (`activateProperty`).
+            **Obsoleto:** use o item de `managers` com `primary` verdadeiro. Traz o
+            identificador do responsável principal, com o mesmo valor desse item, e continua
+            na leitura só para os consumidores que ainda não leem `managers`. A retirada
+            exige novo ADR (ADR-040). Ausente na propriedade inativa.
           example: user-10
         managerName:
           type: string
+          deprecated: true
           description: |
-            Nome do responsável, obtido em `lookupUsersByIds` (`GET /users/lookup`) do
-            contrato de Usuários, pelo `managerId`, em qualquer situação do usuário, em
-            `getProperty` e em `listProperties`. Ausente na propriedade inativa, que não tem
-            responsável, quando o Serviço de Usuários não responde e quando
-            `lookupUsersByIds` não devolve o `managerId`, sempre sem impedir a resposta.
-            Decisão do Tech Lead de 2026-11-05 (TASK-ORG-056 e TASK-DOC-084).
+            **Obsoleto:** use o `name` do item de `managers` com `primary` verdadeiro. Traz o
+            nome do responsável principal, com as mesmas regras de ausência do `name` de
+            `PropertyManager`. Decisão do Tech Lead de 2026-11-05 (TASK-ORG-056 e
+            TASK-DOC-084) e ADR-040.
           example: Ana Prado
         phone:
           type: string
@@ -3990,10 +4227,12 @@ components:
     PropertyInput:
       type: object
       additionalProperties: false
-      required: [type, name, document, zipCode, stateCode, city, addressLine, managerId]
+      required: [type, name, document, zipCode, stateCode, city, addressLine, managers]
       description: |
         Entrada do cadastro de propriedade. São obrigatórios o tipo, o nome, o CNPJ, o
-        endereço (CEP, UF, cidade e logradouro) e o responsável; telefone,
+        endereço (CEP, UF, cidade e logradouro) e os responsáveis (`managers`, de 1 a 5,
+        com um principal; regras em `createProperty`). `managerId` deixou de ser aceito
+        (ADR-040) e, como todo campo desconhecido, é recusado com HTTP 400; telefone,
         e-mail, observações e foto são opcionais (RN-ORG-198). `type` não poderá ser
         alterado depois (ADR-017). O código interno é gerado pelo sistema e não é aceito
         na entrada (RN-ORG-02). A foto é informada por `photoFileId`; `photoUrl` não é
@@ -4041,8 +4280,12 @@ components:
             partes vazias são omitidas com o separador delas (DOC-058, q1, e seção 5.2.1 da
             Especificação de UX/UI de Estrutura Organizacional). O servidor guarda o texto
             como recebido, sem decompor.
-        managerId:
-          type: string
+        managers:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/PropertyManagerInput'
         phone:
           type: string
           pattern: '^ *(\+55)?[0-9 ./()-]+$'
@@ -4071,7 +4314,11 @@ components:
         stateCode: PR
         city: Curitiba
         addressLine: Avenida Central, 120 — Centro
-        managerId: user-10
+        managers:
+          - id: user-10
+            primary: true
+          - id: user-14
+            primary: false
         phone: '41999990001'
         email: ana.prado@exemplo.com
         notes: ''
@@ -4081,16 +4328,22 @@ components:
     PropertyActivateInput:
       type: object
       additionalProperties: false
-      required: [managerId]
+      required: [managers]
       description: |
-        Entrada da reativação de propriedade (`activateProperty`). Informa o responsável da
-        propriedade reativada, no mesmo campo `managerId` de `PropertyInput` e
-        `PropertyUpdateInput` (RN-ORG-31). Decisão de Eduardo Kipper de 2026-10-22.
+        Entrada da reativação de propriedade (`activateProperty`). Informa os responsáveis
+        da propriedade reativada, no mesmo campo `managers` de `PropertyInput` e
+        `PropertyUpdateInput`, com as mesmas regras (RN-ORG-31 e RN-ORG-40). Decisões de
+        Eduardo Kipper de 2026-10-22 e da SPEC-013 (ADR-040).
       properties:
-        managerId:
-          type: string
+        managers:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/PropertyManagerInput'
       example:
-        managerId: user-10
+        managers:
+          - id: user-10
 
     PropertyUpdateInput:
       type: object
@@ -4107,13 +4360,14 @@ components:
         `status` não é aceito: a situação só muda por `inactivateProperty` e
         `activateProperty` (ver `updateProperty`, ADR-037).
 
-        `managerId` é obrigatório na propriedade `active` (HTTP 400
-        `VALIDATION_ERROR` sem ele). A propriedade inativa fica sem responsável
-        (`RN-ORG-21`), e a edição dela aceita o corpo sem `managerId`. Por isso o campo não
+        `managers` é obrigatório, com ao menos um item, na propriedade `active` (HTTP 400
+        `VALIDATION_ERROR` sem ele). A propriedade inativa fica sem responsáveis
+        (`RN-ORG-21`), e a edição dela aceita o corpo sem `managers`. Por isso o campo não
         está em `required`. Decisão de Eduardo Kipper de 2026-11-05 (TASK-ORG-056). Na
-        propriedade inativa, um `managerId` informado é recusado com HTTP 400
-        `VALIDATION_ERROR`: o responsável é definido na reativação. Decisão de Eduardo
-        Kipper de 2026-11-06.
+        propriedade inativa, `managers` com itens é recusado com HTTP 400
+        `VALIDATION_ERROR`: os responsáveis são definidos na reativação. Decisão de Eduardo
+        Kipper de 2026-11-06. As regras da lista estão em `createProperty` e
+        `updateProperty`; `managerId` deixou de ser aceito (ADR-040).
       properties:
         name:
           type: string
@@ -4155,8 +4409,11 @@ components:
             partes vazias são omitidas com o separador delas (DOC-058, q1, e seção 5.2.1 da
             Especificação de UX/UI de Estrutura Organizacional). O servidor guarda o texto
             como recebido, sem decompor.
-        managerId:
-          type: string
+        managers:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/PropertyManagerInput'
         phone:
           type: string
           pattern: '^ *(\+55)?[0-9 ./()-]+$'
@@ -4184,12 +4441,212 @@ components:
         stateCode: PR
         city: Curitiba
         addressLine: Avenida Central, 120 — Centro
-        managerId: user-10
+        managers:
+          - id: user-14
+            primary: true
+          - id: user-10
+            primary: false
         phone: '41999990001'
         email: ana.prado@exemplo.com
         notes: ''
         photoFileId: file-001
         photoDescription: Fachada da unidade
+
+    PropertyManager:
+      type: object
+      required: [id, primary]
+      additionalProperties: false
+      description: |
+        Responsável da propriedade (SPEC-013, ADR-040). Não traz telefone, e-mail nem CPF.
+      properties:
+        id:
+          type: string
+          example: user-10
+        name:
+          type: string
+          description: |
+            Nome obtido em `lookupUsersByIds` (`GET /users/lookup`) do contrato de Usuários,
+            numa chamada por requisição, em qualquer situação do usuário. Omitido quando o
+            Serviço de Usuários não responde dentro do timeout, está com o circuit breaker
+            aberto ou não devolve o identificador, sempre sem impedir a resposta. Decisão do
+            Tech Lead de 2026-11-05 (TASK-ORG-056 e TASK-DOC-084).
+          example: Ana Prado
+        primary:
+          type: boolean
+          description: |
+            Verdadeiro para o responsável principal. Há exatamente um na propriedade ativa
+            (`RN-ORG-34`).
+        jobTitleName:
+          type: string
+          description: |
+            Nome do cargo do vínculo oficial vigente da pessoa (SPEC-013, research D10).
+            Ausente sem vínculo ou quando o Serviço de Usuários não responde.
+          example: Gerente de Hospedagem
+        linkPropertyName:
+          type: string
+          description: |
+            Nome da propriedade do vínculo oficial vigente da pessoa, que pode ser outra
+            que não a propriedade consultada (SPEC-013, research D10). Ausente sem vínculo
+            ou quando o Serviço de Usuários não responde.
+          example: Hotel Batel
+
+    PropertyManagerInput:
+      type: object
+      required: [id]
+      additionalProperties: false
+      description: |
+        Item da lista de responsáveis no cadastro, na edição e na reativação da propriedade.
+        As regras da lista estão em `createProperty`.
+      properties:
+        id:
+          type: string
+          description: Identificador do usuário, candidato em `listPropertyManagers`.
+          example: user-10
+        primary:
+          type: boolean
+          description: |
+            Verdadeiro para o responsável principal. Obrigatório ser verdadeiro em
+            exatamente um item quando a lista tem dois ou mais; com um item, pode ser
+            omitido, e ele é o principal (`RN-ORG-35`).
+
+    UserPropertyManagerChangeInput:
+      type: object
+      required: [userId, kind, requestedBy]
+      additionalProperties: false
+      description: |
+        Mudança de vínculo do usuário que pode afetar responsáveis de propriedade, enviada
+        pelo Serviço de Usuários em `checkUserPropertyManagerChange` e
+        `applyUserPropertyManagerChange` (SPEC-013, ADR-040). As regras estão em
+        `checkUserPropertyManagerChange`.
+      properties:
+        userId:
+          type: string
+          description: Usuário transferido ou inativado.
+          example: user-10
+        kind:
+          type: string
+          enum: [transfer, inactivation]
+        originPropertyId:
+          type: string
+          description: |
+            Propriedade do vínculo oficial atual. Obrigatória em `transfer`. Na
+            `inactivation`, não é aceita.
+          example: property-1
+        destinationPropertyId:
+          type: string
+          description: Propriedade de destino. Obrigatória em `transfer`; não aceita em `inactivation`.
+          example: property-2
+        primaryManagers:
+          type: array
+          description: |
+            Novo principal de cada propriedade em que o usuário é o principal e há outros
+            responsáveis (FR-013). Um item por propriedade.
+          items:
+            $ref: '#/components/schemas/PrimaryManagerReplacement'
+        requestedBy:
+          type: string
+          description: |
+            Usuário que pediu a transferência ou a inativação, gravado como autor no
+            histórico da propriedade (`managersChanged`) e na auditoria.
+          example: user-1
+      example:
+        userId: user-10
+        kind: transfer
+        originPropertyId: property-1
+        destinationPropertyId: property-2
+        primaryManagers:
+          - propertyId: property-1
+            userId: user-14
+        requestedBy: user-1
+
+    PrimaryManagerReplacement:
+      type: object
+      required: [propertyId, userId]
+      additionalProperties: false
+      properties:
+        propertyId:
+          type: string
+          example: property-1
+        userId:
+          type: string
+          description: Novo principal, entre os responsáveis que ficam na propriedade.
+          example: user-14
+
+    UserPropertyManagerChangeResult:
+      type: object
+      required: [userId, kind, effects, warnings]
+      additionalProperties: false
+      description: |
+        Efeito calculado (`checkUserPropertyManagerChange`) ou aplicado
+        (`applyUserPropertyManagerChange`) sobre os responsáveis de propriedade.
+      properties:
+        userId:
+          type: string
+        kind:
+          type: string
+          enum: [transfer, inactivation]
+        effects:
+          type: array
+          description: Uma linha por propriedade alterada. Vazia quando nada muda.
+          items:
+            type: object
+            required: [propertyId, propertyName, change]
+            additionalProperties: false
+            properties:
+              propertyId:
+                type: string
+              propertyName:
+                type: string
+              change:
+                type: string
+                enum: [ended, added]
+                description: |
+                  `ended`: a responsabilidade do usuário é encerrada; `added`: o usuário
+                  passa a responsável adicional.
+              newPrimaryUserId:
+                type: string
+                description: Novo principal, quando o usuário encerrado era o principal.
+        warnings:
+          type: array
+          description: Avisos que não impedem a operação.
+          items:
+            type: object
+            required: [code, propertyId]
+            additionalProperties: false
+            properties:
+              code:
+                type: string
+                enum: [PROPERTY_MANAGERS_LIMIT_REACHED]
+                description: |
+                  O destino já tem 5 responsáveis, e o usuário não passou a responsável por
+                  ele (FR-012).
+              propertyId:
+                type: string
+              propertyName:
+                type: string
+      example:
+        userId: user-10
+        kind: transfer
+        effects:
+          - propertyId: property-1
+            propertyName: Hotel Rede Andrade Lapa
+            change: ended
+            newPrimaryUserId: user-14
+          - propertyId: property-2
+            propertyName: Hotel Rede Andrade Centro
+            change: added
+        warnings: []
+
+    UserPropertyManagerChangeEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/UserPropertyManagerChangeResult'
 
     PropertyTypeSectors:
       type: object
@@ -4521,7 +4978,7 @@ components:
           enum: [sector, property]
           description: |
             `sector` quando o setor tem responsável específico, e a referência é o principal
-            dele; `property` quando não tem, e vale o responsável da propriedade (RN-ORG-46
+            dele; `property` quando não tem, e vale o principal da propriedade (RN-ORG-46
             e RN-ORG-48).
         manager:
           $ref: '#/components/schemas/PropertySectorManagerRef'
@@ -4685,6 +5142,19 @@ components:
         email:
           type: string
           format: email
+        jobTitleName:
+          type: string
+          description: |
+            Nome do cargo do vínculo oficial vigente da pessoa (SPEC-013, research D10).
+            Ausente sem vínculo ou quando o Serviço de Usuários não responde.
+          example: Gerente de Hospedagem
+        linkPropertyName:
+          type: string
+          description: |
+            Nome da propriedade do vínculo oficial vigente da pessoa, que pode ser outra
+            que não a propriedade consultada (SPEC-013, research D10). Ausente sem vínculo
+            ou quando o Serviço de Usuários não responde.
+          example: Hotel Batel
 
     LinkedUser:
       type: object

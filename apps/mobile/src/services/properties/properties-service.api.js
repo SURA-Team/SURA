@@ -5,6 +5,9 @@ import { toQueryString } from "../http/query-string";
 // operações de propriedades (TASK-ORG-012). Os papéis do usuário não vão para o
 // servidor: ele os deriva do access token. Por isso `context` é ignorado aqui e
 // só existe na assinatura para o mock.
+//
+// As respostas vão como vieram: a fachada (`properties-service.js`) lê
+// `managers`, com `managerId` e `managerName` como fallback (SPEC-013).
 
 /**
  * `listProperties`: sem `status`, o servidor não devolve as inativas. Com
@@ -68,7 +71,10 @@ export async function listPropertyManagers({ query = "", limit, propertyId } = {
   );
 }
 
-/** `createProperty`: `input` já no formato de `PropertyInput`. */
+/**
+ * `createProperty`: `input` já no formato de `PropertyInput`, com os
+ * responsáveis em `managers` (SPEC-013).
+ */
 export async function createProperty(input) {
   return apiRequest("/properties", {
     method: "POST",
@@ -108,14 +114,17 @@ export async function inactivateProperty(id, { etag } = {}) {
   return { property: data, etag: nextEtag };
 }
 
-/** `activateProperty`: `PropertyActivateInput` (`managerId`), com `If-Match`. */
-export async function activateProperty(id, { managerId } = {}, { etag } = {}) {
+/**
+ * `activateProperty`: `PropertyActivateInput` (`managers`, de 1 a 5, com um
+ * principal; SPEC-013), com `If-Match`. `managerId` deixou de ser aceito.
+ */
+export async function activateProperty(id, { managers } = {}, { etag } = {}) {
   const { data, etag: nextEtag } = await apiRequest(
     `/properties/${encodeURIComponent(id)}/activate`,
     {
       method: "POST",
       authenticated: true,
-      body: { managerId },
+      body: { managers },
       headers: etag ? { "If-Match": etag } : undefined,
       withEtag: true,
     },

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from users_api.domain.authorization import ADMIN_ROLE_CODE, PermissionScope
+from users_api.domain.property_managers import PrimaryManagerChoice
 from users_api.domain.user import COLLABORATOR_STATUSES
 from users_api.domain.user_query import OfficialLinkIds
 
@@ -24,12 +25,17 @@ TRANSFER_SCOPES = frozenset({PermissionScope.PROPERTY.value, PermissionScope.SEC
 
 @dataclass(frozen=True, slots=True)
 class TransferRequest:
-    """`TransferInput`: destino completo e, so na troca de cargo, a lista final de perfis."""
+    """`TransferInput`: destino completo e, so na troca de cargo, a lista final de perfis.
+
+    `primary_managers` e o novo principal de cada propriedade em que o usuario e o
+    principal e ha outros responsaveis; nulo quando nao veio no corpo (SPEC-013, FR-013).
+    """
 
     property_id: str
     sector_id: str
     job_title_id: str
     roles: tuple[str, ...] | None
+    primary_managers: tuple[PrimaryManagerChoice, ...] | None = None
 
     @property
     def target(self) -> OfficialLinkIds:

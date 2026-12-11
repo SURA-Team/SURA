@@ -5,6 +5,7 @@ import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Chip from "@/components/ui/Chip";
 import Icon from "@/components/ui/Icon";
 import StatusBadge from "@/components/ui/StatusBadge";
+import PropertyManagersList from "@/features/properties/components/PropertyManagersList";
 import {
   PROPERTY_PHOTO_CACHE_POLICY,
   getPropertyImageSource,
@@ -13,6 +14,7 @@ import {
   COLLABORATORS_UNAVAILABLE,
   formatDocument,
   formatPhone,
+  MANAGER_NAME_MISSING_NOTICE,
   getPropertyStatusPresentation,
   getPropertyTypeLabel,
 } from "@/features/properties/property-presentation";
@@ -38,6 +40,31 @@ function SummaryTile({ label, value }) {
       <Text numberOfLines={1} style={styles.tileLabel}>
         {label}
       </Text>
+    </View>
+  );
+}
+
+/**
+ * Responsáveis da propriedade no grupo "Contato" de "Dados da propriedade"
+ * (SPEC-013, FR-005; PROP 13.07): o rótulo em caixa alta e, abaixo, todos, com
+ * o principal primeiro e o selo "Principal". Sem o nome de alguém (Serviço de Usuários fora
+ * do ar), a linha mostra "Responsável" e o aviso abaixo da lista, sem impedir a
+ * tela (PROP 13.09). A propriedade inativa não tem responsáveis (RN-ORG-40) e
+ * mostra a linha com "Não informado".
+ */
+function PropertyManagersRow({ managers }) {
+  const list = managers ?? [];
+  const missingName = list.some((manager) => !manager.name);
+
+  if (list.length === 0) return <DetailRow label="Responsáveis" value="" />;
+
+  return (
+    <View style={styles.managers}>
+      <Text style={styles.groupTitle}>Responsáveis</Text>
+      <PropertyManagersList managers={list} />
+      {missingName ? (
+        <Text style={styles.managersWarning}>{MANAGER_NAME_MISSING_NOTICE}</Text>
+      ) : null}
     </View>
   );
 }
@@ -126,7 +153,6 @@ export default function PropertyDetails({
     [
       "Contato",
       [
-        { label: "Responsável", value: property.managerName },
         {
           label: "Telefone",
           value: phone,
@@ -139,6 +165,9 @@ export default function PropertyDetails({
           onPress: () => openContact(`mailto:${property.email}`),
           accessibilityLabel: `Enviar e-mail para ${property.email}`,
         },
+        // A lista de responsáveis da SPEC-013 no lugar da linha "Responsável",
+        // depois do contato (PROP 13.07).
+        { label: "Responsáveis", isManagers: true, managers: property.managers },
       ],
     ],
   ];
@@ -235,15 +264,19 @@ export default function PropertyDetails({
             <Text accessibilityRole="header" style={styles.groupTitle}>
               {group}
             </Text>
-            {items.map((item) => (
-              <DetailRow
-                accessibilityLabel={item.accessibilityLabel}
-                key={item.label}
-                label={item.label}
-                onPress={item.onPress}
-                value={item.value}
-              />
-            ))}
+            {items.map((item) =>
+              item.isManagers ? (
+                <PropertyManagersRow key={item.label} managers={item.managers} />
+              ) : (
+                <DetailRow
+                  accessibilityLabel={item.accessibilityLabel}
+                  key={item.label}
+                  label={item.label}
+                  onPress={item.onPress}
+                  value={item.value}
+                />
+              ),
+            )}
           </View>
         ))}
       </View>
@@ -407,6 +440,12 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[900],
   },
   rowLink: { color: colors.brand.primary },
+  managers: { gap: 8 },
+  managersWarning: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.status.warningText,
+  },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
   chipText: {
