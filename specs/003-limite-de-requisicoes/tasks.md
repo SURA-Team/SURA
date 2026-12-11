@@ -165,11 +165,12 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
 - [X] T025 [P] [US2] Criar `services/auth-api/src/auth_api/api/client_origin.py` com `resolve_client_ip(peer, x_forwarded_for, trusted_networks)`, conforme R8 da [pesquisa](research.md), sem dependência de framework.
 - [X] T026 [US2] Usar `resolve_client_ip` com `TRUSTED_PROXY_CIDRS` em `_client_ip` de `services/auth-api/src/auth_api/api/routes/auth.py` e no middleware que chama `set_client_ip` em `services/auth-api/src/auth_api/main.py`, para que o limitador e a auditoria usem a mesma origem. Depende de T002 e T025.
 - [X] T027 [US2] Trocar `_login_rate_limit_key` em `services/auth-api/src/auth_api/api/routes/auth.py` para `login:{origem}:{fp}`, com `email_fingerprint` (T004), conforme a linha "Contador de limite por rota" das [chaves do data-model.md](data-model.md#chaves-no-redis). Depende de T004.
-- [ ] T028 [US2] Em `infra/compose/docker-compose.yml`:
+- [X] T028 [US2] Em `infra/compose/docker-compose.yml`:
   - dar sub-rede fixa à rede padrão e IP fixo ao serviço `gateway`;
   - definir `TRUSTED_PROXY_CIDRS` da `auth-api` com esse `/32` (R8);
   - repassar `LOGIN_LOCKOUT_MAX_FAILURES`, `LOGIN_LOCKOUT_DURATION_SECONDS`, `LOGIN_LOCKOUT_FAILURE_WINDOW_SECONDS` e `LOGIN_LOCKOUT_NOTICE_INTERVAL_SECONDS` do `.env` ao `environment` da `auth-api`, com os padrões do código;
   - conferir que a chamada direta à porta 8000 chega por outro endereço.
+  - Feito em 2026-12-11: a faixa automática da rede ficou em `172.30.0.128/25` (`ip_range`), porque sem ela outro serviço pegava o `172.30.0.10` antes do gateway, e o gateway não subia. Pelo gateway, a auditoria registra a origem real; direto na 8000, com `X-Forwarded-For: 203.0.113.9`, registra o endereço da conexão.
 
 **Ponto de verificação**: as histórias 1 e 2 funcionam de forma independente.
 
@@ -224,7 +225,7 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
 - [X] T040 [P] Em `docs/03-modulos/autenticacao-e-acessos/README.md`, tirar o bloqueio por tentativas inválidas (`RF-AUTH-06`) das "capacidades previstas e ainda não desenvolvidas" e acrescentá-lo à tabela de funcionalidades, apontando a FEAT-AUTH-001.
 - [X] T041 Em `docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml`, trocar "Status de implementação: APROVADO_NAO_IMPLEMENTADO (SPEC-003)" por "IMPLEMENTADO (SPEC-003)" nas descrições de `login` e `resetPassword`, depois de T020 (Definição de Pronto: contrato sincronizado com o código).
 - [X] T042 Rodar `python -m ruff check services/auth-api/src services/auth-api/tests`, `python -m pytest services/auth-api` e `AUTH_TEST_REDIS_URL=... python -m pytest services/auth-api/tests/integration` e corrigir o que falhar. Os testes de integração não podem aparecer como pulados no resultado registrado no PR.
-- [ ] T043 Validar os blocos 1, 2 e 4 de `specs/003-limite-de-requisicoes/quickstart.md` no ambiente local, com a confirmação visual do e-mail no Mailpit, e registrar o resultado na descrição do PR, junto com o de T029, T030, T032 e T036.
+- [X] T043 Validar os blocos 1, 2 e 4 de `specs/003-limite-de-requisicoes/quickstart.md` no ambiente local, com a confirmação visual do e-mail no Mailpit, e registrar o resultado na descrição do PR, junto com o de T029, T030, T032 e T036. Feito em 2026-12-11 no Compose local, 18 de 18 itens: o passo 5 do bloco 1 conferiu o TTL de 900 s da contagem, sem esperar os 15 minutos; o passo 1 do bloco 4 ficou com o teste de integração `test_RedisRateLimiterSharedCounters`; o e-mail de bloqueio foi conferido no Mailpit, ainda com o texto provisório da T021. O resultado vai para a descrição do PR junto com os de T029, T030, T032 e T036.
 
 ---
 

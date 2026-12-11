@@ -684,12 +684,15 @@ services:
       retries: 5
       start_period: 20s
 
-# Sub-rede fixa, para o gateway ter IP fixo (SPEC-003, R8).
+# Sub-rede fixa, para o gateway ter IP fixo (SPEC-003, R8). Os IPs automáticos ficam
+# só na metade de cima (ip_range): sem isso, outro serviço pode pegar o 172.30.0.10
+# antes do gateway, e o gateway não sobe.
 networks:
   default:
     ipam:
       config:
         - subnet: 172.30.0.0/24
+          ip_range: 172.30.0.128/25
 
 volumes:
   postgres-data:
