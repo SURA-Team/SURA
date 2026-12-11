@@ -178,9 +178,9 @@ describe("sendFile (FEAT-ARQ-001, ADR-015 e ADR-023)", () => {
     });
   });
 
-  it("recusa tipo não aceito e tamanho acima de 10 MB", async () => {
+  it("recusa tipo não aceito e imagem acima de 10 MB", async () => {
     await expect(
-      sendFile({ ...PHOTO, contentType: "application/pdf" }, ADMIN),
+      sendFile({ ...PHOTO, contentType: "application/zip" }, ADMIN),
     ).rejects.toMatchObject({ code: "VALIDATION_ERROR", details: { field: "contentType" } });
     await expect(
       sendFile({ ...PHOTO, sizeBytes: 10 * 1024 * 1024 + 1 }, ADMIN),
@@ -292,5 +292,155 @@ describe("getFilePreviewUrl (FEAT-ARQ-002)", () => {
     await expect(getFile(MOCK_FILE_IDS.REMOVED, ADMIN)).resolves.toMatchObject({
       status: FILE_STATUS.REMOVED,
     });
+  });
+});
+
+// SPEC-001 (T022): o mock de cliente responde como o contrato novo (ADR-021).
+describe("mock de Arquivos da SPEC-001", () => {
+  const {
+    completeFileUpload,
+    getFileReadUrls,
+    getFileUploadPolicy,
+    listFileUploaders,
+    renewFileUploadUrl,
+    resetUploadPolicyCache,
+  } = require("../files/files-service");
+  // O `createFile` sozinho não sai pela fachada: as telas usam `sendFile`.
+  const { MOCK_UPLOAD_POLICY, createFile } = require("../files/files-service.mock");
+  const PDF = {
+    uri: "file://relatorio.pdf",
+    name: "Relatório.pdf",
+    contentType: "application/pdf",
+    sizeBytes: 20 * 1024 * 1024,
+  };
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: Date.now() });
+    resetUploadPolicyCache();
+  });
+
+  it("a política do ambiente local aceita documento na biblioteca e áudio só no Chat", async () => {
+    const policy = await getFileUploadPolicy(ADMIN);
+    const types = (purpose) =>
+      policy.purposes.find((item) => item.purpose === purpose).types.map((t) => t.contentType);
+
+    expect(policy).toBe(MOCK_UPLOAD_POLICY);
+    expect(types("general")).toContain("application/pdf");
+    expect(types("general")).not.toContain("audio/mp4");
+    expect(types("propertyPhoto")).toEqual(["image/jpeg", "image/png", "image/webp", "image/heic"]);
+    expect(types("chatAttachment")).toContain("audio/mp4");
+  });
+
+  it("envia um documento de 20 MB com o andamento em passos e o confirma", async () => {
+    const progress = [];
+
+    const { fileId, status } = await sendFile(PDF, ADMIN, {
+      onProgress: (value) => progress.push(value),
+    });
+
+    expect(status).toBe(FILE_STATUS.QUARANTINED);
+    expect(progress.map((value) => value.sentBytes)).toEqual([
+      PDF.sizeBytes / 4,
+      PDF.sizeBytes / 2,
+      (PDF.sizeBytes * 3) / 4,
+      PDF.sizeBytes,
+    ]);
+    finishVerification();
+    await expect(getFile(fileId, ADMIN)).resolves.toMatchObject({ status: FILE_STATUS.RELEASED });
+  });
+
+  it("a falha simulada cai no meio do envio, depois de metade dos bytes", async () => {
+    const progress = [];
+
+    const error = await sendFile({ ...PDF, name: "falha-envio.pdf" }, ADMIN, {
+      onProgress: (value) => progress.push(value.sentBytes),
+    }).catch((caught) => caught);
+
+    expect(error).toMatchObject({ code: "NETWORK_ERROR" });
+    expect(progress).toEqual([PDF.sizeBytes / 4, PDF.sizeBytes / 2]);
+    expect(error.pendingUpload.fileId).toBeTruthy();
+  });
+
+  it("sem confirmação, o arquivo não é verificado nem liberado", async () => {
+    const created = await createFile(
+      { name: "Sem confirmar.jpg", contentType: "image/jpeg", sizeBytes: 10 },
+      ADMIN,
+    );
+    finishVerification();
+
+    await expect(getFile(created.fileId, ADMIN)).resolves.toMatchObject({
+      status: FILE_STATUS.QUARANTINED,
+    });
+    await expect(completeFileUpload(created.fileId, ADMIN)).rejects.toMatchObject({
+      status: 409,
+      code: "FILE_CONTENT_NOT_RECEIVED",
+    });
+  });
+
+  it("documento acima de 25 MB, nome ausente na biblioteca e finalidade errada são recusados", async () => {
+    await expect(
+      sendFile({ ...PDF, sizeBytes: 25 * 1024 * 1024 + 1 }, ADMIN),
+    ).rejects.toMatchObject({ details: { field: "sizeBytes" } });
+    await expect(sendFile({ ...PDF, name: undefined }, ADMIN)).rejects.toMatchObject({
+      details: { field: "name" },
+    });
+    await expect(sendFile({ ...PDF, purpose: "propertyPhoto" }, ADMIN)).rejects.toMatchObject({
+      details: { field: "contentType" },
+    });
+  });
+
+  it("foto da propriedade vai sem nome e fica fora da busca", async () => {
+    const { fileId } = await sendFile(
+      { ...PHOTO, name: undefined, purpose: "propertyPhoto" },
+      ADMIN,
+    );
+    finishVerification();
+
+    const { items } = await searchFiles({ pageSize: 100 }, ADMIN);
+    expect(items.map((file) => file.id)).not.toContain(fileId);
+  });
+
+  it("anexo do Chat exige a permissão própria", async () => {
+    await expect(sendFile({ ...PHOTO, purpose: "chatAttachment" }, ADMIN)).rejects.toMatchObject({
+      status: 403,
+      details: { requiredPermission: "files.chatAttachments.create" },
+    });
+  });
+
+  it("renova a URL do mesmo registro enquanto aguarda o conteúdo", async () => {
+    const created = await createFile(
+      { name: "Renovar.jpg", contentType: "image/jpeg", sizeBytes: 10 },
+      ADMIN,
+    );
+
+    await expect(renewFileUploadUrl(created.fileId, ADMIN)).resolves.toMatchObject({
+      fileId: created.fileId,
+      uploadUrl: created.uploadUrl,
+    });
+  });
+
+  it("lista quem enviou e entrega URLs em lote só dos liberados", async () => {
+    const { fileId } = await sendFile(PHOTO, ADMIN);
+    const pending = await createFile(
+      { name: "Pendente.jpg", contentType: "image/jpeg", sizeBytes: 10 },
+      ADMIN,
+    );
+    finishVerification();
+
+    const uploaders = await listFileUploaders({}, ADMIN);
+    expect(uploaders.items).toContainEqual({ id: ADMIN.userId, name: MOCK_FILE_UPLOADERS[0].name });
+
+    const urls = await getFileReadUrls([fileId, pending.fileId, fileId], ADMIN);
+    expect(urls.map((item) => item.fileId)).toEqual([fileId]);
+  });
+
+  it("sem resposta da política, o envio aceita só imagens", async () => {
+    const mock = require("../files/files-service.mock");
+    const spy = jest.spyOn(mock, "getFileUploadPolicy").mockRejectedValueOnce(new Error("rede"));
+
+    const policy = await getFileUploadPolicy(ADMIN);
+
+    expect(policy.purposes.find((item) => item.purpose === "general").types).toHaveLength(4);
+    spy.mockRestore();
   });
 });

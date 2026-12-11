@@ -11,6 +11,7 @@ import TextField, { FIELD_APPEARANCES } from "@/components/ui/TextField";
 import {
   cancelPhotoUploads,
   isLatestPhotoUpload,
+  propertyPhotoUploadRequest,
   startPhotoUpload,
 } from "@/features/properties/photo-upload-sequence";
 import { removePhotoDialog } from "@/features/properties/property-dialogs";
@@ -83,12 +84,7 @@ export default function PropertyPhotoStep({
     onChange("photo", draft);
 
     try {
-      const { fileId } = await uploadImage({
-        uri: asset.uri,
-        name: asset.fileName ?? undefined,
-        contentType: asset.mimeType,
-        sizeBytes: asset.fileSize,
-      });
+      const { fileId } = await uploadImage(propertyPhotoUploadRequest(asset));
 
       if (isLatestPhotoUpload(uploadId)) onChange("photo", { ...draft, fileId });
     } catch (error) {

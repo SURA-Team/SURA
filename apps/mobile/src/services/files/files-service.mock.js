@@ -10,22 +10,61 @@ import {
   MOCK_FILE_UPLOADERS,
   MOCK_FILE_UPLOAD_FAILURE_PATTERN,
   MOCK_SHORT_ACCESS_MS,
+  MOCK_UPLOAD_PROGRESS_STEPS,
   buildInitialFiles,
 } from "../mocks/fixtures/files-fixtures";
 import { mockLatency } from "../mocks/mock-latency";
 import { PERMISSIONS } from "../permissions/permissions-service";
 import {
-  FILE_MAX_BYTES,
+  FILE_CONTENT_TYPES,
   FILE_READ_ACCESS_MS,
   FILE_STATUS,
-  isAcceptedContentType,
 } from "./file-types";
 import {
   FILE_MAX_SIZE_BYTES,
   isAcceptedImageContentType,
 } from "./file-rules";
 import { readLocalFileSize } from "./local-file";
-import { localFileReadError } from "./local-file-error";
+import { FILE_PURPOSES, limitFor, normalizeUploadPolicy } from "./upload-policy";
+
+// Política do ambiente local, com a varredura simulada configurada: documento na
+// biblioteca e no Chat, áudio só no Chat (contrato de Arquivos; ADR-053, item 2).
+const IMAGE_LIMIT = 10485760;
+const DOCUMENT_LIMIT = 26214400;
+const IMAGE_TYPES = [
+  FILE_CONTENT_TYPES.JPEG,
+  FILE_CONTENT_TYPES.PNG,
+  FILE_CONTENT_TYPES.WEBP,
+  FILE_CONTENT_TYPES.HEIC,
+].map((contentType) => ({ contentType, maxSizeBytes: IMAGE_LIMIT }));
+const DOCUMENT_TYPES = [
+  FILE_CONTENT_TYPES.PDF,
+  FILE_CONTENT_TYPES.DOCX,
+  FILE_CONTENT_TYPES.XLSX,
+  FILE_CONTENT_TYPES.PPTX,
+  FILE_CONTENT_TYPES.TXT,
+  FILE_CONTENT_TYPES.CSV,
+].map((contentType) => ({ contentType, maxSizeBytes: DOCUMENT_LIMIT }));
+export const MOCK_UPLOAD_POLICY = normalizeUploadPolicy({
+  purposes: [
+    { purpose: FILE_PURPOSES.GENERAL, types: [...IMAGE_TYPES, ...DOCUMENT_TYPES] },
+    { purpose: FILE_PURPOSES.PROFILE_PHOTO, types: IMAGE_TYPES },
+    { purpose: FILE_PURPOSES.PROPERTY_PHOTO, types: IMAGE_TYPES },
+    {
+      purpose: FILE_PURPOSES.CHAT_ATTACHMENT,
+      types: [
+        ...IMAGE_TYPES,
+        ...DOCUMENT_TYPES,
+        {
+          contentType: FILE_CONTENT_TYPES.AUDIO_MP4,
+          maxSizeBytes: DOCUMENT_LIMIT,
+          maxDurationSeconds: 300,
+        },
+      ],
+    },
+  ],
+});
+const CHAT_ATTACHMENTS_CREATE = "files.chatAttachments.create";
 
 // Conteúdo servido pelos arquivos das fixtures. O Metro precisa enxergar cada
 // `require` estaticamente para incluir a imagem no bundle.
@@ -68,7 +107,9 @@ const VERIFICATION_LATENCY_FACTOR = 20;
 // execuções do app.
 let files = buildInitialFiles();
 // Conteúdo recebido de cada arquivo enviado nesta execução: a `uri` local que
-// o mock serve como leitura e o instante em que chegou.
+// o mock serve como leitura e o instante da confirmação (`completeFileUpload`),
+// quando a verificação começa (SPEC-001, R1). Sem confirmação, `receivedAt` é
+// `null` e o arquivo fica em verificação.
 let uploadedContent = new Map();
 
 /** Volta o mock ao estado das fixtures. Usado pelos testes. */
@@ -102,7 +143,7 @@ function fileNotFound() {
 /** Conclui a verificação dos arquivos cujo prazo simulado já passou. */
 function settleVerification(file) {
   const content = uploadedContent.get(file.id);
-  if (file.status !== FILE_STATUS.QUARANTINED || !content) return file;
+  if (file.status !== FILE_STATUS.QUARANTINED || !content?.receivedAt) return file;
 
   // Ao menos 1 ms: mesmo sem latência, o envio volta em verificação.
   const verificationMs = Math.max(1, getMockLatencyMs() * VERIFICATION_LATENCY_FACTOR);
@@ -180,11 +221,11 @@ export async function searchFiles(
     .filter((file) => {
       const uploadedAt = Date.parse(file.uploadedAt);
 
-      // Removidos e fotos de perfil nunca aparecem (contrato). Em verificação
-      // também ficam de fora até a decisão pendente na TASK-ARQ-004.
+      // Só arquivos liberados da biblioteca (`general`) aparecem: fotos e anexos
+      // do Chat ficam de fora (contrato; SPEC-001).
       return (
         file.status === FILE_STATUS.RELEASED &&
-        file.purpose !== "profilePhoto" &&
+        file.purpose === "general" &&
         (!normalizedSearch ||
           normalizeSearchValue(file.name).includes(normalizedSearch)) &&
         (!contentType || file.contentType === contentType) &&
@@ -246,24 +287,45 @@ export async function getFilePreviewUrl(fileId, context) {
   return { url, expiresAt: new Date(Date.now() + validityMs).toISOString() };
 }
 
-// `createFile`
+// `getFileUploadPolicy`
+export async function getFileUploadPolicy() {
+  await mockLatency();
+  return MOCK_UPLOAD_POLICY;
+}
+
+function requireCreatePermission(context, purpose) {
+  requirePermission(
+    context,
+    purpose === FILE_PURPOSES.CHAT_ATTACHMENT ? CHAT_ATTACHMENTS_CREATE : PERMISSIONS.FILES_CREATE,
+  );
+}
+
+function uploadUrlFor(fileId, now = Date.now()) {
+  return {
+    uploadUrl: `${UPLOAD_URL_PREFIX}${fileId}`,
+    uploadUrlExpiresAt: new Date(now + UPLOAD_URL_VALIDITY_MS).toISOString(),
+  };
+}
+
+// `createFile`: permissão da finalidade antes da política, como no servidor.
 export async function createFile(
-  { name, contentType, sizeBytes, purpose = "general" } = {},
+  { name, contentType, sizeBytes, purpose = FILE_PURPOSES.GENERAL } = {},
   context,
 ) {
   await mockLatency();
-  requirePermission(context, PERMISSIONS.FILES_CREATE);
+  if (!Object.values(FILE_PURPOSES).includes(purpose)) throw validationError("purpose");
+  requireCreatePermission(context, purpose);
 
   if (name !== undefined && (typeof name !== "string" || !name.trim())) {
     throw validationError("name");
   }
-  if (purpose !== "general" && purpose !== "profilePhoto") {
-    throw validationError("purpose");
-  }
-  if (!isAcceptedContentType(contentType)) throw validationError("contentType");
-  if (!Number.isInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > FILE_MAX_BYTES) {
+  const limit = limitFor(MOCK_UPLOAD_POLICY, purpose, contentType);
+  if (!limit) throw validationError("contentType");
+  if (!Number.isInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > limit.maxSizeBytes) {
     throw validationError("sizeBytes");
   }
+  // O nome é obrigatório na biblioteca (SPEC-001, T4).
+  if (purpose === FILE_PURPOSES.GENERAL && name === undefined) throw validationError("name");
 
   const now = Date.now();
   const file = Object.freeze({
@@ -277,38 +339,135 @@ export async function createFile(
   });
   files = [file, ...files];
 
-  return {
-    fileId: file.id,
-    status: file.status,
-    uploadUrl: `${UPLOAD_URL_PREFIX}${file.id}`,
-    uploadUrlExpiresAt: new Date(now + UPLOAD_URL_VALIDITY_MS).toISOString(),
-  };
+  return { fileId: file.id, status: file.status, ...uploadUrlFor(file.id, now) };
 }
 
 // Tamanho do arquivo antes do `createFile`. No mock, vale o informado pelo
 // seletor; sem ele, o próprio arquivo o informa, como na API.
-export async function readFileContent({ uri, sizeBytes }) {
-  const resolvedSize = Number.isFinite(sizeBytes)
-    ? sizeBytes
-    : await readLocalFileSize(uri);
-  if (resolvedSize === null) throw localFileReadError();
-
-  return { content: null, sizeBytes: resolvedSize };
+export async function readFileSize({ uri, sizeBytes }) {
+  if (Number.isFinite(sizeBytes)) return sizeBytes;
+  return readLocalFileSize(uri);
 }
 
-// Envio do binário pela URL assinada. No mock, só registra a `uri` local.
-export async function uploadFileContent({ uploadUrl, uri } = {}) {
-  await mockLatency();
-
+/**
+ * Envio do conteúdo pela URL assinada, com o andamento simulado em passos
+ * (FR-008). Um nome com `falha-envio` cai depois de metade dos bytes. Só registra
+ * a `uri` local, que o mock serve como leitura depois da liberação.
+ */
+export async function sendFileContent({ uploadUrl, uri, sizeBytes, onProgress, signal } = {}) {
   const fileId = String(uploadUrl ?? "").replace(UPLOAD_URL_PREFIX, "");
   const file = files.find((current) => current.id === fileId);
-  if (!file) throw error(403, "UPLOAD_FAILED", "URL de envio inválida.");
-
-  if (MOCK_FILE_UPLOAD_FAILURE_PATTERN.test(file.name ?? "")) {
-    throw error(0, "NETWORK_ERROR", "Não foi possível enviar o conteúdo.");
+  if (!file) {
+    await mockLatency();
+    throw error(403, "FILE_UPLOAD_FAILED", "URL de envio inválida.");
   }
 
-  uploadedContent.set(fileId, { uri, receivedAt: Date.now() });
+  const totalBytes = Number.isFinite(sizeBytes) && sizeBytes > 0 ? sizeBytes : 1;
+  const fails = MOCK_FILE_UPLOAD_FAILURE_PATTERN.test(file.name ?? "");
+  for (let step = 1; step <= MOCK_UPLOAD_PROGRESS_STEPS; step += 1) {
+    await mockLatency();
+    if (signal?.aborted) throw error(0, "UPLOAD_CANCELED", "Envio cancelado.");
+    if (fails && step > MOCK_UPLOAD_PROGRESS_STEPS / 2) {
+      throw error(0, "NETWORK_ERROR", "Não foi possível enviar o conteúdo.");
+    }
+    onProgress?.({
+      sentBytes: Math.round((totalBytes * step) / MOCK_UPLOAD_PROGRESS_STEPS),
+      totalBytes,
+    });
+  }
+
+  uploadedContent.set(fileId, { uri, receivedAt: null });
+}
+
+// `completeFileUpload`: só quem criou o registro; sem o conteúdo, 409.
+export async function completeFileUpload(fileId, context) {
+  await mockLatency();
+
+  const current = files.find((file) => file.id === String(fileId ?? ""));
+  if (!current) throw fileNotFound();
+  requireCreatePermission(context, current.purpose);
+  if (context?.userId && current.uploadedById !== context.userId) {
+    throw error(403, "FORBIDDEN", "Você não tem permissão para esta ação.", {
+      requiredPermission: PERMISSIONS.FILES_CREATE,
+    });
+  }
+
+  const content = uploadedContent.get(current.id);
+  if (current.status === FILE_STATUS.QUARANTINED && !content) {
+    throw error(409, "FILE_CONTENT_NOT_RECEIVED", "O conteúdo do arquivo ainda não foi recebido.");
+  }
+  if (content && !content.receivedAt) {
+    uploadedContent.set(current.id, { ...content, receivedAt: Date.now() });
+  }
+
+  return present(findFile(current.id));
+}
+
+// `renewFileUploadUrl`: nova URL para o mesmo registro, enquanto aguarda o conteúdo.
+export async function renewFileUploadUrl(fileId, context) {
+  await mockLatency();
+
+  const current = files.find((file) => file.id === String(fileId ?? ""));
+  if (!current) throw fileNotFound();
+  requireCreatePermission(context, current.purpose);
+  if (current.status !== FILE_STATUS.QUARANTINED || uploadedContent.get(current.id)?.receivedAt) {
+    throw error(409, "FILE_UPLOAD_CLOSED", "O envio deste arquivo já foi encerrado.");
+  }
+
+  return { fileId: current.id, status: current.status, ...uploadUrlFor(current.id) };
+}
+
+// `getFileUploaderOptions` do contrato: quem enviou arquivos liberados da biblioteca.
+export async function listFileUploaders({ page = 1, pageSize = 100 } = {}, context) {
+  await mockLatency();
+  requirePermission(context, PERMISSIONS.FILES_READ);
+
+  const ids = [
+    ...new Set(
+      files
+        .map(settleVerification)
+        .filter((file) => file.status === FILE_STATUS.RELEASED && file.purpose === "general")
+        .map((file) => file.uploadedById),
+    ),
+  ];
+  const items = ids.map((id) => {
+    const uploader = MOCK_FILE_UPLOADERS.find((current) => current.id === id);
+    return uploader ? { id, name: uploader.name } : { id };
+  });
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const start = (Math.min(page, totalPages) - 1) * pageSize;
+
+  return {
+    items: items.slice(start, start + pageSize),
+    pagination: { page: Math.min(page, totalPages), pageSize, totalItems: items.length, totalPages },
+  };
+}
+
+// `getFileReadUrls`: só os liberados que a pessoa pode ler; os demais ficam de fora.
+export async function getFileReadUrls(fileIds, context) {
+  await mockLatency();
+  if (!Array.isArray(fileIds) || fileIds.length < 1 || fileIds.length > 100) {
+    throw validationError("fileIds");
+  }
+
+  const canReadLibrary = findPermissionsByRoles(context?.roles).includes(PERMISSIONS.FILES_READ);
+  const expiresAt = new Date(Date.now() + FILE_READ_ACCESS_MS).toISOString();
+
+  return [...new Set(fileIds)]
+    .map((fileId) => findFile(fileId))
+    .filter(
+      (file) =>
+        file &&
+        file.status === FILE_STATUS.RELEASED &&
+        (file.purpose === "general"
+          ? canReadLibrary
+          : Boolean(context?.userId) && file.uploadedById === context.userId),
+    )
+    .map((file) => ({
+      fileId: file.id,
+      url: uploadedContent.get(file.id)?.uri ?? previewImageUrl(file.previewKey),
+      expiresAt,
+    }));
 }
 
 // Opções do filtro "Responsável pelo envio", que no mock vêm das fixtures.
@@ -325,12 +484,18 @@ const uploadedFiles = new Map();
 /** Mesmas recusas do `createFile` real: tipo e tamanho (ADR-015). */
 // Sem tipo ou tamanho informados, o mock assume uma imagem pequena: a API real
 // os lê do próprio arquivo.
-export async function uploadImage({ uri, contentType: informedType, sizeBytes: informedSize }) {
+export async function uploadImage({
+  uri,
+  contentType: informedType,
+  sizeBytes: informedSize,
+  purpose = FILE_PURPOSES.GENERAL,
+}) {
   await mockLatency();
 
   const contentType = informedType || "image/jpeg";
   const sizeBytes = informedSize ?? 1;
 
+  if (!Object.values(FILE_PURPOSES).includes(purpose)) throw validationError("purpose");
   if (!isAcceptedImageContentType(contentType)) {
     throw validationError("contentType");
   }

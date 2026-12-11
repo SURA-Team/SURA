@@ -1,7 +1,9 @@
 import {
   FILE_MAX_BYTES,
+  FILE_PURPOSES,
   FILE_STATUS,
   isAcceptedContentType,
+  limitFor,
   resolveContentType,
 } from "@/services/files/files-service";
 import { formatFileSize } from "./file-presentation";
@@ -31,6 +33,21 @@ export function toSelectedFile(asset) {
     uri: asset.uri,
     fileName,
     sizeBytes: Number.isFinite(asset.fileSize) ? asset.fileSize : null,
+    contentType: resolveContentType({ mimeType: asset.mimeType, fileName }),
+  };
+}
+
+/**
+ * Documento escolhido no `expo-document-picker` (SPEC-001, pesquisa R11), no
+ * mesmo formato de `toSelectedFile`.
+ */
+export function toSelectedDocument(asset) {
+  const fileName = asset.name || String(asset.uri ?? "").split("/").pop() || "arquivo";
+
+  return {
+    uri: asset.uri,
+    fileName,
+    sizeBytes: Number.isFinite(asset.size) ? asset.size : null,
     contentType: resolveContentType({ mimeType: asset.mimeType, fileName }),
   };
 }
@@ -143,4 +160,179 @@ export function describeVerification(status, name, { isUnconfirmed = false } = {
     title: "Arquivo enviado",
     description: `Estamos verificando "${name}". Você será avisado quando ele for liberado.`,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Envio de vários arquivos (SPEC-001, FR-003; pesquisa R11; plano, M6)
+//
+// Cada arquivo escolhido é um item do envio, com o próprio nome, a própria
+// validação, o próprio andamento e o próprio resultado. Os itens vão um por vez,
+// na ordem da escolha, e a falha de um não interrompe os seguintes nem desfaz os
+// já enviados. Este bloco não traz texto de tela: as telas montam as mensagens
+// a partir dos frames do Figma.
+
+/** Limite de arquivos por envio, contado sobre o envio inteiro (DEC-079 q1; M6). */
+export const MAX_UPLOAD_ITEMS = 10;
+
+/** Situação do item do envio (modelo de dados da SPEC-001, "Item do envio"). */
+export const UPLOAD_ITEM_STATUS = Object.freeze({
+  PENDING: "pending",
+  UPLOADING: "uploading",
+  UPLOADED: "uploaded",
+  FAILED: "failed",
+  QUARANTINED: FILE_STATUS.QUARANTINED,
+  RELEASED: FILE_STATUS.RELEASED,
+  REMOVED: FILE_STATUS.REMOVED,
+  UNAVAILABLE: "unavailable",
+});
+
+// Itens que o próximo "Enviar" (ou "Tentar de novo") manda: os que ainda não
+// foram e os que falharam no envio.
+const SENDABLE_STATUSES = new Set([UPLOAD_ITEM_STATUS.PENDING, UPLOAD_ITEM_STATUS.FAILED]);
+
+/** Item novo a partir do arquivo escolhido (`toSelectedFile`). */
+export function createUploadItem(file, id) {
+  return Object.freeze({
+    id,
+    file,
+    name: file.fileName,
+    fileId: null,
+    pendingUpload: null,
+    sentBytes: 0,
+    totalBytes: Number.isFinite(file.sizeBytes) ? file.sizeBytes : null,
+    status: UPLOAD_ITEM_STATUS.PENDING,
+    error: null,
+  });
+}
+
+/** Vagas que restam até o limite, para o `selectionLimit` do seletor de imagens (M6). */
+export function remainingUploadSlots(items) {
+  return Math.max(0, MAX_UPLOAD_ITEMS - items.length);
+}
+
+/**
+ * Acrescenta a seleção aos itens já escolhidos. Quando o total passa de 10, ficam
+ * os 10 primeiros, na ordem da escolha, e `limitExceeded` pede o aviso do
+ * ARQ 01.34 (DEC-079 q1; M6).
+ *
+ * @returns {{ items: object[], limitExceeded: boolean }}
+ */
+export function addSelectedFiles(items, selectedFiles, makeId) {
+  const slots = remainingUploadSlots(items);
+  const accepted = selectedFiles.slice(0, slots);
+  return {
+    items: [...items, ...accepted.map((file) => createUploadItem(file, makeId()))],
+    limitExceeded: selectedFiles.length > slots,
+  };
+}
+
+/** Tira um item do envio, antes de enviar. */
+export function removeUploadItem(items, itemId) {
+  return items.filter((item) => item.id !== itemId);
+}
+
+/**
+ * Recusa local do arquivo pela política de envio (FR-005): tipo fora da lista da
+ * finalidade ou tamanho acima do limite do tipo. Tamanho desconhecido segue para
+ * o servidor, que confere de novo.
+ *
+ * @returns {{ kind: "type" } | { kind: "size", sizeBytes: number, maxSizeBytes: number } | null}
+ */
+export function validateUploadItem(item, policy, purpose = FILE_PURPOSES.GENERAL) {
+  const limit = limitFor(policy, purpose, item.file.contentType);
+  if (!limit) return { kind: "type" };
+  if (Number.isFinite(item.file.sizeBytes) && item.file.sizeBytes > limit.maxSizeBytes) {
+    return { kind: "size", sizeBytes: item.file.sizeBytes, maxSizeBytes: limit.maxSizeBytes };
+  }
+  return null;
+}
+
+/** Itens recusados pela política, com o motivo (ARQ 01.08, 01.09 e 01.12). */
+export function rejectedUploadItems(items, policy, purpose) {
+  return items
+    .map((item) => ({ item, rejection: validateUploadItem(item, policy, purpose) }))
+    .filter(({ rejection }) => rejection);
+}
+
+/** Itens cujo nome não passa na conferência do aplicativo (ARQ 01.10). */
+export function invalidNameItems(items) {
+  return items.filter((item) => !isValidUploadName(item.name));
+}
+
+/**
+ * O nome é obrigatório na biblioteca, de 1 a 255 caracteres, sem caractere de
+ * controle; o servidor confere de novo (contrato de Arquivos; SPEC-001, T4).
+ */
+export function isValidUploadName(name) {
+  const trimmed = String(name ?? "").trim();
+  return trimmed.length > 0 && trimmed.length <= 255 && !/[\u0000-\u001f\u007f]/.test(trimmed);
+}
+
+/** Andamento do item em porcentagem inteira e bytes (FR-008), sem tempo restante. */
+export function uploadItemProgress(item) {
+  const total = Number.isFinite(item.totalBytes) && item.totalBytes > 0 ? item.totalBytes : null;
+  if (!total) return { percent: 0, sentBytes: item.sentBytes, totalBytes: null };
+  const sentBytes = Math.min(item.sentBytes, total);
+  return { percent: Math.floor((sentBytes / total) * 100), sentBytes, totalBytes: total };
+}
+
+/** Itens que o próximo envio manda: os pendentes e os que falharam. */
+export function sendableUploadItems(items) {
+  return items.filter((item) => SENDABLE_STATUSES.has(item.status));
+}
+
+/**
+ * Envia os itens pendentes e os que falharam, um por vez, na ordem da escolha
+ * (pesquisa R11). Cada item passa por `createFile` → `PUT` → `completeFileUpload`
+ * em `send`; a falha de um não interrompe os seguintes. A nova tentativa de um
+ * item que falhou reaproveita o registro dele (`pendingUpload`, FR-009).
+ *
+ * @param {object[]} items
+ * @param {{ send: (item: object, options: { pendingUpload?: object,
+ *   onProgress: (progress: { sentBytes: number, totalBytes: number }) => void }) =>
+ *   Promise<{ fileId: string, status: string }>,
+ *   onUpdate: (itemId: string, patch: object) => void,
+ *   shouldContinue?: () => boolean }} options `shouldContinue` falso para o
+ *   envio entre um item e outro, como ao cancelar ou sair da tela.
+ * @returns {Promise<void>}
+ */
+export async function sendUploadItems(items, { send, onUpdate, shouldContinue = () => true }) {
+  for (const item of sendableUploadItems(items)) {
+    if (!shouldContinue()) return;
+
+    onUpdate(item.id, { status: UPLOAD_ITEM_STATUS.UPLOADING, error: null });
+    try {
+      const result = await send(item, {
+        pendingUpload: item.pendingUpload ?? undefined,
+        onProgress: ({ sentBytes, totalBytes }) =>
+          onUpdate(item.id, { sentBytes, totalBytes: totalBytes || item.totalBytes }),
+      });
+      onUpdate(item.id, {
+        status: result.status ?? UPLOAD_ITEM_STATUS.QUARANTINED,
+        fileId: result.fileId,
+        pendingUpload: null,
+        error: null,
+      });
+    } catch (error) {
+      onUpdate(item.id, {
+        status: UPLOAD_ITEM_STATUS.FAILED,
+        pendingUpload: error?.pendingUpload ?? null,
+        error: describeSendError(error, item.file),
+      });
+      // Sessão encerrada ou sem permissão valem para todos: o envio para aqui.
+      if (error?.code === "SESSION_ENDED" || error?.code === "FORBIDDEN") return;
+    }
+  }
+}
+
+/** Aplica a atualização de um item, para o `setState` da tela. */
+export function applyUploadItemUpdate(items, itemId, patch) {
+  return items.map((item) => (item.id === itemId ? Object.freeze({ ...item, ...patch }) : item));
+}
+
+/** Resumo do envio: quantos foram, quantos falharam e quantos faltam (ARQ 01.16). */
+export function summarizeUploadItems(items) {
+  const failed = items.filter((item) => item.status === UPLOAD_ITEM_STATUS.FAILED).length;
+  const sent = items.filter((item) => item.fileId).length;
+  return { total: items.length, sent, failed, pending: items.length - sent - failed };
 }

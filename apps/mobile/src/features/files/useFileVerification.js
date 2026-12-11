@@ -14,16 +14,27 @@ const POLL_GRACE_MS = 60 * 1000;
 const FINAL_ERROR_CODES = new Set(["FILE_NOT_FOUND", "FORBIDDEN", "SESSION_ENDED"]);
 
 /**
+ * Arquivo que deixou de existir durante o acompanhamento: a tela mostra o
+ * arquivo indisponível (ARQ 01.30; SPEC-001, T051).
+ */
+export const FILE_UNAVAILABLE = "unavailable";
+
+/**
  * Acompanha a situação de um arquivo recém-enviado, consultando `getFile`
  * enquanto ele estiver em verificação. Nada é dado como liberado sem o
  * servidor informar `released`; uma falha na consulta mantém a última situação
  * conhecida e só adia a próxima.
  *
- * A consulta para quando a tela sai: o aviso fora dela ainda não foi definido.
+ * A consulta para quando a tela sai: o aviso fora dela é da SPEC-040 (FR-011).
  * Ela também para depois do prazo do ADR-023 e da margem, ou diante de uma
- * resposta que não muda (arquivo não encontrado, sem permissão, sessão
- * encerrada); se a situação não tiver sido confirmada, `isUnconfirmed` passa a
- * `true`.
+ * resposta que não muda:
+ *
+ * - sem permissão de leitura (HTTP 403): quem só envia não lê o arquivo, e a
+ *   tela mantém "Enviado e em verificação" (ARQ 01.19), sem erro (plano, M1);
+ * - arquivo não encontrado (HTTP 404): a situação passa a `unavailable`
+ *   (ARQ 01.30);
+ * - sessão encerrada, ou o prazo vencido sem resultado: `isUnconfirmed` passa a
+ *   `true`.
  *
  * @returns {{ status: string, isUnconfirmed: boolean } | null}
  */
@@ -60,14 +71,24 @@ export default function useFileVerification(fileId, context) {
 
     async function check() {
       let hasFinalError = false;
+      let isForbidden = false;
       try {
         progress.status = (await getFile(fileId, context)).status;
       } catch (error) {
         // Mantém a última situação; tenta de novo na próxima rodada, salvo
         // quando a resposta não vai mudar.
         hasFinalError = FINAL_ERROR_CODES.has(error?.code);
+        isForbidden = error?.code === "FORBIDDEN";
+        if (error?.code === "FILE_NOT_FOUND") progress.status = FILE_UNAVAILABLE;
       }
       if (!isActive) return;
+
+      // M1: sem leitura, a tela fica em verificação e para de consultar.
+      if (isForbidden) {
+        progress.isDone = true;
+        setChecked({ fileId, status: progress.status, isUnconfirmed: false });
+        return;
+      }
 
       const isSettled = progress.status !== FILE_STATUS.QUARANTINED;
       const withinDeadline =

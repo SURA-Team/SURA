@@ -304,3 +304,342 @@ describe("apresentação", () => {
     expect(formatFileDate(new Date(2024, 8, 12).toISOString())).toBe("12/09/2024");
   });
 });
+
+// SPEC-001, T024: política de envio e tipos de documento e áudio (FR-001 a FR-005).
+describe("política de envio da SPEC-001", () => {
+  const {
+    FILE_PURPOSES,
+    IMAGES_ONLY_POLICY,
+    limitFor,
+    normalizeUploadPolicy,
+    typesForPurpose,
+  } = require("../../../services/files/upload-policy");
+  const { resolveContentType } = require("../../../services/files/file-types");
+  const { toSelectedDocument } = require("../file-upload-model");
+
+  const MB = 1024 * 1024;
+  const policy = normalizeUploadPolicy({
+    purposes: [
+      {
+        purpose: "general",
+        types: [
+          { contentType: "image/jpeg", maxSizeBytes: 10 * MB },
+          { contentType: "application/pdf", maxSizeBytes: 25 * MB, ignored: true },
+        ],
+      },
+      {
+        purpose: "chatAttachment",
+        types: [{ contentType: "audio/mp4", maxSizeBytes: 25 * MB, maxDurationSeconds: 600 }],
+      },
+    ],
+  });
+
+  it("guarda só o que o aplicativo usa, na ordem da política", () => {
+    expect(typesForPurpose(policy, FILE_PURPOSES.GENERAL)).toEqual([
+      { contentType: "image/jpeg", maxSizeBytes: 10 * MB },
+      { contentType: "application/pdf", maxSizeBytes: 25 * MB },
+    ]);
+    expect(typesForPurpose(policy, FILE_PURPOSES.CHAT_ATTACHMENT)).toEqual([
+      { contentType: "audio/mp4", maxSizeBytes: 25 * MB, maxDurationSeconds: 600 },
+    ]);
+  });
+
+  it("finalidade ausente na política não aceita nenhum tipo", () => {
+    expect(typesForPurpose(policy, FILE_PURPOSES.PROPERTY_PHOTO)).toEqual([]);
+    expect(limitFor(policy, FILE_PURPOSES.PROPERTY_PHOTO, "image/jpeg")).toBeNull();
+  });
+
+  it("devolve o limite do tipo na finalidade, ou nulo se o tipo não é aceito nela", () => {
+    expect(limitFor(policy, FILE_PURPOSES.GENERAL, "application/pdf")).toEqual({
+      contentType: "application/pdf",
+      maxSizeBytes: 25 * MB,
+    });
+    expect(limitFor(policy, FILE_PURPOSES.GENERAL, "IMAGE/JPG")?.contentType).toBe("image/jpeg");
+    expect(limitFor(policy, FILE_PURPOSES.GENERAL, "audio/mp4")).toBeNull();
+  });
+
+  it("resposta sem a lista de finalidades leva à reserva só com imagens", () => {
+    expect(normalizeUploadPolicy(null)).toBe(IMAGES_ONLY_POLICY);
+    expect(normalizeUploadPolicy({ purposes: "x" })).toBe(IMAGES_ONLY_POLICY);
+
+    const reserva = typesForPurpose(IMAGES_ONLY_POLICY, FILE_PURPOSES.GENERAL);
+    expect(reserva.map((type) => type.contentType)).toEqual([
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/heic",
+    ]);
+    expect(limitFor(IMAGES_ONLY_POLICY, FILE_PURPOSES.GENERAL, "application/pdf")).toBeNull();
+  });
+
+  it("deduz o tipo do documento pela extensão quando o seletor não o informa", () => {
+    expect(resolveContentType({ mimeType: "", fileName: "Contrato.PDF" })).toBe("application/pdf");
+    expect(resolveContentType({ mimeType: "application/octet-stream", fileName: "a.xlsx" })).toBe(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    expect(resolveContentType({ fileName: "relatorio.docx" })).toBe(
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    );
+    expect(resolveContentType({ fileName: "slides.pptx" })).toBe(
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    );
+    expect(resolveContentType({ fileName: "nota.m4a" })).toBe("audio/mp4");
+  });
+
+  it("tira os parâmetros do tipo e troca as grafias alternativas", () => {
+    expect(resolveContentType({ mimeType: "text/plain; charset=utf-8" })).toBe("text/plain");
+    expect(resolveContentType({ mimeType: "text/comma-separated-values" })).toBe("text/csv");
+    expect(resolveContentType({ mimeType: "application/csv" })).toBe("text/csv");
+    expect(resolveContentType({ mimeType: "audio/x-m4a" })).toBe("audio/mp4");
+  });
+
+  it("converte o documento escolhido no formato do envio", () => {
+    expect(
+      toSelectedDocument({
+        uri: "file:///docs/contrato.pdf",
+        name: "contrato.pdf",
+        size: 2048,
+        mimeType: "application/pdf",
+      }),
+    ).toEqual({
+      uri: "file:///docs/contrato.pdf",
+      fileName: "contrato.pdf",
+      sizeBytes: 2048,
+      contentType: "application/pdf",
+    });
+
+    expect(toSelectedDocument({ uri: "file:///docs/planilha.csv" })).toEqual({
+      uri: "file:///docs/planilha.csv",
+      fileName: "planilha.csv",
+      sizeBytes: null,
+      contentType: "text/csv",
+    });
+  });
+});
+
+// SPEC-001, T031: itens do envio de vários arquivos (FR-006 a FR-009; DEC-079 q1; M6).
+describe("itens do envio da SPEC-001", () => {
+  const {
+    MAX_UPLOAD_ITEMS,
+    UPLOAD_ITEM_STATUS,
+    addSelectedFiles,
+    applyUploadItemUpdate,
+    createUploadItem,
+    invalidNameItems,
+    isValidUploadName,
+    rejectedUploadItems,
+    remainingUploadSlots,
+    removeUploadItem,
+    sendUploadItems,
+    summarizeUploadItems,
+    uploadItemProgress,
+    validateUploadItem,
+  } = require("../file-upload-model");
+  const { normalizeUploadPolicy } = require("../../../services/files/upload-policy");
+
+  const MB = 1024 * 1024;
+  const policy = normalizeUploadPolicy({
+    purposes: [
+      {
+        purpose: "general",
+        types: [
+          { contentType: "image/jpeg", maxSizeBytes: 10 * MB },
+          { contentType: "application/pdf", maxSizeBytes: 25 * MB },
+        ],
+      },
+    ],
+  });
+
+  function file(name, overrides = {}) {
+    return {
+      uri: `file:///${name}`,
+      fileName: name,
+      sizeBytes: MB,
+      contentType: "image/jpeg",
+      ...overrides,
+    };
+  }
+
+  function idFactory() {
+    let next = 0;
+    return () => `item-${++next}`;
+  }
+
+  it("aceita até 10 arquivos e mantém os primeiros, na ordem da escolha", () => {
+    const makeId = idFactory();
+    const selecao = Array.from({ length: 12 }, (_, index) => file(`foto-${index + 1}.jpg`));
+
+    const { items, limitExceeded } = addSelectedFiles([], selecao, makeId);
+
+    expect(MAX_UPLOAD_ITEMS).toBe(10);
+    expect(limitExceeded).toBe(true);
+    expect(items).toHaveLength(10);
+    expect(items.map((item) => item.name)).toEqual(
+      selecao.slice(0, 10).map((selected) => selected.fileName),
+    );
+    expect(remainingUploadSlots(items)).toBe(0);
+  });
+
+  it("conta o limite sobre o envio inteiro ao acrescentar arquivos", () => {
+    const makeId = idFactory();
+    const primeira = addSelectedFiles(
+      [],
+      Array.from({ length: 8 }, (_, index) => file(`a-${index}.jpg`)),
+      makeId,
+    );
+    expect(primeira.limitExceeded).toBe(false);
+    expect(remainingUploadSlots(primeira.items)).toBe(2);
+
+    const segunda = addSelectedFiles(
+      primeira.items,
+      [file("b-1.jpg"), file("b-2.jpg"), file("b-3.jpg")],
+      makeId,
+    );
+    expect(segunda.limitExceeded).toBe(true);
+    expect(segunda.items.map((item) => item.name).slice(-2)).toEqual(["b-1.jpg", "b-2.jpg"]);
+
+    const semUm = removeUploadItem(segunda.items, segunda.items[0].id);
+    expect(semUm).toHaveLength(9);
+    expect(remainingUploadSlots(semUm)).toBe(1);
+  });
+
+  it("recusa pela política o tipo fora da finalidade e o tamanho acima do limite", () => {
+    const zip = createUploadItem(file("pacote.zip", { contentType: "application/zip" }), "1");
+    const grande = createUploadItem(file("foto.jpg", { sizeBytes: 11 * MB }), "2");
+    const pdf = createUploadItem(
+      file("contrato.pdf", { contentType: "application/pdf", sizeBytes: 20 * MB }),
+      "3",
+    );
+    const semTamanho = createUploadItem(file("foto2.jpg", { sizeBytes: null }), "4");
+
+    expect(validateUploadItem(zip, policy)).toEqual({ kind: "type" });
+    expect(validateUploadItem(grande, policy)).toEqual({
+      kind: "size",
+      sizeBytes: 11 * MB,
+      maxSizeBytes: 10 * MB,
+    });
+    expect(validateUploadItem(pdf, policy)).toBeNull();
+    // Tamanho desconhecido segue para o servidor, que confere de novo.
+    expect(validateUploadItem(semTamanho, policy)).toBeNull();
+
+    expect(
+      rejectedUploadItems([zip, grande, pdf], policy, "general").map(({ item }) => item.id),
+    ).toEqual(["1", "2"]);
+  });
+
+  it("confere o nome: obrigatório, até 255 caracteres e sem caractere de controle", () => {
+    expect(isValidUploadName("Contrato de locação")).toBe(true);
+    expect(isValidUploadName("   ")).toBe(false);
+    expect(isValidUploadName("a".repeat(255))).toBe(true);
+    expect(isValidUploadName("a".repeat(256))).toBe(false);
+    expect(isValidUploadName("linha\nquebrada")).toBe(false);
+
+    const items = [
+      createUploadItem(file("ok.jpg"), "1"),
+      { ...createUploadItem(file("x.jpg"), "2"), name: "" },
+    ];
+    expect(invalidNameItems(items).map((item) => item.id)).toEqual(["2"]);
+  });
+
+  it("mostra o andamento em porcentagem inteira e bytes", () => {
+    const item = { ...createUploadItem(file("foto.jpg", { sizeBytes: 3000 }), "1"), sentBytes: 1000 };
+    expect(uploadItemProgress(item)).toEqual({ percent: 33, sentBytes: 1000, totalBytes: 3000 });
+
+    const semTotal = createUploadItem(file("foto.jpg", { sizeBytes: null }), "2");
+    expect(uploadItemProgress(semTotal)).toEqual({ percent: 0, sentBytes: 0, totalBytes: null });
+  });
+
+  async function runSend(items, send) {
+    let state = items;
+    await sendUploadItems(items, {
+      send,
+      onUpdate: (itemId, patch) => {
+        state = applyUploadItemUpdate(state, itemId, patch);
+      },
+    });
+    return state;
+  }
+
+  it("envia um por vez, na ordem, e a falha de um não interrompe os seguintes", async () => {
+    const items = ["a.jpg", "b.jpg", "c.jpg"].map((name, index) =>
+      createUploadItem(file(name), `item-${index + 1}`),
+    );
+    const order = [];
+    const send = jest.fn(async (item, { onProgress }) => {
+      order.push(item.id);
+      onProgress({ sentBytes: MB / 2, totalBytes: MB });
+      if (item.id === "item-2") {
+        throw Object.assign(new Error("falha"), {
+          code: "NETWORK_ERROR",
+          pendingUpload: { fileId: "f-2", uploadUrl: "https://s3/x" },
+        });
+      }
+      return { fileId: `f-${item.id}`, status: "quarantined" };
+    });
+
+    const state = await runSend(items, send);
+
+    expect(order).toEqual(["item-1", "item-2", "item-3"]);
+    expect(state.map((item) => item.status)).toEqual([
+      UPLOAD_ITEM_STATUS.QUARANTINED,
+      UPLOAD_ITEM_STATUS.FAILED,
+      UPLOAD_ITEM_STATUS.QUARANTINED,
+    ]);
+    expect(state[1].pendingUpload).toEqual({ fileId: "f-2", uploadUrl: "https://s3/x" });
+    expect(state[1].sentBytes).toBe(MB / 2);
+    expect(summarizeUploadItems(state)).toEqual({ total: 3, sent: 2, failed: 1, pending: 0 });
+
+    // "Tentar de novo" manda só o que falhou e reaproveita o registro dele (FR-009).
+    send.mockClear();
+    send.mockResolvedValueOnce({ fileId: "f-2", status: "quarantined" });
+    const retried = await runSend(state, send);
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0].id).toBe("item-2");
+    expect(send.mock.calls[0][1].pendingUpload).toEqual({
+      fileId: "f-2",
+      uploadUrl: "https://s3/x",
+    });
+    expect(summarizeUploadItems(retried)).toEqual({ total: 3, sent: 3, failed: 0, pending: 0 });
+  });
+
+  it("para o envio quando a sessão termina ou falta permissão", async () => {
+    const items = ["a.jpg", "b.jpg"].map((name, index) =>
+      createUploadItem(file(name), `item-${index + 1}`),
+    );
+    const send = jest.fn(async () => {
+      throw Object.assign(new Error("sessão"), { code: "SESSION_ENDED" });
+    });
+
+    const state = await runSend(items, send);
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(state.map((item) => item.status)).toEqual([
+      UPLOAD_ITEM_STATUS.FAILED,
+      UPLOAD_ITEM_STATUS.PENDING,
+    ]);
+  });
+
+  it("não começa o próximo item depois do cancelamento", async () => {
+    const items = ["a.jpg", "b.jpg"].map((name, index) =>
+      createUploadItem(file(name), `item-${index + 1}`),
+    );
+    let canceled = false;
+    const send = jest.fn(async () => {
+      canceled = true;
+      return { fileId: "f-1", status: "quarantined" };
+    });
+
+    let state = items;
+    await sendUploadItems(items, {
+      send,
+      onUpdate: (itemId, patch) => {
+        state = applyUploadItemUpdate(state, itemId, patch);
+      },
+      shouldContinue: () => !canceled,
+    });
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(state[1].status).toBe(UPLOAD_ITEM_STATUS.PENDING);
+  });
+});

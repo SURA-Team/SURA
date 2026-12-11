@@ -2,6 +2,8 @@ import { selectServiceImplementation } from "../service-mode";
 import * as apiImplementation from "./files-service.api";
 import * as mockImplementation from "./files-service.mock";
 import { readLocalFileSize } from "./local-file";
+import { localFileReadError } from "./local-file-error";
+import { IMAGES_ONLY_POLICY } from "./upload-policy";
 
 // Fachada pública do Serviço de Arquivos. As telas importam sempre este módulo;
 // a escolha entre API real e mock acontece aqui.
@@ -31,17 +33,26 @@ export async function getFileUploaderOptions(context) {
 // Folga antes do fim da validade da URL de escrita: o envio do binário precisa
 // começar e terminar antes dela.
 const UPLOAD_URL_SAFETY_MS = 60 * 1000;
+// Falhas em que a URL de escrita continua valendo: a nova tentativa reaproveita o
+// registro (FR-009).
 const REUSABLE_UPLOAD_ERRORS = new Set([
   "NETWORK_ERROR",
   "REQUEST_TIMEOUT",
   "FILE_READ_FAILED",
+  "UPLOAD_CANCELED",
+]);
+// Falhas da confirmação em que o conteúdo já está no armazenamento: a nova
+// tentativa só confirma de novo.
+const RETRYABLE_COMPLETION_ERRORS = new Set([
+  "NETWORK_ERROR",
+  "REQUEST_TIMEOUT",
+  "SERVICE_UNAVAILABLE",
 ]);
 
 /**
  * O registro criado numa tentativa anterior pode ser reaproveitado na seguinte
  * enquanto a URL de escrita valer. Assim a repetição depois de uma falha só no
- * envio do binário não deixa outro registro órfão em verificação (pendência da
- * especificação de UX/UI de Arquivos, seção 5.4).
+ * envio do binário não deixa outro registro órfão em verificação (FR-009).
  */
 function canReuseUpload(pendingUpload) {
   const expiresAt = Date.parse(pendingUpload?.uploadUrlExpiresAt ?? "");
@@ -52,77 +63,134 @@ function canReuseUpload(pendingUpload) {
   );
 }
 
+// Política guardada na sessão do aplicativo (pesquisa R4). A reserva não é
+// guardada: a próxima abertura do envio pergunta de novo.
+let cachedUploadPolicy = null;
+
 /**
- * Envio em duas etapas do ADR-015: cria o registro e, com a URL assinada
- * devolvida, envia o binário direto ao armazenamento. O arquivo volta em
+ * Política de envio do ambiente (`getFileUploadPolicy`). Sem resposta, só
+ * imagens, que todo ambiente aceita; o servidor confere de novo (pesquisa R4).
+ */
+export async function getFileUploadPolicy(context) {
+  if (cachedUploadPolicy) return cachedUploadPolicy;
+  try {
+    cachedUploadPolicy = await implementation().getFileUploadPolicy(context);
+    return cachedUploadPolicy;
+  } catch (error) {
+    if (error?.code === "SESSION_ENDED") throw error;
+    return IMAGES_ONLY_POLICY;
+  }
+}
+
+/** Esquece a política guardada, como ao sair da sessão. Usado também pelos testes. */
+export function resetUploadPolicyCache() {
+  cachedUploadPolicy = null;
+}
+
+export async function completeFileUpload(fileId, context) {
+  return implementation().completeFileUpload(fileId, context);
+}
+
+export async function renewFileUploadUrl(fileId, context) {
+  return implementation().renewFileUploadUrl(fileId, context);
+}
+
+export async function listFileUploaders(params, context) {
+  return implementation().listFileUploaders(params, context);
+}
+
+export async function getFileReadUrls(fileIds, context) {
+  return implementation().getFileReadUrls(fileIds, context);
+}
+
+/**
+ * Envio de um arquivo em três chamadas (ADR-015; SPEC-001, R1): cria o registro,
+ * envia o binário pela URL assinada, com o andamento em bytes (FR-008), e
+ * confirma o envio, quando a verificação começa no servidor. O arquivo volta em
  * verificação (`quarantined`); só o servidor o libera (ADR-023).
  *
  * @param {{ uri: string, name?: string, contentType: string, sizeBytes?: number | null,
- *   purpose?: "general" | "profilePhoto" }} file `purpose` padrão `general`;
- *   a foto de perfil usa `profilePhoto` e fica fora da busca (contrato). Na
- *   API, `sizeBytes` é sempre o tamanho do conteúdo lido; no mock, sem
- *   `sizeBytes`, o tamanho é lido do próprio arquivo.
+ *   purpose?: string }} file `purpose` padrão `general`, a biblioteca. Na API,
+ *   `sizeBytes` é sempre o tamanho lido do próprio arquivo; no mock, sem
+ *   `sizeBytes`, o tamanho é lido do arquivo.
  * @param {object} context
- * @param {{ pendingUpload?: object }} [options] registro de uma tentativa que
- *   falhou no envio do binário (`error.pendingUpload`), para ser reaproveitado.
+ * @param {{ pendingUpload?: object,
+ *   onProgress?: (progress: { sentBytes: number, totalBytes: number }) => void,
+ *   signal?: AbortSignal }} [options] `pendingUpload` é o registro de uma
+ *   tentativa que falhou (`error.pendingUpload`), reaproveitado na nova.
  * @returns {Promise<{ fileId: string, status: string }>}
- * @throws a falha de rede ou de leitura no envio do binário leva
- *   `pendingUpload`, o registro criado.
+ * @throws a falha que permite nova tentativa leva `pendingUpload`.
  */
 export async function sendFile(
   { uri, name, contentType, sizeBytes, purpose },
   context,
-  { pendingUpload } = {},
+  { pendingUpload, onProgress, signal } = {},
 ) {
-  // A leitura vem antes do `createFile`: `sizeBytes` é o tamanho do conteúdo
-  // lido, e uma leitura que falha não cria o registro nem chama o envio
-  // (TASK-ARQ-007). No mock, vale o tamanho informado pelo seletor.
-  let content;
-  let resolvedSize;
-  try {
-    ({ content, sizeBytes: resolvedSize } = await implementation().readFileContent(
-      { uri, sizeBytes },
-      context,
-    ));
-  } catch (error) {
-    // O registro de uma tentativa anterior continua reaproveitável.
-    if (canReuseUpload(pendingUpload)) error.pendingUpload = pendingUpload;
+  const service = implementation();
+  const reusable = canReuseUpload(pendingUpload) ? pendingUpload : null;
+
+  // O conteúdo já chegou numa tentativa anterior: falta só a confirmação.
+  if (pendingUpload?.contentSent) {
+    return confirmUpload(service, pendingUpload, context);
+  }
+
+  // O tamanho vem antes do `createFile`: é o tamanho do próprio arquivo, e uma
+  // leitura que falha não cria o registro (TASK-ARQ-007).
+  const resolvedSize = await service.readFileSize({ uri, sizeBytes }, context);
+  if (!Number.isFinite(resolvedSize) || resolvedSize <= 0) {
+    const error = localFileReadError();
+    if (reusable) error.pendingUpload = reusable;
     throw error;
   }
 
-  const created = canReuseUpload(pendingUpload)
-    ? pendingUpload
-    : await implementation().createFile(
-        { name, contentType, sizeBytes: resolvedSize, purpose },
-        context,
-      );
+  const created =
+    reusable ??
+    (await service.createFile({ name, contentType, sizeBytes: resolvedSize, purpose }, context));
 
   try {
-    await implementation().uploadFileContent({
+    await service.sendFileContent({
       uploadUrl: created.uploadUrl,
       uri,
-      content,
       contentType,
+      sizeBytes: resolvedSize,
+      onProgress,
+      signal,
     });
   } catch (error) {
-    // Só a falha de rede ou de leitura do arquivo deixa a URL reaproveitável.
-    // Uma recusa do armazenamento (como 403 da URL vencida) pede um registro
-    // novo.
+    // Só a falha de rede, de leitura ou o cancelamento deixam a URL
+    // reaproveitável. Uma recusa do armazenamento (como 403 da URL vencida) pede
+    // um registro novo.
     if (REUSABLE_UPLOAD_ERRORS.has(error?.code)) error.pendingUpload = created;
     throw error;
   }
 
-  return { fileId: created.fileId, status: created.status };
+  return confirmUpload(service, created, context);
+}
+
+async function confirmUpload(service, upload, context) {
+  try {
+    const file = await service.completeFileUpload(upload.fileId, context);
+    return { fileId: upload.fileId, status: file?.status ?? upload.status };
+  } catch (error) {
+    if (RETRYABLE_COMPLETION_ERRORS.has(error?.code)) {
+      error.pendingUpload = { ...upload, contentSent: true };
+    } else if (error?.code === "FILE_CONTENT_NOT_RECEIVED" && canReuseUpload(upload)) {
+      // O armazenamento não guardou o conteúdo: a nova tentativa o envia de novo.
+      error.pendingUpload = { ...upload, contentSent: false };
+    }
+    throw error;
+  }
 }
 
 export { readLocalFileSize };
 
 /**
  * Envia uma imagem e devolve `{ fileId }`, para ser informado à entidade que a
- * usa (por exemplo, `photoFileId` da propriedade).
+ * usa: `propertyPhoto` para a foto da propriedade (D1) e `profilePhoto` para a
+ * foto de perfil.
  */
-export async function uploadImage({ uri, name, contentType, sizeBytes }) {
-  return implementation().uploadImage({ uri, name, contentType, sizeBytes });
+export async function uploadImage({ uri, name, contentType, sizeBytes, purpose }) {
+  return implementation().uploadImage({ uri, name, contentType, sizeBytes, purpose });
 }
 
 export {
@@ -142,3 +210,10 @@ export {
   FILE_MAX_SIZE_BYTES,
   isAcceptedImageContentType,
 } from "./file-rules";
+
+export {
+  FILE_PURPOSES,
+  IMAGES_ONLY_POLICY,
+  limitFor,
+  typesForPurpose,
+} from "./upload-policy";

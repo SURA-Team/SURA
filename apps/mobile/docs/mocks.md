@@ -572,17 +572,23 @@ Permissões por papel, só no mock (o contrato ainda não tem matriz):
 | --- | --- | --- |
 | Erro de carregamento da lista | Buscar `falha` | HTTP 503 |
 | Período inválido | `uploadedFrom` igual ou posterior a `uploadedTo` | HTTP 400 `VALIDATION_ERROR` |
-| Liberação | Enviar uma imagem qualquer | `quarantined` e, depois de 20 vezes a latência (5 s no padrão), `released`; o arquivo passa a aparecer na busca |
+| Liberação | Enviar uma imagem qualquer | `quarantined` e, depois de 20 vezes a latência (5 s no padrão) contadas da confirmação (`completeFileUpload`), `released`; o arquivo passa a aparecer na busca. Sem a confirmação, ele fica em verificação |
+| Andamento do envio | Enviar um arquivo qualquer | `onProgress` em 4 passos até o tamanho total |
 | Recusa na verificação | Nome do arquivo com `recusad` | `removed` depois do mesmo intervalo |
-| Falha no envio do conteúdo | Nome do arquivo com `falha-envio` | `NETWORK_ERROR` no envio do binário; o registro criado fica órfão |
-| Tipo ou tamanho recusado | Escolher um arquivo que não seja JPEG, PNG, WebP ou HEIC, ou acima de 10 MB | O app recusa antes de enviar; o mock também responde `VALIDATION_ERROR` em `contentType` ou `sizeBytes` |
+| Falha no envio do conteúdo | Nome do arquivo com `falha-envio` | `NETWORK_ERROR` depois da metade do andamento; a nova tentativa reaproveita o registro |
+| Tipo ou tamanho recusado | Escolher um tipo fora da política da finalidade (`MOCK_UPLOAD_POLICY`), ou acima do limite do tipo | O app recusa antes de enviar; o mock também responde `VALIDATION_ERROR` em `contentType` ou `sizeBytes` |
 | Acesso expirado | Abrir "Teste – acesso que expira em 30 s" | O acesso de leitura vale 30 s, em vez dos 15 minutos do ADR-015 |
 | Falha ao carregar a pré-visualização | Abrir "Teste – falha ao carregar" | HTTP 503 em `getFilePreviewUrl` |
 | Em verificação | Abrir `/files/file-em-verificacao` | `getFilePreviewUrl` responde 409 `FILE_IN_QUARANTINE` |
 | Arquivo indisponível | Abrir `/files/file-removido` ou um identificador inexistente | HTTP 404 `FILE_NOT_FOUND` |
 
-A busca devolve só arquivos `released`: removidos e fotos de perfil nunca
-aparecem, como no contrato, e os em verificação também ficam de fora enquanto a
+A política do mock (`MOCK_UPLOAD_POLICY`) aceita imagens em todas as
+finalidades, documentos na biblioteca (`general`) e no Chat, e áudio só no
+Chat. O anexo do Chat exige `files.chatAttachments.create`, que nenhuma conta do
+mock tem por enquanto; as demais finalidades, `files.files.create`.
+
+A busca devolve só arquivos `released` da biblioteca (`purpose: general`):
+removidos, fotos de perfil e de propriedade e anexos do Chat nunca aparecem, como no contrato, e os em verificação também ficam de fora enquanto a
 pendência da TASK-ARQ-004 não for decidida. O nome do responsável pelo envio sai
 de `MOCK_FILE_UPLOADERS`; no contrato ele pertence ao Serviço de Usuários.
 
@@ -714,7 +720,7 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `createProperty(input, { roles })`
 - `updateProperty(id, input, { etag, roles })`
 - `inactivateProperty(id, { etag, roles })`
-- `uploadImage({ uri, name, contentType, sizeBytes })`
+- `uploadImage({ uri, name, contentType, sizeBytes, purpose })`
 - `getUserPermissions({ roles })`
 - `getUserGrants({ roles })`
 - `listSectors({ page, pageSize, search, filters, sortOrder })`
@@ -723,7 +729,12 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `searchFiles(params, { roles })`
 - `getFile(fileId, { roles })`
 - `getFilePreviewUrl(fileId, { roles })`
-- `sendFile({ uri, name, contentType, sizeBytes, purpose }, { roles, userId }, { pendingUpload })`
+- `sendFile({ uri, name, contentType, sizeBytes, purpose }, { roles, userId }, { pendingUpload, onProgress, signal })`
+- `getFileUploadPolicy()`
+- `completeFileUpload(fileId, { roles, userId })`
+- `renewFileUploadUrl(fileId, { roles, userId })`
+- `listFileUploaders({ page, pageSize }, { roles })`
+- `getFileReadUrls(fileIds, { roles })`
 - `getFileUploaderOptions({ roles })`
 - `getPropertyTypeSectors(type)`
 - `replacePropertyTypeSectors(type, { sectorIds }, { etag, roles })`

@@ -3,6 +3,7 @@
 const {
   cancelPhotoUploads,
   isLatestPhotoUpload,
+  propertyPhotoUploadRequest,
   startPhotoUpload,
 } = require("../photo-upload-sequence");
 
@@ -29,5 +30,28 @@ describe("sequência dos envios de foto", () => {
     cancelPhotoUploads();
 
     expect(isLatestPhotoUpload(upload)).toBe(false);
+  });
+});
+
+describe("pedido de envio da foto da propriedade (SPEC-001, D1)", () => {
+  it("envia com a finalidade propertyPhoto", () => {
+    expect(
+      propertyPhotoUploadRequest({
+        uri: "file:///fachada.jpg",
+        fileName: "fachada.jpg",
+        mimeType: "image/jpeg",
+        fileSize: 2048,
+      }),
+    ).toEqual({
+      uri: "file:///fachada.jpg",
+      name: "fachada.jpg",
+      contentType: "image/jpeg",
+      sizeBytes: 2048,
+      purpose: "propertyPhoto",
+    });
+  });
+
+  it("sem nome informado pela galeria, o nome fica ausente", () => {
+    expect(propertyPhotoUploadRequest({ uri: "file:///x", fileName: null }).name).toBeUndefined();
   });
 });

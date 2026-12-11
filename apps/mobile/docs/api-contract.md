@@ -501,16 +501,27 @@ Todas as chamadas são autenticadas.
 | `searchFiles` | `GET /files` (`searchFiles`) | Lista e busca. O app envia `page`, `pageSize` (10 na lista e 1 na contagem do painel de filtros), `search`, `contentType`, `uploadedById`, `uploadedFrom`, `uploadedTo`, `sortBy` e `sortOrder`. A lista abre em `uploadedAt` decrescente (TASK-ARQ-008) |
 | `getFile` | `GET /files/{fileId}` (`getFile`) | Detalhe da pré-visualização e acompanhamento da verificação |
 | `getFilePreviewUrl` | `GET /files/{fileId}/preview-url` (`getFilePreviewUrl`) | Acesso de leitura da pré-visualização |
-| `sendFile` | `POST /files` (`createFile`) e envio do binário à `uploadUrl` | Envio em duas etapas do ADR-015 |
+| `sendFile` | `POST /files` (`createFile`), envio do binário à `uploadUrl` e `POST /files/{fileId}/upload-completion` (`completeFileUpload`) | Envio em três chamadas da SPEC-001: a verificação só começa com a confirmação |
+| `getFileUploadPolicy` | `GET /files/upload-policy` (`getFileUploadPolicy`) | Tipos e limites aceitos em cada finalidade, guardados durante a sessão |
+| `completeFileUpload` | `POST /files/{fileId}/upload-completion` (`completeFileUpload`) | Confirmação do envio, também usada por `uploadImage` |
+| `renewFileUploadUrl` | `POST /files/{fileId}/upload-url` (`renewFileUploadUrl`) | Nova URL de escrita para o mesmo registro, numa nova tentativa |
+| `listFileUploaders` | `GET /files/uploaders` (`listFileUploaders`) | Quem enviou, para o filtro "Responsável pelo envio" |
+| `getFileReadUrls` | `POST /files/read-urls` (`getFileReadUrls`) | URLs de leitura em lote, só dos arquivos liberados |
 
 Comportamento do app:
 
 - **Envio.** `sendFile` cria o registro com `name`, `contentType`, `sizeBytes` e,
-  se informado, `purpose`, e envia o binário direto ao armazenamento com `PUT` e
-  o `Content-Type` declarado, sem o access token. O contrato ainda não define o
-  método nem os cabeçalhos do envio; se mudarem, só `uploadFileContent`, em
-  `files-service.api.js`, muda. O app confere tipo e tamanho antes de enviar, e o
-  servidor confere de novo.
+  se informado, `purpose`; envia o binário direto ao armazenamento com `PUT` e o
+  `Content-Type` declarado, sem o access token; e confirma o envio com
+  `completeFileUpload`, que dá início à verificação (SPEC-001). O binário vai
+  por `services/files/upload-binary.js` (o `File.createUploadTask` do
+  `expo-file-system`, direto do disco) ou, na web, por `upload-binary.web.js`
+  (`XMLHttpRequest`), com o andamento em bytes em `onProgress` e o cancelamento
+  por `signal`. Um envio parado por 60 s sem andamento vira `REQUEST_TIMEOUT`.
+  Numa falha, o erro leva `pendingUpload`: a nova tentativa reaproveita o
+  registro enquanto a URL vale e, se o conteúdo já chegou, só confirma. O app
+  confere tipo e tamanho pela política de envio (`getFileUploadPolicy`; sem
+  resposta, só imagens) antes de enviar, e o servidor confere de novo.
 - **Verificação.** Depois do envio, a tela consulta `getFile` a cada 5 s
   enquanto a situação for `quarantined`, até o prazo de 15 minutos do ADR-023
   mais uma margem. Nada é mostrado como liberado antes de `released`. A
@@ -679,5 +690,6 @@ código ainda precisa mudar.
 | 2026-10-19 | Conferência com o contrato de Estrutura Organizacional aprovado em 2026-10-18: `PUT /properties/{id}` como substituição completa, bloqueio da inativação com `pendingInvitationsCount` e 503 `SERVICE_UNAVAILABLE` (TASK-ORG-012) | Compatível: o app já enviava o corpo completo; o mock passou a dar a cada propriedade os setores do seu tipo |
 | 2026-10-20 | Setores pela API do contrato, com `presence` em lista, relatório como arquivo baixado com `Authorization`, setores do tipo com `If-Match` e catálogo em `/job-titles` (TASK-ORG-006) | Incompatível com o mock anterior: `presence` deixa de ser texto único e o relatório deixa de vir em JSON |
 | 2026-10-20 | Consumo do contrato de Arquivos: busca, detalhe, acesso de leitura e envio em duas etapas (TASK-ARQ-005) | Sem impacto nas operações existentes |
+| 2026-12-11 | Envio em três chamadas com `completeFileUpload`, política de envio, documentos e áudio, renovação da URL de escrita, quem enviou e URLs de leitura em lote (SPEC-001) | Incompatível com o files-api anterior à SPEC-001: o arquivo enviado sem a confirmação não é verificado |
 | 2026-10-21 | Cadastro, consulta, edição e inativação de setor com `If-Match`, lista de cargos do setor (leitura no detalhe; alteração só no serviço), e cadastro, consulta, edição e inativação de cargo (TASK-ORG-013) | Compatível: operações novas |
 | 2026-10-22 | Menu Vínculos: `updateJobTitleParent`, `getRole`, `listPermissions` e `replaceRolePermissions`, telas dos setores do tipo e dos cargos do setor, e permissões `structures.propertyTypeSectors.update` e `structures.sectorJobTitles.update` (TASK-ORG-018) | Incompatível com o mock anterior: os nomes `structures.propertyTypes.sectors.update` e `structures.sectors.jobTitles.update` deixam de existir |
