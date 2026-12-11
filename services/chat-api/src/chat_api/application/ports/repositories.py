@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Protocol
 
+from chat_api.application.ports.realtime import RealtimeNotifier
 from chat_api.domain.conversation import (
     Conversation,
     ConversationShape,
@@ -20,7 +21,9 @@ from chat_api.domain.conversation import (
 )
 from chat_api.domain.history import HistoryEntry
 from chat_api.domain.member import MemberState
+from chat_api.domain.message import Message
 from chat_api.domain.participation import LeftReason, Participation
+from chat_api.domain.realtime import IssuedTicket, TicketGrant
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,12 +146,94 @@ class HistoryRepository(Protocol):
 
 
 @dataclass(frozen=True, slots=True)
+class MessagePage:
+    """Mensagens em ordem crescente de `seq` e se ha mais alem delas."""
+
+    items: tuple[Message, ...]
+    has_more: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ConversationMessageFacts:
+    """Ultima mensagem visivel e indicacao de nao lida de uma conversa (pesquisa R9)."""
+
+    last_message: Message | None
+    has_unread: bool
+
+
+class MessageRepository(Protocol):
+    """Mensagens (`messages`) e o ultimo `seq` visto (`last_read_seq`) - SPEC-024."""
+
+    def find_by_client_id(self, author_user_id: str, client_message_id: str) -> Message | None:
+        ...
+
+    def append(
+        self,
+        conversation_id: str,
+        author_user_id: str,
+        client_message_id: str,
+        body: str,
+    ) -> tuple[Message, bool]:
+        """Grava a mensagem com o proximo `seq` da conversa e a data e hora do servidor.
+
+        Trava a conversa, atualiza `last_seq`, `last_message_at` e `last_activity_at` na
+        mesma transacao. Se o mesmo autor ja gravou o mesmo `clientMessageId`, inclusive
+        numa transacao concorrente, nada e gravado: devolve a mensagem existente e False.
+        """
+        ...
+
+    def get(self, message_id: str) -> Message | None: ...
+
+    def list_page(
+        self,
+        conversation_id: str,
+        *,
+        since: datetime,
+        after_seq: int | None,
+        limit: int,
+    ) -> MessagePage:
+        """Mais recentes, ou as primeiras depois de `after_seq`, gravadas desde `since`."""
+        ...
+
+    def facts_for(
+        self, user_id: str, periods: Sequence[tuple[str, datetime, int]]
+    ) -> dict[str, ConversationMessageFacts]:
+        """Por conversa `(id, joined_at, last_read_seq)` do periodo vigente de `user_id`."""
+        ...
+
+    def advance_read(self, conversation_id: str, user_id: str, last_read_seq: int) -> None:
+        """Avanca o `last_read_seq` do periodo vigente, so para cima e ate o `last_seq`."""
+        ...
+
+
+class RealtimeRepository(Protocol):
+    """Tickets da conexao em tempo real (`realtime_tickets`) e destinatarios - SPEC-024."""
+
+    def save_ticket(self, ticket: IssuedTicket, user_id: str, session_id: str) -> None: ...
+
+    def use_ticket(self, ticket_hash: str) -> TicketGrant | None:
+        """Usa o ticket de forma atomica: so uma vez e dentro da validade."""
+        ...
+
+    def current_participants_among(
+        self, conversation_id: str, user_ids: Sequence[str]
+    ) -> set[str]:
+        """Quem, entre `user_ids`, tem periodo vigente na conversa."""
+        ...
+
+    def delete_expired_tickets(self) -> int: ...
+
+
+@dataclass(frozen=True, slots=True)
 class Repositories:
     """Os repositorios de uma transacao."""
 
     members: MemberRepository
     conversations: ConversationRepository
     history: HistoryRepository
+    messages: MessageRepository
+    realtime: RealtimeRepository
+    notifier: RealtimeNotifier
 
 
 class UnitOfWork(Protocol):

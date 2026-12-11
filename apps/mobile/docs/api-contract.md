@@ -535,9 +535,9 @@ Comportamento do app:
 
 ## Chat
 
-`src/services/chat/chat-service.js` consome as 12 operações públicas do
+`src/services/chat/chat-service.js` consome as 16 operações públicas do
 [Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml)
-(SPEC-022) pela API real ou pelo mock. Todas as chamadas são autenticadas. A
+(SPEC-022 e SPEC-024) pela API real ou pelo mock. Todas as chamadas são autenticadas. A
 operação interna `syncChatMember` é do Serviço de Usuários e não existe no app.
 
 | Função | Operação |
@@ -554,6 +554,10 @@ operação interna `syncChatMember` é do Serviço de Usuários e não existe no
 | `leaveConversation` | `POST /chat/conversations/{conversationId}/leave`, com corpo só quando há `newOwnerId` |
 | `listConversationHistory` | `GET /chat/conversations/{conversationId}/history`, com `cursor` e `limit` |
 | `searchChatDirectory` | `GET /chat/directory`, com `search` (sem espaços nas pontas; vazio não vai), `page` e `pageSize` |
+| `sendMessage` | `POST /chat/conversations/{conversationId}/messages`, com `clientMessageId` (UUID do `expo-crypto`) e `body` como foi escrito |
+| `listConversationMessages` | `GET /chat/conversations/{conversationId}/messages`, com `afterSeq` e `limit` (padrão 50) |
+| `markConversationRead` | `POST /chat/conversations/{conversationId}/read`, com `lastReadSeq` |
+| `createRealtimeTicket` | `POST /chat/realtime/tickets` |
 
 As operações sem corpo de resposta (HTTP 204) devolvem `null`. Os erros chegam
 como `ApiRequestError`, com o `code` do contrato (`CONVERSATION_*`, listados em
@@ -569,7 +573,9 @@ Quem usa cada operação:
 | Lista de conversas | `listConversations` |
 | Nova conversa | `searchChatDirectory` (sem `search`, as sugestões) e `openDirectConversation` |
 | Criar grupo ou canal | `searchChatDirectory`, `createGroup` e `createChannel` |
-| Conversa | `getConversation` e, no grupo e no canal manual, `listConversationHistory` (só a primeira página, para os avisos de criação, de quem foi adicionado e de quem saiu) |
+| Lista de conversas, pela conexão em tempo real | `getConversation`, para a conversa que recebe mensagem e ainda não está na lista; `listConversations` de novo quando a conexão volta |
+| Conversa | `getConversation` e, no grupo e no canal manual, `listConversationHistory` (só a primeira página, para os avisos de criação, de quem foi adicionado e de quem saiu); `listConversationMessages`, `sendMessage` e `markConversationRead` |
+| Layout do Chat | `createRealtimeTicket`, a cada abertura da conexão em tempo real |
 | Detalhe do grupo ou canal | `getConversation`, `listConversationParticipants`, `removeConversationParticipant`, `updateConversationParticipant` e `leaveConversation` |
 | Adicionar participantes | `getConversation`, `listConversationParticipants` (quem já participa aparece apagado), `searchChatDirectory` e `addConversationParticipants` (sem `canPublish`: no canal manual, quem entra só lê até ser liberado no detalhe) |
 | Escolher o novo dono | `getConversation`, `listConversationParticipants` e `leaveConversation` com `newOwnerId` |
@@ -587,8 +593,31 @@ Como as respostas viram tela:
 - Erro de rede ou tempo esgotado (`status` 0) bloqueia a criação e a ação até
   "Tentar novamente".
 
-O código não diverge do contrato nas operações do Chat. O envio de mensagens e
-o contrato WebSocket são da SPEC-024 e ainda não existem no app.
+- No envio, o 404 `CONVERSATION_NOT_FOUND` troca o campo de escrever pelo
+  aviso de que a pessoa não participa mais; o 403 `FORBIDDEN` e o 409
+  `CONVERSATION_ACTION_NOT_ALLOWED`, pelo aviso de que não pode escrever, e a
+  conversa é buscada de novo. Nos três, a mensagem fica como não enviada, sem
+  "Tentar de novo". O 400 e o 409 `MESSAGE_CLIENT_ID_CONFLICT` também não
+  oferecem "Tentar de novo"; as demais falhas, sim, com o mesmo
+  `clientMessageId`. O 401 passa pela renovação do cliente HTTP e repete o
+  envio uma vez, com o mesmo `clientMessageId`.
+- O app valida antes do envio só para responder rápido: o texto só de espaços
+  e o limite de 4.000 caracteres, contados por ponto de código
+  (`Array.from(texto).length`). A regra vale no servidor.
+
+#### Conexão em tempo real
+
+O app segue o
+[Contrato WebSocket de Chat](../../../docs/04-contratos/websocket/chat.asyncapi.yaml):
+abre o `url` devolvido por `createRealtimeTicket` (o ticket vai na query e vale
+uma abertura), recebe `message.created` e `connection.closing` e manda
+`{ "action": "ping" }` a cada 5 minutos; o `pong` é ignorado. A entrega é de no
+máximo uma vez: o app guarda até onde cada conversa está completa e, quando
+falta um `seq`, busca o intervalo com `listConversationMessages` e `afterSeq`.
+O evento repetido não duplica a mensagem (pelo `id`), e o evento da própria
+mensagem confirma a pendente pelo `clientMessageId`.
+
+O código não diverge do contrato nas operações do Chat.
 
 ## Sessão e refresh
 
