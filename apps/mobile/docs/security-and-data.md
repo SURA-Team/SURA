@@ -17,7 +17,9 @@ O app pode processar:
 - e-mail, assunto e mensagem em um futuro chamado de suporte;
 - uma futura imagem anexada ao chamado;
 - nome, telefone e e-mail do responsável e o contato de cada propriedade;
-- a foto da propriedade, enviada ao Serviço de Arquivos (ADR-015).
+- a foto da propriedade, enviada ao Serviço de Arquivos (ADR-015);
+- as conversas e as mensagens do Chat (SPEC-022 e SPEC-024), só em memória,
+  inclusive as mensagens ainda não enviadas (DEC-017 q4).
 
 A `photoUrl` de uma propriedade é temporária (ADR-015): o app a usa direto na
 imagem e não a guarda. O envio do binário vai para a URL assinada devolvida
@@ -123,7 +125,11 @@ Na restauração, o app não decide se a sessão vale: sem refresh token, não h
 que retomar; com ele, a abertura entra no fluxo de desbloqueio e a validade fica
 com o servidor. Ainda não são aplicadas diretamente as durações `expiresIn`,
 `refreshExpiresIn`, `sessionInactivityTimeout` ou `sessionAbsoluteTimeout`
-(estes dois só estimam a sessão local, em `session-activity.js`).
+(estes dois só estimam a sessão local, em `session-activity.js`). O
+`sessionInactivityTimeout` também é a janela de interação da conexão em tempo
+real do Chat: sem toque do colaborador dentro dela, o app não reabre a conexão
+nem chama a API por causa de um evento, para que a conexão não estenda a
+sessão (ADR-043, item 4).
 
 Pendências de implementação no app (as regras de refresh, revogação e validade
 estão no [ADR-005 — Ciclo de vida dos tokens e sessões](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md)):
@@ -138,6 +144,10 @@ estão no [ADR-005 — Ciclo de vida dos tokens e sessões](https://github.com/S
 - Certificados inválidos não devem ser contornados no app.
 - Corpos de login, cabeçalhos de autorização e tokens nunca devem aparecer em
   logs, analytics, relatórios de erro ou capturas de depuração.
+- A conexão em tempo real do Chat abre o `url` devolvido por
+  `createRealtimeTicket`, com o ticket de uso único e validade de 60 segundos
+  na query (ADR-043). O app não registra esse `url` nem guarda o ticket, e o
+  access token não vai no WebSocket.
 
 ## Recuperação de senha
 

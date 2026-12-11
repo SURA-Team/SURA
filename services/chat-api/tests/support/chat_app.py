@@ -3,11 +3,23 @@
 O banco e o PostgreSQL de `CHAT_TEST_POSTGRES_URL`. A Auth API, o Servico de Usuarios,
 Estrutura Organizacional e Arquivos sao dubles em memoria. O access token de teste tem a
 forma `user-1` ou `user-1|chat.generalChannel.publish,chat.channels.manage`: o usuario e
-as permissoes que a Auth API devolveria.
+as permissoes que a Auth API devolveria. O pedido do ticket da conexao em tempo real
+(SPEC-024) le `sessionId` e `exp` do token: para ele, `jwt_token` monta um token no
+formato JWT, sem assinatura, com as mesmas permissoes na claim `permissions`.
+
+`build_chat_app(engine, realtime=True)` liga tambem o tempo real da instancia (registro,
+escuta `LISTEN` e verificacao de prazo), que so sobe com o cliente usado como gerenciador
+de contexto (`with app.client:`), como o `lifespan` do servidor.
 """
 
 from __future__ import annotations
 
+import asyncio
+import base64
+import dataclasses
+import json
+import sys
+import time
 import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -18,11 +30,13 @@ from sqlalchemy.orm import sessionmaker
 
 from chat_api.api.dependencies import (
     get_audit_trail,
+    get_chat_settings,
     get_permission_resolver,
     get_profile_resolver,
     get_session_factory,
     get_user_directory,
 )
+from chat_api.api.realtime_runtime import RealtimeRuntime, build_realtime_runtime
 from chat_api.application.errors import DependencyUnavailableError
 from chat_api.application.ports.directory import (
     DirectoryEntry,
@@ -35,6 +49,9 @@ from chat_api.domain.permissions import GrantedPermission, Principal
 from chat_api.infrastructure.audit import InMemoryAuditTrail
 from chat_api.infrastructure.database import create_session_factory
 from chat_api.main import create_app
+from chat_api.settings import load_chat_settings
+
+REALTIME_PUBLIC_URL = "ws://testserver/api/v1/chat/realtime"
 
 
 def token(user_id: str, *permissions: str) -> dict[str, str]:
@@ -42,10 +59,44 @@ def token(user_id: str, *permissions: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {value}"}
 
 
+def jwt_token(
+    user_id: str,
+    *permissions: str,
+    session_id: str = "sessao-1",
+    expires_in_seconds: int = 900,
+) -> str:
+    """Token no formato JWT, sem assinatura: o duble da Auth API so le as claims."""
+
+    def part(data: dict[str, object]) -> str:
+        raw = json.dumps(data, separators=(",", ":")).encode()
+        return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+    claims = {
+        "sub": user_id,
+        "sessionId": session_id,
+        "exp": int(time.time()) + expires_in_seconds,
+        "permissions": list(permissions),
+    }
+    return f"{part({'alg': 'none', 'typ': 'JWT'})}.{part(claims)}.assinatura"
+
+
+def jwt_headers(user_id: str, *permissions: str, **kwargs: object) -> dict[str, str]:
+    return {"Authorization": f"Bearer {jwt_token(user_id, *permissions, **kwargs)}"}  # type: ignore[arg-type]
+
+
 class FakePermissionResolver:
     def resolve(self, access_token: str, correlation_id: str | None) -> Principal:
         if access_token == "recusado":
             raise AccessTokenRejectedError
+        # O JWT comeca pelo cabecalho em base64 (`{"` vira `eyJ`); o token simples pode ter
+        # pontos nas permissoes, como `chat.generalChannel.publish`.
+        if access_token.startswith("eyJ") and access_token.count(".") == 2:
+            payload = access_token.split(".")[1]
+            claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+            return Principal(
+                user_id=claims["sub"],
+                permissions=tuple(GrantedPermission(c) for c in claims.get("permissions", [])),
+            )
         user_id, _, raw = access_token.partition("|")
         permissions = tuple(GrantedPermission(code) for code in raw.split(",") if code)
         return Principal(user_id=user_id, permissions=permissions)
@@ -155,14 +206,65 @@ class ChatTestApp:
     audit: InMemoryAuditTrail
     session_factory: sessionmaker
 
+    @property
+    def realtime(self) -> RealtimeRuntime:
+        """O tempo real da instancia; so existe dentro de `with app.client:`."""
 
-def build_chat_app(engine: Engine) -> ChatTestApp:
-    users = FakeUsers()
-    structure = FakeStructure()
+        runtime = self.client.app.state.realtime  # type: ignore[attr-defined]
+        assert runtime is not None, "use o cliente com `with app.client:`"
+        return runtime
+
+    def run(self, coroutine_factory):  # type: ignore[no-untyped-def]
+        """Roda uma corrotina no laco de eventos da instancia (o do cliente de teste)."""
+
+        portal = self.client.portal  # type: ignore[attr-defined]
+        assert portal is not None, "use o cliente com `with app.client:`"
+        return portal.call(coroutine_factory)
+
+
+def _backend_options() -> dict[str, object]:
+    # O psycopg assincrono da escuta `LISTEN` so aceita o laco com seletor no Windows.
+    if sys.platform == "win32":
+        return {"loop_factory": asyncio.SelectorEventLoop}
+    return {}
+
+
+def build_chat_app(
+    engine: Engine,
+    *,
+    realtime: bool = False,
+    database_url: str | None = None,
+    users: FakeUsers | None = None,
+    structure: FakeStructure | None = None,
+) -> ChatTestApp:
+    """App de teste. Com `realtime`, liga o tempo real da instancia ao banco de teste.
+
+    Duas instancias podem dividir os mesmos dubles (`users`, `structure`), como duas
+    copias do chat-api atras do balanceador.
+    """
+
+    users = users or FakeUsers()
+    structure = structure or FakeStructure()
     audit = InMemoryAuditTrail()
     session_factory = create_session_factory(engine)
+    settings = dataclasses.replace(
+        load_chat_settings(),
+        database_url=database_url or "",
+        realtime_public_url=REALTIME_PUBLIC_URL,
+    )
+
+    def realtime_runtime() -> RealtimeRuntime | None:
+        if not realtime:
+            return None
+        assert database_url, "o tempo real precisa de `database_url`"
+        profiles = ProfileResolver(users=users, structure=structure, files=FakeFiles())
+        return build_realtime_runtime(
+            settings, session_factory, profiles, database_url=database_url
+        )
+
     # Sem cache entre requisicoes nos testes: cada consulta ve o estado atual dos dubles.
-    app = create_app()
+    app = create_app(realtime_runtime)
+    app.dependency_overrides[get_chat_settings] = lambda: settings
     app.dependency_overrides[get_session_factory] = lambda: session_factory
     app.dependency_overrides[get_permission_resolver] = FakePermissionResolver
     app.dependency_overrides[get_user_directory] = lambda: users
@@ -171,7 +273,7 @@ def build_chat_app(engine: Engine) -> ChatTestApp:
     )
     app.dependency_overrides[get_audit_trail] = lambda: audit
     return ChatTestApp(
-        client=TestClient(app),
+        client=TestClient(app, backend_options=_backend_options()),
         users=users,
         structure=structure,
         audit=audit,

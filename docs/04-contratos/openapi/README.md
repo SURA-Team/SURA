@@ -30,7 +30,7 @@ contrato OpenAPI por serviço.
 | [contrato OpenAPI de Estrutura Organizacional](estrutura-organizacional.openapi.yaml) | Estrutura Organizacional | [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (sem Overview) |
 | [Contrato OpenAPI de Arquivos](arquivos.openapi.yaml) | Arquivos | [Overview de Arquivos](../../03-modulos/arquivos/README.md) |
 | [contrato OpenAPI de Usuários](usuarios.openapi.yaml) | Usuários | [Overview de Usuários](../../03-modulos/usuarios/README.md) |
-| [Contrato OpenAPI de Chat](chat.openapi.yaml) | Chat | Sem Overview; [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../../../specs/022-conversas/spec.md) |
+| [Contrato OpenAPI de Chat](chat.openapi.yaml) | Chat | Sem Overview; [SPEC-022 — Conversas: 1 pra 1, grupos e canais](../../../specs/022-conversas/spec.md) e [SPEC-023 — Solicitações de conversa e perfil restrito](../../../specs/023-solicitacoes-e-perfil-restrito/spec.md) |
 
 Os contratos de Autenticação e Acessos e de Estrutura Organizacional derivam do contrato de
 API do SURA, versão 1.0.0 de 22/09/2026, consolidado a partir do backend `auth-api`, do
@@ -43,8 +43,9 @@ TASK-DOC-033 e pela TASK-DOC-040, a partir do
 [ADR-023](../../02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md) e
 das Feature Specs de Arquivos.
 
-O contrato REST do Chat nasceu na SPEC-022, com as conversas e os participantes; as
-mensagens e o contrato WebSocket entram pela SPEC-024. O contrato de Gerenciamento de
+O contrato REST do Chat nasceu na SPEC-022, com as conversas e os participantes; a
+SPEC-023 acrescenta Solicitações e o perfil restrito; as mensagens e o contrato WebSocket
+entram pela SPEC-024. O contrato de Gerenciamento de
 Tarefas ainda não existe.
 
 Os contratos permanecem em arquivos separados porque cada microsserviço publica e evolui o
@@ -208,6 +209,7 @@ Lacunas que impedem a implementação são registradas como `PENDENTE`, nas exte
 | Perfis, catálogo de permissões, perfis dos cargos e perfis dos usuários | Usuários ([ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e ADR-030) |
 | Upload, armazenamento e entrega de fotos | Arquivos |
 | Conversas, participantes, canais automáticos e histórico das conversas | Chat ([ADR-042](../../02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md)) |
+| Solicitações de conversa e perfil restrito | Chat ([ADR-045](../../02-arquitetura/adrs/ADR-045-perfil-restrito-e-solicitacoes-no-chat.md)) |
 
 Operações de consumo interno, chamadas apenas por outros serviços do SURA, ficam no
 contrato OpenAPI do serviço que as fornece, e não em contrato separado, conforme decisão de
@@ -242,7 +244,7 @@ reutilizado.
 | --- | --- |
 | Usuários | `users.users.read`, `users.users.transfer`, `users.users.inactivate`, `users.links.read`, `users.invitations.create` e `users.personalData.read`. `users.users.create` foi removido com o `createUser`, em 2026-10-07 (TASK-DOC-041). Perfis e permissões: `users.roles.read`, `users.roles.create`, `users.roles.update`, `users.roles.delete`, `users.jobTitleRoles.update`, `users.userRoles.update` e `users.adminRole.assign`, esta reservada ao `admin` (ADR-030) |
 | Autenticação e Acessos | `auth.audit.read` — consultar e exportar a auditoria exigida pelo [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), sem escopo. Código decidido pelo Tech Lead em 2026-10-08 (ADR-030) |
-| Chat | `chat.generalChannel.publish`, `chat.channels.create` e `chat.channels.manage`, sem escopo (SPEC-022 e [ADR-042](../../02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md)) |
+| Chat | `chat.generalChannel.publish`, `chat.channels.create` e `chat.channels.manage`, sem escopo (SPEC-022 e [ADR-042](../../02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md)); `chat.restrictedProfile.apply` e `chat.restrictedProfiles.contact`, sem escopo (SPEC-023 e [ADR-045](../../02-arquitetura/adrs/ADR-045-perfil-restrito-e-solicitacoes-no-chat.md)) |
 
 As operações e os escopos aceitos de cada permissão estão na
 [Matriz de Permissões — Usuários](../../03-modulos/usuarios/matriz-de-permissoes.md), na
@@ -328,7 +330,8 @@ HTTP 428 (`PRECONDITION_REQUIRED`).
 
 ## Pastas relacionadas
 
-- `docs/04-contratos/websocket/` — contrato do WebSocket do Chat, ainda não criado;
+- `docs/04-contratos/websocket/` — [Contrato WebSocket do Chat](../websocket/chat.asyncapi.yaml),
+  em AsyncAPI 3.0, com os eventos que o servidor envia ao aparelho (SPEC-024 e ADR-043);
 - `docs/04-contratos/eventos/` — contratos de eventos, a serem criados somente quando sua
   adoção estiver confirmada.
 
