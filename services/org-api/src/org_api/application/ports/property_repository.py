@@ -13,7 +13,7 @@ from org_api.domain.property import Property, PropertyStatus, PropertyType
 class PropertyQuery:
     """Filtros, ordenacao e fatia da listagem de propriedades (FEAT-ORG-007).
 
-    Sem `status`, a listagem traz as propriedades ativas e em implantacao; com `inactive`,
+    Sem `status`, a listagem traz as propriedades ativas; com `inactive`,
     so as inativas (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-169`). `search_text` ja chega
     normalizado (sem caixa e sem acento) e `document_digits` so quando o texto parece um
     CNPJ. `state_codes` e a regiao ja convertida nas siglas dos estados.

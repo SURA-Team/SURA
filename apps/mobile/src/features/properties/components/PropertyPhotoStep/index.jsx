@@ -27,20 +27,23 @@ import {
 } from "@/services/files/files-service";
 import { colors, fontVariants, typography } from "@/theme";
 
-// Recusas do `createFile` que dizem à pessoa o que trocar.
+// Recusas do `createFile` que dizem à pessoa o que trocar (PROP 05.45).
+const UPLOAD_ERROR_TITLE = "Não foi possível enviar a foto";
 const UPLOAD_FIELD_MESSAGES = Object.freeze({
-  sizeBytes: "O arquivo tem mais de 10 MB.",
-  contentType: "Use uma imagem JPG, PNG, WebP ou HEIC.",
+  sizeBytes: "O arquivo tem mais de 10 MB. Escolha outra foto.",
+  contentType: "Use uma imagem JPEG, PNG, WebP ou HEIC.",
 });
 
+// Orientações da imagem (PROP 05.33).
 const PHOTO_GUIDELINES = [
-  "Use JPG ou PNG de até 10 MB",
+  "JPEG, PNG, WebP ou HEIC, até 10 MB",
   "Prefira formato horizontal",
   "Evite textos dentro da imagem",
 ];
 
 /**
- * Foto da propriedade (PROP 02.4 a 02.6, 04.4, 04.7 e 04.9).
+ * Foto da propriedade: seção Foto da edição (PROP 05.33 e 05.44 a 05.48) e
+ * bloco opcional da etapa "Revisão" do cadastro (PROP 05.52; DEC-082 q1).
  *
  * A foto é enviada ao Serviço de Arquivos assim que é escolhida (ADR-015): o
  * formulário guarda só o `fileId`, que vai como `photoFileId` ao salvar. Com o
@@ -52,6 +55,10 @@ export default function PropertyPhotoStep({
   onChange,
   isEditing,
   notice,
+  title = "Foto da propriedade",
+  description = "Adicione uma imagem para identificar a propriedade.",
+  optional = false,
+  showsGuidelines = true,
 }) {
   const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
   const [isSheetVisible, setIsSheetVisible] = useState(false);
@@ -64,12 +71,12 @@ export default function PropertyPhotoStep({
     setUploadError(null);
 
     if (asset.fileSize && asset.fileSize > FILE_MAX_SIZE_BYTES) {
-      setUploadError({ title: "Não foi possível enviar", message: "O arquivo tem mais de 10 MB." });
+      setUploadError({ title: UPLOAD_ERROR_TITLE, message: "O arquivo tem mais de 10 MB. Escolha outra foto." });
       return;
     }
 
     if (asset.mimeType && !isAcceptedImageContentType(asset.mimeType)) {
-      setUploadError({ title: "Não foi possível enviar", message: "Use uma imagem JPG, PNG, WebP ou HEIC." });
+      setUploadError({ title: UPLOAD_ERROR_TITLE, message: "Use uma imagem JPEG, PNG, WebP ou HEIC." });
       return;
     }
 
@@ -92,7 +99,7 @@ export default function PropertyPhotoStep({
 
       onChange("photo", null);
       setUploadError({
-        title: "Não foi possível enviar",
+        title: UPLOAD_ERROR_TITLE,
         message: UPLOAD_FIELD_MESSAGES[error?.details?.field] ??
           "Não foi possível enviar a foto. Tente novamente.",
       });
@@ -120,8 +127,9 @@ export default function PropertyPhotoStep({
   return (
     <FormSection
       appearance={appearance}
-      description="Adicione uma imagem para identificar a propriedade."
-      title="Foto da propriedade"
+      description={description}
+      optional={optional}
+      title={title}
     >
       {notice ? <InlineNotice message={notice} /> : null}
 
@@ -142,7 +150,7 @@ export default function PropertyPhotoStep({
         <TextField
           appearance={appearance}
           error={errors.photoDescription}
-          hint="Até 500 caracteres; o texto será usado como descrição acessível."
+          hint="Até 500 caracteres. Descreva a foto para quem usa leitor de tela."
           label="Descrição da foto"
           maxLength={PHOTO_DESCRIPTION_MAX_LENGTH}
           onChangeText={(value) => onChange("photoDescription", value)}
@@ -151,15 +159,17 @@ export default function PropertyPhotoStep({
         />
       ) : null}
 
-      <View style={styles.guidelines}>
-        <Text style={styles.guidelinesTitle}>Orientações da imagem</Text>
-        {PHOTO_GUIDELINES.map((guideline) => (
-          <View key={guideline} style={styles.guideline}>
-            <Icon color={colors.brand.primary} name="check" size={14} />
-            <Text style={styles.guidelineText}>{guideline}</Text>
-          </View>
-        ))}
-      </View>
+      {showsGuidelines ? (
+        <View style={styles.guidelines}>
+          <Text style={styles.guidelinesTitle}>Orientações da imagem</Text>
+          {PHOTO_GUIDELINES.map((guideline) => (
+            <View key={guideline} style={styles.guideline}>
+              <Icon color={colors.brand.primary} name="check" size={14} />
+              <Text style={styles.guidelineText}>{guideline}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
 
       <ImagePickerSheet
         dismissLabel="Fechar opções de foto"

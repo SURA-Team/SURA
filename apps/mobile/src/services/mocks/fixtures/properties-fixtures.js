@@ -172,14 +172,11 @@ export function mockPhotoFileIdOf(photoKey) {
 
 export const MOCK_PHOTO_URL_SCHEME = "mock-asset://";
 
-// Convites pendentes por propriedade. Não fazem parte do schema `Property`:
-// só aparecem no `details` do `PROPERTY_HAS_LINKED_USERS` da inativação.
-export const MOCK_PENDING_INVITATIONS = Object.freeze({
-  "property-3": 2,
-  "property-7": 1,
-});
-
-// [cidade, CNPJ, status, colaboradores, tipo, regiao]
+// [cidade, CNPJ, status, porte da equipe, tipo, regiao]
+//
+// O porte dimensiona `jobTitlesCount` e os cenários dos mocks de setores. Os
+// colaboradores e os convites pendentes da propriedade vêm dos usuários do mock
+// (`countPropertyLinks`).
 //
 // A regiao acompanha a cidade de verdade, porque o filtro de regiao da listagem
 // usa esse campo e um dado incoerente faria a tela parecer quebrada. Cada CNPJ e
@@ -188,33 +185,33 @@ export const MOCK_PENDING_INVITATIONS = Object.freeze({
 const PROPERTY_SEEDS = [
   ["Curitiba", "46.905.193/0001-20", "active", 120, "headquarters", "south"],
   ["São Paulo", "58.112.470/0001-27", "active", 86, "headquarters", "southeast"],
-  ["Recife", "24.733.906/0001-83", "implementation", 12, "headquarters", "northeast"],
+  ["Recife", "24.733.906/0001-83", "active", 12, "headquarters", "northeast"],
   ["Manaus", "86.039.571/0001-55", "active", 8, "hotel", "north"],
   ["Belém", "31.480.622/0001-98", "active", 14, "hotel", "north"],
   ["Porto Velho", "49.215.803/0001-52", "inactive", 0, "hotel", "north"],
-  ["Palmas", "77.304.158/0001-80", "implementation", 3, "hotel", "north"],
+  ["Palmas", "77.304.158/0001-80", "active", 3, "hotel", "north"],
   ["Salvador", "10.298.634/0001-26", "active", 27, "hotel", "northeast"],
   ["Fortaleza", "63.851.240/0001-10", "active", 22, "hotel", "northeast"],
   ["Natal", "19.746.385/0001-69", "active", 16, "hotel", "northeast"],
   ["Aracaju", "37.737.529/0001-00", "active", 15, "hotel", "northeast"],
-  ["Maceió", "52.018.947/0001-23", "implementation", 5, "hotel", "northeast"],
+  ["Maceió", "52.018.947/0001-23", "active", 5, "hotel", "northeast"],
   ["São Luís", "84.360.172/0001-66", "inactive", 0, "hotel", "northeast"],
   ["João Pessoa", "26.593.418/0001-43", "active", 11, "hotel", "northeast"],
   ["Teresina", "70.185.236/0001-25", "active", 9, "hotel", "northeast"],
-  ["Brasília", "41.702.990/0001-97", "active", 31, "hotel", "midwest"],
-  ["Goiânia", "65.403.187/0001-10", "inactive", 0, "hotel", "midwest"],
-  ["Campo Grande", "33.926.071/0001-79", "active", 13, "hotel", "midwest"],
-  ["Cuiabá", "57.640.312/0001-87", "implementation", 4, "hotel", "midwest"],
+  ["Brasília", "41.702.990/0001-97", "active", 31, "hotel", "center_west"],
+  ["Goiânia", "65.403.187/0001-10", "inactive", 0, "hotel", "center_west"],
+  ["Campo Grande", "33.926.071/0001-79", "active", 13, "hotel", "center_west"],
+  ["Cuiabá", "57.640.312/0001-87", "active", 4, "hotel", "center_west"],
   ["Rio de Janeiro", "28.604.554/0001-17", "active", 34, "hotel", "southeast"],
   ["Belo Horizonte", "18.321.765/0001-99", "active", 24, "hotel", "southeast"],
   ["Vitória", "72.458.093/0001-03", "active", 10, "hotel", "southeast"],
-  ["Campinas", "29.113.458/0001-39", "implementation", 4, "hotel", "southeast"],
+  ["Campinas", "29.113.458/0001-39", "active", 4, "hotel", "southeast"],
   ["Santos", "45.870.216/0001-46", "active", 17, "hotel", "southeast"],
   ["Araras", "52.905.200/0001-97", "inactive", 0, "hotel", "southeast"],
   ["Uberlândia", "61.239.748/0001-36", "active", 12, "hotel", "southeast"],
   ["Florianópolis", "73.849.205/0001-10", "active", 18, "hotel", "south"],
   ["Porto Alegre", "50.696.498/0001-47", "active", 20, "hotel", "south"],
-  ["Londrina", "38.017.564/0001-00", "implementation", 6, "hotel", "south"],
+  ["Londrina", "38.017.564/0001-00", "active", 6, "hotel", "south"],
   ["Joinville", "14.562.839/0001-28", "inactive", 0, "hotel", "south"],
 ];
 
@@ -223,7 +220,7 @@ let hotelOrdinal = 0;
 
 export const MOCK_PROPERTIES = Object.freeze(
   PROPERTY_SEEDS.map(
-    ([city, document, status, collaboratorsCount, seedType, region], index) => {
+    ([city, document, status, teamSize, seedType, region], index) => {
       const type = HEADQUARTERS_INDEXES.has(index) ? "headquarters" : seedType;
       const ordinal =
         type === "headquarters" ? headquartersOrdinal++ : hotelOrdinal++;
@@ -239,7 +236,10 @@ export const MOCK_PROPERTIES = Object.freeze(
         // O contrato guarda o CNPJ só com dígitos; a máscara é da interface.
         document: document.replace(/\D/g, ""),
         status,
-        collaboratorsCount,
+        // Porte da equipe, só para os cenários dos mocks de setores. Não é o
+        // `collaboratorsCount`: o mock de propriedades o conta dos usuários do
+        // mock (`countPropertyLinks`), para bater com a lista de usuários.
+        teamSize,
         type,
         region,
         city,
@@ -255,7 +255,7 @@ export const MOCK_PROPERTIES = Object.freeze(
         photoFileId: mockPhotoFileIdOf(photoKeyFor(type, ordinal)),
         photoDescription: `Fachada da ${NAME_PREFIX_BY_TYPE[type].toLowerCase()} em ${city}`,
         sectors,
-        jobTitlesCount: Math.max(1, Math.ceil(collaboratorsCount / 15)),
+        jobTitlesCount: Math.max(1, Math.ceil(teamSize / 15)),
         history: buildHistory(index, managerName, sectors[0]),
       });
     },

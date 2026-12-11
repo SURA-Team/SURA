@@ -68,12 +68,11 @@ def test_DominioReativaComoAtivaComONovoResponsavel() -> None:
     assert (active.version, active.updated_at, active.code) == (3, later, "PRO-0001")
 
 
-@pytest.mark.parametrize("status", [PropertyStatus.ACTIVE, PropertyStatus.IMPLEMENTATION])
-def test_DominioRecusaReativarPropriedadeQueNaoEstaInativa(status: PropertyStatus) -> None:
+def test_DominioRecusaReativarPropriedadeAtiva() -> None:
     prop = Property(
         property_id="property-1",
         code="PRO-0001",
-        data=property_data(status=status),
+        data=property_data(status=PropertyStatus.ACTIVE),
         created_at=FIXED_NOW,
         updated_at=FIXED_NOW,
     )
@@ -82,12 +81,8 @@ def test_DominioRecusaReativarPropriedadeQueNaoEstaInativa(status: PropertyStatu
         prop.activate("user-20")
 
 
-@pytest.mark.parametrize("status", [PropertyStatus.ACTIVE, PropertyStatus.IMPLEMENTATION])
-def test_ActivateVoltaSempreComoAtivaGravaEAudita(
-    ctx: ServiceContext, status: PropertyStatus
-) -> None:
-    # A propriedade inativada a partir de `implementation` tambem volta como `active`.
-    property_id = _inactive_property(ctx, status=status)
+def test_ActivateVoltaComoAtivaGravaEAudita(ctx: ServiceContext) -> None:
+    property_id = _inactive_property(ctx)
 
     view = _activate(ctx, property_id, correlation_id="corr-7")
 
@@ -132,18 +127,18 @@ def test_ActivatePreservaOsDemaisDados(ctx: ServiceContext) -> None:
     assert view.property.code == before.code
 
 
-@pytest.mark.parametrize("status", [PropertyStatus.ACTIVE, PropertyStatus.IMPLEMENTATION])
-def test_ActivateDePropriedadeNaoInativaLancaNotInactiveSemAlterar(
-    ctx: ServiceContext, status: PropertyStatus
-) -> None:
-    property_id = ctx.service.create(ADMIN, property_data(status=status)).property.property_id
+def test_ActivateDePropriedadeAtivaLancaNotInactiveSemAlterar(ctx: ServiceContext) -> None:
+    """So a propriedade Inativa e reativada (`PROPERTY_NOT_INACTIVE`; SPEC-005, historia 1,
+    cenario 6)."""
+
+    property_id = ctx.service.create(ADMIN, property_data()).property.property_id
 
     with pytest.raises(PropertyNotInactiveError):
         _activate(ctx, property_id, version=1)
 
     stored = ctx.repository.get_by_id(property_id)
     assert stored is not None
-    assert (stored.status, stored.version, stored.data.manager_id) == (status, 1, "user-10")
+    assert (stored.status, stored.version, stored.data.manager_id) == (PropertyStatus.ACTIVE, 1, "user-10")
     assert ctx.audit.list_events()[-1].action is AuditAction.PROPERTY_CREATED
 
 

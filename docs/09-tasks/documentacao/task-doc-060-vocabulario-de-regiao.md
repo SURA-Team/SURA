@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-DOC-060
 modulo: estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-23
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/documentacao
   - modulo/estrutura-organizacional
 ---
 
 # TASK-DOC-060 — Definir o vocabulário de região
+
+Substituída pela spec specs/005-propriedades/ (ADR-039).
 
 ## Objetivo
 
