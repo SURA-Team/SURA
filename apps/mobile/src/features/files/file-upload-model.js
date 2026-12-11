@@ -141,7 +141,8 @@ export function defaultUploadName(fileName) {
  * Dá às fotos da galeria e da câmera o nome sugerido, que nenhum dos dois
  * seletores traz legível (a câmera devolve um código; a galeria do Android, um
  * número). Mantém a extensão e, quando o nome já está no envio ou se repete na
- * escolha, acrescenta " (2)", " (3)" e assim por diante.
+ * escolha, acrescenta " (2)", " (3)" e assim por diante. `hasSuggestedName`
+ * marca o nome como sugerido, para a dica da etapa Detalhes.
  *
  * @param {object[]} files arquivos no formato de `toSelectedDocument`.
  * @param {string} baseName nome sugerido, sem extensão.
@@ -157,7 +158,7 @@ export function renamePhotos(files, baseName, takenNames = []) {
     const original = String(file.fileName ?? "");
     const dot = original.lastIndexOf(".");
     const extension = dot > 0 ? original.slice(dot) : "";
-    return { ...file, fileName: `${name}${extension}` };
+    return { ...file, fileName: `${name}${extension}`, hasSuggestedName: true };
   });
 }
 

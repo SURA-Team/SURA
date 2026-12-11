@@ -203,6 +203,7 @@ describe("envio de arquivos (SPEC-001, História 1)", () => {
     await press("Continuar com 1 arquivo");
     expect(hasText("Etapa 2 de 3")).toBe(true);
     expect(nameField().props.value).toBe("relatorio");
+    expect(nameField().props.hint).toBe("Usamos o nome do arquivo escolhido. Você pode mudar.");
   });
 
   it("não avança com o nome vazio (US1-c5, ARQ 01.10)", async () => {
@@ -410,6 +411,7 @@ describe("envio de arquivos (SPEC-001, História 1)", () => {
       expect(hasText("Foto de 11/12/2026 09:05.jpg")).toBe(true);
       await press("Continuar: Detalhes");
       expect(nameField().props.value).toBe("Foto de 11/12/2026 09:05");
+      expect(nameField().props.hint).toBe("Sugerimos um nome com a data e a hora. Você pode mudar.");
     });
 
     it("avisa quando a câmera não tem permissão", async () => {

@@ -233,6 +233,7 @@ describe("envio de arquivo (SPEC-001)", () => {
       "Foto de 05/01/2026 08:03 (3).jpg",
       "Foto de 05/01/2026 08:03 (4)",
     ]);
+    expect(renamePhotos(files, base).every((file) => file.hasSuggestedName)).toBe(true);
     expect(renamePhotos([files[0]], base).map((file) => file.fileName)).toEqual([
       "Foto de 05/01/2026 08:03.png",
     ]);

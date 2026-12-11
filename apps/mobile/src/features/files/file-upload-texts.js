@@ -136,6 +136,16 @@ export function photoName(date) {
   return `Foto de ${day} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+/**
+ * Dica do nome na etapa Detalhes (ARQ 01.03). Para a foto da galeria ou da
+ * câmera, o nome é sugerido, e não vem do arquivo.
+ */
+export function nameHint(file) {
+  return file.hasSuggestedName
+    ? "Sugerimos um nome com a data e a hora. Você pode mudar."
+    : "Usamos o nome do arquivo escolhido. Você pode mudar.";
+}
+
 /** Câmera sem permissão (proposto, como na foto da propriedade). */
 export const CAMERA_PERMISSION_ERROR =
   "Permita o acesso à câmera nas configurações do aparelho para tirar a foto.";

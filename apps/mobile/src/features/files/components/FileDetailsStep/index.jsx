@@ -5,7 +5,7 @@ import { FileItemDivider } from "@/features/files/components/FileItemRow";
 import FileUploadAlert, { UPLOAD_ALERT_TONES } from "@/features/files/components/FileUploadAlert";
 import Icon from "@/components/ui/Icon";
 import { isImageContentType } from "@/features/files/file-upload-model";
-import { fileItemMeta } from "@/features/files/file-upload-texts";
+import { fileItemMeta, nameHint } from "@/features/files/file-upload-texts";
 import { colors, fontVariants } from "@/theme";
 
 /**
@@ -50,7 +50,7 @@ export default function FileDetailsStep({ items, nameErrors = {}, stepError, onN
             <TextField
               autoCapitalize="sentences"
               error={nameErrors[item.id]}
-              hint={isMultiple ? undefined : "Usamos o nome do arquivo escolhido. Você pode mudar."}
+              hint={isMultiple ? undefined : nameHint(item.file)}
               inputStyle={styles.input}
               label={isMultiple ? `Nome do arquivo ${index + 1}` : "Nome do arquivo"}
               labelStyle={styles.label}
