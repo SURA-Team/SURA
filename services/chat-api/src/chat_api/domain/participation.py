@@ -45,6 +45,10 @@ class Participation:
     left_at: datetime | None = None
     left_reason: LeftReason | None = None
     removed_by: str | None = None
+    # Ultimo `seq` visto no periodo (SPEC-024, pesquisa R9). Na entrada, o repositorio
+    # grava o `last_seq` da conversa naquele momento: quem entra so ve dali em diante
+    # (DEC-017 q3). Depois, so avanca.
+    last_read_seq: int = 0
 
     @property
     def is_current(self) -> bool:
@@ -86,7 +90,11 @@ def open_period(
     role: ParticipantRole = ParticipantRole.MEMBER,
     can_publish: bool = False,
 ) -> Participation:
-    """Abre um periodo novo, sempre numa linha nova."""
+    """Abre um periodo novo, sempre numa linha nova.
+
+    O `last_read_seq` do periodo e o `last_seq` da conversa na entrada, gravado pelo
+    repositorio na mesma instrucao que abre o periodo (DEC-017 q3).
+    """
 
     return Participation(user_id=user_id, role=role, can_publish=can_publish, joined_at=at)
 

@@ -12,6 +12,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     DateTime,
@@ -112,6 +113,10 @@ class ConversationModel(Base):
     last_message_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Ultimo `seq` usado (SPEC-024, migracao chat002).
+    last_seq: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default=text("0")
+    )
 
 
 class ConversationParticipantModel(Base):
@@ -165,6 +170,48 @@ class ConversationParticipantModel(Base):
     left_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     left_reason: Mapped[str | None] = mapped_column(String(16), nullable=True)
     removed_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Ultimo `seq` visto no periodo (SPEC-024, pesquisa R9): so avanca.
+    last_read_seq: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default=text("0")
+    )
+
+
+class MessageModel(Base):
+    """Mensagem de texto de uma conversa (modelo de dados da SPEC-024, `messages`)."""
+
+    __tablename__ = "messages"
+    __table_args__ = (
+        CheckConstraint("char_length(body) BETWEEN 1 AND 4000", name="ck_messages_body_length"),
+        CheckConstraint("seq >= 1", name="ck_messages_seq_positive"),
+        Index("uq_messages_conversation_seq", "conversation_id", "seq", unique=True),
+        Index("uq_messages_author_client_id", "author_user_id", "client_message_id", unique=True),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("conversations.id"), nullable=False
+    )
+    seq: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    author_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    client_message_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class RealtimeTicketModel(Base):
+    """Ticket de uso unico da conexao em tempo real (ADR-043): so o hash e gravado."""
+
+    __tablename__ = "realtime_tickets"
+    __table_args__ = (Index("ix_realtime_tickets_expires_at", "expires_at"),)
+
+    ticket_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    session_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    connection_expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class ConversationHistoryModel(Base):
