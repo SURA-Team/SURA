@@ -1,8 +1,7 @@
 #!/usr/bin/env sh
 # Gera a visualização HTML dos contratos OpenAPI do SURA.
 #
-# Lê os contratos registrados no redocly.yaml e os contratos em elaboração em
-# rascunhos/04-contratos/openapi/, e gera um HTML por contrato em
+# Lê os contratos registrados no redocly.yaml e gera um HTML por contrato em
 # docs/04-contratos/visualizacao/. A pasta é ignorada pelo Git: o YAML é a
 # fonte, e o HTML deve ser gerado de novo sempre que o contrato mudar.
 #
@@ -34,13 +33,6 @@ while read -r nome caminho; do
 done <<EOF
 $contratos
 EOF
-
-# Contratos em elaboração na branch, com o prefixo rascunho-.
-for arquivo in rascunhos/04-contratos/openapi/*.openapi.yaml; do
-  [ -e "$arquivo" ] || continue
-  nome=$(basename "$arquivo" .openapi.yaml)
-  gerar "rascunho-$nome" "$arquivo"
-done
 
 if [ "$falhas" -gt 0 ]; then
   echo "$falhas contrato(s) não foram gerados." >&2

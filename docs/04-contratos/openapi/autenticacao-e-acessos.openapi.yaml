@@ -1,13 +1,13 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Autenticação e Acessos
-# Data: 2026-11-15
+# Data: 2026-11-27
 # Responsável: Eduardo Kipper
 # Revisor: Eduardo Kipper
 # Status: aprovado
-# Task: TASK-DOC-029, TASK-AUTH-014 e TASK-DOC-074
-# Origem da alteração: TASK-DOC-074: em `revokeUserSessions`, `issueTemporaryPassword` e `revokeTemporaryPassword`, a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`; a restrição a `local` e `test` continua até a implementação do ADR-031 no `auth-api`. Alteração anterior — TASK-AUTH-014 (`SURA-Team/SURA#121`): nova operação interna `getJwks` (`GET /.well-known/jwks.json`), que publica as chaves públicas do access token em JWK Set, e valores das claims `iss` (`sura-auth-api`) e `aud` (`sura`) em `bearerAuth`, por decisões de Henrique Gravi de 2026-11-10; o ADR-005 define que a Auth API publica a chave pública, mas não define rota, formato nem os valores das claims. Recriado em 2026-11-11 sobre a versão aprovada com a TASK-DOC-029 (`SURA-Team/docs-sura#233`), a pedido de João Emanuel Danielski, mantendo as mudanças dela
-# Branch: docs/task-doc-074-adr-031-autenticacao-entre-servicos
+# Task: TASK-DOC-029, TASK-AUTH-014, TASK-DOC-074 e SPEC-004
+# Origem da alteração: SPEC-004 (`specs/004-token-de-servico/`): nova operação interna `issueServiceToken`, que emite o token de serviço do ADR-031; novo esquema `serviceToken`; `ServiceIdentifier` com os serviços cadastrados; `getJwks` passa a publicar também a chave do token de serviço; as quatro operações internas passam a exigir o token de serviço, respondem HTTP 401 e 403 e deixam de responder como rota inexistente fora de `local` e `test`; `x-sura-consumidor` de `invalidateAuthorizationCache` passa a lista. Alteração anterior — TASK-DOC-074: em `revokeUserSessions`, `issueTemporaryPassword` e `revokeTemporaryPassword`, a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`; a restrição a `local` e `test` continua até a implementação do ADR-031 no `auth-api`. Alteração anterior — TASK-AUTH-014 (`SURA-Team/SURA#121`): nova operação interna `getJwks` (`GET /.well-known/jwks.json`), que publica as chaves públicas do access token em JWK Set, e valores das claims `iss` (`sura-auth-api`) e `aud` (`sura`) em `bearerAuth`, por decisões de Henrique Gravi de 2026-11-10; o ADR-005 define que a Auth API publica a chave pública, mas não define rota, formato nem os valores das claims. Recriado em 2026-11-11 sobre a versão aprovada com a TASK-DOC-029 (`SURA-Team/docs-sura#233`), a pedido de João Emanuel Danielski, mantendo as mudanças dela
+# Branch: docs/SPEC-004-token-de-servico
 
 openapi: 3.0.3
 
@@ -70,6 +70,7 @@ x-sura-adrs:
   - ADR-005 — Ciclo de vida dos tokens e sessões
   - ADR-006 — Proteção e armazenamento de senhas
   - ADR-007 — Modelo de autorização
+  - ADR-008 — Retenção e integridade da auditoria
   - ADR-009 — Redis para limite de requisições e cache
   - ADR-010 — camelCase nos contratos públicos
   - ADR-011 — Validação HTTP 400 segura e estrita
@@ -755,28 +756,36 @@ paths:
   /.well-known/jwks.json:
     get:
       tags: [Interno]
-      summary: Obter as chaves públicas do access token
+      summary: Obter as chaves públicas do access token e do token de serviço
       operationId: getJwks
       security: []
       x-sura-status: IMPLEMENTADO
-      x-sura-consumidor: todos os serviços do SURA que verificam o access token
+      x-sura-consumidor: todos os serviços do SURA que verificam o access token ou o token de serviço
       description: |
         **Consumo interno.** Publica as chaves públicas com que os demais serviços
-        verificam a assinatura RS256 do access token, sem segredo compartilhado, conforme
-        a seção "Assinatura e chaves" do ADR-005. Não é exposta no gateway de API, e os
-        clientes não chamam esta operação.
+        verificam a assinatura RS256 do access token e do token de serviço, sem segredo
+        compartilhado, conforme a seção "Assinatura e chaves" do ADR-005 e a seção
+        "Chave de assinatura" do ADR-031. Não é exposta no gateway de API, e os clientes
+        não chamam esta operação.
 
         A resposta é o JWK Set da RFC 7517, sem o envelope `success`/`data` das demais
         operações, porque é o formato que as bibliotecas de verificação de JWT esperam.
-        Traz a chave vigente e, durante a janela de rotação, as chaves anteriores ainda
-        aceitas. O `kid` de cada chave é o mesmo do cabeçalho dos tokens que ela assina.
-        Nenhum dado da chave privada é devolvido.
+        Traz a chave vigente de cada token e, durante a janela de rotação, as chaves
+        anteriores ainda aceitas. O token de serviço tem par de chaves próprio, com `kid`
+        sempre diferente do `kid` do access token (ADR-031). O `kid` de cada chave é o
+        mesmo do cabeçalho dos tokens que ela assina. Nenhum dado da chave privada é
+        devolvido.
+
+        Não exige token de serviço: o verificador do token de serviço busca estas chaves
+        para validar o token, e exigir o token aqui criaria uma dependência circular
+        (decisão de 2026-11-18, `SURA-Team/docs-sura#261`).
 
         A rota fica sob `/api/v1`, como exige o ADR-012. Decisão de Henrique Gravi de
-        2026-11-10 (TASK-AUTH-014), implementada em `SURA-Team/SURA#121`.
+        2026-11-10 (TASK-AUTH-014), implementada em `SURA-Team/SURA#121`. A chave do token
+        de serviço entra com a SPEC-004.
       responses:
         '200':
-          description: Chaves públicas aceitas na verificação do access token.
+          description: Chaves públicas aceitas na verificação do access token e do token de serviço.
           content:
             application/json:
               schema:
@@ -792,13 +801,111 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
 
+  /auth/service-tokens:
+    post:
+      tags: [Interno]
+      summary: Emitir o token de serviço
+      operationId: issueServiceToken
+      security: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: todos os serviços cadastrados em `ServiceIdentifier`
+      x-sura-permissao: >-
+        Não exige permissão de usuário nem token de serviço: o serviço chamador se
+        autentica com o próprio identificador e o próprio segredo, no corpo da requisição
+        (*client credentials*, ADR-031).
+      description: |
+        **Consumo interno.** Emite o token de serviço do ADR-031, com que um serviço do
+        SURA prova a sua identidade ao chamar a operação interna de outro. Não é exposta
+        no gateway de API, e os clientes não chamam esta operação.
+
+        **Cadastro dos serviços.** Só os serviços de `ServiceIdentifier` pedem token, e só
+        eles são aceitos como destino (`audience`). O cadastro fica na configuração da Auth
+        API e muda só por implantação, sem operação de cadastro. A Auth API guarda só o
+        hash de cada segredo; o valor fica no gerenciador de segredos do serviço chamador.
+        Durante a troca do segredo, cada serviço tem até dois segredos válidos.
+
+        **Token.** JWT RS256 assinado com o par de chaves próprio do token de serviço,
+        publicado em `getJwks` com `kid` diferente do access token. As claims estão no
+        esquema `serviceToken`. Vale 15 minutos; o chamador guarda o token em cache e
+        pede outro antes de expirar, sem pedir um token a cada chamada.
+
+        **Destino.** A emissão confere só que `audience` é um serviço cadastrado. Quem
+        confere se o chamador pode chamar a operação é o serviço de destino, pelo
+        `x-sura-consumidor` da operação: um token para um destino que o chamador não pode
+        chamar é emitido, e o destino responde HTTP 403.
+
+        **Recusa.** Segredo incorreto e serviço não cadastrado recebem a mesma resposta,
+        HTTP 401 `AUTH_SERVICE_TOKEN_FAILED`, que não revela se o serviço existe. A recusa
+        é um erro de configuração do chamador: repetir o pedido com o mesmo segredo não
+        resolve. Cada recusa gera um evento de auditoria `serviceTokenDenied` (ADR-008),
+        com o identificador informado e a origem, sem o segredo. A emissão aceita não gera
+        evento de auditoria e fica só no log estruturado.
+
+        Nem o segredo nem o token completo aparecem em log ou em resposta de erro.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceTokenRequest'
+            example:
+              serviceId: usuarios
+              serviceSecret: 3q2-7wEXAMPLE-segredo-de-exemplo-com-43-caracteres
+              audience: autenticacao-e-acessos
+      responses:
+        '200':
+          description: Token de serviço emitido.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/ServiceTokenIssued'
+              example:
+                success: true
+                data:
+                  serviceToken: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6Ii4uLiJ9.eyJpc3MiOiJzdXJhLWF1dGgtYXBpIn0.assinatura
+                  tokenType: Bearer
+                  expiresIn: 900
+        '400':
+          description: |
+            `VALIDATION_ERROR` — corpo inválido, ou `audience` que não é um serviço
+            cadastrado. A conferência de `audience` só acontece depois que o chamador se
+            autenticou.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: VALIDATION_ERROR
+                  message: Um ou mais campos são inválidos.
+                  details:
+                    field: audience
+        '401':
+          $ref: '#/components/responses/ServiceCredentialsFailed'
+
   /auth/authorization-cache/invalidations:
     post:
       tags: [Interno]
       summary: Invalidar o cache de autorização
       operationId: invalidateAuthorizationCache
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
-      x-sura-consumidor: usuarios
+      security:
+        - serviceToken: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: [usuarios]
+      x-sura-permissao: >-
+        Não exige permissão de usuário: o chamador é o Serviço de Usuários, que confere a
+        permissão da mudança antes de chamar. A autenticação do serviço chamador segue o
+        ADR-031: token de serviço em `Authorization`, aceito só para os serviços de
+        `x-sura-consumidor`, exceto em `local` e `test`.
       description: |
         **Consumo interno.** Chamada apenas pelo Serviço de Usuários depois de mudar
         permissões de perfil, os perfis de um usuário, o catálogo de permissões ou o
@@ -834,7 +941,9 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
-          $ref: '#/components/responses/AccessTokenFailed'
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
         '503':
           description: '`SERVICE_UNAVAILABLE` — o cache não pôde ser invalidado; a chamada pode ser repetida.'
           content:
@@ -852,19 +961,18 @@ paths:
       tags: [Interno]
       summary: Revogar todas as sessões de um usuário na inativação
       operationId: revokeUserSessions
-      security: []
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [usuarios]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o Serviço de Usuários, que verifica
         `users.users.inactivate` antes de chamar. A autenticação do serviço chamador segue o
         ADR-031: token de serviço em `Authorization`, aceito só para os serviços de
-        `x-sura-consumidor`.
+        `x-sura-consumidor`, exceto em `local` e `test`.
       x-sura-pendencia: >-
-        Até a implementação do ADR-031 no `auth-api`, a operação só responde em
-        `SURA_ENV` `local` e `test` e, nos demais ambientes, responde como rota
-        inexistente. A validação ainda responde HTTP 422 até a TASK-AUTH-025, como nas
-        demais operações.
+        A validação ainda responde HTTP 422 até a TASK-AUTH-025, como nas demais
+        operações.
       description: |
         Operação de consumo interno. O Serviço de Usuários a chama de forma síncrona na
         inativação, depois de persistir a situação inativa, conforme o ADR-025 e o
@@ -929,6 +1037,10 @@ paths:
                   userId: user-001
         '400':
           $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -937,7 +1049,8 @@ paths:
       tags: [Interno]
       summary: Emitir a senha temporária do convite
       operationId: issueTemporaryPassword
-      security: []
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [usuarios]
       x-sura-requisitos: [RF-AUTH-27]
@@ -946,11 +1059,7 @@ paths:
         Não exige permissão de usuário: o chamador é o Serviço de Usuários, que verifica
         `users.invitations.create` antes de chamar. A autenticação do serviço chamador segue
         o ADR-031: token de serviço em `Authorization`, aceito só para os serviços de
-        `x-sura-consumidor`.
-      x-sura-pendencia: >-
-        Até a implementação do ADR-031 no `auth-api`, a operação só responde em
-        `SURA_ENV` `local` e `test` e, nos demais ambientes, responde como rota
-        inexistente.
+        `x-sura-consumidor`, exceto em `local` e `test`.
       description: |
         Operação de consumo interno (ADR-026, `RF-AUTH-27`). O Serviço de Usuários a chama
         no envio e no reenvio do convite, depois de registrar o usuário como convidado. Os
@@ -1028,6 +1137,10 @@ paths:
                   expiresAt: '2026-10-21T14:00:00Z'
         '400':
           $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
         '404':
           description: '`USER_NOT_FOUND` — o Serviço de Usuários não conhece o usuário.'
           content:
@@ -1060,7 +1173,8 @@ paths:
       tags: [Interno]
       summary: Revogar a senha temporária no cancelamento do convite
       operationId: revokeTemporaryPassword
-      security: []
+      security:
+        - serviceToken: []
       x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [usuarios]
       x-sura-requisitos: [RF-AUTH-27]
@@ -1069,11 +1183,7 @@ paths:
         Não exige permissão de usuário: o chamador é o Serviço de Usuários, que verifica
         `users.invitations.create` antes de chamar. A autenticação do serviço chamador segue
         o ADR-031: token de serviço em `Authorization`, aceito só para os serviços de
-        `x-sura-consumidor`.
-      x-sura-pendencia: >-
-        Até a implementação do ADR-031 no `auth-api`, a operação só responde em
-        `SURA_ENV` `local` e `test` e, nos demais ambientes, responde como rota
-        inexistente.
+        `x-sura-consumidor`, exceto em `local` e `test`.
       description: |
         Operação de consumo interno (ADR-026, `RF-AUTH-27`). O Serviço de Usuários a chama
         no cancelamento do convite. Os clientes não chamam esta operação.
@@ -1135,6 +1245,10 @@ paths:
                   userId: user-001
         '400':
           $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -1159,11 +1273,100 @@ components:
         verifica o token recusa outro `alg`, `kid` desconhecido, outro `iss` ou outro
         `aud`. Decisão de Henrique Gravi de 2026-11-10 (TASK-AUTH-014).
 
+    serviceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Token de serviço do ADR-031, emitido por `issueServiceToken` e enviado pelo
+        serviço chamador no header `Authorization: Bearer <serviceToken>` das operações
+        internas. Fora de `local` e `test`, é obrigatório; nesses dois ambientes não é
+        exigido, por configuração.
+
+        O token é assinado em RS256 com o par de chaves próprio do token de serviço,
+        publicado em `getJwks` com `kid` diferente do access token, e contém as claims
+        `iss` (`sura-auth-api`, o mesmo do access token), `sub` (o identificador do
+        serviço chamador, o mesmo de `x-sura-consumidor` e de `ServiceIdentifier`), `aud`
+        (o serviço de destino), `tokenUse` (`service`), `iat` e `exp` (15 minutos depois
+        de `iat`).
+
+        O serviço de destino recusa com HTTP 401 `AUTH_ACCESS_TOKEN_FAILED` o token
+        ausente, inválido, expirado, com `aud` de outro serviço ou sem `tokenUse:
+        service`, como um access token de usuário, e com HTTP 403 `FORBIDDEN` o token
+        válido de um serviço que não está em `x-sura-consumidor` da operação.
+
   schemas:
+
+    ServiceIdentifier:
+      type: string
+      description: |
+        Identificador de um serviço do SURA cadastrado na Auth API, o mesmo usado em
+        `x-sura-consumidor`, em `sub` e em `aud` do token de serviço. Esta lista é o
+        cadastro dos serviços do ADR-031: muda só por implantação da Auth API, e um
+        serviço novo entra aqui no mesmo PR que o cadastra.
+      enum:
+        - autenticacao-e-acessos
+        - usuarios
+        - estrutura-organizacional
+        - arquivos
+      example: usuarios
+
+    ServiceTokenRequest:
+      type: object
+      required: [serviceId, serviceSecret, audience]
+      additionalProperties: false
+      properties:
+        serviceId:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: '^[a-z][a-z0-9-]*$'
+          description: |
+            Identificador do serviço chamador. Um valor fora de `ServiceIdentifier`, mas no
+            formato válido, não é erro de validação: recebe a mesma recusa do segredo
+            incorreto, HTTP 401 `AUTH_SERVICE_TOKEN_FAILED`.
+          example: usuarios
+        serviceSecret:
+          type: string
+          minLength: 32
+          maxLength: 256
+          description: |
+            Segredo do serviço chamador, lido do gerenciador de segredos dele. Nunca é
+            devolvido, registrado em log nem ecoado em erro.
+          example: 3q2-7wEXAMPLE-segredo-de-exemplo-com-43-caracteres
+        audience:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: '^[a-z][a-z0-9-]*$'
+          description: |
+            Serviço de destino, que vira o `aud` do token. Precisa ser um valor de
+            `ServiceIdentifier`. Um valor no formato válido, mas fora do cadastro, recebe
+            HTTP 400 `VALIDATION_ERROR` com `details.field: audience`, conferido só depois das
+            credenciais: com credenciais e destino errados ao mesmo tempo, a resposta é 401.
+          example: autenticacao-e-acessos
+
+    ServiceTokenIssued:
+      type: object
+      required: [serviceToken, tokenType, expiresIn]
+      additionalProperties: false
+      properties:
+        serviceToken:
+          type: string
+          description: Token de serviço (JWT RS256), com as claims do esquema `serviceToken`.
+        tokenType:
+          type: string
+          enum: [Bearer]
+        expiresIn:
+          type: integer
+          format: int32
+          description: Validade do token em segundos, a partir da emissão.
+          example: 900
 
     JwkSet:
       type: object
-      description: JWK Set da RFC 7517 com as chaves públicas do access token.
+      description: |
+        JWK Set da RFC 7517 com as chaves públicas do access token e do token de serviço.
       required: [keys]
       additionalProperties: false
       properties:
@@ -1538,6 +1741,54 @@ components:
             error:
               code: AUTH_ACCESS_TOKEN_FAILED
               message: Sessão inválida ou expirada.
+
+    ServiceTokenFailed:
+      description: |
+        `AUTH_ACCESS_TOKEN_FAILED` — token de serviço ausente, inválido ou expirado, com
+        `aud` de outro serviço ou sem `tokenUse: service`, como um access token de usuário
+        (ADR-031 e ADR-019). O chamador pede outro token em `issueServiceToken`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: AUTH_ACCESS_TOKEN_FAILED
+              message: Sessão inválida ou expirada.
+
+    ServiceNotAllowed:
+      description: |
+        `FORBIDDEN` — token de serviço válido, mas o serviço chamador não está em
+        `x-sura-consumidor` da operação (ADR-031). Sem `details.requiredPermission`,
+        porque não há permissão de usuário a informar, conforme a exceção da seção
+        "Detalhe do 403" do ADR-019, como nas operações internas dos contratos de Usuários e
+        de Arquivos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FORBIDDEN
+              message: Você não tem permissão para realizar esta ação.
+
+    ServiceCredentialsFailed:
+      description: |
+        `AUTH_SERVICE_TOKEN_FAILED` — segredo incorreto ou serviço não cadastrado. A
+        resposta é a mesma nos dois casos e não revela se o serviço existe (ADR-031 e
+        ADR-019). É erro de configuração do chamador: repetir o pedido com o mesmo
+        segredo não resolve.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: AUTH_SERVICE_TOKEN_FAILED
+              message: Não foi possível autenticar o serviço.
 
     Forbidden:
       description: |

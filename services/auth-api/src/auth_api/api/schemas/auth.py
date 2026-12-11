@@ -258,3 +258,17 @@ class AuthorizationCacheInvalidationRequest(StrictRequestModel):
             raise ValueError("Informe userIds ou all, nunca os dois.")
 
         return self
+
+
+# Formato do identificador de servico no contrato (`ServiceTokenRequest`). O cadastro
+# (enum `ServiceIdentifier`) nao e conferido aqui, e sim no caso de uso, depois das
+# credenciais (pesquisa da SPEC-004, R1).
+_SERVICE_IDENTIFIER_PATTERN = r"^[a-z][a-z0-9-]*$"
+
+
+class ServiceTokenRequest(StrictRequestModel):
+    """Corpo de `issueServiceToken` (ADR-031, SPEC-004). Campos a mais sao recusados."""
+
+    serviceId: str = Field(min_length=1, max_length=64, pattern=_SERVICE_IDENTIFIER_PATTERN)
+    serviceSecret: str = Field(min_length=32, max_length=256, repr=False)
+    audience: str = Field(min_length=1, max_length=64, pattern=_SERVICE_IDENTIFIER_PATTERN)

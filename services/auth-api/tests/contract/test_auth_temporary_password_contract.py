@@ -572,14 +572,20 @@ def test_RespostasTemSoAsChavesDoContrato(harness: Harness) -> None:
 # --------------------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize("ambiente", ["development", "production"])
 @pytest.mark.parametrize("path", [ISSUE_PATH, REVOKE_PATH])
-def test_ForaDeLocalETestAsRotasNaoExistem(harness: Harness, path: str) -> None:
-    app.dependency_overrides[get_auth_settings] = lambda: AuthSettings(sura_env="development")
+def test_ForaDeLocalETestSemTokenDeServicoRetorna401(
+    harness: Harness, path: str, ambiente: str
+) -> None:
+    # SPEC-004 (ADR-031): a rota existe fora de local e test e exige o token de servico.
+    app.dependency_overrides[get_auth_settings] = lambda: AuthSettings(sura_env=ambiente)
 
     response = harness.client.post(path, headers={"Idempotency-Key": "k"})
 
-    assert response.status_code == 404
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "AUTH_ACCESS_TOKEN_FAILED"
     assert harness.sender.sent == []
+    assert harness.audit.list_events() == []
 
 
 def test_NenhumaRespostaOuEventoContemASenha(harness: Harness) -> None:

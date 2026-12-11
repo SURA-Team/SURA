@@ -1,7 +1,6 @@
 ﻿# Gera a visualização HTML dos contratos OpenAPI do SURA.
 #
-# Lê os contratos registrados no redocly.yaml e os contratos em elaboração em
-# rascunhos/04-contratos/openapi/, e gera um HTML por contrato em
+# Lê os contratos registrados no redocly.yaml e gera um HTML por contrato em
 # docs/04-contratos/visualizacao/. A pasta é ignorada pelo Git: o YAML é a
 # fonte, e o HTML deve ser gerado de novo sempre que o contrato mudar.
 #
@@ -23,17 +22,6 @@ foreach ($linha in Get-Content -Encoding UTF8 (Join-Path $raiz 'redocly.yaml')) 
     elseif ($apelido -and $linha -match '^\s+root:\s*(\S+)') {
         $contratos += [pscustomobject]@{ Nome = $apelido; Caminho = $Matches[1] }
         $apelido = $null
-    }
-}
-
-# Contratos em elaboração na branch, com o prefixo rascunho-.
-$pastaRascunhos = Join-Path $raiz 'rascunhos/04-contratos/openapi'
-if (Test-Path $pastaRascunhos) {
-    foreach ($arquivo in Get-ChildItem $pastaRascunhos -Filter '*.openapi.yaml') {
-        $contratos += [pscustomobject]@{
-            Nome    = 'rascunho-' + ($arquivo.Name -replace '\.openapi\.yaml$', '')
-            Caminho = "rascunhos/04-contratos/openapi/$($arquivo.Name)"
-        }
     }
 }
 

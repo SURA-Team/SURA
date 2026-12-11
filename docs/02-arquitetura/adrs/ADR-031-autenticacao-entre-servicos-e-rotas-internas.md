@@ -18,7 +18,8 @@ tags:
 |---|---|
 | Status | Aceito |
 | Data | 2026-11-10 |
-| Decisores | Tech Lead (decisões de 2026-11-06 e 2026-11-10); executor da TASK-DOC-074 (nome do cabeçalho do token do usuário, delegado pelo Tech Lead em 2026-11-10) |
+| Decisores | Tech Lead (decisões de 2026-11-06 e 2026-11-10); executor da TASK-DOC-074 (nome do cabeçalho do token do usuário, delegado pelo Tech Lead em 2026-11-10); Eduardo Kipper (emissão e cadastro, em 2026-11-27) |
+| Revisão | Em 2026-11-27, pela SPEC-004 (`specs/004-token-de-servico/`), acrescenta a seção "Emissão do token e cadastro dos serviços": destino conferido só pelo cadastro, recusa com `AUTH_SERVICE_TOKEN_FAILED`, cadastro fixo na configuração da Auth API, com hash SHA-256 do segredo e até dois segredos válidos na troca, emissão sem limite de requisições e auditoria das recusas. O restante da versão aceita permanece |
 
 ## Contexto
 
@@ -51,6 +52,18 @@ Um serviço prova sua identidade a outro com um **token de serviço** curto, emi
 - o token identifica o serviço chamador. O identificador é o mesmo usado em `x-sura-consumidor`, para que a verificação da rota compare os dois diretamente;
 - o `aud` do token é o serviço de destino. Um token emitido para um serviço não é aceito por outro;
 - o token vale **15 minutos**, como o access token. O serviço chamador guarda o token em cache e o renova antes de expirar, sem pedir um token novo a cada chamada.
+
+### Emissão do token e cadastro dos serviços
+
+Revisão de 2026-11-27 (SPEC-004):
+
+- **Cadastro.** A Auth API mantém o cadastro dos serviços na própria configuração, alterado só por implantação, sem operação de cadastro. O cadastro é a lista `ServiceIdentifier` do [Contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml): um serviço novo entra nela no mesmo PR que o cadastra.
+- **Segredo.** A Auth API guarda só o hash de cada segredo, nunca o valor; o valor fica no gerenciador de segredos do serviço chamador. Para a troca, cada serviço tem até dois segredos válidos ao mesmo tempo, e o antigo é retirado do cadastro depois que o novo estiver em uso.
+- **Hash do segredo.** O segredo é gerado aleatoriamente, com pelo menos 32 bytes, e o hash é SHA-256, comparado em tempo constante, inclusive para serviço não cadastrado. O hash lento do [ADR-006](ADR-006-protecao-e-armazenamento-de-senhas.md) existe para senhas escolhidas por pessoas, que podem ser adivinhadas por tentativa; um segredo aleatório de 256 bits não pode, e o hash lento só custaria CPU a cada emissão. Como desfazer: gerar os hashes no algoritmo novo, trocar o segredo da Auth API e reimplantá-la; os segredos dos chamadores não mudam.
+- **Limite de requisições.** A emissão não tem limite de requisições: a rota só é acessível pela rede interna, fora do gateway de API, o segredo não pode ser adivinhado por tentativa, e toda recusa é auditada. Um limite poria o Redis no caminho de toda chamada interna. Como desfazer: acrescentar um limite por origem com o limitador do [ADR-009](ADR-009-redis-para-limite-de-requisicoes-e-cache.md) e `AUTH_RATE_LIMIT_EXCEEDED`, sem mudar dado salvo nem contrato já usado.
+- **Destino.** A emissão confere só que o destino (`aud`) é um serviço cadastrado; destino não cadastrado é recusado com HTTP 400 `VALIDATION_ERROR`. Se o chamador pode chamar a operação continua sendo conferido só pelo serviço de destino, pelo `x-sura-consumidor` (seção "Serviços autorizados por rota").
+- **Recusa.** Segredo incorreto e serviço não cadastrado recebem a mesma resposta, HTTP 401 `AUTH_SERVICE_TOKEN_FAILED`, código acrescentado ao catálogo do [ADR-019](ADR-019-respostas-autorizacao.md), que não revela se o serviço existe.
+- **Auditoria.** Cada recusa da emissão gera um evento de auditoria, conforme o [ADR-008](ADR-008-retencao-e-integridade-da-auditoria.md), com o identificador informado e a origem, sem o segredo. A emissão aceita fica só no log estruturado.
 
 ### Chave de assinatura
 
@@ -142,6 +155,13 @@ A implementação nos serviços fica na [TASK-USER-034 — Proteger as rotas int
 | Serviços autorizados | Escopos na Auth API | A Auth API guardaria as políticas dos outros serviços, e cada mudança exigiria uma nova implantação dela |
 | Respostas de erro | HTTP 404 em qualquer falha | Protege pouco, porque as rotas internas já ficam fora do gateway de API, e atrapalha o diagnóstico. É o comportamento atual do `files-api` que impede o vínculo das fotos |
 | Ambiente de desenvolvimento | Sem exigir o token, como `local` e `test` | As falhas de autenticação só apareceriam em homologação. Desenvolvimento e homologação dividem a mesma conta (ADR-004) |
+| Destino na emissão | Conferir o par chamador e destino na Auth API, pelo `x-sura-consumidor` de todos os contratos ou por lista própria | A Auth API passaria a guardar as políticas dos outros serviços, como nos escopos já recusados acima |
+| Recusa da emissão | Reaproveitar `AUTH_ACCESS_TOKEN_FAILED` ou `AUTH_LOGIN_FAILED` | O primeiro pede a renovação do token, e o chamador repetiria o pedido sem resolver; o segundo é do login de pessoas e misturaria os dois na auditoria e nas métricas |
+| Cadastro dos serviços | Operações de cadastro na Auth API, com permissão e auditoria próprias | Serviço novo é raro e já exige implantação; a operação seria mais uma superfície a proteger |
+| Cadastro dos serviços | Um só segredo por serviço | A troca do segredo exigiria implantar a Auth API e o chamador juntos, com chamadas recusadas no intervalo |
+| Hash do segredo | bcrypt ou Argon2, como as senhas (ADR-006) | Protegem segredo fraco contra tentativa, o que não se aplica a um segredo aleatório de 256 bits, e custariam centenas de milissegundos de CPU a cada emissão |
+| Limite de requisições na emissão | Limite por origem no Redis | Dependência nova no caminho de toda chamada interna, para uma rota que já fica só na rede interna e cujo segredo não pode ser adivinhado |
+| Auditoria da emissão | Auditar também as emissões aceitas | Uma emissão a cada 15 minutos por par de serviços é rotina, e o log estruturado basta |
 
 ## Referências
 

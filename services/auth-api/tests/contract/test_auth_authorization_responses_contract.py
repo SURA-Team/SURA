@@ -60,6 +60,8 @@ ERROR_CODE_CATALOG = frozenset(
         "AUTH_ACCESS_TOKEN_FAILED",
         "AUTH_REFRESH_FAILED",
         "AUTH_LOGOUT_FAILED",
+        # Recusa da emissao do token de servico (ADR-019, revisao de 2026-11-27; SPEC-004)
+        "AUTH_SERVICE_TOKEN_FAILED",
         # Primeiro acesso (ADR-026)
         "AUTH_TEMPORARY_PASSWORD_EXPIRED",
         "AUTH_PASSWORD_CHANGE_REQUIRED",

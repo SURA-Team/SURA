@@ -2,7 +2,7 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-12-04
+atualizado_em: 2026-12-07
 tags:
   - tipo/governanca
   - status/aprovado
@@ -45,7 +45,7 @@ Se muda comportamento, regra ou dado, deixa de ser Retoque.
 | Tech Lead | Faz a revisão rápida do `spec.md`, quando o QA não a fizer. Escreve o `plan.md` e altera o contrato, gera o `tasks.md` e roda o `/speckit-analyze`, sozinho ou em par com um dev, e resolve as brechas no `plan.md` |
 | QA | Faz a revisão rápida do `spec.md`, quando o Tech Lead não a fizer. Faz a revisão de código do PR da spec, homologa a entrega e confere os testes automatizados contra os cenários de aceite do `spec.md` |
 | Dev dono da spec ou responsável pela Task | Na Task, cria a branch e abre o PR em rascunho no primeiro commit. Na spec, depois que o Tech Lead conclui o planejamento, implementa as tarefas do `tasks.md` com o agente de IA, escreve os testes e leva as dúvidas ao Tech Lead. Executa, marca o PR como pronto, indica os revisores e faz o merge depois da aprovação |
-| Revisores | Revisam o PR e conferem a evidência de cada critério de aceite. Na spec, a revisão de código e a homologação são do QA |
+| Revisores | Revisam o PR e conferem a evidência de cada critério de aceite. Na spec, a revisão de código e a homologação são do QA; quando o QA não puder homologar a tempo, o Tech Lead revisa e aprova no lugar dele, e o QA confere depois do merge (item 3 do ADR-039) |
 | Agente de IA | Ajuda a escrever, roda as skills do Spec Kit e prepara a tarefa no Suricato. Não faz merge e não altera `main` nem `dev` sem pedido explícito |
 
 ## 4. Spec
@@ -65,7 +65,7 @@ flowchart TB
 
 Tudo acontece numa branch e num PR, sem revisão nem merge intermediários, conforme o item 3 do [ADR-039 — Spec-Driven Development com o Spec Kit](../02-arquitetura/adrs/ADR-039-spec-driven-development-com-spec-kit.md). Na branch da spec, o `spec.md` e o `plan.md` já guiam a implementação. Outra spec que dependa do contrato ou da regra desta espera o merge ou se empilha na branch dela, como mostra o passo a passo abaixo.
 
-- A UX/UI e quem escreve a spec podem consultar as telas pelo MCP do Figma no Claude. O `spec.md` guarda o link do frame, e não copia as propriedades visuais.
+- A UX/UI e quem escreve a spec podem consultar as telas pelo MCP do Figma no Claude. O `spec.md` guarda o link do frame, e não copia as propriedades visuais. Quem implementa uma tela abre o frame antes do código e confere a tela pronta contra ele, conforme a conferência com o Figma do item 8 de [Spec-Driven Development](../../AGENTS.md#spec-driven-development) do `AGENTS.md`.
 - Tarefa criada à mão no Suricato não ganha chave. Enquanto isso não mudar, a chave da spec é **`SPEC-NNN`**, com o número reservado da spec: ela abre o título da tarefa no Suricato (ex.: `SPEC-005 — Propriedades`) e entra na branch (`feat/SPEC-005-propriedades`).
 - O webhook do Suricato reconhece só as chaves `TASK-…`. Enquanto ele não reconhece as specs, o dev dono atualiza o status da tarefa à mão.
 

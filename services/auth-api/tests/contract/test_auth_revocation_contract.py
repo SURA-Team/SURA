@@ -262,7 +262,10 @@ def test_rota_interna_sem_chave_idempotente_e_recusada(auth_http_context) -> Non
 
 
 @pytest.mark.parametrize("ambiente", ["development", "production"])
-def test_rota_interna_nao_existe_fora_de_local_e_teste(auth_http_context, ambiente: str) -> None:
+def test_rota_interna_sem_token_de_servico_fora_de_local_e_teste_retorna_401(
+    auth_http_context, ambiente: str
+) -> None:
+    # SPEC-004 (ADR-031): a rota existe fora de local e test e exige o token de servico.
     dados = auth_http_context.login()
     settings = app.dependency_overrides[get_auth_settings]()
     app.dependency_overrides[get_auth_settings] = lambda: replace(settings, sura_env=ambiente)
@@ -270,5 +273,6 @@ def test_rota_interna_nao_existe_fora_de_local_e_teste(auth_http_context, ambien
     sem_chave = auth_http_context.Client.post(REVOKE_PATH.format(user_id="user-001"))
     com_chave = _revoke(auth_http_context)
 
-    assert sem_chave.status_code == com_chave.status_code == 404
+    assert sem_chave.status_code == com_chave.status_code == 401
+    assert com_chave.json()["error"]["code"] == "AUTH_ACCESS_TOKEN_FAILED"
     assert _refresh(auth_http_context, dados["refreshToken"]) == 200

@@ -196,9 +196,11 @@ def test_todo_corpo_de_requisicao_do_contrato_recusa_campo_desconhecido() -> Non
 
 
 @pytest.mark.parametrize("ambiente", ["development", "production"])
-def test_operacao_interna_continua_inexistente_fora_de_local_com_consulta_desconhecida(
+def test_operacao_interna_sem_token_de_servico_recebe_401_antes_da_consulta_desconhecida(
     auth_http_context, ambiente: str
 ) -> None:
+    # SPEC-004 (ADR-031): fora de local e test a rota existe e exige o token de servico; a
+    # autenticacao do chamador vem antes da recusa dos parametros desconhecidos.
     settings = app.dependency_overrides[get_auth_settings]()
     app.dependency_overrides[get_auth_settings] = lambda: replace(settings, sura_env=ambiente)
 
@@ -211,7 +213,9 @@ def test_operacao_interna_continua_inexistente_fora_de_local_com_consulta_descon
         json={"campoDesconhecido": True},
     )
 
-    assert revogacao.status_code == invalidacao.status_code == 404
+    assert revogacao.status_code == invalidacao.status_code == 401
+    assert revogacao.json()["error"]["code"] == "AUTH_ACCESS_TOKEN_FAILED"
+    assert invalidacao.json()["error"]["code"] == "AUTH_ACCESS_TOKEN_FAILED"
 
 
 class CorpoDeTeste(BaseModel):
