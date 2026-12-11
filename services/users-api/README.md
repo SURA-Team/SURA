@@ -91,6 +91,14 @@ O log da falha do ViaCEP não grava o CEP consultado.
 - Em toda transferência, o serviço chama `POST /auth/authorization-cache/invalidations` com o `userId` antes de confirmar a transação e, sem a confirmação, responde 503 sem mudar nada. Depois do commit, repete a chamada como melhor esforço: a falha só gera log.
 - Cada transferência gera o evento de auditoria `UserTransferred`, com o vínculo anterior, o novo e, quando mudam, os perfis.
 
+### Aviso ao Chat
+
+Depois do commit de `completeMyRegistration`, de `transferUser` (só quando a propriedade muda) e de `inactivateUser` (depois de confirmada a revogação), o serviço chama `syncChatMember` do Chat (`PUT /chat/members/{userId}`, `CHAT_API_*` no [`.env.example`](.env.example)), conforme a pesquisa da [SPEC-022](../../specs/022-conversas/research.md), R3.
+
+- O corpo leva o estado atual, lido depois do commit, e não o evento: `active` com a propriedade do vínculo oficial vigente (nula sem vínculo), ou `inactive` sem propriedade. O `effectiveAt` é tomado antes dessa leitura. Usuário em outra situação, como o autocadastro pendente ou o bloqueado, não é enviado.
+- Timeout de 2 segundos, até 3 tentativas e circuit breaker. A falha não desfaz nem impede a operação: vai para o log JSON como `chat_member_sync_failed`, com a correlação e sem dado pessoal, e o Chat corrige a diferença no acesso e na reconciliação.
+- Com `SERVICE_CLIENT_SECRET`, o aviso leva o token de serviço do `usuarios` para o `chat` (ADR-031, T086 da SPEC-022), pedido à Auth API e guardado em cache pelo `ServiceTokenProvider` do `sura-common`. Sem o segredo, o aviso sai sem o token, o que só `local` e `test` aceitam. A falha na Auth API vai para o log com o motivo `service_token_unavailable`. O `X-Correlation-ID` da requisição é repassado.
+
 ## Como rodar
 
 Na composição local, `users-api-init` aplica as migrations e encerra; `users-api-catalogo` registra o [catálogo de permissões de Usuários](#catálogo-de-permissões) e encerra; o `users-api` sobe depois das migrations, sem esperar o registro, na porta `8020`, com o banco `sura_usuarios`. A carga inicial roda no `users-api-carga`, depois que o `users-api` fica saudável e os registros dos catálogos de Usuários (`users-api-catalogo`) e de Estrutura Organizacional (`org-api-catalogo`) terminam com sucesso (TASK-INFRA-019).

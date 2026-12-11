@@ -22,6 +22,8 @@ apis:
     root: docs/04-contratos/openapi/arquivos.openapi.yaml
   usuarios:
     root: docs/04-contratos/openapi/usuarios.openapi.yaml
+  chat:
+    root: docs/04-contratos/openapi/chat.openapi.yaml
 
 extends:
   - recommended

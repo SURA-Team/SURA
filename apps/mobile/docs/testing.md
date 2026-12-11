@@ -186,6 +186,51 @@ inativo e o ciclo são recusados.
 textos dos setores do tipo: o bloqueio com até 3 propriedades, as mensagens de
 400 e 403 e os pop-ups de alcance e de bloqueio.
 
+`src/features/chat/__tests__/conversation-list.test.js` (SPEC-022, T046) abre a
+lista de conversas sobre o mock: o canal geral e o canal da propriedade
+identificáveis pelo tipo (cenário 2.1), a conversa 1 pra 1, o grupo e o canal
+manual, o colega inativo com "(inativo)", a ordem da API, "Carregar mais
+conversas" pelo cursor, o convite do primeiro acesso (CHAT 22.03), o botão
+único "Nova conversa" e os estados de carregamento, erro e sem conexão.
+`conversation-screen.test.js` (T038) abre a conversa: no canal geral, sem a
+permissão de publicar, a área das mensagens aparece e o campo de escrever não
+(cenário 2.6); com a permissão (cenário 2.7) e no canal da propriedade (cenário
+2.8), o campo aparece, desabilitado até a SPEC-024; sem o campo, aparece o
+aviso com o cadeado, também na conversa só leitura, e, na conversa 1 pra 1 com o colega inativo (T057,
+cenário 1.4), o nome com "(inativo)" e sem o campo, mesmo com `canPublish`; e os
+estados de sem conexão e de conversa não encontrada.
+`new-conversation.test.js` (T051 e T056) abre a nova conversa: a busca mostra
+nome, foto, cargo e propriedade, sem telefone nem e-mail (cenário 1.1);
+"Nenhum colega encontrado", com "Limpar busca"; as sugestões antes de digitar;
+a busca pelo nome só com 2 caracteres ou mais; "Carregar
+mais colegas"; o toque abre a conversa existente (cenário 1.3) ou a criada; o
+colega indisponível recebe o aviso, sem conversa nova (cenário 1.4); os estados
+de erro e sem conexão, com a criação bloqueada; o colega inativo com "(inativo)"
+na lista; e "Nova conversa" na lista, bloqueada sem conexão.
+`group.test.js` (T063 e T067) cobre os grupos: sem "Adicionar" e "Remover" para
+quem não é dono, e a recusa do servidor direto na API (cenário 3.4); o dono
+primeiro, com as ações de dono só para ele; a confirmação antes de remover e
+antes de sair; o dono com outros participantes levado à escolha do novo dono,
+que exige a escolha antes da confirmação e passa o grupo à pessoa escolhida
+(cenário 3.6), inclusive quando a saída volta com o 409 de sucessor; os avisos
+de criação, de quem foi adicionado e de quem saiu na conversa (cenário 3.5,
+CHAT 22.10) e o aviso flutuante de criação; a criação, com o nome sem os espaços das
+pontas, o grupo aberto e quem criou como dono (cenário 3.1), os erros de nome e
+de participante e o colega recusado pelo 409 retirado da seleção; a criação
+bloqueada sem conexão, com o aviso (CHAT 22.29); e a adição de participantes
+pelo dono (cenário 3.2), com quem já participa apagado (CHAT 22.23).
+`channel.test.js` (T071 e T074) cobre os canais manuais: a opção de canal na
+criação só com `chat.channels.create` nas permissões da sessão, e a recusa 403
+do servidor sem ela (cenário 4.2); a criação com quem publica sempre dentro dos
+participantes (cenário 4.1); o campo de escrever do dono, de quem foi liberado
+e de quem só lê (cenário 4.3); quem publica e quem só lê no detalhe, a
+liberação e a retirada com confirmação pelo dono e por quem tem
+`chat.channels.manage`, e as recusas do mock iguais às do servidor (403 e 409);
+a saída do participante (cenário 4.4) e a do dono, com o novo dono passando a
+publicar (cenário 4.6); e sem "Sair" nem ações de dono no canal geral e no da
+propriedade (cenário 4.5), em que o detalhe mostra só a quantidade de participantes e o
+aviso de que o canal acompanha a lotação (CHAT 22.14).
+
 `src/features/links/__tests__/link-model.test.js` cobre as permissões de cada
 tipo de vínculo, a seleção, os textos do Conteúdo e Mensagens — Vínculos e a
 montagem das permissões do perfil. `link-screens.test.js` abre as telas de

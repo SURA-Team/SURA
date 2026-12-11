@@ -47,6 +47,16 @@ class PostgresPropertyRepository:
             model = session.get(PropertyModel, property_id)
             return model.to_domain() if model is not None else None
 
+    def get_by_ids(self, property_ids: tuple[str, ...]) -> dict[str, Property]:
+        if not property_ids:
+            return {}
+
+        with self._session_factory() as session:
+            models = session.scalars(
+                select(PropertyModel).where(PropertyModel.id.in_(property_ids))
+            )
+            return {model.id: model.to_domain() for model in models}
+
     def get_by_document(self, document: str) -> Property | None:
         with self._session_factory() as session:
             model = session.scalars(

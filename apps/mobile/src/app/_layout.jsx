@@ -106,6 +106,10 @@ function AppStack({ isAuthenticated, hasPendingFirstAccess }) {
           name="files"
           options={{ animation: "none", headerShown: false }}
         />
+        <Stack.Screen
+          name="chat"
+          options={{ animation: "none", headerShown: false }}
+        />
       </Stack.Protected>
     </Stack>
   );
