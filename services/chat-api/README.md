@@ -6,7 +6,9 @@ Este README descreve só como o código funciona e como trabalhar nele.
 
 ## Situação
 
-Entregues as histórias 1 a 4 da spec (Fases 1 a 6 do [`tasks.md`](../../specs/022-conversas/tasks.md)): canais automáticos, conversa 1 pra 1, grupos e canais manuais, com as 13 operações do [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml), inclusive a interna `syncChatMember`. As mensagens e o WebSocket são da SPEC-024.
+Entregues as histórias 1 a 4 da spec (Fases 1 a 6 do [`tasks.md`](../../specs/022-conversas/tasks.md)): canais automáticos, conversa 1 pra 1, grupos e canais manuais, com as 13 operações do [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml), inclusive a interna `syncChatMember`.
+
+A [SPEC-024 — Mensagens em tempo real](../../specs/024-mensagens-em-tempo-real/spec.md) acrescenta o envio e a leitura das mensagens (`sendMessage`, `listConversationMessages` e `markConversationRead`), o ticket de conexão (`createRealtimeTicket`) e a conexão em tempo real do [Contrato WebSocket de Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml). As decisões técnicas estão no [plano da SPEC-024](../../specs/024-mensagens-em-tempo-real/plan.md) e no [ADR-043 — Conexão em tempo real do Chat](../../docs/02-arquitetura/adrs/ADR-043-conexao-em-tempo-real-do-chat.md).
 
 O perfil dos colegas (nome, foto, cargo, propriedade e situação) vem do cache em memória de até 60 segundos (pesquisa R4). A correção da participação usa o momento em que o cadastro foi lido no `users-api` como `effectiveAt`, para que um cadastro guardado no cache nunca desfaça um aviso `syncChatMember` mais novo.
 
@@ -34,6 +36,22 @@ src/chat_api/
 - O access token é validado pela Auth API, em `getCurrentUserPermissions`, como no `org-api`. A rota interna `syncChatMember` aceita só o token de serviço do `usuarios`, dispensado em `local` e `test`.
 - Com `SERVICE_CLIENT_SECRET`, o Chat envia o próprio token de serviço (ADR-031, T086) às rotas internas de Usuários, Estrutura Organizacional e Arquivos e ao registro do catálogo, um token por destino, pedido à Auth API e guardado em cache pelo `ServiceTokenProvider` do `sura-common`. No `issueFileReadUrl`, o access token de quem consulta vai então em `X-Forwarded-Authorization`. Sem o segredo, as chamadas saem sem o token, o que só `local` e `test` aceitam.
 
+## Mensagens e tempo real
+
+- A mensagem entra por REST (`sendMessage`) e é gravada com o `seq` da conversa numa transação que também emite `pg_notify('chat_realtime', ...)`. Cada instância escuta esse canal (`LISTEN`) e entrega o evento `message.created` às conexões abertas nela, guardadas em memória (`infrastructure/realtime/connection_registry.py`).
+- A conexão usa um ticket de uso único, guardado só como hash SHA-256 e válido por 60 segundos, e termina no `exp` do access token usado para pedi-lo. A inativação do colaborador no Chat fecha as conexões dele em todas as instâncias, pelo mesmo canal.
+- O endereço do ticket aparece na linha de log do uvicorn; o filtro de `infrastructure/realtime/realtime_log.py` troca o ticket por `***`.
+- A rotina `chat-member-reconciliation` também apaga os tickets vencidos.
+
+| Variável | Para |
+| --- | --- |
+| `CHAT_REALTIME_PUBLIC_URL` | Endereço `wss://` (`ws://` no ambiente local) devolvido no ticket. Sem ele, `createRealtimeTicket` responde 503. |
+| `CHAT_REALTIME_FANOUT_CONCURRENCY` | Envios simultâneos na distribuição de cada instância (padrão 50). |
+| `CHAT_REALTIME_FANOUT_TIMEOUT_SECONDS` | Tempo máximo de cada envio a uma conexão (padrão 2). |
+| `CHAT_REALTIME_EXPIRY_CHECK_SECONDS` | Intervalo da verificação das conexões vencidas (padrão 30). |
+
+A escuta usa o `DATABASE_URL` numa conexão própria e longa: ela precisa ser direta ao PostgreSQL, sem *pooler* em modo de transação, que não repassa o `LISTEN`.
+
 ## Como rodar
 
 Com o Compose da raiz, o serviço sobe com o banco, as migrações (`chat-api-init`), o registro do catálogo (`chat-api-catalogo`) e a rotina `chat-member-reconciliation`; o acesso é pelo gateway, em `/api/v1/chat/`. Veja o [README da raiz](../../README.md).
@@ -46,6 +64,8 @@ python -m pip install -e "../../packages/python/sura-common[dev]" -e ".[dev]"
 alembic upgrade head
 uvicorn chat_api.main:app --port 8040
 ```
+
+No Windows, o driver assíncrono do PostgreSQL usado pela escuta exige o laço de eventos *selector*, e o uvicorn sem `--reload` usa o *proactor*: rode com `--reload` ou pelo Docker para testar o tempo real. No Linux, como no Compose, não há diferença.
 
 O registro do catálogo de permissões (`chat.generalChannel.publish`, `chat.channels.create` e `chat.channels.manage`) roda com:
 
@@ -67,6 +87,7 @@ python -m pytest services/chat-api
 | Variável | Para |
 | --- | --- |
 | `CHAT_TEST_POSTGRES_URL` | PostgreSQL vazio e descartável, de preferência com o usuário da aplicação, dono do banco e sem ser superusuário (ex.: `postgresql+psycopg://sura_chat:SENHA@127.0.0.1:5432/chat_test`). O esquema `public` é recriado a cada sessão. |
+| `CHAT_E2E_GATEWAY_URL`, `CHAT_E2E_ACCESS_TOKEN` e `CHAT_E2E_CONVERSATION_ID` | Teste de ponta a ponta do tempo real pelo gateway local (`tests/integration/test_realtime_end_to_end.py`): endereço do gateway (ex.: `http://localhost:8080`), access token de um colaborador ativo, obtido pelo login, e uma conversa em que ele pode escrever. Com o Compose no ar. |
 | `CHAT_TEST_TOXIPROXY_URL` | API de controle do Toxiproxy (`http://127.0.0.1:8474`), com os mocks de Estrutura, Usuários e Arquivos nas portas 8666, 8667 e 8668, como no Compose (`up -d toxiproxy`). |
 
 O CI roda o lint e todos os testes, inclusive os de integração: sobe um PostgreSQL de serviço, com o usuário `sura_chat`, e os mocks Prism com o Toxiproxy, no mesmo layout de portas do Compose.
