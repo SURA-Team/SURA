@@ -251,6 +251,15 @@
 - [X] T090 Aparências opcionais dos componentes compartilhados, ligadas só nas telas de cargo (D17): "Filtros" em pílula e busca com moldura roxa e "x" (`SearchFilterBar`, CARG 07.01, 07.05 e 07.09); painel de filtros em folha (`FilterPanel`, CARG 07.04); chip de filtro roxo (`FilterChips`, CARG 07.05); indicador em barras, com "cerca de 1 min" à direita (`Stepper` e `ReviewStepForm`, CARG 07.14 e 07.17); folha de perfis com caixas de seleção, subtítulo e a nota do Administrador (`OptionSheet`, CARG 07.15); pop-ups com o ícone num disco e título em Inter (`AppModal`, CARG 07.25, 07.36 e 07.41); botão indisponível em cinza (`Button`, CARG 07.13 e 07.26); disco cinza no sem resultados e no não encontrado (`StateCard`, CARG 07.09 e 07.32); seta do **Voltar** azul-marinho (`PageHeading`); borda de erro mais forte nos campos e aviso sem borda (`TextField`, CARG 07.19). Testes em apps/mobile/src/components/ui/__tests__/frame-appearances.test.js e nos testes das telas de cargo
 - [X] T091 Conferir no navegador, depois de T089 e T090, os frames com captura (feito em 2026-12-10 no modo API, em 1440 × 1000 e em 390 × 844; sem o celular)
 
+## Conferência com o Figma de 2026-12-11 (pedido do João)
+
+**Objetivo**: deixar as telas de cargo iguais aos frames CARG 07.xx nos pontos da conferência de 2026-12-11, sem mudar as outras telas do aplicativo (D18).
+
+- [X] T092 Ícones Phosphor Regular só nas telas de cargo: conjunto opcional do `Icon`, por contexto, em apps/mobile/src/components/ui/Icon/icon-sets.jsx e apps/mobile/src/components/ui/Icon/phosphor-regular.js, ligado em apps/mobile/src/app/job-titles/_layout.jsx (D18). Testes em apps/mobile/src/components/ui/__tests__/frame-appearances.test.js
+- [X] T093 Aparência `FRAME` dos componentes compartilhados, ligada só nas telas de cargo: texto secundário em cinza, cantos, espaços e ícones dos frames (`PageHeading`, `ReviewStepForm`, `InlineNotice`, `StateCard`, `SearchField`, `Card`, `AppModal` e `TextField`), com o ajuste das variações que só as telas de cargo usam (`FilterPanel`, `FilterChips`, `OptionSheet`, `SearchFilterBar`, `Stepper` e `Toast`) (D18). Testes em apps/mobile/src/components/ui/__tests__/frame-appearances.test.js
+- [X] T094 Textos do frame: "Ordenar: Nome" ou "Ordenar: Data", **Cadastrar cargo** sem ícone e "Mostrar mais" de fundo transparente na lista (CARG 07.01, 07.02 e 07.08); "Preencha os campos destacados para continuar.", "Informe o nome do cargo." e "Escolha pelo menos um perfil." no cadastro, e o nome já usado sem o aviso (CARG 07.19 e 07.21), em apps/mobile/src/features/job-titles/job-title-form-model.js e nas telas de cargo (D18). Testes em apps/mobile/src/features/job-titles/__tests__/job-title-list-screen.test.js, job-title-screens.test.js, job-title-accounts.test.js e job-title-effective-permissions.test.js
+- [ ] T095 Conferir com o João, no celular e no navegador, depois de T092 a T094, as telas de cargo com os frames CARG 07.01 a 07.45
+
 ---
 
 ## Fase 7: Acabamento e assuntos transversais

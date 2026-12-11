@@ -16,9 +16,9 @@ Regras de apresentação e de montagem de requisições das telas de cargo, com 
 | "Mostrar mais N": N = mínimo entre 10 e o que falta; some na última página | Total 23: "Mostrar mais 10", depois "Mostrar mais 3", depois some |
 | "Mostrando X de Y cargos" acumula, sem repetir itens; "cargo" no singular com total 1 | Total 1 e total 23; página seguinte com um item já carregado |
 | Falha em "Mostrar mais" mantém os itens e mostra, abaixo do botão, "Não foi possível carregar mais itens." com **Tentar novamente**, só para a próxima página (CARG 07.11) | Segunda página com erro |
-| Falha de rede com cargos já na tela → faixa "Sem internet. Sua busca continua aqui." com **Tentar novamente**; a busca e os itens ficam; **Adicionar cargo** desabilitado enquanto a faixa aparece (CARG 07.13; D8; DEC-096 q3) | `NETWORK_ERROR` na busca depois da primeira página |
+| Falha de rede com cargos já na tela → faixa "Sem internet. Sua busca continua aqui." com **Tentar novamente**; a busca e os itens ficam; **Cadastrar cargo** desabilitado enquanto a faixa aparece (CARG 07.13; D8; DEC-096 q3) | `NETWORK_ERROR` na busca depois da primeira página |
 | Falha de rede sem nenhuma página carregada → erro de carregamento com **Tentar novamente** (CARG 07.10; D8) | `NETWORK_ERROR` na primeira carga |
-| **Adicionar cargo** fica na barra fixa só para quem tem `JOB_TITLE_FORM_PERMISSIONS`; no estado vazio, dentro do cartão e também na barra fixa (CARG 07.08; DEC-096 q1) | Usuário com e sem as permissões; lista vazia |
+| **Cadastrar cargo**, sem ícone, fica na barra fixa só para quem tem `JOB_TITLE_FORM_PERMISSIONS`; no estado vazio, dentro do cartão e também na barra fixa (CARG 07.01 e 07.08; DEC-096 q1; D18) | Usuário com e sem as permissões; lista vazia |
 | Busca sem retorno mostra "0 cargos", "Nenhum cargo encontrado" e **Limpar busca**, que limpa busca e filtro (CARG 07.09; DEC-096 q2) | Busca sem correspondência |
 | Sem `structures.jobTitles.read`, aviso "sem permissão" com **Voltar ao início**, sem busca nem filtros | Usuário sem a permissão |
 | Vínculos → Cargos não oferece "Todas" e continua sem `status` por padrão | Teste da tela de Vínculos sem mudança de requisição |
@@ -36,11 +36,11 @@ Regras de apresentação e de montagem de requisições das telas de cargo, com 
 | Regra | Caso de teste |
 | --- | --- |
 | Mostra "Etapa 1 de 2 · cerca de 1 min" e "Etapa 2 de 2 · cerca de 1 min" (CARG 07.14 e 07.17), com a barra de ação fixa | Avançar da etapa Dados para a Revisão |
-| Nome vazio ou só com espaços e nenhum perfil impedem o avanço: aviso "Corrija os campos destacados…" (ou "Corrija o campo destacado…") acima dos campos, "Campo obrigatório." no nome e "Selecione uma opção válida." nos perfis, cada mensagem associada ao campo (CARG 07.19; seção 3.4 das Mensagens) | Formulário vazio; só o nome vazio |
+| Nome vazio ou só com espaços e nenhum perfil impedem o avanço: aviso "Preencha os campos destacados para continuar." (ou "Preencha o campo destacado para continuar.", quando falta um só) acima dos campos, "Informe o nome do cargo." no nome e "Escolha pelo menos um perfil." nos perfis, cada mensagem associada ao campo (CARG 07.19; D18) | Formulário vazio; só o nome vazio |
 | "Perfis do cargo" abre a folha "Perfis do cargo", de seleção múltipla, com **Confirmar (N)**; os escolhidos aparecem em chips no campo; fechar sem confirmar não muda a escolha (CARG 07.15 e 07.16; D16) | Escolher dois perfis e confirmar; escolher e fechar |
 | O perfil `admin` não aparece entre as opções | `listRoles` com `admin` |
 | Envio: botão "Enviando…", **Voltar** desabilitado e sem segundo envio enquanto a resposta não chega (CARG 07.20) | Dois toques seguidos |
-| `JOB_TITLE_ALREADY_EXISTS` → volta à etapa de dados, com "Já existe um cargo com este nome no SURA." no campo Nome e o aviso da seção 3.4, sem chamar `replaceJobTitleRoles` (CARG 07.21) | Nome repetido no mock |
+| `JOB_TITLE_ALREADY_EXISTS` → volta à etapa de dados, com "Já existe um cargo com este nome no SURA." no campo Nome, sem o aviso acima dos campos e sem chamar `replaceJobTitleRoles` (CARG 07.21; D18) | Nome repetido no mock |
 | Falha genérica em `createJobTitle` → aviso "Não foi possível salvar. Tente novamente." na revisão, com **Cadastrar cargo** disponível (CARG 07.22) | Erro 500 simulado |
 | Sucesso → card "Cargo cadastrado" na própria página, no lugar do formulário e sem pop-up, com o texto da seção 3.3 das Mensagens, o resumo com os perfis e a situação, **Ver cargo**, **Voltar à lista** e **Cadastrar outro cargo**; nada cita setor nem código (CARG 07.18) | Cadastro completo |
 | **Cadastrar outro cargo** reabre o formulário vazio | Tocar e conferir os campos |

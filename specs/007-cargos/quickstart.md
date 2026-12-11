@@ -52,16 +52,16 @@ Os frames são os da página [SPEC 007 — CARGOS → Mobile](https://www.figma.
 
 ### Lista (história 1)
 
-- CARG 07.01 e 07.02: "N cargos", "Ordenar" (Nome ou Data, com a seta de direção, seção 4.4), cards sem setor, código nem quantidade de colaboradores; "Mostrando X de Y cargos" com "Mostrar mais"; barra fixa **Adicionar cargo** que continua visível ao rolar.
+- CARG 07.01 e 07.02: "N cargos", "Ordenar: Nome" ou "Ordenar: Data", com a seta de direção (seção 4.4), cards sem setor, código nem quantidade de colaboradores; "Mostrando X de Y cargos" com "Mostrar mais", de fundo transparente; barra fixa **Cadastrar cargo**, sem ícone, que continua visível ao rolar.
 - CARG 07.04 e 07.05: painel só com "Situação", "Ver N cargos" mudando a cada escolha, "Filtros (1)", chip e **Limpar filtros**.
 - CARG 07.06 (só leitura, sem a barra fixa), 07.07 (carregando), 07.08 (vazio), 07.09 (sem resultados), 07.10 (erro), 07.11 (erro em "Mostrar mais") e 07.12 (sem permissão).
-- CARG 07.13: com a lista carregada, modo avião e uma nova busca: faixa "Sem internet. Sua busca continua aqui." com **Tentar novamente**, busca e lista mantidas, **Adicionar cargo** desabilitado (DEC-096 q3).
+- CARG 07.13: com a lista carregada, modo avião e uma nova busca: faixa "Sem internet. Sua busca continua aqui." com **Tentar novamente**, busca e lista mantidas, **Cadastrar cargo** desabilitado (DEC-096 q3).
 - CARG 07.26: na revisão do cadastro, modo avião e **Cadastrar cargo**: faixa "Sem internet. O rascunho continua salvo. Você pode cadastrar quando a internet voltar.", sem botão, e **Cadastrar cargo** desabilitado; ao desligar o modo avião, a faixa sai sozinha em poucos segundos e o botão volta.
 
 ### Cadastro (história 2)
 
 - CARG 07.14 a 07.17: "Etapa 1 de 2 · cerca de 1 min", folha "Perfis do cargo" sem o Administrador e com **Confirmar (N)**, chips no campo, revisão com nome e perfis no mesmo card.
-- CARG 07.19 (campos obrigatórios, textos da seção 3.4), 07.20 (enviando, **Voltar** desabilitado), 07.21 (nome já usado), 07.22 (falha ao salvar, na revisão) e 07.18 (cadastrado, com o resumo e as três ações).
+- CARG 07.19 (campos obrigatórios, com os textos do frame, D18), 07.20 (enviando, **Voltar** desabilitado), 07.21 (nome já usado), 07.22 (falha ao salvar, na revisão) e 07.18 (cadastrado, com o resumo e as três ações).
 - CARG 07.23: no modo mock, falha simulada em `replaceJobTitleRoles` (cargo com o nome "falha nos perfis"): "Cargo criado sem perfis" com **Concluir em Vínculos → Cargos** e **Ver cargo**.
 - CARG 07.25: resposta 403 no cadastro. CARG 07.26: modo avião na revisão, faixa de sem conexão e **Cadastrar cargo** desabilitado.
 - Cadastro aberto por Vínculos → Cargos e por Vínculos → Setores: o mesmo formulário (cenário 8; VINC 07.3 e 07.4 da página REVIEW TELAS).

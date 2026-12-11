@@ -63,7 +63,7 @@ O aplicativo e o mock seguem o contrato vigente (D12). Os cenários 1 a 4 da his
 
 **Decisão**: a lista troca a paginação numerada (`Pagination`, `PAGE_SIZE = 6`) pelo carregamento acumulado da seção 4.4 da Especificação de UX/UI, como a lista de propriedades e a de setores da SPEC-006: 10 itens por carga, "Mostrar mais N" e "Mostrando X de Y cargos", sempre em `sortBy=name`, `sortOrder=asc` (FR-001). Um módulo novo, `features/job-titles/job-title-list-pages.js`, tem só os textos com o substantivo "cargo"; as funções sem substantivo (`PROPERTY_LIST_PAGE_SIZE`, `mergePropertyPages` e `hasMoreProperties`) são importadas de `features/properties/property-list-pages.js`. "Mostrar mais" que falha mantém os itens carregados e mostra, abaixo do botão, o aviso "Não foi possível carregar mais itens." com **Tentar novamente**, só para a próxima página (CARG 07.11). Acima da lista ficam "N cargos" e o controle "Ordenar" da seção 4.4, com o critério "Nome" ou "Data" (`sortBy` com `name` ou `createdAt`) e a seta de direção, já entregue depois da conferência de 2026-12-07 (FR-001). A folha "Ordenar cargos" do CARG 07.03 não vale: a tela segue a seção 4.4 (tabela de divergências da spec).
 
-**Adicionar cargo** sai do corpo da lista e vai para a barra fixa no rodapé, só para quem tem as permissões do cadastro (`JOB_TITLE_FORM_PERMISSIONS`), como em `app/properties/index.jsx`. No estado vazio, a ação continua dentro do cartão (CARG 01.3).
+**Adicionar cargo** (desde D18, **Cadastrar cargo**) sai do corpo da lista e vai para a barra fixa no rodapé, só para quem tem as permissões do cadastro (`JOB_TITLE_FORM_PERMISSIONS`), como em `app/properties/index.jsx`. No estado vazio, a ação continua dentro do cartão (CARG 01.3).
 
 **Motivo**: FR-001 e cenário 2 da história 1; reaproveitar o que a lista de propriedades já prova, sem mover código (princípio IX).
 
@@ -90,7 +90,7 @@ As regras e os casos de teste estão em [contracts/regras-do-aplicativo.md](cont
 
 **Decisão** (refeita em 2026-12-09, com os frames CARG 07.13, 07.26, 07.34 e 07.42): a falha de rede (`NETWORK_ERROR` e `REQUEST_TIMEOUT`, de `services/http/client.js`, classificada por `isJobTitleOfflineError` de `features/job-titles/job-title-form-model.js`) mostra uma **faixa de sem conexão** no topo do conteúdo, e não mais um `StateCard` no lugar da tela nem um pop-up. Desde 2026-12-10, cada faixa tem o texto e o comportamento do seu frame, com **Tentar novamente** só onde o frame o mostra ([DEC-096](https://suricatotask.lovable.app/decisoes) q3, que substitui o texto único "Sem conexão. Verifique a internet e tente novamente." da DEC-031 q3 e da DEC-029 q5), e o que já estava na tela continua nela:
 
-- **Lista** (CARG 07.13): "Sem internet. Sua busca continua aqui."; a busca digitada e os cargos já carregados ficam; **Adicionar cargo** fica desabilitado enquanto a faixa aparece. **Tentar novamente** repete a carga que falhou (a primeira página ou a próxima).
+- **Lista** (CARG 07.13): "Sem internet. Sua busca continua aqui."; a busca digitada e os cargos já carregados ficam; **Cadastrar cargo** fica desabilitado enquanto a faixa aparece. **Tentar novamente** repete a carga que falhou (a primeira página ou a próxima).
 - **Cadastro** (CARG 07.26): "Sem internet. O rascunho continua salvo. Você pode cadastrar quando a internet voltar.", sem botão; o preenchido fica; **Cadastrar cargo** fica desabilitado enquanto a faixa aparece. Enquanto ela aparece, a tela confere a conexão a cada 3 segundos por `isOnline()` de `services/network/network-service.js` (já existe, com o `expo-network`), pelo `features/job-titles/use-reconnect-watch.js`; com conexão, tira a faixa e reabilita o botão, sem reenviar sozinho. Se a falha de rede vier na gravação dos perfis, depois de criado o cargo, vale o resultado "Cargo criado sem perfis" (D9).
 - **Detalhe** (CARG 07.34): "Sem internet. Você está vendo os últimos dados carregados."; com o cargo já carregado (a recarga a cada foco falhou), os dados ficam, e **Tentar novamente** recarrega. Sem dados carregados, a falha de rede mostra o erro de carregamento (CARG 07.33), como manda o estado "Offline" da história 3. Pela mesma regra, a lista sem nenhuma página carregada mostra o erro de carregamento (CARG 07.10), até a resposta da UX/UI na [DEC-056](https://suricatotask.lovable.app/decisoes) q2.
 - **Inativação** (CARG 07.42): "Sem internet. Não foi possível inativar e nada foi alterado."; a confirmação fecha, nada é alterado, o detalhe continua com a situação ativa, a tela sobe até a faixa, e **Tentar novamente** reabre a confirmação.
@@ -109,7 +109,7 @@ A faixa é um componente só das telas de cargo, `features/job-titles/components
 - Sem mudança na gravação em duas etapas nem na lista de perfis sem o `admin` (FR-010).
 - **Ajustes de 2026-12-09 (CARG 07.14 a 07.26):**
   - o campo "Perfis do cargo" deixa de ser a lista de caixas de seleção (`CheckboxGroup`) e passa a abrir a folha inferior "Perfis do cargo", de seleção múltipla, com **Confirmar (N)**; os perfis escolhidos aparecem em chips no campo (CARG 07.15 e 07.16; D16);
-  - a validação usa os textos da seção 3.4 das Mensagens: o aviso acima dos campos ("Corrija os campos destacados…" ou "Corrija o campo destacado…", também no nome já usado), "Campo obrigatório." no nome e "Selecione uma opção válida." nos perfis (CARG 07.19 e 07.21, tabela de divergências da spec);
+  - a validação usa os textos da seção 3.4 das Mensagens: o aviso acima dos campos ("Corrija os campos destacados…" ou "Corrija o campo destacado…", também no nome já usado), "Campo obrigatório." no nome e "Selecione uma opção válida." nos perfis (CARG 07.19 e 07.21, tabela de divergências da spec). Desde 2026-12-11, os textos são os do frame (D18);
   - no envio, **Voltar** fica desabilitado junto com o botão "Enviando…" (CARG 07.20);
   - a falha genérica de `createJobTitle` deixa de ser pop-up e passa a aviso na etapa de revisão, "Não foi possível salvar. Tente novamente.", com **Cadastrar cargo** disponível para tentar de novo (CARG 07.22);
   - a falha de `replaceJobTitleRoles`, inclusive de rede, deixa de abrir o pop-up "Perfis não gravados" e passa ao resultado "Cargo criado sem perfis" do CARG 07.23, com **Concluir em Vínculos → Cargos** (`/links/job-titles/{id}`) e **Ver cargo** (`/job-titles/{id}`); um perfil recusado cai nele também, porque o cargo já foi criado;
@@ -210,7 +210,24 @@ Acessibilidade (FR-022): o badge já tem texto; as mensagens de validação já 
 
 **Alternativas descartadas**: mudar os componentes no aplicativo todo nesta spec (altera telas de outras specs sem decisão); componentes próprios em `features/job-titles/` (duplicariam a base).
 
-> **PENDENTE (UX/UI e Tech Lead):** usar essas aparências no aplicativo todo; o cabeçalho com busca e sino (a maioria dos frames) ou só com o menu (CARG 07.44 e 07.45); e o ícone "+" de **Adicionar cargo**, que o frame não mostra.
+> **PENDENTE (UX/UI e Tech Lead):** usar essas aparências no aplicativo todo; e o cabeçalho com busca e sino (a maioria dos frames) ou só com o menu (CARG 07.44 e 07.45). O ícone "+" do botão da lista saiu com D18.
+
+### D18. Conferência com o Figma de 2026-12-11: ícones, acabamento e textos do frame
+
+**Decisão**: na conferência com o Figma de 2026-12-11, a pedido do João, as telas de cargo seguem o frame também onde D17 não chegou. Como em D17, só as telas de cargo mudam:
+
+- **Ícones**: o `Icon` de `components/ui/` ganha o conjunto opcional Phosphor Regular (`ICON_SETS.PHOSPHOR`), ligado por contexto (`IconSetProvider`) em `app/job-titles/_layout.jsx`. Os desenhos ficam em `components/ui/Icon/phosphor-regular.js`, com a licença MIT do Phosphor no topo, e cada nome de ícone do aplicativo aponta para o desenho equivalente, por exemplo `search` para `magnifying-glass`, `filter` para `funnel-simple`, `wifi-off` para `wifi-slash` e `loader` para `spinner`. Um nome sem equivalente continua com o desenho de hoje. Cada desenho foi conferido com os vetores dos frames.
+- **Acabamento**: `PageHeading`, `ReviewStepForm`, `InlineNotice`, `StateCard`, `SearchField`, `Card`, `AppModal` e `TextField` ganham a aparência opcional `FRAME`: texto secundário em cinza, como "Nome, perfis e descrição." e o subtítulo da página, os cantos e os espaços dos frames. As variações que só as telas de cargo usam mudam sem opção nova: `FilterPanel` em folha, `FilterChips` preenchido, `OptionSheet` com caixas de seleção, `SearchFilterBar` em pílula, `Stepper` em barras e `Toast`.
+- **Textos**: a lista mostra "Ordenar: Nome" ou "Ordenar: Data" (CARG 07.01 e 07.02), o botão **Cadastrar cargo**, sem o ícone "+" (CARG 07.01 e 07.08), e "Mostrar mais" de fundo transparente. O cadastro usa "Preencha os campos destacados para continuar.", "Informe o nome do cargo." e "Escolha pelo menos um perfil." (CARG 07.19), e o nome já usado mostra só o erro do campo (CARG 07.21). A edição, que não tem frame, usa a mesma mensagem no nome e o mesmo acabamento de cores e cantos.
+- Ficam como estão, de propósito: o campo de busca focado continua com 48 de altura, e não os 50 do frame, para a lista não pular ao tocar na busca; e o espaço abaixo da barra fixa segue a área segura do aparelho.
+
+**Motivo**: o João conferiu as telas com o Figma e pediu que ficassem iguais aos frames. Os textos contrariam a seção 7.1 da especificação de UX/UI e a seção 3.4 das Mensagens, que estão aprovadas; o conflito fica registrado na seção dos frames da spec, para a UX/UI decidir.
+
+**Alternativas descartadas**: mudar os ícones e o acabamento no aplicativo todo (altera telas de outras specs sem decisão, como em D17); o pacote `phosphor-react-native` como dependência nova, que traria centenas de ícones para usar 22 (princípio IX).
+
+> **PENDENTE (UX/UI):** atualizar a seção 7.1 da especificação de UX/UI e a seção 3.4 das Mensagens com os textos do frame, ou pedir a volta aos textos aprovados; e validar o aviso no singular, "Preencha o campo destacado para continuar.", que nenhum frame mostra.
+
+> **PENDENTE (UX/UI e Tech Lead):** usar os ícones Phosphor e a aparência `FRAME` no aplicativo todo, como em D17.
 
 ## Itens conferidos sem mudança
 

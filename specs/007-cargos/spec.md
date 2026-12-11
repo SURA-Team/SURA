@@ -93,11 +93,9 @@ Componentes do Design System conforme a seção 10 da especificação de UX/UI (
 
 | Frame | O que o frame mostra | O que a tela faz | Fonte |
 | --- | --- | --- | --- |
-| CARG 07.01 a 07.06, 07.11 e 07.13 (com o painel CARG 07.03) | Rótulo "Ordenar: Nome" ou "Ordenar: Data", com a seta da direção, que abre a folha "Ordenar cargos", com "Nome" ou "Data de cadastro", "Crescente" ou "Decrescente" e **Aplicar** | O controle "Ordenar" da seção 4.4, com o critério "Nome" ou "Data" e a seta de direção, igual ao das listas de propriedades e de setores | Seção 4.4 da especificação de UX/UI (decisão da TASK-DOC-056) |
-| CARG 07.01, 07.05 e 07.07 a 07.11 | Botão fixo "Cadastrar cargo" na lista | **Adicionar cargo**, como na seção 7.1 | Seção 7.1 da especificação de UX/UI |
+| CARG 07.01 a 07.06, 07.11 e 07.13 (com o painel CARG 07.03) | Rótulo "Ordenar: Nome" ou "Ordenar: Data", com a seta da direção, que abre a folha "Ordenar cargos", com "Nome" ou "Data de cadastro", "Crescente" ou "Decrescente" e **Aplicar** | O rótulo do frame, "Ordenar: Nome" ou "Ordenar: Data" (conferência com o Figma de 2026-12-11), com o comportamento do controle "Ordenar" da seção 4.4: o toque no rótulo troca o critério e a seta troca a direção, sem a folha "Ordenar cargos", como nas listas de propriedades e de setores | Seção 4.4 da especificação de UX/UI (decisão da TASK-DOC-056) |
 | CARG 07.12 | "Peça acesso a um administrador para ver os cargos." | Título, texto e ação da seção 3.1 das Mensagens | Seção 3.1 das Mensagens |
 | CARG 07.25 e 07.35 | "Você não tem permissão para cadastrar cargos." e "…para editar ou inativar cargos." | "Seu perfil não permite <ação> cargos. Fale com o administrador do SURA." | Seção 3.1 das Mensagens |
-| CARG 07.19 e 07.21 | Aviso "Preencha os campos destacados para continuar." (só no 07.19), "Informe o nome do cargo." e "Escolha pelo menos um perfil." | O aviso da seção 3.4 ("Corrija os campos destacados…" ou "Corrija o campo destacado…", também no nome já usado), "Campo obrigatório." no nome e "Selecione uma opção válida." nos perfis | Seção 3.4 das Mensagens |
 | CARG 07.18 | "\"{nome}\" já pode ser escolhido pelos setores em Vínculos e usado nos convites." | Texto da seção 3.3 das Mensagens; o resumo com perfis e situação e as três ações seguem o frame | Seção 3.3 das Mensagens (texto proposto, a validar pela UX/UI) |
 | CARG 07.31 | "Carregando o cargo…" | "Carregando" | Seção 3.2 das Mensagens |
 | CARG 07.32 | "Este cargo não existe mais ou o link está errado." | Título, texto e ação da seção 3.2 das Mensagens | Seção 3.2 das Mensagens |
@@ -108,6 +106,13 @@ Componentes do Design System conforme a seção 10 da especificação de UX/UI (
 | CARG 07.10 e 07.33 | "Confira sua internet e tente novamente." no erro de carregamento | "Verifique sua conexão e tente novamente.", das Mensagens | Seção 4.1 da especificação de UX/UI; resposta da UX/UI de 2026-12-10 |
 | CARG 07.23 | Texto "\"{nome}\" foi cadastrado, mas os perfis não foram salvos. Sem perfil, o cargo não pode ser usado em convites." | O texto do frame, e não o pop-up "Perfis não gravados" da seção 6.3 das Mensagens de Vínculos, até a UX/UI atualizar a seção | Resposta da UX/UI de 2026-12-10 |
 | CARG 07.24 | Nota "Se você começar do zero, o rascunho é apagado.", sem a ação de começar do zero, e subtítulo "O cargo não tem setor." | Segue o mecanismo de rascunho da SPEC-014; o subtítulo é o das demais etapas do cadastro | SPEC-014; CARG 07.14 |
+
+> **Textos do frame no lugar dos documentos aprovados (conferência com o Figma de 2026-12-11):** a pedido do João, a tela segue o frame em dois pontos em que esta tabela seguia os documentos aprovados (D18 do `research.md`):
+>
+> - o botão fixo e a ação do estado vazio da lista são **Cadastrar cargo**, sem o ícone "+" (CARG 07.01, 07.05 e 07.07 a 07.11); a seção 7.1 da especificação de UX/UI diz **Adicionar cargo**;
+> - o cadastro usa o aviso "Preencha os campos destacados para continuar.", "Informe o nome do cargo." e "Escolha pelo menos um perfil." (CARG 07.19), e o nome já usado mostra só o erro do campo, sem o aviso (CARG 07.21); a seção 3.4 das Mensagens diz "Corrija os campos destacados…", "Campo obrigatório." e "Selecione uma opção válida.". A edição, que não tem frame, usa a mesma mensagem no nome. O aviso no singular, "Preencha o campo destacado para continuar.", quando falta só um campo, não aparece em nenhum frame e segue o plural do frame.
+>
+> **PENDENTE (UX/UI):** atualizar a seção 7.1 da especificação de UX/UI e a seção 3.4 das Mensagens com esses textos, ou pedir a volta aos textos aprovados; validar o aviso no singular.
 
 No cargo inativo, o CARG 07.29 tira **Editar cargo**, e a tela segue o frame: a situação já não muda pela edição (DOC-070 q5), e o card de ações oferece só **Reativar cargo**. O card "Perfis do cargo" dos frames vale ([DEC-055](https://suricatotask.lovable.app/decisoes) q1, 2026-12-09), com o estado "Perfis indisponíveis no momento." do CARG 07.43 e, no cargo sem nenhum perfil, "Nenhum perfil definido." com **Concluir em Vínculos → Cargos** para quem tem `users.jobTitleRoles.update` ([DEC-056](https://suricatotask.lovable.app/decisoes) q1; CARG 07.44 e 07.45); o ajuste do `plan.md` é do Tech Lead.
 
@@ -131,15 +136,15 @@ O colaborador com permissão de leitura de cargos abre "Cargos" e vê o catálog
 
 | Estado | Comportamento |
 | --- | --- |
-| Inicial / preenchido | "Cargos cadastrados" com "N cargos", "Ordenar", o card com as linhas dos cargos, "Mostrando X de Y cargos" com "Mostrar mais" e botão fixo **Adicionar cargo** (CARG 07.01; ordenada por data, CARG 07.02). Quem só lê não vê o botão fixo (CARG 07.06). Situação padrão "Todas" (`RN-ORG-170`); ordenação por nome, de A a Z |
+| Inicial / preenchido | "Cargos cadastrados" com "N cargos", "Ordenar", o card com as linhas dos cargos, "Mostrando X de Y cargos" com "Mostrar mais" e botão fixo **Cadastrar cargo** (CARG 07.01; ordenada por data, CARG 07.02). Quem só lê não vê o botão fixo (CARG 07.06). Situação padrão "Todas" (`RN-ORG-170`); ordenação por nome, de A a Z |
 | Carregamento | Esqueleto da lista com "Carregando cargos…" (CARG 07.07); o início do carregamento é anunciado a tecnologias assistivas |
-| Vazio | "Nenhum cargo cadastrado ainda", com **Adicionar cargo** no bloco e no botão fixo (CARG 07.08; DEC-096 q1) |
+| Vazio | "Nenhum cargo cadastrado ainda", com **Cadastrar cargo** no bloco e no botão fixo (CARG 07.08; DEC-096 q1) |
 | Sem resultados | Busca ou filtros sem retorno, com a contagem "0 cargos" e **Limpar busca** (CARG 07.09; DEC-096 q2) |
 | Filtrada | Painel "Filtrar cargos" com a situação e "Ver N cargos" (CARG 07.04); com o filtro aplicado, "Filtros (1)", o chip do filtro e **Limpar filtros**, que volta à lista completa (CARG 07.05) |
 | Erro | Falha de carregamento, com **Tentar novamente** (CARG 07.10). Falha só de "Mostrar mais": aviso "Não foi possível carregar mais itens." com **Tentar novamente** abaixo do botão, sem perder o que já foi carregado (CARG 07.11) |
 | Sem permissão | Aviso com **Voltar ao início** (CARG 07.12), sem busca, filtros nem botão fixo |
 | Indisponível | Não se aplica: a lista não depende do Serviço de Usuários |
-| Offline | Com cargos já na tela: faixa "Sem internet. Sua busca continua aqui.", com **Tentar novamente** (DEC-096 q3); a busca digitada e a lista já carregada continuam na tela, e **Adicionar cargo** fica desabilitado (CARG 07.13). Sem nenhum cargo carregado: o erro de carregamento, com **Tentar novamente** (CARG 07.10; DEC-056 q2) |
+| Offline | Com cargos já na tela: faixa "Sem internet. Sua busca continua aqui.", com **Tentar novamente** (DEC-096 q3); a busca digitada e a lista já carregada continuam na tela, e **Cadastrar cargo** fica desabilitado (CARG 07.13). Sem nenhum cargo carregado: o erro de carregamento, com **Tentar novamente** (CARG 07.10; DEC-056 q2) |
 | Confirmação e sucesso | Não se aplicam a esta tela |
 
 **Cenários de aceite**:
@@ -157,7 +162,7 @@ O colaborador com permissão de leitura de cargos abre "Cargos" e vê o catálog
 
 ### História de usuário 2 - Cadastrar um cargo (Prioridade: P1)
 
-O colaborador com permissão de cadastro (RH e Administrador) toca em **Adicionar cargo**, informa o nome, escolhe ao menos um perfil, informa a descrição se quiser, revisa e cadastra. O cargo nasce ativo, sem setor, e o código é gerado pelo sistema e não aparece.
+O colaborador com permissão de cadastro (RH e Administrador) toca em **Cadastrar cargo**, informa o nome, escolhe ao menos um perfil, informa a descrição se quiser, revisa e cadastra. O cargo nasce ativo, sem setor, e o código é gerado pelo sistema e não aparece.
 
 **Por que esta prioridade**: sem cadastro, o catálogo não cresce; é a ação que mais gera valor depois da consulta.
 
@@ -187,7 +192,7 @@ O colaborador com permissão de cadastro (RH e Administrador) toca em **Adiciona
 4. **Dado** um nome já usado por outro cargo, **quando** confirma, **então** o cadastro é recusado com a mensagem de duplicidade no campo Nome.
 5. **Dado** que a gravação dos perfis falha depois de criado o cargo, **quando** a resposta chega, **então** a tela avisa e oferece concluir em Vínculos → Cargos.
 6. **Dado** o cadastro preenchido pela metade, **quando** o colaborador sai e volta, **então** o formulário abre vazio com o aviso "Continuar de onde parou?" e o selo "Rascunho salvo" aparece ao sair de cada campo preenchido (comportamento do mecanismo de rascunho da SPEC-014; esta spec só o usa no cadastro de cargo).
-7. **Dado** um colaborador sem `structures.jobTitles.create`, **quando** abre a lista, **então** não vê **Adicionar cargo**; se chegar ao cadastro, vê o aviso de sem permissão.
+7. **Dado** um colaborador sem `structures.jobTitles.create`, **quando** abre a lista, **então** não vê **Cadastrar cargo**; se chegar ao cadastro, vê o aviso de sem permissão.
 8. **Dado** o cadastro aberto pelo botão de adicionar de Vínculos → Cargos, **quando** o colaborador o conclui, **então** é o mesmo cadastro da tela de cargos, sem setor.
 
 ---
@@ -273,7 +278,7 @@ Quem tem `structures.jobTitles.update` inativa um cargo que saiu de uso. O aplic
 
 **Lista**
 
-- **FR-001**: O aplicativo DEVE listar os cargos do catálogo, abrindo ordenados por nome, de A a Z, paginados por "Mostrar mais", com "N cargos" e o controle "Ordenar" acima da lista, "Mostrando X de Y cargos" e o botão fixo **Adicionar cargo** para quem pode cadastrar (ADR-020, seção 4.4 da especificação de UX/UI). O controle "Ordenar" troca o critério entre "Nome" e "Data" (`sortBy` com `name` ou `createdAt`) e a direção pela seta (`sortOrder`), e a ordem escolhida não é guardada (decisão da TASK-DOC-056; conferência com o Figma de 2026-12-07).
+- **FR-001**: O aplicativo DEVE listar os cargos do catálogo, abrindo ordenados por nome, de A a Z, paginados por "Mostrar mais", com "N cargos" e o controle "Ordenar" acima da lista, "Mostrando X de Y cargos" e o botão fixo **Cadastrar cargo** para quem pode cadastrar (ADR-020, seção 4.4 da especificação de UX/UI; nome do CARG 07.01, D18). O controle "Ordenar" troca o critério entre "Nome" e "Data" (`sortBy` com `name` ou `createdAt`) e a direção pela seta (`sortOrder`), e a ordem escolhida não é guardada (decisão da TASK-DOC-056; conferência com o Figma de 2026-12-07).
 - **FR-002**: A lista DEVE mostrar os cargos num card único, com uma linha por cargo (CARG 07.01), e cada linha DEVE mostrar nome e situação, e NÃO DEVE mostrar setor, código do cargo (`RN-ORG-88`, `RN-ORG-201`) nem quantidade de colaboradores (FR-004).
 - **FR-003**: A lista DEVE oferecer busca por trecho do nome, sem diferenciar maiúsculas de minúsculas, e o filtro de situação "Todas" (padrão), "Ativas" e "Inativas" (`RN-ORG-167` a `RN-ORG-170`), com **Limpar** e **Limpar filtros**.
 - **FR-004**: A lista NÃO DEVE mostrar indicadores nem a quantidade de colaboradores por card, e o detalhe NÃO DEVE mostrar a seção "Colaboradores vinculados". Esses dados ficam para a SPEC-011 (Contadores e dados agregados das telas), onde a PO decide quais contadores entram no MVP (sessão de clarificação de 2026-11-27).
@@ -321,7 +326,7 @@ Quem tem `structures.jobTitles.update` inativa um cargo que saiu de uso. O aplic
 
 ### Resultados mensuráveis
 
-- **SC-001**: Um colaborador com permissão cadastra um cargo válido, do toque em **Adicionar cargo** até a confirmação, em menos de 1 minuto.
+- **SC-001**: Um colaborador com permissão cadastra um cargo válido, do toque em **Cadastrar cargo** na lista até a confirmação, em menos de 1 minuto.
 - **SC-002**: Em 100% dos cargos cadastrados, o cargo nasce ativo, sem setor e com ao menos um perfil gravado ou o aviso de conclusão em Vínculos → Cargos.
 - **SC-003**: Nenhuma tela de cargos (lista, cadastro, detalhe, inativação) exibe o código interno do cargo nem um setor do cargo, em nenhum estado.
 - **SC-004**: Em 100% das tentativas de inativar cargo com ocupantes ativos, a inativação é bloqueada e a quantidade informada coincide com a dos ocupantes ativos.
