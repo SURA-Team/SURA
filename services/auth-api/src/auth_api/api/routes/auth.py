@@ -9,6 +9,7 @@ from typing import Annotated, Any
 
 from fastapi import (
     APIRouter,
+    BackgroundTasks,
     Depends,
     Header,
     Path,
@@ -58,6 +59,8 @@ from auth_api.api.validation import (
 from auth_api.application.auth_service import (
     AUTH_ACCESS_TOKEN_FAILED_CODE,
     AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
+    AUTH_RATE_LIMIT_EXCEEDED_CODE,
+    AUTH_RATE_LIMIT_EXCEEDED_MESSAGE,
     AuthenticatedContext,
     AuthService,
     CurrentUser,
@@ -73,6 +76,7 @@ from auth_api.application.ports.authorization import (
     Permission,
     UserNotAuthorizableError,
 )
+from auth_api.application.ports.login_lockout import LoginLockoutUnavailableError
 from auth_api.application.ports.password_code_failure_counter import (
     PasswordCodeFailureCounterUnavailableError,
 )
@@ -88,6 +92,7 @@ from auth_api.application.temporary_password_service import (
     TemporaryPasswordService,
     TemporaryPasswordUserNotFoundError,
 )
+from auth_api.domain.email_fingerprint import email_fingerprint
 from auth_api.domain.password_reset_request import CODE_RESEND_INTERVAL_SECONDS
 from auth_api.settings import AuthSettings
 
@@ -95,8 +100,6 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["auth"], route_class=StrictQueryRoute)
 
-AUTH_RATE_LIMIT_EXCEEDED_CODE = "AUTH_RATE_LIMIT_EXCEEDED"
-AUTH_RATE_LIMIT_EXCEEDED_MESSAGE = "Muitas tentativas. Tente novamente mais tarde."
 AUTH_RATE_LIMIT_UNAVAILABLE_CODE = "AUTH_RATE_LIMIT_UNAVAILABLE"
 AUTH_RATE_LIMIT_UNAVAILABLE_MESSAGE = "Nao foi possivel validar tentativas agora."
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
@@ -116,6 +119,7 @@ AUTH_SERVICE_TOKEN_FAILED_MESSAGE = "Não foi possível autenticar o serviço."
 def login(
     request: LoginRequest,
     http_request: Request,
+    background_tasks: BackgroundTasks,
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
     settings: Annotated[AuthSettings, Depends(get_auth_settings)],
     rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
@@ -134,7 +138,7 @@ def login(
         return rate_limit_response
 
     try:
-        response = auth_service.login(
+        outcome = auth_service.login_with_lockout(
             request.email,
             request.password,
             device_identifier=request.deviceIdentifier,
@@ -144,8 +148,19 @@ def login(
     # (ADR-025, ADR-007, TASK-AUTH-030, TASK-AUTH-018).
     except (UserDirectoryUnavailableError, AuthorizationUnavailableError):
         return _service_unavailable_response()
+    # Sem o armazenamento do bloqueio, o login e recusado sem tentar a credencial (FR-006).
+    except LoginLockoutUnavailableError:
+        return _rate_limit_unavailable_response()
 
-    return _auth_http_response(response, _to_auth_token_payload)
+    # Bloqueio por identidade ou contagem no limite: 429 com o tempo que falta (R4).
+    if outcome.retry_after_seconds is not None:
+        return _rate_limit_exceeded_response(outcome.retry_after_seconds)
+
+    # O aviso sai depois da resposta, para nao atrasar nem mudar a quinta recusa (R7).
+    if outcome.lockout_notice is not None:
+        background_tasks.add_task(auth_service.deliver_login_lockout_notice, outcome.lockout_notice)
+
+    return _auth_http_response(outcome.response, _to_auth_token_payload)
 
 
 @router.post("/password/forgot", response_model=None)
@@ -217,7 +232,7 @@ def verify_password_code(
     if rate_limit_response is None:
         rate_limit_response = _enforce_rate_limit(
             rate_limiter,
-            key=f"password_verify_code_email:{_safe_email_fingerprint(request.email)}",
+            key=f"password_verify_code_email:{email_fingerprint(request.email)}",
             max_requests=settings.password_verify_code_rate_limit_max_requests,
             window_seconds=settings.password_verify_code_rate_limit_window_seconds,
         )
@@ -708,6 +723,10 @@ def _enforce_rate_limit(
     if result.allowed:
         return None
 
+    return _rate_limit_exceeded_response(result.retry_after_seconds)
+
+
+def _rate_limit_exceeded_response(retry_after_seconds: int) -> JSONResponse:
     return JSONResponse(
         status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         content=jsonable_encoder(
@@ -716,7 +735,7 @@ def _enforce_rate_limit(
                 message=AUTH_RATE_LIMIT_EXCEEDED_MESSAGE,
             )
         ),
-        headers={"Retry-After": str(result.retry_after_seconds)},
+        headers={"Retry-After": str(retry_after_seconds)},
     )
 
 
@@ -854,7 +873,7 @@ def _password_forgot_email_rate_limit_key(email: str) -> str:
 
     normalized_email = email.strip().lower() or "email-ausente"
 
-    return f"password_forgot_email:{_safe_email_fingerprint(normalized_email)}"
+    return f"password_forgot_email:{email_fingerprint(normalized_email)}"
 
 
 def _password_forgot_resend_rate_limit_key(email: str) -> str:
@@ -862,13 +881,8 @@ def _password_forgot_resend_rate_limit_key(email: str) -> str:
 
     normalized_email = email.strip().lower() or "email-ausente"
 
-    return f"password_forgot_resend:{_safe_email_fingerprint(normalized_email)}"
+    return f"password_forgot_resend:{email_fingerprint(normalized_email)}"
 
-
-def _safe_email_fingerprint(email: str) -> str:
-    """Gera fingerprint estavel do e-mail normalizado sem expor o valor em claro."""
-
-    return hashlib.sha256(email.encode("utf-8")).hexdigest()
 
 
 def _token_flow_ip_rate_limit_key(flow: str, http_request: Request) -> str:

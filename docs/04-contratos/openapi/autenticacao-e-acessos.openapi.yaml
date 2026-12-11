@@ -83,6 +83,7 @@ x-sura-adrs:
   - ADR-026 — Convite e credencial temporária
   - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Aceito)
   - ADR-031 — Autenticação entre serviços e exposição das rotas internas (Aceito)
+  - ADR-041 — Bloqueio de login por tentativas inválidas (Aceito)
 
 x-sura-pendencias:
   - >-
@@ -132,7 +133,7 @@ paths:
       security: []
       x-sura-status: AJUSTE_APROVADO
       x-sura-requisitos: [RF-AUTH-01, RF-AUTH-02, RF-AUTH-03, RF-AUTH-06, RF-AUTH-10, RF-AUTH-18, RF-AUTH-26]
-      x-sura-regras: [RN-AUTH-01, RN-AUTH-02, RN-AUTH-04, RN-AUTH-14, RN-AUTH-15, RN-AUTH-16, RN-AUTH-38, RN-AUTH-39]
+      x-sura-regras: [RN-AUTH-01, RN-AUTH-02, RN-AUTH-04, RN-AUTH-14, RN-AUTH-15, RN-AUTH-16, RN-AUTH-17, RN-AUTH-38, RN-AUTH-39]
       description: |
         `email` é normalizado com remoção de espaços nas extremidades e conversão para
         minúsculas. `deviceIdentifier` é obrigatório e identifica de forma opaca o
@@ -149,6 +150,16 @@ paths:
         a resposta é `AUTH_TEMPORARY_PASSWORD_EXPIRED`, para orientar o pedido de reenvio
         do convite. Como só ocorre com a senha correta, ela não revela a existência do
         e-mail a quem não recebeu o convite. Decisão de Eduardo Kipper de 2026-10-07.
+
+        **Bloqueio por tentativas inválidas (ADR-041; `RF-AUTH-06`, `RN-AUTH-14` e
+        `RN-AUTH-15`).** Status de implementação: APROVADO_NAO_IMPLEMENTADO (SPEC-003).
+        Cinco recusas `AUTH_LOGIN_FAILED` consecutivas para o mesmo `email`, vindas de
+        qualquer origem, bloqueiam o login desse `email` por 5 minutos. Durante o bloqueio,
+        toda tentativa recebe a resposta 429, mesmo com a senha correta, sem conferir a
+        credencial, e o `Retry-After` traz os segundos que faltam para o bloqueio acabar.
+        A contagem é zerada pelo login bem-sucedido, pelo fim do bloqueio, por 15 minutos
+        sem nova recusa e pela redefinição de senha concluída (`resetPassword`). A
+        resposta é idêntica para `email` cadastrado ou não (`RNF-SEG-07`).
         Senha temporária incorreta ou de convite cancelado usa a resposta neutra
         `AUTH_LOGIN_FAILED`.
       requestBody:
@@ -377,10 +388,14 @@ paths:
       security: []
       x-sura-status: AJUSTE_APROVADO
       x-sura-requisitos: [RF-AUTH-08, RF-AUTH-15]
-      x-sura-regras: [RN-AUTH-10, RN-AUTH-11, RN-AUTH-21]
+      x-sura-regras: [RN-AUTH-10, RN-AUTH-11, RN-AUTH-18, RN-AUTH-21]
       description: |
         No sucesso, o token é marcado como utilizado e todas as sessões e refresh tokens
         do usuário são revogados (`RN-AUTH-10`).
+
+        No sucesso, o bloqueio de login por tentativas inválidas da conta, se houver,
+        termina na hora, e a contagem de tentativas é zerada (ADR-041, `RN-AUTH-18`).
+        Status de implementação: APROVADO_NAO_IMPLEMENTADO (SPEC-003).
       requestBody:
         required: true
         content:

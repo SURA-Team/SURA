@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import io
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -30,6 +30,9 @@ from auth_api.infrastructure.repositories import (
     InMemorySessionRepository,
     StdoutAuditRepository,
     build_session_refresh_unit,
+)
+from auth_api.infrastructure.repositories.in_memory_login_lockout import (
+    InMemoryLoginLockout,
 )
 from auth_api.main import app
 from auth_api.settings import AuthSettings
@@ -106,6 +109,26 @@ class ContractPasswordResetEmailSender:
 
 
 @dataclass
+class ContractLoginLockoutNotice:
+    Email: str
+    BlockedUntil: datetime
+
+
+@dataclass
+class ContractLoginLockoutEmailSender:
+    """Remetente falso do aviso de bloqueio (SPEC-003); `Failure` simula o SMTP fora."""
+
+    Notices: list[ContractLoginLockoutNotice] = field(default_factory=list)
+    Failure: Exception | None = None
+
+    def send_login_lockout_notice(self, *, email: str, blocked_until: datetime) -> None:
+        if self.Failure is not None:
+            raise self.Failure
+
+        self.Notices.append(ContractLoginLockoutNotice(Email=email, BlockedUntil=blocked_until))
+
+
+@dataclass
 class AuthHttpContext:
     Client: TestClient
     User: User
@@ -120,6 +143,9 @@ class AuthHttpContext:
     RateLimiter: InMemoryRateLimiter
     Clock: ContractClock
     PasswordService: ContractPasswordService
+    # So no contexto com o bloqueio por identidade (SPEC-003).
+    LoginLockout: Any = None
+    LoginLockoutEmailSender: ContractLoginLockoutEmailSender | None = None
 
     def request_reset_code(self) -> str:
         """Etapa 1 (`forgotPassword`): devolve o codigo capturado no e-mail."""
@@ -209,11 +235,25 @@ def auth_http_stdout_audit_context() -> tuple[AuthHttpContext, io.StringIO]:
         app.dependency_overrides.clear()
 
 
+@pytest.fixture
+def auth_http_lockout_context() -> AuthHttpContext:
+    """Contexto com o bloqueio por identidade em memoria e um remetente falso do aviso.
+
+    O limite por rota do login sobe para nao interferir nas sequencias de tentativas.
+    """
+
+    try:
+        yield _build_auth_http_context(with_login_lockout=True)
+    finally:
+        app.dependency_overrides.clear()
+
+
 def _build_auth_http_context(
     *,
     user_roles: tuple[str, ...] = ("operador",),
     service_per_request: bool = False,
     audit_repository: AuditRepository | None = None,
+    with_login_lockout: bool = False,
 ) -> AuthHttpContext:
     settings = AuthSettings()
     user = User(
@@ -236,6 +276,39 @@ def _build_auth_http_context(
     password_reset_email_sender = ContractPasswordResetEmailSender()
     audit_repository = audit_repository or InMemoryAuditRepository()
     rate_limiter = InMemoryRateLimiter()
+    login_lockout = None
+    login_lockout_email_sender = None
+    extra_users: tuple[User, ...] = ()
+
+    if with_login_lockout:
+        settings = replace(settings, login_rate_limit_max_requests=1_000)
+        login_lockout = InMemoryLoginLockout(
+            max_failures=settings.login_lockout_max_failures,
+            duration_seconds=settings.login_lockout_duration_seconds,
+            failure_window_seconds=settings.login_lockout_failure_window_seconds,
+            notice_interval_seconds=settings.login_lockout_notice_interval_seconds,
+            clock=clock,
+        )
+        login_lockout_email_sender = ContractLoginLockoutEmailSender()
+        extra_users = (
+            User(
+                user_id="user-inativo",
+                email="inativo@example.com",
+                password_hash="hashed-password",
+                status=UserStatus.INACTIVE,
+                roles=user_roles,
+            ),
+            # Convite expirado ou cancelado: situacao que nao inicia sessao (RN-AUTH-01).
+            User(
+                user_id="user-convite-expirado",
+                email="convite-expirado@example.com",
+                password_hash="hashed-password",
+                status=UserStatus.BLOCKED,
+                roles=user_roles,
+            ),
+        )
+
+    users = (user, *extra_users)
     token_service = JwtTokenService(
         settings=settings,
         refresh_token_repository=refresh_token_repository,
@@ -248,7 +321,10 @@ def _build_auth_http_context(
         )
 
         return AuthService(
-            ContractUserRepository(UserByEmail={user.email: user}, UserById={user.user_id: user}),
+            ContractUserRepository(
+                UserByEmail={item.email: item for item in users},
+                UserById={item.user_id: item for item in users},
+            ),
             password_service,
             request_token_service,
             settings=settings,
@@ -261,6 +337,8 @@ def _build_auth_http_context(
             audit_repository=audit_repository,
             clock=clock,
             password_code_failure_counter=password_code_failure_counter,
+            login_lockout=login_lockout,
+            login_lockout_email_sender=login_lockout_email_sender,
         )
 
     if service_per_request:
@@ -286,4 +364,6 @@ def _build_auth_http_context(
         RateLimiter=rate_limiter,
         Clock=clock,
         PasswordService=password_service,
+        LoginLockout=login_lockout,
+        LoginLockoutEmailSender=login_lockout_email_sender,
     )
