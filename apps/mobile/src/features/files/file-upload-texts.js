@@ -126,6 +126,16 @@ export const FILE_SOURCE_SHEET_TEXTS = Object.freeze({
   dismiss: "Fechar opções de arquivo",
 });
 
+/**
+ * Nome sugerido das fotos da galeria e da câmera, com a data e a hora da
+ * escolha: "Foto de 11/12/2026 16:59".
+ */
+export function photoName(date) {
+  const pad = (value) => String(value).padStart(2, "0");
+  const day = `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+  return `Foto de ${day} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 /** Câmera sem permissão (proposto, como na foto da propriedade). */
 export const CAMERA_PERMISSION_ERROR =
   "Permita o acesso à câmera nas configurações do aparelho para tirar a foto.";

@@ -151,6 +151,7 @@ afterEach(() => {
   act(() => renderer?.unmount());
   renderer = null;
   jest.restoreAllMocks();
+  jest.useRealTimers();
 });
 
 describe("envio de arquivos (SPEC-001, História 1)", () => {
@@ -370,6 +371,7 @@ describe("envio de arquivos (SPEC-001, História 1)", () => {
     });
 
     it("escolhe fotos da galeria limitadas às vagas que restam até 10 (M6)", async () => {
+      jest.useFakeTimers({ now: new Date(2026, 11, 11, 16, 59) });
       await render();
       await pick(pdf("escala-1.pdf"), pdf("escala-2.pdf"), pdf("escala-3.pdf"));
 
@@ -388,23 +390,26 @@ describe("envio de arquivos (SPEC-001, História 1)", () => {
         }),
       );
       expect(hasText("5 arquivos escolhidos")).toBe(true);
-      expect(hasText("foto-loja-centro.jpg")).toBe(true);
+      // A galeria do Android não traz nome legível: as fotos ganham o sugerido.
+      expect(hasText("Foto de 11/12/2026 16:59.jpg")).toBe(true);
+      expect(hasText("Foto de 11/12/2026 16:59 (2).jpg")).toBe(true);
       expect(hasText("JPEG · 2 MB")).toBe(true);
     });
 
-    it("tira uma foto com a câmera e a acrescenta ao envio", async () => {
+    it("tira uma foto com a câmera e a acrescenta com o nome sugerido", async () => {
+      jest.useFakeTimers({ now: new Date(2026, 11, 11, 9, 5) });
       ImagePicker.requestCameraPermissionsAsync.mockResolvedValueOnce({ granted: true });
       ImagePicker.launchCameraAsync.mockResolvedValueOnce({
         canceled: false,
-        assets: [photo("foto-camera.jpg")],
+        assets: [photo("ca3f11b5-0260-4189-9334-1a2b3c4d5e6f.jpg")],
       });
       await render();
       await press("Selecionar arquivos");
       await chooseSource("Tirar foto");
 
-      expect(hasText("foto-camera.jpg")).toBe(true);
+      expect(hasText("Foto de 11/12/2026 09:05.jpg")).toBe(true);
       await press("Continuar: Detalhes");
-      expect(nameField().props.value).toBe("foto-camera");
+      expect(nameField().props.value).toBe("Foto de 11/12/2026 09:05");
     });
 
     it("avisa quando a câmera não tem permissão", async () => {

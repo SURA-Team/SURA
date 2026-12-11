@@ -23,6 +23,7 @@ import {
   invalidNameItems,
   remainingUploadSlots,
   removeUploadItem,
+  renamePhotos,
   sendUploadItems,
   toSelectedDocument,
   validateUploadItem,
@@ -32,6 +33,7 @@ import {
   FILE_NAME_ERROR,
   GENERIC_VALIDATION_ERROR,
   PICKER_ERROR,
+  photoName,
   fileStepContinueLabel,
   sendLabel,
   sizeRejectionAlert,
@@ -254,7 +256,16 @@ export default function FileUploadFlow({
             : file;
         }),
       );
-      if (isMountedRef.current) applySelection(selected);
+      // Fotos da galeria e da câmera chegam sem nome legível.
+      const named =
+        source === FILE_SOURCES.FILES
+          ? selected
+          : renamePhotos(
+              selected,
+              photoName(new Date()),
+              items.map((item) => item.name.trim()),
+            );
+      if (isMountedRef.current) applySelection(named);
     } catch {
       if (isMountedRef.current) setPickerError(PICKER_ERROR);
     } finally {

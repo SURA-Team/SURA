@@ -137,6 +137,30 @@ export function defaultUploadName(fileName) {
   return dot > 0 ? name.slice(0, dot).trim() : name;
 }
 
+/**
+ * Dá às fotos da galeria e da câmera o nome sugerido, que nenhum dos dois
+ * seletores traz legível (a câmera devolve um código; a galeria do Android, um
+ * número). Mantém a extensão e, quando o nome já está no envio ou se repete na
+ * escolha, acrescenta " (2)", " (3)" e assim por diante.
+ *
+ * @param {object[]} files arquivos no formato de `toSelectedDocument`.
+ * @param {string} baseName nome sugerido, sem extensão.
+ * @param {string[]} takenNames nomes já usados no envio, sem extensão.
+ */
+export function renamePhotos(files, baseName, takenNames = []) {
+  const taken = new Set(takenNames);
+  return files.map((file) => {
+    let name = baseName;
+    for (let copy = 2; taken.has(name); copy += 1) name = `${baseName} (${copy})`;
+    taken.add(name);
+
+    const original = String(file.fileName ?? "");
+    const dot = original.lastIndexOf(".");
+    const extension = dot > 0 ? original.slice(dot) : "";
+    return { ...file, fileName: `${name}${extension}` };
+  });
+}
+
 /** Imagem ou não, para o ícone do item (ARQ 01.02: imagem ou documento). */
 export function isImageContentType(contentType) {
   return String(contentType ?? "").startsWith("image/");

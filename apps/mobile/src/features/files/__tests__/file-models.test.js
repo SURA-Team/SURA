@@ -217,6 +217,27 @@ describe("envio de arquivo (SPEC-001)", () => {
     expect(defaultUploadName("sem-extensao")).toBe("sem-extensao");
   });
 
+  it("dá às fotos da galeria e da câmera o nome sugerido, sem repetir", () => {
+    const { renamePhotos } = require("../file-upload-model");
+    const { photoName } = require("../file-upload-texts");
+    const base = photoName(new Date(2026, 0, 5, 8, 3));
+    expect(base).toBe("Foto de 05/01/2026 08:03");
+
+    const files = [
+      { fileName: "39.png", uri: "a" },
+      { fileName: "ca3f11b5.jpg", uri: "b" },
+      { fileName: "sem-extensao", uri: "c" },
+    ];
+    expect(renamePhotos(files, base, [base]).map((file) => file.fileName)).toEqual([
+      "Foto de 05/01/2026 08:03 (2).png",
+      "Foto de 05/01/2026 08:03 (3).jpg",
+      "Foto de 05/01/2026 08:03 (4)",
+    ]);
+    expect(renamePhotos([files[0]], base).map((file) => file.fileName)).toEqual([
+      "Foto de 05/01/2026 08:03.png",
+    ]);
+  });
+
   it("monta os formatos aceitos a partir da política (ARQ 01.01; FR-002)", () => {
     const MB = 1024 * 1024;
     const policy = {
