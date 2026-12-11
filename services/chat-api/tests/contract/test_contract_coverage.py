@@ -57,6 +57,26 @@ EXPECTED = {
         "/chat/conversations/{conversationId}/history",
         {"200", "400", "401", "403", "404", "503"},
     ),
+    # SPEC-024: mensagens e conexao em tempo real (T042). O WebSocket `/chat/realtime` fica
+    # no Contrato WebSocket do Chat, fora do OpenAPI.
+    "sendMessage": (
+        "post",
+        "/chat/conversations/{conversationId}/messages",
+        {"200", "201", "400", "401", "403", "404", "409", "503"},
+    ),
+    "listConversationMessages": (
+        "get",
+        "/chat/conversations/{conversationId}/messages",
+        {"200", "400", "401", "403", "404", "503"},
+    ),
+    "markConversationRead": (
+        "post",
+        "/chat/conversations/{conversationId}/read",
+        {"204", "400", "401", "403", "404", "503"},
+    ),
+    "createRealtimeTicket": (
+        "post", "/chat/realtime/tickets", {"201", "401", "403", "409", "503"}
+    ),
     "searchChatDirectory": ("get", "/chat/directory", {"200", "400", "401", "403", "503"}),
     "syncChatMember": ("put", "/chat/members/{userId}", {"204", "400", "401", "403"}),
 }

@@ -1,0 +1,176 @@
+"""Contrato de `sendMessage` e `listConversationMessages` (SPEC-024, T026; cenarios 1.1,
+1.3, 1.5 e 1.6), conferido contra os esquemas do Contrato OpenAPI de Chat."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+import pytest
+from chat_app import ChatTestApp, token
+from chat_database import requires_postgres
+from chat_realtime import create_group
+from contract_schemas import assert_openapi_schema
+from sqlalchemy import Engine, text
+
+pytestmark = requires_postgres
+
+MESSAGES = "/api/v1/chat/conversations/{}/messages"
+
+
+def _seed(chat_app: ChatTestApp, engine: Engine) -> str:
+    chat_app.users.put("u-1", name="Ana Souza")
+    chat_app.users.put("u-2", name="Bruno Costa")
+    return create_group(engine, "u-1", "u-2")
+
+
+def _send(
+    chat_app: ChatTestApp, conversation_id: str, user_id: str, body: str = "oi", **extra: Any
+) -> Any:
+    payload = {"clientMessageId": str(uuid.uuid4()), "body": body, **extra}
+    return chat_app.client.post(
+        MESSAGES.format(conversation_id), json=payload, headers=token(user_id)
+    )
+
+
+def _list(chat_app: ChatTestApp, conversation_id: str, user_id: str, **params: Any) -> Any:
+    return chat_app.client.get(
+        MESSAGES.format(conversation_id), params=params, headers=token(user_id)
+    )
+
+
+def _count(engine: Engine) -> int:
+    with engine.connect() as connection:
+        return connection.execute(text("SELECT count(*) FROM messages")).scalar_one()
+
+
+def test_cenario_1_1_envio_grava_e_responde_201(chat_app: ChatTestApp, clean_engine: Engine) -> None:
+    conversation_id = _seed(chat_app, clean_engine)
+    client_id = str(uuid.uuid4())
+    body = "Bom dia! 🌞\nO quarto 204 já está liberado.\tObrigado"
+
+    response = _send(chat_app, conversation_id, "u-1", body, clientMessageId=client_id)
+
+    assert response.status_code == 201
+    payload = response.json()
+    assert_openapi_schema(payload, "MessageEnvelope")
+    data = payload["data"]
+    assert data["conversationId"] == conversation_id
+    assert data["seq"] == 1
+    assert data["author"] == {"id": "u-1", "name": "Ana Souza", "status": "active"}
+    # Gravado como foi escrito, com quebra de linha, tabulacao e emoji.
+    assert data["body"] == body
+    assert data["clientMessageId"] == client_id
+    assert data["createdAt"].endswith("Z")
+
+
+@pytest.mark.parametrize(
+    "body",
+    ["", "   \n\t ", "a" * 4001, "oi\x00", "oi\x1b[31m"],
+    ids=["vazio", "so-espacos", "4001-caracteres", "nulo", "escape"],
+)
+def test_cenarios_1_5_e_1_6_texto_invalido_responde_400(
+    chat_app: ChatTestApp, clean_engine: Engine, body: str
+) -> None:
+    conversation_id = _seed(chat_app, clean_engine)
+
+    response = _send(chat_app, conversation_id, "u-1", body)
+
+    assert response.status_code == 400
+    error = response.json()["error"]
+    assert error["code"] == "VALIDATION_ERROR"
+    assert error["details"] == {"field": "body"}
+    # Nunca ecoa o texto recebido (ADR-011).
+    assert body.strip() == "" or body[:3] not in response.text
+    assert _count(clean_engine) == 0
+
+
+def test_4000_pontos_de_codigo_sao_aceitos(chat_app: ChatTestApp, clean_engine: Engine) -> None:
+    conversation_id = _seed(chat_app, clean_engine)
+
+    response = _send(chat_app, conversation_id, "u-1", "😀" * 4000)
+
+    assert response.status_code == 201
+    assert response.json()["data"]["body"] == "😀" * 4000
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"body": "oi"},
+        {"clientMessageId": "nao-e-uuid", "body": "oi"},
+        {"clientMessageId": str(uuid.uuid4()), "body": "oi", "extra": 1},
+    ],
+    ids=["sem-client-id", "client-id-invalido", "campo-desconhecido"],
+)
+def test_corpo_fora_do_esquema_responde_400(
+    chat_app: ChatTestApp, clean_engine: Engine, payload: dict[str, Any]
+) -> None:
+    conversation_id = _seed(chat_app, clean_engine)
+
+    response = chat_app.client.post(
+        MESSAGES.format(conversation_id), json=payload, headers=token("u-1")
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_cenario_1_3_lista_as_mais_recentes_e_as_depois_de_after_seq(
+    chat_app: ChatTestApp, clean_engine: Engine
+) -> None:
+    conversation_id = _seed(chat_app, clean_engine)
+    for index in range(4):
+        assert _send(chat_app, conversation_id, "u-1", f"m{index + 1}").status_code == 201
+    assert _send(chat_app, conversation_id, "u-2", "m5").status_code == 201
+
+    latest = _list(chat_app, conversation_id, "u-1", limit=3)
+    after = _list(chat_app, conversation_id, "u-1", afterSeq=1, limit=3)
+    tail = _list(chat_app, conversation_id, "u-1", afterSeq=4)
+
+    for response in (latest, after, tail):
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert set(data) == {"items", "hasMore"}
+        for item in data["items"]:
+            assert_openapi_schema(item, "Message")
+    assert [m["seq"] for m in latest.json()["data"]["items"]] == [3, 4, 5]
+    assert latest.json()["data"]["hasMore"] is True
+    assert [m["seq"] for m in after.json()["data"]["items"]] == [2, 3, 4]
+    assert after.json()["data"]["hasMore"] is True
+    assert [m["seq"] for m in tail.json()["data"]["items"]] == [5]
+    assert tail.json()["data"]["hasMore"] is False
+    # `clientMessageId` so nas mensagens do proprio colaborador.
+    by_seq = {m["seq"]: m for m in latest.json()["data"]["items"]}
+    assert "clientMessageId" in by_seq[4]
+    assert "clientMessageId" not in by_seq[5]
+    assert by_seq[5]["author"]["name"] == "Bruno Costa"
+
+
+@pytest.mark.parametrize(
+    "params",
+    [{"limit": 0}, {"limit": 101}, {"afterSeq": -1}, {"beforeSeq": 3}],
+    ids=["limit-0", "limit-101", "after-negativo", "parametro-desconhecido"],
+)
+def test_consulta_invalida_responde_400(
+    chat_app: ChatTestApp, clean_engine: Engine, params: dict[str, int]
+) -> None:
+    conversation_id = _seed(chat_app, clean_engine)
+
+    response = _list(chat_app, conversation_id, "u-1", **params)
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_quem_nao_participa_nao_le_nem_escreve(chat_app: ChatTestApp, clean_engine: Engine) -> None:
+    conversation_id = _seed(chat_app, clean_engine)
+    chat_app.users.put("u-3")
+
+    for response in (
+        _list(chat_app, conversation_id, "u-3"),
+        _send(chat_app, conversation_id, "u-3"),
+        _list(chat_app, str(uuid.uuid4()), "u-1"),
+    ):
+        assert response.status_code == 404
+        assert response.json()["error"]["code"] == "CONVERSATION_NOT_FOUND"
