@@ -5,6 +5,7 @@ import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
 import {
   buildInitialChatConversations,
   buildInitialChatMembers,
+  buildInitialChatMessages,
   chatPropertyOf,
   MOCK_CHAT_CONVERSATION_IDS,
   namedPropertyOf,
@@ -15,17 +16,35 @@ import {
   CHAT_CURSOR_LIMIT,
   CHAT_ERROR_CODES,
   CHAT_MAX_PAGE_SIZE,
+  CHAT_MESSAGE_MAX_LENGTH,
+  CHAT_MESSAGE_PREVIEW_MAX_LENGTH,
+  CHAT_MESSAGES_LIMIT,
   CHAT_PAGE_SIZE,
   CONVERSATION_TYPE,
   HISTORY_ACTION,
   PARTICIPANT_ROLE,
+  REALTIME_EVENT,
 } from "./chat-types";
+import {
+  buildMockRealtimeEvent,
+  publishMockRealtimeEvent,
+  registerMockRealtimeTicket,
+  resetMockRealtime,
+} from "./realtime/realtime-client.mock";
 
 // Mock de cliente do Serviço de Chat (SPEC-022, ADR-021), com o comportamento
 // mínimo do contrato `chat.openapi.yaml`: participação vigente, canais
 // automáticos pela lotação, `viewer`, `readOnly`, paginação por cursor e os
 // erros `CONVERSATION_*`. Guarda as alterações em memória: recarregar o
 // aplicativo volta ao estado inicial.
+//
+// SPEC-024: as mensagens, com `seq` por conversa, data e hora do mock,
+// idempotência por `clientMessageId`, as recusas 400, 403, 404 e 409, a marca
+// de leitura (`lastReadSeq` de cada período), `lastMessage`, `lastSeq` e
+// `hasUnread` nas conversas e o ticket da conexão em tempo real. Depois de
+// gravar, o mock entrega `message.created` às conexões abertas dos
+// participantes pelo mock da conexão em tempo real
+// (`realtime/realtime-client.mock.js`).
 //
 // `context` é `{ roles, userId }` de quem pergunta; na API, o servidor o obtém
 // do token. As permissões vêm do papel, pelas fixtures de permissões.
@@ -34,15 +53,56 @@ let members;
 let conversations;
 let participants;
 let history;
+let messages;
 let sequence;
+
+// Validade do ticket e prazo da conexão: o vencimento do access token, de no
+// máximo 15 minutos (ADR-043, item 2; ADR-005).
+const TICKET_TTL_MS = 60 * 1000;
+const CONNECTION_TTL_MS = 15 * 60 * 1000;
 
 /** Volta ao estado inicial das fixtures. Só para os testes automatizados. */
 export function resetChatMock() {
   members = new Map(buildInitialChatMembers().map((member) => [member.id, member]));
   ({ conversations, participants, history } = buildInitialChatConversations());
+  messages = [];
   sequence = 0;
+  resetMockRealtime();
+  loadInitialMessages();
 
   for (const member of members.values()) syncAutomaticChannels(member, null);
+}
+
+/**
+ * Numera as mensagens de exemplo por conversa, acerta a última atividade e
+ * marca como lido o que cada participante já viu.
+ */
+function loadInitialMessages() {
+  const { messages: initial, readMarks } = buildInitialChatMessages();
+
+  for (const conversation of conversations) conversation.lastSeq = 0;
+
+  for (const item of initial) {
+    const conversation = conversationById(item.conversationId);
+    conversation.lastSeq += 1;
+    messages.push({ ...item, seq: conversation.lastSeq, clientMessageId: null });
+    if (item.createdAt > conversation.lastActivityAt) conversation.lastActivityAt = item.createdAt;
+    conversation.lastMessageAt = item.createdAt;
+  }
+
+  for (const period of participants) {
+    period.lastReadSeq = conversationById(period.conversationId)?.lastSeq ?? 0;
+  }
+  for (const mark of readMarks) {
+    const period = participants.find(
+      (item) => item.conversationId === mark.conversationId && item.userId === mark.userId,
+    );
+    if (period) period.lastReadSeq = mark.lastReadSeq;
+  }
+}
+
+function conversationById(conversationId) {
+  return conversations.find((item) => item.id === conversationId);
 }
 
 const nowIso = () => new Date().toISOString();
@@ -140,8 +200,18 @@ function addHistory(
   });
 }
 
+// Quem entra só vê dali em diante (DEC-017 q3): a marca de leitura começa no
+// último `seq` da conversa.
 function openPeriod(conversationId, userId, { role = PARTICIPANT_ROLE.MEMBER, canPublish = false, joinedAt = nowIso() } = {}) {
-  participants.push({ conversationId, userId, role, canPublish, joinedAt, leftAt: null });
+  participants.push({
+    conversationId,
+    userId,
+    role,
+    canPublish,
+    joinedAt,
+    leftAt: null,
+    lastReadSeq: conversationById(conversationId)?.lastSeq ?? 0,
+  });
 }
 
 function closePeriod(period) {
@@ -175,6 +245,7 @@ function propertyChannelOf(propertyId) {
       propertyId,
       createdAt,
       lastActivityAt: createdAt,
+      lastSeq: 0,
     };
     conversations.push(channel);
   }
@@ -234,7 +305,7 @@ function findVisibleConversation(conversationId, viewerId) {
 
 /**
  * Se a conversa aparece na lista de quem pergunta. A conversa 1 pra 1 aparece
- * ao colega só depois da primeira mensagem (SPEC-024), que o mock não envia.
+ * ao colega só depois da primeira mensagem (`sendMessage`).
  */
 function isListed(conversation, viewerId) {
   if (!currentPeriod(conversation.id, viewerId)) return false;
@@ -316,12 +387,66 @@ function presentSummary(conversation, context) {
     summary.property = chatPropertyOf(conversation.propertyId);
   }
 
+  const lastMessage = lastVisibleMessage(conversation, period);
+
   return {
     ...summary,
     readOnly,
     lastActivityAt: conversation.lastActivityAt,
     viewer: viewerOf(conversation, period, readOnly, context),
+    ...(lastMessage ? { lastMessage: presentPreview(lastMessage) } : {}),
+    lastSeq: conversation.lastSeq ?? 0,
+    hasUnread: hasUnreadFor(conversation, period),
   };
+}
+
+/** As mensagens do período vigente de quem pergunta (DEC-017 q3), por `seq`. */
+function visibleMessages(conversation, period) {
+  return messages
+    .filter((item) => item.conversationId === conversation.id && item.createdAt >= period.joinedAt)
+    .sort((a, b) => a.seq - b.seq);
+}
+
+function lastVisibleMessage(conversation, period) {
+  const visible = visibleMessages(conversation, period);
+
+  return visible[visible.length - 1];
+}
+
+function hasUnreadFor(conversation, period) {
+  const last = lastVisibleMessage(conversation, period);
+
+  return Boolean(last) && last.seq > (period.lastReadSeq ?? 0);
+}
+
+/** `MessagePreview`: o começo do texto, até 200 pontos de código. */
+function presentPreview(message) {
+  return {
+    id: message.id,
+    seq: message.seq,
+    authorId: message.authorId,
+    authorName: profileOf(message.authorId).name,
+    body: Array.from(message.body).slice(0, CHAT_MESSAGE_PREVIEW_MAX_LENGTH).join(""),
+    createdAt: message.createdAt,
+  };
+}
+
+/** `Message`. `clientMessageId` só para o autor. */
+function presentMessage(message, viewerId) {
+  const presented = {
+    id: message.id,
+    conversationId: message.conversationId,
+    seq: message.seq,
+    author: profileOf(message.authorId),
+    body: message.body,
+    createdAt: message.createdAt,
+  };
+
+  if (message.clientMessageId && message.authorId === viewerId) {
+    presented.clientMessageId = message.clientMessageId;
+  }
+
+  return presented;
 }
 
 /** `Conversation`: o resumo mais `createdAt`, `participantsCount` e `owner`. */
@@ -572,6 +697,7 @@ export async function openDirectConversation({ userId } = {}, context = {}) {
     lastMessageAt: null,
   };
   conversations.push(conversation);
+  conversation.lastSeq = 0;
   openPeriod(conversation.id, viewerId, { joinedAt: createdAt });
   openPeriod(conversation.id, userId, { joinedAt: createdAt });
 
@@ -602,6 +728,7 @@ function createOwnedConversation({ name, participantIds, publisherIds = [] }, co
     createdBy: viewerId,
     createdAt,
     lastActivityAt: createdAt,
+    lastSeq: 0,
   };
   conversations.push(conversation);
   openPeriod(conversation.id, viewerId, {
@@ -833,6 +960,231 @@ export async function listConversationHistory(
   const page = paginateByCursor(visible, (item) => item.occurredAt, { cursor, limit });
 
   return { items: page.items.map(presentHistoryItem), nextCursor: page.nextCursor };
+}
+
+// --- Mensagens (SPEC-024) -------------------------------------------------------
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ALLOWED_CONTROL_CHARACTERS = "\n\r\t";
+
+function messageClientIdConflict() {
+  return error(
+    409,
+    CHAT_ERROR_CODES.MESSAGE_CLIENT_ID_CONFLICT,
+    "Este identificador já foi usado em outra mensagem.",
+  );
+}
+
+/** Caractere de controle (categoria Unicode `Cc`) além de quebra de linha e tabulação. */
+function hasForbiddenControlCharacter(body) {
+  return Array.from(body).some((char) => {
+    const code = char.codePointAt(0);
+    const isControl = code <= 0x1f || (code >= 0x7f && code <= 0x9f);
+
+    return isControl && !ALLOWED_CONTROL_CHARACTERS.includes(char);
+  });
+}
+
+function readBody(body) {
+  if (typeof body !== "string") throw validationError("body");
+
+  const length = Array.from(body).length;
+  if (length < 1 || length > CHAT_MESSAGE_MAX_LENGTH) throw validationError("body");
+  if (!body.trim() || hasForbiddenControlCharacter(body)) throw validationError("body");
+
+  return body;
+}
+
+function readClientMessageId(clientMessageId) {
+  if (typeof clientMessageId !== "string" || !UUID_PATTERN.test(clientMessageId)) {
+    throw validationError("clientMessageId");
+  }
+
+  return clientMessageId;
+}
+
+function readSeq(value, field) {
+  if (!Number.isInteger(value) || value < 0) throw validationError(field);
+
+  return value;
+}
+
+function readMessagesLimit(limit) {
+  if (limit === undefined || limit === null) return CHAT_MESSAGES_LIMIT;
+  const parsed = Number(limit);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > CHAT_MAX_PAGE_SIZE) {
+    throw validationError("limit");
+  }
+
+  return parsed;
+}
+
+/** A regra de `viewer.canPublish`, aplicada no envio (contrato, `sendMessage`). */
+function requireCanSend(conversation, period, viewerId, context) {
+  if (
+    conversation.channelKind === CHANNEL_KIND.GENERAL &&
+    !hasPermission(context, PERMISSIONS.CHAT_GENERAL_CHANNEL_PUBLISH)
+  ) {
+    throw forbidden(PERMISSIONS.CHAT_GENERAL_CHANNEL_PUBLISH);
+  }
+
+  requireActiveViewer(viewerId);
+
+  const readOnly = isReadOnly(conversation, viewerId);
+  if (!viewerOf(conversation, period, readOnly, context).canPublish) throw actionNotAllowed();
+}
+
+/** Entrega `message.created` às conexões abertas dos participantes de hoje. */
+function publishMessageCreated(message) {
+  const recipients = currentPeriods(message.conversationId).map((period) => period.userId);
+
+  publishMockRealtimeEvent(recipients, (userId) =>
+    buildMockRealtimeEvent(REALTIME_EVENT.MESSAGE_CREATED, {
+      message: presentMessage(message, userId),
+    }),
+  );
+}
+
+function writeMessage(conversation, authorId, body, clientMessageId) {
+  const createdAt = nowIso();
+  conversation.lastSeq = (conversation.lastSeq ?? 0) + 1;
+
+  const message = {
+    id: nextId("msg"),
+    conversationId: conversation.id,
+    seq: conversation.lastSeq,
+    authorId,
+    body,
+    createdAt,
+    clientMessageId,
+  };
+  messages.push(message);
+  conversation.lastActivityAt = createdAt;
+  conversation.lastMessageAt = createdAt;
+
+  // A própria mensagem enviada já conta como lida (contrato, `markConversationRead`).
+  const period = currentPeriod(conversation.id, authorId);
+  if (period) period.lastReadSeq = Math.max(period.lastReadSeq ?? 0, message.seq);
+
+  publishMessageCreated(message);
+
+  return message;
+}
+
+/**
+ * `sendMessage`. Uma gravação por `clientMessageId` do autor: o mesmo valor com
+ * o mesmo texto e conversa devolve a mensagem já gravada (HTTP 200 na API);
+ * com texto ou conversa diferente, HTTP 409 `MESSAGE_CLIENT_ID_CONFLICT`.
+ */
+export async function sendMessage(conversationId, { clientMessageId, body } = {}, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  const id = readClientMessageId(clientMessageId);
+  const text = readBody(body);
+  const conversation = findVisibleConversation(conversationId, viewerId);
+
+  const existing = messages.find(
+    (item) => item.authorId === viewerId && item.clientMessageId === id,
+  );
+  if (existing) {
+    if (existing.conversationId !== conversation.id || existing.body !== text) {
+      throw messageClientIdConflict();
+    }
+
+    return presentMessage(existing, viewerId);
+  }
+
+  const period = currentPeriod(conversation.id, viewerId);
+  requireCanSend(conversation, period, viewerId, context);
+
+  return presentMessage(writeMessage(conversation, viewerId, text, id), viewerId);
+}
+
+/**
+ * `listConversationMessages`: só o período vigente (DEC-017 q3), em ordem
+ * crescente de `seq`. Sem `afterSeq`, as mais recentes; com ele, as primeiras
+ * depois dele.
+ */
+export async function listConversationMessages(
+  conversationId,
+  { afterSeq, limit } = {},
+  context = {},
+) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  const pageLimit = readMessagesLimit(limit);
+  const after =
+    afterSeq === undefined || afterSeq === null ? null : readSeq(Number(afterSeq), "afterSeq");
+  const conversation = findVisibleConversation(conversationId, viewerId);
+  const visible = visibleMessages(conversation, currentPeriod(conversation.id, viewerId));
+
+  if (after === null) {
+    const items = visible.slice(-pageLimit);
+
+    return {
+      items: items.map((item) => presentMessage(item, viewerId)),
+      hasMore: visible.length > items.length,
+    };
+  }
+
+  const following = visible.filter((item) => item.seq > after);
+  const items = following.slice(0, pageLimit);
+
+  return {
+    items: items.map((item) => presentMessage(item, viewerId)),
+    hasMore: following.length > items.length,
+  };
+}
+
+/** `markConversationRead`: a marca só avança e fica limitada ao último `seq`. */
+export async function markConversationRead(conversationId, { lastReadSeq } = {}, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  const seq = readSeq(lastReadSeq, "lastReadSeq");
+  const conversation = findVisibleConversation(conversationId, viewerId);
+  const period = currentPeriod(conversation.id, viewerId);
+  const capped = Math.min(seq, conversation.lastSeq ?? 0);
+
+  if (capped > (period.lastReadSeq ?? 0)) period.lastReadSeq = capped;
+
+  return null;
+}
+
+/**
+ * `createRealtimeTicket`. O ticket vale 60 segundos e um uso só, e a conexão
+ * vence com o access token (`connectionExpiresAt`).
+ */
+export async function createRealtimeTicket(context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  requireActiveViewer(viewerId);
+
+  const now = Date.now();
+  const ticket = nextId("ticket");
+  const expiresAt = new Date(now + TICKET_TTL_MS).toISOString();
+  const connectionExpiresAt = new Date(now + CONNECTION_TTL_MS).toISOString();
+
+  registerMockRealtimeTicket(ticket, { userId: viewerId, expiresAt, connectionExpiresAt });
+
+  return {
+    ticket,
+    url: `mock://chat/api/v1/chat/realtime?ticket=${encodeURIComponent(ticket)}`,
+    expiresAt,
+    connectionExpiresAt,
+  };
+}
+
+/**
+ * Grava uma mensagem de um colega, como se viesse de outro aparelho, e a
+ * entrega em tempo real. Só para os testes automatizados.
+ */
+export function simulateIncomingMessage(conversationId, authorId, body) {
+  const conversation = conversationById(conversationId);
+  if (!conversation || !currentPeriod(conversationId, authorId)) {
+    throw new Error(`${authorId} não participa de ${conversationId}.`);
+  }
+
+  return presentMessage(writeMessage(conversation, authorId, body, null), authorId);
 }
 
 /** `searchChatDirectory`: colegas ativos, pelo nome, sem o próprio colaborador. */

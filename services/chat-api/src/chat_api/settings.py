@@ -28,6 +28,14 @@ DEFAULT_FILES_API_BASE_URL = "http://localhost:8030/api/v1"
 DEFAULT_ORG_API_BASE_URL = "http://localhost:8010/api/v1"
 # Intervalo da rotina `chat-member-reconciliation` (pesquisa da SPEC-022, R3): 15 minutos.
 DEFAULT_RECONCILIATION_INTERVAL_SECONDS = 900
+# Conexao em tempo real (SPEC-024, ADR-043). O endereco publico e o `wss://` devolvido no
+# ticket; vazio, o ticket nao pode ser emitido. A distribuicao entrega em paralelo, ate a
+# concorrencia, com timeout por conexao (pesquisa R5), e cada instancia confere o prazo das
+# proprias conexoes no intervalo da verificacao (pesquisa R12).
+DEFAULT_REALTIME_PUBLIC_URL = ""
+DEFAULT_REALTIME_FANOUT_CONCURRENCY = 50
+DEFAULT_REALTIME_FANOUT_TIMEOUT_SECONDS = 2.0
+DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS = 30
 
 
 @dataclass(frozen=True)
@@ -56,6 +64,10 @@ class ChatSettings:
     # Segredo do Chat para pedir o token de servico a Auth API (ADR-031). Vazio, o Chat
     # nao envia o token, o que so `local` e `test` aceitam; fora deles, a carga recusa.
     service_client_secret: str = field(default="", repr=False)
+    realtime_public_url: str = DEFAULT_REALTIME_PUBLIC_URL
+    realtime_fanout_concurrency: int = DEFAULT_REALTIME_FANOUT_CONCURRENCY
+    realtime_fanout_timeout_seconds: float = DEFAULT_REALTIME_FANOUT_TIMEOUT_SECONDS
+    realtime_expiry_check_seconds: int = DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS
 
 
 def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
@@ -83,6 +95,20 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
             DEFAULT_RECONCILIATION_INTERVAL_SECONDS,
         ),
         service_client_secret=service_client_secret,
+        realtime_public_url=_read_string(
+            source, "CHAT_REALTIME_PUBLIC_URL", DEFAULT_REALTIME_PUBLIC_URL
+        ),
+        realtime_fanout_concurrency=_read_positive_int(
+            source, "CHAT_REALTIME_FANOUT_CONCURRENCY", DEFAULT_REALTIME_FANOUT_CONCURRENCY
+        ),
+        realtime_fanout_timeout_seconds=_read_positive_float(
+            source,
+            "CHAT_REALTIME_FANOUT_TIMEOUT_SECONDS",
+            DEFAULT_REALTIME_FANOUT_TIMEOUT_SECONDS,
+        ),
+        realtime_expiry_check_seconds=_read_positive_int(
+            source, "CHAT_REALTIME_EXPIRY_CHECK_SECONDS", DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS
+        ),
     )
 
 
