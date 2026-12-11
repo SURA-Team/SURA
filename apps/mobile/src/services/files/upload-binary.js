@@ -41,6 +41,8 @@ export async function readUploadFileSize(uri) {
  *   armazenamento, com o `status` da resposta).
  */
 export async function uploadBinary({ uploadUrl, uri, contentType, onProgress, signal }) {
+  // Um sinal já cancelado não dispara o evento `abort`: confere antes de começar.
+  if (signal?.aborted) throw uploadError("UPLOAD_CANCELED");
   let file;
   try {
     file = new File(uri);

@@ -263,6 +263,12 @@ describe("envio de arquivo (FEAT-ARQ-001)", () => {
       'A verificação não aprovou "a.jpg". Envie outro arquivo.',
     );
   });
+
+  it("arquivo que deixou de existir não promete aviso", () => {
+    expect(describeVerification("unavailable", "a.jpg")).toEqual(
+      describeVerification("quarantined", "a.jpg", { isUnconfirmed: true }),
+    );
+  });
 });
 
 describe("pré-visualização (FEAT-ARQ-002)", () => {
@@ -432,6 +438,7 @@ describe("itens do envio da SPEC-001", () => {
     removeUploadItem,
     sendUploadItems,
     summarizeUploadItems,
+    uploadItemError,
     uploadItemProgress,
     validateUploadItem,
   } = require("../file-upload-model");
@@ -641,5 +648,53 @@ describe("itens do envio da SPEC-001", () => {
 
     expect(send).toHaveBeenCalledTimes(1);
     expect(state[1].status).toBe(UPLOAD_ITEM_STATUS.PENDING);
+  });
+
+  it("a nova tentativa recomeça o andamento do zero, salvo quando o conteúdo já chegou", async () => {
+    const reenvio = {
+      ...createUploadItem(file("a.jpg"), "item-1"),
+      status: UPLOAD_ITEM_STATUS.FAILED,
+      sentBytes: MB / 2,
+      pendingUpload: { fileId: "f-1", contentSent: false },
+    };
+    const confirmacao = {
+      ...createUploadItem(file("b.jpg"), "item-2"),
+      status: UPLOAD_ITEM_STATUS.FAILED,
+      sentBytes: MB,
+      pendingUpload: { fileId: "f-2", contentSent: true },
+    };
+    const seen = {};
+    let state = [reenvio, confirmacao];
+    await sendUploadItems(state, {
+      send: async (item) => {
+        seen[item.id] = state.find((current) => current.id === item.id).sentBytes;
+        return { fileId: item.pendingUpload.fileId, status: "quarantined" };
+      },
+      onUpdate: (itemId, patch) => {
+        state = applyUploadItemUpdate(state, itemId, patch);
+      },
+    });
+
+    expect(seen).toEqual({ "item-1": 0, "item-2": MB });
+  });
+
+  it("guarda a falha do item sem texto de tela", async () => {
+    const items = [createUploadItem(file("a.jpg"), "item-1")];
+    const state = await runSend(items, async () => {
+      throw Object.assign(new Error("recusado"), {
+        code: "VALIDATION_ERROR",
+        status: 400,
+        details: { field: "sizeBytes", value: "nunca devolvido" },
+      });
+    });
+
+    expect(state[0].error).toEqual({ code: "VALIDATION_ERROR", field: "sizeBytes", status: 400 });
+    expect(Object.isFrozen(state[0].error)).toBe(true);
+    expect(uploadItemError(undefined)).toEqual({ code: null, field: null, status: null });
+    expect(uploadItemError({ code: "NETWORK_ERROR", status: 0 })).toEqual({
+      code: "NETWORK_ERROR",
+      field: null,
+      status: 0,
+    });
   });
 });

@@ -211,21 +211,21 @@ describe("sendFile (FEAT-ARQ-001, ADR-015 e ADR-023)", () => {
     expect(second.pendingUpload.fileId).toBe(first.pendingUpload.fileId);
   });
 
-  it("não reaproveita o registro quando o armazenamento recusa a URL", async () => {
-    const error = await sendFile(PHOTO, ADMIN, {
+  it("cria outro registro quando o anterior não existe mais", async () => {
+    const { fileId } = await sendFile(PHOTO, ADMIN, {
       pendingUpload: {
         fileId: "file-antigo",
         status: FILE_STATUS.QUARANTINED,
-        uploadUrl: "mock-upload://files/file-inexistente",
+        uploadUrl: "mock-upload://files/file-antigo",
         uploadUrlExpiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
       },
-    }).catch((caught) => caught);
+    });
 
-    expect(error).toMatchObject({ status: 403 });
-    expect(error.pendingUpload).toBeUndefined();
+    expect(fileId).not.toBe("file-antigo");
   });
 
-  it("cria outro registro quando a URL de escrita está para vencer", async () => {
+  it("pede outra URL para o mesmo registro quando a anterior está para vencer", async () => {
+    // SPEC-001, pesquisa R2 (T065): confirma antes; sem conteúdo, renova a URL.
     const failing = { ...PHOTO, name: "falha-envio.jpg" };
     const first = await sendFile(failing, ADMIN).catch((error) => error);
     const expiring = {
@@ -236,7 +236,11 @@ describe("sendFile (FEAT-ARQ-001, ADR-015 e ADR-023)", () => {
     const second = await sendFile(failing, ADMIN, { pendingUpload: expiring }).catch(
       (error) => error,
     );
-    expect(second.pendingUpload.fileId).not.toBe(first.pendingUpload.fileId);
+
+    expect(second.pendingUpload.fileId).toBe(first.pendingUpload.fileId);
+    expect(Date.parse(second.pendingUpload.uploadUrlExpiresAt)).toBeGreaterThan(
+      Date.parse(expiring.uploadUrlExpiresAt),
+    );
   });
 
   it("lê o tamanho do próprio arquivo quando o seletor não o informa", async () => {
@@ -442,5 +446,109 @@ describe("mock de Arquivos da SPEC-001", () => {
 
     expect(policy.purposes.find((item) => item.purpose === "general").types).toHaveLength(4);
     spy.mockRestore();
+  });
+});
+
+
+// Revisão de código da SPEC-001: nova tentativa sem registro duplicado, cancelamento
+// entre as etapas e envio sem confirmação (plano, M8).
+describe("nova tentativa e cancelamento do envio (SPEC-001)", () => {
+  const filesMock = require("../files/files-service.mock");
+  const { getFileUploadPolicy, IMAGES_ONLY_POLICY, resetUploadPolicyCache } = require(
+    "../files/files-service",
+  );
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: Date.now() });
+    resetFilesMock();
+    resetUploadPolicyCache();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  });
+
+  it("confirmação que falha sem código (504 do gateway) mantém o registro", async () => {
+    jest
+      .spyOn(filesMock, "completeFileUpload")
+      .mockRejectedValueOnce(Object.assign(new Error("gateway"), { status: 504 }));
+    const sendContent = jest.spyOn(filesMock, "sendFileContent");
+    const createFile = jest.spyOn(filesMock, "createFile");
+
+    const first = await sendFile(PHOTO, ADMIN).catch((error) => error);
+    expect(first.pendingUpload).toMatchObject({ contentSent: true });
+
+    const { fileId } = await sendFile(PHOTO, ADMIN, { pendingUpload: first.pendingUpload });
+
+    // A nova tentativa só confirma: o conteúdo já tinha chegado.
+    expect(fileId).toBe(first.pendingUpload.fileId);
+    expect(createFile).toHaveBeenCalledTimes(1);
+    expect(sendContent).toHaveBeenCalledTimes(1);
+  });
+
+  it("nova tentativa confirma antes de reenviar e não cria outro registro", async () => {
+    const failing = { ...PHOTO, name: "falha-envio.jpg" };
+    const first = await sendFile(failing, ADMIN).catch((error) => error);
+    const createFile = jest.spyOn(filesMock, "createFile");
+    const complete = jest.spyOn(filesMock, "completeFileUpload");
+
+    await sendFile(failing, ADMIN, { pendingUpload: first.pendingUpload }).catch(() => {});
+
+    expect(complete).toHaveBeenCalledWith(first.pendingUpload.fileId, ADMIN);
+    expect(createFile).not.toHaveBeenCalled();
+  });
+
+  it("cancelado antes do envio não cria o registro nem envia o conteúdo", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const createFile = jest.spyOn(filesMock, "createFile");
+
+    await expect(sendFile(PHOTO, ADMIN, { signal: controller.signal })).rejects.toMatchObject({
+      code: "UPLOAD_CANCELED",
+    });
+    expect(createFile).not.toHaveBeenCalled();
+  });
+
+  it("cancelado durante o createFile não envia o conteúdo nem confirma", async () => {
+    const controller = new AbortController();
+    const realCreate = filesMock.createFile;
+    jest.spyOn(filesMock, "createFile").mockImplementation(async (...args) => {
+      const created = await realCreate(...args);
+      controller.abort();
+      return created;
+    });
+    const sendContent = jest.spyOn(filesMock, "sendFileContent");
+    const complete = jest.spyOn(filesMock, "completeFileUpload");
+
+    const error = await sendFile(PHOTO, ADMIN, { signal: controller.signal }).catch(
+      (caught) => caught,
+    );
+
+    expect(error.code).toBe("UPLOAD_CANCELED");
+    expect(error.pendingUpload.fileId).toBeTruthy();
+    expect(sendContent).not.toHaveBeenCalled();
+    expect(complete).not.toHaveBeenCalled();
+  });
+
+  it("conteúdo enviado sem confirmação é verificado pela rotina de contingência", async () => {
+    const created = await filesMock.createFile(
+      { name: "Sem confirmar.jpg", contentType: "image/jpeg", sizeBytes: 10 },
+      ADMIN,
+    );
+    await filesMock.sendFileContent({ uploadUrl: created.uploadUrl, uri: PHOTO.uri, sizeBytes: 10 });
+
+    jest.setSystemTime(Date.now() + 10);
+
+    await expect(getFile(created.fileId, ADMIN)).resolves.toMatchObject({
+      status: FILE_STATUS.RELEASED,
+    });
+  });
+
+  it("a reserva só de imagens não fica guardada na sessão", async () => {
+    jest.spyOn(filesMock, "getFileUploadPolicy").mockResolvedValueOnce(IMAGES_ONLY_POLICY);
+
+    await expect(getFileUploadPolicy(ADMIN)).resolves.toBe(IMAGES_ONLY_POLICY);
+    await expect(getFileUploadPolicy(ADMIN)).resolves.toBe(filesMock.MOCK_UPLOAD_POLICY);
   });
 });

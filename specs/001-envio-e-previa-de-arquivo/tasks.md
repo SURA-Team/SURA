@@ -168,7 +168,7 @@ Escreva em português do Brasil.
 ### Implementação da história de usuário 3
 
 - [ ] T064 [US3] Implementar `renewFileUploadUrl` (permissão de `createFile` para a finalidade e só quem criou) em `services/files-api/src/files_api/application/file_service.py` e expor `POST /files/{fileId}/upload-url` em `services/files-api/src/files_api/api/routes/files.py` (campo `Arquivo.scan_requested_at` de [data-model.md](data-model.md) fecha a renovação)
-- [ ] T065 [US3] Nova tentativa no mesmo `fileId` em `apps/mobile/src/features/files/file-upload-model.js`: confirmar antes de reenviar, reenviar pela URL vigente ou pedir outra ([pesquisa, R2](research.md#r2-url-de-escrita-e-nova-tentativa-t2))
+- [X] T065 [US3] Nova tentativa no mesmo `fileId` em `apps/mobile/src/features/files/file-upload-model.js`: confirmar antes de reenviar, reenviar pela URL vigente ou pedir outra ([pesquisa, R2](research.md#r2-url-de-escrita-e-nova-tentativa-t2))
 - [ ] T066 [US3] Estados ARQ 01.15 e 01.16 em `apps/mobile/src/features/files/components/FileUploadFlow/index.jsx` e `apps/mobile/src/features/files/components/FileUploadAlert/index.jsx`, mantendo o arquivo escolhido e o nome preenchido
 - [ ] T067 [US3] Conferência com o Figma: frames ARQ 01.15 e 01.16, com o resultado na descrição do PR
 

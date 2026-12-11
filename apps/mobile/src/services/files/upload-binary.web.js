@@ -24,7 +24,10 @@ export async function readUploadFileSize(uri) {
 
 /** @see upload-binary.js */
 export async function uploadBinary({ uploadUrl, uri, contentType, onProgress, signal }) {
+  // Um sinal já cancelado não dispara o evento `abort`: confere antes de começar.
+  if (signal?.aborted) throw uploadError("UPLOAD_CANCELED");
   const { body } = await readLocalFile(uri);
+  if (signal?.aborted) throw uploadError("UPLOAD_CANCELED");
 
   await new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();

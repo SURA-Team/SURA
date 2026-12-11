@@ -130,15 +130,9 @@ describe("upload-binary (Android e iOS)", () => {
     await expect(sending).rejects.toMatchObject({ code: "UPLOAD_CANCELED" });
   });
 
-  it("envio parado por 60 s sem andamento é REQUEST_TIMEOUT", async () => {
+  it("o andamento reinicia o prazo, e 60 s parado é REQUEST_TIMEOUT", async () => {
     jest.useFakeTimers();
-    mockLocalFiles.set("file:///audio.m4a", {
-      size: 10,
-      upload: (upload) => {
-        upload.options.onProgress({ bytesSent: 5, totalBytes: 10 });
-        return rejectOnAbort(upload);
-      },
-    });
+    mockLocalFiles.set("file:///audio.m4a", { size: 10, upload: rejectOnAbort });
 
     const sending = nativeBinary.uploadBinary({
       uploadUrl: UPLOAD_URL,
@@ -146,12 +140,34 @@ describe("upload-binary (Android e iOS)", () => {
       contentType: "audio/mp4",
     });
     const outcome = expect(sending).rejects.toMatchObject({ code: "REQUEST_TIMEOUT" });
+    const { options } = mockUploads[0];
+    const almost = nativeBinary.UPLOAD_STALL_TIMEOUT_MS - 1000;
 
-    jest.advanceTimersByTime(nativeBinary.UPLOAD_STALL_TIMEOUT_MS - 1);
-    expect(mockUploads[0].options.signal.aborted).toBe(false);
-    jest.advanceTimersByTime(1);
+    jest.advanceTimersByTime(almost);
+    options.onProgress({ bytesSent: 5, totalBytes: 10 });
+    // Um envio lento, mas andando, não é interrompido: o prazo conta a falta de
+    // andamento, e não a duração total.
+    jest.advanceTimersByTime(almost);
+    expect(options.signal.aborted).toBe(false);
 
+    jest.advanceTimersByTime(1000);
     await outcome;
+  });
+
+  it("sinal já cancelado não começa o envio", async () => {
+    mockLocalFiles.set("file:///foto.jpg", { size: 10, upload: async () => ({ status: 200 }) });
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(
+      nativeBinary.uploadBinary({
+        uploadUrl: UPLOAD_URL,
+        uri: "file:///foto.jpg",
+        contentType: "image/jpeg",
+        signal: controller.signal,
+      }),
+    ).rejects.toMatchObject({ code: "UPLOAD_CANCELED" });
+    expect(mockUploads).toHaveLength(0);
   });
 
   it("arquivo que não existe é FILE_READ_FAILED, sem chegar ao envio", async () => {
@@ -288,16 +304,37 @@ describe("upload-binary.web", () => {
     await expect(sending).rejects.toMatchObject({ code: "UPLOAD_CANCELED" });
   });
 
-  it("envio parado por 60 s sem andamento é REQUEST_TIMEOUT", async () => {
+  it("o andamento reinicia o prazo, e 60 s parado é REQUEST_TIMEOUT", async () => {
     jest.useFakeTimers();
     const sending = send();
     const outcome = expect(sending).rejects.toMatchObject({ code: "REQUEST_TIMEOUT" });
     const request = await waitForRequest();
+    const almost = webBinary.UPLOAD_STALL_TIMEOUT_MS - 1000;
+    let aborted = false;
+    const abort = request.abort.bind(request);
+    request.abort = () => {
+      aborted = true;
+      abort();
+    };
 
+    jest.advanceTimersByTime(almost);
     request.upload.onprogress({ loaded: 100, total: 3000 });
-    jest.advanceTimersByTime(webBinary.UPLOAD_STALL_TIMEOUT_MS);
+    jest.advanceTimersByTime(almost);
+    expect(aborted).toBe(false);
 
+    jest.advanceTimersByTime(1000);
     await outcome;
+  });
+
+  it("sinal já cancelado não começa o envio", async () => {
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(send({ signal: controller.signal })).rejects.toMatchObject({
+      code: "UPLOAD_CANCELED",
+    });
+    expect(requests).toHaveLength(0);
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
   it("leitura do arquivo que falha é FILE_READ_FAILED, sem chegar ao envio", async () => {

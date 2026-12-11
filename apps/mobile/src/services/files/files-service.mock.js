@@ -107,10 +107,12 @@ const VERIFICATION_LATENCY_FACTOR = 20;
 // execuções do app.
 let files = buildInitialFiles();
 // Conteúdo recebido de cada arquivo enviado nesta execução: a `uri` local que
-// o mock serve como leitura e o instante da confirmação (`completeFileUpload`),
-// quando a verificação começa (SPEC-001, R1). Sem confirmação, `receivedAt` é
-// `null` e o arquivo fica em verificação.
+// o mock serve como leitura, o instante em que chegou (`sentAt`) e o da
+// confirmação (`receivedAt`), quando a verificação começa (SPEC-001, R1). Sem
+// confirmação, a rotina de contingência do servidor verifica o arquivo mais
+// tarde: no mock, `CONTINGENCY_DELAY_FACTOR` vezes a latência depois da chegada.
 let uploadedContent = new Map();
+const CONTINGENCY_DELAY_FACTOR = 40;
 
 /** Volta o mock ao estado das fixtures. Usado pelos testes. */
 export function resetFilesMock() {
@@ -143,11 +145,15 @@ function fileNotFound() {
 /** Conclui a verificação dos arquivos cujo prazo simulado já passou. */
 function settleVerification(file) {
   const content = uploadedContent.get(file.id);
-  if (file.status !== FILE_STATUS.QUARANTINED || !content?.receivedAt) return file;
+  if (file.status !== FILE_STATUS.QUARANTINED || !content) return file;
 
   // Ao menos 1 ms: mesmo sem latência, o envio volta em verificação.
   const verificationMs = Math.max(1, getMockLatencyMs() * VERIFICATION_LATENCY_FACTOR);
-  if (Date.now() - content.receivedAt < verificationMs) return file;
+  // Sem a confirmação, a verificação começa quando a rotina de contingência passa.
+  const startedAt =
+    content.receivedAt ??
+    content.sentAt + Math.max(1, getMockLatencyMs() * CONTINGENCY_DELAY_FACTOR);
+  if (Date.now() - startedAt < verificationMs) return file;
 
   const settled = Object.freeze({
     ...file,
@@ -376,7 +382,7 @@ export async function sendFileContent({ uploadUrl, uri, sizeBytes, onProgress, s
     });
   }
 
-  uploadedContent.set(fileId, { uri, receivedAt: null });
+  uploadedContent.set(fileId, { uri, sentAt: Date.now(), receivedAt: null });
 }
 
 // `completeFileUpload`: só quem criou o registro; sem o conteúdo, 409.

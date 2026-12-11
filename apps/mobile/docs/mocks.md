@@ -572,7 +572,7 @@ Permissões por papel, só no mock (o contrato ainda não tem matriz):
 | --- | --- | --- |
 | Erro de carregamento da lista | Buscar `falha` | HTTP 503 |
 | Período inválido | `uploadedFrom` igual ou posterior a `uploadedTo` | HTTP 400 `VALIDATION_ERROR` |
-| Liberação | Enviar uma imagem qualquer | `quarantined` e, depois de 20 vezes a latência (5 s no padrão) contadas da confirmação (`completeFileUpload`), `released`; o arquivo passa a aparecer na busca. Sem a confirmação, ele fica em verificação |
+| Liberação | Enviar uma imagem qualquer | `quarantined` e, depois de 20 vezes a latência (5 s no padrão) contadas da confirmação (`completeFileUpload`), `released`; o arquivo passa a aparecer na busca. Sem a confirmação, a contingência verifica depois de 40 vezes a latência (10 s no padrão) contadas da chegada do conteúdo |
 | Andamento do envio | Enviar um arquivo qualquer | `onProgress` em 4 passos até o tamanho total |
 | Recusa na verificação | Nome do arquivo com `recusad` | `removed` depois do mesmo intervalo |
 | Falha no envio do conteúdo | Nome do arquivo com `falha-envio` | `NETWORK_ERROR` depois da metade do andamento; a nova tentativa reaproveita o registro |

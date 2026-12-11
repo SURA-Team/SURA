@@ -125,6 +125,10 @@ export function describeSendError(error, file) {
  * a consulta terminou sem resultado e a tela deixa de prometer o aviso.
  */
 export function describeVerification(status, name, { isUnconfirmed = false } = {}) {
+  // Arquivo que deixou de existir durante o acompanhamento: até a tela do ARQ
+  // 01.30, vale o texto da consulta sem resultado, sem prometer aviso.
+  if (status === "unavailable") isUnconfirmed = true;
+
   if (status === FILE_STATUS.RELEASED) {
     return {
       tone: "success",
@@ -300,7 +304,13 @@ export async function sendUploadItems(items, { send, onUpdate, shouldContinue = 
   for (const item of sendableUploadItems(items)) {
     if (!shouldContinue()) return;
 
-    onUpdate(item.id, { status: UPLOAD_ITEM_STATUS.UPLOADING, error: null });
+    // A nova tentativa recomeça o andamento do zero, salvo quando o conteúdo já
+    // chegou e falta só a confirmação.
+    onUpdate(item.id, {
+      status: UPLOAD_ITEM_STATUS.UPLOADING,
+      error: null,
+      sentBytes: item.pendingUpload?.contentSent ? item.sentBytes : 0,
+    });
     try {
       const result = await send(item, {
         pendingUpload: item.pendingUpload ?? undefined,
@@ -317,12 +327,24 @@ export async function sendUploadItems(items, { send, onUpdate, shouldContinue = 
       onUpdate(item.id, {
         status: UPLOAD_ITEM_STATUS.FAILED,
         pendingUpload: error?.pendingUpload ?? null,
-        error: describeSendError(error, item.file),
+        error: uploadItemError(error),
       });
       // Sessão encerrada ou sem permissão valem para todos: o envio para aqui.
       if (error?.code === "SESSION_ENDED" || error?.code === "FORBIDDEN") return;
     }
   }
+}
+
+/**
+ * Falha do item, sem texto de tela: o código, o campo recusado (`VALIDATION_ERROR`,
+ * ADR-011) e o status. As telas montam a mensagem a partir dos frames.
+ */
+export function uploadItemError(error) {
+  return Object.freeze({
+    code: error?.code ?? null,
+    field: error?.details?.field ?? null,
+    status: Number.isFinite(error?.status) ? error.status : null,
+  });
 }
 
 /** Aplica a atualização de um item, para o `setState` da tela. */
