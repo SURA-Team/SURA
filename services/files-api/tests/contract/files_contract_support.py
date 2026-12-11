@@ -9,8 +9,12 @@ from fastapi.testclient import TestClient
 
 from files_api.api.dependencies import (
     get_file_repository,
+    get_immediate_verification,
     get_permission_resolver,
+    get_quarantine_storage,
     get_read_url_signer,
+    get_upload_event_log,
+    get_upload_policy,
     get_upload_url_signer,
 )
 from files_api.application.ports.permission_resolver import (
@@ -18,12 +22,15 @@ from files_api.application.ports.permission_resolver import (
     PasswordChangeRequiredError,
     PermissionResolutionUnavailableError,
 )
+from files_api.domain.file import FileRecord
 from files_api.domain.permissions import (
+    FILES_CHAT_ATTACHMENTS_CREATE,
     FILES_CREATE,
     FILES_READ,
     GrantedPermission,
     Principal,
 )
+from files_api.domain.upload_policy import UploadPolicy
 from files_api.infrastructure.repositories import InMemoryFileRepository
 from files_api.infrastructure.storage import (
     S3ReadUrlSigner,
@@ -41,8 +48,14 @@ NO_SUBJECT_TOKEN = "token-sem-sub"
 INVALID_TOKEN = "token-invalido"
 UNAVAILABLE_TOKEN = "token-indisponivel"
 PASSWORD_CHANGE_TOKEN = "token-senha-temporaria"
+# Anexo do Chat: so `files.chatAttachments.create` (ADR-054, item 4).
+CHAT_TOKEN = "token-anexo-chat"
+# Outra pessoa com as mesmas permissoes de quem enviou.
+OTHER_UPLOADER_TOKEN = "token-outra-pessoa"
 
 UPLOADER_ID = "user-10"
+CHAT_UPLOADER_ID = "chat-user-1"
+OTHER_UPLOADER_ID = "user-11"
 BUCKET = "sura-arquivos-teste"
 STORAGE_ENDPOINT = "http://localhost:9000"
 UPLOAD_URL_TTL_SECONDS = 600
@@ -82,8 +95,63 @@ class ContractPermissionResolver:
             return _principal("creator-1", FILES_CREATE)
         if access_token == NO_SUBJECT_TOKEN:
             return _principal(None, FILES_CREATE)
+        if access_token == CHAT_TOKEN:
+            return _principal(CHAT_UPLOADER_ID, FILES_CHAT_ATTACHMENTS_CREATE)
+        if access_token == OTHER_UPLOADER_TOKEN:
+            return _principal(OTHER_UPLOADER_ID, FILES_CREATE, FILES_READ)
 
         raise AccessTokenRejectedError
+
+
+@dataclass
+class ContractQuarantine:
+    """Bucket de quarentena em memoria: so a existencia do objeto importa aqui."""
+
+    keys: set[str] = field(default_factory=set)
+
+    def read(self, storage_key: str) -> bytes | None:
+        return b"conteudo" if storage_key in self.keys else None
+
+    def exists(self, storage_key: str) -> bool:
+        return storage_key in self.keys
+
+    def write(self, storage_key: str, content: bytes, content_type: str) -> None:
+        self.keys.add(storage_key)
+
+    def delete(self, storage_key: str) -> None:
+        self.keys.discard(storage_key)
+
+
+@dataclass
+class ContractUploadEvents:
+    completed: list[tuple[str, str]] = field(default_factory=list)
+    failures: list[tuple[str, str]] = field(default_factory=list)
+
+    def upload_completed(self, record: FileRecord, correlation_id: str) -> None:
+        self.completed.append((record.file_id, correlation_id))
+
+    def verification_failed(self, file_id: str, error_type: str, correlation_id: str) -> None:
+        self.failures.append((file_id, error_type))
+
+
+@dataclass
+class ContractVerification:
+    """Registra a verificacao iniciada depois da resposta de `completeFileUpload`."""
+
+    started: list[tuple[str, str]] = field(default_factory=list)
+
+    def run(self, file_id: str, correlation_id: str) -> None:
+        self.started.append((file_id, correlation_id))
+
+
+@dataclass
+class ContractPolicy:
+    """Politica do ambiente; `scan_configured` muda com o teste (ADR-053, item 2)."""
+
+    scan_configured: bool = False
+
+    def current(self) -> UploadPolicy:
+        return UploadPolicy(scan_configured=self.scan_configured)
 
 
 @dataclass
@@ -91,6 +159,10 @@ class ContractContext:
     client: TestClient
     resolver: ContractPermissionResolver
     repository: InMemoryFileRepository
+    quarantine: ContractQuarantine = field(default_factory=ContractQuarantine)
+    events: ContractUploadEvents = field(default_factory=ContractUploadEvents)
+    verification: ContractVerification = field(default_factory=ContractVerification)
+    policy: ContractPolicy = field(default_factory=ContractPolicy)
 
     def headers(self, token: str = UPLOADER_TOKEN) -> dict[str, str]:
         return {"Authorization": f"Bearer {token}"}
@@ -144,6 +216,51 @@ class ContractContext:
     def unlink(self, file_id: str, **kwargs: Any) -> Any:
         return self.link(file_id, method="DELETE", **kwargs)
 
+    def upload_policy(self, token: str | None = READER_TOKEN, **params: Any) -> Any:
+        return self.client.get(
+            "/api/v1/files/upload-policy",
+            params=params,
+            headers=self.headers(token) if token else {},
+        )
+
+    def complete(
+        self,
+        file_id: str,
+        token: str | None = UPLOADER_TOKEN,
+        headers: dict[str, str] | None = None,
+    ) -> Any:
+        return self.client.post(
+            f"/api/v1/files/{file_id}/upload-completion",
+            headers={**(self.headers(token) if token else {}), **(headers or {})},
+        )
+
+    def renew(self, file_id: str, token: str | None = UPLOADER_TOKEN) -> Any:
+        return self.client.post(
+            f"/api/v1/files/{file_id}/upload-url",
+            headers=self.headers(token) if token else {},
+        )
+
+    def uploaders(self, token: str | None = READER_TOKEN, **params: Any) -> Any:
+        return self.client.get(
+            "/api/v1/files/uploaders",
+            params=params,
+            headers=self.headers(token) if token else {},
+        )
+
+    def read_urls(self, body: Any, token: str | None = READER_TOKEN) -> Any:
+        return self.client.post(
+            "/api/v1/files/read-urls",
+            json=body,
+            headers=self.headers(token) if token else {},
+        )
+
+    def created_and_sent(self, token: str = UPLOADER_TOKEN, **overrides: Any) -> str:
+        """Registro criado e conteudo ja no bucket de quarentena, como pelo cliente."""
+
+        file_id = self.create(token=token, **overrides).json()["data"]["fileId"]
+        self.quarantine.keys.add(self.repository.get_by_id(file_id).storage_key)
+        return file_id
+
 
 def create_file_body(**overrides: Any) -> dict[str, Any]:
     body: dict[str, Any] = {
@@ -190,16 +307,22 @@ def contract_context() -> Iterator[ContractContext]:
     )
     read_signer = S3ReadUrlSigner(s3_client=s3_client, bucket=BUCKET, clock=lambda: SIGNED_AT)
 
+    context = ContractContext(
+        client=TestClient(app),
+        resolver=resolver,
+        repository=repository,
+    )
+
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
     app.dependency_overrides[get_file_repository] = lambda: repository
     app.dependency_overrides[get_upload_url_signer] = lambda: signer
     app.dependency_overrides[get_read_url_signer] = lambda: read_signer
+    app.dependency_overrides[get_upload_policy] = context.policy.current
+    app.dependency_overrides[get_quarantine_storage] = lambda: context.quarantine
+    app.dependency_overrides[get_upload_event_log] = lambda: context.events
+    app.dependency_overrides[get_immediate_verification] = lambda: context.verification
 
     try:
-        yield ContractContext(
-            client=TestClient(app),
-            resolver=resolver,
-            repository=repository,
-        )
+        yield context
     finally:
         app.dependency_overrides.clear()

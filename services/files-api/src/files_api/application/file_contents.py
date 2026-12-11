@@ -1,10 +1,6 @@
 """Onde fica o conteudo de cada arquivo: bucket de quarentena e bucket de liberados.
 
-PENDENTE (TASK-ARQ-002): a separacao em dois buckets e proposta desta Task, ainda nao
-registrada em documento aprovado do `docs-sura`. O ADR-023 define a quarentena como
-situacao do arquivo, sem dizer onde o conteudo fica.
-
-O envio do cliente cai no bucket de quarentena, e so o conteudo reprocessado e aprovado
+O envio do cliente cai no bucket de quarentena, e so o conteudo verificado e aprovado
 chega ao bucket de liberados, de onde as URLs de leitura sao emitidas. Assim um erro na
 checagem de situacao nao basta para servir conteudo nao verificado: ele nem esta no
 bucket de leitura.
@@ -12,8 +8,10 @@ bucket de leitura.
 Dentro da quarentena ha duas chaves por arquivo:
 
 - `storage_key`, onde o cliente grava pela URL assinada de escrita;
-- `reprocessed_key(storage_key)`, com o JPEG reprocessado, que e o que vai a varredura
-  e, se aprovado, para o bucket de liberados.
+- `reprocessed_key(storage_key)`, com o conteudo verificado, que e o que vai a
+  varredura e, se aprovado, para o bucket de liberados: o JPEG reprocessado da imagem
+  ou a copia dos bytes aprovados do documento e do audio, sem reescrita (ADR-053,
+  item 4; SPEC-001, R5).
 
 A URL de escrita so alcanca a primeira chave. Um novo envio com a mesma URL, depois
 da verificacao, nao altera o conteudo que foi varrido nem o que e servido.
@@ -44,22 +42,30 @@ class FileContents:
 
         return self._quarantine.read(storage_key)
 
-    def write_reprocessed(self, storage_key: str, content: bytes) -> None:
-        self._quarantine.write(
-            reprocessed_key(storage_key), content, FileContentType.JPEG.value
-        )
+    def upload_received(self, storage_key: str) -> bool:
+        """Indica se o envio do cliente chegou, sem ler o conteudo."""
 
-    def publish(self, storage_key: str) -> None:
-        """Copia o conteudo reprocessado para o bucket de liberados.
+        return self._quarantine.exists(storage_key)
 
-        Sem conteudo reprocessado, nada e publicado e o erro sobe: o arquivo continua
+    def write_verified(
+        self,
+        storage_key: str,
+        content: bytes,
+        content_type: FileContentType,
+    ) -> None:
+        self._quarantine.write(reprocessed_key(storage_key), content, content_type.value)
+
+    def publish(self, storage_key: str, content_type: FileContentType) -> None:
+        """Copia o conteudo verificado para o bucket de liberados.
+
+        Sem conteudo verificado, nada e publicado e o erro sobe: o arquivo continua
         em quarentena e e removido quando o prazo da varredura vencer.
         """
 
         content = self._quarantine.read(reprocessed_key(storage_key))
         if content is None:
             raise FileContentNotReceivedError
-        self._released.write(storage_key, content, FileContentType.JPEG.value)
+        self._released.write(storage_key, content, content_type.value)
 
     def discard_quarantine(self, storage_key: str) -> None:
         """Remove o envio original e o reprocessado do bucket de quarentena."""

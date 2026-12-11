@@ -8,7 +8,8 @@ from typing import Any
 from files_api.application.file_service import FileUploadView
 from files_api.application.pagination import PagedResult
 from files_api.application.ports.upload_url_signer import SignedUrl
-from files_api.domain.file import FileRecord
+from files_api.domain.file import FilePurpose, FileRecord
+from files_api.domain.upload_policy import TypeLimit, UploadPolicy
 
 
 def present_file(record: FileRecord) -> dict[str, Any]:
@@ -51,6 +52,30 @@ def present_file_upload(view: FileUploadView) -> dict[str, Any]:
         "uploadUrl": view.upload_url.url,
         "uploadUrlExpiresAt": format_utc(view.upload_url.expires_at),
     }
+
+
+def present_upload_policy(policy: UploadPolicy) -> dict[str, Any]:
+    """Monta o objeto `FileUploadPolicy`: toda finalidade aparece uma vez."""
+
+    return {
+        "purposes": [
+            {
+                "purpose": purpose.value,
+                "types": [_present_type_limit(limit) for limit in policy.types_for(purpose)],
+            }
+            for purpose in FilePurpose
+        ]
+    }
+
+
+def _present_type_limit(limit: TypeLimit) -> dict[str, Any]:
+    item: dict[str, Any] = {
+        "contentType": limit.content_type.value,
+        "maxSizeBytes": limit.max_size_bytes,
+    }
+    if limit.max_duration_seconds is not None:
+        item["maxDurationSeconds"] = limit.max_duration_seconds
+    return item
 
 
 def present_read_url(signed: SignedUrl) -> dict[str, Any]:

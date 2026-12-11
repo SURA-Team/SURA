@@ -87,3 +87,50 @@ def test_EnderecoInternoDoArmazenamentoESeparadoDoPublico() -> None:
     assert settings.s3_public_endpoint_url == "http://localhost:9000"
     assert settings.s3_endpoint_url == "http://s3:9000"
     assert load_files_settings({}).s3_endpoint_url == ""
+
+
+@pytest.mark.parametrize("env", ["development", "homologacao", "production"])
+def test_SegredoDoTokenDeServicoEObrigatorioForaDoLocal(env: str) -> None:
+    # Sem o segredo, o servico nao pede o token de servico e Usuarios recusaria toda
+    # chamada (ADR-031, SPEC-001).
+    with pytest.raises(ValueError, match="SERVICE_CLIENT_SECRET"):
+        load_files_settings({"SURA_ENV": env})
+
+    settings = load_files_settings({"SURA_ENV": env, "SERVICE_CLIENT_SECRET": "segredo-arq"})
+
+    assert settings.service_client_secret == "segredo-arq"
+    assert "segredo-arq" not in repr(settings)
+
+
+@pytest.mark.parametrize("env", ["local", "test"])
+def test_LocalETesteSobemSemOSegredoDoTokenDeServico(env: str) -> None:
+    assert load_files_settings({"SURA_ENV": env}).service_client_secret == ""
+
+
+def test_ClienteDeUsuariosTemTimeoutRetentativaECircuitBreaker() -> None:
+    padrao = load_files_settings({})
+
+    assert padrao.users_api_timeout_seconds == 2.0
+    assert padrao.users_api_max_retries == 1
+    assert padrao.users_api_circuit_failure_threshold == 5
+    assert padrao.users_api_circuit_reset_seconds == 30.0
+
+    ajustado = load_files_settings(
+        {
+            "USERS_API_BASE_URL": "http://mock-usuarios:4010/api/v1",
+            "USERS_API_CIRCUIT_FAILURE_THRESHOLD": "3",
+            "USERS_API_CIRCUIT_RESET_SECONDS": "10",
+        }
+    )
+
+    assert ajustado.users_api_base_url == "http://mock-usuarios:4010/api/v1"
+    assert ajustado.users_api_circuit_failure_threshold == 3
+    assert ajustado.users_api_circuit_reset_seconds == 10.0
+
+
+@pytest.mark.parametrize(
+    "name", ["USERS_API_CIRCUIT_FAILURE_THRESHOLD", "USERS_API_CIRCUIT_RESET_SECONDS"]
+)
+def test_CircuitBreakerDeUsuariosRecusaZero(name: str) -> None:
+    with pytest.raises(ValueError, match=name):
+        load_files_settings({name: "0"})

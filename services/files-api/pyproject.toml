@@ -11,6 +11,8 @@ dependencies = [
   "pillow>=12.0.0,<13.0.0",
   "pillow-heif>=1.1.0,<2.0.0",
   "psycopg[binary]>=3.2.0,<4.0.0",
+  # Leitura da estrutura do PDF na validacao do ADR-053 (licenca BSD; SPEC-001, R5).
+  "pypdf>=6.0.0,<7.0.0",
   "SQLAlchemy>=2.0.0,<3.0.0",
   "sura-common",
   "uvicorn[standard]>=0.30.0,<1.0.0",

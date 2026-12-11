@@ -8,19 +8,29 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from files_api.domain.file import FilePurpose
+
 FILES_CREATE = "files.files.create"
 FILES_READ = "files.files.read"
+# Anexo do Chat, sem acesso a biblioteca nem as pastas (ADR-054, item 4; SPEC-001, R14).
+FILES_CHAT_ATTACHMENTS_CREATE = "files.chatAttachments.create"
 
 PERMISSION_CATALOG: tuple[str, ...] = (
     FILES_CREATE,
     FILES_READ,
+    FILES_CHAT_ATTACHMENTS_CREATE,
 )
 
 # Descricao de cada permissao no registro do catalogo (`registerPermissionCatalog`,
 # TASK-ARQ-006): o texto da descricao geral do contrato de Arquivos.
 PERMISSION_DESCRIPTIONS: dict[str, str] = {
-    FILES_CREATE: "Criar o registro de um arquivo e obter a URL de escrita",
+    FILES_CREATE: (
+        "Criar o registro de um arquivo da biblioteca e das fotos e obter a URL de escrita"
+    ),
     FILES_READ: "Consultar e buscar arquivos e obter o acesso de leitura",
+    FILES_CHAT_ATTACHMENTS_CREATE: (
+        "Criar o registro de um anexo do Chat e obter a URL de escrita"
+    ),
 }
 
 # Escopos aceitos por permissao no registro do catalogo. Arquivos nao tem matriz de
@@ -30,7 +40,20 @@ PERMISSION_DESCRIPTIONS: dict[str, str] = {
 PERMISSION_ALLOWED_SCOPES: dict[str, tuple[str, ...]] = {
     FILES_CREATE: (),
     FILES_READ: (),
+    FILES_CHAT_ATTACHMENTS_CREATE: (),
 }
+
+
+def create_permission_for(purpose: FilePurpose) -> str:
+    """Permissao de `createFile` para a finalidade (ADR-054, item 4).
+
+    Vale tambem para `renewFileUploadUrl` e `completeFileUpload`, que seguem a
+    finalidade do registro.
+    """
+
+    if purpose is FilePurpose.CHAT_ATTACHMENT:
+        return FILES_CHAT_ATTACHMENTS_CREATE
+    return FILES_CREATE
 
 
 @dataclass(frozen=True, slots=True)

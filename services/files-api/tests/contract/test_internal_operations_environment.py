@@ -34,7 +34,7 @@ ISSUER = ServiceTokenIssuer()
 
 
 def _use_environment(env: str, fetch_jwks: Any = ISSUER.jwks) -> None:
-    settings = load_files_settings({"SURA_ENV": env})
+    settings = load_files_settings({"SURA_ENV": env, "SERVICE_CLIENT_SECRET": "segredo-arquivos"})
     verifier = ServiceTokenVerifier(
         fetch_jwks=fetch_jwks, issuer=settings.jwt_issuer, audience=SERVICE_IDENTIFIER
     )
@@ -216,7 +216,9 @@ def test_AuthApiForaAoValidarOUsuarioRetorna503(api: ContractContext) -> None:
     [
         # Valor do Compose e padrao deste servico: ja terminam em `/api/v1`.
         "http://auth-api:8000/api/v1",
-        load_files_settings({"SURA_ENV": "production"}).auth_api_base_url,
+        load_files_settings(
+            {"SURA_ENV": "production", "SERVICE_CLIENT_SECRET": "segredo-arquivos"}
+        ).auth_api_base_url,
     ],
     ids=["compose", "padrao"],
 )

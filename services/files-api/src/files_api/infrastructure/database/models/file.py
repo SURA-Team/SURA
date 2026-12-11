@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, String
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from files_api.domain.file import (
@@ -25,10 +25,16 @@ class FileModel(Base):
     """Tabela de registros de arquivo."""
 
     __tablename__ = "files"
+    # Opcoes do filtro "Responsavel pelo envio" (`getFileUploaderOptions`, SPEC-001, R7):
+    # agrupamento por quem enviou entre os arquivos liberados da biblioteca.
+    __table_args__ = (
+        Index("ix_files_uploaders", "status", "purpose", "uploaded_by_id", "uploaded_at"),
+    )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     name: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    content_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    # 128: o tipo do DOCX tem 71 caracteres (SPEC-001, R4).
+    content_type: Mapped[str] = mapped_column(String(128), nullable=False)
     size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
     purpose: Mapped[str] = mapped_column(String(32), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False, index=True)

@@ -17,7 +17,7 @@ from files_api.application.quarantine import (
     VerificationReport,
 )
 from files_api.domain.file import FileContentType, FileStatus, RejectionReason
-from files_api.infrastructure.images import PillowContentInspector, PillowJpegConverter
+from files_api.infrastructure.content_validators import default_content_validators
 from files_api.infrastructure.repositories import InMemoryFileRepository
 from files_api.infrastructure.scanning import (
     SimulatedMalwareScanner,
@@ -58,8 +58,7 @@ def _setup(result: SimulatedScanResult, clock):
     verification = QuarantineVerification(
         repository=repository,
         contents=FileContents(quarantine=quarantine, released=InMemoryObjectStorage()),
-        inspector=PillowContentInspector(),
-        converter=PillowJpegConverter(),
+        validators=default_content_validators(),
         scanner=SimulatedMalwareScanner(result),
         security_events=_NoEvents(),
         clock=clock,

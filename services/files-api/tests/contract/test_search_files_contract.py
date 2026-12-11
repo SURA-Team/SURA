@@ -148,6 +148,16 @@ def test_FotoDePerfilNuncaEDevolvidaNemParaQuemEnviou(api: ContractContext) -> N
     assert _ids(api.search(token=UPLOADER_TOKEN)) == ["geral"]
 
 
+@pytest.mark.parametrize("purpose", [FilePurpose.PROPERTY_PHOTO, FilePurpose.CHAT_ATTACHMENT])
+def test_SoABibliotecaEDevolvidaNaBusca(api: ContractContext, purpose: FilePurpose) -> None:
+    # SPEC-001: a busca e a biblioteca (`general`); foto e anexo ficam de fora.
+    _file(api, "geral")
+    _file(api, "outra-finalidade", purpose=purpose)
+
+    assert _ids(api.search()) == ["geral"]
+    assert _ids(api.search(token=UPLOADER_TOKEN)) == ["geral"]
+
+
 def test_OrdenacaoPadraoEPorEnvioMaisRecente(api: ContractContext) -> None:
     _file(api, "antigo", minutes=0)
     _file(api, "recente", minutes=30)
@@ -227,7 +237,7 @@ def test_TextoLongoNaoTemLimiteEDevolveListaVazia(
         {"page": 0},
         {"page": 2_147_483_648},
         {"search": ""},
-        {"contentType": "application/pdf"},
+        {"contentType": "application/zip"},
         {"sortBy": "size"},
         {"sortOrder": "up"},
         {"uploadedFrom": "2026-10-06T12:00:00"},

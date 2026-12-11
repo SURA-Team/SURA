@@ -1,17 +1,28 @@
-"""Rotina diaria de orfaos do ADR-015 (TASK-ARQ-001)."""
+"""Rotina diaria de orfaos do ADR-015 (TASK-ARQ-001), com a regra por finalidade da SPEC-001 (D1).
+
+Os cenarios de vinculo usam a foto da propriedade, que e vinculada a um recurso; a
+biblioteca (`general`) tem regra propria, coberta no fim do arquivo.
+"""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
-from storage_fakes import InMemoryObjectStorage, file_record
+import pytest
+from storage_fakes import InMemoryObjectStorage
+from storage_fakes import file_record as _file_record
 
 from files_api.application.file_link_service import FileLinkService
 from files_api.application.orphan_cleanup import OrphanFileCleanup, OrphanRemovalFailure
-from files_api.domain.file import FileLink, FileStatus
+from files_api.domain.file import FileLink, FilePurpose, FileStatus
 from files_api.infrastructure.repositories import InMemoryFileRepository
 
 NOW = datetime(2026, 10, 12, 3, 0, tzinfo=UTC)
+
+
+def file_record(*args, purpose: FilePurpose = FilePurpose.PROPERTY_PHOTO, **kwargs):
+    return _file_record(*args, purpose=purpose, **kwargs)
 
 
 def _ago(**delta: float) -> datetime:
@@ -122,3 +133,48 @@ def test_VinculoQueChegaDuranteARotinaSalvaOArquivo() -> None:
 
     assert report.removed == ()
     assert "file-1" in storage.objects
+
+
+@pytest.mark.parametrize("purpose", [FilePurpose.PROFILE_PHOTO, FilePurpose.CHAT_ATTACHMENT])
+def test_FotoDePerfilEAnexoDoChatSemVinculoSaoRemovidos(purpose: FilePurpose) -> None:
+    _, _, cleanup = _setup(file_record(purpose=purpose, created_at=_ago(hours=25)))
+
+    assert cleanup.run().removed == ("file-1",)
+
+
+def test_BibliotecaLiberadaSemVinculoPermanece() -> None:
+    # SPEC-001, D1: o arquivo da biblioteca nunca e vinculado e sai da rotina de orfaos.
+    repository, storage, cleanup = _setup(
+        file_record(purpose=FilePurpose.GENERAL, status=FileStatus.RELEASED, created_at=_ago(days=30))
+    )
+
+    assert cleanup.run().removed == ()
+    assert "file-1" in storage.objects
+    assert repository.get_by_id("file-1").status is FileStatus.RELEASED
+
+
+def test_BibliotecaAguardandoVarreduraPermanece() -> None:
+    # O conteudo chegou e a varredura foi pedida: quem decide o destino e a varredura.
+    record = replace(
+        file_record(purpose=FilePurpose.GENERAL, created_at=_ago(days=2)),
+        scan_requested_at=_ago(days=2),
+    )
+    _, _, cleanup = _setup(record)
+
+    assert cleanup.run().removed == ()
+
+
+def test_BibliotecaSemConteudoHaMaisDe24HorasERemovida() -> None:
+    # Conteudo nunca recebido: registro em quarentena sem verificacao pedida.
+    repository, _, cleanup = _setup(
+        file_record(purpose=FilePurpose.GENERAL, created_at=_ago(hours=25))
+    )
+
+    assert cleanup.run().removed == ("file-1",)
+    assert repository.get_by_id("file-1").status is FileStatus.REMOVED
+
+
+def test_BibliotecaSemConteudoHaMenosDe24HorasPermanece() -> None:
+    _, _, cleanup = _setup(file_record(purpose=FilePurpose.GENERAL, created_at=_ago(hours=23)))
+
+    assert cleanup.run().removed == ()

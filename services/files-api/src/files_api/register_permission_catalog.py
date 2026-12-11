@@ -7,7 +7,8 @@ em `USERS_API_BASE_URL`. Repetir nao muda nada. Termina com codigo de saida 1 qu
 registro falha, com o motivo em uma linha JSON no logger `files_api.permission_catalog`.
 
 As permissoes vao com os escopos de `PERMISSION_ALLOWED_SCOPES`, hoje todos vazios
-(`allowedScopes: []`), por decisao de Eduardo Kipper em 2026-10-22.
+(`allowedScopes: []`), por decisao de Eduardo Kipper em 2026-10-22. A SPEC-001 acrescenta
+`files.chatAttachments.create`, tambem sem escopo (ADR-054, item 4).
 """
 
 from __future__ import annotations

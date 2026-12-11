@@ -32,15 +32,21 @@ from files_api.application.ports.read_url_signer import ReadUrlSigner
 from files_api.application.ports.security_event_log import SecurityEventLog
 from files_api.application.ports.upload_url_signer import UploadUrlSigner
 from files_api.application.quarantine import QuarantineVerification
+from files_api.application.upload_completion import (
+    ImmediateVerification,
+    UploadCompletion,
+    UploadEventLog,
+)
 from files_api.domain.permissions import Principal
+from files_api.domain.upload_policy import UploadPolicy
 from files_api.infrastructure.audit import StructuredLogSecurityEventLog
 from files_api.infrastructure.clients import AuthApiPermissionResolver, CircuitBreaker
 from files_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
+from files_api.infrastructure.content_validators import default_content_validators
 from files_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
 )
-from files_api.infrastructure.images import PillowContentInspector, PillowJpegConverter
 from files_api.infrastructure.repositories import (
     InMemoryFileRepository,
     PostgresFileRepository,
@@ -56,6 +62,7 @@ from files_api.infrastructure.storage import (
     S3UploadUrlSigner,
     create_s3_client,
 )
+from files_api.infrastructure.upload_event_log import StructuredUploadEventLog
 from files_api.settings import (
     SCAN_BACKEND_SIMULATED,
     FilesSettings,
@@ -182,10 +189,41 @@ def build_quarantine_verification(
     return QuarantineVerification(
         repository=repository,
         contents=build_file_contents(settings),
-        inspector=PillowContentInspector(),
-        converter=PillowJpegConverter(),
+        validators=default_content_validators(),
         scanner=build_malware_scanner(settings),
         security_events=build_security_event_log(settings),
+    )
+
+
+def build_upload_policy(settings: FilesSettings) -> UploadPolicy:
+    """Documento e audio so com varredura configurada (ADR-053, item 2; SPEC-001, R4)."""
+
+    return UploadPolicy(scan_configured=bool(settings.scan_backend))
+
+
+@lru_cache
+def get_upload_policy() -> UploadPolicy:
+    return build_upload_policy(get_files_settings())
+
+
+@lru_cache
+def get_upload_event_log() -> UploadEventLog:
+    return StructuredUploadEventLog(env=get_files_settings().sura_env)
+
+
+@lru_cache
+def get_quarantine_storage() -> ObjectStorage:
+    return build_quarantine_storage(get_files_settings())
+
+
+@lru_cache
+def get_immediate_verification() -> ImmediateVerification:
+    """Verificacao depois da resposta de `completeFileUpload`, no mesmo processo (R1)."""
+
+    settings = get_files_settings()
+    return ImmediateVerification(
+        verification=build_quarantine_verification(settings, get_file_repository()),
+        events=get_upload_event_log(),
     )
 
 
@@ -219,8 +257,17 @@ def get_permission_resolver() -> PermissionResolver:
 def get_file_service(
     repository: Annotated[FileRepository, Depends(get_file_repository)],
     upload_url_signer: Annotated[UploadUrlSigner, Depends(get_upload_url_signer)],
+    policy: Annotated[UploadPolicy, Depends(get_upload_policy)],
 ) -> FileService:
-    return FileService(repository=repository, upload_url_signer=upload_url_signer)
+    return FileService(repository=repository, upload_url_signer=upload_url_signer, policy=policy)
+
+
+def get_upload_completion(
+    repository: Annotated[FileRepository, Depends(get_file_repository)],
+    quarantine: Annotated[ObjectStorage, Depends(get_quarantine_storage)],
+    events: Annotated[UploadEventLog, Depends(get_upload_event_log)],
+) -> UploadCompletion:
+    return UploadCompletion(repository=repository, quarantine=quarantine, events=events)
 
 
 def get_file_query_service(

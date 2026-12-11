@@ -7,8 +7,11 @@ from datetime import datetime, timedelta
 from enum import Enum
 
 # 10 MB do ADR-015, em bytes, por decisao de Eduardo Kipper de 2026-10-06 registrada
-# no contrato de Arquivos.
+# no contrato de Arquivos: limite da imagem.
 MAX_SIZE_BYTES = 10_485_760
+
+# 25 MB do ADR-053 para documento e audio: o maior tamanho aceito no envio.
+MAX_DOCUMENT_SIZE_BYTES = 26_214_400
 
 # Validade da URL assinada de leitura, fixada pelo ADR-015.
 READ_URL_TTL = timedelta(minutes=15)
@@ -33,26 +36,57 @@ class FileStatus(str, Enum):
     REMOVED = "removed"
 
 
+class ContentFamily(str, Enum):
+    """Familia do tipo de conteudo: decide o limite de tamanho e a validacao propria."""
+
+    IMAGE = "image"
+    DOCUMENT = "document"
+    AUDIO = "audio"
+
+
 class FileContentType(str, Enum):
-    """Tipos aceitos no envio (`FileContentType`): JPEG, PNG, WebP e HEIC (ADR-015)."""
+    """Tipos aceitos no envio (`FileContentType`).
+
+    Imagem pelo ADR-015; documento e audio pelo ADR-053 e pela `DEC-005` (SPEC-001).
+    Quais tipos cada finalidade aceita fica em `files_api.domain.upload_policy`.
+    """
 
     JPEG = "image/jpeg"
     PNG = "image/png"
     WEBP = "image/webp"
     HEIC = "image/heic"
+    PDF = "application/pdf"
+    DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    TXT = "text/plain"
+    CSV = "text/csv"
+    AUDIO_MP4 = "audio/mp4"
+
+    @property
+    def family(self) -> ContentFamily:
+        if self.value.startswith("image/"):
+            return ContentFamily.IMAGE
+        if self is FileContentType.AUDIO_MP4:
+            return ContentFamily.AUDIO
+        return ContentFamily.DOCUMENT
 
 
 class RejectionReason(str, Enum):
     """Motivos de remocao de um arquivo na quarentena (ADR-023).
 
-    Os quatro primeiros sao conteudo invalido, removido com erro ao consumidor. Os dois
-    ultimos vem da varredura e geram evento de seguranca.
+    Os seis primeiros sao conteudo invalido. Os dois ultimos vem da varredura e geram
+    evento de seguranca. O motivo fica so no registro interno e nunca vai ao cliente
+    (SPEC-001, FR-012, e `DEC-065` q2).
     """
 
     CONTENT_MISMATCH = "content_mismatch"
     SIZE_EXCEEDED = "size_exceeded"
     DIMENSIONS_EXCEEDED = "dimensions_exceeded"
     NOT_CONVERTIBLE = "not_convertible"
+    # Documento ou audio recusado pela validacao propria do ADR-053, item 3.
+    DOCUMENT_NOT_ALLOWED = "document_not_allowed"
+    AUDIO_NOT_ALLOWED = "audio_not_allowed"
     MALWARE_DETECTED = "malware_detected"
     SCAN_TIMEOUT = "scan_timeout"
 
@@ -62,10 +96,17 @@ class RejectionReason(str, Enum):
 
 
 class FilePurpose(str, Enum):
-    """Finalidade do arquivo (`FilePurpose`), informada na criacao e imutavel depois."""
+    """Finalidade do arquivo (`FilePurpose`), informada na criacao e imutavel depois.
+
+    `general` e a biblioteca de arquivos. `propertyPhoto` separa a foto da propriedade
+    da biblioteca (D1 da SPEC-001, revisao de 2026-12-09 do ADR-015), e `chatAttachment`
+    e o anexo do Chat (ADR-054, itens 4 e 6).
+    """
 
     GENERAL = "general"
     PROFILE_PHOTO = "profilePhoto"
+    PROPERTY_PHOTO = "propertyPhoto"
+    CHAT_ATTACHMENT = "chatAttachment"
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,16 +175,55 @@ class FileRecord:
     def is_visible_to(self, user_id: str | None) -> bool:
         """Indica se o usuario, ja com `files.files.read`, pode visualizar este arquivo.
 
-        A foto de perfil e dado pessoal (LGPD): so quem a enviou a visualiza. Restricao
-        provisoria pedida na revisao de codigo da TASK-ARQ-003, ate a decisao de quem
-        pode visualizar cada arquivo, pendente no contrato de Arquivos (`getFile` e
-        `getFilePreviewUrl`). Os demais arquivos seguem visiveis a quem tem a permissao.
+        Regra por finalidade do modelo de dados da SPEC-001 (`getFile` e
+        `getFilePreviewUrl`): o arquivo da biblioteca e visivel a quem tem a permissao;
+        a foto de perfil, a foto da propriedade e o anexo do Chat, so a quem os enviou
+        (ADR-054, item 6). A regra de pasta entra pela SPEC-002.
         """
 
-        if self.purpose is not FilePurpose.PROFILE_PHOTO:
+        if self.purpose is FilePurpose.GENERAL:
             return True
 
+        return self.sent_by(user_id)
+
+    def readable_in_batch(
+        self,
+        user_id: str | None,
+        can_read_library: bool,
+        profile_link_active: bool,
+    ) -> bool:
+        """Indica se a URL deste arquivo vai na resposta de `getFileReadUrls`.
+
+        So arquivo liberado. A biblioteca segue `files.files.read`; a foto de perfil de
+        outra pessoa vai a qualquer pessoa autenticada se tiver vinculo `userProfile`
+        vigente (D2 da SPEC-001, revisao de 2026-12-09 do ADR-049, item 3); a foto da
+        propriedade e o anexo do Chat, so a quem os enviou.
+        """
+
+        if self.status is not FileStatus.RELEASED:
+            return False
+        if self.purpose is FilePurpose.GENERAL:
+            return can_read_library
+        if self.sent_by(user_id):
+            return True
+        return self.purpose is FilePurpose.PROFILE_PHOTO and profile_link_active
+
+    def sent_by(self, user_id: str | None) -> bool:
         return user_id is not None and user_id == self.uploaded_by_id
+
+    def is_orphan(self, cutoff: datetime, has_links: bool) -> bool:
+        """Indica se a rotina de orfaos remove o arquivo (D1 da SPEC-001).
+
+        Foto e anexo: sem vinculo ha mais de 24 horas, em qualquer situacao (ADR-015).
+        Biblioteca: so o registro em quarentena cujo conteudo nunca chegou, sem
+        verificacao pedida e criado ha mais de 24 horas; o arquivo liberado nao e orfao.
+        """
+
+        if self.status is FileStatus.REMOVED:
+            return False
+        if self.purpose is FilePurpose.GENERAL:
+            return self.awaiting_verification and self.uploaded_at < cutoff
+        return not has_links and self.unlinked_at < cutoff
 
     def unlinked(self, now: datetime) -> FileRecord:
         """Um vinculo foi removido: a janela do orfao recomeca."""
@@ -187,6 +267,15 @@ class FileRecord:
             scan_requested_at=now,
             updated_at=now,
         )
+
+    def verified_and_sent_to_scan(self, size_bytes: int, now: datetime) -> FileRecord:
+        """Documento ou audio aprovado na validacao propria, e a varredura foi pedida.
+
+        O conteudo nao e reescrito (ADR-053, item 4): o tipo continua o declarado, e o
+        tamanho passa a ser o da copia verificada.
+        """
+
+        return replace(self, size_bytes=size_bytes, scan_requested_at=now, updated_at=now)
 
     def released(self, now: datetime) -> FileRecord:
         """Aprovado na varredura: sai da quarentena e passa a ser servivel (ADR-023)."""

@@ -42,13 +42,13 @@ from files_api.domain.file import (
     FileStatus,
     NewFile,
 )
+from files_api.infrastructure.content_validators import default_content_validators
 from files_api.infrastructure.database import (
     Base,
     create_database_engine,
     create_session_factory,
 )
 from files_api.infrastructure.database.models import FileLinkModel, FileModel
-from files_api.infrastructure.images import PillowContentInspector, PillowJpegConverter
 from files_api.infrastructure.repositories import PostgresFileRepository
 
 ADMIN_URL = os.environ.get("FILES_POSTGRES_URL", "")
@@ -115,9 +115,12 @@ def database(empty_database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[D
 
 
 def _record(file_id: str = "file-1", created_at: datetime = CREATED_AT) -> FileRecord:
+    # Foto da propriedade: a finalidade vinculada e sujeita a rotina de orfaos (SPEC-001, D1).
     return FileRecord.create(
         file_id=file_id,
-        data=NewFile(content_type=FileContentType.JPEG, size_bytes=1024, purpose=FilePurpose.GENERAL),
+        data=NewFile(
+            content_type=FileContentType.JPEG, size_bytes=1024, purpose=FilePurpose.PROPERTY_PHOTO
+        ),
         uploaded_by_id="user-1",
         now=created_at,
     )
@@ -388,8 +391,7 @@ def _quarantine(repository: PostgresFileRepository, scanner, clock):
     verification = QuarantineVerification(
         repository=repository,
         contents=FileContents(quarantine=quarantine, released=released),
-        inspector=PillowContentInspector(),
-        converter=PillowJpegConverter(),
+        validators=default_content_validators(),
         scanner=scanner,
         security_events=Events(),
         clock=clock,

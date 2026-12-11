@@ -34,14 +34,20 @@ from files_api.application.file_read_url_service import FileReadUrlService
 from files_api.application.file_service import FileService
 from files_api.application.orphan_cleanup import OrphanFileCleanup
 from files_api.application.quarantine import QuarantineVerification
-from files_api.domain.file import FileContentType, FileRecord, FileStatus, NewFile
+from files_api.domain.file import (
+    FileContentType,
+    FilePurpose,
+    FileRecord,
+    FileStatus,
+    NewFile,
+)
 from files_api.domain.permissions import (
     FILES_CREATE,
     FILES_READ,
     GrantedPermission,
     Principal,
 )
-from files_api.infrastructure.images import PillowContentInspector, PillowJpegConverter
+from files_api.infrastructure.content_validators import default_content_validators
 from files_api.infrastructure.repositories import InMemoryFileRepository
 from files_api.infrastructure.scanning import (
     SimulatedMalwareScanner,
@@ -90,8 +96,7 @@ def _verification(
     return QuarantineVerification(
         repository=repository,
         contents=build_file_contents(settings),
-        inspector=PillowContentInspector(),
-        converter=PillowJpegConverter(),
+        validators=default_content_validators(),
         scanner=SimulatedMalwareScanner(result),
         security_events=_NoSecurityEvents(),
     )
@@ -103,8 +108,18 @@ def _keys(settings: FilesSettings, bucket: str, prefix: str) -> list[str]:
     return sorted(item["Key"] for item in listed.get("Contents", []))
 
 
-def _upload(settings: FilesSettings, repository, content: bytes, content_type: str) -> FileRecord:
-    """Cria o registro e envia o binario pela URL de escrita, como o cliente faz."""
+def _upload(
+    settings: FilesSettings,
+    repository,
+    content: bytes,
+    content_type: str,
+    purpose: FilePurpose = FilePurpose.PROPERTY_PHOTO,
+) -> FileRecord:
+    """Cria o registro e envia o binario pela URL de escrita, como o cliente faz.
+
+    Por padrao, foto da propriedade: sem nome obrigatorio e sujeita a rotina de orfaos
+    (SPEC-001, D1). A biblioteca (`general`) exige nome.
+    """
 
     service = FileService(
         repository=repository,
@@ -112,7 +127,12 @@ def _upload(settings: FilesSettings, repository, content: bytes, content_type: s
     )
     view = service.create(
         UPLOADER,
-        NewFile(content_type=FileContentType(content_type), size_bytes=len(content)),
+        NewFile(
+            content_type=FileContentType(content_type),
+            size_bytes=len(content),
+            purpose=purpose,
+            name="integracao" if purpose is FilePurpose.GENERAL else None,
+        ),
     )
 
     response = httpx.put(
@@ -182,7 +202,8 @@ def _released_for_preview(settings: FilesSettings, s3) -> tuple[FileReadUrlServi
 
     _, created = s3
     repository = InMemoryFileRepository()
-    record = _upload(settings, repository, _jpeg(), "image/jpeg")
+    # Biblioteca: quem le e outra pessoa, com `files.files.read` (ADR-054, item 6).
+    record = _upload(settings, repository, _jpeg(), "image/jpeg", FilePurpose.GENERAL)
     created.append(record.storage_key)
     service = FileReadUrlService(repository, build_read_url_signer(settings))
 
@@ -226,7 +247,7 @@ def test_EnvioDiferenteDoTamanhoDeclaradoERecusado(settings: FilesSettings, s3) 
         repository=InMemoryFileRepository(),
         upload_url_signer=build_upload_url_signer(settings),
     )
-    view = service.create(UPLOADER, NewFile(content_type=FileContentType.JPEG, size_bytes=10))
+    view = service.create(UPLOADER, NewFile(content_type=FileContentType.JPEG, size_bytes=10, purpose=FilePurpose.PROPERTY_PHOTO))
     created.append(view.record.storage_key)
 
     response = httpx.put(
@@ -296,7 +317,12 @@ def test_ReenvioPelaMesmaUrlNaoAlteraOConteudoVerificado(settings: FilesSettings
     )
     content = _heic()
     view = service.create(
-        UPLOADER, NewFile(content_type=FileContentType.HEIC, size_bytes=len(content))
+        UPLOADER,
+        NewFile(
+            content_type=FileContentType.HEIC,
+            size_bytes=len(content),
+            purpose=FilePurpose.PROPERTY_PHOTO,
+        ),
     )
     created.append(view.record.storage_key)
     headers = {"Content-Type": "image/heic", "Content-Length": str(len(content))}

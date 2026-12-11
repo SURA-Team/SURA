@@ -1,25 +1,26 @@
-"""Quarentena e verificacao de conteudo dos arquivos (ADR-023, TASK-ARQ-002).
+"""Quarentena e verificacao de conteudo dos arquivos (ADR-023, ADR-053, TASK-ARQ-002).
 
 Etapas, na ordem do ADR-023:
 
-1. conteudo real, pelos bytes, sem confiar na extensao nem no `Content-Type`;
-2. tamanho (ADR-015) e dimensoes da imagem (contrato de Arquivos);
-3. reprocessamento para JPEG, descartando metadados e carga util embutida;
-4. varredura antimalware assincrona do arquivo resultante, pela interface;
-5. liberacao, so com aprovacao explicita.
+1. tamanho, pelo limite da familia do tipo (ADR-015 e ADR-053);
+2. validacao propria da familia, pelos bytes, sem confiar na extensao nem no
+   `Content-Type` (porta `ContentValidator`): a imagem e inspecionada e reprocessada
+   para JPEG; o documento e o audio sao conferidos e copiados sem reescrita (ADR-053,
+   itens 3 e 4);
+3. varredura antimalware assincrona do conteudo verificado, pela interface;
+4. liberacao, so com aprovacao explicita.
 
 O modo e fail closed: sem resultado em 15 minutos, varredura indisponivel ou sem
 implementacao configurada, o arquivo nunca e liberado e acaba removido.
 
-PENDENTE (TASK-ARQ-002): o gatilho que inicia `verify` quando o envio termina. O
-binario vai direto ao armazenamento (ADR-015), e nenhum documento aprovado define como
-o servico fica sabendo. Ate essa decisao, a rotina `files_api.jobs.verify_quarantine`
-procura os envios concluidos a cada execucao.
+Quem inicia `verify`: a confirmacao do envio (`completeFileUpload`), logo depois da
+resposta (SPEC-001, R1). A rotina `files_api.jobs.verify_quarantine` e a rotina de
+contingencia: pega o envio que nao foi confirmado e aplica o prazo da varredura.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime
@@ -27,14 +28,15 @@ from enum import Enum
 
 from files_api.application.errors import (
     FileContentNotReceivedError,
-    ImageNotConvertibleError,
     StoredFileNotFoundError,
 )
 from files_api.application.file_contents import FileContents, reprocessed_key
 from files_api.application.file_service import utc_now
-from files_api.application.ports.content_inspector import ContentInspector
+from files_api.application.ports.content_validator import (
+    ContentRejectedError,
+    ContentValidator,
+)
 from files_api.application.ports.file_repository import FileRepository
-from files_api.application.ports.image_converter import ImageConverter
 from files_api.application.ports.malware_scanner import (
     MalwareScanner,
     ScannerUnavailableError,
@@ -44,13 +46,21 @@ from files_api.application.ports.malware_scanner import (
 )
 from files_api.application.ports.security_event_log import SecurityEventLog
 from files_api.domain.file import (
-    MAX_IMAGE_DIMENSION_PX,
-    MAX_SIZE_BYTES,
     SCAN_RESULT_TIMEOUT,
+    ContentFamily,
     FileRecord,
     FileStatus,
     RejectionReason,
 )
+from files_api.domain.upload_policy import FAMILY_MAX_SIZE_BYTES
+
+# Motivo da recusa quando a familia nao tem validacao configurada: nada e liberado sem
+# a validacao propria (ADR-053, item 3).
+_MISSING_VALIDATOR_REASON: dict[ContentFamily, RejectionReason] = {
+    ContentFamily.IMAGE: RejectionReason.NOT_CONVERTIBLE,
+    ContentFamily.DOCUMENT: RejectionReason.DOCUMENT_NOT_ALLOWED,
+    ContentFamily.AUDIO: RejectionReason.AUDIO_NOT_ALLOWED,
+}
 from files_api.domain.security_event import FileSecurityEvent
 
 
@@ -78,22 +88,20 @@ class QuarantineVerification:
         self,
         repository: FileRepository,
         contents: FileContents,
-        inspector: ContentInspector,
-        converter: ImageConverter,
+        validators: Mapping[ContentFamily, ContentValidator],
         scanner: MalwareScanner,
         security_events: SecurityEventLog,
         clock: Callable[[], datetime] = utc_now,
     ) -> None:
         self._repository = repository
         self._contents = contents
-        self._inspector = inspector
-        self._converter = converter
+        self._validators = validators
         self._scanner = scanner
         self._security_events = security_events
         self._clock = clock
 
     def verify(self, file_id: str) -> VerificationReport:
-        """Valida, reprocessa e pede a varredura do envio concluido.
+        """Valida pela familia do tipo e pede a varredura do envio concluido.
 
         Levanta `FileContentNotReceivedError` se o envio ainda nao chegou, e
         `StoredFileNotFoundError` se o arquivo nao existe ou ja foi removido. Repetir a
@@ -110,30 +118,33 @@ class QuarantineVerification:
         if upload is None:
             raise FileContentNotReceivedError
 
-        reason = self._validate(record, upload)
-        reprocessed: bytes | None = None
-        if reason is None:
-            try:
-                reprocessed = self._converter.to_jpeg(upload)
-            except ImageNotConvertibleError:
-                reason = RejectionReason.NOT_CONVERTIBLE
+        family = record.content_type.family
+        if len(upload) > FAMILY_MAX_SIZE_BYTES[family]:
+            return self._reject_invalid(file_id, RejectionReason.SIZE_EXCEEDED)
 
-        if reprocessed is None:
-            return self._reject_invalid(file_id, reason or RejectionReason.NOT_CONVERTIBLE)
+        validator = self._validators.get(family)
+        if validator is None:
+            return self._reject_invalid(file_id, _MISSING_VALIDATOR_REASON[family])
+        try:
+            verified = validator.validate(record.content_type, upload)
+        except ContentRejectedError as exc:
+            return self._reject_invalid(file_id, exc.reason)
 
-        # O reprocessado vai para uma chave que a URL de escrita nao alcanca: um novo
-        # envio com a mesma URL nao troca o que sera varrido e servido.
-        self._contents.write_reprocessed(record.storage_key, reprocessed)
+        # O conteudo verificado vai para uma chave que a URL de escrita nao alcanca: um
+        # novo envio com a mesma URL nao troca o que sera varrido e servido.
+        self._contents.write_verified(record.storage_key, verified.content, verified.content_type)
 
         now = self._clock()
-        sent = self._repository.transition(
-            file_id,
-            lambda current: (
-                current.reprocessed_and_sent_to_scan(len(reprocessed), now)
-                if current.awaiting_verification
-                else None
-            ),
-        )
+        size = len(verified.content)
+
+        def send_to_scan(current: FileRecord) -> FileRecord | None:
+            if not current.awaiting_verification:
+                return None
+            if family is ContentFamily.IMAGE:
+                return current.reprocessed_and_sent_to_scan(size, now)
+            return current.verified_and_sent_to_scan(size, now)
+
+        sent = self._repository.transition(file_id, send_to_scan)
         if sent is None:
             return VerificationReport(file_id, VerificationOutcome.ALREADY_HANDLED)
 
@@ -170,7 +181,7 @@ class QuarantineVerification:
             elif result.verdict is ScanVerdict.APPROVED:
                 # Com o registro bloqueado: se a copia falhar, ele continua em
                 # quarentena e nada e servido.
-                self._contents.publish(current.storage_key)
+                self._contents.publish(current.storage_key, current.content_type)
                 return current.released(now)
             else:
                 removal.append(RejectionReason.MALWARE_DETECTED)
@@ -211,24 +222,11 @@ class QuarantineVerification:
 
         return expired
 
-    def _validate(self, record: FileRecord, upload: bytes) -> RejectionReason | None:
-        if len(upload) > MAX_SIZE_BYTES:
-            return RejectionReason.SIZE_EXCEEDED
-
-        inspection = self._inspector.inspect(upload)
-        if inspection.dimensions_exceeded:
-            return RejectionReason.DIMENSIONS_EXCEEDED
-        if inspection.content_type is not record.content_type:
-            return RejectionReason.CONTENT_MISMATCH
-        if max(inspection.width, inspection.height) > MAX_IMAGE_DIMENSION_PX:
-            return RejectionReason.DIMENSIONS_EXCEEDED
-        return None
-
     def _reject_invalid(self, file_id: str, reason: RejectionReason) -> VerificationReport:
         """Conteudo invalido: removido, sem evento de seguranca (ADR-023).
 
-        PENDENTE no contrato de Arquivos: como o motivo chega ao consumidor, ja que a
-        reprovacao e assincrona. Por ora ele fica no relatorio e no log tecnico.
+        O motivo fica so no relatorio e no log tecnico; o cliente ve so `removed`
+        (SPEC-001, FR-012, e `DEC-065` q2).
         """
 
         now = self._clock()

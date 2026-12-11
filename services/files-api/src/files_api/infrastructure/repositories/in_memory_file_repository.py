@@ -116,11 +116,7 @@ class InMemoryFileRepository:
         return True
 
     def _is_orphan(self, record: FileRecord, unlinked_before: datetime) -> bool:
-        return (
-            record.status is not FileStatus.REMOVED
-            and record.unlinked_at < unlinked_before
-            and not self.has_links(record.file_id)
-        )
+        return record.is_orphan(unlinked_before, self.has_links(record.file_id))
 
 
 def _matches(record: FileRecord, query: FileSearch) -> bool:

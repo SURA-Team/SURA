@@ -4,16 +4,20 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Path, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Path, Request, Response, status
 from sura_common.responses import SuccessResponse, build_success_response
 
 from files_api.api.dependencies import (
+    get_correlation_id,
     get_file_link_service,
     get_file_query_service,
     get_file_read_url_service,
     get_file_search_service,
     get_file_service,
+    get_immediate_verification,
     get_principal,
+    get_upload_completion,
+    get_upload_policy,
 )
 from files_api.api.internal_auth import require_internal_consumer
 from files_api.api.presenters import (
@@ -21,14 +25,20 @@ from files_api.api.presenters import (
     present_file_page,
     present_file_upload,
     present_read_url,
+    present_upload_policy,
 )
-from files_api.api.schemas.file import CreateFileInput, FileSearchQuery
+from files_api.api.schemas.file import CreateFileInput, FileSearchQuery, NoQueryParams
 from files_api.application.file_link_service import FileLinkService
 from files_api.application.file_query_service import FileQueryService
 from files_api.application.file_read_url_service import FileReadUrlService
 from files_api.application.file_search_service import FileSearchService
 from files_api.application.file_service import FileService
+from files_api.application.upload_completion import (
+    ImmediateVerification,
+    UploadCompletion,
+)
 from files_api.domain.permissions import Principal
+from files_api.domain.upload_policy import UploadPolicy
 
 router = APIRouter(prefix="/api/v1/files", tags=["Arquivos"])
 
@@ -38,12 +48,19 @@ ReadUrlServiceDep = Annotated[FileReadUrlService, Depends(get_file_read_url_serv
 SearchServiceDep = Annotated[FileSearchService, Depends(get_file_search_service)]
 LinkServiceDep = Annotated[FileLinkService, Depends(get_file_link_service)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
+PolicyDep = Annotated[UploadPolicy, Depends(get_upload_policy)]
+CompletionDep = Annotated[UploadCompletion, Depends(get_upload_completion)]
+VerificationDep = Annotated[ImmediateVerification, Depends(get_immediate_verification)]
+CorrelationDep = Annotated[str, Depends(get_correlation_id)]
 
 # O identificador cabe na coluna do registro; o formato e opaco para o consumidor.
 FileIdPath = Annotated[str, Path(alias="fileId", min_length=1, max_length=64)]
 # Tipo e identificador do recurso que usa o arquivo, informados pelo consumidor. O tipo
 # e uma lista fechada do contrato: um tipo novo entra por mudanca no contrato.
-ResourceTypePath = Annotated[Literal["property", "userProfile"], Path(alias="resourceType")]
+# `chatMessage` e o anexo de uma mensagem do Chat (ADR-054, item 6; SPEC-001 para a SPEC-029).
+ResourceTypePath = Annotated[
+    Literal["property", "userProfile", "chatMessage"], Path(alias="resourceType")
+]
 ResourceIdPath = Annotated[
     str,
     Path(alias="resourceId", min_length=1, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$"),
@@ -74,6 +91,20 @@ def create_file(
     return build_success_response(present_file_upload(view))
 
 
+@router.get("/upload-policy", operation_id="getFileUploadPolicy")
+def get_file_upload_policy(
+    request: Request,
+    policy: PolicyDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    # So o access token: a politica nao e dado sensivel (contrato de Arquivos). A
+    # operacao nao tem parametros; um desconhecido e recusado (ADR-011).
+    del principal
+    NoQueryParams.model_validate(dict(request.query_params))
+
+    return build_success_response(present_upload_policy(policy))
+
+
 @router.get("/{fileId}", operation_id="getFile")
 def get_file(
     file_id: FileIdPath,
@@ -90,6 +121,28 @@ def get_file_preview_url(
     principal: PrincipalDep,
 ) -> SuccessResponse:
     return build_success_response(present_read_url(service.issue_preview(principal, file_id)))
+
+
+@router.post(
+    "/{fileId}/upload-completion",
+    operation_id="completeFileUpload",
+    status_code=status.HTTP_202_ACCEPTED,
+)
+def complete_file_upload(
+    file_id: FileIdPath,
+    service: CompletionDep,
+    principal: PrincipalDep,
+    correlation_id: CorrelationDep,
+    verification: VerificationDep,
+    background_tasks: BackgroundTasks,
+) -> SuccessResponse:
+    result = service.complete(principal, file_id, correlation_id)
+    # A verificacao roda depois da resposta, no mesmo processo (SPEC-001, R1): ler ate
+    # 25 MB e converter a imagem nao atrasa a confirmacao.
+    if result.verification_needed:
+        background_tasks.add_task(verification.run, file_id, correlation_id)
+
+    return build_success_response(present_file(result.record))
 
 
 # Operacoes de consumo interno (tag `Interno` do contrato de Arquivos). O servico
@@ -145,3 +198,4 @@ def unlink_file(
     service.unlink(file_id, resource_type, resource_id)
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+

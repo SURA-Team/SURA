@@ -9,6 +9,7 @@ from files_api.application.ports.upload_url_signer import SignedUrl
 from files_api.domain.file import (
     READ_URL_TTL,
     FileContentType,
+    FilePurpose,
     FileRecord,
     FileStatus,
     NewFile,
@@ -24,6 +25,9 @@ class InMemoryObjectStorage:
     def read(self, storage_key: str) -> bytes | None:
         stored = self.objects.get(storage_key)
         return stored[0] if stored is not None else None
+
+    def exists(self, storage_key: str) -> bool:
+        return storage_key in self.objects
 
     def write(self, storage_key: str, content: bytes, content_type: str) -> None:
         self.objects[storage_key] = (content, content_type)
@@ -53,10 +57,13 @@ def file_record(
     content_type: FileContentType = FileContentType.JPEG,
     status: FileStatus = FileStatus.QUARANTINED,
     created_at: datetime = datetime(2026, 10, 10, 12, 0, tzinfo=UTC),
+    purpose: FilePurpose = FilePurpose.GENERAL,
 ) -> FileRecord:
     record = FileRecord.create(
         file_id=file_id,
-        data=NewFile(content_type=content_type, size_bytes=2_000_000, name="foto"),
+        data=NewFile(
+            content_type=content_type, size_bytes=2_000_000, purpose=purpose, name="foto"
+        ),
         uploaded_by_id="user-1",
         now=created_at,
     )

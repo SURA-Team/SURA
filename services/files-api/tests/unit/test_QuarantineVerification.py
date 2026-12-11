@@ -13,6 +13,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from document_samples import m4a, ooxml, pdf
 from image_samples import heic_with_gps, jpeg, open_image, png_with_alpha
 from PIL import Image
 from storage_fakes import InMemoryObjectStorage, RecordingReadSigner, file_record
@@ -30,11 +31,12 @@ from files_api.application.quarantine import QuarantineVerification, Verificatio
 from files_api.domain.file import (
     MAX_IMAGE_DIMENSION_PX,
     FileContentType,
+    FilePurpose,
     FileStatus,
     RejectionReason,
 )
 from files_api.domain.security_event import FileSecurityEvent
-from files_api.infrastructure.images import PillowContentInspector, PillowJpegConverter
+from files_api.infrastructure.content_validators import default_content_validators
 from files_api.infrastructure.repositories import InMemoryFileRepository
 from files_api.infrastructure.scanning import (
     SimulatedMalwareScanner,
@@ -78,10 +80,13 @@ class Quarantine:
         content: bytes,
         content_type: FileContentType = FileContentType.JPEG,
         file_id: str = "file-1",
+        purpose: FilePurpose = FilePurpose.GENERAL,
     ) -> str:
         """Registro criado e envio concluido no bucket de quarentena, como pelo cliente."""
 
-        self.repository.save(file_record(file_id, content_type, created_at=self.clock()))
+        self.repository.save(
+            file_record(file_id, content_type, created_at=self.clock(), purpose=purpose)
+        )
         self.quarantine.write(file_id, content, content_type.value)
         return file_id
 
@@ -102,8 +107,7 @@ def _quarantine(scanner=None) -> Quarantine:
     verification = QuarantineVerification(
         repository=repository,
         contents=FileContents(quarantine=quarantine, released=released),
-        inspector=PillowContentInspector(),
-        converter=PillowJpegConverter(),
+        validators=default_content_validators(),
         scanner=scanner or SimulatedMalwareScanner(SimulatedScanResult.APPROVE),
         security_events=events,
         clock=clock,
@@ -506,8 +510,9 @@ def test_OrfaosNaoRemoveQuarentenaComMenosDe24Horas() -> None:
 
 
 def test_OrfaosRemoveDosDoisBucketsDepoisDe24Horas() -> None:
+    # A foto da propriedade segue na rotina de orfaos; a biblioteca liberada nao (SPEC-001, D1).
     q = _simulated(SimulatedScanResult.APPROVE)
-    q.upload(jpeg())
+    q.upload(jpeg(), purpose=FilePurpose.PROPERTY_PHOTO)
     q.verification.verify("file-1")
     q.quarantine.write("file-1", b"reenvio que sobrou", "image/jpeg")
     contents = FileContents(quarantine=q.quarantine, released=q.released)
@@ -533,3 +538,105 @@ def test_FluxoDaQuarentenaNaoConheceNenhumaImplementacaoDeVarredura() -> None:
 
     assert not [line for line in imports if "infrastructure" in line]
     assert any("ports.malware_scanner" in line for line in imports)
+
+
+# SPEC-001 (T047): documento e audio passam pelo validador da familia do tipo e vao a
+# varredura com os bytes aprovados, sem reescrita (ADR-053, itens 3 e 4). O motivo da
+# recusa fica so no registro interno; o cliente ve `removed` (FR-012).
+
+
+@pytest.mark.parametrize(
+    ("content", "content_type"),
+    [
+        (pdf(), FileContentType.PDF),
+        (ooxml("xlsx"), FileContentType.XLSX),
+        (b"nome;cidade\n", FileContentType.CSV),
+        (m4a(), FileContentType.AUDIO_MP4),
+    ],
+    ids=["pdf", "xlsx", "csv", "audio"],
+)
+def test_DocumentoEAudioAprovadosSaoLiberadosSemReescrita(
+    content: bytes, content_type: FileContentType
+) -> None:
+    q = _simulated(SimulatedScanResult.APPROVE)
+    q.upload(content, content_type)
+
+    report = q.verification.verify("file-1")
+
+    assert report.released
+    assert q.released.objects["file-1"] == (content, content_type.value)
+    record = q.repository.get_by_id("file-1")
+    assert record.content_type is content_type
+    assert record.size_bytes == len(content)
+
+
+def test_VarreduraDoDocumentoRecebeACopiaVerificada() -> None:
+    requests = []
+
+    class Recording:
+        def request_scan(self, request, on_result) -> None:
+            requests.append(request)
+
+    q = _quarantine(Recording())
+    q.upload(pdf(), FileContentType.PDF)
+
+    q.verification.verify("file-1")
+
+    assert [r.storage_key for r in requests] == [reprocessed_key("file-1")]
+    assert q.quarantine.objects[reprocessed_key("file-1")][0] == pdf()
+
+
+@pytest.mark.parametrize(
+    ("content", "content_type", "reason"),
+    [
+        (pdf(javascript=True), FileContentType.PDF, RejectionReason.DOCUMENT_NOT_ALLOWED),
+        (
+            ooxml(extra={"word/vbaProject.bin": b"m"}),
+            FileContentType.DOCX,
+            RejectionReason.DOCUMENT_NOT_ALLOWED,
+        ),
+        (m4a(seconds=301), FileContentType.AUDIO_MP4, RejectionReason.AUDIO_NOT_ALLOWED),
+        # Conteudo diferente do tipo declarado (caso de borda da spec).
+        (jpeg(), FileContentType.PDF, RejectionReason.CONTENT_MISMATCH),
+        (pdf(), FileContentType.JPEG, RejectionReason.CONTENT_MISMATCH),
+    ],
+    ids=["pdf-javascript", "docx-macro", "audio-longo", "imagem-como-pdf", "pdf-como-jpeg"],
+)
+def test_ValidacaoRecusadaRemoveComOMotivoSoNoRegistroInterno(
+    content: bytes, content_type: FileContentType, reason: RejectionReason
+) -> None:
+    q = _simulated(SimulatedScanResult.APPROVE)
+    q.upload(content, content_type)
+
+    report = q.verification.verify("file-1")
+
+    assert report.reason is reason
+    assert q.status() is FileStatus.REMOVED
+    assert q.quarantine.objects == {}
+    assert q.released.objects == {}
+    with pytest.raises(StoredFileNotFoundError):
+        q.read_url()
+
+
+def test_DocumentoAcimaDe25MbERemovido() -> None:
+    q = _quarantine()
+    q.upload(b"a" * (26_214_400 + 1), FileContentType.TXT)
+
+    report = q.verification.verify("file-1")
+
+    assert report.reason is RejectionReason.SIZE_EXCEEDED
+
+
+@pytest.mark.parametrize(
+    "result", [SimulatedScanResult.REJECT, SimulatedScanResult.NO_RESPONSE]
+)
+def test_DocumentoReprovadoOuSemRespostaNuncaELiberado(result: SimulatedScanResult) -> None:
+    q = _simulated(result)
+    q.upload(pdf(), FileContentType.PDF)
+    q.verification.verify("file-1")
+    q.clock.advance(timedelta(minutes=16))
+
+    q.verification.expire_pending_scans()
+
+    assert q.status() is FileStatus.REMOVED
+    assert q.released.objects == {}

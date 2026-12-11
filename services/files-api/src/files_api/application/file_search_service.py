@@ -18,8 +18,11 @@ from files_api.domain.permissions import FILES_READ, Principal
 # Regras de quem aparece na busca, decididas por Eduardo Kipper:
 # - so arquivos liberados: em verificacao e removidos nunca aparecem (2026-10-21);
 # - fotos de perfil nunca aparecem, nem para quem as enviou (2026-10-06).
+# Na SPEC-001, a busca e a biblioteca: so `general` aparece, e a foto da propriedade e o
+# anexo do Chat ficam de fora como a foto de perfil (modelo de dados, "Quem ve cada
+# arquivo"; ADR-054, item 6).
 SEARCHABLE_STATUS = FileStatus.RELEASED
-EXCLUDED_PURPOSES = frozenset({FilePurpose.PROFILE_PHOTO})
+EXCLUDED_PURPOSES = frozenset(set(FilePurpose) - {FilePurpose.GENERAL})
 
 
 @dataclass(frozen=True, slots=True)

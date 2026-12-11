@@ -1,0 +1,88 @@
+"""Validacao propria do PDF (ADR-053, item 3; pesquisa da SPEC-001, R5).
+
+Recusa o PDF criptografado, com JavaScript, com acao de abrir programa ou com arquivo
+embutido. A estrutura e lida pelo `pypdf`, que resolve tambem os objetos guardados em
+fluxos de objetos compactados: procurar os marcadores nos bytes crus nao os enxergaria.
+O PDF que o `pypdf` nao consegue abrir e recusado. O conteudo nao e reescrito
+(ADR-053, item 4).
+"""
+
+from __future__ import annotations
+
+import io
+
+from pypdf import PdfReader
+from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject, NameObject
+
+from files_api.application.ports.content_validator import (
+    ContentRejectedError,
+    VerifiedContent,
+)
+from files_api.domain.file import FileContentType, RejectionReason
+
+PDF_SIGNATURE = b"%PDF-"
+# Chaves e acoes que o ADR-053 recusa.
+FORBIDDEN_KEYS = frozenset({"/JavaScript", "/JS", "/Launch", "/EmbeddedFiles", "/EmbeddedFile"})
+FORBIDDEN_ACTIONS = frozenset({"/JavaScript", "/Launch"})
+# Limite de objetos percorridos: protege a verificacao de um PDF montado para demorar.
+MAX_VISITED_OBJECTS = 200_000
+
+
+class PdfValidator:
+    def validate(self, declared: FileContentType, content: bytes) -> VerifiedContent:
+        if not content.startswith(PDF_SIGNATURE):
+            raise ContentRejectedError(RejectionReason.CONTENT_MISMATCH)
+
+        try:
+            reader = PdfReader(io.BytesIO(content), strict=False)
+            if reader.is_encrypted:
+                raise ContentRejectedError(RejectionReason.DOCUMENT_NOT_ALLOWED)
+            # Abrir as paginas confirma que o documento e legivel.
+            if len(reader.pages) == 0:
+                raise ContentRejectedError(RejectionReason.DOCUMENT_NOT_ALLOWED)
+            if _has_forbidden_content(reader.trailer):
+                raise ContentRejectedError(RejectionReason.DOCUMENT_NOT_ALLOWED)
+        except ContentRejectedError:
+            raise
+        except Exception as exc:
+            # Qualquer falha de leitura e recusa: nada e liberado por omissao.
+            raise ContentRejectedError(RejectionReason.DOCUMENT_NOT_ALLOWED) from exc
+
+        return VerifiedContent(content=content, content_type=declared)
+
+
+def _has_forbidden_content(root: object) -> bool:
+    """Percorre o grafo de objetos a partir do trailer, sem repetir objeto."""
+
+    visited: set[tuple[int, int]] = set()
+    pending: list[object] = [root]
+    count = 0
+
+    while pending:
+        item = pending.pop()
+        if isinstance(item, IndirectObject):
+            key = (item.idnum, item.generation)
+            if key in visited:
+                continue
+            visited.add(key)
+            item = item.get_object()
+
+        count += 1
+        if count > MAX_VISITED_OBJECTS:
+            raise ContentRejectedError(RejectionReason.DOCUMENT_NOT_ALLOWED)
+
+        if isinstance(item, DictionaryObject):
+            for name, value in item.items():
+                if str(name) in FORBIDDEN_KEYS:
+                    return True
+                if (
+                    str(name) == "/S"
+                    and isinstance(value, NameObject)
+                    and str(value) in FORBIDDEN_ACTIONS
+                ):
+                    return True
+                pending.append(value)
+        elif isinstance(item, ArrayObject):
+            pending.extend(item)
+
+    return False

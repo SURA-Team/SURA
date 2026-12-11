@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
 from files_contract_support import (
+    CHAT_TOKEN,
     CREATE_ONLY_TOKEN,
     INVALID_TOKEN,
+    OTHER_UPLOADER_TOKEN,
     PASSWORD_CHANGE_TOKEN,
     SCOPED_READER_TOKEN,
     UNAVAILABLE_TOKEN,
@@ -19,7 +22,7 @@ from files_contract_support import (
 )
 
 from files_api.api.presenters import format_utc
-from files_api.domain.file import FileStatus
+from files_api.domain.file import FileStatus, RejectionReason
 
 FILE_FIELDS = {"id", "name", "contentType", "purpose", "status", "uploadedById", "uploadedAt"}
 
@@ -68,9 +71,10 @@ def test_ResponsavelEOUsuarioDoTokenEnaoQuemConsulta(api: ContractContext) -> No
 
 
 def test_NomeFicaAusenteQuandoNaoInformado(api: ContractContext) -> None:
-    file_id = api.create(name=omit()).json()["data"]["fileId"]
+    # Na biblioteca o nome e obrigatorio (SPEC-001, T4); fora dela continua opcional.
+    file_id = api.create(name=omit(), purpose="profilePhoto").json()["data"]["fileId"]
 
-    data = api.get_file(file_id).json()["data"]
+    data = api.get_file(file_id, token=UPLOADER_TOKEN).json()["data"]
 
     assert data.keys() == FILE_FIELDS - {"name"}
 
@@ -189,3 +193,36 @@ def test_AuthIndisponivelRetorna503(api: ContractContext) -> None:
     response = api.get_file("file-1", token=UNAVAILABLE_TOKEN)
 
     assert response.status_code == 503
+
+
+# SPEC-001 (T050): o motivo da recusa fica so no registro interno (FR-012, DEC-065 q2).
+
+
+def test_DocumentoRecusadoNaVerificacaoMostraSoASituacao(api: ContractContext) -> None:
+    api.policy.scan_configured = True
+    file_id = api.create(
+        contentType="application/pdf", sizeBytes=1000, name="relatorio.pdf"
+    ).json()["data"]["fileId"]
+    api.repository.save(
+        api.repository.get_by_id(file_id).removed(datetime(2026, 10, 6, tzinfo=UTC))
+    )
+
+    response = api.get_file(file_id)
+
+    assert response.status_code == 200
+    body = response.text
+    assert response.json()["data"]["status"] == "removed"
+    assert response.json()["data"].keys() == FILE_FIELDS
+    for reason in RejectionReason:
+        assert reason.value not in body
+
+
+@pytest.mark.parametrize("purpose", ["propertyPhoto", "chatAttachment"])
+def test_FotoDaPropriedadeEAnexoDeOutraPessoaRetornam403(
+    api: ContractContext, purpose: str
+) -> None:
+    # ADR-054, item 6: fora da biblioteca, so quem enviou visualiza.
+    token = CHAT_TOKEN if purpose == "chatAttachment" else UPLOADER_TOKEN
+    file_id = api.create(token=token, purpose=purpose).json()["data"]["fileId"]
+
+    assert api.get_file(file_id, token=OTHER_UPLOADER_TOKEN).status_code == 403

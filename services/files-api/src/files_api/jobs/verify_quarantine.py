@@ -1,4 +1,8 @@
-"""Execucao da verificacao da quarentena (ADR-023, TASK-ARQ-002).
+"""Rotina de contingencia da verificacao da quarentena (ADR-023, TASK-ARQ-002).
+
+A verificacao comeca na confirmacao do envio (`completeFileUpload`, SPEC-001, R1). Esta
+rotina pega o envio que nao foi confirmado, como o do aplicativo fechado no meio, e o
+que a verificacao imediata nao concluiu, e aplica o prazo de 15 minutos da varredura.
 
 Cada execucao faz uma passagem e termina, com as mesmas variaveis do servico:
 
@@ -11,11 +15,8 @@ Na passagem:
    o que ainda nao chegou fica para a proxima execucao;
 2. cada arquivo com varredura pedida ha mais de 15 minutos sem resultado e removido.
 
-PENDENTE (TASK-ARQ-002): o gatilho que avisa o servico de que o envio terminou. Nenhum
-documento aprovado o define. Esta rotina e o mecanismo provisorio: procurar os envios
-concluidos a cada execucao. Ela continua necessaria para o prazo de 15 minutos mesmo
-depois de definido o gatilho. O agendamento fica com o ambiente que executa o servico,
-com intervalo bem menor que 15 minutos.
+O agendamento fica com o ambiente que executa o servico, com intervalo bem menor que
+15 minutos.
 
 A saida e uma linha JSON por arquivo tratado ou com falha e um resumo. O codigo de
 saida e 1 quando algum arquivo falhou; ele volta na execucao seguinte.

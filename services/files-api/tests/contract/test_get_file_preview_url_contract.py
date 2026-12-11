@@ -171,3 +171,17 @@ def test_FotoDePerfilDeOutraPessoaNaoRevelaASituacao(api: ContractContext) -> No
     response = api.preview_url(file_id)
 
     assert response.status_code == 403
+
+
+def test_DocumentoEmVerificacaoNaoRecebeUrl(api: ContractContext) -> None:
+    # SPEC-001 (T050, US2-c5): em verificacao, nunca ha acesso ao conteudo.
+    api.policy.scan_configured = True
+    file_id = api.create(
+        contentType="application/pdf", sizeBytes=1000, name="relatorio.pdf"
+    ).json()["data"]["fileId"]
+
+    response = api.preview_url(file_id)
+
+    assert response.status_code == 409
+    assert _error(response)["code"] == "FILE_IN_QUARANTINE"
+    assert "url" not in response.text

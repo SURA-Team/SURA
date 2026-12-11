@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import unicodedata
 from enum import Enum
 
 from pydantic import (
@@ -15,7 +16,12 @@ from pydantic import (
 
 from files_api.application.file_search_service import FileSearchCriteria
 from files_api.application.ports.file_repository import FileSortBy
-from files_api.domain.file import MAX_SIZE_BYTES, FileContentType, FilePurpose, NewFile
+from files_api.domain.file import (
+    MAX_DOCUMENT_SIZE_BYTES,
+    FileContentType,
+    FilePurpose,
+    NewFile,
+)
 
 PAGE_SIZE_MAX = 100
 INT32_MAX = 2_147_483_647
@@ -24,27 +30,33 @@ INT32_MAX = 2_147_483_647
 class CreateFileInput(BaseModel):
     """Corpo do `createFile`: tipo e tamanho validados na criacao do registro (ADR-015).
 
-    O responsavel e a data de envio vem do servidor e nao sao aceitos no corpo.
+    O responsavel e a data de envio vem do servidor e nao sao aceitos no corpo. O tipo
+    aceito na finalidade, o limite do tipo e o `name` obrigatorio com `general` sao
+    conferidos depois, pela politica de envio (`files_api.domain.upload_policy`).
     """
 
     model_config = ConfigDict(extra="forbid")
 
-    # O contrato nao limita o nome; 255 acompanha a coluna, para que um nome longo
-    # demais seja recusado com HTTP 400, e nao no banco.
+    # Ate 255 caracteres, como a coluna e o contrato (SPEC-001, FR-006).
     name: str | None = Field(default=None, min_length=1, max_length=255)
     contentType: FileContentType
     purpose: FilePurpose = FilePurpose.GENERAL
     # Estrito: texto, booleano ou decimal no lugar do inteiro sao recusados (ADR-011).
-    sizeBytes: int = Field(strict=True, ge=1, le=MAX_SIZE_BYTES)
+    # O maximo do esquema e o de documento e audio (25 MB, ADR-053); o limite do tipo e
+    # conferido pela politica.
+    sizeBytes: int = Field(strict=True, ge=1, le=MAX_DOCUMENT_SIZE_BYTES)
 
     @field_validator("name")
     @classmethod
-    def _recusar_somente_espacos(cls, value: str | None) -> str | None:
+    def _recusar_vazio_ou_com_controle(cls, value: str | None) -> str | None:
         if value is None:
             return None
         stripped = value.strip()
         if not stripped:
             raise ValueError("O campo nao pode ficar vazio.")
+        # Caractere de controle no nome e recusado (contrato, `CreateFileInput.name`).
+        if any(unicodedata.category(char) == "Cc" for char in stripped):
+            raise ValueError("O campo tem caractere nao permitido.")
         return stripped
 
     def to_domain(self) -> NewFile:
@@ -54,6 +66,12 @@ class CreateFileInput(BaseModel):
             purpose=self.purpose,
             name=self.name,
         )
+
+
+class NoQueryParams(BaseModel):
+    """Operacao sem parametros de consulta: qualquer um e recusado (ADR-011)."""
+
+    model_config = ConfigDict(extra="forbid")
 
 
 class SortOrder(str, Enum):
