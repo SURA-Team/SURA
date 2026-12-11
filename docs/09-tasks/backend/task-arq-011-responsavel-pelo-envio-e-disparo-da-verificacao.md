@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-ARQ-011
 modulo: arquivos
 area: backend
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/backend
   - modulo/arquivos
 ---
 
 # TASK-ARQ-011 — Expor o responsável pelo envio e disparar a verificação ao fim do envio
+
+Substituída pela spec specs/001-envio-e-previa-de-arquivo/ (ADR-039).
 
 ## Objetivo
 

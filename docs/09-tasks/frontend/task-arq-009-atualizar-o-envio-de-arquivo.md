@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-ARQ-009
 modulo: arquivos
 area: frontend
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/frontend
   - modulo/arquivos
 ---
 
 # TASK-ARQ-009 — Atualizar o envio de arquivo conforme a revisão de telas
+
+Substituída pela spec specs/001-envio-e-previa-de-arquivo/ (ADR-039).
 
 ## Objetivo
 

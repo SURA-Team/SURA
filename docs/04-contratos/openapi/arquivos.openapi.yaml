@@ -2,9 +2,9 @@
 #
 # Nome: Contrato OpenAPI — Arquivos
 # Status: aprovado
-# atualizado_em: 2026-12-01
-# Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001, TASK-ARQ-003, TASK-ARQ-004, TASK-DOC-074 e SPEC-022
-# Origem da alteração: SPEC-022 — Conversas — 1 pra 1, grupos e canais: o Serviço de Chat (`chat`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas (DEC-003 q3 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `issueFileReadUrl`, `linkFile` e `unlinkFile` e na lista de pendências do documento. Os campos `aprovado_por` e `aprovado_em` saem do cabeçalho, conforme o ADR-032
+# atualizado_em: 2026-12-09
+# Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001, TASK-ARQ-003, TASK-ARQ-004, TASK-DOC-074, SPEC-022 e SPEC-001
+# Origem da alteração: SPEC-001 — Envio e pré-visualização de arquivo (`specs/001-envio-e-previa-de-arquivo/plan.md`): tipos e tamanhos por finalidade, com documento e áudio pelo ADR-053; finalidades `chatAttachment` e `propertyPhoto` e tipo de recurso `chatMessage` (ADR-054, item 6); permissão `files.chatAttachments.create` (ADR-054, item 4); `name` obrigatório na finalidade `general`; operações novas `getFileUploadPolicy`, `completeFileUpload`, `renewFileUploadUrl`, `getFileUploaderOptions` e `getFileReadUrls` (DEC-025 q2 e q3, ADR-049, DEC-065 q5); `uploadedByName` opcional em `File`, resolvido em Usuários (DOC-076 q5); validade da URL de escrita e forma do envio do binário; saem as pendências resolvidas pelo plano e pela DEC-065 q2. `createFile`, `searchFiles`, `getFile` e `getFilePreviewUrl` passam a `AJUSTE_APROVADO`. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam de assinatura: só ganham o valor `chatMessage` no `resourceType`. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: o Serviço de Chat (`chat`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas (DEC-003 q3 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `issueFileReadUrl`, `linkFile` e `unlinkFile` e na lista de pendências do documento. Os campos `aprovado_por` e `aprovado_em` saem do cabeçalho, conforme o ADR-032
 
 openapi: 3.0.3
 
@@ -36,25 +36,66 @@ info:
 
     Permissões: os códigos seguem o padrão `<serviço>.<recurso>.<ação>` já usado no
     contrato de Estrutura Organizacional, e cada serviço declara e registra as próprias
-    permissões, conforme o ADR-007. Arquivos ainda não possui matriz de permissões
-    própria: os códigos abaixo estão registrados somente neste contrato, por decisão de
-    Eduardo Kipper em 2026-10-06.
+    permissões, conforme o ADR-007. Os códigos abaixo foram registrados neste contrato
+    por decisão de Eduardo Kipper em 2026-10-06, antes da Matriz de Permissões —
+    Arquivos.
 
-      - `files.files.create` — criar o registro de um arquivo e obter a URL de escrita;
-      - `files.files.read` — consultar e buscar arquivos e obter o acesso de leitura.
+      - `files.files.create` — criar o registro de um arquivo da biblioteca e das fotos
+        e obter a URL de escrita;
+      - `files.files.read` — consultar e buscar arquivos e obter o acesso de leitura;
+      - `files.chatAttachments.create` — criar o registro de um anexo do Chat
+        (`purpose: chatAttachment`) e obter a URL de escrita, sem acesso à biblioteca
+        nem às pastas (ADR-054, item 4). Nenhum perfil a recebe automaticamente além
+        do `admin`.
+
+    As permissões e os perfis que as recebem estão na Matriz de Permissões — Arquivos
+    (`docs/03-modulos/arquivos/matriz-de-permissoes.md`).
+
+    **Finalidades, tipos e tamanhos (SPEC-001).** O tipo e o tamanho aceitos dependem da
+    finalidade (`purpose`) e do tipo do conteúdo:
+
+    | Finalidade | Imagem (JPEG, PNG, WebP, HEIC) | Documento (PDF, DOCX, XLSX, PPTX, TXT, CSV) | Áudio (AAC em MPEG-4) |
+    |---|---|---|---|
+    | `general` (biblioteca de arquivos) | Até 10 MB | Até 25 MB | Não |
+    | `propertyPhoto` (foto da propriedade) | Até 10 MB | Não | Não |
+    | `profilePhoto` (foto de perfil) | Até 10 MB | Não | Não |
+    | `chatAttachment` (anexo do Chat) | Até 10 MB | Até 25 MB | Até 25 MB e 5 minutos |
+
+    Fontes: ADR-015 (imagem), ADR-053 e `DEC-005` (documento e áudio), ADR-054, item 6
+    (anexo do Chat). Documento e áudio só são aceitos no ambiente que tem varredura
+    antimalware configurada: nos ambientes `local` e `test`, a varredura simulada; nos
+    demais, só o antivírus real. Sem ela, `createFile` os recusa como tipo não aceito, e
+    `getFileUploadPolicy` não os lista (ADR-053, item 2).
 
     **Foto de perfil e documentos do usuário (TASK-DOC-041, subtask 041.4).** A foto de
     perfil do autocadastro (FEAT-USER-013 e FEAT-USER-014) é enviada por esta mesma
     criação de registro, com `purpose: profilePhoto`. Ela passa pela verificação do
     ADR-023 como qualquer imagem, mas não aparece na busca nem em pastas, por decisão de
     Eduardo Kipper de 2026-10-06. Os documentos opcionais que o usuário anexa ao perfil
-    ainda não são aceitos: o contrato aceita só imagens, e os tipos e o tamanho dos
-    documentos dependem do item `INV-001`, por decisão de Eduardo Kipper de 2026-10-07.
+    ainda não são aceitos: a finalidade `profilePhoto` aceita só imagem, e os tipos e o
+    tamanho desses documentos dependem do item `INV-001`, por decisão de Eduardo Kipper
+    de 2026-10-07.
+
+    **Envio em três chamadas (SPEC-001).** O cliente cria o registro (`createFile`),
+    envia o binário pela URL assinada e confirma o fim do envio (`completeFileUpload`),
+    que inicia a verificação do ADR-023 na hora. A rotina periódica da quarentena
+    continua como contingência, para o envio que não foi confirmado. Se a URL de escrita
+    vencer antes do envio, o cliente pede outra para o mesmo arquivo
+    (`renewFileUploadUrl`), sem criar outro registro (DOC-076 q6).
+
+    **Nome de quem enviou (SPEC-001).** O Serviço de Arquivos guarda só o
+    `uploadedById`. O nome (`uploadedByName`) é resolvido a cada resposta pela consulta
+    de usuários em lote do Serviço de Usuários (`lookupUsersByIds`, até 100
+    identificadores), com o token de serviço do ADR-031, e não é guardado aqui
+    (ADR-001, DOC-076 q5). Sem resposta do Serviço de Usuários, o campo vem ausente, e
+    a operação não falha.
 
     **Vínculo do arquivo (TASK-ARQ-001).** O serviço que passa a usar um arquivo, como
     Estrutura Organizacional ao salvar `photoFileId` na propriedade, informa o vínculo
     por `linkFile` e o desfaz por `unlinkFile`. A rotina de órfãos do ADR-015 só remove
-    arquivo sem nenhum vínculo há mais de 24 horas.
+    arquivo sem nenhum vínculo há mais de 24 horas. O arquivo da biblioteca
+    (`purpose: general`) não depende de vínculo: depois de liberado, ele não é órfão, e
+    só o registro cujo conteúdo nunca chegou é removido depois de 24 horas (SPEC-001).
   contact:
     name: PENDENTE — definir a pessoa ou equipe responsável pelo contrato
 
@@ -87,18 +128,11 @@ x-sura-adrs:
   - ADR-021 — Mocks de dependências entre serviços
   - ADR-023 — Verificação de conteúdo e antimalware dos arquivos
   - ADR-031 — Autenticação entre serviços e exposição das rotas internas (Aceito)
+  - ADR-049 — Foto nas listas de pessoas
+  - ADR-053 — Validação de documento e de áudio no Serviço de Arquivos
+  - ADR-054 — Modelo de acesso às pastas de Arquivos
 
 x-sura-pendencias:
-  - >-
-    Definir a validade da URL assinada de escrita e a forma do envio do binário (método
-    HTTP e cabeçalhos exigidos). O ADR-003 exige apenas validade curta.
-  - >-
-    Confirmar se o intervalo entre a criação do registro e o recebimento do conteúdo é
-    representado pela situação `quarantined` ou por uma situação própria de envio
-    pendente.
-  - >-
-    Definir como o motivo da remoção de um arquivo reprovado na verificação é informado
-    ao consumidor, já que a reprovação é assíncrona (ADR-023).
   - >-
     Definir quem vê os documentos opcionais anexados pelo usuário ao próprio perfil e em
     qual categoria eles ficam neste serviço (P-06 da TASK-DOC-041, também registrada na
@@ -112,7 +146,7 @@ paths:
       tags: [Arquivos]
       summary: Buscar arquivos
       operationId: searchFiles
-      x-sura-status: IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: files.files.read
       description: |
         Busca paginada de arquivos por texto e filtros (FEAT-ARQ-007). A busca usa
@@ -124,11 +158,20 @@ paths:
           combinam;
         - só arquivos `released` são devolvidos: arquivos em verificação (`quarantined`)
           e `removed` nunca aparecem, por decisão de Eduardo Kipper de 2026-10-21;
-        - fotos de perfil (`purpose: profilePhoto`) nunca são devolvidas, nem para quem
-          as enviou, por decisão de Eduardo Kipper de 2026-10-06;
+        - só arquivos da biblioteca (`purpose: general`) são devolvidos. Fotos de perfil
+          (`profilePhoto`) nunca são devolvidas, nem para quem as enviou, por decisão de
+          Eduardo Kipper de 2026-10-06; fotos da propriedade (`propertyPhoto`) e anexos
+          do Chat (`chatAttachment`) também não, porque seguem a autorização do serviço
+          dono do recurso (ADR-054, item 6);
         - um arquivo que o usuário não pode visualizar nunca é devolvido. Quem pode
-          visualizar segue a regra do `getFile`; como as fotos de perfil ficam de fora,
-          todo arquivo devolvido é visível para quem tem `files.files.read` sem escopo.
+          visualizar segue a regra do `getFile`; como só a biblioteca é devolvida, todo
+          arquivo devolvido é visível para quem tem `files.files.read` sem escopo;
+        - cada item traz `uploadedByName`, resolvido numa única consulta em lote ao
+          Serviço de Usuários por página (SPEC-001). Sem resposta dele, os itens vêm sem
+          o nome, e a busca não falha.
+
+        AJUSTE_APROVADO (SPEC-001): o `files-api` ainda devolve fotos da propriedade
+        enviadas como `general` e não devolve `uploadedByName`.
 
         Sem resultados, a resposta é HTTP 200 com `items` vazio. Parâmetro desconhecido
         ou inválido, ou `uploadedFrom` igual ou posterior a `uploadedTo`, retorna HTTP 400
@@ -225,10 +268,12 @@ paths:
                 data:
                   items:
                     - id: file-001
-                      name: Fachada da unidade Curitiba.jpg
-                      contentType: image/jpeg
+                      name: Manual de boas-vindas.pdf
+                      contentType: application/pdf
+                      purpose: general
                       status: released
                       uploadedById: user-10
+                      uploadedByName: Ana Prado
                       uploadedAt: '2026-10-06T12:55:00Z'
                   pagination:
                     page: 1
@@ -259,51 +304,69 @@ paths:
       tags: [Arquivos]
       summary: Criar o registro do arquivo e obter a URL assinada de escrita
       operationId: createFile
-      x-sura-status: IMPLEMENTADO
-      x-sura-permissao: files.files.create
+      x-sura-status: AJUSTE_APROVADO
+      x-sura-permissao: >-
+        `files.chatAttachments.create` com `purpose: chatAttachment`;
+        `files.files.create` com as demais finalidades (ADR-054, item 4).
       description: |
         Primeira etapa do envio em duas etapas do ADR-015:
 
         1. esta operação cria o registro do arquivo e devolve o `fileId` e a URL
            assinada de escrita;
         2. o cliente envia o binário diretamente ao armazenamento, pela `uploadUrl`, sem
-           passar pelos serviços;
+           passar pelos serviços, e confirma o fim do envio por `completeFileUpload`;
         3. o `fileId` é informado à entidade que usa o arquivo, como `photoFileId` no
-           cadastro de propriedade do contrato de Estrutura Organizacional.
+           cadastro de propriedade do contrato de Estrutura Organizacional. O arquivo da
+           biblioteca (`purpose: general`) não é informado a outra entidade.
 
         O registro nasce na situação `quarantined` e só passa a `released` depois da
         verificação do ADR-023. Nenhuma URL de leitura é emitida antes disso.
 
-        O registro guarda os detalhes informados (`name` e `contentType`), o responsável
-        pelo envio e a data de envio (FEAT-ARQ-001). O responsável é sempre o usuário
-        autenticado, obtido do access token, e a data é a da criação do registro; nenhum
-        dos dois é aceito no corpo.
+        O registro guarda os detalhes informados (`name`, `contentType` e `purpose`), o
+        responsável pelo envio e a data de envio (FEAT-ARQ-001). O responsável é sempre o
+        usuário autenticado, obtido do access token, e a data é a da criação do registro;
+        nenhum dos dois é aceito no corpo.
 
         Validações na criação, com HTTP 400 e `VALIDATION_ERROR` (ADR-011):
 
         | Item | Regra | Fonte |
         |---|---|---|
-        | `contentType` | JPEG, PNG, WebP ou HEIC | ADR-015 |
-        | `sizeBytes` | Até 10 MB | ADR-015 |
+        | `contentType` | Aceito para a finalidade, pela tabela "Finalidades, tipos e tamanhos" da descrição do contrato, e disponível no ambiente | ADR-015, ADR-053 e ADR-054 |
+        | `sizeBytes` | Até 10 MB para imagem e até 25 MB para documento e áudio | ADR-015 e ADR-053 |
+        | `name` | Obrigatório com `purpose: general`; nas demais finalidades, opcional. Ver `CreateFileInput` | Decisão técnica do Tech Lead de 2026-12-09 (SPEC-001) |
 
-        Validações na quarentena, sobre os bytes efetivamente enviados (ADR-023):
+        O tipo de documento ou de áudio recusado porque o ambiente não tem varredura
+        antimalware configurada responde como tipo não aceito, com
+        `details.field: contentType` (ADR-053, item 2).
+
+        Validações na quarentena, sobre os bytes efetivamente enviados (ADR-023 e
+        ADR-053):
 
         | Item | Regra | Fonte |
         |---|---|---|
-        | Conteúdo real | Corresponde ao tipo declarado, sem confiar na extensão nem no `Content-Type` | ADR-023 |
-        | Tamanho | Até 10 MB | ADR-015 |
+        | Conteúdo real | Corresponde ao tipo declarado, pelos bytes, sem confiar na extensão nem no `Content-Type` | ADR-023 e ADR-053 |
+        | Tamanho | O mesmo limite da criação, e o tamanho declarado | ADR-015 e ADR-053 |
         | Dimensões da imagem | Largura e altura de no máximo 8000 px cada; sem mínimo | Decisão de Eduardo Kipper, 2026-10-06 |
+        | Validação própria do documento e do áudio | PDF sem criptografia, sem JavaScript, sem ação de abrir programa e sem arquivo embutido; DOCX, XLSX e PPTX sem macro, sem senha e dentro dos limites de descompactação; TXT e CSV em UTF-8 válido, sem byte nulo; áudio AAC em MPEG-4 de até 5 minutos | ADR-053, item 3 |
         | Antimalware | Aprovado na varredura em até 15 minutos | ADR-023 |
 
         As dimensões não são validadas na criação porque o binário não passa pelo
-        serviço. O arquivo reprovado na quarentena passa a `removed`, conforme o ADR-023.
+        serviço. O arquivo reprovado na quarentena passa a `removed`, conforme o ADR-023,
+        sem motivo informado ao cliente (SPEC-001, FR-012, e `DEC-065` q2).
 
         Toda imagem é reprocessada na quarentena para o formato padronizado, e o HEIC é
         convertido para JPEG nessa etapa, descartando metadados: o conteúdo servido não é
-        idêntico ao enviado (ADR-015 e ADR-023).
+        idêntico ao enviado (ADR-015 e ADR-023). Documento e áudio são servidos como
+        foram enviados (ADR-053, item 4).
 
-        Um arquivo que permanecer sem vínculo por mais de 24 horas é removido pela rotina
-        de órfãos do ADR-015. O serviço consumidor informa o vínculo por `linkFile`.
+        Um arquivo de foto ou de anexo que permanecer sem vínculo por mais de 24 horas é
+        removido pela rotina de órfãos do ADR-015. O serviço consumidor informa o vínculo
+        por `linkFile`. O arquivo da biblioteca (`purpose: general`) segue a regra da
+        descrição do contrato (seção "Vínculo do arquivo").
+
+        AJUSTE_APROVADO (SPEC-001): o `files-api` ainda aceita só imagem, não exige `name`
+        na finalidade `general` nem conhece `chatAttachment`, `propertyPhoto` e
+        `files.chatAttachments.create`.
       requestBody:
         required: true
         content:
@@ -311,8 +374,9 @@ paths:
             schema:
               $ref: '#/components/schemas/CreateFileInput'
             example:
-              name: Fachada da unidade Curitiba.jpg
-              contentType: image/jpeg
+              name: Manual de boas-vindas.pdf
+              contentType: application/pdf
+              purpose: general
               sizeBytes: 2457600
       responses:
         '201':
@@ -338,8 +402,9 @@ paths:
                   uploadUrlExpiresAt: '2026-10-06T13:05:00Z'
         '400':
           description: |
-            `VALIDATION_ERROR` — tipo não aceito, tamanho acima de 10 MB, campo ausente,
-            inválido ou desconhecido (ADR-011 e ADR-015).
+            `VALIDATION_ERROR` — tipo não aceito para a finalidade ou no ambiente,
+            tamanho acima do limite do tipo, `name` ausente com `purpose: general`, campo
+            ausente, inválido ou desconhecido (ADR-011, ADR-015 e ADR-053).
           content:
             application/json:
               schema:
@@ -356,6 +421,230 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /files/upload-policy:
+    get:
+      tags: [Arquivos]
+      summary: Consultar os tipos e tamanhos aceitos no envio, por finalidade
+      operationId: getFileUploadPolicy
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: >-
+        Não exige permissão do catálogo, só o access token: a política não é dado
+        sensível, e a criação do registro continua exigindo a permissão da finalidade.
+      description: |
+        Devolve, para o ambiente em que o serviço roda, os tipos aceitos em cada
+        finalidade e o tamanho máximo de cada tipo, pela tabela "Finalidades, tipos e
+        tamanhos" da descrição do contrato (SPEC-001). Documento e áudio só aparecem
+        quando o ambiente tem varredura antimalware configurada (ADR-053, item 2). É
+        por esta operação que o aplicativo mostra os formatos aceitos e confere o tipo
+        e o tamanho antes de enviar (SPEC-001, FR-002 e FR-005); o servidor confere de
+        novo em `createFile`.
+
+        A resposta muda só por configuração do ambiente. O cliente pode guardá-la
+        durante a sessão. Somente leitura e idempotente.
+      responses:
+        '200':
+          description: Política de envio do ambiente.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/FileUploadPolicy'
+              example:
+                success: true
+                data:
+                  purposes:
+                    - purpose: general
+                      types:
+                        - contentType: image/jpeg
+                          maxSizeBytes: 10485760
+                        - contentType: application/pdf
+                          maxSizeBytes: 26214400
+                    - purpose: profilePhoto
+                      types:
+                        - contentType: image/jpeg
+                          maxSizeBytes: 10485760
+                    - purpose: chatAttachment
+                      types:
+                        - contentType: audio/mp4
+                          maxSizeBytes: 26214400
+                          maxDurationSeconds: 300
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+
+  /files/uploaders:
+    get:
+      tags: [Arquivos]
+      summary: Listar as opções do filtro "Responsável pelo envio"
+      operationId: getFileUploaderOptions
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: files.files.read
+      description: |
+        Devolve as pessoas que enviaram ao menos um arquivo que `searchFiles` devolveria
+        a quem consulta (liberado, da biblioteca e visível), para o filtro "Responsável
+        pelo envio" da busca (SPEC-001, FR-020; DOC-076 q5). O identificador de cada
+        pessoa é o valor do filtro `uploadedById` de `searchFiles`.
+
+        O Serviço de Arquivos guarda só o `uploadedById`. O nome vem de
+        `lookupUsersByIds`, do Serviço de Usuários, numa consulta por página (até 100
+        identificadores), com o token de serviço do ADR-031. Sem resposta do Serviço de
+        Usuários, os itens vêm só com `id`, e a operação não falha (ADR-001).
+
+        Ordenação: pelo envio mais recente de cada pessoa, decrescente, para que a
+        página não dependa dos nomes, que são de outro serviço. Paginação: `pageSize`
+        padrão 20 e máximo 100. Sem resultados, HTTP 200 com `items` vazio. Parâmetro
+        desconhecido ou inválido retorna HTTP 400 com `VALIDATION_ERROR` (ADR-011).
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Página de responsáveis pelo envio.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, pagination]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/FileUploader'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+              example:
+                success: true
+                data:
+                  items:
+                    - id: user-10
+                      name: Ana Prado
+                    - id: user-12
+                  pagination:
+                    page: 1
+                    pageSize: 20
+                    totalItems: 2
+                    totalPages: 1
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          description: |
+            `FORBIDDEN` — o usuário não possui `files.files.read` sem escopo.
+            `details.requiredPermission` informa a permissão exigida (ADR-019).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: FORBIDDEN
+                  message: Você não tem permissão para esta ação.
+                  details:
+                    requiredPermission: files.files.read
+
+  /files/read-urls:
+    post:
+      tags: [Arquivos]
+      summary: Obter URLs assinadas de leitura em lote
+      operationId: getFileReadUrls
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: >-
+        Sem permissão única: cada arquivo segue a regra de quem pode visualizá-lo,
+        descrita abaixo, e o que a pessoa não pode receber só não volta na lista.
+      description: |
+        Emite, numa só chamada, as URLs assinadas de leitura de até 100 arquivos, para
+        as listas do aplicativo, como a foto nas listas de pessoas, uma chamada por
+        página da lista (`DEC-025` q2, ADR-049 e `DEC-065` q5). Cada URL vale **15
+        minutos** (ADR-015), e o cliente não a guarda além de `expiresAt`.
+
+        **Quem recebe a URL de cada arquivo** (o Serviço de Arquivos confere a
+        permissão de quem pede, `DEC-025` q3):
+
+        - `general`: quem tem `files.files.read` sem escopo, a mesma regra de
+          `getFilePreviewUrl`;
+        - `profilePhoto`: quem a enviou e, a de outra pessoa, qualquer pessoa
+          autenticada, se a foto está `released` e com vínculo `userProfile` vigente.
+          A foto trocada (sem vínculo vigente) não é entregue (revisão de 2026-12-09
+          do ADR-049, item 3);
+        - `propertyPhoto` e `chatAttachment`: só quem os enviou. Os demais os recebem
+          pelo serviço dono do recurso, por `issueFileReadUrl` (ADR-054, item 6).
+
+        **Resposta.** Um item para cada arquivo que a pessoa pode receber e que está
+        `released`, na ordem dos identificadores informados. O arquivo inexistente,
+        removido, em verificação ou que a pessoa não pode receber não gera erro: só não
+        volta na lista, para que a resposta não revele a situação dele. Sem nenhum
+        arquivo servido, a lista vem vazia, e não erro.
+
+        **Identificadores.** De 1 a 100 em `fileIds`, cada um com até 64 caracteres.
+        Um identificador repetido volta uma única vez, na posição da primeira ocorrência.
+        Fora disso, HTTP 400 com `VALIDATION_ERROR` (ADR-011).
+
+        A operação é `POST` porque 100 identificadores não cabem com folga numa URL. Ela
+        não muda nada no serviço: a repetição é segura.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FileReadUrlsInput'
+            example:
+              fileIds: [file-001, file-002, file-003]
+      responses:
+        '200':
+          description: URLs emitidas para os arquivos que a pessoa pode receber.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/FileReadUrlItem'
+              example:
+                success: true
+                data:
+                  items:
+                    - fileId: file-001
+                      url: https://armazenamento.exemplo.com/arquivos/file-001?assinatura=exemplo
+                      expiresAt: '2026-10-06T13:15:00Z'
+                    - fileId: file-003
+                      url: https://armazenamento.exemplo.com/arquivos/file-003?assinatura=exemplo
+                      expiresAt: '2026-10-06T13:15:00Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+
   /files/{fileId}:
     parameters:
       - $ref: '#/components/parameters/FileId'
@@ -363,23 +652,36 @@ paths:
       tags: [Arquivos]
       summary: Consultar o detalhe do arquivo
       operationId: getFile
-      x-sura-status: IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: files.files.read
       description: |
-        Devolve os detalhes do arquivo, o responsável pelo envio, a data de envio e a
-        situação (FEAT-ARQ-001). A consulta é atendida em qualquer situação, inclusive
-        `quarantined` e `removed`, para que o cliente mostre que o arquivo está em
-        verificação ou foi removido. Não devolve o conteúdo nem URL de leitura.
+        Devolve os detalhes do arquivo, o responsável pelo envio, com o nome resolvido em
+        Usuários (`uploadedByName`), a data de envio e a situação (FEAT-ARQ-001). A
+        consulta é atendida em qualquer situação, inclusive `quarantined` e `removed`,
+        para que o cliente mostre que o arquivo está em verificação ou foi removido. Não
+        devolve o conteúdo nem URL de leitura.
+
+        Depois do envio, o cliente acompanha o resultado da verificação por esta
+        consulta (SPEC-001): `quarantined` é "em verificação", `released` é "liberado" e
+        `removed` é "recusado"; o arquivo inexistente responde HTTP 404, que o cliente
+        mostra como "indisponível". O motivo da remoção não é informado (SPEC-001,
+        FR-012, e `DEC-065` q2).
 
         **Quem pode visualizar** (decisão de Eduardo Kipper em 2026-10-21, válida até
-        existirem as permissões por pasta da FEAT-ARQ-005):
+        existirem as permissões por pasta, ADR-054, item 9):
 
-        - quem tem `files.files.read` sem escopo visualiza qualquer arquivo, exceto a
-          foto de perfil de outra pessoa;
-        - a foto de perfil (`purpose: profilePhoto`) só é visualizada por quem a enviou
-          (`uploadedById`), porque é dado pessoal;
+        - quem tem `files.files.read` sem escopo visualiza qualquer arquivo da
+          biblioteca (`purpose: general`);
+        - a foto de perfil (`profilePhoto`), a foto da propriedade (`propertyPhoto`) e o
+          anexo do Chat (`chatAttachment`) só são visualizados por quem os enviou
+          (`uploadedById`): a foto de perfil é dado pessoal, e as outras duas seguem a
+          autorização do serviço dono do recurso (ADR-054, item 6). Quem os enviou
+          também precisa de `files.files.read`;
         - quem só tem `files.files.read` condicional a escopo recebe HTTP 403, porque a
           avaliação de escopo do ADR-007 ainda não existe no serviço (*fail closed*).
+
+        AJUSTE_APROVADO (SPEC-001): o `files-api` ainda não devolve `uploadedByName` e
+        trata a foto da propriedade e o anexo do Chat como arquivo `general`.
       responses:
         '200':
           description: Arquivo encontrado.
@@ -391,10 +693,12 @@ paths:
                 success: true
                 data:
                   id: file-001
-                  name: Fachada da unidade Curitiba.jpg
-                  contentType: image/jpeg
+                  name: Manual de boas-vindas.pdf
+                  contentType: application/pdf
+                  purpose: general
                   status: quarantined
                   uploadedById: user-10
+                  uploadedByName: Ana Prado
                   uploadedAt: '2026-10-06T12:55:00Z'
         '400':
           $ref: '#/components/responses/ValidationError'
@@ -403,8 +707,9 @@ paths:
         '403':
           description: |
             `FORBIDDEN` — o usuário não possui `files.files.read` sem escopo, ou o
-            arquivo é a foto de perfil de outra pessoa. `details.requiredPermission`
-            informa a permissão exigida (ADR-019).
+            arquivo é foto de perfil, foto da propriedade ou anexo do Chat enviado por
+            outra pessoa. `details.requiredPermission` informa a permissão exigida
+            (ADR-019).
           content:
             application/json:
               schema:
@@ -427,6 +732,121 @@ paths:
                 error:
                   code: FILE_NOT_FOUND
                   message: Arquivo não encontrado.
+
+  /files/{fileId}/upload-url:
+    parameters:
+      - $ref: '#/components/parameters/FileId'
+    post:
+      tags: [Arquivos]
+      summary: Emitir nova URL assinada de escrita para o mesmo arquivo
+      operationId: renewFileUploadUrl
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: >-
+        A mesma de `createFile` para a finalidade do arquivo, e só para quem criou o
+        registro (`uploadedById`).
+      description: |
+        Nova tentativa de envio depois de uma falha (SPEC-001, FR-009; DOC-076 q6):
+        emite outra URL assinada de escrita, com a mesma validade de `createFile`, para
+        o registro já criado, sem criar outro. A URL anterior deixa de ser usada pelo
+        cliente; a que já foi emitida vale até vencer.
+
+        Só é atendida enquanto o conteúdo não foi verificado: o arquivo está
+        `quarantined` e a verificação ainda não começou. Depois disso, ou com o arquivo
+        `removed`, a resposta é HTTP 409 com `FILE_UPLOAD_CLOSED`, e o cliente cria
+        outro registro por `createFile`.
+
+        O tipo e o tamanho continuam os do registro: um arquivo diferente pede outro
+        registro.
+      responses:
+        '200':
+          description: Nova URL de escrita emitida.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/FileUpload'
+              example:
+                success: true
+                data:
+                  fileId: file-001
+                  status: quarantined
+                  uploadUrl: https://armazenamento.exemplo.com/arquivos/file-001?assinatura=exemplo
+                  uploadUrlExpiresAt: '2026-10-06T13:25:00Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/UploadForbidden'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+        '409':
+          $ref: '#/components/responses/FileUploadClosed'
+
+  /files/{fileId}/upload-completion:
+    parameters:
+      - $ref: '#/components/parameters/FileId'
+    post:
+      tags: [Arquivos]
+      summary: Confirmar o fim do envio do conteúdo e iniciar a verificação
+      operationId: completeFileUpload
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: >-
+        A mesma de `createFile` para a finalidade do arquivo, e só para quem criou o
+        registro (`uploadedById`).
+      description: |
+        O cliente chama esta operação depois de enviar o binário pela URL assinada. O
+        Serviço de Arquivos confere que o conteúdo chegou ao armazenamento e inicia a
+        verificação do ADR-023 e do ADR-053 na hora, sem esperar a rotina periódica
+        (SPEC-001, FR-010). A verificação continua depois da resposta; o cliente
+        acompanha o resultado por `getFile`.
+
+        A rotina periódica da quarentena continua como contingência: o envio que não
+        for confirmado, por exemplo porque o aplicativo foi fechado, é verificado na
+        execução seguinte dela. O prazo de 15 minutos do ADR-023 vale nos dois casos, e
+        nenhum arquivo é liberado por omissão.
+
+        A operação é idempotente: com a verificação já iniciada ou concluída, a
+        resposta é a mesma, com a situação atual do arquivo. Sem o conteúdo no
+        armazenamento, a resposta é HTTP 409 com `FILE_CONTENT_NOT_RECEIVED`, e o
+        cliente envia de novo, pela mesma URL ou por uma nova (`renewFileUploadUrl`).
+        Com o arquivo `removed`, a resposta é HTTP 202 com a situação `removed`.
+      responses:
+        '202':
+          description: |
+            Conteúdo recebido e verificação iniciada, em andamento ou concluída. O corpo
+            traz o arquivo na situação atual.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileEnvelope'
+              example:
+                success: true
+                data:
+                  id: file-001
+                  name: Manual de boas-vindas.pdf
+                  contentType: application/pdf
+                  purpose: general
+                  status: quarantined
+                  uploadedById: user-10
+                  uploadedAt: '2026-10-06T12:55:00Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/UploadForbidden'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+        '409':
+          $ref: '#/components/responses/FileContentNotReceived'
 
   /files/{fileId}/read-url:
     parameters:
@@ -562,20 +982,27 @@ paths:
       tags: [Arquivos]
       summary: Obter o acesso temporário de leitura para pré-visualização
       operationId: getFilePreviewUrl
-      x-sura-status: IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: files.files.read
       description: |
         Emite, para o usuário autenticado, uma URL assinada de leitura do conteúdo do
-        arquivo, usada na pré-visualização da FEAT-ARQ-002. A URL vale **15 minutos**
-        (ADR-015); depois disso, o cliente pede um novo acesso e não guarda a URL além de
-        `expiresAt`.
+        arquivo, usada na pré-visualização da FEAT-ARQ-002 e da SPEC-001. A URL vale
+        **15 minutos** (ADR-015); depois disso, o cliente pede um novo acesso e não
+        guarda a URL além de `expiresAt`. O aplicativo pré-visualiza imagem e PDF; para
+        os demais tipos, mostra as informações do arquivo, sem pedir a URL (SPEC-001,
+        FR-018), e não oferece "baixar" (SPEC-001, FR-019, e `DEC-065` q4).
 
         A permissão do usuário é verificada pelo Serviço de Arquivos, por meio da Auth
         API (ADR-003 e ADR-007). Quem pode visualizar segue a mesma regra do `getFile`:
-        a foto de perfil só para quem a enviou, e permissão só condicional a escopo não
-        basta. Sem permissão, a resposta é HTTP 403 com `FORBIDDEN` (ADR-019). A foto de
-        perfil de outra pessoa recebe 403 em qualquer situação, inclusive em
-        verificação, para que a resposta não revele a situação dela.
+        a foto de perfil, a foto da propriedade e o anexo do Chat só para quem os
+        enviou, e permissão só condicional a escopo não basta. Sem permissão, a resposta
+        é HTTP 403 com `FORBIDDEN` (ADR-019). O arquivo de outra pessoa nessas três
+        finalidades recebe 403 em qualquer situação, inclusive em verificação, para que
+        a resposta não revele a situação dele. A foto nas listas de pessoas é entregue
+        por `getFileReadUrls` (ADR-049).
+
+        AJUSTE_APROVADO (SPEC-001): o `files-api` ainda trata a foto da propriedade e o
+        anexo do Chat como arquivo `general`.
 
         A URL só é emitida para arquivo `released`. Arquivo em verificação recebe HTTP
         409 com `FILE_IN_QUARANTINE`, e nenhuma URL de leitura é emitida para ele
@@ -604,8 +1031,9 @@ paths:
         '403':
           description: |
             `FORBIDDEN` — o usuário não possui `files.files.read` sem escopo, ou o
-            arquivo é a foto de perfil de outra pessoa. `details.requiredPermission`
-            informa a permissão exigida (ADR-019).
+            arquivo é foto de perfil, foto da propriedade ou anexo do Chat enviado por
+            outra pessoa. `details.requiredPermission` informa a permissão exigida
+            (ADR-019).
           content:
             application/json:
               schema:
@@ -650,11 +1078,14 @@ components:
       required: true
       description: |
         Tipo do recurso que usa o arquivo. A lista é fechada: um tipo novo entra por
-        mudança neste contrato. `property` é a foto da propriedade e `userProfile`, a
-        foto de perfil. O Serviço de Arquivos não consulta o recurso (ADR-001).
+        mudança neste contrato. `property` é a foto da propriedade, `userProfile`, a
+        foto de perfil, e `chatMessage`, o anexo de uma mensagem do Chat (ADR-054,
+        item 6; acrescentado pela SPEC-001 para a SPEC-029, que define o identificador
+        do recurso e passa a consumir `linkFile` e `unlinkFile`). O Serviço de Arquivos
+        não consulta o recurso (ADR-001).
       schema:
         type: string
-        enum: [property, userProfile]
+        enum: [property, userProfile, chatMessage]
       example: property
 
     ResourceId:
@@ -706,40 +1137,77 @@ components:
         |---|---|---|
         | `quarantined` | Em verificação: registro criado, conteúdo aguardando envio ou verificação | Recusada |
         | `released` | Liberado: aprovado na verificação | Permitida |
-        | `removed` | Removido: reprovado na verificação, sem resultado em 15 minutos ou órfão há mais de 24 horas | Recusada |
+        | `removed` | Removido: reprovado na verificação, sem resultado em 15 minutos, órfão há mais de 24 horas ou com o conteúdo nunca recebido em 24 horas | Recusada |
 
         `removed` é definitivo: o conteúdo deixa de existir no armazenamento.
 
-        PENDENTE: confirmar se o intervalo entre a criação do registro e o recebimento do
-        conteúdo é representado por `quarantined`, como acima, ou por uma situação
-        própria de envio pendente.
+        O intervalo entre a criação do registro e o recebimento do conteúdo também é
+        `quarantined`, sem situação própria: o cliente sabe que enviou o conteúdo quando
+        `completeFileUpload` responde (SPEC-001).
 
-        PENDENTE: definir como o motivo da remoção é informado ao consumidor. O ADR-023
-        prevê erro devolvido ao consumidor quando o arquivo é reprovado, mas a reprovação
-        acontece depois do envio, e o contrato não traz campo de motivo.
+        O motivo da remoção não é informado ao cliente: para quem enviou, `removed` logo
+        depois do envio é "arquivo recusado", e o arquivo inexistente (HTTP 404) é
+        "arquivo indisponível" (SPEC-001, FR-012, e `DEC-065` q2). O motivo fica só no
+        evento de segurança, quando houver (ADR-023).
 
     FileContentType:
       type: string
-      enum: [image/jpeg, image/png, image/webp, image/heic]
+      enum:
+        - image/jpeg
+        - image/png
+        - image/webp
+        - image/heic
+        - application/pdf
+        - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+        - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+        - application/vnd.openxmlformats-officedocument.presentationml.presentation
+        - text/plain
+        - text/csv
+        - audio/mp4
       description: |
-        Tipo declarado no envio: JPEG, PNG, WebP ou HEIC (ADR-015). Imagens com largura
-        ou altura acima de 8000 px são reprovadas na quarentena; não há dimensão mínima
-        (decisão de Eduardo Kipper, 2026-10-06).
+        Tipo declarado no envio. Quais tipos cada finalidade aceita estão na tabela
+        "Finalidades, tipos e tamanhos" da descrição do contrato.
+
+        | Valor | Tipo | Fonte |
+        |---|---|---|
+        | `image/jpeg`, `image/png`, `image/webp`, `image/heic` | Imagem JPEG, PNG, WebP ou HEIC | ADR-015 |
+        | `application/pdf` | PDF | ADR-053 |
+        | `application/vnd.openxmlformats-officedocument.wordprocessingml.document` | DOCX | ADR-053 |
+        | `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` | XLSX | ADR-053 |
+        | `application/vnd.openxmlformats-officedocument.presentationml.presentation` | PPTX | ADR-053 |
+        | `text/plain` | TXT, em UTF-8 | ADR-053 |
+        | `text/csv` | CSV, em UTF-8 | ADR-053 |
+        | `audio/mp4` | Áudio AAC em contêiner MPEG-4 (`.m4a`), só o que o aplicativo grava | ADR-053 |
+
+        Imagens com largura ou altura acima de 8000 px são reprovadas na quarentena; não
+        há dimensão mínima (decisão de Eduardo Kipper, 2026-10-06). O HEIC é convertido
+        para JPEG na quarentena, e o arquivo servido passa a ser JPEG, mas o
+        `contentType` do registro continua o declarado.
 
     FilePurpose:
       type: string
-      enum: [general, profilePhoto]
+      enum: [general, profilePhoto, propertyPhoto, chatAttachment]
       default: general
       description: |
-        Finalidade do arquivo, informada na criação e imutável depois.
+        Finalidade do arquivo, informada na criação e imutável depois. Os tipos e os
+        tamanhos de cada uma estão na tabela "Finalidades, tipos e tamanhos" da
+        descrição do contrato.
 
-        - `general` — arquivo comum, como a foto da propriedade; segue as regras de busca
-          e visualização deste contrato;
+        - `general` — arquivo da biblioteca de arquivos da rede (SPEC-001). Segue as
+          regras de busca e visualização deste contrato. Exige `name`;
         - `profilePhoto` — foto de perfil do usuário (FEAT-USER-013 e FEAT-USER-014),
           referenciada por `photoFileId` no contrato de Usuários. Passa pela mesma
-          verificação do ADR-023, mas nunca aparece em `searchFiles` nem em pastas.
-
-        Decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041, subtask 041.4).
+          verificação do ADR-023, mas nunca aparece em `searchFiles` nem em pastas
+          (decisão de Eduardo Kipper de 2026-10-06, TASK-DOC-041, subtask 041.4);
+        - `propertyPhoto` — foto da propriedade, referenciada por `photoFileId` no
+          contrato de Estrutura Organizacional. Até a SPEC-001, a foto da propriedade
+          era enviada como `general`. Fica fora da busca e das pastas e segue a
+          autorização de Estrutura Organizacional (ADR-054, item 6, e revisão de
+          2026-12-09 do ADR-015);
+        - `chatAttachment` — anexo de mensagem do Chat (SPEC-029), criado com
+          `files.chatAttachments.create`. Fica fora da busca e das pastas e segue a
+          autorização do Chat, que lê o anexo por `issueFileReadUrl` (ADR-054, itens 4
+          e 6).
 
     CreateFileInput:
       type: object
@@ -749,17 +1217,21 @@ components:
         Detalhes informados no envio (FEAT-ARQ-001). O responsável pelo envio e a data
         de envio são registrados pelo servidor e não fazem parte do corpo.
 
-        PENDENTE: definir quais detalhes são obrigatórios no envio e os tipos aceitos
-        além de fotos (item `INV-001` do inventário da TASK-DOC-027). Categoria, vínculo
-        e permissão de visualização, previstos no Mapa do Módulo (em revisão), dependem
-        de decisões abertas no Overview de Arquivos e não fazem parte deste corpo.
+        O nome é o único detalhe do envio da biblioteca (SPEC-001, FR-006). Categoria,
+        vínculo e permissão de visualização não fazem parte deste corpo: o acesso ao
+        arquivo vem da pasta (SPEC-002).
       properties:
         name:
           type: string
           minLength: 1
+          maxLength: 255
           description: |
-            Nome do arquivo, usado na exibição e na busca por texto.
-            PENDENTE: obrigatoriedade (`INV-001`).
+            Nome do arquivo, usado na exibição e na busca por texto. Obrigatório com
+            `purpose: general` e opcional nas demais finalidades, sem mudar o esquema
+            (decisão técnica do Tech Lead de 2026-12-09, SPEC-001). O servidor retira os
+            espaços das pontas; o nome que fica vazio, passa de 255 caracteres ou tem
+            caractere de controle é recusado com `VALIDATION_ERROR` e
+            `details.field: name` (SPEC-001, FR-006, e ADR-011).
         contentType:
           $ref: '#/components/schemas/FileContentType'
         purpose:
@@ -768,10 +1240,12 @@ components:
           type: integer
           format: int64
           minimum: 1
-          maximum: 10485760
+          maximum: 26214400
           description: |
-            Tamanho do arquivo em bytes. Máximo de 10 MB (ADR-015), equivalentes a
-            10.485.760 bytes por decisão de Eduardo Kipper em 2026-10-06.
+            Tamanho do arquivo em bytes. Até 10 MB (10.485.760 bytes) para imagem
+            (ADR-015, decisão de Eduardo Kipper de 2026-10-06) e até 25 MB (26.214.400
+            bytes) para documento e áudio (ADR-053). O limite do tipo é conferido além
+            do máximo do esquema.
 
     FileUpload:
       type: object
@@ -789,13 +1263,17 @@ components:
           format: uri
           description: |
             URL assinada de escrita, para o envio do binário diretamente ao
-            armazenamento (ADR-003 e ADR-015).
+            armazenamento (ADR-003 e ADR-015). O cliente envia o binário por `PUT`, sem
+            o access token, com o cabeçalho `Content-Type` igual ao `contentType`
+            declarado e o corpo com exatamente `sizeBytes` bytes: a assinatura fixa os
+            dois, e o armazenamento recusa um envio diferente (SPEC-001).
         uploadUrlExpiresAt:
           type: string
           format: date-time
           description: |
-            Fim da validade da URL de escrita, em ISO 8601 UTC.
-            PENDENTE: definir a validade; o ADR-003 exige apenas validade curta.
+            Fim da validade da URL de escrita, em ISO 8601 UTC: 10 minutos depois da
+            emissão (decisão técnica do Tech Lead de 2026-12-09, SPEC-001). Vencida a
+            URL antes do envio, o cliente pede outra por `renewFileUploadUrl`.
 
     File:
       type: object
@@ -823,6 +1301,14 @@ components:
           type: string
           description: Identificador do usuário autenticado que criou o registro.
           example: user-10
+        uploadedByName:
+          type: string
+          description: |
+            Nome de quem enviou, resolvido a cada resposta por `lookupUsersByIds`, do
+            Serviço de Usuários, e não guardado aqui (ADR-001; DOC-076 q5). Ausente
+            quando o Serviço de Usuários não responde, quando o usuário não existe mais
+            ou quando ainda não concluiu o autocadastro (SPEC-001).
+          example: Ana Prado
         uploadedAt:
           type: string
           format: date-time
@@ -866,6 +1352,107 @@ components:
           enum: [true]
         data:
           $ref: '#/components/schemas/ReadUrl'
+
+    FileUploadPolicy:
+      type: object
+      required: [purposes]
+      additionalProperties: false
+      description: |
+        Tipos aceitos no envio, por finalidade, no ambiente em que o serviço roda
+        (SPEC-001; ADR-015, ADR-053 e ADR-054). Toda finalidade de `FilePurpose`
+        aparece uma vez.
+      properties:
+        purposes:
+          type: array
+          items:
+            $ref: '#/components/schemas/FilePurposeUploadPolicy'
+
+    FilePurposeUploadPolicy:
+      type: object
+      required: [purpose, types]
+      additionalProperties: false
+      properties:
+        purpose:
+          $ref: '#/components/schemas/FilePurpose'
+        types:
+          type: array
+          description: Tipos aceitos nessa finalidade, no ambiente.
+          items:
+            $ref: '#/components/schemas/FileTypeLimit'
+
+    FileTypeLimit:
+      type: object
+      required: [contentType, maxSizeBytes]
+      additionalProperties: false
+      properties:
+        contentType:
+          $ref: '#/components/schemas/FileContentType'
+        maxSizeBytes:
+          type: integer
+          format: int64
+          description: Tamanho máximo do arquivo desse tipo, em bytes.
+          example: 10485760
+        maxDurationSeconds:
+          type: integer
+          format: int32
+          description: |
+            Duração máxima, em segundos, só nos tipos de áudio: 300 (5 minutos,
+            `DEC-005` q3 e ADR-053). Conferida na quarentena, sobre o arquivo recebido.
+          example: 300
+
+    FileUploader:
+      type: object
+      required: [id]
+      additionalProperties: false
+      description: Opção do filtro "Responsável pelo envio" (`getFileUploaderOptions`).
+      properties:
+        id:
+          type: string
+          description: Identificador do usuário, o valor do filtro `uploadedById` de `searchFiles`.
+          example: user-10
+        name:
+          type: string
+          description: |
+            Nome resolvido por `lookupUsersByIds`, do Serviço de Usuários. Ausente quando
+            ele não responde, quando o usuário não existe mais ou quando ainda não
+            concluiu o autocadastro.
+          example: Ana Prado
+
+    FileReadUrlsInput:
+      type: object
+      required: [fileIds]
+      additionalProperties: false
+      properties:
+        fileIds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: |
+            Identificadores dos arquivos, até 100, contados com os repetidos. O
+            repetido volta uma única vez.
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+
+    FileReadUrlItem:
+      type: object
+      required: [fileId, url, expiresAt]
+      additionalProperties: false
+      properties:
+        fileId:
+          type: string
+          example: file-001
+        url:
+          type: string
+          format: uri
+          description: |
+            URL assinada de leitura do conteúdo servido, válida por 15 minutos (ADR-015).
+            Não deve ser guardada além de `expiresAt`.
+        expiresAt:
+          type: string
+          format: date-time
+          description: Fim da validade da URL, 15 minutos após a emissão, em ISO 8601 UTC.
 
     Pagination:
       type: object
@@ -954,6 +1541,53 @@ components:
               message: Você não tem permissão para esta ação.
               details:
                 requiredPermission: files.files.create
+
+    UploadForbidden:
+      description: |
+        `FORBIDDEN` — o usuário não tem a permissão de `createFile` para a finalidade do
+        arquivo, ou não é quem criou o registro. `details.requiredPermission` informa a
+        permissão da finalidade (ADR-019).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FORBIDDEN
+              message: Você não tem permissão para esta ação.
+              details:
+                requiredPermission: files.files.create
+
+    FileUploadClosed:
+      description: |
+        `FILE_UPLOAD_CLOSED` — o envio deste registro já foi encerrado: a verificação
+        começou, o arquivo foi liberado ou foi removido. Para enviar de novo, o cliente
+        cria outro registro por `createFile` (SPEC-001).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FILE_UPLOAD_CLOSED
+              message: O envio deste arquivo já foi encerrado.
+
+    FileContentNotReceived:
+      description: |
+        `FILE_CONTENT_NOT_RECEIVED` — o conteúdo ainda não chegou ao armazenamento. O
+        cliente envia o binário de novo, pela mesma URL ou por uma nova
+        (`renewFileUploadUrl`), e confirma outra vez (SPEC-001).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FILE_CONTENT_NOT_RECEIVED
+              message: O conteúdo do arquivo ainda não foi recebido.
 
     FileNotFound:
       description: |

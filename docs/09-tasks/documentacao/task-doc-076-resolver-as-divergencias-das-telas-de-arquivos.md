@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-DOC-076
 modulo: arquivos
 area: documentacao
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/documentacao
   - modulo/arquivos
 ---
 
 # TASK-DOC-076 — Resolver as divergências das telas de Arquivos
+
+Substituída pela spec specs/001-envio-e-previa-de-arquivo/ (ADR-039).
 
 ## Objetivo
 
