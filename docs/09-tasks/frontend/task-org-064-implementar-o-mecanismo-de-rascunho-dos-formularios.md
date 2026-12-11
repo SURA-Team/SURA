@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-ORG-064
 modulo:
   - estrutura-organizacional
@@ -10,7 +10,7 @@ area: frontend
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/frontend
   - modulo/estrutura-organizacional
   - modulo/usuarios
@@ -18,6 +18,8 @@ tags:
 ---
 
 # TASK-ORG-064 — Implementar o mecanismo de rascunho dos formulários
+
+Substituída pela spec specs/014-rascunho-de-formularios/ (ADR-039).
 
 ## Objetivo
 
