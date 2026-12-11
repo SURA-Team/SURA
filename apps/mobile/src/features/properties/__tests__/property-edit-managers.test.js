@@ -117,7 +117,7 @@ async function press(action) {
 
 async function openContactSection() {
   const select = renderer.root.find(
-    (node) => node.props.label === "Seção da edição" && typeof node.props.onChange === "function",
+    (node) => node.props.label === "O que editar" && typeof node.props.onChange === "function",
   );
   await act(async () => {
     select.props.onChange("contact");
@@ -167,7 +167,7 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
       { id: "manager-eduarda-nogueira", primary: true },
     ]);
     expect(update.mock.calls[0][1]).not.toHaveProperty("managerId");
-    expect(texts()).toContain("Alterações salvas");
+    expect(texts()).toContain("Alterações salvas. O histórico da propriedade foi atualizado.");
 
     const { property } = await propertiesService.getProperty(MOCK_MANAGER_CASES.P2);
     expect(property.managers.map(({ name, primary }) => [name, primary])).toEqual([
@@ -186,7 +186,7 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
     });
     await press(button("Salvar alterações").props);
 
-    expect(texts()).toContain("Alterações salvas");
+    expect(texts()).toContain("Alterações salvas. O histórico da propriedade foi atualizado.");
     act(() => renderer.unmount());
 
     await render(PropertyDetailsScreen, { id: MOCK_MANAGER_CASES.P1 });
@@ -304,7 +304,7 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
     await confirmPrimaryChange();
     await press(button("Salvar alterações").props);
 
-    expect(openDialogTitles()).toEqual(["Edição em conflito"]);
+    expect(openDialogTitles()).toEqual(["Outra pessoa salvou antes de você"]);
     const { property } = await propertiesService.getProperty(MOCK_MANAGER_CASES.P2);
     expect(property.managers[0].name).toBe("Carla Meneses");
   });

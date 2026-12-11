@@ -1,5 +1,5 @@
 // "Sem permissão para esta ação" nas rotas de cadastro e edição (seção 4.2 da
-// especificação de UX/UI; PROP 07.1 e 07.2; TASK-ORG-012). Na web, abrir a URL
+// especificação de UX/UI; PROP 05.42; TASK-ORG-012). Na web, abrir a URL
 // direto reinicia o app e pede login, então o perfil sem a permissão não chega
 // a essas rotas pela interface; o teste as abre com o mock de permissões.
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
@@ -48,24 +48,24 @@ function textsOf(renderer) {
 }
 
 describe("rotas de propriedade para o perfil manager", () => {
-  it("o cadastro mostra \"Sem permissão para esta ação\" (PROP 07.1)", async () => {
+  it("o cadastro mostra \"Sem permissão para esta ação\" (PROP 05.42)", async () => {
     const renderer = await renderScreen(NewPropertyScreen);
     const texts = textsOf(renderer);
 
     expect(texts).toContain("Sem permissão para esta ação");
     expect(texts).toContain(
-      "Seu perfil não permite cadastrar propriedades. Fale com o administrador do SURA.",
+      "Você não tem permissão para cadastrar propriedades. Fale com o administrador do SURA.",
     );
     act(() => renderer.unmount());
   });
 
-  it("a edição mostra \"Sem permissão para esta ação\" (PROP 07.2)", async () => {
+  it("a edição mostra \"Sem permissão para esta ação\" (PROP 05.42)", async () => {
     const renderer = await renderScreen(EditPropertyScreen);
     const texts = textsOf(renderer);
 
     expect(texts).toContain("Sem permissão para esta ação");
     expect(texts).toContain(
-      "Seu perfil não permite editar propriedades. Fale com o administrador do SURA.",
+      "Você não tem permissão para editar propriedades. Fale com o administrador do SURA.",
     );
     act(() => renderer.unmount());
   });

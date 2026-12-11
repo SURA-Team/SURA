@@ -43,6 +43,7 @@ from org_api.infrastructure.clients.users_api_user_lookup import (
     UsersApiUserLookup,
     UsersApiUserLookupClient,
 )
+from org_api.infrastructure.clients.viacep_address_provider import ViaCepAddressProvider
 
 __all__ = [
     "AuthApiPermissionResolver",
@@ -66,4 +67,5 @@ __all__ = [
     "UsersApiSectorLinkCounter",
     "UsersApiUserLookup",
     "UsersApiUserLookupClient",
+    "ViaCepAddressProvider",
 ]

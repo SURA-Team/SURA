@@ -8,7 +8,8 @@ import { listPropertyManagers, PROPERTY_STATUS } from "@/services/properties/pro
 
 /**
  * Contato e responsáveis (PROP 13.01 a 13.06 no cadastro e PROP 13.11 na
- * edição, página SPEC 013 do Figma).
+ * edição, página SPEC 013 do Figma). Observações fica só na edição (PROP
+ * 05.32) até a UX/UI dizer onde ele fica no cadastro (SPEC-005, FR-026).
  *
  * Os responsáveis são uma lista de 1 a 5, com um principal (SPEC-013,
  * `PropertyManagersField`). Os candidatos vêm do servidor
@@ -31,9 +32,6 @@ export default function PropertyContactStep({
   const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
   const managers = values.managers ?? [];
   const isInactive = values.status === PROPERTY_STATUS.INACTIVE;
-  // No cadastro, os opcionais vêm indicados no rótulo (PROP 02.9,
-  // TASK-ORG-030; RN-ORG-198, em revisão). A edição fica como está.
-  const optional = (label) => (isEditing ? label : `${label} (opcional)`);
   // Na edição, os candidatos são os desta propriedade; no cadastro, sem
   // `propertyId`, só quem tem a permissão sem escopo (SPEC-020, D7).
   const searchManagers = useCallback(
@@ -84,7 +82,8 @@ export default function PropertyContactStep({
         appearance={appearance}
         error={errors.phone}
         keyboardType="phone-pad"
-        label={optional("Telefone de contato")}
+        label="Telefone de contato"
+        optional
         onChangeText={(value) => onChange("phone", maskPhone(value))}
         placeholder="Ex.: (41) 99999-0000"
         value={values.phone}
@@ -95,21 +94,25 @@ export default function PropertyContactStep({
         autoCapitalize="none"
         error={errors.email}
         keyboardType="email-address"
-        label={optional("E-mail")}
+        label="E-mail"
+        optional
         onChangeText={(value) => onChange("email", value)}
         placeholder="Ex.: unidade@redeandrade.com.br"
         value={values.email}
       />
 
-      <TextField
-        appearance={appearance}
-        error={errors.notes}
-        label={optional("Observações")}
-        multiline
-        onChangeText={(value) => onChange("notes", value)}
-        placeholder="Informações adicionais sobre a propriedade..."
-        value={values.notes}
-      />
+      {isEditing ? (
+        <TextField
+          appearance={appearance}
+          error={errors.notes}
+          label="Observações"
+          multiline
+          onChangeText={(value) => onChange("notes", value)}
+          optional
+          placeholder="Informações adicionais sobre a propriedade..."
+          value={values.notes}
+        />
+      ) : null}
     </FormSection>
   );
 }

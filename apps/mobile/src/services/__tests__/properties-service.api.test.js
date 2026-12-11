@@ -89,6 +89,23 @@ describe("properties-service.api", () => {
     });
   });
 
+  it("consulta o endereço do CEP no Serviço de Estrutura Organizacional (SPEC-005, D6)", async () => {
+    const address = {
+      postalCode: "80010000",
+      street: "Rua XV de Novembro",
+      district: "Centro",
+      city: "Curitiba",
+      stateCode: "PR",
+    };
+    apiRequest.mockResolvedValue(address);
+
+    await expect(api.lookupPropertyAddress("80010-000")).resolves.toEqual(address);
+    expect(apiRequest).toHaveBeenCalledWith(
+      "/properties/address-lookup?postalCode=80010-000",
+      { authenticated: true },
+    );
+  });
+
   it("inativa com POST sem corpo e `If-Match`", async () => {
     apiRequest.mockResolvedValue({ data: { id: "p1" }, etag: '"v3"' });
 

@@ -1,8 +1,10 @@
 const {
   EMPTY_PROPERTY_FILTERS,
-  PROPERTY_SELECT_FILTER_FIELDS,
   PROPERTY_STATUS_CHIP_OPTIONS,
+  REGION_OPTIONS_STATE,
   buildFilterChips,
+  buildPropertySelectFilterFields,
+  buildRegionField,
   countActiveFilters,
   findPageOutOfRange,
   formatClearFiltersLabel,
@@ -11,12 +13,16 @@ const {
   statusChipKey,
   statusFromChipKey,
 } = require("../property-list-filters");
-const { describeInactivationBlock } = require("../property-presentation");
 
 describe("filtros da lista de propriedades", () => {
   it("monta os chips dos filtros aplicados como no PROP 01.8", () => {
+    const regionField = buildRegionField({
+      state: REGION_OPTIONS_STATE.READY,
+      regions: [{ label: "Sul", value: "south" }],
+    });
+
     expect(
-      buildFilterChips({ type: "hotel", region: "south", status: "" }),
+      buildFilterChips({ type: "hotel", region: "south", status: "" }, regionField),
     ).toEqual([
       { key: "type", label: "Tipo: Hotel" },
       { key: "region", label: "Região: Sul" },
@@ -41,7 +47,9 @@ describe("painel de filtros de propriedades (PROP 01.1, TASK-ORG-029)", () => {
       "Ativas",
       "Inativas",
     ]);
-    expect(PROPERTY_SELECT_FILTER_FIELDS.map((field) => field.key)).toEqual(["type", "region"]);
+    expect(
+      buildPropertySelectFilterFields(buildRegionField({})).map((field) => field.key),
+    ).toEqual(["type", "region"]);
   });
 
   it("\"Ativas\" não envia `status`; \"Inativas\" envia `inactive`", () => {
@@ -83,22 +91,6 @@ describe("página fora do intervalo", () => {
   });
 });
 
-describe("bloqueio da inativação (PROP 03.2)", () => {
-  it("soma usuários e convites pendentes", () => {
-    expect(
-      describeInactivationBlock({ linkedUsersCount: 10, pendingInvitationsCount: 2 }),
-    ).toBe(
-      "Esta propriedade ainda tem 12 usuários ativos ou convites pendentes. Inative ou transfira esses vínculos antes de inativá-la.",
-    );
-  });
-
-  it("usa o singular do Conteúdo e Mensagens", () => {
-    expect(describeInactivationBlock({ linkedUsersCount: 0, pendingInvitationsCount: 1 })).toMatch(
-      /^Esta propriedade ainda tem 1 usuário ativo ou convite pendente\./,
-    );
-  });
-});
-
 // TASK-ORG-027: o contrato aceita uma situação por vez, então não há "Todas".
 describe("filtro de situação das listas de Estrutura Organizacional", () => {
   const { PROPERTY_FILTER_FIELDS } = require("../property-list-filters");
@@ -115,5 +107,62 @@ describe("filtro de situação das listas de Estrutura Organizacional", () => {
       { label: "Ativas", value: "" },
       { label: "Inativas", value: "inactive" },
     ]);
+  });
+});
+
+// SPEC-005, história 5 (FR-025 e SC-007; D8).
+describe("filtro de Região pelas opções do servidor", () => {
+  const REGIONS = [
+    { label: "Norte", value: "north" },
+    { label: "Nordeste", value: "northeast" },
+    { label: "Centro-Oeste", value: "center_west" },
+    { label: "Sudeste", value: "southeast" },
+    { label: "Sul", value: "south" },
+  ];
+
+  it("monta as opções a partir de `regions`, com \"Todas as regiões\" primeiro (cenário 1)", () => {
+    const field = buildRegionField({ state: REGION_OPTIONS_STATE.READY, regions: REGIONS });
+
+    expect(field).toMatchObject({ key: "region", label: "Região", placeholder: "Todas as regiões" });
+    expect(field.options).toEqual([{ label: "Todas as regiões", value: "" }, ...REGIONS]);
+  });
+
+  it("\"Todas as regiões\" não envia `region`", () => {
+    expect(EMPTY_PROPERTY_FILTERS.region).toBe("");
+    expect(countActiveFilters({ ...EMPTY_PROPERTY_FILTERS, region: "" })).toBe(0);
+  });
+
+  it("um rótulo novo informado pelo servidor aparece sem mudar o código (cenário 3)", () => {
+    const field = buildRegionField({
+      state: REGION_OPTIONS_STATE.READY,
+      regions: [{ label: "Região Centro-Oeste", value: "center_west" }],
+    });
+
+    expect(field.options[1]).toEqual({ label: "Região Centro-Oeste", value: "center_west" });
+    expect(buildFilterChips({ region: "center_west" }, field)).toEqual([
+      { key: "region", label: "Região: Região Centro-Oeste" },
+    ]);
+  });
+
+  it("carregando ou com erro, o campo só oferece \"Todas as regiões\" (PROP 05.49 a 05.51)", () => {
+    const loading = buildRegionField({ state: REGION_OPTIONS_STATE.LOADING });
+    const failed = buildRegionField({ state: REGION_OPTIONS_STATE.ERROR });
+
+    expect(loading.options).toEqual([{ label: "Todas as regiões", value: "" }]);
+    expect(loading.placeholder).toBe("Carregando as opções…");
+    expect(loading.hint).toBeUndefined();
+    expect(failed.options).toEqual([{ label: "Todas as regiões", value: "" }]);
+    expect(failed.placeholder).toBe("Indisponível");
+    expect(failed.hint).toBe(
+      "Não foi possível carregar as regiões. Os outros filtros e a lista continuam funcionando.",
+    );
+    expect(buildRegionField({ state: REGION_OPTIONS_STATE.READY }).hint).toBe(
+      "A região vem do estado da propriedade.",
+    );
+  });
+
+  it("não guarda lista própria de regiões", () => {
+    expect(JSON.stringify(buildRegionField({}))).not.toContain("midwest");
+    expect(JSON.stringify(buildRegionField({}))).not.toContain("north");
   });
 });

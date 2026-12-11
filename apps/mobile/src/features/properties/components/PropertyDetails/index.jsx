@@ -1,10 +1,9 @@
 import { Image } from "expo-image";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
 import Chip from "@/components/ui/Chip";
-import LabeledValue from "@/components/ui/LabeledValue";
+import Icon from "@/components/ui/Icon";
 import StatusBadge from "@/components/ui/StatusBadge";
 import PropertyManagersList from "@/features/properties/components/PropertyManagersList";
 import {
@@ -12,7 +11,7 @@ import {
   getPropertyImageSource,
 } from "@/features/properties/property-images";
 import {
-  formatDate,
+  COLLABORATORS_UNAVAILABLE,
   formatDocument,
   formatPhone,
   MANAGER_NAME_MISSING_NOTICE,
@@ -22,68 +21,93 @@ import {
 import { PROPERTY_STATUS } from "@/services/properties/properties-service";
 import { colors, fontVariants, typography } from "@/theme";
 
-// Quantos setores e entradas do histórico aparecem antes de expandir.
-const VISIBLE_SECTORS = 3;
-const VISIBLE_HISTORY = 3;
+// Explicação do bloco "Inativar propriedade" (PROP 05.12).
+const INACTIVATE_BLOCK_DESCRIPTION =
+  "Ela sai das listas e não recebe novas pessoas nem setores. O histórico fica guardado e dá para reativar depois.";
+
+/** Abre a ligação ou o e-mail; se o aparelho não puder, o texto segue visível (D11). */
+function openContact(url) {
+  Linking.openURL(url).catch(() => {});
+}
+
+// Quantos setores aparecem antes de expandir (PROP 05.12: cinco e "+N").
+const VISIBLE_SECTORS = 5;
 
 function SummaryTile({ label, value }) {
   return (
     <View style={styles.tile}>
       <Text style={styles.tileValue}>{value}</Text>
-      <Text style={styles.tileLabel}>{label}</Text>
+      <Text numberOfLines={1} style={styles.tileLabel}>
+        {label}
+      </Text>
     </View>
   );
 }
 
 /**
- * Responsáveis da propriedade nas "Informações cadastrais" (SPEC-013, FR-005;
- * PROP 13.07): todos, com o principal primeiro e o selo "Principal". Sem o nome
- * de alguém (Serviço de Usuários fora do ar), a linha mostra "Responsável" e o
- * aviso abaixo da lista, sem impedir a tela (PROP 13.09). A propriedade inativa
- * não tem responsáveis (RN-ORG-40).
+ * Responsáveis da propriedade no grupo "Contato" de "Dados da propriedade"
+ * (SPEC-013, FR-005; PROP 13.07): todos, com o principal primeiro e o selo
+ * "Principal", abaixo do rótulo. Sem o nome de alguém (Serviço de Usuários fora
+ * do ar), a linha mostra "Responsável" e o aviso abaixo da lista, sem impedir a
+ * tela (PROP 13.09). A propriedade inativa não tem responsáveis (RN-ORG-40) e
+ * mostra a linha com "Não informado".
  */
-function PropertyManagersValue({ managers }) {
+function PropertyManagersRow({ managers }) {
   const list = managers ?? [];
   const missingName = list.some((manager) => !manager.name);
 
-  return (
-    <LabeledValue label="Responsáveis" value="">
-      {list.length > 0 ? (
-        <View style={styles.managers}>
-          <PropertyManagersList managers={list} />
-          {missingName ? (
-            <Text style={styles.managersWarning}>{MANAGER_NAME_MISSING_NOTICE}</Text>
-          ) : null}
-        </View>
-      ) : null}
-    </LabeledValue>
-  );
-}
+  if (list.length === 0) return <DetailRow label="Responsáveis" value="" />;
 
-function HistoryItem({ entry, isLast }) {
   return (
-    <View style={styles.historyItem}>
-      <View style={styles.timeline}>
-        <View style={styles.timelineDot} />
-        {!isLast ? <View style={styles.timelineLine} /> : null}
-      </View>
-      <View style={styles.historyTexts}>
-        <Text style={styles.historyDate}>{formatDate(entry.occurredAt)}</Text>
-        <Text style={styles.historyDescription}>{entry.description}</Text>
-      </View>
+    <View style={styles.managers}>
+      <Text style={styles.rowLabel}>Responsáveis</Text>
+      <PropertyManagersList managers={list} />
+      {missingName ? (
+        <Text style={styles.managersWarning}>{MANAGER_NAME_MISSING_NOTICE}</Text>
+      ) : null}
     </View>
   );
 }
 
 /**
- * Detalhe da propriedade (PROP 03; seção 5.3 da especificação de UX/UI).
+ * Linha de "Dados da propriedade" (PROP 05.12): rótulo à esquerda e valor à
+ * direita. Telefone e e-mail viram link, na cor da marca.
+ */
+function DetailRow({ label, value, onPress, accessibilityLabel }) {
+  const isLink = Boolean(value && onPress);
+
+  return (
+    <View style={styles.row}>
+      <Text style={styles.rowLabel}>{label}</Text>
+      {isLink ? (
+        <Pressable
+          accessibilityLabel={accessibilityLabel}
+          accessibilityRole="link"
+          hitSlop={8}
+          onPress={onPress}
+          style={styles.rowValueBox}
+        >
+          <Text style={[styles.rowValue, styles.rowLink]}>{value}</Text>
+        </Pressable>
+      ) : (
+        <Text selectable style={[styles.rowValue, styles.rowValueBox]}>
+          {value || "Não informado"}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+/**
+ * Detalhe da propriedade (PROP 05.12, 05.15, 05.16 e 05.19; SPEC-005, FR-016).
  *
- * O código interno (`code`) nunca aparece (RN-ORG-02). Sem foto, o resumo
- * aparece sem ela e sem erro; sem `collaboratorsCount` (Serviço de Usuários
- * fora), a contagem de colaboradores é omitida.
+ * O código interno (`code`) nunca aparece (RN-ORG-02). Sem foto, a faixa do
+ * topo mostra o prédio, sem erro (PROP 05.15); sem `collaboratorsCount` (Serviço de
+ * Usuários fora), a contagem aparece como "—", com o aviso do PROP 05.16. O
+ * "Editar propriedade" fica na barra fixa da tela, fora deste componente.
  *
- * @param {boolean} [canManage] mostra "Editar" e "Inativar", ou "Reativar" na
- *   propriedade inativa (seção 5.8 da especificação de UX/UI).
+ * @param {boolean} [canManage] mostra o bloco "Inativar propriedade", ou
+ *   "Reativar" na propriedade inativa (seção 5.8 da especificação de UX/UI).
  * @param {(sector: { id: string, name: string }) => void} [onOpenSector] abre o
  *   setor na propriedade (PROP 05).
  *
@@ -93,38 +117,65 @@ function HistoryItem({ entry, isLast }) {
 export default function PropertyDetails({
   property,
   canManage,
-  onEdit,
   onInactivate,
   onActivate,
   onOpenSector,
 }) {
   const [showAllSectors, setShowAllSectors] = useState(false);
-  const [showAllHistory, setShowAllHistory] = useState(false);
   const status = getPropertyStatusPresentation(property.status);
   const typeLabel = getPropertyTypeLabel(property.type);
   const location = [property.city, property.state].filter(Boolean).join(", ");
   const photoSource = getPropertyImageSource(property);
   const sectors = property.sectors ?? [];
-  const history = property.history ?? [];
   const visibleSectors = showAllSectors ? sectors : sectors.slice(0, VISIBLE_SECTORS);
   const hiddenSectors = sectors.length - visibleSectors.length;
-  const visibleHistory = showAllHistory ? history : history.slice(0, VISIBLE_HISTORY);
   const isInactive = property.status === PROPERTY_STATUS.INACTIVE;
 
-  const detailsBeforeManagers = [
-    ["CNPJ", formatDocument(property.document)],
-    ["Tipo de propriedade", typeLabel],
-    ["Endereço completo", property.addressLine],
-    ["Cidade e estado", location],
-  ];
-  const detailsAfterManagers = [
-    ["Telefone de contato", property.phone ? formatPhone(property.phone) : ""],
-    ["E-mail", property.email],
+  const phone = property.phone ? formatPhone(property.phone) : "";
+  const hasCollaboratorsCount = typeof property.collaboratorsCount === "number";
+  // "Dados da propriedade" agrupados como no PROP 05.12 (SPEC-005, história 3,
+  // cenário 1). Telefone e e-mail abrem a ligação e o e-mail (FR-017, D11).
+  const detailGroups = [
+    [
+      "Identificação",
+      [
+        { label: "CNPJ", value: formatDocument(property.document) },
+        { label: "Tipo de propriedade", value: typeLabel },
+      ],
+    ],
+    [
+      "Localização",
+      [
+        { label: "Endereço", value: property.addressLine },
+        { label: "Cidade e estado", value: location },
+      ],
+    ],
+    [
+      "Contato",
+      [
+        // A lista de responsáveis da SPEC-013 no lugar da linha "Responsável".
+        { label: "Responsáveis", isManagers: true, managers: property.managers },
+        {
+          label: "Telefone",
+          value: phone,
+          onPress: () => openContact(`tel:${String(property.phone).replace(/\D/g, "")}`),
+          accessibilityLabel: `Ligar para ${phone}`,
+        },
+        {
+          label: "E-mail",
+          value: property.email,
+          onPress: () => openContact(`mailto:${property.email}`),
+          accessibilityLabel: `Enviar e-mail para ${property.email}`,
+        },
+      ],
+    ],
   ];
 
   return (
     <View style={styles.container}>
-      <Card elevated>
+      <View style={[styles.card, styles.headerCard]}>
+        {/* Com foto, a imagem ocupa a faixa do topo (PROP 05.12); sem foto, a
+            faixa cinza com o prédio, sem erro (PROP 05.15). */}
         {photoSource ? (
           <Image
             accessibilityLabel={property.photoDescription || `Foto de ${property.name}`}
@@ -135,81 +186,104 @@ export default function PropertyDetails({
             style={styles.photo}
             transition={180}
           />
-        ) : null}
-        <View style={styles.summary}>
+        ) : (
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={[styles.photo, styles.photoPlaceholder]}
+          >
+            <Icon color={colors.palette.grey[400]} name="building" size={32} />
+          </View>
+        )}
+        <View style={styles.identification}>
           <View style={styles.nameRow}>
-            <Text accessibilityRole="header" style={styles.name}>
+            <Text
+              accessibilityRole="header"
+              ellipsizeMode="tail"
+              numberOfLines={1}
+              style={styles.name}
+            >
               {property.name}
             </Text>
-            <StatusBadge background={status.background} color={status.color} label={status.label} />
+            <StatusBadge
+              background={status.background}
+              color={status.color}
+              label={status.label}
+              style={styles.badge}
+              textStyle={styles.badgeText}
+            />
           </View>
-          <View style={styles.metaBlock}>
-            <Text style={styles.meta}>
-              <Text style={styles.metaType}>{typeLabel}</Text>
-              {location ? `  •  ${location}` : ""}
-            </Text>
-            <Text style={styles.document}>CNPJ: {formatDocument(property.document)}</Text>
-          </View>
-          {canManage ? (
-            <View style={styles.actions}>
-              {!isInactive ? (
-                <Button
-                  accessibilityHint="Pede confirmação antes de inativar"
-                  buttonStyle={BUTTON_STYLES.OUTLINE}
-                  iconColor={colors.palette.red[700]}
-                  iconLeft="minus-circle"
-                  iconSize={16}
-                  label="Inativar"
-                  onPress={onInactivate}
-                  size={BUTTON_SIZES.MEDIUM}
-                  style={[styles.actionButton, styles.inactivateButton]}
-                  textStyle={[styles.actionText, styles.inactivateText]}
-                />
-              ) : (
-                <Button
-                  accessibilityHint="Pede o responsável e a confirmação antes de reativar"
-                  buttonStyle={BUTTON_STYLES.OUTLINE}
-                  iconLeft="check-circle"
-                  iconSize={16}
-                  label="Reativar"
-                  onPress={onActivate}
-                  size={BUTTON_SIZES.MEDIUM}
-                  style={styles.actionButton}
-                  textStyle={styles.actionText}
-                />
-              )}
-              <Button
-                iconLeft="edit"
-                iconSize={16}
-                label="Editar"
-                onPress={onEdit}
-                size={BUTTON_SIZES.MEDIUM}
-                style={styles.actionButton}
-                textStyle={styles.actionText}
-              />
-            </View>
+          {/* O CNPJ fica só em Identificação. */}
+          <Text style={styles.meta}>
+            {[typeLabel, location].filter(Boolean).join(" • ")}
+          </Text>
+          {canManage && isInactive ? (
+            <Button
+              accessibilityHint="Pede o responsável e a confirmação antes de reativar"
+              buttonStyle={BUTTON_STYLES.OUTLINE}
+              label="Reativar"
+              onPress={onActivate}
+              size={BUTTON_SIZES.LARGE}
+              style={styles.reactivateButton}
+              textStyle={styles.buttonText}
+            />
           ) : null}
         </View>
-      </Card>
+      </View>
 
-      <Card description="Dados cadastrais e principais contatos." elevated title="Informações cadastrais">
-        <View style={styles.divider} />
-        <View style={styles.details}>
-          {detailsBeforeManagers.map(([label, value]) => (
-            <LabeledValue key={label} label={label} value={value} />
-          ))}
-          <PropertyManagersValue managers={property.managers} />
-          {detailsAfterManagers.map(([label, value]) => (
-            <LabeledValue key={label} label={label} value={value} />
-          ))}
+      <View>
+        <View style={styles.card}>
+          <Text accessibilityRole="header" style={styles.cardTitle}>
+            Resumo
+          </Text>
+          <View style={styles.tiles}>
+            <SummaryTile
+              label="Colaboradores"
+              value={hasCollaboratorsCount ? property.collaboratorsCount : "—"}
+            />
+            <SummaryTile label="Cargos" value={property.jobTitlesCount ?? 0} />
+            <SummaryTile label="Setores" value={sectors.length} />
+          </View>
         </View>
-      </Card>
+        {/* PROP 05.16: o aviso fica logo abaixo do card do resumo. */}
+        {hasCollaboratorsCount ? null : (
+          <Text style={styles.unavailableText}>{COLLABORATORS_UNAVAILABLE}</Text>
+        )}
+      </View>
 
-      <Card
-        description={`${sectors.length} ${sectors.length === 1 ? "setor associado" : "setores associados"} a esta propriedade`}
-        style={styles.compactCard}
-        title="Setores vinculados"
-      >
+      <View style={styles.card}>
+        <Text accessibilityRole="header" style={styles.cardTitle}>
+          Dados da propriedade
+        </Text>
+        {/* Grupos separados por um traço, rótulo à esquerda e valor à direita
+            (PROP 05.12). */}
+        {detailGroups.map(([group, items], index) => (
+          <View key={group} style={styles.detailGroup}>
+            {index > 0 ? <View style={styles.divider} /> : null}
+            <Text accessibilityRole="header" style={styles.groupTitle}>
+              {group}
+            </Text>
+            {items.map((item) =>
+              item.isManagers ? (
+                <PropertyManagersRow key={item.label} managers={item.managers} />
+              ) : (
+                <DetailRow
+                  accessibilityLabel={item.accessibilityLabel}
+                  key={item.label}
+                  label={item.label}
+                  onPress={item.onPress}
+                  value={item.value}
+                />
+              ),
+            )}
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.card}>
+        <Text accessibilityRole="header" style={styles.cardTitle}>
+          Setores vinculados
+        </Text>
         {sectors.length > 0 ? (
           <View style={styles.chips}>
             {visibleSectors.map((sector) => (
@@ -217,70 +291,77 @@ export default function PropertyDetails({
                 key={sector.id}
                 label={sector.name}
                 onPress={onOpenSector ? () => onOpenSector(sector) : undefined}
+                style={styles.chip}
+                textStyle={styles.chipText}
               />
             ))}
             {hiddenSectors > 0 ? (
               <Chip
                 label={`+${hiddenSectors} ${hiddenSectors === 1 ? "setor" : "setores"}`}
                 onPress={() => setShowAllSectors(true)}
+                style={[styles.chip, styles.moreChip]}
+                textStyle={styles.moreChipText}
               />
             ) : null}
           </View>
         ) : (
           <Text style={styles.emptyText}>Nenhum setor vinculado.</Text>
         )}
-      </Card>
+      </View>
 
-      <Card title="Resumo organizacional">
-        <View style={styles.tiles}>
-          {typeof property.collaboratorsCount === "number" ? (
-            <SummaryTile label="Colaboradores" value={property.collaboratorsCount} />
-          ) : null}
-          <SummaryTile label="Cargos" value={property.jobTitlesCount ?? 0} />
-          <SummaryTile label="Setores" value={sectors.length} />
-          <SummaryTile label="Situação" value={status.label} />
+      {/* Bloco "Inativar propriedade" no fim do detalhe (FR-016; história 3,
+          cenário 4; PROP 05.12). */}
+      {canManage && !isInactive ? (
+        <View style={[styles.card, styles.inactivateCard]}>
+          <Text accessibilityRole="header" style={styles.cardTitle}>
+            Inativar propriedade
+          </Text>
+          <Text style={styles.inactivateDescription}>{INACTIVATE_BLOCK_DESCRIPTION}</Text>
+          <Button
+            accessibilityHint="Pede confirmação antes de inativar"
+            buttonStyle={BUTTON_STYLES.OUTLINE}
+            label="Inativar"
+            onPress={onInactivate}
+            size={BUTTON_SIZES.LARGE}
+            style={styles.inactivateButton}
+            textStyle={[styles.buttonText, styles.inactivateText]}
+          />
         </View>
-      </Card>
-
-      {/* Histórico: fora do recorte do MVP na especificação; o frame o desenha
-          e o contrato traz `history`, então a tela só o exibe. */}
-      <Card
-        headerRight={
-          history.length > VISIBLE_HISTORY && !showAllHistory ? (
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setShowAllHistory(true)}>
-              <Text style={styles.link}>Ver mais</Text>
-            </Pressable>
-          ) : null
-        }
-        title="Histórico recente"
-      >
-        {visibleHistory.length > 0 ? (
-          <View style={styles.history}>
-            {visibleHistory.map((entry, index) => (
-              <HistoryItem
-                entry={entry}
-                isLast={index === visibleHistory.length - 1}
-                key={`${entry.occurredAt}-${entry.description}`}
-              />
-            ))}
-          </View>
-        ) : (
-          <Text style={styles.emptyText}>Nenhuma alteração registrada.</Text>
-        )}
-      </Card>
+      ) : null}
     </View>
   );
 }
 
+// Medidas do PROP 05.12 (cards brancos com borda cinza e radius 16).
 const styles = StyleSheet.create({
   container: { gap: 16 },
+  card: {
+    padding: 16,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 16,
+    backgroundColor: colors.surface.default,
+  },
+  headerCard: { gap: 0 },
+  cardTitle: {
+    ...typography.h6,
+    ...fontVariants.inter.bold,
+    color: colors.palette.grey[900],
+  },
   photo: {
     width: "100%",
-    height: 166,
-    borderRadius: 10,
+    height: 140,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
     backgroundColor: colors.palette.primary[50],
   },
-  summary: { gap: 12 },
+  photoPlaceholder: {
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.palette.grey[100],
+  },
+  identification: { paddingTop: 16, paddingBottom: 4, gap: 8 },
   nameRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -293,90 +374,118 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.palette.grey[900],
   },
-  metaBlock: { gap: 4 },
+  badge: { minHeight: 0, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
+  badgeText: { ...fontVariants.inter.semiBold, fontSize: 11, lineHeight: 16 },
   meta: {
-    ...typography.p,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.palette.grey[500],
   },
-  metaType: { ...fontVariants.inter.semiBold, color: colors.palette.grey[900] },
-  document: {
-    ...typography.small,
+  buttonText: { ...typography.h6, ...fontVariants.inter.semiBold },
+  reactivateButton: { marginTop: 4, alignSelf: "stretch", borderRadius: 12 },
+  // Três quadros de largura igual, com o número e o rótulo centralizados.
+  tiles: { flexDirection: "row", gap: 8 },
+  tile: {
+    flex: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 2,
+    alignItems: "center",
+    gap: 2,
+    borderRadius: 12,
+    backgroundColor: colors.palette.primary[50],
+  },
+  tileValue: {
+    ...typography.h3,
+    ...fontVariants.inter.bold,
+    color: colors.brand.deep,
+  },
+  tileLabel: {
+    ...fontVariants.inter.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: "center",
+    color: colors.palette.grey[600],
+  },
+  unavailableText: {
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
+    paddingTop: 8,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.palette.grey[500],
   },
-  actions: { paddingTop: 4, flexDirection: "row", gap: 10 },
-  actionButton: { flex: 1, height: 44, borderRadius: 8, paddingHorizontal: 16 },
-  actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
-  inactivateButton: { borderColor: colors.palette.red[700] },
-  inactivateText: { color: colors.palette.red[900] },
-  divider: { height: 1, backgroundColor: colors.palette.grey[200] },
-  details: { gap: 2 },
+  detailGroup: { gap: 8 },
+  divider: { height: 1, marginBottom: 4, backgroundColor: colors.palette.grey[200] },
+  groupTitle: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    textTransform: "uppercase",
+    color: colors.palette.grey[600],
+  },
+  row: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  rowLabel: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.palette.grey[500],
+  },
+  rowValueBox: { flex: 1 },
+  rowValue: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: "right",
+    color: colors.palette.grey[900],
+  },
+  rowLink: { color: colors.brand.primary },
   managers: { gap: 8 },
   managersWarning: {
     ...typography.small,
     ...fontVariants.inter.regular,
     color: colors.status.warningText,
   },
-  compactCard: { gap: 12 },
-  chips: { paddingTop: 4, flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
+  chipText: {
+    ...fontVariants.inter.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.brand.primary,
+  },
+  // "+N setores": branco com borda, e área de toque de 44.
+  moreChip: {
+    minHeight: 44,
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+  },
+  moreChipText: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.brand.primary,
+  },
+  inactivateCard: { gap: 10 },
+  inactivateDescription: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.palette.grey[500],
+  },
+  inactivateButton: {
+    marginTop: 2,
+    alignSelf: "stretch",
+    borderWidth: 1.5,
+    borderRadius: 12,
+    borderColor: colors.palette.red[700],
+    backgroundColor: colors.surface.default,
+  },
+  inactivateText: { color: colors.palette.red[700] },
   emptyText: {
     ...typography.p,
     ...fontVariants.inter.regular,
     color: colors.palette.grey[500],
-  },
-  tiles: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  tile: {
-    flexGrow: 1,
-    flexBasis: "45%",
-    padding: 12,
-    gap: 6,
-    borderWidth: 1,
-    borderColor: colors.palette.primary[100],
-    borderRadius: 12,
-    backgroundColor: colors.palette.primary[50],
-  },
-  tileValue: {
-    ...typography.h4,
-    ...fontVariants.inter.bold,
-    color: colors.palette.grey[900],
-  },
-  tileLabel: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
-  },
-  link: {
-    ...typography.p,
-    ...fontVariants.inter.semiBold,
-    color: colors.brand.primary,
-    textDecorationLine: "underline",
-  },
-  history: { paddingLeft: 4 },
-  historyItem: { flexDirection: "row", gap: 12 },
-  timeline: { width: 16, alignItems: "center" },
-  timelineDot: {
-    width: 8,
-    height: 8,
-    marginTop: 4,
-    borderRadius: 4,
-    backgroundColor: colors.brand.primary,
-  },
-  timelineLine: {
-    width: 2,
-    flex: 1,
-    marginTop: 4,
-    backgroundColor: colors.palette.primary[100],
-  },
-  historyTexts: { flex: 1, gap: 2, paddingBottom: 16 },
-  historyDate: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
-  },
-  historyDescription: {
-    ...typography.p,
-    ...fontVariants.inter.medium,
-    color: colors.palette.grey[900],
   },
 });

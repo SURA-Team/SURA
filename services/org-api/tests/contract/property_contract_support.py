@@ -418,7 +418,6 @@ def property_body(**overrides: Any) -> dict[str, Any]:
         "name": "Rede Andrade Curitiba",
         "document": "46905193000120",
         "type": "hotel",
-        "status": "active",
         "zipCode": "80000100",
         "stateCode": "PR",
         "city": "Curitiba",

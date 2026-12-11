@@ -1,11 +1,6 @@
-import {
-  PROPERTY_STATUS_LABELS,
-  PROPERTY_STATUS_VALUES,
-} from "../../properties/property-status";
-
 // Opcoes de preenchimento do cadastro de propriedades.
 //
-// `type`, `region` e `status` usam exatamente os mesmos valores que
+// `type` e `region` usam exatamente os mesmos valores que
 // `properties-fixtures.js` grava em cada propriedade, para que um item recem
 // criado continue sendo encontrado pela busca e pelos filtros da listagem.
 
@@ -14,13 +9,15 @@ export const PROPERTY_TYPE_OPTIONS = Object.freeze([
   Object.freeze({ label: "Sede", value: "headquarters" }),
 ]);
 
-// Montadas a partir do vocabulario, e nao escritas a mao, para que o rotulo do
-// formulario e o do card da listagem nunca divirjam.
-export const PROPERTY_STATUS_OPTIONS = Object.freeze(
-  PROPERTY_STATUS_VALUES.map((value) =>
-    Object.freeze({ label: PROPERTY_STATUS_LABELS[value], value }),
-  ),
-);
+// As cinco regioes do contrato (`PropertyRegion`), sempre todas e na ordem do
+// filtro, com os rotulos de `getPropertyFormOptions` (DOC-060; SPEC-005, D8).
+export const REGION_OPTIONS = Object.freeze([
+  Object.freeze({ label: "Norte", value: "north" }),
+  Object.freeze({ label: "Nordeste", value: "northeast" }),
+  Object.freeze({ label: "Centro-Oeste", value: "center_west" }),
+  Object.freeze({ label: "Sudeste", value: "southeast" }),
+  Object.freeze({ label: "Sul", value: "south" }),
+]);
 
 // A regiao nao aparece no formulario: ela e derivada do estado escolhido, com o
 // mesmo vocabulario usado pelo filtro de regiao da listagem.
@@ -31,13 +28,13 @@ const STATE_SEEDS = [
   ["AP", "Amapá", "north"],
   ["BA", "Bahia", "northeast"],
   ["CE", "Ceará", "northeast"],
-  ["DF", "Distrito Federal", "midwest"],
+  ["DF", "Distrito Federal", "center_west"],
   ["ES", "Espírito Santo", "southeast"],
-  ["GO", "Goiás", "midwest"],
+  ["GO", "Goiás", "center_west"],
   ["MA", "Maranhão", "northeast"],
   ["MG", "Minas Gerais", "southeast"],
-  ["MS", "Mato Grosso do Sul", "midwest"],
-  ["MT", "Mato Grosso", "midwest"],
+  ["MS", "Mato Grosso do Sul", "center_west"],
+  ["MT", "Mato Grosso", "center_west"],
   ["PA", "Pará", "north"],
   ["PB", "Paraíba", "northeast"],
   ["PE", "Pernambuco", "northeast"],

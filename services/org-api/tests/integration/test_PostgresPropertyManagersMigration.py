@@ -22,7 +22,9 @@ from org_api.infrastructure.database import create_database_engine
 
 POSTGRES_URL = os.environ.get("ORG_TEST_POSTGRES_URL")
 SERVICE_ROOT = Path(__file__).resolve().parents[2]
-BEFORE = "20261023_user017b"
+# Migracao imediatamente anterior: a `20261202_org052a` (SPEC-005) ja passou a Ativa as
+# propriedades em `implementation`, entao nao ha mais nenhuma para copiar.
+BEFORE = "20261202_org052a"
 SPEC013 = "20261127_spec013a"
 
 pytestmark = pytest.mark.skipif(
@@ -72,7 +74,6 @@ def _insert_property(engine: Engine, property_id: str, status: str, manager_id: 
 
 def test_PropriedadeAtivaViraUmaLinhaPrincipalEInativaFicaSemLinhas(banco: Engine) -> None:
     _insert_property(banco, "p-ativa", "active", "user-10")
-    _insert_property(banco, "p-implantacao", "implementation", "user-20")
     _insert_property(banco, "p-inativa", "inactive", "user-30")
     _insert_property(banco, "p-sem", "active", None)
 
@@ -89,7 +90,6 @@ def test_PropriedadeAtivaViraUmaLinhaPrincipalEInativaFicaSemLinhas(banco: Engin
 
     assert [(row.property_id, row.user_id, row.is_primary) for row in rows] == [
         ("p-ativa", "user-10", True),
-        ("p-implantacao", "user-20", True),
     ]
     # O inicio da responsabilidade migrada e o `updated_at` da propriedade.
     # Compara o instante, e nao o texto: o fuso da sessao depende do servidor.

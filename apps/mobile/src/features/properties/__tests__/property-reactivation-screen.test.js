@@ -209,9 +209,9 @@ describe("reativação de propriedade", () => {
     });
 
     const running = activationDialog().find(
-      (node) => node.type === Button && node.props.label === "Reativando…",
+      (node) => node.type === Button && node.props.loadingLabel === "Reativando…",
     );
-    expect(running.props.disabled).toBe(true);
+    expect(running.props.loading).toBe(true);
     expect(
       activationDialog().find((node) => node.type === Button && node.props.label === "Cancelar").props
         .disabled,

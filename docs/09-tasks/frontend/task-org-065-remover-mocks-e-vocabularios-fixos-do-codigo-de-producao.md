@@ -1,21 +1,23 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-ORG-065
 modulo:
   - estrutura-organizacional
   - usuarios
 area: frontend
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-23
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/frontend
   - modulo/estrutura-organizacional
   - modulo/usuarios
 ---
 
 # TASK-ORG-065 — Remover dependências de mock e vocabulários fixos do código de produção
+
+Substituída pela spec specs/005-propriedades/ (ADR-039).
 
 ## Objetivo
 

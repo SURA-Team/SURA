@@ -153,6 +153,32 @@ function present(user, context) {
   return copy;
 }
 
+// Situações que contam como vínculo com a propriedade; os convites pendentes
+// são os de `PENDING_INVITATION_STATUSES`. A lista sem filtro de situação
+// mostra os dois grupos (`matchesFilters`).
+const LINKED_STATUSES = Object.freeze([
+  USER_STATUS.ACTIVE,
+  USER_STATUS.BLOCKED,
+  USER_STATUS.REGISTRATION_PENDING,
+]);
+
+/**
+ * Usuários com vínculo e convites pendentes de uma propriedade, pelo estado
+ * atual deste mock. É a fonte do `collaboratorsCount` e do bloqueio da
+ * inativação no mock de propriedades, para que batam com a lista de usuários
+ * filtrada pela propriedade ("Ver colaboradores"; SPEC-005, D9).
+ */
+export function countPropertyLinks(propertyId) {
+  const ofProperty = users.filter((user) => user.officialLink?.property.id === propertyId);
+
+  return {
+    linkedUsersCount: ofProperty.filter((user) => LINKED_STATUSES.includes(user.status)).length,
+    pendingInvitationsCount: ofProperty.filter((user) =>
+      PENDING_INVITATION_STATUSES.includes(user.status),
+    ).length,
+  };
+}
+
 /** O usuário pelo id; convite cancelado conta como inexistente. */
 function findVisibleUser(id) {
   const normalizedId = String(id ?? "").trim();

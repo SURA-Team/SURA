@@ -1,22 +1,23 @@
 import FormSection from "@/components/ui/FormSection";
+import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import InlineNotice from "@/components/ui/InlineNotice";
 import SelectField from "@/components/ui/SelectField";
 import TextField, { FIELD_APPEARANCES } from "@/components/ui/TextField";
-import {
-  isStatusEditable,
-  maskDocument,
-} from "@/features/properties/property-form-model";
+import { maskDocument } from "@/features/properties/property-form-model";
 import { getPropertyTypeLabel } from "@/features/properties/property-presentation";
 import { PROPERTY_STATUS_LABELS } from "@/services/properties/properties-service";
 
 /**
- * Dados básicos (PROP 02.1, 02.5, 02.7 e 04.1).
+ * "Dados básicos" no cadastro (PROP 05.01 a 05.03) e "Dados gerais" na edição
+ * (PROP 05.29, 05.34 e 05.35).
  *
- * No cadastro, o CNPJ vem primeiro, como no PROP 02.1 revisado (TASK-ORG-030);
- * a edição mantém nome, tipo e CNPJ, nessa ordem.
+ * No cadastro, o CNPJ vem primeiro; a edição mantém nome, tipo e CNPJ, nessa
+ * ordem.
  *
- * Na edição, o tipo é só leitura (ADR-017). A situação continua selecionável,
- * exceto na propriedade inativa: a reativação não existe no contrato.
+ * Na edição, o tipo é só leitura (ADR-017). A situação não é escolhida: a
+ * propriedade começa como Ativa no cadastro, e na edição a situação aparece só
+ * para leitura, porque muda apenas por inativar e reativar (ADR-037; SPEC-005,
+ * FR-007).
  */
 export default function PropertyDataStep({
   values,
@@ -24,7 +25,6 @@ export default function PropertyDataStep({
   options,
   onChange,
   isEditing,
-  currentStatus,
   notice,
 }) {
   const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
@@ -43,8 +43,8 @@ export default function PropertyDataStep({
   return (
     <FormSection
       appearance={appearance}
-      description="Preencha as informações cadastrais da propriedade."
-      title="Dados básicos"
+      description="Preencha os dados da propriedade."
+      title={isEditing ? "Dados gerais" : "Dados básicos"}
     >
       {notice ? <InlineNotice message={notice} /> : null}
 
@@ -80,22 +80,17 @@ export default function PropertyDataStep({
 
       {isEditing ? documentField : null}
 
-      {isEditing && !isStatusEditable(currentStatus) ? (
+      {isEditing ? (
         <TextField
-          hint="A situação muda apenas por Inativar ou Reativar."
-          label="Status"
+          hint="Para mudar a situação, use Inativar ou Reativar."
+          label="Situação"
           locked
           value={PROPERTY_STATUS_LABELS[values.status] ?? ""}
         />
       ) : (
-        <SelectField
-          appearance={appearance}
-          error={errors.status}
-          label="Status"
-          onChange={(value) => onChange("status", value)}
-          options={options.statuses}
-          placeholder="Selecione o status"
-          value={values.status}
+        <InlineAlert
+          title="A propriedade começa como Ativa. Para mudar, use Inativar ou Reativar."
+          tone={ALERT_TONES.INFO}
         />
       )}
     </FormSection>

@@ -86,7 +86,7 @@ Camadas: **U** unitário (`tests/unit`), **C** contrato (`tests/contract`), **I*
 | Inativação com `apply` sem resposta: 503; a nova chamada retoma com o mesmo `inactivationId` | U, I | `users-api` |
 | Ordem da transferência: invalidação da Auth API, `apply` e commit; falha na Auth API não chama `apply` | U | `users-api` |
 | Token de serviço ausente ou de outro serviço: 401 nas duas operações internas (ADR-031) | C | `org-api` |
-| Migração: propriedade não inativa (`active` ou `implementation`) com `manager_id` vira uma linha principal; propriedade inativa fica sem linhas; `downgrade` recria a coluna com o principal | I | `org-api` |
+| Migração: propriedade não inativa (`active`, depois da `20261202_org052a`) com `manager_id` vira uma linha principal; propriedade inativa fica sem linhas; `downgrade` recria a coluna com o principal | I | `org-api` |
 
 ## Verificação manual
 

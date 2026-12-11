@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
@@ -12,10 +12,7 @@ import {
   discardChangesDialog,
   forbiddenDialog,
 } from "@/features/properties/property-dialogs";
-import {
-  filterStatusOptionsForCreate,
-  toPropertyInput,
-} from "@/features/properties/property-form-model";
+import { toPropertyInput } from "@/features/properties/property-form-model";
 import useAuth from "@/hooks/useAuth";
 import {
   PERMISSIONS,
@@ -30,8 +27,8 @@ import { colors } from "@/theme";
 /**
  * Cadastro de propriedade em quatro etapas (TASK-ORG-012; PROP 02.1 a 02.8).
  *
- * Só "Ativa" e "Em implantação" na situação (RN-ORG-199); o código interno é
- * gerado pelo servidor e não aparece (RN-ORG-02).
+ * A propriedade entra como Ativa, sem escolher a situação (ADR-037); o código
+ * interno é gerado pelo servidor e não aparece (RN-ORG-02).
  */
 export default function NewPropertyScreen() {
   const { user } = useAuth();
@@ -66,10 +63,6 @@ export default function NewPropertyScreen() {
 
   const isLoading = !loadError && (permissions === null || options === null);
   const canCreate = Boolean(permissions?.includes(PERMISSIONS.PROPERTIES_CREATE));
-  const formOptions = useMemo(
-    () => options && { ...options, statuses: filterStatusOptionsForCreate(options.statuses) },
-    [options],
-  );
 
   function leaveForm() {
     if (router.canGoBack()) router.back();
@@ -129,7 +122,7 @@ export default function NewPropertyScreen() {
     return (
       <StateCard
         action={{ label: "Voltar à lista", onPress: leaveForm }}
-        description="Seu perfil não permite cadastrar propriedades. Fale com o administrador do SURA."
+        description="Você não tem permissão para cadastrar propriedades. Fale com o administrador do SURA."
         icon="lock"
         title="Sem permissão para esta ação"
       />
@@ -148,7 +141,7 @@ export default function NewPropertyScreen() {
           onCancel={handleCancel}
           onDirtyChange={setIsDirty}
           onSubmit={handleSubmit}
-          options={formOptions}
+          options={options}
         />
       ) : (
         <KeyboardAwareScrollView

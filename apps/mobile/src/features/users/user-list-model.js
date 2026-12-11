@@ -14,6 +14,17 @@ export const EMPTY_USER_FILTERS = Object.freeze({
   createdTo: "",
 });
 
+/**
+ * Filtros com que a lista abre, a partir dos parâmetros da rota. Com
+ * `propertyId`, como em "Ver colaboradores" do bloqueio da inativação da
+ * propriedade, a lista abre já filtrada por ela (SPEC-005, D9; DOC-066, a13).
+ */
+export function initialUserFilters(params = {}) {
+  const propertyId = [].concat(params.propertyId ?? [])[0];
+
+  return propertyId ? { ...EMPTY_USER_FILTERS, propertyId } : EMPTY_USER_FILTERS;
+}
+
 export const INVALID_DATE_MESSAGE = "Informe as datas no formato dd/mm/aaaa.";
 export const INVALID_PERIOD_MESSAGE = "A data inicial deve ser anterior à data final.";
 

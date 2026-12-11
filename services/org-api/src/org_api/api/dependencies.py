@@ -15,6 +15,7 @@ from sura_common.tracing import (
     get_or_create_correlation_id,
 )
 
+from org_api.application.address_lookup_service import AddressLookupService
 from org_api.application.company_lookup_service import CompanyLookupService
 from org_api.application.job_title_service import JobTitleService
 from org_api.application.official_link_names import OfficialLinkNameResolver
@@ -77,6 +78,7 @@ from org_api.infrastructure.clients import (
     UsersApiPropertyTypeSectorInspector,
     UsersApiSectorCollaboratorCounter,
     UsersApiUserLookupClient,
+    ViaCepAddressProvider,
 )
 from org_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
 from org_api.infrastructure.database import (
@@ -585,6 +587,37 @@ def get_company_lookup_service(
     provider: Annotated[BrasilApiCompanyProvider, Depends(get_company_provider)],
 ) -> CompanyLookupService:
     return CompanyLookupService(provider=provider)
+
+
+@lru_cache
+def get_address_provider() -> ViaCepAddressProvider:
+    """ViaCEP real, sem cache nem limite proprio (ADR-027; SPEC-005, D4).
+
+    Como a BrasilAPI, nao ha implementacao simulada selecionavel por configuracao: os testes
+    trocam esta dependencia por um duble do transporte HTTP (limite 1 do ADR-021). O circuito
+    e do processo, compartilhado por todas as requisicoes.
+    """
+
+    settings = get_org_settings()
+
+    return ViaCepAddressProvider(
+        client=httpx.Client(
+            base_url=settings.viacep_base_url,
+            timeout=settings.viacep_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.viacep_circuit_failure_threshold,
+            reset_timeout_seconds=settings.viacep_circuit_reset_seconds,
+        ),
+        max_retries=settings.viacep_max_retries,
+        failure_log=DependencyFailureLog("viacep", env=settings.sura_env),
+    )
+
+
+def get_address_lookup_service(
+    provider: Annotated[ViaCepAddressProvider, Depends(get_address_provider)],
+) -> AddressLookupService:
+    return AddressLookupService(provider=provider)
 
 
 def get_property_form_service(

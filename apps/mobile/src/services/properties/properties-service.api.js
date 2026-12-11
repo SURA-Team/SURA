@@ -51,6 +51,16 @@ export async function getPropertyFormOptions() {
 }
 
 /**
+ * `lookupPropertyAddressByPostalCode`: CEP com ou sem hífen (SPEC-005, D6). O
+ * servidor consulta o ViaCEP; o aplicativo nunca o chama direto (ADR-027).
+ */
+export async function lookupPropertyAddress(postalCode) {
+  return apiRequest(`/properties/address-lookup${toQueryString({ postalCode })}`, {
+    authenticated: true,
+  });
+}
+
+/**
  * `listPropertyManagers`: devolve `{ items }`. `propertyId` vai na edição e na
  * reativação, e não no cadastro (SPEC-020, D7).
  */

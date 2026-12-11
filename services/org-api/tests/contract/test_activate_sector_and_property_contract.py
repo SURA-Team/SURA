@@ -206,11 +206,10 @@ def _manager_ids(data: dict[str, Any]) -> list[tuple[str, bool]]:
     return [(item["id"], item["primary"]) for item in data.get("managers", [])]
 
 
-@pytest.mark.parametrize("status", ["active", "implementation"])
 def test_ReativacaoDePropriedadeDevolveAtivaComONovoResponsavelEETag(
-    api: ContractContext, status: str
+    api: ContractContext,
 ) -> None:
-    property_id = _inactive_property(api, status=status)
+    property_id = _inactive_property(api)
 
     response = _activate_property(api, property_id, '"v2"')
 
@@ -248,11 +247,10 @@ def test_PropriedadeReativadaNaoRecuperaOResponsavelAnterior(api: ContractContex
     assert _manager_ids(_property(api, property_id)) == [("user-30", True)]
 
 
-@pytest.mark.parametrize("status", ["active", "implementation"])
-def test_Cenario3_3_ReativacaoDePropriedadeNaoInativaRetorna409PropertyNotInactive(
-    api: ContractContext, status: str
+def test_Cenario3_3_ReativacaoDePropriedadeAtivaRetorna409PropertyNotInactive(
+    api: ContractContext,
 ) -> None:
-    property_id = api.create(status=status)["id"]
+    property_id = api.create()["id"]
 
     response = _activate_property(api, property_id, '"v1"')
 
@@ -260,7 +258,7 @@ def test_Cenario3_3_ReativacaoDePropriedadeNaoInativaRetorna409PropertyNotInacti
     assert _error(response)["code"] == "PROPERTY_NOT_INACTIVE"
     assert _error(response)["message"] == "A propriedade não está inativa."
     stored = _property(api, property_id)
-    assert (stored["status"], _manager_ids(stored)) == (status, [("user-10", True)])
+    assert (stored["status"], _manager_ids(stored)) == ("active", [("user-10", True)])
 
 
 @pytest.mark.parametrize(
