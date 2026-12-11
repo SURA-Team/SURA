@@ -23,6 +23,7 @@ from chat_api.application.conversation_queries import (
     MAX_LIMIT,
     ConversationView,
     HistoryItemView,
+    MessagePreviewView,
     ParticipantView,
     PropertyView,
 )
@@ -143,7 +144,22 @@ def present_conversation(view: ConversationView) -> dict[str, Any]:
         body["participantsCount"] = view.participants_count
     if view.owner is not None:
         body["owner"] = present_profile(view.owner)
+    if view.last_message is not None:
+        body["lastMessage"] = _present_preview(view.last_message)
+    body["lastSeq"] = view.last_seq
+    body["hasUnread"] = view.has_unread
     return body
+
+
+def _present_preview(view: MessagePreviewView) -> dict[str, Any]:
+    return {
+        "id": view.id,
+        "seq": view.seq,
+        "authorId": view.author_id,
+        "authorName": view.author_name,
+        "body": view.body,
+        "createdAt": _datetime(view.created_at),
+    }
 
 
 def present_profile(profile: ChatProfile) -> dict[str, Any]:

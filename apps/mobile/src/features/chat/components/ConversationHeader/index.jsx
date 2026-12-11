@@ -12,10 +12,13 @@ import { colors, fontVariants, typography } from "@/theme";
  * Com `onOpenDetails`, o nome e o "⋮" abrem o detalhe do grupo ou canal
  * (participantes, dono e ações, CHAT 22.11 a 22.14). A busca na conversa, a
  * lupa dos frames, não é desta spec.
+ *
+ * `subtitle` troca a linha de baixo, como o "Sem conexão" enquanto o tempo
+ * real está fora (SPEC-024, CHAT 24.09).
  */
-export default function ConversationHeader({ conversation, onBack, onOpenDetails }) {
+export default function ConversationHeader({ conversation, onBack, onOpenDetails, subtitle: override }) {
   const presentation = describeConversation(conversation);
-  const subtitle = headerSubtitleOf(conversation);
+  const subtitle = override ?? headerSubtitleOf(conversation);
 
   const identity = (
     <>

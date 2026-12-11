@@ -2,26 +2,28 @@
 #
 # Nome: Contrato OpenAPI — Chat
 # Status: aprovado
-# atualizado_em: 2026-12-07
-# Tasks: SPEC-022
-# Origem da alteração: SPEC-022 (T086, DEC-032 q1): `syncChatMember` declara o token de serviço do ADR-031 (`security: serviceToken`), no lugar do `bearerAuth` herdado da raiz, com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Usuários passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos, e sai da operação a nota de que a credencial não era declarada. O `chat-api` já exigia o token fora de `local` e `test`, e o Serviço de Usuários é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: primeira versão do contrato REST do Serviço de Chat, com as conversas, os participantes, o diretório de colegas, o histórico das conversas e a sincronização interna da participação com a lotação, conforme o plano da spec (`specs/022-conversas/plan.md`), a DEC-003, a DEC-007 q2, a DEC-017 q2 e q3 e o ADR-042. As mensagens e o contrato WebSocket ficam para a SPEC-024.
+# atualizado_em: 2026-12-10
+# Tasks: SPEC-022, SPEC-024, SPEC-028
+# Origem da alteração: SPEC-028 — Notificações e silenciar conversa, conforme o plano da spec (`specs/028-notificacoes/plan.md`), o `contracts/README.md` dela e o ADR-060 (PR #206): `unreadCount` e `mute` em `ConversationSummary` e `Conversation`; as operações novas `getChatUnreadSummary` (total de não lidas), `muteConversation` e `unmuteConversation` (silenciar por 8 horas, 1 semana ou sempre, DEC-006 q3), `registerPushDevice` e `removePushDevice` (registro do aparelho para push, ADR-060 itens 4 e 5) e a operação interna `sendPushNotification` (envio de push pedido por outro serviço, com token de serviço e `x-sura-consumidor: [tarefas]`, ADR-060 item 3); a tag `Notificações`. Só acréscimos; `listConversations` passa a `AJUSTE_APROVADO` até a implementação. Alteração anterior — SPEC-022 (T086, DEC-032 q1): `syncChatMember` declara o token de serviço do ADR-031 (`security: serviceToken`), no lugar do `bearerAuth` herdado da raiz, com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Usuários passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos, e sai da operação a nota de que a credencial não era declarada. O `chat-api` já exigia o token fora de `local` e `test`, e o Serviço de Usuários é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: as mensagens (`sendMessage`, `listConversationMessages` e `markConversationRead`), o ticket da conexão em tempo real (`createRealtimeTicket`), a prévia da última mensagem e a indicação de não lida na lista de conversas, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), o `contracts/README.md` dela e o ADR-043. Todas as alterações são acréscimos. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: primeira versão do contrato REST do Serviço de Chat, com as conversas, os participantes, o diretório de colegas, o histórico das conversas e a sincronização interna da participação com a lotação, conforme o plano da spec (`specs/022-conversas/plan.md`), a DEC-003, a DEC-007 q2, a DEC-017 q2 e q3 e o ADR-042. As mensagens e o contrato WebSocket ficam para a SPEC-024.
 
 openapi: 3.0.3
 
 info:
   title: SURA — Chat
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Contrato REST do Serviço de Chat do SURA — Sistema Unificado Rede Andrade: conversas
     1 pra 1, grupos, canal geral, canais das propriedades e canais com participantes
-    selecionados, com os participantes de cada conversa, o diretório de colegas e o
-    histórico das conversas.
+    selecionados, com os participantes de cada conversa, o diretório de colegas, o
+    histórico das conversas e as mensagens de texto.
 
     Elaborado pela SPEC-022 (`specs/022-conversas/`), a partir das decisões DEC-003,
-    DEC-007 q2 e DEC-017 q2 e q3 da aba Decisões do Suricato e do ADR-042. As mensagens,
-    o envio em tempo real e o contrato WebSocket ficam para a SPEC-024, em
-    `docs/04-contratos/websocket/`. O módulo ainda não tem Overview, requisitos nem
-    regras de negócio próprias; as operações citam as decisões e a spec.
+    DEC-007 q2 e DEC-017 q2 e q3 da aba Decisões do Suricato e do ADR-042, e ampliado
+    pela SPEC-024 (`specs/024-mensagens-em-tempo-real/`) com as mensagens e o ticket da
+    conexão em tempo real (ADR-043). A entrega das mensagens novas em tempo real está no
+    Contrato WebSocket do Chat (`docs/04-contratos/websocket/chat.asyncapi.yaml`), que
+    usa o esquema `Message` deste contrato. O módulo ainda não tem Overview, requisitos
+    nem regras de negócio próprias; as operações citam as decisões e as specs.
 
     Documentos relacionados:
       - Organização dos contratos: `docs/04-contratos/openapi/README.md`
@@ -78,6 +80,15 @@ tags:
     description: Participantes de grupos e canais, saída e histórico da conversa.
   - name: Diretório
     description: Busca de colegas para conversar e para adicionar a grupos e canais.
+  - name: Mensagens
+    description: |
+      Envio, leitura e marcação de leitura das mensagens de texto, e o ticket da conexão
+      em tempo real. A entrega das mensagens novas está no Contrato WebSocket do Chat.
+  - name: Notificações
+    description: |
+      Contador de não lidas, silenciar conversa e registro do aparelho para push
+      (SPEC-028; DEC-006 q2 e q3; ADR-060). O push sai pelo FCM e pelo APNs, sem o texto
+      da mensagem (ADR-050, item 3; ADR-060, item 6).
   - name: Interno
     description: |
       Operações consumidas apenas por outros serviços do SURA, e não pelos clientes.
@@ -101,6 +112,9 @@ x-sura-adrs:
   - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial
   - ADR-031 — Autenticação entre serviços e exposição das rotas internas
   - ADR-042 — Canais automáticos e participação nas conversas do Chat
+  - ADR-043 — Conexão em tempo real do Chat
+  - ADR-050 — Presença, notificações e mensagens fixadas no Chat
+  - ADR-060 — Push do aplicativo por FCM e APNs (PR #206, sem merge)
 
 x-sura-pendencias:
   - >-
@@ -115,12 +129,19 @@ paths:
       tags: [Conversas]
       summary: Listar as conversas do colaborador
       operationId: listConversations
-      x-sura-status: IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       description: |
         Lista as conversas de que o colaborador autenticado participa hoje — conversas 1
         pra 1, grupos e canais —, da atividade mais recente para a mais antiga
         (`lastActivityAt`). As conversas de que ele saiu ou foi retirado não aparecem.
+        Cada item traz a prévia da última mensagem (`lastMessage`) e se há mensagem não
+        lida (`hasUnread`).
+
+        **Não lidas e silêncio (SPEC-028).** Cada item traz também a quantidade de não
+        lidas (`unreadCount`) e, se a conversa está silenciada para o colaborador, até
+        quando (`mute`). O total do Chat vem de `getChatUnreadSummary`. A SPEC-028 ainda
+        não está implementada: até lá, os dois campos não vêm.
 
         **Canais automáticos.** O colaborador ativo sempre vê o canal geral e, quando
         lotado numa propriedade, o canal dela (DEC-003 q1). Por isso a lista do
@@ -128,7 +149,7 @@ paths:
         a lista vazia.
 
         **Conversa 1 pra 1.** Aparece para quem a abriu desde a abertura e, para o
-        colega, só depois da primeira mensagem (SPEC-024). Com o colega inativo,
+        colega, só depois da primeira mensagem (`sendMessage`). Com o colega inativo,
         `counterpart.status` é `inactive` e `readOnly` é verdadeiro (DEC-007 q2).
 
         **Participação conferida no acesso.** Antes de responder, o serviço confere a
@@ -256,7 +277,7 @@ paths:
         conversa criada pelo primeiro.
 
         A conversa criada aparece para o colega só depois da primeira mensagem
-        (SPEC-024).
+        (`sendMessage`).
 
         **Recusas.**
 
@@ -690,6 +711,269 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /chat/conversations/{conversationId}/messages:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    post:
+      tags: [Mensagens]
+      summary: Enviar uma mensagem de texto
+      operationId: sendMessage
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: >-
+        Participação vigente na conversa e `viewer.canPublish`; no canal geral, também
+        `chat.generalChannel.publish` (DEC-003 q2).
+      description: |
+        Grava uma mensagem de texto na conversa e a entrega, depois da gravação, às
+        conexões em tempo real abertas dos participantes, inclusive aos outros aparelhos
+        do autor, pelo evento `message.created` do Contrato WebSocket do Chat. A data e
+        a hora são as do servidor, e `seq` define a ordem da conversa, a mesma para todos.
+
+        **Quem escreve.** A regra é a de `ConversationViewer.canPublish`, aplicada no
+        servidor:
+
+        - conversa inexistente ou de que o colaborador não participa hoje, inclusive quem
+          saiu ou foi removido: HTTP 404 `CONVERSATION_NOT_FOUND`;
+        - canal geral sem `chat.generalChannel.publish`: HTTP 403 `FORBIDDEN`, com
+          `details.requiredPermission` (ADR-019);
+        - conversa só leitura (1 pra 1 com o colega inativo, canal de propriedade
+          inativa), canal manual sem liberação para publicar ou colaborador que não está
+          ativo no Chat: HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED` (DEC-007 q2).
+
+        Na conversa 1 pra 1, a situação do colega é conferida no Serviço de Usuários na
+        hora do envio, sem cache; sem resposta dele, HTTP 503, e nada é gravado. A
+        primeira mensagem faz a conversa aparecer para o colega. A regra do perfil
+        restrito é da SPEC-023 (DEC-015 q1) e entra na mesma regra de `canPublish`.
+
+        **Uma gravação por mensagem.** O aplicativo gera `clientMessageId` ao tocar em
+        enviar e repete o mesmo valor em toda nova tentativa. Se a mensagem do autor com
+        esse `clientMessageId` já existe, a resposta é HTTP 200 com a mensagem gravada,
+        sem gravar de novo nem reenviar o evento. O mesmo `clientMessageId` com texto ou
+        conversa diferente recebe HTTP 409 `MESSAGE_CLIENT_ID_CONFLICT`, sem gravar.
+
+        **Texto.** `body` de 1 a 4.000 caracteres, contados por ponto de código Unicode,
+        gravado como foi escrito, com quebras de linha e emoji. Vazio, só com espaços em
+        branco, acima do limite ou com caractere de controle além de quebra de linha e
+        tabulação: HTTP 400 `VALIDATION_ERROR`, com `details.field` igual a `body`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageInput'
+            example:
+              clientMessageId: 3f1c2b7e-8a4d-4c55-9a51-7d2f0e6b1a90
+              body: Bom dia! O quarto 204 já está liberado.
+      responses:
+        '200':
+          description: Mensagem já gravada antes com o mesmo `clientMessageId`. Nada é gravado de novo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageEnvelope'
+        '201':
+          description: Mensagem gravada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageEnvelope'
+              example:
+                success: true
+                data:
+                  id: msg-1
+                  conversationId: conv-1
+                  seq: 42
+                  author:
+                    id: user-1
+                    name: Ana Lima
+                    status: active
+                  body: Bom dia! O quarto 204 já está liberado.
+                  createdAt: '2026-12-04T12:00:00Z'
+                  clientMessageId: 3f1c2b7e-8a4d-4c55-9a51-7d2f0e6b1a90
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    get:
+      tags: [Mensagens]
+      summary: Listar as mensagens de uma conversa
+      operationId: listConversationMessages
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
+      description: |
+        Mensagens da conversa, sempre em ordem crescente de `seq`. Só as do período de
+        participação vigente, a partir da entrada (`joinedAt`), porque quem entra só vê
+        o que aconteceu dali em diante (DEC-017 q3).
+
+        - Sem `afterSeq`: as `limit` mensagens mais recentes. `hasMore` diz se há
+          mensagens antes da primeira devolvida.
+        - Com `afterSeq`: as primeiras `limit` mensagens depois dele, usado pelo aparelho
+          para recuperar o que chegou enquanto estava sem conexão. `hasMore` diz se há
+          mensagens depois da última devolvida.
+
+        A leitura das conversas de que a pessoa saiu e a carga das mensagens mais antigas
+        ao rolar ficam com a SPEC-026, que acrescenta `beforeSeq`.
+
+        Só quem participa da conversa hoje a consulta; para os demais, HTTP 404
+        `CONVERSATION_NOT_FOUND`.
+      parameters:
+        - name: afterSeq
+          in: query
+          required: false
+          description: Devolve as mensagens com `seq` maior que este valor.
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+        - name: limit
+          in: query
+          required: false
+          description: Mensagens por página. Padrão 50 e máximo 100; acima do máximo, `VALIDATION_ERROR`.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Página de mensagens.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, hasMore]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Message'
+                      hasMore:
+                        type: boolean
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}/read:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    post:
+      tags: [Mensagens]
+      summary: Marcar até onde o colaborador leu a conversa
+      operationId: markConversationRead
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
+      description: |
+        Grava o último `seq` que o colaborador viu na conversa, base de `hasUnread` na
+        lista de conversas. O aplicativo chama ao abrir a conversa e, para as mensagens
+        que chegam com ela aberta, só se houve interação dentro da janela de inatividade
+        da sessão. A própria mensagem enviada já conta como lida.
+
+        A marca só avança: valor menor que o gravado responde HTTP 204 sem mudança, e
+        valor maior que o último `seq` da conversa é limitado a ele. O recibo de leitura
+        por destinatário é da SPEC-025, e o contador de não lidas, da SPEC-028: quando a
+        marca avança, os aparelhos do próprio colaborador recebem o evento
+        `notificationState.updated` do Contrato WebSocket do Chat, com o contador novo.
+
+        Só quem participa da conversa hoje a marca; para os demais, HTTP 404
+        `CONVERSATION_NOT_FOUND`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkReadInput'
+            example:
+              lastReadSeq: 42
+      responses:
+        '204':
+          description: Marca gravada, ou mantida por ser menor que a gravada. Sem corpo.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/realtime/tickets:
+    post:
+      tags: [Mensagens]
+      summary: Pedir o ticket da conexão em tempo real
+      operationId: createRealtimeTicket
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      description: |
+        Emite o ticket com que o aparelho abre a conexão em tempo real do Contrato
+        WebSocket do Chat (ADR-043). O access token não vai na URL da conexão, para não
+        ficar em logs de acesso (constituição, princípio IV).
+
+        - `ticket` é opaco, vale 60 segundos e um uso só. O servidor guarda só o resumo
+          dele.
+        - `url` é o endereço completo da conexão, já com o ticket
+          (`wss://<host>/api/v1/chat/realtime?ticket=<valor>`).
+        - `connectionExpiresAt` é o vencimento do access token usado no pedido. Nele a
+          conexão é encerrada, e o aparelho reconecta com um ticket novo depois de renovar
+          o token pelo fluxo do ADR-005.
+
+        Colaborador que não está ativo no Chat: HTTP 409
+        `CONVERSATION_ACTION_NOT_ALLOWED`. A resposta tem `Cache-Control: no-store`.
+      responses:
+        '201':
+          description: Ticket emitido.
+          headers:
+            Cache-Control:
+              description: Sempre `no-store`.
+              schema:
+                type: string
+                enum: [no-store]
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/RealtimeTicket'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
   /chat/directory:
     get:
       tags: [Diretório]
@@ -780,7 +1064,9 @@ paths:
         - `status: inactive` — sai do canal geral, do canal da propriedade, dos grupos e
           dos canais manuais. Nos grupos e canais manuais de que era dono, o participante
           com a entrada mais antiga vira dono. As conversas 1 pra 1 continuam, com o
-          colega marcado como inativo (DEC-007 q2).
+          colega marcado como inativo (DEC-007 q2). As conexões em tempo real abertas do
+          colaborador são fechadas na hora (SPEC-024, FR-008, e Contrato WebSocket do
+          Chat).
 
         **Idempotência e ordem.** A operação aplica o estado, e não um evento: repetir a
         chamada não muda nada, e a retentativa é segura (HLD geral, seção 5.4). Um aviso
@@ -819,6 +1105,318 @@ paths:
           $ref: '#/components/responses/ServiceTokenFailed'
         '403':
           $ref: '#/components/responses/ServiceNotAllowed'
+
+  /chat/unread-summary:
+    get:
+      tags: [Notificações]
+      summary: Total de não lidas do Chat
+      operationId: getChatUnreadSummary
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      description: |
+        Soma das mensagens não lidas (`unreadCount`) das conversas de que o colaborador
+        participa hoje, mostrada no número da aba de conversas (CHAT 28.01). Não entram:
+
+        - as conversas silenciadas, cujo contador aparece só na linha delas (decisão da PO
+          de 2026-11-26, SPEC-028, história de usuário 1, cenário 3);
+        - as conversas em Solicitações e em Solicitações Arquivadas, contadas à parte em
+          `getConversationRequestsSummary` (SPEC-023; DEC-015 q3 e q6).
+
+        Os aparelhos do colaborador recebem o total novo pelo evento
+        `notificationState.updated` do Contrato WebSocket do Chat quando ele lê ou
+        silencia uma conversa; a mensagem nova chega pelo `message.created`. Ao
+        reconectar, o aparelho busca o total de novo.
+      responses:
+        '200':
+          description: Total de não lidas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/UnreadSummary'
+              example:
+                success: true
+                data:
+                  unreadTotal: 3
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}/mute:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    put:
+      tags: [Notificações]
+      summary: Silenciar uma conversa
+      operationId: muteConversation
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
+      description: |
+        Silencia a conversa para o colaborador autenticado por 8 horas, 1 semana ou
+        sempre (DEC-006 q3; CHAT 28.05 e 28.06). Enquanto silenciada, a conversa não gera
+        push, exceto por menção direta (@pessoa) ou @todos (DEC-006 q3, DEC-018 q1;
+        ADR-050, item 4), e não entra no total de `getChatUnreadSummary`; o contador da
+        própria conversa continua.
+
+        O prazo é contado do momento do pedido, pelo relógio do servidor, e devolvido em
+        `until`. Silenciar de novo substitui o silêncio anterior. Quando o prazo acaba, a
+        conversa volta a notificar sem ação do colaborador. O silêncio vale em todos os
+        aparelhos dele, que recebem o evento `notificationState.updated` do Contrato
+        WebSocket do Chat, e termina com o período de participação: quem sai e volta à
+        conversa volta sem silêncio.
+
+        Só quem participa da conversa hoje a silencia; para os demais, HTTP 404
+        `CONVERSATION_NOT_FOUND`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MuteConversationInput'
+            example:
+              duration: eightHours
+      responses:
+        '200':
+          description: Conversa silenciada.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/ConversationMute'
+              example:
+                success: true
+                data:
+                  duration: eightHours
+                  until: '2026-12-10T21:31:00Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      tags: [Notificações]
+      summary: Tirar o silêncio de uma conversa
+      operationId: unmuteConversation
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
+      description: |
+        "Ativar avisos" (CHAT 28.07): a conversa volta a notificar na hora, em todos os
+        aparelhos do colaborador, que recebem o evento `notificationState.updated`. A
+        conversa que não estava silenciada responde HTTP 204, sem mudança.
+
+        Só quem participa da conversa hoje tira o silêncio; para os demais, HTTP 404
+        `CONVERSATION_NOT_FOUND`.
+      responses:
+        '204':
+          description: Silêncio retirado, ou a conversa já não estava silenciada. Sem corpo.
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/push-device:
+    put:
+      tags: [Notificações]
+      summary: Registrar ou renovar o aparelho para push
+      operationId: registerPushDevice
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      description: |
+        Liga o token de push do aparelho (FCM no Android, APNs no iPhone) ao colaborador
+        autenticado e ao identificador de dispositivo do ADR-005 (ADR-060, item 4). O
+        aplicativo chama depois do login, a cada abertura e quando o sistema troca o token
+        de push, só com a permissão de notificação concedida no celular. O aplicativo na
+        web não registra.
+
+        - **Validade.** O registro vence 7 dias depois da última chamada. O fim da sessão
+          por inatividade não o interrompe (ADR-060, item 4).
+        - **Um registro por aparelho.** O mesmo `deviceIdentifier` substitui o registro
+          anterior, inclusive de outra pessoa que tenha entrado no mesmo aparelho, e o
+          mesmo `pushToken` registrado por outro aparelho sai de lá (ADR-060, item 5).
+        - **Dados.** O serviço guarda só o resumo do `deviceIdentifier`; o `pushToken` fica
+          só no registro e nunca vai a log completo (ADR-060, item 6 e consequências).
+
+        Colaborador que não está ativo no Chat: HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushDeviceInput'
+            example:
+              deviceIdentifier: 9b2f3c1e-7d4a-4f6b-8e21-5a0c3d9f7b12
+              platform: android
+              pushToken: fcm-token-opaco
+      responses:
+        '204':
+          description: Registro gravado ou renovado. Sem corpo.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/push-device/remove:
+    post:
+      tags: [Notificações]
+      summary: Remover o registro do aparelho para push
+      operationId: removePushDevice
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      description: |
+        Apaga o registro do aparelho, para que ele deixe de receber push (ADR-060, item 5).
+        O aplicativo chama ao sair (antes do logout) e quando a permissão de notificação é
+        retirada no celular. Só apaga o registro do próprio colaborador autenticado; o
+        registro inexistente ou de outra pessoa responde HTTP 204, sem mudança e sem
+        revelar se existe.
+
+        O identificador vai no corpo, e não no caminho, para não ficar nos logs de acesso.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushDeviceRemovalInput'
+            example:
+              deviceIdentifier: 9b2f3c1e-7d4a-4f6b-8e21-5a0c3d9f7b12
+      responses:
+        '204':
+          description: Registro apagado, ou inexistente. Sem corpo.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/push-notifications:
+    post:
+      tags: [Interno]
+      summary: Enviar um push a um colaborador, a pedido de outro serviço
+      operationId: sendPushNotification
+      security:
+        - serviceToken: []
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-consumidor: [tarefas]
+      x-sura-permissao: >-
+        Não exige permissão de usuário: o chamador é outro serviço do SURA. A autenticação
+        do serviço chamador segue o ADR-031: token de serviço em `Authorization`, aceito
+        só para os serviços de `x-sura-consumidor`.
+      description: |
+        Operação de consumo interno. É o envio de push único do SURA (ADR-060, item 3;
+        DEC-060 q2): o serviço chamador informa o destinatário, o tipo do aviso, o título,
+        o texto e a tela que o toque abre, e o Serviço de Chat envia aos aparelhos
+        registrados do colaborador (`registerPushDevice`). A primeira consumidora é a
+        SPEC-037 — Prazos e avisos (`tarefas`). A SPEC-040 — Notificações do SURA entra na
+        lista quando for planejada.
+
+        **Conteúdo mínimo (ADR-060, item 6).** Quem chama é responsável por não pôr em
+        `title` e `body` o título ou a descrição de tarefa, texto de mensagem, nome de
+        anexo nem dado pessoal além do nome de quem fez a ação. `target` só leva
+        identificadores. O silêncio das conversas do Chat não vale para estes avisos.
+
+        **Tipo do aviso.** `kind` começa pelo prefixo do serviço chamador: `tasks.` para
+        `tarefas`. Outro prefixo: HTTP 400 `VALIDATION_ERROR`, com `details.field` igual a
+        `kind`. O prefixo `chat.` é do próprio Serviço de Chat.
+
+        **Uma vez por aviso.** `notificationId` é gerado por quem chama e repetido em toda
+        nova tentativa do mesmo aviso. O mesmo `notificationId` do mesmo serviço, em até 7
+        dias, devolve o resultado da primeira chamada com `repeated: true`, sem enviar de
+        novo, mesmo com outro conteúdo.
+
+        **Resultado.** A resposta sai depois da entrega ao FCM e ao APNs, ou da recusa
+        deles:
+
+        - `sent` — ao menos um aparelho do colaborador recebeu o pedido do fornecedor;
+        - `noDevice` — o colaborador não tem aparelho com registro válido, ou o fornecedor
+          recusou todos os tokens, que foram apagados. Não é erro, e uma nova tentativa
+          não muda nada até o colaborador abrir o aplicativo;
+        - `recipientUnavailable` — o colaborador não está ativo no Chat (inativado ou
+          inexistente). Nada é enviado (ADR-060, item 5).
+
+        **Falha.** Sem resposta do FCM e do APNs, ou com o envio de push desligado no
+        ambiente por falta das credenciais do fornecedor, HTTP 503 `SERVICE_UNAVAILABLE`,
+        e o resultado não é guardado: quem chama guarda o aviso e tenta de novo com o mesmo
+        `notificationId` (ADR-060, item 8). Uma chamada com um `notificationId` ainda em
+        andamento também recebe HTTP 503; a nova tentativa recebe o resultado da primeira.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushNotificationInput'
+            example:
+              notificationId: 5d0a7c1e-2b3f-4e8a-9c6d-1f2e3a4b5c6d
+              recipientUserId: user-2
+              kind: tasks.assigned
+              title: Ana Lima te enviou uma tarefa
+              target:
+                screen: taskDetail
+                params:
+                  taskId: task-123
+      responses:
+        '200':
+          description: Pedido processado; o resultado está em `outcome`.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/PushNotificationResult'
+              example:
+                success: true
+                data:
+                  notificationId: 5d0a7c1e-2b3f-4e8a-9c6d-1f2e3a4b5c6d
+                  outcome: sent
+                  devicesCount: 1
+                  repeated: false
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
 components:
 
@@ -1018,7 +1616,8 @@ components:
             Se escreve na conversa. No canal geral, só com `chat.generalChannel.publish`
             (DEC-003 q2); no canal manual, o dono e quem ele liberou; no canal da
             propriedade, no grupo e na conversa 1 pra 1, todos os participantes. Sempre
-            falso na conversa só leitura (`readOnly`). O envio é da SPEC-024.
+            falso na conversa só leitura (`readOnly`). Aplicada no servidor por
+            `sendMessage`.
         canManageParticipants:
           type: boolean
           description: Dono do grupo ou do canal manual, ou `chat.channels.manage` no canal manual.
@@ -1061,15 +1660,45 @@ components:
         lastActivityAt:
           type: string
           format: date-time
-          description: Última atividade, base da ordem da lista. Começa na criação; a SPEC-024 a atualiza a cada mensagem.
+          description: Última atividade, base da ordem da lista. Começa na criação e é atualizada a cada mensagem.
         viewer:
           $ref: '#/components/schemas/ConversationViewer'
+        lastMessage:
+          allOf:
+            - $ref: '#/components/schemas/MessagePreview'
+          description: Prévia da última mensagem visível ao colaborador. Ausente na conversa sem mensagens.
+        lastSeq:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Último `seq` da conversa. Zero sem mensagens.
+        hasUnread:
+          type: boolean
+          description: |
+            Verdadeiro quando há mensagem de outro autor com `seq` acima do último que o
+            colaborador viu (`markConversationRead`).
+        unreadCount:
+          type: integer
+          format: int64
+          minimum: 0
+          description: |
+            Quantidade de mensagens não lidas: `lastSeq` menos o último `seq` que o
+            colaborador viu (`markConversationRead`), que já avança com a própria
+            mensagem enviada. Continua contando na conversa silenciada, que só não entra no
+            total de `getChatUnreadSummary` (SPEC-028). Enviado a partir da SPEC-028.
+        mute:
+          allOf:
+            - $ref: '#/components/schemas/ConversationMute'
+          description: |
+            Presente só enquanto a conversa está silenciada para o colaborador
+            (`muteConversation`); o silêncio vencido não aparece (SPEC-028).
 
     Conversation:
       type: object
       description: |
         Detalhe da conversa: os campos de `ConversationSummary`, com o mesmo significado,
-        mais `createdAt`, `participantsCount` e `owner`.
+        inclusive `lastMessage`, `lastSeq` e `hasUnread`, mais `createdAt`,
+        `participantsCount` e `owner`.
       required: [id, type, readOnly, lastActivityAt, viewer, createdAt, participantsCount]
       additionalProperties: false
       properties:
@@ -1106,6 +1735,23 @@ components:
           allOf:
             - $ref: '#/components/schemas/ChatProfile'
           description: Dono do grupo ou do canal manual. Ausente nos demais.
+        lastMessage:
+          $ref: '#/components/schemas/MessagePreview'
+        lastSeq:
+          type: integer
+          format: int64
+          minimum: 0
+        hasUnread:
+          type: boolean
+        unreadCount:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Como em `ConversationSummary` (SPEC-028).
+        mute:
+          allOf:
+            - $ref: '#/components/schemas/ConversationMute'
+          description: Como em `ConversationSummary`; o aplicativo mostra "Silenciada até …" (CHAT 28.07).
 
     ConversationEnvelope:
       type: object
@@ -1300,6 +1946,294 @@ components:
           format: date-time
           description: Momento da mudança no Serviço de Usuários, usado para ignorar avisos fora de ordem.
 
+    Message:
+      type: object
+      description: |
+        Mensagem de texto de uma conversa. É o mesmo formato do evento `message.created`
+        do Contrato WebSocket do Chat.
+      required: [id, conversationId, seq, author, body, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: msg-1
+        conversationId:
+          type: string
+          example: conv-1
+        seq:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Posição da mensagem na conversa, crescente e a mesma para todos os participantes.
+          example: 42
+        author:
+          $ref: '#/components/schemas/ChatProfile'
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: Texto como foi escrito, com quebras de linha e emoji.
+        createdAt:
+          type: string
+          format: date-time
+          description: Data e hora do servidor na gravação.
+        clientMessageId:
+          type: string
+          format: uuid
+          description: Presente só para o autor, para o aparelho casar a mensagem enviada com a confirmada.
+
+    MessagePreview:
+      type: object
+      description: Prévia da última mensagem, na lista e no detalhe da conversa.
+      required: [id, seq, authorId, authorName, body, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        seq:
+          type: integer
+          format: int64
+          minimum: 1
+        authorId:
+          type: string
+        authorName:
+          type: string
+        body:
+          type: string
+          maxLength: 200
+          description: Começo do texto, até 200 caracteres, cortado pelo servidor.
+        createdAt:
+          type: string
+          format: date-time
+
+    MessageEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/Message'
+
+    SendMessageInput:
+      type: object
+      required: [clientMessageId, body]
+      additionalProperties: false
+      properties:
+        clientMessageId:
+          type: string
+          format: uuid
+          description: Gerado pelo aplicativo ao tocar em enviar e repetido em toda nova tentativa da mesma mensagem.
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: |
+            De 1 a 4.000 caracteres, contados por ponto de código Unicode. Não pode ser só
+            espaços em branco nem ter caractere de controle além de quebra de linha e
+            tabulação.
+
+    MarkReadInput:
+      type: object
+      required: [lastReadSeq]
+      additionalProperties: false
+      properties:
+        lastReadSeq:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Último `seq` que o colaborador viu na conversa.
+
+    RealtimeTicket:
+      type: object
+      required: [ticket, url, expiresAt, connectionExpiresAt]
+      additionalProperties: false
+      properties:
+        ticket:
+          type: string
+          description: Valor opaco, de um uso só. Nunca vai a log.
+        url:
+          type: string
+          description: Endereço completo da conexão em tempo real, já com o ticket.
+          example: wss://sura.example/api/v1/chat/realtime?ticket=abc
+        expiresAt:
+          type: string
+          format: date-time
+          description: Até quando o ticket abre a conexão, 60 segundos depois da emissão.
+        connectionExpiresAt:
+          type: string
+          format: date-time
+          description: Vencimento do access token usado no pedido, em que a conexão é encerrada.
+
+    MuteDuration:
+      type: string
+      description: |
+        Período do silêncio (DEC-006 q3; CHAT 28.05): `eightHours` — 8 horas; `oneWeek` —
+        7 dias; `always` — até o colaborador tirar o silêncio.
+      enum: [eightHours, oneWeek, always]
+
+    MuteConversationInput:
+      type: object
+      required: [duration]
+      additionalProperties: false
+      properties:
+        duration:
+          $ref: '#/components/schemas/MuteDuration'
+
+    ConversationMute:
+      type: object
+      description: Silêncio vigente da conversa para o colaborador autenticado (SPEC-028).
+      required: [duration]
+      additionalProperties: false
+      properties:
+        duration:
+          $ref: '#/components/schemas/MuteDuration'
+        until:
+          type: string
+          format: date-time
+          description: Fim do silêncio, pelo relógio do servidor. Ausente em `always`.
+
+    UnreadSummary:
+      type: object
+      required: [unreadTotal]
+      additionalProperties: false
+      properties:
+        unreadTotal:
+          type: integer
+          format: int64
+          minimum: 0
+          description: |
+            Soma de `unreadCount` das conversas de que o colaborador participa hoje, sem as
+            silenciadas e sem as que estão em Solicitações ou em Solicitações Arquivadas.
+
+    PushPlatform:
+      type: string
+      description: '`android` — token do FCM; `ios` — token do APNs (ADR-060, item 1).'
+      enum: [android, ios]
+
+    PushDeviceInput:
+      type: object
+      required: [deviceIdentifier, platform, pushToken]
+      additionalProperties: false
+      properties:
+        deviceIdentifier:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: |
+            O mesmo identificador opaco de dispositivo enviado no login (`deviceIdentifier`
+            do contrato de Autenticação e Acessos; ADR-005).
+        platform:
+          $ref: '#/components/schemas/PushPlatform'
+        pushToken:
+          type: string
+          minLength: 1
+          maxLength: 4096
+          description: Token nativo de push do aparelho. Nunca vai a log completo.
+
+    PushDeviceRemovalInput:
+      type: object
+      required: [deviceIdentifier]
+      additionalProperties: false
+      properties:
+        deviceIdentifier:
+          type: string
+          minLength: 1
+          maxLength: 256
+
+    PushNotificationTarget:
+      type: object
+      description: |
+        Tela que o toque no push abre, depois do login ou do desbloqueio se a sessão tiver
+        terminado (ADR-060, item 6). Só identificadores: o aplicativo busca o resto pela API,
+        com a regra de quem vê do serviço dono. Tela que o aplicativo não conhece abre o
+        início do aplicativo.
+      required: [screen]
+      additionalProperties: false
+      properties:
+        screen:
+          type: string
+          pattern: '^[a-z][A-Za-z0-9]{0,63}$'
+          description: Nome da tela no aplicativo, por exemplo `taskDetail` (SPEC-037).
+          example: taskDetail
+        params:
+          type: object
+          maxProperties: 5
+          description: Identificadores da tela, por nome. Só letras, números, `_` e `-`.
+          additionalProperties:
+            type: string
+            pattern: '^[A-Za-z0-9_-]{1,64}$'
+          example:
+            taskId: task-123
+
+    PushNotificationInput:
+      type: object
+      required: [notificationId, recipientUserId, kind, title, target]
+      additionalProperties: false
+      properties:
+        notificationId:
+          type: string
+          format: uuid
+          description: Gerado por quem chama e repetido em toda nova tentativa do mesmo aviso.
+        recipientUserId:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Colaborador que recebe o push, pelo identificador do Serviço de Usuários.
+        kind:
+          type: string
+          pattern: '^[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*$'
+          maxLength: 64
+          description: |
+            Tipo do aviso, com o prefixo do serviço chamador (`tasks.` para `tarefas`), por
+            exemplo `tasks.assigned`. Vai nos dados do push, para o aplicativo.
+          example: tasks.assigned
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Título do push, com o conteúdo mínimo do ADR-060, item 6.
+        body:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Texto do push, opcional, com o conteúdo mínimo do ADR-060, item 6.
+        target:
+          $ref: '#/components/schemas/PushNotificationTarget'
+        threadKey:
+          type: string
+          pattern: '^[A-Za-z0-9_.-]{1,64}$'
+          description: |
+            Agrupa os pushes no celular (Android `tag`, iOS `thread-id`): o push com o mesmo
+            `threadKey` substitui o anterior. Ausente, cada push fica separado.
+        silent:
+          type: boolean
+          default: false
+          description: Verdadeiro para mostrar o push sem som nem vibração.
+
+    PushNotificationResult:
+      type: object
+      required: [notificationId, outcome, devicesCount, repeated]
+      additionalProperties: false
+      properties:
+        notificationId:
+          type: string
+          format: uuid
+        outcome:
+          type: string
+          enum: [sent, noDevice, recipientUnavailable]
+          description: Ver a descrição de `sendPushNotification`.
+        devicesCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Aparelhos que receberam o pedido do fornecedor.
+        repeated:
+          type: boolean
+          description: Verdadeiro quando o `notificationId` já tinha sido processado; nada foi enviado de novo.
+
     Pagination:
       type: object
       required: [page, pageSize, totalItems, totalPages]
@@ -1458,13 +2392,16 @@ components:
         - `CONVERSATION_ACTION_NOT_ALLOWED` — a conversa não admite a ação para quem a
           pediu: sair do canal geral, do canal da propriedade ou da conversa 1 pra 1;
           gerenciar participantes de conversa 1 pra 1 ou canal automático; gerenciar um
-          grupo sem ser o dono; remover o dono; ou o colaborador autenticado ainda não
-          está ativo;
+          grupo sem ser o dono; remover o dono; escrever numa conversa só leitura ou num
+          canal manual sem liberação para publicar (`sendMessage`); ou o colaborador
+          autenticado ainda não está ativo;
         - `CONVERSATION_USER_UNAVAILABLE` — colega inexistente, inativo ou ainda não
           ativo, ou que não participa da conversa quando precisaria;
           `details.unavailableUserIds` lista os identificadores recusados;
         - `CONVERSATION_OWNER_SUCCESSOR_REQUIRED` — o dono saiu sem indicar em
-          `newOwnerId` um participante vigente para ser o novo dono.
+          `newOwnerId` um participante vigente para ser o novo dono;
+        - `MESSAGE_CLIENT_ID_CONFLICT` — o autor já usou o mesmo `clientMessageId` em
+          outra mensagem, com texto ou conversa diferente (`sendMessage`). Nada é gravado.
       content:
         application/json:
           schema:
@@ -1493,6 +2430,13 @@ components:
                 error:
                   code: CONVERSATION_OWNER_SUCCESSOR_REQUIRED
                   message: Escolha o novo dono antes de sair.
+            identificadorRepetido:
+              summary: Mesmo clientMessageId com outro texto
+              value:
+                success: false
+                error:
+                  code: MESSAGE_CLIENT_ID_CONFLICT
+                  message: Esta mensagem já foi enviada com outro conteúdo.
 
     ServiceUnavailable:
       description: |

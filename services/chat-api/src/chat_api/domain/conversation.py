@@ -133,6 +133,8 @@ class Conversation:
     # Preenchida pela SPEC-024. Na 1 pra 1, a conversa so aparece para quem nao a criou
     # depois da primeira mensagem (pesquisa R6).
     last_message_at: datetime | None = None
+    # Ultimo `seq` usado na conversa (SPEC-024, pesquisa R3); 0 sem mensagens.
+    last_seq: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -203,6 +205,36 @@ def can_leave(shape: ConversationShape) -> bool:
     """Saida so em grupos e canais manuais; nunca nos automaticos nem na 1 pra 1."""
 
     return shape.is_managed
+
+
+class SendRefusal(StrEnum):
+    """Por que o envio de mensagem e recusado (pesquisa da SPEC-024, R11)."""
+
+    # Canal geral sem `chat.generalChannel.publish`: HTTP 403 `FORBIDDEN` (ADR-019).
+    MISSING_PERMISSION = "missingPermission"
+    # Conversa so leitura, canal manual sem liberacao ou colaborador que nao esta ativo
+    # no Chat: HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED` (DEC-007 q2).
+    NOT_ALLOWED = "notAllowed"
+
+
+def send_refusal(
+    shape: ConversationShape, context: ViewerContext, *, sender_active: bool
+) -> SendRefusal | None:
+    """Recusa do envio pela mesma regra de `can_publish`, sem regra nova (SPEC-024, R11).
+
+    Devolve `None` quando o envio e aceito, o que, com o colaborador ativo, acontece
+    exatamente quando `viewer.canPublish` e verdadeiro.
+    """
+
+    if (
+        shape.channel_kind is ChannelKind.GENERAL
+        and not context.has_general_channel_publish
+        and not is_read_only(shape, context)
+    ):
+        return SendRefusal.MISSING_PERMISSION
+    if not sender_active or not can_publish(shape, context):
+        return SendRefusal.NOT_ALLOWED
+    return None
 
 
 def build_viewer(shape: ConversationShape, context: ViewerContext) -> ConversationViewer:

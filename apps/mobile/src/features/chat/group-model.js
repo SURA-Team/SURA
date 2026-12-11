@@ -262,6 +262,7 @@ export function historyNoticesOf(items, conversation, now = new Date(), viewerId
         text: `${actorNameOf(item.actor, viewerId)} criou o ${noun}${name ? ` “${name}”` : ""}`,
         time,
         day,
+        occurredAt: item.occurredAt,
       });
     } else if (item.action === HISTORY_ACTION.PARTICIPANT_ADDED) {
       const previous = notices[notices.length - 1];
@@ -292,11 +293,25 @@ export function historyNoticesOf(items, conversation, now = new Date(), viewerId
       }
     } else if (item.action === HISTORY_ACTION.PARTICIPANT_LEFT) {
       const name = item.subject ? counterpartNameOf(item.subject) : "Um participante";
-      notices.push({ id: item.id, icon: "logout", text: `${name} saiu do ${noun}`, time, day });
+      notices.push({
+        id: item.id,
+        icon: "logout",
+        text: `${name} saiu do ${noun}`,
+        time,
+        day,
+        occurredAt: item.occurredAt,
+      });
     }
   }
 
-  return notices.map(({ id, icon, text, time, day }) => ({ id, icon, text, time, day }));
+  return notices.map(({ id, icon, text, time, day, occurredAt }) => ({
+    id,
+    icon,
+    text,
+    time,
+    day,
+    occurredAt,
+  }));
 }
 
 /**
