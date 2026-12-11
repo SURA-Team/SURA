@@ -40,11 +40,32 @@ def upgrade() -> None:
     )
 
 
+# Tipos que o codigo anterior a SPEC-001 le.
+_IMAGE_TYPES = ("image/jpeg", "image/png", "image/webp", "image/heic")
+
+
 def downgrade() -> None:
     """Remove o indice e volta `content_type` a 32 caracteres.
 
-    So funciona se nenhum tipo com mais de 32 caracteres foi gravado.
+    Recusa se houver documento ou audio: o codigo anterior nao conhece esses tipos, e a
+    busca e as rotinas falhariam ao ler a linha, mesmo que o tipo caiba em 32
+    caracteres (como `application/pdf`).
     """
+
+    placeholders = ", ".join(f":tipo{index}" for index in range(len(_IMAGE_TYPES)))
+    others = (
+        op.get_bind()
+        .execute(
+            sa.text(f"SELECT COUNT(*) FROM files WHERE content_type NOT IN ({placeholders})"),
+            {f"tipo{index}": value for index, value in enumerate(_IMAGE_TYPES)},
+        )
+        .scalar()
+    )
+    if others:
+        raise RuntimeError(
+            f"Reversao recusada: {others} arquivo(s) de documento ou audio, que o codigo "
+            "anterior a SPEC-001 nao le."
+        )
 
     op.drop_index("ix_files_uploaders", table_name="files")
     with op.batch_alter_table("files") as batch:

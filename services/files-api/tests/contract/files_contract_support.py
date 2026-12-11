@@ -133,12 +133,26 @@ class ContractUploadEvents:
     def verification_failed(self, file_id: str, error_type: str, correlation_id: str) -> None:
         self.failures.append((file_id, error_type))
 
+    def verification_finished(self, report, correlation_id: str) -> None:
+        pass
+
+    def verification_skipped(self, file_id: str, reason: str, correlation_id: str) -> None:
+        pass
+
 
 @dataclass
 class ContractVerification:
     """Registra a verificacao iniciada depois da resposta de `completeFileUpload`."""
 
     started: list[tuple[str, str]] = field(default_factory=list)
+    reserved: set[str] = field(default_factory=set)
+
+    def reserve(self, file_id: str) -> bool:
+        # A verificacao simulada nao termina: a reserva fica, como se ainda rodasse.
+        if file_id in self.reserved:
+            return False
+        self.reserved.add(file_id)
+        return True
 
     def run(self, file_id: str, correlation_id: str) -> None:
         self.started.append((file_id, correlation_id))

@@ -127,3 +127,43 @@ def test_Spec001bTrocaParaPropertyPhotoSoOsGeneralVinculadosAPropriedade(
     command.downgrade(config, "20261209_spec001a")
 
     assert _purposes(database_url)["foto-propriedade"] == "general"
+
+
+def test_ReversaoDa001bRecusaComAnexoDoChat(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # O codigo anterior a SPEC-001 nao le a finalidade `chatAttachment`.
+    config, database_url = _config(tmp_path, monkeypatch)
+    command.upgrade(config, "20261209_spec001b")
+    with create_engine(database_url).begin() as connection:
+        connection.execute(
+            _INSERT_FILE, {"id": "anexo", "purpose": "chatAttachment", "now": "2026-12-01"}
+        )
+
+    with pytest.raises(RuntimeError, match="chatAttachment"):
+        command.downgrade(config, "20261209_spec001a")
+
+    assert _purposes(database_url) == {"anexo": "chatAttachment"}
+
+
+def test_ReversaoDa001aRecusaComDocumento(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # `application/pdf` cabe em 32 caracteres, mas o codigo anterior nao o le.
+    config, database_url = _config(tmp_path, monkeypatch)
+    command.upgrade(config, "20261209_spec001a")
+    with create_engine(database_url).begin() as connection:
+        connection.execute(
+            _INSERT_FILE, {"id": "documento", "purpose": "general", "now": "2026-12-01"}
+        )
+        connection.execute(
+            text("UPDATE files SET content_type = 'application/pdf' WHERE id = 'documento'")
+        )
+
+    with pytest.raises(RuntimeError, match="documento ou audio"):
+        command.downgrade(config, "20261014_arq002a")
+
+    inspector = inspect(create_engine(database_url))
+    assert "ix_files_uploaders" in {index["name"] for index in inspector.get_indexes("files")}

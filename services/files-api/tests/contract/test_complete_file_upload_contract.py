@@ -70,6 +70,24 @@ def test_RepetirAConfirmacaoNaoIniciaOutraVerificacao(api: ContractContext) -> N
     assert len(api.verification.started) == 1
 
 
+def test_ConfirmarDeNovoEnquantoAVerificacaoRodaNaoAgendaOutra(api: ContractContext) -> None:
+    # Revisao da SPEC-001: duas confirmacoes seguidas, sem mexer no registro.
+    file_id = api.created_and_sent()
+
+    first = api.complete(file_id)
+    second = api.complete(file_id)
+
+    assert first.status_code == second.status_code == 202
+    assert [started for started, _ in api.verification.started] == [file_id]
+
+
+def test_SemPermissaoDeEnvioRecebe403SemRevelarSeOArquivoExiste(api: ContractContext) -> None:
+    # O leitor nao tem permissao de envio: 403, e nao 404, para um arquivo que nao existe.
+    response = api.complete("00000000-0000-0000-0000-000000000000", token=READER_TOKEN)
+
+    assert response.status_code == 403
+
+
 def test_ArquivoRemovidoResponde202ComASituacaoRemoved(api: ContractContext) -> None:
     file_id = api.created_and_sent()
     record = api.repository.get_by_id(file_id)

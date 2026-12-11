@@ -5,9 +5,18 @@ from __future__ import annotations
 import io
 import struct
 import zipfile
+import zlib
 
 from pypdf import PdfWriter
-from pypdf.generic import DictionaryObject, NameObject, NumberObject, TextStringObject
+from pypdf.generic import (
+    ArrayObject,
+    DecodedStreamObject,
+    DictionaryObject,
+    FloatObject,
+    NameObject,
+    NumberObject,
+    TextStringObject,
+)
 
 CONTENT_TYPES_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
 
@@ -49,6 +58,111 @@ def pdf_with_declared_count(pages: int, declared: int) -> bytes:
         writer.add_blank_page(width=200, height=200)
     writer.root_object["/Pages"].get_object()[NameObject("/Count")] = NumberObject(declared)
     return _write(writer)
+
+
+def pdf_with_annotation_attachment(with_type: bool = True) -> bytes:
+    """Arquivo embutido por anotacao `/FileAttachment`, sem `/EmbeddedFiles`."""
+
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=200, height=200)
+    embedded = DecodedStreamObject()
+    embedded.set_data(b"MZ conteudo embutido")
+    if with_type:
+        embedded[NameObject("/Type")] = NameObject("/EmbeddedFile")
+    spec = DictionaryObject(
+        {
+            NameObject("/Type"): NameObject("/Filespec"),
+            NameObject("/F"): TextStringObject("anexo.exe"),
+            NameObject("/EF"): DictionaryObject(
+                {NameObject("/F"): writer._add_object(embedded)}
+            ),
+        }
+    )
+    annotation = DictionaryObject(
+        {
+            NameObject("/Type"): NameObject("/Annot"),
+            NameObject("/Subtype"): NameObject("/FileAttachment"),
+            NameObject("/Rect"): ArrayObject([FloatObject(0)] * 4),
+            NameObject("/FS"): spec,
+        }
+    )
+    page[NameObject("/Annots")] = ArrayObject([writer._add_object(annotation)])
+    return _write(writer)
+
+
+def pdf_with_xfa_form() -> bytes:
+    """Formulario XFA com script, em `/AcroForm /XFA`."""
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=200)
+    xfa = DecodedStreamObject()
+    xfa.set_data(b'<xdp><script contentType="application/x-javascript">app.alert(1)</script></xdp>')
+    writer._root_object[NameObject("/AcroForm")] = DictionaryObject(
+        {NameObject("/Fields"): ArrayObject(), NameObject("/XFA"): writer._add_object(xfa)}
+    )
+    return _write(writer)
+
+
+def pdf_with_action(action: str) -> bytes:
+    """PDF com uma `/OpenAction` do tipo informado (ex.: `/SubmitForm`)."""
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=200)
+    writer._root_object[NameObject("/OpenAction")] = writer._add_object(
+        DictionaryObject({NameObject("/S"): NameObject(action)})
+    )
+    return _write(writer)
+
+
+def pdf_with_object_streams(count: int, decoded_bytes: int) -> bytes:
+    """PDF com `count` fluxos de objetos, cada um com `decoded_bytes` descompactado.
+
+    Fluxo de objetos de um objeto so, cheio de espacos: pequeno compactado e grande
+    aberto, como num PDF montado para ocupar memoria.
+    """
+
+    header = b"0 0 "
+    body = header + b"null" + b" " * (decoded_bytes - len(header) - 4)
+    compressed = zlib.compress(body, 9)
+    refs = " ".join(f"{1000 + i} 0 R" for i in range(count))
+    objects = {
+        1: f"<< /Type /Catalog /Pages 2 0 R /Extra [ {refs} ] >>".encode(),
+        2: b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        3: b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 10 10] >>",
+    }
+    for i in range(count):
+        objects[100 + i] = (
+            f"<< /Type /ObjStm /N 1 /First {len(header)} /Filter /FlateDecode "
+            f"/Length {len(compressed)} >>\nstream\n".encode()
+            + compressed
+            + b"\nendstream"
+        )
+
+    output = bytearray(b"%PDF-1.7\n")
+    entries = {0: (0, 0, 65535)}
+    for number, data in objects.items():
+        entries[number] = (1, len(output), 0)
+        output += f"{number} 0 obj\n".encode() + data + b"\nendobj\n"
+    for i in range(count):
+        entries[1000 + i] = (2, 100 + i, 0)
+
+    xref_number = 5000
+    xref_offset = len(output)
+    entries[xref_number] = (1, xref_offset, 0)
+    index: list[int] = []
+    table = b""
+    for number in sorted(entries):
+        index += [number, 1]
+        table += struct.pack(">BIH", *entries[number])
+    output += (
+        f"{xref_number} 0 obj\n<< /Type /XRef /Size {xref_number + 1} /Root 1 0 R "
+        f"/W [1 4 2] /Index [{' '.join(map(str, index))}] /Length {len(table)} >>"
+        "\nstream\n".encode()
+        + table
+        + b"\nendstream\nendobj\n"
+        + f"startxref\n{xref_offset}\n%%EOF\n".encode()
+    )
+    return bytes(output)
 
 
 def pdf_with_launch_action() -> bytes:
@@ -106,6 +220,23 @@ def ooxml(
         for name, data in (extra or {}).items():
             archive.writestr(name, data)
     return output.getvalue()
+
+
+def corrupted_ooxml(defect: str) -> bytes:
+    """Pacote que abre, mas nao se le: `deflate` corrompido ou metodo desconhecido."""
+
+    data = bytearray(ooxml())
+    local = data.find(b"PK\x03\x04")
+    if defect == "deflate":
+        name_length = int.from_bytes(data[local + 26 : local + 28], "little")
+        extra_length = int.from_bytes(data[local + 28 : local + 30], "little")
+        start = local + 30 + name_length + extra_length
+        data[start : start + 20] = b"\xff" * 20
+    else:
+        central = data.find(b"PK\x01\x02")
+        data[local + 8 : local + 10] = (99).to_bytes(2, "little")
+        data[central + 10 : central + 12] = (99).to_bytes(2, "little")
+    return bytes(data)
 
 
 # Audio MPEG-4

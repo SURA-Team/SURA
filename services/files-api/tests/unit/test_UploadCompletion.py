@@ -16,11 +16,12 @@ from files_api.application.errors import (
     PermissionDeniedError,
     StoredFileNotFoundError,
 )
+from files_api.application.quarantine import VerificationOutcome, VerificationReport
 from files_api.application.upload_completion import (
     ImmediateVerification,
     UploadCompletion,
 )
-from files_api.domain.file import FilePurpose, FileRecord, FileStatus
+from files_api.domain.file import FilePurpose, FileRecord, FileStatus, RejectionReason
 from files_api.domain.permissions import (
     FILES_CHAT_ATTACHMENTS_CREATE,
     FILES_CREATE,
@@ -43,8 +44,17 @@ class RecordingEvents:
     def upload_completed(self, record: FileRecord, correlation_id: str) -> None:
         self.completed.append((record.file_id, correlation_id))
 
+    finished: list[tuple[str, str]] = field(default_factory=list)
+    skipped: list[tuple[str, str]] = field(default_factory=list)
+
     def verification_failed(self, file_id: str, error_type: str, correlation_id: str) -> None:
         self.failures.append((file_id, error_type, correlation_id))
+
+    def verification_finished(self, report, correlation_id: str) -> None:
+        self.finished.append((report.file_id, report.outcome.value))
+
+    def verification_skipped(self, file_id: str, reason: str, correlation_id: str) -> None:
+        self.skipped.append((file_id, reason))
 
 
 def _principal(user_id: str = SENDER, *codes: str) -> Principal:
@@ -149,6 +159,9 @@ class FakeVerifier:
         self.calls.append(file_id)
         if self.error:
             raise self.error
+        return VerificationReport(
+            file_id, VerificationOutcome.REJECTED, reason=RejectionReason.DOCUMENT_NOT_ALLOWED
+        )
 
 
 def test_VerificacaoImediataRodaAVerificacao() -> None:
@@ -158,15 +171,53 @@ def test_VerificacaoImediataRodaAVerificacao() -> None:
 
     assert verifier.calls == ["file-1"]
     assert events.failures == []
+    # O resultado fica no log tecnico, com o motivo da recusa (principio V).
+    assert events.finished == [("file-1", "rejected")]
 
 
-@pytest.mark.parametrize("error", [FileContentNotReceivedError(), StoredFileNotFoundError()])
-def test_ConteudoOuArquivoQueSumiuNaoEFalha(error: Exception) -> None:
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        (FileContentNotReceivedError(), "content_not_received"),
+        (StoredFileNotFoundError(), "file_not_found"),
+    ],
+)
+def test_ConteudoOuArquivoQueSumiuNaoEFalha(error: Exception, reason: str) -> None:
     events = RecordingEvents()
 
     ImmediateVerification(FakeVerifier(error), events).run("file-1", "corr-1")
 
     assert events.failures == []
+    assert events.skipped == [("file-1", reason)]
+
+
+def test_SoUmaVerificacaoPorArquivoAgendadaNoProcesso() -> None:
+    immediate = ImmediateVerification(FakeVerifier(), RecordingEvents())
+
+    assert immediate.reserve("file-1") is True
+    assert immediate.reserve("file-1") is False
+    assert immediate.reserve("file-2") is True
+
+    immediate.run("file-1", "corr-1")
+
+    # Terminada a verificacao, uma nova confirmacao pode agendar outra.
+    assert immediate.reserve("file-1") is True
+
+
+def test_ReservaESoltaMesmoQuandoAVerificacaoFalha() -> None:
+    immediate = ImmediateVerification(FakeVerifier(ConnectionError()), RecordingEvents())
+    immediate.reserve("file-1")
+
+    immediate.run("file-1", "corr-1")
+
+    assert immediate.reserve("file-1") is True
+
+
+def test_QuemNaoTemPermissaoDeEnvioRecebe403AntesDaBusca() -> None:
+    _, _, completion = _setup(file_record(), sent=True)
+
+    with pytest.raises(PermissionDeniedError):
+        completion.complete(_principal(SENDER, FILES_READ), "inexistente", "corr-1")
 
 
 def test_FalhaInesperadaFicaNoLogParaARotinaDeContingencia() -> None:

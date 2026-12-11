@@ -13,6 +13,7 @@ from typing import Any
 
 from sura_common.logging import build_log_record
 
+from files_api.application.quarantine import VerificationOutcome, VerificationReport
 from files_api.domain.file import FileRecord
 from files_api.infrastructure.json_logging import json_stdout_logger
 
@@ -45,6 +46,33 @@ class StructuredUploadEventLog:
             correlation_id,
             fileId=file_id,
             errorType=error_type,
+        )
+
+    def verification_finished(self, report: VerificationReport, correlation_id: str) -> None:
+        # Recusa e varredura indisponivel sao avisos; o resto e o caminho normal.
+        warning = report.outcome in {
+            VerificationOutcome.REJECTED,
+            VerificationOutcome.SCANNER_UNAVAILABLE,
+        }
+        self._log(
+            "WARNING" if warning else "INFO",
+            "Verificacao imediata concluida",
+            "file_verification_finished",
+            correlation_id,
+            fileId=report.file_id,
+            outcome=report.outcome.value,
+            reason=report.reason.value if report.reason else None,
+            released=report.released,
+        )
+
+    def verification_skipped(self, file_id: str, reason: str, correlation_id: str) -> None:
+        self._log(
+            "INFO",
+            "Verificacao imediata nao rodou; fica para a rotina de contingencia",
+            "file_verification_skipped",
+            correlation_id,
+            fileId=file_id,
+            reason=reason,
         )
 
     def _log(

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+import sqlalchemy as sa
 from alembic import op
 
 revision: str = "20261209_spec001b"
@@ -33,6 +34,20 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Volta a foto da propriedade a `general`, como era antes da SPEC-001."""
+    """Volta a foto da propriedade a `general`, como era antes da SPEC-001.
 
+    Recusa se houver anexo do Chat: o codigo anterior nao conhece a finalidade
+    `chatAttachment`, e a busca e as rotinas falhariam ao ler a linha.
+    """
+
+    attachments = (
+        op.get_bind()
+        .execute(sa.text("SELECT COUNT(*) FROM files WHERE purpose = 'chatAttachment'"))
+        .scalar()
+    )
+    if attachments:
+        raise RuntimeError(
+            f"Reversao recusada: {attachments} arquivo(s) com a finalidade chatAttachment, "
+            "que o codigo anterior a SPEC-001 nao le."
+        )
     op.execute("UPDATE files SET purpose = 'general' WHERE purpose = 'propertyPhoto'")

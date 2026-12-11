@@ -51,6 +51,16 @@ MACRO_MARKERS = ("macroenabled", "vbaproject")
 
 class OoxmlValidator:
     def validate(self, declared: FileContentType, content: bytes) -> VerifiedContent:
+        try:
+            return self._validate(declared, content)
+        except ContentRejectedError:
+            raise
+        except Exception as exc:
+            # Pacote que nao se le ate o fim (descompactacao corrompida, metodo de
+            # compressao desconhecido) e recusa: nada e liberado por omissao.
+            raise ContentRejectedError(RejectionReason.DOCUMENT_NOT_ALLOWED) from exc
+
+    def _validate(self, declared: FileContentType, content: bytes) -> VerifiedContent:
         main_part_type = MAIN_PART_TYPES.get(declared)
         if main_part_type is None:
             raise ContentRejectedError(RejectionReason.CONTENT_MISMATCH)

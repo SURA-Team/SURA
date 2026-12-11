@@ -11,12 +11,17 @@ import zipfile
 import pytest
 from document_samples import (
     audio_track,
+    corrupted_ooxml,
     encrypted_pdf,
     m4a,
     ooxml,
     pdf,
+    pdf_with_action,
+    pdf_with_annotation_attachment,
     pdf_with_declared_count,
     pdf_with_launch_action,
+    pdf_with_object_streams,
+    pdf_with_xfa_form,
     video_track,
 )
 
@@ -26,7 +31,11 @@ from files_api.infrastructure.documents.document_validator import (
     DocumentContentValidator,
 )
 from files_api.infrastructure.documents.ooxml_validator import OoxmlValidator
-from files_api.infrastructure.documents.pdf_validator import MAX_PAGES, PdfValidator
+from files_api.infrastructure.documents.pdf_validator import (
+    MAX_PAGES,
+    MAX_STREAM_DECODED_BYTES,
+    PdfValidator,
+)
 from files_api.infrastructure.documents.text_validator import TextValidator
 from files_api.infrastructure.media.mp4_audio_validator import Mp4AudioValidator
 
@@ -61,6 +70,48 @@ def test_PdfSimplesEAceitoSemReescrita() -> None:
 )
 def test_PdfComConteudoAtivoOuCriptografadoERecusado(content: bytes) -> None:
     assert _rejected(PdfValidator(), FileContentType.PDF, content) is DOCUMENT
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        pdf_with_annotation_attachment(),
+        pdf_with_annotation_attachment(with_type=False),
+        pdf_with_xfa_form(),
+        pdf_with_action("/GoToE"),
+        pdf_with_action("/ImportData"),
+        pdf_with_action("/SubmitForm"),
+    ],
+    ids=["anexo-por-anotacao", "anexo-sem-type", "xfa", "gotoe", "importdata", "submitform"],
+)
+def test_PdfComOutroConteudoAtivoERecusado(content: bytes) -> None:
+    # ADR-053, item 3, e plano da SPEC-001, M8.
+    assert _rejected(PdfValidator(), FileContentType.PDF, content) is DOCUMENT
+
+
+def test_PdfComAcaoDeNavegacaoEAceito() -> None:
+    PdfValidator().validate(FileContentType.PDF, pdf_with_action("/GoTo"))
+
+
+def test_PdfComFluxosDeObjetosDentroDosLimitesEAceito() -> None:
+    content = pdf_with_object_streams(count=2, decoded_bytes=1024 * 1024)
+
+    PdfValidator().validate(FileContentType.PDF, content)
+
+
+def test_PdfComFluxoAcimaDoLimiteDescompactadoERecusado() -> None:
+    # Plano da SPEC-001, M8: um fluxo pequeno que abre em mais de 8 MB.
+    content = pdf_with_object_streams(count=1, decoded_bytes=MAX_STREAM_DECODED_BYTES + 1024)
+
+    assert len(content) < 100_000
+    assert _rejected(PdfValidator(), FileContentType.PDF, content) is DOCUMENT
+
+
+def test_PdfComSomaDosFluxosAcimaDoLimiteERecusado() -> None:
+    content = pdf_with_object_streams(count=3, decoded_bytes=1024 * 1024)
+    validator = PdfValidator(max_total_decoded_bytes=2 * 1024 * 1024)
+
+    assert _rejected(validator, FileContentType.PDF, content) is DOCUMENT
 
 
 def test_PdfSemPaginasERecusado() -> None:
@@ -183,6 +234,13 @@ def test_OoxmlComContentTypesInvalidoERecusado() -> None:
     content = ooxml(content_types=b"<Types><nao-fecha>")
 
     assert _rejected(OoxmlValidator(), FileContentType.DOCX, content) is DOCUMENT
+
+
+@pytest.mark.parametrize("defect", ["deflate", "metodo-desconhecido"])
+def test_OoxmlQueNaoSeLeAteOFimERecusado(defect: str) -> None:
+    # Antes, a falha de descompactacao subia sem virar recusa, e o arquivo ficava em
+    # quarentena sem o prazo do ADR-023 correr.
+    assert _rejected(OoxmlValidator(), FileContentType.DOCX, corrupted_ooxml(defect)) is DOCUMENT
 
 
 def test_ArquivoQueNaoEZipERecusadoPeloTipo() -> None:

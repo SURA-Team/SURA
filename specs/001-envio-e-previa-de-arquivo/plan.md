@@ -185,6 +185,18 @@ Decisões técnicas de mão dupla tomadas no `/speckit-tasks` e no `/speckit-ana
 - **Motivo:** a verificação roda no processo da API (R1). Antes, um PDF montado com 100 mil páginas em branco (12,8 MB) levava 10,6 s até a recusa. Com a mudança, o pior caso medido fica em cerca de 1,4 s, e 5.000 páginas são analisadas em 0,2 s. O limite de 25 MB já restringe o documento real: o escaneado tem algumas centenas de páginas, e o digital só com texto, até cerca de 5.000.
 - **Como desfazer:** mudar `MAX_PAGES` e `VALIDATION_DEADLINE_SECONDS` em `services/files-api/src/files_api/infrastructure/documents/pdf_validator.py`.
 
+### M8 — Correções da revisão de código (back-end e aplicativo)
+
+- **Decisão (Tech Lead, 2026-12-11, durante a implementação):** a revisão de código da implementação apontou falhas, corrigidas nesta branch:
+  - **Conteúdo verificado gravado com o registro bloqueado:** a verificação só grava o conteúdo verificado dentro da transição que pede a varredura. Duas verificações do mesmo arquivo (a da confirmação e a da rotina, ou duas confirmações) podem ler envios diferentes, mas só a que ganha a transição grava, e o que vai à varredura é o que é publicado. Uma confirmação repetida enquanto a verificação ainda roda no processo não agenda outra. Sem coluna nova nem migração.
+  - **Limites do PDF, além de M7:** o prazo de 5 s é conferido a cada objeto e a cada fluxo aberto; cada fluxo descompactado tem até 8 MB, e todos juntos, 50 MB. Recusa também o arquivo embutido por especificação de arquivo (`/EF`, `/Type /EmbeddedFile`), a mídia embutida (`/RichMedia`), o formulário XFA (que pode trazer script; o ADR-053 cita o "formulário em JavaScript") e as ações `/GoToE`, `/ImportData` e `/SubmitForm`.
+  - **Falha inesperada do validador é recusa:** o pacote Office que não se lê até o fim, ou qualquer validador que falhe sem decidir, remove o arquivo (fail closed), e o prazo do ADR-023 não fica parado.
+  - **Log técnico da verificação imediata:** o resultado, com o motivo da recusa, e a verificação que não rodou vão para o log, com a correlação (princípio V).
+  - **`completeFileUpload` sem nenhuma permissão de envio:** 403 antes de buscar o registro, sem revelar se o arquivo existe.
+  - **Reversão das migrações:** recusa quando há documento, áudio ou anexo do Chat, que o código anterior não lê.
+- **Motivo:** liberação de conteúdo que não passou pelo antivírus, PDF pequeno capaz de esgotar a memória do processo da API, conteúdo ativo aceito contra o ADR-053 e arquivo preso em quarentena sem prazo.
+- **Como desfazer:** cada item é local: `application/quarantine.py` e `application/upload_completion.py`; os limites e as listas em `infrastructure/documents/pdf_validator.py`; `infrastructure/documents/ooxml_validator.py`; e os `downgrade` das migrações `20261209_spec001a` e `20261209_spec001b`.
+
 ### Nota — frame do aviso de limite (D3)
 
 O frame chegou: é o ARQ 01.34 (`e6cdbd7f`). A T044 deixou de estar bloqueada.

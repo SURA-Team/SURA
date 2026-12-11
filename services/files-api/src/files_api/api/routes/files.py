@@ -139,7 +139,8 @@ def complete_file_upload(
     result = service.complete(principal, file_id, correlation_id)
     # A verificacao roda depois da resposta, no mesmo processo (SPEC-001, R1): ler ate
     # 25 MB e converter a imagem nao atrasa a confirmacao.
-    if result.verification_needed:
+    # Uma confirmacao repetida enquanto a verificacao ainda roda nao agenda outra.
+    if result.verification_needed and verification.reserve(file_id):
         background_tasks.add_task(verification.run, file_id, correlation_id)
 
     return build_success_response(present_file(result.record))

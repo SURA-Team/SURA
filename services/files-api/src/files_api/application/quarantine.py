@@ -54,9 +54,9 @@ from files_api.domain.file import (
 )
 from files_api.domain.upload_policy import FAMILY_MAX_SIZE_BYTES
 
-# Motivo da recusa quando a familia nao tem validacao configurada: nada e liberado sem
-# a validacao propria (ADR-053, item 3).
-_MISSING_VALIDATOR_REASON: dict[ContentFamily, RejectionReason] = {
+# Motivo da recusa quando a familia nao tem validacao configurada, ou quando o validador
+# falha de um jeito inesperado: nada e liberado sem a validacao propria (ADR-053, item 3).
+_INVALID_CONTENT_REASON: dict[ContentFamily, RejectionReason] = {
     ContentFamily.IMAGE: RejectionReason.NOT_CONVERTIBLE,
     ContentFamily.DOCUMENT: RejectionReason.DOCUMENT_NOT_ALLOWED,
     ContentFamily.AUDIO: RejectionReason.AUDIO_NOT_ALLOWED,
@@ -124,15 +124,15 @@ class QuarantineVerification:
 
         validator = self._validators.get(family)
         if validator is None:
-            return self._reject_invalid(file_id, _MISSING_VALIDATOR_REASON[family])
+            return self._reject_invalid(file_id, _INVALID_CONTENT_REASON[family])
         try:
             verified = validator.validate(record.content_type, upload)
         except ContentRejectedError as exc:
             return self._reject_invalid(file_id, exc.reason)
-
-        # O conteudo verificado vai para uma chave que a URL de escrita nao alcanca: um
-        # novo envio com a mesma URL nao troca o que sera varrido e servido.
-        self._contents.write_verified(record.storage_key, verified.content, verified.content_type)
+        except Exception:  # noqa: BLE001
+            # Um validador que falha sem decidir tambem recusa (fail closed). Sem isso, o
+            # arquivo ficaria em quarentena sem o prazo do ADR-023 correr.
+            return self._reject_invalid(file_id, _INVALID_CONTENT_REASON[family])
 
         now = self._clock()
         size = len(verified.content)
@@ -140,6 +140,15 @@ class QuarantineVerification:
         def send_to_scan(current: FileRecord) -> FileRecord | None:
             if not current.awaiting_verification:
                 return None
+            # O conteudo verificado vai para uma chave que a URL de escrita nao alcanca, e
+            # e gravado com o registro bloqueado: duas verificacoes do mesmo arquivo (a da
+            # confirmacao e a da rotina, ou duas confirmacoes) podem ler envios diferentes,
+            # mas so a que ganha a transicao grava. O que vai a varredura e o que e
+            # publicado e o mesmo conteudo (SPEC-001, R1). Se a gravacao falhar, a
+            # transicao nao acontece e o arquivo continua aguardando a verificacao.
+            self._contents.write_verified(
+                current.storage_key, verified.content, verified.content_type
+            )
             if family is ContentFamily.IMAGE:
                 return current.reprocessed_and_sent_to_scan(size, now)
             return current.verified_and_sent_to_scan(size, now)

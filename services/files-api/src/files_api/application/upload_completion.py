@@ -10,6 +10,7 @@ mudam.
 
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -22,7 +23,12 @@ from files_api.application.ports.file_repository import FileRepository
 from files_api.application.ports.object_storage import ObjectStorage
 from files_api.application.quarantine import VerificationReport
 from files_api.domain.file import FileRecord, FileStatus
-from files_api.domain.permissions import Principal, create_permission_for
+from files_api.domain.permissions import (
+    FILES_CHAT_ATTACHMENTS_CREATE,
+    FILES_CREATE,
+    Principal,
+    create_permission_for,
+)
 
 
 class UploadEventLog(Protocol):
@@ -31,6 +37,10 @@ class UploadEventLog(Protocol):
     def upload_completed(self, record: FileRecord, correlation_id: str) -> None: ...
 
     def verification_failed(self, file_id: str, error_type: str, correlation_id: str) -> None: ...
+
+    def verification_finished(self, report: VerificationReport, correlation_id: str) -> None: ...
+
+    def verification_skipped(self, file_id: str, reason: str, correlation_id: str) -> None: ...
 
 
 class Verifier(Protocol):
@@ -84,6 +94,14 @@ class UploadCompletion:
         ainda nao esta no bucket de quarentena.
         """
 
+        # Sem nenhuma permissao de envio, a recusa vem antes da busca: a resposta nao
+        # revela se o arquivo existe (como em `getFile`).
+        if not (
+            principal.has_unrestricted(FILES_CREATE)
+            or principal.has_unrestricted(FILES_CHAT_ATTACHMENTS_CREATE)
+        ):
+            raise PermissionDeniedError(FILES_CREATE)
+
         record = self._repository.get_by_id(file_id)
         if record is None:
             raise StoredFileNotFoundError
@@ -105,18 +123,43 @@ class ImmediateVerification:
 
     Uma falha aqui nao muda o arquivo: ele continua em quarentena sem varredura
     pedida, e a rotina de contingencia o verifica na execucao seguinte.
+
+    Confirmar de novo enquanto a verificacao do arquivo ainda roda neste processo nao
+    agenda outra (`reserve`): cada uma le ate 25 MB e valida por ate 5 s. Entre
+    processos, a verificacao em si ja e segura, porque so uma grava o conteudo
+    verificado (`QuarantineVerification.verify`).
     """
 
     def __init__(self, verification: Verifier, events: UploadEventLog) -> None:
         self._verification = verification
         self._events = events
+        self._lock = threading.Lock()
+        self._in_flight: set[str] = set()
+
+    def reserve(self, file_id: str) -> bool:
+        """Reserva a verificacao do arquivo; falso se ja ha uma agendada ou rodando."""
+
+        with self._lock:
+            if file_id in self._in_flight:
+                return False
+            self._in_flight.add(file_id)
+            return True
 
     def run(self, file_id: str, correlation_id: str) -> None:
         try:
-            self._verification.verify(file_id)
-        except (FileContentNotReceivedError, StoredFileNotFoundError):
-            # O conteudo sumiu ou o arquivo foi removido entre a resposta e a tarefa:
-            # nao ha o que verificar agora.
-            return
+            report = self._verification.verify(file_id)
+        except FileContentNotReceivedError:
+            # O conteudo sumiu, ou a copia na publicacao falhou: fica para a rotina.
+            self._events.verification_skipped(file_id, "content_not_received", correlation_id)
+        except StoredFileNotFoundError:
+            # O arquivo foi removido entre a resposta e a tarefa.
+            self._events.verification_skipped(file_id, "file_not_found", correlation_id)
         except Exception as exc:  # noqa: BLE001
             self._events.verification_failed(file_id, type(exc).__name__, correlation_id)
+        else:
+            # O motivo da recusa fica so no log tecnico; o cliente ve `removed` (FR-012).
+            self._events.verification_finished(report, correlation_id)
+        finally:
+            with self._lock:
+                self._in_flight.discard(file_id)
+
