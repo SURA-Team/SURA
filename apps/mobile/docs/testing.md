@@ -482,8 +482,12 @@ checklist confere o que eles não alcançam.
 
 - [ ] "Arquivos" aparece no menu para admin, RH e gestor, e não para as demais
       contas.
-- [ ] O seletor de arquivos abre em Android e iOS, escolhe vários arquivos de
-      uma vez, e uma foto HEIC do iPhone é aceita.
+- [ ] "Selecionar arquivos" abre a folha com galeria, arquivos e câmera, em
+      Android e iOS. No iOS, cada seletor abre depois que a folha fecha.
+- [ ] A galeria escolhe várias fotos de uma vez, limitada às vagas que restam
+      até 10, e uma foto HEIC do iPhone é aceita.
+- [ ] Sem a permissão da câmera, "Tirar foto" mostra o aviso para permitir nas
+      configurações.
 - [ ] Busca, filtros, chips e "Limpar filtros" restringem e devolvem a lista.
 - [ ] Um envio aparece como "Em verificação" e, cerca de 5 s depois, como
       "Liberado", já na lista ao voltar.

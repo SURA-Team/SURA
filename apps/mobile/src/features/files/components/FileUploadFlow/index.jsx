@@ -1,4 +1,5 @@
 import * as DocumentPicker from "expo-document-picker";
+import * as ImagePicker from "expo-image-picker";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
@@ -9,6 +10,7 @@ import StepProgress from "@/components/ui/StepProgress";
 import FileDetailsStep from "@/features/files/components/FileDetailsStep";
 import FileReviewStep, { REVIEW_PHASES } from "@/features/files/components/FileReviewStep";
 import FileSelectStep from "@/features/files/components/FileSelectStep";
+import FileSourceSheet, { FILE_SOURCES } from "@/features/files/components/FileSourceSheet";
 import FileUploadResult from "@/features/files/components/FileUploadResult";
 import {
   UPLOAD_ITEM_STATUS,
@@ -19,14 +21,17 @@ import {
   addSelectedFiles,
   applyUploadItemUpdate,
   invalidNameItems,
+  remainingUploadSlots,
   removeUploadItem,
   sendUploadItems,
   toSelectedDocument,
   validateUploadItem,
 } from "@/features/files/file-upload-model";
 import {
+  CAMERA_PERMISSION_ERROR,
   FILE_NAME_ERROR,
   GENERIC_VALIDATION_ERROR,
+  PICKER_ERROR,
   fileStepContinueLabel,
   sendLabel,
   sizeRejectionAlert,
@@ -99,6 +104,7 @@ export default function FileUploadFlow({
   const [isDone, setIsDone] = useState(false);
   const [verifications, setVerifications] = useState({});
   const [isForbiddenVisible, setIsForbiddenVisible] = useState(false);
+  const [isSourceSheetVisible, setIsSourceSheetVisible] = useState(false);
   const isPickingRef = useRef(false);
   const isMountedRef = useRef(true);
   const abortRef = useRef(null);
@@ -194,19 +200,49 @@ export default function FileUploadFlow({
     setItems(next);
   }
 
-  async function handlePick() {
+  // "Selecionar arquivos" abre a folha com a origem (T040).
+  function handlePick() {
+    if (!isPickingRef.current) setIsSourceSheetVisible(true);
+  }
+
+  /** Abre o seletor da origem e devolve os itens escolhidos, ou `null`. */
+  async function launchPicker(source) {
+    if (source === FILE_SOURCES.FILES) {
+      const types = policy ? acceptedContentTypes(policy, FILE_PURPOSES.GENERAL) : [];
+      return DocumentPicker.getDocumentAsync({
+        type: types.length > 0 ? types : "*/*",
+        multiple: true,
+        copyToCacheDirectory: true,
+      });
+    }
+    if (source === FILE_SOURCES.LIBRARY) {
+      // A galeria limita a escolha às vagas que restam até 10 (M6); o corte do
+      // `addSelectedFiles` vale onde o sistema não aplica o limite. Com 0 vagas,
+      // o seletor aceitaria qualquer quantidade, então o mínimo é 1.
+      const accepted = items.filter((item) => !item.rejection);
+      return ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsMultipleSelection: true,
+        selectionLimit: Math.max(1, remainingUploadSlots(accepted)),
+        orderedSelection: true,
+      });
+    }
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      setPickerError(CAMERA_PERMISSION_ERROR);
+      return null;
+    }
+    return ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.8 });
+  }
+
+  async function pickFrom(source) {
     if (isPickingRef.current) return;
     isPickingRef.current = true;
     setPickerError(null);
 
     try {
-      const types = policy ? acceptedContentTypes(policy, FILE_PURPOSES.GENERAL) : [];
-      const result = await DocumentPicker.getDocumentAsync({
-        type: types.length > 0 ? types : "*/*",
-        multiple: true,
-        copyToCacheDirectory: true,
-      });
-      if (result.canceled || !result.assets?.length) return;
+      const result = await launchPicker(source);
+      if (!result || result.canceled || !result.assets?.length) return;
 
       // O seletor nem sempre informa o tamanho; sem ele, o próprio arquivo o
       // informa, para a recusa por tamanho acontecer já nesta etapa.
@@ -220,7 +256,7 @@ export default function FileUploadFlow({
       );
       if (isMountedRef.current) applySelection(selected);
     } catch {
-      if (isMountedRef.current) setPickerError("Não foi possível abrir os arquivos. Tente novamente.");
+      if (isMountedRef.current) setPickerError(PICKER_ERROR);
     } finally {
       isPickingRef.current = false;
     }
@@ -491,6 +527,12 @@ export default function FileUploadFlow({
           />
         </View>
       </View>
+
+      <FileSourceSheet
+        onClose={() => setIsSourceSheetVisible(false)}
+        onSelect={pickFrom}
+        visible={isSourceSheetVisible}
+      />
 
       <AppModal
         description="Você não tem permissão para enviar arquivos."

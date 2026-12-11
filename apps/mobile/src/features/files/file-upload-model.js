@@ -17,17 +17,20 @@ export const UPLOAD_STEPS = Object.freeze([
 export const UPLOAD_STEP = Object.freeze({ FILE: 0, DETAILS: 1, REVIEW: 2 });
 
 /**
- * Arquivo escolhido no `expo-document-picker` (SPEC-001, pesquisa R11), no
+ * Arquivo escolhido no `expo-document-picker` (`name` e `size`) ou no
+ * `expo-image-picker` (`fileName` e `fileSize`) (SPEC-001, pesquisa R11), no
  * formato usado pelo envio. O tipo vem do seletor ou, se ele não souber, da
  * extensão; o servidor confere o conteúdo real na verificação.
  */
 export function toSelectedDocument(asset) {
-  const fileName = asset.name || String(asset.uri ?? "").split("/").pop() || "arquivo";
+  const fileName =
+    asset.name || asset.fileName || String(asset.uri ?? "").split("/").pop() || "arquivo";
+  const size = asset.size ?? asset.fileSize;
 
   return {
     uri: asset.uri,
     fileName,
-    sizeBytes: Number.isFinite(asset.size) ? asset.size : null,
+    sizeBytes: Number.isFinite(size) ? size : null,
     contentType: resolveContentType({ mimeType: asset.mimeType, fileName }),
   };
 }

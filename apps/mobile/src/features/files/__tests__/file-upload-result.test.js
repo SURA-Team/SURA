@@ -30,6 +30,11 @@ jest.mock("expo-file-system", () => ({
   },
 }));
 jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
+jest.mock("expo-image-picker", () => ({
+  launchImageLibraryAsync: jest.fn(),
+  launchCameraAsync: jest.fn(),
+  requestCameraPermissionsAsync: jest.fn(),
+}));
 
 const React = require("react");
 const { Text } = require("react-native");
@@ -99,6 +104,21 @@ async function press(label) {
   await flush();
 }
 
+/**
+ * Escolhe a origem na folha. No iOS, o seletor só abre depois do `onDismiss`
+ * da folha, que o renderizador de teste não chama sozinho.
+ */
+async function chooseSource(label) {
+  const sheet = renderer.root.findAll(
+    (node) => typeof node.props.onDismiss === "function" && "visible" in node.props,
+  )[0];
+  await press(label);
+  await act(async () => {
+    sheet.props.onDismiss();
+  });
+  await flush();
+}
+
 async function advancePoll(times = 1) {
   for (let index = 0; index < times; index += 1) {
     await act(async () => {
@@ -112,6 +132,7 @@ async function advancePoll(times = 1) {
 async function sendFiles(...assets) {
   DocumentPicker.getDocumentAsync.mockResolvedValueOnce({ canceled: false, assets });
   await press("Selecionar arquivos");
+  await chooseSource("Escolher arquivos");
   await press("Continuar: Detalhes");
   await press("Continuar: Revisão");
   await press(assets.length === 1 ? "Enviar arquivo" : `Enviar ${assets.length} arquivos`);

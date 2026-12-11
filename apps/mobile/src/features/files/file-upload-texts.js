@@ -113,6 +113,26 @@ export function rejectedItemDetail(kind) {
 /** Aviso do limite de arquivos (ARQ 01.34; `DEC-079` q1). */
 export const LIMIT_WARNING = `Você pode enviar até ${MAX_UPLOAD_ITEMS} arquivos por vez. Ficaram os ${MAX_UPLOAD_ITEMS} primeiros que você escolheu.`;
 
+/**
+ * Folha com a origem dos arquivos (T040). Sem frame: textos propostos, no padrão
+ * da folha de imagem da foto da propriedade.
+ */
+export const FILE_SOURCE_SHEET_TEXTS = Object.freeze({
+  title: "Adicionar arquivos",
+  library: "Escolher da galeria",
+  files: "Escolher arquivos",
+  camera: "Tirar foto",
+  cancel: "Cancelar",
+  dismiss: "Fechar opções de arquivo",
+});
+
+/** Câmera sem permissão (proposto, como na foto da propriedade). */
+export const CAMERA_PERMISSION_ERROR =
+  "Permita o acesso à câmera nas configurações do aparelho para tirar a foto.";
+
+/** Falha ao abrir um seletor (proposto). */
+export const PICKER_ERROR = "Não foi possível abrir os arquivos. Tente novamente.";
+
 /** Sem arquivo escolhido (ARQ 01.07). */
 export const MISSING_FILE_ERROR = "Selecione um arquivo.";
 

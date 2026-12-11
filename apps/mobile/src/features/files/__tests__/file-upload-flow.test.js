@@ -30,11 +30,17 @@ jest.mock("expo-file-system", () => ({
   },
 }));
 jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
+jest.mock("expo-image-picker", () => ({
+  launchImageLibraryAsync: jest.fn(),
+  launchCameraAsync: jest.fn(),
+  requestCameraPermissionsAsync: jest.fn(),
+}));
 
 const React = require("react");
 const { Text } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const DocumentPicker = require("expo-document-picker");
+const ImagePicker = require("expo-image-picker");
 const { router } = require("expo-router");
 const UploadFileScreen = require("@/app/files/upload").default;
 const filesMock = require("@/services/files/files-service.mock");
@@ -94,6 +100,21 @@ async function press(label) {
   await flush();
 }
 
+/**
+ * Escolhe a origem na folha. No iOS, o seletor só abre depois do `onDismiss`
+ * da folha, que o renderizador de teste não chama sozinho.
+ */
+async function chooseSource(label) {
+  const sheet = renderer.root.findAll(
+    (node) => typeof node.props.onDismiss === "function" && "visible" in node.props,
+  )[0];
+  await press(label);
+  await act(async () => {
+    sheet.props.onDismiss();
+  });
+  await flush();
+}
+
 function visibleModals() {
   return renderer.root.findAll(
     (node) => typeof node.props.title === "string" && node.props.visible === true,
@@ -109,6 +130,7 @@ function nameField(label = "Nome do arquivo") {
 async function pick(...assets) {
   DocumentPicker.getDocumentAsync.mockResolvedValueOnce({ canceled: false, assets });
   await press(button("Adicionar mais arquivos") ? "Adicionar mais arquivos" : "Selecionar arquivos");
+  await chooseSource("Escolher arquivos");
 }
 
 function signIn(role) {
@@ -118,6 +140,9 @@ function signIn(role) {
 beforeEach(() => {
   filesMock.resetFilesMock();
   DocumentPicker.getDocumentAsync.mockReset();
+  ImagePicker.launchImageLibraryAsync.mockReset();
+  ImagePicker.launchCameraAsync.mockReset();
+  ImagePicker.requestCameraPermissionsAsync.mockReset();
   router.back.mockClear();
   signIn(ROLES.ADMIN);
 });
@@ -317,5 +342,81 @@ describe("envio de arquivos (SPEC-001, História 1)", () => {
 
     expect(router.back).toHaveBeenCalledTimes(1);
     expect(visibleModals()).toHaveLength(0);
+  });
+
+  describe("origem dos arquivos (T040)", () => {
+    function photo(fileName) {
+      return { fileName, fileSize: 2 * MB, mimeType: "image/jpeg", uri: `file://${fileName}` };
+    }
+
+    it("abre a folha com galeria, arquivos e câmera, e Cancelar não abre seletor", async () => {
+      await render();
+      await press("Selecionar arquivos");
+
+      expect(hasText("Adicionar arquivos")).toBe(true);
+      expect(button("Escolher da galeria")).toBeDefined();
+      expect(button("Escolher arquivos")).toBeDefined();
+      expect(button("Tirar foto")).toBeDefined();
+
+      const cancelButtons = renderer.root.findAll(
+        (node) => node.props.label === "Cancelar" && typeof node.props.onPress === "function",
+      );
+      await act(async () => {
+        cancelButtons[cancelButtons.length - 1].props.onPress();
+      });
+      await flush();
+      expect(DocumentPicker.getDocumentAsync).not.toHaveBeenCalled();
+      expect(ImagePicker.launchImageLibraryAsync).not.toHaveBeenCalled();
+    });
+
+    it("escolhe fotos da galeria limitadas às vagas que restam até 10 (M6)", async () => {
+      await render();
+      await pick(pdf("escala-1.pdf"), pdf("escala-2.pdf"), pdf("escala-3.pdf"));
+
+      ImagePicker.launchImageLibraryAsync.mockResolvedValueOnce({
+        canceled: false,
+        assets: [photo("foto-loja-centro.jpg"), photo("foto-fachada.jpg")],
+      });
+      await press("Adicionar mais arquivos");
+      await chooseSource("Escolher da galeria");
+
+      expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          mediaTypes: ["images"],
+          allowsMultipleSelection: true,
+          selectionLimit: 7,
+        }),
+      );
+      expect(hasText("5 arquivos escolhidos")).toBe(true);
+      expect(hasText("foto-loja-centro.jpg")).toBe(true);
+      expect(hasText("JPEG · 2 MB")).toBe(true);
+    });
+
+    it("tira uma foto com a câmera e a acrescenta ao envio", async () => {
+      ImagePicker.requestCameraPermissionsAsync.mockResolvedValueOnce({ granted: true });
+      ImagePicker.launchCameraAsync.mockResolvedValueOnce({
+        canceled: false,
+        assets: [photo("foto-camera.jpg")],
+      });
+      await render();
+      await press("Selecionar arquivos");
+      await chooseSource("Tirar foto");
+
+      expect(hasText("foto-camera.jpg")).toBe(true);
+      await press("Continuar: Detalhes");
+      expect(nameField().props.value).toBe("foto-camera");
+    });
+
+    it("avisa quando a câmera não tem permissão", async () => {
+      ImagePicker.requestCameraPermissionsAsync.mockResolvedValueOnce({ granted: false });
+      await render();
+      await press("Selecionar arquivos");
+      await chooseSource("Tirar foto");
+
+      expect(ImagePicker.launchCameraAsync).not.toHaveBeenCalled();
+      expect(
+        hasText("Permita o acesso à câmera nas configurações do aparelho para tirar a foto."),
+      ).toBe(true);
+    });
   });
 });

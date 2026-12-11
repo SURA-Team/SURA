@@ -157,8 +157,10 @@ pilha e voltam com `router.back()`.
 (`useFileVerification`), e recebe de quem o usa só o contexto do usuário e o que
 fazer ao sair e ao abrir um arquivo. Cada etapa é um componente próprio
 (`FileSelectStep`, `FileDetailsStep`, `FileReviewStep` e `FileUploadResult`),
-com `FileItemRow`, `FileUploadAlert` e `FileUploadProgress` em comum, e os textos
-que variam com a quantidade e com a política ficam em `file-upload-texts.js`. As regras puras ficam em
+com `FileItemRow`, `FileUploadAlert` e `FileUploadProgress` em comum. A origem
+dos arquivos (galeria, arquivos ou câmera) é escolhida no `FileSourceSheet`, e os
+textos que variam com a quantidade e com a política ficam em
+`file-upload-texts.js`. As regras puras ficam em
 `features/files/file-list-model.js`, `file-upload-model.js` e
 `file-preview-model.js`.
 

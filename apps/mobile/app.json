@@ -46,8 +46,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "O S.U.R.A. acessa suas fotos para você escolher a imagem da propriedade.",
-          "cameraPermission": "O S.U.R.A. acessa sua câmera para você fotografar a propriedade."
+          "photosPermission": "O S.U.R.A. acessa suas fotos para você escolher a imagem da propriedade e as imagens que envia em Arquivos.",
+          "cameraPermission": "O S.U.R.A. acessa sua câmera para você fotografar a propriedade e tirar fotos para enviar em Arquivos."
         }
       ],
       "expo-sharing"
