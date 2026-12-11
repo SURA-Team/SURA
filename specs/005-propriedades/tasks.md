@@ -215,6 +215,8 @@
 - [x] T081 [US4] "Ver alterações" como tela (PROP 05.40; FR-021, D10), aberta pelo pop-up do PROP 05.39, com "Revisar com a versão mais nova" e "Descartar minhas alterações", em apps/mobile/src/features/properties/components/PropertyChangesView/ e [id]/edit.jsx, com os testes em property-edit-screen.test.js e property-dialogs.test.js
 - [x] T082 Refazer as conferências T072 a T076 contra os frames PROP 05.01 a 05.53 e PROP 13.01 a 13.05 e 13.15 a 13.17 pelo MCP do Figma, frame por frame, e registrar o resultado e as divergências levadas à UX/UI na descrição do PR
 - [x] T083 Rodar, em `apps/mobile/`, `npm test`, `npm run lint` e `npx tsc --noEmit`, e atualizar apps/mobile/docs/product-status.md e apps/mobile/docs/testing.md
+- [x] T084 [US3] Ajustar o detalhe às medidas do PROP 05.12, apontadas na homologação de 2026-12-11: faixa da foto no topo (sem foto, o prédio em fundo cinza, PROP 05.15), quadros do "Resumo" centralizados, "Dados da propriedade" com rótulo à esquerda, valor à direita e traço entre os grupos, aviso de colaboradores abaixo do card (PROP 05.16), "+N setores" com borda, bloco "Inativar propriedade" branco com botão de contorno vermelho e "Editar propriedade" sem ícone, em apps/mobile/src/features/properties/components/PropertyDetails/ e [id]/index.jsx
+- [x] T085 [US1] Busca com radius 12 e "Filtros" em pílula branca com borda cinza na lista de propriedades (PROP 05.49 a 05.51), pela variante `pill` de apps/mobile/src/components/ui/SearchFilterBar/, sem mudar as outras listas
 
 ---
 

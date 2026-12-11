@@ -1,10 +1,9 @@
 import { Image } from "expo-image";
 import { useState } from "react";
-import { Linking, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
 import Chip from "@/components/ui/Chip";
-import LabeledValue from "@/components/ui/LabeledValue";
+import Icon from "@/components/ui/Icon";
 import StatusBadge from "@/components/ui/StatusBadge";
 import {
   PROPERTY_PHOTO_CACHE_POLICY,
@@ -36,7 +35,38 @@ function SummaryTile({ label, value }) {
   return (
     <View style={styles.tile}>
       <Text style={styles.tileValue}>{value}</Text>
-      <Text style={styles.tileLabel}>{label}</Text>
+      <Text numberOfLines={1} style={styles.tileLabel}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * Linha de "Dados da propriedade" (PROP 05.12): rótulo à esquerda e valor à
+ * direita. Telefone e e-mail viram link, na cor da marca.
+ */
+function DetailRow({ label, value, onPress, accessibilityLabel }) {
+  const isLink = Boolean(value && onPress);
+
+  return (
+    <View style={styles.row}>
+      <Text style={styles.rowLabel}>{label}</Text>
+      {isLink ? (
+        <Pressable
+          accessibilityLabel={accessibilityLabel}
+          accessibilityRole="link"
+          hitSlop={8}
+          onPress={onPress}
+          style={styles.rowValueBox}
+        >
+          <Text style={[styles.rowValue, styles.rowLink]}>{value}</Text>
+        </Pressable>
+      ) : (
+        <Text selectable style={[styles.rowValue, styles.rowValueBox]}>
+          {value || "Não informado"}
+        </Text>
+      )}
     </View>
   );
 }
@@ -44,8 +74,8 @@ function SummaryTile({ label, value }) {
 /**
  * Detalhe da propriedade (PROP 05.12, 05.15, 05.16 e 05.19; SPEC-005, FR-016).
  *
- * O código interno (`code`) nunca aparece (RN-ORG-02). Sem foto, o resumo
- * aparece sem ela e sem erro (PROP 05.15); sem `collaboratorsCount` (Serviço de
+ * O código interno (`code`) nunca aparece (RN-ORG-02). Sem foto, a faixa do
+ * topo mostra o prédio, sem erro (PROP 05.15); sem `collaboratorsCount` (Serviço de
  * Usuários fora), a contagem aparece como "—", com o aviso do PROP 05.16. O
  * "Editar propriedade" fica na barra fixa da tela, fora deste componente.
  *
@@ -115,7 +145,9 @@ export default function PropertyDetails({
 
   return (
     <View style={styles.container}>
-      <Card elevated>
+      <View style={[styles.card, styles.headerCard]}>
+        {/* Com foto, a imagem ocupa a faixa do topo (PROP 05.12); sem foto, a
+            faixa cinza com o prédio, sem erro (PROP 05.15). */}
         {photoSource ? (
           <Image
             accessibilityLabel={property.photoDescription || `Foto de ${property.name}`}
@@ -126,75 +158,100 @@ export default function PropertyDetails({
             style={styles.photo}
             transition={180}
           />
-        ) : null}
-        <View style={styles.summary}>
+        ) : (
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={[styles.photo, styles.photoPlaceholder]}
+          >
+            <Icon color={colors.palette.grey[400]} name="building" size={32} />
+          </View>
+        )}
+        <View style={styles.identification}>
           <View style={styles.nameRow}>
-            <Text accessibilityRole="header" style={styles.name}>
+            <Text
+              accessibilityRole="header"
+              ellipsizeMode="tail"
+              numberOfLines={1}
+              style={styles.name}
+            >
               {property.name}
             </Text>
-            <StatusBadge background={status.background} color={status.color} label={status.label} />
+            <StatusBadge
+              background={status.background}
+              color={status.color}
+              label={status.label}
+              style={styles.badge}
+              textStyle={styles.badgeText}
+            />
           </View>
-          {/* O CNPJ fica só em Identificação, como no PROP 03. */}
+          {/* O CNPJ fica só em Identificação. */}
           <Text style={styles.meta}>
-            <Text style={styles.metaType}>{typeLabel}</Text>
-            {location ? `  •  ${location}` : ""}
+            {[typeLabel, location].filter(Boolean).join(" • ")}
           </Text>
           {canManage && isInactive ? (
-            <View style={styles.actions}>
-              <Button
-                accessibilityHint="Pede o responsável e a confirmação antes de reativar"
-                buttonStyle={BUTTON_STYLES.OUTLINE}
-                iconLeft="check-circle"
-                iconSize={16}
-                label="Reativar"
-                onPress={onActivate}
-                size={BUTTON_SIZES.MEDIUM}
-                style={styles.actionButton}
-                textStyle={styles.actionText}
-              />
-            </View>
+            <Button
+              accessibilityHint="Pede o responsável e a confirmação antes de reativar"
+              buttonStyle={BUTTON_STYLES.OUTLINE}
+              label="Reativar"
+              onPress={onActivate}
+              size={BUTTON_SIZES.LARGE}
+              style={styles.reactivateButton}
+              textStyle={styles.buttonText}
+            />
           ) : null}
         </View>
-      </Card>
+      </View>
 
-      <Card title="Resumo">
-        <View style={styles.tiles}>
-          <SummaryTile
-            label="Colaboradores"
-            value={hasCollaboratorsCount ? property.collaboratorsCount : "—"}
-          />
-          <SummaryTile label="Cargos" value={property.jobTitlesCount ?? 0} />
-          <SummaryTile label="Setores" value={sectors.length} />
+      <View>
+        <View style={styles.card}>
+          <Text accessibilityRole="header" style={styles.cardTitle}>
+            Resumo
+          </Text>
+          <View style={styles.tiles}>
+            <SummaryTile
+              label="Colaboradores"
+              value={hasCollaboratorsCount ? property.collaboratorsCount : "—"}
+            />
+            <SummaryTile label="Cargos" value={property.jobTitlesCount ?? 0} />
+            <SummaryTile label="Setores" value={sectors.length} />
+          </View>
         </View>
+        {/* PROP 05.16: o aviso fica logo abaixo do card do resumo. */}
         {hasCollaboratorsCount ? null : (
           <Text style={styles.unavailableText}>{COLLABORATORS_UNAVAILABLE}</Text>
         )}
-      </Card>
+      </View>
 
-      <Card elevated title="Dados da propriedade">
-        <View style={styles.divider} />
-        {/* Cada grupo numa caixa, com o título em roxo (PROP 03). */}
-        {detailGroups.map(([group, items]) => (
+      <View style={styles.card}>
+        <Text accessibilityRole="header" style={styles.cardTitle}>
+          Dados da propriedade
+        </Text>
+        {/* Grupos separados por um traço, rótulo à esquerda e valor à direita
+            (PROP 05.12). */}
+        {detailGroups.map(([group, items], index) => (
           <View key={group} style={styles.detailGroup}>
+            {index > 0 ? <View style={styles.divider} /> : null}
             <Text accessibilityRole="header" style={styles.groupTitle}>
               {group}
             </Text>
-            <View style={styles.details}>
-              {items.map((item) => (
-                <LabeledValue
-                  accessibilityLabel={item.accessibilityLabel}
-                  key={item.label}
-                  label={item.label}
-                  onPress={item.onPress}
-                  value={item.value}
-                />
-              ))}
-            </View>
+            {items.map((item) => (
+              <DetailRow
+                accessibilityLabel={item.accessibilityLabel}
+                key={item.label}
+                label={item.label}
+                onPress={item.onPress}
+                value={item.value}
+              />
+            ))}
           </View>
         ))}
-      </Card>
+      </View>
 
-      <Card style={styles.compactCard} title="Setores vinculados">
+      <View style={styles.card}>
+        <Text accessibilityRole="header" style={styles.cardTitle}>
+          Setores vinculados
+        </Text>
         {sectors.length > 0 ? (
           <View style={styles.chips}>
             {visibleSectors.map((sector) => (
@@ -202,41 +259,40 @@ export default function PropertyDetails({
                 key={sector.id}
                 label={sector.name}
                 onPress={onOpenSector ? () => onOpenSector(sector) : undefined}
+                style={styles.chip}
+                textStyle={styles.chipText}
               />
             ))}
             {hiddenSectors > 0 ? (
               <Chip
                 label={`+${hiddenSectors} ${hiddenSectors === 1 ? "setor" : "setores"}`}
                 onPress={() => setShowAllSectors(true)}
+                style={[styles.chip, styles.moreChip]}
+                textStyle={styles.moreChipText}
               />
             ) : null}
           </View>
         ) : (
           <Text style={styles.emptyText}>Nenhum setor vinculado.</Text>
         )}
-      </Card>
+      </View>
 
       {/* Bloco "Inativar propriedade" no fim do detalhe (FR-016; história 3,
-          cenário 4). */}
+          cenário 4; PROP 05.12). */}
       {canManage && !isInactive ? (
-        <View style={styles.attentionZone}>
-          <View style={styles.attentionTexts}>
-            <Text accessibilityRole="header" style={styles.attentionTitle}>
-              Inativar propriedade
-            </Text>
-            <Text style={styles.attentionDescription}>{INACTIVATE_BLOCK_DESCRIPTION}</Text>
-          </View>
+        <View style={[styles.card, styles.inactivateCard]}>
+          <Text accessibilityRole="header" style={styles.cardTitle}>
+            Inativar propriedade
+          </Text>
+          <Text style={styles.inactivateDescription}>{INACTIVATE_BLOCK_DESCRIPTION}</Text>
           <Button
             accessibilityHint="Pede confirmação antes de inativar"
             buttonStyle={BUTTON_STYLES.OUTLINE}
-            iconColor={colors.palette.red[700]}
-            iconLeft="minus-circle"
-            iconSize={16}
             label="Inativar"
             onPress={onInactivate}
-            size={BUTTON_SIZES.MEDIUM}
+            size={BUTTON_SIZES.LARGE}
             style={styles.inactivateButton}
-            textStyle={[styles.actionText, styles.inactivateText]}
+            textStyle={[styles.buttonText, styles.inactivateText]}
           />
         </View>
       ) : null}
@@ -244,15 +300,36 @@ export default function PropertyDetails({
   );
 }
 
+// Medidas do PROP 05.12 (cards brancos com borda cinza e radius 16).
 const styles = StyleSheet.create({
   container: { gap: 16 },
+  card: {
+    padding: 16,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 16,
+    backgroundColor: colors.surface.default,
+  },
+  headerCard: { gap: 0 },
+  cardTitle: {
+    ...typography.h6,
+    ...fontVariants.inter.bold,
+    color: colors.palette.grey[900],
+  },
   photo: {
     width: "100%",
-    height: 166,
-    borderRadius: 10,
+    height: 140,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
     backgroundColor: colors.palette.primary[50],
   },
-  summary: { gap: 12 },
+  photoPlaceholder: {
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.palette.grey[100],
+  },
+  identification: { paddingTop: 16, paddingBottom: 4, gap: 8 },
   nameRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -265,95 +342,112 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.palette.grey[900],
   },
+  badge: { minHeight: 0, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
+  badgeText: { ...fontVariants.inter.semiBold, fontSize: 11, lineHeight: 16 },
   meta: {
-    ...typography.p,
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
-  },
-  metaType: { ...fontVariants.inter.semiBold, color: colors.palette.grey[900] },
-  actions: { paddingTop: 4, flexDirection: "row", gap: 10 },
-  actionButton: { flex: 1, height: 44, borderRadius: 8, paddingHorizontal: 16 },
-  actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
-  // Zona de atenção do PROP 05.12: fundo e borda avermelhados, botão na
-  // largura do bloco.
-  attentionZone: {
-    padding: 16,
-    gap: 12,
-    borderWidth: 1,
-    borderColor: colors.wireframe.attentionBorder,
-    borderRadius: 16,
-    backgroundColor: colors.wireframe.attentionSurface,
-  },
-  attentionTexts: { gap: 8 },
-  attentionTitle: {
-    ...typography.p,
-    ...fontVariants.inter.bold,
-    color: colors.palette.red[900],
-  },
-  attentionDescription: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.palette.red[900],
-  },
-  inactivateButton: {
-    alignSelf: "stretch",
-    height: 44,
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    borderColor: colors.palette.red[700],
-    backgroundColor: colors.surface.default,
-  },
-  inactivateText: { color: colors.palette.red[900] },
-  divider: { height: 1, backgroundColor: colors.palette.grey[200] },
-  details: { gap: 2 },
-  detailGroup: {
-    gap: 2,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: colors.palette.grey[200],
-    borderRadius: 12,
-    backgroundColor: colors.palette.grey[50],
-  },
-  groupTitle: {
-    ...typography.small,
-    ...fontVariants.inter.semiBold,
-    color: colors.brand.primary,
-  },
-  compactCard: { gap: 12 },
-  chips: { paddingTop: 4, flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  unavailableText: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
-  },
-  emptyText: {
-    ...typography.p,
-    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 18,
     color: colors.palette.grey[500],
   },
-  // Os três quadros lado a lado, como no PROP 03. Cada um parte da largura do
-  // próprio texto e divide o espaço que sobra, para "Colaboradores" não
-  // quebrar no meio da palavra em telas estreitas.
+  buttonText: { ...typography.h6, ...fontVariants.inter.semiBold },
+  reactivateButton: { marginTop: 4, alignSelf: "stretch", borderRadius: 12 },
+  // Três quadros de largura igual, com o número e o rótulo centralizados.
   tiles: { flexDirection: "row", gap: 8 },
   tile: {
-    flexGrow: 1,
-    flexShrink: 0,
-    flexBasis: "auto",
-    padding: 12,
-    gap: 6,
-    borderWidth: 1,
-    borderColor: colors.palette.primary[100],
+    flex: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 2,
+    alignItems: "center",
+    gap: 2,
     borderRadius: 12,
     backgroundColor: colors.palette.primary[50],
   },
   tileValue: {
-    ...typography.h4,
+    ...typography.h3,
     ...fontVariants.inter.bold,
-    color: colors.palette.grey[900],
+    color: colors.brand.deep,
   },
   tileLabel: {
-    ...typography.small,
+    ...fontVariants.inter.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: "center",
+    color: colors.palette.grey[600],
+  },
+  unavailableText: {
     ...fontVariants.inter.regular,
-    color: colors.palette.grey[800],
+    paddingTop: 8,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.palette.grey[500],
+  },
+  detailGroup: { gap: 8 },
+  divider: { height: 1, marginBottom: 4, backgroundColor: colors.palette.grey[200] },
+  groupTitle: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    textTransform: "uppercase",
+    color: colors.palette.grey[600],
+  },
+  row: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  rowLabel: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.palette.grey[500],
+  },
+  rowValueBox: { flex: 1 },
+  rowValue: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: "right",
+    color: colors.palette.grey[900],
+  },
+  rowLink: { color: colors.brand.primary },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
+  chipText: {
+    ...fontVariants.inter.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.brand.primary,
+  },
+  // "+N setores": branco com borda, e área de toque de 44.
+  moreChip: {
+    minHeight: 44,
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+  },
+  moreChipText: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.brand.primary,
+  },
+  inactivateCard: { gap: 10 },
+  inactivateDescription: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.palette.grey[500],
+  },
+  inactivateButton: {
+    marginTop: 2,
+    alignSelf: "stretch",
+    borderWidth: 1.5,
+    borderRadius: 12,
+    borderColor: colors.palette.red[700],
+    backgroundColor: colors.surface.default,
+  },
+  inactivateText: { color: colors.palette.red[700] },
+  emptyText: {
+    ...typography.p,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[500],
   },
 });

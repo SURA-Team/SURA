@@ -8,7 +8,7 @@ import FilterChips from "@/components/ui/FilterChips";
 import FilterPanel from "@/components/ui/FilterPanel";
 import Icon from "@/components/ui/Icon";
 import PageHeading from "@/components/ui/PageHeading";
-import SearchFilterBar from "@/components/ui/SearchFilterBar";
+import SearchFilterBar, { SEARCH_FILTER_VARIANTS } from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import PropertyList from "@/features/properties/components/PropertyList";
@@ -389,6 +389,8 @@ export default function PropertiesScreen() {
               onFilterPress={() => setFiltersVisible((visible) => !visible)}
               placeholder="Buscar propriedade"
               value={search}
+              // Busca e "Filtros" em pílula (PROP 05.49 a 05.51).
+              variant={SEARCH_FILTER_VARIANTS.PILL}
             />
             {filtersVisible ? (
               // PROP 01.1: situação em chips, tipo e região em seletores.

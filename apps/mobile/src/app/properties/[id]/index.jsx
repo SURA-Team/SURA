@@ -40,7 +40,7 @@ import {
   listPropertyManagers,
 } from "@/services/properties/properties-service";
 import { isPropertySectorDetailAvailable } from "@/services/property-sectors/property-sectors-service";
-import { colors } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 /** Estado da tela para uma falha ao carregar a propriedade. */
 function loadStateForError(error) {
@@ -338,12 +338,11 @@ export default function PropertyDetailsScreen() {
       {showsEditBar ? (
         <View style={styles.actionBar}>
           <Button
-            iconLeft="edit"
-            iconSize={16}
             label="Editar propriedade"
             onPress={() => router.push(`/properties/${propertyId}/edit`)}
             size={BUTTON_SIZES.LARGE}
             style={styles.editButton}
+            textStyle={styles.editText}
           />
         </View>
       ) : null}
@@ -388,12 +387,19 @@ export default function PropertyDetailsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
+  // PROP 05.12: barra branca com borda e sombra para cima. A área segura de
+  // baixo fica com o layout de Propriedades.
   actionBar: {
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderTopWidth: 1,
     borderTopColor: colors.palette.grey[200],
     backgroundColor: colors.surface.default,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 4,
   },
   editButton: {
     width: "100%",
@@ -401,6 +407,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     borderRadius: 12,
   },
+  editText: { ...typography.h6, ...fontVariants.inter.semiBold },
   content: {
     paddingBottom: 24,
     width: "100%",
