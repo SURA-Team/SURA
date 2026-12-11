@@ -301,6 +301,15 @@ describe("lista de arquivos (TASK-ARQ-008)", () => {
 
   it("sem files.files.create, o vazio não oferece o envio", async () => {
     const spy = jest.spyOn(filesMock, "searchFiles").mockResolvedValue(page([]));
+    // O vazio só aparece sem pastas também (SPEC-002, ARQ 02.01): o perfil de
+    // gestor do mock recebe pastas por concessão, então a raiz vem sem elas.
+    const foldersSpy = jest
+      .spyOn(require("@/services/files/folders-service.mock"), "listFolders")
+      .mockResolvedValue({
+        items: [],
+        pagination: { page: 1, pageSize: 50, totalItems: 0, totalPages: 0 },
+        canCreateFolder: false,
+      });
     try {
       signIn(ROLES.MANAGER);
       await render(FilesScreen);
@@ -309,6 +318,7 @@ describe("lista de arquivos (TASK-ARQ-008)", () => {
       expect(button("Enviar arquivo")).toBeUndefined();
     } finally {
       spy.mockRestore();
+      foldersSpy.mockRestore();
     }
   });
 

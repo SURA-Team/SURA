@@ -2,9 +2,9 @@
 #
 # Nome: Contrato OpenAPI — Arquivos
 # Status: aprovado
-# atualizado_em: 2026-12-09
+# atualizado_em: 2026-12-11
 # Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001, TASK-ARQ-003, TASK-ARQ-004, TASK-DOC-074, SPEC-022, SPEC-001 e SPEC-002
-# Origem da alteração: SPEC-002 — Acesso por pastas em Arquivos (`specs/002-acesso-por-pastas/plan.md`, ADR-054 e `DEC-066`): tag `Pastas` e operações novas `getFolderGrantOptions` (schema `FolderGrantOptions`, D1 do plano), `listFolders`, `createFolder`, `getFolder`, `renameFolder`, `deleteFolder`, `getFolderAccess`, `createFolderGrant`, `deleteFolderGrant`, `openFolderEmergencyAccess`, `getFolderEmergencyAccess`, `getFileAccess`, `setFileAccessMode`, `createFileGrant` e `deleteFileGrant`; permissão `files.folders.readAll`, fora do acesso implícito do `admin` (ADR-054, itens 4 e 5); `folderId` opcional em `CreateFileInput` e em `File` e `accessMode` opcional em `File` (`DEC-066` q3); filtros `folderId` e `withoutFolder` em `searchFiles` (ARQ 02.01, `DEC-066` q2); `canCreateFolder` na resposta de `listFolders`, para a tela só mostrar a criação a quem pode criar (`DEC-080` q2), e a cópia das concessões da pasta em `setFileAccessMode` (`DEC-080` q3), regras do ADR-054 revisado (PR #203); regra de leitura por pasta acrescentada a `searchFiles`, `getFile`, `getFilePreviewUrl`, `getFileReadUrls` e `getFileUploaderOptions` (ADR-054, item 9); códigos `FOLDER_NOT_FOUND`, `FOLDER_ACCESS_DENIED`, `FOLDER_NAME_ALREADY_EXISTS`, `FOLDER_NOT_EMPTY`, `ACCESS_GRANT_ALREADY_EXISTS`, `EMERGENCY_ACCESS_ALREADY_OPEN` e `EMERGENCY_ACCESS_NOT_FOUND` (ADR-019) e resposta `ServiceUnavailable`. Só acréscimos: nenhuma rota ou campo sai, e `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam. Alteração anterior — SPEC-001 — Envio e pré-visualização de arquivo (`specs/001-envio-e-previa-de-arquivo/plan.md`): tipos e tamanhos por finalidade, com documento e áudio pelo ADR-053; finalidades `chatAttachment` e `propertyPhoto` e tipo de recurso `chatMessage` (ADR-054, item 6); permissão `files.chatAttachments.create` (ADR-054, item 4); `name` obrigatório na finalidade `general`; operações novas `getFileUploadPolicy`, `completeFileUpload`, `renewFileUploadUrl`, `getFileUploaderOptions` e `getFileReadUrls` (DEC-025 q2 e q3, ADR-049, DEC-065 q5); `uploadedByName` opcional em `File`, resolvido em Usuários (DOC-076 q5); validade da URL de escrita e forma do envio do binário; saem as pendências resolvidas pelo plano e pela DEC-065 q2. `createFile`, `searchFiles`, `getFile` e `getFilePreviewUrl` passam a `AJUSTE_APROVADO`. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam de assinatura: só ganham o valor `chatMessage` no `resourceType`. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: o Serviço de Chat (`chat`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas (DEC-003 q3 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `issueFileReadUrl`, `linkFile` e `unlinkFile` e na lista de pendências do documento. Os campos `aprovado_por` e `aprovado_em` saem do cabeçalho, conforme o ADR-032
+# Origem da alteração: SPEC-002 — Acesso por pastas em Arquivos (`specs/002-acesso-por-pastas/plan.md`, ADR-054 e `DEC-066`): tag `Pastas` e operações novas `getFolderGrantOptions` (schema `FolderGrantOptions`, D1 do plano), `listFolders`, `createFolder`, `getFolder`, `renameFolder`, `deleteFolder`, `getFolderAccess`, `createFolderGrant`, `deleteFolderGrant`, `openFolderEmergencyAccess`, `getFolderEmergencyAccess`, `getFileAccess`, `setFileAccessMode`, `createFileGrant` e `deleteFileGrant`; permissão `files.folders.readAll`, fora do acesso implícito do `admin` (ADR-054, itens 4 e 5); `folderId` opcional em `CreateFileInput` e em `File` e `accessMode` opcional em `File` (`DEC-066` q3); filtros `folderId` e `withoutFolder` em `searchFiles` (ARQ 02.01, `DEC-066` q2); `canCreateFolder` na resposta de `listFolders`, para a tela só mostrar a criação a quem pode criar (`DEC-080` q2), e a cópia das concessões da pasta em `setFileAccessMode` (`DEC-080` q3), regras do ADR-054 revisado (PR #203); regra de leitura por pasta acrescentada a `searchFiles`, `getFile`, `getFilePreviewUrl`, `getFileReadUrls` e `getFileUploaderOptions` (ADR-054, item 9); códigos `FOLDER_NOT_FOUND`, `FOLDER_ACCESS_DENIED`, `FOLDER_NAME_ALREADY_EXISTS`, `FOLDER_NOT_EMPTY`, `ACCESS_GRANT_ALREADY_EXISTS`, `EMERGENCY_ACCESS_ALREADY_OPEN` e `EMERGENCY_ACCESS_NOT_FOUND` (ADR-019) e resposta `ServiceUnavailable`. Só acréscimos: nenhuma rota ou campo sai, e `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam. Com a implementação na mesma branch, as 15 operações de pasta passam a `IMPLEMENTADO` (conferido em 2026-12-11); as operações da SPEC-001 mantêm o status da SPEC-001. Alteração anterior — SPEC-001 — Envio e pré-visualização de arquivo (`specs/001-envio-e-previa-de-arquivo/plan.md`): tipos e tamanhos por finalidade, com documento e áudio pelo ADR-053; finalidades `chatAttachment` e `propertyPhoto` e tipo de recurso `chatMessage` (ADR-054, item 6); permissão `files.chatAttachments.create` (ADR-054, item 4); `name` obrigatório na finalidade `general`; operações novas `getFileUploadPolicy`, `completeFileUpload`, `renewFileUploadUrl`, `getFileUploaderOptions` e `getFileReadUrls` (DEC-025 q2 e q3, ADR-049, DEC-065 q5); `uploadedByName` opcional em `File`, resolvido em Usuários (DOC-076 q5); validade da URL de escrita e forma do envio do binário; saem as pendências resolvidas pelo plano e pela DEC-065 q2. `createFile`, `searchFiles`, `getFile` e `getFilePreviewUrl` passam a `AJUSTE_APROVADO`. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam de assinatura: só ganham o valor `chatMessage` no `resourceType`. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: o Serviço de Chat (`chat`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas (DEC-003 q3 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `issueFileReadUrl`, `linkFile` e `unlinkFile` e na lista de pendências do documento. Os campos `aprovado_por` e `aprovado_em` saem do cabeçalho, conforme o ADR-032
 
 openapi: 3.0.3
 
@@ -1162,7 +1162,7 @@ paths:
       tags: [Pastas]
       summary: Listar as pastas que a pessoa acessa
       operationId: listFolders
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: files.files.read
       description: |
         Lista, numa página, as pastas que a pessoa acessa num nível da árvore (SPEC-002,
@@ -1309,7 +1309,7 @@ paths:
       tags: [Pastas]
       summary: Criar pasta ou subpasta
       operationId: createFolder
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         `files.files.create` sem escopo e ser responsável da unidade dona da pasta: na
         raiz, da unidade de quem cria; na subpasta, da unidade dona da pasta-mãe
@@ -1394,7 +1394,7 @@ paths:
       tags: [Pastas]
       summary: Consultar a pasta
       operationId: getFolder
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: files.files.read e o acesso à pasta
       description: |
         Devolve a pasta, a unidade dona e o que a pessoa pode fazer nela
@@ -1428,7 +1428,7 @@ paths:
       tags: [Pastas]
       summary: Renomear a pasta
       operationId: renameFolder
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: files.files.create e o acesso à pasta (ADR-054, item 4)
       description: |
         Troca o nome da pasta (`DEC-066` q2; ARQ 02.09 e 02.12). O nome segue as regras
@@ -1484,7 +1484,7 @@ paths:
       tags: [Pastas]
       summary: Excluir a pasta vazia
       operationId: deleteFolder
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: files.files.create e o acesso à pasta (ADR-054, item 4)
       description: |
         Exclui a pasta, só se ela estiver vazia (SPEC-002, FR-017; ARQ 02.13 e 02.14).
@@ -1534,7 +1534,7 @@ paths:
       tags: [Pastas]
       summary: Consultar quem acessa a pasta
       operationId: getFolderAccess
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: files.files.read e o acesso à pasta
       description: |
         Devolve a unidade dona, cujos responsáveis acessam a pasta sem concessão, e as
@@ -1607,7 +1607,7 @@ paths:
       tags: [Pastas]
       summary: Conceder acesso à pasta
       operationId: createFolderGrant
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Ser responsável da unidade dona da pasta, sem permissão `files.*` nova (ADR-054,
         itens 3 e 4).
@@ -1698,7 +1698,7 @@ paths:
       tags: [Pastas]
       summary: Consultar as opções da concessão de acesso à pasta
       operationId: getFolderGrantOptions
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Ser responsável da unidade dona da pasta, sem permissão `files.*` nova (ADR-054,
         itens 3 e 4), como em `createFolderGrant`.
@@ -1773,7 +1773,7 @@ paths:
       tags: [Pastas]
       summary: Retirar o acesso à pasta
       operationId: deleteFolderGrant
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: Ser responsável da unidade dona da pasta (ADR-054, item 3).
       description: |
         Retira uma concessão da pasta (SPEC-002, FR-006 e FR-007; ARQ 02.23 a 02.26). O
@@ -1806,7 +1806,7 @@ paths:
       tags: [Pastas]
       summary: Abrir o acesso de emergência do administrador
       operationId: openFolderEmergencyAccess
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Ter o perfil `admin` e `files.files.read` sem escopo (ADR-054, item 5). Não há
         permissão do catálogo própria.
@@ -1868,7 +1868,7 @@ paths:
       tags: [Pastas]
       summary: Consultar um acesso de emergência
       operationId: getFolderEmergencyAccess
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Ser responsável da unidade dona da pasta ou ser quem abriu o acesso (ADR-054,
         item 5).
@@ -1907,7 +1907,7 @@ paths:
       tags: [Pastas]
       summary: Consultar o acesso do arquivo
       operationId: getFileAccess
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: files.files.read e o acesso ao arquivo
       description: |
         Diz se o arquivo da pasta segue o acesso da pasta (`folder`, o padrão) ou tem
@@ -1941,7 +1941,7 @@ paths:
       tags: [Pastas]
       summary: Trocar o arquivo entre seguir a pasta e ter acesso próprio
       operationId: setFileAccessMode
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: Ser responsável da unidade dona da pasta do arquivo (ADR-054, item 3).
       description: |
         Troca o modo de acesso do arquivo da pasta (SPEC-002, FR-014; ARQ 02.27 e
@@ -1999,7 +1999,7 @@ paths:
       tags: [Pastas]
       summary: Conceder acesso próprio ao arquivo
       operationId: createFileGrant
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: Ser responsável da unidade dona da pasta do arquivo (ADR-054, item 3).
       description: |
         Concede o acesso próprio do arquivo, nas mesmas formas e com as mesmas regras,
@@ -2052,7 +2052,7 @@ paths:
       tags: [Pastas]
       summary: Retirar o acesso próprio do arquivo
       operationId: deleteFileGrant
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: Ser responsável da unidade dona da pasta do arquivo (ADR-054, item 3).
       description: |
         Retira uma concessão própria do arquivo, com as regras e os registros de

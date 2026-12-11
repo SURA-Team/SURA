@@ -462,6 +462,11 @@ services:
       # no users-api, o padrão é o mock pelo Toxiproxy, que serve as rotas sem /api/v1
       # (plano da SPEC-001, M3; ADR-021).
       USERS_API_BASE_URL: ${FILES_USERS_API_BASE_URL:-http://toxiproxy:8667}
+      # Estrutura Organizacional, para o acesso às pastas (SPEC-002): responsabilidades e
+      # lista das propriedades com os setores. Até a SPEC-009 criar `getUserManagedUnits`
+      # e `listPropertyDirectory` no org-api, o padrão é o mock pelo Toxiproxy, que serve as
+      # rotas sem /api/v1 (ADR-021).
+      ORG_API_BASE_URL: ${FILES_ORG_API_BASE_URL:-http://toxiproxy:8666}
       # Segredo de `arquivos` para o token de serviço (ADR-031). Opcional em local; com ele,
       # o hash vai no arquivo de SERVICE_CLIENT_SECRET_HASHES_FILE da auth-api.
       SERVICE_CLIENT_SECRET: ${FILES_SERVICE_CLIENT_SECRET:-}
@@ -510,7 +515,7 @@ services:
     command:
       [
         "sh", "-c",
-        "while true; do python -m files_api.jobs.verify_quarantine; sleep \"$${FILES_QUARANTINE_INTERVAL_SECONDS}\"; done"
+        "while true; do python -m files_api.jobs.verify_quarantine; python -m files_api.jobs.record_access_expirations; sleep \"$${FILES_QUARANTINE_INTERVAL_SECONDS}\"; done"
       ]
     environment:
       <<: *files-api-environment

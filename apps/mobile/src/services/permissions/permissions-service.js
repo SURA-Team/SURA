@@ -75,6 +75,8 @@ export const PERMISSIONS = Object.freeze({
   // Arquivos, conforme o contrato de Arquivos (`x-sura-permissao`).
   FILES_READ: "files.files.read",
   FILES_CREATE: "files.files.create",
+  // Visão da Diretoria: todas as pastas, sem escopo (SPEC-002, FR-004; ADR-054).
+  FILES_FOLDERS_READ_ALL: "files.folders.readAll",
   // Chat, conforme o contrato de Chat (`x-sura-permissao`, SPEC-022). O uso
   // comum do Chat exige só autenticação.
   CHAT_GENERAL_CHANNEL_PUBLISH: "chat.generalChannel.publish",

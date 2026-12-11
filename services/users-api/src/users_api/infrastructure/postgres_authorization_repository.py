@@ -26,6 +26,7 @@ from users_api.application.errors import (
 from users_api.application.ports.authorization_repository import ReplaceUserRolesResult
 from users_api.domain.authorization import (
     ADMIN_ROLE_CODE,
+    ActivePermission,
     CatalogChange,
     CatalogPermission,
     Grant,
@@ -77,6 +78,16 @@ class PostgresAuthorizationRepository:
                     select(PermissionModel.code).where(PermissionModel.discontinued.is_(False))
                 )
             )
+
+    def list_active_permissions(self) -> tuple[ActivePermission, ...]:
+        with self._session_factory() as session:
+            rows = session.execute(
+                select(PermissionModel.code, PermissionModel.included_in_admin)
+                .where(PermissionModel.discontinued.is_(False))
+                .order_by(PermissionModel.code)
+            )
+
+            return tuple(ActivePermission(code, included) for code, included in rows)
 
     def list_role_grants(self, role_codes: Sequence[str]) -> list[Grant]:
         with self._session_factory() as session:
@@ -165,6 +176,7 @@ class PostgresAuthorizationRepository:
                 raise InvalidCatalogError("code")
 
             included: list[str] = []
+            admin_access_changed: list[str] = []
             for permission in permissions:
                 allowed_scopes = [scope.value for scope in permission.allowed_scopes]
                 model = existing.get(permission.code)
@@ -176,12 +188,16 @@ class PostgresAuthorizationRepository:
                             description=permission.description,
                             allowed_scopes=allowed_scopes,
                             discontinued=False,
+                            included_in_admin=permission.included_in_admin,
                         )
                     )
                     included.append(permission.code)
                 else:
                     model.description = permission.description
                     model.allowed_scopes = allowed_scopes
+                    if model.included_in_admin != permission.included_in_admin:
+                        model.included_in_admin = permission.included_in_admin
+                        admin_access_changed.append(permission.code)
 
             incoming = {permission.code for permission in permissions}
             discontinued = sorted(
@@ -201,11 +217,25 @@ class PostgresAuthorizationRepository:
                     )
                 )
 
+            # Os usuarios com o `admin` so sao lidos quando o acesso implicito dele mudou:
+            # o cache de autorizacao deles precisa ser invalidado (SPEC-002).
+            admin_user_ids: tuple[str, ...] = ()
+            if admin_access_changed:
+                admin_user_ids = tuple(
+                    session.scalars(
+                        select(UserRoleModel.user_id)
+                        .where(UserRoleModel.role_code == ADMIN_ROLE_CODE)
+                        .order_by(UserRoleModel.user_id)
+                    )
+                )
+
             change = CatalogChange(
                 service=service,
                 registered=len(incoming),
                 included=tuple(sorted(included)),
                 discontinued=tuple(discontinued),
+                admin_access_changed=tuple(sorted(admin_access_changed)),
+                admin_user_ids=admin_user_ids,
             )
             before_commit(change)
 
@@ -225,6 +255,18 @@ class PostgresAuthorizationRepository:
             grants = _grants_of(session, [model.code for model in models if not model.protected])
 
             return tuple(_role(model, grants.get(model.code, ())) for model in models), total
+
+    def list_role_directory(self) -> tuple[RoleRef, ...]:
+        """Perfis sem o `admin`, ordenados por `name` e `code`, sem as permissoes."""
+
+        with self._session_factory() as session:
+            rows = session.execute(
+                select(RoleModel.code, RoleModel.name)
+                .where(RoleModel.code != ADMIN_ROLE_CODE)
+                .order_by(RoleModel.name, RoleModel.code)
+            )
+
+            return tuple(RoleRef(code, name) for code, name in rows)
 
     def get_role(self, code: str) -> Role | None:
         with self._session_factory() as session:
@@ -251,6 +293,7 @@ class PostgresAuthorizationRepository:
                     description=model.description,
                     allowed_scopes=tuple(PermissionScope(scope) for scope in model.allowed_scopes),
                     discontinued=model.discontinued,
+                    included_in_admin=model.included_in_admin,
                 )
                 for model in session.scalars(statement)
             )

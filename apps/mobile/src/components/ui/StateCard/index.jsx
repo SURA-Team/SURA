@@ -27,7 +27,9 @@ const TONES = {
  * @param {string} icon nome do `Icon`.
  * @param {"brand" | "warning"} [tone] `STATE_CARD_TONES`.
  * @param {{ label: string, onPress: () => void, primary?: boolean }} [action]
- *   botão único do cartão; contorno por padrão, preenchido com `primary`.
+ *   botão do cartão; contorno por padrão, preenchido com `primary`.
+ * @param {{ label: string, onPress: () => void }} [secondaryAction] segundo botão,
+ *   de contorno, abaixo do primeiro (ARQ 02.03, 02.35 e 02.41).
  */
 export default function StateCard({
   icon,
@@ -35,6 +37,7 @@ export default function StateCard({
   title,
   description,
   action,
+  secondaryAction,
   style,
 }) {
   const config = TONES[tone] ?? TONES[STATE_CARD_TONES.BRAND];
@@ -55,6 +58,16 @@ export default function StateCard({
           onPress={action.onPress}
           size={BUTTON_SIZES.LARGE}
           style={[styles.action, !action.primary && styles.actionOutline]}
+          textStyle={styles.actionText}
+        />
+      ) : null}
+      {secondaryAction ? (
+        <Button
+          buttonStyle={BUTTON_STYLES.OUTLINE}
+          label={secondaryAction.label}
+          onPress={secondaryAction.onPress}
+          size={BUTTON_SIZES.LARGE}
+          style={[styles.action, styles.actionOutline]}
           textStyle={styles.actionText}
         />
       ) : null}

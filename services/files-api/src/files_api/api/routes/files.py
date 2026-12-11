@@ -72,12 +72,15 @@ def search_files(
     request: Request,
     service: SearchServiceDep,
     principal: PrincipalDep,
+    correlation_id: CorrelationDep,
 ) -> SuccessResponse:
     # Os parametros sao validados pelo modelo inteiro, para que um desconhecido seja
     # recusado com HTTP 400 (ADR-011), e so depois da autenticacao.
     query = FileSearchQuery.model_validate(dict(request.query_params))
 
-    return build_success_response(present_file_page(service.search(principal, query.to_criteria())))
+    page = service.search(principal, query.to_criteria(), correlation_id)
+
+    return build_success_response(present_file_page(page))
 
 
 @router.post("", operation_id="createFile", status_code=status.HTTP_201_CREATED)
@@ -85,8 +88,9 @@ def create_file(
     body: CreateFileInput,
     service: ServiceDep,
     principal: PrincipalDep,
+    correlation_id: CorrelationDep,
 ) -> SuccessResponse:
-    view = service.create(principal, body.to_domain())
+    view = service.create(principal, body.to_domain(), correlation_id)
 
     return build_success_response(present_file_upload(view))
 
@@ -110,8 +114,9 @@ def get_file(
     file_id: FileIdPath,
     service: QueryServiceDep,
     principal: PrincipalDep,
+    correlation_id: CorrelationDep,
 ) -> SuccessResponse:
-    return build_success_response(present_file(service.get(principal, file_id)))
+    return build_success_response(present_file(service.get(principal, file_id, correlation_id)))
 
 
 @router.get("/{fileId}/preview-url", operation_id="getFilePreviewUrl")
@@ -119,8 +124,11 @@ def get_file_preview_url(
     file_id: FileIdPath,
     service: ReadUrlServiceDep,
     principal: PrincipalDep,
+    correlation_id: CorrelationDep,
 ) -> SuccessResponse:
-    return build_success_response(present_read_url(service.issue_preview(principal, file_id)))
+    return build_success_response(
+        present_read_url(service.issue_preview(principal, file_id, correlation_id))
+    )
 
 
 @router.post(

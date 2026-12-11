@@ -35,27 +35,26 @@ def _registered(registered: int, discontinued: list[str] | None = None) -> httpx
     )
 
 
-def test_PayloadTrazAsTresPermissoesComDescricaoESemEscopo() -> None:
+def test_PayloadTrazAsQuatroPermissoesComDescricaoESemEscopo() -> None:
     # SPEC-001: o anexo do Chat tem permissao propria de criacao (ADR-054, item 3).
+    # SPEC-002: `files.folders.readAll` vai com `includedInAdmin: false`, e as demais com o
+    # padrao verdadeiro (ADR-054, item 5; pesquisa, R3).
     payload = command.catalog_payload()
+
+    def item(code: str, included_in_admin: bool = True) -> dict:
+        return {
+            "code": code,
+            "description": PERMISSION_DESCRIPTIONS[code],
+            "allowedScopes": [],
+            "includedInAdmin": included_in_admin,
+        }
 
     assert payload == {
         "permissions": [
-            {
-                "code": "files.files.create",
-                "description": PERMISSION_DESCRIPTIONS["files.files.create"],
-                "allowedScopes": [],
-            },
-            {
-                "code": "files.files.read",
-                "description": PERMISSION_DESCRIPTIONS["files.files.read"],
-                "allowedScopes": [],
-            },
-            {
-                "code": "files.chatAttachments.create",
-                "description": PERMISSION_DESCRIPTIONS["files.chatAttachments.create"],
-                "allowedScopes": [],
-            },
+            item("files.files.create"),
+            item("files.files.read"),
+            item("files.chatAttachments.create"),
+            item("files.folders.readAll", included_in_admin=False),
         ]
     }
     assert all(item["description"] for item in payload["permissions"])

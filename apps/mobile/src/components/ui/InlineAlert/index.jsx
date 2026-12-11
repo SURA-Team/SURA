@@ -58,7 +58,8 @@ export default function InlineAlert({ tone = ALERT_TONES.INFO, title, descriptio
     >
       <Icon color={toneStyle.iconColor} name={toneStyle.icon} size={20} />
       <View style={styles.texts}>
-        <Text style={styles.title}>{title}</Text>
+        {/* Sem título, o texto fica alinhado ao ícone, sem uma linha vazia. */}
+        {title ? <Text style={styles.title}>{title}</Text> : null}
         {description ? <Text style={styles.description}>{description}</Text> : null}
       </View>
     </View>

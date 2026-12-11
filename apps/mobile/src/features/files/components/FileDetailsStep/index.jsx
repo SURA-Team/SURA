@@ -15,7 +15,13 @@ import { colors, fontVariants } from "@/theme";
  * @param {Record<string, string>} nameErrors erro de nome por item.
  * @param {string} [stepError] recusa do servidor sem campo (ARQ 01.11).
  */
-export default function FileDetailsStep({ items, nameErrors = {}, stepError, onNameChange }) {
+export default function FileDetailsStep({
+  items,
+  nameErrors = {},
+  stepError,
+  onNameChange,
+  folderName,
+}) {
   const isMultiple = items.length > 1;
 
   return (
@@ -26,6 +32,14 @@ export default function FileDetailsStep({ items, nameErrors = {}, stepError, onN
           ? "Confira o nome de cada arquivo. Ele aparece na lista e na busca."
           : "Informe o nome do arquivo."}
       </Text>
+
+      {/* Pasta de destino, sem escolha: é a pasta onde o envio começou (SPEC-002,
+          FR-021). O frame ainda não a desenha (`DEC-066` q3); até lá, segue a spec. */}
+      {folderName ? (
+        <Text accessibilityLabel={`Pasta de destino: ${folderName}`} style={styles.destination}>
+          Pasta de destino: <Text style={styles.destinationName}>{folderName}</Text>
+        </Text>
+      ) : null}
 
       {stepError ? (
         <FileUploadAlert description={stepError} tone={UPLOAD_ALERT_TONES.DANGER} />
@@ -86,6 +100,13 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: colors.palette.grey[500],
   },
+  destination: {
+    ...fontVariants.inter.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.palette.grey[700],
+  },
+  destinationName: { ...fontVariants.inter.semiBold, color: colors.text.primary },
   item: { gap: 14 },
   meta: { flexDirection: "row", alignItems: "center", gap: 10 },
   thumb: {

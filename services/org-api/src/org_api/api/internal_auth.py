@@ -33,10 +33,13 @@ from org_api.settings import OrgSettings
 # Identificador deste servico em `x-sura-consumidor` e no `aud` do token de servico.
 SERVICE_IDENTIFIER = "estrutura-organizacional"
 _CHAT = frozenset({"chat"})
+# O Servico de Arquivos consulta o tipo da propriedade de quem cria a pasta (SPEC-002,
+# ADR-054, item 2).
+_CHAT_AND_FILES = frozenset({"chat", "arquivos"})
 # Copia de `x-sura-consumidor` do contrato de Estrutura Organizacional, so das operacoes
 # protegidas por esta dependencia; conferida por teste de contrato.
 INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
-    "lookupPropertiesByIds": _CHAT,
+    "lookupPropertiesByIds": _CHAT_AND_FILES,
     "lookupJobTitlesByIds": _CHAT,
 }
 SERVICE_TOKEN_EXEMPT_ENVIRONMENTS = frozenset({"local", "test"})

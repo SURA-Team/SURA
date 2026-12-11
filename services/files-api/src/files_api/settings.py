@@ -21,6 +21,11 @@ do nome de quem enviou (`lookupUsersByIds`, R6): timeout de 2 s, uma retentativa
 circuit breaker de 5 falhas e 30 s. Ate a SPEC-009, `USERS_API_BASE_URL` aponta para o
 mock de Usuarios do Compose (ADR-021).
 
+As variaveis `ORG_API_*` servem as consultas de Estrutura Organizacional do acesso as
+pastas (SPEC-002, R1): responsabilidades, tipo e nome da propriedade e a lista das
+propriedades com os setores. Timeout de 2 s, uma retentativa e circuit breaker de 5
+falhas e 30 s, como em Usuarios. Ate a SPEC-009, o Compose aponta para o mock (ADR-021).
+
 `SERVICE_CLIENT_SECRET` e o segredo de `arquivos` para pedir o token de servico a Auth
 API (ADR-031). Vazio, o servico nao envia o token, o que so `local` e `test` aceitam;
 fora deles, a carga da configuracao recusa.
@@ -52,6 +57,11 @@ DEFAULT_USERS_API_TIMEOUT_SECONDS = 2.0
 DEFAULT_USERS_API_MAX_RETRIES = 1
 DEFAULT_USERS_API_CIRCUIT_FAILURE_THRESHOLD = 5
 DEFAULT_USERS_API_CIRCUIT_RESET_SECONDS = 30.0
+DEFAULT_ORG_API_BASE_URL = "http://localhost:8010/api/v1"
+DEFAULT_ORG_API_TIMEOUT_SECONDS = 2.0
+DEFAULT_ORG_API_MAX_RETRIES = 1
+DEFAULT_ORG_API_CIRCUIT_FAILURE_THRESHOLD = 5
+DEFAULT_ORG_API_CIRCUIT_RESET_SECONDS = 30.0
 # Ambientes em que o servico sobe sem o segredo do token de servico (ADR-031), como no
 # chat-api.
 ENVS_WITHOUT_SERVICE_TOKEN = frozenset({"local", "test"})
@@ -79,6 +89,11 @@ class FilesSettings:
     users_api_max_retries: int = DEFAULT_USERS_API_MAX_RETRIES
     users_api_circuit_failure_threshold: int = DEFAULT_USERS_API_CIRCUIT_FAILURE_THRESHOLD
     users_api_circuit_reset_seconds: float = DEFAULT_USERS_API_CIRCUIT_RESET_SECONDS
+    org_api_base_url: str = DEFAULT_ORG_API_BASE_URL
+    org_api_timeout_seconds: float = DEFAULT_ORG_API_TIMEOUT_SECONDS
+    org_api_max_retries: int = DEFAULT_ORG_API_MAX_RETRIES
+    org_api_circuit_failure_threshold: int = DEFAULT_ORG_API_CIRCUIT_FAILURE_THRESHOLD
+    org_api_circuit_reset_seconds: float = DEFAULT_ORG_API_CIRCUIT_RESET_SECONDS
     repository_backend: str = DEFAULT_REPOSITORY_BACKEND
     database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)
     sura_env: str = DEFAULT_SURA_ENV
@@ -185,6 +200,27 @@ def load_files_settings(env: Mapping[str, str] | None = None) -> FilesSettings:
             source,
             "USERS_API_CIRCUIT_RESET_SECONDS",
             DEFAULT_USERS_API_CIRCUIT_RESET_SECONDS,
+        ),
+        org_api_base_url=_read_string(source, "ORG_API_BASE_URL", DEFAULT_ORG_API_BASE_URL),
+        org_api_timeout_seconds=_read_positive_float(
+            source,
+            "ORG_API_TIMEOUT_SECONDS",
+            DEFAULT_ORG_API_TIMEOUT_SECONDS,
+        ),
+        org_api_max_retries=_read_non_negative_int(
+            source,
+            "ORG_API_MAX_RETRIES",
+            DEFAULT_ORG_API_MAX_RETRIES,
+        ),
+        org_api_circuit_failure_threshold=_read_positive_int(
+            source,
+            "ORG_API_CIRCUIT_FAILURE_THRESHOLD",
+            DEFAULT_ORG_API_CIRCUIT_FAILURE_THRESHOLD,
+        ),
+        org_api_circuit_reset_seconds=_read_positive_float(
+            source,
+            "ORG_API_CIRCUIT_RESET_SECONDS",
+            DEFAULT_ORG_API_CIRCUIT_RESET_SECONDS,
         ),
         repository_backend=repository_backend,
         database_url=database_url,

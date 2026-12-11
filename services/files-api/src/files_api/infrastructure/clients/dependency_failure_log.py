@@ -23,6 +23,7 @@ NETWORK_ERROR = "network_error"
 HTTP_STATUS = "http_status"
 INVALID_RESPONSE = "invalid_response"
 MISSING_SUBJECT = "missing_subject"
+SERVICE_TOKEN_UNAVAILABLE = "service_token_unavailable"
 
 
 def build_dependency_failure_record(

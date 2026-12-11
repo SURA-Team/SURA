@@ -34,6 +34,8 @@ export async function searchFiles({
   uploadedTo,
   sortBy,
   sortOrder,
+  folderId,
+  withoutFolder,
 } = {}) {
   return apiRequest(
     `/files${toQueryString({
@@ -46,6 +48,9 @@ export async function searchFiles({
       uploadedTo,
       sortBy,
       sortOrder,
+      // SPEC-002: uma pasta, ou só os "Arquivos fora de pastas" (`DEC-066` q2).
+      folderId,
+      withoutFolder: withoutFolder ? "true" : undefined,
     })}`,
     { authenticated: true },
   );
@@ -66,12 +71,13 @@ export async function getFilePreviewUrl(fileId) {
 }
 
 // `createFile`: primeira etapa do envio em duas etapas (ADR-015).
-export async function createFile({ name, contentType, sizeBytes, purpose }) {
+export async function createFile({ name, contentType, sizeBytes, purpose, folderId }) {
   return apiRequest("/files", {
     method: "POST",
     authenticated: true,
-    // `undefined` sai no `JSON.stringify`: campos ausentes não vão no corpo.
-    body: { name, contentType, sizeBytes, purpose },
+    // `undefined` sai no `JSON.stringify`: campos ausentes não vão no corpo. Sem
+    // `folderId`, o arquivo fica em "Arquivos fora de pastas" (SPEC-002, FR-021).
+    body: { name, contentType, sizeBytes, purpose, folderId },
   });
 }
 

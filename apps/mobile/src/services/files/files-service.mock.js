@@ -13,6 +13,7 @@ import {
   MOCK_UPLOAD_PROGRESS_STEPS,
   buildInitialFiles,
 } from "../mocks/fixtures/files-fixtures";
+import { buildFolderFiles } from "../mocks/fixtures/folders-fixtures";
 import { mockLatency } from "../mocks/mock-latency";
 import { PERMISSIONS } from "../permissions/permissions-service";
 import {
@@ -24,6 +25,7 @@ import {
   FILE_MAX_SIZE_BYTES,
   isAcceptedImageContentType,
 } from "./file-rules";
+import { canReadFolderFile, folderDecision, mockFolders } from "./folders-mock-state";
 import { readLocalFileSize } from "./local-file";
 import { FILE_PURPOSES, limitFor, normalizeUploadPolicy } from "./upload-policy";
 
@@ -105,7 +107,8 @@ const VERIFICATION_LATENCY_FACTOR = 20;
 
 // Base da execução atual. Como no restante do mock, nada persiste entre
 // execuções do app.
-let files = buildInitialFiles();
+// Os arquivos de pasta (SPEC-002) entram junto com os da biblioteca.
+let files = [...buildInitialFiles(), ...buildFolderFiles()];
 // Conteúdo recebido de cada arquivo enviado nesta execução: a `uri` local que
 // o mock serve como leitura, o instante em que chegou (`sentAt`) e o da
 // confirmação (`receivedAt`), quando a verificação começa (SPEC-001, R1). Sem
@@ -116,7 +119,7 @@ const CONTINGENCY_DELAY_FACTOR = 40;
 
 /** Volta o mock ao estado das fixtures. Usado pelos testes. */
 export function resetFilesMock() {
-  files = buildInitialFiles();
+  files = [...buildInitialFiles(), ...buildFolderFiles()];
   uploadedContent = new Map();
 }
 
@@ -140,6 +143,34 @@ function requirePermission(context, permission) {
 
 function fileNotFound() {
   return error(404, "FILE_NOT_FOUND", "Arquivo não encontrado.");
+}
+
+// Respostas da regra de pasta (SPEC-002; ADR-019, segunda exceção do 403).
+export function folderAccessDenied(reason = "folderAccess") {
+  return error(403, "FOLDER_ACCESS_DENIED", "Você não tem acesso a esta pasta.", { reason });
+}
+
+export function folderNotFound() {
+  return error(404, "FOLDER_NOT_FOUND", "Pasta não encontrada.");
+}
+
+function requireFolderFileAccess(file, context) {
+  if (!canReadFolderFile(file, context)) throw folderAccessDenied();
+}
+
+/** Arquivo do mock pelo identificador, para as operações de pasta. */
+export function findMockFile(fileId) {
+  return findFile(fileId);
+}
+
+/** Arquivos ainda não removidos da pasta, inclusive os em verificação. */
+export function listMockFilesInFolder(folderId) {
+  return files.filter((file) => file.folderId === folderId && file.status !== FILE_STATUS.REMOVED);
+}
+
+export function setMockFileAccessMode(fileId, accessMode) {
+  files = files.map((file) => (file.id === fileId ? Object.freeze({ ...file, accessMode }) : file));
+  return findFile(fileId);
 }
 
 /** Conclui a verificação dos arquivos cujo prazo simulado já passou. */
@@ -205,11 +236,20 @@ export async function searchFiles(
     uploadedTo,
     sortBy = "uploadedAt",
     sortOrder = "desc",
+    folderId,
+    withoutFolder,
   } = {},
   context,
 ) {
   await mockLatency();
   requirePermission(context, PERMISSIONS.FILES_READ);
+  const onlyWithoutFolder = withoutFolder === true || withoutFolder === "true";
+  if (folderId && onlyWithoutFolder) throw validationError("withoutFolder");
+  if (folderId) {
+    const folder = mockFolders.find(folderId);
+    if (!folder) throw folderNotFound();
+    if (!folderDecision(folder, context).allowed) throw folderAccessDenied();
+  }
 
   const normalizedSearch = normalizeSearchValue(search);
   if (normalizedSearch === MOCK_FILE_SEARCH_ERROR) {
@@ -232,6 +272,8 @@ export async function searchFiles(
       return (
         file.status === FILE_STATUS.RELEASED &&
         file.purpose === "general" &&
+        (folderId ? file.folderId === folderId : !onlyWithoutFolder || !file.folderId) &&
+        canReadFolderFile(file, context) &&
         (!normalizedSearch ||
           normalizeSearchValue(file.name).includes(normalizedSearch)) &&
         (!contentType || file.contentType === contentType) &&
@@ -267,6 +309,7 @@ export async function getFile(fileId, context) {
 
   const file = findFile(fileId);
   if (!file) throw fileNotFound();
+  requireFolderFileAccess(file, context);
 
   return present(file);
 }
@@ -282,6 +325,8 @@ export async function getFilePreviewUrl(fileId, context) {
 
   const file = findFile(fileId);
   if (!file || file.status === FILE_STATUS.REMOVED) throw fileNotFound();
+  // A regra de pasta vem antes da quarentena, como no servidor (SPEC-002).
+  requireFolderFileAccess(file, context);
   if (file.status === FILE_STATUS.QUARANTINED) {
     throw error(409, "FILE_IN_QUARANTINE", "O arquivo ainda está em verificação.");
   }
@@ -315,12 +360,18 @@ function uploadUrlFor(fileId, now = Date.now()) {
 
 // `createFile`: permissão da finalidade antes da política, como no servidor.
 export async function createFile(
-  { name, contentType, sizeBytes, purpose = FILE_PURPOSES.GENERAL } = {},
+  { name, contentType, sizeBytes, purpose = FILE_PURPOSES.GENERAL, folderId } = {},
   context,
 ) {
   await mockLatency();
   if (!Object.values(FILE_PURPOSES).includes(purpose)) throw validationError("purpose");
   requireCreatePermission(context, purpose);
+  // Pasta de destino só na biblioteca, com acesso à pasta (SPEC-002, FR-021).
+  if (folderId !== undefined) {
+    const folder = mockFolders.find(folderId);
+    if (purpose !== FILE_PURPOSES.GENERAL || !folder) throw validationError("folderId");
+    if (!folderDecision(folder, context).allowed) throw folderAccessDenied();
+  }
 
   if (name !== undefined && (typeof name !== "string" || !name.trim())) {
     throw validationError("name");
@@ -342,6 +393,7 @@ export async function createFile(
     status: FILE_STATUS.QUARANTINED,
     uploadedById: context?.userId ?? MOCK_FILE_UPLOADERS[0].id,
     uploadedAt: new Date(now).toISOString(),
+    ...(folderId !== undefined ? { folderId, accessMode: "folder" } : {}),
   });
   files = [file, ...files];
 

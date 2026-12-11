@@ -4,16 +4,23 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from typing import TYPE_CHECKING
 
-from files_api.application.errors import PermissionDeniedError
+from files_api.application.errors import FolderAccessDeniedError, PermissionDeniedError
 from files_api.application.pagination import PagedResult, Slice, paginate
 from files_api.application.ports.file_repository import (
     FileRepository,
     FileSearch,
     FileSortBy,
+    FolderFilter,
 )
+from files_api.application.ports.visibility import VisibilityScope
+from files_api.domain.access import AccessContext, AccessEvaluator, DenialReason
 from files_api.domain.file import FileContentType, FilePurpose, FileRecord, FileStatus
 from files_api.domain.permissions import FILES_READ, Principal
+
+if TYPE_CHECKING:
+    from files_api.application.folder_access import FolderAccess
 
 # Regras de quem aparece na busca, decididas por Eduardo Kipper:
 # - so arquivos liberados: em verificacao e removidos nunca aparecem (2026-10-21);
@@ -38,6 +45,10 @@ class FileSearchCriteria:
     uploaded_to: datetime | None = None
     sort_by: FileSortBy = FileSortBy.UPLOADED_AT
     descending: bool = True
+    # SPEC-002 (`DEC-066` q2): uma pasta, ou so os "Arquivos fora de pastas". Os dois
+    # juntos sao recusados pelo schema da rota.
+    folder_id: str | None = None
+    without_folder: bool = False
 
 
 class FileSearchService:
@@ -49,12 +60,51 @@ class FileSearchService:
     todo arquivo devolvido e visivel para quem pode buscar.
     """
 
-    def __init__(self, repository: FileRepository) -> None:
+    def __init__(
+        self,
+        repository: FileRepository,
+        folder_access: FolderAccess | None = None,
+    ) -> None:
         self._repository = repository
+        self._folder_access = folder_access
 
-    def search(self, principal: Principal, criteria: FileSearchCriteria) -> PagedResult[FileRecord]:
+    def search(
+        self,
+        principal: Principal,
+        criteria: FileSearchCriteria,
+        correlation_id: str | None = None,
+    ) -> PagedResult[FileRecord]:
+        """SPEC-002 (ADR-054, item 9): o arquivo de pasta so aparece para quem o acessa.
+
+        Com uma fonte fora, so somem os arquivos que dependiam dela. `withoutFolder`
+        nao consulta Usuarios nem Estrutura. Durante uma emergencia, cada arquivo
+        devolvido por ela vai para a auditoria.
+        """
+
         if not principal.has_unrestricted(FILES_READ):
             raise PermissionDeniedError(FILES_READ)
+
+        folder_filter = FolderFilter.ANY
+        if criteria.without_folder:
+            folder_filter = FolderFilter.WITHOUT_FOLDER
+        elif criteria.folder_id is not None:
+            folder_filter = FolderFilter.IN_FOLDER
+
+        access = self._folder_access
+        scope: VisibilityScope | None = None
+        context: AccessContext | None = None
+        evaluator: AccessEvaluator | None = None
+        if folder_filter is not FolderFilter.WITHOUT_FOLDER and access is not None:
+            now = access.clock()
+            context = access.context(principal, correlation_id)
+            evaluator = access.evaluator(context, now)
+            scope = access.scope(context, now)
+            if criteria.folder_id is not None:
+                folder = access.folder_or_404(criteria.folder_id)
+                # A pasta pedida precisa ser acessivel; o arquivo dela segue o proprio modo.
+                access.require_folder_access(context, folder, evaluator)
+        elif folder_filter is FolderFilter.IN_FOLDER:
+            raise FolderAccessDeniedError(DenialReason.FOLDER_ACCESS.value)
 
         def fetch(offset: int, limit: int) -> Slice[FileRecord]:
             page = self._repository.search(
@@ -70,8 +120,41 @@ class FileSearchService:
                     descending=criteria.descending,
                     offset=offset,
                     limit=limit,
+                    folder_filter=folder_filter,
+                    folder_id=criteria.folder_id,
+                    visibility=scope,
                 )
             )
             return Slice(items=page.items, total_items=page.total_items)
 
-        return paginate(fetch, criteria.page, criteria.page_size)
+        result = paginate(fetch, criteria.page, criteria.page_size)
+        if access is not None and context is not None and evaluator is not None and (
+            evaluator.emergency_accesses
+        ):
+            self._audit_emergency(
+                access, principal, context, evaluator, result.items, correlation_id
+            )
+        return result
+
+    @staticmethod
+    def _audit_emergency(
+        access: FolderAccess,
+        principal: Principal,
+        context: AccessContext,
+        evaluator: AccessEvaluator,
+        records: tuple[FileRecord, ...],
+        correlation_id: str | None,
+    ) -> None:
+        """Arquivos devolvidos pela emergencia vao para a auditoria (ADR-054, item 5)."""
+
+        now = evaluator.now
+        for record in records:
+            if record.folder_id is None:
+                continue
+            folder = access.folders.get_folder(record.folder_id)
+            if folder is None:
+                continue
+            decision = access.file_decision(context, folder, record, evaluator)
+            access.record_emergency_use(
+                principal, decision, record, "searchFiles", correlation_id, now
+            )

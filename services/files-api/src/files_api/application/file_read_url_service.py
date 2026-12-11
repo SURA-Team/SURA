@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from files_api.application.errors import (
     FileInQuarantineError,
     PermissionDeniedError,
     StoredFileNotFoundError,
 )
+from files_api.application.file_query_service import check_folder_rule
 from files_api.application.ports.file_repository import FileRepository
 from files_api.application.ports.read_url_signer import ReadUrlSigner
 from files_api.application.ports.upload_url_signer import SignedUrl
 from files_api.domain.file import FileRecord, FileStatus
 from files_api.domain.permissions import FILES_READ, Principal
+
+if TYPE_CHECKING:
+    from files_api.application.folder_access import FolderAccess
 
 
 class FileReadUrlService:
@@ -26,11 +32,22 @@ class FileReadUrlService:
       `issue_preview`: exige `files.files.read`, resolvida pela Auth API.
     """
 
-    def __init__(self, repository: FileRepository, read_url_signer: ReadUrlSigner) -> None:
+    def __init__(
+        self,
+        repository: FileRepository,
+        read_url_signer: ReadUrlSigner,
+        folder_access: FolderAccess | None = None,
+    ) -> None:
         self._repository = repository
         self._read_url_signer = read_url_signer
+        self._folder_access = folder_access
 
-    def issue_preview(self, principal: Principal, file_id: str) -> SignedUrl:
+    def issue_preview(
+        self,
+        principal: Principal,
+        file_id: str,
+        correlation_id: str | None = None,
+    ) -> SignedUrl:
         """URL de leitura para o usuario autenticado (FEAT-ARQ-002).
 
         Mesma regra de visualizacao do `FileQueryService`. A permissao vem antes da
@@ -47,6 +64,11 @@ class FileReadUrlService:
         if not record.is_visible_to(principal.user_id):
             raise PermissionDeniedError(FILES_READ)
 
+        # SPEC-002: o arquivo de pasta exige o acesso a ele, antes da quarentena, para a
+        # resposta nao revelar a situacao do arquivo que a pessoa nao acessa.
+        check_folder_rule(
+            self._folder_access, principal, record, correlation_id, "getFilePreviewUrl"
+        )
         return self._sign_released(record)
 
     def issue(self, file_id: str) -> SignedUrl:

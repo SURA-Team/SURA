@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import BackButton from "@/components/ui/BackButton";
+import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Loading from "@/components/ui/Loading";
 import StatusBadge from "@/components/ui/StatusBadge";
 import FileInfoCard from "@/features/files/components/FileInfoCard";
@@ -63,7 +64,8 @@ const FULL_SCREEN_STATES = Object.freeze({
 
 /** Pré-visualização e detalhe do arquivo (FEAT-ARQ-002, frames ARQ 03). */
 export default function FilePreviewScreen() {
-  const { id } = useLocalSearchParams();
+  const params = useLocalSearchParams();
+  const { id } = params;
   const fileId = Array.isArray(id) ? id[0] : id;
   const context = useFileServiceContext();
   const [file, setFile] = useState(null);
@@ -250,6 +252,28 @@ export default function FilePreviewScreen() {
           ]}
           title="Informações"
         />
+
+        {/* Arquivo numa pasta: quem pode acessar, seguindo a pasta ou com acesso
+            próprio (SPEC-002, ARQ 02.27 e 02.28). O ponto de entrada não tem frame. */}
+        {file.folderId ? (
+          <Button
+            buttonStyle={BUTTON_STYLES.OUTLINE}
+            label="Quem pode acessar"
+            onPress={() =>
+              router.push({
+                pathname: "/files/folders/[id]/files/[fileId]/access",
+                params: {
+                  id: file.folderId,
+                  fileId: file.id,
+                  fileName: getFileDisplayName(file),
+                  ...(params.folderName ? { folderName: String(params.folderName) } : {}),
+                },
+              })
+            }
+            size={BUTTON_SIZES.LARGE}
+            style={styles.accessButton}
+          />
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -267,6 +291,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   title: { ...typography.h3, ...fontVariants.inter.bold, color: colors.text.input },
+  accessButton: { borderRadius: 12 },
   loadingContainer: { minHeight: 280, alignItems: "center", justifyContent: "center" },
   metaRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   metaText: { ...typography.p, ...fontVariants.inter.regular, color: colors.text.subtle },

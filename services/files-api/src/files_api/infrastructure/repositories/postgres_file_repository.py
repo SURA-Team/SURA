@@ -8,9 +8,15 @@ from datetime import UTC, datetime
 from sqlalchemy import and_, delete, exists, func, or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
-from files_api.application.ports.file_repository import FilePage, FileSearch, FileSortBy
+from files_api.application.ports.file_repository import (
+    FilePage,
+    FileSearch,
+    FileSortBy,
+    FolderFilter,
+)
 from files_api.domain.file import FileLink, FilePurpose, FileRecord, FileStatus
 from files_api.infrastructure.database.models import FileLinkModel, FileModel
+from files_api.infrastructure.repositories.visibility_sql import file_visible
 
 
 class PostgresFileRepository:
@@ -216,6 +222,13 @@ def _search_conditions(query: FileSearch) -> list:
         conditions.append(FileModel.uploaded_at >= query.uploaded_from.astimezone(UTC))
     if query.uploaded_to is not None:
         conditions.append(FileModel.uploaded_at < query.uploaded_to.astimezone(UTC))
+
+    # SPEC-002: o alcance nas pastas e a visibilidade pela regra de acesso (ADR-054, item 9).
+    if query.folder_filter is FolderFilter.WITHOUT_FOLDER:
+        conditions.append(FileModel.folder_id.is_(None))
+    elif query.folder_filter is FolderFilter.IN_FOLDER:
+        conditions.append(FileModel.folder_id == query.folder_id)
+    conditions.append(file_visible(query.visibility))
 
     return conditions
 

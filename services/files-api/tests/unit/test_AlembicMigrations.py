@@ -8,6 +8,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.exc import IntegrityError
 
 from files_api.infrastructure.database import Base
 
@@ -167,3 +168,86 @@ def test_ReversaoDa001aRecusaComDocumento(
 
     inspector = inspect(create_engine(database_url))
     assert "ix_files_uploaders" in {index["name"] for index in inspector.get_indexes("files")}
+
+
+def test_Spec002aSoAcrescentaEArquivosAntigosFicamForaDePastas(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # SPEC-002 (ADR-054, item 7): a migracao encadeia na 001b e so acrescenta; os
+    # arquivos existentes ficam com `folder_id` nulo e `access_mode = folder`.
+    config, database_url = _config(tmp_path, monkeypatch)
+    command.upgrade(config, "20261209_spec001b")
+    with create_engine(database_url).begin() as connection:
+        connection.execute(
+            _INSERT_FILE, {"id": "antigo", "purpose": "general", "now": "2026-12-01"}
+        )
+
+    command.upgrade(config, "20261210_spec002a")
+
+    inspector = inspect(create_engine(database_url))
+    assert {"folders", "access_grants", "emergency_accesses", "folder_history"} <= set(
+        inspector.get_table_names()
+    )
+    with create_engine(database_url).connect() as connection:
+        row = connection.execute(
+            text("SELECT folder_id, access_mode FROM files WHERE id = 'antigo'")
+        ).one()
+        # O SQLite nao reflete indice com expressao: os nomes vem do `sqlite_master`.
+        indexes = set(
+            connection.execute(text("SELECT name FROM sqlite_master WHERE type = 'index'"))
+            .scalars()
+            .all()
+        )
+    assert tuple(row) == (None, "folder")
+    assert {
+        "ux_access_grants_active_target",
+        "ux_folders_parent_name",
+        "ux_folders_root_name",
+        "ix_files_folder_id",
+    } <= indexes
+
+
+def test_Spec002aRecusaNomeRepetidoNoMesmoNivelSemDiferenciarMaiusculas(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # FR-023 (`DEC-081` q2; pesquisa, R7): a unicidade fica no banco.
+    config, database_url = _config(tmp_path, monkeypatch)
+    command.upgrade(config, "20261210_spec002a")
+    insert = text(
+        "INSERT INTO folders (id, name, parent_id, owner_property_id, owner_sector_id, "
+        "created_by_id, created_at, updated_at) VALUES (:id, :name, :parent, 'hq', :sector, "
+        "'user-1', '2026-12-10', '2026-12-10')"
+    )
+    engine = create_engine(database_url)
+    with engine.begin() as connection:
+        connection.execute(insert, {"id": "f1", "name": "Notas", "parent": None, "sector": "fin"})
+        # Outra unidade dona na raiz e outro nivel aceitam o mesmo nome.
+        connection.execute(insert, {"id": "f2", "name": "notas", "parent": None, "sector": "rh"})
+        connection.execute(insert, {"id": "f3", "name": "NOTAS", "parent": "f1", "sector": "fin"})
+
+    with pytest.raises(IntegrityError), engine.begin() as connection:
+        connection.execute(insert, {"id": "f4", "name": "NOTAS", "parent": None, "sector": "fin"})
+    with pytest.raises(IntegrityError), engine.begin() as connection:
+        connection.execute(insert, {"id": "f5", "name": "notas", "parent": "f1", "sector": "fin"})
+
+
+def test_ReversaoDa002aRecusaComPasta(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config, database_url = _config(tmp_path, monkeypatch)
+    command.upgrade(config, "20261210_spec002a")
+    with create_engine(database_url).begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO folders (id, name, owner_property_id, created_by_id, created_at, "
+                "updated_at) VALUES ('f1', 'Notas', 'hq', 'user-1', '2026-12-10', '2026-12-10')"
+            )
+        )
+
+    with pytest.raises(RuntimeError, match="pasta"):
+        command.downgrade(config, "20261209_spec001b")
+
+    assert "folders" in inspect(create_engine(database_url)).get_table_names()

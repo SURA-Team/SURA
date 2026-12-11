@@ -5,18 +5,25 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
+from access_fakes import FakeOrganization, FakeUsers, ImmediateExecutor
 from fastapi.testclient import TestClient
 
 from files_api.api.dependencies import (
+    get_access_audit_log,
+    get_access_context_service,
     get_file_repository,
+    get_folder_repository,
     get_immediate_verification,
+    get_organization_directory,
     get_permission_resolver,
     get_quarantine_storage,
     get_read_url_signer,
     get_upload_event_log,
     get_upload_policy,
     get_upload_url_signer,
+    get_user_access_directory,
 )
+from files_api.application.access_context_service import AccessContextService
 from files_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PasswordChangeRequiredError,
@@ -26,12 +33,17 @@ from files_api.domain.file import FileRecord
 from files_api.domain.permissions import (
     FILES_CHAT_ATTACHMENTS_CREATE,
     FILES_CREATE,
+    FILES_FOLDERS_READ_ALL,
     FILES_READ,
     GrantedPermission,
     Principal,
 )
 from files_api.domain.upload_policy import UploadPolicy
-from files_api.infrastructure.repositories import InMemoryFileRepository
+from files_api.infrastructure.audit import InMemoryAccessAuditLog
+from files_api.infrastructure.repositories import (
+    InMemoryFileRepository,
+    InMemoryFolderRepository,
+)
 from files_api.infrastructure.storage import (
     S3ReadUrlSigner,
     S3UploadUrlSigner,
@@ -52,6 +64,15 @@ PASSWORD_CHANGE_TOKEN = "token-senha-temporaria"
 CHAT_TOKEN = "token-anexo-chat"
 # Outra pessoa com as mesmas permissoes de quem enviou.
 OTHER_UPLOADER_TOKEN = "token-outra-pessoa"
+# SPEC-002: quem acessa as pastas depende dos diretorios falsos de cada teste.
+MANAGER_TOKEN = "token-responsavel"
+MEMBER_TOKEN = "token-colaborador"
+ADMIN_TOKEN = "token-admin"
+DIRECTOR_TOKEN = "token-diretoria"
+MANAGER_ID = "user-manager"
+MEMBER_ID = "user-member"
+ADMIN_ID = "user-admin"
+DIRECTOR_ID = "user-director"
 
 UPLOADER_ID = "user-10"
 CHAT_UPLOADER_ID = "chat-user-1"
@@ -99,6 +120,14 @@ class ContractPermissionResolver:
             return _principal(CHAT_UPLOADER_ID, FILES_CHAT_ATTACHMENTS_CREATE)
         if access_token == OTHER_UPLOADER_TOKEN:
             return _principal(OTHER_UPLOADER_ID, FILES_CREATE, FILES_READ)
+        if access_token == MANAGER_TOKEN:
+            return _principal(MANAGER_ID, FILES_CREATE, FILES_READ)
+        if access_token == MEMBER_TOKEN:
+            return _principal(MEMBER_ID, FILES_CREATE, FILES_READ)
+        if access_token == ADMIN_TOKEN:
+            return _principal(ADMIN_ID, FILES_CREATE, FILES_READ)
+        if access_token == DIRECTOR_TOKEN:
+            return _principal(DIRECTOR_ID, FILES_READ, FILES_FOLDERS_READ_ALL)
 
         raise AccessTokenRejectedError
 
@@ -177,6 +206,10 @@ class ContractContext:
     events: ContractUploadEvents = field(default_factory=ContractUploadEvents)
     verification: ContractVerification = field(default_factory=ContractVerification)
     policy: ContractPolicy = field(default_factory=ContractPolicy)
+    folders: InMemoryFolderRepository | None = None
+    users: FakeUsers = field(default_factory=FakeUsers)
+    organization: FakeOrganization = field(default_factory=FakeOrganization)
+    audit: InMemoryAccessAuditLog = field(default_factory=InMemoryAccessAuditLog)
 
     def headers(self, token: str = UPLOADER_TOKEN) -> dict[str, str]:
         return {"Authorization": f"Bearer {token}"}
@@ -304,7 +337,9 @@ def _principal(user_id: str | None, *codes: str) -> Principal:
 
 def contract_context() -> Iterator[ContractContext]:
     resolver = ContractPermissionResolver()
-    repository = InMemoryFileRepository()
+    # Arquivos e pastas dividem o estado, como no modo em memoria do servico.
+    folders = InMemoryFolderRepository()
+    repository = folders.files
     # Assinadores reais, calculados localmente: as URLs tem o formato que o cliente
     # recebe.
     s3_client = create_s3_client(
@@ -325,6 +360,10 @@ def contract_context() -> Iterator[ContractContext]:
         client=TestClient(app),
         resolver=resolver,
         repository=repository,
+        folders=folders,
+    )
+    contexts = AccessContextService(
+        context.users, context.organization, executor=ImmediateExecutor()
     )
 
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
@@ -335,6 +374,11 @@ def contract_context() -> Iterator[ContractContext]:
     app.dependency_overrides[get_quarantine_storage] = lambda: context.quarantine
     app.dependency_overrides[get_upload_event_log] = lambda: context.events
     app.dependency_overrides[get_immediate_verification] = lambda: context.verification
+    app.dependency_overrides[get_folder_repository] = lambda: folders
+    app.dependency_overrides[get_user_access_directory] = lambda: context.users
+    app.dependency_overrides[get_organization_directory] = lambda: context.organization
+    app.dependency_overrides[get_access_audit_log] = lambda: context.audit
+    app.dependency_overrides[get_access_context_service] = lambda: contexts
 
     try:
         yield context

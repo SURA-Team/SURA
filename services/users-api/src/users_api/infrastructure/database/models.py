@@ -16,6 +16,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -178,6 +179,11 @@ class PermissionModel(Base):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     allowed_scopes: Mapped[list[Any]] = mapped_column(JSON, nullable=False)
     discontinued: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # `includedInAdmin`: falso deixa a permissao fora do acesso implicito do `admin`
+    # (SPEC-002, ADR-054, item 5).
+    included_in_admin: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
 
 
 class RolePermissionModel(Base):

@@ -15,15 +15,24 @@ from sura_common.tracing import (
     get_or_create_correlation_id,
 )
 
+from files_api.application.access_context_service import AccessContextService
+from files_api.application.access_grant_service import AccessGrantService
+from files_api.application.emergency_access_service import EmergencyAccessService
 from files_api.application.file_contents import FileContents
 from files_api.application.file_link_service import FileLinkService
 from files_api.application.file_query_service import FileQueryService
 from files_api.application.file_read_url_service import FileReadUrlService
 from files_api.application.file_search_service import FileSearchService
 from files_api.application.file_service import FileService
+from files_api.application.folder_access import FolderAccess
+from files_api.application.folder_grant_options_service import FolderGrantOptionsService
+from files_api.application.folder_service import FolderService
+from files_api.application.ports.access_audit_log import AccessAuditLog
 from files_api.application.ports.file_repository import FileRepository
+from files_api.application.ports.folder_repository import FolderRepository
 from files_api.application.ports.malware_scanner import MalwareScanner
 from files_api.application.ports.object_storage import ObjectStorage
+from files_api.application.ports.organization_directory import OrganizationDirectory
 from files_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
@@ -31,6 +40,7 @@ from files_api.application.ports.permission_resolver import (
 from files_api.application.ports.read_url_signer import ReadUrlSigner
 from files_api.application.ports.security_event_log import SecurityEventLog
 from files_api.application.ports.upload_url_signer import UploadUrlSigner
+from files_api.application.ports.user_access_directory import UserAccessDirectory
 from files_api.application.quarantine import QuarantineVerification
 from files_api.application.upload_completion import (
     ImmediateVerification,
@@ -39,9 +49,22 @@ from files_api.application.upload_completion import (
 )
 from files_api.domain.permissions import Principal
 from files_api.domain.upload_policy import UploadPolicy
-from files_api.infrastructure.audit import StructuredLogSecurityEventLog
+from files_api.infrastructure.audit import (
+    StructuredLogAccessAuditLog,
+    StructuredLogSecurityEventLog,
+)
 from files_api.infrastructure.clients import AuthApiPermissionResolver, CircuitBreaker
 from files_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
+from files_api.infrastructure.clients.internal_http import InternalHttpCaller
+from files_api.infrastructure.clients.org_api_managed_units import (
+    OrgApiManagedUnitsClient,
+)
+from files_api.infrastructure.clients.service_token import (
+    ORG_AUDIENCE,
+    USERS_AUDIENCE,
+    build_service_token_provider,
+)
+from files_api.infrastructure.clients.users_api_access import UsersApiAccessClient
 from files_api.infrastructure.content_validators import default_content_validators
 from files_api.infrastructure.database import (
     create_database_engine,
@@ -49,7 +72,9 @@ from files_api.infrastructure.database import (
 )
 from files_api.infrastructure.repositories import (
     InMemoryFileRepository,
+    InMemoryFolderRepository,
     PostgresFileRepository,
+    PostgresFolderRepository,
 )
 from files_api.infrastructure.scanning import (
     SimulatedMalwareScanner,
@@ -82,7 +107,20 @@ def get_session_factory() -> sessionmaker[Session]:
 
 @lru_cache
 def get_file_repository() -> FileRepository:
-    return build_file_repository(get_files_settings())
+    settings = get_files_settings()
+    if settings.repository_backend != "postgres":
+        # Em memoria, arquivos e pastas dividem o estado (SPEC-002).
+        folders = get_folder_repository()
+        assert isinstance(folders, InMemoryFolderRepository)
+        return folders.files
+    return build_file_repository(settings)
+
+
+@lru_cache
+def get_folder_repository() -> FolderRepository:
+    if get_files_settings().repository_backend == "postgres":
+        return PostgresFolderRepository(get_session_factory())
+    return InMemoryFolderRepository()
 
 
 def build_file_repository(settings: FilesSettings) -> FileRepository:
@@ -254,12 +292,123 @@ def get_permission_resolver() -> PermissionResolver:
     )
 
 
+# --- Acesso as pastas (SPEC-002) ---
+
+
+@lru_cache
+def get_service_tokens() -> Any:
+    return build_service_token_provider(get_files_settings())
+
+
+@lru_cache
+def get_user_access_directory() -> UserAccessDirectory:
+    settings = get_files_settings()
+    return UsersApiAccessClient(
+        InternalHttpCaller(
+            "users-api",
+            httpx.Client(
+                base_url=_with_slash(settings.users_api_base_url),
+                timeout=settings.users_api_timeout_seconds,
+            ),
+            CircuitBreaker(
+                failure_threshold=settings.users_api_circuit_failure_threshold,
+                reset_timeout_seconds=settings.users_api_circuit_reset_seconds,
+            ),
+            max_retries=settings.users_api_max_retries,
+            failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
+            service_tokens=get_service_tokens(),
+            audience=USERS_AUDIENCE,
+        )
+    )
+
+
+@lru_cache
+def get_organization_directory() -> OrganizationDirectory:
+    settings = get_files_settings()
+    return OrgApiManagedUnitsClient(
+        InternalHttpCaller(
+            "org-api",
+            httpx.Client(
+                base_url=_with_slash(settings.org_api_base_url),
+                timeout=settings.org_api_timeout_seconds,
+            ),
+            CircuitBreaker(
+                failure_threshold=settings.org_api_circuit_failure_threshold,
+                reset_timeout_seconds=settings.org_api_circuit_reset_seconds,
+            ),
+            max_retries=settings.org_api_max_retries,
+            failure_log=DependencyFailureLog("org-api", env=settings.sura_env),
+            service_tokens=get_service_tokens(),
+            audience=ORG_AUDIENCE,
+        )
+    )
+
+
+def _with_slash(base_url: str) -> str:
+    # Caminhos relativos ("users/lookup") somam a base inteira, com o /api/v1.
+    return base_url if base_url.endswith("/") else f"{base_url}/"
+
+
+@lru_cache
+def get_access_audit_log() -> AccessAuditLog:
+    return StructuredLogAccessAuditLog(env=get_files_settings().sura_env)
+
+
+@lru_cache
+def get_access_context_service() -> AccessContextService:
+    return AccessContextService(get_user_access_directory(), get_organization_directory())
+
+
+def get_folder_access(
+    folders: Annotated[FolderRepository, Depends(get_folder_repository)],
+    contexts: Annotated[AccessContextService, Depends(get_access_context_service)],
+    audit: Annotated[AccessAuditLog, Depends(get_access_audit_log)],
+) -> FolderAccess:
+    return FolderAccess(folders=folders, contexts=contexts, audit=audit)
+
+
+FolderAccessDep = Annotated[FolderAccess, Depends(get_folder_access)]
+UsersDep = Annotated[UserAccessDirectory, Depends(get_user_access_directory)]
+OrganizationDep = Annotated[OrganizationDirectory, Depends(get_organization_directory)]
+
+
+def get_folder_service(access: FolderAccessDep, organization: OrganizationDep) -> FolderService:
+    return FolderService(access, organization)
+
+
+def get_access_grant_service(
+    access: FolderAccessDep,
+    files: Annotated[FileRepository, Depends(get_file_repository)],
+    users: UsersDep,
+    organization: OrganizationDep,
+) -> AccessGrantService:
+    return AccessGrantService(access, files, users, organization)
+
+
+def get_folder_grant_options_service(
+    access: FolderAccessDep, users: UsersDep, organization: OrganizationDep
+) -> FolderGrantOptionsService:
+    return FolderGrantOptionsService(access, users, organization)
+
+
+def get_emergency_access_service(
+    access: FolderAccessDep, users: UsersDep
+) -> EmergencyAccessService:
+    return EmergencyAccessService(access, users)
+
+
 def get_file_service(
     repository: Annotated[FileRepository, Depends(get_file_repository)],
     upload_url_signer: Annotated[UploadUrlSigner, Depends(get_upload_url_signer)],
     policy: Annotated[UploadPolicy, Depends(get_upload_policy)],
+    folder_access: FolderAccessDep,
 ) -> FileService:
-    return FileService(repository=repository, upload_url_signer=upload_url_signer, policy=policy)
+    return FileService(
+        repository=repository,
+        upload_url_signer=upload_url_signer,
+        policy=policy,
+        folder_access=folder_access,
+    )
 
 
 def get_upload_completion(
@@ -272,21 +421,26 @@ def get_upload_completion(
 
 def get_file_query_service(
     repository: Annotated[FileRepository, Depends(get_file_repository)],
+    folder_access: FolderAccessDep,
 ) -> FileQueryService:
-    return FileQueryService(repository=repository)
+    return FileQueryService(repository=repository, folder_access=folder_access)
 
 
 def get_file_search_service(
     repository: Annotated[FileRepository, Depends(get_file_repository)],
+    folder_access: FolderAccessDep,
 ) -> FileSearchService:
-    return FileSearchService(repository=repository)
+    return FileSearchService(repository=repository, folder_access=folder_access)
 
 
 def get_file_read_url_service(
     repository: Annotated[FileRepository, Depends(get_file_repository)],
     read_url_signer: Annotated[ReadUrlSigner, Depends(get_read_url_signer)],
+    folder_access: FolderAccessDep,
 ) -> FileReadUrlService:
-    return FileReadUrlService(repository=repository, read_url_signer=read_url_signer)
+    return FileReadUrlService(
+        repository=repository, read_url_signer=read_url_signer, folder_access=folder_access
+    )
 
 
 def get_file_link_service(

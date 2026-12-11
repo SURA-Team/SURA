@@ -126,7 +126,9 @@ export async function getFileReadUrls(fileIds, context) {
  * cria outro registro se o anterior não existir mais ou estiver encerrado.
  *
  * @param {{ uri: string, name?: string, contentType: string, sizeBytes?: number | null,
- *   purpose?: string }} file `purpose` padrão `general`, a biblioteca. Na API,
+ *   purpose?: string, folderId?: string }} file `purpose` padrão `general`, a
+ *   biblioteca; `folderId` é a pasta de destino, sem ela o arquivo fica fora de
+ *   pastas (SPEC-002, FR-021). Na API,
  *   `sizeBytes` é sempre o tamanho lido do próprio arquivo; no mock, sem
  *   `sizeBytes`, o tamanho é lido do arquivo.
  * @param {object} context
@@ -138,7 +140,7 @@ export async function getFileReadUrls(fileIds, context) {
  * @throws a falha que permite nova tentativa no mesmo registro leva `pendingUpload`.
  */
 export async function sendFile(
-  { uri, name, contentType, sizeBytes, purpose },
+  { uri, name, contentType, sizeBytes, purpose, folderId },
   context,
   { pendingUpload, onProgress, signal } = {},
 ) {
@@ -163,7 +165,10 @@ export async function sendFile(
   throwIfCanceled(signal, upload);
   const created =
     upload ??
-    (await service.createFile({ name, contentType, sizeBytes: resolvedSize, purpose }, context));
+    (await service.createFile(
+      { name, contentType, sizeBytes: resolvedSize, purpose, folderId },
+      context,
+    ));
   throwIfCanceled(signal, created);
 
   try {

@@ -2,10 +2,20 @@
 
 from __future__ import annotations
 
-from files_api.application.errors import PermissionDeniedError, StoredFileNotFoundError
+from typing import TYPE_CHECKING
+
+from files_api.application.errors import (
+    FolderAccessDeniedError,
+    PermissionDeniedError,
+    StoredFileNotFoundError,
+)
 from files_api.application.ports.file_repository import FileRepository
+from files_api.domain.access import DenialReason
 from files_api.domain.file import FileRecord
 from files_api.domain.permissions import FILES_READ, Principal
+
+if TYPE_CHECKING:
+    from files_api.application.folder_access import FolderAccess
 
 
 class FileQueryService:
@@ -20,12 +30,25 @@ class FileQueryService:
     arquivo, exceto a foto de perfil, que so quem enviou visualiza
     (`FileRecord.is_visible_to`). Decisao provisoria registrada na TASK-ARQ-003, a
     validar na revisao tecnica.
+
+    SPEC-002 (ADR-054, item 9): o arquivo de pasta so e visualizado por quem o acessa,
+    pela `FolderAccess`. Sem ela configurada, o arquivo de pasta e negado (ADR-007).
     """
 
-    def __init__(self, repository: FileRepository) -> None:
+    def __init__(
+        self,
+        repository: FileRepository,
+        folder_access: FolderAccess | None = None,
+    ) -> None:
         self._repository = repository
+        self._folder_access = folder_access
 
-    def get(self, principal: Principal, file_id: str) -> FileRecord:
+    def get(
+        self,
+        principal: Principal,
+        file_id: str,
+        correlation_id: str | None = None,
+    ) -> FileRecord:
         # A permissao vem antes da busca: sem ela, a resposta nao revela se o arquivo
         # existe.
         if not principal.has_unrestricted(FILES_READ):
@@ -38,4 +61,21 @@ class FileQueryService:
         if not record.is_visible_to(principal.user_id):
             raise PermissionDeniedError(FILES_READ)
 
+        check_folder_rule(self._folder_access, principal, record, correlation_id, "getFile")
         return record
+
+
+def check_folder_rule(
+    folder_access: FolderAccess | None,
+    principal: Principal,
+    record: FileRecord,
+    correlation_id: str | None,
+    operation: str,
+) -> None:
+    """Regra de pasta das leituras (ADR-054, item 9); fora de pastas, nada muda."""
+
+    if record.folder_id is None:
+        return
+    if folder_access is None:
+        raise FolderAccessDeniedError(DenialReason.FOLDER_ACCESS.value)
+    folder_access.check_file(principal, record, correlation_id, operation)

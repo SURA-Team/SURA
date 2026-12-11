@@ -5,9 +5,20 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime
+from typing import TYPE_CHECKING
 
-from files_api.application.ports.file_repository import FilePage, FileSearch, FileSortBy
+from files_api.application.ports.file_repository import (
+    FilePage,
+    FileSearch,
+    FileSortBy,
+    FolderFilter,
+)
 from files_api.domain.file import FileLink, FileRecord, FileStatus
+
+if TYPE_CHECKING:
+    from files_api.infrastructure.repositories.in_memory_folder_repository import (
+        InMemoryFolderRepository,
+    )
 
 _LinkKey = tuple[str, str, str]
 
@@ -22,8 +33,17 @@ class InMemoryFileRepository:
     def __init__(self, records: list[FileRecord] | None = None) -> None:
         self._records: dict[str, FileRecord] = {}
         self._links: dict[_LinkKey, FileLink] = {}
+        self._folders: InMemoryFolderRepository | None = None
         for record in records or []:
             self.save(record)
+
+    def attach_folders(self, folders: InMemoryFolderRepository) -> None:
+        """Liga as pastas, para a busca aplicar a regra de acesso (SPEC-002)."""
+
+        self._folders = folders
+
+    def all_records(self) -> list[FileRecord]:
+        return list(self._records.values())
 
     def save(self, record: FileRecord) -> None:
         self._records[record.file_id] = record
@@ -33,7 +53,11 @@ class InMemoryFileRepository:
 
     def search(self, query: FileSearch) -> FilePage:
         matches = _sorted(
-            [record for record in self._records.values() if _matches(record, query)],
+            [
+                record
+                for record in self._records.values()
+                if _matches(record, query) and self._visible(record, query)
+            ],
             query,
         )
 
@@ -114,6 +138,17 @@ class InMemoryFileRepository:
         delete_content(record.storage_key)
         self._records[file_id] = record.removed(removed_at)
         return True
+
+    def _visible(self, record: FileRecord, query: FileSearch) -> bool:
+        if query.folder_filter is FolderFilter.WITHOUT_FOLDER and record.folder_id is not None:
+            return False
+        if query.folder_filter is FolderFilter.IN_FOLDER and record.folder_id != query.folder_id:
+            return False
+        if record.folder_id is None:
+            return True
+        if self._folders is None:
+            return False
+        return self._folders.file_visible(record, query.visibility)
 
     def _is_orphan(self, record: FileRecord, unlinked_before: datetime) -> bool:
         return record.is_orphan(unlinked_before, self.has_links(record.file_id))

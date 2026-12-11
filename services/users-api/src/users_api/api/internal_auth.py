@@ -44,6 +44,7 @@ SERVICE_IDENTIFIER = "usuarios"
 _STRUCTURE = frozenset({"estrutura-organizacional"})
 _AUTH = frozenset({"autenticacao-e-acessos"})
 _CHAT = frozenset({"chat"})
+_FILES = frozenset({"arquivos"})
 # Copia de `x-sura-consumidor` do contrato de Usuarios, conferida por teste de contrato.
 # `registerPermissionCatalog` e consumida por todos os servicos do SURA.
 INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
@@ -52,10 +53,13 @@ INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
     "countSectorUserLinks": _STRUCTURE,
     "listPropertyJobTitles": _STRUCTURE,
     "listPropertyManagerCandidates": _STRUCTURE,
-    "getUserOfficialLink": _STRUCTURE,
+    # O Servico de Arquivos resolve a unidade e os perfis de quem pede (SPEC-002, ADR-054).
+    "getUserOfficialLink": _STRUCTURE | _FILES,
     "findUserIdentityByEmail": _AUTH,
     "getUserIdentity": _AUTH,
-    "getUserAuthorization": _AUTH,
+    "getUserAuthorization": _AUTH | _FILES,
+    # Opcoes e nomes de perfil da concessao de acesso as pastas (SPEC-002).
+    "listRoleDirectory": _FILES,
     # Diretorio de colaboradores do Chat (SPEC-022).
     "listUserDirectory": _CHAT,
     "lookupUserDirectory": _CHAT,
