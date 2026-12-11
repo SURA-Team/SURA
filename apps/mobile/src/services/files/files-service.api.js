@@ -5,6 +5,8 @@ import {
   normalizeImageContentType,
 } from "./file-rules";
 import { readLocalFile } from "./local-file";
+import { readUploadFileSize, uploadBinary } from "./upload-binary";
+import { normalizeUploadPolicy } from "./upload-policy";
 
 // Operações públicas do contrato de Arquivos. O contexto (`{ roles, userId }`)
 // existe só para o mock: aqui o servidor obtém o usuário do access token.
@@ -73,41 +75,73 @@ export async function createFile({ name, contentType, sizeBytes, purpose }) {
   });
 }
 
-/**
- * Lê o arquivo antes do `createFile`, para que `sizeBytes` seja o tamanho do
- * conteúdo realmente lido, e não o informado pelo seletor (TASK-ARQ-007). A
- * leitura que falha recusa com `FILE_READ_FAILED` sem criar o registro.
- */
-export async function readFileContent({ uri }) {
-  const content = await readLocalFile(uri);
-  return { content, sizeBytes: content.size };
+// `getFileUploadPolicy`: tipos e limites aceitos em cada finalidade (SPEC-001, R4).
+export async function getFileUploadPolicy() {
+  return normalizeUploadPolicy(await apiRequest("/files/upload-policy", { authenticated: true }));
+}
+
+// `completeFileUpload`: confirma que o conteúdo chegou; a verificação começa no
+// servidor (SPEC-001, R1). Devolve o arquivo na situação atual.
+export async function completeFileUpload(fileId) {
+  return apiRequest(`/files/${encodeURIComponent(fileId)}/upload-completion`, {
+    method: "POST",
+    authenticated: true,
+  });
+}
+
+// `renewFileUploadUrl`: nova URL de escrita para o mesmo registro (SPEC-001, R2).
+export async function renewFileUploadUrl(fileId) {
+  return apiRequest(`/files/${encodeURIComponent(fileId)}/upload-url`, {
+    method: "POST",
+    authenticated: true,
+  });
+}
+
+// `getFileUploaderOptions` do contrato: quem enviou arquivos da biblioteca, com o
+// nome quando o Serviço de Usuários o informa. As opções do filtro "Responsável
+// pelo envio" ainda saem de `getFileUploaderOptions`, abaixo, até a História 5.
+export async function listFileUploaders({ page, pageSize } = {}) {
+  return apiRequest(`/files/uploaders${toQueryString({ page, pageSize })}`, {
+    authenticated: true,
+  });
+}
+
+// `getFileReadUrls`: URLs de leitura em lote, até 100 arquivos (DEC-025 q2).
+export async function getFileReadUrls(fileIds) {
+  const { items } = await apiRequest("/files/read-urls", {
+    method: "POST",
+    authenticated: true,
+    body: { fileIds },
+  });
+  return items;
 }
 
 /**
- * Segunda etapa: o binário vai direto ao armazenamento pela URL assinada, sem
- * passar pelos serviços (ADR-015). Por isso não usa `apiRequest`: a URL é
- * absoluta e não leva o access token.
- *
- * `content` é o lido por `readFileContent`: os mesmos bytes cujo tamanho foi
- * declarado no `createFile`. O contrato ainda não define o método nem os
- * cabeçalhos exigidos (pendência do contrato de Arquivos); o app envia `PUT`
- * com o mesmo `Content-Type` declarado no `createFile`, que a assinatura das
- * URLs de escrita do S3 exige (ADR-003).
+ * Tamanho do arquivo escolhido, lido do próprio arquivo, sem carregar o conteúdo
+ * na memória (SPEC-001, R13). É o `sizeBytes` do `createFile` nas telas de
+ * Arquivos.
  */
-export async function uploadFileContent({ uploadUrl, uri, content, contentType }) {
-  const body = content ?? (await readLocalFile(uri));
-  await sendBinary(uploadUrl, { content: body, contentType });
+export async function readFileSize({ uri }) {
+  return readUploadFileSize(uri);
 }
 
 /**
- * Envio em duas etapas do ADR-015 (`createFile` do contrato de Arquivos):
+ * Envio do binário das telas de Arquivos, com o andamento em bytes (FR-008).
+ */
+export async function sendFileContent({ uploadUrl, uri, contentType, onProgress, signal }) {
+  await uploadBinary({ uploadUrl, uri, contentType, onProgress, signal });
+}
+
+/**
+ * Envio de uma imagem em três chamadas (ADR-015; SPEC-001, R1):
  *
  * 1. `POST /files` cria o registro e devolve o `fileId` e a URL assinada;
- * 2. o binário vai direto ao armazenamento pela `uploadUrl`, sem token;
- * 3. quem chama informa o `fileId` à entidade, como `photoFileId`.
+ * 2. o binário vai direto ao armazenamento pela `uploadUrl`, por `PUT`, sem token;
+ * 3. `completeFileUpload` confirma o envio, e a verificação começa no servidor;
+ * 4. quem chama informa o `fileId` à entidade, como `photoFileId`.
  *
- * O contrato não fixa o método da URL assinada; usamos `PUT`, o padrão das URLs
- * de escrita assinadas. PENDENTE no contrato de Arquivos.
+ * `purpose` é a finalidade: `propertyPhoto` na foto da propriedade (D1) e
+ * `profilePhoto` na foto de perfil.
  */
 export async function uploadImage({ uri, name, contentType, purpose = "general" }) {
   // O tipo pode vir do seletor; o tamanho vem sempre do conteúdo lido, que é o
@@ -138,6 +172,7 @@ export async function uploadImage({ uri, name, contentType, purpose = "general" 
   });
 
   await sendBinary(upload.uploadUrl, { content, contentType: resolvedType });
+  await completeFileUpload(upload.fileId);
 
   return { fileId: upload.fileId };
 }

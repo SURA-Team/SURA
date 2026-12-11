@@ -25,7 +25,10 @@ export const MOCK_FILE_UPLOADERS = Object.freeze([
 export const MOCK_FILE_SEARCH_ERROR = "falha";
 // Arquivo enviado com um destes trechos no nome.
 export const MOCK_FILE_REJECTED_PATTERN = /recusad/i;
+// O envio do conteúdo cai no meio, depois de metade dos bytes (FR-008).
 export const MOCK_FILE_UPLOAD_FAILURE_PATTERN = /falha-envio/i;
+// Passos do andamento simulado do envio do conteúdo (FR-008).
+export const MOCK_UPLOAD_PROGRESS_STEPS = 4;
 // Arquivos de cenário da pré-visualização.
 export const MOCK_FILE_IDS = Object.freeze({
   QUARANTINED: "file-em-verificacao",

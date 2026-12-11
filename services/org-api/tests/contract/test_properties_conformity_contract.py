@@ -197,9 +197,9 @@ def test_EdicaoComManagerIdNuloOuVazioRetorna400(
     assert response.json()["error"]["details"] == {"field": "managerId"}
 
 
-def test_EdicaoDeImplantacaoSemManagerIdRetorna400(api: ContractContext) -> None:
-    created = api.create(status="implementation")
-    body = property_update_body(status="implementation")
+def test_EdicaoDePropriedadeAtivaSemManagerIdRetorna400(api: ContractContext) -> None:
+    created = api.create()
+    body = property_update_body()
     del body["managerId"]
 
     response = api.client.put(f"/api/v1/properties/{created['id']}", json=body, headers=api.headers())
@@ -226,7 +226,7 @@ def test_EdicaoDePropriedadeInativaSemManagerIdEAceita(
     api: ContractContext, manager_id: str | None
 ) -> None:
     created = _create_inactive(api)
-    body = property_update_body(name="Hotel Antigo", status="inactive")
+    body = property_update_body(name="Hotel Antigo")
     if manager_id == "ausente":
         del body["managerId"]
     else:
@@ -249,7 +249,7 @@ def test_EdicaoDePropriedadeInativaComManagerIdVazioRetorna400(api: ContractCont
 
     response = api.client.put(
         f"/api/v1/properties/{created['id']}",
-        json=property_update_body(status="inactive", managerId=""),
+        json=property_update_body(managerId=""),
         headers=api.headers(),
     )
 
@@ -262,7 +262,7 @@ def test_EdicaoDePropriedadeInativaComManagerIdInformadoRetorna400(api: Contract
     # pela edicao; para definir um, ela e reativada.
     created = _create_inactive(api)
     before = api.repository.get_by_id(created["id"])
-    body = property_update_body(name="Hotel Antigo", status="inactive")
+    body = property_update_body(name="Hotel Antigo")
     assert body["managerId"]
     api.managers.calls.clear()
 

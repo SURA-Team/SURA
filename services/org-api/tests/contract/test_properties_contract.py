@@ -367,25 +367,10 @@ def test_SenhaTemporariaRetorna403ComOCodigoDaAuthApi(api: ContractContext) -> N
     assert response.json()["error"]["message"] == "Troque sua senha para continuar."
 
 
-def test_EdicaoSemSituacaoMantemAEmImplantacao(api: ContractContext) -> None:
-    created = api.create(status="implementation")
-    body = property_update_body(name="Hotel Centro")
-    body.pop("status")
-
-    response = api.client.put(
-        f"/api/v1/properties/{created['id']}", json=body, headers=api.headers()
-    )
-
-    assert response.status_code == 200
-    assert response.json()["data"]["status"] == "implementation"
-    assert response.json()["data"]["name"] == "Hotel Centro"
-
-
-def test_EdicaoSemSituacaoDePropriedadeInativaMantemAInativa(api: ContractContext) -> None:
+def test_EdicaoDePropriedadeInativaMantemAInativa(api: ContractContext) -> None:
     created = api.create()
     api.client.post(f"/api/v1/properties/{created['id']}/inactivate", headers=api.headers())
     body = property_update_body(name="Hotel Centro")
-    body.pop("status")
     # A propriedade inativa nao recebe responsavel pela edicao (decisao de 2026-11-06).
     body.pop("managerId")
 

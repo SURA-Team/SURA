@@ -29,10 +29,12 @@ class PropertyType(str, Enum):
 
 
 class PropertyStatus(str, Enum):
-    """Situacoes de propriedade do contrato (`PropertyStatus`)."""
+    """Situacoes de propriedade do contrato (`PropertyStatus`): so Ativa e Inativa.
+
+    A propriedade nasce `active` e so muda de situacao por inativar e reativar (ADR-037).
+    """
 
     ACTIVE = "active"
-    IMPLEMENTATION = "implementation"
     INACTIVE = "inactive"
 
 
@@ -41,8 +43,7 @@ class PropertyAlreadyInactiveError(Exception):
 
 
 class PropertyNotInactiveError(Exception):
-    """A propriedade nao esta inativa (`active` ou `implementation`) e nao pode ser
-    reativada (HTTP 409, `PROPERTY_NOT_INACTIVE`)."""
+    """A propriedade esta ativa e nao pode ser reativada (HTTP 409, `PROPERTY_NOT_INACTIVE`)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,11 +69,11 @@ class PropertyData:
 @dataclass(frozen=True, slots=True)
 class PropertyUpdate:
     """Dados aceitos na edicao: os de PropertyData, exceto o tipo, que e imutavel
-    porque os setores da propriedade sao os do seu tipo (ADR-017)."""
+    porque os setores da propriedade sao os do seu tipo (ADR-017), e a situacao, que so
+    muda por inativar e reativar (ADR-037)."""
 
     name: str
     document: str
-    status: PropertyStatus | None
     state_code: str
     city: str
     zip_code: str
@@ -85,13 +86,9 @@ class PropertyUpdate:
     photo_description: str | None = None
 
     def apply_to(self, current: PropertyData) -> PropertyData:
-        """Retorna os dados editados, preservando o tipo e, se omitida, a situacao atuais."""
+        """Retorna os dados editados, preservando o tipo e a situacao atuais."""
 
-        values = asdict(self)
-        if self.status is None:
-            values["status"] = current.status
-
-        return PropertyData(type=current.type, **values)
+        return PropertyData(type=current.type, status=current.status, **asdict(self))
 
 
 @dataclass(frozen=True, slots=True)

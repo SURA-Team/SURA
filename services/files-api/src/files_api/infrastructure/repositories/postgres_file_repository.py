@@ -5,11 +5,11 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, exists, func, select, update
+from sqlalchemy import and_, delete, exists, func, or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from files_api.application.ports.file_repository import FilePage, FileSearch, FileSortBy
-from files_api.domain.file import FileLink, FileRecord, FileStatus
+from files_api.domain.file import FileLink, FilePurpose, FileRecord, FileStatus
 from files_api.infrastructure.database.models import FileLinkModel, FileModel
 
 
@@ -171,12 +171,12 @@ class PostgresFileRepository:
             # enxerga o que foi confirmado antes dele, entao a consulta dos vinculos,
             # feita ja com a linha bloqueada, ve um vinculo que acabou de ser gravado.
             model = _lock_file(session, file_id)
-            if (
-                model is None
-                or model.status == FileStatus.REMOVED.value
-                or not _ensure_aware(model.unlinked_at) < unlinked_before
-                or session.scalar(select(exists().where(FileLinkModel.file_id == file_id)))
-            ):
+            if model is None:
+                return False
+            has_links = bool(
+                session.scalar(select(exists().where(FileLinkModel.file_id == file_id)))
+            )
+            if not model.to_domain().is_orphan(unlinked_before, has_links):
                 return False
 
             # O objeto e apagado com a linha ainda bloqueada. Se o armazenamento falhar,
@@ -241,8 +241,26 @@ def _escape_like(text: str) -> str:
 
 
 def _orphan_conditions(unlinked_before: datetime) -> tuple:
+    """Mesma regra de `FileRecord.is_orphan` (D1 da SPEC-001).
+
+    Foto e anexo: sem vinculo ha mais de 24 horas. Biblioteca (`general`): so o registro
+    em quarentena, sem verificacao pedida e criado ha mais de 24 horas.
+    """
+
+    general = FilePurpose.GENERAL.value
     return (
         FileModel.status != FileStatus.REMOVED.value,
-        FileModel.unlinked_at < unlinked_before,
-        ~exists().where(FileLinkModel.file_id == FileModel.id),
+        or_(
+            and_(
+                FileModel.purpose != general,
+                FileModel.unlinked_at < unlinked_before,
+                ~exists().where(FileLinkModel.file_id == FileModel.id),
+            ),
+            and_(
+                FileModel.purpose == general,
+                FileModel.status == FileStatus.QUARANTINED.value,
+                FileModel.scan_requested_at.is_(None),
+                FileModel.uploaded_at < unlinked_before,
+            ),
+        ),
     )

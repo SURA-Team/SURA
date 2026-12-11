@@ -4,6 +4,14 @@
 // declarados no `createFile` (TASK-ARQ-007).
 jest.mock("../http/client", () => ({ apiRequest: jest.fn() }));
 
+// Envio do binário com andamento (`upload-binary.js`), simulado aqui; o próprio
+// módulo tem teste em `upload-binary.test.js`.
+const mockUploadBinary = jest.fn();
+jest.mock("../files/upload-binary", () => ({
+  readUploadFileSize: async (uri) => mockLocalFiles.get(uri)?.bytes.byteLength ?? null,
+  uploadBinary: (options) => mockUploadBinary(options),
+}));
+
 // Arquivos locais do aparelho, lidos pelo `expo-file-system`.
 const mockLocalFiles = new Map();
 jest.mock("expo-file-system", () => ({
@@ -24,9 +32,12 @@ jest.mock("expo-file-system", () => ({
 const { apiRequest } = require("../http/client");
 const {
   UPLOAD_TIMEOUT_MS,
-  readFileContent,
+  completeFileUpload,
+  getFileReadUrls,
+  getFileUploadPolicy,
+  listFileUploaders,
+  renewFileUploadUrl,
   searchFiles,
-  uploadFileContent,
   uploadImage,
 } = require("../files/files-service.api");
 const { normalizeImageContentType } = require("../files/file-rules");
@@ -81,7 +92,8 @@ describe("files-service.api uploadImage", () => {
     await uploadImage({ uri: URI, contentType: "image/jpeg" });
     await uploadImage({ uri: URI, contentType: "image/jpeg", purpose: "profilePhoto" });
 
-    expect(apiRequest.mock.calls.map(([, options]) => options.body.purpose)).toEqual([
+    const created = apiRequest.mock.calls.filter(([path]) => path === "/files");
+    expect(created.map(([, options]) => options.body.purpose)).toEqual([
       "general",
       "profilePhoto",
     ]);
@@ -180,28 +192,66 @@ describe("files-service.api uploadImage", () => {
   });
 });
 
-describe("files-service.api envio pelas telas de Arquivos", () => {
-  it("o tamanho declarado é o dos bytes lidos, não o do seletor", async () => {
-    const bytes = mockLocalFile({ size: 5000 });
+describe("files-service.api uploadImage confirma o envio (SPEC-001, R1)", () => {
+  it("chama `completeFileUpload` depois do binário", async () => {
+    mockLocalFile();
 
-    await expect(readFileContent({ uri: URI, sizeBytes: 14 })).resolves.toEqual({
-      content: { body: bytes, size: 5000, type: "" },
-      sizeBytes: 5000,
-    });
+    await uploadImage({ uri: URI, contentType: "image/jpeg", purpose: "propertyPhoto" });
+
+    expect(apiRequest.mock.calls.map(([path, options]) => [path, options.method])).toEqual([
+      ["/files", "POST"],
+      ["/files/file-1/upload-completion", "POST"],
+    ]);
+    expect(apiRequest.mock.calls[0][1].body.purpose).toBe("propertyPhoto");
   });
 
-  it("envia o conteúdo lido com o `Content-Type` informado", async () => {
-    const bytes = mockLocalFile();
-    const { content } = await readFileContent({ uri: URI });
+  it("falha no binário não confirma o envio", async () => {
+    mockLocalFile();
+    global.fetch = jest.fn(() => Promise.resolve({ ok: false, status: 403 }));
 
-    await uploadFileContent({ uploadUrl: UPLOAD_URL, content, contentType: "image/heic" });
-
-    expect(global.fetch).toHaveBeenCalledWith(UPLOAD_URL, {
-      method: "PUT",
-      headers: { "Content-Type": "image/heic" },
-      body: bytes,
-      signal: expect.any(Object),
+    await expect(uploadImage({ uri: URI, contentType: "image/jpeg" })).rejects.toMatchObject({
+      code: "FILE_UPLOAD_FAILED",
     });
+    expect(apiRequest).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("files-service.api operações novas (SPEC-001)", () => {
+  it("lê a política e a normaliza", async () => {
+    apiRequest.mockResolvedValueOnce({
+      purposes: [
+        {
+          purpose: "general",
+          types: [{ contentType: "application/pdf", maxSizeBytes: 26214400, extra: 1 }],
+        },
+      ],
+    });
+
+    await expect(getFileUploadPolicy()).resolves.toEqual({
+      purposes: [
+        { purpose: "general", types: [{ contentType: "application/pdf", maxSizeBytes: 26214400 }] },
+      ],
+    });
+    expect(apiRequest).toHaveBeenCalledWith("/files/upload-policy", { authenticated: true });
+  });
+
+  it("confirma, renova a URL, lista quem enviou e pede URLs em lote", async () => {
+    apiRequest.mockResolvedValue({ items: [] });
+
+    await completeFileUpload("file 1");
+    await renewFileUploadUrl("file-1");
+    await listFileUploaders({ page: 2, pageSize: 50 });
+    await getFileReadUrls(["file-1", "file-2"]);
+
+    expect(apiRequest.mock.calls).toEqual([
+      ["/files/file%201/upload-completion", { method: "POST", authenticated: true }],
+      ["/files/file-1/upload-url", { method: "POST", authenticated: true }],
+      ["/files/uploaders?page=2&pageSize=50", { authenticated: true }],
+      [
+        "/files/read-urls",
+        { method: "POST", authenticated: true, body: { fileIds: ["file-1", "file-2"] } },
+      ],
+    ]);
   });
 });
 
@@ -211,59 +261,87 @@ describe("sendFile com a API real (telas de Arquivos)", () => {
 
   beforeEach(() => {
     process.env.EXPO_PUBLIC_USE_MOCKS = "false";
-    apiRequest.mockResolvedValue({
-      fileId: "file-1",
-      status: "quarantined",
-      uploadUrl: UPLOAD_URL,
-      uploadUrlExpiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+    mockUploadBinary.mockReset();
+    mockUploadBinary.mockImplementation(async ({ onProgress }) => {
+      onProgress?.({ sentBytes: 4096, totalBytes: 4096 });
     });
+    apiRequest.mockImplementation(async (path) =>
+      path === "/files"
+        ? {
+            fileId: "file-1",
+            status: "quarantined",
+            uploadUrl: UPLOAD_URL,
+            uploadUrlExpiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+          }
+        : { id: "file-1", status: "quarantined" },
+    );
   });
 
   afterAll(() => {
     process.env.EXPO_PUBLIC_USE_MOCKS = previousMode;
   });
 
-  it("declara no `createFile` o tamanho lido e envia o mesmo `Content-Type`", async () => {
-    const bytes = mockLocalFile({ size: 4096 });
+  it("cria com o tamanho do arquivo, envia com andamento e confirma", async () => {
+    mockLocalFile({ size: 4096 });
+    const progress = [];
 
     await expect(
-      sendFile({ uri: URI, name: "Fachada", contentType: "image/png", sizeBytes: 14 }, {}),
+      sendFile(
+        { uri: URI, name: "Relatório", contentType: "application/pdf", sizeBytes: 14 },
+        {},
+        { onProgress: (value) => progress.push(value) },
+      ),
     ).resolves.toEqual({ fileId: "file-1", status: "quarantined" });
 
-    const created = apiRequest.mock.calls[0][1].body;
-    expect(created).toMatchObject({ contentType: "image/png", sizeBytes: 4096 });
-    expect(global.fetch).toHaveBeenCalledWith(UPLOAD_URL, {
-      method: "PUT",
-      headers: { "Content-Type": created.contentType },
-      body: bytes,
-      signal: expect.any(Object),
+    expect(apiRequest.mock.calls[0][1].body).toMatchObject({
+      contentType: "application/pdf",
+      sizeBytes: 4096,
     });
+    expect(mockUploadBinary).toHaveBeenCalledWith(
+      expect.objectContaining({ uploadUrl: UPLOAD_URL, uri: URI, contentType: "application/pdf" }),
+    );
+    expect(progress).toEqual([{ sentBytes: 4096, totalBytes: 4096 }]);
+    expect(apiRequest.mock.calls[1][0]).toBe("/files/file-1/upload-completion");
   });
 
-  it("leitura que falha não chama o `createFile` nem o envio", async () => {
+  it("arquivo sem tamanho legível não chama o `createFile` nem o envio", async () => {
     await expect(
       sendFile({ uri: URI, name: "Fachada", contentType: "image/png", sizeBytes: 2048 }, {}),
     ).rejects.toMatchObject({ code: "FILE_READ_FAILED" });
     expect(apiRequest).not.toHaveBeenCalled();
-    expect(global.fetch).not.toHaveBeenCalled();
+    expect(mockUploadBinary).not.toHaveBeenCalled();
   });
 
-  it("leitura que falha mantém o registro anterior reaproveitável", async () => {
-    const pendingUpload = {
-      fileId: "file-antigo",
-      status: "quarantined",
-      uploadUrl: UPLOAD_URL,
-      uploadUrlExpiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
-    };
+  it("falha na confirmação guarda o envio para só confirmar de novo", async () => {
+    mockLocalFile();
+    apiRequest.mockImplementation(async (path) => {
+      if (path === "/files") {
+        return {
+          fileId: "file-1",
+          status: "quarantined",
+          uploadUrl: UPLOAD_URL,
+          uploadUrlExpiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+        };
+      }
+      throw Object.assign(new Error("rede"), { code: "NETWORK_ERROR" });
+    });
 
     const error = await sendFile(
       { uri: URI, name: "Fachada", contentType: "image/png" },
       {},
-      { pendingUpload },
     ).catch((caught) => caught);
+    expect(error.pendingUpload).toMatchObject({ fileId: "file-1", contentSent: true });
 
-    expect(error).toMatchObject({ code: "FILE_READ_FAILED", pendingUpload });
-    expect(apiRequest).not.toHaveBeenCalled();
+    apiRequest.mockReset();
+    apiRequest.mockResolvedValue({ id: "file-1", status: "quarantined" });
+    mockUploadBinary.mockClear();
+    await sendFile({ uri: URI, name: "Fachada", contentType: "image/png" }, {}, {
+      pendingUpload: error.pendingUpload,
+    });
+    expect(mockUploadBinary).not.toHaveBeenCalled();
+    expect(apiRequest.mock.calls.map(([path]) => path)).toEqual([
+      "/files/file-1/upload-completion",
+    ]);
   });
 });
 

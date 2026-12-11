@@ -5,12 +5,13 @@ import { PROPERTY_STATUS } from "./property-status";
 import { mockLatency } from "../mocks/mock-latency";
 import { findMockUploadedFileUri } from "../files/files-service.mock";
 import {
-  MOCK_PENDING_INVITATIONS,
   MOCK_PHOTO_URL_SCHEME,
   MOCK_PROPERTIES,
   PROPERTIES_PAGE_SIZE,
 } from "../mocks/fixtures/properties-fixtures";
 import { sectorRefsOfType } from "../mocks/property-type-sectors-store";
+import { MOCK_ADDRESSES } from "../mocks/fixtures/users-fixtures";
+import { countPropertyLinks } from "../users/users-service.mock";
 import {
   normalizeCnpj,
   normalizePhone,
@@ -21,8 +22,8 @@ import {
   MOCK_PROPERTY_CONFLICT_NAME,
   MOCK_PROPERTY_ERROR_NAME,
   MOCK_PROPERTY_MANAGERS,
-  PROPERTY_STATUS_OPTIONS,
   PROPERTY_TYPE_OPTIONS,
+  REGION_OPTIONS,
   STATE_OPTIONS,
   findRegionByState,
 } from "../mocks/fixtures/property-form-fixtures";
@@ -120,10 +121,13 @@ function photoUrlOf(photoFileId) {
  */
 function present(property) {
   const photoUrl = photoUrlOf(property.photoFileId);
-  const { photoFileId, ...rest } = property;
+  // `teamSize` é só das fixtures, para os mocks de setores; não é do contrato.
+  const { photoFileId, teamSize, ...rest } = property;
 
   return {
     ...rest,
+    // Contado dos usuários do mock, como a lista de usuários da propriedade.
+    collaboratorsCount: countPropertyLinks(property.id).linkedUsersCount,
     sectors: sectorRefsOfType(property.type),
     ...(photoFileId ? { photoFileId, photoUrl } : {}),
   };
@@ -161,8 +165,7 @@ function digitsOf(value) {
 }
 
 /**
- * `listProperties`. Sem `status`, só ativas e em implantação (RN-ORG-167 a
- * RN-ORG-169). A busca ignora caixa, acento e a máscara do CNPJ. Ordena pelo
+ * `listProperties`. Sem `status`, só as ativas (RN-ORG-167 a RN-ORG-169). A busca ignora caixa, acento e a máscara do CNPJ. Ordena pelo
  * nome, em ordem crescente por padrão, como o contrato.
  */
 export async function listProperties({
@@ -219,10 +222,40 @@ export async function getProperty(id) {
 export async function getPropertyFormOptions() {
   await mockLatency();
 
+  // Sem `statuses`: a situação não é escolhida no formulário (ADR-037).
   return {
     types: PROPERTY_TYPE_OPTIONS,
-    statuses: PROPERTY_STATUS_OPTIONS,
     states: STATE_OPTIONS,
+    regions: REGION_OPTIONS,
+  };
+}
+
+/**
+ * `lookupPropertyAddressByPostalCode` (SPEC-005, D6). Os mesmos endereços do
+ * mock do autocadastro; CEP fora deles responde `ADDRESS_NOT_FOUND`, que também
+ * cobre o ViaCEP indisponível (ADR-027). CEP fora do formato da SPEC-021 é
+ * `VALIDATION_ERROR` em `postalCode`, sem consulta.
+ */
+export async function lookupPropertyAddress(postalCode) {
+  await mockLatency();
+
+  const normalized = normalizePostalCode(postalCode);
+  if (!normalized.ok) throw validationError("postalCode", normalized.reason);
+
+  const address = MOCK_ADDRESSES[normalized.value];
+  if (!address) {
+    throw new ApiRequestError(
+      "Não encontramos o endereço deste CEP. Preencha os dados manualmente.",
+      { status: 404, code: "ADDRESS_NOT_FOUND" },
+    );
+  }
+
+  return {
+    postalCode: normalized.value,
+    street: address.street,
+    district: address.district,
+    city: address.city,
+    stateCode: address.state,
   };
 }
 
@@ -257,11 +290,12 @@ function validationError(field, reason) {
   });
 }
 
+// Sem `status`: como no servidor, a situação enviada é campo desconhecido e
+// recusada com `VALIDATION_ERROR` (ADR-037).
 const CREATE_FIELDS = [
   "name",
   "document",
   "type",
-  "status",
   "zipCode",
   "stateCode",
   "city",
@@ -281,7 +315,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * ADR-011: campo desconhecido, ausente ou inválido vira `VALIDATION_ERROR` com
  * `details.field`, sem ecoar o valor.
  */
-function readPropertyInput(input = {}, { allowedFields, allowedStatuses }) {
+function readPropertyInput(input = {}, { allowedFields }) {
   const unknownField = Object.keys(input).find(
     (field) => !allowedFields.includes(field),
   );
@@ -305,7 +339,6 @@ function readPropertyInput(input = {}, { allowedFields, allowedStatuses }) {
   ) {
     throw validationError("type");
   }
-  if (!allowedStatuses.includes(values.status)) throw validationError("status");
   // CEP com ou sem máscara, gravado com os 8 dígitos (SPEC-021).
   const zipCode = normalizePostalCode(values.zipCode);
   if (!zipCode.ok) throw validationError("zipCode", zipCode.reason);
@@ -351,7 +384,6 @@ function toPropertyRecord(values) {
   return {
     name: values.name,
     document: values.document,
-    status: values.status,
     region: findRegionByState(values.stateCode),
     city: values.city,
     state: stateNameOf(values.stateCode),
@@ -391,8 +423,8 @@ function assertDocumentIsAvailable(document, ignoredId = null) {
 }
 
 /**
- * `createProperty`. Só nasce `active` ou `implementation` (RN-ORG-199); o
- * código interno é gerado aqui (RN-ORG-02).
+ * `createProperty`. Nasce sempre `active` (ADR-037); o código interno é gerado
+ * aqui (RN-ORG-02).
  *
  * `context.roles` existe só no mock, que não tem sessão: o servidor real deriva
  * as permissões do access token.
@@ -402,10 +434,7 @@ export async function createProperty(input = {}, context = {}) {
 
   assertPermission(context, PERMISSIONS.PROPERTIES_CREATE);
 
-  const values = readPropertyInput(input, {
-    allowedFields: CREATE_FIELDS,
-    allowedStatuses: [PROPERTY_STATUS.ACTIVE, PROPERTY_STATUS.IMPLEMENTATION],
-  });
+  const values = readPropertyInput(input, { allowedFields: CREATE_FIELDS });
 
   assertNotTheErrorScenario(values.name);
   assertDocumentIsAvailable(values.document);
@@ -415,8 +444,8 @@ export async function createProperty(input = {}, context = {}) {
     id: `property-nova-${createdProperties.length + 1}`,
     code: `PRO-${String(sequence).padStart(4, "0")}`,
     type: values.type,
+    status: PROPERTY_STATUS.ACTIVE,
     ...toPropertyRecord(values),
-    collaboratorsCount: 0,
     jobTitlesCount: 0,
     // A propriedade nasce com os setores do seu tipo (ADR-017); `present` os lê
     // do estado vigente.
@@ -434,7 +463,8 @@ export async function createProperty(input = {}, context = {}) {
 }
 
 /**
- * `updateProperty`. `type` é imutável e recusado com 400 (ADR-017); setores e
+ * `updateProperty`. `type` é imutável e recusado com 400 (ADR-017); a
+ * situação não muda pela edição e `status` é recusado (ADR-037); setores e
  * colaboradores não mudam; exige `If-Match`.
  */
 export async function updateProperty(id, input = {}, { etag, roles } = {}) {
@@ -444,14 +474,7 @@ export async function updateProperty(id, input = {}, { etag, roles } = {}) {
 
   assertPermission({ roles }, PERMISSIONS.PROPERTIES_UPDATE);
 
-  const values = readPropertyInput(input, {
-    allowedFields: UPDATE_FIELDS,
-    allowedStatuses: [
-      PROPERTY_STATUS.ACTIVE,
-      PROPERTY_STATUS.IMPLEMENTATION,
-      PROPERTY_STATUS.INACTIVE,
-    ],
-  });
+  const values = readPropertyInput(input, { allowedFields: UPDATE_FIELDS });
 
   assertCurrentVersion(current, etag, values.name);
   assertNotTheErrorScenario(values.name);
@@ -467,8 +490,9 @@ export async function updateProperty(id, input = {}, { etag, roles } = {}) {
 }
 
 /**
- * `inactivateProperty`. Bloqueada por colaboradores com vínculo ativo ou por
- * convites pendentes (RN-ORG-13 e RN-ORG-16), com as duas contagens.
+ * `inactivateProperty`. Bloqueada só por usuários com vínculo ativo
+ * (RN-ORG-13); os convites pendentes não impedem e são informados à parte
+ * (DOC-066; SPEC-005, D9).
  */
 export async function inactivateProperty(id, { etag, roles } = {}) {
   await mockLatency();
@@ -485,18 +509,17 @@ export async function inactivateProperty(id, { etag, roles } = {}) {
     });
   }
 
-  const linkedUsersCount = current.collaboratorsCount ?? 0;
-  const pendingInvitationsCount = MOCK_PENDING_INVITATIONS[current.id] ?? 0;
+  // As duas contagens vêm dos usuários do mock, como "Ver colaboradores".
+  const { linkedUsersCount, pendingInvitationsCount } = countPropertyLinks(current.id);
 
-  if (linkedUsersCount > 0 || pendingInvitationsCount > 0) {
-    throw new ApiRequestError(
-      "A propriedade possui colaboradores vinculados ou convites pendentes.",
-      {
-        status: 409,
-        code: "PROPERTY_HAS_LINKED_USERS",
-        details: { linkedUsersCount, pendingInvitationsCount },
-      },
-    );
+  // Só os usuários bloqueiam; os convites pendentes seriam cancelados e vão
+  // em `details.effects`, como no contrato (FEAT-ORG-001; SPEC-005, D9).
+  if (linkedUsersCount > 0) {
+    throw new ApiRequestError("A propriedade possui usuários com vínculo ativo.", {
+      status: 409,
+      code: "PROPERTY_HAS_LINKED_USERS",
+      details: { linkedUsersCount, effects: { pendingInvitationsCount } },
+    });
   }
 
   const property = saveProperty(
@@ -511,8 +534,7 @@ export async function inactivateProperty(id, { etag, roles } = {}) {
 /**
  * `activateProperty`: reativa a propriedade inativa, sempre como `active`, com
  * o responsável escolhido (RN-ORG-10 e RN-ORG-31). Os vínculos anteriores não
- * voltam (RN-ORG-27). Propriedade ativa ou em implantação é 409
- * `PROPERTY_NOT_INACTIVE`; responsável ausente ou desconhecido é 400 em
+ * voltam (RN-ORG-27). Propriedade ativa é 409 `PROPERTY_NOT_INACTIVE`; responsável ausente ou desconhecido é 400 em
  * `managerId`.
  */
 export async function activateProperty(id, { managerId } = {}, { etag, roles } = {}) {

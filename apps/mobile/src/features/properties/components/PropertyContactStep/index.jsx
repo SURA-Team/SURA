@@ -7,7 +7,10 @@ import { maskPhone } from "@/features/properties/property-form-model";
 import { listPropertyManagers } from "@/services/properties/properties-service";
 
 /**
- * Contato e observações (PROP 02.3 e 04.3).
+ * "Contato e responsáveis" no cadastro (PROP 13.01; DEC-082 q1) e "Contato e
+ * observações" na edição (PROP 05.32). Observações fica só na edição até a
+ * UX/UI dizer onde ele fica no cadastro (SPEC-005, FR-026). A escolha de mais
+ * de um responsável, desenhada nesses frames, é da SPEC-013.
  *
  * O frame desenha o responsável como seletor; o contrato o busca no servidor
  * (`listPropertyManagers`, com `query` e `limit`), então o campo é uma busca
@@ -22,9 +25,6 @@ export default function PropertyContactStep({
   propertyId,
 }) {
   const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
-  // No cadastro, os opcionais vêm indicados no rótulo (PROP 02.9,
-  // TASK-ORG-030; RN-ORG-198, em revisão). A edição fica como está.
-  const optional = (label) => (isEditing ? label : `${label} (opcional)`);
   // Na edição, os candidatos são os desta propriedade; no cadastro, sem
   // `propertyId`, só quem tem a permissão sem escopo (SPEC-020, D7).
   const searchManagers = useCallback(
@@ -53,8 +53,12 @@ export default function PropertyContactStep({
   return (
     <FormSection
       appearance={appearance}
-      description="Adicione o responsável e informações de contato."
-      title="Contato e observações"
+      description={
+        isEditing
+          ? "Responsável e dados de contato."
+          : "Quem responde pela propriedade e como falar com ela."
+      }
+      title={isEditing ? "Contato e observações" : "Contato e responsáveis"}
     >
       {notice ? <InlineNotice message={notice} /> : null}
 
@@ -76,7 +80,8 @@ export default function PropertyContactStep({
         appearance={appearance}
         error={errors.phone}
         keyboardType="phone-pad"
-        label={optional("Telefone de contato")}
+        label="Telefone de contato"
+        optional
         onChangeText={(value) => onChange("phone", maskPhone(value))}
         placeholder="Ex.: (41) 99999-0000"
         value={values.phone}
@@ -87,21 +92,25 @@ export default function PropertyContactStep({
         autoCapitalize="none"
         error={errors.email}
         keyboardType="email-address"
-        label={optional("E-mail")}
+        label="E-mail"
+        optional
         onChangeText={(value) => onChange("email", value)}
         placeholder="Ex.: unidade@redeandrade.com.br"
         value={values.email}
       />
 
-      <TextField
-        appearance={appearance}
-        error={errors.notes}
-        label={optional("Observações")}
-        multiline
-        onChangeText={(value) => onChange("notes", value)}
-        placeholder="Informações adicionais sobre a propriedade..."
-        value={values.notes}
-      />
+      {isEditing ? (
+        <TextField
+          appearance={appearance}
+          error={errors.notes}
+          label="Observações"
+          multiline
+          onChangeText={(value) => onChange("notes", value)}
+          optional
+          placeholder="Informações adicionais sobre a propriedade..."
+          value={values.notes}
+        />
+      ) : null}
     </FormSection>
   );
 }

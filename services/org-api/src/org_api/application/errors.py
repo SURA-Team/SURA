@@ -51,8 +51,9 @@ class CompanyNotFoundError(Exception):
     ou com o circuito aberto (HTTP 404, `COMPANY_NOT_FOUND`, ADR-033)."""
 
 
-class InvalidStatusChangeError(Exception):
-    """A edicao tentou entrar ou sair de `inactive`, que tem rota propria (HTTP 400 em `status`)."""
+class AddressNotFoundError(Exception):
+    """Endereco do CEP nao encontrado automaticamente, inclusive com o ViaCEP sem resposta ou
+    com o circuito aberto (HTTP 404, `ADDRESS_NOT_FOUND`, ADR-027; SPEC-005, D4)."""
 
 
 class PropertyHasLinkedUsersError(Exception):

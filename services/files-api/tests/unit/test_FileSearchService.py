@@ -50,7 +50,12 @@ def test_BuscaSoLiberadosESemFotoDePerfil() -> None:
 
     assert [record.file_id for record in result.items] == ["liberado"]
     assert repository.searches[0].status is FileStatus.RELEASED
-    assert repository.searches[0].excluded_purposes == {FilePurpose.PROFILE_PHOTO}
+    # SPEC-001: a busca e so a biblioteca (`general`).
+    assert repository.searches[0].excluded_purposes == {
+        FilePurpose.PROFILE_PHOTO,
+        FilePurpose.PROPERTY_PHOTO,
+        FilePurpose.CHAT_ATTACHMENT,
+    }
 
 
 def test_CriteriosDoUsuarioChegamAoRepositorio() -> None:

@@ -10,11 +10,17 @@ import { colors, fontVariants, typography } from "@/theme";
  *
  * @param {"default" | "edit"} [appearance] o cadastro tem borda cinza e sombra
  *   (PROP 02.x); a edição, borda bege e sem sombra (PROP 04.x).
+ * @param {boolean} [optional] "Opcional" à direita do título, como no bloco
+ *   Foto da revisão do cadastro (PROP 05.52).
+ * @param {React.ReactNode} [action] ação à direita do título, como o "Alterar"
+ *   dos blocos da revisão.
  */
 export default function FormSection({
   title,
   description,
   appearance = FIELD_APPEARANCES.DEFAULT,
+  optional = false,
+  action,
   children,
   style,
 }) {
@@ -27,9 +33,13 @@ export default function FormSection({
       ]}
     >
       <View style={styles.header}>
-        <Text accessibilityRole="header" style={styles.title}>
-          {title}
-        </Text>
+        <View style={styles.titleRow}>
+          <Text accessibilityRole="header" style={styles.title}>
+            {title}
+          </Text>
+          {optional ? <Text style={styles.optional}>Opcional</Text> : null}
+          {action}
+        </View>
         {description ? (
           <Text style={styles.description}>{description}</Text>
         ) : null}
@@ -58,7 +68,15 @@ const styles = StyleSheet.create({
   },
   cardEdit: { borderColor: colors.wireframe.cardBorderWarm },
   header: { gap: 4 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  optional: {
+    ...fontVariants.inter.regular,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.palette.grey[600],
+  },
   title: {
+    flex: 1,
     ...typography.h6,
     ...fontVariants.inter.bold,
     color: colors.palette.grey[900],

@@ -10,6 +10,7 @@ const {
   inactivateProperty,
   listProperties,
   listPropertyManagers,
+  lookupPropertyAddress,
   updateProperty,
 } = require("../properties/properties-service");
 const { uploadImage } = require("../files/files-service");
@@ -22,6 +23,20 @@ const {
   MOCK_PROPERTY_ERROR_NAME,
 } = require("../mocks/fixtures/property-form-fixtures");
 const { ROLES } = require("../permissions/roles");
+const { listUsers } = require("../users/users-service");
+const { PENDING_INVITATION_STATUSES, USER_STATUS } = require("../users/user-status");
+
+// Situações que contam como vínculo com a propriedade (`countPropertyLinks`).
+const LINKED_STATUSES = [USER_STATUS.ACTIVE, USER_STATUS.BLOCKED, USER_STATUS.REGISTRATION_PENDING];
+
+/** Quantos usuários da propriedade a lista de usuários traz nessas situações. */
+async function usersOf(propertyId, statuses) {
+  const { pagination } = await listUsers(
+    { page: 1, pageSize: 100, filters: { propertyId, status: [...statuses] } },
+    HR,
+  );
+  return pagination.totalItems;
+}
 
 const HR = { roles: [ROLES.HR] };
 const MANAGER = { roles: [ROLES.MANAGER] };
@@ -50,7 +65,6 @@ function buildInput(overrides = {}) {
     name: `Rede Andrade Teste ${documentCounter}`,
     type: "hotel",
     document: withCheckDigits(`99999${String(documentCounter).padStart(7, "0")}`),
-    status: "active",
     zipCode: "80420100",
     stateCode: "PR",
     city: "Curitiba",
@@ -179,6 +193,49 @@ describe("opções e responsáveis", () => {
   });
 });
 
+describe("lookupPropertyAddress (SPEC-005, história 2)", () => {
+  it.each(["80010000", "80010-000"])(
+    "devolve o endereço do CEP %s no formato do contrato (cenário 1)",
+    async (postalCode) => {
+      await expect(lookupPropertyAddress(postalCode)).resolves.toEqual({
+        postalCode: "80010000",
+        street: "Rua XV de Novembro",
+        district: "Centro",
+        city: "Curitiba",
+        stateCode: "PR",
+      });
+    },
+  );
+
+  it("CEP geral de cidade vem sem logradouro e bairro (caso de borda)", async () => {
+    await expect(lookupPropertyAddress("85960000")).resolves.toMatchObject({
+      street: "",
+      district: "",
+      city: "Marechal Cândido Rondon",
+      stateCode: "PR",
+    });
+  });
+
+  it("CEP não encontrado responde `ADDRESS_NOT_FOUND` (cenário 3)", async () => {
+    await expect(lookupPropertyAddress("99999999")).rejects.toMatchObject({
+      status: 404,
+      code: "ADDRESS_NOT_FOUND",
+      message: "Não encontramos o endereço deste CEP. Preencha os dados manualmente.",
+    });
+  });
+
+  it.each(["8001", "800100000", "80010-00A", ""])(
+    "CEP %p fora do formato responde `VALIDATION_ERROR` (cenário 4)",
+    async (postalCode) => {
+      await expect(lookupPropertyAddress(postalCode)).rejects.toMatchObject({
+        status: 400,
+        code: "VALIDATION_ERROR",
+        details: { field: "postalCode" },
+      });
+    },
+  );
+});
+
 describe("createProperty", () => {
   it("cria com código interno, sem colaboradores e com os setores do tipo (ADR-017)", async () => {
     const property = await createProperty(buildInput(), HR);
@@ -202,19 +259,27 @@ describe("createProperty", () => {
     });
   });
 
-  it("só aceita as situações Ativa e Em implantação (RN-ORG-199)", async () => {
-    await expect(
-      createProperty(buildInput({ status: "implementation" }), HR),
-    ).resolves.toMatchObject({ status: "implementation" });
-
-    await expect(
-      createProperty(buildInput({ status: "inactive" }), HR),
-    ).rejects.toMatchObject({
-      status: 400,
-      code: "VALIDATION_ERROR",
-      details: { field: "status" },
+  it("cadastra sempre Ativa, sem `status` no envio (ADR-037; SPEC-005, cenário 1)", async () => {
+    await expect(createProperty(buildInput(), HR)).resolves.toMatchObject({
+      status: "active",
     });
   });
+
+  it.each(["active", "implementation", "inactive"])(
+    "recusa `status` %s como campo desconhecido, sem gravar (SPEC-005, cenário 2)",
+    async (status) => {
+      const input = buildInput({ status });
+
+      await expect(createProperty(input, HR)).rejects.toMatchObject({
+        status: 400,
+        code: "VALIDATION_ERROR",
+        details: { field: "status" },
+      });
+      await expect(
+        listProperties({ search: input.document }),
+      ).resolves.toMatchObject({ items: [] });
+    },
+  );
 
   it.each([
     "name",
@@ -330,7 +395,6 @@ describe("updateProperty", () => {
     return {
       name: property.name,
       document: property.document,
-      status: property.status,
       zipCode: property.zipCode,
       stateCode: property.stateCode,
       city: property.city,
@@ -339,6 +403,29 @@ describe("updateProperty", () => {
       ...overrides,
     };
   }
+
+  it.each(["active", "inactive"])(
+    "recusa `status` %s na edição, sem gravar (SPEC-005, cenário 2)",
+    async (status) => {
+      const created = await createInactivatable();
+      const { property, etag } = await getProperty(created.id);
+
+      await expect(
+        updateProperty(created.id, toUpdateInput(property, { status, city: "Londrina" }), {
+          etag,
+          ...HR,
+        }),
+      ).rejects.toMatchObject({
+        status: 400,
+        code: "VALIDATION_ERROR",
+        details: { field: "status" },
+      });
+      await expect(getProperty(created.id)).resolves.toMatchObject({
+        property: { city: "Curitiba", status: "active" },
+        etag,
+      });
+    },
+  );
 
   it("salva com o ETag da leitura e devolve um ETag novo", async () => {
     const created = await createInactivatable();
@@ -444,19 +531,37 @@ describe("inactivateProperty", () => {
     expect(result.property.status).toBe("inactive");
   });
 
-  it("bloqueia com as contagens de usuários e de convites (RN-ORG-13 e RN-ORG-16)", async () => {
-    const { property, etag } = await getProperty("property-3");
+  it("bloqueia por usuários, com os convites separados em `details.effects` (SPEC-005, D9)", async () => {
+    // property-4 tem usuários e convites pendentes no mock de usuários.
+    const { property, etag } = await getProperty("property-4");
+    const linked = await usersOf(property.id, LINKED_STATUSES);
+    const invitations = await usersOf(property.id, PENDING_INVITATION_STATUSES);
 
-    await expect(
-      inactivateProperty(property.id, { etag, ...HR }),
-    ).rejects.toMatchObject({
-      status: 409,
-      code: "PROPERTY_HAS_LINKED_USERS",
-      details: {
-        linkedUsersCount: property.collaboratorsCount,
-        pendingInvitationsCount: 2,
-      },
+    const error = await inactivateProperty(property.id, { etag, ...HR }).catch((e) => e);
+
+    expect(error).toMatchObject({ status: 409, code: "PROPERTY_HAS_LINKED_USERS" });
+    expect(linked).toBeGreaterThan(0);
+    expect(invitations).toBeGreaterThan(0);
+    expect(error.details).toEqual({
+      linkedUsersCount: linked,
+      effects: { pendingInvitationsCount: invitations },
     });
+  });
+
+  it("o bloqueio e o detalhe batem com a lista de usuários da propriedade, em todas do mock", async () => {
+    for (const fixture of MOCK_PROPERTIES) {
+      const { property } = await getProperty(fixture.id);
+      const linked = await usersOf(fixture.id, LINKED_STATUSES);
+      const invitations = await usersOf(fixture.id, PENDING_INVITATION_STATUSES);
+      const listed = await listUsers(
+        { page: 1, pageSize: 100, filters: { propertyId: fixture.id } },
+        HR,
+      );
+
+      expect(property.collaboratorsCount).toBe(linked);
+      // "Ver colaboradores" mostra os usuários com vínculo e os convites pendentes.
+      expect(listed.pagination.totalItems).toBe(linked + invitations);
+    }
   });
 
   it("recusa a propriedade já inativa", async () => {

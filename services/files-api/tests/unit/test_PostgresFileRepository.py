@@ -40,13 +40,18 @@ def _repository() -> PostgresFileRepository:
     return PostgresFileRepository(create_session_factory(engine))
 
 
-def _record(file_id: str = "file-1", name: str | None = "fachada.jpg") -> FileRecord:
+def _record(
+    file_id: str = "file-1",
+    name: str | None = "fachada.jpg",
+    purpose: FilePurpose = FilePurpose.PROPERTY_PHOTO,
+) -> FileRecord:
+    # A foto da propriedade e a finalidade vinculada a um recurso (SPEC-001, D1).
     return FileRecord.create(
         file_id=file_id,
         data=NewFile(
             content_type=FileContentType.JPEG,
             size_bytes=10_485_760,
-            purpose=FilePurpose.GENERAL,
+            purpose=purpose,
             name=name,
         ),
         uploaded_by_id="user-1",
@@ -152,6 +157,31 @@ def test_OrfaosSaoOsSemVinculoAntesDoLimiteENaoRemovidos(any_repository) -> None
     orphans = any_repository.list_orphans(NOW + timedelta(hours=24, seconds=1))
 
     assert [record.file_id for record in orphans] == ["orfao"]
+
+
+def test_OrfaosDaBibliotecaSaoSoOsSemConteudo(any_repository) -> None:
+    # SPEC-001, D1: na biblioteca, so o registro cujo conteudo nunca chegou.
+    general = FilePurpose.GENERAL
+    any_repository.save(_record("sem-conteudo", purpose=general))
+    any_repository.save(
+        replace(_record("liberado", purpose=general), status=FileStatus.RELEASED)
+    )
+    any_repository.save(
+        replace(_record("em-varredura", purpose=general), scan_requested_at=NOW)
+    )
+    later = NOW + timedelta(hours=30)
+    any_repository.save(
+        replace(_record("recente", purpose=general), uploaded_at=later, unlinked_at=later)
+    )
+    cutoff = NOW + timedelta(hours=24, seconds=1)
+
+    orphans = any_repository.list_orphans(cutoff)
+
+    assert [record.file_id for record in orphans] == ["sem-conteudo"]
+    deleted: list[str] = []
+    assert any_repository.remove_orphan("liberado", cutoff, later, deleted.append) is False
+    assert any_repository.remove_orphan("sem-conteudo", cutoff, later, deleted.append) is True
+    assert deleted == ["sem-conteudo"]
 
 
 def test_LimiteDosOrfaosEExclusivo(any_repository) -> None:

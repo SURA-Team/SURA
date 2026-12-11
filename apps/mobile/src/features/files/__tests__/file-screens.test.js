@@ -43,17 +43,14 @@ jest.mock("expo-image-picker", () => ({
 const React = require("react");
 const { Text } = require("react-native");
 const { act, create } = require("react-test-renderer");
-const ImagePicker = require("expo-image-picker");
 const FilesScreen = require("@/app/files/index").default;
 const FilePreviewScreen = require("@/app/files/[id]/index").default;
-const UploadFileScreen = require("@/app/files/upload").default;
 const { resetFilesMock } = require("@/services/files/files-service.mock");
 const { MOCK_FILE_IDS, MOCK_SHORT_ACCESS_MS } = require("@/services/mocks/fixtures/files-fixtures");
-const { FILE_STATUS_POLL_MS } = require("@/features/files/useFileVerification");
 const { ROLES } = require("@/services/permissions/roles");
 
-// A primeira renderização do fluxo de envio carrega o Stepper e o seletor, e
-// passa dos 5 s padrão em máquinas mais lentas.
+// A primeira renderização das telas de arquivos pode passar dos 5 s padrão
+// em máquinas mais lentas.
 jest.setTimeout(20000);
 
 let renderer;
@@ -95,12 +92,6 @@ async function press(label) {
     button(label).props.onPress();
   });
   await flush();
-}
-
-function visibleModal(title) {
-  return renderer.root.findAll(
-    (node) => node.props.title === title && node.props.visible === true,
-  )[0];
 }
 
 function signIn(role) {
@@ -548,208 +539,5 @@ describe("pré-visualização (FEAT-ARQ-002)", () => {
 
     expect(hasText("Não foi possível carregar o arquivo")).toBe(true);
     expect(button("Tentar novamente")).toBeDefined();
-  });
-});
-
-describe("envio de arquivo (FEAT-ARQ-001)", () => {
-  function pickNext(asset) {
-    ImagePicker.launchImageLibraryAsync.mockResolvedValueOnce({ canceled: false, assets: [asset] });
-  }
-
-  const PHOTO = {
-    uri: "file://fachada.jpg",
-    fileName: "Fachada nova.jpg",
-    fileSize: 2_400_000,
-    mimeType: "image/jpeg",
-  };
-
-  it("envia, mostra em verificação e depois liberado (ARQ 02.9 e 02.10)", async () => {
-    jest.useFakeTimers();
-    await render(UploadFileScreen);
-
-    await press("Próximo");
-    expect(hasText("Selecione um arquivo.")).toBe(true);
-
-    pickNext(PHOTO);
-    await press("Selecionar arquivo");
-    await press("Próximo");
-    const nameField = renderer.root.findAll(
-      (node) => node.props.label === "Nome do arquivo" && node.props.onChangeText,
-    )[0];
-    expect(nameField.props.value).toBe("Fachada nova.jpg");
-
-    await press("Próximo");
-    expect(hasText("Detalhes do envio")).toBe(true);
-    expect(hasText("2,3 MB")).toBe(true);
-
-    await press("Enviar arquivo");
-    expect(hasText("Arquivo enviado")).toBe(true);
-    expect(hasText("Em verificação")).toBe(true);
-    expect(button("Ver arquivos")).toBeDefined();
-
-    await act(async () => {
-      jest.advanceTimersByTime(FILE_STATUS_POLL_MS);
-    });
-    await flush();
-    expect(hasText("Arquivo liberado")).toBe(true);
-    expect(hasText("Liberado")).toBe(true);
-  });
-
-  it("mostra a recusa da verificação (ARQ 02.11)", async () => {
-    jest.useFakeTimers();
-    await render(UploadFileScreen);
-    pickNext({ ...PHOTO, fileName: "Foto recusada.jpg" });
-    await press("Selecionar arquivo");
-    await press("Próximo");
-    await press("Próximo");
-    await press("Enviar arquivo");
-
-    await act(async () => {
-      jest.advanceTimersByTime(FILE_STATUS_POLL_MS);
-    });
-    await flush();
-    expect(hasText("Arquivo recusado")).toBe(true);
-    expect(hasText('A verificação não aprovou "Foto recusada.jpg". Envie outro arquivo.')).toBe(true);
-  });
-
-  it("recusa o tipo não aceito na etapa Arquivo (ARQ 02.5)", async () => {
-    await render(UploadFileScreen);
-    pickNext({ ...PHOTO, fileName: "contrato.pdf", mimeType: "application/pdf" });
-    await press("Selecionar arquivo");
-
-    expect(hasText("Tipo de arquivo não aceito")).toBe(true);
-    expect(hasText('O arquivo "contrato.pdf" não é de um tipo aceito.')).toBe(true);
-    expect(button("Próximo").props.disabled).toBe(true);
-  });
-
-  it("recusa nome vazio na etapa Detalhes (ARQ 02.7)", async () => {
-    await render(UploadFileScreen);
-    pickNext(PHOTO);
-    await press("Selecionar arquivo");
-    await press("Próximo");
-    await act(async () => {
-      renderer.root
-        .findAll((node) => node.props.label === "Nome do arquivo" && node.props.onChangeText)[0]
-        .props.onChangeText("  ");
-    });
-    await press("Próximo");
-
-    expect(hasText("Revise o nome do arquivo.")).toBe(true);
-    expect(hasText("Detalhes do envio")).toBe(false);
-  });
-
-  it("mantém os dados e oferece nova tentativa na falha do envio (ARQ 02.12)", async () => {
-    await render(UploadFileScreen);
-    pickNext({ ...PHOTO, fileName: "falha-envio.jpg" });
-    await press("Selecionar arquivo");
-    await press("Próximo");
-    await press("Próximo");
-    await press("Enviar arquivo");
-
-    expect(hasText("Não foi possível enviar o arquivo")).toBe(true);
-    expect(button("Tentar novamente")).toBeDefined();
-    expect(hasText("Detalhes do envio")).toBe(true);
-  });
-
-  it("sem files.files.create, mostra o pop-up de permissão (ARQ 02.13)", async () => {
-    signIn(ROLES.MANAGER);
-    await render(UploadFileScreen);
-    pickNext(PHOTO);
-    await press("Selecionar arquivo");
-    await press("Próximo");
-    await press("Próximo");
-    await press("Enviar arquivo");
-
-    expect(visibleModal("Sem permissão para enviar")).toBeDefined();
-  });
-
-  it("sem tamanho no seletor, lê o tamanho e recusa acima de 10 MB (ARQ 02.6)", async () => {
-    mockLocalFiles.set(PHOTO.uri, { bytes: new Uint8Array(11 * 1024 * 1024) });
-
-    await render(UploadFileScreen);
-    pickNext({ ...PHOTO, fileSize: undefined });
-    await press("Selecionar arquivo");
-
-    expect(hasText("Arquivo acima do tamanho máximo")).toBe(true);
-    expect(hasText('O arquivo "Fachada nova.jpg" tem 11 MB.')).toBe(true);
-  });
-
-  it("deixa de prometer o aviso quando a verificação não se confirma no prazo", async () => {
-    jest.useFakeTimers();
-    const filesMock = require("@/services/files/files-service.mock");
-    await render(UploadFileScreen);
-    pickNext(PHOTO);
-    await press("Selecionar arquivo");
-    await press("Próximo");
-    await press("Próximo");
-    await press("Enviar arquivo");
-
-    const getFileSpy = jest
-      .spyOn(filesMock, "getFile")
-      .mockRejectedValue(Object.assign(new Error("x"), { code: "NETWORK_ERROR" }));
-    try {
-      // Prazo do ADR-023 (15 min) mais a margem de 1 min, em rodadas de 5 s.
-      for (let round = 0; round < (16 * 60 * 1000) / FILE_STATUS_POLL_MS + 1; round += 1) {
-        await act(async () => {
-          jest.advanceTimersByTime(FILE_STATUS_POLL_MS);
-        });
-      }
-      await flush();
-
-      expect(hasText("Ainda não foi possível confirmar a verificação")).toBe(true);
-      expect(hasText("Você será avisado")).toBe(false);
-      expect(hasText("Em verificação")).toBe(true);
-    } finally {
-      getFileSpy.mockRestore();
-    }
-  });
-
-  it("mantém o resultado quando o contexto muda depois da verificação", async () => {
-    jest.useFakeTimers();
-    const filesMock = require("@/services/files/files-service.mock");
-    const useFileVerification = require("@/features/files/useFileVerification").default;
-    const getFileSpy = jest
-      .spyOn(filesMock, "getFile")
-      .mockResolvedValue({ id: "file-1", status: "released" });
-    let result = null;
-    function Probe({ context }) {
-      result = useFileVerification("file-1", context);
-      return null;
-    }
-
-    try {
-      await act(async () => {
-        renderer = create(React.createElement(Probe, { context: { roles: [ROLES.ADMIN] } }));
-      });
-      await act(async () => {
-        jest.advanceTimersByTime(FILE_STATUS_POLL_MS);
-      });
-      await flush();
-      expect(result.status).toBe("released");
-
-      getFileSpy.mockRejectedValue(Object.assign(new Error("x"), { code: "NETWORK_ERROR" }));
-      const callsBefore = getFileSpy.mock.calls.length;
-      await act(async () => {
-        renderer.update(React.createElement(Probe, { context: { roles: [ROLES.ADMIN] } }));
-      });
-      await act(async () => {
-        jest.advanceTimersByTime(FILE_STATUS_POLL_MS * 2);
-      });
-      await flush();
-
-      expect(result.status).toBe("released");
-      expect(getFileSpy.mock.calls.length).toBe(callsBefore);
-    } finally {
-      getFileSpy.mockRestore();
-    }
-  });
-
-  it("pede confirmação para descartar um envio em andamento (ARQ 02.4)", async () => {
-    await render(UploadFileScreen);
-    pickNext(PHOTO);
-    await press("Selecionar arquivo");
-    await press("Cancelar");
-
-    expect(visibleModal("Descartar este envio?")).toBeDefined();
   });
 });

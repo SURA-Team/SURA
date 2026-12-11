@@ -11,6 +11,9 @@ export const FILE_STATUS_LABELS = Object.freeze({
   [FILE_STATUS.QUARANTINED]: "Em verificação",
   [FILE_STATUS.RELEASED]: "Liberado",
   [FILE_STATUS.REMOVED]: "Recusado",
+  // Arquivo que deixou de existir durante o acompanhamento (ARQ 01.30, "Arquivo
+  // indisponível").
+  unavailable: "Indisponível",
 });
 
 // Selo "Em verificação" do cartão e da pré-visualização: o texto acompanha a

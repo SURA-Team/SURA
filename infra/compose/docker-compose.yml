@@ -458,6 +458,13 @@ services:
       # Padrão: a Auth API real (TASK-INFRA-019). Para o mock pelo Toxiproxy (ADR-021), que
       # serve as rotas sem /api/v1, FILES_AUTH_API_BASE_URL=http://toxiproxy:8669 no .env.
       AUTH_API_BASE_URL: ${FILES_AUTH_API_BASE_URL:-http://auth-api:8000/api/v1}
+      # Usuários, para o nome de quem enviou (SPEC-001). Até a SPEC-009 criar a operação
+      # no users-api, o padrão é o mock pelo Toxiproxy, que serve as rotas sem /api/v1
+      # (plano da SPEC-001, M3; ADR-021).
+      USERS_API_BASE_URL: ${FILES_USERS_API_BASE_URL:-http://toxiproxy:8667}
+      # Segredo de `arquivos` para o token de serviço (ADR-031). Opcional em local; com ele,
+      # o hash vai no arquivo de SERVICE_CLIENT_SECRET_HASHES_FILE da auth-api.
+      SERVICE_CLIENT_SECRET: ${FILES_SERVICE_CLIENT_SECRET:-}
       S3_ENDPOINT_URL: http://s3:9000
       S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:9000}
       S3_REGION: ${S3_REGION:-us-east-1}
@@ -474,6 +481,9 @@ services:
         condition: service_completed_successfully
       # Consultada a cada requisição, como no org-api.
       auth-api:
+        condition: service_started
+      # Mock de Usuários até a SPEC-009 (USERS_API_BASE_URL acima).
+      toxiproxy:
         condition: service_started
     healthcheck:
       test:
