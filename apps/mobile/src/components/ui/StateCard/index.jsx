@@ -140,6 +140,6 @@ const frameStyles = StyleSheet.create({
   description: { lineHeight: 20 },
   // Botão do tamanho do texto: 20 + 8 de cada lado, raio 12.
   action: { paddingHorizontal: 28, borderRadius: 12 },
-  actionOutline: { borderWidth: 1.5, backgroundColor: "transparent" },
+  actionOutline: { borderWidth: 2, backgroundColor: "transparent" },
   actionText: { fontSize: 16, lineHeight: 20 },
 });

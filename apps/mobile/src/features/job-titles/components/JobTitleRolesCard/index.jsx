@@ -72,10 +72,10 @@ export default function JobTitleRolesCard({ roles = [], unavailable = false, onC
 const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   empty: { gap: 12 },
-  // CARG 07.44: contorno de 1,5 sobre o card, raio 12.
+  // CARG 07.44: contorno de 2 sobre o card, raio 12.
   completeButton: {
     borderRadius: 12,
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: colors.brand.primary,
     backgroundColor: "transparent",
   },

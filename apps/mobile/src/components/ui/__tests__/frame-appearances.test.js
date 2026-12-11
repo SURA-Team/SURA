@@ -464,7 +464,7 @@ describe("Aparência FRAME (CARG 07.01 a 07.45)", () => {
     expect(iconColors("alert-triangle")).toEqual([colors.frames.warningIcon]);
     expect(styleOf(pressable("Tentar novamente"))).toMatchObject({
       borderRadius: 12,
-      borderWidth: 1.5,
+      borderWidth: 2,
       backgroundColor: "transparent",
     });
   });
@@ -558,7 +558,7 @@ describe("Aparência FRAME (CARG 07.01 a 07.45)", () => {
     expect(iconSizes("x")).toEqual([20]);
   });
 
-  it("AppModal: texto em #4D5461, contorno de 1,5, destrutivo em #A9302D e, durante a ação, o ícone de carregando", async () => {
+  it("AppModal: texto em #4D5461, contorno de 2, destrutivo em #A9302D e, durante a ação, o ícone de carregando", async () => {
     const dialog = {
       appearance: APP_MODAL_APPEARANCES.FRAME,
       description: "Este cargo sai das listas.",
@@ -583,7 +583,7 @@ describe("Aparência FRAME (CARG 07.01 a 07.45)", () => {
     };
     render(<AppModal {...dialog} />);
     expect(textStyle("Este cargo sai das listas.").color).toBe(colors.palette.grey[600]);
-    expect(styleOf(pressable("Manter ativo")).borderWidth).toBe(1.5);
+    expect(styleOf(pressable("Manter ativo")).borderWidth).toBe(2);
     expect(styleOf(pressable("Sim, inativar")).backgroundColor).toBe(colors.palette.red[700]);
 
     await act(async () => {

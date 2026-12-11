@@ -102,6 +102,6 @@ const styles = StyleSheet.create({
   },
   actions: { alignSelf: "stretch", gap: 14 },
   action: { borderRadius: 12 },
-  outline: { borderWidth: 1.5, borderColor: colors.brand.primary, backgroundColor: "transparent" },
+  outline: { borderWidth: 2, borderColor: colors.brand.primary, backgroundColor: "transparent" },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },
 });

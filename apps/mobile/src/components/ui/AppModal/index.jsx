@@ -13,7 +13,7 @@ import { colors, fontVariants, typography } from "@/theme";
 export const APP_MODAL_APPEARANCES = Object.freeze({
   DEFAULT: "default",
   // Pop-ups dos frames de cargo (CARG 07.25 e 07.35 a 07.41; SPEC-007, D18):
-  // 16 entre todos os itens, texto em #4D5461, contorno de 1,5, vermelho
+  // 16 entre todos os itens, texto em #4D5461, contorno de 2, vermelho
   // #A9302D na ação destrutiva e, durante a ação, os botões em cinza.
   FRAME: "frame",
 });
@@ -290,7 +290,7 @@ const frameStyles = StyleSheet.create({
   overlay: { backgroundColor: colors.frames.scrim },
   title: { marginBottom: 16 },
   description: { color: colors.palette.grey[600] },
-  outlineButton: { borderWidth: 1.5 },
+  outlineButton: { borderWidth: 2 },
   dangerButton: {
     backgroundColor: colors.palette.red[700],
     borderColor: colors.palette.red[700],

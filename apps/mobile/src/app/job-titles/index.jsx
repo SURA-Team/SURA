@@ -651,7 +651,7 @@ const styles = StyleSheet.create({
   // CARG 07.01 e 07.11: só o contorno roxo, com o fundo da tela aparecendo.
   loadMoreButton: {
     borderRadius: 12,
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: colors.brand.primary,
     backgroundColor: "transparent",
   },

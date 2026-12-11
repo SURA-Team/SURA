@@ -587,12 +587,12 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     color: colors.palette.grey[500],
   },
-  // CARG 07.27 e 07.29: contorno de 1,5, raio 12, sem fundo; "Inativar" em
+  // CARG 07.27 e 07.29: contorno de 2, raio 12, sem fundo; "Inativar" em
   // vermelho #A9302D.
   actionButton: {
     alignSelf: "stretch",
     borderRadius: 12,
-    borderWidth: 1.5,
+    borderWidth: 2,
     backgroundColor: "transparent",
   },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },
