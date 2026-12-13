@@ -135,14 +135,14 @@ description: "Lista de tarefas da SPEC-014 — Rascunho dos formulários"
 
 ### Testes da história de usuário 3 (ao menos um por cenário de aceite) ⚠️
 
-- [ ] T039 [P] [US3] Testar que um rascunho sem alteração há mais de 7 dias não é oferecido e o formulário abre vazio (cenário 3.1; FR-009); que, ao ser encontrado, os valores e as cópias são apagados (cenário 3.2; FR-009, FR-011); e que cada gravação recomeça a contagem dos 7 dias (caso de borda; FR-009), com o relógio simulado, em apps/mobile/src/features/drafts/__tests__/draft-expiry.test.js
-- [ ] T040 [P] [US3] Testar que a varredura apaga os rascunhos vencidos de todos os tipos e mantém os válidos, e que ela roda na abertura do app e quando o `AppState` volta a `active` (D4), em apps/mobile/src/services/__tests__/draft-sweep.test.js
+- [X] T039 [P] [US3] Testar que um rascunho sem alteração há mais de 7 dias não é oferecido e o formulário abre vazio (cenário 3.1; FR-009); que, ao ser encontrado, os valores e as cópias são apagados (cenário 3.2; FR-009, FR-011); e que cada gravação recomeça a contagem dos 7 dias (caso de borda; FR-009), com o relógio simulado, em apps/mobile/src/features/drafts/__tests__/draft-expiry.test.js
+- [X] T040 [P] [US3] Testar que a varredura apaga os rascunhos vencidos de todos os tipos e mantém os válidos, e que ela roda na abertura do app e quando o `AppState` volta a `active` (D4), em apps/mobile/src/services/__tests__/draft-sweep.test.js
 
 ### Implementação da história de usuário 3
 
-- [ ] T041 [US3] Na leitura do `useFormDraft`, apagar o rascunho vencido (Rascunho.updatedAt, data-model.md; D10) e seguir sem aviso, em apps/mobile/src/features/drafts/useFormDraft.js
-- [ ] T042 [US3] Implementar `sweepExpiredDrafts(now)` (D4, D10), em apps/mobile/src/services/drafts/draft-cleanup.js
-- [ ] T043 [US3] Rodar `sweepExpiredDrafts` depois de `ensureFreshInstallState` na abertura e num ouvinte de `AppState` ao voltar a `active` (D4), em apps/mobile/src/providers/AuthProvider.jsx
+- [X] T041 [US3] Na leitura do `useFormDraft`, apagar o rascunho vencido (Rascunho.updatedAt, data-model.md; D10) e seguir sem aviso, em apps/mobile/src/features/drafts/useFormDraft.js
+- [X] T042 [US3] Implementar `sweepExpiredDrafts(now)` (D4, D10), em apps/mobile/src/services/drafts/draft-cleanup.js
+- [X] T043 [US3] Rodar `sweepExpiredDrafts` depois de `ensureFreshInstallState` na abertura e num ouvinte de `AppState` ao voltar a `active` (D4), em apps/mobile/src/providers/AuthProvider.jsx
 
 A história 3 não tem frame próprio (o rascunho vencido só não mostra o aviso); não há tarefa de conferência com o Figma.
 

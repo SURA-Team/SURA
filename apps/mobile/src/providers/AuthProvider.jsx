@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { router } from "expo-router";
+import { AppState } from "react-native";
 import {
   ACCESS_STAGE,
   entryRouteFor,
@@ -35,6 +36,7 @@ import {
 import {
   clearAllDrafts,
   clearDraftsExceptUser,
+  sweepExpiredDrafts,
 } from "../services/drafts/draft-cleanup";
 import { ensureFreshInstallState } from "../services/storage/install-marker";
 import {
@@ -224,6 +226,8 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
     let isMounted = true;
 
     ensureFreshInstallState()
+      // Rascunhos vencidos saem do aparelho na abertura (SPEC-014, D4).
+      .then(() => sweepExpiredDrafts())
       .then(() => restoreSession())
       .then((storedSession) => {
         if (isMounted) setHasStoredSession(Boolean(storedSession));
@@ -239,6 +243,14 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
     return () => {
       isMounted = false;
     };
+  }, []);
+
+  // E também quando o app volta ao primeiro plano (SPEC-014, D4).
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") sweepExpiredDrafts();
+    });
+    return () => subscription?.remove?.();
   }, []);
 
   useEffect(() => {
