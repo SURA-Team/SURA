@@ -120,7 +120,7 @@ A coluna "motivo" é a chave usada no código. Os textos que os frames não traz
 
 ## Figma
 
-O MCP do Figma estava desconectado em 2026-12-13, em duas tentativas. **Nenhum frame foi aberto neste planejamento.** O que este plano diz dos frames vem do `spec.md` e da DEC-075. As tarefas de conferência respondem a estas perguntas antes do código da tela:
+O MCP do Figma estava desconectado em 2026-12-13, em três tentativas. **Nenhum frame foi aberto neste planejamento.** O que este plano diz dos frames vem do `spec.md` e da DEC-075. As tarefas de conferência respondem a estas perguntas antes do código da tela:
 
 1. O PROP 18.01 mostra cada convite ou só a quantidade (D5)?
 2. A lista mostra a situação do colaborador (D4)?

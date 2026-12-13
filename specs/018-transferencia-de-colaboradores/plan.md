@@ -93,7 +93,7 @@ Detalhe, motivo e como desfazer na [pesquisa](research.md).
 | #196, SPEC-015 | `User` com os campos mascarados; `TransferEnvelope.data`; `api/transfer.py`; teste de regressão da T003 dela | A 015 entra antes. No conflito do contrato, vale `User`, e `transferUser` sai da descrição de `UserWithEmail`. `UserDetails` não muda aqui: a linha "Transferir usuário" continua abrindo a transferência individual |
 | #189, SPEC-010 | `pendingInvitationsCount` no `users-api` (T011) e o token de serviço nos clientes do `org-api` (T015); pop-up do bloqueio da propriedade (T067 e T069) | Só a história 4 espera. No pop-up, "Ver colaboradores" mantém o destino da D10 |
 | #199, SPEC-019 | `transfer.jsx` e `users-service.*` | Só `transferUser` muda aqui, com um campo a mais. Quem entrar depois junta |
-| #195, SPEC-016 | `usuarios.openapi.yaml` | Operações diferentes |
+| #195, SPEC-016 | `usuarios.openapi.yaml`, na linha de `TransferEnvelope.data` que ela herda da SPEC-015 | Operações diferentes. O conflito é o mesmo da SPEC-015 e se resolve do mesmo jeito |
 | SPEC-013 (na `dev`) | `warnings` e os dois 409 dos responsáveis | Tratados na D8, sem mudança nela |
 
 ## Estrutura do projeto
