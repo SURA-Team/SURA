@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-USER-008
 modulo: usuarios
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-13
 tags:
   - tipo/feature
   - status/aprovado
@@ -38,6 +38,8 @@ Permitir encontrar usuários e perfis por texto e filtros, vendo apenas os regis
 | --- | --- |
 | Nenhum registro encontrado | Estado "Nenhum resultado encontrado" |
 | Registro fora do escopo do colaborador | Não aparece no resultado |
+| Colaborador sem `users.personalData.read` | A busca procura só no nome. Com a permissão, procura também no e-mail (ADR-055 — Mascaramento de dados pessoais em Usuários, no [PR #205](https://github.com/SURA-Team/SURA/pull/205), item 5) |
+| Convidado ou cadastro pendente, ainda sem nome | É encontrado pelo e-mail, por quem tem `users.personalData.read`, e pelos filtros, por todos (SPEC-015) |
 
 ## Regras relacionadas
 
@@ -73,8 +75,6 @@ Permitir encontrar usuários e perfis por texto e filtros, vendo apenas os regis
 
 > **PENDENTE:** o Mapa do Módulo prevê filtro por CPF. Desde 2026-10-06, o CPF é obrigatório no autocadastro ([FEAT-USER-013 — Autocadastro no primeiro acesso](feat-user-013-autocadastro-no-primeiro-acesso.md)) e só é visto por quem tem a permissão de dados pessoais. Falta definir se ele vale como filtro.
 
-> **PENDENTE:** definir campos de busca, ordenação e paginação. A seção 5 do inventário da TASK-DOC-032 ainda não foi preenchida.
+A busca, a ordenação e a paginação da consulta de usuários estão em `listUsers`, no [Contrato OpenAPI de Usuários](../../../04-contratos/openapi/usuarios.openapi.yaml), e o escopo, na [Matriz de Permissões — Usuários](../matriz-de-permissoes.md).
 
-> **PENDENTE:** definir o escopo de cada perfil na consulta de usuários.
-
-> **PENDENTE:** definir se a busca de usuários também encontra os convidados, que ainda não têm nome. Os convites pendentes têm lista própria na [FEAT-USER-012 — Convite de funcionário](feat-user-012-convite-de-funcionario.md).
+> **PENDENTE:** definir campos de busca, ordenação e paginação da busca de perfis. A seção 5 do inventário da TASK-DOC-032 ainda não foi preenchida.

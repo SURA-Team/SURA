@@ -1,14 +1,14 @@
 // Filtros da lista de propriedades (PROP 01.1, 01.7, 01.8 e 01.9).
 //
 // "Situação" é o parâmetro `status` de `listProperties` (RN-ORG-168). "Ativas",
-// o padrão, não envia `status`, e o servidor devolve as ativas e as em
-// implantação; "Inativas" envia `status=inactive` (RN-ORG-167). Não há "Todas":
-// o contrato aceita uma situação por vez (seção 4.1 da especificação de UX/UI,
-// TASK-ORG-027). PENDENTE na especificação: as opções não incluem "Em
-// implantação".
+// o padrão, não envia `status`, e o servidor devolve as ativas; "Inativas" envia
+// `status=inactive` (RN-ORG-167). Não há "Todas": o contrato aceita uma situação
+// por vez (seção 4.1 da especificação de UX/UI, TASK-ORG-027). A propriedade só
+// tem Ativa e Inativa (ADR-037).
 //
-// PENDENTE no contrato: o vocabulário de `region`. As opções abaixo seguem o
-// que o mock deriva da UF.
+// "Região" não tem lista própria: as opções vêm de `regions` de
+// `getPropertyFormOptions` (SPEC-005, D8; DOC-060), e um rótulo novo do
+// servidor aparece sem nova versão do aplicativo (SC-007).
 
 export const EMPTY_PROPERTY_FILTERS = Object.freeze({
   type: "",
@@ -29,20 +29,6 @@ export const PROPERTY_FILTER_FIELDS = Object.freeze([
     ],
   },
   {
-    key: "region",
-    label: "Região",
-    chipLabel: "Região",
-    placeholder: "Todas as regiões",
-    options: [
-      { label: "Todas as regiões", value: "" },
-      { label: "Norte", value: "north" },
-      { label: "Nordeste", value: "northeast" },
-      { label: "Centro-Oeste", value: "midwest" },
-      { label: "Sudeste", value: "southeast" },
-      { label: "Sul", value: "south" },
-    ],
-  },
-  {
     key: "status",
     label: "Situação",
     chipLabel: "Situação",
@@ -54,10 +40,50 @@ export const PROPERTY_FILTER_FIELDS = Object.freeze([
   },
 ]);
 
+export const REGION_OPTIONS_STATE = Object.freeze({
+  LOADING: "loading",
+  READY: "ready",
+  ERROR: "error",
+});
+
+const ALL_REGIONS_OPTION = Object.freeze({ label: "Todas as regiões", value: "" });
+
+// Textos do campo Região em cada estado das opções (PROP 05.49 a 05.51).
+const REGION_PLACEHOLDERS = Object.freeze({
+  [REGION_OPTIONS_STATE.LOADING]: "Carregando as opções…",
+  [REGION_OPTIONS_STATE.READY]: "Todas as regiões",
+  [REGION_OPTIONS_STATE.ERROR]: "Indisponível",
+});
+
+const REGION_HINTS = Object.freeze({
+  [REGION_OPTIONS_STATE.READY]: "A região vem do estado da propriedade.",
+  [REGION_OPTIONS_STATE.ERROR]:
+    "Não foi possível carregar as regiões. Os outros filtros e a lista continuam funcionando.",
+});
+
+/**
+ * Campo "Região" com as opções de `regions`, depois de "Todas as regiões", que
+ * não envia `region`. Carregando ou com erro, só "Todas as regiões": a lista e
+ * os outros filtros continuam funcionando (SPEC-005, D8).
+ */
+export function buildRegionField({ state = REGION_OPTIONS_STATE.LOADING, regions = [] } = {}) {
+  const isReady = state === REGION_OPTIONS_STATE.READY;
+
+  return {
+    key: "region",
+    label: "Região",
+    chipLabel: "Região",
+    placeholder: REGION_PLACEHOLDERS[state] ?? REGION_PLACEHOLDERS[REGION_OPTIONS_STATE.LOADING],
+    hint: REGION_HINTS[state],
+    options: [ALL_REGIONS_OPTION, ...(isReady ? regions : [])],
+  };
+}
+
 /** Campos de seletor do painel: tipo e região. A situação vai em chips. */
-export const PROPERTY_SELECT_FILTER_FIELDS = Object.freeze(
-  PROPERTY_FILTER_FIELDS.filter((field) => field.key !== "status"),
-);
+export function buildPropertySelectFilterFields(regionField) {
+  const [typeField] = PROPERTY_FILTER_FIELDS;
+  return [typeField, regionField];
+}
 
 // Chips de situação do painel (PROP 01.1). "Ativas" é o padrão e não envia
 // `status`; não há "Todas" (decisão de 2026-10-23, seção 4.1 da especificação).
@@ -97,9 +123,14 @@ export function formatPreviewLabel(totalItems) {
   return totalItems === 1 ? "Ver 1 propriedade" : `Ver ${totalItems} propriedades`;
 }
 
-/** Chips dos filtros aplicados, como "Tipo: Hotel" e "Região: Sul". */
-export function buildFilterChips(filters) {
-  return PROPERTY_FILTER_FIELDS.filter((field) => filters[field.key]).map(
+/**
+ * Chips dos filtros aplicados, como "Tipo: Hotel" e "Região: Sul". O rótulo da
+ * região vem do campo montado com as opções do servidor (`buildRegionField`).
+ */
+export function buildFilterChips(filters, regionField = buildRegionField()) {
+  const [typeField, statusField] = PROPERTY_FILTER_FIELDS;
+
+  return [typeField, regionField, statusField].filter((field) => filters[field.key]).map(
     (field) => {
       const option = field.options.find(
         (item) => item.value === filters[field.key],
