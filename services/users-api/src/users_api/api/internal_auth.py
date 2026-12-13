@@ -53,6 +53,8 @@ INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
     "countSectorUserLinks": _STRUCTURE,
     "listPropertyJobTitles": _STRUCTURE,
     "listPropertyManagerCandidates": _STRUCTURE,
+    # O Servico de Arquivos mostra o nome de quem recebeu ou abriu o acesso (SPEC-002).
+    "lookupUsersByIds": _STRUCTURE | _FILES,
     # O Servico de Arquivos resolve a unidade e os perfis de quem pede (SPEC-002, ADR-054).
     "getUserOfficialLink": _STRUCTURE | _FILES,
     "findUserIdentityByEmail": _AUTH,

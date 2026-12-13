@@ -111,7 +111,7 @@ async function createWithAddress(addressLine) {
       stateCode: "PR",
       city: "Curitiba",
       addressLine,
-      managerId: "manager-ana-prado",
+      managers: [{ id: "manager-ana-prado", primary: true }],
     },
     { roles: ["admin"] },
   );
@@ -259,7 +259,7 @@ async function saveAsAnotherPerson(id, changes) {
       stateCode: property.stateCode,
       city: property.city,
       addressLine: property.addressLine,
-      managerId: property.managerId,
+      managers: property.managers.map(({ id, primary }) => ({ id, primary })),
       phone: property.phone,
       ...changes,
     },

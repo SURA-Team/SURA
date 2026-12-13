@@ -18,6 +18,7 @@ from sura_common.tracing import (
 from org_api.application.address_lookup_service import AddressLookupService
 from org_api.application.company_lookup_service import CompanyLookupService
 from org_api.application.job_title_service import JobTitleService
+from org_api.application.official_link_names import OfficialLinkNameResolver
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
 from org_api.application.ports.collaborator_counter import CollaboratorCounter
@@ -32,6 +33,9 @@ from org_api.application.ports.photo_url_resolver import PhotoUrlResolver
 from org_api.application.ports.properties_of_type import PropertiesOfType
 from org_api.application.ports.property_counter import PropertyCounter
 from org_api.application.ports.property_job_titles import PropertyJobTitlesReader
+from org_api.application.ports.property_manager_change_repository import (
+    PropertyManagerChangeRepository,
+)
 from org_api.application.ports.property_manager_directory import (
     PropertyManagerDirectory,
 )
@@ -52,12 +56,14 @@ from org_api.application.ports.sector_job_title_repository import (
 )
 from org_api.application.ports.sector_link_inspector import SectorLinkInspector
 from org_api.application.ports.sector_repository import SectorRepository
+from org_api.application.ports.user_lookup import UserLookup
 from org_api.application.property_form_service import PropertyFormService
 from org_api.application.property_service import PropertyService
 from org_api.application.property_type_sector_service import PropertyTypeSectorService
 from org_api.application.sector_job_title_service import SectorJobTitleService
 from org_api.application.sector_service import SectorService
 from org_api.application.structure_lookup_queries import StructureLookupQueries
+from org_api.application.user_manager_change_service import UserManagerChangeService
 from org_api.domain.permissions import Principal
 from org_api.infrastructure.audit import StructuredLogAuditTrail
 from org_api.infrastructure.clients import (
@@ -71,6 +77,7 @@ from org_api.infrastructure.clients import (
     UsersApiPropertyManagerClient,
     UsersApiPropertyTypeSectorInspector,
     UsersApiSectorCollaboratorCounter,
+    UsersApiUserLookupClient,
     ViaCepAddressProvider,
 )
 from org_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
@@ -84,12 +91,14 @@ from org_api.infrastructure.database import (
 from org_api.infrastructure.repositories import (
     InMemoryCodeSequence,
     InMemoryJobTitleRepository,
+    InMemoryPropertyManagerChangeRepository,
     InMemoryPropertyRepository,
     InMemoryPropertyTypeSectorRepository,
     InMemorySectorJobTitleRepository,
     InMemorySectorRepository,
     PostgresCodeSequence,
     PostgresJobTitleRepository,
+    PostgresPropertyManagerChangeRepository,
     PostgresPropertyRepository,
     PostgresPropertyTypeSectorRepository,
     PostgresSectorJobTitleRepository,
@@ -155,6 +164,28 @@ def build_property_repository(settings: OrgSettings) -> PropertyRepository:
         return PostgresPropertyRepository(get_session_factory())
 
     return InMemoryPropertyRepository()
+
+
+@lru_cache
+def get_property_manager_change_repository() -> PropertyManagerChangeRepository:
+    return build_property_manager_change_repository(get_org_settings())
+
+
+def build_property_manager_change_repository(
+    settings: OrgSettings,
+) -> PropertyManagerChangeRepository:
+    """Operacoes internas aplicadas sobre os responsaveis (SPEC-013, research D5).
+
+    Em memoria, grava nas mesmas propriedades do repositorio de propriedades.
+    """
+
+    if settings.repository_backend == "postgres":
+        return PostgresPropertyManagerChangeRepository(get_session_factory())
+
+    properties = get_property_repository()
+    assert isinstance(properties, InMemoryPropertyRepository)
+
+    return InMemoryPropertyManagerChangeRepository(properties)
 
 
 def build_property_code_sequence(settings: OrgSettings) -> CodeSequence:
@@ -440,9 +471,7 @@ def get_property_service(
         PropertyJobTitlesReader, Depends(get_property_job_titles_reader)
     ],
     job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
-    manager_candidates: Annotated[
-        PropertyManagerDirectory, Depends(get_property_manager_candidates)
-    ],
+    user_lookup: Annotated[UserLookup, Depends(get_user_lookup)],
     type_sectors: Annotated[
         PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
     ],
@@ -459,7 +488,7 @@ def get_property_service(
         photo_file_links=photo_file_links,
         job_titles_reader=job_titles_reader,
         job_titles=job_titles,
-        manager_directory=manager_candidates,
+        user_lookup=user_lookup,
         type_sectors=type_sectors,
         sector_catalog=RepositorySectorCatalog(sectors),
         user_links=user_links,
@@ -503,16 +532,30 @@ def get_property_manager_directory(
     return client.for_request(correlation_id)
 
 
-def get_property_manager_candidates(
-    directory: Annotated[PropertyManagerDirectory, Depends(get_property_manager_directory)],
-) -> PropertyManagerDirectory:
-    """Conferencia do `managerId` no cadastro, na edicao e na reativacao (TASK-ORG-023).
+@lru_cache
+def get_user_lookup_client() -> UsersApiUserLookupClient:
+    settings = get_org_settings()
 
-    Usa o mesmo cliente de `listPropertyManagers` (timeout, retentativa e circuit breaker,
-    sem cache), separado em dependencia propria para os testes o substituirem.
+    return UsersApiUserLookupClient(
+        client=httpx.Client(
+            base_url=settings.users_api_base_url,
+            timeout=settings.users_api_timeout_seconds,
+        ),
+        circuit_breaker=get_users_api_circuit_breaker(),
+        max_retries=settings.users_api_max_retries,
+        failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
+    )
+
+
+def get_user_lookup(
+    client: Annotated[UsersApiUserLookupClient, Depends(get_user_lookup_client)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> UserLookup:
+    """`lookupUsersByIds`: conferencia dos responsaveis no cadastro, na edicao e na
+    reativacao e nomes na leitura (SPEC-013, research D3 e D4), sem o token de quem chama.
     """
 
-    return directory
+    return client.for_request(correlation_id)
 
 
 @lru_cache
@@ -582,8 +625,28 @@ def get_property_form_service(
         PropertyManagerDirectory, Depends(get_property_manager_directory)
     ],
     official_links: Annotated[OfficialLinkReader, Depends(get_official_link_reader)],
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
+    job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
 ) -> PropertyFormService:
-    return PropertyFormService(manager_directory=manager_directory, official_links=official_links)
+    return PropertyFormService(
+        manager_directory=manager_directory,
+        official_links=official_links,
+        link_names=OfficialLinkNameResolver(properties, job_titles),
+    )
+
+
+def get_user_manager_change_service(
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
+    changes: Annotated[
+        PropertyManagerChangeRepository, Depends(get_property_manager_change_repository)
+    ],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> UserManagerChangeService:
+    """`checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` (SPEC-013)."""
+
+    return UserManagerChangeService(
+        properties=properties, changes=changes, audit_trail=audit_trail
+    )
 
 
 def get_job_title_service(

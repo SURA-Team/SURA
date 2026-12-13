@@ -11,6 +11,7 @@ from sqlalchemy.pool import StaticPool
 
 from org_api.application.errors import PropertyAlreadyExistsError
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
+from org_api.domain.property_managers import PropertyManagerAssignment
 from org_api.infrastructure.database import (
     Base,
     PropertyModel,
@@ -50,7 +51,7 @@ def _property(
             city="Curitiba",
             zip_code="80000100",
             address_line="Rua A, 1",
-            manager_id="user-10",
+            managers=(PropertyManagerAssignment("user-10", primary=True, started_at=NOW),),
             email="contato@exemplo.com",
         ),
         created_at=NOW,
@@ -61,7 +62,7 @@ def _property(
 def test_PropertyModelMapeiaDominioParaModeloEModeloParaDominio() -> None:
     prop = _property("p-1", "Hotel A", "11111111000111")
 
-    assert PropertyModel.create(prop).to_domain() == prop
+    assert PropertyModel.create(prop).to_domain(prop.data.managers) == prop
 
 
 def test_SaveEGetByIdPersistemAPropriedade() -> None:

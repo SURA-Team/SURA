@@ -328,6 +328,7 @@ export default function EditPropertyScreen() {
       )}
 
       <AppModal
+        variant="frame"
         {...(dialog ?? {})}
         onRequestClose={() => setDialog(null)}
         visible={Boolean(dialog)}

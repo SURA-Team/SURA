@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -18,7 +18,6 @@ from org_api.api.dependencies import (
     get_photo_url_resolver,
     get_property_code_sequence,
     get_property_job_titles_reader,
-    get_property_manager_candidates,
     get_property_repository,
     get_property_type_sector_repository,
     get_property_user_links,
@@ -26,6 +25,7 @@ from org_api.api.dependencies import (
     get_sector_collaborator_counter,
     get_sector_link_inspector,
     get_sector_repository,
+    get_user_lookup,
 )
 from org_api.application.errors import DependencyForbiddenError
 from org_api.application.ports.collaborator_counter import (
@@ -58,6 +58,10 @@ from org_api.application.ports.sector_collaborator_counter import (
     SectorCollaboratorCountUnavailableError,
 )
 from org_api.application.ports.sector_link_inspector import SectorBlockingLinks
+from org_api.application.ports.user_lookup import (
+    UserLookupItem,
+    UserLookupUnavailableError,
+)
 from org_api.domain.permissions import (
     PROPERTIES_CREATE,
     PROPERTIES_READ,
@@ -258,13 +262,54 @@ DEFAULT_MANAGER_CANDIDATES = ("user-10", "user-20", "user-30")
 
 @dataclass
 class ContractManagerCandidates:
-    """Substitui `listPropertyManagerCandidates` na conferencia do `managerId`."""
+    """Servico de Usuarios simulado para os responsaveis da propriedade.
+
+    `search` substitui `listPropertyManagerCandidates` (`listPropertyManagers`), e
+    `lookup` substitui `lookupUsersByIds`, na conferencia dos responsaveis e nos nomes da
+    leitura (SPEC-013, research D3 e D4). `known_ids` sao os usuarios que existem, mesmo
+    sem ser candidatos; `scoped` mapeia o candidato so com escopo a propriedade do
+    vinculo (SPEC-020).
+    """
 
     candidate_ids: list[str] = field(default_factory=lambda: list(DEFAULT_MANAGER_CANDIDATES))
     available: bool = True
     calls: list[tuple[str | None, int]] = field(default_factory=list)
     # `propertyId` de cada busca (SPEC-020, D7).
     property_ids: list[str | None] = field(default_factory=list)
+    known_ids: list[str] = field(default_factory=lambda: ["user-90"])
+    without_name: set[str] = field(default_factory=set)
+    scoped: dict[str, str] = field(default_factory=dict)
+    lookup_available: bool = True
+    lookup_calls: list[tuple[tuple[str, ...], str | None]] = field(default_factory=list)
+    # Vinculo oficial (`propertyId`, `jobTitleId`) de cada usuario, devolvido na consulta e
+    # na busca (SPEC-013, research D10).
+    links: dict[str, tuple[str | None, str | None]] = field(default_factory=dict)
+
+    def lookup(
+        self, user_ids: Sequence[str], property_id: str | None = None
+    ) -> Mapping[str, UserLookupItem]:
+        self.lookup_calls.append((tuple(user_ids), property_id))
+        if not self.available or not self.lookup_available:
+            raise UserLookupUnavailableError
+
+        existing = set(self.candidate_ids) | set(self.known_ids) | set(self.scoped)
+
+        return {
+            user_id: UserLookupItem(
+                id=user_id,
+                name=None if user_id in self.without_name else f"Responsável {user_id}",
+                manager_candidate=self._is_candidate(user_id, property_id),
+                property_id=self.links.get(user_id, (None, None))[0],
+                job_title_id=self.links.get(user_id, (None, None))[1],
+            )
+            for user_id in user_ids
+            if user_id in existing
+        }
+
+    def _is_candidate(self, user_id: str, property_id: str | None) -> bool:
+        if user_id in self.scoped:
+            return property_id is not None and self.scoped[user_id] == property_id
+        return user_id in self.candidate_ids
 
     def search(
         self, query: str | None, limit: int, property_id: str | None = None
@@ -275,7 +320,12 @@ class ContractManagerCandidates:
             raise PropertyManagerDirectoryUnavailableError
 
         return tuple(
-            PropertyManager(id=user_id, name=f"Responsável {user_id}")
+            PropertyManager(
+                id=user_id,
+                name=f"Responsável {user_id}",
+                property_id=self.links.get(user_id, (None, None))[0],
+                job_title_id=self.links.get(user_id, (None, None))[1],
+            )
             for user_id in self.candidate_ids[:limit]
         )
 
@@ -372,7 +422,7 @@ def property_body(**overrides: Any) -> dict[str, Any]:
         "stateCode": "PR",
         "city": "Curitiba",
         "addressLine": "Avenida Central, 120 — Centro",
-        "managerId": "user-10",
+        "managers": [{"id": "user-10", "primary": True}],
         "phone": "41999990001",
         "email": "ana.prado@exemplo.com",
     }
@@ -431,7 +481,7 @@ def contract_context() -> Iterator[ContractContext]:
     app.dependency_overrides[get_sector_link_inspector] = lambda: sector_links
     app.dependency_overrides[get_property_job_titles_reader] = lambda: property_job_titles
     app.dependency_overrides[get_job_title_repository] = lambda: job_titles
-    app.dependency_overrides[get_property_manager_candidates] = lambda: managers
+    app.dependency_overrides[get_user_lookup] = lambda: managers
     app.dependency_overrides[get_property_user_links] = lambda: user_links
 
     client = ClientQueLeAVersao(app)

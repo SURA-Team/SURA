@@ -1,4 +1,8 @@
-"""Reativacao de propriedade no caso de uso (`activateProperty`, TASK-ORG-023, ADR-017)."""
+"""Reativacao de propriedade no caso de uso (`activateProperty`, TASK-ORG-023, ADR-017).
+
+Com a SPEC-013 (T035), a reativacao recebe a lista de responsaveis, com as regras e as
+recusas do cadastro (cenarios 3.1 a 3.3; `RN-ORG-21`, `RN-ORG-31` e `RN-ORG-40`).
+"""
 
 from __future__ import annotations
 
@@ -7,14 +11,22 @@ from datetime import UTC, datetime
 import pytest
 from property_fixtures import (
     ADMIN,
+    C1,
+    C2,
+    C3,
     FIXED_NOW,
+    NC,
+    FakeUserLookup,
     ServiceContext,
+    build_context,
     inactivate_current,
+    managers_of,
     principal_with,
     property_data,
 )
 
 from org_api.application.errors import (
+    DependencyUnavailableError,
     PermissionDeniedError,
     PreconditionFailedError,
     PreconditionRequiredError,
@@ -31,6 +43,20 @@ from org_api.domain.property import (
     PropertyNotInactiveError,
     PropertyStatus,
 )
+from org_api.domain.property_managers import (
+    PropertyManagerAssignment,
+    PropertyManagersInvalidError,
+)
+
+
+@pytest.fixture
+def users() -> FakeUserLookup:
+    return FakeUserLookup()
+
+
+@pytest.fixture
+def lctx(users: FakeUserLookup) -> ServiceContext:
+    return build_context(user_lookup=users)
 
 
 def _inactive_property(ctx: ServiceContext, **overrides: object) -> str:
@@ -45,26 +71,31 @@ def _activate(ctx: ServiceContext, property_id: str, version: int | None = 2, **
     return ctx.service.activate(
         kwargs.pop("principal", ADMIN),  # type: ignore[arg-type]
         property_id,
-        manager_id=kwargs.pop("manager_id", "user-20"),  # type: ignore[arg-type]
+        managers=kwargs.pop("managers", managers_of(C2)),  # type: ignore[arg-type]
         expected_version=version,
         **kwargs,  # type: ignore[arg-type]
     )
 
 
-def test_DominioReativaComoAtivaComONovoResponsavel() -> None:
+def _ids(prop: Property) -> list[tuple[str, bool]]:
+    return [(manager.user_id, manager.primary) for manager in prop.data.managers]
+
+
+def test_DominioReativaComoAtivaComOsNovosResponsaveis() -> None:
     later = datetime(2026, 10, 23, 9, 0, tzinfo=UTC)
     inactive = Property(
         property_id="property-1",
         code="PRO-0001",
-        data=property_data(status=PropertyStatus.INACTIVE, manager_id="user-10"),
+        data=property_data(status=PropertyStatus.INACTIVE, managers=()),
         created_at=FIXED_NOW,
         updated_at=FIXED_NOW,
         version=2,
     )
+    managers = (PropertyManagerAssignment(C2, primary=True, started_at=later),)
 
-    active = inactive.activate("user-20", updated_at=later)
+    active = inactive.activate(managers, updated_at=later)
 
-    assert (active.status, active.data.manager_id) == (PropertyStatus.ACTIVE, "user-20")
+    assert (active.status, active.data.managers) == (PropertyStatus.ACTIVE, managers)
     assert (active.version, active.updated_at, active.code) == (3, later, "PRO-0001")
 
 
@@ -78,7 +109,7 @@ def test_DominioRecusaReativarPropriedadeAtiva() -> None:
     )
 
     with pytest.raises(PropertyNotInactiveError):
-        prop.activate("user-20")
+        prop.activate(managers_of(C2))
 
 
 def test_ActivateVoltaComoAtivaGravaEAudita(ctx: ServiceContext) -> None:
@@ -87,15 +118,11 @@ def test_ActivateVoltaComoAtivaGravaEAudita(ctx: ServiceContext) -> None:
     view = _activate(ctx, property_id, correlation_id="corr-7")
 
     assert view.property.status is PropertyStatus.ACTIVE
-    assert view.property.data.manager_id == "user-20"
+    assert _ids(view.property) == [(C2, True)]
     assert view.property.version == 3
     assert ctx.repository.get_by_id(property_id) == view.property
-    event = ctx.audit.list_events()[-1]
-    assert (event.action, event.resource_type, event.resource_id) == (
-        AuditAction.PROPERTY_ACTIVATED,
-        "property",
-        property_id,
-    )
+    [event] = [e for e in ctx.audit.list_events() if e.action is AuditAction.PROPERTY_ACTIVATED]
+    assert (event.resource_type, event.resource_id) == ("property", property_id)
     assert (event.user_id, event.correlation_id, event.created_at) == (
         "user-1",
         "corr-7",
@@ -103,15 +130,82 @@ def test_ActivateVoltaComoAtivaGravaEAudita(ctx: ServiceContext) -> None:
     )
 
 
+def test_Cenario3_1_ReativaComDoisResponsaveisEUmPrincipal(
+    lctx: ServiceContext, users: FakeUserLookup
+) -> None:
+    property_id = _inactive_property(lctx)
+    users.calls.clear()
+
+    view = _activate(lctx, property_id, managers=managers_of(C2, C3, primary=C3))
+
+    assert view.property.status is PropertyStatus.ACTIVE
+    assert _ids(view.property) == [(C3, True), (C2, False)]
+    # Todos conferidos numa so chamada, com o `propertyId` (SPEC-020); os nomes da
+    # resposta reaproveitam a consulta.
+    assert users.calls == [((C2, C3), property_id)]
+    assert view.manager_names == {C2: f"Nome {C2}", C3: f"Nome {C3}"}
+
+
+def test_ActivateRegistraATrocaDeResponsaveisNaAuditoria(ctx: ServiceContext) -> None:
+    property_id = _inactive_property(ctx)
+
+    _activate(ctx, property_id, managers=managers_of(C2, C3))
+
+    event = ctx.audit.list_events()[-1]
+    assert event.action is AuditAction.PROPERTY_MANAGERS_CHANGED
+    assert event.metadata == {
+        "origin": "activate",
+        "previousManagers": [],
+        "managers": [{"userId": C2, "primary": True}, {"userId": C3, "primary": False}],
+    }
+
+
 def test_ActivateNaoRestauraOResponsavelAnterior(ctx: ServiceContext) -> None:
-    property_id = _inactive_property(ctx, manager_id="user-10")
+    property_id = _inactive_property(ctx, managers=managers_of(C1))
 
-    view = _activate(ctx, property_id, manager_id="user-30")
+    view = _activate(ctx, property_id, managers=managers_of(C3))
 
-    assert view.property.data.manager_id == "user-30"
+    assert _ids(view.property) == [(C3, True)]
     stored = ctx.repository.get_by_id(property_id)
     assert stored is not None
-    assert stored.data.manager_id == "user-30"
+    assert _ids(stored) == [(C3, True)]
+
+
+@pytest.mark.parametrize(
+    ("managers", "field"),
+    [
+        ((), "managers"),
+        (managers_of(C2, NC), "managers[1].id"),
+        (managers_of(C2, C3, primary="ninguem"), "managers"),
+    ],
+    ids=["sem-responsaveis", "nao-candidato", "sem-principal"],
+)
+def test_Cenario3_2_ReativacaoRecusadaContinuaInativa(
+    lctx: ServiceContext, managers: tuple[PropertyManagerAssignment, ...], field: str
+) -> None:
+    property_id = _inactive_property(lctx)
+
+    with pytest.raises(PropertyManagersInvalidError) as exc:
+        _activate(lctx, property_id, managers=managers)
+
+    assert exc.value.field == field
+    stored = lctx.repository.get_by_id(property_id)
+    assert stored is not None
+    assert (stored.is_inactive, stored.version, stored.data.managers) == (True, 2, ())
+
+
+def test_ReativacaoComUsuariosForaDoArEImpedida(
+    lctx: ServiceContext, users: FakeUserLookup
+) -> None:
+    property_id = _inactive_property(lctx)
+    users.available = False
+
+    with pytest.raises(DependencyUnavailableError):
+        _activate(lctx, property_id)
+
+    stored = lctx.repository.get_by_id(property_id)
+    assert stored is not None
+    assert stored.is_inactive is True
 
 
 def test_ActivatePreservaOsDemaisDados(ctx: ServiceContext) -> None:
@@ -127,19 +221,28 @@ def test_ActivatePreservaOsDemaisDados(ctx: ServiceContext) -> None:
     assert view.property.code == before.code
 
 
-def test_ActivateDePropriedadeAtivaLancaNotInactiveSemAlterar(ctx: ServiceContext) -> None:
+def test_Cenario3_3_ActivateDePropriedadeAtivaLancaNotInactiveSemAlterar(
+    lctx: ServiceContext, users: FakeUserLookup
+) -> None:
     """So a propriedade Inativa e reativada (`PROPERTY_NOT_INACTIVE`; SPEC-005, historia 1,
     cenario 6)."""
 
-    property_id = ctx.service.create(ADMIN, property_data()).property.property_id
+    property_id = lctx.service.create(ADMIN, property_data()).property.property_id
+    users.calls.clear()
 
     with pytest.raises(PropertyNotInactiveError):
-        _activate(ctx, property_id, version=1)
+        _activate(lctx, property_id, version=1)
 
-    stored = ctx.repository.get_by_id(property_id)
+    stored = lctx.repository.get_by_id(property_id)
     assert stored is not None
-    assert (stored.status, stored.version, stored.data.manager_id) == (PropertyStatus.ACTIVE, 1, "user-10")
-    assert ctx.audit.list_events()[-1].action is AuditAction.PROPERTY_CREATED
+    assert (stored.status, stored.version, _ids(stored)) == (
+        PropertyStatus.ACTIVE,
+        1,
+        [(C1, True)],
+    )
+    assert lctx.audit.list_events()[-1].action is AuditAction.PROPERTY_CREATED
+    # Recusa antes de consultar o Servico de Usuarios.
+    assert users.calls == []
 
 
 def test_ActivateExigePermissaoDeEdicao(ctx: ServiceContext) -> None:

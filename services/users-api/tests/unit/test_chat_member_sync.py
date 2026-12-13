@@ -39,6 +39,7 @@ from users_api.domain.permissions import (
     GrantedPermission,
     Principal,
 )
+from users_api.domain.property_managers import PropertyManagerChangeResult
 from users_api.domain.registration import PersonalAddress, PersonalData, Registration
 from users_api.domain.transfer import (
     Requester,
@@ -623,6 +624,21 @@ def test_AutocadastroConcluiComOChatFora(caplog: pytest.LogCaptureFixture) -> No
 # --- transferUser ---------------------------------------------------------------------
 
 
+class NoManagerChanges:
+    """Responsaveis de propriedade sem efeito (SPEC-013): o assunto aqui e o Chat."""
+
+    def check(self, change, correlation_id: str | None) -> PropertyManagerChangeResult:
+        return PropertyManagerChangeResult()
+
+    def apply(
+        self, operation_id: str, change, correlation_id: str | None
+    ) -> PropertyManagerChangeResult:
+        return PropertyManagerChangeResult()
+
+    def names_by_ids(self, user_ids) -> dict[str, str | None]:  # pragma: no cover
+        return {}
+
+
 class FakeTransferRepository:
     def __init__(self, events: Events, users: FakeUsers, subject: TransferSubject) -> None:
         self.events = events
@@ -690,6 +706,8 @@ def _transfer(
         InMemoryAuditTrail(),
         chat,
         clock=Clock(),
+        property_managers=NoManagerChanges(),
+        names=NoManagerChanges(),
     )
     principal = Principal(permissions=(GrantedPermission(USERS_TRANSFER),), user_id="admin-1")
     request = TransferRequest(target.property_id, target.sector_id, target.job_title_id, roles)
@@ -773,6 +791,9 @@ class FakeInactivationRepository:
         self.events = events
         self.resumed = resumed
 
+    def check(self, user_id: str) -> bool:
+        return self.resumed
+
     def start(self, user_id: str, reason: str, now: datetime) -> InactivatedUser:
         self.events.add("start", now)
         return InactivatedUser(
@@ -809,6 +830,8 @@ def _inactivate(chat, *, fail: bool = False, resumed: bool = False) -> tuple[Ina
         InMemoryAuditTrail(),
         chat,
         clock=Clock(),
+        property_managers=NoManagerChanges(),
+        names=NoManagerChanges(),
     )
     principal = Principal(permissions=(GrantedPermission(USERS_INACTIVATE),), user_id="admin-1")
 

@@ -511,10 +511,11 @@ composição. São as do `auth-api`, como
 `POST /api/v1/auth/authorization-cache/invalidations`, e as do `users-api`
 (TASK-INFRA-019): `/users/links`, `/users/link-counts`,
 `/users/sector-link-counts`, `/users/property-job-titles`,
-`/users/property-manager-candidates`, `/users/identity`, `/users/{id}/identity`,
-`/users/{id}/authorization`, `/users/directory`, `/users/directory/lookup` e
-`/permission-catalogs/{service}`; as do `org-api`, `/properties/lookup` e
-`/job-titles/lookup`; e a do `chat-api`, `/chat/members/{userId}` (SPEC-022). As rotas do
+`/users/property-manager-candidates`, `/users/identity`, `/users/lookup` (SPEC-013),
+`/users/{id}/identity`, `/users/{id}/authorization`, `/users/directory`,
+`/users/directory/lookup` e `/permission-catalogs/{service}`; as do `org-api`,
+`/properties/lookup` e `/job-titles/lookup`; e a do `chat-api`, `/chat/members/{userId}`
+(SPEC-022). As rotas do
 `users-api` são uma lista fechada: uma operação de cliente nova no contrato precisa
 ser acrescentada em `infra/compose/gateway/nginx.conf`.
 
