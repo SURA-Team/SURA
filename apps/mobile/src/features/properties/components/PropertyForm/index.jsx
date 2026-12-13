@@ -2,17 +2,17 @@ import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineNotice from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
-import Stepper from "@/components/ui/Stepper";
+import StepProgress from "@/components/ui/StepProgress";
 import PropertyAddressStep from "@/features/properties/components/PropertyAddressStep";
 import PropertyContactStep from "@/features/properties/components/PropertyContactStep";
 import PropertyDataStep from "@/features/properties/components/PropertyDataStep";
-import PropertyPhotoStep from "@/features/properties/components/PropertyPhotoStep";
+import PropertyReviewStep from "@/features/properties/components/PropertyReviewStep";
 import {
   findFirstInvalidStep,
   findStepByField,
-  formatStepProgress,
   getFormErrorNotice,
   INITIAL_PROPERTY_FORM_VALUES,
+  PROPERTY_FORM_ESTIMATE,
   PROPERTY_FORM_STEPS,
   readSubmitError,
   validatePropertyFormStep,
@@ -29,7 +29,6 @@ import {
   Easing,
   Keyboard,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -37,16 +36,27 @@ import {
 const SLIDE_DURATION_MS = 320;
 const LAST_STEP = PROPERTY_FORM_STEPS.length - 1;
 const ADDRESS_STEP = PROPERTY_FORM_STEPS.findIndex((step) => step.key === "address");
+const CONTACT_STEP = PROPERTY_FORM_STEPS.findIndex((step) => step.key === "contact");
 
 const STEP_COMPONENTS = [
   PropertyDataStep,
   PropertyAddressStep,
   PropertyContactStep,
-  PropertyPhotoStep,
+  PropertyReviewStep,
 ];
 
+// Subtítulo da página em cada etapa, como nos frames: as etapas Dados e
+// Endereço não têm (PROP 05.01 e 05.05); Contato e Revisão têm (PROP 13.01 e
+// 05.52).
+const STEP_SUBTITLES = Object.freeze({
+  contact: "Informe contato e responsáveis.",
+  review: "Confira os dados antes de cadastrar.",
+});
+
 /**
- * Formulário em etapas do cadastro de uma propriedade.
+ * Formulário em etapas do cadastro de uma propriedade: Dados, Endereço, Contato
+ * e Revisão, com o indicador de etapas em barras (PROP 05.01 a 05.11, 05.52,
+ * 05.53 e 13.01; DEC-082 q1; SPEC-005, FR-026).
  *
  * A edição não passa por aqui: ela usa `PropertyEditForm`, que reaproveita as
  * mesmas etapas como seções independentes, salvas uma de cada vez.
@@ -83,6 +93,12 @@ export default function PropertyForm({
   const isAddressBlocked =
     currentStep === ADDRESS_STEP &&
     (addressLookup.isLookingUp || isZipCodeIncomplete(values.zipCode));
+  // PROP 13.06: sem conseguir carregar as pessoas e sem ninguém escolhido, a
+  // etapa Contato não avança.
+  const [areManagersAvailable, setAreManagersAvailable] = useState(true);
+  const isManagersBlocked =
+    currentStep === CONTACT_STEP && !areManagersAvailable && !(values.managers?.length > 0);
+  const isStepBlocked = isAddressBlocked || isManagersBlocked;
 
   const goToStep = useCallback(
     (nextStep) => {
@@ -166,7 +182,7 @@ export default function PropertyForm({
     }
 
     // Avançar espera a consulta do CEP, como "Próximo" (seção 5.2.1).
-    if (isAddressBlocked) return;
+    if (isStepBlocked) return;
 
     if (validateUntil(step)) goToStep(step);
   }
@@ -259,6 +275,8 @@ export default function PropertyForm({
         notice={step === currentStep ? getFormErrorNotice(errors) : null}
         addressLookup={addressLookup}
         onChange={updateValue}
+        onManagersAvailabilityChange={step === CONTACT_STEP ? setAreManagersAvailable : undefined}
+        onEditStep={handleStepPress}
         options={options}
         values={values}
       />
@@ -279,10 +297,14 @@ export default function PropertyForm({
         showsVerticalScrollIndicator={false}
       >
         {/* "Voltar" recua uma etapa; na primeira, sai como "Cancelar". */}
-        <PageHeading onBack={goBack} title={title} />
-        <Text style={styles.progress}>{formatStepProgress(currentStep)}</Text>
-        <Stepper
+        <PageHeading
+          onBack={goBack}
+          subtitle={STEP_SUBTITLES[PROPERTY_FORM_STEPS[currentStep].key]}
+          title={title}
+        />
+        <StepProgress
           currentStep={currentStep}
+          estimate={PROPERTY_FORM_ESTIMATE}
           furthestStep={furthestStep}
           onStepPress={handleStepPress}
           steps={PROPERTY_FORM_STEPS}
@@ -311,9 +333,10 @@ export default function PropertyForm({
         {submitError ? <InlineNotice message={submitError} /> : null}
       </KeyboardAwareScrollView>
 
-      {/* Barra de ação fixa enquanto o formulário rola (PROP 02.1 a 02.4,
-        TASK-ORG-030): "Cancelar" na primeira etapa e "Voltar" nas demais, e
-        "Continuar: <próxima etapa>" ou "Cadastrar propriedade". */}
+      {/* Barra de ação fixa enquanto o formulário rola (PROP 05.01 e 05.52):
+        "Cancelar" na primeira etapa e "Voltar" nas demais, e "Continuar:
+        <próxima etapa>" ou "Cadastrar propriedade", que vira "Cadastrando…"
+        durante o envio (PROP 05.53). */}
       <View style={styles.actionBar}>
         <View style={styles.actions}>
           <Button
@@ -326,8 +349,9 @@ export default function PropertyForm({
             textStyle={styles.actionText}
           />
           <Button
-            // Seção 5.2.1: avançar espera a consulta do CEP e o CEP completo.
-            disabled={isAddressBlocked}
+            // Seção 5.2.1: avançar espera a consulta do CEP e o CEP completo;
+            // na etapa Contato, os responsáveis indisponíveis (PROP 13.06).
+            disabled={isStepBlocked}
             iconRight={isLastStep ? undefined : "arrow-right"}
             iconSize={18}
             label={nextLabel}
@@ -335,7 +359,7 @@ export default function PropertyForm({
             loadingLabel="Cadastrando…"
             onPress={handleNext}
             size={BUTTON_SIZES.LARGE}
-            style={[styles.primaryAction, isAddressBlocked && styles.dimmed]}
+            style={[styles.primaryAction, isStepBlocked && styles.dimmed]}
             textStyle={styles.actionText}
           />
         </View>
@@ -345,12 +369,6 @@ export default function PropertyForm({
 }
 
 const styles = StyleSheet.create({
-  // "Etapa X de 4 · cerca de 2 min" (PROP 02.1).
-  progress: {
-    ...fontVariants.inter.semiBold,
-    fontSize: 13,
-    color: colors.brand.deep,
-  },
   screen: { flex: 1 },
   container: {
     width: "100%",

@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-ORG-032
 modulo: estrutura-organizacional
 area: frontend
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-23
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/frontend
   - modulo/estrutura-organizacional
 ---
 
 # TASK-ORG-032 — Atualizar a edição de propriedade conforme a revisão de telas
+
+Substituída pela spec specs/005-propriedades/ (ADR-039).
 
 ## Objetivo
 
