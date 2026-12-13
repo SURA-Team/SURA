@@ -1,6 +1,6 @@
 # Pesquisa: Histórico de propriedades, setores e cargos
 
-Decisões técnicas da [spec](spec.md). Base: o código do `org-api` e do aplicativo na branch da SPEC-009 (`55d82c08`), lido em 2026-12-13, o ADR-058 (PR #204, ainda sem merge) e as respostas do Tech Lead T7 a T11 e T14, de 2026-12-13.
+Decisões técnicas da [spec](spec.md). Base: o código do `org-api` e do aplicativo na branch da SPEC-009 (`55d82c08`), lido em 2026-12-13, o ADR-058 (PR #204, ainda sem merge) e as respostas do Tech Lead T7 a T11 e T14, de 2026-12-09.
 
 As decisões marcadas com **(Tech Lead, aceita de antemão no modo direto, 2026-12-13)** são de mão dupla, ou detalham uma decisão de mão única já coberta pelo ADR-058, e trazem Motivo e Como desfazer. Nenhuma contraria um ADR vigente.
 
