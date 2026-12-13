@@ -239,18 +239,18 @@ description: "Lista de tarefas da SPEC-023 — Solicitações de conversa e perf
 
 ### Testes da história de usuário 5 (ao menos um por cenário de aceite) ⚠️
 
-- [ ] T064 [P] [US5] Teste de integração do efeito do envio em services/chat-api/tests/integration/test_request_effect.py:
+- [X] T064 [P] [US5] Teste de integração do efeito do envio em services/chat-api/tests/integration/test_request_effect.py:
   - a primeira mensagem devolve `requestOpened` com o remetente, sem o texto (cenário 5.1, SC-003);
   - as mensagens seguintes devolvem `requestQuiet` (cenário 5.2, SC-003);
   - em Solicitações Arquivadas, `requestQuiet`, e a conversa fica fora da lista principal e do `pendingCount` (cenário 5.3);
   - a solicitação reaberta depois de excluída devolve `requestOpened` de novo;
   - na conversa aceita, `none`
-- [ ] T065 [P] [US5] Teste de integração do estado que a SPEC-025 lê: quem recebe abre a solicitação e marca leitura (`markConversationRead`) sem aceitar, e o `request_status` continua `pending` (cenário 5.4); depois do aceite, `accepted` (cenário 5.5), em services/chat-api/tests/integration/test_request_effect.py
+- [X] T065 [P] [US5] Teste de integração do estado que a SPEC-025 lê: quem recebe abre a solicitação e marca leitura (`markConversationRead`) sem aceitar, e o `request_status` continua `pending` (cenário 5.4); depois do aceite, `accepted` (cenário 5.5), em services/chat-api/tests/integration/test_request_effect.py
 
 ### Implementação da história de usuário 5
 
-- [ ] T066 [US5] Devolver o `request_effect` de T012 no resultado do caso de uso de envio, sem gravá-lo, e registrar o log `chat_request_opened` com correlação e sem texto, em services/chat-api/src/chat_api/application/message_service.py
-- [ ] T067 [US5] Descrever o `request_effect` e o `request_status` como ponto de integração para a SPEC-028 e a SPEC-025 na seção técnica do README do serviço, sem copiar a regra, com link para data-model.md, em services/chat-api/README.md
+- [X] T066 [US5] Devolver o `request_effect` de T012 no resultado do caso de uso de envio, sem gravá-lo, e registrar o log `chat_request_opened` com correlação e sem texto, em services/chat-api/src/chat_api/application/message_service.py
+- [X] T067 [US5] Descrever o `request_effect` e o `request_status` como ponto de integração para a SPEC-028 e a SPEC-025 na seção técnica do README do serviço, sem copiar a regra, com link para data-model.md, em services/chat-api/README.md
 
 **Ponto de verificação**: todas as histórias de usuário funcionam de forma independente
 

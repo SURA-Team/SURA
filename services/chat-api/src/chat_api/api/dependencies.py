@@ -290,7 +290,12 @@ def get_message_service(
     users: Annotated[UserDirectory, Depends(get_user_directory)],
     profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
 ) -> MessageService:
-    return MessageService(unit_of_work, FreshUserLookup(users, profiles), profiles)
+    return MessageService(
+        unit_of_work,
+        FreshUserLookup(users, profiles),
+        profiles,
+        request_log=RequestLog(env=get_chat_settings().sura_env),
+    )
 
 
 def get_conversation_details_queries(

@@ -52,6 +52,18 @@ src/chat_api/
 
 A escuta usa o `DATABASE_URL` numa conexão própria e longa: ela precisa ser direta ao PostgreSQL, sem *pooler* em modo de transação, que não repassa o `LISTEN`.
 
+## Solicitações e perfil restrito
+
+A [SPEC-023 — Solicitações de conversa e perfil restrito](../../specs/023-solicitacoes-e-perfil-restrito/spec.md) guarda o estado da conversa 1 pra 1 de cada participante em `conversation_participants` (migração `chat003`). As regras ficam em `domain/conversation_request.py` e `domain/restricted_profile.py`, conforme o [modelo de dados da SPEC-023](../../specs/023-solicitacoes-e-perfil-restrito/data-model.md); as decisões, no [plano](../../specs/023-solicitacoes-e-perfil-restrito/plan.md) e no [ADR-045 — Perfil restrito e Solicitações no Chat](../../docs/02-arquitetura/adrs/ADR-045-perfil-restrito-e-solicitacoes-no-chat.md).
+
+- As permissões `chat.*` dos colegas vêm de `chatPermissions` do diretório do `users-api`: do cache de perfis nas telas, sem cache nas ações que recusam.
+- As ações de Solicitações geram logs JSON (`chat_request_accepted`, `chat_request_archived`, `chat_request_deleted`, `chat_request_opened` e `chat_continuation_authorized`, em `infrastructure/request_log.py`), com a correlação e sem o texto das mensagens.
+
+Pontos de integração para as specs seguintes, sem gravar nada a mais:
+
+- **Push (SPEC-028):** `MessageService.send_message` devolve `SendResult.request_effect` (`requestOpened`, `requestQuiet` ou `none`), calculado por `domain/conversation_request.on_message_sent`. O significado de cada valor está no [modelo de dados da SPEC-023, efeito do envio para o push](../../specs/023-solicitacoes-e-perfil-restrito/data-model.md#efeito-do-envio-para-o-push-request_effect).
+- **Entrega e leitura (SPEC-025):** o estado de quem recebe é `conversation_participants.request_status`, lido pelo repositório em `Participation.request_status`. O `last_read_seq` continua avançando enquanto a conversa está em Solicitações; o que mostrar antes do aceite é regra da SPEC-025.
+
 ## Como rodar
 
 Com o Compose da raiz, o serviço sobe com o banco, as migrações (`chat-api-init`), o registro do catálogo (`chat-api-catalogo`) e a rotina `chat-member-reconciliation`; o acesso é pelo gateway, em `/api/v1/chat/`. Veja o [README da raiz](../../README.md).

@@ -27,7 +27,10 @@ Envio (pesquisa R3, R4 e R11):
 - na conversa 1 pra 1, a mesma transacao aplica as transicoes de Solicitacoes (SPEC-023,
   modelo de dados): responder aceita, e a mensagem do colega abre ou reabre a
   solicitacao de quem recebe. As duas participacoes sao lidas com trava da linha, como nas
-  acoes de aceitar, arquivar e excluir, para nenhuma mudanca se perder.
+  acoes de aceitar, arquivar e excluir, para nenhuma mudanca se perder;
+- o efeito do envio para o push (`request_effect`, R11) volta no resultado, sem ser
+  gravado. A mensagem que abre uma solicitacao gera o log `chat_request_opened`, com a
+  correlacao e sem o texto (R12).
 """
 
 from __future__ import annotations
@@ -35,6 +38,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Protocol
 
 from chat_api.application.errors import (
     ConversationActionNotAllowedError,
@@ -74,6 +78,20 @@ from chat_api.domain.restricted_profile import (
     flags_of,
     records_continuation,
 )
+
+REQUEST_OPENED_EVENT = "chat_request_opened"
+
+
+class RequestOpenedLog(Protocol):
+    def event(
+        self,
+        event_type: str,
+        *,
+        correlation_id: str | None,
+        conversation_id: str,
+        user_id: str,
+    ) -> None: ...
+
 
 DEFAULT_PAGE_LIMIT = 50
 MAX_PAGE_LIMIT = 100
@@ -123,12 +141,14 @@ class MessageService:
         users: UserDirectory,
         profiles: ProfileResolver,
         clock: Callable[[], datetime] = utc_now,
+        request_log: RequestOpenedLog | None = None,
     ) -> None:
         self._unit_of_work = unit_of_work
         # Consulta sem cache, para a situacao do colega na conversa 1 pra 1 (R11).
         self._users = users
         self._profiles = profiles
         self._clock = clock
+        self._request_log = request_log
 
     def send_message(
         self,
@@ -187,6 +207,14 @@ class MessageService:
         if not created:
             # Outro envio com o mesmo `clientMessageId` gravou primeiro.
             _ensure_same(message, conversation_id, body)
+        if effect is RequestEffect.REQUEST_OPENED and self._request_log is not None:
+            # Quem age e quem enviou; o destinatario fica so na conversa (R12).
+            self._request_log.event(
+                REQUEST_OPENED_EVENT,
+                correlation_id=correlation_id,
+                conversation_id=conversation_id,
+                user_id=user_id,
+            )
         return SendResult(
             MessageView(message, author, True), created=created, request_effect=effect
         )
