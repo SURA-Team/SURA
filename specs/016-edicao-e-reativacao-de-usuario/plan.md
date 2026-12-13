@@ -25,7 +25,7 @@ A abordagem está na [pesquisa](research.md):
 
 **Armazenamento**: PostgreSQL do `users-api` (ADR-001), com a tabela nova `user_reactivations` numa migração Alembic ([modelo de dados](data-model.md)). A Auth API usa as tabelas que já existem (credencial, senhas temporárias, sessões) e o Redis do cache de autorização (ADR-009), sem migração.
 
-**Testes**: pytest em `tests/unit`, `tests/contract` e `tests/integration` do `users-api`; pytest em `tests/unit` e `tests/contract` do `auth-api`, onde os testes com PostgreSQL já ficam em `tests/contract` (`test_auth_postgres_*`); Jest no aplicativo. Casos em [contracts/casos-de-teste-de-reativacao.md](contracts/casos-de-teste-de-reativacao.md).
+**Testes**: pytest em `tests/unit`, `tests/contract` e `tests/integration` do `users-api`; pytest em `tests/unit` e `tests/contract` do `auth-api`, onde os repositórios já são testados sobre SQLAlchemy em `tests/unit`, e a camada `tests/integration` do `auth-api`, criada nesta spec para o repositório da senha temporária contra um PostgreSQL de verdade, no padrão do `users-api` (variável de ambiente que liga o teste e banco criado pelas migrações); Jest no aplicativo. Casos em [contracts/casos-de-teste-de-reativacao.md](contracts/casos-de-teste-de-reativacao.md).
 
 **Plataforma alvo**: serviços em contêiner gerenciado (ADR-002); aplicativo Android e iOS, ainda não publicado nas lojas.
 
@@ -35,7 +35,7 @@ A abordagem está na [pesquisa](research.md):
 
 **Restrições**: LGPD (a resposta da reativação não traz dados pessoais; auditoria sem CPF, endereço, e-mail ou senha); a senha anterior nunca volta a valer, nem entre duas gravações (ADR-056, item 2); nada aparece como concluído sem resposta de sucesso (FR-006).
 
-**Escala e escopo**: 1 operação nova no `users-api`; 4 operações com comportamento alterado no `auth-api`; 1 tela nova e 2 pontos de entrada; 16 frames; 12 cenários de aceite.
+**Escala e escopo**: 1 operação nova no `users-api`; 4 operações com comportamento alterado no `auth-api`; 1 tela nova e 2 pontos de entrada; 14 frames; 12 cenários de aceite.
 
 ## Verificação da constituição
 
@@ -48,7 +48,7 @@ A abordagem está na [pesquisa](research.md):
 | III. Serviços donos dos próprios dados | Passa | O `users-api` grava só no próprio banco e consulta Estrutura Organizacional e Auth API por API (`resolve_link` e `issueTemporaryPassword`), como no convite. Nenhum dado replicado novo |
 | IV. Segurança, autorização e LGPD | Passa, com espera | A decisão de mão única (acesso, credencial e permissão) está no ADR-056, que espera merge no PR #205: o código que depende dele não recebe merge antes. A tabela nova (mudança de schema) é consequência do item 2 do mesmo ADR. A resposta da reativação não traz dados pessoais, para não exigir complemento do ADR-055 (D1). O botão do USR 15.30 não revela nada novo (D9). Nenhuma mensagem mostra o nome técnico da permissão |
 | V. Auditoria e observabilidade | Passa | Eventos `UserReactivationRequested` e `UserReactivated` (ADR-008) e o registro da reativação separado da auditoria (ADR-029), sem dados pessoais (D4). A Auth API registra a finalidade, a invalidação da senha anterior e a revogação das sessões, sem a senha (D5). A correlação é propagada nas duas chamadas entre serviços, como no convite |
-| VI. Testes em camadas | Passa | Os 12 cenários têm teste automatizado no `tasks.md`; o e-mail da reativação tem teste próprio. A conferência visual é manual, por história, com o resultado na descrição do PR |
+| VI. Testes em camadas | Passa | Os 12 cenários têm teste automatizado no `tasks.md`; o e-mail da reativação tem teste próprio. O banco tem teste de integração nos dois serviços: o `auth-api` ainda não tinha `tests/integration`, e esta spec cria o primeiro, para o repositório que muda (T055). A conferência visual é manual, por história, com o resultado na descrição do PR |
 | VII. Telas e estados | Passa, com espera | Estados e frames no `spec.md`. O MCP do Figma não estava conectado nesta sessão: as tarefas de conferência abrem cada frame antes do código. O que o frame não desenha está na DEC-A |
 | VIII. Clientes sem regra de negócio | Passa | O aplicativo exige os campos para responder rápido e esconde o botão sem a permissão; o servidor valida o vínculo, a situação e a permissão |
 | IX. Simplicidade | Passa | Sem serviço, dependência nem reorganização. Uma tabela nova, que é ao mesmo tempo chave de repetição e histórico (D4), e um template de e-mail (D6). O indicador de troca obrigatória usa o estado que já existe (D5) |
@@ -127,7 +127,7 @@ services/auth-api/
 │   ├── domain/temporary_password.py e domain/audit.py
 │   ├── infrastructure/repositories/ (credencial e senha temporária, Postgres e memória)
 │   └── infrastructure/email_senders/ (reactivation_email_templates.py novo; invitation_email_senders.py)
-└── tests/ (unit, contract)
+└── tests/ (unit, contract e integration, esta nova)
 
 apps/mobile/src/
 ├── app/users/[id]/reactivate.jsx            # nova

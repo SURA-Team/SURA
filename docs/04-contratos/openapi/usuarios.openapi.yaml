@@ -2424,6 +2424,9 @@ paths:
         | Pendente, com o mesmo vínculo | Retoma a reativação, sem segunda senha temporária |
         | Feita com outro vínculo | `IDEMPOTENCY_KEY_REUSED`, sem alterar nada |
 
+        A pendente com mais de 24 horas não é retomada, porque a senha temporária dela já
+        venceu: a repetição gera nova emissão e um novo e-mail.
+
         Um pedido com outra chave, enquanto outra reativação do mesmo usuário está
         pendente, substitui a pendente: a Auth API invalida a senha temporária da anterior
         e envia um novo e-mail, e o usuário continua inativo até a confirmação. Se a

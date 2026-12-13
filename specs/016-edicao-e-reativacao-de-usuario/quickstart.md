@@ -13,6 +13,8 @@ Roteiro para conferir, de ponta a ponta, que a entrega atende aos cenários de a
 
 ## Verificações automáticas
 
+Os testes de integração rodam só com `USERS_TEST_POSTGRES_URL` e `AUTH_TEST_POSTGRES_URL` apontando para bancos vazios e descartáveis; sem elas, são pulados, e a descrição do PR diz se rodaram.
+
 ```bash
 python -m ruff check services/users-api/src services/users-api/tests
 python -m ruff check services/auth-api/src services/auth-api/tests

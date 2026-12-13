@@ -68,7 +68,7 @@ description: "Lista de tarefas da SPEC-016 — Edição e reativação de usuár
 
 ### `auth-api` (research D5 e D6)
 
-- [ ] T013 [P] [espera #205] Testes unitários da emissão com finalidade em `auth-tests/unit/test_TemporaryPasswordReactivation.py` (novo): `reactivation` só para `inactive` (senão `USER_INVALID_STATE`); apaga a senha definitiva; invalida a temporária vigente; grava a nova com 24 horas; envia o e-mail da reativação; depois do commit revoga sessões e refresh tokens e invalida o cache de autorização; repetição com a mesma chave devolve a emissão original, sem outro e-mail, e revoga de novo; falha no envio não apaga a senha definitiva nem deixa senha nova válida; auditoria com `purpose` e `previousPasswordInvalidated`, sem a senha (seção "E-mail da reativação" dos casos de teste; cenário 1.4)
+- [ ] T013 [P] [espera #205] Testes unitários da emissão com finalidade em `auth-tests/unit/test_TemporaryPasswordReactivation.py` (novo): `reactivation` só para `inactive` (senão `USER_INVALID_STATE`); apaga a senha definitiva; invalida a temporária vigente; grava a nova com 24 horas; envia o e-mail da reativação; depois do commit revoga sessões e refresh tokens e invalida o cache de autorização; repetição com a mesma chave devolve a emissão original, sem outro e-mail, e revoga de novo; falha no envio não apaga a senha definitiva nem deixa senha nova válida; auditoria com `purpose` e `previousPasswordInvalidated`, sem a senha (seção "E-mail da reativação" dos casos de teste; cenário 1.4). Acrescentar a `auth-tests/unit/test_TemporaryPasswordRepository.py` os casos do repositório: a emissão `reactivation` apaga a senha definitiva, a `invitation` continua sem apagar, e a falha no envio desfaz as duas
 - [ ] T014 [espera #205] Implementar a finalidade em `auth/domain/temporary_password.py`, `auth/application/temporary_password_service.py`, `auth/application/ports/temporary_password_repository.py`, `auth/infrastructure/repositories/postgres_temporary_password_repository.py` e `auth/infrastructure/repositories/in_memory_temporary_password_repository.py` (apagar o hash na mesma transação da emissão) e `auth/domain/audit.py` (depende de T013)
 - [ ] T015 [espera #205] Testes de contrato em `auth-tests/contract/test_auth_temporary_password_contract.py`: sem corpo, convite como hoje; `{"purpose": "invitation"}` igual; `{"purpose": "reactivation"}` com usuário inativo, 200 com `TemporaryPasswordIssued`; com usuário convidado, 409 `USER_INVALID_STATE`; `purpose` desconhecido ou campo a mais, 400 `VALIDATION_ERROR`; conferidos contra `TemporaryPasswordIssueInput` do contrato oficial
 - [ ] T016 [espera #205] Aceitar o corpo opcional em `auth/api/schemas/` (`extra="forbid"`) e na rota de `issueTemporaryPassword` em `auth/api/routes/auth.py` (depende de T014 e T015)
@@ -80,6 +80,8 @@ description: "Lista de tarefas da SPEC-016 — Edição e reativação de usuár
   - `forgotPassword`, `verifyPasswordCode` e `resetPassword` funcionam para o `active` sem senha definitiva; continuam recusados, em silêncio, para `invited` e `invitation_expired`;
   - `resetPassword` invalida a temporária vigente: depois dela, a temporária não entra
 - [ ] T020 [espera #205] Guardar a situação crua do Serviço de Usuários no usuário montado por `auth/application/directory_user_repository.py` e usá-la em `request_password_reset`, `verify_password_code` e `confirm_password_reset` de `auth/application/auth_service.py`, no lugar de `password_hash is None`; invalidar a temporária vigente em `confirm_password_reset` (research D5; depende de T019)
+
+- [ ] T055 [espera #205] Criar `services/auth-api/tests/integration/test_PostgresTemporaryPasswordReactivation.py`, o primeiro teste de integração do `auth-api`, no padrão de `users-tests/integration/test_PostgresTransfer.py` (roda só com `AUTH_TEST_POSTGRES_URL` apontando para um banco vazio e descartável, criado pelas migrações do Alembic): emissão `reactivation` apaga a senha definitiva e invalida a temporária anterior na mesma transação; falha no envio desfaz tudo; repetição com a mesma chave devolve a emissão original (cenário 1.4; depende de T014)
 
 ### Aplicativo (research D10)
 
@@ -162,7 +164,7 @@ description: "Lista de tarefas da SPEC-016 — Edição e reativação de usuár
   - convite para o e-mail de Fábio: aviso do USR 15.30; `reativador-completo` vê "Reativar usuário" depois da busca, e o toque abre o detalhe de Fábio; durante a busca, sem o botão; `reativador`, `leitor` e falha da busca, sem o botão (cenário 3.1);
   - detalhe de Fábio: `reativador` vê "Reativar usuário" no fim, e o toque abre `/users/<id>/reactivate`; `leitor` não vê; usuário ativo nunca tem o botão (cenário 3.2);
   - detalhe de qualquer usuário sem "Editar", com "Transferir" e "Inativar" como na SPEC-015 (cenário 3.3)
-- [ ] T044 [P] [US3] Testes de contrato em `users-tests/contract/test_reactivation_contract.py`: `PATCH` e `PUT` em `/users/{id}` não são aceitos (405 ou 404, sem alterar o usuário) (cenário 3.3; FR-012); e, como regressão, o convite para o e-mail de um inativo continua com 409 `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, sem criar convite (FR-009; SC-005), em `users-tests/contract/test_invitation_contract.py` se o caso ainda não existir
+- [ ] T044 [P] [US3] Testes de contrato em `users-tests/contract/test_reactivation_contract.py`: `PATCH` e `PUT` em `/users/{id}` não são aceitos: nenhuma resposta 2xx (a rota só tem `GET`) e o usuário não muda (cenário 3.3; FR-012); e, como regressão, o convite para o e-mail de um inativo continua com 409 `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, sem criar convite (FR-009; SC-005), em `users-tests/contract/test_invitation_contract.py` se o caso ainda não existir
 
 ### Implementação da história de usuário 3
 
@@ -180,7 +182,7 @@ description: "Lista de tarefas da SPEC-016 — Edição e reativação de usuár
 - [ ] T049 [P] Atualizar `apps/mobile/docs/api-contract.md` (`reactivateUser`, `getReactivationOptions`) e `apps/mobile/docs/mocks.md` (massa e casos da reativação no mock)
 - [ ] T050 Atualizar a [Especificação de UX/UI — Usuários](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md): na seção 5.3, o caminho "Reativar usuário"; na seção 16, a pendência da DOC-072 resolvida pelo ADR-056 e pela SPEC-016, com os frames conferidos em T034, T041 e T048 (depende delas)
 - [ ] T051 Passar `reactivateUser` e `issueTemporaryPassword` a `IMPLEMENTADO` nos dois contratos quando o código estiver na branch e conferido; `login`, `forgotPassword` e `resetPassword` continuam em `AJUSTE_APROVADO` por outras entregas (research D14). Rodar `npx --yes @redocly/cli@latest lint` nos dois arquivos (depende de T016, T020 e T030)
-- [ ] T052 Depois do merge do #205: trocar as menções "ADR-056 — Reativação de usuário (PR #205)" por links para `docs/02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md` nos contratos, na FEAT-USER-015, nas Regras de negócio de Estrutura Organizacional, no `plan.md` e no `research.md`
+- [ ] T052 Depois do merge do #205: trocar as menções "ADR-056 — Reativação de usuário (PR #205)" por links para `docs/02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md` nos contratos, na FEAT-USER-015, nas Regras de negócio de Estrutura Organizacional, no `plan.md` e no `research.md`. Se este for o último PR do grupo a receber merge, acrescentar o ADR-056 em `x-sura-adrs` e a linha de "Origem da alteração" nos dois contratos (research D14; C11)
 - [ ] T053 Rodar as verificações do [quickstart.md](quickstart.md) e o roteiro manual: o passo 2 mede o tempo da reativação a partir do detalhe (SC-001, até 2 minutos), e o passo 4 confere o e-mail recebido; o resultado vai na descrição do PR
 - [ ] T054 Preparar a descrição do PR: conferências com o Figma (T034, T041 e T048), decisões aceitas de antemão (plan.md), rascunho da DEC-A, pedidos à UX/UI, ajustes do `spec.md` e as falhas de linha de base de T001
 
@@ -199,7 +201,7 @@ description: "Lista de tarefas da SPEC-016 — Edição e reativação de usuár
 
 | Espera | Tarefas | Enquanto não chega |
 | --- | --- | --- |
-| Merge do #205 (ADR-056) | T003 a T020, T023 a T025, T029, T030, T035, T036, T039, T052 | As telas seguem com o mock (ADR-021). O PR #195 não recebe merge antes do #205 |
+| Merge do #205 (ADR-056) | T003 a T020, T023 a T025, T029, T030, T035, T036, T039, T052 e T055 | As telas seguem com o mock (ADR-021). O PR #195 não recebe merge antes do #205 |
 | DEC-A q1 | T033 | Texto de hoje no login |
 | DEC-A q2 | T040 | USR 16.13 para cargo sem perfil |
 | SPEC-015 (PR #196, base) | T022 [015: T026]; T032 [015: T012, T014, T037]; T038 [015: T011, T013, T015, T016]; T046 [015: T047, T048]; T047 [015: T039, T042] | O PR #195 não recebe merge antes do #196 (ADR-039, item 3) |
@@ -214,7 +216,7 @@ description: "Lista de tarefas da SPEC-016 — Edição e reativação de usuár
 
 ### Oportunidades de paralelismo
 
-- Fase 2: `users-api` (T003 a T012), `auth-api` (T013 a T020) e aplicativo (T021 e T022) em paralelo
+- Fase 2: `users-api` (T003 a T012), `auth-api` (T013 a T020 e T055) e aplicativo (T021 e T022) em paralelo
 - US1: o servidor (T023 a T025, T029 e T030) e o aplicativo (T026 a T028, T031 e T032) correm em paralelo, pelo contrato
 - US3 toca arquivos diferentes da US1 e da US2, menos `users-service.mock.js` (T022)
 
