@@ -180,7 +180,7 @@ Vão na descrição do PR, com a solução adotada:
 
 ### Ajustes do `spec.md` (PO)
 
-O `spec.md` não foi alterado neste planejamento. A lista vai na descrição do PR: retirar "Rascunho salvo" (cenário 2.1, FR-007, tabela de estados e premissa; DEC-099); incluir os USR 15.56 a 15.59 na tabela de telas e no SC-001 e retirar o aviso "Telas sem frame"; corrigir as duas frases que dizem que o contrato só muda no detalhe; atualizar a dependência da SPEC-013, que já tem merge; e aplicar as respostas das DEC-105 (q1 a q4).
+Aplicados no `spec.md` pelo Tech Lead em 2026-12-13 (`3e013fc1`), menos as respostas da DEC-105, que entram quando ela for decidida. A lista era: retirar "Rascunho salvo" (cenário 2.1, FR-007, tabela de estados e premissa; DEC-099); incluir os USR 15.56 a 15.59 na tabela de telas e no SC-001 e retirar o aviso "Telas sem frame"; corrigir as duas frases que dizem que o contrato só muda no detalhe; atualizar a dependência da SPEC-013, que já tem merge; e aplicar as respostas das DEC-105 (q1 a q4).
 
 ## Acompanhamento de complexidade
 
