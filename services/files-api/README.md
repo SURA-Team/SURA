@@ -202,6 +202,8 @@ No PowerShell, passe cada argumento entre aspas (`"-ip=localhost"`): sem elas, `
 FILES_POSTGRES_URL=postgresql://<usuario>:<senha>@localhost:5432/postgres python -m pytest services/files-api/tests/integration/test_PostgresIntegration.py
 ```
 
+Com a mesma variável rodam também, no PostgreSQL, os testes das pastas (SPEC-002): `test_visibility_parity.py` (o avaliador e o predicado SQL dão a mesma resposta), `test_FolderVisibilityIntegration.py` (raiz com a subpasta sem a pasta-mãe, página da busca contada depois do predicado, fonte fora do ar e a corrida entre a exclusão da pasta e um envio para ela) e `test_FolderGrantsIntegration.py` (a concessão e a retirada valem na consulta seguinte). Sem a variável, os três rodam só em SQLite, e a corrida é pulada, porque o SQLite ignora o `SELECT ... FOR UPDATE`.
+
 ### Rotina do fim e do vencimento
 
 O acesso individual e o de emergência deixam de valer sozinhos, pela data de fim na consulta. A rotina abaixo só grava na auditoria o fim de cada acesso de emergência e o vencimento de cada acesso individual que ainda não foram registrados, uma vez cada, e não muda acesso:

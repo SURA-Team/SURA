@@ -6,13 +6,17 @@ pagina. A paridade com o avaliador e conferida com os casos de
 
 A fonte que nao respondeu chega ao contexto como conjunto vazio ou `None`: o caminho que
 dependia dela so nao vale, e o resto da lista aparece (ADR-054, Consequencias).
+
+As subconsultas sao conjuntos nao correlacionados (`IN`), e nao `EXISTS` por linha: o
+PostgreSQL resolve cada uma uma vez por consulta, com hash. Com `EXISTS` dentro do `OR`,
+ele reavaliava a regra em cada arquivo, e a busca passava da meta do plano (T121).
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import CTE, Select, and_, exists, false, or_, select, true
+from sqlalchemy import CTE, Select, and_, false, or_, select, true
 from sqlalchemy.orm import aliased
 
 from files_api.application.ports.visibility import VisibilityScope
@@ -123,8 +127,10 @@ def _implicit_access(folder: Any, scope: VisibilityScope) -> Any:
 
 def _folder_grant_applies(folder: Any, scope: VisibilityScope) -> Any:
     grant = aliased(AccessGrantModel)
-    return exists(
-        select(grant.id).where(grant.folder_id == folder.id, _grant_applies(grant, scope))
+    return folder.id.in_(
+        select(grant.folder_id).where(
+            grant.folder_id.is_not(None), _grant_applies(grant, scope)
+        )
     )
 
 
@@ -138,23 +144,27 @@ def file_in_folder_visible(scope: VisibilityScope) -> Any:
     """A pessoa acessa o arquivo de pasta (`AccessEvaluator.file`), na pasta ativa."""
 
     folder = aliased(FolderModel)
+    own_folder = aliased(FolderModel)
     grant = aliased(AccessGrantModel)
-    own_grant_applies = exists(
-        select(grant.id).where(grant.file_id == FileModel.id, _grant_applies(grant, scope))
+    by_folder = FileModel.folder_id.in_(
+        select(folder.id).where(folder.deleted_at.is_(None), folder_visible(folder, scope))
     )
-    by_mode = or_(
-        and_(
-            FileModel.access_mode == FileAccessMode.FOLDER.value,
-            _folder_grant_applies(folder, scope),
+    by_own_grants = and_(
+        FileModel.folder_id.in_(select(own_folder.id).where(own_folder.deleted_at.is_(None))),
+        or_(
+            FileModel.folder_id.in_(
+                select(own_folder.id).where(_implicit_access(own_folder, scope))
+            ),
+            FileModel.id.in_(
+                select(grant.file_id).where(
+                    grant.file_id.is_not(None), _grant_applies(grant, scope)
+                )
+            ),
         ),
-        and_(FileModel.access_mode == FileAccessMode.OWN.value, own_grant_applies),
     )
-    return exists(
-        select(folder.id).where(
-            folder.id == FileModel.folder_id,
-            folder.deleted_at.is_(None),
-            or_(_implicit_access(folder, scope), by_mode),
-        )
+    return or_(
+        and_(FileModel.access_mode == FileAccessMode.FOLDER.value, by_folder),
+        and_(FileModel.access_mode == FileAccessMode.OWN.value, by_own_grants),
     )
 
 

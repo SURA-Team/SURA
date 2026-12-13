@@ -28,6 +28,8 @@ from files_api.application.file_search_service import FileSearchService
 from files_api.application.folder_access import FolderAccess
 from files_api.application.folder_grant_options_service import FolderGrantOptionsService
 from files_api.application.folder_service import FolderService
+from files_api.application.ports.file_repository import FileRepository
+from files_api.application.ports.folder_repository import FolderRepository
 from files_api.application.ports.organization_directory import (
     DirectoryProperty,
     DirectorySector,
@@ -94,9 +96,13 @@ class FolderHarness:
     users: FakeUsers = field(default_factory=FakeUsers)
     organization: FakeOrganization = field(default_factory=FakeOrganization)
     audit: InMemoryAccessAuditLog = field(default_factory=InMemoryAccessAuditLog)
-    folders: InMemoryFolderRepository = field(default_factory=InMemoryFolderRepository)
+    folders: FolderRepository = field(default_factory=InMemoryFolderRepository)
+    # Com o repositorio SQL de pastas, o de arquivos vem junto (testes de integracao).
+    files: FileRepository | None = None
 
     def __post_init__(self) -> None:
+        if self.files is None:
+            self.files = self.folders.files
         self.organization.properties = {
             HQ: PropertyInfo(HQ, "Sede", PropertyType.HEADQUARTERS),
             HOTEL: PropertyInfo(HOTEL, "Hotel Centro", PropertyType.HOTEL),
@@ -133,12 +139,12 @@ class FolderHarness:
         self.access = FolderAccess(self.folders, contexts, self.audit, clock=lambda: self.now)
         self.folder_service = FolderService(self.access, self.organization)
         self.grants = AccessGrantService(
-            self.access, self.folders.files, self.users, self.organization
+            self.access, self.files, self.users, self.organization
         )
         self.options = FolderGrantOptionsService(self.access, self.users, self.organization)
         self.emergency = EmergencyAccessService(self.access, self.users)
-        self.query = FileQueryService(self.folders.files, self.access)
-        self.search = FileSearchService(self.folders.files, self.access)
+        self.query = FileQueryService(self.files, self.access)
+        self.search = FileSearchService(self.files, self.access)
 
     def advance(self, delta: timedelta) -> None:
         self.now += delta
@@ -162,7 +168,7 @@ class FolderHarness:
             now=self.now,
         )
         record = replace(record, status=status, folder_id=folder_id)
-        self.folders.files.save(record)
+        self.files.save(record)
         return record
 
     def audit_actions(self) -> list[str]:
