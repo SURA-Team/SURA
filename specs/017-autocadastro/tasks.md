@@ -98,7 +98,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 - [X] T022 [P] [US2] ⏳ ADR-057 — Testes unitários da janela do limite ([data-model.md](data-model.md), `users.cpf_refusals_count` e `users.cpf_refusals_window_started_at`): 5ª recusa ainda é 409, 6ª chamada é bloqueada, `Retry-After` arredondado para cima, janela vencida abre outra, em `services/users-api/tests/unit/test_CpfRefusalWindow.py`
 - [X] T023 [P] [US2] ⏳ ADR-057 — Testes unitários do caso de uso: ordem corpo → situação → limite → CPF → foto; bloqueado não consulta o CPF nem chama `linkFile`; falha do contador vira `SERVICE_UNAVAILABLE`; auditoria `UserRegistrationCpfRefused` e `UserRegistrationAttemptsExceeded` sem CPF nos metadados, em `services/users-api/tests/unit/test_SelfRegistrationAttemptsLimit.py`
 - [X] T024 [P] [US2] ⏳ ADR-057 — Teste de contrato: 6ª chamada responde 429 `USER_CPF_ATTEMPTS_EXCEEDED` com `Retry-After` inteiro positivo, mesmo com CPF livre; 409 e 429 conferidos contra o `usuarios.openapi.yaml`, em `services/users-api/tests/contract/test_registration_attempts_limit_contract.py`
-- [ ] T025 [P] [US2] ⏳ ADR-057 — Teste de integração no Postgres: a recusa é gravada mesmo com o autocadastro recusado (transação própria), a corrida de `IntegrityError` conta, e a janela é lida com o `FOR UPDATE` do usuário, em `services/users-api/tests/integration/test_PostgresCpfRefusals.py`
+- [X] T025 [P] [US2] ⏳ ADR-057 — Teste de integração no Postgres: a recusa é gravada mesmo com o autocadastro recusado (transação própria), a corrida de `IntegrityError` conta, e a janela é lida com o `FOR UPDATE` do usuário, em `services/users-api/tests/integration/test_PostgresCpfRefusals.py`
 
 ### Implementação da história de usuário 2
 
