@@ -391,6 +391,8 @@ services:
     environment:
       SURA_ENV: ${SURA_ENV:-development}
       USERS_API_BASE_URL: http://users-api:8020/api/v1
+      # Fora de local e test, o org-api não inicia sem o segredo (ADR-031, TASK-USER-034).
+      SERVICE_CLIENT_SECRET: ${ORG_SERVICE_CLIENT_SECRET:-}
     depends_on:
       users-api:
         condition: service_healthy
@@ -410,6 +412,9 @@ services:
       USERS_API_BASE_URL: ${ORG_USERS_API_BASE_URL:-http://users-api:8020/api/v1}
       # Serviço de Arquivos real (TASK-INFRA-016), já sob /api/v1.
       FILES_API_BASE_URL: http://files-api:8030/api/v1
+      # Segredo do org-api para pedir o token de serviço à auth-api (ADR-031,
+      # TASK-USER-034). Com SURA_ENV=development, o org-api não inicia sem ele.
+      SERVICE_CLIENT_SECRET: ${ORG_SERVICE_CLIENT_SECRET:-}
     # A auth-api e o users-api são consultados a cada requisição: um deles fora do ar não
     # impede o org-api de subir (as operações respondem 503 até ele voltar).
     depends_on:
