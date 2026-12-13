@@ -207,3 +207,76 @@ def test_EmLocalOVinculoSegueComOTokenDoUsuario(monkeypatch: pytest.MonkeyPatch)
 
     assert requests[0].headers["Authorization"] == "Bearer token-usuario"
     assert USER_TOKEN_HEADER not in requests[0].headers
+
+
+# Fase 3: as rotas internas do Servico de Usuarios.
+USERS_CLIENTS = {
+    "contagem": "get_users_api_client",
+    "responsaveis": "get_property_manager_client",
+    "lotacao_oficial": "get_official_link_client",
+    "consulta": "get_user_lookup_client",
+}
+
+
+def _users_client(name: str, requests: list[httpx.Request]):
+    for getter in dir(dependencies):
+        if getter.startswith("get_") and getter.endswith("circuit_breaker"):
+            getattr(dependencies, getter).cache_clear()
+    factory = getattr(dependencies, USERS_CLIENTS[name])
+    factory.cache_clear()
+    client = factory()
+    # 503: so interessa a requisicao; a falha e a que cada cliente ja trata.
+    client._client = httpx.Client(  # type: ignore[attr-defined]
+        base_url="http://users-api/api/v1/", transport=_capture(requests, httpx.Response(503))
+    )
+    return client
+
+
+def _call(name: str, client) -> None:
+    calls = {
+        "contagem": lambda: client.count_sector_links(["s-1"], ["p-1"], "token-usuario", "c-1"),
+        "responsaveis": lambda: client.search("ana", 10, "c-1"),
+        "lotacao_oficial": lambda: client.official_link("user-1", "c-1"),
+        "consulta": lambda: client.lookup(["user-1"], "c-1"),
+    }
+    with pytest.raises(Exception):  # noqa: B017 - a indisponibilidade de cada cliente
+        calls[name]()
+
+
+@pytest.fixture
+def clear_users_clients():
+    yield
+    for factory in USERS_CLIENTS.values():
+        getattr(dependencies, factory).cache_clear()
+    dependencies.get_service_token_provider.cache_clear()
+
+
+@pytest.mark.parametrize("name", list(USERS_CLIENTS))
+def test_ChamadasAoServicoDeUsuariosLevamOTokenDeServico(
+    name: str, with_provider: FakeProvider, clear_users_clients: None
+) -> None:
+    requests: list[httpx.Request] = []
+
+    _call(name, _users_client(name, requests))
+
+    assert requests
+    assert {request.headers["Authorization"] for request in requests} == {"Bearer token-usuarios"}
+    assert set(with_provider.audiences) == {"usuarios"}
+    user_headers = {request.headers.get(USER_TOKEN_HEADER) for request in requests}
+    # So a contagem e feita em nome do usuario; as demais consultas nao levam o token dele.
+    assert user_headers == ({"Bearer token-usuario"} if name == "contagem" else {None})
+
+
+@pytest.mark.parametrize("name", list(USERS_CLIENTS))
+def test_EmLocalAsChamadasAoServicoDeUsuariosSeguemComoAntes(
+    name: str, monkeypatch: pytest.MonkeyPatch, clear_users_clients: None
+) -> None:
+    monkeypatch.setattr(dependencies, "build_service_token_provider", lambda settings: None)
+    dependencies.get_service_token_provider.cache_clear()
+    requests: list[httpx.Request] = []
+
+    _call(name, _users_client(name, requests))
+
+    authorization = {request.headers.get("Authorization") for request in requests}
+    assert authorization == ({"Bearer token-usuario"} if name == "contagem" else {None})
+    assert all(USER_TOKEN_HEADER not in request.headers for request in requests)

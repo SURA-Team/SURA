@@ -84,6 +84,7 @@ from org_api.infrastructure.clients import (
 from org_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
 from org_api.infrastructure.clients.service_token import (
     FILES_AUDIENCE,
+    USERS_AUDIENCE,
     build_service_token_provider,
     service_token_for,
 )
@@ -324,6 +325,7 @@ def get_users_api_client() -> UsersApiLinkCountClient:
         ),
         circuit_breaker=get_users_api_circuit_breaker(),
         max_retries=settings.users_api_max_retries,
+        service_token=service_token_for(get_service_token_provider(), USERS_AUDIENCE),
         failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
         cache_ttl_seconds=settings.users_api_link_count_cache_ttl_seconds,
     )
@@ -340,6 +342,7 @@ def get_property_manager_client() -> UsersApiPropertyManagerClient:
         ),
         circuit_breaker=get_users_api_circuit_breaker(),
         max_retries=settings.users_api_max_retries,
+        service_token=service_token_for(get_service_token_provider(), USERS_AUDIENCE),
         failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
     )
 
@@ -522,6 +525,7 @@ def get_official_link_client() -> UsersApiOfficialLinkClient:
         ),
         circuit_breaker=get_users_api_circuit_breaker(),
         max_retries=settings.users_api_max_retries,
+        service_token=service_token_for(get_service_token_provider(), USERS_AUDIENCE),
         failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
     )
 
@@ -558,6 +562,7 @@ def get_user_lookup_client() -> UsersApiUserLookupClient:
         ),
         circuit_breaker=get_users_api_circuit_breaker(),
         max_retries=settings.users_api_max_retries,
+        service_token=service_token_for(get_service_token_provider(), USERS_AUDIENCE),
         failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
     )
 
