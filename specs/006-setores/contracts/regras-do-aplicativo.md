@@ -60,7 +60,7 @@ Regras de apresentação e de montagem de requisições das telas de setor, com 
 | "Descartar minhas alterações" fica com a versão atual | Formulário passa aos valores atuais |
 | "Revisar sobre a versão atual" mantém as mudanças do colaborador sobre a atual, destaca os campos em conflito e salva com o `ETag` novo | Os dois mudaram o nome |
 
-## 6. Cadastro (D12)
+## 6. Cadastro (D12 e D13)
 
 | Regra | Caso de teste |
 | --- | --- |
@@ -68,6 +68,7 @@ Regras de apresentação e de montagem de requisições das telas de setor, com 
 | O cadastro de cargo não mostra o texto de progresso nem a barra fixa | Tela de cadastro de cargo sem mudança |
 | A confirmação tem **Vincular a propriedades** (`/links/properties`), **Ver setor** (`/sectors/{id}`) e **Cadastrar outro setor** (formulário vazio, na etapa 1) | Tocar em cada uma |
 | A requisição de cadastro tem só `name` e `type` | Conferir o corpo |
+| **Cancelar** sai sem pop-up e sem guardar rascunho, com ou sem campos preenchidos (FR-008; DEC-099 q2) | Preencher, cancelar e reabrir: formulário vazio |
 
 ## 7. Exportação (D2 e D10)
 

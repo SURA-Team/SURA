@@ -14,7 +14,7 @@ A abordagem técnica (detalhada na [pesquisa](research.md)):
 
 - no `org-api`, `status=all` em `listSectors` e `exportSectorsReport`, com um `StatusFilter` separado de `SectorStatus` (D1); o filtro `presence`, o relatório, a auditoria da exportação e as contagens nulas já estão prontos, e entram só os testes que provam que o CSV traz as mesmas linhas da lista (D2 e D3);
 - no aplicativo, a mudança é sobre telas que já existem: "Mostrar mais", total e ordenação (D6), painel de filtros com "Tipo de propriedade", tipos do servidor e "Todas" (D7), painel e cards com o Serviço de Usuários fora do ar (D8), barra fixa (D9), exportação com nova tentativa (D10), sem conexão (D11), cadastro com tempo estimado e três ações na conclusão (D12), detalhe com o bloco de ações e os cargos (D14), inativação com a contagem de cargos, o bloqueio por tipo e **Ver colaboradores** (D15) e edição com "Antes de confirmar" na troca de nome e "Ver alterações" com valores (D16);
-- a inativação no backend é da SPEC-010 (D4), o histórico da troca de nome é da SPEC-012 (D5), e o rascunho é da SPEC-014 (D13).
+- a inativação no backend é da SPEC-010 (D4), o histórico da troca de nome é da SPEC-012 (D5), e o rascunho do cadastro está fora desta spec ([DEC-099](https://suricatotask.lovable.app/decisoes) q1; D13).
 
 Não há tabela, coluna, migração, serviço, rota, campo nem dependência nova.
 
@@ -24,7 +24,7 @@ Não há tabela, coluna, migração, serviço, rota, campo nem dependência nova
 
 **Dependências principais**: FastAPI, Pydantic v2 e SQLAlchemy, já usados no `org-api`; Expo Router e os componentes de `apps/mobile/src/components/ui/` (`AppModal`, `FilterPanel`, `FilterChips`, `SearchFilterBar`, `ReviewStepForm`, `Stepper`, `StateCard`, `SegmentedControl`, `ProgressBar`, `InlineNotice`); Jest com `jest-expo`. Nenhuma dependência nova.
 
-**Armazenamento**: PostgreSQL do `org-api` (ADR-001), sem mudança de estrutura ([modelo de dados](data-model.md)). O rascunho do cadastro fica no aparelho, pelo mecanismo da SPEC-014.
+**Armazenamento**: PostgreSQL do `org-api` (ADR-001), sem mudança de estrutura ([modelo de dados](data-model.md)). Nada do cadastro é guardado no aparelho (DEC-099; D13).
 
 **Testes**: pytest em `tests/unit`, `tests/contract` e `tests/integration` do `org-api`, com o dublê do Serviço de Usuários que os testes de setores já usam; Jest no aplicativo, nos modos de mock e API, com os casos de [contracts/regras-do-aplicativo.md](contracts/regras-do-aplicativo.md).
 
@@ -47,7 +47,7 @@ Não há tabela, coluna, migração, serviço, rota, campo nem dependência nova
 | I. Spec primeiro | Passa | `spec.md` esclarecido em 2026-11-27, sem `[NEEDS CLARIFICATION]`; spec, plano e contrato nesta branch, antes do código. Os ajustes da spec dos itens 1, 2 e 11 de "Pendências" entram antes do `/speckit-implement`, como apontou o `/speckit-analyze` |
 | II. Contrato primeiro e compatível | Passa | Nenhuma rota, campo ou resposta muda. O contrato perde duas pendências que a spec resolveu (abaixo). `status=all` já está no contrato (DEC-012); o código passa a segui-lo. `camelCase`, `/api/v1`, ADR-011 e ADR-019 sem mudança. O aplicativo usa os mocks enquanto a SPEC-010 não entrega a inativação (ADR-021) |
 | III. Serviços donos dos próprios dados | Passa | Só o banco do `org-api`. As contagens de colaboradores continuam vindo do Serviço de Usuários por API, como hoje |
-| IV. Segurança, autorização e LGPD | Passa | Sem mudança de permissão, token ou escopo: `structures.sectors.read`, `.create` e `.update`, sem escopo. A exportação usa a leitura (RN-ORG-182, ADR-018, FR-018) e continua auditada. O rascunho do setor não tem dado pessoal (nome e tipo) e segue a SPEC-014 |
+| IV. Segurança, autorização e LGPD | Passa | Sem mudança de permissão, token ou escopo: `structures.sectors.read`, `.create` e `.update`, sem escopo. A exportação usa a leitura (RN-ORG-182, ADR-018, FR-018) e continua auditada. O cadastro não guarda rascunho no aparelho (DEC-099) |
 | V. Auditoria, histórico e observabilidade | Passa, com dependência | A exportação continua gerando `SectorsReportExported` (ADR-008 e ADR-018), agora com `status: "all"` quando enviado. O histórico funcional da troca de nome (ADR-029) é da SPEC-012 (D5). Logs JSON com correlação, como hoje |
 | VI. Testes em camadas | Passa | Unitários (tradução de `StatusFilter`), contrato (`status=all`, CSV igual à lista, coluna vazia), integração (`presence` e `status=all` no PostgreSQL), Jest no aplicativo com as tabelas de [contracts/regras-do-aplicativo.md](contracts/regras-do-aplicativo.md); verificação manual dos estados visuais no [guia de validação](quickstart.md) |
 | VII. Telas e estados | Passa, com pedidos à UX/UI | Frames e estados na spec. Faltam frames e textos (veja "Pendências"); o código usa textos provisórios marcados com `PENDENTE`, e o resto da implementação segue |
@@ -140,7 +140,7 @@ apps/mobile/src/
 └── app/
     ├── sectors/
     │   ├── index.jsx                           # Mostrar mais, ordenação, filtros, barra fixa, offline, exportação (D6 a D11)
-    │   ├── new.jsx                             # progresso, barra fixa, três ações, rascunho (D12 e D13)
+    │   ├── new.jsx                             # progresso, barra fixa, três ações, Cancelar sem pop-up (D12 e D13)
     │   └── [id]/
     │       ├── index.jsx                       # ações, inativação, bloqueio, 503, 412, offline (D11, D14 e D15)
     │       └── edit.jsx                        # "Antes de confirmar", "Ver alterações", offline (D11 e D16)
@@ -161,14 +161,14 @@ Tudo nesta branch e neste PR (ADR-039, item 3):
    3. cadastro (D12);
    4. detalhe e inativação, com o parâmetro `sectorId` da lista de usuários (D14 e D15);
    5. edição (D16).
-4. Rascunho do cadastro (D13), depois do merge da SPEC-014.
+4. "Cancelar" do cadastro sem pop-up e sem rascunho (D13; DEC-099 q2), sem esperar outra spec.
 5. `x-sura-status` do contrato e verificação manual do [guia de validação](quickstart.md), com o resultado na descrição do PR.
 
 ## Dependências
 
 - **SPEC-010 (PR #146)**: inativação no `org-api` (503, convites, retirada dos cargos, `details.effects`). Até o merge, os cenários 4 a 7 da história 3 são verificados no modo de mock; no modo API, depois (D4). A notificação a quem convidou depende também da SPEC-028 e da operação de cancelamento em lote do contrato de Usuários (TASK-DOC-086).
 - **SPEC-012 (PR #148)**: histórico funcional da troca de nome (FR-014, cenário 3 da história 4) e quem alterou e quando em "Ver alterações" (D5 e D16).
-- **SPEC-014 (PR #149)**: mecanismo de rascunho (FR-008, cenários 1 e 5 da história 2) (D13).
+- **SPEC-014 (PR #194)**: não é dependência. O rascunho do cadastro só volta depois do merge dela, com o parecer do Jurídico, fora desta spec (DEC-099 q1; D13).
 - **SPEC-011 (PR #147)**: quantidade de colaboradores por cargo no detalhe, se a PO a aprovar (D14).
 - **UX/UI**: os frames e textos em "Pendências" não bloqueiam a implementação, mas o PR só passa a pronto para revisão com eles definidos ou com o texto provisório aceito pela UX/UI.
 
@@ -189,7 +189,7 @@ A numeração é a mesma do pedido enviado à PO e UX/UI (uma pessoa só) e é a
 6. Apresentação do painel e do card com o Serviço de Usuários fora do ar; recomendado: barras vazias sem número e indicador escondido (D8).
 7. Texto do estado sem conexão, que as Mensagens de Estrutura Organizacional não têm (D11).
 8. Tela de "Ver alterações" e textos das duas escolhas; recomendado, como na SPEC-005: "Descartar minhas alterações" e "Revisar sobre a versão atual" (D16).
-9. Frames que faltam, listados na seção 11 da Especificação de UX/UI e na spec: estados do "Mostrar mais", "Continuar de onde parou?" e opções do filtro "Tipo de propriedade".
+9. Frames que faltam, listados na seção 11 da Especificação de UX/UI e na spec: estados do "Mostrar mais" e opções do filtro "Tipo de propriedade".
 10. Ajustes em frames e no acervo: tirar "Responsáveis por hotel" do SET 03 e o seletor "Seção da edição" do SET 04.1; e o texto do bloqueio na seção 6.5 da Especificação de UX/UI ("21 colaboradores e 5 cargos ativos", "Ver vínculos"), desatualizado em relação à seção 5.2 das Mensagens, que esta spec segue (TASK-UX-022).
 
 **Ajustes da spec apontados pelo `/speckit-analyze` (PO)**

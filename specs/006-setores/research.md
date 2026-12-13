@@ -121,13 +121,13 @@ As regras e os casos de teste estão em [contracts/regras-do-aplicativo.md](cont
 
 **Alternativa descartada**: copiar o texto de progresso localmente, como fez o `PropertyForm` (repetiria o padrão em cada cadastro).
 
-### D13. Rascunho: dependência da SPEC-014
+### D13. Cadastro sem rascunho, e "Cancelar" sem pop-up
 
-**Decisão**: o aplicativo não tem mecanismo de rascunho (nenhum armazenamento além do token e do identificador do aparelho). O mecanismo é da [SPEC-014 — Rascunho de formulários](https://github.com/SURA-Team/SURA/pull/149), que já prevê um rascunho por tipo de cadastro, inclusive o de setor, e deixa a ligação a cada formulário para a spec de cada tela. Esta spec faz a ligação do cadastro de setor ("Rascunho salvo", "Continuar de onde parou?" e o rascunho mantido em "Cancelar"), depois do merge da SPEC-014.
+**Decisão** (PO e UX/UI, [DEC-099](https://suricatotask.lovable.app/decisoes) q1 e q2, 2026-12-10): o rascunho do cadastro ("Rascunho salvo" e "Continuar de onde parou?") está fora desta spec. Ele só volta depois do merge da [SPEC-014 — Rascunho dos formulários](https://github.com/SURA-Team/SURA/pull/194), com o parecer do Jurídico. Até lá, **Cancelar** no cadastro sai sem pop-up de descarte e sem guardar nada no aparelho (FR-008), mesmo com campos preenchidos.
 
-Por isso, o FR-008 (parte do rascunho), o "Rascunho salvo" do cenário 1 e o cenário 5 da história 2 dependem da SPEC-014. Se o resto da spec estiver pronto e a SPEC-014 não tiver recebido merge, vale a regra 9 da seção Spec-Driven Development do `AGENTS.md`: travado há mais de 3 dias úteis, o cenário sai e vira spec de continuação, com a aprovação de quem responde pelo papel de PO.
+O código do cadastro ainda abre "Descartar alterações?" quando há campos preenchidos; a T032 corrige. A edição de setor não muda: **Cancelar** com alterações continua com "Descartar alterações?" (seção 4.2 da Especificação de UX/UI).
 
-**Alternativa descartada**: criar aqui um rascunho só para setor (duplicaria a SPEC-014 e anteciparia a avaliação do Jurídico pendente na seção 4.5 da Especificação de UX/UI).
+**Alternativas descartadas**: ligar o cadastro à SPEC-014 nesta spec, como este plano previa antes da DEC-099 (prenderia a entrega ao merge dela e ao parecer); criar aqui um rascunho só para setor (duplicaria a SPEC-014 e anteciparia a avaliação do Jurídico pendente na seção 4.5 da Especificação de UX/UI).
 
 ### D14. Detalhe
 
