@@ -76,7 +76,7 @@ Depois do 412, a tela guarda três versões de `name` e `type`: a aberta (lida a
 
 ### 2.7 Rascunho do cadastro
 
-Definido pela SPEC-014 (um rascunho de setor no aparelho, com `name` e `type`). Esta spec só liga o cadastro ao mecanismo (D13).
+Fora desta spec (DEC-099 q1; D13): o cadastro não guarda nada no aparelho.
 
 ### 2.8 Mock
 

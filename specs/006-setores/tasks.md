@@ -98,7 +98,7 @@
 
 ## Fase 4: História de usuário 2 - Cadastrar um setor (Prioridade: P1)
 
-**Objetivo**: o cadastro segue SET 02.1 a 02.8: duas etapas com o tempo estimado, barra fixa, as três ações da conclusão e, depois da SPEC-014, o rascunho (D12 e D13)
+**Objetivo**: o cadastro segue SET 02.1 a 02.8: duas etapas com o tempo estimado, barra fixa, as três ações da conclusão e **Cancelar** sem pop-up e sem rascunho (D12 e D13)
 
 **Teste independente**: no modo de mock, cadastrar um setor com nome inédito, ver a conclusão com as três ações e tentar um nome repetido
 
@@ -114,12 +114,12 @@
 - [X] T030 [P] [US2] Trocar `sectorCreatedDialog` pela conclusão de SET 02.8, com **Vincular a propriedades**, **Ver setor** e **Cadastrar outro setor** pelo `tertiaryAction` do `AppModal`, no padrão de apps/mobile/src/features/properties/property-dialogs.js, em apps/mobile/src/features/sectors/sector-dialogs.js (D12)
 - [X] T031 [US2] Em apps/mobile/src/app/sectors/new.jsx, passar "Etapa X de 2 · cerca de 2 min" e a barra fixa ao `ReviewStepForm`, ligar as três ações (com a chave do formulário renovada em **Cadastrar outro setor**, como em apps/mobile/src/app/properties/new.jsx) e tratar `NETWORK_ERROR` no envio com o aviso de sem conexão — **texto provisório (UX/UI, item 7)** (D11 e D12; depende de T029 e T030)
 
-### Por último na história 2 (depende de outra spec)
+### Por último na história 2
 
-- [ ] T032 [US2] **Depende da SPEC-014.** Ligar o cadastro de setor ao mecanismo de rascunho da SPEC-014 em apps/mobile/src/app/sectors/new.jsx: "Rascunho salvo" ao sair de um campo preenchido, "Continuar de onde parou?" ao reabrir e rascunho mantido em "Cancelar"; acrescentar em apps/mobile/src/features/sectors/__tests__/sector-screens.test.js os testes do selo (cenário 1) e da volta ao cadastro com o que foi preenchido (cenário 5) (D13; data-model.md, 2.7 Rascunho do cadastro). Se o resto da spec estiver pronto e a SPEC-014 não tiver recebido merge há mais de 3 dias úteis, os cenários 1 (parte do rascunho) e 5 saem para uma spec de continuação, com a aprovação de quem responde pelo papel de PO
+- [ ] T032 [US2] Fazer **Cancelar** sair do cadastro sem pop-up de descarte e sem guardar rascunho, com ou sem campos preenchidos, em apps/mobile/src/app/sectors/new.jsx, tirando o `discardChangesDialog` e o que só servia a ele; acrescentar em apps/mobile/src/features/sectors/__tests__/sector-screens.test.js o teste de **Cancelar** com o nome preenchido, que volta sem abrir pop-up. A edição continua com "Descartar alterações?" (FR-008; DEC-099 q2; D13; contracts/regras-do-aplicativo.md, seção 6). Não depende da SPEC-014: o rascunho está fora desta spec (DEC-099 q1)
 - [ ] T067 [US2] Conferir as telas da história de usuário 2 com os frames do spec.md (SET 02.1, SET 02.3, SET 02.5, SET 02.6, SET 02.8, SET 02.7, SET 07.1) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
-**Ponto de verificação**: a história 2 funciona sozinha, menos o rascunho; T026 a T028 verdes
+**Ponto de verificação**: a história 2 funciona sozinha; T026 a T028 e T032 verdes
 
 ---
 
@@ -215,8 +215,8 @@
 - [ ] T061 Passar `listSectors` e `exportSectorsReport` a `IMPLEMENTADO` em docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml, com a linha do controle do documento atualizada; `inactivateSector` continua `AJUSTE_APROVADO` até a SPEC-010 (plano, "Contratos e decisões do acervo")
 - [ ] T062 [P] Conferir que cada texto provisório tem o comentário `PENDENTE` com o item do pedido à UX/UI e listá-los na descrição do PR, com a situação de cada resposta (itens 3 a 8 de "Pendências" do plano)
 - [ ] T063 Rodar `python -m ruff check services/org-api/src services/org-api/tests` e `python -m pytest services/org-api` na raiz e `npm test`, `npm run lint` e `npx tsc --noEmit` em `apps/mobile/`, e corrigir o que falhar
-- [ ] T064 Fazer a conferência manual do [guia de validação](quickstart.md) nos modos de mock e API, registrando na descrição do PR cada estado da tabela de frames da spec como visto ou não visto (SC-003) e os cenários que esperam a SPEC-010, a SPEC-012 ou a SPEC-014
-- [ ] T065 Depois do merge de cada dependência (SPEC-010, SPEC-012 e SPEC-014) na `dev`, fazer o merge da `dev` nesta branch, concluir T032, T037 e T049 e repetir T063
+- [ ] T064 Fazer a conferência manual do [guia de validação](quickstart.md) nos modos de mock e API, registrando na descrição do PR cada estado da tabela de frames da spec como visto ou não visto (SC-003) e os cenários que esperam a SPEC-010 ou a SPEC-012
+- [ ] T065 Depois do merge de cada dependência (SPEC-010 e SPEC-012) na `dev`, fazer o merge da `dev` nesta branch, concluir T037 e T049 e repetir T063
 
 ---
 
@@ -232,7 +232,7 @@
 ### Dependências entre histórias de usuário
 
 - **US1 (P1)**: depende da Base
-- **US2 (P1)**: independente; T032 depende da SPEC-014
+- **US2 (P1)**: independente
 - **US3 (P2)**: independente; T046 usa a comparação de T053 (US4); T037 depende da SPEC-010
 - **US4 (P2)**: independente; T049 depende da SPEC-012
 - **US5 (P2)**: depende da Base; as tarefas da tela (T059 e T060) mexem em apps/mobile/src/app/sectors/index.jsx, como a US1, e por isso vêm depois de T020 a T023
@@ -241,7 +241,6 @@
 
 | Tarefa | Espera |
 | --- | --- |
-| T032 | Merge da SPEC-014 |
 | T037 | Merge da SPEC-010 (e, para a notificação, SPEC-028 e TASK-DOC-086) |
 | T049 | Merge da SPEC-012 |
 | T023, T025, T031, T040, T042, T045, T046, T052, T054 e T059 | Resposta da UX/UI para trocar o texto provisório; não bloqueiam a implementação, mas o PR só passa a pronto para revisão com elas |
@@ -293,7 +292,7 @@ Tarefa: "T006 Criar o enum StatusFilter em services/org-api/src/org_api/domain/s
 4. US4 → edição
 5. US5 → relatório
 6. Itens "Por último" de cada história, à medida que a UX/UI responde
-7. Tarefas que dependem de outras specs (T032, T037 e T049), depois dos merges
+7. Tarefas que dependem de outras specs (T037 e T049), depois dos merges
 
 Tudo no mesmo PR (ADR-039, item 3); o PR passa a pronto para revisão quando a implementação termina e os textos provisórios foram validados pela UX/UI.
 

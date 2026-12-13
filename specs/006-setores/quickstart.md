@@ -64,7 +64,7 @@ Em modo mock e em modo API, com um usuário Administrador e outro só com `struc
 - SET 02.1 e 02.3 com "Etapa X de 2 · cerca de 2 min" e barra fixa; sem etapa de cargos.
 - SET 02.5 (nome ou tipo ausente), 02.6 (enviando), 02.7 ("recepção" com um setor "Recepção" já cadastrado) e 02.8 (as três ações, cada uma no destino certo).
 - SET 07.1 com um usuário sem `structures.sectors.create`.
-- Rascunho ("Rascunho salvo", "Continuar de onde parou?"): **depende da SPEC-014** (D13).
+- **Cancelar** com nome e tipo preenchidos: sai sem pop-up, e o cadastro reabre vazio, sem "Rascunho salvo" nem "Continuar de onde parou?" (FR-008; DEC-099; D13).
 
 ### Detalhe e inativação (história 3)
 
