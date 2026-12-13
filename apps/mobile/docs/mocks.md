@@ -550,6 +550,7 @@ No autocadastro:
 | Vários campos inválidos | Corpo com mais de um campo fora da regra | 400 `VALIDATION_ERROR` com `details.fields`, todos os recusados na ordem do corpo, como o servidor (SPEC-017) |
 | Foto recusada | Arquivo cujo nome contém "recusad" | A verificação devolve `rejected`; concluir o cadastro citando essa foto responde 400 só em `photoFileId`, depois das demais verificações, e a etapa Perfil mostra a foto recusada (USR 17.16) |
 | Foto recusada depois do cadastro | Arquivo cujo nome contém "recusa-depois" | O cadastro é concluído; depois, o perfil traz `photoStatus: rejected` e o app abre o aviso "Sua foto foi recusada" (USR 17.21) |
+| Tipo de foto não aceito | Imagem que não seja JPEG, PNG, WebP ou HEIC | O app recusa na escolha, no estado do USR 17.14; o envio também responde 400 em `contentType`, como a API |
 | Foto ainda em verificação | Arquivo cujo nome contém "em-verificacao" | O cadastro é concluído, e o perfil traz `photoStatus: verifying` |
 | Falha ao enviar a foto | Arquivo cujo nome contém "falha-envio" | O primeiro envio de cada nome responde 503; a repetição é aceita (USR 17.19 e 17.24) |
 

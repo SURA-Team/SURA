@@ -658,7 +658,7 @@ paths:
       tags: [Perfil próprio]
       summary: Consultar o próprio perfil
       operationId: getMyProfile
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       description: |
         Devolve todos os dados do próprio usuário, inclusive CPF, endereço, documentos,
@@ -688,7 +688,7 @@ paths:
       tags: [Perfil próprio]
       summary: Editar o próprio perfil
       operationId: updateMyProfile
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       x-sura-pendencia: >-
         Definir a lista de dados opcionais além da data de nascimento, e a lista, os tipos e
@@ -750,7 +750,7 @@ paths:
       tags: [Perfil próprio]
       summary: Concluir o autocadastro
       operationId: completeMyRegistration
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       description: |
         Conclui o autocadastro do primeiro acesso, conforme a FEAT-USER-013. Exige a

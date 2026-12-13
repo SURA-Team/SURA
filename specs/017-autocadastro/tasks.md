@@ -225,8 +225,8 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 
 - [X] T074 [P] Teste do FR-009 e do SC-005: nenhuma mensagem de erro do autocadastro mostra código técnico nem nome de permissão (varrer os textos de `MESSAGES` e os retornos de `getRegistrationErrorFeedback`) em `apps/mobile/src/features/first-access/__tests__/first-access-models.test.js`
 - [ ] T075 [P] Verificação manual do SC-002 (autocadastro com dados válidos e sem foto em até 3 minutos, cronometrado num aparelho) e do SC-001 (24 frames USR 17.01 a 17.24 com tela correspondente); resultado na descrição do PR
-- [ ] T076 [P] Atualizar `apps/mobile/docs/api-contract.md`, `apps/mobile/docs/product-status.md` e `apps/mobile/docs/mocks.md` com o que mudou (sem copiar regra do acervo)
-- [ ] T077 Voltar `x-sura-status` de `getMyProfile`, `updateMyProfile` e `completeMyRegistration` a `IMPLEMENTADO` em `docs/04-contratos/openapi/usuarios.openapi.yaml` quando o código desta branch cumprir o contrato (sem mexer no cabeçalho do arquivo, C11) e rodar `npx --yes @redocly/cli@latest lint` nele
+- [X] T076 [P] Atualizar `apps/mobile/docs/api-contract.md`, `apps/mobile/docs/product-status.md` e `apps/mobile/docs/mocks.md` com o que mudou (sem copiar regra do acervo)
+- [X] T077 Voltar `x-sura-status` de `getMyProfile`, `updateMyProfile` e `completeMyRegistration` a `IMPLEMENTADO` em `docs/04-contratos/openapi/usuarios.openapi.yaml` quando o código desta branch cumprir o contrato (sem mexer no cabeçalho do arquivo, C11) e rodar `npx --yes @redocly/cli@latest lint` nele
 - [ ] T078 Rodar as verificações do [quickstart.md](quickstart.md) (`ruff`, `pytest` do `users-api`, `npm test`, `npm run lint` e `npx tsc --noEmit` em `apps/mobile`) e os cenários manuais 1 a 8; resultado na descrição do PR
 
 ---
