@@ -2049,13 +2049,15 @@ paths:
       tags: [Usuários]
       summary: Transferir usuário de propriedade ou de setor
       operationId: transferUser
-      x-sura-status: IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: users.users.transfer
       x-sura-regras: [RN-ORG-118, RN-ORG-36, RN-ORG-38, RN-ORG-39, RN-ORG-50, RN-ORG-51]
       x-sura-pendencia: >-
         A troca de cargo no mesmo setor e na mesma propriedade não é transferência de
         propriedade nem de setor e não é coberta pelo ADR-016. Definir se usa esta
-        operação ou operação própria.
+        operação ou operação própria. Na SPEC-018, o `users-api` ainda não aceita
+        `expectedLink` nem mascara a resposta; a máscara espera o merge do ADR-055 e os
+        campos mascarados de `User`, que a SPEC-015 cria.
       description: |
         Substitui o vínculo oficial do usuário pelo destino informado — propriedade, setor
         e cargo, todos obrigatórios —, conforme o ADR-016 e a FEAT-USER-005. Cobre a
@@ -2101,6 +2103,24 @@ paths:
         usuários `active`, `registration_pending` e `blocked`; o convite pendente
         (`invited`, `invitation_expired` ou `invitation_cancelled`) retorna
         `USER_INVALID_STATE`.
+
+        **Vínculo esperado.** `expectedLink`, opcional, é o vínculo que o cliente mostrou a
+        quem transfere. Se o vínculo atual for outro, a resposta é `USER_LINK_CHANGED`, e
+        nada muda: a transferência não parte de um vínculo que outra pessoa já trocou. A
+        conferência vem logo depois da de `TRANSFER_SAME_DESTINATION`; por isso, repetir
+        uma transferência que já foi feita responde `TRANSFER_SAME_DESTINATION`, e não
+        `USER_LINK_CHANGED`. Sem o campo, a operação se comporta como antes (SPEC-018).
+
+        **Vários colaboradores.** Não há operação em lote: o cliente chama esta operação
+        uma vez por colaborador, em sequência e sem atomicidade entre as chamadas. Cada
+        uma tem a própria autorização, o próprio resultado e o próprio evento de auditoria
+        (decisão do executor da TASK-DOC-069, de 2026-11-13; SPEC-018).
+
+        **Dados pessoais na resposta.** O usuário devolvido segue a regra de `getUser`
+        (ADR-055, item 1): quem tem `users.personalData.read` recebe o CPF, o e-mail e o
+        telefone completos; para os demais, `cpf`, `email` e `phone` são omitidos, e vêm
+        `maskedCpf`, `maskedEmail` e `maskedPhone`. O endereço e os documentos continuam
+        restritos, como em `getUser`.
 
         **Perfis.** Quando o cargo muda, `roles` é obrigatório e traz a lista final de
         perfis do usuário. O cliente a preenche com a sugestão de `getJobTitleRoles` para o
@@ -2224,6 +2244,7 @@ paths:
             | `USER_INVALID_STATE` | O usuário é um convite pendente (`invited`, `invitation_expired` ou `invitation_cancelled`) |
             | `USER_WITHOUT_ROLES` | `roles` vazio na troca de cargo de quem não tem o `admin`; o usuário ficaria sem perfil (`RN-AUTH-12`) |
             | `TRANSFER_SAME_DESTINATION` | O destino é igual ao vínculo atual: mesma propriedade, setor e cargo |
+            | `USER_LINK_CHANGED` | `expectedLink` foi informado e é diferente do vínculo atual, ou o usuário não tem vínculo; nada muda (SPEC-018) |
             | `USER_IS_LAST_PROPERTY_MANAGER` | O usuário é o único responsável da propriedade de origem (`RN-ORG-39`); inclui `details.propertyIds` e `details.properties` (`propertyId` e `propertyName`; SPEC-013, research D11) |
             | `USER_IS_PRIMARY_PROPERTY_MANAGER` | O usuário é o principal da origem, há outros responsáveis e `primaryManagers` não traz o novo principal (`RN-ORG-38`); `details.properties` traz, por propriedade, `propertyId`, `propertyName` e `remainingManagers` (`id`, `name` e, quando disponíveis, `jobTitleName` e `linkPropertyName`, com o cargo e a propriedade do vínculo oficial de cada um; SPEC-013, research D10) |
           content:
@@ -3545,6 +3566,12 @@ components:
           example: [recepcao]
         primaryManagers:
           $ref: '#/components/schemas/PrimaryManagerReplacements'
+        expectedLink:
+          allOf:
+            - $ref: '#/components/schemas/OfficialLink'
+          description: |
+            Vínculo oficial que o usuário deve ter agora. Quando informado e diferente do
+            atual, a resposta é `USER_LINK_CHANGED` (SPEC-018).
 
     PrimaryManagerReplacements:
       type: array
@@ -3572,14 +3599,19 @@ components:
       required: [success, data]
       additionalProperties: false
       description: |
-        Resposta de `transferUser`: o usuário, como em `UserEnvelope`, e os avisos sobre os
-        responsáveis da propriedade (SPEC-013).
+        Resposta de `transferUser`: o usuário, com os dados pessoais completos ou
+        mascarados, conforme a permissão de quem transfere (ADR-055, item 1; SPEC-018), e os
+        avisos sobre os responsáveis da propriedade (SPEC-013).
       properties:
         success:
           type: boolean
           enum: [true]
         data:
-          $ref: '#/components/schemas/User'
+          allOf:
+            - $ref: '#/components/schemas/User'
+          description: |
+            O usuário com o novo vínculo. `email` só falta quando vem `maskedEmail` no lugar
+            dele.
         warnings:
           type: array
           description: |

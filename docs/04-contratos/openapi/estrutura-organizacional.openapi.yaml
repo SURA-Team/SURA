@@ -1172,7 +1172,11 @@ paths:
       tags: [Propriedades]
       summary: Listar colaboradores vinculados à propriedade
       operationId: listPropertyLinkedUsers
-      x-sura-status: IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
+      x-sura-pendencia: >-
+        O `org-api` ainda não devolve `pendingInvitationsCount` (SPEC-018); a contagem
+        depende de `countPropertyUserLinks`, do contrato de Usuários, que a SPEC-010
+        completa.
       x-sura-permissao: structures.properties.read
       description: |
         Sem `users.personalData.read`, o campo `email` **não existe no objeto**. Não deve
@@ -1207,6 +1211,13 @@ paths:
         **Cargo.** `jobTitle` traz o cargo do vínculo oficial, resolvido por Estrutura
         Organizacional a partir do `jobTitleId` de `UserLink`. É omitido quando o cargo não
         é encontrado (SPEC-009).
+
+        **Convites pendentes.** O convite não é colaborador e não aparece em `items`. Na
+        primeira página, sem `sectorId` e sem `search`, `pendingInvitationsCount` traz
+        quantos convites pendentes a propriedade tem, por `countPropertyUserLinks`, do
+        contrato de Usuários, para a tela de colaboradores vinculados avisar que eles não
+        são transferidos (`RN-USER-108`; DEC-075, q2). Sem essa contagem, o campo é
+        omitido, e a lista continua sendo devolvida (SPEC-018).
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
@@ -1252,6 +1263,16 @@ paths:
                           $ref: '#/components/schemas/LinkedUser'
                       pagination:
                         $ref: '#/components/schemas/Pagination'
+                      pendingInvitationsCount:
+                        type: integer
+                        format: int32
+                        minimum: 0
+                        description: |
+                          Convites pendentes da propriedade, nas situações `invited` e
+                          `invitation_expired`. Só na primeira página, sem `sectorId` e sem
+                          `search`; omitido quando a contagem não está disponível
+                          (SPEC-018).
+                        example: 2
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
