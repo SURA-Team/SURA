@@ -5,7 +5,7 @@ identificador: ADR-055
 decisao: aceito
 modulo: usuarios
 area: arquitetura
-atualizado_em: 2026-12-09
+atualizado_em: 2026-12-13
 tags:
   - tipo/adr
   - status/aprovado
@@ -34,7 +34,10 @@ A decisão é de mão única pelo [ADR-032 — Quem decide e como se aprova](ADR
 
 ## Decisão
 
-1. **Quem vê o quê.** Em `listUsers` e `getUser`, quem tem `users.personalData.read` vê o CPF, o e-mail e o telefone completos de outro usuário. Quem não tem vê os três mascarados. O endereço e os documentos continuam omitidos, como hoje. O próprio usuário vê os próprios dados completos, em `getMyProfile` e em `getUser`.
+1. **Quem vê o quê.** Em `listUsers`, `getUser` e nas respostas de `inactivateUser` e `transferUser`, que devolvem o usuário alterado, quem tem `users.personalData.read` vê o CPF, o e-mail e o telefone completos de outro usuário. Quem não tem vê os três mascarados. O endereço e os documentos continuam omitidos, como hoje. O próprio usuário vê os próprios dados completos, em `getMyProfile` e em `getUser`.
+
+   As respostas de `inactivateUser` e `transferUser` entram na regra porque `users.users.inactivate` e `users.users.transfer` podem ser dadas sem `users.personalData.read`: sem isso, inativar ou transferir alguém devolveria o e-mail completo que o detalhe esconde.
+
 2. **A máscara é aplicada pelo servidor.** O Serviço de Usuários monta o valor mascarado. O dado completo não chega ao aparelho de quem não tem a permissão (constituição, princípios IV e VIII).
 3. **Campos próprios para o valor mascarado.** A resposta ganha três campos opcionais, só de leitura: `maskedCpf`, `maskedEmail` e `maskedPhone` (nomes provisórios, fixados no `plan.md` da SPEC-015). Sem a permissão, eles vêm preenchidos, e `cpf`, `email` e `phone` são omitidos. Com a permissão, vêm os campos completos, e os mascarados são omitidos. Um campo nunca muda de significado conforme quem pergunta.
 4. **Formatos.** O valor mascarado é texto pronto para exibir:
@@ -51,7 +54,7 @@ A decisão é de mão única pelo [ADR-032 — Quem decide e como se aprova](ADR
 
 ## Consequências
 
-- O contrato de Usuários muda no `plan.md` da SPEC-015, antes do código. Os três campos mascarados são acréscimos opcionais. `email` deixa de vir sempre em `User` dentro de `listUsers` e `getUser`, e por isso sai da lista de obrigatórios nessas respostas. O plano ajusta o schema para `getMyProfile` continuar sempre com o e-mail. O único consumidor dessas operações é o aplicativo, que ainda não está publicado nas lojas.
+- O contrato de Usuários muda no `plan.md` da SPEC-015, antes do código, em `listUsers`, `getUser` e `inactivateUser`. A resposta de `transferUser` muda no plano da SPEC-018 (PR #198), que é dona da operação; até lá, o código da transferência não recebe a máscara. Os três campos mascarados são acréscimos opcionais. `email` deixa de vir sempre em `User` dentro de `listUsers`, `getUser`, `inactivateUser` e `transferUser`, e por isso sai da lista de obrigatórios nessas respostas. O plano ajusta o schema para `getMyProfile` continuar sempre com o e-mail. O único consumidor dessas operações é o aplicativo, que ainda não está publicado nas lojas.
 - A pendência de `getUser` sobre o CPF mascarado sai do contrato, e a descrição de `users.personalData.read` na [Matriz de Permissões de Usuários](../../03-modulos/usuarios/matriz-de-permissoes.md) passa a dizer "mascarados" para CPF, e-mail e telefone, no mesmo PR do contrato.
 - No MVP o único perfil é o `admin`, que tem a permissão. A máscara só aparece quando houver outro perfil sem `users.personalData.read`.
 - Quem não tem a permissão deixa de ver o e-mail e o telefone de colegas na lista e no detalhe de Usuários.
@@ -70,6 +73,6 @@ A decisão é de mão única pelo [ADR-032 — Quem decide e como se aprova](ADR
 - [ADR-034 — Edição de usuário por terceiros e reativação no MVP](ADR-034-edicao-de-usuario-por-terceiros-e-reativacao-no-mvp.md), item 2;
 - [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md);
 - [Matriz de Permissões de Usuários](../../03-modulos/usuarios/matriz-de-permissoes.md), `users.personalData.read`;
-- [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), `listUsers`, `getUser`, `getMyProfile` e o schema `User`;
+- [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), `listUsers`, `getUser`, `getMyProfile`, `inactivateUser`, `transferUser` e o schema `User`;
 - [FEAT-USER-004 — Consulta e edição de usuários](../../03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md);
 - `DOC-072` e `DEC-072`, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes).
