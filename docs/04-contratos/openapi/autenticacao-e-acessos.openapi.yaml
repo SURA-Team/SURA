@@ -1,13 +1,13 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Autenticação e Acessos
-# Data: 2026-11-27
+# Data: 2026-12-07
 # Responsável: Eduardo Kipper
 # Revisor: Eduardo Kipper
 # Status: aprovado
-# Task: TASK-DOC-029, TASK-AUTH-014, TASK-DOC-074 e SPEC-004
-# Origem da alteração: SPEC-004 (`specs/004-token-de-servico/`): nova operação interna `issueServiceToken`, que emite o token de serviço do ADR-031; novo esquema `serviceToken`; `ServiceIdentifier` com os serviços cadastrados; `getJwks` passa a publicar também a chave do token de serviço; as quatro operações internas passam a exigir o token de serviço, respondem HTTP 401 e 403 e deixam de responder como rota inexistente fora de `local` e `test`; `x-sura-consumidor` de `invalidateAuthorizationCache` passa a lista. Alteração anterior — TASK-DOC-074: em `revokeUserSessions`, `issueTemporaryPassword` e `revokeTemporaryPassword`, a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`; a restrição a `local` e `test` continua até a implementação do ADR-031 no `auth-api`. Alteração anterior — TASK-AUTH-014 (`SURA-Team/SURA#121`): nova operação interna `getJwks` (`GET /.well-known/jwks.json`), que publica as chaves públicas do access token em JWK Set, e valores das claims `iss` (`sura-auth-api`) e `aud` (`sura`) em `bearerAuth`, por decisões de Henrique Gravi de 2026-11-10; o ADR-005 define que a Auth API publica a chave pública, mas não define rota, formato nem os valores das claims. Recriado em 2026-11-11 sobre a versão aprovada com a TASK-DOC-029 (`SURA-Team/docs-sura#233`), a pedido de João Emanuel Danielski, mantendo as mudanças dela
-# Branch: docs/SPEC-004-token-de-servico
+# Task: TASK-DOC-029, TASK-AUTH-014, TASK-DOC-074, SPEC-004 e SPEC-022
+# Origem da alteração: SPEC-022 (`specs/022-conversas/`, T086): `chat` entra em `ServiceIdentifier`, para o Serviço de Chat pedir o token de serviço do ADR-031 e ser aceito como destino da emissão. A T086 voltou para a SPEC-022 porque o #137 entrou na `dev` antes do #159, conforme a DEC-032 q1. Só acréscimo. Alteração anterior — SPEC-004 (`specs/004-token-de-servico/`): nova operação interna `issueServiceToken`, que emite o token de serviço do ADR-031; novo esquema `serviceToken`; `ServiceIdentifier` com os serviços cadastrados; `getJwks` passa a publicar também a chave do token de serviço; as quatro operações internas passam a exigir o token de serviço, respondem HTTP 401 e 403 e deixam de responder como rota inexistente fora de `local` e `test`; `x-sura-consumidor` de `invalidateAuthorizationCache` passa a lista. Alteração anterior — TASK-DOC-074: em `revokeUserSessions`, `issueTemporaryPassword` e `revokeTemporaryPassword`, a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`; a restrição a `local` e `test` continua até a implementação do ADR-031 no `auth-api`. Alteração anterior — TASK-AUTH-014 (`SURA-Team/SURA#121`): nova operação interna `getJwks` (`GET /.well-known/jwks.json`), que publica as chaves públicas do access token em JWK Set, e valores das claims `iss` (`sura-auth-api`) e `aud` (`sura`) em `bearerAuth`, por decisões de Henrique Gravi de 2026-11-10; o ADR-005 define que a Auth API publica a chave pública, mas não define rota, formato nem os valores das claims. Recriado em 2026-11-11 sobre a versão aprovada com a TASK-DOC-029 (`SURA-Team/docs-sura#233`), a pedido de João Emanuel Danielski, mantendo as mudanças dela
+# Branch: feat/SPEC-022-conversas
 
 openapi: 3.0.3
 
@@ -1294,6 +1294,7 @@ components:
         - usuarios
         - estrutura-organizacional
         - arquivos
+        - chat
       example: usuarios
 
     ServiceTokenRequest:

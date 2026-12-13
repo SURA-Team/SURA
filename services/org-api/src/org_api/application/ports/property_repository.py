@@ -13,7 +13,7 @@ from org_api.domain.property import Property, PropertyStatus, PropertyType
 class PropertyQuery:
     """Filtros, ordenacao e fatia da listagem de propriedades (FEAT-ORG-007).
 
-    Sem `status`, a listagem traz as propriedades ativas e em implantacao; com `inactive`,
+    Sem `status`, a listagem traz as propriedades ativas; com `inactive`,
     so as inativas (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-169`). `search_text` ja chega
     normalizado (sem caixa e sem acento) e `document_digits` so quando o texto parece um
     CNPJ. `state_codes` e a regiao ja convertida nas siglas dos estados.
@@ -55,7 +55,15 @@ class PropertyRepository(Protocol):
 
     def get_by_id(self, property_id: str) -> Property | None: ...
 
+    def get_by_ids(self, property_ids: tuple[str, ...]) -> dict[str, Property]:
+        """Propriedades encontradas, em qualquer situacao, indexadas pelo identificador."""
+        ...
+
     def get_by_document(self, document: str) -> Property | None: ...
+
+    def list_by_manager(self, user_id: str) -> tuple[Property, ...]:
+        """Propriedades em que o usuario e responsavel, principal ou adicional (SPEC-013)."""
+        ...
 
     def list_page(self, query: PropertyQuery) -> PropertyPage: ...
 

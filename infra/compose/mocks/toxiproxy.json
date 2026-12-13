@@ -22,5 +22,11 @@
     "listen": "0.0.0.0:8669",
     "upstream": "mock-auth:4010",
     "enabled": true
+  },
+  {
+    "name": "mock-chat",
+    "listen": "0.0.0.0:8670",
+    "upstream": "mock-chat:4010",
+    "enabled": true
   }
 ]

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import FieldError from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
 import OptionSheet from "@/components/ui/OptionSheet";
-import { FIELD_APPEARANCES, fieldStyles } from "@/components/ui/TextField";
+import { FIELD_APPEARANCES, FieldLabel, fieldStyles } from "@/components/ui/TextField";
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
@@ -41,6 +41,7 @@ export default function SelectField({
   error,
   variant = "field",
   appearance = FIELD_APPEARANCES.DEFAULT,
+  optional = false,
   style,
   labelStyle,
   fieldStyle,
@@ -87,7 +88,7 @@ export default function SelectField({
         </Pressable>
       ) : (
         <>
-          <Text style={[styles.label, labelStyle]}>{label}</Text>
+          <FieldLabel label={label} optional={optional} style={labelStyle} />
 
           <Pressable
             {...triggerProps}

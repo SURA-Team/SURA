@@ -27,12 +27,28 @@ class InMemoryPropertyRepository:
     def get_by_id(self, property_id: str) -> Property | None:
         return self._properties.get(property_id)
 
+    def get_by_ids(self, property_ids: tuple[str, ...]) -> dict[str, Property]:
+        return {
+            property_id: self._properties[property_id]
+            for property_id in property_ids
+            if property_id in self._properties
+        }
+
     def get_by_document(self, document: str) -> Property | None:
         for prop in self._properties.values():
             if prop.document == document:
                 return prop
 
         return None
+
+    def list_by_manager(self, user_id: str) -> tuple[Property, ...]:
+        """Propriedades em que o usuario e responsavel (SPEC-013, research D6)."""
+
+        return tuple(
+            prop
+            for prop in sorted(self._properties.values(), key=_listing_order)
+            if any(manager.user_id == user_id for manager in prop.data.managers)
+        )
 
     def list_page(self, query: PropertyQuery) -> PropertyPage:
         matching = [prop for prop in self._properties.values() if _matches(prop, query)]

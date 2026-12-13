@@ -85,6 +85,8 @@ ERROR_CODE_CATALOG = frozenset(
         "ADDRESS_NOT_FOUND",
         # `transferUser` no contrato de Usuarios (TASK-USER-017)
         "TRANSFER_SAME_DESTINATION",
+        # `transferUser` e `inactivateUser` no contrato de Usuarios (SPEC-013, ADR-040)
+        "USER_IS_PRIMARY_PROPERTY_MANAGER",
         # Perfis e permissoes (contrato de Usuarios e ADR-030)
         "ROLE_NOT_FOUND",
         "ROLE_ALREADY_EXISTS",
@@ -97,6 +99,8 @@ ERROR_CODE_CATALOG = frozenset(
         "PROPERTY_NOT_FOUND",
         "SECTOR_NOT_FOUND",
         "JOB_TITLE_NOT_FOUND",
+        # `applyUserPropertyManagerChange` (SPEC-013): vira indisponibilidade.
+        "OPERATION_ID_CONFLICT",
     }
 )
 
@@ -320,6 +324,8 @@ def test_EstruturaRecusaQuemChamaRetorna403ComAPermissaoDela(api: Api) -> None:
 def test_403TrazAPermissaoExigidaEmTodoAmbiente(api: Api, monkeypatch, env: str) -> None:
     # Criterio 5: o corpo do 403 nao varia com o ambiente.
     monkeypatch.setenv("SURA_ENV", env)
+    # Fora de local e test, o users-api nao sobe sem o segredo do token de servico (T086).
+    monkeypatch.setenv("SERVICE_CLIENT_SECRET", "segredo-de-teste")
     get_users_settings.cache_clear()
     api.auth.permissions = []
 

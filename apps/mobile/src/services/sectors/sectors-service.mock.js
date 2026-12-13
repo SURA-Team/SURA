@@ -327,11 +327,11 @@ function blockingPropertiesOf(type, sector) {
   const invitations = typeSectorInvitationsOf(type, sector.id);
 
   return MOCK_PROPERTIES.filter(
-    (property) => property.type === type && property.collaboratorsCount > 0,
+    (property) => property.type === type && property.teamSize > 0,
   ).map((property, index) => ({
     id: property.id,
     name: property.name,
-    linkedUsersCount: Math.max(1, Math.round(property.collaboratorsCount / sectorsCount)),
+    linkedUsersCount: Math.max(1, Math.round(property.teamSize / sectorsCount)),
     effects: { pendingInvitationsCount: index === 0 ? invitations : 0 },
   }));
 }

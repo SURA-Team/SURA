@@ -28,6 +28,7 @@ CONTRACT_SERVICE_IDENTIFIERS = {
     "usuarios",
     "estrutura-organizacional",
     "arquivos",
+    "chat",
 }
 
 

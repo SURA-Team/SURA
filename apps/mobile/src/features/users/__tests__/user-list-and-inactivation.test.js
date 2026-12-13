@@ -2,6 +2,7 @@ const {
   EMPTY_USER_FILTERS,
   INVALID_PERIOD_MESSAGE,
   buildUserFilterChips,
+  initialUserFilters,
   isListNarrowed,
   removeUserFilter,
   toServiceFilters,
@@ -178,27 +179,25 @@ describe("apresentação", () => {
   });
 });
 
-// SPEC-008 (D8): "Ver colaboradores" abre a lista filtrada pela rota.
-describe("userFiltersFromRouteParams", () => {
-  const { userFiltersFromRouteParams } = require("../user-list-model");
-
-  it("lê `propertyId`, `sectorId` e `jobTitleId` da rota e ignora o resto", () => {
-    expect(userFiltersFromRouteParams({ sectorId: "sector-recepcao", search: "x" })).toEqual({
+// "Ver colaboradores" do bloqueio da inativação abre a lista já filtrada pela
+// propriedade (SPEC-005, história 3, cenário 5; DOC-066, a13).
+describe("filtros iniciais pela rota", () => {
+  it("com `propertyId`, abre com o filtro de propriedade aplicado", () => {
+    expect(initialUserFilters({ propertyId: "property-3" })).toEqual({
       ...EMPTY_USER_FILTERS,
-      sectorId: "sector-recepcao",
+      propertyId: "property-3",
     });
-    expect(userFiltersFromRouteParams({ jobTitleId: ["job-title-receptionist"], propertyId: " p1 " })).toEqual({
-      ...EMPTY_USER_FILTERS,
-      jobTitleId: "job-title-receptionist",
-      propertyId: "p1",
+    expect(toServiceFilters(initialUserFilters({ propertyId: "property-3" }))).toEqual({
+      filters: { propertyId: "property-3" },
     });
-    expect(userFiltersFromRouteParams({})).toEqual(EMPTY_USER_FILTERS);
-    expect(userFiltersFromRouteParams(undefined)).toEqual(EMPTY_USER_FILTERS);
   });
 
-  it("vira o filtro do serviço", () => {
-    expect(toServiceFilters(userFiltersFromRouteParams({ jobTitleId: "job-title-concierge" }))).toEqual({
-      filters: { jobTitleId: "job-title-concierge" },
-    });
+  it("aceita o parâmetro repetido, como o expo-router o entrega", () => {
+    expect(initialUserFilters({ propertyId: ["property-3"] }).propertyId).toBe("property-3");
+  });
+
+  it("sem parâmetro, abre sem filtro", () => {
+    expect(initialUserFilters({})).toEqual(EMPTY_USER_FILTERS);
+    expect(initialUserFilters()).toEqual(EMPTY_USER_FILTERS);
   });
 });

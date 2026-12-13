@@ -56,6 +56,7 @@ export default function FilterPanel({
           onOpenChange={(isOpen) => setOpenField(isOpen ? field.key : null)}
           options={field.options}
           placeholder={field.placeholder}
+          hint={field.hint}
           value={values[field.key]}
         />
       ))}
