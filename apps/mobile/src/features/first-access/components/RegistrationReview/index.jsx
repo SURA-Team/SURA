@@ -35,12 +35,13 @@ function Block({ title, onEdit, disabled, children, last }) {
 }
 
 /**
- * Etapa "Revisão" (USR 03.8): os três blocos, cada um com "Editar" que volta à
- * sua etapa.
+ * Etapa "Revisão" (USR 17.17 a 17.19): os três blocos, cada um com "Editar"
+ * que volta à sua etapa. Durante o envio, os "Editar" ficam esmaecidos.
  */
 export default function RegistrationReview({ values, email, photo, initials, disabled, onEdit }) {
   const streetLine = [values.street, values.number].filter(Boolean).join(", ");
-  const districtLine = [values.district, values.cityState].filter(Boolean).join(" • ");
+  const cityLine = [values.city.trim(), values.state].filter(Boolean).join(" / ");
+  const districtLine = [values.district.trim(), cityLine].filter(Boolean).join(" • ");
 
   return (
     <View style={styles.card}>

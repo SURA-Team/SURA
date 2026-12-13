@@ -16,9 +16,21 @@ export const PHOTO_STATE = Object.freeze({
 });
 
 /**
+ * Rótulo e disponibilidade do botão principal da barra fixa na etapa Perfil
+ * (USR 17.12 a 17.16): "Continuar: Revisão", também sem foto; "Continuar sem
+ * foto" com a foto recusada; bloqueado enquanto a foto é enviada.
+ */
+export function getPhotoNextAction(photoState) {
+  if (photoState === PHOTO_STATE.UPLOADING) return { label: "Enviando foto…", disabled: true };
+  if (photoState === PHOTO_STATE.REJECTED) return { label: "Continuar sem foto", disabled: false };
+  return { label: "Continuar: Revisão", disabled: false };
+}
+
+/**
  * Etapa "Perfil" (seção 8.2): a foto é opcional. Os estados seguem os frames
- * USR 03.5 a 03.10; a verificação do conteúdo é assíncrona (ADR-023), então a
- * foto "em verificação" não impede seguir.
+ * USR 17.12 a 17.16; a verificação do conteúdo é assíncrona (ADR-023), então a
+ * foto "em verificação" não impede seguir. O botão principal fica na barra fixa
+ * da tela (`getPhotoNextAction`).
  */
 export default function RegistrationPhotoStep({
   photo,
@@ -26,13 +38,11 @@ export default function RegistrationPhotoStep({
   errorMessage,
   onPick,
   onRemove,
-  onContinue,
   onSkip,
 }) {
   const hasPhoto = Boolean(photo) && photoState !== PHOTO_STATE.TOO_LARGE;
   const isRejected = photoState === PHOTO_STATE.REJECTED;
   const isUploading = photoState === PHOTO_STATE.UPLOADING;
-  const canContinue = hasPhoto && !isRejected && !isUploading;
   const showPhoto = hasPhoto && !isRejected;
 
   return (
@@ -51,7 +61,7 @@ export default function RegistrationPhotoStep({
         {showPhoto ? (
           <Text style={styles.fileInfo}>{describePhotoFile(photo)}</Text>
         ) : (
-          <Text style={styles.hint}>JPG ou PNG de até 10 MB.</Text>
+          <Text style={styles.hint}>JPEG, PNG, WebP ou HEIC, até 10 MB.</Text>
         )}
       </View>
 
@@ -71,7 +81,7 @@ export default function RegistrationPhotoStep({
 
       {isRejected ? (
         <InlineAlert
-          description="Escolha outra imagem (JPG ou PNG, até 10 MB)."
+          description="Escolha outra imagem (JPEG, PNG, WebP ou HEIC, até 10 MB)."
           title="Foto recusada na verificação. Envie outra foto."
           tone={ALERT_TONES.DANGER}
         />
@@ -98,7 +108,7 @@ export default function RegistrationPhotoStep({
           <Button
             buttonStyle={BUTTON_STYLES.OUTLINE}
             disabled={isUploading}
-            label="Remover"
+            label="Remover foto"
             onPress={onRemove}
             size={BUTTON_SIZES.LARGE}
             style={[styles.rowButton, styles.removeButton]}
@@ -117,18 +127,11 @@ export default function RegistrationPhotoStep({
         />
       )}
 
-      <Button
-        disabled={!canContinue}
-        label={isUploading ? "Enviando foto…" : "Continuar"}
-        onPress={onContinue}
-        size={BUTTON_SIZES.LARGE}
-        style={styles.button}
-      />
-
-      {!hasPhoto || isRejected ? (
+      {/* Com a foto recusada, quem segue sem foto é o botão da barra (17.16). */}
+      {!hasPhoto ? (
         <Button
           buttonStyle={BUTTON_STYLES.CLEAR}
-          label={isRejected ? "Continuar sem foto" : "Pular por agora"}
+          label="Pular por agora"
           onPress={onSkip}
           size={BUTTON_SIZES.MEDIUM}
         />

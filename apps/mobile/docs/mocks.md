@@ -542,11 +542,12 @@ No autocadastro:
 
 | Cenário | Como reproduzir | Resultado |
 | --- | --- | --- |
-| CEP encontrado | `80010-000`, `01310-100` ou `69005-000` | Rua, bairro e cidade/UF preenchidos e travados |
-| CEP de cidade com CEP único | `85960-000` | Só cidade/UF preenchida e travada; rua e bairro livres |
+| CEP encontrado | `80010-000`, `01310-100` ou `69005-000` | Estado, cidade, logradouro e bairro preenchidos e travados |
+| CEP de cidade com CEP único | `85960-000` | Só estado e cidade preenchidos e travados; logradouro e bairro livres |
 | CEP não encontrado | Qualquer outro CEP com 8 dígitos | `ADDRESS_NOT_FOUND`: preenchimento manual liberado |
 | CPF já usado | CPF de um usuário que já concluiu o cadastro nesta execução | 409 `USER_CPF_ALREADY_IN_USE` |
-| Foto recusada | Arquivo cujo nome contém "recusad" | A verificação devolve `rejected` |
+| Vários campos inválidos | Corpo com mais de um campo fora da regra | 400 `VALIDATION_ERROR` com `details.fields`, todos os recusados na ordem do corpo, como o servidor (SPEC-017) |
+| Foto recusada | Arquivo cujo nome contém "recusad" | A verificação devolve `rejected`; concluir o cadastro citando essa foto responde 400 em `photoFileId` |
 
 A primeira consulta de perfil (`getMyProfile`) depois da troca de senha passa o
 convidado a `registration_pending`, como no ADR-026.

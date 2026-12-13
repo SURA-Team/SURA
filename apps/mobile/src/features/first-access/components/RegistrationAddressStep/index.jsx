@@ -1,8 +1,11 @@
 import { StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
+import SelectField from "@/components/ui/SelectField";
 import FormField from "@/features/auth/components/FormField";
 import {
   MESSAGES,
+  STATE_OPTIONS,
+  describeState,
   maskPostalCode,
 } from "@/features/first-access/registration-form-model";
 import { colors, fontVariants, typography } from "@/theme";
@@ -11,32 +14,42 @@ export const LOOKUP_STATE = Object.freeze({
   IDLE: "idle",
   LOADING: "loading",
   FOUND: "found",
+  // `ADDRESS_NOT_FOUND`, inclusive com o ViaCEP sem resposta (USR 17.09).
   NOT_FOUND: "not-found",
+  // O próprio Serviço de Usuários não respondeu: rede, 5xx ou tempo esgotado
+  // (USR 17.10; D7 do plano).
+  UNAVAILABLE: "unavailable",
+});
+
+const WARNING_MESSAGES = Object.freeze({
+  [LOOKUP_STATE.NOT_FOUND]: MESSAGES.POSTAL_CODE_NOT_FOUND,
+  [LOOKUP_STATE.UNAVAILABLE]: MESSAGES.POSTAL_CODE_UNAVAILABLE,
 });
 
 const LOCKED_FIELD_STYLE = { backgroundColor: colors.status.neutralBackground, borderColor: colors.border.default };
 
-/** Situação da consulta abaixo do CEP (USR 03.2, 03.3 e 03.12). */
+/** Situação da consulta abaixo do CEP (USR 17.07 a 17.10). */
 function PostalCodeStatus({ lookupState, error }) {
   if (error) return null;
 
   if (lookupState === LOOKUP_STATE.LOADING) {
-    return <Text style={styles.statusText}>Buscando o endereço…</Text>;
+    return <Text style={styles.statusText}>{MESSAGES.POSTAL_CODE_LOADING}</Text>;
   }
 
   if (lookupState === LOOKUP_STATE.FOUND) {
     return (
       <View style={styles.statusRow}>
         <Icon color={colors.status.successText} name="check" size={12} />
-        <Text style={[styles.statusText, styles.found]}>Endereço encontrado</Text>
+        <Text style={[styles.statusText, styles.found]}>{MESSAGES.POSTAL_CODE_FOUND}</Text>
       </View>
     );
   }
 
-  if (lookupState === LOOKUP_STATE.NOT_FOUND) {
+  const warning = WARNING_MESSAGES[lookupState];
+  if (warning) {
     return (
       <Text accessibilityLiveRegion="polite" style={[styles.statusText, styles.warning]}>
-        {MESSAGES.POSTAL_CODE_NOT_FOUND}
+        {warning}
       </Text>
     );
   }
@@ -45,38 +58,45 @@ function PostalCodeStatus({ lookupState, error }) {
 }
 
 /**
- * Etapa "Endereço" (seção 8.1). O CEP preenche rua, bairro e cidade/UF pela
- * consulta do Serviço de Usuários; os que ela preencheu (`lockedFields`) ficam
- * com aparência de bloqueados e só mudam corrigindo o CEP. O que ela devolveu
- * vazio, como rua e bairro de cidade com CEP único (ADR-027), e tudo quando não
- * há resultado ficam livres para o preenchimento manual. Número e complemento
- * são sempre editáveis.
+ * Etapa "Endereço" (USR 17.07 a 17.11; seção 8.1). O CEP preenche Estado,
+ * Cidade, Logradouro e Bairro pela consulta do Serviço de Usuários; os que ela
+ * preencheu (`lockedFields`) ficam com aparência de bloqueados e só mudam
+ * corrigindo o CEP. O que ela devolveu vazio, como logradouro e bairro de cidade
+ * com CEP único (ADR-027), e tudo quando não há resultado ficam livres para o
+ * preenchimento manual. Número e complemento são sempre editáveis.
+ *
+ * @param {boolean} [postalCodeInvalid] CEP digitado fora do formato: os demais
+ *   campos ficam esmaecidos (USR 17.11).
  */
 export default function RegistrationAddressStep({
   values,
   errors,
   lookupState,
   lockedFields = [],
+  postalCodeInvalid,
   disabled,
   onChange,
+  onPostalCodeBlur,
 }) {
   const isLoading = lookupState === LOOKUP_STATE.LOADING;
+  const isDimmed = isLoading || postalCodeInvalid;
+  const isLocked = (field) => lockedFields.includes(field);
   const lockedProps = (field) =>
-    lockedFields.includes(field)
+    isLocked(field)
       ? { editable: false, inputContainerStyle: LOCKED_FIELD_STYLE, accessibilityState: { disabled: true } }
       : {};
+  const hasWarning = Boolean(WARNING_MESSAGES[lookupState]) && !errors.postalCode;
 
   return (
     <View pointerEvents={disabled ? "none" : "auto"} style={[styles.fields, disabled && styles.dimmed]}>
       <View style={styles.group}>
         <FormField
           error={errors.postalCode}
-          inputContainerStyle={
-            lookupState === LOOKUP_STATE.NOT_FOUND && !errors.postalCode ? styles.warningBorder : undefined
-          }
+          inputContainerStyle={hasWarning ? styles.warningBorder : undefined}
           keyboardType="number-pad"
           label="CEP"
           maxLength={9}
+          onBlur={onPostalCodeBlur}
           onChangeText={(text) => onChange("postalCode", maskPostalCode(text))}
           placeholder="00000-000"
           value={values.postalCode}
@@ -84,44 +104,67 @@ export default function RegistrationAddressStep({
         <PostalCodeStatus error={errors.postalCode} lookupState={lookupState} />
       </View>
 
-      <View pointerEvents={isLoading ? "none" : "auto"} style={[styles.fields, isLoading && styles.dimmed]}>
+      {/* Esmaecidos e sem toque enquanto a consulta não volta ou o CEP está
+        fora do formato. */}
+      <View
+        pointerEvents={isDimmed ? "none" : "auto"}
+        style={[styles.fields, isDimmed && styles.dimmed]}
+        testID="address-fields"
+      >
+        {isLocked("state") ? (
+          <FormField
+            {...lockedProps("state")}
+            error={errors.state}
+            label="Estado"
+            value={describeState(values.state)}
+          />
+        ) : (
+          <SelectField
+            error={errors.state}
+            label="Estado"
+            onChange={(value) => onChange("state", value)}
+            options={STATE_OPTIONS}
+            placeholder="Selecione"
+            value={values.state}
+          />
+        )}
+        <FormField
+          {...lockedProps("city")}
+          autoCapitalize="words"
+          error={errors.city}
+          label="Cidade"
+          onChangeText={(text) => onChange("city", text)}
+          placeholder="Ex.: Curitiba"
+          value={values.city}
+        />
         <FormField
           {...lockedProps("street")}
           error={errors.street}
-          label="Rua"
+          label="Logradouro"
           onChangeText={(text) => onChange("street", text)}
-          placeholder="Nome da rua"
+          placeholder="Ex.: Rua XV de Novembro"
           value={values.street}
+        />
+        <FormField
+          keyboardType="number-pad"
+          label="Número"
+          onChangeText={(text) => onChange("number", text)}
+          placeholder="Ex.: 1200"
+          value={values.number}
+        />
+        <FormField
+          label="Complemento (opcional)"
+          onChangeText={(text) => onChange("complement", text)}
+          placeholder="Ex.: Bloco B, sala 2"
+          value={values.complement}
         />
         <FormField
           {...lockedProps("district")}
           error={errors.district}
           label="Bairro"
           onChangeText={(text) => onChange("district", text)}
-          placeholder="Bairro"
+          placeholder="Ex.: Centro"
           value={values.district}
-        />
-        <FormField
-          {...lockedProps("cityState")}
-          autoCapitalize="words"
-          error={errors.cityState}
-          label="Cidade / UF"
-          onChangeText={(text) => onChange("cityState", text)}
-          placeholder="Curitiba / PR"
-          value={values.cityState}
-        />
-        <FormField
-          keyboardType="number-pad"
-          label="Número"
-          onChangeText={(text) => onChange("number", text)}
-          placeholder="Número"
-          value={values.number}
-        />
-        <FormField
-          label="Complemento"
-          onChangeText={(text) => onChange("complement", text)}
-          placeholder="Apto, bloco..."
-          value={values.complement}
         />
       </View>
     </View>

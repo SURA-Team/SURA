@@ -104,3 +104,32 @@ describe("fileNameFromContentDisposition", () => {
     expect(fileNameFromContentDisposition("attachment")).toBeNull();
   });
 });
+
+// SPEC-017, T003: a recusa do autocadastro chega à tela com todos os campos.
+describe("apiRequest com erro de validação", () => {
+  it("preserva `details.field`, `details.reason` e `details.fields`", async () => {
+    const details = {
+      field: "phone",
+      reason: "invalid_area_code",
+      fields: ["phone", "address.postalCode"],
+    };
+    global.fetch = jest.fn(async () => ({
+      ok: false,
+      status: 400,
+      headers: headersOf({ "Content-Type": "application/json" }),
+      text: async () =>
+        JSON.stringify({
+          success: false,
+          error: { code: "VALIDATION_ERROR", message: "Um ou mais campos são inválidos.", details },
+        }),
+      json: async () => ({
+        success: false,
+        error: { code: "VALIDATION_ERROR", message: "Um ou mais campos são inválidos.", details },
+      }),
+    }));
+
+    await expect(
+      apiRequest("/users/me/registration", { method: "POST", authenticated: true, body: {} }),
+    ).rejects.toMatchObject({ status: 400, code: "VALIDATION_ERROR", details });
+  });
+});

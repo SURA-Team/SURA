@@ -710,6 +710,9 @@ export async function lookupAddressByPostalCode(postalCode) {
 
 const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 
+// Fotos reprovadas na verificação simulada: o cadastro que as cita é recusado.
+const rejectedPhotoIds = new Set();
+
 /**
  * Envio da foto de perfil. **Não é do contrato de Usuários:** no backend a
  * foto vai ao Serviço de Arquivos (ADR-015) e passa pela verificação do
@@ -724,31 +727,49 @@ export async function uploadProfilePhoto(file = {}) {
   if (file.fileSize && file.fileSize > PHOTO_MAX_BYTES) throw validationError("file");
 
   const rejected = /recusad/i.test(String(file.fileName ?? ""));
+  const fileId = `file-photo-${Date.now()}`;
+  if (rejected) rejectedPhotoIds.add(fileId);
 
   return {
-    fileId: `file-photo-${Date.now()}`,
+    fileId,
     verification: rejected ? "rejected" : "pending",
   };
 }
 
 const REQUIRED_ADDRESS_FIELDS = Object.freeze(["street", "district", "city"]);
 
+/**
+ * Como o servidor (SPEC-017, D3): `details.fields` traz todos os campos
+ * recusados, na ordem do corpo; `details.field` e `details.reason` se referem
+ * ao primeiro.
+ */
 function validateRegistration(input) {
-  if (!String(input.firstName ?? "").trim()) throw validationError("firstName");
-  if (!String(input.lastName ?? "").trim()) throw validationError("lastName");
-  if (!/^\d{11}$/.test(String(input.cpf ?? "")) || !isValidCpf(input.cpf)) {
-    throw validationError("cpf");
-  }
+  const refused = [];
+  const refuse = (field, reason) => refused.push({ field, reason });
+
+  if (!String(input.firstName ?? "").trim()) refuse("firstName");
+  if (!String(input.lastName ?? "").trim()) refuse("lastName");
+  if (!/^\d{11}$/.test(String(input.cpf ?? "")) || !isValidCpf(input.cpf)) refuse("cpf");
   const phone = normalizePhone(input.phone);
-  if (!phone.ok) throw validationError("phone", phone.reason);
+  if (!phone.ok) refuse("phone", phone.reason);
 
   const address = input.address ?? {};
   const postalCode = normalizePostalCode(address.postalCode);
-  if (!postalCode.ok) throw validationError("address.postalCode", postalCode.reason);
+  if (!postalCode.ok) refuse("address.postalCode", postalCode.reason);
   for (const field of REQUIRED_ADDRESS_FIELDS) {
-    if (!String(address[field] ?? "").trim()) throw validationError(`address.${field}`);
+    if (!String(address[field] ?? "").trim()) refuse(`address.${field}`);
   }
-  if (!/^[A-Z]{2}$/.test(String(address.state ?? ""))) throw validationError("address.state");
+  if (!/^[A-Z]{2}$/.test(String(address.state ?? ""))) refuse("address.state");
+  if (input.photoFileId && rejectedPhotoIds.has(input.photoFileId)) refuse("photoFileId");
+
+  if (refused.length === 0) return;
+
+  const [first] = refused;
+  throw error(400, "VALIDATION_ERROR", "Um ou mais campos são inválidos.", {
+    field: first.field,
+    ...(first.reason ? { reason: first.reason } : {}),
+    fields: refused.map((item) => item.field),
+  });
 }
 
 /**

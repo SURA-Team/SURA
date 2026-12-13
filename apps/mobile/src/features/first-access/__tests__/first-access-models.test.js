@@ -9,7 +9,6 @@ const {
   maskCpf,
   maskPhone,
   maskPostalCode,
-  splitCityState,
   toRegistrationInput,
   validateAddressStep,
   validateDataStep,
@@ -30,7 +29,8 @@ const FILLED = Object.freeze({
   postalCode: "80010-000",
   street: "Rua XV de Novembro",
   district: "Centro",
-  cityState: "Curitiba / PR",
+  state: "PR",
+  city: "Curitiba",
   number: "1200",
 });
 
@@ -57,10 +57,10 @@ describe("validação das etapas", () => {
     expect(validateAddressStep(FILLED)).toEqual({});
   });
 
-  it("indica cada campo da etapa Dados com a mensagem do USR 03.13", () => {
+  it("indica cada campo da etapa Dados com a mensagem dos USR 17.03 e 17.04", () => {
     expect(validateDataStep({ ...EMPTY_REGISTRATION, cpf: "111.111.111-11", phone: "9999" })).toEqual({
-      firstName: MESSAGES.REQUIRED,
-      lastName: MESSAGES.REQUIRED,
+      firstName: "Informe seu nome.",
+      lastName: "Informe seu sobrenome.",
       phone: MESSAGES.PHONE,
       cpf: MESSAGES.CPF,
     });
@@ -92,15 +92,15 @@ describe("validação das etapas", () => {
     expect(validateAddressStep({ ...FILLED, postalCode: "00000-000" })).toEqual({});
   });
 
-  it("exige CEP completo e cidade com UF", () => {
+  it("exige CEP completo, Estado e Cidade, separados (USR 17.08; T080)", () => {
     expect(
-      validateAddressStep({ ...FILLED, postalCode: "8001", cityState: "Curitiba" }),
-    ).toEqual({ postalCode: MESSAGES.POSTAL_CODE_INVALID, cityState: MESSAGES.CITY_STATE });
-  });
-
-  it("separa cidade e UF", () => {
-    expect(splitCityState("São Paulo - sp")).toEqual({ city: "São Paulo", state: "SP" });
-    expect(splitCityState("Curitiba")).toBeNull();
+      validateAddressStep({ ...FILLED, postalCode: "8001", state: "", city: " " }),
+    ).toEqual({
+      postalCode: "Confira o CEP: são 8 números.",
+      state: MESSAGES.REQUIRED,
+      city: MESSAGES.REQUIRED,
+    });
+    expect(validateAddressStep({ ...FILLED, state: "XX" })).toEqual({ state: MESSAGES.REQUIRED });
   });
 });
 
@@ -125,21 +125,62 @@ describe("toRegistrationInput", () => {
 });
 
 describe("getRegistrationErrorFeedback", () => {
-  it("CPF já usado volta à etapa Dados com o link para entrar", () => {
-    expect(getRegistrationErrorFeedback({ code: "USER_CPF_ALREADY_IN_USE" })).toEqual(
-      expect.objectContaining({
-        field: "cpf",
-        step: STEP.DATA,
-        message: MESSAGES.CPF_IN_USE,
-        showSignInLink: true,
-      }),
-    );
+  it("CPF já usado volta à etapa Dados, sem o link para entrar (DEC-074 q1)", () => {
+    expect(getRegistrationErrorFeedback({ code: "USER_CPF_ALREADY_IN_USE" })).toEqual({
+      type: REGISTRATION_FEEDBACK.FIELD,
+      errors: { cpf: "Este CPF já tem uma conta na rede." },
+      step: STEP.DATA,
+      showNotice: false,
+    });
   });
 
-  it("leva o VALIDATION_ERROR à etapa do campo", () => {
+  it("sem `fields`, leva o VALIDATION_ERROR à etapa do único `field`", () => {
     expect(
       getRegistrationErrorFeedback({ code: "VALIDATION_ERROR", details: { field: "address.state" } }),
-    ).toEqual(expect.objectContaining({ field: "cityState", step: STEP.ADDRESS }));
+    ).toEqual({
+      type: REGISTRATION_FEEDBACK.FIELD,
+      errors: { state: MESSAGES.REQUIRED },
+      step: STEP.ADDRESS,
+      showNotice: false,
+    });
+  });
+
+  // SPEC-017, US2, cenário 5 (T019): todos os campos marcados, a primeira etapa
+  // com campo e o aviso do USR 17.06 com campos em mais de uma etapa.
+  it("com `fields` em Dados e Endereço, marca todos, abre Dados e pede o aviso", () => {
+    expect(
+      getRegistrationErrorFeedback({
+        code: "VALIDATION_ERROR",
+        details: {
+          field: "address.postalCode",
+          fields: ["address.postalCode", "phone", "address.city", "photoFileId"],
+        },
+      }),
+    ).toEqual({
+      type: REGISTRATION_FEEDBACK.FIELD,
+      errors: {
+        postalCode: "Confira o CEP: são 8 números.",
+        phone: "Informe um telefone com DDD.",
+        city: MESSAGES.REQUIRED,
+      },
+      step: STEP.DATA,
+      showNotice: true,
+    });
+  });
+
+  it("com `fields` numa etapa só, não pede o aviso", () => {
+    expect(
+      getRegistrationErrorFeedback({
+        code: "VALIDATION_ERROR",
+        details: { field: "firstName", fields: ["firstName", "lastName"] },
+      }),
+    ).toEqual(
+      expect.objectContaining({
+        errors: { firstName: "Informe seu nome.", lastName: "Informe seu sobrenome." },
+        step: STEP.DATA,
+        showNotice: false,
+      }),
+    );
   });
 
   it("indisponibilidade e falha de conexão mantêm os dados para tentar de novo", () => {

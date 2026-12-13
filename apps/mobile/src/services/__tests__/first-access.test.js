@@ -222,6 +222,40 @@ describe("autocadastro (FEAT-USER-013)", () => {
     ).rejects.toMatchObject({ status: 400, details: { field } });
   });
 
+  // SPEC-017, D3 (T004): como o servidor, `details.fields` traz todos os
+  // recusados, na ordem do corpo, e `field` é o primeiro.
+  it("devolve todos os campos recusados em `details.fields`", async () => {
+    const session = await signInAndChangePassword();
+
+    await expect(
+      completeMyRegistration(
+        {
+          ...REGISTRATION,
+          firstName: " ",
+          phone: "+5520999998888",
+          address: { ...REGISTRATION.address, postalCode: "8001", city: "" },
+        },
+        contextOf(session),
+      ),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: "VALIDATION_ERROR",
+      details: {
+        field: "firstName",
+        fields: ["firstName", "phone", "address.postalCode", "address.city"],
+      },
+    });
+  });
+
+  it("recusa a foto reprovada na verificação simulada", async () => {
+    const session = await signInAndChangePassword();
+    const photo = await uploadProfilePhoto({ uri: "file:///foto-recusada.jpg", fileName: "foto-recusada.jpg" });
+
+    await expect(
+      completeMyRegistration({ ...REGISTRATION, photoFileId: photo.fileId }, contextOf(session)),
+    ).rejects.toMatchObject({ status: 400, details: { field: "photoFileId", fields: ["photoFileId"] } });
+  });
+
   it("recusa CPF de outro usuÃ¡rio", async () => {
     const session = await signInAndChangePassword();
     const first = await completeMyRegistration(REGISTRATION, contextOf(session));
