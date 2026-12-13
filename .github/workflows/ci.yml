@@ -1,7 +1,10 @@
 name: CI
 
 on:
+  # PR em rascunho nao roda o CI: ele roda quando o PR passa a pronto para revisao
+  # e a cada push depois disso. Para rodar num rascunho, use o disparo manual.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches:
       - main
@@ -9,6 +12,7 @@ on:
       - "feature/**"
       - "release/**"
       - "hotfix/**"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,6 +20,8 @@ permissions:
 jobs:
   changes:
     name: Detectar mudancas
+    # Os demais jobs dependem deste: com ele pulado, o rascunho nao gasta minutos.
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     outputs:
       web: ${{ steps.filter.outputs.web }}
@@ -23,8 +29,8 @@ jobs:
       org_api: ${{ steps.filter.outputs.org_api }}
       users_api: ${{ steps.filter.outputs.users_api }}
       files_api: ${{ steps.filter.outputs.files_api }}
+      chat_api: ${{ steps.filter.outputs.chat_api }}
       common_python: ${{ steps.filter.outputs.common_python }}
-      contracts: ${{ steps.filter.outputs.contracts }}
       docker_images: ${{ steps.filter.outputs.docker_images }}
     steps:
       - name: Baixar codigo
@@ -41,6 +47,10 @@ jobs:
           if [[ "${{ github.event_name }}" == "pull_request" ]]; then
             BASE_SHA="${{ github.event.pull_request.base.sha }}"
             HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+          elif [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            # Disparo manual: compara a branch com o ponto em que saiu da dev.
+            HEAD_SHA="${{ github.sha }}"
+            BASE_SHA="$(git merge-base origin/dev "$HEAD_SHA")"
           else
             BASE_SHA="${{ github.event.before }}"
             HEAD_SHA="${{ github.sha }}"
@@ -66,9 +76,11 @@ jobs:
           ORG_API="$(changed '^(services/org-api/|packages/python/sura-common/)')"
           USERS_API="$(changed '^(services/users-api/|packages/python/sura-common/)')"
           FILES_API="$(changed '^(services/files-api/|packages/python/sura-common/)')"
+          CHAT_API="$(changed '^(services/chat-api/|packages/python/sura-common/|docs/04-contratos/openapi/|infra/compose/mocks/)')"
           COMMON_PYTHON="$(changed '^packages/python/sura-common/')"
-          CONTRACTS="$(changed '^(services/auth-api/tests/contract/|services/auth-api/src/auth_api/api/|services/auth-api/src/auth_api/main.py|packages/python/sura-common/src/sura_common/responses/)')"
-          DOCKER_IMAGES="$(changed '^(\.dockerignore|infra/|apps/web/|services/auth-api/|services/users-api/|packages/python/sura-common/)')"
+          # As imagens so sao montadas quando muda o que pode quebrar o build: Dockerfile,
+          # .dockerignore ou dependencias. Mudanca de codigo ja passa pelos testes.
+          DOCKER_IMAGES="$(changed '^(\.dockerignore|infra/docker/|services/(auth-api|users-api)/pyproject\.toml|packages/python/sura-common/pyproject\.toml|apps/web/package(-lock)?\.json)')"
           CI_CONFIG="$(changed '^\.github/workflows/')"
 
           if [[ "$CI_CONFIG" == "true" ]]; then
@@ -77,8 +89,8 @@ jobs:
             ORG_API="true"
             USERS_API="true"
             FILES_API="true"
+            CHAT_API="true"
             COMMON_PYTHON="true"
-            CONTRACTS="true"
             DOCKER_IMAGES="true"
           fi
 
@@ -88,8 +100,8 @@ jobs:
             echo "org_api=$ORG_API"
             echo "users_api=$USERS_API"
             echo "files_api=$FILES_API"
+            echo "chat_api=$CHAT_API"
             echo "common_python=$COMMON_PYTHON"
-            echo "contracts=$CONTRACTS"
             echo "docker_images=$DOCKER_IMAGES"
           } >> "$GITHUB_OUTPUT"
 
@@ -121,11 +133,118 @@ jobs:
       - name: Rodar build
         run: npm --prefix apps/web run build
 
-  python-common:
-    name: Python lint/test sura-common
+  # Um job so para os pacotes Python sem dependencias externas: cada job e cobrado
+  # arredondando para cima por minuto, e jobs curtos separados gastavam mais minutos
+  # do que o tempo de maquina. Cada pacote tem o proprio ambiente virtual, como tinha
+  # o proprio job, e os passos rodam mesmo se um anterior falhar.
+  # Os testes de contrato da auth-api (tests/contract) rodam no pytest da auth-api.
+  python:
+    name: Python lint/test
     needs: changes
-    if: ${{ needs.changes.outputs.common_python == 'true' }}
+    if: >-
+      ${{ needs.changes.outputs.common_python == 'true'
+      || needs.changes.outputs.auth_api == 'true'
+      || needs.changes.outputs.org_api == 'true'
+      || needs.changes.outputs.users_api == 'true'
+      || needs.changes.outputs.files_api == 'true' }}
     runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.10"
+
+      - name: Lint e testes do sura-common
+        if: ${{ !cancelled() && needs.changes.outputs.common_python == 'true' }}
+        run: |
+          set -euo pipefail
+          VENV="$RUNNER_TEMP/venv-sura-common"
+          python -m venv "$VENV"
+          "$VENV/bin/python" -m pip install --upgrade pip
+          "$VENV/bin/python" -m pip install -e "packages/python/sura-common[dev]"
+          (cd packages/python/sura-common && "$VENV/bin/python" -m ruff check src tests)
+          "$VENV/bin/python" -m pytest packages/python/sura-common
+
+      - name: Lint e testes do auth-api
+        if: ${{ !cancelled() && needs.changes.outputs.auth_api == 'true' }}
+        run: |
+          set -euo pipefail
+          VENV="$RUNNER_TEMP/venv-auth-api"
+          python -m venv "$VENV"
+          "$VENV/bin/python" -m pip install --upgrade pip
+          "$VENV/bin/python" -m pip install -e "packages/python/sura-common[dev]"
+          "$VENV/bin/python" -m pip install -e "services/auth-api[dev]"
+          (cd services/auth-api && "$VENV/bin/python" -m ruff check src tests)
+          "$VENV/bin/python" -m pytest services/auth-api
+
+      - name: Lint e testes do org-api
+        if: ${{ !cancelled() && needs.changes.outputs.org_api == 'true' }}
+        run: |
+          set -euo pipefail
+          VENV="$RUNNER_TEMP/venv-org-api"
+          python -m venv "$VENV"
+          "$VENV/bin/python" -m pip install --upgrade pip
+          "$VENV/bin/python" -m pip install -e "packages/python/sura-common[dev]"
+          "$VENV/bin/python" -m pip install -e "services/org-api[dev]"
+          (cd services/org-api && "$VENV/bin/python" -m ruff check src tests alembic)
+          "$VENV/bin/python" -m pytest services/org-api
+
+      - name: Lint e testes do users-api
+        if: ${{ !cancelled() && needs.changes.outputs.users_api == 'true' }}
+        run: |
+          set -euo pipefail
+          VENV="$RUNNER_TEMP/venv-users-api"
+          python -m venv "$VENV"
+          "$VENV/bin/python" -m pip install --upgrade pip
+          "$VENV/bin/python" -m pip install -e "packages/python/sura-common[dev]"
+          "$VENV/bin/python" -m pip install -e "services/users-api[dev]"
+          (cd services/users-api && "$VENV/bin/python" -m ruff check src tests alembic)
+          "$VENV/bin/python" -m pytest services/users-api
+
+      - name: Lint e testes do files-api
+        if: ${{ !cancelled() && needs.changes.outputs.files_api == 'true' }}
+        run: |
+          set -euo pipefail
+          VENV="$RUNNER_TEMP/venv-files-api"
+          python -m venv "$VENV"
+          "$VENV/bin/python" -m pip install --upgrade pip
+          "$VENV/bin/python" -m pip install -e "packages/python/sura-common[dev]"
+          "$VENV/bin/python" -m pip install -e "services/files-api[dev]"
+          (cd services/files-api && "$VENV/bin/python" -m ruff check src tests alembic)
+          "$VENV/bin/python" -m pytest services/files-api
+
+  python-chat-api:
+    name: Python lint/test chat-api
+    needs: changes
+    if: ${{ needs.changes.outputs.chat_api == 'true' }}
+    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
+    services:
+      # Os testes de integracao e de contrato do chat-api usam PostgreSQL de verdade
+      # (indices unicos parciais e permissoes do usuario da aplicacao no historico).
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Usuario da aplicacao, dono do banco e sem ser superusuario, como no Compose: o teste
+      # dos privilegios do historico (ADR-029) so vale assim.
+      CHAT_TEST_POSTGRES_URL: postgresql+psycopg://sura_chat:sura_chat@127.0.0.1:5432/chat_test
+      # Clientes do chat-api contra os mocks gerados dos contratos, com latencia e queda
+      # pelo Toxiproxy (ADR-021; T029 da SPEC-022), no mesmo layout de portas do Compose.
+      CHAT_TEST_TOXIPROXY_URL: http://127.0.0.1:8474
     steps:
       - name: Baixar codigo
         uses: actions/checkout@v4
@@ -139,144 +258,56 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e "packages/python/sura-common[dev]"
+          python -m pip install -e "services/chat-api[dev]"
 
-      - name: Rodar lint
-        working-directory: packages/python/sura-common
-        run: python -m ruff check src tests
-
-      - name: Rodar testes
-        run: python -m pytest packages/python/sura-common
-
-  python-auth-api:
-    name: Python lint/test auth-api
-    needs: changes
-    if: ${{ needs.changes.outputs.auth_api == 'true' }}
-    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
-    steps:
-      - name: Baixar codigo
-        uses: actions/checkout@v4
-
-      - name: Configurar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12.10"
-
-      - name: Instalar dependencias
+      - name: Preparar banco de teste
+        env:
+          PGPASSWORD: postgres
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e "packages/python/sura-common[dev]"
-          python -m pip install -e "services/auth-api[dev]"
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "CREATE ROLE sura_chat LOGIN PASSWORD 'sura_chat'"
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE chat_test OWNER sura_chat"
 
-      - name: Rodar lint
-        working-directory: services/auth-api
-        run: python -m ruff check src tests
-
-      - name: Rodar testes
-        run: python -m pytest services/auth-api
-
-  python-org-api:
-    name: Python lint/test org-api
-    needs: changes
-    if: ${{ needs.changes.outputs.org_api == 'true' }}
-    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
-    steps:
-      - name: Baixar codigo
-        uses: actions/checkout@v4
-
-      - name: Configurar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12.10"
-
-      - name: Instalar dependencias
+      - name: Subir os mocks e o Toxiproxy
+        # Os mesmos mocks Prism e o mesmo toxiproxy.json do Compose (infra/compose), numa rede
+        # Docker propria. As portas 8474 (controle) e 8666 a 8670 ficam no host do runner.
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e "packages/python/sura-common[dev]"
-          python -m pip install -e "services/org-api[dev]"
+          docker network create sura-mocks
+          for mock in org:estrutura-organizacional usuarios:usuarios arquivos:arquivos auth:autenticacao-e-acessos chat:chat; do
+            nome="${mock%%:*}"
+            contrato="${mock#*:}"
+            docker run -d --name "mock-${nome}" --network sura-mocks \
+              -v "${GITHUB_WORKSPACE}/docs/04-contratos/openapi:/contratos:ro" \
+              stoplight/prism:5.14.2 mock --host 0.0.0.0 --port 4010 "/contratos/${contrato}.openapi.yaml"
+          done
+          docker run -d --name toxiproxy --network sura-mocks \
+            -p 8474:8474 -p 8666:8666 -p 8667:8667 -p 8668:8668 -p 8669:8669 -p 8670:8670 \
+            -v "${GITHUB_WORKSPACE}/infra/compose/mocks/toxiproxy.json:/config/toxiproxy.json:ro" \
+            ghcr.io/shopify/toxiproxy:2.12.0 -host 0.0.0.0 -config /config/toxiproxy.json
+
+      - name: Esperar os mocks
+        run: |
+          # 8666 org, 8667 usuarios, 8668 arquivos, 8669 auth e 8670 chat (toxiproxy.json).
+          for porta in 8666 8667 8668 8669 8670; do
+            for tentativa in $(seq 1 60); do
+              if curl -s -o /dev/null "http://127.0.0.1:${porta}/"; then
+                break
+              fi
+              if [ "${tentativa}" = "60" ]; then
+                echo "Mock na porta ${porta} nao respondeu."
+                docker ps -a
+                for nome in mock-org mock-usuarios mock-arquivos mock-auth mock-chat toxiproxy; do docker logs "${nome}" 2>&1 | tail -20; done
+                exit 1
+              fi
+              sleep 2
+            done
+          done
 
       - name: Rodar lint
-        working-directory: services/org-api
+        working-directory: services/chat-api
         run: python -m ruff check src tests alembic
 
       - name: Rodar testes
-        run: python -m pytest services/org-api
-
-  python-users-api:
-    name: Python lint/test users-api
-    needs: changes
-    if: ${{ needs.changes.outputs.users_api == 'true' }}
-    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
-    steps:
-      - name: Baixar codigo
-        uses: actions/checkout@v4
-
-      - name: Configurar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12.10"
-
-      - name: Instalar dependencias
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e "packages/python/sura-common[dev]"
-          python -m pip install -e "services/users-api[dev]"
-
-      - name: Rodar lint
-        working-directory: services/users-api
-        run: python -m ruff check src tests alembic
-
-      - name: Rodar testes
-        run: python -m pytest services/users-api
-
-  python-files-api:
-    name: Python lint/test files-api
-    needs: changes
-    if: ${{ needs.changes.outputs.files_api == 'true' }}
-    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
-    steps:
-      - name: Baixar codigo
-        uses: actions/checkout@v4
-
-      - name: Configurar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12.10"
-
-      - name: Instalar dependencias
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e "packages/python/sura-common[dev]"
-          python -m pip install -e "services/files-api[dev]"
-
-      - name: Rodar lint
-        working-directory: services/files-api
-        run: python -m ruff check src tests alembic
-
-      - name: Rodar testes
-        run: python -m pytest services/files-api
-
-  contract-tests:
-    name: Testes de contrato
-    needs: changes
-    if: ${{ needs.changes.outputs.contracts == 'true' }}
-    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
-    steps:
-      - name: Baixar codigo
-        uses: actions/checkout@v4
-
-      - name: Configurar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12.10"
-
-      - name: Instalar dependencias
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e "packages/python/sura-common[dev]"
-          python -m pip install -e "services/auth-api[dev]"
-
-      - name: Rodar contratos do auth-api
-        run: python -m pytest services/auth-api/tests/contract
+        run: python -m pytest services/chat-api
 
   docker-images:
     name: Build de imagens Docker

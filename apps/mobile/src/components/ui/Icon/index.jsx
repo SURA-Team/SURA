@@ -40,6 +40,16 @@ const icons = {
       </>
     ),
   },
+  // Círculo vazado com "x", para apagar a busca (PROP 09.15 e 09.48).
+  "x-circle": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.8} />
+        <Path d="M9.5 9.5L14.5 14.5M14.5 9.5L9.5 14.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+      </>
+    ),
+  },
   "clock-outline": {
     viewBox: "0 0 24 24",
     content: (color) => (
@@ -419,6 +429,13 @@ const icons = {
       </>
     ),
   },
+  // "x" simples, sem o círculo de `close`: retirar um item da lista (PROP 13.03).
+  x: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M18.75 5.25L5.25 18.75M18.75 18.75L5.25 5.25" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+    ),
+  },
   home: {
     viewBox: "0 0 24 24",
     content: (color) => (
@@ -550,6 +567,32 @@ const icons = {
       />
     ),
   },
+  // Pop-up de reativação da propriedade (PROP 13.18 a 13.23): duas setas em círculo.
+  refresh: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path
+        d="M19 8.5A7.5 7.5 0 0 0 5.6 7.6M5 4.5V8H8.5M5 15.5A7.5 7.5 0 0 0 18.4 16.4M19 19.5V16H15.5"
+        fill="none"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    ),
+  },
+  // Selo "Principal" dos responsáveis da propriedade (PROP 13.03 e 13.07).
+  star: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path
+        d="M12 3.5L14.6 8.8L20.4 9.6L16.2 13.7L17.2 19.5L12 16.8L6.8 19.5L7.8 13.7L3.6 9.6L9.4 8.8L12 3.5Z"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinejoin="round"
+      />
+    ),
+  },
   check: {
     viewBox: "0 0 14 14",
     content: (color) => (
@@ -656,6 +699,59 @@ const icons = {
       <>
         <Circle cx={10.5} cy={10.5} r={6.5} stroke={color} strokeWidth={1.8} />
         <Path d="M8 10.5H13M15.5 15.5L20 20" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+      </>
+    ),
+  },
+  // Ícones do Chat (SPEC-022), no traço dos `ic/…` (Phosphor Regular) dos
+  // frames CHAT 22.xx: balão de conversa (menu e conversa 1 pra 1), megafone
+  // (canal geral), cerquilha (canal manual) e avião de papel (enviar).
+  chat: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M7.6 19.3L4.5 20.5L5.6 17.3C4.6 15.9 4 14.2 4 12.5C4 8.1 7.6 4.5 12 4.5C16.4 4.5 20 8.1 20 12.5C20 16.9 16.4 20.5 12 20.5C10.4 20.5 8.9 20.1 7.6 19.3Z" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
+    ),
+  },
+  megaphone: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Path d="M18.5 5V17L12 13.5H6C4.9 13.5 4 12.6 4 11.5V10.5C4 9.4 4.9 8.5 6 8.5H12L18.5 5Z" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
+        <Path d="M7.5 13.5L9 19H11.5L10.5 13.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M20.5 9.5V12.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+      </>
+    ),
+  },
+  hash: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M9.5 4L7.5 20M16.5 4L14.5 20M4.5 9H20M4 15H19.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+    ),
+  },
+  send: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M20 4L10.5 13.5M20 4L14 20L10.5 13.5M20 4L4 10L10.5 13.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+    ),
+  },
+  // Três pontos na vertical: o menu do cabeçalho da conversa (CHAT 22.10).
+  "dots-vertical": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={5.5} r={1.4} fill={color} />
+        <Circle cx={12} cy={12} r={1.4} fill={color} />
+        <Circle cx={12} cy={18.5} r={1.4} fill={color} />
+      </>
+    ),
+  },
+  // "i" num círculo: avisos informativos (CHAT 22.14, 22.19 e 22.20).
+  info: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={12} r={8.5} stroke={color} strokeWidth={1.6} />
+        <Path d="M12 11V16" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+        <Circle cx={12} cy={8} r={1} fill={color} />
       </>
     ),
   },

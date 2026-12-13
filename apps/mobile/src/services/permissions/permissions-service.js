@@ -75,6 +75,11 @@ export const PERMISSIONS = Object.freeze({
   // Arquivos, conforme o contrato de Arquivos (`x-sura-permissao`).
   FILES_READ: "files.files.read",
   FILES_CREATE: "files.files.create",
+  // Chat, conforme o contrato de Chat (`x-sura-permissao`, SPEC-022). O uso
+  // comum do Chat exige só autenticação.
+  CHAT_GENERAL_CHANNEL_PUBLISH: "chat.generalChannel.publish",
+  CHAT_CHANNELS_CREATE: "chat.channels.create",
+  CHAT_CHANNELS_MANAGE: "chat.channels.manage",
 });
 
 // Leituras que mostram o item Vínculos no menu: as dos tipos de vínculo, sem
