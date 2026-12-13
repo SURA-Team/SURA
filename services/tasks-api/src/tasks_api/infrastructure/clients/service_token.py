@@ -5,8 +5,8 @@ O tasks-api pede o token a `issueServiceToken` da Auth API, com o identificador
 `ServiceTokenProvider` do sura-common o guarda ate pouco antes de vencer. Sem o segredo,
 o servico nao envia o token: so `local` e `test` o dispensam.
 
-PENDENTE: o identificador `gerenciamento-de-tarefas` ainda nao esta no cadastro de
-servicos da Auth API (`ServiceIdentifier`) nem nos consumidores dos outros servicos.
+O identificador `gerenciamento-de-tarefas` esta no cadastro de servicos da Auth API
+(`ServiceIdentifier`) e nos consumidores das rotas internas que o tasks-api chama.
 """
 
 from __future__ import annotations

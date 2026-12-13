@@ -7,9 +7,11 @@ parte. O nome do cargo vem de Estrutura Organizacional e a foto de Arquivos; sem
 item sai sem `jobTitleName` ou sem `photoUrl`, e a lista continua (ADR-015). Sem
 Usuarios, `DependencyUnavailableError` (HTTP 503).
 
-A paginacao e a do Servico de Usuarios, como em `searchChatDirectory` do chat-api: quando
-quem pede estaria na pagina, ele sai dela e do total; numa pagina em que ele nao aparece,
-o total ainda o conta (diferenca de no maximo um item, sem segunda consulta).
+A paginacao e a do Servico de Usuarios: quando quem pede estaria na pagina, ele sai dela
+e de `totalItems`; numa pagina em que ele nao aparece, o total ainda o conta (diferenca de
+no maximo um item, sem segunda consulta). `totalPages` e sempre o do Servico de Usuarios,
+porque as paginas sao as dele: recalcular pelo total sem quem pede escondia a ultima
+pagina quando ela tinha um colega so (revisao do PR #177, bloqueio 1).
 
 O colaborador ativo ainda sem nome (autocadastro nao concluido) fica fora da pagina,
 porque `AssigneeOption.name` e obrigatorio no contrato.
@@ -92,7 +94,6 @@ class ListAssigneeOptions:
         photos = self._photo_urls(colleagues, access_token, correlation_id)
 
         total_items = result.total_items - 1 if removed_self else result.total_items
-        total_pages = -(-total_items // result.page_size) if total_items > 0 else 0
         return AssigneeOptionPageView(
             items=tuple(
                 AssigneeOptionView(
@@ -106,7 +107,7 @@ class ListAssigneeOptions:
             page=result.page,
             page_size=result.page_size,
             total_items=total_items,
-            total_pages=total_pages,
+            total_pages=result.total_pages,
         )
 
     def _job_title_names(

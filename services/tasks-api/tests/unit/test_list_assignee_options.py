@@ -63,6 +63,27 @@ def test_lista_os_ativos_da_propriedade_sem_quem_pede(list_options: ListAssignee
     assert (page.total_items, page.total_pages) == (2, 1)
 
 
+def test_colega_da_ultima_pagina_nao_some_quando_quem_pede_sai_da_primeira(
+    job_titles: FakeJobTitles, photos: FakePhotoUrls
+) -> None:
+    # Revisao do PR #177, bloqueio 1: quem pede e mais 50 colegas, paginas de 50.
+    fake = FakeUsers()
+    fake.put("u-0", property_id="p-9", name="Aaa Quem Pede")
+    for n in range(1, 51):
+        fake.put(f"c-{n:02d}", property_id="p-9", name=f"Colega {n:02d}")
+    use_case = ListAssigneeOptions(fake, job_titles, photos)
+
+    first = _call(use_case, user_id="u-0", page=1, page_size=50)
+    second = _call(use_case, user_id="u-0", page=2, page_size=50)
+
+    assert len(first.items) == 49
+    assert (first.total_items, first.total_pages) == (50, 2)
+    assert [item.id for item in second.items] == ["c-50"]
+    assert second.total_pages == 2
+    ids = {item.id for item in first.items} | {item.id for item in second.items}
+    assert len(ids) == 50
+
+
 def test_repassa_a_busca_e_a_pagina(list_options: ListAssigneeOptions, users: FakeUsers) -> None:
     page = _call(list_options, search="bruno")
 

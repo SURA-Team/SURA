@@ -30,7 +30,7 @@ Feitos nesta branch em 2026-12-04, sobre a SPEC-022 empilhada (D13), antes do `/
 | [Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) | `lookupJobTitlesByIds` | `gerenciamento-de-tarefas` em `x-sura-consumidor` | Nome do cargo na escolha (D5) |
 | Estrutura Organizacional | `resolveOrganizationalManager` (nova, `Interno`) | `GET /organizational-managers/resolve?propertyId=&sectorId=`, com o consumidor `gerenciamento-de-tarefas`. `sectorId` opcional. Devolve `managerId` (ou nulo) e `source` (`sector`, `property` ou nulo), pelo `RN-ORG-113` a `RN-ORG-116`. Propriedade inexistente ou inativa devolve `managerId` nulo, sem erro. Até o `org-api` guardar os responsáveis do setor, só a fonte `property` | Troca automática na inativação (D11) |
 | [Arquivos](../../../docs/04-contratos/openapi/arquivos.openapi.yaml) | `issueFileReadUrl` | `gerenciamento-de-tarefas` em `x-sura-consumidor` | Foto na escolha (D5) |
-| [Autenticação e Acessos](../../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml) | `ServiceIdentifier` (SPEC-004) | Valor `gerenciamento-de-tarefas` | Token de serviço (ADR-031). Entra pela spec que receber merge depois, entre esta e a SPEC-004 |
+| [Autenticação e Acessos](../../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml) | `ServiceIdentifier` (SPEC-004) | Valor `gerenciamento-de-tarefas` | Token de serviço (ADR-031). Entrou por esta spec, porque a SPEC-004 recebeu merge antes |
 
 No código, cada operação interna acrescenta o consumidor à lista do serviço de destino (`INTERNAL_OPERATION_CONSUMERS` ou equivalente), como a SPEC-022 fez para o `chat`.
 

@@ -4,10 +4,10 @@ Atende `resolveOrganizationalManager`, chamada pelo Servico de Gerenciamento de 
 para passar ao gestor a tarefa cujo responsavel foi inativado. Nao confere permissao de
 usuario: o chamador e autenticado pelo token de servico (ADR-031).
 
-Fonte disponivel hoje: so a propriedade (`RN-ORG-115`), pelo `manager_id` do cadastro.
-Os responsaveis especificos do setor (SPEC-009) e a lista de responsaveis da propriedade
-(SPEC-013) ainda nao estao na `dev`; quando entrarem, a fonte `sector` (`RN-ORG-114`) e o
-principal da lista passam a valer aqui, sem mudar a resposta (contrato, `x-sura-pendencias`).
+Fonte disponivel hoje: so a propriedade (`RN-ORG-115`), pelo responsavel principal da
+lista da SPEC-013; os adicionais nao contam (`RN-ORG-116`). Os responsaveis especificos do
+setor (SPEC-009) ainda nao estao na `dev`; quando entrarem, a fonte `sector`
+(`RN-ORG-114`) passa a valer aqui, sem mudar a resposta (contrato, `x-sura-pendencias`).
 O `sector_id` e recebido, mas ainda nao muda o resultado.
 """
 
@@ -47,7 +47,9 @@ class OrganizationalManagerQueries:
         # Propriedade inexistente ou inativa: sem gestor, sem 404 (RN-ORG-21).
         if prop is None or prop.status is not PropertyStatus.ACTIVE:
             return NO_MANAGER
-        if not prop.data.manager_id:
+        # So o principal; os responsaveis adicionais nao sao gestor (RN-ORG-116).
+        primary_id = prop.data.primary_manager_id
+        if not primary_id:
             return NO_MANAGER
 
-        return OrganizationalManager(manager_id=prop.data.manager_id, source=SOURCE_PROPERTY)
+        return OrganizationalManager(manager_id=primary_id, source=SOURCE_PROPERTY)

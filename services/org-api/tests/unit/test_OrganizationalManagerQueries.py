@@ -1,6 +1,7 @@
 """Consulta do gestor organizacional (SPEC-035, T071, RN-ORG-113 a RN-ORG-116).
 
-So a fonte `property` existe enquanto a SPEC-009 e a SPEC-013 nao estao na `dev`.
+So a fonte `property` existe enquanto a SPEC-009 nao esta na `dev`; vale o principal da
+lista de responsaveis da SPEC-013.
 """
 
 from __future__ import annotations
@@ -13,12 +14,18 @@ from org_api.application.organizational_manager_queries import (
     OrganizationalManagerQueries,
 )
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
+from org_api.domain.property_managers import PropertyManagerAssignment
 from org_api.infrastructure.repositories import InMemoryPropertyRepository
 
 NOW = datetime(2026, 12, 8, 12, 0, tzinfo=UTC)
 
 
-def _property(property_id: str, manager_id: str | None = "user-10") -> Property:
+def _property(
+    property_id: str,
+    managers: tuple[PropertyManagerAssignment, ...] = (
+        PropertyManagerAssignment("user-10", primary=True, started_at=NOW),
+    ),
+) -> Property:
     return Property(
         property_id=property_id,
         code=f"PRO-{property_id[-1].zfill(4)}",
@@ -31,7 +38,7 @@ def _property(property_id: str, manager_id: str | None = "user-10") -> Property:
             city="Curitiba",
             zip_code="80000100",
             address_line="Avenida Central, 120 — Centro",
-            manager_id=manager_id,
+            managers=managers,
         ),
         created_at=NOW,
         updated_at=NOW,
@@ -73,6 +80,23 @@ def test_PropriedadeInexistenteFicaSemGestor() -> None:
 
 
 def test_PropriedadeAtivaSemResponsavelFicaSemGestor() -> None:
-    queries = _queries(_property("property-1", manager_id=None))
+    queries = _queries(_property("property-1", managers=()))
 
     assert queries.resolve("property-1") == NO_MANAGER
+
+
+def test_ComVariosResponsaveisValeSoOPrincipal() -> None:
+    # Os adicionais nao substituem o principal (RN-ORG-116), mesmo vindo antes na lista.
+    queries = _queries(
+        _property(
+            "property-1",
+            managers=(
+                PropertyManagerAssignment("user-11", primary=False, started_at=NOW),
+                PropertyManagerAssignment("user-10", primary=True, started_at=NOW),
+            ),
+        )
+    )
+
+    assert queries.resolve("property-1") == OrganizationalManager(
+        manager_id="user-10", source="property"
+    )

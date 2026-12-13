@@ -187,7 +187,7 @@ def test_ListaDeConsumidoresEAMesmaDoContratoDeUsuarios() -> None:
         "listUserDirectory": {CHAT, TASKS},
         "lookupUserDirectory": {CHAT, TASKS},
         # "todos os servicos do SURA, cada um para o proprio prefixo".
-        "registerPermissionCatalog": {AUTH, USERS, STRUCTURE, FILES, CHAT},
+        "registerPermissionCatalog": {AUTH, USERS, STRUCTURE, FILES, CHAT, TASKS},
     }
     assert set(REQUESTS) == set(INTERNAL_OPERATION_CONSUMERS)
 
