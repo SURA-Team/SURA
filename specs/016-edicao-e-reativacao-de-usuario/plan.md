@@ -43,13 +43,13 @@ A abordagem está na [pesquisa](research.md):
 
 | Princípio | Situação | Como é atendido |
 | --- | --- | --- |
-| I. Spec primeiro | Passa, com ressalva | `spec.md` esclarecido em 2026-12-04 e 2026-12-09. Dois pontos de tela seguem como `[NEEDS CLARIFICATION]` (DEC-A, abaixo) e travam só as tarefas que os citam. Os ajustes do `spec.md` vão à PO (abaixo) |
+| I. Spec primeiro | Passa, com ressalva | `spec.md` esclarecido em 2026-12-04 e 2026-12-09. Dois pontos de tela seguem como `[NEEDS CLARIFICATION]` (DEC-108, abaixo) e travam só as tarefas que os citam. Os ajustes do `spec.md` vão à PO (abaixo) |
 | II. Contrato primeiro e compatível | Passa | Os dois contratos foram alterados neste PR, antes do código. `reactivateUser` é operação nova; em `issueTemporaryPassword`, o corpo é opcional, com `invitation` como padrão: o convite continua igual. Nada é removido. O aplicativo usa o mock enquanto o serviço não existe (ADR-021) |
 | III. Serviços donos dos próprios dados | Passa | O `users-api` grava só no próprio banco e consulta Estrutura Organizacional e Auth API por API (`resolve_link` e `issueTemporaryPassword`), como no convite. Nenhum dado replicado novo |
 | IV. Segurança, autorização e LGPD | Passa, com espera | A decisão de mão única (acesso, credencial e permissão) está no ADR-056, que espera merge no PR #205: o código que depende dele não recebe merge antes. A tabela nova (mudança de schema) é consequência do item 2 do mesmo ADR. A resposta da reativação não traz dados pessoais, para não exigir complemento do ADR-055 (D1). O botão do USR 15.30 não revela nada novo (D9). Nenhuma mensagem mostra o nome técnico da permissão |
 | V. Auditoria e observabilidade | Passa | Eventos `UserReactivationRequested` e `UserReactivated` (ADR-008) e o registro da reativação separado da auditoria (ADR-029), sem dados pessoais (D4). A Auth API registra a finalidade, a invalidação da senha anterior e a revogação das sessões, sem a senha (D5). A correlação é propagada nas duas chamadas entre serviços, como no convite |
 | VI. Testes em camadas | Passa | Os 12 cenários têm teste automatizado no `tasks.md`; o e-mail da reativação tem teste próprio. O banco tem teste de integração nos dois serviços: o `auth-api` ainda não tinha `tests/integration`, e esta spec cria o primeiro, para o repositório que muda (T055). A conferência visual é manual, por história, com o resultado na descrição do PR |
-| VII. Telas e estados | Passa, com espera | Estados e frames no `spec.md`. O MCP do Figma não estava conectado nesta sessão: as tarefas de conferência abrem cada frame antes do código. O que o frame não desenha está na DEC-A |
+| VII. Telas e estados | Passa, com espera | Estados e frames no `spec.md`. O MCP do Figma não estava conectado nesta sessão: as tarefas de conferência abrem cada frame antes do código. O que o frame não desenha está na DEC-108 |
 | VIII. Clientes sem regra de negócio | Passa | O aplicativo exige os campos para responder rápido e esconde o botão sem a permissão; o servidor valida o vínculo, a situação e a permissão |
 | IX. Simplicidade | Passa | Sem serviço, dependência nem reorganização. Uma tabela nova, que é ao mesmo tempo chave de repetição e histórico (D4), e um template de e-mail (D6). O indicador de troca obrigatória usa o estado que já existe (D5) |
 
@@ -73,7 +73,7 @@ A abordagem está na [pesquisa](research.md):
 - **ADRs**:
   - **Espera merge**: ADR-056 — Reativação de usuário ([PR #205](https://github.com/SURA-Team/SURA/pull/205)). Revisa o ADR-026 e completa o ADR-034. O código que o implementa não recebe merge antes dele; os links "PR #205" do acervo viram links para o ADR depois do merge (tarefa de acabamento).
   - **Seguidos**: ADR-001, ADR-005, ADR-006, ADR-007, ADR-008, ADR-010, ADR-011, ADR-012, ADR-014, ADR-016, ADR-019, ADR-021, ADR-025, ADR-026, ADR-029, ADR-030, ADR-031, ADR-034 e ADR-055 (a resposta da reativação fica fora da lista do item 1 porque não traz dados pessoais).
-- **Decisões do Suricato**: DOC-072 e DEC-072 q3, na [aba Decisões](https://suricatotask.lovable.app/decisoes); DEC-A, rascunho abaixo.
+- **Decisões do Suricato**: DOC-072 e DEC-072 q3, na [aba Decisões](https://suricatotask.lovable.app/decisoes); DEC-108, rascunho abaixo.
 - **Conflitos com PRs abertos** (AGENTS.md, "Como agir", item 5):
 
   | PR ou branch | Onde | Resolução recomendada |
@@ -137,7 +137,7 @@ apps/mobile/src/
 ├── features/users/components/ReactivationForm/   # novo
 ├── services/users/ (users-service.api.js, users-service.js, users-service.mock.js)
 ├── services/permissions/permissions-service.js   # PERMISSIONS.USERS_REACTIVATE
-└── services/http/errors.js                       # espera DEC-A q1
+└── services/http/errors.js                       # espera DEC-108 q1
 ```
 
 **Decisão de estrutura**: a estrutura atual dos três projetos. Nenhum diretório novo de primeiro nível.
@@ -157,16 +157,16 @@ Todas de mão dupla: **Decisão (Tech Lead, aceita de antemão no modo direto, 2
 
 ## Pendências
 
-### Decisão de tela (UX/UI): rascunho da DEC-A, a registrar na [aba Decisões](https://suricatotask.lovable.app/decisoes)
+### Decisão de tela (UX/UI): DEC-108, registrada em 2026-12-13 na [aba Decisões](https://suricatotask.lovable.app/decisoes)
 
 Cada ponto trava só as tarefas que o citam no `tasks.md`. Até a resposta, fica o comportamento indicado.
 
 - **Título**: SPEC-016 — textos da reativação sem frame.
-- **DEC-A q1 — Senha temporária vencida do reativado no login** `[NEEDS CLARIFICATION]`
+- **DEC-108 q1 — Senha temporária vencida do reativado no login** `[NEEDS CLARIFICATION]`
   - **Contexto**: o reativado que não usa a senha temporária em 24 horas recebe `AUTH_TEMPORARY_PASSWORD_EXPIRED`, o mesmo código do convidado. O aplicativo mostra "Sua senha temporária venceu. Peça um novo convite…", que não vale para quem foi reativado e contradiz o e-mail da reativação, que manda tocar em "Esqueci minha senha" (ADR-056, item 5). O aplicativo não sabe, nessa hora, qual dos dois casos é.
   - **Pergunta**: qual texto o login mostra para a senha temporária vencida?
   - **Recomendação**: um texto único que sirva aos dois casos, por exemplo "Sua senha temporária venceu. Se você recebeu um convite, peça um novo a quem cuidou da sua contratação. Se o seu acesso foi reativado, toque em 'Esqueci minha senha'." **Motivo**: não muda o contrato, não revela nada a mais e não leva o reativado a pedir um convite que o sistema recusa.
-- **DEC-A q2 — Cargo sem perfil na reativação** `[NEEDS CLARIFICATION]`
+- **DEC-108 q2 — Cargo sem perfil na reativação** `[NEEDS CLARIFICATION]`
   - **Contexto**: o servidor recusa com `JOB_TITLE_WITHOUT_ROLES` o cargo sem perfil, como no convite. Não há frame desse estado na página da SPEC-016. Até a resposta, o aplicativo mostra o USR 16.13, sem apresentar a reativação como concluída.
   - **Pergunta**: qual estado e texto a reativação mostra para cargo sem perfil?
   - **Recomendação**: o mesmo tratamento e texto do convite (seção 5.6 da [Especificação de UX/UI — Usuários](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md)), junto ao campo Cargo. **Motivo**: é o mesmo erro, com a mesma correção (vincular perfis ao cargo), e o formulário é "como o convite" (FR-016).
@@ -187,7 +187,7 @@ O `spec.md` não foi alterado neste planejamento. A lista vai na descrição do 
 2. "Dependências entre specs" e a tabela de telas: a SPEC-015 está empilhada nesta branch (ADR-039, item 3, PR #196); tirar "(confirmar na trilha de specs)".
 3. Cenário 1.3, "quando se abre o histórico do usuário": não existe tela nem operação de histórico do usuário. Recomendação: "quando se consulta o histórico funcional do usuário", verificado no registro da reativação; uma tela de histórico seria spec própria.
 4. FR-016 e cenário 3.1: no USR 15.30, o botão aparece só para quem tem também `users.users.read` sem escopo, e só quando o inativo é encontrado pela busca do e-mail (D9).
-5. "Estados das telas": acrescentar a resposta da DEC-A q2 (cargo sem perfil) e o usuário não encontrado (o mesmo estado do detalhe da SPEC-015).
+5. "Estados das telas": acrescentar a resposta da DEC-108 q2 (cargo sem perfil) e o usuário não encontrado (o mesmo estado do detalhe da SPEC-015).
 
 ## Acompanhamento de complexidade
 

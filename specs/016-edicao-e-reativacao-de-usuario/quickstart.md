@@ -40,5 +40,5 @@ npx --yes @redocly/cli@latest lint docs/04-contratos/openapi/usuarios.openapi.ya
 | 9 | Desligar a internet do aparelho e confirmar | USR 16.16, nada registrado |
 | 10 | Como a pessoa sem `users.users.reactivate`, abrir o inativo | Sem o botão |
 | 11 | Convidar o e-mail do inativo como `admin` e como a pessoa sem `users.personalData.read` | Aviso do USR 15.30; o `admin` vê "Reativar usuário", que abre o detalhe; a outra pessoa vê o aviso sem o botão |
-| 12 | Cargo sem perfil no formulário | Resultado conforme a resposta da DEC-A q2 |
+| 12 | Cargo sem perfil no formulário | Resultado conforme a resposta da DEC-108 q2 |
 | 13 | Comparar cada tela com o frame, em 390 px | Uma linha por frame na descrição do PR |

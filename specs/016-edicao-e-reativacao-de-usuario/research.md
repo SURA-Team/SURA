@@ -113,14 +113,14 @@ Decisões técnicas da SPEC-016. As decisões de mão única já estão no ADR-0
 | 409 `USER_INVALID_STATE` | USR 16.12 | Outra pessoa já reativou, ou o usuário não está inativo |
 | 403 | USR 16.15, sem o nome técnico | Recarrega as permissões (`reload()`), como o research D10 da SPEC-015 |
 | 404 | `UserUnavailableState` da SPEC-015 | Como o detalhe |
-| 409 `JOB_TITLE_WITHOUT_ROLES` | `[NEEDS CLARIFICATION: DEC-A q2]` | Até a resposta, USR 16.13, sem apresentar como concluída |
+| 409 `JOB_TITLE_WITHOUT_ROLES` | `[NEEDS CLARIFICATION: DEC-108 q2]` | Até a resposta, USR 16.13, sem apresentar como concluída |
 | 409 `IDEMPOTENCY_KEY_REUSED`, 503 e demais | USR 16.13 | "Tentar novamente" gera chave nova só no caso de `IDEMPOTENCY_KEY_REUSED` |
 | Falha de conexão (`isNetworkFailure`) | USR 16.16 | Nada é registrado como concluído |
 
 ## D12. Senha temporária vencida do reativado no login
 
 - **Técnico**: a resposta continua `AUTH_TEMPORARY_PASSWORD_EXPIRED`, que só vem com a senha temporária correta (decisão de 2026-10-07 no contrato), e o reativado redefine a senha por "Esqueci minha senha" (D5).
-- **Tela**: o aplicativo mostra hoje "Peça um novo convite…", que não vale para quem foi reativado e contradiz o e-mail da reativação. O texto é da UX/UI: `[NEEDS CLARIFICATION: DEC-A q1]`. Até a resposta, fica o texto de hoje.
+- **Tela**: o aplicativo mostra hoje "Peça um novo convite…", que não vale para quem foi reativado e contradiz o e-mail da reativação. O texto é da UX/UI: `[NEEDS CLARIFICATION: DEC-108 q1]`. Até a resposta, fica o texto de hoje.
 
 ## D13. Edição de outro usuário (ADR-034)
 

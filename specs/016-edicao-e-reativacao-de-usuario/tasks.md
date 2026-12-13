@@ -24,7 +24,7 @@ description: "Lista de tarefas da SPEC-016 — Edição e reativação de usuár
 | Marca | O que precisa acontecer |
 | --- | --- |
 | `[espera #205]` | Merge do ADR-056 — Reativação de usuário ([PR #205](https://github.com/SURA-Team/SURA/pull/205)) |
-| `[espera DEC-A q1]` e `[espera DEC-A q2]` | Resposta da UX/UI ao ponto de mesmo nome do plan.md, "Decisão de tela" |
+| `[espera DEC-108 q1]` e `[espera DEC-108 q2]` | Resposta da UX/UI ao ponto de mesmo nome do plan.md, "Decisão de tela" |
 | `[015: Tnnn]` | Tarefa da SPEC-015 (branch base desta pilha) concluída: o código dela é o ponto de ligação |
 
 ## Convenções de caminho
@@ -117,7 +117,7 @@ description: "Lista de tarefas da SPEC-016 — Edição e reativação de usuár
 - [ ] T030 [US1] [espera #205] Criar a rota `POST /users/{id}/reactivate` em `users/api/reactivation.py` (novo), registrada como as demais em `users/api/routes.py`, com `ReactivationInput` (`extra="forbid"`) e a saída `ReactivatedUser` em `users/api/schemas.py`, o cabeçalho `Idempotency-Key` obrigatório (1 a 255 caracteres, senão 400) e a montagem em `users/api/dependencies.py` (depende de T024 e T029)
 - [ ] T031 [US1] Criar o modelo `mobile/features/users/user-reactivation.js` (`data-model.md`, seção 3), sem regra de negócio do servidor (depende de T026)
 - [ ] T032 [US1] Criar `mobile/features/users/components/ReactivationForm/index.jsx` e a tela `mobile/app/users/[id]/reactivate.jsx`, registrada em `mobile/app/users/_layout.jsx`, com `JobTitleSheet`, `BottomSheet` e `DiscardChangesModal` da SPEC-015 [015: T012, T014, T037]; confirmação antes do envio e `Crypto.randomUUID()` na confirmação (depende de T022, T027 e T031)
-- [ ] T033 [US1] [espera DEC-A q1] Trocar o texto de `AUTH_TEMPORARY_PASSWORD_EXPIRED` em `getLoginErrorMessage` de `mobile/services/http/errors.js` pela resposta da DEC-A q1, com o teste em `mobile/services/__tests__/first-access.test.js`; até a resposta, fica o texto de hoje (research D12; cenário 1.4)
+- [ ] T033 [US1] [espera DEC-108 q1] Trocar o texto de `AUTH_TEMPORARY_PASSWORD_EXPIRED` em `getLoginErrorMessage` de `mobile/services/http/errors.js` pela resposta da DEC-108 q1, com o teste em `mobile/services/__tests__/first-access.test.js`; até a resposta, fica o texto de hoje (research D12; cenário 1.4)
 - [ ] T034 [US1] Conferência com o Figma: abrir os USR 16.04, 16.05, 16.07, 16.08, 16.09 e 16.14 antes de T032 e comparar a tela pronta, a 390 px; o resultado, frame por frame, vai na descrição do PR, e as divergências viram pedido à UX/UI
 
 **Ponto de verificação**: a reativação funciona de ponta a ponta com o mock e, depois do #205, com os serviços
@@ -138,13 +138,13 @@ description: "Lista de tarefas da SPEC-016 — Edição e reativação de usuár
   - `leitor`: 403 `FORBIDDEN` com `requiredPermission` `users.users.reactivate` (ADR-019); usuário inexistente: 404 (cenário 2.3);
   - `reativador` sem vínculo próprio reativa para cargo acima do dele, em outra propriedade: 200, sem consulta à árvore de cargos (cenário 2.5)
 - [ ] T036 [P] [US2] [espera #205] Testes da repetição em `users-tests/unit/test_UserReactivationService.py` e `users-tests/integration/test_PostgresReactivation.py` (cenário 2.4): Auth API fora, 503, Fábio inativo com o vínculo e os perfis de antes, `UserReactivated` com `success: false`; repetir com a mesma chave conclui uma vez só, com um `UserReactivated`; Estrutura fora, 503 sem gravar nada; repetir depois de concluída devolve o mesmo 200 sem novo efeito; mesma chave com outro vínculo, 409 `IDEMPOTENCY_KEY_REUSED`; outra chave com pendente, a pendente é substituída; pendente substituída na confirmação, 503; pendente com mais de 24 horas, nova emissão
-- [ ] T037 [P] [US2] Testes dos estados em `mobile/features/users/__tests__/reactivation-screen.test.js`: USR 16.12 (cenário 2.1); USR 16.10 e 16.11 junto ao campo de `details.field` (cenário 2.2); USR 16.15 sem o nome técnico da permissão, com recarga das permissões (cenário 2.3); USR 16.13 com "Tentar novamente" usando a mesma chave, e chave nova só depois de `IDEMPOTENCY_KEY_REUSED`; USR 16.16 sem registrar nada (cenário 2.4); propriedade, setor e cargo todos livres, sem campo travado (cenário 2.5); 404 com o estado de usuário indisponível da SPEC-015; `JOB_TITLE_WITHOUT_ROLES` no USR 16.13 até a DEC-A q2
+- [ ] T037 [P] [US2] Testes dos estados em `mobile/features/users/__tests__/reactivation-screen.test.js`: USR 16.12 (cenário 2.1); USR 16.10 e 16.11 junto ao campo de `details.field` (cenário 2.2); USR 16.15 sem o nome técnico da permissão, com recarga das permissões (cenário 2.3); USR 16.13 com "Tentar novamente" usando a mesma chave, e chave nova só depois de `IDEMPOTENCY_KEY_REUSED`; USR 16.16 sem registrar nada (cenário 2.4); propriedade, setor e cargo todos livres, sem campo travado (cenário 2.5); 404 com o estado de usuário indisponível da SPEC-015; `JOB_TITLE_WITHOUT_ROLES` no USR 16.13 até a DEC-108 q2
 
 ### Implementação da história de usuário 2
 
 - [ ] T038 [US2] Mostrar os estados na tela de reativação (`mobile/app/users/[id]/reactivate.jsx` e `ReactivationForm`), com `InlineAlert` com ação, `OfflineRetryBanner` e `isNetworkFailure` da SPEC-015 [015: T011, T013, T015] e o `reload()` das permissões [015: T016] (depende de T032 e T037)
 - [ ] T039 [US2] [espera #205] Ajustar `users/application/user_reactivation_service.py` e `users/infrastructure/postgres_reactivation_repository.py` até T035 e T036 passarem, sem mudar a ordem do research D2 (depende de T029)
-- [ ] T040 [US2] [espera DEC-A q2] Estado de cargo sem perfil pela resposta da DEC-A q2, em `mobile/features/users/user-reactivation.js` e `ReactivationForm`, com o teste em `mobile/features/users/__tests__/reactivation-screen.test.js` (research D11)
+- [ ] T040 [US2] [espera DEC-108 q2] Estado de cargo sem perfil pela resposta da DEC-108 q2, em `mobile/features/users/user-reactivation.js` e `ReactivationForm`, com o teste em `mobile/features/users/__tests__/reactivation-screen.test.js` (research D11)
 - [ ] T041 [US2] Conferência com o Figma: abrir os USR 16.10, 16.11, 16.12, 16.13, 16.15 e 16.16 antes de T038 e comparar a tela pronta; o resultado vai na descrição do PR
 
 **Ponto de verificação**: as histórias 1 e 2 funcionam de forma independente
@@ -184,7 +184,7 @@ description: "Lista de tarefas da SPEC-016 — Edição e reativação de usuár
 - [ ] T051 Passar `reactivateUser` e `issueTemporaryPassword` a `IMPLEMENTADO` nos dois contratos quando o código estiver na branch e conferido; `login`, `forgotPassword` e `resetPassword` continuam em `AJUSTE_APROVADO` por outras entregas (research D14). Rodar `npx --yes @redocly/cli@latest lint` nos dois arquivos (depende de T016, T020 e T030)
 - [ ] T052 Depois do merge do #205: trocar as menções "ADR-056 — Reativação de usuário (PR #205)" por links para `docs/02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md` nos contratos, na FEAT-USER-015, nas Regras de negócio de Estrutura Organizacional, no `plan.md` e no `research.md`. Se este for o último PR do grupo a receber merge, acrescentar o ADR-056 em `x-sura-adrs` e a linha de "Origem da alteração" nos dois contratos (research D14; C11)
 - [ ] T053 Rodar as verificações do [quickstart.md](quickstart.md) e o roteiro manual: o passo 2 mede o tempo da reativação a partir do detalhe (SC-001, até 2 minutos), e o passo 4 confere o e-mail recebido; o resultado vai na descrição do PR
-- [ ] T054 Preparar a descrição do PR: conferências com o Figma (T034, T041 e T048), decisões aceitas de antemão (plan.md), rascunho da DEC-A, pedidos à UX/UI, ajustes do `spec.md` e as falhas de linha de base de T001
+- [ ] T054 Preparar a descrição do PR: conferências com o Figma (T034, T041 e T048), decisões aceitas de antemão (plan.md), rascunho da DEC-108, pedidos à UX/UI, ajustes do `spec.md` e as falhas de linha de base de T001
 
 ---
 
@@ -202,8 +202,8 @@ description: "Lista de tarefas da SPEC-016 — Edição e reativação de usuár
 | Espera | Tarefas | Enquanto não chega |
 | --- | --- | --- |
 | Merge do #205 (ADR-056) | T003 a T020, T023 a T025, T029, T030, T035, T036, T039, T052 e T055 | As telas seguem com o mock (ADR-021). O PR #195 não recebe merge antes do #205 |
-| DEC-A q1 | T033 | Texto de hoje no login |
-| DEC-A q2 | T040 | USR 16.13 para cargo sem perfil |
+| DEC-108 q1 | T033 | Texto de hoje no login |
+| DEC-108 q2 | T040 | USR 16.13 para cargo sem perfil |
 | SPEC-015 (PR #196, base) | T022 [015: T026]; T032 [015: T012, T014, T037]; T038 [015: T011, T013, T015, T016]; T046 [015: T047, T048]; T047 [015: T039, T042] | O PR #195 não recebe merge antes do #196 (ADR-039, item 3) |
 
 - A busca do inativo por e-mail (T045) só acha o item para quem tem `users.personalData.read` depois das T022 e T023 da SPEC-015 (`[espera #205]` lá, ADR-055). Antes delas, a busca compara o e-mail para todos, e o teste de T042 usa o mock
@@ -249,7 +249,7 @@ Tarefa: "Testes da tela em mobile/features/users/__tests__/reactivation-screen.t
 
 1. US1 → US2: reativar e recusar com segurança
 2. US3: pontos de entrada
-3. Tarefas que esperavam a DEC-A
+3. Tarefas que esperavam a DEC-108
 4. Acabamento
 
 ## Observações
