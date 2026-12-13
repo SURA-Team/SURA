@@ -20,7 +20,7 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 - **[P]**: pode rodar em paralelo (arquivos diferentes, sem dependências)
 - **[História]**: história de usuário a que a tarefa pertence (US1 a US5)
 - **[espera #N]**: o código não começa antes do merge do PR
-- **[NEEDS CLARIFICATION: qN]**: só o ponto indicado espera a resposta da UX/UI ([plan.md, Pendências](plan.md#pendências))
+- **[NEEDS CLARIFICATION: DEC-109 qN]**: só o ponto indicado espera a resposta da UX/UI ([plan.md, Pendências](plan.md#pendências))
 
 ## Convenções de caminho
 
@@ -87,7 +87,7 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 
 - [ ] T019 [US1] Criar o redutor das etapas em `mobile/features/properties/use-collaborator-transfer.js` (D9; depende de T012)
 - [ ] T020 [P] [US1] Criar `mobile/features/properties/components/LinkedCollaboratorsStates/index.jsx`, com os estados da T014 e os do destino que usam os mesmos textos
-- [ ] T021 [US1] Criar `mobile/features/properties/components/LinkedCollaboratorsStep/index.jsx`: lista, busca, seleção, contagem e barra de ação (depende de T006, T011 e T020). [NEEDS CLARIFICATION: q4] só para a linha de quem ainda não tem nome
+- [ ] T021 [US1] Criar `mobile/features/properties/components/LinkedCollaboratorsStep/index.jsx`: lista, busca, seleção, contagem e barra de ação (depende de T006, T011 e T020). [NEEDS CLARIFICATION: DEC-109 q4] só para a linha de quem ainda não tem nome
 - [ ] T022 [US1] Criar `mobile/features/properties/components/TransferDestinationStep/index.jsx`, com `listProperties` e a regra do escopo (D6; depende de T020)
 - [ ] T023 [US1] Criar `mobile/features/properties/components/TransferBatchResult/index.jsx`, com o andamento (PROP 18.19) e a conclusão (PROP 18.20) (depende de T011)
 - [ ] T024 [US1] Criar a tela `mobile/app/properties/[id]/collaborators.jsx`, com as etapas, a confirmação (PROP 18.18), a trava do botão e de "voltar" no envio e a lista recarregada ao fim, e registrar a rota em `mobile/app/properties/_layout.jsx` (depende de T019, T021, T022 e T023)
@@ -135,9 +135,9 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 ### Implementação da história de usuário 3
 
 - [ ] T036 [US3] Acrescentar a interrupção, a marca de sem resposta e a nova tentativa a `mobile/features/properties/collaborator-transfer-batch.js` e `mobile/features/properties/use-collaborator-transfer.js` (D7; depende de T030 e T034)
-- [ ] T037 [US3] Acrescentar o resultado parcial (PROP 18.21), o interrompido (PROP 18.22) e a lista depois dele (PROP 18.24) a `mobile/features/properties/components/TransferBatchResult/index.jsx` e `mobile/app/properties/[id]/collaborators.jsx` (depende de T024, T033, T035 e T036). [NEEDS CLARIFICATION: q3] só para o texto da falha de serviço
-- [ ] T038 [US3] [NEEDS CLARIFICATION: q1] Escrever os textos dos motivos em `mobile/features/properties/collaborator-transfer-reasons.js` (depende de T030)
-- [ ] T039 [US3] [NEEDS CLARIFICATION: q2] Mostrar o aviso de limite de responsáveis em `mobile/features/properties/components/TransferBatchResult/index.jsx`, com `describeTransferWarnings` de `mobile/features/users/user-transfer.js` (depende de T037)
+- [ ] T037 [US3] Acrescentar o resultado parcial (PROP 18.21), o interrompido (PROP 18.22) e a lista depois dele (PROP 18.24) a `mobile/features/properties/components/TransferBatchResult/index.jsx` e `mobile/app/properties/[id]/collaborators.jsx` (depende de T024, T033, T035 e T036). [NEEDS CLARIFICATION: DEC-109 q3] só para o texto da falha de serviço
+- [ ] T038 [US3] [NEEDS CLARIFICATION: DEC-109 q1] Escrever os textos dos motivos em `mobile/features/properties/collaborator-transfer-reasons.js` (depende de T030)
+- [ ] T039 [US3] [NEEDS CLARIFICATION: DEC-109 q2] Mostrar o aviso de limite de responsáveis em `mobile/features/properties/components/TransferBatchResult/index.jsx`, com `describeTransferWarnings` de `mobile/features/users/user-transfer.js` (depende de T037)
 - [ ] T040 [US3] Conferir com os PROP 18.21, 18.22 e 18.24 pelo MCP do Figma e registrar o resultado na descrição do PR (depende de T037 a T039)
 
 **Ponto de verificação**: nenhum lote termina sem a pessoa saber o que falta.
@@ -220,10 +220,10 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 | --- | --- |
 | #189, SPEC-010 | T043 e T044; em T057, só o SC-005 |
 | #205 e #196, ADR-055 e SPEC-015 | T051, T052 e T053 |
-| q1 (textos dos motivos) | T038 |
-| q2 (aviso de limite) | T039 |
-| q3 (falha de serviço) | T037, só o texto |
-| q4 (colaborador sem nome) | T021, só essa linha |
+| DEC-109 q1 (textos dos motivos) | T038 |
+| DEC-109 q2 (aviso de limite) | T039 |
+| DEC-109 q3 (falha de serviço) | T037, só o texto |
+| DEC-109 q4 (colaborador sem nome) | T021, só essa linha |
 | Frames do destino (DEC-075 q5) | T026, só esses dois estados |
 
 ### Cobertura

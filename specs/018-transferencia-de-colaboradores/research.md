@@ -87,7 +87,7 @@ Decisão aceita de antemão, sobre a T15 e a DEC-075 q1 e q3.
 
 ## D8. Recusas e o que a tela diz
 
-A coluna "motivo" é a chave usada no código. Os textos que os frames não trazem são da UX/UI (rascunho de DEC no [plan.md](plan.md#pendências)).
+A coluna "motivo" é a chave usada no código. Os textos que os frames não trazem são da UX/UI (DEC-109, no [plan.md](plan.md#pendências)).
 
 | Resposta | Motivo |
 | --- | --- |

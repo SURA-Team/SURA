@@ -155,9 +155,9 @@ apps/mobile/src/
 
 ## Pendências
 
-### Tela e escopo: rascunho de DEC
+### Tela e escopo: DEC-109
 
-O Figma estava desconectado, e os textos podem já estar nos frames. **Confira os PROP 18.18 a 18.24 antes de criar a DEC**, e retire o que eles já responderem.
+As perguntas abaixo estão na [DEC-109](https://suricatotask.lovable.app/decisoes), pendente com a UX/UI e PO desde 2026-12-13. O Figma estava desconectado, e os PROP 18.18 a 18.24 não foram abertos: se um frame já trouxer a resposta, vale o frame.
 
 **Título**: SPEC-018: textos e avisos do resultado da transferência em lote
 
