@@ -119,21 +119,6 @@ x-sura-pendencias:
   - >-
     Definir quais campos são obrigatórios no cadastro e na edição de propriedade. O
     contrato de origem não os distingue.
-  - >-
-    Histórico (TASK-DOC-064): definir de onde o aplicativo lê quem alterou e quando
-    em "Ver alterações" no conflito de edição. Os campos alterados saem da comparação
-    entre a versão aberta e a recarregada depois do HTTP 412; as operações de histórico
-    exigem `structures.history.read`, que no MVP só o Administrador recebe, enquanto a
-    edição também é feita por Recursos Humanos, e o registro não traz campo de última
-    alteração.
-  - >-
-    Histórico (TASK-DOC-064): definir quais vínculos de cada registro entram na ação
-    `linksChanged` e se o nome de quem fez a alteração (`actor.name`) é gravado no item
-    ou consultado no Serviço de Usuários na leitura.
-  - >-
-    Histórico (TASK-DOC-064): definir se `HistoryChange` guarda, junto do identificador,
-    o nome da referência no momento da alteração (responsável, setores), que a tela
-    mostra por decisão de Bianca Volpato de 2026-11-11. Decidir junto com `actor.name`.
 
 paths:
 
@@ -1641,8 +1626,12 @@ paths:
         Histórico do setor dentro da propriedade, dos frames PROP 09.30 a PROP 09.41, que entra no MVP
         (decisão DOC-068 do Suricato, pergunta q17). Traz os itens do histórico do setor
         (`listSectorHistory`), que valem para todas as propriedades do tipo, e as trocas de
-        responsáveis do setor nesta propriedade (`managersChanged`, de
-        `replacePropertySectorManagers`). Mesmo formato, filtros, ordem e regras de
+        responsáveis do setor nesta propriedade (`managersChanged`): a troca por
+        `replacePropertySectorManagers` e o encerramento automático, com `origin` (transferência
+        ou inativação do colaborador, inativação da propriedade e retirada do setor do tipo).
+        Entradas e saídas de colaboradores no setor não são itens deste histórico (ADR-016).
+        As trocas anteriores à entrega da SPEC-012 ficam só na auditoria (DEC-020). Mesmo
+        formato, filtros, ordem e regras de
         `listSectorHistory` (ADR-029 e ADR-035): os itens vêm da alteração mais recente para
         a mais antiga, consultar não cria item (RN-ORG-153), e tentativas bloqueadas não
         aparecem (RN-ORG-155).
@@ -1685,8 +1674,6 @@ paths:
       operationId: exportPropertySectorHistory
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.history.read
-      x-sura-pendencia: >-
-        Os nomes de quem alterou e das referências nos valores dependem da pendência do histórico (TASK-DOC-064) sobre `actor.name`: gravado no item ou consultado no Serviço de Usuários na leitura. Até a decisão, a coluna traz o que `HistoryEntry` devolver.
       x-sura-regras: [RN-ORG-147, RN-ORG-148, RN-ORG-149, RN-ORG-153]
       description: |
         Exporta em CSV o histórico do setor na propriedade (decisão DOC-068 do Suricato,
@@ -1704,15 +1691,18 @@ paths:
         Colunas: Data e hora, Ação, Quem alterou, Campo, Valor anterior, Novo valor e
         Motivo. Cada campo alterado de um item ocupa uma linha, com as colunas do item
         repetidas; um item sem campos alterados ocupa uma linha com Campo, Valor anterior e
-        Novo valor vazios. Os nomes em Quem alterou, Valor anterior e Novo valor são
-        resolvidos pelo servidor, que monta o arquivo, pelo mesmo mecanismo de
-        `HistoryActor.name` e dos nomes de `HistoryChange`, ainda PENDENTE (ver a
-        `x-sura-pendencia` desta operação). Colunas e linhas por campo: decisão do executor da TASK-DOC-068
+        Novo valor vazios. Os nomes em Quem alterou, Valor anterior e Novo valor são os
+        gravados no item (`HistoryActor.name` e `HistoryReference.name`), sem consulta ao
+        Serviço de Usuários. Colunas e linhas por campo: decisão do executor da TASK-DOC-068
         de 2026-11-17 (ADR-032), porque reproduzem os campos do `HistoryEntry`. Como
         desfazer: trocar as colunas, o que muda só o arquivo.
 
+        **Limite.** O arquivo traz todos os itens do filtro ou não é gerado: acima de 50.000
+        itens, a resposta é HTTP 400 com `VALIDATION_ERROR` e `details.reason`
+        `export_limit_exceeded`, sem arquivo parcial (SPEC-012, pesquisa, D9).
+
         Cada exportação gera evento de auditoria com usuário, instante, filtros aplicados e
-        quantidade de linhas (ADR-018).
+        quantidade de linhas (ADR-018). Exportar não cria item no histórico (RN-ORG-153).
       parameters:
         - $ref: '#/components/parameters/HistoryOccurredFrom'
         - $ref: '#/components/parameters/HistoryOccurredTo'
@@ -3996,7 +3986,56 @@ components:
         (`inactivated`), reativação (`activated`), troca de responsáveis
         (`managersChanged`) e vínculos (`linksChanged`).
 
-        PENDENTE: definir quais vínculos de cada registro entram em `linksChanged`.
+        `linksChanged` registra três vínculos da estrutura (SPEC-012, FR-013): o setor na
+        propriedade, criado ou encerrado pela mudança dos setores do tipo, no histórico da
+        propriedade (`sectors`) e no do setor (`propertyTypes`); o cargo na lista de cargos
+        do setor, no histórico do setor (`jobTitles`) e no do cargo (`sectors`); e o cargo
+        superior, no histórico do cargo (`parentJobTitleId`). Vínculos de colaboradores não
+        entram (ADR-016).
+
+    HistoryOrigin:
+      type: string
+      enum:
+        - userTransferred
+        - userInactivated
+        - propertyInactivated
+        - sectorRemovedFromType
+        - propertyTypeSectorsChanged
+        - sectorInactivated
+        - parentJobTitleInactivated
+        - parentJobTitleDeleted
+      description: |
+        Operação que causou uma alteração automática (RN-ORG-20 e RN-ORG-23; SPEC-012,
+        pesquisa, D4).
+
+        | Valor | Causa |
+        | --- | --- |
+        | `userTransferred` | Transferência do responsável |
+        | `userInactivated` | Inativação do responsável |
+        | `propertyInactivated` | Inativação da propriedade |
+        | `sectorRemovedFromType` | Retirada do setor do tipo, que encerra os responsáveis do setor |
+        | `propertyTypeSectorsChanged` | Mudança dos setores do tipo de propriedade |
+        | `sectorInactivated` | Inativação do setor, que retira os cargos da lista dele |
+        | `parentJobTitleInactivated` | Inativação do cargo superior |
+        | `parentJobTitleDeleted` | Exclusão do cargo superior |
+
+    HistoryReference:
+      type: object
+      required: [id, name]
+      additionalProperties: false
+      description: |
+        Registro citado por um campo alterado, com o nome que tinha no momento da alteração
+        (SPEC-012, FR-014).
+      properties:
+        id:
+          type: string
+          description: Identificador do usuário, do setor ou do cargo.
+        name:
+          type: string
+          nullable: true
+          description: |
+            Nome gravado no item. `null` quando não foi possível obtê-lo no momento da
+            alteração; o valor não é preenchido depois (ADR-058).
 
     HistoryActor:
       type: object
@@ -4011,9 +4050,10 @@ components:
           type: string
           nullable: true
           description: |
-            Nome de quem fez a alteração. PENDENTE: definir se é gravado no item ou
-            consultado no Serviço de Usuários na leitura, e o que acontece quando ele não
-            responde.
+            Nome de quem fez a alteração, gravado no item como era naquele momento; a
+            leitura não consulta o Serviço de Usuários. `null` quando o Serviço de Usuários
+            não respondeu na gravação, que não é impedida por isso, ou quando o usuário
+            ainda não tinha nome (ADR-058).
 
     HistoryChange:
       type: object
@@ -4023,23 +4063,40 @@ components:
         Campo alterado, com o valor anterior e o novo (RN-ORG-148).
 
         `field` traz o nome técnico, as situações e os tipos vêm como código, e os
-        campos que são referências, como o responsável e os setores, vêm como
-        identificadores. Por decisão de Bianca Volpato de 2026-11-11 (revisão do
-        SURA-Team/docs-sura#242), o cliente mostra o rótulo e os valores de situação e
-        de tipo do cadastro e da edição, e o nome da referência no momento da
+        campos que são referências vêm como identificadores, com os nomes gravados em
+        `previousReferences` e `newReferences`. Por decisão de Bianca Volpato de 2026-11-11
+        (revisão do SURA-Team/docs-sura#242), o cliente mostra o rótulo e os valores de
+        situação e de tipo do cadastro e da edição, e o nome da referência no momento da
         alteração.
 
-        PENDENTE: definir se o item guarda, junto do identificador, o nome da
-        referência no momento da alteração, para o cliente não depender do Serviço de
-        Usuários na leitura. Decisão de Eduardo Kipper, junto com `actor.name`.
+        Campos que são referências: `managers`, lista de identificadores de usuário com o
+        principal na primeira posição; `sectors` e `jobTitles`, listas de identificadores; e
+        `parentJobTitleId`, um identificador ou `null`. `propertyTypes` é lista de códigos
+        de tipo de propriedade, sem referências. As listas vêm completas, antes e depois.
       properties:
         field:
           type: string
-          description: Nome do campo, como no schema do registro, por exemplo `name`.
+          description: |
+            Nome do campo, como no schema de edição do registro, por exemplo `name`, ou
+            `managers`, `sectors`, `jobTitles`, `propertyTypes` e `parentJobTitleId`.
         previousValue:
           description: Valor anterior, no tipo do campo; `null` quando não havia valor.
         newValue:
           description: Valor novo, no tipo do campo; `null` quando o valor foi retirado.
+        previousReferences:
+          type: array
+          description: |
+            Nomes das referências de `previousValue`, na mesma ordem. Só existe nos campos
+            que são referências; vazia quando não havia nenhuma.
+          items:
+            $ref: '#/components/schemas/HistoryReference'
+        newReferences:
+          type: array
+          description: |
+            Nomes das referências de `newValue`, na mesma ordem. Só existe nos campos que
+            são referências; vazia quando não ficou nenhuma.
+          items:
+            $ref: '#/components/schemas/HistoryReference'
 
     HistoryEntry:
       type: object
@@ -4049,6 +4106,10 @@ components:
         Item do histórico funcional (ADR-029): data e hora, quem fez, ação, campos com o
         valor anterior e o novo, e motivo, quando houver (RN-ORG-147 a RN-ORG-149). Itens
         não são alterados nem excluídos (RN-ORG-151 e RN-ORG-158).
+
+        `origin` só existe quando a alteração foi efeito automático de outra operação. Uma
+        operação que altera dados e responsáveis gera um item por ação: `updated` e
+        `managersChanged`.
       properties:
         id:
           type: string
@@ -4062,13 +4123,39 @@ components:
           $ref: '#/components/schemas/HistoryActor'
         changes:
           type: array
-          description: Campos alterados. Vazia quando a ação não altera campos do registro.
+          description: |
+            Campos alterados. Vazia no cadastro, na inativação e na reativação, em que a
+            própria ação diz o que mudou.
           items:
             $ref: '#/components/schemas/HistoryChange'
         reason:
           type: string
           nullable: true
-          description: Motivo, quando a regra de negócio exige um (RN-ORG-149).
+          description: |
+            Motivo, quando a regra de negócio exige um (RN-ORG-149). Hoje nenhuma operação
+            de Estrutura Organizacional recebe motivo, e o valor é sempre `null`.
+        origin:
+          $ref: '#/components/schemas/HistoryOrigin'
+      example:
+        id: 6f1d5c1e-6a0b-4f57-9a51-0c3b8f2f7a10
+        occurredAt: '2026-12-10T13:42:00Z'
+        action: managersChanged
+        actor:
+          id: user-010
+          name: Marina Souza
+        changes:
+          - field: managers
+            previousValue: [user-021]
+            newValue: [user-010, user-021]
+            previousReferences:
+              - id: user-021
+                name: Paulo Lima
+            newReferences:
+              - id: user-010
+                name: Marina Souza
+              - id: user-021
+                name: Paulo Lima
+        reason: null
 
     PropertyAddressLookup:
       type: object
@@ -4279,8 +4366,8 @@ components:
             antiga, para o "Histórico recente" do detalhe (decisão de Eduardo Kipper de
             2026-11-06, TASK-DOC-064). O histórico completo vem de `listPropertyHistory`.
 
-            Sem `structures.history.read`, o campo **não existe no objeto**. Pode ser
-            omitido na listagem.
+            Sem `structures.history.read`, o campo **não existe no objeto**. Só
+            `getProperty` o traz: a listagem e as respostas das alterações o omitem.
           items:
             $ref: '#/components/schemas/HistoryEntry'
 
