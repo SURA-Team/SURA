@@ -52,11 +52,13 @@ const {
 const propertiesService = require("@/services/properties/properties-service");
 const AppModal = require("@/components/ui/AppModal").default;
 const SectorDataFields = require("@/features/sectors/components/SectorDataFields").default;
-const SectorDetailsScreen = require("../../../app/sectors/[id]/index").default;
+const SectorDetailsScreenModule = require("../../../app/sectors/[id]/index");
+const SectorDetailsScreen = SectorDetailsScreenModule.default;
 const {
+  COLLABORATORS_UNAVAILABLE_TEXT,
   SECTOR_WITHOUT_PRESENCE_TEXT,
 } = require("@/features/sectors/components/SectorDetails");
-const { SECTOR_OFFLINE_MESSAGE } = require("@/features/sectors/sector-form-model");
+const { SECTOR_OFFLINE_BANNER } = SectorDetailsScreenModule;
 const NewSectorScreen = require("../../../app/sectors/new").default;
 const EditSectorScreen = require("../../../app/sectors/[id]/edit").default;
 
@@ -219,10 +221,80 @@ describe("detalhe do setor", () => {
     expect(texts()).not.toContain("Inativar");
   });
 
-  it("informa o setor inexistente", async () => {
+  it("informa o setor inexistente (SET 06.40)", async () => {
     await render(SectorDetailsScreen, { params: { id: "sector-x" } });
 
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Setor não encontrado",
+        "Ele pode ter sido removido ou o link está errado.",
+        "Voltar à lista",
+      ]),
+    );
+  });
+
+  it("trocar de setor na mesma tela não deixa o anterior à vista", async () => {
+    await render(SectorDetailsScreen, { params: { id: "sector-recepcao" } });
+    expect(texts().join(" ")).toContain("setor Recepção");
+
+    mockSession.params = { id: "sector-x" };
+    await act(async () => {
+      renderer.update(React.createElement(SectorDetailsScreen));
+    });
+
     expect(texts()).toContain("Setor não encontrado");
+    expect(texts().join(" ")).not.toContain("Recepção");
+  });
+
+  it("erro ao carregar mostra o SET 06.39", async () => {
+    const sectorsService = require("@/services/sectors/sectors-service");
+    jest.spyOn(sectorsService, "getSector").mockRejectedValue(
+      Object.assign(new Error("Falha"), { status: 500, code: "INTERNAL_ERROR" }),
+    );
+    await render(SectorDetailsScreen, { params: { id: "sector-recepcao" } });
+
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Não foi possível carregar o setor",
+        "Confira sua internet e tente novamente.",
+        "Tentar novamente",
+      ]),
+    );
+  });
+
+  it("Serviço de Usuários fora do ar: colaboradores com traço e o aviso do SET 06.38", async () => {
+    setMockUsersServiceAvailable(false);
+    await render(SectorDetailsScreen, { params: { id: "sector-recepcao" } });
+
+    expect(texts()).toContain("—");
+    expect(texts()).toContain(COLLABORATORS_UNAVAILABLE_TEXT);
+  });
+
+  it("durante o envio, a confirmação mostra \"Inativando…\" (SET 06.43)", async () => {
+    const sectorsService = require("@/services/sectors/sectors-service");
+    let finish;
+    jest
+      .spyOn(sectorsService, "inactivateSector")
+      .mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    await render(SectorDetailsScreen, { params: { id: "sector-qualidade" } });
+    await pressButton("Inativar");
+
+    const modal = renderer.root.findByType(AppModal);
+    const confirm = modal.find(
+      (node) => node.props.label === "Sim, inativar setor" && typeof node.props.onPress === "function",
+    );
+    act(() => {
+      confirm.props.onPress();
+    });
+    await act(async () => {});
+
+    expect(dialogTitle()).toBe("Inativando Qualidade…");
+    expect(renderer.root.findByType(AppModal).props.description).toBe(
+      "Aguarde. Não feche esta tela.",
+    );
+
+    const { sector, etag } = await getSector("sector-qualidade");
+    await act(async () => finish({ sector: { ...sector, status: "inactive" }, etag }));
   });
 
   it("falha de rede no carregamento mostra o estado de sem conexão (SET 06.41)", async () => {
@@ -378,7 +450,7 @@ describe("inativação de setor (SPEC-006, história 3)", () => {
     await pressDialogButton("Sim, inativar setor");
 
     expect(dialogTitle()).toBeNull();
-    expect(texts()).toContain(SECTOR_OFFLINE_MESSAGE);
+    expect(texts()).toContain(SECTOR_OFFLINE_BANNER);
     expect(texts()).toContain("Ativo");
   });
 });

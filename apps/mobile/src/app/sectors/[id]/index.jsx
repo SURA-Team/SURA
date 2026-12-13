@@ -1,9 +1,9 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { useCallback, useRef, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
-import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
+import Icon from "@/components/ui/Icon";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
@@ -23,7 +23,6 @@ import {
   sectorInactivationConfirmDialog,
   sectorInactivationUnavailableDialog,
 } from "@/features/sectors/sector-dialogs";
-import { SECTOR_OFFLINE_MESSAGE } from "@/features/sectors/sector-form-model";
 import {
   describeSectorVersionChanges,
   propertyTypesOfPresence,
@@ -40,6 +39,10 @@ import {
   inactivateSector,
 } from "@/services/sectors/sectors-service";
 import { colors, fontVariants, typography } from "@/theme";
+
+// SET 06.41: sem internet, a tela continua com os últimos dados carregados.
+export const SECTOR_OFFLINE_BANNER =
+  "Sem internet. Você está vendo os últimos dados carregados. Editar e inativar voltam quando a internet voltar.";
 
 // O máximo de `pageSize` no contrato.
 const PROPERTIES_PAGE_SIZE = 100;
@@ -93,9 +96,20 @@ export default function SectorDetailsScreen() {
   const [properties, setProperties] = useState({ state: "loading", items: [] });
   const [jobTitles, setJobTitles] = useState({ state: "loading", items: [] });
   const [dialog, setDialog] = useState(null);
-  const [notice, setNotice] = useState(null);
+  const [isOffline, setIsOffline] = useState(false);
+  // Id do setor já carregado: sem internet, ele continua à vista (SET 06.41).
+  const loadedSectorIdRef = useRef(null);
   const [floatingNotice, setFloatingNotice] = useState(null);
   const hideFloatingNotice = useCallback(() => setFloatingNotice(null), []);
+
+  // Outro setor na mesma tela: nada do anterior continua à vista.
+  const [shownSectorId, setShownSectorId] = useState(sectorId);
+  if (shownSectorId !== sectorId) {
+    setShownSectorId(sectorId);
+    setRecord(null);
+    setIsOffline(false);
+    setLoadState("loading");
+  }
 
   const leaveDetails = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -117,11 +131,18 @@ export default function SectorDetailsScreen() {
     getSector(sectorId)
       .then((nextRecord) => {
         if (!isMounted) return;
+        loadedSectorIdRef.current = sectorId;
         setRecord(nextRecord);
+        setIsOffline(false);
         setLoadState("ready");
       })
       .catch((error) => {
         if (!isMounted) return;
+        if (error?.code === "NETWORK_ERROR" && loadedSectorIdRef.current === sectorId) {
+          setIsOffline(true);
+          setLoadState("ready");
+          return;
+        }
         setLoadState(loadStateForError(error));
       });
 
@@ -198,7 +219,6 @@ export default function SectorDetailsScreen() {
   );
 
   function openInactivation() {
-    setNotice(null);
     setDialog(
       sectorInactivationConfirmDialog(sector.name, confirmInactivation, {
         // A lista sem carregar não entra na confirmação (D15).
@@ -208,6 +228,17 @@ export default function SectorDetailsScreen() {
   }
 
   async function confirmInactivation() {
+    // SET 06.43: o pop-up fica à vista durante o envio, com "Inativando…" no botão.
+    setDialog((current) =>
+      current
+        ? {
+            ...current,
+            title: `Inativando ${sector.name}…`,
+            description: "Aguarde. Não feche esta tela.",
+          }
+        : current,
+    );
+
     try {
       const result = await inactivateSector(sectorId, {
         etag: record.etag,
@@ -248,10 +279,10 @@ export default function SectorDetailsScreen() {
         case "FORBIDDEN":
           setDialog(SECTOR_INACTIVATION_FORBIDDEN_DIALOG);
           return;
-        // Sem conexão: nada mudou e a tela não recarrega (D11).
+        // Sem conexão: nada mudou e a tela não recarrega (D11; SET 06.41).
         case "NETWORK_ERROR":
           setDialog(null);
-          setNotice({ message: SECTOR_OFFLINE_MESSAGE, tone: NOTICE_TONES.ERROR });
+          setIsOffline(true);
           return;
         // SET 06.45: 503 ou outra falha; nada foi alterado, e a tela recarrega
         // a situação (D15). "Tentar novamente" repete o envio.
@@ -300,7 +331,7 @@ export default function SectorDetailsScreen() {
           return;
         case "NETWORK_ERROR":
           setDialog(null);
-          setNotice({ message: SECTOR_OFFLINE_MESSAGE, tone: NOTICE_TONES.ERROR });
+          setIsOffline(true);
           return;
         default:
           setDialog({
@@ -314,22 +345,22 @@ export default function SectorDetailsScreen() {
   }
 
   function retryLoad() {
-    setLoadState("loading");
+    if (loadedSectorIdRef.current !== sectorId) setLoadState("loading");
     loadDetails();
     loadJobTitles();
   }
 
   function renderContent() {
     if (loadState === "loading") {
-      return <SkeletonList count={3} label="Carregando" />;
+      return <SkeletonList count={3} label="Carregando o setor…" />;
     }
 
     if (loadState === "not-found") {
       return (
         <StateCard
           action={{ label: "Voltar à lista", onPress: () => router.replace("/sectors") }}
-          description="Não encontramos este registro. Volte à lista e tente de novo."
-          icon="sector"
+          description="Ele pode ter sido removido ou o link está errado."
+          icon="search"
           title="Setor não encontrado"
         />
       );
@@ -362,8 +393,8 @@ export default function SectorDetailsScreen() {
       return (
         <StateCard
           action={{ label: "Tentar novamente", onPress: retryLoad }}
-          description="Verifique sua conexão e tente novamente."
-          icon="alert-circle"
+          description="Confira sua internet e tente novamente."
+          icon="alert"
           title="Não foi possível carregar o setor"
           tone={STATE_CARD_TONES.WARNING}
         />
@@ -375,7 +406,6 @@ export default function SectorDetailsScreen() {
         canManage={canUpdate}
         jobTitles={jobTitles}
         onActivate={() => {
-          setNotice(null);
           setDialog(sectorActivationConfirmDialog(confirmActivation));
         }}
         onInactivate={openInactivation}
@@ -408,7 +438,17 @@ export default function SectorDetailsScreen() {
           }
           title="Detalhes do setor"
         />
-        {notice ? <InlineNotice message={notice.message} tone={notice.tone} /> : null}
+        {isOffline && loadState === "ready" ? (
+          <View accessibilityLiveRegion="polite" style={styles.offlineBanner}>
+            <Icon color={colors.text.onBrand} name="offline" size={18} />
+            <View style={styles.offlineContent}>
+              <Text style={styles.offlineText}>{SECTOR_OFFLINE_BANNER}</Text>
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={retryLoad}>
+                <Text style={styles.offlineAction}>Tentar novamente</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
         {renderContent()}
       </ScrollView>
 
@@ -468,6 +508,29 @@ const styles = StyleSheet.create({
   editText: { ...typography.h6, ...fontVariants.inter.semiBold },
   // Barra de 73 (12 + 48 + 12 + borda) mais 12 de folga.
   floatingAboveBar: { bottom: 85 },
+  // SET 06.41: faixa escura com o ícone, o texto e "Tentar novamente".
+  offlineBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: colors.palette.grey[600],
+  },
+  offlineContent: { flex: 1, gap: 6 },
+  offlineText: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.text.onBrand,
+  },
+  offlineAction: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.text.onBrand,
+  },
   content: {
     paddingBottom: 24,
     width: "100%",

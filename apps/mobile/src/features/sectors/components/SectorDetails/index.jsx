@@ -30,6 +30,9 @@ const INACTIVATE_BLOCK_DESCRIPTION =
   "O setor sai das listas e não recebe novos cargos nem colaboradores. O histórico é mantido e dá para reativar depois.";
 const REACTIVATE_BLOCK_DESCRIPTION =
   "O setor volta às listas e pode receber cargos e colaboradores de novo.";
+// SET 06.38: Serviço de Usuários fora do ar.
+export const COLLABORATORS_UNAVAILABLE_TEXT =
+  "Não foi possível mostrar o número de colaboradores agora.";
 const NO_JOB_TITLES_DESCRIPTION = "Os cargos do setor são escolhidos em Vínculos.";
 const NO_JOB_TITLES_INACTIVE_DESCRIPTION =
   "Os cargos saíram da lista do setor ao inativar e continuam ativos nos demais.";
@@ -308,15 +311,21 @@ export default function SectorDetails({
         </View>
       </View>
 
-      <View style={styles.card}>
-        <CardTitle>Resumo do setor</CardTitle>
-        <View style={styles.tiles}>
-          <SummaryTile label="Propriedades" value={sector.propertiesCount ?? 0} />
-          <SummaryTile
-            label="Colaboradores"
-            value={hasCollaboratorsCount ? sector.collaboratorsCount : "—"}
-          />
+      <View>
+        <View style={styles.card}>
+          <CardTitle>Resumo do setor</CardTitle>
+          <View style={styles.tiles}>
+            <SummaryTile label="Propriedades" value={sector.propertiesCount ?? 0} />
+            <SummaryTile
+              label="Colaboradores"
+              value={hasCollaboratorsCount ? sector.collaboratorsCount : "—"}
+            />
+          </View>
         </View>
+        {/* SET 06.38: o aviso fica logo abaixo do card do resumo. */}
+        {hasCollaboratorsCount ? null : (
+          <Text style={styles.unavailableText}>{COLLABORATORS_UNAVAILABLE_TEXT}</Text>
+        )}
       </View>
 
       <PresenceCard onOpenProperty={onOpenProperty} properties={properties} sector={sector} />
@@ -425,6 +434,13 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     textAlign: "center",
     color: colors.palette.grey[600],
+  },
+  unavailableText: {
+    ...fontVariants.inter.regular,
+    paddingTop: 12,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.status.warningText,
   },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
