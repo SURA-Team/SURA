@@ -34,8 +34,8 @@ import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { getSectorJobTitles, listSectors } from "@/services/sectors/sectors-service";
 import { colors, fontVariants } from "@/theme";
 
-// Seis por vez, como o "Mostrar mais 6" do VINC 04.1.
-const PAGE_SIZE = 6;
+// Dez por vez, como o "Mostrar mais 10" do VINC 08.23 (D16 da SPEC-008).
+const PAGE_SIZE = 10;
 const SECTOR_LABELS = ["setor", "setores"];
 
 function leave() {
@@ -62,8 +62,8 @@ async function countJobTitles(sectors) {
 }
 
 /**
- * Vínculos → Setores: lista dos setores, com busca e filtros (VINC 04.1 e
- * estados 04.1.1 a 04.1.5). Tocar no cartão abre os cargos do setor.
+ * Vínculos → Setores: lista dos setores, com busca e filtros (VINC 08.23 a
+ * 08.28). Tocar no cartão abre os cargos do setor.
  *
  * PENDENTE na FEAT-ORG-008: os filtros da lista. A tela usa os do contrato
  * (`presence`, `type` e `status`), os mesmos da lista de setores.
@@ -160,12 +160,7 @@ export default function LinkSectorsScreen() {
     if (isEmpty) {
       return (
         <StateCard
-          action={
-            canCreate
-              ? { label: "Adicionar setor", onPress: () => router.push("/sectors/new"), primary: true }
-              : undefined
-          }
-          description="Cadastre o primeiro setor para começar a organizar os vínculos."
+          description="Cadastre um setor para escolher os cargos dele."
           icon="sector"
           title="Nenhum setor cadastrado ainda"
         />
@@ -178,7 +173,7 @@ export default function LinkSectorsScreen() {
           action={{ label: "Limpar busca", onPress: handleClearSearch }}
           description={
             debouncedSearch
-              ? `Não encontramos setores para “${debouncedSearch}”. Revise a busca ou limpe os filtros.`
+              ? `Nenhum setor corresponde a “${debouncedSearch}”.`
               : "Não encontramos setores com esses filtros. Revise a busca ou limpe os filtros."
           }
           icon="search-minus"
@@ -194,7 +189,7 @@ export default function LinkSectorsScreen() {
             const status = getSectorStatusPresentation(sector.status);
             const count = list.details[sector.id];
 
-            // VINC 04.1: ícone de grade, tipos sob o nome, "N cargos" no
+            // VINC 08.23: ícone de grade, tipos sob o nome, "N cargos" no
             // rodapé e a situação à direita.
             return (
               <LinkCard
@@ -239,7 +234,7 @@ export default function LinkSectorsScreen() {
         />
 
         {isForbidden ? (
-          <LinkNoAccess access="a visualização de setores" />
+          <LinkNoAccess />
         ) : (
           <>
             <SearchFilterBar
@@ -283,11 +278,12 @@ export default function LinkSectorsScreen() {
         )}
       </KeyboardAwareScrollView>
 
-      {/* Barra de ação fixa enquanto a lista rola (VINC 04.1; D9 da SPEC-008),
-          como em `app/properties/index.jsx`. Não aparece no vazio, que traz o
-          botão no cartão (seção 5.1), nem sem permissão de leitura. Abre o
-          mesmo cadastro da tela de setores, sem `origin` (FR-012). */}
-      {canCreate && !isForbidden && !isEmpty ? (
+      {/* Barra de ação fixa enquanto a lista rola (VINC 08.23; D9 da SPEC-008),
+          como em `app/properties/index.jsx`. Aparece também ao carregar, no
+          vazio, sem resultados e com erro (VINC 08.24 a 08.27; FR-009), e não
+          aparece sem permissão de leitura (08.28). Abre o mesmo cadastro da
+          tela de setores, sem `origin` (FR-012). */}
+      {canCreate && !isForbidden ? (
         <View style={styles.actionBar}>
           <Button
             iconLeft="plus"

@@ -1,5 +1,5 @@
 // SPEC-008, história de usuário 3: Vínculos → Cargos, lista e cargo superior
-// (VINC 05.1, 05.2, 13.1 e 13.2), no modo de mock (ADR-021), pelos cenários de
+// (VINC 08.44 a 08.61), no modo de mock (ADR-021), pelos cenários de
 // aceite do spec.md, pela seção 4 de contracts/regras-do-aplicativo.md e pela
 // DEC-033 q3 (bloco de perfis abaixo da "Árvore de cargos").
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
@@ -39,14 +39,19 @@ const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const Button = require("@/components/ui/Button").default;
+const InlineAlert = require("@/components/ui/InlineAlert").default;
 const PageHeading = require("@/components/ui/PageHeading").default;
 const {
   LinkListHeader,
   LinkLoadMore,
 } = require("@/features/links/components/LinkListControls");
 const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
-const SelectField = require("@/components/ui/SelectField").default;
 const LinkCard = require("@/features/links/components/LinkCard").default;
+const {
+  JobTitleTree,
+  ParentJobTitleField,
+  ParentJobTitleSheet,
+} = require("@/features/links/components/ParentJobTitlePicker");
 const linkLoaders = require("@/features/links/link-loaders");
 const { ApiRequestError } = require("@/services/http/errors");
 const jobTitleRolesService = require("@/services/job-title-roles/job-title-roles-service");
@@ -64,7 +69,7 @@ const JobTitleScreen = require("../../../app/links/job-titles/[id]").default;
 const ADMIN = { roles: ["admin"] };
 const concierge = { params: { id: "job-title-concierge" } };
 const CYCLE_MESSAGE =
-  "Este cargo está abaixo do cargo que você está editando. Escolha um cargo que não esteja abaixo dele.";
+  "Escolha outro cargo. Este já está abaixo do cargo que você está editando.";
 
 let renderer;
 
@@ -115,19 +120,32 @@ async function chooseRadio(name) {
 }
 
 function parentField() {
-  return renderer.root.findAll(
-    (node) => node.type === SelectField && node.props.label === "Cargo superior",
-  )[0];
+  return renderer.root.findAllByType(ParentJobTitleField)[0];
 }
 
-async function chooseParent(value) {
+function sheet() {
+  return renderer.root.findAllByType(ParentJobTitleSheet)[0];
+}
+
+async function openSheet() {
   await act(async () => {
-    parentField().props.onChange(value);
+    parentField().props.onPress();
   });
 }
 
-function parentOptionValues() {
-  return parentField().props.options.map((option) => option.value);
+/** Abre a folha, marca a opção e confirma (VINC 08.51). */
+async function chooseParent(value) {
+  await openSheet();
+  const { label } = sheet().props.options.find((option) => option.value === value);
+  await chooseRadio(label);
+  await pressButton("Confirmar");
+}
+
+/** A árvore da tela, com o recuo de cada linha: "1:Gerente de Recepção". */
+function treeRows() {
+  return renderer.root
+    .findByType(JobTitleTree)
+    .props.rows.map((row) => `${row.depth}:${row.name}${row.isCurrent ? "*" : ""}`);
 }
 
 function actionBar() {
@@ -157,13 +175,13 @@ afterEach(() => {
   resetJobTitleRoles();
 });
 
-describe("cenário 1: lista de cargos (VINC 05.1)", () => {
+describe("cenário 1: lista de cargos (VINC 08.44)", () => {
   it("mostra busca, Filtros, cards com o cargo superior, situação e perfis, \"Mostrar mais\" e \"Adicionar cargo\" fixo", async () => {
     await render(JobTitlesScreen);
     const cards = renderer.root.findAllByType(LinkCard);
 
     expect(renderer.root.findAllByType(SearchFilterBar)).toHaveLength(1);
-    // VINC 05.1: o total com o "Ordenar" acima e o "Mostrar mais" abaixo.
+    // VINC 08.44: o total com o "Ordenar" acima e o "Mostrar mais" abaixo.
     expect(renderer.root.findAllByType(LinkListHeader)).toHaveLength(1);
     expect(renderer.root.findAllByType(LinkLoadMore)).toHaveLength(1);
     expect(cards.length).toBeGreaterThan(0);
@@ -198,8 +216,41 @@ describe("cenário 1: lista de cargos (VINC 05.1)", () => {
   });
 });
 
-describe("cenário 2: tela do cargo superior (VINC 05.2)", () => {
-  it("abre com o título, o subtítulo, a \"Árvore de cargos\" e o seletor sem o próprio cargo", async () => {
+describe("cenário 1: estados da lista (VINC 08.46 e 08.47)", () => {
+  function emptyPage() {
+    return { items: [], pagination: { page: 1, pageSize: 10, totalItems: 0, totalPages: 0 } };
+  }
+
+  it("no vazio, o botão fica só na barra fixa", async () => {
+    jest.spyOn(jobTitlesService, "listJobTitles").mockResolvedValue(emptyPage());
+    await render(JobTitlesScreen);
+
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Escolha um cargo para definir o cargo superior.",
+        "Nenhum cargo cadastrado ainda",
+        "Cadastre um cargo para definir a árvore de cargos.",
+      ]),
+    );
+    expect(hasButton("Adicionar cargo")).toBe(true);
+    expect(insideScrollArea("Adicionar cargo")).toBe(false);
+  });
+
+  it("sem resultados, cita a busca e mantém a barra fixa", async () => {
+    await render(JobTitlesScreen);
+    await act(async () => {
+      renderer.root.findByType(SearchFilterBar).props.onChangeText("zzz");
+    });
+
+    expect(texts()).toEqual(
+      expect.arrayContaining(["Nenhum cargo encontrado", "Não encontramos cargos com “zzz”."]),
+    );
+    expect(hasButton("Adicionar cargo")).toBe(true);
+  });
+});
+
+describe("cenário 2: tela do cargo superior (VINC 08.50 e 08.51)", () => {
+  it("abre com o título, a árvore, o campo com a ajuda e a nota, sem mudanças", async () => {
     await render(JobTitleScreen, concierge);
 
     expect(texts()).toEqual(
@@ -207,15 +258,70 @@ describe("cenário 2: tela do cargo superior (VINC 05.2)", () => {
         "Cargo superior — Concierge",
         "Defina quem fica acima deste cargo.",
         "Árvore de cargos",
+        "Este cargo",
+        "CARGO SUPERIOR",
+        "Gerente de Recepção",
         "Quem fica acima deste cargo na árvore de cargos.",
+        "Ao salvar, muda só o cargo superior. O nome e os perfis continuam iguais.",
       ]),
     );
-    const field = parentField();
-    expect(field.props.value).toBe("job-title-reception-manager");
-    expect(field.props.options[0]).toEqual({ label: "Sem cargo superior", value: "" });
-    // Os cargos de baixo saem das opções (DEC-014): conferido em link-screens.test.js.
-    expect(parentOptionValues()).not.toContain("job-title-concierge");
+    const rows = treeRows();
+    const current = rows.findIndex((row) => row.endsWith("Concierge*"));
+    expect(rows[current - 1]).toMatch(/:Gerente de Recepção$/);
     expect(button("Salvar alterações").props.disabled).toBe(true);
+  });
+
+  it("a folha oferece \"Sem cargo superior\" e não mostra o próprio cargo (DEC-014)", async () => {
+    await render(JobTitleScreen, concierge);
+    expect(sheet()).toBeUndefined();
+    await openSheet();
+
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "ESCOLHA QUEM FICA ACIMA",
+        "O próprio cargo e os que estão abaixo dele não aparecem aqui.",
+      ]),
+    );
+    expect(sheet().props.options[0]).toEqual({ label: "Sem cargo superior", value: "" });
+    // Os cargos de baixo também saem: conferido em link-screens.test.js.
+    expect(sheet().props.options.map((option) => option.value)).not.toContain("job-title-concierge");
+    expect(radio("Gerente de Recepção").props.accessibilityState.checked).toBe(true);
+  });
+
+  it("fechar a folha sem confirmar mantém a escolha, e confirmar não grava", async () => {
+    const updateParent = jest.spyOn(jobTitlesService, "updateJobTitleParent");
+    await render(JobTitleScreen, concierge);
+    await openSheet();
+    await chooseRadio("Gerente Geral");
+    await act(async () => sheet().props.onClose());
+
+    expect(sheet()).toBeUndefined();
+    expect(parentField().props.valueLabel).toBe("Gerente de Recepção");
+    expect(button("Salvar alterações").props.disabled).toBe(true);
+
+    await chooseParent("job-title-hotel-manager");
+
+    expect(sheet()).toBeUndefined();
+    expect(parentField().props.valueLabel).toBe("Gerente Geral");
+    expect(updateParent).not.toHaveBeenCalled();
+  });
+
+  it("a árvore segue a escolha em andamento (VINC 08.52 e 08.53)", async () => {
+    await render(JobTitleScreen, concierge);
+    await chooseParent("");
+
+    expect(treeRows()[0]).toBe("0:Concierge*");
+    expect(parentField().props.valueLabel).toBe("Sem cargo superior");
+  });
+
+  it("só ver: mostra a árvore e o valor, sem a folha nem a barra", async () => {
+    grantOnly(["structures.jobTitles.read"]);
+    await render(JobTitleScreen, { ...concierge, roles: ["hr"] });
+
+    expect(parentField().props.onPress).toBeUndefined();
+    expect(parentField().props.valueLabel).toBe("Gerente de Recepção");
+    expect(treeRows().some((row) => row.endsWith("Concierge*"))).toBe(true);
+    expect(actionBar()).toHaveLength(0);
   });
 });
 
@@ -241,7 +347,7 @@ describe("cenário 3: salvar o cargo superior", () => {
     );
     expect(replaceRoles).not.toHaveBeenCalled();
     expect(updateJobTitle).not.toHaveBeenCalled();
-    expect(texts()).toContain("O cargo superior foi salvo e registrado.");
+    expect(texts()).toContain("Alterações salvas.");
     expect(button("Salvar alterações").props.disabled).toBe(true);
     await expect(jobTitlesService.getJobTitle("job-title-concierge", ADMIN)).resolves.toMatchObject({
       parentJobTitleId: "job-title-hotel-manager",
@@ -260,7 +366,7 @@ describe("cenário 3: salvar o cargo superior", () => {
       { parentJobTitleId: null },
       expect.anything(),
     );
-    expect(parentField().props.value).toBe("");
+    expect(parentField().props.valueLabel).toBe("Sem cargo superior");
   });
 
   it("voltar à escolha gravada zera as mudanças", async () => {
@@ -274,7 +380,7 @@ describe("cenário 3: salvar o cargo superior", () => {
   });
 });
 
-describe("cenário 4: ciclo na árvore (VINC 13.1)", () => {
+describe("cenário 4: ciclo na árvore (VINC 08.55)", () => {
   it("mostra a mensagem no campo, mantém a escolha e desabilita o salvar até outra escolha", async () => {
     // A árvore muda depois que a tela carregou: o Analista Financeiro passa a
     // ficar abaixo do Concierge, mas ainda aparece nas opções.
@@ -289,10 +395,9 @@ describe("cenário 4: ciclo na árvore (VINC 13.1)", () => {
     await pressButton("Salvar alterações (1)");
 
     expect(parentField().props.error).toBe(CYCLE_MESSAGE);
-    expect(parentField().props.value).toBe("job-title-financial-analyst");
-    expect(parentOptionValues()).toContain("job-title-financial-analyst");
+    expect(parentField().props.valueLabel).toBe("Analista Financeiro");
     expect(button("Salvar alterações (1)").props.disabled).toBe(true);
-    expect(texts()).not.toContain("O cargo superior foi salvo e registrado.");
+    expect(texts()).not.toContain("Alterações salvas.");
     await expect(jobTitlesService.getJobTitle("job-title-concierge", ADMIN)).resolves.toMatchObject({
       parentJobTitleId: "job-title-reception-manager",
     });
@@ -312,7 +417,9 @@ describe("cenário 4: ciclo na árvore (VINC 13.1)", () => {
     const updateParent = jest.spyOn(jobTitlesService, "updateJobTitleParent");
     await render(JobTitleScreen, concierge);
 
-    await chooseParent("job-title-concierge");
+    // A folha não oferece o próprio cargo: a conferência cobre a lista desatualizada.
+    await openSheet();
+    await act(async () => sheet().props.onConfirm("job-title-concierge"));
     await pressButton("Salvar alterações (1)");
 
     expect(parentField().props.error).toBe(
@@ -323,7 +430,7 @@ describe("cenário 4: ciclo na árvore (VINC 13.1)", () => {
   });
 });
 
-describe("cenário 5: cargo escolhido inativo (VINC 13.2)", () => {
+describe("cenário 5: cargo escolhido inativo (VINC 08.56)", () => {
   it("mostra a mensagem de cargo inativo no campo e desabilita o salvar", async () => {
     await render(JobTitleScreen, concierge);
     // O cargo é inativado depois que a tela carregou.
@@ -334,13 +441,13 @@ describe("cenário 5: cargo escolhido inativo (VINC 13.2)", () => {
     await chooseParent("job-title-financial-analyst");
     await pressButton("Salvar alterações (1)");
 
-    expect(parentField().props.error).toBe("Esse cargo está inativo. Escolha um cargo ativo.");
-    expect(parentField().props.value).toBe("job-title-financial-analyst");
+    expect(parentField().props.error).toBe("Este cargo foi inativado. Escolha outro cargo.");
+    expect(parentField().props.valueLabel).toBe("Analista Financeiro");
     expect(button("Salvar alterações (1)").props.disabled).toBe(true);
   });
 });
 
-describe("cenário 6: nenhum cargo disponível (VINC 05.2.2)", () => {
+describe("cenário 6: nenhum cargo disponível (VINC 08.57)", () => {
   function onlyGeneralManager() {
     jest
       .spyOn(linkLoaders, "listAllActiveJobTitles")
@@ -354,7 +461,7 @@ describe("cenário 6: nenhum cargo disponível (VINC 05.2.2)", () => {
     expect(texts()).toEqual(
       expect.arrayContaining([
         "Nenhum cargo disponível",
-        "Cadastre um cargo para escolher o cargo superior.",
+        "Não há outro cargo ativo para ficar acima deste. Cadastre um cargo ou deixe este no topo.",
       ]),
     );
     expect(parentField()).toBeUndefined();
@@ -455,13 +562,38 @@ describe("casos de borda", () => {
     jest.spyOn(jobTitlesService, "getJobTitle").mockRejectedValueOnce(error);
     await render(JobTitleScreen, concierge);
 
-    expect(texts()).toContain("Não foi possível carregar o cargo");
+    expect(texts()).toContain("Não foi possível carregar a árvore de cargos");
     expect(actionBar()).toHaveLength(0);
 
     await pressButton("Tentar novamente");
 
-    expect(texts()).not.toContain("Não foi possível carregar o cargo");
+    expect(texts()).not.toContain("Não foi possível carregar a árvore de cargos");
     expect(texts()).toContain("Cargo superior — Concierge");
+  });
+
+  it.each([
+    ["sem internet (VINC 08.61)", 0, "NETWORK_ERROR", "Sem internet. Sua escolha continua aqui e pode ser salva quando a internet voltar."],
+    ["503", 503, "SERVICE_UNAVAILABLE", "Serviço indisponível"],
+  ])("%s na gravação: a escolha continua e \"Tentar novamente\" grava", async (_label, status, code, message) => {
+    jest
+      .spyOn(jobTitlesService, "updateJobTitleParent")
+      .mockRejectedValueOnce(new ApiRequestError("x", { status, code }));
+    await render(JobTitleScreen, concierge);
+    await chooseParent("job-title-hotel-manager");
+    await pressButton("Salvar alterações (1)");
+
+    expect(texts()).toContain(message);
+    expect(parentField().props.valueLabel).toBe("Gerente Geral");
+
+    await act(async () => {
+      await renderer.root
+        .findAllByType(InlineAlert)
+        .find((node) => node.props.action)
+        .props.action.onPress();
+    });
+
+    expect(texts()).not.toContain(message);
+    expect(texts()).toContain("Alterações salvas.");
   });
 
   it("erro de carregamento da lista de cargos com \"Tentar novamente\"", async () => {

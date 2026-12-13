@@ -28,8 +28,8 @@ import { getJobTitle, listJobTitles } from "@/services/job-titles/job-titles-ser
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { colors, fontVariants } from "@/theme";
 
-// Seis por vez, como o "Mostrar mais 6" do VINC 05.1.
-const PAGE_SIZE = 6;
+// Dez por vez, como o "Mostrar mais 10" do VINC 08.44 (D16 da SPEC-008).
+const PAGE_SIZE = 10;
 const JOB_TITLE_LABELS = ["cargo", "cargos"];
 
 const EMPTY_FILTERS = Object.freeze({ status: "" });
@@ -99,8 +99,8 @@ async function countRoles(jobTitles, context, canReadRoles) {
 }
 
 /**
- * Vínculos → Cargos: lista dos cargos, com busca e filtro (VINC 05.1 e estados
- * 05.1.1 a 05.1.5). Cada cartão mostra o cargo superior e a quantidade de
+ * Vínculos → Cargos: lista dos cargos, com busca e filtro (VINC 08.44 a
+ * 08.49). Cada cartão mostra o cargo superior e a quantidade de
  * perfis, ou "Sem perfil". Tocar no cartão abre os perfis e o cargo superior.
  */
 export default function LinkJobTitlesScreen() {
@@ -209,7 +209,7 @@ export default function LinkJobTitlesScreen() {
     if (rolesCount === 0) badges.push(WITHOUT_ROLES_BADGE);
 
     return (
-      // VINC 05.1: ícone de maleta, cargo superior sob o nome, "N perfis" no
+      // VINC 08.44: ícone de maleta, cargo superior sob o nome, "N perfis" no
       // rodapé e os selos à direita.
       <LinkCard
         badges={badges}
@@ -238,13 +238,8 @@ export default function LinkJobTitlesScreen() {
     if (isEmpty) {
       return (
         <StateCard
-          action={
-            canCreate
-              ? { label: "Adicionar cargo", onPress: () => router.push("/job-titles/new"), primary: true }
-              : undefined
-          }
-          description="Cadastre o primeiro cargo para começar a organizar os vínculos."
-          icon="sector"
+          description="Cadastre um cargo para definir a árvore de cargos."
+          icon="briefcase"
           title="Nenhum cargo cadastrado ainda"
         />
       );
@@ -256,7 +251,7 @@ export default function LinkJobTitlesScreen() {
           action={{ label: "Limpar busca", onPress: handleClearSearch }}
           description={
             debouncedSearch
-              ? `Não encontramos cargos para “${debouncedSearch}”. Revise a busca ou limpe os filtros.`
+              ? `Não encontramos cargos com “${debouncedSearch}”.`
               : "Não encontramos cargos com esses filtros. Revise a busca ou limpe os filtros."
           }
           icon="search-minus"
@@ -293,12 +288,12 @@ export default function LinkJobTitlesScreen() {
         <PageHeading
           backAccessibilityLabel="Voltar"
           onBack={leave}
-          subtitle="Escolha um cargo para ver e editar os perfis e o cargo superior."
+          subtitle="Escolha um cargo para definir o cargo superior."
           title="Cargos"
         />
 
         {isForbidden ? (
-          <LinkNoAccess access="a visualização de cargos" />
+          <LinkNoAccess />
         ) : (
           <>
             <SearchFilterBar
@@ -323,7 +318,7 @@ export default function LinkJobTitlesScreen() {
                 values={draftFilters}
               />
             ) : null}
-            {/* VINC 05.1: o total e a ordem ficam acima da lista. */}
+            {/* VINC 08.44: o total e a ordem ficam acima da lista. */}
             {hasList && !filtersVisible ? (
               <LinkListHeader
                 itemLabels={JOB_TITLE_LABELS}
@@ -342,11 +337,12 @@ export default function LinkJobTitlesScreen() {
         )}
       </KeyboardAwareScrollView>
 
-      {/* Barra de ação fixa enquanto a lista rola (VINC 05.1; D9 da SPEC-008),
-          como em `app/properties/index.jsx`. Não aparece no vazio, que traz o
-          botão no cartão (seção 5.1), nem sem permissão de leitura. Abre o
-          mesmo cadastro da tela de cargos, sem `origin` (FR-012). */}
-      {canCreate && !isForbidden && !isEmpty ? (
+      {/* Barra de ação fixa enquanto a lista rola (VINC 08.44; D9 da SPEC-008),
+          como em `app/properties/index.jsx`. Aparece também ao carregar, no
+          vazio, sem resultados e com erro (VINC 08.45 a 08.48; FR-009), e não
+          aparece sem permissão de leitura (08.49). Abre o mesmo cadastro da
+          tela de cargos, sem `origin` (FR-012). */}
+      {canCreate && !isForbidden ? (
         <View style={styles.actionBar}>
           <Button
             iconLeft="plus"

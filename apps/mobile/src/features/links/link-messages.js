@@ -66,13 +66,20 @@ export function formatSelectionCounter(selectedCount, total) {
 /**
  * Itens que a seleção oferece: os disponíveis (ativos) e, para não serem
  * retirados sem que a pessoa veja, os já vinculados mesmo fora dessa lista.
- * Ordem por nome.
+ * Ordem por nome. A `description` do item, como os tipos de propriedade do
+ * setor (VINC 08.06), é mantida.
  */
 export function buildChoices({ available = [], current = [] } = {}) {
   const byId = new Map();
 
   [...available, ...current].forEach((item) => {
-    if (!byId.has(item.id)) byId.set(item.id, { id: item.id, name: item.name });
+    if (byId.has(item.id)) return;
+    byId.set(
+      item.id,
+      item.description
+        ? { id: item.id, name: item.name, description: item.description }
+        : { id: item.id, name: item.name },
+    );
   });
 
   return [...byId.values()].sort((a, b) =>
@@ -96,11 +103,81 @@ export function describeListChanges(before = [], after = [], noun = "Itens") {
     : "A lista já mostra a versão mais recente.";
 }
 
-// Seção 3.2 das Mensagens: aviso acima da lista com HTTP 412 (VINC 11.1 e 11.2).
+/**
+ * Linha secundária do setor na seleção dos setores do tipo: "Hotéis", "Sede" ou
+ * "Hotéis e Sede" (VINC 08.06). Recebe os tipos de propriedade da presença.
+ */
+export function describeSelectionPropertyTypes(propertyTypes) {
+  return (propertyTypes ?? []).map(getPropertyTypeLinkLabel).join(" e ");
+}
+
+// Selos dos itens mudados nas seleções (FR-021 da SPEC-008; DEC-064 q1; VINC
+// 08.07, 08.11, 08.13, 08.30 e 08.34).
+export const SELECTION_BADGES = Object.freeze({
+  added: "Adicionado",
+  removed: "Retirado",
+  created: "Novo",
+});
+
+/**
+ * Selos de cada item em relação à lista carregada: `{ [id]: ["added"] }`,
+ * `["removed"]` ou, no item recém-cadastrado e marcado, `["added", "created"]`.
+ * O item sem mudança fica de fora.
+ */
+export function selectionBadges(savedIds = [], selectedIds = [], createdIds = []) {
+  const saved = new Set(savedIds);
+  const selected = new Set(selectedIds);
+  const created = new Set(createdIds);
+  const badges = {};
+
+  selected.forEach((id) => {
+    if (saved.has(id)) return;
+    badges[id] = created.has(id) ? ["added", "created"] : ["added"];
+  });
+  saved.forEach((id) => {
+    if (!selected.has(id)) badges[id] = ["removed"];
+  });
+
+  return badges;
+}
+
+// Aviso na tela depois de salvar e na volta do cadastro (VINC 08.10, 08.13,
+// 08.32, 08.34 e 08.54).
+export const SAVED_TOAST = "Alterações salvas.";
+export const CREATED_SECTOR_TOAST = "Setor cadastrado e marcado. Salve para aplicar.";
+export const CREATED_JOB_TITLE_TOAST = "Cargo cadastrado e marcado. Salve para aplicar.";
+
+/** "Você pode ver, mas não editar, os setores deste tipo." (VINC 08.12 e 08.33). */
+export function readOnlyNotice(subject) {
+  return `Você pode ver, mas não editar, ${subject}.`;
+}
+
+// Aviso acima da lista com HTTP 412 (VINC 08.19 e 08.40).
 export const CONFLICT_TITLE = "Esta lista foi alterada";
 
+/** `subject`: "os setores" ou "os cargos do setor". */
 export function conflictDescription(subject) {
-  return `Outra pessoa alterou ${subject} enquanto você editava. Recarregue para ver a versão mais recente.`;
+  return `Outra pessoa mudou ${subject} enquanto você editava. Atualize a tela para ver como está agora.`;
+}
+
+// Falhas na gravação, acima da lista, com "Tentar novamente" (VINC 08.21,
+// 08.22, 08.43 e 08.61).
+export const SERVICE_UNAVAILABLE_TITLE = "Serviço indisponível";
+export const SERVICE_UNAVAILABLE_MESSAGE =
+  "O sistema não respondeu. Nada foi salvo. Tente novamente em alguns instantes.";
+export const OFFLINE_SELECTION_MESSAGE =
+  "Sem internet. Suas marcações continuam aqui e podem ser salvas quando a internet voltar.";
+export const OFFLINE_CHOICE_MESSAGE =
+  "Sem internet. Sua escolha continua aqui e pode ser salva quando a internet voltar.";
+
+/**
+ * Tipo do aviso de falha na gravação: "offline" (sem resposta), "unavailable"
+ * (HTTP 503) ou `null` para as demais, que têm mensagem própria.
+ */
+export function saveFailureKind(error) {
+  if (error?.code === "NETWORK_ERROR" || error?.status === 0) return "offline";
+  if (error?.code === "SERVICE_UNAVAILABLE" || error?.status === 503) return "unavailable";
+  return null;
 }
 
 // Seção 3.3 das Mensagens: erro de gravação, acima da seleção.
@@ -115,12 +192,11 @@ export const SAVE_ERROR_MESSAGES = Object.freeze({
     "Não foi possível salvar as permissões do perfil. Nada foi alterado. Tente novamente em instantes.",
 });
 
-/** Recusas dos cargos do setor sem pop-up (seção 5.1 das Mensagens). */
+/**
+ * Recusas dos cargos do setor sem pop-up (seção 5.1 das Mensagens). O setor
+ * inativo tem pop-up próprio (VINC 08.42).
+ */
 export function sectorJobTitlesErrorMessage(error) {
-  if (error?.code === "SECTOR_ALREADY_INACTIVE") {
-    return "Este setor está inativo e não recebe cargos. Nenhuma alteração foi feita.";
-  }
-
   if (error?.code === "VALIDATION_ERROR" || error?.status === 400) {
     return "Um dos cargos selecionados não existe mais ou foi inativado. Nenhuma alteração foi feita. Atualize a lista e tente de novo.";
   }
@@ -153,12 +229,13 @@ export function jobTitleRolesErrorMessage(error) {
   return SAVE_ERROR_MESSAGES.jobTitleRoles;
 }
 
-// Seção 6.2 das Mensagens: cargo superior. O texto do ciclo corrige o VINC 13.1.
+// Cargo superior: textos dos VINC 08.55 e 08.56 (D16 da SPEC-008); o do próprio
+// cargo, que o frame não desenha, segue a seção 6.2 das Mensagens.
 export const NO_PARENT_LABEL = "Sem cargo superior";
 export const PARENT_IS_SELF_MESSAGE = "Um cargo não pode ficar acima dele mesmo. Escolha outro cargo.";
 export const PARENT_CYCLE_MESSAGE =
-  "Este cargo está abaixo do cargo que você está editando. Escolha um cargo que não esteja abaixo dele.";
-export const PARENT_INACTIVE_MESSAGE = "Esse cargo está inativo. Escolha um cargo ativo.";
+  "Escolha outro cargo. Este já está abaixo do cargo que você está editando.";
+export const PARENT_INACTIVE_MESSAGE = "Este cargo foi inativado. Escolha outro cargo.";
 
 /**
  * Mensagem do campo "Cargo superior" para a recusa do servidor, ou `null`

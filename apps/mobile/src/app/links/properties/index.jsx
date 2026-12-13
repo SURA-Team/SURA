@@ -6,7 +6,7 @@ import LinkCard from "@/features/links/components/LinkCard";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import { countLabel, getPropertyTypeLinkLabel } from "@/features/links/link-messages";
 import { LINK_TYPES, canEditLinkType } from "@/features/links/link-permissions";
-import { typeEditabilityBadge } from "@/features/links/link-presentation";
+import { propertyTypeEditabilityBadge } from "@/features/links/link-presentation";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useLinkPermissionsState from "@/features/links/use-link-permissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
@@ -81,7 +81,7 @@ export default function LinkPropertyTypesScreen() {
     }
 
     if ((permissionsLoaded && !canRead) || loadState === "forbidden") {
-      return <LinkNoAccess access="a visualização de setores" />;
+      return <LinkNoAccess />;
     }
 
     if (!permissionsLoaded || loadState === "loading") {
@@ -94,7 +94,7 @@ export default function LinkPropertyTypesScreen() {
           // VINC 03.1: ícone do prédio, "N setores" no rodapé e o selo à
           // direita, sem a quantidade de propriedades (FR-017).
           <LinkCard
-            badges={[typeEditabilityBadge(canEdit)]}
+            badges={[propertyTypeEditabilityBadge(canEdit)]}
             icon="building"
             key={type}
             meta={countLabel(sectorCounts[type], "setor", "setores")}

@@ -205,7 +205,9 @@ componente (`<Nome>/index.jsx`):
   em `sector-dialogs.js`) e `job-titles` (`JobTitleCard` e `JobTitleDataFields`,
   com `job-title-presentation.js`, `job-title-form-model.js` e
   `job-title-dialogs.js`) e `links` (`LinkCard`, `LinkChecklist`,
-  `PermissionGroup`, `SelectionActions` e os estados de `LinkStates`, com as
+  `LinkBlockedItems`, `LinkToast`, `ParentJobTitlePicker`, `PermissionGroup`,
+  `SelectionActions` e os estados de `LinkStates`, com a árvore de cargos em
+  `job-title-tree.js`, a volta do cadastro em `item-handoff.js`, as
   permissões por tipo em `link-permissions.js` e `use-link-permissions.js`, os
   textos e regras em `link-messages.js`, os pop-ups em `link-dialogs.js`, os
   selos em `link-presentation.js`, as leituras completas das seleções em

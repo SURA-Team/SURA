@@ -48,32 +48,29 @@ describe("SelectionActions", () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
-  it("na barra fixa da lista completa, usa o rótulo próprio e desabilita com 0 itens (DEC-045, D15)", () => {
-    render({ fixed: true, changesCount: 0, saveLabel: "Adicionar" });
-    expect(button("Adicionar").props.disabled).toBe(true);
-    act(() => renderer.unmount());
+  it("na barra fixa, `saveDisabled` desabilita o salvar mesmo com mudanças", () => {
+    render({ fixed: true, changesCount: 2, saveDisabled: true });
 
-    render({ fixed: true, changesCount: 2, saveLabel: "Adicionar 2 setores" });
-    expect(button("Adicionar 2 setores").props.disabled).toBe(false);
+    expect(button("Salvar alterações (2)").props.disabled).toBe(true);
   });
 
-  it("durante a gravação, mostra \"Enviando…\" e bloqueia o segundo envio", () => {
+  it("durante a gravação, mostra \"Salvando…\" e bloqueia o segundo envio", () => {
     render({ fixed: true, changesCount: 2, isSaving: true });
 
     expect(button("Salvar alterações (2)").props).toMatchObject({
       disabled: true,
       loading: true,
-      loadingLabel: "Enviando…",
+      loadingLabel: "Salvando…",
     });
     expect(button("Cancelar").props.disabled).toBe(true);
   });
 
-  it("no conflito, troca o salvar por \"Recarregar e revisar\"", () => {
+  it("no conflito, troca o salvar por \"Atualizar e revisar\" (VINC 08.19)", () => {
     const onReload = jest.fn();
     render({ fixed: true, changesCount: 1, isConflict: true, onReload });
 
     expect(button("Salvar alterações (1)")).toBeUndefined();
-    act(() => button("Recarregar e revisar").props.onPress());
+    act(() => button("Atualizar e revisar").props.onPress());
     expect(onReload).toHaveBeenCalledTimes(1);
   });
 

@@ -7,16 +7,17 @@ export function saveChangesLabel(changesCount) {
   return changesCount > 0 ? `Salvar alterações (${changesCount})` : "Salvar alterações";
 }
 
-export const RELOAD_AND_REVIEW_LABEL = "Recarregar e revisar";
+// VINC 08.19 e 08.40 (D16 da SPEC-008).
+export const RELOAD_AND_REVIEW_LABEL = "Atualizar e revisar";
 
 /**
  * "Cancelar" e o salvar de uma seleção de Vínculos (seção 5.2 da
  * Especificação de UX/UI — Vínculos). Durante a gravação, o salvar mostra
- * "Enviando…" e fica bloqueado. Depois de um HTTP 412, vira "Recarregar e
- * revisar" (seção 5.4; DEC-033 q1).
+ * "Salvando…" e fica bloqueado (VINC 08.09). Depois de um HTTP 412, vira
+ * "Atualizar e revisar" (VINC 08.19 e 08.40).
  *
- * Com `fixed`, é a barra de ação fixa das seleções (VINC 03.2, 04.2, 05.2 e
- * 11.1; D2 da pesquisa da SPEC-008): a tela a renderiza fora da área de
+ * Com `fixed`, é a barra de ação fixa das seleções (VINC 08.06, 08.29 e 08.50;
+ * D2 da pesquisa da SPEC-008): a tela a renderiza fora da área de
  * rolagem, "Cancelar" é um botão de texto e, com `changesCount`, o salvar
  * mostra "Salvar alterações (N)" e fica desabilitado com N = 0. Sem `fixed`,
  * fica dentro de um bloco, como o "Salvar perfil" do bloco de perfis.
@@ -60,7 +61,7 @@ export default function SelectionActions({
           disabled={disabled}
           label={label}
           loading={isSaving}
-          loadingLabel="Enviando…"
+          loadingLabel="Salvando…"
           onPress={onSave}
           size={BUTTON_SIZES.LARGE}
           style={fixed ? styles.saveFixed : styles.button}
@@ -83,7 +84,7 @@ export default function SelectionActions({
 const styles = StyleSheet.create({
   actions: { flexDirection: "row", alignItems: "center", gap: 12 },
   button: { flex: 1, borderRadius: 8 },
-  // Barra fixa (VINC 03.2, 04.2 e 05.2): "Cancelar" só com a largura do texto
+  // Barra fixa (VINC 08.06, 08.29 e 08.50): "Cancelar" só com a largura do texto
   // e o salvar com o resto, raio 12, em Inter seminegrito de 16 px.
   cancelFixed: { paddingHorizontal: 16 },
   saveFixed: { flex: 1, borderRadius: 12 },

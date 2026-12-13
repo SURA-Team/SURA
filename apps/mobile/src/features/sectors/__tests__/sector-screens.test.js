@@ -286,7 +286,7 @@ describe("cadastro de setor", () => {
     await pressButton("Cadastrar setor");
   }
 
-  it("aberto pela lista completa de Vínculos (`origin=links`), oferece o setor e volta, sem a confirmação (SPEC-008, D6 revista pela DEC-045)", async () => {
+  it("aberto pela seleção de Vínculos (`origin=links`), oferece o setor e volta, sem a confirmação (SPEC-008, D6 revista pela DEC-045)", async () => {
     jest.spyOn(router, "canGoBack").mockReturnValue(true);
     startItemHandoff(HANDOFF_KINDS.CREATED_SECTOR);
     await createSpa({ origin: "links" });

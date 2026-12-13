@@ -55,10 +55,11 @@ const ROLES_PAGE_SIZE = 100;
  * falhar, o cargo fica criado e sem perfil, e a tela avisa para concluir em
  * Vínculos → Cargos.
  *
- * Aberto pela lista completa de Vínculos (`origin=links`, DEC-045), ao concluir
- * oferece o cargo à lista e volta para ela, sem a confirmação de cadastro concluído.
+ * Aberto pela seleção dos cargos do setor, em Vínculos (`origin=links`,
+ * DEC-045), ao concluir oferece o cargo à seleção e volta para ela, sem a
+ * confirmação de cadastro concluído.
  * Se os perfis falharem, o pop-up "Perfis não gravados" continua e, ao ser
- * fechado, volta à lista completa com o cargo marcado: o cargo já existe (FR-018 e
+ * fechado, volta à seleção com o cargo marcado: o cargo já existe (FR-018 e
  * D6 da SPEC-008). Sem o parâmetro, nada muda.
  */
 export default function NewJobTitleScreen() {
@@ -146,7 +147,7 @@ export default function NewJobTitleScreen() {
       await replaceJobTitleRoles(jobTitle.id, { roles: values.roles }, { roles });
     } catch {
       if (fromLinks) {
-        // Fechar o pop-up, por "Agora não" ou fora dele, volta à lista completa.
+        // Fechar o pop-up, por "Agora não" ou fora dele, volta à seleção.
         afterDialogCloseRef.current = leaveForm;
         setDialog(
           jobTitleRolesNotSavedDialog({

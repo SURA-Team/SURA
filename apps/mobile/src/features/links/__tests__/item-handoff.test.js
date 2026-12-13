@@ -1,9 +1,8 @@
-// Passagem de itens entre cadastro, lista completa e seleção de Vínculos
-// (SPEC-008, D6 revista pela DEC-045; seção 5 de
+// Passagem do item recém-cadastrado do cadastro para a seleção de Vínculos
+// (SPEC-008, D6 revista em 2026-12-09; seção 5 de
 // contracts/regras-do-aplicativo.md).
 import {
   HANDOFF_KINDS,
-  getItemHandoffContext,
   handoffItem,
   offerItemHandoff,
   resetItemHandoff,
@@ -11,7 +10,7 @@ import {
   takeItemHandoff,
 } from "../item-handoff";
 
-const { SECTORS_TO_ADD, JOB_TITLES_TO_ADD, CREATED_SECTOR, CREATED_JOB_TITLE } = HANDOFF_KINDS;
+const { CREATED_SECTOR, CREATED_JOB_TITLE } = HANDOFF_KINDS;
 
 afterEach(() => {
   resetItemHandoff();
@@ -52,30 +51,19 @@ describe("item-handoff", () => {
     expect(takeItemHandoff(CREATED_SECTOR)).toBeNull();
   });
 
-  it("guarda o contexto para a tela de destino até a espera acabar", () => {
-    startItemHandoff(JOB_TITLES_TO_ADD, { lockedIds: ["j-1"], name: "Financeiro" });
-
-    expect(getItemHandoffContext(JOB_TITLES_TO_ADD)).toEqual({
-      lockedIds: ["j-1"],
-      name: "Financeiro",
-    });
-    expect(getItemHandoffContext(SECTORS_TO_ADD)).toBeNull();
-
-    takeItemHandoff(JOB_TITLES_TO_ADD);
-    expect(getItemHandoffContext(JOB_TITLES_TO_ADD)).toBeNull();
-  });
-
   it("mantém esperas de tipos diferentes abertas ao mesmo tempo", () => {
-    // A seleção espera os setores escolhidos; a lista completa, o setor novo.
-    startItemHandoff(SECTORS_TO_ADD, { lockedIds: ["s-1"] });
     startItemHandoff(CREATED_SECTOR);
+    startItemHandoff(CREATED_JOB_TITLE);
 
     offerItemHandoff(CREATED_SECTOR, { id: "s-new", name: "Spa" });
     expect(takeItemHandoff(CREATED_SECTOR)).toEqual({ id: "s-new", name: "Spa" });
-    expect(getItemHandoffContext(SECTORS_TO_ADD)).toEqual({ lockedIds: ["s-1"] });
 
-    offerItemHandoff(SECTORS_TO_ADD, [{ id: "s-new", name: "Spa" }]);
-    expect(takeItemHandoff(SECTORS_TO_ADD)).toEqual([{ id: "s-new", name: "Spa" }]);
+    offerItemHandoff(CREATED_JOB_TITLE, { id: "j-new", name: "Sommelier" });
+    expect(takeItemHandoff(CREATED_JOB_TITLE)).toEqual({ id: "j-new", name: "Sommelier" });
+  });
+
+  it("só existem as passagens do cadastro", () => {
+    expect(Object.values(HANDOFF_KINDS)).toEqual(["createdSector", "createdJobTitle"]);
   });
 
   it("leva só o id e o nome do item", () => {

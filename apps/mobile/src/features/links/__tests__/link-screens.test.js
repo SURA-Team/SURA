@@ -39,6 +39,10 @@ const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
 const SelectField = require("@/components/ui/SelectField").default;
+const {
+  ParentJobTitleField,
+  ParentJobTitleSheet,
+} = require("@/features/links/components/ParentJobTitlePicker");
 const LinkCard = require("@/features/links/components/LinkCard").default;
 const Icon = require("@/components/ui/Icon").default;
 const SkeletonList = require("@/components/ui/SkeletonList").default;
@@ -264,7 +268,7 @@ describe("menu e tipos de vínculo", () => {
     await render(LinksScreen, { roles: ["sem-permissao"] });
 
     expect(texts()).toContain("Você não tem acesso a esta área");
-    expect(texts()).toContain("Fale com um administrador para liberar o acesso aos tipos de vínculo.");
+    expect(texts()).toContain("Peça acesso a um administrador para ver os vínculos.");
   });
 
   // TASK-ORG-045; VINC 02.3 da página REVIEW TELAS.
@@ -280,7 +284,7 @@ describe("menu e tipos de vínculo", () => {
       expect(texts()).toEqual(
         expect.arrayContaining([
           "Não foi possível carregar os tipos de vínculo",
-          "Verifique sua conexão e tente novamente.",
+          "Confira sua internet e tente novamente.",
         ]),
       );
       expect(renderer.root.findAllByType(LinkCard)).toHaveLength(0);
@@ -451,8 +455,14 @@ describe("Cargos → perfis e cargo superior", () => {
     expect(save.props.disabled).toBe(true);
   });
 
-  function parentOptionValues() {
-    return select("Cargo superior")[0].props.options.map((option) => option.value);
+  /** As opções da folha "Escolha quem fica acima" (VINC 08.51). */
+  async function parentOptionValues() {
+    await act(async () => {
+      renderer.root.findByType(ParentJobTitleField).props.onPress();
+    });
+    return renderer.root
+      .findByType(ParentJobTitleSheet)
+      .props.options.map((option) => option.value);
   }
 
   it("não oferece o próprio cargo nem os cargos abaixo dele (TASK-ORG-067)", async () => {
@@ -461,7 +471,7 @@ describe("Cargos → perfis e cargo superior", () => {
     // Gerente Geral > Auxiliar de Copa e Técnico de Manutenção.
     await render(JobTitleScreen, { params: { id: "job-title-hotel-manager" } });
 
-    const values = parentOptionValues();
+    const values = await parentOptionValues();
     expect(values).toContain("");
     expect(values).toContain("job-title-financial-analyst");
     // O próprio cargo.
@@ -480,8 +490,8 @@ describe("Cargos → perfis e cargo superior", () => {
   it("oferece o cargo superior atual e os cargos fora da subárvore", async () => {
     await render(JobTitleScreen, { params: { id: "job-title-reception-manager" } });
 
-    const values = parentOptionValues();
-    expect(select("Cargo superior")[0].props.value).toBe("job-title-hotel-manager");
+    const values = await parentOptionValues();
+    expect(renderer.root.findByType(ParentJobTitleSheet).props.value).toBe("job-title-hotel-manager");
     expect(values).toEqual(
       expect.arrayContaining(["job-title-hotel-manager", "job-title-housekeeping-supervisor"]),
     );

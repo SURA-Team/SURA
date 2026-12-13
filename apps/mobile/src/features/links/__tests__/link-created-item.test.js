@@ -1,9 +1,8 @@
-// SPEC-008, história de usuário 4, cenários 3 e 4, revistos pela DEC-045: o
-// "Adicionar" das listas de Vínculos abre o cadastro como hoje; o "+ Cadastrar
-// novo" da lista completa abre com `origin=links` e volta a ela com o item
-// escolhido, e "Adicionar N" o leva marcado à seleção, sem gravar nada (FR-012,
-// FR-018, D6 e D15; seção 5 de contracts/regras-do-aplicativo.md). No modo de
-// mock (ADR-021).
+// SPEC-008, história de usuário 4, cenários 3 e 4: o "Adicionar" das listas de
+// Vínculos abre o cadastro como hoje; o "+ Adicionar" das seleções abre o
+// cadastro com `origin=links` e volta à seleção com o item novo marcado, sem
+// gravar nada (FR-012, FR-018 e D6; seção 5 de
+// contracts/regras-do-aplicativo.md). No modo de mock (ADR-021).
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -72,15 +71,12 @@ const sectorsService = require("@/services/sectors/sectors-service");
 const SectorsScreen = require("../../../app/links/sectors/index").default;
 const JobTitlesScreen = require("../../../app/links/job-titles/index").default;
 const TypeSectorsScreen = require("../../../app/links/properties/[type]").default;
-const AddSectorsScreen = require("../../../app/links/properties/add-sectors").default;
 const SectorJobTitlesScreen = require("../../../app/links/sectors/[id]").default;
-const AddJobTitlesScreen = require("../../../app/links/sectors/add-job-titles").default;
 const JobTitleScreen = require("../../../app/links/job-titles/[id]").default;
 
 const ADMIN = { roles: ["admin"] };
 const FROM_LINKS = { origin: "links" };
 
-// A seleção e a lista completa ficam montadas juntas, como na pilha.
 const mounted = [];
 
 async function mount(Screen, { roles = ["admin"], params = {} } = {}) {
@@ -124,7 +120,8 @@ function checkbox(root, name) {
   return root.find(
     (node) =>
       node.props.accessibilityRole === "checkbox" &&
-      node.props.accessibilityLabel === name &&
+      // O selo da linha mudada entra no rótulo: "Aaa Spa, Adicionado, Novo".
+      node.props.accessibilityLabel.split(", ")[0] === name &&
       typeof node.props.onPress === "function",
   );
 }
@@ -139,14 +136,7 @@ async function toggle(root, name) {
   });
 }
 
-/** O primeiro setor da primeira página da lista completa que não está no tipo. */
-async function firstUnlinkedSector(type) {
-  const { sectors } = await sectorsService.getPropertyTypeSectors(type);
-  const { items } = await sectorsService.listSectors({ page: 1, pageSize: 8, sortOrder: "asc" });
-  return items.find((item) => !sectors.some((sector) => sector.id === item.id));
-}
-
-/** A tela `Screen` volta a ter o foco, como ao voltar do cadastro ou da lista. */
+/** A tela `Screen` volta a ter o foco, como ao voltar do cadastro. */
 async function refocus(Screen) {
   await act(async () => {
     mockFocus.runs.forEach((owner, run) => {
@@ -191,20 +181,14 @@ describe("cenário 3: para onde o \"Adicionar\" leva", () => {
     expect(router.push).toHaveBeenLastCalledWith("/job-titles/new");
   });
 
-  it("o \"+ Cadastrar novo\" das listas completas abre o cadastro com `origin=links`", async () => {
-    const params = { type: "hotel", id: "sector-recepcao", sectorId: "sector-recepcao" };
-    let selection = await mount(TypeSectorsScreen, { params });
-    await pressButton(selection, "Adicionar setor");
-    let list = await mount(AddSectorsScreen, { params });
-    await pressButton(list, "Cadastrar novo setor");
+  it("o \"+ Adicionar\" das seleções abre o cadastro com `origin=links`", async () => {
+    let root = await mount(TypeSectorsScreen, { params: { type: "hotel" } });
+    await pressButton(root, "Adicionar setor");
     expect(router.push).toHaveBeenLastCalledWith({ pathname: "/sectors/new", params: FROM_LINKS });
-    unmount(list);
-    unmount(selection);
+    unmount(root);
 
-    selection = await mount(SectorJobTitlesScreen, { params });
-    await pressButton(selection, "Adicionar cargo");
-    list = await mount(AddJobTitlesScreen, { params });
-    await pressButton(list, "Cadastrar novo cargo");
+    root = await mount(SectorJobTitlesScreen, { params: { id: "sector-recepcao" } });
+    await pressButton(root, "Adicionar cargo");
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: "/job-titles/new",
       params: FROM_LINKS,
@@ -212,74 +196,55 @@ describe("cenário 3: para onde o \"Adicionar\" leva", () => {
   });
 });
 
-describe("cenário 4: cadastro → lista completa → seleção", () => {
-  it("o setor novo volta escolhido na lista e marcado na seleção, sem gravar", async () => {
-    const other = await firstUnlinkedSector("hotel");
+describe("cenário 4: cadastro → seleção", () => {
+  it("o setor novo volta marcado na seleção, sem desfazer as outras marcações nem gravar", async () => {
     const replace = jest.spyOn(sectorsService, "replacePropertyTypeSectors");
-    const params = { type: "hotel" };
-    const selection = await mount(TypeSectorsScreen, { params });
-    await pressButton(selection, "Adicionar setor");
-    const list = await mount(AddSectorsScreen, { params });
-    await toggle(list, other.name);
-    await pressButton(list, "Cadastrar novo setor");
+    const root = await mount(TypeSectorsScreen, { params: { type: "hotel" } });
+    await toggle(root, "Qualidade");
+    await pressButton(root, "Adicionar setor");
 
     // O cadastro conclui e oferece o setor novo (app/sectors/new.jsx).
     const sector = await sectorsService.createSector({ name: "Aaa Spa", type: "support" }, ADMIN);
     expect(offerItemHandoff(HANDOFF_KINDS.CREATED_SECTOR, handoffItem(sector))).toBe(true);
-    await refocus(AddSectorsScreen);
-
-    expect(isChecked(list, "Aaa Spa")).toBe(true);
-    expect(isChecked(list, other.name)).toBe(true);
-    expect(texts(list)).toContain("2 novos selecionados");
-
-    await pressButton(list, "Adicionar 2 setores");
-    unmount(list);
     await refocus(TypeSectorsScreen);
 
-    expect(isChecked(selection, "Aaa Spa")).toBe(true);
-    expect(isChecked(selection, other.name)).toBe(true);
-    expect(hasButton(selection, "Salvar alterações (2)")).toBe(true);
+    expect(isChecked(root, "Aaa Spa")).toBe(true);
+    expect(isChecked(root, "Qualidade")).toBe(true);
+    expect(texts(root)).toEqual(
+      expect.arrayContaining(["Novo", "Setor cadastrado e marcado. Salve para aplicar."]),
+    );
+    expect(hasButton(root, "Salvar alterações (2)")).toBe(true);
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it("o cargo novo volta escolhido na lista e marcado nos cargos do setor, sem gravar", async () => {
+  it("o cargo novo volta marcado nos cargos do setor, sem gravar", async () => {
     const replace = jest.spyOn(sectorsService, "replaceSectorJobTitles");
-    const params = { id: "sector-recepcao", sectorId: "sector-recepcao" };
-    const selection = await mount(SectorJobTitlesScreen, { params });
-    await pressButton(selection, "Adicionar cargo");
-    const list = await mount(AddJobTitlesScreen, { params });
-    await pressButton(list, "Cadastrar novo cargo");
+    const root = await mount(SectorJobTitlesScreen, { params: { id: "sector-recepcao" } });
+    await pressButton(root, "Adicionar cargo");
 
     const jobTitle = await jobTitlesService.createJobTitle(
       { name: "Aaa Sommelier", description: "Cuida da carta de vinhos." },
       ADMIN,
     );
     expect(offerItemHandoff(HANDOFF_KINDS.CREATED_JOB_TITLE, handoffItem(jobTitle))).toBe(true);
-    await refocus(AddJobTitlesScreen);
-
-    expect(isChecked(list, "Aaa Sommelier")).toBe(true);
-
-    await pressButton(list, "Adicionar 1 cargo");
-    unmount(list);
     await refocus(SectorJobTitlesScreen);
 
-    expect(isChecked(selection, "Aaa Sommelier")).toBe(true);
-    expect(hasButton(selection, "Salvar alterações (1)")).toBe(true);
+    expect(isChecked(root, "Aaa Sommelier")).toBe(true);
+    // A linha do cargo mostra só o nome (VINC 08.29).
+    expect(texts(root)).not.toContain("Cuida da carta de vinhos.");
+    expect(hasButton(root, "Salvar alterações (1)")).toBe(true);
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it("cancelar o cadastro volta à lista sem escolher nada", async () => {
-    const params = { type: "hotel" };
-    const selection = await mount(TypeSectorsScreen, { params });
-    await pressButton(selection, "Adicionar setor");
-    const list = await mount(AddSectorsScreen, { params });
-    await pressButton(list, "Cadastrar novo setor");
+  it("cancelar o cadastro volta à seleção sem marcar nada", async () => {
+    const root = await mount(TypeSectorsScreen, { params: { type: "hotel" } });
+    await pressButton(root, "Adicionar setor");
 
     // Cadastro cancelado: nada é oferecido.
-    await refocus(AddSectorsScreen);
-    expect(texts(list)).toContain("0 novos selecionados");
+    await refocus(TypeSectorsScreen);
+    expect(hasButton(root, "Salvar alterações")).toBe(true);
 
-    // Um cadastro concluído depois, por outro caminho, não escolhe nada.
+    // Um cadastro concluído depois, por outro caminho, não marca nada.
     const sector = await sectorsService.createSector({ name: "Aaa Spa", type: "support" }, ADMIN);
     expect(offerItemHandoff(HANDOFF_KINDS.CREATED_SECTOR, handoffItem(sector))).toBe(false);
   });

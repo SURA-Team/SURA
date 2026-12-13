@@ -238,7 +238,7 @@ describe("cadastro de cargo", () => {
     expect(texts()).toContain("Sem permissão para esta ação");
   });
 
-  describe("aberto pela lista completa de Vínculos (`origin=links`; SPEC-008, D6 revista pela DEC-045)", () => {
+  describe("aberto pela seleção de Vínculos (`origin=links`; SPEC-008, D6 revista pela DEC-045)", () => {
     const { router } = require("expo-router");
 
     beforeEach(() => {

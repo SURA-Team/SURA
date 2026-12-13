@@ -52,7 +52,6 @@ describe("LinkCard", () => {
 // ao lado do contador (D4; DEC-033 q2).
 describe("LinkChecklist", () => {
   const LinkChecklist = require("@/features/links/components/LinkChecklist").default;
-  const Button = require("@/components/ui/Button").default;
   const { Text } = require("react-native");
   const choices = [
     { id: "a", name: "Copa" },
@@ -76,7 +75,12 @@ describe("LinkChecklist", () => {
   }
 
   function clearButton(renderer) {
-    return renderer.root.findAllByType(Button).find((node) => node.props.label === "Limpar seleção");
+    return renderer.root.findAll(
+      (node) =>
+        typeof node.type !== "string" &&
+        node.props.accessibilityRole === "button" &&
+        node.findAllByProps({ children: "Limpar seleção" }).length > 0,
+    )[0];
   }
 
   it("mostra o rodapé depois das caixas de seleção", () => {
@@ -97,6 +101,21 @@ describe("LinkChecklist", () => {
 
     renderer = renderChecklist({ onClear, selectedIds: [] });
     expect(clearButton(renderer).props.disabled).toBe(true);
+  });
+
+  it("mostra os selos das linhas mudadas e a linha secundária (FR-021; VINC 08.06 e 08.07)", () => {
+    const renderer = renderChecklist({
+      badges: { a: ["added", "created"], b: ["removed"] },
+      choices: [{ id: "a", name: "Copa", description: "Hotéis e Sede" }, choices[1]],
+    });
+
+    expect(texts(renderer)).toEqual(
+      expect.arrayContaining(["Hotéis e Sede", "Adicionado", "Novo", "Retirado"]),
+    );
+    const labels = renderer.root
+      .findAllByProps({ accessibilityRole: "checkbox" })
+      .map((node) => node.props.accessibilityLabel);
+    expect(labels).toEqual(expect.arrayContaining(["Copa, Adicionado, Novo", "Recepção, Retirado"]));
   });
 
   it("não mostra \"Limpar seleção\" sem `onClear`", () => {

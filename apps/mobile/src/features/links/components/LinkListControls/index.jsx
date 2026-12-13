@@ -63,7 +63,7 @@ export function LinkLoadMore({
       {failed ? (
         <StateCard
           action={{ label: "Tentar novamente", onPress: onLoadMore }}
-          description="Verifique sua conexão e tente novamente."
+          description="Confira sua internet e tente novamente."
           icon="alert-circle"
           title={`Não foi possível carregar ${entity}`}
           tone={STATE_CARD_TONES.WARNING}

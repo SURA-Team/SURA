@@ -41,9 +41,9 @@ import { colors } from "@/theme";
  * servidor e não aparece (RN-ORG-66). O cadastro não pede cargos: a etapa
  * "Cargos" do SET 02.2 sai com o menu Vínculos (TASK-DOC-043).
  *
- * Aberto pela lista completa de Vínculos (`origin=links`, DEC-045), ao concluir
- * oferece o setor à lista e volta para ela, sem a confirmação de cadastro concluído
- * (FR-018 e D6 da SPEC-008). Sem o parâmetro, nada muda.
+ * Aberto pela seleção dos setores do tipo, em Vínculos (`origin=links`,
+ * DEC-045), ao concluir oferece o setor à seleção e volta para ela, sem a
+ * confirmação de cadastro concluído (FR-018 e D6 da SPEC-008). Sem o parâmetro, nada muda.
  */
 export default function NewSectorScreen() {
   const params = useLocalSearchParams();

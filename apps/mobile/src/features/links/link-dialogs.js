@@ -1,13 +1,16 @@
+import { createElement } from "react";
 import { BUTTON_STYLES } from "@/components/ui/Button";
+import LinkBlockedItems from "@/features/links/components/LinkBlockedItems";
+import { BLOCKED_INVITATIONS_NOTE } from "@/features/links/link-blocked-removal";
 
-// Pop-ups do menu Vínculos, com os textos do Conteúdo e Mensagens — Vínculos
-// (seções 3 e 5.1) e os rótulos dos frames revisados, adotados pela UX/UI na
-// DEC-033 q1, de 2026-12-04 (SPEC-008). Cada função devolve as props do
-// `AppModal`.
+// Pop-ups do menu Vínculos, com os textos dos frames VINC 08.xx (D16 da
+// pesquisa da SPEC-008) e, no que eles não desenham, os do Conteúdo e Mensagens
+// — Vínculos (seções 3 e 5.1). Cada função devolve as props do `AppModal`.
 
 /**
- * Alterações salvas (VINC 09.1 a 09.4). Em Cargos, `description` diz qual das
- * duas gravações foi salva (seção 3.2).
+ * Alterações salvas, no bloco de perfis do cargo. As seleções e o cargo
+ * superior mostram "Alterações salvas." no aviso da tela (VINC 08.10, 08.32 e
+ * 08.54). `description` diz qual gravação foi salva (seção 3.2).
  */
 export function savedDialog(description = "As alterações foram salvas e registradas.") {
   return {
@@ -18,7 +21,7 @@ export function savedDialog(description = "As alterações foram salvas e regist
   };
 }
 
-/** Descartar alterações (VINC 10.1 a 10.4), com "Sim, descartar" (DEC-033 q1). */
+/** Descartar alterações (VINC 08.18 e 08.39), com "Sim, descartar". */
 export function discardChangesDialog(onDiscard) {
   return {
     iconName: "alert",
@@ -62,36 +65,65 @@ export function replaceMultipleRolesDialog(count, onConfirm) {
 }
 
 /**
- * Aviso de alcance antes de gravar os setores do tipo (VINC 14), com o texto
- * sem a quantidade de propriedades (FR-017), pela DEC-033 q1. Não se fecha
- * sozinho: `onSave` decide entre fechar e trocar pelo pop-up da recusa.
- * "Voltar" fecha sem gravar e mantém a seleção.
+ * Aviso de alcance antes de gravar os setores do tipo (VINC 08.08), sem a
+ * quantidade de propriedades (FR-017). Não se fecha sozinho: `onSave` decide
+ * entre fechar e trocar pelo pop-up da recusa. "Voltar" fecha sem gravar e
+ * mantém a seleção.
  */
 export function typeSectorsReachDialog(typeLabel, onSave) {
   return {
     iconName: "alert",
-    title: "Esta troca vale para todo o tipo",
-    description: `Os setores marcados passam a valer em todas as propriedades do tipo ${typeLabel}. Setores desmarcados deixam de ser oferecidos nelas.`,
-    primaryAction: { label: "Salvar troca", onPress: onSave, closeOnPress: false },
+    title: "A mudança vale para todas as propriedades deste tipo",
+    description: `Os setores marcados passam a valer em todas as propriedades do tipo ${typeLabel}.`,
+    primaryAction: { label: "Salvar alterações", onPress: onSave, closeOnPress: false },
     secondaryAction: { label: "Voltar" },
   };
 }
 
 /**
- * Retirada bloqueada por usuários vinculados (VINC 12.1 e 12.2): o texto de
- * `link-blocked-removal.js`, com "Ver colaboradores" e "Entendi" (DOC-066 b8 e
- * DEC-033 q5). Sem `onShowCollaborators`, só "Entendi".
+ * Salvar os cargos do setor sem nenhum cargo marcado (VINC 08.31; FR-022 e
+ * DEC-064 q2): nada é gravado antes de "Salvar mesmo assim". Não se fecha
+ * sozinho, como o aviso de alcance.
  */
-export function blockedRemovalWithCollaboratorsDialog({ title, description, onShowCollaborators }) {
+export function emptySectorJobTitlesDialog(onSave) {
   return {
     iconName: "alert",
+    title: "O setor vai ficar sem cargos",
+    description: "Tudo bem, isso é permitido.",
+    primaryAction: { label: "Salvar mesmo assim", onPress: onSave, closeOnPress: false },
+    secondaryAction: { label: "Voltar" },
+  };
+}
+
+/** `SECTOR_ALREADY_INACTIVE` na gravação dos cargos do setor (VINC 08.42). */
+export function inactiveSectorDialog() {
+  return {
+    iconName: "alert",
+    title: "Este setor está inativo",
+    description:
+      "Não é possível mudar os cargos de um setor inativo. Reative o setor para editar. Nada foi alterado.",
+    primaryAction: { label: "Entendi" },
+  };
+}
+
+/**
+ * Retirada bloqueada por pessoas ativas (VINC 08.20 e 08.41): o texto de
+ * `link-blocked-removal.js`, as linhas do que impediu a retirada, a nota dos
+ * convites e só "Entendi" (esclarecimento de 2026-12-09; DEC-033 q5).
+ *
+ * @param {"building" | "briefcase"} icon das linhas: propriedade ou cargo.
+ */
+export function blockedRemovalDialog({ title, description, items, more }, icon) {
+  return {
+    iconName: "error",
     title,
     description,
-    ...(onShowCollaborators
-      ? {
-          primaryAction: { label: "Ver colaboradores", onPress: onShowCollaborators },
-          secondaryAction: { label: "Entendi" },
-        }
-      : { primaryAction: { label: "Entendi" } }),
+    children: createElement(LinkBlockedItems, {
+      icon,
+      items,
+      more,
+      note: BLOCKED_INVITATIONS_NOTE,
+    }),
+    primaryAction: { label: "Entendi" },
   };
 }
