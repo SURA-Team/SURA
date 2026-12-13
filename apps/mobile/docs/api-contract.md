@@ -607,10 +607,17 @@ Como as respostas viram tela:
   aviso de que a pessoa não participa mais; o 403 `FORBIDDEN` e o 409
   `CONVERSATION_ACTION_NOT_ALLOWED`, pelo aviso de que não pode escrever, e a
   conversa é buscada de novo. Nos três, a mensagem fica como não enviada, sem
-  "Tentar de novo". O 400 e o 409 `MESSAGE_CLIENT_ID_CONFLICT` também não
-  oferecem "Tentar de novo"; as demais falhas, sim, com o mesmo
+  "Tentar novamente". O 400 e o 409 `MESSAGE_CLIENT_ID_CONFLICT` também não
+  oferecem "Tentar novamente"; as demais falhas, sim, com o mesmo
   `clientMessageId`. O 401 passa pela renovação do cliente HTTP e repete o
   envio uma vez, com o mesmo `clientMessageId`.
+- Sem conexão, o app não chama o `sendMessage`: a mensagem espera a internet
+  e é enviada sozinha quando a conexão em tempo real volta, uma por vez, na
+  ordem e com o mesmo `clientMessageId`, só com interação recente (DEC-111;
+  ADR-043, item 4). A falha de rede no envio, com a conexão fora, também põe a
+  mensagem na espera. No envio sozinho, uma recusa 4xx marca só aquela
+  mensagem; a falha de rede, 5xx ou da renovação da sessão marca aquela e as
+  seguintes como não enviadas.
 - O app valida antes do envio só para responder rápido: o texto só de espaços
   e o limite de 4.000 caracteres, contados por ponto de código
   (`Array.from(texto).length`). A regra vale no servidor.

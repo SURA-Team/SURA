@@ -250,10 +250,13 @@ texto ou só com espaços (cenário 1.5), o aviso acima de 4.000 caracteres
 (cenário 1.6) e o toque duplo com um envio só. `send-permission.test.js` (T051)
 cobre quem escreve: o campo ausente sem `canPublish` ou com `readOnly` (CHAT
 24.08), as recusas 404, 409 e 403 do envio e a sessão expirada, com o mesmo
-`clientMessageId` depois da renovação. `offline-and-retry.test.js` (T060) cobre
-a falta de conexão: o aviso com o `expo-network` sem rede ou com a conexão
-fechada há mais de 5 segundos (cenário 3.1), "Conectado de novo.", a mensagem
-não enviada com "Tentar de novo" (cenários 3.2, 3.3 e 3.5), a recuperação do
+`clientMessageId` depois da renovação. `offline-and-retry.test.js` (T060 e
+T077) cobre a falta de conexão: o aviso com o `expo-network` sem rede ou com a
+conexão fechada há mais de 5 segundos (cenário 3.1), "Conectado de novo.", a
+mensagem "Esperando a internet" (cenário 3.2), o envio sozinho na ordem, uma
+vez só, com "Internet de volta. N mensagens enviadas." (cenário 3.3), a espera
+pela interação (cenário 3.6), a recusa 4xx e a falha que marca as seguintes, a
+mensagem não enviada com "Tentar novamente" (cenário 3.5), a recuperação do
 intervalo ao reconectar (cenário 3.4), a lista recarregada e a busca da lacuna
 com `afterSeq`, adiada sem interação.
 `src/services/chat/realtime/__tests__/realtime-client.test.js` (T059) cobre a
@@ -539,11 +542,15 @@ alcançam.
 - [ ] Em dois aparelhos, sem mocks, com o `chat-api` no Compose, a mensagem
       enviada num aparece no outro sem recarregar a conversa, e a lista do
       outro leva a conversa ao topo com o ponto de não lida.
-- [ ] Com o modo avião ligado, a faixa "Sem conexão." aparece; ao desligá-lo,
-      "Conectado de novo." aparece, e as mensagens enviadas pelo colega nesse
+- [ ] Com o modo avião ligado, a faixa "Sem internet. As mensagens serão
+      enviadas quando a internet voltar." aparece, e a mensagem escrita fica
+      "Esperando a internet"; ao desligá-lo, ela é enviada sozinha, aparece
+      "Internet de volta. 1 mensagem enviada." (ou "Conectado de novo.", sem
+      mensagens esperando), e as mensagens enviadas pelo colega nesse
       intervalo aparecem em ordem.
 - [ ] O leitor de tela (TalkBack e VoiceOver) lê o autor, o texto, a hora e a
-      situação ("Enviando…", "Não enviada") de cada balão.
+      situação ("Enviando…", "Esperando a internet", "Não enviada") de cada
+      balão.
 
 ### Teclado
 
