@@ -19,7 +19,6 @@ from sura_common.service_auth import ServiceTokenProvider, ServiceTokenUnavailab
 from tasks_api.application.errors import DependencyUnavailableError
 from tasks_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from tasks_api.infrastructure.clients.dependency_failure_log import (
-    DEPENDENCY_LOGGER_NAME,
     HTTP_STATUS,
     NETWORK_ERROR,
     SERVICE_TOKEN_UNAVAILABLE,
@@ -140,7 +139,11 @@ def test_falha_de_rede_registra_so_o_tipo_do_erro() -> None:
 
 
 def test_logger_json_escreve_so_a_mensagem_e_nao_propaga() -> None:
-    logger = json_stdout_logger(DEPENDENCY_LOGGER_NAME)
+    # Logger so deste teste: o `tasks_api.dependencies` ja pode ter sido criado por outro
+    # teste, e o resultado dependia da ordem (revisao do PR #177).
+    name = "tasks_api.test_json_stdout_logger"
+    logging.getLogger(name).handlers.clear()
+    logger = json_stdout_logger(name)
 
     assert logger.propagate is False
     assert logger.level == logging.INFO
@@ -148,7 +151,7 @@ def test_logger_json_escreve_so_a_mensagem_e_nao_propaga() -> None:
     assert handler.formatter is not None
     assert handler.formatter._fmt == "%(message)s"
     # Chamar de novo nao duplica o handler.
-    assert json_stdout_logger(DEPENDENCY_LOGGER_NAME).handlers == [handler]
+    assert json_stdout_logger(name).handlers == [handler]
 
 
 def test_log_de_acesso_nao_grava_os_valores_da_query_string() -> None:

@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import logging
 import sys
+import threading
+
+_SETUP_LOCK = threading.Lock()
 
 
 def json_stdout_logger(name: str) -> logging.Logger:
@@ -13,11 +16,14 @@ def json_stdout_logger(name: str) -> logging.Logger:
     """
 
     logger = logging.getLogger(name)
-    if not logger.handlers:
-        handler = logging.StreamHandler(sys.stdout)
-        handler.setFormatter(logging.Formatter("%(message)s"))
-        logger.addHandler(handler)
-        logger.setLevel(logging.INFO)
-        logger.propagate = False
+    # Os clientes podem criar o logger nas threads das fotos (`listAssigneeOptions`): a
+    # trava impede que duas threads passem pelo `if` juntas e deixem dois handlers.
+    with _SETUP_LOCK:
+        if not logger.handlers:
+            handler = logging.StreamHandler(sys.stdout)
+            handler.setFormatter(logging.Formatter("%(message)s"))
+            logger.addHandler(handler)
+            logger.setLevel(logging.INFO)
+            logger.propagate = False
 
     return logger

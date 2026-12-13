@@ -48,8 +48,8 @@ const TEXTS = Object.freeze({
   // Frame 35.15: aberta a partir de uma mensagem do Chat.
   subtitleFromChat: "A partir de uma mensagem do Chat.",
   titleFromChatHint: "Começo da mensagem. Ajuste se quiser.",
-  titlePlaceholder: "Ex.: Conferir o estoque de amenities",
-  descriptionPlaceholder: "Detalhes que ajudam a fazer a tarefa",
+  titlePlaceholder: "Ex.: Conferir o estoque de xampu e sabonete",
+  descriptionPlaceholder: "Ex.: A lâmpada do banheiro queimou",
   self: "Eu (lembrete)",
   selfDetail: "Só você vê",
   selfHint: "Sem escolher um colega, vira um lembrete só seu.",
@@ -63,13 +63,12 @@ const TEXTS = Object.freeze({
   submitTask: "Criar tarefa",
   submitting: "Criando…",
   cancel: "Cancelar",
-  offline:
-    "Sem conexão. Você pode continuar preenchendo; criar volta a funcionar quando a conexão voltar.",
+  offline: "Sem internet. Você pode continuar preenchendo. Criar volta quando a internet voltar.",
   serverError: "Não foi possível criar a tarefa. O que você preencheu continua aqui.",
   retry: "Tentar novamente",
   forbiddenTitle: "Você não pode criar tarefas",
   forbiddenDescription:
-    "Seu perfil não tem permissão para criar tarefas. Fale com o administrador da propriedade.",
+    "Você não tem permissão para criar tarefas. Fale com o administrador da propriedade.",
   back: "Voltar",
   // PENDENTE (UX/UI): o frame 35.07 mostra o aviso da tarefa enviada a um colega;
   // o do lembrete não está desenhado.
@@ -358,6 +357,8 @@ export default function NewTaskScreen() {
               {/* Sem rótulo próprio no frame: o espaço mantém a hora alinhada à data. */}
               <TextField
                 accessibilityLabel="Hora do prazo, HH:MM"
+                // Acinzentada até haver data, como no frame 35.01 (revisão do PR #177).
+                disabled={!form.dueDate}
                 editable={!isSubmitting}
                 error={ERROR_MESSAGES[errors.dueTime]}
                 keyboardType="number-pad"

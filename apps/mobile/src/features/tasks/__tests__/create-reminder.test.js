@@ -222,6 +222,16 @@ describe("validação no campo", () => {
     const fieldWithError = target === "dueDate" ? dateField() : timeField();
     expect(fieldWithError.props.error).toBe(message);
   });
+
+  it("hora fica acinzentada até haver data (frame 35.01)", async () => {
+    await render();
+
+    expect(timeField().props.disabled).toBe(true);
+
+    await type(dateField(), "05122099");
+
+    expect(timeField().props.disabled).toBe(false);
+  });
 });
 
 describe("prazo no passado (frame 35.04)", () => {
@@ -302,7 +312,7 @@ describe("envio", () => {
     await render();
 
     expect(texts()).toContain(
-      "Sem conexão. Você pode continuar preenchendo; criar volta a funcionar quando a conexão voltar.",
+      "Sem internet. Você pode continuar preenchendo. Criar volta quando a internet voltar.",
     );
     expect(button("Criar lembrete").props.disabled).toBe(true);
   });

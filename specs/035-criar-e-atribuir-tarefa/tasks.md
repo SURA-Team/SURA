@@ -283,6 +283,15 @@ Pela DEC-034, decidida em 2026-12-04, os cenários 3.2, 3.5, 3.6 e 3.7 e o aviso
 - [x] T093 Percorrer as seções 2 e 3 do quickstart.md no ambiente local e no aplicativo (verificação manual): anotar na descrição do PR os tempos do SC-001, SC-002 e SC-006 e o resultado de cada passo. O SC-003 passou para a SPEC-030 (DEC-034)
 - [x] T094 Preparar a descrição do PR: cenários cobertos e onde está o teste de cada um; cenários e requisitos que passaram para a SPEC-030 pela DEC-034; o aviso ao time sobre `docker compose down -v`; os passos de implantação (registrar o catálogo `tasks` e rodar `python -m users_api.grant_permissions_to_all_roles` uma vez em cada ambiente); as pendências não bloqueantes de plan.md; e a lista de documentos que citam os contratos alterados (AGENTS.md, "Documentos", item 6)
 
+
+## Fase 9: Revisão do PR #177 (Gui, 2026-12-10)
+
+- [x] T098 Bloqueio 1: `listAssigneeOptions` devolve o `totalPages` do Serviço de Usuários, para o último colega não sumir quando quem pede sai da primeira página (`list_assignee_options.py`, teste com quem pede e mais 50 colegas); a descrição da operação no contrato de Gerenciamento de Tarefas explica a paginação
+- [x] T099 Bloqueio 2: `gerenciamento-de-tarefas` em `ServiceIdentifier` do contrato de Autenticação e Acessos, em `REGISTERED_SERVICES` da Auth API e nos consumidores de `registerPermissionCatalog` do `users-api`, com os testes que conferem; sai o PENDENTE de `service_token.py`
+- [x] T100 Bloqueio 3: `resolveOrganizationalManager` declara `security: serviceToken`, com 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, como o `org-api` já exige; sai o `x-sura-pendencias` da credencial. Com a SPEC-013 na `dev`, a fonte `property` usa o responsável principal da lista `managers` (`RN-ORG-115` e `RN-ORG-116`)
+- [x] T101 Textos e estado dos frames apontados na revisão: 35.01 (exemplos de título e descrição; hora acinzentada até haver data, com `disabled` no `TextField`), 35.09 (faixa sem internet), 35.14 (erro da escolha do responsável) e 35.21 (sem permissão)
+- [x] T102 Teste de log dependente da ordem: o teste de `json_stdout_logger` usa um logger só dele, e a criação do logger fica sob trava, porque os clientes podem criá-lo nas threads das fotos
+- [ ] T103 PENDENTE (Tech Lead): P1 da revisão (foto da escolha contra o ADR-049) e P2 (transferência com quem criou inativo, no data-model.md ou no research.md)
 ---
 
 ## Dependências e ordem de execução

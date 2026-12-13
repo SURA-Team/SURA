@@ -37,7 +37,7 @@ export const ASSIGNEE_PICKER_TEXTS = Object.freeze({
   emptyDescription: "Você ainda pode criar um lembrete só seu.",
   emptyAction: "Criar lembrete",
   errorTitle: "Não foi possível carregar os colegas",
-  errorDescription: "Verifique sua conexão e tente novamente.",
+  errorDescription: "Confira sua internet e tente novamente.",
   retry: "Tentar novamente",
   // PENDENTE (UX/UI): a busca sem resultado não está nos frames.
   noResultTitle: "Nenhum colega encontrado",
