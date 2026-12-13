@@ -36,7 +36,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 **Objetivo**: ambiente e leitura dos frames
 
 - [X] T001 Ler a documentação versionada do Expo SDK 58 (https://docs.expo.dev/versions/v58.0.0/) para `expo-image-picker`, `expo-file-system` e `AppState`, conforme `apps/mobile/AGENTS.md`, e registrar no PR qualquer divergência com o uso atual em `apps/mobile/src/app/first-access/registration.jsx`
-- [ ] T002 [P] Abrir pelo MCP do Figma os frames USR 17.01 a 17.24 da página SPEC 017 — AUTOCADASTRO (links no `spec.md`) e anotar, no rascunho da descrição do PR, os textos, a ordem dos campos e as ações de cada frame que diferem do código atual de `apps/mobile/src/features/first-access/components/`
+- [X] T002 [P] Abrir pelo MCP do Figma os frames USR 17.01 a 17.24 da página SPEC 017 — AUTOCADASTRO (links no `spec.md`) e anotar, no rascunho da descrição do PR, os textos, a ordem dos campos e as ações de cada frame que diferem do código atual de `apps/mobile/src/features/first-access/components/`
 
 ---
 
@@ -76,7 +76,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 - [X] T014 [US1] Ligar o botão "Cancelar" da etapa Dados (USR 17.01 a 17.06 e 17.22) ao encerramento da sessão e à volta ao login, sem guardar o que foi preenchido, como o "Voltar" atual (`leaveToLogin`) (FR-017, DEC-084 q2), e trocar o comentário `PENDENTE` de `apps/mobile/src/app/first-access/registration.jsx` pela referência à DEC-084 q2
 - [X] T079 [P] [US1] Teste de tela do cenário 6 ("Cancelar" na etapa Dados encerra a sessão e abre o login; num novo acesso, o formulário volta vazio, sem rascunho — FR-017, DEC-084 q2 e DEC-074 q4) em `apps/mobile/src/features/first-access/__tests__/registration-screen.test.js`
 - [X] T015 [US1] Ajustar a tela de conclusão ao USR 17.20 em `apps/mobile/src/features/first-access/components/RegistrationDone/index.jsx`
-- [ ] T016 [US1] Conferência com o Figma: comparar Dados, Endereço, Perfil, Revisão e Conclusão com USR 17.01, 17.08, 17.12, 17.17 e 17.20 pelo MCP do Figma e registrar o resultado, tela por tela, na descrição do PR; divergência com regra ou contrato vai como pedido à UX/UI
+- [X] T016 [US1] Conferência com o Figma: comparar Dados, Endereço, Perfil, Revisão e Conclusão com USR 17.01, 17.08, 17.12, 17.17 e 17.20 pelo MCP do Figma e registrar o resultado, tela por tela, na descrição do PR; divergência com regra ou contrato vai como pedido à UX/UI
 
 **Ponto de verificação**: a história 1 funciona sozinha no mock
 
