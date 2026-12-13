@@ -157,6 +157,22 @@ class ConversationParticipantModel(Base):
             postgresql_where=text("role = 'owner' AND left_at IS NULL"),
         ),
         Index("ix_participants_user_left_at", "user_id", "left_at"),
+        # Estado da solicitacao (SPEC-023, migracao chat003).
+        CheckConstraint(
+            "(request_status IS NULL AND request_status_changed_at IS NULL)"
+            " OR (request_status IN ('accepted', 'pending', 'archived', 'deleted')"
+            " AND request_status_changed_at IS NOT NULL)",
+            name="ck_participants_request_status",
+        ),
+        Index(
+            "ix_participants_request_folder",
+            "user_id",
+            "request_status",
+            "conversation_id",
+            postgresql_where=text(
+                "left_at IS NULL AND request_status IN ('pending', 'archived')"
+            ),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -173,6 +189,18 @@ class ConversationParticipantModel(Base):
     # Ultimo `seq` visto no periodo (SPEC-024, pesquisa R9): so avanca.
     last_read_seq: Mapped[int] = mapped_column(
         BigInteger, nullable=False, default=0, server_default=text("0")
+    )
+    # Estado da conversa 1 pra 1 para este participante (SPEC-023, R4); nulo nos grupos e
+    # canais.
+    request_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    request_status_changed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # `seq` da primeira mensagem da solicitacao atual (SPEC-023, R10 e R11).
+    request_first_seq: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # Na participacao da pessoa restrita: quando autorizou o outro lado (SPEC-023, R8).
+    continuation_authorized_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
 
 

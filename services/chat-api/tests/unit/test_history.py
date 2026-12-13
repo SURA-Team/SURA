@@ -107,11 +107,14 @@ def test_acoes_manuais_com_autor_e_afetado_sem_motivo(action: HistoryAction) -> 
 # Permissoes
 
 
-def test_tres_permissoes_sem_escopo_e_com_descricao() -> None:
+def test_cinco_permissoes_sem_escopo_e_com_descricao() -> None:
+    # As duas ultimas sao do perfil restrito (SPEC-023, T005).
     assert PERMISSION_CATALOG == (
         "chat.generalChannel.publish",
         "chat.channels.create",
         "chat.channels.manage",
+        "chat.restrictedProfile.apply",
+        "chat.restrictedProfiles.contact",
     )
     assert all(PERMISSION_ALLOWED_SCOPES[code] == () for code in PERMISSION_CATALOG)
     assert set(PERMISSION_DESCRIPTIONS) == set(PERMISSION_CATALOG)
