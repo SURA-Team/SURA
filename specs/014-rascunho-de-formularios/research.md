@@ -13,12 +13,16 @@ Não havia `NEEDS CLARIFICATION` no contexto técnico. As perguntas abaixo saír
   - arquivo cifrado com chave no SecureStore: exige biblioteca de cifra (o `expo-crypto` não cifra), dependência nova (princípio IX);
   - uma chave por campo: muitas chaves e o mesmo problema de enumeração.
 
+- **Conferência com a documentação do Expo 58 (T002, 2026-12-13)**: a página do `expo-secure-store` não fixa limite próprio; diz que valores grandes podem ser recusados pela plataforma e que algumas versões do iOS recusaram valores acima de cerca de 2.048 bytes. As partes de até 2.000 bytes continuam valendo. `keychainAccessible` só tem efeito no iOS, e as chaves aceitam letras, números, `.`, `-` e `_`, como diz a seção Chaves do modelo de dados.
+
 ## R2 — Onde guardar a cópia da foto e dos arquivos (D2)
 
 - **Decisão**: `Paths.cache/sura-drafts/<userId>/<tipo>/<uuid>.<ext>`, copiado com a classe `File` do `expo-file-system`.
 - **Motivo**: arquivos de até 25 MB não cabem no SecureStore. O cache fica na área privada do app, fora do backup automático do Android e do iCloud. Se o sistema limpar o cache, o rascunho volta sem o arquivo e com o aviso da DEC-071 q2, sem perder os campos (T13). O nome gerado evita gravar o nome original (que pode conter dado pessoal) no caminho.
 - **Alternativas descartadas**: `Paths.document` (entra no backup automático do Android sem regra própria no `app.json`); guardar só a referência ao arquivo original da galeria (a URI do seletor aponta para um cache temporário do seletor, que some).
 - **Limite conhecido**: a proteção do arquivo é a do sistema (área privada do app e cifra de disco do aparelho), sem cifra própria. Vai ao parecer jurídico.
+
+- **Conferência com a documentação do Expo 58 (T002, 2026-12-13)**: `File.copy(destino)` é assíncrono (devolve `Promise<void>`; há `copySync`), aceita `File` ou `Directory` como destino e não sobrescreve sem `{ overwrite: true }`. `File.exists` e `Directory.exists` são propriedades; `Directory.create({ intermediates, idempotent })` e `Directory.delete()` são síncronos, e `delete()` apaga o conteúdo. A página só diz que `Paths.cache` pode ser limpo pelo sistema com pouco espaço; não fala do backup automático do Android nem do iCloud. PENDENTE (Tech Lead): confirmar a exclusão do cache do backup na documentação do Android e do iOS, para o pedido de parecer.
 
 ## R3 — Web (D3)
 
