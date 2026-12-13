@@ -1,7 +1,7 @@
 """property managers
 
 Revision ID: 20261127_spec013a
-Revises: 20261023_user017b
+Revises: 20261202_org052a
 Create Date: 2026-11-27 00:00:00.000000
 """
 
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "20261127_spec013a"
-down_revision: str | None = "20261023_user017b"
+down_revision: str | None = "20261202_org052a"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -41,8 +41,8 @@ def upgrade() -> None:
        transferencia e inativacao para a idempotencia (research D5).
     2. Copia o `manager_id` de cada propriedade nao inativa como principal, com o inicio
        igual a `updated_at`. A propriedade inativa fica sem responsaveis (`RN-ORG-40`).
-       A propriedade em `implementation`, que ainda existe no codigo ate a TASK-ORG-052,
-       tambem tem o responsavel copiado, para nao perde-lo.
+       Vem depois da `20261202_org052a` (SPEC-005), que ja passou a Ativa as propriedades
+       em `implementation`; o filtro por "nao inativa" copia o responsavel delas tambem.
     3. Remove `properties.manager_id`.
     """
 

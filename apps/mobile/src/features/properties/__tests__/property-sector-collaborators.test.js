@@ -216,7 +216,8 @@ describe("setores no detalhe da propriedade (US1-6)", () => {
 
   it("\"+n setores\" mostra os demais na própria tela, também abrindo o PROP 05", async () => {
     serveProperty(
-      ["A", "B", "C", "D", "E"].map((letter) => ({
+      // O detalhe mostra 5 setores em chips (PROP 05.12, SPEC-005).
+      ["A", "B", "C", "D", "E", "F", "G"].map((letter) => ({
         id: `sector-${letter}`,
         name: `Setor ${letter}`,
         linkStatus: "withCollaborators",
@@ -225,20 +226,20 @@ describe("setores no detalhe da propriedade (US1-6)", () => {
 
     await render(PropertyDetailsScreen, { id: "property-1" });
     expect(chipLabels()).toContain("+2 setores");
-    expect(chipLabels()).not.toContain("Setor E");
+    expect(chipLabels()).not.toContain("Setor G");
 
     const more = renderer.root.findAllByType(Chip).find((item) => item.props.label === "+2 setores");
     await act(async () => {
       more.props.onPress();
     });
 
-    expect(chipLabels()).toContain("Setor E");
+    expect(chipLabels()).toContain("Setor G");
     expect(router.push).not.toHaveBeenCalled();
-    const last = renderer.root.findAllByType(Chip).find((item) => item.props.label === "Setor E");
+    const last = renderer.root.findAllByType(Chip).find((item) => item.props.label === "Setor G");
     await act(async () => {
       last.props.onPress();
     });
-    expect(router.push.mock.calls[0][0]).toMatch(/^\/properties\/property-1\/sectors\/sector-E\?/);
+    expect(router.push.mock.calls[0][0]).toMatch(/^\/properties\/property-1\/sectors\/sector-G\?/);
   });
 
   it("oculta os setores sem colaboradores (DOC-068, q5)", async () => {

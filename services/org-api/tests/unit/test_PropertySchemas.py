@@ -30,7 +30,6 @@ def _body(**overrides: Any) -> dict[str, Any]:
         "name": "Rede Andrade Curitiba",
         "document": "46905193000120",
         "type": "hotel",
-        "status": "active",
         "zipCode": "80000100",
         "stateCode": "pr",
         "city": "Curitiba",
@@ -41,12 +40,13 @@ def _body(**overrides: Any) -> dict[str, Any]:
     return body
 
 
-@pytest.mark.parametrize("status", [PropertyStatus.ACTIVE, PropertyStatus.IMPLEMENTATION])
-def test_PropertyInputConverteParaODominioComASituacaoInformada(status: PropertyStatus) -> None:
-    data = PropertyInput.model_validate(_body(status=status.value)).to_domain()
+def test_PropertyInputConverteParaODominioSempreAtiva() -> None:
+    """A propriedade nasce Ativa, sem escolher a situacao (ADR-037; SPEC-005, cenario 1)."""
+
+    data = PropertyInput.model_validate(_body()).to_domain()
 
     assert data.type is PropertyType.HOTEL
-    assert data.status is status
+    assert data.status is PropertyStatus.ACTIVE
     assert data.state_code == "PR"
     assert data.managers == (PropertyManagerAssignment("user-10", primary=True),)
 
@@ -57,7 +57,6 @@ def test_PropertyInputConverteParaODominioComASituacaoInformada(status: Property
         "name",
         "document",
         "type",
-        "status",
         "zipCode",
         "stateCode",
         "city",
@@ -66,7 +65,7 @@ def test_PropertyInputConverteParaODominioComASituacaoInformada(status: Property
     ],
 )
 def test_PropertyInputExigeOsCamposObrigatorios(field: str) -> None:
-    """Situacao e responsavel tambem sao obrigatorios no cadastro (`RN-ORG-198`)."""
+    """O responsavel tambem e obrigatorio no cadastro (`RN-ORG-198`)."""
 
     body = _body()
     del body[field]
@@ -84,8 +83,6 @@ def test_PropertyInputExigeOsCamposObrigatorios(field: str) -> None:
         ("document", "46905193000121"),
         ("stateCode", "XX"),
         ("type", "hostel"),
-        ("status", "suspended"),
-        ("status", "inactive"),
         ("managers", [{"id": ""}]),
         ("managers", [{"id": "user-10", "extra": 1}]),
         ("email", "sem-arroba"),
@@ -299,25 +296,34 @@ def test_PropertyUpdateInputRecusaType() -> None:
     assert [item["loc"] for item in error.value.errors()] == [("type",)]
 
 
-def test_PropertyUpdateInputConverteParaOsDadosDeEdicaoSemTipo() -> None:
-    body = _body(status="implementation")
+def test_PropertyUpdateInputConverteParaOsDadosDeEdicaoSemTipoNemSituacao() -> None:
+    body = _body()
     del body["type"]
 
     changes = PropertyUpdateInput.model_validate(body).to_domain()
 
     assert isinstance(changes, PropertyUpdate)
-    assert changes.status is PropertyStatus.IMPLEMENTATION
+    assert "status" not in PropertyUpdate.__dataclass_fields__
     assert changes.state_code == "PR"
 
 
-def test_PropertyUpdateInputSemSituacaoDeixaAOmissaoParaOServico() -> None:
-    body = _body()
-    del body["type"]
-    del body["status"]
+@pytest.mark.parametrize("schema", [PropertyInput, PropertyUpdateInput])
+@pytest.mark.parametrize("status", ["active", "implementation", "inactive"])
+def test_CadastroEEdicaoRecusamStatusComoCampoDesconhecido(
+    schema: type[PropertyUpdateInput], status: str
+) -> None:
+    """A situacao muda so por inativar e reativar (ADR-037; SPEC-005, cenario 2)."""
 
-    changes = PropertyUpdateInput.model_validate(body).to_domain()
+    body = _body(status=status)
+    if schema is PropertyUpdateInput:
+        del body["type"]
 
-    assert changes.status is None
+    with pytest.raises(ValidationError) as error:
+        schema.model_validate(body)
+
+    assert [(item["loc"], item["type"]) for item in error.value.errors()] == [
+        (("status",), "extra_forbidden")
+    ]
 
 
 def test_PropertyInputTemOsCamposDaEdicaoMaisOTipo() -> None:

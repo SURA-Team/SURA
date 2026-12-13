@@ -231,11 +231,13 @@ def property_data(**overrides: object) -> PropertyData:
 
 
 def property_update(**overrides: object) -> PropertyUpdate:
-    """Dados de edicao equivalentes a property_data(), sem o tipo (ADR-017)."""
+    """Dados de edicao equivalentes a property_data(), sem o tipo (ADR-017) e sem a
+    situacao, que muda so por inativar e reativar (ADR-037)."""
 
     data = property_data()
     values = {item.name: getattr(data, item.name) for item in fields(data)}
     del values["type"]
+    del values["status"]
     values.update(overrides)
     return PropertyUpdate(**values)  # type: ignore[arg-type]
 

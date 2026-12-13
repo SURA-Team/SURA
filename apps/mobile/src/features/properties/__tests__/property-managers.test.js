@@ -17,6 +17,8 @@ const PropertyDetails = require("../components/PropertyDetails").default;
 const PropertyManagersList = require("../components/PropertyManagersList").default;
 const { PrimaryManagerBadge } = require("../components/PropertyManagersList");
 const PropertyManagersSheet = require("../components/PropertyManagersSheet").default;
+const { keyboardOverlap } = require("../components/PropertyManagersSheet");
+const { Keyboard, StyleSheet } = require("react-native");
 const { INITIAL_PROPERTY_FORM_VALUES } = require("../property-form-model");
 const propertiesService = require("@/services/properties/properties-service");
 const { MOCK_PROPERTY_MANAGERS } = require("@/services/mocks/fixtures/property-form-fixtures");
@@ -407,6 +409,47 @@ describe("folha \"Adicionar responsáveis\"", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it("sobe com o teclado e volta quando ele fecha (homologação do #150)", async () => {
+    const handlers = {};
+    jest.spyOn(Keyboard, "addListener").mockImplementation((name, handler) => {
+      handlers[name] = handler;
+      return { remove: jest.fn() };
+    });
+    await renderSheet();
+
+    const overlay = renderer.root.find(
+      (node) => node.props.accessibilityLabel === "Fechar" && typeof node.props.onLayout === "function",
+    );
+    const flat = (node) => StyleSheet.flatten(node.props.style);
+    const sheetBox = () => overlay.find((node) => node !== overlay && node.props.style && typeof node.props.onPress === "function");
+
+    await act(async () => {
+      overlay.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 844 } } });
+    });
+    expect(flat(overlay).paddingBottom ?? 0).toBe(0);
+
+    // O teclado de 336 cobre a parte de baixo da tela: a folha sobe essa altura
+    // e fica no espaço que sobra acima dele.
+    await act(async () => {
+      handlers.keyboardWillShow({ endCoordinates: { screenY: 508, height: 336 } });
+    });
+    expect(flat(overlay).paddingBottom).toBe(336);
+    expect(flat(sheetBox()).maxHeight).toBe(844 - 336 - 8);
+
+    await act(async () => {
+      handlers.keyboardWillHide({ endCoordinates: { screenY: 844, height: 0 } });
+    });
+    expect(flat(overlay).paddingBottom ?? 0).toBe(0);
+    expect(flat(sheetBox()).maxHeight).toBe("60%");
+  });
+
+  it("não sobe quando a janela já encolheu com o teclado", () => {
+    expect(keyboardOverlap({ y: 0, height: 508 }, 508)).toBe(0);
+    expect(keyboardOverlap({ y: 0, height: 844 }, 508)).toBe(336);
+    expect(keyboardOverlap(null, 508)).toBe(0);
+    expect(keyboardOverlap({ y: 0, height: 844 }, null)).toBe(0);
   });
 });
 

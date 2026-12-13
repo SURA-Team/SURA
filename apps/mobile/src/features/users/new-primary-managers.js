@@ -28,7 +28,7 @@ export const NEW_PRIMARY_MESSAGES = Object.freeze({
     `Escolha o novo principal da ${propertyLabel(propertyName)} para ${verb} ${userName || "a pessoa"}.`,
   remainingTitle: "Responsáveis que ficam",
   transferDescription: (userName, destinationName, originName) =>
-    `${userName || "A pessoa"} passa para a ${propertyLabel(destinationName)} e deixa de responder pela ${propertyLabel(originName)}, onde é a principal. Escolha o novo principal entre os responsáveis que ficam.`,
+    `${userName || "A pessoa"} passa para a ${propertyLabel(destinationName)} e deixa de responder pela ${propertyLabel(originName)}, onde é responsável principal. Escolha o novo principal entre os responsáveis que ficam.`,
 });
 
 /**

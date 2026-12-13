@@ -676,6 +676,13 @@ terminal do Ubuntu aberto enquanto usa o ambiente.
 
 Os workflows ficam em `.github/workflows/`.
 
+Os workflows `CI` e `CI do aplicativo` não rodam em PR em rascunho: rodam
+quando o PR passa a pronto para revisão e a cada push depois disso. Para rodar
+o CI num rascunho, dispare o workflow à mão na aba Actions (`Run workflow`) ou
+com `gh workflow run CI --ref <branch>`. O disparo manual só fica disponível
+depois que esta versão dos workflows chega à `main`, a branch padrão do
+repositório; até lá, marque o PR como pronto para revisão.
+
 O workflow `CI` detecta mudancas por area antes de executar os jobs. Quando
 possivel, somente os projetos afetados rodam lint, testes, build ou build de
 imagem Docker.
@@ -684,16 +691,13 @@ Jobs principais:
 
 - `Frontend lint/test/build`: roda quando `apps/web/` ou configuracao raiz do
   workspace JavaScript muda.
-- `Python lint/test sura-common`: roda quando `packages/python/sura-common/`
-  muda.
-- `Python lint/test auth-api`: roda quando `services/auth-api/` ou
-  `packages/python/sura-common/` muda.
-- `Python lint/test users-api`: roda quando `services/users-api/` ou
-  `packages/python/sura-common/` muda.
-- `Testes de contrato`: roda quando contratos, rotas HTTP ou envelopes de
-  resposta mudam.
-- `Build de imagens Docker`: roda quando infraestrutura Docker ou projetos
-  empacotados por imagem mudam.
+- `Python lint/test`: um job só, com um passo para cada pacote afetado
+  (`sura-common`, `auth-api`, `org-api`, `users-api` e `files-api`). O passo de
+  um serviço roda quando o serviço ou `packages/python/sura-common/` muda. Os
+  testes de contrato da `auth-api` rodam dentro do passo dela.
+- `Python lint/test chat-api`: job próprio, porque sobe PostgreSQL e os mocks.
+- `Build de imagens Docker`: roda quando um Dockerfile, o `.dockerignore` ou as
+  dependências dos projetos empacotados por imagem mudam.
 - `Scanning de dependencias`: job preparado, mas desativado ate a base de
   dependencias estabilizar.
 

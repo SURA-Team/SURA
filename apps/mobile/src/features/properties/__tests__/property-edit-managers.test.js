@@ -46,6 +46,7 @@ const { sortManagersForDisplay } = require("../property-presentation");
 const { ApiRequestError } = require("@/services/http/errors");
 const { MOCK_MANAGER_CASES } = require("@/services/mocks/fixtures/properties-fixtures");
 const { MOCK_PROPERTY_MANAGERS } = require("@/services/mocks/fixtures/property-form-fixtures");
+const { colors } = require("@/theme");
 const propertiesService = require("@/services/properties/properties-service");
 const { resetPropertiesMock } = require("@/services/properties/properties-service.mock");
 const EditPropertyScreen = require("../../../app/properties/[id]/edit").default;
@@ -116,7 +117,7 @@ async function press(action) {
 
 async function openContactSection() {
   const select = renderer.root.find(
-    (node) => node.props.label === "Seção da edição" && typeof node.props.onChange === "function",
+    (node) => node.props.label === "O que editar" && typeof node.props.onChange === "function",
   );
   await act(async () => {
     select.props.onChange("contact");
@@ -166,7 +167,7 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
       { id: "manager-eduarda-nogueira", primary: true },
     ]);
     expect(update.mock.calls[0][1]).not.toHaveProperty("managerId");
-    expect(texts()).toContain("Alterações salvas");
+    expect(texts()).toContain("Alterações salvas. O histórico da propriedade foi atualizado.");
 
     const { property } = await propertiesService.getProperty(MOCK_MANAGER_CASES.P2);
     expect(property.managers.map(({ name, primary }) => [name, primary])).toEqual([
@@ -185,7 +186,7 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
     });
     await press(button("Salvar alterações").props);
 
-    expect(texts()).toContain("Alterações salvas");
+    expect(texts()).toContain("Alterações salvas. O histórico da propriedade foi atualizado.");
     act(() => renderer.unmount());
 
     await render(PropertyDetailsScreen, { id: MOCK_MANAGER_CASES.P1 });
@@ -254,6 +255,9 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
       (node) => node.props.accessibilityLabel === "Retirar Ana Prado" && "disabled" in node.props,
     );
     expect(remove.props.disabled).toBe(true);
+    // O "x" que não retira é mais claro que o ativo, como no frame.
+    const icon = remove.find((node) => node.props.name === "x" && "color" in node.props);
+    expect(icon.props.color).toBe(colors.palette.grey[400]);
     expect(texts()).toContain(
       "Toda propriedade ativa precisa de pelo menos um responsável. Adicione outra pessoa antes de retirar esta.",
     );
@@ -300,7 +304,7 @@ describe("edição dos responsáveis (SPEC-013, história 2)", () => {
     await confirmPrimaryChange();
     await press(button("Salvar alterações").props);
 
-    expect(openDialogTitles()).toEqual(["Edição em conflito"]);
+    expect(openDialogTitles()).toEqual(["Outra pessoa salvou antes de você"]);
     const { property } = await propertiesService.getProperty(MOCK_MANAGER_CASES.P2);
     expect(property.managers[0].name).toBe("Carla Meneses");
   });

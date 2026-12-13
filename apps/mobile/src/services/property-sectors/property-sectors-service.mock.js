@@ -72,7 +72,7 @@ function stateOf(propertyId, sectorId) {
   if (!sector) throw notFound("Setor não encontrado.", "SECTOR_NOT_FOUND");
 
   const sectorCount = Math.max(1, sectors.length);
-  const teamSize = Math.min(12, Math.max(1, Math.round(property.collaboratorsCount / sectorCount)));
+  const teamSize = Math.min(12, Math.max(1, Math.round(property.teamSize / sectorCount)));
   const team = buildSectorTeam(propertyId, sector, teamSize).map((person) => ({
     id: person.id,
     name: person.name,

@@ -86,6 +86,9 @@ ERROR_CODE_CATALOG = frozenset(
         "USER_IS_LAST_PROPERTY_MANAGER",
         "USER_IS_PRIMARY_PROPERTY_MANAGER",
         "OPERATION_ID_CONFLICT",
+        # Consulta de endereco por CEP: contrato de Estrutura Organizacional e ADR-027
+        # (SPEC-005). A entrada no catalogo do ADR-019 e pendencia do contrato.
+        "ADDRESS_NOT_FOUND",
     }
 )
 
