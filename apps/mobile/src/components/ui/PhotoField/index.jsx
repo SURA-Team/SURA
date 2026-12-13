@@ -93,26 +93,18 @@ export default function PhotoField({
           <View style={styles.emptyEdit}>
             <Icon color={colors.brand.primary} name="image" size={36} />
             <Text style={styles.emptyTitle}>Nenhuma foto adicionada</Text>
-            <Text style={styles.emptyHint}>JPG ou PNG</Text>
+            <Text style={styles.emptyHint}>JPEG, PNG, WebP ou HEIC, até 10 MB</Text>
           </View>
           <OutlineAction compact icon="upload" label="Adicionar foto" onPress={onPick} />
         </View>
       );
     }
 
+    // Bloco Foto da revisão do cadastro (PROP 05.52): o texto fica no bloco,
+    // e aqui só a ação.
     return (
       <View style={styles.container}>
-        <Pressable
-          accessibilityLabel="Adicione uma foto"
-          accessibilityRole="button"
-          onPress={onPick}
-          style={({ pressed }) => [styles.dropZone, pressed && styles.pressed]}
-        >
-          <Icon color={colors.brand.primary} name="upload" size={24} />
-          <Text style={styles.dropTitle}>Adicione uma foto</Text>
-          <Text style={styles.dropHint}>Toque para selecionar ou tirar uma foto</Text>
-        </Pressable>
-        <OutlineAction label="Selecionar foto" onPress={onPick} />
+        <OutlineAction label="Adicionar foto" onPress={onPick} />
       </View>
     );
   }
@@ -131,9 +123,9 @@ export default function PhotoField({
       ) : (
         <Icon color={colors.brand.primary} name="image" size={40} />
       )}
-      {isEdit && photo.isCurrent ? (
+      {isEdit ? (
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>Foto atual</Text>
+          <Text style={styles.badgeText}>{photo.isCurrent ? "Foto atual" : "Nova foto"}</Text>
         </View>
       ) : null}
       {isUploading ? (
@@ -144,19 +136,35 @@ export default function PhotoField({
     </View>
   );
 
+  const fileInfo = [photo.name, formatFileSize(photo.sizeBytes)].filter(Boolean).join(" · ");
+
+  // Edição: "Substituir foto" com a foto atual (PROP 05.33) e "Trocar foto"
+  // com a nova, que mostra o arquivo escolhido (PROP 05.44).
   if (isEdit) {
     return (
       <View style={styles.container}>
         {preview}
+        {!photo.isCurrent && fileInfo && !isUploading ? (
+          <View style={styles.fileRow}>
+            <Icon color={colors.palette.green[700]} name="check" size={18} />
+            <Text numberOfLines={1} style={styles.fileText}>
+              {fileInfo}
+            </Text>
+          </View>
+        ) : null}
         <View style={styles.actionsRow}>
-          <OutlineAction compact icon="upload" label="Substituir foto" onPress={onPick} style={styles.flex} />
+          <OutlineAction
+            compact
+            icon="upload"
+            label={photo.isCurrent ? "Substituir foto" : "Trocar foto"}
+            onPress={onPick}
+            style={styles.flex}
+          />
           <OutlineAction compact danger icon="trash" label="Remover foto" onPress={onRemove} style={styles.flex} />
         </View>
       </View>
     );
   }
-
-  const fileInfo = [photo.name, formatFileSize(photo.sizeBytes)].filter(Boolean).join(" · ");
 
   return (
     <View style={styles.container}>

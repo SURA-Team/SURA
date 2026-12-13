@@ -3,14 +3,17 @@ tipo: adr
 status: aprovado
 identificador: ADR-015
 decisao: aceito
-modulo: estrutura-organizacional
+modulo:
+  - estrutura-organizacional
+  - arquivos
 area: arquitetura
-atualizado_em: 2026-12-04
+atualizado_em: 2026-12-09
 tags:
   - tipo/adr
   - status/aprovado
   - decisao/aceito
   - modulo/estrutura-organizacional
+  - modulo/arquivos
   - area/arquitetura
 ---
 
@@ -21,6 +24,7 @@ tags:
 | Status | Aceito |
 | Data | 2026-09-23 |
 | Decisores | Tech Lead |
+| Revisão | Revisão de 2026-12-09: a foto da propriedade ganha a finalidade própria `propertyPhoto`, e o arquivo da biblioteca (`general`) liberado sai da rotina de órfãos, por decisão do Tech Lead no planejamento da SPEC-001 — Envio e pré-visualização de arquivo (D1 do `plan.md`, PR #191) |
 
 ## Contexto
 
@@ -46,6 +50,13 @@ O binário não passa pelos contêineres dos serviços, o que preserva a economi
 
 Um arquivo nasce sem vínculo. Uma rotina diária remove os que permanecerem sem vínculo por mais de 24 horas. A responsabilidade é do Serviço de Arquivos.
 
+**Revisão de 2026-12-09.** A rotina vale para os arquivos que existem para ser vinculados a um recurso: a foto da propriedade, a foto de perfil e o anexo do Chat. O arquivo da biblioteca (finalidade `general`) nunca é vinculado a um recurso: ele fica numa pasta ou em "Arquivos fora de pastas" ([ADR-054 — Modelo de acesso às pastas de Arquivos](ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md), item 6). Por isso:
+
+- o arquivo da biblioteca liberado não é removido pela rotina;
+- da biblioteca, a rotina remove só o registro cujo conteúdo nunca chegou: o que continua em quarentena, sem verificação pedida, mais de 24 horas depois da criação;
+- a foto da propriedade deixa de usar a finalidade `general` e passa a ter finalidade própria, `propertyPhoto`, com os tipos e o tamanho da tabela abaixo. O aplicativo envia `propertyPhoto` no cadastro e na edição da propriedade;
+- uma migração troca para `propertyPhoto` a finalidade dos arquivos `general` com vínculo de propriedade. Como o provedor de nuvem ainda está em avaliação ([ADR-044 — Provedor de nuvem em avaliação](ADR-044-provedor-de-nuvem-em-avaliacao.md)), ela alcança só os ambientes de desenvolvimento.
+
 ### Tipos, tamanho e validade
 
 | Item | Valor |
@@ -69,6 +80,7 @@ A chamada de Estrutura Organizacional ao Serviço de Arquivos, para resolver `ph
 - o teto de 10 MB aceita foto de celular recente sem exigir redimensionamento no aplicativo, ao custo de armazenamento maior;
 - a URL de 15 minutos é suficiente para carregar uma listagem e curta para reuso indevido, mas obriga o aplicativo a não guardar a URL em cache além desse prazo;
 - a rotina de limpeza precisa distinguir arquivo órfão de arquivo recém-enviado e ainda não vinculado, o que a janela de 24 horas resolve;
+- desde a revisão de 2026-12-09, o arquivo da biblioteca fica guardado até ser removido por alguém, e o armazenamento cresce com o uso. Para desfazer a revisão, a finalidade `propertyPhoto` fica sem uso, uma migração inversa a troca de volta por `general`, e a rotina volta a valer para todos os arquivos;
 - o módulo Arquivos ainda não possui documentação em `docs/03-modulos/`, e Estrutura Organizacional não possui Overview nem HLD. Registrar o efeito desta decisão nesses documentos é entrega própria, dependente de eles existirem.
 
 ## Alternativas consideradas
@@ -83,6 +95,12 @@ Sobre o fluxo:
 - **Upload direto ao Serviço de Arquivos, em multipart:** mais simples para o cliente, rejeitada por fazer todo o tráfego de binário passar pelos contêineres;
 - **Vínculo declarado no próprio envio, sem estado órfão:** rejeitada porque obriga a propriedade a existir antes da foto, o que quebra o cadastro em que a foto é escolhida antes de salvar;
 - **Limpeza manual dos órfãos:** rejeitada por acumular silenciosamente arquivos com dado pessoal, contra as diretrizes de LGPD do HLD geral.
+
+Sobre a biblioteca fora da rotina de órfãos (revisão de 2026-12-09):
+
+- **Vincular o arquivo da biblioteca a um recurso fictício:** rejeitada por esconder a regra;
+- **Manter a foto da propriedade em `general` e exigir nome também nela:** rejeitada porque não resolve os órfãos nem os tipos por finalidade, e a foto da propriedade aceitaria documento;
+- **Esperar a pasta da SPEC-002 servir de vínculo:** rejeitada porque a biblioteca perderia os arquivos até lá, e o arquivo sem pasta, em "Arquivos fora de pastas", continuaria sendo removido.
 
 Sobre tipos e validade:
 
@@ -102,6 +120,7 @@ Reavaliar o teto de 10 MB e a validade de 15 minutos quando houver medição de 
 ## Referências
 
 - [ADR-003 — Armazenamento de arquivos em buckets privados](ADR-003-armazenamento-de-arquivos-em-buckets-privados.md);
+- [ADR-054 — Modelo de acesso às pastas de Arquivos](ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md);
 - [ADR-001 — Persistência por microsserviço](ADR-001-persistencia-por-microsservico.md);
 - [ADR-008 — Retenção e integridade da auditoria](ADR-008-retencao-e-integridade-da-auditoria.md);
 - [HLD geral do SURA](../hld/hld-geral-sura.md), seções 5.4 e 6.2;

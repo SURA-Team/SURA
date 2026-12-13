@@ -162,6 +162,9 @@ def _parse_candidates(body: Any) -> tuple[PropertyManager, ...]:
             name=_required_text(item["name"]),
             phone=_optional_text(item.get("phone")),
             email=_optional_text(item.get("email")),
+            # Vinculo oficial, opcional; vira nome no servico (SPEC-013, research D10).
+            property_id=_optional_text(item.get("propertyId")) or None,
+            job_title_id=_optional_text(item.get("jobTitleId")) or None,
         )
         for item in items
     )
