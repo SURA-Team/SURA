@@ -5,15 +5,30 @@ from __future__ import annotations
 from org_api.application.errors import PreconditionFailedError
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.property_repository import PropertyPage, PropertyQuery
+from org_api.application.ports.property_sector_manager_repository import (
+    EndedSectorManagers,
+)
 from org_api.domain.property import Property, PropertyType
 from org_api.domain.search_text import normalize_search_text
+from org_api.infrastructure.repositories.in_memory_property_sector_manager_repository import (
+    InMemoryPropertySectorManagerRepository,
+)
 
 
 class InMemoryPropertyRepository:
-    """Guarda as propriedades em dicionario, com a ordenacao da listagem."""
+    """Guarda as propriedades em dicionario, com a ordenacao da listagem.
 
-    def __init__(self, properties: list[Property] | None = None) -> None:
+    Com `sector_managers`, a inativacao encerra os responsaveis dos setores sob a trava
+    deles, como a transacao unica do PostgreSQL (SPEC-009, research D7).
+    """
+
+    def __init__(
+        self,
+        properties: list[Property] | None = None,
+        sector_managers: InMemoryPropertySectorManagerRepository | None = None,
+    ) -> None:
         self._properties: dict[str, Property] = {}
+        self.sector_managers = sector_managers
         for prop in properties or []:
             self.save(prop)
 
@@ -23,6 +38,15 @@ class InMemoryPropertyRepository:
             raise PreconditionFailedError
 
         self._properties[prop.property_id] = prop
+
+    def inactivate(self, prop: Property) -> tuple[EndedSectorManagers, ...]:
+        if self.sector_managers is None:
+            self.save(prop)
+            return ()
+
+        with self.sector_managers.lock:
+            self.save(prop)
+            return self.sector_managers.end_where(property_id=prop.property_id)
 
     def get_by_id(self, property_id: str) -> Property | None:
         return self._properties.get(property_id)
@@ -40,6 +64,15 @@ class InMemoryPropertyRepository:
                 return prop
 
         return None
+
+    def list_by_manager(self, user_id: str) -> tuple[Property, ...]:
+        """Propriedades em que o usuario e responsavel (SPEC-013, research D6)."""
+
+        return tuple(
+            prop
+            for prop in sorted(self._properties.values(), key=_listing_order)
+            if any(manager.user_id == user_id for manager in prop.data.managers)
+        )
 
     def list_page(self, query: PropertyQuery) -> PropertyPage:
         matching = [prop for prop in self._properties.values() if _matches(prop, query)]
