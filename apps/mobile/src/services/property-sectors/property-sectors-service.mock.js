@@ -50,7 +50,7 @@ function stateOf(propertyId, sectorId) {
   const sectorCount = Math.max(1, sectors.length);
   const collaboratorsCount = Math.max(
     1,
-    Math.round(property.collaboratorsCount / sectorCount),
+    Math.round(property.teamSize / sectorCount),
   );
   const team = buildSectorTeam(propertyId, sector, Math.min(collaboratorsCount, 12));
   const state = {

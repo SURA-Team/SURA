@@ -9,8 +9,11 @@ import { colors, fontVariants } from "@/theme";
  * - filtro aplicado, com o "x" para retirá-lo, como no PROP 01.8 (`onRemove`).
  *
  * Com `onPress`, a etiqueta é tocável (o "+5 setores" do PROP 03).
+ *
+ * @param {object} [textStyle] estilo do texto da etiqueta, para quem segue um
+ *   frame com outra tipografia, como os setores do PROP 05.12.
  */
-export default function Chip({ label, onPress, onRemove, removeLabel, style }) {
+export default function Chip({ label, onPress, onRemove, removeLabel, style, textStyle }) {
   if (onRemove) {
     return (
       <View style={[styles.filter, style]}>
@@ -27,7 +30,7 @@ export default function Chip({ label, onPress, onRemove, removeLabel, style }) {
     );
   }
 
-  const content = <Text style={styles.tagText}>{label}</Text>;
+  const content = <Text style={[styles.tagText, textStyle]}>{label}</Text>;
 
   if (!onPress) return <View style={[styles.tag, style]}>{content}</View>;
 

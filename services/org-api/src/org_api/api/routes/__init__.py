@@ -5,6 +5,9 @@ from org_api.api.routes.organizational_managers import (
     router as organizational_managers_router,
 )
 from org_api.api.routes.properties import router as properties_router
+from org_api.api.routes.property_manager_changes import (
+    router as property_manager_changes_router,
+)
 from org_api.api.routes.property_types import router as property_types_router
 from org_api.api.routes.sectors import router as sectors_router
 
@@ -12,6 +15,7 @@ __all__ = [
     "job_titles_router",
     "organizational_managers_router",
     "properties_router",
+    "property_manager_changes_router",
     "property_types_router",
     "sectors_router",
 ]
