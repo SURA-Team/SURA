@@ -175,11 +175,11 @@ A história 4 não tem tela própria; não há tarefa de conferência com o Figm
 
 **Objetivo**: documentação do app, segurança e validação final.
 
-- [ ] T047 [P] Documentar o rascunho (onde fica, chaves, cópias, validade, pontos de apagamento, web sem cópia, `DRAFT_CONFIG` e o parecer de LGPD como condição para ligar um cadastro) na seção de dados tratados e numa seção "Rascunho dos formulários", em apps/mobile/docs/security-and-data.md
-- [ ] T048 [P] Documentar `services/drafts/` e `features/drafts/` e como um formulário liga o gancho, inclusive o tipo em `enabledFormTypes` só depois do parecer (D12), citando contracts/use-form-draft.md, em apps/mobile/docs/architecture.md
-- [ ] T049 [P] Registrar os testes do rascunho e a verificação manual do quickstart, em apps/mobile/docs/testing.md
-- [ ] T050 [P] Registrar o mecanismo como implementado e ainda não ligado aos cadastros, em apps/mobile/docs/product-status.md
-- [ ] T051 Conferir que nenhum módulo de `services/drafts/` e `features/drafts/` registra valores, nomes de arquivo ou caminhos em `console` nem em mensagens de erro (princípio IV), em apps/mobile/src/services/drafts/
+- [X] T047 [P] Documentar o rascunho (onde fica, chaves, cópias, validade, pontos de apagamento, web sem cópia, `DRAFT_CONFIG` e o parecer de LGPD como condição para ligar um cadastro) na seção de dados tratados e numa seção "Rascunho dos formulários", em apps/mobile/docs/security-and-data.md
+- [X] T048 [P] Documentar `services/drafts/` e `features/drafts/` e como um formulário liga o gancho, inclusive o tipo em `enabledFormTypes` só depois do parecer (D12), citando contracts/use-form-draft.md, em apps/mobile/docs/architecture.md
+- [X] T049 [P] Registrar os testes do rascunho e a verificação manual do quickstart, em apps/mobile/docs/testing.md
+- [X] T050 [P] Registrar o mecanismo como implementado e ainda não ligado aos cadastros, em apps/mobile/docs/product-status.md
+- [X] T051 Conferir que nenhum módulo de `services/drafts/` e `features/drafts/` registra valores, nomes de arquivo ou caminhos em `console` nem em mensagens de erro (princípio IV), em apps/mobile/src/services/drafts/
 - [ ] T052 Rodar `npm test`, `npm run lint` e `npx tsc --noEmit` em apps/mobile/ e registrar o resultado na descrição do PR
 - [ ] T053 Fazer a verificação manual do specs/014-rascunho-de-formularios/quickstart.md em Android e iOS, com a medição das metas de desempenho do plano (gravação ao sair do campo abaixo de 100 ms e leitura ao abrir abaixo de 300 ms), e registrar o resultado na descrição do PR
 - [ ] T054 Registrar na descrição do PR as decisões D1 a D12 do plano no formato Decisão / Motivo / Como desfazer, a situação do parecer de LGPD (T001) e os resultados das conferências T026, T027 e T038, em specs/014-rascunho-de-formularios/plan.md

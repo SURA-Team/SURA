@@ -370,6 +370,33 @@ andamento. O provider também registra no cliente HTTP o handler que recupera o
 acesso depois de um HTTP 401 e o que encerra a sessão quando a chamada repetida
 também recebe HTTP 401.
 
+O provider também cuida do rascunho dos formulários (SPEC-014, D4 e D5): varre
+os vencidos na abertura e quando o `AppState` volta a `active`, apaga os de
+outros usuários no `signIn` e apaga todos no `signOut`, no HTTP 401 depois da
+renovação, na renovação recusada (`sessionEnded`) e na sessão restrita
+descartada.
+
+### Rascunho dos formulários
+
+`features/drafts/useFormDraft.js` é o gancho que um formulário de cadastro usa
+para guardar e retomar o que foi preenchido; o contrato está em
+[use-form-draft.md](../../../specs/014-rascunho-de-formularios/contracts/use-form-draft.md). Os tipos ficam em
+`draft-form-types.js` (propriedade, setor, cargo, envio de arquivo e convite) e
+os textos, em `draft-messages.js`. O gancho não desenha nada: devolve o estado
+(aviso, selo e avisos) para a tela.
+
+Para ligar um cadastro:
+
+1. chamar `useFormDraft({ formType, userId, labelField })` no formulário;
+2. chamar `fieldChanged` a cada mudança, `fieldLeft` na saída do campo e
+   `attachFiles` ao escolher arquivos; `accept` preenche o formulário com o
+   rascunho, e `clearAfterSuccess` vai depois do envio com sucesso;
+3. desenhar o aviso, o selo e os avisos conforme os frames do Figma;
+4. acrescentar o tipo em `enabledFormTypes` de `DRAFT_CONFIG` só depois do
+   parecer de LGPD registrado (D12). Fora da lista, o gancho fica inerte.
+
+As edições e o autocadastro não usam o rascunho (FR-008, FR-015).
+
 ### Serviços
 
 - `services/http/client.js`: monta URLs, serializa JSON, aplica timeout,
@@ -428,6 +455,13 @@ também recebe HTTP 401.
 - `services/permissions/permissions-service.js`: fachada de permissões, que
   escolhe entre `GET /auth/me/permissions` e o mock (TASK-AUTH-040), e o
   vocabulário `PERMISSIONS` consumido pelas telas.
+- `services/drafts/`: rascunho dos formulários ([SPEC-014](../../../specs/014-rascunho-de-formularios/spec.md)).
+  `draft-store.js` guarda os valores no armazenamento seguro, em partes, com o
+  índice (`draft-store.web.js`, no `sessionStorage`); `draft-files.js` copia e
+  apaga os arquivos no cache (`draft-files.web.js` não copia);
+  `draft-policy.js` tem as regras puras (chaves, partes, validade);
+  `draft-cleanup.js` apaga tudo, os de outros usuários e os vencidos, sem
+  lançar erro; `draft-config.js` é o `DRAFT_CONFIG` (D12).
 - `services/service-mode.js`: único ponto de escolha entre implementação real e
   mockada.
 - `services/mocks/`: latência artificial e fixtures do modo mock.

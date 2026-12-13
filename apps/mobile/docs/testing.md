@@ -22,6 +22,20 @@ O lint também ainda reporta erros pré-existentes de `react-hooks` em `AuthFlow
 Para o que não é automatizado, toda entrega deve executar o checklist manual
 deste documento e registrar plataforma e resultado no pull request.
 
+### Rascunho dos formulários (SPEC-014)
+
+Os testes ficam em `src/features/drafts/__tests__/` (gancho, cinco tipos,
+validade e telas sem rascunho) e em `src/services/__tests__/` (`draft-*`,
+`auth-draft-cleanup`, `fresh-install-drafts` e `draft-sweep`). Eles usam o
+formulário de teste `src/features/drafts/__fixtures__/DraftTestForm.jsx` e o
+ambiente simulado `draft-test-env.js` (armazenamento seguro e arquivos em
+memória, relógio simulado). Nenhum cadastro real usa o rascunho ainda.
+
+A verificação manual em Android e iOS segue o
+[quickstart da SPEC-014](../../../specs/014-rascunho-de-formularios/quickstart.md),
+com a medição das metas de desempenho do plano. Registre plataforma e resultado
+no pull request.
+
 ### Validação da home — 18/09/2026
 
 - `npm test -- --runInBand`: 28 suítes e 411 testes aprovados.
