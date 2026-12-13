@@ -62,6 +62,10 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "chat.generalChannel.publish",
     "chat.channels.create",
     "chat.channels.manage",
+    // O `admin` recebe todas as permissões registradas e, por isso, tem perfil
+    // restrito (ADR-045, decisão 1).
+    "chat.restrictedProfile.apply",
+    "chat.restrictedProfiles.contact",
   ]),
   [ROLES.HR]: Object.freeze([
     "structures.properties.read",
@@ -87,6 +91,8 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "files.files.create",
     "chat.generalChannel.publish",
     "chat.channels.create",
+    // O RH tem perfil restrito no Chat (DEC-015 q1).
+    "chat.restrictedProfile.apply",
   ]),
   [ROLES.MANAGER]: Object.freeze([
     "structures.properties.read",

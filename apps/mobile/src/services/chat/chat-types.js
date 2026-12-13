@@ -1,4 +1,4 @@
-// Vocabulário do contrato de Chat (`chat.openapi.yaml`, SPEC-022 e SPEC-024):
+// Vocabulário do contrato de Chat (`chat.openapi.yaml`, SPEC-022, SPEC-023 e SPEC-024):
 // tipos de conversa, tipos de canal, papéis, ações do histórico, códigos de
 // erro, o tamanho padrão das páginas, o limite das mensagens e os eventos do
 // Contrato WebSocket do Chat (`chat.asyncapi.yaml`).
@@ -35,6 +35,42 @@ export const HISTORY_ACTION = Object.freeze({
   PUBLISHER_GRANTED: "publisherGranted",
   PUBLISHER_REVOKED: "publisherRevoked",
 });
+
+/**
+ * `RequestStatus` (SPEC-023): estado da conversa 1 pra 1 para quem consulta, em
+ * `viewer.requestStatus`. A conversa aceita não tem estado.
+ */
+export const REQUEST_STATUS = Object.freeze({
+  PENDING: "pending",
+  ARCHIVED: "archived",
+  DELETED: "deleted",
+});
+
+/** `folder` de `listConversationRequests`: Solicitações e Solicitações Arquivadas. */
+export const REQUEST_FOLDER = Object.freeze({
+  INBOX: "inbox",
+  ARCHIVED: "archived",
+});
+
+/** `PropertyType` do filtro de Solicitações: Sede e Hotel (DEC-015 q7). */
+export const PROPERTY_TYPE = Object.freeze({
+  HEADQUARTERS: "headquarters",
+  HOTEL: "hotel",
+});
+
+/** `viewer.publishRestriction` (SPEC-023): por que `canPublish` é falso pelo perfil restrito. */
+export const PUBLISH_RESTRICTION = Object.freeze({
+  RESTRICTED_COUNTERPART: "restrictedCounterpart",
+});
+
+/** Permissões do perfil restrito (SPEC-023, ADR-045), citadas em `details.requiredPermission`. */
+export const CHAT_RESTRICTED_PERMISSIONS = Object.freeze({
+  APPLY: "chat.restrictedProfile.apply",
+  CONTACT: "chat.restrictedProfiles.contact",
+});
+
+/** Tamanho máximo de `ConversationRequest.excerpt`, cortado pelo servidor. */
+export const CHAT_REQUEST_EXCERPT_MAX_LENGTH = 120;
 
 /** Códigos de erro próprios do Chat (contrato, respostas `ConversationNotFound` e `ConversationConflict`). */
 export const CHAT_ERROR_CODES = Object.freeze({
