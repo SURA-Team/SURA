@@ -68,13 +68,21 @@ class InvalidFieldError(Exception):
     """Um campo da entrada nao passa na validacao de negocio; responde VALIDATION_ERROR.
 
     `reason` e o motivo da recusa nos campos da SPEC-021 (`details.reason`); nos demais,
-    fica vazio.
+    fica vazio. `fields` e a lista de todos os campos recusados (`details.fields`), so
+    nas operacoes que a devolvem, como `completeMyRegistration` (SPEC-017, D3); `field`
+    e `reason` continuam se referindo ao primeiro.
     """
 
-    def __init__(self, field: str, reason: str | None = None) -> None:
+    def __init__(
+        self,
+        field: str,
+        reason: str | None = None,
+        fields: tuple[str, ...] | None = None,
+    ) -> None:
         super().__init__(field)
         self.field = field
         self.reason = reason
+        self.fields = fields
 
 
 class InvalidCatalogError(InvalidFieldError):

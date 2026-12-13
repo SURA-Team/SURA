@@ -383,7 +383,7 @@ def test_cpf_invalido_responde_400(api: Api, cpf: str) -> None:
     assert _error(response) == {
         "code": "VALIDATION_ERROR",
         "message": "Um ou mais campos são inválidos.",
-        "details": {"field": "cpf"},
+        "details": {"field": "cpf", "fields": ["cpf"]},
     }
 
 
@@ -394,6 +394,58 @@ def test_cpf_de_outro_usuario_responde_409(api: Api) -> None:
     assert _error(response)["code"] == "USER_CPF_ALREADY_IN_USE"
     assert _error(response)["message"] == "Este CPF já está cadastrado."
     assert api.user("pendente").status == "registration_pending"
+
+
+def test_cpf_de_outro_usuario_nao_revela_o_dono_nem_a_situacao(api: Api) -> None:
+    """SPEC-017, FR-003 (T048): o 409 traz `details` vazio, sem dado de quem tem o CPF."""
+
+    response = api.register("pendente", _with(cpf="52998224725"))
+
+    error = _error(response)
+    assert not error.get("details")
+    assert "ativo" not in response.text
+    assert "52998224725" not in response.text
+
+
+def test_varios_campos_invalidos_trazem_todos_em_fields_na_ordem_do_corpo(api: Api) -> None:
+    """SPEC-017, FR-002 e D3 (T021): `details.field` e o primeiro, e `details.fields`
+    traz todos, sem repeticao, na ordem do corpo, sem ecoar os valores."""
+
+    body = _with(firstName="  ", phone="41899998888", cpf="11144477736")
+    body["address"] = {**VALID["address"], "postalCode": "8001A000", "city": ""}
+
+    response = api.register("pendente", body)
+
+    assert response.status_code == 400
+    details = _error(response)["details"]
+    assert details["field"] == "firstName"
+    assert "reason" not in details
+    assert details["fields"] == [
+        "firstName",
+        "cpf",
+        "phone",
+        "address.postalCode",
+        "address.city",
+    ]
+    for value in ("41899998888", "11144477736", "8001A000"):
+        assert value not in response.text
+    assert api.user("pendente").status == "registration_pending"
+
+
+def test_motivo_acompanha_o_primeiro_campo_da_lista(api: Api) -> None:
+    """`details.reason` se refere a `details.field` (SPEC-021 com a SPEC-017)."""
+
+    body = _with(phone="(20) 99999-8888")
+    body["address"] = {**VALID["address"], "postalCode": "8001000"}
+
+    response = api.register("pendente", body)
+
+    details = _error(response)["details"]
+    assert details == {
+        "field": "phone",
+        "reason": "invalid_area_code",
+        "fields": ["phone", "address.postalCode"],
+    }
 
 
 @pytest.mark.parametrize(
@@ -414,7 +466,7 @@ def test_campo_ausente_invalido_ou_desconhecido_responde_400(
     response = api.register("pendente", body)
 
     assert response.status_code == 400
-    assert _error(response)["details"] == {"field": field_name}
+    assert _error(response)["details"] == {"field": field_name, "fields": [field_name]}
 
 
 @pytest.mark.parametrize("postal_code", ["8001A000", "8001000", "800100000"])
@@ -427,6 +479,7 @@ def test_cep_fora_do_formato_responde_400_com_o_motivo(api: Api, postal_code: st
     assert _error(response)["details"] == {
         "field": "address.postalCode",
         "reason": "invalid_format",
+        "fields": ["address.postalCode"],
     }
     assert postal_code not in response.text
 
@@ -457,7 +510,7 @@ def test_telefone_invalido_responde_400_com_o_motivo_e_sem_o_valor(
 
     assert response.status_code == 400
     assert _error(response)["code"] == "VALIDATION_ERROR"
-    assert _error(response)["details"] == {"field": "phone", "reason": reason}
+    assert _error(response)["details"] == {"field": "phone", "reason": reason, "fields": ["phone"]}
     assert phone not in response.text
     assert api.user("pendente").status == "registration_pending"
 

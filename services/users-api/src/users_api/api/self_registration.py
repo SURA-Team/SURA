@@ -315,15 +315,33 @@ def _validate_profile_update(body: dict[str, Any]) -> ProfileUpdateInput:
 
 
 def _validate_registration(body: dict[str, Any]) -> RegistrationInput:
-    """Valida o corpo e informa o campo recusado com o caminho completo, como
-    `address.postalCode`, que o aplicativo usa para voltar a etapa do campo."""
+    """Valida o corpo e informa os campos recusados com o caminho completo, como
+    `address.postalCode`, que o aplicativo usa para voltar a etapa do campo.
+
+    `details.fields` traz todos os campos recusados, sem repeticao, na ordem do corpo
+    do contrato; `details.field` e `details.reason` se referem ao primeiro (SPEC-017,
+    FR-002 e D3 do plano).
+    """
 
     try:
         return RegistrationInput.model_validate(body)
     except ValidationError as exc:
-        [first, *_] = exc.errors()
-        field = ".".join(str(part) for part in first["loc"] if isinstance(part, str))
-        raise InvalidFieldError(field, _format_reason(first)) from exc
+        errors = exc.errors()
+        fields: list[str] = []
+        for error in errors:
+            path = _field_path(error)
+            if path and path not in fields:
+                fields.append(path)
+        first = errors[0]
+        raise InvalidFieldError(
+            _field_path(first), _format_reason(first), tuple(fields)
+        ) from exc
+
+
+def _field_path(error: Any) -> str:
+    """Caminho do campo recusado, como `address.postalCode`, sem os indices de lista."""
+
+    return ".".join(str(part) for part in error["loc"] if isinstance(part, str))
 
 
 def _format_reason(error: Any) -> str | None:
