@@ -18,6 +18,8 @@ const {
 
 beforeEach(() => env.resetDraftEnv());
 
+afterEach(() => env.unmountAll());
+
 async function saveWithFiles(formType, field, names, values = { description: "Notas" }) {
   const first = await env.renderHook(useFormDraft, { formType, userId: "u-1", labelField: "name" });
   for (const [key, value] of Object.entries(values)) {

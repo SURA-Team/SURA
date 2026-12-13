@@ -18,7 +18,8 @@ beforeEach(() => {
   jest.spyOn(Date, "now").mockReturnValue(SAVED_AT);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await env.unmountAll();
   Date.now.mockRestore();
 });
 

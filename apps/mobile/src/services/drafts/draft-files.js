@@ -103,3 +103,18 @@ export async function deleteAllDraftFiles(userId) {
   const segments = userId ? [DRAFTS_DIRECTORY, userId] : [DRAFTS_DIRECTORY];
   deleteDirectory(new Directory(Paths.cache, ...segments));
 }
+
+/** Apaga as pastas de cópias dos outros usuários (troca de usuário, D5). */
+export async function deleteOtherUsersDraftFiles(userId) {
+  try {
+    const root = new Directory(Paths.cache, DRAFTS_DIRECTORY);
+    if (!root.exists) return;
+
+    root
+      .list()
+      .filter((entry) => entry instanceof Directory && entry.name !== userId)
+      .forEach(deleteDirectory);
+  } catch {
+    // A pasta que não pôde ser listada sai na limpeza do próximo logout.
+  }
+}

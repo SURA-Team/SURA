@@ -32,6 +32,10 @@ import {
   setAuthenticationRecoveryHandler,
   setSessionEndedHandler,
 } from "../services/http/client";
+import {
+  clearAllDrafts,
+  clearDraftsExceptUser,
+} from "../services/drafts/draft-cleanup";
 import { ensureFreshInstallState } from "../services/storage/install-marker";
 import {
   clearSession,
@@ -148,6 +152,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
             // restrita é apagada do aparelho e revogada, e o caminho é entrar
             // de novo (FEAT-AUTH-009).
             await clearSession().catch(() => {});
+            await clearAllDrafts();
             revokeServerSession({
               accessToken: result.session.accessToken,
               refreshToken: result.session.refreshToken,
@@ -187,6 +192,9 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
             if (isStale()) return discardStaleResume();
           }
 
+          // Renovação recusada pelo servidor: a sessão terminou, e os
+          // rascunhos saem com ela (SPEC-014, D5). Falha de rede não apaga.
+          if (result.sessionEnded) await clearAllDrafts();
           endSession(RESUME_MESSAGES.LOGIN_REQUIRED);
           setResumeStatus(null);
           return false;
@@ -260,6 +268,9 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
     async (credentials) => {
       const nextSession = await requestLogin(credentials);
       await saveSession(nextSession);
+      // Troca de usuário: os rascunhos de quem usou o aparelho antes saem
+      // (SPEC-014, D5).
+      await clearDraftsExceptUser(nextSession.user?.id);
       const nextStage = await resolveAccessStage(nextSession);
       markSessionStarted();
       temporaryPasswordRef.current =
@@ -319,6 +330,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
     cancelResume();
     const currentSession = sessionRef.current;
     await clearSession();
+    await clearAllDrafts();
     endSession(null);
     revokeServerSession({
       accessToken: currentSession?.accessToken,
@@ -333,6 +345,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
       setSessionEndedHandler(async () => {
         cancelResume();
         await clearSession().catch(() => {});
+        await clearAllDrafts();
         endSession(RESUME_MESSAGES.LOGIN_REQUIRED);
       }),
     [cancelResume, endSession],

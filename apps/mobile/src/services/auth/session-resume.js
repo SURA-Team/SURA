@@ -61,7 +61,10 @@ async function unlockDevice() {
 /**
  * Tenta retomar o acesso com o refresh token guardado (TASK-AUTH-019).
  * Com `requireUnlock`, o token só é enviado depois do desbloqueio local.
- * Se a renovação falhar, apaga os tokens (o identificador fica).
+ * Se a renovação falhar, apaga os tokens (o identificador fica). Quando o
+ * servidor recusa a renovação, sem ser falha de rede, devolve também
+ * `sessionEnded: true`: a sessão terminou, e os rascunhos dos formulários são
+ * apagados (SPEC-014, D5).
  */
 export async function attemptSessionResume({
   requireUnlock = true,
@@ -96,10 +99,9 @@ export async function attemptSessionResume({
   } catch (error) {
     await clearSession().catch(() => {});
 
-    return {
-      outcome: NETWORK_FAILURE_CODES.has(error?.code)
-        ? RESUME_OUTCOMES.CONNECTION_LOST
-        : RESUME_OUTCOMES.LOGIN_REQUIRED,
-    };
+    if (NETWORK_FAILURE_CODES.has(error?.code)) {
+      return { outcome: RESUME_OUTCOMES.CONNECTION_LOST };
+    }
+    return { outcome: RESUME_OUTCOMES.LOGIN_REQUIRED, sessionEnded: true };
   }
 }

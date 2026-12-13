@@ -12,6 +12,8 @@ const { useFormDraft } = require("../useFormDraft");
 
 beforeEach(() => env.resetDraftEnv());
 
+afterEach(() => env.unmountAll());
+
 describe("salvar ao sair do campo", () => {
   it("cenário 1.1: sair de um campo preenchido grava o valor e liga o selo (FR-002, FR-003; PROP 14.06)", async () => {
     const { result } = await env.renderHook(useFormDraft, {

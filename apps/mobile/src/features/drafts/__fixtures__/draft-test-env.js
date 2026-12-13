@@ -44,6 +44,14 @@ class File {
   delete() {
     files.delete(this.uri);
   }
+
+  create() {
+    files.set(this.uri, "");
+  }
+
+  async write(content) {
+    files.set(this.uri, content);
+  }
 }
 
 class Directory {
@@ -55,7 +63,22 @@ class Directory {
     return [...files.keys()].some((uri) => uri.startsWith(`${this.uri}/`));
   }
 
+  get name() {
+    return this.uri.split("/").pop();
+  }
+
   create() {}
+
+  // Subpastas imediatas que têm arquivo.
+  list() {
+    const prefix = `${this.uri}/`;
+    const names = new Set(
+      [...files.keys()]
+        .filter((uri) => uri.startsWith(prefix) && uri.slice(prefix.length).includes("/"))
+        .map((uri) => uri.slice(prefix.length).split("/")[0]),
+    );
+    return [...names].map((name) => new Directory(this, name));
+  }
 
   delete() {
     [...files.keys()]
@@ -64,7 +87,7 @@ class Directory {
   }
 }
 
-const fileSystemMock = { File, Directory, Paths: { cache: { uri: "file:///cache" } } };
+const fileSystemMock = { File, Directory, Paths: { cache: { uri: "file:///cache" }, document: { uri: "file:///document" } } };
 
 const cryptoMock = {
   randomUUID: () => {
@@ -143,6 +166,16 @@ async function flush() {
   });
 }
 
+const mounted = new Set();
+
+/** Desmonta os ganchos que o teste deixou montados (cronômetros dos avisos). */
+async function unmountAll() {
+  for (const renderer of mounted) {
+    await act(async () => renderer.unmount());
+  }
+  mounted.clear();
+}
+
 /** Monta o gancho e devolve o resultado mais recente. */
 async function renderHook(useHook, props) {
   const result = { current: null };
@@ -156,11 +189,13 @@ async function renderHook(useHook, props) {
   await act(async () => {
     renderer = create(React.createElement(Probe, props));
   });
+  mounted.add(renderer);
   await flush();
 
   return {
     result,
     async unmount() {
+      if (!mounted.delete(renderer)) return;
       await act(async () => renderer.unmount());
     },
   };
@@ -191,5 +226,6 @@ module.exports = {
   secureStoreMock,
   secureValues,
   storedDraft,
+  unmountAll,
   writeStoredDraft,
 };

@@ -20,6 +20,8 @@ const {
 
 beforeEach(() => env.resetDraftEnv());
 
+afterEach(() => env.unmountAll());
+
 describe("carregando (PROP 14.02)", () => {
   it("fica em loading, sem aviso, enquanto a leitura não termina", async () => {
     env.writeStoredDraft({

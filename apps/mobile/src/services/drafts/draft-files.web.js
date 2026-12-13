@@ -29,3 +29,5 @@ export function deleteAttachmentFile() {}
 export async function deleteDraftFiles() {}
 
 export async function deleteAllDraftFiles() {}
+
+export async function deleteOtherUsersDraftFiles() {}
