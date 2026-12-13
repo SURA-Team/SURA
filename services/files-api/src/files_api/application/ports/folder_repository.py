@@ -82,6 +82,11 @@ class FolderRepository(Protocol):
         """Pasta ativa; a excluida responde como inexistente."""
         ...
 
+    def list_subfolder_ids(self, folder_id: str) -> frozenset[str]:
+        """Subpastas ativas, em qualquer nivel, sem a propria pasta: o alcance da
+        emergencia aberta nela (ADR-054, item 5)."""
+        ...
+
     def list_folders(self, query: FolderListQuery) -> FolderPage:
         """Pastas visiveis no nivel, ordenadas pelo nome sem diferenciar maiusculas."""
         ...

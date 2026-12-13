@@ -110,7 +110,7 @@ A pessoa acessa a pasta quando vale um destes, nesta ordem (ADR-054):
 1. tem `files.folders.readAll`;
 2. é responsável da unidade dona: da propriedade, na pasta de hotel; do setor na propriedade, na pasta da sede;
 3. tem concessão vigente na pasta por perfil, propriedade, setor na propriedade ou pessoa;
-4. é `admin` com acesso de emergência vigente na pasta.
+4. é `admin` com acesso de emergência vigente na pasta ou numa pasta acima dela, por `folders.parent_id` (ADR-054, item 5, revisão de 2026-12-13).
 
 Para o arquivo da pasta: com `access_mode = folder`, vale o acesso da pasta; com `own`, as concessões do arquivo substituem as da pasta, e os caminhos 1, 2 e 4 continuam valendo. O arquivo `general` sem pasta segue só `files.files.read`.
 

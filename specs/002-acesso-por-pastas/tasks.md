@@ -257,6 +257,7 @@ Desde os commits `33cd5850` e `fb3471e5` da PO (2026-12-10), o `spec.md` tem os 
 - [X] T094 [US5] Auditoria de cada arquivo acessado durante a emergência em services/files-api/src/files_api/application/file_query_service.py, file_read_url_service.py e file_search_service.py
 - [X] T095 [US5] Rotas `openFolderEmergencyAccess` e `getFolderEmergencyAccess` em services/files-api/src/files_api/api/routes/folders.py
 - [X] T096 [US5] Formulário e estados da emergência (ARQ 02.35 a 02.42) em apps/mobile/src/app/files/folders/[id]/emergency.jsx e apps/mobile/src/features/files/components/EmergencyAccessForm/
+- [X] T125 [US5] Emergência válida para as subpastas (US5-c6; revisão do ADR-054 de 2026-12-13): avaliador, CTE recursiva em services/files-api/src/files_api/infrastructure/repositories/visibility_sql.py, casos em services/files-api/tests/support/access_cases.py, testes em services/files-api/tests/unit/test_EmergencyAccessService.py e mock e tela do ARQ 02.40 no aplicativo
 - [ ] T097 [US5] Cenário 10 do [quickstart](quickstart.md) rodado, com o resultado na descrição do PR
 - [X] T098 [US5] **Conferência com o Figma (manual)**: frames ARQ 02.35 a 02.42, como em T054
 

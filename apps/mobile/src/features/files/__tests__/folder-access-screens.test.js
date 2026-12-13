@@ -27,8 +27,12 @@ jest.mock("react-native-safe-area-context", () => ({
 // O controle usa o Reanimated, que não roda no Jest: aqui ele só repassa as props.
 jest.mock("@/components/ui/SegmentedControl", () => {
   const { View } = require("react-native");
-  return function MockSegmentedControl(props) {
-    return require("react").createElement(View, props);
+  return {
+    __esModule: true,
+    ...jest.requireActual("@/components/ui/SegmentedControl/tones"),
+    default: function MockSegmentedControl(props) {
+      return require("react").createElement(View, props);
+    },
   };
 });
 jest.mock("@/components/layout/KeyboardAwareScrollView", () => {

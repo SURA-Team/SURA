@@ -60,6 +60,18 @@ export const mockEmergencies = {
         access.openedById === userId &&
         Date.parse(access.expiresAt) > now,
     ) ?? null,
+  /**
+   * Emergência vigente da pessoa que alcança a pasta: a aberta nela ou numa pasta acima
+   * (ADR-054, item 5). Com mais de uma, a que termina por último.
+   */
+  reaching: (folder, userId, now = Date.now()) => {
+    const open = [];
+    for (let current = folder; current; current = mockFolders.find(current.parentId)) {
+      const access = mockEmergencies.activeFor(current.id, userId, now);
+      if (access) open.push(access);
+    }
+    return open.sort((a, b) => Date.parse(b.expiresAt) - Date.parse(a.expiresAt))[0] ?? null;
+  },
   add: (access) => {
     emergencies = [...emergencies, access];
   },
@@ -110,7 +122,7 @@ function grantApplies(grant, context, now) {
 
 /**
  * Decisão de acesso à pasta: `{ allowed, emergency }`. Sem herança (FR-009): só as
- * concessões da própria pasta contam.
+ * concessões da própria pasta contam. A emergência alcança as subpastas (FR-011).
  */
 export function folderDecision(folder, context, now = Date.now()) {
   if (hasPermission(context, READ_ALL_PERMISSION)) return { allowed: true };
@@ -120,7 +132,7 @@ export function folderDecision(folder, context, now = Date.now()) {
     .some((grant) => grantApplies(grant, context, now));
   if (granted) return { allowed: true };
   if (isAdmin(context)) {
-    const emergency = mockEmergencies.activeFor(folder.id, context?.userId, now);
+    const emergency = mockEmergencies.reaching(folder, context?.userId, now);
     if (emergency) return { allowed: true, emergency };
   }
   return { allowed: false };
@@ -134,7 +146,7 @@ export function canReadFolderFile(file, context, now = Date.now()) {
   if (file.accessMode !== "own") return folderDecision(folder, context, now).allowed;
   if (hasPermission(context, READ_ALL_PERMISSION)) return true;
   if (managesOwner(context, folder.ownerUnit)) return true;
-  if (isAdmin(context) && mockEmergencies.activeFor(folder.id, context?.userId, now)) return true;
+  if (isAdmin(context) && mockEmergencies.reaching(folder, context?.userId, now)) return true;
   return mockGrants
     .active((grant) => grant.fileId === file.id)
     .some((grant) => grantApplies(grant, context, now));

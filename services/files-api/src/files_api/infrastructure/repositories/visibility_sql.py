@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import and_, exists, false, or_, select, true
+from sqlalchemy import CTE, Select, and_, exists, false, or_, select, true
 from sqlalchemy.orm import aliased
 
 from files_api.application.ports.visibility import VisibilityScope
@@ -86,20 +86,31 @@ def manages_folder(folder: Any, scope: VisibilityScope) -> Any:
     return or_(*clauses) if clauses else false()
 
 
+def with_subfolders(roots: Select[tuple[str]]) -> CTE:
+    """As pastas de `roots` e as subpastas ativas delas, em qualquer nivel (coluna `id`)."""
+
+    tree = roots.cte(recursive=True)
+    child = aliased(FolderModel)
+    return tree.union(
+        select(child.id).where(child.parent_id == tree.c.id, child.deleted_at.is_(None))
+    )
+
+
 def _emergency_open(folder: Any, scope: VisibilityScope) -> Any:
-    """Emergencia vigente aberta pela propria pessoa `admin` na pasta (ADR-054, item 5)."""
+    """Emergencia vigente aberta pela propria pessoa `admin` na pasta ou numa pasta acima
+    dela (ADR-054, item 5, revisao de 2026-12-13)."""
 
     context = scope.context
     if context.user_id is None or not context.is_admin:
         return false()
     emergency = aliased(EmergencyAccessModel)
-    return exists(
-        select(emergency.id).where(
-            emergency.folder_id == folder.id,
+    reached = with_subfolders(
+        select(emergency.folder_id.label("id")).where(
             emergency.opened_by_id == context.user_id,
             emergency.expires_at > scope.now,
         )
     )
+    return folder.id.in_(select(reached.c.id))
 
 
 def _implicit_access(folder: Any, scope: VisibilityScope) -> Any:

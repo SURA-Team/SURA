@@ -23,13 +23,13 @@
 Decisões do Tech Lead de 2026-10-28 (TASK-DOC-082), que esta spec transforma em comportamento:
 
 - duas camadas: a permissão `files.*` do perfil diz o que a pessoa pode fazer, e o acesso à pasta diz onde; só age quem tem as duas. O vocabulário de escopo do ADR-007 não muda e as permissões `files.*` seguem sem escopo;
-- só os responsáveis da unidade dona criam pastas e subpastas, e ainda precisam de `files.files.create` (revisão de 2026-12-09 do ADR-054, `DEC-080` q2, que substitui "quem tem `files.files.create` cria pastas"); subpastas existem e o acesso não é herdado;
+- só os responsáveis da unidade dona criam pastas e subpastas, e ainda precisam de `files.files.create` (revisão de 2026-12-09 do ADR-054, `DEC-080` q2, que substitui "quem tem `files.files.create` cria pastas"); subpastas existem e o acesso não é herdado, salvo o de emergência do `admin` (revisão de 2026-12-13);
 - a pasta criada em uma propriedade (hotel) é da propriedade; a criada na sede é do setor de quem a cria; a subpasta é da unidade dona da pasta-mãe (`DEC-080` q1);
 - no hotel, os responsáveis da propriedade acessam todas as pastas dela; na sede, os responsáveis do setor acessam todas as pastas e subpastas do setor, outro setor não acessa, e o responsável da propriedade-sede não acessa as pastas dos setores;
 - os responsáveis da unidade dona concedem e retiram o acesso, por perfil e por unidade (setor ou propriedade); acesso individual só como exceção, com motivo e data de validade obrigatórios, e vence sozinho;
 - nível de acesso único: quem acessa a pasta faz o que as permissões `files.*` do perfil permitem;
 - uma permissão própria da Diretoria dá acesso às pastas de todos os setores e propriedades e não entra no acesso implícito do `admin`;
-- o `admin` não acessa o conteúdo das pastas; para manutenção, usa o acesso de emergência (motivo informado, abertura imediata, prazo fixo do sistema, aviso aos responsáveis da unidade, tudo na auditoria);
+- o `admin` não acessa o conteúdo das pastas; para manutenção, usa o acesso de emergência (motivo informado, abertura imediata, prazo fixo do sistema, aviso aos responsáveis da unidade, tudo na auditoria), que vale para a pasta e as subpastas dela;
 - arquivos vinculados a um recurso (foto da propriedade ou do usuário) ficam fora das pastas e seguem a autorização do serviço dono do recurso.
 
 ## Esclarecimentos
@@ -51,6 +51,10 @@ Decisões do Tech Lead de 2026-10-28 (TASK-DOC-082), que esta spec transforma em
 - Q: Onde aparece a subpasta que a pessoa acessa sem acessar a pasta-mãe? → A: no início de Arquivos, junto das pastas da raiz, sem o caminho nem o nome da pasta-mãe, e com o nome da unidade dona. (DEC-081 q1, Bee, 2026-12-09)
 - Q: O nome da pasta pode se repetir? → A: não no mesmo nível, sem diferenciar maiúsculas de minúsculas: na raiz, entre as pastas da mesma unidade dona; na subpasta, entre as irmãs, com a mensagem do ARQ 02.11. (DEC-081 q2, Bee, 2026-12-09)
 - Q: Em que pasta fica o arquivo enviado? → A: o envio iniciado dentro de uma pasta grava nela; o iniciado na raiz vai para "Arquivos fora de pastas", com o nome da pasta de destino na etapa Detalhes. A UX/UI desenha esse ponto de partida. (DEC-066 q3, Bee, 2026-12-09)
+
+### Sessão 2026-12-13
+
+- Q: O acesso de emergência do `admin` vale para as subpastas? → A: sim, para todas as subpastas da pasta aberta, em qualquer nível, no mesmo prazo de 1 hora. (Eduardo Kipper, Tech Lead, 2026-12-13; ADR-054, item 5)
 
 ## Telas e frames do Figma
 
@@ -168,6 +172,7 @@ O `admin` não acessa o conteúdo das pastas. Para manutenção, abre um acesso 
 3. **Dado** um acesso de emergência sem motivo, **quando** o `admin` tenta abri-lo, **então** ele não abre (ARQ 02.37).
 4. **Dado** um acesso de emergência aberto, **quando** o prazo termina, **então** o acesso se encerra sozinho e o conteúdo volta a ser negado ao `admin`. O prazo é de 1 hora (FR-015, ARQ 02.41).
 5. **Dado** um acesso de emergência, **quando** o `admin` acessa arquivos nele, **então** esses acessos ficam na auditoria, como avisa o ARQ 02.40.
+6. **Dado** um acesso de emergência aberto numa pasta, **quando** o `admin` abre uma subpasta dela, em qualquer nível, **então** vê o conteúdo sem abrir outro acesso, até o mesmo prazo; a pasta-mãe e as outras pastas continuam negadas (ADR-054, item 5; ARQ 02.40).
 
 ---
 
@@ -208,9 +213,9 @@ Quem tem permissão e acesso à pasta a exclui, desde que ela esteja vazia: sem 
 - **FR-006**: O sistema DEVE permitir que os responsáveis da unidade dona concedam e retirem o acesso às pastas dela, por perfil e por unidade (setor ou propriedade).
 - **FR-007**: O sistema DEVE permitir acesso individual somente como exceção, concedido por um responsável da unidade dona, com motivo e data de validade obrigatórios, e DEVE encerrá-lo sozinho no vencimento.
 - **FR-008**: O sistema DEVE aplicar um único nível de acesso: quem acessa a pasta faz o que as permissões `files.*` do perfil permitem.
-- **FR-009**: O sistema NÃO DEVE herdar o acesso de uma pasta para as subpastas.
+- **FR-009**: O sistema NÃO DEVE herdar o acesso de uma pasta para as subpastas. A exceção é o acesso de emergência do `admin` (FR-011).
 - **FR-010**: O sistema DEVE oferecer uma permissão própria da Diretoria, que dá acesso às pastas de todos os setores e propriedades e não faz parte do acesso implícito do `admin`.
-- **FR-011**: O sistema NÃO DEVE permitir que o `admin` acesse o conteúdo das pastas pelo perfil. O `admin` usa o acesso de emergência: motivo obrigatório, abertura imediata, prazo fixo do sistema (FR-015), aviso aos responsáveis da unidade dona (FR-018) e registro na auditoria.
+- **FR-011**: O sistema NÃO DEVE permitir que o `admin` acesse o conteúdo das pastas pelo perfil. O `admin` usa o acesso de emergência: motivo obrigatório, abertura imediata, prazo fixo do sistema (FR-015), aviso aos responsáveis da unidade dona (FR-018) e registro na auditoria. Ele DEVE valer para a pasta em que foi aberto e para todas as subpastas dela, em qualquer nível, e NÃO DEVE valer para a pasta-mãe nem para outras pastas (ADR-054, item 5, revisão de 2026-12-13).
 - **FR-012**: O sistema DEVE manter os arquivos vinculados a um recurso (como a foto da propriedade ou do usuário) fora das pastas, sob a autorização do serviço dono do recurso.
 - **FR-013**: O sistema DEVE fazer listagens, buscas e pré-visualização respeitarem o acesso à pasta: o arquivo de uma pasta sem acesso não aparece e não abre, e a negação segue o ADR-019.
 - **FR-014**: Todo arquivo DEVE seguir o acesso da pasta em que está, por padrão. Os responsáveis da unidade dona DEVEM poder deixar um arquivo com acesso próprio, que substitui o da pasta (não soma), concedido nas mesmas formas do acesso à pasta (FR-006 e FR-007), e fazê-lo voltar a seguir a pasta. Ao passar a ter acesso próprio, o arquivo DEVE começar com uma cópia das concessões vigentes da pasta, que os responsáveis então ajustam (`DEC-080` q3; ADR-054, item 3). Enquanto tiver acesso próprio, as mudanças no acesso da pasta NÃO DEVEM valer para ele. A troca entre seguir a pasta e ter acesso próprio DEVE ficar na auditoria (FR-016). Os responsáveis da unidade, a Diretoria (FR-010) e o acesso de emergência (FR-011) valem também para o arquivo com acesso próprio. O objetivo da FEAT-ARQ-005 ("cada pasta e cada arquivo") fica mantido. Telas: ARQ 02.27 e 02.28.
@@ -230,7 +235,7 @@ Quem tem permissão e acesso à pasta a exclui, desde que ela esteja vazia: sem 
 - **Unidade dona**: a propriedade ou o setor a que a pasta pertence; seus responsáveis gerem o acesso.
 - **Acesso à pasta**: concessão a um perfil, a uma unidade ou, como exceção, a um usuário; este último com motivo e validade.
 - **Acesso próprio do arquivo**: concessão que substitui, para um arquivo, o acesso da pasta em que ele está; nas mesmas formas do acesso à pasta.
-- **Acesso de emergência**: abertura temporária do conteúdo de uma pasta ao `admin`, com motivo, prazo e aviso aos responsáveis.
+- **Acesso de emergência**: abertura temporária do conteúdo de uma pasta e das subpastas dela ao `admin`, com motivo, prazo e aviso aos responsáveis.
 - **Permissão da Diretoria**: dá acesso às pastas de todas as unidades.
 
 ## Critérios de sucesso *(obrigatório)*

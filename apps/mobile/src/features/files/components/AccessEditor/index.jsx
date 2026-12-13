@@ -192,6 +192,7 @@ export default function AccessEditor({
           description="Quem libera o acesso são os responsáveis pela pasta."
           icon="lock"
           title="Você não tem acesso a esta pasta"
+          tone={STATE_CARD_TONES.NEUTRAL}
         />
       );
     }
@@ -225,6 +226,7 @@ export default function AccessEditor({
             }
             icon="users"
             title={`Só o ${ownerShortName(ownerUnit)} acessa ${access?.fileId ? "este arquivo" : "esta pasta"}`}
+            tone={STATE_CARD_TONES.NEUTRAL}
           />
         )}
         {editable && shown.length ? (

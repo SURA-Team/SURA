@@ -9,9 +9,10 @@ diz onde. A pessoa acessa a pasta por um destes caminhos, nesta ordem (ADR-054):
    pastas dos setores (FR-005);
 3. tem concessao vigente na pasta por perfil, propriedade, setor na propriedade ou,
    como excecao, por pessoa;
-4. e `admin` com acesso de emergencia vigente aberto por ele na pasta.
+4. e `admin` com acesso de emergencia vigente aberto por ele na pasta ou numa pasta acima
+   dela (ADR-054, item 5, revisao de 2026-12-13).
 
-O acesso nao e herdado (FR-009). No arquivo com acesso proprio (`own`), as concessoes do
+As concessoes nao sao herdadas (FR-009); so a emergencia alcanca as subpastas. No arquivo com acesso proprio (`own`), as concessoes do
 arquivo substituem as da pasta, e os caminhos 1, 2 e 4 continuam valendo.
 
 A mesma regra tem uma traducao em SQL para listar e buscar (pesquisa, R4); os casos de
@@ -21,7 +22,7 @@ A mesma regra tem uma traducao em SQL para listar e buscar (pesquisa, R4); os ca
 from __future__ import annotations
 
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import Enum
@@ -244,6 +245,9 @@ class AccessEvaluator:
 
     now: datetime
     emergency_accesses: tuple[EmergencyAccess, ...] = field(default_factory=tuple)
+    # Subpastas, em qualquer nivel, de cada pasta com emergencia aberta. Montado a cada
+    # consulta: a subpasta criada durante a emergencia tambem entra.
+    emergency_subfolders: Mapping[str, frozenset[str]] = field(default_factory=dict)
 
     def folder(self, context: AccessContext, folder: Folder, grants: Iterable[AccessGrant]) -> AccessDecision:
         """Acesso a pasta, pelas concessoes dela."""
@@ -272,16 +276,34 @@ class AccessEvaluator:
         return context.manages(folder.owner)
 
     def active_emergency(self, context: AccessContext, folder: Folder) -> EmergencyAccess | None:
-        if context.user_id is None or not context.is_admin:
+        """Emergencia vigente que alcanca a pasta; com mais de uma, a que termina por ultimo."""
+
+        if not context.is_admin:
             return None
-        for emergency in self.emergency_accesses:
-            if (
+        return max(
+            self._emergencies_reaching(context, folder),
+            key=lambda emergency: emergency.expires_at,
+            default=None,
+        )
+
+    def _emergencies_reaching(
+        self, context: AccessContext, folder: Folder
+    ) -> tuple[EmergencyAccess, ...]:
+        """Vigentes, abertas pela pessoa na pasta ou numa pasta acima dela."""
+
+        if context.user_id is None:
+            return ()
+        return tuple(
+            emergency
+            for emergency in self.emergency_accesses
+            if emergency.opened_by_id == context.user_id
+            and emergency.is_active(self.now)
+            and (
                 emergency.folder_id == folder.folder_id
-                and emergency.opened_by_id == context.user_id
-                and emergency.is_active(self.now)
-            ):
-                return emergency
-        return None
+                or folder.folder_id
+                in self.emergency_subfolders.get(emergency.folder_id, frozenset())
+            )
+        )
 
     def _evaluate(
         self,
@@ -325,10 +347,5 @@ class AccessEvaluator:
         if any(grant.depends_on_unknown_source(context) for grant in active):
             return True
         if not context.roles_known:
-            return any(
-                emergency.folder_id == folder.folder_id
-                and emergency.opened_by_id == context.user_id
-                and emergency.is_active(self.now)
-                for emergency in self.emergency_accesses
-            )
+            return bool(self._emergencies_reaching(context, folder))
         return False

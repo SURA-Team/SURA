@@ -10,7 +10,7 @@ import { colors, fontVariants } from "@/theme";
 export default function FileAccessToggle({ folderName, followsFolder, disabled = false, onChange }) {
   return (
     <View style={styles.card}>
-      <Icon color={colors.palette.yellow[700]} name="folder" size={20} />
+      <Icon color={colors.palette.yellow[700]} name="archive" size={20} />
       <View style={styles.texts}>
         <Text style={styles.title}>{`Usar o mesmo acesso da pasta ${folderName}`}</Text>
         <Text style={styles.subtitle}>

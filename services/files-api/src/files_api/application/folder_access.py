@@ -76,7 +76,14 @@ class FolderAccess:
         emergencies: tuple = ()
         if context.user_id is not None and (context.is_admin or not context.roles_known):
             emergencies = self.folders.list_active_emergencies(context.user_id, now)
-        return AccessEvaluator(now=now, emergency_accesses=emergencies)
+        return AccessEvaluator(
+            now=now,
+            emergency_accesses=emergencies,
+            emergency_subfolders={
+                folder_id: self.folders.list_subfolder_ids(folder_id)
+                for folder_id in {emergency.folder_id for emergency in emergencies}
+            },
+        )
 
     def scope(self, context: AccessContext, now: datetime) -> VisibilityScope:
         return VisibilityScope(context=context, now=now)

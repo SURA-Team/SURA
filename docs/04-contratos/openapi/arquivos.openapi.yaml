@@ -2,9 +2,9 @@
 #
 # Nome: Contrato OpenAPI — Arquivos
 # Status: aprovado
-# atualizado_em: 2026-12-11
+# atualizado_em: 2026-12-13
 # Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001, TASK-ARQ-003, TASK-ARQ-004, TASK-DOC-074, SPEC-022, SPEC-001 e SPEC-002
-# Origem da alteração: SPEC-002 — Acesso por pastas em Arquivos (`specs/002-acesso-por-pastas/plan.md`, ADR-054 e `DEC-066`): tag `Pastas` e operações novas `getFolderGrantOptions` (schema `FolderGrantOptions`, D1 do plano), `listFolders`, `createFolder`, `getFolder`, `renameFolder`, `deleteFolder`, `getFolderAccess`, `createFolderGrant`, `deleteFolderGrant`, `openFolderEmergencyAccess`, `getFolderEmergencyAccess`, `getFileAccess`, `setFileAccessMode`, `createFileGrant` e `deleteFileGrant`; permissão `files.folders.readAll`, fora do acesso implícito do `admin` (ADR-054, itens 4 e 5); `folderId` opcional em `CreateFileInput` e em `File` e `accessMode` opcional em `File` (`DEC-066` q3); filtros `folderId` e `withoutFolder` em `searchFiles` (ARQ 02.01, `DEC-066` q2); `canCreateFolder` na resposta de `listFolders`, para a tela só mostrar a criação a quem pode criar (`DEC-080` q2), e a cópia das concessões da pasta em `setFileAccessMode` (`DEC-080` q3), regras do ADR-054 revisado (PR #203); regra de leitura por pasta acrescentada a `searchFiles`, `getFile`, `getFilePreviewUrl`, `getFileReadUrls` e `getFileUploaderOptions` (ADR-054, item 9); códigos `FOLDER_NOT_FOUND`, `FOLDER_ACCESS_DENIED`, `FOLDER_NAME_ALREADY_EXISTS`, `FOLDER_NOT_EMPTY`, `ACCESS_GRANT_ALREADY_EXISTS`, `EMERGENCY_ACCESS_ALREADY_OPEN` e `EMERGENCY_ACCESS_NOT_FOUND` (ADR-019) e resposta `ServiceUnavailable`. Só acréscimos: nenhuma rota ou campo sai, e `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam. Com a implementação na mesma branch, as 15 operações de pasta passam a `IMPLEMENTADO` (conferido em 2026-12-11); as operações da SPEC-001 mantêm o status da SPEC-001. Alteração anterior — SPEC-001 — Envio e pré-visualização de arquivo (`specs/001-envio-e-previa-de-arquivo/plan.md`): tipos e tamanhos por finalidade, com documento e áudio pelo ADR-053; finalidades `chatAttachment` e `propertyPhoto` e tipo de recurso `chatMessage` (ADR-054, item 6); permissão `files.chatAttachments.create` (ADR-054, item 4); `name` obrigatório na finalidade `general`; operações novas `getFileUploadPolicy`, `completeFileUpload`, `renewFileUploadUrl`, `getFileUploaderOptions` e `getFileReadUrls` (DEC-025 q2 e q3, ADR-049, DEC-065 q5); `uploadedByName` opcional em `File`, resolvido em Usuários (DOC-076 q5); validade da URL de escrita e forma do envio do binário; saem as pendências resolvidas pelo plano e pela DEC-065 q2. `createFile`, `searchFiles`, `getFile` e `getFilePreviewUrl` passam a `AJUSTE_APROVADO`. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam de assinatura: só ganham o valor `chatMessage` no `resourceType`. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: o Serviço de Chat (`chat`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas (DEC-003 q3 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `issueFileReadUrl`, `linkFile` e `unlinkFile` e na lista de pendências do documento. Os campos `aprovado_por` e `aprovado_em` saem do cabeçalho, conforme o ADR-032
+# Origem da alteração: SPEC-002 — Acesso por pastas em Arquivos (`specs/002-acesso-por-pastas/plan.md`, ADR-054 e `DEC-066`): tag `Pastas` e operações novas `getFolderGrantOptions` (schema `FolderGrantOptions`, D1 do plano), `listFolders`, `createFolder`, `getFolder`, `renameFolder`, `deleteFolder`, `getFolderAccess`, `createFolderGrant`, `deleteFolderGrant`, `openFolderEmergencyAccess`, `getFolderEmergencyAccess`, `getFileAccess`, `setFileAccessMode`, `createFileGrant` e `deleteFileGrant`; permissão `files.folders.readAll`, fora do acesso implícito do `admin` (ADR-054, itens 4 e 5); `folderId` opcional em `CreateFileInput` e em `File` e `accessMode` opcional em `File` (`DEC-066` q3); filtros `folderId` e `withoutFolder` em `searchFiles` (ARQ 02.01, `DEC-066` q2); `canCreateFolder` na resposta de `listFolders`, para a tela só mostrar a criação a quem pode criar (`DEC-080` q2), e a cópia das concessões da pasta em `setFileAccessMode` (`DEC-080` q3), regras do ADR-054 revisado (PR #203); regra de leitura por pasta acrescentada a `searchFiles`, `getFile`, `getFilePreviewUrl`, `getFileReadUrls` e `getFileUploaderOptions` (ADR-054, item 9); códigos `FOLDER_NOT_FOUND`, `FOLDER_ACCESS_DENIED`, `FOLDER_NAME_ALREADY_EXISTS`, `FOLDER_NOT_EMPTY`, `ACCESS_GRANT_ALREADY_EXISTS`, `EMERGENCY_ACCESS_ALREADY_OPEN` e `EMERGENCY_ACCESS_NOT_FOUND` (ADR-019) e resposta `ServiceUnavailable`. Só acréscimos: nenhuma rota ou campo sai, e `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam. Com a implementação na mesma branch, as 15 operações de pasta passam a `IMPLEMENTADO` (conferido em 2026-12-11); as operações da SPEC-001 mantêm o status da SPEC-001. Revisão de 2026-12-13 do ADR-054 (item 5): o acesso de emergência vale também para as subpastas; muda só a regra descrita, sem rota nem campo novo. Alteração anterior — SPEC-001 — Envio e pré-visualização de arquivo (`specs/001-envio-e-previa-de-arquivo/plan.md`): tipos e tamanhos por finalidade, com documento e áudio pelo ADR-053; finalidades `chatAttachment` e `propertyPhoto` e tipo de recurso `chatMessage` (ADR-054, item 6); permissão `files.chatAttachments.create` (ADR-054, item 4); `name` obrigatório na finalidade `general`; operações novas `getFileUploadPolicy`, `completeFileUpload`, `renewFileUploadUrl`, `getFileUploaderOptions` e `getFileReadUrls` (DEC-025 q2 e q3, ADR-049, DEC-065 q5); `uploadedByName` opcional em `File`, resolvido em Usuários (DOC-076 q5); validade da URL de escrita e forma do envio do binário; saem as pendências resolvidas pelo plano e pela DEC-065 q2. `createFile`, `searchFiles`, `getFile` e `getFilePreviewUrl` passam a `AJUSTE_APROVADO`. `issueFileReadUrl`, `linkFile` e `unlinkFile` não mudam de assinatura: só ganham o valor `chatMessage` no `resourceType`. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: o Serviço de Chat (`chat`) passa a consumir `issueFileReadUrl`, para a foto de perfil dos colegas (DEC-003 q3 e plano da spec, `specs/022-conversas/plan.md`). Só acréscimo ao `x-sura-consumidor`. Alteração anterior — TASK-DOC-074: a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`, em `issueFileReadUrl`, `linkFile` e `unlinkFile` e na lista de pendências do documento. Os campos `aprovado_por` e `aprovado_em` saem do cabeçalho, conforme o ADR-032
 
 openapi: 3.0.3
 
@@ -1180,9 +1180,12 @@ paths:
         - uma concessão vigente na pasta: ao perfil que a pessoa tem, à propriedade do
           vínculo oficial dela, ao setor dela na propriedade ou, como exceção, a ela, até
           `expiresAt`;
-        - um acesso de emergência aberto por ela na pasta e ainda vigente (`admin`).
+        - um acesso de emergência aberto por ela na pasta, ou numa pasta acima dela, e
+          ainda vigente (`admin`).
 
-        O acesso não é herdado: a pasta-mãe acessível não dá acesso às subpastas.
+        O acesso não é herdado: a pasta-mãe acessível não dá acesso às subpastas. A
+        exceção é o acesso de emergência, que vale para toda a árvore da pasta em que foi
+        aberto (ADR-054, item 5).
 
         **Nível.** Com `parentId`, as subpastas acessíveis dessa pasta, e a pessoa
         precisa acessar a pasta-mãe (senão, 403 `FOLDER_ACCESS_DENIED`). Sem `parentId`,
@@ -1820,8 +1823,9 @@ paths:
           vigente do mesmo `admin` na mesma pasta, outro pedido responde HTTP 409
           `EMERGENCY_ACCESS_ALREADY_OPEN`; depois do fim, ele abre outro, com novo motivo.
           A validade é conferida na própria consulta (ADR-054, item 3).
-        - **Alcance:** a pasta e os arquivos dela, inclusive os de acesso próprio; não as
-          subpastas, porque o acesso não é herdado.
+        - **Alcance:** a pasta, todas as subpastas dela, em qualquer nível, e os arquivos
+          de todas, inclusive os de acesso próprio. A pasta-mãe e as outras pastas
+          continuam negadas (ADR-054, item 5, revisão de 2026-12-13).
         - **Auditoria:** a abertura, o fim e cada arquivo acessado durante o acesso
           entram na categoria "Acesso excepcional a arquivos" (ADR-008 e ADR-054,
           item 5).
@@ -2651,7 +2655,8 @@ components:
           additionalProperties: false
           description: |
             Presente quando o acesso da pessoa vem de um acesso de emergência vigente
-            aberto por ela, para o aplicativo mostrar o tempo restante (ARQ 02.40).
+            aberto por ela, nesta pasta ou numa pasta acima, para o aplicativo mostrar o
+            tempo restante (ARQ 02.40). Com mais de um, vem o que termina por último.
           properties:
             id:
               type: string
@@ -2895,8 +2900,8 @@ components:
       required: [id, folderId, openedById, reason, openedAt, expiresAt, active]
       additionalProperties: false
       description: |
-        Acesso de emergência do `admin` ao conteúdo de uma pasta, por 1 hora, sem
-        prorrogação (SPEC-002, FR-011 e FR-015; ADR-054, item 5).
+        Acesso de emergência do `admin` ao conteúdo de uma pasta e das subpastas dela,
+        por 1 hora, sem prorrogação (SPEC-002, FR-011 e FR-015; ADR-054, item 5).
       properties:
         id:
           type: string

@@ -199,6 +199,15 @@ describe("emergência e acesso do arquivo", () => {
     ).toEqual({ emergencyAccessId: access.id });
   });
 
+  test("a emergência alcança as subpastas, e não a pasta-mãe nem as outras", async () => {
+    const access = await folders.openFolderEmergencyAccess(IDS.CONTRACTS, { reason: "Manutenção" }, ADMIN);
+    expect((await folders.getFolder(IDS.CONTRACTS_2026, ADMIN)).viewerAccess.emergencyAccess.id).toBe(access.id);
+    expect((await rejection(folders.getFolder(IDS.FISCAL, ADMIN))).code).toBe("FOLDER_ACCESS_DENIED");
+
+    await folders.openFolderEmergencyAccess(IDS.INVOICES_2026, { reason: "Manutenção" }, ADMIN);
+    expect((await rejection(folders.getFolder(IDS.FISCAL, ADMIN))).code).toBe("FOLDER_ACCESS_DENIED");
+  });
+
   test("acesso próprio copia as concessões vigentes e voltar retira", async () => {
     const own = await folders.setFileAccessMode(IDS.CONTRACTS, "file-aditivo", { mode: "own" }, FINANCE);
     expect(own.mode).toBe("own");

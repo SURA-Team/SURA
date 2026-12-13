@@ -48,6 +48,18 @@ class InMemoryFolderRepository:
         folder = self._folders.get(folder_id)
         return folder if folder is not None and not folder.is_deleted else None
 
+    def list_subfolder_ids(self, folder_id: str) -> frozenset[str]:
+        found: set[str] = set()
+        level = {folder_id}
+        while level:
+            level = {
+                child.folder_id
+                for child in self._folders.values()
+                if child.parent_id in level and not child.is_deleted
+            } - found
+            found |= level
+        return frozenset(found)
+
     def list_folders(self, query: FolderListQuery) -> FolderPage:
         items: list[FolderListItem] = []
         for folder in self._folders.values():
@@ -270,7 +282,15 @@ class InMemoryFolderRepository:
         )
 
     def _evaluator(self, scope: VisibilityScope) -> AccessEvaluator:
-        return AccessEvaluator(now=scope.now, emergency_accesses=tuple(self._emergencies.values()))
+        emergencies = tuple(self._emergencies.values())
+        return AccessEvaluator(
+            now=scope.now,
+            emergency_accesses=emergencies,
+            emergency_subfolders={
+                folder_id: self.list_subfolder_ids(folder_id)
+                for folder_id in {access.folder_id for access in emergencies}
+            },
+        )
 
     def _not_revoked(
         self,

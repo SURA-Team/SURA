@@ -7,6 +7,7 @@ import Icon from "@/components/ui/Icon";
 import Loading from "@/components/ui/Loading";
 import SearchField from "@/components/ui/SearchField";
 import SegmentedControl from "@/components/ui/SegmentedControl";
+import { SEGMENTED_CONTROL_TONES } from "@/components/ui/SegmentedControl/tones";
 import {
   GRANT_KINDS,
   describeGrantButton,
@@ -94,7 +95,13 @@ export default function GrantForm({
           <Text accessibilityRole="header" style={styles.title}>
             Dar acesso
           </Text>
-          <SegmentedControl accessibilityLabel="Dar acesso por" onChange={changeKind} options={TABS} value={kind} />
+          <SegmentedControl
+            accessibilityLabel="Dar acesso por"
+            onChange={changeKind}
+            options={TABS}
+            tone={SEGMENTED_CONTROL_TONES.LIGHT}
+            value={kind}
+          />
           <Text style={styles.hint}>{describeGrantTab(kind, targetName)}</Text>
 
           {kind === GRANT_KINDS.PERSON ? (

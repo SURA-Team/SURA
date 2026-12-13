@@ -16,7 +16,7 @@ A biblioteca de arquivos da SPEC-001 ganha pastas e subpastas com acesso control
   - é responsável da unidade dona;
   - tem a permissão da Diretoria, `files.folders.readAll`;
   - recebeu uma concessão por perfil, por propriedade, por setor na propriedade ou, como exceção, por pessoa;
-  - é o `admin` com acesso de emergência aberto.
+  - é o `admin` com acesso de emergência aberto na pasta ou numa pasta acima dela (revisão do ADR-054 de 2026-12-13).
 - **Resolução a cada pedido, sem cache.** O `files-api` consulta os perfis e o vínculo oficial no Serviço de Usuários e as responsabilidades numa rota interna nova de Estrutura Organizacional. Usa o token de serviço, *fail closed* e *circuit breaker* (T8).
 - **Dados no `files-api`.**
   - Tabelas novas: pastas, concessões (de pasta e de arquivo), acessos de emergência e histórico funcional.

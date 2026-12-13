@@ -38,7 +38,10 @@ from files_api.infrastructure.database.models import (
     FolderHistoryModel,
     FolderModel,
 )
-from files_api.infrastructure.repositories.visibility_sql import folder_visible
+from files_api.infrastructure.repositories.visibility_sql import (
+    folder_visible,
+    with_subfolders,
+)
 
 
 class PostgresFolderRepository:
@@ -53,6 +56,12 @@ class PostgresFolderRepository:
             if model is None or model.deleted_at is not None:
                 return None
             return model.to_domain()
+
+    def list_subfolder_ids(self, folder_id: str) -> frozenset[str]:
+        with self._session_factory() as session:
+            tree = with_subfolders(select(FolderModel.id).where(FolderModel.id == folder_id))
+            ids = session.scalars(select(tree.c.id).where(tree.c.id != folder_id))
+            return frozenset(ids)
 
     def list_folders(self, query: FolderListQuery) -> FolderPage:
         conditions = [FolderModel.deleted_at.is_(None), folder_visible(FolderModel, query.scope)]

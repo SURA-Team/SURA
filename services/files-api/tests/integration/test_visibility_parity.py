@@ -18,10 +18,12 @@ from pathlib import Path
 import pytest
 from access_cases import (
     ACCESS_CASES,
+    ALL_FOLDERS,
+    FINANCE_DEEP_FOLDER,
     FINANCE_FOLDER,
+    FINANCE_SUBFOLDER,
     HOTEL_FOLDER,
     NOW,
-    ORPHAN_UNIT_FOLDER,
     AccessCase,
     grant,
 )
@@ -71,7 +73,6 @@ from files_api.infrastructure.repositories import (
 
 POSTGRES_URL = os.environ.get("FILES_POSTGRES_URL", "")
 SERVICE_ROOT = Path(__file__).resolve().parents[2]
-FOLDERS = (FINANCE_FOLDER, HOTEL_FOLDER, ORPHAN_UNIT_FOLDER)
 FILE_ID = "file-case"
 
 
@@ -136,14 +137,18 @@ def _grants(case: AccessCase) -> tuple:
         replace(item, grant_id=f"file-{item.grant_id}", folder_id=None, file_id=FILE_ID)
         for item in case.file_grants
     )
-    return folder + own
+    parent = tuple(
+        replace(item, grant_id=f"parent-{item.grant_id}", folder_id=case.folder.parent_id)
+        for item in case.parent_grants
+    )
+    return folder + own + parent
 
 
 def _seed_sql(factory: sessionmaker[Session], case: AccessCase) -> None:
     with factory.begin() as session:
-        for folder in FOLDERS:
+        for folder in ALL_FOLDERS:
             session.add(FolderModel.create(folder))
-        session.flush()
+            session.flush()
         if case.file_mode is not None:
             session.add(FileModel.create(_file(case)))
             session.flush()
@@ -155,7 +160,7 @@ def _seed_sql(factory: sessionmaker[Session], case: AccessCase) -> None:
 
 def _memory(case: AccessCase) -> InMemoryFolderRepository:
     repository = InMemoryFolderRepository()
-    repository.seed(folders=FOLDERS, grants=_grants(case), emergencies=case.emergencies)
+    repository.seed(folders=ALL_FOLDERS, grants=_grants(case), emergencies=case.emergencies)
     if case.file_mode is not None:
         repository.files.save(_file(case))
     return repository
@@ -165,7 +170,7 @@ def _folder_listed(repository, case: AccessCase) -> bool:
     page = repository.list_folders(
         FolderListQuery(
             scope=VisibilityScope(case.context, NOW),
-            parent_id=None,
+            parent_id=case.folder.parent_id,
             search_text=None,
             offset=0,
             limit=100,
@@ -208,6 +213,27 @@ def test_AvaliadorESqlConcordamEmCadaCaso(
     else:
         assert _file_found(memory.files, case) is case.expected
         assert _file_found(PostgresFileRepository(session_factory), case) is case.expected
+
+
+def test_SubpastasEmQualquerNivelSemAsExcluidas(
+    session_factory: sessionmaker[Session],
+) -> None:
+    repository = PostgresFolderRepository(session_factory)
+    memory = InMemoryFolderRepository()
+    removed = replace(
+        FINANCE_SUBFOLDER, folder_id="folder-excluida", name="2025", deleted_at=NOW
+    )
+    folders = (*ALL_FOLDERS, removed)
+    memory.seed(folders=folders)
+    with session_factory.begin() as session:
+        for folder in folders:
+            session.add(FolderModel.create(folder))
+            session.flush()
+
+    expected = {FINANCE_SUBFOLDER.folder_id, FINANCE_DEEP_FOLDER.folder_id}
+    for source in (repository, memory):
+        assert source.list_subfolder_ids(FINANCE_FOLDER.folder_id) == expected
+        assert source.list_subfolder_ids(HOTEL_FOLDER.folder_id) == frozenset()
 
 
 def _history(folder: Folder) -> FolderHistoryEntry:

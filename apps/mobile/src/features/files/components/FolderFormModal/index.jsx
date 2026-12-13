@@ -80,7 +80,7 @@ export default function FolderFormModal({
       }
       iconBackground={colors.palette.primary[50]}
       iconColor={colors.brand.primary}
-      iconName="folder"
+      iconName="archive"
       iconSize={28}
       onRequestClose={onClose}
       primaryAction={{

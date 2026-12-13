@@ -642,6 +642,16 @@ const icons = {
       <Path d="M3.5 7C3.5 5.9 4.4 5 5.5 5H9.6L11.6 7.5H18.5C19.6 7.5 20.5 8.4 20.5 9.5V17C20.5 18.1 19.6 19 18.5 19H5.5C4.4 19 3.5 18.1 3.5 17V7Z" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
     ),
   },
+  // Caixa de arquivo: pasta vazia, "Nova pasta" e a pasta nas telas de acesso (SPEC-002).
+  archive: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Rect x={2.75} y={5} width={18.5} height={4} rx={0.75} stroke={color} strokeWidth={1.5} strokeLinejoin="round" />
+        <Path d="M4.25 9V18C4.25 18.4 4.6 18.75 5 18.75H19C19.4 18.75 19.75 18.4 19.75 18V9M10 12.75H14" stroke={color} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    ),
+  },
   // Porta com seta para fora: sair da conta.
   logout: {
     viewBox: "0 0 24 24",

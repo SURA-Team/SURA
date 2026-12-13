@@ -5,6 +5,7 @@ import { colors, fontVariants } from "@/theme";
 
 export const STATE_CARD_TONES = Object.freeze({
   BRAND: "brand",
+  NEUTRAL: "neutral",
   WARNING: "warning",
 });
 
@@ -12,6 +13,11 @@ const TONES = {
   [STATE_CARD_TONES.BRAND]: {
     circle: colors.palette.primary[50],
     icon: colors.brand.primary,
+  },
+  // Círculo cinza dos estados das telas de pasta (ARQ 02.03, 02.05, 02.07, 02.35 e 02.41).
+  [STATE_CARD_TONES.NEUTRAL]: {
+    circle: colors.palette.grey[100],
+    icon: colors.palette.grey[600],
   },
   [STATE_CARD_TONES.WARNING]: {
     circle: colors.palette.yellow[50],
@@ -25,11 +31,12 @@ const TONES = {
  * mesmos estados de setores e cargos).
  *
  * @param {string} icon nome do `Icon`.
- * @param {"brand" | "warning"} [tone] `STATE_CARD_TONES`.
+ * @param {"brand" | "neutral" | "warning"} [tone] `STATE_CARD_TONES`.
  * @param {{ label: string, onPress: () => void, primary?: boolean }} [action]
  *   botão do cartão; contorno por padrão, preenchido com `primary`.
  * @param {{ label: string, onPress: () => void }} [secondaryAction] segundo botão,
- *   de contorno, abaixo do primeiro (ARQ 02.03, 02.35 e 02.41).
+ *   de contorno, abaixo do primeiro; com ele, os dois ocupam a largura do cartão
+ *   (ARQ 02.03, 02.35 e 02.41).
  */
 export default function StateCard({
   icon,
@@ -57,7 +64,7 @@ export default function StateCard({
           label={action.label}
           onPress={action.onPress}
           size={BUTTON_SIZES.LARGE}
-          style={[styles.action, !action.primary && styles.actionOutline]}
+          style={[styles.action, secondaryAction && styles.actionWide, !action.primary && styles.actionOutline]}
           textStyle={styles.actionText}
         />
       ) : null}
@@ -67,7 +74,7 @@ export default function StateCard({
           label={secondaryAction.label}
           onPress={secondaryAction.onPress}
           size={BUTTON_SIZES.LARGE}
-          style={[styles.action, styles.actionOutline]}
+          style={[styles.action, action && styles.actionWide, styles.actionOutline]}
           textStyle={styles.actionText}
         />
       ) : null}
@@ -108,6 +115,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   action: { alignSelf: "center", paddingHorizontal: 24, borderRadius: 10 },
+  actionWide: { alignSelf: "stretch" },
   actionOutline: { backgroundColor: colors.surface.default },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
 });

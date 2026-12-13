@@ -1,5 +1,6 @@
 """Acesso de emergencia do `admin` a uma pasta (SPEC-002, FR-011 e FR-015; ADR-054, item 5).
 
+Alcanca a pasta e todas as subpastas dela, em qualquer nivel (revisao de 2026-12-13).
 Vale por 1 hora a partir da abertura, sem prorrogacao nem encerramento antecipado. A
 validade e conferida na propria consulta: nenhuma rotina muda o acesso (T11).
 """

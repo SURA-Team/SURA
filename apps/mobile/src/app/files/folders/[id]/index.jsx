@@ -11,6 +11,7 @@ import SearchField from "@/components/ui/SearchField";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import FileCard from "@/features/files/components/FileCard";
+import EmergencyContentList from "@/features/files/components/EmergencyContentList";
 import FolderActionsSheet from "@/features/files/components/FolderActionsSheet";
 import FolderFormModal, { FOLDER_FORM_MODES } from "@/features/files/components/FolderFormModal";
 import FolderSection from "@/features/files/components/FolderSection";
@@ -202,6 +203,10 @@ export default function FolderScreen() {
     router.push({ pathname: "/files/upload", params: { folderId, folderName: displayName } });
   }
 
+  function openFile(file) {
+    router.push({ pathname: "/files/[id]", params: { id: file.id, folderName: displayName } });
+  }
+
   function openEmergency() {
     router.push({ pathname: "/files/folders/[id]/emergency", params: { id: folderId, name: displayName } });
   }
@@ -276,6 +281,7 @@ export default function FolderScreen() {
           icon="clock"
           secondaryAction={{ label: "Voltar para Arquivos", onPress: goToFiles }}
           title="O acesso de emergência terminou"
+          tone={STATE_CARD_TONES.NEUTRAL}
         />
       );
     }
@@ -287,6 +293,7 @@ export default function FolderScreen() {
           icon="lock"
           secondaryAction={{ label: "Voltar para Arquivos", onPress: goToFiles }}
           title="O administrador não acessa o conteúdo das pastas"
+          tone={STATE_CARD_TONES.NEUTRAL}
         />
       );
     }
@@ -297,6 +304,7 @@ export default function FolderScreen() {
           description="Quem libera o acesso são os responsáveis pela pasta. Se precisar ver estes arquivos, fale com eles."
           icon="lock"
           title="Você não tem acesso a esta pasta"
+          tone={STATE_CARD_TONES.NEUTRAL}
         />
       );
     }
@@ -305,8 +313,9 @@ export default function FolderScreen() {
         <StateCard
           action={{ label: "Voltar para Arquivos", onPress: goToFiles }}
           description="Ela pode ter sido excluída."
-          icon="folder"
+          icon="archive"
           title="Pasta não encontrada"
+          tone={STATE_CARD_TONES.NEUTRAL}
         />
       );
     }
@@ -330,13 +339,14 @@ export default function FolderScreen() {
         <StateCard
           action={canOrganize ? { label: "Enviar arquivo", onPress: openUpload, primary: true } : undefined}
           description={canOrganize ? "Envie um arquivo ou crie uma subpasta." : undefined}
-          icon="folder"
+          icon="archive"
           secondaryAction={
             folderList.canCreateFolder
               ? { label: "Nova pasta", onPress: () => setForm(FOLDER_FORM_MODES.CREATE) }
               : undefined
           }
           title="Esta pasta está vazia"
+          tone={STATE_CARD_TONES.NEUTRAL}
         />
       );
     }
@@ -347,7 +357,41 @@ export default function FolderScreen() {
           description={`Não encontramos pastas ou arquivos com "${debouncedSearch}". Confira o que digitou ou limpe a busca.`}
           icon="search"
           title={`Nada encontrado em ${displayName}`}
+          tone={STATE_CARD_TONES.NEUTRAL}
         />
+      );
+    }
+    const moreFiles =
+      files.pages < files.totalPages ? (
+        <Button
+          buttonStyle={BUTTON_STYLES.OUTLINE}
+          label="Mostrar mais arquivos"
+          onPress={() => loadFiles(files.pages + 1)}
+          size={BUTTON_SIZES.LARGE}
+        />
+      ) : null;
+    // ARQ 02.40: as subpastas e os arquivos num cartão só. Com falha numa das duas
+    // listas, valem as seções abaixo, que mostram o erro de cada uma.
+    if (inEmergency && folderList.state === "ready" && files.state === "ready") {
+      return (
+        <View style={styles.section}>
+          <EmergencyContentList
+            files={files.items}
+            folders={folderList.folders}
+            onOpenFile={openFile}
+            onOpenFolder={openFolder}
+          />
+          {folderList.hasMore ? (
+            <Button
+              buttonStyle={BUTTON_STYLES.OUTLINE}
+              label="Mostrar mais pastas"
+              loading={folderList.loadingMore}
+              onPress={folderList.loadMore}
+              size={BUTTON_SIZES.LARGE}
+            />
+          ) : null}
+          {moreFiles}
+        </View>
       );
     }
     return (
@@ -375,22 +419,9 @@ export default function FolderScreen() {
           <View style={styles.section}>
             <Text accessibilityRole="header" style={styles.sectionTitle}>{`Arquivos · ${files.total}`}</Text>
             {files.items.map((file) => (
-              <FileCard
-                file={file}
-                key={file.id}
-                onPress={() =>
-                  router.push({ pathname: "/files/[id]", params: { id: file.id, folderName: displayName } })
-                }
-              />
+              <FileCard file={file} key={file.id} onPress={() => openFile(file)} />
             ))}
-            {files.pages < files.totalPages ? (
-              <Button
-                buttonStyle={BUTTON_STYLES.OUTLINE}
-                label="Mostrar mais arquivos"
-                onPress={() => loadFiles(files.pages + 1)}
-                size={BUTTON_SIZES.LARGE}
-              />
-            ) : null}
+            {moreFiles}
           </View>
         ) : null}
       </>

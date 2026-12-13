@@ -134,6 +134,8 @@ A violação responde 409 `FOLDER_NAME_ALREADY_EXISTS`. É a regra decidida pela
 
 **Decisão.** Tabela `emergency_accesses` com `opened_at` e `expires_at = opened_at + 1 hora`. Só uma aberta e vigente por pasta e por pessoa: a segunda responde 409 `EMERGENCY_ACCESS_ALREADY_OPEN`. Não há prorrogação nem encerramento antecipado no contrato (ADR-054, item 5). Quem não tem o perfil `admin` recebe 403 com `adminOnly`.
 
+**Alcance (revisão de 2026-12-13).** Vale para a pasta aberta e todas as subpastas ativas dela, em qualquer nível (ADR-054, item 5). Não há linha por subpasta: a árvore é resolvida a cada consulta, e a subpasta criada durante a emergência também entra. O avaliador recebe as subpastas de cada emergência vigente, e o SQL usa uma CTE recursiva. Só o `admin` com emergência aberta paga essa consulta. O 409 continua por pasta: quem tem emergência na pasta-mãe pode abrir outra na subpasta, com novo motivo e novo registro. Com duas vigentes, vale a que termina por último.
+
 **Aviso aos responsáveis.** Depende da `DEC-060` (spec de notificações). Até lá, a abertura fica só na auditoria, e o plano registra o SC-004 como cumprido em parte.
 
 ## R11. Arquivo na pasta e "Arquivos fora de pastas" (`DEC-066` q3)

@@ -14,6 +14,7 @@ import {
   resolveSegmentIndex,
   segmentIndexAt,
 } from "@/components/ui/SegmentedControl/segment-position";
+import { SEGMENTED_CONTROL_TONES } from "@/components/ui/SegmentedControl/tones";
 import { colors, fontVariants, typography } from "@/theme";
 
 const SETTLE_DURATION = 220;
@@ -22,8 +23,13 @@ const SETTLE_DURATION = 220;
 const HORIZONTAL_ACTIVATION = 6;
 const VERTICAL_FAILURE = 10;
 
-/** Rótulo cuja cor vai da marca ao branco conforme o marcador se afasta. */
-function SegmentLabel({ index, label, position }) {
+const IDLE_LABEL_COLORS = {
+  [SEGMENTED_CONTROL_TONES.BRAND]: colors.text.onBrand,
+  [SEGMENTED_CONTROL_TONES.LIGHT]: colors.palette.grey[600],
+};
+
+/** Rótulo cuja cor sai da marca conforme o marcador se afasta. */
+function SegmentLabel({ idleColor, index, label, position }) {
   const colorStyle = useAnimatedStyle(() => {
     const distance = Math.min(Math.abs(position.get() - index), 1);
 
@@ -31,7 +37,7 @@ function SegmentLabel({ index, label, position }) {
       color: interpolateColor(
         distance,
         [0, 1],
-        [colors.brand.primary, colors.text.onBrand],
+        [colors.brand.primary, idleColor],
       ),
     };
   });
@@ -48,14 +54,18 @@ function SegmentLabel({ index, label, position }) {
  * marcador; para listas maiores, use `SelectField`.
  *
  * Controlado: o marcador sempre volta para onde `value` estiver.
+ *
+ * @param {"brand" | "light"} [tone] `SEGMENTED_CONTROL_TONES`.
  */
 export default function SegmentedControl({
   options = [],
   value,
   onChange,
   accessibilityLabel,
+  tone = SEGMENTED_CONTROL_TONES.BRAND,
   style,
 }) {
+  const isLight = tone === SEGMENTED_CONTROL_TONES.LIGHT;
   const count = options.length;
   const selectedIndex = Math.max(
     options.findIndex((option) => option.value === value),
@@ -154,7 +164,7 @@ export default function SegmentedControl({
     <View
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="tablist"
-      style={[styles.container, style]}
+      style={[styles.container, isLight && styles.containerLight, style]}
     >
       <GestureDetector gesture={Gesture.Race(pan, tap)}>
         <View
@@ -165,7 +175,7 @@ export default function SegmentedControl({
           }
           style={styles.track}
         >
-          <Animated.View pointerEvents="none" style={[styles.thumb, thumbStyle]} />
+          <Animated.View pointerEvents="none" style={[styles.thumb, isLight && styles.thumbLight, thumbStyle]} />
 
           {options.map((option, index) => (
             // O toque é tratado pelo gesto; aqui fica só a acessibilidade.
@@ -180,6 +190,7 @@ export default function SegmentedControl({
               style={styles.segment}
             >
               <SegmentLabel
+                idleColor={IDLE_LABEL_COLORS[tone] ?? colors.text.onBrand}
                 index={index}
                 label={option.label}
                 position={position}
@@ -198,6 +209,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     backgroundColor: colors.brand.deep,
   },
+  containerLight: { borderRadius: 12, backgroundColor: colors.surface.tint },
   track: { flexDirection: "row" },
   thumb: {
     position: "absolute",
@@ -207,6 +219,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: colors.surface.default,
   },
+  thumbLight: { borderRadius: 8 },
   segment: {
     flex: 1,
     minHeight: 38,

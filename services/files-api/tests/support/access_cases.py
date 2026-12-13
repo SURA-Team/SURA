@@ -41,6 +41,25 @@ HOTEL_FOLDER = Folder(
     created_at=CREATED_AT,
     updated_at=CREATED_AT,
 )
+# Arvore do Financeiro: subpasta e subpasta da subpasta, da mesma unidade (`DEC-080` q1).
+FINANCE_SUBFOLDER = Folder(
+    folder_id="folder-finance-2026",
+    name="2026",
+    owner=OwnerUnit(HQ, FINANCE),
+    created_by_id="user-ana",
+    created_at=CREATED_AT,
+    updated_at=CREATED_AT,
+    parent_id=FINANCE_FOLDER.folder_id,
+)
+FINANCE_DEEP_FOLDER = Folder(
+    folder_id="folder-finance-2026-12",
+    name="Dezembro",
+    owner=OwnerUnit(HQ, FINANCE),
+    created_by_id="user-ana",
+    created_at=CREATED_AT,
+    updated_at=CREATED_AT,
+    parent_id=FINANCE_SUBFOLDER.folder_id,
+)
 # Unidade dona sem responsavel: ninguem a gerencia (caso de borda do `spec.md`).
 ORPHAN_UNIT_FOLDER = Folder(
     folder_id="folder-sem-responsavel",
@@ -49,6 +68,16 @@ ORPHAN_UNIT_FOLDER = Folder(
     created_by_id="user-antigo",
     created_at=CREATED_AT,
     updated_at=CREATED_AT,
+)
+
+
+# Da raiz para baixo: a pasta-mae vem antes da subpasta.
+ALL_FOLDERS = (
+    FINANCE_FOLDER,
+    HOTEL_FOLDER,
+    ORPHAN_UNIT_FOLDER,
+    FINANCE_SUBFOLDER,
+    FINANCE_DEEP_FOLDER,
 )
 
 
@@ -95,6 +124,8 @@ class AccessCase:
     emergencies: tuple[EmergencyAccess, ...] = ()
     file_mode: FileAccessMode | None = None
     file_grants: tuple[AccessGrant, ...] = field(default_factory=tuple)
+    # Concessoes da pasta-mae: nunca valem para a subpasta (FR-009).
+    parent_grants: tuple[AccessGrant, ...] = ()
 
 
 ACCESS_CASES: tuple[AccessCase, ...] = (
@@ -281,6 +312,57 @@ ACCESS_CASES: tuple[AccessCase, ...] = (
         FINANCE_FOLDER,
         False,
         emergencies=(emergency(FINANCE_FOLDER),),
+    ),
+    # A emergencia alcanca as subpastas (ADR-054, item 5, revisao de 2026-12-13).
+    AccessCase(
+        "emergencia da pasta vale para a subpasta",
+        ADMIN,
+        FINANCE_SUBFOLDER,
+        True,
+        emergencies=(emergency(FINANCE_FOLDER),),
+    ),
+    AccessCase(
+        "emergencia da pasta vale para a subpasta da subpasta",
+        ADMIN,
+        FINANCE_DEEP_FOLDER,
+        True,
+        emergencies=(emergency(FINANCE_FOLDER),),
+    ),
+    AccessCase(
+        "emergencia da subpasta nao vale para a pasta-mae",
+        ADMIN,
+        FINANCE_FOLDER,
+        False,
+        emergencies=(emergency(FINANCE_SUBFOLDER),),
+    ),
+    AccessCase(
+        "emergencia vencida da pasta nao vale para a subpasta",
+        ADMIN,
+        FINANCE_SUBFOLDER,
+        False,
+        emergencies=(emergency(FINANCE_FOLDER, opened_at=NOW - timedelta(hours=1)),),
+    ),
+    AccessCase(
+        "emergencia de outro admin na pasta nao vale para a subpasta",
+        ADMIN,
+        FINANCE_SUBFOLDER,
+        False,
+        emergencies=(emergency(FINANCE_FOLDER, opened_by_id="user-admin-2"),),
+    ),
+    AccessCase(
+        "emergencia da pasta vale para o arquivo com acesso proprio da subpasta",
+        ADMIN,
+        FINANCE_SUBFOLDER,
+        True,
+        emergencies=(emergency(FINANCE_FOLDER),),
+        file_mode=FileAccessMode.OWN,
+    ),
+    AccessCase(
+        "concessao da pasta nao vale para a subpasta (FR-009)",
+        person(roles=frozenset({"auditoria"})),
+        FINANCE_SUBFOLDER,
+        False,
+        parent_grants=(grant(GrantType.ROLE, role_code="auditoria"),),
     ),
     # Unidade dona sem responsavel: so a Diretoria e a emergencia.
     AccessCase(

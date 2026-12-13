@@ -127,6 +127,41 @@ def test_US5c5_ArquivosAcessadosNaEmergenciaVaoParaAAuditoria(
     assert len([e for e in h.audit.events if e.action.value == "emergency_file_accessed"]) == 2
 
 
+def test_US5c6_AEmergenciaAlcancaAsSubpastasEmQualquerNivel(
+    h: FolderHarness, folder_id: str
+) -> None:
+    child = h.create_folder("2026", parent_id=folder_id).folder.folder_id
+    sibling = h.create_folder("Notas fiscais").folder.folder_id
+    emergency = h.emergency.open(ADMIN_P, folder_id, "Motivo", CID).access
+    # Criada durante a emergencia, tambem entra.
+    deep = h.create_folder("Dezembro", parent_id=child).folder.folder_id
+    record = h.put_file(deep)
+
+    for reached in (child, deep):
+        view = h.folder_service.get(ADMIN_P, reached, CID)
+        assert view.emergency.emergency_id == emergency.emergency_id
+    h.query.get(ADMIN_P, record.file_id, CID)
+
+    used = h.audit.events[-1]
+    assert used.action.value == "emergency_file_accessed"
+    assert (used.folder_id, used.details["emergencyAccessId"]) == (deep, emergency.emergency_id)
+    with pytest.raises(FolderAccessDeniedError):
+        h.folder_service.get(ADMIN_P, sibling, CID)
+
+    h.advance(timedelta(hours=1))
+    with pytest.raises(FolderAccessDeniedError):
+        h.folder_service.get(ADMIN_P, deep, CID)
+
+
+def test_US5c6_AEmergenciaDaSubpastaNaoAbreAPastaMae(h: FolderHarness, folder_id: str) -> None:
+    child = h.create_folder("2026", parent_id=folder_id).folder.folder_id
+    h.emergency.open(ADMIN_P, child, "Motivo", CID)
+
+    assert h.folder_service.get(ADMIN_P, child, CID).emergency is not None
+    with pytest.raises(FolderAccessDeniedError):
+        h.folder_service.get(ADMIN_P, folder_id, CID)
+
+
 def test_ConsultaDaEmergenciaPorQuemAbriuOuPeloResponsavel(
     h: FolderHarness, folder_id: str
 ) -> None:

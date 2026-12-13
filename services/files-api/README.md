@@ -46,6 +46,7 @@ As rotas de pasta seguem o [ADR-054 — Modelo de acesso às pastas de Arquivos]
 
 - O avaliador de acesso fica em `domain/access.py`, e o mesmo predicado existe em SQL no repositório de pastas, para a lista e a busca. Os casos compartilhados de `tests/support/access_cases.py` conferem que os dois concordam (`tests/integration/test_visibility_parity.py`).
 - A cada pedido, `application/access_context_service.py` busca em paralelo os perfis e o vínculo oficial em Usuários e as unidades de que a pessoa é responsável em Estrutura Organizacional, sem cache. Quem tem `files.folders.readAll` não dispara essas consultas, nem o arquivo fora de pastas.
+- O acesso de emergência vale para a árvore da pasta: o avaliador recebe as subpastas por `list_subfolder_ids`, e o SQL usa uma CTE recursiva (`with_subfolders`).
 - Com Usuários ou Estrutura fora do ar, o serviço falha fechado: a resposta é HTTP 503 quando a negação dependia da fonte que faltou.
 - A concessão individual, o acesso de emergência e cada arquivo aberto durante ele vão para a auditoria, na categoria "Acesso excepcional a arquivos" (ADR-008). Os demais eventos vão para o histórico da pasta e para "Alterações de cadastro" (ADR-029). O log técnico não leva nome de pessoa nem motivo.
 

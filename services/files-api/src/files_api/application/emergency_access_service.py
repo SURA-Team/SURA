@@ -1,6 +1,7 @@
 """Acesso de emergencia do `admin` (SPEC-002, FR-011, FR-015 e FR-018; ADR-054, item 5).
 
-Abre na hora, com motivo, por 1 hora, sem prorrogacao. A abertura vai para "Acesso
+Abre na hora, com motivo, por 1 hora, sem prorrogacao, e vale para a pasta e todas as
+subpastas dela (revisao de 2026-12-13). A abertura vai para "Acesso
 excepcional a arquivos"; o fim e registrado pela rotina (R5). O aviso aos responsaveis
 espera a notificacao do aplicativo (`DEC-060`): ate la, fica so a auditoria.
 """

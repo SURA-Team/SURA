@@ -193,10 +193,30 @@ describe("pasta com o acesso de emergência (ARQ 02.40 e 02.41)", () => {
     expect(hasText("Acesso de emergência aberto")).toBe(true);
     expect(texts().some((text) => /^Termina às \d{2}:\d{2} \(faltam (60|59) min\)\. Cada arquivo aberto fica registrado\.$/.test(text))).toBe(true);
     expect(hasText("Contrato Hotel Batel")).toBe(true);
+    // Um cartão só, com as subpastas antes dos arquivos e sem os títulos das seções.
+    const shown = texts();
+    expect(shown.indexOf("2025")).toBeGreaterThan(-1);
+    expect(shown.indexOf("2026")).toBeLessThan(shown.indexOf("Contrato Hotel Batel"));
+    expect(shown.some((text) => /^(Pastas|Arquivos) · /.test(text))).toBe(false);
+    expect(hasText("PDF · Enviado em 02/10/2026")).toBe(true);
     // O ARQ 02.40 não desenha as ações da pasta, o resumo do acesso nem a busca.
     expect(pressable("Ações da pasta")).toBeUndefined();
     expect(hasText("Do setor Financeiro")).toBe(false);
     expect(pressable("Enviar arquivo")).toBeUndefined();
+  });
+
+  it("abre a subpasta sem pedir outro acesso, com o mesmo prazo (ARQ 02.40, US5-c6)", async () => {
+    const access = await foldersMock.openFolderEmergencyAccess(IDS.CONTRACTS, { reason: "Manutenção" }, ADMIN);
+    await render(FolderScreen);
+
+    await press("Pasta, 2025");
+
+    expect(mockRouter.push).toHaveBeenCalledWith(
+      expect.objectContaining({ params: expect.objectContaining({ id: IDS.CONTRACTS_2025 }) }),
+    );
+    await expect(foldersMock.getFolder(IDS.CONTRACTS_2025, ADMIN)).resolves.toMatchObject({
+      viewerAccess: { emergencyAccess: { id: access.id, expiresAt: access.expiresAt } },
+    });
   });
 
   it("no fim do prazo, encerra sozinho e volta a negar o conteúdo (ARQ 02.41, US5-c4)", async () => {
