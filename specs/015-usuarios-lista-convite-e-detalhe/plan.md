@@ -46,12 +46,12 @@ A abordagem está na [pesquisa](research.md):
 | I. Spec primeiro | Passa, com ressalva | `spec.md` esclarecido. Três pontos de tela seguem como `[NEEDS CLARIFICATION]` e travam só as tarefas que os citam; o resto da spec não depende deles (veja "Acompanhamento de complexidade") |
 | II. Contrato primeiro e compatível | Passa | Contrato alterado neste PR, antes do código. Tirar `email` dos obrigatórios em `listUsers` e `getUser` é de mão única e está no ADR-055 (PR #205); o único consumidor é o aplicativo, não publicado. As demais mudanças são acréscimos |
 | III. Serviços donos dos próprios dados | Passa | Só o `users-api`, com o próprio banco. Nomes e gestor continuam vindo de Estrutura Organizacional por API |
-| IV. Segurança, autorização e LGPD | Passa, com espera | Máscara e busca aplicadas no servidor, com padrão mascarado (D3 e D4). O código espera o merge do ADR-055; a resposta da inativação espera o complemento dele (D5). Nenhuma mensagem mostra o nome técnico da permissão |
+| IV. Segurança, autorização e LGPD | Passa, com espera | Máscara e busca aplicadas no servidor, com padrão mascarado (D3 e D4). O código espera o merge do ADR-055; a resposta da inativação espera o complemento dele (D5), e a mudança de `inactivateUser` no contrato sai do PR se o complemento não tiver merge antes. Nenhuma mensagem mostra o nome técnico da permissão |
 | V. Auditoria e observabilidade | Passa | Nenhum evento muda. O texto da busca e os dados completos não vão para log |
 | VI. Testes em camadas | Passa | Os 38 cenários têm teste automatizado previsto; máscaras em unitário, respostas em contrato, filtros em integração. A conferência visual é manual, por história |
 | VII. Telas e estados | Passa, com pedidos à UX/UI | Estados na spec; frames conferidos pelo MCP do Figma em 2026-12-13. O que o frame não desenha está em "Pendências" |
 | VIII. Clientes sem regra de negócio | Passa | O aplicativo trava campos e esconde ações para responder rápido; o servidor recusa o que estiver fora do escopo |
-| IX. Simplicidade | Passa | Sem serviço, operação, dependência ou reorganização. Quatro peças de tela novas, cada uma usada por dois frames ou mais (D9) |
+| IX. Simplicidade | Passa | Sem serviço, operação, dependência ou reorganização. Três componentes de tela novos, todos desenhados nos frames (D9) |
 
 **Depois do desenho da Fase 1**: a verificação continua igual.
 
@@ -170,6 +170,7 @@ Cada ponto trava só as tarefas que o citam no `tasks.md`. Até a resposta, fica
 - **Consequência**: `email` deixa de ser garantido nas duas respostas; o aplicativo não o usa nelas. `TransferEnvelope` passa a `User`.
 - **Alternativa**: retirar os dados pessoais das duas respostas (muda mais campos e obriga nova consulta).
 - **Onde**: o caminho mais curto é acrescentar as duas operações ao item 1 do ADR-055, enquanto o PR #205 está aberto.
+- **Sem o complemento até o merge do PR #196**: a mudança de `inactivateUser` sai do contrato, e o resto da spec segue (T058).
 
 ### Pedidos à UX/UI que não travam tarefa
 

@@ -81,4 +81,4 @@ Camadas: **U** unitário (`tests/unit`), **C** contrato (`tests/contract`), **I*
 | 4.12 | `USER_ADMIN_MINIMUM` e 403 com a permissão: textos do FR-028 e "Entendi"; permissões recarregadas no 403 | J |
 | FR-026 (D5) | Resposta de `inactivateUser` para quem não tem `users.personalData.read`: `maskedEmail` e sem `email` (espera o complemento do ADR-055) | C |
 
-As recusas 4.6, 4.8, 4.11 e 4.12 já têm teste de contrato e de integração no `users-api` (`test_inactivation_contract.py`, `test_PostgresInactivationPropertyManagers.py` e `test_PostgresAdminMinimum.py`): o servidor não muda nelas.
+As recusas 4.6, 4.8, 4.11 e 4.12 já têm teste de contrato e de integração no `users-api` (`test_inactivation_contract.py`, `test_PostgresInactivationPropertyManagers.py` e `test_PostgresAdminMinimum.py`): o servidor não muda nelas. O mesmo vale para o caso de borda do convite cancelado, que é aceito de novo (`test_novo_convite_para_convite_cancelado_reaproveita_o_registro`, em `test_invitation_contract.py`).
