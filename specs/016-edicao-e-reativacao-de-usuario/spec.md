@@ -19,7 +19,7 @@ Esta spec não repete o que o acervo já descreve; ela cobre só o que falta ent
 - [ADR-034 — Edição de usuário por terceiros e reativação no MVP](../../docs/02-arquitetura/adrs/ADR-034-edicao-de-usuario-por-terceiros-e-reativacao-no-mvp.md) (decisão DOC-072, Eduardo Kipper, 2026-11-06): a edição de terceiros fica fora do MVP; a reativação entra.
 - `RN-USER-86`, `RN-USER-87` e `RN-ORG-112` nas [Regras de negócio de Estrutura Organizacional](../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md); `RN-USER-88` a `RN-USER-95`, `RN-ORG-148` e `RN-ORG-150` pela FEAT-USER-015.
 - [ADR-016](../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md), [ADR-025](../../docs/02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), [ADR-026](../../docs/02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md), [ADR-030](../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), [ADR-008](../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) e [ADR-029](../../docs/02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md).
-- [Contrato OpenAPI — Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml): hoje sem operação de reativação; `inviteUser` já traz o erro `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, e `inactivateUser` e `inviteUser` registram em `x-sura-pendencia` o que falta.
+- [Contrato OpenAPI — Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml): operação de reativação `reactivateUser`, acrescentada no PR desta spec (plano); `inviteUser` já traz o erro `USER_EMAIL_BELONGS_TO_INACTIVE_USER`. O contrato de Autenticação e Acessos ganha a finalidade da emissão em `issueTemporaryPassword` (ADR-056).
 - [Especificação de UX/UI — Usuários](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), seções 5.3 e 14.2.
 - Tasks substituídas por esta spec (ADR-039): [TASK-USER-027](../../docs/09-tasks/frontend/task-user-027-implementar-a-edicao-do-usuario.md), [TASK-USER-031](../../docs/09-tasks/backend/task-user-031-edicao-e-reativacao-de-usuario.md) e [TASK-USER-038](../../docs/09-tasks/frontend/task-user-038-integrar-a-edicao-e-a-reativacao-de-usuario.md). A [TASK-DOC-072](../../docs/09-tasks/documentacao/task-doc-072-decidir-a-edicao-e-a-reativacao-de-usuario.md) já registrou a decisão.
 
@@ -49,7 +49,7 @@ As respostas da Q1 e da Q2 completam a DOC-072 e são de mão única: ficam regi
 
 Specs sem merge na `dev` que este `spec.md` declara como dependência:
 
-- SPEC-015 — Usuários: lista, convite, detalhe e inativação: os pontos de entrada da reativação, o detalhe do usuário inativo (USR 15.38) e o e-mail de usuário inativo no convite (USR 15.30), em que esta spec liga o botão "Reativar usuário" (DEC-072 q3, FR-016) (confirmar na trilha de specs).
+- SPEC-015 — Usuários: lista, convite, detalhe e inativação: os pontos de entrada da reativação, o detalhe do usuário inativo (USR 15.38) e o e-mail de usuário inativo no convite (USR 15.30), em que esta spec liga o botão "Reativar usuário" (DEC-072 q3, FR-016). Esta branch está empilhada na da SPEC-015 (ADR-039, item 3; PR #196).
 
 ## Telas e frames do Figma
 
@@ -57,7 +57,7 @@ Frames da página SPEC 016 — EDIÇÃO E REATIVAÇÃO DE USUÁRIO, seção Mobi
 
 | Tela | Frames | Estados que se aplicam | Depende de |
 | --- | --- | --- | --- |
-| Pontos de entrada (página SPEC 015, DEC-072 q3) | [USR 15.38 · Detalhe — Usuário inativo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3141-6318), [USR 15.30 · Convidar — E-mail de usuário inativo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3140-6588) | Preenchido e sem permissão no mesmo frame: "Reativar usuário" só com `users.users.reactivate`; erro (convite) | SPEC-015 (confirmar na trilha) |
+| Pontos de entrada (página SPEC 015, DEC-072 q3) | [USR 15.38 · Detalhe — Usuário inativo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3141-6318), [USR 15.30 · Convidar — E-mail de usuário inativo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3140-6588) | Preenchido e sem permissão no mesmo frame: "Reativar usuário" só com `users.users.reactivate`; erro (convite) | SPEC-015 (empilhada) |
 | Formulário de reativação | [USR 16.04 · Inicial](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3142-4870), [USR 16.05 · Preenchido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3142-4967), [USR 16.07 · Confirmação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3142-5179), [USR 16.08 · Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3142-5184), [USR 16.09 · Reativado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3142-5281) | Inicial, preenchido, confirmação, carregamento, sucesso | — |
 | Reativação — estados | [USR 16.10 · Vínculo ausente](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3142-5364), [USR 16.11 · Vínculo inválido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3142-5471), [USR 16.12 · Usuário não está inativo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3142-5577), [USR 16.13 · Não foi possível concluir agora](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3142-5596), [USR 16.14 · Descartar alterações](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3142-5615), [USR 16.15 · Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3142-5627), [USR 16.16 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3142-5638) | Erro de validação, usuário não está inativo, indisponível, confirmação, sem permissão, offline | — |
 
@@ -75,7 +75,7 @@ Um colaborador com a permissão de reativação abre um usuário inativo, inform
 
 1. **Dado** um usuário inativo e um colaborador com a permissão de reativação, **quando** ele reativa o usuário com um novo vínculo válido, **então** o usuário deixa de estar inativo e passa a ter só o novo vínculo oficial (USR 16.04 a 16.09).
 2. **Dado** um usuário reativado, **quando** se consultam o vínculo e as responsabilidades, **então** o vínculo e as responsabilidades encerrados na inativação não foram restaurados (`RN-USER-86` e `RN-ORG-112`), mesmo que o novo vínculo coincida com o anterior (`RN-USER-87`).
-3. **Dado** uma reativação concluída, **quando** se abre o histórico do usuário, **então** ela aparece com a situação anterior e a nova (`RN-ORG-148` e `RN-ORG-150`), e o evento de auditoria guarda o valor anterior e o novo sem CPF nem endereço em texto claro.
+3. **Dado** uma reativação concluída, **quando** se consulta o histórico funcional do usuário, **então** ela aparece com a situação anterior e a nova (`RN-ORG-148` e `RN-ORG-150`), e o evento de auditoria guarda o valor anterior e o novo sem CPF nem endereço em texto claro.
 4. **Dado** um usuário reativado, **quando** ele tenta entrar no aplicativo, **então** entra só com a nova credencial temporária enviada por e-mail, troca a senha no primeiro acesso e tem os perfis do novo cargo; a senha anterior não funciona (FR-014).
 
 ---
@@ -108,7 +108,7 @@ Quem tenta convidar o e-mail de um usuário inativo, ou abre o detalhe de um usu
 
 **Cenários de aceite**:
 
-1. **Dado** um convite para o e-mail de um usuário inativo, **quando** o convite é recusado (USR 15.30), **então** quem convidou é orientado a reativar o usuário e, se tiver a permissão, vê "Reativar usuário", que leva ao detalhe do usuário inativo (FR-016).
+1. **Dado** um convite para o e-mail de um usuário inativo, **quando** o convite é recusado (USR 15.30), **então** quem convidou é orientado a reativar o usuário e vê "Reativar usuário", que leva ao detalhe do usuário inativo, só se tiver `users.users.reactivate`, `users.users.read` sem escopo e `users.personalData.read` e o usuário inativo for encontrado pela busca do e-mail; nos demais casos, vê só o aviso (FR-016).
 2. **Dado** o detalhe de um usuário inativo (USR 15.38), **quando** o colaborador tem a permissão, **então** o botão "Reativar usuário" aparece no fim do detalhe e abre o formulário do novo vínculo (USR 16.04, FR-016); sem a permissão, ele não aparece (o mesmo USR 15.38, sem o botão).
 3. **Dado** o detalhe de qualquer usuário, **quando** o colaborador o abre, **então** não há ação "Editar" (ADR-034); "Transferir" e "Inativar" continuam sendo as ações próprias de lotação e situação (ADR-016).
 
@@ -131,6 +131,8 @@ Os frames de cada estado estão em "Telas e frames do Figma".
 | Reativação | Usuário não está inativo | Informa que a reativação não se aplica, sem alterar nada | USR 16.12 |
 | Reativação | Indisponível | "Não foi possível concluir agora", sem apresentar como concluída, com opção de repetir | USR 16.13 |
 | Reativação | Sem permissão | Mensagem de ação não disponível, sem mostrar o nome técnico da permissão | USR 16.15 |
+| Reativação | Cargo sem perfil | Recusa junto ao campo Cargo, e o usuário continua inativo; texto e tratamento conforme a DEC-108 q2 | Sem frame (DEC-108 q2) |
+| Reativação | Usuário não encontrado | Usuário inexistente ou fora do acesso: a mesma tela de não encontrado ou sem acesso do detalhe da SPEC-015 | USR 15.42 |
 | Reativação | Offline | Informa que é preciso conexão; não registra a ação | USR 16.16 |
 | Reativação | Vazio | Não se aplica: a tela parte sempre de um usuário inativo selecionado | — |
 
@@ -194,7 +196,7 @@ Os dados variáveis são os do e-mail do convite (`{email}`, `{senha_temporaria}
 - **FR-013**: A lista restritiva NÃO DEVE impedir a reativação no MVP, porque ainda não existe (FEAT-USER-006); quando ela for definida, esta regra é revista. O usuário reativado DEVE ter os perfis do novo cargo (FR-014).
 - **FR-014**: O usuário reativado DEVE voltar à situação ativo, com os perfis do novo cargo (ADR-030), e DEVE receber por e-mail uma nova credencial temporária (ADR-026), com troca obrigatória da senha no primeiro acesso; a senha anterior à inativação NÃO DEVE voltar a valer. O e-mail da reativação DEVE ter texto próprio, que não fala em convite, com o conteúdo da seção "E-mail da reativação". Decidido no ADR-056 — Reativação de usuário, no PR #205, itens 3 a 5 (Eduardo Kipper, 2026-12-09).
 - **FR-015**: A reativação DEVE exigir a permissão própria `users.users.reactivate`, sem escopo no MVP: quem a tem reativa qualquer usuário inativo, com o novo vínculo em qualquer propriedade, setor e cargo, sem trava de cargo, porque o inativo não tem vínculo atual para o escopo avaliar. O `admin` a recebe implicitamente. Reativar com escopo `property` ou `sector` exige revisão do ADR (item 6 do ADR-056 — Reativação de usuário, no PR #205, Eduardo Kipper, 2026-12-09).
-- **FR-016**: A reativação DEVE ser iniciada pelo botão "Reativar usuário" no fim do detalhe do usuário inativo (USR 15.38), no lugar do bloco "Inativar usuário" do ativo, e pelo erro de e-mail de usuário inativo do convite (USR 15.30), que mostra "Reativar usuário" a quem tem `users.users.reactivate` e leva ao detalhe do usuário. O formulário DEVE ser de etapa única, com propriedade, setor e cargo, como o convite, sem campos travados (FR-015), e DEVE pedir confirmação antes de enviar (USR 16.04 a 16.07).
+- **FR-016**: A reativação DEVE ser iniciada pelo botão "Reativar usuário" no fim do detalhe do usuário inativo (USR 15.38), no lugar do bloco "Inativar usuário" do ativo, e pelo erro de e-mail de usuário inativo do convite (USR 15.30), que mostra "Reativar usuário" a quem tem `users.users.reactivate`, `users.users.read` sem escopo e `users.personalData.read`, e só quando o usuário inativo é encontrado pela busca do e-mail (a busca por e-mail exige a permissão de dados pessoais, ADR-055) e leva ao detalhe do usuário. O formulário DEVE ser de etapa única, com propriedade, setor e cargo, como o convite, sem campos travados (FR-015), e DEVE pedir confirmação antes de enviar (USR 16.04 a 16.07).
 
 ### Entidades principais
 
@@ -222,5 +224,5 @@ Os dados variáveis são os do e-mail do convite (`{email}`, `{senha_temporaria}
 - O novo vínculo segue as mesmas regras de compatibilidade do vínculo oficial usadas no convite e na transferência.
 - A reativação é restrita a quem tem `users.users.reactivate`, sem escopo (FR-015); sem ela, vale a resposta de autorização do ADR-019. O ponto de entrada é o detalhe do usuário inativo, que só quem tem `users.users.read` sem escopo abre (SPEC-020); por isso quem reativa precisa das duas permissões (ADR-056).
 - A máscara do CPF de outro usuário (FEAT-USER-004) é pendência separada e não bloqueia esta spec.
-- O contrato muda no PR da spec e do plano; o contrato atual continua sem a operação até lá.
+- O contrato muda no PR da spec e do plano: `reactivateUser` no contrato de Usuários e a finalidade de `issueTemporaryPassword` no de Autenticação e Acessos (ADR-056).
 - Dependências: o merge do ADR-056 — Reativação de usuário (PR #205), que completa a DOC-072 nas Q1 e Q2, e a validação pela UX/UI (Bianca Volpato) dos frames e textos da reativação, USR 16.04 a 16.16, que a nota da página marca como proposta (FR-016).

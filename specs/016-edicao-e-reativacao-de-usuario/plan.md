@@ -181,7 +181,7 @@ Vão na descrição do PR, com a solução adotada:
 
 ### Ajustes do `spec.md` (PO)
 
-O `spec.md` não foi alterado neste planejamento. A lista vai na descrição do PR:
+Aplicados no `spec.md` pelo Tech Lead em 2026-12-13; o item 5 cita a DEC-108 q2, ainda pendente. A lista era:
 
 1. "Referências do acervo" (contrato) e a premissa "o contrato atual continua sem a operação": o contrato já tem `reactivateUser`, e as pendências de `inviteUser` e `inactivateUser` sobre a reativação saíram.
 2. "Dependências entre specs" e a tabela de telas: a SPEC-015 está empilhada nesta branch (ADR-039, item 3, PR #196); tirar "(confirmar na trilha de specs)".
