@@ -190,7 +190,7 @@ description: "Lista de tarefas da SPEC-024 — Envio e recebimento de mensagens 
 
 **Objetivo**: metas medidas, contrato sincronizado com o código e documentação técnica em dia.
 
-- [ ] T066 Medir no ambiente local o SC-001 (tempo entre o envio e a chegada ao outro aparelho, em pelo menos 20 envios) e o SC-004 (recuperação depois de 10 minutos sem conexão, com 20 mensagens no intervalo), e registrar os números na descrição do PR
+- [X] T066 Medir no ambiente local o SC-001 (tempo entre o envio e a chegada ao outro aparelho, em pelo menos 20 envios) e o SC-004 (recuperação depois de 10 minutos sem conexão, com 20 mensagens no intervalo), e registrar os números na descrição do PR
 - [X] T067 Conferir nos logs do `chat-api` e do gateway local, depois dos testes de integração e do [quickstart.md](quickstart.md), que nenhum texto de mensagem, ticket, access token ou segredo aparece (princípio IV), com um teste que procura esses valores nos logs capturados em services/chat-api/tests/integration/test_no_sensitive_data_in_logs.py
 - [X] T068 [P] Atualizar `x-sura-status` das quatro operações para `IMPLEMENTADO` em docs/04-contratos/openapi/chat.openapi.yaml e das três operações em docs/04-contratos/websocket/chat.asyncapi.yaml
 - [X] T069 [P] Atualizar o README do `chat-api` (variáveis `CHAT_REALTIME_*`, como testar o tempo real pelo gateway local, e que a conexão do `LISTEN` precisa ser direta ao PostgreSQL, sem *pooler* em modo de transação, sem regras de negócio) em services/chat-api/README.md
