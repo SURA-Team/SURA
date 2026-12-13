@@ -182,6 +182,46 @@ describe("US4 — foto de perfil opcional (USR 17.12 a 17.16)", () => {
     expect(usersService.uploadProfilePhoto).not.toHaveBeenCalled();
   });
 
+  it("tipo fora do ADR-015 é recusado na escolha, no estado \"Erro no arquivo\" (T058)", async () => {
+    await goToPhoto();
+    chooseImage({ ...SMALL_PHOTO, fileName: "marina.gif", mimeType: "image/gif" });
+
+    await press("Escolher foto");
+
+    expect(usersService.uploadProfilePhoto).not.toHaveBeenCalled();
+    // A orientação aparece uma vez, como erro (q3 do pedido à UX/UI): tantas
+    // ocorrências quanto o título, que a tela mostra uma vez só.
+    const count = (value) => texts().filter((text) => text === value).length;
+    expect(count("JPEG, PNG, WebP ou HEIC, até 10 MB.")).toBe(count("Sua foto de perfil"));
+    expect(button("Escolher outra foto")).toBeTruthy();
+    expect(isDisabled("Continuar: Revisão")).toBe(true);
+    expect(button("Pular por agora")).toBeTruthy();
+    expect(texts()).not.toContain("Não foi possível enviar a foto");
+  });
+
+  it("tipo lido do conteúdo e recusado no envio não vira falha de conexão (T058)", async () => {
+    usersService.uploadProfilePhoto.mockRejectedValueOnce({
+      status: 400,
+      code: "VALIDATION_ERROR",
+      details: { field: "contentType" },
+    });
+    await goToPhoto();
+    chooseImage({ ...SMALL_PHOTO, mimeType: null });
+
+    await press("Escolher foto");
+
+    expect(texts()).not.toContain("Não foi possível enviar a foto");
+    expect(button("Escolher outra foto")).toBeTruthy();
+    expect(isDisabled("Continuar: Revisão")).toBe(true);
+
+    // Outra foto, aceita, segue normalmente.
+    usersService.uploadProfilePhoto.mockResolvedValueOnce({ fileId: "file-2", verification: "pending" });
+    chooseImage(SMALL_PHOTO);
+    await press("Escolher outra foto");
+    expect(texts()).toContain("Foto em verificação. Você já pode continuar.");
+    expect(isDisabled("Continuar: Revisão")).toBe(false);
+  });
+
   it("cenário 4: depois do envio, \"Foto em verificação. Você já pode continuar.\" e \"Continuar\" habilitado (T054)", async () => {
     usersService.uploadProfilePhoto.mockResolvedValueOnce({ fileId: "file-1", verification: "pending" });
     await goToPhoto();

@@ -9,6 +9,8 @@ import { colors, fontVariants, typography } from "@/theme";
 export const PHOTO_STATE = Object.freeze({
   EMPTY: "empty",
   TOO_LARGE: "too-large",
+  // Tipo fora do ADR-015: o mesmo estado "Erro no arquivo" do USR 17.14.
+  UNSUPPORTED_TYPE: "unsupported-type",
   UPLOADING: "uploading",
   VERIFYING: "verifying",
   REJECTED: "rejected",
@@ -21,10 +23,15 @@ export const PHOTO_STATE = Object.freeze({
  * o arquivo acima de 10 MB, com "Pular por agora" disponível (US4, cenário 3;
  * seção 8.2 da especificação de UX/UI, que prevalece sobre o USR 17.14);
  * "Continuar sem foto" com a foto recusada; bloqueado enquanto a foto é enviada.
+ * O tipo fora do ADR-015 segue o mesmo "Erro no arquivo" do tamanho.
  */
+export function isPhotoFileError(photoState) {
+  return photoState === PHOTO_STATE.TOO_LARGE || photoState === PHOTO_STATE.UNSUPPORTED_TYPE;
+}
+
 export function getPhotoNextAction(photoState) {
   if (photoState === PHOTO_STATE.UPLOADING) return { label: "Enviando foto…", disabled: true };
-  if (photoState === PHOTO_STATE.TOO_LARGE) return { label: "Continuar: Revisão", disabled: true };
+  if (isPhotoFileError(photoState)) return { label: "Continuar: Revisão", disabled: true };
   if (photoState === PHOTO_STATE.REJECTED) return { label: "Continuar sem foto", disabled: false };
   return { label: "Continuar: Revisão", disabled: false };
 }
@@ -43,7 +50,7 @@ export default function RegistrationPhotoStep({
   onRemove,
   onSkip,
 }) {
-  const hasPhoto = Boolean(photo) && photoState !== PHOTO_STATE.TOO_LARGE;
+  const hasPhoto = Boolean(photo) && !isPhotoFileError(photoState);
   const isRejected = photoState === PHOTO_STATE.REJECTED;
   const isUploading = photoState === PHOTO_STATE.UPLOADING;
   const showPhoto = hasPhoto && !isRejected;
@@ -63,7 +70,8 @@ export default function RegistrationPhotoStep({
         </View>
         {showPhoto ? (
           <Text style={styles.fileInfo}>{describePhotoFile(photo)}</Text>
-        ) : (
+        ) : photoState === PHOTO_STATE.UNSUPPORTED_TYPE ? null : (
+          // Com o tipo recusado, a mesma orientação vem como erro, logo abaixo.
           <Text style={styles.hint}>JPEG, PNG, WebP ou HEIC, até 10 MB.</Text>
         )}
       </View>
@@ -121,9 +129,7 @@ export default function RegistrationPhotoStep({
       ) : (
         <Button
           buttonStyle={BUTTON_STYLES.OUTLINE}
-          label={
-            photoState === PHOTO_STATE.TOO_LARGE || isRejected ? "Escolher outra foto" : "Escolher foto"
-          }
+          label={isPhotoFileError(photoState) || isRejected ? "Escolher outra foto" : "Escolher foto"}
           onPress={onPick}
           size={BUTTON_SIZES.LARGE}
           style={styles.button}

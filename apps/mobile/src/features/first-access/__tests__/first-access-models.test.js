@@ -217,6 +217,48 @@ describe("getRegistrationErrorFeedback", () => {
     );
   });
 
+  // FR-009 e SC-005 (T074): nenhum texto de erro mostra código técnico nem nome de
+  // permissão, mesmo quando a resposta os traz.
+  describe("sem código técnico nem nome de permissão", () => {
+    const TECHNICAL = [
+      /\b[A-Z]{2,}(?:_[A-Z0-9]+)+\b/, // USER_CPF_ALREADY_IN_USE, VALIDATION_ERROR
+      /\b[a-z]+(?:\.[a-z][A-Za-z]*){1,}\b/, // users.users.read, address.postalCode
+      /\bHTTP\b|\b[45]\d\d\b/, // status HTTP
+    ];
+
+    function strings(value) {
+      if (typeof value === "string") return [value];
+      if (value && typeof value === "object") return Object.values(value).flatMap(strings);
+      return [];
+    }
+
+    function expectReadable(text) {
+      for (const pattern of TECHNICAL) expect(text).not.toMatch(pattern);
+    }
+
+    it("nos textos de MESSAGES", () => {
+      for (const text of Object.values(MESSAGES)) expectReadable(text);
+    });
+
+    it.each([
+      { status: 409, code: "USER_CPF_ALREADY_IN_USE", message: "Este CPF já está cadastrado." },
+      { status: 429, code: "USER_CPF_ATTEMPTS_EXCEEDED", retryAfterSeconds: 60 },
+      { status: 409, code: "USER_INVALID_STATE" },
+      {
+        status: 400,
+        code: "VALIDATION_ERROR",
+        details: { field: "phone", reason: "invalid_area_code", fields: ["phone", "address.city", "photoFileId"] },
+      },
+      { status: 403, code: "FORBIDDEN", details: { requiredPermission: "users.users.read" } },
+      { status: 503, code: "SERVICE_UNAVAILABLE" },
+      { status: 429, code: "RATE_LIMIT_EXCEEDED" },
+    ])("na resposta a $code", (error) => {
+      // `type` e `step` são sinais para a tela, não texto mostrado.
+      const { type: _type, step: _step, ...shown } = getRegistrationErrorFeedback(error);
+      for (const text of strings(shown)) expectReadable(text);
+    });
+  });
+
   it("descreve o arquivo da foto", () => {
     expect(describePhotoFile({ fileName: "marina.jpg", fileSize: 1.8 * 1024 * 1024 })).toBe(
       "marina.jpg · 1,8 MB",

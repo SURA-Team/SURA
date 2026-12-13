@@ -27,6 +27,7 @@ import {
   MOCK_FILE_REJECTED_PATTERN,
   MOCK_FILE_UPLOAD_FAILURE_PATTERN,
 } from "../mocks/fixtures/files-fixtures";
+import { isAcceptedImageContentType } from "../files/file-rules";
 import {
   PENDING_INVITATION_STATUSES,
   TRANSFERABLE_USER_STATUSES,
@@ -759,6 +760,10 @@ export async function uploadProfilePhoto(file = {}) {
 
   if (!file.uri) throw validationError("file");
   if (file.fileSize && file.fileSize > PHOTO_MAX_BYTES) throw validationError("file");
+  // Tipo fora do ADR-015, como a fachada real recusa antes do `createFile`.
+  if (file.mimeType && !isAcceptedImageContentType(file.mimeType)) {
+    throw validationError("contentType");
+  }
 
   const fileName = String(file.fileName ?? "");
   // Falha na primeira tentativa de cada nome, como a falta de conexão (USR 17.24).

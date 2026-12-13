@@ -183,7 +183,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 ### Implementação da história de usuário 4
 
 - [X] T057 [US4] Mapear `photoFileId` para a etapa Perfil e o estado `PHOTO_STATE.REJECTED` em `FIELD_STEPS`/`getRegistrationErrorFeedback` de `apps/mobile/src/features/first-access/registration-form-model.js` e em `submit` de `apps/mobile/src/app/first-access/registration.jsx` (D2 do plano)
-- [ ] T058 [US4] Ajustar textos, ações ("Remover foto") e a lista de formatos do FR-011 aos frames USR 17.12 a 17.16, e recusar na escolha só o que o ADR-015 não aceita (tipo e 10 MB, pelas regras de `apps/mobile/src/services/files/file-rules.js`), sem regra além da resposta rápida, em `apps/mobile/src/features/first-access/components/RegistrationPhotoStep/index.jsx`
+- [X] T058 [US4] Ajustar textos, ações ("Remover foto") e a lista de formatos do FR-011 aos frames USR 17.12 a 17.16, e recusar na escolha só o que o ADR-015 não aceita (tipo e 10 MB, pelas regras de `apps/mobile/src/services/files/file-rules.js`), sem regra além da resposta rápida, em `apps/mobile/src/features/first-access/components/RegistrationPhotoStep/index.jsx`
 - [ ] T059 [US4] Conferência com o Figma: comparar a etapa Perfil com USR 17.12 a 17.16 pelo MCP do Figma e registrar o resultado na descrição do PR
 
 **Ponto de verificação**: a história 4 funciona sozinha
@@ -223,7 +223,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 
 ## Fase 9: Acabamento e assuntos transversais
 
-- [ ] T074 [P] Teste do FR-009 e do SC-005: nenhuma mensagem de erro do autocadastro mostra código técnico nem nome de permissão (varrer os textos de `MESSAGES` e os retornos de `getRegistrationErrorFeedback`) em `apps/mobile/src/features/first-access/__tests__/first-access-models.test.js`
+- [X] T074 [P] Teste do FR-009 e do SC-005: nenhuma mensagem de erro do autocadastro mostra código técnico nem nome de permissão (varrer os textos de `MESSAGES` e os retornos de `getRegistrationErrorFeedback`) em `apps/mobile/src/features/first-access/__tests__/first-access-models.test.js`
 - [ ] T075 [P] Verificação manual do SC-002 (autocadastro com dados válidos e sem foto em até 3 minutos, cronometrado num aparelho) e do SC-001 (24 frames USR 17.01 a 17.24 com tela correspondente); resultado na descrição do PR
 - [ ] T076 [P] Atualizar `apps/mobile/docs/api-contract.md`, `apps/mobile/docs/product-status.md` e `apps/mobile/docs/mocks.md` com o que mudou (sem copiar regra do acervo)
 - [ ] T077 Voltar `x-sura-status` de `getMyProfile`, `updateMyProfile` e `completeMyRegistration` a `IMPLEMENTADO` em `docs/04-contratos/openapi/usuarios.openapi.yaml` quando o código desta branch cumprir o contrato (sem mexer no cabeçalho do arquivo, C11) e rodar `npx --yes @redocly/cli@latest lint` nele

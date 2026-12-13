@@ -38,6 +38,7 @@ import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { colors, fontVariants } from "@/theme";
 import { ACCESS_STAGE } from "@/services/auth/access-stage";
+import { isAcceptedImageContentType } from "@/services/files/file-rules";
 import { onlyDigits } from "@/services/users/user-input";
 import {
   completeMyRegistration,
@@ -237,10 +238,18 @@ export default function RegistrationScreen() {
         mimeType: asset.mimeType ?? null,
       };
 
+      // Só a resposta rápida do ADR-015 (tamanho e tipo); o servidor valida de novo.
       if (file.fileSize && file.fileSize > PHOTO_MAX_BYTES) {
         setPhoto(null);
         setPhotoFileId(null);
         setPhotoState(PHOTO_STATE.TOO_LARGE);
+        return;
+      }
+      // Sem o tipo informado pelo seletor, quem decide é o envio, pelo conteúdo lido.
+      if (file.mimeType && !isAcceptedImageContentType(file.mimeType)) {
+        setPhoto(null);
+        setPhotoFileId(null);
+        setPhotoState(PHOTO_STATE.UNSUPPORTED_TYPE);
         return;
       }
 
@@ -254,8 +263,12 @@ export default function RegistrationScreen() {
       const uploaded = await uploadProfilePhoto(file);
       setPhotoFileId(uploaded.fileId);
       setPhotoState(PHOTO_STATE.VERIFYING);
-    } catch {
-      setPhotoState(PHOTO_STATE.UPLOAD_FAILED);
+    } catch (error) {
+      // O tipo lido do conteúdo fora do ADR-015 não é falha de conexão (T058).
+      const unsupported =
+        error?.code === "VALIDATION_ERROR" && error?.details?.field === "contentType";
+      if (unsupported) setPhoto(null);
+      setPhotoState(unsupported ? PHOTO_STATE.UNSUPPORTED_TYPE : PHOTO_STATE.UPLOAD_FAILED);
     }
   }
 
@@ -446,7 +459,9 @@ export default function RegistrationScreen() {
                 ? MESSAGES.PHOTO_PERMISSION_DENIED
                 : photoState === PHOTO_STATE.TOO_LARGE
                   ? MESSAGES.PHOTO_TOO_LARGE
-                  : null
+                  : photoState === PHOTO_STATE.UNSUPPORTED_TYPE
+                    ? MESSAGES.PHOTO_UNSUPPORTED_TYPE
+                    : null
             }
             onPick={pickPhoto}
             onRemove={removePhoto}

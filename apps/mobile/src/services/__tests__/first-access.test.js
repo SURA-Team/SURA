@@ -389,4 +389,10 @@ describe("autocadastro (FEAT-USER-013)", () => {
       uploadProfilePhoto({ uri: "file://x.jpg", fileName: "foto-recusada.jpg" }),
     ).resolves.toMatchObject({ verification: "rejected" });
   });
+
+  it("recusa o envio de tipo fora do ADR-015 em `contentType` (T058)", async () => {
+    await expect(
+      uploadProfilePhoto({ uri: "file://x.gif", fileName: "x.gif", mimeType: "image/gif" }),
+    ).rejects.toMatchObject({ status: 400, details: { field: "contentType" } });
+  });
 });
