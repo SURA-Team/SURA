@@ -8,6 +8,10 @@
 - Sem conversa, colega inexistente, inativo ou ainda nao ativo: 409
   `CONVERSATION_USER_UNAVAILABLE`. Autenticado que nao esta ativo: 409
   `CONVERSATION_ACTION_NOT_ALLOWED`. Consigo mesmo: 400.
+- Colega com perfil restrito, sem conversa existente e sem
+  `chat.restrictedProfiles.contact`: 403, e nada e criado (SPEC-023, DEC-015 q1 e q2). A
+  permissao do colega vem da mesma consulta sem cache (FR-013). Com conversa existente,
+  ela e devolvida, com `viewer.publishRestriction`.
 - A conversa aparece para o colega so depois da primeira mensagem (SPEC-024), e em
   Solicitacoes: quem abre fica com `accepted`, e o colega, com `pending` (SPEC-023,
   DEC-015 q3).
@@ -26,6 +30,7 @@ from chat_api.application.conversation_queries import (
 from chat_api.application.errors import (
     ConversationActionNotAllowedError,
     ConversationUserUnavailableError,
+    PermissionDeniedError,
 )
 from chat_api.application.member_sync_service import utc_now
 from chat_api.application.ports.directory import UserDirectory
@@ -36,7 +41,12 @@ from chat_api.domain.conversation_request import (
     OPENER_INITIAL_STATUS,
 )
 from chat_api.domain.participation import open_period
-from chat_api.domain.permissions import Principal
+from chat_api.domain.permissions import RESTRICTED_PROFILES_CONTACT, Principal
+from chat_api.domain.restricted_profile import (
+    ChatPermissionFlags,
+    blocks_new_contact,
+    flags_of,
+)
 
 ACTIVE = "active"
 
@@ -86,6 +96,10 @@ class DirectConversationService:
             colleague = entries.get(colleague_id)
             if colleague is None or colleague.status != ACTIVE:
                 raise ConversationUserUnavailableError([colleague_id])
+            if blocks_new_contact(
+                flags_of(principal), ChatPermissionFlags.from_codes(colleague.chat_permissions)
+            ):
+                raise PermissionDeniedError(RESTRICTED_PROFILES_CONTACT)
             at = self._clock()
             with self._unit_of_work() as repos:
                 conversation, created = repos.conversations.create_direct(key, user_id, at)

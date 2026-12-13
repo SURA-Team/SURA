@@ -14,7 +14,7 @@ from chat_database import requires_postgres
 pytestmark = requires_postgres
 
 URL = "/api/v1/chat/directory"
-PROFILE_KEYS = {"id", "name", "status", "photoUrl", "jobTitle", "property"}
+PROFILE_KEYS = {"id", "name", "status", "photoUrl", "jobTitle", "property", "contactRestricted"}
 FORBIDDEN_KEYS = {"email", "phone", "cpf", "address", "birthDate"}
 
 
@@ -54,6 +54,8 @@ def test_cenario_1_1_nome_foto_cargo_e_propriedade(chat_app: ChatTestApp) -> Non
         "photoUrl": "https://arquivos.local/foto-2?assinatura=x",
         "jobTitle": {"id": "job-1", "name": "Cargo job-1"},
         "property": {"id": "p-1", "name": "Hotel p-1"},
+        # SPEC-023: so no diretorio.
+        "contactRestricted": False,
     }
 
 
@@ -120,3 +122,26 @@ def test_sem_usuarios_responde_503(chat_app: ChatTestApp) -> None:
 
 def test_sem_token_responde_401(chat_app: ChatTestApp) -> None:
     assert chat_app.client.get(URL).status_code == 401
+
+
+# `contactRestricted` (SPEC-023, T037; cenario 2.1).
+
+RESTRICTED = "chat.restrictedProfile.apply"
+CONTACT = "chat.restrictedProfiles.contact"
+
+
+def test_pessoa_restrita_aparece_com_contact_restricted_para_quem_nao_tem_a_permissao(
+    chat_app: ChatTestApp,
+) -> None:
+    _seed(chat_app)
+    chat_app.users.put("rh", "active", None, name="Rita RH", chat_permissions=[RESTRICTED])
+
+    [rita] = _search(chat_app, search="rita")["items"]
+    with_contact = chat_app.client.get(
+        URL, params={"search": "rita"}, headers=token("eu", CONTACT)
+    ).json()["data"]["items"]
+
+    assert rita["contactRestricted"] is True
+    assert with_contact[0]["contactRestricted"] is False
+    [bruno] = _search(chat_app, search="bruno")["items"]
+    assert bruno["contactRestricted"] is False

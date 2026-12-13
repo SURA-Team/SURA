@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 from chat_app import ChatTestApp, token
 from chat_database import requires_postgres
+from sqlalchemy import text
 
 pytestmark = requires_postgres
 
@@ -187,3 +188,23 @@ def test_viewer_request_status_so_para_quem_recebe(chat_app: ChatTestApp) -> Non
     # Quem abriu tem a conversa aceita: o campo fica ausente.
     assert "requestStatus" not in mine.json()["data"]["viewer"]
     assert theirs.json()["data"]["viewer"]["requestStatus"] == "pending"
+
+
+# Perfil restrito na abertura (SPEC-023, T037; cenario 2.2).
+
+
+def test_colega_restrito_sem_a_permissao_responde_403_sem_criar(chat_app: ChatTestApp) -> None:
+    _seed(chat_app)
+    chat_app.users.put("rh", "active", None, chat_permissions=["chat.restrictedProfile.apply"])
+
+    response = _open(chat_app, "u-1", "rh")
+
+    assert response.status_code == 403
+    error = response.json()["error"]
+    assert error["code"] == "FORBIDDEN"
+    assert error["details"] == {"requiredPermission": "chat.restrictedProfiles.contact"}
+    with chat_app.session_factory() as session:
+        count = session.execute(
+            text("SELECT count(*) FROM conversations WHERE type = 'direct'")
+        ).scalar_one()
+    assert count == 0

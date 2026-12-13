@@ -75,7 +75,7 @@ description: "Lista de tarefas da SPEC-023 — Solicitações de conversa e perf
 - [X] T013 [P] Criar a regra do perfil restrito em services/chat-api/src/chat_api/domain/restricted_profile.py, conforme data-model.md (Quem escreve na conversa 1 pra 1; `conversation_participants.continuation_authorized_at`): `restricted_for` (colega com `chat.restrictedProfile.apply`, sem `chat.restrictedProfiles.contact` de quem escreve e sem autorização), `can_authorize_continuation` e quando o envio, o aceite e a autorização registram a autorização
 - [X] T014 Estender `ViewerContext`, `can_publish` e `ConversationViewer` com o perfil restrito, `publish_restriction`, `can_authorize_continuation` e `request_status`, conforme data-model.md (`ConversationViewer.canPublish`, `.publishRestriction`, `.canAuthorizeContinuation`, `.requestStatus`), mantendo a conversa só leitura da SPEC-022 à frente da regra do perfil restrito ([pesquisa, R7](research.md#r7-quem-escreve-a-uma-pessoa-de-perfil-restrito)), em services/chat-api/src/chat_api/domain/conversation.py (depende de T013)
 - [X] T015 [P] Criar a normalização do texto de busca (minúsculas, sem acento), a mesma do `users-api` em `listUserDirectory`, em services/chat-api/src/chat_api/domain/search_text.py
-- [X] T016 [P] Testar T012 a T015 de forma unitária, com uma tabela por transição e por combinação de permissões (inclusive o caso de borda da pessoa restrita com as duas permissões e o de duas pessoas restritas sem `contact`), em services/chat-api/tests/unit/test_conversation_request.py, services/chat-api/tests/unit/test_restricted_profile.py, services/chat-api/tests/unit/test_conversation.py e services/chat-api/tests/unit/test_search_text.py
+- [X] T016 [P] Testar T012 a T015 de forma unitária, com uma tabela por transição e por combinação de permissões (inclusive o caso de borda da pessoa restrita com as duas permissões e o de duas pessoas restritas sem `contact`), em services/chat-api/tests/unit/test_conversation_request.py, services/chat-api/tests/unit/test_restricted_profile_rules.py (o nome evita o conflito com o teste de integração de mesmo nome), services/chat-api/tests/unit/test_conversation.py e services/chat-api/tests/unit/test_search_text.py
 
 ### Diretório, perfis e repositório
 
@@ -138,8 +138,8 @@ description: "Lista de tarefas da SPEC-023 — Solicitações de conversa e perf
 
 ### Testes da história de usuário 2 (ao menos um por cenário de aceite) ⚠️
 
-- [ ] T037 [P] [US2] Teste de contrato do 403 `FORBIDDEN` com `requiredPermission` em `openDirectConversation` e em `sendMessage`, e de `contactRestricted` em `searchChatDirectory`, em services/chat-api/tests/contract/test_direct_conversation_contract.py, no teste de contrato de `sendMessage` da SPEC-024 e em services/chat-api/tests/contract/test_directory_contract.py
-- [ ] T038 [P] [US2] Teste de integração do perfil restrito em services/chat-api/tests/integration/test_restricted_profile.py:
+- [X] T037 [P] [US2] Teste de contrato do 403 `FORBIDDEN` com `requiredPermission` em `openDirectConversation` e em `sendMessage`, e de `contactRestricted` em `searchChatDirectory`, em services/chat-api/tests/contract/test_direct_conversation_contract.py, no teste de contrato de `sendMessage` da SPEC-024 e em services/chat-api/tests/contract/test_directory_contract.py
+- [X] T038 [P] [US2] Teste de integração do perfil restrito em services/chat-api/tests/integration/test_restricted_profile.py:
   - sem a permissão, a pessoa restrita aparece na busca com `contactRestricted` (cenário 2.1);
   - sem a permissão, a abertura e o envio direto na API recebem 403, e nada é criado (cenário 2.2);
   - com a permissão, a conversa chega em Solicitações da pessoa restrita (cenário 2.3);
@@ -147,15 +147,15 @@ description: "Lista de tarefas da SPEC-023 — Solicitações de conversa e perf
   - a pessoa restrita inicia conversa, e o outro lado responde sem 403 (cenário 2.5);
   - permissão retirada do perfil: a abertura seguinte recebe 403, com o mock de Usuários mudando entre as duas chamadas, sem esperar o cache (cenário 2.6, FR-013);
   - pessoa restrita com as duas permissões inicia e recebe conversa de outra restrita (caso de borda)
-- [ ] T039 [P] [US2] Teste de integração da auditoria do acesso negado: o 403 do perfil restrito grava o evento com `requiredPermission`, em services/chat-api/tests/integration/test_history_and_audit.py
+- [X] T039 [P] [US2] Teste de integração da auditoria do acesso negado: o 403 do perfil restrito grava o evento com `requiredPermission`, em services/chat-api/tests/integration/test_history_and_audit.py
 
 ### Implementação da história de usuário 2
 
-- [ ] T040 [US2] Recusar a abertura da conversa nova com pessoa restrita sem a permissão (403, nada criado) e devolver a conversa existente, com a consulta sem cache do colega, em services/chat-api/src/chat_api/application/direct_conversation_service.py
-- [ ] T041 [US2] Recusar o envio com 403 pela regra de T014, usando o `chatPermissions` da consulta sem cache que o envio da SPEC-024 já faz ao colega, e registrar a autorização de continuação quando quem envia tem `chat.restrictedProfile.apply`, conforme data-model.md (`conversation_participants.continuation_authorized_at`), em services/chat-api/src/chat_api/application/message_service.py
-- [ ] T042 [US2] Preencher `canPublish` e `publishRestriction` na lista e no detalhe pelo `chatPermissions` do cache de perfis, em services/chat-api/src/chat_api/application/conversation_queries.py
-- [ ] T043 [US2] Preencher `contactRestricted` nos itens de `searchChatDirectory`, conforme data-model.md (`ChatProfile.contactRestricted`), em services/chat-api/src/chat_api/application/directory_queries.py
-- [ ] T044 [US2] Mapear o 403 do perfil restrito para `FORBIDDEN` com `requiredPermission` e gravar o acesso negado, em services/chat-api/src/chat_api/api/errors.py e services/chat-api/src/chat_api/api/access_audit.py
+- [X] T040 [US2] Recusar a abertura da conversa nova com pessoa restrita sem a permissão (403, nada criado) e devolver a conversa existente, com a consulta sem cache do colega, em services/chat-api/src/chat_api/application/direct_conversation_service.py
+- [X] T041 [US2] Recusar o envio com 403 pela regra de T014, usando o `chatPermissions` da consulta sem cache que o envio da SPEC-024 já faz ao colega, e registrar a autorização de continuação quando quem envia tem `chat.restrictedProfile.apply`, conforme data-model.md (`conversation_participants.continuation_authorized_at`), em services/chat-api/src/chat_api/application/message_service.py
+- [X] T042 [US2] Preencher `canPublish` e `publishRestriction` na lista e no detalhe pelo `chatPermissions` do cache de perfis, em services/chat-api/src/chat_api/application/conversation_queries.py
+- [X] T043 [US2] Preencher `contactRestricted` nos itens de `searchChatDirectory`, conforme data-model.md (`ChatProfile.contactRestricted`), em services/chat-api/src/chat_api/application/directory_queries.py
+- [X] T044 [US2] Mapear o 403 do perfil restrito para `FORBIDDEN` com `requiredPermission` e gravar o acesso negado, em services/chat-api/src/chat_api/api/errors.py e services/chat-api/src/chat_api/api/access_audit.py
 - [ ] T045 [US2] Tela: aviso de que a pessoa restrita recebe mensagens pela liderança, no diretório e na conversa sem campo de escrever (frames 23.14 e 23.15), em apps/mobile/src/features/chat/components/ColleagueRow/, apps/mobile/src/app/chat/new.jsx, apps/mobile/src/app/chat/[id]/index.jsx e apps/mobile/src/features/chat/components/RestrictedNotice/
 - [ ] T046 [P] [US2] Testes de tela da história 2 com o mock de cliente (aviso no diretório e na conversa, campo de escrever ausente), em apps/mobile/src/features/chat/__tests__/restricted-profile.test.js
 - [ ] T075 [US2] Conferir as telas da história de usuário 2 com os frames das telas desta história, na tabela de telas do spec.md, pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa

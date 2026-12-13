@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from chat_api.domain.permissions import (
     RESTRICTED_PROFILE_APPLY,
     RESTRICTED_PROFILES_CONTACT,
+    Principal,
 )
 
 
@@ -37,6 +38,15 @@ class ChatPermissionFlags:
 
 
 NO_RESTRICTION = ChatPermissionFlags(restricted=False, can_contact_restricted=False)
+
+
+def flags_of(principal: Principal) -> ChatPermissionFlags:
+    """As do colaborador autenticado, pela Auth API; a concessao com escopo nao conta."""
+
+    return ChatPermissionFlags(
+        restricted=principal.has_unrestricted(RESTRICTED_PROFILE_APPLY),
+        can_contact_restricted=principal.has_unrestricted(RESTRICTED_PROFILES_CONTACT),
+    )
 
 
 def blocks_new_contact(actor: ChatPermissionFlags, colleague: ChatPermissionFlags) -> bool:

@@ -119,6 +119,7 @@ class FakeUsers:
         *,
         name: str | None = None,
         photo_file_id: str | None = None,
+        chat_permissions: Sequence[str] = (),
     ) -> None:
         self.entries[user_id] = DirectoryEntry(
             id=user_id,
@@ -127,6 +128,8 @@ class FakeUsers:
             photo_file_id=photo_file_id,
             property_id=property_id,
             job_title_id="job-1" if property_id else None,
+            # `chatPermissions` do diretorio (SPEC-023).
+            chat_permissions=tuple(chat_permissions),
         )
 
     def list_active(

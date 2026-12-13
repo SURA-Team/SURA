@@ -4,6 +4,10 @@ Sobre `listUserDirectory`: so colaboradores ativos, pelo nome, sem diferenca de
 maiusculas e acentos, ordenados pelo nome. Cada item e um `ChatProfile`, so com nome,
 foto, cargo e propriedade (FR-003). O proprio colaborador nao aparece.
 
+Cada item traz `contactRestricted` (SPEC-023, R9): verdadeiro quando o colega tem perfil
+restrito e quem busca nao tem `chat.restrictedProfiles.contact`, pelo `chatPermissions`
+da propria resposta de `listUserDirectory`.
+
 A paginacao e a do Servico de Usuarios. Quando o proprio colaborador estaria na pagina
 pedida, ele sai dela e do total; numa pagina em que ele nao aparece, o total ainda o conta
 (diferenca de no maximo um item, sem segunda consulta a Usuarios).
@@ -11,11 +15,16 @@ pedida, ele sai dela e do total; numa pagina em que ele nao aparece, o total ain
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from chat_api.application.ports.directory import UserDirectory
 from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
 from chat_api.domain.permissions import Principal
+from chat_api.domain.restricted_profile import (
+    ChatPermissionFlags,
+    blocks_new_contact,
+    flags_of,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,8 +62,17 @@ class DirectoryQueries:
         )
         total_items = result.total_items - 1 if removed_self else result.total_items
         total_pages = -(-total_items // result.page_size) if total_items > 0 else 0
+        viewer = flags_of(principal)
         return DirectoryPageView(
-            items=tuple(profiles[entry.id] for entry in entries),
+            items=tuple(
+                replace(
+                    profiles[entry.id],
+                    contact_restricted=blocks_new_contact(
+                        viewer, ChatPermissionFlags.from_codes(entry.chat_permissions)
+                    ),
+                )
+                for entry in entries
+            ),
             page=result.page,
             page_size=result.page_size,
             total_items=total_items,
