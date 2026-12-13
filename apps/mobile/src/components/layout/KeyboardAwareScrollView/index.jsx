@@ -39,7 +39,6 @@ const KeyboardAwareScrollView = forwardRef(function KeyboardAwareScrollView(
   const keyboardTopRef = useRef(null);
   const scrollOffsetRef = useRef(0);
   const contentHeightRef = useRef(0);
-  const layoutHeightRef = useRef(0);
   // Verdadeiro entre o teclado avisar que abriu e o conteúdo terminar de se
   // acomodar ao espaço que sobrou.
   const isSettlingKeyboardRef = useRef(false);
@@ -60,7 +59,12 @@ const KeyboardAwareScrollView = forwardRef(function KeyboardAwareScrollView(
           scroll: { y: scrollY, height: scrollHeight },
           keyboardTop: keyboardTopRef.current,
           offset: scrollOffsetRef.current,
-          maxOffset: contentHeightRef.current - layoutHeightRef.current,
+          // A altura medida agora, e não a do último `onLayout`: no Android o
+          // evento de layout da rolagem encolhida pelo teclado pode chegar
+          // depois desta medição, e a altura antiga (sem teclado) grampeava o
+          // deslocamento antes do centro, deixando o campo atrás da barra fixa
+          // do rodapé (SPEC-017, FR-013).
+          maxOffset: contentHeightRef.current - scrollHeight,
         });
 
         if (nextOffset === null) return;
@@ -176,7 +180,6 @@ const KeyboardAwareScrollView = forwardRef(function KeyboardAwareScrollView(
         onLayout={(event) => {
           // No Android a própria rolagem encolhe para caber acima do teclado, e
           // aí é este evento, e não o do conteúdo, que revela o espaço novo.
-          layoutHeightRef.current = event.nativeEvent.layout.height;
           onLayout?.(event);
           centerAfterKeyboardSettles();
         }}
