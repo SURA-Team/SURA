@@ -282,6 +282,13 @@ def test_1_pra_1_aparece_para_o_colega_so_depois_da_primeira_mensagem(
             {"id": conversation_id},
         )
 
+    # SPEC-023: para o colega, a conversa nova fica em Solicitacoes ate o aceite.
+    assert conversation_id not in [i["id"] for i in _list(chat_app, "u-2")["items"]]
+    accepted = chat_app.client.post(
+        f"/api/v1/chat/conversation-requests/{conversation_id}/accept", headers=token("u-2")
+    )
+    assert accepted.status_code == 204
+
     assert conversation_id in [i["id"] for i in _list(chat_app, "u-2")["items"]]
 
 
@@ -316,3 +323,26 @@ def test_participantes_do_canal_geral_quem_consulta_ve_a_propria_publicacao(
     assert response.status_code == 200, response.text
     publica = {i["profile"]["id"]: i["canPublish"] for i in response.json()["data"]["items"]}
     assert publica == {"u-1": True, "u-2": False}
+
+
+# A conversa em Solicitacoes fica fora de `listConversations` (SPEC-023, T023).
+
+
+def test_solicitacao_fica_fora_da_lista_e_o_detalhe_traz_request_status(
+    chat_app: ChatTestApp,
+) -> None:
+    conversation_id = _direct(chat_app)
+    with chat_app.session_factory.begin() as session:
+        session.execute(
+            text("UPDATE conversations SET last_message_at = now() WHERE id = :id"),
+            {"id": conversation_id},
+        )
+
+    assert conversation_id not in [i["id"] for i in _list(chat_app, "u-2")["items"]]
+    detail = chat_app.client.get(
+        f"/api/v1/chat/conversations/{conversation_id}", headers=token("u-2")
+    )
+    assert detail.status_code == 200
+    assert detail.json()["data"]["viewer"]["requestStatus"] == "pending"
+    for item in _list(chat_app, "u-1")["items"]:
+        assert "requestStatus" not in item["viewer"]

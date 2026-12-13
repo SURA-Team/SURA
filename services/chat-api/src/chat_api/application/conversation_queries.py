@@ -12,6 +12,8 @@
 - `lastMessage`, `lastSeq` e `hasUnread` (SPEC-024, pesquisa R9): a ultima mensagem do
   periodo vigente, o ultimo `seq` da conversa e se ha mensagem de outro autor acima do
   ultimo `seq` visto, lidos na mesma transacao da lista.
+- A lista principal nao traz a conversa 1 pra 1 em Solicitacoes, em Arquivadas nem
+  excluida; o detalhe a mostra, com `viewer.requestStatus` (SPEC-023, R10).
 """
 
 from __future__ import annotations
@@ -290,6 +292,8 @@ class ConversationQueries:
                 has_channels_manage=principal.has_unrestricted(CHANNELS_MANAGE),
                 counterpart_inactive=counterpart is not None and counterpart.status != ACTIVE,
                 property_inactive=property_view is not None and property_view.status == INACTIVE,
+                # Estado da solicitacao de quem consulta (SPEC-023, `viewer.requestStatus`).
+                request_status=row.participation.request_status,
             )
             views.append(
                 ConversationView(

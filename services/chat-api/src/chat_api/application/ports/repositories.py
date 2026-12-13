@@ -250,6 +250,13 @@ class MessageRepository(Protocol):
         """Avanca o `last_read_seq` do periodo vigente, so para cima e ate o `last_seq`."""
         ...
 
+    def get_many_by_seq(
+        self, keys: Sequence[tuple[str, int]]
+    ) -> dict[tuple[str, int], Message]:
+        """Mensagens por `(conversation_id, seq)`, numa consulta; a chave sem mensagem
+        nao volta. Base do `excerpt` de Solicitacoes (SPEC-023)."""
+        ...
+
 
 class RealtimeRepository(Protocol):
     """Tickets da conexao em tempo real (`realtime_tickets`) e destinatarios - SPEC-024."""

@@ -78,6 +78,29 @@ EXPECTED = {
         "post", "/chat/realtime/tickets", {"201", "401", "403", "409", "503"}
     ),
     "searchChatDirectory": ("get", "/chat/directory", {"200", "400", "401", "403", "503"}),
+    # SPEC-023: Solicitacoes (historia 1, T032). A autorizacao de continuacao entra com a
+    # historia 4 (T059).
+    "listConversationRequests": (
+        "get", "/chat/conversation-requests", {"200", "400", "401", "403", "503"}
+    ),
+    "getConversationRequestsSummary": (
+        "get", "/chat/conversation-requests/summary", {"200", "401", "403", "503"}
+    ),
+    "acceptConversationRequest": (
+        "post",
+        "/chat/conversation-requests/{conversationId}/accept",
+        {"204", "401", "403", "404", "409", "503"},
+    ),
+    "archiveConversationRequest": (
+        "post",
+        "/chat/conversation-requests/{conversationId}/archive",
+        {"204", "401", "403", "404", "409", "503"},
+    ),
+    "deleteConversationRequest": (
+        "delete",
+        "/chat/conversation-requests/{conversationId}",
+        {"204", "401", "403", "404", "409", "503"},
+    ),
     "syncChatMember": ("put", "/chat/members/{userId}", {"204", "400", "401", "403"}),
 }
 

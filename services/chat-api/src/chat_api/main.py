@@ -28,6 +28,7 @@ from chat_api.api.dependencies import (
 from chat_api.api.errors import register_error_handlers
 from chat_api.api.realtime_runtime import RealtimeRuntime, build_realtime_runtime
 from chat_api.api.routes import (
+    conversation_requests,
     conversations,
     directory,
     internal,
@@ -75,6 +76,7 @@ def create_app(realtime_factory: RealtimeFactory = default_realtime_runtime) -> 
     application.state.realtime = None
     register_error_handlers(application)
     application.include_router(conversations.router)
+    application.include_router(conversation_requests.router)
     application.include_router(participants.router)
     application.include_router(messages.router)
     application.include_router(realtime.router)

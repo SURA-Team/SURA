@@ -8,7 +8,9 @@
 - Sem conversa, colega inexistente, inativo ou ainda nao ativo: 409
   `CONVERSATION_USER_UNAVAILABLE`. Autenticado que nao esta ativo: 409
   `CONVERSATION_ACTION_NOT_ALLOWED`. Consigo mesmo: 400.
-- A conversa aparece para o colega so depois da primeira mensagem (SPEC-024).
+- A conversa aparece para o colega so depois da primeira mensagem (SPEC-024), e em
+  Solicitacoes: quem abre fica com `accepted`, e o colega, com `pending` (SPEC-023,
+  DEC-015 q3).
 """
 
 from __future__ import annotations
@@ -29,6 +31,10 @@ from chat_api.application.member_sync_service import utc_now
 from chat_api.application.ports.directory import UserDirectory
 from chat_api.application.ports.repositories import UnitOfWork
 from chat_api.domain.conversation import direct_key
+from chat_api.domain.conversation_request import (
+    COUNTERPART_INITIAL_STATUS,
+    OPENER_INITIAL_STATUS,
+)
 from chat_api.domain.participation import open_period
 from chat_api.domain.permissions import Principal
 
@@ -85,10 +91,14 @@ class DirectConversationService:
                 conversation, created = repos.conversations.create_direct(key, user_id, at)
                 if created:
                     repos.conversations.open_participation(
-                        conversation.id, open_period(user_id, at)
+                        conversation.id,
+                        open_period(user_id, at, request_status=OPENER_INITIAL_STATUS),
                     )
                     repos.conversations.open_participation(
-                        conversation.id, open_period(colleague_id, at)
+                        conversation.id,
+                        open_period(
+                            colleague_id, at, request_status=COUNTERPART_INITIAL_STATUS
+                        ),
                     )
             existing = conversation
 

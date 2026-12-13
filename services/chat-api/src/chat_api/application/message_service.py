@@ -18,7 +18,11 @@ Envio (pesquisa R3, R4 e R11):
   sem gravar;
 - a gravacao trava a conversa, confere de novo a participacao, grava, avanca o ultimo
   visto do autor ate o proprio `seq` e envia o aviso `pg_notify`, tudo na mesma
-  transacao: o aviso so sai depois do commit (pesquisa R2).
+  transacao: o aviso so sai depois do commit (pesquisa R2);
+- na conversa 1 pra 1, a mesma transacao aplica as transicoes de Solicitacoes (SPEC-023,
+  modelo de dados): responder aceita, e a mensagem do colega abre ou reabre a
+  solicitacao de quem recebe. As duas participacoes sao lidas com trava da linha, como nas
+  acoes de aceitar, arquivar e excluir, para nenhuma mudanca se perder.
 """
 
 from __future__ import annotations
@@ -44,6 +48,12 @@ from chat_api.domain.conversation import (
     SendRefusal,
     ViewerContext,
     send_refusal,
+)
+from chat_api.domain.conversation_request import (
+    RequestEffect,
+    RequestState,
+    RequestStatus,
+    on_message_sent,
 )
 from chat_api.domain.member import MemberStatus
 from chat_api.domain.message import Message, validate_body
@@ -73,6 +83,9 @@ class MessageView:
 class SendResult:
     view: MessageView
     created: bool
+    # Efeito do envio sobre quem recebe, para o push da SPEC-028 (SPEC-023, R11). Nao e
+    # gravado; `none` fora da conversa 1 pra 1 e na repeticao do mesmo envio.
+    request_effect: RequestEffect = RequestEffect.NONE
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,13 +156,57 @@ class MessageService:
             message, created = repos.messages.append(
                 conversation_id, user_id, client_message_id, body
             )
+            effect = RequestEffect.NONE
             if created:
                 repos.messages.advance_read(conversation_id, user_id, message.seq)
+                if facts.conversation.shape.type is ConversationType.DIRECT:
+                    effect = self._apply_request_transitions(
+                        repos, conversation_id, user_id, facts.counterpart_id, message.seq
+                    )
                 repos.notifier.notify_message(conversation_id, message.id, correlation_id)
         if not created:
             # Outro envio com o mesmo `clientMessageId` gravou primeiro.
             _ensure_same(message, conversation_id, body)
-        return SendResult(MessageView(message, author, True), created=created)
+        return SendResult(
+            MessageView(message, author, True), created=created, request_effect=effect
+        )
+
+    def _apply_request_transitions(
+        self,
+        repos: Repositories,
+        conversation_id: str,
+        sender_id: str,
+        recipient_id: str | None,
+        seq: int,
+    ) -> RequestEffect:
+        """Transicoes de `request_status` do envio, na transacao da mensagem (SPEC-023)."""
+
+        sender = repos.conversations.lock_current_participation(conversation_id, sender_id)
+        recipient = (
+            repos.conversations.lock_current_participation(conversation_id, recipient_id)
+            if recipient_id is not None
+            else None
+        )
+        if sender is None or sender.request_state is None:
+            return RequestEffect.NONE
+        recipient_state = recipient.request_state if recipient is not None else None
+
+        # Sem o colega vigente (nao acontece na 1 pra 1), so quem escreve muda.
+        transition = on_message_sent(
+            sender.request_state, recipient_state or RequestState(RequestStatus.ACCEPTED), seq
+        )
+        at = self._clock()
+        if transition.sender_changed:
+            repos.conversations.save_request_state(
+                conversation_id, sender_id, transition.sender, at
+            )
+        if recipient_state is None or recipient_id is None:
+            return RequestEffect.NONE
+        if transition.recipient_changed:
+            repos.conversations.save_request_state(
+                conversation_id, recipient_id, transition.recipient, at
+            )
+        return transition.effect
 
     def list_conversation_messages(
         self,

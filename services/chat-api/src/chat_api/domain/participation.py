@@ -108,14 +108,22 @@ def open_period(
     *,
     role: ParticipantRole = ParticipantRole.MEMBER,
     can_publish: bool = False,
+    request_status: RequestStatus | None = None,
 ) -> Participation:
     """Abre um periodo novo, sempre numa linha nova.
 
     O `last_read_seq` do periodo e o `last_seq` da conversa na entrada, gravado pelo
-    repositorio na mesma instrucao que abre o periodo (DEC-017 q3).
+    repositorio na mesma instrucao que abre o periodo (DEC-017 q3). `request_status` so
+    na conversa 1 pra 1 (SPEC-023).
     """
 
-    return Participation(user_id=user_id, role=role, can_publish=can_publish, joined_at=at)
+    return Participation(
+        user_id=user_id,
+        role=role,
+        can_publish=can_publish,
+        joined_at=at,
+        request_status=request_status,
+    )
 
 
 def successor_on_leave(
