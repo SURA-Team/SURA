@@ -189,7 +189,11 @@ def test_LoadOrgSettingsRecusaValoresInvalidosDoViaCep(env: dict[str, str]) -> N
 
 def test_LoadOrgSettingsLeOAmbienteDosLogs() -> None:
     assert load_org_settings({}).sura_env == "local"
-    assert load_org_settings({"SURA_ENV": " Development "}).sura_env == "development"
+    settings = load_org_settings(
+        {"SURA_ENV": " Development ", "SERVICE_CLIENT_SECRET": "segredo-de-teste"}
+    )
+
+    assert settings.sura_env == "development"
 
 
 def test_LoadOrgSettingsNormalizaAUrlDoPostgres() -> None:

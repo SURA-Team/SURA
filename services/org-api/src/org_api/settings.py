@@ -52,6 +52,10 @@ DEFAULT_DATABASE_URL = ""
 DEFAULT_SURA_ENV = "local"
 # Emissor esperado no token de servico das operacoes internas (ADR-031), como no files-api.
 DEFAULT_JWT_ISSUER = "sura-auth-api"
+# Ambientes em que as rotas internas dos outros servicos dispensam o token de servico
+# (ADR-031). Fora deles, o org-api nao sobe sem `SERVICE_CLIENT_SECRET`: sem o token, as
+# chamadas aos Servicos de Arquivos e de Usuarios seriam recusadas (TASK-USER-034).
+ENVS_WITHOUT_SERVICE_TOKEN = ("local", "test")
 
 
 @dataclass(frozen=True)
@@ -88,12 +92,20 @@ class OrgSettings:
     database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)
     sura_env: str = DEFAULT_SURA_ENV
     jwt_issuer: str = DEFAULT_JWT_ISSUER
+    # Segredo do org-api para pedir o token de servico a Auth API (ADR-031). Vazio, o
+    # org-api chama as rotas internas sem o token, o que so `local` e `test` aceitam.
+    service_client_secret: str = field(default="", repr=False)
 
 
 def load_org_settings(env: Mapping[str, str] | None = None) -> OrgSettings:
     """Carrega as configuracoes a partir das variaveis de ambiente."""
 
     source = os.environ if env is None else env
+    sura_env = _read_string(source, "SURA_ENV", DEFAULT_SURA_ENV).lower()
+    service_client_secret = _read_string(source, "SERVICE_CLIENT_SECRET", "")
+    if sura_env not in ENVS_WITHOUT_SERVICE_TOKEN and not service_client_secret:
+        raise ValueError("SERVICE_CLIENT_SECRET e obrigatorio fora de local e test (ADR-031).")
+
     repository_backend = _read_string(
         source,
         "ORG_REPOSITORY_BACKEND",
@@ -234,8 +246,9 @@ def load_org_settings(env: Mapping[str, str] | None = None) -> OrgSettings:
         ),
         repository_backend=repository_backend,
         database_url=database_url,
-        sura_env=_read_string(source, "SURA_ENV", DEFAULT_SURA_ENV).lower(),
+        sura_env=sura_env,
         jwt_issuer=_read_string(source, "JWT_ISSUER", DEFAULT_JWT_ISSUER),
+        service_client_secret=service_client_secret,
     )
 
 

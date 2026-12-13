@@ -9,6 +9,7 @@ from typing import Annotated
 import httpx
 from fastapi import Depends, Header, Request
 from sqlalchemy.orm import Session, sessionmaker
+from sura_common.service_auth import ServiceTokenProvider
 from sura_common.tracing import (
     CORRELATION_ID_HEADER,
     generate_correlation_id,
@@ -81,6 +82,11 @@ from org_api.infrastructure.clients import (
     ViaCepAddressProvider,
 )
 from org_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
+from org_api.infrastructure.clients.service_token import (
+    FILES_AUDIENCE,
+    build_service_token_provider,
+    service_token_for,
+)
 from org_api.infrastructure.database import (
     JOB_TITLE_CODE_SEQUENCE_NAME,
     PROPERTY_CODE_SEQUENCE_NAME,
@@ -339,6 +345,13 @@ def get_property_manager_client() -> UsersApiPropertyManagerClient:
 
 
 @lru_cache
+def get_service_token_provider() -> ServiceTokenProvider | None:
+    """Um provedor do token de servico para todo o org-api (ADR-031; TASK-USER-034)."""
+
+    return build_service_token_provider(get_org_settings())
+
+
+@lru_cache
 def get_files_api_circuit_breaker() -> CircuitBreaker:
     """Um circuit breaker para todo o Servico de Arquivos, dividido pelos dois clientes."""
 
@@ -361,6 +374,7 @@ def get_files_api_client() -> FilesApiReadUrlClient:
         ),
         circuit_breaker=get_files_api_circuit_breaker(),
         max_retries=settings.files_api_max_retries,
+        service_token=service_token_for(get_service_token_provider(), FILES_AUDIENCE),
         failure_log=DependencyFailureLog("files-api", env=settings.sura_env),
     )
 
@@ -376,6 +390,7 @@ def get_files_api_links_client() -> FilesApiPhotoFileLinksClient:
         ),
         circuit_breaker=get_files_api_circuit_breaker(),
         max_retries=settings.files_api_max_retries,
+        service_token=service_token_for(get_service_token_provider(), FILES_AUDIENCE),
         failure_log=DependencyFailureLog("files-api", env=settings.sura_env),
     )
 
