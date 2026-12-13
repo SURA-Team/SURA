@@ -18,7 +18,7 @@ Camadas: **U** unitário, **C** contrato, **I** integração com PostgreSQL, **A
 | 1.8 | Os eventos de auditoria de cada operação são os mesmos de antes | U |
 | 1.9 | `linksChanged` nos três vínculos, no histórico de cada registro afetado; lista igual não gera item | U, I |
 | 1.9 | Efeitos da SPEC-010: setor inativado e cargo superior inativado ou excluído | U, I |
-| Borda | Serviço de Usuários fora ou lento: a alteração conclui, com o nome nulo e no máximo 1 segundo a mais | U, C |
+| Borda | Serviço de Usuários fora ou lento: a alteração conclui com o nome nulo, depois de uma tentativa com limite de 1 segundo; o circuito do histórico aberto não afeta a troca de responsáveis | U, C |
 | Borda | Só os campos da lista fechada entram em `changes` | U |
 
 ## História 2 — Consultar, filtrar e exportar

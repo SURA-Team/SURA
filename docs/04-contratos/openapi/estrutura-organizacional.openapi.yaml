@@ -4367,7 +4367,9 @@ components:
             2026-11-06, TASK-DOC-064). O histórico completo vem de `listPropertyHistory`.
 
             Sem `structures.history.read`, o campo **não existe no objeto**. Só
-            `getProperty` o traz: a listagem e as respostas das alterações o omitem.
+            `getProperty` o traz: a listagem e as respostas das alterações o omitem. Também
+            é omitido quando a permissão tem só o escopo `property` e o vínculo oficial de
+            quem consulta não pode ser obtido; o restante da propriedade é devolvido.
           items:
             $ref: '#/components/schemas/HistoryEntry'
 

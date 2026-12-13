@@ -35,7 +35,7 @@ Não há serviço, fila nem dependência nova. Há uma migração. O `users-api`
 
 **Partes afetadas**: `services/org-api`, `apps/mobile` e o Contrato OpenAPI de Estrutura Organizacional.
 
-**Metas de desempenho**: primeira página em até 2 segundos num registro com 1.000 itens (SC-005). Cada alteração faz no máximo uma consulta de nomes a mais, com limite de 1 segundo. `getProperty` ganha uma leitura por índice, só para quem tem a permissão.
+**Metas de desempenho**: primeira página em até 2 segundos num registro com 1.000 itens (SC-005). Cada alteração faz no máximo uma consulta de nomes a mais, com limite de 1 segundo por lote de 100 nomes. `getProperty` ganha uma leitura por índice, só para quem tem a permissão.
 
 **Restrições**: histórico imutável (FR-003); leitura sem o Serviço de Usuários (FR-014); autorização com escopo (SPEC-020 e DEC-016); dado pessoal guardado por tempo indeterminado, com a validação jurídica do ADR-029 em aberto.
 
