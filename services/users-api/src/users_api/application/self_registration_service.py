@@ -26,6 +26,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from users_api.application.errors import CpfAlreadyInUseError, CpfAttemptsExceededError
 from users_api.application.ports.audit_trail import AuditTrail
 from users_api.application.ports.chat_member_sync import ChatMemberState, ChatMemberSync
 from users_api.application.ports.invitation import (
@@ -42,7 +43,7 @@ from users_api.application.ports.self_registration import (
 )
 from users_api.application.ports.user_directory import UserDirectory
 from users_api.application.user_queries import UserView
-from users_api.domain.audit import AuditAction, AuditEvent
+from users_api.domain.audit import AuditAction, AuditCategory, AuditEvent
 from users_api.domain.permissions import Principal
 from users_api.domain.registration import (
     PersonalData,
@@ -107,6 +108,9 @@ class SelfRegistrationService:
         A foto, quando informada, e vinculada ao perfil no Servico de Arquivos antes da
         confirmacao: se o vinculo falhar, nada e gravado. Depois do commit, o Chat recebe
         o estado atual do usuario, lido depois do momento informado em `effectiveAt`.
+
+        Cada recusa por CPF em uso e cada recusa pelo limite de tentativas sao auditadas,
+        sem o CPF (ADR-057, item 4).
         """
 
         user_id = _user_id(principal)
@@ -116,7 +120,26 @@ class SelfRegistrationService:
             if registration.photo_file_id is not None:
                 photo_links.link(registration.photo_file_id, user_id)
 
-        self._repository.complete(user_id, registration, self._clock(), link_photo)
+        try:
+            self._repository.complete(user_id, registration, self._clock(), link_photo)
+        except CpfAlreadyInUseError as exc:
+            self._record_refusal(
+                AuditAction.USER_REGISTRATION_CPF_REFUSED,
+                user_id,
+                correlation_id,
+                {}
+                if exc.refusals_in_window is None
+                else {"refusalsInWindow": exc.refusals_in_window},
+            )
+            raise
+        except CpfAttemptsExceededError as exc:
+            self._record_refusal(
+                AuditAction.USER_REGISTRATION_ATTEMPTS_EXCEEDED,
+                user_id,
+                correlation_id,
+                {"retryAfterSeconds": exc.retry_after_seconds},
+            )
+            raise
         self._audit_trail.record(
             AuditEvent(
                 event_id=str(uuid.uuid4()),
@@ -179,6 +202,29 @@ class SelfRegistrationService:
         )
 
         return self._view(user_id, access_token, correlation_id, photo_statuses)
+
+    def _record_refusal(
+        self,
+        action: AuditAction,
+        user_id: str,
+        correlation_id: str | None,
+        metadata: dict[str, object],
+    ) -> None:
+        """Recusa do autocadastro ligada ao limite de CPF em uso (ADR-057), sem o CPF."""
+
+        self._audit_trail.record(
+            AuditEvent(
+                event_id=str(uuid.uuid4()),
+                action=action,
+                resource_type="user",
+                resource_id=user_id,
+                user_id=user_id,
+                correlation_id=correlation_id,
+                success=False,
+                category=AuditCategory.SECURITY,
+                metadata=metadata,
+            )
+        )
 
     def _start_registration(self, user_id: str, correlation_id: str | None) -> None:
         if self._repository.start_registration(user_id):

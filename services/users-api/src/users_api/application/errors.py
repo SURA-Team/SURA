@@ -150,7 +150,31 @@ class TransferSameDestinationError(Exception):
 
 
 class CpfAlreadyInUseError(Exception):
-    """O CPF do autocadastro ja esta em outro usuario (`USER_CPF_ALREADY_IN_USE`)."""
+    """O CPF do autocadastro ja esta em outro usuario (`USER_CPF_ALREADY_IN_USE`).
+
+    `refusals_in_window` e o numero de recusas contadas na janela do limite, ja com esta
+    (ADR-057), para a auditoria; None quando a recusa nao foi contada.
+    """
+
+    def __init__(self, refusals_in_window: int | None = None) -> None:
+        super().__init__()
+        self.refusals_in_window = refusals_in_window
+
+
+class CpfAttemptsExceededError(Exception):
+    """5 recusas por CPF em uso em 24 horas (`USER_CPF_ATTEMPTS_EXCEEDED`, ADR-057).
+
+    `retry_after_seconds` vai no cabecalho `Retry-After`.
+    """
+
+    def __init__(self, retry_after_seconds: int) -> None:
+        super().__init__(retry_after_seconds)
+        self.retry_after_seconds = retry_after_seconds
+
+
+class CpfRefusalsUnavailableError(Exception):
+    """A recusa por CPF em uso nao pode ser contada; a operacao e recusada com
+    `SERVICE_UNAVAILABLE` (*fail closed*, ADR-057, item 3)."""
 
 
 class ProfilePhotoUnavailableError(Exception):

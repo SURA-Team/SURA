@@ -3,19 +3,22 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlalchemy import select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from users_api.application.errors import (
     CpfAlreadyInUseError,
+    CpfAttemptsExceededError,
+    CpfRefusalsUnavailableError,
     UserInvalidStateError,
     UserNotFoundError,
 )
 from users_api.application.ports.permission_resolver import AccessTokenRejectedError
 from users_api.application.ports.self_registration import ProfilePrevious
+from users_api.domain.cpf_refusal_window import CpfRefusalWindow
 from users_api.domain.registration import (
     PersonalAddress,
     PersonalData,
@@ -105,6 +108,9 @@ class PostgresSelfProfileRepository:
         now: datetime,
         before_commit: Callable[[], None],
     ) -> None:
+        # A recusa por CPF em uso desfaz esta transacao e so depois e contada, numa
+        # transacao propria que confirma (ADR-057): a linha do usuario fica travada pelo
+        # `FOR UPDATE` ate o fim desta.
         try:
             with self._session_factory.begin() as session:
                 model = session.get(UserModel, user_id, with_for_update=True)
@@ -113,13 +119,18 @@ class PostgresSelfProfileRepository:
                 if model.status != UserStatus.REGISTRATION_PENDING.value:
                     raise UserInvalidStateError
 
+                # O limite vem antes de consultar o CPF (ADR-057, item 2).
+                window = _refusal_window(model)
+                if window.is_blocked(now):
+                    raise CpfAttemptsExceededError(window.retry_after_seconds(now))
+
                 cpf_owner = session.scalar(
                     select(UserModel.id).where(
                         UserModel.cpf == registration.cpf, UserModel.id != user_id
                     )
                 )
                 if cpf_owner is not None:
-                    raise CpfAlreadyInUseError
+                    raise _CpfRefused
 
                 address = registration.address
                 model.first_name = registration.first_name
@@ -138,9 +149,41 @@ class PostgresSelfProfileRepository:
                 model.status = UserStatus.ACTIVE.value
                 session.flush()
                 before_commit()
-        except IntegrityError as exc:
-            # Outro autocadastro gravou o mesmo CPF entre a conferencia e a confirmacao.
-            raise CpfAlreadyInUseError from exc
+        except (_CpfRefused, IntegrityError) as exc:
+            # `IntegrityError`: outro autocadastro gravou o mesmo CPF entre a conferencia
+            # e a confirmacao. Tambem conta como recusa.
+            refusals = self._register_cpf_refusal(user_id, now)
+            raise CpfAlreadyInUseError(refusals) from exc
+
+    def _register_cpf_refusal(self, user_id: str, now: datetime) -> int:
+        """Conta a recusa e devolve as recusas na janela; sem gravar, nao ha resposta 409
+        (*fail closed*, ADR-057, item 3)."""
+
+        try:
+            with self._session_factory.begin() as session:
+                model = session.get(UserModel, user_id, with_for_update=True)
+                if model is None:
+                    raise CpfRefusalsUnavailableError
+                window = _refusal_window(model).register_refusal(now)
+                model.cpf_refusals_count = window.count
+                model.cpf_refusals_window_started_at = window.started_at
+        except SQLAlchemyError as exc:
+            raise CpfRefusalsUnavailableError from exc
+
+        return window.count
+
+
+class _CpfRefused(Exception):
+    """CPF em uso encontrado na conferencia: desfaz a transacao antes de contar a recusa."""
+
+
+def _refusal_window(model: UserModel) -> CpfRefusalWindow:
+    started_at = model.cpf_refusals_window_started_at
+    # O SQLite dos testes devolve o horario sem fuso; o gravado e sempre UTC.
+    if started_at is not None and started_at.tzinfo is None:
+        started_at = started_at.replace(tzinfo=UTC)
+
+    return CpfRefusalWindow(count=model.cpf_refusals_count or 0, started_at=started_at)
 
 
 def _address(model: UserModel) -> PersonalAddress | None:

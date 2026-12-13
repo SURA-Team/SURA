@@ -1,7 +1,8 @@
 """`getMyProfile` e `completeMyRegistration` (`/api/v1/users/me`, TASK-USER-021).
 
 Fica num modulo proprio, como a transferencia, com os schemas, as dependencias e o
-tratamento do `USER_CPF_ALREADY_IN_USE`. O router entra no app antes do de `/{id}`, para
+tratamento do `USER_CPF_ALREADY_IN_USE` e do `USER_CPF_ATTEMPTS_EXCEEDED` (ADR-057). O
+router entra no app antes do de `/{id}`, para
 `me` nao ser lido como identificador em `getUser`.
 """
 
@@ -47,6 +48,8 @@ from users_api.api.routes import _present_user, _validate_query
 from users_api.api.schemas import NoQuery
 from users_api.application.errors import (
     CpfAlreadyInUseError,
+    CpfAttemptsExceededError,
+    CpfRefusalsUnavailableError,
     InvalidFieldError,
     ProfilePhotoUnavailableError,
 )
@@ -83,6 +86,11 @@ from users_api.infrastructure.postgres_self_profile_repository import (
 
 USER_CPF_ALREADY_IN_USE_CODE = "USER_CPF_ALREADY_IN_USE"
 USER_CPF_ALREADY_IN_USE_MESSAGE = "Este CPF já está cadastrado."
+# Limite de recusas por CPF em uso (ADR-057), resposta `CpfAttemptsExceeded`.
+USER_CPF_ATTEMPTS_EXCEEDED_CODE = "USER_CPF_ATTEMPTS_EXCEEDED"
+USER_CPF_ATTEMPTS_EXCEEDED_MESSAGE = (
+    "Muitas tentativas com CPF já cadastrado. Tente de novo mais tarde."
+)
 
 self_registration_router = APIRouter(prefix="/api/v1/users", tags=["Perfil próprio"])
 
@@ -437,9 +445,21 @@ def register_self_registration_error_handlers(app: FastAPI) -> None:
             USER_CPF_ALREADY_IN_USE_MESSAGE,
         )
 
-    async def on_photo_unavailable(
-        request: Request, exc: ProfilePhotoUnavailableError
+    async def on_cpf_attempts_exceeded(
+        request: Request, exc: CpfAttemptsExceededError
     ) -> JSONResponse:
+        del request
+        response = error_response(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            USER_CPF_ATTEMPTS_EXCEEDED_CODE,
+            USER_CPF_ATTEMPTS_EXCEEDED_MESSAGE,
+        )
+        response.headers["Retry-After"] = str(exc.retry_after_seconds)
+        return response
+
+    # A foto sem resposta de Arquivos e a recusa por CPF que nao pode ser contada
+    # (*fail closed*, ADR-057) respondem 503.
+    async def on_unavailable(request: Request, exc: Exception) -> JSONResponse:
         del request, exc
         return error_response(
             status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -448,4 +468,6 @@ def register_self_registration_error_handlers(app: FastAPI) -> None:
         )
 
     app.add_exception_handler(CpfAlreadyInUseError, on_cpf_in_use)
-    app.add_exception_handler(ProfilePhotoUnavailableError, on_photo_unavailable)
+    app.add_exception_handler(CpfAttemptsExceededError, on_cpf_attempts_exceeded)
+    app.add_exception_handler(ProfilePhotoUnavailableError, on_unavailable)
+    app.add_exception_handler(CpfRefusalsUnavailableError, on_unavailable)
