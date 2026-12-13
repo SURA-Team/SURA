@@ -327,4 +327,42 @@ describe("US2 — dados inválidos e CPF já usado", () => {
     expect(texts()).toContain("Informe seu sobrenome.");
     expect(texts()).not.toContain("A conta não foi criada");
   });
+
+  it("cenário 6: o limite de recusas por CPF volta a Dados com o aviso do USR 17.22 (T020)", async () => {
+    usersService.completeMyRegistration.mockRejectedValue({
+      status: 429,
+      code: "USER_CPF_ATTEMPTS_EXCEEDED",
+      retryAfterSeconds: 3600,
+    });
+    await goToReview();
+    await press("Criar conta");
+
+    expect(texts()).toEqual(expect.arrayContaining([
+      "Seus dados pessoais",
+      "Muitas tentativas com CPF já cadastrado",
+      "Tente de novo amanhã ou fale com o RH.",
+    ]));
+    expect(texts()).not.toContain("A conta não foi criada");
+    // Os botões seguem disponíveis; o aviso fica só na etapa Dados.
+    expect(button("Continuar: Endereço").props.accessibilityState?.disabled).toBeFalsy();
+    await press("Continuar: Endereço");
+    expect(texts()).not.toContain("Muitas tentativas com CPF já cadastrado");
+
+    // Um novo envio repete a recusa enquanto o servidor a mantiver.
+    await press("Continuar: Perfil");
+    await press("Pular por agora");
+    await press("Criar conta");
+    expect(texts()).toContain("Muitas tentativas com CPF já cadastrado");
+    expect(usersService.completeMyRegistration).toHaveBeenCalledTimes(2);
+  });
+
+  it("cenário 6: outro 429, sem o código do limite, é a falha genérica do USR 17.19 (T020)", async () => {
+    usersService.completeMyRegistration.mockRejectedValueOnce({ status: 429, code: "RATE_LIMIT_EXCEEDED" });
+    await goToReview();
+    await press("Criar conta");
+
+    expect(texts()).toContain("Confira seus dados");
+    expect(texts()).not.toContain("Muitas tentativas com CPF já cadastrado");
+    expect(hasButton("Tentar novamente")).toBe(true);
+  });
 });

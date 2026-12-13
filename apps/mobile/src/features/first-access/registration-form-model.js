@@ -268,6 +268,7 @@ export const REGISTRATION_FEEDBACK = Object.freeze({
   FIELD: "field",
   UNAVAILABLE: "unavailable",
   ALREADY_ACTIVE: "already-active",
+  CPF_ATTEMPTS: "cpf-attempts",
 });
 
 /**
@@ -278,11 +279,17 @@ export const REGISTRATION_FEEDBACK = Object.freeze({
  *   (`step`) e, com campos em mais de uma etapa, mostra o aviso do USR 17.06
  *   (`showNotice`);
  * - `unavailable`: alerta do USR 17.19 na Revisão, com "Tentar novamente";
- * - `already-active`: `USER_INVALID_STATE`, o app segue para as funções.
+ * - `already-active`: `USER_INVALID_STATE`, o app segue para as funções;
+ * - `cpf-attempts`: `USER_CPF_ATTEMPTS_EXCEEDED`, aviso do USR 17.22 na etapa
+ *   Dados (FR-015, ADR-057). Outro 429, como o do gateway, é `unavailable`.
  *
  * O CPF em uso não traz mais o link "Já tenho conta — Entrar" (DEC-074 q1).
  */
 export function getRegistrationErrorFeedback(error) {
+  if (error?.code === "USER_CPF_ATTEMPTS_EXCEEDED") {
+    return { type: REGISTRATION_FEEDBACK.CPF_ATTEMPTS, step: STEP.DATA };
+  }
+
   if (error?.code === "USER_CPF_ALREADY_IN_USE") {
     return {
       type: REGISTRATION_FEEDBACK.FIELD,

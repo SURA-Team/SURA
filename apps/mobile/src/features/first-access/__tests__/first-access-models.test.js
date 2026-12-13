@@ -208,6 +208,15 @@ describe("getRegistrationErrorFeedback", () => {
     );
   });
 
+  it("o limite de recusas por CPF leva a Dados; outro 429 é indisponibilidade (T033, ADR-057)", () => {
+    expect(
+      getRegistrationErrorFeedback({ status: 429, code: "USER_CPF_ATTEMPTS_EXCEEDED", retryAfterSeconds: 60 }),
+    ).toEqual({ type: REGISTRATION_FEEDBACK.CPF_ATTEMPTS, step: STEP.DATA });
+    expect(getRegistrationErrorFeedback({ status: 429, code: "RATE_LIMIT_EXCEEDED" }).type).toBe(
+      REGISTRATION_FEEDBACK.UNAVAILABLE,
+    );
+  });
+
   it("descreve o arquivo da foto", () => {
     expect(describePhotoFile({ fileName: "marina.jpg", fileSize: 1.8 * 1024 * 1024 })).toBe(
       "marina.jpg · 1,8 MB",

@@ -61,6 +61,10 @@ export default function RegistrationScreen() {
   // Aviso "A conta não foi criada" (USR 17.06): recusa do servidor com campos
   // em mais de uma etapa.
   const [showRejectedNotice, setShowRejectedNotice] = useState(false);
+  // Aviso do limite de recusas por CPF em uso (USR 17.22, FR-015). Os botões
+  // seguem disponíveis: um novo envio repete a recusa enquanto o servidor a
+  // mantiver.
+  const [cpfAttemptsExceeded, setCpfAttemptsExceeded] = useState(false);
   const [lookupState, setLookupState] = useState(LOOKUP_STATE.IDLE);
   // Campos que a consulta do CEP preencheu: só eles ficam travados.
   const [lockedAddressFields, setLockedAddressFields] = useState([]);
@@ -272,6 +276,7 @@ export default function RegistrationScreen() {
 
     setIsSubmitting(true);
     setSubmitFailed(false);
+    setCpfAttemptsExceeded(false);
     try {
       // A foto recusada não é gravada; o cadastro segue sem ela (FEAT-USER-013).
       const fileId = photoState === PHOTO_STATE.VERIFYING ? photoFileId : null;
@@ -289,6 +294,10 @@ export default function RegistrationScreen() {
         }
         setErrors(feedback.errors);
         setShowRejectedNotice(feedback.showNotice);
+        setStep(feedback.step);
+      } else if (feedback.type === REGISTRATION_FEEDBACK.CPF_ATTEMPTS) {
+        setShowRejectedNotice(false);
+        setCpfAttemptsExceeded(true);
         setStep(feedback.step);
       } else if (feedback.type === REGISTRATION_FEEDBACK.ALREADY_ACTIVE) {
         setIsDone(true);
@@ -402,6 +411,14 @@ export default function RegistrationScreen() {
           <InlineAlert
             description={MESSAGES.REJECTED_DESCRIPTION}
             title={MESSAGES.REJECTED_TITLE}
+            tone={ALERT_TONES.DANGER}
+          />
+        ) : null}
+
+        {step === STEP.DATA && cpfAttemptsExceeded ? (
+          <InlineAlert
+            description={MESSAGES.CPF_ATTEMPTS_DESCRIPTION}
+            title={MESSAGES.CPF_ATTEMPTS_TITLE}
             tone={ALERT_TONES.DANGER}
           />
         ) : null}
