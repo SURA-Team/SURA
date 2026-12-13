@@ -83,8 +83,8 @@ info:
     entre usuário e perfil. Os perfis do cargo são um modelo: o convidado recebe uma
     cópia deles, a transferência os sugere, e mudá-los não altera quem já ocupa o cargo.
     O perfil `admin` existe desde a instalação, recebe todas as permissões registradas,
-    sem escopo, e só chega ao usuário por `replaceUserRoles`, nunca por convite nem
-    por transferência (ADR-013 e ADR-030). O SURA mantém ao menos dois usuários ativos
+    sem escopo, e só chega ao usuário por `replaceUserRoles`, nunca por convite, por
+    transferência nem por reativação (ADR-013, ADR-030 e ADR-056). O SURA mantém ao menos dois usuários ativos
     com o `admin`; enquanto houver só um, o cliente avisa os administradores a cada
     acesso, a partir de `listUsers` com `role=admin` e `status=active` (ADR-030). Cada
     serviço registra o catálogo das próprias permissões em `registerPermissionCatalog`,
@@ -120,7 +120,7 @@ servers:
 
 tags:
   - name: Usuários
-    description: Consulta, transferência e inativação de usuários.
+    description: Consulta, transferência, inativação e reativação de usuários.
   - name: Convites
     description: Convite de funcionário, reenvio e cancelamento (FEAT-USER-012).
   - name: Perfil próprio
@@ -389,11 +389,8 @@ paths:
       x-sura-permissao: users.invitations.create
       x-sura-regras: [RN-AUTH-01, RN-AUTH-02, RN-ORG-113]
       x-sura-pendencia: >-
-        Definir o nome da permissão de reativação de usuário inativo, pendente na
-        FEAT-USER-015 (a reativação entra no MVP pela decisão DOC-072, ADR-034). Definir
-        o valor definitivo do
-        link de download do aplicativo, mantido na configuração da Auth API
-        (TASK-INFRA-012).
+        Definir o valor definitivo do link de download do aplicativo, mantido na
+        configuração da Auth API (TASK-INFRA-012).
       description: |
         Convida um funcionário, conforme a FEAT-USER-012 e o ADR-026 (status: Aceito).
         Substitui o `createUser`, do cadastro completo pelo RH, removido em 2026-10-07.
@@ -442,7 +439,7 @@ paths:
         |---|---|
         | Usuário ativo, em cadastro pendente ou bloqueado | `USER_EMAIL_ALREADY_IN_USE` |
         | Convite pendente (`invited` ou `invitation_expired`) | `USER_INVITATION_ALREADY_PENDING` |
-        | Usuário inativo, que é reativado pelo fluxo próprio, e não por convite | `USER_EMAIL_BELONGS_TO_INACTIVE_USER` |
+        | Usuário inativo, que é reativado por `reactivateUser`, e não por convite | `USER_EMAIL_BELONGS_TO_INACTIVE_USER` |
 
         **Efeito.** O usuário é registrado na situação `invited`. O Serviço de Usuários
         solicita à Auth API a emissão da senha temporária, e a Auth API a gera e envia um
@@ -2212,10 +2209,6 @@ paths:
       x-sura-pendencia: >-
         A lista restritiva — quais motivos levam a ela, como a pessoa é identificada e o
         efeito da lista — não foi definida e fica fora deste contrato (FEAT-USER-006).
-        A reativação do usuário entra no MVP pela decisão DOC-072 (ADR-034 e
-        FEAT-USER-015), mas a operação depende da decisão sobre a situação em que o
-        usuário volta, o acesso, quem reativa, o novo vínculo e perfis e a lista
-        restritiva.
       description: |
         Encerra o vínculo do usuário e o torna inativo, conforme o ADR-016 e a
         FEAT-USER-006.
@@ -2366,6 +2359,184 @@ paths:
                     properties:
                       - propertyId: property-1
                         propertyName: Sede Curitiba
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/{id}/reactivate:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [Usuários]
+      summary: Reativar usuário
+      operationId: reactivateUser
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.users.reactivate
+      x-sura-regras: [RN-USER-86, RN-USER-87, RN-ORG-112, RN-USER-88, RN-USER-89, RN-USER-90, RN-USER-91, RN-USER-92, RN-USER-93, RN-USER-94, RN-USER-95, RN-ORG-148, RN-ORG-150]
+      description: |
+        Devolve o acesso a um usuário inativo, com um novo vínculo oficial, conforme a
+        FEAT-USER-015 e o ADR-056 — Reativação de usuário (PR #205), que completa o
+        ADR-034. Só aceita usuário `inactive`.
+
+        **Permissão.** Exige `users.users.reactivate`, que não aceita escopo: quem a tem
+        reativa qualquer usuário inativo, com o novo vínculo em qualquer propriedade,
+        setor e cargo, sem a trava de cargo inferior, porque o inativo não tem vínculo nem
+        cargo atual (ADR-056, item 6). O `admin` a recebe implicitamente. A lista
+        restritiva da FEAT-USER-006 ainda não existe e não impede a reativação.
+
+        **Novo vínculo.** Propriedade, setor e cargo são obrigatórios e validados em
+        Estrutura Organizacional, como no convite e na transferência (`RN-USER-88` a
+        `RN-USER-95`): propriedade ativa, setor ativo na propriedade e cargo ativo que
+        pertence ao setor. Vínculo incompleto, desconhecido ou incompatível retorna
+        `VALIDATION_ERROR`, e o usuário continua inativo. O vínculo é sempre novo, mesmo
+        igual ao anterior (`RN-USER-87`): o vínculo e as responsabilidades encerrados na
+        inativação não são restaurados (`RN-USER-86` e `RN-ORG-112`). A validação usa o
+        token de quem reativa, como no convite: sem a leitura de propriedades e setores de
+        Estrutura Organizacional, a resposta é `FORBIDDEN`, com a permissão que faltou em
+        `details.requiredPermission` (ADR-019).
+
+        **Perfis.** O reativado recebe uma cópia dos perfis do novo cargo, como no
+        convite, e os perfis de antes da inativação saem. O `admin` não volta pela
+        reativação, só por `replaceUserRoles` (ADR-030; ADR-056, item 7). Cargo sem perfil
+        retorna `JOB_TITLE_WITHOUT_ROLES`, porque o reativado não conseguiria autenticar
+        (`RN-AUTH-12`).
+
+        **Ordem (ADR-056, item 2).** O Serviço de Usuários grava a reativação como
+        pendente, com o usuário ainda `inactive`, e solicita à Auth API a emissão da senha
+        temporária com a finalidade `reactivation` (`issueTemporaryPassword`, contrato de
+        Autenticação e Acessos). A Auth API invalida a senha definitiva anterior, revoga
+        as sessões, gera a senha temporária e envia o e-mail da reativação. Só depois da
+        confirmação o usuário passa a `active`, com o novo vínculo e os novos perfis. Se
+        a Auth API ou Estrutura Organizacional falharem, a resposta é
+        `SERVICE_UNAVAILABLE`, o usuário continua inativo, e a repetição é segura.
+
+        **Acesso.** O reativado entra só com a senha temporária, válida por 24 horas, e
+        troca a senha no primeiro acesso (`passwordChangeRequired`); a senha de antes da
+        inativação não vale mais. Se a senha temporária vencer, ele recupera o acesso pela
+        redefinição de senha (ADR-014), sem nova reativação (ADR-056, itens 3 a 5).
+
+        **Repetição (`Idempotency-Key`).** O cliente gera a chave a cada pedido de
+        reativação e a repete só para tentar de novo o mesmo pedido, sem alterar o
+        vínculo. A mesma chave para o mesmo usuário:
+
+        | Situação da reativação com a chave | Resposta |
+        |---|---|
+        | Concluída, com o mesmo vínculo | A mesma resposta 200, sem novo efeito, histórico ou evento |
+        | Pendente, com o mesmo vínculo | Retoma a reativação, sem segunda senha temporária |
+        | Feita com outro vínculo | `IDEMPOTENCY_KEY_REUSED`, sem alterar nada |
+
+        Um pedido com outra chave, enquanto outra reativação do mesmo usuário está
+        pendente, substitui a pendente: a Auth API invalida a senha temporária da anterior
+        e envia um novo e-mail, e o usuário continua inativo até a confirmação. Se a
+        pendente for substituída enquanto aguardava a Auth API, ela não é concluída e
+        responde `SERVICE_UNAVAILABLE`; a repetição mostra a situação atual.
+
+        **Registro.** A reativação fica no histórico funcional do usuário, com a situação
+        anterior e a nova (ADR-029; `RN-ORG-148` e `RN-ORG-150`), e gera evento de
+        auditoria com o valor anterior e o novo, sem CPF, endereço, e-mail ou senha
+        (ADR-008). Depois da confirmação, o Serviço de Chat recebe a situação e a
+        propriedade do usuário (`syncChatMember`), como na transferência.
+
+        **Dados pessoais.** A resposta não traz e-mail, CPF, telefone nem endereço: o
+        cliente consulta o usuário em `getUser`, com a regra de dados pessoais dele
+        (ADR-055).
+
+        O convite para o e-mail de um usuário inativo continua recusado com
+        `USER_EMAIL_BELONGS_TO_INACTIVE_USER`: esta operação é o único caminho de volta
+        (`RN-AUTH-02`). A rota não fica sob `/properties`: a mutação pertence ao dono do
+        dado (ADR-016).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReactivationInput'
+            example:
+              officialLink:
+                propertyId: property-2
+                sectorId: sector-housekeeping
+                jobTitleId: job-title-housekeeper
+      responses:
+        '200':
+          description: |
+            Usuário reativado: situação `active`, só o novo vínculo oficial e a senha
+            temporária enviada por e-mail.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReactivationEnvelope'
+              example:
+                success: true
+                data:
+                  id: user-7
+                  name: Fábio Souza
+                  status: active
+                  officialLink:
+                    property:
+                      id: property-2
+                      name: Hotel Batel
+                    sector:
+                      id: sector-housekeeping
+                      name: Governança
+                    jobTitle:
+                      id: job-title-housekeeper
+                      name: Camareira
+                  reactivatedAt: '2026-12-13T14:00:00Z'
+        '400':
+          description: |
+            `VALIDATION_ERROR` — `Idempotency-Key` ausente, vazia ou com mais de 255
+            caracteres, corpo sem `officialLink`, campo desconhecido, propriedade, setor ou
+            cargo inexistente ou vínculo incompatível (`RN-USER-88` a `RN-USER-95`).
+            `details.field` identifica o campo recusado: `Idempotency-Key`, `officialLink`,
+            `propertyId`, `sectorId` ou `jobTitleId`, como no convite.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: VALIDATION_ERROR
+                  message: Um ou mais campos são inválidos.
+                  details:
+                    field: sectorId
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          description: |
+            | Código | Condição |
+            |---|---|
+            | `USER_INVALID_STATE` | O usuário não está inativo; nada é alterado |
+            | `JOB_TITLE_WITHOUT_ROLES` | O cargo do novo vínculo não tem perfil vinculado (ADR-030) |
+            | `IDEMPOTENCY_KEY_REUSED` | A `Idempotency-Key` já foi usada para reativar este usuário com outro vínculo |
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                naoInativo:
+                  value:
+                    success: false
+                    error:
+                      code: USER_INVALID_STATE
+                      message: Esta ação não está disponível para a situação atual do usuário.
+                cargoSemPerfil:
+                  value:
+                    success: false
+                    error:
+                      code: JOB_TITLE_WITHOUT_ROLES
+                      message: O cargo não tem perfil de acesso vinculado.
+                chaveReutilizada:
+                  value:
+                    success: false
+                    error:
+                      code: IDEMPOTENCY_KEY_REUSED
+                      message: Esta solicitação já foi feita com outros dados.
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -3153,6 +3324,19 @@ components:
         type: string
       example: user-1
 
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        Chave do pedido, gerada pelo cliente a cada pedido novo e repetida só para tentar
+        de novo o mesmo pedido, sem mudar o corpo (ADR-056). Vale por usuário.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+      example: 6f1c2b8e-0d4a-4c1e-9a77-2f5e8d3b1a90
+
     RoleCodePath:
       name: code
       in: path
@@ -3914,6 +4098,54 @@ components:
         primaryManagers:
           $ref: '#/components/schemas/PrimaryManagerReplacements'
 
+    ReactivationInput:
+      type: object
+      description: |
+        Novo vínculo oficial do usuário reativado (ADR-056, item 1), no mesmo formato do
+        convite. Campos desconhecidos são rejeitados com `VALIDATION_ERROR` (ADR-011).
+      required: [officialLink]
+      additionalProperties: false
+      properties:
+        officialLink:
+          $ref: '#/components/schemas/OfficialLink'
+
+    ReactivatedUser:
+      type: object
+      description: |
+        O usuário reativado, sem dados pessoais (e-mail, CPF, telefone e endereço): o
+        cliente os consulta em `getUser`, com a regra do ADR-055.
+      required: [id, status, officialLink, reactivatedAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: user-7
+        name:
+          type: string
+          description: Nome completo; omitido quando o autocadastro não foi concluído.
+          example: Fábio Souza
+        status:
+          type: string
+          enum: [active]
+          description: Sempre `active` depois da reativação.
+        officialLink:
+          $ref: '#/components/schemas/OfficialLinkDetail'
+        reactivatedAt:
+          type: string
+          format: date-time
+          description: Momento em que a reativação foi concluída.
+
+    ReactivationEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/ReactivatedUser'
+
     OfficialLinkDetail:
       type: object
       description: |
@@ -4495,9 +4727,9 @@ components:
         - `USER_EMAIL_ALREADY_IN_USE` — usuário ativo, em cadastro pendente ou bloqueado;
         - `USER_INVITATION_ALREADY_PENDING` — convite pendente para o e-mail; o cliente
           orienta a reenviar o convite;
-        - `USER_EMAIL_BELONGS_TO_INACTIVE_USER` — usuário inativo; quem tem a permissão de
-          reativação verifica o motivo da inativação e reativa o usuário pelo fluxo
-          próprio.
+        - `USER_EMAIL_BELONGS_TO_INACTIVE_USER` — usuário inativo; quem tem
+          `users.users.reactivate` verifica o motivo da inativação e reativa o usuário
+          por `reactivateUser`.
 
         Ou o cargo do convite não tem perfil vinculado (ADR-030):
 

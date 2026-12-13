@@ -145,10 +145,19 @@ paths:
         `changePassword` (`RN-AUTH-38`). A senha temporária vale por 24 horas e pode ser
         usada em mais de um login até a troca (`RN-AUTH-39`).
 
+        **Reativação (ADR-056 — Reativação de usuário, PR #205, itens 4 e 5).** A troca
+        obrigatória não depende da situação `invited`: o login com uma senha temporária
+        vigente abre a sessão restrita em qualquer situação que permita sessão, inclusive
+        a do usuário `active` reativado. Na reativação, a senha definitiva anterior é
+        apagada (`issueTemporaryPassword` com a finalidade `reactivation`), e o reativado
+        só entra com a senha temporária até a troca.
+
         Exceção à resposta neutra: quando a senha temporária está correta, mas vencida,
         a resposta é `AUTH_TEMPORARY_PASSWORD_EXPIRED`, para orientar o pedido de reenvio
-        do convite. Como só ocorre com a senha correta, ela não revela a existência do
-        e-mail a quem não recebeu o convite. Decisão de Eduardo Kipper de 2026-10-07.
+        do convite ou, para o reativado, a redefinição de senha (`forgotPassword`), sem
+        nova reativação. Como só ocorre com a senha correta, ela não revela a existência
+        do e-mail a quem não recebeu a senha. Decisão de Eduardo Kipper de 2026-10-07. O
+        texto mostrado é do cliente.
         Senha temporária incorreta ou de convite cancelado usa a resposta neutra
         `AUTH_LOGIN_FAILED`.
       requestBody:
@@ -187,7 +196,8 @@ paths:
             somente na auditoria.
 
             `AUTH_TEMPORARY_PASSWORD_EXPIRED` — senha temporária correta, mas vencida
-            (`RN-AUTH-39`). Status de implementação: IMPLEMENTADO (TASK-AUTH-037).
+            (`RN-AUTH-39`), do convite ou da reativação (ADR-056, PR #205). Status de
+            implementação: IMPLEMENTADO (TASK-AUTH-037).
           content:
             application/json:
               schema:
@@ -242,6 +252,13 @@ paths:
       x-sura-regras: [RN-AUTH-09, RN-AUTH-11, RN-AUTH-20]
       description: |
         A resposta é idêntica para e-mail existente ou inexistente (`RNF-SEG-07`).
+
+        **Quem pode redefinir.** O convidado (`invited` e `invitation_expired`) não
+        redefine a senha: entra com a senha temporária do convite (ADR-026). O usuário
+        `active` reativado redefine mesmo sem senha definitiva, porque a reativação a
+        apaga: é o caminho dele quando a senha temporária vence (ADR-056 — Reativação de
+        usuário, PR #205, item 5). A Auth API decide pela situação do usuário no Serviço
+        de Usuários, e não pela existência da senha definitiva.
 
         Quando o usuário existir e estiver ativo, o backend:
 
@@ -380,7 +397,9 @@ paths:
       x-sura-regras: [RN-AUTH-10, RN-AUTH-11, RN-AUTH-21]
       description: |
         No sucesso, o token é marcado como utilizado e todas as sessões e refresh tokens
-        do usuário são revogados (`RN-AUTH-10`).
+        do usuário são revogados (`RN-AUTH-10`). A senha temporária vigente, se houver,
+        deixa de valer, e a troca obrigatória é desligada (ADR-056 — Reativação de
+        usuário, PR #205, item 4).
       requestBody:
         required: true
         content:
@@ -1032,17 +1051,18 @@ paths:
   /auth/users/{userId}/temporary-password:
     post:
       tags: [Interno]
-      summary: Emitir a senha temporária do convite
+      summary: Emitir a senha temporária do convite ou da reativação
       operationId: issueTemporaryPassword
       security:
         - serviceToken: []
-      x-sura-status: IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-consumidor: [usuarios]
       x-sura-requisitos: [RF-AUTH-27]
       x-sura-regras: [RN-AUTH-39]
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é o Serviço de Usuários, que verifica
-        `users.invitations.create` antes de chamar. A autenticação do serviço chamador segue
+        `users.invitations.create` (convite) ou `users.users.reactivate` (reativação)
+        antes de chamar. A autenticação do serviço chamador segue
         o ADR-031: token de serviço em `Authorization`, aceito só para os serviços de
         `x-sura-consumidor`, exceto em `local` e `test`.
       description: |
@@ -1077,15 +1097,33 @@ paths:
         depois de um timeout, não gera outra senha nem envia outro e-mail, e devolve o
         `expiresAt` da emissão original.
 
-        Só é aceita para usuário nas situações convidado (`invited`) e convite expirado
-        (`invitation_expired`), conforme o ADR-026. Se o Serviço de Usuários ou o envio de
-        e-mail falhar, nenhuma senha temporária nova fica válida, e a chamada pode ser
-        repetida. A operação nunca devolve a senha nem o hash.
+        Na finalidade `invitation`, só é aceita para usuário nas situações convidado
+        (`invited`) e convite expirado (`invitation_expired`), conforme o ADR-026. Se o
+        Serviço de Usuários ou o envio de e-mail falhar, nenhuma senha temporária nova
+        fica válida, e a chamada pode ser repetida. A operação nunca devolve a senha nem
+        o hash.
+
+        **Finalidade (ADR-056 — Reativação de usuário, PR #205, item 3).** O corpo é
+        opcional; sem ele, a finalidade é `invitation`, e o comportamento acima não muda.
+        Na finalidade `reactivation`, chamada pelo Serviço de Usuários em
+        `reactivateUser`, com o usuário ainda `inactive`, a Auth API:
+
+        - só aceita usuário na situação `inactive`;
+        - apaga a senha definitiva anterior e invalida qualquer senha temporária;
+        - gera a senha temporária, com 24 horas de validade, e envia o e-mail da
+          reativação, com texto próprio, que não fala em convite, e o mesmo link de
+          download;
+        - revoga todas as sessões e refresh tokens do usuário, como `revokeUserSessions`,
+          e liga a troca obrigatória do primeiro login (`login`).
+
+        Se o envio de e-mail falhar, nada muda na credencial, e a chamada pode ser
+        repetida. A repetição com a mesma `Idempotency-Key` devolve a emissão original,
+        sem outra senha nem outro e-mail, e revoga de novo as sessões.
       parameters:
         - name: userId
           in: path
           required: true
-          description: Identificador estável do usuário convidado.
+          description: Identificador estável do usuário convidado ou reativado.
           schema:
             type: string
             minLength: 1
@@ -1094,15 +1132,27 @@ paths:
         - name: Idempotency-Key
           in: header
           required: true
-          description: Chave da solicitação, gerada pelo Serviço de Usuários a cada envio ou reenvio.
+          description: |
+            Chave da solicitação, gerada pelo Serviço de Usuários a cada envio ou reenvio
+            do convite e a cada pedido de reativação.
           schema:
             type: string
             minLength: 1
             maxLength: 255
           example: convite-user-001-0001
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemporaryPasswordIssueInput'
+            examples:
+              reativacao:
+                value:
+                  purpose: reactivation
       responses:
         '200':
-          description: Senha temporária emitida e e-mail do convite aceito para envio.
+          description: Senha temporária emitida e e-mail do convite ou da reativação aceito para envio.
           content:
             application/json:
               schema:
@@ -1139,8 +1189,9 @@ paths:
                   message: Usuário não encontrado.
         '409':
           description: |
-            `USER_INVALID_STATE` — o usuário não está nas situações convidado nem convite
-            expirado (ADR-026).
+            `USER_INVALID_STATE` — na finalidade `invitation`, o usuário não está nas
+            situações convidado nem convite expirado (ADR-026); na finalidade
+            `reactivation`, o usuário não está inativo (ADR-056, PR #205).
           content:
             application/json:
               schema:
@@ -1529,8 +1580,9 @@ components:
             passwordChangeRequired:
               type: boolean
               description: |
-                `true` quando a sessão foi aberta com a senha temporária do convite e a
-                troca de senha ainda não foi concluída (`RN-AUTH-38`). Enquanto for `true`,
+                `true` quando a sessão foi aberta com a senha temporária do convite ou da
+                reativação e a troca de senha ainda não foi concluída (`RN-AUTH-38`;
+                ADR-056, PR #205). Enquanto for `true`,
                 só `changePassword`, `getCurrentUser` e `logout` são aceitas; as demais
                 operações protegidas respondem HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`.
                 Conforme o ADR-026 (status: Aceito). `false` em todos os demais casos.
@@ -1655,6 +1707,22 @@ components:
           properties:
             message:
               type: string
+
+    TemporaryPasswordIssueInput:
+      type: object
+      description: |
+        Finalidade da emissão da senha temporária (ADR-056 — Reativação de usuário,
+        PR #205, item 3). Campos desconhecidos são rejeitados com `VALIDATION_ERROR`
+        (ADR-011).
+      additionalProperties: false
+      properties:
+        purpose:
+          type: string
+          enum: [invitation, reactivation]
+          default: invitation
+          description: |
+            `invitation` — convite e reenvio do convite; `reactivation` — reativação de
+            usuário inativo.
 
     TemporaryPasswordIssued:
       type: object
@@ -1823,7 +1891,8 @@ components:
     PasswordChangeRequired:
       description: |
         `AUTH_PASSWORD_CHANGE_REQUIRED` — a sessão foi aberta com a senha temporária do
-        convite e a troca de senha ainda não foi concluída (`RN-AUTH-38`). Só
+        convite ou da reativação e a troca de senha ainda não foi concluída
+        (`RN-AUTH-38`). Só
         `changePassword`, `getCurrentUser` e `logout` são aceitas até a troca.
 
         Esta resposta vale para toda operação protegida do SURA, em qualquer serviço que
