@@ -546,8 +546,9 @@ No autocadastro:
 | CEP de cidade com CEP único | `85960-000` | Só estado e cidade preenchidos e travados; logradouro e bairro livres |
 | CEP não encontrado | Qualquer outro CEP com 8 dígitos | `ADDRESS_NOT_FOUND`: preenchimento manual liberado |
 | CPF já usado | CPF de um usuário que já concluiu o cadastro nesta execução | 409 `USER_CPF_ALREADY_IN_USE` |
+| Muitas tentativas com CPF já usado | 5 recusas por CPF já usado do mesmo usuário em 24 horas | A partir da 6ª chamada, 429 `USER_CPF_ATTEMPTS_EXCEEDED`, com `retryAfterSeconds` até 24 horas depois da primeira recusa, mesmo com CPF livre (ADR-057) |
 | Vários campos inválidos | Corpo com mais de um campo fora da regra | 400 `VALIDATION_ERROR` com `details.fields`, todos os recusados na ordem do corpo, como o servidor (SPEC-017) |
-| Foto recusada | Arquivo cujo nome contém "recusad" | A verificação devolve `rejected`; concluir o cadastro citando essa foto responde 400 em `photoFileId`, e a etapa Perfil mostra a foto recusada (USR 17.16) |
+| Foto recusada | Arquivo cujo nome contém "recusad" | A verificação devolve `rejected`; concluir o cadastro citando essa foto responde 400 só em `photoFileId`, depois das demais verificações, e a etapa Perfil mostra a foto recusada (USR 17.16) |
 | Foto recusada depois do cadastro | Arquivo cujo nome contém "recusa-depois" | O cadastro é concluído; depois, o perfil traz `photoStatus: rejected` e o app abre o aviso "Sua foto foi recusada" (USR 17.21) |
 | Falha ao enviar a foto | Arquivo cujo nome contém "falha-envio" | O primeiro envio de cada nome responde 503; a repetição é aceita (USR 17.19 e 17.24) |
 

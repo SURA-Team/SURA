@@ -300,6 +300,10 @@ export const MOCK_INVITE_FAILURE_PREFIX = "falha-envio";
 export const MOCK_JOB_TITLE_WITHOUT_ROLES_PREFIX = "sem-perfil";
 // O mesmo, para a conclusão do autocadastro (USR 03.11).
 export const MOCK_REGISTRATION_FAILURE_PREFIX = "falha-cadastro";
+// Foto de perfil com este trecho no nome é aceita no autocadastro e reprovada
+// depois: o perfil passa a trazer `photoStatus: rejected` (SPEC-017, US6). A
+// reprovada no envio e a falha de envio usam os padrões de `files-fixtures.js`.
+export const MOCK_PROFILE_PHOTO_LATE_REJECTED_PATTERN = /recusa-depois/i;
 
 // Endereços que a consulta por CEP encontra (`lookupAddressByPostalCode`). Um
 // CEP válido fora desta lista responde `ADDRESS_NOT_FOUND`, como o ViaCEP sem

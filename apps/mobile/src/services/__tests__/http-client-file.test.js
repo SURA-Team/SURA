@@ -132,4 +132,40 @@ describe("apiRequest com erro de validação", () => {
       apiRequest("/users/me/registration", { method: "POST", authenticated: true, body: {} }),
     ).rejects.toMatchObject({ status: 400, code: "VALIDATION_ERROR", details });
   });
+
+  it("preserva o `Retry-After` do limite de recusas por CPF (ADR-057)", async () => {
+    global.fetch = jest.fn(async () => ({
+      ok: false,
+      status: 429,
+      headers: headersOf({ "Content-Type": "application/json", "Retry-After": "3600" }),
+      text: async () =>
+        JSON.stringify({
+          success: false,
+          error: {
+            code: "USER_CPF_ATTEMPTS_EXCEEDED",
+            message: "Muitas tentativas com CPF já cadastrado. Tente de novo mais tarde.",
+          },
+        }),
+    }));
+
+    await expect(
+      apiRequest("/users/me/registration", { method: "POST", authenticated: true, body: {} }),
+    ).rejects.toMatchObject({
+      status: 429,
+      code: "USER_CPF_ATTEMPTS_EXCEEDED",
+      retryAfterSeconds: 3600,
+    });
+  });
+
+  it("deixa `retryAfterSeconds` de fora sem o cabeçalho", async () => {
+    global.fetch = jest.fn(async () => ({
+      ok: false,
+      status: 503,
+      headers: headersOf({ "Content-Type": "application/json" }),
+      text: async () => JSON.stringify({ success: false, error: { code: "SERVICE_UNAVAILABLE" } }),
+    }));
+
+    const error = await apiRequest("/users/me", { authenticated: true }).catch((caught) => caught);
+    expect(error).not.toHaveProperty("retryAfterSeconds");
+  });
 });

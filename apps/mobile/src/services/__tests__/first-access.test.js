@@ -267,6 +267,80 @@ describe("autocadastro (FEAT-USER-013)", () => {
     ).rejects.toMatchObject({ status: 409, code: "USER_CPF_ALREADY_IN_USE" });
   });
 
+  // SPEC-017, T004: limite de recusas por CPF em uso, como o servidor (ADR-057).
+  describe("limite de recusas por CPF em uso", () => {
+    const HOUR_MS = 60 * 60 * 1000;
+    const FREE_CPF = "11144477735";
+
+    async function refuseCpf(times, context, cpf) {
+      for (let attempt = 0; attempt < times; attempt += 1) {
+        await expect(
+          completeMyRegistration({ ...REGISTRATION, cpf }, context),
+        ).rejects.toMatchObject({ status: 409, code: "USER_CPF_ALREADY_IN_USE" });
+      }
+    }
+
+    async function pendingWithTakenCpf() {
+      const owner = await completeMyRegistration(
+        REGISTRATION,
+        contextOf(await signInAndChangePassword()),
+      );
+      resetAuthMock();
+      const other = await signInAndChangePassword("falha-cadastro@gmail.com");
+
+      return { context: contextOf(other), takenCpf: owner.cpf };
+    }
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it("a 5ª recusa ainda é 409; a 6ª chamada é 429 com `Retry-After`, mesmo com CPF livre", async () => {
+      const { context, takenCpf } = await pendingWithTakenCpf();
+      const start = Date.now();
+      jest.spyOn(Date, "now").mockReturnValue(start);
+
+      await refuseCpf(5, context, takenCpf);
+
+      jest.spyOn(Date, "now").mockReturnValue(start + HOUR_MS + 500);
+      await expect(
+        completeMyRegistration({ ...REGISTRATION, cpf: FREE_CPF }, context),
+      ).rejects.toMatchObject({
+        status: 429,
+        code: "USER_CPF_ATTEMPTS_EXCEEDED",
+        // 23 horas menos meio segundo, arredondado para cima.
+        retryAfterSeconds: 23 * 60 * 60,
+      });
+    });
+
+    it("corpo inválido continua 400 durante o bloqueio", async () => {
+      const { context, takenCpf } = await pendingWithTakenCpf();
+      await refuseCpf(5, context, takenCpf);
+
+      await expect(
+        completeMyRegistration({ ...REGISTRATION, firstName: " " }, context),
+      ).rejects.toMatchObject({ status: 400, code: "VALIDATION_ERROR" });
+    });
+
+    it("depois de 24 horas da primeira recusa, a janela recomeça", async () => {
+      const { context, takenCpf } = await pendingWithTakenCpf();
+      const start = Date.now();
+      jest.spyOn(Date, "now").mockReturnValue(start);
+      await refuseCpf(5, context, takenCpf);
+
+      jest.spyOn(Date, "now").mockReturnValue(start + 24 * HOUR_MS);
+      // Janela vencida: a recusa conta como a 1ª de outra janela.
+      await refuseCpf(4, context, takenCpf);
+      // 503 é a falha simulada da primeira tentativa de `falha-cadastro`.
+      await expect(
+        completeMyRegistration({ ...REGISTRATION, cpf: FREE_CPF }, context),
+      ).rejects.toMatchObject({ status: 503 });
+      await expect(
+        completeMyRegistration({ ...REGISTRATION, cpf: FREE_CPF }, context),
+      ).resolves.toMatchObject({ status: USER_STATUS.ACTIVE });
+    });
+  });
+
   it("falha na primeira tentativa do cenÃ¡rio e conclui na repetiÃ§Ã£o", async () => {
     const session = await signInAndChangePassword("falha-cadastro@gmail.com");
 

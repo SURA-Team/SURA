@@ -14,6 +14,7 @@ import {
   MOCK_INVITE_FAILURE_PREFIX,
   MOCK_JOB_TITLE_WITHOUT_ROLES_PREFIX,
   MOCK_LAST_MANAGER_EMAIL,
+  MOCK_PROFILE_PHOTO_LATE_REJECTED_PATTERN,
   MOCK_REGISTRATION_FAILURE_PREFIX,
   MOCK_RESEND_FAILURE_EMAIL,
   MOCK_STRUCTURE,
@@ -21,6 +22,10 @@ import {
   buildInitialUsers,
   inviterFor,
 } from "../mocks/fixtures/users-fixtures";
+import {
+  MOCK_FILE_REJECTED_PATTERN,
+  MOCK_FILE_UPLOAD_FAILURE_PATTERN,
+} from "../mocks/fixtures/files-fixtures";
 import {
   PENDING_INVITATION_STATUSES,
   TRANSFERABLE_USER_STATUSES,
@@ -44,12 +49,16 @@ let users = buildInitialUsers();
 // E-mails cujo convite ou autocadastro já falhou uma vez nesta execução.
 const failedInviteEmails = new Set();
 const failedRegistrationEmails = new Set();
+// Recusas por CPF em uso no autocadastro, por usuário (ADR-057):
+// `{ count, windowStartedAt }`, como as colunas `cpf_refusals_*` do servidor.
+const cpfRefusals = new Map();
 
 /** Volta ao estado inicial das fixtures. Só para os testes automatizados. */
 export function resetUsersMock() {
   users = buildInitialUsers();
   failedInviteEmails.clear();
   failedRegistrationEmails.clear();
+  cpfRefusals.clear();
 }
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -741,15 +750,15 @@ export async function uploadProfilePhoto(file = {}) {
 
   const fileName = String(file.fileName ?? "");
   // Falha na primeira tentativa de cada nome, como a falta de conexão (USR 17.24).
-  if (/falha-envio/i.test(fileName) && !failedPhotoUploads.has(fileName)) {
+  if (MOCK_FILE_UPLOAD_FAILURE_PATTERN.test(fileName) && !failedPhotoUploads.has(fileName)) {
     failedPhotoUploads.add(fileName);
     throw serviceUnavailable();
   }
 
-  const rejected = /recusad/i.test(fileName);
+  const rejected = MOCK_FILE_REJECTED_PATTERN.test(fileName);
   const fileId = `file-photo-${Date.now()}`;
   if (rejected) rejectedPhotoIds.add(fileId);
-  if (/recusa-depois/i.test(fileName)) lateRejectedPhotoIds.add(fileId);
+  if (MOCK_PROFILE_PHOTO_LATE_REJECTED_PATTERN.test(fileName)) lateRejectedPhotoIds.add(fileId);
 
   return {
     fileId,
@@ -781,7 +790,6 @@ function validateRegistration(input) {
     if (!String(address[field] ?? "").trim()) refuse(`address.${field}`);
   }
   if (!/^[A-Z]{2}$/.test(String(address.state ?? ""))) refuse("address.state");
-  if (input.photoFileId && rejectedPhotoIds.has(input.photoFileId)) refuse("photoFileId");
 
   if (refused.length === 0) return;
 
@@ -811,21 +819,67 @@ export async function updateMyProfile(input = {}, context = {}) {
   return selfView(user);
 }
 
+const CPF_REFUSALS_LIMIT = 5;
+const CPF_REFUSALS_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Segundos até o fim do bloqueio por recusas de CPF em uso, ou 0 sem bloqueio:
+ * 5 recusas e menos de 24 horas desde a primeira contada (ADR-057).
+ */
+function cpfAttemptsRetryAfter(userId, now) {
+  const refusals = cpfRefusals.get(userId);
+  if (!refusals || refusals.count < CPF_REFUSALS_LIMIT) return 0;
+
+  const remainingMs = refusals.windowStartedAt + CPF_REFUSALS_WINDOW_MS - now;
+  return remainingMs > 0 ? Math.ceil(remainingMs / 1000) : 0;
+}
+
+/** Conta a recusa; janela vazia ou vencida começa outra (ADR-057). */
+function registerCpfRefusal(userId, now) {
+  const refusals = cpfRefusals.get(userId);
+  if (!refusals || now >= refusals.windowStartedAt + CPF_REFUSALS_WINDOW_MS) {
+    cpfRefusals.set(userId, { count: 1, windowStartedAt: now });
+  } else {
+    refusals.count += 1;
+  }
+}
+
 /**
  * `completeMyRegistration`: dados obrigatórios do primeiro acesso. Exige
- * `registration_pending`; concluído, o usuário passa a `active`.
+ * `registration_pending`; concluído, o usuário passa a `active`. As
+ * verificações seguem a ordem do contrato: corpo, situação, limite de recusas,
+ * CPF em uso e vínculo da foto.
  */
 export async function completeMyRegistration(input = {}, context = {}) {
   await mockLatency();
 
+  validateRegistration(input);
+
   const user = findSelf(context);
   if (!user || user.status !== USER_STATUS.REGISTRATION_PENDING) throw invalidState();
 
-  validateRegistration(input);
+  const now = Date.now();
+  const retryAfterSeconds = cpfAttemptsRetryAfter(user.id, now);
+  if (retryAfterSeconds > 0) {
+    throw new ApiRequestError(
+      "Muitas tentativas com CPF já cadastrado. Tente de novo mais tarde.",
+      { status: 429, code: "USER_CPF_ATTEMPTS_EXCEEDED", retryAfterSeconds },
+    );
+  }
 
   const cpfOwner = users.find((item) => item.cpf === input.cpf && item.id !== user.id);
   if (cpfOwner) {
+    registerCpfRefusal(user.id, now);
     throw error(409, "USER_CPF_ALREADY_IN_USE", "Este CPF já está cadastrado.");
+  }
+
+  // No servidor, o vínculo da foto reprovada falha depois das outras
+  // verificações, e só ela é recusada.
+  if (input.photoFileId && rejectedPhotoIds.has(input.photoFileId)) {
+    throw error(400, "VALIDATION_ERROR", "Um ou mais campos são inválidos.", {
+      field: "photoFileId",
+      fields: ["photoFileId"],
+    });
   }
 
   // Falha na primeira tentativa do cenário. A repetição é segura: nada foi
