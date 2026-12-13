@@ -87,3 +87,24 @@ def test_EnderecoInternoDoArmazenamentoESeparadoDoPublico() -> None:
     assert settings.s3_public_endpoint_url == "http://localhost:9000"
     assert settings.s3_endpoint_url == "http://s3:9000"
     assert load_files_settings({}).s3_endpoint_url == ""
+
+
+# Segredo do token de servico (ADR-031, TASK-USER-034).
+@pytest.mark.parametrize("env", ["development", "homologacao", "production"])
+def test_SemSegredoDoTokenDeServicoForaDeLocalETestOServicoNaoSobe(env: str) -> None:
+    with pytest.raises(ValueError, match="SERVICE_CLIENT_SECRET"):
+        load_files_settings({"SURA_ENV": env})
+
+
+@pytest.mark.parametrize("env", ["local", "test"])
+def test_LocalETestDispensamOSegredoDoTokenDeServico(env: str) -> None:
+    assert load_files_settings({"SURA_ENV": env}).service_client_secret == ""
+
+
+def test_OSegredoDoTokenDeServicoNaoApareceNoRepr() -> None:
+    settings = load_files_settings(
+        {"SURA_ENV": "production", "SERVICE_CLIENT_SECRET": "segredo-de-teste"}
+    )
+
+    assert settings.service_client_secret == "segredo-de-teste"
+    assert "segredo-de-teste" not in repr(settings)

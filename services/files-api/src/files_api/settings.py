@@ -47,6 +47,7 @@ DEFAULT_USERS_API_MAX_RETRIES = 1
 DEFAULT_REPOSITORY_BACKEND = "memory"
 DEFAULT_DATABASE_URL = ""
 DEFAULT_SURA_ENV = "local"
+ENVS_WITHOUT_SERVICE_TOKEN = ("local", "test")
 # Emissor dos tokens da Auth API, conferido no token de servico (ADR-031).
 DEFAULT_JWT_ISSUER = "sura-auth-api"
 DEFAULT_S3_REGION = "us-east-1"
@@ -70,6 +71,7 @@ class FilesSettings:
     database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)
     sura_env: str = DEFAULT_SURA_ENV
     jwt_issuer: str = DEFAULT_JWT_ISSUER
+    service_client_secret: str = field(default="", repr=False)
     s3_public_endpoint_url: str = ""
     s3_endpoint_url: str = ""
     s3_region: str = DEFAULT_S3_REGION
@@ -102,6 +104,9 @@ def load_files_settings(env: Mapping[str, str] | None = None) -> FilesSettings:
         raise ValueError("DATABASE_URL deve ser informado quando o backend for postgres.")
 
     sura_env = _read_string(source, "SURA_ENV", DEFAULT_SURA_ENV).lower()
+    service_client_secret = _read_string(source, "SERVICE_CLIENT_SECRET", "")
+    if sura_env not in ENVS_WITHOUT_SERVICE_TOKEN and not service_client_secret:
+        raise ValueError("SERVICE_CLIENT_SECRET e obrigatorio fora de local e test (ADR-031).")
     s3_bucket = _read_string(source, "S3_BUCKET_ARQUIVOS", "")
     s3_quarantine_bucket = _read_string(source, "S3_BUCKET_QUARENTENA", "")
     if s3_bucket and s3_bucket == s3_quarantine_bucket:
@@ -162,6 +167,7 @@ def load_files_settings(env: Mapping[str, str] | None = None) -> FilesSettings:
         database_url=database_url,
         sura_env=sura_env,
         jwt_issuer=_read_string(source, "JWT_ISSUER", DEFAULT_JWT_ISSUER),
+        service_client_secret=service_client_secret,
         s3_public_endpoint_url=_read_string(source, "S3_PUBLIC_ENDPOINT_URL", ""),
         s3_endpoint_url=_read_string(source, "S3_ENDPOINT_URL", ""),
         s3_region=_read_string(source, "S3_REGION", DEFAULT_S3_REGION),
