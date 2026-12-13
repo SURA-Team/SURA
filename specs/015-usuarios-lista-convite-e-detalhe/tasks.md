@@ -24,8 +24,7 @@ description: "Lista de tarefas da SPEC-015 — Usuários: lista, convite, detalh
 | Marca | O que precisa acontecer |
 | --- | --- |
 | `[espera #205]` | Merge do ADR-055 — Mascaramento de dados pessoais em Usuários ([PR #205](https://github.com/SURA-Team/SURA/pull/205)) |
-| `[espera complemento do ADR-055]` | Merge do ADR que estende a regra à resposta de `inactivateUser` (plan.md, "ADR a escrever") |
-| `[espera DEC A]`, `[espera DEC B]` e `[espera DEC C]` | Resposta da UX/UI ao ponto de mesmo nome do plan.md, "Decisões de tela" |
+| `[espera DEC-105 q1]`, `[espera DEC-105 q2 e q3]` e `[espera DEC-105 q4]` | Resposta da UX/UI ao ponto de mesmo nome do plan.md, "Decisões de tela" |
 
 ## Convenções de caminho
 
@@ -109,7 +108,7 @@ description: "Lista de tarefas da SPEC-015 — Usuários: lista, convite, detalh
   - cada estado da tabela "Estados da lista", com a ação e sem nome técnico de permissão (cenário 1.7);
   - resposta antiga que chega depois de trocar busca, filtro ou ordem é descartada
 - [ ] T030 [US1] Atualizar `mobile/app/users/index.jsx`: páginas de 10 acumuladas, "Ordenar" com critério e seta como em `mobile/app/files/index.jsx`, folha de filtros, chips, alerta do USR 15.14, estados e barra fixa "Convidar colaborador"; ao voltar do detalhe, recarregar as páginas abertas; manter o filtro por `propertyId` da rota (SPEC-005) (depende de T011, T013 e T025 a T029)
-- [ ] T031 [US1] [espera DEC B] Texto da busca para quem não tem `users.personalData.read` (q1) e lugar da entrada "Convites pendentes" (q2) em `mobile/app/users/index.jsx`, com o teste em `mobile/features/users/__tests__/user-list-screen.test.js` (cenário 1.8). Até a resposta, ficam "Buscar por nome ou e-mail" e o botão de hoje (depende de T030)
+- [ ] T031 [US1] [espera DEC-105 q2 e q3] Texto da busca para quem não tem `users.personalData.read` (q2) e lugar da entrada "Convites pendentes" (q3) em `mobile/app/users/index.jsx`, com o teste em `mobile/features/users/__tests__/user-list-screen.test.js` (cenário 1.8). Até a resposta, ficam "Buscar por nome ou e-mail" e o botão de hoje (depende de T030)
 - [ ] T032 [US1] Conferência com o Figma: abrir USR 15.01 a 15.16 pelo MCP e comparar cada um com a tela pronta em 390 px (estado, textos e ações). Registrar uma linha por frame na descrição do PR, com as divergências da seção "Pedidos à UX/UI" do plan.md (SC-001) (depende de T030)
 
 **Ponto de verificação**: a lista funciona sozinha, com os mocks e com o `users-api` local
@@ -139,7 +138,7 @@ description: "Lista de tarefas da SPEC-015 — Usuários: lista, convite, detalh
   - sair com alterações pede confirmação, como hoje (cenário 2.10);
   - sem permissão e `FORBIDDEN` do servidor: pop-up do USR 15.22 sem nome técnico (cenário 2.11, FR-024)
 - [ ] T042 [US2] Atualizar `mobile/app/users/invite.jsx`: escopo por `resolveInvitationScope` sobre o `scope` de `getInvitationOptions`, cuja assinatura não muda (research D6 e D7); confirmação do ano (USR 15.31), envio (USR 15.32), alerta com "Tentar novamente" (USR 15.34), `OfflineRetryBanner` (USR 15.35) e sem permissão (USR 15.22) (depende de T013, T015, T034, T036, T039 e T041)
-- [ ] T043 [US2] [espera DEC A] Sair com alterações: textos do USR 15.21 em `DiscardChangesModal`, ou saída direta, conforme a resposta, em `mobile/app/users/invite.jsx`, com o teste do cenário 2.10 ajustado em `mobile/features/users/__tests__/invite-screen.test.js` (FR-012). Até a resposta, fica a confirmação de hoje (depende de T014 e T042)
+- [ ] T043 [US2] [espera DEC-105 q1] Sair com alterações: textos do USR 15.21 em `DiscardChangesModal`, ou saída direta, conforme a resposta, em `mobile/app/users/invite.jsx`, com o teste do cenário 2.10 ajustado em `mobile/features/users/__tests__/invite-screen.test.js` (FR-012). Até a resposta, fica a confirmação de hoje (depende de T014 e T042)
 - [ ] T044 [US2] Conferência com o Figma: USR 15.17 a 15.35 (o 15.21 depois da T043), tela por tela em 390 px, com o resultado na descrição do PR. Conferir que "Rascunho salvo" e o botão "Reativar usuário" não aparecem. Cronometrar um convite válido: até 2 minutos (SC-001 e SC-002) (depende de T042)
 
 **Ponto de verificação**: o convite funciona sozinho a partir da rota `/users/invite`
@@ -186,9 +185,9 @@ description: "Lista de tarefas da SPEC-015 — Usuários: lista, convite, detalh
   - único administrador e trava de cargo com "Entendi", nada alterado e permissões recarregadas no 403 (cenário 4.12, FR-028)
 - [ ] T054 [US4] Atualizar `mobile/app/users/[id]/inactivate.jsx`: resumo, campo e barra fixa (USR 15.44 a 15.46 e 15.48), recusas (USR 15.50, 15.52, 15.54, 15.58 e 15.59), descartar (USR 15.53) e `OfflineRetryBanner` (USR 15.55) (depende de T014, T015, T052 e T053)
 - [ ] T055 [US4] Conferir o bloco "Novo principal" com PROP 13.24 a 13.26 e USR 15.56 e 15.57 e ajustar só o que divergir em `mobile/features/users/components/NewPrimaryManagersField/index.jsx` e `mobile/features/users/new-primary-managers.js`. A transferência usa os mesmos arquivos: `mobile/features/users/__tests__/user-transfer-screen.test.js` continua passando sem mudar (research D11) (depende de T054)
-- [ ] T056 [US4] [espera DEC C] Textos da confirmação (USR 15.47), do concluído (USR 15.49) e da indisponibilidade (USR 15.51) em `mobile/features/users/user-inactivation.js` e `mobile/app/users/[id]/inactivate.jsx`, com os casos em `mobile/features/users/__tests__/inactivate-screen.test.js` (FR-022). Até a resposta, ficam os textos de hoje; os botões dos frames já entram na T054 (depende de T054)
-- [ ] T057 [P] [US4] [espera complemento do ADR-055] Teste de contrato em `users-tests/contract/test_inactivation_contract.py`: sem `users.personalData.read`, a resposta traz `maskedEmail` e não traz `email`; com ela, o contrário (research D5)
-- [ ] T058 [US4] [espera complemento do ADR-055] Aplicar a regra em `_present_inactivated` e `inactivate_user` de `users/api/routes.py` e, no aplicativo, no mock de `mobile/services/users/users-service.mock.js`. Se o ADR decidir diferente, ou se o complemento não tiver merge até o PR #196 ficar pronto, voltar `inactivateUser` a `UserEnvelope` e `IMPLEMENTADO` no contrato, no lugar desta tarefa: a mudança é de mão única e não entra na `dev` sem ADR (constituição, princípio IV) (depende de T009 e T057)
+- [ ] T056 [US4] [espera DEC-105 q4] Textos da confirmação (USR 15.47), do concluído (USR 15.49) e da indisponibilidade (USR 15.51) em `mobile/features/users/user-inactivation.js` e `mobile/app/users/[id]/inactivate.jsx`, com os casos em `mobile/features/users/__tests__/inactivate-screen.test.js` (FR-022). Até a resposta, ficam os textos de hoje; os botões dos frames já entram na T054 (depende de T054)
+- [ ] T057 [P] [US4] [espera #205] Teste de contrato em `users-tests/contract/test_inactivation_contract.py`: sem `users.personalData.read`, a resposta traz `maskedEmail` e não traz `email`; com ela, o contrário (research D5)
+- [ ] T058 [US4] [espera #205] Aplicar a regra em `_present_inactivated` e `inactivate_user` de `users/api/routes.py` e, no aplicativo, no mock de `mobile/services/users/users-service.mock.js`. Se o #205 não tiver merge até o PR #196 ficar pronto, voltar `inactivateUser` a `UserEnvelope` e `IMPLEMENTADO` no contrato, no lugar desta tarefa: a mudança é de mão única e não entra na `dev` sem ADR (constituição, princípio IV) (depende de T009 e T057)
 - [ ] T059 [US4] Conferência com o Figma: USR 15.44 a 15.59 e PROP 13.24 a 13.26, tela por tela em 390 px, com o resultado na descrição do PR (SC-001). Os USR 15.47, 15.49 e 15.51 fecham depois da T056 (depende de T054 e T055)
 
 **Ponto de verificação**: a inativação funciona sozinha a partir da rota `/users/<id>/inactivate`
@@ -201,7 +200,7 @@ description: "Lista de tarefas da SPEC-015 — Usuários: lista, convite, detalh
 - [ ] T061 [P] Atualizar a descrição técnica em `apps/mobile/docs/api-contract.md` (lista, opções, convite, detalhe, inativação e `grants`/`link` do hook) e `apps/mobile/docs/mocks.md` ("Todos" passa a mostrar os convites cancelados; o caso "CPF e endereço restritos" ganha o e-mail, o telefone e os campos mascarados), e em `services/users-api/README.md` se ele descrever a lista ou o detalhe
 - [ ] T062 [espera #205] Trocar a menção ao ADR-055 "no PR #205" por link ao arquivo do ADR em `docs/04-contratos/openapi/usuarios.openapi.yaml`, `docs/03-modulos/usuarios/matriz-de-permissoes.md`, `docs/03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md`, `docs/03-modulos/usuarios/features/feat-user-008-busca-de-usuarios-e-perfis.md`, `docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md` e nos arquivos desta spec
 - [ ] T063 Voltar o `x-sura-status` a `IMPLEMENTADO` em `docs/04-contratos/openapi/usuarios.openapi.yaml`: `listUsers` depois de T009, T021 e T023, `getUser` depois de T009 e `inactivateUser` depois de T058. Não mexer no cabeçalho nem em `info.version` (C11). Validar com `npx --yes @redocly/cli@latest lint usuarios autenticacao-e-acessos`
-- [ ] T064 [espera DEC A] [espera DEC B] [espera DEC C] Aplicar as respostas na [Especificação de UX/UI — Usuários](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md) e tirar os `[NEEDS CLARIFICATION]` do `plan.md` e do `research.md`
+- [ ] T064 [espera DEC-105 q1] [espera DEC-105 q2 e q3] [espera DEC-105 q4] Aplicar as respostas na [Especificação de UX/UI — Usuários](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md) e tirar os `[NEEDS CLARIFICATION]` do `plan.md` e do `research.md`
 - [ ] T065 Rodar as verificações do [quickstart.md](quickstart.md): `python -m ruff check services/users-api/src services/users-api/tests`, `python -m pytest services/users-api`, `npm --prefix apps/mobile test` e `npm --prefix apps/mobile run lint`
 - [ ] T066 Percorrer o roteiro manual do [quickstart.md](quickstart.md) com os serviços locais, inclusive o passo 5 (nenhum dado completo no corpo da resposta) e o passo 15 (achar um usuário em até 3 interações, SC-006). Registrar o resultado na descrição do PR
 - [ ] T067 Completar a descrição do PR #196: decisões do plan.md em "Decisão / Motivo / Como desfazer", divergências com o Figma tela por tela, pedidos à UX/UI, conflitos com os PRs da tabela do plan.md e os documentos que citam os arquivos alterados
@@ -222,10 +221,9 @@ description: "Lista de tarefas da SPEC-015 — Usuários: lista, convite, detalh
 | Espera | Tarefas | Enquanto não chega |
 | --- | --- | --- |
 | Merge do #205 (ADR-055) | T004 a T010, T017, T022, T023, T049 e T062 | As telas seguem com os dados completos dos mocks. O PR #196 não recebe merge antes do #205 |
-| Complemento do ADR-055 | T057 e T058 | `inactivateUser` continua com o e-mail completo no código. O PR #196 não recebe merge com essa mudança no contrato sem o complemento (T058) |
-| DEC A | T043 e T064 | Confirmação de hoje ao sair do convite |
-| DEC B | T031 e T064 | Texto do frame e botão "Convites pendentes" de hoje |
-| DEC C | T056 e T064 | Textos de hoje |
+| DEC-105 q1 | T043 e T064 | Confirmação de hoje ao sair do convite |
+| DEC-105 q2 e q3 | T031 e T064 | Texto do frame e botão "Convites pendentes" de hoje |
+| DEC-105 q4 | T056 e T064 | Textos de hoje |
 
 - **SPEC-019 (PR #199)**: nenhuma tarefa espera por ela. Quem entrar depois troca a fonte das opções (research D7)
 - **SPEC-016 (PR #195)**: empilha nesta branch e liga `onReactivate` (T047) e `onReactivateInactive` (T039)
@@ -270,7 +268,7 @@ Tarefa: "UserCard e LoadStates conforme os frames"
 
 1. US1 → US2: a porta de entrada e o convite
 2. US3 → US4: consulta e inativação
-3. Tarefas que esperavam o ADR-055, o complemento dele e as DECs
+3. Tarefas que esperavam o ADR-055 e as DECs
 4. Acabamento
 
 ## Observações

@@ -49,9 +49,9 @@ Decisões técnicas da SPEC-015. As marcadas com **(Tech Lead, aceita de antemã
 ## D5. O e-mail na resposta da inativação (mão única, espera ADR)
 
 - **Achado**: `inactivateUser` e `transferUser` também devolvem o e-mail completo de outro usuário, e as duas permissões podem existir sem `users.personalData.read`. O ADR-055 fala só de `listUsers` e `getUser`.
-- **Recomendação aplicada**: a resposta de `inactivateUser` segue a regra de `getUser`. O contrato já diz isso e registra que a aplicação espera o complemento do ADR. `transferUser` é da SPEC-018: o contrato dela fica como está, e o complemento do ADR deve decidir as duas respostas juntas.
+- **Recomendação aplicada**: a resposta de `inactivateUser` segue a regra de `getUser`. O item 1 do ADR-055 passou a cobrir as duas respostas (complemento de 2026-12-13 no PR #205). `transferUser` é da SPEC-018: o contrato dela muda no plano dela.
 - **Motivo**: sem isso, o dado que o detalhe esconde aparece na resposta da ação seguinte (constituição, princípios IV e VIII).
-- **Espera**: complemento do ADR-055 (LGPD, mão única). Se o ADR decidir diferente, ou não tiver merge antes do PR #196, `inactivateUser` volta a `UserEnvelope`, e a tarefa de código sai.
+- **Espera**: merge do ADR-055 (PR #205). Se ele não tiver merge antes do PR #196, `inactivateUser` volta a `UserEnvelope`, e a tarefa de código sai.
 
 ## D6. Escopo do convite sem operação nova
 

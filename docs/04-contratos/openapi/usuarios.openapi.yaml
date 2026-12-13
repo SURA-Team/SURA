@@ -2294,8 +2294,7 @@ paths:
 
         **Dados pessoais.** A resposta segue a regra de `getUser`: sem
         `users.personalData.read`, o e-mail de outro usuário vem em `maskedEmail`, e não em
-        `email`. O ADR-055 decide a máscara para `listUsers` e `getUser`; a aplicação a
-        esta resposta espera o complemento desse ADR.
+        `email` (ADR-055, item 1).
 
         A rota não fica sob `/properties`: a mutação pertence ao dono do dado (ADR-016).
       requestBody:
