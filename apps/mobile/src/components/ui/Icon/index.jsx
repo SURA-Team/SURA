@@ -40,6 +40,16 @@ const icons = {
       </>
     ),
   },
+  // Círculo vazado com "x", para apagar a busca (PROP 09.15 e 09.48).
+  "x-circle": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.8} />
+        <Path d="M9.5 9.5L14.5 14.5M14.5 9.5L9.5 14.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+      </>
+    ),
+  },
   "clock-outline": {
     viewBox: "0 0 24 24",
     content: (color) => (
@@ -419,6 +429,13 @@ const icons = {
       </>
     ),
   },
+  // "x" simples, sem o círculo de `close`: retirar um item da lista (PROP 13.03).
+  x: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M18.75 5.25L5.25 18.75M18.75 18.75L5.25 5.25" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+    ),
+  },
   home: {
     viewBox: "0 0 24 24",
     content: (color) => (
@@ -546,6 +563,32 @@ const icons = {
         stroke={color}
         strokeWidth={1.8}
         strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    ),
+  },
+  // Pop-up de reativação da propriedade (PROP 13.18 a 13.23): duas setas em círculo.
+  refresh: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path
+        d="M19 8.5A7.5 7.5 0 0 0 5.6 7.6M5 4.5V8H8.5M5 15.5A7.5 7.5 0 0 0 18.4 16.4M19 19.5V16H15.5"
+        fill="none"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    ),
+  },
+  // Selo "Principal" dos responsáveis da propriedade (PROP 13.03 e 13.07).
+  star: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path
+        d="M12 3.5L14.6 8.8L20.4 9.6L16.2 13.7L17.2 19.5L12 16.8L6.8 19.5L7.8 13.7L3.6 9.6L9.4 8.8L12 3.5Z"
+        stroke={color}
+        strokeWidth={1.8}
         strokeLinejoin="round"
       />
     ),

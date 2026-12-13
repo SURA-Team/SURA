@@ -143,6 +143,10 @@ async function readFileResponse(response) {
 // operações com controle otimista de concorrência (ADR-017), que reenviam o
 // `ETag` da leitura em `If-Match`.
 //
+// `withWarnings: true` devolve `{ data, warnings }`, para as respostas com
+// avisos no nível de topo do envelope, como o `TransferEnvelope` do
+// `transferUser` (SPEC-013). Sem avisos, `warnings` é a lista vazia.
+//
 // `responseType: "file"` devolve `{ bytes, contentType, fileName }` no sucesso,
 // para os downloads autenticados (ADR-018). O erro continua no envelope JSON.
 async function sendRequest(
@@ -153,6 +157,7 @@ async function sendRequest(
     headers,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     withEtag = false,
+    withWarnings = false,
     responseType = "json",
     accept,
   } = {},
@@ -196,6 +201,13 @@ async function sendRequest(
 
     const data =
       responseBody?.success === true ? responseBody.data : responseBody;
+
+    if (withWarnings) {
+      return {
+        data,
+        warnings: Array.isArray(responseBody?.warnings) ? responseBody.warnings : [],
+      };
+    }
 
     if (!withEtag) return data;
 

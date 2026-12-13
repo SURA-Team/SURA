@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-ORG-051
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-11-17
+atualizado_em: 2026-11-23
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/backend
   - modulo/estrutura-organizacional
 ---
 
 # TASK-ORG-051 — Implementar a busca de CEP da propriedade
+
+Substituída pela spec specs/005-propriedades/ (ADR-039).
 
 ## Objetivo
 
