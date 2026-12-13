@@ -1,11 +1,6 @@
-import {
-  PROPERTY_STATUS_LABELS,
-  PROPERTY_STATUS_VALUES,
-} from "../../properties/property-status";
-
 // Opcoes de preenchimento do cadastro de propriedades.
 //
-// `type`, `region` e `status` usam exatamente os mesmos valores que
+// `type` e `region` usam exatamente os mesmos valores que
 // `properties-fixtures.js` grava em cada propriedade, para que um item recem
 // criado continue sendo encontrado pela busca e pelos filtros da listagem.
 
@@ -14,13 +9,15 @@ export const PROPERTY_TYPE_OPTIONS = Object.freeze([
   Object.freeze({ label: "Sede", value: "headquarters" }),
 ]);
 
-// Montadas a partir do vocabulario, e nao escritas a mao, para que o rotulo do
-// formulario e o do card da listagem nunca divirjam.
-export const PROPERTY_STATUS_OPTIONS = Object.freeze(
-  PROPERTY_STATUS_VALUES.map((value) =>
-    Object.freeze({ label: PROPERTY_STATUS_LABELS[value], value }),
-  ),
-);
+// As cinco regioes do contrato (`PropertyRegion`), sempre todas e na ordem do
+// filtro, com os rotulos de `getPropertyFormOptions` (DOC-060; SPEC-005, D8).
+export const REGION_OPTIONS = Object.freeze([
+  Object.freeze({ label: "Norte", value: "north" }),
+  Object.freeze({ label: "Nordeste", value: "northeast" }),
+  Object.freeze({ label: "Centro-Oeste", value: "center_west" }),
+  Object.freeze({ label: "Sudeste", value: "southeast" }),
+  Object.freeze({ label: "Sul", value: "south" }),
+]);
 
 // A regiao nao aparece no formulario: ela e derivada do estado escolhido, com o
 // mesmo vocabulario usado pelo filtro de regiao da listagem.
@@ -31,13 +28,13 @@ const STATE_SEEDS = [
   ["AP", "Amapá", "north"],
   ["BA", "Bahia", "northeast"],
   ["CE", "Ceará", "northeast"],
-  ["DF", "Distrito Federal", "midwest"],
+  ["DF", "Distrito Federal", "center_west"],
   ["ES", "Espírito Santo", "southeast"],
-  ["GO", "Goiás", "midwest"],
+  ["GO", "Goiás", "center_west"],
   ["MA", "Maranhão", "northeast"],
   ["MG", "Minas Gerais", "southeast"],
-  ["MS", "Mato Grosso do Sul", "midwest"],
-  ["MT", "Mato Grosso", "midwest"],
+  ["MS", "Mato Grosso do Sul", "center_west"],
+  ["MT", "Mato Grosso", "center_west"],
   ["PA", "Pará", "north"],
   ["PB", "Paraíba", "northeast"],
   ["PE", "Pernambuco", "northeast"],
@@ -109,17 +106,65 @@ function toSlug(name) {
     .replace(/^-|-$/g, "");
 }
 
-/** Cadastro simulado dos responsaveis, com os contatos de cada um. */
+/**
+ * Identificador de responsavel de uma pessoa pelo nome, como as fixtures o
+ * montam. O mock de Usuarios o usa para achar, nas propriedades, as
+ * responsabilidades de um usuario (SPEC-013).
+ */
+export function propertyManagerIdOf(name) {
+  return `manager-${toSlug(name)}`;
+}
+
+// Cargo e propriedade do vinculo oficial de cada pessoa, que Estrutura
+// Organizacional devolve como `jobTitleName` e `linkPropertyName` (SPEC-013,
+// research D10). A cada sete pessoas, uma fica sem vinculo, sem os dois campos.
+const LINK_JOB_TITLES = [
+  "Gerente de Hospedagem",
+  "Gerente Geral",
+  "Supervisora de Recepção",
+  "Coordenador de Operações",
+];
+const LINK_PROPERTIES = [
+  "Sede Curitiba",
+  "Rede Andrade Vitória",
+  "Rede Andrade Santos",
+  "Rede Andrade Florianópolis",
+  "Rede Andrade Porto Alegre",
+];
+
+function linkOf(position) {
+  if (position % 7 === 6) return {};
+
+  return {
+    jobTitleName: LINK_JOB_TITLES[position % LINK_JOB_TITLES.length],
+    linkPropertyName: LINK_PROPERTIES[position % LINK_PROPERTIES.length],
+  };
+}
+
+/** Cadastro simulado dos responsaveis, com os contatos e o vinculo de cada um. */
 export const MOCK_PROPERTY_MANAGERS = Object.freeze(
-  MANAGER_SEEDS.map(([name, phone]) =>
+  MANAGER_SEEDS.map(([name, phone], position) =>
     Object.freeze({
-      id: `manager-${toSlug(name)}`,
+      id: propertyManagerIdOf(name),
       name,
       phone,
       email: `${toSlug(name)}@redeandrade.com.br`,
+      ...linkOf(position),
     }),
   ),
 );
+
+/** `jobTitleName` e `linkPropertyName` de um responsavel simulado, se houver. */
+export function managerLinkOf(id) {
+  const person = MOCK_PROPERTY_MANAGERS.find((manager) => manager.id === id);
+
+  return {
+    ...(person?.jobTitleName ? { jobTitleName: person.jobTitleName } : {}),
+    ...(person?.linkPropertyName
+      ? { linkPropertyName: person.linkPropertyName }
+      : {}),
+  };
+}
 
 /** Mesma base no formato `{ label, value }` usado pela validacao do cadastro. */
 export const PROPERTY_MANAGER_OPTIONS = Object.freeze(

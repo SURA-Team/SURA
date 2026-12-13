@@ -15,5 +15,5 @@ class PropertyCounter(Protocol):
     """
 
     def count_by_type(self) -> dict[PropertyType, int]:
-        """Propriedades ativas ou em implantacao de cada tipo; tipo sem nenhuma vale 0."""
+        """Propriedades ativas de cada tipo; tipo sem nenhuma vale 0."""
         ...

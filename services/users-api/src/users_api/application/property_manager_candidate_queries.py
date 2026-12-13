@@ -51,6 +51,27 @@ class PropertyManagerCandidateQueries:
         `query` vazia devolve o inicio da lista. Ordena pelo nome, com desempate por `id`.
         """
 
+        needle = normalize_search_text(query or "")
+        matches = [
+            user
+            for user in self.candidates(property_id)
+            if needle in normalize_search_text(user.name or "")
+            or needle in normalize_search_text(user.email)
+        ]
+        matches.sort(key=lambda user: (normalize_search_text(user.name or ""), user.user_id))
+        result = tuple(matches[:limit])
+
+        self._log(correlation_id, limit, len(result))
+
+        return result
+
+    def candidates(self, property_id: str | None = None) -> list[PropertyManagerCandidate]:
+        """Todos os candidatos, sem busca, ordem nem corte.
+
+        E o criterio que `lookupUsersByIds` reaproveita para `managerCandidate` (SPEC-013,
+        T005): `active`, com a permissao pelo calculo de `getUserAuthorization` e com nome.
+        """
+
         roles = set(
             self._authorization.list_roles_granting(PROPERTY_MANAGER_PERMISSION, with_scope=False)
         )
@@ -67,24 +88,10 @@ class PropertyManagerCandidateQueries:
                 users += self._authorization.list_active_users_with_roles(
                     sorted(scoped_roles), property_id
                 )
-        users = list({user.user_id: user for user in users}.values())
-        needle = normalize_search_text(query or "")
-        # Sem nome, o item nao cabe no schema, que exige `name`.
-        matches = [
-            user
-            for user in users
-            if user.name is not None
-            and (
-                needle in normalize_search_text(user.name)
-                or needle in normalize_search_text(user.email)
-            )
-        ]
-        matches.sort(key=lambda user: (normalize_search_text(user.name or ""), user.user_id))
-        result = tuple(matches[:limit])
+        unique = {user.user_id: user for user in users}.values()
 
-        self._log(correlation_id, limit, len(result))
-
-        return result
+        # Sem nome, o item nao cabe no schema de `PropertyManagerCandidate`, que exige `name`.
+        return [user for user in unique if user.name is not None]
 
     def _log(self, correlation_id: str, limit: int, items_count: int) -> None:
         """Log JSON em camelCase (ADR-010), com a correlacao e sem o valor de `query`."""
