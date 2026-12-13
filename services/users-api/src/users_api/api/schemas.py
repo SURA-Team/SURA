@@ -21,6 +21,8 @@ from users_api.domain.user import UserStatus
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 SERVICE_PREFIX_PATTERN = r"^[a-z][a-zA-Z]*$"
 PERMISSION_CODE_PATTERN = r"^[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*$"
+# `excludeChatPermission` de `listUserDirectory`: so codigos com o prefixo `chat` (SPEC-023).
+CHAT_PERMISSION_CODE_PATTERN = r"^chat\.[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*$"
 # `RoleCode` do contrato de Usuarios (ADR-013).
 ROLE_CODE_PATTERN = r"^[a-z][a-z0-9-]{1,49}$"
 # Limites do contrato de Usuarios (`Page` e `PageSize` int32, `countPropertyUserLinks`,
@@ -131,7 +133,8 @@ class PropertyManagerCandidatesQuery(BaseModel):
 
 
 class UserDirectoryQuery(BaseModel):
-    """`listUserDirectory`: `search` opcional, de 2 a 100 caracteres, e paginacao padrao 20."""
+    """`listUserDirectory`: `search` opcional, de 2 a 100 caracteres, paginacao padrao 20 e
+    `excludeChatPermission` opcional, so com o prefixo `chat`."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -146,6 +149,11 @@ class UserDirectoryQuery(BaseModel):
     ) = None
     page: Annotated[int, Field(ge=1, le=MAX_PAGE)] = 1
     pageSize: Annotated[int, Field(ge=1, le=MAX_PAGE_SIZE)] = 20
+    # Tira da busca, antes da paginacao, quem tem o codigo sem escopo (SPEC-023, R9).
+    excludeChatPermission: (
+        Annotated[str, StringConstraints(max_length=150, pattern=CHAT_PERMISSION_CODE_PATTERN)]
+        | None
+    ) = None
 
 
 class UserDirectoryLookupQuery(BaseModel):

@@ -17,8 +17,12 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from users_api.domain.user import UserStatus
 from users_api.infrastructure.database import (
+    PermissionModel,
+    RoleModel,
+    RolePermissionModel,
     UserModel,
     UserOfficialLinkModel,
+    UserRoleModel,
     create_database_engine,
     create_session_factory,
 )
@@ -116,3 +120,76 @@ def test_ConsultaPorIdentificadorEmQualquerSituacao(factory: sessionmaker[Sessio
 
 def test_ConsultaSemIdentificadoresNaoVaiAoBanco(factory: sessionmaker[Session]) -> None:
     assert PostgresChatDirectory(factory).find_by_ids([]) == ()
+
+
+# `chatPermissions` numa consulta, contra o banco criado pelas migrations (SPEC-023, T008).
+
+
+def _grant(factory: sessionmaker[Session]) -> None:
+    with factory.begin() as session:
+        session.add_all(
+            [
+                PermissionModel(
+                    code="chat.restrictedProfile.apply",
+                    service="chat",
+                    description="restrito",
+                    allowed_scopes=[],
+                ),
+                PermissionModel(
+                    code="chat.restrictedProfiles.contact",
+                    service="chat",
+                    description="contato",
+                    allowed_scopes=[],
+                ),
+                PermissionModel(
+                    code="chat.legacy.read",
+                    service="chat",
+                    description="descontinuada",
+                    allowed_scopes=[],
+                    discontinued=True,
+                ),
+                RoleModel(code="rh-teste", name="RH de teste"),
+                RoleModel(code="escopo-teste", name="So com escopo"),
+            ]
+        )
+        session.flush()
+        session.add_all(
+            [
+                RolePermissionModel(
+                    role_code="rh-teste", permission_code="chat.restrictedProfile.apply"
+                ),
+                RolePermissionModel(role_code="rh-teste", permission_code="chat.legacy.read"),
+                RolePermissionModel(
+                    role_code="escopo-teste",
+                    permission_code="chat.restrictedProfiles.contact",
+                    scope="property",
+                ),
+                UserRoleModel(user_id="ativo", role_code="rh-teste"),
+                UserRoleModel(user_id="ativo", role_code="escopo-teste"),
+                # O `admin` vem da migration (ADR-030).
+                UserRoleModel(user_id="inativo", role_code="admin"),
+            ]
+        )
+
+
+def test_ChatPermissionsSoSemEscopoESemDescontinuadas(factory: sessionmaker[Session]) -> None:
+    _grant(factory)
+
+    [entry] = PostgresChatDirectory(factory).list_active()
+
+    assert entry.chat_permissions == ("chat.restrictedProfile.apply",)
+
+
+def test_AdminRecebeTodasAsChatAtivas(factory: sessionmaker[Session]) -> None:
+    _grant(factory)
+
+    [convidado, admin] = sorted(
+        PostgresChatDirectory(factory).find_by_ids(["inativo", "convidado"]),
+        key=lambda entry: entry.user_id,
+    )
+
+    assert admin.chat_permissions == (
+        "chat.restrictedProfile.apply",
+        "chat.restrictedProfiles.contact",
+    )
+    assert convidado.chat_permissions == ()

@@ -1569,7 +1569,7 @@ paths:
       operationId: listUserDirectory
       security:
         - serviceToken: []
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [chat]
       x-sura-permissao: >-
         Não exige permissão nem credencial de usuário: o chamador é o Serviço de Chat, que
@@ -1654,7 +1654,7 @@ paths:
       operationId: lookupUserDirectory
       security:
         - serviceToken: []
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [chat]
       x-sura-permissao: >-
         Não exige permissão nem credencial de usuário: o chamador é o Serviço de Chat,

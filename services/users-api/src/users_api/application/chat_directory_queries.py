@@ -1,5 +1,7 @@
 """`listUserDirectory` e `lookupUserDirectory`: diretorio de colaboradores do Chat.
 
+Com `chatPermissions` e `excludeChatPermission` da SPEC-023 (ADR-045).
+
 Operacoes internas consumidas so pelo Servico de Chat (SPEC-022, ADR-042, DEC-003 q3).
 Nao confundir com a porta `UserDirectory`, do detalhe e da listagem de usuarios
 (TASK-USER-006).
@@ -35,16 +37,32 @@ class ChatDirectoryQueries:
     def __init__(self, directory: ChatDirectory) -> None:
         self._directory = directory
 
-    def list_active(self, search: str | None, page: int, page_size: int) -> ChatDirectoryPage:
+    def list_active(
+        self,
+        search: str | None,
+        page: int,
+        page_size: int,
+        exclude_chat_permission: str | None = None,
+    ) -> ChatDirectoryPage:
         """Pagina dos usuarios `active`, ordenados pelo nome e, no empate, pelo `id`.
 
         `search` compara so com o nome, sem diferenca de maiusculas e acentos; o usuario
         sem nome nao corresponde a busca. Sem `search`, devolve todos os ativos, e quem
         ainda nao tem nome fica no fim. Pagina alem da ultima devolve a ultima, como o
         parametro `page` do contrato.
+
+        `exclude_chat_permission` tira, antes da paginacao, quem tem aquele codigo `chat.*`
+        sem escopo em `chat_permissions`, para as paginas ficarem cheias (SPEC-023, R9).
+        O prefixo e conferido pela rota.
         """
 
         entries = list(self._directory.list_active())
+        if exclude_chat_permission is not None:
+            entries = [
+                entry
+                for entry in entries
+                if exclude_chat_permission not in entry.chat_permissions
+            ]
         if search is not None:
             needle = normalize_search_text(search)
             entries = [

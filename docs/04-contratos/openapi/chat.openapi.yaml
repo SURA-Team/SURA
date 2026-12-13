@@ -754,10 +754,12 @@ paths:
       tags: [Mensagens]
       summary: Enviar uma mensagem de texto
       operationId: sendMessage
-      x-sura-status: IMPLEMENTADO
+      x-sura-status: AJUSTE_APROVADO
       x-sura-permissao: >-
         Participação vigente na conversa e `viewer.canPublish`; no canal geral, também
-        `chat.generalChannel.publish` (DEC-003 q2).
+        `chat.generalChannel.publish` (DEC-003 q2); na conversa 1 pra 1 com colega de
+        perfil restrito, `chat.restrictedProfiles.contact`, salvo autorização de
+        continuação (DEC-015 q1 e q5).
       description: |
         Grava uma mensagem de texto na conversa e a entrega, depois da gravação, às
         conexões em tempo real abertas dos participantes, inclusive aos outros aparelhos
@@ -771,14 +773,35 @@ paths:
           saiu ou foi removido: HTTP 404 `CONVERSATION_NOT_FOUND`;
         - canal geral sem `chat.generalChannel.publish`: HTTP 403 `FORBIDDEN`, com
           `details.requiredPermission` (ADR-019);
+        - conversa 1 pra 1 com colega de perfil restrito (`chat.restrictedProfile.apply`),
+          sem `chat.restrictedProfiles.contact` e sem a autorização de continuação da
+          pessoa restrita (`viewer.publishRestriction`): HTTP 403 `FORBIDDEN`, com
+          `details.requiredPermission: chat.restrictedProfiles.contact`, e nada é gravado
+          (DEC-015 q1, q2 e q5);
         - conversa só leitura (1 pra 1 com o colega inativo, canal de propriedade
           inativa), canal manual sem liberação para publicar ou colaborador que não está
           ativo no Chat: HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED` (DEC-007 q2).
 
         Na conversa 1 pra 1, a situação do colega é conferida no Serviço de Usuários na
-        hora do envio, sem cache; sem resposta dele, HTTP 503, e nada é gravado. A
-        primeira mensagem faz a conversa aparecer para o colega. A regra do perfil
-        restrito é da SPEC-023 (DEC-015 q1) e entra na mesma regra de `canPublish`.
+        hora do envio, sem cache, com a situação e as permissões dele; sem resposta
+        dele, HTTP 503, e nada é gravado. A conversa só leitura prevalece sobre o perfil
+        restrito: com o colega inativo, a resposta é 409.
+
+        **Efeitos sobre Solicitações (DEC-015 q3).** Só na conversa 1 pra 1, na mesma
+        gravação da mensagem:
+
+        - a primeira mensagem faz a conversa aparecer para o colega em Solicitações
+          (`viewer.requestStatus` `pending`), e não na lista principal;
+        - responder aceita: a mensagem de quem tem a conversa em Solicitações, em
+          Solicitações Arquivadas ou excluída a leva para a lista principal dele;
+        - a mensagem do colega reabre em Solicitações a solicitação que quem recebe
+          excluiu; em Solicitações Arquivadas, a conversa continua lá;
+        - a mensagem de quem tem `chat.restrictedProfile.apply` autoriza a continuação:
+          o outro lado volta a escrever, mesmo sem `chat.restrictedProfiles.contact`
+          (DEC-015 q5).
+
+        Quem enviou não é avisado de que a conversa está em Solicitações, arquivada ou
+        excluída.
 
         **Uma gravação por mensagem.** O aplicativo gera `clientMessageId` ao tocar em
         enviar e repete o mesmo valor em toda nova tentativa. Se a mensagem do autor com

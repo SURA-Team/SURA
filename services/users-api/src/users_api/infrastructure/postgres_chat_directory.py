@@ -1,19 +1,31 @@
-"""Repositorio PostgreSQL do diretorio de colaboradores do Chat (SPEC-022).
+"""Repositorio PostgreSQL do diretorio de colaboradores do Chat (SPEC-022 e SPEC-023).
 
 So leitura e so as colunas do `UserDirectoryEntry`: nunca e-mail, telefone, CPF ou
 endereco. Os identificadores de propriedade e cargo sao os guardados no vinculo oficial,
 sem consultar o banco de Estrutura Organizacional (ADR-001).
+
+As permissoes `chat.*` de cada colaborador (`chatPermissions`, SPEC-023, ADR-045) sao
+calculadas na hora, numa consulta por chamada, sem cache, com a regra de
+`getUserAuthorization`: concessoes sem escopo dos perfis do usuario, sem as descontinuadas,
+e todas as ativas para o `admin` (ADR-030).
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 
-from sqlalchemy import ColumnElement, Row, select
+from sqlalchemy import ColumnElement, Row, select, true, union
 from sqlalchemy.orm import Session, sessionmaker
 
-from users_api.domain.user import UserDirectoryEntry, UserStatus
-from users_api.infrastructure.database import UserModel, UserOfficialLinkModel
+from users_api.domain.authorization import ADMIN_ROLE_CODE
+from users_api.domain.user import CHAT_PERMISSION_PREFIX, UserDirectoryEntry, UserStatus
+from users_api.infrastructure.database import (
+    PermissionModel,
+    RolePermissionModel,
+    UserModel,
+    UserOfficialLinkModel,
+    UserRoleModel,
+)
 
 
 class PostgresChatDirectory:
@@ -45,11 +57,54 @@ class PostgresChatDirectory:
         )
         with self._session_factory() as session:
             rows = session.execute(statement).all()
+            permissions = _chat_permissions(session, condition) if rows else {}
 
-        return tuple(_entry(row) for row in rows)
+        return tuple(_entry(row, permissions.get(row.id, ())) for row in rows)
 
 
-def _entry(row: Row) -> UserDirectoryEntry:
+def _chat_permissions(
+    session: Session, condition: ColumnElement[bool]
+) -> dict[str, tuple[str, ...]]:
+    """Codigos `chat.*` sem escopo de cada usuario que atende a `condition`.
+
+    Uma consulta: a uniao das concessoes dos perfis com, para quem tem o `admin`, todas as
+    permissoes `chat.*` ativas. A concessao so com escopo nao entra (fail closed).
+    """
+
+    users = select(UserModel.id).where(condition)
+    is_chat = PermissionModel.code.startswith(CHAT_PERMISSION_PREFIX, autoescape=True)
+    active = PermissionModel.discontinued.is_(False)
+
+    granted = (
+        select(UserRoleModel.user_id, PermissionModel.code)
+        .join(RolePermissionModel, RolePermissionModel.role_code == UserRoleModel.role_code)
+        .join(PermissionModel, PermissionModel.code == RolePermissionModel.permission_code)
+        .where(
+            UserRoleModel.user_id.in_(users),
+            RolePermissionModel.scope.is_(None),
+            active,
+            is_chat,
+        )
+    )
+    admin = (
+        select(UserRoleModel.user_id, PermissionModel.code)
+        .join(PermissionModel, true())
+        .where(
+            UserRoleModel.user_id.in_(users),
+            UserRoleModel.role_code == ADMIN_ROLE_CODE,
+            active,
+            is_chat,
+        )
+    )
+
+    codes: dict[str, set[str]] = {}
+    for user_id, code in session.execute(union(granted, admin)):
+        codes.setdefault(user_id, set()).add(code)
+
+    return {user_id: tuple(sorted(items)) for user_id, items in codes.items()}
+
+
+def _entry(row: Row, chat_permissions: tuple[str, ...]) -> UserDirectoryEntry:
     status = UserStatus(row.status)
     # A inativacao encerra o vinculo (RN-USER-82), embora os ids continuem guardados.
     has_link = row.property_id is not None and status is not UserStatus.INACTIVE
@@ -62,4 +117,5 @@ def _entry(row: Row) -> UserDirectoryEntry:
         photo_file_id=row.photo_file_id,
         property_id=row.property_id if has_link else None,
         job_title_id=row.job_title_id if has_link else None,
+        chat_permissions=chat_permissions,
     )

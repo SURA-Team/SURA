@@ -74,6 +74,10 @@ class SectorLinkCount:
     pending_invitations_count: int
 
 
+# Prefixo das permissoes do Chat lidas no diretorio (SPEC-023, ADR-045).
+CHAT_PERMISSION_PREFIX = "chat."
+
+
 @dataclass(frozen=True, slots=True)
 class UserDirectoryEntry:
     """Colaborador do diretorio do Chat (`UserDirectoryEntry`, SPEC-022, DEC-003 q3).
@@ -90,3 +94,6 @@ class UserDirectoryEntry:
     photo_file_id: str | None
     property_id: str | None
     job_title_id: str | None
+    # Codigos `chat.*` concedidos sem escopo pela uniao dos perfis, com a regra de
+    # `getUserAuthorization` (SPEC-023, ADR-045): o `admin` recebe todos os ativos.
+    chat_permissions: tuple[str, ...] = ()

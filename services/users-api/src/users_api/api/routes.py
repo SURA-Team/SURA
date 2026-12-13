@@ -569,10 +569,13 @@ def list_property_manager_candidates(
     dependencies=[Depends(require_internal_consumer("listUserDirectory"))],
 )
 def list_user_directory(request: Request, queries: ChatDirectoryQueriesDep) -> SuccessResponse:
-    """Colaboradores ativos para o Chat, pelo nome, sem contato (SPEC-022, DEC-003 q3)."""
+    """Colaboradores ativos para o Chat, pelo nome, sem contato (SPEC-022, DEC-003 q3), com
+    as permissoes `chat.*` de cada um (SPEC-023, ADR-045)."""
 
     query = _validate_query(UserDirectoryQuery, request)
-    result = queries.list_active(query.search, query.page, query.pageSize)
+    result = queries.list_active(
+        query.search, query.page, query.pageSize, query.excludeChatPermission
+    )
 
     return build_success_response(
         {
@@ -1020,11 +1023,12 @@ def _present_candidate(candidate: PropertyManagerCandidate) -> dict[str, str | N
     return {"id": candidate.user_id, "name": candidate.name, "email": candidate.email}
 
 
-def _present_directory_entry(entry: UserDirectoryEntry) -> dict[str, str]:
+def _present_directory_entry(entry: UserDirectoryEntry) -> dict[str, object]:
     """`UserDirectoryEntry` do contrato: nunca e-mail, telefone, CPF ou endereco. Os campos
-    opcionais so aparecem quando preenchidos."""
+    opcionais so aparecem quando preenchidos; `chatPermissions` vem sempre, vazio quando
+    nao ha nenhuma (SPEC-023)."""
 
-    item = {"id": entry.user_id}
+    item: dict[str, object] = {"id": entry.user_id}
     if entry.name is not None:
         item["name"] = entry.name
     item["status"] = entry.status.value
@@ -1034,7 +1038,11 @@ def _present_directory_entry(entry: UserDirectoryEntry) -> dict[str, str]:
         "jobTitleId": entry.job_title_id,
     }
 
-    return item | {key: value for key, value in optional.items() if value is not None}
+    return (
+        item
+        | {key: value for key, value in optional.items() if value is not None}
+        | {"chatPermissions": list(entry.chat_permissions)}
+    )
 
 
 def _validate_list_query[ModelT: BaseModel](model: type[ModelT], request: Request) -> ModelT:
