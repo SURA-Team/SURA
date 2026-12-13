@@ -1,75 +1,154 @@
+import { useRef } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
+import MessageBubble from "@/features/chat/components/MessageBubble";
+import { buildTimeline } from "@/features/chat/message-model";
 import { colors, fontVariants, typography } from "@/theme";
 
-/** Junta os avisos pela divisão de data, na ordem em que vêm. */
-function groupByDay(notices) {
-  const groups = [];
+// Esqueleto dos balões enquanto as mensagens carregam (CHAT 24.02): larguras
+// do frame, alternando os lados.
+const SKELETON_WIDTHS = Object.freeze([220, 180, 250, 140, 200]);
 
-  for (const notice of notices) {
-    const last = groups[groups.length - 1];
-    if (last && last.day === notice.day) last.items.push(notice);
-    else groups.push({ day: notice.day, items: [notice] });
-  }
-
-  return groups;
-}
+// Distância do fim da rolagem em que a área ainda acompanha a mensagem nova.
+const STICK_TO_END_DISTANCE = 80;
 
 /**
  * Área das mensagens da conversa. Aparece para todo participante, publique ele
- * ou não (cenário 2.6): ler é sempre possível.
+ * ou não (cenário 2.6 da SPEC-022): ler é sempre possível.
  *
- * As mensagens e o `Chat / Balão de mensagem` são da SPEC-024; `children` fica
- * reservado para a lista dela. Até lá, a área mostra, no pé, os avisos do
- * histórico sob a divisão de data, como "Você criou o grupo…" e "<nome> saiu
- * do grupo" (CHAT 22.10 e 22.28): `{ id, icon, text, time, day }`, do mais
- * antigo ao mais recente. Sem avisos, o estado vazio.
+ * Mostra, sob a divisão de data, as mensagens no `Chat / Balão de mensagem`
+ * (SPEC-024; CHAT 24.01 e 24.04), pela ordem do `seq`, e as ainda não
+ * confirmadas no fim ("Enviando…" e "Não enviada", CHAT 24.06 e 24.07). Os
+ * avisos do histórico (`{ id, icon, text, occurredAt }`, CHAT 22.10 e 22.28)
+ * entram pela data e hora entre as mensagens. Abre no fim e acompanha a
+ * mensagem nova enquanto o colaborador estiver perto do fim.
+ *
+ * Carregando, os balões em esqueleto com "Carregando mensagens…" (CHAT
+ * 24.02). Sem mensagens nem avisos, o estado vazio: `empty`, quando a tela
+ * tem um próprio (CHAT 24.03), ou o da SPEC-022.
  */
-export default function MessageArea({ children, notices = [] }) {
-  const hasNotices = notices.length > 0;
+export default function MessageArea({
+  notices = [],
+  messages = [],
+  pending = [],
+  viewerId,
+  showAuthors = false,
+  isLoading = false,
+  onRetry,
+  empty,
+}) {
+  const scrollRef = useRef(null);
+  const nearEndRef = useRef(true);
+  const groups = isLoading ? [] : buildTimeline({ notices, messages, pending });
+  const hasContent = groups.length > 0;
+
+  function handleScroll({ nativeEvent }) {
+    const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
+    nearEndRef.current =
+      contentSize.height - (contentOffset.y + layoutMeasurement.height) < STICK_TO_END_DISTANCE;
+  }
+
+  function stickToEnd() {
+    if (nearEndRef.current) scrollRef.current?.scrollToEnd?.({ animated: false });
+  }
+
+  let content;
+  if (isLoading) {
+    content = <LoadingBubbles />;
+  } else if (hasContent) {
+    content = (
+      <View style={styles.timeline}>
+        {groups.map((group) => (
+          <View key={`${group.day}-${keyOf(group.entries[0])}`} style={styles.group}>
+            {group.day ? (
+              <View style={styles.dayChip}>
+                <Text style={styles.dayText}>{group.day}</Text>
+              </View>
+            ) : null}
+            {group.entries.map((entry) =>
+              entry.kind === "notice" ? (
+                <Notice key={keyOf(entry)} notice={entry.notice} />
+              ) : (
+                <MessageBubble
+                  canRetry={Boolean(entry.pending?.canRetry)}
+                  day={group.day}
+                  isOwn={entry.pending ? true : entry.message.author?.id === viewerId}
+                  key={keyOf(entry)}
+                  message={entry.message}
+                  onRetry={entry.pending ? () => onRetry?.(entry.pending.clientMessageId) : undefined}
+                  showAuthor={showAuthors}
+                  status={entry.status}
+                />
+              ),
+            )}
+          </View>
+        ))}
+      </View>
+    );
+  } else {
+    content = empty ?? <DefaultEmpty />;
+  }
 
   return (
     <ScrollView
       accessibilityLabel="Mensagens da conversa"
-      contentContainerStyle={[styles.content, hasNotices ? styles.toBottom : styles.centered]}
+      contentContainerStyle={[styles.content, hasContent || isLoading ? styles.toBottom : styles.centered]}
+      keyboardShouldPersistTaps="handled"
+      onContentSizeChange={stickToEnd}
+      onLayout={stickToEnd}
+      onScroll={handleScroll}
+      ref={scrollRef}
+      scrollEventThrottle={16}
       showsVerticalScrollIndicator={false}
       style={styles.area}
     >
-      {hasNotices ? (
-        <View accessibilityLabel="Avisos da conversa" style={styles.notices}>
-          {groupByDay(notices).map((group) => (
-            <View key={`${group.day}-${group.items[0].id}`} style={styles.group}>
-              {group.day ? (
-                <View style={styles.dayChip}>
-                  <Text style={styles.dayText}>{group.day}</Text>
-                </View>
-              ) : null}
-              {group.items.map((notice) => (
-                <View
-                  accessibilityLabel={[notice.text, notice.time].filter(Boolean).join(", ")}
-                  accessible
-                  key={notice.id}
-                  style={styles.notice}
-                >
-                  {notice.icon ? <Icon color={colors.icon.muted} name={notice.icon} size={16} /> : null}
-                  <Text style={styles.noticeText}>{notice.text}</Text>
-                </View>
-              ))}
-            </View>
-          ))}
-        </View>
-      ) : null}
-      {children ??
-        (hasNotices ? null : (
-          <View style={styles.empty}>
-            <View style={styles.icon}>
-              <Icon color={colors.brand.primary} name="chat" size={26} />
-            </View>
-            <Text style={styles.title}>Nenhuma mensagem por aqui</Text>
-            <Text style={styles.description}>As mensagens desta conversa aparecem aqui.</Text>
-          </View>
-        ))}
+      {content}
     </ScrollView>
+  );
+}
+
+function keyOf(entry) {
+  if (entry.kind === "notice") return `notice-${entry.notice.id}`;
+
+  return entry.pending ? `pending-${entry.pending.clientMessageId}` : `message-${entry.message.id}`;
+}
+
+function Notice({ notice }) {
+  return (
+    <View
+      accessibilityLabel={[notice.text, notice.time].filter(Boolean).join(", ")}
+      accessible
+      style={styles.notice}
+    >
+      {notice.icon ? <Icon color={colors.icon.muted} name={notice.icon} size={16} /> : null}
+      <Text style={styles.noticeText}>{notice.text}</Text>
+    </View>
+  );
+}
+
+function LoadingBubbles() {
+  return (
+    <View accessibilityLabel="Carregando mensagens…" accessible style={styles.loading}>
+      {SKELETON_WIDTHS.map((width, index) => (
+        <View
+          key={width}
+          style={[styles.skeleton, { width }, index % 2 === 0 ? styles.skeletonLeft : styles.skeletonRight]}
+        />
+      ))}
+      <Text style={styles.loadingText}>Carregando mensagens…</Text>
+    </View>
+  );
+}
+
+function DefaultEmpty() {
+  return (
+    <View style={styles.empty}>
+      <View style={styles.icon}>
+        <Icon color={colors.brand.primary} name="chat" size={26} />
+      </View>
+      <Text style={styles.title}>Nenhuma mensagem por aqui</Text>
+      <Text style={styles.description}>As mensagens desta conversa aparecem aqui.</Text>
+    </View>
   );
 }
 
@@ -84,18 +163,20 @@ const styles = StyleSheet.create({
   },
   centered: { justifyContent: "center" },
   toBottom: { justifyContent: "flex-end" },
-  notices: { gap: 12 },
-  group: { alignItems: "center", gap: 8 },
+  timeline: { gap: 12 },
+  group: { gap: 8 },
   dayChip: {
+    alignSelf: "center",
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 12,
-    backgroundColor: colors.palette.yellow[50],
+    backgroundColor: colors.palette.brown[200],
   },
   dayText: {
-    ...typography.small,
+    fontSize: 13,
+    lineHeight: 19,
     ...fontVariants.inter.semiBold,
-    color: colors.text.secondary,
+    color: colors.palette.grey[600],
   },
   notice: {
     alignSelf: "stretch",
@@ -113,6 +194,21 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.medium,
     flexShrink: 1,
     color: colors.text.secondary,
+    textAlign: "center",
+  },
+  loading: { gap: 8 },
+  skeleton: {
+    height: 52,
+    borderRadius: 16,
+    backgroundColor: colors.palette.grey[200],
+  },
+  skeletonLeft: { alignSelf: "flex-start" },
+  skeletonRight: { alignSelf: "flex-end" },
+  loadingText: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    marginTop: 4,
+    color: colors.text.muted,
     textAlign: "center",
   },
   empty: { alignItems: "center", gap: 8, paddingVertical: 32 },

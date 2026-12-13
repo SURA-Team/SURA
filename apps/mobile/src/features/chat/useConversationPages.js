@@ -1,7 +1,47 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useServiceLoad from "@/hooks/useServiceLoad";
-import { listConversations } from "@/services/chat/chat-service";
+import { getConversation, listConversations } from "@/services/chat/chat-service";
+import { CHAT_MESSAGE_PREVIEW_MAX_LENGTH, REALTIME_EVENT } from "@/services/chat/chat-types";
+import { realtimeClient } from "@/services/chat/realtime/realtime-client";
+import {
+  hasRecentInteraction,
+  subscribeUserInteraction,
+} from "@/services/chat/realtime/user-activity";
 import { mergeConversationPages } from "./conversation-presentation";
+import { isConversationOpen } from "./open-conversation";
+
+/** `MessagePreview` a partir do `Message` do evento, como o servidor a monta. */
+function previewFromMessage(message) {
+  return {
+    id: message.id,
+    seq: message.seq,
+    authorId: message.author?.id,
+    authorName: message.author?.name,
+    body: Array.from(message.body ?? "").slice(0, CHAT_MESSAGE_PREVIEW_MAX_LENGTH).join(""),
+    createdAt: message.createdAt,
+  };
+}
+
+/**
+ * Aplica o que chegou em tempo real sobre a lista do servidor e a ordena pela
+ * última atividade, da mais recente para a mais antiga. A atualização vale só
+ * enquanto é mais nova que a resposta do servidor (`lastSeq`).
+ */
+function applyRealtime(items, updates, arrivals) {
+  const known = new Set(items.map((item) => item.id));
+  const merged = [...arrivals.filter((item) => !known.has(item.id)), ...items].map((item) => {
+    const update = updates.get(item.id);
+
+    return update && update.lastSeq > (item.lastSeq ?? 0) ? { ...item, ...update } : item;
+  });
+
+  if (updates.size === 0 && arrivals.length === 0) return merged;
+
+  // `sort` é estável: conversas com a mesma atividade mantêm a ordem da API.
+  return merged.sort(
+    (a, b) => (Date.parse(b.lastActivityAt) || 0) - (Date.parse(a.lastActivityAt) || 0),
+  );
+}
 
 /**
  * Lista de conversas paginada por cursor (`listConversations`), na ordem da
@@ -12,6 +52,14 @@ import { mergeConversationPages } from "./conversation-presentation";
  * porque o cursor pertence à lista que a gerou. Tudo fica só na memória da
  * tela: nada do Chat é guardado no aparelho (DEC-017 q4).
  *
+ * Em tempo real (SPEC-024, cenário 1.2; pesquisa, R5 e R9): `message.created`
+ * sobe a conversa ao topo, com a prévia, e marca não lida, sem consultar o
+ * servidor, menos na conversa aberta e na mensagem do próprio colaborador. A
+ * conversa que ainda não estava na lista é buscada (`getConversation`) só com
+ * interação dentro de `sessionInactivityTimeout`; senão, na próxima interação.
+ * Ao reconectar e ao voltar ao primeiro plano, a primeira página é buscada de
+ * novo.
+ *
  * @param {{ roles?: string[], userId?: string }} context quem pergunta; só o
  *   mock o usa.
  */
@@ -21,11 +69,94 @@ export default function useConversationPages(context) {
     { onFocus: true },
   );
   const [more, setMore] = useState({ base: null, items: [], nextCursor: null, isLoading: false, error: null });
+  const [updates, setUpdates] = useState(() => new Map());
+  const [arrivals, setArrivals] = useState([]);
 
   const current = more.base === firstPage ? more : null;
-  const items = firstPage ? mergeConversationPages(firstPage.items ?? [], current?.items ?? []) : [];
+  const pagedItems = useMemo(
+    () => (firstPage ? mergeConversationPages(firstPage.items ?? [], current?.items ?? []) : []),
+    [current?.items, firstPage],
+  );
+  const items = useMemo(
+    () => (firstPage ? applyRealtime(pagedItems, updates, arrivals) : []),
+    [arrivals, firstPage, pagedItems, updates],
+  );
   const nextCursor = current?.nextCursor ?? (current ? null : firstPage?.nextCursor ?? null);
   const isLoadingMore = Boolean(current?.isLoading);
+
+  // Os assinantes dos eventos leem a lista mais recente por aqui.
+  const knownIdsRef = useRef(new Set());
+  useEffect(() => {
+    knownIdsRef.current = new Set(items.map((item) => item.id));
+  }, [items]);
+
+  useEffect(() => {
+    const viewerId = context?.userId;
+    const requested = new Set();
+    let deferred = new Set();
+    let active = true;
+
+    function fetchArrival(conversationId) {
+      if (requested.has(conversationId)) return;
+      if (!hasRecentInteraction()) {
+        deferred.add(conversationId);
+        return;
+      }
+
+      requested.add(conversationId);
+      getConversation(conversationId, context).then(
+        (conversation) => {
+          if (active) {
+            setArrivals((list) => [...list.filter((item) => item.id !== conversation.id), conversation]);
+          }
+        },
+        () => requested.delete(conversationId),
+      );
+    }
+
+    function handleEvent(event) {
+      if (event?.type !== REALTIME_EVENT.MESSAGE_CREATED) return;
+
+      const message = event.data?.message;
+      if (!message?.conversationId) return;
+
+      const update = {
+        lastSeq: message.seq,
+        lastActivityAt: message.createdAt,
+        lastMessage: previewFromMessage(message),
+        hasUnread: message.author?.id !== viewerId && !isConversationOpen(message.conversationId),
+      };
+      setUpdates((latest) => {
+        const previous = latest.get(message.conversationId);
+        if (previous && previous.lastSeq >= update.lastSeq) return latest;
+
+        const next = new Map(latest);
+        next.set(message.conversationId, update);
+        return next;
+      });
+
+      if (!knownIdsRef.current.has(message.conversationId)) fetchArrival(message.conversationId);
+    }
+
+    function handleInteraction() {
+      if (deferred.size === 0) return;
+
+      const pending = deferred;
+      deferred = new Set();
+      for (const conversationId of pending) fetchArrival(conversationId);
+    }
+
+    const unsubscribers = [
+      realtimeClient.subscribeEvents(handleEvent),
+      realtimeClient.subscribeResync(reload),
+      subscribeUserInteraction(handleInteraction),
+    ];
+
+    return () => {
+      active = false;
+      for (const unsubscribe of unsubscribers) unsubscribe();
+    };
+  }, [context, reload]);
 
   const loadMore = useCallback(async () => {
     const base = firstPage;

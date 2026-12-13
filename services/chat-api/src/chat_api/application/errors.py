@@ -57,6 +57,11 @@ class OwnerPromotionFailedError(Exception):
     """
 
 
+class MessageClientIdConflictError(Exception):
+    """O autor ja usou o `clientMessageId` em outra mensagem, com texto ou conversa
+    diferente (HTTP 409 `MESSAGE_CLIENT_ID_CONFLICT`, pesquisa da SPEC-024, R4)."""
+
+
 class InvalidFieldError(Exception):
     """Regra de entrada que o esquema nao expressa (HTTP 400 `VALIDATION_ERROR`).
 

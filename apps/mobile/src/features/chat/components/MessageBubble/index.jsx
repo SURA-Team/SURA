@@ -1,0 +1,166 @@
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Avatar from "@/components/ui/Avatar";
+import Icon from "@/components/ui/Icon";
+import { formatMessageTime } from "@/features/chat/conversation-presentation";
+import { MESSAGE_STATUS } from "@/features/chat/message-model";
+import { colors, fontVariants } from "@/theme";
+
+// Largura máxima do balão no frame de 390 pontos (CHAT 24.01).
+const BUBBLE_MAX_WIDTH = 274;
+const AVATAR_SIZE = 32;
+
+/**
+ * `Chat / Balão de mensagem` (SPEC-024; CHAT 24.01, 24.04, 24.06 e 24.07): o
+ * texto como foi escrito, com quebras de linha e emoji, e a hora. A enviada
+ * pelo colaborador fica à direita; a recebida, à esquerda, e, no grupo e no
+ * canal (`showAuthor`), com a foto e o nome do autor.
+ *
+ * - `sending`: "Enviando…" no lugar da hora, até a resposta do servidor.
+ * - `failed`: "Não enviada" abaixo do balão e, quando der para tentar de novo
+ *   (`canRetry`), "Tentar de novo", que chama `onRetry`.
+ *
+ * O leitor de tela sempre diz o autor, também na conversa 1 pra 1, e a data e
+ * a hora (FR-002).
+ *
+ * @param {object} props
+ * @param {{ body: string, createdAt: string, author?: { name: string, photoUrl?: string } }} props.message
+ * @param {boolean} props.isOwn
+ * @param {boolean} [props.showAuthor]
+ * @param {"sent" | "sending" | "failed"} [props.status]
+ * @param {boolean} [props.canRetry]
+ * @param {() => void} [props.onRetry]
+ * @param {string} [props.day] divisão de data, só para o leitor de tela.
+ */
+export default function MessageBubble({
+  message,
+  isOwn,
+  showAuthor = false,
+  status = MESSAGE_STATUS.SENT,
+  canRetry = false,
+  onRetry,
+  day,
+}) {
+  const authorName = isOwn ? "Você" : message.author?.name?.trim() || "Colega";
+  const time = formatMessageTime(message.createdAt);
+  const isSending = status === MESSAGE_STATUS.SENDING;
+  const isFailed = status === MESSAGE_STATUS.FAILED;
+  const withAvatar = showAuthor && !isOwn;
+  const situation = isSending ? "enviando" : isFailed ? "não enviada" : [day, time].filter(Boolean).join(", ");
+
+  return (
+    <View style={[styles.row, isOwn ? styles.rowOwn : styles.rowReceived]}>
+      {withAvatar ? (
+        <Avatar name={message.author?.name} size={AVATAR_SIZE} uri={message.author?.photoUrl} />
+      ) : null}
+      <View style={[styles.column, isOwn ? styles.columnOwn : styles.columnReceived]}>
+        <View
+          accessibilityLabel={`${authorName}: ${message.body}. ${situation}`}
+          accessible
+          style={[styles.bubble, isOwn ? styles.bubbleOwn : styles.bubbleReceived]}
+        >
+          {withAvatar ? (
+            <Text numberOfLines={1} style={styles.author}>
+              {message.author?.name?.trim() || "Colega"}
+            </Text>
+          ) : null}
+          <Text style={[styles.body, isOwn ? styles.bodyOwn : styles.bodyReceived]}>{message.body}</Text>
+          <View style={styles.meta}>
+            {isSending ? (
+              <>
+                <Text style={[styles.time, styles.timeOwn]}>Enviando…</Text>
+                <Icon color={colors.palette.primary[100]} name="clock-outline" size={12} />
+              </>
+            ) : (
+              <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>{time}</Text>
+            )}
+          </View>
+        </View>
+        {isFailed ? (
+          <View accessibilityLiveRegion="polite" style={styles.failure}>
+            <Icon color={colors.palette.red[700]} name="alert-circle" size={14} />
+            <Text style={styles.failureText}>Não enviada</Text>
+            {canRetry ? (
+              <>
+                <Text style={styles.failureText}>·</Text>
+                <Pressable
+                  accessibilityHint="Envia a mensagem de novo"
+                  accessibilityLabel="Tentar de novo"
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={onRetry}
+                >
+                  <Text style={styles.retry}>Tentar de novo</Text>
+                </Pressable>
+              </>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+  rowOwn: { justifyContent: "flex-end" },
+  rowReceived: { justifyContent: "flex-start" },
+  column: { maxWidth: BUBBLE_MAX_WIDTH, flexShrink: 1, gap: 4 },
+  columnOwn: { alignItems: "flex-end" },
+  columnReceived: { alignItems: "flex-start" },
+  bubble: {
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    paddingBottom: 6,
+    borderRadius: 16,
+    gap: 2,
+  },
+  bubbleOwn: {
+    borderBottomRightRadius: 4,
+    backgroundColor: colors.palette.primary[600],
+  },
+  bubbleReceived: {
+    borderBottomLeftRadius: 4,
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+  },
+  author: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.semiBold,
+    color: colors.palette.primary[600],
+  },
+  body: {
+    fontSize: 16,
+    lineHeight: 23,
+    ...fontVariants.inter.regular,
+  },
+  bodyOwn: { color: colors.text.onBrand },
+  bodyReceived: { color: colors.palette.grey[900] },
+  meta: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-end",
+    gap: 4,
+  },
+  time: {
+    fontSize: 11,
+    lineHeight: 16,
+    ...fontVariants.inter.regular,
+  },
+  timeOwn: { color: colors.palette.primary[100] },
+  timeReceived: { color: colors.palette.grey[500] },
+  failure: { flexDirection: "row", alignItems: "center", gap: 4 },
+  failureText: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.medium,
+    color: colors.palette.red[700],
+  },
+  retry: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.bold,
+    color: colors.palette.primary[600],
+  },
+});

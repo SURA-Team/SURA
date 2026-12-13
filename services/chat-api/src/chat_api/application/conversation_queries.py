@@ -9,6 +9,9 @@
   colaborador que nao esta ativo recebe a lista vazia.
 - `viewer` e `readOnly` seguem as regras puras de `domain/conversation.py`; nome e
   situacao do canal da propriedade e o perfil do colega vem do `ProfileResolver` (R4).
+- `lastMessage`, `lastSeq` e `hasUnread` (SPEC-024, pesquisa R9): a ultima mensagem do
+  periodo vigente, o ultimo `seq` da conversa e se ha mensagem de outro autor acima do
+  ultimo `seq` visto, lidos na mesma transacao da lista.
 """
 
 from __future__ import annotations
@@ -22,7 +25,12 @@ from datetime import datetime
 from chat_api.application.errors import ConversationNotFoundError, InvalidCursorError
 from chat_api.application.member_sync_service import MemberSyncService
 from chat_api.application.ports.directory import StructureRef
-from chat_api.application.ports.repositories import CurrentParticipation, UnitOfWork
+from chat_api.application.ports.repositories import (
+    ConversationMessageFacts,
+    CurrentParticipation,
+    Repositories,
+    UnitOfWork,
+)
 from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
 from chat_api.domain.conversation import (
     ChannelKind,
@@ -35,6 +43,7 @@ from chat_api.domain.conversation import (
     is_read_only,
 )
 from chat_api.domain.member import MemberStatus
+from chat_api.domain.message import preview_body
 from chat_api.domain.participation import Participation
 from chat_api.domain.permissions import (
     CHANNELS_MANAGE,
@@ -58,6 +67,18 @@ class PropertyView:
 
 
 @dataclass(frozen=True, slots=True)
+class MessagePreviewView:
+    """`MessagePreview` do contrato: o comeco do texto, ate 200 caracteres."""
+
+    id: str
+    seq: int
+    author_id: str
+    author_name: str
+    body: str
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
 class ConversationView:
     """`ConversationSummary` e, com os campos do detalhe, `Conversation`."""
 
@@ -73,6 +94,9 @@ class ConversationView:
     created_at: datetime | None = None
     participants_count: int | None = None
     owner: ChatProfile | None = None
+    last_message: MessagePreviewView | None = None
+    last_seq: int = 0
+    has_unread: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,9 +148,16 @@ class ConversationQueries:
                 if row.conversation.shape.type is ConversationType.DIRECT
             ]
             participants = repos.conversations.current_participations_for(direct_ids)
+            facts = _message_facts(repos, user_id, page_rows)
 
         items = self._views(
-            principal, page_rows, participants, access_token, correlation_id, detail=None
+            principal,
+            page_rows,
+            participants,
+            facts,
+            access_token,
+            correlation_id,
+            detail=None,
         )
         next_cursor = None
         if len(rows) > limit and page_rows:
@@ -168,12 +199,14 @@ class ConversationQueries:
                 participants_count=repos.conversations.count_current(conversation.id),
                 owner_id=owner.user_id if owner is not None else None,
             )
+            row = CurrentParticipation(conversation=conversation, participation=participation)
+            facts = _message_facts(repos, user_id, [row])
 
-        row = CurrentParticipation(conversation=conversation, participation=participation)
         [view] = self._views(
             principal,
             [row],
             participants,
+            facts,
             access_token,
             correlation_id,
             detail=detail,
@@ -208,6 +241,7 @@ class ConversationQueries:
         principal: Principal,
         rows: list[CurrentParticipation],
         participants: dict[str, list[Participation]],
+        facts: dict[str, ConversationMessageFacts],
         access_token: str | None,
         correlation_id: str | None,
         detail: _DetailFacts | None,
@@ -223,6 +257,11 @@ class ConversationQueries:
         profile_ids = [uid for uid in counterparts.values() if uid]
         if owner_id:
             profile_ids.append(owner_id)
+        profile_ids.extend(
+            item.last_message.author_user_id
+            for item in facts.values()
+            if item.last_message is not None
+        )
         profiles = (
             self._profiles.resolve(
                 profile_ids, access_token=access_token, correlation_id=correlation_id
@@ -241,6 +280,7 @@ class ConversationQueries:
         views = []
         for row in rows:
             conversation = row.conversation
+            message_facts = facts.get(conversation.id)
             counterpart = _profile_or_unavailable(counterparts.get(conversation.id), profiles)
             property_view = _property_view(conversation, properties)
             context = ViewerContext(
@@ -267,6 +307,9 @@ class ConversationQueries:
                     owner=_profile_or_unavailable(owner_id, profiles)
                     if detail is not None and conversation.shape.is_managed
                     else None,
+                    last_message=_preview(message_facts, profiles),
+                    last_seq=conversation.last_seq,
+                    has_unread=message_facts.has_unread if message_facts else False,
                 )
             )
         return views
@@ -276,6 +319,37 @@ def _user_id(principal: Principal) -> str:
     # `get_principal` ja recusa o token sem `sub` com 401.
     assert principal.user_id is not None
     return principal.user_id
+
+
+def _message_facts(
+    repos: Repositories, user_id: str, rows: list[CurrentParticipation]
+) -> dict[str, ConversationMessageFacts]:
+    if not rows:
+        return {}
+    return repos.messages.facts_for(
+        user_id,
+        [
+            (row.conversation.id, row.participation.joined_at, row.participation.last_read_seq)
+            for row in rows
+        ],
+    )
+
+
+def _preview(
+    facts: ConversationMessageFacts | None, profiles: dict[str, ChatProfile]
+) -> MessagePreviewView | None:
+    if facts is None or facts.last_message is None:
+        return None
+    message = facts.last_message
+    author = _profile_or_unavailable(message.author_user_id, profiles)
+    return MessagePreviewView(
+        id=message.id,
+        seq=message.seq,
+        author_id=message.author_user_id,
+        author_name=author.name if author is not None else "",
+        body=preview_body(message.body),
+        created_at=message.created_at,
+    )
 
 
 def _counterpart_id(user_id: str, participations: list[Participation]) -> str | None:
