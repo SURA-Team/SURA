@@ -158,6 +158,11 @@ describe("autocadastro (FEAT-USER-013)", () => {
       status: 404,
       code: "ADDRESS_NOT_FOUND",
     });
+    // Serviço de Usuários fora do ar (USR 17.10).
+    await expect(lookupAddressByPostalCode("99999-503")).rejects.toMatchObject({
+      status: 503,
+      code: "SERVICE_UNAVAILABLE",
+    });
   });
 
   it("conclui o cadastro e deixa o usuÃ¡rio ativo, com o acesso liberado", async () => {

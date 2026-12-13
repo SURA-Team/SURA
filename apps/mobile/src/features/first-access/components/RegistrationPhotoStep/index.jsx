@@ -75,11 +75,8 @@ export default function RegistrationPhotoStep({
         )}
       </View>
 
-      {errorMessage ? (
-        <Text accessibilityLiveRegion="polite" style={styles.errorText}>
-          {errorMessage}
-        </Text>
-      ) : null}
+      {/* "Erro no arquivo" num alerta, como no USR 17.14. */}
+      {errorMessage ? <RegistrationAlert title={errorMessage} tone={ALERT_TONES.DANGER} /> : null}
 
       {photoState === PHOTO_STATE.VERIFYING ? (
         <RegistrationAlert
@@ -168,12 +165,6 @@ const styles = StyleSheet.create({
     ...typography.p,
     ...fontVariants.montserrat.regular,
     color: colors.text.secondary,
-  },
-  errorText: {
-    ...typography.p,
-    ...fontVariants.montserrat.regular,
-    color: colors.status.dangerText,
-    textAlign: "center",
   },
   row: { flexDirection: "row", gap: 12 },
   rowButton: { flex: 1, borderRadius: 14 },

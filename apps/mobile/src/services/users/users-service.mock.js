@@ -74,6 +74,8 @@ export function resetUsersMock() {
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 // `lookupAddressByPostalCode` (ADR-027): 8 dígitos, com ou sem hífen.
 const LOOKUP_POSTAL_CODE_PATTERN = /^\d{5}-?\d{3}$/;
+// CEP que simula o Serviço de Usuários fora do ar na consulta (USR 17.10).
+const MOCK_UNAVAILABLE_POSTAL_CODE = "99999503";
 
 function error(status, code, message, details) {
   return new ApiRequestError(message, { status, code, details });
@@ -760,7 +762,8 @@ export async function getMyProfile(context = {}) {
 
 /**
  * `lookupAddressByPostalCode`. CEP fora de `MOCK_ADDRESSES` responde
- * `ADDRESS_NOT_FOUND`, que também cobre o ViaCEP indisponível (ADR-027).
+ * `ADDRESS_NOT_FOUND`, que também cobre o ViaCEP indisponível (ADR-027);
+ * `99999-503` responde 503, como o próprio serviço fora do ar.
  */
 export async function lookupAddressByPostalCode(postalCode) {
   await mockLatency();
@@ -771,6 +774,7 @@ export async function lookupAddressByPostalCode(postalCode) {
   }
 
   const digits = onlyDigits(postalCode);
+  if (digits === MOCK_UNAVAILABLE_POSTAL_CODE) throw serviceUnavailable();
   const address = MOCK_ADDRESSES[digits];
   if (!address) {
     throw error(

@@ -136,7 +136,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 - [X] T041 [US3] Separar o estado "não encontrado" (`ADDRESS_NOT_FOUND`, inclusive o ViaCEP sem resposta) do "indisponível" (Serviço de Usuários sem resposta: rede, 5xx, tempo esgotado), conforme a D7 do plano, em `LOOKUP_STATE` e em `lookUpPostalCode` de `apps/mobile/src/features/first-access/components/RegistrationAddressStep/index.jsx` e `apps/mobile/src/app/first-access/registration.jsx`
 - [X] T042 [US3] Mostrar "Confira o CEP: são 8 números." enquanto o CEP digitado tem formato inválido e desabilitar "Continuar" (USR 17.11), sem consulta, em `apps/mobile/src/features/first-access/components/RegistrationAddressStep/index.jsx`
 - [X] T080 [US3] Separar o campo "Cidade / UF" em Estado e Cidade, na ordem do USR 17.08 (Estado, Cidade, Logradouro, Número, Complemento, Bairro), enviando `address.state` e `address.city` do contrato sem a separação no app, e tirar a mensagem `CITY_STATE` de `apps/mobile/src/features/first-access/registration-form-model.js`, em `apps/mobile/src/features/first-access/components/RegistrationAddressStep/index.jsx` e na Revisão (`RegistrationReview`)
-- [ ] T043 [US3] Conferência com o Figma: comparar a etapa Endereço com USR 17.07 a 17.11 pelo MCP do Figma e registrar o resultado na descrição do PR
+- [X] T043 [US3] Conferência com o Figma: comparar a etapa Endereço com USR 17.07 a 17.11 pelo MCP do Figma e registrar o resultado na descrição do PR
 
 **Ponto de verificação**: a história 3 funciona sozinha
 
@@ -159,7 +159,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 ### Implementação da história de usuário 5
 
 - [X] T049 [US5] Ajustar a Revisão aos frames USR 17.17 a 17.19 (blocos, "Editar", esmaecimento durante o envio, alerta de falha) em `apps/mobile/src/features/first-access/components/RegistrationReview/index.jsx` e `apps/mobile/src/app/first-access/registration.jsx`
-- [ ] T050 [US5] Conferência com o Figma: comparar a Revisão com USR 17.17 a 17.20 pelo MCP do Figma e registrar o resultado na descrição do PR
+- [X] T050 [US5] Conferência com o Figma: comparar a Revisão com USR 17.17 a 17.20 pelo MCP do Figma e registrar o resultado na descrição do PR
 
 **Ponto de verificação**: as histórias P1 funcionam juntas; o MVP está pronto
 
@@ -184,7 +184,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 
 - [X] T057 [US4] Mapear `photoFileId` para a etapa Perfil e o estado `PHOTO_STATE.REJECTED` em `FIELD_STEPS`/`getRegistrationErrorFeedback` de `apps/mobile/src/features/first-access/registration-form-model.js` e em `submit` de `apps/mobile/src/app/first-access/registration.jsx` (D2 do plano)
 - [X] T058 [US4] Ajustar textos, ações ("Remover foto") e a lista de formatos do FR-011 aos frames USR 17.12 a 17.16, e recusar na escolha só o que o ADR-015 não aceita (tipo e 10 MB, pelas regras de `apps/mobile/src/services/files/file-rules.js`), sem regra além da resposta rápida, em `apps/mobile/src/features/first-access/components/RegistrationPhotoStep/index.jsx`
-- [ ] T059 [US4] Conferência com o Figma: comparar a etapa Perfil com USR 17.12 a 17.16 pelo MCP do Figma e registrar o resultado na descrição do PR
+- [X] T059 [US4] Conferência com o Figma: comparar a etapa Perfil com USR 17.12 a 17.16 pelo MCP do Figma e registrar o resultado na descrição do PR
 
 **Ponto de verificação**: a história 4 funciona sozinha
 
@@ -215,7 +215,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 - [X] T070 [US6] Verificar `photoStatus` depois do `getMyProfile` da abertura e quando o app volta ao primeiro plano (`AppState` → `active`), só com o acesso liberado, e apagar a marca na saída da conta, em `apps/mobile/src/providers/AuthProvider.jsx` e `apps/mobile/src/services/auth/access-stage.js`
 - [X] T071 [US6] "Enviar nova foto": abrir a escolha de foto com as regras do FR-011, enviar por `uploadProfilePhoto` e gravar por `updateMyProfile` em `apps/mobile/src/features/first-access/components/RejectedPhotoNotice/index.jsx` e `apps/mobile/src/services/users/users-service.{api,mock}.js`
 - [X] T072 [US6] Estados depois de "Enviar nova foto" (FR-016, DEC-084 q1): "Enviando foto…" durante o envio (USR 17.23), pop-up fechado no sucesso e, na falha, o alerta "Não foi possível enviar a foto" com "Tentar novamente" (USR 17.24), em `apps/mobile/src/features/first-access/components/RejectedPhotoNotice/index.jsx`, com o teste em `apps/mobile/src/features/first-access/__tests__/rejected-photo-notice.test.js`
-- [ ] T073 [US6] Conferência com o Figma: comparar o pop-up e os estados de T072 com os USR 17.21, 17.23 e 17.24 pelo MCP do Figma e registrar o resultado na descrição do PR
+- [X] T073 [US6] Conferência com o Figma: comparar o pop-up e os estados de T072 com os USR 17.21, 17.23 e 17.24 pelo MCP do Figma e registrar o resultado na descrição do PR
 
 **Ponto de verificação**: todas as histórias funcionam
 
