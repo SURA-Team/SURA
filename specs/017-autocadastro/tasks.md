@@ -20,7 +20,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 - **[P]**: pode rodar em paralelo (arquivos diferentes, sem dependências)
 - **[História]**: história de usuário a que a tarefa pertence (US1 a US6)
 - **⏳ ADR-057**: a tarefa espera o merge do PR #205 (ADR-057 — CPF já em uso no autocadastro e limite de tentativas). O código pode ser escrito na branch, mas o PR desta spec só recebe merge depois do merge do #205 (AGENTS.md, "Como agir", item 2).
-- **⏳ UX-1** e **⏳ UX-2**: a tarefa espera a resposta da UX/UI aos pontos UX-1 e UX-2 (DEC-084 q1 e q2, aba Decisões do Suricato) do [plan.md](plan.md#pontos-que-dependem-da-uxui).
+- **UX-1** e **UX-2**: respondidos pela DEC-084 q1 e q2 (aba Decisões do Suricato), com os frames USR 17.23 e 17.24; ver o [plan.md](plan.md#pontos-que-dependem-da-uxui). T014 e T072 seguem a resposta.
 
 ## Convenções de caminho
 
@@ -36,7 +36,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 **Objetivo**: ambiente e leitura dos frames
 
 - [ ] T001 Ler a documentação versionada do Expo SDK 58 (https://docs.expo.dev/versions/v58.0.0/) para `expo-image-picker`, `expo-file-system` e `AppState`, conforme `apps/mobile/AGENTS.md`, e registrar no PR qualquer divergência com o uso atual em `apps/mobile/src/app/first-access/registration.jsx`
-- [ ] T002 [P] Abrir pelo MCP do Figma os frames USR 17.01 a 17.22 da página SPEC 017 — AUTOCADASTRO (links no `spec.md`) e anotar, no rascunho da descrição do PR, os textos, a ordem dos campos e as ações de cada frame que diferem do código atual de `apps/mobile/src/features/first-access/components/`
+- [ ] T002 [P] Abrir pelo MCP do Figma os frames USR 17.01 a 17.24 da página SPEC 017 — AUTOCADASTRO (links no `spec.md`) e anotar, no rascunho da descrição do PR, os textos, a ordem dos campos e as ações de cada frame que diferem do código atual de `apps/mobile/src/features/first-access/components/`
 
 ---
 
@@ -73,7 +73,8 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 - [ ] T011 [US1] Ajustar cabeçalho, indicador de etapas ("Etapa X de 4" e "cerca de 3 min") e textos de cada etapa aos frames em `apps/mobile/src/app/first-access/registration.jsx` e `apps/mobile/src/components/ui/Stepper/` (sem mudar o componente para as outras telas que o usam)
 - [ ] T012 [US1] Pôr os campos da etapa Dados na ordem do USR 17.01 (nome e sobrenome lado a lado, CPF, telefone) em `apps/mobile/src/features/first-access/components/RegistrationDataStep/index.jsx`
 - [ ] T013 [US1] Mover as ações de cada etapa para a barra fixa do rodapé do frame (FR-013), com o par de botões de cada etapa, em `apps/mobile/src/features/first-access/components/FirstAccessLayout/index.jsx` e `apps/mobile/src/app/first-access/registration.jsx`
-- [ ] T014 [US1] ⏳ UX-2 (DEC-084 q2) — Ligar o botão "Cancelar" da etapa Dados ao destino que a UX/UI decidir; até a resposta, ele faz o mesmo que o "Voltar" atual (`leaveToLogin`), e o comentário `PENDENTE` de `apps/mobile/src/app/first-access/registration.jsx` passa a citar a UX-2
+- [ ] T014 [US1] Ligar o botão "Cancelar" da etapa Dados (USR 17.01 a 17.06 e 17.22) ao encerramento da sessão e à volta ao login, sem guardar o que foi preenchido, como o "Voltar" atual (`leaveToLogin`) (FR-017, DEC-084 q2), e trocar o comentário `PENDENTE` de `apps/mobile/src/app/first-access/registration.jsx` pela referência à DEC-084 q2
+- [ ] T079 [P] [US1] Teste de tela do cenário 6 ("Cancelar" na etapa Dados encerra a sessão e abre o login; num novo acesso, o formulário volta vazio, sem rascunho — FR-017, DEC-084 q2 e DEC-074 q4) em `apps/mobile/src/features/first-access/__tests__/registration-screen.test.js`
 - [ ] T015 [US1] Ajustar a tela de conclusão ao USR 17.20 em `apps/mobile/src/features/first-access/components/RegistrationDone/index.jsx`
 - [ ] T016 [US1] Conferência com o Figma: comparar Dados, Endereço, Perfil, Revisão e Conclusão com USR 17.01, 17.08, 17.12, 17.17 e 17.20 pelo MCP do Figma e registrar o resultado, tela por tela, na descrição do PR; divergência com regra ou contrato vai como pedido à UX/UI
 
@@ -89,7 +90,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 
 ### Testes da história de usuário 2 (ao menos um por cenário de aceite) ⚠️
 
-- [ ] T017 [P] [US2] Teste de tela dos cenários 1 a 3 (nome e sobrenome vazios com "Campo obrigatório."; telefone fora da regra com "Informe um telefone com DDD."; CPF com dígito inválido e com todos os números iguais com "Informe um CPF válido."; a etapa não avança) em `apps/mobile/src/features/first-access/__tests__/registration-screen.test.js`
+- [ ] T017 [P] [US2] Teste de tela dos cenários 1 a 3 (nome vazio com "Informe seu nome." e sobrenome vazio com "Informe seu sobrenome.", como no USR 17.04; telefone fora da regra com "Informe um telefone com DDD."; CPF com dígito inválido e com todos os números iguais com "Informe um CPF válido."; a etapa não avança) em `apps/mobile/src/features/first-access/__tests__/registration-screen.test.js`
 - [ ] T018 [P] [US2] Teste de tela do cenário 4 (409 `USER_CPF_ALREADY_IN_USE` → etapa Dados com "Este CPF já tem uma conta na rede." e sem "Já tenho conta — Entrar", `DEC-074` q1) em `apps/mobile/src/features/first-access/__tests__/registration-screen.test.js`
 - [ ] T019 [P] [US2] Teste do modelo e da tela do cenário 5 (400 com `details.fields` em Dados e Endereço → todos os campos marcados, etapa Dados aberta e aviso "A conta não foi criada" no topo; sem `fields`, só `field`) em `apps/mobile/src/features/first-access/__tests__/first-access-models.test.js` e `registration-screen.test.js`
 - [ ] T020 [P] [US2] ⏳ ADR-057 — Teste de tela do cenário 6 (429 `USER_CPF_ATTEMPTS_EXCEEDED` → etapa Dados com o aviso do USR 17.22; outro 429 sem esse código → falha genérica do USR 17.19) em `apps/mobile/src/features/first-access/__tests__/registration-screen.test.js`
@@ -101,7 +102,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 
 ### Implementação da história de usuário 2
 
-- [ ] T026 [US2] Devolver todos os campos recusados em `_validate_registration` (`details.fields`, sem repetição, na ordem do corpo; `details.field` = primeiro; `details.reason` dele) em `services/users-api/src/users_api/api/self_registration.py` e em `InvalidFieldError`/tratador de `services/users-api/src/users_api/application/errors.py` e `api/` (sem mudar as outras operações)
+- [ ] T026 [US2] Devolver todos os campos recusados em `_validate_registration` (`details.fields`, sem repetição, na ordem do corpo; `details.field` = primeiro; `details.reason` dele) em `services/users-api/src/users_api/api/self_registration.py` e em `InvalidFieldError`/tratador de `services/users-api/src/users_api/application/errors.py` e `api/` (sem mudar as outras operações), mantendo verdes os testes do `details.reason` da SPEC-021 em `services/users-api/tests/unit/test_ValidationErrorReason.py`
 - [ ] T027 [US2] ⏳ ADR-057 — Migração Alembic aditiva com as colunas `users.cpf_refusals_count` ([data-model.md](data-model.md), `users.cpf_refusals_count`) e `users.cpf_refusals_window_started_at` ([data-model.md](data-model.md), `users.cpf_refusals_window_started_at`), com `downgrade`, em `services/users-api/alembic/versions/20261210_spec017a_cpf_refusals.py`, e as colunas no modelo SQLAlchemy de `services/users-api/src/users_api/infrastructure/database/models/`
 - [ ] T028 [P] [US2] ⏳ ADR-057 — Regra pura da janela (`is_blocked`, `register_refusal`, `retry_after_seconds`) em `services/users-api/src/users_api/domain/cpf_refusal_window.py`, citando o ADR-057
 - [ ] T029 [US2] ⏳ ADR-057 — `CpfAttemptsExceededError(retry_after_seconds)` em `services/users-api/src/users_api/application/errors.py`; ações `USER_REGISTRATION_CPF_REFUSED` e `USER_REGISTRATION_ATTEMPTS_EXCEEDED` em `services/users-api/src/users_api/domain/audit.py`
@@ -126,7 +127,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 ### Testes da história de usuário 3 (ao menos um por cenário de aceite) ⚠️
 
 - [ ] T037 [P] [US3] Teste de tela do cenário 1 (consulta em andamento: "Buscando o endereço…", campos esmaecidos e "Continuar" desabilitado) em `apps/mobile/src/features/first-access/__tests__/registration-address.test.js`
-- [ ] T038 [P] [US3] Teste de tela do cenário 2 (CEP encontrado: rua, bairro e cidade/UF preenchidos e bloqueados; número e complemento editáveis) e do caso de borda "CEP alterado refaz a consulta e substitui o preenchido" em `apps/mobile/src/features/first-access/__tests__/registration-address.test.js`
+- [ ] T038 [P] [US3] Teste de tela do cenário 2 (CEP encontrado: Estado, Cidade, Logradouro e Bairro, separados, preenchidos e bloqueados; Número e Complemento editáveis) e do caso de borda "CEP alterado refaz a consulta e substitui o preenchido" em `apps/mobile/src/features/first-access/__tests__/registration-address.test.js`
 - [ ] T039 [P] [US3] Teste de tela do cenário 3 (`ADDRESS_NOT_FOUND` → texto do USR 17.09; falha de rede, 5xx ou tempo esgotado do Serviço de Usuários → texto do USR 17.10, D7 do plano; nos dois, campos editáveis e "Continuar" habilitado) em `apps/mobile/src/features/first-access/__tests__/registration-address.test.js`
 - [ ] T040 [P] [US3] Teste de tela do cenário 4 (CEP com formato inválido → "Confira o CEP: são 8 números.", sem chamar `lookupAddressByPostalCode`, "Continuar" desabilitado) em `apps/mobile/src/features/first-access/__tests__/registration-address.test.js`
 
@@ -134,6 +135,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 
 - [ ] T041 [US3] Separar o estado "não encontrado" (`ADDRESS_NOT_FOUND`, inclusive o ViaCEP sem resposta) do "indisponível" (Serviço de Usuários sem resposta: rede, 5xx, tempo esgotado), conforme a D7 do plano, em `LOOKUP_STATE` e em `lookUpPostalCode` de `apps/mobile/src/features/first-access/components/RegistrationAddressStep/index.jsx` e `apps/mobile/src/app/first-access/registration.jsx`
 - [ ] T042 [US3] Mostrar "Confira o CEP: são 8 números." enquanto o CEP digitado tem formato inválido e desabilitar "Continuar" (USR 17.11), sem consulta, em `apps/mobile/src/features/first-access/components/RegistrationAddressStep/index.jsx`
+- [ ] T080 [US3] Separar o campo "Cidade / UF" em Estado e Cidade, na ordem do USR 17.08 (Estado, Cidade, Logradouro, Número, Bairro, Complemento), enviando `address.state` e `address.city` do contrato sem a separação no app, e tirar a mensagem `CITY_STATE` de `apps/mobile/src/features/first-access/registration-form-model.js`, em `apps/mobile/src/features/first-access/components/RegistrationAddressStep/index.jsx` e na Revisão (`RegistrationReview`)
 - [ ] T043 [US3] Conferência com o Figma: comparar a etapa Endereço com USR 17.07 a 17.11 pelo MCP do Figma e registrar o resultado na descrição do PR
 
 **Ponto de verificação**: a história 3 funciona sozinha
@@ -173,7 +175,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 
 - [ ] T051 [P] [US4] Teste de tela do cenário 1 (sem foto: "Escolher foto", "Continuar" e "Pular por agora", e a lista "JPEG, PNG, WebP ou HEIC, até 10 MB." do FR-011) em `apps/mobile/src/features/first-access/__tests__/registration-photo.test.js`
 - [ ] T052 [P] [US4] Teste de tela do cenário 2 (miniatura com "Trocar foto", "Remover foto" e "Continuar") em `apps/mobile/src/features/first-access/__tests__/registration-photo.test.js`
-- [ ] T053 [P] [US4] Teste de tela do cenário 3 (foto acima de 10 MB → "O arquivo tem mais de 10 MB. Escolha outra foto.", "Continuar" desabilitado, "Pular por agora" disponível) e do caso de borda "acesso às fotos negado → orientação e opção de pular" em `apps/mobile/src/features/first-access/__tests__/registration-photo.test.js`
+- [ ] T053 [P] [US4] Teste de tela do cenário 3 (foto acima de 10 MB → "O arquivo tem mais de 10 MB. Escolha outra foto.", "Continuar" desabilitado, "Pular por agora" disponível) em `apps/mobile/src/features/first-access/__tests__/registration-photo.test.js`
 - [ ] T054 [P] [US4] Teste de tela do cenário 4 (depois do envio: "Foto em verificação. Você já pode continuar." e "Continuar" habilitado) em `apps/mobile/src/features/first-access/__tests__/registration-photo.test.js`
 - [ ] T055 [P] [US4] Teste de tela do cenário 5 (envio recusado com `details.field: photoFileId` → etapa Perfil com "Escolher outra foto" e "Continuar sem foto"; "Continuar sem foto" e "Criar conta" concluem sem `photoFileId`) em `apps/mobile/src/features/first-access/__tests__/registration-photo.test.js`
 - [ ] T056 [P] [US4] Teste de contrato: `completeMyRegistration` com `photoFileId` removido no Arquivos responde 400 `VALIDATION_ERROR` com `details.field` `photoFileId` e nada é gravado, em `services/users-api/tests/contract/test_self_registration_contract.py`
@@ -205,14 +207,15 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 ### Implementação da história de usuário 6
 
 - [ ] T065 [P] [US6] Cliente `issueFileReadUrl` com o token de serviço do `users-api` em `Authorization` e o do usuário em `X-Forwarded-Authorization` (ADR-031, como `services/chat-api/src/chat_api/infrastructure/clients/files_api_read_url.py`, reaproveitando `services/users-api/src/users_api/infrastructure/clients/service_token.py`), timeout, retentativa e circuit breaker, que devolve a situação da foto ([data-model.md](data-model.md), `User.photoStatus`), em `services/users-api/src/users_api/infrastructure/clients/files_api_profile_photo_status.py`, e o port em `services/users-api/src/users_api/application/ports/self_registration.py`
+- [ ] T081 [P] [US6] Acrescentar `usuarios` aos consumidores de `issueFileReadUrl` em `INTERNAL_OPERATION_CONSUMERS` de `services/files-api/src/files_api/api/internal_auth.py` e em `test_ListaDeConsumidoresEAMesmaDoContratoDeArquivos` de `services/files-api/tests/contract/test_internal_operations_environment.py`, conforme o `x-sura-consumidor` do contrato de Arquivos; sem isso, fora de `local` e `test`, o `users-api` recebe 403 e o `photoStatus` é omitido
 - [ ] T066 [US6] Calcular `photoStatus` ([data-model.md](data-model.md), `User.photoStatus`, valores de `ProfilePhotoStatus`) nas respostas do próprio perfil (`getMyProfile`, `completeMyRegistration` e `updateMyProfile`) em `services/users-api/src/users_api/application/self_registration_service.py` e incluí-lo em `_present_self` de `services/users-api/src/users_api/api/self_registration.py`
 - [ ] T067 [US6] `updateMyProfile` vincula o `photoFileId` novo por `linkFile` antes de confirmar (D5 do plano) em `services/users-api/src/users_api/application/self_registration_service.py` e `services/users-api/src/users_api/api/self_registration.py`
 - [ ] T068 [P] [US6] Regra "uma vez por foto" e a marca de aviso visto por usuário e `photoFileId` ([data-model.md](data-model.md), seção 3, "Marca de aviso visto"), com `expo-file-system` e, no web, `localStorage`, em `apps/mobile/src/features/first-access/rejected-photo-notice.js`
 - [ ] T069 [P] [US6] Pop-up do USR 17.21 com `AppModal` em `apps/mobile/src/features/first-access/components/RejectedPhotoNotice/index.jsx`
 - [ ] T070 [US6] Verificar `photoStatus` depois do `getMyProfile` da abertura e quando o app volta ao primeiro plano (`AppState` → `active`), só com o acesso liberado, e apagar a marca na saída da conta, em `apps/mobile/src/providers/AuthProvider.jsx` e `apps/mobile/src/services/auth/access-stage.js`
 - [ ] T071 [US6] "Enviar nova foto": abrir a escolha de foto com as regras do FR-011, enviar por `uploadProfilePhoto` e gravar por `updateMyProfile` em `apps/mobile/src/features/first-access/components/RejectedPhotoNotice/index.jsx` e `apps/mobile/src/services/users/users-service.{api,mock}.js`
-- [ ] T072 [US6] ⏳ UX-1 (DEC-084 q1) — Estados de envio, sucesso e falha depois de "Enviar nova foto", conforme a resposta da UX/UI, em `apps/mobile/src/features/first-access/components/RejectedPhotoNotice/index.jsx`, com o teste em `apps/mobile/src/features/first-access/__tests__/rejected-photo-notice.test.js`
-- [ ] T073 [US6] Conferência com o Figma: comparar o pop-up com o USR 17.21 pelo MCP do Figma e registrar o resultado na descrição do PR (os estados de T072 esperam o frame da UX-1)
+- [ ] T072 [US6] Estados depois de "Enviar nova foto" (FR-016, DEC-084 q1): "Enviando foto…" durante o envio (USR 17.23), pop-up fechado no sucesso e, na falha, o alerta "Não foi possível enviar a foto" com "Tentar novamente" (USR 17.24), em `apps/mobile/src/features/first-access/components/RejectedPhotoNotice/index.jsx`, com o teste em `apps/mobile/src/features/first-access/__tests__/rejected-photo-notice.test.js`
+- [ ] T073 [US6] Conferência com o Figma: comparar o pop-up e os estados de T072 com os USR 17.21, 17.23 e 17.24 pelo MCP do Figma e registrar o resultado na descrição do PR
 
 **Ponto de verificação**: todas as histórias funcionam
 
@@ -221,7 +224,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 ## Fase 9: Acabamento e assuntos transversais
 
 - [ ] T074 [P] Teste do FR-009 e do SC-005: nenhuma mensagem de erro do autocadastro mostra código técnico nem nome de permissão (varrer os textos de `MESSAGES` e os retornos de `getRegistrationErrorFeedback`) em `apps/mobile/src/features/first-access/__tests__/first-access-models.test.js`
-- [ ] T075 [P] Verificação manual do SC-002 (autocadastro com dados válidos e sem foto em até 3 minutos, cronometrado num aparelho) e do SC-001 (21 frames USR 17.01 a 17.21 com tela correspondente, mais o USR 17.22); resultado na descrição do PR
+- [ ] T075 [P] Verificação manual do SC-002 (autocadastro com dados válidos e sem foto em até 3 minutos, cronometrado num aparelho) e do SC-001 (24 frames USR 17.01 a 17.24 com tela correspondente); resultado na descrição do PR
 - [ ] T076 [P] Atualizar `apps/mobile/docs/api-contract.md`, `apps/mobile/docs/product-status.md` e `apps/mobile/docs/mocks.md` com o que mudou (sem copiar regra do acervo)
 - [ ] T077 Voltar `x-sura-status` de `getMyProfile`, `updateMyProfile` e `completeMyRegistration` a `IMPLEMENTADO` em `docs/04-contratos/openapi/usuarios.openapi.yaml` quando o código desta branch cumprir o contrato (sem mexer no cabeçalho do arquivo, C11) e rodar `npx --yes @redocly/cli@latest lint` nele
 - [ ] T078 Rodar as verificações do [quickstart.md](quickstart.md) (`ruff`, `pytest` do `users-api`, `npm test`, `npm run lint` e `npx tsc --noEmit` em `apps/mobile`) e os cenários manuais 1 a 8; resultado na descrição do PR
@@ -244,7 +247,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 - **US3**: da Base; independe das outras.
 - **US5**: da Base; usa a barra fixa de T013.
 - **US4**: da Base; T057 usa o tratamento de erro de T033.
-- **US6**: da Base; o servidor (T060 a T062, T065 a T067) independe do app; T072 espera a UX-1.
+- **US6**: da Base; o servidor (T060 a T062, T065 a T067 e T081) independe do app.
 
 ### Dentro de cada história
 
@@ -252,7 +255,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 
 ### Oportunidades de paralelismo
 
-- Servidor (T021 a T032, T048, T056, T060 a T067) e app podem seguir em paralelo por pessoas diferentes.
+- Servidor (T021 a T032, T048, T056, T060 a T067 e T081) e app podem seguir em paralelo por pessoas diferentes.
 - Os testes marcados [P] de cada história rodam em paralelo.
 
 ---
@@ -278,7 +281,7 @@ Tarefa: "T017 Teste de tela dos cenários 1 a 3 em apps/mobile/src/features/firs
 ### Entrega incremental
 
 1. Limite de tentativas (US2, ⏳ ADR-057) assim que o #205 tiver merge.
-2. US4 (foto) e US6 (aviso), com T072 quando a UX-1 for respondida.
+2. US4 (foto) e US6 (aviso), com T072.
 3. O PR desta spec só passa a pronto para revisão com o #205 mesclado e as tarefas ⏳ resolvidas ou registradas como pendência aceita pela PO.
 
 ## Observações

@@ -44,7 +44,7 @@ Fontes: [`spec.md`](spec.md) (passada da PO de 2026-12-10, commit `eff4c9f5`); r
 ## R6 — "Enviar nova foto" no pop-up
 
 - **Decisão:** "Enviar nova foto" abre a escolha de foto (o mesmo `ImagePicker` do autocadastro, com as regras do ADR-015), envia a foto ao Serviço de Arquivos e grava o novo `photoFileId` por `updateMyProfile`. O `updateMyProfile` passa a chamar `linkFile` antes de confirmar, como o autocadastro, porque o contrato de Arquivos manda o consumidor vincular o arquivo ao salvar o `fileId`; sem isso, a rotina de órfãos removeria a foto nova em 24 horas e ela apareceria como recusada. É correção de conformidade, sem mudança de contrato.
-- **Lacuna de tela (pedido à UX/UI):** nenhum frame mostra o envio, o sucesso e a falha da nova foto a partir do pop-up. Rascunho de DEC no relatório do planejamento; até a resposta, o código usa o comportamento provisório descrito no `plan.md` e a conferência fica esperando o frame.
+- **Tela:** o envio, o sucesso e a falha da nova foto a partir do pop-up foram decididos na DEC-084 q1 e desenhados nos frames USR 17.23 e 17.24 (FR-016).
 
 ## R7 — Textos e decisões já tomadas aplicadas ao código atual
 

@@ -8,7 +8,7 @@
 
 ## Resumo
 
-O autocadastro já existe no `users-api` (TASK-USER-021) e no app (TASK-USER-022). Esta spec leva o app aos frames USR 17.01 a 17.22 e fecha três lacunas de servidor que a spec expõe:
+O autocadastro já existe no `users-api` (TASK-USER-021) e no app (TASK-USER-022). Esta spec leva o app aos frames USR 17.01 a 17.24 e fecha três lacunas de servidor que a spec expõe:
 
 1. **Limite de recusas por CPF em uso** ([ADR-057](../../docs/02-arquitetura/adrs/ADR-057-cpf-ja-em-uso-e-limite-de-tentativas.md), FR-015): contador no banco do `users-api` e resposta 429 `USER_CPF_ATTEMPTS_EXCEEDED`.
 2. **Vários campos recusados** (FR-002, USR 17.06): `details.fields` no `VALIDATION_ERROR` de `completeMyRegistration`.
@@ -30,13 +30,13 @@ A spec diz, em "Referências do acervo", que não pede mudança de contrato nem 
 
 **Plataforma alvo**: `users-api` em contêiner gerenciado (ADR-002); app Android, iOS e web.
 
-**Partes afetadas**: `services/users-api`, `apps/mobile`, `docs/04-contratos/openapi/usuarios.openapi.yaml` e `docs/04-contratos/openapi/arquivos.openapi.yaml` (só `x-sura-consumidor` de `issueFileReadUrl`).
+**Partes afetadas**: `services/users-api`, `services/files-api` (só a lista de consumidores de `issueFileReadUrl` em `internal_auth.py` e o teste de contrato dela, T081), `apps/mobile`, `docs/04-contratos/openapi/usuarios.openapi.yaml` e `docs/04-contratos/openapi/arquivos.openapi.yaml` (só `x-sura-consumidor` de `issueFileReadUrl`).
 
 **Metas de desempenho**: `getMyProfile` com foto ganha uma chamada a `issueFileReadUrl`, com timeout, retentativa e circuit breaker, como o cliente de Arquivos que já existe (HLD geral, seção 5.4); sem foto, nenhuma chamada nova. SC-002: autocadastro em até 3 minutos.
 
 **Restrições**: LGPD — o CPF recusado não é gravado, logado nem auditado em texto claro (ADR-057, item 4; constituição, IV). O limite é *fail closed*.
 
-**Escala e escopo**: 1 tela com 4 etapas e 22 frames; 3 operações do contrato; volume baixo (só usuários em `registration_pending`).
+**Escala e escopo**: 1 tela com 4 etapas e 24 frames; 3 operações do contrato; volume baixo (só usuários em `registration_pending`).
 
 ## Verificação da constituição
 
@@ -48,7 +48,7 @@ A spec diz, em "Referências do acervo", que não pede mudança de contrato nem 
 | IV. Segurança e LGPD | Passa, com ADR pendente de merge | O limite é a decisão de mão única do ADR-057 (PR #205, sem merge): o código do limite espera o merge. O consumidor novo de `issueFileReadUrl` usa o token de serviço (ADR-031) e só pede a foto do próprio usuário autenticado. Mensagem de permissão sem nome técnico (FR-009). |
 | V. Auditoria | Passa | Dois eventos novos sem CPF (ADR-008); logs JSON com correlação (`sura-common`). |
 | VI. Testes em camadas | Passa | Unitários (janela do limite, mapeamento da situação da foto, `details.fields`), de contrato (429, 400 com `fields`, `photoStatus`) e de integração (contador no Postgres). Cada cenário de aceite tem teste no `tasks.md`. |
-| VII. Telas e estados | Passa, com 2 pontos de UX/UI em aberto | Frames USR 17.01 a 17.22 no `spec.md`. Dois pontos sem frame ou sem requisito: [UX-1 e UX-2](#pontos-que-dependem-da-uxui). |
+| VII. Telas e estados | Passa | Frames USR 17.01 a 17.24 no `spec.md`. Os pontos [UX-1 e UX-2](#pontos-que-dependem-da-uxui) foram respondidos pela DEC-084. |
 | VIII. Cliente sem regra | Passa | O app só traduz respostas; o limite vale no servidor. |
 | IX. Simplicidade | Passa | Sem serviço, tabela ou dependência nova; sem mensageria para a foto. |
 
@@ -127,10 +127,10 @@ Todas de mão dupla pelo teste do AGENTS.md (acréscimos opcionais, sem dado sal
 
 ## Pontos que dependem da UX/UI
 
-Não decididos aqui; rascunhos de DEC no relatório do planejamento. As tarefas que dependem deles estão marcadas no `tasks.md`.
+Não decididos aqui. Os dois foram respondidos pela UX/UI na DEC-084 (Bee, 2026-12-10, confirmada em 2026-12-11), e as tarefas T014 e T072 do `tasks.md` seguem a resposta.
 
-- **UX-1** — [NEEDS CLARIFICATION (DEC-084 q1, https://suricatotask.lovable.app/decisoes): o que a tela mostra depois de "Enviar nova foto" no pop-up do USR 17.21 — envio em andamento, sucesso e falha não têm frame.] O resto do aviso (abrir o pop-up, "Agora não", abrir a escolha de foto e gravar a foto por `updateMyProfile`) não depende deste ponto.
-- **UX-2** — [NEEDS CLARIFICATION (DEC-084 q2, https://suricatotask.lovable.app/decisoes): destino do botão "Cancelar" da barra de ação da etapa Dados (USR 17.01 a 17.06 e 17.22), que não tem requisito na spec; o código atual encerra a sessão e volta ao login pelo "Voltar".] Até a resposta, o código mantém o comportamento atual.
+- **UX-1** — respondido (DEC-084 q1, https://suricatotask.lovable.app/decisoes): depois de "Enviar nova foto" no pop-up do USR 17.21, o botão vira "Enviando foto…" (USR 17.23); no sucesso o pop-up fecha; na falha aparece o alerta com "Tentar novamente" (USR 17.24), na linguagem do USR 17.19 (FR-016).
+- **UX-2** — respondido (DEC-084 q2, https://suricatotask.lovable.app/decisoes): o "Cancelar" da etapa Dados (USR 17.01 a 17.06 e 17.22) encerra a sessão e volta ao login, como o "Voltar" atual (FR-017).
 
 O frame USR 17.22 já existe e tem o texto do FR-015 (conferido em 2026-12-10); o pedido da Mensagem 4 à UX/UI está atendido.
 

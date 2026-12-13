@@ -32,7 +32,7 @@ Decisões já registradas, aplicadas sem nova pergunta:
 
 Pergunta desta sessão:
 
-- Q: Quando e onde aparece o aviso de foto recusada depois da conclusão do autocadastro? → A: ao abrir o aplicativo ou voltar a ele, se a foto de perfil foi recusada e o aviso ainda não foi visto, o pop-up USR 03.16 aparece uma vez; não depende das notificações (SPEC-028), e, quando elas existirem, também chega uma notificação.
+- Q: Quando e onde aparece o aviso de foto recusada depois da conclusão do autocadastro? → A: ao abrir o aplicativo ou voltar a ele, se a foto de perfil foi recusada e o aviso ainda não foi visto, o pop-up USR 17.21 aparece uma vez; não depende das notificações (SPEC-028), e, quando elas existirem, também chega uma notificação.
 
 ### Sessão 2026-12-09
 
@@ -40,19 +40,19 @@ Pergunta desta sessão:
 - Q: O link "Já tenho conta — Entrar" fica no autocadastro? → A: não; sai no MVP, porque a pessoa já está autenticada com a senha temporária. (DEC-074 q1, Bee, 2026-12-09)
 - Q: O campo "E-mail de acesso" (USR 17.01 a 17.06) entra? → A: não; o e-mail vem do convite, e a UX/UI o tira dos frames. (DEC-074 q2, Bee, 2026-12-09)
 - Q: O aceite de termo de uso e privacidade e outro dado obrigatório entram no MVP? → A: não (P-03 e P-05 da TASK-DOC-041). (DEC-074 q3, Bee, 2026-12-09)
-- Q: O autocadastro tem rascunho? → A: não, como diz a SPEC-014 (FR-015). (DEC-074 q4, Bee, 2026-12-09)
+- Q: O autocadastro tem rascunho? → A: não. (DEC-074 q4, Bee, 2026-12-09)
 - Q: Quantas vezes a pessoa pode informar um CPF que já está em uso? → A: até 5 recusas em 24 horas; depois, o autocadastro é recusado até completar 24 horas da primeira recusa contada, sem consultar o CPF. A mensagem "Este CPF já tem uma conta na rede." continua (Eduardo Kipper, 2026-12-09, ADR-057 — CPF já em uso e limite de tentativas, no PR #205).
 
 ### Sessão 2026-12-10
 
-- Q: O que a tela mostra depois de "Enviar nova foto" no pop-up do USR 17.21? → A: Com a foto escolhida, o botão vira "Enviando foto…"; o pop-up fecha quando o envio dá certo; se falhar, aparece um alerta com "Tentar novamente", como no USR 17.15. A UX/UI desenha esses estados depois. (DEC-084 q1, Bee, 2026-12-10)
+- Q: O que a tela mostra depois de "Enviar nova foto" no pop-up do USR 17.21? → A: Com a foto escolhida, o botão vira "Enviando foto…"; o pop-up fecha quando o envio dá certo; se falhar, aparece um alerta com "Tentar novamente", como no USR 17.19. Frames: USR 17.23 e USR 17.24. (DEC-084 q1, Bee, 2026-12-10)
 - Q: O que faz o "Cancelar" da etapa Dados (USR 17.01 a 17.06 e 17.22)? → A: Encerra a sessão e volta ao login, porque o autocadastro não tem rascunho (DEC-074 q4). (DEC-084 q2, Bee, 2026-12-10)
 - Q: Quando aparece a foto já recusada na verificação durante o autocadastro? → A: Só quando a pessoa toca em "Criar conta"; enquanto está na etapa Perfil, a foto segue como em verificação (USR 17.15).
 - Q: Qual texto aparece com o serviço de consulta de CEP fora do ar? → A: O do USR 17.09, como no CEP não encontrado; o do USR 17.10 fica para quando o próprio Serviço de Usuários não responde.
 
 ## Dependências entre specs
 
-Nenhuma dependência de spec sem merge declarada.
+- **PR #205 — ADR-055 a ADR-057** (sem merge): o FR-015, a resposta 429 do contrato e as tarefas marcadas com ⏳ ADR-057 dependem do [ADR-057 — CPF já em uso no autocadastro e limite de tentativas](../../docs/02-arquitetura/adrs/ADR-057-cpf-ja-em-uso-e-limite-de-tentativas.md). Este PR só recebe merge depois do merge do #205 (`AGENTS.md`, "Como agir", item 2).
 
 ## Telas e frames do Figma
 
@@ -74,6 +74,15 @@ Componentes do Design System: o indicador de etapas (stepper), campos de texto c
 > **Frame novo (ADR-057):** o [USR 17.22 · Limite de tentativas com CPF já cadastrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3403-10435) mostra, na etapa Dados, o aviso "Muitas tentativas com CPF já cadastrado" com "Tente de novo amanhã ou fale com o RH." (FR-015).
 
 > **Frames novos (DEC-084 q1):** [USR 17.23 · Foto recusada — Enviando nova foto](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3461-1321) e [USR 17.24 · Foto recusada — Falha ao enviar a nova foto](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3461-1353) mostram os estados depois de "Enviar nova foto" no USR 17.21. O texto do alerta do USR 17.24 ("Não foi possível enviar a foto" / "Confira sua conexão e tente de novo. A foto anterior continua recusada.") segue o alerta do USR 17.19.
+
+> **Divergências entre frames e fontes:** nos pontos abaixo, o frame contradiz a [Especificação de UX/UI — Usuários](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), aprovada, e vale a especificação (`AGENTS.md`, Spec-Driven Development, regra 8). Cada divergência vai à UX/UI como pedido de ajuste do frame, na descrição do PR.
+>
+> - USR 17.11: "Continuar: Perfil" aparece habilitado com o CEP em formato inválido; a seção 8.1 deixa "Continuar" desabilitado.
+> - USR 17.14: "Continuar: Revisão" aparece habilitado com a foto acima de 10 MB; a seção 8.2 deixa "Continuar" desabilitado, com "Pular por agora" disponível.
+> - USR 17.18: durante "Criando conta…", o "← Voltar" do topo e os "Editar" não aparecem esmaecidos; a seção 8.3 e o estado "Enviando" da seção 4.2 os esmaecem.
+> - USR 17.07 a 17.19: as etapas 2 a 4 mostram "cerca de 2 min", "cerca de 1 min" e "menos de 1 min"; a seção 4.3 mantém "cerca de 3 min" em todas as etapas.
+>
+> No USR 17.04, "Informe seu nome." e "Informe seu sobrenome." valem no lugar de "Campo obrigatório.", que a seção 8 marca como proposto, sem frame (seção 14.1).
 
 ## Cenários de usuário e testes
 
@@ -126,9 +135,9 @@ O funcionário informa o CEP e o endereço é preenchido; se o CEP não for enco
 **Cenários de aceite**:
 
 1. **Dado** um CEP com 8 dígitos, **quando** a consulta está em andamento, **então** o campo mostra "Buscando o endereço…", os demais campos ficam esmaecidos e "Continuar" fica desabilitado (USR 17.07).
-2. **Dado** um CEP encontrado, **quando** a consulta termina, **então** rua, bairro e cidade/UF aparecem preenchidos e bloqueados, e número e complemento ficam editáveis (USR 17.08).
+2. **Dado** um CEP encontrado, **quando** a consulta termina, **então** os campos Estado, Cidade, Logradouro e Bairro, separados, aparecem preenchidos e bloqueados, e Número e Complemento ficam editáveis (USR 17.08). Estado e Cidade são campos separados, como `state` e `city` no contrato; o campo único "Cidade / UF" sai.
 3. **Dado** um CEP não encontrado, ou o serviço de consulta de CEP fora do ar ou sem resposta, **quando** a consulta termina, **então** o campo mostra "CEP não encontrado. Preencha o endereço abaixo." (USR 17.09); só quando o próprio Serviço de Usuários não responde, mostra "Não foi possível buscar o endereço agora. Preencha abaixo." (USR 17.10). Nos dois casos, os campos de endereço ficam editáveis e "Continuar" fica habilitado.
-4. **Dado** um CEP em formato inválido, **quando** o usuário o digita, **então** o campo mostra "Confira o CEP: são 8 números." (DEC-062 q1), não há consulta e "Continuar" fica desabilitado (USR 17.11).
+4. **Dado** um CEP em formato inválido, **quando** o usuário o digita, **então** o campo mostra "Confira o CEP: são 8 números." (DEC-062 q1), não há consulta e "Continuar" fica desabilitado (USR 17.11; seção 8.1 da [Especificação de UX/UI — Usuários](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), ver "Divergências entre frames e fontes").
 
 ---
 
@@ -144,7 +153,7 @@ O funcionário escolhe, troca, remove ou pula a foto, e vê o resultado da verif
 
 1. **Dado** nenhuma foto escolhida, **quando** a etapa abre, **então** aparecem "Escolher foto", "Continuar" e "Pular por agora" (USR 17.12).
 2. **Dado** uma foto escolhida, **quando** a miniatura aparece, **então** o usuário pode "Trocar foto", "Remover foto" ou "Continuar" (USR 17.13).
-3. **Dado** uma foto acima de 10 MB, **quando** ela é escolhida, **então** a tela mostra "O arquivo tem mais de 10 MB. Escolha outra foto.", "Continuar" fica desabilitado e "Pular por agora" segue disponível (USR 17.14).
+3. **Dado** uma foto acima de 10 MB, **quando** ela é escolhida, **então** a tela mostra "O arquivo tem mais de 10 MB. Escolha outra foto.", "Continuar" fica desabilitado e "Pular por agora" segue disponível (USR 17.14; seção 8.2 da [Especificação de UX/UI — Usuários](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), ver "Divergências entre frames e fontes").
 4. **Dado** uma foto enviada, **quando** a verificação está em andamento, **então** a tela mostra "Foto em verificação. Você já pode continuar." e o usuário pode continuar (USR 17.15).
 5. **Dado** uma foto recusada na verificação, **quando** a pessoa toca em "Criar conta" na Revisão, **então** a tela leva à etapa Perfil e oferece "Escolher outra foto" e "Continuar sem foto", e o autocadastro pode ser concluído sem ela (USR 17.16). Enquanto a pessoa ainda está na etapa Perfil, a recusa não aparece, e a foto segue como em verificação (USR 17.15).
 
@@ -161,7 +170,7 @@ O funcionário confere os dados, cria a conta e, se o envio falhar, mantém tudo
 **Cenários de aceite**:
 
 1. **Dado** a etapa Revisão, **quando** ela abre, **então** mostra os blocos Dados pessoais, Endereço e Foto de perfil, cada um com "Editar" (USR 17.17).
-2. **Dado** o envio em andamento, **quando** o usuário toca em "Criar conta", **então** o botão mostra "Criando conta…" e fica bloqueado, e "Voltar" e "Editar" ficam esmaecidos (USR 17.18).
+2. **Dado** o envio em andamento, **quando** o usuário toca em "Criar conta", **então** o botão mostra "Criando conta…" e fica bloqueado, e "Voltar" e "Editar" ficam esmaecidos, inclusive o "← Voltar" do topo (USR 17.18; seção 8.3 da [Especificação de UX/UI — Usuários](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), ver "Divergências entre frames e fontes").
 3. **Dado** uma falha de conexão ou serviço indisponível, **quando** o envio falha, **então** o alerta "Não foi possível criar sua conta" aparece, os dados são mantidos, o botão vira "Tentar novamente" e a conta não é mostrada como criada (USR 17.19).
 4. **Dado** a resposta de sucesso, **quando** ela chega, **então** a tela de conclusão aparece (USR 17.20); antes dela, a ação não aparece como concluída.
 
@@ -179,14 +188,14 @@ Quando a verificação recusa a foto depois que o funcionário já seguiu em fre
 
 1. **Dado** uma foto recusada depois da conclusão, **quando** o aviso é exibido, **então** o pop-up "Sua foto foi recusada" mostra "Enviar nova foto", que abre a escolha de foto, e "Agora não", que o fecha (USR 17.21).
 2. **Dado** uma foto de perfil recusada depois da conclusão e ainda sem aviso visto, **quando** o usuário abre o aplicativo ou volta a ele, **então** o pop-up do USR 17.21 aparece uma vez e não volta depois de "Agora não" para a mesma foto (FR-010).
-3. **Dado** o pop-up do USR 17.21, **quando** o usuário toca em "Enviar nova foto" e escolhe uma foto, **então** o botão mostra "Enviando foto…"; se o envio der certo, o pop-up fecha; se falhar, aparece um alerta com "Tentar novamente", como no USR 17.15 (DEC-084 q1; USR 17.23 e USR 17.24).
+3. **Dado** o pop-up do USR 17.21, **quando** o usuário toca em "Enviar nova foto" e escolhe uma foto, **então** o botão mostra "Enviando foto…"; se o envio der certo, o pop-up fecha; se falhar, aparece um alerta com "Tentar novamente", como no USR 17.19 (DEC-084 q1; USR 17.23 e USR 17.24).
 
 ---
 
 ### Casos de borda
 
 - O aplicativo fecha antes da conclusão: no próximo acesso, volta ao formulário de autocadastro (FEAT-USER-013).
-- Falta de permissão de acesso às fotos do aparelho: a tela mostra a orientação para permitir o acesso nas configurações, e o usuário pode pular a foto.
+- Falta de permissão de acesso às fotos do aparelho: **PENDENTE (UX/UI):** nenhum frame da página mostra este estado. Falta o frame da etapa Perfil (Etapa 3 de 4) com a orientação para permitir o acesso; o frame mais próximo é o USR 17.12 (sem foto), com o alerta no padrão do USR 17.14. Até o frame, a tela não tem texto próprio para este caso, e "Pular por agora" continua disponível (FR-005).
 - O usuário volta a uma etapa anterior: os dados já preenchidos são mantidos.
 - A pessoa erra o próprio CPF várias vezes, ou de fato já tem conta, e chega a 5 recusas por CPF em uso em 24 horas: fica sem concluir o autocadastro até completar 24 horas da primeira recusa contada, inclusive se corrigir o CPF (FR-015).
 - CEP alterado depois de encontrado: o endereço é consultado de novo e o preenchido é substituído.
@@ -212,12 +221,12 @@ Quando a verificação recusa a foto depois que o funcionário já seguiu em fre
 - **FR-013**: A barra de ação DEVE ficar fixa no rodapé enquanto a tela rola, onde o frame a mostra, e textos, cores, espaçamentos e componentes DEVEM seguir os frames e o Design System.
 - **FR-014**: O aplicativo DEVE reaproveitar os serviços, o mock de cliente e os componentes criados na TASK-USER-022, sem regra de negócio no cliente além da validação de resposta rápida (a regra vale no servidor).
 - **FR-015**: Depois de 5 recusas por CPF já cadastrado em 24 horas, o autocadastro da pessoa DEVE ser recusado, sem consultar o CPF, até completar 24 horas da primeira recusa contada, e a tela DEVE mostrar, na etapa Dados, "Muitas tentativas com CPF já cadastrado. Tente de novo amanhã ou fale com o RH.". O limite vale no servidor, e cada recusa, por CPF em uso ou pelo limite, fica na auditoria sem o CPF em texto claro (ADR-057 — CPF já em uso e limite de tentativas, no PR #205, itens 2 a 4). Tela: USR 17.22.
-- **FR-016**: Depois de "Enviar nova foto" no pop-up do USR 17.21, com a foto escolhida, o botão DEVE mostrar "Enviando foto…"; o pop-up DEVE fechar quando o envio der certo; se falhar, DEVE aparecer um alerta com "Tentar novamente", como no USR 17.15 (DEC-084 q1, na [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes)). Frames: USR 17.23 e USR 17.24.
+- **FR-016**: Depois de "Enviar nova foto" no pop-up do USR 17.21, com a foto escolhida, o botão DEVE mostrar "Enviando foto…"; o pop-up DEVE fechar quando o envio der certo; se falhar, DEVE aparecer o alerta "Não foi possível enviar a foto" / "Confira sua conexão e tente de novo. A foto anterior continua recusada." com "Tentar novamente", como no USR 17.19 (DEC-084 q1, na [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes)). Frames: USR 17.23 e USR 17.24.
 - **FR-017**: "Cancelar" na etapa Dados (USR 17.01 a 17.06 e 17.22) DEVE encerrar a sessão e voltar ao login, sem guardar o que foi preenchido, porque o autocadastro não tem rascunho (DEC-084 q2 e DEC-074 q4).
 
 ### Entidades principais
 
-- **Autocadastro**: dados pessoais (nome, sobrenome, telefone e CPF), endereço (CEP, rua, bairro, cidade/UF, número e complemento) e foto de perfil opcional, que passam o usuário de cadastro pendente a ativo (definidos na FEAT-USER-013 e no contrato de Usuários; não alterados aqui).
+- **Autocadastro**: dados pessoais (nome, sobrenome, telefone e CPF), endereço (CEP, estado, cidade, logradouro, número, bairro e complemento) e foto de perfil opcional, que passam o usuário de cadastro pendente a ativo (definidos na FEAT-USER-013 e no contrato de Usuários; não alterados aqui).
 - **Foto de perfil**: arquivo enviado ao Serviço de Arquivos, com situação de verificação (em verificação, aprovada ou recusada).
 
 ## Critérios de sucesso
@@ -233,7 +242,7 @@ Quando a verificação recusa a foto depois que o funcionário já seguiu em fre
 ## Premissas
 
 - O funcionário já concluiu a troca da senha temporária e está em cadastro pendente; o primeiro acesso e a troca de senha estão fora desta spec.
-- O backend, o contrato e a consulta de CEP já existem (TASK-USER-021, TASK-USER-016) e só mudam para o limite de tentativas do FR-015: `completeMyRegistration` ganha a resposta 429, com o código do limite, no `plan.md`, antes do código (ADR-057); o e-mail do convite é tratado pelas TASK-AUTH-041 e TASK-AUTH-043.
+- O backend, o contrato e a consulta de CEP já existem (TASK-USER-021, TASK-USER-016) e mudam para o limite de tentativas (FR-015, ADR-057), a lista de campos recusados (FR-002), a situação da foto nas respostas do próprio perfil (FR-010) e o vínculo da foto nova em `updateMyProfile`; o detalhe está no `plan.md`; o e-mail do convite é tratado pelas TASK-AUTH-041 e TASK-AUTH-043.
 - O mock de cliente da TASK-USER-022 continua disponível para os estados que o servidor ainda não reproduz.
-- Ficaram decididas pela `DEC-074`, e a Especificação de UX/UI — Usuários é atualizada com elas: o link "Já tenho conta — Entrar" sai (q1); o autocadastro não tem rascunho (q4); outro dado obrigatório e o aceite de termo de uso e privacidade ficam fora do MVP (q3). Segue aberto na especificação, e não é decidido aqui, o alinhamento das maiúsculas no texto da etapa. Se alguma dessas decisões mudar uma tela, esta spec é atualizada antes do plano.
+- Ficaram decididas pela `DEC-074`, e a Especificação de UX/UI — Usuários (seção 8) e a FEAT-USER-013 foram atualizadas com elas neste PR: o link "Já tenho conta — Entrar" sai (q1); o autocadastro não tem rascunho (q4); outro dado obrigatório e o aceite de termo de uso e privacidade ficam fora do MVP (q3). Segue aberto na especificação, e não é decidido aqui, o alinhamento das maiúsculas no texto da etapa. Se alguma dessas decisões mudar uma tela, esta spec é atualizada antes do plano.
 - O trabalho é no aplicativo (`apps/mobile/`) e segue o `apps/mobile/AGENTS.md`.
