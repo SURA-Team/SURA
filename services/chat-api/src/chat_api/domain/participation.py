@@ -13,6 +13,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from chat_api.domain.conversation import ParticipantRole
+from chat_api.domain.conversation_request import RequestState, RequestStatus
 
 
 class LeftReason(StrEnum):
@@ -49,6 +50,24 @@ class Participation:
     # grava o `last_seq` da conversa naquele momento: quem entra so ve dali em diante
     # (DEC-017 q3). Depois, so avanca.
     last_read_seq: int = 0
+    # So na conversa 1 pra 1 (SPEC-023, modelo de dados): o estado da solicitacao para
+    # este participante, o `seq` da primeira mensagem da solicitacao atual e quando a
+    # pessoa restrita autorizou o outro lado a escrever.
+    request_status: RequestStatus | None = None
+    request_first_seq: int | None = None
+    continuation_authorized_at: datetime | None = None
+
+    @property
+    def request_state(self) -> RequestState | None:
+        """Estado da solicitacao; None nos grupos e canais."""
+
+        if self.request_status is None:
+            return None
+        return RequestState(self.request_status, self.request_first_seq)
+
+    @property
+    def authorized_continuation(self) -> bool:
+        return self.continuation_authorized_at is not None
 
     @property
     def is_current(self) -> bool:

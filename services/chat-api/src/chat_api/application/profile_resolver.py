@@ -34,6 +34,7 @@ from chat_api.application.ports.directory import (
     StructureRef,
     UserDirectory,
 )
+from chat_api.domain.restricted_profile import ChatPermissionFlags
 
 PROFILE_CACHE_SECONDS = 60.0
 NAME_CACHE_SECONDS = 60.0
@@ -59,6 +60,8 @@ class ChatProfile:
     photo_url: str | None = None
     job_title: NamedRef | None = None
     property: NamedRef | None = None
+    # So em `searchChatDirectory` (SPEC-023, R9); None nos demais lugares.
+    contact_restricted: bool | None = None
 
 
 class TtlCache[K, V]:
@@ -111,9 +114,14 @@ class FreshUserLookup:
         page: int,
         page_size: int,
         correlation_id: str | None,
+        exclude_chat_permission: str | None = None,
     ) -> DirectoryPage:
         return self._users.list_active(
-            search=search, page=page, page_size=page_size, correlation_id=correlation_id
+            search=search,
+            page=page,
+            page_size=page_size,
+            correlation_id=correlation_id,
+            exclude_chat_permission=exclude_chat_permission,
         )
 
     def lookup(self, ids: Sequence[str], correlation_id: str | None) -> list[DirectoryEntry]:
@@ -180,6 +188,33 @@ class ProfileResolver:
                 self._entries.put(entry.id, (entry, read_at))
                 found[entry.id] = (entry, read_at)
         return {user_id: found[user_id] for user_id in unique_ids if user_id in found}
+
+    def fresh_directory_entries(
+        self, user_ids: Sequence[str], correlation_id: str | None
+    ) -> dict[str, DirectoryEntry]:
+        """Itens do diretorio lidos agora no Servico de Usuarios, sem o cache.
+
+        Para as decisoes que recusam uma acao pelo perfil restrito: a mudanca de
+        permissao vale na requisicao seguinte (SPEC-023, FR-013, pesquisa R3). A resposta
+        e guardada no cache, como em `FreshUserLookup`.
+        """
+
+        entries = self._users.lookup(list(dict.fromkeys(user_ids)), correlation_id)
+        self.remember(entries)
+        return {entry.id: entry for entry in entries}
+
+    def chat_permissions(
+        self, user_ids: Sequence[str], correlation_id: str | None
+    ) -> dict[str, ChatPermissionFlags]:
+        """Permissoes do perfil restrito pelo cache de perfis, para as telas (R3).
+
+        Podem mostrar a regra antiga por ate 60 segundos; o servidor recusa mesmo assim.
+        """
+
+        return {
+            user_id: ChatPermissionFlags.from_codes(entry.chat_permissions)
+            for user_id, entry in self.directory_entries(user_ids, correlation_id).items()
+        }
 
     def remember(self, entries: Iterable[DirectoryEntry]) -> None:
         """Guarda no cache itens que ja vieram de `listUserDirectory`."""
