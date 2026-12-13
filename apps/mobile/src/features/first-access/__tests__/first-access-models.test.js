@@ -200,6 +200,18 @@ describe("getRegistrationErrorFeedback", () => {
   });
 });
 
+describe("botão principal da etapa Perfil", () => {
+  const { PHOTO_STATE, getPhotoNextAction } = require("../components/RegistrationPhotoStep");
+
+  it("segue sem foto, bloqueia o arquivo acima de 10 MB e o envio, e vira \"Continuar sem foto\" com a recusa", () => {
+    expect(getPhotoNextAction(PHOTO_STATE.EMPTY)).toEqual({ label: "Continuar: Revisão", disabled: false });
+    expect(getPhotoNextAction(PHOTO_STATE.VERIFYING)).toEqual({ label: "Continuar: Revisão", disabled: false });
+    expect(getPhotoNextAction(PHOTO_STATE.TOO_LARGE)).toEqual({ label: "Continuar: Revisão", disabled: true });
+    expect(getPhotoNextAction(PHOTO_STATE.UPLOADING)).toEqual({ label: "Enviando foto…", disabled: true });
+    expect(getPhotoNextAction(PHOTO_STATE.REJECTED)).toEqual({ label: "Continuar sem foto", disabled: false });
+  });
+});
+
 describe("nova senha do primeiro acesso", () => {
   it("bloqueia senha fora da política sem repetir os requisitos como erro", () => {
     expect(validateNewPasswordForm({ newPassword: "fraca", confirmation: "fraca" })).toEqual({

@@ -17,11 +17,14 @@ export const PHOTO_STATE = Object.freeze({
 
 /**
  * Rótulo e disponibilidade do botão principal da barra fixa na etapa Perfil
- * (USR 17.12 a 17.16): "Continuar: Revisão", também sem foto; "Continuar sem
- * foto" com a foto recusada; bloqueado enquanto a foto é enviada.
+ * (USR 17.12 a 17.16): "Continuar: Revisão", também sem foto; desabilitado com
+ * o arquivo acima de 10 MB, com "Pular por agora" disponível (US4, cenário 3;
+ * seção 8.2 da especificação de UX/UI, que prevalece sobre o USR 17.14);
+ * "Continuar sem foto" com a foto recusada; bloqueado enquanto a foto é enviada.
  */
 export function getPhotoNextAction(photoState) {
   if (photoState === PHOTO_STATE.UPLOADING) return { label: "Enviando foto…", disabled: true };
+  if (photoState === PHOTO_STATE.TOO_LARGE) return { label: "Continuar: Revisão", disabled: true };
   if (photoState === PHOTO_STATE.REJECTED) return { label: "Continuar sem foto", disabled: false };
   return { label: "Continuar: Revisão", disabled: false };
 }
