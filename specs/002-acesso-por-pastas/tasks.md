@@ -150,7 +150,7 @@ Desde os commits `33cd5850` e `fb3471e5` da PO (2026-12-10), o `spec.md` tem os 
 - [X] T051 [US1] Mostrar a subpasta com `sharedWithoutParent` no início, junto das pastas da raiz, sem caminho e com o nome da unidade dona (FR-022), pelo ARQ 02.49, em apps/mobile/src/app/files/index.jsx e FolderCard
 - [X] T052 [US1] Pasta de destino no envio (FR-021, US1-c7): o envio iniciado dentro de uma pasta manda o `folderId` dela, o iniciado na raiz não manda `folderId`, e a etapa Detalhes mostra o nome da pasta de destino, sem escolha de pasta, em apps/mobile/src/app/files/upload.jsx e apps/mobile/src/features/files/file-upload-model.js, pelo frame da UX/UI ⏳ E7.
 - [X] T053 [US1] Rota do `files-api` para `/api/v1/folders` conferida pelo gateway local (T004) e cenários 1, 2, 3, 5, 13, 14, 15, 16, 18 e 19 do [quickstart](quickstart.md) rodados, com o resultado na descrição do PR
-- [X] T054 [US1] **Conferência com o Figma (manual)**: abrir pelo MCP do Figma os frames ARQ 02.01 a 02.16 e 02.49 citados no `spec.md` antes de escrever as telas e conferir as telas prontas contra eles; o resultado, tela por tela, vai na descrição do PR. A divergência com regra ou decisão vai como pedido à UX/UI. Sem frame: o ponto de partida do envio com a pasta de destino (E7); o ARQ 02.49 (subpasta sem acesso à pasta-mãe) entra na conferência
+- [ ] T054 [US1] **Conferência com o Figma (manual)**: abrir pelo MCP do Figma os frames ARQ 02.01 a 02.16 e 02.49 citados no `spec.md` antes de escrever as telas e conferir as telas prontas contra eles; o resultado, tela por tela, vai na descrição do PR. A divergência com regra ou decisão vai como pedido à UX/UI. Sem frame: o ponto de partida do envio com a pasta de destino (E7); o ARQ 02.49 (subpasta sem acesso à pasta-mãe) entra na conferência
 
 **Ponto de verificação**: a história 1 funciona e pode ser testada sozinha
 
@@ -185,7 +185,7 @@ Desde os commits `33cd5850` e `fb3471e5` da PO (2026-12-10), o `spec.md` tem os 
 - [X] T070 [US2] Telas de acesso da pasta (ARQ 02.17 a 02.26, sem a contagem de pessoas) em apps/mobile/src/app/files/folders/[id]/access.jsx, com `FolderAccessList` e `GrantForm` em apps/mobile/src/features/files/components/
 - [X] T071 [US2] Tela de acesso do arquivo (ARQ 02.27 e 02.28) em apps/mobile/src/app/files/folders/[id]/files/[fileId]/access.jsx, com `FileAccessToggle` em apps/mobile/src/features/files/components/FileAccessToggle/
 - [ ] T072 [US2] Cenários 4, 5, 7 e 11 do [quickstart](quickstart.md) rodados, com o resultado na descrição do PR; SC-006 (conceder a uma unidade em até 1 minuto) medido à mão e registrado no PR
-- [X] T073 [US2] **Conferência com o Figma (manual)**: frames ARQ 02.17 a 02.28, como em T054. A contagem de pessoas dos ARQ 02.17, 02.23, 02.24 e 02.28 não é implementada (`DEC-066` q2) e vai no PR como divergência resolvida pela decisão
+- [ ] T073 [US2] **Conferência com o Figma (manual)**: frames ARQ 02.17 a 02.28, como em T054. A contagem de pessoas dos ARQ 02.17, 02.23, 02.24 e 02.28 não é implementada (`DEC-066` q2) e vai no PR como divergência resolvida pela decisão
 
 **Ponto de verificação**: as histórias 1 e 2 funcionam de forma independente
 
@@ -211,7 +211,7 @@ Desde os commits `33cd5850` e `fb3471e5` da PO (2026-12-10), o `spec.md` tem os 
 - [X] T080 [US3] Rodar `record_access_expirations` depois da `verify_quarantine` no laço da `files-quarantine` em infra/compose/docker-compose.yml ([pesquisa, R5](research.md#r5-validade-e-registro-do-fim-t11))
 - [X] T081 [US3] Formulário de acesso individual (ARQ 02.29 a 02.34) em apps/mobile/src/features/files/components/IndividualGrantForm/ e em apps/mobile/src/app/files/folders/[id]/access.jsx
 - [X] T082 [US3] Cenário 6 do [quickstart](quickstart.md) rodado, com o resultado na descrição do PR
-- [X] T083 [US3] **Conferência com o Figma (manual)**: frames ARQ 02.29 a 02.34, como em T054
+- [ ] T083 [US3] **Conferência com o Figma (manual)**: frames ARQ 02.29 a 02.34, como em T054
 
 **Ponto de verificação**: o acesso individual vence sozinho e o vencimento chega à auditoria
 
@@ -259,7 +259,7 @@ Desde os commits `33cd5850` e `fb3471e5` da PO (2026-12-10), o `spec.md` tem os 
 - [X] T096 [US5] Formulário e estados da emergência (ARQ 02.35 a 02.42) em apps/mobile/src/app/files/folders/[id]/emergency.jsx e apps/mobile/src/features/files/components/EmergencyAccessForm/
 - [X] T125 [US5] Emergência válida para as subpastas (US5-c6; revisão do ADR-054 de 2026-12-13): avaliador, CTE recursiva em services/files-api/src/files_api/infrastructure/repositories/visibility_sql.py, casos em services/files-api/tests/support/access_cases.py, testes em services/files-api/tests/unit/test_EmergencyAccessService.py e mock e tela do ARQ 02.40 no aplicativo
 - [X] T097 [US5] Cenário 10 do [quickstart](quickstart.md) rodado, com o resultado na descrição do PR
-- [X] T098 [US5] **Conferência com o Figma (manual)**: frames ARQ 02.35 a 02.42, como em T054
+- [ ] T098 [US5] **Conferência com o Figma (manual)**: frames ARQ 02.35 a 02.42, como em T054
 
 ### Aviso aos responsáveis (FR-018) ⏳ E4
 
