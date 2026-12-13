@@ -304,6 +304,9 @@ export const MOCK_REGISTRATION_FAILURE_PREFIX = "falha-cadastro";
 // depois: o perfil passa a trazer `photoStatus: rejected` (SPEC-017, US6). A
 // reprovada no envio e a falha de envio usam os padrões de `files-fixtures.js`.
 export const MOCK_PROFILE_PHOTO_LATE_REJECTED_PATTERN = /recusa-depois/i;
+// Foto de perfil com este trecho no nome não sai da verificação: o perfil traz
+// `photoStatus: verifying`, como a quarentena do ADR-023.
+export const MOCK_PROFILE_PHOTO_VERIFYING_PATTERN = /em-verificacao/i;
 
 // Endereços que a consulta por CEP encontra (`lookupAddressByPostalCode`). Um
 // CEP válido fora desta lista responde `ADDRESS_NOT_FOUND`, como o ViaCEP sem

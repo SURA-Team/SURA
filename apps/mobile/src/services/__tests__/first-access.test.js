@@ -267,6 +267,27 @@ describe("autocadastro (FEAT-USER-013)", () => {
     ).rejects.toMatchObject({ status: 409, code: "USER_CPF_ALREADY_IN_USE" });
   });
 
+  // SPEC-017, T004: `photoStatus` do data-model, seção 2.
+  it.each([
+    ["eu.jpg", "approved"],
+    ["eu-em-verificacao.jpg", "verifying"],
+    ["eu-recusa-depois.jpg", "rejected"],
+  ])("com a foto %p, o perfil traz `photoStatus: %s`", async (fileName, photoStatus) => {
+    const session = await signInAndChangePassword();
+    const photo = await uploadProfilePhoto({ uri: `file:///${fileName}`, fileName });
+
+    await completeMyRegistration({ ...REGISTRATION, photoFileId: photo.fileId }, contextOf(session));
+
+    await expect(getMyProfile(contextOf(session))).resolves.toMatchObject({ photoStatus });
+  });
+
+  it("sem foto, o perfil não traz `photoStatus`", async () => {
+    const session = await signInAndChangePassword();
+    await completeMyRegistration(REGISTRATION, contextOf(session));
+
+    expect(await getMyProfile(contextOf(session))).not.toHaveProperty("photoStatus");
+  });
+
   // SPEC-017, T004: limite de recusas por CPF em uso, como o servidor (ADR-057).
   describe("limite de recusas por CPF em uso", () => {
     const HOUR_MS = 60 * 60 * 1000;

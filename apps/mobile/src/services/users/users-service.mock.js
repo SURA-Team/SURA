@@ -15,6 +15,7 @@ import {
   MOCK_JOB_TITLE_WITHOUT_ROLES_PREFIX,
   MOCK_LAST_MANAGER_EMAIL,
   MOCK_PROFILE_PHOTO_LATE_REJECTED_PATTERN,
+  MOCK_PROFILE_PHOTO_VERIFYING_PATTERN,
   MOCK_REGISTRATION_FAILURE_PREFIX,
   MOCK_RESEND_FAILURE_EMAIL,
   MOCK_STRUCTURE,
@@ -59,6 +60,10 @@ export function resetUsersMock() {
   failedInviteEmails.clear();
   failedRegistrationEmails.clear();
   cpfRefusals.clear();
+  rejectedPhotoIds.clear();
+  lateRejectedPhotoIds.clear();
+  verifyingPhotoIds.clear();
+  failedPhotoUploads.clear();
 }
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -648,17 +653,22 @@ function findSelf(context) {
   );
 }
 
+/** Situação da foto (`photoStatus`, SPEC-017, data-model seção 2). */
+function photoStatusOf(photoFileId) {
+  if (rejectedPhotoIds.has(photoFileId) || lateRejectedPhotoIds.has(photoFileId)) {
+    return "rejected";
+  }
+  return verifyingPhotoIds.has(photoFileId) ? "verifying" : "approved";
+}
+
 /**
- * Cópia completa, como o próprio usuário a vê em `getMyProfile`, com a
- * situação da foto (`photoStatus`, SPEC-017): `rejected` para as fotos
- * recusadas do mock e `approved` para as demais.
+ * Cópia completa, como o próprio usuário a vê em `getMyProfile`, com o
+ * `photoStatus` quando há foto.
  */
 function selfView(user) {
   const view = present(user, { roles: ["admin"] });
   if (!user.photoFileId) return view;
-  const rejected =
-    rejectedPhotoIds.has(user.photoFileId) || lateRejectedPhotoIds.has(user.photoFileId);
-  return { ...view, photoStatus: rejected ? "rejected" : "approved" };
+  return { ...view, photoStatus: photoStatusOf(user.photoFileId) };
 }
 
 /**
@@ -732,6 +742,8 @@ const rejectedPhotoIds = new Set();
 // Fotos aceitas no autocadastro e reprovadas depois dele: o perfil passa a
 // trazer `photoStatus: rejected`, que abre o aviso do USR 17.21 (SPEC-017, US6).
 const lateRejectedPhotoIds = new Set();
+// Fotos que não saem da verificação: o perfil traz `photoStatus: verifying`.
+const verifyingPhotoIds = new Set();
 // Nomes de arquivo cujo envio já falhou uma vez nesta execução.
 const failedPhotoUploads = new Set();
 
@@ -759,6 +771,7 @@ export async function uploadProfilePhoto(file = {}) {
   const fileId = `file-photo-${Date.now()}`;
   if (rejected) rejectedPhotoIds.add(fileId);
   if (MOCK_PROFILE_PHOTO_LATE_REJECTED_PATTERN.test(fileName)) lateRejectedPhotoIds.add(fileId);
+  if (MOCK_PROFILE_PHOTO_VERIFYING_PATTERN.test(fileName)) verifyingPhotoIds.add(fileId);
 
   return {
     fileId,
