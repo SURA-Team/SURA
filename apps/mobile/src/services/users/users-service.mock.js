@@ -639,9 +639,17 @@ function findSelf(context) {
   );
 }
 
-/** Cópia completa, como o próprio usuário a vê em `getMyProfile`. */
+/**
+ * Cópia completa, como o próprio usuário a vê em `getMyProfile`, com a
+ * situação da foto (`photoStatus`, SPEC-017): `rejected` para as fotos
+ * recusadas do mock e `approved` para as demais.
+ */
 function selfView(user) {
-  return present(user, { roles: ["admin"] });
+  const view = present(user, { roles: ["admin"] });
+  if (!user.photoFileId) return view;
+  const rejected =
+    rejectedPhotoIds.has(user.photoFileId) || lateRejectedPhotoIds.has(user.photoFileId);
+  return { ...view, photoStatus: rejected ? "rejected" : "approved" };
 }
 
 /**
@@ -712,6 +720,11 @@ const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 
 // Fotos reprovadas na verificação simulada: o cadastro que as cita é recusado.
 const rejectedPhotoIds = new Set();
+// Fotos aceitas no autocadastro e reprovadas depois dele: o perfil passa a
+// trazer `photoStatus: rejected`, que abre o aviso do USR 17.21 (SPEC-017, US6).
+const lateRejectedPhotoIds = new Set();
+// Nomes de arquivo cujo envio já falhou uma vez nesta execução.
+const failedPhotoUploads = new Set();
 
 /**
  * Envio da foto de perfil. **Não é do contrato de Usuários:** no backend a
@@ -726,9 +739,17 @@ export async function uploadProfilePhoto(file = {}) {
   if (!file.uri) throw validationError("file");
   if (file.fileSize && file.fileSize > PHOTO_MAX_BYTES) throw validationError("file");
 
-  const rejected = /recusad/i.test(String(file.fileName ?? ""));
+  const fileName = String(file.fileName ?? "");
+  // Falha na primeira tentativa de cada nome, como a falta de conexão (USR 17.24).
+  if (/falha-envio/i.test(fileName) && !failedPhotoUploads.has(fileName)) {
+    failedPhotoUploads.add(fileName);
+    throw serviceUnavailable();
+  }
+
+  const rejected = /recusad/i.test(fileName);
   const fileId = `file-photo-${Date.now()}`;
   if (rejected) rejectedPhotoIds.add(fileId);
+  if (/recusa-depois/i.test(fileName)) lateRejectedPhotoIds.add(fileId);
 
   return {
     fileId,
@@ -770,6 +791,24 @@ function validateRegistration(input) {
     ...(first.reason ? { reason: first.reason } : {}),
     fields: refused.map((item) => item.field),
   });
+}
+
+/**
+ * `updateMyProfile`, só com a foto: o mock troca o `photoFileId` (ou o remove
+ * com `null`). Exige `active`, como o servidor.
+ */
+export async function updateMyProfile(input = {}, context = {}) {
+  await mockLatency();
+
+  const user = findSelf(context);
+  if (!user || user.status !== USER_STATUS.ACTIVE) throw invalidState();
+
+  if ("photoFileId" in input) {
+    if (input.photoFileId === null) delete user.photoFileId;
+    else user.photoFileId = input.photoFileId;
+  }
+
+  return selfView(user);
 }
 
 /**

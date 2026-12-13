@@ -16,6 +16,7 @@ import {
   changePassword as requestPasswordChange,
   login as requestLogin,
 } from "../services/auth/auth-service";
+import { clearRejectedPhotoNotices } from "../features/first-access/rejected-photo-notice";
 import { revokeServerSession } from "../services/auth/session-logout";
 import {
   isLocalSessionActive,
@@ -319,6 +320,8 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
     cancelResume();
     const currentSession = sessionRef.current;
     await clearSession();
+    // A marca de aviso de foto recusada visto sai com a conta (SPEC-017, US6).
+    await clearRejectedPhotoNotices();
     endSession(null);
     revokeServerSession({
       accessToken: currentSession?.accessToken,

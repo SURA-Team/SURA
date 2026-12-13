@@ -86,6 +86,14 @@ export async function getMyProfile(context = {}) {
   return implementation().getMyProfile(context);
 }
 
+/**
+ * `updateMyProfile`: só os campos enviados mudam. Um `photoFileId` novo é
+ * vinculado ao perfil antes de gravar (SPEC-017, D5).
+ */
+export async function updateMyProfile(input, context = {}) {
+  return implementation().updateMyProfile(input, context);
+}
+
 /** `completeMyRegistration`: `input` no formato de `RegistrationInput`. */
 export async function completeMyRegistration(input, context = {}) {
   return implementation().completeMyRegistration(input, context);

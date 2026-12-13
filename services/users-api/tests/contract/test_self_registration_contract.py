@@ -26,6 +26,7 @@ from users_api.api.dependencies import (
 )
 from users_api.api.self_registration import (
     get_files_api_links_client,
+    get_files_api_photo_status_client,
     get_self_profile_repository,
 )
 from users_api.application.errors import InvalidFieldError, ProfilePhotoUnavailableError
@@ -122,12 +123,30 @@ class FakeLinks:
 
 
 @dataclass
+class FakePhotoStatuses:
+    """Situacao da foto de mentira, por `photoFileId` (SPEC-017, `issueFileReadUrl`)."""
+
+    by_file: dict[str, str | None] = field(default_factory=dict)
+    calls: list[tuple[str, str]] = field(default_factory=list)
+
+    def for_request(self, access_token: str, correlation_id: str | None) -> FakePhotoStatuses:
+        del correlation_id
+        self.token = access_token
+        return self
+
+    def status(self, file_id: str) -> str | None:
+        self.calls.append((file_id, self.token))
+        return self.by_file.get(file_id, "verifying")
+
+
+@dataclass
 class Api:
     client: TestClient
     factory: sessionmaker[Session]
     structure: FakeStructure
     links: FakeLinks
     audit: InMemoryAuditTrail
+    photo_statuses: FakePhotoStatuses
 
     def me(self, token: str, query: str = ""):
         return self.client.get(
@@ -184,6 +203,7 @@ def api() -> Iterator[Api]:
             session.add(UserOfficialLinkModel(user_id=user_id, property_id=LINK[0], sector_id=LINK[1], job_title_id=LINK[2]))
 
     structure, links, audit = FakeStructure(), FakeLinks(), InMemoryAuditTrail()
+    photo_statuses = FakePhotoStatuses()
     app.dependency_overrides[get_permission_resolver] = lambda: FakeResolver()
     app.dependency_overrides[get_self_profile_repository] = lambda: PostgresSelfProfileRepository(factory)
     app.dependency_overrides[get_user_directory] = lambda: PostgresUserDirectory(factory)
@@ -192,11 +212,12 @@ def api() -> Iterator[Api]:
     )
     app.dependency_overrides[get_structure_directory] = lambda: structure
     app.dependency_overrides[get_files_api_links_client] = lambda: links
+    app.dependency_overrides[get_files_api_photo_status_client] = lambda: photo_statuses
     app.dependency_overrides[get_audit_trail] = lambda: audit
     app.dependency_overrides[get_chat_member_sync] = FakeChatMembers
 
     try:
-        yield Api(TestClient(app), factory, structure, links, audit)
+        yield Api(TestClient(app), factory, structure, links, audit, photo_statuses)
     finally:
         app.dependency_overrides.clear()
 
@@ -557,3 +578,47 @@ def test_recusa_de_telefone_e_cep_nao_grava_o_valor_em_nenhum_log(
     assert response.status_code == 400
     assert value not in caplog.text
     assert all(value not in repr(record.__dict__) for record in caplog.records)
+
+
+# --- `photoStatus` nas respostas do proprio perfil (SPEC-017, US6, T061) -------------
+
+
+@pytest.mark.parametrize("photo_status", ["approved", "verifying", "rejected"])
+def test_perfil_com_foto_traz_photo_status(api: Api, photo_status: str) -> None:
+    api.photo_statuses.by_file["file-1"] = photo_status
+    api.register("pendente", _with(photoFileId="file-1"))
+
+    response = api.me("pendente")
+
+    assert response.status_code == 200
+    assert response.json()["data"]["photoStatus"] == photo_status
+    # A consulta leva o token do proprio usuario (`X-Forwarded-Authorization`).
+    assert api.photo_statuses.calls[-1] == ("file-1", "pendente")
+
+
+def test_autocadastro_com_foto_devolve_photo_status(api: Api) -> None:
+    response = api.register("pendente", _with(photoFileId="file-1"))
+
+    assert response.json()["data"]["photoStatus"] == "verifying"
+
+
+def test_perfil_sem_foto_omite_photo_status_sem_consultar_arquivos(api: Api) -> None:
+    api.register("pendente", _with())
+
+    data = api.me("pendente").json()["data"]
+
+    assert "photoStatus" not in data
+    assert api.photo_statuses.calls == []
+
+
+def test_arquivos_indisponivel_omite_photo_status_e_responde_200(api: Api) -> None:
+    api.register("pendente", _with(photoFileId="file-1"))
+    api.photo_statuses.by_file["file-1"] = None
+
+    response = api.me("pendente")
+
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["photoFileId"] == "file-1"
+    assert "photoStatus" not in data
+

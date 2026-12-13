@@ -245,10 +245,11 @@ export default function RegistrationScreen() {
       setPhotoState(PHOTO_STATE.UPLOADING);
 
       // A foto vai ao serviço antes de concluir; o cadastro leva só a
-      // referência (ADR-015).
+      // referência (ADR-015). Enquanto a pessoa está na etapa Perfil, a foto
+      // segue "em verificação" (USR 17.15): a recusa só aparece no envio (D2).
       const uploaded = await uploadProfilePhoto(file);
       setPhotoFileId(uploaded.fileId);
-      setPhotoState(uploaded.verification === "rejected" ? PHOTO_STATE.REJECTED : PHOTO_STATE.VERIFYING);
+      setPhotoState(PHOTO_STATE.VERIFYING);
     } catch {
       setPhotoState(PHOTO_STATE.UPLOAD_FAILED);
     }
@@ -280,6 +281,12 @@ export default function RegistrationScreen() {
       const feedback = getRegistrationErrorFeedback(error);
 
       if (feedback.type === REGISTRATION_FEEDBACK.FIELD) {
+        if (feedback.photoRejected) {
+          // Foto reprovada na verificação: "Escolher outra foto" ou "Continuar
+          // sem foto" na etapa Perfil (USR 17.16, D2 do plano).
+          setPhotoFileId(null);
+          setPhotoState(PHOTO_STATE.REJECTED);
+        }
         setErrors(feedback.errors);
         setShowRejectedNotice(feedback.showNotice);
         setStep(feedback.step);

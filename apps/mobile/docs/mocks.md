@@ -547,10 +547,14 @@ No autocadastro:
 | CEP não encontrado | Qualquer outro CEP com 8 dígitos | `ADDRESS_NOT_FOUND`: preenchimento manual liberado |
 | CPF já usado | CPF de um usuário que já concluiu o cadastro nesta execução | 409 `USER_CPF_ALREADY_IN_USE` |
 | Vários campos inválidos | Corpo com mais de um campo fora da regra | 400 `VALIDATION_ERROR` com `details.fields`, todos os recusados na ordem do corpo, como o servidor (SPEC-017) |
-| Foto recusada | Arquivo cujo nome contém "recusad" | A verificação devolve `rejected`; concluir o cadastro citando essa foto responde 400 em `photoFileId` |
+| Foto recusada | Arquivo cujo nome contém "recusad" | A verificação devolve `rejected`; concluir o cadastro citando essa foto responde 400 em `photoFileId`, e a etapa Perfil mostra a foto recusada (USR 17.16) |
+| Foto recusada depois do cadastro | Arquivo cujo nome contém "recusa-depois" | O cadastro é concluído; depois, o perfil traz `photoStatus: rejected` e o app abre o aviso "Sua foto foi recusada" (USR 17.21) |
+| Falha ao enviar a foto | Arquivo cujo nome contém "falha-envio" | O primeiro envio de cada nome responde 503; a repetição é aceita (USR 17.19 e 17.24) |
 
 A primeira consulta de perfil (`getMyProfile`) depois da troca de senha passa o
-convidado a `registration_pending`, como no ADR-026.
+convidado a `registration_pending`, como no ADR-026. Com foto, o perfil traz
+`photoStatus`: `rejected` para as fotos recusadas do mock e `approved` para as
+demais. `updateMyProfile` só troca ou remove a foto e exige `active`.
 
 ### Arquivos
 

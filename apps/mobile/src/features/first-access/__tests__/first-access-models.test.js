@@ -142,6 +142,7 @@ describe("getRegistrationErrorFeedback", () => {
       errors: { state: MESSAGES.REQUIRED },
       step: STEP.ADDRESS,
       showNotice: false,
+      photoRejected: false,
     });
   });
 
@@ -165,6 +166,20 @@ describe("getRegistrationErrorFeedback", () => {
       },
       step: STEP.DATA,
       showNotice: true,
+      // A foto recusada entra na lista, sem mensagem de campo (D2).
+      photoRejected: true,
+    });
+  });
+
+  it("só `photoFileId` recusado leva ao Perfil no estado recusado, sem aviso nem campo (T057)", () => {
+    expect(
+      getRegistrationErrorFeedback({ code: "VALIDATION_ERROR", details: { field: "photoFileId" } }),
+    ).toEqual({
+      type: REGISTRATION_FEEDBACK.FIELD,
+      errors: {},
+      step: STEP.PHOTO,
+      showNotice: false,
+      photoRejected: true,
     });
   });
 

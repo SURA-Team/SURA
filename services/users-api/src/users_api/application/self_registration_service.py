@@ -13,6 +13,10 @@ nao travar o primeiro acesso de quem ainda nao tem permissao de leitura de Estru
 
 Depois do commit de `completeMyRegistration`, o Chat recebe a situacao e a lotacao do
 usuario (`syncChatMember`, SPEC-022), como melhor esforco.
+
+Com foto de perfil, as respostas do proprio perfil trazem `photoStatus`, consultado no
+Servico de Arquivos a cada resposta (SPEC-017, FR-010); sem resposta de Arquivos, o
+campo e omitido e o perfil sai normalmente.
 """
 
 from __future__ import annotations
@@ -32,6 +36,7 @@ from users_api.application.ports.invitation import (
 from users_api.application.ports.permission_resolver import AccessTokenRejectedError
 from users_api.application.ports.self_registration import (
     ProfilePhotoLinks,
+    ProfilePhotoStatuses,
     ProfilePrevious,
     SelfProfileRepository,
 )
@@ -53,6 +58,8 @@ class SelfProfileView:
 
     view: UserView
     personal: PersonalData
+    # `approved`, `verifying` ou `rejected`; None sem foto ou sem resposta de Arquivos.
+    photo_status: str | None = None
 
 
 class SelfRegistrationService:
@@ -77,13 +84,14 @@ class SelfRegistrationService:
         principal: Principal,
         access_token: str,
         correlation_id: str | None,
+        photo_statuses: ProfilePhotoStatuses | None = None,
     ) -> SelfProfileView:
         """`getMyProfile`, em qualquer situacao que permita sessao."""
 
         user_id = _user_id(principal)
         self._start_registration(user_id, correlation_id)
 
-        return self._view(user_id, access_token, correlation_id)
+        return self._view(user_id, access_token, correlation_id, photo_statuses)
 
     def complete(
         self,
@@ -92,6 +100,7 @@ class SelfRegistrationService:
         photo_links: ProfilePhotoLinks,
         access_token: str,
         correlation_id: str | None,
+        photo_statuses: ProfilePhotoStatuses | None = None,
     ) -> SelfProfileView:
         """`completeMyRegistration`: grava os dados e passa o usuario a `active`.
 
@@ -124,7 +133,7 @@ class SelfRegistrationService:
         # O momento e tomado antes da leitura do estado: o estado enviado e sempre tao ou
         # mais novo que o `effectiveAt`, e um aviso atrasado nao desfaz um mais novo.
         effective_at = self._clock()
-        profile = self._view(user_id, access_token, correlation_id)
+        profile = self._view(user_id, access_token, correlation_id, photo_statuses)
         state = ChatMemberState.from_record(profile.view.record, effective_at)
         if state is not None:
             self._chat_members.sync(state, correlation_id)
@@ -137,14 +146,26 @@ class SelfRegistrationService:
         update: ProfileUpdate,
         access_token: str,
         correlation_id: str | None,
+        photo_links: ProfilePhotoLinks | None = None,
+        photo_statuses: ProfilePhotoStatuses | None = None,
     ) -> SelfProfileView:
         """`updateMyProfile`: altera so os campos enviados; exige a situacao `active`.
 
-        A auditoria registra o valor anterior e o novo, sem CPF nem endereco em texto claro.
+        Uma foto nova e vinculada ao perfil no Servico de Arquivos antes da confirmacao,
+        com as mesmas recusas de `completeMyRegistration`: se o vinculo falhar, nada muda
+        (D5 do plano da SPEC-017). A auditoria registra o valor anterior e o novo, sem CPF
+        nem endereco em texto claro.
         """
 
         user_id = _user_id(principal)
-        previous = self._repository.update_profile(user_id, update)
+        new_photo = update.photo_file_id
+        link_photo = None
+        if photo_links is not None and isinstance(new_photo, str):
+
+            def link_photo() -> None:
+                photo_links.link(new_photo, user_id)
+
+        previous = self._repository.update_profile(user_id, update, link_photo)
         self._audit_trail.record(
             AuditEvent(
                 event_id=str(uuid.uuid4()),
@@ -157,7 +178,7 @@ class SelfRegistrationService:
             )
         )
 
-        return self._view(user_id, access_token, correlation_id)
+        return self._view(user_id, access_token, correlation_id, photo_statuses)
 
     def _start_registration(self, user_id: str, correlation_id: str | None) -> None:
         if self._repository.start_registration(user_id):
@@ -173,7 +194,11 @@ class SelfRegistrationService:
             )
 
     def _view(
-        self, user_id: str, access_token: str, correlation_id: str | None
+        self,
+        user_id: str,
+        access_token: str,
+        correlation_id: str | None,
+        photo_statuses: ProfilePhotoStatuses | None = None,
     ) -> SelfProfileView:
         record = self._users.get(user_id)
         personal = self._repository.personal_data(user_id)
@@ -181,8 +206,12 @@ class SelfRegistrationService:
             # O token e valido, mas o usuario nao existe aqui: sessao inconsistente.
             raise AccessTokenRejectedError
 
+        photo_status = None
+        if photo_statuses is not None and personal.photo_file_id is not None:
+            photo_status = photo_statuses.status(personal.photo_file_id)
+
         if record.link is None:
-            return SelfProfileView(UserView(record, None, None), personal)
+            return SelfProfileView(UserView(record, None, None), personal, photo_status)
 
         link = record.link
         try:
@@ -194,7 +223,7 @@ class SelfRegistrationService:
                 correlation_id,
             )
         except (StructureReadDeniedError, StructureUnavailableError):
-            return SelfProfileView(UserView(record, None, None), personal)
+            return SelfProfileView(UserView(record, None, None), personal, photo_status)
 
         view = UserView(
             record,
@@ -202,7 +231,7 @@ class SelfRegistrationService:
             names.managers.get(link.property_id),
         )
 
-        return SelfProfileView(view, personal)
+        return SelfProfileView(view, personal, photo_status)
 
 
 def _user_id(principal: Principal) -> str:

@@ -22,6 +22,17 @@ export function entryRouteFor(stage) {
   return ENTRY_ROUTES[stage] ?? ENTRY_ROUTES[ACCESS_STAGE.READY];
 }
 
+// Perfil lido por `resolveAccessStage`, entregue uma vez a quem confere a foto
+// recusada (SPEC-017, US6), para não repetir a consulta na abertura.
+let openingProfile = null;
+
+/** O perfil da última abertura, uma vez só; depois, `null`. */
+export function takeOpeningProfile() {
+  const profile = openingProfile;
+  openingProfile = null;
+  return profile;
+}
+
 /**
  * Etapa de uma sessão recém-aberta. A troca de senha vem da própria sessão;
  * o autocadastro pendente, do perfil (`getMyProfile`), que também é o que o
@@ -31,6 +42,7 @@ export function entryRouteFor(stage) {
  * continua recusando o que a situação do usuário não permite.
  */
 export async function resolveAccessStage(session) {
+  openingProfile = null;
   if (session?.passwordChangeRequired) return ACCESS_STAGE.PASSWORD_CHANGE;
 
   try {
@@ -38,6 +50,7 @@ export async function resolveAccessStage(session) {
       userId: session?.user?.id,
       email: session?.user?.email,
     });
+    openingProfile = profile ?? null;
 
     return profile?.status === USER_STATUS.REGISTRATION_PENDING
       ? ACCESS_STAGE.REGISTRATION

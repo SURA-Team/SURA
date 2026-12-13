@@ -46,11 +46,17 @@ class SelfProfileRepository(Protocol):
         """
         ...
 
-    def update_profile(self, user_id: str, update: ProfileUpdate) -> ProfilePrevious:
+    def update_profile(
+        self,
+        user_id: str,
+        update: ProfileUpdate,
+        before_commit: Callable[[], None] | None = None,
+    ) -> ProfilePrevious:
         """Aplica so os campos enviados em `updateMyProfile` e devolve os valores anteriores.
 
         Lanca AccessTokenRejectedError se o usuario nao existe e UserInvalidStateError fora
-        de `active`, sem alterar nada.
+        de `active`, sem alterar nada. `before_commit`, quando informado, roda antes da
+        confirmacao; se lancar, nada muda.
         """
         ...
 
@@ -62,5 +68,22 @@ class ProfilePhotoLinks(Protocol):
         Lanca InvalidFieldError(`photoFileId`) quando o arquivo nao existe ou o
         identificador e recusado, e ProfilePhotoUnavailableError quando o servico nao
         responde.
+        """
+        ...
+
+
+# Valores de `ProfilePhotoStatus` no contrato de Usuarios (SPEC-017, data-model, secao 2).
+PHOTO_APPROVED = "approved"
+PHOTO_VERIFYING = "verifying"
+PHOTO_REJECTED = "rejected"
+
+
+class ProfilePhotoStatuses(Protocol):
+    def status(self, file_id: str) -> str | None:
+        """Situacao da verificacao da foto (`approved`, `verifying` ou `rejected`).
+
+        Consultada no Servico de Arquivos a cada resposta, sem copia guardada. Devolve
+        None quando a situacao nao pode ser conhecida (servico indisponivel, circuito
+        aberto ou identificador recusado): o perfil sai sem `photoStatus`.
         """
         ...

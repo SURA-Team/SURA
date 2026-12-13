@@ -58,7 +58,12 @@ class PostgresSelfProfileRepository:
                 birth_date=model.birth_date,
             )
 
-    def update_profile(self, user_id: str, update: ProfileUpdate) -> ProfilePrevious:
+    def update_profile(
+        self,
+        user_id: str,
+        update: ProfileUpdate,
+        before_commit: Callable[[], None] | None = None,
+    ) -> ProfilePrevious:
         with self._session_factory.begin() as session:
             model = session.get(UserModel, user_id, with_for_update=True)
             if model is None:
@@ -87,6 +92,9 @@ class PostgresSelfProfileRepository:
                 model.photo_file_id = update.photo_file_id
             if not isinstance(update.birth_date, _Unset):
                 model.birth_date = update.birth_date
+            if before_commit is not None:
+                session.flush()
+                before_commit()
 
             return previous
 

@@ -8,6 +8,7 @@ import {
   isValidPostalCode,
   onlyDigits,
 } from "@/services/users/user-input";
+import { FILE_MAX_SIZE_BYTES } from "@/services/files/file-rules";
 
 export const REGISTRATION_STEPS = Object.freeze([
   { key: "data", label: "Dados" },
@@ -106,7 +107,8 @@ export function describeState(state) {
   return STATE_OPTIONS.find((option) => option.value === state)?.label ?? state ?? "";
 }
 
-export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
+/** O limite do contrato de Arquivos (ADR-015), o mesmo que o servidor aplica. */
+export const PHOTO_MAX_BYTES = FILE_MAX_SIZE_BYTES;
 
 export const MESSAGES = Object.freeze({
   REQUIRED: "Campo obrigatório.",
@@ -250,6 +252,8 @@ const FIELD_STEPS = Object.freeze({
   "address.district": ["district", STEP.ADDRESS],
   "address.city": ["city", STEP.ADDRESS],
   "address.state": ["state", STEP.ADDRESS],
+  // Foto recusada na verificação: volta à etapa Perfil no estado do USR 17.16 (D2).
+  photoFileId: ["photoFileId", STEP.PHOTO],
 });
 
 const FIELD_MESSAGES = Object.freeze({
@@ -302,11 +306,15 @@ export function getRegistrationErrorFeedback(error) {
 
       return {
         type: REGISTRATION_FEEDBACK.FIELD,
+        // A foto não tem mensagem de campo: a etapa Perfil mostra o estado recusado.
         errors: Object.fromEntries(
-          known.map(([field]) => [field, FIELD_MESSAGES[field] ?? MESSAGES.REQUIRED]),
+          known
+            .filter(([field]) => field !== "photoFileId")
+            .map(([field]) => [field, FIELD_MESSAGES[field] ?? MESSAGES.REQUIRED]),
         ),
         step: Math.min(...steps),
         showNotice: steps.size > 1,
+        photoRejected: known.some(([field]) => field === "photoFileId"),
       };
     }
   }

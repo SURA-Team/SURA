@@ -73,6 +73,10 @@ from users_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from users_api.infrastructure.clients.files_api_profile_photo_links import (
     FilesApiProfilePhotoLinksClient,
 )
+from users_api.infrastructure.clients.files_api_profile_photo_status import (
+    FilesApiProfilePhotoStatusClient,
+)
+from users_api.infrastructure.clients.service_token import build_service_token_provider
 from users_api.infrastructure.postgres_self_profile_repository import (
     PostgresSelfProfileRepository,
 )
@@ -223,6 +227,27 @@ def get_files_api_links_client() -> FilesApiProfilePhotoLinksClient:
     )
 
 
+@lru_cache
+def get_files_api_photo_status_client() -> FilesApiProfilePhotoStatusClient:
+    """Situacao da verificacao da foto em `issueFileReadUrl` (SPEC-017, T065)."""
+
+    settings = get_users_settings()
+
+    return FilesApiProfilePhotoStatusClient(
+        client=httpx.Client(
+            base_url=settings.files_api_base_url,
+            timeout=settings.files_api_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.files_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.files_api_circuit_reset_seconds,
+        ),
+        max_retries=settings.files_api_max_retries,
+        env=settings.sura_env,
+        service_tokens=build_service_token_provider(settings),
+    )
+
+
 def get_self_registration_service(
     repository: Annotated[SelfProfileRepository, Depends(get_self_profile_repository)],
     users: Annotated[UserDirectory, Depends(get_user_directory)],
@@ -238,6 +263,9 @@ AccessTokenDep = Annotated[str, Depends(get_access_token)]
 CorrelationIdDep = Annotated[str, Depends(get_correlation_id)]
 ServiceDep = Annotated[SelfRegistrationService, Depends(get_self_registration_service)]
 LinksClientDep = Annotated[FilesApiProfilePhotoLinksClient, Depends(get_files_api_links_client)]
+PhotoStatusClientDep = Annotated[
+    FilesApiProfilePhotoStatusClient, Depends(get_files_api_photo_status_client)
+]
 
 
 @self_registration_router.get("/me", operation_id="getMyProfile")
@@ -246,12 +274,18 @@ def get_my_profile(
     principal: PrincipalDep,
     access_token: AccessTokenDep,
     service: ServiceDep,
+    photo_status_client: PhotoStatusClientDep,
     correlation_id: CorrelationIdDep,
 ) -> SuccessResponse:
     """O proprio perfil, inclusive CPF e endereco; passa o convidado a cadastro pendente."""
 
     _validate_query(NoQuery, request)
-    profile = service.my_profile(principal, access_token, correlation_id)
+    profile = service.my_profile(
+        principal,
+        access_token,
+        correlation_id,
+        photo_status_client.for_request(access_token, correlation_id),
+    )
 
     return build_success_response(_present_self(profile))
 
@@ -263,14 +297,24 @@ def update_my_profile(
     principal: PrincipalDep,
     access_token: AccessTokenDep,
     service: ServiceDep,
+    links_client: LinksClientDep,
+    photo_status_client: PhotoStatusClientDep,
     correlation_id: CorrelationIdDep,
 ) -> SuccessResponse:
-    """Edita os dados do proprio perfil; exige a situacao `active` (FEAT-USER-014)."""
+    """Edita os dados do proprio perfil; exige a situacao `active` (FEAT-USER-014).
+
+    Uma foto nova e vinculada no Servico de Arquivos antes de gravar (SPEC-017, D5).
+    """
 
     _validate_query(NoQuery, request)
     update = _validate_profile_update(body)
     profile = service.update_profile(
-        principal, update.to_domain(), access_token, correlation_id
+        principal,
+        update.to_domain(),
+        access_token,
+        correlation_id,
+        links_client.for_request(access_token, correlation_id),
+        photo_status_client.for_request(access_token, correlation_id),
     )
 
     return build_success_response(_present_self(profile))
@@ -284,6 +328,7 @@ def complete_my_registration(
     access_token: AccessTokenDep,
     service: ServiceDep,
     links_client: LinksClientDep,
+    photo_status_client: PhotoStatusClientDep,
     correlation_id: CorrelationIdDep,
 ) -> SuccessResponse:
     """Conclui o autocadastro; o usuario passa a `active` (FEAT-USER-013)."""
@@ -296,6 +341,7 @@ def complete_my_registration(
         links_client.for_request(access_token, correlation_id),
         access_token,
         correlation_id,
+        photo_status_client.for_request(access_token, correlation_id),
     )
 
     return build_success_response(_present_self(profile))
@@ -373,6 +419,9 @@ def _present_self(profile: SelfProfileView) -> dict[str, Any]:
         }
     if personal.photo_file_id is not None:
         item["photoFileId"] = personal.photo_file_id
+        # Situacao da verificacao; omitida quando Arquivos nao responde (SPEC-017).
+        if profile.photo_status is not None:
+            item["photoStatus"] = profile.photo_status
     if personal.birth_date is not None:
         item["birthDate"] = personal.birth_date.isoformat()
 
