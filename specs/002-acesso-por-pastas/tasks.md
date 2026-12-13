@@ -67,7 +67,7 @@ Desde os commits `33cd5850` e `fb3471e5` da PO (2026-12-10), o `spec.md` tem os 
 
 **Objetivo**: configuração, gateway e mocks para frontend e backend trabalharem em paralelo. ⏳ E1
 
-- [ ] T001 Conferir E1 e E6 antes de começar e registrar na descrição do PR: o perfil além do `admin` que existe e a presença de `20261209_spec001b` em services/files-api/alembic/versions/ (sem E6, começar só pelas tarefas que não a pedem)
+- [X] T001 Conferir E1 e E6 antes de começar e registrar na descrição do PR: o perfil além do `admin` que existe e a presença de `20261209_spec001b` em services/files-api/alembic/versions/ (sem E6, começar só pelas tarefas que não a pedem)
 - [X] T002 [P] Acrescentar `ORG_API_BASE_URL`, timeout de 2 s e uma retentativa do cliente de Estrutura em services/files-api/src/files_api/settings.py e services/files-api/.env.example, com o teste em services/files-api/tests/unit/test_FilesSettings.py
 - [X] T003 [P] Em infra/compose/docker-compose.yml, apontar `ORG_API_BASE_URL` do `files-api` para o mock do Prism de Estrutura Organizacional e conferir que os mocks de Usuários e de Estrutura servem `getUserAuthorization`, `getUserOfficialLink`, `listRoleDirectory`, `getUserManagedUnits`, `listPropertyDirectory` e `lookupPropertiesByIds` (ADR-021)
 - [X] T004 [P] Encaminhar `^/api/v1/(files|folders)(/|$)` ao `files-api` em infra/compose/gateway/nginx.conf ([pesquisa, R12](research.md#r12-caminho-folders-e-gateway))
@@ -263,7 +263,7 @@ Desde os commits `33cd5850` e `fb3471e5` da PO (2026-12-10), o `spec.md` tem os 
 
 ### Aviso aos responsáveis (FR-018) ⏳ E4
 
-- [ ] T099 [US5] Registrar na descrição do PR que o aviso não é entregue até a SPEC-040 e que o SC-004 fica cumprido em parte (ADR-054, Consequências)
+- [X] T099 [US5] Registrar na descrição do PR que o aviso não é entregue até a SPEC-040 e que o SC-004 fica cumprido em parte (ADR-054, Consequências)
 - [ ] T100 [US5] Teste unitário do envio do aviso aos responsáveis da unidade dona na abertura (e da unidade sem responsável, sem destinatário) em services/files-api/tests/unit/test_EmergencyAccessService.py ⏳ E4
 - [ ] T101 [US5] Enviar o aviso pela notificação da SPEC-040 em services/files-api/src/files_api/application/emergency_access_service.py, com o contrato da SPEC-040 ⏳ E4
 - [ ] T102 [US5] Aviso e detalhe do acesso de emergência (ARQ 02.43 e 02.44, `getFolderEmergencyAccess`) no aplicativo, com os testes e a conferência com o Figma desses frames ⏳ E4
