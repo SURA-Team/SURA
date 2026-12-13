@@ -26,7 +26,7 @@ const draft = useFormDraft({
 | `accept()` | função assíncrona → `{ values, files }` | Aceita o aviso; devolve os valores e, por campo, os arquivos que ainda existem (D8). O formulário aplica os valores |
 | `fieldChanged(field, value)` | função | Chamar a cada mudança. Com `status = "offer"` e valor não vazio, descarta o rascunho anterior (FR-007, D7) |
 | `fieldLeft(field, value)` | função | Chamar ao sair do campo. Valor não vazio: grava o campo e liga o selo (FR-002). Se a cópia de um arquivo falhou antes, tenta de novo (D9) |
-| `attachFiles(field, files)` | função assíncrona | Chamar ao escolher foto ou arquivos (`toSelectedFile`). Copia para o cache e grava os metadados; falha na cópia não apaga os campos e liga `fileSaveFailed` (FR-019, D9). Na web, ou com `keepFileCopies` em `false`, grava só os metadados (D3, D12) |
+| `attachFiles(field, files)` | função assíncrona | Chamar ao escolher foto ou arquivos (`toSelectedFile`). Copia para o cache e grava os metadados; falha na cópia não apaga os campos e liga `fileSaveFailed` (FR-019, D9). O arquivo da lista que já é a cópia do rascunho (por exemplo, o devolvido por `accept`) é reaproveitado, sem nova cópia. Se só o arquivo foi escolhido, sem nenhum campo, e a cópia falhou, nada é gravado e `fileSaveFailed` liga do mesmo jeito. Na web, ou com `keepFileCopies` em `false`, grava só os metadados (D3, D12) |
 | `clearAfterSuccess()` | função assíncrona | Chamar **só** depois que o servidor confirmou o cadastro (FR-010). Falha no envio: não chamar |
 | `cancel()` | função | Não apaga nada; existe para o formulário deixar explícito que "Cancelar" mantém o rascunho (FR-008) |
 
