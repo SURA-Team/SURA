@@ -16,7 +16,7 @@ A abordagem técnica (detalhada na [pesquisa](research.md)):
 
 - no `org-api`, `status=all` em `listJobTitles`, com o `StatusFilter` que a SPEC-006 cria para setores (D1), e o campo `updatedAt` no `JobTitle`, lido da coluna `updated_at`, que já existe (D2);
 - no aplicativo, a mudança é sobre telas que já existem: "Mostrar mais" e barra fixa (D5), filtro de situação com "Todas" (D6), sem conexão (D8), cadastro com tempo estimado e três ações na conclusão (D9), detalhe com a data da última atualização e o bloco de ações (D11), e inativação com os botões da spec, o bloqueio só por ocupantes, os complementos de `details.effects` e **Ver colaboradores** (D12);
-- a inativação no backend é da SPEC-010 (D3), o "Histórico recente" é da SPEC-012 (D4), e o rascunho é da SPEC-014 (D10);
+- a inativação no backend é da SPEC-010 (D3), o "Histórico recente" é da SPEC-012 (D4), e o rascunho do cadastro está fora desta spec ([DEC-099](https://suricatotask.lovable.app/decisoes) q1; D10);
 - a reativação, já entregue pela TASK-ORG-024, fica, e **Reativar cargo** passa ao bloco de ações do cargo inativo (D13; DEC-030 q1);
 - o detalhe lê os perfis do cargo por `getJobTitleRoles`, do Serviço de Usuários, só para quem tem `users.roles.read`; a falha dessa chamada fica no card, com "Perfis indisponíveis no momento.", e o resto do detalhe abre normalmente (D15; DEC-055 q1);
 - a falha de rede passa a mostrar uma faixa de sem conexão que mantém o que está na tela (D8), o campo de perfis do cadastro passa a uma folha de seleção múltipla (D16), e os estados de cadastro, detalhe e inativação seguem os frames CARG 07.xx (D9, D11 e D12).
@@ -29,7 +29,7 @@ Não há tabela, coluna, migração, serviço, rota, permissão nem dependência
 
 **Dependências principais**: FastAPI, Pydantic v2 e SQLAlchemy, já usados no `org-api`; Expo Router e os componentes de `apps/mobile/src/components/ui/` (`AppModal`, `FilterPanel`, `FilterChips`, `SearchFilterBar`, `ReviewStepForm`, `StateCard`, `InlineNotice`, `StatusBadge`, `Card`); Jest com `jest-expo`. Nenhuma dependência nova.
 
-**Armazenamento**: PostgreSQL do `org-api` (ADR-001), sem mudança de estrutura ([modelo de dados](data-model.md)). O rascunho do cadastro fica no aparelho, pelo mecanismo da SPEC-014.
+**Armazenamento**: PostgreSQL do `org-api` (ADR-001), sem mudança de estrutura ([modelo de dados](data-model.md)). Nada do cadastro é guardado no aparelho (DEC-099; D10).
 
 **Testes**: pytest em `tests/unit`, `tests/contract` e `tests/integration` do `org-api`; Jest no aplicativo, nos modos de mock e API, com os casos de [contracts/regras-do-aplicativo.md](contracts/regras-do-aplicativo.md).
 
@@ -52,7 +52,7 @@ Não há tabela, coluna, migração, serviço, rota, permissão nem dependência
 | I. Spec primeiro | Passa, com ajustes da spec | `spec.md` esclarecido em 2026-11-27, sem `[NEEDS CLARIFICATION]`; spec, plano e contrato nesta branch, antes do código. Os itens 1 e 2 de "Pendências" alteram o `spec.md` e entram antes do `/speckit-implement` da parte afetada |
 | II. Contrato primeiro e compatível | Passa | O contrato ganha `updatedAt`, opcional e só de leitura, no `JobTitle` (D2): acréscimo de campo opcional, sem ADR. `status=all` já está no contrato (DEC-012); o código passa a segui-lo. `camelCase`, `/api/v1`, ADR-011 e ADR-019 sem mudança. O aplicativo usa os mocks enquanto a SPEC-010 não entrega a inativação (ADR-021). O card de perfis do detalhe usa `getJobTitleRoles`, já `IMPLEMENTADO` no contrato de Usuários, e o mock dela (D15) |
 | III. Serviços donos dos próprios dados | Passa | Só o banco do `org-api`. A contagem de ocupantes, na inativação, e os perfis do cargo, no detalhe, vêm do Serviço de Usuários por API, sem cópia no `org-api` nem no aparelho |
-| IV. Segurança, autorização e LGPD | Passa | Sem permissão nova, nem mudança de token ou escopo: `structures.jobTitles.read`, `.create` e `.update`, as permissões de perfis do cadastro e `users.roles.read` no card de perfis do detalhe, que já existe e é conferida também pelo Serviço de Usuários (D14 e D15). Os perfis do cargo não são dado pessoal. `updatedAt` não é dado pessoal. O rascunho do cargo não tem dado pessoal (nome, perfis e descrição) e segue a SPEC-014 |
+| IV. Segurança, autorização e LGPD | Passa | Sem permissão nova, nem mudança de token ou escopo: `structures.jobTitles.read`, `.create` e `.update`, as permissões de perfis do cadastro e `users.roles.read` no card de perfis do detalhe, que já existe e é conferida também pelo Serviço de Usuários (D14 e D15). Os perfis do cargo não são dado pessoal. `updatedAt` não é dado pessoal. O cadastro não guarda rascunho no aparelho (DEC-099) |
 | V. Auditoria, histórico e observabilidade | Passa, com dependência | Auditoria de cadastro e inativação sem mudança (ADR-008). O histórico funcional do cargo (ADR-029) é da SPEC-012 (D4). Logs JSON com correlação, como hoje |
 | VI. Testes em camadas | Passa | Unitários (tradução de `StatusFilter` para cargos, presenter com `updatedAt`), contrato (`status=all`, `updatedAt` em todas as respostas, 400 com valor inválido), integração (`status=all` e `updatedAt` no PostgreSQL), Jest no aplicativo com as tabelas de [contracts/regras-do-aplicativo.md](contracts/regras-do-aplicativo.md); verificação manual dos estados visuais no [guia de validação](quickstart.md) |
 | VII. Telas e estados | Passa, com pedidos à UX/UI | Frames CARG 07.01 a 07.43 e estados na spec, com a tabela de divergências. Falta o card "Perfis do cargo" de um cargo sem perfil, que nenhum frame desenha (item 9 de "Pendências"); o código usa o texto provisório marcado com `PENDENTE`, e o resto da implementação segue. Os pedidos à UX/UI da própria spec ("Pendências desta atualização") não bloqueiam |
@@ -152,7 +152,7 @@ apps/mobile/src/
 └── app/
     ├── job-titles/
     │   ├── index.jsx                           # Mostrar mais, filtros, barra fixa, offline (D5, D6 e D8)
-    │   ├── new.jsx                             # progresso, barra fixa, três ações, offline, rascunho (D8 a D10)
+    │   ├── new.jsx                             # progresso, barra fixa, três ações, offline, Cancelar sem pop-up (D8 a D10)
     │   └── [id]/index.jsx                      # topo, Sobre o cargo, Perfis do cargo, ações, barra fixa, inativação (D11 a D13 e D15)
     └── users/index.jsx                         # parâmetro de rota jobTitleId (D12)
 ```
@@ -172,14 +172,14 @@ Tudo nesta branch e neste PR (ADR-039, item 3):
    4. detalhe e inativação, com o parâmetro `jobTitleId` da lista de usuários (D11 e D12);
    5. reativação no bloco de ações do cargo inativo (D13; DEC-030 q1).
 4. Ajustes de 2026-12-09 (T062 a T081), sobre os mocks, na ordem das histórias: faixa de sem conexão e lista (D8 e D5); folha de perfis e estados do cadastro (D16 e D9); detalhe com o card de perfis e o cargo inativo sem **Editar cargo** (D11 e D15); estados da inativação (D12); e as conferências T058 a T061, refeitas com os frames CARG 07.xx.
-5. Rascunho do cadastro (D10), depois do merge da SPEC-014.
+5. **Cancelar** do cadastro sem pop-up e sem rascunho (D10; DEC-099 q2), sem esperar outra spec.
 6. `x-sura-status` do contrato e verificação manual do [guia de validação](quickstart.md), com o resultado na descrição do PR.
 
 ## Dependências
 
 - **SPEC-010 (PR #146)**: inativação no `org-api` (convites cancelados, cargos de baixo religados, `details.effects`, 503, fim do bloqueio por convites e por cargos inferiores). Até o merge, os cenários 1 a 4 da história 4 são verificados no modo de mock; no modo API, depois (D3). A notificação a quem convidou depende também da SPEC-028 e da operação de cancelamento em lote do contrato de Usuários (TASK-DOC-086), fora desta spec (FR-017).
 - **SPEC-012 (PR #148)**: "Histórico recente" do detalhe e `listJobTitleHistory` (D4).
-- **SPEC-014 (PR #149)**: mecanismo de rascunho (FR-007, cenário 6 da história 2) (D10).
+- **SPEC-014 (PR #194)**: não é dependência. O rascunho do cadastro só volta depois do merge dela, com o parecer do Jurídico, fora desta spec (DEC-099 q1; D10).
 - **SPEC-006 (PR #142)**: `StatusFilter`, as propriedades opcionais do `ReviewStepForm` e o tratamento de sem conexão, reaproveitados se ela receber merge antes (D1, D8 e D9). Não bloqueia: esta spec os cria se chegar antes.
 - **UX/UI**: os textos em "Pendências" não bloqueiam a implementação, mas o PR só passa a pronto para revisão com eles definidos ou com o texto provisório aceito pela UX/UI.
 

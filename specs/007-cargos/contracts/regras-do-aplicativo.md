@@ -46,7 +46,7 @@ Regras de apresentação e de montagem de requisições das telas de cargo, com 
 | Falha em `replaceJobTitleRoles` → resultado "Cargo criado sem perfis" com **Concluir em Vínculos → Cargos** (`/links/job-titles/{id}`) e **Ver cargo** (`/job-titles/{id}`) (CARG 07.23) | Perfis com erro, inclusive `NETWORK_ERROR` |
 | Falha de rede em `createJobTitle` → faixa de sem conexão; o formulário mantém o preenchido e **Cadastrar cargo** fica desabilitado; **Tentar novamente** confere a conexão e, com ela, tira a faixa sem reenviar (CARG 07.26; D8) | `NETWORK_ERROR` simulado, com `isOnline` falso e verdadeiro |
 | Sem as permissões do cadastro, a ação não é oferecida; `FORBIDDEN` do servidor → pop-up "Sem permissão para esta ação" com "Seu perfil não permite cadastrar cargos. Fale com o administrador do SURA." e **Entendi** (CARG 07.25) | Usuário sem permissão; resposta 403 |
-| Sem rascunho (antes da SPEC-014), **Cancelar** com alterações pede confirmação do descarte | Alterar e cancelar |
+| **Cancelar** sai sem pop-up e sem guardar rascunho, com ou sem campos preenchidos (DEC-099 q2; D10) | Preencher, cancelar e reabrir: formulário vazio |
 
 ## 4. Detalhe (D11, D13 e D15)
 

@@ -111,7 +111,7 @@
 
 ## Fase 4: História de usuário 2 - Cadastrar um cargo (Prioridade: P1)
 
-**Objetivo**: o cadastro segue CARG 07.14 a 07.26: duas etapas com o tempo estimado, a folha de perfis, barra fixa, as três ações da conclusão, "Cargo criado sem perfis", a faixa de sem conexão e, depois da SPEC-014, o rascunho (D8 a D10 e D16)
+**Objetivo**: o cadastro segue CARG 07.14 a 07.26: duas etapas com o tempo estimado, a folha de perfis, barra fixa, as três ações da conclusão, "Cargo criado sem perfis", a faixa de sem conexão e **Cancelar** sem pop-up e sem rascunho (D8 a D10 e D16)
 
 **Teste independente**: no modo de mock, cadastrar um cargo com nome inédito e um perfil, ver a conclusão com as três ações, tentar um nome repetido e simular a falha dos perfis
 
@@ -127,9 +127,9 @@
 - [X] T030 [US2] Em apps/mobile/src/app/job-titles/new.jsx, passar "Etapa X de 2 · cerca de 1 min" e a barra fixa ao `ReviewStepForm` e ligar **Cadastrar outro cargo**, com a chave do formulário renovada, como em apps/mobile/src/app/properties/new.jsx (D9; depende de T027 e T029)
 - [X] T031 [US2] Em apps/mobile/src/app/job-titles/new.jsx, tratar `NETWORK_ERROR` e `REQUEST_TIMEOUT` em `createJobTitle` com o aviso de sem conexão, sem sair do formulário, e no carregamento das permissões e dos perfis com o estado offline; a falha de rede em `replaceJobTitleRoles` continua no pop-up "Perfis não gravados" — **texto provisório (UX/UI, item 6)** (D8)
 
-### Por último na história 2 (depende de outra spec)
+### Por último na história 2
 
-- [ ] T032 [US2] **Depende da SPEC-014.** Ligar o cadastro de cargo ao mecanismo de rascunho da SPEC-014 em apps/mobile/src/app/job-titles/new.jsx, com nome, perfis e descrição: "Rascunho salvo" ao sair de um campo preenchido, "Continuar de onde parou?" ao reabrir e **Cancelar** sem pop-up de descarte, mantendo o rascunho; acrescentar em apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js os testes do selo e da volta ao cadastro (cenário 6; FR-007; CARG 07.24, com a linha do CARG 07.24 da tabela de divergências da spec: a ação de começar do zero segue o mecanismo da SPEC-014, e o subtítulo é o das demais etapas do cadastro) (D10). Se o resto da spec estiver pronto e a SPEC-014 não tiver recebido merge há mais de 3 dias úteis, o cenário 6 sai para uma spec de continuação, com a aprovação de quem responde pelo papel de PO
+- [ ] T032 [US2] Fazer **Cancelar** sair do cadastro sem pop-up de descarte e sem guardar rascunho, com ou sem campos preenchidos, em apps/mobile/src/app/job-titles/new.jsx, tirando o `discardChangesDialog` e o que só servia a ele; em apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js, trocar o teste da T026 que espera "Descartar alterações?" no cadastro pelo de **Cancelar** com o nome preenchido, que volta sem abrir pop-up. A edição continua com "Descartar alterações?" (estado "Confirmação" da história 2; DEC-099 q2; D10; contracts/regras-do-aplicativo.md, seção 3). Não depende da SPEC-014: o rascunho está fora desta spec (DEC-099 q1)
 
 ### Ajustes de 2026-12-09 na história 2 (frames CARG 07.14 a 07.26)
 
@@ -142,9 +142,9 @@
 
 ### Conferência da história 2
 
-- [ ] T059 [US2] Conferir as telas da história de usuário 2 com os frames do spec.md (CARG 07.14 a CARG 07.23, CARG 07.25 e CARG 07.26; o CARG 07.24 junto com T032, depois da SPEC-014; VINC 07.3 e VINC 07.4, da página REVIEW TELAS) pelo MCP do Figma, depois de T071, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
+- [ ] T059 [US2] Conferir as telas da história de usuário 2 com os frames do spec.md (CARG 07.14 a CARG 07.23, CARG 07.25 e CARG 07.26; o CARG 07.24 está fora desta spec, DEC-099 q1; VINC 07.3 e VINC 07.4, da página REVIEW TELAS) pelo MCP do Figma, depois de T071, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
-**Ponto de verificação**: a história 2 funciona sozinha, menos o rascunho; T026 a T028, T066 e T067 verdes
+**Ponto de verificação**: a história 2 funciona sozinha; T026 a T028, T032, T066 e T067 verdes
 
 ---
 
@@ -239,9 +239,9 @@
 - [X] T053 [P] Conferir que cada texto provisório tem o comentário `PENDENTE` com o item do pedido à PO e UX/UI e listá-los na descrição do PR, com a situação de cada resposta (itens 1, 2 e 4 a 7 de "Pendências" do plano)
 - [X] T054 [P] Conferir em apps/mobile/src que nenhuma tela de cargo mostra `CAR-` nem setor do cargo, e que `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` não aparece mais no código (SC-003; D12)
 - [X] T055 Rodar `python -m ruff check services/org-api/src services/org-api/tests` e `python -m pytest services/org-api` na raiz e `npm test`, `npm run lint` e `npx tsc --noEmit` em `apps/mobile/`, e corrigir o que falhar
-- [ ] T056 Fazer a conferência manual do [guia de validação](quickstart.md) nos modos de mock e API, registrando na descrição do PR cada estado da tabela de frames da spec como visto ou não visto (SC-005), a medida de tempo do cadastro (SC-001), a acessibilidade do FR-022 (com o TalkBack ou o VoiceOver: o badge é lido com o texto da situação, cada mensagem de validação é lida com o campo dela, o foco entra no pop-up ao abrir e volta ao botão que o abriu ao fechar, e as telas não quebram com a fonte do sistema no maior tamanho) e os cenários que esperam a SPEC-010, a SPEC-012 ou a SPEC-014
+- [ ] T056 Fazer a conferência manual do [guia de validação](quickstart.md) nos modos de mock e API, registrando na descrição do PR cada estado da tabela de frames da spec como visto ou não visto (SC-005), a medida de tempo do cadastro (SC-001), a acessibilidade do FR-022 (com o TalkBack ou o VoiceOver: o badge é lido com o texto da situação, cada mensagem de validação é lida com o campo dela, o foco entra no pop-up ao abrir e volta ao botão que o abriu ao fechar, e as telas não quebram com a fonte do sistema no maior tamanho) e os cenários que esperam a SPEC-010 ou a SPEC-012
 - [ ] T081 Depois de T062 a T080: repetir T054 e T055; conferir que o único texto provisório novo é o do item 9 e listá-lo na descrição do PR, com a situação da resposta; e registrar na descrição do PR o resultado de T058 a T061 com os frames CARG 07.xx (plano, "Pendência de 2026-12-09")
-- [ ] T057 Depois do merge de cada dependência (SPEC-010, SPEC-012 e SPEC-014) na `dev`, fazer o merge da `dev` nesta branch, concluir T032, T040 e T045 e repetir T055
+- [ ] T057 Depois do merge de cada dependência (SPEC-010 e SPEC-012) na `dev`, fazer o merge da `dev` nesta branch, concluir T040 e T045 e repetir T055
 
 ---
 
@@ -257,7 +257,7 @@
 ### Dependências entre histórias de usuário
 
 - **US1 (P1)**: depende da Base
-- **US2 (P1)**: independente; T032 depende da SPEC-014
+- **US2 (P1)**: independente
 - **US3 (P2)**: depende da Base (`updatedAt`); T040 depende da SPEC-012
 - **US4 (P2)**: independente da US3 no mock e no serviço; as tarefas de tela (T049 e T080) mexem em apps/mobile/src/app/job-titles/[id]/index.jsx, como a US3, e por isso vêm depois de T036 a T038 e de T076; T045 depende da SPEC-010
 - **Ajustes de 2026-12-09**: a faixa de T064 vem antes de T065, T071, T076 e T080; T068 antes de T069; as conferências T058 a T061 vêm por último em cada história
@@ -266,7 +266,6 @@
 
 | Tarefa | Espera |
 | --- | --- |
-| T032 | Merge da SPEC-014 |
 | T040 | Merge da SPEC-012 |
 | T045 | Merge da SPEC-010 (e, para a notificação, SPEC-028 e TASK-DOC-086) |
 | T007, T027, T025, T050 e T064 | Reaproveitam o que a SPEC-006 ou a SPEC-005 entregarem, se tiverem recebido merge antes; não bloqueiam |
@@ -322,7 +321,7 @@ Tarefa: "T011 updatedAt em services/org-api/src/org_api/api/job_title_presenters
 4. US4 → inativação, no modo de mock
 5. Itens "Por último" de cada história, à medida que a PO e a UX/UI respondem
 6. Ajustes de 2026-12-09 (T062 a T081), história por história, cada uma fechada pela sua conferência (T058 a T061)
-7. Tarefas que dependem de outras specs (T032, T040 e T045), depois dos merges
+7. Tarefas que dependem de outras specs (T040 e T045), depois dos merges
 
 Tudo no mesmo PR (ADR-039, item 3); o PR passa a pronto para revisão quando a implementação termina e os textos provisórios foram validados pela UX/UI.
 
