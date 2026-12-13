@@ -7,7 +7,6 @@ import { JOB_TITLE_STATUS, MOCK_JOB_TITLE_LINKED_USERS } from "../mocks/fixtures
 import {
   MOCK_SECTOR_CONFLICT_NAME,
   MOCK_SECTOR_ERROR_NAME,
-  MOCK_SECTOR_PENDING_INVITATIONS,
   MOCK_TYPE_SECTORS_CONFLICT,
   PRESENCE_BY_PROPERTY_TYPE,
   SECTOR_PRESENCE_OPTIONS,
@@ -38,6 +37,10 @@ import {
   saveSectorRecord,
   sectorEtagOf,
 } from "../mocks/sectors-store";
+import {
+  cancelSectorPendingInvitations,
+  countSectorPendingInvitations,
+} from "../users/users-service.mock";
 
 // Mock de cliente (ADR-021) das operações de setores, dos cargos do setor e dos
 // setores do tipo de propriedade do contrato
@@ -569,9 +572,12 @@ export async function updateSector(id, input = {}, { etag, roles } = {}) {
 }
 
 /**
- * `inactivateSector`. Recusada enquanto houver vínculos ativos: tipos de
- * propriedade, usuários, convites pendentes ou responsabilidades (RN-ORG-61 a
- * RN-ORG-64), com `details` do que bloqueou. O mock não tem responsabilidades.
+ * `inactivateSector`. Bloqueada só pelo vínculo com algum tipo de propriedade,
+ * com `details.propertyTypes` e `details.effects.pendingInvitationsCount`,
+ * presente mesmo com 0. Inativado, o setor sai da lista de cargos dele (os
+ * cargos continuam ativos e nos demais setores) e os convites pendentes dele
+ * são cancelados. Com o Serviço de Usuários fora do ar, 503 e nada muda
+ * (SPEC-006, D15; FR-012 e FR-013).
  */
 export async function inactivateSector(id, { etag, roles } = {}) {
   await mockLatency();
@@ -588,25 +594,28 @@ export async function inactivateSector(id, { etag, roles } = {}) {
     });
   }
 
-  const details = {
-    propertyTypes: propertyTypesOfSector(current.id),
-    linkedUsersCount: current.collaboratorsCount ?? 0,
-    pendingInvitationsCount: MOCK_SECTOR_PENDING_INVITATIONS[current.id] ?? 0,
-    activeResponsibilitiesCount: 0,
-  };
-
-  if (
-    details.propertyTypes.length > 0 ||
-    details.linkedUsersCount > 0 ||
-    details.pendingInvitationsCount > 0
-  ) {
-    throw new ApiRequestError("O setor possui vínculos ativos.", {
-      status: 409,
-      code: "SECTOR_HAS_LINKED_USERS",
-      details,
+  if (!isMockUsersServiceAvailable()) {
+    throw new ApiRequestError("Serviço temporariamente indisponível.", {
+      status: 503,
+      code: "SERVICE_UNAVAILABLE",
     });
   }
 
+  const propertyTypes = propertyTypesOfSector(current.id);
+
+  if (propertyTypes.length > 0) {
+    throw new ApiRequestError("O setor possui vínculos ativos.", {
+      status: 409,
+      code: "SECTOR_HAS_LINKED_USERS",
+      details: {
+        propertyTypes,
+        effects: { pendingInvitationsCount: countSectorPendingInvitations(current.id) },
+      },
+    });
+  }
+
+  replaceJobTitleIdsOfSector(current.id, []);
+  cancelSectorPendingInvitations(current.id);
   const sector = saveSectorRecord(current, { status: SECTOR_STATUS.INACTIVE });
 
   return { sector: present(sector), etag: sectorEtagOf(sector.id) };

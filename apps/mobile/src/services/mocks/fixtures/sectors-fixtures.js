@@ -52,11 +52,6 @@ export function isMockUsersServiceAvailable() {
 // é o HTTP 412 `PRECONDITION_FAILED` do controle otimista (ADR-017).
 export const MOCK_SECTOR_CONFLICT_NAME = "conflito";
 
-// Convites pendentes por setor, que também bloqueiam a inativação (RN-ORG-63).
-export const MOCK_SECTOR_PENDING_INVITATIONS = Object.freeze({
-  "sector-recepcao": 3,
-});
-
 // Incluir este setor neste tipo simula outra pessoa salvando antes: HTTP 412.
 export const MOCK_TYPE_SECTORS_CONFLICT = Object.freeze({
   type: "headquarters",

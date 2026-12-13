@@ -16,13 +16,21 @@ export const EMPTY_USER_FILTERS = Object.freeze({
 
 /**
  * Filtros com que a lista abre, a partir dos parâmetros da rota. Com
- * `propertyId`, como em "Ver colaboradores" do bloqueio da inativação da
- * propriedade, a lista abre já filtrada por ela (SPEC-005, D9; DOC-066, a13).
+ * `propertyId` ou `sectorId`, como em "Ver colaboradores" do bloqueio da
+ * inativação da propriedade (SPEC-005, D9; DOC-066, a13) e do setor (SPEC-006,
+ * D15), a lista abre já filtrada.
  */
 export function initialUserFilters(params = {}) {
   const propertyId = [].concat(params.propertyId ?? [])[0];
+  const sectorId = [].concat(params.sectorId ?? [])[0];
 
-  return propertyId ? { ...EMPTY_USER_FILTERS, propertyId } : EMPTY_USER_FILTERS;
+  if (!propertyId && !sectorId) return EMPTY_USER_FILTERS;
+
+  return {
+    ...EMPTY_USER_FILTERS,
+    ...(propertyId ? { propertyId } : {}),
+    ...(sectorId ? { sectorId } : {}),
+  };
 }
 
 export const INVALID_DATE_MESSAGE = "Informe as datas no formato dd/mm/aaaa.";

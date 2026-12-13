@@ -4,6 +4,12 @@
 
 import { BUTTON_STYLES } from "@/components/ui/Button";
 import { conflictDialog } from "@/features/properties/property-dialogs";
+import {
+  describeLeavingJobTitles,
+  describePendingInvitationsEffect,
+  getBlockingPropertyTypeLabels,
+} from "@/features/sectors/sector-presentation";
+import { colors } from "@/theme";
 
 const LINE_BREAK = "\n";
 
@@ -17,32 +23,105 @@ export function sectorForbiddenDialog(action) {
   };
 }
 
-/** SET 03.1. Não se fecha sozinho: `onConfirm` decide o pop-up seguinte. */
-export function sectorInactivationConfirmDialog(onConfirm) {
+// Linhas fixas da caixa de efeitos do SET 06.42, com o ícone de cada uma
+// (`SectorInactivationEffects`).
+export const SECTOR_INACTIVATION_EFFECTS = Object.freeze({
+  INVITATIONS_CANCELLED: Object.freeze({
+    icon: "user-plus",
+    text: "Convites pendentes para este setor são cancelados, e quem enviou cada um é avisado.",
+  }),
+  HISTORY_KEPT: Object.freeze({
+    icon: "clock-outline",
+    text: "Histórico mantido · dá para reativar depois.",
+  }),
+});
+
+/**
+ * SET 06.42, com "Inativando…" no botão durante o envio (SET 06.43). A linha
+ * dos cargos só aparece com algum cargo na lista já carregada (D15). Não se
+ * fecha sozinho: `onConfirm` decide o pop-up seguinte.
+ */
+export function sectorInactivationConfirmDialog(name, onConfirm, { jobTitlesCount } = {}) {
+  const jobTitlesLine = describeLeavingJobTitles(jobTitlesCount);
+
   return {
     iconName: "alert",
-    title: "Inativar setor?",
-    description:
-      "Este setor deixa de aparecer nas listas e não recebe novos vínculos. O histórico é mantido.",
+    title: `Inativar ${name}?`,
+    description: "O setor sai das listas e não recebe novos cargos nem pessoas.",
+    effects: [
+      ...(jobTitlesLine ? [{ icon: "menu", text: jobTitlesLine }] : []),
+      SECTOR_INACTIVATION_EFFECTS.INVITATIONS_CANCELLED,
+      SECTOR_INACTIVATION_EFFECTS.HISTORY_KEPT,
+    ],
     primaryAction: {
-      label: "Inativar",
+      label: "Sim, inativar setor",
+      loadingLabel: "Inativando…",
       buttonStyle: BUTTON_STYLES.DANGER,
       onPress: onConfirm,
       closeOnPress: false,
     },
-    secondaryAction: { label: "Cancelar" },
+    secondaryAction: { label: "Manter ativo" },
   };
 }
 
 /**
- * SET 03.2, com o texto da seção 5.2 das Mensagens. "Ver vínculos" fica de fora
- * até a especificação definir o destino.
+ * SET 06.44: bloqueio pelo vínculo com tipo de propriedade, com os tipos de
+ * `details.propertyTypes` em "Vinculado a" e, com algum convite pendente, o
+ * complemento dos convites (D15). "Ver colaboradores" abre a lista de usuários
+ * filtrada pelo setor.
  */
-export const SECTOR_INACTIVATION_BLOCKED_DIALOG = Object.freeze({
-  iconName: "alert",
-  title: "Não é possível inativar",
+export function sectorInactivationBlockedDialog(name, details = {}, { onShowCollaborators } = {}) {
+  return {
+    iconName: "x-circle",
+    iconColor: colors.status.danger,
+    title: `Não é possível inativar ${name}`,
+    description:
+      "O setor ainda está vinculado a tipos de propriedade. Retire-o desses tipos em Vínculos antes de inativar.",
+    blockingTypes: getBlockingPropertyTypeLabels(details.propertyTypes),
+    note: describePendingInvitationsEffect(details.effects?.pendingInvitationsCount),
+    primaryAction: { label: "Ver colaboradores", onPress: onShowCollaborators },
+    secondaryAction: { label: "Entendi" },
+  };
+}
+
+/**
+ * SET 06.45: o Serviço de Usuários não respondeu (503). Nada foi alterado;
+ * "Tentar novamente" repete a inativação (`onRetry` decide o pop-up seguinte).
+ */
+export function sectorInactivationUnavailableDialog(onRetry) {
+  return {
+    iconName: "alert",
+    title: "Não foi possível inativar agora",
+    description: "O sistema não respondeu. Nada foi alterado e o setor continua ativo.",
+    primaryAction: {
+      label: "Tentar novamente",
+      loadingLabel: "Inativando…",
+      onPress: onRetry,
+      closeOnPress: false,
+    },
+    secondaryAction: { label: "Fechar" },
+  };
+}
+
+/**
+ * SET 06.46: HTTP 412 (ou 428) na inativação. Nada foi inativado, e a tela já
+ * recarregou a versão atual: "Ver situação atual" só fecha.
+ */
+export const SECTOR_INACTIVATION_CONFLICT_DIALOG = Object.freeze({
+  iconName: "refresh",
+  iconColor: colors.brand.primary,
+  title: "Este setor foi alterado",
   description:
-    "Este setor ainda tem colaboradores, convites pendentes, responsabilidades ativas ou tipos de propriedade vinculados. Resolva esses vínculos antes de inativá-lo.",
+    "Outra pessoa mudou o setor enquanto você confirmava. Nada foi inativado. Veja como ele está agora.",
+  primaryAction: { label: "Ver situação atual" },
+});
+
+/** SET 06.47: o servidor recusou a inativação com `FORBIDDEN`. */
+export const SECTOR_INACTIVATION_FORBIDDEN_DIALOG = Object.freeze({
+  iconName: "lock",
+  iconColor: colors.palette.grey[600],
+  title: "Sem permissão para esta ação",
+  description: "Você não tem permissão para inativar setores. Fale com o administrador do SURA.",
   primaryAction: { label: "Entendi" },
 });
 

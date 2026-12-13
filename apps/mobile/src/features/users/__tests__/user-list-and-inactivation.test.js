@@ -192,6 +192,16 @@ describe("filtros iniciais pela rota", () => {
     });
   });
 
+  it("com `sectorId`, abre com o filtro de setor aplicado (SPEC-006, D15)", () => {
+    expect(initialUserFilters({ sectorId: "sector-recepcao" })).toEqual({
+      ...EMPTY_USER_FILTERS,
+      sectorId: "sector-recepcao",
+    });
+    expect(toServiceFilters(initialUserFilters({ sectorId: ["sector-recepcao"] }))).toEqual({
+      filters: { sectorId: "sector-recepcao" },
+    });
+  });
+
   it("aceita o parâmetro repetido, como o expo-router o entrega", () => {
     expect(initialUserFilters({ propertyId: ["property-3"] }).propertyId).toBe("property-3");
   });

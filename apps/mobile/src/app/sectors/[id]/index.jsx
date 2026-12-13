@@ -2,21 +2,28 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
+import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
+import { FloatingNotice } from "@/features/chat/components/ChatParts";
 import SectorDetails from "@/features/sectors/components/SectorDetails";
+import SectorInactivationContent from "@/features/sectors/components/SectorInactivationContent";
 import {
   SECTOR_ALREADY_ACTIVE_DIALOG,
   SECTOR_ALREADY_INACTIVE_DIALOG,
-  SECTOR_INACTIVATION_BLOCKED_DIALOG,
+  SECTOR_INACTIVATION_CONFLICT_DIALOG,
+  SECTOR_INACTIVATION_FORBIDDEN_DIALOG,
+  sectorActivationConfirmDialog,
   sectorChangesDialog,
   sectorConflictDialog,
-  sectorActivationConfirmDialog,
   sectorForbiddenDialog,
+  sectorInactivationBlockedDialog,
   sectorInactivationConfirmDialog,
+  sectorInactivationUnavailableDialog,
 } from "@/features/sectors/sector-dialogs";
+import { SECTOR_OFFLINE_MESSAGE } from "@/features/sectors/sector-form-model";
 import {
   describeSectorVersionChanges,
   propertyTypesOfPresence,
@@ -32,7 +39,7 @@ import {
   getSectorJobTitles,
   inactivateSector,
 } from "@/services/sectors/sectors-service";
-import { colors } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 // O máximo de `pageSize` no contrato.
 const PROPERTIES_PAGE_SIZE = 100;
@@ -41,6 +48,7 @@ const PROPERTIES_PAGE_SIZE = 100;
 function loadStateForError(error) {
   if (error?.code === "SECTOR_NOT_FOUND") return "not-found";
   if (error?.code === "FORBIDDEN") return "forbidden";
+  if (error?.code === "NETWORK_ERROR") return "offline";
   return "error";
 }
 
@@ -70,7 +78,8 @@ async function listPropertiesOfPresence(presence) {
 }
 
 /**
- * Detalhe do setor e inativação (TASK-ORG-013; SET 03, 03.1, 03.2 e 03.3).
+ * Detalhe do setor, inativação e reativação (SET 06.32 a 06.48; SPEC-006,
+ * história 3). "Editar setor" fica na barra fixa do rodapé (SET 06.32).
  */
 export default function SectorDetailsScreen() {
   const { id } = useLocalSearchParams();
@@ -85,6 +94,8 @@ export default function SectorDetailsScreen() {
   const [jobTitles, setJobTitles] = useState({ state: "loading", items: [] });
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [floatingNotice, setFloatingNotice] = useState(null);
+  const hideFloatingNotice = useCallback(() => setFloatingNotice(null), []);
 
   const leaveDetails = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -121,25 +132,25 @@ export default function SectorDetailsScreen() {
 
   useFocusEffect(loadDetails);
 
-  // Cargos do setor, só para leitura (SET 03.3). Vêm de outra consulta: a
-  // falha dela não derruba a tela.
-  useFocusEffect(
-    useCallback(() => {
-      let isMounted = true;
+  // Cargos da lista do setor (D14). Vêm de outra consulta: a falha dela não
+  // derruba a tela.
+  const loadJobTitles = useCallback(() => {
+    let isMounted = true;
 
-      getSectorJobTitles(sectorId)
-        .then((result) => {
-          if (isMounted) setJobTitles({ state: "ready", items: result.jobTitles });
-        })
-        .catch(() => {
-          if (isMounted) setJobTitles({ state: "unavailable", items: [] });
-        });
+    getSectorJobTitles(sectorId)
+      .then((result) => {
+        if (isMounted) setJobTitles({ state: "ready", items: result.jobTitles });
+      })
+      .catch(() => {
+        if (isMounted) setJobTitles({ state: "unavailable", items: [] });
+      });
 
-      return () => {
-        isMounted = false;
-      };
-    }, [sectorId]),
-  );
+    return () => {
+      isMounted = false;
+    };
+  }, [sectorId]);
+
+  useFocusEffect(loadJobTitles);
 
   // As propriedades vêm de outra consulta: a falha dela não derruba a tela.
   const sector = record?.sector;
@@ -186,6 +197,16 @@ export default function SectorDetailsScreen() {
     [sectorId],
   );
 
+  function openInactivation() {
+    setNotice(null);
+    setDialog(
+      sectorInactivationConfirmDialog(sector.name, confirmInactivation, {
+        // A lista sem carregar não entra na confirmação (D15).
+        jobTitlesCount: jobTitles.state === "ready" ? jobTitles.items.length : null,
+      }),
+    );
+  }
+
   async function confirmInactivation() {
     try {
       const result = await inactivateSector(sectorId, {
@@ -195,41 +216,48 @@ export default function SectorDetailsScreen() {
 
       setRecord(result);
       setDialog(null);
-      setNotice("Setor inativado.");
+      // SET 06.48: os cargos saíram da lista do setor; a conclusão aparece sem
+      // o número de convites cancelados até a SPEC-010 (DEC-061 q1).
+      loadJobTitles();
+      setFloatingNotice("Setor inativado.");
     } catch (error) {
       // Cada recusa vira o seu pop-up; o `AppModal` fecha o de confirmação.
       switch (error?.code) {
+        // SET 06.44: bloqueado pelo vínculo com tipo de propriedade (D15).
         case "SECTOR_HAS_LINKED_USERS":
-          setDialog(SECTOR_INACTIVATION_BLOCKED_DIALOG);
+          setDialog(
+            sectorInactivationBlockedDialog(sector.name, error.details, {
+              // A lista de usuários abre já filtrada pelo setor (D15).
+              onShowCollaborators: () =>
+                router.push({ pathname: "/users", params: { sectorId } }),
+            }),
+          );
           return;
         case "SECTOR_ALREADY_INACTIVE":
           await reloadSector().catch(() => {});
           setDialog(SECTOR_ALREADY_INACTIVE_DIALOG);
           return;
-        // 428 chega quando a leitura não trouxe `ETag` (ADR-017): recarregar
+        // SET 06.46: a versão atual já foi carregada antes do pop-up. 428
+        // chega quando a leitura não trouxe `ETag` (ADR-017): recarregar
         // também resolve.
         case "PRECONDITION_FAILED":
-        case "PRECONDITION_REQUIRED": {
-          const before = record.sector;
-          const latest = await reloadSector().catch(() => null);
-          setDialog(
-            sectorConflictDialog({
-              onShowChanges: () =>
-                setDialog(sectorChangesDialog(describeSectorVersionChanges(before, latest?.sector))),
-            }),
-          );
+        case "PRECONDITION_REQUIRED":
+          await reloadSector().catch(() => {});
+          setDialog(SECTOR_INACTIVATION_CONFLICT_DIALOG);
           return;
-        }
         case "FORBIDDEN":
-          setDialog(sectorForbiddenDialog("inativar"));
+          setDialog(SECTOR_INACTIVATION_FORBIDDEN_DIALOG);
           return;
+        // Sem conexão: nada mudou e a tela não recarrega (D11).
+        case "NETWORK_ERROR":
+          setDialog(null);
+          setNotice({ message: SECTOR_OFFLINE_MESSAGE, tone: NOTICE_TONES.ERROR });
+          return;
+        // SET 06.45: 503 ou outra falha; nada foi alterado, e a tela recarrega
+        // a situação (D15). "Tentar novamente" repete o envio.
         default:
-          setDialog({
-            iconName: "error",
-            title: "Não foi possível inativar",
-            description: "Não foi possível salvar. Tente novamente.",
-            primaryAction: { label: "Entendi" },
-          });
+          await reloadSector().catch(() => {});
+          setDialog(sectorInactivationUnavailableDialog(confirmInactivation));
       }
     }
   }
@@ -244,7 +272,7 @@ export default function SectorDetailsScreen() {
 
       setRecord(result);
       setDialog(null);
-      setNotice("Setor reativado.");
+      setFloatingNotice("Setor reativado.");
     } catch (error) {
       switch (error?.code) {
         case "SECTOR_ALREADY_ACTIVE":
@@ -270,6 +298,10 @@ export default function SectorDetailsScreen() {
         case "FORBIDDEN":
           setDialog(sectorForbiddenDialog("reativar"));
           return;
+        case "NETWORK_ERROR":
+          setDialog(null);
+          setNotice({ message: SECTOR_OFFLINE_MESSAGE, tone: NOTICE_TONES.ERROR });
+          return;
         default:
           setDialog({
             iconName: "error",
@@ -279,6 +311,12 @@ export default function SectorDetailsScreen() {
           });
       }
     }
+  }
+
+  function retryLoad() {
+    setLoadState("loading");
+    loadDetails();
+    loadJobTitles();
   }
 
   function renderContent() {
@@ -308,16 +346,22 @@ export default function SectorDetailsScreen() {
       );
     }
 
+    if (loadState === "offline") {
+      return (
+        <StateCard
+          action={{ label: "Tentar novamente", onPress: retryLoad }}
+          description="Verifique a internet e tente novamente."
+          icon="offline"
+          title="Sem conexão"
+          tone={STATE_CARD_TONES.WARNING}
+        />
+      );
+    }
+
     if (loadState === "error") {
       return (
         <StateCard
-          action={{
-            label: "Tentar novamente",
-            onPress: () => {
-              setLoadState("loading");
-              loadDetails();
-            },
-          }}
+          action={{ label: "Tentar novamente", onPress: retryLoad }}
           description="Verifique sua conexão e tente novamente."
           icon="alert-circle"
           title="Não foi possível carregar o setor"
@@ -330,15 +374,23 @@ export default function SectorDetailsScreen() {
       <SectorDetails
         canManage={canUpdate}
         jobTitles={jobTitles}
-        onEdit={() => router.push(`/sectors/${sectorId}/edit`)}
-        onActivate={() => setDialog(sectorActivationConfirmDialog(confirmActivation))}
-        onInactivate={() => setDialog(sectorInactivationConfirmDialog(confirmInactivation))}
+        onActivate={() => {
+          setNotice(null);
+          setDialog(sectorActivationConfirmDialog(confirmActivation));
+        }}
+        onInactivate={openInactivation}
+        onOpenJobTitle={(jobTitle) => router.push(`/job-titles/${jobTitle.id}`)}
         onOpenProperty={(property) => router.push(`/properties/${property.id}`)}
         properties={properties}
         sector={sector}
       />
     );
   }
+
+  // `effects`, `blockingTypes` e `note` são o conteúdo dos SET 06.42 e 06.44;
+  // o resto vai para o `AppModal`.
+  const { effects, blockingTypes, note, ...dialogProps } = dialog ?? {};
+  const showsEditBar = loadState === "ready" && canUpdate;
 
   return (
     <View style={styles.screen}>
@@ -349,17 +401,43 @@ export default function SectorDetailsScreen() {
         <PageHeading
           backAccessibilityLabel="Voltar para setores"
           onBack={leaveDetails}
-          subtitle="Consulte as informações do setor e onde ele está ativo."
+          subtitle={
+            sector
+              ? `Veja onde o setor ${sector.name} está presente e quais cargos fazem parte dele.`
+              : undefined
+          }
           title="Detalhes do setor"
         />
-        {notice ? <InlineNotice message={notice} tone={NOTICE_TONES.SUCCESS} /> : null}
+        {notice ? <InlineNotice message={notice.message} tone={notice.tone} /> : null}
         {renderContent()}
       </ScrollView>
 
+      {/* SET 06.32: "Editar setor" na barra fixa do rodapé. */}
+      {showsEditBar ? (
+        <View style={styles.actionBar}>
+          <Button
+            label="Editar setor"
+            onPress={() => router.push(`/sectors/${sectorId}/edit`)}
+            size={BUTTON_SIZES.LARGE}
+            style={styles.editButton}
+            textStyle={styles.editText}
+          />
+        </View>
+      ) : null}
+
       <AppModal
-        {...(dialog ?? {})}
+        variant="frame"
+        {...dialogProps}
         onRequestClose={() => setDialog(null)}
         visible={Boolean(dialog)}
+      >
+        <SectorInactivationContent blockingTypes={blockingTypes} effects={effects} note={note} />
+      </AppModal>
+      {/* SET 06.48: o aviso fica acima da barra de ação fixa. */}
+      <FloatingNotice
+        message={floatingNotice}
+        onHide={hideFloatingNotice}
+        style={showsEditBar ? styles.floatingAboveBar : undefined}
       />
     </View>
   );
@@ -367,6 +445,29 @@ export default function SectorDetailsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
+  // SET 06.32: barra branca com borda e sombra para cima, como no detalhe da
+  // propriedade (PROP 05.12).
+  actionBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  editButton: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    borderRadius: 12,
+  },
+  editText: { ...typography.h6, ...fontVariants.inter.semiBold },
+  // Barra de 73 (12 + 48 + 12 + borda) mais 12 de folga.
+  floatingAboveBar: { bottom: 85 },
   content: {
     paddingBottom: 24,
     width: "100%",

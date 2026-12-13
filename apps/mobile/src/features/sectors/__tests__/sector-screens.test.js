@@ -39,6 +39,10 @@ const { act, create } = require("react-test-renderer");
 const { MOCK_PROPERTIES } = require("@/services/mocks/fixtures/properties-fixtures");
 const { resetSectors } = require("@/services/mocks/sectors-store");
 const { resetSectorJobTitles } = require("@/services/mocks/sector-job-titles-store");
+const { resetPropertyTypeSectors } = require("@/services/mocks/property-type-sectors-store");
+const { setMockUsersServiceAvailable } = require("@/services/mocks/fixtures/sectors-fixtures");
+const { resetUsersMock } = require("@/services/users/users-service.mock");
+const { router } = require("expo-router");
 const {
   getSector,
   getSectorJobTitles,
@@ -49,6 +53,10 @@ const propertiesService = require("@/services/properties/properties-service");
 const AppModal = require("@/components/ui/AppModal").default;
 const SectorDataFields = require("@/features/sectors/components/SectorDataFields").default;
 const SectorDetailsScreen = require("../../../app/sectors/[id]/index").default;
+const {
+  SECTOR_WITHOUT_PRESENCE_TEXT,
+} = require("@/features/sectors/components/SectorDetails");
+const { SECTOR_OFFLINE_MESSAGE } = require("@/features/sectors/sector-form-model");
 const NewSectorScreen = require("../../../app/sectors/new").default;
 const EditSectorScreen = require("../../../app/sectors/[id]/edit").default;
 
@@ -99,34 +107,71 @@ afterEach(() => {
   jest.restoreAllMocks();
   resetSectors();
   resetSectorJobTitles();
+  resetPropertyTypeSectors();
+  resetUsersMock();
+  setMockUsersServiceAvailable(true);
+  router.push.mockClear();
 });
 
+// SPEC-006, história 3 (SET 06.32 a 06.48; D14 e D15).
 describe("detalhe do setor", () => {
-  it("mostra as propriedades em que o setor está ativo, sem o código interno", async () => {
-    await render(SectorDetailsScreen, { params: { id: "sector-recepcao" } });
-    const shown = texts();
-    const hotels = MOCK_PROPERTIES.filter(
-      (property) => property.type === "hotel" && property.status !== "inactive",
-    );
+  const activeHotels = () =>
+    MOCK_PROPERTIES.filter((property) => property.type === "hotel" && property.status !== "inactive")
+      .map((property) => property.name)
+      .sort((a, b) => a.localeCompare(b, "pt-BR", { sensitivity: "base" }));
 
-    expect(shown).toContain("Recepção");
-    expect(hotels.length).toBeGreaterThan(0);
-    hotels.forEach((hotel) => expect(shown).toContain(hotel.name));
-    expect(shown.some((text) => /SET-\d{4}/.test(text))).toBe(false);
-    expect(shown).toContain("Editar");
-    expect(shown).toContain("Inativar");
+  it("mostra o resumo e as propriedades em que o setor está ativo, de 10 em 10 (cenários 1 e 10)", async () => {
+    await render(SectorDetailsScreen, { params: { id: "sector-recepcao" } });
+    const hotels = activeHotels();
+    const { sector } = await getSector("sector-recepcao");
+
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Recepção",
+        "Ativo",
+        "Operacional",
+        "Resumo do setor",
+        "Propriedades",
+        "Colaboradores",
+        "Presente em",
+        "Hotéis",
+      ]),
+    );
+    const numbers = renderer.root
+      .findAll((node) => typeof node.props.children === "number")
+      .map((node) => node.props.children);
+    expect(numbers).toEqual(
+      expect.arrayContaining([sector.propertiesCount, sector.collaboratorsCount]),
+    );
+    expect(hotels.length).toBeGreaterThan(10);
+    hotels.slice(0, 10).forEach((hotel) => expect(texts()).toContain(hotel));
+    expect(texts()).not.toContain(hotels[10]);
+    expect(texts()).toContain(`Mostrando 10 de ${hotels.length} propriedades`);
+
+    await pressButton(`Mostrar mais ${Math.min(10, hotels.length - 10)}`);
+
+    expect(texts()).toContain(hotels[10]);
+    expect(texts().some((text) => /SET-\d{4}/.test(text))).toBe(false);
+    expect(texts().some((text) => /Responsáveis por hotel/.test(text))).toBe(false);
   });
 
-  it("mostra os cargos vinculados ao setor, só para leitura e sem o código do cargo", async () => {
+  it("mostra os cargos com sigla, nome e Ver, sem o código do cargo (cenário 2)", async () => {
     await render(SectorDetailsScreen, { params: { id: "sector-recepcao" } });
-    const shown = texts();
+    const { jobTitles } = await getSectorJobTitles("sector-recepcao");
+    const manager = jobTitles.find((item) => item.name === "Gerente de Recepção");
 
-    expect(shown).toContain("Cargos do setor");
-    expect(shown).toEqual(
-      expect.arrayContaining(["Gerente de Recepção", "Recepcionista", "Concierge"]),
+    expect(texts()).toEqual(
+      expect.arrayContaining(["Cargos do setor", "Gerente de Recepção", "GR", "Recepcionista", "RE"]),
     );
-    expect(shown.some((text) => /CAR-\d{4}/.test(text))).toBe(false);
-    expect(shown).not.toContain("Remover");
+    expect(texts()).toContain(`${jobTitles.length} cargos fazem parte deste setor.`);
+    expect(texts().some((text) => /CAR-\d{4}/.test(text))).toBe(false);
+
+    const see = renderer.root.find(
+      (node) => node.props.accessibilityLabel === "Ver Gerente de Recepção" && node.props.onPress,
+    );
+    await act(async () => see.props.onPress());
+
+    expect(router.push).toHaveBeenCalledWith(`/job-titles/${manager.id}`);
   });
 
   it("mostra o cargo vinculado depois de `replaceSectorJobTitles` (RN-ORG-201)", async () => {
@@ -140,18 +185,37 @@ describe("detalhe do setor", () => {
     await render(SectorDetailsScreen, { params: { id: "sector-qualidade" } });
 
     expect(texts()).toContain("Recepcionista");
+    expect(texts()).toContain("1 cargo faz parte deste setor.");
   });
 
-  it("informa o setor sem cargos", async () => {
+  it("mostra o setor sem cargos (SET 06.33) e sem presença (SET 06.34)", async () => {
     await render(SectorDetailsScreen, { params: { id: "sector-qualidade" } });
 
-    expect(texts()).toContain("Nenhum cargo vinculado a este setor.");
+    expect(texts()).toContain("Nenhum cargo neste setor");
+    expect(texts()).toContain("Os cargos do setor são escolhidos em Vínculos.");
+    expect(texts()).toContain(SECTOR_WITHOUT_PRESENCE_TEXT);
+    expect(texts()).not.toContain("Hotéis");
   });
 
-  it("não oferece editar nem inativar ao perfil sem `structures.sectors.update`", async () => {
+  it("com `structures.sectors.update`, mostra Editar setor e o bloco Inativar setor (cenário 3)", async () => {
+    await render(SectorDetailsScreen, { params: { id: "sector-recepcao" } });
+
+    expect(texts()).toEqual(expect.arrayContaining(["Editar setor", "Inativar setor", "Inativar"]));
+    expect(texts()).toContain(
+      "O setor sai das listas e não recebe novos cargos nem colaboradores. O histórico é mantido e dá para reativar depois.",
+    );
+    expect(texts()).not.toContain("Editar");
+
+    await pressButton("Editar setor");
+
+    expect(router.push).toHaveBeenCalledWith("/sectors/sector-recepcao/edit");
+  });
+
+  it("só leitura: sem a permissão, nem a barra nem o bloco aparecem (SET 06.35)", async () => {
     await render(SectorDetailsScreen, { roles: ["manager"], params: { id: "sector-recepcao" } });
 
-    expect(texts()).not.toContain("Editar");
+    expect(texts()).not.toContain("Editar setor");
+    expect(texts()).not.toContain("Inativar setor");
     expect(texts()).not.toContain("Inativar");
   });
 
@@ -159,6 +223,16 @@ describe("detalhe do setor", () => {
     await render(SectorDetailsScreen, { params: { id: "sector-x" } });
 
     expect(texts()).toContain("Setor não encontrado");
+  });
+
+  it("falha de rede no carregamento mostra o estado de sem conexão (SET 06.41)", async () => {
+    const sectorsService = require("@/services/sectors/sectors-service");
+    jest.spyOn(sectorsService, "getSector").mockRejectedValue(
+      Object.assign(new Error("Sem rede"), { status: 0, code: "NETWORK_ERROR" }),
+    );
+    await render(SectorDetailsScreen, { params: { id: "sector-recepcao" } });
+
+    expect(texts()).toContain("Sem conexão");
   });
 
   it("lista as propriedades de todas as páginas, sem parar nas primeiras 100", async () => {
@@ -178,27 +252,103 @@ describe("detalhe do setor", () => {
   });
 });
 
-describe("inativação de setor", () => {
-  it("pede confirmação e inativa o setor sem vínculos", async () => {
+describe("inativação de setor (SPEC-006, história 3)", () => {
+  function dialogProps() {
+    return renderer.root.findByType(AppModal).props;
+  }
+
+  async function giveQualityThreeJobTitles() {
+    const { etag } = await getSectorJobTitles("sector-qualidade");
+    const { jobTitles } = await getSectorJobTitles("sector-recepcao");
+    await replaceSectorJobTitles(
+      "sector-qualidade",
+      { jobTitleIds: jobTitles.slice(0, 3).map((item) => item.id) },
+      { etag, roles: ["admin"] },
+    );
+  }
+
+  it("confirma com a quantidade de cargos e inativa; os cargos saem da lista (cenário 4; SET 06.42 e 06.48)", async () => {
+    await giveQualityThreeJobTitles();
     await render(SectorDetailsScreen, { params: { id: "sector-qualidade" } });
     await pressButton("Inativar");
 
-    expect(dialogTitle()).toBe("Inativar setor?");
+    expect(dialogTitle()).toBe("Inativar Qualidade?");
+    expect(dialogProps().description).toBe(
+      "O setor sai das listas e não recebe novos cargos nem pessoas.",
+    );
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "3 cargos saem da lista deste setor e continuam ativos nos demais setores.",
+        "Convites pendentes para este setor são cancelados, e quem enviou cada um é avisado.",
+        "Histórico mantido · dá para reativar depois.",
+      ]),
+    );
 
-    await pressDialogButton("Inativar");
+    await pressDialogButton("Sim, inativar setor");
+    await act(async () => {});
 
     expect(texts()).toContain("Setor inativado.");
+    expect(texts()).toContain("Inativo");
+    expect(texts()).toContain("Reativar setor");
+    expect(texts()).toContain("Nenhum cargo neste setor");
+    expect(texts()).toContain(
+      "Os cargos saíram da lista do setor ao inativar e continuam ativos nos demais.",
+    );
   });
 
-  it("mostra \"Não é possível inativar\" quando há vínculos ativos", async () => {
+  it("sem cargos, a confirmação não tem a linha dos cargos", async () => {
+    await render(SectorDetailsScreen, { params: { id: "sector-qualidade" } });
+    await pressButton("Inativar");
+
+    expect(texts().some((text) => /saem da lista|sai da lista/.test(text))).toBe(false);
+  });
+
+  it("bloqueia pelo tipo de propriedade; Ver colaboradores abre os usuários do setor (cenário 5; SET 06.44)", async () => {
     await render(SectorDetailsScreen, { params: { id: "sector-recepcao" } });
     await pressButton("Inativar");
-    await pressDialogButton("Inativar");
+    await pressDialogButton("Sim, inativar setor");
 
-    expect(dialogTitle()).toBe("Não é possível inativar");
+    expect(dialogTitle()).toBe("Não é possível inativar Recepção");
+    expect(texts()).toEqual(expect.arrayContaining(["VINCULADO A", "Hotel"]));
+
+    await pressDialogButton("Ver colaboradores");
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/users",
+      params: { sectorId: "sector-recepcao" },
+    });
   });
 
-  it("mostra \"Edição em conflito\" quando outra pessoa salvou antes (HTTP 412)", async () => {
+  it("Serviço de Usuários fora do ar: SET 06.45 e o setor continua ativo (cenário 7)", async () => {
+    await render(SectorDetailsScreen, { params: { id: "sector-qualidade" } });
+    setMockUsersServiceAvailable(false);
+    await pressButton("Inativar");
+    await pressDialogButton("Sim, inativar setor");
+
+    expect(dialogTitle()).toBe("Não foi possível inativar agora");
+    expect(dialogProps().description).toBe(
+      "O sistema não respondeu. Nada foi alterado e o setor continua ativo.",
+    );
+    expect(texts()).toContain("Ativo");
+    expect((await getSector("sector-qualidade")).sector.status).toBe("active");
+  });
+
+  it("`FORBIDDEN` mostra o aviso do SET 06.47 (cenário 8)", async () => {
+    const sectorsService = require("@/services/sectors/sectors-service");
+    jest.spyOn(sectorsService, "inactivateSector").mockRejectedValue(
+      Object.assign(new Error("Proibido"), { status: 403, code: "FORBIDDEN" }),
+    );
+    await render(SectorDetailsScreen, { params: { id: "sector-qualidade" } });
+    await pressButton("Inativar");
+    await pressDialogButton("Sim, inativar setor");
+
+    expect(dialogTitle()).toBe("Sem permissão para esta ação");
+    expect(dialogProps().description).toBe(
+      "Você não tem permissão para inativar setores. Fale com o administrador do SURA.",
+    );
+  });
+
+  it("HTTP 412 mostra o SET 06.46 e a tela já mostra a versão atual", async () => {
     await render(SectorDetailsScreen, { params: { id: "sector-qualidade" } });
     const { etag } = await getSector("sector-qualidade");
     await updateSector(
@@ -208,9 +358,28 @@ describe("inativação de setor", () => {
     );
 
     await pressButton("Inativar");
-    await pressDialogButton("Inativar");
+    await pressDialogButton("Sim, inativar setor");
 
-    expect(dialogTitle()).toBe("Edição em conflito");
+    expect(dialogTitle()).toBe("Este setor foi alterado");
+    expect(texts()).toContain("Qualidade e Processos");
+
+    await pressDialogButton("Ver situação atual");
+
+    expect(dialogTitle()).toBeNull();
+  });
+
+  it("falha de rede mostra o aviso de sem conexão e não muda a situação (caso de borda)", async () => {
+    const sectorsService = require("@/services/sectors/sectors-service");
+    jest.spyOn(sectorsService, "inactivateSector").mockRejectedValue(
+      Object.assign(new Error("Sem rede"), { status: 0, code: "NETWORK_ERROR" }),
+    );
+    await render(SectorDetailsScreen, { params: { id: "sector-qualidade" } });
+    await pressButton("Inativar");
+    await pressDialogButton("Sim, inativar setor");
+
+    expect(dialogTitle()).toBeNull();
+    expect(texts()).toContain(SECTOR_OFFLINE_MESSAGE);
+    expect(texts()).toContain("Ativo");
   });
 });
 
