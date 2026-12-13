@@ -158,12 +158,12 @@ A história 3 não tem frame próprio (o rascunho vencido só não mostra o avis
 
 ### Testes da história de usuário 4 (ao menos um por cenário de aceite) ⚠️
 
-- [ ] T044 [P] [US4] Testar, para os cinco tipos com a mesma bateria parametrizada (SC-005), que há um rascunho por tipo e que gravar, oferecer, descartar e apagar um não afeta os outros (cenário 4.1; FR-004, FR-012); que `DRAFT_FORM_TYPES` tem só os cinco tipos e que o gancho recusa outro tipo, inclusive o do autocadastro (FR-015; DEC-074 q4); e que, com a configuração real, `enabledFormTypes` está vazia e nenhum tipo lê, grava nem oferece rascunho, mas a limpeza e a varredura continuam rodando (FR-013; D12; DEC-104 q1), em apps/mobile/src/features/drafts/__tests__/draft-form-types.test.js
-- [ ] T045 [P] [US4] Testar que as edições de propriedade, setor e cargo continuam com "Descartar alterações?" no "Cancelar" e não leem nem gravam rascunho, e que o autocadastro não lê nem grava rascunho, com `draft-store` simulado (cenário 4.2; FR-008, FR-015), em apps/mobile/src/features/drafts/__tests__/no-draft-screens.test.js
+- [X] T044 [P] [US4] Testar, para os cinco tipos com a mesma bateria parametrizada (SC-005), que há um rascunho por tipo e que gravar, oferecer, descartar e apagar um não afeta os outros (cenário 4.1; FR-004, FR-012); que `DRAFT_FORM_TYPES` tem só os cinco tipos e que o gancho recusa outro tipo, inclusive o do autocadastro (FR-015; DEC-074 q4); e que, com a configuração real, `enabledFormTypes` está vazia e nenhum tipo lê, grava nem oferece rascunho, mas a limpeza e a varredura continuam rodando (FR-013; D12; DEC-104 q1), em apps/mobile/src/features/drafts/__tests__/draft-form-types.test.js
+- [X] T045 [P] [US4] Testar que as edições de propriedade, setor e cargo continuam com "Descartar alterações?" no "Cancelar" e não leem nem gravam rascunho, e que o autocadastro não lê nem grava rascunho, com `draft-store` simulado (cenário 4.2; FR-008, FR-015), em apps/mobile/src/features/drafts/__tests__/no-draft-screens.test.js
 
 ### Implementação da história de usuário 4
 
-- [ ] T046 [US4] Garantir no `useFormDraft` o erro para tipo fora de `DRAFT_FORM_TYPES` e o isolamento pela chave `sura.draft.<userId>.<formType>` (data-model.md, Chaves; FR-004), em apps/mobile/src/features/drafts/useFormDraft.js
+- [X] T046 [US4] Garantir no `useFormDraft` o erro para tipo fora de `DRAFT_FORM_TYPES` e o isolamento pela chave `sura.draft.<userId>.<formType>` (data-model.md, Chaves; FR-004), em apps/mobile/src/features/drafts/useFormDraft.js
 
 A história 4 não tem tela própria; não há tarefa de conferência com o Figma.
 
