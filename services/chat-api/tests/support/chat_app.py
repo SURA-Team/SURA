@@ -180,8 +180,13 @@ class FakeStructure:
     properties: dict[str, StructureRef] = field(default_factory=dict)
     down: bool = False
 
-    def put_property(self, property_id: str, status: str = "active") -> None:
-        self.properties[property_id] = StructureRef(property_id, f"Hotel {property_id}", status)
+    def put_property(
+        self, property_id: str, status: str = "active", property_type: str = "hotel"
+    ) -> None:
+        # `type` de `PropertyLookupItem`, para o filtro de Solicitacoes (SPEC-023).
+        self.properties[property_id] = StructureRef(
+            property_id, f"Hotel {property_id}", status, type=property_type
+        )
 
     def lookup_properties(
         self, ids: Sequence[str], correlation_id: str | None

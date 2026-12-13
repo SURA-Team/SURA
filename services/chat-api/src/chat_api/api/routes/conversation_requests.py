@@ -51,6 +51,9 @@ def list_conversation_requests(
         limit=query.limit,
         access_token=access_token,
         correlation_id=correlation_id,
+        # Busca pelo nome de quem enviou e filtro Sede ou Hotel (historia 3).
+        search=query.search,
+        property_type=query.propertyType,
     )
     return build_success_response(
         {

@@ -172,8 +172,8 @@ description: "Lista de tarefas da SPEC-023 — Solicitações de conversa e perf
 
 ### Testes da história de usuário 3 (ao menos um por cenário de aceite) ⚠️
 
-- [ ] T047 [P] [US3] Teste de contrato de `search` e `propertyType` em `listConversationRequests`, com 400 para valor inválido, em services/chat-api/tests/contract/test_conversation_requests_contract.py
-- [ ] T048 [P] [US3] Teste de integração da busca e do filtro em services/chat-api/tests/integration/test_conversation_request_search.py:
+- [X] T047 [P] [US3] Teste de contrato de `search` e `propertyType` em `listConversationRequests`, com 400 para valor inválido, em services/chat-api/tests/contract/test_conversation_requests_contract.py
+- [X] T048 [P] [US3] Teste de integração da busca e do filtro em services/chat-api/tests/integration/test_conversation_request_search.py:
   - filtro `headquarters` traz só quem está lotado numa propriedade do tipo Sede (cenário 3.1);
   - busca por parte do nome, sem diferença de maiúsculas e acentos (cenário 3.2);
   - busca e filtro combinados sem resultado devolvem lista vazia (cenário 3.3);
@@ -183,8 +183,8 @@ description: "Lista de tarefas da SPEC-023 — Solicitações de conversa e perf
 
 ### Implementação da história de usuário 3
 
-- [ ] T049 [US3] Acrescentar o caminho com busca ou filtro: ler a pasta inteira, resolver os perfis em lotes de 100 pelo cache e os tipos de propriedade, filtrar, ordenar e cortar pelo mesmo cursor ([pesquisa, R10](research.md#r10-solicitações-lista-busca-e-filtro)), em services/chat-api/src/chat_api/application/conversation_request_queries.py
-- [ ] T050 [US3] Aceitar e validar `search` e `propertyType` na rota, em services/chat-api/src/chat_api/api/routes/conversation_requests.py
+- [X] T049 [US3] Acrescentar o caminho com busca ou filtro: ler a pasta inteira, resolver os perfis em lotes de 100 pelo cache e os tipos de propriedade, filtrar, ordenar e cortar pelo mesmo cursor ([pesquisa, R10](research.md#r10-solicitações-lista-busca-e-filtro)), em services/chat-api/src/chat_api/application/conversation_request_queries.py
+- [X] T050 [US3] Aceitar e validar `search` e `propertyType` na rota, em services/chat-api/src/chat_api/api/routes/conversation_requests.py
 - [ ] T051 [US3] Tela: barra de busca com espera de 300 ms depois da última tecla, filtro Sede ou Hotel e vazio com "limpar" (frames 23.05 e 23.06), em apps/mobile/src/app/chat/requests/index.jsx e apps/mobile/src/features/chat/useConversationRequests.js
 - [ ] T052 [P] [US3] Testes de tela da busca, do filtro e do vazio com "limpar", em apps/mobile/src/features/chat/__tests__/requests.test.js
 - [ ] T076 [US3] Conferir as telas da história de usuário 3 com os frames das telas desta história, na tabela de telas do spec.md, pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa

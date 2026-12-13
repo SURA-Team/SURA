@@ -278,6 +278,22 @@ class ProfileResolver:
             property_ids, self._properties, self._structure.lookup_properties, correlation_id
         )
 
+    def properties_or_unavailable(
+        self, property_ids: Sequence[str], correlation_id: str | None
+    ) -> dict[str, StructureRef]:
+        """Como `properties`, mas sem Estrutura Organizacional lanca
+        `DependencyUnavailableError` (HTTP 503): para o filtro por tipo de propriedade de
+        Solicitacoes, que nao pode ser aplicado sem ela (SPEC-023, R10)."""
+
+        unique_ids = list(dict.fromkeys(property_ids))
+        found = self._properties.get_many(unique_ids)
+        missing = [item_id for item_id in unique_ids if item_id not in found]
+        if missing:
+            for ref in self._structure.lookup_properties(missing, correlation_id):
+                self._properties.put(ref.id, ref)
+                found[ref.id] = ref
+        return found
+
     def job_titles(
         self, job_title_ids: Sequence[str], correlation_id: str | None
     ) -> dict[str, StructureRef]:

@@ -181,3 +181,21 @@ def test_sem_usuarios_a_lista_responde_503(chat_app: ChatTestApp) -> None:
     chat_app.users.down = True
 
     assert _list(chat_app, "u-2").status_code == 503
+
+
+# Busca e filtro (SPEC-023, T047).
+
+
+def test_busca_e_filtro_respondem_no_formato_do_contrato(chat_app: ChatTestApp) -> None:
+    chat_app.structure.put_property("sede", property_type="headquarters")
+    chat_app.users.put("u-1", "active", "sede", name="Ana Souza")
+    chat_app.users.put("u-2", name="Bruno Costa")
+    conversation_id = _request_from(chat_app, "u-1", "u-2")
+
+    response = _list(chat_app, "u-2", search="ana", propertyType="headquarters")
+
+    assert response.status_code == 200
+    [item] = response.json()["data"]["items"]
+    assert_openapi_schema(item, "ConversationRequest")
+    assert item["conversationId"] == conversation_id
+    assert response.json()["data"]["nextCursor"] is None

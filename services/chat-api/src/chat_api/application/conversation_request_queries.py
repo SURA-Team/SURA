@@ -2,7 +2,13 @@
 
 - `listConversationRequests` sem busca nem filtro: pagina no banco, por cursor
   `(last_activity_at, id)`, da atividade mais recente (o mesmo cursor da lista
-  principal). A busca e o filtro entram com a historia de usuario 3 (T049).
+  principal).
+- Com busca ou filtro (historia 3): o Chat nao guarda nome nem propriedade (SPEC-022,
+  R4). Le a pasta inteira, resolve os remetentes pelo cache de perfis (lotes de 100 em
+  `lookupUserDirectory`) e o tipo das propriedades, filtra, ordena e corta pelo mesmo
+  cursor. A busca e pelo nome, sem acento e sem diferenca de maiusculas, como no Servico
+  de Usuarios. Com `propertyType` e Estrutura Organizacional fora do ar, HTTP 503; o
+  remetente sem lotacao nao corresponde a nenhum tipo.
 - So entram as conversas 1 pra 1 com a primeira mensagem da solicitacao; o `excerpt` e o
   comeco dela, e `requestedAt`, a hora dela.
 - O remetente e o colega da conversa, resolvido como na SPEC-022; o inativo vem com
@@ -27,6 +33,7 @@ from chat_api.application.ports.repositories import (
 from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
 from chat_api.domain.conversation_request import RequestStatus
 from chat_api.domain.permissions import Principal
+from chat_api.domain.search_text import matches
 
 # Tamanho maximo do `excerpt`, em pontos de codigo Unicode (modelo de dados).
 EXCERPT_MAX_LENGTH = 120
@@ -88,15 +95,28 @@ class ConversationRequestQueries:
         limit: int,
         access_token: str | None,
         correlation_id: str | None,
+        search: str | None = None,
+        property_type: PropertyType | None = None,
     ) -> ConversationRequestPage:
-        """Pagina de Solicitacoes ou de Solicitacoes Arquivadas, sem busca nem filtro."""
+        """Pagina de Solicitacoes ou de Solicitacoes Arquivadas."""
 
         user_id = _user_id(principal)
         after = decode_cursor(cursor, limit) if cursor is not None else None
         with self._unit_of_work() as repos:
-            rows = repos.conversations.list_request_page(
-                user_id, folder.status, after, limit + 1
-            )
+            if search is None and property_type is None:
+                rows = repos.conversations.list_request_page(
+                    user_id, folder.status, after, limit + 1
+                )
+            else:
+                rows = self._filtered(
+                    repos.conversations.list_request_folder(user_id, folder.status),
+                    repos,
+                    user_id,
+                    search,
+                    property_type,
+                    after,
+                    correlation_id,
+                )[: limit + 1]
             page_rows = rows[:limit]
             items = self._items(repos, user_id, page_rows, access_token, correlation_id)
 
@@ -105,6 +125,47 @@ class ConversationRequestQueries:
             last = page_rows[-1].conversation
             next_cursor = encode_cursor(last.last_activity_at, last.id, limit)
         return ConversationRequestPage(items=items, next_cursor=next_cursor)
+
+    def _filtered(
+        self,
+        folder_rows: list[CurrentParticipation],
+        repos: Repositories,
+        user_id: str,
+        search: str | None,
+        property_type: PropertyType | None,
+        after: tuple[datetime, str] | None,
+        correlation_id: str | None,
+    ) -> list[CurrentParticipation]:
+        """A pasta inteira filtrada pelo nome e pelo tipo da propriedade de quem enviou,
+        ja na ordem da lista e depois do cursor."""
+
+        senders = _senders(repos, user_id, [row.conversation.id for row in folder_rows])
+        entries = self._profiles.directory_entries(
+            [sender for sender in senders.values() if sender], correlation_id
+        )
+        types: dict[str, str | None] = {}
+        if property_type is not None:
+            property_ids = [e.property_id for e in entries.values() if e.property_id]
+            refs = (
+                self._profiles.properties_or_unavailable(property_ids, correlation_id)
+                if property_ids
+                else {}
+            )
+            types = {property_id: ref.type for property_id, ref in refs.items()}
+
+        kept = []
+        for row in folder_rows:
+            entry = entries.get(senders.get(row.conversation.id) or "")
+            if search is not None and not matches(entry.name if entry else None, search):
+                continue
+            if property_type is not None:
+                sender_type = types.get(entry.property_id) if entry and entry.property_id else None
+                if sender_type != property_type.value:
+                    continue
+            if after is not None and not _is_after(row, after):
+                continue
+            kept.append(row)
+        return kept
 
     def pending_count(self, principal: Principal) -> int:
         with self._unit_of_work() as repos:
@@ -120,14 +181,7 @@ class ConversationRequestQueries:
     ) -> tuple[ConversationRequestView, ...]:
         if not rows:
             return ()
-        conversation_ids = [row.conversation.id for row in rows]
-        participants = repos.conversations.current_participations_for(conversation_ids)
-        senders = {
-            conversation_id: next(
-                (p.user_id for p in periods if p.user_id != user_id), None
-            )
-            for conversation_id, periods in participants.items()
-        }
+        senders = _senders(repos, user_id, [row.conversation.id for row in rows])
         first_messages = repos.messages.get_many_by_seq(
             [
                 (row.conversation.id, row.participation.request_first_seq)
@@ -162,6 +216,26 @@ class ConversationRequestQueries:
                 )
             )
         return tuple(items)
+
+
+def _senders(
+    repos: Repositories, user_id: str, conversation_ids: list[str]
+) -> dict[str, str | None]:
+    """O colega de cada conversa 1 pra 1: quem enviou a solicitacao."""
+
+    participants = repos.conversations.current_participations_for(conversation_ids)
+    return {
+        conversation_id: next((p.user_id for p in periods if p.user_id != user_id), None)
+        for conversation_id, periods in participants.items()
+    }
+
+
+def _is_after(row: CurrentParticipation, after: tuple[datetime, str]) -> bool:
+    """Depois do cursor `(last_activity_at, id)`, na ordem decrescente da lista."""
+
+    after_at, after_id = after
+    at = row.conversation.last_activity_at
+    return at < after_at or (at == after_at and row.conversation.id < after_id)
 
 
 def _user_id(principal: Principal) -> str:
