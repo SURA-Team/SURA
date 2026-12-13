@@ -5,7 +5,7 @@ aliases:
 status: aprovado
 modulo: usuarios
 area: produto
-atualizado_em: 2026-11-26
+atualizado_em: 2026-12-09
 tags:
   - tipo/referencia
   - status/aprovado
@@ -40,7 +40,7 @@ Conforme o [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador i
 
 A regra de avaliação do escopo no backend e no aplicativo está na [seção “Avaliação do escopo nas operações” do ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md#avaliação-do-escopo-nas-operações).
 
-O `admin` recebe implicitamente todas as permissões registradas, sem escopo, e as permissões dele não são editáveis (ADR-030).
+O `admin` recebe implicitamente todas as permissões registradas, sem escopo, exceto as que o catálogo marca como fora do acesso implícito, como `files.folders.readAll` ([ADR-054](../../02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md)), e as permissões dele não são editáveis (ADR-030).
 
 > **Recorte do MVP:** por decisão do Tech Lead de 2026-10-22, registrada na seção "Recorte do MVP para perfis" da [TASK-ORG-018 — Implementar as telas de Vínculos](../../09-tasks/frontend/task-org-018-telas-de-vinculos.md), o único perfil do MVP é o `admin`.
 
