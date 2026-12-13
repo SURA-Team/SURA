@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-12-09
+atualizado_em: 2026-12-13
 tags:
   - tipo/ux
   - status/aprovado
@@ -531,7 +531,7 @@ Quem não é candidato, ou aparece repetido, é recusado com `VALIDATION_ERROR`,
 
 **Alteração dos setores do tipo:** fica só em Vínculos → Propriedades, especificada na seção 6.2 da [Especificação de UX/UI — Vínculos](especificacao-de-ux-ui-vinculos.md), com os textos da seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional e a permissão `structures.propertyTypeSectors.update`. O contrato tem `GET` e `PUT /property-types/{type}/sectors` (`getPropertyTypeSectors` e `replacePropertyTypeSectors`), conforme o ADR-017.
 
-> **Decisão:** pela UX/UI em 2026-11-10, na decisão DOC-071 do Suricato (q5), a edição dos setores do tipo fica só em Vínculos → Propriedades ([FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md)), e esta seção passa a apontar para lá. A tela de alteração que esta seção descrevia e os frames PROP 06.1 a 06.4 deixam de valer. Pela UX/UI em 2026-12-04, na [DEC-033](https://suricatotask.lovable.app/decisoes) do Suricato (q1), o aviso de alcance segue o frame VINC 14, com "Salvar troca" e "Voltar". As duas decisões substituem a de 2026-10-08, registrada nesta seção, que dava ao aviso de alcance as ações "Aplicar a todas" e "Cancelar". A exigência de ao menos um setor marcado, da mesma decisão de 2026-10-08, continua, na seção 6.2 da Especificação de UX/UI — Vínculos.
+> **Decisão:** pela UX/UI em 2026-11-10, na decisão DOC-071 do Suricato (q5), a edição dos setores do tipo fica só em Vínculos → Propriedades ([FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md)), e esta seção passa a apontar para lá. A tela de alteração que esta seção descrevia e os frames PROP 06.1 a 06.4 deixam de valer. Pela UX/UI em 2026-12-04, na [DEC-033](https://suricatotask.lovable.app/decisoes) do Suricato (q1), o aviso de alcance segue o frame de Vínculos, hoje o VINC 08.08, com "Salvar alterações" e "Voltar". As duas decisões substituem a de 2026-10-08, registrada nesta seção, que dava ao aviso de alcance as ações "Aplicar a todas" e "Cancelar". A exigência de ao menos um setor marcado, da mesma decisão de 2026-10-08, continua, na seção 6.2 da Especificação de UX/UI — Vínculos.
 
 ### 5.7 Setor na propriedade
 

@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-12-04
+atualizado_em: 2026-12-13
 tags:
   - status/aprovado
   - tipo/ux
@@ -216,48 +216,43 @@ Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022
 
 ### 4.5 Setores do tipo de propriedade
 
-**Aviso de alcance** (VINC 14)
+**Aviso de alcance** (VINC 08.08)
 
 | Elemento | Conteúdo |
 | --- | --- |
-| Título | **Esta troca vale para todo o tipo** |
-| Mensagem | **Os setores marcados passam a valer em todas as propriedades do tipo {Hotel ou Sede}. Setores desmarcados deixam de ser oferecidos nelas.** |
-| Ação principal | **Salvar troca** |
+| Título | **A mudança vale para todas as propriedades deste tipo** |
+| Mensagem | **Os setores marcados passam a valer em todas as propriedades do tipo {Hotéis ou Sede}.** |
+| Ação principal | **Salvar alterações** |
 | Ação secundária | **Voltar** |
 
-O aviso segue o frame VINC 14, sem a quantidade de propriedades do tipo, que ainda não tem fonte (SPEC-011), por decisão da UX/UI de 2026-12-04, na [DEC-033](https://suricatotask.lovable.app/decisoes) do Suricato (q1). Opção não escolhida: o texto do frame PROP 06.1 (**Alterar o tipo {Hotel ou Sede}?**, com **Aplicar a todas** e **Cancelar**). A edição dos setores do tipo fica só em Vínculos → Propriedades, e os frames PROP 06.x não valem, por decisão da UX/UI de 2026-11-10, na DOC-071 do Suricato (q5).
+O aviso segue o frame VINC 08.08, da revisão dos frames de 2026-12-09 ([SPEC-008 — Vínculos](../../../specs/008-vinculos/spec.md)), no lugar do VINC 14, que a UX/UI tinha adotado em 2026-12-04, na [DEC-033](https://suricatotask.lovable.app/decisoes) do Suricato (q1). A quantidade de propriedades do tipo continua fora, sem fonte (SPEC-011). Opção não escolhida: o texto do frame PROP 06.1 (**Alterar o tipo {Hotel ou Sede}?**, com **Aplicar a todas** e **Cancelar**). A edição dos setores do tipo fica só em Vínculos → Propriedades, e os frames PROP 06.x não valem, por decisão da UX/UI de 2026-11-10, na DOC-071 do Suricato (q5).
 
 **Validação e erros**
 
 | Situação | Mensagem | Frames |
 | --- | --- | --- |
-| Nenhum setor marcado | **Selecione ao menos um setor para o tipo.** | PROP 06.3 |
+| Nenhum setor marcado | **Marque pelo menos um setor para salvar.** | VINC 08.11 |
 | Erro ao salvar | **Não foi possível salvar os setores do tipo. Tente novamente em instantes.** | PROP 06.4 |
 | Setor inexistente (HTTP 400) | **Um dos setores selecionados não existe mais. Nenhuma alteração foi feita. Atualize a lista e tente de novo.** | sem frame |
 | Setor não permitido ao colaborador (HTTP 403) | **Você não tem permissão para um dos setores selecionados. Nenhuma alteração foi feita.** | sem frame |
 
-**Retirada bloqueada** (`SECTOR_HAS_LINKED_USERS`, PROP 06.2)
+**Retirada bloqueada** (`SECTOR_HAS_LINKED_USERS`, VINC 08.20)
 
 | Elemento | Conteúdo |
 | --- | --- |
-| Título | **Não é possível remover** |
-| Mensagem | **<Setor> tem usuários ativos em propriedades do tipo {Hotel ou Sede}. Transfira ou inative esses usuários antes de remover o setor do tipo.** |
-| Lista de bloqueios | **Propriedades que impediram a retirada: {lista das propriedades, cada uma com a quantidade de usuários ativos}.** |
-| Complemento, com convites pendentes | **Ao remover o setor do tipo, {m} convites pendentes nas propriedades do tipo {Hotel ou Sede} serão cancelados.** Com um convite: **Ao remover o setor do tipo, 1 convite pendente será cancelado.** |
-| Ação principal | **Ver colaboradores**, que abre a lista de usuários filtrada pelo setor |
-| Ação secundária | **Entendi** |
+| Título | **Não é possível retirar o setor**; com vários setores, **Não é possível retirar os setores** (proposto) |
+| Mensagem | **<Setor> tem pessoas ativas nestas propriedades. Transfira as pessoas antes de retirar o setor. Nada foi alterado.** |
+| Lista de bloqueios | Uma linha por propriedade que impediu a retirada, com o nome e **{n} pessoas** (**1 pessoa**) |
+| Nota | **Convites pendentes não impedem: eles serão cancelados ao retirar.** |
+| Ação | **Entendi** |
 
-Os convites pendentes deixaram de impedir a retirada e passam a ser cancelados, com notificação, no aplicativo, a quem enviou cada convite, por decisão do Tech Lead de 2026-10-31. Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022: os convites pendentes não aparecem como impedimento, e o complemento sobre os convites só aparece quando a contagem informativa de `details.effects` é maior que zero. O valor de `{m}` é `details.effects.pendingInvitationsCount`, o total dos convites pendentes do setor que seriam cancelados em todas as propriedades do tipo, inclusive nas que não têm usuários ativos e por isso não aparecem na lista de bloqueios, por decisão do responsável pela Task de 2026-11-10, na revisão do PR #240. Opção não escolhida: `{m}` somar só os convites das propriedades que bloquearam.
+Os convites pendentes deixaram de impedir a retirada e passam a ser cancelados, com notificação, no aplicativo, a quem enviou cada convite, por decisão do Tech Lead de 2026-10-31. A nota é fixa, sem a quantidade, como no VINC 08.20, e substitui o complemento com a quantidade de `details.effects.pendingInvitationsCount`, proposto em 2026-11-07 na TASK-DOC-066. Ela não diz que quem enviou cada convite será avisado, até o aviso existir (SPEC-028), por decisão da UX/UI de 2026-12-04, na [DEC-033](https://suricatotask.lovable.app/decisoes) do Suricato (q4).
 
-O complemento não diz que quem enviou cada convite será avisado, até o aviso existir (SPEC-028), por decisão da UX/UI de 2026-12-04, na [DEC-033](https://suricatotask.lovable.app/decisoes) do Suricato (q4), como na DEC-031 q4 para a inativação de cargo. O trecho ", e quem enviou cada um será avisado" volta quando o aviso for entregue.
+A única ação é **Entendi**, pela UX/UI (Bee) em 2026-12-09, na [DEC-033](https://suricatotask.lovable.app/decisoes) do Suricato (q5). Opção não escolhida: manter o **Ver colaboradores** da DOC-066 (b6 e b8), do Tech Lead, de 2026-11-05.
 
-A retirada bloqueada tem **Ver colaboradores** e **Entendi**, por decisão do Tech Lead de 2026-11-05, na DOC-066 do Suricato (b6 e b8): todo bloqueio causado por usuários vinculados leva à lista de usuários filtrada. Opção não escolhida: só **Entendi**.
+A lista das propriedades que impediram a retirada é da UX/UI, de 2026-10-30, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md), e está no VINC 08.20.
 
-> **PENDENTE:** validar, com UX, os textos propostos acima, na TASK-UX-022.
-
-Os frames de Vínculos seguem esta seção, com a lista das propriedades que impediram a retirada, por decisão da UX/UI de 2026-10-30, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: esta seção adotar o texto do VINC 12.1.
-
-Nenhuma alteração é feita quando a retirada é bloqueada. O frame PROP 06.2 não desenha a lista, mas o [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) define que `details` identifica as propriedades e as contagens que bloquearam, e a especificação de UX/UI determina que a tela as liste. A lista é montada a partir de `details`, que o contrato devolve com as propriedades e as contagens.
+Nenhuma alteração é feita quando a retirada é bloqueada. O [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) define que `details` identifica as propriedades e as contagens que bloquearam, e a especificação de UX/UI determina que a tela as liste. A lista é montada a partir de `details`, que o contrato devolve com as propriedades e as contagens.
 
 ### 4.6 Reativação
 
@@ -443,8 +438,6 @@ A notificação do cancelamento dos convites vai, no aplicativo, para quem envio
 > **PENDENTE:** o mecanismo de notificações no aplicativo, o texto da notificação e o serviço que a envia ainda não estão documentados.
 
 A lista de cargos do setor passou para o menu Vínculos, por decisão do Tech Lead de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md). A mensagem de retirada de cargo de um setor com ocupantes ativos (`JOB_TITLE_HAS_LINKED_USERS`) está na seção 5.1 das Mensagens de Vínculos, redigida na [TASK-UX-016](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md).
-
-> **PENDENTE:** o frame PROP 06.2 não desenha a lista de propriedades que impediram a retirada do setor do tipo, que a seção 4.5 inclui na mensagem conforme o ADR-017 e o contrato. Atualizar o frame e definir a redação de cada item da lista.
 
 > **PENDENTE:** falta definir como "Ver alterações", no conflito de edição, apresenta o que mudou.
 
