@@ -164,6 +164,9 @@ describe("US4 — foto de perfil opcional (USR 17.12 a 17.16)", () => {
     expect(button("Trocar foto")).toBeTruthy();
     expect(button("Remover foto")).toBeTruthy();
     expect(isDisabled("Continuar: Revisão")).toBe(false);
+    // A orientação de formatos fica, sem nome nem tamanho do arquivo (USR 17.13 e 17.15).
+    expect(texts()).toContain("JPEG, PNG, WebP ou HEIC, até 10 MB.");
+    expect(texts().some((text) => text.includes("marina.jpg"))).toBe(false);
 
     await press("Remover foto");
     expect(button("Escolher foto")).toBeTruthy();

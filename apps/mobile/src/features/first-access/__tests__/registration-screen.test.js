@@ -129,13 +129,14 @@ afterEach(() => {
 });
 
 describe("US1 — preencher e criar a conta", () => {
-  it("cenário 1: etapa Dados com \"Etapa 1 de 4 · cerca de 3 min\" e só nome, sobrenome, CPF e telefone (T006)", async () => {
+  it("cenário 1: etapa Dados com \"Etapa 1 de 4\", \"cerca de 3 min\" e só nome, sobrenome, CPF e telefone (T006)", async () => {
     await render();
 
     expect(texts()).toEqual(expect.arrayContaining([
       "Seus dados pessoais",
       "Seus dados são protegidos e usados só para o seu acesso.",
-      "Etapa 1 de 4 · cerca de 3 min",
+      "Etapa 1 de 4",
+      "cerca de 3 min",
       "Só do Brasil, com DDD.",
     ]));
     const labels = [...new Set(texts().filter((text) =>
@@ -150,7 +151,7 @@ describe("US1 — preencher e criar a conta", () => {
     await press("Continuar: Endereço");
 
     expect(texts()).toContain("Seu endereço");
-    expect(texts()).toContain("Etapa 2 de 4 · cerca de 3 min");
+    expect(texts()).toContain("Etapa 2 de 4");
     // O nó de Dados fica liberado para voltar: a etapa foi concluída.
     const dataNode = renderer.root.find(
       (node) => node.props.accessibilityLabel === "Etapa 1 de 4: Dados" && node.props.accessibilityState,

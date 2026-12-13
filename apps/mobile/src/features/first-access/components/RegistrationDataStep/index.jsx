@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import FormField from "@/features/auth/components/FormField";
+import { errorFieldStyle } from "@/features/first-access/components/registration-field-styles";
 import { maskCpf, maskPhone } from "@/features/first-access/registration-form-model";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -17,6 +18,7 @@ export default function RegistrationDataStep({ values, errors, disabled, onChang
             autoCapitalize="words"
             autoComplete="given-name"
             error={errors.firstName}
+            inputContainerStyle={errorFieldStyle(errors.firstName)}
             label="Nome"
             onChangeText={(text) => onChange("firstName", text)}
             placeholder="Ex.: Marina"
@@ -28,6 +30,7 @@ export default function RegistrationDataStep({ values, errors, disabled, onChang
             autoCapitalize="words"
             autoComplete="family-name"
             error={errors.lastName}
+            inputContainerStyle={errorFieldStyle(errors.lastName)}
             label="Sobrenome"
             onChangeText={(text) => onChange("lastName", text)}
             placeholder="Ex.: Souza"
@@ -37,6 +40,7 @@ export default function RegistrationDataStep({ values, errors, disabled, onChang
       </View>
       <FormField
         error={errors.cpf}
+        inputContainerStyle={errorFieldStyle(errors.cpf)}
         keyboardType="number-pad"
         label="CPF"
         maxLength={14}
@@ -48,6 +52,7 @@ export default function RegistrationDataStep({ values, errors, disabled, onChang
         <FormField
           autoComplete="tel"
           error={errors.phone}
+          inputContainerStyle={errorFieldStyle(errors.phone)}
           keyboardType="phone-pad"
           label="Telefone"
           // Cabe "+55 (12) 34567-8901" colado; a máscara reduz a 15 caracteres.

@@ -140,7 +140,8 @@ describe("US5 — revisar e enviar", () => {
     expect(texts()).toEqual(expect.arrayContaining([
       "Confira seus dados",
       "Confira tudo antes de criar a conta.",
-      "Etapa 4 de 4 · cerca de 3 min",
+      "Etapa 4 de 4",
+      "cerca de 3 min",
       "Dados pessoais",
       "Endereço",
       "Foto de perfil",

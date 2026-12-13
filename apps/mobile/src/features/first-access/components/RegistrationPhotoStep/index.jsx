@@ -2,8 +2,7 @@ import { Image } from "expo-image";
 import { StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
-import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import { describePhotoFile } from "@/features/first-access/registration-form-model";
+import RegistrationAlert, { ALERT_TONES } from "@/features/first-access/components/RegistrationAlert";
 import { colors, fontVariants, typography } from "@/theme";
 
 export const PHOTO_STATE = Object.freeze({
@@ -65,13 +64,13 @@ export default function RegistrationPhotoStep({
           {showPhoto ? (
             <Image contentFit="cover" source={{ uri: photo.uri }} style={styles.avatarImage} />
           ) : (
-            <Icon color={colors.brand.primary} name="upload" size={30} />
+            <Icon color={colors.brand.primary} name="camera" size={30} />
           )}
         </View>
-        {showPhoto ? (
-          <Text style={styles.fileInfo}>{describePhotoFile(photo)}</Text>
-        ) : photoState === PHOTO_STATE.UNSUPPORTED_TYPE ? null : (
-          // Com o tipo recusado, a mesma orientação vem como erro, logo abaixo.
+        {/* A orientação fica também com a foto escolhida, sem nome nem tamanho
+          do arquivo (USR 17.13 e 17.15). Com o tipo recusado, ela vem como
+          erro, logo abaixo. */}
+        {photoState === PHOTO_STATE.UNSUPPORTED_TYPE ? null : (
           <Text style={styles.hint}>JPEG, PNG, WebP ou HEIC, até 10 MB.</Text>
         )}
       </View>
@@ -83,7 +82,7 @@ export default function RegistrationPhotoStep({
       ) : null}
 
       {photoState === PHOTO_STATE.VERIFYING ? (
-        <InlineAlert
+        <RegistrationAlert
           description="A análise leva poucos minutos. Avisaremos quando terminar."
           title="Foto em verificação. Você já pode continuar."
           tone={ALERT_TONES.INFO}
@@ -91,7 +90,7 @@ export default function RegistrationPhotoStep({
       ) : null}
 
       {isRejected ? (
-        <InlineAlert
+        <RegistrationAlert
           description="Escolha outra imagem (JPEG, PNG, WebP ou HEIC, até 10 MB)."
           title="Foto recusada na verificação. Envie outra foto."
           tone={ALERT_TONES.DANGER}
@@ -99,7 +98,7 @@ export default function RegistrationPhotoStep({
       ) : null}
 
       {photoState === PHOTO_STATE.UPLOAD_FAILED ? (
-        <InlineAlert
+        <RegistrationAlert
           description="Verifique sua conexão e tente de novo, ou siga sem foto."
           title="Não foi possível enviar a foto"
           tone={ALERT_TONES.DANGER}
@@ -169,11 +168,6 @@ const styles = StyleSheet.create({
     ...typography.p,
     ...fontVariants.montserrat.regular,
     color: colors.text.secondary,
-  },
-  fileInfo: {
-    ...typography.p,
-    ...fontVariants.montserrat.medium,
-    color: colors.text.input,
   },
   errorText: {
     ...typography.p,

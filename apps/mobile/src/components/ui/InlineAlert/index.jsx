@@ -41,8 +41,20 @@ const TONE_STYLES = {
  *
  * O tom vem com ícone e borda, além da cor, para não depender só dela. Avisos
  * de sucesso e de erro são anunciados pelo leitor de tela assim que aparecem.
+ *
+ * @param {string} [icon] troca o ícone do tom, para telas cujo frame usa outro.
+ * @param {object} [titleStyle] acrescentado ao estilo do título.
+ * @param {object} [descriptionStyle] acrescentado ao estilo da frase de apoio.
  */
-export default function InlineAlert({ tone = ALERT_TONES.INFO, title, description, style }) {
+export default function InlineAlert({
+  tone = ALERT_TONES.INFO,
+  title,
+  description,
+  icon,
+  titleStyle,
+  descriptionStyle,
+  style,
+}) {
   const toneStyle = TONE_STYLES[tone] ?? TONE_STYLES.info;
   const announces = tone !== ALERT_TONES.INFO;
 
@@ -56,10 +68,10 @@ export default function InlineAlert({ tone = ALERT_TONES.INFO, title, descriptio
         style,
       ]}
     >
-      <Icon color={toneStyle.iconColor} name={toneStyle.icon} size={20} />
+      <Icon color={toneStyle.iconColor} name={icon ?? toneStyle.icon} size={20} />
       <View style={styles.texts}>
-        <Text style={styles.title}>{title}</Text>
-        {description ? <Text style={styles.description}>{description}</Text> : null}
+        <Text style={[styles.title, titleStyle]}>{title}</Text>
+        {description ? <Text style={[styles.description, descriptionStyle]}>{description}</Text> : null}
       </View>
     </View>
   );

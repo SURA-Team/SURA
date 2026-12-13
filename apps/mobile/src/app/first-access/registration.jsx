@@ -1,12 +1,11 @@
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import Stepper from "@/components/ui/Stepper";
 import AuthScreenHeader from "@/features/auth/components/AuthScreenHeader";
 import FirstAccessLayout from "@/features/first-access/components/FirstAccessLayout";
+import RegistrationAlert, { ALERT_TONES } from "@/features/first-access/components/RegistrationAlert";
 import RegistrationAddressStep, {
   LOOKUP_STATE,
 } from "@/features/first-access/components/RegistrationAddressStep";
@@ -16,6 +15,7 @@ import RegistrationPhotoStep, {
   PHOTO_STATE,
   getPhotoNextAction,
 } from "@/features/first-access/components/RegistrationPhotoStep";
+import RegistrationProgress from "@/features/first-access/components/RegistrationProgress";
 import RegistrationReview from "@/features/first-access/components/RegistrationReview";
 import {
   EMPTY_REGISTRATION,
@@ -23,11 +23,9 @@ import {
   NEXT_LABELS,
   PHOTO_MAX_BYTES,
   REGISTRATION_FEEDBACK,
-  REGISTRATION_STEPS,
   STEP,
   STEP_FIELDS,
   STEP_HEADINGS,
-  formatRegistrationProgress,
   getRegistrationErrorFeedback,
   isPostalCodeComplete,
   toRegistrationInput,
@@ -36,7 +34,6 @@ import {
 } from "@/features/first-access/registration-form-model";
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
-import { colors, fontVariants } from "@/theme";
 import { ACCESS_STAGE } from "@/services/auth/access-stage";
 import { isAcceptedImageContentType } from "@/services/files/file-rules";
 import { onlyDigits } from "@/services/users/user-input";
@@ -409,19 +406,17 @@ export default function RegistrationScreen() {
         <AuthScreenHeader description={heading.description} eyebrow="Crie sua conta" title={heading.title} />
 
         <View style={styles.progress}>
-          <Text style={styles.progressText}>{formatRegistrationProgress(step)}</Text>
-          <Stepper
+          <RegistrationProgress
             currentStep={step}
             furthestStep={furthestStep}
             onStepPress={(index) => {
               if (!isSubmitting && index <= furthestStep) setStep(index);
             }}
-            steps={REGISTRATION_STEPS}
           />
         </View>
 
         {showRejectedNotice ? (
-          <InlineAlert
+          <RegistrationAlert
             description={MESSAGES.REJECTED_DESCRIPTION}
             title={MESSAGES.REJECTED_TITLE}
             tone={ALERT_TONES.DANGER}
@@ -429,7 +424,7 @@ export default function RegistrationScreen() {
         ) : null}
 
         {step === STEP.DATA && cpfAttemptsExceeded ? (
-          <InlineAlert
+          <RegistrationAlert
             description={MESSAGES.CPF_ATTEMPTS_DESCRIPTION}
             title={MESSAGES.CPF_ATTEMPTS_TITLE}
             tone={ALERT_TONES.DANGER}
@@ -474,7 +469,7 @@ export default function RegistrationScreen() {
         {step === STEP.REVIEW ? (
           <>
             {submitFailed ? (
-              <InlineAlert
+              <RegistrationAlert
                 description={MESSAGES.SUBMIT_FAILED_DESCRIPTION}
                 title={MESSAGES.SUBMIT_FAILED_TITLE}
                 tone={ALERT_TONES.DANGER}
@@ -497,13 +492,7 @@ export default function RegistrationScreen() {
 
 const styles = StyleSheet.create({
   container: { gap: 20 },
-  progress: { marginTop: -12, gap: 8 },
-  // "Etapa X de 4 · cerca de 3 min", como no cadastro de propriedade.
-  progressText: {
-    ...fontVariants.inter.semiBold,
-    fontSize: 13,
-    color: colors.brand.deep,
-  },
+  progress: { marginTop: -12 },
   secondaryAction: { alignSelf: "auto", paddingHorizontal: 16 },
   primaryAction: { flex: 1, alignSelf: "auto", borderRadius: 12 },
   dimmed: { opacity: 0.5 },

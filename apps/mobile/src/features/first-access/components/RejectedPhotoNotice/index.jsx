@@ -2,7 +2,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useRef, useState } from "react";
 import { Platform } from "react-native";
 import AppModal from "@/components/ui/AppModal";
-import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
+import RegistrationAlert, { ALERT_TONES } from "@/features/first-access/components/RegistrationAlert";
 import { markRejectedPhotoNoticeSeen } from "@/features/first-access/rejected-photo-notice";
 import { updateMyProfile, uploadProfilePhoto } from "@/services/users/users-service";
 
@@ -101,7 +101,7 @@ export default function RejectedPhotoNotice({ profile, visible, onClose }) {
       onRequestClose={isSending ? undefined : close}
     >
       {hasFailed ? (
-        <InlineAlert
+        <RegistrationAlert
           description="Confira sua conexão e tente de novo. A foto anterior continua recusada."
           title="Não foi possível enviar a foto"
           tone={ALERT_TONES.DANGER}

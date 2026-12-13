@@ -34,10 +34,16 @@ export const EMPTY_REGISTRATION = Object.freeze({
   complement: "",
 });
 
-/** "Etapa X de 4 · cerca de 3 min" (USR 17.01; seção 4.3 da especificação de UX/UI). */
-export function formatRegistrationProgress(stepIndex) {
-  return `Etapa ${stepIndex + 1} de ${REGISTRATION_STEPS.length} · cerca de 3 min`;
+/** "Etapa X de 4", à esquerda da barra de etapas (USR 17.01). */
+export function formatRegistrationStep(stepIndex) {
+  return `Etapa ${stepIndex + 1} de ${REGISTRATION_STEPS.length}`;
 }
+
+/**
+ * Tempo à direita da barra de etapas: "cerca de 3 min" em todas as etapas,
+ * pela seção 4.3 da especificação de UX/UI (os frames 17.07 a 17.19 divergem).
+ */
+export const REGISTRATION_ESTIMATE = "cerca de 3 min";
 
 /** Título e subtítulo de cada etapa (USR 17.01, 17.07, 17.12 e 17.17). */
 export const STEP_HEADINGS = Object.freeze({
@@ -102,9 +108,9 @@ export const STATE_OPTIONS = Object.freeze(
   STATE_NAMES.map(([value, name]) => Object.freeze({ label: `${value} — ${name}`, value })),
 );
 
-/** "PR — Paraná" para a sigla; a própria sigla se não for conhecida. */
+/** "Paraná" para a sigla, como no USR 17.08; a própria sigla se não for conhecida. */
 export function describeState(state) {
-  return STATE_OPTIONS.find((option) => option.value === state)?.label ?? state ?? "";
+  return STATE_NAMES.find(([value]) => value === state)?.[1] ?? state ?? "";
 }
 
 /** O limite do contrato de Arquivos (ADR-015), o mesmo que o servidor aplica. */
@@ -330,17 +336,4 @@ export function getRegistrationErrorFeedback(error) {
   }
 
   return { type: REGISTRATION_FEEDBACK.UNAVAILABLE };
-}
-
-/** "marina.jpg · 1,8 MB" (USR 03.6). */
-export function describePhotoFile(photo) {
-  if (!photo) return "";
-
-  const name = photo.fileName || "Foto escolhida";
-  if (!photo.fileSize) return name;
-
-  // Sem `toLocaleString`: o Hermes nem sempre traz os dados de localidade.
-  const megabytes = (photo.fileSize / (1024 * 1024)).toFixed(1).replace(".", ",");
-
-  return `${name} · ${megabytes} MB`;
 }

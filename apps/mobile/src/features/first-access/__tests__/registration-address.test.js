@@ -146,7 +146,7 @@ describe("US3 — endereço pelo CEP", () => {
     expect(input("Ex.: Rua XV de Novembro").props.value).toBe("Rua XV de Novembro");
     expect(input("Ex.: Centro").props.value).toBe("Centro");
     const state = renderer.root.find(
-      (node) => node.type === TextInput && node.props.value === "PR — Paraná",
+      (node) => node.type === TextInput && node.props.value === "Paraná",
     );
     for (const locked of [state, input("Ex.: Curitiba"), input("Ex.: Rua XV de Novembro"), input("Ex.: Centro")]) {
       expect(locked.props.editable).toBe(false);
@@ -184,6 +184,36 @@ describe("US3 — endereço pelo CEP", () => {
     expect(input("Ex.: Curitiba").props.editable).not.toBe(false);
     expect(addressFieldsDimmed()).toBe(false);
     expect(isDisabled("Continuar: Perfil")).toBe(false);
+  });
+
+  it("conferência com o Figma: campos travados com cadeado, Estado escolhido na lista e \"Opcional\" no complemento (T043)", async () => {
+    usersService.lookupAddressByPostalCode.mockResolvedValueOnce(FOUND);
+    await openAddress();
+    await type("00000-000", "80010000");
+
+    const fields = renderer.root.find(
+      (node) => node.props.testID === "address-fields" && typeof node.type === "string",
+    );
+    expect(fields.findAll((node) => node.props.name === "lock")).toHaveLength(4);
+    expect(texts()).toEqual(expect.arrayContaining(["Complemento", "Opcional"]));
+    expect(texts()).not.toContain("Complemento (opcional)");
+  });
+
+  it("conferência com o Figma: Estado livre mostra \"Selecione\" e grava a UF escolhida na lista (T043)", async () => {
+    usersService.lookupAddressByPostalCode.mockRejectedValueOnce({ status: 404, code: "ADDRESS_NOT_FOUND" });
+    await openAddress();
+    await type("00000-000", "80010000");
+
+    expect(input("Selecione").props.value).toBe("");
+    await press("Estado");
+    const [option] = renderer.root.findAll(
+      (node) => node.props.accessibilityRole === "menuitem" && node.findAll((child) => child.props.children === "PR — Paraná").length > 0,
+    );
+    await act(async () => {
+      option.props.onPress();
+    });
+
+    expect(input("Selecione").props.value).toBe("Paraná");
   });
 
   it.each([

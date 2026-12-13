@@ -36,9 +36,12 @@ function Block({ title, onEdit, disabled, children, last }) {
 
 /**
  * Etapa "Revisão" (USR 17.17 a 17.19): os três blocos, cada um com "Editar"
- * que volta à sua etapa. Durante o envio, os "Editar" ficam esmaecidos.
+ * que volta à sua etapa, e os valores alinhados à direita. Durante o envio, os
+ * "Editar" ficam esmaecidos. O bloco da foto sem foto não tem frame: mostra as
+ * iniciais e "Sem foto" até a resposta da UX/UI.
  */
 export default function RegistrationReview({ values, email, photo, initials, disabled, onEdit }) {
+  const fullName = `${values.firstName.trim()} ${values.lastName.trim()}`;
   const streetLine = [values.street, values.number].filter(Boolean).join(", ");
   const cityLine = [values.city.trim(), values.state].filter(Boolean).join(" / ");
   const districtLine = [values.district.trim(), cityLine].filter(Boolean).join(" • ");
@@ -46,7 +49,7 @@ export default function RegistrationReview({ values, email, photo, initials, dis
   return (
     <View style={styles.card}>
       <Block disabled={disabled} onEdit={() => onEdit(STEP.DATA)} title="Dados pessoais">
-        <Row label="Nome" value={`${values.firstName.trim()} ${values.lastName.trim()}`} />
+        <Row label="Nome" value={fullName} />
         <Row label="Telefone" value={values.phone} />
         <Row label="CPF" value={values.cpf} />
         <Row label="E-mail de acesso" value={email} />
@@ -66,7 +69,10 @@ export default function RegistrationReview({ values, email, photo, initials, dis
               <Text style={styles.initials}>{initials}</Text>
             )}
           </View>
-          <Text style={styles.rowValue}>{photo ? "Foto adicionada" : "Sem foto"}</Text>
+          <View style={styles.photoTexts}>
+            <Text style={styles.photoName}>{fullName}</Text>
+            <Text style={styles.photoStatus}>{photo ? "Foto adicionada" : "Sem foto"}</Text>
+          </View>
         </View>
       </Block>
     </View>
@@ -95,20 +101,32 @@ const styles = StyleSheet.create({
     color: colors.brand.primary,
   },
   disabled: { opacity: 0.45 },
-  row: { flexDirection: "row", gap: 12 },
+  row: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
   rowLabel: {
     ...typography.p,
     ...fontVariants.montserrat.regular,
-    width: 120,
     color: colors.text.secondary,
   },
+  // À direita, como no USR 17.17.
   rowValue: {
     ...typography.p,
     ...fontVariants.montserrat.medium,
     flex: 1,
+    textAlign: "right",
     color: colors.text.input,
   },
   photoRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  photoTexts: { flex: 1, gap: 2 },
+  photoName: {
+    ...typography.p,
+    ...fontVariants.montserrat.semiBold,
+    color: colors.text.input,
+  },
+  photoStatus: {
+    ...typography.small,
+    ...fontVariants.montserrat.regular,
+    color: colors.text.secondary,
+  },
   avatar: {
     width: 40,
     height: 40,

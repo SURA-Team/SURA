@@ -3,7 +3,8 @@ const {
   MESSAGES,
   REGISTRATION_FEEDBACK,
   STEP,
-  describePhotoFile,
+  describeState,
+  formatRegistrationStep,
   getRegistrationErrorFeedback,
   isPostalCodeComplete,
   maskCpf,
@@ -259,10 +260,10 @@ describe("getRegistrationErrorFeedback", () => {
     });
   });
 
-  it("descreve o arquivo da foto", () => {
-    expect(describePhotoFile({ fileName: "marina.jpg", fileSize: 1.8 * 1024 * 1024 })).toBe(
-      "marina.jpg · 1,8 MB",
-    );
+  it("mostra o nome do Estado, como no USR 17.08, e a etapa da barra", () => {
+    expect(describeState("PR")).toBe("Paraná");
+    expect(describeState("XX")).toBe("XX");
+    expect(formatRegistrationStep(STEP.PHOTO)).toBe("Etapa 3 de 4");
   });
 });
 
