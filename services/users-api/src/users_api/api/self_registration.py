@@ -73,6 +73,11 @@ from users_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from users_api.infrastructure.clients.files_api_profile_photo_links import (
     FilesApiProfilePhotoLinksClient,
 )
+from users_api.infrastructure.clients.service_token import (
+    FILES_AUDIENCE,
+    build_service_token_provider,
+    service_token_for,
+)
 from users_api.infrastructure.postgres_self_profile_repository import (
     PostgresSelfProfileRepository,
 )
@@ -220,6 +225,7 @@ def get_files_api_links_client() -> FilesApiProfilePhotoLinksClient:
         ),
         max_retries=settings.files_api_max_retries,
         env=settings.sura_env,
+        service_token=service_token_for(build_service_token_provider(settings), FILES_AUDIENCE),
     )
 
 

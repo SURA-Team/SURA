@@ -6,8 +6,8 @@ sura-common o guarda ate pouco antes de vencer. Sem o segredo, o users-api nao e
 token: so `local` e `test` o dispensam. O aviso ao Chat (`syncChatMember`) e as chamadas
 a Estrutura Organizacional dos responsaveis de propriedade (`checkUserPropertyManagerChange`,
 `applyUserPropertyManagerChange`, `lookupPropertiesByIds` e `lookupJobTitlesByIds`, SPEC-013)
-usam o token (revisao do Tech Lead de 2026-12-09 no #150). As demais chamadas internas do
-users-api continuam com a TASK-USER-034.
+usam o token (revisao do Tech Lead de 2026-12-09 no #150). O vinculo da foto de perfil
+(`linkFile`, no Servico de Arquivos) tambem, desde a TASK-USER-034.
 """
 
 from __future__ import annotations
@@ -33,6 +33,12 @@ CHAT_AUDIENCE = "chat"
 # Destino (`aud`) das chamadas a Estrutura Organizacional: o `SERVICE_IDENTIFIER` do
 # `org_api/api/internal_auth.py`.
 ORG_AUDIENCE = "estrutura-organizacional"
+# Destino (`aud`) do vinculo da foto de perfil: o `SERVICE_IDENTIFIER` do
+# `files_api/api/internal_auth.py` (TASK-USER-034).
+FILES_AUDIENCE = "arquivos"
+# Cabecalho do token do usuario quando `Authorization` leva o token de servico: o mesmo
+# `USER_TOKEN_HEADER` do files-api e de `api/internal_auth.py` (ADR-031).
+USER_TOKEN_HEADER = "X-Forwarded-Authorization"
 
 
 def build_service_token_requester(
