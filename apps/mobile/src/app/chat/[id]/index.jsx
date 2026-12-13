@@ -1,6 +1,8 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import AppModal from "@/components/ui/AppModal";
+import { BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import SkeletonList from "@/components/ui/SkeletonList";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
@@ -11,12 +13,14 @@ import ConversationHeader, {
 } from "@/features/chat/components/ConversationHeader";
 import ConversationIcon from "@/features/chat/components/ConversationIcon";
 import MessageArea from "@/features/chat/components/MessageArea";
+import { AuthorizeBanner, RequestFooter } from "@/features/chat/components/RequestParts";
 import {
   CANNOT_WRITE_NOTICE,
   composerStateOf,
   CONVERSATION_KIND,
   conversationKindOf,
   describeConversation,
+  DETAIL_SEPARATOR,
   firstNameOf,
   loadFailureOf,
   removedNoticeOf,
@@ -24,12 +28,34 @@ import {
 import { CREATE_KIND, hasParticipantHistory, historyNoticesOf } from "@/features/chat/group-model";
 import { SEND_REFUSAL } from "@/features/chat/message-model";
 import { setOpenConversation } from "@/features/chat/open-conversation";
+import {
+  ACCEPTED_NOTICE,
+  archiveConfirmationOf,
+  authorizeContinuationOf,
+  continuationAuthorizedOf,
+  deleteConfirmationOf,
+  INACTIVE_SENDER_LOCK,
+  inactiveSenderNoticeOf,
+  isRequest,
+  isRestrictedCounterpart,
+  requestActionsOf,
+  requestIntroOf,
+  RESTRICTED_SUBTITLE,
+  restrictedReadOnlyOf,
+} from "@/features/chat/request-model";
 import useConversationMessages, { LOAD_STATUS } from "@/features/chat/useConversationMessages";
 import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import useServiceLoad from "@/hooks/useServiceLoad";
-import { getConversation, listConversationHistory } from "@/services/chat/chat-service";
+import {
+  acceptConversationRequest,
+  archiveConversationRequest,
+  authorizeConversationContinuation,
+  deleteConversationRequest,
+  getConversation,
+  listConversationHistory,
+} from "@/services/chat/chat-service";
 import { markUserInteraction } from "@/services/chat/realtime/user-activity";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -70,6 +96,15 @@ const OFFLINE_SUBTITLE = "Sem conexão";
  * Enquanto a conexão em tempo real está fora, a faixa de sem conexão aparece
  * no topo e o cabeçalho diz "Sem conexão" (CHAT 24.09); quando ela volta, o
  * aviso flutuante "Conectado de novo." (CHAT 24.10).
+ *
+ * SPEC-023: com `viewer.requestStatus`, a conversa é uma solicitação e, no
+ * lugar do campo de escrever, mostra aceitar, arquivar e excluir, com a
+ * confirmação antes de arquivar e de excluir (CHAT 23.07 a 23.10); com quem
+ * enviou inativado, só excluir (CHAT 23.13). Com `viewer.publishRestriction`,
+ * a conversa fica só leitura pelo perfil restrito do colega (CHAT 23.16); com
+ * `viewer.canAuthorizeContinuation`, a pessoa restrita vê a faixa para
+ * autorizar a continuação (CHAT 23.17 e 23.18). Sem conexão, essas ações ficam
+ * bloqueadas (CHAT 23.20).
  */
 export default function ConversationScreen() {
   const { id, created } = useLocalSearchParams();
@@ -80,6 +115,13 @@ export default function ConversationScreen() {
   const [createdNotice, setCreatedNotice] = useState(CREATED_NOTICES[createdKind] ?? null);
   const hideCreatedNotice = useCallback(() => setCreatedNotice(null), []);
   const { isOffline, reconnectedNotice, hideReconnectedNotice } = useRealtimeStatus();
+  const [requestNotice, setRequestNotice] = useState(null);
+  const hideRequestNotice = useCallback(() => setRequestNotice(null), []);
+  const [confirming, setConfirming] = useState(null);
+  const [isActing, setIsActing] = useState(false);
+  // Aviso na conversa depois de autorizar a continuação (CHAT 23.18); fica só
+  // nesta tela, porque o servidor não guarda a autorização no histórico.
+  const [authorizedAt, setAuthorizedAt] = useState(null);
 
   // A cada foco: a participação e a publicação podem mudar enquanto a conversa
   // fica fechada (transferência, liberação no canal manual).
@@ -137,17 +179,66 @@ export default function ConversationScreen() {
   }
 
   const isDirect = conversationKindOf(conversation) === CONVERSATION_KIND.DIRECT;
-  const { canWrite, lockNotice } = composerStateOf(conversation);
-  const notices = showsHistory
-    ? historyNoticesOf(history?.items, conversation, new Date(), context.userId)
-    : [];
+  const { canWrite, lockNotice: baseLockNotice } = composerStateOf(conversation);
+  const requestActions = requestActionsOf(conversation);
+  const isRestricted = isDirect && !conversation.readOnly && isRestrictedCounterpart(conversation);
+  // A faixa do CHAT 23.17 é da conversa que já existia: na conversa ainda sem
+  // mensagens vale o convite do CHAT 24.03, e a primeira mensagem da pessoa
+  // restrita já autoriza a continuação no servidor (pesquisa da SPEC-023, R8).
+  const canAuthorize =
+    isDirect && Boolean(conversation.viewer?.canAuthorizeContinuation) && messages.messages.length > 0;
+  const restricted = isRestricted ? restrictedReadOnlyOf(conversation) : null;
+  const authorize = canAuthorize ? authorizeContinuationOf(conversation) : null;
+  const lockNotice = restricted?.lock ?? baseLockNotice;
+  const notices = [
+    ...(showsHistory ? historyNoticesOf(history?.items, conversation, new Date(), context.userId) : []),
+    ...statusNoticesOf(conversation, messages.messages, { restricted, authorize, authorizedAt }),
+  ];
   // O detalhe existe para grupos e canais; a conversa 1 pra 1 não tem.
   const openDetails = isDirect
     ? undefined
     : () => router.push(`/chat/${encodeURIComponent(conversationId)}/details`);
 
+  async function runRequestAction(action, onDone) {
+    setIsActing(true);
+    try {
+      await action(conversationId, context);
+      onDone();
+    } catch {
+      // O frame não desenha a falha da ação: a conversa é buscada de novo, e o
+      // rodapé mostra o que vale agora.
+      reload();
+    } finally {
+      setIsActing(false);
+    }
+  }
+
+  function accept() {
+    runRequestAction(acceptConversationRequest, () => {
+      setRequestNotice(ACCEPTED_NOTICE);
+      reload();
+    });
+  }
+
+  function confirmRequestAction() {
+    const action = confirming === "delete" ? deleteConversationRequest : archiveConversationRequest;
+
+    return runRequestAction(action, () => router.replace("/chat/requests"));
+  }
+
+  function authorizeContinuation() {
+    runRequestAction(authorizeConversationContinuation, () => {
+      const authorized = continuationAuthorizedOf(conversation);
+      setAuthorizedAt(new Date().toISOString());
+      setRequestNotice(authorized.toast);
+      reload();
+    });
+  }
+
   let footerNotice = null;
-  if (messages.refusal === SEND_REFUSAL.REMOVED) {
+  if (requestActions) {
+    // A solicitação troca o rodapé inteiro pelas ações (CHAT 23.07 e 23.13).
+  } else if (messages.refusal === SEND_REFUSAL.REMOVED) {
     footerNotice = { icon: "logout", text: removedNoticeOf(conversation) };
   } else if (messages.refusal === SEND_REFUSAL.CANNOT_WRITE) {
     // O aviso neutro só quando a conversa não diz o motivo (pendente com a UX/UI).
@@ -155,10 +246,24 @@ export default function ConversationScreen() {
   } else if (lockNotice) {
     footerNotice = { icon: "lock", text: lockNotice };
   }
-  const showsComposer = canWrite && !messages.refusal;
+  const showsComposer = canWrite && !messages.refusal && !requestActions;
 
-  const floatingNotice = createdNotice ?? reconnectedNotice;
-  const hideFloatingNotice = createdNotice ? hideCreatedNotice : hideReconnectedNotice;
+  const floatingNotice = createdNotice ?? requestNotice ?? reconnectedNotice;
+  const hideFloatingNotice = createdNotice
+    ? hideCreatedNotice
+    : requestNotice
+      ? hideRequestNotice
+      : hideReconnectedNotice;
+  const confirmation =
+    confirming === "delete"
+      ? deleteConfirmationOf(conversation)
+      : confirming === "archive"
+        ? archiveConfirmationOf(conversation)
+        : null;
+  let subtitle = isOffline ? OFFLINE_SUBTITLE : undefined;
+  if (!subtitle && isRestricted) {
+    subtitle = [conversation.counterpart?.jobTitle?.name, RESTRICTED_SUBTITLE].filter(Boolean).join(DETAIL_SEPARATOR);
+  }
 
   return (
     <View style={styles.screen}>
@@ -166,7 +271,7 @@ export default function ConversationScreen() {
         conversation={conversation}
         onBack={leave}
         onOpenDetails={openDetails}
-        subtitle={isOffline ? OFFLINE_SUBTITLE : undefined}
+        subtitle={subtitle}
       />
       {isOffline ? <OfflineBanner message={OFFLINE_NOTICE} /> : null}
       <View style={styles.body}>
@@ -181,7 +286,9 @@ export default function ConversationScreen() {
           </ScrollView>
         ) : (
           <MessageArea
-            empty={isDirect && showsComposer ? <DirectEmpty conversation={conversation} /> : undefined}
+            empty={
+              isDirect && showsComposer && !canAuthorize ? <DirectEmpty conversation={conversation} /> : undefined
+            }
             isLoading={messages.isLoading}
             messages={messages.messages}
             notices={notices}
@@ -199,9 +306,81 @@ export default function ConversationScreen() {
           <Text style={styles.lockText}>{footerNotice.text}</Text>
         </View>
       ) : null}
+      {requestActions ? (
+        <RequestFooter
+          actions={requestActions}
+          disabled={isOffline || isActing}
+          intro={requestIntroOf(conversation)}
+          lock={conversation.readOnly ? INACTIVE_SENDER_LOCK : null}
+          onAccept={accept}
+          onArchive={() => setConfirming("archive")}
+          onDelete={() => setConfirming("delete")}
+        />
+      ) : null}
+      {authorize && showsComposer ? (
+        <AuthorizeBanner
+          actionLabel={authorize.action}
+          busy={isActing}
+          disabled={isOffline || isActing}
+          message={authorize.banner}
+          onPress={authorizeContinuation}
+        />
+      ) : null}
       {showsComposer ? <Composer onSend={messages.send} /> : null}
+      <AppModal
+        description={confirmation?.description}
+        iconColor={confirming === "delete" ? colors.status.danger : colors.brand.primary}
+        iconName={confirming === "delete" ? "trash" : "archive"}
+        iconSize={40}
+        onRequestClose={() => setConfirming(null)}
+        primaryAction={{
+          buttonStyle: confirming === "delete" ? BUTTON_STYLES.DANGER : BUTTON_STYLES.PRIMARY,
+          label: confirming === "delete" ? "Sim, excluir" : "Arquivar",
+          onPress: confirmRequestAction,
+        }}
+        secondaryAction={{ label: "Cancelar" }}
+        title={confirmation?.title}
+        visible={Boolean(confirming)}
+      />
     </View>
   );
+}
+
+/**
+ * Avisos de situação na conversa 1 pra 1, sem data no servidor: o colega
+ * inativado, depois da última mensagem (CHAT 23.13); o perfil restrito e a
+ * autorização, em "Hoje" (CHAT 23.16 a 23.18).
+ */
+function statusNoticesOf(conversation, messages, { restricted, authorize, authorizedAt }) {
+  const notices = [];
+  const now = new Date().toISOString();
+  const last = messages?.[messages.length - 1]?.createdAt;
+
+  if (isRequest(conversation) && conversation.readOnly) {
+    const at = last ? new Date(Date.parse(last) + 1).toISOString() : now;
+    notices.push({ id: "status-inactive", icon: "info", text: inactiveSenderNoticeOf(conversation), occurredAt: at });
+  }
+  if (restricted) {
+    notices.push({ id: "status-restricted", icon: "shield-check", text: restricted.notice, occurredAt: now });
+  }
+  if (authorize || authorizedAt) {
+    notices.push({
+      id: "status-restricted-self",
+      icon: "shield-check",
+      text: authorizeContinuationOf(conversation).notice,
+      occurredAt: authorizedAt ? new Date(Date.parse(authorizedAt) - 1).toISOString() : now,
+    });
+  }
+  if (authorizedAt) {
+    notices.push({
+      id: "status-authorized",
+      icon: "check-circle",
+      text: continuationAuthorizedOf(conversation).notice,
+      occurredAt: authorizedAt,
+    });
+  }
+
+  return notices;
 }
 
 /** Conversa 1 pra 1 sem mensagens: o convite para começar (CHAT 24.03). */

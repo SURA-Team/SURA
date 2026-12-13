@@ -119,7 +119,9 @@ export default function CreateConversationScreen() {
   const isChannel = kind === CREATE_KIND.CHANNEL;
   const context = useServiceContext();
   const leave = useBackTo("/chat/new");
-  const picker = useColleaguePicker(context);
+  // No grupo, a busca vem sem as pessoas de perfil restrito, se quem cria não
+  // tem a permissão (SPEC-023, cenário 4.1). O canal manual não muda.
+  const picker = useColleaguePicker(context, { excludeRestricted: !isChannel });
   const [publisherIds, setPublisherIds] = useState([]);
   const [name, setName] = useState("");
   const [errors, setErrors] = useState({});

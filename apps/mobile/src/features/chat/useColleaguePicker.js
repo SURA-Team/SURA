@@ -13,13 +13,16 @@ import useDirectorySearch from "./useDirectorySearch";
  *
  * @param {{ roles?: string[], userId?: string }} context quem pergunta; só o
  *   mock o usa.
+ * @param {{ excludeRestricted?: boolean }} [options] no grupo, a busca vem sem as
+ *   pessoas de perfil restrito, se quem escolhe não tem a permissão (SPEC-023,
+ *   cenário 4.1; CHAT 23.19). O servidor recusa mesmo assim.
  */
-export default function useColleaguePicker(context) {
+export default function useColleaguePicker(context, { excludeRestricted = false } = {}) {
   const [search, setSearch] = useState("");
   // O termo curto vale na hora: apagar a busca não mostra, por um instante, o
   // resultado anterior.
   const term = useDebouncedValue(search.trim(), 300, { isImmediate: (value) => !isSearchable(value) });
-  const results = useDirectorySearch(term, context);
+  const results = useDirectorySearch(term, context, { excludeRestricted });
   const [selected, setSelected] = useState([]);
 
   const selectedIds = useMemo(() => selected.map((profile) => profile.id), [selected]);

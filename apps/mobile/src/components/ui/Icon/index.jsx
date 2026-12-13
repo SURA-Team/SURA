@@ -712,6 +712,49 @@ const icons = {
       </>
     ),
   },
+  // Caixa de entrada: Solicitações do Chat (SPEC-023, CHAT 23.01 e 23.04).
+  inbox: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Rect x={4} y={4.5} width={16} height={15} rx={2.5} stroke={color} strokeWidth={1.6} />
+        <Path d="M4 13.5H8.5L10 16H14L15.5 13.5H20" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
+      </>
+    ),
+  },
+  // Caixa de arquivo: Solicitações Arquivadas (SPEC-023, CHAT 23.09 e 23.12).
+  archive: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Rect x={3.5} y={5} width={17} height={4} rx={1} stroke={color} strokeWidth={1.6} />
+        <Path d="M5 9V18C5 18.6 5.4 19 6 19H18C18.6 19 19 18.6 19 18V9" stroke={color} strokeWidth={1.6} />
+        <Path d="M10 13H14" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+      </>
+    ),
+  },
+  // Sino cortado: mensagens que não geram aviso (SPEC-023, CHAT 23.11).
+  "bell-off": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Path d="M8 8.5C8 6.3 9.8 4.5 12 4.5C14.2 4.5 16 6.3 16 8.5V12.5L18 16H9.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M6 16L8 12.5V11" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M10 19C10.4 19.6 11.1 20 12 20C12.9 20 13.6 19.6 14 19" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+        <Path d="M4.5 4.5L19.5 19.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+      </>
+    ),
+  },
+  // Escudo com visto: perfil restrito no Chat (SPEC-023, CHAT 23.15 a 23.18).
+  "shield-check": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Path d="M12 3.5L19 6.5V11.5C19 15.8 16.1 19.4 12 20.5C7.9 19.4 5 15.8 5 11.5V6.5L12 3.5Z" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
+        <Path d="M9 12L11.2 14.2L15 10.2" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    ),
+  },
   // Moldura de imagem com montanha e sol: foto ausente ou em pré-visualização.
   image: {
     viewBox: "0 0 24 24",

@@ -1,0 +1,210 @@
+// Perfil restrito sobre o mock de cliente do Chat (SPEC-023, T046 e T063): a
+// pessoa restrita na busca de colegas, com o aviso e sem criar conversa (CHAT
+// 23.14 e 23.15); a conversa que ficou só leitura (CHAT 23.16); a autorização
+// de continuação do lado da pessoa restrita (CHAT 23.17 e 23.18); e a escolha
+// de participantes do grupo sem as pessoas restritas (CHAT 23.19).
+process.env.EXPO_PUBLIC_USE_MOCKS = "true";
+process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
+
+jest.setTimeout(20000);
+
+const mockSession = { user: null };
+const mockParams = {};
+
+jest.mock("expo-router", () => {
+  const { useEffect } = require("react");
+  return {
+    router: {
+      push: jest.fn(),
+      replace: jest.fn(),
+      back: jest.fn(),
+      dismissTo: jest.fn(),
+      canGoBack: () => false,
+    },
+    useFocusEffect: (effect) => useEffect(effect, [effect]),
+    useLocalSearchParams: () => mockParams,
+  };
+});
+jest.mock("@/hooks/useHardwareBack", () => () => {});
+jest.mock("@/hooks/useAuth", () => () => ({
+  user: mockSession.user,
+  session: { sessionInactivityTimeout: 1800 },
+}));
+jest.mock("expo-network", () => ({
+  getNetworkStateAsync: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
+  addNetworkStateListener: jest.fn(() => ({ remove: jest.fn() })),
+}));
+
+const React = require("react");
+const { act, create } = require("react-test-renderer");
+const { router } = require("expo-router");
+const { Text, TextInput } = require("react-native");
+const ColleagueRow = require("@/features/chat/components/ColleagueRow").default;
+const { AuthorizeBanner } = require("@/features/chat/components/RequestParts");
+const chatService = require("@/services/chat/chat-service");
+const { resetChatMock, simulateIncomingMessage } = require("@/services/chat/chat-service.mock");
+const { MOCK_ACCOUNTS } = require("@/services/mocks/fixtures/auth-fixtures");
+const { MOCK_CHAT_CONVERSATION_IDS: IDS } = require("@/services/mocks/fixtures/chat-fixtures");
+const NewConversationScreen = require("../../../app/chat/new").default;
+const RestrictedContactScreen = require("../../../app/chat/restricted").default;
+const ConversationScreen = require("../../../app/chat/[id]/index").default;
+const AddParticipantsScreen = require("../../../app/chat/[id]/add-participants").default;
+
+const accountOf = (email) => {
+  const account = MOCK_ACCOUNTS.find((item) => item.email === email);
+  return Object.freeze({ id: account.id, roles: [...account.roles] });
+};
+const ADMIN = accountOf("admin@sura.test");
+const HR = accountOf("rh@sura.test");
+const CARLOS = Object.freeze({ id: "user-2", roles: ["employee"] });
+const CAMILA_RESTRICTED = "user-11";
+const contextOf = (user) => ({ roles: user.roles, userId: user.id });
+
+let renderer;
+
+async function settle() {
+  for (let round = 0; round < 3; round += 1) {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  }
+}
+
+async function render(Screen, user, params = {}) {
+  mockSession.user = user;
+  for (const key of Object.keys(mockParams)) delete mockParams[key];
+  Object.assign(mockParams, params);
+  await act(async () => {
+    renderer = create(React.createElement(Screen));
+  });
+  await settle();
+}
+
+const texts = () => renderer.root.findAllByType(Text).map((node) => node.props.children);
+
+async function typeSearch(value) {
+  await act(async () => {
+    renderer.root.findByType(TextInput).props.onChangeText(value);
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 350));
+  });
+  await settle();
+}
+
+/**
+ * Conversa que já existia entre a conta do RH (perfil restrito) e Carlos, sem
+ * a autorização: o RH abriu, Carlos aceitou e escreveu antes.
+ */
+async function oldConversationWithHr() {
+  const opened = await chatService.openDirectConversation({ userId: CARLOS.id }, contextOf(HR));
+  await chatService.acceptConversationRequest(opened.id, contextOf(CARLOS));
+  simulateIncomingMessage(opened.id, CARLOS.id, "Oi, consegue ver minhas férias?");
+  return opened.id;
+}
+
+beforeEach(() => {
+  resetChatMock();
+  router.push.mockClear();
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  renderer?.unmount();
+});
+
+describe("busca de colegas (CHAT 23.14 e 23.15)", () => {
+  it("a pessoa restrita aparece com o aviso e abre a orientação, sem criar conversa", async () => {
+    const open = jest.spyOn(chatService, "openDirectConversation");
+    await render(NewConversationScreen, CARLOS);
+    await typeSearch("Camila");
+
+    const [row] = renderer.root.findAllByType(ColleagueRow);
+    expect(row.props.profile.id).toBe(CAMILA_RESTRICTED);
+    expect(row.props.tag).toBe("Contato pela liderança");
+
+    await act(async () => {
+      await row.props.onPress(row.props.profile);
+    });
+
+    expect(open).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith(expect.stringMatching(/^\/chat\/restricted\?profile=/));
+  });
+
+  it("com a permissão, a pessoa restrita aparece sem o aviso", async () => {
+    await render(NewConversationScreen, ADMIN);
+    await typeSearch("Camila");
+
+    const [row] = renderer.root.findAllByType(ColleagueRow);
+    expect(row.props.tag).toBeUndefined();
+  });
+
+  it("a orientação diz para falar com a liderança e não deixa escrever", async () => {
+    const profile = { id: CAMILA_RESTRICTED, name: "Camila Barbosa", status: "active", jobTitle: { id: "j", name: "Analista de RH" } };
+    await render(RestrictedContactScreen, CARLOS, { profile: JSON.stringify(profile) });
+
+    expect(texts()).toContain("Para falar com a Camila, fale com sua liderança");
+    expect(texts()).toContain("Para assuntos de RH, fale com o seu gerente. Ele leva o assunto até a Camila.");
+    expect(texts()).toContain("Você não pode iniciar conversa com esta pessoa.");
+    expect(texts()).toContain("Analista de RH · Recebe mensagens pela liderança");
+    expect(renderer.root.findAllByType(TextInput)).toHaveLength(0);
+  });
+});
+
+describe("conversas que já existiam (CHAT 23.16 a 23.18)", () => {
+  it("do lado de quem não tem a permissão, fica só leitura (cenário 4.3)", async () => {
+    const conversationId = await oldConversationWithHr();
+    await render(ConversationScreen, CARLOS, { id: conversationId });
+
+    expect(texts()).toContain("Recursos passou a receber mensagens só da liderança.");
+    expect(texts()).toContain(
+      "Esta conversa ficou só leitura. Você vê o histórico e volta a escrever se a Recursos autorizar.",
+    );
+    expect(renderer.root.findAllByType(TextInput)).toHaveLength(0);
+  });
+
+  it("a pessoa restrita autoriza, e o outro lado volta a escrever (cenário 4.4)", async () => {
+    const conversationId = await oldConversationWithHr();
+    await render(ConversationScreen, HR, { id: conversationId });
+
+    const banner = renderer.root.findByType(AuthorizeBanner);
+    expect(banner.props.message).toBe(
+      "Carlos não pode mais escrever nesta conversa. Se você mandar uma mensagem, ele volta a poder escrever.",
+    );
+    expect(texts()).toContain("Agora você só recebe mensagens da liderança.");
+
+    await act(async () => {
+      banner.props.onPress();
+    });
+    await settle();
+
+    expect(renderer.root.findAllByType(AuthorizeBanner)).toHaveLength(0);
+    expect(texts()).toContain("Você autorizou Carlos a continuar esta conversa.");
+    expect(texts()).toContain("Continuação autorizada. Carlos já pode escrever.");
+    const asCarlos = await chatService.getConversation(conversationId, contextOf(CARLOS));
+    expect(asCarlos.viewer.canPublish).toBe(true);
+  });
+});
+
+describe("escolha de participantes do grupo (CHAT 23.19)", () => {
+  it("pede a busca sem as pessoas restritas e explica por quê", async () => {
+    const search = jest.spyOn(chatService, "searchChatDirectory");
+    await render(AddParticipantsScreen, ADMIN, { id: IDS.group });
+
+    expect(search).toHaveBeenCalledWith(
+      expect.objectContaining({ excludeRestricted: true }),
+      expect.anything(),
+    );
+    expect(texts()).toContain(
+      "Algumas pessoas só podem ser adicionadas a grupos por quem tem permissão da liderança.",
+    );
+  });
+
+  it("no canal manual, a busca não muda", async () => {
+    const search = jest.spyOn(chatService, "searchChatDirectory");
+    await render(AddParticipantsScreen, ADMIN, { id: IDS.manualChannel });
+
+    expect(search).toHaveBeenCalled();
+    for (const [params] of search.mock.calls) expect(params.excludeRestricted).toBeUndefined();
+  });
+});
