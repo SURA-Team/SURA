@@ -78,7 +78,7 @@ A abordagem está na [pesquisa](research.md):
   | #199, SPEC-019 | Contrato (operações novas), `invite.jsx`, `InvitationForm`, `users/index.jsx`, `UserFilterPanel`, `users-service.*`, seções 5.1 e 9 da UX/UI, FEAT-USER-008 | D7: as funções de opções não mudam de assinatura; o segundo a entrar troca a fonte e mantém os estados USR 19.01 a 19.07 |
   | #195, SPEC-016 | Empilhada nesta branch: `UserDetails`, `InvitationForm`, contrato | Liga os dois pontos do D14 depois do planejamento desta spec; a regra de um nível de empilhamento vale |
   | #198, SPEC-018 | `UserDetails` (atalho da transferência), `TransferEnvelope`, `api/transfer.py` | A 015 põe a linha "Transferir usuário" do USR 15.36; a 018 só muda o destino dela. A máscara na resposta é do complemento do ADR |
-  | #197, SPEC-017 | `api/self_registration.py`, schema `User` | `getMyProfile` continua completo: o teste de regressão da T009 protege |
+  | #197, SPEC-017 | `api/self_registration.py`, schema `User` | `getMyProfile` continua completo: o teste de regressão da T003 protege |
   | #194, SPEC-014 | Convite, com o rascunho | Entra depois; o formulário não guarda nada até lá |
   | #205, ADRs | Matriz de Permissões de Usuários | Linhas diferentes; sem conflito de texto previsto |
   | #187, governança | Modelo de tarefas | O `tasks.md` já traz uma conferência com o Figma por história |
