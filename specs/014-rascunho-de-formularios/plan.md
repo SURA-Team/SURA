@@ -6,7 +6,7 @@
 
 **Observação**: este arquivo é do Tech Lead (ADR-039, item 4): as decisões técnicas da funcionalidade ficam aqui. Uma dúvida do dev durante a implementação indica que o plano precisa de ajuste. Plano feito no modo direto: as decisões técnicas de mão dupla que faltavam foram aplicadas com a recomendação e estão marcadas como "Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10)".
 
-> **Bloqueio do código (FR-013):** nenhuma tarefa de código começa antes do parecer de LGPD do Jurídico (PENDENTE, DOC-056 q5). O plano e as tarefas não dependem dele. Se o parecer pedir mudança (prazo menor, sem cópia de arquivo, cifra própria), o `spec.md` e este plano mudam antes do código.
+> **Parecer de LGPD (FR-013):** o parecer do Jurídico (PENDENTE, DOC-056 q5) não bloqueia o código do mecanismo, e sim a ligação dele a um cadastro real (DEC-104 q1). Até lá, nenhum tipo de cadastro fica ligado na configuração (D12). Prazo menor, nenhuma cópia de arquivo ou menos cadastros mudam só a configuração; outra exigência, como cifra própria, muda o `spec.md` e este plano antes de ligar o primeiro cadastro.
 
 ## Resumo
 
@@ -44,7 +44,7 @@ Nenhuma alteração em `docs/04-contratos/`, `services/`, `packages/` ou `infra/
 
 **Restrições**:
 
-- LGPD: o rascunho guarda dados pessoais (contato da propriedade; e-mail e data de admissão do convidado) e cópias de arquivos; o código espera o parecer (FR-013);
+- LGPD: o rascunho guarda dados pessoais (contato da propriedade; e-mail e data de admissão do convidado) e cópias de arquivos; nenhum cadastro é ligado antes do parecer (FR-013, D12);
 - nenhum valor do rascunho vai para log, analytics ou relatório de erro (princípio IV);
 - o rascunho não valida nada do servidor (FR-014): guarda os valores como estão;
 - funciona sem conexão (PROP 14.10).
@@ -60,7 +60,7 @@ Nenhuma alteração em `docs/04-contratos/`, `services/`, `packages/` ou `infra/
 | I. Spec primeiro | Passa. `spec.md` na branch, sem detalhe de implementação; este plano antes do código; as decisões técnicas ficam aqui. |
 | II. Contrato primeiro | Passa. Não há rota, campo nem evento novo: o rascunho é local (FR-001). Nenhum contrato muda; a pasta `contracts/` desta spec descreve só a interface interna do gancho. |
 | III. Dados por serviço | Não se aplica: nenhum serviço nem banco. Nada é replicado de outro serviço. |
-| IV. Segurança e LGPD | Passa, com o código esperando o parecer. Valores no armazenamento seguro do Expo (T13), cópias no cache privado e fora do backup, chave por usuário, apagamento no logout, na expiração da sessão, na troca de usuário, na reinstalação e na validade. Nenhum token, senha ou valor do rascunho em log. O tratamento dos dados é o que o parecer jurídico avalia (FR-013). |
+| IV. Segurança e LGPD | Passa. Nenhum cadastro guarda rascunho antes do parecer: a configuração começa sem tipo ligado (D12, DEC-104 q1). Valores no armazenamento seguro do Expo (T13), cópias no cache privado e fora do backup, chave por usuário, apagamento no logout, na expiração da sessão, na troca de usuário, na reinstalação e na validade. Nenhum token, senha ou valor do rascunho em log. O tratamento dos dados é o que o parecer jurídico avalia (FR-013). |
 | V. Auditoria e observabilidade | Não se aplica: nada chega ao servidor. Falhas do rascunho não são registradas com conteúdo. |
 | VI. Testes em camadas | Passa. Unitários (regras, armazenamento, limpeza, gancho) e de componente para cada cenário de aceite. Sem `tests/contract` nem `tests/integration` porque não há resposta HTTP nem banco nesta spec. |
 | VII. Telas e estados | Passa. O gancho expõe todos os estados da tabela "Estados da interface" da spec; os frames do Figma são conferidos por história (tarefas de conferência). O desenho do aviso e do selo fica com as specs de cada módulo. |
@@ -71,7 +71,7 @@ Nenhuma alteração em `docs/04-contratos/`, `services/`, `packages/` ou `infra/
 
 - **Contratos**: nenhum alterado. O rascunho fica no aparelho (seção 4.5 da [Especificação de UX/UI — Estrutura Organizacional](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md); FR-001). A interface interna do gancho está em [contracts/use-form-draft.md](contracts/use-form-draft.md).
 - **ADRs seguidos**: [ADR-005 — Ciclo de vida dos tokens e sessões](../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (quando a sessão termina; o rascunho acompanha o fim dela) e [ADR-015 — Fotos pelo Serviço de Arquivos](../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) (a foto restaurada segue o envio de sempre). Nenhum ADR novo: o armazenamento local foi decidido na TASK-DOC-056, e a T13 (mapa G2, seção 9) é de mão dupla.
-- **Decisões do Suricato aplicadas** ([aba Decisões](https://suricatotask.lovable.app/decisoes)): DEC-071 q1 (o aviso "O rascunho anterior foi descartado." vira requisito) e q2 (arquivo que sumiu do aparelho: os outros campos voltam, o campo do arquivo fica vazio e aparece o aviso "O arquivo escolhido antes não está mais no aparelho. Escolha de novo.", texto como proposta); DEC-074 q4 (o autocadastro da SPEC-017 não tem rascunho, FR-015). A DEC-071 está no `spec.md` (FR-017 e FR-018). DEC-103 q1 a q6, decidida em 2026-12-11: caso parcial dos arquivos e selo (FR-003 e FR-018; D8 e D11), falha só na cópia (FR-019; D9), fechamento dos avisos (FR-020), selo do PROP 14.04 (vale o FR-003) e aviso na web (D3). DEC-095 q1 e DEC-099 q1 e q2: quando e onde o rascunho é ligado a cada cadastro (ver "Riscos e coordenação com outras specs").
+- **Decisões do Suricato aplicadas** ([aba Decisões](https://suricatotask.lovable.app/decisoes)): DEC-071 q1 (o aviso "O rascunho anterior foi descartado." vira requisito) e q2 (arquivo que sumiu do aparelho: os outros campos voltam, o campo do arquivo fica vazio e aparece o aviso "O arquivo escolhido antes não está mais no aparelho. Escolha de novo.", texto como proposta); DEC-074 q4 (o autocadastro da SPEC-017 não tem rascunho, FR-015). A DEC-071 está no `spec.md` (FR-017 e FR-018). DEC-103 q1 a q6, decidida em 2026-12-11: caso parcial dos arquivos e selo (FR-003 e FR-018; D8 e D11), falha só na cópia (FR-019; D9), fechamento dos avisos (FR-020), selo do PROP 14.04 (vale o FR-003) e aviso na web (D3). DEC-104 q1: o código do mecanismo não espera o parecer, e nenhum cadastro é ligado antes dele (FR-013; D12). DEC-095 q1 e DEC-099 q1 e q2: quando e onde o rascunho é ligado a cada cadastro (ver "Riscos e coordenação com outras specs").
 - **Decisão do Tech Lead aplicada**: T13 do mapa G2 (seção 9, 2026-12-09): apaga no logout, na expiração da sessão e na troca de usuário; chave por usuário; armazenamento seguro do Expo; falha ao guardar o arquivo não perde os campos.
 
 ### Decisões técnicas desta spec
@@ -87,8 +87,9 @@ Detalhes e alternativas na [pesquisa](research.md).
 - **D7 — O que conta como "começar a preencher".** Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10): com o aviso aberto, a primeira mudança que deixa um campo com valor (texto não vazio, opção escolhida ou arquivo escolhido) descarta o rascunho anterior e as cópias dele, fecha o aviso e liga o aviso flutuante "O rascunho anterior foi descartado." (DEC-071 q1). Tocar num campo sem escrever não descarta (cenário 1.2). Motivo: é o que o FR-007 e o PROP 14.04 descrevem; esperar a saída do campo deixaria o aviso aberto com o campo já preenchido. Como desfazer: trocar o gatilho para a saída do campo.
 - **D8 — Arquivos que sumiram em parte.** Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10): ao restaurar, cada cópia é conferida; as que existem voltam, as que sumiram saem do rascunho, e o aviso da DEC-071 q2 aparece se faltar ao menos uma, com o número dos que sumiram quando outros voltaram (DEC-103 q1). Motivo: no envio de vários arquivos, perder um não deve apagar os outros. Como desfazer: tratar a falta de um como falta de todos.
 - **D9 — Falha ao guardar.** Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10): se a gravação dos valores falhar, o formulário segue com os valores em memória, o estado `saveFailed` liga o aviso do PROP 14.09 e a próxima saída de campo tenta de novo. Se só a cópia do arquivo falhar (por exemplo, sem espaço), os valores dos campos continuam guardados, o arquivo fica escolhido em memória para o envio, o selo continua e aparece a faixa do PROP 14.09 com o texto próprio do FR-019 (estado `fileSaveFailed`; T13; DEC-103 q3; ver R9 da pesquisa). A saída de campo seguinte tenta a cópia de novo, e a faixa some só quando a cópia dá certo ou o arquivo sai do campo: gravar outro campo não basta (FR-020). Como desfazer: esconder o aviso e só tentar de novo.
-- **D10 — Contagem da validade.** Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10): o rascunho guarda `updatedAt` (relógio do aparelho, em milissegundos) a cada gravação; vence quando `agora - updatedAt` passa de 7 × 24 horas, ou quando `updatedAt` está mais de 24 horas no futuro (relógio adiantado e depois corrigido). Como desfazer: ficar só com a primeira condição.
+- **D10 — Contagem da validade.** Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10): o rascunho guarda `updatedAt` (relógio do aparelho, em milissegundos) a cada gravação; vence quando `agora - updatedAt` passa de `validityDays` × 24 horas (7 dias, D12), ou quando `updatedAt` está mais de 24 horas no futuro (relógio adiantado e depois corrigido). Como desfazer: ficar só com a primeira condição.
 - **D11 — Selo depois de restaurar.** Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10): ao aceitar o aviso, o estado `savedBadgeVisible` fica ligado, como desenha o PROP 14.03; enquanto o aviso está aberto com o formulário vazio, fica desligado (FR-003). Exceção: no tipo `fileUpload`, se um ou mais arquivos sumiram, o selo fica desligado ao restaurar e liga na próxima gravação, como desenha o ARQ 14.02 (FR-018; DEC-103 q2). Como desfazer: ligar o selo só na próxima saída de campo.
+- **D12 — Configuração num lugar só.** Decisão (2026-12-13, DEC-104 q1): `services/drafts/draft-config.js` exporta `DRAFT_CONFIG`, um objeto congelado com `validityDays` (7), `keepFileCopies` (`true`) e `enabledFormTypes` (lista vazia). Com o tipo fora de `enabledFormTypes`, o gancho fica inerte, como sem usuário: não lê, não grava e não mostra aviso nem selo. Com `keepFileCopies` em `false`, vale no celular o que a D3 faz na web: só os metadados, sem cópia, e o aviso do FR-018 ao restaurar. A limpeza e a varredura rodam sempre, com qualquer configuração. O rodapé do aviso usa `validityDays`. Quem liga um cadastro acrescenta o tipo à lista, com o parecer registrado. Motivo: o parecer pode mudar o prazo, a cópia ou os cadastros, e a lista vazia garante no código que nada é guardado antes dele. É uma constante do aplicativo, sem tela nem configuração do servidor (princípio IX). Como desfazer: fixar os valores nas regras e tirar a lista.
 
 ## Estrutura do projeto
 
@@ -114,6 +115,7 @@ specs/014-rascunho-de-formularios/
 apps/mobile/src/
 ├── services/
 │   ├── drafts/
+│   │   ├── draft-config.js        # prazo, cópia de arquivos e tipos ligados (D12)
 │   │   ├── draft-policy.js        # regras puras: chave, validade (D10), valor vazio, partes (D1)
 │   │   ├── draft-store.js         # SecureStore em partes + índice (D1), nativo
 │   │   ├── draft-store.web.js     # sessionStorage (D3)
@@ -137,7 +139,7 @@ apps/mobile/src/
 
 ### Ordem de implementação sugerida
 
-1. Regras puras e tipos (`draft-policy`, `draft-form-types`, `draft-messages`).
+1. Configuração, regras puras e tipos (`draft-config`, `draft-policy`, `draft-form-types`, `draft-messages`).
 2. Armazenamento e cópias (`draft-store`, `draft-files`), com os testes.
 3. Gancho `useFormDraft` e formulário de teste (histórias 1 e 2).
 4. Validade e varredura (história 3).

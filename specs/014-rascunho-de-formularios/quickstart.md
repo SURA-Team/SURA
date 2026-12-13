@@ -2,7 +2,7 @@
 
 **Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md)
 
-> O código só começa depois do parecer de LGPD do Jurídico (FR-013). Este guia vale depois da implementação.
+> Este guia vale depois da implementação. Nenhum cadastro real guarda rascunho antes do parecer de LGPD do Jurídico (FR-013, DEC-104 q1): `enabledFormTypes` começa vazia (D12).
 
 ## Pré-requisitos
 
@@ -29,7 +29,7 @@ Esperado:
 
 ## Verificação manual no aparelho (Android e iOS)
 
-Feita por quem ligar o mecanismo num cadastro real (DEC-095 e DEC-099); aqui, com o formulário de teste num build de desenvolvimento, só se houver dúvida sobre o SecureStore ou o cache:
+Feita por quem ligar o mecanismo num cadastro real (DEC-095 e DEC-099); aqui, com o formulário de teste num build de desenvolvimento, só se houver dúvida sobre o SecureStore ou o cache. Para o formulário de teste guardar rascunho, ligue o tipo dele em `draft-config.js` só na sua máquina, sem commitar, e use dados fictícios:
 
 1. Preencher dois campos, sair do cadastro e voltar: aparece o aviso, sem selo; aceitar devolve os campos e a foto.
 2. Com o rascunho guardado, apagar o cache do app nas configurações do Android e voltar: os campos voltam, a foto não, com o aviso do arquivo que sumiu.

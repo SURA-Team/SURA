@@ -2,7 +2,7 @@
 
 **Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-10
 
-Não havia `NEEDS CLARIFICATION` no contexto técnico. As perguntas abaixo saíram dos casos de borda da spec, da T13 do mapa G2 (seção 9) e da DEC-071. As decisões D1 a D11 estão no plano; aqui ficam o motivo e as alternativas.
+Não havia `NEEDS CLARIFICATION` no contexto técnico. As perguntas abaixo saíram dos casos de borda da spec, da T13 do mapa G2 (seção 9) e da DEC-071. As decisões D1 a D12 estão no plano; aqui ficam o motivo e as alternativas.
 
 ## R1 — Onde guardar os valores dos campos (D1)
 
@@ -29,7 +29,7 @@ Não havia `NEEDS CLARIFICATION` no contexto técnico. As perguntas abaixo saír
 
 ## R4 — Quando apagar por validade (D4 e D10)
 
-- **Decisão**: varrer os vencidos ao abrir o app, ao voltar ao primeiro plano e ao abrir o cadastro; vencido = mais de 7 × 24 horas desde `updatedAt`, ou `updatedAt` mais de 24 horas no futuro.
+- **Decisão**: varrer os vencidos ao abrir o app, ao voltar ao primeiro plano e ao abrir o cadastro; vencido = mais de `validityDays` × 24 horas desde `updatedAt` (7 dias, D12), ou `updatedAt` mais de 24 horas no futuro.
 - **Motivo**: o React Native não roda código com o app fechado sem tarefa em segundo plano, que o sistema agenda quando quer (dependência nova e sem garantia de horário). O rascunho vencido nunca é oferecido, e é apagado no primeiro contato do app.
 - **Alternativa descartada**: `expo-background-task` (dependência nova, sem garantia de execução; princípio IX).
 - **Consequência**: o FR-011 ("nenhum dado pessoal nem arquivo DEVE permanecer no aparelho depois da validade") só é cumprido na próxima abertura do app. Ajuste de texto proposto à Bianca e ponto do pedido de parecer.
@@ -96,3 +96,14 @@ Decidido na DEC-103 q4 em 2026-12-11, a partir da revisão do PR SURA#194.
   - botão "X" em todas as faixas (exige frame novo e deixa a pessoa esconder um aviso sem resolver o problema, como o do arquivo que sumiu);
   - nenhum aviso some, todos ficam até sair da tela (o aviso flutuante ficaria por cima do formulário, e o "Sem internet" continuaria depois de a conexão voltar);
   - mista: o aviso flutuante some sozinho e as faixas ficam até sair da tela (mesmo problema com o "Sem internet" e com a falha ao guardar já resolvida).
+
+## R11 — Começar antes do parecer do Jurídico (D12, FR-013)
+
+- **Situação**: o FR-013 travava todo o código até o parecer de LGPD, que ainda não foi pedido. O parecer trata do prazo, dos dados pessoais (inclusive os do convidado, que é outra pessoa) e da cópia dos arquivos.
+- **Decisão** (DEC-104 q1): o mecanismo é feito agora, e a trava passa para a ligação a um cadastro real. Prazo, cópia e tipos ligados ficam em `DRAFT_CONFIG`, com a lista de tipos vazia.
+- **Motivo**: sem cadastro ligado, nenhum dado pessoal é guardado; as mudanças mais prováveis do parecer viram configuração.
+- **Alternativas descartadas**:
+  - esperar o parecer para começar (a spec fica parada sem data);
+  - só deixar o prazo configurável e ligar os cadastros (o prazo não responde se os dados e as cópias podem ser guardados);
+  - configuração vinda do servidor (exige contrato e contraria o FR-001, sem necessidade agora).
+- **Risco aceito**: retrabalho se o parecer pedir algo fora da configuração, como cifra própria.

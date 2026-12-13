@@ -28,7 +28,7 @@ O comportamento do rascunho já está decidido e registrado no acervo. Esta spec
 
 ### Sessão 2026-12-04
 
-- Q: O Jurídico já deu parecer, sob a LGPD, sobre guardar no aparelho por até 7 dias os dados pessoais dos cadastros e a cópia dos arquivos? → A: ainda não. Fica PENDENTE de parecer jurídico (DOC-056 q5): a spec segue para o plano, e o código do rascunho só começa com o parecer (FR-013).
+- Q: O Jurídico já deu parecer, sob a LGPD, sobre guardar no aparelho por até 7 dias os dados pessoais dos cadastros e a cópia dos arquivos? → A: ainda não. Fica PENDENTE de parecer jurídico (DOC-056 q5): a spec segue para o plano, e o código do rascunho só começa com o parecer (FR-013). Alterado em 2026-12-13: ver a sessão dessa data.
 - Q: Como o rascunho vence e quando é apagado? → A: os 7 dias contam da última alteração; o rascunho é apagado ao concluir o cadastro com sucesso no servidor e, todos eles, ao sair da conta; se o envio do cadastro falhar, o rascunho fica.
 - Q: O autocadastro do colaborador tem rascunho? → A: não; o rascunho fica só nos cinco cadastros da DOC-056 q5.
 
@@ -51,6 +51,10 @@ O comportamento do rascunho já está decidido e registrado no acervo. Esta spec
 - Q: Nesse caso (parte dos arquivos voltou), a tela mostra o selo "Rascunho salvo", como o PROP 14.11? → A: Não: segue o ARQ 14.02, sem o selo. O ARQ 14.02 também não mostra o selo quando nenhum arquivo volta, e vale o mesmo. Na maior parte dos casos, a pessoa faz uma alteração logo em seguida (escolhe de novo o arquivo que sumiu), e o selo volta a aparecer pela regra do FR-003. O PROP 14.11 continua com o selo (DEC-103 q2; FR-018).
 - Q: Quando os campos são guardados, mas a cópia da foto ou do arquivo falha (por exemplo, sem espaço), qual aviso aparece? → A: A mesma faixa amarela do PROP 14.09, com texto próprio, e o selo "Rascunho salvo" continua, porque os campos foram salvos (DEC-103 q3; FR-019). Não há frame novo.
 - Q: Como os avisos do rascunho são fechados, se nenhum frame tem botão de fechar? → A: Nenhum tem botão; cada um some sozinho: o aviso flutuante em 5 segundos, e cada faixa quando o problema dela deixa de existir (DEC-103 q4; FR-020). Não há frame novo.
+
+### Sessão 2026-12-13
+
+- Q: O código do mecanismo precisa esperar o parecer do Jurídico? → A: Não; o que espera o parecer é ligar o rascunho a um cadastro real. Esta spec entrega só o mecanismo, testado num formulário de teste, e nenhum dado pessoal é guardado até alguém ligá-lo. O prazo, a cópia de arquivos e os cadastros com rascunho ficam configuráveis, para seguir o que o parecer pedir (DEC-104 q1; FR-013).
 
 ## Dependências entre specs
 
@@ -186,7 +190,7 @@ Os frames de cada estado estão em "Telas e frames do Figma". O selo é o compon
 - **FR-010**: O rascunho DEVE ser removido, com a cópia da foto ou dos arquivos, quando o servidor confirmar o cadastro. Se o envio do cadastro falhar, o rascunho NÃO DEVE ser removido.
 - **FR-011**: Nenhum dado pessoal nem arquivo DEVE permanecer no aparelho depois da validade do rascunho nem depois de ele ser descartado. O rascunho vencido DEVE ser apagado na próxima vez que o aplicativo abre, mesmo que o colaborador não volte ao cadastro.
 - **FR-012**: O mecanismo DEVE ser reutilizável pelos formulários de cadastro dos módulos Estrutura Organizacional, Usuários e Arquivos, de modo que cada formulário apenas o ligue, e DEVE ter testes automatizados que cubram salvar, restaurar, expirar, limpar e "Cancelar".
-- **FR-013**: A implementação do rascunho NÃO DEVE começar antes do parecer de LGPD do Jurídico sobre guardar no aparelho, por até 7 dias, os dados pessoais dos cadastros (contato da propriedade; e-mail e data de admissão de outra pessoa no convite) e a cópia das fotos e dos arquivos escolhidos. PENDENTE: parecer do Jurídico, pedido na DOC-056 q5. Se o parecer pedir mudança (por exemplo, prazo menor ou sem cópia de arquivo), esta spec muda antes do código.
+- **FR-013**: Nenhum cadastro DEVE guardar rascunho antes do parecer de LGPD do Jurídico; o mecanismo PODE ser implementado antes dele, sem ficar ligado a nenhum cadastro (DEC-104 q1). O parecer é sobre guardar no aparelho, por até 7 dias, os dados pessoais dos cadastros (contato da propriedade; e-mail e data de admissão de outra pessoa no convite) e a cópia das fotos e dos arquivos escolhidos. PENDENTE: parecer do Jurídico, pedido na DOC-056 q5. O prazo da validade, a cópia da foto e dos arquivos e os cadastros que têm rascunho DEVEM poder mudar sem refazer o mecanismo. Se o parecer pedir mudança, ela é feita antes de ligar o primeiro cadastro.
 - **FR-014**: O rascunho do aplicativo NÃO DEVE conter regra de negócio do servidor; a validação do cadastro continua valendo no envio.
 - **FR-015**: O autocadastro do colaborador (Usuários, SPEC-017) NÃO DEVE ter rascunho; o rascunho vale só para os cinco tipos de cadastro do FR-004.
 - **FR-016**: Ao sair da conta (logout), quando a sessão expira e quando outra pessoa entra no mesmo aparelho, o aplicativo DEVE apagar todos os rascunhos de quem saiu, com as cópias de fotos e arquivos. Cada pessoa tem os seus rascunhos, e nenhuma vê os de outra.
@@ -223,10 +227,10 @@ Os frames de cada estado estão em "Telas e frames do Figma". O selo é o compon
 - O rascunho existe só nos cadastros em etapas e no envio e no convite, que seguem os mesmos padrões; as edições não têm rascunho.
 - O rascunho fica no aparelho do colaborador, isolado por pessoa e por tipo de cadastro; se outra pessoa entra no mesmo aparelho, os rascunhos de quem saiu são apagados (FR-016).
 - Na versão web, o rascunho guarda só os campos, sem a cópia da foto ou dos arquivos; ao restaurar um rascunho que tinha arquivo, vale o FR-018, com a mesma mensagem do celular (DEC-103 q6).
-- Depende da avaliação de LGPD do Jurídico sobre guardar dados pessoais e arquivos no aparelho por até 7 dias, pendente nas três especificações de UX/UI, e que deve acontecer antes da implementação (FR-013, PENDENTE).
+- Depende da avaliação de LGPD do Jurídico sobre guardar dados pessoais e arquivos no aparelho por até 7 dias, pendente nas três especificações de UX/UI, e que deve acontecer antes de ligar o rascunho ao primeiro cadastro (FR-013, PENDENTE).
 
 ## Perguntas em aberto
 
-1. Resolvida: o parecer do Jurídico é PENDENTE e bloqueia só a implementação (FR-013).
+1. Resolvida: o parecer do Jurídico é PENDENTE e bloqueia só a ligação do rascunho aos cadastros (FR-013).
 2. Resolvida: ver FR-009, FR-010 e FR-016.
 3. Resolvida: o autocadastro não tem rascunho (FR-015).

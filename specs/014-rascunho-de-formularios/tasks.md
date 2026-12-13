@@ -15,7 +15,7 @@ description: "Lista de tarefas da SPEC-014 — Rascunho dos formulários"
 
 **Organização**: as tarefas são agrupadas por história de usuário. As histórias 1, 2 e 3 são P1; a 4 é P2.
 
-> **⛔ Bloqueio (FR-013):** todas as tarefas de código e de teste, da T003 em diante, **esperam o parecer de LGPD do Jurídico** (PENDENTE, DOC-056 q5). A T001 registra o parecer; se ele pedir mudança, o `spec.md` e o `plan.md` mudam antes da T003.
+> **⛔ Parecer de LGPD (FR-013):** as tarefas desta lista **não esperam** o parecer do Jurídico (PENDENTE, DOC-056 q5); dependem só da resposta da DEC-104 q1. O que espera o parecer é ligar o rascunho a um cadastro real: nenhuma tarefa daqui acrescenta um tipo a `enabledFormTypes` (D12).
 
 ## Formato: `[ID] [P?] [História] Descrição`
 
@@ -30,7 +30,8 @@ description: "Lista de tarefas da SPEC-014 — Rascunho dos formulários"
 
 ## Dependências externas a esta lista
 
-- **Parecer de LGPD do Jurídico** (FR-013): bloqueia o código.
+- **DEC-104 q1**: a resposta libera o código, da T003 em diante.
+- **Parecer de LGPD do Jurídico** (FR-013): não bloqueia esta lista; bloqueia ligar o rascunho a qualquer cadastro.
 - **Frames da UX/UI**: PROP 14.11 e ARQ 14.02 (arquivo que sumiu do aparelho, DEC-071 q2) estão na página do Figma e no `spec.md` (FR-018). O ARQ 14.01 já foi corrigido e abre sem o selo. O componente do selo "Rascunho salvo" no Design System é pedido à UX/UI, não tarefa desta lista.
 - **Quem liga o mecanismo**: nenhuma spec atual, e nada disso bloqueia esta lista. No envio de arquivo, uma spec de continuação da SPEC-001, depois do merge desta spec e do parecer do Jurídico (DEC-095 q1). Na propriedade, no setor, no cargo e no convite, o rascunho saiu das SPEC-005, 006, 007 e 015 e só volta depois do merge desta, com o parecer (DEC-099 q1). Quem ligar desenha o aviso e o selo e troca o "Cancelar" do cadastro.
 
@@ -38,9 +39,9 @@ description: "Lista de tarefas da SPEC-014 — Rascunho dos formulários"
 
 ## Fase 1: Preparação
 
-**Objetivo**: confirmar o parecer e a API do Expo antes do código.
+**Objetivo**: confirmar a DEC-104 e a API do Expo antes do código.
 
-- [ ] T001 Registrar na descrição do PR o parecer de LGPD do Jurídico (FR-013, DOC-056 q5) e, se ele pedir mudança (prazo, cópia de arquivo, cifra), levar ao Tech Lead a proposta de ajuste do `plan.md` e à PO a do `spec.md` antes da T003, em specs/014-rascunho-de-formularios/plan.md
+- [ ] T001 Conferir que a DEC-104 q1 foi respondida com "sim" e registrar na descrição do PR a situação do parecer de LGPD do Jurídico (FR-013, DOC-056 q5). Se o parecer chegar antes do merge e pedir mudança, levar ao Tech Lead a proposta de ajuste de `DRAFT_CONFIG` (D12) ou do `plan.md`, e à PO a do `spec.md`, em specs/014-rascunho-de-formularios/plan.md
 - [ ] T002 Ler a documentação versionada do Expo 58 de `expo-secure-store` (limite de tamanho do valor, opções de `keychainAccessible`) e de `expo-file-system` (`Paths.cache`, `File.copy`, `File.exists`, `Directory.delete`) e registrar no `research.md` qualquer diferença em relação à R1 e à R2, em specs/014-rascunho-de-formularios/research.md
 - [ ] T003 Criar as pastas apps/mobile/src/services/drafts/, apps/mobile/src/features/drafts/, apps/mobile/src/features/drafts/__tests__/ e apps/mobile/src/features/drafts/__fixtures__/
 
@@ -52,16 +53,16 @@ description: "Lista de tarefas da SPEC-014 — Rascunho dos formulários"
 
 **⚠️ CRÍTICO**: nenhuma história começa antes de esta fase terminar.
 
-- [ ] T004 [P] Criar `DRAFT_FORM_TYPES` congelado com `property`, `sector`, `jobTitle`, `fileUpload` e `invitation` (data-model.md, Tipo de cadastro; FR-004 e FR-015), em apps/mobile/src/features/drafts/draft-form-types.js
-- [ ] T005 [P] Criar os textos `OFFER_TITLE`, `OFFER_BODY` (um modelo por tipo de cadastro, com nome, data e hora, ou quantidade de arquivos no envio), `OFFER_ACTION`, `OFFER_FOOTER`, `SAVED_BADGE`, `DISCARDED` (DEC-071 q1), `MISSING_FILE` (DEC-071 q2, marcado como proposta), `MISSING_FILES_ONE` e `MISSING_FILES_MANY` (parte dos arquivos voltou, com o número dos que sumiram, FR-018), `SAVE_FAILED` (PROP 14.09, marcado como proposta), `FILE_SAVE_FAILED_PHOTO` e `FILE_SAVE_FAILED_FILES` (FR-019, marcados como proposta), `SUBMIT_FAILED` (PROP 14.08) e `OFFLINE` (PROP 14.10), copiados dos frames conforme contracts/use-form-draft.md, em apps/mobile/src/features/drafts/draft-messages.js
-- [ ] T006 [P] Escrever os testes unitários de `isEmptyValue`, da montagem das chaves, da divisão do JSON em partes de até 2.000 bytes em UTF-8 e de `isExpired` (7 × 24 horas e relógio mais de 24 horas no futuro, D10), conforme data-model.md (Rascunho.updatedAt, Rascunho.values e Chaves), em apps/mobile/src/services/__tests__/draft-policy.test.js
+- [ ] T004 [P] Criar `DRAFT_FORM_TYPES` congelado com `property`, `sector`, `jobTitle`, `fileUpload` e `invitation` (data-model.md, Tipo de cadastro; FR-004 e FR-015), em apps/mobile/src/features/drafts/draft-form-types.js, e `DRAFT_CONFIG` congelado com `validityDays: 7`, `keepFileCopies: true` e `enabledFormTypes: []`, com um comentário que cita o FR-013 e a DEC-104 (D12), em apps/mobile/src/services/drafts/draft-config.js
+- [ ] T005 [P] Criar os textos `OFFER_TITLE`, `OFFER_BODY` (um modelo por tipo de cadastro, com nome, data e hora, ou quantidade de arquivos no envio), `OFFER_ACTION`, `OFFER_FOOTER` (com o número de dias de `DRAFT_CONFIG.validityDays`, D12), `SAVED_BADGE`, `DISCARDED` (DEC-071 q1), `MISSING_FILE` (DEC-071 q2, marcado como proposta), `MISSING_FILES_ONE` e `MISSING_FILES_MANY` (parte dos arquivos voltou, com o número dos que sumiram, FR-018), `SAVE_FAILED` (PROP 14.09, marcado como proposta), `FILE_SAVE_FAILED_PHOTO` e `FILE_SAVE_FAILED_FILES` (FR-019, marcados como proposta), `SUBMIT_FAILED` (PROP 14.08) e `OFFLINE` (PROP 14.10), copiados dos frames conforme contracts/use-form-draft.md, em apps/mobile/src/features/drafts/draft-messages.js
+- [ ] T006 [P] Escrever os testes unitários de `isEmptyValue`, da montagem das chaves, da divisão do JSON em partes de até 2.000 bytes em UTF-8 e de `isExpired` (`validityDays` × 24 horas, com 7 e com outro valor, e relógio mais de 24 horas no futuro, D10 e D12), conforme data-model.md (Rascunho.updatedAt, Rascunho.values e Chaves), em apps/mobile/src/services/__tests__/draft-policy.test.js
 - [ ] T007 Implementar `isEmptyValue` (data-model.md, Rascunho.values), `draftKey` (data-model.md, Chaves), `splitIntoParts`, `joinParts` e `isExpired` (data-model.md, Rascunho.updatedAt; D1, D10), em apps/mobile/src/services/drafts/draft-policy.js
 - [ ] T008 [P] Escrever os testes do armazenamento nativo: grava em partes com `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, atualiza o índice só depois das partes, lê de volta, trata como inexistente e apaga o rascunho com parte faltando, JSON inválido, `version` desconhecida ou `userId`/`formType` diferente da chave (data-model.md, Rascunho.version, Rascunho.userId, Rascunho.formType e Índice), e não registra valores em log, em apps/mobile/src/services/__tests__/draft-store.test.js
 - [ ] T009 Implementar `readDraft`, `writeDraft`, `deleteDraft` e `listDrafts` sobre o SecureStore, com o índice e a validação na leitura de data-model.md (Índice; Rascunho.version, Rascunho.userId e Rascunho.formType; D1), em apps/mobile/src/services/drafts/draft-store.js
 - [ ] T010 [P] Escrever os testes do armazenamento da web sobre `sessionStorage`, com a mesma interface e `attachments` só com os metadados, com `localUri` nulo (D3), em apps/mobile/src/services/__tests__/draft-store.web.test.js
 - [ ] T011 Implementar o armazenamento da web (D3), em apps/mobile/src/services/drafts/draft-store.web.js
-- [ ] T012 [P] Escrever os testes da cópia de arquivo: copia para `Paths.cache/sura-drafts/<userId>/<tipo>/<uuid>.<ext>`, guarda o nome original só nos metadados, confere se a cópia existe, apaga a pasta do tipo e a do usuário, e transforma a falha da cópia (por exemplo, sem espaço) em erro próprio sem conteúdo do arquivo (data-model.md, Cópia de arquivo: attachments.localUri, attachments.fileName, attachments.contentType e attachments.sizeBytes; D2), em apps/mobile/src/services/__tests__/draft-files.test.js
-- [ ] T013 Implementar `copyAttachment`, `attachmentExists`, `deleteDraftFiles` e `deleteAllDraftFiles` com as classes `File` e `Directory` do `expo-file-system`, gerando os metadados de data-model.md (Cópia de arquivo: attachments.field, attachments.localUri, attachments.fileName, attachments.contentType e attachments.sizeBytes; D2), em apps/mobile/src/services/drafts/draft-files.js
+- [ ] T012 [P] Escrever os testes da cópia de arquivo: copia para `Paths.cache/sura-drafts/<userId>/<tipo>/<uuid>.<ext>`, guarda o nome original só nos metadados, confere se a cópia existe, apaga a pasta do tipo e a do usuário, transforma a falha da cópia (por exemplo, sem espaço) em erro próprio sem conteúdo do arquivo e, com `keepFileCopies` em `false`, não copia e devolve os metadados com `localUri` nulo, sem erro (D12) (data-model.md, Cópia de arquivo: attachments.localUri, attachments.fileName, attachments.contentType e attachments.sizeBytes; D2), em apps/mobile/src/services/__tests__/draft-files.test.js
+- [ ] T013 Implementar `copyAttachment`, `attachmentExists`, `deleteDraftFiles` e `deleteAllDraftFiles` com as classes `File` e `Directory` do `expo-file-system`, gerando os metadados de data-model.md (Cópia de arquivo: attachments.field, attachments.localUri, attachments.fileName, attachments.contentType e attachments.sizeBytes; D2) e respeitando `keepFileCopies` (D12), em apps/mobile/src/services/drafts/draft-files.js
 - [ ] T014 [P] Implementar a versão da web, que não copia, devolve os metadados com `localUri` nulo, sem erro, e responde que a cópia não existe, para o aviso do FR-018 aparecer ao restaurar (D3; DEC-103 q6), com o teste em apps/mobile/src/services/__tests__/draft-files.web.test.js, em apps/mobile/src/services/drafts/draft-files.web.js
 - [ ] T015 Criar o gancho `useFormDraft` com a assinatura e a saída de contracts/use-form-draft.md, ainda inerte (status `active`, nada lido nem gravado), e o formulário de teste com dois campos de texto, um campo de arquivo, "Enviar" e "Cancelar", que liga o gancho e mostra como texto o aviso, o selo e os avisos, em apps/mobile/src/features/drafts/useFormDraft.js e apps/mobile/src/features/drafts/__fixtures__/DraftTestForm.jsx
 
@@ -77,7 +78,7 @@ description: "Lista de tarefas da SPEC-014 — Rascunho dos formulários"
 
 ### Testes da história de usuário 1 (ao menos um por cenário de aceite) ⚠️
 
-> Escreva estes testes primeiro e confirme que eles falham antes da implementação.
+> Escreva estes testes primeiro e confirme que eles falham antes da implementação. Os testes do gancho simulam `draft-config` com os cinco tipos ligados, porque a lista real começa vazia (D12).
 
 - [ ] T016 [P] [US1] Testar que sair de um campo preenchido grava o valor e liga o selo (cenário 1.1; FR-002, FR-003; PROP 14.06) e que tocar e sair de campos vazios não grava nada nem liga o selo (cenário 1.2; PROP 14.05); e que um valor que o servidor recusaria (por exemplo, CNPJ incompleto) é guardado como está, sem validação (FR-014), em apps/mobile/src/features/drafts/__tests__/draft-save.test.js
 - [ ] T017 [P] [US1] Testar, para cada um dos cinco tipos, que reabrir com rascunho de até 7 dias abre o formulário vazio com `status = "offer"`, o `offerLabel` do campo indicado, o `offerSavedAt` da última gravação, o `offerFileCount` dos arquivos guardados (envio de arquivo) e o selo desligado (cenário 1.3; FR-006; PROP 14.01, SET 14.01, CARG 14.01, ARQ 14.01 e USR 14.01); que aceitar devolve os campos e os arquivos escolhidos e liga o selo (cenário 1.4; D11; PROP 14.03); e que, no tipo `property`, a foto volta junto com os campos (cenário 1.6), em apps/mobile/src/features/drafts/__tests__/draft-resume.test.js
@@ -87,7 +88,7 @@ description: "Lista de tarefas da SPEC-014 — Rascunho dos formulários"
 
 ### Implementação da história de usuário 1
 
-- [ ] T021 [US1] Implementar no `useFormDraft` a leitura ao montar (inerte sem `userId`), os estados `loading`, `offer` e `active` e o `offerLabel` (data-model.md, Rascunho.label; FR-006), em apps/mobile/src/features/drafts/useFormDraft.js
+- [ ] T021 [US1] Implementar no `useFormDraft` a leitura ao montar (inerte sem `userId` ou com o tipo fora de `enabledFormTypes`, D12), os estados `loading`, `offer` e `active` e o `offerLabel` (data-model.md, Rascunho.label; FR-006), em apps/mobile/src/features/drafts/useFormDraft.js
 - [ ] T022 [US1] Implementar `fieldLeft`: grava só valores não vazios, atualiza `Rascunho.updatedAt` e `Rascunho.values` (data-model.md), liga o selo, trata a falha com `saveFailed` e tenta de novo a cópia que falhou antes (FR-002, FR-003, D9), em apps/mobile/src/features/drafts/useFormDraft.js
 - [ ] T023 [US1] Implementar `attachFiles`: copia cada arquivo com `copyAttachment`, troca as cópias anteriores do mesmo campo e grava `Rascunho.attachments` (data-model.md); a falha da cópia não apaga os campos, mantém o selo e liga `fileSaveFailed` (FR-005, FR-019, D2, D9), em apps/mobile/src/features/drafts/useFormDraft.js
 - [ ] T024 [US1] Implementar `accept`: confere cada cópia com `attachmentExists`, devolve `{ values, files }`, tira do rascunho as cópias que sumiram, liga `missingFile` (DEC-071 q2, D8) e o selo (D11), salvo no envio de arquivo em que sumiu algum arquivo, em que o selo só liga na próxima alteração (FR-018), em apps/mobile/src/features/drafts/useFormDraft.js
@@ -157,7 +158,7 @@ A história 3 não tem frame próprio (o rascunho vencido só não mostra o avis
 
 ### Testes da história de usuário 4 (ao menos um por cenário de aceite) ⚠️
 
-- [ ] T044 [P] [US4] Testar, para os cinco tipos com a mesma bateria parametrizada (SC-005), que há um rascunho por tipo e que gravar, oferecer, descartar e apagar um não afeta os outros (cenário 4.1; FR-004, FR-012); que `DRAFT_FORM_TYPES` tem só os cinco tipos e que o gancho recusa outro tipo, inclusive o do autocadastro (FR-015; DEC-074 q4), em apps/mobile/src/features/drafts/__tests__/draft-form-types.test.js
+- [ ] T044 [P] [US4] Testar, para os cinco tipos com a mesma bateria parametrizada (SC-005), que há um rascunho por tipo e que gravar, oferecer, descartar e apagar um não afeta os outros (cenário 4.1; FR-004, FR-012); que `DRAFT_FORM_TYPES` tem só os cinco tipos e que o gancho recusa outro tipo, inclusive o do autocadastro (FR-015; DEC-074 q4); e que, com a configuração real, `enabledFormTypes` está vazia e nenhum tipo lê, grava nem oferece rascunho, mas a limpeza e a varredura continuam rodando (FR-013; D12; DEC-104 q1), em apps/mobile/src/features/drafts/__tests__/draft-form-types.test.js
 - [ ] T045 [P] [US4] Testar que as edições de propriedade, setor e cargo continuam com "Descartar alterações?" no "Cancelar" e não leem nem gravam rascunho, e que o autocadastro não lê nem grava rascunho, com `draft-store` simulado (cenário 4.2; FR-008, FR-015), em apps/mobile/src/features/drafts/__tests__/no-draft-screens.test.js
 
 ### Implementação da história de usuário 4
@@ -174,14 +175,14 @@ A história 4 não tem tela própria; não há tarefa de conferência com o Figm
 
 **Objetivo**: documentação do app, segurança e validação final.
 
-- [ ] T047 [P] Documentar o rascunho (onde fica, chaves, cópias, validade, pontos de apagamento, web sem cópia e parecer de LGPD) na seção de dados tratados e numa seção "Rascunho dos formulários", em apps/mobile/docs/security-and-data.md
-- [ ] T048 [P] Documentar `services/drafts/` e `features/drafts/` e como um formulário liga o gancho, citando contracts/use-form-draft.md, em apps/mobile/docs/architecture.md
+- [ ] T047 [P] Documentar o rascunho (onde fica, chaves, cópias, validade, pontos de apagamento, web sem cópia, `DRAFT_CONFIG` e o parecer de LGPD como condição para ligar um cadastro) na seção de dados tratados e numa seção "Rascunho dos formulários", em apps/mobile/docs/security-and-data.md
+- [ ] T048 [P] Documentar `services/drafts/` e `features/drafts/` e como um formulário liga o gancho, inclusive o tipo em `enabledFormTypes` só depois do parecer (D12), citando contracts/use-form-draft.md, em apps/mobile/docs/architecture.md
 - [ ] T049 [P] Registrar os testes do rascunho e a verificação manual do quickstart, em apps/mobile/docs/testing.md
 - [ ] T050 [P] Registrar o mecanismo como implementado e ainda não ligado aos cadastros, em apps/mobile/docs/product-status.md
 - [ ] T051 Conferir que nenhum módulo de `services/drafts/` e `features/drafts/` registra valores, nomes de arquivo ou caminhos em `console` nem em mensagens de erro (princípio IV), em apps/mobile/src/services/drafts/
 - [ ] T052 Rodar `npm test`, `npm run lint` e `npx tsc --noEmit` em apps/mobile/ e registrar o resultado na descrição do PR
 - [ ] T053 Fazer a verificação manual do specs/014-rascunho-de-formularios/quickstart.md em Android e iOS, com a medição das metas de desempenho do plano (gravação ao sair do campo abaixo de 100 ms e leitura ao abrir abaixo de 300 ms), e registrar o resultado na descrição do PR
-- [ ] T054 Registrar na descrição do PR as decisões D1 a D11 do plano no formato Decisão / Motivo / Como desfazer, o parecer de LGPD (T001) e os resultados das conferências T026, T027 e T038, em specs/014-rascunho-de-formularios/plan.md
+- [ ] T054 Registrar na descrição do PR as decisões D1 a D12 do plano no formato Decisão / Motivo / Como desfazer, a situação do parecer de LGPD (T001) e os resultados das conferências T026, T027 e T038, em specs/014-rascunho-de-formularios/plan.md
 
 ---
 
@@ -189,7 +190,7 @@ A história 4 não tem tela própria; não há tarefa de conferência com o Figm
 
 ### Dependências entre fases
 
-- **Preparação (Fase 1)**: a T001 espera o parecer de LGPD; a T003 em diante esperam a T001.
+- **Preparação (Fase 1)**: a T001 depende da resposta da DEC-104 q1, e não do parecer de LGPD; a T003 em diante esperam a T001.
 - **Base (Fase 2)**: depende da Preparação; bloqueia todas as histórias.
 - **História 1 (Fase 3)**: depende da Base.
 - **História 2 (Fase 4)**: depende da Base e do gancho da história 1 (T021 a T025) para os testes do formulário; a limpeza da sessão (T030, T031, T034 a T037) depende só da Base.
@@ -231,7 +232,7 @@ Tarefa: "Testar estados (PROP 14.02, 14.09 e 14.10) em apps/mobile/src/features/
 
 ### MVP primeiro (história 1)
 
-1. Fase 1, com o parecer registrado.
+1. Fase 1, com a DEC-104 respondida.
 2. Fase 2 (bloqueia as histórias).
 3. Fase 3: retomar o rascunho.
 4. **Parar e validar** no formulário de teste.

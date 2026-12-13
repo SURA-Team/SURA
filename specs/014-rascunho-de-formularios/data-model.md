@@ -16,7 +16,7 @@ Lista fechada em `features/drafts/draft-form-types.js` (FR-004 e FR-015):
 | `fileUpload` | Envio de arquivo (um ou vários arquivos) | ARQ 14.01, 14.02 e 14.03 |
 | `invitation` | Convite de colaborador | USR 14.01 |
 
-Não há tipo para edições nem para o autocadastro (SPEC-017). O gancho recusa (erro de programação) um tipo fora da lista.
+Não há tipo para edições nem para o autocadastro (SPEC-017). O gancho recusa (erro de programação) um tipo fora da lista. Um tipo da lista que não esteja em `DRAFT_CONFIG.enabledFormTypes` (D12) deixa o gancho inerte: nada é lido nem gravado. A lista de tipos ligados começa vazia e só recebe um tipo depois do parecer do Jurídico (FR-013).
 
 ## Rascunho
 
@@ -41,12 +41,12 @@ Um por usuário e por tipo. JSON gravado em partes (D1).
 | Campo | Tipo | Regra |
 | --- | --- | --- |
 | `field` | texto | Campo do formulário a que pertence (por exemplo, `photo` ou `files`) |
-| `localUri` | texto ou nulo | `Paths.cache/sura-drafts/<userId>/<tipo>/<uuid>.<ext>` (D2). Nulo na web, que não guarda cópia (D3) |
+| `localUri` | texto ou nulo | `Paths.cache/sura-drafts/<userId>/<tipo>/<uuid>.<ext>` (D2). Nulo quando não há cópia (web ou `keepFileCopies` em `false`; D3 e D12) |
 | `fileName` | texto | Nome original, só para mostrar |
 | `contentType` | texto | Tipo informado pelo seletor |
 | `sizeBytes` | número ou nulo | Tamanho informado |
 
-Na web não há cópia (D3): `attachments` guarda só os metadados, com `localUri` nulo. Ao restaurar, o arquivo conta como sumido, e aparece o aviso do FR-018 (DEC-103 q6).
+Na web, e no celular com `DRAFT_CONFIG.keepFileCopies` em `false` (D12), não há cópia (D3): `attachments` guarda só os metadados, com `localUri` nulo. Ao restaurar, o arquivo conta como sumido, e aparece o aviso do FR-018 (DEC-103 q6).
 
 ## Índice
 

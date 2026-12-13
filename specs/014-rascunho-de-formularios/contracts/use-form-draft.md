@@ -7,7 +7,7 @@
 ```js
 const draft = useFormDraft({
   formType,      // um de DRAFT_FORM_TYPES (data-model.md); outro valor lança erro
-  userId,        // session.user.id; sem usuário, o gancho fica inerte (não lê nem grava)
+  userId,        // session.user.id; sem usuário ou com o tipo desligado em DRAFT_CONFIG (D12), o gancho fica inerte (não lê nem grava)
   labelField,    // opcional: campo cujo valor aparece no aviso ("Hotel Joinville")
 });
 ```
@@ -26,7 +26,7 @@ const draft = useFormDraft({
 | `accept()` | função assíncrona → `{ values, files }` | Aceita o aviso; devolve os valores e, por campo, os arquivos que ainda existem (D8). O formulário aplica os valores |
 | `fieldChanged(field, value)` | função | Chamar a cada mudança. Com `status = "offer"` e valor não vazio, descarta o rascunho anterior (FR-007, D7) |
 | `fieldLeft(field, value)` | função | Chamar ao sair do campo. Valor não vazio: grava o campo e liga o selo (FR-002). Se a cópia de um arquivo falhou antes, tenta de novo (D9) |
-| `attachFiles(field, files)` | função assíncrona | Chamar ao escolher foto ou arquivos (`toSelectedFile`). Copia para o cache e grava os metadados; falha na cópia não apaga os campos e liga `fileSaveFailed` (FR-019, D9). Na web, grava só os metadados (D3) |
+| `attachFiles(field, files)` | função assíncrona | Chamar ao escolher foto ou arquivos (`toSelectedFile`). Copia para o cache e grava os metadados; falha na cópia não apaga os campos e liga `fileSaveFailed` (FR-019, D9). Na web, ou com `keepFileCopies` em `false`, grava só os metadados (D3, D12) |
 | `clearAfterSuccess()` | função assíncrona | Chamar **só** depois que o servidor confirmou o cadastro (FR-010). Falha no envio: não chamar |
 | `cancel()` | função | Não apaga nada; existe para o formulário deixar explícito que "Cancelar" mantém o rascunho (FR-008) |
 
@@ -41,7 +41,7 @@ const draft = useFormDraft({
 | `OFFER_BODY.fileUpload` | "Encontramos um envio com {n} arquivos, salvo neste celular em {dd/mm/aaaa}, às {hh:mm}." | ARQ 14.01 |
 | `OFFER_BODY.invitation` | "Há um rascunho do convite para "{e-mail}" salvo neste celular em {dd/mm/aaaa}, {hh:mm}." | USR 14.01 |
 | `OFFER_ACTION` | "Continuar de onde parou" | PROP 14.01, SET 14.01, CARG 14.01, ARQ 14.01, USR 14.01 |
-| `OFFER_FOOTER` | "Se você começar do zero, o rascunho é apagado. Rascunhos ficam guardados por 7 dias." | PROP 14.01, SET 14.01, CARG 14.01, ARQ 14.01, USR 14.01 |
+| `OFFER_FOOTER` | "Se você começar do zero, o rascunho é apagado. Rascunhos ficam guardados por 7 dias." O número vem de `DRAFT_CONFIG.validityDays` (D12) | PROP 14.01, SET 14.01, CARG 14.01, ARQ 14.01, USR 14.01 |
 | `SAVED_BADGE` | "Rascunho salvo" | FR-003; PROP 14.03, 14.06, ARQ 14.03 |
 | `DISCARDED` | "O rascunho anterior foi descartado." | DEC-071 q1, PROP 14.04 |
 | `MISSING_FILE` | "O arquivo escolhido antes não está mais no aparelho. Escolha de novo." (proposta) | DEC-071 q2, PROP 14.11, ARQ 14.02 |
