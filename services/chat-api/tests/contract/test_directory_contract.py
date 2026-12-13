@@ -145,3 +145,24 @@ def test_pessoa_restrita_aparece_com_contact_restricted_para_quem_nao_tem_a_perm
     assert with_contact[0]["contactRestricted"] is False
     [bruno] = _search(chat_app, search="bruno")["items"]
     assert bruno["contactRestricted"] is False
+
+
+def test_exclude_restricted_tira_a_pessoa_restrita_so_sem_a_permissao(
+    chat_app: ChatTestApp,
+) -> None:
+    _seed(chat_app)
+    chat_app.users.put("rh", "active", None, name="Rita RH", chat_permissions=[RESTRICTED])
+
+    without = _search(chat_app, excludeRestricted="true")["items"]
+    with_contact = chat_app.client.get(
+        URL, params={"excludeRestricted": "true"}, headers=token("eu", CONTACT)
+    ).json()["data"]["items"]
+
+    assert "rh" not in [item["id"] for item in without]
+    assert "rh" in [item["id"] for item in with_contact]
+    assert chat_app.users.excluded_seen[-2:] == [RESTRICTED, None]
+
+
+def test_exclude_restricted_invalido_responde_400(chat_app: ChatTestApp) -> None:
+    response = chat_app.client.get(URL, params={"excludeRestricted": "talvez"}, headers=token("eu"))
+    assert response.status_code == 400

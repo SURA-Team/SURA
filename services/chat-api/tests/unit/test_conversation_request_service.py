@@ -13,6 +13,7 @@ from chat_api.application.conversation_request_service import ConversationReques
 from chat_api.application.errors import (
     ConversationActionNotAllowedError,
     ConversationNotFoundError,
+    PermissionDeniedError,
 )
 from chat_api.domain.conversation import (
     Conversation,
@@ -22,7 +23,7 @@ from chat_api.domain.conversation import (
 )
 from chat_api.domain.conversation_request import RequestState, RequestStatus
 from chat_api.domain.participation import Participation
-from chat_api.domain.permissions import Principal
+from chat_api.domain.permissions import GrantedPermission, Principal
 
 AT = datetime(2026, 12, 13, tzinfo=UTC)
 DIRECT = Conversation(
@@ -47,6 +48,17 @@ class FakeConversations:
     participations: dict[tuple[str, str], Participation]
     locked: list[tuple[str, str]] = field(default_factory=list)
     saved: list[tuple[str, str, RequestState]] = field(default_factory=list)
+    authorized: list[tuple[str, str]] = field(default_factory=list)
+
+    def authorize_continuation(self, conversation_id: str, user_id: str, at: datetime) -> bool:
+        current = self.participations[(conversation_id, user_id)]
+        if current.continuation_authorized_at is not None:
+            return False
+        self.authorized.append((conversation_id, user_id))
+        self.participations[(conversation_id, user_id)] = replace(
+            current, continuation_authorized_at=at
+        )
+        return True
 
     def get(self, conversation_id: str) -> Conversation | None:
         return self.conversations.get(conversation_id)
@@ -157,3 +169,55 @@ def test_quem_nao_participa_e_404() -> None:
         service.accept(Principal(user_id="u-9", permissions=()), "c-1", correlation_id=None)
     with pytest.raises(ConversationNotFoundError):
         service.accept(U2, "nao-existe", correlation_id=None)
+
+
+# Autorizacao de continuacao (SPEC-023, T058; pesquisa R8).
+
+RESTRITA = Principal(
+    user_id="u-2", permissions=(GrantedPermission("chat.restrictedProfile.apply"),)
+)
+
+
+def test_autorizar_grava_uma_vez_e_registra_o_log() -> None:
+    service, conversations, log = _service(RequestStatus.ACCEPTED)
+
+    service.authorize_continuation(RESTRITA, "c-1", correlation_id=None)
+    service.authorize_continuation(RESTRITA, "c-1", correlation_id=None)
+
+    assert conversations.authorized == [("c-1", "u-2")]
+    assert log.events == [("chat_continuation_authorized", "c-1", "u-2")]
+
+
+def test_autorizar_sem_perfil_restrito_e_403() -> None:
+    service, conversations, _ = _service(RequestStatus.ACCEPTED)
+
+    with pytest.raises(PermissionDeniedError) as caught:
+        service.authorize_continuation(U2, "c-1", correlation_id=None)
+
+    assert caught.value.required_permission == "chat.restrictedProfile.apply"
+    assert conversations.authorized == []
+
+
+def test_autorizar_em_grupo_e_409_e_fora_dela_404() -> None:
+    service, _, _ = _service(None, GROUP)
+
+    with pytest.raises(ConversationActionNotAllowedError):
+        service.authorize_continuation(RESTRITA, "g-1", correlation_id=None)
+    with pytest.raises(ConversationNotFoundError):
+        service.authorize_continuation(RESTRITA, "nao-existe", correlation_id=None)
+
+
+def test_aceite_da_pessoa_restrita_autoriza_a_continuacao() -> None:
+    service, conversations, _ = _service(RequestStatus.PENDING)
+
+    service.accept(RESTRITA, "c-1", correlation_id=None)
+
+    assert conversations.authorized == [("c-1", "u-2")]
+
+
+def test_aceite_de_quem_nao_e_restrito_nao_autoriza() -> None:
+    service, conversations, _ = _service(RequestStatus.PENDING)
+
+    service.accept(U2, "c-1", correlation_id=None)
+
+    assert conversations.authorized == []

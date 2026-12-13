@@ -8,6 +8,10 @@ Cada item traz `contactRestricted` (SPEC-023, R9): verdadeiro quando o colega te
 restrito e quem busca nao tem `chat.restrictedProfiles.contact`, pelo `chatPermissions`
 da propria resposta de `listUserDirectory`.
 
+Com `excludeRestricted` e sem a permissao, quem tem perfil restrito sai da busca antes da
+paginacao, pelo `excludeChatPermission` de `listUserDirectory` (SPEC-023, R9); com a
+permissao, o parametro nao muda nada.
+
 A paginacao e a do Servico de Usuarios. Quando o proprio colaborador estaria na pagina
 pedida, ele sai dela e do total; numa pagina em que ele nao aparece, o total ainda o conta
 (diferenca de no maximo um item, sem segunda consulta a Usuarios).
@@ -19,7 +23,7 @@ from dataclasses import dataclass, replace
 
 from chat_api.application.ports.directory import UserDirectory
 from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
-from chat_api.domain.permissions import Principal
+from chat_api.domain.permissions import RESTRICTED_PROFILE_APPLY, Principal
 from chat_api.domain.restricted_profile import (
     ChatPermissionFlags,
     blocks_new_contact,
@@ -50,9 +54,20 @@ class DirectoryQueries:
         page_size: int,
         access_token: str | None,
         correlation_id: str | None,
+        exclude_restricted: bool = False,
     ) -> DirectoryPageView:
+        viewer = flags_of(principal)
+        exclude = (
+            RESTRICTED_PROFILE_APPLY
+            if exclude_restricted and not viewer.can_contact_restricted
+            else None
+        )
         result = self._users.list_active(
-            search=search, page=page, page_size=page_size, correlation_id=correlation_id
+            search=search,
+            page=page,
+            page_size=page_size,
+            correlation_id=correlation_id,
+            exclude_chat_permission=exclude,
         )
         self._profiles.remember(result.items)
         entries = [entry for entry in result.items if entry.id != principal.user_id]
@@ -62,7 +77,6 @@ class DirectoryQueries:
         )
         total_items = result.total_items - 1 if removed_self else result.total_items
         total_pages = -(-total_items // result.page_size) if total_items > 0 else 0
-        viewer = flags_of(principal)
         return DirectoryPageView(
             items=tuple(
                 replace(

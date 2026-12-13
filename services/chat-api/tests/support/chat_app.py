@@ -110,6 +110,7 @@ class FakeUsers:
     down: bool = False
     lookups: list[list[str]] = field(default_factory=list)
     page_size_seen: list[int] = field(default_factory=list)
+    excluded_seen: list[str | None] = field(default_factory=list)
 
     def put(
         self,
@@ -133,16 +134,26 @@ class FakeUsers:
         )
 
     def list_active(
-        self, *, search: str | None, page: int, page_size: int, correlation_id: str | None
+        self,
+        *,
+        search: str | None,
+        page: int,
+        page_size: int,
+        correlation_id: str | None,
+        exclude_chat_permission: str | None = None,
     ) -> DirectoryPage:
         if self.down:
             raise DependencyUnavailableError("users-api")
         self.page_size_seen.append(page_size)
+        self.excluded_seen.append(exclude_chat_permission)
         active = sorted(
             (
                 e
                 for e in self.entries.values()
-                if e.status == "active" and (search is None or _fold(search) in _fold(e.name))
+                if e.status == "active"
+                and (search is None or _fold(search) in _fold(e.name))
+                # `excludeChatPermission` antes da paginacao (SPEC-023).
+                and (exclude_chat_permission not in e.chat_permissions)
             ),
             key=lambda e: (_fold(e.name), e.id),
         )

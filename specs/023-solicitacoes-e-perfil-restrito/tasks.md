@@ -201,13 +201,13 @@ description: "Lista de tarefas da SPEC-023 — Solicitações de conversa e perf
 
 ### Testes da história de usuário 4 (ao menos um por cenário de aceite) ⚠️
 
-- [ ] T053 [P] [US4] Teste de contrato do 403 em `createGroup` e `addConversationParticipants`, de `excludeRestricted` em `searchChatDirectory` e de `authorizeConversationContinuation` (204, 403, 404 e 409), em services/chat-api/tests/contract/test_group_contract.py, services/chat-api/tests/contract/test_participants_contract.py, services/chat-api/tests/contract/test_directory_contract.py e services/chat-api/tests/contract/test_continuation_contract.py
-- [ ] T054 [P] [US4] Teste de integração de grupos em services/chat-api/tests/integration/test_restricted_groups.py:
+- [X] T053 [P] [US4] Teste de contrato do 403 em `createGroup` e `addConversationParticipants`, de `excludeRestricted` em `searchChatDirectory` e de `authorizeConversationContinuation` (204, 403, 404 e 409), em services/chat-api/tests/contract/test_group_contract.py, services/chat-api/tests/contract/test_participants_contract.py, services/chat-api/tests/contract/test_directory_contract.py e services/chat-api/tests/contract/test_continuation_contract.py
+- [X] T054 [P] [US4] Teste de integração de grupos em services/chat-api/tests/integration/test_restricted_groups.py:
   - dono sem a permissão: a pessoa restrita não aparece com `excludeRestricted`, com as páginas cheias, e a adição pela API recebe 403, sem adicionar ninguém (cenário 4.1);
   - dono com a permissão adiciona a pessoa restrita (cenário 4.2);
   - criação de grupo com pessoa restrita sem a permissão recebe 403, sem criar nada;
   - canal manual sem mudança ([pesquisa, R9](research.md#r9-diretório-aviso-e-busca-para-grupos))
-- [ ] T055 [P] [US4] Teste de integração das conversas que já existiam em services/chat-api/tests/integration/test_continuation.py:
+- [X] T055 [P] [US4] Teste de integração das conversas que já existiam em services/chat-api/tests/integration/test_continuation.py:
   - B passa a ser restrita, e A sem a permissão vê o histórico, mas recebe 403 ao enviar, com `publishRestriction` (cenário 4.3);
   - B autoriza, e A volta a enviar (cenário 4.4);
   - B escreve, e A volta a enviar (cenário 4.5);
@@ -217,11 +217,11 @@ description: "Lista de tarefas da SPEC-023 — Solicitações de conversa e perf
 
 ### Implementação da história de usuário 4
 
-- [ ] T056 [US4] Recusar com 403 a criação de grupo e a adição a grupo de pessoa restrita por quem não tem a permissão, com a consulta sem cache que já confere a situação dos colaboradores, sem mudar o canal manual, em services/chat-api/src/chat_api/application/group_and_channel_service.py
-- [ ] T057 [US4] Aplicar `excludeRestricted` em `searchChatDirectory`, pedindo `excludeChatPermission=chat.restrictedProfile.apply` a `listUserDirectory` só quando quem busca não tem a permissão, em services/chat-api/src/chat_api/application/directory_queries.py e services/chat-api/src/chat_api/api/routes/directory.py
-- [ ] T058 [US4] Criar a autorização de continuação (403 sem `chat.restrictedProfile.apply`, 409 em grupo e canal, idempotente, log `chat_continuation_authorized`) e registrar a autorização também no aceite feito por quem tem perfil restrito (cenário 4.6), conforme data-model.md (`conversation_participants.continuation_authorized_at`), em services/chat-api/src/chat_api/application/conversation_request_service.py
-- [ ] T059 [US4] Criar a rota `POST /chat/conversations/{conversationId}/continuation`, em services/chat-api/src/chat_api/api/routes/conversations.py
-- [ ] T060 [US4] Preencher `canAuthorizeContinuation` na lista e no detalhe, em services/chat-api/src/chat_api/application/conversation_queries.py
+- [X] T056 [US4] Recusar com 403 a criação de grupo e a adição a grupo de pessoa restrita por quem não tem a permissão, com a consulta sem cache que já confere a situação dos colaboradores, sem mudar o canal manual, em services/chat-api/src/chat_api/application/group_and_channel_service.py
+- [X] T057 [US4] Aplicar `excludeRestricted` em `searchChatDirectory`, pedindo `excludeChatPermission=chat.restrictedProfile.apply` a `listUserDirectory` só quando quem busca não tem a permissão, em services/chat-api/src/chat_api/application/directory_queries.py e services/chat-api/src/chat_api/api/routes/directory.py
+- [X] T058 [US4] Criar a autorização de continuação (403 sem `chat.restrictedProfile.apply`, 409 em grupo e canal, idempotente, log `chat_continuation_authorized`) e registrar a autorização também no aceite feito por quem tem perfil restrito (cenário 4.6), conforme data-model.md (`conversation_participants.continuation_authorized_at`), em services/chat-api/src/chat_api/application/conversation_request_service.py
+- [X] T059 [US4] Criar a rota `POST /chat/conversations/{conversationId}/continuation`, em services/chat-api/src/chat_api/api/routes/conversations.py
+- [X] T060 [US4] Preencher `canAuthorizeContinuation` na lista e no detalhe, em services/chat-api/src/chat_api/application/conversation_queries.py
 - [ ] T061 [US4] Tela: conversa só leitura com o histórico visível e, para a pessoa restrita, a ação de autorizar a continuação com o sucesso (frames 23.16 a 23.18), em apps/mobile/src/app/chat/[id]/index.jsx e apps/mobile/src/features/chat/components/RestrictedNotice/
 - [ ] T062 [US4] Tela: a pessoa restrita fora das opções na escolha de participantes do grupo, por `excludeRestricted` (frame 23.19), em apps/mobile/src/features/chat/useColleaguePicker.js e apps/mobile/src/app/chat/[id]/add-participants.jsx
 - [ ] T063 [P] [US4] Testes de tela da conversa só leitura, da autorização e da escolha de participantes, em apps/mobile/src/features/chat/__tests__/restricted-profile.test.js e apps/mobile/src/features/chat/__tests__/group.test.js
@@ -261,7 +261,7 @@ description: "Lista de tarefas da SPEC-023 — Solicitações de conversa e perf
 **Objetivo**: estados transversais das telas, cobertura de contrato, desempenho, validação de ponta a ponta e registro no PR.
 
 - [ ] T068 [P] Telas: sem conexão e erro com "tentar de novo" em Solicitações, Arquivadas, solicitação aberta e autorização, com as ações bloqueadas até reconectar (frames 23.20 e 23.21), em apps/mobile/src/app/chat/requests/ e apps/mobile/src/features/chat/components/ChatLoadStates/
-- [ ] T069 [P] Acrescentar as seis operações novas à conferência de cobertura do contrato, em services/chat-api/tests/contract/test_contract_coverage.py
+- [X] T069 [P] Acrescentar as seis operações novas à conferência de cobertura do contrato, em services/chat-api/tests/contract/test_contract_coverage.py
 - [ ] T070 Passar as operações novas de `APROVADO_NAO_IMPLEMENTADO` a `IMPLEMENTADO` e as alteradas (inclusive `sendMessage`) de `AJUSTE_APROVADO` a `IMPLEMENTADO` em docs/04-contratos/openapi/chat.openapi.yaml, conferidas contra o código; rodar `npx @redocly/cli lint chat usuarios`
 - [ ] T071 Medir no ambiente local `listConversationRequests` com 500 solicitações, com e sem busca, e `listUserDirectory` com `chatPermissions` contra a medida anterior, conforme as metas de specs/023-solicitacoes-e-perfil-restrito/plan.md; o resultado vai na descrição do PR
 - [ ] T072 Rodar o [guia de validação](quickstart.md) de ponta a ponta e as verificações da raiz (`python -m ruff check` e `python -m pytest` em `services/chat-api` e `services/users-api`; `npm test`, `npm run lint` e `npx tsc --noEmit` em `apps/mobile`), com a verificação manual do SC-002: no aplicativo, com 50 solicitações de remetentes da Sede e de hotéis, cronometrar quanto se leva para achar uma solicitação pela busca e pelo filtro, com meta de menos de 15 segundos; o resultado de cada passo manual vai na descrição do PR
