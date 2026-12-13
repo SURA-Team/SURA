@@ -25,6 +25,7 @@ Não havia `NEEDS CLARIFICATION` no contexto técnico. As perguntas abaixo saír
 - **Decisão**: valores no `sessionStorage`, sem cópia de arquivo.
 - **Motivo**: é o mesmo tratamento da sessão na web; o `sessionStorage` some ao fechar a aba. Guardar arquivo na web exigiria IndexedDB, sem cifra.
 - **Alternativa descartada**: nenhum rascunho na web (o formulário da web se comportaria diferente sem motivo de segurança forte).
+- **Aviso na web** (DEC-103 q6): ao restaurar na web um rascunho que tinha foto ou arquivo, aparece a mesma mensagem do celular, "O arquivo escolhido antes não está mais no aparelho. Escolha de novo." (FR-018), embora na web o arquivo nunca tenha sido guardado. Para o aviso aparecer, o rascunho da web guarda os metadados do arquivo, sem cópia (D3). Alternativa descartada por ora: texto próprio da web, definido pela UX/UI.
 
 ## R4 — Quando apagar por validade (D4 e D10)
 
@@ -53,4 +54,45 @@ Não havia `NEEDS CLARIFICATION` no contexto técnico. As perguntas abaixo saír
 
 ## R7 — Frames do Figma conferidos no planejamento
 
-Conferidos pelo MCP do Figma em 2026-12-10, na página SPEC 014 do arquivo WIREFRAME: PROP 14.01 a 14.10, SET 14.01, CARG 14.01, ARQ 14.01, USR 14.01 e a nota da página. Depois, a spec passou a citar o ARQ 14.03 (selo no envio de arquivo, `c35faee5`, DEC-079 q2), conferido na T026. A página já tem dois frames que a spec ainda não cita: **PROP 14.11 · Rascunho restaurado, foto não está mais no aparelho** (node `3342:9047`) e **ARQ 14.02 · Envio de arquivo — Rascunho restaurado, arquivo não está mais no aparelho** (node `3342:9143`), com o texto da DEC-071 q2. No PROP 14.11, o selo "Rascunho salvo" aparece com os campos restaurados, o que confirma a D11. A nota da página marca como proposta os textos do aviso, do carregamento e da falha ao guardar.
+Conferidos pelo MCP do Figma em 2026-12-10, na página SPEC 014 do arquivo WIREFRAME: PROP 14.01 a 14.10, SET 14.01, CARG 14.01, ARQ 14.01, USR 14.01 e a nota da página. Depois, a spec passou a citar o ARQ 14.03 (selo no envio de arquivo, `c35faee5`, DEC-079 q2), conferido na T026. A página tem também dois frames que a spec passou a citar em 2026-12-10 (FR-018): **PROP 14.11 · Rascunho restaurado, foto não está mais no aparelho** (node `3342:9047`) e **ARQ 14.02 · Envio de arquivo — Rascunho restaurado, arquivo não está mais no aparelho** (node `3342:9143`), com o texto da DEC-071 q2. No PROP 14.11, o selo "Rascunho salvo" aparece com os campos restaurados, o que confirma a D11. A nota da página marca como proposta os textos do aviso, do carregamento e da falha ao guardar.
+
+## R8 — Arquivos que sumiram em parte (D8, FR-018)
+
+Decidido na DEC-103 q1 e q2 em 2026-12-11, a partir da revisão do PR SURA#194.
+
+- **Situação**: no envio de arquivo, ao aceitar o aviso "Continuar de onde parou?", um ou mais arquivos voltam e um ou mais não estão mais no aparelho. O ARQ 14.02 desenhava só o caso em que nenhum arquivo volta, e a DEC-071 q2 tratava de um arquivo só.
+- **Decisão**: vale a tela do ARQ 14.02, com os arquivos que voltaram na lista. A faixa amarela mostra o número de arquivos que sumiram: "1 arquivo escolhido antes não está mais no aparelho. Escolha de novo." ou "{n} arquivos escolhidos antes não estão mais no aparelho. Escolha de novo.". Não há frame novo.
+- **Motivo**: as leis de UX pedem que o aviso mostre a quantidade, e não um texto genérico como "alguns arquivos". A tela do ARQ 14.02 já existe e cobre o caso sem frame novo.
+- **Alternativas descartadas**:
+  - frame novo da UX/UI juntando a lista do ARQ 14.03 e a faixa do ARQ 14.02 (mesmo resultado, com mais trabalho de desenho);
+  - mostrar só a lista do ARQ 14.03, sem aviso (a pessoa não percebe que um arquivo sumiu e envia sem ele; contraria o aviso pedido pela DEC-071 q2);
+  - aviso com o nome de cada arquivo que sumiu (descartado em favor do número);
+  - aviso genérico, sem número ("alguns arquivos não estão mais no aparelho");
+  - limitar o FR-018 ao caso do ARQ 14.02 e tratar a falta de um arquivo como falta de todos (a pessoa perderia os arquivos que ainda existem).
+- **Final das mensagens**: as duas terminam com "Escolha de novo.", no mesmo padrão do texto desenhado no ARQ 14.02 e no PROP 14.11 (DEC-103 q1). Alternativa descartada: terminar sem "Escolha de novo." (a mensagem só informaria o que aconteceu, sem dizer o que fazer, e sairia do padrão do Figma).
+- **Selo nesse caso**: a tela segue o ARQ 14.02 e abre sem o selo "Rascunho salvo", que aparece na próxima alteração (FR-003). O mesmo vale quando nenhum arquivo volta, que é o caso desenhado no ARQ 14.02 (conferido no Figma em 2026-12-13). Motivo: na maior parte dos casos, a pessoa altera algo logo em seguida (escolhe de novo o arquivo que sumiu), e o selo volta a aparecer normalmente. Alternativa descartada: mostrar o selo ao restaurar, como no PROP 14.11 e na D11 (mantém os cinco cadastros iguais, SC-005, mas foge do frame do ARQ 14.02). Consequência aceita: o envio de arquivo e o cadastro de propriedade se comportam diferente nesse ponto, e, se a pessoa seguir sem alterar nada, a tela não mostra o selo.
+
+## R9 — Falha só na cópia da foto ou dos arquivos (D9, FR-019)
+
+Decidido na DEC-103 q3 em 2026-12-11, a partir da revisão do PR SURA#194. Os textos são proposta da UX/UI.
+
+- **Situação**: os campos são guardados, mas a cópia da foto ou dos arquivos falha (por exemplo, sem espaço no aparelho). A versão anterior da D9 usava o aviso do PROP 14.09, "Não foi possível guardar o rascunho neste celular. Você pode continuar o cadastro normalmente.", que foi desenhado para quando nada é guardado.
+- **Decisão**: a mesma faixa amarela do PROP 14.09, com texto próprio: "Não foi possível guardar a foto neste celular. Os outros dados do rascunho foram salvos." (cadastro de propriedade) ou "Não foi possível guardar os arquivos neste celular. Os outros dados do rascunho foram salvos." (envio de arquivo). O selo "Rascunho salvo" continua, porque os campos foram salvos. Não há frame novo.
+- **Motivo**: o texto diz o que de fato aconteceu, e a pessoa não acha que perdeu tudo. A faixa já existe no PROP 14.09.
+- **Alternativas descartadas**:
+  - manter a D9 anterior, com o mesmo aviso do PROP 14.09 (o texto diz que nada foi guardado, mas os campos foram);
+  - não avisar nada (a pessoa só descobre ao voltar ao cadastro, pelo aviso do arquivo que sumiu, PROP 14.11 ou ARQ 14.02);
+  - tratar como falha total e não guardar nada (a pessoa perde o que digitou; contraria o caso de borda da spec e a T13);
+  - frame novo da UX/UI (mesmo resultado da decisão, com mais trabalho de desenho).
+
+## R10 — Como os avisos do rascunho somem (FR-020)
+
+Decidido na DEC-103 q4 em 2026-12-11, a partir da revisão do PR SURA#194.
+
+- **Situação**: o contrato tinha `dismissNotice()` ("Fecha o aviso"), mas nenhum aviso desenhado (PROP 14.04, 14.08, 14.09, 14.10, 14.11 e ARQ 14.02) tem botão de fechar, e a spec não dizia quando cada um some. O app ainda não tem componente de aviso flutuante.
+- **Decisão**: nenhum aviso tem botão de fechar; cada um some sozinho. O aviso flutuante "O rascunho anterior foi descartado." some em 5 segundos. O do arquivo que sumiu some quando a pessoa escolhe a foto ou os arquivos de novo ou sai da tela. O de falha ao guardar (PROP 14.09) some na próxima gravação bem-sucedida; o de falha só na cópia (FR-019), quando a cópia dá certo ou o arquivo sai do campo, porque gravar outro campo não resolve o problema (D9). O de envio que falhou (PROP 14.08) some ao tocar em "Tentar novamente" ou ao sair da tela. O de sem internet (PROP 14.10) some quando a conexão volta. Não há frame novo.
+- **Motivo**: segue o que os frames desenham (sem "X"), e cada faixa some quando o problema dela deixa de existir.
+- **Alternativas descartadas**:
+  - botão "X" em todas as faixas (exige frame novo e deixa a pessoa esconder um aviso sem resolver o problema, como o do arquivo que sumiu);
+  - nenhum aviso some, todos ficam até sair da tela (o aviso flutuante ficaria por cima do formulário, e o "Sem internet" continuaria depois de a conexão voltar);
+  - mista: o aviso flutuante some sozinho e as faixas ficam até sair da tela (mesmo problema com o "Sem internet" e com a falha ao guardar já resolvida).

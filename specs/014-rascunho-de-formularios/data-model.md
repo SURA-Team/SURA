@@ -28,7 +28,7 @@ Um por usuário e por tipo. JSON gravado em partes (D1).
 | `formType` | texto | Um dos tipos acima |
 | `userId` | texto | Id do usuário da sessão (`session.user.id`) |
 | `updatedAt` | número | Milissegundos do relógio do aparelho na última gravação; base da validade (FR-009, D10) |
-| `label` | texto ou nulo | Nome mostrado no aviso ("Há um rascunho da propriedade "Hotel Joinville""), tirado do campo que o formulário indica |
+| `label` | texto ou nulo | Nome mostrado no aviso, tirado do campo que o formulário indica (por exemplo, "Hotel Joinville" no PROP 14.01 e "ana.souza@email.com" no USR 14.01). No envio de arquivo, o aviso mostra a quantidade de arquivos, e não um nome (ARQ 14.01). O texto completo de cada aviso está em [contracts/use-form-draft.md](contracts/use-form-draft.md) |
 | `values` | objeto | Só os campos preenchidos, como o formulário os tem (sem validação, FR-014). Campo vazio não entra |
 | `attachments` | lista | Cópias guardadas (abaixo). Vazia quando não há arquivo |
 
@@ -41,12 +41,12 @@ Um por usuário e por tipo. JSON gravado em partes (D1).
 | Campo | Tipo | Regra |
 | --- | --- | --- |
 | `field` | texto | Campo do formulário a que pertence (por exemplo, `photo` ou `files`) |
-| `localUri` | texto | `Paths.cache/sura-drafts/<userId>/<tipo>/<uuid>.<ext>` (D2) |
+| `localUri` | texto ou nulo | `Paths.cache/sura-drafts/<userId>/<tipo>/<uuid>.<ext>` (D2). Nulo na web, que não guarda cópia (D3) |
 | `fileName` | texto | Nome original, só para mostrar |
 | `contentType` | texto | Tipo informado pelo seletor |
 | `sizeBytes` | número ou nulo | Tamanho informado |
 
-Na web não há cópia (D3): `attachments` fica sempre vazia.
+Na web não há cópia (D3): `attachments` guarda só os metadados, com `localUri` nulo. Ao restaurar, o arquivo conta como sumido, e aparece o aviso do FR-018 (DEC-103 q6).
 
 ## Índice
 
@@ -70,13 +70,14 @@ As chaves do SecureStore só aceitam letras, números, `.`, `-` e `_`; o `userId
                   │
             rascunho válido
                   │
-               [aviso] ── aceitar ──► [ativo, restaurado] (selo ligado; aviso de arquivo que sumiu, se faltar cópia)
+               [aviso] ── aceitar ──► [ativo, restaurado] (selo ligado; aviso de arquivo que sumiu, se faltar cópia; no envio de arquivo, se faltar cópia, selo desligado)
                   │
      primeira mudança com valor
                   │
    descarta o anterior e as cópias ──► [ativo] (aviso flutuante "O rascunho anterior foi descartado.")
 
 [ativo] ── sair de campo preenchido ──► grava (selo ligado) │ falha ──► saveFailed (PROP 14.09)
+[ativo] ── falha só na cópia do arquivo ──► campos guardados, selo ligado, fileSaveFailed (FR-019)
 [ativo] ── servidor confirma o cadastro ──► apaga o rascunho e as cópias (FR-010)
 [ativo] ── envio falha ──► nada muda (PROP 14.08)
 [ativo] ── Cancelar ──► sai, rascunho mantido (FR-008)

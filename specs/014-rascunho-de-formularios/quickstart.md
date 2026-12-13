@@ -14,7 +14,7 @@
 Rode em `apps/mobile/`:
 
 ```bash
-npm test -- drafts
+npm test -- draft
 npm test
 npm run lint
 npx tsc --noEmit
@@ -22,16 +22,19 @@ npx tsc --noEmit
 
 Esperado:
 
-- `services/__tests__/draft-*.test.js`: regras de validade (D10), valor vazio, divisão em partes, índice, cópia e remoção de arquivos, varredura dos vencidos e limpeza por usuário;
-- `services/__tests__/auth-draft-cleanup.test.js`: logout, 401 depois da renovação, renovação recusada, troca de usuário e reinstalação apagam; desbloqueio cancelado e falta de conexão não apagam;
-- `features/drafts/__tests__/use-form-draft.test.js` e `draft-acceptance.test.js`: um teste por cenário de aceite da spec, sobre o formulário de teste, com o nome do cenário no título (por exemplo, "cenário 1.3").
+- `services/__tests__/draft-*.test.js`: regras de validade (D10), valor vazio, divisão em partes, índice, cópia e remoção de arquivos, e varredura dos vencidos;
+- `services/__tests__/auth-draft-cleanup.test.js`: logout, 401 depois da renovação, renovação recusada e troca de usuário apagam; desbloqueio cancelado e falta de conexão não apagam;
+- `services/__tests__/fresh-install-drafts.test.js`: a reinstalação apaga;
+- `features/drafts/__tests__/`: `draft-save`, `draft-resume`, `draft-missing-file`, `draft-cancel`, `draft-states`, `draft-discard`, `draft-submit`, `draft-expiry`, `draft-form-types` e `no-draft-screens`, com ao menos um teste por cenário de aceite da spec, sobre o formulário de teste, com o nome do cenário no título (por exemplo, "cenário 1.3").
 
 ## Verificação manual no aparelho (Android e iOS)
 
-Feita por quem liga o mecanismo num cadastro real (specs de cada módulo); aqui, com o formulário de teste num build de desenvolvimento, só se houver dúvida sobre o SecureStore ou o cache:
+Feita por quem ligar o mecanismo num cadastro real (DEC-095 e DEC-099); aqui, com o formulário de teste num build de desenvolvimento, só se houver dúvida sobre o SecureStore ou o cache:
 
 1. Preencher dois campos, sair do cadastro e voltar: aparece o aviso, sem selo; aceitar devolve os campos e a foto.
 2. Com o rascunho guardado, apagar o cache do app nas configurações do Android e voltar: os campos voltam, a foto não, com o aviso do arquivo que sumiu.
 3. Sair da conta e entrar de novo: nenhum aviso.
-4. Adiantar o relógio do aparelho em 8 dias e abrir o app: nenhum aviso, e o diretório `sura-drafts` do cache fica vazio.
+4. Com um rascunho com foto guardado, fechar o app, ligar o modo avião, adiantar o relógio do aparelho em 8 dias e abrir o app: o diretório `sura-drafts` do cache fica vazio (ver o passo 6 para listar). O modo avião é necessário: com rede, a renovação da sessão pode ser recusada e apagar todos os rascunhos (D5), e o passo passaria mesmo com a varredura (D4) quebrada.
 5. Modo avião: o rascunho é salvo e restaurado igual.
+6. Parte dos arquivos sumiu, 1 arquivo (FR-018): escolher 3 arquivos no campo de arquivos do formulário de teste e sair. Num build de desenvolvimento do Android, apagar só uma das cópias com `adb shell run-as com.anonymous.suraapp ls cache/sura-drafts/<userId>/fileUpload/` e `adb shell run-as com.anonymous.suraapp rm cache/sura-drafts/<userId>/fileUpload/<arquivo>`. Voltar e aceitar o aviso: os 2 arquivos que ficaram voltam na lista, e a faixa amarela diz "1 arquivo escolhido antes não está mais no aparelho. Escolha de novo." (tela do ARQ 14.02).
+7. Parte dos arquivos sumiu, 2 ou mais (FR-018): repetir o passo 6 com 4 arquivos, apagando 2 cópias. Os 2 que ficaram voltam na lista, e a faixa amarela diz "2 arquivos escolhidos antes não estão mais no aparelho. Escolha de novo.".

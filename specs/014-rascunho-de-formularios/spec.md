@@ -19,9 +19,9 @@ O comportamento do rascunho já está decidido e registrado no acervo. Esta spec
 - [Especificação de UX/UI — Estrutura Organizacional](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seção 4.5 (regras do rascunho), seção 4.2 ("Cancelar" no cadastro e na edição) e seção 11 (selo "Rascunho salvo" ainda sem componente do Design System).
 - [Especificação de UX/UI — Usuários](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), rascunho do convite (seção 4.3) e "Cancelar" no convite.
 - [Especificação de UX/UI — Arquivos](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-arquivos.md), rascunho do envio (seção 4.4) e "Cancelar" no envio.
-- Tasks visuais que dependem do mecanismo e ligam o rascunho a cada formulário, fora desta spec: [TASK-ORG-030](../../docs/09-tasks/frontend/task-org-030-atualizar-o-cadastro-de-propriedade.md), [TASK-ORG-037](../../docs/09-tasks/frontend/task-org-037-atualizar-o-cadastro-de-setor.md), [TASK-ORG-042](../../docs/09-tasks/frontend/task-org-042-atualizar-o-cadastro-de-cargo.md), [TASK-ORG-049](../../docs/09-tasks/frontend/task-org-049-ajustar-os-cadastros-de-setor-e-de-cargo-sem-vinculos.md), [TASK-ARQ-009](../../docs/09-tasks/frontend/task-arq-009-atualizar-o-envio-de-arquivo.md) e [TASK-USER-024](../../docs/09-tasks/frontend/task-user-024-atualizar-o-convite-de-colaborador.md). Os módulos (propriedades, setores, cargos, arquivos e usuários) ligam o rascunho aos seus formulários depois do merge desta spec, nas specs que substituem essas Tasks.
+- Tasks visuais que dependem do mecanismo e ligam o rascunho a cada formulário, fora desta spec: [TASK-ORG-030](../../docs/09-tasks/frontend/task-org-030-atualizar-o-cadastro-de-propriedade.md), [TASK-ORG-037](../../docs/09-tasks/frontend/task-org-037-atualizar-o-cadastro-de-setor.md), [TASK-ORG-042](../../docs/09-tasks/frontend/task-org-042-atualizar-o-cadastro-de-cargo.md), [TASK-ORG-049](../../docs/09-tasks/frontend/task-org-049-ajustar-os-cadastros-de-setor-e-de-cargo-sem-vinculos.md), [TASK-ARQ-009](../../docs/09-tasks/frontend/task-arq-009-atualizar-o-envio-de-arquivo.md) e [TASK-USER-024](../../docs/09-tasks/frontend/task-user-024-atualizar-o-convite-de-colaborador.md). As specs que substituem essas Tasks saem sem rascunho (DEC-079 q2 e DEC-099); ele é ligado a cada formulário só depois do merge desta spec e do parecer do Jurídico (ver "Fora do escopo").
 - [Constituição do SURA](../../.specify/memory/constitution.md), princípios IV (LGPD), VII (telas e estados) e VIII (cliente sem regra de negócio no servidor).
-- Decisões da [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes): DEC-071 q1 (aviso "O rascunho anterior foi descartado.") e q2 (arquivo que sumiu do aparelho); DEC-074 q4 (o autocadastro não tem rascunho).
+- Decisões da [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes): DEC-071 q1 (aviso "O rascunho anterior foi descartado.") e q2 (arquivo que sumiu do aparelho); DEC-074 q4 (o autocadastro não tem rascunho); DEC-103 q1 a q6 (caso parcial de arquivos, selo nesse caso, falha só na cópia, fechamento dos avisos, selo no PROP 14.04 e aviso na web; decidida em 2026-12-11); DEC-095 q1 e DEC-099 q1 e q2 (quando e onde o rascunho é ligado a cada cadastro).
 - Não há ADR nem mudança de contrato: o rascunho fica no aparelho (decisão de 2026-10-29 na seção 4.5 da especificação de Estrutura Organizacional).
 
 ## Esclarecimentos
@@ -34,7 +34,7 @@ O comportamento do rascunho já está decidido e registrado no acervo. Esta spec
 
 ### Sessão 2026-12-09
 
-- Q: O ARQ 14.01 mostra o selo "Rascunho salvo" junto do aviso "Continuar de onde parou?", com o formulário vazio; o selo aparece no aviso? → A: Não. Vale o que a página desenha na nota e nos avisos PROP 14.01, SET 14.01, CARG 14.01 e USR 14.01: o selo só aparece depois de sair de um campo preenchido, nunca no aviso com o formulário vazio, também no envio de arquivo; o selo do ARQ 14.01 é exceção da página e não vale (revisão dos frames do Figma, 2026-12-09).
+- Q: O ARQ 14.01 mostra o selo "Rascunho salvo" junto do aviso "Continuar de onde parou?", com o formulário vazio; o selo aparece no aviso? → A: Não. Vale o que a página desenha na nota e nos avisos PROP 14.01, SET 14.01, CARG 14.01 e USR 14.01: o selo só aparece depois de sair de um campo preenchido, nunca no aviso com o formulário vazio, também no envio de arquivo; o selo do ARQ 14.01 é exceção da página e não vale (revisão dos frames do Figma, 2026-12-09). Depois, o ARQ 14.01 foi corrigido e abre sem o selo (ver "Divergência resolvida" em "Telas e frames do Figma").
 
 ### Sessão 2026-12-10
 
@@ -43,6 +43,14 @@ O comportamento do rascunho já está decidido e registrado no acervo. Esta spec
 - Q: O rascunho também é apagado quando a sessão expira e quando outra pessoa entra no mesmo aparelho? → A: Sim; cada pessoa tem os seus rascunhos (FR-016).
 - Q: Quando o rascunho vencido sai do aparelho? → A: Na próxima vez que o aplicativo abre, mesmo que o colaborador não volte ao cadastro (FR-011).
 - Q: O selo "Rascunho salvo" aparece no rascunho restaurado? → A: Sim, como no PROP 14.03 e no PROP 14.11 (FR-003).
+
+### Sessão 2026-12-11
+
+- Q: Quem liga o mecanismo a cada cadastro? → A: No envio de arquivo, uma spec de continuação da SPEC-001, aberta depois do merge desta spec e do parecer do Jurídico (DEC-095 q1). Nos cadastros de propriedade, setor e cargo e no convite, o rascunho saiu das specs atuais e só volta depois do merge desta, com o parecer (DEC-099 q1).
+- Q: No envio de arquivo, quando um ou mais arquivos voltam e um ou mais somem do aparelho, qual é a tela? → A: Vale a tela do ARQ 14.02, com os arquivos que voltaram na lista. O aviso amarelo mostra o número de arquivos que sumiram: "1 arquivo escolhido antes não está mais no aparelho. Escolha de novo." ou "{n} arquivos escolhidos antes não estão mais no aparelho. Escolha de novo." (DEC-103 q1; FR-018). Não há frame novo.
+- Q: Nesse caso (parte dos arquivos voltou), a tela mostra o selo "Rascunho salvo", como o PROP 14.11? → A: Não: segue o ARQ 14.02, sem o selo. O ARQ 14.02 também não mostra o selo quando nenhum arquivo volta, e vale o mesmo. Na maior parte dos casos, a pessoa faz uma alteração logo em seguida (escolhe de novo o arquivo que sumiu), e o selo volta a aparecer pela regra do FR-003. O PROP 14.11 continua com o selo (DEC-103 q2; FR-018).
+- Q: Quando os campos são guardados, mas a cópia da foto ou do arquivo falha (por exemplo, sem espaço), qual aviso aparece? → A: A mesma faixa amarela do PROP 14.09, com texto próprio, e o selo "Rascunho salvo" continua, porque os campos foram salvos (DEC-103 q3; FR-019). Não há frame novo.
+- Q: Como os avisos do rascunho são fechados, se nenhum frame tem botão de fechar? → A: Nenhum tem botão; cada um some sozinho: o aviso flutuante em 5 segundos, e cada faixa quando o problema dela deixa de existir (DEC-103 q4; FR-020). Não há frame novo.
 
 ## Dependências entre specs
 
@@ -63,6 +71,8 @@ Frames da página SPEC 014 — RASCUNHO DOS FORMULÁRIOS, seção Mobile, do arq
 O selo "Rascunho salvo" é o componente **Selo / Rascunho salvo** da página da spec no WIREFRAME, usado em todos os frames que mostram o selo. Ele ainda não está no Design System publicado (seção 11 da Especificação de UX/UI — Estrutura Organizacional).
 
 > **Divergência resolvida:** vale o que a própria página desenha: a nota da página e os avisos PROP 14.01, SET 14.01, CARG 14.01 e USR 14.01 mostram o aviso sem o selo "Rascunho salvo", e o FR-003 segue igual. O ARQ 14.01 foi corrigido e abre o aviso sem selo, como os outros cadastros (conferido no Figma em 2026-12-10).
+
+> **Divergência do PROP 14.04 (vale a regra):** o frame mostra o selo "Rascunho salvo" com o campo "Hotel Blumenau" ainda em foco, antes de sair dele. Vale o FR-003: ao começar de novo, o rascunho anterior é descartado na primeira letra (FR-007), mas o novo só é gravado, e o selo só aparece, quando o colaborador sai do campo (FR-002). Pedido à UX/UI: tirar o selo do PROP 14.04 ou desenhá-lo depois da saída do campo (DEC-103 q5).
 
 ## Cenários de usuário e testes
 
@@ -134,7 +144,7 @@ Quem constrói cada formulário de cadastro usa o mesmo mecanismo, sem reescreve
 ### Casos de borda
 
 - O que acontece quando o aparelho está sem conexão? O rascunho é local e continua salvo e restaurável, sem depender da rede (PROP 14.10).
-- O que acontece quando o aparelho não tem espaço para guardar a cópia do arquivo ou da foto? Não há decisão registrada; o plano deve propor o tratamento, e o colaborador não pode perder o que já digitou por causa da falha ao guardar o arquivo. A falha ao guardar o rascunho tem o aviso do PROP 14.09.
+- O que acontece quando o aparelho não tem espaço para guardar a cópia do arquivo ou da foto? Os campos continuam guardados, a foto ou o arquivo fica escolhido para o envio, o selo "Rascunho salvo" continua, e a faixa amarela do PROP 14.09 mostra um texto próprio (FR-019). A falha ao guardar o rascunho inteiro tem o aviso do PROP 14.09.
 - O que acontece quando há rascunho e o colaborador abre outro tipo de cadastro? Cada tipo tem seu próprio rascunho, e nenhum é afetado.
 - O que acontece quando o cadastro é concluído com sucesso, ou o envio falha? O rascunho só é removido quando o servidor confirma o cadastro; uma falha no envio o mantém (FR-010).
 - O que acontece quando o arquivo escolhido já não existe no aparelho ao restaurar? Os demais campos voltam, o campo do arquivo fica vazio e o colaborador é avisado (FR-018; PROP 14.11 e ARQ 14.02).
@@ -150,9 +160,9 @@ Aplica-se ao aviso "Continuar de onde parou?" e ao selo "Rascunho salvo" nos cad
 | Inicial | O formulário abre vazio; se há rascunho válido, mostra o aviso "Continuar de onde parou?", sem o selo "Rascunho salvo" (PROP 14.01). Sem rascunho, abre vazio e sem aviso |
 | Carregamento | Enquanto o rascunho é lido do aparelho, o formulário não é preenchido nem o aviso é exibido de forma instável (PROP 14.02). Durante o envio do cadastro, o selo continua (PROP 14.07) |
 | Vazio | Formulário vazio: o selo "Rascunho salvo" não aparece (PROP 14.05) |
-| Preenchido | Ao sair de um campo preenchido, o selo "Rascunho salvo" aparece (PROP 14.06); no rascunho restaurado, o selo também aparece (PROP 14.03 e 14.11) |
+| Preenchido | Ao sair de um campo preenchido, o selo "Rascunho salvo" aparece (PROP 14.06); no rascunho restaurado, o selo também aparece (PROP 14.03 e 14.11), salvo no envio de arquivo em que algum arquivo sumiu do aparelho (ARQ 14.02) |
 | Sucesso | Cadastro concluído: o rascunho é removido |
-| Erro | Falha ao guardar ou ler o rascunho: o cadastro segue funcionando sem o rascunho, com o aviso do PROP 14.09. Falha no envio do cadastro: o rascunho é mantido (PROP 14.08). Foto ou arquivo que sumiu do aparelho ao restaurar: aviso do PROP 14.11 e do ARQ 14.02 |
+| Erro | Falha ao guardar ou ler o rascunho: o cadastro segue funcionando sem o rascunho, com o aviso do PROP 14.09. Falha só ao guardar a cópia da foto ou do arquivo: os campos ficam guardados, com o selo e a faixa do PROP 14.09 com o texto do FR-019. Falha no envio do cadastro: o rascunho é mantido (PROP 14.08). Foto ou arquivo que sumiu do aparelho ao restaurar: aviso do PROP 14.11 e do ARQ 14.02 |
 | Indisponível | O rascunho não depende do servidor; não se aplica |
 | Sem permissão | Não se aplica ao rascunho: ele só existe para quem consegue abrir o cadastro, e a permissão do cadastro continua a de cada módulo |
 | Confirmação | O cadastro não pede confirmação ao cancelar e mantém o rascunho; a confirmação "Descartar alterações?" vale só para a edição, sem rascunho |
@@ -166,7 +176,7 @@ Os frames de cada estado estão em "Telas e frames do Figma". O selo é o compon
 
 - **FR-001**: O aplicativo DEVE guardar o rascunho no aparelho, e não no servidor, sem alterar nenhum contrato.
 - **FR-002**: O aplicativo DEVE salvar o rascunho a cada campo: quando o colaborador sai de um campo preenchido, o conteúdo desse campo é guardado.
-- **FR-003**: O aplicativo DEVE mostrar o selo "Rascunho salvo" quando o colaborador sai de um campo preenchido e NÃO DEVE mostrá-lo com o formulário vazio, nem enquanto o aviso "Continuar de onde parou?" está aberto com o formulário vazio, em todos os cadastros, o envio de arquivo incluído (PROP 14.01, 14.05 e 14.06). O selo DEVE aparecer também no rascunho restaurado (PROP 14.03 e 14.11).
+- **FR-003**: O aplicativo DEVE mostrar o selo "Rascunho salvo" quando o colaborador sai de um campo preenchido e NÃO DEVE mostrá-lo com o formulário vazio, nem enquanto o aviso "Continuar de onde parou?" está aberto com o formulário vazio, em todos os cadastros, o envio de arquivo incluído (PROP 14.01, 14.05 e 14.06). O selo DEVE aparecer também no rascunho restaurado (PROP 14.03 e 14.11), salvo no envio de arquivo em que um ou mais arquivos sumiram do aparelho (FR-018, ARQ 14.02).
 - **FR-004**: O aplicativo DEVE manter um único rascunho por pessoa e por tipo de cadastro: propriedade, setor, cargo, envio de arquivo e convite de colaborador, sem interferência entre eles.
 - **FR-005**: O aplicativo DEVE guardar, junto com o rascunho, uma cópia da foto (cadastro de propriedade) ou dos arquivos escolhidos (envio de arquivo, que aceita vários arquivos de uma vez, FR-003 da SPEC-001).
 - **FR-006**: Ao abrir um cadastro que tem rascunho válido, o formulário DEVE abrir vazio e mostrar o aviso "Continuar de onde parou?"; o formulário só DEVE ser preenchido se o colaborador aceitar o aviso (PROP 14.01 e 14.03).
@@ -181,11 +191,13 @@ Os frames de cada estado estão em "Telas e frames do Figma". O selo é o compon
 - **FR-015**: O autocadastro do colaborador (Usuários, SPEC-017) NÃO DEVE ter rascunho; o rascunho vale só para os cinco tipos de cadastro do FR-004.
 - **FR-016**: Ao sair da conta (logout), quando a sessão expira e quando outra pessoa entra no mesmo aparelho, o aplicativo DEVE apagar todos os rascunhos de quem saiu, com as cópias de fotos e arquivos. Cada pessoa tem os seus rascunhos, e nenhuma vê os de outra.
 - **FR-017**: Quando o rascunho anterior é descartado porque o colaborador começou a preencher o formulário vazio (FR-007), o aplicativo DEVE mostrar o aviso flutuante "O rascunho anterior foi descartado." (DEC-071 q1; PROP 14.04).
-- **FR-018**: Ao aceitar o aviso "Continuar de onde parou?", se a cópia da foto ou de algum arquivo não existir mais no aparelho, os demais campos e arquivos DEVEM voltar, o campo da foto ou do arquivo que sumiu DEVE ficar vazio, e o aplicativo DEVE avisar o colaborador para escolher de novo (DEC-071 q2; PROP 14.11 e ARQ 14.02).
+- **FR-018**: Ao aceitar o aviso "Continuar de onde parou?", se a cópia da foto ou de algum arquivo não existir mais no aparelho, os demais campos e arquivos DEVEM voltar, o campo da foto ou do arquivo que sumiu DEVE ficar vazio, e o aplicativo DEVE avisar o colaborador para escolher de novo (DEC-071 q2; PROP 14.11 e ARQ 14.02). No envio de arquivo, quando um ou mais arquivos voltam e um ou mais somem, vale a tela do ARQ 14.02 com os arquivos que voltaram na lista, e o aviso amarelo DEVE mostrar o número de arquivos que sumiram: "1 arquivo escolhido antes não está mais no aparelho. Escolha de novo." ou "{n} arquivos escolhidos antes não estão mais no aparelho. Escolha de novo." (DEC-103 q1). No envio de arquivo, quando some um arquivo ou mais, voltem outros ou não, a tela segue o ARQ 14.02 e abre sem o selo "Rascunho salvo", que aparece na próxima alteração, como manda o FR-003; esta é uma exceção ao selo no rascunho restaurado (DEC-103 q2).
+- **FR-019**: Se os campos forem guardados, mas a cópia da foto ou dos arquivos falhar (por exemplo, por falta de espaço no aparelho), o aplicativo DEVE manter os campos guardados e a foto ou os arquivos escolhidos para o envio, manter o selo "Rascunho salvo" e mostrar, na faixa amarela do PROP 14.09, "Não foi possível guardar a foto neste celular. Os outros dados do rascunho foram salvos." (cadastro de propriedade) ou "Não foi possível guardar os arquivos neste celular. Os outros dados do rascunho foram salvos." (envio de arquivo). Textos como proposta, até a UX/UI confirmar (DEC-103 q3).
+- **FR-020**: Nenhum aviso do rascunho DEVE ter botão de fechar; cada um DEVE sumir sozinho: o aviso flutuante "O rascunho anterior foi descartado." (PROP 14.04), 5 segundos depois de aparecer; o aviso do arquivo que sumiu (PROP 14.11 e ARQ 14.02), quando o colaborador escolhe a foto ou os arquivos de novo ou sai da tela; o aviso de falha ao guardar (PROP 14.09), quando a próxima gravação dá certo; o de falha só na cópia (FR-019), quando a cópia da foto ou dos arquivos dá certo ou o colaborador tira a foto ou os arquivos do campo; o aviso de envio que falhou (PROP 14.08), quando o colaborador toca em "Tentar novamente" ou sai da tela; o aviso de sem internet (PROP 14.10), quando a conexão volta (DEC-103 q4).
 
 ### Fora do escopo
 
-- O indicador visual "Rascunho salvo" e qualquer elemento visual, e ligar o mecanismo em cada formulário: ficam nas Tasks visuais ORG-030, 037, 042, 049, ARQ-009 e USER-024 (ou nas specs que as substituírem).
+- O indicador visual "Rascunho salvo" e qualquer elemento visual, e ligar o mecanismo em cada formulário: ficam para depois do merge desta spec e do parecer do Jurídico. No envio de arquivo, numa spec de continuação da SPEC-001 (DEC-095 q1). Na propriedade, no setor, no cargo e no convite, as specs atuais (SPEC-005, 006, 007 e 015) saem sem rascunho, e cada módulo o liga depois (DEC-099 q1 e q2).
 - Rascunho no servidor, operação de backend, ADR ou mudança de contrato: não há, porque o rascunho é local.
 - Rascunho para edição de registros, para o autocadastro do colaborador (FR-015) e para formulários que não sejam de cadastro.
 
@@ -202,15 +214,15 @@ Os frames de cada estado estão em "Telas e frames do Figma". O selo é o compon
 - **SC-002**: Em 100% dos casos, um rascunho com mais de 7 dias não é oferecido, e nenhum dado pessoal nem cópia de arquivo dele permanece no aparelho.
 - **SC-003**: Em 100% dos casos de "Cancelar" nos cadastros, o colaborador sai sem confirmação e o rascunho continua disponível; nas edições, nenhum rascunho é criado.
 - **SC-004**: Concluir um cadastro, sair da conta ou começar de novo sem aceitar o aviso deixa o aparelho sem o rascunho anterior em 100% dos casos.
-- **SC-005**: Os cinco cadastros se comportam de forma idêntica quanto a salvar, retomar, expirar e descartar, verificado pelos mesmos testes automatizados.
+- **SC-005**: Os cinco cadastros se comportam de forma idêntica quanto a salvar, retomar, expirar e descartar, verificado pelos mesmos testes automatizados. Única exceção: no envio de arquivo em que algum arquivo sumiu do aparelho, o selo não aparece ao restaurar (FR-018, DEC-103 q2).
 
 ## Premissas
 
 - Valem as decisões de 2026-10-29 registradas na TASK-DOC-056 e nas seções citadas das especificações de UX/UI; esta spec não as reabre.
-- Esta spec cobre o mecanismo e o comportamento que ele produz para o colaborador (retomar, expirar, descartar, "Cancelar"). Ligar o mecanismo a cada formulário e o desenho do selo continuam nas Tasks visuais citadas, que dependem desta spec.
+- Esta spec cobre o mecanismo e o comportamento que ele produz para o colaborador (retomar, expirar, descartar, "Cancelar"). Ligar o mecanismo a cada formulário e desenhar o selo ficam para depois desta spec (ver "Fora do escopo").
 - O rascunho existe só nos cadastros em etapas e no envio e no convite, que seguem os mesmos padrões; as edições não têm rascunho.
 - O rascunho fica no aparelho do colaborador, isolado por pessoa e por tipo de cadastro; se outra pessoa entra no mesmo aparelho, os rascunhos de quem saiu são apagados (FR-016).
-- Na versão web, o rascunho guarda só os campos, sem a cópia da foto ou dos arquivos; ao restaurar um rascunho que tinha arquivo, vale o FR-018.
+- Na versão web, o rascunho guarda só os campos, sem a cópia da foto ou dos arquivos; ao restaurar um rascunho que tinha arquivo, vale o FR-018, com a mesma mensagem do celular (DEC-103 q6).
 - Depende da avaliação de LGPD do Jurídico sobre guardar dados pessoais e arquivos no aparelho por até 7 dias, pendente nas três especificações de UX/UI, e que deve acontecer antes da implementação (FR-013, PENDENTE).
 
 ## Perguntas em aberto

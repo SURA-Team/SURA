@@ -7,7 +7,7 @@ modulo:
   - usuarios
   - arquivos
 area: frontend
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-13
 tags:
   - tipo/task
   - status/obsoleto
@@ -19,7 +19,7 @@ tags:
 
 # TASK-ORG-064 — Implementar o mecanismo de rascunho dos formulários
 
-Substituída pela spec specs/014-rascunho-de-formularios/ (ADR-039).
+Substituída pela spec [specs/014-rascunho-de-formularios/](../../../specs/014-rascunho-de-formularios/spec.md) (ADR-039).
 
 ## Objetivo
 
