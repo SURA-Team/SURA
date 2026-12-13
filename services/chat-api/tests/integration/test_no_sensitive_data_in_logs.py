@@ -1,0 +1,174 @@
+"""Nenhum dado sensivel nos logs do chat-api (SPEC-024, T067; constituicao, principio IV).
+
+Percorre o caminho das mensagens e do tempo real com valores marcados: pedido do ticket,
+conexao, `ping`, envio, evento, repeticao com outro texto (409), texto acima do limite
+(400), ticket repetido (recusado) e leitura das mensagens. Depois procura nos registros de
+log capturados o texto das mensagens, o ticket, a `url` da conexao e o access token. Os
+registros sao capturados em `Logger.callHandlers`, antes dos handlers: assim entram tambem
+os loggers proprios do chat-api, que nao propagam ao raiz (`json_stdout_logger`).
+
+O log do uvicorn com a query do WebSocket nao passa pelo cliente de teste: o filtro que
+troca o ticket por `***` e conferido aqui com o registro no formato do uvicorn, e a
+conferencia dos logs do Compose fica na descricao do PR. Rodam com `CHAT_TEST_POSTGRES_URL`.
+"""
+
+from __future__ import annotations
+
+import logging
+import uuid
+from collections.abc import Iterator
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+from chat_app import ChatTestApp, jwt_token
+from chat_database import requires_postgres
+from chat_realtime import (
+    TICKETS,
+    add_active_member,
+    create_group,
+    realtime_path,
+    receive_json_within,
+)
+from sqlalchemy import Engine
+from starlette.testclient import WebSocketDisconnect
+
+from chat_api.infrastructure.realtime.realtime_log import (
+    UVICORN_ERROR_LOGGER_NAME,
+    WEBSOCKET_LOG_PREFIX,
+    install_websocket_log_filter,
+)
+
+pytestmark = requires_postgres
+
+MESSAGES = "/api/v1/chat/conversations/{}/messages"
+
+
+@pytest.fixture
+def captured_logs(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
+    """Cada registro de log, formatado com a excecao, de qualquer logger."""
+
+    lines: list[str] = []
+    formatter = logging.Formatter("%(name)s %(levelname)s %(message)s")
+    original = logging.Logger.callHandlers
+
+    def capture(self: logging.Logger, record: logging.LogRecord) -> None:
+        lines.append(formatter.format(record))
+        original(self, record)
+
+    monkeypatch.setattr(logging.Logger, "callHandlers", capture)
+    # O `fileConfig` do `alembic/env.py`, rodado pela migracao do banco de teste na mesma
+    # sessao, desliga os loggers que ja existiam; em producao, a migracao roda em outro
+    # processo (`chat-api-init`). Todos voltam a registrar durante o teste.
+    disabled = [
+        logger
+        for logger in logging.Logger.manager.loggerDict.values()
+        if isinstance(logger, logging.Logger) and logger.disabled
+    ]
+    for logger in disabled:
+        logger.disabled = False
+    # Tudo a partir de DEBUG, para nada escapar por causa do nivel.
+    previous = logging.root.level
+    logging.root.setLevel(logging.DEBUG)
+    yield lines
+    logging.root.setLevel(previous)
+    for logger in disabled:
+        logger.disabled = True
+
+
+def _assert_absent(lines: list[str], secrets: dict[str, str]) -> None:
+    text = "\n".join(lines)
+    found = [name for name, value in secrets.items() if value and value in text]
+    assert not found, f"Valores sensiveis no log: {', '.join(found)}"
+
+
+def test_caminho_das_mensagens_e_do_tempo_real_nao_registra_dados_sensiveis(
+    realtime_app: ChatTestApp, clean_engine: Engine, captured_logs: list[str]
+) -> None:
+    app = realtime_app
+    add_active_member(clean_engine, "u-1")
+    conversation_id = create_group(clean_engine, "u-1", name="Recepcao")
+
+    access_token = jwt_token("u-1", session_id=f"sessao-{uuid.uuid4()}")
+    headers = {"Authorization": f"Bearer {access_token}"}
+    body = f"Texto sigiloso {uuid.uuid4()}"
+    other_body = f"Outro texto sigiloso {uuid.uuid4()}"
+    too_long = f"Longo sigiloso {uuid.uuid4()} " + "x" * 4_000
+    client_id = str(uuid.uuid4())
+
+    ticket_response = app.client.post(TICKETS, headers=headers)
+    assert ticket_response.status_code == 201, ticket_response.text
+    url = ticket_response.json()["data"]["url"]
+    ticket = parse_qs(urlsplit(url).query)["ticket"][0]
+
+    with app.client.websocket_connect(realtime_path(url)) as websocket:
+        websocket.send_json({"action": "ping"})
+        assert receive_json_within(websocket) == {"type": "pong"}
+
+        sent = app.client.post(
+            MESSAGES.format(conversation_id),
+            json={"clientMessageId": client_id, "body": body},
+            headers=headers,
+        )
+        assert sent.status_code == 201, sent.text
+        event = receive_json_within(websocket)
+        assert event["data"]["message"]["body"] == body
+
+    conflict = app.client.post(
+        MESSAGES.format(conversation_id),
+        json={"clientMessageId": client_id, "body": other_body},
+        headers=headers,
+    )
+    assert conflict.status_code == 409
+    invalid = app.client.post(
+        MESSAGES.format(conversation_id),
+        json={"clientMessageId": str(uuid.uuid4()), "body": too_long},
+        headers=headers,
+    )
+    assert invalid.status_code == 400
+    # O mesmo ticket na segunda conexao e recusado (uso unico).
+    with (
+        pytest.raises(WebSocketDisconnect),
+        app.client.websocket_connect(realtime_path(url)) as reused,
+    ):
+        receive_json_within(reused)
+    listed = app.client.get(MESSAGES.format(conversation_id), headers=headers)
+    assert listed.status_code == 200
+
+    # A captura funciona: os registros da conexao aberta e da recusada estao la.
+    text = "\n".join(captured_logs)
+    assert "chat_realtime_connection_opened" in text
+    assert "chat_realtime_connection_refused" in text
+    _assert_absent(
+        captured_logs,
+        {
+            "texto da mensagem": body,
+            "texto da repeticao": other_body,
+            "texto acima do limite": too_long[:40],
+            "ticket": ticket,
+            "url da conexao": url,
+            "access token": access_token,
+            "claims do access token": access_token.split(".")[1],
+        },
+    )
+
+
+def test_linha_do_uvicorn_com_o_websocket_sai_sem_o_ticket(
+    captured_logs: list[str],
+) -> None:
+    install_websocket_log_filter()
+    ticket = f"ticket-{uuid.uuid4()}"
+    logger = logging.getLogger(UVICORN_ERROR_LOGGER_NAME)
+    # O uvicorn deixa este logger em INFO ao subir; aqui o nivel e posto a mao.
+    previous = logger.level
+    logger.setLevel(logging.INFO)
+    try:
+        logger.info(
+            WEBSOCKET_LOG_PREFIX + " [accepted]",
+            "127.0.0.1:50000",
+            f"/api/v1/chat/realtime?ticket={ticket}",
+        )
+    finally:
+        logger.setLevel(previous)
+
+    assert any("/api/v1/chat/realtime?ticket=***" in line for line in captured_logs)
+    _assert_absent(captured_logs, {"ticket": ticket})
