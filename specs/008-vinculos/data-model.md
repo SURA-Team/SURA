@@ -1,6 +1,6 @@
 # Modelo de dados: Vínculos — setores do tipo, cargos do setor e cargo superior
 
-**Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-04, revisto em 2026-12-07 (DEC-045: §3 e §5; §6 novo) e em 2026-12-09 (esclarecimento de 2026-12-09 do `spec.md`: §2, §3 e §5 revistos; §6 sai)
+**Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-04, revisto em 2026-12-07 (DEC-045: §3 e §5; §6 novo) em 2026-12-09 (esclarecimento de 2026-12-09 do `spec.md`: §2, §3 e §5 revistos; §6 sai) e em 2026-12-13 (frames VINC 08.xx e DEC-064, D16: §2, §3 e §4)
 
 Esta spec não cria tabela, coluna, migração nem campo de contrato (D1 da [pesquisa](research.md)). As entidades persistidas são as do `org-api`, descritas no [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), e não são repetidas aqui. Este arquivo descreve o que o aplicativo lê delas e o estado das telas.
 
@@ -19,15 +19,15 @@ Esta spec não cria tabela, coluna, migração nem campo de contrato (D1 da [pes
 
 | Operação | Resposta | Código | Tratamento na tela |
 | --- | --- | --- | --- |
-| `replacePropertyTypeSectors` | 409 | `SECTOR_HAS_LINKED_USERS` | Pop-up de bloqueio com as propriedades e os usuários ativos de `details.sectors[].properties[]` e **Entendi** (VINC 08.20); complemento com `details.effects.pendingInvitationsCount` > 0 (D8) |
-| `replaceSectorJobTitles` | 409 | `JOB_TITLE_HAS_LINKED_USERS` | Pop-up de bloqueio com `details.jobTitles[]` (nome e ocupantes) e **Entendi** (VINC 08.41); complemento com `details.effects.pendingInvitationsCount` > 0 (D8) |
-| `replaceSectorJobTitles` | 409 | `SECTOR_ALREADY_INACTIVE` | Aviso de setor inativo acima da lista; nada muda |
-| As duas substituições | 412 / 428 | `PRECONDITION_FAILED` / `PRECONDITION_REQUIRED` | Aviso "Esta lista foi alterada" e **Recarregar e revisar** (D3) |
+| `replacePropertyTypeSectors` | 409 | `SECTOR_HAS_LINKED_USERS` | Pop-up "Não é possível retirar o setor" com uma linha por propriedade de `details.sectors[].properties[]` ("N pessoas"), a nota fixa dos convites e **Entendi** (VINC 08.20; D8 e D16) |
+| `replaceSectorJobTitles` | 409 | `JOB_TITLE_HAS_LINKED_USERS` | Pop-up "Não é possível retirar o cargo" com uma linha por cargo de `details.jobTitles[]` ("N pessoas ativas"), a nota fixa dos convites e **Entendi** (VINC 08.41; D8 e D16) |
+| `replaceSectorJobTitles` | 409 | `SECTOR_ALREADY_INACTIVE` | Pop-up "Este setor está inativo" com **Entendi** (VINC 08.42); nada muda |
+| As duas substituições | 412 / 428 | `PRECONDITION_FAILED` / `PRECONDITION_REQUIRED` | Aviso "Esta lista foi alterada" e **Atualizar e revisar** (VINC 08.19 e 08.40; D3 e D16) |
 | As duas substituições | 400 | `VALIDATION_ERROR` | Mensagem de item inexistente ou inativo; nada muda |
 | As duas substituições | 403 | `FORBIDDEN` | Pop-up sem o nome técnico da permissão (ADR-019) ou, em setor não permitido, a mensagem da seção 4.5 |
-| As duas substituições | 503 | `SERVICE_UNAVAILABLE` | Aviso de erro de gravação; seleção mantida; nova tentativa pelo mesmo botão (D10) |
+| As duas substituições | 503 | `SERVICE_UNAVAILABLE` | Aviso "Serviço indisponível" com **Tentar novamente**, que repete a gravação; seleção mantida (VINC 08.21; D10 e D16) |
 | `updateJobTitleParent` | 400 / 409 | `VALIDATION_ERROR` em `parentJobTitleId` / `JOB_TITLE_HIERARCHY_CYCLE` | Mensagem no campo; a escolha fica; salvar desabilitado até outra escolha (D7) |
-| Todas | 0 | `NETWORK_ERROR` | Leitura: erro de carregamento com **Tentar novamente**; gravação: aviso de erro, seleção mantida (D10) |
+| Todas | 0 | `NETWORK_ERROR` | Leitura: erro de carregamento com **Tentar novamente**; gravação: aviso "Sem internet. …" com **Tentar novamente**, seleção ou escolha mantida (VINC 08.22, 08.43 e 08.61; D10 e D16) |
 
 ## 3. Estado das telas de seleção
 
@@ -40,7 +40,10 @@ Estado local de cada tela, sem persistência.
 | `selectedIds` | lista de ids | Seleção em andamento |
 | `changesCount` | número | `countSelectionChanges(saved.ids, selectedIds)`: tamanho da diferença simétrica (D2) |
 | `isDirty` | booleano | `changesCount > 0` e a pessoa pode editar |
-| `isConflict` | booleano | Verdadeiro depois de 412 ou 428 até **Recarregar e revisar** |
+| `isConflict` | booleano | Verdadeiro depois de 412 ou 428 até **Atualizar e revisar** |
+| `createdIds` | lista de ids | Itens recém-cadastrados nesta tela (D6), para o selo "Novo"; zera depois de gravar ou de **Atualizar e revisar** |
+| selos | por item | `selectionBadges(saved.ids, selectedIds, createdIds)`: "Adicionado", "Retirado" e "Novo" (FR-021, D16) |
+| `toast` | texto ou nulo | "Alterações salvas." ou "… cadastrado e marcado. Salve para aplicar." no aviso escuro (D16) |
 
 Transições:
 
@@ -50,10 +53,12 @@ carregando ──falha──> erro de carregamento | sem permissão (403)
 preenchido ──marca/desmarca/Limpar seleção──> preenchido com N mudanças
 preenchido ──+ Adicionar──> cadastro ──concluir──> preenchido com o item novo marcado e "… cadastrado e marcado. Salve para aplicar." (sem gravar)
 preenchido com N > 0 ──Salvar alterações (N)──> [setores do tipo: aviso de alcance] ──> enviando
-enviando ──200──> "Alterações salvas"; saved = resposta; N = 0
+preenchido sem nenhum cargo marcado (cargos do setor) ──Salvar──> confirmação do VINC 08.31 ──Salvar mesmo assim──> enviando
+enviando ──200──> aviso "Alterações salvas."; saved = resposta; N = 0; sem selos
 enviando ──409 bloqueio──> pop-up de bloqueio; seleção mantida
-enviando ──412/428──> conflito; botão vira "Recarregar e revisar"
-conflito ──Recarregar e revisar──> saved e selectedIds = lista atual; aviso das mudanças
+enviando ──412/428──> conflito; botão vira "Atualizar e revisar"
+enviando ──503 ou rede──> aviso com "Tentar novamente"; seleção mantida
+conflito ──Atualizar e revisar──> saved e selectedIds = lista atual; aviso das mudanças
 preenchido com N > 0 ──Cancelar/Voltar──> "Descartar alterações?" ──Sim, descartar──> sai
 ```
 
@@ -68,6 +73,8 @@ preenchido com N > 0 ──Cancelar/Voltar──> "Descartar alterações?" ─�
 | `parentFieldError` | texto ou nulo | Mensagem da recusa, associada ao campo |
 | `changesCount` | 0 ou 1 | 1 quando `selectedParent !== savedParent` |
 | Salvar habilitado | booleano | `changesCount === 1` e `selectedParent ∉ rejectedParentIds` e não está enviando |
+
+Árvore de cargos (VINC 08.50, D16): a partir dos cargos ativos já lidos para o seletor, a cadeia de `parentJobTitleId` acima do cargo (até o topo), o próprio cargo ("Este cargo") e os cargos cujo `parentJobTitleId` é o cargo; a árvore mostra a escolha em andamento, e não a gravada, como nos VINC 08.52 e 08.53.
 
 O bloco de perfis mantém o estado que já tem hoje (`savedRoles` e `selectedRoles`), com gravação própria (D7).
 
