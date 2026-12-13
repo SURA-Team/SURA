@@ -35,7 +35,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 
 **Objetivo**: ambiente e leitura dos frames
 
-- [ ] T001 Ler a documentação versionada do Expo SDK 58 (https://docs.expo.dev/versions/v58.0.0/) para `expo-image-picker`, `expo-file-system` e `AppState`, conforme `apps/mobile/AGENTS.md`, e registrar no PR qualquer divergência com o uso atual em `apps/mobile/src/app/first-access/registration.jsx`
+- [X] T001 Ler a documentação versionada do Expo SDK 58 (https://docs.expo.dev/versions/v58.0.0/) para `expo-image-picker`, `expo-file-system` e `AppState`, conforme `apps/mobile/AGENTS.md`, e registrar no PR qualquer divergência com o uso atual em `apps/mobile/src/app/first-access/registration.jsx`
 - [ ] T002 [P] Abrir pelo MCP do Figma os frames USR 17.01 a 17.24 da página SPEC 017 — AUTOCADASTRO (links no `spec.md`) e anotar, no rascunho da descrição do PR, os textos, a ordem dos campos e as ações de cada frame que diferem do código atual de `apps/mobile/src/features/first-access/components/`
 
 ---
