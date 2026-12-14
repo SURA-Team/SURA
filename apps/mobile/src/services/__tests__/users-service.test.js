@@ -18,6 +18,7 @@ const { getProperty } = require("../properties/properties-service");
 const { resetPropertiesMock } = require("../properties/properties-service.mock");
 const { MOCK_MANAGER_CASES } = require("../mocks/fixtures/properties-fixtures");
 const { MOCK_ACCOUNTS } = require("../mocks/fixtures/auth-fixtures");
+const permissionsFixtures = require("../mocks/fixtures/permissions-fixtures");
 const { ROLES } = require("../permissions/roles");
 
 function contextOf(email) {
@@ -240,6 +241,23 @@ describe("dados pessoais mascarados (ADR-055)", () => {
     const bruno = await getUser(await idOf("Bruno Tavares"), MANAGER);
 
     expect(bruno.maskedPhone).toBe("(41) ****-4444");
+  });
+
+  it("a resposta da inativação segue a mesma regra (SPEC-015, research D5)", async () => {
+    const id = await idOf("Adriana Almeida");
+    // Nenhum papel do mock inativa sem ver os dados pessoais.
+    const permissions = jest
+      .spyOn(permissionsFixtures, "findPermissionsByRoles")
+      .mockReturnValue(["users.users.inactivate"]);
+
+    try {
+      const adriana = await inactivateUser(id, { reason: "Desligamento" }, ADMIN);
+
+      expect(adriana.maskedEmail).toBe("a***@redeandrade.com.br");
+      expectMasked(adriana);
+    } finally {
+      permissions.mockRestore();
+    }
   });
 
   it("com a permissão, traz os completos e nenhum mascarado", async () => {

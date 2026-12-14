@@ -30,7 +30,7 @@ describe("inativação", () => {
 
     expect(outcome.type).toBe(INACTIVATION_OUTCOME.DIALOG);
     expect(outcome.dialog).toEqual(
-      expect.objectContaining({ title: "Inativação indisponível", action: "stay" }),
+      expect.objectContaining({ title: "A inativação não foi concluída", action: "retry" }),
     );
   });
 
@@ -38,7 +38,7 @@ describe("inativação", () => {
     const outcome = getInactivationOutcome(
       { code: "USER_IS_LAST_PROPERTY_MANAGER" },
       { name: "Ana Prado" },
-      ["Sede Curitiba"],
+      { propertyNames: ["Sede Curitiba"] },
     );
 
     expect(outcome.dialog.description).toContain("Ana Prado");

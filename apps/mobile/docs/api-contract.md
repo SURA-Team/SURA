@@ -271,7 +271,8 @@ conforme a [SPEC-020](../../../specs/020-escopo-de-permissoes/spec.md) e a seç�
 [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md).
 Quando alguma concessão tem escopo, o hook lê o vínculo oficial da própria
 pessoa em `getMyProfile` (`GET /users/me`) e expõe `can(code, alvo)`, com o alvo
-`{ propertyId, sectorId }`. A interface usa o escopo só para não oferecer a
+`{ propertyId, sectorId }`, as concessões em `grants` e o vínculo em `link`
+(nulo quando nenhuma concessão tem escopo). A interface usa o escopo só para não oferecer a
 ação; o servidor continua decidindo, e o 403 mostra o aviso de sem permissão.
 Se o vínculo não puder ser lido, as concessões com escopo não valem e `hasError`
 fica verdadeiro. `listPropertyManagers` envia `propertyId` na edição e na
@@ -391,7 +392,7 @@ ao mock: o servidor deriva papéis e identidade do access token.
 | Fachada | Operação do contrato |
 | --- | --- |
 | `listUsers({ page, pageSize, search, filters, sortBy, sortOrder })` | `GET /users?page=&pageSize=&search=&status=&role=&propertyId=&sectorId=&jobTitleId=&createdFrom=&createdTo=&sortBy=&sortOrder=` (`users.users.read`); `status=pendingInvitation` reúne `invited` e `invitation_expired` |
-| `getUser(id)` | `GET /users/{id}` (`users.users.read`) |
+| `getUser(id)` | `GET /users/{id}` (`users.users.read`); sem `users.personalData.read`, o CPF, o e-mail e o telefone de outra pessoa vêm em `maskedCpf`, `maskedEmail` e `maskedPhone`, como em `listUsers` e `inactivateUser` (ADR-055) |
 | `inactivateUser(id, { reason, primaryManagers? })` | `POST /users/{id}/inactivate` com `InactivationInput` (`users.users.inactivate`); 409 `USER_IS_LAST_PROPERTY_MANAGER` (com `details.properties`, para o nome da propriedade) ou `USER_IS_PRIMARY_PROPERTY_MANAGER` (com `details.properties[].remainingManagers`, que podem trazer `jobTitleName` e `linkPropertyName`). O primeiro envio vai sem `primaryManagers`; com o 409 do principal, a tela mostra a escolha do novo principal e reenvia com ela (SPEC-013, research D10 a D12) |
 | `transferUser(id, { propertyId, sectorId, jobTitleId, roles?, primaryManagers? })` | `POST /users/{id}/transfer` com `TransferInput` (`users.users.transfer`); `roles` só quando o cargo muda (TASK-USER-018); devolve `{ user, warnings }`, com `warnings` do nível de topo do envelope, lido por `apiRequest(path, { withWarnings: true })`, e os mesmos 409 da inativação (SPEC-013) |
 | `inviteUser(input)` | `POST /users/invitations` com `InvitationInput` (`users.invitations.create`) |
@@ -405,8 +406,11 @@ Divergências conhecidas:
   modo real, as duas são montadas com `listProperties`, `listSectors`,
   `listJobTitles`, `getPropertyTypeSectors` e `getSectorJobTitles`, de
   Estrutura Organizacional. O escopo do convite (seção 5.1 da Especificação de
-  UX/UI — Usuários) continua pendente: `scope` vem vazio, nenhum campo é
-  travado e o servidor recusa com `FORBIDDEN` o que estiver fora do escopo.
+  UX/UI — Usuários) vem de `resolveInvitationScope`
+  (`features/users/invitation-scope.js`), pelas concessões de
+  `users.invitations.create` e pelo vínculo da própria pessoa; um `scope`
+  preenchido nas opções prevalece. A tela trava a propriedade e o setor fora do
+  alcance, e o servidor continua recusando com `FORBIDDEN` (SPEC-015, D6).
 - Por isso, no modo real, o convite e os filtros também dependem de
   `structures.properties.read`, `structures.sectors.read` e, nos filtros,
   `structures.jobTitles.read`, além das permissões de Usuários. A tela de
