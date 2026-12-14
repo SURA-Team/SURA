@@ -87,7 +87,7 @@ EXPECTED = {
     "deleteMessage": (
         "delete",
         "/chat/conversations/{conversationId}/messages/{messageId}",
-        {"200", "401", "403", "404", "409", "503"},
+        {"200", "400", "401", "403", "404", "409", "503"},
     ),
     "searchChatDirectory": ("get", "/chat/directory", {"200", "400", "401", "403", "503"}),
     "syncChatMember": ("put", "/chat/members/{userId}", {"204", "400", "401", "403"}),
