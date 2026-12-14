@@ -200,7 +200,7 @@ Escreva em português do Brasil.
 
 - [x] T075 Atualizar o `x-sura-status` das operações implementadas em docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml e docs/04-contratos/openapi/usuarios.openapi.yaml, conferido contra o código, e validar com `npx @redocly/cli lint`
 - [x] T076 [P] Retirar de services/org-api/README.md as pendências atendidas por esta spec (a inativação que "ainda não é bloqueada por convites pendentes" e o "Uso do cargo", que ainda não conta ocupantes) e documentar a configuração do segredo do serviço
-- [ ] T077 [P] Rodar `python -m ruff check` e `python -m pytest` em services/users-api e services/org-api e `npm --prefix apps/mobile test` e o lint do aplicativo, conforme o AGENTS.md e o apps/mobile/AGENTS.md
+- [x] T077 [P] Rodar `python -m ruff check` e `python -m pytest` em services/users-api e services/org-api e `npm --prefix apps/mobile test` e o lint do aplicativo, conforme o AGENTS.md e o apps/mobile/AGENTS.md
 - [ ] T078 Verificação manual: validar o quickstart.md no ambiente local (seções 1 a 5 com o backend pronto; seção 6 quando as telas estiverem prontas) e registrar o resultado na descrição do PR
 
 ---
