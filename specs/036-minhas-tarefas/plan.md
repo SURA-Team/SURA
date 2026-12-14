@@ -281,6 +281,8 @@ Decisões técnicas de mão dupla que faltavam, achadas na análise do plano con
   - o detalhe do lembrete concluído, que nenhum frame desenha. A tela mostra Reabrir e Excluir, porque a FR-010 não limita a exclusão ao não concluído;
   - o vazio de Enviadas, sem frame. A tela usa o cartão das outras abas, com "Nada enviado por enquanto" e "Criar tarefa";
   - o acesso negado à lista e a falha ao recarregar ou ao buscar mais itens, sem frame. A tela usa o cartão com cadeado da SPEC-035 e um aviso com "Tentar novamente";
+  - os avisos de falha ao concluir e ao desfazer, sem frame: "Esta tarefa não está mais disponível.", "Não foi possível concluir a tarefa. Tente novamente." e "Não foi possível desfazer. Para reabrir, abra a tarefa em Concluídas.", com ícone de atenção amarelo;
+  - o lembrete concluído também mostra "Tarefa concluída.", o único texto do frame;
   - o campo "Buscar tarefas" ainda está nos frames, e a DEC-052 q2 o tira até a SPEC-039.
 - **Specs irmãs:** corrigir o ADR-045 para ADR-047 nas premissas da SPEC-038 e da SPEC-039, nos PRs delas.
 - **Implantação, em cada ambiente:** registrar o catálogo `tasks` com as três permissões e rodar o comando de concessão. Se o ambiente já tiver recebido a SPEC-035, a nova execução só acrescenta `tasks.tasks.update`. Sem isso, ninguém além do `admin` altera tarefas.

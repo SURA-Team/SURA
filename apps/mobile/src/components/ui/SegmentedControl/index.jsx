@@ -57,6 +57,7 @@ function SegmentLabel({ index, isSelected, isSoft, label, position }) {
  * Controlado: o marcador sempre volta para onde `value` estiver.
  *
  * @param {"brand" | "soft"} [appearance] `SEGMENTED_CONTROL_APPEARANCES`.
+ * @param {boolean} [disabled] não troca; a aparência fica com quem usa, em `style`.
  */
 export default function SegmentedControl({
   options = [],
@@ -64,6 +65,7 @@ export default function SegmentedControl({
   onChange,
   accessibilityLabel,
   appearance = SEGMENTED_CONTROL_APPEARANCES.BRAND,
+  disabled = false,
   style,
 }) {
   const isSoft = appearance === SEGMENTED_CONTROL_APPEARANCES.SOFT;
@@ -90,7 +92,7 @@ export default function SegmentedControl({
   function commitIndex(index) {
     const option = options[index];
 
-    if (option && option.value !== value) {
+    if (option && option.value !== value && !disabled) {
       onChange?.(option.value);
       return;
     }
@@ -102,6 +104,7 @@ export default function SegmentedControl({
   }
 
   const pan = Gesture.Pan()
+    .enabled(!disabled)
     .activeOffsetX([-HORIZONTAL_ACTIVATION, HORIZONTAL_ACTIVATION])
     .failOffsetY([-VERTICAL_FAILURE, VERTICAL_FAILURE])
     .onBegin((event) => {
@@ -144,6 +147,7 @@ export default function SegmentedControl({
     });
 
   const tap = Gesture.Tap()
+    .enabled(!disabled)
     .maxDistance(10)
     .onEnd((event, success) => {
       if (!success) return;
@@ -184,7 +188,7 @@ export default function SegmentedControl({
               accessibilityActions={[{ name: "activate" }]}
               accessibilityLabel={option.label}
               accessibilityRole="tab"
-              accessibilityState={{ selected: index === selectedIndex }}
+              accessibilityState={{ disabled, selected: index === selectedIndex }}
               accessible
               key={String(option.value)}
               onAccessibilityAction={() => commitIndex(index)}

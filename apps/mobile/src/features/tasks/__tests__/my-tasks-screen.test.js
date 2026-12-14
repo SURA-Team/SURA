@@ -67,8 +67,9 @@ jest.mock("@/services/network/network-service", () => ({
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
-const { SectionList, Text, TextInput } = require("react-native");
+const { SectionList, StyleSheet, Text, TextInput } = require("react-native");
 const Button = require("@/components/ui/Button").default;
+const Icon = require("@/components/ui/Icon").default;
 const StateCard = require("@/components/ui/StateCard").default;
 const { OfflineBanner } = require("@/features/chat/components/ChatParts");
 const TaskListItem = require("@/features/tasks/components/TaskListItem").default;
@@ -78,6 +79,7 @@ const { isOnline } = require("@/services/network/network-service");
 const { PERMISSIONS } = require("@/services/permissions/permissions-service");
 const tasksService = require("@/services/tasks/tasks-service");
 const { resetTasksMock } = require("@/services/tasks/tasks-service.mock");
+const { colors } = require("@/theme");
 const MyTasksScreen = require("../../../app/tasks/index").default;
 
 const { TASK_STATUS } = tasksService;
@@ -358,7 +360,16 @@ describe("estados", () => {
     expect(titles()).toEqual(["Pedido"]);
     expect(items()[0].props.isOffline).toBe(true);
     expect(renderer.root.findAllByType(OfflineBanner)).toHaveLength(1);
+    // TAR 36.09: o ícone da faixa é branco, e o botão fica cinza, sem esmaecer.
+    expect(renderer.root.findByType(OfflineBanner).findByType(Icon).props).toMatchObject({
+      color: colors.text.onBrand,
+      name: "wifi-off",
+    });
     expect(button("Nova tarefa").props.disabled).toBe(true);
+    expect(StyleSheet.flatten(button("Nova tarefa").props.style)).toMatchObject({
+      backgroundColor: colors.palette.grey[200],
+      opacity: 1,
+    });
   });
 
   it("sem tasks.tasks.read, mostra o acesso negado e não pede a lista", async () => {

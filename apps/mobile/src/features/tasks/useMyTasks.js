@@ -62,6 +62,18 @@ export default function useMyTasks({ box, context, enabled, onFailure }) {
 
   const reload = useCallback(() => dispatch({ type: ACTIONS.MARKED_STALE, box }), [box]);
 
+  /** Marca uma aba como antiga: a aberta recarrega na hora; as outras, ao abrir. */
+  const markStale = useCallback(
+    (name) => dispatch({ type: ACTIONS.MARKED_STALE, box: name }),
+    [],
+  );
+
+  /** Leva ao item aberto de uma aba a resposta da mudança de status. */
+  const changeItem = useCallback(
+    (name, task) => dispatch({ type: ACTIONS.ITEM_CHANGED, box: name, task }),
+    [],
+  );
+
   const setExpanded = useCallback(
     (value) => dispatch({ type: ACTIONS.EXPANDED_CHANGED, box, isExpanded: value }),
     [box],
@@ -89,5 +101,15 @@ export default function useMyTasks({ box, context, enabled, onFailure }) {
     }
   }
 
-  return { open, completed, counts, isExpanded, setExpanded, reload, loadMore };
+  return {
+    open,
+    completed,
+    counts,
+    isExpanded,
+    setExpanded,
+    reload,
+    markStale,
+    changeItem,
+    loadMore,
+  };
 }

@@ -10,17 +10,19 @@ import { ActionBar, ListLoadingCaption, OfflineBanner } from "@/features/chat/co
 import TaskListItem from "@/features/tasks/components/TaskListItem";
 import TaskListSkeleton, { TaskSkeletonCard } from "@/features/tasks/components/TaskListSkeleton";
 import { groupsOf, hasMorePages, isBoxEmpty } from "@/features/tasks/my-tasks-model";
+import { taskButtonStyles } from "@/features/tasks/task-button-styles";
 import { TASK_FAILURE, taskFailureOf } from "@/features/tasks/task-form-model";
 import useConnection from "@/features/tasks/useConnection";
 import useMyTasks from "@/features/tasks/useMyTasks";
+import useTaskCompletion from "@/features/tasks/useTaskCompletion";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
-import { TASK_BOXES } from "@/services/tasks/tasks-service";
+import { TASK_BOXES, TASK_STATUS } from "@/services/tasks/tasks-service";
 import { colors, fontVariants } from "@/theme";
 
-// Textos dos frames TAR 36.01 a 36.09. Os marcados com PENDENTE não estão nos
+// Textos dos frames TAR 36.01 a 36.10. Os marcados com PENDENTE não estão nos
 // frames e ficam para a UX/UI confirmar (conferência da T033).
 const TEXTS = Object.freeze({
   title: "Minhas tarefas",
@@ -80,6 +82,8 @@ const EMPTY_STATES = Object.freeze({
 });
 
 const COMPLETED_KEY = "completed";
+/** Distância entre o aviso flutuante e a barra de ação, ou a base da tela (TAR 36.10). */
+const NOTICE_GAP = 16;
 
 function GroupHeading({ title, isOverdue = false, onCollapse }) {
   return (
@@ -164,14 +168,20 @@ function TaskStateCard({ action, ...props }) {
  * Sem `tasks.tasks.read`, ou com o 403 do servidor, a tela mostra o aviso de
  * acesso negado. Sem conexão, o que já carregou continua na tela, e criar fica
  * indisponível. O campo "Buscar tarefas" dos frames é da SPEC-039 (DEC-052 q2).
+ *
+ * O círculo conclui a tarefa com um toque (história 2; TAR 36.10), com
+ * `tasks.tasks.update` e conexão: o item fica riscado no lugar enquanto o aviso
+ * com "Desfazer" está na tela e depois vai para Concluídas (`useTaskCompletion`).
  */
 export default function MyTasksScreen() {
   const permissions = usePermissionsState();
   const context = useServiceContext();
   const { online, markOffline } = useConnection();
   const [box, setBox] = useState(INITIAL_TAB);
+  const [actionBarHeight, setActionBarHeight] = useState(0);
   const canRead = permissions.can(PERMISSIONS.TASKS_READ);
   const canCreate = permissions.can(PERMISSIONS.TASKS_CREATE);
+  const canUpdate = permissions.can(PERMISSIONS.TASKS_UPDATE);
   const isPermissionsReady = !permissions.isLoading && !permissions.hasError;
 
   const handleFailure = useCallback(
@@ -180,7 +190,17 @@ export default function MyTasksScreen() {
     },
     [markOffline],
   );
-  const { open, completed, counts, isExpanded, setExpanded, reload, loadMore } = useMyTasks({
+  const {
+    open,
+    completed,
+    counts,
+    isExpanded,
+    setExpanded,
+    reload,
+    markStale,
+    changeItem,
+    loadMore,
+  } = useMyTasks({
     box,
     context,
     enabled: isPermissionsReady && canRead,
@@ -195,6 +215,15 @@ export default function MyTasksScreen() {
     (open.error !== null && taskFailureOf(open.error) === TASK_FAILURE.FORBIDDEN);
   const hasList = open.items !== null && !isForbidden;
   const isEmpty = hasList && isBoxEmpty(counts);
+  const hasActionBar = canCreate && hasList && !isEmpty;
+
+  const { complete, isCompleting } = useTaskCompletion({
+    context,
+    changeItem,
+    markStale,
+    onOffline: markOffline,
+    noticeBottom: NOTICE_GAP + (hasActionBar ? actionBarHeight : 0),
+  });
 
   function openTask(task) {
     router.push(`/tasks/${encodeURIComponent(task.id)}`);
@@ -210,7 +239,10 @@ export default function MyTasksScreen() {
     const sections = groupsOf(open.items, counts);
     // Concluídas fecha a lista: só aparece depois da última página das abertas.
     if (counts.completed > 0 && !hasMorePages(open)) {
-      sections.push({ key: COMPLETED_KEY, data: isExpanded ? (completed.items ?? []) : [] });
+      // A recém-concluída fica no lugar até o aviso sair: não aparece duas vezes.
+      const openIds = new Set(open.items.map((item) => item.id));
+      const done = (completed.items ?? []).filter((item) => !openIds.has(item.id));
+      sections.push({ key: COMPLETED_KEY, data: isExpanded ? done : [] });
     }
 
     return sections;
@@ -237,7 +269,15 @@ export default function MyTasksScreen() {
         ]}
       >
         {index === 0 ? null : <View style={styles.divider} />}
-        <TaskListItem box={box} isOffline={isOffline} item={item} onPress={openTask} />
+        <TaskListItem
+          box={box}
+          isCompleting={isCompleting(item.id)}
+          isJustCompleted={section.key !== COMPLETED_KEY && item.status === TASK_STATUS.DONE}
+          isOffline={isOffline}
+          item={item}
+          onComplete={canUpdate ? (task) => complete(task, box) : undefined}
+          onPress={openTask}
+        />
       </View>
     );
   }
@@ -330,7 +370,9 @@ export default function MyTasksScreen() {
                 value={box}
               />
             )}
-            {hasList && isOffline ? <OfflineBanner message={TEXTS.offline} /> : null}
+            {hasList && isOffline ? (
+              <OfflineBanner icon="wifi-off" iconSize={20} message={TEXTS.offline} />
+            ) : null}
             {hasList && !isOffline && open.error ? (
               <FailureNotice message={TEXTS.reloadError} onRetry={reload} />
             ) : null}
@@ -344,8 +386,17 @@ export default function MyTasksScreen() {
         showsVerticalScrollIndicator={false}
         stickySectionHeadersEnabled={false}
       />
-      {canCreate && hasList && !isEmpty ? (
-        <ActionBar action={{ disabled: isOffline, label: TEXTS.create, onPress: startTask }} />
+      {hasActionBar ? (
+        <View onLayout={(event) => setActionBarHeight(event.nativeEvent.layout.height)}>
+          <ActionBar
+            action={{
+              disabled: isOffline,
+              label: TEXTS.create,
+              onPress: startTask,
+              ...taskButtonStyles({ disabled: isOffline }),
+            }}
+          />
+        </View>
       ) : null}
     </View>
   );

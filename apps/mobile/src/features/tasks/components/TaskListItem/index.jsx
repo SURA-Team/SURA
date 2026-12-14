@@ -12,20 +12,34 @@ import { colors, fontVariants } from "@/theme";
 
 /**
  * Item de Minhas tarefas (componente "Tarefas / Item de tarefa", TAR 36.01 a
- * 36.04 e 36.09): o círculo, o título, o prazo ou a conclusão, o selo e a pessoa
- * da aba, sem foto (D17). O toque no item abre a tarefa.
+ * 36.04, 36.09 e 36.10): o círculo, o título, o prazo ou a conclusão, o selo e a
+ * pessoa da aba, sem foto (D17). O toque no item abre a tarefa.
  *
- * O círculo ainda só mostra a situação: concluir por ele é da história 2 (T039).
- * Por isso ele fica fora da área que abre a tarefa.
+ * O círculo conclui a tarefa aberta (história 2) e fica fora da área que abre a
+ * tarefa. O da concluída só mostra a situação: reabrir é pelo detalhe.
  *
  * @param {object} item `TaskListItem` do contrato.
  * @param {string} box aba em que o item está, um de `TASK_BOXES`.
  * @param {boolean} [isOffline] esmaece o círculo, sem ação sem conexão.
+ * @param {(item: object) => void} [onComplete] conclui pelo círculo; sem ela, o
+ * círculo só mostra a situação.
+ * @param {boolean} [isCompleting] a conclusão foi pedida e ainda não respondeu.
+ * @param {boolean} [isJustCompleted] concluída agora, ainda no lugar (TAR 36.10).
  */
-export default function TaskListItem({ item, box, isOffline = false, onPress }) {
+export default function TaskListItem({
+  item,
+  box,
+  isOffline = false,
+  onPress,
+  onComplete,
+  isCompleting = false,
+  isJustCompleted = false,
+}) {
   const isDone = item.status === TASK_STATUS.DONE;
   const isOverdue = item.overdue && !isDone;
-  const dateLabel = isDone ? completedLabelOf(item) : dueLabelOf(item);
+  const isCircleDisabled = isOffline || isCompleting;
+  const doneLabel = isJustCompleted ? "Concluída agora" : completedLabelOf(item);
+  const dateLabel = isDone ? doneLabel : dueLabelOf(item);
   const personLine = personLineOf(item, box);
   const badge = listBadgeOf(item);
   const accessibilityLabel = [item.title, dateLabel, taskBadgeLabelOf(badge), personLine]
@@ -34,18 +48,38 @@ export default function TaskListItem({ item, box, isOffline = false, onPress }) 
 
   return (
     <View style={styles.row}>
-      <View
-        importantForAccessibility="no-hide-descendants"
-        style={[styles.circleSlot, isOffline && styles.circleOffline]}
-        testID="task-circle"
-      >
-        {isDone ? (
-          // O desenho do ícone ocupa 20 de 24: com 26, o círculo fica com os 22 do frame.
-          <Icon color={colors.tasks.done} name="check-circle-fill" size={26} />
-        ) : (
+      {onComplete && !isDone ? (
+        <Pressable
+          accessibilityLabel={`Concluir ${item.title}`}
+          accessibilityRole="button"
+          accessibilityState={{ busy: isCompleting, disabled: isCircleDisabled }}
+          disabled={isCircleDisabled}
+          // Com os 28 do círculo, a área de toque tem os 44 do componente.
+          hitSlop={8}
+          onPress={() => onComplete(item)}
+          style={({ pressed }) => [
+            styles.circleSlot,
+            isCircleDisabled && styles.circleDisabled,
+            pressed && styles.pressed,
+          ]}
+          testID="task-circle"
+        >
           <View style={[styles.circle, isOverdue && styles.circleOverdue]} />
-        )}
-      </View>
+        </Pressable>
+      ) : (
+        <View
+          importantForAccessibility="no-hide-descendants"
+          style={[styles.circleSlot, isCircleDisabled && styles.circleDisabled]}
+          testID="task-circle"
+        >
+          {isDone ? (
+            // O desenho do ícone ocupa 20 de 24: com 26, o círculo fica com os 22 do frame.
+            <Icon color={colors.tasks.done} name="check-circle-fill" size={26} />
+          ) : (
+            <View style={[styles.circle, isOverdue && styles.circleOverdue]} />
+          )}
+        </View>
+      )}
       <Pressable
         accessibilityHint="Abre a tarefa"
         accessibilityLabel={accessibilityLabel}
@@ -83,7 +117,7 @@ export default function TaskListItem({ item, box, isOffline = false, onPress }) 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   circleSlot: { width: 28, height: 28, alignItems: "center", justifyContent: "center" },
-  circleOffline: { opacity: 0.35 },
+  circleDisabled: { opacity: 0.35 },
   circle: {
     width: 22,
     height: 22,

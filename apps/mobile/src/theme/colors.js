@@ -155,7 +155,7 @@ const colors = {
     attentionSurface: "#FFF7F6",
     attentionBorder: "#F4C7C3",
   },
-  // Valores dos frames TAR 36.01 a 36.09 que não estão nas escalas acima
+  // Valores dos frames TAR 36.01 a 36.10 que não estão nas escalas acima
   // (SPEC-036).
   tasks: {
     overdue: "#B3261E",
@@ -167,6 +167,9 @@ const colors = {
     returnedText: "#7A4A00",
     attentionIcon: "#B26A00",
     skeletonSoft: "#EEF0F2",
+    // Aviso flutuante com ação (TAR 36.10).
+    noticeCheck: "#7FD8A2",
+    noticeAction: "#B9B6FF",
   },
   // Séries de gráfico: barra e texto de cada uma.
   chart: {

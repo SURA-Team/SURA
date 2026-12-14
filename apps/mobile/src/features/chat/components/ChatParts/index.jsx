@@ -57,11 +57,16 @@ export function ActionBar({ action, secondaryAction, caption }) {
   );
 }
 
-/** Faixa escura de sem conexão no topo da tela (CHAT 22.21 e 22.29). */
-export function OfflineBanner({ message }) {
+/**
+ * Faixa escura de sem conexão no topo da tela (CHAT 22.21 e 22.29).
+ *
+ * @param {string} [icon] `wifi-off` é o ícone branco do TAR 36.09; o padrão, o
+ * `offline`, tem cor própria.
+ */
+export function OfflineBanner({ message, icon = "offline", iconSize = 18 }) {
   return (
     <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.offlineBanner}>
-      <Icon color={colors.text.onBrand} name="offline" size={18} />
+      <Icon color={colors.text.onBrand} name={icon} size={iconSize} />
       <Text style={styles.offlineText}>{message}</Text>
     </View>
   );
@@ -79,12 +84,25 @@ export function InfoNote({ message, style }) {
 
 const FLOATING_NOTICE_DURATION = 4000;
 
+export const FLOATING_NOTICE_TONES = Object.freeze({ SUCCESS: "success", ATTENTION: "attention" });
+
 /**
  * Aviso flutuante que some sozinho, como "Grupo criado. Os participantes já
  * podem conversar." (CHAT 22.10). Quem usa guarda a mensagem e a apaga em
  * `onHide`, chamado depois de alguns segundos.
+ *
+ * @param {{ label: string, onPress: () => void }} [action] ação à direita, como
+ * "Desfazer" (TAR 36.10). Sem ela, o aviso não recebe toque.
+ * @param {"success" | "attention"} [tone] `FLOATING_NOTICE_TONES`.
+ * @param {number} [bottom] distância da base, para ficar acima da barra de ação.
  */
-export function FloatingNotice({ message, onHide }) {
+export function FloatingNotice({
+  message,
+  onHide,
+  action,
+  tone = FLOATING_NOTICE_TONES.SUCCESS,
+  bottom,
+}) {
   useEffect(() => {
     if (!message) return undefined;
 
@@ -99,11 +117,34 @@ export function FloatingNotice({ message, onHide }) {
     <View
       accessibilityLiveRegion="polite"
       accessibilityRole="alert"
-      pointerEvents="none"
-      style={styles.floating}
+      pointerEvents={action ? "box-none" : "none"}
+      style={[
+        styles.floating,
+        action && styles.floatingWithAction,
+        bottom !== undefined && { bottom },
+      ]}
     >
-      <Icon color={colors.palette.green[500]} name="check-circle" size={18} />
-      <Text style={styles.floatingText}>{message}</Text>
+      {tone === FLOATING_NOTICE_TONES.ATTENTION ? (
+        <Icon color={colors.palette.yellow[500]} name="alert-triangle" size={18} />
+      ) : (
+        <Icon
+          color={action ? colors.tasks.noticeCheck : colors.palette.green[500]}
+          name="check-circle"
+          size={action ? 20 : 18}
+        />
+      )}
+      <Text style={[styles.floatingText, action && styles.floatingTextWithAction]}>{message}</Text>
+      {action ? (
+        <Pressable
+          accessibilityLabel={action.label}
+          accessibilityRole="button"
+          hitSlop={12}
+          onPress={action.onPress}
+          style={({ pressed }) => pressed && styles.pressed}
+        >
+          <Text style={styles.floatingAction}>{action.label}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -367,6 +408,20 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.medium,
     flex: 1,
     color: colors.text.onBrand,
+  },
+  floatingWithAction: {
+    paddingHorizontal: 14,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    elevation: 6,
+  },
+  floatingTextWithAction: { ...typography.p },
+  floatingAction: {
+    ...typography.p,
+    ...fontVariants.inter.semiBold,
+    color: colors.tasks.noticeAction,
   },
   badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, borderWidth: 1 },
   badgeBrand: { backgroundColor: colors.surface.tint, borderColor: colors.border.lavenderStrong },

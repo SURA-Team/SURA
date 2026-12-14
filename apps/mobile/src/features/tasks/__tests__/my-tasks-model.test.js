@@ -120,6 +120,35 @@ describe("estado das abas", () => {
     expect(needsLoad(openOf(retried))).toBe(true);
   });
 
+  it("a mudança de status altera o item no lugar, sem mexer no grupo nem nas contagens", () => {
+    const loaded = run([
+      { type: ACTIONS.LOAD_STARTED, ...RECEIVED_OPEN, request: 1 },
+      {
+        type: ACTIONS.LOAD_SUCCEEDED,
+        ...RECEIVED_OPEN,
+        request: 1,
+        results: [
+          {
+            ...result(["b"]),
+            items: [{ id: "a", status: "todo", version: 1, dueGroup: "today" }, { id: "b" }],
+          },
+        ],
+      },
+    ]);
+    const task = { id: "a", status: "done", version: 2, overdue: false, completedAt: "agora" };
+
+    const changed = run([{ type: ACTIONS.ITEM_CHANGED, box: TASK_BOXES.RECEIVED, task }], loaded);
+    expect(openOf(changed).items).toEqual([{ ...task, dueGroup: "today" }, { id: "b" }]);
+    expect(changed.received.counts).toBe(COUNTS);
+
+    // A tarefa que já saiu da aba, ou a aba nunca aberta, não muda nada.
+    const other = { ...task, id: "z" };
+    expect(
+      run([{ type: ACTIONS.ITEM_CHANGED, box: TASK_BOXES.RECEIVED, task: other }], loaded),
+    ).toBe(loaded);
+    expect(run([{ type: ACTIONS.ITEM_CHANGED, box: TASK_BOXES.SENT, task }], loaded)).toBe(loaded);
+  });
+
   it("abre e recolhe as concluídas por aba", () => {
     const state = run([
       { type: ACTIONS.EXPANDED_CHANGED, box: TASK_BOXES.SENT, isExpanded: true },

@@ -34,6 +34,7 @@ export const MY_TASKS_ACTIONS = Object.freeze({
   MORE_FAILED: "more_failed",
   EXPANDED_CHANGED: "expanded_changed",
   MARKED_STALE: "marked_stale",
+  ITEM_CHANGED: "item_changed",
 });
 
 /**
@@ -105,7 +106,9 @@ function updateSection(state, action, changes, boxChanges) {
 /**
  * Transições de estado das abas. `action.box` e `action.section` dizem a seção,
  * e `action.request`, o pedido. `results` são as páginas recebidas, na ordem.
- * `MARKED_STALE` sem `box` vale para todas as abas.
+ * `MARKED_STALE` sem `box` vale para todas as abas. `ITEM_CHANGED` leva para o
+ * item aberto o que a mudança de status respondeu (`action.task`), sem o tirar do
+ * lugar nem mexer nas contagens, que vêm na próxima carga.
  */
 export function myTasksReducer(state, action) {
   const { box, section, request } = action;
@@ -124,6 +127,17 @@ export function myTasksReducer(state, action) {
       }
 
       return next;
+    }
+    case MY_TASKS_ACTIONS.ITEM_CHANGED: {
+      const { id, status, version, overdue, completedAt } = action.task;
+      const { items } = state[box][TASK_SECTIONS.OPEN];
+      if (!items?.some((item) => item.id === id)) return state;
+
+      return updateSection(state, { box, section: TASK_SECTIONS.OPEN }, {
+        items: items.map((item) =>
+          item.id === id ? { ...item, status, version, overdue, completedAt } : item,
+        ),
+      });
     }
     case MY_TASKS_ACTIONS.LOAD_STARTED:
       return updateSection(state, action, {

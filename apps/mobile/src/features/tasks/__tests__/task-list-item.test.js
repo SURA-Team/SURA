@@ -112,6 +112,41 @@ describe("TaskListItem", () => {
   });
 });
 
+describe("círculo", () => {
+  it("com onComplete, é um botão com o nome da tarefa, fora da área que a abre", () => {
+    const onComplete = jest.fn();
+    const onPress = jest.fn();
+    renderItem({}, { onComplete, onPress });
+
+    expect(circle().props.accessibilityLabel).toBe(`Concluir ${ITEM.title}`);
+    act(() => circle().props.onPress());
+    expect(onComplete).toHaveBeenCalledWith(expect.objectContaining({ id: "t-1", version: 1 }));
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it.each([["isOffline"], ["isCompleting"]])("fica indisponível com %s", (name) => {
+    renderItem({}, { onComplete: jest.fn(), [name]: true });
+
+    expect(circle().props.disabled).toBe(true);
+  });
+
+  it("na concluída, não faz nada", () => {
+    renderItem({ status: "done" }, { onComplete: jest.fn() });
+
+    expect(circle().props.onPress).toBeUndefined();
+  });
+
+  it("a recém-concluída diz Concluída agora (TAR 36.10)", () => {
+    renderItem(
+      { status: "done", completedAt: new Date(2020, 11, 1, 9, 5).toISOString() },
+      { isJustCompleted: true },
+    );
+
+    expect(texts()).toContain("Concluída agora");
+    expect(styleOf(textNode(ITEM.title)).textDecorationLine).toBe("line-through");
+  });
+});
+
 describe("TaskStatusBadge", () => {
   it.each([
     [TASK_BADGES.TODO, "A fazer"],
