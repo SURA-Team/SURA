@@ -21,10 +21,11 @@ Todas as alterações são acréscimos: nenhuma rota, campo ou valor existente m
 | `listConversationMessages` | Parâmetros `beforeSeq` e `aroundSeq`; `hasMoreBefore` e `hasMoreAfter` na resposta; leitura por quem participou, limitada aos períodos; 400 com dois modos ao mesmo tempo; nota do expurgo de 5 anos | `IMPLEMENTADO` → `AJUSTE_APROVADO` |
 | `getConversation` | Leitura por quem participou, só para leitura, com `viewer.leftAt` e `viewer.leftReason` e `lastSeq`, `lastMessage` e `hasUnread` recortados | `IMPLEMENTADO` → `AJUSTE_APROVADO` |
 | `listConversationHistory` | Leitura por quem participou, limitada aos períodos; `propertyInactivated` visível a quem participou do canal em qualquer período | `IMPLEMENTADO` → `AJUSTE_APROVADO` |
+| `listConversations` | Pela DEC-086 q1 (T062 do [tasks.md](../tasks.md)), traz as conversas de que a pessoa saiu, foi removida ou foi transferida, só para leitura, com o recorte de `getConversation` e `hasUnread` falso; `lastActivityAt`, a ordem e o cursor pela data da última mensagem visível ou, sem ela, por `viewer.leftAt` (D9 do [plano](../plan.md)); sai a frase de que essas conversas não aparecem. Sem campo novo | `IMPLEMENTADO` → `AJUSTE_APROVADO` |
 
 A semântica completa de `beforeSeq` e `aroundSeq`, que as SPEC-028, 030, 033 e 034 consomem, está na [pesquisa, R2](../research.md#r2-beforeseq-e-aroundseq-em-listconversationmessages-t6) e na descrição da operação.
 
-Continuam só para quem participa hoje, com 404 para os demais: `sendMessage`, `markConversationRead`, `listConversationParticipants` e as operações de participantes e de saída. `listConversations` passa a trazer as conversas de que a pessoa saiu, pela DEC-086 q1 ([plano](../plan.md#dec-086-conversa-de-que-a-pessoa-saiu-na-lista)); o texto da operação muda antes do código, pela T062 do [tasks.md](../tasks.md), sem campo novo.
+Continuam só para quem participa hoje, com 404 para os demais: `sendMessage`, `markConversationRead`, `listConversationParticipants` e as operações de participantes e de saída. `listConversations` passa a trazer as conversas de que a pessoa saiu, pela DEC-086 q1 ([plano](../plan.md#dec-086-conversa-de-que-a-pessoa-saiu-na-lista)); o texto da operação mudou antes do código, pela T062 do [tasks.md](../tasks.md), sem campo novo.
 
 ## Esquemas alterados
 
