@@ -145,6 +145,14 @@ Aplicadas neste plano pela recomendação; o Tech Lead pode vetar no relatório 
 - **App: favoritar muda a marcação na hora** e volta atrás se o servidor recusar (a T050 dizia "na resposta"). Motivo: resposta imediata ao toque; o estado final é o mesmo. Desfazer: aplicar só depois da resposta em `useFavoriteMessage.js`.
 - **Telas da história 2 (T049, T053, ligação no menu da T015) esperam o Figma.**
 
+**Decisões da Fase 5 (Tech Lead, aceitas de antemão no modo direto, 2026-12-14).** Cada uma com Motivo e Como desfazer:
+- **Ordem das recusas ao criar categoria:** com 20 categorias e nome repetido ao mesmo tempo, sai primeiro o 409 `MESSAGE_CATEGORY_LIMIT_REACHED`. Motivo: a 21ª é recusada de qualquer jeito. Desfazer: inverter em `saved_message_service.py`.
+- **Ordem em `setMessageCategories`:** 404 da conversa, 404 da mensagem, 404 da categoria, como em favoritar. Desfazer: reordenar no serviço.
+- **Criar, renomear, excluir e categorizar tomam a mesma trava da pessoa**, para a exclusão de uma categoria não correr junto com uma marcação; o índice único segue como última barreira. Desfazer: trava só na criação.
+- **App: a categoria que some com 404 (excluída em outro aparelho) sai da lista local, e a lista é buscada de novo** quando categorizar recebe 404 de categoria; a lista só muda depois da resposta do servidor. Desfazer: tirar `dropIfGone` e a recarga em `useMessageCategories.js`.
+- **Telas da história 3 (folha de nome, T063, T064) esperam o Figma; T065 e T066 esperam a UX/UI.**
+- **Tarefas do app com só a lógica pronta, sem marcar no tasks.md** (faltam as partes de tela, que esperam o Figma): T047 (testes de comportamento prontos; faltam os textos dos frames), T048 (`useSavedMessages` pronto; falta `SavedMessageRow`), T050 (`useFavoriteMessage` pronto; falta ligar no menu da T015), T061 (testes de comportamento prontos) e T062 (`useMessageCategories` e a validação do nome prontos; falta a folha de nome).
+
 ## Pendências de tela e escopo
 
 O que depende destes pontos está marcado no `tasks.md`; o resto segue.

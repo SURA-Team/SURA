@@ -1,6 +1,9 @@
-"""Marcacoes pessoais das mensagens: favoritas (SPEC-034, historia 2; T044).
+"""Marcacoes pessoais das mensagens: favoritas (SPEC-034, historia 2; T044) e categorias
+(historia 3; T059).
 
-`favoriteMessage`, `unfavoriteMessage` e `listFavoriteMessages` (pesquisa R8, R10 e R15).
+`favoriteMessage`, `unfavoriteMessage` e `listFavoriteMessages` (pesquisa R8, R10 e R15);
+`listMessageCategories`, `createMessageCategory`, `renameMessageCategory`,
+`deleteMessageCategory`, `setMessageCategories` e `listCategoryMessages` (R10 e R11).
 
 - Favoritar exige a conversa de que a pessoa participa hoje: quem nunca participou e
   quem saiu recebem 404 `CONVERSATION_NOT_FOUND`, a resposta da conversa inexistente
@@ -15,8 +18,15 @@
   `listConversations`. Nao refaz a conferencia de leitura: a favorita de uma conversa de
   que a pessoa saiu continua (cenario 2.5). Os autores e o colega das conversas 1 pra 1
   sao resolvidos num lote so, pelo cache de perfis, e as propriedades em outro (R15).
+- Categorias: ate 20 por pessoa e nome repetido pela chave do dominio
+  (`category_name_key`), conferidos sob a trava da pessoa, tomada tambem ao renomear,
+  excluir e marcar, para uma exclusao nao correr com uma marcacao. A categoria de outra
+  pessoa responde como inexistente (404 `MESSAGE_CATEGORY_NOT_FOUND`).
+- Categorizar segue a conferencia de favoritar (conversa, depois mensagem) e, por fim,
+  recusa a categoria que nao e da pessoa sem mudar nada. A lista da categoria segue a das
+  favoritas, sem refazer a conferencia de leitura.
 - Nenhuma marcacao gera evento (N4). O log leva a acao e os identificadores, nunca o
-  texto da mensagem (pesquisa R12).
+  texto da mensagem nem o nome da categoria (pesquisa R12).
 """
 
 from __future__ import annotations
@@ -35,11 +45,15 @@ from chat_api.application.conversation_queries import (
 from chat_api.application.errors import (
     ConversationNotFoundError,
     InvalidCursorError,
+    MessageCategoryLimitReachedError,
+    MessageCategoryNameTakenError,
+    MessageCategoryNotFoundError,
     MessageNotFoundError,
 )
 from chat_api.application.message_service import MessageView, profile_or_unavailable
 from chat_api.application.ports.directory import StructureRef
 from chat_api.application.ports.repositories import (
+    MessageCategoryRecord,
     Repositories,
     SavedMessagePageRecord,
     UnitOfWork,
@@ -48,10 +62,20 @@ from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
 from chat_api.domain.conversation import ChannelKind, Conversation, ConversationType
 from chat_api.domain.message import Message
 from chat_api.domain.permissions import Principal
-from chat_api.domain.saved_messages import NO_MARKS, ViewerMarks
+from chat_api.domain.saved_messages import (
+    MAX_CATEGORIES_PER_USER,
+    NO_MARKS,
+    ViewerMarks,
+    category_name_key,
+    normalize_category_name,
+)
 
 ACTION_FAVORITE = "favorite"
 ACTION_UNFAVORITE = "unfavorite"
+ACTION_SET_CATEGORIES = "setCategories"
+ACTION_CREATE_CATEGORY = "createCategory"
+ACTION_RENAME_CATEGORY = "renameCategory"
+ACTION_DELETE_CATEGORY = "deleteCategory"
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,6 +117,14 @@ class SavedMessagesLogPort(Protocol):
         action: str,
         conversation_id: str,
         message_id: str,
+    ) -> None: ...
+
+    def message_category_changed(
+        self,
+        *,
+        correlation_id: str | None,
+        action: str,
+        category_id: str,
     ) -> None: ...
 
 
@@ -179,6 +211,134 @@ class SavedMessageService:
             )
         return self._present(user_id, facts, limit, access_token, correlation_id)
 
+    # Categorias (historia 3)
+
+    def list_categories(self, principal: Principal) -> list[MessageCategoryRecord]:
+        """As categorias da pessoa, da mais antiga para a mais nova, com a contagem."""
+
+        user_id = _user_id(principal)
+        with self._unit_of_work() as repos:
+            return repos.saved_messages.list_categories(user_id)
+
+    def create_category(
+        self, principal: Principal, name: str, *, correlation_id: str | None
+    ) -> MessageCategoryRecord:
+        """Cria a categoria; 409 na 21a e no nome que a pessoa ja usa."""
+
+        user_id = _user_id(principal)
+        normalized = normalize_category_name(name)
+        with self._unit_of_work() as repos:
+            repos.saved_messages.lock_owner(user_id)
+            if repos.saved_messages.count_categories(user_id) >= MAX_CATEGORIES_PER_USER:
+                raise MessageCategoryLimitReachedError
+            record = repos.saved_messages.create_category(
+                user_id, normalized, category_name_key(normalized)
+            )
+            if record is None:
+                raise MessageCategoryNameTakenError
+        self._log.message_category_changed(
+            correlation_id=correlation_id, action=ACTION_CREATE_CATEGORY, category_id=record.id
+        )
+        return record
+
+    def rename_category(
+        self,
+        principal: Principal,
+        category_id: str,
+        name: str,
+        *,
+        correlation_id: str | None,
+    ) -> MessageCategoryRecord:
+        """Troca o nome; as marcacoes ficam. O mesmo nome, ou so outra caixa, e aceito."""
+
+        user_id = _user_id(principal)
+        normalized = normalize_category_name(name)
+        with self._unit_of_work() as repos:
+            repos.saved_messages.lock_owner(user_id)
+            current = repos.saved_messages.get_category(user_id, category_id)
+            if current is None:
+                raise MessageCategoryNotFoundError
+            if not repos.saved_messages.rename_category(
+                user_id, current.id, normalized, category_name_key(normalized)
+            ):
+                raise MessageCategoryNameTakenError
+        self._log.message_category_changed(
+            correlation_id=correlation_id, action=ACTION_RENAME_CATEGORY, category_id=current.id
+        )
+        return MessageCategoryRecord(
+            id=current.id,
+            name=normalized,
+            messages_count=current.messages_count,
+            created_at=current.created_at,
+        )
+
+    def delete_category(
+        self, principal: Principal, category_id: str, *, correlation_id: str | None
+    ) -> None:
+        """Exclui a categoria e as marcacoes dela; as mensagens ficam (cenario 3.4)."""
+
+        user_id = _user_id(principal)
+        with self._unit_of_work() as repos:
+            repos.saved_messages.lock_owner(user_id)
+            if not repos.saved_messages.delete_category(user_id, category_id):
+                raise MessageCategoryNotFoundError
+        self._log.message_category_changed(
+            correlation_id=correlation_id, action=ACTION_DELETE_CATEGORY, category_id=category_id
+        )
+
+    def set_message_categories(
+        self,
+        principal: Principal,
+        conversation_id: str,
+        message_id: str,
+        category_ids: Sequence[str],
+        *,
+        correlation_id: str | None,
+    ) -> None:
+        """Deixa a mensagem exatamente nas categorias pedidas; vazia tira de todas."""
+
+        user_id = _user_id(principal)
+        with self._unit_of_work() as repos:
+            message = readable_message_or_raise(repos, conversation_id, message_id, user_id)
+            repos.saved_messages.lock_owner(user_id)
+            owned = repos.saved_messages.owned_category_ids(user_id, category_ids)
+            if len(owned) != len(set(category_ids)):
+                raise MessageCategoryNotFoundError
+            repos.saved_messages.set_message_categories(user_id, message, category_ids)
+        self._log.saved_message_changed(
+            correlation_id=correlation_id,
+            action=ACTION_SET_CATEGORIES,
+            conversation_id=conversation_id,
+            message_id=message_id,
+        )
+
+    def list_category_messages(
+        self,
+        principal: Principal,
+        category_id: str,
+        *,
+        cursor: str | None,
+        limit: int,
+        access_token: str | None,
+        correlation_id: str | None,
+    ) -> SavedMessagePageView:
+        """Mensagens da categoria, de todas as conversas, da mais recente para a mais antiga."""
+
+        user_id = _user_id(principal)
+        after = decode_saved_cursor(cursor, limit) if cursor is not None else None
+        with self._unit_of_work() as repos:
+            category = repos.saved_messages.get_category(user_id, category_id)
+            if category is None:
+                raise MessageCategoryNotFoundError
+            page = repos.saved_messages.list_category_messages(user_id, category.id, after, limit)
+            facts = _page_facts(
+                repos,
+                user_id,
+                page,
+                repos.saved_messages.count_category_messages(user_id, category.id),
+            )
+        return self._present(user_id, facts, limit, access_token, correlation_id)
+
     def _present(
         self,
         user_id: str,
@@ -245,7 +405,7 @@ def readable_message_or_raise(
     """A mensagem que a pessoa pode marcar: 404 da conversa, depois 404 da mensagem.
 
     A conversa inexistente e a de que a pessoa nao participa hoje tem a mesma resposta
-    (ADR-019). A historia 3 usa a mesma conferencia em `setMessageCategories`.
+    (ADR-019). `setMessageCategories` usa a mesma conferencia.
     """
 
     conversation = repos.conversations.get(conversation_id)

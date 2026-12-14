@@ -53,7 +53,7 @@ class SavedMessagesLog:
         conversation_id: str,
         message_id: str,
     ) -> None:
-        """Favoritar e desfavoritar (historia 2): so a acao e os identificadores."""
+        """Favoritar, desfavoritar e categorizar: so a acao e os identificadores."""
 
         record = build_log_record(
             level="INFO",
@@ -65,5 +65,26 @@ class SavedMessagesLog:
             action=action,
             conversationId=conversation_id,
             messageId=message_id,
+        )
+        self._logger.info(json.dumps(record, ensure_ascii=False))
+
+    def message_category_changed(
+        self,
+        *,
+        correlation_id: str | None,
+        action: str,
+        category_id: str,
+    ) -> None:
+        """Criar, renomear e excluir uma categoria (historia 3): nunca o nome dela."""
+
+        record = build_log_record(
+            level="INFO",
+            service=SERVICE_NAME,
+            env=self._env,
+            message="Categoria pessoal",
+            eventType="chat_message_category",
+            correlationId=correlation_id,
+            action=action,
+            categoryId=category_id,
         )
         self._logger.info(json.dumps(record, ensure_ascii=False))
