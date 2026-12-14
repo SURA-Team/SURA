@@ -1,4 +1,4 @@
-// Status de uma propriedade.
+// Status de uma propriedade: só Ativa e Inativa (ADR-037).
 //
 // Modulo folha, sem imports: e a fonte unica do vocabulario e dos rotulos, usada
 // pelas fixtures, pela fachada, pelo card da listagem e pelo formulario. Antes
@@ -7,13 +7,11 @@
 
 export const PROPERTY_STATUS = Object.freeze({
   ACTIVE: "active",
-  IMPLEMENTATION: "implementation",
   INACTIVE: "inactive",
 });
 
 export const PROPERTY_STATUS_LABELS = Object.freeze({
   [PROPERTY_STATUS.ACTIVE]: "Ativa",
-  [PROPERTY_STATUS.IMPLEMENTATION]: "Em implantação",
   [PROPERTY_STATUS.INACTIVE]: "Inativa",
 });
 
