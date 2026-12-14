@@ -164,18 +164,24 @@ class MessageService:
         access_token: str | None,
         correlation_id: str | None,
     ) -> MessagePageView:
-        """Janela de mensagens de quem participa hoje, em ordem crescente de `seq`.
+        """Janela de mensagens de quem participa ou participou, em ordem crescente de `seq`.
 
         Modos e `hasMore*` da pesquisa R2 da SPEC-026. As faixas sao as de todos os
-        periodos da pessoa na conversa, inclusive os encerrados antes da volta (DEC-017
-        q2 e q3; decisoes da Fase 2 do plano). Quem nao participa hoje recebe 404 ate a
-        leitura por quem participou (T043).
+        periodos da pessoa na conversa, vigente e encerrados (DEC-017 q2 e q3; ADR-042,
+        item 6): quem saiu le ate a saida. Quem nunca participou recebe 404, a mesma
+        resposta da conversa inexistente (SPEC-026, pesquisa R3).
         """
 
         user_id = _user_id(principal)
         with self._unit_of_work() as repos:
-            _current_participation(repos, conversation_id, user_id)
-            periods = repos.conversations.list_user_participations(conversation_id, user_id)
+            conversation = repos.conversations.get(conversation_id)
+            periods = (
+                repos.conversations.list_user_participations(conversation_id, user_id)
+                if conversation is not None
+                else []
+            )
+            if not periods:
+                raise ConversationNotFoundError
             page = repos.messages.list_window(
                 conversation_id,
                 visible_ranges(periods),

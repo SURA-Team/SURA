@@ -43,6 +43,7 @@ class PostgresHistoryRepository:
                 reason=entry.reason.value if entry.reason is not None else None,
                 occurred_at=entry.occurred_at,
                 correlation_id=entry.correlation_id,
+                target_property_id=entry.target_property_id,
             )
         )
         self._session.flush()
@@ -64,14 +65,7 @@ class PostgresHistoryRepository:
             )
         ).scalars()
         return [
-            HistoryEntry(
-                action=HistoryAction(row.action),
-                occurred_at=row.occurred_at,
-                actor_user_id=row.actor_user_id,
-                subject_user_id=row.subject_user_id,
-                reason=HistoryReason(row.reason) if row.reason is not None else None,
-                correlation_id=row.correlation_id,
-            )
+            _to_entry(row)
             for row in rows
         ]
 
@@ -84,7 +78,9 @@ class PostgresHistoryRepository:
     ) -> list[StoredHistoryEntry]:
         """Itens dentro dos periodos informados, do mais recente; `after` e o cursor.
 
-        Quem consulta ve so o que aconteceu enquanto participava (DEC-017 q3).
+        Quem consulta ve so o que aconteceu enquanto participava (DEC-017 q3). A excecao e
+        `propertyInactivated`, que vai a quem tem qualquer periodo no canal (SPEC-026,
+        pesquisa R4): quem chama ja conferiu que `periods` nao esta vazio.
         """
 
         if not periods:
@@ -100,7 +96,8 @@ class PostgresHistoryRepository:
             )
         )
         statement = select(model).where(
-            model.conversation_id == uuid.UUID(conversation_id), within
+            model.conversation_id == uuid.UUID(conversation_id),
+            or_(within, model.action == HistoryAction.PROPERTY_INACTIVATED.value),
         )
         if after is not None:
             after_at, after_id = after
@@ -120,14 +117,19 @@ class PostgresHistoryRepository:
         return [
             StoredHistoryEntry(
                 id=str(row.id),
-                entry=HistoryEntry(
-                    action=HistoryAction(row.action),
-                    occurred_at=row.occurred_at,
-                    actor_user_id=row.actor_user_id,
-                    subject_user_id=row.subject_user_id,
-                    reason=HistoryReason(row.reason) if row.reason is not None else None,
-                    correlation_id=row.correlation_id,
-                ),
+                entry=_to_entry(row),
             )
             for row in rows
         ]
+
+
+def _to_entry(row: ConversationHistoryModel) -> HistoryEntry:
+    return HistoryEntry(
+        action=HistoryAction(row.action),
+        occurred_at=row.occurred_at,
+        actor_user_id=row.actor_user_id,
+        subject_user_id=row.subject_user_id,
+        reason=HistoryReason(row.reason) if row.reason is not None else None,
+        correlation_id=row.correlation_id,
+        target_property_id=row.target_property_id,
+    )

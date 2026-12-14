@@ -60,6 +60,12 @@ import {
 //   (`setFollowing(false)`), entra e também conta (CHAT 26.05). `goToEnd`
 //   recarrega as mais recentes quando a janela está longe do fim.
 // - A recuperação de lacuna da SPEC-024 só roda com a janela no fim.
+//
+// SPEC-026 (T046, só a lógica): quem não participa mais (`viewer.leftAt`) lê
+// a conversa só para leitura: `readOnly` verdadeiro não marca a leitura
+// (`markConversationRead` é só de quem participa e daria 404) nem envia.
+// `readOnly` nulo, enquanto a conversa não chegou, segura a marca até
+// `setReadOnly(false)`.
 
 export const LOAD_STATUS = Object.freeze({
   LOADING: "loading",
@@ -134,6 +140,8 @@ export function createConversationMessagesStore(conversationId, context, options
   // Eventos que chegaram durante a carga.
   let buffered = [];
   let lastReadSent = 0;
+  // Só leitura (SPEC-026): `true`, `false` ou `null` (ainda não se sabe).
+  let readOnly = options.readOnly === undefined ? false : options.readOnly;
   let deferredRead = false;
   let deferredGap = false;
   let fetching = null;
@@ -160,6 +168,8 @@ export function createConversationMessagesStore(conversationId, context, options
   // --- Leitura --------------------------------------------------------------
 
   function markReadNow() {
+    if (readOnly !== false) return;
+
     const last = lastSeqOf(state.messages);
     if (last <= lastReadSent) return;
 
@@ -339,6 +349,18 @@ export function createConversationMessagesStore(conversationId, context, options
         setState({ [statusKey]: PAGE_STATUS.ERROR, [errorKey]: error });
       },
     );
+  }
+
+  /**
+   * A tela informa se a conversa é só para leitura (SPEC-026, T046). Ao saber
+   * que a pessoa participa, a marca de leitura segurada vai na hora.
+   */
+  function setReadOnly(value) {
+    const next = value === undefined ? false : value;
+    if (next === readOnly) return;
+
+    readOnly = next;
+    if (readOnly === false && state.status === LOAD_STATUS.READY) markReadNow();
   }
 
   /** A tela informa se a pessoa está vendo o fim da lista. */
@@ -529,7 +551,7 @@ export function createConversationMessagesStore(conversationId, context, options
 
   /** Envia o texto. Devolve `false` quando ele não pode ser enviado. */
   function send(body) {
-    if (!isSendableText(body) || state.refusal) return false;
+    if (!isSendableText(body) || state.refusal || readOnly === true) return false;
 
     deps.markInteraction();
     // Com a janela longe do fim, a enviada iria para depois do que não está
@@ -559,6 +581,7 @@ export function createConversationMessagesStore(conversationId, context, options
   function retry(clientMessageId) {
     const entry = state.pending.find((item) => item.clientMessageId === clientMessageId);
     if (!entry || entry.status !== MESSAGE_STATUS.FAILED || !entry.canRetry || state.refusal) return;
+    if (readOnly === true) return;
 
     deps.markInteraction();
     updatePending(clientMessageId, { status: MESSAGE_STATUS.SENDING, canRetry: false });
@@ -597,6 +620,7 @@ export function createConversationMessagesStore(conversationId, context, options
     loadBefore: () => loadSide("older"),
     loadAfter: () => loadSide("newer"),
     setFollowing,
+    setReadOnly,
     goToEnd,
     hideFlushed: () => setState({ flushed: null }),
     getSnapshot: () => state,
@@ -616,15 +640,26 @@ export function createConversationMessagesStore(conversationId, context, options
  *
  * @param {string} conversationId
  * @param {{ roles?: string[], userId?: string }} context quem pergunta.
- * @param {{ onRefusal?: (refusal: string) => void, aroundSeq?: number }} [options]
+ * @param {{ onRefusal?: (refusal: string) => void, aroundSeq?: number, readOnly?: boolean | null }} [options]
  *   `onRefusal` precisa ser estável (`useCallback`). `aroundSeq` abre em volta
- *   dessa mensagem (`openingPointOf` em `message-model.js`).
+ *   dessa mensagem (`openingPointOf` em `message-model.js`). `readOnly`
+ *   (SPEC-026): `true` para quem não participa mais (`isFormerParticipant` em
+ *   `history-access.js`), `null` enquanto a conversa não chegou.
  */
-export default function useConversationMessages(conversationId, context, { onRefusal, aroundSeq } = {}) {
+export default function useConversationMessages(
+  conversationId,
+  context,
+  { onRefusal, aroundSeq, readOnly } = {},
+) {
   const store = useMemo(
     () => createConversationMessagesStore(conversationId, context, { onRefusal, openAt: { aroundSeq } }),
     [conversationId, context, onRefusal, aroundSeq],
   );
+
+  // Antes de `start`: a marca de leitura da abertura já respeita a só leitura.
+  useEffect(() => {
+    store.setReadOnly(readOnly);
+  }, [store, readOnly]);
 
   useEffect(() => {
     store.start();

@@ -22,6 +22,7 @@ import {
   removedNoticeOf,
 } from "@/features/chat/conversation-presentation";
 import { CREATE_KIND, hasParticipantHistory, historyNoticesOf } from "@/features/chat/group-model";
+import { isFormerParticipant } from "@/features/chat/history-access";
 import { SEND_REFUSAL } from "@/features/chat/message-model";
 import { setOpenConversation } from "@/features/chat/open-conversation";
 import useConversationMessages, { LOAD_STATUS } from "@/features/chat/useConversationMessages";
@@ -111,7 +112,12 @@ export default function ConversationScreen() {
     },
     [reload],
   );
-  const messages = useConversationMessages(conversationId, context, { onRefusal: handleRefusal });
+  // SPEC-026 (T046): quem não participa mais só lê, sem marca de leitura;
+  // enquanto a conversa não chega, a marca espera.
+  const messages = useConversationMessages(conversationId, context, {
+    onRefusal: handleRefusal,
+    readOnly: conversation ? isFormerParticipant(conversation) : null,
+  });
   const { hideFlushed } = messages;
   const hideFlushedAndReconnected = useCallback(() => {
     hideFlushed();

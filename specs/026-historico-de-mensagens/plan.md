@@ -141,6 +141,13 @@ Mão dupla pelo teste do `AGENTS.md`: só mudam a consulta e o código, sem colu
 - **T030 junto da T029.** A lógica (`openingPointOf`, `aroundSeq`) está pronta, mas a rota só liga com a `FlatList`, que espera o Figma. **Motivo:** ligar antes abriria no meio do histórico sem como carregar o resto. **Como desfazer:** ligar a rota sozinha.
 - **T017 (p95 < 300 ms)** é medido no cliente de teste do CI; se oscilar, marcar como lento ou medir só o repositório.
 
+### Decisões da Fase 4 (Tech Lead, aceitas de antemão no modo direto, 2026-12-14)
+
+- **Passo das propriedades antes dos colaboradores** na reconciliação: consulta toda a Estrutura antes de gravar; sem resposta, não grava nada e sai com código 1. O log ganhou campos `property*`. **Motivo:** Usuários fora do ar não pode impedir o aviso de propriedade inativada. **Como desfazer:** mover o passo para depois dos colaboradores.
+- **Repositório além do plano:** `ListedConversation`, `PropertyChannel`, o novo retorno de `list_visible_page` e quatro métodos no repositório de conversas. **Motivo:** a lista precisa da ordem e do recorte de quem saiu (D9) sem consultas por linha. **Como desfazer:** voltar ao retorno antigo e recortar no caso de uso.
+- **Só a lógica de T039 e T046 no app** (`history-access.js`, `readOnly` no hook): os avisos CHAT 26.07 a 26.10 e 22.19 esperam o Figma (T048). Até lá, quem saiu vê no rodapé o aviso de cadeado de quem não publica (`lockNoticeOf` só olha `canPublish`); trocar por `departureOf` junto da tela. Para os avisos 26.10 e 22.19, a tela vai carregar `listConversationHistory` também no canal de propriedade.
+- **Pendente de confirmação da Tech Lead:** quem foi inativado e reativado recebe `leftAt` sem `leftReason` (o enum do contrato não tem `inactivated`).
+
 ## Dependências e o que espera merge
 
 | Dependência | O que espera | Situação |

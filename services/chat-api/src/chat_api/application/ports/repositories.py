@@ -35,6 +35,30 @@ class CurrentParticipation:
     participation: Participation
 
 
+@dataclass(frozen=True, slots=True)
+class ListedConversation:
+    """Item da lista de conversas (SPEC-026, DEC-086 q1 e D9 do plano).
+
+    `participation` e o periodo vigente ou, sem ele, o ultimo periodo encerrado.
+    `activity_at` e o valor da ordem e do cursor: a `last_activity_at` da conversa para
+    quem participa; para quem nao participa mais, a data da ultima mensagem visivel ou,
+    sem ela, o `left_at` do ultimo periodo.
+    """
+
+    conversation: Conversation
+    participation: Participation
+    activity_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class PropertyChannel:
+    """Canal de propriedade e se o aviso de inativacao esta marcado (SPEC-026, R4)."""
+
+    conversation_id: str
+    property_id: str
+    inactivated: bool
+
+
 class MemberRepository(Protocol):
     """Situacao e lotacao copiadas do Servico de Usuarios (`chat_members`)."""
 
@@ -93,11 +117,32 @@ class ConversationRepository(Protocol):
 
     def list_visible_page(
         self, user_id: str, after: tuple[datetime, str] | None, limit: int
-    ) -> list[CurrentParticipation]: ...
+    ) -> list[ListedConversation]:
+        """Conversas com periodo vigente e, pela DEC-086 q1, as de ultimo periodo
+        encerrado, por `(activity_at, id)` decrescente; `after` e o cursor (D9)."""
+        ...
 
     def current_participations_for(
         self, conversation_ids: list[str]
     ) -> dict[str, list[Participation]]: ...
+
+    def user_participations_for(
+        self, user_id: str, conversation_ids: list[str]
+    ) -> dict[str, list[Participation]]:
+        """Todos os periodos de `user_id` em varias conversas, por conversa (SPEC-026)."""
+        ...
+
+    def list_property_channels(self) -> list[PropertyChannel]:
+        """Todos os canais de propriedade, para o passo da reconciliacao (SPEC-026, R4)."""
+        ...
+
+    def mark_property_inactivated(self, conversation_id: str, at: datetime) -> bool:
+        """Grava `property_inactivated_at` se ainda nao estiver gravada; devolve se gravou."""
+        ...
+
+    def clear_property_inactivated(self, conversation_id: str) -> bool:
+        """Limpa `property_inactivated_at`; devolve se havia valor."""
+        ...
 
     def count_current(self, conversation_id: str) -> int: ...
 

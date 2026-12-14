@@ -268,6 +268,9 @@ def _sync_automatic(
                     subject_user_id=user_id,
                     reason=HistoryReason.TRANSFER,
                     correlation_id=correlation_id,
+                    # Destino, para o aviso do proprio transferido (CHAT 26.10; SPEC-026,
+                    # pesquisa R5). Sem propriedade nova, fica sem destino.
+                    target_property_id=decision.join_property_id,
                 ),
             )
 
