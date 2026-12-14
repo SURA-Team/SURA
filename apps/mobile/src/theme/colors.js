@@ -155,6 +155,19 @@ const colors = {
     attentionSurface: "#FFF7F6",
     attentionBorder: "#F4C7C3",
   },
+  // Valores dos frames TAR 36.01 a 36.09 que não estão nas escalas acima
+  // (SPEC-036).
+  tasks: {
+    overdue: "#B3261E",
+    overdueBackground: "#FDECEB",
+    done: "#2E7D4F",
+    doneBackground: "#E7F5EC",
+    doneText: "#1F6B3D",
+    returnedBackground: "#FFF3D6",
+    returnedText: "#7A4A00",
+    attentionIcon: "#B26A00",
+    skeletonSoft: "#EEF0F2",
+  },
   // Séries de gráfico: barra e texto de cada uma.
   chart: {
     primary: "#4A45C0",

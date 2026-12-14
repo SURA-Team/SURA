@@ -80,10 +80,11 @@ export const PERMISSIONS = Object.freeze({
   CHAT_GENERAL_CHANNEL_PUBLISH: "chat.generalChannel.publish",
   CHAT_CHANNELS_CREATE: "chat.channels.create",
   CHAT_CHANNELS_MANAGE: "chat.channels.manage",
-  // Tarefas, conforme o contrato de Gerenciamento de Tarefas (SPEC-035). Todos
-  // os perfis recebem as duas (DEC-023 q1, ADR-047).
+  // Tarefas, conforme o contrato de Gerenciamento de Tarefas (SPEC-035 e
+  // SPEC-036). Todos os perfis recebem as três (DEC-023 q1, ADR-047).
   TASKS_CREATE: "tasks.tasks.create",
   TASKS_READ: "tasks.tasks.read",
+  TASKS_UPDATE: "tasks.tasks.update",
 });
 
 // Leituras que mostram o item Vínculos no menu: as dos tipos de vínculo, sem

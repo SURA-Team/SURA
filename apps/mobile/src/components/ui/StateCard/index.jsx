@@ -6,6 +6,9 @@ import { colors, fontVariants } from "@/theme";
 export const STATE_CARD_TONES = Object.freeze({
   BRAND: "brand",
   WARNING: "warning",
+  // Vazio e erro de Minhas tarefas (TAR 36.06 a 36.08).
+  NEUTRAL: "neutral",
+  ATTENTION: "attention",
 });
 
 const TONES = {
@@ -17,6 +20,14 @@ const TONES = {
     circle: colors.palette.yellow[50],
     icon: colors.palette.yellow[800],
   },
+  [STATE_CARD_TONES.NEUTRAL]: {
+    circle: colors.palette.grey[100],
+    icon: colors.palette.grey[500],
+  },
+  [STATE_CARD_TONES.ATTENTION]: {
+    circle: colors.tasks.returnedBackground,
+    icon: colors.tasks.attentionIcon,
+  },
 };
 
 /**
@@ -25,12 +36,15 @@ const TONES = {
  * mesmos estados de setores e cargos).
  *
  * @param {string} icon nome do `Icon`.
- * @param {"brand" | "warning"} [tone] `STATE_CARD_TONES`.
- * @param {{ label: string, onPress: () => void, primary?: boolean }} [action]
- *   botão único do cartão; contorno por padrão, preenchido com `primary`.
+ * @param {"brand" | "warning" | "neutral" | "attention"} [tone] `STATE_CARD_TONES`.
+ * @param {number} [iconSize] tamanho do ícone dentro do círculo.
+ * @param {{ label: string, onPress: () => void, primary?: boolean, disabled?: boolean,
+ *   style?: object, textStyle?: object }} [action] botão único do cartão; contorno
+ *   por padrão, preenchido com `primary`.
  */
 export default function StateCard({
   icon,
+  iconSize = 28,
   tone = STATE_CARD_TONES.BRAND,
   title,
   description,
@@ -42,7 +56,7 @@ export default function StateCard({
   return (
     <View accessibilityLiveRegion="polite" style={[styles.card, style]}>
       <View style={[styles.circle, { backgroundColor: config.circle }]}>
-        <Icon color={config.icon} name={icon} size={28} />
+        <Icon color={config.icon} name={icon} size={iconSize} />
       </View>
       <Text accessibilityRole="header" style={styles.title}>
         {title}
@@ -51,11 +65,12 @@ export default function StateCard({
       {action ? (
         <Button
           buttonStyle={action.primary ? BUTTON_STYLES.PRIMARY : BUTTON_STYLES.OUTLINE}
+          disabled={action.disabled}
           label={action.label}
           onPress={action.onPress}
           size={BUTTON_SIZES.LARGE}
-          style={[styles.action, !action.primary && styles.actionOutline]}
-          textStyle={styles.actionText}
+          style={[styles.action, !action.primary && styles.actionOutline, action.style]}
+          textStyle={[styles.actionText, action.textStyle]}
         />
       ) : null}
     </View>

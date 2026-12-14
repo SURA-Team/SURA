@@ -118,6 +118,13 @@ Fachada dos serviços (escolhe a implementação)
   recusas (`GROUP_FAILURE`) ficam em `features/chat/group-model.js`, e as listas
   numeradas (diretório e participantes), em `features/chat/useNumberedPages.js`.
 
+- `src/app/tasks/index.jsx`: Minhas tarefas (SPEC-036, TAR 36.01 a 36.09), com
+  as abas Lembretes, Recebidas e Enviadas, os grupos por prazo e as concluídas
+  recolhidas. O estado das abas e os textos do item ficam em
+  `features/tasks/my-tasks-model.js`, e as cargas, em
+  `features/tasks/useMyTasks.js`: cada aba é pedida ao ser aberta, a página
+  seguinte, ao rolar, e a aba aberta é recarregada quando a tela volta ao foco. O
+  grupo, o atraso, a ordem e as contagens são os do servidor.
 - `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
   (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
 - `src/app/first-access/registration.jsx`: autocadastro em quatro etapas
