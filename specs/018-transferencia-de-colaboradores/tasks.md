@@ -91,7 +91,7 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 - [ ] T023 [US1] Criar `mobile/features/properties/components/TransferBatchResult/index.jsx`, com o andamento (PROP 18.19) e a conclusão (PROP 18.20) (depende de T011)
 - [ ] T024 [US1] Criar a tela `mobile/app/properties/[id]/collaborators.jsx`, com as etapas, a confirmação (PROP 18.18), a trava do botão e de "voltar" no envio e a lista recarregada ao fim, e registrar a rota em `mobile/app/properties/_layout.jsx` (depende de T019, T021, T022 e T023)
 - [ ] T025 [US1] Trocar o destino de "Ver colaboradores" em `mobile/app/properties/[id]/index.jsx` e o comentário em `mobile/features/properties/property-dialogs.js` (D10; depende de T018 e T024)
-- [ ] T026 [US1] Conferir com os PROP 18.01 a 18.07, 18.09 a 18.15 e 18.17 a 18.20 pelo MCP do Figma e registrar o resultado, tela por tela, na descrição do PR. "Selecionar todos" no frame não é divergência do código (DEC-075 q4). Os estados indisponível e sem conexão do destino esperam o frame da UX/UI (depende de T024)
+- [ ] T026 [US1] Conferir com os PROP 18.01 a 18.07, 18.09 a 18.15 e 18.17 a 18.20 pelo MCP do Figma e registrar o resultado, tela por tela, na descrição do PR. "Selecionar todos" no frame não é divergência do código (DEC-075 q4). Os estados indisponível e sem conexão do destino estão nos PROP 18.25 e 18.26 (depende de T024)
 
 **Ponto de verificação**: o caminho feliz funciona de ponta a ponta.
 

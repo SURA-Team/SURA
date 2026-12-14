@@ -43,7 +43,7 @@ Frames da página SPEC 018 — TRANSFERÊNCIA DE COLABORADORES, seção Mobile, 
 
 Os componentes do Design System são os já usados nas telas de propriedades (TASK-ORG-012); a UX/UI confirma o nome de cada um.
 
-> **Telas a desenhar:** os estados indisponível e offline da escolha do destino não têm frame e usam os textos dos PROP 18.09 e 18.10 (DEC-075 q5). A UX/UI desenha depois.
+> **Estados indisponível e offline da escolha do destino:** [PROP 18.25 · Serviço indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3343-8045) e [PROP 18.26 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3343-8094), com os textos dos PROP 18.09 e 18.10 (DEC-075 q5).
 
 > **"Selecionar todos":** fica fora do MVP, e a UX/UI o tira dos frames (DEC-075 q4).
 

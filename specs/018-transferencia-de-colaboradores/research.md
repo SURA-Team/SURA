@@ -120,10 +120,20 @@ A coluna "motivo" é a chave usada no código. Os textos que os frames não traz
 
 ## Figma
 
-O MCP do Figma estava desconectado em 2026-12-13, em três tentativas. **Nenhum frame foi aberto neste planejamento.** O que este plano diz dos frames vem do `spec.md` e da DEC-075. As tarefas de conferência respondem a estas perguntas antes do código da tela:
+Os frames da página foram abertos pelo MCP do Figma em 2026-12-14 (T002): PROP 18.01 a 18.26 e a nota da UX/UI. Respostas às cinco perguntas do planejamento:
 
-1. O PROP 18.01 mostra cada convite ou só a quantidade (D5)?
-2. A lista mostra a situação do colaborador (D4)?
-3. Quais motivos os PROP 18.21 e 18.23 já trazem (D8)?
-4. O PROP 18.22 tem "Tentar novamente" (D7)?
-5. O PROP 18.19 mostra o andamento por colaborador ou só um indicador?
+| Pergunta | Resposta | Efeito |
+| --- | --- | --- |
+| 1. O PROP 18.01 mostra cada convite ou só a quantidade (D5)? | Os dois: "Convites pendentes (2)", o aviso e uma linha por convite, com e-mail, cargo, setor e "Convite pendente" | Muda a D5: veja [plan.md, Pendências](plan.md#pendências). A contagem e o aviso seguem como planejados |
+| 2. A lista mostra a situação do colaborador (D4)? | Não. Mostra nome, cargo e setor | D4 mantida |
+| 3. Quais motivos os PROP 18.21 e 18.23 trazem (D8)? | Só o do setor: "O setor Recepção não existe no destino." | D8 mantida. O texto é o da DEC-109 q1, que é a decisão registrada; a diferença vai à UX/UI na descrição do PR |
+| 4. O PROP 18.22 tem "Tentar novamente" (D7)? | Sim, com a quantidade: "Tentar novamente (1)". O motivo de quem não foi é "Não foi transferido: a internet caiu antes." | D7 mantida |
+| 5. O PROP 18.19 mostra o andamento por colaborador ou só um indicador? | Só um indicador: "Transferindo 1 de 2…", a porcentagem e "Não feche esta tela. Os colaboradores são transferidos um por vez." | D7 mantida |
+
+O que mais os frames trazem:
+
+- **PROP 18.23**: o botão principal é "Escolher outro destino", e não "Tentar novamente", porque ninguém foi transferido.
+- **PROP 18.12**: sem destino escolhido, "Transferir (2)" aparece ativo. O avanço só acontece com destino (cenário 1.3).
+- **PROP 18.11**: a propriedade atual aparece desabilitada, com "atual" ao lado do nome, como na D6.
+- **PROP 18.25 e 18.26**: a escolha do destino ganhou os frames de serviço indisponível e sem conexão (DEC-075 q5).
+- **"Selecionar todos"** já saiu dos frames (DEC-075 q4).
