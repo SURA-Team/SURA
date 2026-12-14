@@ -517,3 +517,26 @@ def test_cenario_2_5_sem_vinculo_proprio_reativa_para_cargo_acima_em_outra_propr
 
     assert response.status_code == 200
     assert response.json()["data"]["officialLink"]["jobTitle"]["id"] == "diretoria"
+
+
+# Historia 3 ------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("method", ["PATCH", "PUT"])
+@pytest.mark.parametrize("user_id", ["adriana", "fabio"])
+def test_cenario_3_3_os_dados_de_outro_usuario_nao_sao_editados(
+    api: Api, method: str, user_id: str
+) -> None:
+    """ADR-034 e FR-012: `/users/{id}` so tem `GET`, para o ativo e para o inativo."""
+
+    before = api.get(user_id).json()
+
+    response = api.client.request(
+        method,
+        f"/api/v1/users/{user_id}",
+        json={"firstName": "Outro", "cpf": "11144477735", "email": "outro@exemplo.com"},
+        headers={"Authorization": "Bearer reativador", "If-Match": '"v1"'},
+    )
+
+    assert response.status_code == 405
+    assert api.get(user_id).json() == before

@@ -163,7 +163,7 @@ As esperas pelo ADR-056 (PR #205, com merge em 2026-12-13) e pela DEC-108 (respo
   - convite para o e-mail de Fábio: aviso do USR 15.30; `reativador-completo` vê "Reativar usuário" depois da busca, e o toque abre o detalhe de Fábio; durante a busca, sem o botão; `reativador`, `leitor` e falha da busca, sem o botão (cenário 3.1);
   - detalhe de Fábio: `reativador` vê "Reativar usuário" no fim, e o toque abre `/users/<id>/reactivate`; `leitor` não vê; usuário ativo nunca tem o botão (cenário 3.2);
   - detalhe de qualquer usuário sem "Editar", com "Transferir" e "Inativar" como na SPEC-015 (cenário 3.3)
-- [ ] T044 [P] [US3] Testes de contrato em `users-tests/contract/test_reactivation_contract.py`: `PATCH` e `PUT` em `/users/{id}` não são aceitos: nenhuma resposta 2xx (a rota só tem `GET`) e o usuário não muda (cenário 3.3; FR-012); e, como regressão, o convite para o e-mail de um inativo continua com 409 `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, sem criar convite (FR-009; SC-005), em `users-tests/contract/test_invitation_contract.py` se o caso ainda não existir
+- [x] T044 [P] [US3] Testes de contrato em `users-tests/contract/test_reactivation_contract.py`: `PATCH` e `PUT` em `/users/{id}` não são aceitos: nenhuma resposta 2xx (a rota só tem `GET`) e o usuário não muda (cenário 3.3; FR-012); e, como regressão, o convite para o e-mail de um inativo continua com 409 `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, sem criar convite (FR-009; SC-005), em `users-tests/contract/test_invitation_contract.py` se o caso ainda não existir
 
 ### Implementação da história de usuário 3
 
