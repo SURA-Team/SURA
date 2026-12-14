@@ -145,6 +145,13 @@ Como desfazer: o aplicativo passa a somar a janela a `createdAt`, sem mudar o co
 - **Como desfazer:** voltar `editMessage` a 409 `CONVERSATION_ACTION_NOT_ALLOWED` no contrato, na R4, na R10 e nas tarefas T051 e T052, e tirar a exceção do ADR-019.
 - Ajustados: contrato (`editMessage`, `deleteMessage`, `MessageNotFound`, `ConversationConflict`), R4, R10, T049, T051 e T052.
 
+**Decisões da Fase 2 (Tech Lead, aceitas de antemão no modo direto, 2026-12-14).** Cada uma com Motivo e Como desfazer:
+- **`editableUntil` chega à montagem por um campo novo em `MessageView` e por `partial` nos dois eventos**, mantendo nome e assinatura de `present_message`. Motivo: menor mudança no arquivo dividido. Desfazer: passar a janela como argumento de `present_message`.
+- **`kind` desconhecido é recusado no esquema (400, campo `kind`) e de novo no domínio; `body: null` e `kind: null` explícitos valem como ausentes.** Motivo: erro de validação no ponto de entrada, como o ADR-011. Desfazer: tirar a validação do esquema.
+- **`docker-compose.yml` passa `CHAT_MESSAGE_EDIT_WINDOW_SECONDS` ao contêiner** (2 linhas, fora da T004). Motivo: sem elas, o valor do `.env` não chega. Desfazer: tirar as 2 linhas.
+- **App em arquivos próprios:** `message-change-model.js` (no lugar de `message-model.js`, dividido), `message-change-types.js` e `realtime/message-updated-events.js`; `chat.messages.moderate` entra em `permissions-service.js` e nas fixtures, pelo item 1 do ADR-063 (#210). Motivo: menos conflito com a 032 e a 034. Desfazer: mover para os arquivos divididos.
+- **T022 (menu de ações) espera o Figma e o formato das seções com a 034 (N15).** O 404 da D-031-1 na edição fecha o modo de edição na T042 (tela).
+
 ## Dependências e o que espera merge
 
 - **Empilhada na SPEC-024** (PR #161, sem merge), conforme o ADR-039, item 3: o planejamento da 024 está concluído, a base foi trazida por `git merge` e é o único nível sem merge. O PR da 031 fica em rascunho até o merge do #161. Antes do código, trazer de novo a `feat/SPEC-024-mensagens-em-tempo-real` e a `dev`.

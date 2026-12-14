@@ -181,8 +181,13 @@ class MessageModel(Base):
 
     __tablename__ = "messages"
     __table_args__ = (
-        CheckConstraint("char_length(body) BETWEEN 1 AND 4000", name="ck_messages_body_length"),
+        CheckConstraint(
+            "body IS NULL OR char_length(body) BETWEEN 1 AND 4000",
+            name="ck_messages_body_length",
+        ),
         CheckConstraint("seq >= 1", name="ck_messages_seq_positive"),
+        # SPEC-031 (migracao `chat031`): `kind: text` sempre tem texto.
+        CheckConstraint("kind <> 'text' OR body IS NOT NULL", name="ck_messages_text_has_body"),
         Index("uq_messages_conversation_seq", "conversation_id", "seq", unique=True),
         Index("uq_messages_author_client_id", "author_user_id", "client_message_id", unique=True),
     )
@@ -194,8 +199,12 @@ class MessageModel(Base):
     seq: Mapped[int] = mapped_column(BigInteger, nullable=False)
     author_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
     client_message_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
-    body: Mapped[str] = mapped_column(Text, nullable=False)
+    body: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # Tipo da mensagem (SPEC-031, `MessageKind`), sem `CHECK` da lista (plano, N12).
+    kind: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="text", server_default=text("'text'")
+    )
 
 
 class RealtimeTicketModel(Base):

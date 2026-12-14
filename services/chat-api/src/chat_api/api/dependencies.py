@@ -286,8 +286,14 @@ def get_message_service(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     users: Annotated[UserDirectory, Depends(get_user_directory)],
     profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
+    settings: Annotated[ChatSettings, Depends(get_chat_settings)],
 ) -> MessageService:
-    return MessageService(unit_of_work, FreshUserLookup(users, profiles), profiles)
+    return MessageService(
+        unit_of_work,
+        FreshUserLookup(users, profiles),
+        profiles,
+        edit_window_seconds=settings.message_edit_window_seconds,
+    )
 
 
 def get_conversation_details_queries(

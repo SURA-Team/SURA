@@ -216,3 +216,42 @@ describe("abrir a conversa (cenário 1.2)", () => {
     expect(rowsOf(list)[0].props.conversation).toMatchObject({ id: IDS.group, hasUnread: false });
   });
 });
+
+describe("prévia da mensagem editada ou excluída (SPEC-031, T021)", () => {
+  it("message.updated da última mensagem troca a prévia, sem consultar o servidor", async () => {
+    const list = await renderList(ADMIN);
+    const sent = await chatService.sendMessage(
+      IDS.group,
+      { clientMessageId: "55555555-5555-4555-8555-555555555555", body: "Texto antigo" },
+      contextOf(CARLOS),
+    );
+    await settle();
+    const listConversations = jest.spyOn(chatService, "listConversations");
+
+    await act(async () => {
+      await chatService.editMessage(IDS.group, sent.id, { body: "Texto novo" }, contextOf(CARLOS));
+    });
+    await settle();
+    expect(textsOf(rowOf(list, IDS.group))).toContain("Carlos Menezes: Texto novo");
+
+    await act(async () => {
+      await chatService.deleteMessage(IDS.group, sent.id, contextOf(CARLOS));
+    });
+    await settle();
+    const { lastMessage } = rowOf(list, IDS.group).props.conversation;
+    expect(lastMessage).toMatchObject({ id: sent.id, deletion: { by: "author" } });
+    expect(lastMessage).not.toHaveProperty("body");
+    expect(listConversations).not.toHaveBeenCalled();
+  });
+
+  it("a alteração de uma mensagem que não é a última não muda a prévia", async () => {
+    const list = await renderList(ADMIN);
+
+    await act(async () => {
+      await chatService.deleteMessage(IDS.group, "msg-group-1", contextOf(ADMIN));
+    });
+    await settle();
+
+    expect(textsOf(rowOf(list, IDS.group))).toContain("Fernanda Lima: Anotado ✅");
+  });
+});

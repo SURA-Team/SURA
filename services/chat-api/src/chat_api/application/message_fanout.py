@@ -7,6 +7,7 @@ A escuta do aviso `chat_realtime` chama `on_notice` a cada aviso, em ordem:
   `clientMessageId`, que so vai as conexoes do autor) e entrega pelo registro. As
   conexoes vencidas sao fechadas antes. Sem conexao local, nada e lido no banco;
 - `closeUser`: fecha as conexoes do colaborador nesta instancia, com `connection.closing`.
+- `messageUpdated` (SPEC-031): entregue a `message_updated_fanout.py`.
 
 A entrega e melhor esforco: o que nao chegar volta pela recuperacao do aparelho com
 `afterSeq` (pesquisa R5). O log `chat_realtime_fanout` leva a correlacao do aviso e as
@@ -23,6 +24,10 @@ from typing import Any
 from chat_api.application.errors import DependencyUnavailableError
 from chat_api.application.member_sync_service import utc_now
 from chat_api.application.message_service import profile_or_unavailable
+from chat_api.application.message_updated_fanout import (
+    NOTICE_MESSAGE_UPDATED,
+    MessageUpdatedFanout,
+)
 from chat_api.application.ports.realtime import ConnectionRegistry, RealtimeLogPort
 from chat_api.application.ports.repositories import UnitOfWork
 from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
@@ -45,6 +50,7 @@ class MessageFanout:
         build_event: MessageEventBuilder,
         log: RealtimeLogPort,
         clock: Callable[[], datetime] = utc_now,
+        updated: MessageUpdatedFanout | None = None,
     ) -> None:
         self._unit_of_work = unit_of_work
         self._profiles = profiles
@@ -52,6 +58,7 @@ class MessageFanout:
         self._build_event = build_event
         self._log = log
         self._clock = clock
+        self._updated = updated
 
     async def on_notice(self, payload: dict[str, Any]) -> None:
         """Trata um aviso da escuta; tipo desconhecido e ignorado."""
@@ -68,6 +75,8 @@ class MessageFanout:
             reason = payload.get("reason")
             if isinstance(user_id, str) and isinstance(reason, str):
                 await self._registry.close_user(user_id, reason)
+        elif notice_type == NOTICE_MESSAGE_UPDATED and self._updated is not None:
+            await self._updated.on_notice(payload)
 
     async def deliver(
         self, conversation_id: str, message_id: str, correlation_id: str | None

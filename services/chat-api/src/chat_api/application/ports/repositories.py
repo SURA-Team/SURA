@@ -21,7 +21,7 @@ from chat_api.domain.conversation import (
 )
 from chat_api.domain.history import HistoryEntry
 from chat_api.domain.member import MemberState
-from chat_api.domain.message import Message
+from chat_api.domain.message import Message, MessageKind
 from chat_api.domain.participation import LeftReason, Participation
 from chat_api.domain.realtime import IssuedTicket, TicketGrant
 
@@ -172,7 +172,9 @@ class MessageRepository(Protocol):
         conversation_id: str,
         author_user_id: str,
         client_message_id: str,
-        body: str,
+        body: str | None,
+        *,
+        kind: MessageKind = MessageKind.TEXT,
     ) -> tuple[Message, bool]:
         """Grava a mensagem com o proximo `seq` da conversa e a data e hora do servidor.
 
@@ -222,6 +224,13 @@ class RealtimeRepository(Protocol):
         ...
 
     def delete_expired_tickets(self) -> int: ...
+
+    def current_participants_joined_by(
+        self, conversation_id: str, user_ids: Sequence[str], sent_at: datetime
+    ) -> set[str]:
+        """Quem, entre `user_ids`, tem periodo vigente iniciado ate `sent_at` (SPEC-031,
+        R6): quem entrou depois do envio nao ve a mensagem (DEC-017 q3)."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)

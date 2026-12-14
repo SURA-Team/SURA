@@ -53,6 +53,7 @@ def send_message(
         body.body,
         access_token=access_token,
         correlation_id=correlation_id,
+        kind=body.kind,
     )
     response.status_code = status.HTTP_201_CREATED if result.created else status.HTTP_200_OK
     return build_success_response(present_message(result.view))

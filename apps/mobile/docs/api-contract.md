@@ -568,6 +568,8 @@ operação interna `syncChatMember` é do Serviço de Usuários e não existe no
 | `listConversationMessages` | `GET /chat/conversations/{conversationId}/messages`, com `afterSeq` e `limit` (padrão 50) |
 | `markConversationRead` | `POST /chat/conversations/{conversationId}/read`, com `lastReadSeq` |
 | `createRealtimeTicket` | `POST /chat/realtime/tickets` |
+| `editMessage` | `PATCH /chat/conversations/{conversationId}/messages/{messageId}`, com `body` (SPEC-031) |
+| `deleteMessage` | `DELETE /chat/conversations/{conversationId}/messages/{messageId}` (SPEC-031) |
 
 As operações sem corpo de resposta (HTTP 204) devolvem `null`. Os erros chegam
 como `ApiRequestError`, com o `code` do contrato (`CONVERSATION_*`, listados em

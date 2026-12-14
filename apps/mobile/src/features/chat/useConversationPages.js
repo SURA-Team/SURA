@@ -8,6 +8,7 @@ import {
   subscribeUserInteraction,
 } from "@/services/chat/realtime/user-activity";
 import { mergeConversationPages } from "./conversation-presentation";
+import { applyUpdatedPreviews } from "./message-change-model";
 import { isConversationOpen } from "./open-conversation";
 
 /** `MessagePreview` a partir do `Message` do evento, como o servidor a monta. */
@@ -77,9 +78,14 @@ export default function useConversationPages(context) {
     () => (firstPage ? mergeConversationPages(firstPage.items ?? [], current?.items ?? []) : []),
     [current?.items, firstPage],
   );
+  // SPEC-031 (T021): as mensagens editadas ou excluídas, pelo `id`.
+  const [updatedMessages, setUpdatedMessages] = useState(() => new Map());
   const items = useMemo(
-    () => (firstPage ? applyRealtime(pagedItems, updates, arrivals) : []),
-    [arrivals, firstPage, pagedItems, updates],
+    () =>
+      firstPage
+        ? applyUpdatedPreviews(applyRealtime(pagedItems, updates, arrivals), updatedMessages)
+        : [],
+    [arrivals, firstPage, pagedItems, updates, updatedMessages],
   );
   const nextCursor = current?.nextCursor ?? (current ? null : firstPage?.nextCursor ?? null);
   const isLoadingMore = Boolean(current?.isLoading);
@@ -157,6 +163,18 @@ export default function useConversationPages(context) {
       for (const unsubscribe of unsubscribers) unsubscribe();
     };
   }, [context, reload]);
+
+  // SPEC-031 (T021; pesquisa, R12): `message.updated` da última mensagem troca
+  // a prévia, sem consultar o servidor. A lista nova do servidor já vem com a
+  // prévia certa, então as trocas anteriores a ela saem.
+  useEffect(() => setUpdatedMessages(new Map()), [firstPage]);
+  useEffect(
+    () =>
+      realtimeClient.subscribeMessageUpdated((message) =>
+        setUpdatedMessages((latest) => new Map(latest).set(message.id, message)),
+      ),
+    [],
+  );
 
   const loadMore = useCallback(async () => {
     const base = firstPage;

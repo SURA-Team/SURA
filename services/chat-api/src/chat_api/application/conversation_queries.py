@@ -43,7 +43,7 @@ from chat_api.domain.conversation import (
     is_read_only,
 )
 from chat_api.domain.member import MemberStatus
-from chat_api.domain.message import preview_body
+from chat_api.domain.message import DeletionReason, MessageKind, preview_body
 from chat_api.domain.participation import Participation
 from chat_api.domain.permissions import (
     CHANNELS_MANAGE,
@@ -68,14 +68,20 @@ class PropertyView:
 
 @dataclass(frozen=True, slots=True)
 class MessagePreviewView:
-    """`MessagePreview` do contrato: o comeco do texto, ate 200 caracteres."""
+    """`MessagePreview` do contrato: o comeco do texto, ate 200 caracteres.
+
+    SPEC-031: com `kind`; na excluida, sem texto e com o aviso (`deletion_reason`).
+    """
 
     id: str
     seq: int
     author_id: str
     author_name: str
-    body: str
+    body: str | None
     created_at: datetime
+    kind: MessageKind = MessageKind.TEXT
+    deletion_reason: DeletionReason | None = None
+    deleted_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -347,8 +353,18 @@ def _preview(
         seq=message.seq,
         author_id=message.author_user_id,
         author_name=author.name if author is not None else "",
-        body=preview_body(message.body),
+        # SPEC-031: a excluida nao leva o texto; a editada, o texto atual.
+        body=(
+            preview_body(message.body)
+            if message.body is not None and not message.is_deleted
+            else None
+        ),
         created_at=message.created_at,
+        kind=message.kind,
+        deletion_reason=(
+            (message.deletion_reason or DeletionReason.AUTHOR) if message.is_deleted else None
+        ),
+        deleted_at=message.deleted_at,
     )
 
 

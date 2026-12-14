@@ -24,7 +24,7 @@ from chat_api.application.ports.repositories import (
     ConversationMessageFacts,
     MessagePage,
 )
-from chat_api.domain.message import Message
+from chat_api.domain.message import Message, MessageKind
 from chat_api.infrastructure.database.models import ConversationModel, MessageModel
 
 CLIENT_ID_UNIQUE_INDEX = "uq_messages_author_client_id"
@@ -53,7 +53,9 @@ class PostgresMessageRepository:
         conversation_id: str,
         author_user_id: str,
         client_message_id: str,
-        body: str,
+        body: str | None,
+        *,
+        kind: MessageKind = MessageKind.TEXT,
     ) -> tuple[Message, bool]:
         existing = self.find_by_client_id(author_user_id, client_message_id)
         if existing is not None:
@@ -79,6 +81,7 @@ class PostgresMessageRepository:
                         author_user_id=author_user_id,
                         client_message_id=uuid.UUID(client_message_id),
                         body=body,
+                        kind=kind.value,
                         # Lida depois da trava: a data e hora acompanha o `seq` (R3).
                         created_at=func.clock_timestamp(),
                     )
@@ -108,6 +111,7 @@ class PostgresMessageRepository:
                 client_message_id=client_message_id,
                 body=body,
                 created_at=created_at,
+                kind=kind,
             ),
             True,
         )
@@ -170,7 +174,7 @@ class PostgresMessageRepository:
                 """
                 SELECT v.conversation_id,
                        m.id, m.seq, m.author_user_id, m.client_message_id, m.body,
-                       m.created_at,
+                       m.created_at, m.kind,
                        EXISTS (
                            SELECT 1 FROM messages AS u
                            WHERE u.conversation_id = v.conversation_id
@@ -210,6 +214,7 @@ class PostgresMessageRepository:
                     client_message_id=str(row.client_message_id),
                     body=row.body,
                     created_at=row.created_at,
+                    kind=MessageKind(row.kind),
                 )
                 if row.id is not None
                 else None
@@ -261,4 +266,5 @@ def _to_message(model: MessageModel) -> Message:
         client_message_id=str(model.client_message_id),
         body=model.body,
         created_at=model.created_at,
+        kind=MessageKind(model.kind),
     )

@@ -338,12 +338,15 @@ describe("chat-service pelo mock", () => {
         canPublish: true,
         canManageParticipants: false,
         canLeave: true,
+        // SPEC-031: o admin tem `chat.messages.moderate` (ADR-063, item 1).
+        canModerateMessages: true,
       });
       expect(sectorItems.find((item) => item.id === IDS.manualChannel).viewer).toEqual({
         role: "member",
         canPublish: false,
         canManageParticipants: false,
         canLeave: true,
+        canModerateMessages: false,
       });
     });
 
@@ -771,7 +774,7 @@ describe("chat-service pelo mock", () => {
         },
       });
       expect(Object.keys(direct.lastMessage).sort()).toEqual(
-        ["authorId", "authorName", "body", "createdAt", "id", "seq"].sort(),
+        ["authorId", "authorName", "body", "createdAt", "id", "kind", "seq"].sort(),
       );
       expect((await summaryOf(IDS.group, ADMIN)).hasUnread).toBe(false);
       expect(await summaryOf(IDS.general, ADMIN)).toMatchObject({ lastSeq: 0, hasUnread: false });
@@ -793,6 +796,7 @@ describe("chat-service pelo mock", () => {
         conversationId: IDS.group,
         seq: 1,
         author: expect.objectContaining({ id: CARLOS.userId, name: "Carlos Menezes" }),
+        kind: "text",
         body: "Pessoal, o hóspede do 304 pediu late checkout.",
         createdAt: expect.any(String),
       });
@@ -849,9 +853,12 @@ describe("chat-service pelo mock", () => {
         conversationId: IDS.group,
         seq: 4,
         author: expect.objectContaining({ id: CARLOS.userId }),
+        kind: "text",
         body,
         createdAt: expect.any(String),
         clientMessageId,
+        // SPEC-031: o prazo para editar e excluir, só ao autor.
+        editableUntil: expect.any(String),
       });
 
       const adminList = await allConversations(ADMIN);
@@ -1090,6 +1097,7 @@ describe("chat-service pelo mock", () => {
         expect(colleague.events[0].data.message).toEqual({
           ...sent,
           clientMessageId: undefined,
+          editableUntil: undefined,
         });
         expect(colleague.events[0].data.message).not.toHaveProperty("clientMessageId");
         expect(outsider.events).toEqual([]);
