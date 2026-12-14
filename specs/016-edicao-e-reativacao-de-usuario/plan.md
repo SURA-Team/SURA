@@ -150,6 +150,7 @@ Todas de mão dupla: **Decisão (Tech Lead, aceita de antemão no modo direto, 2
 | --- | --- |
 | D1 | Corpo `ReactivationInput` com `officialLink`; resposta `ReactivatedUser` sem dados pessoais |
 | D2 | Outra chave substitui a pendente; pendente substituída na confirmação responde 503; pendente com mais de 24 horas é descartada |
+| D2 | A retomada da pendente confere de novo propriedade, setor e cargo (2026-12-14) |
 | D3 | O vínculo antigo vai para o histórico com o `ended_at` da última inativação e `ended_by` nulo |
 | D5 | O indicador de troca obrigatória é a senha temporária vigente, sem coluna nova; `resetPassword` a invalida; `forgotPassword` decide pela situação |
 | D9 | Botão do USR 15.30 pela busca do inativo em `listUsers`, só com e-mail igual (opção c) |
@@ -157,6 +158,13 @@ Todas de mão dupla: **Decisão (Tech Lead, aceita de antemão no modo direto, 2
 | D15 | Inativação ainda não concluída: a reativação responde 409 `USER_INVALID_STATE` (2026-12-14) |
 
 ## Pendências
+
+### Decisões do Tech Lead, abertas pela revisão do código (2026-12-14)
+
+Nenhuma trava o restante da spec. As duas são de mão única, por tocarem autenticação ou o ADR-056, e precisam de resposta antes do merge:
+
+1. **Convidado que já trocou a senha.** Quem conclui a troca da senha temporária e fecha o aplicativo antes da primeira leitura do próprio perfil continua `invited`. Pelo D5, ele não redefine a senha; antes desta spec, redefinia. **Recomendação:** recusar só o convidado sem senha definitiva, ajustando o D5 e a descrição de `forgotPassword`.
+2. **Inativado antes de concluir o autocadastro.** Pelo item 2 do ADR-056, ele volta como `active`, sem nome nem CPF, e `completeMyRegistration` só aceita `registration_pending`. **Recomendação:** voltar como `registration_pending` quando o autocadastro não foi concluído, com revisão do ADR-056 neste PR.
 
 ### Decisão de tela (UX/UI): DEC-108, respondida em 2026-12-13
 
@@ -171,6 +179,11 @@ Vão na descrição do PR, com a solução adotada:
 
 - USR 15.30: quem tem `users.users.reactivate` sem `users.personalData.read` vê o aviso sem o botão, porque a busca não compara o e-mail para essa pessoa (D9);
 - o texto do e-mail da reativação está no `spec.md`, sem frame próprio: a conferência usa o layout do EMAIL 01 do convite;
+- USR 16.12: "já está ativo" é falso quando a inativação ainda não foi concluída (D15); pedido de texto neutro;
+- USR 16.16: "Nada foi enviado" também aparece quando o tempo de resposta se esgota, e a reativação pode ter sido concluída;
+- USR 16.15: o texto culpa a permissão de reativar mesmo quando a que falta é a leitura de propriedades ou setores;
+- cargo sem perfil: o texto do convite, reaproveitado pela DEC-108 q2, fala em "receber convites";
+- os textos sem gênero da confirmação (USR 16.07) e do aviso de sucesso (USR 16.09) precisam de confirmação;
 - a validação dos frames USR 16.04 a 16.16, que a nota da página marca como proposta, já está nas dependências do `spec.md`.
 
 ### Ajustes do `spec.md` (PO)

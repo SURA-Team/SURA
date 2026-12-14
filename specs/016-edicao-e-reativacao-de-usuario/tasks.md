@@ -41,7 +41,7 @@ As esperas pelo ADR-056 (PR #205, com merge em 2026-12-13) e pela DEC-108 (respo
 
 **Objetivo**: branch atualizada, linha de base dos testes e massa do mock
 
-- [ ] T001 Trazer para esta branch a `feat/SPEC-015-usuarios-lista-convite-e-detalhe` atualizada (`git merge`, ADR-039, item 3) e rodar a linha de base: `python -m pytest services/users-api`, `python -m pytest services/auth-api`, `npm --prefix apps/mobile test` e `npm --prefix apps/mobile run lint`. Registrar no PR as falhas que já existiam e quais tarefas da SPEC-015 citadas aqui (`[015: …]`) já estão prontas
+- [x] T001 Trazer para esta branch a `feat/SPEC-015-usuarios-lista-convite-e-detalhe` atualizada (`git merge`, ADR-039, item 3) e rodar a linha de base: `python -m pytest services/users-api`, `python -m pytest services/auth-api`, `npm --prefix apps/mobile test` e `npm --prefix apps/mobile run lint`. Registrar no PR as falhas que já existiam e quais tarefas da SPEC-015 citadas aqui (`[015: …]`) já estão prontas
 - [x] T002 [P] Acrescentar ao mock do aplicativo a massa da [tabela de casos](contracts/casos-de-teste-de-reativacao.md#massa) que faltar (Fábio e Gil inativos, Adriana ativa, cargos `camareira` e `sem-perfil`) em `mobile/services/users/users-service.mock.js` e as pessoas `reativador`, `reativador-completo` e `leitor` em `mobile/services/mocks/fixtures/permissions-fixtures.js`
 
 ---
@@ -183,7 +183,7 @@ As esperas pelo ADR-056 (PR #205, com merge em 2026-12-13) e pela DEC-108 (respo
 - [x] T051 Passar `reactivateUser` e `issueTemporaryPassword` a `IMPLEMENTADO` nos dois contratos quando o código estiver na branch e conferido; `login`, `forgotPassword` e `resetPassword` continuam em `AJUSTE_APROVADO` por outras entregas (research D14). Rodar `npx --yes @redocly/cli@latest lint` nos dois arquivos (depende de T016, T020 e T030)
 - [x] T052 Trocar as menções "ADR-056 — Reativação de usuário (PR #205)" por links para `docs/02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md` nos contratos, na FEAT-USER-015, nas Regras de negócio de Estrutura Organizacional, no `plan.md` e no `research.md`. Se este for o último PR do grupo a receber merge, acrescentar o ADR-056 em `x-sura-adrs` e a linha de "Origem da alteração" nos dois contratos (research D14; C11)
 - [ ] T053 Rodar as verificações do [quickstart.md](quickstart.md) e o roteiro manual: o passo 2 mede o tempo da reativação a partir do detalhe (SC-001, até 2 minutos), e o passo 4 confere o e-mail recebido; o resultado vai na descrição do PR
-- [ ] T054 Preparar a descrição do PR: conferências com o Figma (T034, T041 e T048), decisões aceitas de antemão (plan.md), pedidos à UX/UI, ajustes do `spec.md` e as falhas de linha de base de T001
+- [x] T054 Preparar a descrição do PR: conferências com o Figma (T034, T041 e T048), decisões aceitas de antemão (plan.md), pedidos à UX/UI, ajustes do `spec.md` e as falhas de linha de base de T001
 
 ---
 

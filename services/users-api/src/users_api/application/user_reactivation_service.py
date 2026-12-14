@@ -6,7 +6,8 @@ Na ordem da pesquisa D2, para nada mudar numa recusa:
    trava de cargo: o inativo nao tem vinculo nem cargo atual (ADR-056, item 6);
 2. usuario (404);
 3. chave ja conhecida do usuario: com outro vinculo, 409 `IDEMPOTENCY_KEY_REUSED`;
-   concluida, a mesma resposta, sem novo efeito; pendente, retoma no passo 7;
+   concluida, a mesma resposta, sem novo efeito; pendente, confere o vinculo de novo
+   (passos 4 a 6) e retoma no passo 8;
 4. situacao diferente de `inactive`, ou inativacao ainda nao concluida (409
    `USER_INVALID_STATE`);
 5. novo vinculo em Estrutura Organizacional, pela consulta do convite (400, 403 ou 503);
@@ -96,10 +97,12 @@ class UserReactivationService:
         actor_id = require_reactivation(principal)
 
         pending = self._repository.check(request, self._clock())
-        if pending is None:
-            link = self._resolve_link(request.link, access_token, correlation_id)
+        if pending is not None and pending.confirmed:
+            link = self._concluded_link(request.link, access_token, correlation_id)
         else:
-            link = self._known_link(request.link, access_token, correlation_id)
+            # Tambem na retomada: a propriedade, o setor ou o cargo podem ter sido inativados
+            # enquanto a reativacao esperava a Auth API (RN-USER-88 a RN-USER-95).
+            link = self._resolve_link(request.link, access_token, correlation_id)
 
         if pending is None or not pending.confirmed:
             pending = self._repository.prepare(request, actor_id, self._clock())
@@ -137,13 +140,14 @@ class UserReactivationService:
             link.property_id, link.sector_id, link.job_title_id, access_token, correlation_id
         )
 
-    def _known_link(
+    def _concluded_link(
         self, link: OfficialLinkIds, access_token: str, correlation_id: str | None
     ) -> OfficialLinkNames:
-        """Nomes do vinculo ja aceito, na repeticao com a mesma chave.
+        """Nomes do vinculo da reativacao ja concluida, na repeticao com a mesma chave.
 
-        Usa a mesma consulta do primeiro pedido, com as mesmas permissoes de leitura. O
-        vinculo que deixou de ser valido depois nao recusa a repeticao: so os nomes contam.
+        Usa primeiro a consulta do pedido original. O vinculo que deixou de ser valido
+        depois nao recusa a repeticao: so os nomes contam, e a leitura deles por
+        identificador exige tambem a permissao de ler cargos.
         """
 
         try:

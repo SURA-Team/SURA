@@ -425,6 +425,28 @@ def test_Cenario2_4_VinculoQueDeixouDeValerNaoRecusaARepeticao(harness: Harness)
     assert harness.doubles.events[-2:] == ["vinculo", "nomes"]
 
 
+def test_Cenario2_2_VinculoInativadoDuranteAPendenciaRecusaARetomada(harness: Harness) -> None:
+    """A pendente ainda nao devolveu o acesso: o vinculo precisa valer na retomada."""
+
+    harness.doubles.issue_errors = [TemporaryPasswordUnavailableError()]
+    with pytest.raises(TemporaryPasswordUnavailableError):
+        harness.reactivate()
+    harness.doubles.link_error = InvalidFieldError("sectorId")
+
+    with pytest.raises(InvalidFieldError):
+        harness.reactivate()
+
+    assert harness.state() == BEFORE
+    assert len(harness.doubles.issued) == 1
+
+    # Com o setor de volta, a mesma chave conclui, sem segunda senha temporaria.
+    harness.doubles.link_error = None
+    harness.reactivate()
+
+    assert harness.state() == ("active", NEW_LINK, {"governanca"})
+    assert len({key for _, key, _ in harness.doubles.issued}) == 1
+
+
 @pytest.mark.parametrize("concluded", [True, False], ids=["concluida", "pendente"])
 def test_Cenario2_4_MesmaChaveComOutroVinculoERecusada(harness: Harness, concluded: bool) -> None:
     if concluded:

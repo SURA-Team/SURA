@@ -2443,7 +2443,7 @@ paths:
         | Situação da reativação com a chave | Resposta |
         |---|---|
         | Concluída, com o mesmo vínculo | A mesma resposta 200, sem novo efeito, histórico ou evento |
-        | Pendente, com o mesmo vínculo | Retoma a reativação, sem segunda senha temporária |
+        | Pendente, com o mesmo vínculo | Confere o vínculo de novo e retoma a reativação, sem segunda senha temporária |
         | Feita com outro vínculo | `IDEMPOTENCY_KEY_REUSED`, sem alterar nada |
 
         A pendente com mais de 24 horas não é retomada, porque a senha temporária dela já
