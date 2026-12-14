@@ -1,0 +1,42 @@
+"""Rota interna do gestor organizacional (SPEC-035, D11), sob o prefixo /api/v1."""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Request
+from sura_common.responses import SuccessResponse, build_success_response
+
+from org_api.api.dependencies import get_organizational_manager_queries
+from org_api.api.internal_auth import require_internal_consumer
+from org_api.api.schemas.organizational_manager import (
+    parse_organizational_manager_query,
+    present_organizational_manager,
+)
+from org_api.application.organizational_manager_queries import (
+    OrganizationalManagerQueries,
+)
+
+router = APIRouter(prefix="/api/v1/organizational-managers", tags=["Interno"])
+
+QueriesDep = Annotated[
+    OrganizationalManagerQueries, Depends(get_organizational_manager_queries)
+]
+
+
+@router.get(
+    "/resolve",
+    operation_id="resolveOrganizationalManager",
+    dependencies=[Depends(require_internal_consumer("resolveOrganizationalManager"))],
+)
+def resolve_organizational_manager(request: Request, queries: QueriesDep) -> SuccessResponse:
+    """Gestor organizacional da propriedade, para o Servico de Gerenciamento de Tarefas.
+
+    Sem permissao de usuario: o chamador e autenticado pelo token de servico (ADR-031),
+    conferido antes da validacao dos parametros. Inexistente ou inativa da 200 com nulos.
+    """
+
+    query = parse_organizational_manager_query(request)
+    manager = queries.resolve(query.propertyId, query.sectorId)
+
+    return build_success_response(present_organizational_manager(manager))
