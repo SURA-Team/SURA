@@ -158,7 +158,7 @@ Os testes dessas tarefas podem ser escritos antes, com a marca da tarefa que ele
 
 - [ ] T049 [P] [US3] Testes unitários: leitura de `CHAT_MESSAGE_RETENTION_MONTHS` (ausente usa 60; 0, negativo e texto impedem a rotina) e de `CHAT_MESSAGE_PURGE_BATCH_SIZE`; caso de uso do expurgo com repositório falso (resumo, código de saída na falha de um lote), em services/chat-api/tests/unit/test_message_purge.py
 - [ ] T050 [P] [US3] Teste de integração: mensagem com `created_at` de 61 meses some e a de 59 fica (cenário 3.1); depois, `listConversationMessages` e a prévia da lista não a devolvem (cenário 3.2); vários lotes; duas execuções ao mesmo tempo sem erro nem duplicidade; a extensão de teste recebe os ids na mesma transação, e a falha dela desfaz o lote; a linha JSON não traz identificador de mensagem nem de conversa, em services/chat-api/tests/integration/test_message_purge.py
-- [ ] T051 [P] [US3] Teste de contrato: nenhuma operação do Contrato OpenAPI de Chat nem rota do `chat-api` apaga várias mensagens ou as mensagens de um autor (cenário 3.3, FR-005), em services/chat-api/tests/contract/test_no_bulk_message_delete_contract.py
+- [x] T051 [P] [US3] Teste de contrato: nenhuma operação do Contrato OpenAPI de Chat nem rota do `chat-api` apaga várias mensagens ou as mensagens de um autor (cenário 3.3, FR-005), em services/chat-api/tests/contract/test_no_bulk_message_delete_contract.py
 
 ### Implementação da história de usuário 3
 
@@ -175,7 +175,7 @@ Os testes dessas tarefas podem ser escritos antes, com a marca da tarefa que ele
 ## Fase 6: Acabamento e assuntos transversais
 
 - [ ] T057 [P] Documentar a rotina de expurgo, o agendamento diário que ela precisa na nuvem (SC-003; fora do repositório até haver Terraform), o passo da propriedade na reconciliação e as variáveis novas, citando o ADR-059, em services/chat-api/README.md
-- [ ] T058 Voltar `x-sura-status` de `getConversation`, `listConversationMessages`, `listConversationHistory` e `listConversations` a `IMPLEMENTADO` quando o código delas estiver na branch, tirar dos textos a nota "A SPEC-026 ainda não está implementada", validar com o Redocly e conferir services/chat-api/tests/contract/test_contract_coverage.py, em docs/04-contratos/openapi/chat.openapi.yaml
+- [x] T058 Voltar `x-sura-status` de `getConversation`, `listConversationMessages`, `listConversationHistory` e `listConversations` a `IMPLEMENTADO` quando o código delas estiver na branch, tirar dos textos a nota "A SPEC-026 ainda não está implementada", validar com o Redocly e conferir services/chat-api/tests/contract/test_contract_coverage.py, em docs/04-contratos/openapi/chat.openapi.yaml
 - [ ] T059 Rodar `python -m ruff check services/chat-api/src services/chat-api/tests`, `python -m pytest services/chat-api`, `npm --prefix apps/mobile run lint`, `npm --prefix apps/mobile test` e `npx tsc --noEmit` em apps/mobile, com tudo verde
 - [ ] T060 Medir o SC-001 e o SC-002 no aparelho, conforme o [guia de validação](quickstart.md), e registrar os números na descrição do PR
 - [ ] T061 Percorrer os cenários de ponta a ponta do [guia de validação](quickstart.md) e registrar o resultado na descrição do PR, com as decisões D1 a D9 do plano no formato Decisão / Motivo / Como desfazer e a lista das dependências (#206 e o frame da linha da lista)

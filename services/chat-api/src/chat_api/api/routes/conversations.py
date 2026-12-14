@@ -45,7 +45,7 @@ def list_conversations(
     access_token: AccessTokenDep,
     correlation_id: CorrelationIdDep,
 ) -> SuccessResponse:
-    """Conversas de que o colaborador participa hoje, da atividade mais recente."""
+    """Conversas de que o colaborador participa ou participou, da atividade mais recente."""
 
     query = validate_query(ConversationListQuery, request)
     page = queries.list_conversations(
@@ -72,7 +72,7 @@ def get_conversation(
     access_token: AccessTokenDep,
     correlation_id: CorrelationIdDep,
 ) -> SuccessResponse:
-    """Detalhe da conversa; quem nao participa hoje recebe 404 (ADR-019, revisao de 2026-12-01)."""
+    """Detalhe da conversa; so quem nunca participou recebe 404 (SPEC-026; ADR-042, item 6)."""
 
     validate_query(NoQuery, request)
     view = queries.get_conversation(

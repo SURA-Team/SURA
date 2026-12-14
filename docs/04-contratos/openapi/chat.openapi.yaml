@@ -4,7 +4,7 @@
 # Status: aprovado
 # atualizado_em: 2026-12-14
 # Tasks: SPEC-022, SPEC-024, SPEC-026
-# Origem da alteração: SPEC-026 — Histórico persistente e rolagem, conforme o plano da spec (`specs/026-historico-de-mensagens/plan.md`) e o `contracts/README.md` dela: `beforeSeq` e `aroundSeq` em `listConversationMessages`, com `hasMoreBefore` e `hasMoreAfter` na resposta (T6 do mapa de contrato do Chat); leitura de `getConversation`, `listConversationMessages` e `listConversationHistory` por quem participou da conversa, limitada aos períodos de participação (ADR-042, item 6; DEC-017 q2), com `joinedAt`, `lastReadSeq`, `leftAt` e `leftReason` em `ConversationViewer`; a ação `propertyInactivated` em `HistoryAction` (DEC-036 q2 e DEC-038 q1) e `toProperty` em `HistoryItem` (CHAT 26.10); e, pela DEC-086 q1, as conversas de que o colaborador saiu, foi removido ou foi transferido em `listConversations`, só para leitura, sem campo novo. Só acréscimos; as quatro operações passam a `AJUSTE_APROVADO` até a implementação. Alteração anterior — SPEC-022 (T086, DEC-032 q1): `syncChatMember` declara o token de serviço do ADR-031 (`security: serviceToken`), no lugar do `bearerAuth` herdado da raiz, com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Usuários passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos, e sai da operação a nota de que a credencial não era declarada. O `chat-api` já exigia o token fora de `local` e `test`, e o Serviço de Usuários é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: as mensagens (`sendMessage`, `listConversationMessages` e `markConversationRead`), o ticket da conexão em tempo real (`createRealtimeTicket`), a prévia da última mensagem e a indicação de não lida na lista de conversas, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), o `contracts/README.md` dela e o ADR-043. Todas as alterações são acréscimos. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: primeira versão do contrato REST do Serviço de Chat, com as conversas, os participantes, o diretório de colegas, o histórico das conversas e a sincronização interna da participação com a lotação, conforme o plano da spec (`specs/022-conversas/plan.md`), a DEC-003, a DEC-007 q2, a DEC-017 q2 e q3 e o ADR-042. As mensagens e o contrato WebSocket ficam para a SPEC-024.
+# Origem da alteração: SPEC-026 — Histórico persistente e rolagem, conforme o plano da spec (`specs/026-historico-de-mensagens/plan.md`) e o `contracts/README.md` dela: `beforeSeq` e `aroundSeq` em `listConversationMessages`, com `hasMoreBefore` e `hasMoreAfter` na resposta (T6 do mapa de contrato do Chat); leitura de `getConversation`, `listConversationMessages` e `listConversationHistory` por quem participou da conversa, limitada aos períodos de participação (ADR-042, item 6; DEC-017 q2), com `joinedAt`, `lastReadSeq`, `leftAt` e `leftReason` em `ConversationViewer`; a ação `propertyInactivated` em `HistoryAction` (DEC-036 q2 e DEC-038 q1) e `toProperty` em `HistoryItem` (CHAT 26.10); e, pela DEC-086 q1, as conversas de que o colaborador saiu, foi removido ou foi transferido em `listConversations`, só para leitura, sem campo novo. Só acréscimos; as quatro operações voltam a `IMPLEMENTADO` com o código da spec. Alteração anterior — SPEC-022 (T086, DEC-032 q1): `syncChatMember` declara o token de serviço do ADR-031 (`security: serviceToken`), no lugar do `bearerAuth` herdado da raiz, com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Usuários passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos, e sai da operação a nota de que a credencial não era declarada. O `chat-api` já exigia o token fora de `local` e `test`, e o Serviço de Usuários é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: as mensagens (`sendMessage`, `listConversationMessages` e `markConversationRead`), o ticket da conexão em tempo real (`createRealtimeTicket`), a prévia da última mensagem e a indicação de não lida na lista de conversas, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), o `contracts/README.md` dela e o ADR-043. Todas as alterações são acréscimos. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: primeira versão do contrato REST do Serviço de Chat, com as conversas, os participantes, o diretório de colegas, o histórico das conversas e a sincronização interna da participação com a lotação, conforme o plano da spec (`specs/022-conversas/plan.md`), a DEC-003, a DEC-007 q2, a DEC-017 q2 e q3 e o ADR-042. As mensagens e o contrato WebSocket ficam para a SPEC-024.
 
 openapi: 3.0.3
 
@@ -122,7 +122,7 @@ paths:
       tags: [Conversas]
       summary: Listar as conversas do colaborador
       operationId: listConversations
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       description: |
         Lista as conversas de que o colaborador autenticado participa hoje — conversas 1
@@ -139,9 +139,6 @@ paths:
         `lastMessage` ou, sem nenhuma mensagem visível, `viewer.leftAt`; a ordem e o
         cursor usam esse valor, e nada do que acontece depois da saída muda a posição da
         conversa. Se ele entrar de novo, a conversa volta à regra de quem participa.
-
-        A SPEC-026 ainda não está implementada: até lá, as conversas de que ele não
-        participa mais não aparecem.
 
         **Canais automáticos.** O colaborador ativo sempre vê o canal geral e, quando
         lotado numa propriedade, o canal dela (DEC-003 q1). Por isso a lista do
@@ -237,7 +234,7 @@ paths:
       tags: [Conversas]
       summary: Consultar uma conversa
       operationId: getConversation
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação e participação, vigente ou encerrada, na conversa
       description: |
         Detalhe da conversa, com o dono, a quantidade de participantes e o que o
@@ -257,9 +254,6 @@ paths:
         `listConversations`: a data dessa `lastMessage` ou, sem nenhuma mensagem visível,
         `viewer.leftAt`. Nome, dono, `readOnly`, `property` e `participantsCount` são os
         de hoje.
-
-        A SPEC-026 ainda não está implementada: até lá, quem não participa mais recebe
-        HTTP 404, e `viewer` não traz `joinedAt` nem `lastReadSeq`.
       responses:
         '200':
           description: Conversa encontrada.
@@ -656,7 +650,7 @@ paths:
       tags: [Participantes]
       summary: Listar o histórico da conversa
       operationId: listConversationHistory
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação e participação, vigente ou encerrada, na conversa
       description: |
         Histórico funcional da conversa (ADR-029): criação, entradas, saídas, remoções,
@@ -670,9 +664,7 @@ paths:
         porque a propriedade só é inativada sem colaboradores lotados (SPEC-026).
         Paginação por cursor, como em `listConversations`.
 
-        Para quem nunca participou, HTTP 404 `CONVERSATION_NOT_FOUND`. A SPEC-026 ainda
-        não está implementada: até lá, quem não participa mais recebe HTTP 404, e não há
-        `propertyInactivated` nem `toProperty`.
+        Para quem nunca participou, HTTP 404 `CONVERSATION_NOT_FOUND`.
       parameters:
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
@@ -825,7 +817,7 @@ paths:
       tags: [Mensagens]
       summary: Listar as mensagens de uma conversa
       operationId: listConversationMessages
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação e participação, vigente ou encerrada, na conversa
       description: |
         Mensagens da conversa, sempre em ordem crescente de `seq`.
@@ -865,9 +857,6 @@ paths:
         do ponto pedido. `hasMore` continua por compatibilidade: igual a `hasMoreBefore`
         sem parâmetro e com `beforeSeq`, igual a `hasMoreAfter` com `afterSeq`, e
         verdadeiro com `aroundSeq` quando um dos dois é verdadeiro.
-
-        A SPEC-026 ainda não está implementada: até lá, só valem o modo sem parâmetro e
-        `afterSeq`, só para quem participa hoje, sem `hasMoreBefore` e `hasMoreAfter`.
       parameters:
         - name: afterSeq
           in: query
