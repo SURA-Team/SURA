@@ -161,14 +161,14 @@ describe("getInvitationErrorFeedback", () => {
 
   it.each([
     ["email", "email", "Informe um e-mail válido."],
-    ["officialLink.propertyId", "propertyId", "Escolha a propriedade."],
+    ["propertyId", "propertyId", "Escolha a propriedade."],
     [
-      "officialLink.sectorId",
+      "sectorId",
       "sectorId",
       "Este setor não está ativo na propriedade Hotel Batel. Escolha outro.",
     ],
     [
-      "officialLink.jobTitleId",
+      "jobTitleId",
       "jobTitleId",
       "Este cargo não faz parte do setor Recepção. Escolha outro.",
     ],
@@ -182,10 +182,10 @@ describe("getInvitationErrorFeedback", () => {
   });
 
   it("sem os nomes, a recusa do setor e do cargo continua legível", () => {
-    expect(getInvitationErrorFeedback(refused("officialLink.sectorId")).message).toBe(
+    expect(getInvitationErrorFeedback(refused("sectorId")).message).toBe(
       "Este setor não está ativo nesta propriedade. Escolha outro.",
     );
-    expect(getInvitationErrorFeedback(refused("officialLink.jobTitleId")).message).toBe(
+    expect(getInvitationErrorFeedback(refused("jobTitleId")).message).toBe(
       "Este cargo não faz parte do setor escolhido. Escolha outro.",
     );
   });

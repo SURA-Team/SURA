@@ -188,11 +188,12 @@ export function isInvitationDirty(values, initialValues) {
 }
 
 // `details.field` do contrato → campo do formulário.
+// O servidor responde só com o último nome: `sectorId`, e não `officialLink.sectorId`.
 const CONTRACT_FIELDS = Object.freeze({
   email: INVITATION_FIELDS.EMAIL,
-  "officialLink.propertyId": INVITATION_FIELDS.PROPERTY,
-  "officialLink.sectorId": INVITATION_FIELDS.SECTOR,
-  "officialLink.jobTitleId": INVITATION_FIELDS.JOB_TITLE,
+  propertyId: INVITATION_FIELDS.PROPERTY,
+  sectorId: INVITATION_FIELDS.SECTOR,
+  jobTitleId: INVITATION_FIELDS.JOB_TITLE,
   admissionDate: INVITATION_FIELDS.ADMISSION_DATE,
 });
 

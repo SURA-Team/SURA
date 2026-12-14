@@ -422,9 +422,9 @@ describe("inviteUser (FEAT-USER-012)", () => {
 
   it.each([
     ["email", { email: "" }],
-    ["officialLink.propertyId", { officialLink: { ...VALID_LINK, propertyId: "" } }],
-    ["officialLink.sectorId", { officialLink: { ...VALID_LINK, sectorId: "" } }],
-    ["officialLink.jobTitleId", { officialLink: { ...VALID_LINK, jobTitleId: "" } }],
+    ["propertyId", { officialLink: { ...VALID_LINK, propertyId: "" } }],
+    ["sectorId", { officialLink: { ...VALID_LINK, sectorId: "" } }],
+    ["jobTitleId", { officialLink: { ...VALID_LINK, jobTitleId: "" } }],
     ["admissionDate", { admissionDate: "" }],
     ["admissionDate", { admissionDate: "1999-12-31" }],
     ["admissionDate", { admissionDate: "2999-01-01" }],
