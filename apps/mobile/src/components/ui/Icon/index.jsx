@@ -522,6 +522,11 @@ const icons = {
       />
     ),
   },
+  // Lápis do Phosphor Regular, como no Figma (ic/pencil; "Editar" do CHAT 31.01).
+  pencil: {
+    viewBox: "0 0 20 20",
+    content: (color) => <Path d="&#195;&#141;cone &#226;&#128;&#148; pencil" fill={color} />,
+  },
   trash: {
     viewBox: "0 0 24 24",
     content: (color) => (

@@ -64,7 +64,7 @@ export function changeSectionOf(
   if (actions.edit && onEdit) {
     section.items.push({
       id: "edit",
-      icon: "edit",
+      icon: "pencil",
       iconColor: isOffline ? colors.palette.grey[500] : colors.palette.grey[900],
       label: "Editar",
       labelColor: colors.palette.primary[600],
