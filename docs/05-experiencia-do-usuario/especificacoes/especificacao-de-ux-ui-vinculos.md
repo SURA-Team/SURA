@@ -5,7 +5,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
-atualizado_em: 2026-11-16
+atualizado_em: 2026-12-10
 tags:
   - tipo/ux
   - status/aprovado
@@ -175,7 +175,7 @@ O comportamento é o da seção 5.6 da Especificação de UX/UI — Estrutura Or
 - a lista enviada é sempre a completa (`replacePropertyTypeSectors`, com `If-Match`);
 - ao menos um setor marcado: com nenhum, a gravação não é enviada e aparece a mensagem da seção 4 das Mensagens;
 - antes de gravar, o aviso de alcance pede confirmação, porque a lista vale para todas as propriedades do tipo;
-- retirada bloqueada (`SECTOR_HAS_LINKED_USERS`): nada é alterado, e o pop-up lista as propriedades que impediram a retirada, com a quantidade de usuários ativos de `details`. Os convites pendentes não impedem a retirada: são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo, por decisão do Tech Lead de 2026-10-31, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md);
+- retirada bloqueada (`SECTOR_HAS_LINKED_USERS`): nada é alterado, e o pop-up lista as propriedades que impediram a retirada, com a quantidade de usuários ativos de `details`. Os convites pendentes não impedem a retirada: são cancelados, por decisão do Tech Lead de 2026-10-31, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Os estados da confirmação com e sem convites, do bloqueio e do salvo com convites cancelados estão nos frames VINC 10.01 a VINC 10.03 e VINC 10.07 da [SPEC-010 — Bloqueios de inativação e cancelamento de convites](../../../specs/010-bloqueios-de-inativacao/spec.md);
 - setor inexistente (HTTP 400), setor não permitido (HTTP 403) e erro ao salvar: nada é alterado, com as mensagens da seção 4 das Mensagens;
 - conflito de edição: seção 5.4.
 
@@ -197,7 +197,7 @@ O frame VINC 12.1 se alinha à seção 4.5 do Conteúdo e Mensagens — Estrutur
 | --- | --- |
 | Sucesso | O setor passa a ter exatamente os cargos marcados; pop-up de 5.2 |
 | Nenhum cargo marcado | Permitido: o contrato aceita a lista vazia |
-| Retirada bloqueada (`JOB_TITLE_HAS_LINKED_USERS`) | Nada é alterado. O pop-up "Não é possível retirar o cargo" identifica os cargos que impediram a retirada, com a quantidade de ocupantes ativos de `details.jobTitles`, e tem "Entendi" (VINC 12.2). Os convites pendentes não impedem a retirada: são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo (`RN-ORG-203`, decisão do Tech Lead de 2026-10-31). Texto em 5.1 das Mensagens |
+| Retirada bloqueada (`JOB_TITLE_HAS_LINKED_USERS`) | Nada é alterado. O pop-up "Não é possível retirar o cargo" identifica os cargos que impediram a retirada, com a quantidade de ocupantes ativos de `details.jobTitles`, e tem "Entendi" (VINC 12.2). Os convites pendentes não impedem a retirada: são cancelados (`RN-ORG-203`, decisão do Tech Lead de 2026-10-31). Texto em 5.1 das Mensagens; confirmação, bloqueio e salvo com convites cancelados nos frames VINC 10.04 a VINC 10.07 da [SPEC-010 — Bloqueios de inativação e cancelamento de convites](../../../specs/010-bloqueios-de-inativacao/spec.md) |
 | Cargo inexistente ou inativo (HTTP 400) | Nada é alterado; texto em 5.1 das Mensagens |
 | Setor inativo (`SECTOR_ALREADY_INACTIVE`) | Nada é alterado; o setor inativo não recebe cargos; texto em 5.1 das Mensagens |
 | Versão desatualizada | Seção 5.4 |
@@ -205,7 +205,7 @@ O frame VINC 12.1 se alinha à seção 4.5 do Conteúdo e Mensagens — Estrutur
 
 > O código `JOB_TITLE_HAS_LINKED_USERS` foi decidido pelo Tech Lead em 2026-10-31, registrado na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md); o uso de `SECTOR_ALREADY_INACTIVE` continua desenho provisório no contrato. As mensagens seguem esses códigos.
 
-> **PENDENTE:** definir, com UX, como as telas informam o cancelamento dos convites e a notificação a quem enviou cada convite, como pedido pelo Tech Lead em 2026-10-31. A notificação vai, no aplicativo, para quem enviou cada convite, por decisão do Tech Lead de 2026-11-05.
+As telas informam o cancelamento dos convites na confirmação, pela quantidade a cancelar, e no aviso de salvo, pela quantidade cancelada, conforme a [SPEC-010 — Bloqueios de inativação e cancelamento de convites](../../../specs/010-bloqueios-de-inativacao/spec.md) (DEC-048 q2 e DEC-061 q2, na [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes)). Nenhuma tela promete aviso a quem enviou o convite: esse aviso é da SPEC-040 — Notificações do SURA (DEC-060).
 
 ### 6.4 Cargos
 

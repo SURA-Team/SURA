@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from threading import RLock
+
 from org_api.application.errors import PreconditionFailedError
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.property_repository import PropertyPage, PropertyQuery
@@ -14,15 +17,19 @@ class InMemoryPropertyRepository:
 
     def __init__(self, properties: list[Property] | None = None) -> None:
         self._properties: dict[str, Property] = {}
+        self._lock = RLock()
         for prop in properties or []:
             self.save(prop)
 
-    def save(self, prop: Property) -> None:
-        stored = self._properties.get(prop.property_id)
-        if stored is not None and stored.version != prop.version - 1:
-            raise PreconditionFailedError
+    def save(self, prop: Property, before_commit: Callable[[], None] | None = None) -> None:
+        with self._lock:
+            stored = self._properties.get(prop.property_id)
+            if stored is not None and stored.version != prop.version - 1:
+                raise PreconditionFailedError
+            if before_commit is not None:
+                before_commit()
 
-        self._properties[prop.property_id] = prop
+            self._properties[prop.property_id] = prop
 
     def get_by_id(self, property_id: str) -> Property | None:
         return self._properties.get(property_id)

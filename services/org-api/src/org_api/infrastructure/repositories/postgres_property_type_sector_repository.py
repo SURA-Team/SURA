@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
@@ -32,6 +34,7 @@ class PostgresPropertyTypeSectorRepository:
         property_type: PropertyType,
         sector_ids: tuple[str, ...],
         expected_version: int,
+        before_commit: Callable[[], None] | None = None,
     ) -> PropertyTypeSectors:
         try:
             with self._session_factory.begin() as session:
@@ -67,6 +70,11 @@ class PostgresPropertyTypeSectorRepository:
                     for position, sector_id in enumerate(sector_ids)
                 )
                 version_row.version = expected_version + 1
+                if before_commit is not None:
+                    # As restricoes do banco aparecem no `flush`, antes do cancelamento dos
+                    # convites, que nao se desfaz (SPEC-010, D1).
+                    session.flush()
+                    before_commit()
         except IntegrityError as exc:
             # Duas primeiras substituicoes simultaneas de um tipo sem linha de versao.
             raise PreconditionFailedError from exc

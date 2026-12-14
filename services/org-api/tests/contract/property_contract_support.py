@@ -6,11 +6,13 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi.testclient import TestClient
+from invitation_cancellation_support import build_cancellations
 from users_api_official_link_stub import OfficialLinkStub
 
 from org_api.api.dependencies import (
     get_audit_trail,
     get_collaborator_counter,
+    get_invitation_cancellations,
     get_job_title_repository,
     get_official_link_reader,
     get_permission_resolver,
@@ -30,6 +32,7 @@ from org_api.api.dependencies import (
 from org_api.application.errors import DependencyForbiddenError
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
+    PropertyLinkCount,
 )
 from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -148,19 +151,29 @@ class ContractPermissionResolver:
 @dataclass
 class ContractCollaboratorCounter:
     counts: dict[str, int] = field(default_factory=dict)
+    pending_invitations: dict[str, int] = field(default_factory=dict)
     available: bool = True
     calls: list[list[str]] = field(default_factory=list)
-    cache_uses: list[bool] = field(default_factory=list)
+    link_calls: list[list[str]] = field(default_factory=list)
 
-    def count_active_collaborators(
-        self, property_ids: Sequence[str], use_cache: bool = True
-    ) -> dict[str, int]:
+    def count_active_collaborators(self, property_ids: Sequence[str]) -> dict[str, int]:
         self.calls.append(list(property_ids))
-        self.cache_uses.append(use_cache)
         if not self.available:
             raise CollaboratorCountUnavailableError
 
         return {property_id: self.counts.get(property_id, 0) for property_id in property_ids}
+
+    def count_property_links(self, property_ids: Sequence[str]) -> dict[str, PropertyLinkCount]:
+        self.link_calls.append(list(property_ids))
+        if not self.available:
+            raise CollaboratorCountUnavailableError
+
+        return {
+            property_id: PropertyLinkCount(
+                self.counts.get(property_id, 0), self.pending_invitations.get(property_id, 0)
+            )
+            for property_id in property_ids
+        }
 
 
 @dataclass
@@ -483,6 +496,9 @@ def contract_context() -> Iterator[ContractContext]:
     app.dependency_overrides[get_job_title_repository] = lambda: job_titles
     app.dependency_overrides[get_user_lookup] = lambda: managers
     app.dependency_overrides[get_property_user_links] = lambda: user_links
+    # Cancelamento dos convites ao concluir (SPEC-010): sem convites e sem rede.
+    cancellations = build_cancellations(audit)
+    app.dependency_overrides[get_invitation_cancellations] = lambda: cancellations
 
     client = ClientQueLeAVersao(app)
     client.repository = repository

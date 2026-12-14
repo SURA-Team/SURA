@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from threading import RLock
 
 from org_api.application.errors import PreconditionFailedError, UnknownSectorsError
@@ -33,6 +34,7 @@ class InMemoryPropertyTypeSectorRepository:
         property_type: PropertyType,
         sector_ids: tuple[str, ...],
         expected_version: int,
+        before_commit: Callable[[], None] | None = None,
     ) -> PropertyTypeSectors:
         with self._lock:
             current = self.get(property_type)
@@ -41,6 +43,8 @@ class InMemoryPropertyTypeSectorRepository:
 
             self._ensure_active(sector_ids)
             replaced = current.replaced_by(sector_ids)
+            if before_commit is not None:
+                before_commit()
             self._by_type[property_type] = replaced
 
             return replaced

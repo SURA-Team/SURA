@@ -5,7 +5,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-10
 tags:
   - tipo/ux
   - status/aprovado
@@ -94,9 +94,20 @@ Aviso acima da seleção, que continua na tela. Proposto: os frames não desenha
 
 ## 4. Propriedades
 
-Em Vínculos → Propriedades valem os textos da seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional, como determina a TASK-UX-016: aviso de alcance, nenhum setor marcado, erro ao salvar, setor inexistente, setor não permitido e retirada bloqueada, com a lista das propriedades que impediram a retirada. Os convites pendentes deixaram de impedir a retirada de setor do tipo e passam a ser cancelados, com notificação, no aplicativo, a quem enviou cada convite, por decisão do Tech Lead de 2026-10-31; a revisão dos textos da seção 4.5 está registrada como pendência no próprio Conteúdo e Mensagens — Estrutura Organizacional.
+Em Vínculos → Propriedades valem os textos da seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional, como determina a TASK-UX-016: aviso de alcance, nenhum setor marcado, erro ao salvar, setor inexistente, setor não permitido e retirada bloqueada, com a lista das propriedades que impediram a retirada. Os convites pendentes deixaram de impedir a retirada de setor do tipo e passam a ser cancelados, por decisão do Tech Lead de 2026-10-31; os textos dos convites estão na seção 4.5 do Conteúdo e Mensagens — Estrutura Organizacional.
 
-O frame VINC 12.1 (**Não é possível retirar o setor** / **Financeiro tem 3 pessoas e 1 convite pendente. Transfira as pessoas e cancele o convite antes de retirar.**, com **Entendi**) deve ser alinhado à seção 4.5, com a lista das propriedades que impediram a retirada, por decisão da UX/UI de 2026-10-30, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: a seção 4.5 adotar o texto do VINC 12.1.
+**Retirada bloqueada** (`SECTOR_HAS_LINKED_USERS`, VINC 10.03, no lugar do VINC 12.1)
+
+| Elemento | Conteúdo |
+| --- | --- |
+| Título | **Não é possível retirar o setor** |
+| Texto | **{setor} tem pessoas ativas nestas propriedades. Transfira as pessoas antes de retirar. Nada foi alterado.** |
+| Lista | Um item por propriedade de `details`: **{propriedade}** com **{n} pessoas** (com uma: **1 pessoa**) |
+| Ação | **Entendi** (DEC-033 q5) |
+
+Textos validados pela UX/UI em 2026-12-10 no frame VINC 10.03 da [SPEC-010 — Bloqueios de inativação e cancelamento de convites](../../../specs/010-bloqueios-de-inativacao/spec.md), no lugar dos propostos em 2026-11-07 na TASK-DOC-066: os convites pendentes não aparecem como impedimento, e as linhas sobre convites só aparecem quando a contagem é maior que zero. Nenhum texto diz que quem enviou o convite será avisado: esse aviso é da SPEC-040 — Notificações do SURA (DEC-060, na [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes)).
+
+O frame VINC 12.1 (**Não é possível retirar o setor** / **Financeiro tem 3 pessoas e 1 convite pendente. Transfira as pessoas e cancele o convite antes de retirar.**, com **Entendi**) foi alinhado à lista das propriedades que impediram a retirada no VINC 10.03, que o substitui, por decisão da UX/UI de 2026-10-30, registrada na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opção não escolhida: a seção 4.5 adotar o texto do VINC 12.1.
 
 > **PENDENTE (conflito):** o frame VINC 14 traz outro texto para o aviso de alcance: **Esta troca vale para todo o tipo** / **Os setores marcados passam a valer nas 8 propriedades do tipo Hotéis.**, com **Salvar troca** e **Voltar**, em vez do PROP 06.1. Decidir, pela UX/UI, se o VINC 14 se alinha à seção 4.5 ou se a seção 4.5 é revista.
 
@@ -104,22 +115,31 @@ O frame VINC 12.1 (**Não é possível retirar o setor** / **Financeiro tem 3 pe
 
 ### 5.1 Cargos do setor
 
-**Retirada bloqueada** (`JOB_TITLE_HAS_LINKED_USERS`, VINC 12.2)
+**Confirmação da retirada** (VINC 10.04 e VINC 10.05)
 
-| Situação | Título | Texto |
-| --- | --- | --- |
-| Um cargo bloqueado | **Não é possível retirar o cargo** | **{cargo} tem {n} ocupantes neste setor. Transfira os ocupantes antes de retirar. Nenhuma alteração foi feita.** |
-| Vários cargos bloqueados | **Não é possível retirar os cargos** | **Alguns cargos têm ocupantes neste setor. Transfira os ocupantes antes de retirar. Nenhuma alteração foi feita.** |
-| Lista, com vários cargos | — | Um item por cargo de `details.jobTitles`: **{cargo}: {n} ocupantes** |
-| Complemento, com convites pendentes | — | **Ao retirar, {m} convites pendentes para os cargos retirados neste setor serão cancelados, e quem enviou cada um será avisado.** Com um convite: **Ao retirar, 1 convite pendente será cancelado, e quem o enviou será avisado.** |
+| Elemento | Conteúdo |
+| --- | --- |
+| Título | **Retirar cargos do setor?** |
+| Texto | **{cargo} sai do setor {setor}. O cargo continua ativo nos outros setores.** |
+| Linha de efeito, com convites pendentes (VINC 10.04) | **{m} convites pendentes serão cancelados.** Com um convite: **1 convite pendente será cancelado.** Sem convites, a linha não aparece (VINC 10.05) |
+| Ações | **Sim, retirar e salvar** e **Voltar** |
+| Aviso de sucesso com convites cancelados (VINC 10.07) | **Alterações salvas. {m} convites pendentes foram cancelados.** Com um convite: **Alterações salvas. 1 convite pendente foi cancelado.** |
+| Serviço de Usuários indisponível ou falha da consulta prévia | VINC 10.08 (DEC-083 q1) |
 
-A recusa segue a `RN-ORG-203` (em revisão): só os ocupantes ativos do setor, em qualquer propriedade em que ele está presente, impedem a retirada, e `details.jobTitles` traz a quantidade de ocupantes por cargo, sem separá-la por propriedade. Os convites pendentes para o cargo no setor são cancelados, e quem enviou cada convite é notificado no aplicativo, com o motivo. O código é `JOB_TITLE_HAS_LINKED_USERS`. Fonte: decisões do Tech Lead e do responsável pela Task de 2026-10-31, registradas na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: os convites pendentes também impedirem a retirada; quantidades por cargo e por propriedade; `JOB_TITLE_IN_USE` ou um código próprio na retirada.
+**Retirada bloqueada** (`JOB_TITLE_HAS_LINKED_USERS`, VINC 10.06, no lugar do VINC 12.2)
 
-Textos propostos em 2026-11-07, na TASK-DOC-066, para validação na TASK-UX-022: os convites pendentes não aparecem como impedimento, e o complemento sobre os convites só aparece quando `details.effects.pendingInvitationsCount` é maior que zero. O valor de `{m}` é esse total, que conta os convites pendentes de todos os cargos retirados no setor, inclusive dos que não têm ocupantes e por isso não aparecem em `details.jobTitles`, por decisão do responsável pela Task de 2026-11-10, na revisão do PR #240. Opção não escolhida: `{m}` somar só os convites dos cargos que bloquearam.
+| Elemento | Conteúdo |
+| --- | --- |
+| Título | **Não é possível retirar o cargo** |
+| Texto | **Estes cargos têm pessoas ativas no setor {setor}. Transfira as pessoas antes de retirar. Nada foi alterado.** |
+| Lista | Um item por cargo de `details.jobTitles`: **{cargo}** com **{n} pessoas ativas** (com uma: **1 pessoa ativa**) |
+| Ação | **Entendi** (DEC-033 q5) |
 
-> **PENDENTE:** validar, com UX, os textos propostos acima, na TASK-UX-022.
+A recusa segue a `RN-ORG-203` (em revisão): só os ocupantes ativos do setor, em qualquer propriedade em que ele está presente, impedem a retirada, e `details.jobTitles` traz a quantidade de ocupantes por cargo, sem separá-la por propriedade. Os convites pendentes para o cargo no setor são cancelados. O código é `JOB_TITLE_HAS_LINKED_USERS`. Fonte: decisões do Tech Lead e do responsável pela Task de 2026-10-31, registradas na [TASK-DOC-066](../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: os convites pendentes também impedirem a retirada; quantidades por cargo e por propriedade; `JOB_TITLE_IN_USE` ou um código próprio na retirada.
 
-A ação é **Entendi**. O texto de um cargo é o do VINC 12.2, com "neste setor" e "Nenhuma alteração foi feita." acrescentados conforme o princípio 3; o texto de vários cargos e a lista são propostos. Exemplos de plural e de singular: **Concierge tem 4 ocupantes neste setor.**; **Recepcionista tem 1 ocupante neste setor.** O nome do cargo e as contagens vêm de `details.jobTitles`.
+Textos validados pela UX/UI em 2026-12-10 nos frames VINC 10.04 a VINC 10.08 da [SPEC-010 — Bloqueios de inativação e cancelamento de convites](../../../specs/010-bloqueios-de-inativacao/spec.md), no lugar dos propostos em 2026-11-07 na TASK-DOC-066: os convites pendentes não aparecem como impedimento, e as linhas sobre convites só aparecem quando a contagem é maior que zero. Nenhum texto diz que quem enviou o convite será avisado: esse aviso é da SPEC-040 — Notificações do SURA (DEC-060, na [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes)). O valor de `{m}` é `details.effects.pendingInvitationsCount`, o total que conta os convites pendentes de todos os cargos retirados no setor, inclusive dos que não têm ocupantes e por isso não aparecem em `details.jobTitles`, por decisão do responsável pela Task de 2026-11-10, na revisão do PR #240. Opção não escolhida: `{m}` somar só os convites dos cargos que bloquearam.
+
+O nome do cargo e as contagens do bloqueio vêm de `details.jobTitles`. As formas no singular não estão nos frames e seguem o plural deles.
 
 **Outras recusas** (propostas)
 

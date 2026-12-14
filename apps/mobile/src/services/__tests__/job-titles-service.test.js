@@ -123,7 +123,10 @@ describe("listJobTitles (API)", () => {
         "/job-titles/j1",
         { method: "PUT", authenticated: true, body: { name: "Sommelier" } },
       ],
-      ["/job-titles/j1/inactivate", { method: "POST", authenticated: true }],
+      [
+        "/job-titles/j1/inactivate",
+        { method: "POST", authenticated: true, withEffects: true },
+      ],
     ]);
   });
 

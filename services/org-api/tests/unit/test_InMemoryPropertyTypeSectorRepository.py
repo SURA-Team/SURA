@@ -11,6 +11,7 @@ import pytest
 from org_api.application.errors import PreconditionFailedError, UnknownSectorsError
 from org_api.application.ports.property_type_sector_inspector import (
     NoPropertyTypeSectorInspector,
+    SectorRemovalLinks,
 )
 from org_api.application.ports.sector_catalog import SectorRef
 from org_api.domain.property import PropertyType
@@ -115,7 +116,9 @@ def test_CatalogoEmMemoriaDevolveSoOsQueExistem() -> None:
 
 
 def test_InspetorPadraoNaoBloqueiaRetirada() -> None:
-    assert NoPropertyTypeSectorInspector().inspect_removal(PropertyType.HOTEL, ["a"]) == ()
+    links = NoPropertyTypeSectorInspector().inspect_removal(PropertyType.HOTEL, ["a"])
+
+    assert links == SectorRemovalLinks()
 
 
 def test_ComOCadastroDeSetoresAGravacaoRecusaSetorInativoOuInexistente() -> None:
@@ -160,7 +163,7 @@ def test_VinculoSimultaneoEsperaAInativacaoEEncontraOSetorInativo() -> None:
         assert vinculo.is_alive()
         assert repository.types_of_sector("recepcao") == ()
 
-    sectors.save(setor.inactivated(NOW), check=conferir_vinculos)
+    sectors.inactivate(setor.inactivated(NOW), before_commit=conferir_vinculos)
     vinculo.join()
 
     assert resultado == ["recusado"]

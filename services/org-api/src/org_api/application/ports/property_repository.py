@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -44,12 +45,15 @@ class PropertyPage:
 class PropertyRepository(Protocol):
     """Persistencia das propriedades; a listagem omite as inativas e ordena por nome (`RN-ORG-169`)."""
 
-    def save(self, prop: Property) -> None:
+    def save(self, prop: Property, before_commit: Callable[[], None] | None = None) -> None:
         """Grava a propriedade.
 
         Lanca PreconditionFailedError quando a propriedade gravada nao esta na versao
         anterior a da recebida, isto e, quando outra escrita aconteceu desde a leitura
         (ADR-017). A propriedade nova nao tem versao anterior.
+
+        `before_commit` roda depois da gravacao e antes da confirmacao, com a propriedade
+        bloqueada; se ele lancar, nada e gravado (SPEC-010, D1).
         """
         ...
 

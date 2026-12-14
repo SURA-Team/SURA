@@ -4,6 +4,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
+from invitation_cancellation_support import (
+    FakeInvitationCanceller,
+    RecordingCancellationFailureLog,
+    build_cancellations,
+)
+
 from org_api.application.ports.sector_collaborator_counter import (
     SectorCollaboratorCountUnavailableError,
 )
@@ -62,6 +68,8 @@ class SectorContext:
     type_sectors: InMemoryPropertyTypeSectorRepository
     properties: InMemoryPropertyRepository
     collaborators: FakeSectorCollaboratorCounter
+    canceller: FakeInvitationCanceller
+    failure_log: RecordingCancellationFailureLog
 
 
 def sector_principal(*codes: str, user_id: str = "user-1") -> Principal:
@@ -76,6 +84,8 @@ SECTOR_ADMIN = sector_principal(SECTORS_READ, SECTORS_CREATE, SECTORS_UPDATE)
 
 def build_sector_context() -> SectorContext:
     audit = InMemoryAuditTrail()
+    canceller = FakeInvitationCanceller()
+    failure_log = RecordingCancellationFailureLog()
     repository = InMemorySectorRepository()
     links = FakeSectorLinkInspector()
     type_sectors = InMemoryPropertyTypeSectorRepository(repository)
@@ -90,6 +100,7 @@ def build_sector_context() -> SectorContext:
         property_counter=properties,
         code_sequence=InMemoryCodeSequence(),
         collaborator_counter=collaborators,
+        cancellations=build_cancellations(audit, canceller, failure_log),
         sector_id_factory=lambda: f"sector-{next(sequence)}",
         audit_event_id_factory=lambda: f"audit-{next(sequence)}",
         clock=lambda: FIXED_NOW,
@@ -102,4 +113,6 @@ def build_sector_context() -> SectorContext:
         type_sectors=type_sectors,
         properties=properties,
         collaborators=collaborators,
+        canceller=canceller,
+        failure_log=failure_log,
     )

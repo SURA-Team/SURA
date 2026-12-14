@@ -15,6 +15,7 @@ from job_title_fixtures import BASE_TIME, make_job_title
 from sqlalchemy.pool import StaticPool
 
 from org_api.application.errors import (
+    InvalidJobTitleParentError,
     JobTitleHierarchyCycleError,
     JobTitleNotFoundError,
 )
@@ -73,6 +74,16 @@ def test_DescendentesEmQualquerNivelSemOProprio(repository) -> None:  # type: ig
     assert repository.descendant_ids("job-title-3") == frozenset()
 
 
+def test_CargosDiretamenteAbaixoIncluemOsInativos(repository) -> None:  # type: ignore[no-untyped-def]
+    # SPEC-010, D7: so o primeiro nivel muda de superior.
+    _tree(repository, {2: 1, 3: 2, 4: 1})
+    repository.save(repository.get_by_id("job-title-4").inactivate(updated_at=LATER))
+
+    assert repository.child_ids("job-title-1") == {"job-title-2", "job-title-4"}
+    assert repository.child_ids("job-title-3") == frozenset()
+    assert repository.child_ids("job-title-inexistente") == frozenset()
+
+
 def test_CargoInexistenteNaoTemDescendentes(repository) -> None:  # type: ignore[no-untyped-def]
     assert repository.descendant_ids("job-title-inexistente") == frozenset()
 
@@ -124,10 +135,13 @@ def test_CicloGravadoForaDoServicoNaoTravaAConsulta(repository) -> None:  # type
     assert repository.descendant_ids("job-title-1") == {"job-title-2"}
 
 
-def test_SituacaoNaoInfluiNaGravacaoDoSuperior(repository) -> None:  # type: ignore[no-untyped-def]
-    # A recusa de superior inativo e do servico; o repositorio so grava.
+def test_SuperiorInativoOuInexistenteERecusadoNaGravacao(repository) -> None:  # type: ignore[no-untyped-def]
+    """O servico ja conferiu, mas o superior pode ter mudado durante a espera pela trava."""
+
     repository.save(make_job_title(1, status=JobTitleStatus.INACTIVE))
 
-    updated = repository.update_parent("job-title-2", "job-title-1", updated_at=LATER)
+    for parent_id in ("job-title-1", "job-title-inexistente"):
+        with pytest.raises(InvalidJobTitleParentError):
+            repository.update_parent("job-title-2", parent_id, updated_at=LATER)
 
-    assert updated.parent_job_title_id == "job-title-1"
+    assert repository.get_by_id("job-title-2").parent_job_title_id is None

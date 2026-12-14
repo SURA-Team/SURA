@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import pytest
-from job_title_fixtures import make_job_title
+from job_title_fixtures import BASE_TIME, make_job_title
 
-from org_api.application.errors import JobTitleAlreadyExistsError
+from org_api.application.errors import JobTitleAlreadyExistsError, JobTitleNotFoundError
 from org_api.application.ports.job_title_repository import JobTitleQuery, JobTitleSortBy
 from org_api.domain.job_title import JobTitleData, JobTitleStatus
 from org_api.infrastructure.repositories import InMemoryJobTitleRepository
@@ -128,15 +128,16 @@ def test_PaginacaoDevolveAFatiaEOTotalSemCorte() -> None:
 def test_ExcluirRemoveOCargoELiberaONome() -> None:
     repository = InMemoryJobTitleRepository([make_job_title(1, name="Recepcionista")])
 
-    repository.delete("job-title-1")
+    repository.delete("job-title-1", updated_at=BASE_TIME)
     repository.save(make_job_title(2, name="Recepcionista"))
 
     assert repository.get_by_id("job-title-1") is None
     assert repository.get_by_id("job-title-2") is not None
 
 
-def test_ExcluirCargoInexistenteNaoFalha() -> None:
-    InMemoryJobTitleRepository().delete("inexistente")
+def test_ExcluirCargoInexistenteERecusado() -> None:
+    with pytest.raises(JobTitleNotFoundError):
+        InMemoryJobTitleRepository().delete("inexistente", updated_at=BASE_TIME)
 
 
 def test_DadosDoCargoNaoMudamAoSalvarOutroCargo() -> None:

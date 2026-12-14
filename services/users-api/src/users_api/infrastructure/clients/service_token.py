@@ -6,7 +6,8 @@ sura-common o guarda ate pouco antes de vencer. Sem o segredo, o users-api nao e
 token: so `local` e `test` o dispensam. O aviso ao Chat (`syncChatMember`) e as chamadas
 a Estrutura Organizacional dos responsaveis de propriedade (`checkUserPropertyManagerChange`,
 `applyUserPropertyManagerChange`, `lookupPropertiesByIds` e `lookupJobTitlesByIds`, SPEC-013)
-usam o token (revisao do Tech Lead de 2026-12-09 no #150). As demais chamadas internas do
+usam o token (revisao do Tech Lead de 2026-12-09 no #150), assim como a emissao e a
+revogacao da senha temporaria na Auth API (SPEC-010, D11). As demais chamadas internas do
 users-api continuam com a TASK-USER-034.
 """
 
@@ -33,6 +34,9 @@ CHAT_AUDIENCE = "chat"
 # Destino (`aud`) das chamadas a Estrutura Organizacional: o `SERVICE_IDENTIFIER` do
 # `org_api/api/internal_auth.py`.
 ORG_AUDIENCE = "estrutura-organizacional"
+# Destino (`aud`) das chamadas internas a Auth API: o `SERVICE_IDENTIFIER` do
+# `auth_api/api/internal_auth.py`.
+AUTH_AUDIENCE = "autenticacao-e-acessos"
 
 
 def build_service_token_requester(

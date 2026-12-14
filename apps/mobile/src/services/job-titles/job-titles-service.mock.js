@@ -2,18 +2,22 @@ import { ApiRequestError } from "../http/errors";
 import { PERMISSIONS } from "../permissions/permissions-service";
 import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
 import { mockLatency } from "../mocks/mock-latency";
+import { assertNotBlocked, completedEffects, operationImpact } from "../mocks/operation-impact";
 import {
   JOB_TITLE_STATUS,
   JOB_TITLES_MAX_PAGE_SIZE,
   JOB_TITLES_PAGE_SIZE,
   MOCK_JOB_TITLE_ERROR_NAME,
-  MOCK_JOB_TITLE_LINKED_USERS,
 } from "../mocks/fixtures/job-titles-fixtures";
 import {
   addJobTitleRecord,
   allJobTitleRecords,
+  cancelJobTitleInvitations,
   findJobTitleRecord,
+  jobTitleUsage,
+  relinkSubordinates,
   saveJobTitleRecord,
+  subordinatesOf,
 } from "../mocks/job-titles-store";
 import { sectorIdsListingJobTitle } from "../mocks/sector-job-titles-store";
 import { allSectorRecords } from "../mocks/sectors-store";
@@ -291,10 +295,55 @@ export async function updateJobTitleParent(id, { parentJobTitleId } = {}, { role
   return saveJobTitleRecord(current, { parentJobTitleId });
 }
 
+function assertJobTitleNotInactive(jobTitle) {
+  if (jobTitle.status !== JOB_TITLE_STATUS.INACTIVE) return;
+
+  throw new ApiRequestError("Este cargo já está inativo.", {
+    status: 409,
+    code: "JOB_TITLE_ALREADY_INACTIVE",
+  });
+}
+
 /**
- * `inactivateJobTitle`. Recusada com ocupantes ativos ou convites pendentes
- * (RN-ORG-84 e RN-ORG-100) ou com cargos inferiores ativos (ADR-030). O cargo
- * inativo continua nas listas dos setores, sem poder ser escolhido de novo.
+ * O que impede a inativação e o que ela cancelaria ou reorganizaria, para a
+ * recusa e para a consulta prévia (SPEC-010, D6). Só os ocupantes ativos
+ * bloqueiam (RN-ORG-84); os convites pendentes e os cargos diretamente abaixo,
+ * ativos ou inativos, vão à parte, em `details.effects` (ADR-052; D7).
+ */
+function assessInactivation(jobTitle) {
+  const { linkedUsersCount, pendingInvitationsCount } = jobTitleUsage(jobTitle.id);
+
+  return operationImpact({
+    blocked: linkedUsersCount > 0,
+    code: "JOB_TITLE_HAS_LINKED_USERS",
+    details: {
+      linkedUsersCount,
+      effects: {
+        pendingInvitationsCount,
+        subordinatesCount: subordinatesOf(jobTitle.id).length,
+      },
+    },
+  });
+}
+
+/** `getJobTitleInactivationImpact`: só leitura, com a permissão da ação (FR-017). */
+export async function getJobTitleInactivationImpact(id, { roles } = {}) {
+  await mockLatency();
+
+  const current = findJobTitleOrThrow(id);
+
+  assertPermission({ roles }, PERMISSIONS.JOB_TITLES_UPDATE);
+  assertJobTitleNotInactive(current);
+
+  return assessInactivation(current);
+}
+
+/**
+ * `inactivateJobTitle`. Recusada só com ocupantes ativos (RN-ORG-84).
+ * Concluída, cancela os convites pendentes do cargo, com a quantidade em
+ * `effects`, e passa os cargos diretamente abaixo ao superior do inativado, ou
+ * ao topo (ADR-052; SPEC-010, D7 e D19). O cargo inativo continua nas listas
+ * dos setores, sem poder ser escolhido de novo.
  */
 export async function inactivateJobTitle(id, { roles } = {}) {
   await mockLatency();
@@ -303,36 +352,14 @@ export async function inactivateJobTitle(id, { roles } = {}) {
 
   assertPermission({ roles }, PERMISSIONS.JOB_TITLES_UPDATE);
 
-  if (current.status === JOB_TITLE_STATUS.INACTIVE) {
-    throw new ApiRequestError("Este cargo já está inativo.", {
-      status: 409,
-      code: "JOB_TITLE_ALREADY_INACTIVE",
-    });
-  }
+  assertJobTitleNotInactive(current);
+  assertNotBlocked(assessInactivation(current), "O cargo possui ocupantes ativos.");
 
-  const linked = MOCK_JOB_TITLE_LINKED_USERS[current.id];
-  if (linked && (linked.linkedUsersCount > 0 || linked.pendingInvitationsCount > 0)) {
-    throw new ApiRequestError("O cargo possui ocupantes ativos.", {
-      status: 409,
-      code: "JOB_TITLE_HAS_LINKED_USERS",
-      details: { ...linked },
-    });
-  }
+  const cancelledInvitationsCount = cancelJobTitleInvitations(current.id);
+  relinkSubordinates(current);
+  const jobTitle = saveJobTitleRecord(current, { status: JOB_TITLE_STATUS.INACTIVE });
 
-  const subordinatesCount = allJobTitleRecords().filter(
-    (jobTitle) =>
-      jobTitle.parentJobTitleId === current.id && jobTitle.status === JOB_TITLE_STATUS.ACTIVE,
-  ).length;
-
-  if (subordinatesCount > 0) {
-    throw new ApiRequestError("O cargo possui cargos inferiores ativos.", {
-      status: 409,
-      code: "JOB_TITLE_HAS_ACTIVE_SUBORDINATES",
-      details: { subordinatesCount },
-    });
-  }
-
-  return saveJobTitleRecord(current, { status: JOB_TITLE_STATUS.INACTIVE });
+  return { ...jobTitle, effects: completedEffects(cancelledInvitationsCount) };
 }
 
 /**

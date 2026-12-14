@@ -528,7 +528,7 @@ composição. São as do `auth-api`, como
 `POST /api/v1/auth/users/{userId}/sessions/revoke` e
 `POST /api/v1/auth/authorization-cache/invalidations`, e as do `users-api`
 (TASK-INFRA-019): `/users/links`, `/users/link-counts`,
-`/users/sector-link-counts`, `/users/property-job-titles`,
+`/users/sector-link-counts`, `/users/structure-link-counts` (SPEC-010), `/users/property-job-titles`,
 `/users/property-manager-candidates`, `/users/identity`, `/users/lookup` (SPEC-013),
 `/users/{id}/identity`, `/users/{id}/authorization`, `/users/directory`,
 `/users/directory/lookup` e `/permission-catalogs/{service}`; as do `org-api`,

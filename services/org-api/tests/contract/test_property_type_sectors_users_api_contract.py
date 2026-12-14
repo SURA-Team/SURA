@@ -65,12 +65,16 @@ def _setup(integ: IntegrationContext) -> tuple[str, str]:
     return reception, kitchen
 
 
-def test_CA5_RetiradaDeSetorComUsuariosOuConvitesRetorna409ENadaMuda(
+def test_CA5_RetiradaDeSetorComUsuariosRetorna409ENadaMuda(
     integ: IntegrationContext,
 ) -> None:
+    """SPEC-010, cenarios 1.5 e 1.8: so as propriedades com usuarios ativos aparecem, e o
+    total de convites soma tambem os das que nao impediram (ADR-052)."""
+
     reception, kitchen = _setup(integ)
     integ.users.counts[(reception, "property-2")] = (12, 1)
-    integ.users.counts[(kitchen, "property-1")] = (0, 2)
+    integ.users.counts[(reception, "property-1")] = (0, 4)
+    integ.users.counts[(kitchen, "property-1")] = (3, 0)
     events = len(integ.audit.list_events())
 
     response = integ.replace_type_sectors("hotel", [])
@@ -91,7 +95,7 @@ def test_CA5_RetiradaDeSetorComUsuariosOuConvitesRetorna409ENadaMuda(
                                 "id": "property-2",
                                 "name": "Hotel Praia",
                                 "linkedUsersCount": 12,
-                                "pendingInvitationsCount": 1,
+                                "effects": {"pendingInvitationsCount": 1},
                             }
                         ],
                     },
@@ -102,12 +106,13 @@ def test_CA5_RetiradaDeSetorComUsuariosOuConvitesRetorna409ENadaMuda(
                             {
                                 "id": "property-1",
                                 "name": "Hotel Centro",
-                                "linkedUsersCount": 0,
-                                "pendingInvitationsCount": 2,
+                                "linkedUsersCount": 3,
+                                "effects": {"pendingInvitationsCount": 0},
                             }
                         ],
                     },
-                ]
+                ],
+                "effects": {"pendingInvitationsCount": 5},
             },
         },
     }
@@ -134,7 +139,9 @@ def test_CA5_ConsultaOsSetoresRetiradosEmTodasAsPropriedadesDoTipoComTokenECorre
     )
 
     assert response.status_code == 200
-    [request] = integ.users.requests
+    # Uma contagem e, sem impedimento, o cancelamento dos convites (SPEC-010, D1).
+    request, cancellation = integ.users.requests
+    assert cancellation.url.path == "/api/v1/users/invitations/pending-cancellations"
     assert request.url.path == "/api/v1/users/sector-link-counts"
     assert request.url.params.get_list("sectorId") == [reception]
     # Todas as propriedades do tipo, inclusive a inativa; nenhuma de outro tipo.
@@ -145,6 +152,18 @@ def test_CA5_ConsultaOsSetoresRetiradosEmTodasAsPropriedadesDoTipoComTokenECorre
     ]
     assert request.headers["Authorization"] == "Bearer token-admin"
     assert request.headers["X-Correlation-ID"] == "corr-retirada"
+
+
+def test_RetiradaDeSetorSoComConvitesNaoEBloqueada(integ: IntegrationContext) -> None:
+    """SPEC-010, cenario 1.5: o convite nao impede a retirada (ADR-052)."""
+
+    reception, kitchen = _setup(integ)
+    integ.users.counts[(reception, "property-1")] = (0, 2)
+
+    response = integ.replace_type_sectors("hotel", [kitchen])
+
+    assert response.status_code == 200
+    assert _type_sectors(integ) == [kitchen]
 
 
 def test_CA6_RetiradaSoDeSetoresSemUsuariosNemConvitesEAplicada(
@@ -159,7 +178,8 @@ def test_CA6_RetiradaSoDeSetoresSemUsuariosNemConvitesEAplicada(
 
     assert response.status_code == 200
     assert _type_sectors(integ) == [kitchen]
-    assert len(integ.users.requests) == 1
+    # Uma contagem e o cancelamento dos convites (SPEC-010, D1).
+    assert [request.method for request in integ.users.requests] == ["GET", "POST"]
 
 
 def test_CA7_ServicoDeUsuariosForaDoArNaRetiradaRetorna503ENadaMuda(
