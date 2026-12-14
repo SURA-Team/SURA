@@ -366,6 +366,21 @@ describe("mensagem nova durante a leitura (cenário 1.5, T022)", () => {
     await flush();
     expect(harness.seqs().at(-1)).toBe(201);
   });
+
+  it("a mensagem que chega durante a carga que alcança o fim não se perde", async () => {
+    const server = createServer(100);
+    const harness = await open(server, { openAt: { aroundSeq: 50 } });
+
+    // O servidor já leu até 100 quando a 101 é gravada e o evento chega,
+    // ainda com a janela longe do fim.
+    harness.store.loadAfter();
+    harness.deliver(server.add(messageOf(101)));
+    await flush();
+    await flush();
+
+    expect(harness.state().hasMoreAfter).toBe(false);
+    expect(harness.seqs()).toEqual(range(25, 101));
+  });
 });
 
 describe("sem conexão (caso de borda, DEC-017 q4, T023)", () => {

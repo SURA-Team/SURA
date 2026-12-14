@@ -139,6 +139,8 @@ export function createConversationMessagesStore(conversationId, context, options
   let syncedSeq = 0;
   // Eventos que chegaram durante a carga.
   let buffered = [];
+  // Mensagem que ficou fora da janela durante a carga do trecho seguinte.
+  let missedDuringNewer = false;
   let lastReadSent = 0;
   // Só leitura (SPEC-026): `true`, `false` ou `null` (ainda não se sabe).
   let readOnly = options.readOnly === undefined ? false : options.readOnly;
@@ -197,6 +199,7 @@ export function createConversationMessagesStore(conversationId, context, options
     const current = generation;
     buffered = [];
     deferredGap = false;
+    missedDuringNewer = false;
     counted = new Set();
     setState({
       status: LOAD_STATUS.LOADING,
@@ -325,6 +328,7 @@ export function createConversationMessagesStore(conversationId, context, options
       ? { beforeSeq: state.messages[0].seq }
       : { afterSeq: lastSeqOf(state.messages) };
     setState({ [statusKey]: PAGE_STATUS.LOADING, [errorKey]: null });
+    if (!older) missedDuringNewer = false;
 
     deps.listMessages(conversationId, params, context).then(
       (page) => {
@@ -343,6 +347,12 @@ export function createConversationMessagesStore(conversationId, context, options
         }
         setState(changes);
         if (!older) requestMarkRead();
+        // O que chegou durante a carga pode ter sido gravado depois da leitura
+        // do servidor: com a janela no fim, busca o que falta.
+        if (!older && !changes.hasMoreAfter && missedDuringNewer) {
+          missedDuringNewer = false;
+          fetchAfter();
+        }
       },
       (error) => {
         if (!started || current !== generation) return;
@@ -404,6 +414,7 @@ export function createConversationMessagesStore(conversationId, context, options
     // Janela longe do fim: a mensagem não entra, para não deixar buraco no
     // meio; a de outra pessoa conta como nova (CHAT 26.05).
     if (state.hasMoreAfter) {
+      if (state.newerStatus === PAGE_STATUS.LOADING) missedDuringNewer = true;
       const isNew = message.author?.id !== viewerId && countAsNew(message);
       if (isNew || pending !== state.pending) {
         setState({ pending, ...(isNew ? { newCount: state.newCount + 1 } : {}) });
