@@ -89,7 +89,7 @@ A abordagem está na [pesquisa](research.md):
 specs/015-usuarios-lista-convite-e-detalhe/
 ├── spec.md
 ├── plan.md                             # Este arquivo
-├── research.md                         # Fase 0: decisões D1 a D15
+├── research.md                         # Fase 0: decisões D1 a D16
 ├── data-model.md                       # Fase 1: objetos de leitura, máscaras e estado de tela
 ├── quickstart.md                       # Fase 1: guia de validação
 ├── contracts/
@@ -141,6 +141,7 @@ Todas de mão dupla: **Decisão (Tech Lead, aceita de antemão no modo direto, 2
 | D10 | 403 de quem tem a permissão mostra o texto da trava de cargo e recarrega as permissões |
 | D12 | `isNetworkFailure` separa "Sem internet"; repetir não pede de novo a confirmação já dada |
 | D14 | `onReactivate` e `onReactivateInactive`, que não mostram nada sem a SPEC-016 |
+| D16 (2026-12-14) | O detalhe do inativo não mostra dados restritos na tela; a resposta do servidor segue o contrato |
 
 ## Pendências
 

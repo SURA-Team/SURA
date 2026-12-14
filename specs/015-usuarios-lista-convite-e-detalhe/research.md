@@ -133,3 +133,9 @@ Decisões técnicas da SPEC-015. As marcadas com **(Tech Lead, aceita de antemã
 ## D15. Situação das operações no contrato
 
 - **Decisão**: `listUsers`, `getUser` e `inactivateUser` passam a `AJUSTE_APROVADO` e voltam a `IMPLEMENTADO` com o código. `getCurrentUserPermissions` passa já a `IMPLEMENTADO`, porque a rota existe (T3). O cabeçalho e `info.version` não mudam (C11); a descrição geral do contrato de Usuários ainda resume `users.personalData.read` como antes, e o último PR do grupo a receber merge a ajusta.
+
+## D16. Dados restritos no detalhe do inativo
+
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14)**: a resposta de `getUser` do inativo segue o contrato, sem regra própria: quem tem `users.personalData.read` recebe os dados completos, e os demais, os mascarados. A tela do inativo não mostra CPF, contato nem endereço a ninguém, como pede o cenário 3.3 ("sem dados restritos", USR 15.38).
+- **Motivo**: o cenário descreve a tela, e o contrato já protege o dado no servidor. Omitir o endereço na resposta mudaria o contrato e tiraria um dado de quem tem a permissão.
+- **Como desfazer**: mostrar o grupo na tela, ou omitir os campos no servidor, com o contrato alterado.

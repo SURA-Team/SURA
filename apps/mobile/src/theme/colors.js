@@ -154,6 +154,9 @@ const colors = {
     // Zona de atenção do "Inativar propriedade" (PROP 03, página REVIEW TELAS).
     attentionSurface: "#FFF7F6",
     attentionBorder: "#F4C7C3",
+    // Alerta de erro com ação (USR 15.14 e 15.34, SPEC-015).
+    alertErrorSurface: "#FDECEB",
+    alertErrorText: "#B3261E",
   },
   // Séries de gráfico: barra e texto de cada uma.
   chart: {

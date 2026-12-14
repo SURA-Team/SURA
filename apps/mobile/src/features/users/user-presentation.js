@@ -55,17 +55,21 @@ export function getInvitationBadge(status) {
 
 /**
  * Nome a exibir. Convidados e cadastros pendentes ainda não têm nome: a tela
- * mostra o e-mail no lugar (pendência da FEAT-USER-008 sobre como exibi-los).
+ * mostra o e-mail no lugar (FR-025 da SPEC-015). Para quem não tem
+ * `users.personalData.read`, o servidor manda só o e-mail mascarado (ADR-055).
  */
 export function getDisplayName(user) {
-  return user?.name || user?.email || "";
+  return user?.name || user?.email || user?.maskedEmail || "";
 }
 
-/** Iniciais do avatar: primeira letra do nome e do sobrenome. */
+/**
+ * Iniciais do avatar: primeira letra do nome e do sobrenome ou, sem nome, a
+ * primeira do e-mail, que a máscara mantém visível.
+ */
 export function getInitials(user) {
   const words = user?.name
     ? user.name.split(/\s+/).filter(Boolean)
-    : [String(user?.email ?? "").split("@")[0]];
+    : [String(user?.email ?? user?.maskedEmail ?? "").split("@")[0]];
   const initials = words
     .slice(0, 2)
     .map((word) => word[0])

@@ -158,6 +158,102 @@ describe("getUser", () => {
   });
 });
 
+// SPEC-015, FR-025 e FR-026; formatos do ADR-055, item 4.
+describe("dados pessoais mascarados (ADR-055)", () => {
+  const FULL_FIELDS = ["cpf", "email", "phone", "address"];
+  const MASKED_FIELDS = ["maskedCpf", "maskedEmail", "maskedPhone"];
+
+  async function idOf(name) {
+    const { items } = await listUsers({ search: name, pageSize: 50 }, ADMIN);
+    return items.find((user) => user.name === name).id;
+  }
+
+  function expectMasked(user) {
+    for (const field of FULL_FIELDS) expect(user).not.toHaveProperty(field);
+    expect(user.documentFileIds).toEqual([]);
+  }
+
+  function expectFull(user) {
+    for (const field of MASKED_FIELDS) expect(user).not.toHaveProperty(field);
+  }
+
+  it("sem a permissão, o detalhe traz só os campos mascarados", async () => {
+    const adriana = await getUser(await idOf("Adriana Almeida"), MANAGER);
+
+    expect(adriana).toMatchObject({
+      maskedCpf: "***.444.777-**",
+      maskedEmail: "a***@redeandrade.com.br",
+      maskedPhone: "(41) *****-8888",
+    });
+    expectMasked(adriana);
+  });
+
+  it("o telefone fixo mostra quatro asteriscos", async () => {
+    const bruno = await getUser(await idOf("Bruno Tavares"), MANAGER);
+
+    expect(bruno.maskedPhone).toBe("(41) ****-4444");
+  });
+
+  it("com a permissão, traz os completos e nenhum mascarado", async () => {
+    const adriana = await getUser(await idOf("Adriana Almeida"), ADMIN);
+
+    expect(adriana).toMatchObject({
+      cpf: "11144477735",
+      email: "adriana.almeida@redeandrade.com.br",
+      phone: "41999998888",
+      address: expect.any(Object),
+    });
+    expectFull(adriana);
+  });
+
+  it("a lista segue a mesma regra, e o convidado sem CPF nem telefone omite os mascarados", async () => {
+    const masked = await allUsers({}, MANAGER);
+    masked.forEach(expectMasked);
+    expect(masked.every((user) => /^.\*{3}@/.test(user.maskedEmail))).toBe(true);
+
+    const invited = masked.find((user) => user.status === USER_STATUS.INVITED);
+    expect(invited).not.toHaveProperty("maskedCpf");
+    expect(invited).not.toHaveProperty("maskedPhone");
+
+    const full = await allUsers({}, ADMIN);
+    full.forEach(expectFull);
+    expect(full.every((user) => user.email.includes("@"))).toBe(true);
+  });
+
+  it("a própria pessoa vê os próprios dados completos, na lista e no detalhe", async () => {
+    const id = await idOf("Adriana Almeida");
+    const self = { roles: [ROLES.MANAGER], userId: id };
+    const listed = (await allUsers({}, self)).find((user) => user.id === id);
+
+    for (const user of [await getUser(id, self), listed]) {
+      expect(user).toMatchObject({
+        cpf: "11144477735",
+        email: "adriana.almeida@redeandrade.com.br",
+        phone: "41999998888",
+      });
+      expectFull(user);
+    }
+  });
+
+  it("os convites de quem convidou continuam com o e-mail completo", async () => {
+    const created = await inviteUser(invitation(), MANAGER);
+    const { items } = await listInvitations({}, MANAGER);
+
+    expect(created.email).toBe("novo.colaborador@gmail.com");
+    expect(items.every((item) => item.email && !item.maskedEmail)).toBe(true);
+    expect((await resendInvitation(created.id, MANAGER)).email).toBe(created.email);
+    expect((await cancelInvitation(created.id, MANAGER)).email).toBe(created.email);
+  });
+
+  it("a massa da SPEC-015 cobre todas as situações", async () => {
+    const statuses = new Set(
+      (await allUsers({ status: Object.values(USER_STATUS) })).map((user) => user.status),
+    );
+
+    expect([...statuses].sort()).toEqual(Object.values(USER_STATUS).sort());
+  });
+});
+
 describe("inactivateUser (FEAT-USER-006)", () => {
   it("exige motivo", async () => {
     await expect(inactivateUser("user-1", { reason: "   " }, ADMIN)).rejects.toMatchObject({

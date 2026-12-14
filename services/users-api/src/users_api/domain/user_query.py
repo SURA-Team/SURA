@@ -7,7 +7,7 @@ from datetime import date, datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from users_api.domain.invitation import Inviter
+from users_api.domain.invitation import PENDING_INVITATION_STATUSES, Inviter
 from users_api.domain.registration import PersonalAddress
 from users_api.domain.user import UserStatus
 
@@ -50,9 +50,36 @@ class UserRecord:
     expires_at: datetime | None
     # Motivo da inativacao, so no inativo (TASK-USER-007).
     inactivation_reason: str | None = None
-    # CPF e endereco: so devolvidos a quem tem `users.personalData.read` (TASK-USER-032).
+    # CPF, telefone e endereco: completos so para quem tem `users.personalData.read` e para
+    # a propria pessoa (TASK-USER-032, ADR-055). O telefone guarda so os digitos.
     cpf: str | None = None
+    phone: str | None = None
     address: PersonalAddress | None = None
+
+
+class UserStatusFilter(StrEnum):
+    """Filtro de situacao de `listUsers`: as de `UserStatus` e o agregado do contrato, que
+    `User.status` nunca devolve (SPEC-015)."""
+
+    INVITED = "invited"
+    REGISTRATION_PENDING = "registration_pending"
+    ACTIVE = "active"
+    INVITATION_EXPIRED = "invitation_expired"
+    INVITATION_CANCELLED = "invitation_cancelled"
+    INACTIVE = "inactive"
+    BLOCKED = "blocked"
+    PENDING_INVITATION = "pendingInvitation"
+
+
+def statuses_of(status_filter: UserStatusFilter | None) -> frozenset[UserStatus] | None:
+    """Situacoes do filtro; nulo sem filtro, que e todas menos `inactive`."""
+
+    if status_filter is None:
+        return None
+    if status_filter is UserStatusFilter.PENDING_INVITATION:
+        return PENDING_INVITATION_STATUSES
+
+    return frozenset({UserStatus(status_filter.value)})
 
 
 class UserSortField(StrEnum):
@@ -66,10 +93,13 @@ class UserSortField(StrEnum):
 class UserSearch:
     """Busca, filtros e ordenacao de `listUsers`; os filtros informados se combinam."""
 
-    # Contido no nome ou no e-mail, sem diferenciar maiusculas.
+    # Contido no nome e, so com `search_email`, tambem no e-mail, sem diferenciar maiusculas.
     text: str | None = None
-    # Sem situacao, os inativos ficam de fora (RN-ORG-167 e RN-ORG-168).
-    status: UserStatus | None = None
+    # Ligado pelo caso de uso para quem tem `users.personalData.read`: sem a permissao,
+    # buscas sucessivas revelariam o e-mail (ADR-055, item 5).
+    search_email: bool = False
+    # Nulo, os inativos ficam de fora (RN-ORG-167 e RN-ORG-168); senao, so as do conjunto.
+    statuses: frozenset[UserStatus] | None = None
     role: str | None = None
     # Vinculo oficial guardado; o inativo nao tem vinculo e nao e encontrado por eles.
     property_id: str | None = None
