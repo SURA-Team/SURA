@@ -7,7 +7,7 @@ HTTP pela camada de API.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, ClassVar
 
 
 class PermissionDeniedError(Exception):
@@ -46,8 +46,11 @@ class OperationBlockedError(Exception):
 
     `details` vai para a resposta como esta: na raiz, o que bloqueia; em `effects`, o que
     seria cancelado ou reorganizado, sem bloquear. Quem recusa o monta com `impact_details`,
-    com as contagens de valor zero.
+    com as contagens de valor zero. `code` e o codigo do 409, tambem usado na avaliacao da
+    operacao (`OperationImpact`).
     """
+
+    code: ClassVar[str]
 
     def __init__(self, details: Mapping[str, Any]) -> None:
         super().__init__(details)
@@ -76,6 +79,8 @@ class PropertyHasLinkedUsersError(OperationBlockedError):
     """A propriedade possui usuarios com vinculo ativo (HTTP 409,
     `PROPERTY_HAS_LINKED_USERS`, com `details.linkedUsersCount`)."""
 
+    code = "PROPERTY_HAS_LINKED_USERS"
+
 
 class DependencyUnavailableError(Exception):
     """Uma dependencia necessaria a operacao nao respondeu (HTTP 503, `SERVICE_UNAVAILABLE`)."""
@@ -95,11 +100,23 @@ class JobTitleInUseError(OperationBlockedError):
     excluido (HTTP 409, `JOB_TITLE_IN_USE`); para tira-lo de uso, inativa-se o cargo.
     `details` traz `sectorsCount` e `linkedUsersCount`, sem `effects`."""
 
+    code = "JOB_TITLE_IN_USE"
+
 
 class JobTitleHasLinkedUsersError(OperationBlockedError):
     """O cargo tem ocupantes ativos e nao pode ser inativado (HTTP 409,
-    `JOB_TITLE_HAS_LINKED_USERS`; `RN-ORG-84`). Os convites pendentes nao bloqueiam e vem em
-    `details.effects` (ADR-052)."""
+    `JOB_TITLE_HAS_LINKED_USERS`; `RN-ORG-84`). Os convites pendentes e os cargos inferiores
+    nao bloqueiam e vem em `details.effects` (ADR-052)."""
+
+    code = "JOB_TITLE_HAS_LINKED_USERS"
+
+
+class SectorJobTitleRemovalBlockedError(OperationBlockedError):
+    """A lista retira do setor um cargo com ocupantes ativos nele (HTTP 409,
+    `JOB_TITLE_HAS_LINKED_USERS`; `RN-ORG-203` e ADR-052). `details.jobTitles` traz os cargos
+    que impediram a retirada, com as contagens do setor."""
+
+    code = "JOB_TITLE_HAS_LINKED_USERS"
 
 
 class InvalidJobTitleParentError(Exception):
@@ -134,6 +151,8 @@ class SectorHasLinkedUsersError(OperationBlockedError):
     """O setor esta vinculado a tipo de propriedade e nao pode ser inativado (HTTP 409,
     `SECTOR_HAS_LINKED_USERS`, com `details.propertyTypes`; `RN-ORG-61` e ADR-052)."""
 
+    code = "SECTOR_HAS_LINKED_USERS"
+
 
 class PreconditionRequiredError(Exception):
     """A operacao exige o header `If-Match` (HTTP 428, `PRECONDITION_REQUIRED`, ADR-017)."""
@@ -154,8 +173,11 @@ class UnknownSectorsError(Exception):
 
 
 class PropertyTypeSectorRemovalBlockedError(OperationBlockedError):
-    """A lista retira setor com usuarios ativos ou convites pendentes em propriedade do
-    tipo (HTTP 409, `SECTOR_HAS_LINKED_USERS`, ADR-017).
+    """A lista retira setor com usuarios ativos em propriedade do tipo (HTTP 409,
+    `SECTOR_HAS_LINKED_USERS`, ADR-017 e ADR-052).
 
-    `details` informa os setores bloqueados e, por setor, as propriedades e as contagens.
+    `details` informa os setores bloqueados e, por setor, as propriedades e as contagens. Os
+    convites pendentes nao bloqueiam e vem em `effects`.
     """
+
+    code = "SECTOR_HAS_LINKED_USERS"

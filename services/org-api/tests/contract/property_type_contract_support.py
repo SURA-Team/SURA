@@ -19,7 +19,10 @@ from org_api.application.ports.permission_resolver import (
     PasswordChangeRequiredError,
     PermissionResolutionUnavailableError,
 )
-from org_api.application.ports.property_type_sector_inspector import BlockedSector
+from org_api.application.ports.property_type_sector_inspector import (
+    BlockedSector,
+    SectorRemovalLinks,
+)
 from org_api.application.ports.sector_catalog import SectorRef
 from org_api.application.property_type_sector_service import PropertyTypeSectorService
 from org_api.domain.permissions import (
@@ -88,10 +91,14 @@ class TypeContractInspector:
     """Bloqueia a retirada dos setores definidos pelo teste."""
 
     blocked: dict[str, BlockedSector] = field(default_factory=dict)
+    pending_invitations: int = 0
 
     def inspect_removal(self, property_type, sector_ids):  # type: ignore[no-untyped-def]
         del property_type
-        return tuple(self.blocked[s] for s in sector_ids if s in self.blocked)
+        return SectorRemovalLinks(
+            blocked=tuple(self.blocked[s] for s in sector_ids if s in self.blocked),
+            pending_invitations_count=self.pending_invitations,
+        )
 
 
 @dataclass

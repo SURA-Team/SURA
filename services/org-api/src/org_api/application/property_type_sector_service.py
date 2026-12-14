@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import uuid4
@@ -30,6 +30,7 @@ from org_api.application.ports.sector_link_counter import (
     SectorLinkCountUnavailableError,
 )
 from org_api.domain.audit import AuditAction, AuditEvent
+from org_api.domain.operation_impact import OperationImpact
 from org_api.domain.permissions import (
     PROPERTY_TYPES_SECTORS_UPDATE,
     SECTORS_READ,
@@ -96,7 +97,7 @@ class PropertyTypeSectorService:
 
         Falha total, sem aplicacao parcial (ADR-017): sem `If-Match` (428), versao
         desatualizada (412), setor inexistente ou inativo (400, TASK-ORG-015),
-        retirada de setor com usuarios ou convites em propriedade do tipo (409) ou
+        retirada de setor com usuarios ativos em propriedade do tipo (409, ADR-052) ou
         retirada de setor com o Servico de Usuarios indisponivel (503, TASK-USER-012). A
         substituicao que so acrescenta setores nao consulta o Servico de Usuarios.
         Repetidos sao tratados como conjunto. O repositorio confere de novo, na
@@ -144,15 +145,35 @@ class PropertyTypeSectorService:
         if not removed:
             return
 
+        impact = self.assess_removal(property_type, removed)
+        if impact.blocked:
+            raise PropertyTypeSectorRemovalBlockedError(impact.details)
+
+    def assess_removal(
+        self, property_type: PropertyType, sector_ids: Sequence[str]
+    ) -> OperationImpact:
+        """O que impede a retirada dos setores e o que ela cancelaria (SPEC-010, D6).
+
+        So os usuarios ativos impedem (ADR-052). O total de convites inclui os das
+        propriedades do tipo sem usuarios ativos, que nao aparecem em `sectors`. Usada pela
+        recusa e pela consulta previa, que conferem antes a permissao e a lista atual. Sem
+        resposta do Servico de Usuarios, lanca DependencyUnavailableError.
+        """
+
         try:
-            blocked = self._inspector.inspect_removal(property_type, removed)
+            links = self._inspector.inspect_removal(property_type, sector_ids)
         except SectorLinkCountUnavailableError as exc:
             # Sem a contagem, a retirada nao e aplicada (fail closed, TASK-USER-012). A
             # recusa do Servico de Usuarios volta como 403 (SPEC-020, D6).
             raise_forbidden_from(exc)
             raise DependencyUnavailableError from exc
-        if blocked:
-            raise PropertyTypeSectorRemovalBlockedError({"sectors": _blocked_details(blocked)})
+
+        return OperationImpact.assess(
+            code=PropertyTypeSectorRemovalBlockedError.code,
+            blocked=bool(links.blocked),
+            blocking={"sectors": _blocked_details(links.blocked)},
+            effects={"pendingInvitationsCount": links.pending_invitations_count},
+        )
 
     def _view(self, sectors: PropertyTypeSectors) -> PropertyTypeSectorsView:
         """Lista com nome, inclusive o setor vinculado que ficou inativo."""
@@ -196,7 +217,7 @@ def _blocked_details(blocked: tuple[BlockedSector, ...]) -> list[dict[str, objec
                     "id": prop.property_id,
                     "name": prop.name,
                     "linkedUsersCount": prop.linked_users_count,
-                    "pendingInvitationsCount": prop.pending_invitations_count,
+                    "effects": {"pendingInvitationsCount": prop.pending_invitations_count},
                 }
                 for prop in sector.properties
             ],

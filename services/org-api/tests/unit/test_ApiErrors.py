@@ -88,6 +88,7 @@ def test_RecusaPorImpedimentoDevolveDetailsComEffectsEAsContagensZeradas() -> No
         PropertyHasLinkedUsersError,
         PropertyTypeSectorRemovalBlockedError,
         SectorHasLinkedUsersError,
+        SectorJobTitleRemovalBlockedError,
     )
     from org_api.domain.operation_impact import impact_details
 
@@ -103,6 +104,10 @@ def test_RecusaPorImpedimentoDevolveDetailsComEffectsEAsContagensZeradas() -> No
         (
             PropertyTypeSectorRemovalBlockedError(impact_details({"sectors": []}, effects)),
             "SECTOR_HAS_LINKED_USERS",
+        ),
+        (
+            SectorJobTitleRemovalBlockedError(impact_details({"jobTitles": []}, effects)),
+            "JOB_TITLE_HAS_LINKED_USERS",
         ),
         (
             JobTitleInUseError(impact_details({"sectorsCount": 2, "linkedUsersCount": 0})),

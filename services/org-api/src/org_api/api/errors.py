@@ -37,6 +37,7 @@ from org_api.application.errors import (
     PropertyTypeSectorRemovalBlockedError,
     SectorAlreadyExistsError,
     SectorHasLinkedUsersError,
+    SectorJobTitleRemovalBlockedError,
     SectorNotFoundError,
     UnknownJobTitlesError,
     UnknownSectorsError,
@@ -87,7 +88,7 @@ PROPERTY_ALREADY_INACTIVE_CODE = "PROPERTY_ALREADY_INACTIVE"
 PROPERTY_ALREADY_INACTIVE_MESSAGE = "A propriedade já está inativa."
 PROPERTY_NOT_INACTIVE_CODE = "PROPERTY_NOT_INACTIVE"
 PROPERTY_NOT_INACTIVE_MESSAGE = "A propriedade não está inativa."
-PROPERTY_HAS_LINKED_USERS_CODE = "PROPERTY_HAS_LINKED_USERS"
+PROPERTY_HAS_LINKED_USERS_CODE = PropertyHasLinkedUsersError.code
 PROPERTY_HAS_LINKED_USERS_MESSAGE = "A propriedade possui colaboradores vinculados."
 SECTOR_ALREADY_EXISTS_CODE = "SECTOR_ALREADY_EXISTS"
 SECTOR_ALREADY_EXISTS_MESSAGE = "Já existe um setor cadastrado com este nome."
@@ -97,13 +98,13 @@ SECTOR_ALREADY_INACTIVE_CODE = "SECTOR_ALREADY_INACTIVE"
 SECTOR_ALREADY_INACTIVE_MESSAGE = "O setor já está inativo."
 SECTOR_ALREADY_ACTIVE_CODE = "SECTOR_ALREADY_ACTIVE"
 SECTOR_ALREADY_ACTIVE_MESSAGE = "O setor já está ativo."
-SECTOR_HAS_LINKED_USERS_CODE = "SECTOR_HAS_LINKED_USERS"
+SECTOR_HAS_LINKED_USERS_CODE = SectorHasLinkedUsersError.code
 SECTOR_HAS_LINKED_USERS_MESSAGE = "O setor possui vínculos ativos."
 PRECONDITION_FAILED_CODE = "PRECONDITION_FAILED"
 PRECONDITION_FAILED_MESSAGE = "O registro foi alterado por outra pessoa. Recarregue e tente novamente."
 PRECONDITION_REQUIRED_CODE = "PRECONDITION_REQUIRED"
 PRECONDITION_REQUIRED_MESSAGE = "Informe a versão do registro no header If-Match."
-PROPERTY_TYPE_SECTOR_REMOVAL_BLOCKED_CODE = "SECTOR_HAS_LINKED_USERS"
+PROPERTY_TYPE_SECTOR_REMOVAL_BLOCKED_CODE = PropertyTypeSectorRemovalBlockedError.code
 PROPERTY_TYPE_SECTOR_REMOVAL_BLOCKED_MESSAGE = (
     "O setor possui colaboradores vinculados em propriedades do tipo."
 )
@@ -115,9 +116,11 @@ JOB_TITLE_ALREADY_ACTIVE_CODE = "JOB_TITLE_ALREADY_ACTIVE"
 JOB_TITLE_ALREADY_ACTIVE_MESSAGE = "O cargo já está ativo."
 JOB_TITLE_ALREADY_INACTIVE_CODE = "JOB_TITLE_ALREADY_INACTIVE"
 JOB_TITLE_ALREADY_INACTIVE_MESSAGE = "O cargo já está inativo."
-JOB_TITLE_HAS_LINKED_USERS_CODE = "JOB_TITLE_HAS_LINKED_USERS"
+JOB_TITLE_HAS_LINKED_USERS_CODE = JobTitleHasLinkedUsersError.code
 JOB_TITLE_HAS_LINKED_USERS_MESSAGE = "O cargo possui ocupantes ativos."
-JOB_TITLE_IN_USE_CODE = "JOB_TITLE_IN_USE"
+SECTOR_JOB_TITLE_REMOVAL_BLOCKED_CODE = SectorJobTitleRemovalBlockedError.code
+SECTOR_JOB_TITLE_REMOVAL_BLOCKED_MESSAGE = "O cargo possui ocupantes no setor."
+JOB_TITLE_IN_USE_CODE = JobTitleInUseError.code
 JOB_TITLE_IN_USE_MESSAGE = "O cargo está em uso e não pode ser excluído. Inative-o."
 JOB_TITLE_HIERARCHY_CYCLE_CODE = "JOB_TITLE_HIERARCHY_CYCLE"
 JOB_TITLE_HIERARCHY_CYCLE_MESSAGE = "O cargo superior escolhido está abaixo deste cargo."
@@ -484,6 +487,17 @@ def register_error_handlers(app: FastAPI) -> None:
             exc.details,
         )
 
+    async def on_sector_job_title_removal_blocked(
+        request: Request, exc: SectorJobTitleRemovalBlockedError
+    ) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            SECTOR_JOB_TITLE_REMOVAL_BLOCKED_CODE,
+            SECTOR_JOB_TITLE_REMOVAL_BLOCKED_MESSAGE,
+            exc.details,
+        )
+
     async def on_job_title_in_use(request: Request, exc: JobTitleInUseError) -> JSONResponse:
         del request
         return error_response(
@@ -569,6 +583,9 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(JobTitleAlreadyActiveError, on_job_title_already_active)
     app.add_exception_handler(JobTitleAlreadyInactiveError, on_job_title_already_inactive)
     app.add_exception_handler(JobTitleHasLinkedUsersError, on_job_title_linked_users)
+    app.add_exception_handler(
+        SectorJobTitleRemovalBlockedError, on_sector_job_title_removal_blocked
+    )
     app.add_exception_handler(JobTitleInUseError, on_job_title_in_use)
     app.add_exception_handler(InvalidJobTitleParentError, on_invalid_job_title_parent)
     app.add_exception_handler(JobTitleHierarchyCycleError, on_job_title_hierarchy_cycle)

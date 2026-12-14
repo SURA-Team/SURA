@@ -12,6 +12,7 @@ import pytest
 from org_api.application.ports.property_type_sector_inspector import (
     BlockedSector,
     BlockingProperty,
+    SectorRemovalLinks,
 )
 from org_api.application.ports.sector_catalog import SectorRef
 from org_api.application.ports.sector_link_counter import (
@@ -80,22 +81,41 @@ def _inspector(counter: FakeCounter, *properties: Property) -> UsersApiPropertyT
     )
 
 
-def test_InformaOsSetoresComUsuariosOuConvitesEAsPropriedadesQueBloqueiam() -> None:
+def test_InformaOsSetoresComUsuariosAsPropriedadesQueBloqueiamEOTotalDeConvites() -> None:
+    """SPEC-010, cenario 1.5: so os usuarios bloqueiam; o total soma todos os convites."""
+
     counter = FakeCounter(
         {
+            ("s-rec", "p-1"): SectorLinkCount(0, 4),
             ("s-rec", "p-2"): SectorLinkCount(12, 1),
-            ("s-kit", "p-1"): SectorLinkCount(0, 2),
+            ("s-kit", "p-1"): SectorLinkCount(3, 0),
+            ("s-livre", "p-1"): SectorLinkCount(0, 2),
         }
     )
     inspector = _inspector(counter, _property("p-1", "Hotel B"), _property("p-2", "Hotel A"))
 
-    blocked = inspector.inspect_removal(PropertyType.HOTEL, ["s-rec", "s-kit", "s-livre"])
+    links = inspector.inspect_removal(PropertyType.HOTEL, ["s-rec", "s-kit", "s-livre"])
 
-    assert blocked == (
-        BlockedSector("s-rec", "Recepção", (BlockingProperty("p-2", "Hotel A", 12, 1),)),
-        # Setor inativo ainda tem nome; o bloqueio vale para ele tambem.
-        BlockedSector("s-kit", "Cozinha", (BlockingProperty("p-1", "Hotel B", 0, 2),)),
+    assert links == SectorRemovalLinks(
+        blocked=(
+            BlockedSector("s-rec", "Recepção", (BlockingProperty("p-2", "Hotel A", 12, 1),)),
+            # Setor inativo ainda tem nome; o bloqueio vale para ele tambem.
+            BlockedSector("s-kit", "Cozinha", (BlockingProperty("p-1", "Hotel B", 3, 0),)),
+        ),
+        pending_invitations_count=7,
     )
+
+
+def test_SoConvitesNaoBloqueiamARetirada() -> None:
+    """SPEC-010, cenario 1.5 (ADR-052)."""
+
+    counter = FakeCounter({("s-rec", "p-1"): SectorLinkCount(0, 2)})
+
+    links = _inspector(counter, _property("p-1", "Hotel A")).inspect_removal(
+        PropertyType.HOTEL, ["s-rec"]
+    )
+
+    assert links == SectorRemovalLinks(blocked=(), pending_invitations_count=2)
 
 
 def test_ConsultaSoAsPropriedadesDoTipoInclusiveAsInativas() -> None:
@@ -107,7 +127,7 @@ def test_ConsultaSoAsPropriedadesDoTipoInclusiveAsInativas() -> None:
         _property("sede", "Sede", PropertyType.HEADQUARTERS),
     )
 
-    assert inspector.inspect_removal(PropertyType.HOTEL, ["s-rec"]) == ()
+    assert inspector.inspect_removal(PropertyType.HOTEL, ["s-rec"]) == SectorRemovalLinks()
     assert counter.calls == [(("s-rec",), ("p-1", "p-old"))]
 
 
@@ -115,7 +135,7 @@ def test_TipoSemPropriedadesNaoConsultaOServico() -> None:
     counter = FakeCounter(unavailable=True)
     inspector = _inspector(counter, _property("sede", "Sede", PropertyType.HEADQUARTERS))
 
-    assert inspector.inspect_removal(PropertyType.HOTEL, ["s-rec"]) == ()
+    assert inspector.inspect_removal(PropertyType.HOTEL, ["s-rec"]) == SectorRemovalLinks()
     assert counter.calls == []
 
 

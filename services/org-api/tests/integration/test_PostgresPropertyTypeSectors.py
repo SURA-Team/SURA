@@ -35,6 +35,7 @@ from org_api.infrastructure.repositories import (
     InMemoryCodeSequence,
     PostgresPropertyRepository,
     PostgresPropertyTypeSectorRepository,
+    PostgresSectorJobTitleRepository,
     PostgresSectorRepository,
     PropertyTypeSectorLinkInspector,
 )
@@ -219,7 +220,9 @@ def test_InativacaoDeSetorVinculadoLeOsVinculosUmaVezNaGravacao(banco) -> None:
     service = SectorService(
         repository=sectors,
         audit_trail=InMemoryAuditTrail(),
-        link_inspector=PropertyTypeSectorLinkInspector(type_sectors, _SemVinculos()),
+        link_inspector=PropertyTypeSectorLinkInspector(
+            type_sectors, _SemVinculos(), PostgresSectorJobTitleRepository(session_factory)
+        ),
         property_type_sectors=type_sectors,
         property_counter=PostgresPropertyRepository(session_factory),
         code_sequence=InMemoryCodeSequence(),
@@ -231,7 +234,7 @@ def test_InativacaoDeSetorVinculadoLeOsVinculosUmaVezNaGravacao(banco) -> None:
 
     assert erro.value.details == {
         "propertyTypes": ["headquarters"],
-        "effects": {"pendingInvitationsCount": 0},
+        "effects": {"pendingInvitationsCount": 0, "removedJobTitlesCount": 0},
     }
     assert type_sectors.leituras == 1
     assert sectors.get_by_id("recepcao").is_active  # type: ignore[union-attr]

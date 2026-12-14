@@ -13,7 +13,6 @@ from org_api.application.errors import (
     DependencyUnavailableError,
     InvalidJobTitleParentError,
     JobTitleAlreadyExistsError,
-    JobTitleHasActiveSubordinatesError,
     JobTitleHasLinkedUsersError,
     JobTitleInUseError,
     JobTitleNotFoundError,
@@ -46,7 +45,7 @@ from org_api.domain.job_title import (
     format_job_title_code,
     normalize_job_title_name,
 )
-from org_api.domain.operation_impact import impact_details
+from org_api.domain.operation_impact import OperationImpact
 from org_api.domain.permissions import (
     JOB_TITLES_CREATE,
     JOB_TITLES_DELETE,
@@ -339,13 +338,10 @@ class JobTitleService:
         job_title_id: str,
         correlation_id: str | None = None,
     ) -> JobTitle:
-        """Inativa o cargo sem ocupantes ativos (`RN-ORG-84`) e sem cargos inferiores ativos
-        na arvore (ADR-030).
+        """Inativa o cargo sem ocupantes ativos (`RN-ORG-84`).
 
-        Os convites pendentes nao bloqueiam e vem em `details.effects` da recusa (ADR-052).
-
-        Os cargos inferiores contam em qualquer nivel, como no filtro `descendantOf`. A
-        conferencia local vem antes da consulta ao Servico de Usuarios.
+        Os convites pendentes e os cargos inferiores nao bloqueiam e vem em
+        `details.effects` da recusa (ADR-052).
 
         O cargo inativo continua nas listas de cargos dos setores, mas deixa de poder
         ser escolhido (`RN-ORG-98` e `RN-ORG-99`).
@@ -356,18 +352,9 @@ class JobTitleService:
         current = self._get_existing(job_title_id)
         inactive = current.inactivate(updated_at=self._clock())
 
-        subordinates_count = self._active_subordinates_count(job_title_id)
-        if subordinates_count > 0:
-            raise JobTitleHasActiveSubordinatesError(subordinates_count)
-
-        usage = self._inspect_usage(job_title_id)
-        if usage.linked_users_count > 0:
-            raise JobTitleHasLinkedUsersError(
-                impact_details(
-                    {"linkedUsersCount": usage.linked_users_count},
-                    {"pendingInvitationsCount": usage.pending_invitations_count},
-                )
-            )
+        impact = self.assess_inactivation(job_title_id)
+        if impact.blocked:
+            raise JobTitleHasLinkedUsersError(impact.details)
 
         self._repository.save(inactive)
         self._audit(AuditAction.JOB_TITLE_INACTIVATED, inactive, principal, correlation_id)
@@ -391,19 +378,51 @@ class JobTitleService:
 
         current = self._get_existing(job_title_id)
 
-        usage = self._inspect_usage(job_title_id)
-        if usage.is_in_use:
-            raise JobTitleInUseError(
-                impact_details(
-                    {
-                        "sectorsCount": usage.sectors_count,
-                        "linkedUsersCount": usage.linked_users_count,
-                    }
-                )
-            )
+        impact = self.assess_deletion(job_title_id)
+        if impact.blocked:
+            raise JobTitleInUseError(impact.details)
 
         self._repository.delete(job_title_id)
         self._audit(AuditAction.JOB_TITLE_DELETED, current, principal, correlation_id)
+
+    def assess_inactivation(self, job_title_id: str) -> OperationImpact:
+        """O que impede a inativacao e o que ela cancelaria ou reorganizaria (SPEC-010, D6).
+
+        So os ocupantes ativos impedem (ADR-052). `subordinatesCount` conta os cargos
+        diretamente abaixo, ativos ou inativos: os que mudariam de superior (D7). Usada pela
+        recusa e pela consulta previa, que conferem antes a permissao, o registro e a
+        situacao dele. Sem resposta do Servico de Usuarios, lanca DependencyUnavailableError.
+        """
+
+        usage = self._inspect_usage(job_title_id)
+
+        return OperationImpact.assess(
+            code=JobTitleHasLinkedUsersError.code,
+            blocked=usage.linked_users_count > 0,
+            blocking={"linkedUsersCount": usage.linked_users_count},
+            effects={
+                "pendingInvitationsCount": usage.pending_invitations_count,
+                "subordinatesCount": len(self._repository.child_ids(job_title_id)),
+            },
+        )
+
+    def assess_deletion(self, job_title_id: str) -> OperationImpact:
+        """O que impede a exclusao: a lista de algum setor ou os ocupantes (SPEC-010, D9).
+
+        Nao informa efeitos: o convite exige o cargo na lista de um setor, que ja impede.
+        Sem resposta do Servico de Usuarios, lanca DependencyUnavailableError.
+        """
+
+        usage = self._inspect_usage(job_title_id)
+
+        return OperationImpact.assess(
+            code=JobTitleInUseError.code,
+            blocked=usage.is_in_use,
+            blocking={
+                "sectorsCount": usage.sectors_count,
+                "linkedUsersCount": usage.linked_users_count,
+            },
+        )
 
     def _inspect_usage(self, job_title_id: str) -> JobTitleUsage:
         """Uso do cargo; sem resposta do Servico de Usuarios, a operacao e impedida (503)."""
@@ -421,14 +440,6 @@ class JobTitleService:
             raise JobTitleNotFoundError
 
         return job_title
-
-    def _active_subordinates_count(self, job_title_id: str) -> int:
-        descendant_ids = self._repository.descendant_ids(job_title_id)
-        if not descendant_ids:
-            return 0
-
-        descendants = self._repository.get_by_ids(tuple(sorted(descendant_ids)))
-        return sum(1 for job_title in descendants.values() if job_title.is_active)
 
     def _audit(
         self,

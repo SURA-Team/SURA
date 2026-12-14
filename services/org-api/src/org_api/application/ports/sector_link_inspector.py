@@ -12,12 +12,14 @@ class SectorBlockingLinks:
 
     `property_types` sao os tipos de propriedade vinculados ao setor (ADR-017), o unico
     impedimento da inativacao. As contagens sao de usuarios com vinculo oficial e de
-    convites pendentes, em todas as propriedades, e nao bloqueiam.
+    convites pendentes, em todas as propriedades, e dos cargos da lista do setor, ativos ou
+    inativos, que a inativacao retira (D8); nenhuma bloqueia.
     """
 
     property_types: tuple[str, ...] = ()
     linked_users_count: int = 0
     pending_invitations_count: int = 0
+    job_titles_count: int = 0
 
     @property
     def blocks_inactivation(self) -> bool:

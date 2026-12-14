@@ -96,6 +96,16 @@ class PostgresJobTitleRepository:
         with self._session_factory() as session:
             return _descendant_ids(session, job_title_id)
 
+    def child_ids(self, job_title_id: str) -> frozenset[str]:
+        with self._session_factory() as session:
+            return frozenset(
+                session.scalars(
+                    select(JobTitleModel.id).where(
+                        JobTitleModel.parent_job_title_id == job_title_id
+                    )
+                )
+            )
+
     def update_parent(
         self,
         job_title_id: str,

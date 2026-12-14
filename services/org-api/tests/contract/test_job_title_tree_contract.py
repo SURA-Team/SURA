@@ -1,7 +1,7 @@
 """Arvore de cargos do contrato de Estrutura Organizacional (TASK-ORG-057, ADR-030).
 
 `updateJobTitleParent`, o filtro `descendantOf` de `listJobTitles`, `parentJobTitleId`
-no `JobTitle` e a recusa de inativacao com cargos inferiores ativos.
+no `JobTitle` e a inativacao com cargos inferiores, que nao bloqueiam (ADR-052, SPEC-010).
 """
 
 from __future__ import annotations
@@ -420,7 +420,7 @@ def test_DescendantOfVazioRetorna400(jt: JobTitleContractContext) -> None:
 # Criterio 8
 
 
-def test_InativarCargoComInferiorAtivoRetorna409ComAContagem(
+def test_InferiorAtivoNaoImpedeAInativacao(
     jt: JobTitleContractContext,
 ) -> None:
     hotel = jt.create("Gerente de hotel")
@@ -431,13 +431,10 @@ def test_InativarCargoComInferiorAtivoRetorna409ComAContagem(
 
     response = jt.client.post(f"/api/v1/job-titles/{hotel['id']}/inactivate", headers=jt.headers())
 
-    assert response.status_code == 409
-    assert response.json()["error"] == {
-        "code": "JOB_TITLE_HAS_ACTIVE_SUBORDINATES",
-        "message": "O cargo possui cargos inferiores ativos.",
-        "details": {"subordinatesCount": 2},
-    }
-    assert jt.repository.get_by_id(hotel["id"]).is_active
+    assert response.status_code == 200
+    assert response.json()["data"]["status"] == "inactive"
+    assert jt.repository.get_by_id(manager["id"]).is_active
+    assert jt.repository.get_by_id(receptionist["id"]).is_active
 
 
 def test_InferiorInativoNaoImpedeAInativacao(jt: JobTitleContractContext) -> None:
@@ -452,7 +449,7 @@ def test_InferiorInativoNaoImpedeAInativacao(jt: JobTitleContractContext) -> Non
     assert response.json()["data"]["status"] == "inactive"
 
 
-def test_InferioresAtivosSaoConferidosAntesDosOcupantes(jt: JobTitleContractContext) -> None:
+def test_ComOcupantesOsInferioresVemSoNosEfeitos(jt: JobTitleContractContext) -> None:
     hotel = jt.create("Gerente de hotel")
     manager = jt.create("Gerente de recepção")
     _place_under(jt, manager["id"], hotel["id"])
@@ -460,4 +457,10 @@ def test_InferioresAtivosSaoConferidosAntesDosOcupantes(jt: JobTitleContractCont
 
     response = jt.client.post(f"/api/v1/job-titles/{hotel['id']}/inactivate", headers=jt.headers())
 
-    assert response.json()["error"]["code"] == "JOB_TITLE_HAS_ACTIVE_SUBORDINATES"
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "JOB_TITLE_HAS_LINKED_USERS"
+    assert response.json()["error"]["details"] == {
+        "linkedUsersCount": 3,
+        "effects": {"pendingInvitationsCount": 0, "subordinatesCount": 1},
+    }
+    assert jt.repository.get_by_id(hotel["id"]).is_active

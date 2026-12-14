@@ -7,17 +7,20 @@ concorrencia do ADR-017.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import uuid4
 
 from org_api.application.errors import (
+    DependencyUnavailableError,
     PermissionDeniedError,
     PreconditionFailedError,
     PreconditionRequiredError,
+    SectorJobTitleRemovalBlockedError,
     SectorNotFoundError,
     UnknownJobTitlesError,
+    raise_forbidden_from,
 )
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.job_title_repository import JobTitleRepository
@@ -25,8 +28,13 @@ from org_api.application.ports.sector_job_title_repository import (
     SectorJobTitleRepository,
 )
 from org_api.application.ports.sector_repository import SectorRepository
+from org_api.application.ports.structure_link_counter import (
+    StructureLinkCounter,
+    StructureLinkCountUnavailableError,
+)
 from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.job_title import JobTitle
+from org_api.domain.operation_impact import OperationImpact
 from org_api.domain.permissions import SECTOR_JOB_TITLES_UPDATE, SECTORS_READ, Principal
 from org_api.domain.property_type_sectors import unique_in_order
 from org_api.domain.sector import Sector, SectorAlreadyInactiveError
@@ -61,6 +69,7 @@ class SectorJobTitleService:
         sectors: SectorRepository,
         job_titles: JobTitleRepository,
         audit_trail: AuditTrail,
+        link_counter: StructureLinkCounter,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
     ) -> None:
@@ -68,6 +77,7 @@ class SectorJobTitleService:
         self._sectors = sectors
         self._job_titles = job_titles
         self._audit_trail = audit_trail
+        self._link_counter = link_counter
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
 
@@ -94,17 +104,16 @@ class SectorJobTitleService:
         """Substitui a lista completa de cargos do setor, ou nao muda nada.
 
         Falha total, sem aplicacao parcial: sem `If-Match` (428), setor inexistente
-        (404), setor inativo (409 `SECTOR_ALREADY_INACTIVE`), versao desatualizada (412)
-        ou cargo inexistente (400). Repetidos sao tratados como conjunto, e um mesmo cargo
-        pode constar da lista de varios setores.
+        (404), setor inativo (409 `SECTOR_ALREADY_INACTIVE`), versao desatualizada (412),
+        cargo inexistente (400), retirada de cargo com ocupantes ativos no setor (409
+        `JOB_TITLE_HAS_LINKED_USERS`, `RN-ORG-203`) ou retirada com o Servico de Usuarios
+        indisponivel (503). A substituicao que so acrescenta cargos nao consulta o Servico de
+        Usuarios (SPEC-010, D10). Repetidos sao tratados como conjunto, e um mesmo cargo pode
+        constar da lista de varios setores.
 
         So o cargo que entra na lista agora precisa estar ativo (400, `RN-ORG-98`: cargo
         inativo nao entra em novos vinculos). O cargo inativado depois de entrar na lista
         pode continuar nela (`RN-ORG-99`), para que a lista do setor continue editavel.
-
-        PENDENTE: recusar a retirada de cargo com ocupantes ativos ou convites pendentes
-        no setor (409 `JOB_TITLE_HAS_LINKED_USERS`) depende das contagens por cargo do
-        Servico de Usuarios (TASK-ORG-005).
         """
 
         _require(principal, SECTOR_JOB_TITLES_UPDATE)
@@ -122,11 +131,66 @@ class SectorJobTitleService:
 
         wanted = unique_in_order(job_title_ids)
         self._ensure_job_titles_allowed(wanted, kept=set(current.job_title_ids))
+        self._ensure_removal_allowed(current, wanted)
 
         replaced = self._repository.replace(sector_id, wanted, expected_version)
         self._audit(sector, principal, correlation_id)
 
         return self._view(replaced)
+
+    def _ensure_removal_allowed(self, current: SectorJobTitles, wanted: tuple[str, ...]) -> None:
+        removed = current.removed_in(wanted)
+        if not removed:
+            return
+
+        impact = self.assess_removal(current.sector_id, removed)
+        if impact.blocked:
+            raise SectorJobTitleRemovalBlockedError(impact.details)
+
+    def assess_removal(self, sector_id: str, job_title_ids: Sequence[str]) -> OperationImpact:
+        """O que impede a retirada dos cargos e o que ela cancelaria (SPEC-010, D6).
+
+        So os ocupantes ativos do cargo no setor, em qualquer propriedade, impedem
+        (`RN-ORG-203`, ADR-052). O total de convites inclui os dos cargos sem ocupantes, que
+        nao aparecem em `jobTitles`. Usada pela recusa e pela consulta previa, que conferem
+        antes a permissao, o setor e a lista atual. Sem resposta do Servico de Usuarios,
+        lanca DependencyUnavailableError.
+        """
+
+        try:
+            counts = self._link_counter.count_job_titles(job_title_ids, sector_id)
+        except StructureLinkCountUnavailableError as exc:
+            raise_forbidden_from(exc)
+            raise DependencyUnavailableError from exc
+
+        blocking = {
+            job_title_id: count
+            for job_title_id, count in counts.items()
+            if count.linked_users_count > 0
+        }
+        # A chave estrangeira da lista garante que todo cargo dela existe no catalogo.
+        found = self._job_titles.get_by_ids(tuple(blocking))
+
+        return OperationImpact.assess(
+            code=SectorJobTitleRemovalBlockedError.code,
+            blocked=bool(blocking),
+            blocking={
+                "jobTitles": [
+                    {
+                        "id": job_title_id,
+                        "name": found[job_title_id].name,
+                        "linkedUsersCount": count.linked_users_count,
+                        "effects": {"pendingInvitationsCount": count.pending_invitations_count},
+                    }
+                    for job_title_id, count in blocking.items()
+                ]
+            },
+            effects={
+                "pendingInvitationsCount": sum(
+                    count.pending_invitations_count for count in counts.values()
+                )
+            },
+        )
 
     def _get_sector(self, sector_id: str) -> Sector:
         sector = self._sectors.get_by_id(sector_id)

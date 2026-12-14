@@ -80,6 +80,13 @@ class InMemoryJobTitleRepository:
         found.discard(job_title_id)
         return frozenset(found)
 
+    def child_ids(self, job_title_id: str) -> frozenset[str]:
+        return frozenset(
+            job_title.job_title_id
+            for job_title in self._job_titles.values()
+            if job_title.parent_job_title_id == job_title_id
+        )
+
     def update_parent(
         self,
         job_title_id: str,

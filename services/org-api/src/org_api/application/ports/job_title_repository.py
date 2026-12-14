@@ -65,6 +65,10 @@ class JobTitleRepository(Protocol):
         """
         ...
 
+    def child_ids(self, job_title_id: str) -> frozenset[str]:
+        """Cargos diretamente abaixo do informado, ativos ou inativos (SPEC-010, D7)."""
+        ...
+
     def update_parent(
         self,
         job_title_id: str,

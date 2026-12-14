@@ -180,7 +180,10 @@ def test_InactivateDeSetorVinculadoATipoERecusada(
 ) -> None:
     sector_id = _create(sector_ctx)
     sector_ctx.links.links[sector_id] = SectorBlockingLinks(
-        property_types=("hotel",), linked_users_count=700, pending_invitations_count=pending
+        property_types=("hotel",),
+        linked_users_count=700,
+        pending_invitations_count=pending,
+        job_titles_count=pending,
     )
 
     with pytest.raises(SectorHasLinkedUsersError) as error:
@@ -188,7 +191,7 @@ def test_InactivateDeSetorVinculadoATipoERecusada(
 
     assert error.value.details == {
         "propertyTypes": ["hotel"],
-        "effects": {"pendingInvitationsCount": pending},
+        "effects": {"pendingInvitationsCount": pending, "removedJobTitlesCount": pending},
     }
     stored = sector_ctx.repository.get_by_id(sector_id)
     assert stored is not None
@@ -198,11 +201,13 @@ def test_InactivateDeSetorVinculadoATipoERecusada(
     ]
 
 
-def test_InactivateNaoEBloqueadaPorUsuariosNemConvites(sector_ctx: SectorContext) -> None:
+def test_InactivateNaoEBloqueadaPorUsuariosConvitesNemCargos(
+    sector_ctx: SectorContext,
+) -> None:
     # ADR-052: so o vinculo com tipo de propriedade bloqueia.
     sector_id = _create(sector_ctx)
     sector_ctx.links.links[sector_id] = SectorBlockingLinks(
-        linked_users_count=700, pending_invitations_count=3
+        linked_users_count=700, pending_invitations_count=3, job_titles_count=2
     )
 
     view = sector_ctx.service.inactivate(SECTOR_ADMIN, sector_id, expected_version=1)

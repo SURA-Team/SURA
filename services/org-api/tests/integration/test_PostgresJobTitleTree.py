@@ -77,6 +77,8 @@ def test_ConsultaRecursivaDevolveTodosOsNiveis(repositorio) -> None:
 
     assert repositorio.descendant_ids(a) == {b, c, d}
     assert repositorio.descendant_ids(c) == {d}
+    # SPEC-010, D7: so os diretamente abaixo.
+    assert repositorio.child_ids(a) == {b}
 
 
 def test_CicloERecusadoSemGravar(repositorio) -> None:

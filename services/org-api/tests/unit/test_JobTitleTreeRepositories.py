@@ -73,6 +73,16 @@ def test_DescendentesEmQualquerNivelSemOProprio(repository) -> None:  # type: ig
     assert repository.descendant_ids("job-title-3") == frozenset()
 
 
+def test_CargosDiretamenteAbaixoIncluemOsInativos(repository) -> None:  # type: ignore[no-untyped-def]
+    # SPEC-010, D7: so o primeiro nivel muda de superior.
+    _tree(repository, {2: 1, 3: 2, 4: 1})
+    repository.save(repository.get_by_id("job-title-4").inactivate(updated_at=LATER))
+
+    assert repository.child_ids("job-title-1") == {"job-title-2", "job-title-4"}
+    assert repository.child_ids("job-title-3") == frozenset()
+    assert repository.child_ids("job-title-inexistente") == frozenset()
+
+
 def test_CargoInexistenteNaoTemDescendentes(repository) -> None:  # type: ignore[no-untyped-def]
     assert repository.descendant_ids("job-title-inexistente") == frozenset()
 

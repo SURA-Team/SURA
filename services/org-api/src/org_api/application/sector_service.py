@@ -46,7 +46,7 @@ from org_api.application.ports.structure_link_counter import (
 )
 from org_api.domain.audit import AuditAction, AuditCategory, AuditEvent
 from org_api.domain.csv_report import build_csv
-from org_api.domain.operation_impact import impact_details
+from org_api.domain.operation_impact import OperationImpact
 from org_api.domain.permissions import (
     SECTORS_CREATE,
     SECTORS_READ,
@@ -280,7 +280,7 @@ class SectorService:
 
         inactive = current.inactivated(self._clock())
 
-        self._repository.save(inactive, check=lambda: self._ensure_unlinked(sector_id))
+        self._repository.save(inactive, check=lambda: self._ensure_can_inactivate(sector_id))
         self._audit(AuditAction.SECTOR_INACTIVATED, inactive, principal, correlation_id)
 
         return SectorView(
@@ -311,11 +311,20 @@ class SectorService:
 
         return self._view(active)
 
-    def _ensure_unlinked(self, sector_id: str) -> None:
-        """Lanca o 409 `SECTOR_HAS_LINKED_USERS` quando o setor tem vinculo com tipo de
-        propriedade; unico ponto do erro. Usuarios e convites nao bloqueiam (ADR-052).
+    def _ensure_can_inactivate(self, sector_id: str) -> None:
+        """Lanca o 409 `SECTOR_HAS_LINKED_USERS`; unico ponto do erro."""
 
-        Sem resposta do Servico de Usuarios, a inativacao e impedida (HTTP 503).
+        impact = self.assess_inactivation(sector_id)
+        if impact.blocked:
+            raise SectorHasLinkedUsersError(impact.details)
+
+    def assess_inactivation(self, sector_id: str) -> OperationImpact:
+        """O que impede a inativacao e o que ela cancelaria ou retiraria (SPEC-010, D6).
+
+        So o vinculo com tipo de propriedade impede; usuarios, convites, responsabilidades e
+        cargos da lista do setor nao (ADR-052). Usada pela recusa e pela consulta previa, que
+        conferem antes a permissao, o registro e a situacao dele. Sem resposta do Servico de
+        Usuarios, lanca DependencyUnavailableError.
         """
 
         try:
@@ -324,13 +333,15 @@ class SectorService:
             raise_forbidden_from(exc)
             raise DependencyUnavailableError from exc
 
-        if links.blocks_inactivation:
-            raise SectorHasLinkedUsersError(
-                impact_details(
-                    {"propertyTypes": list(links.property_types)},
-                    {"pendingInvitationsCount": links.pending_invitations_count},
-                )
-            )
+        return OperationImpact.assess(
+            code=SectorHasLinkedUsersError.code,
+            blocked=links.blocks_inactivation,
+            blocking={"propertyTypes": list(links.property_types)},
+            effects={
+                "pendingInvitationsCount": links.pending_invitations_count,
+                "removedJobTitlesCount": links.job_titles_count,
+            },
+        )
 
     def list(
         self,

@@ -35,6 +35,8 @@ from org_api.domain.permissions import (
     JOB_TITLES_DELETE,
     JOB_TITLES_READ,
     JOB_TITLES_UPDATE,
+    PROPERTIES_READ,
+    PROPERTIES_UPDATE,
     PROPERTY_TYPES_SECTORS_UPDATE,
     SECTOR_JOB_TITLES_UPDATE,
     SECTORS_CREATE,
@@ -62,6 +64,8 @@ ADMIN = Principal(
             SECTORS_READ,
             SECTORS_CREATE,
             SECTORS_UPDATE,
+            PROPERTIES_READ,
+            PROPERTIES_UPDATE,
             PROPERTY_TYPES_SECTORS_UPDATE,
             JOB_TITLES_READ,
             JOB_TITLES_CREATE,
@@ -112,6 +116,8 @@ class IntegrationContext:
     audit: InMemoryAuditTrail
     cascade: SectorJobTitleCascade
     users: UsersApiSectorStub
+    job_titles: InMemoryJobTitleRepository
+    sector_job_titles: InMemorySectorJobTitleRepository
 
     headers: ClassVar[dict[str, str]] = {"Authorization": "Bearer token-admin"}
 
@@ -213,6 +219,8 @@ def integration_context() -> Iterator[IntegrationContext]:
             audit=audit,
             cascade=cascade,
             users=users,
+            job_titles=job_titles,
+            sector_job_titles=sector_job_titles,
         )
     finally:
         app.dependency_overrides.clear()

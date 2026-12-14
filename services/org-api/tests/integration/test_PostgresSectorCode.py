@@ -33,6 +33,7 @@ from org_api.infrastructure.repositories import (
     PostgresCodeSequence,
     PostgresPropertyRepository,
     PostgresPropertyTypeSectorRepository,
+    PostgresSectorJobTitleRepository,
     PostgresSectorRepository,
     PropertyTypeSectorLinkInspector,
 )
@@ -74,7 +75,9 @@ def _service(engine) -> SectorService:
     return SectorService(
         repository=PostgresSectorRepository(session_factory),
         audit_trail=InMemoryAuditTrail(),
-        link_inspector=PropertyTypeSectorLinkInspector(type_sectors, _SemVinculos()),
+        link_inspector=PropertyTypeSectorLinkInspector(
+            type_sectors, _SemVinculos(), PostgresSectorJobTitleRepository(session_factory)
+        ),
         property_type_sectors=type_sectors,
         property_counter=PostgresPropertyRepository(session_factory),
         code_sequence=PostgresCodeSequence(session_factory, SECTOR_CODE_SEQUENCE_NAME),

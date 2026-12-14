@@ -181,13 +181,19 @@ def test_OInspetorDoSetorTrazAsContagensReais() -> None:
     stub.structure_counts[("s-1", None)] = (7, 3)
     types = InMemoryPropertyTypeSectorRepository()
     types.replace(PropertyType.HOTEL, ("s-1",), expected_version=1)
+    lists = InMemorySectorJobTitleRepository()
+    lists.replace("s-1", ("c-1", "c-2"), expected_version=1)
+    lists.replace("s-2", ("c-3",), expected_version=1)
 
-    links = PropertyTypeSectorLinkInspector(types, _counter(stub.client())).find_blocking_links(
-        "s-1"
-    )
+    links = PropertyTypeSectorLinkInspector(
+        types, _counter(stub.client()), lists
+    ).find_blocking_links("s-1")
 
     assert links == SectorBlockingLinks(
-        property_types=("hotel",), linked_users_count=7, pending_invitations_count=3
+        property_types=("hotel",),
+        linked_users_count=7,
+        pending_invitations_count=3,
+        job_titles_count=2,
     )
 
 

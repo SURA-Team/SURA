@@ -1,9 +1,9 @@
 """Port que informa o que impede a retirada de setores de um tipo de propriedade.
 
-A retirada de um setor e recusada quando ele tem usuarios ativos ou convites pendentes
-em qualquer propriedade do tipo (ADR-017, `SECTOR_HAS_LINKED_USERS`). Essas contagens
-pertencem ao Servico de Usuarios (ADR-001), que as entrega em `countSectorUserLinks`
-(TASK-USER-012).
+A retirada de um setor e recusada quando ele tem usuarios ativos em qualquer propriedade do
+tipo (ADR-017 e ADR-052, `SECTOR_HAS_LINKED_USERS`); os convites pendentes nao impedem e sao
+informados a parte (SPEC-010). Essas contagens pertencem ao Servico de Usuarios (ADR-001), que
+as entrega em `countSectorUserLinks` (TASK-USER-012).
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from org_api.domain.property import PropertyType
 
 @dataclass(frozen=True, slots=True)
 class BlockingProperty:
-    """Propriedade em que o setor tem usuarios ou convites, com as contagens."""
+    """Propriedade em que o setor tem usuarios ativos, com as contagens."""
 
     property_id: str
     name: str
@@ -34,13 +34,25 @@ class BlockedSector:
     properties: tuple[BlockingProperty, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class SectorRemovalLinks:
+    """Vinculos dos setores retirados nas propriedades do tipo.
+
+    `pending_invitations_count` soma os convites de todos os pares de setor retirado e
+    propriedade do tipo, inclusive os que nao aparecem em `blocked` (SPEC-010, D4).
+    """
+
+    blocked: tuple[BlockedSector, ...] = ()
+    pending_invitations_count: int = 0
+
+
 class PropertyTypeSectorInspector(Protocol):
     def inspect_removal(
         self,
         property_type: PropertyType,
         sector_ids: Sequence[str],
-    ) -> tuple[BlockedSector, ...]:
-        """Os setores, entre os que serao retirados, que impedem a retirada.
+    ) -> SectorRemovalLinks:
+        """Os setores que impedem a retirada e o total de convites dos retirados.
 
         Lanca SectorLinkCountUnavailableError quando as contagens nao podem ser obtidas.
         """
@@ -58,6 +70,6 @@ class NoPropertyTypeSectorInspector:
         self,
         property_type: PropertyType,
         sector_ids: Sequence[str],
-    ) -> tuple[BlockedSector, ...]:
+    ) -> SectorRemovalLinks:
         del property_type, sector_ids
-        return ()
+        return SectorRemovalLinks()

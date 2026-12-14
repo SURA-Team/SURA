@@ -81,7 +81,7 @@ def test_InativarComOcupantesAtivosEBloqueado() -> None:
 
     assert error.value.details == {
         "linkedUsersCount": 15,
-        "effects": {"pendingInvitationsCount": 1},
+        "effects": {"pendingInvitationsCount": 1, "subordinatesCount": 0},
     }
     assert ctx.repository.get_by_id("job-title-1").is_active
 

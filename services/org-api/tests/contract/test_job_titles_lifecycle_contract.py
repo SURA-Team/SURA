@@ -150,7 +150,10 @@ def test_InativarComOcupantesRetorna409ComAsContagens(
     assert response.json()["error"] == {
         "code": "JOB_TITLE_HAS_LINKED_USERS",
         "message": "O cargo possui ocupantes ativos.",
-        "details": {"linkedUsersCount": 15, "effects": {"pendingInvitationsCount": 1}},
+        "details": {
+            "linkedUsersCount": 15,
+            "effects": {"pendingInvitationsCount": 1, "subordinatesCount": 0},
+        },
     }
     assert jt.repository.get_by_id(created["id"]).is_active
 
@@ -167,9 +170,17 @@ def test_ExclusaoDeCargoQueNuncaEntrouEmUsoRetorna204SemCorpo(
     assert jt.client.get(f"/api/v1/job-titles/{created['id']}", headers=jt.headers()).status_code == 404
 
 
-def test_ExclusaoDeCargoEmUsoRetorna409ComAsContagens(jt: JobTitleContractContext) -> None:
+@pytest.mark.parametrize(("sectors", "linked"), [(2, 15), (2, 0), (0, 15)])
+def test_ExclusaoDeCargoEmUsoRetorna409ComAsContagens(
+    jt: JobTitleContractContext, sectors: int, linked: int
+) -> None:
+    """SPEC-010, cenarios 1.4 e 1.8: a lista de um setor ou os ocupantes bastam, e a contagem
+    zerada aparece. Os convites nao bloqueiam nem aparecem na exclusao (D9)."""
+
     created = jt.create("Recepcionista")
-    jt.usage.usage = JobTitleUsage(sectors_count=2, linked_users_count=15)
+    jt.usage.usage = JobTitleUsage(
+        sectors_count=sectors, linked_users_count=linked, pending_invitations_count=2
+    )
 
     response = jt.client.delete(f"/api/v1/job-titles/{created['id']}", headers=jt.headers())
 
@@ -177,7 +188,7 @@ def test_ExclusaoDeCargoEmUsoRetorna409ComAsContagens(jt: JobTitleContractContex
     assert response.json()["error"] == {
         "code": "JOB_TITLE_IN_USE",
         "message": "O cargo está em uso e não pode ser excluído. Inative-o.",
-        "details": {"sectorsCount": 2, "linkedUsersCount": 15},
+        "details": {"sectorsCount": sectors, "linkedUsersCount": linked},
     }
     assert jt.repository.get_by_id(created["id"]) is not None
 

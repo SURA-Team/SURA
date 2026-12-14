@@ -18,6 +18,7 @@ from org_api.application.errors import (
 from org_api.application.ports.property_type_sector_inspector import (
     BlockedSector,
     BlockingProperty,
+    SectorRemovalLinks,
 )
 from org_api.application.ports.sector_catalog import SectorRef
 from org_api.application.ports.sector_link_counter import (
@@ -52,6 +53,7 @@ class FakeInspector:
     """Bloqueia a retirada dos setores definidos pelo teste."""
 
     blocked: dict[str, BlockedSector] = field(default_factory=dict)
+    pending_invitations: int = 0
     calls: list[tuple[PropertyType, tuple[str, ...]]] = field(default_factory=list)
     unavailable: bool = False
 
@@ -59,7 +61,10 @@ class FakeInspector:
         self.calls.append((property_type, tuple(sector_ids)))
         if self.unavailable:
             raise SectorLinkCountUnavailableError
-        return tuple(self.blocked[s] for s in sector_ids if s in self.blocked)
+        return SectorRemovalLinks(
+            blocked=tuple(self.blocked[s] for s in sector_ids if s in self.blocked),
+            pending_invitations_count=self.pending_invitations,
+        )
 
 
 @dataclass
@@ -198,7 +203,7 @@ def test_SetorSemVinculoAlgumTemPresencaVazia() -> None:
     assert _context().repository.types_of_sector("sector-hr") == ()
 
 
-def test_RetiradaDeSetorComUsuariosOuConvitesRetorna409ComOsDetalhesENadaMuda() -> None:
+def test_RetiradaDeSetorComUsuariosRetorna409ComOsDetalhesENadaMuda() -> None:
     ctx = _context()
     ctx.service.replace(
         ADMIN, PropertyType.HEADQUARTERS, ["sector-reception", "sector-hr"], expected_version=1
@@ -208,6 +213,7 @@ def test_RetiradaDeSetorComUsuariosOuConvitesRetorna409ComOsDetalhesENadaMuda() 
         "Recepção",
         (BlockingProperty("property-1", "Sede Curitiba", 12, 1),),
     )
+    ctx.inspector.pending_invitations = 3
 
     with pytest.raises(PropertyTypeSectorRemovalBlockedError) as error:
         ctx.service.replace(ADMIN, PropertyType.HEADQUARTERS, ["sector-hr"], expected_version=2)
@@ -222,11 +228,12 @@ def test_RetiradaDeSetorComUsuariosOuConvitesRetorna409ComOsDetalhesENadaMuda() 
                         "id": "property-1",
                         "name": "Sede Curitiba",
                         "linkedUsersCount": 12,
-                        "pendingInvitationsCount": 1,
+                        "effects": {"pendingInvitationsCount": 1},
                     }
                 ],
             }
-        ]
+        ],
+        "effects": {"pendingInvitationsCount": 3},
     }
     stored = ctx.repository.get(PropertyType.HEADQUARTERS)
     assert (stored.sector_ids, stored.version) == (("sector-reception", "sector-hr"), 2)

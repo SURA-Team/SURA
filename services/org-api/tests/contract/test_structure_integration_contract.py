@@ -157,7 +157,7 @@ def test_InativacaoDeSetorVinculadoATipoRetorna409EOSetorContinuaAtivo(
     assert error["code"] == "SECTOR_HAS_LINKED_USERS"
     assert error["details"] == {
         "propertyTypes": ["hotel"],
-        "effects": {"pendingInvitationsCount": 3},
+        "effects": {"pendingInvitationsCount": 3, "removedJobTitlesCount": 0},
     }
     after = integ.get_sector(sector["id"])
     assert after.json()["data"]["status"] == "active"

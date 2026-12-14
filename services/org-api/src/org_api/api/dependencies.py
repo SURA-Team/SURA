@@ -444,8 +444,13 @@ def get_sector_link_inspector(
         PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
     ],
     link_counter: Annotated[StructureLinkCounter, Depends(get_structure_link_counter)],
+    sector_job_titles: Annotated[
+        SectorJobTitleRepository, Depends(get_sector_job_title_repository)
+    ],
 ) -> SectorLinkInspector:
-    return PropertyTypeSectorLinkInspector(property_type_sectors, link_counter)
+    return PropertyTypeSectorLinkInspector(
+        property_type_sectors, link_counter, sector_job_titles
+    )
 
 
 def get_photo_url_resolver(
@@ -802,12 +807,14 @@ def get_sector_job_title_service(
     sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
     job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    link_counter: Annotated[StructureLinkCounter, Depends(get_structure_link_counter)],
 ) -> SectorJobTitleService:
     return SectorJobTitleService(
         repository=repository,
         sectors=sectors,
         job_titles=job_titles,
         audit_trail=audit_trail,
+        link_counter=link_counter,
     )
 
 

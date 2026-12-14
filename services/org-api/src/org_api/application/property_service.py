@@ -65,7 +65,7 @@ from org_api.application.ports.user_lookup import (
 from org_api.application.scope_checks import resolve_property_reach
 from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.brazilian_states import states_of_region
-from org_api.domain.operation_impact import impact_details
+from org_api.domain.operation_impact import OperationImpact
 from org_api.domain.permissions import (
     PROPERTIES_CREATE,
     PROPERTIES_READ,
@@ -312,20 +312,9 @@ class PropertyService:
         if current.is_inactive:
             raise PropertyAlreadyInactiveError
 
-        try:
-            # A inativacao decide uma escrita (RN-ORG-13), entao nao usa a contagem em cache.
-            links = self._collaborator_counter.count_property_links([property_id])[property_id]
-        except CollaboratorCountUnavailableError as exc:
-            raise_forbidden_from(exc)
-            raise DependencyUnavailableError from exc
-
-        if links.collaborators_count > 0:
-            raise PropertyHasLinkedUsersError(
-                impact_details(
-                    {"linkedUsersCount": links.collaborators_count},
-                    {"pendingInvitationsCount": links.pending_invitations_count},
-                )
-            )
+        impact = self.assess_inactivation(property_id)
+        if impact.blocked:
+            raise PropertyHasLinkedUsersError(impact.details)
 
         inactive = current.inactivate(updated_at=self._clock())
         self._repository.save(inactive)
@@ -345,6 +334,27 @@ class PropertyService:
             ),
             photo_url=self._resolve_photo_urls([inactive]).get(inactive.property_id),
             sectors=self._type_sector_refs(inactive),
+        )
+
+    def assess_inactivation(self, property_id: str) -> OperationImpact:
+        """O que impede a inativacao e o que ela cancelaria (SPEC-010, D6; ADR-052).
+
+        Usada pela recusa e pela consulta previa, que conferem antes a permissao, o registro
+        e a situacao dele. Le a contagem na hora, sem cache, porque ela decide uma escrita
+        (`RN-ORG-13`). Sem resposta do Servico de Usuarios, lanca DependencyUnavailableError.
+        """
+
+        try:
+            links = self._collaborator_counter.count_property_links([property_id])[property_id]
+        except CollaboratorCountUnavailableError as exc:
+            raise_forbidden_from(exc)
+            raise DependencyUnavailableError from exc
+
+        return OperationImpact.assess(
+            code=PropertyHasLinkedUsersError.code,
+            blocked=links.collaborators_count > 0,
+            blocking={"linkedUsersCount": links.collaborators_count},
+            effects={"pendingInvitationsCount": links.pending_invitations_count},
         )
 
     def activate(

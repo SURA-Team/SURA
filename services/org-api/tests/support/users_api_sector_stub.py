@@ -1,5 +1,5 @@
-"""Servico de Usuarios simulado no transporte HTTP para `countSectorUserLinks` (TASK-USER-012)
-e `countStructureUserLinks` (SPEC-010).
+"""Servico de Usuarios simulado no transporte HTTP para `countSectorUserLinks` (TASK-USER-012),
+`countStructureUserLinks` e `countPropertyUserLinks` (SPEC-010).
 
 Segue o contrato de Usuarios: um item por par setor e propriedade pedido, sem repeticao, na
 ordem dos setores e, em cada setor, na das propriedades; par sem contagem vale zero. Pelo
@@ -7,6 +7,8 @@ ADR-021, o resultado nao demonstra sozinho a integracao com o servico real.
 """
 
 from __future__ import annotations
+
+from collections.abc import Iterable
 
 import httpx
 
@@ -19,6 +21,8 @@ class UsersApiSectorStub:
         self.counts: dict[tuple[str, str], tuple[int, int]] = {}
         # (setor ou None, cargo ou None) -> (usuarios com vinculo, convites pendentes)
         self.structure_counts: dict[tuple[str | None, str | None], tuple[int, int]] = {}
+        # propriedade -> (colaboradores com vinculo, convites pendentes)
+        self.property_counts: dict[str, tuple[int, int]] = {}
         self.down = False
         self.status_code = 200
         self.requests: list[httpx.Request] = []
@@ -32,6 +36,13 @@ class UsersApiSectorStub:
 
         if request.url.path.endswith("/users/structure-link-counts"):
             return self._structure_counts(request)
+        if request.url.path.endswith("/users/link-counts"):
+            return self._property_counts(request)
+        if request.url.path.endswith("/users/property-job-titles"):
+            return _items(
+                {"propertyId": property_id, "jobTitleIds": []}
+                for property_id in request.url.params.get_list("propertyId")
+            )
 
         sectors = list(dict.fromkeys(request.url.params.get_list("sectorId")))
         properties = list(dict.fromkeys(request.url.params.get_list("propertyId")))
@@ -49,6 +60,16 @@ class UsersApiSectorStub:
                 )
 
         return httpx.Response(200, json={"success": True, "data": {"items": items}})
+
+    def _property_counts(self, request: httpx.Request) -> httpx.Response:
+        return _items(
+            {
+                "propertyId": property_id,
+                "collaboratorsCount": self.property_counts.get(property_id, (0, 0))[0],
+                "pendingInvitationsCount": self.property_counts.get(property_id, (0, 0))[1],
+            }
+            for property_id in request.url.params.get_list("propertyId")
+        )
 
     def _structure_counts(self, request: httpx.Request) -> httpx.Response:
         sector_id = request.url.params.get("sectorId")
@@ -74,3 +95,7 @@ class UsersApiSectorStub:
             ),
             circuit_breaker=CircuitBreaker(failure_threshold=2, reset_timeout_seconds=30),
         )
+
+
+def _items(items: Iterable[dict[str, object]]) -> httpx.Response:
+    return httpx.Response(200, json={"success": True, "data": {"items": list(items)}})
