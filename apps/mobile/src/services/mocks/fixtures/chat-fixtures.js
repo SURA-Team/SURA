@@ -20,6 +20,10 @@ import {
 // Conversas de exemplo, vistas por `admin@sura.test`: o canal geral, o canal da
 // propriedade dele, duas conversas 1 pra 1 (uma com colega inativo, só
 // leitura), um grupo de que é dono, um grupo de outro dono e um canal manual.
+//
+// Mensagens de exemplo (SPEC-024): a conversa 1 pra 1 com Carlos e o grupo de
+// Manaus chegam com mensagem não lida para `admin@sura.test`; o canal geral
+// fica sem mensagens, para mostrar a conversa vazia.
 
 const FIXTURE_NOW = Date.now();
 const MINUTE = 60 * 1000;
@@ -262,4 +266,61 @@ export function buildInitialChatConversations() {
   ];
 
   return { conversations, participants, history };
+}
+
+/**
+ * Mensagens de exemplo (SPEC-024): `{ messages, readMarks }`.
+ *
+ * `messages`: `{ id, conversationId, authorId, body, createdAt }`, na ordem em
+ * que foram gravadas; o mock numera `seq` por conversa nessa ordem.
+ * `readMarks`: `{ conversationId, userId, lastReadSeq }` de quem não leu tudo;
+ * os demais participantes começam com a conversa lida.
+ */
+export function buildInitialChatMessages() {
+  const ids = MOCK_CHAT_CONVERSATION_IDS;
+  const { admin, manager } = MOCK_CHAT_ACCOUNT_IDS;
+  const message = (id, conversationId, authorId, body, sentMinutesAgo) => ({
+    id,
+    conversationId,
+    authorId,
+    body,
+    createdAt: minutesAgo(sentMinutesAgo),
+  });
+
+  const messages = [
+    message("msg-direct-1", ids.direct, admin, "Bom dia, Carlos! Tudo certo para amanhã?", 120),
+    message("msg-direct-2", ids.direct, CARLOS, "Bom dia! Tudo sim 😊", 110),
+    message("msg-direct-3", ids.direct, CARLOS, "Pode me mandar a escala de amanhã?", 40),
+    message(
+      "msg-joao-1",
+      ids.directInactive,
+      JOAO,
+      "Obrigado pela ajuda com o check-in!",
+      60 * 24 * 30,
+    ),
+    message(
+      "msg-group-1",
+      ids.group,
+      CARLOS,
+      "Pessoal, o hóspede do 304 pediu late checkout.",
+      100,
+    ),
+    message("msg-group-2", ids.group, admin, "Pode liberar até as 14h.", 95),
+    message("msg-group-3", ids.group, FERNANDA, "Anotado ✅", 90),
+    message(
+      "msg-manaus-1",
+      ids.otherOwnerGroup,
+      manager,
+      "Reunião da equipe amanhã às 9h.\nTragam a escala da semana.",
+      60 * 5,
+    ),
+    message("msg-channel-1", ids.manualChannel, admin, "Fechamento do mês na sexta.", 60 * 2),
+  ];
+
+  const readMarks = [
+    { conversationId: ids.direct, userId: admin, lastReadSeq: 2 },
+    { conversationId: ids.otherOwnerGroup, userId: admin, lastReadSeq: 0 },
+  ];
+
+  return { messages, readMarks };
 }
