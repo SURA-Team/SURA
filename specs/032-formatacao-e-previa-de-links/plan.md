@@ -144,6 +144,10 @@ Aplicadas neste plano pela recomendação; o Tech Lead pode vetar no relatório 
 Motivo: a DEC-101 q1 manda a mensagem sair na hora; o descarte já existe no gancho para o link antigo (T064), e o servidor já apaga a prévia não usada.
 Como desfazer: cancelar o pedido com `AbortController` no envio, só no aplicativo.
 
+**Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14): variáveis da prévia no `.env.example` do serviço.** A T007 citava o `.env.example` da raiz, mas ele mesmo diz que variáveis de serviço ficam no `.env.example` de cada serviço. As `CHAT_LINK_PREVIEW_*` ficaram em `services/chat-api/.env.example` e em `infra/compose/.env.example`; a raiz não mudou.
+- **Motivo:** segue a regra escrita no próprio arquivo da raiz e evita duplicar variáveis.
+- **Como desfazer:** copiar o bloco das `CHAT_LINK_PREVIEW_*` para o `.env.example` da raiz.
+
 ## Pendências de tela e escopo
 
 Nenhuma pendente. Os dois pontos sem frame foram decididos pela UX/UI na **DEC-101**, em 2026-12-11, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), com a resposta recomendada:
