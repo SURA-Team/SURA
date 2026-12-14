@@ -2,11 +2,11 @@
 
 **Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Pesquisa**: [research.md](research.md)
 
-O banco é o `sura_tarefas`, do `tasks-api`, com as tabelas do [modelo de dados da SPEC-035](../035-criar-e-atribuir-tarefa/data-model.md). Este documento traz só o que muda. As decisões citadas (D1 a D15) estão na [pesquisa](research.md).
+O banco é o `sura_tarefas`, do `tasks-api`, com as tabelas do [modelo de dados da SPEC-035](../035-criar-e-atribuir-tarefa/data-model.md). Este documento traz só o que muda. As decisões D1 a D15 estão na [pesquisa](research.md), e as D16 a D21, no [plano](plan.md).
 
 ## Migração nova
 
-Uma revisão do Alembic depois da `20261204_tar001a_create_tasks` da SPEC-035, como `20261208_tar002a_my_tasks`. As tabelas ainda não existem em nenhum ambiente, por isso a migração não copia dados: só altera colunas e restrições.
+Arquivo `20261208_tar002a_my_tasks.py`, com `revision = "20261208_tar002a"` e `down_revision = "20261204_tar001a"`, a única revisão da SPEC-035. As tabelas já existem onde a SPEC-035 foi aplicada: as tarefas gravadas recebem `version` 1 pelo `server_default` e já cumprem as restrições novas. A migração não copia dados; o `downgrade` devolve a tarefa sem responsável a quem criou antes de voltar o `not null`. Como a fazer passar também no SQLite do teste de migrações está na D20.
 
 ## Tabela `tasks`: o que muda
 
@@ -21,15 +21,15 @@ Uma revisão do Alembic depois da `20261204_tar001a_create_tasks` da SPEC-035, c
 
 Restrições novas:
 
-- `check ((returned_by is null) = (returned_at is null) and (returned_at is null) = (return_reason is null))`: os três dados da devolução andam juntos;
-- `check ((assignee_id is null) = (returned_at is not null))`: só a tarefa devolvida fica sem responsável;
-- `check (deletion_reason in ('assignee_inactivated', 'deleted_by_creator'))`, substituindo o da SPEC-035, se houver;
-- `check (version >= 1)`.
+- `ck_tasks_return_complete`: `check ((returned_by is null) = (returned_at is null) and (returned_at is null) = (return_reason is null))`: os três dados da devolução andam juntos;
+- `ck_tasks_assignee_or_returned`: `check ((assignee_id is null) = (returned_at is not null))`: só a tarefa devolvida fica sem responsável;
+- `ck_tasks_deletion_reason`: `check (deletion_reason in ('assignee_inactivated', 'deleted_by_creator'))`; a SPEC-035 não criou nenhum para esta coluna;
+- `ck_tasks_version`: `check (version >= 1)`.
 
 Índices novos, para `listMyTasks` (D3):
 
-- parcial em `(assignee_id, completed_at desc)` com `status = 'done' and deleted_at is null`, para as concluídas de Recebidas e Lembretes;
-- parcial em `(created_by, completed_at desc)` com `status = 'done' and deleted_at is null`, para as concluídas de Enviadas e Lembretes.
+- `ix_tasks_done_assignee`: parcial em `(assignee_id, completed_at desc)` com `status = 'done' and deleted_at is null`, para as concluídas de Recebidas e Lembretes;
+- `ix_tasks_done_created_by`: parcial em `(created_by, completed_at desc)` com `status = 'done' and deleted_at is null`, para as concluídas de Enviadas e Lembretes.
 
 As abertas usam o índice parcial em `assignee_id` (`status <> 'done' and deleted_at is null`) e o índice em `created_by`, ambos da SPEC-035. Com até 200 itens abertos por pessoa (SC-001), a ordenação pelo grupo é feita sobre o resultado filtrado, sem índice próprio.
 
@@ -56,7 +56,7 @@ Nenhuma permissão de banco muda: o serviço continua só incluindo e lendo o hi
 
 ## Transições
 
-As da SPEC-035 continuam valendo, agora com `version + 1` em cada troca automática.
+As da SPEC-035 continuam valendo, agora com `version + 1` em cada troca automática e na exclusão do lembrete pelo sistema. A atualização só da propriedade e do setor guardados não muda a `version` (D19).
 
 | Evento | Quem | O que muda em `tasks` | Histórico | Auditoria |
 | --- | --- | --- | --- | --- |
@@ -69,9 +69,10 @@ As da SPEC-035 continuam valendo, agora com `version + 1` em cada troca automát
 | Devolver | Responsável, tarefa de outra pessoa, não concluída | `assignee_id`, propriedade e setor do responsável nulos; dados da devolução; `status = todo` | `returned`, com `assigneeId`, `status`, `returnedById` e `returnReason` | `TaskReturned` |
 | Excluir o lembrete | Quem criou | `deleted_at`, `deletion_reason = deleted_by_creator` | `deleted`, com `deletedAt` | `ReminderDeleted` |
 | Quem criou inativado, tarefa devolvida aberta | Sistema | `assignee_id` = gestor ativo de quem criou; dados da devolução limpos. Sem gestor, nada muda, e o caso vai para o log | `assignee_changed_by_system`, motivo `creator_inactivated` | `TaskAssigneeChangedBySystem` |
+| Quem criou transferido, tarefa devolvida aberta | Sistema | Só `created_by_property_id` e `created_by_sector_id`, sem somar `version` (D19) | Nada | Nada |
 | Pedido sem mudança, ou mesmo status | Qualquer um que possa | Nada, nem `version` | Nada | Nada |
 
-Toda transição da tabela, exceto a última, soma 1 a `version` e é gravada com `where version = :esperada` (D4).
+Toda transição da tabela, exceto as duas últimas, soma 1 a `version`. As da pessoa são gravadas com `where version = :esperada` (D4); as do sistema, com a linha travada e conferida (`get_for_update`), como na SPEC-035.
 
 ## Dados de outros serviços usados
 
@@ -79,4 +80,5 @@ Além dos da SPEC-035:
 
 | Dado | Onde fica | Uso | Guardado aqui? |
 | --- | --- | --- | --- |
-| Nome e foto de quem criou, do responsável e de quem devolveu | Usuários: `lookupUserDirectory`; Arquivos: `issueFileReadUrl` | Lista e detalhe (D10) | Não |
+| Nome de quem criou, do responsável e de quem devolveu | Usuários: `lookupUserDirectory` | Lista e detalhe (D10) | Não |
+| Foto das mesmas pessoas | Arquivos: `issueFileReadUrl` | Só o detalhe (D10 e D17) | Não |

@@ -51,27 +51,27 @@ Um toque por engano no círculo se desfaz pelo "Desfazer" do aviso flutuante de 
 
 ### História de usuário 1 - Ver o que é meu numa tela só (Prioridade: P1)
 
-O colaborador abre Minhas tarefas e encontra três blocos:
+O colaborador abre Minhas tarefas e encontra três abas (DEC-052 q1):
 
 - **Lembretes**: o que ele anotou para si.
 - **Recebidas**: o que outras pessoas lhe atribuíram.
 - **Enviadas**: o que ele atribuiu a outras pessoas.
 
-Em cada bloco, os itens ficam agrupados em Atrasadas, Hoje, Próximas e Sem prazo. Cada item mostra o título, o prazo e o sinal de atrasada. As concluídas dos últimos 30 dias ficam num grupo recolhido.
+Em cada aba, os itens ficam agrupados em Atrasadas, Hoje, Próximas e Sem prazo. Cada item mostra o título, o prazo e o sinal de atrasada. As concluídas dos últimos 30 dias ficam num grupo recolhido.
 
 **Por que esta prioridade**: é o lugar onde a pessoa sabe o que tem para fazer e o que está esperando dos outros. Responde à dor de não saber quem conduz a demanda.
 
-**Teste independente**: com lembretes, tarefas recebidas e enviadas, com e sem prazo, conferir que cada item aparece no bloco e no grupo certos.
+**Teste independente**: com lembretes, tarefas recebidas e enviadas, com e sem prazo, conferir que cada item aparece na aba e no grupo certos.
 
 **Cenários de aceite**:
 
-1. **Dado** um colaborador com lembretes, tarefas recebidas e tarefas enviadas, **quando** abre Minhas tarefas, **então** vê os três blocos, e cada item aparece só no bloco que lhe cabe (TAR 36.01 a 36.03).
-2. **Dado** os itens de um bloco, **quando** a tela abre, **então** eles aparecem agrupados em Atrasadas, Hoje, Próximas e Sem prazo, nessa ordem. Dentro de cada grupo, vêm do prazo mais próximo ao mais distante (TAR 36.01).
+1. **Dado** um colaborador com lembretes, tarefas recebidas e tarefas enviadas, **quando** abre Minhas tarefas, **então** vê as três abas, e cada item aparece só na aba que lhe cabe (TAR 36.01 a 36.03).
+2. **Dado** os itens de uma aba, **quando** a tela abre, **então** eles aparecem agrupados em Atrasadas, Hoje, Próximas e Sem prazo, nessa ordem. Dentro de cada grupo, vêm do prazo mais próximo ao mais distante (TAR 36.01).
 3. **Dado** um item com prazo vencido e não concluído, **quando** aparece na lista, **então** está no grupo Atrasadas, com o sinal de atrasada (TAR 36.01).
-4. **Dado** um item no bloco Recebidas, **quando** aparece na lista, **então** mostra quem criou (TAR 36.01). No bloco Enviadas, mostra o responsável (TAR 36.03).
-5. **Dado** tarefas concluídas nos últimos 30 dias, **quando** a tela abre, **então** elas ficam num grupo "Concluídas" recolhido no fim de cada bloco, que o colaborador pode abrir (TAR 36.04).
+4. **Dado** um item na aba Recebidas, **quando** aparece na lista, **então** mostra quem criou (TAR 36.01). Na aba Enviadas, mostra o responsável (TAR 36.03).
+5. **Dado** tarefas concluídas nos últimos 30 dias, **quando** a tela abre, **então** elas ficam num grupo "Concluídas" recolhido no fim de cada aba, que o colaborador pode abrir (TAR 36.04).
 6. **Dado** uma tarefa concluída há mais de 30 dias, **quando** a tela abre, **então** ela não aparece em Minhas tarefas. Ela continua existindo e é encontrada pela busca de tarefas, em spec própria.
-7. **Dado** um bloco sem itens, **quando** a tela abre, **então** o bloco mostra o estado vazio, com a opção de criar um lembrete ou uma tarefa (TAR 36.06 e 36.07; SPEC-035).
+7. **Dado** uma aba sem itens, **quando** a tela abre, **então** ela mostra o estado vazio, com a opção de criar um lembrete ou uma tarefa (TAR 36.06 e 36.07; SPEC-035).
 8. **Dado** uma tarefa atribuída a outra pessoa, **quando** um terceiro abre Minhas tarefas, **então** ela não aparece para ele, conforme a regra de quem vê da SPEC-035.
 
 ---
@@ -169,7 +169,7 @@ Quem criou exclui um lembrete que não serve mais, depois de confirmar. A tarefa
   - os itens já carregados continuam visíveis;
   - concluir, mudar o status, editar, devolver e excluir ficam indisponíveis, com aviso;
   - o formulário de edição mantém o que foi digitado (TAR 36.09 e 36.16).
-- **Muitos itens**: a lista carrega aos poucos ao rolar, dentro de cada bloco.
+- **Muitos itens**: a lista carrega aos poucos ao rolar, dentro de cada aba.
 - **Tarefa que passou ao gestor pela inativação do responsável** (SPEC-035, DEC-024): aparece em Recebidas para o gestor e continua em Enviadas para quem criou.
 - **Tarefa devolvida cujo criador é inativado**: passa ao gestor organizacional de quem criou e deixa de estar devolvida. Sem gestor ativo, fica como está (revisão de 2026-12-08 do ADR-046, decisão do Tech Lead).
 - **Fora desta spec, por ser de outras specs do módulo**: os avisos de conclusão, devolução, atribuição e prazo; o Painel da equipe; a busca e os filtros, inclusive das concluídas antigas.
@@ -179,15 +179,15 @@ Quem criou exclui um lembrete que não serve mais, depois de confirmar. A tarefa
 
 ### Requisitos funcionais
 
-- **FR-001**: O sistema DEVE mostrar em Minhas tarefas os blocos Lembretes, Recebidas e Enviadas (DEC-022 q2 e q3), cada um só com os itens que o colaborador pode ver (SPEC-035).
-- **FR-002**: Cada bloco DEVE agrupar os itens não concluídos em Atrasadas, Hoje, Próximas e Sem prazo, nessa ordem, e dentro de cada grupo do prazo mais próximo ao mais distante.
+- **FR-001**: O sistema DEVE mostrar em Minhas tarefas as abas Lembretes, Recebidas e Enviadas (DEC-022 q2 e q3, DEC-052 q1), cada uma só com os itens que o colaborador pode ver (SPEC-035).
+- **FR-002**: Cada aba DEVE agrupar os itens não concluídos em Atrasadas, Hoje, Próximas e Sem prazo, nessa ordem, e dentro de cada grupo do prazo mais próximo ao mais distante. Em Atrasadas, a que venceu há mais tempo vem primeiro, em ordem cronológica (DEC-051 q2).
 - **FR-003**: Uma tarefa DEVE ser considerada atrasada quando o prazo passou e ela não está concluída. O prazo só com data vence no fim do dia.
-- **FR-004**: As concluídas nos últimos 30 dias DEVEM aparecer num grupo recolhido no fim de cada bloco. As mais antigas NÃO DEVEM aparecer em Minhas tarefas (decisão da PO de 2026-12-02).
+- **FR-004**: As concluídas nos últimos 30 dias DEVEM aparecer num grupo recolhido no fim de cada aba. As mais antigas NÃO DEVEM aparecer em Minhas tarefas (decisão da PO de 2026-12-02).
 - **FR-005**: O responsável e quem criou DEVEM poder concluir a tarefa e reabri-la. A reabertura volta a tarefa para A fazer e limpa a data de conclusão (decisão da PO de 2026-12-02).
 - **FR-006**: Só o responsável DEVE poder mudar o status entre A fazer e Em andamento.
 - **FR-007**: Só quem criou DEVE poder editar o título, a descrição, o prazo e o responsável. O servidor DEVE recusar a tentativa de outra pessoa (decisão da PO de 2026-12-02).
 - **FR-008**: A troca de responsável DEVE seguir a regra de colegas da SPEC-035. Escolher a si mesmo DEVE transformar a tarefa em lembrete, e escolher um colega DEVE transformar o lembrete em tarefa (decisão da PO de 2026-12-02).
-- **FR-009**: O responsável DEVE poder devolver a tarefa não concluída a quem criou, com motivo obrigatório. A tarefa devolvida fica sem responsável, marcada "Devolvida", com o motivo, até quem criou atribuí-la ou concluí-la (decisão da PO de 2026-12-02). Na devolução, o status volta para A fazer (decisão do Tech Lead de 2026-12-08, no planejamento).
+- **FR-009**: O responsável DEVE poder devolver a tarefa não concluída a quem criou, com motivo obrigatório. A tarefa devolvida fica sem responsável, marcada "Devolvida", com o motivo, até quem criou atribuí-la a alguém (decisão da PO de 2026-12-02). Se quem criou a concluir sem atribuir, ela continua com a marca (DEC-051 q1). Na devolução, o status volta para A fazer (decisão do Tech Lead de 2026-12-08, no planejamento).
 - **FR-010**: Quem criou DEVE poder excluir um lembrete, com confirmação. A tarefa atribuída NÃO DEVE poder ser excluída. A exclusão NÃO DEVE apagar o histórico (decisão da PO de 2026-12-02).
 - **FR-011**: Toda alteração desta spec DEVE entrar no histórico da tarefa e na trilha de auditoria, como manda a SPEC-035. Isso vale para status, conclusão, reabertura, edição, troca de responsável, devolução e exclusão.
 - **FR-012**: O servidor DEVE recusar a alteração feita sobre uma versão da tarefa que já mudou, e o cliente DEVE mostrar a tarefa atualizada.
@@ -217,4 +217,4 @@ Esta spec usa a **Tarefa**, o **Lembrete** e o **Registro do histórico** da SPE
 - A exclusão do lembrete pela pessoa é diferente da exclusão automática na inativação (DEC-024 q2) e no fim do prazo de guarda (DEC-024 q1). Nos três casos, o histórico continua guardado até o fim do prazo de guarda.
 - Os avisos de conclusão e de devolução para quem criou, e o de atribuição para o novo responsável, ficam para a spec Prazos e avisos.
 - A tarefa devolvida, sem responsável, não aparece no Painel da equipe. A spec do painel confirma isso.
-- O link para a SPEC-035 só resolve depois do merge dela.
+- A SPEC-035 já tem merge na `dev`.

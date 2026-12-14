@@ -4,7 +4,7 @@
 
 ## Pré-requisitos
 
-- O [guia de validação da SPEC-035](../035-criar-e-atribuir-tarefa/quickstart.md) passando nesta branch: o `tasks-api`, os papéis de banco, o catálogo e a carga local com as permissões (D15).
+- O [guia de validação da SPEC-035](../035-criar-e-atribuir-tarefa/quickstart.md) passando nesta branch: o `tasks-api`, os papéis de banco, o catálogo e a carga local com as permissões.
 - A carga local do `users-api` concedendo `tasks.tasks.create`, `tasks.tasks.read` e `tasks.tasks.update` aos perfis locais (D2). Se o banco local já tinha a carga da SPEC-035, rode o comando de concessão uma vez: `python -m users_api.grant_permissions_to_all_roles`.
 - A migração desta spec aplicada pelo `tasks-api-init` (`alembic upgrade head`).
 
@@ -53,7 +53,7 @@ Suba o ambiente com `docker compose up`. Use três colaboradores da mesma propri
 10. **Devolvida com quem criou inativado:** C devolve outra tarefa de A; inative A e rode a reconciliação uma vez:
 
     ```bash
-    docker compose run --rm tasks-assignee-reconciliation python -m tasks_api.jobs.reconcile_assignees --once
+    docker compose run --rm tasks-assignee-reconciliation python -m tasks_api.jobs.reconcile_assignees
     ```
 
     - Esperado: a tarefa passa ao gestor organizacional de A, sem a marca de devolvida, com `assignee_changed_by_system` e o motivo `creator_inactivated`. Sem gestor, nada muda, e o log mostra `task_without_active_owner`.
@@ -62,12 +62,12 @@ Suba o ambiente com `docker compose up`. Use três colaboradores da mesma propri
 
 Com o aplicativo apontando para o ambiente local, ou com o mock de Tarefas (`apps/mobile/docs/mocks.md`):
 
-1. Abra `/tasks`: os três blocos, os grupos na ordem, o grupo Concluídas recolhido e o estado vazio no bloco sem itens (frames 36.01 a 36.07).
-2. Conclua pelo círculo: o aviso flutuante (frame 36.10) e o item em Concluídas.
+1. Abra `/tasks`: as três abas, os grupos na ordem, o grupo Concluídas recolhido e o estado vazio na aba sem itens (frames 36.01 a 36.07). Toque em "Nova tarefa", crie um lembrete e confira a volta para Minhas tarefas com o item novo (DEC-034 q2).
+2. Conclua pelo círculo: o aviso flutuante (frame 36.10) e o item em Concluídas. Conclua outro e toque em "Desfazer": ele volta para A fazer.
 3. Abra o detalhe de uma recebida: sem Editar (frame 36.11). Abra uma enviada: edite o prazo e salve (frames 36.17 a 36.19).
-4. Devolva uma recebida com motivo (frames 36.21 a 36.23) e confira a enviada devolvida na conta de quem criou (frame 36.24).
+4. Devolva uma recebida com motivo (frames 36.21 a 36.23) e confira a enviada devolvida na conta de quem criou (frame 36.24). Conclua a devolvida: ela fica em Concluídas, ainda marcada, e o detalhe só mostra Reabrir (DEC-052 q3).
 5. Exclua um lembrete (frames 36.25 e 36.26).
 6. Desligue a rede: itens visíveis e ações indisponíveis com aviso (frames 36.09 e 36.16).
-7. Provoque o 412 alterando a tarefa em outro aparelho: o aviso e a tarefa atualizada (frame 36.15).
+7. Provoque o 412 alterando a tarefa em outro aparelho durante a edição: o detalhe atualizado, com o aviso (frame 36.15).
 
 Registre na descrição do PR o resultado de cada tela contra o frame (AGENTS.md, regra 8 de Spec-Driven Development).
