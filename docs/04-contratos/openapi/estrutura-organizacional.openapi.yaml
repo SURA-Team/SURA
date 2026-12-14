@@ -107,6 +107,7 @@ x-sura-adrs:
   - ADR-033 — Consulta de empresa por CNPJ com a BrasilAPI
   - ADR-035 — Histórico da estrutura no detalhe e permissão própria de consulta
   - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Aceito)
+  - ADR-058 — Histórico da Estrutura Organizacional só de inserção, com os nomes gravados no item
 
 x-sura-pendencias:
   - >-
@@ -775,7 +776,7 @@ paths:
       tags: [Propriedades]
       summary: Consultar propriedade
       operationId: getProperty
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.properties.read
       description: |
         **Escopo.** Com `structures.properties.read` só com o escopo `property`, só a
@@ -1619,7 +1620,7 @@ paths:
       tags: [Propriedades]
       summary: Listar o histórico do setor na propriedade
       operationId: listPropertySectorHistory
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.history.read
       x-sura-regras: [RN-ORG-54, RN-ORG-147, RN-ORG-148, RN-ORG-149, RN-ORG-150, RN-ORG-153, RN-ORG-155]
       description: |
@@ -1672,7 +1673,7 @@ paths:
       tags: [Propriedades]
       summary: Exportar o histórico do setor na propriedade em CSV
       operationId: exportPropertySectorHistory
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.history.read
       x-sura-regras: [RN-ORG-147, RN-ORG-148, RN-ORG-149, RN-ORG-153]
       description: |
@@ -1740,7 +1741,7 @@ paths:
       tags: [Propriedades]
       summary: Listar o histórico da propriedade
       operationId: listPropertyHistory
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.history.read
       x-sura-regras: [RN-ORG-147, RN-ORG-148, RN-ORG-149, RN-ORG-150, RN-ORG-153, RN-ORG-155]
       description: |
@@ -3015,7 +3016,7 @@ paths:
       tags: [Setores]
       summary: Listar o histórico do setor
       operationId: listSectorHistory
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.history.read
       x-sura-regras: [RN-ORG-147, RN-ORG-148, RN-ORG-149, RN-ORG-150, RN-ORG-153, RN-ORG-155]
       description: |
@@ -3677,7 +3678,7 @@ paths:
       tags: [Cargos]
       summary: Listar o histórico do cargo
       operationId: listJobTitleHistory
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.history.read
       x-sura-regras: [RN-ORG-147, RN-ORG-148, RN-ORG-149, RN-ORG-150, RN-ORG-153, RN-ORG-155]
       description: |
