@@ -3785,7 +3785,7 @@ paths:
       operationId: getActiveStructureTree
       security:
         - serviceToken: []
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [usuarios]
       x-sura-permissao: >-
         Não exige permissão nem credencial de usuário: o chamador é o Serviço de Usuários,

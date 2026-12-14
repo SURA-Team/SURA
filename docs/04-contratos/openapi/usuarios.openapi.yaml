@@ -401,9 +401,8 @@ paths:
 
         Propriedade ou setor fora do escopo, cargo que não é inferior ao do solicitante, ou
         solicitante com permissão de escopo e sem vínculo oficial retornam `FORBIDDEN`. O
-        cliente usa o escopo para travar os campos do vínculo e obtém os cargos
-        convidáveis em `listJobTitles` com `descendantOf` (contrato de Estrutura
-        Organizacional).
+        cliente obtém os campos travados e as opções convidáveis em
+        `getInvitationOptions` (SPEC-019).
 
         **Vínculo oficial.** Propriedade, setor e cargo são obrigatórios e validados em
         Estrutura Organizacional, como no vínculo já existente: setor ativo na propriedade
@@ -884,7 +883,7 @@ paths:
       tags: [Usuários]
       summary: Consultar as opções do filtro da lista de usuários
       operationId: getUserFilterOptions
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.users.read
       x-sura-regras: [RN-ORG-167]
       description: |
@@ -959,7 +958,7 @@ paths:
       tags: [Convites]
       summary: Consultar as opções do vínculo no convite
       operationId: getInvitationOptions
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.invitations.create
       x-sura-regras: [RN-ORG-167]
       description: |
@@ -1034,7 +1033,7 @@ paths:
       tags: [Usuários]
       summary: Consultar a origem e os destinos da transferência de um usuário
       operationId: getUserTransferOptions
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.users.transfer
       x-sura-regras: [RN-ORG-167]
       description: |
