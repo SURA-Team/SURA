@@ -57,6 +57,11 @@ export const PERMISSIONS = Object.freeze({
   JOB_TITLES_CREATE: "structures.jobTitles.create",
   // Edição, ativação e inativação de cargo. Desenho provisório do contrato.
   JOB_TITLES_UPDATE: "structures.jobTitles.update",
+  // Histórico da estrutura (ADR-029 e ADR-035); aceita o escopo `property`. Na
+  // propriedade e no setor dela, confira com `can(HISTORY_READ, { propertyId })`;
+  // no setor e no cargo, com o alvo vazio, `can(HISTORY_READ, {})`, que só a
+  // concessão sem escopo atende (SPEC-012, pesquisa D12).
+  HISTORY_READ: "structures.history.read",
   // Perfis e perfis do cargo, do contrato de Usuarios (ADR-030). O cadastro de
   // cargo usa as duas para oferecer e gravar os perfis.
   ROLES_READ: "users.roles.read",

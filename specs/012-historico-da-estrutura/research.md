@@ -150,7 +150,7 @@ Formato: o do ADR-018 e do contrato, com a proteção contra fórmula que já ex
 - `services/history/` com `.api.js`, `.mock.js` e a fachada com `selectServiceImplementation`, para as quatro consultas e a exportação. Os mocks passam ao formato `HistoryEntry`; o formato antigo `{ occurredAt, description }` e `isPropertySectorHistoryAvailable()` saem.
 - `features/history/` com o item da linha do tempo, o ícone do evento, os filtros, o bloco "Histórico recente" e uma tela comum às quatro rotas. Só o título, a consulta, as opções do filtro e a exportação mudam entre elas.
 - "Mostrar mais" reaproveita a soma de páginas de `property-list-pages.js`.
-- O período é digitado com máscara de data, no `TextField` existente, sem dependência nova. O dia final vai até o último instante. Se o frame pedir calendário, é ajuste deste plano, por causa da dependência.
+- O período é digitado com máscara de data, num campo próprio, `components/ui/DateField`, sem dependência nova. O dia final vai até o último instante. O HIST 12.17 mostra um ícone de calendário dentro do campo, que é só visual, e um erro só para o par "De" e "Até", o que o `TextField` não comporta. **Ajuste (Tech Lead, aceito de antemão no modo direto, 2026-12-14).** Como desfazer: voltar ao `TextField`, sem o ícone.
 - Período inválido é tratado na tela e não faz a consulta (cenário 2.3).
 - O filtro tem só período e tipo de ação (DOC-064, q1). A tela de mock atual filtra também por usuário: a opção sai. Se o PROP 09.31 a mostrar, vai no PR como divergência à UX/UI, porque o contrato não tem o parâmetro.
 - A foto alterada traz identificadores de arquivo, que não dizem nada à pessoa: a tela mostra só o rótulo do campo, sem os valores.
@@ -159,7 +159,9 @@ Formato: o do ADR-018 e do contrato, com a proteção contra fórmula que já ex
 
 ## D12. Permissão no aplicativo
 
-**Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-13):** `PERMISSIONS.HISTORY_READ` entra no catálogo do aplicativo. Na propriedade e no setor na propriedade, a conferência é `can(HISTORY_READ, { propertyId })`. No setor e no cargo, só vale a concessão sem escopo. `can(HISTORY_READ)` sem alvo não serve, porque aceita a concessão com escopo e mostraria um bloco que o servidor recusa; a conferência usa `permissions`, do `useUserPermissions`, que já traz só os códigos que valem sem escopo. O hook não muda.
+**Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-13):** `PERMISSIONS.HISTORY_READ` entra no catálogo do aplicativo. Na propriedade e no setor na propriedade, a conferência é `can(HISTORY_READ, { propertyId })`. No setor e no cargo, só vale a concessão sem escopo. `can(HISTORY_READ)` sem alvo não serve, porque aceita a concessão com escopo e mostraria um bloco que o servidor recusa; a conferência passa o alvo vazio, `can(HISTORY_READ, {})`, que só a concessão sem escopo atende. O hook não muda.
+
+**Correção (Tech Lead, aceita de antemão no modo direto, 2026-12-14):** esta decisão dizia que `permissions` traz só os códigos sem escopo. Traz também os que têm escopo, e por isso não serve para setor e cargo.
 
 - **Motivo:** o FR-008 e o cenário 2.7.
 - **Como desfazer:** mão dupla.
@@ -203,3 +205,16 @@ O Figma estava desconectado em 2026-12-13 (três tentativas). Nenhum frame foi a
 | `sequence` é gerado sempre pelo banco (`GENERATED ALWAYS`) | A aplicação não escolhe a ordem dos itens | Uma migração |
 | Definir o principal de uma lista do setor que estava sem principal (`RN-ORG-47`) gera `managersChanged`, mesmo quando `previousValue` e `newValue` ficam iguais | O FR-016 pede um item em cada troca, e o contrato não tem como dizer "sem principal" | Comparar só os identificadores em `_manager_changes` |
 | O limite de 1 segundo dos nomes vale para cada fase da chamada (conexão e leitura), e não para o total | É como o `httpx` conta; o pior caso se aproxima dos 2 segundos que o `users-api` espera | Um prazo total em volta da chamada |
+
+## D16. Travas e conflitos na gravação do histórico
+
+**Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14):**
+
+- A troca dos setores do tipo e a dos cargos do setor travam as linhas com `FOR NO KEY UPDATE`, na ordem do identificador e com os retirados, no lugar de `FOR SHARE`. **Motivo:** duas trocas simultâneas com o mesmo setor ou cargo gravariam a lista anterior errada num item que não pode ser corrigido. **Como desfazer:** voltar a `with_for_update(read=True)`.
+- Cada repositório só traduz em 409 ou 412 a violação da restrição que aquela recusa descreve (`integrity_errors.py`). Código repetido de setor ou cargo, que sai de uma sequência, segue como erro, e não como "nome já existe". **Motivo:** uma falha ao gravar o item do histórico não pode virar recusa falsa. **Como desfazer:** retirar a conferência da restrição.
+- Os nomes dos responsáveis que saem são lidos antes da transação, por `managers_of_sectors` e `lists_of_property`. Quem só aparece dentro da transação fica sem nome. **Motivo:** nenhuma chamada a outro serviço com a linha travada (D3). **Como desfazer:** retirar a leitura, e esses nomes ficam nulos.
+
+**Limites conhecidos:**
+
+- Ativar e inativar cargo ainda gravam o objeto lido antes da trava: uma edição no meio pode ser desfeita, sem item no histórico. O caso já existia, e a SPEC-010 o resolve com as operações próprias dela; confira na junção das duas.
+- O contrato não diz quando a lista de responsáveis do setor está sem principal. Depois de um efeito automático que o retira, o valor anterior do item seguinte pode aparecer como "(principal)" para quem é só o primeiro da lista. Se incomodar, a correção é um campo opcional no contrato.

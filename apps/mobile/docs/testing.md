@@ -68,6 +68,10 @@ Cobertos hoje em `src/services/__tests__`:
   modo API: o detalhe (`property-sector-screen.test.js`), "Ver todos" e os
   setores do detalhe da propriedade (`property-sector-collaborators.test.js`) e
   a troca dos responsáveis (`property-sector-managers-screen.test.js`);
+- histórico da estrutura (SPEC-012): a API real
+  (`history-service.api.test.js`), o mock no formato do contrato
+  (`history-service.test.js`) e os textos, o principal dos responsáveis, os
+  filtros e o período (`history-models.test.js`);
 - mock de setores conforme o contrato (TASK-ORG-006, `sectors-service.test.js`):
   presença em lista, com setor nos dois tipos e setor sem vínculo com lista
   vazia; inativos só com `status`; relatório como bytes em UTF-8 com BOM, `;`,
@@ -191,6 +195,14 @@ inativo e o ciclo são recusados.
 `src/features/properties/__tests__/property-type-sectors-model.test.js` cobre os
 textos dos setores do tipo: o bloqueio com até 3 propriedades, as mensagens de
 400 e 403 e os pop-ups de alcance e de bloqueio.
+
+`src/features/history/__tests__/history-screens.test.js` (SPEC-012, T037) abre o
+histórico da propriedade, do setor e do cargo: itens, filtros, período inválido
+sem consulta, "Mostrar mais" sem repetir item, descarte da resposta antiga, sem
+permissão sem consulta e os demais estados.
+`property-sector-history-screen.test.js` (T038) cobre o setor na propriedade: os
+30 dias iniciais, a exportação (toque duplo, falha, limite e sem conexão) e o
+acesso no detalhe só com a permissão naquela propriedade.
 
 `src/features/chat/__tests__/conversation-list.test.js` (SPEC-022, T046) abre a
 lista de conversas sobre o mock: o canal geral e o canal da propriedade

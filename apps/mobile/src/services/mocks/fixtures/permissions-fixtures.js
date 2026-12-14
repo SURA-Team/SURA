@@ -19,6 +19,9 @@ import { ROLES } from "../../permissions/roles";
 // Os responsáveis do setor na propriedade (`structures.propertySectorManagers.update`,
 // ADR-036) ficam com quem altera os setores do tipo.
 //
+// O histórico da estrutura (`structures.history.read`) é só do administrador
+// (ADR-035; SPEC-012).
+//
 // Em Vínculos (TASK-ORG-018), só o administrador altera as permissões dos
 // perfis; o RH as consulta. O gerente e o colaborador veem Propriedades e
 // Setores só para consulta, porque têm `structures.sectors.read`.
@@ -54,6 +57,7 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.jobTitles.read",
     "structures.jobTitles.create",
     "structures.jobTitles.update",
+    "structures.history.read",
     "users.roles.read",
     "users.roles.update",
     "users.jobTitleRoles.update",

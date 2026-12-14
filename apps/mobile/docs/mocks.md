@@ -229,7 +229,7 @@ foto é removida.
 ### Setor na propriedade (PROP 05, 05.1 e 05.2)
 
 `property-sectors-service.mock.js` responde no formato do contrato de
-Estrutura Organizacional (SPEC-009). A equipe e o histórico são gerados em
+Estrutura Organizacional (SPEC-009). A equipe é gerada em
 `fixtures/property-sector-fixtures.js` a partir do setor e da propriedade, e o
 estado vale para a execução, por propriedade e setor.
 
@@ -248,12 +248,26 @@ estado vale para a execução, por propriedade e setor.
   troca que não muda nada não gera nova versão.
 - `listPropertySectorCollaborators(propertyId, sectorId, { page, pageSize, search })`:
   a equipe paginada, com busca no nome sem diferenciar maiúsculas e acentos.
-- `listPropertySectorHistory` e `exportPropertySectorHistory`: histórico com os
-  filtros de período, tipo de alteração e responsável, e o CSV (`;` e BOM) que
-  a tela só confirma. Só no mock, até a SPEC-012 (DEC-020).
 
 Não há "Inativar" nem "Exportar dados" do setor na propriedade (DOC-068, q11 e
 q15).
+
+### Histórico da estrutura (SPEC-012)
+
+`src/services/history/history-service.mock.js` responde no formato
+`HistoryEntry` do contrato. Os itens são gerados por
+`fixtures/history-fixtures.js` na primeira leitura de cada registro e ficam em
+`src/services/mocks/history-store.js` enquanto o aplicativo estiver aberto.
+
+- `listPropertyHistory`, `listSectorHistory`, `listJobTitleHistory` e
+  `listPropertySectorHistory`: página do item mais recente para o mais antigo,
+  com `occurredFrom`, `occurredTo` (inclusivos) e `actions`. Sem
+  `structures.history.read`, que só o papel `admin` tem no mock: 403. Registro
+  inexistente: 404. Período invertido ou tipo de evento desconhecido: 400.
+- `exportPropertySectorHistory`: o CSV (`;` e BOM) com os mesmos filtros.
+
+Registro cadastrado na execução tem só o item de cadastro. Das operações do
+mock, só a troca de responsáveis do setor na propriedade acrescenta item.
 
 ### `getUserPermissions({ roles })`
 
@@ -731,7 +745,8 @@ src/services/mocks/
   fixtures/properties-fixtures.js     dataset de propriedades
   fixtures/property-form-fixtures.js  opções do cadastro (tipos, status, estados, responsáveis)
   fixtures/permissions-fixtures.js    permissões por papel
-  fixtures/property-sector-fixtures.js equipe e histórico do setor na propriedade
+  fixtures/property-sector-fixtures.js equipe do setor na propriedade
+  fixtures/history-fixtures.js        itens do histórico da estrutura
   fixtures/sectors-fixtures.js        dataset de setores e vocabulário (tipo, presença, status)
   fixtures/job-titles-fixtures.js     catálogo de cargos
   fixtures/users-fixtures.js          usuários, convites, cargos e escopo do convite
@@ -852,12 +867,10 @@ armazenamento local do dispositivo e não dependem de rede.
 ## Limitações conhecidas
 
 - No mock, a foto "enviada" é só a URI local, guardada na memória da execução.
-- O histórico do setor na propriedade ainda usa a implementação local nos dois
-  modos, até a SPEC-012 (DEC-020); no modo API, a tela não o oferece. O perfil
-  próprio e o autocadastro passaram à API real com os mocks desligados
-  (TASK-USER-022). Quando os endpoints
-  existirem, basta criar `*-service.api.js` e trocar o re-export por
-  `selectServiceImplementation`, como em `properties-service.js`.
+- Editar, inativar, reativar ou mudar vínculos no mock não acrescenta item ao
+  histórico; só a troca de responsáveis do setor na propriedade acrescenta.
+- O perfil próprio e o autocadastro passaram à API real com os mocks desligados
+  (TASK-USER-022).
 - O mock não persiste alterações entre execuções: cada início do aplicativo volta
   ao estado inicial das fixtures. Uma propriedade, um setor ou um cargo criado
   vive só na memória da execução atual.

@@ -17,6 +17,7 @@ module.exports = defineConfig([
       "src/components/ui/TextField/index.jsx",
       "src/components/ui/SearchField/index.jsx",
       "src/components/ui/AutocompleteField/index.jsx",
+      "src/components/ui/DateField/index.jsx",
       "src/features/auth/components/FormField/index.jsx",
       "src/features/auth/components/ResetCodeInput/index.jsx",
     ],

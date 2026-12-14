@@ -442,6 +442,32 @@ const icons = {
       <Path d="M4.5 10.5L12 4.5L19.5 10.5V19H14.5V14H9.5V19H4.5V10.5Z" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
     ),
   },
+  // Ícones do histórico (SPEC-012): período do filtro (HIST 12.08), responsáveis
+  // (HIST 12.08) e cargos do setor (HIST 12.09).
+  calendar: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Rect x={4} y={5} width={16} height={15} rx={1.5} stroke={color} strokeWidth={1.6} />
+        <Path d="M8 3V7M16 3V7M4 10H20" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+      </>
+    ),
+  },
+  user: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={9.5} r={5} stroke={color} strokeWidth={1.8} />
+        <Path d="M4 19.5C5.6 16.7 8.6 14.5 12 14.5C15.4 14.5 18.4 16.7 20 19.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+      </>
+    ),
+  },
+  list: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M9 6.5H20M9 12H20M9 17.5H20M4.5 6.5H4.6M4.5 12H4.6M4.5 17.5H4.6" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+    ),
+  },
   users: {
     viewBox: "0 0 24 24",
     content: (color) => (

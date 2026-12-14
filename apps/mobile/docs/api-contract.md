@@ -527,9 +527,34 @@ com o nome. No detalhe da propriedade, os setores
 com `linkStatus` igual a `withoutCollaborators` ficam ocultos; sem o campo,
 todos aparecem.
 
-O histórico do setor na propriedade (PROP 09.30 a 09.41) é da SPEC-012
-(DEC-020): fica só no mock, e o acesso "Histórico do setor nesta propriedade"
-não aparece no modo API (`isPropertySectorHistoryAvailable`).
+### Histórico da estrutura (SPEC-012)
+
+`src/services/history/history-service.js` escolhe entre a API real e o mock. As
+quatro consultas exigem `structures.history.read` e recebem
+`{ page, pageSize, occurredFrom, occurredTo, actions }`:
+
+| Função | Operação do contrato |
+| --- | --- |
+| `listPropertyHistory(propertyId, query)` | `GET /properties/{id}/history` |
+| `listSectorHistory(sectorId, query)` | `GET /sectors/{id}/history` |
+| `listJobTitleHistory(jobTitleId, query)` | `GET /job-titles/{id}/history` |
+| `listPropertySectorHistory(propertyId, sectorId, query)` | `GET /properties/{id}/sectors/{sectorId}/history` |
+| `exportPropertySectorHistory(propertyId, sectorId, { occurredFrom, occurredTo, actions })` | `GET /properties/{id}/sectors/{sectorId}/history/export`, baixado como arquivo e entregue com `deliverFile` (ADR-018) |
+
+Cada tipo de evento vai em um `action` repetido na query. O período digitado
+vira o primeiro instante do dia inicial e o último do dia final, no fuso do
+aparelho, e segue em UTC; período inválido não gera consulta. A tela não mostra
+código: ação, campo ou origem que o aplicativo não conhece recebe um texto
+neutro, e o nome nulo do autor aparece como "Nome indisponível no momento". O
+HTTP 400 da exportação com `details.reason` igual a `export_limit_exceeded` pede
+um período menor. O 403 mostra o estado de sem permissão, o 404, o de não
+encontrado, e o 503 e o tempo esgotado, o de indisponível.
+
+A rota recebe o nome do registro (`name`, ou `propertyName` e `sectorName` no
+setor na propriedade) para o subtítulo, e quem chega direto o lê no registro.
+Sem a permissão, nenhuma consulta é feita; com a permissão de escopo
+`property`, só a própria propriedade e os setores dela abrem. O acesso
+"Histórico do setor nesta propriedade" só aparece com a permissão.
 
 ## Arquivos
 

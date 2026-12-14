@@ -238,6 +238,41 @@ describe("useUserPermissionsState", () => {
   });
 });
 
+// SPEC-012, T045 (FR-008 e pesquisa D12): `structures.history.read` aceita o
+// escopo `property`. Na propriedade e no setor dela, a tela confere com o
+// `propertyId`; no setor e no cargo, com o alvo vazio, que só a concessão sem
+// escopo atende, como no servidor.
+describe("permissão do histórico", () => {
+  const { PERMISSIONS } = jest.requireActual("../../services/permissions/permissions-service");
+
+  it("só com escopo `property`, vale na própria propriedade e em nenhum setor ou cargo", async () => {
+    getUserGrants.mockResolvedValue([{ code: PERMISSIONS.HISTORY_READ, scope: "property" }]);
+    getMyProfile.mockResolvedValue(OWN_PROFILE);
+
+    const result = renderHook();
+    await flushPromises();
+    const { can } = result.current;
+
+    expect(PERMISSIONS.HISTORY_READ).toBe("structures.history.read");
+    expect(can(PERMISSIONS.HISTORY_READ, { propertyId: "property-1" })).toBe(true);
+    expect(can(PERMISSIONS.HISTORY_READ, { propertyId: "property-2" })).toBe(false);
+    expect(can(PERMISSIONS.HISTORY_READ, {})).toBe(false);
+    // `permissions` e `can` sem alvo aceitam a concessão com escopo de quem tem
+    // vínculo: por isso não servem à conferência de setor e de cargo.
+    expect(result.current.permissions).toContain(PERMISSIONS.HISTORY_READ);
+  });
+
+  it("sem escopo, vale em qualquer propriedade, setor ou cargo", async () => {
+    getUserGrants.mockResolvedValue(codes(PERMISSIONS.HISTORY_READ));
+
+    const result = renderHook();
+    await flushPromises();
+
+    expect(result.current.can(PERMISSIONS.HISTORY_READ, { propertyId: "property-2" })).toBe(true);
+    expect(result.current.can(PERMISSIONS.HISTORY_READ, {})).toBe(true);
+  });
+});
+
 describe("grantCovers", () => {
   it("escopo que a interface não avalia não vale", () => {
     expect(grantCovers({ code: "x", scope: "team" }, OWN_LINK, OWN_LINK)).toBe(false);
