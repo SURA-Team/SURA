@@ -589,6 +589,19 @@ describe("cadastro de setor", () => {
 
     expect(texts()).toContain("Sem conexão. Verifique a internet e tente novamente.");
   });
+
+  it("Cancelar com o nome preenchido sai sem pop-up e sem rascunho (DEC-099 q2)", async () => {
+    router.replace.mockClear();
+    await render(NewSectorScreen);
+    const fields = renderer.root.findByType(SectorDataFields);
+    await act(async () => {
+      fields.props.onChange("name", "Spa cancelado");
+    });
+    await pressButton("Cancelar");
+
+    expect(dialogTitle()).toBeNull();
+    expect(router.replace).toHaveBeenCalledWith("/sectors");
+  });
 });
 
 describe("rotas de setor para o perfil manager", () => {

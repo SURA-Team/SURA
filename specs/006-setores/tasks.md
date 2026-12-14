@@ -116,7 +116,7 @@
 
 ### Por último na história 2
 
-- [ ] T032 [US2] Fazer **Cancelar** sair do cadastro sem pop-up de descarte e sem guardar rascunho, com ou sem campos preenchidos, em apps/mobile/src/app/sectors/new.jsx, tirando o `discardChangesDialog` e o que só servia a ele; acrescentar em apps/mobile/src/features/sectors/__tests__/sector-screens.test.js o teste de **Cancelar** com o nome preenchido, que volta sem abrir pop-up. A edição continua com "Descartar alterações?" (FR-008; DEC-099 q2; D13; contracts/regras-do-aplicativo.md, seção 6). Não depende da SPEC-014: o rascunho está fora desta spec (DEC-099 q1)
+- [X] T032 [US2] Fazer **Cancelar** sair do cadastro sem pop-up de descarte e sem guardar rascunho, com ou sem campos preenchidos, em apps/mobile/src/app/sectors/new.jsx, tirando o `discardChangesDialog` e o que só servia a ele; acrescentar em apps/mobile/src/features/sectors/__tests__/sector-screens.test.js o teste de **Cancelar** com o nome preenchido, que volta sem abrir pop-up. A edição continua com "Descartar alterações?" (FR-008; DEC-099 q2; D13; contracts/regras-do-aplicativo.md, seção 6). Não depende da SPEC-014: o rascunho está fora desta spec (DEC-099 q1)
 - [ ] T067 [US2] Conferir as telas da história de usuário 2 com os frames do spec.md (SET 02.1, SET 02.3, SET 02.5, SET 02.6, SET 02.8, SET 02.7, SET 07.1) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
 **Ponto de verificação**: a história 2 funciona sozinha; T026 a T028 e T032 verdes

@@ -7,7 +7,6 @@ import PageHeading from "@/components/ui/PageHeading";
 import ReviewStepForm from "@/components/ui/ReviewStepForm";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
-import { discardChangesDialog } from "@/features/properties/property-dialogs";
 import SectorDataFields from "@/features/sectors/components/SectorDataFields";
 import {
   sectorCreatedDialog,
@@ -47,7 +46,6 @@ export default function NewSectorScreen() {
   const [options, setOptions] = useState(null);
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const [isDirty, setIsDirty] = useState(false);
   const [dialog, setDialog] = useState(null);
   // Trocar a chave remonta o formulário vazio, para "Cadastrar outro setor"
   // (SET 02.8), como no cadastro de propriedade.
@@ -79,9 +77,10 @@ export default function NewSectorScreen() {
     else router.replace("/sectors");
   }
 
+  // DEC-099 q2: Cancelar sai sem pop-up de descarte e sem guardar rascunho,
+  // com ou sem campos preenchidos.
   function handleCancel() {
-    if (isDirty) setDialog(discardChangesDialog(leaveForm));
-    else leaveForm();
+    leaveForm();
   }
 
   async function handleSubmit(values) {
@@ -99,7 +98,6 @@ export default function NewSectorScreen() {
       throw error;
     }
 
-    setIsDirty(false);
     setDialog(
       sectorCreatedDialog(sector.name, {
         // Vínculos → Propriedades, onde se escolhe o tipo (SPEC-006, D12).
@@ -154,7 +152,6 @@ export default function NewSectorScreen() {
           formatProgress={formatSectorStepProgress}
           initialValues={INITIAL_SECTOR_FORM_VALUES}
           onCancel={handleCancel}
-          onDirtyChange={setIsDirty}
           onSubmit={handleSubmit}
           readSubmitError={readSectorSubmitError}
           renderDataStep={(stepProps) => (
