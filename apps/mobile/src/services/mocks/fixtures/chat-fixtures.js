@@ -134,6 +134,28 @@ export const MOCK_CHAT_CONVERSATION_IDS = Object.freeze({
   group: "conv-group-turno",
   otherOwnerGroup: "conv-group-manaus",
   manualChannel: "conv-channel-gerentes",
+  // SPEC-026: conversas de que `gestor-setor@sura.test` não participa mais.
+  formerLeftGroup: "conv-group-eventos",
+  formerRemovedGroup: "conv-group-feriados",
+});
+
+// SPEC-026 (T013): a pessoa fixa de teste do histórico por períodos,
+// `gestor-setor@sura.test`, lotada hoje na Sede Curitiba (`property-1`). Ela
+// já participou de quatro conversas e não participa mais:
+// - `formerLeftGroup`: dois períodos, o primeiro encerrado por remoção e o
+//   segundo por saída, com mensagens no intervalo entre eles e depois da saída,
+//   que ela não vê; o segundo período tem mensagens bastante para carregar as
+//   antigas em mais de um trecho de 50;
+// - `formerRemovedGroup`: um período encerrado por remoção;
+// - `oldPropertyId`: o canal da propriedade antiga, deixado na transferência
+//   para a Sede Curitiba, com mensagem de antes da entrada e de depois da saída;
+// - `inactivePropertyId`: o canal de uma propriedade inativada (Goiânia),
+//   deixado numa transferência anterior, com o aviso `propertyInactivated`.
+export const MOCK_CHAT_HISTORY_FIXTURE = Object.freeze({
+  oldPropertyId: "property-2",
+  inactivePropertyId: "property-17",
+  // Mensagens do segundo período de `formerLeftGroup`.
+  formerLeftGroupLongPeriodMessages: 60,
 });
 
 /** Identificador do canal de uma propriedade no mock. */
@@ -205,6 +227,7 @@ export function buildInitialChatConversations() {
       createdAt: minutesAgo(60 * 24 * 10),
       lastActivityAt: minutesAgo(60 * 2),
     },
+    ...buildFormerConversations(),
   ];
 
   const period = (conversationId, userId, role, joinedMinutesAgo, canPublish = false) => ({
@@ -233,6 +256,7 @@ export function buildInitialChatConversations() {
     period(ids.manualChannel, hr, MEMBER, 60 * 24 * 10, true),
     period(ids.manualChannel, manager, MEMBER, 60 * 24 * 10),
     period(ids.manualChannel, sectorManager, MEMBER, 60 * 24 * 10),
+    ...buildFormerPeriods(period),
   ];
 
   const historyItem = (id, conversationId, action, occurredMinutesAgo, extra = {}) => ({
@@ -243,6 +267,7 @@ export function buildInitialChatConversations() {
     actorId: extra.actorId ?? null,
     subjectId: extra.subjectId ?? null,
     reason: extra.reason ?? null,
+    ...(extra.toPropertyId ? { toPropertyId: extra.toPropertyId } : {}),
   });
 
   const history = [
@@ -263,9 +288,178 @@ export function buildInitialChatConversations() {
       actorId: admin,
       subjectId: hr,
     }),
+    ...buildFormerHistory(historyItem),
   ];
 
   return { conversations, participants, history };
+}
+
+// --- SPEC-026: conversas de que a pessoa fixa de teste não participa mais ------
+
+const DAY = 60 * 24;
+
+function buildFormerConversations() {
+  const ids = MOCK_CHAT_CONVERSATION_IDS;
+  const { oldPropertyId, inactivePropertyId } = MOCK_CHAT_HISTORY_FIXTURE;
+  const propertyChannel = (propertyId, createdDaysAgo) => ({
+    id: propertyChannelIdOf(propertyId),
+    type: CONVERSATION_TYPE.CHANNEL,
+    channelKind: CHANNEL_KIND.PROPERTY,
+    propertyId,
+    createdAt: minutesAgo(createdDaysAgo * DAY),
+    lastActivityAt: minutesAgo(createdDaysAgo * DAY),
+  });
+
+  return [
+    {
+      id: ids.formerLeftGroup,
+      type: CONVERSATION_TYPE.GROUP,
+      name: "Comissão de eventos",
+      createdBy: RAFAEL,
+      createdAt: minutesAgo(10 * DAY),
+      lastActivityAt: minutesAgo(10 * DAY),
+    },
+    {
+      id: ids.formerRemovedGroup,
+      type: CONVERSATION_TYPE.GROUP,
+      name: "Escala de feriados",
+      createdBy: FERNANDA,
+      createdAt: minutesAgo(4 * DAY),
+      lastActivityAt: minutesAgo(4 * DAY),
+    },
+    propertyChannel(oldPropertyId, 120),
+    propertyChannel(inactivePropertyId, 120),
+  ];
+}
+
+/**
+ * Períodos da pessoa fixa de teste e dos donos dos grupos. `leftReason` é o
+ * `left_reason` do período (SPEC-022): `left`, `removed` ou `transferred`.
+ */
+function buildFormerPeriods(period) {
+  const ids = MOCK_CHAT_CONVERSATION_IDS;
+  const { sectorManager } = MOCK_CHAT_ACCOUNT_IDS;
+  const { oldPropertyId, inactivePropertyId } = MOCK_CHAT_HISTORY_FIXTURE;
+  const { OWNER, MEMBER } = PARTICIPANT_ROLE;
+  const closed = (base, leftDaysAgo, leftReason) => ({
+    ...base,
+    leftAt: minutesAgo(leftDaysAgo * DAY),
+    leftReason,
+  });
+
+  return [
+    period(ids.formerLeftGroup, RAFAEL, OWNER, 10 * DAY),
+    period(ids.formerLeftGroup, CARLOS, MEMBER, 10 * DAY),
+    closed(period(ids.formerLeftGroup, sectorManager, MEMBER, 10 * DAY), 8, "removed"),
+    closed(period(ids.formerLeftGroup, sectorManager, MEMBER, 6 * DAY), 2, "left"),
+    period(ids.formerRemovedGroup, FERNANDA, OWNER, 4 * DAY),
+    closed(period(ids.formerRemovedGroup, sectorManager, MEMBER, 4 * DAY), 1, "removed"),
+    closed(
+      period(propertyChannelIdOf(inactivePropertyId), sectorManager, MEMBER, 120 * DAY),
+      60,
+      "transferred",
+    ),
+    closed(
+      period(propertyChannelIdOf(oldPropertyId), sectorManager, MEMBER, 60 * DAY),
+      20,
+      "transferred",
+    ),
+  ];
+}
+
+function buildFormerHistory(historyItem) {
+  const ids = MOCK_CHAT_CONVERSATION_IDS;
+  const { sectorManager } = MOCK_CHAT_ACCOUNT_IDS;
+  const { oldPropertyId, inactivePropertyId } = MOCK_CHAT_HISTORY_FIXTURE;
+  const left = ids.formerLeftGroup;
+  const removed = ids.formerRemovedGroup;
+
+  return [
+    historyItem("hist-eventos-1", left, HISTORY_ACTION.CONVERSATION_CREATED, 10 * DAY, {
+      actorId: RAFAEL,
+    }),
+    historyItem("hist-eventos-2", left, HISTORY_ACTION.PARTICIPANT_REMOVED, 8 * DAY, {
+      actorId: RAFAEL,
+      subjectId: sectorManager,
+    }),
+    historyItem("hist-eventos-3", left, HISTORY_ACTION.PARTICIPANT_ADDED, 6 * DAY, {
+      actorId: RAFAEL,
+      subjectId: sectorManager,
+    }),
+    historyItem("hist-eventos-4", left, HISTORY_ACTION.PARTICIPANT_LEFT, 2 * DAY, {
+      subjectId: sectorManager,
+    }),
+    historyItem("hist-feriados-1", removed, HISTORY_ACTION.CONVERSATION_CREATED, 4 * DAY, {
+      actorId: FERNANDA,
+    }),
+    historyItem("hist-feriados-2", removed, HISTORY_ACTION.PARTICIPANT_REMOVED, 1 * DAY, {
+      actorId: FERNANDA,
+      subjectId: sectorManager,
+    }),
+    historyItem(
+      "hist-goiania-1",
+      propertyChannelIdOf(inactivePropertyId),
+      HISTORY_ACTION.PARTICIPANT_DEPARTED,
+      60 * DAY,
+      { subjectId: sectorManager, reason: "transfer", toPropertyId: oldPropertyId },
+    ),
+    historyItem(
+      "hist-goiania-2",
+      propertyChannelIdOf(inactivePropertyId),
+      HISTORY_ACTION.PROPERTY_INACTIVATED,
+      45 * DAY,
+    ),
+    historyItem(
+      "hist-sao-paulo-1",
+      propertyChannelIdOf(oldPropertyId),
+      HISTORY_ACTION.PARTICIPANT_DEPARTED,
+      20 * DAY,
+      { subjectId: sectorManager, reason: "transfer", toPropertyId: "property-1" },
+    ),
+  ];
+}
+
+function buildFormerMessages(message) {
+  const ids = MOCK_CHAT_CONVERSATION_IDS;
+  const { sectorManager } = MOCK_CHAT_ACCOUNT_IDS;
+  const { oldPropertyId, inactivePropertyId, formerLeftGroupLongPeriodMessages } =
+    MOCK_CHAT_HISTORY_FIXTURE;
+  const left = ids.formerLeftGroup;
+  const removed = ids.formerRemovedGroup;
+  const oldChannel = propertyChannelIdOf(oldPropertyId);
+  const inactiveChannel = propertyChannelIdOf(inactivePropertyId);
+
+  // Segundo período de `formerLeftGroup`: de 5,9 a 2,1 dias atrás.
+  const longPeriod = Array.from({ length: formerLeftGroupLongPeriodMessages }, (_, index) =>
+    message(
+      `msg-eventos-p2-${index + 1}`,
+      left,
+      index % 2 === 0 ? RAFAEL : sectorManager,
+      `Planejamento da festa, item ${index + 1}.`,
+      Math.round((5.9 - (index * 3.8) / formerLeftGroupLongPeriodMessages) * DAY),
+    ),
+  );
+
+  return [
+    message("msg-goiania-1", inactiveChannel, sectorManager, "Bom dia, equipe de Goiânia!", 100 * DAY),
+    message("msg-goiania-2", inactiveChannel, CARLOS, "Bom dia! Escala da semana no mural.", 90 * DAY),
+    message("msg-sao-paulo-1", oldChannel, CARLOS, "Treinamento da recepção na quinta.", 70 * DAY),
+    message("msg-sao-paulo-2", oldChannel, sectorManager, "Cheguei hoje, prazer, equipe!", 50 * DAY),
+    message("msg-sao-paulo-3", oldChannel, CARLOS, "Bem-vinda! A reunião é às 10h.", 30 * DAY),
+    message("msg-sao-paulo-4", oldChannel, CARLOS, "Nova escala publicada.", 10 * DAY),
+    message("msg-eventos-1", left, RAFAEL, "Vamos organizar a festa de fim de ano.", 9.5 * DAY),
+    message("msg-eventos-2", left, sectorManager, "Posso cuidar da decoração.", 9 * DAY),
+    message("msg-eventos-3", left, CARLOS, "Fico com o som.", 8.5 * DAY),
+    message("msg-eventos-4", left, RAFAEL, "Orçamento aprovado pela diretoria.", 7 * DAY),
+    message("msg-eventos-5", left, CARLOS, "Local reservado.", 7 * DAY - 60),
+    ...longPeriod,
+    message("msg-eventos-6", left, RAFAEL, "Convites enviados.", 1 * DAY),
+    message("msg-eventos-7", left, CARLOS, "Confirmados 80 convidados.", 1 * DAY - 60),
+    message("msg-feriados-1", removed, FERNANDA, "Quem pode trabalhar no feriado?", 3 * DAY),
+    message("msg-feriados-2", removed, sectorManager, "Posso no dia 25.", 2 * DAY),
+    message("msg-feriados-3", removed, FERNANDA, "Combinado, obrigada.", 1.5 * DAY),
+    message("msg-feriados-4", removed, FERNANDA, "Escala fechada.", 0.5 * DAY),
+  ];
 }
 
 /**
@@ -315,6 +509,7 @@ export function buildInitialChatMessages() {
       60 * 5,
     ),
     message("msg-channel-1", ids.manualChannel, admin, "Fechamento do mês na sexta.", 60 * 2),
+    ...buildFormerMessages(message),
   ];
 
   const readMarks = [

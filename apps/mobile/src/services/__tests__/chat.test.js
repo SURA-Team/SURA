@@ -333,17 +333,22 @@ describe("chat-service pelo mock", () => {
       const adminItems = await allConversations(ADMIN);
       const sectorItems = await allConversations(SECTOR_MANAGER);
 
+      // SPEC-026: `joinedAt` e `lastReadSeq` também vêm no `viewer`.
       expect(adminItems.find((item) => item.id === IDS.otherOwnerGroup).viewer).toEqual({
         role: "member",
         canPublish: true,
         canManageParticipants: false,
         canLeave: true,
+        joinedAt: expect.any(String),
+        lastReadSeq: 0,
       });
       expect(sectorItems.find((item) => item.id === IDS.manualChannel).viewer).toEqual({
         role: "member",
         canPublish: false,
         canManageParticipants: false,
         canLeave: true,
+        joinedAt: expect.any(String),
+        lastReadSeq: 1,
       });
     });
 
@@ -563,9 +568,10 @@ describe("chat-service pelo mock", () => {
 
       await expect(chat.removeConversationParticipant(IDS.group, PATRICIA, ADMIN)).resolves.toBeNull();
       await expect(chat.removeConversationParticipant(IDS.group, PATRICIA, ADMIN)).resolves.toBeNull();
-      await expectApiError(chat.getConversation(IDS.group, { userId: PATRICIA }), {
-        status: 404,
-        code: CHAT_ERROR_CODES.CONVERSATION_NOT_FOUND,
+      // SPEC-026: quem foi removido lê a conversa, só para leitura.
+      expect((await chat.getConversation(IDS.group, { userId: PATRICIA })).viewer).toMatchObject({
+        canPublish: false,
+        leftReason: "removed",
       });
     });
 
@@ -672,7 +678,9 @@ describe("chat-service pelo mock", () => {
       ).resolves.toBeNull();
 
       expect((await chat.getConversation(IDS.group, CARLOS)).owner.id).toBe(CARLOS.userId);
-      expect((await allConversations(ADMIN)).map((item) => item.id)).not.toContain(IDS.group);
+      // DEC-086 q1 (SPEC-026): a conversa continua na lista, só para leitura.
+      const left = (await allConversations(ADMIN)).find((item) => item.id === IDS.group);
+      expect(left.viewer).toMatchObject({ canPublish: false, canLeave: false, leftReason: "left" });
 
       const { items } = await chat.listConversationHistory(IDS.group, {}, CARLOS);
       expect(items.slice(0, 2).map((item) => item.action).sort()).toEqual(
@@ -682,9 +690,10 @@ describe("chat-service pelo mock", () => {
 
     it("quem não é dono sai sem indicar ninguém", async () => {
       await expect(chat.leaveConversation(IDS.otherOwnerGroup, {}, ADMIN)).resolves.toBeNull();
-      await expectApiError(chat.getConversation(IDS.otherOwnerGroup, ADMIN), {
-        status: 404,
-        code: CHAT_ERROR_CODES.CONVERSATION_NOT_FOUND,
+      // SPEC-026: quem saiu lê a conversa, só para leitura.
+      expect((await chat.getConversation(IDS.otherOwnerGroup, ADMIN)).viewer).toMatchObject({
+        canLeave: false,
+        leftReason: "left",
       });
     });
   });
@@ -822,7 +831,7 @@ describe("chat-service pelo mock", () => {
 
       await expect(
         chat.listConversationMessages(IDS.otherOwnerGroup, {}, FERNANDA),
-      ).resolves.toEqual({ items: [], hasMore: false });
+      ).resolves.toEqual({ items: [], hasMore: false, hasMoreBefore: false, hasMoreAfter: false });
       const summary = await summaryOf(IDS.otherOwnerGroup, FERNANDA);
       expect(summary.hasUnread).toBe(false);
       expect(summary).not.toHaveProperty("lastMessage");
@@ -952,7 +961,7 @@ describe("chat-service pelo mock", () => {
         expect(error.details.field).toBe("clientMessageId");
       });
 
-      it("quem não participa, ou saiu, recebe 404 nas três operações", async () => {
+      it("quem não participa, ou saiu, recebe 404 no envio e na leitura marcada; na lista, só quem nunca participou (SPEC-026)", async () => {
         await chat.leaveConversation(IDS.otherOwnerGroup, {}, ADMIN);
 
         const notFound = { status: 404, code: CHAT_ERROR_CODES.CONVERSATION_NOT_FOUND };
@@ -964,12 +973,15 @@ describe("chat-service pelo mock", () => {
             chat.sendMessage(conversationId, { clientMessageId: nextClientId(), body: "oi" }, context),
             notFound,
           );
-          await expectApiError(chat.listConversationMessages(conversationId, {}, context), notFound);
           await expectApiError(
             chat.markConversationRead(conversationId, { lastReadSeq: 1 }, context),
             notFound,
           );
         }
+        await expectApiError(chat.listConversationMessages(IDS.direct, {}, FERNANDA), notFound);
+        await expect(
+          chat.listConversationMessages(IDS.otherOwnerGroup, {}, ADMIN),
+        ).resolves.toMatchObject({ hasMoreAfter: false });
       });
 
       it("canal geral sem chat.generalChannel.publish é 403 FORBIDDEN (ADR-019)", async () => {

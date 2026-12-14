@@ -253,8 +253,10 @@ paths:
         **Quem não participa mais** recebe a conversa só para leitura: `viewer.canPublish`,
         `canManageParticipants` e `canLeave` falsos, `viewer.leftAt` e `viewer.leftReason`
         do último período, `lastSeq` e `lastMessage` limitados ao que ele viu até a saída
-        e `hasUnread` falso. Nome, dono, `readOnly`, `property` e `participantsCount` são
-        os de hoje.
+        e `hasUnread` falso. `lastActivityAt` também é recortado, pela mesma regra de
+        `listConversations`: a data dessa `lastMessage` ou, sem nenhuma mensagem visível,
+        `viewer.leftAt`. Nome, dono, `readOnly`, `property` e `participantsCount` são os
+        de hoje.
 
         A SPEC-026 ainda não está implementada: até lá, quem não participa mais recebe
         HTTP 404, e `viewer` não traz `joinedAt` nem `lastReadSeq`.
@@ -1472,7 +1474,7 @@ components:
         lastActivityAt:
           type: string
           format: date-time
-          description: Última atividade, base da ordem da lista. Começa na criação e é atualizada a cada mensagem.
+          description: Última atividade, base da ordem da lista. Começa na criação e é atualizada a cada mensagem. Na conversa de que o colaborador não participa mais, o valor é recortado pela saída, como descreve `listConversations`.
         viewer:
           $ref: '#/components/schemas/ConversationViewer'
         lastMessage:

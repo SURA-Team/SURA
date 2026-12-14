@@ -102,6 +102,7 @@ class GroupAndChannelService:
                 created_by=user_id,
                 at=at,
             )
+            repos.conversations.lock_conversation(conversation.id)
             repos.conversations.open_participation(
                 conversation.id, open_period(user_id, at, role=ParticipantRole.OWNER)
             )
@@ -148,6 +149,7 @@ class GroupAndChannelService:
                 created_by=user_id,
                 at=at,
             )
+            repos.conversations.lock_conversation(conversation.id)
             repos.conversations.open_participation(
                 conversation.id,
                 open_period(user_id, at, role=ParticipantRole.OWNER, can_publish=True),

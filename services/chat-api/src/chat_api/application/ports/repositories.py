@@ -22,7 +22,8 @@ from chat_api.domain.conversation import (
 from chat_api.domain.history import HistoryEntry
 from chat_api.domain.member import MemberState
 from chat_api.domain.message import Message
-from chat_api.domain.participation import LeftReason, Participation
+from chat_api.domain.message_window import MessageWindow, WindowMode
+from chat_api.domain.participation import LeftReason, Participation, SeqRange
 from chat_api.domain.realtime import IssuedTicket, TicketGrant
 
 
@@ -103,7 +104,11 @@ class ConversationRepository(Protocol):
         ...
 
     def open_participation(self, conversation_id: str, participation: Participation) -> bool:
-        """Abre o periodo; devolve False se o colaborador ja tinha um periodo vigente."""
+        """Abre o periodo; devolve False se o colaborador ja tinha um periodo vigente.
+
+        Grava `joined_seq` com o `last_seq` da conversa: exige `lock_conversation` antes,
+        na mesma transacao (SPEC-026, pesquisa R1).
+        """
         ...
 
     def close_participation(
@@ -114,7 +119,11 @@ class ConversationRepository(Protocol):
         reason: LeftReason,
         removed_by: str | None = None,
     ) -> bool:
-        """Encerra o periodo vigente; devolve False se nao havia um."""
+        """Encerra o periodo vigente; devolve False se nao havia um.
+
+        Grava `left_seq` com o `last_seq` da conversa: exige `lock_conversation` antes,
+        na mesma transacao (SPEC-026, pesquisa R1).
+        """
         ...
 
     def update_current_participation(
@@ -143,14 +152,6 @@ class HistoryRepository(Protocol):
     ) -> Sequence[Any]:
         """Itens (`id` e `entry`) dentro dos periodos, do mais recente; `after` e o cursor."""
         ...
-
-
-@dataclass(frozen=True, slots=True)
-class MessagePage:
-    """Mensagens em ordem crescente de `seq` e se ha mais alem delas."""
-
-    items: tuple[Message, ...]
-    has_more: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,21 +185,29 @@ class MessageRepository(Protocol):
 
     def get(self, message_id: str) -> Message | None: ...
 
-    def list_page(
+    def list_window(
         self,
         conversation_id: str,
-        *,
-        since: datetime,
-        after_seq: int | None,
+        ranges: Sequence[SeqRange],
+        mode: WindowMode,
+        point: int | None,
         limit: int,
-    ) -> MessagePage:
-        """Mais recentes, ou as primeiras depois de `after_seq`, gravadas desde `since`."""
+    ) -> MessageWindow[Message]:
+        """Janela de mensagens dentro das faixas visiveis (SPEC-026, pesquisa R2).
+
+        So mensagens com `seq` dentro de `ranges` (`visible_ranges`); sem faixa, nada. Os
+        itens vem em ordem crescente de `seq`, com `hasMoreBefore` e `hasMoreAfter`.
+        """
         ...
 
     def facts_for(
-        self, user_id: str, periods: Sequence[tuple[str, datetime, int]]
+        self, user_id: str, periods: Sequence[tuple[str, Sequence[SeqRange], int]]
     ) -> dict[str, ConversationMessageFacts]:
-        """Por conversa `(id, joined_at, last_read_seq)` do periodo vigente de `user_id`."""
+        """Por conversa `(id, faixas visiveis, last_read_seq)` de `user_id`.
+
+        A ultima mensagem e a ultima dentro das faixas; a nao lida so conta na faixa do
+        periodo vigente (`up_to_seq` nulo), acima de `last_read_seq` (SPEC-026, R1).
+        """
         ...
 
     def advance_read(self, conversation_id: str, user_id: str, last_read_seq: int) -> None:

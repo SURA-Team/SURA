@@ -6,13 +6,15 @@ Rodam com `CHAT_TEST_POSTGRES_URL` (veja `tests/support/chat_database.py`).
 from __future__ import annotations
 
 import uuid
-from datetime import timedelta
 
 import pytest
 from chat_database import requires_postgres
-from chat_realtime import add_member, create_group, now, unit_of_work
+from chat_realtime import add_member, create_group, unit_of_work
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import IntegrityError
+
+from chat_api.domain.message_window import WindowMode
+from chat_api.domain.participation import SeqRange, visible_ranges
 
 pytestmark = requires_postgres
 
@@ -87,12 +89,12 @@ def test_lista_as_mais_recentes_e_as_depois_de_after_seq(clean_engine: Engine) -
     conversation_id = create_group(clean_engine, "user-1", "user-2")
     for index in range(5):
         _append(clean_engine, conversation_id, "user-1", f"m{index + 1}")
-    since = now() - timedelta(days=1)
+    todas = [SeqRange(0)]
 
     with unit_of_work(clean_engine)() as repos:
-        latest = repos.messages.list_page(conversation_id, since=since, after_seq=None, limit=3)
-        after = repos.messages.list_page(conversation_id, since=since, after_seq=1, limit=3)
-        tail = repos.messages.list_page(conversation_id, since=since, after_seq=4, limit=3)
+        latest = repos.messages.list_window(conversation_id, todas, WindowMode.LATEST, None, 3)
+        after = repos.messages.list_window(conversation_id, todas, WindowMode.AFTER, 1, 3)
+        tail = repos.messages.list_window(conversation_id, todas, WindowMode.AFTER, 4, 3)
 
     assert [m.seq for m in latest.items] == [3, 4, 5] and latest.has_more
     assert [m.seq for m in after.items] == [2, 3, 4] and after.has_more
@@ -111,11 +113,14 @@ def test_quem_entra_so_ve_dali_em_diante(clean_engine: Engine) -> None:
         assert period is not None
         # A entrada grava o `last_seq` da conversa naquele momento (DEC-017 q3).
         assert period.last_read_seq == 2
-        page = repos.messages.list_page(
-            conversation_id, since=period.joined_at, after_seq=None, limit=50
+        # E o mesmo valor como limite de entrada do periodo (SPEC-026, R1).
+        assert period.joined_seq == 2
+        ranges = visible_ranges([period])
+        page = repos.messages.list_window(
+            conversation_id, ranges, WindowMode.LATEST, None, 50
         )
         facts = repos.messages.facts_for(
-            "user-3", [(conversation_id, period.joined_at, period.last_read_seq)]
+            "user-3", [(conversation_id, ranges, period.last_read_seq)]
         )
 
     assert [m.body for m in page.items] == ["depois"]
@@ -128,11 +133,13 @@ def test_nao_lida_e_so_de_outro_autor_acima_do_ultimo_visto(clean_engine: Engine
     conversation_id = create_group(clean_engine, "user-1", "user-2")
     empty = create_group(clean_engine, "user-2", "user-1", name="Vazio")
     _append(clean_engine, conversation_id, "user-2", "minha")
-    old = now() - timedelta(days=1)
+    todas = [SeqRange(0)]
 
     with unit_of_work(clean_engine)() as repos:
-        facts = repos.messages.facts_for("user-2", [(conversation_id, old, 0), (empty, old, 0)])
-        facts_other = repos.messages.facts_for("user-1", [(conversation_id, old, 0)])
+        facts = repos.messages.facts_for(
+            "user-2", [(conversation_id, todas, 0), (empty, todas, 0)]
+        )
+        facts_other = repos.messages.facts_for("user-1", [(conversation_id, todas, 0)])
 
     assert not facts[conversation_id].has_unread
     assert facts[empty].last_message is None and not facts[empty].has_unread

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -10,11 +11,14 @@ from chat_api.domain.conversation import ParticipantRole
 from chat_api.domain.participation import (
     InvalidSuccessorError,
     LeftReason,
+    Participation,
     ParticipationClosedError,
+    SeqRange,
     SuccessorRequiredError,
     open_period,
     successor_on_inactivation,
     successor_on_leave,
+    visible_ranges,
 )
 
 T0 = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
@@ -120,3 +124,47 @@ def test_empate_na_entrada_desempata_pelo_identificador() -> None:
 
 def test_inativacao_do_dono_sozinho_nao_tem_sucessor() -> None:
     assert successor_on_inactivation("dono", [open_period("dono", T0)]) is None
+
+
+# Faixas de `seq` visiveis (SPEC-026, T006; data-model.md, "Mensagem visivel num periodo").
+
+
+def _period(joined_seq: int, left_seq: int | None = None) -> Participation:
+    period = replace(open_period("u-1", T0), joined_seq=joined_seq)
+    if left_seq is None:
+        return period
+    return replace(period.close(T0, LeftReason.LEFT), left_seq=left_seq)
+
+
+def test_sem_periodo_nao_ve_nada() -> None:
+    assert visible_ranges([]) == ()
+
+
+def test_periodo_vigente_ve_da_entrada_em_diante() -> None:
+    (faixa,) = visible_ranges([_period(5)])
+    assert faixa == SeqRange(5, None)
+    assert not faixa.contains(5) and faixa.contains(6) and faixa.contains(10_000)
+
+
+def test_periodo_encerrado_ve_ate_a_saida_inclusive() -> None:
+    (faixa,) = visible_ranges([_period(3, 8)])
+    assert faixa == SeqRange(3, 8)
+    assert not faixa.contains(3) and faixa.contains(4) and faixa.contains(8)
+    assert not faixa.contains(9)
+
+
+def test_dois_periodos_com_intervalo_nao_mostram_o_intervalo() -> None:
+    faixas = visible_ranges([_period(20), _period(2, 10)])
+    assert faixas == (SeqRange(2, 10), SeqRange(20, None))
+    visiveis = [seq for seq in range(1, 25) if any(f.contains(seq) for f in faixas)]
+    assert visiveis == [*range(3, 11), *range(21, 25)]
+
+
+def test_periodo_sem_mensagens_nao_gera_faixa() -> None:
+    assert visible_ranges([_period(7, 7)]) == ()
+    assert visible_ranges([_period(7, 7), _period(9)]) == (SeqRange(9, None),)
+
+
+def test_periodos_que_se_encostam_viram_uma_faixa() -> None:
+    assert visible_ranges([_period(2, 6), _period(6, 9)]) == (SeqRange(2, 9),)
+    assert visible_ranges([_period(2, 6), _period(6)]) == (SeqRange(2, None),)

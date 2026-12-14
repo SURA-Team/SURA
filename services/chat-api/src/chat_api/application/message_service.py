@@ -47,7 +47,8 @@ from chat_api.domain.conversation import (
 )
 from chat_api.domain.member import MemberStatus
 from chat_api.domain.message import Message, validate_body
-from chat_api.domain.participation import Participation
+from chat_api.domain.message_window import WindowMode
+from chat_api.domain.participation import Participation, visible_ranges
 from chat_api.domain.permissions import (
     CHANNELS_MANAGE,
     GENERAL_CHANNEL_PUBLISH,
@@ -166,11 +167,14 @@ class MessageService:
         user_id = _user_id(principal)
         with self._unit_of_work() as repos:
             participation = _current_participation(repos, conversation_id, user_id)
-            page = repos.messages.list_page(
+            # Faixa de `seq` do periodo vigente (SPEC-026, pesquisa R1); os modos novos e
+            # os periodos encerrados entram com T025.
+            page = repos.messages.list_window(
                 conversation_id,
-                since=participation.joined_at,
-                after_seq=after_seq,
-                limit=limit,
+                visible_ranges([participation]),
+                WindowMode.LATEST if after_seq is None else WindowMode.AFTER,
+                after_seq,
+                limit,
             )
 
         author_ids = list(dict.fromkeys(m.author_user_id for m in page.items))

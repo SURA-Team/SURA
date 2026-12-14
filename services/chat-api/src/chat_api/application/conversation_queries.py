@@ -44,7 +44,7 @@ from chat_api.domain.conversation import (
 )
 from chat_api.domain.member import MemberStatus
 from chat_api.domain.message import preview_body
-from chat_api.domain.participation import Participation
+from chat_api.domain.participation import Participation, visible_ranges
 from chat_api.domain.permissions import (
     CHANNELS_MANAGE,
     GENERAL_CHANNEL_PUBLISH,
@@ -329,7 +329,11 @@ def _message_facts(
     return repos.messages.facts_for(
         user_id,
         [
-            (row.conversation.id, row.participation.joined_at, row.participation.last_read_seq)
+            (
+                row.conversation.id,
+                visible_ranges([row.participation]),
+                row.participation.last_read_seq,
+            )
             for row in rows
         ],
     )

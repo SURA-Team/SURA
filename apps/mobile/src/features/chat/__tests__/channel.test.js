@@ -482,7 +482,8 @@ describe("sair do canal", () => {
     expect(leave).toHaveBeenCalledWith(IDS.manualChannel, {}, contextOf(MANAGER));
     expect(router.dismissTo).toHaveBeenCalledWith("/chat");
     const { items } = await chatService.listConversations({}, contextOf(MANAGER));
-    expect(items.map((item) => item.id)).not.toContain(IDS.manualChannel);
+    // DEC-086 q1 (SPEC-026): o canal continua na lista, só para leitura.
+    expect(items.find((item) => item.id === IDS.manualChannel).viewer.leftReason).toBe("left");
   });
 
   it("(cenário 4.6) o dono escolhe o novo dono, que passa a publicar", async () => {

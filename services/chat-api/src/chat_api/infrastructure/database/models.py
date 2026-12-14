@@ -76,6 +76,11 @@ class ConversationModel(Base):
             "name IS NULL OR (char_length(name) BETWEEN 1 AND 80 AND name = btrim(name))",
             name="ck_conversations_name",
         ),
+        # Aviso de propriedade inativada so no canal de propriedade (SPEC-026, chat_s026).
+        CheckConstraint(
+            "property_inactivated_at IS NULL OR channel_kind = 'property'",
+            name="ck_conversations_property_inactivated",
+        ),
         Index(
             "uq_conversations_general_channel",
             "channel_kind",
@@ -117,6 +122,10 @@ class ConversationModel(Base):
     last_seq: Mapped[int] = mapped_column(
         BigInteger, nullable=False, default=0, server_default=text("0")
     )
+    # Primeira vez que a reconciliacao viu a propriedade inativa (SPEC-026, pesquisa R4).
+    property_inactivated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class ConversationParticipantModel(Base):
@@ -142,6 +151,13 @@ class ConversationParticipantModel(Base):
         ),
         CheckConstraint(
             "left_at IS NULL OR left_at >= joined_at", name="ck_participants_period_order"
+        ),
+        # Limites do periodo por `seq` (SPEC-026, pesquisa R1; migracao chat_s026).
+        CheckConstraint(
+            "(left_at IS NULL) = (left_seq IS NULL)", name="ck_participants_left_seq"
+        ),
+        CheckConstraint(
+            "left_seq IS NULL OR left_seq >= joined_seq", name="ck_participants_seq_order"
         ),
         Index(
             "uq_participants_current_period",
@@ -174,6 +190,12 @@ class ConversationParticipantModel(Base):
     last_read_seq: Mapped[int] = mapped_column(
         BigInteger, nullable=False, default=0, server_default=text("0")
     )
+    # `last_seq` da conversa na entrada e na saida, gravados dentro da trava da conversa
+    # (SPEC-026, pesquisa R1). `left_seq` e nulo no periodo vigente.
+    joined_seq: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default=text("0")
+    )
+    left_seq: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
 
 class MessageModel(Base):
@@ -185,6 +207,8 @@ class MessageModel(Base):
         CheckConstraint("seq >= 1", name="ck_messages_seq_positive"),
         Index("uq_messages_conversation_seq", "conversation_id", "seq", unique=True),
         Index("uq_messages_author_client_id", "author_user_id", "client_message_id", unique=True),
+        # Lotes do expurgo (SPEC-026, pesquisa R7).
+        Index("ix_messages_created_at", "created_at"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -222,8 +246,14 @@ class ConversationHistoryModel(Base):
         CheckConstraint(
             "action IN ('conversationCreated', 'participantAdded', 'participantRemoved', "
             "'participantLeft', 'participantJoined', 'participantDeparted', 'ownerChanged', "
-            "'publisherGranted', 'publisherRevoked')",
+            "'publisherGranted', 'publisherRevoked', 'propertyInactivated')",
             name="ck_history_action",
+        ),
+        # Propriedade de destino so na saida por transferencia (SPEC-026, pesquisa R5).
+        CheckConstraint(
+            "target_property_id IS NULL"
+            " OR (action = 'participantDeparted' AND reason = 'transfer')",
+            name="ck_history_target_property",
         ),
         CheckConstraint(
             "reason IS NULL OR reason IN ('activation', 'transfer', 'inactivation', "
@@ -248,3 +278,5 @@ class ConversationHistoryModel(Base):
     reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     correlation_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    # Propriedade de destino da transferencia (SPEC-026, pesquisa R5).
+    target_property_id: Mapped[str | None] = mapped_column(String(64), nullable=True)

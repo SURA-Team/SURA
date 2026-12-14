@@ -303,6 +303,13 @@ class PostgresConversationRepository:
         )
 
     def open_participation(self, conversation_id: str, participation: Participation) -> bool:
+        # Chamado depois de `lock_conversation`: o `last_seq` lido aqui e o da ultima
+        # mensagem anterior a entrada (SPEC-026, pesquisa R1).
+        last_seq = (
+            select(ConversationModel.last_seq)
+            .where(ConversationModel.id == uuid.UUID(conversation_id))
+            .scalar_subquery()
+        )
         result = self._session.execute(
             insert(ConversationParticipantModel)
             .values(
@@ -314,9 +321,9 @@ class PostgresConversationRepository:
                 joined_at=participation.joined_at,
                 # Quem entra so ve dali em diante (DEC-017 q3; SPEC-024, pesquisa R9): o
                 # ultimo `seq` visto comeca no `last_seq` da conversa neste momento.
-                last_read_seq=select(ConversationModel.last_seq)
-                .where(ConversationModel.id == uuid.UUID(conversation_id))
-                .scalar_subquery(),
+                last_read_seq=last_seq,
+                # Limite de entrada do periodo: so ve `seq > joined_seq` (SPEC-026, R1).
+                joined_seq=last_seq,
             )
             .on_conflict_do_nothing(
                 index_elements=[
@@ -352,6 +359,11 @@ class PostgresConversationRepository:
                 left_at=closed.left_at,
                 left_reason=reason.value,
                 removed_by=removed_by,
+                # Limite de saida, lido sob a trava da conversa: so ve `seq <= left_seq`
+                # (SPEC-026, pesquisa R1).
+                left_seq=select(ConversationModel.last_seq)
+                .where(ConversationModel.id == uuid.UUID(conversation_id))
+                .scalar_subquery(),
             )
         )
         return result.rowcount == 1
@@ -434,4 +446,6 @@ def _to_participation(model: ConversationParticipantModel) -> Participation:
         left_reason=LeftReason(model.left_reason) if model.left_reason else None,
         removed_by=model.removed_by,
         last_read_seq=model.last_read_seq,
+        joined_seq=model.joined_seq,
+        left_seq=model.left_seq,
     )

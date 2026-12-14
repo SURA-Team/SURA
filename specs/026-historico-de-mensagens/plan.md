@@ -126,6 +126,13 @@ Mão dupla pelo teste do `AGENTS.md`: só mudam a consulta e o código, sem colu
 - **Aplicativo:** a linha da conversa com a marca de só leitura. O frame dessa linha ainda não existe (nenhum frame da página SPEC 026 mostra a lista): o código da linha espera o frame da UX/UI, e o resto segue com o mock.
 - Tratada no `tasks.md` como cenário "2.7", pelo plano, como o "2.6".
 
+### Decisões da Fase 2 (Tech Lead, aceitas de antemão no modo direto, 2026-12-14)
+
+- **Períodos anteriores ligados só nas T025 e T047.** Na Fase 2, `message_service` e `conversation_queries` passam só a faixa do período vigente, com o comportamento da SPEC-024; a `lastMessage` de quem saiu e voltou ainda ignora os períodos anteriores. **Motivo:** não invadir T025, T026 e T047. **Como desfazer:** passar `visible_ranges` completo nos dois pontos (é o que T025 e T047 fazem).
+- **`hasMoreBefore` com `afterSeq` e `items` vazio** conta a própria mensagem `afterSeq` como "antes" (`seq <= afterSeq`), no `domain/message_window.py` e no mock do app. Com `items` preenchido, dá o mesmo que "menor que o ponto" do data-model. **Motivo:** a página vazia depois do ponto ainda tem o ponto para trás. **Como desfazer:** trocar para `seq < afterSeq` nos dois lados.
+- **Descida da migração `chat_s026_historico`** falha se já houver `propertyInactivated` gravado, porque o histórico não aceita exclusão; está comentado na migração. **Motivo:** apagar fato do histórico violaria a regra de só inserção. **Como desfazer:** apagar esses fatos à mão antes de descer.
+- **Mock do app até T046 e T063:** a conversa de que a pessoa saiu já aparece na lista sem a marca de só leitura, e abrir chama `markConversationRead`, que responde 404. **Motivo:** a marca espera o frame (T063) e a leitura, a T046. **Como desfazer:** esconder essas conversas no mock até lá.
+
 ## Dependências e o que espera merge
 
 | Dependência | O que espera | Situação |
