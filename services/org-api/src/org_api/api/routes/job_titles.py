@@ -30,6 +30,10 @@ from org_api.api.schemas.job_title import (
     JobTitleParentInput,
 )
 from org_api.api.schemas.listing import SortOrder
+from org_api.api.schemas.operation_impact import (
+    InactivationImpactQuery,
+    parse_repeated_query,
+)
 from org_api.api.schemas.structure_lookup import parse_lookup_ids
 from org_api.application.job_title_service import JobTitleService
 from org_api.application.structure_lookup_queries import StructureLookupQueries
@@ -202,11 +206,13 @@ def inactivate_job_title(
 @router.get("/{job_title_id}/inactivation-impact", operation_id="getJobTitleInactivationImpact")
 def get_job_title_inactivation_impact(
     job_title_id: str,
+    request: Request,
     service: ServiceDep,
     principal: PrincipalDep,
 ) -> SuccessResponse:
     """Consulta previa de `inactivateJobTitle`, so leitura (SPEC-010, FR-017)."""
 
+    parse_repeated_query(InactivationImpactQuery, request)
     impact = service.preview_inactivation(principal, job_title_id)
 
     return build_success_response(present_operation_impact(impact))

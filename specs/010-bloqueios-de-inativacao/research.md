@@ -120,7 +120,7 @@ Se a Auth API falhar, a resposta é 503 e nenhuma situação muda. Repetir com a
 **Decisão:**
 - **Chave:** o `org-api` gera uma `operationKey` (UUID) por requisição e a envia no cancelamento.
 - **Repetição pelo `users-api`:** a mesma chave devolve a quantidade já cancelada com ela, mais a dos convites do alcance que ainda estiverem pendentes, e retoma os registros pendentes da chave.
-- **Conflito:** a mesma chave com outro motivo ou outra origem é recusada com 409 `IDEMPOTENCY_KEY_CONFLICT`. O contrato cita também outros alvos, que as colunas de D12 não guardam: o ponto está com o Tech Lead (plano, Pendências).
+- **Conflito:** a mesma chave com outro motivo ou outra origem é recusada com 409 `IDEMPOTENCY_KEY_CONFLICT`. Os alvos não são comparados: as colunas de D12 não os guardam, e o `org-api` nunca reusa a chave com outros alvos (plano, D27).
 - **Repetição pelo `org-api`:** sem resposta, ou com 5xx, o `org-api` repete uma vez com a mesma chave. Com a resposta perdida depois do sucesso, a repetição recebe o mesmo resultado e a operação é concluída.
 - **Operação de Estrutura repetida** depois de concluída (caso de borda da spec): é outra requisição, com outra chave. Não encontra convites pendentes, porque já foram cancelados, e devolve zero.
 
@@ -207,7 +207,7 @@ A contagem continua com o timeout de 2 s e uma repetição (`settings.py:20-28`)
 
 **Decisão:** seguir o ADR-031 nas chamadas desta spec.
 - **`org-api` → `users-api`:** o `org-api` passa a emitir o token de serviço, com o `ServiceTokenProvider` de `sura-common` (`service_auth/provider.py`), e o envia em `Authorization` com `aud=usuarios`. O token do usuário vai em `X-Forwarded-Authorization`. Isso vale para todas as chamadas do `UsersApiLinkCountClient` e para os clientes novos. Os clientes do vínculo oficial, dos candidatos a responsável e da consulta de usuários continuam com a TASK-USER-034.
-  - O emissor fica em `infrastructure/clients/service_token.py`, no molde do `users-api`, e é ligado em `api/dependencies.py`. Sem o segredo, a chamada segue sem o token de serviço, com o do usuário em `Authorization`, como `local` e `test` aceitam.
+  - O emissor fica em `infrastructure/clients/service_token.py`, no molde do `users-api`, e é ligado em `api/dependencies.py`. Sem o segredo, a chamada segue sem o token de serviço, com o do usuário em `Authorization`, como `local` e `test` aceitam. Fora deles, o `org-api` não sobe sem o segredo (plano, D29).
 - **`users-api` → Auth API:** os clientes de revogação e de emissão da senha temporária passam a enviar o token de serviço, com o provedor que o `users-api` já tem (`infrastructure/clients/service_token.py`). O destino é `aud=autenticacao-e-acessos`. Isso também corrige o cancelamento individual fora de `local` e `test`.
 - **No contrato de Usuários:**
   - as operações novas declaram `security: serviceToken` e o cabeçalho `X-Forwarded-Authorization`;

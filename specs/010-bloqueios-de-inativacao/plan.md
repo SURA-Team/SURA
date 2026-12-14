@@ -139,6 +139,13 @@ Decisões da revisão de 2026-12-14, todas de mão dupla e detalhadas na [pesqui
 - **D25 — `effects` nos serviços do aplicativo.** Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14): `apiRequest` ganha a opção `withEffects`, no padrão de `withWarnings`; `inactivateProperty`, `inactivateSector` e as duas substituições devolvem `effects` ao lado dos campos atuais, e `inactivateJobTitle`, que devolve o próprio cargo, ganha o campo `effects` nele. Motivo: hoje o cliente HTTP descarta o que está fora de `data`, e as telas atuais continuam funcionando sem mudança. Como desfazer: retirar a opção e o campo.
 - **D26 — Precisões da implementação.** Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14): treze escolhas pequenas feitas no código, cada uma com motivo e como desfazer no [research.md](research.md#d26-precisões-da-implementação).
 
+Decisões tomadas pelo Tech Lead em 2026-12-14, depois da implementação do backend:
+
+- **D27 — Conflito da `operationKey`.** Decisão (Tech Lead, 2026-12-14): em `cancelPendingInvitations`, a mesma chave conflita só com outro motivo ou outra origem; "outros alvos" sai do 409 `IDEMPOTENCY_KEY_CONFLICT` no contrato de Usuários, e o código já se comporta assim. Motivo: a `user033a` não guarda os alvos, e o `org-api` gera uma chave por requisição e nunca a reusa com outros alvos. Como desfazer: devolver o texto ao contrato e gravar um resumo dos alvos numa sexta coluna, com revisão do ADR-026.
+- **D28 — Textos do ADR-052.** Decisão (Tech Lead, 2026-12-14): o item 4 passa a citar `removedJobTitlesCount`, e a primeira e a quarta consequências, as operações e as consultas prévias que já estão nos contratos. Motivo: os três trechos descreviam o estado anterior a esta spec; a decisão do ADR não muda. Como desfazer: reverter os três trechos.
+- **D29 — Segredo obrigatório no `org-api`.** Decisão (Tech Lead, 2026-12-14): fora de `local` e `test`, o `org-api` não sobe sem `SERVICE_CLIENT_SECRET`, como o `users-api`, o `chat-api` e o `tasks-api`; no Compose, ele passa a rodar com `SURA_ENV=local`, como os outros serviços. Motivo: sem o segredo, o Serviço de Usuários recusaria as contagens e o cancelamento, e a falha só apareceria no uso. Como desfazer: retirar a conferência de `settings.py` e voltar o `SURA_ENV` do Compose.
+- **D30 — Parâmetro desconhecido nas consultas prévias de inativação.** Decisão (Tech Lead, 2026-12-14): as consultas de propriedade, setor e cargo respondem 400 `VALIDATION_ERROR` a qualquer parâmetro de consulta, como as duas de retirada. Motivo: é a regra do ADR-011, e as cinco consultas ficam iguais. Como desfazer: retirar a validação das três rotas e o 400 do contrato.
+
 ## Estrutura do projeto
 
 ### Documentação (desta funcionalidade)
@@ -231,8 +238,6 @@ Tudo na branch `feat/SPEC-010-bloqueios-de-inativacao`, no PR #189, conforme o i
 
 ## Pendências que não bloqueiam o plano
 
-- **Tech Lead — conflito da `operationKey` por outros alvos.** O contrato manda recusar com `IDEMPOTENCY_KEY_CONFLICT` a mesma chave com outros alvos, e as cinco colunas da `user033a` não guardam os alvos. Esta spec compara `reason` e a origem, que estão gravados. Recomendação: tirar "outros alvos" das duas frases do contrato de Usuários, porque o `org-api` gera uma chave por requisição e nunca a reusa com outros alvos. Alternativa: uma sexta coluna com o resumo dos alvos, que é schema além do ADR-026. Não trava a implementação.
-- **ADR-052, textos desatualizados** (fora desta pasta): a primeira consequência diz que o contrato de Usuários ainda não tem as operações; a quarta, que a consulta prévia entra no contrato quando a tela estiver desenhada; e o item 4 não cita `removedJobTitlesCount`. Recomendação: corrigir no mesmo PR, sem mudar a decisão.
 - **Fora de `local` e `test`:** os demais clientes do `users-api` no `org-api` (vínculo oficial, candidatos a responsável e consulta de usuários) continuam sem token de serviço, com a TASK-USER-034. Esta spec não os altera (D11).
 - **DOC-066 b8 e DEC-033 q5:** a b8 diz que todo bloqueio por usuários vinculados tem **Ver colaboradores**, e a DEC-033 q5 deixa as retiradas em Vínculos só com **Entendi**. A spec pede o ajuste da b8 a Eduardo Kipper. Este plano segue a DEC-033 q5, mais recente e da UX/UI.
 - **DEC-075 q6:** no bloqueio da propriedade, **Ver colaboradores** passa a abrir a transferência em lote da SPEC-018, quando ela estiver na `dev`. Setor e cargo continuam com a busca filtrada.

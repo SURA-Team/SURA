@@ -27,6 +27,7 @@ from org_api.api.job_title_presenters import present_sector_job_titles
 from org_api.api.operation_impact_presenters import present_operation_impact
 from org_api.api.schemas.listing import SortOrder
 from org_api.api.schemas.operation_impact import (
+    InactivationImpactQuery,
     JobTitlesRemovalImpactQuery,
     parse_repeated_query,
 )
@@ -213,11 +214,13 @@ def inactivate_sector(
 @router.get("/{sector_id}/inactivation-impact", operation_id="getSectorInactivationImpact")
 def get_sector_inactivation_impact(
     sector_id: str,
+    request: Request,
     service: ServiceDep,
     principal: PrincipalDep,
 ) -> SuccessResponse:
     """Consulta previa de `inactivateSector`, so leitura (SPEC-010, FR-017)."""
 
+    parse_repeated_query(InactivationImpactQuery, request)
     impact = service.preview_inactivation(principal, sector_id)
 
     return build_success_response(present_operation_impact(impact))

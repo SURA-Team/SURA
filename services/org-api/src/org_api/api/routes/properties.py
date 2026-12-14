@@ -32,6 +32,10 @@ from org_api.api.presenters import (
 )
 from org_api.api.property_form_presenters import present_form_options, present_managers
 from org_api.api.schemas.listing import SortOrder
+from org_api.api.schemas.operation_impact import (
+    InactivationImpactQuery,
+    parse_repeated_query,
+)
 from org_api.api.schemas.property import (
     CompanyLookupQuery,
     PropertyActivateInput,
@@ -269,11 +273,13 @@ def inactivate_property(
 @router.get("/{property_id}/inactivation-impact", operation_id="getPropertyInactivationImpact")
 def get_property_inactivation_impact(
     property_id: str,
+    request: Request,
     service: ServiceDep,
     principal: PrincipalDep,
 ) -> SuccessResponse:
     """Consulta previa de `inactivateProperty`, so leitura (SPEC-010, FR-017)."""
 
+    parse_repeated_query(InactivationImpactQuery, request)
     impact = service.preview_inactivation(principal, property_id)
 
     return build_success_response(present_operation_impact(impact))

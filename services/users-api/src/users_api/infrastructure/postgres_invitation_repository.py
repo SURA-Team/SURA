@@ -507,8 +507,8 @@ def _operation_users(
 ) -> tuple[set[str], set[str]]:
     """Usuarios com o cancelamento da chave ja confirmado e com ele ainda pendente.
 
-    Recusa a chave usada com outro motivo ou outra origem. Os alvos nao sao gravados e, por
-    isso, nao sao comparados (SPEC-010, plano, Pendencias).
+    Recusa a chave usada com outro motivo ou outra origem. Os alvos nao sao gravados nem
+    comparados (SPEC-010, plano, D27).
     """
 
     record = InvitationCancellationModel

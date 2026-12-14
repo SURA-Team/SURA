@@ -43,7 +43,7 @@ Camadas: **U** é unitário (`tests/unit`), **C** é contrato (`tests/contract`)
 | D24 | Mais de 100 itens retirados: blocos de 100, quantidades somadas; falha depois de um bloco concluído, evento com `"partial"` | org | U |
 | D1 | A confirmação falha depois do cancelamento: 500, evento `InvitationCancellationWithoutStructureChange` e log de erro (exceção da spec) | org | U |
 | D5 | Resposta perdida: a repetição com a mesma `operationKey` devolve a mesma quantidade, e a operação é concluída | org, users | U, C |
-| D5 | A mesma chave com outro motivo ou outra origem: 409 `IDEMPOTENCY_KEY_CONFLICT` (outros alvos: plano, "Pendências") | users | C |
+| D5 | A mesma chave com outro motivo ou outra origem: 409 `IDEMPOTENCY_KEY_CONFLICT`. Só com outros alvos: sem conflito (plano, D27) | users | C |
 | Borda | Operação de Estrutura repetida depois de concluída: zero convites cancelados | org, users | C |
 
 ## História 3 — efeitos que não bloqueiam

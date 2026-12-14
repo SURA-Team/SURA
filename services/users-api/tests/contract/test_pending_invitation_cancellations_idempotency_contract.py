@@ -60,7 +60,6 @@ def test_Cenario25_AMesmaChaveRetomaERepeteOResultado(api: Api) -> None:
     ids=["outro-motivo", "outra-origem"],
 )
 def test_Cenario25_AMesmaChaveComOutroConteudoRetorna409(api: Api, changes: dict) -> None:
-    # Mudar so os alvos nao e conferido: pendencia do plano da SPEC-010 com o Tech Lead.
     api.cancel()
     before = api.statuses()
 
@@ -71,6 +70,17 @@ def test_Cenario25_AMesmaChaveComOutroConteudoRetorna409(api: Api, changes: dict
     assert error["code"] == "IDEMPOTENCY_KEY_CONFLICT"
     assert error["message"] == "A chave da operação já foi usada com outro conteúdo."
     assert api.statuses() == before
+
+
+def test_D27_AMesmaChaveComOutrosAlvosNaoConflita(api: Api) -> None:
+    """So o motivo e a origem sao conferidos; a quantidade soma as chamadas da chave."""
+
+    assert api.cancel().json()["data"]["cancelledCount"] == 2
+
+    response = api.cancel(targets=[{"propertyIds": ["property-2"]}])
+
+    assert response.status_code == 200
+    assert response.json()["data"]["cancelledCount"] == 3
 
 
 def test_OutraOperacaoDepoisDeConcluidaDevolveZero(api: Api) -> None:

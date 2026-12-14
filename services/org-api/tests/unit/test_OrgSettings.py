@@ -73,6 +73,32 @@ def test_LoadOrgSettingsLeOSegredoDoServicoSemMostraLo() -> None:
     assert "segredo-de-teste" not in repr(settings)
 
 
+@pytest.mark.parametrize("env", ["development", "staging", "production", " Production "])
+@pytest.mark.parametrize("secret", [{}, {"SERVICE_CLIENT_SECRET": "  "}], ids=["ausente", "vazio"])
+def test_ForaDeLocalETestOSegredoEObrigatorio(env: str, secret: dict[str, str]) -> None:
+    # SPEC-010, plano, D29. A mensagem diz o que falta, sem mostrar valor de configuracao.
+    with pytest.raises(ValueError) as error:
+        load_org_settings(
+            {"SURA_ENV": env, "DATABASE_URL": "postgresql://u:senha-do-banco@db/org"} | secret
+        )
+
+    assert str(error.value) == (
+        "SERVICE_CLIENT_SECRET e obrigatorio fora de local e test (ADR-031)."
+    )
+
+
+@pytest.mark.parametrize("env", ["development", "staging", "production"])
+def test_ForaDeLocalETestComOSegredoAConfiguracaoCarrega(env: str) -> None:
+    settings = load_org_settings({"SURA_ENV": env, "SERVICE_CLIENT_SECRET": "segredo-de-teste"})
+
+    assert (settings.sura_env, settings.service_client_secret) == (env, "segredo-de-teste")
+
+
+@pytest.mark.parametrize("env", ["local", "test", "LOCAL"])
+def test_EmLocalETestOSegredoEOpcional(env: str) -> None:
+    assert load_org_settings({"SURA_ENV": env}).service_client_secret == ""
+
+
 @pytest.mark.parametrize(
     "env",
     [
@@ -209,7 +235,10 @@ def test_LoadOrgSettingsRecusaValoresInvalidosDoViaCep(env: dict[str, str]) -> N
 
 def test_LoadOrgSettingsLeOAmbienteDosLogs() -> None:
     assert load_org_settings({}).sura_env == "local"
-    assert load_org_settings({"SURA_ENV": " Development "}).sura_env == "development"
+    settings = load_org_settings(
+        {"SURA_ENV": " Development ", "SERVICE_CLIENT_SECRET": "segredo-de-teste"}
+    )
+    assert settings.sura_env == "development"
 
 
 def test_LoadOrgSettingsNormalizaAUrlDoPostgres() -> None:

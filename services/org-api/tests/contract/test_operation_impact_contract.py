@@ -523,6 +523,28 @@ def test_ParametroDesconhecidoRetorna400(integ: IntegrationContext, name: str) -
         assert error["details"] == {"field": unknown}
 
 
+@pytest.mark.parametrize("parameter", ["dryRun", "sectorId"])
+@pytest.mark.parametrize("name", INACTIVATIONS)
+def test_InativacaoComParametroDeConsultaRetorna400(
+    integ: IntegrationContext, contract: dict[str, Any], name: str, parameter: str
+) -> None:
+    """ADR-011 e plano, D30: as consultas previas de inativacao nao tem parametros."""
+
+    operation = OPERATIONS[name](integ)
+
+    response = integ.client.get(
+        _path(name, operation.path), params={parameter: "valor-enviado"}, headers=integ.headers
+    )
+
+    status, error = _error(response)
+    assert (status, error["code"]) == (400, "VALIDATION_ERROR")
+    assert error["details"] == {"field": parameter}
+    assert "valor-enviado" not in response.text
+    documented = contract["paths"][PREVIEWS[name].contract_path]["get"]
+    assert documented["responses"]["400"] == {"$ref": "#/components/responses/ValidationError"}
+    assert _preview(integ, name, operation).status_code == 200
+
+
 def test_TipoDePropriedadeDesconhecidoRetorna400(integ: IntegrationContext) -> None:
     status, error = _error(
         integ.client.get(
@@ -613,9 +635,7 @@ def test_SoARotaDoContratoCasaComOCaminho(
 
 @pytest.mark.parametrize("name", PREVIEWS)
 def test_OsStatusConferidosSaoOsDoContrato(contract: dict[str, Any], name: str) -> None:
-    expected = {"200", "401", "403", "503"}
-    if name in REMOVALS:
-        expected.add("400")
+    expected = {"200", "400", "401", "403", "503"}
     if name != "replacePropertyTypeSectors":
         expected |= {"404", "409"}
 
