@@ -53,6 +53,8 @@ INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
     "applyUserPropertyManagerChange": _USERS,
     # Troca automatica do responsavel inativado (SPEC-035, D11, ADR-046).
     "resolveOrganizationalManager": _TASKS,
+    # Opcoes do filtro, do convite e da transferencia (SPEC-019, D4).
+    "getActiveStructureTree": _USERS,
 }
 SERVICE_TOKEN_EXEMPT_ENVIRONMENTS = frozenset({"local", "test"})
 # Relativo: `AUTH_API_BASE_URL` ja termina em `/api/v1`.

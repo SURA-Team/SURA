@@ -15,6 +15,7 @@ from sura_common.tracing import (
     get_or_create_correlation_id,
 )
 
+from org_api.application.active_structure_tree_queries import ActiveStructureTreeQueries
 from org_api.application.address_lookup_service import AddressLookupService
 from org_api.application.company_lookup_service import CompanyLookupService
 from org_api.application.job_title_service import JobTitleService
@@ -686,6 +687,28 @@ def get_organizational_manager_queries(
     """Gestor organizacional, para o Servico de Gerenciamento de Tarefas (SPEC-035)."""
 
     return OrganizationalManagerQueries(properties=properties)
+
+
+def get_active_structure_tree_queries(
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
+    property_type_sectors: Annotated[
+        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
+    ],
+    sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
+    sector_job_titles: Annotated[
+        SectorJobTitleRepository, Depends(get_sector_job_title_repository)
+    ],
+    job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
+) -> ActiveStructureTreeQueries:
+    """Estrutura ativa, para o Servico de Usuarios montar as opcoes (SPEC-019)."""
+
+    return ActiveStructureTreeQueries(
+        properties=properties,
+        property_type_sectors=property_type_sectors,
+        sectors=sectors,
+        sector_job_titles=sector_job_titles,
+        job_titles=job_titles,
+    )
 
 
 def get_sector_collaborator_counter(
