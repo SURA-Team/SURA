@@ -9,7 +9,8 @@ apagar (D12). Apaga as tarefas com `coalesce(deleted_at, completed_at)` anterior
 `TASKS_RETENTION_YEARS` anos (padrao 5): a guarda da excluida conta da exclusao, mesmo que
 ela tenha sido concluida antes (SPEC-036, D24). Em lotes de 500: em cada lote, numa transacao,
 primeiro o historico, depois as tarefas, e um evento `TasksPurged` so com a quantidade.
-A tarefa aberta nunca entra: so a concluida ou a excluida. O agendamento diario fica com
+A tarefa aberta nunca entra: so a concluida ou a excluida, conferida de novo ao apagar,
+porque a concluida pode ser reaberta no meio do lote (SPEC-036, D7). O agendamento diario fica com
 o ambiente que executa o servico (ADR-044); no ambiente local, a rotina roda a mao. A
 saida e uma linha JSON com o resumo.
 """
@@ -24,7 +25,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 from sura_common.logging import build_log_record
 from sura_common.tracing import generate_correlation_id
@@ -43,6 +45,8 @@ from tasks_api.infrastructure.json_logging import json_stdout_logger
 LOGGER_NAME = "tasks_api.jobs.purge_expired"
 SERVICE_NAME = "tasks-api"
 BATCH_SIZE = 500
+# Tentativas de cada lote quando uma tarefa dele muda antes de ser apagada.
+MAX_BATCH_ATTEMPTS = 5
 PURGE_RESOURCE = "task"
 
 
@@ -51,6 +55,14 @@ class PurgeReport:
     cutoff: datetime
     purged: int
     batches: int
+
+
+class PurgeConflictError(RuntimeError):
+    """As tarefas do lote mudaram em todas as tentativas; nada do lote foi apagado."""
+
+
+class _BatchChangedError(Exception):
+    """Uma tarefa do lote mudou depois da selecao: a transacao precisa ser desfeita."""
 
 
 def retention_cutoff(now: datetime, years: int) -> datetime:
@@ -103,32 +115,51 @@ class ExpiredTaskPurge:
         return PurgeReport(cutoff=cutoff, purged=purged, batches=batches)
 
     def _purge_batch(self, cutoff: datetime) -> int:
+        """Um lote, com nova selecao quando uma tarefa dele muda antes de ser apagada."""
+
+        cause: Exception | None = None
+        for _ in range(MAX_BATCH_ATTEMPTS):
+            try:
+                return self._try_batch(cutoff)
+            except (_BatchChangedError, IntegrityError) as error:
+                # `IntegrityError`: a tarefa ganhou historico novo entre os dois DELETE.
+                cause = error
+        raise PurgeConflictError(
+            f"O lote do expurgo mudou em {MAX_BATCH_ATTEMPTS} tentativas seguidas."
+        ) from cause
+
+    def _try_batch(self, cutoff: datetime) -> int:
         """Um lote numa transacao: o historico primeiro, depois as tarefas."""
 
         # A mesma expressao de `ix_tasks_retention`.
         retained_since = func.coalesce(TaskModel.deleted_at, TaskModel.completed_at)
+        is_expired = and_(
+            # A aberta nunca entra, mesmo com uma data preenchida.
+            or_(TaskModel.status == TaskStatus.DONE.value, TaskModel.deleted_at.is_not(None)),
+            retained_since < cutoff,
+        )
         with self._session_factory.begin() as session:
+            # Sem `FOR UPDATE`: o papel do expurgo nao tem UPDATE (D12). Ate o DELETE, a
+            # concluida pode ser reaberta; por isso, ele repete a condicao da guarda.
             ids = list(
                 session.execute(
                     select(TaskModel.id)
-                    .where(
-                        # A aberta nunca entra, mesmo com uma data preenchida.
-                        or_(
-                            TaskModel.status == TaskStatus.DONE.value,
-                            TaskModel.deleted_at.is_not(None),
-                        ),
-                        retained_since < cutoff,
-                    )
+                    .where(is_expired)
                     .order_by(retained_since)
                     .limit(self._batch_size)
-                    # Sem `FOR UPDATE`: o papel do expurgo nao tem UPDATE (D12). A
-                    # reconciliacao so muda as abertas, e o DELETE trava as linhas.
                 ).scalars()
             )
             if not ids:
                 return 0
             session.execute(delete(TaskHistoryModel).where(TaskHistoryModel.task_id.in_(ids)))
-            session.execute(delete(TaskModel).where(TaskModel.id.in_(ids)))
+            deleted = session.execute(
+                delete(TaskModel)
+                .where(TaskModel.id.in_(ids), is_expired)
+                .execution_options(synchronize_session=False)
+            ).rowcount
+            if deleted != len(ids):
+                # Desfaz tambem o historico apagado da tarefa que continua.
+                raise _BatchChangedError
         return len(ids)
 
 

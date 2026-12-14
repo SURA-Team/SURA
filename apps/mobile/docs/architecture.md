@@ -123,8 +123,9 @@ Fachada dos serviços (escolhe a implementação)
   recolhidas. O estado das abas e os textos do item ficam em
   `features/tasks/my-tasks-model.js`, e as cargas, em
   `features/tasks/useMyTasks.js`: cada aba é pedida ao ser aberta, a página
-  seguinte, ao rolar, e a aba aberta é recarregada quando a tela volta ao foco. O
-  grupo, o atraso, a ordem e as contagens são os do servidor. O círculo do item
+  seguinte, ao rolar, e a aba aberta é recarregada quando a tela volta ao foco. A
+  página pedida durante a recarga espera por ela, e as abertas são recarregadas
+  quando as contagens que vêm com as concluídas as contradizem. O grupo, o atraso, a ordem e as contagens são os do servidor. O círculo do item
   conclui a tarefa (`features/tasks/useTaskCompletion.js`): ela fica riscada no
   lugar enquanto o aviso com "Desfazer" está na tela, e depois a aba é
   recarregada. O aviso fica em `features/tasks/task-notice.js`, por cima da
@@ -140,8 +141,10 @@ Fachada dos serviços (escolhe a implementação)
   `features/tasks/task-detail-model.js`. O detalhe consulta a tarefa sempre que
   ganha o foco, também na volta da edição. A edição usa os campos da criação
   (`features/tasks/components/TaskFormFields`) e envia só o que mudou, com a versão
-  lida ao abrir. Se a tarefa mudou nesse meio-tempo, ela volta ao detalhe, que
-  mostra o aviso (`features/tasks/task-refusal.js`).
+  lida ao abrir: a tarefa não é recarregada com o formulário aberto. Se ela mudou
+  nesse meio-tempo, a edição volta ao detalhe, que mostra o aviso
+  (`features/tasks/task-refusal.js`). As duas telas saem uma vez só e só em foco
+  (`features/tasks/useLeaveOnce.js`).
 - Devolver e excluir partem do detalhe (SPEC-036, histórias 4 e 5). A devolução fica
   em `features/tasks/components/ReturnTaskSheet`, com o motivo obrigatório, e a
   exclusão do lembrete, em `AppModal`. As ações da barra vêm de `detailActionsOf`

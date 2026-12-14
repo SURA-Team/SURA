@@ -10,7 +10,7 @@ process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 jest.setTimeout(20000);
 
 const mockSession = { user: null };
-const mockPermissions = { granted: [] };
+const mockPermissions = { granted: [], isLoading: false };
 // Pilha de rotas: a última é a tela em foco.
 const mockNavigation = { stack: [], onChange: () => {}, Route: null };
 
@@ -42,7 +42,7 @@ jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 jest.mock("@/hooks/useUserPermissions", () => ({
   usePermissionsState: () => ({
     can: (permission) => mockPermissions.granted.includes(permission),
-    isLoading: false,
+    isLoading: mockPermissions.isLoading,
     hasError: false,
     reload: () => {},
   }),
@@ -181,6 +181,29 @@ async function render(user, stack = ["/tasks"]) {
   });
 }
 
+/** Renderiza as telas de novo, com a sessão e as permissões do momento. */
+async function rerender() {
+  await act(async () => mockNavigation.onChange([...mockNavigation.stack]));
+}
+
+/** A renovação do token traz os mesmos papéis noutra referência. */
+async function renewToken(user) {
+  mockSession.user = { ...user, roles: [...user.roles] };
+  await rerender();
+}
+
+/** Uma resposta que o teste entrega quando quiser. */
+function deferred() {
+  let resolve;
+  let reject;
+  const promise = new Promise((onResolve, onReject) => {
+    resolve = onResolve;
+    reject = onReject;
+  });
+
+  return { promise, resolve, reject };
+}
+
 const detailPath = (task) => `/tasks/${task.id}`;
 const editPath = (task) => `/tasks/${task.id}/edit`;
 const path = () => mockNavigation.stack.at(-1);
@@ -235,6 +258,7 @@ beforeEach(() => {
     PERMISSIONS.TASKS_CREATE,
     PERMISSIONS.TASKS_UPDATE,
   ];
+  mockPermissions.isLoading = false;
   isOnline.mockImplementation(async () => true);
 });
 
@@ -392,6 +416,64 @@ describe("detalhe", () => {
     expect(path()).toBe("/tasks");
     expect(currentTaskNotice()).toBe(UNAVAILABLE_MESSAGE);
   });
+
+  it("o 404 que chega depois de a pessoa sair não volta outra tela nem avisa", async () => {
+    const task = await createTask({ title: "Levar berço", assigneeId: BRUNO.id });
+    const answer = deferred();
+    jest.spyOn(tasksService, "getTask").mockReturnValue(answer.promise);
+    await render(BRUNO, ["/tasks", "/tasks", detailPath(task)]);
+
+    await press(pressable("Voltar"));
+    await act(async () => answer.reject(apiError(404, "TASK_NOT_FOUND")));
+
+    expect(mockNavigation.stack).toEqual(["/tasks", "/tasks"]);
+    expect(currentTaskNotice()).toBeNull();
+  });
+
+  it("o toque duplo em Voltar volta uma tela só", async () => {
+    const task = await createTask({ title: "Levar berço", assigneeId: BRUNO.id });
+    await render(BRUNO, ["/tasks", "/tasks", detailPath(task)]);
+
+    const { onPress } = pressable("Voltar").props;
+    await act(async () => {
+      onPress();
+      onPress();
+    });
+
+    expect(mockNavigation.stack).toEqual(["/tasks", "/tasks"]);
+  });
+
+  it.each([["antes"], ["depois"]])(
+    "a exclusão com uma consulta que recebe 404 %s dela volta uma tela, com o aviso certo",
+    async (order) => {
+      const task = await createTask({ title: "Comprar pilhas" });
+      await render(ANA, ["/tasks", "/tasks", detailPath(task)]);
+      await press(button("Excluir"));
+      // A volta da permissão de ver consulta a tarefa com a confirmação aberta.
+      const { granted } = mockPermissions;
+      const load = deferred();
+      jest.spyOn(tasksService, "getTask").mockReturnValue(load.promise);
+      mockPermissions.granted = [];
+      await rerender();
+      mockPermissions.granted = granted;
+      await rerender();
+      const removal = deferred();
+      jest.spyOn(tasksService, "deleteTask").mockReturnValue(removal.promise);
+      await act(async () => {
+        button("Sim, excluir").props.onPress();
+      });
+
+      const answers = [
+        () => load.reject(apiError(404, "TASK_NOT_FOUND")),
+        () => removal.resolve(),
+      ];
+      if (order === "depois") answers.reverse();
+      for (const answer of answers) await act(async () => answer());
+
+      expect(mockNavigation.stack).toEqual(["/tasks", "/tasks"]);
+      expect(currentTaskNotice()).toBe("Lembrete excluído.");
+    },
+  );
 
   it("erro ao abrir oferece tentar de novo", async () => {
     const task = await createTask({ title: "Levar berço", assigneeId: BRUNO.id });
@@ -585,6 +667,57 @@ describe("edição", () => {
     await press(button("Salvar alterações"));
     expect(texts()).toContain("Levar dois berços");
     expect(texts()).not.toContain(CHANGED_MESSAGE);
+  });
+
+  it("a renovação do token não recarrega a tarefa: salvar usa a versão lida ao abrir", async () => {
+    const task = await createTask({ title: "Levar berço", assigneeId: BRUNO.id });
+    await render(ANA, ["/tasks", detailPath(task), editPath(task)]);
+    await type("TÍTULO", "Levar dois berços");
+    await editElsewhere(task, { title: "Levar três berços" });
+    const getTask = jest.spyOn(tasksService, "getTask");
+
+    await renewToken(ANA);
+    expect(getTask).not.toHaveBeenCalled();
+    expect(input("TÍTULO").props.value).toBe("Levar dois berços");
+    await press(button("Salvar alterações"));
+
+    expect(updateTask.mock.calls[0][2]).toBe(task.version);
+    expect(path()).toBe(detailPath(task));
+    // A mudança da outra pessoa continua.
+    expect(texts()).toEqual(expect.arrayContaining(["Levar três berços", CHANGED_MESSAGE]));
+  });
+
+  it("a releitura das permissões mantém o formulário e a versão lida ao abrir", async () => {
+    const task = await createTask({ title: "Levar berço", assigneeId: BRUNO.id });
+    await render(ANA, ["/tasks", detailPath(task), editPath(task)]);
+    await type("TÍTULO", "Levar dois berços");
+    await editElsewhere(task, { title: "Levar três berços" });
+
+    const { granted } = mockPermissions;
+    Object.assign(mockPermissions, { granted: [], isLoading: true });
+    await rerender();
+    expect(input("TÍTULO").props.value).toBe("Levar dois berços");
+    Object.assign(mockPermissions, { granted, isLoading: false });
+    await rerender();
+
+    expect(path()).toBe(editPath(task));
+    expect(input("TÍTULO").props.value).toBe("Levar dois berços");
+    await press(button("Salvar alterações"));
+    expect(updateTask.mock.calls[0][2]).toBe(task.version);
+  });
+
+  it("o 404 que chega depois de sair da edição não tira a pessoa do detalhe", async () => {
+    const task = await createTask({ title: "Levar berço", assigneeId: BRUNO.id });
+    await render(ANA, ["/tasks", detailPath(task)]);
+    const answer = deferred();
+    jest.spyOn(tasksService, "getTask").mockReturnValueOnce(answer.promise);
+    await press(button("Editar"));
+
+    await press(pressable("Voltar"));
+    await act(async () => answer.reject(apiError(404, "TASK_NOT_FOUND")));
+
+    expect(mockNavigation.stack).toEqual(["/tasks", detailPath(task)]);
+    expect(currentTaskNotice()).toBeNull();
   });
 
   it("409 por tarefa concluída nesse meio-tempo volta ao detalhe com o aviso", async () => {

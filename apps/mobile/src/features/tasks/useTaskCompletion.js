@@ -23,8 +23,9 @@ const TEXTS = Object.freeze({
  * seguidas, as anteriores esperam o último aviso, para a lista não se mexer sob o
  * dedo.
  *
- * "Desfazer" reabre a tarefa com a versão devolvida pela conclusão (D14). A
- * recusa por 404, 409 ou 412 avisa e recarrega a aba (D25).
+ * "Desfazer" reabre a tarefa com a versão devolvida pela conclusão (D14). Como o
+ * aviso já saiu da tela, toda falha dele avisa, também sem conexão: a tarefa
+ * continua concluída. A recusa por 404, 409 ou 412 avisa e recarrega a aba (D25).
  *
  * @param {(box: string, task: object) => void} changeItem de `useMyTasks`.
  * @param {(box: string) => void} markStale de `useMyTasks`.
@@ -65,12 +66,12 @@ export default function useTaskCompletion({
     boxes.forEach(markStale);
   }
 
-  function handleFailure(error, box, fallbackMessage) {
+  function handleFailure(error, box, fallbackMessage, { warnsOffline = false } = {}) {
     const failure = taskChangeFailureOf(error);
     // Sem conexão, a faixa da tela já avisa; sem sessão, o app já foi para o login.
     if (failure === TASK_CHANGE_FAILURE.OFFLINE) {
       onOffline();
-      return;
+      if (!warnsOffline) return;
     }
     if (failure === TASK_CHANGE_FAILURE.SESSION_ENDED) return;
 
@@ -86,7 +87,7 @@ export default function useTaskCompletion({
       try {
         changeItem(box, await changeTaskStatus(task.id, TASK_STATUS.TODO, task.version, context));
       } catch (error) {
-        handleFailure(error, box, TEXTS.undoError);
+        handleFailure(error, box, TEXTS.undoError, { warnsOffline: true });
       }
       releaseHeld();
     });

@@ -149,6 +149,48 @@ describe("estado das abas", () => {
     expect(run([{ type: ACTIONS.ITEM_CHANGED, box: TASK_BOXES.SENT, task }], loaded)).toBe(loaded);
   });
 
+  describe("contagens que vêm com as concluídas", () => {
+    const COMPLETED = { box: TASK_BOXES.RECEIVED, section: TASK_SECTIONS.COMPLETED };
+    const counts = { overdue: 0, today: 1, upcoming: 0, noDueDate: 0, completed: 1 };
+    const item = { id: "a", status: "todo", dueGroup: "today" };
+
+    /** As abertas carregadas com `items` e, depois, as concluídas com `counts`. */
+    function load(items, pagination) {
+      return run([
+        { type: ACTIONS.LOAD_STARTED, ...RECEIVED_OPEN, request: 1 },
+        {
+          type: ACTIONS.LOAD_SUCCEEDED,
+          ...RECEIVED_OPEN,
+          request: 1,
+          results: [{ ...result([], pagination, counts), items }],
+        },
+        { type: ACTIONS.LOAD_STARTED, ...COMPLETED, request: 2 },
+        {
+          type: ACTIONS.LOAD_SUCCEEDED,
+          ...COMPLETED,
+          request: 2,
+          results: [result(["f"], {}, counts)],
+        },
+      ]);
+    }
+
+    it.each([
+      ["iguais às abertas", [item], {}, false],
+      ["com uma aberta que falta na lista", [], {}, true],
+      ["com uma aberta a menos", [item, { ...item, id: "b" }], {}, true],
+      ["com a tarefa noutro grupo", [{ ...item, dueGroup: "upcoming" }], {}, true],
+      [
+        "com a recém-concluída ainda no lugar",
+        [item, { ...item, id: "b", status: "done" }],
+        {},
+        false,
+      ],
+      ["com o que falta nas páginas por buscar", [], { totalPages: 2 }, false],
+    ])("%s", (_, items, pagination, expected) => {
+      expect(needsLoad(openOf(load(items, pagination)))).toBe(expected);
+    });
+  });
+
   it("abre e recolhe as concluídas por aba", () => {
     const state = run([
       { type: ACTIONS.EXPANDED_CHANGED, box: TASK_BOXES.SENT, isExpanded: true },

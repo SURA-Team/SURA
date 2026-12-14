@@ -272,6 +272,13 @@ Decisões técnicas de mão dupla que faltavam, achadas na análise do plano con
 - **Motivo:** o 409 diz o que de fato impede a ação, e recarregar nos dois casos deixa a tela igual ao servidor.
 - **Como desfazer:** conferir a versão antes da ação em `changeTaskStatus`, `updateTask`, `returnTask` e `deleteTask`.
 
+### D26. Expurgo quando a tarefa é reaberta no meio do lote
+
+**Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14):** o expurgo repete a condição da guarda ao apagar. Se uma tarefa do lote mudou, desfaz a transação e refaz o lote com nova seleção, até 5 vezes; depois, para com `PurgeConflictError`, sem apagar nada do lote.
+
+- **Motivo:** com a reabertura (D7), a concluída antiga pode voltar a ficar aberta entre a seleção e a exclusão, e o papel do expurgo não pode travar a linha (D12 da SPEC-035).
+- **Como desfazer:** mudar `MAX_BATCH_ATTEMPTS`, em `purge_expired.py`.
+
 ## Pendências que não bloqueiam o plano
 
 - **UX/UI:**
@@ -283,6 +290,11 @@ Decisões técnicas de mão dupla que faltavam, achadas na análise do plano con
   - o acesso negado à lista e a falha ao recarregar ou ao buscar mais itens, sem frame. A tela usa o cartão com cadeado da SPEC-035 e um aviso com "Tentar novamente";
   - os avisos de falha ao concluir e ao desfazer, sem frame: "Esta tarefa não está mais disponível.", "Não foi possível concluir a tarefa. Tente novamente." e "Não foi possível desfazer. Para reabrir, abra a tarefa em Concluídas.", com ícone de atenção amarelo;
   - o lembrete concluído também mostra "Tarefa concluída.", o único texto do frame;
+  - os TAR 36.17 a 36.19 dizem que o colega "vai ser avisado do novo prazo", e os avisos são da SPEC-037. A tela usa "Sem hora, o prazo vence no fim do dia.";
+  - no detalhe, a propriedade ao lado do cargo e o selo extra "Atrasada" não aparecem (D23);
+  - a devolução sem nome de quem criou, enviando, sem internet, com falha e com motivo acima de 500 caracteres, sem frame;
+  - a exclusão em curso e a falha dela, sem frame;
+  - o acesso negado e a falha ao mudar o status no detalhe, e a falha ao salvar a edição, sem frame;
   - o campo "Buscar tarefas" ainda está nos frames, e a DEC-052 q2 o tira até a SPEC-039.
 - **Specs irmãs:** corrigir o ADR-045 para ADR-047 nas premissas da SPEC-038 e da SPEC-039, nos PRs delas.
 - **Implantação, em cada ambiente:** registrar o catálogo `tasks` com as três permissões e rodar o comando de concessão. Se o ambiente já tiver recebido a SPEC-035, a nova execução só acrescenta `tasks.tasks.update`. Sem isso, ninguém além do `admin` altera tarefas.

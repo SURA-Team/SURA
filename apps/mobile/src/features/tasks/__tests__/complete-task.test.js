@@ -361,6 +361,21 @@ describe("círculo da lista", () => {
     expect(circleOf("Levar berço").props.disabled).toBe(false);
   });
 
+  it("Desfazer sem conexão avisa que a tarefa continua concluída, além da faixa", async () => {
+    await createTask({ title: "Levar berço", assigneeId: BRUNO.id });
+    await render(BRUNO);
+    await press(circleOf("Levar berço"));
+    isOnline.mockImplementation(async () => false);
+    changeTaskStatus.mockRejectedValueOnce(apiError(0, "NETWORK_ERROR"));
+
+    await press(pressable("Desfazer"));
+
+    expect(currentTaskNotice()).toBe(
+      "Não foi possível desfazer. Para reabrir, abra a tarefa em Concluídas.",
+    );
+    expect(renderer.root.findAllByType(OfflineBanner)).toHaveLength(1);
+  });
+
   it("a falha ao desfazer avisa, e o item vai para Concluídas", async () => {
     await createTask({ title: "Levar berço", assigneeId: BRUNO.id });
     await render(BRUNO);

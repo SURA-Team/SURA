@@ -3,6 +3,8 @@ import { useCallback, useEffect, useReducer, useRef } from "react";
 import {
   createMyTasksState,
   hasMorePages,
+  isReloading,
+  isSettled,
   MY_TASKS_ACTIONS as ACTIONS,
   myTasksReducer,
   needsLoad,
@@ -16,7 +18,8 @@ import { listMyTasks, TASK_SECTIONS } from "@/services/tasks/tasks-service";
  * Quando a tela volta ao foco, como na volta da criação (DEC-034 q2), o que já
  * foi carregado fica antigo: a aba aberta é recarregada na hora, com os itens na
  * tela, e as outras, quando forem abertas. A falha não é repetida sozinha: quem
- * usa chama `reload` ou `loadMore({ retry: true })`.
+ * usa chama `reload` ou `loadMore({ retry: true })`. A página seguinte pedida durante
+ * a recarga espera por ela: a lista, com a mesma altura, não a pediria de novo.
  *
  * @param {string} box aba aberta, um de `TASK_BOXES`.
  * @param {boolean} enabled `false` enquanto não se sabe se há permissão.
@@ -25,7 +28,7 @@ import { listMyTasks, TASK_SECTIONS } from "@/services/tasks/tasks-service";
 export default function useMyTasks({ box, context, enabled, onFailure }) {
   const [state, dispatch] = useReducer(myTasksReducer, undefined, createMyTasksState);
   const requestRef = useRef(0);
-  const { open, completed, counts, isExpanded } = state[box];
+  const { open, completed, counts, isExpanded, wantsMore } = state[box];
 
   const load = useCallback(
     async (section, pages) => {
@@ -80,26 +83,49 @@ export default function useMyTasks({ box, context, enabled, onFailure }) {
   );
 
   /** Página seguinte das abertas e, depois delas, das concluídas, com o grupo aberto. */
-  async function loadMore({ retry = false } = {}) {
-    let section = null;
-    if (hasMorePages(open)) section = TASK_SECTIONS.OPEN;
-    else if (isExpanded && hasMorePages(completed)) section = TASK_SECTIONS.COMPLETED;
-    if (!section) return;
+  const loadMore = useCallback(
+    async ({ retry = false } = {}) => {
+      const isOpenNext = hasMorePages(open);
+      if (isReloading(open) || (!isOpenNext && isExpanded && isReloading(completed))) {
+        dispatch({ type: ACTIONS.MORE_WANTED, box, wantsMore: true });
+        return;
+      }
 
-    const current = state[box][section];
-    if (current.isLoading || current.isLoadingMore || (current.moreError && !retry)) return;
+      let section = null;
+      if (isOpenNext) section = TASK_SECTIONS.OPEN;
+      else if (isExpanded && hasMorePages(completed)) section = TASK_SECTIONS.COMPLETED;
+      if (!section) return;
 
-    requestRef.current += 1;
-    const target = { box, section, request: requestRef.current };
-    dispatch({ type: ACTIONS.MORE_STARTED, ...target });
-    try {
-      const result = await listMyTasks({ box, section, page: current.page + 1 }, context);
-      dispatch({ type: ACTIONS.MORE_SUCCEEDED, ...target, result });
-    } catch (error) {
-      dispatch({ type: ACTIONS.MORE_FAILED, ...target, error });
-      onFailure(error);
-    }
-  }
+      const current = section === TASK_SECTIONS.OPEN ? open : completed;
+      if (current.isLoading || current.isLoadingMore || (current.moreError && !retry)) return;
+
+      requestRef.current += 1;
+      const target = { box, section, request: requestRef.current };
+      dispatch({ type: ACTIONS.MORE_STARTED, ...target });
+      try {
+        const result = await listMyTasks({ box, section, page: current.page + 1 }, context);
+        dispatch({ type: ACTIONS.MORE_SUCCEEDED, ...target, result });
+      } catch (error) {
+        dispatch({ type: ACTIONS.MORE_FAILED, ...target, error });
+        onFailure(error);
+      }
+    },
+    [box, completed, context, isExpanded, onFailure, open],
+  );
+
+  // Com falha na recarga, a página continua esperando, até a nova tentativa dar certo.
+  const shouldLoadMore =
+    enabled &&
+    wantsMore &&
+    isSettled(open) &&
+    (hasMorePages(open) || !isExpanded || isSettled(completed));
+
+  useEffect(() => {
+    if (!shouldLoadMore) return;
+
+    dispatch({ type: ACTIONS.MORE_WANTED, box, wantsMore: false });
+    loadMore();
+  }, [box, loadMore, shouldLoadMore]);
 
   return {
     open,

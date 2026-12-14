@@ -32,6 +32,7 @@ export const MY_TASKS_ACTIONS = Object.freeze({
   MORE_STARTED: "more_started",
   MORE_SUCCEEDED: "more_succeeded",
   MORE_FAILED: "more_failed",
+  MORE_WANTED: "more_wanted",
   EXPANDED_CHANGED: "expanded_changed",
   MARKED_STALE: "marked_stale",
   ITEM_CHANGED: "item_changed",
@@ -60,6 +61,8 @@ function createBoxState() {
     [TASK_SECTIONS.COMPLETED]: EMPTY_SECTION,
     counts: null,
     isExpanded: false,
+    // A página seguinte foi pedida durante a recarga: é feita quando ela termina.
+    wantsMore: false,
   };
 }
 
@@ -74,6 +77,16 @@ export function needsLoad(section) {
   return section.stale || (section.items === null && !section.error);
 }
 
+/** Se a seção está sendo recarregada, com os itens anteriores na tela. */
+export function isReloading(section) {
+  return section.items !== null && section.isLoading;
+}
+
+/** Se a última carga da seção deu certo e não há outra a fazer. */
+export function isSettled(section) {
+  return section.items !== null && !section.isLoading && !section.stale && !section.error;
+}
+
 /** Se há página seguinte a pedir. */
 export function hasMorePages(section) {
   return section.items !== null && section.page < section.totalPages;
@@ -84,6 +97,36 @@ export function mergeTaskPages(current, next) {
   const known = new Set(current.map((item) => item.id));
 
   return [...current, ...next.filter((item) => !known.has(item.id))];
+}
+
+/**
+ * Se as contagens que vieram com as concluídas contradizem as abertas já carregadas:
+ * uma tarefa entrou, saiu ou mudou de grupo depois delas. A recém-concluída, que
+ * espera o aviso no lugar, já não conta como aberta; e, com páginas por buscar, o
+ * grupo pode ter mais itens do que a tela.
+ */
+function contradictsOpen(open, counts) {
+  if (!isSettled(open)) return false;
+
+  return GROUP_ORDER.some((group) => {
+    const loaded = open.items.filter(
+      (item) => item.dueGroup === group && item.status !== TASK_STATUS.DONE,
+    ).length;
+
+    return hasMorePages(open) ? loaded > counts[group] : loaded !== counts[group];
+  });
+}
+
+/**
+ * O que a resposta de uma seção muda na aba: as contagens e, quando as das concluídas
+ * contradizem as abertas, o pedido de uma nova carga das abertas. Só a resposta das
+ * concluídas o faz, e a carga das abertas não pede a delas: não há laço.
+ */
+function boxChangesOf(box, section, counts) {
+  const open = box[TASK_SECTIONS.OPEN];
+  if (section !== TASK_SECTIONS.COMPLETED || !contradictsOpen(open, counts)) return { counts };
+
+  return { counts, [TASK_SECTIONS.OPEN]: { ...open, stale: true } };
 }
 
 function markStale(section) {
@@ -108,7 +151,8 @@ function updateSection(state, action, changes, boxChanges) {
  * e `action.request`, o pedido. `results` são as páginas recebidas, na ordem.
  * `MARKED_STALE` sem `box` vale para todas as abas. `ITEM_CHANGED` leva para o
  * item aberto o que a mudança de status respondeu (`action.task`), sem o tirar do
- * lugar nem mexer nas contagens, que vêm na próxima carga.
+ * lugar nem mexer nas contagens, que vêm na próxima carga. `MORE_WANTED` guarda, em
+ * `action.wantsMore`, se a página seguinte espera o fim da recarga.
  */
 export function myTasksReducer(state, action) {
   const { box, section, request } = action;
@@ -116,6 +160,8 @@ export function myTasksReducer(state, action) {
   switch (action.type) {
     case MY_TASKS_ACTIONS.EXPANDED_CHANGED:
       return { ...state, [box]: { ...state[box], isExpanded: action.isExpanded } };
+    case MY_TASKS_ACTIONS.MORE_WANTED:
+      return { ...state, [box]: { ...state[box], wantsMore: action.wantsMore } };
     case MY_TASKS_ACTIONS.MARKED_STALE: {
       const next = { ...state };
       for (const name of box ? [box] : Object.keys(state)) {
@@ -140,14 +186,20 @@ export function myTasksReducer(state, action) {
       });
     }
     case MY_TASKS_ACTIONS.LOAD_STARTED:
-      return updateSection(state, action, {
-        request,
-        isLoading: true,
-        isLoadingMore: false,
-        stale: false,
-        error: null,
-        moreError: null,
-      });
+      return updateSection(
+        state,
+        action,
+        {
+          request,
+          isLoading: true,
+          isLoadingMore: false,
+          stale: false,
+          error: null,
+          moreError: null,
+        },
+        // A resposta da página em curso vai ser descartada: ela é pedida de novo.
+        { wantsMore: state[box].wantsMore || state[box][section].isLoadingMore },
+      );
     case MY_TASKS_ACTIONS.MORE_STARTED:
       return updateSection(state, action, { request, isLoadingMore: true, moreError: null });
     default:
@@ -170,7 +222,7 @@ export function myTasksReducer(state, action) {
           totalPages: last.pagination.totalPages,
           isLoading: false,
         },
-        { counts: last.counts },
+        boxChangesOf(state[box], section, last.counts),
       );
     }
     case MY_TASKS_ACTIONS.LOAD_FAILED:
@@ -187,7 +239,7 @@ export function myTasksReducer(state, action) {
           totalPages: pagination.totalPages,
           isLoadingMore: false,
         },
-        { counts },
+        boxChangesOf(state[box], section, counts),
       );
     }
     case MY_TASKS_ACTIONS.MORE_FAILED:

@@ -40,10 +40,10 @@ import {
 import { LIST_NOTICE_OPTIONS, showTaskNotice } from "@/features/tasks/task-notice";
 import { takeTaskRefusal } from "@/features/tasks/task-refusal";
 import useConnection from "@/features/tasks/useConnection";
+import { useBackOnce } from "@/features/tasks/useLeaveOnce";
 import useTask from "@/features/tasks/useTask";
 import useTaskStatusChange from "@/features/tasks/useTaskStatusChange";
 import useServiceContext from "@/features/users/useServiceContext";
-import useBackTo from "@/hooks/useBackTo";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { deleteTask, TASK_STATUS } from "@/services/tasks/tasks-service";
@@ -212,7 +212,7 @@ export default function TaskDetailScreen() {
   const permissions = usePermissionsState();
   const context = useServiceContext();
   const { online, markOffline } = useConnection();
-  const leave = useBackTo("/tasks");
+  const { leave, canLeave } = useBackOnce("/tasks");
   const [isRefused, setIsRefused] = useState(false);
   const [actionBarHeight, setActionBarHeight] = useState(0);
   const [isReturning, setIsReturning] = useState(false);
@@ -223,11 +223,13 @@ export default function TaskDetailScreen() {
   const canUpdate = isPermissionsReady && permissions.can(PERMISSIONS.TASKS_UPDATE);
 
   const leaveUnavailable = useCallback(() => {
+    // A tela já saiu, pelo toque ou por outra resposta: este motivo não vale mais.
+    if (!canLeave()) return;
     showTaskNotice(TASK_CHANGE_MESSAGES[TASK_CHANGE_FAILURE.UNAVAILABLE], {
       tone: FLOATING_NOTICE_TONES.ATTENTION,
     });
     leave();
-  }, [leave]);
+  }, [canLeave, leave]);
 
   const handleLoadFailure = useCallback(
     (loadFailure) => {
@@ -278,7 +280,10 @@ export default function TaskDetailScreen() {
     onFailure: (changeFailure) => showFailure(changeFailure, TEXTS.changeError),
   });
 
-  /** A tarefa saiu da vista de quem pediu: volta para a lista, com o aviso. */
+  /**
+   * A tarefa saiu da vista de quem pediu: volta para a lista, com o aviso. O aviso vale
+   * mesmo que uma consulta paralela já tenha recebido 404 e saído, e troca o dela.
+   */
   function leaveToList(message) {
     showTaskNotice(message, LIST_NOTICE_OPTIONS);
     leave();

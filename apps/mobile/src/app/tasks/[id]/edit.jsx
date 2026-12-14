@@ -27,10 +27,11 @@ import {
 } from "@/features/tasks/task-form-model";
 import { markTaskRefused } from "@/features/tasks/task-refusal";
 import useConnection from "@/features/tasks/useConnection";
+import useLeaveOnce from "@/features/tasks/useLeaveOnce";
 import useTask from "@/features/tasks/useTask";
 import useServiceContext from "@/features/users/useServiceContext";
 import useAuth from "@/hooks/useAuth";
-import { useHardwareBackAction, useLeave } from "@/hooks/useBackTo";
+import { useHardwareBackAction } from "@/hooks/useBackTo";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { updateTask } from "@/services/tasks/tasks-service";
@@ -64,7 +65,7 @@ const SELF_INITIALS_FALLBACK = "Eu";
  * O formulário, com a tarefa como ela foi lida ao abrir: o que mudou e a versão
  * enviada saem dela.
  */
-function EditTaskForm({ task, context, leave, startsChoosingAssignee }) {
+function EditTaskForm({ task, context, leave, canLeave, startsChoosingAssignee }) {
   const { user } = useAuth();
   const connection = useConnection();
   const [form, setForm] = useState(() => createEditTaskForm(task));
@@ -127,7 +128,8 @@ function EditTaskForm({ task, context, leave, startsChoosingAssignee }) {
   function handleFailure(caught) {
     switch (taskChangeFailureOf(caught)) {
       case TASK_CHANGE_FAILURE.CHANGED:
-        markTaskRefused(task.id);
+        // Quem já saiu não volta mais uma tela, nem deixa o aviso para depois.
+        if (canLeave()) markTaskRefused(task.id);
         leave();
         return;
       case TASK_CHANGE_FAILURE.UNAVAILABLE:
@@ -237,6 +239,10 @@ function EditTaskForm({ task, context, leave, startsChoosingAssignee }) {
  * concluída. Quem não pode editar volta para o detalhe. Com `chooseAssignee` na rota,
  * abre já na escolha do responsável, como "Atribuir a outra pessoa" pede (TAR 36.24).
  *
+ * A tarefa é lida uma vez por abertura, e o formulário fica com ela até sair: com uma
+ * tarefa mais nova, ele mandaria os valores antigos com a versão nova e apagaria a
+ * mudança de outra pessoa.
+ *
  * O `PATCH` leva só o que mudou, com a versão lida ao abrir. Depois de salvar, a
  * tela volta ao detalhe, que consulta a tarefa de novo (D18). Se ela mudou nesse
  * meio-tempo, a volta é com o aviso do TAR 36.15 (D4). Nas demais falhas e sem
@@ -246,7 +252,10 @@ export default function EditTaskScreen() {
   const { id, chooseAssignee } = useLocalSearchParams();
   const permissions = usePermissionsState();
   const context = useServiceContext();
-  const leave = useLeave(`/tasks/${encodeURIComponent(id)}`);
+  const { leave, canLeave } = useLeaveOnce(`/tasks/${encodeURIComponent(id)}`);
+  // A tarefa como foi lida ao abrir o formulário.
+  const [openedTask, setOpenedTask] = useState(null);
+  const isOpen = openedTask !== null;
   const canLoad = !permissions.isLoading && !permissions.hasError;
 
   const handleLoadFailure = useCallback(
@@ -259,14 +268,17 @@ export default function EditTaskScreen() {
   const { task, failure, load } = useTask({ taskId: id, context, onFailure: handleLoadFailure });
 
   useEffect(() => {
-    if (canLoad) load();
-  }, [canLoad, load]);
+    if (canLoad && !isOpen) load();
+  }, [canLoad, isOpen, load]);
 
   const canEdit =
     task !== null &&
     permissions.can(PERMISSIONS.TASKS_UPDATE) &&
     taskActionsOf(task, context.userId).canEdit;
-  const isRefused = canLoad && task !== null && !canEdit;
+  if (canEdit && !isOpen) setOpenedTask(task);
+  // Com o formulário aberto, quem recusa é o servidor, ao salvar: a releitura das
+  // permissões não tira a pessoa da tela com o texto digitado.
+  const isRefused = canLoad && task !== null && !canEdit && !isOpen;
 
   useEffect(() => {
     if (isRefused) leave();
@@ -277,12 +289,13 @@ export default function EditTaskScreen() {
 
   return (
     <View style={styles.screen}>
-      {canEdit ? (
+      {isOpen ? (
         <EditTaskForm
+          canLeave={canLeave}
           context={context}
           leave={leave}
           startsChoosingAssignee={Boolean(chooseAssignee)}
-          task={task}
+          task={openedTask}
         />
       ) : (
         <View style={styles.content}>

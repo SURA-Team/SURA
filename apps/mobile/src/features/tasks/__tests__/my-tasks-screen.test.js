@@ -243,6 +243,38 @@ describe("abas e grupos", () => {
     expect(titles()).toEqual(["Aberta"]);
   });
 
+  it("as concluídas com uma aberta que a lista não tem recarregam as abertas, uma vez", async () => {
+    const task = await completeTask({ title: "Feita" });
+    await render();
+    await openTab("Lembretes");
+    // Reaberta noutro aparelho: a resposta das concluídas vem vazia, com uma aberta.
+    await tasksService.changeTaskStatus(task.id, TASK_STATUS.TODO, 2, contextOf(ANA));
+    listMyTasks.mockClear();
+
+    await press(pressable("Concluídas · 1"));
+
+    expect(titles()).toEqual(["Feita"]);
+    expect(renderer.root.findAllByType(TaskListSkeleton)).toHaveLength(0);
+    expect(requests().map((params) => params.section)).toEqual(["completed", "open"]);
+  });
+
+  it("contagens que nunca batem com as abertas não entram em laço", async () => {
+    await completeTask({ title: "Feita" });
+    const { listMyTasks: list } = jest.requireActual("@/services/tasks/tasks-service.mock");
+    listMyTasks.mockImplementation(async (params, context) => {
+      const result = await list(params, context);
+
+      return { ...result, counts: { ...result.counts, today: 1 } };
+    });
+    await render();
+    await openTab("Lembretes");
+    listMyTasks.mockClear();
+
+    await press(pressable("Concluídas · 1"));
+
+    expect(requests().map((params) => params.section)).toEqual(["completed", "open"]);
+  });
+
   it("só com concluídas, mostra o grupo recolhido e não o vazio", async () => {
     await completeTask({ title: "Feita" });
 
@@ -426,6 +458,68 @@ describe("páginas", () => {
     listMyTasks.mockClear();
     await reachEnd();
     expect(listMyTasks).not.toHaveBeenCalled();
+  });
+
+  /** Segura a próxima resposta da lista; devolve a função que a entrega. */
+  function holdNextPage() {
+    const serve = listMyTasks.getMockImplementation();
+    let release;
+    const gate = new Promise((resolve) => (release = resolve));
+    listMyTasks.mockImplementationOnce(async (...args) => {
+      await gate;
+      return serve(...args);
+    });
+
+    return () => act(async () => release());
+  }
+
+  it("a página pedida durante a recarga é buscada quando ela termina", async () => {
+    for (const title of ["A", "B", "C"]) await createTask({ title });
+    serveSmallPages();
+    await render();
+    await openTab("Lembretes");
+    const release = holdNextPage();
+    listMyTasks.mockClear();
+
+    await focusAgain();
+    await reachEnd();
+    expect(requests().map((params) => params.page)).toEqual([1]);
+    await release();
+
+    expect(titles()).toEqual(["A", "B", "C"]);
+    expect(requests().map((params) => params.page)).toEqual([1, 2]);
+  });
+
+  it("a página em curso quando a recarga começa é pedida de novo depois dela", async () => {
+    for (const title of ["A", "B", "C"]) await createTask({ title });
+    serveSmallPages();
+    await render();
+    await openTab("Lembretes");
+    const release = holdNextPage();
+
+    await reachEnd();
+    await focusAgain();
+    await release();
+
+    expect(titles()).toEqual(["A", "B", "C"]);
+  });
+
+  it("com falha na recarga, a página pedida espera a nova tentativa", async () => {
+    for (const title of ["A", "B", "C"]) await createTask({ title });
+    serveSmallPages();
+    await render();
+    await openTab("Lembretes");
+    let fail;
+    listMyTasks.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+
+    await focusAgain();
+    await reachEnd();
+    listMyTasks.mockClear();
+    await act(async () => fail(serverError()));
+    expect(listMyTasks).not.toHaveBeenCalled();
+
+    await press(button("Tentar novamente"));
+    expect(titles()).toEqual(["A", "B", "C"]);
   });
 
   it("a falha da página seguinte não se repete ao rolar, só ao tentar de novo", async () => {
