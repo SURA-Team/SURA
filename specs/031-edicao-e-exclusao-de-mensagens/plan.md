@@ -137,6 +137,10 @@ Decididas em 2026-12-11 e aplicadas no `spec.md` e no `tasks.md` em 2026-12-14:
 Motivo: o mesmo valor esconde as ações (CHAT 31.02) e conta o tempo (CHAT 31.01); somar no aplicativo copiaria a regra dos 15 minutos (princípio VIII) e erraria se a janela mudar por configuração.
 Como desfazer: o aplicativo passa a somar a janela a `createdAt`, sem mudar o contrato.
 
+**Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14) — o erro do prazo vencido fica abaixo do balão, como o CHAT 31.07.** A T042 e a T046 punham o erro e "Enviar como nova mensagem" no campo de escrever; o frame os desenha abaixo do balão da mensagem, com o campo de escrever vazio. No 409 do prazo, o campo sai do modo de edição, a `MessageArea` recebe o erro pelo `messageId` e o balão mostra o aviso e "Enviar como nova mensagem", que envia o texto da edição recusada com um `clientMessageId` novo (FR-009). O estado continua em `useMessageEditDraft.js`.
+Motivo: tela e layout são do frame (item 8 de Spec-Driven Development do AGENTS.md); o plano só tinha listado os arquivos.
+Como desfazer: devolver o erro ao `Composer`, mantendo o campo em edição, e tirar a propriedade de erro da `MessageArea` e do `MessageBubble`.
+
 **D-031-1 — Que código recebe quem edita uma mensagem já excluída, e o que responde a exclusão repetida?** Decisão (Tech Lead, 2026-12-14), aceitando a recomendação:
 
 - Editar a excluída responde 404 `MESSAGE_NOT_FOUND`, como o ADR-019 e a D-034-4. No aplicativo, esse 404 na edição fecha o modo de edição e recarrega a página mais recente, que mostra o aviso, em vez de tirar a mensagem da tela.

@@ -21,10 +21,13 @@ import { createEditWindowCountdown } from "./useEditWindowRemaining";
 // - `remainingMs` conta até `editableUntil` (FR-008; plano, decisão de
 //   2026-12-14). O prazo vale no servidor: o salvar não é bloqueado pelo
 //   relógio do aparelho, e a recusa vem como 409 `MESSAGE_WINDOW_EXPIRED`.
-// - 409 `MESSAGE_WINDOW_EXPIRED`: o rascunho fica, o salvar fica desabilitado
-//   e `canSendAsNew` oferece "Enviar como nova mensagem" (CHAT 31.07, cenário
-//   1.8, FR-009, DEC-090 q1), que envia o texto pelo envio da SPEC-024, com um
-//   `clientMessageId` novo, sem mudar a original.
+// - 409 `MESSAGE_WINDOW_EXPIRED`: o campo sai do modo de edição, e o texto
+//   recusado fica em `expired` (`{ messageId, draft }`), para o aviso abaixo
+//   do balão da mensagem (CHAT 31.07; plano, decisão de 2026-12-14) e
+//   `canSendAsNew`, que oferece "Enviar como nova mensagem" (cenário 1.8,
+//   FR-009, DEC-090 q1): envia o texto pelo envio da SPEC-024, com um
+//   `clientMessageId` novo, sem mudar a original. O aviso some ao enviar, ao
+//   abrir outra edição ou ao cancelar.
 // - 404 `MESSAGE_NOT_FOUND` (mensagem já excluída, D-031-1): fecha o modo de
 //   edição e chama `onMessageGone`, para a tela recarregar a página mais
 //   recente, que mostra o aviso.
@@ -43,7 +46,7 @@ export const EDIT_STATUS = Object.freeze({
 });
 
 export const EDIT_ERROR = Object.freeze({
-  // 409 `MESSAGE_WINDOW_EXPIRED` (CHAT 31.07).
+  // 409 `MESSAGE_WINDOW_EXPIRED` (CHAT 31.07): vai para `expired`, fora da edição.
   WINDOW_EXPIRED: "windowExpired",
   // Rede, tempo esgotado, 5xx ou sessão: o rascunho fica para tentar de novo.
   CONNECTION: "connection",
@@ -58,6 +61,8 @@ const IDLE_STATE = Object.freeze({
   draft: "",
   error: null,
   remainingMs: 0,
+  // A edição recusada pelo prazo: `{ messageId, draft }` (CHAT 31.07).
+  expired: null,
 });
 
 /** O texto pode ser salvo (cenário 1.6, DEC-100 q1; CHAT 31.11). */
@@ -65,7 +70,6 @@ export function canSaveDraft(state) {
   return (
     state.status === EDIT_STATUS.EDITING &&
     !state.isOffline &&
-    state.error !== EDIT_ERROR.WINDOW_EXPIRED &&
     isSendableText(state.draft) &&
     state.draft !== state.original
   );
@@ -73,11 +77,7 @@ export function canSaveDraft(state) {
 
 /** "Enviar como nova mensagem" só depois da recusa do prazo (CHAT 31.07, FR-009). */
 export function canSendDraftAsNew(state) {
-  return (
-    state.status === EDIT_STATUS.EDITING &&
-    state.error === EDIT_ERROR.WINDOW_EXPIRED &&
-    isSendableText(state.draft)
-  );
+  return Boolean(state.expired) && isSendableText(state.expired.draft);
 }
 
 /** O que fazer com a falha de `editMessage`. */
@@ -200,9 +200,7 @@ export function createMessageEditDraftStore(conversationId, context, options = {
   function setDraft(text) {
     if (state.status === EDIT_STATUS.IDLE) return;
 
-    // A recusa do prazo continua valendo para qualquer texto.
-    const error = state.error === EDIT_ERROR.WINDOW_EXPIRED ? state.error : null;
-    setState({ draft: text, error });
+    setState({ draft: text, error: null });
   }
 
   /** Salva com `editMessage`. Devolve `false` quando o texto não pode ser salvo. */
@@ -225,6 +223,11 @@ export function createMessageEditDraftStore(conversationId, context, options = {
         if (!started || saving !== generation) return;
 
         const failure = editFailureOf(error);
+        if (failure.error === EDIT_ERROR.WINDOW_EXPIRED) {
+          close();
+          setState({ expired: { messageId, draft } });
+          return;
+        }
         if (failure.close) {
           close();
           if (failure.messageGone) callbacks.onMessageGone?.(messageId);
@@ -245,7 +248,7 @@ export function createMessageEditDraftStore(conversationId, context, options = {
    */
   function sendAsNew() {
     if (!canSendDraftAsNew(state) || !callbacks.send) return false;
-    if (!callbacks.send(state.draft)) return false;
+    if (!callbacks.send(state.expired.draft)) return false;
 
     close();
     return true;
@@ -284,7 +287,7 @@ export function createMessageEditDraftStore(conversationId, context, options = {
 
 /**
  * Hook do modo de edição: `{ status, messageId, original, draft, error,
- * remainingMs, isOffline, isEditing, isSaving, canSave, canSendAsNew, start,
+ * remainingMs, isOffline, expired, isEditing, isSaving, canSave, canSendAsNew, start,
  * setDraft, save, sendAsNew, cancel }`.
  *
  * @param {string} conversationId

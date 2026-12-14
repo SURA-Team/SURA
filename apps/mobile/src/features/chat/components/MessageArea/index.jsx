@@ -30,6 +30,8 @@ const STICK_TO_END_DISTANCE = 80;
  *
  * O toque longo na mensagem já confirmada chama `onLongPressMessage`, que abre
  * as ações dela (SPEC-031, T022; o mesmo da SPEC-034); a pendente não tem ações.
+ * A mensagem de `expiredEditMessageId` mostra abaixo do balão a recusa da
+ * edição pelo prazo e "Enviar como nova mensagem" (`onSendAsNew`; CHAT 31.07).
  */
 export default function MessageArea({
   notices = [],
@@ -41,6 +43,8 @@ export default function MessageArea({
   onRetry,
   empty,
   onLongPressMessage,
+  expiredEditMessageId,
+  onSendAsNew,
 }) {
   const scrollRef = useRef(null);
   const nearEndRef = useRef(true);
@@ -77,6 +81,7 @@ export default function MessageArea({
                 <MessageBubble
                   canRetry={Boolean(entry.pending?.canRetry)}
                   day={group.day}
+                  editExpired={Boolean(expiredEditMessageId) && entry.message?.id === expiredEditMessageId && !entry.pending}
                   isOwn={entry.pending ? true : entry.message.author?.id === viewerId}
                   key={keyOf(entry)}
                   message={entry.message}
@@ -84,6 +89,7 @@ export default function MessageArea({
                     !entry.pending && onLongPressMessage ? () => onLongPressMessage(entry.message) : undefined
                   }
                   onRetry={entry.pending ? () => onRetry?.(entry.pending.clientMessageId) : undefined}
+                  onSendAsNew={onSendAsNew}
                   showAuthor={showAuthors}
                   status={entry.status}
                 />

@@ -36,7 +36,12 @@ const AVATAR_SIZE = 32;
  * @param {() => void} [props.onLongPress] abre as ações da mensagem (SPEC-031, T022; o mesmo da SPEC-034).
  *
  * SPEC-031 (T043; CHAT 31.06): a mensagem com `editedAt` mostra "editada" ao
- * lado da hora, como o frame desenha (DEC-004 q3).
+ * lado da hora, como o frame desenha (DEC-004 q3). Com `editExpired`, a
+ * edição foi recusada pelo prazo: abaixo do balão, o aviso e "Enviar como nova
+ * mensagem", que chama `onSendAsNew` (T042 e T046; CHAT 31.07).
+ *
+ * @param {boolean} [props.editExpired]
+ * @param {() => void} [props.onSendAsNew]
  */
 export default function MessageBubble({
   message,
@@ -47,6 +52,8 @@ export default function MessageBubble({
   onRetry,
   day,
   onLongPress,
+  editExpired = false,
+  onSendAsNew,
 }) {
   const authorName = isOwn ? "Você" : message.author?.name?.trim() || "Colega";
   const time = formatMessageTime(message.createdAt);
@@ -118,6 +125,25 @@ export default function MessageBubble({
             ) : null}
           </View>
         ) : null}
+        {editExpired ? (
+          <>
+            <View accessibilityLiveRegion="polite" style={styles.failure}>
+              <Icon color={colors.palette.red[700]} name="alert-circle" size={16} />
+              <Text style={styles.failureText}>Não foi editada: o prazo de 15 minutos acabou</Text>
+            </View>
+            {onSendAsNew ? (
+              <Pressable
+                accessibilityHint="Envia o texto editado como uma mensagem nova; a original fica como estava"
+                accessibilityLabel="Enviar como nova mensagem"
+                accessibilityRole="button"
+                hitSlop={14}
+                onPress={onSendAsNew}
+              >
+                <Text style={styles.sendAsNew}>Enviar como nova mensagem</Text>
+              </Pressable>
+            ) : null}
+          </>
+        ) : null}
       </View>
     </View>
   );
@@ -179,6 +205,13 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     ...fontVariants.inter.medium,
     color: colors.palette.red[700],
+  },
+  // "Enviar como nova mensagem" (CHAT 31.07).
+  sendAsNew: {
+    fontSize: 13,
+    ...fontVariants.inter.semiBold,
+    color: colors.palette.primary[600],
+    textAlign: "right",
   },
   retry: {
     fontSize: 13,

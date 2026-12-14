@@ -238,9 +238,11 @@ export default function ConversationScreen() {
             empty={isDirect && showsComposer ? <DirectEmpty conversation={conversation} /> : undefined}
             isLoading={messages.isLoading}
             messages={messages.messages}
+            expiredEditMessageId={edit.expired?.messageId}
             notices={notices}
             onLongPressMessage={setActionsMessage}
             onRetry={messages.retry}
+            onSendAsNew={edit.sendAsNew}
             pending={messages.pending}
             showAuthors={!isDirect}
             viewerId={context.userId}

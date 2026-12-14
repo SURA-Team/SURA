@@ -286,7 +286,7 @@ describe("modo de edição (CHAT 31.05 e 31.06)", () => {
 });
 
 describe("recusas da edição", () => {
-  it("prazo vencido: mantém o rascunho e oferece 'Enviar como nova mensagem' (CHAT 31.07, cenário 1.8)", async () => {
+  it("prazo vencido: sai da edição, guarda o texto e oferece 'Enviar como nova mensagem' (CHAT 31.07, cenário 1.8)", async () => {
     const send = jest.fn(() => true);
     const editMessage = jest.fn(async () => {
       throw apiError(409, MESSAGE_CHANGE_ERROR_CODES.MESSAGE_WINDOW_EXPIRED);
@@ -297,23 +297,36 @@ describe("recusas da edição", () => {
     store.save();
     await flush();
 
+    // O campo sai do modo de edição; o aviso vai para o balão (plano, 2026-12-14).
     const state = store.getSnapshot();
     expect(state).toMatchObject({
-      status: EDIT_STATUS.EDITING,
-      error: EDIT_ERROR.WINDOW_EXPIRED,
-      draft: "Texto corrigido",
+      status: EDIT_STATUS.IDLE,
+      error: null,
+      expired: { messageId: "msg-1", draft: "Texto corrigido" },
     });
     expect(canSaveDraft(state)).toBe(false);
     expect(canSendDraftAsNew(state)).toBe(true);
 
-    // Mudar o texto não apaga a recusa do prazo.
-    store.setDraft("Texto corrigido de novo");
-    expect(store.getSnapshot().error).toBe(EDIT_ERROR.WINDOW_EXPIRED);
-
     expect(store.sendAsNew()).toBe(true);
-    expect(send).toHaveBeenCalledWith("Texto corrigido de novo");
+    expect(send).toHaveBeenCalledWith("Texto corrigido");
     expect(editMessage).toHaveBeenCalledTimes(1);
-    expect(store.getSnapshot().status).toBe(EDIT_STATUS.IDLE);
+    expect(store.getSnapshot()).toMatchObject({ status: EDIT_STATUS.IDLE, expired: null });
+  });
+
+  it("o aviso do prazo some ao abrir outra edição ou ao cancelar", async () => {
+    const editMessage = jest.fn(async () => {
+      throw apiError(409, MESSAGE_CHANGE_ERROR_CODES.MESSAGE_WINDOW_EXPIRED);
+    });
+    const { store } = createStore({ editMessage });
+    store.start(message(), VIEWER);
+    store.setDraft("Texto corrigido");
+    store.save();
+    await flush();
+    expect(store.getSnapshot().expired).not.toBeNull();
+
+    store.cancel();
+    expect(store.getSnapshot().expired).toBeNull();
+    expect(store.sendAsNew()).toBe(false);
   });
 
   it("'Enviar como nova mensagem' só existe depois da recusa do prazo", () => {
@@ -504,7 +517,7 @@ describe("sobre o mock de cliente do Chat", () => {
     store.save();
     await flush();
     await flush();
-    expect(store.getSnapshot().error).toBe(EDIT_ERROR.WINDOW_EXPIRED);
+    expect(store.getSnapshot().expired).toEqual({ messageId: sent.id, draft: "Corrigido" });
 
     expect(store.sendAsNew()).toBe(true);
     await flush();

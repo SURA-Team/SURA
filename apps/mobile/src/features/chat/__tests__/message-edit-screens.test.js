@@ -2,10 +2,9 @@
 // 31.04, 31.05, 31.06 e 31.11): a seção de ações desta spec no menu por seções
 // (plano, N15), o selo do tempo restante por `editableUntil`, o modo de edição
 // no campo de escrever com o salvar desabilitado sem texto (DEC-100 q1), o
-// "editada" ao lado da hora e o fluxo inteiro na conversa, sobre o mock de
-// cliente do Chat. O erro do prazo vencido (CHAT 31.07) e "Enviar como nova
-// mensagem" (T046) não estão aqui: o frame os põe na coluna da mensagem, e o
-// plano, no campo de escrever (pendente).
+// "editada" ao lado da hora, o erro do prazo vencido abaixo do balão com
+// "Enviar como nova mensagem" (T042 e T046; CHAT 31.07) e o fluxo inteiro na
+// conversa, sobre o mock de cliente do Chat.
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -272,6 +271,32 @@ describe("'editada' no balão (CHAT 31.06, T043)", () => {
   });
 });
 
+describe("prazo vencido abaixo do balão (CHAT 31.07)", () => {
+  const ERROR_TEXT = "Não foi editada: o prazo de 15 minutos acabou";
+
+  it("mostra o aviso e 'Enviar como nova mensagem', que chama onSendAsNew", () => {
+    const onSendAsNew = jest.fn();
+    act(() => {
+      renderer = create(
+        React.createElement(MessageBubble, { isOwn: true, message: message(), editExpired: true, onSendAsNew }),
+      );
+    });
+
+    expect(texts()).toEqual(expect.arrayContaining([ERROR_TEXT, "Enviar como nova mensagem"]));
+    act(() => renderer.root.findByProps({ accessibilityLabel: "Enviar como nova mensagem" }).props.onPress());
+    expect(onSendAsNew).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem editExpired, nada aparece", () => {
+    act(() => {
+      renderer = create(React.createElement(MessageBubble, { isOwn: true, message: message(), onSendAsNew: jest.fn() }));
+    });
+
+    expect(texts()).not.toContain(ERROR_TEXT);
+    expect(renderer.root.findAllByProps({ accessibilityLabel: "Enviar como nova mensagem" })).toHaveLength(0);
+  });
+});
+
 describe("na conversa, sobre o mock (cenário 1.1)", () => {
   const CARLOS = Object.freeze({ id: "user-2", roles: ["employee"] });
 
@@ -286,6 +311,59 @@ describe("na conversa, sobre o mock (cenário 1.1)", () => {
       });
     }
   }
+
+  async function openEdit(body, clientMessageId) {
+    const sent = await chatService.sendMessage(
+      IDS.group,
+      { clientMessageId, body },
+      { roles: CARLOS.roles, userId: CARLOS.id },
+    );
+    mockSession.user = CARLOS;
+    mockParams.id = IDS.group;
+    await act(async () => {
+      renderer = create(React.createElement(ConversationScreen));
+    });
+    await settle();
+
+    const bubble = renderer.root
+      .findAll((node) => node.props.onLongPress && String(node.props.accessibilityLabel).includes(body))
+      .at(0);
+    await act(async () => bubble.props.onLongPress());
+    const editItem = renderer.root.findByProps({ accessibilityRole: "menuitem", accessibilityLabel: "Editar" });
+    await act(async () => editItem.props.onPress());
+
+    return sent;
+  }
+
+  it("(cenário 1.8) prazo vencido: o campo sai da edição, o aviso fica no balão, e o texto vai como mensagem nova", async () => {
+    const sent = await openEdit("Original", "00000000-0000-4000-8000-000000000902");
+    await act(async () => renderer.root.findByType(TextInput).props.onChangeText("Corrigido"));
+
+    // A edição chega ao servidor depois do prazo (caso de borda: minuto 14, salvo no 16).
+    jest.spyOn(Date, "now").mockReturnValue(Date.parse(sent.editableUntil) + MINUTE);
+    await act(async () => renderer.root.findByProps({ accessibilityLabel: "Salvar edição" }).props.onPress());
+    await settle();
+
+    expect(renderer.root.findByType(Composer).props.edit.isEditing).toBe(false);
+    expect(renderer.root.findByType(TextInput).props.value).toBe("");
+    expect(texts()).toEqual(
+      expect.arrayContaining(["Não foi editada: o prazo de 15 minutos acabou", "Enviar como nova mensagem"]),
+    );
+
+    await act(async () =>
+      renderer.root.findByProps({ accessibilityLabel: "Enviar como nova mensagem" }).props.onPress(),
+    );
+    await settle();
+
+    expect(texts()).not.toContain("Não foi editada: o prazo de 15 minutos acabou");
+    const page = await chatService.listConversationMessages(IDS.group, {}, { roles: CARLOS.roles, userId: CARLOS.id });
+    const original = page.items.find((item) => item.id === sent.id);
+    expect(original).toMatchObject({ body: "Original" });
+    expect(original.editedAt).toBeUndefined();
+    const copies = page.items.filter((item) => item.id !== sent.id && item.body === "Corrigido");
+    expect(copies).toHaveLength(1);
+    expect(copies[0].clientMessageId).not.toBe(sent.clientMessageId);
+  });
 
   it("toque longo, 'Editar', salvar: o balão mostra o texto novo com 'editada' e o aviso", async () => {
     const sent = await chatService.sendMessage(
