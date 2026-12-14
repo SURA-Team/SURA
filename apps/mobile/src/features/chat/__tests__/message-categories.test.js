@@ -4,9 +4,41 @@
 // 3.1), criar, nome repetido (CHAT 34.13, cenário 3.5), a 21ª (cenário 3.6),
 // renomear (3.3), excluir (3.4), categorizar com várias (CHAT 34.15, 3.2), as
 // recusas de quem saiu e da mensagem inexistente (D-034-3 e D-034-4) e sem
-// conexão (CHAT 34.18). As telas e os textos esperam o Figma (T063 a T067).
+// conexão (CHAT 34.18). As telas ficam nos blocos do fim (T061, T063 e T064):
+// aba Categorias vazia e preenchida (CHAT 34.11 e 34.12), nova categoria e nome
+// repetido (CHAT 34.13), excluir com confirmação (CHAT 34.14), categorizar pelo
+// menu de ações (CHAT 34.15) e a lista da categoria (CHAT 34.16 e 34.17).
+// Renomear e a 21ª categoria esperam os frames (T065 e T066).
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
+
+jest.setTimeout(20000);
+
+const mockSession = { user: null };
+const mockParams = { id: undefined, categoryId: undefined };
+// Sem conexão nas telas: o estado que `useRealtimeStatus` devolve.
+const mockRealtimeStatus = { isOffline: false, hide: () => {} };
+
+jest.mock("expo-router", () => {
+  const { useEffect } = require("react");
+  return {
+    router: {
+      push: jest.fn(),
+      replace: jest.fn(),
+      back: jest.fn(),
+      canGoBack: () => false,
+    },
+    useFocusEffect: (effect) => useEffect(effect, [effect]),
+    useLocalSearchParams: () => mockParams,
+  };
+});
+jest.mock("@/hooks/useHardwareBack", () => () => {});
+jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
+jest.mock("@/features/chat/useRealtimeStatus", () => () => ({
+  isOffline: mockRealtimeStatus.isOffline,
+  reconnectedNotice: null,
+  hideReconnectedNotice: mockRealtimeStatus.hide,
+}));
 
 jest.mock("expo-network", () => ({
   getNetworkStateAsync: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
@@ -540,5 +572,404 @@ describe("categorias sobre o mock de cliente", () => {
 
     const refusal = await run(() => result.setMessageCategories(message, [ofCarlos.id]));
     expect(refusal).toMatchObject({ ok: false, refusal: CATEGORY_REFUSAL.CATEGORY_NOT_FOUND });
+  });
+});
+
+// --- Telas (T063 e T064) ---------------------------------------------------------
+
+const { Text, TextInput } = require("react-native");
+const { router } = require("expo-router");
+const AppModal = require("@/components/ui/AppModal").default;
+const CategorizeSheet = require("@/features/chat/components/CategorizeSheet").default;
+const CategoryNameSheet = require("@/features/chat/components/CategoryNameSheet").default;
+const { CATEGORY_NAME_TAKEN_MESSAGE } = require("@/features/chat/components/CategoryNameSheet");
+const {
+  categoriesCountLabelOf,
+  categoryMessagesLabelOf,
+  deleteCategoryDescriptionOf,
+} = require("@/features/chat/components/CategoryRow");
+const MessageBubble = require("@/features/chat/components/MessageBubble").default;
+const { SAVED_OFFLINE_NOTICE } = require("../../../app/chat/saved/index");
+const SavedMessagesScreen = require("../../../app/chat/saved/index").default;
+const CategoryMessagesScreen = require("../../../app/chat/saved/categories/[categoryId]").default;
+const { categorySubtitleOf } = require("../../../app/chat/saved/categories/[categoryId]");
+const ConversationScreen = require("../../../app/chat/[id]/index").default;
+const { markUserInteraction, resetUserActivity } = require("@/services/chat/realtime/user-activity");
+
+const ADMIN_USER = Object.freeze({ id: ADMIN_ACCOUNT.id, roles: [...ADMIN_ACCOUNT.roles] });
+
+describe("textos das categorias", () => {
+  it("monta o total, as mensagens, a frase de excluir e o subtítulo da lista (CHAT 34.11, 34.14, 34.16 e 34.17)", () => {
+    expect(categoriesCountLabelOf(4, 20)).toBe("4 de 20 categorias");
+    expect(categoryMessagesLabelOf(6)).toBe("6 mensagens");
+    expect(categoryMessagesLabelOf(1)).toBe("1 mensagem");
+    expect(categoryMessagesLabelOf(0)).toBe("0 mensagens");
+    expect(deleteCategoryDescriptionOf(3)).toBe(
+      "As 3 mensagens marcadas só perdem esta categoria. Elas continuam nas conversas.",
+    );
+    expect(deleteCategoryDescriptionOf(1)).toBe(
+      "A mensagem marcada só perde esta categoria. Ela continua na conversa.",
+    );
+    expect(deleteCategoryDescriptionOf(0)).toBeUndefined();
+    expect(categorySubtitleOf(6)).toBe("6 mensagens · categoria pessoal");
+    expect(categorySubtitleOf(1)).toBe("1 mensagem · categoria pessoal");
+    expect(categorySubtitleOf(0)).toBe("Categoria pessoal");
+  });
+});
+
+describe("telas das categorias", () => {
+  let screen;
+
+  async function renderScreen(Screen, user, params = {}) {
+    mockSession.user = user;
+    mockParams.id = params.id;
+    mockParams.categoryId = params.categoryId;
+    realtimeClient.start({ roles: user.roles, userId: user.id });
+    await act(async () => {
+      screen = create(React.createElement(Screen));
+    });
+    await flush();
+  }
+
+  const texts = () =>
+    screen.root.findAllByType(Text).map((node) => node.props.children).filter((text) => typeof text === "string");
+  const pressablesByLabel = (label) =>
+    screen.root.findAll((node) => node.props.accessibilityLabel === label && typeof node.props.onPress === "function");
+  const pressableByLabel = (label) => pressablesByLabel(label)[0];
+  const nameInput = () =>
+    screen.root.findAllByType(TextInput).find((node) => node.props.accessibilityLabel === "NOME DA CATEGORIA");
+  const modalTitled = (title) => screen.root.findAllByType(AppModal).find((modal) => modal.props.title === title);
+  const bubbleOf = (messageId) =>
+    screen.root
+      .findAllByType(MessageBubble)
+      .find((bubble) => bubble.props.message.id === messageId && bubble.props.onLongPress);
+
+  async function press(label) {
+    await act(async () => {
+      await pressableByLabel(label).props.onPress();
+    });
+    await flush();
+  }
+
+  async function type(text) {
+    await act(async () => nameInput().props.onChangeText(text));
+  }
+
+  async function openCategoriesTab(user = ADMIN_USER) {
+    await renderScreen(SavedMessagesScreen, user);
+    await press("Categorias");
+  }
+
+  beforeEach(() => {
+    resetChatMock();
+    resetSavedMessagesMock();
+    resetUserActivity();
+    markUserInteraction();
+    mockRealtimeStatus.isOffline = false;
+    router.push.mockClear();
+  });
+
+  afterEach(() => {
+    act(() => screen?.unmount());
+    screen = null;
+    realtimeClient.stop();
+    jest.restoreAllMocks();
+  });
+
+  describe("Mensagens salvas, aba Categorias", () => {
+    it("vazia: Nenhuma categoria ainda e a barra Nova categoria (CHAT 34.12)", async () => {
+      await openCategoriesTab();
+
+      const tab = pressableByLabel("Categorias");
+      expect(tab.props.accessibilityState).toEqual({ selected: true });
+      expect(texts()).toEqual(
+        expect.arrayContaining([
+          "Nenhuma categoria ainda",
+          "Crie até 20 categorias pessoais para organizar mensagens importantes.",
+        ]),
+      );
+      expect(texts()).not.toContain("Nenhuma mensagem favorita");
+      expect(pressablesByLabel("Nova categoria")).toHaveLength(1);
+    });
+
+    it("preenchida: total, nomes e mensagens de cada uma, só para quem criou (CHAT 34.11, cenário 3.1)", async () => {
+      const escalas = await saved.createMessageCategory({ name: "Escalas" }, ADMIN);
+      await saved.createMessageCategory({ name: "Fornecedores" }, ADMIN);
+      await saved.setMessageCategories(IDS.group, "msg-group-1", { categoryIds: [escalas.id] }, ADMIN);
+      await openCategoriesTab();
+
+      expect(texts()).toEqual(
+        expect.arrayContaining([
+          "2 de 20 categorias",
+          "+ Nova categoria",
+          "Escalas",
+          "1 mensagem",
+          "Fornecedores",
+          "0 mensagens",
+        ]),
+      );
+      expect(texts().indexOf("Escalas")).toBeLessThan(texts().indexOf("Fornecedores"));
+      expect(pressablesByLabel("Nova categoria")).toHaveLength(2);
+      await expect(saved.listMessageCategories(CARLOS)).resolves.toMatchObject({ items: [] });
+    });
+
+    it("tocar numa categoria abre a lista dela", async () => {
+      const escalas = await saved.createMessageCategory({ name: "Escalas" }, ADMIN);
+      await openCategoriesTab();
+
+      await press("Escalas, 0 mensagens");
+
+      expect(router.push).toHaveBeenCalledWith(`/chat/saved/categories/${escalas.id}`);
+    });
+
+    it("cria pela folha e recusa o nome repetido com outras maiúsculas (CHAT 34.13, cenários 3.1 e 3.5)", async () => {
+      await saved.createMessageCategory({ name: "Contatos úteis" }, ADMIN);
+      const createSpy = jest.spyOn(saved, "createMessageCategory");
+      await openCategoriesTab();
+
+      await press("Nova categoria");
+      const sheet = screen.root.findByType(CategoryNameSheet);
+      expect(sheet.props.visible).toBe(true);
+      expect(texts()).toEqual(expect.arrayContaining(["Nova categoria", "NOME DA CATEGORIA"]));
+      expect(pressableByLabel("Criar categoria").props.disabled).toBe(true);
+
+      await type("CONTATOS ÚTEIS");
+      await press("Criar categoria");
+      expect(texts()).toContain(CATEGORY_NAME_TAKEN_MESSAGE);
+      expect(nameInput().props.accessibilityState).toMatchObject({ invalid: true });
+      expect(pressableByLabel("Criar categoria").props.disabled).toBe(true);
+      expect(screen.root.findByType(CategoryNameSheet).props.visible).toBe(true);
+
+      await type("  Escalas ");
+      expect(texts()).not.toContain(CATEGORY_NAME_TAKEN_MESSAGE);
+      await press("Criar categoria");
+
+      expect(createSpy).toHaveBeenLastCalledWith({ name: "Escalas" }, expect.objectContaining({ userId: ADMIN.userId }));
+      expect(screen.root.findByType(CategoryNameSheet).props.visible).toBe(false);
+      expect(texts()).toEqual(expect.arrayContaining(["2 de 20 categorias", "Contatos úteis", "Escalas"]));
+    });
+
+    it("a 21ª categoria é recusada com o aviso genérico, até o frame do limite (cenário 3.6, T066)", async () => {
+      for (let index = 1; index <= 20; index += 1) {
+        await saved.createMessageCategory({ name: `Categoria ${index}` }, ADMIN);
+      }
+      await openCategoriesTab();
+
+      await press("Nova categoria");
+      await type("Vigésima primeira");
+      await press("Criar categoria");
+
+      expect(screen.root.findByType(CategoryNameSheet).props.visible).toBe(false);
+      expect(modalTitled("Não foi possível criar a categoria").props.visible).toBe(true);
+      expect(texts()).toContain("20 de 20 categorias");
+    });
+
+    it("exclui depois da confirmação, e as mensagens só perdem a categoria (CHAT 34.14, cenário 3.4)", async () => {
+      const escalas = await saved.createMessageCategory({ name: "Escalas" }, ADMIN);
+      await saved.setMessageCategories(IDS.group, "msg-group-1", { categoryIds: [escalas.id] }, ADMIN);
+      await saved.setMessageCategories(IDS.group, "msg-group-2", { categoryIds: [escalas.id] }, ADMIN);
+      const deleteSpy = jest.spyOn(saved, "deleteMessageCategory");
+      await openCategoriesTab();
+
+      await press("Excluir a categoria Escalas");
+      const confirmation = modalTitled("Excluir a categoria “Escalas”?");
+      expect(confirmation.props.visible).toBe(true);
+      expect(confirmation.props.description).toBe(
+        "As 2 mensagens marcadas só perdem esta categoria. Elas continuam nas conversas.",
+      );
+      expect(confirmation.props.primaryAction.label).toBe("Sim, excluir");
+      expect(confirmation.props.secondaryAction.label).toBe("Cancelar");
+      expect(deleteSpy).not.toHaveBeenCalled();
+
+      await act(async () => {
+        await confirmation.props.primaryAction.onPress();
+        confirmation.props.onRequestClose();
+      });
+      await flush();
+
+      expect(deleteSpy).toHaveBeenCalledWith(escalas.id, expect.anything());
+      expect(texts()).toContain("Nenhuma categoria ainda");
+      const page = await chat.listConversationMessages(IDS.group, {}, ADMIN);
+      expect(page.items.map((item) => item.id)).toEqual(expect.arrayContaining(["msg-group-1", "msg-group-2"]));
+    });
+
+    it("cancelar a confirmação não exclui", async () => {
+      await saved.createMessageCategory({ name: "Escalas" }, ADMIN);
+      const deleteSpy = jest.spyOn(saved, "deleteMessageCategory");
+      await openCategoriesTab();
+
+      await press("Excluir a categoria Escalas");
+      const confirmation = modalTitled("Excluir a categoria “Escalas”?");
+      await act(async () => confirmation.props.onRequestClose());
+
+      const closed = screen.root
+        .findAllByType(AppModal)
+        .find((modal) => modal.props.primaryAction?.label === "Sim, excluir");
+      expect(closed.props.visible).toBe(false);
+      expect(deleteSpy).not.toHaveBeenCalled();
+      expect(texts()).toContain("Escalas");
+    });
+
+    it("sem conexão: a faixa, a lista visível, criar e excluir indisponíveis (CHAT 34.18)", async () => {
+      await saved.createMessageCategory({ name: "Escalas" }, ADMIN);
+      mockRealtimeStatus.isOffline = true;
+      await openCategoriesTab();
+
+      expect(texts()).toEqual(expect.arrayContaining([SAVED_OFFLINE_NOTICE, "Escalas"]));
+      expect(pressableByLabel("Excluir a categoria Escalas").props.disabled).toBe(true);
+      expect(pressablesByLabel("Nova categoria").every((node) => node.props.disabled === true)).toBe(true);
+    });
+  });
+
+  describe("Categorizar no menu de ações (CHAT 34.15)", () => {
+    async function openConversation() {
+      await renderScreen(ConversationScreen, ADMIN_USER, { id: IDS.group });
+    }
+
+    async function openCategorize(messageId) {
+      await act(async () => bubbleOf(messageId).props.onLongPress());
+      await press("Categorizar");
+    }
+
+    it("marca várias categorias e salva; a mensagem aparece na lista de cada uma (cenário 3.2)", async () => {
+      const vip = await saved.createMessageCategory({ name: "Hóspedes VIP" }, ADMIN);
+      await saved.createMessageCategory({ name: "Contatos úteis" }, ADMIN);
+      const procedures = await saved.createMessageCategory({ name: "Procedimentos" }, ADMIN);
+      const setSpy = jest.spyOn(saved, "setMessageCategories");
+      await openConversation();
+
+      await act(async () => bubbleOf("msg-group-1").props.onLongPress());
+      expect(texts()).toEqual(expect.arrayContaining(["Categorizar", "Organize nas suas categorias"]));
+      await press("Categorizar");
+
+      expect(screen.root.findAllByType(CategorizeSheet)).toHaveLength(1);
+      expect(texts()).toEqual(expect.arrayContaining(["Hóspedes VIP", "Contatos úteis", "Procedimentos", "Nova categoria"]));
+      expect(pressableByLabel("Hóspedes VIP").props.accessibilityState).toMatchObject({ checked: false });
+
+      await press("Hóspedes VIP");
+      await press("Procedimentos");
+      expect(pressableByLabel("Procedimentos").props.accessibilityState).toMatchObject({ checked: true });
+      await press("Salvar");
+
+      expect(setSpy).toHaveBeenCalledWith(
+        IDS.group,
+        "msg-group-1",
+        { categoryIds: [vip.id, procedures.id] },
+        expect.objectContaining({ userId: ADMIN.userId }),
+      );
+      expect(screen.root.findAllByType(CategorizeSheet)).toHaveLength(0);
+      expect(bubbleOf("msg-group-1").props.message.viewerMarks.categories.map((c) => c.name)).toEqual([
+        "Hóspedes VIP",
+        "Procedimentos",
+      ]);
+      for (const category of [vip, procedures]) {
+        const page = await saved.listCategoryMessages(category.id, {}, ADMIN);
+        expect(page.items.map((item) => item.message.id)).toEqual(["msg-group-1"]);
+      }
+    });
+
+    it("abre com as categorias da mensagem marcadas; sem mudança, Salvar só fecha", async () => {
+      const vip = await saved.createMessageCategory({ name: "Hóspedes VIP" }, ADMIN);
+      await saved.setMessageCategories(IDS.group, "msg-group-1", { categoryIds: [vip.id] }, ADMIN);
+      const setSpy = jest.spyOn(saved, "setMessageCategories");
+      await openConversation();
+
+      await openCategorize("msg-group-1");
+      expect(pressableByLabel("Hóspedes VIP").props.accessibilityState).toMatchObject({ checked: true });
+      await press("Salvar");
+
+      expect(setSpy).not.toHaveBeenCalled();
+      expect(screen.root.findAllByType(CategorizeSheet)).toHaveLength(0);
+    });
+
+    it("Nova categoria abre a folha do nome e a categoria criada entra na lista", async () => {
+      await openConversation();
+      await openCategorize("msg-group-1");
+
+      await press("Nova categoria");
+      expect(screen.root.findByType(CategoryNameSheet).props.visible).toBe(true);
+      await type("Escalas");
+      await press("Criar categoria");
+
+      expect(screen.root.findByType(CategoryNameSheet).props.visible).toBe(false);
+      expect(screen.root.findAllByType(CategorizeSheet)).toHaveLength(1);
+      expect(pressableByLabel("Escalas").props.accessibilityState).toMatchObject({ checked: false });
+    });
+
+    it("a recusa do servidor fecha a folha com aviso (D-034-4)", async () => {
+      const vip = await saved.createMessageCategory({ name: "Hóspedes VIP" }, ADMIN);
+      jest
+        .spyOn(saved, "setMessageCategories")
+        .mockRejectedValue(new ApiRequestError("recusa", { status: 404, code: "MESSAGE_NOT_FOUND" }));
+      await openConversation();
+
+      await openCategorize("msg-group-1");
+      await press("Hóspedes VIP");
+      await press("Salvar");
+
+      expect(screen.root.findAllByType(CategorizeSheet)).toHaveLength(0);
+      expect(modalTitled("Não foi possível categorizar a mensagem").props.visible).toBe(true);
+      expect(categoryIdsOf(bubbleOf("msg-group-1").props.message)).not.toContain(vip.id);
+    });
+
+    it("sem conexão, Categorizar fica indisponível (CHAT 34.18)", async () => {
+      mockRealtimeStatus.isOffline = true;
+      await openConversation();
+
+      await act(async () => bubbleOf("msg-group-1").props.onLongPress());
+      const item = pressableByLabel("Categorizar");
+      expect(item.props.disabled).toBe(true);
+    });
+  });
+
+  describe("Lista da categoria", () => {
+    it("preenchida: nome, total e as mensagens, sem as categorias de cada uma (CHAT 34.16)", async () => {
+      const vip = await saved.createMessageCategory({ name: "Hóspedes VIP" }, ADMIN);
+      await saved.setMessageCategories(IDS.group, "msg-group-1", { categoryIds: [vip.id] }, ADMIN);
+      await saved.setMessageCategories(IDS.direct, "msg-direct-3", { categoryIds: [vip.id] }, ADMIN);
+      const { items } = await saved.listCategoryMessages(vip.id, {}, ADMIN);
+      await renderScreen(CategoryMessagesScreen, ADMIN_USER, { categoryId: vip.id });
+
+      expect(texts()).toEqual(
+        expect.arrayContaining([
+          "Hóspedes VIP",
+          "2 mensagens · categoria pessoal",
+          ...items.map((item) => item.message.body),
+        ]),
+      );
+      // O nome só no título: as linhas não trazem os chips (CHAT 34.16).
+      expect(texts().filter((text) => text === "Hóspedes VIP")).toHaveLength(1);
+    });
+
+    it("tocar numa mensagem abre a conversa dela", async () => {
+      const vip = await saved.createMessageCategory({ name: "Hóspedes VIP" }, ADMIN);
+      await saved.setMessageCategories(IDS.group, "msg-group-1", { categoryIds: [vip.id] }, ADMIN);
+      await renderScreen(CategoryMessagesScreen, ADMIN_USER, { categoryId: vip.id });
+
+      const [row] = screen.root.findAll(
+        (node) =>
+          node.props.accessibilityRole === "button" &&
+          typeof node.props.accessibilityLabel === "string" &&
+          node.props.accessibilityLabel.includes("·") &&
+          typeof node.props.onPress === "function",
+      );
+      await act(async () => row.props.onPress());
+
+      expect(router.push).toHaveBeenCalledWith(`/chat/${IDS.group}`);
+    });
+
+    it("vazia: Nenhuma mensagem nesta categoria (CHAT 34.17)", async () => {
+      const escalas = await saved.createMessageCategory({ name: "Escalas" }, ADMIN);
+      await renderScreen(CategoryMessagesScreen, ADMIN_USER, { categoryId: escalas.id });
+
+      expect(texts()).toEqual(
+        expect.arrayContaining([
+          "Escalas",
+          "Categoria pessoal",
+          "Nenhuma mensagem nesta categoria",
+          "Toque e segure uma mensagem e escolha “Categorizar” para adicioná-la aqui.",
+        ]),
+      );
+    });
   });
 });

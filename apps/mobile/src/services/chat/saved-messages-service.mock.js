@@ -594,6 +594,14 @@ export async function setMessageCategories(
 
 // --- Listas de mensagens salvas --------------------------------------------------
 
+/**
+ * A mensagem com o `viewerMarks` de quem pergunta, como `listConversationMessages`
+ * a devolve (N5, T045). Usada pelo mock do Serviço de Chat.
+ */
+export function withMockViewerMarks(message, viewerId) {
+  return { ...message, viewerMarks: viewerMarksOf(viewerId, message.id) };
+}
+
 /** `MessageViewerMarks` de quem pergunta na mensagem. */
 function viewerMarksOf(viewerId, messageId) {
   const categoryIds = new Set(

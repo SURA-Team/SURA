@@ -799,6 +799,8 @@ describe("chat-service pelo mock", () => {
         author: expect.objectContaining({ id: CARLOS.userId, name: "Carlos Menezes" }),
         body: "Pessoal, o hóspede do 304 pediu late checkout.",
         createdAt: expect.any(String),
+        // SPEC-034: as mensagens lidas pela própria pessoa trazem as marcas dela.
+        viewerMarks: { favorite: false, categories: [] },
       });
 
       const latest = await chat.listConversationMessages(IDS.group, { limit: 2 }, ADMIN);

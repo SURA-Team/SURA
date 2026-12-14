@@ -1,7 +1,10 @@
 import { useCallback, useState } from "react";
 import AppModal from "@/components/ui/AppModal";
+import CategorizeSheet from "@/features/chat/components/CategorizeSheet";
 import PinDurationSheet, { PinLimitNotice } from "@/features/chat/components/PinDurationSheet";
-import { FAVORITE_ACTION, favoriteActionOf, isPinnedMessage } from "@/features/chat/saved-messages-model";
+import { withCategories } from "@/features/chat/message-categories-model";
+import { FAVORITE_ACTION, favoriteActionOf, isPinnedMessage, viewerMarksOf } from "@/features/chat/saved-messages-model";
+import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
 import { CONVERSATION_TYPE, SAVED_MESSAGES_ERROR_CODES } from "@/services/chat/chat-types";
 import { colors } from "@/theme";
 
@@ -19,6 +22,8 @@ const FAILURES = Object.freeze({
   unpin: "Não foi possível desafixar a mensagem",
   favorite: "Não foi possível favoritar a mensagem",
   unfavorite: "Não foi possível desfavoritar a mensagem",
+  categorize: "Não foi possível categorizar a mensagem",
+  createCategory: "Não foi possível criar a categoria",
 });
 
 /**
@@ -40,17 +45,23 @@ const FAILURES = Object.freeze({
  *   (`useFavoriteMessage`). Com ela, o menu sempre tem um item e abre também
  *   para quem não fixa, com a nota do CHAT 34.02.
  *
- * Categorizar entra nesta mesma seção na história 3.
+ * - "Categorizar" (história 3, CHAT 34.01), para todos, indisponível sem
+ *   conexão (CHAT 34.18), abre a folha do CHAT 34.15 (`CategorizeSheet`). O
+ *   `viewerMarks` gravado volta à conversa por `patchMessage`.
  *
  * @param {object} params
  * @param {object} [params.conversation] a `Conversation` aberta.
  * @param {ReturnType<import("@/features/chat/usePinnedMessages").default>} params.pinned
  * @param {ReturnType<import("@/features/chat/useFavoriteMessage").default>} [params.favorite]
  * @param {() => void} params.onOpenPinnedList
+ * @param {(id: string, patch: Function) => boolean} [params.patchMessage] troca a
+ *   mensagem na conversa (`useConversationMessages`); sem ela, não há "Categorizar".
  * @returns {{ sectionsFor: (message: object) => object[], overlays: import("react").ReactNode }}
  */
-export default function useSavedMessageActions({ conversation, pinned, favorite, onOpenPinnedList }) {
+export default function useSavedMessageActions({ conversation, pinned, favorite, onOpenPinnedList, patchMessage }) {
   const [pinTarget, setPinTarget] = useState(null);
+  const [categorizeTarget, setCategorizeTarget] = useState(null);
+  const { isOffline } = useRealtimeStatus();
   const [limitVisible, setLimitVisible] = useState(false);
   const [failure, setFailure] = useState(null);
   const { pin, unpin, reload, pinnedMessages, canPinMessages } = pinned;
@@ -128,6 +139,19 @@ export default function useSavedMessageActions({ conversation, pinned, favorite,
         };
   }
 
+  const saveCategories = useCallback(
+    (saved) => {
+      setCategorizeTarget(null);
+      patchMessage?.(saved.id, (current) => withCategories(current, viewerMarksOf(saved).categories));
+    },
+    [patchMessage],
+  );
+
+  const failCategorize = useCallback((_outcome, step) => {
+    setCategorizeTarget(null);
+    setFailure(step === "create" ? FAILURES.createCategory : FAILURES.categorize);
+  }, []);
+
   function sectionsFor(message) {
     if (!message) return [];
 
@@ -150,6 +174,17 @@ export default function useSavedMessageActions({ conversation, pinned, favorite,
       note = NO_PIN_NOTE;
     }
     if (favorite) items.push(favoriteItemFor(message));
+    if (patchMessage) {
+      items.push({
+        id: "categorize",
+        icon: "tag",
+        iconColor: colors.palette.primary[600],
+        label: "Categorizar",
+        description: "Organize nas suas categorias",
+        disabled: isOffline,
+        onPress: setCategorizeTarget,
+      });
+    }
 
     return [{ id: SAVED_SECTION_ID, items, note }];
   }
@@ -162,6 +197,14 @@ export default function useSavedMessageActions({ conversation, pinned, favorite,
         onOpenPinnedList={onOpenPinnedList}
         visible={limitVisible}
       />
+      {categorizeTarget ? (
+        <CategorizeSheet
+          message={categorizeTarget}
+          onClose={() => setCategorizeTarget(null)}
+          onFailure={failCategorize}
+          onSaved={saveCategories}
+        />
+      ) : null}
       <AppModal
         description="Tente de novo em alguns instantes."
         onRequestClose={() => setFailure(null)}

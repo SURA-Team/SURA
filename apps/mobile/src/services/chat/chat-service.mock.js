@@ -31,7 +31,7 @@ import {
   registerMockRealtimeTicket,
   resetMockRealtime,
 } from "./realtime/realtime-client.mock";
-import { mockCanPinMessages, presentMockPinnedMessages } from "./saved-messages-service.mock";
+import { mockCanPinMessages, presentMockPinnedMessages, withMockViewerMarks } from "./saved-messages-service.mock";
 
 // Mock de cliente do Serviço de Chat (SPEC-022, ADR-021), com o comportamento
 // mínimo do contrato `chat.openapi.yaml`: participação vigente, canais
@@ -1128,7 +1128,7 @@ export async function listConversationMessages(
     const items = visible.slice(-pageLimit);
 
     return {
-      items: items.map((item) => presentMessage(item, viewerId)),
+      items: items.map((item) => withMockViewerMarks(presentMessage(item, viewerId), viewerId)),
       hasMore: visible.length > items.length,
     };
   }
@@ -1137,7 +1137,7 @@ export async function listConversationMessages(
   const items = following.slice(0, pageLimit);
 
   return {
-    items: items.map((item) => presentMessage(item, viewerId)),
+    items: items.map((item) => withMockViewerMarks(presentMessage(item, viewerId), viewerId)),
     hasMore: following.length > items.length,
   };
 }

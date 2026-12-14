@@ -26,10 +26,19 @@ export function savedOriginOf(item) {
  * @param {{ message: object, conversation: object }} props.item `SavedMessage`.
  * @param {boolean} [props.first] sem o divisor de cima.
  * @param {boolean} [props.canMark]
+ * @param {boolean} [props.showCategories] as categorias da pessoa abaixo do
+ *   texto; a lista da categoria não as mostra (CHAT 34.16).
  * @param {(item) => void} [props.onOpen]
  * @param {(item) => void} [props.onToggleFavorite]
  */
-export default function SavedMessageRow({ item, first = false, canMark = true, onOpen, onToggleFavorite }) {
+export default function SavedMessageRow({
+  item,
+  first = false,
+  canMark = true,
+  showCategories = true,
+  onOpen,
+  onToggleFavorite,
+}) {
   const { message } = item;
   const author = message.author?.name?.trim() || "Colega";
   const origin = savedOriginOf(item);
@@ -53,7 +62,7 @@ export default function SavedMessageRow({ item, first = false, canMark = true, o
             {date ? <Text style={styles.date}>{date}</Text> : null}
           </View>
           <Text style={styles.body}>{message.body}</Text>
-          {categories.length > 0 ? (
+          {showCategories && categories.length > 0 ? (
             <View style={styles.chips}>
               {categories.map((category) => (
                 <View key={category.id} style={styles.chip}>

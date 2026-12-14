@@ -188,7 +188,7 @@ describe("ações da mensagem na conversa", () => {
     await openActions(messageId);
     const [section] = actions().props.sections;
 
-    expect(section.items.map((item) => item.id)).toEqual(["favorite"]);
+    expect(section.items.map((item) => item.id)).toEqual(["favorite", "categorize"]);
     expect(section.note).toBe("Só o dono do grupo fixa mensagens. Nos canais, quem gerencia o canal.");
     expect(pressablesByLabel("Fixar no topo")).toHaveLength(0);
     // Com "Favoritar" (história 2), o menu abre e mostra a nota (CHAT 34.02).
@@ -220,7 +220,7 @@ describe("ações da mensagem na conversa", () => {
 
     await openActions(directMessage);
     const [section] = actions().props.sections;
-    expect(section.items.map((item) => item.id)).toEqual(["favorite"]);
+    expect(section.items.map((item) => item.id)).toEqual(["favorite", "categorize"]);
     expect(section.note).toBeUndefined();
     expect(actions().findByType(Modal).props.visible).toBe(true);
   });

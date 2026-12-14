@@ -1,19 +1,36 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import PageHeading from "@/components/ui/PageHeading";
+import CategoryNameSheet from "@/features/chat/components/CategoryNameSheet";
+import CategoryRow, {
+  categoriesCountLabelOf,
+  deleteCategoryDescriptionOf,
+} from "@/features/chat/components/CategoryRow";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
-import { ListCard, OfflineBanner } from "@/features/chat/components/ChatParts";
+import { ActionBar, ListCard, OfflineBanner } from "@/features/chat/components/ChatParts";
 import SavedMessageRow from "@/features/chat/components/SavedMessageRow";
 import { loadFailureOf } from "@/features/chat/conversation-presentation";
+import { CATEGORY_REFUSAL } from "@/features/chat/message-categories-model";
 import { favoritesCountLabelOf } from "@/features/chat/saved-messages-model";
+import useMessageCategories from "@/features/chat/useMessageCategories";
 import useSavedMessages from "@/features/chat/useSavedMessages";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import { colors, fontVariants } from "@/theme";
+
+/** Abas de "Mensagens salvas". */
+export const SAVED_TABS = Object.freeze({ FAVORITES: "favorites", CATEGORIES: "categories" });
+
+// Falhas sem frame (pedido à UX/UI), como as do menu de ações.
+const CATEGORY_FAILURES = Object.freeze({
+  create: "Não foi possível criar a categoria",
+  delete: "Não foi possível excluir a categoria",
+});
 
 /** Faixa do CHAT 34.18. */
 export const SAVED_OFFLINE_NOTICE =
@@ -31,9 +48,23 @@ export const SAVED_OFFLINE_NOTICE =
  * - Sem conexão: a faixa do CHAT 34.18 no topo, a lista já carregada visível e
  *   a estrela indisponível.
  *
- * A aba Categorias é da história 3 (T063) e ainda não abre. Tocar numa
- * favorita abre a conversa; ir até a mensagem espera o `aroundSeq` da SPEC-026
- * (T051).
+ * A aba Categorias (T063; CHAT 34.11, 34.12 e 34.14) lista as categorias da
+ * pessoa, da mais antiga para a mais nova (`useMessageCategories`):
+ *
+ * - Vazia: "Nenhuma categoria ainda" (CHAT 34.12).
+ * - Preenchida: "4 de 20 categorias", "+ Nova categoria" e as linhas, com
+ *   quantas mensagens e a lixeira (CHAT 34.11). Tocar numa categoria abre a
+ *   lista dela (CHAT 34.16 e 34.17).
+ * - "Nova categoria" na barra fixa e no "+ Nova categoria" abre a folha do
+ *   CHAT 34.13; a lixeira, a confirmação do CHAT 34.14 (cenário 3.4).
+ * - Sem conexão: a faixa do CHAT 34.18, a lista visível, criar e excluir
+ *   indisponíveis.
+ * - O carregamento e a falha da carga das categorias não têm frame e seguem os
+ *   das favoritas (pedido à UX/UI). Renomear (o lápis do frame) e o aviso da
+ *   21ª categoria esperam os frames (T065 e T066).
+ *
+ * Tocar numa favorita abre a conversa; ir até a mensagem espera o `aroundSeq`
+ * da SPEC-026 (T051).
  */
 /** Linhas em esqueleto do CHAT 34.09. `divided` põe o divisor também acima da primeira. */
 function SkeletonRows({ count, divided = false }) {
@@ -57,7 +88,12 @@ export default function SavedMessagesScreen() {
   const context = useServiceContext();
   const leave = useBackTo("/chat");
   const saved = useSavedMessages(context);
+  const categories = useMessageCategories(context);
+  const [tab, setTab] = useState(SAVED_TABS.FAVORITES);
   const [toggleFailed, setToggleFailed] = useState(false);
+  const [naming, setNaming] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [categoryFailure, setCategoryFailure] = useState(null);
 
   function openConversation(item) {
     const conversationId = item.conversation?.id ?? item.message?.conversationId;
@@ -73,10 +109,110 @@ export default function SavedMessagesScreen() {
     }
   }
 
+  function openCategory(category) {
+    router.push(`/chat/saved/categories/${encodeURIComponent(category.id)}`);
+  }
+
+  function failCategory(title) {
+    setNaming(false);
+    setCategoryFailure(title);
+  }
+
+  async function deleteCategory(category) {
+    let outcome;
+    try {
+      outcome = await categories.deleteCategory(category.id);
+    } catch {
+      setCategoryFailure(CATEGORY_FAILURES.delete);
+      return;
+    }
+    // A categoria que já sumiu (excluída em outro aparelho) sai da lista sem aviso.
+    const done = outcome?.ok || outcome?.refusal === CATEGORY_REFUSAL.CATEGORY_NOT_FOUND;
+    if (!done && outcome?.refusal !== CATEGORY_REFUSAL.BUSY) setCategoryFailure(CATEGORY_FAILURES.delete);
+  }
+
   const isOffline = !saved.canMark;
-  const hasList = saved.items.length > 0;
+  const onCategories = tab === SAVED_TABS.CATEGORIES;
+  const hasList = onCategories ? categories.items.length > 0 : saved.items.length > 0;
+  const canEditCategories = categories.canEdit;
+
+  function renderCategories() {
+    if (categories.isLoading) {
+      return (
+        <View
+          accessibilityLabel="Carregando categorias…"
+          accessibilityRole="progressbar"
+          accessibilityState={{ busy: true }}
+          style={[styles.card, styles.list]}
+        >
+          <SkeletonRows count={3} />
+        </View>
+      );
+    }
+
+    if (categories.error && !hasList) {
+      return (
+        <ChatLoadFailure
+          errorTitle="Não foi possível carregar as categorias"
+          failure={loadFailureOf(categories.error)}
+          onRetry={categories.reload}
+        />
+      );
+    }
+
+    if (categories.isEmpty) {
+      return (
+        <View style={styles.empty}>
+          <View style={[styles.emptyIcon, styles.emptyIconCategories]}>
+            <Icon color={colors.palette.primary[600]} name="tag" size={32} />
+          </View>
+          <Text accessibilityRole="header" style={styles.emptyTitle}>
+            Nenhuma categoria ainda
+          </Text>
+          <Text style={styles.emptyText}>
+            {`Crie até ${categories.maxCategories ?? 20} categorias pessoais para organizar mensagens importantes.`}
+          </Text>
+        </View>
+      );
+    }
+
+    return (
+      <>
+        <View style={styles.total}>
+          <Text style={styles.count}>
+            {categoriesCountLabelOf(categories.items.length, categories.maxCategories ?? 20)}
+          </Text>
+          <Pressable
+            accessibilityLabel="Nova categoria"
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canEditCategories }}
+            disabled={!canEditCategories}
+            hitSlop={12}
+            onPress={() => setNaming(true)}
+            style={({ pressed }) => [!canEditCategories && styles.disabled, pressed && styles.pressed]}
+          >
+            <Text style={styles.newCategory}>+ Nova categoria</Text>
+          </Pressable>
+        </View>
+        <ListCard accessibilityLabel="Categorias" style={styles.list}>
+          {categories.items.map((category, index) => (
+            <CategoryRow
+              canEdit={canEditCategories}
+              category={category}
+              first={index === 0}
+              key={category.id}
+              onDelete={setDeleteTarget}
+              onOpen={openCategory}
+            />
+          ))}
+        </ListCard>
+      </>
+    );
+  }
 
   function renderContent() {
+    if (onCategories) return renderCategories();
+
     if (saved.isLoading) {
       return (
         <View
@@ -165,15 +301,27 @@ export default function SavedMessagesScreen() {
           title="Mensagens salvas"
         />
         <View accessibilityRole="tablist" style={styles.tabs}>
-          <View accessibilityRole="tab" accessibilityState={{ selected: true }} style={[styles.tab, styles.tabActive]}>
-            <Text style={[styles.tabText, styles.tabTextActive]}>Favoritas</Text>
-          </View>
-          {/* A aba Categorias abre com a história 3 (T063). */}
-          <View accessibilityRole="tab" accessibilityState={{ selected: false, disabled: true }} style={styles.tab}>
-            <Text style={styles.tabText}>Categorias</Text>
-          </View>
+          {[
+            [SAVED_TABS.FAVORITES, "Favoritas"],
+            [SAVED_TABS.CATEGORIES, "Categorias"],
+          ].map(([value, label]) => {
+            const selected = tab === value;
+
+            return (
+              <Pressable
+                accessibilityLabel={label}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                key={value}
+                onPress={() => setTab(value)}
+                style={[styles.tab, selected && styles.tabActive]}
+              >
+                <Text style={[styles.tabText, selected && styles.tabTextActive]}>{label}</Text>
+              </Pressable>
+            );
+          })}
         </View>
-        {toggleFailed ? (
+        {toggleFailed && !onCategories ? (
           <InlineAlert
             description="Tente de novo em alguns instantes."
             title="Não foi possível desfavoritar a mensagem"
@@ -182,6 +330,46 @@ export default function SavedMessagesScreen() {
         ) : null}
         {renderContent()}
       </ScrollView>
+      {onCategories ? (
+        <ActionBar
+          action={{
+            label: "Nova categoria",
+            disabled: !canEditCategories,
+            onPress: () => setNaming(true),
+          }}
+        />
+      ) : null}
+      <CategoryNameSheet
+        onClose={() => setNaming(false)}
+        onCreated={() => setNaming(false)}
+        onFailure={() => failCategory(CATEGORY_FAILURES.create)}
+        onSubmit={categories.createCategory}
+        visible={naming}
+      />
+      <AppModal
+        description={deleteCategoryDescriptionOf(deleteTarget?.messagesCount)}
+        iconColor={colors.palette.red[700]}
+        iconName="trash-regular"
+        iconSize={32}
+        onRequestClose={() => setDeleteTarget(null)}
+        primaryAction={{
+          label: "Sim, excluir",
+          buttonStyle: BUTTON_STYLES.DANGER,
+          onPress: () => deleteCategory(deleteTarget),
+        }}
+        secondaryAction={{ label: "Cancelar", onPress: () => {} }}
+        title={deleteTarget ? `Excluir a categoria “${deleteTarget.name}”?` : ""}
+        variant="frame"
+        visible={Boolean(deleteTarget)}
+      />
+      <AppModal
+        description="Tente de novo em alguns instantes."
+        onRequestClose={() => setCategoryFailure(null)}
+        primaryAction={{ label: "Entendi", onPress: () => {} }}
+        title={categoryFailure ?? ""}
+        variant="frame"
+        visible={Boolean(categoryFailure)}
+      />
     </View>
   );
 }
@@ -221,6 +409,15 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[600],
   },
   tabTextActive: { ...fontVariants.inter.semiBold, color: colors.palette.primary[600] },
+  total: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  newCategory: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.semiBold,
+    color: colors.palette.primary[600],
+  },
+  disabled: { opacity: 0.45 },
+  pressed: { opacity: 0.72 },
   count: {
     fontSize: 13,
     lineHeight: 19,
@@ -260,6 +457,7 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     backgroundColor: colors.palette.yellow[50],
   },
+  emptyIconCategories: { backgroundColor: colors.palette.primary[50] },
   emptyTitle: {
     fontSize: 18,
     lineHeight: 26,

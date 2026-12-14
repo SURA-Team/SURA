@@ -133,7 +133,13 @@ export default function ConversationScreen() {
     [conversationId],
   );
   const favorite = useFavoriteMessage(conversationId, context, messages.patchMessage);
-  const savedActions = useSavedMessageActions({ conversation, pinned, favorite, onOpenPinnedList: openPinnedList });
+  const savedActions = useSavedMessageActions({
+    conversation,
+    pinned,
+    favorite,
+    onOpenPinnedList: openPinnedList,
+    patchMessage: messages.patchMessage,
+  });
   const pinnedMessageIds = useMemo(
     () => new Set(pinned.pinnedMessages.map((item) => item.message?.id)),
     [pinned.pinnedMessages],
