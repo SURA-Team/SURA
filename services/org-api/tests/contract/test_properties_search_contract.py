@@ -81,12 +81,13 @@ def test_ComFiltroInativaSoAsInativasSaem(api: ContractContext) -> None:
     assert _names(_list(api, status="inactive")) == ["Hotel Inativo"]
 
 
-def test_FiltroDeSituacaoEmImplantacaoSoTrazEssas(api: ContractContext) -> None:
-    api.create(name="Hotel Ativo", document="46905193000120", status="active")
-    api.create(name="Hotel Novo", document="11222333000181", status="implementation")
+def test_FiltroDeSituacaoAtivaSoTrazAsAtivas(api: ContractContext) -> None:
+    api.create(name="Hotel Ativo", document="46905193000120")
+    inactive = api.create(name="Hotel Inativo", document="11222333000181")
+    _inactivate(api, inactive["id"])
 
-    assert _names(_list(api, status="implementation")) == ["Hotel Novo"]
-    assert _names(_list(api)) == ["Hotel Ativo", "Hotel Novo"]
+    assert _names(_list(api, status="active")) == ["Hotel Ativo"]
+    assert _names(_list(api)) == ["Hotel Ativo"]
 
 
 def test_FiltroDeTipoERegiao(api: ContractContext) -> None:
