@@ -152,7 +152,8 @@ deriva as permissões do access token.
 | `listPropertyManagers({ query, limit })` | `{ items }` com `id`, `name`, `phone` e `email`, no máximo `limit` (padrão 8). Ignora caixa e acento; `query` vazia devolve o início da lista. |
 | `createProperty(input, { roles })` | A propriedade criada, com `code` (`PRO-0001`), `collaboratorsCount: 0` e os setores do seu tipo. |
 | `updateProperty(id, input, { etag, roles })` | `{ property, etag }`, com uma entrada nova no histórico. Substitui os dados editáveis inteiros: o opcional omitido é apagado. |
-| `inactivateProperty(id, { etag, roles })` | `{ property, etag }` com `status: "inactive"`, sem responsáveis (RN-ORG-21). |
+| `inactivateProperty(id, { etag, roles })` | `{ property, etag, effects }` com `status: "inactive"`, sem responsáveis (RN-ORG-21). Cancela os convites pendentes da propriedade, que saem da lista de convites; `effects.cancelledInvitationsCount` diz quantos. |
+| `getPropertyInactivationImpact(id, { roles })` | `{ blocked, code, details }`, com o mesmo `details` da recusa. Só leitura. |
 | `activateProperty(id, { managers }, { etag, roles })` | `{ property, etag }` com `status: "active"` e os responsáveis escolhidos. |
 
 Responsáveis (SPEC-013): a propriedade ativa traz `managers`, de 1 a 5, com o
@@ -181,7 +182,7 @@ Recusas, iguais às do contrato:
 | Sem a permissão | 403 `FORBIDDEN`, com `details.requiredPermission` |
 | Edição ou inativação sem `etag` | 428 `PRECONDITION_REQUIRED` |
 | `etag` de uma versão anterior | 412 `PRECONDITION_FAILED` |
-| Inativar com colaboradores ou convites pendentes | 409 `PROPERTY_HAS_LINKED_USERS`, com `details.linkedUsersCount` e `details.pendingInvitationsCount` |
+| Inativar com colaboradores (convites pendentes não bloqueiam, ADR-052) | 409 `PROPERTY_HAS_LINKED_USERS`, com `details.linkedUsersCount` e `details.effects.pendingInvitationsCount` |
 | Inativar a já inativa | 409 `PROPERTY_ALREADY_INACTIVE` |
 | Reativar a que não está inativa | 409 `PROPERTY_NOT_INACTIVE` |
 | `managers` ausente ou vazio (na propriedade ativa e na reativação), com mais de 5 ou, com dois ou mais itens, sem exatamente um principal | 400 `VALIDATION_ERROR`, `details.field: "managers"` |
@@ -195,7 +196,8 @@ Cenários determinísticos:
 | --- | --- |
 | Nome `Propriedade com erro` no cadastro ou na edição | 500 `INTERNAL_SERVER_ERROR` |
 | Nome `conflito` na edição | 412 `PRECONDITION_FAILED`, como se outra pessoa tivesse salvo antes |
-| `property-3` (Sede Recife) e `property-7` | Convites pendentes (2 e 1), que entram no bloqueio da inativação |
+| `property-4` (Rede Andrade Manaus) | Inativação bloqueada por colaboradores, com os convites pendentes em `details.effects` |
+| `property-10` (Rede Andrade Natal) | Um convite pendente e nenhum colaborador: a inativação conclui e cancela 1 convite |
 | `property-1` (Sede Curitiba), P1 da SPEC-013 | Uma responsável, Ana Prado, a principal |
 | `property-5` (Rede Andrade Belém), P2 | Carla Meneses principal e Eduarda Nogueira adicional |
 | `property-21` (Rede Andrade Belo Horizonte), P5 | Cinco responsáveis: "Adicionar responsável" fica desativado |
@@ -214,8 +216,9 @@ a lista vigente, que `replacePropertyTypeSectors` altera, em
 `mocks/property-type-sectors-store.js`, lida a cada resposta pelos mocks de
 propriedades, de setores e do setor na propriedade.
 
-Uma propriedade sem colaboradores e sem convites só existe depois de cadastrada
-na execução: as das fixtures que não estão inativas têm colaboradores.
+Os colaboradores e os convites de cada propriedade são contados dos usuários do
+mock, e não do porte da equipe (`teamSize`): há propriedades ativas das fixtures
+sem nenhum dos dois, como Palmas (`property-7`).
 
 A foto segue o ADR-015. A tela envia a imagem ao mock do Serviço de Arquivos
 (`uploadImage`, em `services/files/`) assim que ela é escolhida e guarda o
@@ -341,10 +344,18 @@ nada:
 | Sem `etag` | 428 `PRECONDITION_REQUIRED` |
 | `etag` de uma versão anterior (outra substituição antes) | 412 `PRECONDITION_FAILED` |
 | `sectorIds` ausente, com item que não é texto ou com id inexistente | 400 `VALIDATION_ERROR`, `details.field: "sectorIds"` |
-| Retirar setor com colaboradores em alguma propriedade do tipo | 409 `SECTOR_HAS_LINKED_USERS`, com `details.sectors[].properties[]` (`id`, `name`, `linkedUsersCount`, `pendingInvitationsCount`) |
+| Retirar setor com colaboradores em alguma propriedade do tipo | 409 `SECTOR_HAS_LINKED_USERS`, com `details.sectors[].properties[]` (`id`, `name`, `linkedUsersCount`, `effects.pendingInvitationsCount`) e o total de convites da operação em `details.effects` |
 
 Só setores com zero colaboradores (Qualidade e Marketing) podem ser retirados de
-um tipo; para exercitar a retirada, inclua Qualidade e depois a retire.
+um tipo; para exercitar a retirada, inclua Qualidade e depois a retire. Incluída
+em Hotéis, a retirada cancela os 2 convites dela (ADR-052).
+
+`replacePropertyTypeSectors` devolve também `effects`, com os convites cancelados
+dos setores retirados; a substituição que só acrescenta devolve zero.
+`getPropertyTypeSectorsRemovalImpact(type, { sectorIds }, { roles })` é a consulta
+prévia: `{ blocked, code, details }`, com o mesmo `details` da recusa. `sectorIds`
+são os setores que sairiam; fora de 1 a 100, ou com setor que não está no tipo,
+400 `VALIDATION_ERROR` com `details.field: "sectorId"`.
 
 | Entrada | Resultado |
 | --- | --- |
@@ -365,7 +376,11 @@ daqui.
   é aceito e validado, mas a tela não o envia.
 - `updateSector(id, { name, type }, { etag, roles })` e
   `inactivateSector(id, { etag, roles })`: com `If-Match`, devolvem
-  `{ sector, etag }` com a versão seguinte.
+  `{ sector, etag }` com a versão seguinte. A inativação devolve também
+  `effects`, cancela os convites pendentes do setor e esvazia a lista de cargos
+  dele; os cargos continuam ativos e nos demais setores (ADR-052).
+- `getSectorInactivationImpact(id, { roles })`: consulta prévia da inativação,
+  `{ blocked, code, details }`, com o mesmo `details` da recusa.
 
 | Situação | Erro |
 | --- | --- |
@@ -376,14 +391,19 @@ daqui.
 | Sem `etag` / `etag` de versão anterior | 428 `PRECONDITION_REQUIRED` / 412 `PRECONDITION_FAILED` |
 | Inativar setor já inativo | 409 `SECTOR_ALREADY_INACTIVE` |
 | Reativar setor ativo (`activateSector`, TASK-ORG-024; Marketing é o inativo das fixtures) | 409 `SECTOR_ALREADY_ACTIVE` |
-| Inativar setor vinculado a tipo de propriedade, com colaboradores ou com convites pendentes | 409 `SECTOR_HAS_LINKED_USERS`, com `details.propertyTypes`, `linkedUsersCount`, `pendingInvitationsCount` e `activeResponsibilitiesCount` (sempre 0) |
+| Inativar setor vinculado a tipo de propriedade (colaboradores e convites não bloqueiam, ADR-052) | 409 `SECTOR_HAS_LINKED_USERS`, com `details.propertyTypes` e, em `details.effects`, `pendingInvitationsCount` e `removedJobTitlesCount` |
 
 | Entrada | Resultado |
 | --- | --- |
 | Nome `erro` no cadastro ou na edição | 500 `INTERNAL_SERVER_ERROR` |
 | Nome `conflito` na edição (`MOCK_SECTOR_CONFLICT_NAME`) | 412, como se outra pessoa tivesse salvo antes |
-| Inativar Qualidade | Passa: é o único setor ativo sem vínculo |
-| Inativar Recepção | 409, com 3 convites pendentes (`MOCK_SECTOR_PENDING_INVITATIONS`) |
+| Inativar Qualidade | Passa e cancela 2 convites: é o único setor ativo sem tipo de propriedade |
+| Inativar Recepção | 409 pelo tipo Hotéis, com 3 convites em `details.effects` |
+
+Os convites pendentes por setor e propriedade ficam em
+`MOCK_SECTOR_PENDING_INVITATIONS` e são sintéticos, como os colaboradores do
+setor: não aparecem na lista de convites de Usuários. O convite cancelado não é
+contado de novo na mesma execução.
 
 #### Cargos do setor (TASK-ORG-013)
 
@@ -394,7 +414,12 @@ a lista só para leitura; a alteração fica em Vínculos → Setores (TASK-ORG-
 
 - `getSectorJobTitles(id)`: `{ sectorId, jobTitles, etag }`.
 - `replaceSectorJobTitles(id, { jobTitleIds }, { etag, roles })`: substitui a
-  lista completa, de uma vez. Repetidos contam uma vez.
+  lista completa, de uma vez. Repetidos contam uma vez. Devolve também `effects`,
+  com os convites cancelados dos cargos retirados.
+- `getSectorJobTitlesRemovalImpact(id, { jobTitleIds }, { roles })`: consulta
+  prévia da retirada, `{ blocked, code, details }`, com o mesmo `details` da
+  recusa. `jobTitleIds` são os cargos que sairiam; fora de 1 a 100, ou com cargo
+  que não está na lista, 400 `VALIDATION_ERROR` com `details.field: "jobTitleId"`.
 
 | Situação | Erro |
 | --- | --- |
@@ -402,12 +427,12 @@ a lista só para leitura; a alteração fica em Vínculos → Setores (TASK-ORG-
 | Sem `etag` / `etag` desatualizado | 428 / 412 |
 | Setor inativo | 409 `SECTOR_ALREADY_INACTIVE` |
 | Cargo inexistente, ou inativo que ainda não estava na lista | 400 `VALIDATION_ERROR`, `details.field: "jobTitleIds"` |
-| Retirar, de setor com colaboradores, cargo com ocupantes ou convites (`MOCK_JOB_TITLE_LINKED_USERS`) | 409 `JOB_TITLE_HAS_LINKED_USERS`, com `details.jobTitles[]` |
+| Retirar, de setor com colaboradores, cargo com ocupantes (`MOCK_JOB_TITLE_LINKED_USERS`); convites não bloqueiam (ADR-052) | 409 `JOB_TITLE_HAS_LINKED_USERS`, com `details.jobTitles[]` (`id`, `name`, `linkedUsersCount`, `effects.pendingInvitationsCount`) e o total de convites da operação em `details.effects` |
 
 A lista gravada vale para o filtro `sectorType` de `listJobTitles`.
 
-Para ver a retirada bloqueada em Vínculos → Setores, desmarque Recepcionista ou
-Concierge na Recepção. Para ver o conflito (412), grave a lista de outro
+Para ver a retirada bloqueada em Vínculos → Setores, desmarque Recepcionista na
+Recepção; desmarcar só Concierge conclui e cancela 1 convite. Para ver o conflito (412), grave a lista de outro
 aparelho, ou pelo serviço, com a tela aberta.
 
 ### Cargos (TASK-ORG-006 e TASK-ORG-013)
@@ -454,12 +479,16 @@ Geral).
 | Nome vazio ou campo desconhecido (inclusive `sectorId` e `parentJobTitleId`) | 400 `VALIDATION_ERROR`, com `details.field` |
 | Nome de outro cargo, sem diferenciar maiúsculas e acentos | 409 `JOB_TITLE_ALREADY_EXISTS` |
 | Inativar cargo já inativo | 409 `JOB_TITLE_ALREADY_INACTIVE` |
-| Inativar Recepcionista, Camareira ou Concierge (ocupantes ou convites) | 409 `JOB_TITLE_HAS_LINKED_USERS`, com as contagens |
-| Inativar cargo com cargos inferiores ativos, como Gerente Geral | 409 `JOB_TITLE_HAS_ACTIVE_SUBORDINATES`, com `details.subordinatesCount` |
+| Inativar Recepcionista ou Camareira (ocupantes) | 409 `JOB_TITLE_HAS_LINKED_USERS`, com `details.linkedUsersCount` e, em `details.effects`, `pendingInvitationsCount` e `subordinatesCount` |
 | Nome `erro` no cadastro ou na edição | 500 `INTERNAL_SERVER_ERROR` |
 
 Analista de Suporte, Analista Financeiro e Agente de Reservas, por exemplo, podem
-ser inativados.
+ser inativados. Convites pendentes e cargos inferiores não bloqueiam (ADR-052):
+inativar Concierge cancela 1 convite, e inativar Gerente de Recepção ou Gerente
+Geral passa os cargos diretamente abaixo, ativos e inativos, ao superior do cargo
+inativado, ou ao topo. `inactivateJobTitle` devolve o cargo com o campo
+`effects`. `getJobTitleInactivationImpact(id, { roles })` é a consulta prévia,
+`{ blocked, code, details }`, com o mesmo `details` da recusa.
 
 #### Perfis do cargo (TASK-ORG-013)
 

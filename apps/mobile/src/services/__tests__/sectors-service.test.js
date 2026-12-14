@@ -358,7 +358,7 @@ describe("setores do tipo de propriedade (ADR-017)", () => {
             id: expect.any(String),
             name: expect.any(String),
             linkedUsersCount: expect.any(Number),
-            pendingInvitationsCount: 0,
+            effects: { pendingInvitationsCount: expect.any(Number) },
           }),
         ]),
       }),

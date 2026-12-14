@@ -184,7 +184,8 @@ autenticadas.
 | `listPropertyManagers({ query, limit })` | `GET /properties/managers?query=&limit=`, devolve `{ items }` |
 | `createProperty(input)` | `POST /properties` com `PropertyInput` |
 | `updateProperty(id, input, { etag })` | `PUT /properties/{id}` com `PropertyUpdateInput` e `If-Match` |
-| `inactivateProperty(id, { etag })` | `POST /properties/{id}/inactivate` com `If-Match` |
+| `inactivateProperty(id, { etag })` | `POST /properties/{id}/inactivate` com `If-Match`, devolve `{ property, etag, effects }` |
+| `getPropertyInactivationImpact(id)` | `GET /properties/{id}/inactivation-impact`, devolve `{ blocked, code, details }` |
 | `activateProperty(id, { managers }, { etag })` | `POST /properties/{id}/activate` com `{ managers }` e `If-Match`, devolve `{ property, etag }` (TASK-ORG-024; SPEC-013) |
 
 Como o app monta os corpos (`features/properties/property-form-model.js`):
@@ -300,15 +301,18 @@ autenticadas e os caminhos vão sem o prefixo, que o cliente acrescenta.
 | `getSectorPresenceRanking({ metric, limit })` | `GET /sectors/presence-ranking?metric=&limit=` |
 | `exportSectorsReport({ search, filters })` | `GET /sectors/report?status=&search=&presence=&type=`, como arquivo |
 | `getPropertyTypeSectors(type)` | `GET /property-types/{type}/sectors`, devolve `{ type, sectors, etag }` |
-| `replacePropertyTypeSectors(type, { sectorIds }, { etag })` | `PUT /property-types/{type}/sectors` com `{ sectorIds }` e `If-Match` |
+| `replacePropertyTypeSectors(type, { sectorIds }, { etag })` | `PUT /property-types/{type}/sectors` com `{ sectorIds }` e `If-Match`, devolve `{ type, sectors, etag, effects }` |
+| `getPropertyTypeSectorsRemovalImpact(type, { sectorIds })` | `GET /property-types/{type}/sectors/removal-impact?sectorId=&sectorId=`, devolve `{ blocked, code, details }` |
 | `getSectorFormOptions()` | `GET /sectors/form-options`, devolve `{ types }` |
 | `getSector(id)` | `GET /sectors/{id}`, devolve `{ sector, etag }` |
 | `createSector({ name, type })` | `POST /sectors`, sem `jobTitleIds` |
 | `updateSector(id, { name, type }, { etag })` | `PUT /sectors/{id}` com `If-Match`, devolve `{ sector, etag }` |
-| `inactivateSector(id, { etag })` | `POST /sectors/{id}/inactivate` com `If-Match`, devolve `{ sector, etag }` |
+| `inactivateSector(id, { etag })` | `POST /sectors/{id}/inactivate` com `If-Match`, devolve `{ sector, etag, effects }` |
+| `getSectorInactivationImpact(id)` | `GET /sectors/{id}/inactivation-impact`, devolve `{ blocked, code, details }` |
 | `activateSector(id, { etag })` | `POST /sectors/{id}/activate` com `If-Match`, devolve `{ sector, etag }` (TASK-ORG-024) |
 | `getSectorJobTitles(id)` | `GET /sectors/{id}/job-titles`, devolve `{ sectorId, jobTitles, etag }` |
-| `replaceSectorJobTitles(id, { jobTitleIds }, { etag })` | `PUT /sectors/{id}/job-titles` com `{ jobTitleIds }` e `If-Match` |
+| `replaceSectorJobTitles(id, { jobTitleIds }, { etag })` | `PUT /sectors/{id}/job-titles` com `{ jobTitleIds }` e `If-Match`, devolve `{ sectorId, jobTitles, etag, effects }` |
+| `getSectorJobTitlesRemovalImpact(id, { jobTitleIds })` | `GET /sectors/{id}/job-titles/removal-impact?jobTitleId=&jobTitleId=`, devolve `{ blocked, code, details }` |
 
 As telas de setor da TASK-ORG-013 usam essas operações assim:
 
@@ -349,6 +353,26 @@ As telas de setor da TASK-ORG-013 usam essas operações assim:
   409 `SECTOR_HAS_LINKED_USERS`, o pop-up cita os setores e as 3 primeiras
   propriedades de `details`, com as contagens não zeradas, e resume as demais
   ("e mais N propriedades").
+
+### Consulta prévia e convites cancelados
+
+A inativação de propriedade, setor e cargo, a retirada de setor do tipo e a de
+cargo da lista do setor cancelam os convites pendentes afetados quando são
+concluídas ([ADR-052](../../../docs/02-arquitetura/adrs/ADR-052-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md);
+SPEC-010):
+
+- `apiRequest(path, { withEffects: true })` acrescenta `effects` ao resultado,
+  sozinho (`{ data, effects }`) ou com `withEtag` (`{ data, etag, effects }`).
+  Sem o campo no envelope, é `{ cancelledInvitationsCount: 0 }`;
+- as cinco ações devolvem `effects` ao lado do que já devolviam.
+  `inactivateJobTitle` devolve o próprio cargo, com o campo `effects` nele;
+- as cinco consultas prévias (`…InactivationImpact` e `…RemovalImpact`) têm a
+  permissão da ação e devolvem `{ blocked, code, details }`, com o mesmo
+  `details` do 409 da ação: as contagens que bloqueiam e, em `details.effects`,
+  o que seria cancelado ou reorganizado. Sem bloqueio, `code` é `null` e
+  `details` vem do mesmo jeito. Nas retiradas, os identificadores são os dos
+  itens que **sairiam** da lista, de 1 a 100, e não a lista pretendida;
+- nenhuma tela usa ainda as consultas prévias nem `effects`.
 
 ### Vínculos
 
@@ -459,7 +483,8 @@ Divergências conhecidas:
 | `createJobTitle({ name, description? })` | `POST /job-titles` |
 | `updateJobTitle(id, { name, description? })` | `PUT /job-titles/{id}`, sem `If-Match` |
 | `updateJobTitleParent(id, { parentJobTitleId })` | `PUT /job-titles/{id}/parent`, com `parentJobTitleId` ou `null` |
-| `inactivateJobTitle(id)` | `POST /job-titles/{id}/inactivate`, sem `If-Match` |
+| `inactivateJobTitle(id)` | `POST /job-titles/{id}/inactivate`, sem `If-Match`; devolve o cargo com `effects` |
+| `getJobTitleInactivationImpact(id)` | `GET /job-titles/{id}/inactivation-impact`, devolve `{ blocked, code, details }` |
 | `activateJobTitle(id)` | `POST /job-titles/{id}/activate`, sem corpo e sem `If-Match` (TASK-ORG-024) |
 
 As telas de `/job-titles` (TASK-ORG-013) usam a busca por trecho do nome e o

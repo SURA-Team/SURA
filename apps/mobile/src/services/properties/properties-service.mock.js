@@ -3,6 +3,7 @@ import { PERMISSIONS } from "../permissions/permissions-service";
 import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
 import { PROPERTY_STATUS } from "./property-status";
 import { mockLatency } from "../mocks/mock-latency";
+import { assertNotBlocked, completedEffects, operationImpact } from "../mocks/operation-impact";
 import { findMockUploadedFileUri } from "../files/files-service.mock";
 import {
   MOCK_PHOTO_URL_SCHEME,
@@ -11,7 +12,10 @@ import {
 } from "../mocks/fixtures/properties-fixtures";
 import { sectorRefsOfType } from "../mocks/property-type-sectors-store";
 import { MOCK_ADDRESSES } from "../mocks/fixtures/users-fixtures";
-import { countPropertyLinks } from "../users/users-service.mock";
+import {
+  cancelPropertyPendingInvitations,
+  countPropertyLinks,
+} from "../users/users-service.mock";
 import {
   normalizeCnpj,
   normalizePhone,
@@ -609,10 +613,48 @@ export async function updateProperty(id, input = {}, { etag, roles } = {}) {
   return { property: present(property), etag: etagOf(property.id) };
 }
 
+function assertPropertyNotInactive(property) {
+  if (property.status !== PROPERTY_STATUS.INACTIVE) return;
+
+  throw new ApiRequestError("Esta propriedade já está inativa.", {
+    status: 409,
+    code: "PROPERTY_ALREADY_INACTIVE",
+  });
+}
+
+/**
+ * O que impede a inativação e o que ela cancelaria, para a recusa e para a
+ * consulta prévia (SPEC-010, D6). Só os usuários com vínculo ativo bloqueiam
+ * (RN-ORG-13); os convites pendentes vão à parte, em `details.effects`
+ * (ADR-052; SPEC-005, D9). As duas contagens vêm dos usuários do mock, como
+ * "Ver colaboradores".
+ */
+function assessInactivation(property) {
+  const { linkedUsersCount, pendingInvitationsCount } = countPropertyLinks(property.id);
+
+  return operationImpact({
+    blocked: linkedUsersCount > 0,
+    code: "PROPERTY_HAS_LINKED_USERS",
+    details: { linkedUsersCount, effects: { pendingInvitationsCount } },
+  });
+}
+
+/** `getPropertyInactivationImpact`: só leitura, com a permissão da ação (FR-017). */
+export async function getPropertyInactivationImpact(id, { roles } = {}) {
+  await mockLatency();
+
+  const current = findPropertyOrThrow(id);
+
+  assertPermission({ roles }, PERMISSIONS.PROPERTIES_UPDATE);
+  assertPropertyNotInactive(current);
+
+  return assessInactivation(current);
+}
+
 /**
  * `inactivateProperty`. Bloqueada só por usuários com vínculo ativo
- * (RN-ORG-13); os convites pendentes não impedem e são informados à parte
- * (DOC-066; SPEC-005, D9).
+ * (RN-ORG-13). Concluída, cancela os convites pendentes da propriedade e
+ * devolve a quantidade em `effects` (ADR-052; SPEC-010, D19).
  */
 export async function inactivateProperty(id, { etag, roles } = {}) {
   await mockLatency();
@@ -622,25 +664,13 @@ export async function inactivateProperty(id, { etag, roles } = {}) {
   assertPermission({ roles }, PERMISSIONS.PROPERTIES_UPDATE);
   assertCurrentVersion(current, etag);
 
-  if (current.status === PROPERTY_STATUS.INACTIVE) {
-    throw new ApiRequestError("Esta propriedade já está inativa.", {
-      status: 409,
-      code: "PROPERTY_ALREADY_INACTIVE",
-    });
-  }
+  assertPropertyNotInactive(current);
+  assertNotBlocked(
+    assessInactivation(current),
+    "A propriedade possui usuários com vínculo ativo.",
+  );
 
-  // As duas contagens vêm dos usuários do mock, como "Ver colaboradores".
-  const { linkedUsersCount, pendingInvitationsCount } = countPropertyLinks(current.id);
-
-  // Só os usuários bloqueiam; os convites pendentes seriam cancelados e vão
-  // em `details.effects`, como no contrato (FEAT-ORG-001; SPEC-005, D9).
-  if (linkedUsersCount > 0) {
-    throw new ApiRequestError("A propriedade possui usuários com vínculo ativo.", {
-      status: 409,
-      code: "PROPERTY_HAS_LINKED_USERS",
-      details: { linkedUsersCount, effects: { pendingInvitationsCount } },
-    });
-  }
+  const cancelledInvitationsCount = cancelPropertyPendingInvitations(current.id);
 
   // A inativação encerra todos os responsáveis (RN-ORG-21 e RN-ORG-40).
   const property = saveProperty(
@@ -649,7 +679,11 @@ export async function inactivateProperty(id, { etag, roles } = {}) {
     "Propriedade inativada",
   );
 
-  return { property: present(property), etag: etagOf(property.id) };
+  return {
+    property: present(property),
+    etag: etagOf(property.id),
+    effects: completedEffects(cancelledInvitationsCount),
+  };
 }
 
 /**

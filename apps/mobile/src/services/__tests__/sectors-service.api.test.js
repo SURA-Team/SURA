@@ -90,6 +90,7 @@ describe("sectors-service.api", () => {
       body: { sectorIds: ["s1", "s2"] },
       headers: { "If-Match": '"7"' },
       withEtag: true,
+      withEffects: true,
     });
   });
 
@@ -132,6 +133,7 @@ describe("sectors-service.api", () => {
           authenticated: true,
           headers: { "If-Match": '"4"' },
           withEtag: true,
+          withEffects: true,
         },
       ],
     ]);
@@ -156,6 +158,7 @@ describe("sectors-service.api", () => {
       body: { jobTitleIds: ["j1", "j2"] },
       headers: { "If-Match": '"5"' },
       withEtag: true,
+      withEffects: true,
     });
   });
 

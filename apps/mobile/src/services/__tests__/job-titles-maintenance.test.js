@@ -114,19 +114,23 @@ describe("inactivateJobTitle", () => {
     expect(items.some((item) => item.id === "job-title-it-support")).toBe(false);
   });
 
-  it("bloqueia com ocupantes ou convites (RN-ORG-84 e RN-ORG-100)", async () => {
+  it("bloqueia só com ocupantes (RN-ORG-84), com os efeitos à parte (ADR-052)", async () => {
     await expect(inactivateJobTitle("job-title-room-attendant", HR)).rejects.toMatchObject({
       status: 409,
       code: "JOB_TITLE_HAS_LINKED_USERS",
-      details: { linkedUsersCount: 12, pendingInvitationsCount: 1 },
+      details: {
+        linkedUsersCount: 12,
+        effects: { pendingInvitationsCount: 1, subordinatesCount: 0 },
+      },
     });
   });
 
-  it("bloqueia com cargos inferiores ativos (ADR-030)", async () => {
-    await expect(inactivateJobTitle("job-title-hotel-manager", HR)).rejects.toMatchObject({
-      status: 409,
-      code: "JOB_TITLE_HAS_ACTIVE_SUBORDINATES",
-      details: { subordinatesCount: 4 },
+  it("não bloqueia com convites nem com cargos inferiores (ADR-052)", async () => {
+    await expect(inactivateJobTitle("job-title-concierge", HR)).resolves.toMatchObject({
+      status: "inactive",
+    });
+    await expect(inactivateJobTitle("job-title-hotel-manager", HR)).resolves.toMatchObject({
+      status: "inactive",
     });
   });
 

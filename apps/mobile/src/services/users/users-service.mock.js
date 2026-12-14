@@ -179,6 +179,25 @@ export function countPropertyLinks(propertyId) {
   };
 }
 
+/**
+ * Cancela os convites pendentes da propriedade inativada e devolve quantos eram
+ * (ADR-052; SPEC-010, D19). Só o mock de propriedades a usa: no servidor, é a
+ * operação interna `cancelPendingInvitations`.
+ */
+export function cancelPropertyPendingInvitations(propertyId) {
+  const pending = users.filter(
+    (user) =>
+      user.officialLink?.property.id === propertyId &&
+      PENDING_INVITATION_STATUSES.includes(user.status),
+  );
+
+  pending.forEach((user) => {
+    user.status = USER_STATUS.INVITATION_CANCELLED;
+  });
+
+  return pending.length;
+}
+
 /** O usuário pelo id; convite cancelado conta como inexistente. */
 function findVisibleUser(id) {
   const normalizedId = String(id ?? "").trim();

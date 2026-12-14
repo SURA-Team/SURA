@@ -15,9 +15,11 @@ export const JOB_TITLE_STATUS = Object.freeze({
 // cadastro ou na edição, dispara o mesmo erro ao salvar.
 export const MOCK_JOB_TITLE_ERROR_NAME = "erro";
 
-// Ocupantes ativos e convites pendentes de cada cargo, que bloqueiam a
-// inativação (RN-ORG-84 e RN-ORG-100) e a retirada do cargo da lista de um setor
-// com colaboradores. O Serviço de Usuários ainda não tem operação que os liste.
+// Ocupantes ativos e convites pendentes de cada cargo, em qualquer setor com
+// colaboradores. Só os ocupantes bloqueiam a inativação do cargo (RN-ORG-84) e a
+// retirada dele da lista de um setor (RN-ORG-203); os convites são cancelados
+// quando a operação é concluída (ADR-052). São sintéticos: não saem dos usuários
+// do mock.
 export const MOCK_JOB_TITLE_LINKED_USERS = Object.freeze({
   "job-title-receptionist": Object.freeze({ linkedUsersCount: 6, pendingInvitationsCount: 0 }),
   "job-title-room-attendant": Object.freeze({ linkedUsersCount: 12, pendingInvitationsCount: 1 }),

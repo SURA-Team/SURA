@@ -160,18 +160,16 @@ describe("inactivateSector", () => {
     expect(items.some((sector) => sector.id === "sector-qualidade")).toBe(false);
   });
 
-  it("bloqueia o setor com vínculos ativos, com o que bloqueou em `details`", async () => {
+  it("bloqueia o setor em tipo de propriedade, com os efeitos à parte (ADR-052)", async () => {
     const { etag } = await getSector("sector-recepcao");
+    const { jobTitles } = await getSectorJobTitles("sector-recepcao");
 
-    await expect(inactivateSector("sector-recepcao", { etag, ...HR })).rejects.toMatchObject({
-      status: 409,
-      code: "SECTOR_HAS_LINKED_USERS",
-      details: {
-        propertyTypes: ["hotel"],
-        linkedUsersCount: 700,
-        pendingInvitationsCount: 3,
-        activeResponsibilitiesCount: 0,
-      },
+    const error = await inactivateSector("sector-recepcao", { etag, ...HR }).catch((e) => e);
+
+    expect(error).toMatchObject({ status: 409, code: "SECTOR_HAS_LINKED_USERS" });
+    expect(error.details).toEqual({
+      propertyTypes: ["hotel"],
+      effects: { pendingInvitationsCount: 3, removedJobTitlesCount: jobTitles.length },
     });
   });
 
@@ -249,8 +247,14 @@ describe("cargos do setor", () => {
       code: "JOB_TITLE_HAS_LINKED_USERS",
       details: {
         jobTitles: [
-          { id: "job-title-receptionist", name: "Recepcionista", linkedUsersCount: 6, pendingInvitationsCount: 0 },
+          {
+            id: "job-title-receptionist",
+            name: "Recepcionista",
+            linkedUsersCount: 6,
+            effects: { pendingInvitationsCount: 0 },
+          },
         ],
+        effects: { pendingInvitationsCount: 0 },
       },
     });
 
