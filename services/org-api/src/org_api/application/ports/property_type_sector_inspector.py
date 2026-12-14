@@ -40,10 +40,13 @@ class SectorRemovalLinks:
 
     `pending_invitations_count` soma os convites de todos os pares de setor retirado e
     propriedade do tipo, inclusive os que nao aparecem em `blocked` (SPEC-010, D4).
+    `property_ids` sao as propriedades do tipo conferidas, o alcance do cancelamento dos
+    convites; vazio quando o tipo nao tem propriedade (SPEC-010, D21).
     """
 
     blocked: tuple[BlockedSector, ...] = ()
     pending_invitations_count: int = 0
+    property_ids: tuple[str, ...] = ()
 
 
 class PropertyTypeSectorInspector(Protocol):

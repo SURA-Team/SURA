@@ -8,8 +8,9 @@ concorrencia do ADR-017.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
 
 from org_api.application.errors import (
@@ -22,7 +23,12 @@ from org_api.application.errors import (
     UnknownJobTitlesError,
     raise_forbidden_from,
 )
+from org_api.application.invitation_cancellation import (
+    REPLACE_SECTOR_JOB_TITLES,
+    InvitationCancellations,
+)
 from org_api.application.ports.audit_trail import AuditTrail
+from org_api.application.ports.invitation_canceller import CancellationTarget
 from org_api.application.ports.job_title_repository import JobTitleRepository
 from org_api.application.ports.sector_job_title_repository import (
     SectorJobTitleRepository,
@@ -45,11 +51,15 @@ SECTOR_RESOURCE_TYPE = "sector"
 
 @dataclass(frozen=True, slots=True)
 class SectorJobTitlesView:
-    """Cargos do setor, completos, e a versao que o cliente reenvia em `If-Match`."""
+    """Cargos do setor, completos, e a versao que o cliente reenvia em `If-Match`.
+
+    `cancelled_invitations_count` so e preenchido pela substituicao (SPEC-010, D19).
+    """
 
     sector_id: str
     job_titles: tuple[JobTitle, ...]
     version: int
+    cancelled_invitations_count: int = 0
 
 
 def _new_audit_event_id() -> str:
@@ -70,6 +80,7 @@ class SectorJobTitleService:
         job_titles: JobTitleRepository,
         audit_trail: AuditTrail,
         link_counter: StructureLinkCounter,
+        cancellations: InvitationCancellations,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
     ) -> None:
@@ -78,6 +89,7 @@ class SectorJobTitleService:
         self._job_titles = job_titles
         self._audit_trail = audit_trail
         self._link_counter = link_counter
+        self._cancellations = cancellations
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
 
@@ -114,6 +126,10 @@ class SectorJobTitleService:
         So o cargo que entra na lista agora precisa estar ativo (400, `RN-ORG-98`: cargo
         inativo nao entra em novos vinculos). O cargo inativado depois de entrar na lista
         pode continuar nela (`RN-ORG-99`), para que a lista do setor continue editavel.
+
+        A retirada e conferida com a lista bloqueada, e, sem impedimento, os convites
+        pendentes dos cargos retirados, no setor, sao cancelados antes da confirmacao
+        (SPEC-010, D1).
         """
 
         _require(principal, SECTOR_JOB_TITLES_UPDATE)
@@ -131,21 +147,34 @@ class SectorJobTitleService:
 
         wanted = unique_in_order(job_title_ids)
         self._ensure_job_titles_allowed(wanted, kept=set(current.job_title_ids))
-        self._ensure_removal_allowed(current, wanted)
-
-        replaced = self._repository.replace(sector_id, wanted, expected_version)
-        self._audit(sector, principal, correlation_id)
-
-        return self._view(replaced)
-
-    def _ensure_removal_allowed(self, current: SectorJobTitles, wanted: tuple[str, ...]) -> None:
+        # A versao conferida sob a trava garante que `current` ainda e a lista gravada.
         removed = current.removed_in(wanted)
-        if not removed:
-            return
+        cancellation = self._cancellations.start(
+            REPLACE_SECTOR_JOB_TITLES, sector_id, principal, correlation_id
+        )
 
-        impact = self.assess_removal(current.sector_id, removed)
-        if impact.blocked:
-            raise SectorJobTitleRemovalBlockedError(impact.details)
+        def before_commit() -> None:
+            if not removed:
+                return
+            impact = self.assess_removal(sector_id, removed)
+            if impact.blocked:
+                raise SectorJobTitleRemovalBlockedError(impact.details)
+            cancellation.cancel(
+                [
+                    CancellationTarget(sector_id=sector_id, job_title_id=job_title_id)
+                    for job_title_id in removed
+                ]
+            )
+
+        with cancellation.guard():
+            replaced = self._repository.replace(
+                sector_id, wanted, expected_version, before_commit=before_commit
+            )
+        self._audit(sector, principal, correlation_id, cancellation.audit_metadata())
+
+        return replace(
+            self._view(replaced), cancelled_invitations_count=cancellation.cancelled_count
+        )
 
     def assess_removal(self, sector_id: str, job_title_ids: Sequence[str]) -> OperationImpact:
         """O que impede a retirada dos cargos e o que ela cancelaria (SPEC-010, D6).
@@ -217,7 +246,13 @@ class SectorJobTitleService:
             version=job_titles.version,
         )
 
-    def _audit(self, sector: Sector, principal: Principal, correlation_id: str | None) -> None:
+    def _audit(
+        self,
+        sector: Sector,
+        principal: Principal,
+        correlation_id: str | None,
+        metadata: dict[str, Any],
+    ) -> None:
         """Emite o evento de "Alteracoes de cadastro" (ADR-008) depois da gravacao."""
 
         self._audit_trail.record(
@@ -228,6 +263,7 @@ class SectorJobTitleService:
                 resource_id=sector.sector_id,
                 user_id=principal.user_id,
                 correlation_id=correlation_id,
+                metadata=metadata,
                 created_at=self._clock(),
             )
         )

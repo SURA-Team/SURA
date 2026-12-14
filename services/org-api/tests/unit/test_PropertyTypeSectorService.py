@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import pytest
+from invitation_cancellation_support import FakeInvitationCanceller, build_cancellations
 from property_fixtures import principal_with
 
 from org_api.application.errors import (
@@ -79,10 +80,12 @@ def _context() -> Context:
     repository = InMemoryPropertyTypeSectorRepository()
     audit = InMemoryAuditTrail()
     inspector = FakeInspector()
+    canceller = FakeInvitationCanceller()
     service = PropertyTypeSectorService(
         repository=repository,
         sector_catalog=InMemorySectorCatalog(SECTORS),
         audit_trail=audit,
+        cancellations=build_cancellations(audit, canceller),
         inspector=inspector,
     )
     return Context(service, repository, audit, inspector)

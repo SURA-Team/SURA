@@ -9,6 +9,10 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ValidationError
 from sura_common.responses import SuccessResponse, build_success_response
 
+from org_api.api.completed_operation import (
+    CompletedOperationResponse,
+    build_completed_operation_response,
+)
 from org_api.api.dependencies import (
     get_address_lookup_service,
     get_company_lookup_service,
@@ -246,7 +250,7 @@ def inactivate_property(
     principal: PrincipalDep,
     correlation_id: CorrelationDep,
     if_match: IfMatchDep = None,
-) -> SuccessResponse:
+) -> CompletedOperationResponse:
     view = service.inactivate(
         principal,
         property_id,
@@ -254,7 +258,11 @@ def inactivate_property(
         correlation_id=correlation_id,
     )
 
-    return _with_etag(response, view)
+    response.headers["ETag"] = format_etag(view.property.version)
+
+    return build_completed_operation_response(
+        present_property(view), view.cancelled_invitations_count
+    )
 
 
 @router.post("/{property_id}/activate", operation_id="activateProperty")

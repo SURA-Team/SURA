@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 import pytest
+from invitation_cancellation_support import FakeInvitationCanceller, build_cancellations
 
 from org_api.application.errors import (
     DependencyForbiddenError,
@@ -89,12 +90,14 @@ def _context() -> Context:
     repository = InMemorySectorJobTitleRepository()
     audit = InMemoryAuditTrail()
     counter = FakeLinkCounter()
+    canceller = FakeInvitationCanceller()
     service = SectorJobTitleService(
         repository=repository,
         sectors=sectors,
         job_titles=job_titles,
         audit_trail=audit,
         link_counter=counter,
+        cancellations=build_cancellations(audit, canceller),
         audit_event_id_factory=lambda: "audit-1",
         clock=lambda: NOW,
     )

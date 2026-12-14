@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi.testclient import TestClient
+from invitation_cancellation_support import build_cancellations
 from users_api_official_link_stub import OfficialLinkStub
 
 from org_api.api.dependencies import (
@@ -137,6 +138,7 @@ def job_title_contract_context() -> Iterator[JobTitleContractContext]:
             repository=repository,
             code_sequence=sequence,
             audit_trail=audit,
+            cancellations=build_cancellations(audit),
             usage_inspector=usage,
         )
 

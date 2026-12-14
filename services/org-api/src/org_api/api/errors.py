@@ -39,6 +39,7 @@ from org_api.application.errors import (
     SectorHasLinkedUsersError,
     SectorJobTitleRemovalBlockedError,
     SectorNotFoundError,
+    StructureConfirmationError,
     UnknownJobTitlesError,
     UnknownSectorsError,
 )
@@ -136,6 +137,8 @@ USER_IS_PRIMARY_PROPERTY_MANAGER_MESSAGE = (
 )
 OPERATION_ID_CONFLICT_CODE = "OPERATION_ID_CONFLICT"
 OPERATION_ID_CONFLICT_MESSAGE = "A chave da operação já foi usada com outro corpo."
+INTERNAL_ERROR_CODE = "INTERNAL_ERROR"
+INTERNAL_ERROR_MESSAGE = "Não foi possível concluir a operação. Tente novamente mais tarde."
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente mais tarde."
 
@@ -542,6 +545,15 @@ def register_error_handlers(app: FastAPI) -> None:
             SERVICE_UNAVAILABLE_MESSAGE,
         )
 
+    async def on_structure_confirmation(
+        request: Request, exc: StructureConfirmationError
+    ) -> JSONResponse:
+        return error_response(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            INTERNAL_ERROR_CODE,
+            INTERNAL_ERROR_MESSAGE,
+        )
+
     async def on_dependency_unavailable(request: Request, exc: Exception) -> JSONResponse:
         del request, exc
         return error_response(
@@ -592,6 +604,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(
         JobTitleHasActiveSubordinatesError, on_job_title_active_subordinates
     )
+    app.add_exception_handler(StructureConfirmationError, on_structure_confirmation)
     app.add_exception_handler(DependencyUnavailableError, on_dependency_unavailable)
     app.add_exception_handler(PermissionResolutionUnavailableError, on_permission_unavailable)
 

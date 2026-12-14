@@ -18,6 +18,10 @@ from org_api.application.errors import (
     PropertyNotFoundError,
     raise_forbidden_from,
 )
+from org_api.application.invitation_cancellation import (
+    INACTIVATE_PROPERTY,
+    InvitationCancellations,
+)
 from org_api.application.official_link_names import (
     OfficialLinkNameResolver,
     OfficialLinkNames,
@@ -29,6 +33,7 @@ from org_api.application.ports.collaborator_counter import (
     CollaboratorCounter,
     CollaboratorCountUnavailableError,
 )
+from org_api.application.ports.invitation_canceller import CancellationTarget
 from org_api.application.ports.job_title_repository import JobTitleRepository
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.official_link import OfficialLinkReader
@@ -110,6 +115,7 @@ class PropertyView:
     responsavel sem nome sai sem `name`, sem impedir a resposta (SPEC-013, research D4).
     `manager_links` traz o nome do cargo e da propriedade do vinculo oficial de cada
     responsavel, quando resolvidos (SPEC-013, research D10).
+    `cancelled_invitations_count` so e preenchido pela inativacao (SPEC-010, D19).
     """
 
     property: Property
@@ -119,6 +125,7 @@ class PropertyView:
     sectors: tuple[SectorRef, ...] | None = None
     manager_names: Mapping[str, str] = field(default_factory=dict)
     manager_links: Mapping[str, OfficialLinkNames] = field(default_factory=dict)
+    cancelled_invitations_count: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -176,6 +183,7 @@ class PropertyService:
         audit_trail: AuditTrail,
         photo_url_resolver: PhotoUrlResolver,
         photo_file_links: PhotoFileLinks,
+        cancellations: InvitationCancellations,
         job_titles_reader: PropertyJobTitlesReader | None = None,
         job_titles: JobTitleRepository | None = None,
         user_lookup: UserLookup | None = None,
@@ -193,6 +201,7 @@ class PropertyService:
         self._audit_trail = audit_trail
         self._photo_url_resolver = photo_url_resolver
         self._photo_file_links = photo_file_links
+        self._cancellations = cancellations
         self._job_titles_reader = job_titles_reader
         self._job_titles = job_titles
         self._user_lookup = user_lookup
@@ -302,8 +311,9 @@ class PropertyService:
         """Inativa a propriedade sem usuarios de vinculo ativo (`RN-ORG-13`).
 
         Sem resposta do Servico de Usuarios, a inativacao e impedida (fail closed).
-        Os convites pendentes nao bloqueiam e vem em `details.effects` da recusa (ADR-052).
-        Exige o `If-Match` (HTTP 428) com a versao atual (HTTP 412, ADR-017).
+        Os convites pendentes nao bloqueiam e vem em `details.effects` da recusa (ADR-052);
+        sem impedimento, sao cancelados antes da confirmacao (SPEC-010, D1). Exige o
+        `If-Match` (HTTP 428) com a versao atual (HTTP 412, ADR-017).
         """
 
         _require(principal, PROPERTIES_UPDATE)
@@ -312,18 +322,25 @@ class PropertyService:
         if current.is_inactive:
             raise PropertyAlreadyInactiveError
 
-        impact = self.assess_inactivation(property_id)
-        if impact.blocked:
-            raise PropertyHasLinkedUsersError(impact.details)
-
         inactive = current.inactivate(updated_at=self._clock())
-        self._repository.save(inactive)
+        cancellation = self._cancellations.start(
+            INACTIVATE_PROPERTY, property_id, principal, correlation_id
+        )
+
+        def before_commit() -> None:
+            impact = self.assess_inactivation(property_id)
+            if impact.blocked:
+                raise PropertyHasLinkedUsersError(impact.details)
+            cancellation.cancel((CancellationTarget(property_ids=(property_id,)),))
+
+        with cancellation.guard():
+            self._repository.save(inactive, before_commit=before_commit)
         self._audit(
             AuditAction.PROPERTY_INACTIVATED,
             inactive,
             principal,
             correlation_id,
-            metadata=_ended_manager_metadata(current, inactive),
+            metadata=_ended_manager_metadata(current, inactive) | cancellation.audit_metadata(),
         )
 
         return PropertyView(
@@ -334,6 +351,7 @@ class PropertyService:
             ),
             photo_url=self._resolve_photo_urls([inactive]).get(inactive.property_id),
             sectors=self._type_sector_refs(inactive),
+            cancelled_invitations_count=cancellation.cancelled_count,
         )
 
     def assess_inactivation(self, property_id: str) -> OperationImpact:

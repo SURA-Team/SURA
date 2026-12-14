@@ -58,7 +58,7 @@ def _context(usage: JobTitleUsage | None = None, **job_titles):
 def test_InativarMudaASituacaoEGravaOCargo() -> None:
     ctx, _ = _context()
 
-    inactive = ctx.service.inactivate(ADMIN, "job-title-1")
+    inactive = ctx.service.inactivate(ADMIN, "job-title-1").job_title
 
     assert inactive.status is JobTitleStatus.INACTIVE
     assert ctx.repository.get_by_id("job-title-1") == inactive
@@ -90,7 +90,7 @@ def test_InativarComConvitePendenteNaoEBloqueado() -> None:
     # ADR-052: o convite nao bloqueia.
     ctx, _ = _context(JobTitleUsage(pending_invitations_count=1))
 
-    assert ctx.service.inactivate(ADMIN, "job-title-1").status is JobTitleStatus.INACTIVE
+    assert ctx.service.inactivate(ADMIN, "job-title-1").job_title.status is JobTitleStatus.INACTIVE
 
 
 @pytest.mark.parametrize("operation", ["inactivate", "delete"])
@@ -132,7 +132,7 @@ def test_O403DoServicoDeUsuariosERepassado(
 def test_InativarCargoListadoPorSetorNaoEBloqueado() -> None:
     ctx, _ = _context(JobTitleUsage(sectors_count=3))
 
-    assert ctx.service.inactivate(ADMIN, "job-title-1").status is JobTitleStatus.INACTIVE
+    assert ctx.service.inactivate(ADMIN, "job-title-1").job_title.status is JobTitleStatus.INACTIVE
 
 
 def test_AtivarReativaOCargoInativo() -> None:

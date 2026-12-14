@@ -103,6 +103,8 @@ def test_InformaOsSetoresComUsuariosAsPropriedadesQueBloqueiamEOTotalDeConvites(
             BlockedSector("s-kit", "Cozinha", (BlockingProperty("p-1", "Hotel B", 3, 0),)),
         ),
         pending_invitations_count=7,
+        # Alcance do cancelamento: todas as propriedades do tipo (SPEC-010, D3).
+        property_ids=("p-2", "p-1"),
     )
 
 
@@ -115,7 +117,9 @@ def test_SoConvitesNaoBloqueiamARetirada() -> None:
         PropertyType.HOTEL, ["s-rec"]
     )
 
-    assert links == SectorRemovalLinks(blocked=(), pending_invitations_count=2)
+    assert links == SectorRemovalLinks(
+        blocked=(), pending_invitations_count=2, property_ids=("p-1",)
+    )
 
 
 def test_ConsultaSoAsPropriedadesDoTipoInclusiveAsInativas() -> None:
@@ -127,7 +131,9 @@ def test_ConsultaSoAsPropriedadesDoTipoInclusiveAsInativas() -> None:
         _property("sede", "Sede", PropertyType.HEADQUARTERS),
     )
 
-    assert inspector.inspect_removal(PropertyType.HOTEL, ["s-rec"]) == SectorRemovalLinks()
+    links = inspector.inspect_removal(PropertyType.HOTEL, ["s-rec"])
+
+    assert links == SectorRemovalLinks(property_ids=("p-1", "p-old"))
     assert counter.calls == [(("s-rec",), ("p-1", "p-old"))]
 
 

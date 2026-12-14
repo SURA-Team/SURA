@@ -47,7 +47,8 @@ class UsersApiPropertyTypeSectorInspector:
         if not sector_ids or not properties:
             return SectorRemovalLinks()
 
-        counts = self._counter.count(sector_ids, [prop.property_id for prop in properties])
+        property_ids = tuple(prop.property_id for prop in properties)
+        counts = self._counter.count(sector_ids, property_ids)
         names = self._sector_catalog.find_by_ids(sector_ids)
         blocked: list[BlockedSector] = []
 
@@ -74,4 +75,5 @@ class UsersApiPropertyTypeSectorInspector:
             pending_invitations_count=sum(
                 count.pending_invitations_count for count in counts.values()
             ),
+            property_ids=property_ids,
         )

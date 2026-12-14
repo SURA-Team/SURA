@@ -4,6 +4,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, fields
 from datetime import UTC, datetime
 
+from invitation_cancellation_support import (
+    FakeInvitationCanceller,
+    RecordingCancellationFailureLog,
+    build_cancellations,
+)
+
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
     PropertyLinkCount,
@@ -213,6 +219,8 @@ class ServiceContext:
     links: FakePhotoFileLinks
     property_job_titles: FakePropertyJobTitles
     job_titles: InMemoryJobTitleRepository
+    canceller: FakeInvitationCanceller
+    failure_log: RecordingCancellationFailureLog
 
 
 def principal_with(*codes: str, user_id: str = "user-1") -> Principal:
@@ -255,6 +263,8 @@ def property_update(**overrides: object) -> PropertyUpdate:
 
 def build_context(user_lookup: object | None = None) -> ServiceContext:
     audit = InMemoryAuditTrail()
+    canceller = FakeInvitationCanceller()
+    failure_log = RecordingCancellationFailureLog()
     repository = InMemoryPropertyRepository()
     counter = FakeCollaboratorCounter()
     files = FakePhotoUrlResolver()
@@ -269,6 +279,7 @@ def build_context(user_lookup: object | None = None) -> ServiceContext:
         audit_trail=audit,
         photo_url_resolver=files,
         photo_file_links=links,
+        cancellations=build_cancellations(audit, canceller, failure_log),
         job_titles_reader=property_job_titles,
         job_titles=job_titles,
         user_lookup=user_lookup,  # type: ignore[arg-type]
@@ -285,6 +296,8 @@ def build_context(user_lookup: object | None = None) -> ServiceContext:
         links=links,
         property_job_titles=property_job_titles,
         job_titles=job_titles,
+        canceller=canceller,
+        failure_log=failure_log,
     )
 
 

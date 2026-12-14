@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from invitation_cancellation_support import build_cancellations
 from sqlalchemy import text
 
 from org_api.application.ports.structure_link_counter import StructureLinkCount
@@ -82,6 +83,7 @@ def _service(engine) -> SectorService:
         property_counter=PostgresPropertyRepository(session_factory),
         code_sequence=PostgresCodeSequence(session_factory, SECTOR_CODE_SEQUENCE_NAME),
         collaborator_counter=_SemColaboradores(),
+        cancellations=build_cancellations(),
     )
 
 

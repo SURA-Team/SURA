@@ -11,6 +11,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, Response
 from sura_common.responses import SuccessResponse, build_success_response
 
+from org_api.api.completed_operation import (
+    CompletedOperationResponse,
+    build_completed_operation_response,
+)
 from org_api.api.dependencies import (
     get_correlation_id,
     get_principal,
@@ -53,7 +57,7 @@ def replace_property_type_sectors(
     principal: PrincipalDep,
     correlation_id: CorrelationDep,
     if_match: IfMatchDep = None,
-) -> SuccessResponse:
+) -> CompletedOperationResponse:
     view = service.replace(
         principal,
         property_type,
@@ -62,7 +66,11 @@ def replace_property_type_sectors(
         correlation_id=correlation_id,
     )
 
-    return _with_etag(response, view)
+    response.headers["ETag"] = format_etag(view.version)
+
+    return build_completed_operation_response(
+        present_property_type_sectors(view), view.cancelled_invitations_count
+    )
 
 
 def _with_etag(response: Response, view: PropertyTypeSectorsView) -> SuccessResponse:

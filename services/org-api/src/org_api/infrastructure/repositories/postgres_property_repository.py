@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from datetime import UTC, datetime
 
 from sqlalchemy import delete, func, or_, select
@@ -41,11 +41,15 @@ class PostgresPropertyRepository:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 
-    def save(self, prop: Property) -> None:
-
+    def save(self, prop: Property, before_commit: Callable[[], None] | None = None) -> None:
         try:
             with self._session_factory.begin() as session:
                 save_property(session, prop)
+                if before_commit is not None:
+                    # As restricoes do banco aparecem no `flush`, antes do cancelamento dos
+                    # convites, que nao se desfaz (SPEC-010, D1).
+                    session.flush()
+                    before_commit()
         except IntegrityError as exc:
             # A restricao de CNPJ unico cobre o cadastro simultaneo do mesmo CNPJ. Outra
             # violacao, como a de `property_managers`, segue como erro, para nao virar

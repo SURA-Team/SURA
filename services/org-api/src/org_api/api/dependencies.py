@@ -18,6 +18,7 @@ from sura_common.tracing import (
 
 from org_api.application.address_lookup_service import AddressLookupService
 from org_api.application.company_lookup_service import CompanyLookupService
+from org_api.application.invitation_cancellation import InvitationCancellations
 from org_api.application.job_title_service import JobTitleService
 from org_api.application.official_link_names import OfficialLinkNameResolver
 from org_api.application.organizational_manager_queries import (
@@ -77,6 +78,7 @@ from org_api.infrastructure.clients import (
     CircuitBreaker,
     FilesApiPhotoFileLinksClient,
     FilesApiReadUrlClient,
+    UsersApiInvitationCancellationClient,
     UsersApiLinkCountClient,
     UsersApiOfficialLinkClient,
     UsersApiPropertyManagerClient,
@@ -87,6 +89,9 @@ from org_api.infrastructure.clients import (
     ViaCepAddressProvider,
 )
 from org_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
+from org_api.infrastructure.clients.invitation_cancellation_log import (
+    StructuredCancellationFailureLog,
+)
 from org_api.infrastructure.clients.service_token import (
     USERS_AUDIENCE,
     build_service_token_provider,
@@ -333,6 +338,33 @@ def get_users_api_client() -> UsersApiLinkCountClient:
 
 
 @lru_cache
+def get_invitation_cancellation_client() -> UsersApiInvitationCancellationClient:
+    """Cliente de `cancelPendingInvitations`, com timeout e circuito proprios (SPEC-010, D10).
+
+    So a resposta usa o timeout longo, o tempo de revogar as senhas temporarias. A conexao e a
+    espera por uma livre seguem o das contagens, para nao alongar a transacao aberta (D18).
+    """
+
+    settings = get_org_settings()
+
+    return UsersApiInvitationCancellationClient(
+        client=httpx.Client(
+            base_url=settings.users_api_base_url,
+            timeout=httpx.Timeout(
+                settings.users_api_timeout_seconds,
+                read=settings.users_api_cancellation_timeout_seconds,
+            ),
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.users_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.users_api_circuit_reset_seconds,
+        ),
+        failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
+        service_token=service_token_for(get_service_token_provider(), USERS_AUDIENCE),
+    )
+
+
+@lru_cache
 def get_property_manager_client() -> UsersApiPropertyManagerClient:
     settings = get_org_settings()
 
@@ -493,6 +525,23 @@ def get_property_user_links(
     return client.user_links_for_request(access_token, correlation_id)
 
 
+def get_invitation_cancellations(
+    client: Annotated[
+        UsersApiInvitationCancellationClient, Depends(get_invitation_cancellation_client)
+    ],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> InvitationCancellations:
+    """Cancelamento dos convites ao concluir uma inativacao ou uma retirada (SPEC-010, D1)."""
+
+    return InvitationCancellations(
+        canceller=client.for_request(access_token, correlation_id),
+        audit_trail=audit_trail,
+        failure_log=StructuredCancellationFailureLog(env=get_org_settings().sura_env),
+    )
+
+
 def get_property_service(
     repository: Annotated[PropertyRepository, Depends(get_property_repository)],
     code_sequence: Annotated[CodeSequence, Depends(get_property_code_sequence)],
@@ -511,6 +560,7 @@ def get_property_service(
     sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
     user_links: Annotated[PropertyUserLinks, Depends(get_property_user_links)],
     official_links: Annotated[OfficialLinkReader, Depends(get_official_link_reader)],
+    cancellations: Annotated[InvitationCancellations, Depends(get_invitation_cancellations)],
 ) -> PropertyService:
     return PropertyService(
         repository=repository,
@@ -526,6 +576,7 @@ def get_property_service(
         sector_catalog=RepositorySectorCatalog(sectors),
         user_links=user_links,
         official_links=official_links,
+        cancellations=cancellations,
     )
 
 
@@ -690,6 +741,7 @@ def get_job_title_service(
         SectorJobTitleRepository, Depends(get_sector_job_title_repository)
     ],
     link_counter: Annotated[StructureLinkCounter, Depends(get_structure_link_counter)],
+    cancellations: Annotated[InvitationCancellations, Depends(get_invitation_cancellations)],
 ) -> JobTitleService:
     # O uso do cargo vem das listas de cargos dos setores (TASK-ORG-010) e, para os ocupantes
     # e os convites pendentes, do Servico de Usuarios (SPEC-010).
@@ -699,6 +751,7 @@ def get_job_title_service(
         audit_trail=audit_trail,
         usage_inspector=SectorListJobTitleUsageInspector(sector_job_titles, link_counter),
         sector_job_titles=sector_job_titles,
+        cancellations=cancellations,
     )
 
 
@@ -747,6 +800,7 @@ def get_sector_service(
     collaborator_counter: Annotated[
         SectorCollaboratorCounter, Depends(get_sector_collaborator_counter)
     ],
+    cancellations: Annotated[InvitationCancellations, Depends(get_invitation_cancellations)],
 ) -> SectorService:
     return SectorService(
         repository=repository,
@@ -756,6 +810,7 @@ def get_sector_service(
         property_counter=property_counter,
         code_sequence=code_sequence,
         collaborator_counter=collaborator_counter,
+        cancellations=cancellations,
     )
 
 
@@ -793,12 +848,14 @@ def get_property_type_sector_service(
     inspector: Annotated[
         PropertyTypeSectorInspector, Depends(get_property_type_sector_inspector)
     ],
+    cancellations: Annotated[InvitationCancellations, Depends(get_invitation_cancellations)],
 ) -> PropertyTypeSectorService:
     return PropertyTypeSectorService(
         repository=repository,
         sector_catalog=sector_catalog,
         audit_trail=audit_trail,
         inspector=inspector,
+        cancellations=cancellations,
     )
 
 
@@ -808,6 +865,7 @@ def get_sector_job_title_service(
     job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
     link_counter: Annotated[StructureLinkCounter, Depends(get_structure_link_counter)],
+    cancellations: Annotated[InvitationCancellations, Depends(get_invitation_cancellations)],
 ) -> SectorJobTitleService:
     return SectorJobTitleService(
         repository=repository,
@@ -815,6 +873,7 @@ def get_sector_job_title_service(
         job_titles=job_titles,
         audit_trail=audit_trail,
         link_counter=link_counter,
+        cancellations=cancellations,
     )
 
 

@@ -25,6 +25,10 @@ from org_api.infrastructure.clients.users_api_collaborator_counter import (
     UsersApiPropertyUserLinks,
     UsersApiSectorLinkCounter,
 )
+from org_api.infrastructure.clients.users_api_invitation_canceller import (
+    UsersApiInvitationCancellationClient,
+    UsersApiInvitationCanceller,
+)
 from org_api.infrastructure.clients.users_api_official_link_client import (
     UsersApiOfficialLinkClient,
     UsersApiOfficialLinkReader,
@@ -58,6 +62,8 @@ __all__ = [
     "FilesApiPhotoUrlResolver",
     "FilesApiReadUrlClient",
     "UsersApiCollaboratorCounter",
+    "UsersApiInvitationCancellationClient",
+    "UsersApiInvitationCanceller",
     "UsersApiLinkCountClient",
     "UsersApiOfficialLinkClient",
     "UsersApiOfficialLinkReader",

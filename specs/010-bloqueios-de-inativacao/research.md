@@ -359,6 +359,8 @@ A conferência no aceite e um novo cancelamento depois da conclusão ficam como 
 
 **Motivo:** sem resposta conclusiva, os convites podem ter sido cancelados sem a estrutura mudar. A spec pede que esse caso fique registrado para correção manual ("falha [...] na confirmação do Serviço de Usuários"), e D13 só cobria a falha da gravação no `org-api`. O 4xx é defeito de integração ou de configuração: repetir não resolve, e o 403 de serviço não autorizado não é falta de permissão da pessoa.
 
+**Precisão de 2026-12-14** (Tech Lead, aceita de antemão no modo direto): se a primeira chamada foi enviada e ficou sem resposta conclusiva, o 503 ou o 4xx da repetição não muda o resultado, que continua `"unknown"`, com evento e log. Motivo: a primeira chamada pode ter cancelado os convites, e a recusa da segunda não prova o contrário. Como desfazer: voltar a considerar só a última resposta em `_cancel_block`.
+
 **Alternativa descartada:** consultar o `users-api` pela chave para descobrir o resultado. Exigiria uma rota nova, e quem opera já encontra os registros pela `operationKey`.
 
 **Como desfazer:** retirar o registro do caminho sem resposta; o 503 não muda.

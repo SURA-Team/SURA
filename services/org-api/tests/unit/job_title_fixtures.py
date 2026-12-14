@@ -5,6 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
+from invitation_cancellation_support import (
+    FakeInvitationCanceller,
+    RecordingCancellationFailureLog,
+    build_cancellations,
+)
+
 from org_api.application.job_title_service import JobTitleService
 from org_api.application.ports.job_title_usage_inspector import JobTitleUsageInspector
 from org_api.domain.job_title import JobTitle, JobTitleData, JobTitleStatus
@@ -53,6 +59,8 @@ class JobTitleContext:
     repository: InMemoryJobTitleRepository
     sequence: InMemoryCodeSequence
     audit: InMemoryAuditTrail
+    canceller: FakeInvitationCanceller
+    failure_log: RecordingCancellationFailureLog
 
 
 def principal_with(*codes: str, user_id: str = "user-1") -> Principal:
@@ -74,6 +82,8 @@ def build_job_title_context(
     usage_inspector: JobTitleUsageInspector | None = None,
 ) -> JobTitleContext:
     audit = InMemoryAuditTrail()
+    canceller = FakeInvitationCanceller()
+    failure_log = RecordingCancellationFailureLog()
     repository = InMemoryJobTitleRepository()
     sequence = InMemoryCodeSequence()
     counter = iter(range(1, 1000))
@@ -81,6 +91,7 @@ def build_job_title_context(
         repository=repository,
         code_sequence=sequence,
         audit_trail=audit,
+        cancellations=build_cancellations(audit, canceller, failure_log),
         usage_inspector=usage_inspector,
         job_title_id_factory=lambda: f"job-title-{next(counter)}",
         audit_event_id_factory=lambda: f"audit-{next(counter)}",
@@ -91,4 +102,6 @@ def build_job_title_context(
         repository=repository,
         sequence=sequence,
         audit=audit,
+        canceller=canceller,
+        failure_log=failure_log,
     )

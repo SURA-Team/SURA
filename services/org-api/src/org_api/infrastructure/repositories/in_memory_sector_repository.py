@@ -25,13 +25,13 @@ class InMemorySectorRepository:
         for sector in sectors or []:
             self.save(sector)
 
-    def save(self, sector: Sector, check: Callable[[], None] | None = None) -> None:
+    def save(self, sector: Sector, before_commit: Callable[[], None] | None = None) -> None:
         with self.lock:
             current = self._sectors.get(sector.sector_id)
             if current is not None and current.version != sector.version - 1:
                 raise PreconditionFailedError
-            if current is not None and check is not None:
-                check()
+            if before_commit is not None:
+                before_commit()
 
             self._sectors[sector.sector_id] = sector
 

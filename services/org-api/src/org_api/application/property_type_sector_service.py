@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
 
 from org_api.application.errors import (
@@ -16,11 +17,17 @@ from org_api.application.errors import (
     UnknownSectorsError,
     raise_forbidden_from,
 )
+from org_api.application.invitation_cancellation import (
+    REPLACE_PROPERTY_TYPE_SECTORS,
+    InvitationCancellations,
+)
 from org_api.application.ports.audit_trail import AuditTrail
+from org_api.application.ports.invitation_canceller import CancellationTarget
 from org_api.application.ports.property_type_sector_inspector import (
     BlockedSector,
     NoPropertyTypeSectorInspector,
     PropertyTypeSectorInspector,
+    SectorRemovalLinks,
 )
 from org_api.application.ports.property_type_sector_repository import (
     PropertyTypeSectorRepository,
@@ -44,11 +51,15 @@ PROPERTY_TYPE_RESOURCE_TYPE = "property_type"
 
 @dataclass(frozen=True, slots=True)
 class PropertyTypeSectorsView:
-    """Setores do tipo, com nome, e a versao que o cliente reenvia em `If-Match`."""
+    """Setores do tipo, com nome, e a versao que o cliente reenvia em `If-Match`.
+
+    `cancelled_invitations_count` so e preenchido pela substituicao (SPEC-010, D19).
+    """
 
     property_type: PropertyType
     sectors: tuple[SectorRef, ...]
     version: int
+    cancelled_invitations_count: int = 0
 
 
 def _new_audit_event_id() -> str:
@@ -67,6 +78,7 @@ class PropertyTypeSectorService:
         repository: PropertyTypeSectorRepository,
         sector_catalog: SectorCatalog,
         audit_trail: AuditTrail,
+        cancellations: InvitationCancellations,
         inspector: PropertyTypeSectorInspector | None = None,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -74,6 +86,7 @@ class PropertyTypeSectorService:
         self._repository = repository
         self._sector_catalog = sector_catalog
         self._audit_trail = audit_trail
+        self._cancellations = cancellations
         self._inspector = inspector or NoPropertyTypeSectorInspector()
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -103,6 +116,10 @@ class PropertyTypeSectorService:
         Repetidos sao tratados como conjunto. O repositorio confere de novo, na
         gravacao, que os setores estao ativos.
 
+        A retirada e conferida com a lista bloqueada, e, sem impedimento, os convites
+        pendentes dos setores retirados, nas propriedades do tipo, sao cancelados antes da
+        confirmacao (SPEC-010, D1). O tipo sem propriedade nao tem o que cancelar (D21).
+
         PENDENTE: setor nao autorizado (HTTP 403) depende de a Auth API resolver o escopo
         `sector` (TASK-AUTH-018); ate la, so a permissao irrestrita autoriza.
         """
@@ -118,12 +135,37 @@ class PropertyTypeSectorService:
 
         wanted = unique_in_order(sector_ids)
         self._ensure_sectors_exist(wanted)
-        self._ensure_removal_allowed(property_type, current, wanted)
+        # A versao conferida sob a trava garante que `current` ainda e a lista gravada.
+        removed = current.removed_in(wanted)
+        cancellation = self._cancellations.start(
+            REPLACE_PROPERTY_TYPE_SECTORS, property_type.value, principal, correlation_id
+        )
 
-        replaced = self._repository.replace(property_type, wanted, expected_version)
-        self._audit(property_type, principal, correlation_id)
+        def before_commit() -> None:
+            if not removed:
+                return
+            links = self._removal_links(property_type, removed)
+            impact = _removal_impact(links)
+            if impact.blocked:
+                raise PropertyTypeSectorRemovalBlockedError(impact.details)
+            # Sem `property_ids`, o alvo valeria para o setor em toda a rede.
+            if links.property_ids:
+                cancellation.cancel(
+                    [
+                        CancellationTarget(property_ids=links.property_ids, sector_id=sector_id)
+                        for sector_id in removed
+                    ]
+                )
 
-        return self._view(replaced)
+        with cancellation.guard():
+            replaced = self._repository.replace(
+                property_type, wanted, expected_version, before_commit=before_commit
+            )
+        self._audit(property_type, principal, correlation_id, cancellation.audit_metadata())
+
+        return replace(
+            self._view(replaced), cancelled_invitations_count=cancellation.cancelled_count
+        )
 
     def _ensure_sectors_exist(self, sector_ids: tuple[str, ...]) -> None:
         """So setores cadastrados e ativos entram no vinculo (TASK-ORG-015)."""
@@ -134,20 +176,6 @@ class PropertyTypeSectorService:
         found = self._sector_catalog.find_by_ids(sector_ids)
         if any(sector_id not in found or not found[sector_id].active for sector_id in sector_ids):
             raise UnknownSectorsError
-
-    def _ensure_removal_allowed(
-        self,
-        property_type: PropertyType,
-        current: PropertyTypeSectors,
-        wanted: tuple[str, ...],
-    ) -> None:
-        removed = current.removed_in(wanted)
-        if not removed:
-            return
-
-        impact = self.assess_removal(property_type, removed)
-        if impact.blocked:
-            raise PropertyTypeSectorRemovalBlockedError(impact.details)
 
     def assess_removal(
         self, property_type: PropertyType, sector_ids: Sequence[str]
@@ -160,20 +188,18 @@ class PropertyTypeSectorService:
         resposta do Servico de Usuarios, lanca DependencyUnavailableError.
         """
 
+        return _removal_impact(self._removal_links(property_type, sector_ids))
+
+    def _removal_links(
+        self, property_type: PropertyType, sector_ids: Sequence[str]
+    ) -> SectorRemovalLinks:
         try:
-            links = self._inspector.inspect_removal(property_type, sector_ids)
+            return self._inspector.inspect_removal(property_type, sector_ids)
         except SectorLinkCountUnavailableError as exc:
             # Sem a contagem, a retirada nao e aplicada (fail closed, TASK-USER-012). A
             # recusa do Servico de Usuarios volta como 403 (SPEC-020, D6).
             raise_forbidden_from(exc)
             raise DependencyUnavailableError from exc
-
-        return OperationImpact.assess(
-            code=PropertyTypeSectorRemovalBlockedError.code,
-            blocked=bool(links.blocked),
-            blocking={"sectors": _blocked_details(links.blocked)},
-            effects={"pendingInvitationsCount": links.pending_invitations_count},
-        )
 
     def _view(self, sectors: PropertyTypeSectors) -> PropertyTypeSectorsView:
         """Lista com nome, inclusive o setor vinculado que ficou inativo."""
@@ -191,6 +217,7 @@ class PropertyTypeSectorService:
         property_type: PropertyType,
         principal: Principal,
         correlation_id: str | None,
+        metadata: dict[str, Any],
     ) -> None:
         """Emite o evento de "Alteracoes de cadastro" (ADR-008) depois da gravacao."""
 
@@ -202,9 +229,19 @@ class PropertyTypeSectorService:
                 resource_id=property_type.value,
                 user_id=principal.user_id,
                 correlation_id=correlation_id,
+                metadata=metadata,
                 created_at=self._clock(),
             )
         )
+
+
+def _removal_impact(links: SectorRemovalLinks) -> OperationImpact:
+    return OperationImpact.assess(
+        code=PropertyTypeSectorRemovalBlockedError.code,
+        blocked=bool(links.blocked),
+        blocking={"sectors": _blocked_details(links.blocked)},
+        effects={"pendingInvitationsCount": links.pending_invitations_count},
+    )
 
 
 def _blocked_details(blocked: tuple[BlockedSector, ...]) -> list[dict[str, object]]:

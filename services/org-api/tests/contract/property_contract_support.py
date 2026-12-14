@@ -6,11 +6,13 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi.testclient import TestClient
+from invitation_cancellation_support import build_cancellations
 from users_api_official_link_stub import OfficialLinkStub
 
 from org_api.api.dependencies import (
     get_audit_trail,
     get_collaborator_counter,
+    get_invitation_cancellations,
     get_job_title_repository,
     get_official_link_reader,
     get_permission_resolver,
@@ -494,6 +496,9 @@ def contract_context() -> Iterator[ContractContext]:
     app.dependency_overrides[get_job_title_repository] = lambda: job_titles
     app.dependency_overrides[get_user_lookup] = lambda: managers
     app.dependency_overrides[get_property_user_links] = lambda: user_links
+    # Cancelamento dos convites ao concluir (SPEC-010): sem convites e sem rede.
+    cancellations = build_cancellations(audit)
+    app.dependency_overrides[get_invitation_cancellations] = lambda: cancellations
 
     client = ClientQueLeAVersao(app)
     client.repository = repository

@@ -86,6 +86,11 @@ class DependencyUnavailableError(Exception):
     """Uma dependencia necessaria a operacao nao respondeu (HTTP 503, `SERVICE_UNAVAILABLE`)."""
 
 
+class StructureConfirmationError(Exception):
+    """A gravacao falhou depois de o Servico de Usuarios cancelar os convites (HTTP 500,
+    `INTERNAL_ERROR`; SPEC-010, D1 e D13)."""
+
+
 class JobTitleNotFoundError(Exception):
     """Cargo inexistente (HTTP 404, `JOB_TITLE_NOT_FOUND`)."""
 

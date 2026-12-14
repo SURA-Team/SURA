@@ -139,7 +139,9 @@ def test_CA5_ConsultaOsSetoresRetiradosEmTodasAsPropriedadesDoTipoComTokenECorre
     )
 
     assert response.status_code == 200
-    [request] = integ.users.requests
+    # Uma contagem e, sem impedimento, o cancelamento dos convites (SPEC-010, D1).
+    request, cancellation = integ.users.requests
+    assert cancellation.url.path == "/api/v1/users/invitations/pending-cancellations"
     assert request.url.path == "/api/v1/users/sector-link-counts"
     assert request.url.params.get_list("sectorId") == [reception]
     # Todas as propriedades do tipo, inclusive a inativa; nenhuma de outro tipo.
@@ -176,7 +178,8 @@ def test_CA6_RetiradaSoDeSetoresSemUsuariosNemConvitesEAplicada(
 
     assert response.status_code == 200
     assert _type_sectors(integ) == [kitchen]
-    assert len(integ.users.requests) == 1
+    # Uma contagem e o cancelamento dos convites (SPEC-010, D1).
+    assert [request.method for request in integ.users.requests] == ["GET", "POST"]
 
 
 def test_CA7_ServicoDeUsuariosForaDoArNaRetiradaRetorna503ENadaMuda(

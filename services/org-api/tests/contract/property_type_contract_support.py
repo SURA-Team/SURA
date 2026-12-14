@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from fastapi.testclient import TestClient
+from invitation_cancellation_support import build_cancellations
 from users_api_official_link_stub import OfficialLinkStub
 
 from org_api.api.dependencies import (
@@ -141,6 +142,7 @@ def type_contract_context() -> Iterator[TypeContractContext]:
             repository=repository,
             sector_catalog=InMemorySectorCatalog(SECTORS),
             audit_trail=audit,
+            cancellations=build_cancellations(audit),
             inspector=inspector,
         )
 

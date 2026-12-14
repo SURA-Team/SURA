@@ -19,6 +19,7 @@ from users_api_sector_stub import UsersApiSectorStub
 
 from org_api.api.dependencies import (
     get_audit_trail,
+    get_invitation_cancellation_client,
     get_job_title_code_sequence,
     get_job_title_repository,
     get_official_link_reader,
@@ -194,6 +195,7 @@ def integration_context() -> Iterator[IntegrationContext]:
     cascade = SectorJobTitleCascade(job_titles)
     users = UsersApiSectorStub()
     users_client = users.client()
+    cancellation_client = users.cancellation_client()
 
     app.dependency_overrides[get_permission_resolver] = _Resolver
     # Vinculo de quem chama, para o escopo `property` (SPEC-020): stub sem rede.
@@ -209,6 +211,7 @@ def integration_context() -> Iterator[IntegrationContext]:
     app.dependency_overrides[get_job_title_code_sequence] = lambda: job_title_codes
     app.dependency_overrides[get_sector_job_title_repository] = lambda: sector_job_titles
     app.dependency_overrides[get_users_api_client] = lambda: users_client
+    app.dependency_overrides[get_invitation_cancellation_client] = lambda: cancellation_client
 
     try:
         yield IntegrationContext(

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from threading import RLock
 
 from org_api.application.errors import PreconditionFailedError, UnknownJobTitlesError
@@ -42,6 +43,7 @@ class InMemorySectorJobTitleRepository:
         sector_id: str,
         job_title_ids: tuple[str, ...],
         expected_version: int,
+        before_commit: Callable[[], None] | None = None,
     ) -> SectorJobTitles:
         with self._lock:
             self._ensure_sector_active(sector_id)
@@ -52,6 +54,8 @@ class InMemorySectorJobTitleRepository:
 
             self._ensure_job_titles_allowed(job_title_ids, kept=set(current.job_title_ids))
             replaced = current.replaced_by(job_title_ids)
+            if before_commit is not None:
+                before_commit()
             self._by_sector[sector_id] = replaced
 
             return replaced

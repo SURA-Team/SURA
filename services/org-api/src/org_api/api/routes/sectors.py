@@ -12,6 +12,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, Request, Response, status
 from sura_common.responses import SuccessResponse, build_success_response
 
+from org_api.api.completed_operation import (
+    CompletedOperationResponse,
+    build_completed_operation_response,
+)
 from org_api.api.dependencies import (
     get_correlation_id,
     get_principal,
@@ -186,7 +190,7 @@ def inactivate_sector(
     principal: PrincipalDep,
     correlation_id: CorrelationDep,
     if_match: IfMatchDep = None,
-) -> SuccessResponse:
+) -> CompletedOperationResponse:
     view = service.inactivate(
         principal,
         sector_id,
@@ -194,7 +198,11 @@ def inactivate_sector(
         correlation_id=correlation_id,
     )
 
-    return _with_etag(response, view)
+    response.headers["ETag"] = format_etag(view.sector.version)
+
+    return build_completed_operation_response(
+        present_sector(view), view.cancelled_invitations_count
+    )
 
 
 @router.post("/{sector_id}/activate", operation_id="activateSector")
@@ -237,7 +245,7 @@ def replace_sector_job_titles(
     principal: PrincipalDep,
     correlation_id: CorrelationDep,
     if_match: IfMatchDep = None,
-) -> SuccessResponse:
+) -> CompletedOperationResponse:
     view = service.replace(
         principal,
         sector_id,
@@ -246,7 +254,11 @@ def replace_sector_job_titles(
         correlation_id=correlation_id,
     )
 
-    return _with_job_titles_etag(response, view)
+    response.headers["ETag"] = format_etag(view.version)
+
+    return build_completed_operation_response(
+        present_sector_job_titles(view), view.cancelled_invitations_count
+    )
 
 
 def _with_job_titles_etag(response: Response, view: SectorJobTitlesView) -> SuccessResponse:

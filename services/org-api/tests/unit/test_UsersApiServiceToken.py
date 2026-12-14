@@ -171,7 +171,11 @@ class _FakeProvider:
 
 @pytest.fixture
 def with_provider(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    factories = (dependencies.get_service_token_provider, dependencies.get_users_api_client)
+    factories = (
+        dependencies.get_service_token_provider,
+        dependencies.get_users_api_client,
+        dependencies.get_invitation_cancellation_client,
+    )
     monkeypatch.setattr(
         dependencies, "build_service_token_provider", lambda settings: _FakeProvider()
     )
@@ -189,3 +193,17 @@ def test_ALigacaoDoServicoUsaOTokenComODestinoUsuarios(with_provider: None) -> N
 
     assert token is not None
     assert token() == "token-usuarios"
+
+
+def test_OCancelamentoDeConvitesUsaOTokenEOTimeoutProprio(with_provider: None) -> None:
+    """SPEC-010, D10 e D11: so a resposta tem o timeout longo, com a transacao aberta (D18)."""
+
+    del with_provider
+
+    client = dependencies.get_invitation_cancellation_client()
+
+    assert client._service_token is not None
+    assert client._service_token() == "token-usuarios"
+    timeout = client._client.timeout
+    assert (timeout.connect, timeout.pool, timeout.read) == (2.0, 2.0, 15.0)
+    assert client._circuit_breaker is not dependencies.get_users_api_circuit_breaker()

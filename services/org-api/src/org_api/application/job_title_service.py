@@ -19,8 +19,13 @@ from org_api.application.errors import (
     PermissionDeniedError,
     raise_forbidden_from,
 )
+from org_api.application.invitation_cancellation import (
+    INACTIVATE_JOB_TITLE,
+    InvitationCancellations,
+)
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
+from org_api.application.ports.invitation_canceller import CancellationTarget
 from org_api.application.ports.job_title_repository import (
     JobTitleQuery,
     JobTitleRepository,
@@ -69,6 +74,14 @@ class JobTitleListResult:
     total_pages: int
 
 
+@dataclass(frozen=True, slots=True)
+class JobTitleInactivation:
+    """Cargo inativado e a quantidade de convites cancelados com ele (SPEC-010, D19)."""
+
+    job_title: JobTitle
+    cancelled_invitations_count: int
+
+
 def _new_job_title_id() -> str:
     return f"job-title-{uuid4()}"
 
@@ -89,6 +102,7 @@ class JobTitleService:
         repository: JobTitleRepository,
         code_sequence: CodeSequence,
         audit_trail: AuditTrail,
+        cancellations: InvitationCancellations,
         usage_inspector: JobTitleUsageInspector | None = None,
         sector_job_titles: SectorJobTitleRepository | None = None,
         job_title_id_factory: Callable[[], str] = _new_job_title_id,
@@ -98,6 +112,7 @@ class JobTitleService:
         self._repository = repository
         self._code_sequence = code_sequence
         self._audit_trail = audit_trail
+        self._cancellations = cancellations
         self._usage_inspector = usage_inspector or NoJobTitleUsageInspector()
         self._sector_job_titles = sector_job_titles
         self._job_title_id_factory = job_title_id_factory
@@ -310,8 +325,7 @@ class JobTitleService:
         if owner is not None and owner.job_title_id != current.job_title_id:
             raise JobTitleAlreadyExistsError
 
-        updated = current.with_data(data, updated_at=self._clock())
-        self._repository.save(updated)
+        updated = self._repository.update_data(job_title_id, data, updated_at=self._clock())
         self._audit(AuditAction.JOB_TITLE_UPDATED, updated, principal, correlation_id)
 
         return updated
@@ -337,11 +351,12 @@ class JobTitleService:
         principal: Principal,
         job_title_id: str,
         correlation_id: str | None = None,
-    ) -> JobTitle:
+    ) -> JobTitleInactivation:
         """Inativa o cargo sem ocupantes ativos (`RN-ORG-84`).
 
         Os convites pendentes e os cargos inferiores nao bloqueiam e vem em
-        `details.effects` da recusa (ADR-052).
+        `details.effects` da recusa (ADR-052); sem impedimento, os convites sao cancelados
+        antes da confirmacao (SPEC-010, D1).
 
         O cargo inativo continua nas listas de cargos dos setores, mas deixa de poder
         ser escolhido (`RN-ORG-98` e `RN-ORG-99`).
@@ -349,17 +364,32 @@ class JobTitleService:
 
         _require(principal, JOB_TITLES_UPDATE)
 
-        current = self._get_existing(job_title_id)
-        inactive = current.inactivate(updated_at=self._clock())
+        now = self._clock()
+        # Recusa antes de travar a arvore; o repositorio le o cargo de novo sob a trava.
+        self._get_existing(job_title_id).inactivate(updated_at=now)
+        cancellation = self._cancellations.start(
+            INACTIVATE_JOB_TITLE, job_title_id, principal, correlation_id
+        )
 
-        impact = self.assess_inactivation(job_title_id)
-        if impact.blocked:
-            raise JobTitleHasLinkedUsersError(impact.details)
+        def before_commit() -> None:
+            impact = self.assess_inactivation(job_title_id)
+            if impact.blocked:
+                raise JobTitleHasLinkedUsersError(impact.details)
+            cancellation.cancel((CancellationTarget(job_title_id=job_title_id),))
 
-        self._repository.save(inactive)
-        self._audit(AuditAction.JOB_TITLE_INACTIVATED, inactive, principal, correlation_id)
+        with cancellation.guard():
+            inactive = self._repository.inactivate(
+                job_title_id, updated_at=now, before_commit=before_commit
+            )
+        self._audit(
+            AuditAction.JOB_TITLE_INACTIVATED,
+            inactive,
+            principal,
+            correlation_id,
+            metadata=cancellation.audit_metadata(),
+        )
 
-        return inactive
+        return JobTitleInactivation(inactive, cancellation.cancelled_count)
 
     def delete(
         self,

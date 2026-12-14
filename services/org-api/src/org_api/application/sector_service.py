@@ -15,6 +15,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from enum import Enum
+from typing import Any
 from uuid import uuid4
 
 from org_api.application.errors import (
@@ -27,9 +28,14 @@ from org_api.application.errors import (
     SectorNotFoundError,
     raise_forbidden_from,
 )
+from org_api.application.invitation_cancellation import (
+    INACTIVATE_SECTOR,
+    InvitationCancellations,
+)
 from org_api.application.pagination import Slice, paginate
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
+from org_api.application.ports.invitation_canceller import CancellationTarget
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.property_counter import PropertyCounter
 from org_api.application.ports.property_type_sector_repository import (
@@ -101,12 +107,14 @@ class SectorView:
 
     A `presence` do setor e o `properties_count` vem dos vinculos de setores por tipo de
     propriedade (ADR-017, TASK-ORG-015). `collaborators_count` vem do Servico de Usuarios
-    (ADR-016, TASK-ORG-026) e e None quando ele nao responde.
+    (ADR-016, TASK-ORG-026) e e None quando ele nao responde. `cancelled_invitations_count` so
+    e preenchido pela inativacao (SPEC-010, D19).
     """
 
     sector: Sector
     properties_count: int = 0
     collaborators_count: int | None = None
+    cancelled_invitations_count: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,6 +169,7 @@ class SectorService:
         property_counter: PropertyCounter,
         code_sequence: CodeSequence,
         collaborator_counter: SectorCollaboratorCounter,
+        cancellations: InvitationCancellations,
         sector_id_factory: Callable[[], str] = _new_sector_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -168,6 +177,7 @@ class SectorService:
         self._repository = repository
         self._audit_trail = audit_trail
         self._link_inspector = link_inspector
+        self._cancellations = cancellations
         self._property_type_sectors = property_type_sectors
         self._property_counter = property_counter
         self._code_sequence = code_sequence
@@ -270,9 +280,10 @@ class SectorService:
 
         Recusa a inativacao enquanto o setor estiver vinculado a tipo de propriedade
         (`RN-ORG-61` e ADR-052). A conferencia roda dentro da gravacao, com o setor bloqueado
-        contra o vinculo por tipo simultaneo (TASK-ORG-015). A inativacao nao altera os
-        cargos do catalogo nem a lista de cargos do setor: a `RN-ORG-94`, que os inativava
-        junto, foi descontinuada (TASK-ORG-015).
+        contra o vinculo por tipo simultaneo (TASK-ORG-015), e, sem impedimento, os convites
+        pendentes do setor sao cancelados antes da confirmacao (SPEC-010, D1). A inativacao
+        nao altera os cargos do catalogo nem a lista de cargos do setor: a `RN-ORG-94`, que os
+        inativava junto, foi descontinuada (TASK-ORG-015).
         """
 
         _require(principal, SECTORS_UPDATE)
@@ -280,12 +291,28 @@ class SectorService:
 
         inactive = current.inactivated(self._clock())
 
-        self._repository.save(inactive, check=lambda: self._ensure_can_inactivate(sector_id))
-        self._audit(AuditAction.SECTOR_INACTIVATED, inactive, principal, correlation_id)
+        cancellation = self._cancellations.start(
+            INACTIVATE_SECTOR, sector_id, principal, correlation_id
+        )
+
+        def before_commit() -> None:
+            self._ensure_can_inactivate(sector_id)
+            cancellation.cancel((CancellationTarget(sector_id=sector_id),))
+
+        with cancellation.guard():
+            self._repository.save(inactive, before_commit=before_commit)
+        self._audit(
+            AuditAction.SECTOR_INACTIVATED,
+            inactive,
+            principal,
+            correlation_id,
+            metadata=cancellation.audit_metadata(),
+        )
 
         return SectorView(
             sector=inactive,
             collaborators_count=self._collaborators_or_none([sector_id]).get(sector_id),
+            cancelled_invitations_count=cancellation.cancelled_count,
         )
 
     def activate(
@@ -672,10 +699,13 @@ class SectorService:
         sector: Sector,
         principal: Principal,
         correlation_id: str | None,
+        metadata: dict[str, Any] | None = None,
     ) -> None:
         """Emite o evento de "Alteracoes de cadastro" (ADR-008) depois da gravacao."""
 
-        self._audit_trail.record(self._audit_event(action, sector, principal, correlation_id))
+        self._audit_trail.record(
+            self._audit_event(action, sector, principal, correlation_id, metadata)
+        )
 
     def _audit_event(
         self,
@@ -683,6 +713,7 @@ class SectorService:
         sector: Sector,
         principal: Principal,
         correlation_id: str | None,
+        metadata: dict[str, Any] | None = None,
     ) -> AuditEvent:
         return AuditEvent(
             event_id=self._audit_event_id_factory(),
@@ -691,6 +722,7 @@ class SectorService:
             resource_id=sector.sector_id,
             user_id=principal.user_id,
             correlation_id=correlation_id,
+            metadata=metadata or {},
             created_at=self._clock(),
         )
 

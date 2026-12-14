@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime
 
 from sqlalchemy import delete, func, select, text
@@ -19,7 +20,7 @@ from org_api.application.ports.job_title_repository import (
     JobTitleQuery,
     JobTitleSortBy,
 )
-from org_api.domain.job_title import JobTitle
+from org_api.domain.job_title import JobTitle, JobTitleData
 from org_api.infrastructure.database.models import JobTitleModel, SectorJobTitleModel
 
 
@@ -30,8 +31,11 @@ class PostgresJobTitleRepository:
         self._session_factory = session_factory
 
     def save(self, job_title: JobTitle) -> None:
+        """Grava o cargo sob a trava da arvore, que a inativacao tambem toma (SPEC-010, D18)."""
+
         try:
             with self._session_factory.begin() as session:
+                _lock_job_title_tree(session)
                 model = session.get(JobTitleModel, job_title.job_title_id)
                 if model is None:
                     session.add(JobTitleModel.create(job_title))
@@ -116,17 +120,11 @@ class PostgresJobTitleRepository:
 
         Sem a trava, "A abaixo de B" e "B abaixo de A", gravados ao mesmo tempo, passariam
         os dois pela conferencia e formariam um ciclo, ou terminariam em deadlock entre a
-        trava da linha e a da chave estrangeira. A trava e de transacao: o PostgreSQL
-        a solta no commit ou no rollback. O SQLite dos testes unitarios nao tem essa
-        funcao e ja serializa as escritas.
+        trava da linha e a da chave estrangeira.
         """
 
         with self._session_factory.begin() as session:
-            if session.get_bind().dialect.name == "postgresql":
-                session.execute(
-                    text("SELECT pg_advisory_xact_lock(:key)"),
-                    {"key": _JOB_TITLE_TREE_LOCK_KEY},
-                )
+            _lock_job_title_tree(session)
             model = session.get(JobTitleModel, job_title_id, with_for_update=True)
             if model is None:
                 raise JobTitleNotFoundError
@@ -139,6 +137,49 @@ class PostgresJobTitleRepository:
             model.updated_at = updated_at
             session.flush()
             return model.to_domain()
+
+    def update_data(
+        self, job_title_id: str, data: JobTitleData, updated_at: datetime
+    ) -> JobTitle:
+        try:
+            with self._session_factory.begin() as session:
+                _lock_job_title_tree(session)
+                model = session.get(JobTitleModel, job_title_id, with_for_update=True)
+                if model is None:
+                    raise JobTitleNotFoundError
+
+                updated = model.to_domain().with_data(data, updated_at=updated_at)
+                model.update_from_domain(updated)
+        except IntegrityError as exc:
+            # O nome normalizado e unico, como em `save`.
+            raise JobTitleAlreadyExistsError from exc
+
+        return updated
+
+    def inactivate(
+        self,
+        job_title_id: str,
+        updated_at: datetime,
+        before_commit: Callable[[], None],
+    ) -> JobTitle:
+        """Trava a arvore, depois a linha do cargo, e confirma so depois do `before_commit`.
+
+        A ordem e a de `update_parent`. A substituicao da lista de um setor bloqueia o cargo
+        so para leitura e nunca pede a trava da arvore, entao as duas nao se esperam em ciclo.
+        """
+
+        with self._session_factory.begin() as session:
+            _lock_job_title_tree(session)
+            model = session.get(JobTitleModel, job_title_id, with_for_update=True)
+            if model is None:
+                raise JobTitleNotFoundError
+
+            inactive = model.to_domain().inactivate(updated_at=updated_at)
+            model.update_from_domain(inactive)
+            session.flush()
+            before_commit()
+
+        return inactive
 
     def delete(self, job_title_id: str) -> None:
         """Apaga o cargo; o que entrou na lista de um setor depois da conferencia do uso e recusado.
@@ -175,6 +216,19 @@ _SECTOR_LIST_FK = "fk_sector_job_titles_job_title_id_job_titles"
 # Chave da trava de transacao que serializa as mudancas da arvore de cargos; o numero so
 # precisa ser unico entre as travas do banco de Estrutura Organizacional.
 _JOB_TITLE_TREE_LOCK_KEY = 57_001
+
+
+def _lock_job_title_tree(session: Session) -> None:
+    """Toma a trava de transacao da arvore; o PostgreSQL a solta no commit ou no rollback.
+
+    O SQLite dos testes unitarios nao tem essa funcao e ja serializa as escritas.
+    """
+
+    if session.get_bind().dialect.name == "postgresql":
+        session.execute(
+            text("SELECT pg_advisory_xact_lock(:key)"),
+            {"key": _JOB_TITLE_TREE_LOCK_KEY},
+        )
 
 
 def _descendant_ids(session: Session, job_title_id: str) -> frozenset[str]:

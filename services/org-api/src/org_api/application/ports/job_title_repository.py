@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
 from typing import Protocol
 
-from org_api.domain.job_title import JobTitle, JobTitleStatus
+from org_api.domain.job_title import JobTitle, JobTitleData, JobTitleStatus
 
 
 class JobTitleSortBy(str, Enum):
@@ -80,6 +81,30 @@ class JobTitleRepository(Protocol):
 
         A conferencia do ciclo e a gravacao acontecem juntas, para que duas definicoes
         simultaneas nao formem um ciclo entre si.
+        """
+        ...
+
+    def update_data(
+        self, job_title_id: str, data: JobTitleData, updated_at: datetime
+    ) -> JobTitle:
+        """Troca so o nome e a descricao do cargo, lido de novo sob a trava da arvore.
+
+        Assim a edicao que esperou uma inativacao nao reativa o cargo, cujos convites ja foram
+        cancelados (SPEC-010, D18). Lanca JobTitleNotFoundError e JobTitleAlreadyExistsError.
+        """
+        ...
+
+    def inactivate(
+        self,
+        job_title_id: str,
+        updated_at: datetime,
+        before_commit: Callable[[], None],
+    ) -> JobTitle:
+        """Inativa o cargo lido de novo sob a trava da arvore (SPEC-010, D1 e D18).
+
+        Lanca JobTitleNotFoundError ou JobTitleAlreadyInactiveError quando outra escrita
+        mudou o cargo. `before_commit` roda antes da confirmacao; se ele lancar, nada e
+        gravado.
         """
         ...
 

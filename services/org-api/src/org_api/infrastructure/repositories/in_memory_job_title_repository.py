@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime
+from threading import RLock
 
 from org_api.application.errors import (
     JobTitleAlreadyExistsError,
@@ -15,7 +17,7 @@ from org_api.application.ports.job_title_repository import (
     JobTitleQuery,
     JobTitleSortBy,
 )
-from org_api.domain.job_title import JobTitle
+from org_api.domain.job_title import JobTitle, JobTitleData
 
 
 class InMemoryJobTitleRepository:
@@ -23,15 +25,17 @@ class InMemoryJobTitleRepository:
 
     def __init__(self, job_titles: list[JobTitle] | None = None) -> None:
         self._job_titles: dict[str, JobTitle] = {}
+        self._lock = RLock()
         for job_title in job_titles or []:
             self.save(job_title)
 
     def save(self, job_title: JobTitle) -> None:
-        owner = self.get_by_name_key(job_title.name_key)
-        if owner is not None and owner.job_title_id != job_title.job_title_id:
-            raise JobTitleAlreadyExistsError
+        with self._lock:
+            owner = self.get_by_name_key(job_title.name_key)
+            if owner is not None and owner.job_title_id != job_title.job_title_id:
+                raise JobTitleAlreadyExistsError
 
-        self._job_titles[job_title.job_title_id] = job_title
+            self._job_titles[job_title.job_title_id] = job_title
 
     def get_by_id(self, job_title_id: str) -> JobTitle | None:
         return self._job_titles.get(job_title_id)
@@ -93,17 +97,48 @@ class InMemoryJobTitleRepository:
         parent_job_title_id: str | None,
         updated_at: datetime,
     ) -> JobTitle:
-        current = self._job_titles.get(job_title_id)
-        if current is None:
-            raise JobTitleNotFoundError
-        if parent_job_title_id is not None and parent_job_title_id in self.descendant_ids(
-            job_title_id
-        ):
-            raise JobTitleHierarchyCycleError
+        with self._lock:
+            current = self._job_titles.get(job_title_id)
+            if current is None:
+                raise JobTitleNotFoundError
+            if parent_job_title_id is not None and parent_job_title_id in self.descendant_ids(
+                job_title_id
+            ):
+                raise JobTitleHierarchyCycleError
 
-        updated = replace(current, parent_job_title_id=parent_job_title_id, updated_at=updated_at)
-        self._job_titles[job_title_id] = updated
-        return updated
+            updated = replace(
+                current, parent_job_title_id=parent_job_title_id, updated_at=updated_at
+            )
+            self._job_titles[job_title_id] = updated
+            return updated
+
+    def update_data(
+        self, job_title_id: str, data: JobTitleData, updated_at: datetime
+    ) -> JobTitle:
+        with self._lock:
+            current = self._job_titles.get(job_title_id)
+            if current is None:
+                raise JobTitleNotFoundError
+            updated = current.with_data(data, updated_at=updated_at)
+            self.save(updated)
+
+            return updated
+
+    def inactivate(
+        self,
+        job_title_id: str,
+        updated_at: datetime,
+        before_commit: Callable[[], None],
+    ) -> JobTitle:
+        with self._lock:
+            current = self._job_titles.get(job_title_id)
+            if current is None:
+                raise JobTitleNotFoundError
+            inactive = current.inactivate(updated_at=updated_at)
+            before_commit()
+
+            self._job_titles[job_title_id] = inactive
+            return inactive
 
     def delete(self, job_title_id: str) -> None:
         self._job_titles.pop(job_title_id, None)

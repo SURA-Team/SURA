@@ -240,7 +240,9 @@ def test_RetiradaContaSoOsCargosRetiradosDentroDoSetor(integ: IntegrationContext
 
     assert response.status_code == 200, response.text
     assert _ids(response) == [kept["id"]]
-    [request] = integ.users.requests
+    # Uma contagem e, sem impedimento, o cancelamento dos convites (SPEC-010, D1).
+    request, cancellation = integ.users.requests
+    assert cancellation.url.path == "/api/v1/users/invitations/pending-cancellations"
     assert request.url.path == "/api/v1/users/structure-link-counts"
     assert request.url.params.get_list("sectorId") == [sector["id"]]
     assert request.url.params.get_list("jobTitleId") == [removed["id"]]

@@ -7,6 +7,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Response, status
 from sura_common.responses import SuccessResponse, build_success_response
 
+from org_api.api.completed_operation import (
+    CompletedOperationResponse,
+    build_completed_operation_response,
+)
 from org_api.api.dependencies import (
     get_correlation_id,
     get_job_title_service,
@@ -186,10 +190,12 @@ def inactivate_job_title(
     service: ServiceDep,
     principal: PrincipalDep,
     correlation_id: CorrelationDep,
-) -> SuccessResponse:
-    job_title = service.inactivate(principal, job_title_id, correlation_id=correlation_id)
+) -> CompletedOperationResponse:
+    result = service.inactivate(principal, job_title_id, correlation_id=correlation_id)
 
-    return build_success_response(present_job_title(job_title))
+    return build_completed_operation_response(
+        present_job_title(result.job_title), result.cancelled_invitations_count
+    )
 
 
 def _present_lookup_item(job_title: JobTitle) -> dict[str, str]:

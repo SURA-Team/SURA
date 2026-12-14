@@ -24,7 +24,7 @@ class PostgresSectorRepository:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 
-    def save(self, sector: Sector, check: Callable[[], None] | None = None) -> None:
+    def save(self, sector: Sector, before_commit: Callable[[], None] | None = None) -> None:
         try:
             with self._session_factory.begin() as session:
                 # A linha fica bloqueada ate o fim da transacao: duas escritas a partir da
@@ -35,13 +35,15 @@ class PostgresSectorRepository:
                 else:
                     if model.version != sector.version - 1:
                         raise PreconditionFailedError
-                    if check is not None:
-                        # Roda com a linha do setor bloqueada para escrita. O vinculo por
-                        # tipo bloqueia os setores para leitura e exige que estejam ativos
-                        # (`_lock_active_sectors`): ou o vinculo gravou antes, e `check` o
-                        # le, ou ele espera esta transacao e encontra o setor inativo.
-                        check()
                     model.update_from_domain(sector)
+                if before_commit is not None:
+                    # Roda com a linha do setor bloqueada para escrita. O vinculo por tipo
+                    # bloqueia os setores para leitura e exige que estejam ativos
+                    # (`_lock_active_sectors`): ou o vinculo gravou antes, e `before_commit`
+                    # o le, ou ele espera esta transacao e encontra o setor inativo. O
+                    # `flush` antecipa as restricoes do banco (SPEC-010, D1).
+                    session.flush()
+                    before_commit()
         except IntegrityError as exc:
             # A restricao unica de normalized_name cobre o cadastro simultaneo do mesmo
             # nome, com outra caixa ou outro acento.

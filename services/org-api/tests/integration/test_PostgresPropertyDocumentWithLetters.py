@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from invitation_cancellation_support import build_cancellations
 from sqlalchemy import text
 
 from org_api.api.schemas.property import PropertyInput
@@ -90,6 +91,7 @@ def _service(engine) -> PropertyService:  # type: ignore[no-untyped-def]
         audit_trail=InMemoryAuditTrail(),
         photo_url_resolver=_NoPhotos(),
         photo_file_links=_NoPhotos(),
+        cancellations=build_cancellations(),
     )
 
 

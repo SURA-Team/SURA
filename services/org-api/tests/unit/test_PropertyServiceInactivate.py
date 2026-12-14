@@ -131,7 +131,10 @@ def test_InactivateEncerraTodosOsResponsaveisERegistraNaAuditoria(ctx: ServiceCo
                 "origin": "inactivateProperty",
             }
             for user_id, primary in (("user-10", True), ("user-20", False))
-        ]
+        ],
+        # SPEC-010, D13: somados ao encerramento dos responsaveis.
+        "operationKey": "operation-1",
+        "cancelledInvitationsCount": 0,
     }
 
 
@@ -143,7 +146,7 @@ def test_InactivateSemResponsavelNaoRegistraEncerramento(ctx: ServiceContext) ->
 
     inactivate_current(ctx, ADMIN, property_id)
 
-    assert ctx.audit.list_events()[-1].metadata == {}
+    assert "endedResponsibilities" not in ctx.audit.list_events()[-1].metadata
 
 
 def test_InactivateRecusadaNaoEncerraOResponsavel(ctx: ServiceContext) -> None:

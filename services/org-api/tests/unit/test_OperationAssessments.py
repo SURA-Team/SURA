@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
+from invitation_cancellation_support import build_cancellations
 from job_title_fixtures import BASE_TIME, build_job_title_context, make_job_title
 from property_fixtures import build_context
 from sector_fixtures import build_sector_context
@@ -114,6 +115,7 @@ def _assess_type_removal(links: Links) -> OperationImpact:
         repository=InMemoryPropertyTypeSectorRepository(),
         sector_catalog=InMemorySectorCatalog([]),
         audit_trail=InMemoryAuditTrail(),
+        cancellations=build_cancellations(),
         inspector=links,
     )
 
@@ -126,6 +128,7 @@ def _assess_list_removal(links: Links) -> OperationImpact:
         sectors=InMemorySectorRepository(),
         job_titles=InMemoryJobTitleRepository([make_job_title(1), make_job_title(2)]),
         audit_trail=InMemoryAuditTrail(),
+        cancellations=build_cancellations(),
         link_counter=links,  # type: ignore[arg-type]
     )
 
