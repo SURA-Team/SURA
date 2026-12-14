@@ -4,7 +4,7 @@
 
 **Entrada**: especificação da funcionalidade em `specs/031-edicao-e-exclusao-de-mensagens/spec.md`
 
-**Observação**: este arquivo é do Tech Lead (ADR-039, item 4): as decisões técnicas da funcionalidade ficam aqui. Uma dúvida do dev durante a implementação indica que o plano precisa de ajuste. Planejado no modo direto do Tech Lead, com as respostas às brechas do Chat aceitas de antemão em 2026-12-10.
+**Observação**: este arquivo é do Tech Lead (ADR-039, item 4): as decisões técnicas da funcionalidade ficam aqui. Uma dúvida do dev durante a implementação indica que o plano precisa de ajuste. Planejado no modo direto do Tech Lead, com as respostas às brechas do Chat aceitas de antemão em 2026-12-10, e revisto em 2026-12-14 (análise depois do merge dos PRs #204, #205, #207, #208 e #209 na `dev` e das respostas da DEC-090 e da DEC-100).
 
 ## Resumo
 
@@ -58,17 +58,17 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md).
 
 ## Verificação da constituição
 
-*Conferida antes da Fase 0, de novo depois do desenho da Fase 1 e depois do `/speckit-analyze`. Sem violação de princípio; uma exceção de fluxo justificada em [Acompanhamento de complexidade](#acompanhamento-de-complexidade) (a DEC-090 em aberto).*
+*Conferida antes da Fase 0, de novo depois do desenho da Fase 1, depois do `/speckit-analyze` e na análise de 2026-12-14. Sem violação de princípio. A DEC-090 e a DEC-100 foram decididas em 2026-12-11, e o `spec.md` recebeu as respostas (FR-008, FR-009, cenários 1.7 e 1.8, o cenário 1.6 e o caso de borda do tipo desconhecido), porque um comportamento de tela fora da spec violaria os princípios I e VII. Fica em aberto, para o Tech Lead, a divergência D-031-1 com o ADR-019 ([Pendências](#pendências-de-tela-e-escopo)), sem efeito no modelo de dados.*
 
 | Princípio | Situação | Como o plano atende |
 | --- | --- | --- |
-| I. Spec primeiro | Atende | `spec.md` na branch; plano e contratos antes do código. Um ponto de tela e escopo em aberto, a DEC-090, marcado e sem efeito no contrato ([Pendências](#pendências-de-tela-e-escopo)) |
+| I. Spec primeiro | Atende | `spec.md` na branch; plano e contratos antes do código. A DEC-090 (tempo restante e "Enviar como nova mensagem") e a DEC-100 (estados sem frame) estão no `spec.md` desde 2026-12-14. A divergência D-031-1 com o ADR-019 fica com o Tech Lead ([Pendências](#pendências-de-tela-e-escopo)) |
 | II. Contrato primeiro | Atende | OpenAPI e AsyncAPI alterados nesta branch, antes do código, com ADR-010 (`camelCase`), ADR-011 (400 estrito; `additionalProperties: false` mantido), ADR-012 (`/api/v1`) e ADR-019 (403 com `requiredPermission`, 404 sem revelar). `kind` obrigatório e `body` opcional não quebram o app publicado, porque o aplicativo do Chat ainda não está nas lojas (T1). Mocks pelo ADR-021 |
 | III. Dados por serviço | Atende | Tudo no `sura_chat`; nenhum dado copiado de outro serviço. A permissão vem da Auth API, como as demais do Chat |
-| IV. Segurança e LGPD | Atende, depende do ADR-059 | Retenção e exclusão de mão única no ADR-059 (#206); as tarefas que dependem dele esperam o merge. Moderação conferida no servidor; a permissão nova entra no catálogo (ADR-007, ADR-030). Quem moderou não aparece na API. Texto fora de logs e auditoria |
+| IV. Segurança e LGPD | Atende, depende do ADR-059 e do ADR-063 | Retenção e exclusão de mão única no ADR-059 (#206); a permissão de moderação e quem modera, no ADR-063 (#210); as tarefas que dependem deles esperam o merge. Moderação conferida no servidor; a permissão nova entra no catálogo (ADR-007, ADR-030). Quem moderou não aparece na API. Texto fora de logs e auditoria |
 | V. Auditoria e logs | Atende | "Alterações de cadastro", sem texto (ADR-008, ADR-059, item 7). Histórico funcional sem mudança (ADR-029). Logs JSON com correlação, levada no aviso entre instâncias |
 | VI. Testes em camadas | Atende | Unitários, de contrato (REST e evento) e de integração; cada cenário de aceite com teste no `tasks.md`; SC-003 com medição manual no PR |
-| VII. Telas e estados | Atende, com pedidos à UX/UI | A spec liga os estados aos frames CHAT 31.01 a 31.11. Dois estados sem frame viram pedido à UX/UI ([Pendências](#pendências-de-tela-e-escopo)) |
+| VII. Telas e estados | Atende | A spec liga os estados aos frames CHAT 31.01 a 31.11. Os dois estados sem frame (edição com o texto vazio e tipo desconhecido) foram decididos pela UX/UI na DEC-100 e estão no `spec.md` |
 | VIII. Clientes sem regra | Atende | O aplicativo usa `editableUntil` e `viewer.canModerateMessages`, calculados no servidor, para mostrar as ações; o servidor confere tudo de novo |
 | IX. Simplicidade | Atende | Sem serviço, dependência, fila nem infraestrutura nova. Uma tabela, duas rotas, um evento genérico no lugar de um por mudança |
 
@@ -78,9 +78,9 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md).
   - [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml), 0.3.0: `editMessage`, `deleteMessage`, `MessageKind`, `MessageDeletion`, `EditMessageInput`, `Message`, `MessagePreview`, `SendMessageInput`, `ConversationViewer.canModerateMessages`, `ConversationOrMessageNotFound`, `MESSAGE_WINDOW_EXPIRED` e a permissão `chat.messages.moderate`;
   - [Contrato WebSocket do Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml), 0.2.0: `message.updated`;
   - [README dos contratos OpenAPI](../../docs/04-contratos/openapi/README.md): a permissão nova na tabela do Chat.
-- **ADRs seguidos**: ADR-001, ADR-007, ADR-008, ADR-010, ADR-011, ADR-012, ADR-019, ADR-021, ADR-029, ADR-030, ADR-042 e, nas branches, ADR-043 (#161) e ADR-059 (#206). O ADR-059 fica, depois do merge, em [`docs/02-arquitetura/adrs/ADR-059-retencao-e-exclusao-de-mensagens-do-chat.md`](../../docs/02-arquitetura/adrs/ADR-059-retencao-e-exclusao-de-mensagens-do-chat.md). O ADR-062 (#209) mantém editar e apagar pelo REST, como aqui.
+- **ADRs seguidos**: ADR-001, ADR-007, ADR-008, ADR-010, ADR-011, ADR-012, ADR-019 (com `MESSAGE_NOT_FOUND` na classe Chat desde o merge do #208), ADR-021, ADR-029, ADR-030, ADR-042, o [ADR-062 — Mensagens do aparelho na conexão em tempo real e permissão de quem vê a presença](../../docs/02-arquitetura/adrs/ADR-062-mensagens-do-aparelho-na-conexao-e-permissao-da-presenca.md) (#209, com merge; o item 1 mantém editar e apagar pelo REST, como aqui) e, nas branches, ADR-043 (#161), ADR-059 (#206) e ADR-063 (#210). O ADR-059 fica, depois do merge, em [`docs/02-arquitetura/adrs/ADR-059-retencao-e-exclusao-de-mensagens-do-chat.md`](../../docs/02-arquitetura/adrs/ADR-059-retencao-e-exclusao-de-mensagens-do-chat.md). O #206 também traz o ADR-060 (push), sem efeito nesta spec.
 - **Sem ADR novo**: as decisões de mão única desta spec (prazo de guarda, exclusão lógica, auditoria sem texto) estão no ADR-059.
-- **Decisões do Suricato**: DEC-004 q1 a q4, DEC-007 q1 e q3, DEC-017 q3 e q4, e a decisão da PO de 2026-11-26 (moderação a qualquer tempo). Pendente: DEC-090.
+- **Decisões do Suricato**: DEC-004 q1 a q4, DEC-007 q1 e q3, DEC-017 q3 e q4, DEC-090 q1, DEC-100 q1 e q2 e a decisão da PO de 2026-11-26 (moderação a qualquer tempo). Nenhuma pendente.
 
 ## Decisões do Tech Lead
 
@@ -113,7 +113,7 @@ Aplicadas neste plano pela recomendação; o Tech Lead pode vetar no relatório 
 | Id | Decisão | Motivo | Como desfazer |
 | --- | --- | --- | --- |
 | N1 | `Message` e `SendMessageInput` mantêm `additionalProperties: false`; a extensibilidade vem de cada spec acrescentar o campo ao contrato na branch dela. O app ignora campos desconhecidos ([R1](research.md#r1-o-formato-da-mensagem-kind-body-opcional-e-o-aviso-de-excluída)) | ADR-011 na entrada; na resposta, o teste de contrato pega o vazamento do texto apagado | Tirar o `false` da resposta, com um teste próprio de vazamento |
-| N2 | `editableUntil` na mensagem, só para o autor ([R3](research.md#r3-prazo-de-15-minutos-pelo-relógio-do-servidor)) | O app esconde as ações sem copiar a regra dos 15 minutos (princípio VIII), com ou sem a DEC-090 | Tirar o campo opcional; o app passa a somar 15 minutos a `createdAt` |
+| N2 | `editableUntil` na mensagem, só para o autor ([R3](research.md#r3-prazo-de-15-minutos-pelo-relógio-do-servidor)) | O app esconde as ações e mostra o tempo restante da DEC-090 sem copiar a regra dos 15 minutos (princípio VIII) | Tirar o campo opcional; o app passa a somar 15 minutos a `createdAt` |
 | N3 | Excluir a própria mensagem não exige `canPublish`; editar exige ([R4](research.md#r4-quem-edita-e-quem-exclui)) | Editar é publicar texto novo; apagar o próprio envio por engano não deve depender da liberação | Exigir `canPublish` também na exclusão, mudando uma condição no domínio |
 | N4 | A própria mensagem segue sempre a regra do autor, com prazo, mesmo para o dono ou quem tem a permissão | A moderação é sobre mensagens de outros (DEC-004 q4); evita dois avisos para o mesmo caso | Permitir à moderação remover a própria mensagem depois do prazo |
 | N5 | Uma operação `deleteMessage` para autor e moderação; o servidor decide pelo autor ([R2](research.md#r2-rotas-de-editar-e-excluir)) | Uma rota a menos; o autor não escolhe o tipo de aviso | Separar a rota da moderação, mantendo a atual por uma versão |
@@ -127,15 +127,30 @@ Aplicadas neste plano pela recomendação; o Tech Lead pode vetar no relatório 
 
 ## Pendências de tela e escopo
 
-- **`[NEEDS CLARIFICATION: DEC-090]`** (pendente no Suricato, para a PO e UX/UI): o contador de tempo restante do CHAT 31.01 ("disponíveis por mais 12 min") e o "Enviar como nova mensagem" do CHAT 31.07 entram na spec? Recomendação registrada: sim para os dois, com o tempo calculado por `editableUntil` e o prazo conferido no servidor. O contrato já atende aos dois caminhos; só as tarefas de tela marcadas "espera a DEC-090" dependem dela.
-- **DEC-100 q1** (pendente no Suricato, para a Bianca) — **recusa da edição com o texto vazio** (cenário 1.6, sem frame; a spec já registra "A UX/UI desenha"). Recomendação: o botão de salvar fica desabilitado com o texto vazio ou só com espaços, como o envio da SPEC-024, sem mensagem de erro. A tarefa do aplicativo espera o frame; o servidor já recusa com 400.
-- **DEC-100 q2** (pendente no Suricato, para a Bianca) — **balão de `kind` desconhecido** ("mensagem não suportada nesta versão", T1), sem frame. Recomendação: o mesmo balão da mensagem apagada, com esse texto, sem ações. Só aparece quando outra spec acrescentar um `kind`; a tarefa do aplicativo espera o frame.
+Decididas em 2026-12-11 e aplicadas no `spec.md` e no `tasks.md` em 2026-12-14:
+
+- **DEC-090 q1** (escopo, decidida por Bee): o tempo restante do CHAT 31.01 e o "Enviar como nova mensagem" do CHAT 31.07 entram, com FR e cenário (FR-008, FR-009, cenários 1.7 e 1.8). Tarefas T045 e T046.
+- **DEC-100 q1** (tela, decidida por Bee): na edição com o texto vazio ou só com espaços, o botão de salvar fica desabilitado, sem mensagem de erro, como no envio da SPEC-024 (cenário 1.6). Tarefa T044. O servidor continua recusando com 400.
+- **DEC-100 q2** (tela, decidida por Bee): a mensagem de `kind` desconhecido usa o balão da mensagem apagada (CHAT 31.10), com "Mensagem não suportada nesta versão" e sem ações (caso de borda do `spec.md`). Tarefa T075.
+
+**Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14) — o tempo restante vem de `editableUntil`.** A DEC-090 q1 diz "calculado pela hora de envio que o servidor devolve". O aplicativo calcula o tempo restante por `editableUntil` (N2), que o servidor devolve já somado à janela, e não somando 15 minutos a `createdAt`.
+Motivo: o mesmo valor esconde as ações (CHAT 31.02) e conta o tempo (CHAT 31.01); somar no aplicativo copiaria a regra dos 15 minutos (princípio VIII) e erraria se a janela mudar por configuração.
+Como desfazer: o aplicativo passa a somar a janela a `createdAt`, sem mudar o contrato.
+
+Para o Tech Lead (contradição com ADR, não decidida aqui):
+
+**D-031-1 — Que código recebe quem edita uma mensagem já excluída, e o que responde a exclusão repetida?**
+
+- Contexto: o ADR-019, revisto no #208 (na `dev`), diz que `MESSAGE_NOT_FOUND` "responde à mensagem inexistente e à mensagem que o colaborador não vê numa conversa que ele vê, como [...] a excluída". Este plano ([R4](research.md#r4-quem-edita-e-quem-exclui), [R10](research.md#r10-códigos-de-erro), N8), o contrato (`editMessage`: 409 `CONVERSATION_ACTION_NOT_ALLOWED` à "já excluída"; `deleteMessage`: 200 com o aviso à "já excluída antes") e as tarefas T049, T051 e T052 tratam a excluída como mensagem visível (o aviso fica no mesmo `seq`). A SPEC-034, na D-034-4 dela, recomenda 404 `MESSAGE_NOT_FOUND` para fixar ou favoritar a excluída, dizendo ser "o mesmo tratamento que a SPEC-031 dá à excluída", o que o contrato desta spec hoje não diz.
+- Recomendação: (a) editar a excluída responde 404 `MESSAGE_NOT_FOUND`, como o ADR-019 e a D-034-4, trocando a descrição de `editMessage` no contrato (ainda `APROVADO_NAO_IMPLEMENTADO`, sem consumidor publicado), a R4, a R10 e as tarefas T051 e T052; no aplicativo, esse 404 na edição fecha o modo de edição e recarrega a página mais recente, que mostra o aviso, em vez de tirar a mensagem da tela; (b) a exclusão repetida continua com 200 e o aviso (N8), para a nova tentativa depois de falha de rede não virar erro, com uma linha na revisão do ADR-019 que o #210 já faz na classe Chat: "a repetição de `deleteMessage` devolve o aviso". Motivo: uma só regra para a excluída nas specs do Chat, sem perder a repetição segura da exclusão.
+- Até a resposta: só T049 (repetição), T051 e T052 dependem disso, e T051 e T052 já esperam o #206.
 
 ## Dependências e o que espera merge
 
 - **Empilhada na SPEC-024** (PR #161, sem merge), conforme o ADR-039, item 3: o planejamento da 024 está concluído, a base foi trazida por `git merge` e é o único nível sem merge. O PR da 031 fica em rascunho até o merge do #161. Antes do código, trazer de novo a `feat/SPEC-024-mensagens-em-tempo-real` e a `dev`.
 - **ADR-059** (PR #206, sem merge): as tarefas de exclusão lógica, versões anteriores e auditoria ficam marcadas "espera o merge do #206".
-- **DEC-090**: as tarefas do contador e do "Enviar como nova mensagem" ficam marcadas "espera a DEC-090".
+- **ADR-063** (PR #210, sem merge): a permissão `chat.messages.moderate` e a regra de quem modera (T067 a T069) esperam o merge do #210; o mesmo PR põe `MESSAGE_WINDOW_EXPIRED` no catálogo do ADR-019. O PR da 031 só recebe merge depois do #210.
+- **ADR-019** (#208, com merge na `dev`) e **ADR-062** (#209, com merge na `dev`): sem espera. Abriram a divergência D-031-1.
 - **SPEC-023** (#160): a edição herda a regra do perfil restrito por `canPublish`; o `chat003` dela muda o `down_revision` de quem entrar depois.
 - **SPEC-022** (já em `dev`): o dono do grupo e do canal manual (`role = owner`).
 
@@ -153,8 +168,32 @@ Aplicadas neste plano pela recomendação; o Tech Lead pode vetar no relatório 
 | 032 | Prévia de link na edição (link novo ou removido) | Fica no plano da 032; `linkPreview` fica fora do aviso |
 | 033 | Busca não pode achar texto excluído nem versão anterior | A 033 indexa só `body` atual de mensagem sem `deleted_at` (ADR-059) |
 | 034 | Fixada ou favorita excluída | A 034 esconde a mensagem com `deletion` (caso de borda da spec) |
-| 025, 034 | `MessageId`, `ConversationOrMessageNotFound` e `MESSAGE_NOT_FOUND` também criados na branch da 025 (texto um pouco diferente) e na da 034 (texto igual ao desta) | No merge, fica uma cópia só, com o texto desta spec, dona de `Message`. `MESSAGE_NOT_FOUND` entra no ADR-019 pelo #208, e `MESSAGE_WINDOW_EXPIRED`, pelo #210 |
+| 025, 034 | `MessageId`, `ConversationOrMessageNotFound` e `MESSAGE_NOT_FOUND` também criados na branch da 025 (texto um pouco diferente) e na da 034 (texto igual ao desta) | No merge, fica uma cópia só, com o texto desta spec, dona de `Message`. `MESSAGE_NOT_FOUND` já está no ADR-019 (#208, com merge); `MESSAGE_WINDOW_EXPIRED` entra pelo #210 |
+| 032, 034 | Arquivos de código divididos: as duas estão em implementação sobre a mesma base e esperam esta spec (SPEC-032, Fase 5, T071 a T077; SPEC-034, T068 a T070) | [Arquivos divididos com a SPEC-032 e a SPEC-034](#arquivos-divididos-com-a-spec-032-e-a-spec-034) |
 | Todas | Arquivos únicos de OpenAPI e AsyncAPI e as versões 0.3.0 e 0.2.0 | Merge com `git merge` da base; quem entrar depois sobe a versão de novo |
+
+### Arquivos divididos com a SPEC-032 e a SPEC-034
+
+A SPEC-032 (formatação e prévia de links, com parte já implementada na branch dela) e a SPEC-034 (mensagens categorizadas, em implementação) mudam os mesmos arquivos do `chat-api` e do aplicativo. A 034 já decidiu pôr o código dela em arquivos novos e só ligar nos arquivos divididos; a 032 já acrescentou `linkPreview` à montagem da mensagem. A Fase 5 da 032 (T071 a T077) e as T068 a T070 da 034 esperam esta spec e mexem em `message_change_service.py`, na montagem da excluída, no `MessageActions` e no modo de edição do `Composer`.
+
+**Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14):** o código desta spec vai para arquivos novos sempre que possível; nos arquivos divididos, só o acréscimo que liga o arquivo novo, ao fim do bloco correspondente, sem reescrever linha existente que não precise mudar. Os pontos que a 032 e a 034 vão estender ficam com um lugar claro para isso. Cada linha da tabela é a forma aplicada.
+Motivo: três specs sem merge mexem nos mesmos pontos; com o código à parte, o conflito do segundo e do terceiro merge fica em poucas linhas e se resolve juntando, sem reescrever lógica.
+Como desfazer: depois dos merges, mover o código dos arquivos novos para os antigos, num PR de reorganização sem regra funcional (princípio IX).
+
+| Arquivo dividido | O que a 032 e a 034 mudam | O que esta spec faz nele |
+| --- | --- | --- |
+| `application/message_service.py` | 032: `linkPreviewId` no envio; 034: uma chamada a `attach_viewer_marks` em `listConversationMessages` | Só `kind` no envio (T009): a validação fica numa função pura nova em `domain/message.py`, e o serviço passa `kind` ao repositório. Sem mexer na listagem |
+| `api/schemas/messages.py` | 032: `linkPreview` na montagem e `linkPreviewId` na entrada; 034: `viewerMarks` em `Message` | A montagem por lista fechada (T010) vai para `api/schemas/message_presenter.py`, novo. `present_message` mantém o nome e a assinatura e, na mensagem com `deletion`, devolve a lista fechada; na não excluída, segue o caminho atual com `kind`, `editedAt` e `editableUntil` acrescentados ao fim. `EditMessageInput` e `message_updated_event` entram ao fim do arquivo |
+| `api/routes/messages.py` | 032 e 034 criam rotas em arquivos próprios | `PATCH` e `DELETE` ao fim do arquivo (T038, T058) |
+| `application/message_fanout.py` | 034: uma entrada no despacho para `pinnedMessages` | Uma entrada no despacho de `on_notice` para `messageUpdated`, que chama `application/message_updated_fanout.py`, novo, com os destinatários e a montagem do evento (T016) |
+| `infrastructure/database/models.py` | 032 e 034: modelos novos ao fim do arquivo | As colunas novas na classe da mensagem (T006, T033, T054) e `MessageVersion` ao fim do arquivo |
+| `application/message_change_service.py` (novo aqui) | 032 (T075): a prévia na edição; 034 (T068): apagar as marcações na transação da exclusão | `edit_message` e `delete_message` com a transação no caso de uso, e a gravação, o aviso e a auditoria em passos separados e nomeados, para a 032 e a 034 acrescentarem uma chamada cada, dentro da transação, sem mexer na regra |
+| `apps/mobile/src/services/chat/chat-service.*` | 032: `createLinkPreview` e `linkPreviewId`; 034: fachada própria, `saved-messages-service.js`, e só `canPinMessages` na conversa do mock | `editMessage` e `deleteMessage` ao fim dos arquivos de API, mock e fachada; no mock, `canModerateMessages` ao lado dos outros campos de `viewer` (T019) |
+| `apps/mobile/src/services/chat/realtime/realtime-client.*` | 034: uma entrada no despacho para `conversation.pinnedMessagesUpdated` | Uma entrada no despacho para `message.updated` (T021) |
+| `apps/mobile/src/features/chat/useConversationMessages.js` | 032: a marca da mensagem do tempo real em `applyIncoming`; 034: `patchMessage(id, patch)` mínimo para `viewerMarks` | A troca pelo `id` é uma função pura nova em `message-model.js`, chamada pelo tratador do `message.updated`; se a 034 entrar antes, a troca usa o `patchMessage` dela, em vez de criar outro. A recarga ao reconectar fica num efeito próprio no fim do hook (T021) |
+| `components/MessageActions/` | 034 (N15): o menu como lista de seções, com as dela em `saved-sections.jsx` | O mesmo formato: o menu recebe as seções, e as entradas desta spec ("Editar", "Excluir", "Remover", o tempo restante e o estado sem conexão) ficam em `components/MessageActions/change-sections.jsx`, novo. Quem fizer o segundo merge junta as listas (T022, T041, T045, T060, T071) |
+| `components/MessageBubble/` | 032: `FormattedText` e `LinkPreviewCard` | O aviso de apagada, de removida e de tipo desconhecido em `components/MessageBubble/MessageNotice.jsx`, novo; no balão, só a troca do conteúdo pelo aviso quando há `deletion` ou `kind` desconhecido, e o "(editada)" ao lado da hora (T043, T061, T072, T075) |
+| `components/Composer/` | 032: barra de formatação, prévia antes do envio e, na Fase 5 (T077), a prévia no modo de edição | O estado do modo de edição em `features/chat/useMessageEditDraft.js`, novo; no `Composer`, só as propriedades do modo de edição (texto inicial, salvar, cancelar, erro) e o salvar desabilitado com o texto vazio (T042, T044, T046). A 032 liga a prévia ao mesmo hook |
 
 ## Estrutura do projeto
 
@@ -189,12 +228,14 @@ services/chat-api/
 │   ├── application/
 │   │   ├── message_service.py              # + kind no envio; montagem da mensagem com aviso
 │   │   ├── message_change_service.py       # novo: editMessage e deleteMessage
-│   │   ├── message_fanout.py               # + aviso messageUpdated, filtro de entrada
+│   │   ├── message_fanout.py               # + uma entrada no despacho para messageUpdated
+│   │   ├── message_updated_fanout.py       # novo: destinatários (filtro de entrada) e montagem do message.updated
 │   │   ├── conversation_queries.py         # + prévia com deletion, canModerateMessages
 │   │   └── ports/                          # + MessageVersionRepository; RealtimeNotifier.notify_message_updated
 │   ├── api/
 │   │   ├── routes/messages.py              # + PATCH e DELETE /messages/{messageId}
-│   │   └── schemas/messages.py             # + EditMessageInput, present_message por lista fechada, message_updated_event
+│   │   ├── schemas/messages.py             # + EditMessageInput, message_updated_event; present_message delega a excluída
+│   │   └── schemas/message_presenter.py    # novo: montagem por lista fechada de campos
 │   └── infrastructure/
 │       ├── postgres_message_repository.py  # + trava, edição, exclusão, kind
 │       ├── postgres_message_version_repository.py  # novo: só inclusão
@@ -207,14 +248,15 @@ services/chat-api/
 apps/mobile/src/
 ├── services/chat/
 │   ├── chat-service*.js                    # + editMessage, deleteMessage (API e mock)
-│   └── realtime/realtime-client*.js        # + message.updated
+│   └── realtime/realtime-client*.js        # + uma entrada no despacho para message.updated
 ├── features/chat/
 │   ├── message-model.js                    # + kind, editada, excluída, prazo, ações permitidas
-│   ├── useConversationMessages.js          # + troca pelo id, recarga da página mais recente ao reconectar
+│   ├── useConversationMessages.js          # + tratador do message.updated e recarga da página mais recente ao reconectar
+│   ├── useMessageEditDraft.js              # novo: estado do modo de edição
 │   └── components/
-│       ├── MessageBubble/                  # + "(editada)", avisos de apagada e removida, kind desconhecido
-│       ├── MessageActions/                 # novo: ações da mensagem (CHAT 31.01 a 31.04, 31.11)
-│       └── Composer/                       # + modo de edição (CHAT 31.05 a 31.07)
+│       ├── MessageBubble/                  # + "(editada)"; MessageNotice.jsx novo: apagada, removida, kind desconhecido
+│       ├── MessageActions/                 # novo (ou da 034, N15): menu por seções; change-sections.jsx com as ações desta spec (CHAT 31.01 a 31.04, 31.11)
+│       └── Composer/                       # + propriedades do modo de edição (CHAT 31.05 a 31.07)
 └── app/chat/[id]/index.jsx                 # liga as ações e as confirmações (CHAT 31.08 e 31.09)
 ```
 
@@ -226,12 +268,10 @@ apps/mobile/src/
 2. Fundação: migração (`kind`, colunas e `message_versions`), domínio, `kind` no envio, `present_message` por lista fechada, `MessagePreview` com `deletion`, ajustes dos testes, mocks e cliente da 024. O mock de cliente das operações novas sai aqui, para o aplicativo andar em paralelo.
 3. História 1: `editMessage`, versões, auditoria, `message.updated` (as versões e a auditoria esperam o #206).
 4. História 2: `deleteMessage` do autor (espera o #206).
-5. História 3: moderação, permissão e `canModerateMessages` (a gravação e a auditoria esperam o #206).
+5. História 3: moderação, permissão e `canModerateMessages` (a gravação e a auditoria esperam o #206; a permissão e a regra de quem modera, o #210).
 6. Aplicativo por história, pelos frames da spec.
 7. Medição do SC-003 no ambiente local, com o resultado no PR.
 
 ## Acompanhamento de complexidade
 
-| Violação | Por que é necessária | Alternativa mais simples descartada porque |
-|----------|----------------------|--------------------------------------------|
-| O plano segue para as tarefas com um `[NEEDS CLARIFICATION: DEC-090]` aberto (constituição, "Fluxo de desenvolvimento", "Decisão que falta") | A pendência é só de tela e escopo (contador do CHAT 31.01 e "Enviar como nova mensagem" do CHAT 31.07) e não muda o contrato, o modelo de dados nem as decisões técnicas: o contrato já atende aos dois caminhos. As duas tarefas que dependem dela (T045 e T046) estão marcadas "Espera a DEC-090" e saem da lista se a resposta for não. Modo direto do Tech Lead, 2026-12-10 | Esperar a DEC-090 para gerar as tarefas atrasaria as 77 tarefas que não dependem dela |
+Sem violação a justificar. A exceção de fluxo registrada antes (o plano seguir para as tarefas com `[NEEDS CLARIFICATION: DEC-090]` aberto) deixou de existir: a DEC-090 e a DEC-100 foram decididas em 2026-12-11. As esperas que continuam (#206, #210, #161 e #160) são merges de ADR e de base, e não pontos sem decisão; a divergência D-031-1 muda só o texto de uma recusa no contrato e as tarefas T049, T051 e T052.

@@ -41,9 +41,9 @@ Frames da página SPEC 031 — EDIÇÃO E EXCLUSÃO, seção Mobile, do arquivo 
 
 Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arquivo de wireframe: `Chat / Cabeçalho da conversa`, `Chat / Balão de mensagem`, `Chat / Campo de escrever`, `Chat / Ícone de conversa` e os ícones `ic/…` (Phosphor Regular).
 
-> **Telas a desenhar:** a recusa da edição que deixa o texto vazio (cenário 6 da história 1) não tem frame. A UX/UI desenha.
+> **Estados sem frame, decididos na DEC-100** (UX/UI, 2026-12-11): na edição com o texto vazio ou só com espaços (cenário 6 da história 1), o botão de salvar fica desabilitado, sem mensagem de erro, como no envio da SPEC-024 (q1); a mensagem de um tipo que esta versão do aplicativo não conhece usa o balão da mensagem apagada (CHAT 31.10), com "Mensagem não suportada nesta versão" e sem ações (q2).
 
-> **Frame sem requisito:** o CHAT 31.01 mostra quanto tempo resta para editar e excluir ("disponíveis por mais 12 min"), e o CHAT 31.07 oferece "Enviar como nova mensagem" quando a edição é recusada pelo prazo; nenhum cenário nem FR pede essas ações. A PO decide se entram na spec.
+> **Tempo restante e "Enviar como nova mensagem"** (CHAT 31.01 e 31.07): entram na spec pela DEC-090 q1 (2026-12-11), nos cenários 7 e 8 da história 1 e no FR-008 e no FR-009.
 
 ## Cenários de usuário e testes *(obrigatório)*
 
@@ -62,7 +62,9 @@ O autor corrige o texto de uma mensagem em até 15 minutos depois do envio. A me
 3. **Dado** uma mensagem própria enviada há mais de 15 minutos, **quando** o autor tenta editar, **então** a opção não aparece (CHAT 31.02), e o servidor recusa a tentativa feita direto na API.
 4. **Dado** uma mensagem de outra pessoa, **quando** o colaborador tenta editar, **então** a opção não aparece (CHAT 31.04), e o servidor recusa.
 5. **Dado** uma edição, **quando** ela é salva, **então** a auditoria registra quem editou, qual mensagem e quando, sem o texto, e a versão anterior fica guardada pelo prazo da DEC-007 q1.
-6. **Dado** uma edição que deixa o texto vazio, **quando** o autor tenta salvar, **então** a edição é recusada; para tirar a mensagem, ele usa excluir.
+6. **Dado** uma edição que deixa o texto vazio, **quando** o autor tenta salvar, **então** a edição é recusada; para tirar a mensagem, ele usa excluir. No aplicativo, o botão de salvar fica desabilitado com o texto vazio ou só com espaços, sem mensagem de erro (DEC-100 q1).
+7. **Dado** uma mensagem própria ainda no prazo, **quando** o autor abre as ações dela, **então** vê quanto tempo resta para editar e excluir, calculado pela hora que o servidor devolve, e o prazo continua conferido no servidor (CHAT 31.01, DEC-090 q1).
+8. **Dado** uma edição recusada porque o prazo venceu, **quando** o autor escolhe "Enviar como nova mensagem", **então** o texto que ele editava é enviado como uma mensagem nova, e a original fica como estava (CHAT 31.07, DEC-090 q1).
 
 ---
 
@@ -111,6 +113,7 @@ Em grupos e canais, o dono e quem tem a permissão de moderação excluem mensag
 - Mensagem apagada não aparece na busca ([SPEC-033](../033-busca-no-historico/spec.md)) nem nas fixadas e favoritas ([SPEC-034](../034-mensagens-categorizadas/spec.md)).
 - Edição de mensagem só com figurinha ou só com anexo: só a legenda pode ser editada.
 - Edições várias vezes na mesma mensagem: todas dentro dos 15 minutos a partir do envio, e cada versão anterior fica guardada.
+- Mensagem de um tipo que a versão do aplicativo não conhece: aparece no balão da mensagem apagada, com "Mensagem não suportada nesta versão" e sem ações (DEC-100 q2).
 
 ## Requisitos *(obrigatório)*
 
@@ -123,6 +126,8 @@ Em grupos e canais, o dono e quem tem a permissão de moderação excluem mensag
 - **FR-005**: A auditoria DEVE registrar cada edição, exclusão e remoção, com quem fez, qual mensagem e quando, sem o texto (DEC-004 q3 e ADR-008).
 - **FR-006**: O sistema NÃO DEVE oferecer exclusão em massa (DEC-007 q3).
 - **FR-007**: Edição e exclusão DEVEM chegar aos participantes conectados sem atualizar a tela.
+- **FR-008**: As ações da própria mensagem DEVEM mostrar quanto tempo resta para editar e excluir, calculado pela hora que o servidor devolve; o prazo continua conferido no servidor (DEC-090 q1).
+- **FR-009**: A edição recusada pelo prazo DEVE oferecer "Enviar como nova mensagem", que envia o texto editado como mensagem nova, sem mudar a original (DEC-090 q1).
 
 ### Entidades principais
 

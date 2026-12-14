@@ -6,7 +6,7 @@ As decisões de produto estão na spec e na aba [Decisões do Suricato](https://
 
 A spec cresce sobre a [SPEC-024 — Envio e recebimento de mensagens em tempo real](../024-mensagens-em-tempo-real/plan.md), ainda em PR (#161), empilhada nesta branch: `messages`, `seq`, `sendMessage`, `listConversationMessages`, o aviso `pg_notify('chat_realtime', ...)` e a distribuição por instância. Os nomes usados aqui são os daquela branch.
 
-Resta um `NEEDS CLARIFICATION`, só de tela e escopo: a [DEC-090](#r12-aplicativo).
+Não resta `NEEDS CLARIFICATION`: a DEC-090 e a DEC-100 foram decididas em 2026-12-11 ([R12](#r12-aplicativo)). A divergência D-031-1 com o ADR-019 está no [plano](plan.md#pendências-de-tela-e-escopo).
 
 ## R1. O formato da mensagem: `kind`, `body` opcional e o aviso de excluída
 
@@ -52,7 +52,7 @@ Resta um `NEEDS CLARIFICATION`, só de tela e escopo: a [DEC-090](#r12-aplicativ
 ## R3. Prazo de 15 minutos pelo relógio do servidor
 
 - **Decisão:** o prazo é `created_at + janela`, com a janela em configuração (`CHAT_MESSAGE_EDIT_WINDOW_SECONDS`, padrão 900). O instante do pedido é lido do PostgreSQL (`clock_timestamp()`) na primeira instrução da transação, antes da trava da mensagem: é o mesmo relógio que gravou `created_at` (SPEC-024, modelo de dados) e é "a hora em que o servidor recebe a edição" (caso de borda, CHAT 31.07). Passou do prazo: HTTP 409 `MESSAGE_WINDOW_EXPIRED`. Toda edição conta do envio, e não da edição anterior (caso de borda).
-- **`editableUntil`:** a mensagem devolvida ao autor traz o prazo calculado pelo servidor. O aplicativo esconde as ações quando ele passa (CHAT 31.02) e, se a DEC-090 confirmar, mostra o tempo restante (CHAT 31.01). O servidor continua conferindo o prazo; a diferença de relógio do aparelho só antecipa ou atrasa a hora de esconder a opção. O campo é útil mesmo sem a DEC-090: sem ele, o aplicativo teria de copiar a regra dos 15 minutos (princípio VIII) e mudaria junto com a configuração.
+- **`editableUntil`:** a mensagem devolvida ao autor traz o prazo calculado pelo servidor. O aplicativo esconde as ações quando ele passa (CHAT 31.02) e mostra o tempo restante (CHAT 31.01, DEC-090 q1). O servidor continua conferindo o prazo; a diferença de relógio do aparelho só antecipa ou atrasa a hora de esconder a opção. Sem ele, o aplicativo teria de copiar a regra dos 15 minutos (princípio VIII) e mudaria junto com a configuração.
 - **Alternativas:** conferir no relógio da instância do `chat-api` (`datetime.now`), recusado porque `created_at` vem do banco e as instâncias podem ter relógios diferentes; mandar só `createdAt` e deixar o aplicativo somar 15 minutos, recusado pelo princípio VIII.
 
 ## R4. Quem edita e quem exclui
@@ -121,13 +121,13 @@ Seguindo a regra de crescimento do ADR-019 (código novo só quando o cliente ag
 
 | Situação | Resposta | Motivo |
 | --- | --- | --- |
-| Prazo de 15 minutos vencido (autor) | 409 `MESSAGE_WINDOW_EXPIRED` | Novo. O aplicativo mostra o erro do CHAT 31.07 e, se a DEC-090 confirmar, oferece "Enviar como nova mensagem" |
+| Prazo de 15 minutos vencido (autor) | 409 `MESSAGE_WINDOW_EXPIRED` | Novo. O aplicativo mostra o erro do CHAT 31.07 e oferece "Enviar como nova mensagem" (DEC-090 q1) |
 | Mensagem inexistente, de outra conversa, expurgada ou anterior à entrada | 404 `MESSAGE_NOT_FOUND` | Novo. O aplicativo tira a mensagem da tela, o que não faz com a conversa inexistente |
 | Mensagem de outra pessoa (editar), já excluída (editar), sem poder escrever (editar), moderação na 1 pra 1 | 409 `CONVERSATION_ACTION_NOT_ALLOWED` | Reaproveitado: o aplicativo já esconde a ação, e o código cobre a chamada direta |
 | Moderação sem ser dono e sem `chat.messages.moderate` | 403 `FORBIDDEN`, `requiredPermission` | ADR-019 |
 | Texto vazio, só espaços, longo demais | 400 `VALIDATION_ERROR`, campo `body` | ADR-011 |
 
-O catálogo de códigos do ADR-019 ainda não lista o `MESSAGE_CLIENT_ID_CONFLICT` da SPEC-024; os dois códigos novos daqui ficam na mesma situação. A atualização do catálogo é sugerida no relatório desta etapa, para quem fizer a próxima revisão do ADR-019.
+`MESSAGE_NOT_FOUND` está no catálogo do ADR-019 desde o merge do #208; `MESSAGE_WINDOW_EXPIRED` entra pelo #210. A mensagem já excluída tem a divergência D-031-1 com o texto do ADR-019 ([plano](plan.md#pendências-de-tela-e-escopo)).
 
 ## R11. Migração
 
@@ -138,12 +138,12 @@ O catálogo de códigos do ADR-019 ainda não lista o `MESSAGE_CLIENT_ID_CONFLIC
 ## R12. Aplicativo
 
 - **Ações da mensagem (CHAT 31.01 a 31.04):** o toque longo no balão abre as ações. Para a própria mensagem não excluída, "Editar" e "Excluir" aparecem enquanto o relógio do aparelho está antes de `editableUntil` (CHAT 31.01) e somem depois (CHAT 31.02). Para a mensagem de outra pessoa, "Remover" aparece só com `viewer.canModerateMessages` (CHAT 31.03); sem ela, nenhuma ação de edição ou exclusão (CHAT 31.04).
-- **Edição (CHAT 31.05 a 31.07):** o campo de escrever da SPEC-024 entra no modo de edição com o texto atual; salvar chama `editMessage`. A recusa `MESSAGE_WINDOW_EXPIRED` mostra o CHAT 31.07. A recusa do texto vazio (cenário 1.6) não tem frame: ver o pedido à UX/UI no [plano](plan.md#pendências-de-tela-e-escopo).
+- **Edição (CHAT 31.05 a 31.07):** o campo de escrever da SPEC-024 entra no modo de edição com o texto atual; salvar chama `editMessage`. A recusa `MESSAGE_WINDOW_EXPIRED` mostra o CHAT 31.07. Com o texto vazio ou só com espaços, o salvar fica desabilitado, sem mensagem de erro (cenário 1.6, DEC-100 q1).
 - **Exclusão e moderação (CHAT 31.08 a 31.10):** confirmação antes de chamar `deleteMessage` (31.08 para o autor, 31.09 para a moderação). O balão com `deletion` mostra "mensagem apagada" ou "removida pela moderação", com autor e hora (31.10). O balão com `editedAt` mostra "(editada)" (31.06).
 - **Sem conexão (CHAT 31.11):** com o estado de conexão da SPEC-024 (`useRealtimeStatus`) fora do ar, as ações de editar e excluir ficam indisponíveis. Não há fila de edição nem de exclusão no aparelho.
 - **Eventos:** `message.updated` troca a mensagem pelo `id` no estado da conversa aberta e, se for a última da conversa, a prévia na lista. A volta da conexão recarrega a página mais recente ([R6](#r6-evento-messageupdated-e-a-entrega)).
-- **`kind` desconhecido:** o balão mostra "mensagem não suportada nesta versão" (T1). Não há frame para isso: ver o [plano](plan.md#pendências-de-tela-e-escopo).
-- **`[NEEDS CLARIFICATION: DEC-090]`:** o contador de tempo restante do CHAT 31.01 e o "Enviar como nova mensagem" do CHAT 31.07 entram? Recomendação registrada na DEC-090: sim para os dois, com o tempo calculado por `editableUntil` e o prazo conferido no servidor; "Enviar como nova mensagem" chama `sendMessage` com um `clientMessageId` novo e o texto da edição recusada. O contrato já atende aos dois caminhos; só as tarefas de tela esperam a decisão.
+- **`kind` desconhecido:** o balão da mensagem apagada (CHAT 31.10), com "Mensagem não suportada nesta versão" e sem ações (T1, DEC-100 q2).
+- **Tempo restante e "Enviar como nova mensagem" (DEC-090 q1):** o tempo restante do CHAT 31.01 é calculado por `editableUntil`, e o prazo continua conferido no servidor; "Enviar como nova mensagem" (CHAT 31.07) chama `sendMessage` com um `clientMessageId` novo e o texto da edição recusada (cenários 1.7 e 1.8).
 
 ## R13. Dependências e ordem do trabalho
 
