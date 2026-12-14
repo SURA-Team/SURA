@@ -14,10 +14,12 @@
 
 - [SPEC-035 — Criar e atribuir tarefa](../035-criar-e-atribuir-tarefa/spec.md): o modelo da tarefa, o lembrete, quem vê, o histórico e as regras de inativação e transferência (DEC-024).
 - [SPEC-036 — Minhas tarefas](../036-minhas-tarefas/spec.md): o que conta como atrasada (FR-003), a conclusão, a devolução, a troca de responsável e a edição do prazo, que geram os avisos desta spec.
-- [SPEC-028 — Notificações e silenciar conversa](../028-notificacoes/spec.md): a base do push no aparelho. Esta spec usa essa base e não muda as regras do Chat.
+- [SPEC-040 — Notificações do SURA](../040-notificacoes-do-sura/spec.md): o caminho único de envio de todos os avisos, o push, a notificação no app e a central de notificações. Os avisos desta spec saem por esse caminho (DEC-110 q1). Esta spec continua dona dos tipos, de quem recebe, dos horários e dos textos.
+- [SPEC-028 — Notificações e silenciar conversa](../028-notificacoes/spec.md): o push no aparelho e as regras do Chat. Esta spec não muda as regras do Chat.
 - [Decisões do Suricato](https://suricatotask.lovable.app/decisoes):
   - **DEC-006 q2**: o push do Chat não mostra o conteúdo da mensagem. O push depende de ADR (FCM/APNs). Esta spec segue a mesma linha.
   - **DEC-022 q3**: "lembrete" é só o item pessoal, e o alerta automático se chama "aviso de prazo".
+  - **DEC-091 q1** e **DEC-110 q1** (2026-12-14): a DEC-091 q1 deixava esta spec enviar o push pela rota da SPEC-028. A DEC-110 q1 reviu esse ponto: os avisos desta spec saem pelo caminho único da SPEC-040, e esta spec é planejada depois do plano da SPEC-040.
   - **DEC-023**: decidida pelo Tech Lead com as respostas sugeridas pela PO e confirmada em 2026-12-04 (ADR-045). Quem vê cada tarefa segue essa decisão, como na SPEC-035.
 - [Visão do Produto](../../docs/01-produto/visao-e-estrategia/visao-do-produto.md): indicador "tempo de ciclo das demandas". A operação funciona 24 horas, e as equipes usam o celular.
 - [Pesquisa de dores operacionais e comunicação](../../docs/01-produto/discovery-e-pesquisas/pesquisa-de-dores-operacionais-e-comunicacao.md): 14,6% citam demora ou falta de retorno.
@@ -26,7 +28,8 @@
 
 Dependências declaradas neste `spec.md` com specs que ainda não têm merge na `dev`:
 
-- SPEC-028 — Notificações e silenciar conversa: a base do push no aparelho, que os avisos desta spec usam (confirmar na trilha de specs).
+- SPEC-040 — Notificações do SURA: o caminho único de envio, o push e a central, que os avisos desta spec usam. O plano desta spec vem depois do plano da SPEC-040 (DEC-110 q1) (confirmar na trilha de specs).
+- SPEC-028 — Notificações e silenciar conversa: o push no aparelho, que a SPEC-040 usa (confirmar na trilha de specs).
 - SPEC-035 — Criar e atribuir tarefa: o modelo da tarefa, quem vê, o histórico e as regras de inativação e transferência (DEC-024) (confirmar na trilha de specs).
 - SPEC-036 — Minhas tarefas: o que conta como atrasada, a conclusão, a devolução, a troca de responsável e a edição do prazo, que geram os avisos, e a tela Minhas tarefas e o detalhe que o push abre (confirmar na trilha de specs).
 
@@ -36,8 +39,8 @@ Frames da página SPEC 037 — PRAZOS E AVISOS, seção Mobile, do arquivo WIREF
 
 | Tela | Frames | Estados que se aplicam | Depende de |
 | --- | --- | --- | --- |
-| Push no celular | [TAR 37.01 · Push — Avisos de atribuição e de prazo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4590), [TAR 37.02 · Push — Avisos do que muda na tarefa](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4635), [TAR 37.03 · Push — Vários avisos de prazo agrupados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4680) | Preenchido, agrupado | SPEC-028 (confirmar na trilha) |
-| Aberto pelo push | [TAR 37.04 · Detalhe aberto pelo push — Tarefa recebida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4707), [TAR 37.05 · Tarefa indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4832), [TAR 37.06 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4882) | Preenchido, indisponível, offline | SPEC-028, SPEC-035 e SPEC-036 (confirmar na trilha) |
+| Push no celular | [TAR 37.01 · Push — Avisos de atribuição e de prazo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4590), [TAR 37.02 · Push — Avisos do que muda na tarefa](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4635), [TAR 37.03 · Push — Vários avisos de prazo agrupados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4680) | Preenchido, agrupado | SPEC-040 e SPEC-028 (confirmar na trilha) |
+| Aberto pelo push | [TAR 37.04 · Detalhe aberto pelo push — Tarefa recebida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4707), [TAR 37.05 · Tarefa indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4832), [TAR 37.06 · Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4882) | Preenchido, indisponível, offline | SPEC-040, SPEC-028, SPEC-035 e SPEC-036 (confirmar na trilha) |
 | No app | [TAR 37.07 · Menu — Entrada de Minhas tarefas com contador](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-4937), [TAR 37.08 · Menu — Entrada sem novidades](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-5015), [TAR 37.09 · Minhas tarefas — Itens com marca de novo](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-5091), [TAR 37.10 · Textos dos avisos (referência para a UX/UI)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2987-5237) | Preenchido (com novidades), vazio (sem novidades); o 37.10 é a referência dos textos de cada tipo de push e do agrupamento | SPEC-036 (confirmar na trilha) |
 
 Componentes do Design System: Avatar (pessoas) e Button. Componentes do módulo, na seção "COMPONENTES — TAREFAS" da página SPEC 035: `Tarefas / Item de tarefa`, `Tarefas / Selo de status`, `Tarefas / Card indicador`, `Tarefas / Pessoa da equipe` e `Tarefas / Aviso flutuante`. Do Chat: `Chat / Navbar Top` e os ícones Phosphor.
@@ -106,9 +109,9 @@ Cada pessoa é avisada do que muda numa tarefa que é dela ou que ela enviou (de
 
 ### História de usuário 3 - Onde os avisos aparecem (Prioridade: P2)
 
-Os avisos chegam por push no celular e por notificação dentro do app. A notificação no app é feita de duas coisas: um contador de novidades na entrada de Minhas tarefas e uma marca de novo no item até ele ser aberto. Não há central de notificações no MVP. O push mostra só o tipo do aviso e quem fez a ação, sem o título da tarefa, como no Chat (decisão da PO de 2026-12-02). Os avisos de tarefa não podem ser desligados no MVP.
+Os avisos chegam por push no celular e por notificação dentro do app. A notificação no app é feita de duas coisas: um contador de novidades na entrada de Minhas tarefas e uma marca de novo no item até ele ser aberto. Os avisos também aparecem na central de notificações da SPEC-040, que não faz parte desta spec. O push mostra só o tipo do aviso e quem fez a ação, sem o título da tarefa, como no Chat (decisão da PO de 2026-12-02). Os avisos de tarefa não podem ser desligados no MVP.
 
-**Por que esta prioridade**: o canal do aviso importa menos do que o aviso sair. O push já existe na base da SPEC-028.
+**Por que esta prioridade**: o canal do aviso importa menos do que o aviso sair. O envio e o push vêm da SPEC-040 (DEC-110 q1).
 
 **Teste independente**: com o app fechado, receber uma atribuição e conferir que o push não mostra o título e que tocar nele abre a tarefa. Com o app aberto, conferir o contador e a marca de novo.
 
@@ -133,7 +136,6 @@ Os avisos chegam por push no celular e por notificação dentro do app. A notifi
 - **Sem conexão**: o push chega quando o aparelho volta a ter conexão, e o contador se atualiza ao reconectar. O detalhe aberto pelo push sem conexão abre com os últimos dados carregados, ou avisa que precisa de internet (TAR 37.06).
 - **Fora do MVP (DEC-022 e recorte da PO)**:
   - lembrete com dia e hora personalizados;
-  - central de notificações;
   - ajustes para desligar avisos;
   - aviso diário de atraso;
   - aviso ao gestor.
@@ -185,10 +187,10 @@ Os avisos chegam por push no celular e por notificação dentro do app. A notifi
 
 ## Premissas
 
-- O push usa a mesma base da SPEC-028, que depende do ADR do push (FCM/APNs, DEC-006 q2). Até esse ADR, só a notificação no app pode seguir.
+- Os avisos saem pelo caminho único da SPEC-040 (DEC-110 q1), que usa o push da SPEC-028. O push depende do ADR do push (FCM/APNs, DEC-006 q2). Até esse ADR, só a notificação no app pode seguir.
 - O fuso de cada propriedade vem da Estrutura Organizacional. Como obtê-lo fica no `plan.md`.
 - Três regras foram adotadas como premissas e confirmadas pela PO em 2026-12-02:
   - o aviso cujo horário já passou não sai atrasado;
   - a tarefa criada com prazo no passado não recebe aviso de atraso;
   - a edição do título ou da descrição não gera aviso.
-- A tarefa devolvida e a regra de quem vê seguem a SPEC-036 e a SPEC-035. Os links para elas e para a SPEC-028 só resolvem depois do merge de cada uma.
+- A tarefa devolvida e a regra de quem vê seguem a SPEC-036 e a SPEC-035. Os links para elas, para a SPEC-028 e para a SPEC-040 só resolvem depois do merge de cada uma.
