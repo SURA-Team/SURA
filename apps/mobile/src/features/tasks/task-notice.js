@@ -1,8 +1,14 @@
 // Aviso flutuante das tarefas: o sucesso da criação (SPEC-035, cenário 1.5;
-// frames 35.07 e 35.16) e a conclusão pelo círculo, com "Desfazer" (SPEC-036,
-// TAR 36.10). A criação volta para a tela de onde foi aberta (DEC-034 q2), que
-// pode ser de qualquer módulo: o aviso fica fora das telas, no topo da
-// navegação, para continuar visível depois da volta.
+// frames 35.07 e 35.16) e, da SPEC-036, a conclusão pelo círculo, com "Desfazer"
+// (TAR 36.10), a devolução e a exclusão (TAR 36.23 e 36.26). A criação volta para a
+// tela de onde foi aberta (DEC-034 q2), que pode ser de qualquer módulo: o aviso fica
+// fora das telas, no topo da navegação, para continuar visível depois da volta.
+
+/**
+ * Opções do aviso mostrado na volta para Minhas tarefas (TAR 36.23 e 36.26): com o
+ * destaque do aviso das tarefas e 16 acima da barra "Nova tarefa", que tem 73.
+ */
+export const LIST_NOTICE_OPTIONS = Object.freeze({ bottom: 89, isProminent: true });
 
 let current = null;
 let sequence = 0;
@@ -22,6 +28,7 @@ function change(notice) {
  * chamada no máximo uma vez; usá-la fecha o aviso.
  * @param {() => void} [options.onHide] chamado quando o aviso sai da tela sem a
  * ação ter sido usada.
+ * @param {boolean} [options.isProminent] o destaque do aviso com ação, também sem ela.
  * @param {string} [options.tone] um de `FLOATING_NOTICE_TONES`.
  * @param {number} [options.bottom] distância da área segura, para ficar acima da
  * barra de ação da tela.

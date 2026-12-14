@@ -21,12 +21,15 @@ import { colors, fontVariants, typography } from "@/theme";
  *   largura de 342, título em Inter 22, frase em cinza 600, 16 entre os
  *   blocos e botões contornados com borda de 1,5. O ícone num círculo de fundo
  *   é um Retoque à parte (DEC-078, q7).
+ * @param {string} [iconBackgroundColor] põe o ícone num círculo de 64 desta cor
+ *   (TAR 36.25). Sem ela, o ícone fica solto, como nos demais pop-ups.
  */
 export default function AppModal({
   visible,
   iconName,
   iconSize = 64,
   iconColor,
+  iconBackgroundColor,
   title,
   description,
   primaryAction,
@@ -89,7 +92,13 @@ export default function AppModal({
     >
       {iconName ? (
         <View style={styles.iconContainer}>
-          <Icon name={iconName} size={iconSize} color={iconColor} />
+          {iconBackgroundColor ? (
+            <View style={[styles.iconCircle, { backgroundColor: iconBackgroundColor }]}>
+              <Icon name={iconName} size={iconSize} color={iconColor} />
+            </View>
+          ) : (
+            <Icon name={iconName} size={iconSize} color={iconColor} />
+          )}
         </View>
       ) : null}
 
@@ -212,6 +221,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 16,
+  },
+  iconCircle: {
+    width: 64,
+    height: 64,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 32,
   },
   // Pop-ups dos wireframes (AUTH 05, PROP 02.8, 03.1, 04.6 e afins).
   title: {

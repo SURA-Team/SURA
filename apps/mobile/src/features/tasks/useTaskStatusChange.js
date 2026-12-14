@@ -1,10 +1,7 @@
 import { useRef, useState } from "react";
-import {
-  keepTaskPeople,
-  TASK_CHANGE_FAILURE,
-  taskChangeFailureOf,
-} from "@/features/tasks/task-actions-model";
-import { changeTaskStatus, getTask } from "@/services/tasks/tasks-service";
+import { keepTaskPeople, TASK_CHANGE_FAILURE } from "@/features/tasks/task-actions-model";
+import { requestTaskChange } from "@/features/tasks/task-change-request";
+import { changeTaskStatus } from "@/services/tasks/tasks-service";
 
 /**
  * Mudar o status de uma tarefa aberta no detalhe (SPEC-036, história 2): o
@@ -36,39 +33,21 @@ export default function useTaskStatusChange({
   // O estado do React só muda no próximo render: a trava do toque duplo é síncrona.
   const pendingRef = useRef(false);
 
-  async function request(status) {
-    try {
-      const changed = await changeTaskStatus(task.id, status, task.version, context);
-
-      return () => onChanged(keepTaskPeople(task, changed));
-    } catch (error) {
-      const failure = taskChangeFailureOf(error);
-      if (failure === TASK_CHANGE_FAILURE.UNAVAILABLE) return onUnavailable;
-      if (failure !== TASK_CHANGE_FAILURE.CHANGED) return () => onFailure(failure);
-    }
-
-    try {
-      const fresh = await getTask(task.id, context);
-
-      return () => onRefused(fresh);
-    } catch (error) {
-      const failure = taskChangeFailureOf(error);
-
-      return failure === TASK_CHANGE_FAILURE.UNAVAILABLE
-        ? onUnavailable
-        : () => onFailure(failure);
-    }
-  }
-
   async function changeStatus(status) {
     if (pendingRef.current) return;
 
     pendingRef.current = true;
     setPendingStatus(status);
-    const notify = await request(status);
+    const { failure, result, freshTask } = await requestTaskChange(task.id, context, () =>
+      changeTaskStatus(task.id, status, task.version, context),
+    );
     pendingRef.current = false;
     setPendingStatus(null);
-    notify();
+
+    if (failure === null) onChanged(keepTaskPeople(task, result));
+    else if (failure === TASK_CHANGE_FAILURE.CHANGED) onRefused(freshTask);
+    else if (failure === TASK_CHANGE_FAILURE.UNAVAILABLE) onUnavailable();
+    else onFailure(failure);
   }
 
   return { pendingStatus, changeStatus };

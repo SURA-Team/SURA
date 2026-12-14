@@ -21,12 +21,13 @@ export default function TaskNoticeHost() {
 
   if (!notice) return null;
 
-  const { id, message, action, tone, bottom } = notice;
+  const { id, message, action, tone, bottom, isProminent } = notice;
 
   return (
     <FloatingNotice
       action={action && { label: action.label, onPress: () => runTaskNoticeAction(notice) }}
       bottom={bottom === undefined ? undefined : bottom + (insets?.bottom ?? 0)}
+      isProminent={isProminent}
       // Um aviso novo, mesmo com o texto igual, recomeça o tempo na tela.
       key={id}
       message={message}

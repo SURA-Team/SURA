@@ -1,6 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Fragment, useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import AppModal from "@/components/ui/AppModal";
 import Avatar from "@/components/ui/Avatar";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
@@ -13,6 +14,7 @@ import {
   InfoNote,
   OfflineBanner,
 } from "@/features/chat/components/ChatParts";
+import ReturnTaskSheet from "@/features/tasks/components/ReturnTaskSheet";
 import TaskSourceLink from "@/features/tasks/components/TaskSourceLink";
 import TaskStatusBadge from "@/features/tasks/components/TaskStatusBadge";
 import TaskStatusControl, {
@@ -22,18 +24,20 @@ import { dueLabelOf } from "@/features/tasks/my-tasks-model";
 import {
   TASK_CHANGE_FAILURE,
   TASK_CHANGE_MESSAGES,
-  taskActionsOf,
 } from "@/features/tasks/task-actions-model";
 import { taskButtonStyles } from "@/features/tasks/task-button-styles";
+import { requestTaskChange } from "@/features/tasks/task-change-request";
 import {
   assigneeLineOf,
   boxLabelOf,
   creatorLineOf,
   datesLabelOf,
+  detailActionsOf,
   detailBadgeOf,
   offlineMessageOf,
+  returnNoteOf,
 } from "@/features/tasks/task-detail-model";
-import { showTaskNotice } from "@/features/tasks/task-notice";
+import { LIST_NOTICE_OPTIONS, showTaskNotice } from "@/features/tasks/task-notice";
 import { takeTaskRefusal } from "@/features/tasks/task-refusal";
 import useConnection from "@/features/tasks/useConnection";
 import useTask from "@/features/tasks/useTask";
@@ -42,14 +46,25 @@ import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
-import { TASK_STATUS } from "@/services/tasks/tasks-service";
+import { deleteTask, TASK_STATUS } from "@/services/tasks/tasks-service";
 import { colors, fontVariants } from "@/theme";
 
-// Textos dos frames TAR 36.11 a 36.16. Os marcados com PENDENTE não estão nos
-// frames e ficam para a UX/UI confirmar (conferência da T052).
+// Textos dos frames TAR 36.11 a 36.16 e 36.23 a 36.26. Os marcados com PENDENTE não
+// estão nos frames e ficam para a UX/UI confirmar (conferência da T052, da T062 e da
+// T069).
 const TEXTS = Object.freeze({
   onlyCreatorEdits: "Só quem criou pode editar o título, a descrição, o prazo e o responsável.",
   edit: "Editar",
+  assign: "Atribuir a outra pessoa",
+  returnTask: "Devolver a quem criou",
+  returned: (name) => `Tarefa devolvida para ${name}.`,
+  remove: "Excluir",
+  removeTitle: "Excluir este lembrete?",
+  removeDescription:
+    "Ele sai das suas tarefas e não volta. Para tarefas de colegas, use concluir ou devolver.",
+  removeConfirm: "Sim, excluir",
+  cancel: "Cancelar",
+  removed: "Lembrete excluído.",
   unassigned: "Sem responsável",
   loading: "Carregando a tarefa…",
   retry: "Tentar novamente",
@@ -61,6 +76,11 @@ const TEXTS = Object.freeze({
   forbiddenDescription:
     "Você não tem permissão para ver tarefas. Fale com o administrador da propriedade.",
   changeError: "Não foi possível mudar o status. Tente novamente.",
+  // PENDENTE (UX/UI): a devolução sem o nome de quem criou, a exclusão em curso e a
+  // falha dela também não estão nos frames.
+  returnedWithoutName: "Tarefa devolvida para quem criou.",
+  removing: "Excluindo…",
+  removeError: "Não foi possível excluir o lembrete. Tente novamente.",
 });
 
 /** Distância entre o aviso flutuante e a barra de ação (TAR 36.10). */
@@ -141,21 +161,42 @@ function TaskData({ task, userId }) {
   );
 }
 
-/** Aviso amarelo no corpo da tela (TAR 36.15). */
-function AttentionNote({ message }) {
+/** Aviso amarelo no corpo da tela (TAR 36.15 e, com o motivo da devolução, 36.24). */
+function AttentionNote({ message, icon = "alert-triangle", ...props }) {
   return (
-    <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.attention}>
-      <Icon color={colors.tasks.returnedText} name="alert-triangle" size={20} />
+    <View style={styles.attention} {...props}>
+      <Icon color={colors.tasks.returnedText} name={icon} size={20} />
       <Text style={styles.attentionText}>{message}</Text>
     </View>
   );
 }
 
+/** Botão com contorno da barra de ação, ao lado dos outros da mesma linha (TAR 36.14). */
+function SecondaryAction({ label, onPress, isOffline, isBusy, isDanger = false }) {
+  const { style, textStyle } = taskButtonStyles({
+    buttonStyle: BUTTON_STYLES.OUTLINE,
+    disabled: isOffline,
+    isDanger,
+  });
+
+  return (
+    <Button
+      buttonStyle={BUTTON_STYLES.OUTLINE}
+      disabled={isOffline || isBusy}
+      label={label}
+      onPress={onPress}
+      size={BUTTON_SIZES.LARGE}
+      style={[style, styles.secondaryAction]}
+      textStyle={textStyle}
+    />
+  );
+}
+
 /**
- * Detalhe da tarefa (SPEC-036, história 3; frames TAR 36.11 a 36.16): os dados, o
- * status e as ações de quem vê. O responsável muda o andamento; ele e quem criou
- * concluem e reabrem; só quem criou edita. Quem decide é o servidor
- * (`task-actions-model`).
+ * Detalhe da tarefa (SPEC-036, histórias 3 a 5; frames TAR 36.11 a 36.16 e 36.21 a
+ * 36.26): os dados, o status e as ações de quem vê. O responsável muda o andamento e
+ * devolve; ele e quem criou concluem e reabrem; só quem criou edita, atribui de novo a
+ * devolvida e exclui o lembrete. Quem decide é o servidor (`task-actions-model`).
  *
  * A tarefa é consultada toda vez que a tela ganha o foco, também na volta da
  * edição (D18). Quando uma alteração é recusada porque a tarefa mudou, aqui ou na
@@ -163,7 +204,8 @@ function AttentionNote({ message }) {
  * está mais disponível, avisa e volta para a lista. Sem conexão, os dados
  * continuam na tela, e as ações ficam indisponíveis.
  *
- * Devolver (história 4) e Excluir (história 5) ainda não aparecem.
+ * Devolver e excluir tiram a tarefa da vista de quem pede: no sucesso, a tela volta
+ * para a lista, com o aviso.
  */
 export default function TaskDetailScreen() {
   const { id } = useLocalSearchParams();
@@ -173,6 +215,8 @@ export default function TaskDetailScreen() {
   const leave = useBackTo("/tasks");
   const [isRefused, setIsRefused] = useState(false);
   const [actionBarHeight, setActionBarHeight] = useState(0);
+  const [isReturning, setIsReturning] = useState(false);
+  const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false);
   const { userId } = context;
   const isPermissionsReady = !permissions.isLoading && !permissions.hasError;
   const canRead = isPermissionsReady && permissions.can(PERMISSIONS.TASKS_READ);
@@ -211,25 +255,46 @@ export default function TaskDetailScreen() {
     setIsRefused(refused);
   }
 
+  /** As falhas que não mudam a tarefa na tela. */
+  function showFailure(changeFailure, message) {
+    if (changeFailure === TASK_CHANGE_FAILURE.OFFLINE) {
+      markOffline();
+      return;
+    }
+    // Sem sessão, o app já foi para o login.
+    if (changeFailure === TASK_CHANGE_FAILURE.SESSION_ENDED) return;
+    showTaskNotice(message, {
+      bottom: NOTICE_GAP + actionBarHeight,
+      tone: FLOATING_NOTICE_TONES.ATTENTION,
+    });
+  }
+
   const change = useTaskStatusChange({
     task,
     context,
     onChanged: (next) => showChanged(next, false),
     onRefused: (next) => showChanged(next, true),
     onUnavailable: leaveUnavailable,
-    onFailure: (changeFailure) => {
-      if (changeFailure === TASK_CHANGE_FAILURE.OFFLINE) {
-        markOffline();
-        return;
-      }
-      // Sem sessão, o app já foi para o login.
-      if (changeFailure === TASK_CHANGE_FAILURE.SESSION_ENDED) return;
-      showTaskNotice(TEXTS.changeError, {
-        bottom: NOTICE_GAP + actionBarHeight,
-        tone: FLOATING_NOTICE_TONES.ATTENTION,
-      });
-    },
+    onFailure: (changeFailure) => showFailure(changeFailure, TEXTS.changeError),
   });
+
+  /** A tarefa saiu da vista de quem pediu: volta para a lista, com o aviso. */
+  function leaveToList(message) {
+    showTaskNotice(message, LIST_NOTICE_OPTIONS);
+    leave();
+  }
+
+  // O `AppModal` mostra o andamento, trava o toque duplo e fecha no fim.
+  async function removeReminder() {
+    const { failure: removalFailure, freshTask } = await requestTaskChange(task.id, context, () =>
+      deleteTask(task.id, task.version, context),
+    );
+
+    if (removalFailure === null) leaveToList(TEXTS.removed);
+    else if (removalFailure === TASK_CHANGE_FAILURE.CHANGED) showChanged(freshTask, true);
+    else if (removalFailure === TASK_CHANGE_FAILURE.UNAVAILABLE) leaveUnavailable();
+    else showFailure(removalFailure, TEXTS.removeError);
+  }
 
   /** O que ocupa o lugar da tarefa enquanto ela não pode ser mostrada. */
   function renderState() {
@@ -278,8 +343,14 @@ export default function TaskDetailScreen() {
 
   const isOffline = !online;
   const isDone = task.status === TASK_STATUS.DONE;
-  const actions = canUpdate ? taskActionsOf(task, userId) : null;
+  const actions = canUpdate ? detailActionsOf(task, userId) : null;
   const hasActionBar = Boolean(actions && (actions.canComplete || actions.canReopen));
+  const hasSecondaryActions = Boolean(
+    actions && (actions.canEdit || actions.canReturn || actions.canDelete),
+  );
+  const isBusy = isLoading || change.pendingStatus !== null;
+  const editPath = `/tasks/${encodeURIComponent(task.id)}/edit`;
+  const returnNote = returnNoteOf(task);
   const statusProps = { task, userId, change, isOffline, isBusy: isLoading };
 
   function renderNotice() {
@@ -287,7 +358,13 @@ export default function TaskDetailScreen() {
       return <OfflineBanner icon="wifi-off" iconSize={20} message={offlineMessageOf(actions)} />;
     }
     if (isRefused) {
-      return <AttentionNote message={TASK_CHANGE_MESSAGES[TASK_CHANGE_FAILURE.CHANGED]} />;
+      return (
+        <AttentionNote
+          accessibilityLiveRegion="polite"
+          accessibilityRole="alert"
+          message={TASK_CHANGE_MESSAGES[TASK_CHANGE_FAILURE.CHANGED]}
+        />
+      );
     }
     if (task.createdById !== userId && !isDone) {
       return <InfoNote message={TEXTS.onlyCreatorEdits} />;
@@ -311,26 +388,97 @@ export default function TaskDetailScreen() {
           {task.description ? <Text style={styles.description}>{task.description}</Text> : null}
         </View>
         {renderNotice()}
+        {returnNote ? <AttentionNote icon="reply" message={returnNote} /> : null}
         {actions ? <TaskStatusControl {...statusProps} /> : null}
         <TaskData task={task} userId={userId} />
       </ScrollView>
       {hasActionBar ? (
         <View onLayout={(event) => setActionBarHeight(event.nativeEvent.layout.height)}>
           <ActionBar>
-            <TaskStatusAction {...statusProps} />
-            {actions.canEdit ? (
+            {actions.canAssign ? (
               <Button
-                buttonStyle={BUTTON_STYLES.OUTLINE}
-                disabled={isOffline || isLoading || change.pendingStatus !== null}
-                label={TEXTS.edit}
-                onPress={() => router.push(`/tasks/${encodeURIComponent(task.id)}/edit`)}
+                disabled={isOffline || isBusy}
+                label={TEXTS.assign}
+                onPress={() => router.push(`${editPath}?chooseAssignee=1`)}
                 size={BUTTON_SIZES.LARGE}
-                {...taskButtonStyles({ buttonStyle: BUTTON_STYLES.OUTLINE, disabled: isOffline })}
+                {...taskButtonStyles({ disabled: isOffline })}
               />
+            ) : null}
+            <TaskStatusAction {...statusProps} />
+            {hasSecondaryActions ? (
+              <View style={styles.secondaryActions}>
+                {actions.canEdit ? (
+                  <SecondaryAction
+                    isBusy={isBusy}
+                    isOffline={isOffline}
+                    label={TEXTS.edit}
+                    onPress={() => router.push(editPath)}
+                  />
+                ) : null}
+                {actions.canReturn ? (
+                  <SecondaryAction
+                    isBusy={isBusy}
+                    isOffline={isOffline}
+                    label={TEXTS.returnTask}
+                    onPress={() => setIsReturning(true)}
+                  />
+                ) : null}
+                {actions.canDelete ? (
+                  // PENDENTE (UX/UI): no lembrete concluído, que nenhum frame desenha,
+                  // fica abaixo de Reabrir (FR-010).
+                  <SecondaryAction
+                    isBusy={isBusy}
+                    isDanger
+                    isOffline={isOffline}
+                    label={TEXTS.remove}
+                    onPress={() => setIsConfirmingRemoval(true)}
+                  />
+                ) : null}
+              </View>
             ) : null}
           </ActionBar>
         </View>
       ) : null}
+      {isReturning ? (
+        <ReturnTaskSheet
+          context={context}
+          isOffline={isOffline}
+          onClose={() => setIsReturning(false)}
+          onOffline={markOffline}
+          onRefused={(next) => {
+            setIsReturning(false);
+            showChanged(next, true);
+          }}
+          onReturned={() => {
+            setIsReturning(false);
+            const creatorName = task.createdBy?.name;
+            leaveToList(creatorName ? TEXTS.returned(creatorName) : TEXTS.returnedWithoutName);
+          }}
+          onUnavailable={() => {
+            setIsReturning(false);
+            leaveUnavailable();
+          }}
+          task={task}
+        />
+      ) : null}
+      <AppModal
+        description={TEXTS.removeDescription}
+        iconBackgroundColor={colors.tasks.overdueBackground}
+        iconColor={colors.tasks.overdue}
+        iconName="trash-can"
+        iconSize={32}
+        onRequestClose={() => setIsConfirmingRemoval(false)}
+        primaryAction={{
+          buttonStyle: BUTTON_STYLES.DANGER,
+          label: TEXTS.removeConfirm,
+          loadingLabel: TEXTS.removing,
+          onPress: removeReminder,
+        }}
+        secondaryAction={{ label: TEXTS.cancel }}
+        title={TEXTS.removeTitle}
+        variant="frame"
+        visible={isConfirmingRemoval}
+      />
     </View>
   );
 }
@@ -368,6 +516,8 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: colors.palette.grey[600],
   },
+  secondaryActions: { flexDirection: "row", gap: 12 },
+  secondaryAction: { flex: 1 },
   attention: {
     flexDirection: "row",
     alignItems: "flex-start",

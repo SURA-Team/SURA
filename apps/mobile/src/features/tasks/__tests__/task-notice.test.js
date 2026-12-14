@@ -9,6 +9,7 @@ const TaskNoticeHost = require("@/features/tasks/components/TaskNoticeHost").def
 const {
   clearTaskNotice,
   currentTaskNotice,
+  LIST_NOTICE_OPTIONS,
   showTaskNotice,
 } = require("@/features/tasks/task-notice");
 
@@ -106,6 +107,16 @@ describe("aviso das tarefas", () => {
 
     render(React.createElement(FloatingNotice, { message: "Lembrete criado.", onHide: () => {} }));
     expect(JSON.stringify(renderer.toJSON())).toBe(fromTasks);
+  });
+
+  it("na volta para a lista, tem o destaque do aviso com ação (TAR 36.23 e 36.26)", () => {
+    render(React.createElement(TaskNoticeHost));
+    act(() => showTaskNotice("Lembrete excluído.", LIST_NOTICE_OPTIONS));
+
+    expect(actions()).toHaveLength(0);
+    expect(container().props.pointerEvents).toBe("none");
+    expect(StyleSheet.flatten(container().props.style)).toMatchObject({ bottom: 89, elevation: 6 });
+    expect(renderer.root.findByType(Icon).props.size).toBe(20);
   });
 
   it("o tom de atenção troca o ícone de sucesso", () => {

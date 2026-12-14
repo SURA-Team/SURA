@@ -4,9 +4,11 @@ import {
   boxLabelOf,
   creatorLineOf,
   datesLabelOf,
+  detailActionsOf,
   detailBadgeOf,
   offlineMessageOf,
   PERSON_NAME_UNAVAILABLE,
+  returnNoteOf,
 } from "../task-detail-model";
 import { taskBadgeLabelOf } from "@/features/tasks/components/TaskStatusBadge";
 
@@ -86,6 +88,48 @@ describe("datas", () => {
   });
 });
 
+describe("devolvida (TAR 36.24)", () => {
+  const now = new Date(2026, 11, 4, 15, 0);
+  const returnInfo = {
+    returnedById: "bruno",
+    returnedBy: BRUNO,
+    returnedAt: new Date(2026, 11, 3, 17, 40).toISOString(),
+    reason: "Estou de folga.",
+  };
+  const task = {
+    ...RETURNED,
+    createdAt: new Date(2026, 11, 1, 14, 30).toISOString(),
+    returnInfo,
+  };
+
+  it("diz quem devolveu e o motivo, também na concluída", () => {
+    expect(returnNoteOf(task)).toBe("Bruno Lima devolveu: “Estou de folga.”");
+    expect(returnNoteOf({ ...task, status: "done" })).toBe(returnNoteOf(task));
+    expect(returnNoteOf({ ...task, returnInfo: { ...returnInfo, returnedBy: undefined } })).toBe(
+      "Devolvida: “Estou de folga.”",
+    );
+    expect(returnNoteOf(TASK)).toBeNull();
+  });
+
+  it("mostra quando foi devolvida e, depois, concluída", () => {
+    expect(datesLabelOf(task, now)).toBe("Criada em 01/12 às 14:30 · Devolvida ontem às 17:40");
+    const completedAt = new Date(2026, 11, 4, 9, 0).toISOString();
+    expect(datesLabelOf({ ...task, status: "done", completedAt }, now)).toBe(
+      "Criada em 01/12 às 14:30 · Devolvida ontem às 17:40 · Concluída hoje às 09:00",
+    );
+  });
+
+  it("troca Editar por Atribuir, só enquanto está aberta", () => {
+    expect(detailActionsOf(RETURNED, "ana")).toMatchObject({ canAssign: true, canEdit: false });
+    expect(detailActionsOf(TASK, "ana")).toMatchObject({ canAssign: false, canEdit: true });
+    expect(detailActionsOf({ ...RETURNED, status: "done" }, "ana")).toMatchObject({
+      canAssign: false,
+      canEdit: false,
+      canReopen: true,
+    });
+  });
+});
+
 describe("faixa de sem conexão (TAR 36.16)", () => {
   it.each([
     [null, "Sem internet. Você vê o que já carregou."],
@@ -97,6 +141,14 @@ describe("faixa de sem conexão (TAR 36.16)", () => {
     [
       { canComplete: true, canChangeProgress: true, canEdit: true },
       "Sem internet. Concluir, mudar o status e editar voltam quando a internet voltar.",
+    ],
+    [
+      { canComplete: true, canChangeProgress: true, canReturn: true },
+      "Sem internet. Concluir, mudar o status e devolver voltam quando a internet voltar.",
+    ],
+    [
+      { canReopen: true, canDelete: true },
+      "Sem internet. Reabrir e excluir voltam quando a internet voltar.",
     ],
   ])("%j", (actions, message) => {
     expect(offlineMessageOf(actions)).toBe(message);

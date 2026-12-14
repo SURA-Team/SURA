@@ -24,9 +24,10 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {string} label rótulo acima do campo, em caixa alta, também usado como
  *   `accessibilityLabel` do input.
  * @param {string} [error] mensagem de erro. Marca o campo como inválido.
- * @param {"error" | "warning"} [errorTone] "warning" troca o vermelho pelo
+ * @param {"error" | "warning" | "task"} [errorTone] "warning" troca o vermelho pelo
  *   destaque de aviso, para recusas que pedem outra ação e não uma correção
- *   de digitação (e-mail com convite pendente, por exemplo).
+ *   de digitação (e-mail com convite pendente, por exemplo). "task" é o das
+ *   telas de tarefas (TAR 36.22).
  * @param {string} [hint] texto de apoio, exibido só quando não há erro.
  * @param {"default" | "info" | "success"} [hintTone] `HINT_TONES`. "info" e
  *   "success" mostram a dica com ícone e cor, como o "Buscando o endereço…" e o
@@ -38,6 +39,9 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {boolean} [disabled] campo que ainda não aceita digitação, com o fundo
  *   cinza, como a hora do prazo antes da data (TAR 35.01).
  * @param {string} [icon] nome do `Icon` dentro do campo, à esquerda (TAR 36.17).
+ * @param {object} [labelStyle] e [inputStyle] ajustes do rótulo e do campo, para o
+ *   frame que os desenha diferentes do cadastro, como o motivo da devolução
+ *   (TAR 36.21). O erro e o campo indisponível valem sobre o `inputStyle`.
  */
 export const HINT_TONES = Object.freeze({
   DEFAULT: "default",
@@ -54,12 +58,12 @@ const HINT_TONE_STYLES = {
  * Rótulo do campo, com "Opcional" à direita quando o campo não é obrigatório
  * (SPEC-005, FR-026; frames PROP 05.05 e 13.01).
  */
-export function FieldLabel({ label, optional = false }) {
-  if (!optional) return <Text style={styles.label}>{label}</Text>;
+export function FieldLabel({ label, optional = false, style }) {
+  if (!optional) return <Text style={[styles.label, style]}>{label}</Text>;
 
   return (
     <View style={styles.labelRow}>
-      <Text style={[styles.label, styles.labelText]}>{label}</Text>
+      <Text style={[styles.label, styles.labelText, style]}>{label}</Text>
       <Text style={styles.optional}>Opcional</Text>
     </View>
   );
@@ -97,6 +101,8 @@ export default function TextField({
   inputRef,
   onFocus,
   style,
+  labelStyle,
+  inputStyle,
   ...textInputProps
 }) {
   const internalRef = useRef(null);
@@ -105,7 +111,7 @@ export default function TextField({
 
   return (
     <View style={[styles.container, style]}>
-      <FieldLabel label={label} optional={optional} />
+      <FieldLabel label={label} optional={optional} style={labelStyle} />
 
       {locked ? (
         <View
@@ -134,8 +140,10 @@ export default function TextField({
               styles.inputText,
               appearance === FIELD_APPEARANCES.EDIT && styles.inputEdit,
               multiline && styles.inputMultiline,
+              inputStyle,
               error && styles.inputError,
               error && errorTone === "warning" && styles.inputWarning,
+              error && errorTone === "task" && styles.inputTaskError,
               disabled && styles.inputDisabled,
               icon && styles.inputWithIcon,
             ]}
@@ -211,6 +219,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     color: colors.palette.grey[600],
   },
+  inputTaskError: { borderColor: colors.tasks.overdue },
   inputWithIcon: { paddingLeft: 42 },
   inputIcon: { position: "absolute", left: 14, top: 0, bottom: 0, justifyContent: "center" },
   hintToneText: { ...fontVariants.inter.medium, flex: 1 },

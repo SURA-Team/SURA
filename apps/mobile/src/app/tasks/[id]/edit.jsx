@@ -64,14 +64,14 @@ const SELF_INITIALS_FALLBACK = "Eu";
  * O formulário, com a tarefa como ela foi lida ao abrir: o que mudou e a versão
  * enviada saem dela.
  */
-function EditTaskForm({ task, context, leave }) {
+function EditTaskForm({ task, context, leave, startsChoosingAssignee }) {
   const { user } = useAuth();
   const connection = useConnection();
   const [form, setForm] = useState(() => createEditTaskForm(task));
   const [errors, setErrors] = useState({});
   const [hasServerError, setHasServerError] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [isPickerOpen, setIsPickerOpen] = useState(startsChoosingAssignee);
   // O estado do React só muda no próximo render: a trava do toque duplo é síncrona.
   const submittingRef = useRef(false);
 
@@ -234,7 +234,8 @@ function EditTaskForm({ task, context, leave }) {
 /**
  * Editar a tarefa ou o lembrete (SPEC-036, história 3; frames TAR 36.17 a 36.20):
  * título, descrição, prazo e responsável, só para quem criou e enquanto não está
- * concluída. Quem não pode editar volta para o detalhe.
+ * concluída. Quem não pode editar volta para o detalhe. Com `chooseAssignee` na rota,
+ * abre já na escolha do responsável, como "Atribuir a outra pessoa" pede (TAR 36.24).
  *
  * O `PATCH` leva só o que mudou, com a versão lida ao abrir. Depois de salvar, a
  * tela volta ao detalhe, que consulta a tarefa de novo (D18). Se ela mudou nesse
@@ -242,7 +243,7 @@ function EditTaskForm({ task, context, leave }) {
  * conexão, o que foi preenchido continua no formulário.
  */
 export default function EditTaskScreen() {
-  const { id } = useLocalSearchParams();
+  const { id, chooseAssignee } = useLocalSearchParams();
   const permissions = usePermissionsState();
   const context = useServiceContext();
   const leave = useLeave(`/tasks/${encodeURIComponent(id)}`);
@@ -277,7 +278,12 @@ export default function EditTaskScreen() {
   return (
     <View style={styles.screen}>
       {canEdit ? (
-        <EditTaskForm context={context} leave={leave} task={task} />
+        <EditTaskForm
+          context={context}
+          leave={leave}
+          startsChoosingAssignee={Boolean(chooseAssignee)}
+          task={task}
+        />
       ) : (
         <View style={styles.content}>
           <PageHeading onBack={leave} title={TEXTS.title} />

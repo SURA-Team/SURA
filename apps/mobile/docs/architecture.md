@@ -135,13 +135,22 @@ Fachada dos serviços (escolhe a implementação)
   das recusas (404, 409, 412 e 428) ficam em
   `features/tasks/task-actions-model.js`; quem decide é o servidor.
 - `src/app/tasks/[id]/index.jsx` e `src/app/tasks/[id]/edit.jsx`: detalhe e edição
-  da tarefa (SPEC-036, TAR 36.11 a 36.20), com a carga em
+  da tarefa (SPEC-036, TAR 36.11 a 36.26), com a carga em
   `features/tasks/useTask.js` e os textos do detalhe em
   `features/tasks/task-detail-model.js`. O detalhe consulta a tarefa sempre que
   ganha o foco, também na volta da edição. A edição usa os campos da criação
   (`features/tasks/components/TaskFormFields`) e envia só o que mudou, com a versão
   lida ao abrir. Se a tarefa mudou nesse meio-tempo, ela volta ao detalhe, que
   mostra o aviso (`features/tasks/task-refusal.js`).
+- Devolver e excluir partem do detalhe (SPEC-036, histórias 4 e 5). A devolução fica
+  em `features/tasks/components/ReturnTaskSheet`, com o motivo obrigatório, e a
+  exclusão do lembrete, em `AppModal`. As ações da barra vêm de `detailActionsOf`
+  (`features/tasks/task-detail-model.js`). As duas, e as mudanças de status, passam
+  por `features/tasks/task-change-request.js`, que classifica a recusa e, se a tarefa
+  mudou, busca como ela está agora. Depois de devolver ou excluir, a pessoa volta à
+  lista, com o aviso em `LIST_NOTICE_OPTIONS`. Na devolvida, "Atribuir a outra
+  pessoa" abre a edição já na escolha do responsável
+  (`/tasks/[id]/edit?chooseAssignee=1`).
 - `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
   (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
 - `src/app/first-access/registration.jsx`: autocadastro em quatro etapas

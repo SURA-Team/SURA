@@ -4,10 +4,11 @@ import {
   TASK_BADGES,
   timeLabelOf,
 } from "@/features/tasks/my-tasks-model";
+import { taskActionsOf } from "@/features/tasks/task-actions-model";
 import { TASK_STATUS } from "@/services/tasks/tasks-service";
 
-// Modelo do detalhe da tarefa (SPEC-036, história 3; frames TAR 36.11 a 36.16):
-// os textos que a tela monta com o que o servidor manda.
+// Modelo do detalhe da tarefa (SPEC-036, histórias 3 a 5; frames TAR 36.11 a 36.16 e
+// 36.24): os textos que a tela monta com o que o servidor manda.
 
 // PENDENTE (UX/UI): a pessoa sem nome, com o Serviço de Usuários fora do ar, não
 // está nos frames das tarefas; o texto é o dos responsáveis da propriedade.
@@ -62,17 +63,49 @@ export function creatorLineOf(task, userId) {
   return personLine(task.createdBy, { isSelf, detail: isSelf ? "Você criou" : undefined });
 }
 
-/** "Criada em 02/12 às 08:15 · Concluída ontem às 17:20". */
+/**
+ * Aviso da devolvida, com quem devolveu e o motivo (TAR 36.24), ou `null`. Continua
+ * na concluída sem novo responsável (DEC-052 q3).
+ */
+export function returnNoteOf(task) {
+  if (!task.returned || !task.returnInfo) return null;
+  const { returnedBy, reason } = task.returnInfo;
+  // PENDENTE (UX/UI): sem o nome, com o Serviço de Usuários fora do ar, não está
+  // nos frames.
+  const start = returnedBy ? `${returnedBy.name} devolveu` : "Devolvida";
+
+  return `${start}: “${reason}”`;
+}
+
+/** "Concluída ontem às 17:20" ou "Concluída em 01/12 às 09:05". */
+function eventLabelOf(verb, timestamp, now) {
+  const date = new Date(timestamp);
+  const day = relativeDayOf(date, now)?.toLowerCase() ?? `em ${shortDate(date, now)}`;
+
+  return `${verb} ${day} às ${timeLabelOf(date)}`;
+}
+
+/** "Criada em 01/12 às 14:30 · Devolvida ontem às 17:40 · Concluída hoje às 09:00". */
 export function datesLabelOf(task, now = new Date()) {
   const created = new Date(task.createdAt);
   const labels = [`Criada em ${shortDate(created, now)} às ${timeLabelOf(created)}`];
-  if (task.completedAt) {
-    const completed = new Date(task.completedAt);
-    const day = relativeDayOf(completed, now)?.toLowerCase() ?? `em ${shortDate(completed, now)}`;
-    labels.push(`Concluída ${day} às ${timeLabelOf(completed)}`);
+  if (task.returned && task.returnInfo) {
+    labels.push(eventLabelOf("Devolvida", task.returnInfo.returnedAt, now));
   }
+  if (task.completedAt) labels.push(eventLabelOf("Concluída", task.completedAt, now));
 
   return labels.join(" · ");
+}
+
+/**
+ * Ações do detalhe: as de `taskActionsOf`, com "Atribuir a outra pessoa"
+ * (`canAssign`) no lugar de Editar na devolvida (TAR 36.24).
+ */
+export function detailActionsOf(task, userId) {
+  const actions = taskActionsOf(task, userId);
+  const canAssign = actions.canEdit && task.returned;
+
+  return { ...actions, canAssign, canEdit: actions.canEdit && !canAssign };
 }
 
 const ACTION_LABELS = Object.freeze([
@@ -80,12 +113,15 @@ const ACTION_LABELS = Object.freeze([
   ["canReopen", "reabrir"],
   ["canChangeProgress", "mudar o status"],
   ["canEdit", "editar"],
+  ["canAssign", "atribuir"],
+  ["canReturn", "devolver"],
+  ["canDelete", "excluir"],
 ]);
 
 /**
  * Faixa de sem conexão (TAR 36.16), só com as ações que a tela mostra a quem vê.
  *
- * @param {object | null} actions de `taskActionsOf`; `null` sem permissão de alterar.
+ * @param {object | null} actions de `detailActionsOf`; `null` sem permissão de alterar.
  */
 export function offlineMessageOf(actions) {
   const labels = ACTION_LABELS.filter(([name]) => actions?.[name]).map(([, label]) => label);

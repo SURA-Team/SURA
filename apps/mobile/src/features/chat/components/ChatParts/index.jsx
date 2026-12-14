@@ -97,6 +97,8 @@ export const FLOATING_NOTICE_TONES = Object.freeze({ SUCCESS: "success", ATTENTI
  * @param {{ label: string, onPress: () => void }} [action] ação à direita, como
  * "Desfazer" (TAR 36.10). Sem ela, o aviso não recebe toque.
  * @param {"success" | "attention"} [tone] `FLOATING_NOTICE_TONES`.
+ * @param {boolean} [isProminent] sombra, texto e ícone maiores dos avisos das tarefas
+ * (TAR 36.10, 36.23 e 36.26). Com `action`, já vem ligado.
  * @param {number} [bottom] distância da base, para ficar acima da barra de ação.
  */
 export function FloatingNotice({
@@ -105,6 +107,7 @@ export function FloatingNotice({
   action,
   tone = FLOATING_NOTICE_TONES.SUCCESS,
   bottom,
+  isProminent = Boolean(action),
 }) {
   useEffect(() => {
     if (!message) return undefined;
@@ -123,7 +126,7 @@ export function FloatingNotice({
       pointerEvents={action ? "box-none" : "none"}
       style={[
         styles.floating,
-        action && styles.floatingWithAction,
+        isProminent && styles.floatingProminent,
         bottom !== undefined && { bottom },
       ]}
     >
@@ -131,12 +134,14 @@ export function FloatingNotice({
         <Icon color={colors.palette.yellow[500]} name="alert-triangle" size={18} />
       ) : (
         <Icon
-          color={action ? colors.tasks.noticeCheck : colors.palette.green[500]}
+          color={isProminent ? colors.tasks.noticeCheck : colors.palette.green[500]}
           name="check-circle"
-          size={action ? 20 : 18}
+          size={isProminent ? 20 : 18}
         />
       )}
-      <Text style={[styles.floatingText, action && styles.floatingTextWithAction]}>{message}</Text>
+      <Text style={[styles.floatingText, isProminent && styles.floatingTextProminent]}>
+        {message}
+      </Text>
       {action ? (
         <Pressable
           accessibilityLabel={action.label}
@@ -412,7 +417,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.text.onBrand,
   },
-  floatingWithAction: {
+  floatingProminent: {
     paddingHorizontal: 14,
     shadowColor: "#121A26",
     shadowOffset: { width: 0, height: 6 },
@@ -420,7 +425,7 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 6,
   },
-  floatingTextWithAction: { ...typography.p },
+  floatingTextProminent: { ...typography.p },
   floatingAction: {
     ...typography.p,
     ...fontVariants.inter.semiBold,
