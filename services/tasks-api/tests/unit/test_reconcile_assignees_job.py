@@ -93,6 +93,8 @@ def test_passagem_troca_exclui_e_registra(scenario: Scenario) -> None:
     assert scenario.task(2).deleted_at == NOW
     assert scenario.task(3) == _task(3, "ana", "ana")
     assert (report.checked_tasks, report.reassigned, report.deleted) == (3, 1, 1)
+    # A troca e a exclusao somam 1 a versao (SPEC-036, D4).
+    assert [scenario.task(n).version for n in (1, 2, 3)] == [2, 2, 1]
 
     entries = scenario.uow.history.entries
     assert [(e.action, e.reason, e.actor_type) for e in entries] == [
@@ -169,6 +171,19 @@ def test_tarefa_que_mudou_desde_a_leitura_fica_para_a_proxima(scenario: Scenario
 
     assert report.skipped_changed == 2
     assert scenario.uow.history.entries == []
+
+
+def test_so_a_propriedade_e_o_setor_guardados_nao_somam_versao(scenario: Scenario) -> None:
+    # SPEC-036, D19: a pessoa que esta editando nao recebe 412 por isso.
+    scenario.uow.tasks.rows.clear()
+    scenario.add(_task(3, "ana", "ana"))
+    scenario.users.put("ana", property_id="p-1", sector_id="s-7")
+
+    report = scenario.use_case.run_pass(None)
+
+    assert report.links_updated == 1
+    assert scenario.task(3).assignee_sector_id == "s-7"
+    assert scenario.task(3).version == 1
 
 
 def test_concluida_e_excluida_ficam_de_fora(scenario: Scenario) -> None:

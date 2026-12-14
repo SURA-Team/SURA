@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from sura_common.service_auth import ServiceTokenProvider
 from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
 
+from tasks_api.api.etag import parse_if_match
 from tasks_api.application.create_task import CreateTask, utc_now
 from tasks_api.application.errors import PermissionDeniedError
 from tasks_api.application.get_task import GetTask
@@ -268,6 +269,21 @@ def require_permission(permission: str) -> Callable[..., Principal]:
         return principal
 
     return dependency
+
+
+def get_expected_version(
+    if_match: Annotated[str | None, Header(alias="If-Match")] = None,
+) -> int | None:
+    """Versao do `If-Match`; nula sem o cabecalho.
+
+    Opcional aqui para a ausencia virar 428 no caso de uso, e nao 400 (ADR-017). O valor
+    fora do formato vira uma versao que nenhuma tarefa tem, e responde 412.
+    """
+
+    return parse_if_match(if_match)
+
+
+IfMatchDep = Annotated[int | None, Depends(get_expected_version)]
 
 
 def extract_bearer_token(authorization: str | None) -> str | None:

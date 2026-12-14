@@ -89,8 +89,12 @@ LOCAL_ROLES: tuple[tuple[str, str], ...] = (
 # Concessao sem escopo. A permissao e de Estrutura Organizacional, e a carga nao registra
 # o catalogo dela, para nao descontinuar as demais `structures.*` (TASK-USER-011).
 # As de Tarefas vao a todos os perfis locais, como o comando
-# `grant_permissions_to_all_roles` faz nos demais ambientes (SPEC-035, D3).
-TASKS_PERMISSIONS: tuple[str, ...] = ("tasks.tasks.create", "tasks.tasks.read")
+# `grant_permissions_to_all_roles` faz nos demais ambientes (SPEC-035, D3; SPEC-036, D2).
+TASKS_PERMISSIONS: tuple[str, ...] = (
+    "tasks.tasks.create",
+    "tasks.tasks.read",
+    "tasks.tasks.update",
+)
 LOCAL_ROLE_PERMISSIONS: tuple[tuple[str, str], ...] = (
     (PROPERTY_MANAGER_ROLE_CODE, PROPERTY_MANAGER_PERMISSION),
     *(

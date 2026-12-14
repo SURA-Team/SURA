@@ -1,8 +1,9 @@
-"""Tarefa e as regras puras da criacao (SPEC-035; data-model.md, tabela `tasks`).
+"""Tarefa e as regras puras da criacao e da leitura (SPEC-035 e SPEC-036; data-model.md,
+tabela `tasks`).
 
 O lembrete e a tarefa em que quem cria e o responsavel (D6): nao ha coluna de tipo. O
 prazo e data com hora opcional, no horario local, e o atraso e calculado na leitura no
-fuso `TASKS_TIME_ZONE` (D7).
+fuso `TASKS_TIME_ZONE` (D7). A tarefa devolvida e a que esta sem responsavel (SPEC-036, D5).
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from zoneinfo import ZoneInfo
 
 TITLE_MAX_LENGTH = 200
 DESCRIPTION_MAX_LENGTH = 4000
+RETURN_REASON_MAX_LENGTH = 500
 
 
 class TaskStatus(StrEnum):
@@ -22,6 +24,15 @@ class TaskStatus(StrEnum):
     TODO = "todo"
     IN_PROGRESS = "inProgress"
     DONE = "done"
+
+
+class DueGroup(StrEnum):
+    """Grupos de Minhas tarefas, na ordem em que aparecem (SPEC-036, D11)."""
+
+    OVERDUE = "overdue"
+    TODAY = "today"
+    UPCOMING = "upcoming"
+    NO_DUE_DATE = "noDueDate"
 
 
 class SourceType(StrEnum):
@@ -64,7 +75,8 @@ class Task:
     title: str
     status: TaskStatus
     created_by: str
-    assignee_id: str
+    # Nulo so na tarefa devolvida.
+    assignee_id: str | None
     idempotency_key: str
     created_at: datetime
     updated_at: datetime
@@ -79,6 +91,10 @@ class Task:
     completed_at: datetime | None = None
     deleted_at: datetime | None = None
     deletion_reason: str | None = None
+    version: int = 1
+    returned_by: str | None = None
+    returned_at: datetime | None = None
+    return_reason: str | None = None
 
     @property
     def reminder(self) -> bool:
@@ -111,6 +127,17 @@ def normalize_description(description: str | None) -> str | None:
     return description
 
 
+def normalize_return_reason(reason: str) -> str:
+    """Motivo da devolucao sem os espacos das pontas; vazio ou so espacos e recusado."""
+
+    normalized = reason.strip()
+    if not normalized:
+        raise InvalidTaskFieldError("reason", REASON_REQUIRED)
+    if len(normalized) > RETURN_REASON_MAX_LENGTH:
+        raise InvalidTaskFieldError("reason", REASON_INVALID_FORMAT)
+    return normalized
+
+
 def validate_due(due_date: date | None, due_time: time | None) -> time | None:
     """Hora so com data; devolve a hora sem segundos (data-model.md, `tasks.due_time`)."""
 
@@ -121,10 +148,16 @@ def validate_due(due_date: date | None, due_time: time | None) -> time | None:
     return due_time.replace(second=0, microsecond=0, tzinfo=None)
 
 
-def is_reminder(created_by: str, assignee_id: str) -> bool:
+def is_reminder(created_by: str, assignee_id: str | None) -> bool:
     """Lembrete: quem cria e o responsavel (D6)."""
 
     return created_by == assignee_id
+
+
+def is_returned(task: Task) -> bool:
+    """Devolvida: sem responsavel, ate quem criou escolher outro (SPEC-036, D5)."""
+
+    return task.assignee_id is None
 
 
 def is_overdue(task: Task, now: datetime, time_zone: str) -> bool:
@@ -141,6 +174,30 @@ def is_overdue(task: Task, now: datetime, time_zone: str) -> bool:
         return local_now.date() > task.due_date
     current_minute = local_now.replace(second=0, microsecond=0, tzinfo=None)
     return current_minute > datetime.combine(task.due_date, task.due_time)
+
+
+def due_group(task: Task, now: datetime, time_zone: str) -> DueGroup | None:
+    """Grupo da tarefa aberta no fuso informado; nulo na concluida (SPEC-036, D11)."""
+
+    if task.status is TaskStatus.DONE:
+        return None
+    if task.due_date is None:
+        return DueGroup.NO_DUE_DATE
+    if is_overdue(task, now, time_zone):
+        return DueGroup.OVERDUE
+    if task.due_date == now.astimezone(ZoneInfo(time_zone)).date():
+        return DueGroup.TODAY
+    return DueGroup.UPCOMING
+
+
+def due_sort_key(task: Task) -> tuple[date, time, datetime]:
+    """Ordem dentro do grupo: do prazo mais cedo ao mais tarde (FR-003 e D11).
+
+    Sem hora, o prazo conta como o fim do dia, depois de qualquer hora do mesmo dia. No
+    empate, e entre as tarefas sem prazo, vale a criacao, da mais antiga para a mais nova.
+    """
+
+    return (task.due_date or date.max, task.due_time or time.max, task.created_at)
 
 
 def new_task(

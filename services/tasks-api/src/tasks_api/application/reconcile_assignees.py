@@ -11,7 +11,9 @@ tarefas abertas com o diretorio de Usuarios a cada ciclo. Uma passagem tem duas 
    nada (`DependencyUnavailableError`, codigo de saida 1).
 2. **Troca**, uma transacao por tarefa, com `SELECT ... FOR UPDATE`: a regra pura de
    `domain/reassignment.py`, o item do historico (`actor_type = system`) e, depois do
-   commit, o evento de auditoria.
+   commit, o evento de auditoria. A troca do responsavel e a exclusao do lembrete somam 1 a
+   `version`; a atualizacao so da propriedade e do setor guardados nao soma, porque eles
+   nao aparecem na resposta (SPEC-036, D4 e D19).
 
 A tarefa que mudou entre as duas fases fica para a passagem seguinte. O colaborador que
 nao volta do diretorio (sem cadastro) tambem: a tarefa nao muda.
@@ -20,7 +22,7 @@ nao volta do diretorio (sem cadastro) tambem: a tarefa nao muda.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from uuid import uuid4
 
@@ -197,7 +199,10 @@ class ReconcileAssignees:
                 # Mudou desde a leitura: fica para a passagem seguinte.
                 counters.skipped_changed += 1
                 return
-            repositories.tasks.update(decision.task)
+            updated = decision.task
+            if decision.kind is not ReassignmentKind.UPDATE_LINKS:
+                updated = replace(updated, version=current.version + 1)
+            repositories.tasks.update(updated)
             entry = _history_entry(decision, correlation_id)
             if entry is not None:
                 repositories.history.add(entry)

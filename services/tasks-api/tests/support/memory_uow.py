@@ -7,7 +7,9 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 
+from tasks_api.application.errors import PreconditionFailedError, TaskNotFoundError
 from tasks_api.application.ports.repositories import (
     DuplicateIdempotencyKeyError,
     Repositories,
@@ -55,6 +57,18 @@ class MemoryTasks:
 
     def update(self, task: Task) -> None:
         self.rows[task.id] = task
+
+    def save_if_version(self, task: Task, expected_version: int) -> Task:
+        if task.version != expected_version:
+            raise PreconditionFailedError
+        stored = self.rows.get(task.id)
+        if stored is None:
+            raise TaskNotFoundError
+        if stored.version != expected_version:
+            raise PreconditionFailedError
+        saved = replace(task, version=expected_version + 1)
+        self.rows[task.id] = saved
+        return saved
 
 
 class MemoryHistory:

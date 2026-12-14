@@ -41,7 +41,19 @@ class TaskRepository(Protocol):
         ...
 
     def update(self, task: Task) -> None:
-        """Grava responsavel, propriedade e setor guardados, exclusao e `updated_at`."""
+        """Grava responsavel, propriedade e setor guardados, exclusao, versao e `updated_at`.
+
+        So para a reconciliacao, com a linha ja travada por `get_for_update`.
+        """
+        ...
+
+    def save_if_version(self, task: Task, expected_version: int) -> Task:
+        """Grava a alteracao da pessoa se a tarefa ainda esta na versao esperada (D4).
+
+        `task` e a tarefa lida, com a mudanca aplicada e a `version` da leitura. Devolve a
+        tarefa gravada, com a versao seguinte. `PreconditionFailedError` quando a versao ja
+        e outra, e `TaskNotFoundError` quando a tarefa nao existe mais.
+        """
         ...
 
 

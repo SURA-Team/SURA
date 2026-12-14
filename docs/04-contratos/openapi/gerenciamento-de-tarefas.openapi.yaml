@@ -2,10 +2,10 @@
 #
 # Nome: Contrato OpenAPI — Gerenciamento de Tarefas
 # Status: aprovado
-# atualizado_em: 2026-12-13
+# atualizado_em: 2026-12-14
 # Origem: SPEC-035 — Criar e atribuir tarefa (`specs/035-criar-e-atribuir-tarefa/`, branch `feat/SPEC-035-criar-e-atribuir-tarefa`). Contrato novo, com `createTask`, `getTask` e `listAssigneeOptions` e as permissões `tasks.tasks.create` e `tasks.tasks.read`, pelas decisões DEC-023 e DEC-024 do Suricato (ADR-047 e ADR-046) e pelas decisões técnicas do plano da spec.
 # Versão 0.2.0: SPEC-036 — Minhas tarefas (`specs/036-minhas-tarefas/`, branch `feat/SPEC-036-minhas-tarefas`). Acrescenta `listMyTasks`, `updateTask`, `changeTaskStatus`, `returnTask` e `deleteTask`, a permissão `tasks.tasks.update` (revisão de 2026-12-08 do ADR-047), o controle otimista de concorrência (`ETag` e `If-Match`), a devolução e o código `TASK_ACTION_NOT_ALLOWED`. `assigneeId` deixa de ser obrigatório na resposta, porque a tarefa devolvida fica sem responsável; nenhuma operação estava implementada nem tinha consumidor publicado.
-# Origem da alteração: SPEC-035 (revisão do PR #177, bloqueio 1): a descrição de `listAssigneeOptions` explica a paginação, com `totalPages` do Serviço de Usuários, para nenhum colega sumir da última página. Alteração anterior — SPEC-035 (T090): `createTask`, `getTask` e `listAssigneeOptions` passam a `IMPLEMENTADO`, com o `tasks-api`. Só a situação das operações muda.
+# Origem da alteração: SPEC-036 (T077 e T080; D22 e D23 do plano): `TaskListItem` ganha `returnedBy`, só em `sent`, para mostrar quem devolveu (DEC-052 q3), e `TaskPerson` ganha `jobTitleName`, só em `getTask`. Os dois campos são opcionais. Alteração anterior — SPEC-035 (revisão do PR #177, bloqueio 1): a descrição de `listAssigneeOptions` explica a paginação, com `totalPages` do Serviço de Usuários, para nenhum colega sumir da última página. Alteração anterior — SPEC-035 (T090): `createTask`, `getTask` e `listAssigneeOptions` passam a `IMPLEMENTADO`, com o `tasks-api`. Só a situação das operações muda.
 
 openapi: 3.0.3
 
@@ -125,10 +125,11 @@ paths:
         grupo e a de concluídas nos últimos 30 dias, para os títulos dos grupos e para o
         estado vazio, independentemente da página.
 
-        **Pessoas.** Em `received`, o item traz `createdBy`; em `sent`, `assignee`, ausente
-        na tarefa devolvida. O nome vem do Serviço de Usuários, e `photoUrl` é uma URL
-        assinada de curta validade (ADR-003 e ADR-015). Com algum desses serviços
-        indisponível, o campo da pessoa ou a foto ficam ausentes, e a lista é devolvida.
+        **Pessoas.** Em `received`, o item traz `createdBy`; em `sent`, `assignee` ou, na
+        tarefa devolvida, aberta ou concluída, `returnedBy`, com quem a devolveu. O nome vem
+        do Serviço de Usuários, e `photoUrl` é uma URL assinada de curta validade (ADR-003 e
+        ADR-015). Com algum desses serviços indisponível, o campo da pessoa ou a foto ficam
+        ausentes, e a lista é devolvida.
       parameters:
         - name: box
           in: query
@@ -304,9 +305,10 @@ paths:
         quem pede não a vê, o serviço registra o evento de segurança da recusa (ADR-008).
 
         A resposta traz o `ETag` da versão atual, para o `If-Match` das alterações, e as
-        pessoas em `createdBy` e `assignee`, com nome e foto, como em `listMyTasks`. Com o
-        Serviço de Usuários ou o de Arquivos indisponível, a pessoa ou a foto ficam
-        ausentes, e a tarefa é devolvida.
+        pessoas em `createdBy` e `assignee` e, na devolvida, em `returnInfo.returnedBy`, com
+        nome, cargo e foto. Com o Serviço de Usuários indisponível, a pessoa fica ausente;
+        com o de Arquivos, a foto; com o de Estrutura Organizacional, o cargo. Nos três
+        casos, a tarefa é devolvida.
       parameters:
         - $ref: '#/components/parameters/TaskId'
       responses:
@@ -876,6 +878,11 @@ components:
           maxLength: 64
         name:
           type: string
+        jobTitleName:
+          type: string
+          description: |
+            Nome do cargo. Só em `getTask`; ausente sem cargo ou com Estrutura
+            Organizacional indisponível.
         photoUrl:
           type: string
           format: uri
@@ -938,6 +945,8 @@ components:
         createdBy:
           $ref: '#/components/schemas/TaskPerson'
         assignee:
+          $ref: '#/components/schemas/TaskPerson'
+        returnedBy:
           $ref: '#/components/schemas/TaskPerson'
 
     TaskListCounts:

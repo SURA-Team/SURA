@@ -1,18 +1,41 @@
-"""Repositorio PostgreSQL de `tasks` (data-model.md da SPEC-035)."""
+"""Repositorio PostgreSQL de `tasks` (data-model.md da SPEC-035 e da SPEC-036)."""
 
 from __future__ import annotations
 
 import uuid
+from dataclasses import replace
 
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from tasks_api.application.errors import PreconditionFailedError, TaskNotFoundError
 from tasks_api.application.ports.repositories import DuplicateIdempotencyKeyError
 from tasks_api.domain.task import SourceType, Task, TaskSource, TaskStatus
 from tasks_api.infrastructure.database.models import TaskModel
 
 IDEMPOTENCY_CONSTRAINT = "uq_tasks_created_by_idempotency"
+# O que as alteracoes da pessoa mudam; o resto da linha e da criacao.
+EDITABLE_COLUMNS = (
+    "title",
+    "description",
+    "status",
+    "assignee_id",
+    "assignee_property_id",
+    "assignee_sector_id",
+    "created_by_property_id",
+    "created_by_sector_id",
+    "due_date",
+    "due_time",
+    "updated_at",
+    "completed_at",
+    "deleted_at",
+    "deletion_reason",
+    "version",
+    "returned_by",
+    "returned_at",
+    "return_reason",
+)
 
 
 class PostgresTaskRepository:
@@ -87,8 +110,35 @@ class PostgresTaskRepository:
                 deleted_at=task.deleted_at,
                 deletion_reason=task.deletion_reason,
                 updated_at=task.updated_at,
+                version=task.version,
             )
         )
+
+    def save_if_version(self, task: Task, expected_version: int) -> Task:
+        """`UPDATE ... WHERE version = :esperada` (SPEC-036, D4).
+
+        O pedido concorrente espera a linha travada e ja encontra a versao seguinte: so um
+        dos dois grava.
+        """
+
+        # A tarefa foi montada sobre outra versao: gravar apagaria a mudanca do meio.
+        if task.version != expected_version:
+            raise PreconditionFailedError
+
+        saved = replace(task, version=expected_version + 1)
+        key = uuid.UUID(task.id)
+        updated = self._session.execute(
+            update(TaskModel)
+            .where(TaskModel.id == key, TaskModel.version == expected_version)
+            .values(**{column: _to_row(saved)[column] for column in EDITABLE_COLUMNS})
+            .returning(TaskModel.id)
+        ).scalar_one_or_none()
+        if updated is None:
+            exists = self._session.execute(
+                select(TaskModel.id).where(TaskModel.id == key)
+            ).scalar_one_or_none()
+            raise TaskNotFoundError if exists is None else PreconditionFailedError
+        return saved
 
 
 def _to_row(task: Task) -> dict[str, object]:
@@ -114,6 +164,10 @@ def _to_row(task: Task) -> dict[str, object]:
         "completed_at": task.completed_at,
         "deleted_at": task.deleted_at,
         "deletion_reason": task.deletion_reason,
+        "version": task.version,
+        "returned_by": task.returned_by,
+        "returned_at": task.returned_at,
+        "return_reason": task.return_reason,
     }
 
 
@@ -146,4 +200,8 @@ def _to_task(row: TaskModel) -> Task:
         completed_at=row.completed_at,
         deleted_at=row.deleted_at,
         deletion_reason=row.deletion_reason,
+        version=row.version,
+        returned_by=row.returned_by,
+        returned_at=row.returned_at,
+        return_reason=row.return_reason,
     )

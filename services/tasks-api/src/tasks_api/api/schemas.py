@@ -27,6 +27,7 @@ from tasks_api.domain.task import (
     TaskSource,
     TaskStatus,
     is_overdue,
+    is_returned,
 )
 from tasks_api.domain.task import Task as DomainTask
 
@@ -83,8 +84,30 @@ class TaskSourceOutput(BaseModel):
     messageId: str
 
 
+class TaskPerson(BaseModel):
+    """`TaskPerson` do contrato: nome e, no detalhe, cargo e foto."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    name: str
+    jobTitleName: str | None = None
+    photoUrl: str | None = None
+
+
+class TaskReturnInfo(BaseModel):
+    """`TaskReturnInfo` do contrato: a devolucao vigente (SPEC-036, D5)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    returnedById: str
+    returnedBy: TaskPerson | None = None
+    returnedAt: str
+    reason: str
+
+
 class Task(BaseModel):
-    """`Task` do contrato; `reminder` e `overdue` sao calculados na leitura (D6 e D7)."""
+    """`Task` do contrato; `reminder`, `returned` e `overdue` sao calculados na leitura."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -93,14 +116,20 @@ class Task(BaseModel):
     description: str | None = None
     status: Literal["todo", "inProgress", "done"]
     reminder: bool
+    returned: bool
+    returnInfo: TaskReturnInfo | None = None
     createdById: str
-    assigneeId: str
+    # Ausente na tarefa devolvida.
+    assigneeId: str | None = None
+    createdBy: TaskPerson | None = None
+    assignee: TaskPerson | None = None
     dueDate: str | None = None
     dueTime: str | None = None
     overdue: bool
     source: TaskSourceOutput | None = None
     createdAt: str
     completedAt: str | None = None
+    version: int
 
 
 class TaskEnvelope(BaseModel):
@@ -132,6 +161,8 @@ def present_task(task: DomainTask, *, now: datetime, time_zone: str) -> TaskEnve
             description=task.description,
             status=_STATUS[task.status],
             reminder=task.reminder,
+            returned=is_returned(task),
+            returnInfo=_return_info(task),
             createdById=task.created_by,
             assigneeId=task.assignee_id,
             dueDate=task.due_date.isoformat() if task.due_date else None,
@@ -140,7 +171,22 @@ def present_task(task: DomainTask, *, now: datetime, time_zone: str) -> TaskEnve
             source=source,
             createdAt=_timestamp(task.created_at),
             completedAt=_timestamp(task.completed_at) if task.completed_at else None,
+            version=task.version,
         )
+    )
+
+
+def _return_info(task: DomainTask) -> TaskReturnInfo | None:
+    if not is_returned(task):
+        return None
+    # As restricoes do banco garantem os tres dados na tarefa sem responsavel.
+    assert task.returned_by is not None
+    assert task.returned_at is not None
+    assert task.return_reason is not None
+    return TaskReturnInfo(
+        returnedById=task.returned_by,
+        returnedAt=_timestamp(task.returned_at),
+        reason=task.return_reason,
     )
 
 

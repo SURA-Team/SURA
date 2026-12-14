@@ -117,6 +117,34 @@ def test_usa_deleted_at_no_lembrete_excluido(team: TasksTestApp) -> None:
     assert _exists(team, recent_deleted)
 
 
+def test_lembrete_concluido_e_depois_excluido_conta_da_exclusao(team: TasksTestApp) -> None:
+    # SPEC-036, D24 e ADR-046: a conclusao vencida nao basta.
+    recent_deleted = _create(team, assignee=None)
+    _set(
+        team,
+        recent_deleted,
+        status="done",
+        completed_at=OLD,
+        deleted_at=RECENT,
+        deletion_reason="deleted_by_creator",
+    )
+    old_deleted = _create(team, assignee=None)
+    _set(
+        team,
+        old_deleted,
+        status="done",
+        completed_at=OLD - timedelta(days=1),
+        deleted_at=OLD,
+        deletion_reason="deleted_by_creator",
+    )
+
+    report = _purge(team).run(None)
+
+    assert _exists(team, recent_deleted)
+    assert not _exists(team, old_deleted)
+    assert report.purged == 1
+
+
 def test_lotes_com_um_evento_por_lote(team: TasksTestApp) -> None:
     ids = [_create(team) for _ in range(5)]
     for task_id in ids:

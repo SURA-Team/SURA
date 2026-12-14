@@ -35,6 +35,13 @@ def assert_matches(value: Any, schema_name: str) -> None:
     assert not errors, errors
 
 
+def contract_example(response_name: str) -> Any:
+    """O `example` de `components.responses.<nome>`, para conferir codigo e mensagem."""
+
+    response = _contract()["components"]["responses"][response_name]
+    return response["content"]["application/json"]["example"]
+
+
 def _resolve(schema: dict[str, Any]) -> dict[str, Any]:
     while "$ref" in schema:
         node: Any = _contract()

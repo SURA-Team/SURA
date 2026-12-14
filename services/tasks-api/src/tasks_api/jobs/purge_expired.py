@@ -5,8 +5,9 @@ Cada execucao faz uma passagem e termina:
     python -m tasks_api.jobs.purge_expired
 
 Conecta com `TASKS_PURGE_DATABASE_URL`, o papel `sura_tarefas_expurgo`, o unico que pode
-apagar (D12). Apaga as tarefas com `coalesce(completed_at, deleted_at)` anterior a
-`TASKS_RETENTION_YEARS` anos (padrao 5), em lotes de 500: em cada lote, numa transacao,
+apagar (D12). Apaga as tarefas com `coalesce(deleted_at, completed_at)` anterior a
+`TASKS_RETENTION_YEARS` anos (padrao 5): a guarda da excluida conta da exclusao, mesmo que
+ela tenha sido concluida antes (SPEC-036, D24). Em lotes de 500: em cada lote, numa transacao,
 primeiro o historico, depois as tarefas, e um evento `TasksPurged` so com a quantidade.
 A tarefa aberta nunca entra: so a concluida ou a excluida. O agendamento diario fica com
 o ambiente que executa o servico (ADR-044); no ambiente local, a rotina roda a mao. A
@@ -104,6 +105,8 @@ class ExpiredTaskPurge:
     def _purge_batch(self, cutoff: datetime) -> int:
         """Um lote numa transacao: o historico primeiro, depois as tarefas."""
 
+        # A mesma expressao de `ix_tasks_retention`.
+        retained_since = func.coalesce(TaskModel.deleted_at, TaskModel.completed_at)
         with self._session_factory.begin() as session:
             ids = list(
                 session.execute(
@@ -114,9 +117,9 @@ class ExpiredTaskPurge:
                             TaskModel.status == TaskStatus.DONE.value,
                             TaskModel.deleted_at.is_not(None),
                         ),
-                        func.coalesce(TaskModel.completed_at, TaskModel.deleted_at) < cutoff,
+                        retained_since < cutoff,
                     )
-                    .order_by(func.coalesce(TaskModel.completed_at, TaskModel.deleted_at))
+                    .order_by(retained_since)
                     .limit(self._batch_size)
                     # Sem `FOR UPDATE`: o papel do expurgo nao tem UPDATE (D12). A
                     # reconciliacao so muda as abertas, e o DELETE trava as linhas.

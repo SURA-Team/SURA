@@ -20,6 +20,7 @@ from tasks_api.api.dependencies import (
     get_tasks_settings,
     require_permission,
 )
+from tasks_api.api.etag import format_etag
 from tasks_api.api.schemas import (
     AssigneeOptionsQuery,
     TaskInput,
@@ -113,10 +114,14 @@ def get_task(
     settings: SettingsDep,
     clock: ClockDep,
 ) -> JSONResponse:
-    """A tarefa, so para quem criou e para o responsavel; para os demais, 404 (D4)."""
+    """A tarefa, so para quem criou e para o responsavel; para os demais, 404 (D4).
+
+    O `ETag` e a versao que o cliente devolve em `If-Match` nas alteracoes (SPEC-036, D4).
+    """
 
     validate_query(NoQuery, request)
     task = use_case(principal, task_id, correlation_id=correlation_id)
     return JSONResponse(
-        content=present_task(task, now=clock(), time_zone=settings.time_zone).to_json()
+        content=present_task(task, now=clock(), time_zone=settings.time_zone).to_json(),
+        headers={"ETag": format_etag(task.version)},
     )
