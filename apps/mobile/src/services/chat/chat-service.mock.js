@@ -31,6 +31,7 @@ import {
   registerMockRealtimeTicket,
   resetMockRealtime,
 } from "./realtime/realtime-client.mock";
+import { plainText } from "@/features/chat/markdown";
 
 // Mock de cliente do Serviço de Chat (SPEC-022, ADR-021), com o comportamento
 // mínimo do contrato `chat.openapi.yaml`: participação vigente, canais
@@ -419,14 +420,17 @@ function hasUnreadFor(conversation, period) {
   return Boolean(last) && last.seq > (period.lastReadSeq ?? 0);
 }
 
-/** `MessagePreview`: o começo do texto, até 200 pontos de código. */
+/**
+ * `MessagePreview`: o começo do texto sem a marcação, até 200 pontos de
+ * código. Como no servidor, a limpeza vem antes do corte (SPEC-032, cenário 1.7).
+ */
 function presentPreview(message) {
   return {
     id: message.id,
     seq: message.seq,
     authorId: message.authorId,
     authorName: profileOf(message.authorId).name,
-    body: Array.from(message.body).slice(0, CHAT_MESSAGE_PREVIEW_MAX_LENGTH).join(""),
+    body: Array.from(plainText(message.body)).slice(0, CHAT_MESSAGE_PREVIEW_MAX_LENGTH).join(""),
     createdAt: message.createdAt,
   };
 }

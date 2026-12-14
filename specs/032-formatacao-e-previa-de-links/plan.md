@@ -152,6 +152,12 @@ Como desfazer: cancelar o pedido com `AbortController` no envio, só no aplicati
 - **Motivo:** nenhum documento definia o formato, e servidor e app precisam dar o mesmo resultado; 20.000 textos aleatórios não mostraram diferença.
 - **Como desfazer:** mudar o formato no arquivo de casos e nos dois testes, ou mudar a regra de borda nos dois leitores (`domain/markdown.py` e `features/chat/markdown/index.js`).
 
+**Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14): `applyFormat` provisório até o CHAT 32.02.** Sem seleção, `applyFormat` não muda o texto; depois de aplicar, o texto continua selecionado (na lista, as linhas marcadas; no link, o cursor fica depois de `https://`). A T027 confere as duas coisas no frame.
+- **Motivo:** a pesquisa diz que o caso sem seleção "segue o frame", e o MCP do Figma não estava disponível na Fase 3.
+- **Como desfazer:** mudar `apps/mobile/src/features/chat/markdown/apply-format.js` e o teste dele ao abrir o frame.
+
+**Decisão (Tech Lead, 2026-12-14): T086 acrescentada.** A prévia da mensagem em tempo real (`previewFromMessage`) não limpava a marcação. **Motivo:** cenário 1.7. **Como desfazer:** remover a T086 e o `plainText` em `previewFromMessage`.
+
 ## Pendências de tela e escopo
 
 Nenhuma pendente. Os dois pontos sem frame foram decididos pela UX/UI na **DEC-101**, em 2026-12-11, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), com a resposta recomendada:
