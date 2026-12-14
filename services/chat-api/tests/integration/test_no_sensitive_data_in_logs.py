@@ -10,10 +10,15 @@ os loggers proprios do chat-api, que nao propagam ao raiz (`json_stdout_logger`)
 O log do uvicorn com a query do WebSocket nao passa pelo cliente de teste: o filtro que
 troca o ticket por `***` e conferido aqui com o registro no formato do uvicorn, e a
 conferencia dos logs do Compose fica na descricao do PR. Rodam com `CHAT_TEST_POSTGRES_URL`.
+
+A edicao e a exclusao (SPEC-031, T074; FR-005, SC-002) tem teste proprio: o texto antigo e
+o novo nao aparecem nos logs capturados nem nos eventos de auditoria. A remocao pela
+moderacao espera o #210 (ADR-019) e entra aqui quando a rota existir.
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import uuid
 from collections.abc import Iterator
@@ -22,6 +27,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from chat_app import ChatTestApp, jwt_token
 from chat_database import requires_postgres
+from chat_edit import backdate, delete, edit, requires_edit_core, send
 from chat_realtime import (
     TICKETS,
     add_active_member,
@@ -32,6 +38,10 @@ from chat_realtime import (
 from sqlalchemy import Engine
 from starlette.testclient import WebSocketDisconnect
 
+from chat_api.domain.audit import AuditAction
+from chat_api.infrastructure.audit.structured_log_audit_trail import (
+    build_audit_log_record,
+)
 from chat_api.infrastructure.realtime.realtime_log import (
     UVICORN_ERROR_LOGGER_NAME,
     WEBSOCKET_LOG_PREFIX,
@@ -150,6 +160,85 @@ def test_caminho_das_mensagens_e_do_tempo_real_nao_registra_dados_sensiveis(
             "claims do access token": access_token.split(".")[1],
         },
     )
+
+
+@requires_edit_core
+def test_edicao_e_exclusao_nao_registram_o_texto_antigo_nem_o_novo(
+    realtime_app: ChatTestApp, clean_engine: Engine, captured_logs: list[str]
+) -> None:
+    app = realtime_app
+    add_active_member(clean_engine, "u-1")
+    conversation_id = create_group(clean_engine, "u-1", name="Recepcao")
+    access_token = jwt_token("u-1", session_id=f"sessao-{uuid.uuid4()}")
+    headers = {"Authorization": f"Bearer {access_token}"}
+
+    original = f"Original sigiloso {uuid.uuid4()}"
+    edited_body = f"Editado sigiloso {uuid.uuid4()}"
+    too_long = f"Edicao longa sigilosa {uuid.uuid4()} " + "x" * 4_000
+    late_body = f"Edicao fora do prazo sigilosa {uuid.uuid4()}"
+    after_delete = f"Edicao da excluida sigilosa {uuid.uuid4()}"
+    old_original = f"Antiga sigilosa {uuid.uuid4()}"
+
+    ticket_response = app.client.post(TICKETS, headers=headers)
+    assert ticket_response.status_code == 201, ticket_response.text
+    url = ticket_response.json()["data"]["url"]
+
+    with app.client.websocket_connect(realtime_path(url)) as websocket:
+        sent = send(app, conversation_id, headers, original)
+        assert receive_json_within(websocket)["type"] == "message.created"
+
+        # Edicao aceita, repetida sem mudanca (nada gravado) e recusada pelo tamanho.
+        response = edit(app, conversation_id, sent["id"], headers, edited_body)
+        assert response.status_code == 200, response.text
+        event = receive_json_within(websocket)
+        assert event["type"] == "message.updated"
+        assert event["data"]["message"]["body"] == edited_body
+        assert (
+            edit(app, conversation_id, sent["id"], headers, edited_body).status_code
+            == 200
+        )
+        assert (
+            edit(app, conversation_id, sent["id"], headers, too_long).status_code == 400
+        )
+
+        # Exclusao aceita, com o aviso sem o texto.
+        response = delete(app, conversation_id, sent["id"], headers)
+        assert response.status_code == 200, response.text
+        event = receive_json_within(websocket)
+        assert event["type"] == "message.updated"
+        assert (
+            "body" not in event["data"]["message"]
+            or not event["data"]["message"]["body"]
+        )
+
+    # Edicao da excluida (404) e edicao fora do prazo (409).
+    assert (
+        edit(app, conversation_id, sent["id"], headers, after_delete).status_code == 404
+    )
+    old = send(app, conversation_id, headers, old_original)
+    backdate(clean_engine, old["id"], 3_600)
+    assert edit(app, conversation_id, old["id"], headers, late_body).status_code == 409
+    assert delete(app, conversation_id, old["id"], headers).status_code == 409
+
+    # A captura funciona e a auditoria registrou a edicao e a exclusao, so o fato.
+    assert "chat_realtime_connection_opened" in "\n".join(captured_logs)
+    actions = [event.action for event in app.audit.list_events()]
+    assert AuditAction.CHAT_MESSAGE_EDITED in actions
+    assert AuditAction.CHAT_MESSAGE_DELETED in actions
+    audit_lines = [
+        json.dumps(build_audit_log_record(event, "test"), default=str) + repr(event)
+        for event in app.audit.list_events()
+    ]
+    secrets = {
+        "texto original": original,
+        "texto editado": edited_body,
+        "edicao acima do limite": too_long[:40],
+        "edicao fora do prazo": late_body,
+        "edicao da excluida": after_delete,
+        "texto da mensagem antiga": old_original,
+    }
+    _assert_absent(captured_logs, secrets)
+    _assert_absent(audit_lines, secrets)
 
 
 def test_linha_do_uvicorn_com_o_websocket_sai_sem_o_ticket(

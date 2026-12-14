@@ -636,6 +636,38 @@ falta um `seq`, busca o intervalo com `listConversationMessages` e `afterSeq`.
 O evento repetido não duplica a mensagem (pelo `id`), e o evento da própria
 mensagem confirma a pendente pelo `clientMessageId`.
 
+#### Edição e exclusão de mensagens
+
+`editMessage` e `deleteMessage` (SPEC-031) devolvem a mensagem como ficou, no
+formato de `Message`, e cada mudança gravada chega às conexões abertas como
+`message.updated` (operação `enviarMensagemAlterada` do
+[Contrato WebSocket de Chat](../../../docs/04-contratos/websocket/chat.asyncapi.yaml)).
+`subscribeMessageUpdated`, em `src/services/chat/realtime/message-updated-events.js`,
+entrega a mensagem a `useConversationMessages`, que a troca na conversa aberta
+pelo `id`, e a `useConversationPages`, que atualiza a prévia da lista. O modelo
+da tela fica em `src/features/chat/message-change-model.js`.
+
+- O app não recalcula regra: o prazo vem de `editableUntil` (só na mensagem do
+  autor), quem modera, de `viewer.canModerateMessages`, e quem escreve, de
+  `viewer.canPublish`. O prazo vale no servidor, configurado no `chat-api` por
+  `CHAT_MESSAGE_EDIT_WINDOW_SECONDS` (padrão de 15 minutos).
+- A mensagem excluída vem com `deletion` e sem o texto, também na prévia; o
+  balão mostra o aviso no lugar do conteúdo.
+- Na edição (`useMessageEditDraft`), o 409 `MESSAGE_WINDOW_EXPIRED` mantém o
+  rascunho e oferece "Enviar como nova mensagem" pelo `sendMessage`; o 404
+  `MESSAGE_NOT_FOUND` fecha a edição e recarrega a página mais recente; o 400
+  mantém o rascunho com erro.
+- Na exclusão (`useMessageDeletion`), o 409 `MESSAGE_WINDOW_EXPIRED` fecha a
+  confirmação com erro e o 404 `MESSAGE_NOT_FOUND` tira a mensagem. Excluir de
+  novo responde 200 com o mesmo aviso, então repetir depois de falha de rede é
+  seguro.
+- Nas duas, o 404 da conversa, o 403 e o 409 `CONVERSATION_ACTION_NOT_ALLOWED`
+  levam a buscar a conversa de novo; rede, 5xx e sessão deixam tentar de novo.
+- A permissão `chat.messages.moderate` está em `permissions-service.js` e nas
+  fixtures, mas o `chat-api` ainda não a confere: a remoção da mensagem de
+  outra pessoa pela moderação depende do ADR-063 (#210, sem merge) e, até lá,
+  responde 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
+
 O código não diverge do contrato nas operações do Chat.
 
 ## Sessão e refresh

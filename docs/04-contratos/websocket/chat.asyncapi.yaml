@@ -196,7 +196,7 @@ operations:
       conhecido mais 1, o aparelho busca a lacuna, como em `message.created`. Eventos da
       mesma mensagem chegam na ordem em que as mudanças foram gravadas; o aparelho que
       receber o evento antes do `message.created` da mesma mensagem a mostra pelo evento.
-    x-sura-status: APROVADO_NAO_IMPLEMENTADO
+    x-sura-status: IMPLEMENTADO
     security:
       - $ref: '#/components/securitySchemes/ticket'
     messages:

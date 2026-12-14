@@ -893,7 +893,7 @@ paths:
       tags: [Mensagens]
       summary: Editar o texto da própria mensagem
       operationId: editMessage
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Autor da mensagem, com participação vigente na conversa e `viewer.canPublish`;
         no canal geral, também `chat.generalChannel.publish` (DEC-003 q2). Só até
@@ -984,7 +984,7 @@ paths:
       tags: [Mensagens]
       summary: Excluir a própria mensagem ou remover a de outra pessoa pela moderação
       operationId: deleteMessage
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Autor da mensagem, com participação vigente e só até `editableUntil` (DEC-004
         q1). Em grupos e canais, para a mensagem de outra pessoa, a qualquer tempo: dono

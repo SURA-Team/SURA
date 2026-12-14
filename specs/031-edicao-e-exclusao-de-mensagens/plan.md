@@ -170,6 +170,8 @@ Como desfazer: o aplicativo passa a somar a janela a `createdAt`, sem mudar o co
 
 **Fase 5 (2026-12-14): testes escritos antes do #210, sem marcar no tasks.md.** T063–T066 pulam com a marca `requires_moderation` (`tests/support/chat_moderation.py`) até o catálogo ter `chat.messages.moderate` ou existir `ChatMessageRemovedByModeration`; os dois testes do 409 provisório levam `until_moderation` e deixam de rodar quando a moderação entra. A lógica da T070 está em `message-moderation.test.js`. Para a T067–T069 (decisão aceita de antemão, desfazer = ajustar os testes): os nomes `ViewerContext.has_messages_moderate`, `ConversationViewer.can_moderate_messages`, `moderation_delete_refusal(shape, context)`, `DeleteRefusal.MISSING_PERMISSION` (403) e `DeleteRefusal.NOT_ALLOWED` (409); e cada tarefa acrescenta a novidade ao catálogo exato, a `VIEWER_KEYS` e ao `viewer` de `test_cenario_2_6`.
 
+**Fase 6 (2026-12-14):** T076 e T077 feitas (`editMessage`, `deleteMessage` e `enviarMensagemAlterada` em `IMPLEMENTADO`, pelos testes de contrato do CI). A T074 cobre edição e exclusão (`test_edicao_e_exclusao_nao_registram_o_texto_antigo_nem_o_novo`) e fica sem marcar até a remoção pela moderação entrar com o #210 (T069), quando o teste é estendido.
+
 ## Dependências e o que espera merge
 
 - **Empilhada na SPEC-024** (PR #161, sem merge), conforme o ADR-039, item 3: o planejamento da 024 está concluído, a base foi trazida por `git merge` e é o único nível sem merge. O PR da 031 fica em rascunho até o merge do #161. Antes do código, trazer de novo a `feat/SPEC-024-mensagens-em-tempo-real` e a `dev`.
