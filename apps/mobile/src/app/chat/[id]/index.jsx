@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
 import SkeletonList from "@/components/ui/SkeletonList";
@@ -11,6 +11,10 @@ import ConversationHeader, {
 } from "@/features/chat/components/ConversationHeader";
 import ConversationIcon from "@/features/chat/components/ConversationIcon";
 import MessageArea from "@/features/chat/components/MessageArea";
+import MessageActions from "@/features/chat/components/MessageActions";
+import useSavedMessageActions from "@/features/chat/components/MessageActions/saved-sections";
+import MessageBubble from "@/features/chat/components/MessageBubble";
+import PinnedBanner from "@/features/chat/components/PinnedBanner";
 import {
   CANNOT_WRITE_NOTICE,
   composerStateOf,
@@ -25,6 +29,7 @@ import { CREATE_KIND, hasParticipantHistory, historyNoticesOf } from "@/features
 import { SEND_REFUSAL } from "@/features/chat/message-model";
 import { setOpenConversation } from "@/features/chat/open-conversation";
 import useConversationMessages, { LOAD_STATUS } from "@/features/chat/useConversationMessages";
+import usePinnedMessages from "@/features/chat/usePinnedMessages";
 import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
@@ -118,6 +123,20 @@ export default function ConversationScreen() {
     hideReconnectedNotice();
   }, [hideFlushed, hideReconnectedNotice]);
 
+  // Fixadas no topo e ações da mensagem no toque longo (SPEC-034, CHAT 34.01 a 34.05).
+  const pinned = usePinnedMessages(conversationId, context, { conversation });
+  const [actionsMessage, setActionsMessage] = useState(null);
+  const closeActions = useCallback(() => setActionsMessage(null), []);
+  const openPinnedList = useCallback(
+    () => router.push(`/chat/${encodeURIComponent(conversationId)}/pinned`),
+    [conversationId],
+  );
+  const savedActions = useSavedMessageActions({ conversation, pinned, onOpenPinnedList: openPinnedList });
+  const pinnedMessageIds = useMemo(
+    () => new Set(pinned.pinnedMessages.map((item) => item.message?.id)),
+    [pinned.pinnedMessages],
+  );
+
   // A conversa aberta não fica como não lida na lista, e abri-la conta como
   // interação para a conexão em tempo real (pesquisa, R9; ADR-043, item 4).
   useFocusEffect(
@@ -187,6 +206,7 @@ export default function ConversationScreen() {
         onOpenDetails={openDetails}
         subtitle={isOffline ? OFFLINE_SUBTITLE : undefined}
       />
+      <PinnedBanner onPress={openPinnedList} pinnedMessages={pinned.pinnedMessages} />
       {isOffline ? <OfflineBanner message={OFFLINE_NOTICE} /> : null}
       <View style={styles.body}>
         {messages.status === LOAD_STATUS.ERROR ? (
@@ -204,8 +224,10 @@ export default function ConversationScreen() {
             isLoading={messages.isLoading}
             messages={messages.messages}
             notices={notices}
+            onLongPressMessage={setActionsMessage}
             onRetry={messages.retry}
             pending={messages.pending}
+            pinnedMessageIds={pinnedMessageIds}
             showAuthors={!isDirect}
             viewerId={context.userId}
           />
@@ -219,6 +241,22 @@ export default function ConversationScreen() {
         </View>
       ) : null}
       {showsComposer ? <Composer onSend={messages.send} /> : null}
+      <MessageActions
+        message={actionsMessage}
+        onClose={closeActions}
+        preview={
+          actionsMessage ? (
+            <MessageBubble
+              isOwn={actionsMessage.author?.id === context.userId}
+              isPinned={pinnedMessageIds.has(actionsMessage.id)}
+              message={actionsMessage}
+              showAuthor={!isDirect}
+            />
+          ) : null
+        }
+        sections={savedActions.sectionsFor(actionsMessage)}
+      />
+      {savedActions.overlays}
     </View>
   );
 }

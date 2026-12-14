@@ -37,6 +37,8 @@ export default function MessageArea({
   isLoading = false,
   onRetry,
   empty,
+  onLongPressMessage,
+  pinnedMessageIds,
 }) {
   const scrollRef = useRef(null);
   const nearEndRef = useRef(true);
@@ -77,6 +79,7 @@ export default function MessageArea({
                   key={keyOf(entry)}
                   message={entry.message}
                   onRetry={entry.pending ? () => onRetry?.(entry.pending.clientMessageId) : undefined}
+                  {...savedMessagePropsOf(entry, onLongPressMessage, pinnedMessageIds)}
                   showAuthor={showAuthors}
                   status={entry.status}
                 />
@@ -106,6 +109,19 @@ export default function MessageArea({
       {content}
     </ScrollView>
   );
+}
+
+/**
+ * Toque longo e alfinete da mensagem já confirmada (SPEC-034, CHAT 34.01 e
+ * 34.05); a pendente não tem ações.
+ */
+function savedMessagePropsOf(entry, onLongPressMessage, pinnedMessageIds) {
+  if (entry.pending) return {};
+
+  return {
+    isPinned: Boolean(pinnedMessageIds?.has(entry.message.id)),
+    onLongPress: onLongPressMessage ? () => onLongPressMessage(entry.message) : undefined,
+  };
 }
 
 function keyOf(entry) {

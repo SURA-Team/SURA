@@ -1,0 +1,308 @@
+// Telas das mensagens fixadas (SPEC-034, T031) sobre o mock de cliente e o mock
+// da conexão em tempo real: "Fixar no topo" só com `canPinMessages`, com a
+// nota do CHAT 34.02 (cenário 1.3); escolha do tempo (CHAT 34.03, cenário
+// 1.8); aviso do limite com "Ver mensagens fixadas" (CHAT 34.04, cenário
+// 1.7); faixa "Fixada · 1 de 3" (CHAT 34.05, cenários 1.1, 1.2 e 1.6); lista
+// com "Desafixar" (CHAT 34.06, cenário 1.5); o evento troca a lista; textos
+// do vazio por tipo (CHAT 34.07, cenário 1.9). A saída da fixada em
+// `expiresAt` e o descarte de respostas velhas ficam em
+// `use-pinned-messages.test.js`; o rótulo do prazo, em
+// `saved-messages-model.test.js`. O salto até a mensagem espera a SPEC-026 (T036).
+process.env.EXPO_PUBLIC_USE_MOCKS = "true";
+process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
+
+jest.setTimeout(20000);
+
+const mockSession = { user: null };
+const mockParams = { id: undefined };
+
+jest.mock("expo-router", () => {
+  const { useEffect } = require("react");
+  return {
+    router: {
+      push: jest.fn(),
+      replace: jest.fn(),
+      back: jest.fn(),
+      canGoBack: () => false,
+    },
+    useFocusEffect: (effect) => useEffect(effect, [effect]),
+    useLocalSearchParams: () => mockParams,
+  };
+});
+jest.mock("expo-network", () => ({
+  getNetworkStateAsync: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
+  addNetworkStateListener: jest.fn(() => ({ remove: jest.fn() })),
+}));
+jest.mock("@/hooks/useHardwareBack", () => () => {});
+jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
+
+const React = require("react");
+const { act, create } = require("react-test-renderer");
+const { Text } = require("react-native");
+const { router } = require("expo-router");
+const AppModal = require("@/components/ui/AppModal").default;
+const MessageActions = require("@/features/chat/components/MessageActions").default;
+const MessageBubble = require("@/features/chat/components/MessageBubble").default;
+const PinDurationSheet = require("@/features/chat/components/PinDurationSheet").default;
+const PinnedBanner = require("@/features/chat/components/PinnedBanner").default;
+const chatService = require("@/services/chat/chat-service");
+const saved = require("@/services/chat/saved-messages-service");
+const { resetChatMock } = require("@/services/chat/chat-service.mock");
+const { resetSavedMessagesMock } = require("@/services/chat/saved-messages-service.mock");
+const { realtimeClient } = require("@/services/chat/realtime/realtime-client");
+const { markUserInteraction, resetUserActivity } = require("@/services/chat/realtime/user-activity");
+const { MOCK_ACCOUNTS } = require("@/services/mocks/fixtures/auth-fixtures");
+const { MOCK_CHAT_CONVERSATION_IDS: IDS } = require("@/services/mocks/fixtures/chat-fixtures");
+const ConversationScreen = require("../../../app/chat/[id]/index").default;
+const PinnedMessagesScreen = require("../../../app/chat/[id]/pinned").default;
+
+const { PIN_DURATION } = saved;
+
+const ADMIN_ACCOUNT = MOCK_ACCOUNTS.find((account) => account.email === "admin@sura.test");
+// Dono do grupo "Turno da noite" e do canal manual, no mock.
+const ADMIN = Object.freeze({ id: ADMIN_ACCOUNT.id, roles: [...ADMIN_ACCOUNT.roles] });
+// Carlos: participante comum do grupo e colega da conversa 1 pra 1.
+const CARLOS = Object.freeze({ id: "user-2", roles: ["employee"] });
+
+const contextOf = (user) => ({ roles: user.roles, userId: user.id });
+
+let renderer;
+
+async function settle() {
+  for (let round = 0; round < 4; round += 1) {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  }
+}
+
+async function render(Screen, user, conversationId) {
+  mockSession.user = user;
+  mockParams.id = conversationId;
+  realtimeClient.start(contextOf(user));
+  await act(async () => {
+    renderer = create(React.createElement(Screen));
+  });
+  await settle();
+}
+
+const texts = () => renderer.root.findAllByType(Text).map((node) => node.props.children);
+const pressableByLabel = (label) =>
+  renderer.root.find((node) => node.props.accessibilityLabel === label && typeof node.props.onPress === "function");
+const pressablesByLabel = (label) =>
+  renderer.root.findAll((node) => node.props.accessibilityLabel === label && typeof node.props.onPress === "function");
+const actions = () => renderer.root.findByType(MessageActions);
+const banner = () => renderer.root.findByType(PinnedBanner);
+const durationSheet = () => renderer.root.findByType(PinDurationSheet);
+const modalTitled = (title) => renderer.root.findAllByType(AppModal).find((modal) => modal.props.title === title);
+const bubbleOf = (messageId) =>
+  renderer.root
+    .findAllByType(MessageBubble)
+    .find((bubble) => bubble.props.message.id === messageId && bubble.props.onLongPress);
+
+async function messageIdsOf(conversationId, user) {
+  const page = await chatService.listConversationMessages(conversationId, {}, contextOf(user));
+
+  return page.items.map((message) => message.id);
+}
+
+async function openActions(messageId) {
+  await act(async () => bubbleOf(messageId).props.onLongPress());
+}
+
+async function press(label) {
+  await act(async () => {
+    await pressableByLabel(label).props.onPress();
+  });
+  await settle();
+}
+
+beforeEach(() => {
+  resetChatMock();
+  resetSavedMessagesMock();
+  resetUserActivity();
+  markUserInteraction();
+  router.push.mockClear();
+});
+
+afterEach(() => {
+  act(() => renderer?.unmount());
+  renderer = null;
+  realtimeClient.stop();
+});
+
+describe("ações da mensagem na conversa", () => {
+  it("o dono do grupo fixa por 24 horas e a fixada aparece na faixa e no balão (cenários 1.1 e 1.8)", async () => {
+    const [messageId] = await messageIdsOf(IDS.group, ADMIN);
+    await render(ConversationScreen, ADMIN, IDS.group);
+    expect(banner().props.pinnedMessages).toEqual([]);
+
+    await openActions(messageId);
+    expect(actions().props.message.id).toBe(messageId);
+    expect(texts()).toEqual(expect.arrayContaining(["Fixar no topo", "Todos os participantes veem"]));
+
+    await press("Fixar no topo");
+    expect(actions().props.message).toBeNull();
+    expect(durationSheet().props.visible).toBe(true);
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Fixar por quanto tempo?",
+        "A mensagem fica no topo para todos e sai sozinha ao fim do prazo. Até 3 por conversa.",
+        "24 horas",
+        "7 dias",
+        "Sempre",
+        "Até alguém desafixar",
+      ]),
+    );
+    // O frame abre com "7 dias" marcado.
+    expect(pressableByLabel("7 dias").props.accessibilityState.checked).toBe(true);
+
+    const pinSpy = jest.spyOn(saved, "pinMessage");
+    await press("24 horas");
+    await press("Fixar");
+
+    expect(pinSpy).toHaveBeenCalledWith(IDS.group, messageId, { duration: PIN_DURATION.ONE_DAY }, expect.anything());
+    expect(durationSheet().props.visible).toBe(false);
+    expect(texts()).toEqual(expect.arrayContaining(["Fixada · 1 de 1"]));
+    expect(bubbleOf(messageId).props.isPinned).toBe(true);
+  });
+
+  it("na fixada, o menu oferece Desafixar, que tira a fixada do topo (cenário 1.5)", async () => {
+    const [messageId] = await messageIdsOf(IDS.group, ADMIN);
+    await saved.pinMessage(IDS.group, messageId, { duration: PIN_DURATION.ALWAYS }, contextOf(ADMIN));
+    await render(ConversationScreen, ADMIN, IDS.group);
+    expect(banner().props.pinnedMessages).toHaveLength(1);
+
+    await openActions(messageId);
+    expect(pressablesByLabel("Fixar no topo")).toHaveLength(0);
+    await press("Desafixar");
+
+    expect(banner().props.pinnedMessages).toEqual([]);
+    expect(texts()).not.toContain("Fixada · 1 de 1");
+  });
+
+  it("o participante comum do grupo não tem Fixar no topo; a seção traz a nota (cenário 1.3)", async () => {
+    const [messageId] = await messageIdsOf(IDS.group, CARLOS);
+    await render(ConversationScreen, CARLOS, IDS.group);
+
+    await openActions(messageId);
+    const [section] = actions().props.sections;
+
+    expect(section.items).toEqual([]);
+    expect(section.note).toBe("Só o dono do grupo fixa mensagens. Nos canais, quem gerencia o canal.");
+    // Sem nenhuma ação desta spec, o menu ainda não abre (Favoritar e Categorizar
+    // entram nas histórias 2 e 3).
+    expect(pressablesByLabel("Fixar no topo")).toHaveLength(0);
+  });
+
+  it("na conversa 1 pra 1, qualquer um dos dois fixa (cenário 1.6)", async () => {
+    const [messageId] = await messageIdsOf(IDS.direct, CARLOS);
+    await render(ConversationScreen, CARLOS, IDS.direct);
+
+    await openActions(messageId);
+    await press("Fixar no topo");
+    await press("Fixar");
+
+    expect(banner().props.pinnedMessages.map((item) => item.message.id)).toEqual([messageId]);
+  });
+
+  it("a quarta fixada abre o aviso do limite, com Ver mensagens fixadas (cenário 1.7)", async () => {
+    await chatService.sendMessage(IDS.group, { body: "Quarta mensagem", clientMessageId: "4d1c2b7e-0000-4000-8000-000000000004" }, contextOf(ADMIN));
+    const ids = await messageIdsOf(IDS.group, ADMIN);
+    for (const id of ids.slice(0, 3)) {
+      await saved.pinMessage(IDS.group, id, { duration: PIN_DURATION.SEVEN_DAYS }, contextOf(ADMIN));
+    }
+    await render(ConversationScreen, ADMIN, IDS.group);
+    expect(texts()).toEqual(expect.arrayContaining(["Fixada · 1 de 3"]));
+
+    await openActions(ids[3]);
+    await press("Fixar no topo");
+    await press("Fixar");
+
+    const limit = modalTitled("Já há 3 mensagens fixadas");
+    expect(limit.props.visible).toBe(true);
+    expect(limit.props.description).toBe("Desafixe uma delas para fixar esta mensagem.");
+    expect(durationSheet().props.visible).toBe(false);
+
+    await press("Ver mensagens fixadas");
+    expect(router.push).toHaveBeenCalledWith(`/chat/${IDS.group}/pinned`);
+  });
+
+  it("a fixada por outra pessoa chega pelo evento e troca a faixa (cenário 1.1)", async () => {
+    const [messageId] = await messageIdsOf(IDS.direct, ADMIN);
+    await render(ConversationScreen, ADMIN, IDS.direct);
+
+    await act(async () => {
+      await saved.pinMessage(IDS.direct, messageId, { duration: PIN_DURATION.ALWAYS }, contextOf(CARLOS));
+    });
+    await settle();
+
+    expect(texts()).toEqual(expect.arrayContaining(["Fixada · 1 de 1"]));
+  });
+
+  it("tocar na faixa abre a lista de fixadas", async () => {
+    const [messageId] = await messageIdsOf(IDS.group, ADMIN);
+    await saved.pinMessage(IDS.group, messageId, { duration: PIN_DURATION.ALWAYS }, contextOf(ADMIN));
+    await render(ConversationScreen, ADMIN, IDS.group);
+
+    await act(async () => banner().findByProps({ accessibilityRole: "button" }).props.onPress());
+
+    expect(router.push).toHaveBeenCalledWith(`/chat/${IDS.group}/pinned`);
+  });
+});
+
+describe("lista de mensagens fixadas", () => {
+  it("preenchida: autor, prazo, texto e Desafixar para quem pode (CHAT 34.06, cenário 1.5)", async () => {
+    const [first, second] = await messageIdsOf(IDS.group, ADMIN);
+    await saved.pinMessage(IDS.group, first, { duration: PIN_DURATION.ALWAYS }, contextOf(ADMIN));
+    await saved.pinMessage(IDS.group, second, { duration: PIN_DURATION.SEVEN_DAYS }, contextOf(ADMIN));
+    await render(PinnedMessagesScreen, ADMIN, IDS.group);
+
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Mensagens fixadas",
+        "Turno da noite · 2 de 3",
+        "Sempre",
+        "Pessoal, o hóspede do 304 pediu late checkout.",
+        "Pode liberar até as 14h.",
+        "Toque em uma mensagem para ir até ela na conversa.",
+      ]),
+    );
+    expect(texts().filter((text) => typeof text === "string" && text.startsWith("Até "))).toHaveLength(1);
+    expect(texts().filter((text) => text === "Desafixar")).toHaveLength(2);
+
+    await act(async () => {
+      const [unpin] = renderer.root.findAll(
+        (node) =>
+          typeof node.props.accessibilityLabel === "string" &&
+          node.props.accessibilityLabel.startsWith("Desafixar mensagem de") &&
+          typeof node.props.onPress === "function",
+      );
+      await unpin.props.onPress();
+    });
+    await settle();
+
+    expect(texts().filter((text) => text === "Desafixar")).toHaveLength(1);
+    expect(texts()).toContain("Turno da noite · 1 de 3");
+  });
+
+  it("quem não pode fixar vê a lista sem Desafixar (cenário 1.3)", async () => {
+    const [first] = await messageIdsOf(IDS.group, ADMIN);
+    await saved.pinMessage(IDS.group, first, { duration: PIN_DURATION.ALWAYS }, contextOf(ADMIN));
+    await render(PinnedMessagesScreen, CARLOS, IDS.group);
+
+    expect(texts()).toContain("Pessoal, o hóspede do 304 pediu late checkout.");
+    expect(texts()).not.toContain("Desafixar");
+  });
+
+  it.each([
+    ["grupo", IDS.group, ADMIN, "O dono do grupo pode fixar até 3 mensagens importantes no topo da conversa."],
+    ["canal", IDS.manualChannel, ADMIN, "Quem gerencia o canal pode fixar até 3 mensagens importantes no topo da conversa."],
+    ["1 pra 1", IDS.direct, ADMIN, "Vocês dois podem fixar até 3 mensagens importantes no topo da conversa."],
+  ])("vazia no %s: diz quem pode fixar (CHAT 34.07, cenário 1.9)", async (_type, conversationId, user, text) => {
+    await render(PinnedMessagesScreen, user, conversationId);
+
+    expect(texts()).toEqual(expect.arrayContaining(["Nenhuma mensagem fixada", text]));
+    expect(texts()).not.toContain("Toque em uma mensagem para ir até ela na conversa.");
+  });
+});

@@ -1,15 +1,20 @@
-// Modelo das mensagens fixadas (SPEC-034, T032, só a lógica): quem pode fixar
-// por tipo de conversa, para o estado vazio (cenário 1.9), e o prazo da fixada
-// a partir de `expiresAt` (cenário 1.8). Os textos da tela ficam para as telas
-// (T034 e T035), conferidos com o Figma (T037).
+// Modelo das mensagens fixadas (SPEC-034, T032): quem pode fixar por tipo de
+// conversa e o texto do estado vazio (CHAT 34.07, cenário 1.9), o prazo da
+// fixada a partir de `expiresAt` e o rótulo da lista (CHAT 34.06, cenário
+// 1.8), e os textos da faixa e do subtítulo da lista (CHAT 34.05 e 34.06).
 const {
   currentPinnedMessages,
   isPinCurrent,
+  isPinnedMessage,
   nextPinExpiryDelay,
   PIN_AUDIENCE,
   PIN_EXPIRY_DAY,
   pinAudienceOf,
+  pinExpiryLabelOf,
   pinExpiryOf,
+  pinnedBannerLabelOf,
+  pinnedEmptyTextOf,
+  pinnedListSubtitleOf,
 } = require("@/features/chat/saved-messages-model");
 const { CONVERSATION_TYPE } = require("@/services/chat/chat-types");
 
@@ -84,5 +89,43 @@ describe("prazo da fixada (cenário 1.8)", () => {
     expect(nextPinExpiryDelay(list, NOW)).toBe(90 * 60 * 1000);
     expect(nextPinExpiryDelay([pinned("m1")], NOW)).toBeNull();
     expect(nextPinExpiryDelay([pinned("m2", at(6, 9))], NOW)).toBe(0);
+  });
+});
+
+describe("textos das fixadas (CHAT 34.05 a 34.07)", () => {
+  it("estado vazio por tipo de conversa (cenário 1.9)", () => {
+    expect(pinnedEmptyTextOf({ type: CONVERSATION_TYPE.GROUP })).toBe(
+      "O dono do grupo pode fixar até 3 mensagens importantes no topo da conversa.",
+    );
+    expect(pinnedEmptyTextOf({ type: CONVERSATION_TYPE.CHANNEL })).toBe(
+      "Quem gerencia o canal pode fixar até 3 mensagens importantes no topo da conversa.",
+    );
+    expect(pinnedEmptyTextOf({ type: CONVERSATION_TYPE.DIRECT })).toBe(
+      "Vocês dois podem fixar até 3 mensagens importantes no topo da conversa.",
+    );
+    expect(pinnedEmptyTextOf({ type: "outro" })).toBeNull();
+  });
+
+  it("rótulo do prazo: Sempre, Até amanhã, Até hoje e Até a data (cenário 1.8)", () => {
+    expect(pinExpiryLabelOf(pinned("m1"), NOW)).toBe("Sempre");
+    expect(pinExpiryLabelOf(pinned("m1", at(7, 9, 20)), NOW)).toBe("Até amanhã, 09:20");
+    expect(pinExpiryLabelOf(pinned("m1", at(6, 23, 5)), NOW)).toBe("Até hoje, 23:05");
+    expect(pinExpiryLabelOf(pinned("m1", at(13, 10)), NOW)).toBe("Até 13/12");
+    expect(pinExpiryLabelOf(pinned("m1", "ontem"), NOW)).toBeNull();
+  });
+
+  it("faixa e subtítulo da lista", () => {
+    const list = [pinned("m3"), pinned("m2"), pinned("m1")];
+
+    expect(pinnedBannerLabelOf(list)).toBe("Fixada · 1 de 3");
+    expect(pinnedBannerLabelOf([])).toBeNull();
+    expect(pinnedListSubtitleOf("Recepção — Turno da noite", list)).toBe("Recepção — Turno da noite · 3 de 3");
+    expect(pinnedListSubtitleOf("Recepção — Turno da noite", [])).toBe("Recepção — Turno da noite");
+  });
+
+  it("diz se a mensagem está fixada", () => {
+    expect(isPinnedMessage([pinned("m1")], "m1")).toBe(true);
+    expect(isPinnedMessage([pinned("m1")], "m2")).toBe(false);
+    expect(isPinnedMessage(undefined, "m1")).toBe(false);
   });
 });

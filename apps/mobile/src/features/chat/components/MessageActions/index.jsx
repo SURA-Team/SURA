@@ -1,0 +1,154 @@
+import { Fragment, useContext } from "react";
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
+import Icon from "@/components/ui/Icon";
+import { colors, fontVariants } from "@/theme";
+
+const NO_INSETS = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
+
+/**
+ * Ações da mensagem no toque longo (SPEC-034, T015; CHAT 34.01 e 34.02): uma
+ * folha na base da tela, com a mensagem escolhida logo acima, sobre o fundo
+ * escurecido.
+ *
+ * O menu não conhece as ações: recebe uma lista de seções, e cada spec do Chat
+ * preenche a sua (plano, N15). As seções aparecem na ordem recebida, com um
+ * divisor entre elas; a nota de cada seção (como a de quem pode fixar, CHAT
+ * 34.02) fica no fim da folha. Seção sem itens nem nota não aparece, e o menu
+ * sem nenhum item não abre.
+ *
+ * Ao tocar num item, a folha fecha (`onClose`) e o item recebe a mensagem.
+ *
+ * @param {object} props
+ * @param {object | null} props.message mensagem escolhida; `null` fecha o menu.
+ * @param {{ id: string, items?: { id: string, icon: string, iconColor?: string,
+ *   label: string, description?: string, onPress: (message) => void }[],
+ *   note?: string }[]} props.sections
+ * @param {import("react").ReactNode} [props.preview] a mensagem como aparece na conversa.
+ * @param {() => void} props.onClose
+ */
+export default function MessageActions({ message, sections = [], preview, onClose }) {
+  // Sem o provedor (testes), a folha usa só o espaço do frame.
+  const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
+  const shown = sections.filter((section) => section.items?.length || section.note);
+  const withItems = shown.filter((section) => section.items?.length);
+  const notes = shown.map((section) => section.note).filter(Boolean);
+  const visible = Boolean(message) && withItems.length > 0;
+
+  function choose(item) {
+    onClose?.();
+    item.onPress?.(message);
+  }
+
+  return (
+    <Modal animationType="fade" onRequestClose={onClose} statusBarTranslucent transparent visible={visible}>
+      <Pressable accessibilityLabel="Fechar ações da mensagem" onPress={onClose} style={styles.overlay}>
+        {preview ? (
+          <View pointerEvents="none" style={styles.preview}>
+            {preview}
+          </View>
+        ) : null}
+        {/* O toque dentro da folha não pode fechar o menu junto com o de fora. */}
+        <Pressable
+          accessibilityLabel="Ações da mensagem"
+          accessibilityRole="menu"
+          onPress={() => {}}
+          style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 32) }]}
+        >
+          <View style={styles.handle} />
+          {withItems.map((section, index) => (
+            <Fragment key={section.id}>
+              {index > 0 ? <View style={styles.divider} /> : null}
+              {section.items.map((item) => (
+                <Pressable
+                  accessibilityHint={item.description}
+                  accessibilityLabel={item.label}
+                  accessibilityRole="menuitem"
+                  key={item.id}
+                  onPress={() => choose(item)}
+                  style={({ pressed }) => [styles.option, pressed && styles.pressed]}
+                >
+                  <Icon color={item.iconColor ?? colors.palette.grey[900]} name={item.icon} size={20} />
+                  <View style={styles.texts}>
+                    <Text style={styles.label}>{item.label}</Text>
+                    {item.description ? <Text style={styles.description}>{item.description}</Text> : null}
+                  </View>
+                </Pressable>
+              ))}
+            </Fragment>
+          ))}
+          {notes.map((note) => (
+            <Text key={note} style={styles.note}>
+              {note}
+            </Text>
+          ))}
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+// Valores do CHAT 34.01 e 34.02.
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(19, 25, 39, 0.5)",
+  },
+  preview: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    paddingHorizontal: 12,
+    marginBottom: 12,
+  },
+  sheet: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    alignItems: "stretch",
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    backgroundColor: colors.surface.default,
+  },
+  handle: {
+    width: 40,
+    height: 4,
+    alignSelf: "center",
+    borderRadius: 2,
+    backgroundColor: colors.palette.grey[300],
+  },
+  option: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    paddingHorizontal: 4,
+    paddingVertical: 12,
+  },
+  texts: { flex: 1, gap: 2 },
+  label: {
+    fontSize: 16,
+    lineHeight: 23,
+    ...fontVariants.inter.medium,
+    color: colors.palette.grey[900],
+  },
+  description: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[500],
+  },
+  divider: { height: 1, backgroundColor: colors.palette.grey[200] },
+  note: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[500],
+    textAlign: "center",
+  },
+  pressed: { opacity: 0.72 },
+});

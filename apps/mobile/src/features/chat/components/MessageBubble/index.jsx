@@ -32,6 +32,8 @@ const AVATAR_SIZE = 32;
  * @param {boolean} [props.canRetry]
  * @param {() => void} [props.onRetry]
  * @param {string} [props.day] divisão de data, só para o leitor de tela.
+ * @param {() => void} [props.onLongPress] abre as ações da mensagem (SPEC-034, CHAT 34.01).
+ * @param {boolean} [props.isPinned] fixada: o alfinete antes da hora (SPEC-034, CHAT 34.05).
  */
 export default function MessageBubble({
   message,
@@ -41,6 +43,8 @@ export default function MessageBubble({
   canRetry = false,
   onRetry,
   day,
+  onLongPress,
+  isPinned = false,
 }) {
   const authorName = isOwn ? "Você" : message.author?.name?.trim() || "Colega";
   const time = formatMessageTime(message.createdAt);
@@ -48,6 +52,7 @@ export default function MessageBubble({
   const isWaiting = status === MESSAGE_STATUS.WAITING;
   const isFailed = status === MESSAGE_STATUS.FAILED;
   const withAvatar = showAuthor && !isOwn;
+  const Bubble = onLongPress ? Pressable : View;
   const pendingLabel = isSending ? "Enviando…" : isWaiting ? "Esperando a internet" : null;
   let situation = [day, time].filter(Boolean).join(", ");
   if (isSending) situation = "enviando";
@@ -60,9 +65,11 @@ export default function MessageBubble({
         <Avatar name={message.author?.name} size={AVATAR_SIZE} uri={message.author?.photoUrl} />
       ) : null}
       <View style={[styles.column, isOwn ? styles.columnOwn : styles.columnReceived]}>
-        <View
+        <Bubble
+          accessibilityHint={onLongPress ? "Toque longo abre as ações da mensagem" : undefined}
           accessibilityLabel={`${authorName}: ${message.body}. ${situation}`}
           accessible
+          onLongPress={onLongPress}
           style={[styles.bubble, isOwn ? styles.bubbleOwn : styles.bubbleReceived]}
         >
           {withAvatar ? (
@@ -78,10 +85,20 @@ export default function MessageBubble({
                 <Icon color={colors.palette.primary[100]} name="clock-outline" size={12} />
               </>
             ) : (
-              <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>{time}</Text>
+              <>
+                {isPinned ? (
+                  <Icon
+                    accessibilityLabel="Fixada"
+                    color={isOwn ? colors.palette.primary[100] : colors.palette.grey[500]}
+                    name="pin"
+                    size={16}
+                  />
+                ) : null}
+                <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>{time}</Text>
+              </>
             )}
           </View>
-        </View>
+        </Bubble>
         {isFailed ? (
           <View accessibilityLiveRegion="polite" style={styles.failure}>
             <Icon color={colors.palette.red[700]} name="alert-circle" size={14} />

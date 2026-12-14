@@ -1,10 +1,9 @@
 import { CONVERSATION_TYPE } from "@/services/chat/chat-types";
 
-// Regras de apresentação das mensagens fixadas (SPEC-034, T032), sem tela e sem
-// texto: o que mostrar vem do servidor (`canPinMessages`, `expiresAt`;
-// constituição, princípio VIII), e aqui só se decide, a partir disso, qual
-// variante a tela usa. Os textos ficam com as telas (T034 e T035), tirados dos
-// frames CHAT 34.05 a 34.07 na conferência com o Figma (T037).
+// Regras de apresentação das mensagens fixadas (SPEC-034, T032), sem tela: o
+// que mostrar vem do servidor (`canPinMessages`, `expiresAt`; constituição,
+// princípio VIII), e aqui se decide, a partir disso, a variante e o texto que a
+// tela usa, tirados dos frames CHAT 34.05 a 34.07.
 
 /**
  * Quem pode fixar, para o estado vazio da lista de fixadas (cenário 1.9,
@@ -28,6 +27,25 @@ const AUDIENCE_BY_TYPE = Object.freeze({
 /** `PIN_AUDIENCE` da conversa, ou `null` para tipo desconhecido. */
 export function pinAudienceOf(conversation) {
   return AUDIENCE_BY_TYPE[conversation?.type] ?? null;
+}
+
+/** Máximo de fixadas por conversa (FR-002, DEC-018 q3), só para o "3 de 3" da lista. */
+export const MAX_PINNED_MESSAGES = 3;
+
+const PINNED_EMPTY_TEXTS = Object.freeze({
+  [PIN_AUDIENCE.GROUP_OWNER]: "O dono do grupo pode fixar até 3 mensagens importantes no topo da conversa.",
+  [PIN_AUDIENCE.CHANNEL_MANAGER]:
+    "Quem gerencia o canal pode fixar até 3 mensagens importantes no topo da conversa.",
+  [PIN_AUDIENCE.BOTH_PARTICIPANTS]:
+    "Vocês dois podem fixar até 3 mensagens importantes no topo da conversa.",
+});
+
+/**
+ * Frase do estado vazio da lista de fixadas (CHAT 34.07, cenário 1.9): diz
+ * quem pode fixar conforme o tipo de conversa. `null` para tipo desconhecido.
+ */
+export function pinnedEmptyTextOf(conversation) {
+  return PINNED_EMPTY_TEXTS[pinAudienceOf(conversation)] ?? null;
 }
 
 // --- Prazo da fixada ----------------------------------------------------------
@@ -81,6 +99,43 @@ export function pinExpiryOf(pinned, now = Date.now()) {
     date: new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(date),
     time: new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(date),
   };
+}
+
+/**
+ * Rótulo do prazo na lista de fixadas (CHAT 34.06): "Sempre", "Até 07/12",
+ * "Até amanhã, 09:20" ou, no mesmo dia, "Até hoje, 23:05". `null` com
+ * `expiresAt` inválido.
+ */
+export function pinExpiryLabelOf(pinned, now = Date.now()) {
+  const expiry = pinExpiryOf(pinned, now);
+  if (!expiry) return null;
+  if (expiry.always) return "Sempre";
+  if (expiry.day === PIN_EXPIRY_DAY.TOMORROW) return `Até amanhã, ${expiry.time}`;
+  if (expiry.day === PIN_EXPIRY_DAY.TODAY) return `Até hoje, ${expiry.time}`;
+
+  return `Até ${expiry.date}`;
+}
+
+/** "Fixada · 1 de 3": a primeira de quantas, na faixa do topo (CHAT 34.05). */
+export function pinnedBannerLabelOf(pinnedMessages) {
+  const count = Array.isArray(pinnedMessages) ? pinnedMessages.length : 0;
+
+  return count === 0 ? null : `Fixada · 1 de ${count}`;
+}
+
+/** "Recepção — Turno da noite · 3 de 3": nome e fixadas sobre o máximo (CHAT 34.06 e 34.07). */
+export function pinnedListSubtitleOf(title, pinnedMessages) {
+  const count = Array.isArray(pinnedMessages) ? pinnedMessages.length : 0;
+  if (count === 0) return title;
+
+  return `${title} · ${count} de ${MAX_PINNED_MESSAGES}`;
+}
+
+/** Se a mensagem está entre as fixadas vigentes. */
+export function isPinnedMessage(pinnedMessages, messageId) {
+  return (Array.isArray(pinnedMessages) ? pinnedMessages : []).some(
+    (pinned) => pinned?.message?.id === messageId,
+  );
 }
 
 /** Se a fixada ainda vale em `now`: sem `expiresAt`, sempre; senão, até ele. */
