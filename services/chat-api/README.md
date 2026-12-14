@@ -61,7 +61,7 @@ A [SPEC-031 — Edição e exclusão de mensagens](../../specs/031-edicao-e-excl
 - A edição guarda o texto anterior em `message_versions` e marca `editedAt`. O mesmo texto que a mensagem já tem responde 200 sem gravar nada, sem aviso e sem auditoria.
 - A exclusão é lógica: `body` e as versões ficam no banco, e as leituras devolvem só o aviso (`deletion`), no mesmo `seq`, sem mudar `lastActivityAt` nem a ordem da lista. Excluir de novo responde 200 com o mesmo aviso; editar a excluída responde 404 `MESSAGE_NOT_FOUND`.
 - Cada mudança gravada emite `message.updated` pelo mesmo `pg_notify('chat_realtime', ...)` do envio, entregue depois do commit, e a auditoria (`ChatMessageEdited` ou `ChatMessageDeleted`, em "Alterações de cadastro") sai depois do commit. Nem o log nem a auditoria levam o texto antigo ou o novo; `tests/integration/test_no_sensitive_data_in_logs.py` confere isso.
-- A mensagem de outra pessoa responde 409 `CONVERSATION_ACTION_NOT_ALLOWED` em qualquer conversa, por enquanto. A permissão `chat.messages.moderate` (remover a mensagem de outra pessoa em grupos e canais) está no contrato, mas ainda não é registrada no catálogo nem conferida aqui: ela e a remoção pela moderação dependem do ADR-063 (#210, sem merge). Os testes da moderação ficam pulados até lá.
+- A mensagem de outra pessoa é a remoção pela moderação ([ADR-063](../../docs/02-arquitetura/adrs/ADR-063-moderacao-e-fixacao-de-mensagens-no-chat.md)), a qualquer tempo: em grupos e canais manuais, pelo dono ou por quem tem `chat.messages.moderate`; nos canais geral e da propriedade, só com a permissão. Sem ela, em grupo ou canal, responde 403 com `requiredPermission: chat.messages.moderate`; na conversa 1 pra 1, 409 `CONVERSATION_ACTION_NOT_ALLOWED`. A regra é a mesma de `viewer.canModerateMessages` (`domain/conversation.py`), e a auditoria é `ChatMessageRemovedByModeration`, com `messageAuthorId`. A própria mensagem segue a regra do autor, com prazo, também para quem modera.
 
 | Variável | Para |
 | --- | --- |
@@ -82,7 +82,7 @@ uvicorn chat_api.main:app --port 8040
 
 No Windows, o driver assíncrono do PostgreSQL usado pela escuta exige o laço de eventos *selector*, e o uvicorn sem `--reload` usa o *proactor*: rode com `--reload` ou pelo Docker para testar o tempo real. No Linux, como no Compose, não há diferença.
 
-O registro do catálogo de permissões (`chat.generalChannel.publish`, `chat.channels.create` e `chat.channels.manage`) roda com:
+O registro do catálogo de permissões (`chat.generalChannel.publish`, `chat.channels.create`, `chat.channels.manage` e `chat.messages.moderate`) roda com:
 
 ```bash
 python -m chat_api.jobs.register_permission_catalog

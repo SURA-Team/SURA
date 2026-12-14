@@ -48,6 +48,7 @@ from chat_api.domain.participation import Participation
 from chat_api.domain.permissions import (
     CHANNELS_MANAGE,
     GENERAL_CHANNEL_PUBLISH,
+    MESSAGES_MODERATE,
     Principal,
 )
 
@@ -296,6 +297,7 @@ class ConversationQueries:
                 has_channels_manage=principal.has_unrestricted(CHANNELS_MANAGE),
                 counterpart_inactive=counterpart is not None and counterpart.status != ACTIVE,
                 property_inactive=property_view is not None and property_view.status == INACTIVE,
+                has_messages_moderate=principal.has_unrestricted(MESSAGES_MODERATE),
             )
             views.append(
                 ConversationView(

@@ -128,6 +128,7 @@ def present_conversation(view: ConversationView) -> dict[str, Any]:
             "canPublish": view.viewer.can_publish,
             "canManageParticipants": view.viewer.can_manage_participants,
             "canLeave": view.viewer.can_leave,
+            "canModerateMessages": view.viewer.can_moderate_messages,
         },
     }
     if view.channel_kind is not None:

@@ -12,7 +12,13 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
 
-from chat_api.domain.conversation import SendRefusal
+from chat_api.domain.conversation import (
+    ConversationShape,
+    ConversationType,
+    SendRefusal,
+    ViewerContext,
+    can_moderate_messages,
+)
 
 BODY_MAX_LENGTH = 4000
 PREVIEW_MAX_LENGTH = 200
@@ -237,18 +243,24 @@ def edit_refusal(
 # passa por aqui: o caso de uso responde a repeticao com o aviso como esta (D-031-1). A
 # exclusao do autor nao exige `canPublish` (N3), e a propria mensagem segue sempre esta
 # regra, com prazo, mesmo para o dono da conversa ou quem tem `chat.messages.moderate`
-# (N4). A remocao da mensagem de outra pessoa pela moderacao entra pela T069 (ADR-063).
+# (N4). A remocao da mensagem de outra pessoa e a moderacao (`moderation_delete_refusal`,
+# T069; ADR-063).
 
 
 class DeleteRefusal(StrEnum):
-    """Por que a exclusao pelo autor e recusada, na ordem em que e conferida."""
+    """Por que a exclusao e recusada, na ordem em que e conferida."""
 
-    # Mensagem de outra pessoa: e a moderacao (T069). Ate la, HTTP 409
-    # `CONVERSATION_ACTION_NOT_ALLOWED`.
+    # Mensagem de outra pessoa pela regra do autor: o caso de uso passa a moderacao.
     NOT_AUTHOR = "notAuthor"
     # Pedido recebido depois de `created_at` mais a janela: HTTP 409
     # `MESSAGE_WINDOW_EXPIRED` (cenario 2.2).
     WINDOW_EXPIRED = "windowExpired"
+    # Moderacao em grupo ou canal sem ser o dono e sem `chat.messages.moderate`: HTTP 403
+    # `FORBIDDEN` com `requiredPermission` (cenario 3.3; ADR-063, item 6).
+    MISSING_PERMISSION = "missingPermission"
+    # Moderacao na conversa 1 pra 1: HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED` (cenario
+    # 3.4; ADR-063, item 2).
+    NOT_ALLOWED = "notAllowed"
 
 
 def author_delete_refusal(
@@ -267,4 +279,24 @@ def author_delete_refusal(
         return DeleteRefusal.NOT_AUTHOR
     if not within_change_window(message, now, edit_window_seconds):
         return DeleteRefusal.WINDOW_EXPIRED
+    return None
+
+
+# --- Remocao pela moderacao (SPEC-031, T069; pesquisa R4; ADR-063, itens 2, 3 e 6) ------
+
+
+def moderation_delete_refusal(
+    shape: ConversationShape, context: ViewerContext
+) -> DeleteRefusal | None:
+    """Recusa da remocao da mensagem de outra pessoa, ou `None` quando e aceita.
+
+    A mesma regra de `viewer.canModerateMessages` (`can_moderate_messages`), a qualquer
+    tempo (cenario 3.6): nao recebe o instante nem a mensagem. A propria mensagem nunca
+    passa por aqui, nem a de quem modera (N4; ADR-063, item 3).
+    """
+
+    if shape.type is ConversationType.DIRECT:
+        return DeleteRefusal.NOT_ALLOWED
+    if not can_moderate_messages(shape, context):
+        return DeleteRefusal.MISSING_PERMISSION
     return None

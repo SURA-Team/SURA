@@ -11,9 +11,9 @@ O log do uvicorn com a query do WebSocket nao passa pelo cliente de teste: o fil
 troca o ticket por `***` e conferido aqui com o registro no formato do uvicorn, e a
 conferencia dos logs do Compose fica na descricao do PR. Rodam com `CHAT_TEST_POSTGRES_URL`.
 
-A edicao e a exclusao (SPEC-031, T074; FR-005, SC-002) tem teste proprio: o texto antigo e
-o novo nao aparecem nos logs capturados nem nos eventos de auditoria. A remocao pela
-moderacao espera o #210 (ADR-019) e entra aqui quando a rota existir.
+A edicao, a exclusao e a remocao pela moderacao (SPEC-031, T074; FR-005, SC-002; ADR-063)
+tem teste proprio: o texto antigo e o novo nao aparecem nos logs capturados nem nos eventos
+de auditoria, nem na remocao aceita nem na recusada (403).
 """
 
 from __future__ import annotations
@@ -168,7 +168,8 @@ def test_edicao_e_exclusao_nao_registram_o_texto_antigo_nem_o_novo(
 ) -> None:
     app = realtime_app
     add_active_member(clean_engine, "u-1")
-    conversation_id = create_group(clean_engine, "u-1", name="Recepcao")
+    add_active_member(clean_engine, "u-2")
+    conversation_id = create_group(clean_engine, "u-1", "u-2", name="Recepcao")
     access_token = jwt_token("u-1", session_id=f"sessao-{uuid.uuid4()}")
     headers = {"Authorization": f"Bearer {access_token}"}
 
@@ -178,6 +179,9 @@ def test_edicao_e_exclusao_nao_registram_o_texto_antigo_nem_o_novo(
     late_body = f"Edicao fora do prazo sigilosa {uuid.uuid4()}"
     after_delete = f"Edicao da excluida sigilosa {uuid.uuid4()}"
     old_original = f"Antiga sigilosa {uuid.uuid4()}"
+    moderated = f"Removida pela moderacao sigilosa {uuid.uuid4()}"
+    member_token = jwt_token("u-2", session_id=f"sessao-{uuid.uuid4()}")
+    member_headers = {"Authorization": f"Bearer {member_token}"}
 
     ticket_response = app.client.post(TICKETS, headers=headers)
     assert ticket_response.status_code == 201, ticket_response.text
@@ -220,11 +224,21 @@ def test_edicao_e_exclusao_nao_registram_o_texto_antigo_nem_o_novo(
     assert edit(app, conversation_id, old["id"], headers, late_body).status_code == 409
     assert delete(app, conversation_id, old["id"], headers).status_code == 409
 
+    # Remocao pela moderacao (ADR-063): o participante comum e recusado (403) na mensagem
+    # do dono, e o dono remove a do participante dias depois do envio.
+    assert delete(app, conversation_id, old["id"], member_headers).status_code == 403
+    removed = send(app, conversation_id, member_headers, moderated)
+    backdate(clean_engine, removed["id"], 3 * 24 * 3_600)
+    response = delete(app, conversation_id, removed["id"], headers)
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["deletion"]["by"] == "moderation"
+
     # A captura funciona e a auditoria registrou a edicao e a exclusao, so o fato.
     assert "chat_realtime_connection_opened" in "\n".join(captured_logs)
     actions = [event.action for event in app.audit.list_events()]
     assert AuditAction.CHAT_MESSAGE_EDITED in actions
     assert AuditAction.CHAT_MESSAGE_DELETED in actions
+    assert AuditAction.CHAT_MESSAGE_REMOVED_BY_MODERATION in actions
     audit_lines = [
         json.dumps(build_audit_log_record(event, "test"), default=str) + repr(event)
         for event in app.audit.list_events()
@@ -236,6 +250,7 @@ def test_edicao_e_exclusao_nao_registram_o_texto_antigo_nem_o_novo(
         "edicao fora do prazo": late_body,
         "edicao da excluida": after_delete,
         "texto da mensagem antiga": old_original,
+        "texto removido pela moderacao": moderated,
     }
     _assert_absent(captured_logs, secrets)
     _assert_absent(audit_lines, secrets)

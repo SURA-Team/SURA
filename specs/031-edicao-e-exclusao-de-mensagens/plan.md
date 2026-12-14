@@ -307,3 +307,10 @@ apps/mobile/src/
 ## Acompanhamento de complexidade
 
 Sem violação a justificar. A exceção de fluxo registrada antes (o plano seguir para as tarefas com `[NEEDS CLARIFICATION: DEC-090]` aberto) deixou de existir: a DEC-090 e a DEC-100 foram decididas em 2026-12-11. As esperas que continuam (#206, #210, #161 e #160) são merges de ADR e de base, e não pontos sem decisão; a divergência D-031-1 muda só o texto de uma recusa no contrato e as tarefas T049, T051 e T052.
+
+### Moderação (depois do merge do #210, 2026-12-14)
+
+- T063–T069 e T074 feitas no backend: `chat.messages.moderate` no catálogo; `canModerateMessages` na lista e no detalhe; remoção pela moderação a qualquer tempo, 403 com `requiredPermission` em grupo e canal, 409 na 1 pra 1; a própria mensagem de quem modera segue a regra do autor (N4). Os testes com `requires_moderation` passaram a rodar; os com `until_moderation` pulam.
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14): `canModerateMessages` continua opcional no esquema** de `ConversationViewer`, embora o servidor o mande sempre a partir desta spec.
+  - **Motivo:** é a alternativa da N6: clientes e mocks de specs anteriores seguem válidos sem o campo.
+  - **Como desfazer:** pôr `canModerateMessages` em `required` do `ConversationViewer` no contrato.

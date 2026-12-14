@@ -37,6 +37,17 @@ Exclusao pelo autor (T057; pesquisa R4 e R5; plano, N3, N4 e D-031-1):
   5); `seq`, `lastActivityAt` e a ordem da lista de conversas nao mudam (R5);
 - a gravacao, o aviso e a auditoria sao passos nomeados, como na edicao. A auditoria
   `ChatMessageDeleted` sai depois do commit, sem o texto.
+
+Remocao pela moderacao (T069; pesquisa R4 e R7; ADR-063, itens 2, 3, 5 e 6):
+
+- a mensagem de outra pessoa passa por `moderation_delete_refusal`, depois da mesma
+  participacao e da mesma mensagem do periodo vigente: na conversa 1 pra 1, HTTP 409
+  `CONVERSATION_ACTION_NOT_ALLOWED`; em grupo ou canal, sem ser o dono e sem
+  `chat.messages.moderate`, HTTP 403 com a permissao exigida. A qualquer tempo, sem prazo;
+- a propria mensagem segue sempre a regra do autor, com prazo, tambem para quem modera
+  (N4; ADR-063, item 3);
+- grava `deletion_reason = moderation` e quem removeu, e a auditoria
+  `ChatMessageRemovedByModeration` leva `messageAuthorId`, sem o texto.
 """
 
 from __future__ import annotations
@@ -61,7 +72,7 @@ from chat_api.application.ports.directory import UserDirectory
 from chat_api.application.ports.repositories import Repositories, UnitOfWork
 from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
 from chat_api.domain.audit import AuditAction, AuditEvent
-from chat_api.domain.conversation import Conversation, ConversationType
+from chat_api.domain.conversation import Conversation, ConversationType, ViewerContext
 from chat_api.domain.member import MemberStatus
 from chat_api.domain.message import (
     DeleteRefusal,
@@ -70,10 +81,16 @@ from chat_api.domain.message import (
     Message,
     author_delete_refusal,
     edit_refusal,
+    moderation_delete_refusal,
     validate_body,
 )
 from chat_api.domain.participation import Participation
-from chat_api.domain.permissions import GENERAL_CHANNEL_PUBLISH, Principal
+from chat_api.domain.permissions import (
+    CHANNELS_MANAGE,
+    GENERAL_CHANNEL_PUBLISH,
+    MESSAGES_MODERATE,
+    Principal,
+)
 from chat_api.settings import DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
 
 # `resource_type` dos eventos de auditoria da mensagem (modelo de dados, "Auditoria").
@@ -240,18 +257,26 @@ class MessageChangeService:
                 raise MessageNotFoundError
             deleted: Message | None = None
             if not message.is_deleted:
-                # SPEC-031 (T069): a remocao pela moderacao, da mensagem de outra pessoa,
-                # entra aqui, antes da regra do autor (espera o merge do #210, ADR-063).
-                _raise_delete_refusal(
-                    author_delete_refusal(
-                        message,
-                        deleter_user_id=user_id,
-                        now=requested_at,
-                        edit_window_seconds=self._edit_window_seconds,
+                if message.author_user_id == user_id:
+                    # A propria mensagem: a regra do autor, com prazo, mesmo para quem
+                    # modera (N4; ADR-063, item 3).
+                    _raise_delete_refusal(
+                        author_delete_refusal(
+                            message,
+                            deleter_user_id=user_id,
+                            now=requested_at,
+                            edit_window_seconds=self._edit_window_seconds,
+                        )
                     )
-                )
+                    reason = DeletionReason.AUTHOR
+                else:
+                    # Mensagem de outra pessoa: a moderacao, a qualquer tempo (T069).
+                    _raise_delete_refusal(
+                        self._moderation_refusal(repos, principal, conversation_id, participation)
+                    )
+                    reason = DeletionReason.MODERATION
                 deleted = self._save_deletion(
-                    repos, message, deleted_by_user_id=user_id, reason=DeletionReason.AUTHOR
+                    repos, message, deleted_by_user_id=user_id, reason=reason
                 )
                 self._notify_updated(repos, deleted, correlation_id)
             # Ja excluida: a repeticao responde com o aviso como esta (D-031-1).
@@ -269,6 +294,31 @@ class MessageChangeService:
         )
 
     # --- Passos nomeados da exclusao -----------------------------------------------------
+
+    def _moderation_refusal(
+        self,
+        repos: Repositories,
+        principal: Principal,
+        conversation_id: str,
+        participation: Participation,
+    ) -> DeleteRefusal | None:
+        """A regra de `viewer.canModerateMessages` para quem remove (ADR-063, item 2).
+
+        So o tipo da conversa, o papel vigente e as permissoes contam: a moderacao nao
+        depende de `canPublish` nem da conversa so leitura.
+        """
+
+        conversation = repos.conversations.get(conversation_id)
+        if conversation is None:
+            raise ConversationNotFoundError
+        context = ViewerContext(
+            role=participation.role,
+            participant_can_publish=participation.can_publish,
+            has_general_channel_publish=principal.has_unrestricted(GENERAL_CHANNEL_PUBLISH),
+            has_channels_manage=principal.has_unrestricted(CHANNELS_MANAGE),
+            has_messages_moderate=principal.has_unrestricted(MESSAGES_MODERATE),
+        )
+        return moderation_delete_refusal(conversation.shape, context)
 
     def _save_deletion(
         self,
@@ -301,17 +351,23 @@ class MessageChangeService:
     def _audit_deletion(
         self, message: Message, deleter_user_id: str, correlation_id: str | None
     ) -> None:
-        """`ChatMessageDeleted`, depois do commit, so com o fato (ADR-059, item 7)."""
+        """`ChatMessageDeleted` ou `ChatMessageRemovedByModeration`, depois do commit, so
+        com o fato (ADR-059, item 7; pesquisa R7). A remocao leva `messageAuthorId`."""
 
+        action = AuditAction.CHAT_MESSAGE_DELETED
+        metadata = {"conversationId": message.conversation_id}
+        if message.deletion_reason is DeletionReason.MODERATION:
+            action = AuditAction.CHAT_MESSAGE_REMOVED_BY_MODERATION
+            metadata["messageAuthorId"] = message.author_user_id
         self._audit.record(
             AuditEvent(
                 event_id=str(uuid4()),
-                action=AuditAction.CHAT_MESSAGE_DELETED,
+                action=action,
                 resource_type=MESSAGE_RESOURCE,
                 resource_id=message.id,
                 user_id=deleter_user_id,
                 correlation_id=correlation_id,
-                metadata={"conversationId": message.conversation_id},
+                metadata=metadata,
             )
         )
 
@@ -378,8 +434,9 @@ def _raise_delete_refusal(refusal: DeleteRefusal | None) -> None:
         return
     if refusal is DeleteRefusal.WINDOW_EXPIRED:
         raise MessageWindowExpiredError
-    # Mensagem de outra pessoa. Ate a moderacao (T069), sempre 409; depois dela, a 1 pra 1
-    # continua 409, e o grupo ou o canal sem dono nem permissao passa a 403.
+    if refusal is DeleteRefusal.MISSING_PERMISSION:
+        raise PermissionDeniedError(MESSAGES_MODERATE)
+    # Moderacao na conversa 1 pra 1 (ADR-063, item 6).
     raise ConversationActionNotAllowedError
 
 
