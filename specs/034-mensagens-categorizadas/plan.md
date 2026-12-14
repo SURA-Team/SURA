@@ -134,6 +134,12 @@ Aplicadas neste plano pela recomendação; o Tech Lead pode vetar no relatório 
 - **Mock do app:** os testes chamam `resetSavedMessagesMock` junto com `resetChatMock`, para não mexer em mais uma linha do `chat-service.mock.js` (dividido com a 031). No canal só leitura, sem `chat.channels.manage`, fixar responde primeiro 403, como o `sendMessage`; o backend confere essa ordem na T023. Desfazer: chamar o reset novo de dentro do `resetChatMock`, ou inverter a ordem nos dois lados.
 - **T015 (menu de ações) espera o Figma** (CHAT 34.01 e 34.02) e o formato das seções combinado com a 031 (N15).
 
+**Decisões da Fase 3 (Tech Lead, aceitas de antemão no modo direto, 2026-12-14).** Cada uma com Motivo e Como desfazer:
+- **T023 segue o ADR-063 do #210 sem a parte do dono do canal manual** (T024). Hoje, nos três tipos de canal, só `chat.channels.manage` fixa; o mock do app já aceita o dono, então app e servidor divergem nesse caso até a T024. Motivo: o #210 é da Tech Lead e está pronto para aprovação. Desfazer: reverter `can_pin_messages`/`pin_refusal` se o ADR-063 mudar.
+- **Ordem das recusas ao fixar:** 400, 404, 403, 409 da regra, 404 `MESSAGE_NOT_FOUND`, 409 do limite sob a trava da conversa; o papel é relido sob a trava. Motivo: a R2 não fixava a ordem; segue o `sendMessage`. Desfazer: reordenar em `pinned_message_service.py` e no mock.
+- **`api/realtime_runtime.py` e `api/schemas/conversations.py` também são arquivos divididos** (a 031 liga o `message.updated` no mesmo ponto). Mudança mínima em cada um.
+- **App:** `usePinnedMessages` aceita `{ conversation }` da tela para não buscar de novo; recomendação para a T034: passar a conversa. As partes de tela de T031, T032, T034 e T035 esperam o Figma.
+
 ## Pendências de tela e escopo
 
 O que depende destes pontos está marcado no `tasks.md`; o resto segue.

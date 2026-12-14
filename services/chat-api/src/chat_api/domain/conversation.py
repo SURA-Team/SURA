@@ -160,6 +160,8 @@ class ConversationViewer:
     can_publish: bool
     can_manage_participants: bool
     can_leave: bool
+    # SPEC-034: `canPinMessages`, pela regra de `domain/saved_messages.py`.
+    can_pin_messages: bool = False
 
 
 def is_read_only(shape: ConversationShape, context: ViewerContext) -> bool:
@@ -238,9 +240,13 @@ def send_refusal(
 
 
 def build_viewer(shape: ConversationShape, context: ViewerContext) -> ConversationViewer:
+    # Importado aqui: `domain/saved_messages.py` usa as regras deste modulo.
+    from chat_api.domain.saved_messages import can_pin_messages
+
     return ConversationViewer(
         role=context.role,
         can_publish=can_publish(shape, context),
         can_manage_participants=can_manage_participants(shape, context),
         can_leave=can_leave(shape),
+        can_pin_messages=can_pin_messages(shape, context),
     )

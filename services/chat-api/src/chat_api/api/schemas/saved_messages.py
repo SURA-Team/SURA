@@ -24,6 +24,7 @@ from chat_api.api.schemas.messages import present_message
 from chat_api.api.validation import StrictModel
 from chat_api.application.conversation_queries import ConversationView
 from chat_api.application.message_service import MessageView
+from chat_api.application.pinned_message_service import PinnedMessageView
 from chat_api.application.ports.repositories import (
     MessageCategoryRecord,
     PinnedMessageRecord,
@@ -87,6 +88,12 @@ def present_pinned_message(record: PinnedMessageRecord, author: ChatProfile) -> 
     if record.expires_at is not None:
         body["expiresAt"] = _datetime(record.expires_at)
     return body
+
+
+def present_pinned_messages(views: Sequence[PinnedMessageView]) -> list[dict[str, Any]]:
+    """`Conversation.pinnedMessages` e os itens de `pinMessage`, na ordem recebida."""
+
+    return [present_pinned_message(view.record, view.author) for view in views]
 
 
 def present_viewer_marks(marks: ViewerMarks) -> dict[str, Any]:
@@ -169,3 +176,11 @@ def pinned_messages_updated_event(
 
 def _datetime(value: datetime) -> str:
     return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+def pinned_messages_event(
+    conversation_id: str, views: Sequence[PinnedMessageView]
+) -> dict[str, Any]:
+    """O evento de um destinatario, com as fixadas que ele le (distribuicao, T028)."""
+
+    return pinned_messages_updated_event(conversation_id, present_pinned_messages(views))

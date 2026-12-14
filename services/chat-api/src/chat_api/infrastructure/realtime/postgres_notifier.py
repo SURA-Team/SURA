@@ -27,6 +27,7 @@ from chat_api.infrastructure.realtime.realtime_log import RealtimeLog
 CHANNEL = "chat_realtime"
 NOTICE_MESSAGE = "message"
 NOTICE_CLOSE_USER = "closeUser"
+NOTICE_PINNED_MESSAGES = "pinnedMessages"
 MIN_BACKOFF_SECONDS = 1.0
 MAX_BACKOFF_SECONDS = 30.0
 
@@ -57,6 +58,18 @@ class PostgresRealtimeNotifier:
                 "type": NOTICE_CLOSE_USER,
                 "userId": user_id,
                 "reason": reason,
+                "correlationId": correlation_id,
+            }
+        )
+
+    def notify_pinned_messages(self, conversation_id: str, correlation_id: str | None) -> None:
+        """As fixadas da conversa mudaram (SPEC-034): cada instancia monta a lista por
+        destinatario e envia `conversation.pinnedMessagesUpdated`."""
+
+        self._notify(
+            {
+                "type": NOTICE_PINNED_MESSAGES,
+                "conversationId": conversation_id,
                 "correlationId": correlation_id,
             }
         )

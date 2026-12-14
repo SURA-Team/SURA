@@ -288,6 +288,7 @@ class FavoriteMessageModel(Base):
     """Favorita pessoal; `conversation_id` e copia da propria `messages`."""
 
     __tablename__ = "favorite_messages"
+    __table_args__ = (Index("ix_favorite_messages_message", "message_id"),)
 
     user_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     message_id: Mapped[uuid.UUID] = mapped_column(
@@ -330,6 +331,7 @@ class MessageCategoryMarkModel(Base):
             "category_id",
             "message_id",
         ),
+        Index("ix_message_category_marks_message", "message_id"),
     )
 
     category_id: Mapped[uuid.UUID] = mapped_column(

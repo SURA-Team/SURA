@@ -18,8 +18,10 @@ from chat_api.api.schemas.messages import (
     connection_closing_event,
     message_created_event,
 )
+from chat_api.api.schemas.saved_messages import pinned_messages_event
 from chat_api.application.member_sync_service import utc_now
 from chat_api.application.message_fanout import MessageFanout
+from chat_api.application.pinned_fanout import PinnedFanout
 from chat_api.application.profile_resolver import ProfileResolver
 from chat_api.infrastructure.postgres_unit_of_work import PostgresUnitOfWork
 from chat_api.infrastructure.realtime.connection_registry import (
@@ -82,6 +84,10 @@ def build_realtime_runtime(
         registry,
         message_created_event,
         log,
+    )
+    # SPEC-034: o aviso `pinnedMessages` chega pela mesma escuta.
+    fanout.pinned = PinnedFanout(
+        PostgresUnitOfWork(session_factory), profiles, registry, pinned_messages_event, log
     )
     listener = PostgresRealtimeListener(
         database_url or settings.database_url, fanout.on_notice, log=log

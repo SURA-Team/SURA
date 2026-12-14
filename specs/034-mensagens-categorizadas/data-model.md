@@ -60,6 +60,8 @@ Fixada **vigente**: `expires_at IS NULL OR expires_at > now()`. Toda leitura usa
 
 Índice da PK `(user_id, message_id)`, usado pela lista e pelas marcações de uma página. A lista ordena por `messages.created_at DESC, messages.id DESC` com junção pela chave de `messages`.
 
+Índice em `message_id`, para o `ON DELETE CASCADE` do expurgo achar as favoritas da mensagem apagada sem varrer a tabela (decisão da Fase 2 do [plano](plan.md#decisões-técnicas-novas-mão-dupla-para-veto-do-tech-lead)).
+
 ## `message_categories` — categoria pessoal (nova)
 
 | Coluna | Tipo | Regras |
@@ -89,7 +91,7 @@ A categoria não é ligada a uma mensagem: não sai no expurgo e fica até o don
 | `conversation_id` | uuid | A conversa da mensagem |
 | `created_at` | timestamptz | Quando foi marcada |
 
-Índices: `(owner_user_id, message_id)` para as marcações de uma página; `(owner_user_id, category_id, message_id)` para a lista da categoria e o filtro da SPEC-033 ([pesquisa, R11](research.md#r11-o-que-a-spec-033-consome)).
+Índices: `(owner_user_id, message_id)` para as marcações de uma página; `(owner_user_id, category_id, message_id)` para a lista da categoria e o filtro da SPEC-033 ([pesquisa, R11](research.md#r11-o-que-a-spec-033-consome)); `message_id`, para o `ON DELETE CASCADE` do expurgo (decisão da Fase 2 do [plano](plan.md#decisões-técnicas-novas-mão-dupla-para-veto-do-tech-lead)).
 
 `setMessageCategories` apaga as marcações da pessoa na mensagem que não estão no pedido e insere as que faltam, na mesma transação.
 

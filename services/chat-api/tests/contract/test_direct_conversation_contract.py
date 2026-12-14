@@ -19,6 +19,8 @@ DETAIL_KEYS = {
     "lastActivityAt", "viewer", "createdAt", "participantsCount", "owner",
     # SPEC-024: ultima mensagem, ultimo `seq` e marca de nao lida.
     "lastMessage", "lastSeq", "hasUnread",
+    # SPEC-034: fixadas da conversa.
+    "pinnedMessages",
 }
 
 
@@ -47,6 +49,7 @@ def test_cenario_1_2_cria_na_primeira_vez_com_201(chat_app: ChatTestApp) -> None
         "canPublish": True,
         "canManageParticipants": False,
         "canLeave": False,
+        "canPinMessages": True,
     }
     assert "owner" not in data and "channelKind" not in data and "name" not in data
 

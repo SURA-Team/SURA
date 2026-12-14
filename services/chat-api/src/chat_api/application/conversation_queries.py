@@ -18,12 +18,18 @@ from __future__ import annotations
 
 import base64
 import binascii
+import dataclasses
 import json
 from dataclasses import dataclass
 from datetime import datetime
 
 from chat_api.application.errors import ConversationNotFoundError, InvalidCursorError
 from chat_api.application.member_sync_service import MemberSyncService
+from chat_api.application.pinned_message_service import (
+    PinnedMessageView,
+    pinned_message_views,
+    pinned_messages_for,
+)
 from chat_api.application.ports.directory import StructureRef
 from chat_api.application.ports.repositories import (
     ConversationMessageFacts,
@@ -97,6 +103,8 @@ class ConversationView:
     last_message: MessagePreviewView | None = None
     last_seq: int = 0
     has_unread: bool = False
+    # SPEC-034: so no detalhe, para quem participa hoje.
+    pinned_messages: tuple[PinnedMessageView, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -201,6 +209,7 @@ class ConversationQueries:
             )
             row = CurrentParticipation(conversation=conversation, participation=participation)
             facts = _message_facts(repos, user_id, [row])
+            pinned = pinned_messages_for(repos, conversation.id, participation)
 
         [view] = self._views(
             principal,
@@ -211,7 +220,12 @@ class ConversationQueries:
             correlation_id,
             detail=detail,
         )
-        return view
+        return dataclasses.replace(
+            view,
+            pinned_messages=pinned_message_views(
+                pinned, self._profiles, access_token=access_token, correlation_id=correlation_id
+            ),
+        )
 
     def _self_heal(self, user_id: str, correlation_id: str | None) -> bool:
         """Confere o colaborador no Servico de Usuarios; devolve se ele esta ativo.

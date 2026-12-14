@@ -18,7 +18,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from chat_api.application.errors import DependencyUnavailableError
 from chat_api.application.member_sync_service import utc_now
@@ -27,6 +27,9 @@ from chat_api.application.ports.realtime import ConnectionRegistry, RealtimeLogP
 from chat_api.application.ports.repositories import UnitOfWork
 from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
 from chat_api.domain.message import Message
+
+if TYPE_CHECKING:
+    from chat_api.application.pinned_fanout import PinnedFanout
 
 NOTICE_MESSAGE = "message"
 NOTICE_CLOSE_USER = "closeUser"
@@ -37,6 +40,10 @@ MessageEventBuilder = Callable[[Message, ChatProfile, bool], dict[str, Any]]
 
 
 class MessageFanout:
+    # SPEC-034: distribuicao das fixadas, ligada pelo `realtime_runtime` (aviso
+    # `pinnedMessages`).
+    pinned: PinnedFanout | None = None
+
     def __init__(
         self,
         unit_of_work: UnitOfWork,
@@ -68,6 +75,8 @@ class MessageFanout:
             reason = payload.get("reason")
             if isinstance(user_id, str) and isinstance(reason, str):
                 await self._registry.close_user(user_id, reason)
+        elif notice_type == "pinnedMessages" and self.pinned is not None:
+            await self.pinned.on_notice(payload)
 
     async def deliver(
         self, conversation_id: str, message_id: str, correlation_id: str | None

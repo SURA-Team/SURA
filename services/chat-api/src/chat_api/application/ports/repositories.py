@@ -291,7 +291,13 @@ class PinnedMessageRepository(Protocol):
         ...
 
     def delete(self, conversation_id: str, message_id: str) -> bool:
-        """Desafixa; devolve False se a mensagem nao estava fixada."""
+        """Desafixa; devolve False se a mensagem nao estava fixada ou ja tinha vencido."""
+        ...
+
+    def current_viewers_among(
+        self, conversation_id: str, user_ids: Sequence[str]
+    ) -> dict[str, datetime]:
+        """Quem, entre `user_ids`, participa hoje, com a entrada do periodo vigente."""
         ...
 
 

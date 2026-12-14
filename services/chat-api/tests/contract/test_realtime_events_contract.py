@@ -110,3 +110,48 @@ def test_connection_closing_valida_nos_dois_motivos() -> None:
 def test_pong_valida() -> None:
     assert_asyncapi_payload(pong_event(), "pong")
     assert_asyncapi_payload({"action": "ping"}, "ping")
+
+
+# SPEC-034 (T022): `conversation.pinnedMessagesUpdated`, como a distribuicao o envia.
+
+
+def test_pinned_messages_updated_valida_com_e_sem_prazo_e_vazio() -> None:
+    from chat_api.api.schemas.saved_messages import pinned_messages_event
+    from chat_api.application.pinned_message_service import PinnedMessageView
+    from chat_api.application.ports.repositories import PinnedMessageRecord
+    from chat_api.domain.saved_messages import PinDuration
+
+    def view(duration: PinDuration, expires_at: datetime | None) -> PinnedMessageView:
+        record = PinnedMessageRecord(
+            message=MESSAGE,
+            duration=duration,
+            pinned_at=NOW,
+            expires_at=expires_at,
+            pinned_by_user_id="u-2",
+        )
+        return PinnedMessageView(record=record, author=AUTHOR)
+
+    registry = _registry()
+    socket = FakeWebSocket()
+    connection = _connection("u-2", socket, NOW + timedelta(minutes=15))
+    events = [
+        pinned_messages_event(
+            MESSAGE.conversation_id,
+            [view(PinDuration.ONE_DAY, NOW + timedelta(hours=24)), view(PinDuration.ALWAYS, None)],
+        ),
+        pinned_messages_event(MESSAGE.conversation_id, []),
+    ]
+
+    result = run_async(registry.deliver([(connection, event) for event in events]))
+
+    assert (result.delivered, result.failed) == (2, 0)
+    received = socket.events("conversation.pinnedMessagesUpdated")
+    assert len(received) == 2
+    for event in received:
+        assert_asyncapi_schema(event, "PinnedMessagesUpdatedEvent")
+        assert event["data"]["conversationId"] == MESSAGE.conversation_id
+    with_pins, empty = received
+    assert [pin["duration"] for pin in with_pins["data"]["pinnedMessages"]] == ["oneDay", "always"]
+    assert "expiresAt" not in with_pins["data"]["pinnedMessages"][1]
+    assert "clientMessageId" not in with_pins["data"]["pinnedMessages"][0]["message"]
+    assert empty["data"]["pinnedMessages"] == []
