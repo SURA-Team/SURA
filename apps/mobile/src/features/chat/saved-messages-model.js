@@ -236,3 +236,24 @@ export function mergeSavedPages(items, nextItems) {
 
   return added.length === 0 ? items ?? [] : [...(items ?? []), ...added];
 }
+
+// --- Tela "Mensagens salvas" (CHAT 34.08 a 34.10 e 34.18) -----------------------
+
+/** "3 favoritas · de todas as conversas" (CHAT 34.08), com o total do servidor. */
+export function favoritesCountLabelOf(totalCount) {
+  const count = Number.isInteger(totalCount) && totalCount > 0 ? totalCount : 0;
+
+  return `${count} ${count === 1 ? "favorita" : "favoritas"} · de todas as conversas`;
+}
+
+/**
+ * Data da mensagem salva na linha (CHAT 34.08): "Hoje" no mesmo dia e "28/11"
+ * antes disso, no fuso do aparelho. Vazio com data inválida.
+ */
+export function savedDateLabelOf(isoDate, now = Date.now()) {
+  const time = timeOf(isoDate);
+  if (time === null) return "";
+  if (startOfDay(time) >= startOfDay(now)) return "Hoje";
+
+  return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(new Date(time));
+}

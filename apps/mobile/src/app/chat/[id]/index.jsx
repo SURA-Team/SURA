@@ -29,6 +29,7 @@ import { CREATE_KIND, hasParticipantHistory, historyNoticesOf } from "@/features
 import { SEND_REFUSAL } from "@/features/chat/message-model";
 import { setOpenConversation } from "@/features/chat/open-conversation";
 import useConversationMessages, { LOAD_STATUS } from "@/features/chat/useConversationMessages";
+import useFavoriteMessage from "@/features/chat/useFavoriteMessage";
 import usePinnedMessages from "@/features/chat/usePinnedMessages";
 import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
 import useServiceContext from "@/features/users/useServiceContext";
@@ -131,7 +132,8 @@ export default function ConversationScreen() {
     () => router.push(`/chat/${encodeURIComponent(conversationId)}/pinned`),
     [conversationId],
   );
-  const savedActions = useSavedMessageActions({ conversation, pinned, onOpenPinnedList: openPinnedList });
+  const favorite = useFavoriteMessage(conversationId, context, messages.patchMessage);
+  const savedActions = useSavedMessageActions({ conversation, pinned, favorite, onOpenPinnedList: openPinnedList });
   const pinnedMessageIds = useMemo(
     () => new Set(pinned.pinnedMessages.map((item) => item.message?.id)),
     [pinned.pinnedMessages],

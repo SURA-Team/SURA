@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import AppModal from "@/components/ui/AppModal";
 import PinDurationSheet, { PinLimitNotice } from "@/features/chat/components/PinDurationSheet";
-import { isPinnedMessage } from "@/features/chat/saved-messages-model";
+import { FAVORITE_ACTION, favoriteActionOf, isPinnedMessage } from "@/features/chat/saved-messages-model";
 import { CONVERSATION_TYPE, SAVED_MESSAGES_ERROR_CODES } from "@/services/chat/chat-types";
 import { colors } from "@/theme";
 
@@ -17,6 +17,8 @@ const NOTE_TYPES = new Set([CONVERSATION_TYPE.GROUP, CONVERSATION_TYPE.CHANNEL])
 const FAILURES = Object.freeze({
   pin: "Não foi possível fixar a mensagem",
   unpin: "Não foi possível desafixar a mensagem",
+  favorite: "Não foi possível favoritar a mensagem",
+  unfavorite: "Não foi possível desfavoritar a mensagem",
 });
 
 /**
@@ -32,15 +34,22 @@ const FAILURES = Object.freeze({
  * - As outras recusas avisam e buscam as fixadas de novo, porque a permissão
  *   ou a mensagem podem ter mudado.
  *
- * Favoritar e Categorizar entram nesta mesma seção nas histórias 2 e 3.
+ * - "Favoritar" ou "Desfavoritar", pelo `viewerMarks` da mensagem, para todos
+ *   (história 2, CHAT 34.01 e 34.02), indisponível sem conexão (CHAT 34.18).
+ *   A marcação muda na hora e volta atrás na recusa, com aviso
+ *   (`useFavoriteMessage`). Com ela, o menu sempre tem um item e abre também
+ *   para quem não fixa, com a nota do CHAT 34.02.
+ *
+ * Categorizar entra nesta mesma seção na história 3.
  *
  * @param {object} params
  * @param {object} [params.conversation] a `Conversation` aberta.
  * @param {ReturnType<import("@/features/chat/usePinnedMessages").default>} params.pinned
+ * @param {ReturnType<import("@/features/chat/useFavoriteMessage").default>} [params.favorite]
  * @param {() => void} params.onOpenPinnedList
  * @returns {{ sectionsFor: (message: object) => object[], overlays: import("react").ReactNode }}
  */
-export default function useSavedMessageActions({ conversation, pinned, onOpenPinnedList }) {
+export default function useSavedMessageActions({ conversation, pinned, favorite, onOpenPinnedList }) {
   const [pinTarget, setPinTarget] = useState(null);
   const [limitVisible, setLimitVisible] = useState(false);
   const [failure, setFailure] = useState(null);
@@ -85,6 +94,40 @@ export default function useSavedMessageActions({ conversation, pinned, onOpenPin
     [fail, unpin],
   );
 
+  const toggleFavorite = useCallback(
+    async (message, marked) => {
+      try {
+        await favorite?.setFavorite(message, marked);
+      } catch {
+        setFailure(marked ? FAILURES.favorite : FAILURES.unfavorite);
+      }
+    },
+    [favorite],
+  );
+
+  function favoriteItemFor(message) {
+    const disabled = !favorite?.canMark;
+
+    return favoriteActionOf(message) === FAVORITE_ACTION.UNFAVORITE
+      ? {
+          id: "unfavorite",
+          icon: "star-fill",
+          iconColor: colors.palette.yellow[600],
+          label: "Desfavoritar",
+          disabled,
+          onPress: (target) => toggleFavorite(target, false),
+        }
+      : {
+          id: "favorite",
+          icon: "star-regular",
+          iconColor: colors.palette.yellow[600],
+          label: "Favoritar",
+          description: "Só você vê",
+          disabled,
+          onPress: (target) => toggleFavorite(target, true),
+        };
+  }
+
   function sectionsFor(message) {
     if (!message) return [];
 
@@ -106,6 +149,7 @@ export default function useSavedMessageActions({ conversation, pinned, onOpenPin
     } else if (NOTE_TYPES.has(conversation?.type)) {
       note = NO_PIN_NOTE;
     }
+    if (favorite) items.push(favoriteItemFor(message));
 
     return [{ id: SAVED_SECTION_ID, items, note }];
   }

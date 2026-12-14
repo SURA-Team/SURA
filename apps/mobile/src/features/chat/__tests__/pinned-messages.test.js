@@ -38,7 +38,7 @@ jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
-const { Text } = require("react-native");
+const { Modal, Text } = require("react-native");
 const { router } = require("expo-router");
 const AppModal = require("@/components/ui/AppModal").default;
 const MessageActions = require("@/features/chat/components/MessageActions").default;
@@ -188,11 +188,41 @@ describe("ações da mensagem na conversa", () => {
     await openActions(messageId);
     const [section] = actions().props.sections;
 
-    expect(section.items).toEqual([]);
+    expect(section.items.map((item) => item.id)).toEqual(["favorite"]);
     expect(section.note).toBe("Só o dono do grupo fixa mensagens. Nos canais, quem gerencia o canal.");
-    // Sem nenhuma ação desta spec, o menu ainda não abre (Favoritar e Categorizar
-    // entram nas histórias 2 e 3).
     expect(pressablesByLabel("Fixar no topo")).toHaveLength(0);
+    // Com "Favoritar" (história 2), o menu abre e mostra a nota (CHAT 34.02).
+    expect(actions().findByType(Modal).props.visible).toBe(true);
+    expect(texts()).toEqual(
+      expect.arrayContaining(["Favoritar", "Só o dono do grupo fixa mensagens. Nos canais, quem gerencia o canal."]),
+    );
+  });
+
+  it("no canal, quem não gerencia vê a nota; na conversa 1 pra 1, nunca (CHAT 34.02, cenário 1.3)", async () => {
+    const manager = MOCK_ACCOUNTS.find((account) => account.email === "gestor@sura.test");
+    const MANAGER = Object.freeze({ id: manager.id, roles: [...manager.roles] });
+    const channel = await chatService.getConversation(IDS.manualChannel, contextOf(MANAGER));
+    expect(channel.viewer.canPinMessages).toBe(false);
+    const [channelMessage] = await messageIdsOf(IDS.manualChannel, MANAGER);
+    await render(ConversationScreen, MANAGER, IDS.manualChannel);
+
+    await openActions(channelMessage);
+    expect(actions().findByType(Modal).props.visible).toBe(true);
+    expect(texts()).toContain("Só o dono do grupo fixa mensagens. Nos canais, quem gerencia o canal.");
+    act(() => renderer.unmount());
+    realtimeClient.stop();
+
+    // 1 pra 1 com o colega inativo: ninguém fixa, e a nota não se aplica.
+    const direct = await chatService.getConversation(IDS.directInactive, contextOf(ADMIN));
+    expect(direct.viewer.canPinMessages).toBe(false);
+    const [directMessage] = await messageIdsOf(IDS.directInactive, ADMIN);
+    await render(ConversationScreen, ADMIN, IDS.directInactive);
+
+    await openActions(directMessage);
+    const [section] = actions().props.sections;
+    expect(section.items.map((item) => item.id)).toEqual(["favorite"]);
+    expect(section.note).toBeUndefined();
+    expect(actions().findByType(Modal).props.visible).toBe(true);
   });
 
   it("na conversa 1 pra 1, qualquer um dos dois fixa (cenário 1.6)", async () => {

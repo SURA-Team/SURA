@@ -129,3 +129,22 @@ describe("textos das fixadas (CHAT 34.05 a 34.07)", () => {
     expect(isPinnedMessage(undefined, "m1")).toBe(false);
   });
 });
+
+describe("textos da tela Mensagens salvas (CHAT 34.08)", () => {
+  const { favoritesCountLabelOf, savedDateLabelOf } = require("@/features/chat/saved-messages-model");
+
+  it("conta as favoritas no singular e no plural", () => {
+    expect(favoritesCountLabelOf(3)).toBe("3 favoritas · de todas as conversas");
+    expect(favoritesCountLabelOf(1)).toBe("1 favorita · de todas as conversas");
+    expect(favoritesCountLabelOf(0)).toBe("0 favoritas · de todas as conversas");
+    expect(favoritesCountLabelOf(undefined)).toBe("0 favoritas · de todas as conversas");
+  });
+
+  it("mostra Hoje no mesmo dia e o dia e o mês antes disso", () => {
+    const now = new Date(2026, 11, 14, 10, 0).getTime();
+
+    expect(savedDateLabelOf(new Date(2026, 11, 14, 0, 5).toISOString(), now)).toBe("Hoje");
+    expect(savedDateLabelOf(new Date(2026, 10, 28, 23, 50).toISOString(), now)).toBe("28/11");
+    expect(savedDateLabelOf("invalida", now)).toBe("");
+  });
+});

@@ -1,12 +1,43 @@
-// Favoritas (SPEC-034, T047, só a lógica; T048 e T050): "Favoritar" ou
+// Favoritas (SPEC-034, T047 a T050): "Favoritar" ou
 // "Desfavoritar" pelo `viewerMarks` (cenários 2.1 e 2.4); a marcação otimista
 // na conversa, com volta atrás na recusa; a lista de favoritas carregando,
 // vazia e preenchida, com `totalCount` e as categorias de cada item (CHAT 34.08
 // a 34.10), paginada por cursor; sem conexão, a lista continua visível e
-// marcar fica indisponível (CHAT 34.18). Os textos e a tela esperam a
-// conferência com o Figma (T049 e T054).
+// marcar fica indisponível (CHAT 34.18). As telas (T049 e T050) ficam nos
+// blocos do fim: "Favoritar" e "Desfavoritar" no menu de ações (CHAT 34.01 e
+// 34.02) e "Mensagens salvas" carregando, vazia, preenchida e sem conexão
+// (CHAT 34.08 a 34.10 e 34.18). Abrir a conversa na mensagem espera a SPEC-026
+// (T051).
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
+
+jest.setTimeout(20000);
+
+const mockSession = { user: null };
+const mockParams = { id: undefined };
+// Sem conexão nas telas: o estado que `useRealtimeStatus` devolve.
+const mockRealtimeStatus = { isOffline: false, hide: () => {} };
+
+jest.mock("expo-router", () => {
+  const { useEffect } = require("react");
+  return {
+    router: {
+      push: jest.fn(),
+      replace: jest.fn(),
+      back: jest.fn(),
+      canGoBack: () => false,
+    },
+    useFocusEffect: (effect) => useEffect(effect, [effect]),
+    useLocalSearchParams: () => mockParams,
+  };
+});
+jest.mock("@/hooks/useHardwareBack", () => () => {});
+jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
+jest.mock("@/features/chat/useRealtimeStatus", () => () => ({
+  isOffline: mockRealtimeStatus.isOffline,
+  reconnectedNotice: null,
+  hideReconnectedNotice: mockRealtimeStatus.hide,
+}));
 
 jest.mock("expo-network", () => ({
   getNetworkStateAsync: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
@@ -493,6 +524,228 @@ describe("favoritas sobre o mock de cliente", () => {
     expect(result.items[0]).toMatchObject({
       message: { id: "msg-group-3", viewerMarks: { favorite: true } },
       conversation: { id: IDS.group },
+    });
+  });
+});
+
+// --- Telas (T049 e T050) ---------------------------------------------------------
+
+const { Text } = require("react-native");
+const { router } = require("expo-router");
+const AppModal = require("@/components/ui/AppModal").default;
+const MessageActions = require("@/features/chat/components/MessageActions").default;
+const MessageBubble = require("@/features/chat/components/MessageBubble").default;
+const { savedOriginOf } = require("@/features/chat/components/SavedMessageRow");
+const { SAVED_OFFLINE_NOTICE } = require("../../../app/chat/saved/index");
+const SavedMessagesScreen = require("../../../app/chat/saved/index").default;
+const ConversationScreen = require("../../../app/chat/[id]/index").default;
+const { markUserInteraction, resetUserActivity } = require("@/services/chat/realtime/user-activity");
+
+const ADMIN_USER = Object.freeze({ id: ADMIN_ACCOUNT.id, roles: [...ADMIN_ACCOUNT.roles] });
+
+describe("telas das favoritas", () => {
+  let screen;
+
+  async function renderScreen(Screen, user, conversationId) {
+    mockSession.user = user;
+    mockParams.id = conversationId;
+    realtimeClient.start({ roles: user.roles, userId: user.id });
+    await act(async () => {
+      screen = create(React.createElement(Screen));
+    });
+    await flush();
+  }
+
+  const texts = () => screen.root.findAllByType(Text).map((node) => node.props.children);
+  const pressableByLabel = (label) =>
+    screen.root.find((node) => node.props.accessibilityLabel === label && typeof node.props.onPress === "function");
+  const pressablesStartingWith = (prefix) =>
+    screen.root.findAll(
+      (node) =>
+        typeof node.props.accessibilityLabel === "string" &&
+        node.props.accessibilityLabel.startsWith(prefix) &&
+        typeof node.props.onPress === "function",
+    );
+  const bubbleOf = (messageId) =>
+    screen.root
+      .findAllByType(MessageBubble)
+      .find((bubble) => bubble.props.message.id === messageId && bubble.props.onLongPress);
+
+  async function openActions(messageId) {
+    await act(async () => bubbleOf(messageId).props.onLongPress());
+  }
+
+  async function press(label) {
+    await act(async () => {
+      await pressableByLabel(label).props.onPress();
+    });
+    await flush();
+  }
+
+  beforeEach(() => {
+    resetChatMock();
+    resetSavedMessagesMock();
+    resetUserActivity();
+    markUserInteraction();
+    mockRealtimeStatus.isOffline = false;
+    router.push.mockClear();
+  });
+
+  afterEach(() => {
+    act(() => screen?.unmount());
+    screen = null;
+    realtimeClient.stop();
+    jest.restoreAllMocks();
+  });
+
+  describe("Favoritar no menu de ações (CHAT 34.01)", () => {
+    it("favorita e desfavorita a mensagem pelo menu, e o balão guarda a marcação (cenários 2.1 e 2.4)", async () => {
+      const favoriteSpy = jest.spyOn(saved, "favoriteMessage");
+      const unfavoriteSpy = jest.spyOn(saved, "unfavoriteMessage");
+      await renderScreen(ConversationScreen, ADMIN_USER, IDS.group);
+
+      await openActions("msg-group-1");
+      expect(texts()).toEqual(expect.arrayContaining(["Fixar no topo", "Favoritar", "Só você vê"]));
+      await press("Favoritar");
+
+      expect(favoriteSpy).toHaveBeenCalledWith(IDS.group, "msg-group-1", expect.objectContaining({ userId: ADMIN_USER.id }));
+      expect(isFavoriteMessage(bubbleOf("msg-group-1").props.message)).toBe(true);
+      await expect(saved.listFavoriteMessages({}, ADMIN)).resolves.toMatchObject({ totalCount: 1 });
+
+      await openActions("msg-group-1");
+      expect(pressableByLabel("Desfavoritar")).toBeTruthy();
+      expect(texts()).not.toContain("Favoritar");
+      await press("Desfavoritar");
+
+      expect(unfavoriteSpy).toHaveBeenCalledWith(IDS.group, "msg-group-1", expect.anything());
+      expect(isFavoriteMessage(bubbleOf("msg-group-1").props.message)).toBe(false);
+      await expect(saved.listFavoriteMessages({}, ADMIN)).resolves.toMatchObject({ totalCount: 0 });
+    });
+
+    it("na recusa, a marcação volta atrás e o aviso aparece", async () => {
+      jest.spyOn(saved, "favoriteMessage").mockRejectedValue(Object.assign(new Error("recusada"), { status: 404 }));
+      await renderScreen(ConversationScreen, ADMIN_USER, IDS.group);
+
+      await openActions("msg-group-2");
+      await press("Favoritar");
+
+      expect(isFavoriteMessage(bubbleOf("msg-group-2").props.message)).toBe(false);
+      const failure = screen.root
+        .findAllByType(AppModal)
+        .find((modal) => modal.props.title === "Não foi possível favoritar a mensagem");
+      expect(failure.props.visible).toBe(true);
+    });
+
+    it("sem conexão, Favoritar fica indisponível (CHAT 34.18)", async () => {
+      const favoriteSpy = jest.spyOn(saved, "favoriteMessage");
+      mockRealtimeStatus.isOffline = true;
+      await renderScreen(ConversationScreen, ADMIN_USER, IDS.group);
+
+      await openActions("msg-group-1");
+      const item = pressableByLabel("Favoritar");
+      expect(item.props.disabled).toBe(true);
+      expect(item.props.accessibilityState).toEqual({ disabled: true });
+      expect(screen.root.findByType(MessageActions).props.message.id).toBe("msg-group-1");
+      expect(favoriteSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Mensagens salvas, aba Favoritas", () => {
+    it("carregando: o cabeçalho, as abas e três linhas em esqueleto (CHAT 34.09)", async () => {
+      jest.spyOn(saved, "listFavoriteMessages").mockReturnValue(new Promise(() => {}));
+      await renderScreen(SavedMessagesScreen, ADMIN_USER);
+
+      expect(texts()).toEqual(
+        expect.arrayContaining([
+          "Voltar",
+          "Mensagens salvas",
+          "Só você vê suas favoritas e categorias.",
+          "Favoritas",
+          "Categorias",
+        ]),
+      );
+      expect(screen.root.findAll((node) => node.props.testID === "skeleton-row" && typeof node.type === "string")).toHaveLength(3);
+      expect(texts()).not.toContain("Nenhuma mensagem favorita");
+    });
+
+    it("vazia: Nenhuma mensagem favorita (CHAT 34.10)", async () => {
+      await renderScreen(SavedMessagesScreen, ADMIN_USER);
+
+      expect(texts()).toEqual(
+        expect.arrayContaining([
+          "Nenhuma mensagem favorita",
+          "Toque e segure uma mensagem e escolha “Favoritar” para guardá-la aqui.",
+        ]),
+      );
+      expect(texts().some((text) => typeof text === "string" && text.includes("favoritas ·"))).toBe(false);
+    });
+
+    it("preenchida: total, autor e conversa, texto, categorias e estrela; a estrela desfavorita (CHAT 34.08, cenários 2.1 e 2.4)", async () => {
+      await saved.favoriteMessage(IDS.group, "msg-group-1", ADMIN);
+      await saved.favoriteMessage(IDS.direct, "msg-direct-3", ADMIN);
+      const category = await saved.createMessageCategory({ name: "Hóspedes VIP" }, ADMIN);
+      await saved.setMessageCategories(IDS.group, "msg-group-1", { categoryIds: [category.id] }, ADMIN);
+      const { items } = await saved.listFavoriteMessages({}, ADMIN);
+      await renderScreen(SavedMessagesScreen, ADMIN_USER);
+
+      expect(texts()).toEqual(
+        expect.arrayContaining([
+          "2 favoritas · de todas as conversas",
+          "Pessoal, o hóspede do 304 pediu late checkout.",
+          "Pode me mandar a escala de amanhã?",
+          "Hóspedes VIP",
+          "Hoje",
+          ...items.map(savedOriginOf),
+        ]),
+      );
+      expect(items.map(savedOriginOf).find((origin) => origin.includes("Turno da noite"))).toBeTruthy();
+      const stars = pressablesStartingWith("Desfavoritar mensagem de");
+      expect(stars).toHaveLength(2);
+      expect(stars.every((star) => star.props.disabled === false)).toBe(true);
+
+      await act(async () => {
+        await stars[0].props.onPress();
+      });
+      await flush();
+
+      expect(texts()).toContain("1 favorita · de todas as conversas");
+      expect(pressablesStartingWith("Desfavoritar mensagem de")).toHaveLength(1);
+      await expect(saved.listFavoriteMessages({}, ADMIN)).resolves.toMatchObject({ totalCount: 1 });
+    });
+
+    it("tocar numa favorita abre a conversa dela", async () => {
+      await saved.favoriteMessage(IDS.group, "msg-group-1", ADMIN);
+      await renderScreen(SavedMessagesScreen, ADMIN_USER);
+
+      await act(async () => {
+        pressablesStartingWith(savedOriginOf((await saved.listFavoriteMessages({}, ADMIN)).items[0]))[0].props.onPress();
+      });
+
+      expect(router.push).toHaveBeenCalledWith(`/chat/${IDS.group}`);
+    });
+
+    it("sem conexão: a faixa no topo, a lista visível e a estrela indisponível (CHAT 34.18)", async () => {
+      await saved.favoriteMessage(IDS.group, "msg-group-1", ADMIN);
+      mockRealtimeStatus.isOffline = true;
+      const unfavoriteSpy = jest.spyOn(saved, "unfavoriteMessage");
+      await renderScreen(SavedMessagesScreen, ADMIN_USER);
+
+      expect(texts()).toEqual(
+        expect.arrayContaining([SAVED_OFFLINE_NOTICE, "Pessoal, o hóspede do 304 pediu late checkout."]),
+      );
+      // O frame do sem conexão não traz o total.
+      expect(texts()).not.toContain("1 favorita · de todas as conversas");
+      const [star] = pressablesStartingWith("Desfavoritar mensagem de");
+      expect(star.props.disabled).toBe(true);
+      expect(unfavoriteSpy).not.toHaveBeenCalled();
+    });
+
+    it("falha da primeira carga sem lista: o erro, sem a faixa", async () => {
+      jest.spyOn(saved, "listFavoriteMessages").mockRejectedValue(Object.assign(new Error("erro"), { status: 500 }));
+      await renderScreen(SavedMessagesScreen, ADMIN_USER);
+
+      expect(texts()).toContain("Não foi possível carregar as favoritas");
+      expect(texts()).not.toContain(SAVED_OFFLINE_NOTICE);
     });
   });
 });

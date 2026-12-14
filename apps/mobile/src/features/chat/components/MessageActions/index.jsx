@@ -17,12 +17,15 @@ const NO_INSETS = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
  * 34.02) fica no fim da folha. Seção sem itens nem nota não aparece, e o menu
  * sem nenhum item não abre.
  *
- * Ao tocar num item, a folha fecha (`onClose`) e o item recebe a mensagem.
+ * Ao tocar num item, a folha fecha (`onClose`) e o item recebe a mensagem. O
+ * item com `disabled` aparece esmaecido e não responde ao toque (como marcar
+ * sem conexão, CHAT 34.18).
  *
  * @param {object} props
  * @param {object | null} props.message mensagem escolhida; `null` fecha o menu.
  * @param {{ id: string, items?: { id: string, icon: string, iconColor?: string,
- *   label: string, description?: string, onPress: (message) => void }[],
+ *   label: string, description?: string, disabled?: boolean,
+ *   onPress: (message) => void }[],
  *   note?: string }[]} props.sections
  * @param {import("react").ReactNode} [props.preview] a mensagem como aparece na conversa.
  * @param {() => void} props.onClose
@@ -64,9 +67,11 @@ export default function MessageActions({ message, sections = [], preview, onClos
                   accessibilityHint={item.description}
                   accessibilityLabel={item.label}
                   accessibilityRole="menuitem"
+                  accessibilityState={item.disabled ? { disabled: true } : undefined}
+                  disabled={Boolean(item.disabled)}
                   key={item.id}
                   onPress={() => choose(item)}
-                  style={({ pressed }) => [styles.option, pressed && styles.pressed]}
+                  style={({ pressed }) => [styles.option, item.disabled && styles.disabled, pressed && styles.pressed]}
                 >
                   <Icon color={item.iconColor ?? colors.palette.grey[900]} name={item.icon} size={20} />
                   <View style={styles.texts}>
@@ -151,4 +156,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   pressed: { opacity: 0.72 },
+  // Sem frame do item indisponível: o esmaecido dos botões desabilitados.
+  disabled: { opacity: 0.45 },
 });
