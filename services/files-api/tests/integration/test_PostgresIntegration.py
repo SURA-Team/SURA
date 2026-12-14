@@ -26,7 +26,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from PIL import Image
-from sqlalchemy import Engine, inspect, select, text
+from sqlalchemy import Engine, event, inspect, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -559,3 +559,59 @@ def test_BuscaNoPostgresSemCaixaComCuringasLiteraisESemNomePorUltimo(
     assert _search_ids(repository, search_text="_100%") == ["f-1"]
     assert _search_ids(repository) == ["f-1", "f-2", "f-3"]
     assert _search_ids(repository, descending=True) == ["f-2", "f-1", "f-3"]
+
+
+# SPEC-001 (T082): lote das URLs de leitura (R9) e responsaveis pelo envio (R7).
+
+
+def test_LoteDeCemArquivosFazUmaConsultaAoBanco(database: Database) -> None:
+    for index in range(100):
+        database.repository.save(_named(f"f-{index}", "foto.jpg"))
+    database.repository.add_link(FileLink("f-7", "userProfile", "user-1", NOW))
+    statements: list[str] = []
+
+    @event.listens_for(database.engine, "before_cursor_execute")
+    def record(_conn, _cursor, statement, *_rest) -> None:
+        statements.append(statement)
+
+    batch = database.repository.get_batch([f"f-{index}" for index in range(100)], "userProfile")
+
+    assert len(statements) == 1
+    assert len(batch) == 100
+    assert [file_id for file_id, item in batch.items() if item.linked] == ["f-7"]
+
+
+def test_ResponsaveisPeloEnvioUsamOIndice(database: Database) -> None:
+    # Como em producao: muitas fotos liberadas e poucos arquivos da biblioteca.
+    with database.engine.begin() as connection:
+        connection.execute(
+            text(
+                """
+                INSERT INTO files (id, content_type, size_bytes, purpose, status, storage_key,
+                                   uploaded_by_id, uploaded_at, updated_at, unlinked_at)
+                SELECT 'f-' || n, 'image/jpeg', 1000,
+                       CASE WHEN n % 20 = 0 THEN 'general' ELSE 'profilePhoto' END,
+                       'released', 'f-' || n, 'user-' || (n / 20) % 30,
+                       now() + n * interval '1 second', now(), now()
+                FROM generate_series(1, 20000) AS n
+                """
+            )
+        )
+    statements: list[tuple[str, object]] = []
+
+    @event.listens_for(database.engine, "before_cursor_execute")
+    def record(_conn, _cursor, statement, parameters, *_rest) -> None:
+        statements.append((statement, parameters))
+
+    page = database.repository.list_uploaders(FileStatus.RELEASED, FilePurpose.GENERAL, 0, 20)
+    event.remove(database.engine, "before_cursor_execute", record)
+
+    # O ultimo arquivo da biblioteca e do `user-10`: 20000 / 20 % 30.
+    assert page.user_ids[0] == "user-10"
+    assert (len(page.user_ids), page.total_items) == (20, 30)
+    assert len(statements) == 2
+    with database.engine.connect() as connection:
+        connection.exec_driver_sql("ANALYZE files")
+        for statement, parameters in statements:
+            plan = connection.exec_driver_sql(f"EXPLAIN {statement}", parameters).scalars().all()
+            assert any("ix_files_uploaders" in line for line in plan), "\n".join(plan)

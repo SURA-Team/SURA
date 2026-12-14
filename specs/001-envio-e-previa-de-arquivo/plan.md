@@ -159,6 +159,7 @@ Decisões técnicas de mão dupla tomadas no `/speckit-tasks` e no `/speckit-ana
 - **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-10):** a linha que inclui `arquivos` entre os consumidores de `lookupUsersByIds` em `services/users-api/src/users_api/api/internal_auth.py` só entra nesta spec se a SPEC-009 tiver merge antes de a implementação terminar. Se não tiver, a tarefa sai desta spec e vai como pedido no PR da SPEC-009, que já recebe o contrato de Usuários com `arquivos` no `x-sura-consumidor`; até lá o `files-api` usa o mock de Usuários (ADR-021).
 - **Motivo:** a operação não existe no `users-api`; esperar por ela travaria a homologação da 001 por outra spec, e o nome de quem enviou já tolera a falta de resposta (R6).
 - **Como desfazer:** a linha volta para esta spec, num PR de continuação.
+- **Cumprida (2026-12-14):** a operação `lookupUsersByIds` já está implementada no `users-api` da `dev`, sem depender da SPEC-009. A linha entrou nesta spec (T089), e o Compose passou a usar o `users-api` real; o mock continua disponível por `FILES_USERS_API_BASE_URL`.
 
 ### M4 — Pré-visualização de PDF: teste automatizado e verificação manual
 

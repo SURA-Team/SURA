@@ -14,6 +14,7 @@ from files_api.api.dependencies import (
     get_file_read_url_service,
     get_file_search_service,
     get_file_service,
+    get_file_uploader_options,
     get_immediate_verification,
     get_principal,
     get_upload_completion,
@@ -24,15 +25,25 @@ from files_api.api.presenters import (
     present_file,
     present_file_page,
     present_file_upload,
+    present_file_view,
     present_read_url,
+    present_read_urls,
     present_upload_policy,
+    present_uploader_page,
 )
-from files_api.api.schemas.file import CreateFileInput, FileSearchQuery, NoQueryParams
+from files_api.api.schemas.file import (
+    CreateFileInput,
+    FileReadUrlsInput,
+    FileSearchQuery,
+    FileUploadersQuery,
+    NoQueryParams,
+)
 from files_api.application.file_link_service import FileLinkService
 from files_api.application.file_query_service import FileQueryService
 from files_api.application.file_read_url_service import FileReadUrlService
 from files_api.application.file_search_service import FileSearchService
 from files_api.application.file_service import FileService
+from files_api.application.file_uploader_options import FileUploaderOptions
 from files_api.application.upload_completion import (
     ImmediateVerification,
     UploadCompletion,
@@ -46,6 +57,7 @@ ServiceDep = Annotated[FileService, Depends(get_file_service)]
 QueryServiceDep = Annotated[FileQueryService, Depends(get_file_query_service)]
 ReadUrlServiceDep = Annotated[FileReadUrlService, Depends(get_file_read_url_service)]
 SearchServiceDep = Annotated[FileSearchService, Depends(get_file_search_service)]
+UploaderOptionsDep = Annotated[FileUploaderOptions, Depends(get_file_uploader_options)]
 LinkServiceDep = Annotated[FileLinkService, Depends(get_file_link_service)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
 PolicyDep = Annotated[UploadPolicy, Depends(get_upload_policy)]
@@ -72,12 +84,15 @@ def search_files(
     request: Request,
     service: SearchServiceDep,
     principal: PrincipalDep,
+    correlation_id: CorrelationDep,
 ) -> SuccessResponse:
     # Os parametros sao validados pelo modelo inteiro, para que um desconhecido seja
     # recusado com HTTP 400 (ADR-011), e so depois da autenticacao.
     query = FileSearchQuery.model_validate(dict(request.query_params))
 
-    return build_success_response(present_file_page(service.search(principal, query.to_criteria())))
+    return build_success_response(
+        present_file_page(service.search(principal, query.to_criteria(), correlation_id))
+    )
 
 
 @router.post("", operation_id="createFile", status_code=status.HTTP_201_CREATED)
@@ -105,13 +120,40 @@ def get_file_upload_policy(
     return build_success_response(present_upload_policy(policy))
 
 
+@router.get("/uploaders", operation_id="getFileUploaderOptions")
+def list_file_uploaders(
+    request: Request,
+    service: UploaderOptionsDep,
+    principal: PrincipalDep,
+    correlation_id: CorrelationDep,
+) -> SuccessResponse:
+    # Validados depois da autenticacao, como em `searchFiles`.
+    query = FileUploadersQuery.model_validate(dict(request.query_params))
+    result = service.find_page(principal, query.page, query.pageSize, correlation_id)
+
+    return build_success_response(present_uploader_page(result))
+
+
+@router.post("/read-urls", operation_id="getFileReadUrls")
+def get_file_read_urls(
+    body: FileReadUrlsInput,
+    service: ReadUrlServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    # Sem permissao unica: cada arquivo segue a regra da finalidade, e o que a pessoa nao
+    # pode receber so nao volta na lista (contrato de Arquivos).
+    return build_success_response(present_read_urls(service.issue_batch(principal, body.fileIds)))
+
+
+# As rotas de caminho fixo ficam acima desta: `/{fileId}` tambem casaria com elas.
 @router.get("/{fileId}", operation_id="getFile")
 def get_file(
     file_id: FileIdPath,
     service: QueryServiceDep,
     principal: PrincipalDep,
+    correlation_id: CorrelationDep,
 ) -> SuccessResponse:
-    return build_success_response(present_file(service.get(principal, file_id)))
+    return build_success_response(present_file_view(service.get(principal, file_id, correlation_id)))
 
 
 @router.get("/{fileId}/preview-url", operation_id="getFilePreviewUrl")
@@ -121,6 +163,15 @@ def get_file_preview_url(
     principal: PrincipalDep,
 ) -> SuccessResponse:
     return build_success_response(present_read_url(service.issue_preview(principal, file_id)))
+
+
+@router.post("/{fileId}/upload-url", operation_id="renewFileUploadUrl")
+def renew_file_upload_url(
+    file_id: FileIdPath,
+    service: ServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    return build_success_response(present_file_upload(service.renew_upload_url(principal, file_id)))
 
 
 @router.post(

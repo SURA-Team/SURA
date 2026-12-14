@@ -109,6 +109,11 @@ class FilePurpose(str, Enum):
     CHAT_ATTACHMENT = "chatAttachment"
 
 
+# Vinculo da foto de perfil com a pessoa (`linkFile`, gravado pelo Servico de Usuarios):
+# enquanto existe, a foto e a atual (D2 da SPEC-001; ADR-049, item 3).
+PROFILE_LINK_TYPE = "userProfile"
+
+
 @dataclass(frozen=True, slots=True)
 class NewFile:
     """Detalhes informados na criacao do registro (`CreateFileInput`)."""

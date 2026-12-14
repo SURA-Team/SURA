@@ -7,10 +7,16 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from files_api.application.errors import InvalidFileInputError, PermissionDeniedError
+from files_api.application.errors import (
+    FileUploadClosedError,
+    InvalidFileInputError,
+    PermissionDeniedError,
+    StoredFileNotFoundError,
+)
 from files_api.application.ports.file_repository import FileRepository
 from files_api.application.ports.permission_resolver import AccessTokenRejectedError
 from files_api.application.ports.upload_url_signer import SignedUrl, UploadUrlSigner
+from files_api.application.upload_access import check_can_upload, check_uploader
 from files_api.domain.file import FileRecord, NewFile
 from files_api.domain.permissions import Principal, create_permission_for
 from files_api.domain.upload_policy import UploadPolicy
@@ -29,14 +35,14 @@ def utc_now() -> datetime:
 
 @dataclass(frozen=True, slots=True)
 class FileUploadView:
-    """Registro criado e a URL assinada para o envio do binario (`FileUpload`)."""
+    """Registro do envio e a URL assinada para o envio do binario (`FileUpload`)."""
 
     record: FileRecord
     upload_url: SignedUrl
 
 
 class FileService:
-    """Criacao do registro do arquivo, primeira etapa do envio do ADR-015."""
+    """Criacao do registro do arquivo e da URL de escrita, primeira etapa do ADR-015."""
 
     def __init__(
         self,
@@ -84,11 +90,36 @@ class FileService:
         )
         # A assinatura vem antes da gravacao: se ela falhar, nenhum registro fica sem
         # URL de envio.
-        upload_url = self._upload_url_signer.sign_upload(
+        upload_url = self._sign(record)
+        self._repository.save(record)
+
+        return FileUploadView(record=record, upload_url=upload_url)
+
+    def renew_upload_url(self, principal: Principal, file_id: str) -> FileUploadView:
+        """Outra URL de escrita para o mesmo registro (`renewFileUploadUrl`, SPEC-001, R2).
+
+        Nao cria nem muda o registro: tipo e tamanho continuam os declarados, e a
+        assinatura os fixa de novo. So quem criou o registro, com a permissao da
+        finalidade. Levanta `StoredFileNotFoundError` (404) se o registro nao existe e
+        `FileUploadClosedError` (409) depois de a verificacao comecar, ou com o arquivo
+        liberado ou removido.
+        """
+
+        check_can_upload(principal)
+
+        record = self._repository.get_by_id(file_id)
+        if record is None:
+            raise StoredFileNotFoundError
+        check_uploader(principal, record)
+
+        if not record.awaiting_verification:
+            raise FileUploadClosedError
+
+        return FileUploadView(record=record, upload_url=self._sign(record))
+
+    def _sign(self, record: FileRecord) -> SignedUrl:
+        return self._upload_url_signer.sign_upload(
             record.storage_key,
             record.content_type.value,
             record.size_bytes,
         )
-        self._repository.save(record)
-
-        return FileUploadView(record=record, upload_url=upload_url)

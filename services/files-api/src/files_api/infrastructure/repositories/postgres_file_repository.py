@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 
 from sqlalchemy import and_, delete, exists, func, or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
-from files_api.application.ports.file_repository import FilePage, FileSearch, FileSortBy
+from files_api.application.ports.file_repository import (
+    BatchFile,
+    FilePage,
+    FileSearch,
+    FileSortBy,
+    UploaderPage,
+)
 from files_api.domain.file import FileLink, FilePurpose, FileRecord, FileStatus
 from files_api.infrastructure.database.models import FileLinkModel, FileModel
 
@@ -58,6 +64,49 @@ class PostgresFileRepository:
                 items=tuple(model.to_domain() for model in models),
                 total_items=total_items,
             )
+
+    def get_batch(self, file_ids: Sequence[str], link_type: str) -> dict[str, BatchFile]:
+        # O vinculo vem na mesma consulta: o lote inteiro e uma ida ao banco (R9).
+        linked = (
+            exists()
+            .where(
+                FileLinkModel.file_id == FileModel.id,
+                FileLinkModel.resource_type == link_type,
+            )
+            .label("linked")
+        )
+        with self._session_factory() as session:
+            rows = session.execute(
+                select(FileModel, linked).where(FileModel.id.in_(list(file_ids)))
+            )
+            return {
+                model.id: BatchFile(record=model.to_domain(), linked=bool(is_linked))
+                for model, is_linked in rows
+            }
+
+    def list_uploaders(
+        self, status: FileStatus, purpose: FilePurpose, offset: int, limit: int
+    ) -> UploaderPage:
+        # Igualdade em `status` e `purpose`: o agrupamento usa `ix_files_uploaders` (R7).
+        conditions = (FileModel.status == status.value, FileModel.purpose == purpose.value)
+
+        with self._session_factory() as session:
+            total_items = (
+                session.scalar(
+                    select(func.count(FileModel.uploaded_by_id.distinct())).where(*conditions)
+                )
+                or 0
+            )
+            user_ids = session.scalars(
+                select(FileModel.uploaded_by_id)
+                .where(*conditions)
+                .group_by(FileModel.uploaded_by_id)
+                .order_by(func.max(FileModel.uploaded_at).desc(), FileModel.uploaded_by_id)
+                .offset(offset)
+                .limit(limit)
+            ).all()
+
+            return UploaderPage(user_ids=tuple(user_ids), total_items=total_items)
 
     def add_link(self, link: FileLink) -> bool:
         with self._session_factory.begin() as session:

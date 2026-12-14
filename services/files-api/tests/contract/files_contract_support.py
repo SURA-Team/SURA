@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -16,6 +16,7 @@ from files_api.api.dependencies import (
     get_upload_event_log,
     get_upload_policy,
     get_upload_url_signer,
+    get_user_directory,
 )
 from files_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -159,6 +160,18 @@ class ContractVerification:
 
 
 @dataclass
+class ContractUsers:
+    """Servico de Usuarios: `names` vazio e o caso sem resposta, ou sem nome."""
+
+    names: dict[str, str] = field(default_factory=dict)
+    calls: list[tuple[tuple[str, ...], str | None]] = field(default_factory=list)
+
+    def names_by_id(self, user_ids: Sequence[str], correlation_id: str | None) -> dict[str, str]:
+        self.calls.append((tuple(user_ids), correlation_id))
+        return {user_id: self.names[user_id] for user_id in user_ids if user_id in self.names}
+
+
+@dataclass
 class ContractPolicy:
     """Politica do ambiente; `scan_configured` muda com o teste (ADR-053, item 2)."""
 
@@ -177,6 +190,7 @@ class ContractContext:
     events: ContractUploadEvents = field(default_factory=ContractUploadEvents)
     verification: ContractVerification = field(default_factory=ContractVerification)
     policy: ContractPolicy = field(default_factory=ContractPolicy)
+    users: ContractUsers = field(default_factory=ContractUsers)
 
     def headers(self, token: str = UPLOADER_TOKEN) -> dict[str, str]:
         return {"Authorization": f"Bearer {token}"}
@@ -194,10 +208,15 @@ class ContractContext:
             headers=self.headers(token) if token else {},
         )
 
-    def get_file(self, file_id: str, token: str | None = READER_TOKEN) -> Any:
+    def get_file(
+        self,
+        file_id: str,
+        token: str | None = READER_TOKEN,
+        headers: dict[str, str] | None = None,
+    ) -> Any:
         return self.client.get(
             f"/api/v1/files/{file_id}",
-            headers=self.headers(token) if token else {},
+            headers={**(self.headers(token) if token else {}), **(headers or {})},
         )
 
     def search(self, token: str | None = READER_TOKEN, **params: Any) -> Any:
@@ -331,6 +350,7 @@ def contract_context() -> Iterator[ContractContext]:
     app.dependency_overrides[get_file_repository] = lambda: repository
     app.dependency_overrides[get_upload_url_signer] = lambda: signer
     app.dependency_overrides[get_read_url_signer] = lambda: read_signer
+    app.dependency_overrides[get_user_directory] = lambda: context.users
     app.dependency_overrides[get_upload_policy] = context.policy.current
     app.dependency_overrides[get_quarantine_storage] = lambda: context.quarantine
     app.dependency_overrides[get_upload_event_log] = lambda: context.events

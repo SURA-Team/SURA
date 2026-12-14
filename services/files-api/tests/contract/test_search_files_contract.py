@@ -319,3 +319,52 @@ def test_AuthIndisponivelRetorna503(api: ContractContext) -> None:
 
     assert response.status_code == 503
     assert _error(response)["code"] == "SERVICE_UNAVAILABLE"
+
+
+# SPEC-001 (T078): nome de quem enviou e envio que ficou pela metade.
+
+
+def test_ItensTrazemONomeDeQuemEnviouComUmaConsultaPorPagina(api: ContractContext) -> None:
+    _file(api, "f-1", minutes=0)
+    _file(api, "f-2", minutes=1, uploaded_by_id="user-20")
+    _file(api, "f-3", minutes=2)
+    api.users.names = {UPLOADER_ID: "Ana Prado"}
+
+    items = api.search().json()["data"]["items"]
+
+    assert [(item["id"], item.get("uploadedByName")) for item in items] == [
+        ("f-3", "Ana Prado"),
+        ("f-2", None),
+        ("f-1", "Ana Prado"),
+    ]
+    assert "uploadedByName" not in items[1]
+    assert [ids for ids, _ in api.users.calls] == [(UPLOADER_ID, "user-20")]
+
+
+def test_SemRespostaDeUsuariosABuscaRespondeSemNomes(api: ContractContext) -> None:
+    _file(api, "f-1")
+
+    response = api.search()
+
+    assert _ids(response) == ["f-1"]
+    assert "uploadedByName" not in response.text
+
+
+def test_BuscaVaziaNaoConsultaUsuarios(api: ContractContext) -> None:
+    api.search()
+
+    assert api.users.calls == []
+
+
+def test_EnvioOuVerificacaoPelaMetadeNaoAparece(api: ContractContext) -> None:
+    # Aplicativo fechado durante o envio ou a verificacao (`DEC-079` q3, `DEC-011` q1).
+    sem_conteudo = api.create().json()["data"]["fileId"]
+    sem_resultado = api.created_and_sent()
+    api.repository.save(
+        replace(api.repository.get_by_id(sem_resultado), scan_requested_at=BASE)
+    )
+    _file(api, "liberado")
+
+    assert api.repository.get_by_id(sem_conteudo).status is FileStatus.QUARANTINED
+    assert _ids(api.search()) == ["liberado"]
+    assert _ids(api.search(token=UPLOADER_TOKEN)) == ["liberado"]
