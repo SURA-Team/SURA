@@ -16,7 +16,7 @@ O colaborador abre uma conversa e rola o histórico até o começo, em trechos, 
 - **Avisos.** Ação de histórico `propertyInactivated` (CHAT 22.19, DEC-038 q1) e a propriedade de destino no aviso de transferência (CHAT 26.10) ([R4](research.md#r4-aviso-de-propriedade-inativada-chat-2219-dec-036-q2-e-dec-038-q1) e [R5](research.md#r5-propriedade-de-destino-no-aviso-de-transferência-chat-2610)).
 - **Aplicativo.** Abre na primeira não lida, carrega acima sem mover a leitura (`FlatList` com `maintainVisibleContentPosition`) e mostra os estados dos CHAT 26.01 a 26.13 ([R6](research.md#r6-abrir-na-primeira-não-lida-e-manter-a-posição-us1-cenários-2-3-e-5-fr-007)).
 
-O aviso de propriedade inativada não está no `spec.md`: entra neste plano pela DEC-036 q2 e pela DEC-038 q1 (modo direto, item 6), como se estivesse no spec, e está na lista de [ajustes do `spec.md`](#ajustes-sugeridos-ao-specmd).
+O aviso de propriedade inativada não está no `spec.md`: entra neste plano pela DEC-036 q2 e pela DEC-038 q1 (modo direto, item 6), como se estivesse no spec, e está na lista de [ajustes do `spec.md`](#ajustes-sugeridos-ao-specmd). Pelo mesmo caminho entra a conversa de que a pessoa saiu na lista de conversas, pela DEC-086 q1 ([DEC-086](#dec-086-conversa-de-que-a-pessoa-saiu-na-lista)).
 
 ## Contexto técnico
 
@@ -39,7 +39,7 @@ O aviso de propriedade inativada não está no `spec.md`: entra neste plano pela
 
 - `services/chat-api`: migração, domínio dos períodos e da janela, repositórios de mensagens, conversas e histórico, `message_service`, `conversation_queries`, `member_sync_service` (destino da transferência e `left_seq`), `member_reconciliation` (passo das propriedades), rotina nova de expurgo e `settings.py`;
 - `infra/compose`: serviço da rotina de expurgo num laço diário (`CHAT_MESSAGE_PURGE_INTERVAL_SECONDS`, padrão 86400, só no Compose), como a reconciliação. O agendamento diário na nuvem fica fora, como na SPEC-024 (o repositório ainda não tem Terraform), e fica descrito no README do `chat-api` (SC-003);
-- `apps/mobile`: cliente e mock de `listConversationMessages`, `useConversationMessages` com janela, `MessageArea` em `FlatList`, divisões por data e de não lidas, avisos e faixas dos CHAT 26.07 a 26.10 e 22.19;
+- `apps/mobile`: cliente e mock de `listConversationMessages`, `useConversationMessages` com janela, `MessageArea` em `FlatList`, divisões por data e de não lidas, avisos e faixas dos CHAT 26.07 a 26.10 e 22.19, e a linha da conversa só para leitura na lista (`ConversationRow`, DEC-086);
 - `.env.example`: `CHAT_MESSAGE_RETENTION_MONTHS` e `CHAT_MESSAGE_PURGE_BATCH_SIZE`;
 - acervo: o Contrato OpenAPI de Chat ([contracts/README.md](contracts/README.md)).
 
@@ -52,7 +52,7 @@ O aviso de propriedade inativada não está no `spec.md`: entra neste plano pela
 - o texto das mensagens não vai a log nem à auditoria; o expurgo registra só quantidades (ADR-059, item 7);
 - o expurgo apaga de verdade (FR-006): nenhuma gravação que impeça o `DELETE`.
 
-**Escala e escopo**: o acervo não registra o número de colaboradores nem de mensagens. O desenho não depende do tamanho da conversa: toda leitura usa o índice `(conversation_id, seq)` e devolve no máximo 100 mensagens; o expurgo anda em lotes. São 3 operações REST alteradas, nenhuma nova, e as telas dos CHAT 26.01 a 26.13 e 22.19.
+**Escala e escopo**: o acervo não registra o número de colaboradores nem de mensagens. O desenho não depende do tamanho da conversa: toda leitura usa o índice `(conversation_id, seq)` e devolve no máximo 100 mensagens; o expurgo anda em lotes. São 4 operações REST alteradas (as três leituras da conversa e `listConversations`, pela DEC-086), nenhuma nova, e as telas dos CHAT 26.01 a 26.13 e 22.19, mais a linha da lista desenhada pela UX/UI.
 
 ## Verificação da constituição
 
@@ -60,22 +60,22 @@ O aviso de propriedade inativada não está no `spec.md`: entra neste plano pela
 
 | Princípio | Situação | Como o plano atende |
 | --- | --- | --- |
-| I. Spec primeiro | Atende | `spec.md` da PO na branch; plano e contrato antes do código. O aviso de propriedade inativada entra pela DEC-038 q1, com ajuste pedido ao `spec.md`. Um ponto de tela pendente, a DEC-086, isolado em [Decisão pendente](#decisão-pendente-dec-086) |
-| II. Contrato primeiro | Atende | Contrato OpenAPI de Chat alterado nesta branch, só com acréscimos, lint do Redocly sem erro. Segue o ADR-010, o ADR-011 (400 com `details.field`), o ADR-012 e o ADR-019 (com a revisão de texto em [Dependências](#dependências-e-o-que-espera-merge)). Nenhuma rota ou esquema atribuído a outra spec |
+| I. Spec primeiro | Atende | `spec.md` da PO na branch; plano e contrato antes do código. O aviso de propriedade inativada entra pela DEC-038 q1, e a conversa de que a pessoa saiu na lista, pela DEC-086 q1, com ajustes pedidos ao `spec.md` |
+| II. Contrato primeiro | Atende | Contrato OpenAPI de Chat alterado nesta branch, só com acréscimos, lint do Redocly sem erro. O texto de `listConversations` (DEC-086) muda antes do código da lista, pela T062 do `tasks.md`. Segue o ADR-010, o ADR-011 (400 com `details.field`), o ADR-012 e o ADR-019, revisto em 2026-12-10 pelo PR #208 (na `dev`) para as três leituras por quem participou. Nenhuma rota ou esquema atribuído a outra spec |
 | III. Dados por serviço | Atende | Tudo no `sura_chat`. `target_property_id` guarda só o identificador; o nome e a situação da propriedade vêm de `lookupPropertiesByIds` na consulta, como na SPEC-022 |
-| IV. Segurança e LGPD | Atende, com dependências | Leitura por período conferida no servidor, com teste de segurança por período (T7). Decisões de mão única já registradas: ADR-042, item 6 (quem lê o quê) e ADR-059 (retenção, PR #206). O código do expurgo espera o merge do #206, e o da leitura por quem saiu, a revisão de texto do ADR-019 |
+| IV. Segurança e LGPD | Atende, com dependências | Leitura por período conferida no servidor, com teste de segurança por período (T7). Decisões de mão única já registradas: ADR-042, item 6 (quem lê o quê), ADR-019 revisto (PR #208, na `dev`) e ADR-059 (retenção, PR #206). O código do expurgo espera o merge do #206 |
 | V. Auditoria e logs | Atende | Ler e rolar não são eventos do ADR-008. O expurgo gera uma linha de log técnico por execução, sem identificar mensagens (ADR-059, item 7). O aviso de propriedade inativada é histórico funcional (ADR-029), não auditoria |
 | VI. Testes em camadas | Atende | Unitários, de contrato e de integração descritos acima; cada cenário de aceite ganha teste no `tasks.md`; SC-001 e SC-002 medidos pelo [guia de validação](quickstart.md) |
-| VII. Telas e estados | Atende | Estados dos CHAT 26.01 a 26.13 e 22.19 conferidos no Figma em 2026-12-10 ([Conferência com o Figma](#conferência-com-o-figma)) |
+| VII. Telas e estados | Atende, com pendência da UX/UI | Estados dos CHAT 26.01 a 26.13 e 22.19 conferidos no Figma em 2026-12-10 ([Conferência com o Figma](#conferência-com-o-figma)). A linha da lista da DEC-086 ainda não tem frame nem entrada na tabela de telas do `spec.md`: o código dela (T063) espera o frame, e o registro no `spec.md` está nos [ajustes](#ajustes-sugeridos-ao-specmd) |
 | VIII. Clientes sem regra | Atende | O aplicativo só pede posições e mostra o que vem; quem vê o quê é decidido no servidor |
 | IX. Simplicidade | Atende | Sem tabela nova, sem serviço novo, sem dependência nova. O aviso de propriedade inativada reusa a reconciliação que já existe; o expurgo é uma rotina no molde das que já existem |
 
 ## Contratos e decisões do acervo
 
-- **Contratos**: o [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml), com `beforeSeq`, `aroundSeq`, `hasMoreBefore` e `hasMoreAfter` em `listConversationMessages`, a leitura por quem participou em `getConversation`, `listConversationMessages` e `listConversationHistory`, quatro campos em `ConversationViewer`, `propertyInactivated` em `HistoryAction` e `toProperty` em `HistoryItem`. O resumo está em [contracts/README.md](contracts/README.md). O [Contrato WebSocket do Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml) não muda.
-- **ADRs seguidos**: ADR-001, ADR-002, ADR-005, ADR-007, ADR-008, ADR-010, ADR-011, ADR-012, ADR-019, ADR-021, ADR-022, ADR-029, ADR-031, [ADR-042](../../docs/02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md) (item 6) e ADR-043; **ADR-059 — Retenção e exclusão das mensagens do Chat**, no PR #206, sem merge.
+- **Contratos**: o [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml), com `beforeSeq`, `aroundSeq`, `hasMoreBefore` e `hasMoreAfter` em `listConversationMessages`, a leitura por quem participou em `getConversation`, `listConversationMessages` e `listConversationHistory`, o texto de `listConversations` com as conversas de que a pessoa saiu (DEC-086, T062 do `tasks.md`, ainda a aplicar), quatro campos em `ConversationViewer`, `propertyInactivated` em `HistoryAction` e `toProperty` em `HistoryItem`. O resumo está em [contracts/README.md](contracts/README.md). O [Contrato WebSocket do Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml) não muda.
+- **ADRs seguidos**: ADR-001, ADR-002, ADR-005, ADR-007, ADR-008, ADR-010, ADR-011, ADR-012, [ADR-019](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (revisão de 2026-12-10, PR #208), ADR-021, ADR-022, ADR-029, ADR-031, [ADR-042](../../docs/02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md) (item 6) e ADR-043; **ADR-059 — Retenção e exclusão das mensagens do Chat**, no PR #206, sem merge.
 - **ADR novo desta branch**: nenhum.
-- **Decisões do Suricato**: DEC-007 q1 a q3, DEC-015 q3 e q5, DEC-017 q2 a q4, DEC-036 q2, DEC-038 q1 e DEC-086 (pendente), na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes).
+- **Decisões do Suricato**: DEC-007 q1 a q3, DEC-015 q3 e q5, DEC-017 q2 a q4, DEC-036 q2, DEC-038 q1 e DEC-086 q1 (decidida em 2026-12-11), na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes).
 
 ## Decisões técnicas
 
@@ -110,13 +110,21 @@ Mão dupla pelo teste do `AGENTS.md`: nenhuma remove rota ou campo, todas se des
 | D7 | Expurgo: `CHAT_MESSAGE_RETENTION_MONTHS` (padrão 60, mínimo 1, valor inválido impede a rotina), lotes de `CHAT_MESSAGE_PURGE_BATCH_SIZE` (padrão 500) com `FOR UPDATE SKIP LOCKED`, índice em `created_at`, chave estrangeira com `ON DELETE CASCADE` ou `SET NULL` nas tabelas das outras specs e `MessagePurgeExtension.before_delete` para o que precisa de ação fora do banco; log técnico por execução ([R7](research.md#r7-expurgo-diário-dos-5-anos-t8-adr-059)) | Prazo trocável sem código (ADR-059, item 2), sem trava longa, sem apagar tudo por configuração errada, e cada spec liga o próprio dado sem editar a rotina | Desligar o agendamento; a migração de descida remove o índice |
 | D8 | Aplicativo: `FlatList` com `maintainVisibleContentPosition` no lugar do `ScrollView` da SPEC-024; trechos de 50; recuperação de lacuna só com a janela no fim; "N mensagens novas" com a janela longe do fim | FR-007 e caso de borda de milhares de mensagens, sem biblioteca nova | Voltar ao `ScrollView`, com a conversa inteira carregada |
 
-### Decisão pendente: DEC-086
+### Decisões de 2026-12-14 (para veto)
 
-[NEEDS CLARIFICATION: DEC-086] A conversa de que a pessoa saiu, foi removida ou foi transferida continua na lista de conversas, na posição da última mensagem que ela recebeu, com marca de só leitura? A decisão é de tela, da UX/UI (Bianca), e está pendente na aba Decisões do Suricato; a recomendação registrada lá é "sim".
+Mão dupla pelo teste do `AGENTS.md`: só mudam a consulta e o código, sem coluna nova, e o campo devolvido já existe.
 
-- **O que espera:** só a lista (`listConversations` e a linha da conversa no aplicativo). Tudo o mais desta spec segue: as três leituras já atendem quem chega à conversa por outro caminho (push, busca, link).
-- **Se a resposta for "sim"** (recomendado): `listConversations` passa a trazer as conversas com o último período encerrado, ordenadas pela última atividade **visível** (`LEAST(last_activity_at, left_at)` para quem saiu, para não revelar atividade posterior), com o `viewer` de D3 e `hasUnread` falso; o contrato ganha o texto, sem campo novo. A UX/UI desenha a linha com a marca de só leitura.
-- **Se a resposta for "não":** a lista não muda, e a UX/UI indica o caminho até essas conversas.
+| Id | Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14) | Motivo | Como desfazer |
+| --- | --- | --- | --- |
+| D9 | Na lista de conversas (DEC-086), a conversa cujo último período está encerrado é ordenada pela data da última mensagem visível para a pessoa (a mesma `lastMessage` recortada de D3) ou, sem mensagem visível, pelo `left_at` do último período; esse mesmo valor sai em `lastActivityAt` e entra no cursor `(lastActivityAt, id)`. Substitui o `LEAST(last_activity_at, left_at)` previsto antes da resposta | A DEC-086 q1 manda a conversa ficar "na posição da última mensagem que ela recebeu"; o `left_at` a poria na data da saída. O `lastActivityAt` devolvido tem de ser o valor da ordem, senão o cursor e a ordem divergem, e o `last_activity_at` da conversa revelaria atividade posterior à saída | Trocar a expressão de ordenação na consulta da lista; sem migração |
+
+### DEC-086: conversa de que a pessoa saiu na lista
+
+**Resposta (DEC-086 q1, UX/UI, 2026-12-11):** "Sim: a conversa continua na lista, na posição da última mensagem recebida, e ao abrir mostra o aviso do CHAT 26.08, 26.09 ou 26.10, só para leitura. A UX/UI desenha o item da lista com a marca de só leitura."
+
+- **Servidor:** `listConversations` passa a trazer as conversas com o último período encerrado, ordenadas pela regra de D9, com o `viewer` de D3 (`leftAt`, `leftReason`, permissões falsas), `lastSeq` e `lastMessage` recortados e `hasUnread` falso. O contrato ganha o texto, sem campo novo, antes do código (T062 do `tasks.md`): hoje a descrição da operação diz que essas conversas "não aparecem".
+- **Aplicativo:** a linha da conversa com a marca de só leitura. O frame dessa linha ainda não existe (nenhum frame da página SPEC 026 mostra a lista): o código da linha espera o frame da UX/UI, e o resto segue com o mock.
+- Tratada no `tasks.md` como cenário "2.7", pelo plano, como o "2.6".
 
 ## Dependências e o que espera merge
 
@@ -124,8 +132,9 @@ Mão dupla pelo teste do `AGENTS.md`: nenhuma remove rota ou campo, todas se des
 | --- | --- | --- |
 | SPEC-024 (PR #161) | Nada além da base: a 026 reescreve `message_service`, o repositório de mensagens e o aplicativo da 024, sobre a ponta dela (ADR-039, item 3, um nível), trazida de novo sempre que mudar (T001). O PR #163 fica em rascunho até o merge da 024 | Sem merge |
 | PR #206 (ADR-059) | O código do expurgo (rotina, configuração, ponto de extensão) **espera o merge do #206** | Sem merge |
-| Revisão do ADR-019 (PR #208) | O código da leitura por quem não participa mais (T7, D3; T043 a T045) **espera a revisão do ADR-019**: a seção dos códigos do Chat passa a dizer que, nas leituras que seguem o ADR-042, item 6, o 404 é para a conversa inexistente e para quem nunca participou | Aberto, sem merge |
-| DEC-086 | Só a lista ([Decisão pendente](#decisão-pendente-dec-086)) | Pendente |
+| Revisão do ADR-019 (PR #208) | Nada: a seção dos códigos do Chat já diz que, nas leituras que seguem o ADR-042, item 6, o 404 é para a conversa inexistente e para quem nunca participou. T043 a T045 seguem | Com merge na `dev` (2026-12-13), trazido para esta branch |
+| DEC-086 | Nada: decidida "sim" em 2026-12-11 ([DEC-086](#dec-086-conversa-de-que-a-pessoa-saiu-na-lista)) | Decidida |
+| Frame da linha da lista (UX/UI, DEC-086) | Só a linha da conversa só para leitura no aplicativo (T063 do `tasks.md`) | Sem frame |
 | SPEC-023 | A migração `chat003` também altera `conversation_participants`; quem fizer o segundo merge refaz o `down_revision` (T3) | Sem merge |
 | SPEC-027 (PR #164), dependência declarada no `spec.md` | Só tela: o cabeçalho da conversa nos CHAT 26.01 a 26.06 e 26.11 a 26.13 e o frame CHAT 27.06 (cenário 2.4) são da página da SPEC 027. A 026 não implementa presença: usa o cabeçalho como estiver na branch e, na conferência com o Figma (T032 e T048), registra no PR o que do frame depende da 027. O teste do cenário 2.4 (T036, T039) cobre só o histórico e o "(inativo)", que já vêm da SPEC-022 (DEC-007 q2) | Sem merge |
 | SPEC-031 (PR #168), dependência declarada no `spec.md` | O aviso "mensagem apagada" e a exclusão uma a uma são da 031 (T1 e T2 do mapa). A 026 devolve a `Message` como a 031 a definir, sem filtrar as apagadas, e o expurgo remove as versões anteriores pela chave estrangeira da tabela da 031 (D7). O cenário 3.3 (T051) confere só que não há exclusão em massa. Quem fizer o segundo merge roda os testes de janela (T014, T015) com as mensagens apagadas da 031 | Sem merge |
@@ -161,7 +170,7 @@ services/chat-api/
 │   │   └── history.py                      # PROPERTY_INACTIVATED; destino só em participantDeparted/transfer
 │   ├── application/
 │   │   ├── message_service.py              # listConversationMessages com períodos e modos
-│   │   ├── conversation_queries.py         # getConversation e histórico para quem participou; viewer novo
+│   │   ├── conversation_queries.py         # getConversation, histórico e lista para quem participou; viewer novo
 │   │   ├── member_sync_service.py          # destino da transferência no item de histórico
 │   │   ├── member_reconciliation.py        # + passo da situação das propriedades (D5)
 │   │   ├── message_purge.py                # novo: lotes, extensões, resumo
@@ -185,6 +194,7 @@ apps/mobile/src/
     ├── message-model.js                    # divisões por data e de não lidas
     └── components/
         ├── MessageArea/                    # FlatList com maintainVisibleContentPosition; estados 26.02–26.06, 26.11–26.13
+        ├── ConversationRow/                # marca de só leitura na conversa de que a pessoa saiu (DEC-086)
         └── ChatParts/                      # avisos do sistema (26.07–26.10, 22.19) e faixa no lugar do campo de escrever
 ```
 
@@ -195,7 +205,7 @@ apps/mobile/src/
 1. Migração, domínio dos períodos (D1) e da janela (D2), com os testes unitários; mock do aplicativo com os modos novos, para o aplicativo andar em paralelo.
 2. `listConversationMessages` com os modos, para quem participa hoje (US1 no servidor).
 3. Aplicativo: janela, não lidas, rolagem e estados (US1).
-4. Destino da transferência (D6) e gravação de `propertyInactivated` (D5), já. Depois da revisão do ADR-019 (PR #208): leitura por quem participou (D3), a visibilidade do aviso a quem saiu e o teste de segurança por período completo (US2).
+4. Destino da transferência (D6), gravação de `propertyInactivated` (D5), leitura por quem participou (D3), a visibilidade do aviso a quem saiu e o teste de segurança por período completo (US2); depois, a lista com as conversas de que a pessoa saiu (DEC-086, D9), com o texto do contrato antes do código.
 5. Depois do merge do #206: expurgo (US3, D7).
 6. Medições do SC-001 e do SC-002 ([guia de validação](quickstart.md)).
 
@@ -206,14 +216,14 @@ Frames abertos pelo MCP do Figma em 2026-12-10 (página SPEC 026 — HISTÓRICO 
 - CHAT 26.01 a 26.13: os estados da tabela do `spec.md` existem como descritos. O 26.01 mostra a contagem "3 mensagens não lidas" (D4); o 26.07, "Você vê as mensagens a partir de quando…" (`viewer.joinedAt`); os 26.08, 26.09 e 26.10 trocam o campo de escrever por uma faixa com a data da saída (`viewer.leftAt`, `leftReason`).
 - CHAT 26.10: "Você foi transferido para o Hotel Centro em 28/11/2026" e "O canal do Hotel Centro já está nas suas conversas" pedem a propriedade de destino (D6).
 - CHAT 22.19: "A propriedade Hotel Centro foi inativada. O histórico continua disponível.", sem data, e a faixa "Canal só para leitura. Não há participantes nem mensagens novas." (D5).
-- Nenhum frame mostra a conversa de que a pessoa saiu na lista (DEC-086).
+- Nenhum frame mostra a conversa de que a pessoa saiu na lista. A DEC-086 q1 diz que a UX/UI desenha a linha com a marca de só leitura; a T063 espera esse frame.
 
 ## Ajustes sugeridos ao `spec.md`
 
 Para a PO, sem mudar o plano:
 
 1. Incluir o aviso de propriedade inativada na conversa (CHAT 22.19), com um FR e um cenário na história de usuário 2, citando a DEC-036 q2 e a DEC-038 q1.
-2. Registrar a resposta da DEC-086 (como a pessoa chega à conversa de que saiu) e, se for "sim", o cenário correspondente na história de usuário 2.
+2. Registrar a resposta da DEC-086 q1 ("sim": a conversa continua na lista, na posição da última mensagem recebida, só para leitura), com um cenário na história de usuário 2 e o frame da linha da lista na tabela de telas, quando a UX/UI o desenhar (princípio VII).
 3. Premissas: a DEC-017 já tem o ADR-042 (item 6), e a DEC-007, o ADR-059 (PR #206); trocar "precisa de ADR antes do código" pelos links.
 4. História de usuário 2, cenário 3: citar o texto do CHAT 26.10, com a propriedade de destino.
 5. História de usuário 3, teste independente: o anexo é da SPEC-029; nesta spec o teste usa uma extensão de expurgo de teste, e o ponta a ponta com anexo fica na SPEC-029.

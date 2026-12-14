@@ -24,7 +24,7 @@ Todas as alterações são acréscimos: nenhuma rota, campo ou valor existente m
 
 A semântica completa de `beforeSeq` e `aroundSeq`, que as SPEC-028, 030, 033 e 034 consomem, está na [pesquisa, R2](../research.md#r2-beforeseq-e-aroundseq-em-listconversationmessages-t6) e na descrição da operação.
 
-Continuam só para quem participa hoje, com 404 para os demais: `sendMessage`, `markConversationRead`, `listConversationParticipants` e as operações de participantes e de saída. `listConversations` não muda nesta etapa: a presença das conversas de que a pessoa saiu na lista depende da DEC-086 ([plano](../plan.md#decisão-pendente-dec-086)).
+Continuam só para quem participa hoje, com 404 para os demais: `sendMessage`, `markConversationRead`, `listConversationParticipants` e as operações de participantes e de saída. `listConversations` passa a trazer as conversas de que a pessoa saiu, pela DEC-086 q1 ([plano](../plan.md#dec-086-conversa-de-que-a-pessoa-saiu-na-lista)); o texto da operação muda antes do código, pela T062 do [tasks.md](../tasks.md), sem campo novo.
 
 ## Esquemas alterados
 
@@ -37,6 +37,6 @@ Continuam só para quem participa hoje, com 404 para os demais: `sendMessage`, `
 
 `Message`, `SendMessageInput` e `message.updated` são da SPEC-031 (T1 e T2 do mapa) e não mudam aqui.
 
-## Dependência de texto no ADR-019
+## ADR-019
 
-A seção dos códigos do Chat do ADR-019 diz que `CONVERSATION_NOT_FOUND` responde à conversa "de que o colaborador não participa hoje". As três leituras acima seguem o ADR-042, item 6, e o código delas espera a revisão do ADR-019 descrita no [plano](../plan.md#dependências-e-o-que-espera-merge).
+A revisão do ADR-019 de 2026-12-10 (PR #208, com merge na `dev`) diz que, nas três leituras acima, que seguem o ADR-042, item 6, `CONVERSATION_NOT_FOUND` responde à conversa inexistente e a quem nunca participou. O código dessas leituras não espera mais nada.
