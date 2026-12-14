@@ -29,7 +29,8 @@ class User:
     status: UserStatus = UserStatus.ACTIVE
     roles: tuple[str, ...] = field(default_factory=tuple)
     # Situacao como o Servico de Usuarios a devolve, sem a traducao de `status`: separa o
-    # convidado do reativado na redefinicao de senha (ADR-056, item 5). Nula fora do diretorio.
+    # convidado do reativado, ambos sem senha definitiva, na redefinicao de senha (ADR-056,
+    # item 5). Nula fora do diretorio.
     directory_status: str | None = None
 
 

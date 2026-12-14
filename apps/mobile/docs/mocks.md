@@ -525,7 +525,8 @@ modo real, são montadas a partir de Estrutura Organizacional (veja
 - `reactivateUser(id, { officialLink }, idempotencyKey, context)` e
   `getReactivationOptions(context)` (SPEC-016): exigem `users.users.reactivate`, que,
   entre as contas de teste, só a do administrador tem. O reativado entra com `MOCK_TEMPORARY_PASSWORD` e
-  troca a senha, sem o autocadastro.
+  troca a senha; quem foi inativado antes de concluir o autocadastro o conclui em
+  seguida.
 
 Os dados ficam em `fixtures/users-fixtures.js`: cerca de 30 usuários ligados às
 propriedades e setores das outras fixtures, convites e um cadastro pendente.
@@ -553,6 +554,7 @@ sempre dentro do prazo e "expirado" sempre fora dele.
 | Transferência | Transferir **Marina Souza** para outra propriedade, ou **Ana Prado** para outro setor da Sede Curitiba (admin ou RH) | O vínculo oficial muda na hora; o resumo do setor da propriedade não muda, porque as contagens de colaboradores do mock são sintéticas. `transferUser` devolve `{ user, warnings }` |
 | Troca de cargo sem perfis | `transferUser` com cargo novo e `roles: []` | 409 `USER_WITHOUT_ROLES`, exceto para Marina Souza (`MOCK_ADMIN_USER_EMAILS`) |
 | Reativação | Reativar **Fábio Siqueira** ou **Gil Moraes** (admin) | 200, com o vínculo novo; a mesma chave devolve a mesma resposta, e com outro vínculo, 409 `IDEMPOTENCY_KEY_REUSED` |
+| Reativação com o cadastro pendente | Inativar `debora.campos@gmail.com` e reativar (admin) | 200, com `status` `registration_pending` e sem `name`; depois da troca da senha temporária, o autocadastro |
 | Reativação recusada | Reativar quem não está inativo; sem `users.users.reactivate`; com propriedade, setor ou cargo ausente ou fora da estrutura (só chamando o serviço) | 409 `USER_INVALID_STATE`; 403 `FORBIDDEN`; 400 `VALIDATION_ERROR`, com o campo em `details.field`, sem o prefixo `officialLink.`. Nada muda |
 | Reativação indisponível | Reativar **Hugo Indisponível** | 503 `SERVICE_UNAVAILABLE` na primeira tentativa de cada execução; a repetição conclui |
 | Cargo sem perfil | Reativar ou convidar com o cargo **Sem perfil**, do setor Governança | 409 `JOB_TITLE_WITHOUT_ROLES`; nada muda |

@@ -143,3 +143,18 @@ def test_auth_password_forgot_do_convidado_responde_como_conta_inexistente(
     missing_verify = reactivated_http_context.verify("123456", email="ninguem@example.com")
     assert (verify.status_code, verify.json()) == (missing_verify.status_code, missing_verify.json())
     assert verify.json()["error"]["code"] == "PASSWORD_CODE_INVALID"
+
+
+def test_auth_password_forgot_do_convidado_com_senha_definitiva_envia_o_codigo(
+    reactivated_http_context,
+) -> None:
+    """SPEC-016, D5: quem ja trocou a senha redefine, com a mesma resposta de uma conta inexistente."""
+    reactivated_http_context.set_status("invited")
+    reactivated_http_context.set_definitive_password("Primeira#2026")
+
+    forgot = reactivated_http_context.forgot()
+    missing = reactivated_http_context.forgot("ninguem@example.com")
+
+    assert (forgot.status_code, forgot.json()) == (missing.status_code, missing.json())
+    [email] = reactivated_http_context.PasswordResetEmailSender.Emails
+    assert email.Email == reactivated_http_context.Email

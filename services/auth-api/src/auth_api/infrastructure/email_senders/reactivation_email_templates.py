@@ -2,8 +2,8 @@
 
 Os textos sao os da secao "E-mail da reativacao" do `spec.md` da SPEC-016, e o layout e o do
 e-mail do convite, sem frame proprio. O e-mail nao fala em convite, nao informa o novo vinculo
-nem quem reativou e nao tem o passo do autocadastro, porque o reativado volta ativo. O botao
-"Copiar senha" fica de fora pelo mesmo motivo do e-mail do convite.
+nem quem reativou e nao tem o passo do autocadastro, que so falta a quem foi inativado antes de
+conclui-lo. O botao "Copiar senha" fica de fora pelo mesmo motivo do e-mail do convite.
 
 A senha aparece somente no bloco da senha, e todos os dados variaveis sao escapados no HTML.
 """

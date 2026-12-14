@@ -2427,9 +2427,14 @@ paths:
         temporária com a finalidade `reactivation` (`issueTemporaryPassword`, contrato de
         Autenticação e Acessos). A Auth API invalida a senha definitiva anterior, revoga
         as sessões, gera a senha temporária e envia o e-mail da reativação. Só depois da
-        confirmação o usuário passa a `active`, com o novo vínculo e os novos perfis. Se
-        a Auth API ou Estrutura Organizacional falharem, a resposta é
+        confirmação o usuário deixa de estar inativo, com o novo vínculo e os novos
+        perfis. Se a Auth API ou Estrutura Organizacional falharem, a resposta é
         `SERVICE_UNAVAILABLE`, o usuário continua inativo, e a repetição é segura.
+
+        **Situação de volta (ADR-056, item 2).** Quem concluiu o autocadastro volta
+        `active`. Quem foi inativado antes de concluí-lo volta `registration_pending` e,
+        depois de trocar a senha temporária, conclui o cadastro por
+        `completeMyRegistration`.
 
         **Acesso.** O reativado entra só com a senha temporária, válida por 24 horas, e
         troca a senha no primeiro acesso (`passwordChangeRequired`); a senha de antes da
@@ -2459,7 +2464,8 @@ paths:
         anterior e a nova (ADR-029; `RN-ORG-148` e `RN-ORG-150`), e gera evento de
         auditoria com o valor anterior e o novo, sem CPF, endereço, e-mail ou senha
         (ADR-008). Depois da confirmação, o Serviço de Chat recebe a situação e a
-        propriedade do usuário (`syncChatMember`), como na transferência.
+        propriedade do usuário (`syncChatMember`), como na transferência. Com o cadastro
+        pendente, o aviso só sai em `completeMyRegistration`.
 
         **Dados pessoais.** A resposta não traz e-mail, CPF, telefone nem endereço: o
         cliente consulta o usuário em `getUser`, com a regra de dados pessoais dele
@@ -2485,29 +2491,49 @@ paths:
       responses:
         '200':
           description: |
-            Usuário reativado: situação `active`, só o novo vínculo oficial e a senha
-            temporária enviada por e-mail.
+            Usuário reativado: situação `active` ou, sem o autocadastro concluído,
+            `registration_pending`, só o novo vínculo oficial e a senha temporária
+            enviada por e-mail.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReactivationEnvelope'
-              example:
-                success: true
-                data:
-                  id: user-7
-                  name: Fábio Souza
-                  status: active
-                  officialLink:
-                    property:
-                      id: property-2
-                      name: Hotel Batel
-                    sector:
-                      id: sector-housekeeping
-                      name: Governança
-                    jobTitle:
-                      id: job-title-housekeeper
-                      name: Camareira
-                  reactivatedAt: '2026-12-13T14:00:00Z'
+              examples:
+                ativo:
+                  value:
+                    success: true
+                    data:
+                      id: user-7
+                      name: Fábio Souza
+                      status: active
+                      officialLink:
+                        property:
+                          id: property-2
+                          name: Hotel Batel
+                        sector:
+                          id: sector-housekeeping
+                          name: Governança
+                        jobTitle:
+                          id: job-title-housekeeper
+                          name: Camareira
+                      reactivatedAt: '2026-12-13T14:00:00Z'
+                cadastroPendente:
+                  value:
+                    success: true
+                    data:
+                      id: user-8
+                      status: registration_pending
+                      officialLink:
+                        property:
+                          id: property-2
+                          name: Hotel Batel
+                        sector:
+                          id: sector-housekeeping
+                          name: Governança
+                        jobTitle:
+                          id: job-title-housekeeper
+                          name: Camareira
+                      reactivatedAt: '2026-12-14T14:00:00Z'
         '400':
           description: |
             `VALIDATION_ERROR` — `Idempotency-Key` ausente, vazia ou com mais de 255
@@ -4151,8 +4177,10 @@ components:
           example: Fábio Souza
         status:
           type: string
-          enum: [active]
-          description: Sempre `active` depois da reativação.
+          enum: [active, registration_pending]
+          description: |
+            Situação de volta: `active` ou, para quem foi inativado antes de concluir o
+            autocadastro, `registration_pending` (ADR-056, item 2).
         officialLink:
           $ref: '#/components/schemas/OfficialLinkDetail'
         reactivatedAt:

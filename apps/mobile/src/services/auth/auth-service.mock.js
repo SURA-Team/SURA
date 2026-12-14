@@ -115,10 +115,13 @@ export async function login({ email, password } = {}) {
 function loginInvitee(invitee, password) {
   const sessionAccount = { id: invitee.id, email: invitee.email, roles: INVITEE_ROLES };
   const changedPassword = changedPasswords.get(invitee.email);
+  const canSignIn = [USER_STATUS.REGISTRATION_PENDING, USER_STATUS.ACTIVE].includes(
+    invitee.status,
+  );
 
   if (
     (invitee.status === USER_STATUS.INVITED && !changedPassword) ||
-    (invitee.status === USER_STATUS.ACTIVE && invitee.hasTemporaryPassword)
+    (canSignIn && invitee.hasTemporaryPassword)
   ) {
     if (password !== MOCK_TEMPORARY_PASSWORD) throw invalidCredentialsError();
 
@@ -137,9 +140,6 @@ function loginInvitee(invitee, password) {
     );
   }
 
-  const canSignIn = [USER_STATUS.REGISTRATION_PENDING, USER_STATUS.ACTIVE].includes(
-    invitee.status,
-  );
   const expectedPassword = changedPassword ?? MOCK_PASSWORD;
   if (!canSignIn || password !== expectedPassword) throw invalidCredentialsError();
 

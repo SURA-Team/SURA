@@ -506,14 +506,10 @@ def test_ConvidadoSoComSenhaTemporariaNaoRecebeCodigoDeRedefinicao(harness: Harn
 
     assert response.status_code == 200
     assert harness.reset_sender.sent == []
-    # Quem decide e a situacao, e nao a senha definitiva (ADR-056, item 5): com a senha ja
-    # criada, o convidado so redefine depois de sair de `invited`.
+    # Com senha definitiva, a redefinicao volta a valer, mesmo ainda `invited` (SPEC-016, D5).
     harness.credentials.save(
         UserCredential(USER_ID, PasswordService().hash_password("Definitiva#2026"))
     )
-    harness.client.post("/api/v1/auth/password/forgot", json={"email": EMAIL})
-    assert harness.reset_sender.sent == []
-    harness.directory.put(UserIdentity(USER_ID, EMAIL, "registration_pending"))
     harness.client.post("/api/v1/auth/password/forgot", json={"email": EMAIL})
     assert harness.reset_sender.sent == [EMAIL]
 

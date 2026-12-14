@@ -95,7 +95,8 @@ export function getReactivatedNotice(user) {
 export const REACTIVATION_OUTCOME = Object.freeze({
   // Junto ao campo, com `field` e `message` (USR 16.10 e 16.11).
   FIELD: "field",
-  // 409 `USER_INVALID_STATE` (USR 16.12): volta ao detalhe.
+  // 409 `USER_INVALID_STATE` (USR 16.12): volta ao detalhe. Quem não tem nome pode
+  // ter voltado com o cadastro pendente, e não ativo.
   ALREADY_ACTIVE: "alreadyActive",
   // 403 (USR 16.15): a tela também busca as permissões de novo.
   FORBIDDEN: "forbidden",
@@ -153,8 +154,18 @@ export function getReactivationOutcome(error, user, names = {}) {
         type: REACTIVATION_OUTCOME.ALREADY_ACTIVE,
         dialog: {
           iconName: "info",
-          title: "Este usuário já está ativo",
-          description: `O ${accessOf(user)} já está ativo. Nada foi alterado.`,
+          // Sem nome, o autocadastro não foi concluído: "já está ativo" seria falso
+          // para quem voltou com o cadastro pendente. O texto é o da transferência
+          // (ADR-056, item 2; pedido à UX/UI).
+          ...(user?.name
+            ? {
+                title: "Este usuário já está ativo",
+                description: `O ${accessOf(user)} já está ativo. Nada foi alterado.`,
+              }
+            : {
+                title: "Ação indisponível",
+                description: "Esta ação não está disponível para a situação atual do usuário.",
+              }),
           actionLabel: "Voltar aos detalhes",
         },
       };

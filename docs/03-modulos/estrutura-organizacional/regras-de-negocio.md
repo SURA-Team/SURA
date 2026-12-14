@@ -6,7 +6,7 @@ aliases:
 status: aprovado
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-12-13
+atualizado_em: 2026-12-14
 tags:
   - tipo/regra
   - status/aprovado
@@ -1225,7 +1225,7 @@ Responsabilidades encerradas pela inativação não devem ser restauradas automa
 
 A reativação de usuário entra no MVP, pela decisão DOC-072 de Eduardo Kipper, de 2026-11-06, registrada no [ADR-034 — Edição de usuário por terceiros e reativação no MVP](../../02-arquitetura/adrs/ADR-034-edicao-de-usuario-por-terceiros-e-reativacao-no-mvp.md). Ela é especificada na [FEAT-USER-015 — Reativação de usuário](../usuarios/features/feat-user-015-reativacao-de-usuario.md), e as `RN-USER-86`, `RN-USER-87` e `RN-ORG-112` valem para ela.
 
-A situação de volta, o acesso, a permissão, os perfis e a operação foram decididos no [ADR-056 — Reativação de usuário](../../02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md): o usuário volta ativo, com o novo vínculo, os perfis do novo cargo e uma nova senha temporária, por `reactivateUser` do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), com a permissão `users.users.reactivate`, sem escopo. A lista restritiva da [FEAT-USER-006](../usuarios/features/feat-user-006-inativacao-de-usuario.md) não impede a reativação no MVP, porque ainda não existe ([SPEC-016](../../../specs/016-edicao-e-reativacao-de-usuario/spec.md), FR-013).
+A situação de volta, o acesso, a permissão, os perfis e a operação foram decididos no [ADR-056 — Reativação de usuário](../../02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md): o usuário volta ativo — ou com o cadastro pendente, se foi inativado antes de concluir o autocadastro —, com o novo vínculo, os perfis do novo cargo e uma nova senha temporária, por `reactivateUser` do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), com a permissão `users.users.reactivate`, sem escopo. A lista restritiva da [FEAT-USER-006](../usuarios/features/feat-user-006-inativacao-de-usuario.md) não impede a reativação no MVP, porque ainda não existe ([SPEC-016](../../../specs/016-edicao-e-reativacao-de-usuario/spec.md), FR-013).
 
 ## 13. Regras de Negócio — Gestor Organizacional
 

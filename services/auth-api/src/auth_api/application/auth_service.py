@@ -132,18 +132,24 @@ AUTH_TEMPORARY_PASSWORD_EXPIRED_MESSAGE = (
 )
 
 
-# Convidado: entra com a senha temporaria e troca por `changePassword` (ADR-026).
-_INVITATION_STATUSES = frozenset({"invited", "invitation_expired"})
+# Convidado: entra com a senha temporaria e a troca por `changePassword` (ADR-026).
+_INVITED_STATUS = "invited"
 
 
 def _can_reset_password(user: User) -> bool:
-    """Decide pela situacao no Servico de Usuarios, e nao pela senha definitiva.
+    """So quem pode iniciar sessao redefine, menos o convidado ainda sem senha definitiva.
 
-    O reativado esta `active` e sem senha definitiva, e a redefinicao e o caminho dele quando
-    a temporaria vence (ADR-056, item 5). O convidado nao redefine, tenha ou nao senha.
+    Sem ela, a situacao separa o convidado, que entra com a temporaria, do reativado, que
+    redefine quando a temporaria vence (ADR-056, item 5). O convidado que ja trocou a senha
+    continua `invited` ate a primeira leitura do proprio perfil, e redefine (SPEC-016, D5).
+    O convite expirado nao inicia sessao (RN-AUTH-01) e nao redefine, com ou sem senha.
     """
 
-    return user.status == UserStatus.ACTIVE and user.directory_status not in _INVITATION_STATUSES
+    awaits_first_password = (
+        user.directory_status == _INVITED_STATUS and user.password_hash is None
+    )
+
+    return user.status == UserStatus.ACTIVE and not awaits_first_password
 
 
 class UserRepository(Protocol):

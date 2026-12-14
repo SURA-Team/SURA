@@ -148,7 +148,8 @@ paths:
         **Reativação (ADR-056 — Reativação de usuário, itens 4 e 5).** A troca
         obrigatória não depende da situação `invited`: o login com uma senha temporária
         vigente abre a sessão restrita em qualquer situação que permita sessão, inclusive
-        a do usuário `active` reativado. Na reativação, a senha definitiva anterior é
+        a do reativado (`active` ou, sem o autocadastro concluído,
+        `registration_pending`). Na reativação, a senha definitiva anterior é
         apagada (`issueTemporaryPassword` com a finalidade `reactivation`), e o reativado
         só entra com a senha temporária até a troca.
 
@@ -253,14 +254,18 @@ paths:
       description: |
         A resposta é idêntica para e-mail existente ou inexistente (`RNF-SEG-07`).
 
-        **Quem pode redefinir.** O convidado (`invited` e `invitation_expired`) não
-        redefine a senha: entra com a senha temporária do convite (ADR-026). O usuário
-        `active` reativado redefine mesmo sem senha definitiva, porque a reativação a
-        apaga: é o caminho dele quando a senha temporária vence (ADR-056 — Reativação de
-        usuário, item 5). A Auth API decide pela situação do usuário no Serviço
-        de Usuários, e não pela existência da senha definitiva.
+        **Quem pode redefinir.** Quem está numa situação que permite sessão (`RN-AUTH-01`),
+        menos o convidado (`invited`) que ainda não tem senha definitiva: ele entra com a
+        senha temporária do convite (ADR-026). O convidado que já trocou a senha temporária
+        redefine, embora continue `invited` até a primeira leitura do próprio perfil. O
+        reativado (`active` ou `registration_pending`) redefine mesmo sem senha definitiva,
+        porque a reativação a apaga: é o caminho dele quando a senha temporária vence
+        (ADR-056 — Reativação de usuário, item 5). O convite expirado
+        (`invitation_expired`) não permite sessão e não redefine. A recusa é silenciosa,
+        com a resposta de uma conta inexistente, e vale também em `verifyPasswordCode` e
+        `resetPassword`.
 
-        Quando o usuário existir e estiver ativo, o backend:
+        Quando o usuário existir e puder redefinir, o backend:
 
         1. invalida códigos ativos anteriores;
         2. gera um código numérico criptograficamente seguro de seis dígitos;

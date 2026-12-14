@@ -21,6 +21,7 @@ from users_api.domain.reactivation import (
     ReactivationRequest,
     is_expired,
     is_reactivatable,
+    status_after_reactivation,
 )
 from users_api.domain.user import UserStatus
 from users_api.domain.user_query import OfficialLinkIds
@@ -43,7 +44,7 @@ class PostgresReactivationRepository:
 
     def check(self, request: ReactivationRequest, now: datetime) -> PendingReactivation | None:
         with self._session_factory() as session:
-            known = _classify(session, request)
+            _, known = _classify(session, request)
 
             return _pending(known) if known is not None and _is_usable(known, now) else None
 
@@ -52,7 +53,7 @@ class PostgresReactivationRepository:
     ) -> PendingReactivation:
         with self._session_factory.begin() as session:
             _lock(session, request.user_id)
-            known = _classify(session, request)
+            user, known = _classify(session, request)
             if known is not None and known.confirmed_at is not None:
                 # Concluida por uma repeticao simultanea da mesma chave.
                 return _pending(known)
@@ -89,7 +90,11 @@ class PostgresReactivationRepository:
                 requested_by=requested_by,
                 requested_at=now,
                 previous_status=UserStatus.INACTIVE.value,
-                new_status=UserStatus.ACTIVE.value,
+                # O inativo nao conclui o autocadastro: a situacao de volta nao muda ate a
+                # confirmacao.
+                new_status=status_after_reactivation(
+                    registration_completed=_full_name(user) is not None
+                ).value,
             )
             session.add(reactivation)
 
@@ -103,7 +108,7 @@ class PostgresReactivationRepository:
             if user is None or reactivation is None:
                 raise ReactivationSupersededError
             if reactivation.confirmed_at is not None:
-                return _confirmed(user, (), reactivation.confirmed_at, repeated=True)
+                return _confirmed(user, reactivation, (), repeated=True)
             if reactivation.superseded_at is not None or not _can_reactivate(session, user):
                 raise ReactivationSupersededError
 
@@ -118,7 +123,7 @@ class PostgresReactivationRepository:
             user.status = reactivation.new_status
             reactivation.confirmed_at = now
 
-            return _confirmed(user, roles, now, repeated=False)
+            return _confirmed(user, reactivation, roles, repeated=False)
 
 
 def _lock(session: Session, user_id: str) -> None:
@@ -131,8 +136,11 @@ def _lock(session: Session, user_id: str) -> None:
         )
 
 
-def _classify(session: Session, request: ReactivationRequest) -> UserReactivationModel | None:
-    """A reativacao gravada com a chave do pedido, em qualquer estado; ou a recusa."""
+def _classify(
+    session: Session, request: ReactivationRequest
+) -> tuple[UserModel, UserReactivationModel | None]:
+    """O usuario e a reativacao gravada com a chave do pedido, em qualquer estado; ou a
+    recusa."""
 
     user = session.get(UserModel, request.user_id)
     if user is None:
@@ -148,12 +156,12 @@ def _classify(session: Session, request: ReactivationRequest) -> UserReactivatio
         if not request.same_link(_link_of(known)):
             raise IdempotencyKeyReusedError
         if known.confirmed_at is not None:
-            return known
+            return user, known
 
     if not _can_reactivate(session, user):
         raise UserInvalidStateError
 
-    return known
+    return user, known
 
 
 def _can_reactivate(session: Session, user: UserModel) -> bool:
@@ -198,17 +206,37 @@ def _pending(reactivation: UserReactivationModel, *, resumed: bool = True) -> Pe
 
 
 def _confirmed(
-    user: UserModel, roles: tuple[str, ...], reactivated_at: datetime, *, repeated: bool
+    user: UserModel,
+    reactivation: UserReactivationModel,
+    roles: tuple[str, ...],
+    *,
+    repeated: bool,
 ) -> ConfirmedReactivation:
-    has_name = user.first_name and user.last_name
+    status = UserStatus(reactivation.new_status)
 
     return ConfirmedReactivation(
         user_id=user.id,
-        name=f"{user.first_name} {user.last_name}" if has_name else None,
+        status=status,
+        # Na repeticao, o autocadastro pode ter sido concluido depois: a resposta continua a
+        # mesma, com o cadastro pendente e sem nome.
+        name=_full_name(user) if status is UserStatus.ACTIVE else None,
         roles=roles,
-        reactivated_at=reactivated_at,
+        reactivated_at=reactivation.confirmed_at,
         repeated=repeated,
     )
+
+
+def _full_name(user: UserModel) -> str | None:
+    """Nome do autocadastro; so quem o concluiu tem nome.
+
+    E o criterio do servico para o cadastro concluido. O `registered_at` nao serve: a carga
+    local cria usuarios ativos sem ele.
+    """
+
+    if not user.first_name or not user.last_name:
+        return None
+
+    return f"{user.first_name} {user.last_name}"
 
 
 def _link_of(reactivation: UserReactivationModel) -> OfficialLinkIds:

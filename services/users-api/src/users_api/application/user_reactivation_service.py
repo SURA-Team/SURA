@@ -16,9 +16,11 @@ Na ordem da pesquisa D2, para nada mudar numa recusa:
 8. emissao da senha temporaria na Auth API com a finalidade `reactivation`, que apaga a
    senha anterior, revoga as sessoes e envia o e-mail. Sem a confirmacao, 503, e a
    repeticao com a mesma chave retoma a pendente;
-9. confirmacao numa transacao: vinculo, perfis do cargo e situacao `active`. Se outra
-   chave substituiu a pendente, 503 e nada e gravado;
-10. aviso ao Chat depois do commit (`syncChatMember`, SPEC-022), como melhor esforco.
+9. confirmacao numa transacao: vinculo, perfis do cargo e situacao `active` ou, para quem
+   nao concluiu o autocadastro, `registration_pending`. Se outra chave substituiu a
+   pendente, 503 e nada e gravado;
+10. aviso ao Chat depois do commit (`syncChatMember`, SPEC-022), como melhor esforco. Com o
+   cadastro pendente nao ha aviso: ele sai em `completeMyRegistration`.
 
 As responsabilidades de propriedade encerradas na inativacao nao voltam (RN-ORG-112):
 nenhuma chamada a Estrutura Organizacional trata delas.
@@ -121,13 +123,14 @@ class UserReactivationService:
                 actor_id,
                 correlation_id,
                 previousStatus=UserStatus.INACTIVE.value,
-                newStatus=UserStatus.ACTIVE.value,
+                newStatus=confirmed.status.value,
                 roles=list(confirmed.roles),
             )
             self._notify_chat(pending.user_id, correlation_id)
 
         return ReactivatedUser(
             user_id=confirmed.user_id,
+            status=confirmed.status,
             name=confirmed.name,
             link=link,
             reactivated_at=confirmed.reactivated_at,

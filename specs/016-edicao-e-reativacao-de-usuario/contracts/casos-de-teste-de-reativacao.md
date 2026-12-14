@@ -10,6 +10,7 @@ Camadas: **U** unitário, **C** contrato, **I** integração (`tests/unit`, `tes
 | --- | --- |
 | Fábio | `inactive`, inativado com o motivo "Desligamento", com o vínculo antigo Sede Curitiba · Recepção · Recepcionista ainda gravado, com o perfil `recepcao` e o `admin`, e com a senha definitiva na Auth API |
 | Gil | `inactive`, ex-responsável principal do Hotel Batel (responsabilidade encerrada na inativação) |
+| Bia | `inactive`, inativada antes de concluir o autocadastro: sem nome nem CPF |
 | Adriana | `active` |
 | `reativador` | `users.users.reactivate` e `users.users.read` sem escopo, sem `users.personalData.read` |
 | `reativador-completo` | `users.users.reactivate`, `users.users.read` e `users.personalData.read`, sem escopo |
@@ -24,7 +25,8 @@ Camadas: **U** unitário, **C** contrato, **I** integração (`tests/unit`, `tes
 | 1.1 | `reativador` reativa Fábio no Hotel Batel · Governança · Camareira: 200 com `ReactivationEnvelope` (`status` `active`, vínculo com nomes, sem `email`, `cpf`, `phone` e `address`); depois, `getUser` mostra `active` e só o vínculo novo; no aplicativo, USR 16.04, 16.05, 16.07, 16.08 e 16.09 nessa ordem | C, I, J |
 | 1.2 | Fábio reativado com o mesmo vínculo de antes: a linha antiga vai para o histórico e a nova é outra; Gil reativado não volta a responsável (nenhuma chamada a Estrutura para responsáveis) | U, I |
 | 1.3 | Reativação concluída: `user_reactivations` com `previous_status` `inactive`, `new_status` `active` e `confirmed_at`; eventos `UserReactivationRequested` e `UserReactivated` com o antes e o depois, sem CPF, endereço, e-mail ou senha | U, I |
-| 1.4 | Fábio entra com a senha anterior: `AUTH_LOGIN_FAILED`; com a temporária: sessão com `passwordChangeRequired: true`; troca a senha e entra; perfis = `governanca`, sem `admin`; `forgotPassword` do reativado com a temporária vencida envia o código | U, C, I |
+| 1.4 | Fábio entra com a senha anterior: `AUTH_LOGIN_FAILED`; com a temporária: sessão com `passwordChangeRequired: true`; troca a senha e entra; perfis = `governanca`, sem `admin`; `forgotPassword` do reativado com a temporária vencida envia o código; o convidado sem senha definitiva não recebe código, e o que já trocou a temporária recebe, os dois com a resposta da conta inexistente | U, C, I |
+| 1.5 | Bia reativada: 200 com `status` `registration_pending` e sem `name`; `new_status` e auditoria com `registration_pending`, sem aviso ao Chat; a retomada e a repetição devolvem a mesma situação; depois da troca da senha, `completeMyRegistration` a passa a `active`; no aplicativo, o detalhe mostra "Cadastro pendente", e o primeiro acesso leva ao autocadastro | U, C, I, J |
 
 ## História 2: recusas
 

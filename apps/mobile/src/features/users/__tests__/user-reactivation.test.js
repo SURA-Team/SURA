@@ -127,6 +127,20 @@ describe("resultado de cada resposta (research D11)", () => {
     });
   });
 
+  it("cenário 1.5: sem nome, não diz que já está ativo, porque o cadastro pode estar pendente", () => {
+    const error = new ApiRequestError("x", { code: "USER_INVALID_STATE", status: 409 });
+
+    expect(getReactivationOutcome(error, { email: "debora.campos@gmail.com" })).toEqual({
+      type: REACTIVATION_OUTCOME.ALREADY_ACTIVE,
+      dialog: {
+        iconName: "info",
+        title: "Ação indisponível",
+        description: "Esta ação não está disponível para a situação atual do usuário.",
+        actionLabel: "Voltar aos detalhes",
+      },
+    });
+  });
+
   it.each([
     ["propertyId", "Escolha a propriedade."],
     ["sectorId", "Este setor não está ativo na propriedade Rede Andrade Manaus. Escolha outro."],

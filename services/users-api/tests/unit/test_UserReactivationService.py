@@ -40,6 +40,7 @@ from users_api.domain.permissions import (
     Principal,
 )
 from users_api.domain.reactivation import ReactivatedUser, ReactivationRequest
+from users_api.domain.registration import PersonalAddress, Registration
 from users_api.domain.user_query import OfficialLinkIds
 from users_api.infrastructure.audit_trail import InMemoryAuditTrail
 from users_api.infrastructure.database import (
@@ -57,6 +58,9 @@ from users_api.infrastructure.database import (
 )
 from users_api.infrastructure.postgres_reactivation_repository import (
     PostgresReactivationRepository,
+)
+from users_api.infrastructure.postgres_self_profile_repository import (
+    PostgresSelfProfileRepository,
 )
 from users_api.infrastructure.postgres_user_directory import PostgresUserDirectory
 
@@ -215,6 +219,8 @@ def harness() -> Harness:
                     address_postal_code=postal_code,
                 ),
                 UserModel(id="adriana", email="adriana@exemplo.com", status="active"),
+                # Inativada depois da troca da senha e antes de concluir o autocadastro.
+                UserModel(id="bia", email="bia@exemplo.com", status="inactive"),
             ]
         )
         session.flush()
@@ -257,6 +263,7 @@ def test_Cenario1_1_OrdemDoD2EResposta(harness: Harness) -> None:
     assert harness.doubles.status_at_issue == ["inactive"]
     assert harness.state() == ("active", NEW_LINK, {"governanca"})
     assert (user.user_id, user.name, user.reactivated_at) == ("fabio", "Fábio Souza", START)
+    assert user.status == "active"
     assert user.link.property == NamedRef("property-2", "nome property-2")
     assert harness.doubles.chat == [
         ChatMemberState("fabio", ChatMemberStatus.ACTIVE, "property-2", START)
@@ -311,6 +318,48 @@ def test_Cenario1_4_PerfisSaoACopiaDosDoCargoSemOAdmin(harness: Harness) -> None
     harness.reactivate()
 
     assert harness.state()[2] == {"governanca", "recepcao"}
+
+
+def test_Cenario1_5_SemOAutocadastroVoltaPendenteEConsegueConcluir(harness: Harness) -> None:
+    """ADR-056, item 2 (revisao de 2026-12-14): situacao, historico, auditoria e Chat."""
+
+    first = harness.reactivate(user_id="bia")
+
+    assert (first.status, first.name) == ("registration_pending", None)
+    assert harness.state("bia") == ("registration_pending", NEW_LINK, {"governanca"})
+    [row] = harness.rows(UserReactivationModel)
+    assert (row.previous_status, row.new_status) == ("inactive", "registration_pending")
+    metadata = harness.audit.events[-1].metadata
+    assert (metadata["previousStatus"], metadata["newStatus"]) == (
+        "inactive",
+        "registration_pending",
+    )
+    # O Chat so recebe o cadastro pendente em `completeMyRegistration` (SPEC-022).
+    assert harness.doubles.events == ["vinculo", "auth-api"]
+
+    address = PersonalAddress("80000000", "Rua das Flores", "Centro", "Curitiba", "PR", "10", None)
+    PostgresSelfProfileRepository(harness.factory).complete(
+        "bia",
+        Registration("Bia", "Lima", "11144477735", "41988887777", address, None),
+        START + timedelta(hours=1),
+        lambda: None,
+    )
+    assert harness.state("bia") == ("active", NEW_LINK, {"governanca"})
+
+    # A repeticao com a mesma chave devolve a resposta de antes, mesmo com o cadastro concluido.
+    again = harness.reactivate(user_id="bia")
+    assert (again.status, again.name) == ("registration_pending", None)
+    assert harness.state("bia")[0] == "active"
+    assert harness.actions() == [REQUESTED, REACTIVATED]
+
+
+def test_Cenario1_5_ARetomadaDaPendenteMantemOCadastroPendente(harness: Harness) -> None:
+    harness.doubles.issue_errors = [TemporaryPasswordUnavailableError()]
+    with pytest.raises(TemporaryPasswordUnavailableError):
+        harness.reactivate(user_id="bia")
+
+    assert harness.reactivate(user_id="bia").status == "registration_pending"
+    assert len({key for _, key, _ in harness.doubles.issued}) == 1
 
 
 # Historia 2 ------------------------------------------------------------------------------

@@ -35,6 +35,7 @@ npx --yes @redocly/cli@latest lint docs/04-contratos/openapi/usuarios.openapi.ya
 | 4 | Conferir o e-mail recebido | Textos da seção "E-mail da reativação" do `spec.md`, sem falar em convite |
 | 5 | No aparelho, entrar com a senha de antes | Resposta neutra de e-mail ou senha incorretos |
 | 6 | Entrar com a senha temporária | Troca obrigatória; depois, a tela inicial com as permissões do novo cargo, sem o `admin` |
+| 6a | Reativar um usuário inativado antes de concluir o autocadastro e entrar com a senha temporária | "Cadastro pendente" no detalhe; depois da troca da senha, o autocadastro abre e, concluído, o usuário fica ativo |
 | 7 | Reativar um usuário ativo pela API, com a mesma pessoa | 409 `USER_INVALID_STATE`, nada muda |
 | 8 | Derrubar a `auth-api` e reativar outro inativo; subir de novo e tocar em "Tentar novamente" | USR 16.13, usuário inativo; depois, conclui uma vez só e chega um e-mail só |
 | 9 | Desligar a internet do aparelho e confirmar | USR 16.16, nada registrado |

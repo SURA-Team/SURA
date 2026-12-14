@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-USER-015
 modulo: usuarios
 area: produto
-atualizado_em: 2026-12-13
+atualizado_em: 2026-12-14
 tags:
   - tipo/feature
   - status/aprovado
@@ -37,7 +37,7 @@ A reativação entra no MVP pela decisão DOC-072 de Eduardo Kipper, de 2026-11-
 2. O colaborador informa o novo vínculo oficial: propriedade, setor e cargo.
 3. O colaborador confirma.
 4. O sistema reativa o usuário com o novo vínculo e os perfis do novo cargo, sem restaurar o vínculo, os perfis nem as responsabilidades anteriores. O perfil `admin` não volta pela reativação (ADR-056, item 7).
-5. O usuário recebe por e-mail uma nova senha temporária, válida por 24 horas; a senha anterior deixa de valer, e as sessões são revogadas. No primeiro login, a troca de senha é obrigatória (ADR-056, itens 3 e 4).
+5. O usuário recebe por e-mail uma nova senha temporária, válida por 24 horas; a senha anterior deixa de valer, e as sessões são revogadas. No primeiro login, a troca de senha é obrigatória (ADR-056, itens 3 e 4). Quem foi inativado antes de concluir o autocadastro o conclui depois da troca.
 6. A reativação fica registrada no histórico do usuário, com a situação anterior e a nova.
 
 ## Fluxos alternativos e exceções
@@ -50,6 +50,7 @@ A reativação entra no MVP pela decisão DOC-072 de Eduardo Kipper, de 2026-11-
 | Colaborador sem a permissão de reativação | A reativação não é oferecida; se for enviada, é recusada |
 | A senha temporária ou o envio do e-mail falham | A reativação não é concluída, e o usuário continua inativo; a repetição do mesmo pedido é segura (ADR-056, item 2) |
 | O reativado não usa a senha temporária em 24 horas | Recupera o acesso pela redefinição de senha do [ADR-014 — Recuperação de senha com código de seis dígitos](../../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md), sem nova reativação (ADR-056, item 5) |
+| Usuário inativado antes de concluir o autocadastro | Volta com o cadastro pendente, e não ativo; depois de trocar a senha temporária, conclui o autocadastro da [FEAT-USER-013](feat-user-013-autocadastro-no-primeiro-acesso.md) e passa a ativo (ADR-056, item 2) |
 | Usuário na lista restritiva | A lista restritiva ainda não existe e não impede a reativação no MVP; quando for definida, a regra é revista ([SPEC-016](../../../../specs/016-edicao-e-reativacao-de-usuario/spec.md), FR-013) |
 
 ## Regras relacionadas
@@ -69,7 +70,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | Elemento | Comportamento |
 | --- | --- |
 | Situação antes | Inativo |
-| Situação depois | Ativo, com nova senha temporária e troca obrigatória no primeiro login (ADR-056, itens 3 a 5) |
+| Situação depois | Ativo ou, para quem não concluiu o autocadastro, cadastro pendente (ADR-056, item 2); nos dois casos, com nova senha temporária e troca obrigatória no primeiro login (ADR-056, itens 3 a 5) |
 | Vínculo oficial | Novo, informado na reativação |
 | Perfis | Cópia dos perfis do novo cargo; o `admin` só volta por atribuição explícita (ADR-056, item 7) |
 | Responsabilidades | Nenhuma restaurada; novas atribuições são feitas de forma explícita |
@@ -77,6 +78,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 ## Critérios de aceite
 
 - [ ] Dado um usuário inativo, quando ele é reativado com um novo vínculo válido, então deixa de estar inativo e passa a ter só o novo vínculo oficial.
+- [ ] Dado um usuário inativado antes de concluir o autocadastro, quando ele é reativado, então volta com o cadastro pendente e consegue concluí-lo depois de trocar a senha temporária.
 - [ ] O vínculo e as responsabilidades encerrados na inativação não são restaurados.
 - [ ] A reativação sem novo vínculo válido é recusada, e o usuário continua inativo.
 - [ ] A reativação de um usuário que não está inativo é recusada, sem alterar nada.

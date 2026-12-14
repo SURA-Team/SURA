@@ -13,8 +13,8 @@ A edição de outro usuário não entra (ADR-034): esta spec só confere que nen
 A abordagem está na [pesquisa](research.md):
 
 - **Contrato**: operação nova `reactivateUser` (`POST /users/{id}/reactivate`), com `Idempotency-Key` obrigatória, o novo vínculo no corpo e uma resposta sem dados pessoais (D1); `issueTemporaryPassword` ganha a finalidade opcional `purpose` (D5).
-- **`users-api`**: a reativação segue o padrão do convite — pendente, Auth API, confirmação —, com a diferença que o ADR-056 exige: vínculo, perfis e situação só mudam na confirmação (D2 e D3). Tabela nova `user_reactivations`, que serve de chave de repetição e de histórico funcional (D4). Permissão nova `users.users.reactivate`, sem escopo (D7).
-- **`auth-api`**: na finalidade `reactivation`, apaga a senha definitiva, invalida a temporária, emite a nova, envia o e-mail próprio e revoga as sessões. A troca obrigatória passa a depender só da senha temporária vigente; `forgotPassword` passa a decidir pela situação do usuário; `resetPassword` invalida a temporária (D5 e D6). Sem migração.
+- **`users-api`**: a reativação segue o padrão do convite — pendente, Auth API, confirmação —, com a diferença que o ADR-056 exige: vínculo, perfis e situação só mudam na confirmação (D2 e D3). Quem foi inativado antes de concluir o autocadastro volta `registration_pending` (D16). Tabela nova `user_reactivations`, que serve de chave de repetição e de histórico funcional (D4). Permissão nova `users.users.reactivate`, sem escopo (D7).
+- **`auth-api`**: na finalidade `reactivation`, apaga a senha definitiva, invalida a temporária, emite a nova, envia o e-mail próprio e revoga as sessões. A troca obrigatória passa a depender só da senha temporária vigente; `forgotPassword` passa a decidir pela situação do usuário e recusa só o convidado sem senha definitiva; `resetPassword` invalida a temporária (D5 e D6). Sem migração.
 - **Aplicativo**: botão "Reativar usuário" nos dois pontos que a SPEC-015 deixou prontos (D8 e D9), formulário novo de etapa única com confirmação e os estados USR 16.04 a 16.16 (D10 e D11).
 
 ## Contexto técnico
@@ -35,7 +35,7 @@ A abordagem está na [pesquisa](research.md):
 
 **Restrições**: LGPD (a resposta da reativação não traz dados pessoais; auditoria sem CPF, endereço, e-mail ou senha); a senha anterior nunca volta a valer, nem entre duas gravações (ADR-056, item 2); nada aparece como concluído sem resposta de sucesso (FR-006).
 
-**Escala e escopo**: 1 operação nova no `users-api`; 4 operações com comportamento alterado no `auth-api`; 1 tela nova e 2 pontos de entrada; 14 frames; 12 cenários de aceite.
+**Escala e escopo**: 1 operação nova no `users-api`; 4 operações com comportamento alterado no `auth-api`; 1 tela nova e 2 pontos de entrada; 14 frames; 13 cenários de aceite.
 
 ## Verificação da constituição
 
@@ -48,7 +48,7 @@ A abordagem está na [pesquisa](research.md):
 | III. Serviços donos dos próprios dados | Passa | O `users-api` grava só no próprio banco e consulta Estrutura Organizacional e Auth API por API (`resolve_link` e `issueTemporaryPassword`), como no convite. Nenhum dado replicado novo |
 | IV. Segurança, autorização e LGPD | Passa | A decisão de mão única (acesso, credencial e permissão) está no ADR-056. A tabela nova (mudança de schema) é consequência do item 2 do mesmo ADR. A resposta da reativação não traz dados pessoais, para não exigir complemento do ADR-055 (D1). O botão do USR 15.30 não revela nada novo (D9). Nenhuma mensagem mostra o nome técnico da permissão |
 | V. Auditoria e observabilidade | Passa | Eventos `UserReactivationRequested` e `UserReactivated` (ADR-008) e o registro da reativação separado da auditoria (ADR-029), sem dados pessoais (D4). A Auth API registra a finalidade, a invalidação da senha anterior e a revogação das sessões, sem a senha (D5). A correlação é propagada nas duas chamadas entre serviços, como no convite |
-| VI. Testes em camadas | Passa | Os 12 cenários têm teste automatizado no `tasks.md`; o e-mail da reativação tem teste próprio. O banco tem teste de integração nos dois serviços: o `auth-api` ainda não tinha `tests/integration`, e esta spec cria o primeiro, para o repositório que muda (T055). A conferência visual é manual, por história, com o resultado na descrição do PR |
+| VI. Testes em camadas | Passa | Os 13 cenários têm teste automatizado; o 1.5 entrou pela decisão de 2026-12-14; o e-mail da reativação tem teste próprio. O banco tem teste de integração nos dois serviços: o `auth-api` ainda não tinha `tests/integration`, e esta spec cria o primeiro, para o repositório que muda (T055). A conferência visual é manual, por história, com o resultado na descrição do PR |
 | VII. Telas e estados | Passa | Estados e frames no `spec.md`. O MCP do Figma não estava conectado nesta sessão: as tarefas de conferência abrem cada frame antes do código. O que o frame não desenha foi respondido na DEC-108 |
 | VIII. Clientes sem regra de negócio | Passa | O aplicativo exige os campos para responder rápido e esconde o botão sem a permissão; o servidor valida o vínculo, a situação e a permissão |
 | IX. Simplicidade | Passa | Sem serviço, dependência nem reorganização. Uma tabela nova, que é ao mesmo tempo chave de repetição e histórico (D4), e um template de e-mail (D6). O indicador de troca obrigatória usa o estado que já existe (D5) |
@@ -65,7 +65,7 @@ A abordagem está na [pesquisa](research.md):
   - [Contrato OpenAPI de Autenticação e Acessos](../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml):
     - `issueTemporaryPassword`: corpo opcional `TemporaryPasswordIssueInput` (`purpose`: `invitation`, padrão, ou `reactivation`), efeitos da reativação, 409 por finalidade; passa a `AJUSTE_APROVADO`;
     - `login`: troca obrigatória com qualquer senha temporária, inclusive do `active` reativado; `AUTH_TEMPORARY_PASSWORD_EXPIRED` também para o reativado;
-    - `forgotPassword`: o reativado sem senha definitiva redefine; o convidado, não;
+    - `forgotPassword`: o reativado sem senha definitiva redefine; o convidado sem senha definitiva, não; o que já trocou a temporária redefine;
     - `resetPassword`: invalida a senha temporária vigente;
     - `passwordChangeRequired` e `AUTH_PASSWORD_CHANGE_REQUIRED` citam a reativação.
   - Lint: `npx --yes @redocly/cli@latest lint` nos dois arquivos, válido em 2026-12-13 (os 2 avisos de componente não usado do contrato de Autenticação e Acessos já existiam).
@@ -94,7 +94,7 @@ A abordagem está na [pesquisa](research.md):
 specs/016-edicao-e-reativacao-de-usuario/
 ├── spec.md
 ├── plan.md                                # Este arquivo
-├── research.md                            # Fase 0: decisões D1 a D14
+├── research.md                            # Fase 0: decisões D1 a D16
 ├── data-model.md                          # Fase 1: tabela nova, transições e estado de tela
 ├── quickstart.md                          # Fase 1: guia de validação
 ├── contracts/
@@ -152,7 +152,7 @@ Todas de mão dupla: **Decisão (Tech Lead, aceita de antemão no modo direto, 2
 | D2 | Outra chave substitui a pendente; pendente substituída na confirmação responde 503; pendente com mais de 24 horas é descartada |
 | D2 | A retomada da pendente confere de novo propriedade, setor e cargo (2026-12-14) |
 | D3 | O vínculo antigo vai para o histórico com o `ended_at` da última inativação e `ended_by` nulo |
-| D5 | O indicador de troca obrigatória é a senha temporária vigente, sem coluna nova; `resetPassword` a invalida; `forgotPassword` decide pela situação |
+| D5 | O indicador de troca obrigatória é a senha temporária vigente, sem coluna nova; `resetPassword` a invalida; `forgotPassword` decide pela situação e, para o convidado, pela senha definitiva |
 | D9 | Botão do USR 15.30 pela busca do inativo em `listUsers`, só com e-mail igual (opção c) |
 | D10 | Chave gerada na confirmação e mantida até uma edição; `getReactivationOptions` com a fonte de `getTransferOptions` |
 | D15 | Inativação ainda não concluída: a reativação responde 409 `USER_INVALID_STATE` (2026-12-14) |
@@ -161,10 +161,10 @@ Todas de mão dupla: **Decisão (Tech Lead, aceita de antemão no modo direto, 2
 
 ### Decisões do Tech Lead, abertas pela revisão do código (2026-12-14)
 
-Nenhuma trava o restante da spec. As duas são de mão única, por tocarem autenticação ou o ADR-056, e precisam de resposta antes do merge:
+As duas foram respondidas e aplicadas neste PR. Nada fica em aberto.
 
-1. **Convidado que já trocou a senha.** Quem conclui a troca da senha temporária e fecha o aplicativo antes da primeira leitura do próprio perfil continua `invited`. Pelo D5, ele não redefine a senha; antes desta spec, redefinia. **Recomendação:** recusar só o convidado sem senha definitiva, ajustando o D5 e a descrição de `forgotPassword`.
-2. **Inativado antes de concluir o autocadastro.** Pelo item 2 do ADR-056, ele volta como `active`, sem nome nem CPF, e `completeMyRegistration` só aceita `registration_pending`. **Recomendação:** voltar como `registration_pending` quando o autocadastro não foi concluído, com revisão do ADR-056 neste PR.
+1. **Convidado que já trocou a senha (D5). Decisão (Tech Lead, 2026-12-14):** a redefinição recusa, em silêncio, só o convidado sem senha definitiva; quem já a tem redefine. **Motivo:** quem troca a senha temporária e fecha o aplicativo antes da primeira leitura do perfil continua `invited`, e antes desta spec redefinia. **Como desfazer:** recusar todo `invited` em `_can_reset_password`, sem migração.
+2. **Inativado antes de concluir o autocadastro (D16). Decisão (Tech Lead, 2026-12-14):** volta `registration_pending`, e não `active`, com revisão do ADR-056 (itens 2 e 5). **Motivo:** ativo, ficaria sem nome nem CPF, e `completeMyRegistration` só aceita `registration_pending`. **Como desfazer:** devolver sempre `active` em `status_after_reactivation`, com nova revisão do ADR-056.
 
 ### Decisão de tela (UX/UI): DEC-108, respondida em 2026-12-13
 
@@ -180,6 +180,8 @@ Vão na descrição do PR, com a solução adotada:
 - USR 15.30: quem tem `users.users.reactivate` sem `users.personalData.read` vê o aviso sem o botão, porque a busca não compara o e-mail para essa pessoa (D9);
 - o texto do e-mail da reativação está no `spec.md`, sem frame próprio: a conferência usa o layout do EMAIL 01 do convite;
 - USR 16.12: "já está ativo" é falso quando a inativação ainda não foi concluída (D15); pedido de texto neutro;
+- USR 16.12 para quem não tem nome, que pode já ter voltado com o cadastro pendente: a tela usa o texto da transferência ("Ação indisponível" / "Esta ação não está disponível para a situação atual do usuário."); pedido de confirmação ou de texto próprio (D16);
+- e-mail da reativação: o passo 3 ("Crie a sua nova senha e pronto — é só começar!") não avisa quem ainda precisa completar os dados (D16);
 - USR 16.16: "Nada foi enviado" também aparece quando o tempo de resposta se esgota, e a reativação pode ter sido concluída;
 - USR 16.15: o texto culpa a permissão de reativar mesmo quando a que falta é a leitura de propriedades ou setores;
 - cargo sem perfil: o texto do convite, reaproveitado pela DEC-108 q2, fala em "receber convites";

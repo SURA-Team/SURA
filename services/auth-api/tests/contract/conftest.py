@@ -307,6 +307,7 @@ class ReactivatedHttpContext:
     Directory: InMemoryUserDirectory
     Clock: ContractClock
     PasswordResetEmailSender: ContractPasswordResetEmailSender
+    Credentials: InMemoryCredentialRepository
     UserId: str = "user-fabio"
     Email: str = "fabio@example.com"
     OldPassword: str = "Definitiva#2026"
@@ -314,6 +315,11 @@ class ReactivatedHttpContext:
 
     def set_status(self, status: str) -> None:
         self.Directory.put(UserIdentity(self.UserId, self.Email, status))
+
+    def set_definitive_password(self, password: str) -> None:
+        self.Credentials.save(
+            UserCredential(self.UserId, PasswordService().hash_password(password), ("governanca",))
+        )
 
     def expire_temporary_password(self) -> None:
         self.Clock.CurrentTime += timedelta(hours=24)
@@ -359,13 +365,9 @@ def reactivated_http_context() -> ReactivatedHttpContext:
     sessions = InMemorySessionRepository()
     refresh_tokens = InMemoryRefreshTokenRepository()
     sender = ContractPasswordResetEmailSender()
-    context = ReactivatedHttpContext(TestClient(app), directory, clock, sender)
+    context = ReactivatedHttpContext(TestClient(app), directory, clock, sender, credentials)
     context.set_status("active")
-    credentials.save(
-        UserCredential(
-            context.UserId, password_service.hash_password(context.OldPassword), ("governanca",)
-        )
-    )
+    context.set_definitive_password(context.OldPassword)
     temporary_passwords.issue(
         TemporaryPassword.issue(
             temporary_password_id="tp-1",

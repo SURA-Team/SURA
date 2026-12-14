@@ -101,13 +101,13 @@ O log da falha do ViaCEP não grava o CEP consultado.
 
 `reactivateUser` ([ADR-056](../../docs/02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md), [SPEC-016](../../specs/016-edicao-e-reativacao-de-usuario/research.md), D2 a D4) exige `users.users.reactivate`, sem escopo, e a `Idempotency-Key` do cliente.
 
-- O pedido aceito fica pendente em `user_reactivations`, com o usuário ainda `inactive`. O `id` dele é a chave de `issueTemporaryPassword`, chamada com a finalidade `reactivation`. Só depois da confirmação da Auth API, numa transação, o vínculo antigo vai para `user_official_link_history`, com a data da última inativação, e o usuário passa a `active`, com o novo vínculo e a cópia dos perfis do cargo.
+- O pedido aceito fica pendente em `user_reactivations`, com o usuário ainda `inactive`. O `id` dele é a chave de `issueTemporaryPassword`, chamada com a finalidade `reactivation`. Só depois da confirmação da Auth API, numa transação, o vínculo antigo vai para `user_official_link_history`, com a data da última inativação, e o usuário passa a `active`, com o novo vínculo e a cópia dos perfis do cargo. Quem não concluiu o autocadastro, e por isso não tem nome, passa a `registration_pending` e o conclui em `completeMyRegistration`.
 - Sem a Auth API, a resposta é 503 e a repetição com a mesma chave retoma a pendente. Outra chave a substitui, e a pendente com 24 horas ou mais não é retomada. A reativação concluída em `user_reactivations` é o histórico funcional ([ADR-029](../../docs/02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md)).
 - Os eventos de auditoria são `UserReactivationRequested` e `UserReactivated`, sem dados pessoais.
 
 ### Aviso ao Chat
 
-Depois do commit de `completeMyRegistration`, de `transferUser` (só quando a propriedade muda), de `inactivateUser` (depois de confirmada a revogação) e de `reactivateUser`, o serviço chama `syncChatMember` do Chat (`PUT /chat/members/{userId}`, `CHAT_API_*` no [`.env.example`](.env.example)), conforme a pesquisa da [SPEC-022](../../specs/022-conversas/research.md), R3.
+Depois do commit de `completeMyRegistration`, de `transferUser` (só quando a propriedade muda), de `inactivateUser` (depois de confirmada a revogação) e de `reactivateUser` (só quando o usuário volta `active`), o serviço chama `syncChatMember` do Chat (`PUT /chat/members/{userId}`, `CHAT_API_*` no [`.env.example`](.env.example)), conforme a pesquisa da [SPEC-022](../../specs/022-conversas/research.md), R3.
 
 - O corpo leva o estado atual, lido depois do commit, e não o evento: `active` com a propriedade do vínculo oficial vigente (nula sem vínculo), ou `inactive` sem propriedade. O `effectiveAt` é tomado antes dessa leitura. Usuário em outra situação, como o autocadastro pendente ou o bloqueado, não é enviado.
 - Timeout de 2 segundos, até 3 tentativas e circuit breaker. A falha não desfaz nem impede a operação: vai para o log JSON como `chat_member_sync_failed`, com a correlação e sem dado pessoal, e o Chat corrige a diferença no acesso e na reconciliação.

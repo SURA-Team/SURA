@@ -214,20 +214,26 @@ def test_HashDoCodigoDependeDaChaveConfigurada(password_hash: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("status", "directory_status"),
+    ("status", "directory_status", "stored_password_hash"),
     [
-        (UserStatus.INACTIVE, "inactive"),
-        (UserStatus.BLOCKED, "blocked"),
-        (UserStatus.ACTIVE, "invited"),
+        (UserStatus.INACTIVE, "inactive", ""),
+        (UserStatus.BLOCKED, "blocked", ""),
+        (UserStatus.ACTIVE, "invited", None),
     ],
-    ids=["inativo", "bloqueado", "convidado"],
+    ids=["inativo", "bloqueado", "convidado-so-com-temporaria"],
 )
 def test_SolicitacaoParaContaInaptaRespondeIgualSemEnviar(
     password_hash: str,
     status: UserStatus,
     directory_status: str,
+    stored_password_hash: str | None,
 ) -> None:
-    harness = _build(password_hash, status=status, directory_status=directory_status)
+    harness = _build(
+        password_hash,
+        status=status,
+        directory_status=directory_status,
+        stored_password_hash=stored_password_hash,
+    )
 
     assert harness.request_code() is None
     assert harness.stored() == []
@@ -383,16 +389,22 @@ def test_CodigoDePedidoAnteriorRespondeAlreadyUsedSemGastarTentativa(harness: Ha
 
 
 @pytest.mark.parametrize(
-    ("status", "directory_status"),
-    [(UserStatus.INACTIVE, "inactive"), (UserStatus.ACTIVE, "invited")],
-    ids=["inativo", "convidado"],
+    ("status", "directory_status", "stored_password_hash"),
+    [(UserStatus.INACTIVE, "inactive", ""), (UserStatus.ACTIVE, "invited", None)],
+    ids=["inativo", "convidado-so-com-temporaria"],
 )
 def test_ContaInaptaNaValidacaoRespondeCodigoInvalido(
     password_hash: str,
     status: UserStatus,
     directory_status: str,
+    stored_password_hash: str | None,
 ) -> None:
-    harness = _build(password_hash, status=status, directory_status=directory_status)
+    harness = _build(
+        password_hash,
+        status=status,
+        directory_status=directory_status,
+        stored_password_hash=stored_password_hash,
+    )
 
     response = harness.verify("123456")
 

@@ -20,7 +20,7 @@ Registro da reativação e da repetição segura (research D2 e D4). Uma linha p
 | `requested_at` | data e hora | Criação da pendente |
 | `confirmed_at` | data e hora, nulo | Preenchido na confirmação; nulo = pendente |
 | `superseded_at` | data e hora, nulo | Preenchido quando outra chave substitui a pendente (research D2) |
-| `previous_status`, `new_status` | texto(32) | `inactive` e `active`; o "antes e depois" do histórico (`RN-ORG-148`) |
+| `previous_status`, `new_status` | texto(32) | `inactive` e a situação de volta: `active` ou, sem o autocadastro concluído, `registration_pending` (ADR-056, item 2). É o "antes e depois" do histórico (`RN-ORG-148`) |
 
 - **Pendente**: `confirmed_at` e `superseded_at` nulos. No máximo uma por usuário: a criação de outra marca a anterior como substituída, na mesma transação, com trava consultiva por usuário (`pg_advisory_xact_lock`, como o convite faz por e-mail).
 - **Pendente vencida**: `requested_at` há mais de 24 horas é tratada como substituída na criação seguinte (research D2).
@@ -32,7 +32,9 @@ Registro da reativação e da repetição segura (research D2 e D4). Uma linha p
 | --- | --- | --- | --- | --- |
 | Pendente criada | `inactive` (sem mudança) | Vínculo antigo, escondido na leitura | Sem mudança | Sem mudança |
 | Auth API confirmou | `inactive` | Sem mudança | Sem mudança | Sem mudança |
-| Confirmação (uma transação) | `active` | Vínculo novo | Recebe o vínculo antigo, com `ended_at` da última inativação e `ended_by` nulo | Cópia dos perfis do novo cargo; o `admin` sai |
+| Confirmação (uma transação) | `active` ou `registration_pending` (`new_status`) | Vínculo novo | Recebe o vínculo antigo, com `ended_at` da última inativação e `ended_by` nulo | Cópia dos perfis do novo cargo; o `admin` sai |
+
+**Situação de volta**: `status_after_reactivation` (`domain/reactivation.py`). O autocadastro está concluído quando o usuário tem nome (`first_name` e `last_name`), que só `completeMyRegistration` grava e nada apaga. É o critério que o serviço já usa para omitir o `name`; o `registered_at` não serve, porque a carga local cria usuários ativos sem ele. Sem coluna nova.
 
 ### Objetos de domínio (novos)
 
@@ -40,7 +42,7 @@ Registro da reativação e da repetição segura (research D2 e D4). Uma linha p
 | --- | --- | --- |
 | `ReactivationRequest` | `domain/reactivation.py` | `user_id`, `idempotency_key`, `OfficialLinkIds` |
 | `PendingReactivation` | `domain/reactivation.py` | `reactivation_id`, `user_id`, vínculo, `resumed` (retomada da mesma chave) |
-| `ReactivatedUser` | `domain/reactivation.py` | `user_id`, nome, vínculo com os nomes (`OfficialLinkNames`), `reactivated_at` |
+| `ReactivatedUser` | `domain/reactivation.py` | `user_id`, situação de volta, nome, vínculo com os nomes (`OfficialLinkNames`), `reactivated_at` |
 | `REACTIVATABLE_STATUSES` | `domain/reactivation.py` | Só `inactive` |
 
 Erros novos em `application/errors.py`: `IdempotencyKeyReusedError` (409 `IDEMPOTENCY_KEY_REUSED`) e `ReactivationSupersededError` (503 na confirmação, research D2). `UserInvalidStateError`, `JobTitleWithoutRolesError`, `UserNotFoundError`, `InvalidFieldError` e `TemporaryPasswordUnavailableError` já existem.
@@ -70,7 +72,7 @@ Sem tabela nem coluna nova (research D5).
 | `changePassword` com a temporária | Desliga (já hoje) |
 | `resetPassword` | Desliga (novo) |
 
-A situação do Serviço de Usuários passa a ser guardada também crua no usuário de autenticação (`directory_status`), para `forgotPassword` distinguir o convidado (`invited`, `invitation_expired`) do reativado (`active` sem senha definitiva).
+A situação do Serviço de Usuários passa a ser guardada também crua no usuário de autenticação (`directory_status`), para `forgotPassword` distinguir o convidado sem senha definitiva (`invited`), que não redefine, do reativado sem senha definitiva (`active` ou `registration_pending`), que redefine. O `invited` com senha definitiva redefine; o `invitation_expired` não permite sessão e não redefine (research D5).
 
 ## 3. Estado de tela do aplicativo
 

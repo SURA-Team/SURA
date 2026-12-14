@@ -289,6 +289,41 @@ describe("reativar um usuário inativo (cenário 1.1)", () => {
   });
 });
 
+describe("inativado antes de concluir o autocadastro (cenário 1.5)", () => {
+  beforeEach(async () => {
+    const { items } = await usersService.listUsers({ search: "debora.campos@gmail.com" }, ADMIN);
+    mockSession.userId = items[0].id;
+    await usersService.inactivateUser(items[0].id, { reason: "Desligamento" }, ADMIN);
+  });
+
+  it("reativa com o aviso sem o nome, e o usuário volta com o cadastro pendente", async () => {
+    await render();
+    await fill();
+    await confirm();
+
+    expect(currentTaskNotice()).toBe(
+      "O acesso do usuário foi reativado. A senha temporária foi enviada por e-mail.",
+    );
+    expect(await usersService.getUser(mockSession.userId, ADMIN)).toMatchObject({
+      status: "registration_pending",
+    });
+  });
+
+  it("se já foi reativado, não diz que está ativo", async () => {
+    await render();
+    await fill();
+    reactivateUser.mockRejectedValueOnce(apiError("USER_INVALID_STATE", 409));
+    await confirm();
+
+    expect(openDialogs()).toEqual(["Ação indisponível"]);
+    expect(texts()).toContain("Esta ação não está disponível para a situação atual do usuário.");
+    expect(texts().filter((text) => /já está ativo/.test(text))).toEqual([]);
+
+    await press("Voltar aos detalhes");
+    expect(router.replace).toHaveBeenCalledWith(`/users/${mockSession.userId}`);
+  });
+});
+
 describe("sair do formulário (cenário 1.1, USR 16.14)", () => {
   it("com algo escolhido, pede para descartar, também no voltar do Android e no gesto do iOS", async () => {
     await render();

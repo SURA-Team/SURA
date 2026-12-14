@@ -229,6 +229,30 @@ describe("detalhe do usuário (USR 15.38)", () => {
     expect(router.push).toHaveBeenCalledWith(`/users/${id}/reactivate`);
   });
 
+  it("cenário 1.5: reativado sem o autocadastro concluído aparece com o cadastro pendente", async () => {
+    const id = await findId("debora.campos@gmail.com", "registration_pending");
+    const { officialLink } = await usersService.getUser(id, ADMIN);
+    await usersService.inactivateUser(id, { reason: "Desligamento" }, ADMIN);
+    await usersService.reactivateUser(
+      id,
+      {
+        officialLink: {
+          propertyId: officialLink.property.id,
+          sectorId: officialLink.sector.id,
+          jobTitleId: officialLink.jobTitle.id,
+        },
+      },
+      "k1",
+      ADMIN,
+    );
+    await renderDetails(id, "admin");
+
+    expect(texts()).toEqual(
+      expect.arrayContaining(["debora.campos@gmail.com", "Cadastro pendente"]),
+    );
+    expect(texts()).not.toContain(REACTIVATE);
+  });
+
   it("cenário 3.2: no inativo, `leitor` não vê a ação", async () => {
     await renderDetails(await findId("Fábio Siqueira", "inactive"), "leitor");
 

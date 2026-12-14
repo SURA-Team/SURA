@@ -84,7 +84,7 @@ def _present_reactivated(user: ReactivatedUser) -> dict[str, Any]:
         item["name"] = user.name
 
     return item | {
-        "status": "active",
+        "status": user.status.value,
         "officialLink": {
             "property": {"id": user.link.property.id, "name": user.link.property.name},
             "sector": {"id": user.link.sector.id, "name": user.link.sector.name},

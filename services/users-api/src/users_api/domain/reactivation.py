@@ -1,7 +1,8 @@
 """Reativacao de usuario inativo (SPEC-016, FEAT-USER-015, ADR-056).
 
 A reativacao fica pendente enquanto a Auth API nao confirma a senha temporaria; so na
-confirmacao o usuario passa a `active`, com o novo vinculo e os perfis do novo cargo.
+confirmacao o usuario deixa de estar inativo, com o novo vinculo e os perfis do novo cargo.
+Quem concluiu o autocadastro volta `active`; quem nao concluiu, `registration_pending`.
 """
 
 from __future__ import annotations
@@ -62,6 +63,8 @@ class ConfirmedReactivation:
     """
 
     user_id: str
+    # `active` ou, sem o autocadastro concluido, `registration_pending`.
+    status: UserStatus
     # Nulo quando o autocadastro nao foi concluido antes da inativacao.
     name: str | None
     roles: tuple[str, ...]
@@ -74,6 +77,7 @@ class ReactivatedUser:
     """`ReactivatedUser` do contrato: sem e-mail, CPF, telefone ou endereco (ADR-055)."""
 
     user_id: str
+    status: UserStatus
     name: str | None
     link: OfficialLinkNames
     reactivated_at: datetime
@@ -81,6 +85,16 @@ class ReactivatedUser:
 
 def is_reactivatable(status: str) -> bool:
     return status in REACTIVATABLE_STATUSES
+
+
+def status_after_reactivation(*, registration_completed: bool) -> UserStatus:
+    """Situacao de volta (ADR-056, item 2, revisao de 2026-12-14).
+
+    Como `active`, quem foi inativado antes de concluir o autocadastro ficaria sem nome nem
+    CPF e sem caminho: `completeMyRegistration` so aceita `registration_pending`.
+    """
+
+    return UserStatus.ACTIVE if registration_completed else UserStatus.REGISTRATION_PENDING
 
 
 def is_expired(requested_at: datetime, now: datetime) -> bool:

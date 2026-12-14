@@ -490,10 +490,12 @@ export async function getTransferOptions(context = {}) {
 
 /**
  * `reactivateUser` (ADR-056): devolve o acesso ao inativo com um vínculo novo e
- * uma senha temporária. A resposta não traz dados pessoais.
+ * uma senha temporária. A resposta não traz dados pessoais. Quem foi inativado
+ * antes de concluir o autocadastro, e por isso não tem nome, volta com o
+ * cadastro pendente.
  *
  * A chave vem antes da situação, como no servidor: repetir uma reativação
- * concluída devolve a mesma resposta, embora o usuário já esteja ativo, e a
+ * concluída devolve a mesma resposta, embora o usuário já não esteja inativo, e a
  * mesma chave com outro vínculo volta `IDEMPOTENCY_KEY_REUSED`. O campo recusado
  * vem sem o prefixo `officialLink.`, como na resposta do serviço.
  */
@@ -531,7 +533,7 @@ export async function reactivateUser(id, input = {}, idempotencyKey, context = {
   reactivations.set(user.id, { key: idempotencyKey, link });
   if (user.email === MOCK_REACTIVATION_UNAVAILABLE_EMAIL && !previous) throw serviceUnavailable();
 
-  user.status = USER_STATUS.ACTIVE;
+  user.status = user.name ? USER_STATUS.ACTIVE : USER_STATUS.REGISTRATION_PENDING;
   user.officialLink = {
     property: { id: property.id, name: property.name },
     sector: { id: sector.id, name: sector.name },

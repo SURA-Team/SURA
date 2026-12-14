@@ -310,12 +310,24 @@ def test_cenario_1_1_depois_get_user_mostra_ativo_e_so_o_vinculo_novo(api: Api) 
     assert "inactivationReason" not in after
 
 
-def test_cenario_1_1_sem_autocadastro_concluido_omite_o_nome(api: Api) -> None:
+def test_cenario_1_5_sem_autocadastro_concluido_volta_com_o_cadastro_pendente(api: Api) -> None:
+    """ADR-056, item 2 (revisao de 2026-12-14)."""
+
     response = api.reactivate("sem-cadastro")
 
     assert response.status_code == 200
     assert_matches(response.json(), "ReactivationEnvelope")
-    assert "name" not in response.json()["data"]
+    data = response.json()["data"]
+    assert data["status"] == "registration_pending"
+    assert "name" not in data
+    assert api.reactivate("sem-cadastro").json() == response.json()
+
+    detail = api.get("sem-cadastro").json()
+    assert_matches(detail, "UserDetailEnvelope")
+    assert (detail["data"]["status"], detail["data"]["officialLink"]) == (
+        "registration_pending",
+        data["officialLink"],
+    )
 
 
 # Historia 2 ------------------------------------------------------------------------------

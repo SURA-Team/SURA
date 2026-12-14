@@ -11,6 +11,7 @@ from users_api.domain.reactivation import (
     ReactivationRequest,
     is_expired,
     is_reactivatable,
+    status_after_reactivation,
 )
 from users_api.domain.user import UserStatus
 from users_api.domain.user_query import OfficialLinkIds
@@ -25,6 +26,15 @@ def test_SoOInativoEReativavel(status: UserStatus) -> None:
 
     assert is_reactivatable(status.value) is (status is UserStatus.INACTIVE)
     assert REACTIVATABLE_STATUSES == {UserStatus.INACTIVE}
+
+
+def test_SemOAutocadastroConcluidoVoltaComOCadastroPendente() -> None:
+    """Cenarios 1.1 e 1.5 (ADR-056, item 2, revisao de 2026-12-14)."""
+
+    assert status_after_reactivation(registration_completed=True) is UserStatus.ACTIVE
+    assert (
+        status_after_reactivation(registration_completed=False) is UserStatus.REGISTRATION_PENDING
+    )
 
 
 @pytest.mark.parametrize(

@@ -304,6 +304,24 @@ describe("primeiro acesso do reativado (SPEC-016, cenário 1.4)", () => {
     await expect(resolveAccessStage(again)).resolves.toBe(ACCESS_STAGE.READY);
   });
 
+  it("cenário 1.5: inativada antes do autocadastro, troca a senha e o conclui", async () => {
+    const email = "debora.campos@gmail.com";
+    const { items } = await listUsers({ search: email }, ADMIN);
+    await inactivateUser(items[0].id, { reason: "Desligamento" }, ADMIN);
+    await reactivateUser(items[0].id, { officialLink: OFFICIAL_LINK }, "k1", ADMIN);
+
+    const session = await login({ email, password: MOCK_TEMPORARY_PASSWORD });
+    expect(session.passwordChangeRequired).toBe(true);
+    await expect(resolveAccessStage(session)).resolves.toBe(ACCESS_STAGE.PASSWORD_CHANGE);
+
+    const unrestricted = await signInAndChangePassword(email);
+    await expect(resolveAccessStage(unrestricted)).resolves.toBe(ACCESS_STAGE.REGISTRATION);
+
+    const user = await completeMyRegistration(REGISTRATION, contextOf(unrestricted));
+    expect(user.status).toBe(USER_STATUS.ACTIVE);
+    await expect(resolveAccessStage(unrestricted)).resolves.toBe(ACCESS_STAGE.READY);
+  });
+
   it("a senha definitiva de antes da inativação não volta a valer", async () => {
     const id = await reactivate();
     await signInAndChangePassword(EMAIL);

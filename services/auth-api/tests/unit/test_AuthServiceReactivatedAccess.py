@@ -216,12 +216,18 @@ def test_FalhaAoInvalidarATemporariaNaoTrocaASenha(
     assert harness.credentials.get_by_id(USER_ID).password_hash is None
 
 
-@pytest.mark.parametrize("with_password", [False, True], ids=["sem-definitiva", "com-definitiva"])
-@pytest.mark.parametrize("status", ["invited", "invitation_expired"])
+@pytest.mark.parametrize(
+    ("status", "with_password"),
+    [("invited", False), ("invitation_expired", False), ("invitation_expired", True)],
+    ids=["convidado-sem-definitiva", "expirado-sem-definitiva", "expirado-com-definitiva"],
+)
 def test_ConvidadoNaoRedefineEARespostaEAMesma(
     harness: Harness, hashes: dict[str, str], status: str, with_password: bool
 ) -> None:
-    """Cenario 1.4: decide a situacao, nao a senha definitiva, e nada revela se a conta existe."""
+    """Cenario 1.4: recusado em silencio, sem revelar se a conta existe nem a situacao dela.
+
+    O convite expirado nao inicia sessao (RN-AUTH-01), entao nao redefine nem com senha.
+    """
     if with_password:
         harness.credentials.save(UserCredential(USER_ID, hashes[OLD_PASSWORD], ("governanca",)))
     harness.set_status(status)
@@ -233,6 +239,34 @@ def test_ConvidadoNaoRedefineEARespostaEAMesma(
     assert forgot == harness.auth.request_password_reset("ninguem@exemplo.com")
     assert verify == harness.auth.verify_password_code("ninguem@exemplo.com", "123456")
     assert verify["error"]["code"] == PASSWORD_CODE_INVALID_CODE
+    # O motivo registrado e o mesmo da conta inexistente.
+    denied = {
+        event.reason
+        for event in harness.audit.list_events()
+        if event.event_type == AuditEventType.PASSWORD_RESET_REQUEST_DENIED
+    }
+    assert denied == {"user_not_eligible"}
+
+
+def test_ConvidadoQueJaTrocouASenhaRedefine(harness: Harness) -> None:
+    """Decisao de 2026-12-14 (research D5): quem trocou a temporaria e fechou o aplicativo antes
+    da primeira leitura do perfil continua `invited`, e ja tem senha definitiva."""
+    harness.set_status("invited")
+    login = harness.login(TEMPORARY)
+    context = harness.auth.get_authenticated_context(login["data"]["access_token"])
+    assert context is not None
+    harness.auth.request_password_reset(EMAIL)
+    assert harness.reset_sender.codes == []
+    changed = harness.change.change(
+        context, current_password=TEMPORARY, new_password=OLD_PASSWORD, correlation_id="corr-1"
+    )
+    assert changed is PasswordChangeResult.CHANGED
+
+    response = harness.auth.confirm_password_reset(harness.reset_token(), NEW_PASSWORD)
+
+    assert response["success"] is True
+    assert harness.login(OLD_PASSWORD)["error"]["code"] == "AUTH_LOGIN_FAILED"
+    assert harness.login(NEW_PASSWORD)["data"]["password_change_required"] is False
 
 
 def test_ResetTokenNaoServeParaConvidado(harness: Harness) -> None:

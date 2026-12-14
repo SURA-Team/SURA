@@ -37,6 +37,7 @@ from users_api.domain.permissions import (
     Principal,
 )
 from users_api.domain.reactivation import ReactivatedUser, ReactivationRequest
+from users_api.domain.registration import PersonalAddress, Registration
 from users_api.domain.user_query import OfficialLinkIds
 from users_api.infrastructure.audit_trail import InMemoryAuditTrail
 from users_api.infrastructure.database import (
@@ -53,6 +54,9 @@ from users_api.infrastructure.database import (
 )
 from users_api.infrastructure.postgres_reactivation_repository import (
     PostgresReactivationRepository,
+)
+from users_api.infrastructure.postgres_self_profile_repository import (
+    PostgresSelfProfileRepository,
 )
 from users_api.infrastructure.postgres_user_directory import PostgresUserDirectory
 
@@ -97,7 +101,15 @@ def factory(monkeypatch: pytest.MonkeyPatch) -> Iterator[sessionmaker[Session]]:
                     last_name="Souza",
                 ),
                 # Ex-responsavel principal do Hotel Batel, sem vinculo gravado.
-                UserModel(id="gil", email="gil@exemplo.com", status="inactive"),
+                UserModel(
+                    id="gil",
+                    email="gil@exemplo.com",
+                    status="inactive",
+                    first_name="Gil",
+                    last_name="Moraes",
+                ),
+                # Inativada antes de concluir o autocadastro.
+                UserModel(id="bia", email="bia@exemplo.com", status="inactive"),
             ]
         )
         session.flush()
@@ -406,6 +418,27 @@ def test_Cenario1_4_SoOsPerfisDoNovoCargo(factory: sessionmaker[Session]) -> Non
     assert _state(factory)[2] == {"governanca"}
     [row] = _rows(factory, UserReactivationModel)
     assert flow.doubles.issued == [(row.id, "reactivation")]
+
+
+def test_Cenario1_5_SemOAutocadastroVoltaPendenteEConclui(factory: sessionmaker[Session]) -> None:
+    """ADR-056, item 2 (revisao de 2026-12-14)."""
+
+    user = Flow(factory).run(user_id="bia")
+
+    assert (user.status, user.name) == ("registration_pending", None)
+    assert _state(factory, "bia") == ("registration_pending", NEW_LINK, {"governanca"})
+    [row] = _rows(factory, UserReactivationModel)
+    assert (row.previous_status, row.new_status) == ("inactive", "registration_pending")
+
+    address = PersonalAddress("80000000", "Rua das Flores", "Centro", "Curitiba", "PR", "10", None)
+    PostgresSelfProfileRepository(factory).complete(
+        "bia",
+        Registration("Bia", "Lima", "11144477735", "41988887777", address, None),
+        NOW,
+        lambda: None,
+    )
+
+    assert _state(factory, "bia") == ("active", NEW_LINK, {"governanca"})
 
 
 def test_Cenario2_4_FalhasNaoMudamNadaEARepeticaoConcluiUmaVezSo(

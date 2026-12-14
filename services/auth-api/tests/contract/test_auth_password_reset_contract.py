@@ -347,8 +347,24 @@ def test_auth_password_reset_do_reativado_invalida_a_temporaria(reactivated_http
     assert login.json()["data"]["passwordChangeRequired"] is False
 
 
+def test_auth_password_reset_do_convidado_com_senha_definitiva_conclui(
+    reactivated_http_context,
+) -> None:
+    """SPEC-016, D5: quem ja trocou a senha temporaria redefine, ainda `invited`."""
+    reactivated_http_context.set_status("invited")
+    reactivated_http_context.set_definitive_password("Primeira#2026")
+
+    response = reactivated_http_context.reset(
+        reactivated_http_context.obtain_reset_token(), "NovaSenha@123"
+    )
+
+    assert response.status_code == 200
+    assert reactivated_http_context.login("Primeira#2026").status_code == 401
+    assert reactivated_http_context.login("NovaSenha@123").status_code == 200
+
+
 def test_auth_password_reset_do_convidado_e_recusado(reactivated_http_context) -> None:
-    """SPEC-016, cenario 1.4: o convidado nao conclui a redefinicao, mesmo com um token valido."""
+    """SPEC-016, cenario 1.4: sem senha definitiva, o convidado nao conclui, mesmo com um token."""
     reset_token = reactivated_http_context.obtain_reset_token()
     reactivated_http_context.set_status("invited")
 

@@ -45,6 +45,13 @@ As respostas da Q1 e da Q2 completam a DOC-072 e são de mão única: ficam regi
 - Q: Qual o alcance da permissão de reativar, e o e-mail da reativação é o do convite? → A: `users.users.reactivate` é sem escopo no MVP: quem a tem reativa qualquer usuário inativo, sem trava de cargo, porque o inativo não tem vínculo atual para o escopo avaliar; o e-mail da reativação tem texto próprio, que não fala em convite (Eduardo Kipper, 2026-12-09, itens 3 e 6 e consequências do ADR-056 — Reativação de usuário, no PR #205).
 - Q: O detalhe do usuário inativo e o aviso de e-mail inativo no convite viram um frame só cada um, com o botão desta spec? E o detalhe do inativo mostra do vínculo e do motivo só o que o contrato devolve? → A: Sim, as duas. O USR 15.38 (detalhe do usuário inativo) e o USR 15.30 (e-mail de usuário inativo no convite), da SPEC-015, são o frame único de cada ponto de entrada, com "Reativar usuário" só para quem tem `users.users.reactivate`; os USR 16.01 a 16.03 deixam de valer. Do vínculo e do motivo, o detalhe do inativo mostra só o que o contrato devolve; se o Tech Lead incluir no contrato o que o frame mostra a mais, o frame fica como está (DEC-072 q3, Bee, 2026-12-09).
 
+### Sessão 2026-12-14
+
+Decisões do Tech Lead, abertas pela revisão do código. A primeira está no item 2 do ADR-056; a segunda, no research D5.
+
+- Q: Em que situação volta quem foi inativado antes de concluir o autocadastro? → A: com o cadastro pendente, e não ativo. Depois de trocar a senha temporária, ele conclui o cadastro e passa a ativo. Quem já tinha concluído volta ativo.
+- Q: O convidado que já trocou a senha temporária, mas ainda aparece como convidado, pode redefinir a senha? → A: pode. Só o convidado sem senha definitiva é recusado, em silêncio e com a resposta de sempre.
+
 ## Dependências entre specs
 
 Specs sem merge na `dev` que este `spec.md` declara como dependência:
@@ -77,6 +84,7 @@ Um colaborador com a permissão de reativação abre um usuário inativo, inform
 2. **Dado** um usuário reativado, **quando** se consultam o vínculo e as responsabilidades, **então** o vínculo e as responsabilidades encerrados na inativação não foram restaurados (`RN-USER-86` e `RN-ORG-112`), mesmo que o novo vínculo coincida com o anterior (`RN-USER-87`).
 3. **Dado** uma reativação concluída, **quando** se consulta o histórico funcional do usuário, **então** ela aparece com a situação anterior e a nova (`RN-ORG-148` e `RN-ORG-150`), e o evento de auditoria guarda o valor anterior e o novo sem CPF nem endereço em texto claro.
 4. **Dado** um usuário reativado, **quando** ele tenta entrar no aplicativo, **então** entra só com a nova credencial temporária enviada por e-mail, troca a senha no primeiro acesso e tem os perfis do novo cargo; a senha anterior não funciona (FR-014).
+5. **Dado** um usuário inativado antes de concluir o autocadastro, **quando** ele é reativado, **então** volta com o cadastro pendente, e não ativo; depois de entrar com a senha temporária e trocá-la, consegue concluir o cadastro e passa a ativo (FR-006).
 
 ---
 
@@ -128,7 +136,7 @@ Os frames de cada estado estão em "Telas e frames do Figma".
 | Reativação | Confirmação | Pede confirmação antes de devolver o acesso; cancelar com dados preenchidos pede "Descartar alterações?" | USR 16.07 e 16.14 |
 | Reativação | Sucesso | O usuário aparece como reativado, com o novo vínculo, só depois da resposta de sucesso | USR 16.09 |
 | Reativação | Erro de validação | Vínculo ausente ou inválido: mensagem junto ao campo, usuário continua inativo | USR 16.10 e 16.11 |
-| Reativação | Usuário não está inativo | Informa que a reativação não se aplica, sem alterar nada | USR 16.12 |
+| Reativação | Usuário não está inativo | Informa que a reativação não se aplica, sem alterar nada. Para quem não tem nome, que pode já ter voltado com o cadastro pendente, usa o texto de situação inválida da transferência, sem dizer que o usuário está ativo | USR 16.12 |
 | Reativação | Indisponível | "Não foi possível concluir agora", sem apresentar como concluída, com opção de repetir | USR 16.13 |
 | Reativação | Sem permissão | Mensagem de ação não disponível, sem mostrar o nome técnico da permissão | USR 16.15 |
 | Reativação | Cargo sem perfil | Recusa junto ao campo Cargo, e o usuário continua inativo; texto e tratamento do convite, da seção 5.6 da Especificação de UX/UI — Usuários | Sem frame (DEC-108 q2) |
@@ -138,7 +146,7 @@ Os frames de cada estado estão em "Telas e frames do Figma".
 
 ### E-mail da reativação
 
-Enviado pela Autenticação e Acessos na reativação (`issueTemporaryPassword` com a finalidade `reactivation`, ADR-056, item 3). Segue os princípios, o padrão de UX Writing, o cabeçalho e o rodapé do [Conteúdo e Mensagens — E-mails do Convite](../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/conteudo-dos-e-mails-do-convite.md), seção 2, e o layout do frame EMAIL 01 do convite, sem frame próprio. Não fala em convite, não informa o novo vínculo nem quem reativou, e não traz o passo de completar os dados, porque o reativado volta ativo, sem autocadastro.
+Enviado pela Autenticação e Acessos na reativação (`issueTemporaryPassword` com a finalidade `reactivation`, ADR-056, item 3). Segue os princípios, o padrão de UX Writing, o cabeçalho e o rodapé do [Conteúdo e Mensagens — E-mails do Convite](../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/conteudo-dos-e-mails-do-convite.md), seção 2, e o layout do frame EMAIL 01 do convite, sem frame próprio. Não fala em convite, não informa o novo vínculo nem quem reativou, e não traz o passo de completar os dados, que só falta a quem foi inativado antes de concluir o autocadastro.
 
 | Elemento | Conteúdo |
 | --- | --- |
@@ -165,7 +173,7 @@ Enviado pela Autenticação e Acessos na reativação (`issueTemporaryPassword` 
 | --- | --- |
 | "A senha que você usava antes não vale mais." | A reativação invalida a senha definitiva anterior (ADR-056, item 3; FR-014) |
 | Validade de 24 horas | ADR-056, item 3, e ADR-026 |
-| "Esqueci minha senha" | O reativado que não usar a senha em 24 horas já está ativo e recupera o acesso pela redefinição de senha do ADR-014, sem reenvio da reativação (ADR-056, item 5; frame AUTH 03.1) |
+| "Esqueci minha senha" | O reativado que não usar a senha em 24 horas já está ativo ou com o cadastro pendente e recupera o acesso pela redefinição de senha do ADR-014, sem reenvio da reativação (ADR-056, item 5; frame AUTH 03.1) |
 
 Os dados variáveis são os do e-mail do convite (`{email}`, `{senha_temporaria}` e `{link_de_download}`), com a mesma origem.
 
@@ -175,6 +183,7 @@ Os dados variáveis são os do e-mail do convite (`{email}`, `{senha_temporaria}
 - Usuário reativado cujo novo vínculo coincide com o anterior: continua sendo um vínculo novo, sem restaurar o antigo nem as responsabilidades.
 - Usuário que era o último responsável de uma propriedade na inativação: depois da reativação ele não volta a ser responsável; a atribuição é explícita (`RN-ORG-112`).
 - Usuário cuja inativação ainda não foi concluída, porque falta confirmar o fim das sessões ou definir outro responsável da propriedade: a reativação é recusada como a de quem não está inativo, até a inativação ser concluída (`RN-ORG-112`).
+- Usuário inativado antes de concluir o autocadastro: volta com o cadastro pendente, sem nome, e aparece assim no detalhe até concluí-lo (FR-006).
 - Convite para o e-mail de um usuário inativo continua recusado; a reativação é o único caminho (`RN-AUTH-02`).
 - Tentativa de editar CPF, e-mail, nome ou data de admissão de outro usuário: não existe caminho no MVP; um pedido assim ao servidor é recusado.
 
@@ -187,7 +196,7 @@ Os dados variáveis são os do e-mail do convite (`{email}`, `{senha_temporaria}
 - **FR-003**: O sistema DEVE recusar a reativação sem novo vínculo válido, mantendo o usuário inativo, e aplicar as regras de compatibilidade do vínculo oficial (`RN-USER-88` a `RN-USER-95`).
 - **FR-004**: O sistema NÃO DEVE restaurar o vínculo nem as responsabilidades encerrados na inativação (`RN-USER-86` e `RN-ORG-112`).
 - **FR-005**: O sistema DEVE oferecer a reativação só a quem tem a permissão de reativação e recusar o pedido de quem não tem, conforme o ADR-019 (FR-015).
-- **FR-006**: O sistema DEVE devolver o usuário reativado à situação ativo, com acesso pela nova credencial temporária (FR-014), e só dar a reativação por concluída depois que o acesso estiver consistente na Auth API (ADR-025).
+- **FR-006**: O sistema DEVE devolver à situação ativo o usuário reativado que concluiu o autocadastro, e à situação cadastro pendente o que foi inativado antes de concluí-lo (ADR-056, item 2), com acesso pela nova credencial temporária (FR-014), e só dar a reativação por concluída depois que o acesso estiver consistente na Auth API (ADR-025).
 - **FR-007**: O sistema DEVE tornar a repetição da reativação segura: sem efeito, histórico ou evento duplicados.
 - **FR-008**: O sistema DEVE registrar a reativação no histórico funcional do usuário, com a situação anterior e a nova (ADR-029), e gerar evento de auditoria com valor anterior e novo, sem CPF nem endereço em texto claro (ADR-008).
 - **FR-009**: O sistema DEVE manter recusado o convite para o e-mail de usuário inativo e orientar a reativar (FEAT-USER-012 e `RN-AUTH-02`).
@@ -195,13 +204,13 @@ Os dados variáveis são os do e-mail do convite (`{email}`, `{senha_temporaria}
 - **FR-011**: O aplicativo DEVE oferecer o ponto de entrada, o formulário do novo vínculo e os estados da seção "Estados das telas" (USR 15.38, USR 15.30 e USR 16.04 a 16.16), sem regra de negócio no cliente (FR-016).
 - **FR-012**: O sistema NÃO DEVE oferecer nem aceitar a edição dos dados de outro usuário no MVP (ADR-034), mantendo "Transferir" e "Inativar" como as ações próprias de lotação e situação.
 - **FR-013**: A lista restritiva NÃO DEVE impedir a reativação no MVP, porque ainda não existe (FEAT-USER-006); quando ela for definida, esta regra é revista. O usuário reativado DEVE ter os perfis do novo cargo (FR-014).
-- **FR-014**: O usuário reativado DEVE voltar à situação ativo, com os perfis do novo cargo (ADR-030), e DEVE receber por e-mail uma nova credencial temporária (ADR-026), com troca obrigatória da senha no primeiro acesso; a senha anterior à inativação NÃO DEVE voltar a valer. O e-mail da reativação DEVE ter texto próprio, que não fala em convite, com o conteúdo da seção "E-mail da reativação". Decidido no ADR-056 — Reativação de usuário, no PR #205, itens 3 a 5 (Eduardo Kipper, 2026-12-09).
+- **FR-014**: O usuário reativado DEVE voltar na situação do FR-006, com os perfis do novo cargo (ADR-030), e DEVE receber por e-mail uma nova credencial temporária (ADR-026), com troca obrigatória da senha no primeiro acesso; a senha anterior à inativação NÃO DEVE voltar a valer. O e-mail da reativação DEVE ter texto próprio, que não fala em convite, com o conteúdo da seção "E-mail da reativação". Decidido no ADR-056 — Reativação de usuário, no PR #205, itens 3 a 5 (Eduardo Kipper, 2026-12-09).
 - **FR-015**: A reativação DEVE exigir a permissão própria `users.users.reactivate`, sem escopo no MVP: quem a tem reativa qualquer usuário inativo, com o novo vínculo em qualquer propriedade, setor e cargo, sem trava de cargo, porque o inativo não tem vínculo atual para o escopo avaliar. O `admin` a recebe implicitamente. Reativar com escopo `property` ou `sector` exige revisão do ADR (item 6 do ADR-056 — Reativação de usuário, no PR #205, Eduardo Kipper, 2026-12-09).
 - **FR-016**: A reativação DEVE ser iniciada pelo botão "Reativar usuário" no fim do detalhe do usuário inativo (USR 15.38), no lugar do bloco "Inativar usuário" do ativo, e pelo erro de e-mail de usuário inativo do convite (USR 15.30), que mostra "Reativar usuário" a quem tem `users.users.reactivate`, `users.users.read` sem escopo e `users.personalData.read`, e só quando o usuário inativo é encontrado pela busca do e-mail (a busca por e-mail exige a permissão de dados pessoais, ADR-055) e leva ao detalhe do usuário. O formulário DEVE ser de etapa única, com propriedade, setor e cargo, como o convite, sem campos travados (FR-015), e DEVE pedir confirmação antes de enviar (USR 16.04 a 16.07).
 
 ### Entidades principais
 
-- **Usuário**: pessoa com situação (ativo, inativo, convite pendente), vínculo oficial e perfis; a reativação muda a situação de inativo para ativo (FR-014).
+- **Usuário**: pessoa com situação (ativo, inativo, convite pendente, cadastro pendente), vínculo oficial e perfis; a reativação muda a situação de inativo para ativo ou, sem o autocadastro concluído, para cadastro pendente (FR-006).
 - **Vínculo oficial**: propriedade, setor e cargo; na reativação é sempre novo.
 - **Histórico funcional**: registro mostrado ao usuário, com a situação anterior e a nova, separado da auditoria.
 - **Evento de auditoria**: registro de segurança da reativação, com valor anterior e novo, sem dados pessoais em texto claro.

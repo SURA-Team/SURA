@@ -806,6 +806,21 @@ describe("reactivateUser (SPEC-016, ADR-056)", () => {
     expect(user).not.toHaveProperty("inactivationReason");
   });
 
+  it("cenário 1.5: sem o autocadastro concluído, volta com o cadastro pendente", async () => {
+    const { id } = (await allUsers()).find((user) => user.status === "registration_pending");
+    await inactivateUser(id, { reason: "Desligamento" }, ADMIN);
+
+    const response = await reactivate(id);
+
+    expect(response.status).toBe("registration_pending");
+    expect(response).not.toHaveProperty("name");
+    await expect(reactivate(id)).resolves.toEqual(response);
+    expect(await getUser(id, ADMIN)).toMatchObject({
+      status: "registration_pending",
+      officialLink: response.officialLink,
+    });
+  });
+
   it("cenário 2.1: quem já está ativo volta `USER_INVALID_STATE`", async () => {
     await expect(reactivate(await idOf("Adriana Almeida"))).rejects.toMatchObject({
       status: 409,

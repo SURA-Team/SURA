@@ -35,7 +35,8 @@ class ReactivationRepository(Protocol):
 
     def confirm(self, pending: PendingReactivation, now: datetime) -> ConfirmedReactivation:
         """Conclui a reativacao numa transacao: vinculo antigo no historico, vinculo novo,
-        perfis do cargo e situacao `active`.
+        perfis do cargo e situacao `active`, ou `registration_pending` sem o autocadastro
+        concluido.
 
         Lanca ReactivationSupersededError, sem gravar nada, se a pendente foi substituida ou
         se o usuario ja nao esta inativo. Uma reativacao ja concluida nao muda.
