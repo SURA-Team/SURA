@@ -43,6 +43,17 @@ class JobTitlePage:
     total_items: int
 
 
+@dataclass(frozen=True, slots=True)
+class JobTitleRemoval:
+    """Cargo inativado ou excluido e os cargos que herdaram o superior dele (SPEC-010, D7).
+
+    Os religados passam a ter como superior `job_title.parent_job_title_id`, ou o topo.
+    """
+
+    job_title: JobTitle
+    relinked_job_title_ids: tuple[str, ...] = ()
+
+
 class JobTitleRepository(Protocol):
     """Persistencia dos cargos; o nome e unico em todo o catalogo (`RN-ORG-78`)."""
 
@@ -77,10 +88,12 @@ class JobTitleRepository(Protocol):
         updated_at: datetime,
     ) -> JobTitle:
         """Grava o cargo superior; recusa com `JobTitleHierarchyCycleError` o superior que
-        esta abaixo do cargo.
+        esta abaixo do cargo e com `InvalidJobTitleParentError` o que nao existe ou esta
+        inativo.
 
-        A conferencia do ciclo e a gravacao acontecem juntas, para que duas definicoes
-        simultaneas nao formem um ciclo entre si.
+        As conferencias e a gravacao acontecem juntas: duas definicoes simultaneas nao formam
+        um ciclo entre si, e o superior inativado ou excluido enquanto esta gravacao esperava
+        nao volta a ter cargos abaixo (SPEC-010, D7).
         """
         ...
 
@@ -94,13 +107,24 @@ class JobTitleRepository(Protocol):
         """
         ...
 
+    def activate(self, job_title_id: str, updated_at: datetime) -> JobTitle:
+        """Reativa o cargo lido de novo sob a trava da arvore, sem mudar o superior gravado.
+
+        Assim a reativacao que esperou a remocao do superior nao devolve o cargo para baixo
+        dele (SPEC-010, D7). Lanca JobTitleNotFoundError e JobTitleAlreadyActiveError.
+        """
+        ...
+
     def inactivate(
         self,
         job_title_id: str,
         updated_at: datetime,
         before_commit: Callable[[], None],
-    ) -> JobTitle:
+    ) -> JobTitleRemoval:
         """Inativa o cargo lido de novo sob a trava da arvore (SPEC-010, D1 e D18).
+
+        Na mesma operacao, os cargos diretamente abaixo, ativos ou inativos, passam ao
+        superior dele, ou ao topo (D7).
 
         Lanca JobTitleNotFoundError ou JobTitleAlreadyInactiveError quando outra escrita
         mudou o cargo. `before_commit` roda antes da confirmacao; se ele lancar, nada e
@@ -108,4 +132,9 @@ class JobTitleRepository(Protocol):
         """
         ...
 
-    def delete(self, job_title_id: str) -> None: ...
+    def delete(self, job_title_id: str, updated_at: datetime) -> JobTitleRemoval:
+        """Religa os cargos diretamente abaixo, como `inactivate`, e apaga o cargo.
+
+        Lanca JobTitleNotFoundError e JobTitleInUseError; na recusa, nada e gravado.
+        """
+        ...

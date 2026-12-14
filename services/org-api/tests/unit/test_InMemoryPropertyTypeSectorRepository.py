@@ -163,7 +163,7 @@ def test_VinculoSimultaneoEsperaAInativacaoEEncontraOSetorInativo() -> None:
         assert vinculo.is_alive()
         assert repository.types_of_sector("recepcao") == ()
 
-    sectors.save(setor.inactivated(NOW), before_commit=conferir_vinculos)
+    sectors.inactivate(setor.inactivated(NOW), before_commit=conferir_vinculos)
     vinculo.join()
 
     assert resultado == ["recusado"]

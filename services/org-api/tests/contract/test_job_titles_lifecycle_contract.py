@@ -264,3 +264,40 @@ def test_CorrelacaoRecebidaChegaAAuditoria(jt: JobTitleContractContext) -> None:
 
     assert response.status_code == 201
     assert jt.audit.list_events()[0].correlation_id == "corr-abc-1"
+
+
+@pytest.mark.parametrize(
+    ("method", "suffix", "expected_status"),
+    [("POST", "/inactivate", 200), ("DELETE", "", 204)],
+    ids=["inativar", "excluir"],
+)
+@pytest.mark.parametrize("on_top", [False, True], ids=["com-superior", "no-topo"])
+def test_Cenarios32E33_OsCargosDeBaixoHerdamOSuperiorDoRemovido(
+    jt: JobTitleContractContext, method: str, suffix: str, expected_status: int, on_top: bool
+) -> None:
+    """SPEC-010: os inferiores ativos nao impedem a inativacao nem a exclusao."""
+
+    director, manager, analyst, trainee = (
+        jt.create(name)["id"] for name in ("Diretor", "Gerente", "Analista", "Estagiário")
+    )
+    links = [(analyst, manager), (trainee, analyst)] + ([] if on_top else [(manager, director)])
+    for job_title_id, parent_id in links:
+        placed = jt.client.put(
+            f"/api/v1/job-titles/{job_title_id}/parent",
+            json={"parentJobTitleId": parent_id},
+            headers=jt.headers(),
+        )
+        assert placed.status_code == 200, placed.text
+
+    response = jt.client.request(
+        method, f"/api/v1/job-titles/{manager}{suffix}", headers=jt.headers()
+    )
+
+    assert response.status_code == expected_status, response.text
+    parents = {
+        job_title_id: jt.client.get(
+            f"/api/v1/job-titles/{job_title_id}", headers=jt.headers()
+        ).json()["data"]["parentJobTitleId"]
+        for job_title_id in (analyst, trainee)
+    }
+    assert parents == {analyst: None if on_top else director, trainee: analyst}

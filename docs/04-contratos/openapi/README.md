@@ -144,7 +144,7 @@ mantidos porque descrevem falhas de domínio com tratamentos distintos no client
 | Estrutura Organizacional | `PROPERTY_NOT_FOUND`, `PROPERTY_ALREADY_EXISTS`, `PROPERTY_ALREADY_INACTIVE`, `PROPERTY_HAS_LINKED_USERS`, `SECTOR_ALREADY_EXISTS` | ADR-019 |
 | Usuários | `USER_NOT_FOUND` (404), `USER_EMAIL_ALREADY_IN_USE`, `USER_INVITATION_ALREADY_PENDING`, `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, `USER_CPF_ALREADY_IN_USE`, `USER_INVALID_STATE`, `IDEMPOTENCY_KEY_CONFLICT` (409), `ADDRESS_NOT_FOUND` (404) | Contrato de Usuários; códigos de convite e autocadastro decididos pelo Tech Lead em 2026-10-07 (TASK-DOC-041); `IDEMPOTENCY_KEY_CONFLICT` só na operação interna `cancelPendingInvitations` (SPEC-010) |
 | Perfis e permissões | `ROLE_NOT_FOUND` (404), `ROLE_ALREADY_EXISTS`, `ROLE_IN_USE`, `ROLE_IS_PROTECTED`, `JOB_TITLE_WITHOUT_ROLES`, `USER_ADMIN_MINIMUM`, `USER_WITHOUT_ROLES` (409) | Contrato de Usuários e [ADR-030](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) |
-| Árvore de cargos | `JOB_TITLE_HIERARCHY_CYCLE`, `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` (409) | Contrato de Estrutura Organizacional e ADR-030 |
+| Árvore de cargos | `JOB_TITLE_HIERARCHY_CYCLE` (409) | Contrato de Estrutura Organizacional e ADR-030 |
 | Chat | `CONVERSATION_NOT_FOUND` (404), `CONVERSATION_ACTION_NOT_ALLOWED`, `CONVERSATION_USER_UNAVAILABLE`, `CONVERSATION_OWNER_SUCCESSOR_REQUIRED` (409) | Contrato de Chat e revisão de 2026-12-01 do ADR-019 (SPEC-022) |
 | Gerenciamento de Tarefas | `TASK_NOT_FOUND` (404) | ADR-019 e [ADR-047](../../02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md) |
 

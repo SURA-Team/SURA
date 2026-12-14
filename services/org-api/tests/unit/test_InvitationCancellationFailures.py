@@ -332,11 +332,11 @@ def test_D13_AConfirmacaoQueFalhaDepoisDoCancelamentoERegistrada(
     ctx = _context()
     ctx.canceller.cancelled_count = 2
 
-    def save(sector: Sector, before_commit: Callable[[], None]) -> None:
+    def inactivate(sector: Sector, before_commit: Callable[[], None]) -> int:
         before_commit()
         raise ConnectionError("valor-sensivel-da-linha")
 
-    monkeypatch.setattr(ctx.repository, "save", save)
+    monkeypatch.setattr(ctx.repository, "inactivate", inactivate)
 
     with pytest.raises(StructureConfirmationError):
         _inactivate(ctx)
@@ -361,10 +361,10 @@ def test_D13_AConfirmacaoQueFalhaDepoisDoCancelamentoERegistrada(
 def test_AFalhaAntesDoCancelamentoNaoEAExcecaoDaSpec(monkeypatch: pytest.MonkeyPatch) -> None:
     ctx = _context()
 
-    def save(sector: Sector, before_commit: Callable[[], None]) -> None:
+    def inactivate(sector: Sector, before_commit: Callable[[], None]) -> int:
         raise ConnectionError
 
-    monkeypatch.setattr(ctx.repository, "save", save)
+    monkeypatch.setattr(ctx.repository, "inactivate", inactivate)
 
     with pytest.raises(ConnectionError):
         _inactivate(ctx)

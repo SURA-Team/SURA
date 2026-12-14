@@ -23,7 +23,6 @@ from org_api.application.errors import (
     DependencyUnavailableError,
     InvalidJobTitleParentError,
     JobTitleAlreadyExistsError,
-    JobTitleHasActiveSubordinatesError,
     JobTitleHasLinkedUsersError,
     JobTitleHierarchyCycleError,
     JobTitleInUseError,
@@ -125,8 +124,6 @@ JOB_TITLE_IN_USE_CODE = JobTitleInUseError.code
 JOB_TITLE_IN_USE_MESSAGE = "O cargo está em uso e não pode ser excluído. Inative-o."
 JOB_TITLE_HIERARCHY_CYCLE_CODE = "JOB_TITLE_HIERARCHY_CYCLE"
 JOB_TITLE_HIERARCHY_CYCLE_MESSAGE = "O cargo superior escolhido está abaixo deste cargo."
-JOB_TITLE_HAS_ACTIVE_SUBORDINATES_CODE = "JOB_TITLE_HAS_ACTIVE_SUBORDINATES"
-JOB_TITLE_HAS_ACTIVE_SUBORDINATES_MESSAGE = "O cargo possui cargos inferiores ativos."
 # Operacoes internas sobre os responsaveis (SPEC-013); mensagens dos exemplos dos
 # contratos de Estrutura Organizacional e de Usuarios.
 USER_IS_LAST_PROPERTY_MANAGER_CODE = "USER_IS_LAST_PROPERTY_MANAGER"
@@ -526,17 +523,6 @@ def register_error_handlers(app: FastAPI) -> None:
             JOB_TITLE_HIERARCHY_CYCLE_MESSAGE,
         )
 
-    async def on_job_title_active_subordinates(
-        request: Request, exc: JobTitleHasActiveSubordinatesError
-    ) -> JSONResponse:
-        del request
-        return error_response(
-            status.HTTP_409_CONFLICT,
-            JOB_TITLE_HAS_ACTIVE_SUBORDINATES_CODE,
-            JOB_TITLE_HAS_ACTIVE_SUBORDINATES_MESSAGE,
-            {"subordinatesCount": exc.subordinates_count},
-        )
-
     async def on_permission_unavailable(request: Request, exc: Exception) -> JSONResponse:
         del request, exc
         return error_response(
@@ -601,9 +587,6 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(JobTitleInUseError, on_job_title_in_use)
     app.add_exception_handler(InvalidJobTitleParentError, on_invalid_job_title_parent)
     app.add_exception_handler(JobTitleHierarchyCycleError, on_job_title_hierarchy_cycle)
-    app.add_exception_handler(
-        JobTitleHasActiveSubordinatesError, on_job_title_active_subordinates
-    )
     app.add_exception_handler(StructureConfirmationError, on_structure_confirmation)
     app.add_exception_handler(DependencyUnavailableError, on_dependency_unavailable)
     app.add_exception_handler(PermissionResolutionUnavailableError, on_permission_unavailable)

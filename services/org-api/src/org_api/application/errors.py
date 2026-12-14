@@ -134,15 +134,6 @@ class JobTitleHierarchyCycleError(Exception):
     (HTTP 409, `JOB_TITLE_HIERARCHY_CYCLE`; ADR-030)."""
 
 
-class JobTitleHasActiveSubordinatesError(Exception):
-    """O cargo tem cargos inferiores ativos e nao pode ser inativado (HTTP 409,
-    `JOB_TITLE_HAS_ACTIVE_SUBORDINATES`, com `details.subordinatesCount`; ADR-030)."""
-
-    def __init__(self, subordinates_count: int) -> None:
-        super().__init__(subordinates_count)
-        self.subordinates_count = subordinates_count
-
-
 class SectorAlreadyExistsError(Exception):
     """Nome de setor ja usado, ignorando caixa e acento (HTTP 409,
     `SECTOR_ALREADY_EXISTS`)."""

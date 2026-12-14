@@ -133,6 +133,10 @@ def _lock_job_titles(session: Session, sector_id: str, job_title_ids: tuple[str,
 
     So o cargo que entra na lista agora precisa estar ativo (`RN-ORG-98`); o que ja
     estava nela pode continuar mesmo inativo (`RN-ORG-99`).
+
+    O bloqueio segue a ordem do identificador, como em `_lock_with_children` do repositorio
+    de cargos, que bloqueia varios cargos na mesma transacao: em ordens diferentes, as duas
+    se esperariam em ciclo (SPEC-010, D7).
     """
 
     if not job_title_ids:
@@ -141,6 +145,7 @@ def _lock_job_titles(session: Session, sector_id: str, job_title_ids: tuple[str,
     rows = session.execute(
         select(JobTitleModel.id, JobTitleModel.status)
         .where(JobTitleModel.id.in_(job_title_ids))
+        .order_by(JobTitleModel.id)
         .with_for_update(read=True)
     )
     status_by_id = {job_title_id: status for job_title_id, status in rows}

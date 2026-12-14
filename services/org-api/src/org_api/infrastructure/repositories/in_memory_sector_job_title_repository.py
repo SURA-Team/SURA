@@ -22,7 +22,8 @@ class InMemorySectorJobTitleRepository:
     Com `sectors`, a trava e a do repositorio de setores, e a substituicao confere de novo,
     sob ela, que o setor esta ativo; com `job_titles`, confere tambem que os cargos existem
     e que os que entram agora estao ativos. E o mesmo invariante do PostgreSQL: uma
-    inativacao simultanea nao deixa setor inativo receber cargos.
+    inativacao simultanea nao deixa setor inativo receber cargos. A inativacao do setor
+    esvazia a lista dele por `clear` (SPEC-010, D8).
     """
 
     def __init__(
@@ -34,6 +35,8 @@ class InMemorySectorJobTitleRepository:
         self._sectors = sectors
         self._job_titles = job_titles
         self._lock = sectors.lock if sectors is not None else RLock()
+        if sectors is not None:
+            sectors.clear_job_titles = self.clear
 
     def get(self, sector_id: str) -> SectorJobTitles:
         return self._by_sector.get(sector_id, SectorJobTitles.empty(sector_id))
@@ -59,6 +62,15 @@ class InMemorySectorJobTitleRepository:
             self._by_sector[sector_id] = replaced
 
             return replaced
+
+    def clear(self, sector_id: str) -> int:
+        """Esvazia a lista e sobe a versao dela; devolve quantos cargos sairam."""
+
+        with self._lock:
+            current = self.get(sector_id)
+            self._by_sector[sector_id] = current.replaced_by(())
+
+            return len(current.job_title_ids)
 
     def sectors_listing(self, job_title_id: str) -> tuple[str, ...]:
         return tuple(

@@ -76,7 +76,6 @@ ERROR_CODE_CATALOG = frozenset(
         "SECTOR_ALREADY_ACTIVE",
         # Arvore de cargos: contrato de Estrutura Organizacional e ADR-030 (TASK-ORG-057).
         "JOB_TITLE_HIERARCHY_CYCLE",
-        "JOB_TITLE_HAS_ACTIVE_SUBORDINATES",
         # Consulta de empresa por CNPJ: contrato de Estrutura Organizacional e ADR-033
         # (TASK-ORG-054). A entrada no catalogo do ADR-019 e pendencia do contrato.
         "COMPANY_NOT_FOUND",

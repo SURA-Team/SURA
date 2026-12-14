@@ -420,7 +420,7 @@ def test_DescendantOfVazioRetorna400(jt: JobTitleContractContext) -> None:
 # Criterio 8
 
 
-def test_InferiorAtivoNaoImpedeAInativacao(
+def test_InferiorAtivoNaoImpedeAInativacaoEPassaAoTopo(
     jt: JobTitleContractContext,
 ) -> None:
     hotel = jt.create("Gerente de hotel")
@@ -433,8 +433,9 @@ def test_InferiorAtivoNaoImpedeAInativacao(
 
     assert response.status_code == 200
     assert response.json()["data"]["status"] == "inactive"
-    assert jt.repository.get_by_id(manager["id"]).is_active
-    assert jt.repository.get_by_id(receptionist["id"]).is_active
+    for job_title_id, parent_id in ((manager["id"], None), (receptionist["id"], manager["id"])):
+        subordinate = jt.repository.get_by_id(job_title_id)
+        assert (subordinate.is_active, subordinate.parent_job_title_id) == (True, parent_id)
 
 
 def test_InferiorInativoNaoImpedeAInativacao(jt: JobTitleContractContext) -> None:

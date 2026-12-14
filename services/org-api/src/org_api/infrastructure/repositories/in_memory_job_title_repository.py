@@ -8,6 +8,7 @@ from datetime import datetime
 from threading import RLock
 
 from org_api.application.errors import (
+    InvalidJobTitleParentError,
     JobTitleAlreadyExistsError,
     JobTitleHierarchyCycleError,
     JobTitleNotFoundError,
@@ -15,6 +16,7 @@ from org_api.application.errors import (
 from org_api.application.ports.job_title_repository import (
     JobTitlePage,
     JobTitleQuery,
+    JobTitleRemoval,
     JobTitleSortBy,
 )
 from org_api.domain.job_title import JobTitle, JobTitleData
@@ -98,13 +100,13 @@ class InMemoryJobTitleRepository:
         updated_at: datetime,
     ) -> JobTitle:
         with self._lock:
-            current = self._job_titles.get(job_title_id)
-            if current is None:
-                raise JobTitleNotFoundError
-            if parent_job_title_id is not None and parent_job_title_id in self.descendant_ids(
-                job_title_id
-            ):
-                raise JobTitleHierarchyCycleError
+            current = self._get(job_title_id)
+            if parent_job_title_id is not None:
+                parent = self._job_titles.get(parent_job_title_id)
+                if parent is None or not parent.is_active:
+                    raise InvalidJobTitleParentError
+                if parent_job_title_id in self.descendant_ids(job_title_id):
+                    raise JobTitleHierarchyCycleError
 
             updated = replace(
                 current, parent_job_title_id=parent_job_title_id, updated_at=updated_at
@@ -116,32 +118,57 @@ class InMemoryJobTitleRepository:
         self, job_title_id: str, data: JobTitleData, updated_at: datetime
     ) -> JobTitle:
         with self._lock:
-            current = self._job_titles.get(job_title_id)
-            if current is None:
-                raise JobTitleNotFoundError
-            updated = current.with_data(data, updated_at=updated_at)
+            updated = self._get(job_title_id).with_data(data, updated_at=updated_at)
             self.save(updated)
 
             return updated
+
+    def activate(self, job_title_id: str, updated_at: datetime) -> JobTitle:
+        with self._lock:
+            active = self._get(job_title_id).activate(updated_at=updated_at)
+            self._job_titles[job_title_id] = active
+
+            return active
 
     def inactivate(
         self,
         job_title_id: str,
         updated_at: datetime,
         before_commit: Callable[[], None],
-    ) -> JobTitle:
+    ) -> JobTitleRemoval:
         with self._lock:
-            current = self._job_titles.get(job_title_id)
-            if current is None:
-                raise JobTitleNotFoundError
-            inactive = current.inactivate(updated_at=updated_at)
+            inactive = self._get(job_title_id).inactivate(updated_at=updated_at)
             before_commit()
 
             self._job_titles[job_title_id] = inactive
-            return inactive
+            return self._relink_children(inactive, updated_at)
 
-    def delete(self, job_title_id: str) -> None:
-        self._job_titles.pop(job_title_id, None)
+    def delete(self, job_title_id: str, updated_at: datetime) -> JobTitleRemoval:
+        with self._lock:
+            removal = self._relink_children(self._get(job_title_id), updated_at)
+            del self._job_titles[job_title_id]
+
+            return removal
+
+    def _get(self, job_title_id: str) -> JobTitle:
+        job_title = self._job_titles.get(job_title_id)
+        if job_title is None:
+            raise JobTitleNotFoundError
+
+        return job_title
+
+    def _relink_children(self, removed: JobTitle, updated_at: datetime) -> JobTitleRemoval:
+        """Passa os cargos diretamente abaixo ao superior do removido, ou ao topo (D7)."""
+
+        children = tuple(sorted(self.child_ids(removed.job_title_id)))
+        for child_id in children:
+            self._job_titles[child_id] = replace(
+                self._job_titles[child_id],
+                parent_job_title_id=removed.parent_job_title_id,
+                updated_at=updated_at,
+            )
+
+        return JobTitleRemoval(removed, children)
 
 
 def _matches_search(job_title: JobTitle, search: str | None) -> bool:

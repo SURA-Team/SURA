@@ -5,11 +5,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import datetime
 
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import delete, func, or_, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from org_api.application.errors import (
+    InvalidJobTitleParentError,
     JobTitleAlreadyExistsError,
     JobTitleHierarchyCycleError,
     JobTitleInUseError,
@@ -18,9 +19,10 @@ from org_api.application.errors import (
 from org_api.application.ports.job_title_repository import (
     JobTitlePage,
     JobTitleQuery,
+    JobTitleRemoval,
     JobTitleSortBy,
 )
-from org_api.domain.job_title import JobTitle, JobTitleData
+from org_api.domain.job_title import JobTitle, JobTitleData, JobTitleStatus
 from org_api.infrastructure.database.models import JobTitleModel, SectorJobTitleModel
 
 
@@ -116,11 +118,12 @@ class PostgresJobTitleRepository:
         parent_job_title_id: str | None,
         updated_at: datetime,
     ) -> JobTitle:
-        """Confere o ciclo e grava o superior na mesma transacao, sob uma trava da arvore.
+        """Confere o superior e grava na mesma transacao, sob uma trava da arvore.
 
         Sem a trava, "A abaixo de B" e "B abaixo de A", gravados ao mesmo tempo, passariam
         os dois pela conferencia e formariam um ciclo, ou terminariam em deadlock entre a
-        trava da linha e a da chave estrangeira.
+        trava da linha e a da chave estrangeira. A situacao do superior tambem e conferida
+        aqui: ele pode ter sido inativado ou excluido durante a espera (SPEC-010, D7).
         """
 
         with self._session_factory.begin() as session:
@@ -128,10 +131,12 @@ class PostgresJobTitleRepository:
             model = session.get(JobTitleModel, job_title_id, with_for_update=True)
             if model is None:
                 raise JobTitleNotFoundError
-            if parent_job_title_id is not None and parent_job_title_id in _descendant_ids(
-                session, job_title_id
-            ):
-                raise JobTitleHierarchyCycleError
+            if parent_job_title_id is not None:
+                parent = session.get(JobTitleModel, parent_job_title_id)
+                if parent is None or parent.status != JobTitleStatus.ACTIVE.value:
+                    raise InvalidJobTitleParentError
+                if parent_job_title_id in _descendant_ids(session, job_title_id):
+                    raise JobTitleHierarchyCycleError
 
             model.parent_job_title_id = parent_job_title_id
             model.updated_at = updated_at
@@ -156,33 +161,48 @@ class PostgresJobTitleRepository:
 
         return updated
 
-    def inactivate(
-        self,
-        job_title_id: str,
-        updated_at: datetime,
-        before_commit: Callable[[], None],
-    ) -> JobTitle:
-        """Trava a arvore, depois a linha do cargo, e confirma so depois do `before_commit`.
-
-        A ordem e a de `update_parent`. A substituicao da lista de um setor bloqueia o cargo
-        so para leitura e nunca pede a trava da arvore, entao as duas nao se esperam em ciclo.
-        """
-
+    def activate(self, job_title_id: str, updated_at: datetime) -> JobTitle:
         with self._session_factory.begin() as session:
             _lock_job_title_tree(session)
             model = session.get(JobTitleModel, job_title_id, with_for_update=True)
             if model is None:
                 raise JobTitleNotFoundError
 
+            active = model.to_domain().activate(updated_at=updated_at)
+            model.update_from_domain(active)
+
+        return active
+
+    def inactivate(
+        self,
+        job_title_id: str,
+        updated_at: datetime,
+        before_commit: Callable[[], None],
+    ) -> JobTitleRemoval:
+        """Trava a arvore, depois os cargos, e confirma so depois do `before_commit`.
+
+        A substituicao da lista de um setor bloqueia cargos para leitura, nunca pede a trava
+        da arvore e segue a mesma ordem de `_lock_with_children`, entao as duas nao se
+        esperam em ciclo.
+        """
+
+        with self._session_factory.begin() as session:
+            _lock_job_title_tree(session)
+            model, children = _lock_with_children(session, job_title_id)
+
             inactive = model.to_domain().inactivate(updated_at=updated_at)
             model.update_from_domain(inactive)
+            removal = _relink_children(inactive, children, updated_at)
             session.flush()
             before_commit()
 
-        return inactive
+        return removal
 
-    def delete(self, job_title_id: str) -> None:
-        """Apaga o cargo; o que entrou na lista de um setor depois da conferencia do uso e recusado.
+    def delete(self, job_title_id: str, updated_at: datetime) -> JobTitleRemoval:
+        """Religa os cargos de baixo e apaga o cargo, com as travas de `inactivate`.
+
+        Os cargos sao religados antes: a chave estrangeira `ON DELETE SET NULL` mandaria
+        todos ao topo (SPEC-010, D7).
 
         O servico confere o uso antes, fora desta transacao. Se outra requisicao colocar o
         cargo na lista de um setor nesse intervalo, a chave estrangeira de
@@ -193,6 +213,11 @@ class PostgresJobTitleRepository:
 
         try:
             with self._session_factory.begin() as session:
+                _lock_job_title_tree(session)
+                model, children = _lock_with_children(session, job_title_id)
+
+                removal = _relink_children(model.to_domain(), children, updated_at)
+                session.flush()
                 session.execute(delete(JobTitleModel).where(JobTitleModel.id == job_title_id))
         except IntegrityError as exc:
             constraint = getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
@@ -208,6 +233,8 @@ class PostgresJobTitleRepository:
             raise JobTitleInUseError(
                 {"sectorsCount": sectors_count or 0, "linkedUsersCount": 0}
             ) from exc
+
+        return removal
 
 
 # Chave estrangeira de `sector_job_titles` para `job_titles` (migration 20261020_org010a).
@@ -229,6 +256,45 @@ def _lock_job_title_tree(session: Session) -> None:
             text("SELECT pg_advisory_xact_lock(:key)"),
             {"key": _JOB_TITLE_TREE_LOCK_KEY},
         )
+
+
+def _lock_with_children(
+    session: Session, job_title_id: str
+) -> tuple[JobTitleModel, list[JobTitleModel]]:
+    """Bloqueia o cargo e os diretamente abaixo, todos na ordem do identificador.
+
+    E a ordem de `_lock_job_titles`, da substituicao da lista de um setor. Exige a trava da
+    arvore, que impede outro cargo de entrar abaixo deste no intervalo.
+    """
+
+    models = session.scalars(
+        select(JobTitleModel)
+        .where(
+            or_(
+                JobTitleModel.id == job_title_id,
+                JobTitleModel.parent_job_title_id == job_title_id,
+            )
+        )
+        .order_by(JobTitleModel.id)
+        .with_for_update()
+    ).all()
+    removed = next((model for model in models if model.id == job_title_id), None)
+    if removed is None:
+        raise JobTitleNotFoundError
+
+    return removed, [model for model in models if model is not removed]
+
+
+def _relink_children(
+    removed: JobTitle, children: list[JobTitleModel], updated_at: datetime
+) -> JobTitleRemoval:
+    """Passa os cargos diretamente abaixo ao superior do removido, ou ao topo (D7)."""
+
+    for child in children:
+        child.parent_job_title_id = removed.parent_job_title_id
+        child.updated_at = updated_at
+
+    return JobTitleRemoval(removed, tuple(child.id for child in children))
 
 
 def _descendant_ids(session: Session, job_title_id: str) -> frozenset[str]:

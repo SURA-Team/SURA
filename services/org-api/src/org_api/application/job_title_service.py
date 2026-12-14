@@ -28,6 +28,7 @@ from org_api.application.ports.code_sequence import CodeSequence
 from org_api.application.ports.invitation_canceller import CancellationTarget
 from org_api.application.ports.job_title_repository import (
     JobTitleQuery,
+    JobTitleRemoval,
     JobTitleRepository,
     JobTitleSortBy,
 )
@@ -340,8 +341,7 @@ class JobTitleService:
 
         _require(principal, JOB_TITLES_UPDATE)
 
-        activated = self._get_existing(job_title_id).activate(updated_at=self._clock())
-        self._repository.save(activated)
+        activated = self._repository.activate(job_title_id, updated_at=self._clock())
         self._audit(AuditAction.JOB_TITLE_ACTIVATED, activated, principal, correlation_id)
 
         return activated
@@ -356,7 +356,8 @@ class JobTitleService:
 
         Os convites pendentes e os cargos inferiores nao bloqueiam e vem em
         `details.effects` da recusa (ADR-052); sem impedimento, os convites sao cancelados
-        antes da confirmacao (SPEC-010, D1).
+        antes da confirmacao (SPEC-010, D1). Os cargos diretamente abaixo passam ao superior
+        do inativado, ou ao topo (D7).
 
         O cargo inativo continua nas listas de cargos dos setores, mas deixa de poder
         ser escolhido (`RN-ORG-98` e `RN-ORG-99`).
@@ -378,18 +379,18 @@ class JobTitleService:
             cancellation.cancel((CancellationTarget(job_title_id=job_title_id),))
 
         with cancellation.guard():
-            inactive = self._repository.inactivate(
+            removal = self._repository.inactivate(
                 job_title_id, updated_at=now, before_commit=before_commit
             )
         self._audit(
             AuditAction.JOB_TITLE_INACTIVATED,
-            inactive,
+            removal.job_title,
             principal,
             correlation_id,
-            metadata=cancellation.audit_metadata(),
+            metadata=_inheritance_metadata(removal) | cancellation.audit_metadata(),
         )
 
-        return JobTitleInactivation(inactive, cancellation.cancelled_count)
+        return JobTitleInactivation(removal.job_title, cancellation.cancelled_count)
 
     def delete(
         self,
@@ -402,18 +403,27 @@ class JobTitleService:
         A exclusao e recusada quando o cargo consta da lista de algum setor ou tem
         ocupantes; para tira-lo de uso, inativa-se o cargo. Regra decidida em
         2026-10-06 e registrada no contrato; diverge da `RN-ORG-96`, que esta em revisao.
+
+        Os cargos diretamente abaixo nao impedem e passam ao superior do excluido, ou ao topo
+        (SPEC-010, D7).
         """
 
         _require(principal, JOB_TITLES_DELETE)
 
-        current = self._get_existing(job_title_id)
+        self._get_existing(job_title_id)
 
         impact = self.assess_deletion(job_title_id)
         if impact.blocked:
             raise JobTitleInUseError(impact.details)
 
-        self._repository.delete(job_title_id)
-        self._audit(AuditAction.JOB_TITLE_DELETED, current, principal, correlation_id)
+        removal = self._repository.delete(job_title_id, updated_at=self._clock())
+        self._audit(
+            AuditAction.JOB_TITLE_DELETED,
+            removal.job_title,
+            principal,
+            correlation_id,
+            metadata=_inheritance_metadata(removal),
+        )
 
     def assess_inactivation(self, job_title_id: str) -> OperationImpact:
         """O que impede a inativacao e o que ela cancelaria ou reorganizaria (SPEC-010, D6).
@@ -493,6 +503,15 @@ class JobTitleService:
                 created_at=self._clock(),
             )
         )
+
+
+def _inheritance_metadata(removal: JobTitleRemoval) -> dict[str, Any]:
+    """Cargos religados e o superior que herdaram, null no topo (SPEC-010, D13)."""
+
+    return {
+        "relinkedJobTitleIds": list(removal.relinked_job_title_ids),
+        "inheritedParentJobTitleId": removal.job_title.parent_job_title_id,
+    }
 
 
 def _require(principal: Principal, permission: str) -> None:

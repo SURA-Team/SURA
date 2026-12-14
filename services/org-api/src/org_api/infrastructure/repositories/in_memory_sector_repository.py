@@ -17,23 +17,35 @@ class InMemorySectorRepository:
     `lock` serializa as gravacoes. Os repositorios em memoria dos setores por tipo
     (TASK-ORG-015) e dos cargos por setor (TASK-ORG-010) usam a mesma trava: a inativacao,
     com a sua verificacao, e esses vinculos nao se intercalam, como no PostgreSQL.
+
+    `clear_job_titles` esvazia a lista de cargos do setor inativado e devolve quantos cargos
+    sairam (SPEC-010, D8); quem o define e o repositorio das listas, que guarda os dados.
     """
 
     def __init__(self, sectors: list[Sector] | None = None) -> None:
         self._sectors: dict[str, Sector] = {}
         self.lock = RLock()
+        self.clear_job_titles: Callable[[str], int] = lambda sector_id: 0
         for sector in sectors or []:
             self.save(sector)
 
-    def save(self, sector: Sector, before_commit: Callable[[], None] | None = None) -> None:
+    def save(self, sector: Sector) -> None:
         with self.lock:
-            current = self._sectors.get(sector.sector_id)
-            if current is not None and current.version != sector.version - 1:
-                raise PreconditionFailedError
-            if before_commit is not None:
-                before_commit()
-
+            self._ensure_previous_version(sector)
             self._sectors[sector.sector_id] = sector
+
+    def inactivate(self, sector: Sector, before_commit: Callable[[], None]) -> int:
+        with self.lock:
+            self._ensure_previous_version(sector)
+            before_commit()
+            self._sectors[sector.sector_id] = sector
+
+            return self.clear_job_titles(sector.sector_id)
+
+    def _ensure_previous_version(self, sector: Sector) -> None:
+        current = self._sectors.get(sector.sector_id)
+        if current is not None and current.version != sector.version - 1:
+            raise PreconditionFailedError
 
     def get_by_id(self, sector_id: str) -> Sector | None:
         return self._sectors.get(sector_id)

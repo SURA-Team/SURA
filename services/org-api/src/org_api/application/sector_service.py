@@ -281,9 +281,9 @@ class SectorService:
         Recusa a inativacao enquanto o setor estiver vinculado a tipo de propriedade
         (`RN-ORG-61` e ADR-052). A conferencia roda dentro da gravacao, com o setor bloqueado
         contra o vinculo por tipo simultaneo (TASK-ORG-015), e, sem impedimento, os convites
-        pendentes do setor sao cancelados antes da confirmacao (SPEC-010, D1). A inativacao
-        nao altera os cargos do catalogo nem a lista de cargos do setor: a `RN-ORG-94`, que os
-        inativava junto, foi descontinuada (TASK-ORG-015).
+        pendentes do setor sao cancelados antes da confirmacao (SPEC-010, D1). A lista de
+        cargos do setor fica vazia, e os cargos continuam ativos e nas listas dos demais
+        setores (SPEC-010, D8): a `RN-ORG-94`, que os inativava junto, foi descontinuada.
         """
 
         _require(principal, SECTORS_UPDATE)
@@ -300,13 +300,14 @@ class SectorService:
             cancellation.cancel((CancellationTarget(sector_id=sector_id),))
 
         with cancellation.guard():
-            self._repository.save(inactive, before_commit=before_commit)
+            removed_job_titles = self._repository.inactivate(inactive, before_commit)
         self._audit(
             AuditAction.SECTOR_INACTIVATED,
             inactive,
             principal,
             correlation_id,
-            metadata=cancellation.audit_metadata(),
+            metadata={"removedJobTitlesCount": removed_job_titles}
+            | cancellation.audit_metadata(),
         )
 
         return SectorView(

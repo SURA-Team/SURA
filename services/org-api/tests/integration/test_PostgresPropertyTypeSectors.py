@@ -207,7 +207,7 @@ def test_VerificacaoDaGravacaoRodaComOSetorBloqueadoENadaGravaQuandoRecusa(banco
         raise SectorHasLinkedUsersError({"propertyTypes": ["hotel"]})
 
     with pytest.raises(SectorHasLinkedUsersError):
-        sectors.save(
+        sectors.inactivate(
             lido.inactivated(lido.updated_at), before_commit=tentar_bloquear_para_vincular
         )
 

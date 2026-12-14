@@ -168,11 +168,11 @@ def test_D13_AConfirmacaoQueFalhaResponde500(
 ) -> None:
     operation = OPERATIONS["inactivateSector"](integ)
 
-    def save(sector: object, before_commit: Any) -> None:
+    def inactivate(sector: object, before_commit: Any) -> int:
         before_commit()
         raise ConnectionError("detalhe-do-banco")
 
-    monkeypatch.setattr(integ.sectors, "save", save)
+    monkeypatch.setattr(integ.sectors, "inactivate", inactivate)
 
     response = request(integ, operation, operation.etag)
 

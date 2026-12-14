@@ -274,3 +274,18 @@ def test_ListagemComPageSizeAcimaDoMaximoRetorna400(api: ContractContext) -> Non
 
     assert response.status_code == 400
     assert response.json()["error"]["details"] == {"field": "pageSize"}
+
+
+def test_Cenario34_AInativacaoNaoDevolveAsResponsabilidades(api: ContractContext) -> None:
+    """SPEC-010, FR-008: a resposta traz so o setor e os efeitos do contrato."""
+
+    created = _create(api)
+
+    response = _inactivate(api, created["id"], '"v1"')
+
+    assert response.status_code == 200
+    body = response.json()
+    assert "activeResponsibilitiesCount" not in response.text
+    assert body.keys() == {"success", "data", "effects"}
+    assert body["data"].keys() == _get(api, created["id"]).json()["data"].keys()
+    assert body["effects"] == {"cancelledInvitationsCount": 0}
