@@ -11,6 +11,9 @@ import ConversationHeader, {
 } from "@/features/chat/components/ConversationHeader";
 import ConversationIcon from "@/features/chat/components/ConversationIcon";
 import MessageArea from "@/features/chat/components/MessageArea";
+import MessageActions from "@/features/chat/components/MessageActions";
+import useMessageChangeActions from "@/features/chat/components/MessageActions/change-sections";
+import MessageBubble from "@/features/chat/components/MessageBubble";
 import {
   CANNOT_WRITE_NOTICE,
   composerStateOf,
@@ -25,6 +28,7 @@ import { CREATE_KIND, hasParticipantHistory, historyNoticesOf } from "@/features
 import { SEND_REFUSAL } from "@/features/chat/message-model";
 import { setOpenConversation } from "@/features/chat/open-conversation";
 import useConversationMessages, { LOAD_STATUS } from "@/features/chat/useConversationMessages";
+import useMessageEditDraft from "@/features/chat/useMessageEditDraft";
 import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
@@ -44,6 +48,9 @@ const CREATED_NOTICES = Object.freeze({
 // substitui a DEC-050 q1).
 const OFFLINE_NOTICE = "Sem internet. As mensagens serão enviadas quando a internet voltar.";
 const OFFLINE_SUBTITLE = "Aguardando conexão";
+
+// Edição salva (SPEC-031, CHAT 31.06).
+const EDITED_NOTICE = "Mensagem editada.";
 
 /** Aviso do envio sozinho das mensagens que esperavam (CHAT 24.10). */
 function flushedNoticeOf(count) {
@@ -118,6 +125,33 @@ export default function ConversationScreen() {
     hideReconnectedNotice();
   }, [hideFlushed, hideReconnectedNotice]);
 
+  // Ações da mensagem no toque longo e modo de edição (SPEC-031, T022, T041 e
+  // T042; CHAT 31.01 a 31.06 e 31.11).
+  const [actionsMessage, setActionsMessage] = useState(null);
+  const closeActions = useCallback(() => setActionsMessage(null), []);
+  const [editedNotice, setEditedNotice] = useState(null);
+  const hideEditedNotice = useCallback(() => setEditedNotice(null), []);
+  const { applyUpdated } = messages;
+  const handleEditSaved = useCallback(
+    (message) => {
+      applyUpdated(message);
+      setEditedNotice(EDITED_NOTICE);
+    },
+    [applyUpdated],
+  );
+  const edit = useMessageEditDraft(conversationId, context, {
+    send: messages.send,
+    onSaved: handleEditSaved,
+    onMessageGone: messages.refreshLatest,
+    onRefusal: handleRefusal,
+  });
+  const changeActions = useMessageChangeActions({
+    message: actionsMessage,
+    viewer: conversation?.viewer,
+    viewerId: context.userId,
+    onEdit: (message) => edit.start(message, conversation?.viewer),
+  });
+
   // A conversa aberta não fica como não lida na lista, e abri-la conta como
   // interação para a conexão em tempo real (pesquisa, R9; ADR-043, item 4).
   useFocusEffect(
@@ -176,8 +210,9 @@ export default function ConversationScreen() {
   const flushedNotice = messages.flushed ? flushedNoticeOf(messages.flushed.count) : null;
   const waitsForFlush = messages.isWaiting || messages.isFlushing;
   const floatingNotice =
-    createdNotice ?? flushedNotice ?? (waitsForFlush ? null : reconnectedNotice);
-  const hideFloatingNotice = createdNotice ? hideCreatedNotice : hideFlushedAndReconnected;
+    createdNotice ?? editedNotice ?? flushedNotice ?? (waitsForFlush ? null : reconnectedNotice);
+  let hideFloatingNotice = createdNotice ? hideCreatedNotice : hideFlushedAndReconnected;
+  if (!createdNotice && editedNotice) hideFloatingNotice = hideEditedNotice;
 
   return (
     <View style={styles.screen}>
@@ -204,6 +239,7 @@ export default function ConversationScreen() {
             isLoading={messages.isLoading}
             messages={messages.messages}
             notices={notices}
+            onLongPressMessage={setActionsMessage}
             onRetry={messages.retry}
             pending={messages.pending}
             showAuthors={!isDirect}
@@ -218,7 +254,21 @@ export default function ConversationScreen() {
           <Text style={styles.lockText}>{footerNotice.text}</Text>
         </View>
       ) : null}
-      {showsComposer ? <Composer onSend={messages.send} /> : null}
+      {showsComposer ? <Composer edit={edit} onSend={messages.send} /> : null}
+      <MessageActions
+        message={actionsMessage}
+        onClose={closeActions}
+        preview={
+          actionsMessage ? (
+            <MessageBubble
+              isOwn={actionsMessage.author?.id === context.userId}
+              message={actionsMessage}
+              showAuthor={!isDirect}
+            />
+          ) : null
+        }
+        sections={changeActions.sectionsFor(actionsMessage)}
+      />
     </View>
   );
 }

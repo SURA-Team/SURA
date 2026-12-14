@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Avatar from "@/components/ui/Avatar";
 import Icon from "@/components/ui/Icon";
 import { formatMessageTime } from "@/features/chat/conversation-presentation";
+import { isEditedMessage } from "@/features/chat/message-change-model";
 import { MESSAGE_STATUS } from "@/features/chat/message-model";
 import { colors, fontVariants } from "@/theme";
 
@@ -32,6 +33,10 @@ const AVATAR_SIZE = 32;
  * @param {boolean} [props.canRetry]
  * @param {() => void} [props.onRetry]
  * @param {string} [props.day] divisão de data, só para o leitor de tela.
+ * @param {() => void} [props.onLongPress] abre as ações da mensagem (SPEC-031, T022; o mesmo da SPEC-034).
+ *
+ * SPEC-031 (T043; CHAT 31.06): a mensagem com `editedAt` mostra "editada" ao
+ * lado da hora, como o frame desenha (DEC-004 q3).
  */
 export default function MessageBubble({
   message,
@@ -41,6 +46,7 @@ export default function MessageBubble({
   canRetry = false,
   onRetry,
   day,
+  onLongPress,
 }) {
   const authorName = isOwn ? "Você" : message.author?.name?.trim() || "Colega";
   const time = formatMessageTime(message.createdAt);
@@ -48,11 +54,14 @@ export default function MessageBubble({
   const isWaiting = status === MESSAGE_STATUS.WAITING;
   const isFailed = status === MESSAGE_STATUS.FAILED;
   const withAvatar = showAuthor && !isOwn;
+  const Bubble = onLongPress ? Pressable : View;
+  const isEdited = isEditedMessage(message);
   const pendingLabel = isSending ? "Enviando…" : isWaiting ? "Esperando a internet" : null;
   let situation = [day, time].filter(Boolean).join(", ");
   if (isSending) situation = "enviando";
   else if (isWaiting) situation = "esperando a internet";
   else if (isFailed) situation = "não enviada";
+  else if (isEdited) situation = `editada, ${situation}`;
 
   return (
     <View style={[styles.row, isOwn ? styles.rowOwn : styles.rowReceived]}>
@@ -60,9 +69,11 @@ export default function MessageBubble({
         <Avatar name={message.author?.name} size={AVATAR_SIZE} uri={message.author?.photoUrl} />
       ) : null}
       <View style={[styles.column, isOwn ? styles.columnOwn : styles.columnReceived]}>
-        <View
+        <Bubble
+          accessibilityHint={onLongPress ? "Toque longo abre as ações da mensagem" : undefined}
           accessibilityLabel={`${authorName}: ${message.body}. ${situation}`}
           accessible
+          onLongPress={onLongPress}
           style={[styles.bubble, isOwn ? styles.bubbleOwn : styles.bubbleReceived]}
         >
           {withAvatar ? (
@@ -78,10 +89,15 @@ export default function MessageBubble({
                 <Icon color={colors.palette.primary[100]} name="clock-outline" size={12} />
               </>
             ) : (
-              <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>{time}</Text>
+              <>
+                {isEdited ? (
+                  <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>editada</Text>
+                ) : null}
+                <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>{time}</Text>
+              </>
             )}
           </View>
-        </View>
+        </Bubble>
         {isFailed ? (
           <View accessibilityLiveRegion="polite" style={styles.failure}>
             <Icon color={colors.palette.red[700]} name="alert-circle" size={14} />

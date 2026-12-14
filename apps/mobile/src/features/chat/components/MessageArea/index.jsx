@@ -27,6 +27,9 @@ const STICK_TO_END_DISTANCE = 80;
  * Carregando, os balões em esqueleto com "Carregando mensagens…" (CHAT
  * 24.02). Sem mensagens nem avisos, o estado vazio: `empty`, quando a tela
  * tem um próprio (CHAT 24.03), ou o da SPEC-022.
+ *
+ * O toque longo na mensagem já confirmada chama `onLongPressMessage`, que abre
+ * as ações dela (SPEC-031, T022; o mesmo da SPEC-034); a pendente não tem ações.
  */
 export default function MessageArea({
   notices = [],
@@ -37,6 +40,7 @@ export default function MessageArea({
   isLoading = false,
   onRetry,
   empty,
+  onLongPressMessage,
 }) {
   const scrollRef = useRef(null);
   const nearEndRef = useRef(true);
@@ -76,6 +80,9 @@ export default function MessageArea({
                   isOwn={entry.pending ? true : entry.message.author?.id === viewerId}
                   key={keyOf(entry)}
                   message={entry.message}
+                  onLongPress={
+                    !entry.pending && onLongPressMessage ? () => onLongPressMessage(entry.message) : undefined
+                  }
                   onRetry={entry.pending ? () => onRetry?.(entry.pending.clientMessageId) : undefined}
                   showAuthor={showAuthors}
                   status={entry.status}
