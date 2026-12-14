@@ -92,10 +92,8 @@ Decisões do executor da [TASK-DOC-069](../../../09-tasks/documentacao/task-doc-
 - **Aceite, rejeição com motivo, cancelamento, reenvio e agendamento.** Ficam como recorte posterior e não são descontinuados, para não reutilizar identificadores nem quebrar referências. Motivo: a transferência já é imediata (`RN-USER-109`) e o contrato aprovado não tem data de efetivação. Como desfazer: reativar as regras e acrescentar a data de efetivação ao `TransferInput`, o que muda contrato, código e telas.
 - **Transferência em lote**, prevista na pergunta q1 da DOC-069. Usa N chamadas de `transferUser`, sem operação nova no contrato. Cada transferência é independente, sem atomicidade entre elas, e a falha parcial é devolvida item a item. Motivo: o contrato não muda e nenhuma Task exige operação própria. Como desfazer: acrescentar uma operação em lote ao contrato, o que é acrescentar rota, sem mudar a atual.
 
-Recomendações do executor à UX/UI, que decide tela, fluxo e layout e ainda não respondeu:
+A UX/UI respondeu às três recomendações do executor na [DEC-075](https://suricatotask.lovable.app/decisoes), e a tela está na [SPEC-018 — Transferência de colaboradores](../../../../specs/018-transferencia-de-colaboradores/spec.md):
 
-> **PENDENTE:** a tela de colaboradores vinculados da propriedade mostra os convites pendentes separados dos colaboradores, com aviso de que não são transferidos. Responsável: UX/UI.
-
-> **PENDENTE:** na transferência pela tela da propriedade, quem transfere escolhe só a propriedade de destino, e cada colaborador mantém setor e cargo. Responsável: UX/UI.
-
-> **PENDENTE:** ao concluir a transferência de vários colaboradores, a tela lista quem não pôde ser transferido, com o motivo de cada um e a opção de tentar de novo só nesses. Responsável: UX/UI.
+- **Convites pendentes** (q2): ficam num bloco separado dos colaboradores, fora da seleção e da contagem, com o aviso de que serão cancelados ao inativar a propriedade;
+- **Destino** (q3): quem transfere escolhe só a propriedade, e cada colaborador mantém setor e cargo. Quem não tem o setor ou o cargo no destino é recusado, e os demais seguem;
+- **Resultado** (q1): a tela lista quem foi transferido e quem não foi, com o motivo de cada um e a opção de tentar de novo só nesses.
