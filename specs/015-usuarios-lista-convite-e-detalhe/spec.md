@@ -237,7 +237,7 @@ Os códigos FR valem só dentro desta spec; regras e requisitos do acervo são c
 
 **Lista**
 
-- **FR-001**: A lista DEVE mostrar a busca por nome e, para quem tem `users.personalData.read`, também por e-mail; sem a permissão, a busca DEVE procurar só no nome, para que buscas sucessivas não revelem o e-mail de ninguém (ADR-055, item 5). A lista DEVE mostrar também o botão **Filtros**, a quantidade de usuários, o controle **Ordenar** e um card por usuário com iniciais, nome, cargo, setor, situação em texto e propriedade (USR 15.01).
+- **FR-001**: A lista DEVE mostrar a busca por nome e, para quem tem `users.personalData.read`, também por e-mail; sem a permissão, a busca DEVE procurar só no nome, para que buscas sucessivas não revelem o e-mail de ninguém (ADR-055, item 5). O campo diz "Buscar por nome ou e-mail" para quem tem a permissão e "Buscar por nome" para quem não tem (DEC-105 q2). O botão **Convites pendentes** fica abaixo da busca, só para quem tem permissão de convite (DEC-105 q3). A lista DEVE mostrar também o botão **Filtros**, a quantidade de usuários, o controle **Ordenar** e um card por usuário com iniciais, nome, cargo, setor, situação em texto e propriedade (USR 15.01).
 - **FR-002**: A lista DEVE carregar 10 usuários por vez, com **Mostrar mais** e a contagem acumulada, conforme DOC-056 (USR 15.01, 15.05 e 15.14).
 - **FR-003**: O painel de filtros DEVE oferecer situação (Todos, Ativo, Inativo, Convite pendente, Cadastro pendente), propriedade, setor, cargo e data de cadastro (De e Até), e mostrar os filtros preenchidos (USR 15.06, 15.07 e 15.09); "Convite pendente" junta convidado e convite expirado (DEC-012).
 - **FR-004**: A lista DEVE ocultar os inativos, exceto com o filtro de situação "Inativo" (`RN-ORG-167` e `RN-ORG-168`); com "Todos", DEVE mostrar todas as outras situações, inclusive convite cancelado e bloqueado (DEC-072 q6), e DEVE mostrar só usuários dentro do escopo da permissão.
@@ -251,7 +251,7 @@ Os códigos FR valem só dentro desta spec; regras e requisitos do acervo são c
 - **FR-009**: O sistema DEVE exigir a confirmação da data de admissão quando o ano for diferente do atual, com **Confirmar e enviar** e **Revisar data** (USR 15.31).
 - **FR-010**: O sistema DEVE recusar e-mail já cadastrado, com convite pendente (com o link para os convites pendentes) ou de usuário inativo, com a mensagem do frame correspondente, mantendo os dados (USR 15.28, 15.29 e 15.30).
 - **FR-011**: O envio DEVE mostrar "Enviando convite…"; só depois do sucesso DEVE mostrar o resumo com **Convidar outro colaborador** e **Voltar para usuários**; na falha DEVE manter os dados e oferecer **Tentar novamente** sem duplicar o convite (USR 15.32 a 15.35).
-- **FR-012**: Sair do convite com alterações não salvas DEVE pedir a confirmação de descartar (USR 15.21); a falta de permissão DEVE mostrar o aviso de USR 15.22, sem o nome técnico da permissão.
+- **FR-012**: Sair do convite com alterações não salvas DEVE pedir a confirmação de descartar (USR 15.21, DEC-105 q1); a falta de permissão DEVE mostrar o aviso de USR 15.22, sem o nome técnico da permissão.
 
 **Detalhe**
 
@@ -269,7 +269,7 @@ Os códigos FR valem só dentro desta spec; regras e requisitos do acervo são c
 - **FR-027**: A inativação DEVE incorporar o bloco "Novo principal" da SPEC-013 (PROP 13.24 a 13.26): um bloco por propriedade em que o usuário é responsável principal, mostrado só depois do primeiro envio (USR 15.56 e 15.57), e o bloqueio pelo último responsável (USR 15.50, `RN-USER-85`) (DEC-072 q1).
 - **FR-028**: As recusas pelo único administrador (USR 15.58) e pela trava de cargo (USR 15.59) DEVEM seguir o padrão do bloqueio do USR 15.50, com **Entendi**: "Não é possível inativar o único administrador." (`USER_ADMIN_MINIMUM`) e "Você só pode inativar quem tem cargo abaixo do seu." (trava de cargo) (DEC-072 q2).
 - **FR-021**: Sair da inativação com o motivo preenchido DEVE pedir a confirmação de descartar (USR 15.53); a falta de permissão DEVE mostrar o aviso de USR 15.54, sem o nome técnico da permissão.
-- **FR-022**: Os textos que prometem "dá para reativar depois" (detalhe, confirmação e resultado da inativação) e o aviso de e-mail de usuário inativo no convite DEVEM ser mantidos, porque a reativação está no MVP (DOC-072 q4, ADR-034). Esta spec NÃO DEVE oferecer ação de reativar: o botão, quem reativa, a permissão e as telas são da SPEC-016. O botão aparece nos frames únicos USR 15.38 e USR 15.30, só para quem tem `users.users.reactivate`, e é entregue pela SPEC-016 (DEC-072 q3).
+- **FR-022**: Os textos que prometem "dá para reativar depois" (detalhe, confirmação e resultado da inativação) e o aviso de e-mail de usuário inativo no convite DEVEM ser mantidos, porque a reativação está no MVP (DOC-072 q4, ADR-034). Os textos da confirmação, do concluído e da indisponibilidade da inativação (USR 15.47, 15.49 e 15.51) NÃO DEVEM ter gênero (DEC-105 q4). Esta spec NÃO DEVE oferecer ação de reativar: o botão, quem reativa, a permissão e as telas são da SPEC-016. O botão aparece nos frames únicos USR 15.38 e USR 15.30, só para quem tem `users.users.reactivate`, e é entregue pela SPEC-016 (DEC-072 q3).
 
 **Transversais**
 

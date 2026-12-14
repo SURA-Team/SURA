@@ -17,7 +17,7 @@ Decisões técnicas da SPEC-015. As marcadas com **(Tech Lead, aceita de antemã
 
 ## D1. Campos mascarados e schemas do contrato
 
-- **Decisão**: os nomes são `maskedCpf`, `maskedEmail` e `maskedPhone`, opcionais e só de leitura, em `User` (ADR-055, item 3, no PR #205). `email` sai dos obrigatórios de `User`. O schema novo `UserWithEmail` (`User` mais `email` obrigatório) passa a ser o dado de `UserEnvelope`, dos itens de `listInvitations` e de `TransferEnvelope`, e o schema novo `UserDetailEnvelope` (dado `User`) atende `getUser` e `inactivateUser`. `listUsers` continua em `User`. **(Tech Lead, aceita de antemão no modo direto, 2026-12-13, quanto à organização dos schemas; os nomes e a regra são do ADR-055.)**
+- **Decisão**: os nomes são `maskedCpf`, `maskedEmail` e `maskedPhone`, opcionais e só de leitura, em `User` (ADR-055, item 3). `email` sai dos obrigatórios de `User`. O schema novo `UserWithEmail` (`User` mais `email` obrigatório) passa a ser o dado de `UserEnvelope`, dos itens de `listInvitations` e de `TransferEnvelope`, e o schema novo `UserDetailEnvelope` (dado `User`) atende `getUser` e `inactivateUser`. `listUsers` continua em `User`. **(Tech Lead, aceita de antemão no modo direto, 2026-12-13, quanto à organização dos schemas; os nomes e a regra são do ADR-055.)**
 - **Motivo**: `getMyProfile`, o convite e a transferência continuam garantindo o e-mail, sem editar nenhuma operação de outra spec. Só muda o que a regra alcança.
 - **Como desfazer**: voltar `email` ao `required` de `User` e apontar os envelopes para ele; nenhum dado é gravado.
 - **Alternativas descartadas**: deixar `email` opcional em todas as respostas (o contrato deixaria de garantir o e-mail do próprio perfil); um schema próprio para o usuário mascarado, com `oneOf` (dobra os campos a manter e complica o mock).
@@ -37,21 +37,21 @@ Decisões técnicas da SPEC-015. As marcadas com **(Tech Lead, aceita de antemã
 - **Endereço e documentos**: como hoje, só no detalhe e só com a permissão ou para a própria pessoa.
 - **Motivo**: uma regra de LGPD repetida em três apresentadores diverge com o tempo, e o padrão mascarado faz um uso novo errar para o lado seguro.
 - **Como desfazer**: os apresentadores voltam a devolver os campos completos; nada é gravado.
-- **Espera**: o merge do ADR-055 (PR #205) antes do merge deste código (AGENTS.md, "Como agir", item 2).
+- **Espera**: nenhuma. O ADR-055 tem merge desde 2026-12-13.
 
 ## D4. Busca sem revelar o e-mail
 
 - **Decisão**: `UserSearch` ganha `search_email: bool = False`. A consulta só compara o texto com o e-mail quando ele é verdadeiro, e o caso de uso o liga para quem tem `users.personalData.read`. O total da página usa a mesma condição. A resposta não diz que a busca foi restrita.
 - **Motivo**: ADR-055, item 5. Se o total contasse as pessoas achadas pelo e-mail, buscas sucessivas o revelariam do mesmo jeito.
 - **Como desfazer**: ligar o campo para todos.
-- **Espera**: o merge do ADR-055 (PR #205).
+- **Espera**: nenhuma. O ADR-055 tem merge desde 2026-12-13.
 
-## D5. O e-mail na resposta da inativação (mão única, espera ADR)
+## D5. O e-mail na resposta da inativação (mão única, no ADR-055)
 
 - **Achado**: `inactivateUser` e `transferUser` também devolvem o e-mail completo de outro usuário, e as duas permissões podem existir sem `users.personalData.read`. O ADR-055 fala só de `listUsers` e `getUser`.
-- **Recomendação aplicada**: a resposta de `inactivateUser` segue a regra de `getUser`. O item 1 do ADR-055 passou a cobrir as duas respostas (complemento de 2026-12-13 no PR #205). `transferUser` é da SPEC-018: o contrato dela muda no plano dela.
+- **Recomendação aplicada**: a resposta de `inactivateUser` segue a regra de `getUser`. O item 1 do ADR-055 passou a cobrir as duas respostas (complemento de 2026-12-13). `transferUser` é da SPEC-018: o contrato dela muda no plano dela.
 - **Motivo**: sem isso, o dado que o detalhe esconde aparece na resposta da ação seguinte (constituição, princípios IV e VIII).
-- **Espera**: merge do ADR-055 (PR #205). Se ele não tiver merge antes do PR #196, `inactivateUser` volta a `UserEnvelope`, e a tarefa de código sai.
+- **Espera**: nenhuma. O ADR-055 tem merge desde 2026-12-13.
 
 ## D6. Escopo do convite sem operação nova
 
@@ -111,7 +111,7 @@ Decisões técnicas da SPEC-015. As marcadas com **(Tech Lead, aceita de antemã
 
 - **Decisão (T4)**: reaproveitar o que a SPEC-013 entregou, sem refazer: o bloco aparece depois do primeiro envio, com o que o 409 devolve. Esta spec confere com PROP 13.24 a 13.26 e com USR 15.56 e 15.57, que a UX/UI desenhou depois da spec, ajusta só o que divergir do frame, e acrescenta o teste de tela dos cenários 4.6 e 4.11.
 - **Nomes nos textos montados**: vale a DEC-078 q1 ("da propriedade <nome>" e "do setor <nome>"), já aplicada em `new-primary-managers.js` e `property-manager-blocks.js`. Os frames desta spec usam o artigo do nome, que muda de um para outro ("pela Sede Curitiba", "no Hotel Batel", "da Recepção"). Nesses textos (USR 15.20, 15.26, 15.27, 15.50, 15.56 e 15.57) a tela usa a forma da DEC-078, e a diferença vai na descrição do PR.
-- **Gênero da pessoa**: os USR 15.47, 15.49 e 15.51 dizem "ela sairá", "foi inativada" e "continua ativa", e o cadastro não guarda gênero. `[NEEDS CLARIFICATION: DEC C do plano]`.
+- **Gênero da pessoa**: os USR 15.47, 15.49 e 15.51 dizem "ela sairá", "foi inativada" e "continua ativa", e o cadastro não guarda gênero. A DEC-105 q4 resolveu com textos sem gênero, copiados no plan.md.
 
 ## D12. Falha de conexão e repetição
 
@@ -122,7 +122,7 @@ Decisões técnicas da SPEC-015. As marcadas com **(Tech Lead, aceita de antemã
 ## D13. Rascunho fora
 
 - **Decisão**: nenhuma tarefa de rascunho. "Rascunho salvo" e "Continuar de onde parou?" saem das specs de cadastro até o merge da SPEC-014 (DEC-099), e o "Rascunho salvo" está oculto nos frames desta spec. Onde o `spec.md` ainda o cita (FR-007, cenário 2.1, tabela de estados e premissas), vale a DEC-099.
-- **Em aberto**: a DEC-099 q2 diz que "Cancelar" no cadastro sai sem pop-up de descarte; o FR-012, o cenário 2.10 e o USR 15.21 pedem o pop-up no convite. É conflito de tela: `[NEEDS CLARIFICATION: DEC A do plano]`.
+- **Sair do convite**: a DEC-099 q2 diz que "Cancelar" no cadastro sai sem pop-up de descarte; o FR-012, o cenário 2.10 e o USR 15.21 pedem o pop-up no convite. A DEC-105 q1 resolveu: no convite, o pop-up do USR 15.21 aparece.
 
 ## D14. Pontos de ligação da SPEC-016
 
