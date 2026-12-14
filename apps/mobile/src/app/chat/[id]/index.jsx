@@ -200,6 +200,7 @@ export default function ConversationScreen() {
           </ScrollView>
         ) : (
           <MessageArea
+            context={context}
             empty={isDirect && showsComposer ? <DirectEmpty conversation={conversation} /> : undefined}
             isLoading={messages.isLoading}
             messages={messages.messages}
@@ -218,7 +219,7 @@ export default function ConversationScreen() {
           <Text style={styles.lockText}>{footerNotice.text}</Text>
         </View>
       ) : null}
-      {showsComposer ? <Composer onSend={messages.send} /> : null}
+      {showsComposer ? <Composer context={context} isOffline={isOffline} onSend={messages.send} /> : null}
     </View>
   );
 }

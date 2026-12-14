@@ -22,6 +22,7 @@ import {
   MESSAGE_STATUS,
   sendFailureOf,
 } from "./message-model";
+import { markArrivedByRealtime } from "./realtime-arrivals";
 
 // Mensagens da conversa aberta (SPEC-024, T044, T055 e T063; pesquisa, R5, R6
 // e R9).
@@ -266,7 +267,10 @@ export function createConversationMessagesStore(conversationId, context, options
   }
 
   function handleEvent(event) {
-    if (event?.type === REALTIME_EVENT.MESSAGE_CREATED) applyIncoming(event.data?.message);
+    if (event?.type !== REALTIME_EVENT.MESSAGE_CREATED) return;
+    // SPEC-032, N10: a imagem da prévia desta mensagem espera interação.
+    markArrivedByRealtime(event.data?.message);
+    applyIncoming(event.data?.message);
   }
 
   function handleResync() {

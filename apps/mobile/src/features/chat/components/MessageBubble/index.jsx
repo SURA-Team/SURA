@@ -2,9 +2,15 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Avatar from "@/components/ui/Avatar";
 import Icon from "@/components/ui/Icon";
 import FormattedText, { FORMATTED_TEXT_TONES } from "@/features/chat/components/FormattedText";
+import LinkPreviewCard, {
+  LINK_PREVIEW_CARD_TONES,
+  LINK_PREVIEW_CARD_VARIANTS,
+  linkPreviewLabel,
+} from "@/features/chat/components/LinkPreviewCard";
 import { formatMessageTime } from "@/features/chat/conversation-presentation";
 import { plainText } from "@/features/chat/markdown";
 import { MESSAGE_STATUS } from "@/features/chat/message-model";
+import { arrivedByRealtime } from "@/features/chat/realtime-arrivals";
 import { colors, fontVariants } from "@/theme";
 
 // Largura máxima do balão no frame de 390 pontos (CHAT 24.01).
@@ -25,6 +31,10 @@ const AVATAR_SIZE = 32;
  * - `failed`: "Não enviada" abaixo do balão e, quando der para tentar de novo
  *   (`canRetry`), "Tentar novamente", que chama `onRetry` (CHAT 24.07).
  *
+ * Com `message.linkPreview` (SPEC-032, CHAT 32.07), a prévia do link aparece
+ * no alto do balão, antes do texto. A imagem da mensagem que chegou pelo tempo
+ * real só é pedida com interação recente do colaborador (N10; ADR-043, item 4).
+ *
  * O leitor de tela sempre diz o autor, também na conversa 1 pra 1, e a data e
  * a hora (FR-002).
  *
@@ -36,6 +46,7 @@ const AVATAR_SIZE = 32;
  * @param {boolean} [props.canRetry]
  * @param {() => void} [props.onRetry]
  * @param {string} [props.day] divisão de data, só para o leitor de tela.
+ * @param {object} [props.context] quem pergunta, só para o mock (imagem da prévia).
  */
 export default function MessageBubble({
   message,
@@ -45,6 +56,7 @@ export default function MessageBubble({
   canRetry = false,
   onRetry,
   day,
+  context,
 }) {
   const authorName = isOwn ? "Você" : message.author?.name?.trim() || "Colega";
   const time = formatMessageTime(message.createdAt);
@@ -57,6 +69,8 @@ export default function MessageBubble({
   if (isSending) situation = "enviando";
   else if (isWaiting) situation = "esperando a internet";
   else if (isFailed) situation = "não enviada";
+  const linkPreview = message.linkPreview ?? null;
+  const previewLabel = linkPreview ? ` ${linkPreviewLabel(linkPreview)}.` : "";
 
   return (
     <View style={[styles.row, isOwn ? styles.rowOwn : styles.rowReceived]}>
@@ -65,21 +79,34 @@ export default function MessageBubble({
       ) : null}
       <View style={[styles.column, isOwn ? styles.columnOwn : styles.columnReceived]}>
         <View
-          accessibilityLabel={`${authorName}: ${plainText(message.body)}. ${situation}`}
+          accessibilityLabel={`${authorName}: ${plainText(message.body)}.${previewLabel} ${situation}`}
           accessible
-          style={[styles.bubble, isOwn ? styles.bubbleOwn : styles.bubbleReceived]}
+          style={[
+            styles.bubble,
+            isOwn ? styles.bubbleOwn : styles.bubbleReceived,
+            linkPreview && styles.bubbleWithPreview,
+          ]}
         >
           {withAvatar ? (
-            <Text numberOfLines={1} style={styles.author}>
+            <Text numberOfLines={1} style={[styles.author, linkPreview && styles.insetWithPreview]}>
               {message.author?.name?.trim() || "Colega"}
             </Text>
           ) : null}
+          {linkPreview ? (
+            <LinkPreviewCard
+              context={context}
+              deferImageUntilInteraction={arrivedByRealtime(message)}
+              preview={linkPreview}
+              tone={isOwn ? LINK_PREVIEW_CARD_TONES.OWN : LINK_PREVIEW_CARD_TONES.RECEIVED}
+              variant={LINK_PREVIEW_CARD_VARIANTS.BUBBLE}
+            />
+          ) : null}
           <FormattedText
-            style={[styles.body, isOwn ? styles.bodyOwn : styles.bodyReceived]}
+            style={[styles.body, isOwn ? styles.bodyOwn : styles.bodyReceived, linkPreview && styles.insetWithPreview]}
             text={message.body}
             tone={isOwn ? FORMATTED_TEXT_TONES.OWN : FORMATTED_TEXT_TONES.RECEIVED}
           />
-          <View style={styles.meta}>
+          <View style={[styles.meta, linkPreview && styles.insetWithPreview]}>
             {pendingLabel ? (
               <>
                 <Text style={[styles.time, styles.timeOwn]}>{pendingLabel}</Text>
@@ -133,6 +160,15 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 4,
     backgroundColor: colors.palette.primary[600],
   },
+  // Com prévia de link (CHAT 32.07): o cartão ocupa o balão, a 4 pontos da
+  // borda, e o texto e a hora ficam a 12, como no balão sem prévia.
+  bubbleWithPreview: {
+    width: BUBBLE_MAX_WIDTH,
+    paddingHorizontal: 4,
+    paddingTop: 4,
+    gap: 6,
+  },
+  insetWithPreview: { marginHorizontal: 8 },
   bubbleReceived: {
     borderBottomLeftRadius: 4,
     borderWidth: 1,

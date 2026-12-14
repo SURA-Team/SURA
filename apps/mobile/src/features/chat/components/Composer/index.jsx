@@ -3,8 +3,10 @@ import { Keyboard, Platform, StyleSheet, Text, TextInput, View } from "react-nat
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import Button, { BUTTON_CONTENTS, BUTTON_SIZES } from "@/components/ui/Button";
 import FormatToolbar, { appliedFormats } from "@/features/chat/components/FormatToolbar";
+import LinkPreviewCard, { LINK_PREVIEW_CARD_VARIANTS } from "@/features/chat/components/LinkPreviewCard";
 import { applyFormat } from "@/features/chat/markdown/apply-format";
 import { exceedsMessageLimit, isSendableText } from "@/features/chat/message-model";
+import useLinkPreviewDraft, { LINK_PREVIEW_DRAFT_STATUS } from "@/features/chat/useLinkPreviewDraft";
 import { markUserInteraction } from "@/services/chat/realtime/user-activity";
 import { colors, fontVariants } from "@/theme";
 
@@ -57,13 +59,23 @@ function useKeyboardHeight() {
  *   (SPEC-032, FR-001a; CHAT 32.02). Cada botão aplica a marcação à seleção
  *   por `applyFormat`, e o texto continua selecionado, com o botão do formato
  *   aplicado ativo. Sem seleção, a barra não aparece (CHAT 32.01 e 32.03).
+ * - Com um link no texto, a prévia do primeiro aparece acima do campo
+ *   (SPEC-032, `useLinkPreviewDraft`): "carregando" (CHAT 32.05), a prévia com
+ *   "remover" (CHAT 32.06) ou nada, só o link, quando indisponível (CHAT
+ *   32.08) ou sem conexão (CHAT 32.09). O envio leva `linkPreviewId` só da
+ *   prévia pronta e não removida; durante "carregando", sai na hora, sem ela
+ *   (DEC-101 q1, N16). Os envios saem na ordem dos toques, mesmo quando um
+ *   espera a prévia pedida de novo (N15).
  *
  * O campo fica fixo acima do teclado, fora de uma rolagem; por isso é um
  * `TextInput` próprio, na lista de exceções do `eslint.config.js`.
  *
- * @param {(body: string) => boolean} onSend recebe o texto como foi escrito.
+ * @param {(body: string, options?: { linkPreviewId: string }) => boolean} onSend
+ *   recebe o texto como foi escrito e, com prévia, `{ linkPreviewId }`.
+ * @param {boolean} [isOffline] sem conexão: a prévia não é pedida (CHAT 32.09).
+ * @param {object} [context] quem pergunta, só para o mock.
  */
-export default function Composer({ onSend }) {
+export default function Composer({ onSend, isOffline = false, context }) {
   const [text, setText] = useState("");
   const [isFocused, setIsFocused] = useState(false);
   // O texto atual para o toque no botão, que pode chegar antes da nova
@@ -75,6 +87,10 @@ export default function Composer({ onSend }) {
   const [forcedSelection, setForcedSelection] = useState(null);
   const insets = useContext(SafeAreaInsetsContext);
   const keyboardHeight = useKeyboardHeight();
+  const linkPreview = useLinkPreviewDraft(text, { isOffline, context });
+  // Envios em ordem: o seguinte espera o anterior decidir a prévia.
+  const sendQueueRef = useRef(Promise.resolve());
+  const waitingSendsRef = useRef(0);
   // O layout do Chat já reserva a área segura inferior abaixo do rodapé.
   const keyboardInset = Math.max(0, keyboardHeight - (insets?.bottom ?? 0));
 
@@ -112,8 +128,34 @@ export default function Composer({ onSend }) {
     setText("");
     setSelection({ start: 0, end: 0 });
     setForcedSelection(null);
-    onSend?.(body);
+    const withPreview = linkPreview.status === LINK_PREVIEW_DRAFT_STATUS.READY;
+    const preview = linkPreview.takeForSend(body).catch(() => null);
+    // Sem prévia pronta e sem envio esperando, sai na hora (DEC-101 q1).
+    if (!withPreview && waitingSendsRef.current === 0) {
+      onSend?.(body);
+      return;
+    }
+
+    waitingSendsRef.current += 1;
+    sendQueueRef.current = sendQueueRef.current
+      .then(() => preview)
+      .then((linkPreviewId) => {
+        if (linkPreviewId) onSend?.(body, { linkPreviewId });
+        else onSend?.(body);
+      })
+      .catch(() => {})
+      .finally(() => {
+        waitingSendsRef.current -= 1;
+      });
   }
+
+  function handleRemovePreview() {
+    markUserInteraction();
+    linkPreview.remove();
+  }
+
+  const previewLoading = linkPreview.status === LINK_PREVIEW_DRAFT_STATUS.LOADING;
+  const previewReady = linkPreview.status === LINK_PREVIEW_DRAFT_STATUS.READY && linkPreview.preview;
 
   return (
     <View style={[styles.container, { paddingBottom: 8 + keyboardInset }]}>
@@ -121,6 +163,17 @@ export default function Composer({ onSend }) {
         <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.limit}>
           {MESSAGE_LIMIT_NOTICE}
         </Text>
+      ) : null}
+      {previewLoading || previewReady ? (
+        <View style={styles.preview}>
+          <LinkPreviewCard
+            context={context}
+            loading={previewLoading}
+            onRemove={handleRemovePreview}
+            preview={previewReady ? linkPreview.preview : null}
+            variant={LINK_PREVIEW_CARD_VARIANTS.COMPOSER}
+          />
+        </View>
       ) : null}
       {hasSelection ? (
         <View style={styles.toolbar}>
@@ -169,6 +222,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   // 8 pontos entre a barra e o campo (CHAT 32.02), com o `gap` de 6.
   toolbar: { marginBottom: 2 },
+  // 8 pontos entre a prévia de link e o campo (CHAT 32.05 e 32.06).
+  preview: { marginBottom: 2 },
   input: {
     flex: 1,
     minHeight: SEND_BUTTON_SIZE,

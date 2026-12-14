@@ -37,6 +37,7 @@ export default function MessageArea({
   isLoading = false,
   onRetry,
   empty,
+  context,
 }) {
   const scrollRef = useRef(null);
   const nearEndRef = useRef(true);
@@ -72,6 +73,7 @@ export default function MessageArea({
               ) : (
                 <MessageBubble
                   canRetry={Boolean(entry.pending?.canRetry)}
+                  context={context}
                   day={group.day}
                   isOwn={entry.pending ? true : entry.message.author?.id === viewerId}
                   key={keyOf(entry)}
