@@ -3,7 +3,8 @@ ve (SPEC-034, T027; pesquisa R2, R3 e R4).
 
 Ordem das conferencias, como no `sendMessage` (ADR-019 e ADR-063, item 6): conversa de que
 a pessoa participa hoje (404), permissao (403), regra da conversa (409), mensagem que ela
-le (404) e, sob a trava da conversa, o limite de 3 (409).
+le (404) e, sob a trava da conversa, o limite de 3 (409, ou a troca da mais antiga que
+quem fixa nao ve).
 
 - A situacao do colega (1 pra 1) e a da propriedade vem do `ProfileResolver`, como no
   `viewer.canPinMessages` de `getConversation`.
@@ -14,7 +15,10 @@ le (404) e, sob a trava da conversa, o limite de 3 (409).
 - Fixar de novo a mesma mensagem troca o tempo, sem ocupar outra vaga (N2). Desafixar o
   que nao esta fixado, ou ja venceu, responde sem mudanca e sem aviso.
 - Cada pessoa so ve as fixadas gravadas desde a entrada do periodo vigente dela
-  (DEC-017 q3); o limite de 3 conta todas (N3).
+  (DEC-017 q3); o limite de 3 conta todas (N3). Com 3 vigentes, se quem fixa nao ve ao
+  menos uma, a nova fixacao substitui a mais antiga (por `pinned_at`) das que ele nao ve,
+  na mesma trava e no mesmo commit, com um aviso so; se ve as 3, 409 (decisao da Tech
+  Lead de 2026-12-14; pesquisa R4).
 - O log leva a acao e os identificadores, nunca o texto da mensagem (pesquisa R12).
 """
 
@@ -64,6 +68,7 @@ ACTIVE = "active"
 INACTIVE = "inactive"
 ACTION_PIN = "pin"
 ACTION_UNPIN = "unpin"
+ACTION_REPLACE = "replace"
 
 
 @dataclass(frozen=True, slots=True)
@@ -171,15 +176,25 @@ class PinnedMessageService:
             )
             repos.pinned_messages.delete_expired(conversation_id)
             already_pinned = repos.pinned_messages.get_current(conversation_id, message_id)
+            replaced_id = None
             if (
                 already_pinned is None
                 and repos.pinned_messages.count_current(conversation_id) >= MAX_PINNED_MESSAGES
             ):
-                raise PinnedMessagesLimitReachedError
+                replaced_id = _oldest_hidden_pin(repos, conversation_id, participation)
+                repos.pinned_messages.delete(conversation_id, replaced_id)
             repos.pinned_messages.save(conversation_id, message_id, user_id, duration)
             repos.notifier.notify_pinned_messages(conversation_id, correlation_id)
             records = pinned_messages_for(repos, conversation_id, participation)
 
+        if replaced_id is not None:
+            self._log.pinned_messages_changed(
+                correlation_id=correlation_id,
+                action=ACTION_REPLACE,
+                conversation_id=conversation_id,
+                message_id=replaced_id,
+                changed=True,
+            )
         self._log.pinned_messages_changed(
             correlation_id=correlation_id,
             action=ACTION_PIN,
@@ -324,6 +339,23 @@ class PinnedMessageService:
         if repos.message_reader.readable_message(conversation_id, message_id, user_id) is None:
             raise MessageNotFoundError
         return participation
+
+
+def _oldest_hidden_pin(
+    repos: Repositories, conversation_id: str, participation: Participation
+) -> str:
+    """A fixada que a nova substitui, com 3 vigentes: a mais antiga (por `pinned_at`)
+    entre as que quem fixa nao ve. Se ele ve todas, 409: pode desafixar uma.
+
+    So o id sai daqui; nada da mensagem que a pessoa nao le vai para a resposta.
+    """
+
+    current = repos.pinned_messages.list_current(conversation_id)
+    seen = {record.message.id for record in visible_pins(current, participation.joined_at)}
+    hidden = [record for record in current if record.message.id not in seen]
+    if not hidden:
+        raise PinnedMessagesLimitReachedError
+    return min(hidden, key=lambda record: record.pinned_at).message.id
 
 
 def _raise_refusal(shape: ConversationShape, context: ViewerContext) -> None:

@@ -39,7 +39,7 @@ A spec cresce sobre o `chat-api` da SPEC-022 (em `dev`) e as mensagens da SPEC-0
 
 ## R4. Quem vê cada fixada
 
-- **Decisão:** a fixada vale para a conversa, mas cada participante só recebe as que pode ler, a partir da própria entrada (DEC-017 q3): hoje pelo filtro da SPEC-024 (`created_at >= joined_at` do período vigente) e, depois do merge da SPEC-026, pelas faixas `joined_seq`/`left_seq` dela (R1 da pesquisa da SPEC-026). O limite de 3 conta todas, inclusive as que algum participante novo não vê. `pinnedMessages` só vem para quem participa hoje; quem saiu (leitura da SPEC-026) recebe o campo ausente.
+- **Decisão:** a fixada vale para a conversa, mas cada participante só recebe as que pode ler, a partir da própria entrada (DEC-017 q3): hoje pelo filtro da SPEC-024 (`created_at >= joined_at` do período vigente) e, depois do merge da SPEC-026, pelas faixas `joined_seq`/`left_seq` dela (R1 da pesquisa da SPEC-026). O limite de 3 conta todas, inclusive as que algum participante novo não vê; quando quem fixa não vê ao menos uma das 3, a nova fixação substitui a mais antiga que ele não vê (decisão da Tech Lead de 2026-12-14, no [plano](plan.md)), para a conversa não ficar presa. `pinnedMessages` só vem para quem participa hoje; quem saiu (leitura da SPEC-026) recebe o campo ausente.
 - **Motivo:** mostrar no topo uma mensagem de antes da entrada revelaria o que a DEC-017 q3 esconde. A conversa de quem saiu é só leitura do passado, e as fixadas são o estado de hoje.
 - **Alternativas:** mostrar todas as fixadas a todos, recusado pela DEC-017 q3; contar no limite só as visíveis a quem fixa, recusado porque o limite é da conversa (DEC-018 q3) e mudaria conforme quem olha.
 

@@ -287,6 +287,79 @@ describe("saved-messages-service no mock de cliente", () => {
       });
     });
 
+    const sendAs = async (context, body, n) =>
+      (
+        await chat.sendMessage(
+          IDS.group,
+          { clientMessageId: `00000000-0000-4000-8000-00000000010${n}`, body },
+          context,
+        )
+      ).id;
+    // Rafael entra depois das fixadas antigas e recebe o grupo do dono.
+    const rafaelTakesOver = () =>
+      chat.leaveConversation(IDS.group, { newOwnerId: RAFAEL.userId }, ADMIN);
+
+    it("quem entrou depois e não vê as 3 fixa, e sai a fixada há mais tempo", async () => {
+      await pin(IDS.group, "msg-group-2");
+      await pin(IDS.group, "msg-group-1");
+      await pin(IDS.group, "msg-group-3");
+      await chat.addConversationParticipants(IDS.group, { userIds: [RAFAEL.userId] }, ADMIN);
+      await rafaelTakesOver();
+      const sent = await sendAs(RAFAEL, "Nova", 1);
+
+      const ticket = await chat.createRealtimeTicket(CARLOS);
+      const socket = new MockRealtimeSocket(ticket.url);
+      const received = [];
+      socket.onmessage = ({ data }) => received.push(JSON.parse(data));
+      await Promise.resolve();
+      await Promise.resolve();
+
+      const result = await pin(IDS.group, sent, PIN_DURATION.ALWAYS, RAFAEL);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(result.items.map((item) => item.message.id)).toEqual([sent]);
+      await expect(pinnedIdsOf(IDS.group, CARLOS)).resolves.toEqual([
+        sent,
+        "msg-group-3",
+        "msg-group-1",
+      ]);
+      const pinnedEvents = received.filter(
+        (event) => event.type === "conversation.pinnedMessagesUpdated",
+      );
+      expect(pinnedEvents).toHaveLength(1);
+      expect(pinnedEvents[0].data.pinnedMessages).toHaveLength(3);
+      socket.close();
+    });
+
+    it("quem vê só parte das fixadas tira a mais antiga das que não vê", async () => {
+      await pin(IDS.group, "msg-group-2");
+      await pin(IDS.group, "msg-group-1");
+      await chat.addConversationParticipants(IDS.group, { userIds: [RAFAEL.userId] }, ADMIN);
+      const seen = await sendAs(CARLOS, "Vista", 2);
+      await pin(IDS.group, seen);
+      await rafaelTakesOver();
+      const sent = await sendAs(RAFAEL, "Nova", 3);
+
+      await pin(IDS.group, sent, PIN_DURATION.ALWAYS, RAFAEL);
+
+      await expect(pinnedIdsOf(IDS.group, RAFAEL)).resolves.toEqual([sent, seen]);
+      await expect(pinnedIdsOf(IDS.group, CARLOS)).resolves.toEqual([sent, seen, "msg-group-1"]);
+    });
+
+    it("quem vê as 3 fixadas recebe 409 e nada muda", async () => {
+      await chat.addConversationParticipants(IDS.group, { userIds: [RAFAEL.userId] }, ADMIN);
+      await rafaelTakesOver();
+      const ids = [];
+      for (const n of [4, 5, 6, 7]) ids.push(await sendAs(CARLOS, `Vista ${n}`, n));
+      for (const id of ids.slice(0, 3)) await pin(IDS.group, id, PIN_DURATION.ALWAYS, RAFAEL);
+
+      await expectApiError(pin(IDS.group, ids[3], PIN_DURATION.ALWAYS, RAFAEL), {
+        status: 409,
+        code: CODES.PINNED_MESSAGES_LIMIT_REACHED,
+      });
+      await expect(pinnedIdsOf(IDS.group, RAFAEL)).resolves.toEqual(ids.slice(0, 3).reverse());
+    });
+
     it("desafixa sem corpo, também sem fixação", async () => {
       await pin(IDS.group, "msg-group-1");
 

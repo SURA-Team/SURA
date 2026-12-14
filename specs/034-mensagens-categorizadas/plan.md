@@ -156,7 +156,10 @@ Aplicadas neste plano pela recomendação; o Tech Lead pode vetar no relatório 
 **Decisões da revisão de código (Tech Lead, aceitas de antemão no modo direto, 2026-12-14).** Cada uma com Motivo e Como desfazer:
 - **Conversa 1 pra 1 sem o colega vigente conta como colega inativo** em `conversation_queries.py` (`_views`): `readOnly` passa a `true` e `canPinMessages` a `false`, como as recusas de `sendMessage` e `pinMessage`. Mexe numa linha de código da SPEC-024 nesta branch; a branch da 024 continua com o defeito (avisar o dono da 024). Desfazer: reverter a linha em `_views`.
 - **Nome de categoria:** só saem das pontas os brancos que não são caractere de controle; tabulação ou quebra de linha numa ponta é recusada com 400 (achado pelo CI). Desfazer: voltar ao `strip()` em `normalize_category_name` e ao `trim()` no app.
-- **Pendente da Tech Lead:** a conversa pode ficar presa no limite de 3 fixadas quando quem pode fixar entrou depois delas (não as vê, não tem os ids, recebe 409). Recomendação: a nova fixação substitui a mais antiga que quem fixa não vê, sob a mesma trava.
+- **Decisão (Tech Lead, 2026-12-14): a nova fixação substitui a mais antiga que quem fixa não vê.** Com 3 fixadas vigentes, se quem fixa não vê ao menos uma (entrou depois dela, DEC-017 q3), a nova fixação tira a mais antiga, pela hora da fixação, entre as que ele não vê, sob a mesma trava da conversa e no mesmo commit; o aviso `pinnedMessages` sai uma vez. Se ele vê as 3, continua o 409 `PINNED_MESSAGES_LIMIT_REACHED`.
+  - **Motivo:** sem isso a conversa ficava presa (quem entrou depois não vê, não tem os ids e recebia 409); o limite de 3 vale para todos e nada de antes da entrada é revelado.
+  - **Como desfazer:** voltar ao 409 em `pin_message` (`pinned_message_service.py`), no mock e no contrato.
+- **Decisão (Tech Lead, 2026-12-14): a correção da conversa 1 pra 1 sem colega fica nesta branch**, e o dono da 024 é avisado do defeito na branch dele.
 
 ## Pendências de tela e escopo
 

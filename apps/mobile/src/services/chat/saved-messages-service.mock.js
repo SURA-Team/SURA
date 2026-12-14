@@ -319,7 +319,12 @@ function readDuration(duration) {
   return duration;
 }
 
-/** `pinMessage`: fixa, ou troca o tempo da já fixada sem ocupar outra vaga. */
+/**
+ * `pinMessage`: fixa, ou troca o tempo da já fixada sem ocupar outra vaga. Com 3
+ * vigentes, se quem fixa não vê ao menos uma (entrou depois dela), a nova substitui a
+ * fixada há mais tempo entre as que ele não vê, com um evento só; se vê as 3, 409
+ * (decisão da Tech Lead de 2026-12-14; pesquisa, R4).
+ */
 export async function pinMessage(conversationId, messageId, { duration } = {}, context = {}) {
   await mockLatency();
   const chosen = readDuration(duration);
@@ -333,7 +338,8 @@ export async function pinMessage(conversationId, messageId, { duration } = {}, c
 
   const existing = pins.find((pin) => pin.messageId === message.id);
   if (!existing && currentPinsOf(conversation.id).length >= MAX_PINNED_MESSAGES) {
-    throw pinLimitReached();
+    const replaced = await oldestHiddenPin(conversation.id, context);
+    pins = pins.filter((item) => item !== replaced);
   }
 
   const now = Date.now();
@@ -351,6 +357,17 @@ export async function pinMessage(conversationId, messageId, { duration } = {}, c
   await publishPinnedMessages(conversation.id, context);
 
   return { items: pinnedMessagesFor(conversation.id, await joinedAtOfViewer(conversation.id, context)) };
+}
+
+/** A fixada que a nova substitui: a fixada há mais tempo entre as que quem fixa não vê. */
+async function oldestHiddenPin(conversationId, context) {
+  const joinedAt = await joinedAtOfViewer(conversationId, context);
+  const [oldest] = currentPinsOf(conversationId)
+    .filter((pin) => joinedAt && pin.message.createdAt < joinedAt)
+    .sort((a, b) => a.order - b.order);
+  if (!oldest) throw pinLimitReached();
+
+  return oldest;
 }
 
 async function joinedAtOfViewer(conversationId, context) {

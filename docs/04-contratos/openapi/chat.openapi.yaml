@@ -915,9 +915,16 @@ paths:
         `MESSAGE_NOT_FOUND`. Mensagem excluída (SPEC-031) também responde HTTP 404
         `MESSAGE_NOT_FOUND` (ADR-019).
 
-        **Limite de 3.** A conversa tem no máximo 3 mensagens fixadas e não vencidas. A
-        quarta recebe HTTP 409 `PINNED_MESSAGES_LIMIT_REACHED`, sem mudar nada: é preciso
-        desafixar uma antes (DEC-018 q3).
+        **Limite de 3.** A conversa tem no máximo 3 mensagens fixadas e não vencidas,
+        contadas para todos, inclusive as que o colaborador não vê por terem sido enviadas
+        antes da entrada dele (DEC-017 q3, DEC-018 q3). Com 3 fixadas:
+
+        - se o colaborador não vê ao menos uma delas, a nova fixação substitui a mais
+          antiga, pela hora da fixação, entre as que ele não vê, na mesma operação; a
+          resposta é HTTP 200 e sai um só `conversation.pinnedMessagesUpdated`, com a
+          lista nova. Nada da fixada substituída é mostrado a ele;
+        - se ele vê as 3, recebe HTTP 409 `PINNED_MESSAGES_LIMIT_REACHED`, sem mudar
+          nada: é preciso desafixar uma antes.
 
         **Fixar de novo.** A mensagem já fixada recebe o tempo novo, contado de agora, sem
         ocupar outra vaga. A resposta é a mesma, HTTP 200.
@@ -2704,7 +2711,9 @@ components:
         Um dos códigos de `ConversationConflict` (`CONVERSATION_ACTION_NOT_ALLOWED`: grupo
         sem ser o dono ou conversa só leitura), ou
         `PINNED_MESSAGES_LIMIT_REACHED` — a conversa já tem 3 mensagens fixadas e não
-        vencidas (DEC-018 q3, CHAT 34.04). Nada muda.
+        vencidas, e o colaborador vê as 3 (DEC-018 q3, CHAT 34.04). Nada muda. Se ele não
+        vê ao menos uma delas, não há 409: a nova substitui a mais antiga das que ele não
+        vê (`pinMessage`).
       content:
         application/json:
           schema:

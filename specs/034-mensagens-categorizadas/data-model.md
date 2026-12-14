@@ -25,7 +25,7 @@ Restrições:
 - `CHECK ((duration = 'always') = (expires_at IS NULL))`;
 - índice em `(conversation_id, pinned_at DESC)`.
 
-Fixada **vigente**: `expires_at IS NULL OR expires_at > now()`. Toda leitura usa esse filtro; as vencidas de uma conversa são apagadas na próxima fixação nela, sob a trava da conversa ([pesquisa, R3](research.md#r3-prazo-da-fixada-conferido-na-consulta-e-limite-de-3)). No máximo 3 vigentes por conversa, conferido na mesma trava.
+Fixada **vigente**: `expires_at IS NULL OR expires_at > now()`. Toda leitura usa esse filtro; as vencidas de uma conversa são apagadas na próxima fixação nela, sob a trava da conversa ([pesquisa, R3](research.md#r3-prazo-da-fixada-conferido-na-consulta-e-limite-de-3)). No máximo 3 vigentes por conversa, conferido na mesma trava; com 3, se quem fixa não vê ao menos uma, a nova substitui a mais antiga (por `pinned_at`) das que ele não vê ([pesquisa, R4](research.md#r4-quem-vê-cada-fixada)).
 
 ### Transições
 
@@ -42,7 +42,8 @@ Fixada **vigente**: `expires_at IS NULL OR expires_at > now()`. Toda leitura usa
 | Evento | Efeito | Evento em tempo real |
 | --- | --- | --- |
 | Fixar mensagem não fixada, com menos de 3 vigentes | Insere | `conversation.pinnedMessagesUpdated` |
-| Fixar com 3 vigentes | Nada; 409 `PINNED_MESSAGES_LIMIT_REACHED` | — |
+| Fixar com 3 vigentes, quem fixa vê as 3 | Nada; 409 `PINNED_MESSAGES_LIMIT_REACHED` | — |
+| Fixar com 3 vigentes, quem fixa não vê ao menos uma | Apaga a mais antiga (por `pinned_at`) das que ele não vê e insere, na mesma transação | Um `conversation.pinnedMessagesUpdated` |
 | Fixar mensagem já fixada | Troca `duration`, `pinned_at`, `expires_at`, `pinned_by_user_id` | `conversation.pinnedMessagesUpdated` |
 | Desafixar | Apaga a linha; 204 também sem linha | Só se apagou |
 | Prazo vencido | Some das leituras; a linha sai na próxima fixação da conversa | Nenhum |
