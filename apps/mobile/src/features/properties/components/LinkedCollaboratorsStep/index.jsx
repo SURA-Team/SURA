@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import PageHeading from "@/components/ui/PageHeading";
 import PersonRow from "@/components/ui/PersonRow";
@@ -7,6 +7,10 @@ import LinkedCollaboratorsStates, {
   TRANSFER_LIST,
   TransferListSkeleton,
 } from "@/features/properties/components/LinkedCollaboratorsStates";
+import {
+  SectorInfoNote,
+  SectorSavedNotice,
+} from "@/features/properties/components/PropertySectorParts";
 import {
   TransferActionBar,
   TransferListFooter,
@@ -57,16 +61,34 @@ function CollaboratorRow({ person, checked, divided, onPress }) {
 }
 
 /**
+ * Convites pendentes: só a quantidade e o aviso, sem listar cada um (D5; DEC-075,
+ * q2). Ficam fora da lista, da seleção e do "M".
+ */
+function PendingInvitations({ count }) {
+  return (
+    <View style={transferStepStyles.card}>
+      <Text accessibilityRole="header" style={transferStepStyles.cardTitle}>
+        {`Convites pendentes (${count})`}
+      </Text>
+      <SectorInfoNote message="Convites não são transferidos. Serão cancelados ao inativar a propriedade." />
+    </View>
+  );
+}
+
+/**
  * Primeira etapa: os colaboradores vinculados à propriedade, com a busca, a
- * seleção e "N de M selecionados" (SPEC-018, história 1; PROP 18.01 a 18.07,
- * 18.09 e 18.10). A seleção não muda com a busca nem com a página.
+ * seleção, "N de M selecionados" e os convites pendentes (SPEC-018; PROP 18.01 a
+ * 18.10 e 18.24). A seleção não muda com a busca nem com a página.
  *
  * @param {object} list resultado de `usePagedSearch`.
+ * @param {string} [notice] aviso flutuante de quem acabou de ser transferido.
  */
 export default function LinkedCollaboratorsStep({
   propertyName,
   list,
   selected,
+  notice,
+  onHideNotice,
   onToggle,
   onBack,
   onTransfer,
@@ -151,7 +173,16 @@ export default function LinkedCollaboratorsStep({
         ) : list.phase === LIST_PHASE.OFFLINE ? null : (
           <LinkedCollaboratorsStates onRetry={list.reload} state={list.phase} subject={SUBJECT} />
         )}
+
+        {showsList && list.pendingInvitationsCount > 0 ? (
+          <PendingInvitations count={list.pendingInvitationsCount} />
+        ) : null}
       </KeyboardAwareScrollView>
+
+      {/* Sem altura: o aviso flutua logo acima da barra fixa (PROP 18.24). */}
+      <View>
+        <SectorSavedNotice message={notice} onHide={onHideNotice} style={styles.notice} />
+      </View>
 
       <TransferActionBar
         backLabel="Voltar"
@@ -163,3 +194,7 @@ export default function LinkedCollaboratorsStep({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  notice: { bottom: 16 },
+});

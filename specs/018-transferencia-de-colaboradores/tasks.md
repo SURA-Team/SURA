@@ -106,13 +106,13 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 ### Testes da história de usuário 2 ⚠️
 
 - [x] T027 [P] [US2] Teste de contrato em `users-tests/contract/test_transfer_contract.py`: três chamadas em sequência, uma delas para quem tem cargo igual ao de quem transfere; 200, 403 e 200, com o vínculo do recusado intacto (cenário 2.1; FR-006 e SC-003), e o mesmo para quem tem o `admin`. Regressão: passa antes do código
-- [ ] T028 [P] [US2] Testes em `mobile/features/properties/__tests__/collaborator-transfer-batch.test.js`: 403 no meio do lote não para os demais (cenário 2.1); `TRANSFER_SAME_DESTINATION` no primeiro envio é recusa `alreadyThere` (cenário 2.2); ativo, bloqueado e em cadastro pendente são enviados e transferidos (cenário 2.3); `USER_LINK_CHANGED`, `USER_INVALID_STATE` e `USER_ALREADY_INACTIVE` são recusas (casos de borda)
-- [ ] T029 [P] [US2] Testes da falta de permissão em `mobile/features/properties/__tests__/linked-collaborators-states.test.js` e `mobile/features/properties/__tests__/transfer-destination-step.test.js`: sem `users.users.transfer`, `users.links.read` ou `structures.properties.read`, aparece o PROP 18.08, e nada é consultado; 403 na lista de destinos mostra o PROP 18.16 (cenário 2.4)
+- [x] T028 [P] [US2] Testes em `mobile/features/properties/__tests__/collaborator-transfer-batch.test.js`: 403 no meio do lote não para os demais (cenário 2.1); `TRANSFER_SAME_DESTINATION` no primeiro envio é recusa `alreadyThere` (cenário 2.2); ativo, bloqueado e em cadastro pendente são enviados e transferidos (cenário 2.3); `USER_LINK_CHANGED`, `USER_INVALID_STATE` e `USER_ALREADY_INACTIVE` são recusas (casos de borda)
+- [x] T029 [P] [US2] Testes da falta de permissão em `mobile/features/properties/__tests__/linked-collaborators-states.test.js` e `mobile/features/properties/__tests__/transfer-destination-step.test.js`: sem `users.users.transfer`, `users.links.read` ou `structures.properties.read`, aparece o PROP 18.08, e nada é consultado; 403 na lista de destinos mostra o PROP 18.16 (cenário 2.4)
 
 ### Implementação da história de usuário 2
 
-- [ ] T030 [US2] Criar a tradução da resposta em motivo em `mobile/features/properties/collaborator-transfer-reasons.js`, com todas as linhas da [D8](research.md#d8-recusas-e-o-que-a-tela-diz), e usá-la em `mobile/features/properties/collaborator-transfer-batch.js` (depende de T012 e T028)
-- [ ] T031 [US2] Conferir as três permissões para a propriedade, com `useUserPermissionsState`, em `mobile/app/properties/[id]/collaborators.jsx`, e o 403 do destino em `mobile/features/properties/components/TransferDestinationStep/index.jsx` (D4; depende de T024 e T029)
+- [x] T030 [US2] Criar a tradução da resposta em motivo em `mobile/features/properties/collaborator-transfer-reasons.js`, com todas as linhas da [D8](research.md#d8-recusas-e-o-que-a-tela-diz), e usá-la em `mobile/features/properties/collaborator-transfer-batch.js` (depende de T012 e T028)
+- [x] T031 [US2] Conferir as três permissões para a propriedade, com `useUserPermissionsState`, em `mobile/app/properties/[id]/collaborators.jsx`, e o 403 do destino em `mobile/features/properties/components/TransferDestinationStep/index.jsx` (D4; depende de T024 e T029)
 - [ ] T032 [US2] Conferir com os PROP 18.08 e 18.16 pelo MCP do Figma e registrar o resultado na descrição do PR (depende de T031)
 
 **Ponto de verificação**: o lote não passa de nenhuma trava.
@@ -127,16 +127,16 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 
 ### Testes da história de usuário 3 ⚠️
 
-- [ ] T033 [P] [US3] Testes em `mobile/features/properties/__tests__/collaborator-transfer-result.test.js`: transferidos e recusados pelo nome, com motivo e sem código técnico (cenário 3.1; FR-009, FR-015 e SC-004); "Tentar novamente" envia só os recusados e mantém os transferidos no resultado (DEC-075 q1); `warnings` aparece como aviso, e não como recusa (T16)
-- [ ] T034 [P] [US3] Testes da interrupção em `mobile/features/properties/__tests__/collaborator-transfer-batch.test.js`: sem resposta, 429 ou 5xx no meio para o lote; o atual e os seguintes ficam não processados, sem sucesso total (cenário 3.2); na nova tentativa, `TRANSFER_SAME_DESTINATION` de quem ficou sem resposta conta como transferido (D7)
-- [ ] T035 [P] [US3] Teste da volta em `mobile/features/properties/__tests__/collaborator-transfer-screen.test.js`: depois do resultado parcial, a lista recarregada mostra os que ficaram, e não os transferidos (cenário 3.3)
+- [x] T033 [P] [US3] Testes em `mobile/features/properties/__tests__/collaborator-transfer-result.test.js`: transferidos e recusados pelo nome, com motivo e sem código técnico (cenário 3.1; FR-009, FR-015 e SC-004); "Tentar novamente" envia só os recusados e mantém os transferidos no resultado (DEC-075 q1); `warnings` aparece como aviso, e não como recusa (T16)
+- [x] T034 [P] [US3] Testes da interrupção em `mobile/features/properties/__tests__/collaborator-transfer-batch.test.js`: sem resposta, 429 ou 5xx no meio para o lote; o atual e os seguintes ficam não processados, sem sucesso total (cenário 3.2); na nova tentativa, `TRANSFER_SAME_DESTINATION` de quem ficou sem resposta conta como transferido (D7)
+- [x] T035 [P] [US3] Teste da volta em `mobile/features/properties/__tests__/collaborator-transfer-screen.test.js`: depois do resultado parcial, a lista recarregada mostra os que ficaram, e não os transferidos (cenário 3.3)
 
 ### Implementação da história de usuário 3
 
-- [ ] T036 [US3] Acrescentar a interrupção, a marca de sem resposta e a nova tentativa a `mobile/features/properties/collaborator-transfer-batch.js` e `mobile/features/properties/use-collaborator-transfer.js` (D7; depende de T030 e T034)
-- [ ] T037 [US3] Acrescentar o resultado parcial (PROP 18.21), o interrompido (PROP 18.22) e a lista depois dele (PROP 18.24) a `mobile/features/properties/components/TransferBatchResult/index.jsx` e `mobile/app/properties/[id]/collaborators.jsx` (depende de T024, T033, T035 e T036). Na falha de serviço, o PROP 18.22 usa o texto do PROP 18.09 (DEC-109 q3)
-- [ ] T038 [US3] Escrever os textos dos motivos em `mobile/features/properties/collaborator-transfer-reasons.js`, com os textos da DEC-109 q1 ([plan.md, Pendências](plan.md#pendências)) (depende de T030)
-- [ ] T039 [US3] Mostrar o aviso de limite de responsáveis abaixo do nome da pessoa, entre os transferidos, com o texto do PROP 13.29 (DEC-109 q2), em `mobile/features/properties/components/TransferBatchResult/index.jsx`, com `describeTransferWarnings` de `mobile/features/users/user-transfer.js` (depende de T037)
+- [x] T036 [US3] Acrescentar a interrupção, a marca de sem resposta e a nova tentativa a `mobile/features/properties/collaborator-transfer-batch.js` e `mobile/features/properties/use-collaborator-transfer.js` (D7; depende de T030 e T034)
+- [x] T037 [US3] Acrescentar o resultado parcial (PROP 18.21), o interrompido (PROP 18.22) e a lista depois dele (PROP 18.24) a `mobile/features/properties/components/TransferBatchResult/index.jsx` e `mobile/app/properties/[id]/collaborators.jsx` (depende de T024, T033, T035 e T036). Na falha de serviço, o PROP 18.22 usa o texto do PROP 18.09 (DEC-109 q3)
+- [x] T038 [US3] Escrever os textos dos motivos em `mobile/features/properties/collaborator-transfer-reasons.js`, com os textos da DEC-109 q1 ([plan.md, Pendências](plan.md#pendências)) (depende de T030)
+- [x] T039 [US3] Mostrar o aviso de limite de responsáveis abaixo do nome da pessoa, entre os transferidos, com o texto do PROP 13.29 (DEC-109 q2), em `mobile/features/properties/components/TransferBatchResult/index.jsx`, com `describeTransferWarnings` de `mobile/features/users/user-transfer.js` (depende de T037)
 - [ ] T040 [US3] Conferir com os PROP 18.21, 18.22 e 18.24 pelo MCP do Figma e registrar o resultado na descrição do PR (depende de T037 a T039)
 
 **Ponto de verificação**: nenhum lote termina sem a pessoa saber o que falta.
@@ -152,13 +152,13 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 ### Testes da história de usuário 4 ⚠️
 
 - [x] T041 [P] [US4] Teste de contrato em `users-tests/contract/test_user_links_contract.py`: `invitation_expired` e `invitation_cancelled` não saem em `listPropertyUserLinks` nem entram no total (cenário 4.1; FR-008). `test_lista_so_os_colaboradores_por_nome_e_sem_nome_por_ultimo` já cobre `invited`; falta incluir os outros dois na `property-1`, em `USERS` ou num caso próprio. Regressão: passa antes do código
-- [ ] T042 [P] [US4] Testes em `mobile/features/properties/__tests__/linked-collaborators-screen.test.js`: os convites ficam fora da lista, da seleção e do "M" (cenário 4.1); o bloco separado traz "Serão cancelados ao inativar a propriedade." (cenário 4.2; DEC-075 q2); sem a contagem ou com zero, não há bloco; com convites e nenhum colaborador, vale o estado vazio
+- [x] T042 [P] [US4] Testes em `mobile/features/properties/__tests__/linked-collaborators-screen.test.js`: os convites ficam fora da lista, da seleção e do "M" (cenário 4.1); o bloco separado traz "Serão cancelados ao inativar a propriedade." (cenário 4.2; DEC-075 q2); sem a contagem ou com zero, não há bloco; com convites e nenhum colaborador, vale o estado vazio
 - [ ] T043 [P] [US4] [espera #189] Testes de `pendingInvitationsCount` em `org-tests/contract/test_property_linked_users_contract.py` e `org-tests/unit/test_PropertyServiceLinkedUsers.py`: presente na primeira página; ausente com `page=2`, `sectorId` ou `search`, sem chamar a contagem; ausente, com a lista em 200, quando a contagem falha
 
 ### Implementação da história de usuário 4
 
 - [ ] T044 [US4] [espera #189] Pedir a contagem de `countPropertyUserLinks`, sem cache, em `org/infrastructure/clients/users_api_collaborator_counter.py` e `org/application/property_service.py`, e devolver o campo em `org/api/presenters.py`, conforme `pendingInvitationsCount` de [data-model.md](data-model.md#no-contrato) (D5; depende de T043)
-- [ ] T045 [US4] Mostrar o bloco de convites em `mobile/features/properties/components/LinkedCollaboratorsStep/index.jsx` e devolver a contagem em `mobile/services/properties/properties-service.mock.js`, com `countPropertyLinks` (depende de T021 e T042)
+- [x] T045 [US4] Mostrar o bloco de convites em `mobile/features/properties/components/LinkedCollaboratorsStep/index.jsx` e devolver a contagem em `mobile/services/properties/properties-service.mock.js`, com `countPropertyLinks` (depende de T021 e T042)
 - [ ] T046 [US4] Conferir o bloco com os PROP 18.01 e 18.05 pelo MCP do Figma e registrar o resultado na descrição do PR. Se o frame listar cada convite, levar ao Tech Lead (D5) (depende de T045)
 
 **Ponto de verificação**: convite nunca entra no lote.
@@ -174,11 +174,11 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 ### Testes da história de usuário 5 ⚠️
 
 - [x] T047 [P] [US5] Teste de contrato em `users-tests/contract/test_transfer_contract.py`: com `expectedLink`, destino sem o setor ou sem o cargo responde 400 com `details.field`, e vínculo e histórico não mudam (cenário 5.1; FR-004)
-- [ ] T048 [P] [US5] Testes em `mobile/features/properties/__tests__/collaborator-transfer-result.test.js`: setor ou cargo ausente vira recusa com o motivo próprio, e o setor enviado é sempre o atual (cenário 5.1; DEC-075 q3); todos incompatíveis mostram o PROP 18.23, com o motivo e ninguém transferido (cenário 5.2)
+- [x] T048 [P] [US5] Testes em `mobile/features/properties/__tests__/collaborator-transfer-result.test.js`: setor ou cargo ausente vira recusa com o motivo próprio, e o setor enviado é sempre o atual (cenário 5.1; DEC-075 q3); todos incompatíveis mostram o PROP 18.23, com o motivo e ninguém transferido (cenário 5.2)
 
 ### Implementação da história de usuário 5
 
-- [ ] T049 [US5] Acrescentar o resultado sem nenhum transferido (PROP 18.23) a `mobile/features/properties/components/TransferBatchResult/index.jsx` (depende de T037 e T048)
+- [x] T049 [US5] Acrescentar o resultado sem nenhum transferido (PROP 18.23) a `mobile/features/properties/components/TransferBatchResult/index.jsx` (depende de T037 e T048)
 - [ ] T050 [US5] Conferir com os PROP 18.21 e 18.23 pelo MCP do Figma e registrar o resultado na descrição do PR (depende de T038 e T049)
 
 **Ponto de verificação**: as cinco histórias funcionam.
@@ -196,7 +196,7 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 ### Documentos e fechamento
 
 - [x] T054 Atualizar o acervo: fechar as pendências da transferência em lote em `docs/03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md` e na `RN-USER-108` de `docs/03-modulos/estrutura-organizacional/regras-de-negocio.md`, com a DEC-075; trocar o destino de "Ver colaboradores", só no bloqueio da propriedade, em `docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md` e `docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md`
-- [ ] T055 [P] Atualizar `apps/mobile/docs/product-status.md`, `apps/mobile/docs/api-contract.md` e `apps/mobile/docs/mocks.md`
+- [x] T055 [P] Atualizar `apps/mobile/docs/product-status.md`, `apps/mobile/docs/api-contract.md` e `apps/mobile/docs/mocks.md`
 - [ ] T056 Passar `transferUser` a `IMPLEMENTADO` em `docs/04-contratos/openapi/usuarios.openapi.yaml` e `listPropertyLinkedUsers` em `docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml`, tirando delas as pendências da SPEC-018 (depende de T044 e T053)
 - [ ] T057 Rodar o [quickstart.md](quickstart.md) inteiro, com as duas medições (SC-001 e D1), e a inativação depois de esvaziar a propriedade (SC-005, com a SPEC-010). Registrar os resultados na descrição do PR (depende de T026, T032, T040, T046 e T050)
 

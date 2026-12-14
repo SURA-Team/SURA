@@ -180,6 +180,7 @@ autenticadas.
 | --- | --- |
 | `listProperties({ page, pageSize, search, filters, sortOrder })` | `GET /properties?page=&pageSize=&sortBy=name&sortOrder=&search=&type=&region=&status=`; `sortBy` só vai com `sortOrder` |
 | `getProperty(id)` | `GET /properties/{id}`, devolve `{ property, etag }` |
+| `listPropertyLinkedUsers(id, { page, pageSize, search })` | `GET /properties/{id}/linked-users?page=&pageSize=&search=`, sem `sectorId` (`structures.properties.read` e `users.links.read`); devolve `{ items, pagination, pendingInvitationsCount? }` (SPEC-018) |
 | `getPropertyFormOptions()` | `GET /properties/form-options` |
 | `listPropertyManagers({ query, limit })` | `GET /properties/managers?query=&limit=`, devolve `{ items }` |
 | `createProperty(input)` | `POST /properties` com `PropertyInput` |
@@ -393,7 +394,7 @@ ao mock: o servidor deriva papéis e identidade do access token.
 | `listUsers({ page, pageSize, search, filters })` | `GET /users?page=&pageSize=&search=&status=&role=&propertyId=&sectorId=&jobTitleId=&createdFrom=&createdTo=` (`users.users.read`) |
 | `getUser(id)` | `GET /users/{id}` (`users.users.read`) |
 | `inactivateUser(id, { reason, primaryManagers? })` | `POST /users/{id}/inactivate` com `InactivationInput` (`users.users.inactivate`); 409 `USER_IS_LAST_PROPERTY_MANAGER` (com `details.properties`, para o nome da propriedade) ou `USER_IS_PRIMARY_PROPERTY_MANAGER` (com `details.properties[].remainingManagers`, que podem trazer `jobTitleName` e `linkPropertyName`). O primeiro envio vai sem `primaryManagers`; com o 409 do principal, a tela mostra a escolha do novo principal e reenvia com ela (SPEC-013, research D10 a D12) |
-| `transferUser(id, { propertyId, sectorId, jobTitleId, roles?, primaryManagers? })` | `POST /users/{id}/transfer` com `TransferInput` (`users.users.transfer`); `roles` só quando o cargo muda (TASK-USER-018); devolve `{ user, warnings }`, com `warnings` do nível de topo do envelope, lido por `apiRequest(path, { withWarnings: true })`, e os mesmos 409 da inativação (SPEC-013) |
+| `transferUser(id, { propertyId, sectorId, jobTitleId, roles?, primaryManagers?, expectedLink? })` | `POST /users/{id}/transfer` com `TransferInput` (`users.users.transfer`); `roles` só quando o cargo muda (TASK-USER-018); devolve `{ user, warnings }`, com `warnings` do nível de topo do envelope, lido por `apiRequest(path, { withWarnings: true })`, e os mesmos 409 da inativação (SPEC-013) |
 | `inviteUser(input)` | `POST /users/invitations` com `InvitationInput` (`users.invitations.create`) |
 | `listInvitations({ page, pageSize, status })` | `GET /users/invitations?page=&pageSize=&status=` (`users.invitations.create`) |
 | `resendInvitation(id)` | `POST /users/{id}/invitation/resend`, sem corpo |
@@ -493,6 +494,27 @@ fica sem perfil: a tela não volta ao formulário, que o criaria de novo, e most
 "Perfis não gravados" (seção 6.3 do Conteúdo e Mensagens — Vínculos), com "Ir
 para Vínculos", que abre os perfis do cargo em Vínculos → Cargos. A edição do
 cargo não oferece perfis.
+
+### Transferência de colaboradores em lote (SPEC-018)
+
+Não há operação em lote: o app chama `transferUser` uma vez por colaborador, em
+sequência (`features/properties/collaborator-transfer-batch.js`). Cada corpo leva
+a propriedade de destino, o setor e o cargo atuais e `expectedLink`, o vínculo
+mostrado na lista; nunca leva `roles` nem `primaryManagers`.
+
+- HTTP 400, 403, 404 e 409 recusam só aquele colaborador, e o lote segue. O
+  motivo mostrado vem de `collaborator-transfer-reasons.js`; o código do servidor
+  não aparece, e o que o app não conhece tem um texto próprio.
+- Sem resposta, HTTP 429 ou 5xx param o lote. Quem ficou sem resposta pode já ter
+  sido transferido.
+- "Tentar novamente" envia só os recusados e os não processados. Nela,
+  `TRANSFER_SAME_DESTINATION` de quem tinha ficado sem resposta conta como
+  transferido; no primeiro envio, é recusa. Nada é repetido sem o toque.
+- `warnings` com `PROPERTY_MANAGERS_LIMIT_REACHED` é um aviso abaixo do nome, e
+  não uma recusa.
+- `pendingInvitationsCount`, de `listPropertyLinkedUsers`, só vem na primeira
+  página sem busca e pode faltar: sem ele, ou com zero, o bloco de convites não
+  aparece.
 
 ### Setor na propriedade (SPEC-009)
 
@@ -726,3 +748,4 @@ código ainda precisa mudar.
 | 2026-10-22 | Menu Vínculos: `updateJobTitleParent`, `getRole`, `listPermissions` e `replaceRolePermissions`, telas dos setores do tipo e dos cargos do setor, e permissões `structures.propertyTypeSectors.update` e `structures.sectorJobTitles.update` (TASK-ORG-018) | Incompatível com o mock anterior: os nomes `structures.propertyTypes.sectors.update` e `structures.sectors.jobTitles.update` deixam de existir |
 | 2026-12-03 | Vários responsáveis da propriedade: `managers` na leitura e na escrita, `managerId` recusado na escrita e mantido só como fallback de leitura; `primaryManagers`, `warnings` e os 409 `USER_IS_LAST_PROPERTY_MANAGER` e `USER_IS_PRIMARY_PROPERTY_MANAGER` na transferência e na inativação de usuário (SPEC-013, ADR-040) | Incompatível com o servidor anterior: o cadastro, a edição e a reativação passam a enviar `managers` |
 | 2026-12-09 | Revisão da SPEC-013 com os frames PROP 13.01 a 13.30: `jobTitleName` e `linkPropertyName` nos responsáveis, nos candidatos e nos responsáveis que ficam do 409 do principal; `details.properties` no 409 do último responsável; escolha do novo principal depois do primeiro envio, com `primaryManagers` no reenvio (research D10 a D12) | Só campos opcionais a mais; sem impacto nas operações existentes |
+| 2026-12-14 | Transferência em lote (SPEC-018): `listPropertyLinkedUsers`, com `pendingInvitationsCount` opcional, e `expectedLink` opcional em `transferUser`, com o 409 `USER_LINK_CHANGED` | Compatível: só acréscimos opcionais |

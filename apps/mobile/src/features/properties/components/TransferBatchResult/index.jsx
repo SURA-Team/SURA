@@ -4,18 +4,25 @@ import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import PageHeading from "@/components/ui/PageHeading";
 import ProgressBar from "@/components/ui/ProgressBar";
+import { describeReason } from "@/features/properties/collaborator-transfer-reasons";
 import {
   BATCH_CONCLUSION,
   TRANSFER_STATUS,
   concludeBatch,
   countByStatus,
+  hasStaleRefusal,
 } from "@/features/properties/collaborator-transfer-model";
 import {
   collaboratorName,
+  collaboratorRole,
   completedTexts,
-  incompleteTexts,
+  interruptedTexts,
+  notProcessedText,
+  partialTexts,
+  refusedTexts,
 } from "@/features/properties/collaborator-transfer-texts";
 import { transferStepStyles } from "@/features/properties/transfer-step-styles";
+import { describeTransferWarnings } from "@/features/users/user-transfer";
 import { colors, fontVariants } from "@/theme";
 
 /**
@@ -48,8 +55,10 @@ export function TransferBatchProgress({ results }) {
   );
 }
 
-function TransferredRow({ item, destinationName, divided }) {
+/** Uma pessoa do resultado; quem não tem nome aparece com o cargo e o setor (DEC-109, q4). */
+function PersonResult({ item, lines, transferred, divided }) {
   const name = collaboratorName(item);
+  const details = item.name ? lines : [collaboratorRole(item), ...lines];
 
   return (
     <View style={[styles.person, divided && transferStepStyles.divided]}>
@@ -58,38 +67,124 @@ function TransferredRow({ item, destinationName, divided }) {
         <Text numberOfLines={1} style={styles.personName}>
           {name}
         </Text>
-        <Text numberOfLines={1} style={transferStepStyles.hint}>
-          {`Agora em ${destinationName}`}
-        </Text>
+        {details.filter(Boolean).map((line) => (
+          <Text key={line} style={transferStepStyles.hint}>
+            {line}
+          </Text>
+        ))}
       </View>
-      <Icon color={colors.status.successText} name="check-circle" size={20} />
+      <Icon
+        color={transferred ? colors.status.successText : colors.wireframe.errorText}
+        name={transferred ? "check-circle" : "x-circle"}
+        size={20}
+      />
     </View>
   );
 }
 
+/** Um grupo do resultado, com a quantidade; sem ninguém, não aparece. */
+function PeopleSection({ title, people, transferred = false }) {
+  if (people.length === 0) return null;
+
+  return (
+    <View style={styles.group}>
+      <Text
+        accessibilityRole="header"
+        style={[styles.section, !transferred && styles.sectionRefused]}
+      >
+        {`${title} (${people.length})`}
+      </Text>
+      <View style={transferStepStyles.list}>
+        {people.map(({ item, lines }, index) => (
+          <PersonResult
+            divided={index > 0}
+            item={item}
+            key={item.id}
+            lines={lines}
+            transferred={transferred}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const CIRCLES = Object.freeze({
+  success: { background: colors.status.successBackground, icon: colors.status.successText },
+  warning: { background: colors.palette.yellow[50], icon: colors.palette.yellow[800] },
+  danger: { background: colors.status.dangerBackground, icon: colors.wireframe.errorText },
+});
+
+/** Ícone e textos de cada conclusão (PROP 18.20 a 18.23). */
+function headingOf({ conclusion, items, destination, results, transferredCount, originName, lostConnection }) {
+  switch (conclusion) {
+    case BATCH_CONCLUSION.COMPLETED:
+      return {
+        circle: CIRCLES.success,
+        icon: "check-circle",
+        ...completedTexts(items, destination.name),
+      };
+    case BATCH_CONCLUSION.INTERRUPTED:
+      return {
+        circle: CIRCLES.warning,
+        icon: lostConnection ? "offline" : "alert",
+        ...interruptedTexts(lostConnection),
+      };
+    case BATCH_CONCLUSION.PARTIAL:
+      return {
+        circle: CIRCLES.warning,
+        icon: "alert",
+        ...partialTexts({ transferredCount, originName, staysInOrigin: !hasStaleRefusal(results) }),
+      };
+    default:
+      return { circle: CIRCLES.danger, icon: "x-circle", ...refusedTexts(items.length) };
+  }
+}
+
 /**
- * Conclusão do lote. Com todos transferidos, é o PROP 18.20. Senão, a tela diz
- * quantos foram confirmados e leva à lista recarregada: a relação de quem não
- * foi, o motivo e a nova tentativa são das histórias 3 e 5 (PROP 18.21 a 18.23).
+ * Conclusão do lote (SPEC-018, histórias 1, 3 e 5): todos transferidos (PROP
+ * 18.20), parte (18.21), interrompido (18.22) ou ninguém (18.23). Quem não foi
+ * aparece com o motivo, e "Tentar novamente" envia só essas pessoas.
  */
 export default function TransferBatchResult({
   batch,
   results,
   originName,
+  onRetry,
+  onChangeDestination,
   onBackToProperty,
-  onBackToList,
 }) {
   const { items, destination } = batch;
   const conclusion = concludeBatch(results);
   const isCompleted = conclusion === BATCH_CONCLUSION.COMPLETED;
-  const { title, description } = isCompleted
-    ? completedTexts(items, destination.name)
-    : incompleteTexts({
-        transferredCount: countByStatus(results, TRANSFER_STATUS.TRANSFERRED),
-        total: items.length,
-        originName,
-        isInterrupted: conclusion === BATCH_CONCLUSION.INTERRUPTED,
-      });
+  const isInterrupted = conclusion === BATCH_CONCLUSION.INTERRUPTED;
+  const lostConnection = results.some(({ failure }) => failure?.status === 0);
+  const people = items.map((item, index) => ({ item, result: results[index] }));
+  const transferred = people
+    .filter(({ result }) => result.status === TRANSFER_STATUS.TRANSFERRED)
+    .map(({ item, result }) => ({
+      item,
+      lines: [`Agora em ${destination.name}`, describeTransferWarnings(result.warnings, item)],
+    }));
+  const remaining = people
+    .filter(({ result }) => result.status !== TRANSFER_STATUS.TRANSFERRED)
+    .map(({ item, result }) => ({
+      item,
+      lines: [
+        result.status === TRANSFER_STATUS.REFUSED
+          ? describeReason(result.reason)
+          : notProcessedText(result, lostConnection),
+      ],
+    }));
+  const { circle, icon, title, description } = headingOf({
+    conclusion,
+    items,
+    destination,
+    results,
+    transferredCount: transferred.length,
+    originName,
+    lostConnection,
+  });
 
   return (
     <ScrollView
@@ -98,38 +193,28 @@ export default function TransferBatchResult({
       style={transferStepStyles.screen}
     >
       <View accessibilityLiveRegion="polite" style={[transferStepStyles.card, styles.resultCard]}>
-        <View style={[styles.circle, !isCompleted && styles.circleWarning]}>
-          <Icon
-            color={isCompleted ? colors.status.successText : colors.palette.yellow[800]}
-            name={isCompleted ? "check-circle" : "alert"}
-            size={32}
-          />
+        <View style={[styles.circle, { backgroundColor: circle.background }]}>
+          <Icon color={circle.icon} name={icon} size={32} />
         </View>
         <Text accessibilityRole="header" style={styles.title}>
           {title}
         </Text>
         <Text style={styles.description}>{description}</Text>
 
-        {isCompleted ? (
-          <>
-            <Text accessibilityRole="header" style={styles.section}>
-              {`TRANSFERIDOS (${items.length})`}
-            </Text>
-            <View style={[transferStepStyles.list, styles.people]}>
-              {items.map((item, index) => (
-                <TransferredRow
-                  destinationName={destination.name}
-                  divided={index > 0}
-                  item={item}
-                  key={item.id}
-                />
-              ))}
-            </View>
-          </>
-        ) : (
+        <PeopleSection people={transferred} title="TRANSFERIDOS" transferred />
+        <PeopleSection
+          people={remaining}
+          title={isInterrupted ? "AINDA NÃO TRANSFERIDOS" : "NÃO TRANSFERIDOS"}
+        />
+
+        {isCompleted ? null : (
           <Button
-            label="Voltar para a lista"
-            onPress={onBackToList}
+            label={
+              conclusion === BATCH_CONCLUSION.REFUSED
+                ? "Escolher outro destino"
+                : `Tentar novamente (${remaining.length})`
+            }
+            onPress={conclusion === BATCH_CONCLUSION.REFUSED ? onChangeDestination : onRetry}
             size={BUTTON_SIZES.LARGE}
             style={styles.button}
             textStyle={styles.buttonText}
@@ -168,9 +253,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 32,
-    backgroundColor: colors.status.successBackground,
   },
-  circleWarning: { backgroundColor: colors.palette.yellow[50] },
   title: {
     ...fontVariants.inter.bold,
     fontSize: 22,
@@ -185,14 +268,14 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: colors.palette.grey[500],
   },
+  group: { alignSelf: "stretch", gap: 6 },
   section: {
     ...fontVariants.inter.semiBold,
-    alignSelf: "stretch",
     fontSize: 13,
     lineHeight: 19,
     color: colors.status.successText,
   },
-  people: { alignSelf: "stretch" },
+  sectionRefused: { color: colors.wireframe.errorText },
   person: { minHeight: 64, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
   personTexts: { flex: 1, minWidth: 0, gap: 2 },
   personName: {

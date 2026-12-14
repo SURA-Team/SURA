@@ -1035,6 +1035,15 @@ describe("SPEC-018 — listPropertyLinkedUsers (mock)", () => {
     expect(await namesOf({ search: "recepcionista" })).toEqual([]);
   });
 
+  it("a quantidade de convites só vem na primeira página, sem busca", async () => {
+    const pendingInvitationsCount = await usersOf("property-4", PENDING_INVITATION_STATUSES);
+    const read = (params) => listPropertyLinkedUsers("property-4", { pageSize: 2, ...params }, ADMIN);
+
+    expect(await read({ page: 1 })).toMatchObject({ pendingInvitationsCount });
+    expect(await read({ page: 2 })).not.toHaveProperty("pendingInvitationsCount");
+    expect(await read({ page: 1, search: "ana" })).not.toHaveProperty("pendingInvitationsCount");
+  });
+
   it("sem `users.links.read`, recusa com a permissão que falta", async () => {
     await expect(listPropertyLinkedUsers("property-4", {}, HR)).rejects.toMatchObject({
       status: 403,

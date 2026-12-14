@@ -8,6 +8,7 @@ import {
   toBatchTransferInput,
   toggleCollaborator,
 } from "../collaborator-transfer-model";
+import { TRANSFER_REASON } from "../collaborator-transfer-reasons";
 
 function linkedUser(id, overrides = {}) {
   return {
@@ -96,9 +97,9 @@ describe("seleção depois do lote", () => {
     const items = ["ok", "setor", "mudou", "inativo", "sem-resposta", "nao-enviado"].map((id) => ({ id }));
     const results = [
       { id: "ok", status: TRANSFER_STATUS.TRANSFERRED },
-      { id: "setor", status: TRANSFER_STATUS.REFUSED, error: { code: "VALIDATION_ERROR" } },
-      { id: "mudou", status: TRANSFER_STATUS.REFUSED, error: { code: "USER_LINK_CHANGED" } },
-      { id: "inativo", status: TRANSFER_STATUS.REFUSED, error: { code: "USER_ALREADY_INACTIVE" } },
+      { id: "setor", status: TRANSFER_STATUS.REFUSED, reason: TRANSFER_REASON.SECTOR_MISSING },
+      { id: "mudou", status: TRANSFER_STATUS.REFUSED, reason: TRANSFER_REASON.LINK_CHANGED },
+      { id: "inativo", status: TRANSFER_STATUS.REFUSED, reason: TRANSFER_REASON.NOT_AVAILABLE },
       { id: "sem-resposta", status: TRANSFER_STATUS.NOT_PROCESSED, unanswered: true },
       { id: "nao-enviado", status: TRANSFER_STATUS.NOT_PROCESSED },
     ];

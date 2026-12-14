@@ -7,21 +7,43 @@ import TransferBatchResult, {
   TransferBatchProgress,
 } from "@/features/properties/components/TransferBatchResult";
 import TransferDestinationStep from "@/features/properties/components/TransferDestinationStep";
-import { confirmationTexts } from "@/features/properties/collaborator-transfer-texts";
+import { TRANSFER_STATUS, countByStatus } from "@/features/properties/collaborator-transfer-model";
+import { confirmationTexts, transferredNotice } from "@/features/properties/collaborator-transfer-texts";
 import { transferStepStyles } from "@/features/properties/transfer-step-styles";
 import useCollaboratorTransfer, {
   TRANSFER_STEP,
 } from "@/features/properties/use-collaborator-transfer";
-import usePagedSearch from "@/features/properties/use-paged-search";
+import usePagedSearch, { LIST_PHASE } from "@/features/properties/use-paged-search";
 import useServiceContext from "@/features/users/useServiceContext";
 import { useHardwareBackAction, useLeave } from "@/hooks/useBackTo";
+import { useUserPermissionsState } from "@/hooks/useUserPermissions";
+import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { getProperty, listPropertyLinkedUsers } from "@/services/properties/properties-service";
 
+// As três valem para a propriedade da tela: uma concessão com o escopo de outra
+// não serve (pesquisa D4).
+const REQUIRED_PERMISSIONS = [
+  PERMISSIONS.PROPERTIES_READ,
+  PERMISSIONS.USERS_LINKS_READ,
+  PERMISSIONS.USERS_TRANSFER,
+];
+
+/** O estado que a lista mostra sem ser consultada; `null` com acesso. */
+function blockedPhase({ can, isLoaded, hasError }, propertyId) {
+  if (!isLoaded) return LIST_PHASE.LOADING;
+  if (REQUIRED_PERMISSIONS.every((code) => can(code, { propertyId }))) return null;
+
+  // A consulta das permissões falhou: não dá para dizer que a pessoa não as tem.
+  return hasError ? "error" : "forbidden";
+}
+
 /** Nome da propriedade para os textos. Sem ele, as frases ficam sem o nome. */
-function usePropertyName(propertyId) {
+function usePropertyName(propertyId, enabled) {
   const [name, setName] = useState("");
 
   useEffect(() => {
+    if (!enabled) return undefined;
+
     let isMounted = true;
 
     getProperty(propertyId)
@@ -34,22 +56,24 @@ function usePropertyName(propertyId) {
     return () => {
       isMounted = false;
     };
-  }, [propertyId]);
+  }, [enabled, propertyId]);
 
   return name;
 }
 
 /**
  * Colaboradores vinculados à propriedade e a transferência deles para outra
- * (SPEC-018, história 1; PROP 18.01 a 18.20), numa rota só: lista, destino,
- * confirmação, envio e conclusão (pesquisa D9). Durante o envio, nada tira a
+ * (SPEC-018; PROP 18.01 a 18.26), numa rota só: lista, destino, confirmação,
+ * envio e conclusão (pesquisa D9). Durante o envio, nada tira a
  * pessoa desta tela: nem o voltar do Android, nem o gesto do iOS, nem o menu.
  */
 export default function PropertyCollaboratorsScreen() {
   const { id } = useLocalSearchParams();
   const propertyId = Array.isArray(id) ? id[0] : id;
   const context = useServiceContext();
-  const propertyName = usePropertyName(propertyId);
+  const permissions = useUserPermissionsState();
+  const blocked = blockedPhase(permissions, propertyId);
+  const propertyName = usePropertyName(propertyId, !blocked);
   const transfer = useCollaboratorTransfer(propertyId, context);
   const { step, selected, destination, batch, results } = transfer;
   const list = usePagedSearch(
@@ -57,22 +81,31 @@ export default function PropertyCollaboratorsScreen() {
       (params) => listPropertyLinkedUsers(propertyId, params, context),
       [context, propertyId],
     ),
+    { enabled: !blocked },
   );
+  const [notice, setNotice] = useState("");
+  const hideNotice = useCallback(() => setNotice(""), []);
   const leave = useLeave(`/properties/${propertyId}`);
   const isSending = step === TRANSFER_STEP.SENDING;
 
   usePreventRemove(isSending);
 
-  // Os transferidos saem da lista: ela é lida de novo, sem a busca.
+  // Os transferidos saem da lista: ela é lida de novo, sem a busca (PROP 18.24).
   function returnToReloadedList() {
+    const transferredCount = countByStatus(results, TRANSFER_STATUS.TRANSFERRED);
+
+    if (transferredCount > 0) setNotice(transferredNotice(transferredCount));
     list.clearSearch();
     list.reload();
     transfer.backToList();
   }
 
+  // Depois de "Escolher outro destino", a lista também pode ter mudado.
+  const leaveDestination = batch ? returnToReloadedList : transfer.backToList;
+
   const backActions = {
     [TRANSFER_STEP.LIST]: leave,
-    [TRANSFER_STEP.DESTINATION]: transfer.backToList,
+    [TRANSFER_STEP.DESTINATION]: leaveDestination,
     [TRANSFER_STEP.CONFIRM]: transfer.cancelConfirmation,
     [TRANSFER_STEP.SENDING]: () => {},
     [TRANSFER_STEP.RESULT]: returnToReloadedList,
@@ -83,8 +116,10 @@ export default function PropertyCollaboratorsScreen() {
     if (step === TRANSFER_STEP.LIST) {
       return (
         <LinkedCollaboratorsStep
-          list={list}
+          list={blocked ? { ...list, phase: blocked, reload: permissions.reload } : list}
+          notice={notice}
           onBack={leave}
+          onHideNotice={hideNotice}
           onToggle={transfer.toggle}
           onTransfer={transfer.openDestination}
           propertyName={propertyName}
@@ -97,8 +132,9 @@ export default function PropertyCollaboratorsScreen() {
       return (
         <TransferBatchResult
           batch={batch}
-          onBackToList={returnToReloadedList}
           onBackToProperty={leave}
+          onChangeDestination={transfer.changeDestination}
+          onRetry={transfer.retry}
           originName={propertyName}
           results={results}
         />
@@ -108,7 +144,7 @@ export default function PropertyCollaboratorsScreen() {
     return (
       <TransferDestinationStep
         destination={destination}
-        onBack={transfer.backToList}
+        onBack={leaveDestination}
         onChoose={transfer.chooseDestination}
         onTransfer={transfer.askConfirmation}
         originPropertyId={propertyId}

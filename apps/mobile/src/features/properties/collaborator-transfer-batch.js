@@ -1,8 +1,5 @@
-import {
-  JOB_TITLE_MISSING,
-  TRANSFER_STATUS,
-  toBatchTransferInput,
-} from "./collaborator-transfer-model";
+import { TRANSFER_STATUS, pendingResults, toBatchTransferInput } from "./collaborator-transfer-model";
+import { TRANSFER_REASON, refusalReason } from "./collaborator-transfer-reasons";
 
 // Execução do lote de transferências (SPEC-018, pesquisa D7), sem tela nem texto:
 // uma chamada de `transferUser` por vez, na ordem da seleção.
@@ -17,20 +14,20 @@ function isUnanswered(error) {
   return !error?.status || error.status >= 500;
 }
 
-function failureOf(error) {
-  return { status: error?.status, code: error?.code, details: error?.details };
-}
-
 /**
  * Executor de um lote por vez.
  *
- * - `run(lote, onProgress)`: `{ originPropertyId, destination, items }`.
- *   `onProgress` recebe os resultados a cada colaborador. Devolve os resultados,
- *   ou `null` quando já há um lote em andamento, sem enviar nada.
+ * - `run(lote, onProgress, startingResults)`: o lote é `{ originPropertyId,
+ *   destination, items }`. `onProgress` recebe os resultados a cada colaborador.
+ *   Só os pendentes de `startingResults` são enviados: no primeiro envio, todos;
+ *   na nova tentativa, os de `resultsToRetry`. Devolve os resultados, ou `null`
+ *   quando já há um lote em andamento, sem enviar nada.
  * - `stop()`: não começa o próximo colaborador; o da vez termina. Os que faltam
  *   ficam não processados.
  *
- * Resultado: `{ id, status, warnings?, reason?, error?, unanswered? }`.
+ * Resultado: `{ id, status, warnings?, reason?, failure?, unanswered? }`, com
+ * `reason` (`TRANSFER_REASON`) no recusado, `failure` (`{ status }`) em quem
+ * parou o lote e `unanswered` em quem ficou sem resposta, agora ou antes.
  *
  * @param {(userId: string, input: object) => Promise<{ warnings?: object[] }>} transfer
  */
@@ -38,9 +35,10 @@ export function createTransferBatchRunner(transfer) {
   let isRunning = false;
   let isStopped = false;
 
-  async function transferItem(batch, item) {
+  async function transferItem(batch, item, wasUnanswered) {
+    // Sem cargo não há corpo válido: a recusa é daqui, sem chamada (D4).
     if (!item.jobTitleId) {
-      return { result: { status: TRANSFER_STATUS.REFUSED, reason: JOB_TITLE_MISSING } };
+      return { status: TRANSFER_STATUS.REFUSED, reason: TRANSFER_REASON.JOB_TITLE_MISSING };
     }
 
     try {
@@ -49,42 +47,45 @@ export function createTransferBatchRunner(transfer) {
         toBatchTransferInput(batch.originPropertyId, batch.destination.id, item),
       );
 
-      return {
-        result: { status: TRANSFER_STATUS.TRANSFERRED, warnings: response?.warnings ?? [] },
-      };
+      return { status: TRANSFER_STATUS.TRANSFERRED, warnings: response?.warnings ?? [] };
     } catch (error) {
       if (REFUSAL_STATUSES.includes(error?.status)) {
-        return { result: { status: TRANSFER_STATUS.REFUSED, error: failureOf(error) } };
+        const reason = refusalReason(error);
+        // A tentativa sem resposta tinha sido gravada: ele foi transferido (D7).
+        if (wasUnanswered && reason === TRANSFER_REASON.ALREADY_THERE) {
+          return { status: TRANSFER_STATUS.TRANSFERRED, warnings: [] };
+        }
+
+        return { status: TRANSFER_STATUS.REFUSED, reason };
       }
 
       return {
-        result: {
-          status: TRANSFER_STATUS.NOT_PROCESSED,
-          error: failureOf(error),
-          unanswered: isUnanswered(error),
-        },
-        interrupts: true,
+        status: TRANSFER_STATUS.NOT_PROCESSED,
+        failure: { status: error?.status ?? 0 },
+        ...(wasUnanswered || isUnanswered(error) ? { unanswered: true } : null),
       };
     }
   }
 
-  async function run(batch, onProgress = () => {}) {
+  async function run(batch, onProgress = () => {}, startingResults = pendingResults(batch.items)) {
     if (isRunning) return null;
     isRunning = true;
     isStopped = false;
 
-    let results = batch.items.map(({ id }) => ({ id, status: TRANSFER_STATUS.PENDING }));
+    let results = startingResults;
 
     try {
       for (const [index, item] of batch.items.entries()) {
         if (isStopped) break;
+        const { status, unanswered } = results[index];
+        if (status !== TRANSFER_STATUS.PENDING) continue;
 
-        const { result, interrupts } = await transferItem(batch, item);
+        const result = await transferItem(batch, item, unanswered);
         results = results.map((current, position) =>
           position === index ? { id: item.id, ...result } : current,
         );
         onProgress(results);
-        if (interrupts) break;
+        if (result.failure) break;
       }
     } finally {
       isRunning = false;
@@ -92,7 +93,7 @@ export function createTransferBatchRunner(transfer) {
 
     return results.map((result) =>
       result.status === TRANSFER_STATUS.PENDING
-        ? { id: result.id, status: TRANSFER_STATUS.NOT_PROCESSED }
+        ? { ...result, status: TRANSFER_STATUS.NOT_PROCESSED }
         : result,
     );
   }

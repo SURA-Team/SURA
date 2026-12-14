@@ -261,7 +261,7 @@ export async function getProperty(id) {
 /**
  * `listPropertyLinkedUsers` (SPEC-018), sobre os usuários do mock. Pede a
  * leitura de propriedades e a de vínculos, que o Serviço de Usuários confere no
- * servidor.
+ * servidor. `pendingInvitationsCount` vem só na primeira página, sem busca.
  */
 export async function listPropertyLinkedUsers(
   id,
@@ -273,7 +273,13 @@ export async function listPropertyLinkedUsers(
   const property = findPropertyOrThrow(id);
   assertPermission(context, PERMISSIONS.USERS_LINKS_READ);
 
-  return listPropertyUserLinks(property.id, { page, pageSize, search }, context);
+  const links = listPropertyUserLinks(property.id, { page, pageSize, search }, context);
+  if (page !== 1 || search.trim()) return links;
+
+  return {
+    ...links,
+    pendingInvitationsCount: countPropertyLinks(property.id).pendingInvitationsCount,
+  };
 }
 
 export async function getPropertyFormOptions() {

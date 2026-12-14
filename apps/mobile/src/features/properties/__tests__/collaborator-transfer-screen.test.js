@@ -1,5 +1,5 @@
-// Confirmação, envio e conclusão da transferência (SPEC-018, T016; cenários 1.4,
-// 1.5 e 1.6; PROP 18.18 a 18.20), sobre os mocks de propriedades e de usuários.
+// Confirmação, envio, conclusão e volta à lista (SPEC-018, T016 e T035; cenários
+// 1.4, 1.5, 1.6 e 3.3; PROP 18.18 a 18.20 e 18.24), sobre os mocks de propriedades e de usuários.
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -45,6 +45,7 @@ const { router } = require("expo-router");
 const AppModal = require("@/components/ui/AppModal").default;
 const Button = require("@/components/ui/Button").default;
 const { ApiRequestError } = require("@/services/http/errors");
+const propertiesService = require("@/services/properties/properties-service");
 const usersService = require("@/services/users/users-service");
 const { resetPropertiesMock } = require("@/services/properties/properties-service.mock");
 const { resetUsersMock } = require("@/services/users/users-service.mock");
@@ -301,55 +302,123 @@ describe("conclusão (cenários 1.5 e 1.6)", () => {
   });
 });
 
-// A relação de quem não foi, com o motivo, é da história 3. Até lá, a tela não
-// pode afirmar que todos foram transferidos.
-describe("lote que não termina com todos transferidos", () => {
+// O conteúdo de cada resultado está em `collaborator-transfer-result.test.js`.
+describe("volta à lista depois do resultado", () => {
   function refusal(status, code) {
     return new ApiRequestError("Recusado", { status, code });
   }
 
-  it("com recusas, diz quantos foram e leva à lista, com o recusado ainda marcado", async () => {
-    const { answer } = holdTransfers();
+  async function goBack() {
+    await act(async () => {
+      mockNavigation.hardwareBack();
+    });
+    await settle();
+  }
+
+  it("parcial: ficam na lista só os que não foram, com o aviso (cenário 3.3; PROP 18.24)", async () => {
+    const transferUser = usersService.transferUser;
+    jest
+      .spyOn(usersService, "transferUser")
+      .mockImplementation((id, ...args) =>
+        id === FERNANDA.id
+          ? Promise.reject(refusal(403, "FORBIDDEN"))
+          : transferUser(id, ...args),
+      );
     await openConfirmation(CARLOS, FERNANDA);
     await confirm();
-    await answer(0);
-    await answer(1, refusal(403, "FORBIDDEN"));
-
-    expect(texts()).not.toContain("Colaboradores transferidos");
+    await settle();
     expect(texts()).toEqual(
       expect.arrayContaining([
         "Parte da transferência não foi feita",
-        "1 de 2 colaboradores foi transferido. Confira na lista quem continua em Rede Andrade Manaus.",
+        "1 colaborador foi transferido. Quem não foi continua em Rede Andrade Manaus.",
       ]),
     );
 
-    await press(button("Voltar para a lista"));
+    await goBack();
+
+    expect(texts()).not.toContain("Carlos Menezes");
+    expect(texts()).toContain("1 colaborador transferido.");
+    // Quem foi recusado continua na lista e marcado; a contagem já é a nova.
     expect(row(FERNANDA.row).props.accessibilityState).toEqual({ checked: true });
+    expect(texts()).toContain("1 de 4 selecionado");
     expect(button("Transferir").props.label).toBe("Transferir (1)");
   });
 
-  it("com todos recusados, não mostra ninguém como transferido", async () => {
-    const { answer } = holdTransfers();
+  it("a mesma seleção pode ser enviada de novo, depois da volta", async () => {
+    const { calls, answer } = holdTransfers();
     await openConfirmation(CARLOS);
     await confirm();
-    await answer(0, refusal(409, "USER_LINK_CHANGED"));
+    await answer(0, refusal(403, "FORBIDDEN"));
+    await goBack();
+    // Ninguém foi transferido: sem aviso.
+    expect(texts().some((text) => /transferidos?\.$/.test(text))).toBe(false);
 
-    expect(texts()).toContain("Nenhum colaborador foi transferido");
-    expect(texts().some((text) => text.startsWith("TRANSFERIDOS"))).toBe(false);
+    await press(button("Transferir"));
+    await press(row(DESTINATION.name));
+    await press(button("Transferir"));
+    await confirm();
+    expect(calls.map(({ id }) => id)).toEqual([CARLOS.id, CARLOS.id]);
   });
 
-  it("sem conexão no meio, para o lote e manda conferir antes de tentar de novo", async () => {
+  it("desistir de \"Escolher outro destino\" volta à lista recarregada", async () => {
+    const { answer } = holdTransfers();
+    await openConfirmation(CARLOS, FERNANDA);
+    await confirm();
+    await answer(0, refusal(409, "USER_LINK_CHANGED"));
+    await answer(1, refusal(400, "VALIDATION_ERROR"));
+
+    await press(button("Escolher outro destino"));
+    expect(texts()).toContain(
+      "Escolha a propriedade que vai receber Carlos Menezes e Fernanda Lima.",
+    );
+    const list = jest.spyOn(propertiesService, "listPropertyLinkedUsers");
+    await press(button("Cancelar"));
+
+    expect(list).toHaveBeenCalledTimes(1);
+    // Carlos mudou: precisa ser conferido e marcado de novo.
+    expect(row(CARLOS.row).props.accessibilityState).toEqual({ checked: false });
+    expect(row(FERNANDA.row).props.accessibilityState).toEqual({ checked: true });
+  });
+
+  it("destino sem o setor: ninguém vai, e a lista continua igual (cenário 5.2)", async () => {
+    await render();
+    await press(row(CARLOS.row));
+    await press(button("Transferir"));
+    // Uma sede não tem Recepção. Pela ordem do nome, elas ficam no fim da lista.
+    while (button("Mostrar mais")) await press(button("Mostrar mais"));
+    await press(row("Sede Curitiba"));
+    await press(button("Transferir"));
+    await confirm();
+    await settle();
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Nenhum colaborador foi transferido",
+        "A propriedade de destino não tem o setor deste colaborador.",
+      ]),
+    );
+
+    await goBack();
+    expect(texts()).toContain("1 de 5 selecionado");
+    expect(row(CARLOS.row)).toBeDefined();
+  });
+
+  it("a nova tentativa também prende a pessoa na tela até terminar", async () => {
     const { calls, answer } = holdTransfers();
     await openConfirmation(CARLOS, FERNANDA);
     await confirm();
-    await answer(0, refusal(0, "NETWORK_ERROR"));
+    await answer(0);
+    await answer(1, refusal(0, "NETWORK_ERROR"));
+    expect(mockNavigation.preventsRemove).toBe(false);
 
-    expect(calls).toHaveLength(1);
-    expect(texts()).toEqual(
-      expect.arrayContaining([
-        "A transferência foi interrompida",
-        "Nenhuma transferência foi confirmada. Confira na lista quem continua em Rede Andrade Manaus antes de tentar novamente.",
-      ]),
-    );
+    await act(async () => {
+      button("Tentar novamente").props.onPress();
+    });
+    expect(mockNavigation.preventsRemove).toBe(true);
+    expect(texts()).toContain("Transferindo 1 de 2…");
+    expect(calls.map(({ id }) => id)).toEqual([CARLOS.id, FERNANDA.id, FERNANDA.id]);
+
+    await answer(2);
+    expect(texts()).toContain("Colaboradores transferidos");
+    expect(mockNavigation.preventsRemove).toBe(false);
   });
 });

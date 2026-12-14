@@ -1,5 +1,5 @@
-// Lista dos colaboradores vinculados à propriedade (SPEC-018, T013; história 1,
-// cenários 1.1 e 1.2; PROP 18.01 a 18.03). Nenhuma chamada de rede acontece.
+// Lista dos colaboradores vinculados à propriedade (SPEC-018, T013 e T042;
+// cenários 1.1, 1.2, 4.1 e 4.2; PROP 18.01 a 18.03). Nenhuma chamada de rede acontece.
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -33,6 +33,7 @@ const { router } = require("expo-router");
 const Button = require("@/components/ui/Button").default;
 const SearchField = require("@/components/ui/SearchField").default;
 const propertiesService = require("@/services/properties/properties-service");
+const { countPropertyLinks, resetUsersMock } = require("@/services/users/users-service.mock");
 const CollaboratorsScreen = require("../../../app/properties/[id]/collaborators").default;
 
 const TOTAL = 23;
@@ -48,8 +49,14 @@ function person(index, overrides = {}) {
   };
 }
 
-/** Serve `people` em páginas, com a busca no nome, como o servidor. */
-function serve(people = Array.from({ length: TOTAL }, (_, index) => person(index + 1))) {
+/**
+ * Serve `people` em páginas, com a busca no nome, como o servidor. A contagem de
+ * convites só vem na primeira página sem busca.
+ */
+function serve(
+  people = Array.from({ length: TOTAL }, (_, index) => person(index + 1)),
+  pendingInvitationsCount,
+) {
   return jest
     .spyOn(propertiesService, "listPropertyLinkedUsers")
     .mockImplementation(async (_, { page, pageSize, search }) => {
@@ -62,6 +69,7 @@ function serve(people = Array.from({ length: TOTAL }, (_, index) => person(index
           totalItems: found.length,
           totalPages: Math.max(1, Math.ceil(found.length / pageSize)),
         },
+        ...(page === 1 && !search ? { pendingInvitationsCount } : null),
       };
     });
 }
@@ -230,6 +238,59 @@ describe("seleção", () => {
 
     await press(checkbox("Pessoa 1"));
     expect(button("Transferir").props).toMatchObject({ label: "Transferir (1)", disabled: false });
+  });
+});
+
+describe("convites pendentes (cenários 4.1 e 4.2; DEC-075 q2)", () => {
+  const WARNING = "Convites não são transferidos. Serão cancelados ao inativar a propriedade.";
+
+  it("no mock, ficam fora da lista, da seleção e do \"M\", com a quantidade e o aviso", async () => {
+    resetUsersMock();
+    const { linkedUsersCount, pendingInvitationsCount } = countPropertyLinks("property-4");
+    expect(pendingInvitationsCount).toBeGreaterThan(0);
+    await render();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        `0 de ${linkedUsersCount} selecionados`,
+        `Convites pendentes (${pendingInvitationsCount})`,
+        WARNING,
+      ]),
+    );
+    const boxes = renderer.root.findAll(
+      (node) => typeof node.type === "string" && node.props.accessibilityRole === "checkbox",
+    );
+    expect(boxes).toHaveLength(linkedUsersCount);
+    // Só a quantidade: nenhum e-mail de convidado na tela (D5).
+    expect(texts().some((text) => text.includes("@"))).toBe(false);
+  });
+
+  it("a busca, que não traz a contagem, mantém o bloco", async () => {
+    serve(undefined, 2);
+    await render();
+    await search("Pessoa 23");
+
+    expect(texts()).toContain("Convites pendentes (2)");
+  });
+
+  it.each([undefined, 0])("com a contagem %p, não há bloco", async (count) => {
+    serve(undefined, count);
+    await render();
+
+    expect(texts()).toContain("Pessoa 1");
+    expect(texts()).not.toContain(WARNING);
+  });
+
+  it("com convites e nenhum colaborador, vale o estado vazio (PROP 18.05)", async () => {
+    serve([], 2);
+    await render();
+
+    expect(texts()).toContain("Nenhum colaborador nesta propriedade");
+    expect(texts()).not.toContain(WARNING);
+    expect(button("Transferir").props.disabled).toBe(true);
   });
 });
 

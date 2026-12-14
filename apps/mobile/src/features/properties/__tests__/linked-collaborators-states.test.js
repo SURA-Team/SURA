@@ -1,5 +1,5 @@
-// Estados da lista de colaboradores vinculados (SPEC-018, T014; FR-013 e SC-006;
-// PROP 18.04 a 18.07, 18.09 e 18.10).
+// Estados da lista de colaboradores vinculados (SPEC-018, T014 e T029; FR-013 e
+// SC-006; PROP 18.04 a 18.10).
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -28,10 +28,13 @@ jest.mock("@/hooks/useDebouncedValue", () => (value) => value);
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
+const { router } = require("expo-router");
 const Button = require("@/components/ui/Button").default;
 const SearchField = require("@/components/ui/SearchField").default;
 const { ApiRequestError } = require("@/services/http/errors");
+const permissionsService = require("@/services/permissions/permissions-service");
 const propertiesService = require("@/services/properties/properties-service");
+const usersService = require("@/services/users/users-service");
 const CollaboratorsScreen = require("../../../app/properties/[id]/collaborators").default;
 
 const OFFLINE =
@@ -260,10 +263,88 @@ it("a resposta de uma busca antiga não troca a lista da busca atual", async () 
   expect(texts()).not.toContain("Ana");
 });
 
-it("sem acesso (403), não mostra a lista nem culpa a internet", async () => {
-  list.mockRejectedValue(failure(403, "FORBIDDEN"));
-  await render();
+describe("sem permissão (cenário 2.4; PROP 18.08)", () => {
+  const ALL = ["structures.properties.read", "users.links.read", "users.users.transfer"];
+  const FORBIDDEN =
+    "Você não tem permissão para transferir colaboradores. Fale com o administrador do SURA.";
 
-  expect(texts()).toContain("Você não tem acesso a esta área");
-  expect(transferButton().props.disabled).toBe(true);
+  function grant(...grants) {
+    jest.spyOn(permissionsService, "getUserGrants").mockResolvedValue(grants);
+  }
+
+  function expectForbidden() {
+    expect(texts()).toEqual(expect.arrayContaining(["Você não tem acesso a esta área", FORBIDDEN]));
+    expect(transferButton().props.disabled).toBe(true);
+  }
+
+  it.each(ALL)("sem %s, nada é consultado", async (missing) => {
+    grant(...ALL.filter((code) => code !== missing).map((code) => ({ code })));
+    await render();
+
+    expectForbidden();
+    expect(list).not.toHaveBeenCalled();
+    expect(propertiesService.getProperty).not.toHaveBeenCalled();
+
+    await press(pressable("Voltar ao início"));
+    expect(router.replace).toHaveBeenCalledWith("/home");
+  });
+
+  /** Permissão de transferir restrita à propriedade do vínculo da pessoa. */
+  async function renderScoped(ownPropertyId, scope = "property") {
+    grant({ code: ALL[0] }, { code: ALL[1] }, { code: ALL[2], scope });
+    jest.spyOn(usersService, "getMyProfile").mockResolvedValue({
+      officialLink: { property: { id: ownPropertyId }, sector: { id: "s1" } },
+    });
+    list.mockResolvedValue(pageOf(["Ana"]));
+    await render();
+  }
+
+  it("transferir só em outra propriedade não libera esta", async () => {
+    await renderScoped("property-1");
+
+    expectForbidden();
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it("transferir só num setor não libera a propriedade", async () => {
+    await renderScoped("property-4", "sector");
+
+    expectForbidden();
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it("transferir nesta propriedade mostra a lista", async () => {
+    await renderScoped("property-4");
+
+    expect(texts()).toContain("Ana");
+  });
+
+  it("enquanto as permissões carregam, só o esqueleto, sem consultar a lista", async () => {
+    jest.spyOn(permissionsService, "getUserGrants").mockReturnValue(new Promise(() => {}));
+    await render();
+
+    expect(texts()).toContain("Carregando colaboradores…");
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it("a falha das permissões não é falta de acesso: pede nova tentativa", async () => {
+    jest
+      .spyOn(permissionsService, "getUserGrants")
+      .mockRejectedValueOnce(failure(503))
+      .mockResolvedValue(ALL.map((code) => ({ code })));
+    list.mockResolvedValue(pageOf(["Ana"]));
+    await render();
+    expect(texts()).toContain("Não foi possível carregar os colaboradores");
+    expect(list).not.toHaveBeenCalled();
+
+    await press(pressable("Tentar novamente"));
+    expect(texts()).toContain("Ana");
+  });
+
+  it("a recusa do servidor (403) mostra o mesmo estado", async () => {
+    list.mockRejectedValue(failure(403, "FORBIDDEN"));
+    await render();
+
+    expectForbidden();
+  });
 });

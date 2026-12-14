@@ -32,7 +32,8 @@ function phaseOf({ isLoading, list, reloadKey, failure }) {
  *
  * `phase` é um `LIST_PHASE` ou o estado da falha (`loadStateForSectorError`).
  * `isOffline` vale também com a lista na tela. `total` é o da última consulta
- * sem busca. `reload` volta à primeira página, com a busca atual.
+ * sem busca, e `pendingInvitationsCount`, os convites que ela trouxe (0 sem a
+ * contagem). `reload` volta à primeira página, com a busca atual.
  *
  * @param {(params: { page: number, pageSize: number, search: string }) => Promise<object>} fetchPage
  *   memorizada com `useCallback`: trocá-la dispara uma nova consulta.
@@ -43,6 +44,8 @@ export default function usePagedSearch(fetchPage, { enabled = true } = {}) {
   const [reloadKey, setReloadKey] = useState(0);
   const [list, setList] = useState(null);
   const [total, setTotal] = useState(null);
+  // Só vem na primeira página sem busca, e pode faltar (D5): a busca a mantém.
+  const [pendingInvitationsCount, setPendingInvitationsCount] = useState(0);
   // A última consulta respondida, e a falha dela, se houve.
   const [settled, setSettled] = useState({ fetchPage: null });
   // "Mostrar mais": vale só para a consulta em que foi tocado.
@@ -57,7 +60,7 @@ export default function usePagedSearch(fetchPage, { enabled = true } = {}) {
     request.current = current;
 
     fetchPage({ page: 1, pageSize: PROPERTY_LIST_PAGE_SIZE, search: query }).then(
-      ({ items, pagination }) => {
+      ({ items, pagination, pendingInvitationsCount: invitations }) => {
         if (request.current !== current) return;
         setList({
           items,
@@ -68,6 +71,7 @@ export default function usePagedSearch(fetchPage, { enabled = true } = {}) {
           reloadKey,
         });
         setTotal((value) => nextLinkedTotal(value, { search: query, totalItems: pagination.totalItems }));
+        if (!query) setPendingInvitationsCount(invitations ?? 0);
         setSettled({ fetchPage, query, reloadKey, request: current, failure: null });
       },
       (error) => {
@@ -129,6 +133,7 @@ export default function usePagedSearch(fetchPage, { enabled = true } = {}) {
     totalItems: list?.totalItems ?? 0,
     hasMore: Boolean(list) && hasMoreProperties(list.page, list.totalPages),
     total,
+    pendingInvitationsCount,
     phase: phaseOf({ isLoading, list, reloadKey, failure: settled.failure }),
     isOffline,
     isLoadingMore: moreState === "loading",

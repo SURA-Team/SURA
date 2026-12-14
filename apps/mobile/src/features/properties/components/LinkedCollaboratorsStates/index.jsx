@@ -1,7 +1,6 @@
 import { router } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
-import PropertySectorStates from "@/features/properties/components/PropertySectorStates";
 import { LIST_PHASE } from "@/features/properties/use-paged-search";
 import { colors, fontVariants } from "@/theme";
 
@@ -12,7 +11,7 @@ export const TRANSFER_LIST = Object.freeze({
 });
 
 const TEXTS = Object.freeze({
-  // PROP 18.04 a 18.07 e 18.09.
+  // PROP 18.04 a 18.09.
   [TRANSFER_LIST.COLLABORATORS]: {
     skeletonRows: 6,
     skeletonSize: 40,
@@ -25,10 +24,12 @@ const TEXTS = Object.freeze({
     noResultsDescription: (search) =>
       `Não encontramos colaboradores com "${search}". Quem você já marcou continua marcado.`,
     errorTitle: "Não foi possível carregar os colaboradores",
+    forbidden:
+      "Você não tem permissão para transferir colaboradores. Fale com o administrador do SURA.",
     unavailable:
       "Não foi possível carregar os colaboradores agora. Tente novamente em alguns instantes.",
   },
-  // PROP 18.13 a 18.15, 18.17 e 18.25.
+  // PROP 18.13 a 18.17 e 18.25.
   [TRANSFER_LIST.PROPERTIES]: {
     skeletonRows: 5,
     skeletonSize: 36,
@@ -40,6 +41,7 @@ const TEXTS = Object.freeze({
     noResultsTitle: "Nenhuma propriedade encontrada",
     noResultsDescription: (search) => `Nenhuma propriedade ativa corresponde a "${search}".`,
     errorTitle: "Não foi possível carregar as propriedades",
+    forbidden: "Você não tem permissão para transferir para outras propriedades.",
     unavailable:
       "Não foi possível carregar as propriedades agora. Tente novamente em alguns instantes.",
   },
@@ -76,11 +78,9 @@ export function TransferListSkeleton({ subject, framed = false }) {
 
 /**
  * Estados das duas listas da transferência de colaboradores (SPEC-018, FR-013):
- * carregando, vazio, sem resultados, erro e serviço indisponível. A falta de
- * conexão é uma faixa, que fica com quem mostra a lista (PROP 18.10 e 18.26).
- *
- * O 403 e o 404 ainda usam os cartões das outras telas de propriedades; os PROP
- * 18.08 e 18.16 chegam com a história 2 (T031).
+ * carregando, vazio, sem resultados, erro, sem permissão e serviço indisponível.
+ * A falta de conexão é uma faixa, que fica com quem mostra a lista (PROP 18.10 e
+ * 18.26). O 404 usa o cartão das outras telas de propriedades.
  *
  * @param {string} state `LIST_PHASE` ou o estado da falha.
  */
@@ -123,7 +123,16 @@ export default function LinkedCollaboratorsStates({ subject, state, search, onRe
         />
       );
     case "forbidden":
-      return <PropertySectorStates loadState="forbidden" onBack={() => router.replace("/home")} />;
+      return (
+        <StateCard
+          action={{ label: "Voltar ao início", onPress: () => router.replace("/home") }}
+          description={texts.forbidden}
+          icon="lock"
+          title="Você não tem acesso a esta área"
+          tone={STATE_CARD_TONES.NEUTRAL}
+          variant="frame"
+        />
+      );
     case "not-found":
       return (
         <StateCard

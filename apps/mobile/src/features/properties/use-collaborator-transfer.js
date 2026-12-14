@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import { transferUser } from "@/services/users/users-service";
 import { createTransferBatchRunner } from "./collaborator-transfer-batch";
-import { TRANSFER_STATUS, selectionAfterBatch, toggleCollaborator } from "./collaborator-transfer-model";
+import {
+  BATCH_CONCLUSION,
+  concludeBatch,
+  pendingResults,
+  resultsToRetry,
+  selectionAfterBatch,
+  toggleCollaborator,
+} from "./collaborator-transfer-model";
 
 /** Etapas da transferência de colaboradores, numa rota só (SPEC-018, D9). */
 export const TRANSFER_STEP = Object.freeze({
@@ -50,8 +57,18 @@ export function collaboratorTransferReducer(state, action) {
         ...state,
         step: TRANSFER_STEP.SENDING,
         batch: action.batch,
-        results: action.batch.items.map(({ id }) => ({ id, status: TRANSFER_STATUS.PENDING })),
+        results: pendingResults(action.batch.items),
       };
+    // "Tentar novamente" (PROP 18.21 e 18.22): o mesmo lote, com os transferidos.
+    case "retry":
+      if (step !== TRANSFER_STEP.RESULT) return state;
+      return { ...state, step: TRANSFER_STEP.SENDING, results: resultsToRetry(state.results) };
+    // "Escolher outro destino" (PROP 18.23): as mesmas pessoas, sem destino. Só
+    // com todos recusados: quem foi transferido não pode ir de novo.
+    case "changeDestination":
+      if (step !== TRANSFER_STEP.RESULT) return state;
+      if (concludeBatch(state.results) !== BATCH_CONCLUSION.REFUSED) return state;
+      return { ...state, step: TRANSFER_STEP.DESTINATION, destination: null };
     case "progress":
       if (step !== TRANSFER_STEP.SENDING) return state;
       return { ...state, results: action.results };
@@ -59,8 +76,9 @@ export function collaboratorTransferReducer(state, action) {
       if (step !== TRANSFER_STEP.SENDING) return state;
       return { ...state, step: TRANSFER_STEP.RESULT, results: action.results };
     case "backToList":
-      if (step === TRANSFER_STEP.DESTINATION) return { ...state, step: TRANSFER_STEP.LIST };
-      if (step !== TRANSFER_STEP.RESULT) return state;
+      if (step !== TRANSFER_STEP.DESTINATION && step !== TRANSFER_STEP.RESULT) return state;
+      // Ainda sem envio: a seleção e o destino continuam.
+      if (!state.batch) return { ...state, step: TRANSFER_STEP.LIST };
       return {
         ...INITIAL_TRANSFER_STATE,
         selected: selectionAfterBatch(state.batch.items, state.results),
@@ -73,8 +91,9 @@ export function collaboratorTransferReducer(state, action) {
 /**
  * Seleção, destino, confirmação e envio do lote (SPEC-018, D7 e D9).
  *
- * `confirm` envia uma pessoa por vez, e um segundo toque não envia de novo. Se a tela sair no meio, a transferência da vez termina no
- * servidor, as seguintes não começam e nenhum estado é atualizado.
+ * `confirm` e `retry` enviam uma pessoa por vez, e um segundo toque não envia de
+ * novo. Nada é repetido sem um toque. Se a tela sair no meio, a transferência da
+ * vez termina no servidor, as seguintes não começam e nenhum estado é atualizado.
  *
  * @param {string} originPropertyId
  * @param {object} context contexto do serviço de usuários; memorizado.
@@ -87,7 +106,8 @@ export default function useCollaboratorTransfer(originPropertyId, context) {
   );
   const isMounted = useRef(false);
   const sendingRunner = useRef(null);
-  const sentSelection = useRef(null);
+  // O que já virou envio: o destino escolhido ou o resultado da nova tentativa.
+  const sent = useRef(new WeakSet());
 
   useEffect(() => {
     isMounted.current = true;
@@ -98,24 +118,42 @@ export default function useCollaboratorTransfer(originPropertyId, context) {
     };
   }, []);
 
-  const { step, selected, destination } = state;
+  const { step, selected, destination, batch, results } = state;
 
-  async function confirm() {
-    // O segundo toque pode chegar com a etapa da confirmação ainda na tela. Cada
-    // seleção é enviada uma vez só: a volta à lista sempre cria outra.
-    if (step !== TRANSFER_STEP.CONFIRM || sentSelection.current === selected) return;
-
-    const batch = { originPropertyId, destination, items: selected };
-    sentSelection.current = selected;
+  /**
+   * `source` é enviado uma vez só: o segundo toque pode chegar com a tela antiga
+   * ainda montada. Outro envio sempre traz uma escolha de destino ou um resultado
+   * novos.
+   */
+  async function send(source, action, sentBatch, startingResults) {
+    if (sent.current.has(source)) return;
+    sent.current.add(source);
     sendingRunner.current = runner;
-    dispatch({ type: "start", batch });
+    dispatch(action);
 
-    const results = await runner.run(batch, (progress) => {
-      if (isMounted.current) dispatch({ type: "progress", results: progress });
-    });
+    const finalResults = await runner.run(
+      sentBatch,
+      (progress) => {
+        if (isMounted.current) dispatch({ type: "progress", results: progress });
+      },
+      startingResults,
+    );
 
     sendingRunner.current = null;
-    if (isMounted.current && results) dispatch({ type: "finish", results });
+    if (isMounted.current && finalResults) dispatch({ type: "finish", results: finalResults });
+  }
+
+  async function confirm() {
+    if (step !== TRANSFER_STEP.CONFIRM) return;
+
+    const newBatch = { originPropertyId, destination, items: selected };
+    await send(destination, { type: "start", batch: newBatch }, newBatch);
+  }
+
+  async function retry() {
+    if (step !== TRANSFER_STEP.RESULT) return;
+
+    await send(results, { type: "retry" }, batch, resultsToRetry(results));
   }
 
   return {
@@ -129,6 +167,8 @@ export default function useCollaboratorTransfer(originPropertyId, context) {
     askConfirmation: useCallback(() => dispatch({ type: "askConfirmation" }), []),
     cancelConfirmation: useCallback(() => dispatch({ type: "cancelConfirmation" }), []),
     backToList: useCallback(() => dispatch({ type: "backToList" }), []),
+    changeDestination: useCallback(() => dispatch({ type: "changeDestination" }), []),
     confirm,
+    retry,
   };
 }

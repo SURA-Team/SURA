@@ -62,8 +62,7 @@ function PropertyRow({ property, isCurrent, checked, divided, onPress }) {
 
 /**
  * Segunda etapa: a propriedade que recebe os colaboradores, uma só, com a busca
- * e a atual desabilitada (SPEC-018, história 1; PROP 18.11 a 18.15, 18.17, 18.25
- * e 18.26).
+ * e a atual desabilitada (SPEC-018; PROP 18.11 a 18.17, 18.25 e 18.26).
  *
  * As opções vêm de `listProperties`, que já traz só as ativas. Com a permissão de
  * transferir só com escopo, origem e destino teriam de ser a propriedade de quem
@@ -82,9 +81,11 @@ export default function TransferDestinationStep({
   const hasOnlyScoped = transferGrants.length > 0 && transferGrants.every(({ scope }) => scope);
   // Sem as permissões, não dá para saber se há destino: a falha pede nova tentativa.
   const permissionsFailed = isLoaded && hasError && transferGrants.length === 0;
+  // A permissão pode ter saído depois de a lista abrir (cenário 2.4).
+  const isForbidden = isLoaded && !hasError && transferGrants.length === 0;
   const list = usePagedSearch(
     useCallback((params) => listProperties(params), []),
-    { enabled: isLoaded && !hasOnlyScoped && !permissionsFailed },
+    { enabled: isLoaded && !hasOnlyScoped && !permissionsFailed && !isForbidden },
   );
   const hasNoOther =
     list.phase === LIST_PHASE.READY &&
@@ -94,6 +95,7 @@ export default function TransferDestinationStep({
 
   let phase = list.phase;
   if (permissionsFailed) phase = "error";
+  else if (isForbidden) phase = "forbidden";
   else if (hasOnlyScoped || hasNoOther) phase = LIST_PHASE.EMPTY;
 
   const showsList = LIST_PHASES.includes(phase);

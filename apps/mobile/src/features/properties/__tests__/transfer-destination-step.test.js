@@ -1,5 +1,5 @@
-// Escolha do destino da transferência (SPEC-018, T015; cenário 1.3, FR-003 e
-// FR-014; PROP 18.11 a 18.15, 18.17, 18.25 e 18.26).
+// Escolha do destino da transferência (SPEC-018, T015 e T029; cenários 1.3 e 2.4,
+// FR-003 e FR-014; PROP 18.11 a 18.17, 18.25 e 18.26).
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -20,6 +20,7 @@ jest.mock("@/hooks/useDebouncedValue", () => (value) => value);
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
+const { router } = require("expo-router");
 const Button = require("@/components/ui/Button").default;
 const SearchField = require("@/components/ui/SearchField").default;
 const { ApiRequestError } = require("@/services/http/errors");
@@ -254,6 +255,26 @@ describe("estados", () => {
       expect.arrayContaining([OFFLINE, "Destino: Hotel Centro", "Sede Curitiba"]),
     );
     expect(button("Transferir").props.disabled).toBe(true);
+  });
+
+  it.each([
+    ["403 na lista", permissions(), 1],
+    ["sem a permissão de transferir, sem consultar", permissions({ grants: [] }), 0],
+  ])("sem permissão (PROP 18.16): %s", async (_, current, calls) => {
+    mockPermissions.current = current;
+    list.mockRejectedValue(new ApiRequestError("Proibido", { status: 403, code: "FORBIDDEN" }));
+    await render();
+
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Você não tem acesso a esta área",
+        "Você não tem permissão para transferir para outras propriedades.",
+      ]),
+    );
+    expect(list).toHaveBeenCalledTimes(calls);
+    expect(button("Transferir").props.disabled).toBe(true);
+    await press(button("Voltar ao início"));
+    expect(router.replace).toHaveBeenCalledWith("/home");
   });
 
   it("nenhuma outra propriedade além da atual (PROP 18.17)", async () => {

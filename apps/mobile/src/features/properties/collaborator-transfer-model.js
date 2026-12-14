@@ -1,6 +1,7 @@
 // Regras da transferência de colaboradores em lote (SPEC-018, data-model.md), sem
 // tela nem texto. O lote existe só no aplicativo: cada colaborador é uma chamada
 // de `transferUser`.
+import { TRANSFER_REASON } from "./collaborator-transfer-reasons";
 
 /** Situação de cada colaborador do lote. */
 export const TRANSFER_STATUS = Object.freeze({
@@ -18,9 +19,6 @@ export const BATCH_CONCLUSION = Object.freeze({
   PARTIAL: "partial",
   REFUSED: "refused",
 });
-
-/** Recusa decidida aqui, sem chamada: sem cargo não há corpo válido (D4). */
-export const JOB_TITLE_MISSING = "jobTitleMissing";
 
 /**
  * O que a seleção guarda de um `LinkedUser`: o setor e o cargo mostrados na
@@ -78,6 +76,28 @@ export function countByStatus(results, status) {
   return results.filter((result) => result.status === status).length;
 }
 
+/** Os resultados antes do primeiro envio. */
+export function pendingResults(items) {
+  return items.map(({ id }) => ({ id, status: TRANSFER_STATUS.PENDING }));
+}
+
+/**
+ * Os resultados antes de "Tentar novamente" (D7): os transferidos ficam como
+ * estão, e os demais voltam a pendentes. Quem ficou sem resposta continua com a
+ * marca, porque o servidor pode já tê-lo transferido.
+ */
+export function resultsToRetry(results) {
+  return results.map((result) => {
+    if (result.status === TRANSFER_STATUS.TRANSFERRED) return result;
+
+    return {
+      id: result.id,
+      status: TRANSFER_STATUS.PENDING,
+      ...(result.unanswered ? { unanswered: true } : null),
+    };
+  });
+}
+
 /**
  * Conclusão do lote. Só é `COMPLETED` quando todos foram confirmados pelo
  * servidor: a tela não pode afirmar o que não sabe.
@@ -93,13 +113,16 @@ export function concludeBatch(results) {
 }
 
 // Recusas que mostram que o colaborador não está mais como a lista mostrou.
-const STALE_LINK_CODES = Object.freeze([
-  "USER_NOT_FOUND",
-  "USER_ALREADY_INACTIVE",
-  "USER_INVALID_STATE",
-  "USER_LINK_CHANGED",
-  "TRANSFER_SAME_DESTINATION",
+const STALE_LINK_REASONS = Object.freeze([
+  TRANSFER_REASON.NOT_AVAILABLE,
+  TRANSFER_REASON.LINK_CHANGED,
+  TRANSFER_REASON.ALREADY_THERE,
 ]);
+
+/** Se algum recusado pode não estar mais na propriedade de origem. */
+export function hasStaleRefusal(results) {
+  return results.some(({ reason }) => STALE_LINK_REASONS.includes(reason));
+}
 
 /**
  * A seleção ao voltar do resultado para a lista recarregada: sem os
@@ -113,7 +136,7 @@ export function selectionAfterBatch(items, results) {
         (result) =>
           result.status !== TRANSFER_STATUS.TRANSFERRED &&
           !result.unanswered &&
-          !STALE_LINK_CODES.includes(result.error?.code),
+          !STALE_LINK_REASONS.includes(result.reason),
       )
       .map((result) => result.id),
   );

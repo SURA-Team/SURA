@@ -1,6 +1,7 @@
-// Textos da transferência de colaboradores (SPEC-018, PROP 18.01 a 18.20). Os
+// Textos da transferência de colaboradores (SPEC-018, PROP 18.01 a 18.24). Os
 // nomes das propriedades entram sem artigo: "Sede Curitiba" e "Hotel Centro" não
-// têm o mesmo gênero.
+// têm o mesmo gênero. Os motivos de recusa ficam em
+// `collaborator-transfer-reasons.js`.
 
 const PENDING_NAME = "Cadastro pendente";
 // Nomes escritos por extenso numa frase; os demais entram na quantidade.
@@ -87,28 +88,58 @@ export function completedTexts(items, destinationName) {
 }
 
 /**
- * Lote que não terminou com todos transferidos. Enquanto a história 3 não traz
- * quem ficou e o motivo (PROP 18.21 a 18.23), a tela diz quantos foram
- * confirmados e manda conferir a lista, sem afirmar o que não sabe.
+ * Resultado parcial (PROP 18.21). Quem já está em outra propriedade, ou mudou,
+ * também aparece como recusado: aí a tela não diz que todos continuam na origem.
  */
-export function incompleteTexts({ transferredCount, total, originName, isInterrupted }) {
-  const transferred = `${transferredCount} de ${collaborators(total)} ${
+export function partialTexts({ transferredCount, originName, staysInOrigin }) {
+  const transferred = `${collaborators(transferredCount)} ${
     transferredCount === 1 ? "foi transferido" : "foram transferidos"
   }.`;
-  const check = `Confira na lista quem continua ${originName ? `em ${originName}` : "na propriedade"}`;
+  const origin = originName ? `em ${originName}` : "na propriedade";
 
-  if (isInterrupted) {
-    return {
-      title: "A transferência foi interrompida",
-      description:
-        transferredCount > 0
-          ? `${transferred} ${check} antes de tentar novamente.`
-          : `Nenhuma transferência foi confirmada. ${check} antes de tentar novamente.`,
-    };
-  }
-  if (transferredCount === 0) {
-    return { title: "Nenhum colaborador foi transferido", description: `${check}.` };
-  }
+  return {
+    title: "Parte da transferência não foi feita",
+    description: staysInOrigin ? `${transferred} Quem não foi continua ${origin}.` : transferred,
+  };
+}
 
-  return { title: "Parte da transferência não foi feita", description: `${transferred} ${check}.` };
+/**
+ * Lote interrompido (PROP 18.22). Na falha do serviço, e não da conexão, a causa
+ * é a do PROP 18.09 (DEC-109, q3).
+ */
+export function interruptedTexts(isConnectionFailure) {
+  return {
+    title: "A transferência foi interrompida",
+    description: isConnectionFailure
+      ? "A internet caiu no meio da transferência. Confira quem foi transferido antes de tentar novamente."
+      : "Serviço indisponível no momento. Confira quem foi transferido antes de tentar novamente em alguns instantes.",
+  };
+}
+
+/**
+ * Por que o colaborador não foi processado. De quem ficou sem resposta, não dá
+ * para dizer que não foi transferido (D7): a nova tentativa confirma.
+ */
+export function notProcessedText({ unanswered }, isConnectionFailure) {
+  if (unanswered) return "A resposta não chegou. Tente novamente para confirmar.";
+
+  return isConnectionFailure
+    ? "Não foi transferido: a internet caiu antes."
+    : "Não foi transferido: o serviço ficou indisponível antes.";
+}
+
+/** Ninguém transferido (PROP 18.23). */
+export function refusedTexts(total) {
+  return {
+    title: "Nenhum colaborador foi transferido",
+    description:
+      total === 1
+        ? "O colaborador escolhido não pode ir para este destino. Nada mudou."
+        : "Os colaboradores escolhidos não podem ir para este destino. Nada mudou.",
+  };
+}
+
+/** "1 colaborador transferido.", de volta à lista (PROP 18.24). */
+export function transferredNotice(count) {
+  return `${collaborators(count)} ${count === 1 ? "transferido" : "transferidos"}.`;
 }
