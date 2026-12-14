@@ -35,6 +35,10 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {boolean} [optional] mostra "Opcional" à direita do rótulo, como nos
  *   frames do cadastro e da edição de propriedade (SPEC-005, FR-026).
  * @param {"default" | "edit"} [appearance] `FIELD_APPEARANCES`.
+ * @param {boolean} [disabled] campo que ainda não aceita digitação, com o fundo
+ *   cinza, como a hora do prazo antes da data (TAR 35.01).
+ * @param {object} [labelStyle] @param {object} [inputStyle] ajustes do rótulo e
+ *   da moldura, para frames com outras medidas (USR 15.06).
  */
 export const HINT_TONES = Object.freeze({
   DEFAULT: "default",
@@ -51,12 +55,12 @@ const HINT_TONE_STYLES = {
  * Rótulo do campo, com "Opcional" à direita quando o campo não é obrigatório
  * (SPEC-005, FR-026; frames PROP 05.05 e 13.01).
  */
-export function FieldLabel({ label, optional = false }) {
-  if (!optional) return <Text style={styles.label}>{label}</Text>;
+export function FieldLabel({ label, optional = false, labelStyle }) {
+  if (!optional) return <Text style={[styles.label, labelStyle]}>{label}</Text>;
 
   return (
     <View style={styles.labelRow}>
-      <Text style={[styles.label, styles.labelText]}>{label}</Text>
+      <Text style={[styles.label, styles.labelText, labelStyle]}>{label}</Text>
       <Text style={styles.optional}>Opcional</Text>
     </View>
   );
@@ -87,11 +91,14 @@ export default function TextField({
   multiline = false,
   locked = false,
   optional = false,
+  disabled = false,
   appearance = FIELD_APPEARANCES.DEFAULT,
   accessibilityState,
   inputRef,
   onFocus,
   style,
+  labelStyle,
+  inputStyle,
   ...textInputProps
 }) {
   const internalRef = useRef(null);
@@ -100,7 +107,7 @@ export default function TextField({
 
   return (
     <View style={[styles.container, style]}>
-      <FieldLabel label={label} optional={optional} />
+      <FieldLabel label={label} labelStyle={labelStyle} optional={optional} />
 
       {locked ? (
         <View
@@ -116,7 +123,7 @@ export default function TextField({
       ) : (
         <TextInput
           accessibilityLabel={label}
-          accessibilityState={{ ...accessibilityState, invalid: Boolean(error) }}
+          accessibilityState={{ ...accessibilityState, disabled, invalid: Boolean(error) }}
           multiline={multiline}
           onChangeText={onChangeText}
           onFocus={handleFocus}
@@ -130,9 +137,12 @@ export default function TextField({
             multiline && styles.inputMultiline,
             error && styles.inputError,
             error && errorTone === "warning" && styles.inputWarning,
+            disabled && styles.inputDisabled,
+            inputStyle,
           ]}
           value={value}
           {...textInputProps}
+          editable={disabled ? false : textInputProps.editable}
         />
       )}
 
@@ -165,6 +175,7 @@ export const fieldStyles = StyleSheet.create({
   inputEdit: { borderColor: colors.palette.grey[400] },
   inputError: { borderColor: colors.wireframe.errorStrong },
   inputWarning: { borderColor: colors.status.warningText },
+  inputDisabled: { backgroundColor: colors.palette.grey[100] },
   locked: {
     borderColor: colors.palette.grey[200],
     backgroundColor: colors.palette.grey[100],

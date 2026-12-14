@@ -197,6 +197,6 @@ describe("lista de usuários aberta pela propriedade (SPEC-005, história 3, cen
       expect.objectContaining({ filters: { propertyId: property.id } }),
       expect.anything(),
     );
-    expect(texts()).toContain(`Propriedade: ${property.name}`);
+    expect(texts()).toContain(property.name);
   });
 });

@@ -19,6 +19,8 @@ import { colors, fontVariants, typography } from "@/theme";
  *   opção, o campo mostra o `placeholder`.
  * @param {(value: unknown) => void} [onChange] chamado com o valor escolhido.
  *   A folha fecha em seguida.
+ * @param {() => void} [onOpen] chamado no toque, no lugar de abrir a folha do
+ *   campo, para quem mostra a própria lista, como o cargo do convite (USR 15.20).
  * @param {string} [error] mensagem de erro. Marca o campo como inválido.
  * @param {"field" | "link"} [variant] `field` é o campo com borda dos
  *   formulários. `link` mostra só o rótulo em caixa alta e o valor como texto
@@ -34,6 +36,7 @@ export default function SelectField({
   options = [],
   value,
   onChange,
+  onOpen,
   error,
   variant = "field",
   appearance = FIELD_APPEARANCES.DEFAULT,
@@ -54,7 +57,7 @@ export default function SelectField({
     accessibilityRole: "button",
     accessibilityState: { expanded: isOpen, invalid: Boolean(error) },
     accessibilityValue: { text: selectedOption?.label ?? placeholder },
-    onPress: () => setIsOpen(true),
+    onPress: onOpen ?? (() => setIsOpen(true)),
   };
 
   return (

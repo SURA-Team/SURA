@@ -43,10 +43,10 @@ A abordagem está na [pesquisa](research.md):
 
 | Princípio | Situação | Como é atendido |
 | --- | --- | --- |
-| I. Spec primeiro | Passa, com ressalva | `spec.md` esclarecido. Três pontos de tela seguem como `[NEEDS CLARIFICATION]` e travam só as tarefas que os citam; o resto da spec não depende deles (veja "Acompanhamento de complexidade") |
-| II. Contrato primeiro e compatível | Passa | Contrato alterado neste PR, antes do código. Tirar `email` dos obrigatórios em `listUsers` e `getUser` é de mão única e está no ADR-055 (PR #205); o único consumidor é o aplicativo, não publicado. As demais mudanças são acréscimos |
+| I. Spec primeiro | Passa | `spec.md` esclarecido. Os pontos de tela que estavam em aberto foram respondidos na DEC-105 (2026-12-13) |
+| II. Contrato primeiro e compatível | Passa | Contrato alterado neste PR, antes do código. Tirar `email` dos obrigatórios em `listUsers` e `getUser` é de mão única e está no [ADR-055](../../docs/02-arquitetura/adrs/ADR-055-mascaramento-de-dados-pessoais-em-usuarios.md); o único consumidor é o aplicativo, não publicado. As demais mudanças são acréscimos |
 | III. Serviços donos dos próprios dados | Passa | Só o `users-api`, com o próprio banco. Nomes e gestor continuam vindo de Estrutura Organizacional por API |
-| IV. Segurança, autorização e LGPD | Passa, com espera | Máscara e busca aplicadas no servidor, com padrão mascarado (D3 e D4). O código espera o merge do ADR-055, que inclui a resposta da inativação no item 1 (D5; complemento de 2026-12-13 no PR #205). Nenhuma mensagem mostra o nome técnico da permissão |
+| IV. Segurança, autorização e LGPD | Passa | Máscara e busca aplicadas no servidor, com padrão mascarado (D3 e D4). O ADR-055, com merge em 2026-12-13, inclui a resposta da inativação no item 1 (D5). Nenhuma mensagem mostra o nome técnico da permissão |
 | V. Auditoria e observabilidade | Passa | Nenhum evento muda. O texto da busca e os dados completos não vão para log |
 | VI. Testes em camadas | Passa | Os 38 cenários têm teste automatizado previsto; máscaras em unitário, respostas em contrato, filtros em integração. A conferência visual é manual, por história |
 | VII. Telas e estados | Passa, com pedidos à UX/UI | Estados na spec; frames conferidos pelo MCP do Figma em 2026-12-13. O que o frame não desenha está em "Pendências" |
@@ -67,8 +67,7 @@ A abordagem está na [pesquisa](research.md):
   - [Contrato OpenAPI de Autenticação e Acessos](../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml): `getCurrentUserPermissions` passa a `IMPLEMENTADO`.
 - **Documentos alterados neste PR**: [Matriz de Permissões de Usuários](../../docs/03-modulos/usuarios/matriz-de-permissoes.md) (só `users.personalData.read`), [Especificação de UX/UI — Usuários](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), [FEAT-USER-004](../../docs/03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md) e [FEAT-USER-008](../../docs/03-modulos/usuarios/features/feat-user-008-busca-de-usuarios-e-perfis.md).
 - **ADRs**:
-  - **Espera merge**: ADR-055 — Mascaramento de dados pessoais em Usuários ([PR #205](https://github.com/SURA-Team/SURA/pull/205)). O código da máscara e da busca não recebe merge antes dele.
-  - **Complemento feito**: o item 1 do ADR-055 passou a incluir as respostas de `inactivateUser` e `transferUser` (D5), no mesmo PR #205, em 2026-12-13 (`a89f215b`). A de `transferUser` muda no plano da SPEC-018.
+  - **Com merge em 2026-12-13**: [ADR-055](../../docs/02-arquitetura/adrs/ADR-055-mascaramento-de-dados-pessoais-em-usuarios.md) — Mascaramento de dados pessoais em Usuários. O item 1 inclui as respostas de `inactivateUser` e `transferUser` (D5). A de `transferUser` muda no plano da SPEC-018.
   - **Seguidos**: ADR-001, ADR-007, ADR-010, ADR-011, ADR-012, ADR-016, ADR-019, ADR-021, ADR-025, ADR-026, ADR-030, ADR-034 e ADR-040.
 - **Decisões do Suricato**: DOC-056, DOC-057, DOC-072, DEC-012, DEC-072 (q1 a q6), DEC-078 (q1, nomes nos textos) e DEC-099 (rascunho), na [aba Decisões](https://suricatotask.lovable.app/decisoes).
 - **Conflitos com PRs abertos** (AGENTS.md, "Como agir", item 5):
@@ -80,7 +79,6 @@ A abordagem está na [pesquisa](research.md):
   | #198, SPEC-018 | `UserDetails` (atalho da transferência), `TransferEnvelope`, `api/transfer.py` | A 015 põe a linha "Transferir usuário" do USR 15.36; a 018 só muda o destino dela. A máscara na resposta de `transferUser` é da 018 (ADR-055, item 1) |
   | #197, SPEC-017 | `api/self_registration.py`, schema `User` | `getMyProfile` continua completo: o teste de regressão da T003 protege |
   | #194, SPEC-014 | Convite, com o rascunho | Entra depois; o formulário não guarda nada até lá |
-  | #205, ADRs | Matriz de Permissões de Usuários | Linhas diferentes; sem conflito de texto previsto |
   | #187, governança | Modelo de tarefas | O `tasks.md` já traz uma conferência com o Figma por história |
 
 ## Estrutura do projeto
@@ -91,7 +89,7 @@ A abordagem está na [pesquisa](research.md):
 specs/015-usuarios-lista-convite-e-detalhe/
 ├── spec.md
 ├── plan.md                             # Este arquivo
-├── research.md                         # Fase 0: decisões D1 a D15
+├── research.md                         # Fase 0: decisões D1 a D17
 ├── data-model.md                       # Fase 1: objetos de leitura, máscaras e estado de tela
 ├── quickstart.md                       # Fase 1: guia de validação
 ├── contracts/
@@ -143,29 +141,22 @@ Todas de mão dupla: **Decisão (Tech Lead, aceita de antemão no modo direto, 2
 | D10 | 403 de quem tem a permissão mostra o texto da trava de cargo e recarrega as permissões |
 | D12 | `isNetworkFailure` separa "Sem internet"; repetir não pede de novo a confirmação já dada |
 | D14 | `onReactivate` e `onReactivateInactive`, que não mostram nada sem a SPEC-016 |
+| D16 (2026-12-14) | O detalhe do inativo mostra contato e motivo, sem vínculo, CPF nem endereço (USR 15.38); a resposta do servidor segue o contrato |
+| D17 (2026-12-14) | Com alterações não salvas, o gesto de voltar do iOS fica desligado no convite e na inativação |
 
 ## Pendências
 
-### Decisões de tela (UX/UI), registradas na DEC-105 da [aba Decisões](https://suricatotask.lovable.app/decisoes) em 2026-12-13
+### Decisões de tela (UX/UI): respondidas na DEC-105 em 2026-12-13
 
-Cada ponto trava só as tarefas que o citam no `tasks.md`. Até a resposta, fica o comportamento de hoje.
+Respostas da UX/UI na DEC-105 da [aba Decisões](https://suricatotask.lovable.app/decisoes). Nada fica em aberto.
 
-- **DEC-105 q1 — Sair do convite com alterações** `[NEEDS CLARIFICATION]`
-  - **Contexto**: a DEC-099 q2 diz que, até o merge da SPEC-014, "Cancelar" no cadastro sai sem pop-up de descarte. O FR-012, o cenário 2.10 e o USR 15.21 pedem o pop-up no convite, e o aplicativo já o mostra.
-  - **Pergunta**: no convite, sair com dados preenchidos mostra o USR 15.21 ou sai direto?
-  - **Recomendação**: mostrar o USR 15.21 no convite. **Motivo**: sem rascunho, sair apaga tudo o que foi digitado; o frame existe e já está no aplicativo; a inativação e a transferência fazem igual.
-- **DEC-105 q2 e q3 — Lista de usuários: busca e convites pendentes** `[NEEDS CLARIFICATION]`
-  - **Contexto**: o USR 15.01 mostra "Buscar por nome ou e-mail", mas quem não tem `users.personalData.read` só busca por nome (ADR-055). E o frame não traz o botão "Convites pendentes", que hoje é a única entrada permanente da tela de convites.
-  - **q2**: qual o texto da busca para quem não tem a permissão? **Recomendação**: "Buscar por nome". **Motivo**: o texto do frame prometeria uma busca que não acontece.
-  - **q3**: por onde se chega aos convites pendentes? **Recomendação**: manter o botão na lista, abaixo da busca, só para quem convida. **Motivo**: sem ele, a tela só abre pelo erro do USR 15.29.
-- **DEC-105 q4 — Textos da inativação com gênero** `[NEEDS CLARIFICATION]`
-  - **Contexto**: os USR 15.47, 15.49 e 15.51 dizem "ela sairá das listas", "foi inativada" e "continua ativa". O cadastro não guarda gênero.
-  - **Pergunta**: quais textos valem para qualquer pessoa?
-  - **Recomendação**: "O acesso será bloqueado e o usuário sairá das listas. O histórico é mantido e dá para reativar depois."; título "Usuário inativado" com "O acesso de <nome> foi bloqueado. O histórico continua disponível e dá para reativar quando quiser."; e "O sistema não respondeu. O acesso de <nome> continua ativo. Você pode tentar novamente sem problema." **Motivo**: mesma saída da SPEC-013 no PROP 13.27.
-
-### Complemento do ADR-055 (mão única, LGPD): feito
-
-As respostas de `inactivateUser` e `transferUser` seguem a regra de `listUsers` e `getUser` (ADR-055, item 1, acrescentado em 2026-12-13 no PR #205, commit `a89f215b`). Motivo: `users.users.inactivate` e `users.users.transfer` podem ser dadas sem `users.personalData.read`. A resposta de `transferUser` muda no plano da SPEC-018. T057 e T058 passam a esperar só o merge do #205.
+- **q1 — Sair do convite com alterações** (T043): mostra o pop-up "Descartar alterações?" do USR 15.21, só no convite, porque, sem rascunho, sair apaga tudo o que foi digitado. A DEC-099 q2 continua valendo para os outros cadastros.
+- **q2 — Texto da busca** (T031): "Buscar por nome" para quem não tem `users.personalData.read`; "Buscar por nome ou e-mail" para quem tem, como no USR 15.01.
+- **q3 — Entrada dos convites pendentes** (T031): o botão "Convites pendentes" fica na lista, abaixo da busca, só para quem tem permissão de convite. A UX/UI o acrescenta ao USR 15.01.
+- **q4 — Textos da inativação sem gênero** (T056):
+  - confirmação (USR 15.47): "O acesso será bloqueado e o usuário sairá das listas. O histórico é mantido e dá para reativar depois.";
+  - sucesso (USR 15.49): título "Usuário inativado" e "O acesso de <nome> foi bloqueado. O histórico continua disponível e dá para reativar quando quiser.";
+  - indisponível (USR 15.51): "O sistema não respondeu. O acesso de <nome> continua ativo. Você pode tentar novamente sem problema."
 
 ### Pedidos à UX/UI que não travam tarefa
 
@@ -173,17 +164,25 @@ Vão na descrição do PR, com a solução adotada:
 
 - USR 15.01: "Nome" com uma seta simples não mostra os critérios nem a direção da DOC-056 (D8);
 - USR 15.03: o card do inativo mostra cargo, setor e propriedade, que o contrato não devolve (`RN-USER-82`): o card fica só com nome e situação;
-- USR 15.08: "Limpar (2)" conta as duas datas, e os USR 15.07 e 15.09 contam o período como um (D8);
+- USR 15.08: ícones de erro soltos sob as datas, omitidos;
+- USR 15.09: falta "Limpar filtros", que existe no USR 15.03; a tela mostra sempre. No USR 15.03, "8 usuários" e "3 de 3" não batem;
+- só o USR 15.01 tem a seta de ordem, e os outros têm chevron; a tela usa a seta;
+- sem desenho: selos de convite expirado, cancelado e de bloqueado (cores atuais), "nenhum resultado" só com busca ou só com filtros, período com uma data só ou com anos diferentes e lista vazia para quem não convida (só o título);
 - campos de data com ícone de calendário, sem seletor de data no aplicativo (D9);
-- USR 15.20, 15.26, 15.27, 15.50, 15.56 e 15.57: nomes com artigo, no lugar da forma da DEC-078 q1 (D11);
-- a nota da página ainda mostra a máscara `ma***@`.
+- USR 15.20, 15.26 e 15.27 e PROP 13.24 a 13.26: nomes com artigo, no lugar da forma da DEC-078 q1 (D11); os USR 15.50, 15.56 e 15.57 já usam a forma da decisão;
+- USR 15.55: sem internet, "Inativar usuário" continua ligado, ao contrário do convite (USR 15.35); a tela segue o frame;
+- o ícone do bloqueio é o X vermelho no USR 15.50 e o de alerta no PROP 13.26; a tela segue o USR 15.50;
+- inativação sem frame para a falha ao carregar e para o usuário não encontrado no envio; a tela reaproveita os estados do detalhe;
+- a nota da página ainda mostra a máscara `ma***@`;
+- USR 15.24: mostra só o erro da propriedade; a tela marca todos os campos que faltam (FR-008);
+- USR 15.20: sem frame para a folha de cargo sem setor, sem opções ou sem escolha; a tela usa "Escolha o setor primeiro" e "Nenhuma opção disponível", com "Confirmar" desabilitado;
+- "Corrija os campos destacados para enviar." aparece só com mais de um erro, como se deduz dos USR 15.23 a 15.30;
+- altura e raio dos campos, borda de erro e tipografia do rótulo vêm dos componentes compartilhados e diferem dos frames: mudar valeria para todas as telas.
 
 ### Ajustes do `spec.md` (PO)
 
-Aplicados no `spec.md` pelo Tech Lead em 2026-12-13 (`3e013fc1`), menos as respostas da DEC-105, que entram quando ela for decidida. A lista era: retirar "Rascunho salvo" (cenário 2.1, FR-007, tabela de estados e premissa; DEC-099); incluir os USR 15.56 a 15.59 na tabela de telas e no SC-001 e retirar o aviso "Telas sem frame"; corrigir as duas frases que dizem que o contrato só muda no detalhe; atualizar a dependência da SPEC-013, que já tem merge; e aplicar as respostas das DEC-105 (q1 a q4).
+Aplicados no `spec.md` pelo Tech Lead em 2026-12-13 (`3e013fc1`), e as respostas da DEC-105 em 2026-12-14. A lista era: retirar "Rascunho salvo" (cenário 2.1, FR-007, tabela de estados e premissa; DEC-099); incluir os USR 15.56 a 15.59 na tabela de telas e no SC-001 e retirar o aviso "Telas sem frame"; corrigir as duas frases que dizem que o contrato só muda no detalhe; atualizar a dependência da SPEC-013, que já tem merge; e aplicar as respostas das DEC-105 (q1 a q4).
 
 ## Acompanhamento de complexidade
 
-| Violação | Por que é necessária | Alternativa mais simples descartada porque |
-|----------|----------------------|--------------------------------------------|
-| O plano segue para as tarefas com três `[NEEDS CLARIFICATION]` de tela (Fluxo de desenvolvimento, "Decisão que falta") | São textos e um pop-up isolados, e a decisão é da UX/UI. Por orientação do Tech Lead para o modo direto, cada ponto fica marcado na tarefa que depende dele, e essa tarefa não começa antes da resposta | Esperar as respostas pararia 38 cenários por causa de três; decidir pela UX/UI contraria o AGENTS.md |
+Nenhuma violação a justificar.

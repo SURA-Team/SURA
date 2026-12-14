@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 
 import pytest
 from fastapi.testclient import TestClient
+from openapi_support import assert_matches
 from org_api_property_managers_double import (
     OrgApiDouble,
     invalid_primary_managers,
@@ -336,6 +337,23 @@ def test_transferencia_valida_devolve_200_com_o_novo_vinculo(api: Api) -> None:
     assert data["manager"] == {"id": "user-20", "name": "Bruno Costa"}
     assert api.link("recep") == ("property-2", "sector-reception", "jt-recep")
     assert api.links("recep") == 1
+
+
+def test_transferencia_sem_personal_data_read_devolve_o_email_completo(api: Api) -> None:
+    # A mascara na resposta de `transferUser` e da SPEC-018 (ADR-055, consequencias). Ate la,
+    # o e-mail sai completo, e o CPF, o telefone e o endereco continuam de fora.
+    with api.factory.begin() as session:
+        user = session.get(UserModel, "recep")
+        user.cpf, user.phone = "52998224725", "41999998888"
+        user.address_postal_code = "80010000"
+
+    body = api.transfer("recep", SAME_JOB).json()
+
+    assert_matches(body, "TransferEnvelope")
+    assert body["data"]["email"] == "recep@exemplo.com"
+    assert not {
+        "cpf", "phone", "address", "maskedCpf", "maskedEmail", "maskedPhone"
+    } & set(body["data"])
 
 
 def test_vinculo_anterior_fica_no_historico_com_data_e_autor(api: Api) -> None:

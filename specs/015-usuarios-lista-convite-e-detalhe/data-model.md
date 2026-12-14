@@ -38,7 +38,7 @@ A regra do convidado sem envio concluído (`_VISIBLE`) continua valendo para o a
 
 ## 2. Máscaras (`domain/personal_data.py`, novo)
 
-Formatos do ADR-055, item 4 (PR #205), e do FR-026.
+Formatos do ADR-055, item 4, e do FR-026.
 
 | Função | Entrada | Saída | Fora do formato |
 | --- | --- | --- | --- |

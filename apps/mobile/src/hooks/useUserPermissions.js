@@ -83,6 +83,8 @@ export function grantCovers(grant, link, target) {
  * escopo continuam valendo e `hasError` fica verdadeiro, para a tela mostrar o
  * estado de erro (DEC-016, q6). `permissions` traz só os códigos que valem sem
  * alvo, e `can(code, alvo)` confere uma ação sobre uma propriedade ou um setor.
+ * `link` é o vínculo lido, `{ propertyId, sectorId }`, ou `null` quando não há
+ * concessão com escopo, não há vínculo ou a leitura falhou.
  */
 export function useUserPermissionsState() {
   const { user } = useAuth();
@@ -148,6 +150,7 @@ export function useUserPermissionsState() {
     return {
       permissions: NO_GRANTS,
       grants: NO_GRANTS,
+      link: null,
       can,
       isLoaded: true,
       hasError: false,
@@ -158,6 +161,7 @@ export function useUserPermissionsState() {
   return {
     permissions,
     grants,
+    link,
     can,
     isLoaded: state.isLoaded && isCurrent,
     hasError: state.hasError && isCurrent,

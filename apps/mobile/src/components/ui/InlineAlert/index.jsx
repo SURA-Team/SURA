@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -41,10 +41,22 @@ const TONE_STYLES = {
  *
  * O tom vem com ícone e borda, além da cor, para não depender só dela. Avisos
  * de sucesso e de erro são anunciados pelo leitor de tela assim que aparecem.
+ *
+ * Com `action`, o aviso segue os frames USR 15.14 e 15.34: a ação aparece como
+ * link abaixo do texto, e o de erro fica sem borda, com o texto em vermelho.
+ *
+ * @param {{ label: string, onPress: () => void }} [action] como "Tentar novamente".
  */
-export default function InlineAlert({ tone = ALERT_TONES.INFO, title, description, style }) {
+export default function InlineAlert({
+  tone = ALERT_TONES.INFO,
+  title,
+  description,
+  action,
+  style,
+}) {
   const toneStyle = TONE_STYLES[tone] ?? TONE_STYLES.info;
   const announces = tone !== ALERT_TONES.INFO;
+  const isErrorWithAction = Boolean(action) && tone === ALERT_TONES.DANGER;
 
   return (
     <View
@@ -53,17 +65,73 @@ export default function InlineAlert({ tone = ALERT_TONES.INFO, title, descriptio
       style={[
         styles.container,
         { backgroundColor: toneStyle.background, borderColor: toneStyle.border },
+        action && actionStyles.container,
+        isErrorWithAction && actionStyles.errorContainer,
         style,
       ]}
     >
-      <Icon color={toneStyle.iconColor} name={toneStyle.icon} size={20} />
-      <View style={styles.texts}>
-        <Text style={styles.title}>{title}</Text>
-        {description ? <Text style={styles.description}>{description}</Text> : null}
+      <Icon
+        color={isErrorWithAction ? colors.wireframe.alertErrorText : toneStyle.iconColor}
+        name={toneStyle.icon}
+        size={20}
+      />
+      <View style={[styles.texts, action && actionStyles.texts]}>
+        <Text
+          style={[
+            styles.title,
+            action && (description ? actionStyles.title : actionStyles.titleOnly),
+            isErrorWithAction && actionStyles.errorText,
+          ]}
+        >
+          {title}
+        </Text>
+        {description ? (
+          <Text
+            style={[
+              styles.description,
+              action && actionStyles.description,
+              isErrorWithAction && actionStyles.errorText,
+            ]}
+          >
+            {description}
+          </Text>
+        ) : null}
+        {action ? (
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={ACTION_HIT_SLOP}
+            onPress={action.onPress}
+            style={({ pressed }) => [actionStyles.action, pressed && actionStyles.pressed]}
+          >
+            <Text style={actionStyles.actionText}>{action.label}</Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
 }
+
+// O link tem 19 de altura; a área de toque chega aos 44 do frame.
+const ACTION_HIT_SLOP = { top: 13, bottom: 13, left: 8, right: 8 };
+
+// Valores do USR 15.14 (só o título) e do USR 15.34 (título e descrição).
+const actionStyles = StyleSheet.create({
+  container: { paddingHorizontal: 14, borderRadius: 12 },
+  errorContainer: { borderWidth: 0, backgroundColor: colors.wireframe.alertErrorSurface },
+  texts: { gap: 4 },
+  title: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+  titleOnly: { ...fontVariants.inter.medium, fontSize: 13, lineHeight: 19 },
+  description: { fontSize: 13, lineHeight: 19 },
+  errorText: { color: colors.wireframe.alertErrorText },
+  action: { alignSelf: "flex-start" },
+  actionText: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.brand.primary,
+  },
+  pressed: { opacity: 0.72 },
+});
 
 const styles = StyleSheet.create({
   container: {

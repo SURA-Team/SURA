@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 
 import pytest
 from fastapi.testclient import TestClient
+from openapi_support import assert_matches
 from org_api_property_managers_double import (
     OrgApiDouble,
     invalid_primary_managers,
@@ -45,6 +46,7 @@ from users_api.application.ports.permission_resolver import (
 )
 from users_api.domain.audit import AuditAction
 from users_api.domain.permissions import (
+    PERSONAL_DATA_READ,
     USERS_INACTIVATE,
     USERS_READ,
     GrantedPermission,
@@ -97,6 +99,14 @@ class FakeResolver:
         if access_token == "com-permissao":
             # `user_id` e quem pede a inativacao: `requestedBy` nos responsaveis (SPEC-013).
             return Principal(permissions=(GrantedPermission(USERS_INACTIVATE),), user_id="gestor-1")
+        if access_token == "com-permissao-e-pessoais":
+            return Principal(
+                permissions=(
+                    GrantedPermission(USERS_INACTIVATE),
+                    GrantedPermission(PERSONAL_DATA_READ),
+                ),
+                user_id="gestor-1",
+            )
         if access_token == "pode-ler":
             return Principal(permissions=(GrantedPermission(USERS_READ),))
         return Principal(permissions=())
@@ -222,7 +232,8 @@ def test_inativacao_responde_200_so_depois_da_revogacao(api: Api) -> None:
         "name": "Adriana Almeida",
         "firstName": "Adriana",
         "lastName": "Almeida",
-        "email": "user-1@exemplo.com",
+        # Sem `users.personalData.read`, o e-mail sai mascarado (ADR-055, item 1).
+        "maskedEmail": "u***@exemplo.com",
         "status": "inactive",
         "documentFileIds": [],
         "inactivationReason": REASON,
@@ -232,6 +243,41 @@ def test_inativacao_responde_200_so_depois_da_revogacao(api: Api) -> None:
     assert api.revoker.calls == [("user-1", inactivation.id, "corr-1")]
     assert api.status("user-1") == "inactive"
     assert inactivation.revoked_at is not None
+
+
+# O e-mail na resposta (SPEC-015, research D5; ADR-055, item 1) ------------------------
+
+
+def test_sem_personal_data_read_o_email_do_inativado_sai_mascarado(api: Api) -> None:
+    response = api.inactivate("user-1")
+
+    assert response.status_code == 200
+    assert_matches(response.json(), "UserDetailEnvelope")
+    data = response.json()["data"]
+    assert data["maskedEmail"] == "u***@exemplo.com"
+    assert "email" not in data
+    assert "user-1@exemplo.com" not in response.text
+
+
+def test_com_personal_data_read_o_email_do_inativado_sai_completo(api: Api) -> None:
+    response = api.inactivate("user-1", token="com-permissao-e-pessoais")
+
+    assert response.status_code == 200
+    assert_matches(response.json(), "UserDetailEnvelope")
+    data = response.json()["data"]
+    assert data["email"] == "user-1@exemplo.com"
+    assert "maskedEmail" not in data
+
+
+def test_na_retomada_o_email_segue_a_permissao_de_quem_retoma(api: Api) -> None:
+    api.revoker.answers = [False]
+    assert api.inactivate("user-1", token="com-permissao-e-pessoais").status_code == 503
+
+    response = api.inactivate("user-1")
+
+    assert response.status_code == 200
+    assert_matches(response.json(), "UserDetailEnvelope")
+    assert "user-1@exemplo.com" not in response.text
 
 
 @pytest.mark.parametrize("user_id", ["user-4", "user-7"])

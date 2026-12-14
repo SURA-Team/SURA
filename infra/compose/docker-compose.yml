@@ -197,6 +197,29 @@ services:
       retries: 5
       start_period: 10s
 
+  mock-tarefas:
+    image: stoplight/prism:5.14.2
+    command:
+      [
+        "mock",
+        "--host", "0.0.0.0",
+        "--port", "4010",
+        "/contratos/gerenciamento-de-tarefas.openapi.yaml"
+      ]
+    volumes:
+      - type: bind
+        source: ../../docs/04-contratos/openapi
+        target: /contratos
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4010/tasks/assignee-options', {headers: {authorization: 'Bearer healthcheck'}}).then(() => process.exit(0), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
   toxiproxy:
     image: ghcr.io/shopify/toxiproxy:2.12.0
     command: ["-host", "0.0.0.0", "-config", "/config/toxiproxy.json"]
@@ -209,6 +232,7 @@ services:
       - "127.0.0.1:8668:8668"
       - "127.0.0.1:8669:8669"
       - "127.0.0.1:8670:8670"
+      - "127.0.0.1:8671:8671"
     volumes:
       - ./mocks/toxiproxy.json:/config/toxiproxy.json:ro
     depends_on:
@@ -221,6 +245,8 @@ services:
       mock-auth:
         condition: service_healthy
       mock-chat:
+        condition: service_healthy
+      mock-tarefas:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "/toxiproxy-cli", "list"]
@@ -323,6 +349,9 @@ services:
       org-api-catalogo:
         condition: service_completed_successfully
       files-api-catalogo:
+        condition: service_completed_successfully
+      # A carga concede as permissões de Tarefas aos perfis locais (SPEC-035, D3).
+      tasks-api-catalogo:
         condition: service_completed_successfully
     restart: "no"
 
@@ -612,6 +641,94 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Gerenciamento de Tarefas (SPEC-035). As migrações rodam com o dono do banco,
+  # sura_tarefas; o serviço usa sura_tarefas_app, que só tem as permissões dadas pela
+  # migração (D12): por isso o tasks-api sobe só o uvicorn, sem o alembic do Dockerfile.
+  tasks-api-init:
+    build: &tasks-api-build
+      context: ../..
+      dockerfile: infra/docker/tasks-api.Dockerfile
+    command: ["alembic", "upgrade", "head"]
+    environment: &tasks-api-environment
+      # As rotas internas dispensam o token de serviço só em local e test (ADR-031).
+      SURA_ENV: local
+      DATABASE_URL: postgresql+psycopg://sura_tarefas:${TAREFAS_DB_PASSWORD:?Defina TAREFAS_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_tarefas
+      # Padrão: os serviços reais. Para os mocks pelo Toxiproxy (ADR-021), que servem as
+      # rotas sem /api/v1, defina no .env TASKS_AUTH_API_BASE_URL, TASKS_USERS_API_BASE_URL,
+      # TASKS_ORG_API_BASE_URL e TASKS_FILES_API_BASE_URL (veja o .env.example).
+      AUTH_API_BASE_URL: ${TASKS_AUTH_API_BASE_URL:-http://auth-api:8000/api/v1}
+      USERS_API_BASE_URL: ${TASKS_USERS_API_BASE_URL:-http://users-api:8020/api/v1}
+      ORG_API_BASE_URL: ${TASKS_ORG_API_BASE_URL:-http://org-api:8010/api/v1}
+      FILES_API_BASE_URL: ${TASKS_FILES_API_BASE_URL:-http://files-api:8030/api/v1}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  tasks-api:
+    build: *tasks-api-build
+    command: ["uvicorn", "tasks_api.main:app", "--host", "0.0.0.0", "--port", "8050"]
+    environment:
+      <<: *tasks-api-environment
+      DATABASE_URL: postgresql+psycopg://sura_tarefas_app:${TAREFAS_APP_DB_PASSWORD:?Defina TAREFAS_APP_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_tarefas
+      TASKS_PURGE_DATABASE_URL: postgresql+psycopg://sura_tarefas_expurgo:${TAREFAS_EXPURGO_DB_PASSWORD:?Defina TAREFAS_EXPURGO_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_tarefas
+    # As dependências são consultadas a cada requisição: uma delas fora do ar não impede o
+    # tasks-api de subir (as operações que dependem dela respondem 503).
+    depends_on:
+      tasks-api-init:
+        condition: service_completed_successfully
+      auth-api:
+        condition: service_started
+      users-api:
+        condition: service_started
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8050/health', timeout=2).read()\""
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # Reconciliação do responsável inativado ou transferido (SPEC-035, D10), como o
+  # chat-member-reconciliation: uma passagem a cada TASKS_RECONCILIATION_INTERVAL_SECONDS.
+  tasks-assignee-reconciliation:
+    init: true
+    build: *tasks-api-build
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m tasks_api.jobs.reconcile_assignees; sleep \"$${TASKS_RECONCILIATION_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *tasks-api-environment
+      DATABASE_URL: postgresql+psycopg://sura_tarefas_app:${TAREFAS_APP_DB_PASSWORD:?Defina TAREFAS_APP_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_tarefas
+      TASKS_RECONCILIATION_INTERVAL_SECONDS: ${TASKS_RECONCILIATION_INTERVAL_SECONDS:-900}
+    depends_on:
+      tasks-api:
+        condition: service_healthy
+      users-api:
+        condition: service_healthy
+      org-api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Registro do catálogo de permissões de Tarefas no Serviço de Usuários real (ADR-007 e
+  # D3), como o chat-api-catalogo; roda uma vez a cada subida e encerra. A carga do
+  # users-api espera por ele para conceder as duas permissões aos perfis locais.
+  tasks-api-catalogo:
+    build: *tasks-api-build
+    command: ["python", "-m", "tasks_api.register_permission_catalog"]
+    environment:
+      SURA_ENV: local
+      USERS_API_BASE_URL: http://users-api:8020/api/v1
+    depends_on:
+      users-api:
+        condition: service_healthy
+    restart: "no"
+
   # Ponto de entrada único (TASK-INFRA-015): encaminha /api/v1/<recurso> ao
   # serviço dono. As rotas estão em gateway/nginx.conf.
   # Como as demais portas, só escuta em 127.0.0.1 por padrão: os serviços
@@ -644,6 +761,9 @@ services:
         condition: service_started
       # E o chat-api também (SPEC-022).
       chat-api:
+        condition: service_started
+      # E o tasks-api (SPEC-035).
+      tasks-api:
         condition: service_started
 
   web:
