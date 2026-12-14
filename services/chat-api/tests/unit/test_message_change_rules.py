@@ -13,8 +13,16 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from chat_moderation import requires_moderation
 
-from chat_api.domain.conversation import SendRefusal
+from chat_api.domain.conversation import (
+    ChannelKind,
+    ConversationShape,
+    ConversationType,
+    ParticipantRole,
+    SendRefusal,
+    ViewerContext,
+)
 from chat_api.domain.message import (
     EDITABLE_KINDS,
     DeleteRefusal,
@@ -228,4 +236,82 @@ def test_n4_a_propria_mensagem_do_dono_ou_de_quem_modera_segue_o_prazo() -> None
     parameters = set(inspect.signature(author_delete_refusal).parameters)
     assert parameters == {"message", "deleter_user_id", "now", "edit_window_seconds"}
     late = SENT_AT + timedelta(days=2)
+    assert _delete_refusal(_message(), now=late) is DeleteRefusal.WINDOW_EXPIRED
+
+
+# --- Remocao pela moderacao (T063; pesquisa R4; ADR-063, itens 2, 3 e 6) ---------------
+#
+# Espera a T069 (merge do #210). A regra recebe a forma da conversa e o contexto de quem
+# remove (o mesmo `ViewerContext` do `viewer`, com `has_messages_moderate`) e devolve
+# `None` quando a remocao e aceita, `DeleteRefusal.MISSING_PERMISSION` (403 `FORBIDDEN`
+# com `chat.messages.moderate`) em grupo e canal, ou `DeleteRefusal.NOT_ALLOWED` (409
+# `CONVERSATION_ACTION_NOT_ALLOWED`) na 1 pra 1. Nao recebe o instante: a qualquer tempo.
+
+GROUP = ConversationShape(ConversationType.GROUP, name="Turno da noite")
+MANUAL = ConversationShape(ConversationType.CHANNEL, ChannelKind.MANUAL, name="Gerentes")
+GENERAL = ConversationShape(ConversationType.CHANNEL, ChannelKind.GENERAL)
+PROPERTY = ConversationShape(ConversationType.CHANNEL, ChannelKind.PROPERTY, property_id="p-1")
+DIRECT = ConversationShape(ConversationType.DIRECT, direct_key="u-1:u-2")
+
+
+def _remover(
+    *, role: ParticipantRole = ParticipantRole.MEMBER, moderate: bool = False
+) -> ViewerContext:
+    return ViewerContext(
+        role=role,
+        participant_can_publish=False,
+        has_general_channel_publish=False,
+        has_channels_manage=False,
+        has_messages_moderate=moderate,  # type: ignore[call-arg]
+    )
+
+
+def _moderation_refusal(shape: ConversationShape, context: ViewerContext) -> object:
+    from chat_api.domain.message import moderation_delete_refusal  # T069
+
+    return moderation_delete_refusal(shape, context)
+
+
+@requires_moderation
+def test_cenario_3_1_dono_remove_no_grupo_e_no_canal_manual() -> None:
+    owner = _remover(role=ParticipantRole.OWNER)
+
+    assert _moderation_refusal(GROUP, owner) is None
+    assert _moderation_refusal(MANUAL, owner) is None
+
+
+@requires_moderation
+def test_cenario_3_2_quem_tem_a_permissao_remove_em_grupo_e_em_todo_canal() -> None:
+    for shape in (GROUP, MANUAL, GENERAL, PROPERTY):
+        assert _moderation_refusal(shape, _remover(moderate=True)) is None
+
+
+@requires_moderation
+def test_cenario_3_3_participante_comum_recusado_com_a_permissao_exigida() -> None:
+    # ADR-063, item 6: a permissao liberaria, entao 403 com `requiredPermission`.
+    for shape in (GROUP, MANUAL, GENERAL, PROPERTY):
+        assert _moderation_refusal(shape, _remover()) is DeleteRefusal.MISSING_PERMISSION
+    # Canal automatico nao tem dono: o papel nao libera.
+    for shape in (GENERAL, PROPERTY):
+        assert (
+            _moderation_refusal(shape, _remover(role=ParticipantRole.OWNER))
+            is DeleteRefusal.MISSING_PERMISSION
+        )
+
+
+@requires_moderation
+def test_cenario_3_4_conversa_1_pra_1_sem_moderacao_nem_com_a_permissao() -> None:
+    for context in (_remover(), _remover(moderate=True)):
+        assert _moderation_refusal(DIRECT, context) is DeleteRefusal.NOT_ALLOWED
+
+
+@requires_moderation
+def test_cenario_3_6_moderacao_remove_a_qualquer_tempo() -> None:
+    # A regra nao recebe o instante nem a mensagem: o prazo de 15 minutos e so do autor.
+    from chat_api.domain.message import moderation_delete_refusal
+
+    parameters = set(inspect.signature(moderation_delete_refusal).parameters)
+    assert not parameters & {"now", "edit_window_seconds", "message"}
+    # A propria mensagem continua com o prazo, mesmo de quem modera (N4).
+    late = SENT_AT + timedelta(days=3)
     assert _delete_refusal(_message(), now=late) is DeleteRefusal.WINDOW_EXPIRED

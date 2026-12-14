@@ -21,10 +21,17 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from chat_moderation import (
+    MESSAGES_MODERATE,
+    REMOVED_BY_MODERATION_ACTION,
+    requires_moderation,
+    until_moderation,
+)
 
 from chat_api.application.errors import (
     ConversationActionNotAllowedError,
     MessageWindowExpiredError,
+    PermissionDeniedError,
 )
 from chat_api.application.message_change_service import (
     MESSAGE_RESOURCE,
@@ -37,10 +44,11 @@ from chat_api.domain.conversation import (
     Conversation,
     ConversationShape,
     ConversationType,
+    ParticipantRole,
 )
 from chat_api.domain.message import DeletionReason, Message
 from chat_api.domain.participation import open_period
-from chat_api.domain.permissions import Principal
+from chat_api.domain.permissions import GrantedPermission, Principal
 from chat_api.infrastructure.audit import InMemoryAuditTrail
 
 AUTHOR = "u-1"
@@ -277,6 +285,7 @@ def test_exclusao_recusada_nao_audita() -> None:
     assert store.notices == []
 
 
+@until_moderation
 def test_mensagem_de_outra_pessoa_e_recusada_sem_auditoria() -> None:
     # Ate a moderacao (T069, espera o merge do #210), 409.
     store = _Store(now=SENT_AT + timedelta(minutes=3))
@@ -309,3 +318,122 @@ def test_n4_propria_mensagem_de_quem_modera_segue_o_prazo() -> None:
         _delete(store, AUTHOR, "chat.messages.moderate")
 
     assert store.deletions == 0
+
+
+# --- Remocao pela moderacao (T065; cenario 3.5, SC-002; ADR-059, item 7; ADR-063) -------
+#
+# Espera a T069 (merge do #210). `ChatMessageRemovedByModeration` leva quem removeu, a
+# mensagem, `conversationId`, `messageAuthorId` e a hora, nunca o texto.
+
+MODERATOR = "u-2"
+
+
+def _as_moderator(
+    store: _Store,
+    *,
+    role: ParticipantRole = ParticipantRole.MEMBER,
+    shape: ConversationShape | None = None,
+) -> None:
+    store.participation = open_period(MODERATOR, SENT_AT - timedelta(days=1), role=role)
+    if shape is not None:
+        store.conversation = replace(store.conversation, shape=shape)
+
+
+def _remove(store: _Store, user_id: str = MODERATOR, *codes: str) -> Any:
+    """`deleteMessage` com as permissoes efetivas de quem remove (sem escopo)."""
+
+    return _service(store, transactions=1).delete_message(
+        Principal(user_id=user_id, permissions=tuple(GrantedPermission(c) for c in codes)),
+        CONVERSATION,
+        MESSAGE,
+        access_token="token",
+        correlation_id="corr-1",
+    )
+
+
+@requires_moderation
+def test_cenario_3_5_remocao_audita_quem_removeu_e_o_autor_sem_o_texto() -> None:
+    # Cenario 3.6 junto: dias depois do envio, fora do prazo do autor.
+    store = _Store(now=SENT_AT + timedelta(days=3))
+    _as_moderator(store, role=ParticipantRole.OWNER)
+
+    view = _remove(store)
+
+    assert view.message.deletion_reason is DeletionReason.MODERATION
+    assert store.message.deleted_by_user_id == MODERATOR
+    assert view.show_client_message_id is False
+    [event] = store.audit.list_events()
+    assert event.action.value == REMOVED_BY_MODERATION_ACTION
+    assert event.category is AuditCategory.REGISTRATION_CHANGES
+    assert (event.user_id, event.resource_type, event.resource_id) == (
+        MODERATOR,
+        MESSAGE_RESOURCE,
+        MESSAGE,
+    )
+    assert event.metadata == {"conversationId": CONVERSATION, "messageAuthorId": AUTHOR}
+    assert event.correlation_id == "corr-1"
+    assert isinstance(event.created_at, datetime)
+    dumped = repr(asdict(event))
+    for secret in (OLD_BODY, "sigiloso"):
+        assert secret not in dumped
+    # Exclusao logica: o texto continua guardado, sem versao nova, e o aviso sai.
+    assert store.message.body == OLD_BODY
+    assert store.versions == []
+    assert store.notices == [(CONVERSATION, MESSAGE)]
+
+
+@requires_moderation
+def test_remocao_por_quem_tem_a_permissao_no_canal_geral_audita_a_moderacao() -> None:
+    store = _Store(now=SENT_AT + timedelta(minutes=3))
+    _as_moderator(
+        store,
+        shape=ConversationShape(type=ConversationType.CHANNEL, channel_kind=ChannelKind.GENERAL),
+    )
+
+    view = _remove(store, MODERATOR, MESSAGES_MODERATE)
+
+    assert view.message.deletion_reason is DeletionReason.MODERATION
+    [event] = store.audit.list_events()
+    assert event.action.value == REMOVED_BY_MODERATION_ACTION
+    assert event.metadata == {"conversationId": CONVERSATION, "messageAuthorId": AUTHOR}
+
+
+@requires_moderation
+def test_cenario_3_3_participante_comum_recebe_403_sem_auditoria() -> None:
+    store = _Store(now=SENT_AT + timedelta(minutes=3))
+    _as_moderator(store)
+
+    with pytest.raises(PermissionDeniedError) as refused:
+        _remove(store)
+
+    assert refused.value.required_permission == MESSAGES_MODERATE
+    assert store.audit.list_events() == []
+    assert store.deletions == 0
+    assert store.notices == []
+
+
+@requires_moderation
+def test_cenario_3_4_conversa_1_pra_1_recebe_409_sem_auditoria_nem_com_a_permissao() -> None:
+    store = _Store(now=SENT_AT + timedelta(minutes=3))
+    _as_moderator(
+        store,
+        shape=ConversationShape(type=ConversationType.DIRECT, direct_key=f"{AUTHOR}:{MODERATOR}"),
+    )
+
+    with pytest.raises(ConversationActionNotAllowedError):
+        _remove(store, MODERATOR, MESSAGES_MODERATE)
+
+    assert store.audit.list_events() == []
+    assert store.deletions == 0
+
+
+def test_n4_propria_mensagem_do_dono_e_exclusao_do_autor() -> None:
+    # A propria mensagem segue a regra do autor (ADR-063, item 3): `ChatMessageDeleted`.
+    store = _Store(now=SENT_AT + timedelta(minutes=3))
+    store.participation = open_period(AUTHOR, SENT_AT, role=ParticipantRole.OWNER)
+
+    view = _remove(store, AUTHOR, MESSAGES_MODERATE)
+
+    assert view.message.deletion_reason is DeletionReason.AUTHOR
+    [event] = store.audit.list_events()
+    assert event.action is AuditAction.CHAT_MESSAGE_DELETED

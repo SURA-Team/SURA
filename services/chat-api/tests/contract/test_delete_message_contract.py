@@ -12,6 +12,7 @@ from typing import Any
 from chat_app import ChatTestApp, token
 from chat_database import requires_postgres
 from chat_edit import backdate, delete, requires_edit_core, send
+from chat_moderation import until_moderation
 from chat_realtime import create_group
 from contract_schemas import assert_openapi_schema
 from sqlalchemy import Engine, text
@@ -134,6 +135,7 @@ def test_d_031_1_repeticao_responde_200_com_o_mesmo_aviso(
     assert _stored(clean_engine, sent["id"]).deleted_at == deleted_at
 
 
+@until_moderation
 def test_mensagem_de_outra_pessoa_responde_409_ate_a_moderacao(
     chat_app: ChatTestApp, clean_engine: Engine
 ) -> None:
