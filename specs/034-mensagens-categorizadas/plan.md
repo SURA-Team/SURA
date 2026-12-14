@@ -128,6 +128,12 @@ Aplicadas neste plano pela recomendação; o Tech Lead pode vetar no relatório 
 | N14 | `ConversationSummary` não muda | Nenhum frame da 034 mostra marcação na lista de conversas; o mapa a listava como possível | Acrescentar campo opcional quando um frame pedir |
 | N15 | Menu de ações como lista de seções em `components/MessageActions/`; quem fizer o segundo merge com a 031 junta as entradas ([R14](research.md#r14-aplicativo)) | As duas specs criam o mesmo menu em paralelo | Separar menus por spec |
 
+**Decisões da Fase 2 (Tech Lead, aceitas de antemão no modo direto, 2026-12-14).** Cada uma com Motivo e Como desfazer:
+- **Porta `MessageReader` (`repos.message_reader`)**, fora da lista da T008. Motivo: sem ela, a `readable_message` da T009 não chega aos casos de uso. Desfazer: passar o leitor por injeção direta em cada caso de uso.
+- **Índice em `message_id` em `favorite_messages` e `message_category_marks`** (entra na próxima fase do backend, na migração `20261210_chat034` e no data-model). Motivo: sem ele, o `ON DELETE CASCADE` do expurgo varre as duas tabelas a cada mensagem apagada. Desfazer: tirar os dois índices.
+- **Mock do app:** os testes chamam `resetSavedMessagesMock` junto com `resetChatMock`, para não mexer em mais uma linha do `chat-service.mock.js` (dividido com a 031). No canal só leitura, sem `chat.channels.manage`, fixar responde primeiro 403, como o `sendMessage`; o backend confere essa ordem na T023. Desfazer: chamar o reset novo de dentro do `resetChatMock`, ou inverter a ordem nos dois lados.
+- **T015 (menu de ações) espera o Figma** (CHAT 34.01 e 34.02) e o formato das seções combinado com a 031 (N15).
+
 ## Pendências de tela e escopo
 
 O que depende destes pontos está marcado no `tasks.md`; o resto segue.

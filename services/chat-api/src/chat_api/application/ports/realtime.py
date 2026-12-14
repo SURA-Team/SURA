@@ -28,6 +28,12 @@ class RealtimeNotifier(Protocol):
         self, user_id: str, reason: str, correlation_id: str | None
     ) -> None: ...
 
+    def notify_pinned_messages(
+        self, conversation_id: str, correlation_id: str | None
+    ) -> None:
+        """As fixadas da conversa mudaram (SPEC-034, aviso `pinnedMessages`)."""
+        ...
+
 
 class UserConnectionCloser(Protocol):
     """Fecha, em todas as instancias, as conexoes de um colaborador (pesquisa R6)."""

@@ -27,8 +27,13 @@ from chat_api.application.errors import (
     DependencyUnavailableError,
     InvalidCursorError,
     InvalidFieldError,
+    MessageCategoryLimitReachedError,
+    MessageCategoryNameTakenError,
+    MessageCategoryNotFoundError,
     MessageClientIdConflictError,
+    MessageNotFoundError,
     PermissionDeniedError,
+    PinnedMessagesLimitReachedError,
 )
 from chat_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -41,6 +46,7 @@ from chat_api.domain.conversation import (
     SameParticipantDirectConversationError,
 )
 from chat_api.domain.message import InvalidMessageBodyError
+from chat_api.domain.saved_messages import InvalidCategoryNameError
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
 VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
@@ -263,6 +269,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(OperationalError, on_unavailable)
     app.add_exception_handler(InterfaceError, on_unavailable)
     app.add_exception_handler(StarletteHTTPException, on_http_exception)
+    register_saved_message_error_handlers(app)
 
 
 _LOCATION_PREFIXES = {"body", "query", "path", "header"}
@@ -280,3 +287,64 @@ def _first_field(errors: list[Any]) -> str | None:
             return names[-1]
 
     return None
+
+
+# SPEC-034: mensagens fixadas, favoritas e categorias (contrato de Chat 0.3.0).
+
+MESSAGE_NOT_FOUND_CODE = "MESSAGE_NOT_FOUND"
+MESSAGE_NOT_FOUND_MESSAGE = "Mensagem não encontrada."
+MESSAGE_CATEGORY_NOT_FOUND_CODE = "MESSAGE_CATEGORY_NOT_FOUND"
+MESSAGE_CATEGORY_NOT_FOUND_MESSAGE = "Categoria não encontrada."
+PINNED_MESSAGES_LIMIT_REACHED_CODE = "PINNED_MESSAGES_LIMIT_REACHED"
+PINNED_MESSAGES_LIMIT_REACHED_MESSAGE = "Já há 3 mensagens fixadas."
+MESSAGE_CATEGORY_NAME_TAKEN_CODE = "MESSAGE_CATEGORY_NAME_TAKEN"
+MESSAGE_CATEGORY_NAME_TAKEN_MESSAGE = "Já existe uma categoria com esse nome."
+MESSAGE_CATEGORY_LIMIT_REACHED_CODE = "MESSAGE_CATEGORY_LIMIT_REACHED"
+MESSAGE_CATEGORY_LIMIT_REACHED_MESSAGE = "Você já tem 20 categorias."
+
+# Erro -> (status, codigo, mensagem). Nenhum leva `details`.
+_SAVED_MESSAGE_ERRORS: dict[type[Exception], tuple[int, str, str]] = {
+    MessageNotFoundError: (
+        status.HTTP_404_NOT_FOUND, MESSAGE_NOT_FOUND_CODE, MESSAGE_NOT_FOUND_MESSAGE
+    ),
+    MessageCategoryNotFoundError: (
+        status.HTTP_404_NOT_FOUND,
+        MESSAGE_CATEGORY_NOT_FOUND_CODE,
+        MESSAGE_CATEGORY_NOT_FOUND_MESSAGE,
+    ),
+    PinnedMessagesLimitReachedError: (
+        status.HTTP_409_CONFLICT,
+        PINNED_MESSAGES_LIMIT_REACHED_CODE,
+        PINNED_MESSAGES_LIMIT_REACHED_MESSAGE,
+    ),
+    MessageCategoryNameTakenError: (
+        status.HTTP_409_CONFLICT,
+        MESSAGE_CATEGORY_NAME_TAKEN_CODE,
+        MESSAGE_CATEGORY_NAME_TAKEN_MESSAGE,
+    ),
+    MessageCategoryLimitReachedError: (
+        status.HTTP_409_CONFLICT,
+        MESSAGE_CATEGORY_LIMIT_REACHED_CODE,
+        MESSAGE_CATEGORY_LIMIT_REACHED_MESSAGE,
+    ),
+}
+
+
+def register_saved_message_error_handlers(app: FastAPI) -> None:
+    """Respostas dos erros da SPEC-034, chamado no fim de `register_error_handlers`."""
+
+    async def on_saved_message_error(request: Request, exc: Exception) -> JSONResponse:
+        del request
+        status_code, code, message = _SAVED_MESSAGE_ERRORS[type(exc)]
+        return error_response(status_code, code, message)
+
+    async def on_invalid_category_name(
+        request: Request, exc: InvalidCategoryNameError
+    ) -> JSONResponse:
+        # Aponta `name` sem dizer o motivo nem ecoar o nome (ADR-011).
+        del request, exc
+        return validation_error_response([{"loc": ("body", "name")}])
+
+    for error_type in _SAVED_MESSAGE_ERRORS:
+        app.add_exception_handler(error_type, on_saved_message_error)
+    app.add_exception_handler(InvalidCategoryNameError, on_invalid_category_name)

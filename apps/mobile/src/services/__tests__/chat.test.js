@@ -338,12 +338,16 @@ describe("chat-service pelo mock", () => {
         canPublish: true,
         canManageParticipants: false,
         canLeave: true,
+        // SPEC-034: só o dono do grupo e, no canal manual, o dono ou `chat.channels.manage` fixam.
+        canPinMessages: false,
       });
       expect(sectorItems.find((item) => item.id === IDS.manualChannel).viewer).toEqual({
         role: "member",
         canPublish: false,
         canManageParticipants: false,
         canLeave: true,
+        // SPEC-034: só o dono do grupo e, no canal manual, o dono ou `chat.channels.manage` fixam.
+        canPinMessages: false,
       });
     });
 

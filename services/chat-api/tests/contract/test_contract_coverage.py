@@ -79,6 +79,50 @@ EXPECTED = {
     ),
     "searchChatDirectory": ("get", "/chat/directory", {"200", "400", "401", "403", "503"}),
     "syncChatMember": ("put", "/chat/members/{userId}", {"204", "400", "401", "403"}),
+    # SPEC-034: mensagens fixadas, favoritas e categorias (T012).
+    "pinMessage": (
+        "put",
+        "/chat/conversations/{conversationId}/messages/{messageId}/pin",
+        {"200", "400", "401", "403", "404", "409", "503"},
+    ),
+    "unpinMessage": (
+        "delete",
+        "/chat/conversations/{conversationId}/messages/{messageId}/pin",
+        {"204", "401", "403", "404", "409", "503"},
+    ),
+    "favoriteMessage": (
+        "put",
+        "/chat/conversations/{conversationId}/messages/{messageId}/favorite",
+        {"204", "401", "403", "404", "409", "503"},
+    ),
+    "unfavoriteMessage": (
+        "delete",
+        "/chat/conversations/{conversationId}/messages/{messageId}/favorite",
+        {"204", "401", "403", "503"},
+    ),
+    "setMessageCategories": (
+        "put",
+        "/chat/conversations/{conversationId}/messages/{messageId}/categories",
+        {"204", "400", "401", "403", "404", "409", "503"},
+    ),
+    "listFavoriteMessages": ("get", "/chat/favorites", {"200", "400", "401", "403", "503"}),
+    "listMessageCategories": ("get", "/chat/categories", {"200", "401", "403", "503"}),
+    "createMessageCategory": (
+        "post", "/chat/categories", {"201", "400", "401", "403", "409", "503"}
+    ),
+    "renameMessageCategory": (
+        "patch",
+        "/chat/categories/{categoryId}",
+        {"200", "400", "401", "403", "404", "409", "503"},
+    ),
+    "deleteMessageCategory": (
+        "delete", "/chat/categories/{categoryId}", {"204", "401", "403", "404", "503"}
+    ),
+    "listCategoryMessages": (
+        "get",
+        "/chat/categories/{categoryId}/messages",
+        {"200", "400", "401", "403", "404", "503"},
+    ),
 }
 
 

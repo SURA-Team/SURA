@@ -4,6 +4,7 @@ import { selectServiceImplementation } from "../../service-mode";
 import { createRealtimeTicket } from "../chat-service";
 import { CHAT_ERROR_CODES, REALTIME_CLOSE_REASON, REALTIME_EVENT } from "../chat-types";
 import { MockRealtimeSocket } from "./realtime-client.mock";
+import { subscribePinnedMessagesUpdated } from "./pinned-messages-events";
 import {
   hasRecentInteraction,
   markUserInteraction,
@@ -471,6 +472,9 @@ export function createRealtimeClient({
       resyncListeners.add(listener);
       return () => resyncListeners.delete(listener);
     },
+    /** `conversation.pinnedMessagesUpdated` (SPEC-034): a lista nova de fixadas da conversa. */
+    subscribePinnedMessages: (conversationId, listener) =>
+      subscribePinnedMessagesUpdated(eventListeners, conversationId, listener),
   };
 }
 

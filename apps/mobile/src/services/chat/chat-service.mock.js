@@ -31,6 +31,7 @@ import {
   registerMockRealtimeTicket,
   resetMockRealtime,
 } from "./realtime/realtime-client.mock";
+import { mockCanPinMessages, presentMockPinnedMessages } from "./saved-messages-service.mock";
 
 // Mock de cliente do Serviço de Chat (SPEC-022, ADR-021), com o comportamento
 // mínimo do contrato `chat.openapi.yaml`: participação vigente, canais
@@ -368,6 +369,7 @@ function viewerOf(conversation, period, readOnly, context) {
         ? isOwner
         : isManualChannel(conversation) && canManageManual,
     canLeave: conversation.type === CONVERSATION_TYPE.GROUP || isManualChannel(conversation),
+    canPinMessages: mockCanPinMessages(conversation, period, readOnly, context),
   };
 }
 
@@ -460,6 +462,10 @@ function presentConversation(conversation, context) {
   };
 
   if (owner) detail.owner = profileOf(owner.userId);
+  detail.pinnedMessages = presentMockPinnedMessages(
+    conversation.id,
+    currentPeriod(conversation.id, viewerIdOf(context)),
+  );
 
   return detail;
 }

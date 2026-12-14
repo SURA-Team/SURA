@@ -83,3 +83,31 @@ class DependencyUnavailableError(Exception):
     def __init__(self, dependency: str) -> None:
         super().__init__(dependency)
         self.dependency = dependency
+
+
+# SPEC-034: mensagens fixadas, favoritas e categorias. `MessageNotFoundError` tem o mesmo
+# nome do da SPEC-031, para o merge das duas deixar uma copia so.
+
+
+class MessageNotFoundError(Exception):
+    """A conversa existe para o colaborador, mas a mensagem nao existe nela ou ele nao a
+    ve, como a de um periodo em que nao participava (HTTP 404 `MESSAGE_NOT_FOUND`,
+    ADR-019)."""
+
+
+class MessageCategoryNotFoundError(Exception):
+    """Categoria inexistente ou de outra pessoa, com a mesma resposta nos dois casos
+    (HTTP 404 `MESSAGE_CATEGORY_NOT_FOUND`)."""
+
+
+class PinnedMessagesLimitReachedError(Exception):
+    """A conversa ja tem 3 fixadas vigentes (HTTP 409 `PINNED_MESSAGES_LIMIT_REACHED`)."""
+
+
+class MessageCategoryNameTakenError(Exception):
+    """O colaborador ja tem uma categoria com esse nome (HTTP 409
+    `MESSAGE_CATEGORY_NAME_TAKEN`)."""
+
+
+class MessageCategoryLimitReachedError(Exception):
+    """O colaborador ja tem 20 categorias (HTTP 409 `MESSAGE_CATEGORY_LIMIT_REACHED`)."""
