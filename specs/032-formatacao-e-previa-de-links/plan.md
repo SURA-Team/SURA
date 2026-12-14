@@ -148,6 +148,10 @@ Como desfazer: cancelar o pedido com `AbortController` no envio, só no aplicati
 - **Motivo:** segue a regra escrita no próprio arquivo da raiz e evita duplicar variáveis.
 - **Como desfazer:** copiar o bloco das `CHAT_LINK_PREVIEW_*` para o `.env.example` da raiz.
 
+**Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14): formato comum do leitor de markdown (T009, T011, T013).** O arquivo `services/chat-api/tests/fixtures/markdown_cases.json` é `{"cases":[...]}`, com `name` opcional, `input`, `plainText`, `firstLink` e `segments`, que é a saída de `parse` do app: blocos `paragraph` (`segments`), `listItem` (`ordered`, `marker`, `segments`) e `codeBlock` (`text`); cada trecho é `{text, marks?, href?}`, com `marks` de fora para dentro. Bordas seguidas igual nos dois lados: link com esquema que não é `http(s)`, imagem `![..](..)` e endereço acima de 2.048 caracteres ficam como texto; o esquema não diferencia maiúsculas; a linha de abertura do bloco de código cai inteira; no texto plano, o item com marcador perde marcador e recuo, e o numerado fica `1. texto`. O limite de 2.048 mede o `href` final, com o `https://` acrescentado ao `www.`. Ficam como estão: `****` vira itálico de `**`; duas crases não abrem código; em `[texto](www.…)` só o `www.` vira link; o app conta comprimento em UTF-16 e o servidor em pontos de código (só difere com emoji perto do limite).
+- **Motivo:** nenhum documento definia o formato, e servidor e app precisam dar o mesmo resultado; 20.000 textos aleatórios não mostraram diferença.
+- **Como desfazer:** mudar o formato no arquivo de casos e nos dois testes, ou mudar a regra de borda nos dois leitores (`domain/markdown.py` e `features/chat/markdown/index.js`).
+
 ## Pendências de tela e escopo
 
 Nenhuma pendente. Os dois pontos sem frame foram decididos pela UX/UI na **DEC-101**, em 2026-12-11, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), com a resposta recomendada:
