@@ -2,9 +2,10 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Avatar from "@/components/ui/Avatar";
 import Icon from "@/components/ui/Icon";
 import { formatMessageTime } from "@/features/chat/conversation-presentation";
-import { isEditedMessage } from "@/features/chat/message-change-model";
+import { isEditedMessage, messageNoticeOf } from "@/features/chat/message-change-model";
 import { MESSAGE_STATUS } from "@/features/chat/message-model";
 import { colors, fontVariants } from "@/theme";
+import MessageNotice from "./MessageNotice";
 
 // Largura máxima do balão no frame de 390 pontos (CHAT 24.01).
 const BUBBLE_MAX_WIDTH = 274;
@@ -42,6 +43,9 @@ const AVATAR_SIZE = 32;
  *
  * @param {boolean} [props.editExpired]
  * @param {() => void} [props.onSendAsNew]
+ *
+ * SPEC-031 (T061 e T075; CHAT 31.10): a mensagem excluída e a de `kind`
+ * desconhecido trocam o conteúdo pelo aviso (`MessageNotice`), sem ações.
  */
 export default function MessageBubble({
   message,
@@ -61,7 +65,8 @@ export default function MessageBubble({
   const isWaiting = status === MESSAGE_STATUS.WAITING;
   const isFailed = status === MESSAGE_STATUS.FAILED;
   const withAvatar = showAuthor && !isOwn;
-  const Bubble = onLongPress ? Pressable : View;
+  const notice = messageNoticeOf(message);
+  const Bubble = onLongPress && !notice ? Pressable : View;
   const isEdited = isEditedMessage(message);
   const pendingLabel = isSending ? "Enviando…" : isWaiting ? "Esperando a internet" : null;
   let situation = [day, time].filter(Boolean).join(", ");
@@ -76,35 +81,46 @@ export default function MessageBubble({
         <Avatar name={message.author?.name} size={AVATAR_SIZE} uri={message.author?.photoUrl} />
       ) : null}
       <View style={[styles.column, isOwn ? styles.columnOwn : styles.columnReceived]}>
-        <Bubble
-          accessibilityHint={onLongPress ? "Toque longo abre as ações da mensagem" : undefined}
-          accessibilityLabel={`${authorName}: ${message.body}. ${situation}`}
-          accessible
-          onLongPress={onLongPress}
-          style={[styles.bubble, isOwn ? styles.bubbleOwn : styles.bubbleReceived]}
-        >
-          {withAvatar ? (
-            <Text numberOfLines={1} style={styles.author}>
-              {message.author?.name?.trim() || "Colega"}
-            </Text>
-          ) : null}
-          <Text style={[styles.body, isOwn ? styles.bodyOwn : styles.bodyReceived]}>{message.body}</Text>
-          <View style={styles.meta}>
-            {pendingLabel ? (
-              <>
-                <Text style={[styles.time, styles.timeOwn]}>{pendingLabel}</Text>
-                <Icon color={colors.palette.primary[100]} name="clock-outline" size={12} />
-              </>
-            ) : (
-              <>
-                {isEdited ? (
-                  <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>editada</Text>
-                ) : null}
-                <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>{time}</Text>
-              </>
-            )}
-          </View>
-        </Bubble>
+        {notice ? (
+          <MessageNotice
+            authorName={withAvatar ? message.author?.name?.trim() || "Colega" : undefined}
+            isOwn={isOwn}
+            notice={notice}
+            situation={[day, time].filter(Boolean).join(", ")}
+            spokenAuthor={authorName}
+            time={time}
+          />
+        ) : (
+          <Bubble
+            accessibilityHint={onLongPress ? "Toque longo abre as ações da mensagem" : undefined}
+            accessibilityLabel={`${authorName}: ${message.body}. ${situation}`}
+            accessible
+            onLongPress={onLongPress}
+            style={[styles.bubble, isOwn ? styles.bubbleOwn : styles.bubbleReceived]}
+          >
+            {withAvatar ? (
+              <Text numberOfLines={1} style={styles.author}>
+                {message.author?.name?.trim() || "Colega"}
+              </Text>
+            ) : null}
+            <Text style={[styles.body, isOwn ? styles.bodyOwn : styles.bodyReceived]}>{message.body}</Text>
+            <View style={styles.meta}>
+              {pendingLabel ? (
+                <>
+                  <Text style={[styles.time, styles.timeOwn]}>{pendingLabel}</Text>
+                  <Icon color={colors.palette.primary[100]} name="clock-outline" size={12} />
+                </>
+              ) : (
+                <>
+                  {isEdited ? (
+                    <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>editada</Text>
+                  ) : null}
+                  <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>{time}</Text>
+                </>
+              )}
+            </View>
+          </Bubble>
+        )}
         {isFailed ? (
           <View accessibilityLiveRegion="polite" style={styles.failure}>
             <Icon color={colors.palette.red[700]} name="alert-circle" size={14} />
@@ -125,7 +141,7 @@ export default function MessageBubble({
             ) : null}
           </View>
         ) : null}
-        {editExpired ? (
+        {editExpired && !notice ? (
           <>
             <View accessibilityLiveRegion="polite" style={styles.failure}>
               <Icon color={colors.palette.red[700]} name="alert-circle" size={16} />

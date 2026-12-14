@@ -1,6 +1,8 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import AppModal from "@/components/ui/AppModal";
+import { BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import SkeletonList from "@/components/ui/SkeletonList";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
@@ -28,12 +30,14 @@ import { CREATE_KIND, hasParticipantHistory, historyNoticesOf } from "@/features
 import { SEND_REFUSAL } from "@/features/chat/message-model";
 import { setOpenConversation } from "@/features/chat/open-conversation";
 import useConversationMessages, { LOAD_STATUS } from "@/features/chat/useConversationMessages";
+import useMessageDeletion, { DELETION_KIND } from "@/features/chat/useMessageDeletion";
 import useMessageEditDraft from "@/features/chat/useMessageEditDraft";
 import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import useServiceLoad from "@/hooks/useServiceLoad";
 import { getConversation, listConversationHistory } from "@/services/chat/chat-service";
+import { PARTICIPANT_ROLE } from "@/services/chat/chat-types";
 import { markUserInteraction } from "@/services/chat/realtime/user-activity";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -51,6 +55,36 @@ const OFFLINE_SUBTITLE = "Aguardando conexão";
 
 // Edição salva (SPEC-031, CHAT 31.06).
 const EDITED_NOTICE = "Mensagem editada.";
+
+// Confirmação da exclusão da própria mensagem (SPEC-031, T060; CHAT 31.08). A
+// da remoção pela moderação (T071; CHAT 31.09) fica em `deletionConfirmationOf`.
+const DELETE_CONFIRMATION = Object.freeze({
+  iconName: "trash",
+  title: "Excluir esta mensagem?",
+  description: "Ela vira “Mensagem apagada” para todos. Não dá para desfazer.",
+  confirmLabel: "Sim, excluir",
+});
+
+/**
+ * Textos da confirmação (CHAT 31.08 e 31.09), ou `null` sem confirmação
+ * aberta. Na remoção pela moderação (T071), o título diz o primeiro nome do
+ * autor da mensagem.
+ */
+function deletionConfirmationOf(deletion, messages) {
+  if (!deletion.isConfirming && !deletion.isDeleting) return null;
+  if (deletion.kind === DELETION_KIND.DELETE) return DELETE_CONFIRMATION;
+  if (deletion.kind !== DELETION_KIND.REMOVE) return null;
+
+  const target = messages.find((item) => item.id === deletion.messageId);
+  const firstName = firstNameOf(target?.author?.name) || "Colega";
+
+  return {
+    iconName: "shield-check",
+    title: `Remover a mensagem de ${firstName}?`,
+    description: "Ela vira “Removida pela moderação” para todos. A remoção fica registrada.",
+    confirmLabel: "Sim, remover",
+  };
+}
 
 /** Aviso do envio sozinho das mensagens que esperavam (CHAT 24.10). */
 function flushedNoticeOf(count) {
@@ -145,12 +179,28 @@ export default function ConversationScreen() {
     onMessageGone: messages.refreshLatest,
     onRefusal: handleRefusal,
   });
+  // Exclusão e remoção pela moderação, com a confirmação antes da chamada
+  // (T060 e T071; CHAT 31.08 e 31.09). A
+  // recusa 403 ou 409 busca a conversa de novo, para o `viewer` atualizar as ações.
+  const deletion = useMessageDeletion(conversationId, context, {
+    onDeleted: applyUpdated,
+    onMessageGone: messages.removeMessage,
+    onRefusal: handleRefusal,
+    onNotAllowed: reload,
+  });
   const changeActions = useMessageChangeActions({
     message: actionsMessage,
     viewer: conversation?.viewer,
     viewerId: context.userId,
     onEdit: (message) => edit.start(message, conversation?.viewer),
+    onDelete: (message) => deletion.request(message, conversation?.viewer),
+    onRemove: (message) => deletion.request(message, conversation?.viewer),
+    isGroupOwner:
+      Boolean(conversation) &&
+      conversationKindOf(conversation) === CONVERSATION_KIND.GROUP &&
+      conversation.viewer?.role === PARTICIPANT_ROLE.OWNER,
   });
+  const confirmation = deletionConfirmationOf(deletion, messages.messages);
 
   // A conversa aberta não fica como não lida na lista, e abri-la conta como
   // interação para a conexão em tempo real (pesquisa, R9; ADR-043, item 4).
@@ -270,6 +320,26 @@ export default function ConversationScreen() {
           ) : null
         }
         sections={changeActions.sectionsFor(actionsMessage)}
+      />
+      <AppModal
+        description={confirmation?.description}
+        iconColor={colors.palette.red[700]}
+        iconName={confirmation?.iconName}
+        iconSize={32}
+        onRequestClose={deletion.cancel}
+        primaryAction={{
+          label: confirmation?.confirmLabel,
+          buttonStyle: BUTTON_STYLES.DANGER,
+          disabled: !deletion.canConfirm,
+          // A confirmação fecha sozinha quando a exclusão termina; na falha de
+          // rede, fica aberta para confirmar de novo.
+          closeOnPress: false,
+          onPress: deletion.confirm,
+        }}
+        secondaryAction={{ label: "Cancelar" }}
+        title={confirmation?.title}
+        variant="frame"
+        visible={Boolean(confirmation)}
       />
     </View>
   );

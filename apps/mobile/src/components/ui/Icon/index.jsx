@@ -733,6 +733,17 @@ const icons = {
       <Path d="M20 4L10.5 13.5M20 4L14 20L10.5 13.5M20 4L4 10L10.5 13.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
     ),
   },
+  // Escudo com o visto: a remoção pela moderação (SPEC-031; `ic/shield` dos
+  // frames CHAT 31.03, 31.09 e 31.10).
+  "shield-check": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Path d="M12 3.5L19.5 6V11.5C19.5 15.9 16.3 19.3 12 20.5C7.7 19.3 4.5 15.9 4.5 11.5V6L12 3.5Z" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
+        <Path d="M8.75 12L11 14.25L15.5 9.75" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    ),
+  },
   // Três pontos na vertical: o menu do cabeçalho da conversa (CHAT 22.10).
   "dots-vertical": {
     viewBox: "0 0 24 24",

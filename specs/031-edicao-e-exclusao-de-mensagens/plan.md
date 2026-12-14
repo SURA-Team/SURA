@@ -314,3 +314,13 @@ Sem violação a justificar. A exceção de fluxo registrada antes (o plano segu
 - **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14): `canModerateMessages` continua opcional no esquema** de `ConversationViewer`, embora o servidor o mande sempre a partir desta spec.
   - **Motivo:** é a alternativa da N6: clientes e mocks de specs anteriores seguem válidos sem o campo.
   - **Como desfazer:** pôr `canModerateMessages` em `required` do `ConversationViewer` no contrato.
+
+### Telas das histórias 2 e 3 (2026-12-14)
+
+- T059–T061, T070–T072 e T075 feitas, com os frames CHAT 31.01–31.04 e 31.08–31.11 abertos pelo MCP do Figma. Testes de tela em arquivos novos (`message-delete-screens.test.js`, `message-moderation-screens.test.js`; o da T075 em `message-model.test.js`), porque os existentes testam só a lógica.
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14): sem frame, a recusa da exclusão (409 do prazo; 403/409 da moderação) recarrega a conversa sem texto, e a falha de rede mantém a confirmação aberta.**
+  - **Motivo:** não há frame nem texto definido; recarregar mostra o estado real sem inventar mensagem. Levado à UX/UI.
+  - **Como desfazer:** mostrar um aviso em `useMessageDeletion.js` quando houver frame.
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14): o balão de `kind` desconhecido não tem ícone** (a lixeira enganaria) e "Remover" sem conexão fica indisponível como "Excluir" no 31.11.
+  - **Motivo:** o mínimo coerente sem frame. Levado à UX/UI.
+  - **Como desfazer:** pôr o ícone em `MessageNotice.jsx` e mudar o item em `change-sections.jsx`.
