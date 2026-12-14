@@ -24,6 +24,8 @@ apis:
     root: docs/04-contratos/openapi/usuarios.openapi.yaml
   chat:
     root: docs/04-contratos/openapi/chat.openapi.yaml
+  gerenciamento-de-tarefas:
+    root: docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml
 
 extends:
   - recommended

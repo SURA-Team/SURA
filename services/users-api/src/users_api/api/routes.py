@@ -600,10 +600,13 @@ def lookup_users_by_ids(
     dependencies=[Depends(require_internal_consumer("listUserDirectory"))],
 )
 def list_user_directory(request: Request, queries: ChatDirectoryQueriesDep) -> SuccessResponse:
-    """Colaboradores ativos para o Chat, pelo nome, sem contato (SPEC-022, DEC-003 q3)."""
+    """Colaboradores ativos para o Chat e para Tarefas, pelo nome, sem contato (SPEC-022,
+    DEC-003 q3, SPEC-035)."""
 
     query = _validate_query(UserDirectoryQuery, request)
-    result = queries.list_active(query.search, query.page, query.pageSize)
+    result = queries.list_active(
+        query.search, query.page, query.pageSize, property_id=query.propertyId
+    )
 
     return build_success_response(
         {
@@ -1106,6 +1109,7 @@ def _present_directory_entry(entry: UserDirectoryEntry) -> dict[str, str]:
     optional = {
         "photoFileId": entry.photo_file_id,
         "propertyId": entry.property_id,
+        "sectorId": entry.sector_id,
         "jobTitleId": entry.job_title_id,
     }
 

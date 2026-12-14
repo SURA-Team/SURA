@@ -1,0 +1,93 @@
+# tasks-api — Serviço de Gerenciamento de Tarefas
+
+Serviço de Gerenciamento de Tarefas do SURA, criado pela [SPEC-035 — Criar e atribuir tarefa](../../specs/035-criar-e-atribuir-tarefa/spec.md). Guarda as tarefas e o histórico de cada uma e expõe o [Contrato OpenAPI de Gerenciamento de Tarefas](../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml). As decisões técnicas estão no [plano da SPEC-035](../../specs/035-criar-e-atribuir-tarefa/plan.md), na [pesquisa](../../specs/035-criar-e-atribuir-tarefa/research.md) e no [modelo de dados](../../specs/035-criar-e-atribuir-tarefa/data-model.md); as regras de negócio, no [ADR-046 — Guarda e troca automática de responsável das tarefas](../../docs/02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md), no [ADR-047 — Quem atribui e quem vê tarefas](../../docs/02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md) e nas decisões citadas na spec.
+
+Este README descreve só como o código funciona e como trabalhar nele.
+
+## Situação
+
+Entregues as histórias 1 a 4 da spec (Fases 1 a 7 do [`tasks.md`](../../specs/035-criar-e-atribuir-tarefa/tasks.md)): `createTask`, `getTask` e `listAssigneeOptions`, a troca automática do responsável inativado ou transferido e a guarda de 5 anos. A tarefa aceita a origem no Chat; a ação "Criar tarefa" na mensagem é da história 5 da SPEC-030 (DEC-034). A lista de tarefas e as mudanças de status, prazo e responsável feitas por pessoas são das specs seguintes.
+
+## Camadas
+
+```text
+src/tasks_api/
+|-- api/             dependências (autenticação, correlação), erros, validação estrita e rotas
+|-- application/     casos de uso e portas (Usuários, Estrutura, Arquivos, auditoria, repositórios)
+|-- domain/          tarefa, histórico, troca do responsável, auditoria e permissões, sem banco nem HTTP
+|-- infrastructure/  modelos SQLAlchemy, repositórios PostgreSQL, clientes HTTP e auditoria em log
+|-- jobs/            reconciliação do responsável e expurgo
+|-- register_permission_catalog.py
+`-- main.py
+```
+
+- O banco é o `sura_tarefas`, com migrações em `alembic/`. A migração cria `tasks` e `task_history` e dá as permissões de cada papel: o serviço (`sura_tarefas_app`) só lê e inclui no histórico; só o expurgo (`sura_tarefas_expurgo`) apaga. O dono (`sura_tarefas`) roda as migrações.
+- O serviço não guarda nome, foto nem cargo dos colaboradores: busca-os em Usuários (`lookupUserDirectory` e `listUserDirectory`), Estrutura Organizacional (`lookupJobTitlesByIds` e `resolveOrganizationalManager`) e Arquivos (`issueFileReadUrl`).
+- Os clientes HTTP (`infrastructure/clients/`) têm timeout, retentativa só de leitura, circuit breaker por serviço e propagam `X-Correlation-ID`. Com `SERVICE_CLIENT_SECRET`, enviam o token de serviço (ADR-031), um por destino; sem ele, as chamadas saem sem o token, o que só `local` e `test` aceitam.
+- O access token é validado pela Auth API, em `getCurrentUserPermissions`, como no `org-api` e no `chat-api`.
+- A auditoria sai em log estruturado (`StructuredLogAuditTrail`, ADR-008) e nunca leva título nem descrição da tarefa.
+
+## Como rodar
+
+Com o Compose da raiz, o serviço sobe com o banco, as migrações (`tasks-api-init`), o registro do catálogo (`tasks-api-catalogo`) e a rotina `tasks-assignee-reconciliation`; o acesso é pelo gateway, em `/api/v1/tasks`. Veja o [README da raiz](../../README.md).
+
+Fora do Docker:
+
+```bash
+cd services/tasks-api
+python -m pip install -e "../../packages/python/sura-common[dev]" -e ".[dev]"
+alembic upgrade head
+uvicorn tasks_api.main:app --port 8050
+```
+
+### Variáveis
+
+Lidas em `src/tasks_api/settings.py`.
+
+| Variável | Padrão | Para |
+| --- | --- | --- |
+| `DATABASE_URL` | — | Banco do serviço (papel `sura_tarefas_app`; nas migrações, o dono) |
+| `TASKS_PURGE_DATABASE_URL` | — | Banco do expurgo, com o papel `sura_tarefas_expurgo` |
+| `SURA_ENV` | `local` | Ambiente. Fora de `local` e `test`, `SERVICE_CLIENT_SECRET` é obrigatório |
+| `SERVICE_CLIENT_SECRET` | — | Segredo do cliente de serviço `gerenciamento-de-tarefas` na Auth API |
+| `AUTH_API_BASE_URL`, `USERS_API_BASE_URL`, `ORG_API_BASE_URL`, `FILES_API_BASE_URL` | `http://localhost:<porta>/api/v1` | URLs-base das dependências, já com `/api/v1` |
+| `<DEPENDÊNCIA>_TIMEOUT_SECONDS`, `_MAX_RETRIES`, `_CIRCUIT_FAILURE_THRESHOLD`, `_CIRCUIT_RESET_SECONDS` | `2`, `1`, `5`, `30` | Limites de cada dependência (prefixos `AUTH_API`, `USERS_API`, `ORG_API` e `FILES_API`) |
+| `TASKS_TIME_ZONE` | `America/Sao_Paulo` | Fuso do cálculo de atraso (`overdue`) |
+| `TASKS_RECONCILIATION_INTERVAL_SECONDS` | `900` | Intervalo da reconciliação no Compose |
+| `TASKS_RETENTION_YEARS` | `5` | Anos de guarda depois da conclusão ou da exclusão |
+
+### Comandos
+
+```bash
+# Registra o catálogo de permissões `tasks` no Serviço de Usuários (uma vez por subida).
+python -m tasks_api.register_permission_catalog
+
+# Uma passagem da troca automática do responsável inativado ou transferido.
+# Sai com 1 quando Usuários ou Estrutura não respondem; nada muda nesse caso.
+python -m tasks_api.jobs.reconcile_assignees
+
+# Apaga as tarefas concluídas ou excluídas há mais de TASKS_RETENTION_YEARS anos,
+# com o histórico. Usa TASKS_PURGE_DATABASE_URL. No ambiente local, roda à mão.
+python -m tasks_api.jobs.purge_expired
+```
+
+As duas rotinas imprimem uma linha JSON com o resumo da passagem.
+
+## Testes
+
+```bash
+python -m ruff check services/tasks-api/src services/tasks-api/tests services/tasks-api/alembic
+python -m pytest services/tasks-api
+```
+
+- `tests/unit`: domínio, casos de uso com repositórios em memória, clientes HTTP com `httpx.MockTransport` e rotinas.
+- `tests/contract`: respostas conferidas contra o contrato de Gerenciamento de Tarefas.
+- `tests/integration`: banco, permissões dos papéis e clientes contra os mocks. Rodam só com as variáveis abaixo; sem elas, ficam pulados.
+
+| Variável | Para |
+| --- | --- |
+| `TASKS_TEST_POSTGRES_URL` | PostgreSQL vazio e descartável, com o usuário dono do banco e sem ser superusuário (ex.: `postgresql+psycopg://sura_tarefas:SENHA@127.0.0.1:5432/tasks_test`). O esquema `public` é recriado a cada sessão. |
+| `TASKS_TEST_ADMIN_POSTGRES_URL` | Usuário que cria papéis no mesmo banco, para os testes que rodam como `sura_tarefas_app` e `sura_tarefas_expurgo` (`SET ROLE`). Sem ele, esses testes ficam pulados, a menos que o usuário de `TASKS_TEST_POSTGRES_URL` já possa assumir os dois papéis. |
+| `TASKS_TEST_TOXIPROXY_URL` | API de controle do Toxiproxy (`http://127.0.0.1:8474`), com os mocks de Estrutura, Usuários e Arquivos nas portas 8666, 8667 e 8668, como no Compose (`up -d toxiproxy`). |
+
+Ainda não há job de CI para o tasks-api.
