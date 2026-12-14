@@ -224,8 +224,14 @@ const pad = (number) => String(number).padStart(2, "0");
 const dayNumber = (date) =>
   Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS;
 
+/** "Ontem", "Hoje" ou "Amanhã" pela data do aparelho; `undefined` nos outros dias. */
+export const relativeDayOf = (date, now) => RELATIVE_DAYS[dayNumber(date) - dayNumber(now)];
+
+/** "17:20". */
+export const timeLabelOf = (date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+
 /** "01/12", com o ano só quando não é o atual. */
-function shortDate(date, now) {
+export function shortDate(date, now) {
   const day = `${pad(date.getDate())}/${pad(date.getMonth() + 1)}`;
 
   return date.getFullYear() === now.getFullYear() ? day : `${day}/${date.getFullYear()}`;
@@ -243,7 +249,7 @@ export function dueLabelOf(item, now = new Date()) {
   const relative =
     item.dueGroup === TASK_DUE_GROUPS.TODAY
       ? RELATIVE_DAYS[0]
-      : RELATIVE_DAYS[dayNumber(date) - dayNumber(now)];
+      : relativeDayOf(date, now);
   const dayLabel = relative ?? `${WEEKDAYS[date.getDay()]}, ${shortDate(date, now)}`;
   const label = item.dueTime ? `${dayLabel}, ${item.dueTime}` : dayLabel;
 
@@ -255,10 +261,9 @@ export function completedLabelOf(item, now = new Date()) {
   if (!item.completedAt) return "Concluída";
 
   const date = new Date(item.completedAt);
-  const relative = RELATIVE_DAYS[dayNumber(date) - dayNumber(now)]?.toLowerCase();
-  const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  const relative = relativeDayOf(date, now)?.toLowerCase();
 
-  return `Concluída ${relative ?? shortDate(date, now)}, ${time}`;
+  return `Concluída ${relative ?? shortDate(date, now)}, ${timeLabelOf(date)}`;
 }
 
 /**

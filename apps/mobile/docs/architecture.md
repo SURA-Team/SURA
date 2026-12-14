@@ -134,6 +134,14 @@ Fachada dos serviços (escolhe a implementação)
   peças usam o mesmo `useTaskStatusChange`. O que cada pessoa vê e a classificação
   das recusas (404, 409, 412 e 428) ficam em
   `features/tasks/task-actions-model.js`; quem decide é o servidor.
+- `src/app/tasks/[id]/index.jsx` e `src/app/tasks/[id]/edit.jsx`: detalhe e edição
+  da tarefa (SPEC-036, TAR 36.11 a 36.20), com a carga em
+  `features/tasks/useTask.js` e os textos do detalhe em
+  `features/tasks/task-detail-model.js`. O detalhe consulta a tarefa sempre que
+  ganha o foco, também na volta da edição. A edição usa os campos da criação
+  (`features/tasks/components/TaskFormFields`) e envia só o que mudou, com a versão
+  lida ao abrir. Se a tarefa mudou nesse meio-tempo, ela volta ao detalhe, que
+  mostra o aviso (`features/tasks/task-refusal.js`).
 - `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
   (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
 - `src/app/first-access/registration.jsx`: autocadastro em quatro etapas

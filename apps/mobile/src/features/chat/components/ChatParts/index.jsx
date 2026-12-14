@@ -36,13 +36,16 @@ export function Caption({ children, style }) {
 
 /**
  * Barra fixa no rodapé, fora da rolagem, com a ação principal, uma ação
- * secundária opcional e uma legenda (CHAT 22.01, 22.07, 22.17 e 22.21).
+ * secundária opcional e uma legenda (CHAT 22.01, 22.07, 22.17 e 22.21). Com
+ * `children`, a barra mostra os botões de quem usa (TAR 36.11 a 36.14).
  */
-export function ActionBar({ action, secondaryAction, caption }) {
+export function ActionBar({ action, secondaryAction, caption, children }) {
   return (
     <View style={styles.actionBar}>
       <View style={styles.actionBarContent}>
-        <Button size={BUTTON_SIZES.LARGE} style={styles.actionButton} {...action} />
+        {children ?? (
+          <Button size={BUTTON_SIZES.LARGE} style={styles.actionButton} {...action} />
+        )}
         {secondaryAction ? (
           <Button
             buttonStyle={BUTTON_STYLES.CLEAR}

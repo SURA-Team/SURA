@@ -37,6 +37,7 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {"default" | "edit"} [appearance] `FIELD_APPEARANCES`.
  * @param {boolean} [disabled] campo que ainda não aceita digitação, com o fundo
  *   cinza, como a hora do prazo antes da data (TAR 35.01).
+ * @param {string} [icon] nome do `Icon` dentro do campo, à esquerda (TAR 36.17).
  */
 export const HINT_TONES = Object.freeze({
   DEFAULT: "default",
@@ -90,6 +91,7 @@ export default function TextField({
   locked = false,
   optional = false,
   disabled = false,
+  icon,
   appearance = FIELD_APPEARANCES.DEFAULT,
   accessibilityState,
   inputRef,
@@ -117,28 +119,36 @@ export default function TextField({
           <Icon color={colors.palette.grey[500]} name="lock" size={16} />
         </View>
       ) : (
-        <TextInput
-          accessibilityLabel={label}
-          accessibilityState={{ ...accessibilityState, disabled, invalid: Boolean(error) }}
-          multiline={multiline}
-          onChangeText={onChangeText}
-          onFocus={handleFocus}
-          placeholder={placeholder}
-          placeholderTextColor={colors.palette.grey[500]}
-          ref={effectiveRef}
-          style={[
-            styles.input,
-            styles.inputText,
-            appearance === FIELD_APPEARANCES.EDIT && styles.inputEdit,
-            multiline && styles.inputMultiline,
-            error && styles.inputError,
-            error && errorTone === "warning" && styles.inputWarning,
-            disabled && styles.inputDisabled,
-          ]}
-          value={value}
-          {...textInputProps}
-          editable={disabled ? false : textInputProps.editable}
-        />
+        <View>
+          <TextInput
+            accessibilityLabel={label}
+            accessibilityState={{ ...accessibilityState, disabled, invalid: Boolean(error) }}
+            multiline={multiline}
+            onChangeText={onChangeText}
+            onFocus={handleFocus}
+            placeholder={placeholder}
+            placeholderTextColor={colors.palette.grey[500]}
+            ref={effectiveRef}
+            style={[
+              styles.input,
+              styles.inputText,
+              appearance === FIELD_APPEARANCES.EDIT && styles.inputEdit,
+              multiline && styles.inputMultiline,
+              error && styles.inputError,
+              error && errorTone === "warning" && styles.inputWarning,
+              disabled && styles.inputDisabled,
+              icon && styles.inputWithIcon,
+            ]}
+            value={value}
+            {...textInputProps}
+            editable={disabled ? false : textInputProps.editable}
+          />
+          {icon ? (
+            <View pointerEvents="none" style={styles.inputIcon}>
+              <Icon color={colors.palette.grey[500]} name={icon} size={20} />
+            </View>
+          ) : null}
+        </View>
       )}
 
       {error ? (
@@ -201,6 +211,8 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     color: colors.palette.grey[600],
   },
+  inputWithIcon: { paddingLeft: 42 },
+  inputIcon: { position: "absolute", left: 14, top: 0, bottom: 0, justifyContent: "center" },
   hintToneText: { ...fontVariants.inter.medium, flex: 1 },
   inputText: {
     ...typography.p,

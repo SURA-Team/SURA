@@ -24,8 +24,15 @@ const PROGRESS_OPTIONS = Object.freeze([
  * @param {string} userId quem está vendo.
  * @param {{ pendingStatus: string | null, changeStatus: Function }} change
  * @param {boolean} [isOffline] seletor esmaecido e sem ação (TAR 36.16).
+ * @param {boolean} [isBusy] sem ação enquanto a tela atualiza a tarefa.
  */
-export default function TaskStatusControl({ task, userId, change, isOffline = false }) {
+export default function TaskStatusControl({
+  task,
+  userId,
+  change,
+  isOffline = false,
+  isBusy = false,
+}) {
   if (!taskActionsOf(task, userId).canChangeProgress) return null;
 
   const { pendingStatus, changeStatus } = change;
@@ -40,7 +47,7 @@ export default function TaskStatusControl({ task, userId, change, isOffline = fa
       <SegmentedControl
         accessibilityLabel="Status da tarefa"
         appearance={SEGMENTED_CONTROL_APPEARANCES.SOFT}
-        disabled={isOffline || pendingStatus !== null}
+        disabled={isOffline || isBusy || pendingStatus !== null}
         onChange={changeStatus}
         options={PROGRESS_OPTIONS}
         style={isOffline && styles.offline}
@@ -57,7 +64,13 @@ export default function TaskStatusControl({ task, userId, change, isOffline = fa
  *
  * @param {object} props os mesmos de `TaskStatusControl`.
  */
-export function TaskStatusAction({ task, userId, change, isOffline = false }) {
+export function TaskStatusAction({
+  task,
+  userId,
+  change,
+  isOffline = false,
+  isBusy = false,
+}) {
   const { canComplete, canReopen } = taskActionsOf(task, userId);
   if (!canComplete && !canReopen) return null;
 
@@ -70,7 +83,7 @@ export function TaskStatusAction({ task, userId, change, isOffline = false }) {
   return (
     <Button
       buttonStyle={buttonStyle}
-      disabled={isOffline || pendingStatus !== null}
+      disabled={isOffline || isBusy || pendingStatus !== null}
       label={canReopen ? "Reabrir" : completeLabel}
       loading={pendingStatus === target}
       onPress={() => changeStatus(target)}

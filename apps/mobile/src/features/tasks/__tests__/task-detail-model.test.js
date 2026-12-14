@@ -1,0 +1,104 @@
+// Modelo do detalhe da tarefa (SPEC-036, T049; frames TAR 36.11 a 36.16).
+import {
+  assigneeLineOf,
+  boxLabelOf,
+  creatorLineOf,
+  datesLabelOf,
+  detailBadgeOf,
+  offlineMessageOf,
+  PERSON_NAME_UNAVAILABLE,
+} from "../task-detail-model";
+import { taskBadgeLabelOf } from "@/features/tasks/components/TaskStatusBadge";
+
+const ANA = { id: "ana", name: "Ana Souza", jobTitleName: "Governanta" };
+const BRUNO = { id: "bruno", name: "Bruno Lima", photoUrl: "https://exemplo/foto" };
+const TASK = {
+  status: "todo",
+  reminder: false,
+  returned: false,
+  createdById: "ana",
+  createdBy: ANA,
+  assigneeId: "bruno",
+  assignee: BRUNO,
+};
+const REMINDER = { ...TASK, reminder: true, assigneeId: "ana", assignee: ANA };
+const RETURNED = { ...TASK, returned: true, assigneeId: undefined, assignee: undefined };
+
+describe("selo e aba", () => {
+  it.each([
+    [{ status: "todo" }, "A fazer"],
+    [{ status: "inProgress" }, "Em andamento"],
+    [{ status: "done" }, "Concluída"],
+    [{ status: "todo", returned: true }, "Devolvida"],
+    [{ status: "done", returned: true }, "Concluída"],
+  ])("%j mostra %s", (changes, label) => {
+    expect(taskBadgeLabelOf(detailBadgeOf({ ...TASK, ...changes }))).toBe(label);
+  });
+
+  it("diz a aba de quem está vendo", () => {
+    expect(boxLabelOf(TASK, "bruno")).toBe("Recebida");
+    expect(boxLabelOf(TASK, "ana")).toBe("Enviada");
+    expect(boxLabelOf(RETURNED, "ana")).toBe("Enviada");
+    expect(boxLabelOf(REMINDER, "ana")).toBe("Lembrete · só você vê");
+  });
+});
+
+describe("pessoas", () => {
+  it("mostra o nome e o cargo, e Você para quem está vendo", () => {
+    expect(assigneeLineOf(TASK, "ana")).toEqual({
+      name: "Bruno Lima",
+      detail: undefined,
+      avatarName: "Bruno Lima",
+      photoUrl: "https://exemplo/foto",
+    });
+    expect(assigneeLineOf(TASK, "bruno")).toMatchObject({ name: "Você", avatarName: "Bruno Lima" });
+    expect(creatorLineOf(TASK, "bruno")).toMatchObject({ name: "Ana Souza", detail: "Governanta" });
+    expect(creatorLineOf(TASK, "ana")).toMatchObject({ name: "Você", detail: "Você criou" });
+  });
+
+  it("no lembrete, só o responsável; na devolvida, ninguém", () => {
+    expect(assigneeLineOf(REMINDER, "ana")).toMatchObject({
+      name: "Você",
+      detail: "Lembrete pessoal",
+    });
+    expect(creatorLineOf(REMINDER, "ana")).toBeNull();
+    expect(assigneeLineOf(RETURNED, "ana")).toBeNull();
+  });
+
+  it("sem o nome, avisa que está indisponível", () => {
+    expect(assigneeLineOf({ ...TASK, assignee: undefined }, "ana").name).toBe(
+      PERSON_NAME_UNAVAILABLE,
+    );
+  });
+});
+
+describe("datas", () => {
+  // Datas no fuso do aparelho, para o teste não depender dele.
+  const now = new Date(2026, 11, 4, 15, 0);
+  const createdAt = new Date(2026, 11, 2, 8, 15).toISOString();
+
+  it.each([
+    [undefined, "Criada em 02/12 às 08:15"],
+    [new Date(2026, 11, 3, 17, 20), "Criada em 02/12 às 08:15 · Concluída ontem às 17:20"],
+    [new Date(2026, 11, 2, 9, 0), "Criada em 02/12 às 08:15 · Concluída em 02/12 às 09:00"],
+  ])("com a conclusão em %s", (completedAt, label) => {
+    expect(datesLabelOf({ createdAt, completedAt: completedAt?.toISOString() }, now)).toBe(label);
+  });
+});
+
+describe("faixa de sem conexão (TAR 36.16)", () => {
+  it.each([
+    [null, "Sem internet. Você vê o que já carregou."],
+    [{ canReopen: true }, "Sem internet. Reabrir volta quando a internet voltar."],
+    [
+      { canComplete: true, canEdit: true },
+      "Sem internet. Concluir e editar voltam quando a internet voltar.",
+    ],
+    [
+      { canComplete: true, canChangeProgress: true, canEdit: true },
+      "Sem internet. Concluir, mudar o status e editar voltam quando a internet voltar.",
+    ],
+  ])("%j", (actions, message) => {
+    expect(offlineMessageOf(actions)).toBe(message);
+  });
+});
