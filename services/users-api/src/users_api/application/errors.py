@@ -129,6 +129,11 @@ class TemporaryPasswordRevocationUnavailableError(Exception):
     pendente."""
 
 
+class OperationKeyConflictError(Exception):
+    """A chave do cancelamento em lote ja foi usada com outro motivo ou outra origem
+    (`IDEMPOTENCY_KEY_CONFLICT`, SPEC-010, D5)."""
+
+
 class AddressNotFoundError(Exception):
     """CEP nao encontrado, ou ViaCEP sem resposta ou com o circuito aberto (ADR-027)."""
 

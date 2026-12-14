@@ -19,6 +19,9 @@ from users_api.application.address_lookup_service import AddressLookupService
 from users_api.application.authorization_queries import AuthorizationQueries
 from users_api.application.chat_directory_queries import ChatDirectoryQueries
 from users_api.application.identity_queries import IdentityQueries
+from users_api.application.invitation_batch_cancellation import (
+    InvitationBatchCancellationService,
+)
 from users_api.application.invitation_service import InvitationService
 from users_api.application.job_title_roles_service import JobTitleRolesService
 from users_api.application.official_link_queries import OfficialLinkQueries
@@ -39,6 +42,7 @@ from users_api.application.ports.inactivation import (
     SessionRevoker,
 )
 from users_api.application.ports.invitation import (
+    InvitationBatchRepository,
     InvitationRepository,
     StructureDirectory,
     TemporaryPasswordIssuer,
@@ -489,6 +493,14 @@ def get_invitation_service(
     return InvitationService(
         repository, structure, issuer, revoker, audit_trail, links, hierarchy
     )
+
+
+def get_invitation_batch_cancellation_service(
+    repository: Annotated[InvitationBatchRepository, Depends(get_invitation_repository)],
+    revoker: Annotated[TemporaryPasswordRevoker, Depends(get_temporary_password_revoker)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> InvitationBatchCancellationService:
+    return InvitationBatchCancellationService(repository, revoker, audit_trail)
 
 
 def get_user_directory() -> UserDirectory:

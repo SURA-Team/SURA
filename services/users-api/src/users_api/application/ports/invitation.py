@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import datetime
 from typing import Protocol
 
 from users_api.domain.invitation import (
+    BatchCancellation,
+    BatchCancellationResult,
     ExpiredInvitation,
     InvitationEventType,
     InvitationPage,
@@ -16,8 +18,10 @@ from users_api.domain.invitation import (
     LinkNames,
     OfficialLinkNames,
     PreparedInvitation,
+    StartedBatchCancellation,
     StartedCancellation,
 )
+from users_api.domain.invitation_target import InvitationTarget
 from users_api.domain.scope import Reach
 from users_api.domain.user import UserStatus
 
@@ -102,6 +106,44 @@ class InvitationRepository(Protocol):
 
     def confirm_cancellation(self, cancellation_id: str, now: datetime) -> None:
         """Marca a revogacao como confirmada e grava o evento `cancelled`, uma vez so."""
+        ...
+
+
+class InvitationBatchRepository(Protocol):
+    """Cancelamento em lote pedido por Estrutura Organizacional (SPEC-010, D2 e D5)."""
+
+    def start_batch_cancellation(
+        self,
+        cancellation: BatchCancellation,
+        targets: Sequence[InvitationTarget],
+        requested_by: str | None,
+        now: datetime,
+    ) -> tuple[StartedBatchCancellation, ...]:
+        """Cria um registro pendente por convite dos alvos, ou retoma os da chave, sem mudar
+        nenhuma situacao.
+
+        Substitui o registro pendente de outra chave ou do cancelamento individual. Lanca
+        OperationKeyConflictError, sem alterar nada, quando a chave ja foi usada com outro
+        motivo ou outra origem.
+        """
+        ...
+
+    def is_unchanged(self, started: StartedBatchCancellation) -> bool:
+        """Se o convite continua pendente, com o mesmo registro e sem reenvio."""
+        ...
+
+    def confirm_batch_cancellation(
+        self,
+        cancellation: BatchCancellation,
+        started: Sequence[StartedBatchCancellation],
+        now: datetime,
+    ) -> BatchCancellationResult:
+        """Numa so transacao, passa a `invitation_cancelled` os convites que nao mudaram,
+        confirma o registro, grava o evento `cancelled` e apaga os envios incompletos (D23).
+
+        O registro do convite aceito, reenviado ou cancelado nesse meio-tempo e apagado, e
+        ele nao entra na quantidade.
+        """
         ...
 
 

@@ -22,6 +22,7 @@ from users_api.application.errors import (
     AuthorizationCacheUnavailableError,
     InvalidFieldError,
     InvitationConflictError,
+    OperationKeyConflictError,
     PermissionDeniedError,
     RoleAlreadyExistsError,
     RoleInUseError,
@@ -82,6 +83,9 @@ FORBIDDEN_CODE = "FORBIDDEN"
 FORBIDDEN_MESSAGE = "Você não tem permissão para realizar esta ação."
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente."
+# Cancelamento em lote dos convites (SPEC-010, D5).
+IDEMPOTENCY_KEY_CONFLICT_CODE = "IDEMPOTENCY_KEY_CONFLICT"
+IDEMPOTENCY_KEY_CONFLICT_MESSAGE = "A chave da operação já foi usada com outro conteúdo."
 # Consulta de CEP (TASK-USER-016, ADR-027).
 ADDRESS_NOT_FOUND_CODE = "ADDRESS_NOT_FOUND"
 ADDRESS_NOT_FOUND_MESSAGE = "Não encontramos o endereço deste CEP. Preencha os dados manualmente."
@@ -278,6 +282,16 @@ def register_error_handlers(app: FastAPI) -> None:
         del request
         return error_response(status.HTTP_409_CONFLICT, exc.code, exc.message)
 
+    async def on_operation_key_conflict(
+        request: Request, exc: OperationKeyConflictError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            IDEMPOTENCY_KEY_CONFLICT_CODE,
+            IDEMPOTENCY_KEY_CONFLICT_MESSAGE,
+        )
+
     # Fail closed: sem a Auth API (permissao), sem a confirmacao da invalidacao do cache ou
     # sem a confirmacao da revogacao, a operacao nao e concluida (ADR-007, ADR-025, ADR-030).
     async def on_service_unavailable(
@@ -353,6 +367,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(UserWithoutRolesError, on_user_without_roles)
     app.add_exception_handler(JobTitleDirectoryUnavailableError, on_service_unavailable)
     app.add_exception_handler(InvitationConflictError, on_invitation_conflict)
+    app.add_exception_handler(OperationKeyConflictError, on_operation_key_conflict)
     app.add_exception_handler(StructureReadDeniedError, on_structure_read_denied)
     app.add_exception_handler(StructureUnavailableError, on_service_unavailable)
     app.add_exception_handler(TemporaryPasswordUnavailableError, on_service_unavailable)

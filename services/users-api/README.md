@@ -14,6 +14,7 @@ Serviço de Usuários do SURA. Nesta versão, expõe à Auth API as duas consult
 | `countPropertyUserLinks` | `GET /api/v1/users/link-counts?propertyId=` (repetido, até 100) | Estrutura Organizacional |
 | `countSectorUserLinks` | `GET /api/v1/users/sector-link-counts?sectorId=&propertyId=` (cada um repetido, até 100) | Estrutura Organizacional |
 | `countStructureUserLinks` | `GET /api/v1/users/structure-link-counts?sectorId=&jobTitleId=` (um setor, cargos repetidos, até 100, ou ambos) | Estrutura Organizacional |
+| `cancelPendingInvitations` | `POST /api/v1/users/invitations/pending-cancellations` | Estrutura Organizacional |
 | `listPropertyJobTitles` | `GET /api/v1/users/property-job-titles?propertyId=` (repetido, até 100) | Estrutura Organizacional |
 | `listPropertyManagerCandidates` | `GET /api/v1/users/property-manager-candidates?query=&limit=` | Estrutura Organizacional |
 | `lookupUsersByIds` | `GET /api/v1/users/lookup?id=&propertyId=` (`id` repetido, até 100) | Estrutura Organizacional |
@@ -48,6 +49,8 @@ A [TASK-USER-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks
 ### Convites
 
 `inviteUser` e `resendInvitation` ([TASK-USER-005](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-005-implementar-cadastro-de-usuario.md)) pedem à Auth API a emissão da senha temporária (`issueTemporaryPassword`). Quem envia o e-mail único do convite, com a senha temporária e o link de download do aplicativo, é a Auth API; este serviço não envia e-mail nem tem configuração de SMTP ou de link ([ADR-026](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md), [TASK-USER-020](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-020-deixar-de-enviar-o-e-mail-de-download.md)). O convite é apresentado como enviado assim que a Auth API confirma a emissão; sem a confirmação, a resposta é HTTP 503 e a repetição retoma o envio com a mesma chave.
+
+`cancelPendingInvitations` (SPEC-010, ADR-026) cancela em lote os convites pendentes dos alvos informados por Estrutura Organizacional. Revoga cada senha temporária na Auth API antes de mudar qualquer situação: se uma revogação falhar, responde 503 e nenhum convite é cancelado. Repetir com a mesma `operationKey` retoma o que ficou pendente e devolve o total da chave; a mesma chave com outro motivo ou outra origem responde 409 `IDEMPOTENCY_KEY_CONFLICT`. O convite aceito, reenviado ou cancelado durante o lote não é alterado nem contado. Não exige permissão do usuário, que é só o autor registrado na auditoria.
 
 ### Vínculos e contagens
 
