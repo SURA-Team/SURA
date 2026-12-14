@@ -58,9 +58,7 @@ EXPECTED = {
 
 # Da SPEC-036: cada historia retira a operacao quando cria a rota.
 NOT_IMPLEMENTED: set[str] = {
-    "listMyTasks",
     "updateTask",
-    "changeTaskStatus",
     "returnTask",
     "deleteTask",
 }

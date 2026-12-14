@@ -117,14 +117,14 @@ description: "Lista de tarefas para implementar a SPEC-036 — Minhas tarefas"
 
 > **Escreva estes testes PRIMEIRO e confirme que eles FALHAM antes da implementação.**
 
-- [ ] T024 [P] [US1] Teste de contrato de `listMyTasks` em `services/tasks-api/tests/contract/test_list_my_tasks_contract.py`, validando a resposta contra o contrato oficial, com Usuários dublado:
+- [x] T024 [P] [US1] Teste de contrato de `listMyTasks` em `services/tasks-api/tests/contract/test_list_my_tasks_contract.py`, validando a resposta contra o contrato oficial, com Usuários dublado:
   - cada `box` devolve só os seus itens, sem repetir entre blocos (cenário 1.1);
   - `dueGroup` e `overdue` do item atrasado (cenário 1.3);
   - `createdBy` em `received`, `assignee` em `sent`, nenhum em `reminders`, sem `photoUrl` nem chamada a Arquivos (D17), e a lista volta 200 sem a pessoa com Usuários indisponível (cenário 1.4);
   - `section = completed` com as concluídas há 1 e há 29 dias, da mais recente para a mais antiga, e sem a de 31 dias, que o `getTask` ainda devolve (cenários 1.5 e 1.6);
   - a tarefa entre duas outras pessoas não aparece para um terceiro (cenário 1.8);
   - `box` ausente ou desconhecido dá 400; sem `tasks.tasks.read`, 403.
-- [ ] T025 [P] [US1] Teste de integração em `services/tasks-api/tests/integration/test_list_my_tasks.py`:
+- [x] T025 [P] [US1] Teste de integração em `services/tasks-api/tests/integration/test_list_my_tasks.py`:
   - a ordem dos grupos e dos prazos dentro deles, com prazo ontem, hoje sem hora, hoje com hora futura, amanhã e sem prazo (cenário 1.2), e, com dois atrasados, o que venceu há mais tempo primeiro (DEC-051 q2);
   - `counts` iguais à soma das páginas;
   - 120 itens abertos em páginas de 50, sem repetir nem pular (caso "Muitos itens"), e a página acima da última devolve a última;
@@ -133,9 +133,9 @@ description: "Lista de tarefas para implementar a SPEC-036 — Minhas tarefas"
 
 ### Implementação da história de usuário 1
 
-- [ ] T026 [US1] No repositório `services/tasks-api/src/tasks_api/infrastructure/postgres_task_repository.py`, criar `list_by_box(actor_id, box, section, today, now_time, page, page_size)` e `count_by_box(actor_id, box, today, now_time, thirty_days_ago)`: os filtros de bloco de `data-model.md` ("Derivados", linha "Bloco"); o grupo e a ordem da D11 numa expressão SQL com a data e a hora locais como parâmetros, para a página e as contagens concordarem; a seção `completed` filtrada por `tasks.completed_at >= agora − 30 dias` (instante, não dia do calendário; D3), da mais recente para a mais antiga, e `counts.completed` com o mesmo filtro; sempre `deleted_at` nulo; a página acima da última devolve a última, com o número dela. Usar os índices de T005 (depende de T005 e T009)
-- [ ] T027 [US1] Implementar o caso de uso `ListMyTasks` em `services/tasks-api/src/tasks_api/application/list_my_tasks.py` (D3): calcula "hoje" e "agora" no fuso `TASKS_TIME_ZONE`; chama `list_by_box` e `count_by_box`; resolve as pessoas da página com `task_people` (T020), só a que o bloco mostra e sem foto (D10 e D17). Teste unitário em `services/tasks-api/tests/unit/test_list_my_tasks.py`, com o repositório e as pessoas dublados (depende de T020 e T026)
-- [ ] T028 [US1] Criar os schemas `TaskBox`, `TaskDueGroup`, `TaskListItem`, `TaskListCounts` e `TaskListPage` em `services/tasks-api/src/tasks_api/api/schemas.py` e a rota `GET /tasks` (`listMyTasks`, permissão `tasks.tasks.read`, `box` obrigatório, `section` com padrão `open`, `page` e `pageSize` do contrato, por `validate_query`) em `services/tasks-api/src/tasks_api/api/routes/tasks.py`. A rota `GET /tasks` não colide com `POST /tasks` nem com `/tasks/assignee-options`. Retirar o `xfail` de `listMyTasks` (T002) (depende de T027)
+- [x] T026 [US1] No repositório `services/tasks-api/src/tasks_api/infrastructure/postgres_task_repository.py`, criar `list_by_box(actor_id, box, section, today, now_time, page, page_size)` e `count_by_box(actor_id, box, today, now_time, thirty_days_ago)`: os filtros de bloco de `data-model.md` ("Derivados", linha "Bloco"); o grupo e a ordem da D11 numa expressão SQL com a data e a hora locais como parâmetros, para a página e as contagens concordarem; a seção `completed` filtrada por `tasks.completed_at >= agora − 30 dias` (instante, não dia do calendário; D3), da mais recente para a mais antiga, e `counts.completed` com o mesmo filtro; sempre `deleted_at` nulo; a página acima da última devolve a última, com o número dela. Usar os índices de T005 (depende de T005 e T009)
+- [x] T027 [US1] Implementar o caso de uso `ListMyTasks` em `services/tasks-api/src/tasks_api/application/list_my_tasks.py` (D3): calcula "hoje" e "agora" no fuso `TASKS_TIME_ZONE`; chama `list_by_box` e `count_by_box`; resolve as pessoas da página com `task_people` (T020), só a que o bloco mostra e sem foto (D10 e D17). Teste unitário em `services/tasks-api/tests/unit/test_list_my_tasks.py`, com o repositório e as pessoas dublados (depende de T020 e T026)
+- [x] T028 [US1] Criar os schemas `TaskBox`, `TaskDueGroup`, `TaskListItem`, `TaskListCounts` e `TaskListPage` em `services/tasks-api/src/tasks_api/api/schemas.py` e a rota `GET /tasks` (`listMyTasks`, permissão `tasks.tasks.read`, `box` obrigatório, `section` com padrão `open`, `page` e `pageSize` do contrato, por `validate_query`) em `services/tasks-api/src/tasks_api/api/routes/tasks.py`. A rota `GET /tasks` não colide com `POST /tasks` nem com `/tasks/assignee-options`. Retirar o `xfail` de `listMyTasks` (T002) (depende de T027)
 
 ### Aplicativo — Minhas tarefas (história 1)
 
@@ -157,19 +157,19 @@ description: "Lista de tarefas para implementar a SPEC-036 — Minhas tarefas"
 
 ### Testes da história de usuário 2 (ao menos um por cenário de aceite) ⚠️
 
-- [ ] T034 [P] [US2] Teste de contrato de `changeTaskStatus` em `services/tasks-api/tests/contract/test_change_task_status_contract.py`:
+- [x] T034 [P] [US2] Teste de contrato de `changeTaskStatus` em `services/tasks-api/tests/contract/test_change_task_status_contract.py`:
   - o responsável conclui: 200, `completedAt`, novo `ETag` e `version + 1` (cenário 2.1);
   - quem criou conclui a enviada: 200 (cenário 2.2);
   - o responsável vai a `inProgress` e volta a `todo`; quem criou tenta `inProgress`: 409 (cenário 2.3);
   - reabrir pelos dois limpa `completedAt`; `done` → `inProgress`: 409 (cenário 2.4);
   - um terceiro: 404, e nada muda; sem `tasks.tasks.update`: 403 (cenário 2.5);
   - `If-Match` antigo: 412; ausente: 428; o mesmo status com `If-Match` antigo: 200 sem nova versão (casos "Concorrência" e "Toque duplo").
-- [ ] T035 [P] [US2] Teste de integração em `services/tasks-api/tests/integration/test_change_task_status.py`: a conclusão grava `tasks.completed_at` e um item `status_changed` com `status` e `completedAt`, e a reabertura grava o item com `from = done` (cenário 2.4, SC-005); dois pedidos simultâneos de conclusão com a mesma versão recebem os dois 200 e geram uma conclusão, um item de histórico e um evento (caso "Toque duplo"); o responsável muda o status e quem criou conclui com a versão antiga: 412; quem criou troca o responsável e o antigo conclui com a versão antiga: 404, e nada muda (caso "Concorrência", D4)
+- [x] T035 [P] [US2] Teste de integração em `services/tasks-api/tests/integration/test_change_task_status.py`: a conclusão grava `tasks.completed_at` e um item `status_changed` com `status` e `completedAt`, e a reabertura grava o item com `from = done` (cenário 2.4, SC-005); dois pedidos simultâneos de conclusão com a mesma versão recebem os dois 200 e geram uma conclusão, um item de histórico e um evento (caso "Toque duplo"); o responsável muda o status e quem criou conclui com a versão antiga: 412; quem criou troca o responsável e o antigo conclui com a versão antiga: 404, e nada muda (caso "Concorrência", D4)
 
 ### Implementação da história de usuário 2
 
-- [ ] T036 [US2] Implementar o caso de uso `ChangeTaskStatus` em `services/tasks-api/src/tasks_api/application/change_task_status.py` (D7): lê a tarefa com `visible_task` (T076); o mesmo status devolve a tarefa sem gravar, antes de conferir a versão (D4); senão, sem versão vira "versão ausente"; `can_change_status` (T011); preenche ou limpa `tasks.completed_at`; grava com `save_if_version` (T016) e o item `status_changed` (T013) na mesma transação; emite `TaskStatusChanged` depois do commit. Se a gravação falhar por versão, lê a tarefa de novo, noutra unidade de trabalho e com a regra de quem vê: com o status já igual ao pedido, devolve 200 com ela (toque duplo simultâneo, D4); senão, "versão divergente". Teste unitário em `services/tasks-api/tests/unit/test_change_task_status.py` (depende de T011, T013, T016 e T076)
-- [ ] T037 [US2] Criar o schema `TaskStatusInput` e a rota `PUT /tasks/{taskId}/status` (`changeTaskStatus`, permissão `tasks.tasks.update`, `If-Match`, 200 com `ETag`, sem as pessoas; D18) em `services/tasks-api/src/tasks_api/api/schemas.py` e `services/tasks-api/src/tasks_api/api/routes/tasks.py`. Retirar o `xfail` de `changeTaskStatus` (T002) (depende de T022 e T036)
+- [x] T036 [US2] Implementar o caso de uso `ChangeTaskStatus` em `services/tasks-api/src/tasks_api/application/change_task_status.py` (D7): lê a tarefa com `visible_task` (T076); o mesmo status devolve a tarefa sem gravar, antes de conferir a versão (D4); senão, sem versão vira "versão ausente"; `can_change_status` (T011); preenche ou limpa `tasks.completed_at`; grava com `save_if_version` (T016) e o item `status_changed` (T013) na mesma transação; emite `TaskStatusChanged` depois do commit. Se a gravação falhar por versão, lê a tarefa de novo, noutra unidade de trabalho e com a regra de quem vê: com o status já igual ao pedido, devolve 200 com ela (toque duplo simultâneo, D4); senão, "versão divergente". Teste unitário em `services/tasks-api/tests/unit/test_change_task_status.py` (depende de T011, T013, T016 e T076)
+- [x] T037 [US2] Criar o schema `TaskStatusInput` e a rota `PUT /tasks/{taskId}/status` (`changeTaskStatus`, permissão `tasks.tasks.update`, `If-Match`, 200 com `ETag`, sem as pessoas; D18) em `services/tasks-api/src/tasks_api/api/schemas.py` e `services/tasks-api/src/tasks_api/api/routes/tasks.py`. Retirar o `xfail` de `changeTaskStatus` (T002) (depende de T022 e T036)
 
 ### Aplicativo — concluir e status (história 2)
 
@@ -302,7 +302,7 @@ description: "Lista de tarefas para implementar a SPEC-036 — Minhas tarefas"
 - [ ] T074 Percorrer as seções 2 e 3 de `specs/036-minhas-tarefas/quickstart.md` no ambiente local e no aplicativo (verificação manual) e anotar o resultado de cada passo na descrição do PR
 - [ ] T075 Preparar a descrição do PR a partir de `specs/036-minhas-tarefas/plan.md` e `specs/036-minhas-tarefas/contracts/README.md`:
   - os cenários cobertos e onde está o teste de cada um; os avisos a quem criou, que são da SPEC-037;
-  - as decisões do Tech Lead de 2026-12-08 no formato Decisão / Motivo / Como desfazer (D2, D5 e D13), com as revisões do ADR-047, do ADR-046 e do ADR-019, e as de 2026-12-14 (D16 a D24);
+  - as decisões do Tech Lead de 2026-12-08 no formato Decisão / Motivo / Como desfazer (D2, D5 e D13), com as revisões do ADR-047, do ADR-046 e do ADR-019, e as de 2026-12-14 (D16 a D25);
   - os passos de implantação: registrar o catálogo `tasks` com as três permissões e rodar `python -m users_api.grant_permissions_to_all_roles` em cada ambiente;
   - o resultado da conferência com o Figma, tela por tela (T033, T042, T052, T062 e T069);
   - as pendências não bloqueantes do plan.md;

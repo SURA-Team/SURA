@@ -265,6 +265,13 @@ Decisões técnicas de mão dupla que faltavam, achadas na análise do plano con
 - **Motivo:** o código segue o ADR. O dado só fica guardado por mais tempo, nunca por menos, e nenhuma tarefa chega ao prazo antes de 2031.
 - **Como desfazer:** voltar a expressão na rotina e no índice, com revisão do ADR-046.
 
+### D25. Versão antiga e ação que deixou de caber
+
+**Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14):** as alterações respondem nesta ordem: 428, 409 e 412. Quando a tarefa mudou e a ação deixou de caber, a resposta é 409 `TASK_ACTION_NOT_ALLOWED`, e o aplicativo recarrega a tarefa tanto no 409 quanto no 412.
+
+- **Motivo:** o 409 diz o que de fato impede a ação, e recarregar nos dois casos deixa a tela igual ao servidor.
+- **Como desfazer:** conferir a versão antes da ação em `changeTaskStatus`, `updateTask`, `returnTask` e `deleteTask`.
+
 ## Pendências que não bloqueiam o plano
 
 - **UX/UI:**

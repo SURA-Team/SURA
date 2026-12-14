@@ -21,8 +21,12 @@ from pydantic import (
 
 from tasks_api.api.validation import StrictModel
 from tasks_api.application.list_assignee_options import AssigneeOptionPageView
+from tasks_api.application.list_my_tasks import TaskListItemView, TaskListPageView
+from tasks_api.application.task_people import TaskPersonView
+from tasks_api.domain.my_tasks import TaskBox, TaskSection
 from tasks_api.domain.task import (
     DESCRIPTION_MAX_LENGTH,
+    DueGroup,
     SourceType,
     TaskSource,
     TaskStatus,
@@ -76,6 +80,12 @@ class TaskInput(StrictModel):
         if value is None:
             raise ValueError("Valor nulo nao e aceito.")
         return value
+
+
+class TaskStatusInput(StrictModel):
+    """`TaskStatusInput` do contrato (`changeTaskStatus`; SPEC-036, T037)."""
+
+    status: TaskStatus
 
 
 class TaskSourceOutput(BaseModel):
@@ -274,3 +284,120 @@ def present_assignee_options(view: AssigneeOptionPageView) -> AssigneeOptionPage
             ),
         )
     )
+
+
+# `listMyTasks` (SPEC-036, T028)
+
+MY_TASKS_PAGE_SIZE = 50
+
+
+class ListMyTasksQuery(StrictModel):
+    """Parametros de `listMyTasks`: `box` obrigatorio, `section` com padrao `open`, `page` a
+    partir de 1 e `pageSize` de 1 a 100, com padrao de 50."""
+
+    box: TaskBox
+    section: TaskSection = TaskSection.OPEN
+    page: int = Field(default=1, ge=1, le=MAX_PAGE)
+    pageSize: int = Field(default=MY_TASKS_PAGE_SIZE, ge=1, le=100)
+
+
+class TaskListItem(BaseModel):
+    """`TaskListItem` do contrato; a pessoa vai no campo do bloco, so com o nome (D17)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    title: str
+    status: Literal["todo", "inProgress", "done"]
+    reminder: bool
+    returned: bool
+    dueDate: str | None = None
+    dueTime: str | None = None
+    overdue: bool
+    # `TaskDueGroup` do contrato; ausente na concluida.
+    dueGroup: DueGroup | None = None
+    completedAt: str | None = None
+    version: int
+    createdBy: TaskPerson | None = None
+    assignee: TaskPerson | None = None
+    returnedBy: TaskPerson | None = None
+
+
+class TaskListCounts(BaseModel):
+    """`TaskListCounts` do contrato."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    overdue: int
+    today: int
+    upcoming: int
+    noDueDate: int
+    completed: int
+
+
+class TaskListData(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[TaskListItem]
+    counts: TaskListCounts
+    pagination: Pagination
+
+
+class TaskListPage(BaseModel):
+    """`TaskListPage` do contrato."""
+
+    success: Literal[True] = True
+    data: TaskListData
+
+    def to_json(self) -> dict[str, Any]:
+        return self.model_dump(exclude_none=True)
+
+
+def present_my_tasks(view: TaskListPageView) -> TaskListPage:
+    return TaskListPage(
+        data=TaskListData(
+            items=[_list_item(view.box, item) for item in view.items],
+            counts=TaskListCounts(
+                overdue=view.counts.overdue,
+                today=view.counts.today,
+                upcoming=view.counts.upcoming,
+                noDueDate=view.counts.no_due_date,
+                completed=view.counts.completed,
+            ),
+            pagination=Pagination(
+                page=view.page,
+                pageSize=view.page_size,
+                totalItems=view.total_items,
+                totalPages=view.total_pages,
+            ),
+        )
+    )
+
+
+def _list_item(box: TaskBox, item: TaskListItemView) -> TaskListItem:
+    task = item.task
+    returned = is_returned(task)
+    person = _person(item.person)
+    sent = box is TaskBox.SENT
+    return TaskListItem(
+        id=task.id,
+        title=task.title,
+        status=_STATUS[task.status],
+        reminder=task.reminder,
+        returned=returned,
+        dueDate=task.due_date.isoformat() if task.due_date else None,
+        dueTime=task.due_time.strftime("%H:%M") if task.due_time is not None else None,
+        overdue=item.overdue,
+        dueGroup=item.due_group,
+        completedAt=_timestamp(task.completed_at) if task.completed_at else None,
+        version=task.version,
+        createdBy=person if box is TaskBox.RECEIVED else None,
+        assignee=person if sent and not returned else None,
+        returnedBy=person if sent and returned else None,
+    )
+
+
+def _person(person: TaskPersonView | None) -> TaskPerson | None:
+    if person is None:
+        return None
+    return TaskPerson(id=person.id, name=person.name, photoUrl=person.photo_url)

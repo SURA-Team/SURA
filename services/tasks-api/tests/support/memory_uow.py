@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
+from datetime import UTC, date, datetime, time
 
 from tasks_api.application.errors import PreconditionFailedError, TaskNotFoundError
 from tasks_api.application.ports.repositories import (
@@ -15,7 +16,8 @@ from tasks_api.application.ports.repositories import (
     Repositories,
 )
 from tasks_api.domain.history import HistoryEntry
-from tasks_api.domain.task import Task, TaskStatus
+from tasks_api.domain.my_tasks import BoxCounts, TaskBox, TaskSection
+from tasks_api.domain.task import DueGroup, Task, TaskStatus, due_group, due_sort_key
 
 
 class MemoryTasks:
@@ -69,6 +71,62 @@ class MemoryTasks:
         saved = replace(task, version=expected_version + 1)
         self.rows[task.id] = saved
         return saved
+
+    def list_by_box(
+        self,
+        actor_id: str,
+        box: TaskBox,
+        section: TaskSection,
+        *,
+        today: date,
+        now_time: time,
+        completed_since: datetime,
+        page: int,
+        page_size: int,
+    ) -> list[Task]:
+        in_box = self._in_box(actor_id, box)
+        if section is TaskSection.COMPLETED:
+            rows = [task for task in in_box if _completed_since(task, completed_since)]
+            rows.sort(key=lambda task: task.completed_at, reverse=True)
+        else:
+            rows = [task for task in in_box if task.status is not TaskStatus.DONE]
+            order = list(DueGroup)
+            rows.sort(
+                key=lambda task: (order.index(_group(task, today, now_time)), due_sort_key(task))
+            )
+        return rows[(page - 1) * page_size : page * page_size]
+
+    def count_by_box(
+        self,
+        actor_id: str,
+        box: TaskBox,
+        *,
+        today: date,
+        now_time: time,
+        completed_since: datetime,
+    ) -> BoxCounts:
+        in_box = self._in_box(actor_id, box)
+        groups = [_group(task, today, now_time) for task in in_box]
+        return BoxCounts(
+            *(groups.count(group) for group in DueGroup),
+            completed=sum(_completed_since(task, completed_since) for task in in_box),
+        )
+
+    def _in_box(self, actor_id: str, box: TaskBox) -> list[Task]:
+        mine = {
+            TaskBox.REMINDERS: lambda t: t.created_by == actor_id and t.assignee_id == actor_id,
+            TaskBox.RECEIVED: lambda t: t.created_by != actor_id and t.assignee_id == actor_id,
+            TaskBox.SENT: lambda t: t.created_by == actor_id and t.assignee_id != actor_id,
+        }[box]
+        return [task for task in self.rows.values() if task.deleted_at is None and mine(task)]
+
+
+def _group(task: Task, today: date, now_time: time) -> DueGroup | None:
+    return due_group(task, datetime.combine(today, now_time, tzinfo=UTC), "UTC")
+
+
+def _completed_since(task: Task, since: datetime) -> bool:
+    return task.status is TaskStatus.DONE and task.completed_at >= since
 
 
 class MemoryHistory:

@@ -20,10 +20,12 @@ from sura_common.service_auth import ServiceTokenProvider
 from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
 
 from tasks_api.api.etag import parse_if_match
+from tasks_api.application.change_task_status import ChangeTaskStatus
 from tasks_api.application.create_task import CreateTask, utc_now
 from tasks_api.application.errors import PermissionDeniedError
 from tasks_api.application.get_task import GetTask
 from tasks_api.application.list_assignee_options import ListAssigneeOptions
+from tasks_api.application.list_my_tasks import ListMyTasks
 from tasks_api.application.ports.audit_trail import AuditTrail
 from tasks_api.application.ports.job_titles import JobTitles
 from tasks_api.application.ports.organizational_manager import OrganizationalManagers
@@ -34,6 +36,7 @@ from tasks_api.application.ports.permission_resolver import (
 from tasks_api.application.ports.photo_urls import PhotoUrls
 from tasks_api.application.ports.repositories import UnitOfWork
 from tasks_api.application.ports.user_directory import UserDirectory
+from tasks_api.application.task_people import TaskPeople
 from tasks_api.domain.permissions import Principal
 from tasks_api.infrastructure.audit import StructuredLogAuditTrail
 from tasks_api.infrastructure.clients.auth_api_permission_resolver import (
@@ -191,6 +194,30 @@ def get_get_task(
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
 ) -> GetTask:
     return GetTask(unit_of_work, audit_trail)
+
+
+def get_task_people(
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
+    photos: Annotated[PhotoUrls, Depends(get_photo_urls)],
+) -> TaskPeople:
+    return TaskPeople(users, photos)
+
+
+def get_list_my_tasks(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    people: Annotated[TaskPeople, Depends(get_task_people)],
+    settings: Annotated[TasksSettings, Depends(get_tasks_settings)],
+    clock: Annotated[Callable[[], datetime], Depends(get_clock)],
+) -> ListMyTasks:
+    return ListMyTasks(unit_of_work, people, time_zone=settings.time_zone, now=clock)
+
+
+def get_change_task_status(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    clock: Annotated[Callable[[], datetime], Depends(get_clock)],
+) -> ChangeTaskStatus:
+    return ChangeTaskStatus(unit_of_work, audit_trail, now=clock)
 
 
 @lru_cache
