@@ -38,8 +38,8 @@ const draft = useFormDraft({
 | `OFFER_BODY.property` | "Encontramos um rascunho da propriedade "{nome}", salvo neste celular em {dd/mm/aaaa}, às {hh:mm}." | PROP 14.01 |
 | `OFFER_BODY.sector` | "Encontramos um rascunho do setor "{nome}", salvo neste celular em {dd/mm/aaaa}, às {hh:mm}." | SET 14.01 |
 | `OFFER_BODY.jobTitle` | "Encontramos um rascunho do cargo "{nome}", salvo neste celular em {dd/mm/aaaa}, às {hh:mm}." | CARG 14.01 |
-| `OFFER_BODY.fileUpload` | "Encontramos um envio com {n} arquivos, salvo neste celular em {dd/mm/aaaa}, às {hh:mm}." | ARQ 14.01 |
-| `OFFER_BODY.invitation` | "Há um rascunho do convite para "{e-mail}" salvo neste celular em {dd/mm/aaaa}, {hh:mm}." | USR 14.01 |
+| `OFFER_BODY.fileUpload` | Com 1 arquivo: "Encontramos um envio com 1 arquivo, salvo neste celular em {dd/mm/aaaa}, às {hh:mm}." Com 2 ou mais: "Encontramos um envio com {n} arquivos, salvo neste celular em {dd/mm/aaaa}, às {hh:mm}." | ARQ 14.01; DEC-112 q1 (singular) |
+| `OFFER_BODY.invitation` | "Encontramos um rascunho do convite para "{e-mail}", salvo neste celular em {dd/mm/aaaa}, às {hh:mm}." | USR 14.01; DEC-112 q2 (mesmo modelo dos outros cadastros) |
 | `OFFER_ACTION` | "Continuar de onde parou" | PROP 14.01, SET 14.01, CARG 14.01, ARQ 14.01, USR 14.01 |
 | `OFFER_FOOTER` | "Se você começar do zero, o rascunho é apagado. Rascunhos ficam guardados por 7 dias." O número vem de `DRAFT_CONFIG.validityDays` (D12) | PROP 14.01, SET 14.01, CARG 14.01, ARQ 14.01, USR 14.01 |
 | `SAVED_BADGE` | "Rascunho salvo" | FR-003; PROP 14.03, 14.06, ARQ 14.03 |
@@ -55,7 +55,9 @@ const draft = useFormDraft({
 
 Os textos entre chaves são preenchidos pelo formulário com `offerLabel`, `offerSavedAt` e `offerFileCount`. O botão "Tentar novamente" do PROP 14.08 é o do envio de cada cadastro e não está nesta lista.
 
-PENDENTE (UX/UI): o modelo do USR 14.01 ("Há um rascunho… salvo neste celular em {data}, {hora}") é diferente do dos outros quatro avisos ("Encontramos um rascunho…, salvo neste celular em {data}, às {hora}"), e o ARQ 14.01 só mostra o plural ("3 arquivos"), sem o texto para 1 arquivo nem para o rascunho do envio sem arquivo, só com os detalhes. Vale o texto de cada frame até a UX/UI responder. Propostas: "Encontramos um rascunho do convite para "{e-mail}", salvo neste celular em {dd/mm/aaaa}, às {hh:mm}."; "Encontramos um envio com 1 arquivo, salvo neste celular em…"; e "Encontramos um rascunho do envio, salvo neste celular em…".
+O texto do USR 14.01 e o singular do ARQ 14.01 foram decididos na DEC-112 (2026-12-14): o convite usa o mesmo modelo dos outros cadastros (q2), e o envio com 1 arquivo usa o singular (q1).
+
+PENDENTE (UX/UI): o ARQ 14.01 não tem texto para o rascunho do envio sem arquivo, só com os detalhes. Proposta: "Encontramos um rascunho do envio, salvo neste celular em {dd/mm/aaaa}, às {hh:mm}.".
 
 ## O que o formulário continua fazendo
 

@@ -56,6 +56,11 @@ O comportamento do rascunho já está decidido e registrado no acervo. Esta spec
 
 - Q: O código do mecanismo precisa esperar o parecer do Jurídico? → A: Não; o que espera o parecer é ligar o rascunho a um cadastro real. Esta spec entrega só o mecanismo, testado num formulário de teste, e nenhum dado pessoal é guardado até alguém ligá-lo. O prazo, a cópia de arquivos e os cadastros com rascunho ficam configuráveis, para seguir o que o parecer pedir (DEC-104 q1; FR-013).
 
+### Sessão 2026-12-14
+
+- Q: No ARQ 14.01, que só mostra o plural, qual é o texto do aviso com um arquivo só? → A: O singular: "Encontramos um envio com 1 arquivo, salvo neste celular em 07/12/2026, às 15:40." A partir de dois arquivos, vale o plural do frame (DEC-112 q1).
+- Q: O aviso do USR 14.01 ("Há um rascunho do convite para "X" salvo neste celular em 07/12/2026, 15:40.") segue o modelo dos outros cadastros? → A: Sim: "Encontramos um rascunho do convite para "X", salvo neste celular em 07/12/2026, às 15:40.", porque os cinco cadastros usam os mesmos textos (DEC-112 q2; SC-005).
+
 ## Dependências entre specs
 
 Specs sem merge na `dev` que este `spec.md` declara como dependência:
