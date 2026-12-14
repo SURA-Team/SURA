@@ -22,6 +22,7 @@ from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation
 from tasks_api.api.etag import parse_if_match
 from tasks_api.application.change_task_status import ChangeTaskStatus
 from tasks_api.application.create_task import CreateTask, utc_now
+from tasks_api.application.delete_task import DeleteTask
 from tasks_api.application.errors import PermissionDeniedError
 from tasks_api.application.get_task import GetTask
 from tasks_api.application.list_assignee_options import ListAssigneeOptions
@@ -239,6 +240,14 @@ def get_return_task(
     clock: Annotated[Callable[[], datetime], Depends(get_clock)],
 ) -> ReturnTask:
     return ReturnTask(unit_of_work, audit_trail, now=clock)
+
+
+def get_delete_task(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    clock: Annotated[Callable[[], datetime], Depends(get_clock)],
+) -> DeleteTask:
+    return DeleteTask(unit_of_work, audit_trail, now=clock)
 
 
 @lru_cache

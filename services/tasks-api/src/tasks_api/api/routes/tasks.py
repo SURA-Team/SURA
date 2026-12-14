@@ -1,6 +1,6 @@
 """Rotas do contrato de Gerenciamento de Tarefas: `createTask`, `getTask` (T040) e
 `listAssigneeOptions` (T059), da SPEC-035, e `listMyTasks` (T028), `changeTaskStatus`
-(T037), `updateTask` (T048) e `returnTask` (T057), da SPEC-036."""
+(T037), `updateTask` (T048), `returnTask` (T057) e `deleteTask` (T066), da SPEC-036."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from tasks_api.api.dependencies import (
     get_clock,
     get_correlation_id,
     get_create_task,
+    get_delete_task,
     get_get_task,
     get_list_assignee_options,
     get_list_my_tasks,
@@ -41,6 +42,7 @@ from tasks_api.api.schemas import (
 from tasks_api.api.validation import NoQuery, validate_query
 from tasks_api.application.change_task_status import ChangeTaskStatus
 from tasks_api.application.create_task import CreateTask, CreateTaskCommand
+from tasks_api.application.delete_task import DeleteTask
 from tasks_api.application.get_task import GetTask
 from tasks_api.application.list_assignee_options import ListAssigneeOptions
 from tasks_api.application.list_my_tasks import ListMyTasks
@@ -201,6 +203,27 @@ def update_task(
         content=present_task(task, now=clock(), time_zone=settings.time_zone).to_json(),
         headers={"ETag": format_etag(task.version)},
     )
+
+
+@router.delete("/tasks/{taskId}", operation_id="deleteTask", response_model=None)
+def delete_task(
+    request: Request,
+    task_id: Annotated[str, Path(alias="taskId", min_length=1, max_length=64)],
+    expected_version: IfMatchDep,
+    principal: Annotated[Principal, Depends(require_permission(TASKS_UPDATE))],
+    use_case: Annotated[DeleteTask, Depends(get_delete_task)],
+    correlation_id: CorrelationIdDep,
+) -> Response:
+    """Exclui o lembrete, so para quem o criou (SPEC-036, D9)."""
+
+    validate_query(NoQuery, request)
+    use_case(
+        principal,
+        task_id,
+        expected_version=expected_version,
+        correlation_id=correlation_id,
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.put("/tasks/{taskId}/status", operation_id="changeTaskStatus", response_model=None)

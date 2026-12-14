@@ -56,10 +56,8 @@ EXPECTED = {
     ),
 }
 
-# Da SPEC-036: cada historia retira a operacao quando cria a rota.
-NOT_IMPLEMENTED: set[str] = {
-    "deleteTask",
-}
+# Vazio: as oito operacoes do contrato 0.2.0 tem rota.
+NOT_IMPLEMENTED: set[str] = set()
 
 
 def _contract_operations() -> dict[str, tuple[str, str, set[str]]]:

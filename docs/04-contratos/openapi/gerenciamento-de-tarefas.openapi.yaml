@@ -4,8 +4,8 @@
 # Status: aprovado
 # atualizado_em: 2026-12-14
 # Origem: SPEC-035 — Criar e atribuir tarefa (`specs/035-criar-e-atribuir-tarefa/`, branch `feat/SPEC-035-criar-e-atribuir-tarefa`). Contrato novo, com `createTask`, `getTask` e `listAssigneeOptions` e as permissões `tasks.tasks.create` e `tasks.tasks.read`, pelas decisões DEC-023 e DEC-024 do Suricato (ADR-047 e ADR-046) e pelas decisões técnicas do plano da spec.
-# Versão 0.2.0: SPEC-036 — Minhas tarefas (`specs/036-minhas-tarefas/`, branch `feat/SPEC-036-minhas-tarefas`). Acrescenta `listMyTasks`, `updateTask`, `changeTaskStatus`, `returnTask` e `deleteTask`, a permissão `tasks.tasks.update` (revisão de 2026-12-08 do ADR-047), o controle otimista de concorrência (`ETag` e `If-Match`), a devolução e o código `TASK_ACTION_NOT_ALLOWED`. `assigneeId` deixa de ser obrigatório na resposta, porque a tarefa devolvida fica sem responsável; nenhuma operação estava implementada nem tinha consumidor publicado.
-# Origem da alteração: SPEC-036 (T077 e T080; D22 e D23 do plano): `TaskListItem` ganha `returnedBy`, só em `sent`, para mostrar quem devolveu (DEC-052 q3), e `TaskPerson` ganha `jobTitleName`, só em `getTask`. Os dois campos são opcionais. Alteração anterior — SPEC-035 (revisão do PR #177, bloqueio 1): a descrição de `listAssigneeOptions` explica a paginação, com `totalPages` do Serviço de Usuários, para nenhum colega sumir da última página. Alteração anterior — SPEC-035 (T090): `createTask`, `getTask` e `listAssigneeOptions` passam a `IMPLEMENTADO`, com o `tasks-api`. Só a situação das operações muda.
+# Versão 0.2.0: SPEC-036 — Minhas tarefas (`specs/036-minhas-tarefas/`, branch `feat/SPEC-036-minhas-tarefas`). Acrescenta `listMyTasks`, `updateTask`, `changeTaskStatus`, `returnTask` e `deleteTask`, a permissão `tasks.tasks.update` (revisão de 2026-12-08 do ADR-047), o controle otimista de concorrência (`ETag` e `If-Match`), a devolução e o código `TASK_ACTION_NOT_ALLOWED`. `assigneeId` deixa de ser obrigatório na resposta, porque a tarefa devolvida fica sem responsável; as operações da SPEC-035 já estavam implementadas, mas nenhuma tinha consumidor publicado.
+# Origem da alteração: SPEC-036 (T071): `listMyTasks`, `updateTask`, `changeTaskStatus`, `returnTask` e `deleteTask` passam a `IMPLEMENTADO`, com o `tasks-api`. Só a situação das operações muda. Alteração anterior — SPEC-036 (T077 e T080; D22 e D23 do plano): `TaskListItem` ganha `returnedBy`, só em `sent`, para mostrar quem devolveu (DEC-052 q3), e `TaskPerson` ganha `jobTitleName`, só em `getTask`. Os dois campos são opcionais. Alteração anterior — SPEC-035 (revisão do PR #177, bloqueio 1): a descrição de `listAssigneeOptions` explica a paginação, com `totalPages` do Serviço de Usuários, para nenhum colega sumir da última página. Alteração anterior — SPEC-035 (T090): `createTask`, `getTask` e `listAssigneeOptions` passam a `IMPLEMENTADO`, com o `tasks-api`. Só a situação das operações muda.
 
 openapi: 3.0.3
 
@@ -98,7 +98,7 @@ paths:
       tags: [Tarefas]
       summary: Listar Minhas tarefas, por bloco
       operationId: listMyTasks
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: tasks.tasks.read, sem escopo (DEC-023 q2, ADR-047)
       x-sura-adrs: [ADR-007, ADR-015, ADR-047]
       description: |
@@ -336,7 +336,7 @@ paths:
       tags: [Tarefas]
       summary: Editar tarefa
       operationId: updateTask
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: tasks.tasks.update, sem escopo (DEC-023 q1, ADR-047)
       x-sura-adrs: [ADR-007, ADR-008, ADR-011, ADR-017, ADR-029, ADR-047]
       description: |
@@ -407,7 +407,7 @@ paths:
       tags: [Tarefas]
       summary: Excluir lembrete
       operationId: deleteTask
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: tasks.tasks.update, sem escopo (DEC-023 q1, ADR-047)
       x-sura-adrs: [ADR-007, ADR-008, ADR-017, ADR-029, ADR-046, ADR-047]
       description: |
@@ -447,7 +447,7 @@ paths:
       tags: [Tarefas]
       summary: Mudar o status, concluir ou reabrir
       operationId: changeTaskStatus
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: tasks.tasks.update, sem escopo (DEC-023 q1, ADR-047)
       x-sura-adrs: [ADR-007, ADR-008, ADR-017, ADR-029, ADR-047]
       description: |
@@ -509,7 +509,7 @@ paths:
       tags: [Tarefas]
       summary: Devolver tarefa a quem criou
       operationId: returnTask
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: tasks.tasks.update, sem escopo (DEC-023 q1, ADR-047)
       x-sura-adrs: [ADR-007, ADR-008, ADR-011, ADR-017, ADR-029, ADR-047]
       description: |
