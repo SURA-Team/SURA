@@ -21,6 +21,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.exc import IntegrityError
 
 from org_api.application.errors import PropertyAlreadyExistsError
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 from org_api.domain.property_managers import PropertyManagerAssignment
 from org_api.infrastructure.database import (
@@ -93,7 +94,7 @@ def test_GravaELeALista_PrincipalPrimeiroEAdicionaisPeloInicio(banco: Engine) ->
         _manager("user-20", False, NOW),
     )
 
-    repository.save(prop)
+    repository.save(prop, NO_HISTORY)
 
     stored = repository.get_by_id("p-1")
     assert stored is not None
@@ -107,10 +108,10 @@ def test_GravaELeALista_PrincipalPrimeiroEAdicionaisPeloInicio(banco: Engine) ->
 def test_TrocaOPrincipalNumaSoTransacaoSemFerirOIndiceUnico(banco: Engine) -> None:
     repository = PostgresPropertyRepository(create_session_factory(banco))
     prop = _property("p-1", "11111111000111", _manager("user-10", True), _manager("user-20", False))
-    repository.save(prop)
+    repository.save(prop, NO_HISTORY)
 
     swapped = (_manager("user-20", True), _manager("user-10", False))
-    repository.save(prop.with_data(replace(prop.data, managers=swapped), updated_at=LATER))
+    repository.save(prop.with_data(replace(prop.data, managers=swapped), updated_at=LATER), NO_HISTORY)
 
     stored = repository.get_by_id("p-1")
     assert stored is not None
@@ -124,10 +125,10 @@ def test_TrocaOPrincipalNumaSoTransacaoSemFerirOIndiceUnico(banco: Engine) -> No
 def test_CnpjRepetidoNaGravacaoViraPropriedadeJaCadastrada(banco: Engine) -> None:
     # O cadastro simultaneo do mesmo CNPJ passa pela consulta previa e para no indice.
     repository = PostgresPropertyRepository(create_session_factory(banco))
-    repository.save(_property("p-1", "11111111000111", _manager("user-10", True)))
+    repository.save(_property("p-1", "11111111000111", _manager("user-10", True)), NO_HISTORY)
 
     with pytest.raises(PropertyAlreadyExistsError):
-        repository.save(_property("p-2", "11111111000111", _manager("user-20", True)))
+        repository.save(_property("p-2", "11111111000111", _manager("user-20", True)), NO_HISTORY)
 
 
 def test_OutraViolacaoNaGravacaoNaoViraCnpjJaCadastrado(banco: Engine) -> None:
@@ -137,16 +138,16 @@ def test_OutraViolacaoNaGravacaoNaoViraCnpjJaCadastrado(banco: Engine) -> None:
     repeated = _property("p-1", "11111111000111", _manager("user-10", True), _manager("user-10", False))
 
     with pytest.raises(IntegrityError):
-        repository.save(repeated)
+        repository.save(repeated, NO_HISTORY)
     assert repository.get_by_id("p-1") is None
 
 
 def test_InativacaoApagaAsLinhas(banco: Engine) -> None:
     repository = PostgresPropertyRepository(create_session_factory(banco))
     prop = _property("p-1", "11111111000111", _manager("user-10", True))
-    repository.save(prop)
+    repository.save(prop, NO_HISTORY)
 
-    repository.save(prop.inactivate(updated_at=LATER))
+    repository.save(prop.inactivate(updated_at=LATER), NO_HISTORY)
 
     with banco.connect() as connection:
         count = connection.scalar(text("select count(*) from property_managers"))
@@ -156,9 +157,9 @@ def test_InativacaoApagaAsLinhas(banco: Engine) -> None:
 
 def test_BuscaAsPropriedadesDeUmResponsavel(banco: Engine) -> None:
     repository = PostgresPropertyRepository(create_session_factory(banco))
-    repository.save(_property("p-a", "11111111000111", _manager("user-r", False), _manager("user-1", True)))
-    repository.save(_property("p-b", "22222222000122", _manager("user-r", True)))
-    repository.save(_property("p-c", "33333333000133", _manager("user-2", True)))
+    repository.save(_property("p-a", "11111111000111", _manager("user-r", False), _manager("user-1", True)), NO_HISTORY)
+    repository.save(_property("p-b", "22222222000122", _manager("user-r", True)), NO_HISTORY)
+    repository.save(_property("p-c", "33333333000133", _manager("user-2", True)), NO_HISTORY)
 
     found = repository.list_by_manager("user-r")
 
@@ -168,9 +169,9 @@ def test_BuscaAsPropriedadesDeUmResponsavel(banco: Engine) -> None:
 
 def test_ListagemTrazOsResponsaveisDeCadaPropriedade(banco: Engine) -> None:
     repository = PostgresPropertyRepository(create_session_factory(banco))
-    repository.save(_property("p-a", "11111111000111", _manager("user-1", True)))
+    repository.save(_property("p-a", "11111111000111", _manager("user-1", True)), NO_HISTORY)
     repository.save(
-        _property("p-b", "22222222000122", _manager("user-2", True), _manager("user-3", False))
+        _property("p-b", "22222222000122", _manager("user-2", True), _manager("user-3", False)), NO_HISTORY
     )
 
     page = repository.list_page(property_query())

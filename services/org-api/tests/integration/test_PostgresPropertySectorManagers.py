@@ -20,6 +20,7 @@ from sqlalchemy import inspect, text
 from sqlalchemy.engine import Engine
 
 from org_api.application.errors import PreconditionFailedError, SectorNotFoundError
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.property import (
     Property,
     PropertyAlreadyInactiveError,
@@ -91,8 +92,8 @@ def banco(monkeypatch: pytest.MonkeyPatch) -> Iterator[Engine]:
     command.upgrade(_alembic(), "head")
     engine = create_database_engine(POSTGRES_URL or "")
     properties = PostgresPropertyRepository(create_session_factory(engine))
-    properties.save(_property("p-1", "11111111000111"))
-    properties.save(_property("p-2", "22222222000122"))
+    properties.save(_property("p-1", "11111111000111"), NO_HISTORY)
+    properties.save(_property("p-2", "22222222000122"), NO_HISTORY)
     with engine.begin() as connection:
         for sector_id in ("s-1", "s-2", "s-3"):
             connection.execute(
@@ -152,7 +153,7 @@ def test_TrocaComAVersaoCertaGravaESobeAVersao(banco) -> None:
     repository = _repository(banco)
 
     replaced = repository.replace(
-        "p-1", "s-1", (_manager("u-2", position=1), _manager("u-1", True, 0)), expected_version=1
+        "p-1", "s-1", (_manager("u-2", position=1), _manager("u-1", True, 0)), expected_version=1, history=NO_HISTORY
     )
 
     assert replaced.version == 2
@@ -164,10 +165,10 @@ def test_TrocaComAVersaoCertaGravaESobeAVersao(banco) -> None:
 
 def test_TrocaComVersaoAntigaE412ENadaMuda(banco) -> None:
     repository = _repository(banco)
-    first = repository.replace("p-1", "s-1", (_manager("u-1", True),), expected_version=1)
+    first = repository.replace("p-1", "s-1", (_manager("u-1", True),), expected_version=1, history=NO_HISTORY)
 
     with pytest.raises(PreconditionFailedError):
-        repository.replace("p-1", "s-1", (_manager("u-9", True),), expected_version=1)
+        repository.replace("p-1", "s-1", (_manager("u-9", True),), expected_version=1, history=NO_HISTORY)
 
     assert repository.get("p-1", "s-1") == first
 
@@ -177,14 +178,14 @@ def test_DuasTrocasSimultaneasSoUmaPassa(banco, first_row_exists: bool) -> None:
     repository = _repository(banco)
     expected = 1
     if first_row_exists:
-        repository.replace("p-1", "s-1", (_manager("u-0", True),), expected_version=1)
+        repository.replace("p-1", "s-1", (_manager("u-0", True),), expected_version=1, history=NO_HISTORY)
         expected = 2
     barrier = Barrier(2)
 
     def write(user_id: str) -> str:
         barrier.wait()
         try:
-            repository.replace("p-1", "s-1", (_manager(user_id, True),), expected_version=expected)
+            repository.replace("p-1", "s-1", (_manager(user_id, True),), expected_version=expected, history=NO_HISTORY)
         except PreconditionFailedError:
             return "412"
         return "ok"
@@ -200,10 +201,10 @@ def test_DuasTrocasSimultaneasSoUmaPassa(banco, first_row_exists: bool) -> None:
 
 def test_ListasDoUsuarioEDaPropriedade(banco) -> None:
     repository = _repository(banco)
-    repository.replace("p-1", "s-1", (_manager("u-1", True), _manager("u-2", position=1)), 1)
-    repository.replace("p-1", "s-2", (_manager("u-2", True),), 1)
-    repository.replace("p-2", "s-1", (_manager("u-3", True),), 1)
-    repository.replace("p-2", "s-3", (), 1)
+    repository.replace("p-1", "s-1", (_manager("u-1", True), _manager("u-2", position=1)), 1, NO_HISTORY)
+    repository.replace("p-1", "s-2", (_manager("u-2", True),), 1, NO_HISTORY)
+    repository.replace("p-2", "s-1", (_manager("u-3", True),), 1, NO_HISTORY)
+    repository.replace("p-2", "s-3", (), 1, NO_HISTORY)
 
     of_user = repository.lists_of_user("u-2")
     of_property = repository.lists_of_property("p-2")
@@ -215,8 +216,8 @@ def test_ListasDoUsuarioEDaPropriedade(banco) -> None:
 
 def test_RetiradaPorUsuarioAplicaOEncerramentoESobeAVersao(banco) -> None:
     repository = _repository(banco)
-    repository.replace("p-1", "s-1", (_manager("u-1", True), _manager("u-2", position=1)), 1)
-    repository.replace("p-1", "s-2", (_manager("u-1", True),), 1)
+    repository.replace("p-1", "s-1", (_manager("u-1", True), _manager("u-2", position=1)), 1, NO_HISTORY)
+    repository.replace("p-1", "s-2", (_manager("u-1", True),), 1, NO_HISTORY)
     factory = create_session_factory(banco)
 
     with factory.begin() as session:
@@ -229,9 +230,9 @@ def test_RetiradaPorUsuarioAplicaOEncerramentoESobeAVersao(banco) -> None:
 
 def test_RetiradaComVersaoMudadaNaoGravaNada(banco) -> None:
     repository = _repository(banco)
-    repository.replace("p-1", "s-1", (_manager("u-1", True),), 1)
+    repository.replace("p-1", "s-1", (_manager("u-1", True),), 1, NO_HISTORY)
     stale = repository.lists_of_user("u-1")
-    repository.replace("p-1", "s-1", (_manager("u-1", True), _manager("u-2", position=1)), 2)
+    repository.replace("p-1", "s-1", (_manager("u-1", True), _manager("u-2", position=1)), 2, NO_HISTORY)
     factory = create_session_factory(banco)
 
     with pytest.raises(PreconditionFailedError), factory.begin() as session:
@@ -242,10 +243,10 @@ def test_RetiradaComVersaoMudadaNaoGravaNada(banco) -> None:
 
 def test_EncerramentoPorPropriedadeEPorSetorDoTipo(banco) -> None:
     repository = _repository(banco)
-    repository.replace("p-1", "s-1", (_manager("u-1", True),), 1)
-    repository.replace("p-1", "s-2", (_manager("u-2", True),), 1)
-    repository.replace("p-2", "s-1", (_manager("u-3", True),), 1)
-    repository.replace("p-2", "s-2", (_manager("u-4", True),), 1)
+    repository.replace("p-1", "s-1", (_manager("u-1", True),), 1, NO_HISTORY)
+    repository.replace("p-1", "s-2", (_manager("u-2", True),), 1, NO_HISTORY)
+    repository.replace("p-2", "s-1", (_manager("u-3", True),), 1, NO_HISTORY)
+    repository.replace("p-2", "s-2", (_manager("u-4", True),), 1, NO_HISTORY)
     factory = create_session_factory(banco)
 
     with factory.begin() as session:
@@ -268,8 +269,8 @@ def test_EncerramentoSobeAVersaoDaListaJaVazia(banco) -> None:
     # Revisao do QA no #145, item 3: a troca que leu a versao antes da inativacao recusa
     # com 412, mesmo com a lista vazia, e nao grava na propriedade inativada.
     repository = _repository(banco)
-    repository.replace("p-1", "s-1", (_manager("u-1", True),), 1)
-    repository.replace("p-1", "s-1", (), 2)
+    repository.replace("p-1", "s-1", (_manager("u-1", True),), 1, NO_HISTORY)
+    repository.replace("p-1", "s-1", (), 2, NO_HISTORY)
     factory = create_session_factory(banco)
 
     with factory.begin() as session:
@@ -278,7 +279,7 @@ def test_EncerramentoSobeAVersaoDaListaJaVazia(banco) -> None:
     assert ended == ()
     assert repository.get("p-1", "s-1").version == 4
     with pytest.raises(PreconditionFailedError):
-        repository.replace("p-1", "s-1", (_manager("u-2", True),), 3)
+        repository.replace("p-1", "s-1", (_manager("u-2", True),), 3, NO_HISTORY)
 
 
 def test_TrocaNaPropriedadeJaInativaE409ENadaMuda(banco) -> None:
@@ -286,7 +287,7 @@ def test_TrocaNaPropriedadeJaInativaE409ENadaMuda(banco) -> None:
         connection.execute(text("update properties set status = 'inactive' where id = 'p-1'"))
 
     with pytest.raises(PropertyAlreadyInactiveError):
-        _repository(banco).replace("p-1", "s-1", (_manager("u-1", True),), 1)
+        _repository(banco).replace("p-1", "s-1", (_manager("u-1", True),), 1, NO_HISTORY)
 
     assert _repository(banco).get("p-1", "s-1").managers == ()
 
@@ -296,7 +297,7 @@ def test_TrocaComOSetorForaDoTipoE404ENadaMuda(banco) -> None:
         connection.execute(text("delete from property_type_sectors where sector_id = 's-2'"))
 
     with pytest.raises(SectorNotFoundError):
-        _repository(banco).replace("p-1", "s-2", (_manager("u-1", True),), 1)
+        _repository(banco).replace("p-1", "s-2", (_manager("u-1", True),), 1, NO_HISTORY)
 
     assert _repository(banco).get("p-1", "s-2").managers == ()
 
@@ -310,7 +311,7 @@ def test_TrocaEsperaAInativacaoEmCursoERecusa(banco) -> None:
     def replace() -> None:
         started.set()
         try:
-            repository.replace("p-1", "s-1", (_manager("u-1", True),), 1)
+            repository.replace("p-1", "s-1", (_manager("u-1", True),), 1, NO_HISTORY)
             outcome["result"] = "ok"
         except PropertyAlreadyInactiveError:
             outcome["result"] = "409"
@@ -338,19 +339,21 @@ def test_RetiradaDoTipoEsperaATrocaEmCursoEEncerraALista(
     types = PostgresPropertyTypeSectorRepository(create_session_factory(banco))
     holding, release = Event(), Event()
 
-    def slow_write(session, updated) -> None:
-        write_sector_lists(session, updated)
+    def slow_write(session, updated):  # type: ignore[no-untyped-def]
+        previous = write_sector_lists(session, updated)
         holding.set()
         release.wait(10)
+
+        return previous
 
     monkeypatch.setattr(repository_module, "write_sector_lists", slow_write)
     outcome: dict[str, tuple] = {}
 
     def remove_from_type() -> None:
-        replacement = types.replace_with_ended_managers(PropertyType.HOTEL, ("s-2", "s-3"), 1)
+        replacement = types.replace_with_ended_managers(PropertyType.HOTEL, ("s-2", "s-3"), 1, NO_HISTORY)
         outcome["ended"] = replacement.ended_sector_managers
 
-    writer = Thread(target=repository.replace, args=("p-1", "s-1", (_manager("u-1", True),), 1))
+    writer = Thread(target=repository.replace, args=("p-1", "s-1", (_manager("u-1", True),), 1, NO_HISTORY))
     writer.start()
     assert holding.wait(10)
     remover = Thread(target=remove_from_type)
@@ -367,7 +370,7 @@ def test_RetiradaDoTipoEsperaATrocaEmCursoEEncerraALista(
 
 def test_BancoRecusaDoisPrincipaisNoMesmoPar(banco) -> None:
     repository = _repository(banco)
-    repository.replace("p-1", "s-1", (_manager("u-1", True),), 1)
+    repository.replace("p-1", "s-1", (_manager("u-1", True),), 1, NO_HISTORY)
 
     with pytest.raises(Exception), banco.begin() as connection:  # noqa: B017
         connection.execute(
@@ -391,11 +394,11 @@ def test_MigracaoCriaOsIndices(banco) -> None:
 
 def test_QuemFicaMantemInicioEAutoriaGravados(banco) -> None:
     repository = _repository(banco)
-    repository.replace("p-1", "s-1", (_manager("u-1", True),), 1)
+    repository.replace("p-1", "s-1", (_manager("u-1", True),), 1, NO_HISTORY)
     kept = repository.get("p-1", "s-1").managers[0]
 
     repository.replace(
-        "p-1", "s-1", (kept, SectorManager("u-2", False, 1, LATER, "outro-admin")), 2
+        "p-1", "s-1", (kept, SectorManager("u-2", False, 1, LATER, "outro-admin")), 2, NO_HISTORY
     )
 
     stored = {manager.user_id: manager for manager in repository.get("p-1", "s-1").managers}
@@ -408,14 +411,14 @@ def test_QuemFicaMantemInicioEAutoriaGravados(banco) -> None:
 
 def test_InativacaoDaPropriedadeEncerraOsResponsaveisNaMesmaTransacao(banco) -> None:
     repository = _repository(banco)
-    repository.replace("p-1", "s-1", (_manager("u-1", True), _manager("u-2", position=1)), 1)
-    repository.replace("p-1", "s-2", (_manager("u-3", True),), 1)
-    repository.replace("p-2", "s-1", (_manager("u-4", True),), 1)
+    repository.replace("p-1", "s-1", (_manager("u-1", True), _manager("u-2", position=1)), 1, NO_HISTORY)
+    repository.replace("p-1", "s-2", (_manager("u-3", True),), 1, NO_HISTORY)
+    repository.replace("p-2", "s-1", (_manager("u-4", True),), 1, NO_HISTORY)
     properties = PostgresPropertyRepository(create_session_factory(banco))
     current = properties.get_by_id("p-1")
     assert current is not None
 
-    ended = properties.inactivate(current.inactivate(updated_at=LATER))
+    ended = properties.inactivate(current.inactivate(updated_at=LATER), NO_HISTORY)
 
     assert [(item.property_id, item.sector_id, item.version) for item in ended] == [
         ("p-1", "s-1", 3),
@@ -429,14 +432,14 @@ def test_InativacaoDaPropriedadeEncerraOsResponsaveisNaMesmaTransacao(banco) -> 
 
 def test_InativacaoComVersaoAntigaNaoEncerraNada(banco) -> None:
     repository = _repository(banco)
-    repository.replace("p-1", "s-1", (_manager("u-1", True),), 1)
+    repository.replace("p-1", "s-1", (_manager("u-1", True),), 1, NO_HISTORY)
     properties = PostgresPropertyRepository(create_session_factory(banco))
     current = properties.get_by_id("p-1")
     assert current is not None
-    properties.save(current.with_data(current.data, updated_at=LATER))
+    properties.save(current.with_data(current.data, updated_at=LATER), NO_HISTORY)
 
     with pytest.raises(PreconditionFailedError):
-        properties.inactivate(current.inactivate(updated_at=LATER))
+        properties.inactivate(current.inactivate(updated_at=LATER), NO_HISTORY)
 
     assert repository.get("p-1", "s-1").managers != ()
     assert not properties.get_by_id("p-1").is_inactive
@@ -445,13 +448,13 @@ def test_InativacaoComVersaoAntigaNaoEncerraNada(banco) -> None:
 def test_RetiradaDoSetorDoTipoEncerraOsResponsaveisNasPropriedadesDoTipo(banco) -> None:
     repository = _repository(banco)
     type_sectors = PostgresPropertyTypeSectorRepository(create_session_factory(banco))
-    type_sectors.replace(PropertyType.HOTEL, ("s-1", "s-2"), expected_version=1)
-    repository.replace("p-1", "s-1", (_manager("u-1", True),), 1)
-    repository.replace("p-2", "s-1", (_manager("u-2", True),), 1)
-    repository.replace("p-1", "s-2", (_manager("u-3", True),), 1)
+    type_sectors.replace(PropertyType.HOTEL, ("s-1", "s-2"), expected_version=1, history=NO_HISTORY)
+    repository.replace("p-1", "s-1", (_manager("u-1", True),), 1, NO_HISTORY)
+    repository.replace("p-2", "s-1", (_manager("u-2", True),), 1, NO_HISTORY)
+    repository.replace("p-1", "s-2", (_manager("u-3", True),), 1, NO_HISTORY)
 
     replacement = type_sectors.replace_with_ended_managers(
-        PropertyType.HOTEL, ("s-2",), expected_version=2
+        PropertyType.HOTEL, ("s-2",), expected_version=2, history=NO_HISTORY
     )
 
     assert replacement.sectors.sector_ids == ("s-2",)

@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from property_contract_support import ContractContext
 
 from org_api.api.dependencies import get_property_manager_directory
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.job_title import JobTitle, JobTitleData, JobTitleStatus
 from org_api.main import app
 
@@ -27,7 +28,7 @@ def _job_title(api: ContractContext, name: str) -> str:
             status=JobTitleStatus.ACTIVE,
             created_at=now,
             updated_at=now,
-        )
+        ), NO_HISTORY
     )
     return "job-title-gerente"
 

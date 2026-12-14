@@ -9,6 +9,7 @@ from org_api.application.errors import (
     PermissionDeniedError,
     SectorAlreadyExistsError,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.audit import AuditAction, AuditCategory
 from org_api.domain.permissions import SECTORS_CREATE, SECTORS_READ
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
@@ -165,7 +166,7 @@ def test_ListLeOsVinculosUmaVezPorPaginaEContaSoComSetorVinculado(
     assert leituras_por_tipo.chamadas == len(PropertyType)
     assert contagens.chamadas == 0
 
-    sector_ctx.type_sectors.replace(PropertyType.HOTEL, (ids[2],), expected_version=1)
+    sector_ctx.type_sectors.replace(PropertyType.HOTEL, (ids[2],), expected_version=1, history=NO_HISTORY)
     leituras_por_tipo.chamadas = 0
     result = sector_ctx.service.list(SECTOR_ADMIN, page=1, page_size=10)
 
@@ -200,10 +201,10 @@ def test_PropertiesCountDoSetorContaSoPropriedadesAtivas(sector_ctx: SectorConte
         )
 
     sector_id = _create(sector_ctx).sector.sector_id
-    sector_ctx.type_sectors.replace(PropertyType.HOTEL, (sector_id,), expected_version=1)
-    sector_ctx.properties.save(_hotel("p-1", "46905193000120", PropertyStatus.ACTIVE))
-    sector_ctx.properties.save(_hotel("p-2", "11222333000181", PropertyStatus.ACTIVE))
-    sector_ctx.properties.save(_hotel("p-3", "11444777000161", PropertyStatus.INACTIVE))
+    sector_ctx.type_sectors.replace(PropertyType.HOTEL, (sector_id,), expected_version=1, history=NO_HISTORY)
+    sector_ctx.properties.save(_hotel("p-1", "46905193000120", PropertyStatus.ACTIVE), NO_HISTORY)
+    sector_ctx.properties.save(_hotel("p-2", "11222333000181", PropertyStatus.ACTIVE), NO_HISTORY)
+    sector_ctx.properties.save(_hotel("p-3", "11444777000161", PropertyStatus.INACTIVE), NO_HISTORY)
 
     view = sector_ctx.service.get(SECTOR_ADMIN, sector_id)
 

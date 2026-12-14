@@ -6,9 +6,13 @@ from collections.abc import Callable
 from threading import RLock
 
 from org_api.application.errors import PreconditionFailedError
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.sector_repository import SectorPage, SectorQuery
 from org_api.domain.sector import Sector, SectorStatus
+from org_api.infrastructure.repositories.in_memory_history_repository import (
+    InMemoryHistoryRepository,
+)
 
 
 class InMemorySectorRepository:
@@ -16,16 +20,25 @@ class InMemorySectorRepository:
 
     `lock` serializa as gravacoes. Os repositorios em memoria dos setores por tipo
     (TASK-ORG-015) e dos cargos por setor (TASK-ORG-010) usam a mesma trava: a inativacao,
-    com a sua verificacao, e esses vinculos nao se intercalam, como no PostgreSQL.
+    com a sua verificacao, e esses vinculos nao se intercalam, como no PostgreSQL. `history`
+    guarda os itens do historico (SPEC-012).
     """
 
-    def __init__(self, sectors: list[Sector] | None = None) -> None:
-        self._sectors: dict[str, Sector] = {}
+    def __init__(
+        self,
+        sectors: list[Sector] | None = None,
+        history: InMemoryHistoryRepository | None = None,
+    ) -> None:
+        self._sectors: dict[str, Sector] = {sector.sector_id: sector for sector in sectors or []}
+        self.history = history or InMemoryHistoryRepository()
         self.lock = RLock()
-        for sector in sectors or []:
-            self.save(sector)
 
-    def save(self, sector: Sector, check: Callable[[], None] | None = None) -> None:
+    def save(
+        self,
+        sector: Sector,
+        history: HistoryWriter,
+        check: Callable[[], None] | None = None,
+    ) -> None:
         with self.lock:
             current = self._sectors.get(sector.sector_id)
             if current is not None and current.version != sector.version - 1:
@@ -34,6 +47,7 @@ class InMemorySectorRepository:
                 check()
 
             self._sectors[sector.sector_id] = sector
+            self.history.append(None, history(current, sector))
 
     def get_by_id(self, sector_id: str) -> Sector | None:
         return self._sectors.get(sector_id)

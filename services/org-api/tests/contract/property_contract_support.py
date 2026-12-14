@@ -6,11 +6,13 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi.testclient import TestClient
+from history_support import HistoryNames, history_recorder
 from users_api_official_link_stub import OfficialLinkStub
 
 from org_api.api.dependencies import (
     get_audit_trail,
     get_collaborator_counter,
+    get_history_recorder,
     get_job_title_repository,
     get_official_link_reader,
     get_permission_resolver,
@@ -86,6 +88,7 @@ from org_api.domain.search_text import normalize_search_text
 from org_api.infrastructure.audit import InMemoryAuditTrail
 from org_api.infrastructure.repositories import (
     InMemoryCodeSequence,
+    InMemoryHistoryRepository,
     InMemoryJobTitleRepository,
     InMemoryPropertyRepository,
     InMemoryPropertySectorManagerRepository,
@@ -495,6 +498,9 @@ class ContractContext:
     sector_job_titles: InMemorySectorJobTitleRepository = field(
         default_factory=InMemorySectorJobTitleRepository
     )
+    # Historico dividido pelos repositorios e os nomes gravados nele (SPEC-012).
+    history: InMemoryHistoryRepository = field(default_factory=InMemoryHistoryRepository)
+    history_names: HistoryNames = field(default_factory=HistoryNames)
 
     def headers(self, token: str = ADMIN_TOKEN) -> dict[str, str]:
         return {"Authorization": f"Bearer {token}"}
@@ -547,20 +553,23 @@ def contract_context() -> Iterator[ContractContext]:
     files = ContractPhotoUrlResolver()
     links = ContractPhotoFileLinks()
     audit = InMemoryAuditTrail()
-    sector_managers = InMemoryPropertySectorManagerRepository()
-    repository = InMemoryPropertyRepository(sector_managers=sector_managers)
-    sector_repository = InMemorySectorRepository()
+    history = InMemoryHistoryRepository()
+    history_names = HistoryNames()
+    recorder = history_recorder(history_names)
+    sector_managers = InMemoryPropertySectorManagerRepository(history)
+    repository = InMemoryPropertyRepository(sector_managers=sector_managers, history=history)
+    sector_repository = InMemorySectorRepository(history=history)
     type_sectors = InMemoryPropertyTypeSectorRepository(
-        sector_repository, properties=repository, sector_managers=sector_managers
+        sector_repository, properties=repository, sector_managers=sector_managers, history=history
     )
     sector_links = ContractSectorLinkInspector()
     property_job_titles = ContractPropertyJobTitles()
-    job_titles = InMemoryJobTitleRepository()
+    job_titles = InMemoryJobTitleRepository(history=history)
     sector_collaborators = ContractSectorCollaboratorCounter()
     managers = ContractManagerCandidates()
     user_links = ContractPropertyUserLinks()
     sector_link_counts = ContractSectorLinkCounter()
-    sector_job_titles = InMemorySectorJobTitleRepository(sector_repository, job_titles)
+    sector_job_titles = InMemorySectorJobTitleRepository(sector_repository, job_titles, history)
 
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
     # Vinculo de quem chama, para o escopo `property` (SPEC-020): stub sem rede.
@@ -583,6 +592,7 @@ def contract_context() -> Iterator[ContractContext]:
     app.dependency_overrides[get_property_job_titles_reader] = lambda: property_job_titles
     app.dependency_overrides[get_job_title_repository] = lambda: job_titles
     app.dependency_overrides[get_user_lookup] = lambda: managers
+    app.dependency_overrides[get_history_recorder] = lambda: recorder
     app.dependency_overrides[get_property_user_links] = lambda: user_links
     app.dependency_overrides[get_sector_link_counter] = lambda: sector_link_counts
     app.dependency_overrides[get_property_sector_manager_repository] = lambda: sector_managers
@@ -612,6 +622,8 @@ def contract_context() -> Iterator[ContractContext]:
             sector_link_counts=sector_link_counts,
             sector_managers=sector_managers,
             sector_job_titles=sector_job_titles,
+            history=history,
+            history_names=history_names,
         )
     finally:
         app.dependency_overrides.clear()

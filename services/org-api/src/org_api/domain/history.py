@@ -178,6 +178,22 @@ class ManagerRole(Protocol):
     def primary(self) -> bool: ...
 
 
+class EndedManagers(Protocol):
+    """Lista do setor na propriedade alterada por um efeito automatico."""
+
+    @property
+    def property_id(self) -> str: ...
+
+    @property
+    def sector_id(self) -> str: ...
+
+    @property
+    def previous(self) -> Sequence[ManagerRole]: ...
+
+    @property
+    def remaining(self) -> Sequence[ManagerRole]: ...
+
+
 # --- Propriedade -------------------------------------------------------------------------
 
 # Campos comparados na edicao (D5). Nome normalizado, versao, datas, tipo e situacao nao
@@ -292,6 +308,20 @@ def sector_managers_entries(
             property_id=property_id,
             sector_id=sector_id,
         ),
+    )
+
+
+def ended_sector_managers_entries(
+    context: HistoryContext, ended: Iterable[EndedManagers], origin: HistoryOrigin
+) -> tuple[HistoryEntry, ...]:
+    """`managersChanged` de cada lista do setor encerrada ou reduzida por outra operacao."""
+
+    return tuple(
+        entry
+        for item in ended
+        for entry in sector_managers_entries(
+            context, item.property_id, item.sector_id, item.previous, item.remaining, origin
+        )
     )
 
 

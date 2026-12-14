@@ -8,7 +8,8 @@ e `listUsers` responde HTTP 503.
 
 Recusa rodar fora de SURA_ENV=local e nao fica nas migrations, para nao chegar a outros
 ambientes. Repetir nao duplica registros: o que ja existe com o mesmo identificador fica
-como esta, e so os vinculos que faltam sao acrescentados ao fim da lista.
+como esta, e so os vinculos que faltam sao acrescentados ao fim da lista. A carga nao gera
+historico (`NO_HISTORY`, SPEC-012): nao ha quem a tenha feito.
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from org_api.application.errors import (
     UnknownJobTitlesError,
     UnknownSectorsError,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.job_title import (
     JobTitle,
     JobTitleData,
@@ -183,7 +185,9 @@ def _seed_job_titles(
 
         code = format_job_title_code(sequences.job_title())
         try:
-            repository.save(JobTitle.new(job_title_id, code, JobTitleData(name=name), now))
+            repository.save(
+                JobTitle.new(job_title_id, code, JobTitleData(name=name), now), NO_HISTORY
+            )
         except JobTitleAlreadyExistsError:
             result.warn(f"o cargo {job_title_id} não foi criado: nome ou código já usado.")
             continue
@@ -205,7 +209,7 @@ def _seed_sectors(
 
         code = format_sector_code(sequences.sector())
         try:
-            repository.save(Sector.new(sector_id, name, sector_type, now, code=code))
+            repository.save(Sector.new(sector_id, name, sector_type, now, code=code), NO_HISTORY)
         except SectorAlreadyExistsError:
             result.warn(f"o setor {sector_id} não foi criado: nome ou código já usado.")
             continue
@@ -247,7 +251,8 @@ def _seed_properties(
                     data=data,
                     created_at=now,
                     updated_at=now,
-                )
+                ),
+                NO_HISTORY,
             )
         except PropertyAlreadyExistsError:
             result.warn(f"a propriedade {local.property_id} não foi criada: CNPJ ou código já usado.")
@@ -266,7 +271,9 @@ def _seed_property_type_sectors(
         return
 
     try:
-        repository.replace(LOCAL_PROPERTY_TYPE, current.sector_ids + missing, current.version)
+        repository.replace(
+            LOCAL_PROPERTY_TYPE, current.sector_ids + missing, current.version, NO_HISTORY
+        )
     except (UnknownSectorsError, PreconditionFailedError):
         result.warn(
             f"os setores {', '.join(missing)} não foram vinculados ao tipo "
@@ -284,7 +291,9 @@ def _seed_sector_job_titles(
             current = repository.get(sector_id)
             if job_title_id in current.job_title_ids:
                 continue
-            repository.replace(sector_id, current.job_title_ids + (job_title_id,), current.version)
+            repository.replace(
+                sector_id, current.job_title_ids + (job_title_id,), current.version, NO_HISTORY
+            )
         except (
             SectorAlreadyInactiveError,
             UnknownJobTitlesError,

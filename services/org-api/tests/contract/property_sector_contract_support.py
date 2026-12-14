@@ -20,6 +20,7 @@ from property_contract_support import (
 from users_api_official_link_stub import REQUESTER_ID, OfficialLinkStub, scope_principal
 
 from org_api.api.dependencies import get_official_link_reader, get_permission_resolver
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.official_link import OfficialLink
 from org_api.domain.job_title import JobTitle, JobTitleData
 from org_api.domain.permissions import GrantedPermission, Principal
@@ -62,7 +63,7 @@ def link_to_type(
 ) -> None:
     current = api.type_sectors.get(property_type)
     api.type_sectors.replace(
-        property_type, current.sector_ids + sector_ids, expected_version=current.version
+        property_type, current.sector_ids + sector_ids, expected_version=current.version, history=NO_HISTORY
     )
 
 
@@ -79,10 +80,10 @@ def setup_sector(api: ContractContext, name: str = "Recepção", **overrides: An
 def add_job_title(
     api: ContractContext, sector_id: str, job_title_id: str, name: str, code: str = "CAR-0001"
 ) -> None:
-    api.job_titles.save(JobTitle.new(job_title_id, code, JobTitleData(name=name), ASSIGNED_AT))
+    api.job_titles.save(JobTitle.new(job_title_id, code, JobTitleData(name=name), ASSIGNED_AT), NO_HISTORY)
     current = api.sector_job_titles.get(sector_id)
     api.sector_job_titles.replace(
-        sector_id, current.job_title_ids + (job_title_id,), expected_version=current.version
+        sector_id, current.job_title_ids + (job_title_id,), expected_version=current.version, history=NO_HISTORY
     )
 
 
@@ -105,7 +106,7 @@ def seed_managers(
             SectorManager(user_id, primary, position, ASSIGNED_AT, "admin-antigo")
             for position, (user_id, primary) in enumerate(roles)
         ),
-        expected_version=current.version,
+        expected_version=current.version, history=NO_HISTORY,
     )
 
 

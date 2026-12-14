@@ -10,6 +10,7 @@ from typing import Any
 
 from property_contract_support import SCOPED_TOKEN, ContractContext
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.audit import AuditAction, AuditCategory
 from org_api.domain.property import PropertyType
 
@@ -53,8 +54,8 @@ def test_NomeDoArquivoSegueOPadraoDoContrato(api: ContractContext) -> None:
 def test_PresencaVemDosVinculosPorTipoDePropriedade(api: ContractContext) -> None:
     reception = _create(api, "Recepção")
     finance = _create(api, "Financeiro", "administrative")
-    api.type_sectors.replace(PropertyType.HOTEL, (reception["id"],), 1)
-    api.type_sectors.replace(PropertyType.HEADQUARTERS, (finance["id"], reception["id"]), 1)
+    api.type_sectors.replace(PropertyType.HOTEL, (reception["id"],), 1, NO_HISTORY)
+    api.type_sectors.replace(PropertyType.HEADQUARTERS, (finance["id"], reception["id"]), 1, NO_HISTORY)
 
     response = api.client.get("/api/v1/sectors/report", headers=api.headers())
 
@@ -105,8 +106,8 @@ def _hotels_and_headquarters(api: ContractContext) -> tuple[dict[str, Any], ...]
     api.client.post(
         f"/api/v1/properties/{closed['id']}/inactivate", json={}, headers=api.headers()
     )
-    api.type_sectors.replace(PropertyType.HOTEL, (reception["id"],), 1)
-    api.type_sectors.replace(PropertyType.HEADQUARTERS, (finance["id"], reception["id"]), 1)
+    api.type_sectors.replace(PropertyType.HOTEL, (reception["id"],), 1, NO_HISTORY)
+    api.type_sectors.replace(PropertyType.HEADQUARTERS, (finance["id"], reception["id"]), 1, NO_HISTORY)
 
     return reception, finance, kitchen
 

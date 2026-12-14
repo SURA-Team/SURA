@@ -18,6 +18,7 @@ import pytest
 from property_contract_support import SCOPED_TOKEN, ContractContext
 from structure_integration_support import IntegrationContext
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 
 RANKING = "/api/v1/sectors/presence-ranking"
@@ -91,8 +92,8 @@ def test_RankingSemMetricaOrdenaPorPropriedadesSoComAtivos(api: ContractContext)
     _inactivate(api, old)
     api.create(name="Hotel Centro", document="46905193000120")
     api.create(name="Hotel Praia", document="11222333000181")
-    api.type_sectors.replace(PropertyType.HOTEL, (kitchen,), 1)
-    api.type_sectors.replace(PropertyType.HEADQUARTERS, (reception,), 1)
+    api.type_sectors.replace(PropertyType.HOTEL, (kitchen,), 1, NO_HISTORY)
+    api.type_sectors.replace(PropertyType.HEADQUARTERS, (reception,), 1, NO_HISTORY)
 
     response = api.client.get(RANKING, headers=api.headers())
 
@@ -195,7 +196,7 @@ def _property(integ: IntegrationContext, property_id: str, property_type: Proper
             ),
             created_at=now,
             updated_at=now,
-        )
+        ), NO_HISTORY
     )
 
 

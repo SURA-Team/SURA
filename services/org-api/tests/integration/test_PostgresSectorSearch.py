@@ -18,6 +18,7 @@ from alembic import command
 from alembic.config import Config
 from sector_query_support import sector_query
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.search_text import normalize_search_text
 from org_api.domain.sector import Sector, SectorStatus, SectorType
 from org_api.infrastructure.database import (
@@ -72,25 +73,25 @@ def _names(repository: PostgresSectorRepository, **query: object) -> list[str]:
 
 def test_BuscaPorNomeIgnoraCaixaEAcentoNoBanco(banco) -> None:
     repository = PostgresSectorRepository(create_session_factory(banco))
-    repository.save(_sector("s-1", "Recepção"))
-    repository.save(_sector("s-2", "Governança"))
+    repository.save(_sector("s-1", "Recepção"), NO_HISTORY)
+    repository.save(_sector("s-2", "Governança"), NO_HISTORY)
 
     assert _names(repository, search_text=normalize_search_text("RECEPCAO")) == ["Recepção"]
 
 
 def test_BuscaTrataPorcentoComoTextoNoBanco(banco) -> None:
     repository = PostgresSectorRepository(create_session_factory(banco))
-    repository.save(_sector("s-1", "TI 100%"))
-    repository.save(_sector("s-2", "Recepção"))
+    repository.save(_sector("s-1", "TI 100%"), NO_HISTORY)
+    repository.save(_sector("s-2", "Recepção"), NO_HISTORY)
 
     assert _names(repository, search_text="%") == ["TI 100%"]
 
 
 def test_FiltrosDeSituacaoETipoNoBanco(banco) -> None:
     repository = PostgresSectorRepository(create_session_factory(banco))
-    repository.save(_sector("s-1", "Recepção"))
-    repository.save(_sector("s-2", "Cozinha", inactive=True))
-    repository.save(_sector("s-3", "Financeiro", SectorType.ADMINISTRATIVE))
+    repository.save(_sector("s-1", "Recepção"), NO_HISTORY)
+    repository.save(_sector("s-2", "Cozinha", inactive=True), NO_HISTORY)
+    repository.save(_sector("s-3", "Financeiro", SectorType.ADMINISTRATIVE), NO_HISTORY)
 
     assert _names(repository) == ["Financeiro", "Recepção"]
     assert _names(repository, status=SectorStatus.INACTIVE) == ["Cozinha"]
@@ -101,7 +102,7 @@ def test_FiltrosDeSituacaoETipoNoBanco(banco) -> None:
 def test_OrdenacaoEPaginacaoNoBanco(banco) -> None:
     repository = PostgresSectorRepository(create_session_factory(banco))
     for index, name in enumerate(["Cozinha", "Almoxarifado", "Recepção"], start=1):
-        repository.save(_sector(f"s-{index}", name))
+        repository.save(_sector(f"s-{index}", name), NO_HISTORY)
 
     page = repository.list_page(sector_query(descending=True, offset=1, limit=1))
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from history_support import history_recorder
 from job_title_fixtures import (
     ADMIN,
     build_job_title_context,
@@ -11,6 +12,7 @@ from job_title_fixtures import (
 )
 
 from org_api.application.errors import PermissionDeniedError
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.job_title_service import JobTitleService
 from org_api.application.ports.job_title_repository import JobTitleSortBy
 from org_api.domain.job_title import JobTitleStatus
@@ -21,7 +23,7 @@ from org_api.domain.sector import SectorType
 def _context_with(*names: str):
     ctx = build_job_title_context()
     for number, name in enumerate(names, start=1):
-        ctx.repository.save(make_job_title(number, name=name))
+        ctx.repository.save(make_job_title(number, name=name), NO_HISTORY)
     return ctx
 
 
@@ -66,7 +68,7 @@ def test_ListagemVaziaTemZeroPaginas() -> None:
 
 def test_SemFiltroDeSituacaoOsInativosNaoAparecem() -> None:
     ctx = _context_with("Ativo")
-    ctx.repository.save(make_job_title(2, name="Inativo", status=JobTitleStatus.INACTIVE))
+    ctx.repository.save(make_job_title(2, name="Inativo", status=JobTitleStatus.INACTIVE), NO_HISTORY)
 
     result = ctx.service.list(ADMIN, page=1, page_size=20)
 
@@ -75,7 +77,7 @@ def test_SemFiltroDeSituacaoOsInativosNaoAparecem() -> None:
 
 def test_FiltroInativoDevolveSomenteOsInativos() -> None:
     ctx = _context_with("Ativo")
-    ctx.repository.save(make_job_title(2, name="Inativo", status=JobTitleStatus.INACTIVE))
+    ctx.repository.save(make_job_title(2, name="Inativo", status=JobTitleStatus.INACTIVE), NO_HISTORY)
 
     result = ctx.service.list(ADMIN, page=1, page_size=20, status=JobTitleStatus.INACTIVE)
 
@@ -145,6 +147,7 @@ def test_CA1_FiltroSectorTypeRestringeAosCargosDosSetoresDoTipoAntesDaPaginacao(
         repository=ctx.repository,
         code_sequence=ctx.sequence,
         audit_trail=ctx.audit,
+        history_recorder=history_recorder(),
         sector_job_titles=_FakeSectorJobTitles(
             {SectorType.OPERATIONAL: frozenset({"job-title-1", "job-title-3"})}
         ),
