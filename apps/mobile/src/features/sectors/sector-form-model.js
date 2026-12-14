@@ -48,8 +48,8 @@ export function hasSectorChanges(values, savedValues) {
  *
  * Devolve `{ field, fieldMessage, message }`.
  */
-// PENDENTE UX/UI (SPEC-006, plano, "Pendências", item 7): texto provisório de
-// sem conexão, que as Mensagens de Estrutura Organizacional não têm (D11).
+// Texto de sem conexão aprovado pela UX/UI na DEC-029 q5 (item 7 do plano da
+// SPEC-006; D11).
 export const SECTOR_OFFLINE_MESSAGE = "Sem conexão. Verifique a internet e tente novamente.";
 
 export function readSectorSubmitError(error) {

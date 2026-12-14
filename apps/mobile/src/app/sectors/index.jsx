@@ -53,8 +53,8 @@ import { colors, fontVariants, typography } from "@/theme";
 // Quando a resposta não traz `Content-Disposition`.
 const SECTORS_REPORT_FALLBACK_FILE_NAME = "relatorio-setores.csv";
 
-// PENDENTE UX/UI (SPEC-006, plano, "Pendências", item 7): texto provisório do
-// estado sem conexão, que as Mensagens de Estrutura Organizacional não têm.
+// Texto do estado sem conexão aprovado pela UX/UI na DEC-029 q5 (item 7 das
+// "Pendências" do plano da SPEC-006; D11).
 const OFFLINE_TITLE = "Sem conexão";
 const OFFLINE_DESCRIPTION = "Verifique a internet e tente novamente.";
 

@@ -73,9 +73,9 @@ export default function SectorPresenceCard({
   onMetricChange,
 }) {
   const leader = ranking?.items[0];
-  // PENDENTE UX/UI (SPEC-006, plano, "Pendências", item 6): com o Serviço de
-  // Usuários fora do ar, `max` vem nulo; as barras ficam vazias, sem número e
-  // sem "Maior alcance" (D8), até a UX/UI confirmar a apresentação.
+  // DEC-029 q4 (item 6 do plano da SPEC-006): com o Serviço de Usuários fora
+  // do ar, `max` vem nulo; as barras ficam vazias, sem número e sem "Maior
+  // alcance" (D8).
   const withoutCounts = ranking?.max === null;
 
   function renderContent() {

@@ -212,9 +212,9 @@
 
 **Objetivo**: contrato sincronizado, verificações completas e textos provisórios rastreáveis
 
-- [ ] T061 Passar `listSectors` e `exportSectorsReport` a `IMPLEMENTADO` em docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml, com a linha do controle do documento atualizada; `inactivateSector` continua `AJUSTE_APROVADO` até a SPEC-010 (plano, "Contratos e decisões do acervo")
-- [ ] T062 [P] Conferir que cada texto provisório tem o comentário `PENDENTE` com o item do pedido à UX/UI e listá-los na descrição do PR, com a situação de cada resposta (itens 3 a 8 de "Pendências" do plano)
-- [ ] T063 Rodar `python -m ruff check services/org-api/src services/org-api/tests` e `python -m pytest services/org-api` na raiz e `npm test`, `npm run lint` e `npx tsc --noEmit` em `apps/mobile/`, e corrigir o que falhar
+- [X] T061 Passar `listSectors` e `exportSectorsReport` a `IMPLEMENTADO` em docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml, com a linha do controle do documento atualizada; `inactivateSector` continua `AJUSTE_APROVADO` até a SPEC-010 (plano, "Contratos e decisões do acervo")
+- [X] T062 [P] Conferir que cada texto provisório tem o comentário `PENDENTE` com o item do pedido à UX/UI e listá-los na descrição do PR, com a situação de cada resposta (itens 3 a 8 de "Pendências" do plano)
+- [X] T063 Rodar `python -m ruff check services/org-api/src services/org-api/tests` e `python -m pytest services/org-api` na raiz e `npm test`, `npm run lint` e `npx tsc --noEmit` em `apps/mobile/`, e corrigir o que falhar
 - [ ] T064 Fazer a conferência manual do [guia de validação](quickstart.md) nos modos de mock e API, registrando na descrição do PR cada estado da tabela de frames da spec como visto ou não visto (SC-003) e os cenários que esperam a SPEC-010 ou a SPEC-012
 - [ ] T065 Depois do merge de cada dependência (SPEC-010 e SPEC-012) na `dev`, fazer o merge da `dev` nesta branch, concluir T037 e T049 e repetir T063
 

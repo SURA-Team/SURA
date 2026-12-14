@@ -551,7 +551,7 @@ export async function createSector(input = {}, context = {}) {
 
 /**
  * `updateSector`: nome e tipo. Situação, cargos e presença têm operações
- * próprias. PENDENTE no contrato: o tipo editável é desenho provisório.
+ * próprias. O tipo continua editável e obrigatório (SPEC-006, FR-014).
  */
 export async function updateSector(id, input = {}, { etag, roles } = {}) {
   await mockLatency();

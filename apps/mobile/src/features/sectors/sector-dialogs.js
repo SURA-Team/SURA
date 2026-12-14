@@ -144,8 +144,8 @@ export function sectorConflictDialog({ onShowChanges }) {
  * (`describeSectorVersionChanges`). Na edição, oferece revisar as próprias
  * mudanças sobre a versão atual ou descartá-las; sem escolhas, só informa.
  *
- * PENDENTE UX/UI (SPEC-006, plano, "Pendências", item 8): título, texto e
- * escolhas provisórios, como na SPEC-005.
+ * Aprovado pela UX/UI na DEC-029 q6 (item 8 do plano da SPEC-006): cada campo
+ * com o valor anterior e o novo e as duas escolhas, como na SPEC-005.
  */
 export function sectorChangesDialog(changes, { onReview, onDiscard } = {}) {
   const lines = changes.map((change) => `${change.label}: ${change.before} → ${change.after}`);
@@ -248,8 +248,7 @@ export function sectorsReportFailedDialog(onRetry) {
 
 /**
  * Exportação sem conexão (SPEC-006, D11).
- * PENDENTE UX/UI (SPEC-006, plano, "Pendências", item 7): texto provisório; as
- * Mensagens de Estrutura Organizacional não têm texto de sem conexão.
+ * Texto aprovado pela UX/UI na DEC-029 q5 (item 7 do plano da SPEC-006).
  */
 export function sectorsReportOfflineDialog(onRetry) {
   return {
