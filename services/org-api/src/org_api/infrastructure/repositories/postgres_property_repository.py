@@ -17,6 +17,7 @@ from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.property_repository import PropertyPage, PropertyQuery
 from org_api.domain.property import Property, PropertyStatus, PropertyType
 from org_api.domain.property_managers import PropertyManagerAssignment, order_managers
+from org_api.domain.status_filter import StatusFilter
 from org_api.infrastructure.database.models import PropertyManagerModel, PropertyModel
 
 # Restricao de CNPJ unico, criada sem nome pela migration 20261005_org008a: o nome e o
@@ -223,9 +224,10 @@ def _escape_like(text: str) -> str:
 def _conditions(query: PropertyQuery) -> list:
     conditions = []
 
+    # Sem `status`, as inativas ficam de fora; `all` nao filtra a situacao (DEC-012).
     if query.status is None:
         conditions.append(_NOT_INACTIVE)
-    else:
+    elif query.status is not StatusFilter.ALL:
         conditions.append(PropertyModel.status == query.status.value)
 
     if query.property_type is not None:

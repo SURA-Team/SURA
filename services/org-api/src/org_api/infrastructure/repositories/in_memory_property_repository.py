@@ -7,6 +7,7 @@ from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.property_repository import PropertyPage, PropertyQuery
 from org_api.domain.property import Property, PropertyType
 from org_api.domain.search_text import normalize_search_text
+from org_api.domain.status_filter import StatusFilter
 
 
 class InMemoryPropertyRepository:
@@ -90,7 +91,7 @@ def _matches(prop: Property, query: PropertyQuery) -> bool:
     if query.status is None:
         if prop.is_inactive:
             return False
-    elif prop.status is not query.status:
+    elif query.status is not StatusFilter.ALL and prop.status.value != query.status.value:
         return False
 
     if query.property_type is not None and prop.data.type is not query.property_type:
