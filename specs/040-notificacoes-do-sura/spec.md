@@ -15,6 +15,7 @@
 - [Decisões do Suricato](https://suricatotask.lovable.app/decisoes):
   - **DEC-060 q1 e q2**: criaram a SPEC-040 para os avisos fora do Chat. Ela entra depois da SPEC-028 e usa o push dela. Até lá, as telas não prometem aviso.
   - **DEC-091 q1**: deixou os avisos de tarefa na SPEC-037, com o push pela rota de envio da SPEC-028, e deu à SPEC-040 os avisos de convite e de arquivo e uma eventual central de notificações. **Esta spec revê essa decisão** (ver Esclarecimentos, sessão 2026-12-13).
+  - **DEC-110 q1 a q3** (2026-12-14): registrou a revisão da DEC-091 q1 (a SPEC-040 é o caminho único de envio, inclusive de Tarefas e do Chat), os avisos do Chat que entram na central e o prazo de guarda de 30 dias.
   - **DEC-082 q4**: o sino do cabeçalho saiu dos frames até existir uma spec de notificações gerais. Esta é essa spec.
   - **DOC-066 a4, a5, a7 a a9 e c3**, **DOC-069 q2**, **DEC-048 q1**, **DEC-028 q3**, **DEC-031 q4** e **DEC-033 q4**: quando um convite pendente é cancelado por inativação, por retirada de vínculo ou por transferência, quem enviou o convite é avisado por notificação no aplicativo.
   - **DOC-076 q2**, **DEC-065 q1** e **DEC-079 q3**: aviso de arquivo liberado ou recusado depois da verificação. A frase "Você será avisado nas notificações quando o arquivo for liberado" volta à tela de resultado quando esta spec entregar o aviso.
@@ -31,8 +32,13 @@
 ### Sessão 2026-12-13
 
 - P: Quais são os cinco emissores de notificação? → R: Chat (SPEC-028, SPEC-023 e SPEC-030), Tarefas (SPEC-037), Arquivos (SPEC-001), Usuários (SPEC-010 e SPEC-017) e Estrutura Organizacional (convites cancelados por Setores, Cargos e Vínculos: DEC-028 q3, DEC-031 q4 e DEC-033 q4).
-- P: A SPEC-040 é o lugar único de toda notificação, inclusive do Chat e de Tarefas? → R: Sim. Cada módulo continua decidindo, na própria spec, **quando** avisar, **quem** recebe e **o texto**. A SPEC-040 cuida de **como** o aviso chega: um só caminho de envio, o push, a notificação no app, a central e as regras comuns. **Revê a DEC-091 q1** na parte em que a SPEC-037 enviaria o push por conta própria. A revisão precisa ser registrada no Suricato.
+- P: A SPEC-040 é o lugar único de toda notificação, inclusive do Chat e de Tarefas? → R: Sim. Cada módulo continua decidindo, na própria spec, **quando** avisar, **quem** recebe e **o texto**. A SPEC-040 cuida de **como** o aviso chega: um só caminho de envio, o push, a notificação no app, a central e as regras comuns. **Revê a DEC-091 q1** na parte em que a SPEC-037 enviaria o push por conta própria. A revisão foi registrada na DEC-110 q1 (2026-12-14).
 - P: A SPEC-040 inclui uma central de notificações? → R: Sim: uma tela única, aberta pelo sino do cabeçalho, com os avisos, lidos e não lidos. Tocar num aviso abre o item. A tela precisa de frames da UX/UI.
+
+### Sessão 2026-12-14
+
+- P: Quais avisos do Chat entram na central? → R: Só a menção direta, o @todos e a solicitação de conversa. As mensagens comuns ficam fora, porque o Chat já mostra as mensagens novas nos contadores da lista de conversas (SPEC-028) (DEC-110 q2).
+- P: Por quanto tempo os avisos ficam na central? → R: 30 dias, contados da data do aviso. Os mais antigos somem da central, e o item continua acessível pelo módulo dele (DEC-110 q3).
 
 ## Dependências entre specs
 
@@ -160,14 +166,14 @@ Quando a foto de perfil é recusada depois da conclusão do autocadastro, além 
 
 ### Casos de borda
 
-- **Avisos do Chat na central**: [NEEDS CLARIFICATION: as mensagens do Chat entram na central? Recomendação: as mensagens comuns não entram, porque o Chat já tem os contadores da lista de conversas (SPEC-028) e a central ficaria tomada pelas conversas; entram só a menção direta, o @todos e a solicitação de conversa, que são avisos para a pessoa.]
+- **Avisos do Chat na central**: entram só a menção direta, o @todos e a solicitação de conversa, que são avisos para a pessoa. As mensagens comuns não entram, porque o Chat já tem os contadores da lista de conversas (SPEC-028) e a central ficaria tomada pelas conversas (DEC-110 q2).
 - **Silêncio do Chat**: vale só para os avisos do Chat, como na SPEC-028. Os avisos dos outros módulos não são afetados (SPEC-037, FR-009).
 - **Aviso com o app aberto na tela do item**: não sai push, e o aviso fica na central já lido, como a SPEC-028 faz com a conversa aberta.
 - **Item excluído ou sem permissão depois do aviso**: o aviso continua na central, e o toque mostra que o item não está mais disponível.
 - **Colaborador transferido**: os avisos já recebidos continuam na central; o toque segue a regra de quem vê de cada módulo.
 - **Mesmo colaborador em vários aparelhos**: o push vai para todos os aparelhos com sessão ativa, e o lido vale em todos.
 - **Aviso perdido por falha no push**: o aviso continua na central; o push não é reenviado depois que o aparelho volta.
-- **Avisos antigos**: [NEEDS CLARIFICATION: por quanto tempo os avisos ficam na central? Recomendação: 30 dias, contados da data do aviso; os mais antigos somem da central sem afetar o item.]
+- **Avisos antigos**: ficam na central por 30 dias, contados da data do aviso. Os mais antigos somem da central sem afetar o item, que continua acessível pelo módulo dele (DEC-110 q3).
 
 ## Requisitos *(obrigatório)*
 
@@ -191,7 +197,7 @@ Quando a foto de perfil é recusada depois da conclusão do autocadastro, além 
 - **FR-016**: Com o aviso entregue, as telas que deixaram de prometer aviso DEVEM voltar a prometê-lo: as confirmações e os bloqueios que cancelam convites (DEC-031 q4, DEC-033 q4 e DEC-048 q1) e a tela de resultado do envio de arquivo (DEC-065 q1).
 - **FR-017**: O silêncio de conversa da SPEC-028 DEVE valer só para os avisos do Chat.
 - **FR-018**: O colaborador NÃO DEVE poder desligar tipos de aviso no MVP, além do silêncio de conversa do Chat.
-- **FR-019**: A central DEVE guardar os avisos por [NEEDS CLARIFICATION: prazo de guarda dos avisos na central, ver Casos de borda].
+- **FR-019**: A central DEVE guardar os avisos por 30 dias, contados da data do aviso, e DEVE deixar de mostrar os mais antigos sem afetar o item (DEC-110 q3).
 
 ### Entidades principais
 
@@ -214,5 +220,5 @@ Quando a foto de perfil é recusada depois da conclusão do autocadastro, além 
 - O push é o da SPEC-028, que depende do ADR do push (FCM/APNs, DEC-006 q2). Como o caminho único é montado e como a SPEC-028 e a SPEC-037 passam a usá-lo fica no `plan.md`, com o Tech Lead.
 - Não há aviso por e-mail nem por SMS: o SURA não funciona como serviço de e-mail (Visão do Produto).
 - A central segue a regra de acesso de cada módulo: o aviso não dá acesso ao item, só leva até ele.
-- A revisão da DEC-091 q1 precisa ser registrada no Suricato antes do planejamento da SPEC-037 e desta spec.
+- A revisão da DEC-091 q1 foi registrada na DEC-110 q1 (2026-12-14). A SPEC-037 é planejada depois do plano desta spec.
 - Os links para as SPEC-001, 010, 017, 028 e 037 só resolvem depois do merge de cada uma.

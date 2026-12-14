@@ -13,7 +13,7 @@
 
 ## Completude dos requisitos
 
-- [ ] Nenhum marcador [NEEDS CLARIFICATION] em aberto
+- [x] Nenhum marcador [NEEDS CLARIFICATION] em aberto
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Critérios de sucesso sem detalhe de tecnologia
@@ -31,6 +31,6 @@
 
 ## Observações
 
-- Dois pontos em aberto, com recomendação, para o `/speckit-clarify`: as mensagens do Chat entram na central? (recomendação: só menção direta, @todos e solicitação de conversa) e por quanto tempo os avisos ficam na central (recomendação: 30 dias, FR-019).
+- Os dois pontos em aberto foram decididos na DEC-110 (2026-12-14): do Chat, só a menção direta, o @todos e a solicitação de conversa entram na central (q2), e os avisos ficam 30 dias na central (q3, FR-019).
 - Faltam os frames da página SPEC 040 no Figma (sino, central, estado indisponível e push dos avisos novos): pedido à UX/UI antes do planejamento.
-- A revisão da DEC-091 q1 (Tarefas passa a enviar pelo caminho único) precisa ser registrada no Suricato.
+- A revisão da DEC-091 q1 (Tarefas passa a enviar pelo caminho único) foi registrada na DEC-110 q1 (2026-12-14).
