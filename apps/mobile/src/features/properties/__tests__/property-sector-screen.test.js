@@ -47,8 +47,8 @@ const DETAIL = Object.freeze({
   reference: { source: "sector", manager: { id: "user-1", name: "Ana Souza" } },
   collaboratorsCount: 7,
   jobTitles: [
-    { id: "jt-1", name: "Analista" },
-    { id: "jt-2", name: "Coordenador" },
+    { id: "jt-1", code: "ANALISTA", name: "Analista", status: "active" },
+    { id: "jt-2", code: "COORDENADOR", name: "Coordenador", status: "active" },
   ],
   etag: '"v3"',
 });
@@ -146,6 +146,27 @@ describe("detalhe do setor no modo API (PROP 09.03 a 09.13)", () => {
     expect(numbers).toEqual(expect.arrayContaining([7, 2]));
     expect(list).toHaveBeenCalledWith("property-1", "sector-1", { page: 1, pageSize: 5 });
     expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it("\"Cargos ativos\" não conta o cargo inativado, que continua na lista do setor (RN-ORG-99)", async () => {
+    grant(PERMISSIONS.PROPERTIES_READ);
+    serve({
+      detail: {
+        ...DETAIL,
+        jobTitles: [
+          ...DETAIL.jobTitles,
+          { id: "jt-3", code: "AUXILIAR", name: "Auxiliar", status: "inactive" },
+        ],
+      },
+    });
+
+    await render();
+
+    const numbers = renderer.root
+      .findAll((node) => typeof node.props.children === "number")
+      .map((node) => node.props.children);
+    expect(numbers).toEqual(expect.arrayContaining([7, 2]));
+    expect(numbers).not.toContain(3);
   });
 
   it("o cartão do setor mostra a propriedade e a cidade, como no PROP 09.03", async () => {

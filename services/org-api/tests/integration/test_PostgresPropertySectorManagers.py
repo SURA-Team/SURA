@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
-from threading import Barrier
+from threading import Barrier, Event, Thread
 
 import pytest
 from alembic import command
@@ -19,8 +19,14 @@ from alembic.config import Config
 from sqlalchemy import inspect, text
 from sqlalchemy.engine import Engine
 
-from org_api.application.errors import PreconditionFailedError
-from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
+from org_api.application.errors import PreconditionFailedError, SectorNotFoundError
+from org_api.domain.property import (
+    Property,
+    PropertyAlreadyInactiveError,
+    PropertyData,
+    PropertyStatus,
+    PropertyType,
+)
 from org_api.domain.property_managers import PropertyManagerAssignment
 from org_api.domain.property_sector_managers import SectorManager
 from org_api.infrastructure.database import (
@@ -31,6 +37,9 @@ from org_api.infrastructure.repositories import (
     PostgresPropertyRepository,
     PostgresPropertySectorManagerRepository,
     PostgresPropertyTypeSectorRepository,
+)
+from org_api.infrastructure.repositories import (
+    postgres_property_sector_manager_repository as repository_module,
 )
 from org_api.infrastructure.repositories.postgres_property_sector_manager_repository import (
     end_sector_lists,
@@ -95,11 +104,30 @@ def banco(monkeypatch: pytest.MonkeyPatch) -> Iterator[Engine]:
                 ),
                 {"id": sector_id, "code": f"SET-{sector_id}"},
             )
+        _put_in_hotel_type(connection, "s-1", "s-2", "s-3")
     try:
         yield engine
     finally:
         engine.dispose()
         command.downgrade(_alembic(), "base")
+
+def _put_in_hotel_type(connection, *sector_ids: str) -> None:
+    """Os setores no tipo `hotel`: a troca confere de novo o setor no tipo (item 3 do QA)."""
+
+    connection.execute(
+        text(
+            "insert into property_type_sector_versions (property_type, version)"
+            " values ('hotel', 1) on conflict do nothing"
+        )
+    )
+    for position, sector_id in enumerate(sector_ids):
+        connection.execute(
+            text(
+                "insert into property_type_sectors (property_type, sector_id, position)"
+                " values ('hotel', :sector_id, :position)"
+            ),
+            {"sector_id": sector_id, "position": position},
+        )
 
 
 def _manager(user_id: str, primary: bool = False, position: int = 0) -> SectorManager:
@@ -223,7 +251,7 @@ def test_EncerramentoPorPropriedadeEPorSetorDoTipo(banco) -> None:
     with factory.begin() as session:
         by_property = end_sector_lists(session, property_id="p-1")
     with factory.begin() as session:
-        by_sector = end_sector_lists(session, sector_ids=["s-1"], property_ids=["p-1", "p-2"])
+        by_sector = end_sector_lists(session, sector_ids=["s-1"], property_type="hotel")
 
     assert [(item.property_id, item.sector_id, item.version) for item in by_property] == [
         ("p-1", "s-1", 3),
@@ -234,6 +262,107 @@ def test_EncerramentoPorPropriedadeEPorSetorDoTipo(banco) -> None:
     assert [(item.property_id, item.sector_id) for item in by_sector] == [("p-2", "s-1")]
     assert repository.get("p-2", "s-2").managers != ()
     assert repository.get("p-2", "s-1").managers == ()
+
+
+def test_EncerramentoSobeAVersaoDaListaJaVazia(banco) -> None:
+    # Revisao do QA no #145, item 3: a troca que leu a versao antes da inativacao recusa
+    # com 412, mesmo com a lista vazia, e nao grava na propriedade inativada.
+    repository = _repository(banco)
+    repository.replace("p-1", "s-1", (_manager("u-1", True),), 1)
+    repository.replace("p-1", "s-1", (), 2)
+    factory = create_session_factory(banco)
+
+    with factory.begin() as session:
+        ended = end_sector_lists(session, property_id="p-1")
+
+    assert ended == ()
+    assert repository.get("p-1", "s-1").version == 4
+    with pytest.raises(PreconditionFailedError):
+        repository.replace("p-1", "s-1", (_manager("u-2", True),), 3)
+
+
+def test_TrocaNaPropriedadeJaInativaE409ENadaMuda(banco) -> None:
+    with banco.begin() as connection:
+        connection.execute(text("update properties set status = 'inactive' where id = 'p-1'"))
+
+    with pytest.raises(PropertyAlreadyInactiveError):
+        _repository(banco).replace("p-1", "s-1", (_manager("u-1", True),), 1)
+
+    assert _repository(banco).get("p-1", "s-1").managers == ()
+
+
+def test_TrocaComOSetorForaDoTipoE404ENadaMuda(banco) -> None:
+    with banco.begin() as connection:
+        connection.execute(text("delete from property_type_sectors where sector_id = 's-2'"))
+
+    with pytest.raises(SectorNotFoundError):
+        _repository(banco).replace("p-1", "s-2", (_manager("u-1", True),), 1)
+
+    assert _repository(banco).get("p-1", "s-2").managers == ()
+
+
+def test_TrocaEsperaAInativacaoEmCursoERecusa(banco) -> None:
+    # A inativacao trava a propriedade (`save_property`, FOR UPDATE) antes de encerrar as
+    # listas. A troca da lista ainda sem versao espera o commit e ve a propriedade inativa.
+    repository = _repository(banco)
+    started, outcome = Event(), {}
+
+    def replace() -> None:
+        started.set()
+        try:
+            repository.replace("p-1", "s-1", (_manager("u-1", True),), 1)
+            outcome["result"] = "ok"
+        except PropertyAlreadyInactiveError:
+            outcome["result"] = "409"
+
+    with banco.begin() as connection:
+        connection.execute(text("select id from properties where id = 'p-1' for update"))
+        worker = Thread(target=replace)
+        worker.start()
+        started.wait()
+        worker.join(timeout=1)
+        assert worker.is_alive()  # parada na trava da propriedade
+        connection.execute(text("update properties set status = 'inactive' where id = 'p-1'"))
+    worker.join(timeout=10)
+
+    assert outcome == {"result": "409"}
+    assert repository.get("p-1", "s-1").managers == ()
+
+
+def test_RetiradaDoTipoEsperaATrocaEmCursoEEncerraALista(
+    banco, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A troca segura a versao dos setores do tipo (FOR SHARE) ate o commit; a retirada do
+    # setor espera e, depois, encerra a lista gravada pela troca (D7).
+    repository = _repository(banco)
+    types = PostgresPropertyTypeSectorRepository(create_session_factory(banco))
+    holding, release = Event(), Event()
+
+    def slow_write(session, updated) -> None:
+        write_sector_lists(session, updated)
+        holding.set()
+        release.wait(10)
+
+    monkeypatch.setattr(repository_module, "write_sector_lists", slow_write)
+    outcome: dict[str, tuple] = {}
+
+    def remove_from_type() -> None:
+        replacement = types.replace_with_ended_managers(PropertyType.HOTEL, ("s-2", "s-3"), 1)
+        outcome["ended"] = replacement.ended_sector_managers
+
+    writer = Thread(target=repository.replace, args=("p-1", "s-1", (_manager("u-1", True),), 1))
+    writer.start()
+    assert holding.wait(10)
+    remover = Thread(target=remove_from_type)
+    remover.start()
+    remover.join(timeout=1)
+    assert remover.is_alive()  # parada na versao do tipo, travada pela troca
+    release.set()
+    writer.join(timeout=10)
+    remover.join(timeout=10)
+
+    assert [(item.property_id, item.sector_id) for item in outcome["ended"]] == [("p-1", "s-1")]
+    assert repository.get("p-1", "s-1").managers == ()
 
 
 def test_BancoRecusaDoisPrincipaisNoMesmoPar(banco) -> None:

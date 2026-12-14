@@ -86,9 +86,13 @@ class InMemoryPropertySectorManagerRepository:
                 chosen = (property_id is not None and pair[0] == property_id) or (
                     property_id is None and pair[1] in sector_ids and pair[0] in property_ids
                 )
-                if not chosen or not item.managers:
+                if not chosen:
                     continue
+                # A versao sobe tambem na lista vazia, como no PostgreSQL (revisao do QA no
+                # #145, item 3); so a que tinha responsaveis volta em `ended`.
                 self._lists[pair] = PropertySectorManagers(pair[0], pair[1], (), item.version + 1)
+                if not item.managers:
+                    continue
                 ended.append(
                     EndedSectorManagers(pair[0], pair[1], item.managers, (), item.version + 1)
                 )
