@@ -7,7 +7,7 @@ modulo:
   - autenticacao-e-acessos
   - usuarios
 area: arquitetura
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-09
 tags:
   - tipo/adr
   - status/aprovado
@@ -24,7 +24,7 @@ tags:
 | Status | Aceito |
 | Data | 2026-10-06 |
 | Decisores | Tech Lead |
-| Revisão | Revisão da [TASK-DOC-048 — Unificar o convite em um e-mail, como no Figma](../../09-tasks/documentacao/task-doc-048-unificar-o-convite-em-um-e-mail.md): o convite passa a ter um único e-mail, enviado pela Auth API, com a senha temporária e o link de download do aplicativo, que vem da configuração própria da Auth API. Decisões do Tech Lead de 2026-10-23 (e-mail único) e de 2026-10-22 (origem do link e link não configurado) |
+| Revisão | Revisão da [TASK-DOC-048 — Unificar o convite em um e-mail, como no Figma](../../09-tasks/documentacao/task-doc-048-unificar-o-convite-em-um-e-mail.md): o convite passa a ter um único e-mail, enviado pela Auth API, com a senha temporária e o link de download do aplicativo, que vem da configuração própria da Auth API. Decisões do Tech Lead de 2026-10-23 (e-mail único) e de 2026-10-22 (origem do link e link não configurado). Em 2026-12-09, o [ADR-056 — Reativação de usuário](ADR-056-reativacao-de-usuario.md) estende o comando de emissão à reativação e liga a troca obrigatória a toda senha temporária, e não à situação `convidado`, na SPEC-016 (PR #195) |
 
 ## Contexto
 
@@ -73,6 +73,8 @@ A Auth API passa a expor ao Serviço de Usuários um comando interno e **idempot
 6. o Serviço de Usuários só então apresenta o convite como enviado.
 
 Se a Auth API falhar ou estiver indisponível, o convite não é apresentado como enviado. A operação preserva um estado que permite repetir com segurança, como a inativação do ADR-025. Repetir o comando para o mesmo convite não gera duas credenciais válidas.
+
+**Revisão de 2026-12-09.** O mesmo comando emite a credencial temporária da reativação de usuário inativo, que também invalida a senha definitiva anterior. A troca obrigatória passa a valer para toda senha temporária, em qualquer situação que permita sessão. As regras estão no [ADR-056 — Reativação de usuário](ADR-056-reativacao-de-usuario.md).
 
 ### Senha temporária
 

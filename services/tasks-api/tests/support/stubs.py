@@ -1,0 +1,146 @@
+"""Dubles em memoria das dependencias do tasks-api (SPEC-035, T024).
+
+Servico de Usuarios (`lookupUserDirectory` e `listUserDirectory`), cargos e gestor em
+Estrutura Organizacional e fotos em Arquivos. Cada duble pode ser posto fora do ar com
+`down = True`, que vira `DependencyUnavailableError`, como nos clientes reais.
+"""
+
+from __future__ import annotations
+
+import unicodedata
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+
+from tasks_api.application.errors import DependencyUnavailableError
+from tasks_api.application.ports.job_titles import JobTitleRef
+from tasks_api.application.ports.organizational_manager import ManagerResolution
+from tasks_api.application.ports.user_directory import DirectoryEntry, DirectoryPage
+
+
+@dataclass
+class FakeUsers:
+    """Servico de Usuarios em memoria."""
+
+    entries: dict[str, DirectoryEntry] = field(default_factory=dict)
+    down: bool = False
+    lookups: list[list[str]] = field(default_factory=list)
+    listings: list[str] = field(default_factory=list)
+
+    def put(
+        self,
+        user_id: str,
+        status: str = "active",
+        property_id: str | None = None,
+        sector_id: str | None = None,
+        *,
+        name: str | None = None,
+        photo_file_id: str | None = None,
+        job_title_id: str | None = None,
+    ) -> None:
+        self.entries[user_id] = DirectoryEntry(
+            id=user_id,
+            status=status,
+            name=name or f"Nome {user_id}",
+            photo_file_id=photo_file_id,
+            property_id=property_id,
+            sector_id=sector_id,
+            job_title_id=job_title_id,
+        )
+
+    def lookup(self, ids: Sequence[str], correlation_id: str | None) -> list[DirectoryEntry]:
+        self.lookups.append(list(ids))
+        if self.down:
+            raise DependencyUnavailableError("users-api")
+        return [self.entries[i] for i in dict.fromkeys(ids) if i in self.entries]
+
+    def list_by_property(
+        self,
+        property_id: str,
+        *,
+        search: str | None,
+        page: int,
+        page_size: int,
+        correlation_id: str | None,
+    ) -> DirectoryPage:
+        self.listings.append(property_id)
+        if self.down:
+            raise DependencyUnavailableError("users-api")
+        active = sorted(
+            (
+                entry
+                for entry in self.entries.values()
+                if entry.active
+                and entry.property_id == property_id
+                and (search is None or _fold(search) in _fold(entry.name))
+            ),
+            key=lambda entry: (_fold(entry.name), entry.id),
+        )
+        total_pages = -(-len(active) // page_size) if active else 0
+        start = (page - 1) * page_size
+        return DirectoryPage(
+            items=tuple(active[start : start + page_size]),
+            page=page,
+            page_size=page_size,
+            total_items=len(active),
+            total_pages=total_pages,
+        )
+
+
+@dataclass
+class FakeJobTitles:
+    """Cargos em Estrutura Organizacional: o nome e `Cargo <id>`."""
+
+    down: bool = False
+    lookups: list[list[str]] = field(default_factory=list)
+
+    def lookup(self, ids: Sequence[str], correlation_id: str | None) -> list[JobTitleRef]:
+        self.lookups.append(list(ids))
+        if self.down:
+            raise DependencyUnavailableError("org-api")
+        return [JobTitleRef(i, f"Cargo {i}", "active") for i in dict.fromkeys(ids)]
+
+
+@dataclass
+class FakePhotoUrls:
+    """URLs de leitura de Arquivos; `missing` simula o arquivo sem conteudo."""
+
+    down: bool = False
+    missing: set[str] = field(default_factory=set)
+
+    def issue_read_url(
+        self, file_id: str, access_token: str | None, correlation_id: str | None
+    ) -> str | None:
+        if self.down:
+            raise DependencyUnavailableError("files-api")
+        if file_id in self.missing:
+            return None
+        return f"https://arquivos.local/{file_id}?assinatura=x"
+
+
+@dataclass
+class FakeManagers:
+    """Gestor organizacional por (propriedade, setor) ou so pela propriedade."""
+
+    by_sector: dict[tuple[str, str], str] = field(default_factory=dict)
+    by_property: dict[str, str] = field(default_factory=dict)
+    down: bool = False
+    calls: list[tuple[str, str | None]] = field(default_factory=list)
+
+    def resolve(
+        self, property_id: str, sector_id: str | None, correlation_id: str | None
+    ) -> ManagerResolution:
+        self.calls.append((property_id, sector_id))
+        if self.down:
+            raise DependencyUnavailableError("org-api")
+        if sector_id is not None and (property_id, sector_id) in self.by_sector:
+            return ManagerResolution(self.by_sector[(property_id, sector_id)], "sector")
+        if property_id in self.by_property:
+            return ManagerResolution(self.by_property[property_id], "property")
+        return ManagerResolution(None, None)
+
+
+def _fold(value: str | None) -> str:
+    """Sem acento e sem diferenca de maiusculas, como a busca do Servico de Usuarios."""
+
+    normalized = unicodedata.normalize("NFKD", value or "")
+    return "".join(c for c in normalized if not unicodedata.combining(c)).casefold()

@@ -687,6 +687,47 @@ todas as conexões abertas dos participantes, inclusive às do autor, com o
 de cliente) faz um colega escrever, e `simulateMockRealtimeDrop` derruba as
 conexões abertas. As mensagens ficam só na memória, como o resto do Chat.
 
+### Tarefas (SPEC-035)
+
+`src/services/tasks/tasks-service.js` segue `createTask`, `getTask` e
+`listAssigneeOptions` do
+[Contrato OpenAPI de Gerenciamento de Tarefas](../../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml),
+com a chave do pedido (`Idempotency-Key`) e o contexto de quem pergunta
+(`{ roles, userId }`). O mock (`tasks-service.mock.js`) começa sem tarefas e
+guarda as criadas em memória:
+
+- **Permissões:** todas as contas têm `tasks.tasks.create` e `tasks.tasks.read`,
+  como no backend (ADR-047).
+- **Lembrete:** sem `assigneeId`, ou com o `id` de quem cria, a tarefa é um
+  lembrete (`reminder: true`).
+- **Colegas:** os colaboradores das fixtures do Chat, com a propriedade da
+  lotação. `listAssigneeOptions` devolve os ativos da mesma propriedade de quem
+  pede, sem ele, pelo nome, com o cargo e sem foto (`photoUrl` ausente). Só
+  esses colegas podem ser o responsável.
+- **Variações da escolha do responsável:** `setTasksMockScenario("empty")`
+  devolve a lista vazia, e `setTasksMockScenario("error")`, HTTP 503, até
+  `resetTasksMock()` ou `setTasksMockScenario(null)`. Nenhuma conta de teste
+  tem a lista vazia por padrão.
+- **Repetição:** a mesma chave da mesma conta devolve a tarefa já criada, e o
+  corpo repetido é ignorado.
+- **Origem no Chat:** `source` (`chatMessage`, `conversationId` e `messageId`)
+  é guardado e devolvido sem consultar o Chat. Para abrir o formulário como a
+  partir do Chat, use a rota `/tasks/new` com `text`, `conversationId` e
+  `messageId` (frame 35.15).
+- **Atraso:** `overdue` é calculado com o relógio do aparelho, só no mock; no
+  servidor, vale o fuso `TASKS_TIME_ZONE`.
+
+| Cenário | Como reproduzir | Resultado |
+| --- | --- | --- |
+| Título vazio ou só com espaços | Salvar sem título | HTTP 400 `VALIDATION_ERROR`, `details.field = title`, `details.reason = required` |
+| Hora sem data | Enviar `dueTime` sem `dueDate` | HTTP 400 `VALIDATION_ERROR`, `details.reason = due_time_without_date` |
+| Data ou hora inexistente | `dueDate` 2026-02-31 ou `dueTime` 24:00 | HTTP 400 `VALIDATION_ERROR`, `details.reason = invalid_format` |
+| Colega da mesma propriedade | `gestor@sura.test` escolhe um colega da propriedade 4 | HTTP 201, `reminder: false`; o colega também vê a tarefa |
+| Responsável inelegível | Enviar `assigneeId` de outra propriedade, inativo ou inexistente | HTTP 400 `VALIDATION_ERROR`, `details.reason = assignee_not_eligible` |
+| Nenhum colega | `setTasksMockScenario("empty")` | Lista vazia em `listAssigneeOptions` |
+| Falha ao carregar colegas | `setTasksMockScenario("error")` | HTTP 503 em `listAssigneeOptions` |
+| Tarefa de outra pessoa | Consultar o lembrete de outra conta, ou um `id` inexistente | HTTP 404 `TASK_NOT_FOUND` |
+
 ## Organização do código
 
 ```text
@@ -756,6 +797,11 @@ src/services/chat/
   realtime/realtime-client.js         conexão em tempo real (WebSocket), reconexão e interação
   realtime/realtime-client.mock.js    conexão em tempo real mockada (MockRealtimeSocket)
   realtime/user-activity.js           última interação do colaborador, só na memória
+src/services/tasks/
+  tasks-service.js                    fachada pública: escolhe entre API e mock
+  tasks-service.api.js                implementação real (contrato de Gerenciamento de Tarefas)
+  tasks-service.mock.js               implementação mockada
+  tasks-types.js                      vocabulário do contrato (status, limites e códigos de erro)
 ```
 
 A decisão entre mock e API real acontece **apenas** em
