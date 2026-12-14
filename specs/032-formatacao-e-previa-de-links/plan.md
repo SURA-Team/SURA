@@ -75,7 +75,7 @@ A infraestrutura na nuvem fica fora: o repositório ainda não tem Terraform. O 
 | IV. Segurança e LGPD | Atende | Mão única no ADR-051, já na `dev`; os valores que ele delega estão na [pesquisa, R6](research.md#r6-proteções-da-busca). Conferência do endereço na abertura da conexão (contra *DNS rebinding*), redirecionamentos conferidos, sem dados do colaborador, motivo da indisponibilidade não revelado, limite de pedidos, imagem recodificada sem metadados, nada executado do texto, endereço fora dos logs, prévia não usada apagada |
 | V. Auditoria e logs | Atende | Pedir prévia não é evento do ADR-008. Log `chat_link_preview_fetch` JSON com resultado, categoria, duração e correlação, sem endereço. Histórico funcional sem mudança |
 | VI. Testes em camadas | Atende | Unitários, de contrato e de integração com servidor HTTP local; cada cenário de aceite com teste no `tasks.md`; SC-003 com medição manual no PR |
-| VII. Telas e estados | Atende, com pedidos à UX/UI | A spec liga os estados aos frames CHAT 32.01 a 32.09. Dois pontos sem frame viram pedido à UX/UI ([Pendências](#pendências-de-tela-e-escopo)) |
+| VII. Telas e estados | Atende | A spec liga os estados aos frames CHAT 32.01 a 32.09. Os dois pontos sem frame foram decididos pela UX/UI na DEC-101 ([Pendências](#pendências-de-tela-e-escopo)) |
 | VIII. Clientes sem regra | Atende | O aplicativo escolhe o primeiro link para pedir a prévia, mas o servidor confere de novo no envio. O aparelho nunca acessa o site |
 | IX. Simplicidade | Atende, com justificativa | Sem serviço, fila, Redis nem *proxy* de saída; leitor de marcação próprio no lugar de biblioteca. Uma dependência nova, o Pillow, justificada abaixo |
 
@@ -86,7 +86,7 @@ A infraestrutura na nuvem fica fora: o repositório ainda não tem Terraform. O 
   - [Contrato WebSocket do Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml): sem mudança; `message.created` leva `linkPreview` pelo esquema `Message`.
 - **ADRs seguidos**: ADR-001, ADR-005, ADR-007, ADR-010, ADR-011, ADR-012, ADR-019, ADR-021, ADR-024, ADR-051 e, nas branches, ADR-043 (#161) e ADR-059 (#206).
 - **Sem ADR novo**: a decisão de mão única da prévia está no ADR-051, e a forma de servir a imagem é a T19, que o ADR-051 deixou a este plano.
-- **Decisões do Suricato**: DEC-017 q3, q4 e q6; decisões da PO de 2026-11-24 e 2026-11-26, registradas na spec. Nenhuma DEC pendente desta spec.
+- **Decisões do Suricato**: DEC-017 q3, q4 e q6; DEC-101 q1 e q2 (tela, decidida em 2026-12-11); decisões da PO de 2026-11-24 e 2026-11-26, registradas na spec. Nenhuma DEC pendente desta spec.
 
 ## Decisões do Tech Lead
 
@@ -140,12 +140,16 @@ Aplicadas neste plano pela recomendação; o Tech Lead pode vetar no relatório 
 | N14 | `CHAT_LINK_PREVIEW_TEST_ALLOWED_HOSTS` só em `local` e `test`; fora deles, a carga recusa | Os testes de integração usam um servidor local, que é endereço interno | Não se aplica: é proteção |
 | N15 | O aplicativo pede a prévia 600 ms depois da última tecla e de novo, no toque em enviar, se ela vence em menos de 60 segundos | Menos pedidos ao digitar; a prévia não vence entre o pedido e o envio | Ajustar os tempos no aplicativo |
 
+**N16 — o pedido em andamento no envio (DEC-101 q1).** Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14): no toque em enviar enquanto a prévia carrega, o aplicativo envia sem `linkPreviewId` e descarta a resposta que chegar depois, sem cancelar o pedido HTTP; a linha criada no servidor fica sem mensagem e sai pela limpeza da N13.
+Motivo: a DEC-101 q1 manda a mensagem sair na hora; o descarte já existe no gancho para o link antigo (T064), e o servidor já apaga a prévia não usada.
+Como desfazer: cancelar o pedido com `AbortController` no envio, só no aplicativo.
+
 ## Pendências de tela e escopo
 
-Dois pontos sem frame viraram a **DEC-101** (q1 e q2), pendente no Suricato, para a Bianca, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes) (item 3 de "Como agir" do `AGENTS.md`). As tarefas do aplicativo que dependem dela ficam marcadas, e o resto segue.
+Nenhuma pendente. Os dois pontos sem frame foram decididos pela UX/UI na **DEC-101**, em 2026-12-11, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), com a resposta recomendada:
 
-- **DEC-101 q1 — o toque em enviar enquanto a prévia carrega** (CHAT 32.05 não diz). Recomendação: a mensagem sai na hora, sem a prévia, e o pedido em andamento é descartado; o envio nunca espera a prévia (ADR-051, item 4). Alternativa: esperar até a prévia chegar ou o tempo de 2,5 segundos acabar, mostrando "carregando".
-- **DEC-101 q2 — a prévia sem imagem** (página com título ou descrição e sem imagem, ou imagem que não carrega; CHAT 32.06 e 32.07 a conferir). Recomendação: o mesmo cartão, sem a área da imagem, com título, descrição e nome do site. Se a conferência com o Figma mostrar que o frame já desenha esse estado, o pedido sai.
+- **DEC-101 q1 — o toque em enviar enquanto a prévia carrega** (CHAT 32.05): a mensagem sai na hora, só com o link, sem a prévia; o envio nunca espera a prévia (ADR-051, item 4). Como o aplicativo trata o pedido em andamento está na N16. Tarefa: T068.
+- **DEC-101 q2 — a prévia sem imagem** (página com título ou descrição e sem imagem, ou imagem que não carrega): o cartão dos CHAT 32.06 e 32.07, sem a área da imagem, com título, descrição e nome do site. Tarefa: T069.
 
 ## Dependências e o que espera merge
 
@@ -166,12 +170,24 @@ Ficam para o `spec.md`, como sugestão à PO (o plano não o altera):
 - "Dependências entre specs": acrescentar a SPEC-031 (edição e mensagem excluída) e tirar o "confirmar na trilha" da SPEC-024, já confirmada;
 - SC-003: dizer de onde se contam os 3 segundos (do pedido da prévia, como mede o T085).
 
+### Nova análise (`/speckit-analyze`, 2026-12-14)
+
+Depois do merge dos PRs #204, #205, #207, #208 e #209 na `dev` e da DEC-101 decidida. Sem violação de MUST da constituição e sem `[NEEDS CLARIFICATION]`. Ajustes:
+
+- DEC-101 q1 e q2 escritas em [Pendências](#pendências-de-tela-e-escopo); T068 e T069 deixam de esperar; a N16 cobre o pedido em andamento no envio;
+- T045 ganha o teste da DEC-101 q1 (enviar durante "carregando" sai sem `linkPreviewId`, e a resposta tardia não volta ao campo); T046 ganha o cartão sem a área da imagem (DEC-101 q2); T048 e T084 deixam de citar pedidos à UX/UI;
+- o risco do ADR-019 passa a dizer que o #208 já está na `dev`.
+
+Continuam esperando: a Fase 5 (T071 a T077), o merge do #168 (SPEC-031); o PR, o merge do #161 (SPEC-024); a entrada de `LINK_PREVIEW_NOT_FOUND` no catálogo, o #210; a migração, a ordem com o #160 (SPEC-023, `chat003`).
+
+Fica para o Tech Lead, sem decisão aqui por tocar em permissão e no ADR-019: o ADR-019 revisto pelo #208 limita a leitura por períodos de quem saiu a `getConversation`, `listConversationMessages` e `listConversationHistory`, e as demais operações exigem participação vigente. Assim, `getLinkPreviewImage` responde 404 a quem saiu, como dizem o contrato e o T043, mas a linha da 026 em [Riscos](#riscos-com-as-outras-specs-do-chat) e o [modelo de dados](data-model.md#quem-vê-a-prévia-e-a-imagem--consulta-não-tabela) dizem que a 026 estende a imagem. Recomendação: manter o contrato e o ADR-019 como estão (quem saiu vê a prévia sem imagem, pela DEC-101 q2) e tirar a extensão da linha da 026; estender a imagem exigiria revisar o ADR-019, no #210.
+
 ## Riscos com as outras specs do Chat
 
 | Spec | Risco | Como se evita |
 | --- | --- | --- |
 | 023 | `chat003` e `chat032` sobre a `chat002`: duas cabeças | T3: quem fizer o segundo merge refaz o `down_revision` |
-| ADR-019 | `LINK_PREVIEW_NOT_FOUND` é código novo da classe Chat | Entra no catálogo do ADR-019 pelo PR #210 (revisão junto com o ADR-063); o #208 também revisa o ADR-019, e quem fizer o segundo merge junta as entradas |
+| ADR-019 | `LINK_PREVIEW_NOT_FOUND` é código novo da classe Chat | Entra no catálogo do ADR-019 pelo PR #210, ainda aberto (revisão junto com o ADR-063). A revisão do #208 (`MESSAGE_NOT_FOUND` e leitura por períodos) já está na `dev`: o #210 traz a `dev` e junta as entradas antes do merge |
 | 024 | `MessagePreview.body` passa a vir sem marcação; testes da 024 que comparam o começo do texto | Tarefa de base ajusta os testes da 024 nesta branch |
 | 026 | O acesso de ex-participante por períodos (T7) precisa valer também para a imagem da prévia | A rota da imagem usa a mesma conferência de "quem vê a mensagem"; a 026, ao estendê-la, estende a imagem |
 | 028 | O push precisa do texto sem marcação | Importa `strip_markdown`; o teste do push é da 028 |
