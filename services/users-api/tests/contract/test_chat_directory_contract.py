@@ -1,8 +1,10 @@
-"""`listUserDirectory` e `lookupUserDirectory` do contrato de Usuarios (SPEC-022, T024).
+"""`listUserDirectory` e `lookupUserDirectory` do contrato de Usuarios (SPEC-022, T024;
+SPEC-035, T048).
 
-Diretorio de colaboradores consumido so pelo Servico de Chat (DEC-003 q3, ADR-042): so
-`id`, `name`, `status`, `photoFileId`, `propertyId` e `jobTitleId`, nunca e-mail,
-telefone, CPF ou endereco. A autenticacao do servico chamador segue o ADR-031.
+Diretorio de colaboradores consumido pelo Servico de Chat (DEC-003 q3, ADR-042) e pelo
+Servico de Gerenciamento de Tarefas (ADR-047): so `id`, `name`, `status`, `photoFileId`,
+`propertyId`, `sectorId` e `jobTitleId`, nunca e-mail, telefone, CPF ou endereco. A
+autenticacao do servico chamador segue o ADR-031.
 """
 
 from __future__ import annotations
@@ -33,7 +35,7 @@ from users_api.settings import load_users_settings
 
 LIST_PATH = "/api/v1/users/directory"
 LOOKUP_PATH = "/api/v1/users/directory/lookup"
-ENTRY_FIELDS = {"id", "name", "status", "photoFileId", "propertyId", "jobTitleId"}
+ENTRY_FIELDS = {"id", "name", "status", "photoFileId", "propertyId", "sectorId", "jobTitleId"}
 CONTACT_FIELDS = {"email", "phone", "cpf", "address"}
 ISSUER = ServiceTokenIssuer()
 
@@ -182,6 +184,7 @@ def test_list_traz_foto_e_vinculo_oficial_so_quando_existem(harness: Harness) ->
         "status": "active",
         "photoFileId": "file-ana",
         "propertyId": "property-1",
+        "sectorId": "sector-1",
         "jobTitleId": "job-recepcao",
     }
     assert items["user-bruno"] == {"id": "user-bruno", "name": "Bruno Costa", "status": "active"}
@@ -312,6 +315,9 @@ def test_search_com_2_e_com_100_caracteres_e_aceita(harness: Harness) -> None:
         "pageSize=101",
         "desconhecido=valor-secreto",
         "email=valor-secreto",
+        "propertyId=",
+        "propertyId=" + "x" * 65,
+        "propertyId=property-1&propertyId=property-2",
     ],
     ids=[
         "search-1",
@@ -324,6 +330,9 @@ def test_search_com_2_e_com_100_caracteres_e_aceita(harness: Harness) -> None:
         "pageSize-101",
         "parametro-desconhecido",
         "email",
+        "propertyId-vazio",
+        "propertyId-65",
+        "propertyId-repetido",
     ],
 )
 def test_list_parametro_invalido_retorna_400_sem_ecoar_o_valor(
@@ -332,6 +341,42 @@ def test_list_parametro_invalido_retorna_400_sem_ecoar_o_valor(
     response = harness.client.get(f"{LIST_PATH}?{query_string}")
 
     _assert_validation_error(response, "valor-secreto", "bruno", "x" * 101, "abc")
+
+
+# `propertyId` em `listUserDirectory` (SPEC-035, T045).
+
+
+def test_list_com_propertyId_traz_so_os_ativos_da_propriedade(harness: Harness) -> None:
+    # Inativo, convidado e com cadastro pendente da property-1 ficam de fora.
+    assert [item["id"] for item in harness.list_items(propertyId="property-1")] == [
+        "user-ana",
+        "user-joao",
+    ]
+
+
+def test_list_com_propertyId_mantem_o_formato_e_traz_o_setor(harness: Harness) -> None:
+    for item in harness.list_items(propertyId="property-2"):
+        _assert_entry_schema(item)
+        assert item["propertyId"] == "property-2"
+        assert item["sectorId"] == "sector-1"
+
+
+@pytest.mark.parametrize("property_id", ["property-inexistente", "x" * 64])
+def test_list_com_propertyId_sem_colaboradores_devolve_lista_vazia(
+    harness: Harness, property_id: str
+) -> None:
+    response = harness.client.get(LIST_PATH, params={"propertyId": property_id})
+
+    assert response.status_code == 200
+    assert response.json()["data"]["items"] == []
+    assert response.json()["data"]["pagination"]["totalItems"] == 0
+
+
+def test_list_com_propertyId_e_busca_combina_os_dois(harness: Harness) -> None:
+    assert [
+        item["id"] for item in harness.list_items(propertyId="property-1", search="joao")
+    ] == ["user-joao"]
+    assert harness.list_items(propertyId="property-2", search="joao") == []
 
 
 # `lookupUserDirectory`: qualquer situacao, ordem dos identificadores, inexistente fora
@@ -425,7 +470,8 @@ def test_lookup_parametro_invalido_retorna_400_sem_ecoar_o_valor(
     _assert_validation_error(response, "valor-secreto", "u" * 65)
 
 
-# Consumidor diferente de `chat` recusado com o token exigido (ADR-031).
+# Consumidor diferente de `chat` e de `gerenciamento-de-tarefas` recusado com o token
+# exigido (ADR-031).
 
 
 def _use_environment(env: str) -> None:
@@ -464,7 +510,7 @@ def test_sem_token_de_servico_retorna_401(
     "caller", ["estrutura-organizacional", "autenticacao-e-acessos", "arquivos", "usuarios"]
 )
 @pytest.mark.parametrize(("path", "params"), REQUESTS, ids=REQUEST_IDS)
-def test_consumidor_diferente_de_chat_retorna_403(
+def test_consumidor_fora_da_lista_retorna_403(
     harness: Harness, caller: str, path: str, params: dict[str, str]
 ) -> None:
     _use_environment("production")
@@ -476,14 +522,15 @@ def test_consumidor_diferente_de_chat_retorna_403(
     assert "user-ana" not in response.text
 
 
+@pytest.mark.parametrize("caller", ["chat", "gerenciamento-de-tarefas"])
 @pytest.mark.parametrize("env", ["development", "production"])
 @pytest.mark.parametrize(("path", "params"), REQUESTS, ids=REQUEST_IDS)
-def test_chat_com_token_de_servico_e_atendido(
-    harness: Harness, env: str, path: str, params: dict[str, str]
+def test_consumidor_da_lista_com_token_de_servico_e_atendido(
+    harness: Harness, env: str, caller: str, path: str, params: dict[str, str]
 ) -> None:
     _use_environment(env)
 
-    response = harness.client.get(path, params=params, headers=_bearer("chat"))
+    response = harness.client.get(path, params=params, headers=_bearer(caller))
 
     assert response.status_code == 200
     assert "user-ana" in {item["id"] for item in response.json()["data"]["items"]}
