@@ -10,7 +10,7 @@
 
 Da propriedade, quem tem a permissão seleciona vários colaboradores, escolhe uma propriedade de destino e transfere todos, vendo quem foi e quem não foi. Cada um mantém o setor e o cargo.
 
-Quase tudo é aplicativo. O servidor já transfere uma pessoa com todas as regras; o lote repete essa operação. O `spec.md` ainda traz três `[NEEDS CLARIFICATION]`, já respondidas pela [DEC-075](https://suricatotask.lovable.app/decisoes), que este plano segue.
+Quase tudo é aplicativo. O servidor já transfere uma pessoa com todas as regras; o lote repete essa operação. As três perguntas do `spec.md` foram respondidas pela [DEC-075](https://suricatotask.lovable.app/decisoes), que este plano segue.
 
 - **Lote:** N chamadas de `transferUser`, em sequência, no aplicativo. Uma recusa não para o lote; uma falha de rede ou de serviço para ([D1 e D7](research.md)).
 - **`users-api`:** `transferUser` ganha o campo opcional `expectedLink` e o 409 `USER_LINK_CHANGED`, para não mover quem outra pessoa já moveu ([D2](research.md#d2-expectedlink-em-transferinput-e-409-user_link_changed)). A resposta passa a mascarar os dados pessoais (ADR-055; [D3](research.md#d3-dados-pessoais-na-resposta-de-transferuser-adr-055-item-1)).
@@ -45,10 +45,10 @@ Não há serviço, tabela, migração nem dependência nova.
 
 | Princípio | Situação | Como é atendido |
 | --- | --- | --- |
-| I. Spec primeiro | Passa, com ajustes pedidos | As três `[NEEDS CLARIFICATION]` do `spec.md` têm resposta na DEC-075. Os ajustes de texto estão em [Ajustes do `spec.md`](#ajustes-do-specmd) |
+| I. Spec primeiro | Passa | As três perguntas do `spec.md` têm resposta na DEC-075. Os ajustes de texto, aplicados em 2026-12-14, estão em [Ajustes do `spec.md`](#ajustes-do-specmd) |
 | II. Contrato primeiro e compatível | Passa | Contratos alterados nesta branch, antes do código. Só acréscimos opcionais, menos a saída do `email` completo para quem não tem a permissão, que é mão única e tem o ADR-055 |
 | III. Serviços donos dos próprios dados | Passa | A contagem de convites vem do `users-api` por API, sem réplica. A transferência continua no `users-api` (ADR-016) |
-| IV. Segurança, autorização e LGPD | Passa, com espera | Permissão, escopo e travas continuam por colaborador, no servidor. A máscara segue o ADR-055; o código dela espera o merge do PR #205 |
+| IV. Segurança, autorização e LGPD | Passa | Permissão, escopo e travas continuam por colaborador, no servidor. A máscara segue o ADR-055 |
 | V. Auditoria e observabilidade | Passa | Um evento `USER_TRANSFERRED` por colaborador, como hoje. Cada chamada tem a sua correlação |
 | VI. Testes em camadas | Passa | Cada cenário de aceite tem teste automatizado no `tasks.md` |
 | VII. Telas e estados | Passa, com pendências | Estados e frames na spec. O Figma não foi conferido neste planejamento, e os estados do destino da DEC-075 q5 ainda não têm frame ([Pendências](#pendências)) |
@@ -66,7 +66,7 @@ Não há serviço, tabela, migração nem dependência nova.
   - [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), só `listPropertyLinkedUsers`, que volta a `AJUSTE_APROVADO`: `pendingInvitationsCount`, opcional.
   - `listProperties`, `countPropertyUserLinks` e `inactivateProperty` são usadas como estão.
 - **ADRs**:
-  - **Espera merge**: ADR-055 — Mascaramento de dados pessoais em Usuários ([PR #205](https://github.com/SURA-Team/SURA/pull/205)). O código da máscara não recebe merge antes dele.
+  - [ADR-055 — Mascaramento de dados pessoais em Usuários](../../docs/02-arquitetura/adrs/ADR-055-mascaramento-de-dados-pessoais-em-usuarios.md), já na `dev`.
   - **Seguidos**: ADR-001, ADR-007, ADR-008, ADR-010, ADR-011, ADR-012, ADR-016, ADR-019, ADR-021, ADR-030, ADR-039 e ADR-040.
   - **Novo**: nenhum.
 - **Decisões**: DEC-075 (q1 a q6), DOC-069 e as T14 a T18 e C11 do Tech Lead (2026-12-09). Com a DEC-075 q3, a T17 fica dispensada.
@@ -78,7 +78,7 @@ Detalhe, motivo e como desfazer na [pesquisa](research.md).
 | Id | Decisão |
 | --- | --- |
 | D2 | `expectedLink` opcional em `transferUser` e 409 `USER_LINK_CHANGED` |
-| D3 | `TransferEnvelope.data` fica em `User`; merge na ordem #205, #196 e #198 |
+| D3 | `TransferEnvelope.data` fica em `User`; merge na ordem #196 e #198 |
 | D5 | `pendingInvitationsCount` em `listPropertyLinkedUsers`, sem listar os convites |
 | D6 | Destino por `listProperties`; sem reaproveitar `getUserTransferOptions`; permissão só com escopo mostra o PROP 18.17 |
 | D7 | Recusa não para o lote; falha de rede ou de serviço para; a nova tentativa reconhece quem já foi |
@@ -89,7 +89,6 @@ Detalhe, motivo e como desfazer na [pesquisa](research.md).
 | PR | O que esta spec espera, ou onde as duas mexem | Resolução |
 | --- | --- | --- |
 | #145, SPEC-009 | Base desta branch: `jobTitle` e `search` da lista | O PR #198 fica em rascunho até o merge dela (ADR-039, item 3) |
-| #205, ADR-055 | Código da máscara | Merge antes do código que depende dele |
 | #196, SPEC-015 | `User` com os campos mascarados; `TransferEnvelope.data`; `api/transfer.py`; teste de regressão da T003 dela | A 015 entra antes. No conflito do contrato, vale `User`, e `transferUser` sai da descrição de `UserWithEmail`. `UserDetails` não muda aqui: a linha "Transferir usuário" continua abrindo a transferência individual |
 | #189, SPEC-010 | `pendingInvitationsCount` no `users-api` (T011) e o token de serviço nos clientes do `org-api` (T015); pop-up do bloqueio da propriedade (T067 e T069) | Só a história 4 espera. No pop-up, "Ver colaboradores" mantém o destino da D10 |
 | #199, SPEC-019 | `transfer.jsx` e `users-service.*` | Só `transferUser` muda aqui, com um campo a mais. Quem entrar depois junta |
@@ -190,7 +189,7 @@ Indisponível e sem conexão na escolha do destino (DEC-075 q5). Os textos já e
 
 ### Ajustes do `spec.md`
 
-Pedidos à PO; este plano já segue as decisões.
+Aplicados no `spec.md` pelo Tech Lead em 2026-12-14, conforme a DEC-075 e a DEC-109. A lista era:
 
 1. Trocar as três `[NEEDS CLARIFICATION]` (histórias 3, 4 e 5) pelas respostas da DEC-075 q1, q2 e q3, e tirar "a confirmar" e "depende da pergunta" do FR-004, do FR-009 e das premissas.
 2. Substituir "Frame sem requisito" e "Propostas dos frames" pela DEC-075 q4: sem "Selecionar todos".

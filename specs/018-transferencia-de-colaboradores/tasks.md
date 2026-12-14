@@ -9,7 +9,7 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 
 **Tarefa no Suricato**: SPEC-018. Esta lista é o checklist interno dessa tarefa e não gera tarefas no Suricato nem arquivos em `docs/09-tasks/` (ADR-039, item 5).
 
-**Pré-requisitos**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md) (D1 a D11), [data-model.md](data-model.md) e [quickstart.md](quickstart.md). O `spec.md` é lido junto com a DEC-075, que responde às três `[NEEDS CLARIFICATION]` dele.
+**Pré-requisitos**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md) (D1 a D11), [data-model.md](data-model.md) e [quickstart.md](quickstart.md).
 
 **Testes**: cada cenário de aceite tem ao menos um teste automatizado, indicado por "(cenário H.C)", história e cenário. Os testes são escritos antes do código e precisam falhar primeiro, menos os de regressão, que estão marcados.
 
@@ -189,9 +189,9 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 
 ### Dados pessoais na resposta (ADR-055)
 
-- [ ] T051 [espera #205 e #196] Trazer o contrato da SPEC-015 em `docs/04-contratos/openapi/usuarios.openapi.yaml`: manter `TransferEnvelope.data` em `User`, tirar `transferUser` da descrição de `UserWithEmail`, citar `transferUser` na descrição de `User`, acrescentar o exemplo mascarado à resposta e passar o lint do Redocly (D3)
-- [ ] T052 [espera #205 e #196] Testes em `users-tests/contract/test_transfer_contract.py`: sem `users.personalData.read`, `maskedEmail`, `maskedCpf` e `maskedPhone` no lugar dos completos; com ela, o contrário. Substitui, só para `transferUser`, o teste de regressão da T003 da SPEC-015 (depende de T051)
-- [ ] T053 [espera #205 e #196] Aplicar em `users/api/transfer.py` a regra de `getUser`, no lugar do pedido explícito do dado completo, sem dado pessoal em log (depende de T052)
+- [ ] T051 [espera #196] Trazer o contrato da SPEC-015 em `docs/04-contratos/openapi/usuarios.openapi.yaml`: manter `TransferEnvelope.data` em `User`, tirar `transferUser` da descrição de `UserWithEmail`, citar `transferUser` na descrição de `User`, acrescentar o exemplo mascarado à resposta e passar o lint do Redocly (D3)
+- [ ] T052 [espera #196] Testes em `users-tests/contract/test_transfer_contract.py`: sem `users.personalData.read`, `maskedEmail`, `maskedCpf` e `maskedPhone` no lugar dos completos; com ela, o contrário. Substitui, só para `transferUser`, o teste de regressão da T003 da SPEC-015 (depende de T051)
+- [ ] T053 [espera #196] Aplicar em `users/api/transfer.py` a regra de `getUser`, no lugar do pedido explícito do dado completo, sem dado pessoal em log (depende de T052)
 
 ### Documentos e fechamento
 
@@ -218,7 +218,7 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 | Espera | Tarefas |
 | --- | --- |
 | #189, SPEC-010 | T043 e T044; em T057, só o SC-005 |
-| #205 e #196, ADR-055 e SPEC-015 | T051, T052 e T053 |
+| #196, SPEC-015 | T051, T052 e T053 |
 | Frames do destino (DEC-075 q5) | T026, só esses dois estados |
 
 ### Cobertura
