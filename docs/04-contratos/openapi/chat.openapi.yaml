@@ -912,8 +912,8 @@ paths:
 
         **Qual mensagem.** A mensagem precisa existir na conversa e ser visível ao
         colaborador, a partir da entrada dele (DEC-017 q3); senão, HTTP 404
-        `MESSAGE_NOT_FOUND`. Mensagem excluída (SPEC-031) não é fixada: HTTP 409
-        `CONVERSATION_ACTION_NOT_ALLOWED`.
+        `MESSAGE_NOT_FOUND`. Mensagem excluída (SPEC-031) também responde HTTP 404
+        `MESSAGE_NOT_FOUND` (ADR-019).
 
         **Limite de 3.** A conversa tem no máximo 3 mensagens fixadas e não vencidas. A
         quarta recebe HTTP 409 `PINNED_MESSAGES_LIMIT_REACHED`, sem mudar nada: é preciso
@@ -992,12 +992,11 @@ paths:
         Marca a mensagem como favorita do colaborador autenticado. A marcação é pessoal:
         nenhum outro participante a vê, e nenhum evento é enviado aos outros.
 
-        - Conversa de que o colaborador nunca participou: HTTP 404 `CONVERSATION_NOT_FOUND`.
-        - Mensagem inexistente na conversa ou fora do que ele pode ler: HTTP 404
-          `MESSAGE_NOT_FOUND`. Quem pode ler o quê segue a leitura por período de
-          participação da SPEC-026 (ADR-042, item 6): enquanto ela não estiver na base,
-          só o período vigente.
-        - Mensagem excluída (SPEC-031): HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
+        - Conversa inexistente ou de que o colaborador não participa hoje, inclusive a de
+          que ele saiu: HTTP 404 `CONVERSATION_NOT_FOUND` (ADR-019). A favorita feita
+          antes da saída continua em `listFavoriteMessages`.
+        - Mensagem inexistente na conversa, anterior à entrada dele (DEC-017 q3),
+          excluída (SPEC-031) ou expurgada: HTTP 404 `MESSAGE_NOT_FOUND` (ADR-019).
 
         Favoritar de novo responde HTTP 204, sem mudança.
       responses:
@@ -1009,8 +1008,6 @@ paths:
           $ref: '#/components/responses/PasswordChangeRequired'
         '404':
           $ref: '#/components/responses/ConversationOrMessageNotFound'
-        '409':
-          $ref: '#/components/responses/ConversationConflict'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
     delete:
@@ -1073,8 +1070,6 @@ paths:
           $ref: '#/components/responses/PasswordChangeRequired'
         '404':
           $ref: '#/components/responses/MessageOrCategoryNotFound'
-        '409':
-          $ref: '#/components/responses/ConversationConflict'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -1186,8 +1181,9 @@ paths:
         (CHAT 34.08). `totalCount` é o total de favoritas, para o "3 favoritas · de todas
         as conversas".
 
-        A favorita de uma conversa de que o colaborador saiu continua na lista, porque é
-        de um período em que ele participava (SPEC-026). A mensagem excluída (SPEC-031) ou
+        A favorita de uma conversa de que o colaborador saiu continua na lista, porque foi
+        feita num período em que ele participava; favoritar de novo, depois da saída, não
+        é possível (`favoriteMessage`). A mensagem excluída (SPEC-031) ou
         expurgada pelo prazo (ADR-059) sai da lista.
 
         **Paginação.** Por cursor, como `listConversations`.
@@ -2706,7 +2702,7 @@ components:
     PinConflict:
       description: |
         Um dos códigos de `ConversationConflict` (`CONVERSATION_ACTION_NOT_ALLOWED`: grupo
-        sem ser o dono, conversa só leitura ou mensagem excluída), ou
+        sem ser o dono ou conversa só leitura), ou
         `PINNED_MESSAGES_LIMIT_REACHED` — a conversa já tem 3 mensagens fixadas e não
         vencidas (DEC-018 q3, CHAT 34.04). Nada muda.
       content:

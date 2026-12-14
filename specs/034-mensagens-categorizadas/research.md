@@ -65,9 +65,9 @@ A spec cresce sobre o `chat-api` da SPEC-022 (em `dev`) e as mensagens da SPEC-0
 
 ## R8. Quem pode favoritar e categorizar
 
-- **Decisão:** a mensagem precisa ser legível pela pessoa (FR-005), pela regra da SPEC-026 (T7, ADR-042 item 6): participa ou participou, dentro dos períodos dela. Até o merge da SPEC-026, só o período vigente, com o filtro da SPEC-024. A regra fica atrás de uma função só, `readable_message(conversation_id, message_id, user_id)`, no repositório de mensagens, que a SPEC-026 troca pela dela no merge. Nunca participou: 404 `CONVERSATION_NOT_FOUND`; fora dos períodos, inexistente ou expurgada: 404 `MESSAGE_NOT_FOUND`; excluída (SPEC-031): 409 `CONVERSATION_ACTION_NOT_ALLOWED`. `unfavoriteMessage` não confere nada: só apaga a marcação da própria pessoa e responde 204.
+- **Decisão (revista pela Tech Lead em 2026-12-14, D-034-3 e D-034-4):** favoritar e categorizar exigem participação vigente, como o ADR-019 manda para as operações fora das três leituras de quem saiu; a mensagem precisa estar no período vigente (`joined_at <= created_at`), pela função `readable_message(conversation_id, message_id, user_id)`. Sem participação vigente, inclusive quem saiu: 404 `CONVERSATION_NOT_FOUND`; inexistente, anterior à entrada, excluída (SPEC-031) ou expurgada: 404 `MESSAGE_NOT_FOUND`. A favorita e a marcação feitas antes da saída continuam nas listas, que não refazem a conferência. `unfavoriteMessage` não confere nada: só apaga a marcação da própria pessoa e responde 204.
 - **Motivo:** a favorita de quem saiu continua (cenário 2.5), e quem participou ainda lê aquele período. Os períodos nunca encolhem, então a marcação feita continua legível; as listas não refazem a conferência. Desmarcar sem conferir não revela nada e evita que a pessoa fique sem conseguir tirar uma favorita.
-- **Alternativas:** exigir participação vigente, recusado pelo cenário 2.5 e pelo FR-005; conferir a leitura de novo a cada item das listas, recusado pelo custo sem ganho.
+- **Alternativas:** deixar quem saiu favoritar pela leitura por períodos da SPEC-026 (a decisão anterior), recusado pela Tech Lead porque contraria o ADR-019 e o cenário 2.5 só pede que a favorita feita continue; conferir a leitura de novo a cada item das listas, recusado pelo custo sem ganho.
 
 ## R9. Mensagem excluída, editada e expurgada
 
