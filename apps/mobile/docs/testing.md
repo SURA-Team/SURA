@@ -149,14 +149,16 @@ propriedades". O mesmo `property-list-states.test.js` cobre o painel de
 filtros (chips de situação, "Ver N propriedades" e "Limpar (n)") e o botão
 fixo "Adicionar propriedade". `property-routes-without-permission.test.js`
 abre o cadastro e a edição com o perfil `manager` e confere "Sem permissão para
-esta ação" (PROP 07.1 e 07.2); na web, abrir essas URLs direto reinicia o app e
+esta ação" (PROP 05.42); na web, abrir essas URLs direto reinicia o app e
 pede login.
 
-`property-create-screen.test.js` cobre o cadastro revisado (TASK-ORG-030): a
-linha "Etapa X de 4 · cerca de 2 min", a etapa 1 na ordem CNPJ, nome, tipo e
-situação, os rótulos "(opcional)" do contato, a barra fixa fora da rolagem com
-"Cancelar" e "Continuar: Endereço", o aviso de campos destacados e o pop-up de
-cadastro concluído com "Vincular setores agora", "Ver propriedade" e
+`property-create-screen.test.js` cobre o cadastro (TASK-ORG-030; SPEC-005,
+FR-026): as barras de etapa Dados, Endereço, Contato e Revisão com "Etapa X de
+4" e "cerca de 2 min", a etapa 1 na ordem CNPJ, nome e tipo, o "Opcional" ao
+lado do rótulo no contato, sem Observações, a barra fixa fora da rolagem com
+"Cancelar" e "Continuar: Endereço", o aviso de campos destacados, a etapa
+Revisão (blocos com "Alterar", foto opcional e "Cadastrar propriedade") e o
+pop-up de cadastro concluído com "Vincular setores agora", "Ver propriedade" e
 "Cadastrar outra propriedade".
 
 `src/features/sectors/__tests__/sector-screens.test.js` (TASK-ORG-013) abre as
@@ -248,10 +250,13 @@ texto ou só com espaços (cenário 1.5), o aviso acima de 4.000 caracteres
 (cenário 1.6) e o toque duplo com um envio só. `send-permission.test.js` (T051)
 cobre quem escreve: o campo ausente sem `canPublish` ou com `readOnly` (CHAT
 24.08), as recusas 404, 409 e 403 do envio e a sessão expirada, com o mesmo
-`clientMessageId` depois da renovação. `offline-and-retry.test.js` (T060) cobre
-a falta de conexão: o aviso com o `expo-network` sem rede ou com a conexão
-fechada há mais de 5 segundos (cenário 3.1), "Conectado de novo.", a mensagem
-não enviada com "Tentar de novo" (cenários 3.2, 3.3 e 3.5), a recuperação do
+`clientMessageId` depois da renovação. `offline-and-retry.test.js` (T060 e
+T077) cobre a falta de conexão: o aviso com o `expo-network` sem rede ou com a
+conexão fechada há mais de 5 segundos (cenário 3.1), "Conectado de novo.", a
+mensagem "Esperando a internet" (cenário 3.2), o envio sozinho na ordem, uma
+vez só, com "Internet de volta. N mensagens enviadas." (cenário 3.3), a espera
+pela interação (cenário 3.6), a recusa 4xx e a falha que marca as seguintes, a
+mensagem não enviada com "Tentar novamente" (cenário 3.5), a recuperação do
 intervalo ao reconectar (cenário 3.4), a lista recarregada e a busca da lacuna
 com `afterSeq`, adiada sem interação.
 `src/services/chat/realtime/__tests__/realtime-client.test.js` (T059) cobre a
@@ -537,11 +542,15 @@ alcançam.
 - [ ] Em dois aparelhos, sem mocks, com o `chat-api` no Compose, a mensagem
       enviada num aparece no outro sem recarregar a conversa, e a lista do
       outro leva a conversa ao topo com o ponto de não lida.
-- [ ] Com o modo avião ligado, a faixa "Sem conexão." aparece; ao desligá-lo,
-      "Conectado de novo." aparece, e as mensagens enviadas pelo colega nesse
+- [ ] Com o modo avião ligado, a faixa "Sem internet. As mensagens serão
+      enviadas quando a internet voltar." aparece, e a mensagem escrita fica
+      "Esperando a internet"; ao desligá-lo, ela é enviada sozinha, aparece
+      "Internet de volta. 1 mensagem enviada." (ou "Conectado de novo.", sem
+      mensagens esperando), e as mensagens enviadas pelo colega nesse
       intervalo aparecem em ordem.
 - [ ] O leitor de tela (TalkBack e VoiceOver) lê o autor, o texto, a hora e a
-      situação ("Enviando…", "Não enviada") de cada balão.
+      situação ("Enviando…", "Esperando a internet", "Não enviada") de cada
+      balão.
 
 ### Teclado
 
@@ -604,8 +613,12 @@ alcançam.
 - [ ] Com mocks e sem mocks, o detalhe de um cargo, de um setor e de uma
       propriedade inativos mostra "Reativar" a quem tem a permissão de edição,
       e o item ativo mostra "Inativar" (TASK-ORG-024).
-- [ ] A confirmação avisa que os vínculos anteriores não são restaurados; na
-      propriedade, "Reativar" só habilita depois de escolher o responsável.
+- [ ] No cargo e no setor, a confirmação avisa que os vínculos anteriores não
+      são restaurados. Na propriedade, o pop-up "Reativar <nome>?" pede os
+      responsáveis (PROP 13.18 a 13.23): sem ninguém escolhido, "Reativar"
+      mostra "Escolha pelo menos um responsável para reativar." sem enviar;
+      durante o envio, o botão mostra "Reativando…"; depois, o detalhe mostra
+      o aviso flutuante "Propriedade reativada.".
 - [ ] Depois de reativar, o detalhe mostra o item ativo e a lista, sem filtro de
       situação, volta a listá-lo.
 - [ ] Sem mocks, reativar um item que outra pessoa reativou antes mostra o

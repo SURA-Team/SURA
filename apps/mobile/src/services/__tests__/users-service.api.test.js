@@ -103,6 +103,7 @@ describe("users-service.api", () => {
           method: "POST",
           authenticated: true,
           body: { propertyId: "p2", sectorId: "s2", jobTitleId: "j1" },
+          withWarnings: true,
         },
       ],
       [
@@ -111,9 +112,56 @@ describe("users-service.api", () => {
           method: "POST",
           authenticated: true,
           body: { propertyId: "p2", sectorId: "s2", jobTitleId: "j2", roles: ["recepcao"] },
+          withWarnings: true,
         },
       ],
     ]);
+  });
+
+  // SPEC-013: `primaryManagers` opcional, repassado como veio, e os avisos de
+  // `TransferEnvelope.warnings`, no nível de topo da resposta.
+  it("transfere com `primaryManagers` quando ele vem e devolve o usuário e os avisos", async () => {
+    const warnings = [
+      { code: "PROPERTY_MANAGERS_LIMIT_REACHED", propertyId: "p2", propertyName: "Hotel Centro" },
+    ];
+    apiRequest.mockResolvedValue({ data: { id: "user-1" }, warnings });
+    const primaryManagers = [{ propertyId: "p1", userId: "user-14" }];
+
+    const result = await api.transferUser("user-1", {
+      propertyId: "p2",
+      sectorId: "s2",
+      jobTitleId: "j1",
+      primaryManagers,
+    });
+
+    expect(result).toEqual({ user: { id: "user-1" }, warnings });
+    expect(apiRequest).toHaveBeenCalledWith("/users/user-1/transfer", {
+      method: "POST",
+      authenticated: true,
+      body: { propertyId: "p2", sectorId: "s2", jobTitleId: "j1", primaryManagers },
+      withWarnings: true,
+    });
+  });
+
+  it("sem avisos na resposta, devolve a lista vazia", async () => {
+    apiRequest.mockResolvedValue({ data: { id: "user-1" }, warnings: [] });
+
+    await expect(
+      api.transferUser("user-1", { propertyId: "p2", sectorId: "s2", jobTitleId: "j1" }),
+    ).resolves.toEqual({ user: { id: "user-1" }, warnings: [] });
+  });
+
+  it("inativa com `primaryManagers` quando ele vem (SPEC-013)", async () => {
+    apiRequest.mockResolvedValue({});
+    const primaryManagers = [{ propertyId: "p1", userId: "user-14" }];
+
+    await api.inactivateUser("user-1", { reason: "Desligamento", primaryManagers });
+
+    expect(apiRequest).toHaveBeenCalledWith("/users/user-1/inactivate", {
+      method: "POST",
+      authenticated: true,
+      body: { reason: "Desligamento", primaryManagers },
+    });
   });
 
   it("lista, reenvia e cancela convites", async () => {

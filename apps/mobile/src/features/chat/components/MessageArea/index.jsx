@@ -18,10 +18,11 @@ const STICK_TO_END_DISTANCE = 80;
  *
  * Mostra, sob a divisão de data, as mensagens no `Chat / Balão de mensagem`
  * (SPEC-024; CHAT 24.01 e 24.04), pela ordem do `seq`, e as ainda não
- * confirmadas no fim ("Enviando…" e "Não enviada", CHAT 24.06 e 24.07). Os
- * avisos do histórico (`{ id, icon, text, occurredAt }`, CHAT 22.10 e 22.28)
- * entram pela data e hora entre as mensagens. Abre no fim e acompanha a
- * mensagem nova enquanto o colaborador estiver perto do fim.
+ * confirmadas no fim ("Enviando…", "Esperando a internet" e "Não enviada",
+ * CHAT 24.06, 24.09 e 24.07). Os avisos do histórico (`{ id, icon, text,
+ * occurredAt }`, CHAT 22.10 e 22.28) entram pela data e hora entre as
+ * mensagens. Abre no fim e acompanha a mensagem nova enquanto o colaborador
+ * estiver perto do fim.
  *
  * Carregando, os balões em esqueleto com "Carregando mensagens…" (CHAT
  * 24.02). Sem mensagens nem avisos, o estado vazio: `empty`, quando a tela
