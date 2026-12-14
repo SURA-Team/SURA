@@ -1,6 +1,7 @@
 """Distribuicao das mensagens novas as conexoes desta instancia (SPEC-024, pesquisa R2, R5).
 
-A escuta do aviso `chat_realtime` chama `on_notice` a cada aviso, em ordem:
+A escuta do aviso `chat_realtime` chama `on_notice` a cada aviso: os de uma conversa em
+ordem, um de cada vez, e os de conversas diferentes ao mesmo tempo (fila por conversa):
 
 - `message`: se a instancia tem conexoes abertas de usuarios da conversa, le a mensagem e
   os participantes vigentes uma vez, monta o evento `message.created` (com e sem
