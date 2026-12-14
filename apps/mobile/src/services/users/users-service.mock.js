@@ -11,6 +11,8 @@ import {
   MOCK_CANCEL_FAILURE_EMAIL,
   MOCK_INACTIVATION_UNAVAILABLE_EMAIL,
   MOCK_INVITATION_SCOPES,
+  MOCK_JOB_TITLE_PARENT_IDS,
+  MOCK_SCOPE_JOB_TITLE_IDS,
   MOCK_INVITE_FAILURE_PREFIX,
   MOCK_JOB_TITLE_WITHOUT_ROLES_PREFIX,
   MOCK_REGISTRATION_FAILURE_PREFIX,
@@ -36,6 +38,7 @@ import {
 } from "./user-input";
 import { normalizePhone, normalizePostalCode } from "../validation/brazilian-formats";
 import { propertyManagerIdOf } from "../mocks/fixtures/property-form-fixtures";
+import { toFilterOptions, toInvitationOptions, toTransferOptions } from "./structure-options";
 import {
   applyUserPropertyManagerChange,
   checkUserPropertyManagerChange,
@@ -388,74 +391,95 @@ export async function transferUser(id, input = {}, context = {}) {
 }
 
 /**
- * Destinos da transferência. **Não existe no contrato**, como
- * `getInvitationOptions`: a estrutura inteira, sem escopo.
+ * Destinos da transferência (`getUserTransferOptions`), no formato do contrato e
+ * pelo adaptador (SPEC-019): o escopo de quem transfere e os cargos inferiores
+ * ao dele (ADR-030). Até a tela passar o usuário (T044), `currentLink` vem nulo.
  */
 export async function getTransferOptions(context = {}) {
   await mockLatency();
   requirePermission(context, PERMISSIONS.USERS_TRANSFER);
 
-  return { properties: structureOptions() };
+  return toTransferOptions({ currentLink: null, ...contractOptions(context, true) });
 }
 
 /**
- * Escopo da permissão de convite e as opções do vínculo.
- *
- * **Não existe no contrato.** A Especificação de UX/UI — Usuários (seção 5.1)
- * registra como pendente a operação que informe o escopo; as opções viriam de
- * Estrutura Organizacional (`listJobTitles` com `descendantOf`). O mock junta
- * as duas coisas para o formulário funcionar até as operações existirem.
- *
- * Devolve só propriedades e setores ativos dentro do escopo, e o que o escopo
- * fixa em `scope`.
+ * Opções do convite (`getInvitationOptions`), no formato do contrato e pelo
+ * adaptador (SPEC-019): o que o escopo trava vem em `scope`, e só os cargos
+ * inferiores ao de quem convida (ADR-030).
  */
 export async function getInvitationOptions(context = {}) {
   await mockLatency();
   requirePermission(context, PERMISSIONS.USERS_INVITATIONS_CREATE);
 
-  const scope = MOCK_INVITATION_SCOPES[context?.userId] ?? {};
-
-  return { scope: { ...scope }, properties: structureOptions(scope) };
+  return toInvitationOptions(contractOptions(context, true));
 }
 
-/** Propriedades, setores e cargos da estrutura, limitados ao escopo. */
-function structureOptions(scope = {}) {
-  return MOCK_STRUCTURE.filter(
-    (property) => !scope.propertyId || property.id === scope.propertyId,
-  ).map((property) => ({
-    id: property.id,
-    name: property.name,
-    sectors: property.sectors
-      .filter((sector) => !scope.sectorId || sector.id === scope.sectorId)
-      .map((sector) => ({
-        id: sector.id,
-        name: sector.name,
-        jobTitles: sector.jobTitles.map((jobTitle) => ({ ...jobTitle })),
-      })),
-  }));
-}
-
-/** Opções dos filtros da lista: propriedades, setores e cargos ativos. */
-export async function getUserFilterOptions() {
+/**
+ * Opções do filtro da lista (`getUserFilterOptions`), no formato do contrato e
+ * pelo adaptador (SPEC-019): todos os cargos dos setores no escopo. Sem
+ * `context`, como nas telas atuais, nada é cortado.
+ */
+export async function getUserFilterOptions(context = {}) {
   await mockLatency();
 
-  const sectors = new Map();
-  const jobTitles = new Map();
+  return toFilterOptions(contractOptions(context, false));
+}
 
-  for (const property of MOCK_STRUCTURE) {
-    for (const sector of property.sectors) {
-      sectors.set(sector.id, sector.name);
-      for (const jobTitle of sector.jobTitles) jobTitles.set(jobTitle.id, jobTitle.name);
+const byStructureName = (a, b) => collator.compare(a.name, b.name);
+
+/** Cargos com `ancestorId` na cadeia de superiores, sem o próprio. */
+function descendantJobTitleIds(ancestorId) {
+  const found = new Set();
+  for (const id of Object.keys(MOCK_JOB_TITLE_PARENT_IDS)) {
+    const visited = new Set([id]);
+    let current = MOCK_JOB_TITLE_PARENT_IDS[id];
+    while (current && !visited.has(current)) {
+      if (current === ancestorId) {
+        found.add(id);
+        break;
+      }
+      visited.add(current);
+      current = MOCK_JOB_TITLE_PARENT_IDS[current];
     }
   }
 
-  const byName = (a, b) => a.name.localeCompare(b.name, "pt-BR");
-  const toList = (map) => [...map].map(([id, name]) => ({ id, name })).sort(byName);
+  return found;
+}
+
+/**
+ * `StructureOptions` do contrato: a estrutura ativa cortada pelo escopo da
+ * conta e, com `restrictJobTitles`, pelos cargos inferiores ao dela. Ramos sem
+ * opção no alcance ficam com a lista vazia; tudo em ordem alfabética.
+ */
+function contractOptions(context, restrictJobTitles) {
+  const scope = MOCK_INVITATION_SCOPES[context?.userId] ?? {};
+  const restricted = Boolean(scope.propertyId);
+  const allowed =
+    restricted && restrictJobTitles
+      ? descendantJobTitleIds(MOCK_SCOPE_JOB_TITLE_IDS[context?.userId])
+      : null;
 
   return {
-    properties: MOCK_STRUCTURE.map(({ id, name }) => ({ id, name })).sort(byName),
-    sectors: toList(sectors),
-    jobTitles: toList(jobTitles),
+    fixed: { propertyId: scope.propertyId ?? null, sectorId: scope.sectorId ?? null },
+    properties: MOCK_STRUCTURE.filter(
+      (property) => !scope.propertyId || property.id === scope.propertyId,
+    )
+      .map((property) => ({
+        id: property.id,
+        name: property.name,
+        sectors: property.sectors
+          .filter((sector) => !scope.sectorId || sector.id === scope.sectorId)
+          .map((sector) => ({
+            id: sector.id,
+            name: sector.name,
+            jobTitles: sector.jobTitles
+              .filter((jobTitle) => !allowed || allowed.has(jobTitle.id))
+              .map(({ id, name }) => ({ id, name }))
+              .sort(byStructureName),
+          }))
+          .sort(byStructureName),
+      }))
+      .sort(byStructureName),
   };
 }
 

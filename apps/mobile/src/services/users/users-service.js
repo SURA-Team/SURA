@@ -76,9 +76,13 @@ export async function getInvitationOptions(context = {}) {
   return implementation().getInvitationOptions(context);
 }
 
-/** Propriedades, setores e cargos dos filtros da lista. Fora do contrato. */
-export async function getUserFilterOptions() {
-  return implementation().getUserFilterOptions();
+/**
+ * Propriedades, setores e cargos dos filtros da lista. Na API, ainda montadas a
+ * partir de Estrutura Organizacional; o mock já segue `getUserFilterOptions` do
+ * contrato (SPEC-019) e usa `context` para o escopo.
+ */
+export async function getUserFilterOptions(context = {}) {
+  return implementation().getUserFilterOptions(context);
 }
 
 // Perfil próprio e autocadastro (TASK-USER-022). `context` é `{ userId, email }`

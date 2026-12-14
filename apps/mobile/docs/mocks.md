@@ -507,16 +507,25 @@ do `docs-sura` (`listUsers`, `getUser`, `inactivateUser`, `inviteUser`,
 quem pergunta (`{ roles, userId }`) no segundo argumento. A fachada escolhe
 entre a API (`users-service.api.js`) e o mock, como as demais.
 
-Duas operações não existem no contrato. No mock, elas vêm das fixtures; no
-modo real, são montadas a partir de Estrutura Organizacional (veja
-[api-contract.md](api-contract.md#usuários)):
+As três operações de opções seguem o contrato de Usuários desde a SPEC-019. No
+mock, elas montam a resposta no formato do contrato (`StructureOptions` e
+`TransferOptions`) e passam pelo adaptador `services/users/structure-options.js`,
+o mesmo que o modo real vai usar. No modo real, ainda são montadas a partir de
+Estrutura Organizacional (veja [api-contract.md](api-contract.md#usuários)):
 
-- `getInvitationOptions(context)`: escopo da permissão de convite e as
-  propriedades, setores e cargos ativos convidáveis. O escopo de cada conta de
-  teste está em `MOCK_INVITATION_SCOPES`.
-- `getUserFilterOptions()`: propriedades, setores e cargos dos filtros da lista.
-- `getTransferOptions(context)`: a estrutura inteira, sem escopo, para o destino
-  da transferência (TASK-USER-018); exige `users.users.transfer`.
+- `getInvitationOptions(context)`: o que o escopo trava, em `scope`, e as
+  propriedades, setores e cargos ativos no alcance. Com escopo, só os cargos
+  inferiores ao da conta (ADR-030).
+- `getUserFilterOptions(context)`: propriedades, setores e cargos dos filtros da
+  lista, no alcance da conta, com todos os cargos do setor. Sem `context`, como
+  nas telas atuais, nada é cortado.
+- `getTransferOptions(context)`: os destinos da transferência, cortados como no
+  convite, e `current`, que fica nulo até a tela passar o usuário (TASK-USER-018,
+  SPEC-019); exige `users.users.transfer`.
+
+O escopo de cada conta de teste está em `MOCK_INVITATION_SCOPES`, o cargo dela
+em `MOCK_SCOPE_JOB_TITLE_IDS` e o superior de cada cargo em
+`MOCK_JOB_TITLE_PARENT_IDS`.
 
 Os dados ficam em `fixtures/users-fixtures.js`: cerca de 30 usuários ligados às
 propriedades e setores das outras fixtures, convites e um cadastro pendente.

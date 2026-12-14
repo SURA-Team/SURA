@@ -407,8 +407,10 @@ Divergências conhecidas:
   aparece uma vez, mas a página pode ter até `pageSize` itens por situação,
   `totalPages` é o maior dos dois, as últimas páginas podem trazer uma
   situação só e a ordem por nome vale dentro de cada página.
-- `getUserFilterOptions` e `getInvitationOptions` não existem no contrato. No
-  modo real, as duas são montadas com `listProperties`, `listSectors`,
+- `getUserFilterOptions`, `getInvitationOptions` e `getUserTransferOptions`
+  existem no contrato desde a SPEC-019, e o mock já as segue, pelo adaptador
+  `services/users/structure-options.js`. O modo real ainda não as chama: até
+  as tarefas de tela da SPEC-019, `getUserFilterOptions` e `getInvitationOptions` são montadas com `listProperties`, `listSectors`,
   `listJobTitles`, `getPropertyTypeSectors` e `getSectorJobTitles`, de
   Estrutura Organizacional. O escopo do convite (seção 5.1 da Especificação de
   UX/UI — Usuários) continua pendente: `scope` vem vazio, nenhum campo é
@@ -421,7 +423,7 @@ Divergências conhecidas:
   carregamento do formulário. Nos filtros, a listagem recusada deixa só o seu
   filtro sem opções, sem aviso na tela. Falta decidir se todo perfil que
   convida ou consulta usuários tem essas leituras.
-- `getTransferOptions` também não existe no contrato: devolve as mesmas
+- `getTransferOptions`, no modo real, ainda não chama `getUserTransferOptions`: devolve as mesmas
   propriedades, setores e cargos de `getInvitationOptions`, sem escopo, e o
   servidor recusa com `FORBIDDEN` o destino fora do alcance (seção 12.2 da
   Especificação de UX/UI — Usuários).
