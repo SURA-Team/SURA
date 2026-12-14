@@ -206,7 +206,9 @@ Depois do merge dos PRs #204, #205, #207, #208 e #209 na `dev` e da DEC-101 deci
 
 Continuam esperando: a Fase 5 (T071 a T077), o merge do #168 (SPEC-031); o PR, o merge do #161 (SPEC-024); a entrada de `LINK_PREVIEW_NOT_FOUND` no catálogo, o #210; a migração, a ordem com o #160 (SPEC-023, `chat003`).
 
-Fica para o Tech Lead, sem decisão aqui por tocar em permissão e no ADR-019: o ADR-019 revisto pelo #208 limita a leitura por períodos de quem saiu a `getConversation`, `listConversationMessages` e `listConversationHistory`, e as demais operações exigem participação vigente. Assim, `getLinkPreviewImage` responde 404 a quem saiu, como dizem o contrato e o T043, mas a linha da 026 em [Riscos](#riscos-com-as-outras-specs-do-chat) e o [modelo de dados](data-model.md#quem-vê-a-prévia-e-a-imagem--consulta-não-tabela) dizem que a 026 estende a imagem. Recomendação: manter o contrato e o ADR-019 como estão (quem saiu vê a prévia sem imagem, pela DEC-101 q2) e tirar a extensão da linha da 026; estender a imagem exigiria revisar o ADR-019, no #210.
+**Decisão (Tech Lead, 2026-12-14): quem saiu vê a prévia sem imagem.** O ADR-019 revisto pelo #208 limita a leitura por períodos de quem saiu a `getConversation`, `listConversationMessages` e `listConversationHistory`; as demais operações exigem participação vigente. `getLinkPreviewImage` responde 404 a quem saiu, como dizem o contrato e a T043, e o app mostra o cartão sem imagem (DEC-101 q2). A SPEC-026 não estende a imagem.
+- **Motivo:** mantém o contrato e o ADR-019 como estão.
+- **Como desfazer:** revisar o ADR-019 (no #210) para incluir `getLinkPreviewImage` na leitura por períodos e mudar a conferência da rota da imagem.
 
 ## Riscos com as outras specs do Chat
 
@@ -215,7 +217,7 @@ Fica para o Tech Lead, sem decisão aqui por tocar em permissão e no ADR-019: o
 | 023 | `chat003` e `chat032` sobre a `chat002`: duas cabeças | T3: quem fizer o segundo merge refaz o `down_revision` |
 | ADR-019 | `LINK_PREVIEW_NOT_FOUND` é código novo da classe Chat | Entra no catálogo do ADR-019 pelo PR #210, ainda aberto (revisão junto com o ADR-063). A revisão do #208 (`MESSAGE_NOT_FOUND` e leitura por períodos) já está na `dev`: o #210 traz a `dev` e junta as entradas antes do merge |
 | 024 | `MessagePreview.body` passa a vir sem marcação; testes da 024 que comparam o começo do texto | Tarefa de base ajusta os testes da 024 nesta branch |
-| 026 | O acesso de ex-participante por períodos (T7) precisa valer também para a imagem da prévia | A rota da imagem usa a mesma conferência de "quem vê a mensagem"; a 026, ao estendê-la, estende a imagem |
+| 026 | O acesso de ex-participante por períodos (T7) não vale para a imagem da prévia | Decisão da Tech Lead de 2026-12-14: a rota da imagem exige participação vigente (ADR-019); quem saiu vê o cartão sem imagem (DEC-101 q2) |
 | 028 | O push precisa do texto sem marcação | Importa `strip_markdown`; o teste do push é da 028 |
 | 030 | Citação e resposta mostram o trecho sem marcação; a mensagem citada com prévia | Importa `strip_markdown`; o trecho citado não leva a prévia |
 | 031 | Mesmos esquemas (`Message`, `SendMessageInput`, `MessagePreview`), mesma versão 0.3.0, mesma montagem da mensagem (`present_message` por lista fechada), mesma `chat002` | Campos só opcionais; junção descrita em [contracts/README.md](contracts/README.md#junção-com-a-spec-031-pr-168); `linkPreview` fora da lista fechada; quem entrar depois sobe a versão e refaz o `down_revision` |

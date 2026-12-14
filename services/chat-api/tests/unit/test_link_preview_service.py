@@ -395,3 +395,45 @@ def test_previa_sem_imagem_inexistente_ou_desligada_responde_404() -> None:
         disabled.get_link_preview_image(ANA, preview_id, correlation_id=None)
     assert unit_of_work.opened == 0
     assert disabled_images.calls == []
+
+
+def test_pedidos_simultaneos_nao_passam_do_limite() -> None:
+    # Revisao da SPEC-032: a contagem e a gravacao ficavam em transacoes separadas, com a
+    # busca no meio; os pedidos em andamento liam a mesma contagem e passavam do limite.
+    class _ReentrantPages(FakePageFetcher):
+        def fetch_page(self, url: str):  # type: ignore[override]
+            if len(self.calls) == 0:
+                self.calls.append(url)
+                # Enquanto a primeira busca esta em andamento, chegam mais 25 pedidos.
+                for _ in range(25):
+                    service.create_link_preview(ANA, URL, correlation_id=None)
+                return FakePageFetcher.fetch_page(self, url)
+            return super().fetch_page(url)
+
+    pages = _ReentrantPages({URL: PAGE_WITH_DATA})
+    service, unit_of_work, _, _, _, _ = _service(pages=pages)
+
+    assert service.create_link_preview(ANA, URL, correlation_id=None).status is (
+        LinkPreviewStatus.READY
+    )
+
+    assert len(pages.calls) == 20 + 1  # a primeira busca aparece duas vezes em `calls`
+    assert len(unit_of_work.link_previews.rows) == 20
+    assert unit_of_work.link_previews.locked_requesters.count(ANA.user_id) == 26
+    assert all(
+        row.status is LinkPreviewStatus.READY for row in unit_of_work.link_previews.rows.values()
+    )
+
+
+def test_imagem_da_previa_pendente_vencida_responde_404() -> None:
+    # Revisao da SPEC-032: a imagem da previa pendente seguia servida depois de
+    # `expires_at`, ate a rotina de limpeza apagar a linha.
+    service, _, _, images, _, clock = _service()
+    preview = service.create_link_preview(ANA, URL, correlation_id=None).preview
+    assert preview is not None
+
+    clock.now = NOW + timedelta(seconds=LinkPreviewSettings().ttl_seconds + 1)
+
+    with pytest.raises(LinkPreviewNotFoundError):
+        service.get_link_preview_image(ANA, preview.id, correlation_id=None)
+    assert images.calls == []

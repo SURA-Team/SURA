@@ -51,6 +51,30 @@ class PostgresLinkPreviewRepository:
             )
         )
 
+    def lock_requester(self, user_id: str) -> None:
+        self._session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+            {"key": f"chat_link_preview_requester:{user_id}"},
+        )
+
+    def mark_ready(self, preview: LinkPreview) -> None:
+        self._session.execute(
+            update(LinkPreviewModel)
+            .where(
+                LinkPreviewModel.id == uuid.UUID(preview.id),
+                LinkPreviewModel.status == LinkPreviewStatus.UNAVAILABLE.value,
+                LinkPreviewModel.message_id.is_(None),
+            )
+            .values(
+                status=preview.status.value,
+                title=preview.title,
+                description=preview.description,
+                site_name=preview.site_name,
+                image_source_url=preview.image_source_url,
+            )
+            .execution_options(synchronize_session=False)
+        )
+
     def count_requested_since(self, user_id: str, since: datetime) -> int:
         return int(
             self._session.execute(
@@ -121,7 +145,7 @@ class PostgresLinkPreviewRepository:
         return {str(row.message_id): _attached(row) for row in rows}
 
     def image_source_for(
-        self, link_preview_id: str, user_id: str
+        self, link_preview_id: str, user_id: str, now: datetime
     ) -> LinkPreviewImageSource | None:
         parsed = _parse_uuid(link_preview_id)
         if parsed is None:
@@ -136,7 +160,11 @@ class PostgresLinkPreviewRepository:
                   AND lp.status = 'ready'
                   AND lp.image_source_url IS NOT NULL
                   AND (
-                      (lp.message_id IS NULL AND lp.requested_by_user_id = :user_id)
+                      (
+                          lp.message_id IS NULL
+                          AND lp.requested_by_user_id = :user_id
+                          AND lp.expires_at > :now
+                      )
                       OR (
                           lp.message_id IS NOT NULL
                           AND m.id IS NOT NULL
@@ -151,7 +179,7 @@ class PostgresLinkPreviewRepository:
                   )
                 """
             ),
-            {"id": parsed, "user_id": user_id},
+            {"id": parsed, "user_id": user_id, "now": now},
         ).first()
         if row is None:
             return None

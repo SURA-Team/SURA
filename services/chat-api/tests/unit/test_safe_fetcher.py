@@ -459,3 +459,31 @@ def test_leitura_lenta_passa_do_prazo_total() -> None:
 
     assert failure.category is FetchFailureCategory.TIMEOUT
     assert all(t is not None and t <= 2.5 for t in inner.log["read_timeouts"])
+
+
+# --- Revisao da SPEC-032: resposta comprimida -----------------------------------------
+
+
+@pytest.mark.parametrize("encoding", ["gzip", "deflate", "br"])
+def test_pede_sem_compressao_e_recusa_resposta_comprimida(encoding: str) -> None:
+    # Bomba de descompressao: 64 KiB de gzip viravam dezenas de MB antes do limite.
+    import gzip
+
+    seen: list[httpx.Request] = []
+    bomb = gzip.compress(b"\0" * (SETTINGS.image_max_bytes * 4))
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(
+            200,
+            headers={"Content-Type": "image/png", "Content-Encoding": encoding},
+            content=bomb,
+        )
+
+    fetcher = _fetcher_with(handler)
+    failure = _failure(
+        lambda: SafeImageFetcher(fetcher, SETTINGS).fetch_image("https://img.example.com/a.png")
+    )
+
+    assert failure.category is FetchFailureCategory.HTTP_ERROR
+    assert seen[0].headers["Accept-Encoding"] == "identity"

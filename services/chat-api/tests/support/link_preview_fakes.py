@@ -125,9 +125,18 @@ class InMemoryLinkPreviewRepository:
 
     rows: dict[str, LinkPreview] = field(default_factory=dict)
     visible_to: dict[str, set[str]] = field(default_factory=dict)
+    locked_requesters: list[str] = field(default_factory=list)
 
     def add(self, preview: LinkPreview) -> None:
         self.rows[preview.id] = preview
+
+    def lock_requester(self, user_id: str) -> None:
+        self.locked_requesters.append(user_id)
+
+    def mark_ready(self, preview: LinkPreview) -> None:
+        row = self.rows.get(preview.id)
+        if row is not None and row.message_id is None:
+            self.rows[preview.id] = preview
 
     def count_requested_since(self, user_id: str, since: datetime) -> int:
         return sum(
@@ -162,13 +171,13 @@ class InMemoryLinkPreviewRepository:
         }
 
     def image_source_for(
-        self, link_preview_id: str, user_id: str
+        self, link_preview_id: str, user_id: str, now: datetime
     ) -> LinkPreviewImageSource | None:
         row = self.rows.get(link_preview_id)
         if row is None or row.image_source_url is None:
             return None
         if row.message_id is None:
-            allowed = row.requested_by_user_id == user_id
+            allowed = row.requested_by_user_id == user_id and row.expires_at > now
         else:
             allowed = user_id in self.visible_to.get(row.message_id, set())
         if not allowed:

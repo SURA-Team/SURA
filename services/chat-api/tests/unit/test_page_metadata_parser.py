@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from chat_api.infrastructure.link_preview.page_metadata_parser import (
     parse_page_metadata,
 )
@@ -179,3 +181,13 @@ def test_html_malformado_nao_quebra() -> None:
     metadata = _parse('<head><title>Aberto<meta property="og:description" content="x"')
 
     assert metadata.title is not None
+
+
+@pytest.mark.parametrize("charset", ["base64", "hex", "zlib", "rot13", "idna", "punycode"])
+def test_codificacao_que_nao_e_de_texto_cai_no_utf8(charset: str) -> None:
+    # Revisao da SPEC-032: o `decode` levantava `LookupError`/`UnicodeError`, e o pedido
+    # respondia 500 em vez de `unavailable` (N5), sem gravar linha no limite (N6).
+    body = "<head><title>Ação</title></head>".encode()
+    assert _parse(body, charset=charset).title == "Ação"
+    meta = f'<head><meta charset="{charset}"><title>Ação</title></head>'.encode()
+    assert _parse(meta).title == "Ação"

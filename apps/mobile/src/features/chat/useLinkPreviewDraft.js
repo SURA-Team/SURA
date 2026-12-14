@@ -78,6 +78,9 @@ export default function useLinkPreviewDraft(text, { isOffline = false, context, 
   const link = firstLink(text ?? "");
   const [state, setState] = useState(IDLE_STATE);
   const [removedUrl, setRemovedUrl] = useState(null);
+  // Cada toque em enviar muda este número: se o texto fica no campo (envio
+  // recusado), o efeito abaixo volta a pedir a prévia do mesmo link.
+  const [sendCount, setSendCount] = useState(0);
   // Cada pedido leva um número; a resposta só vale se ele ainda é o atual.
   const requestRef = useRef(0);
   // Os valores da última renderização, para os efeitos e os toques. Este
@@ -124,7 +127,7 @@ export default function useLinkPreviewDraft(text, { isOffline = false, context, 
     }, LINK_PREVIEW_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
-  }, [isOffline, link, removedUrl, request, text]);
+  }, [isOffline, link, removedUrl, request, sendCount, text]);
 
   const remove = useCallback(() => {
     const { url } = stateRef.current;
@@ -143,6 +146,7 @@ export default function useLinkPreviewDraft(text, { isOffline = false, context, 
       requestRef.current += 1;
       setState(IDLE_STATE);
       setRemovedUrl(null);
+      setSendCount((count) => count + 1);
 
       if (
         current.status !== LINK_PREVIEW_DRAFT_STATUS.READY ||

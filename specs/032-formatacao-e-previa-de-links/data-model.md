@@ -83,7 +83,7 @@ Buscada na origem a cada pedido de `getLinkPreviewImage`, recodificada e devolvi
 | Prévia | Quem vê |
 | --- | --- |
 | Pendente (`message_id` nulo) | Só `requested_by_user_id`, e só a imagem (a prévia em si volta na resposta do pedido) |
-| De uma mensagem | Participante com período vigente na conversa e `joined_at <= messages.created_at` (DEC-017 q3); depois do merge da SPEC-031, só com a mensagem não excluída. A SPEC-026, que abre a leitura por períodos de participação anteriores, estende a mesma conferência |
+| De uma mensagem | Participante com período vigente na conversa e `joined_at <= messages.created_at` (DEC-017 q3); depois do merge da SPEC-031, só com a mensagem não excluída. A leitura por períodos da SPEC-026 não vale para a imagem: quem saiu recebe 404 e vê o cartão sem imagem (decisão da Tech Lead de 2026-12-14, ADR-019) |
 
 Os demais recebem 404 `LINK_PREVIEW_NOT_FOUND`.
 

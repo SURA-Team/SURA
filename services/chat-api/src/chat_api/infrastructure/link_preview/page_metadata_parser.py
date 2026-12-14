@@ -86,9 +86,14 @@ def _known_encoding(label: str | None) -> str | None:
     if not label:
         return None
     try:
-        return codecs.lookup(label.strip().strip("\"'")).name
+        info = codecs.lookup(label.strip().strip("\"'"))
     except LookupError:
         return None
+    # So codificacao de texto: `base64`, `hex`, `zlib`, `rot13` e afins levantariam
+    # `LookupError` no `decode`, e o `idna` nao aceita `errors="replace"`.
+    if not getattr(info, "_is_text_encoding", True) or info.name == "idna":
+        return None
+    return info.name
 
 
 def decode_page(body: bytes, header_charset: str | None) -> str:
@@ -99,7 +104,10 @@ def decode_page(body: bytes, header_charset: str | None) -> str:
         match = _META_CHARSET.search(body[:_CHARSET_SNIFF_BYTES])
         if match:
             encoding = _known_encoding(match.group(1).decode("ascii", "replace"))
-    return body.decode(encoding or "utf-8", errors="replace")
+    try:
+        return body.decode(encoding or "utf-8", errors="replace")
+    except (LookupError, UnicodeError):
+        return body.decode("utf-8", errors="replace")
 
 
 def _first(meta: dict[str, str], keys: tuple[str, ...]) -> str | None:

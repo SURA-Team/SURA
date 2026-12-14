@@ -6,6 +6,8 @@ O cliente HTTP da busca e proprio, separado do cliente das chamadas internas (FR
 - sem `Authorization`, sem `Referer`, sem o identificador de correlacao e sem *proxy*
   das variaveis de ambiente (`trust_env=False`);
 - `User-Agent` fixo e generico e `Accept-Language: pt-BR`;
+- `Accept-Encoding: identity`, e a resposta comprimida e recusada: o limite de bytes vale
+  para o que chega da rede, sem descompressao que o ultrapasse (bomba de gzip/brotli);
 - redirecionamentos seguidos a mao, ate `CHAT_LINK_PREVIEW_MAX_REDIRECTS`, com todas as
   conferencias de novo a cada salto;
 - tempo total (resolucao, conexao, redirecionamentos e leitura) e tamanho maximo.
@@ -55,6 +57,7 @@ PAGE_ACCEPT = "text/html,application/xhtml+xml;q=0.9"
 IMAGE_ACCEPT = "image/jpeg,image/png,image/gif,image/webp;q=0.9"
 HTML_MEDIA_TYPES = frozenset({"text/html", "application/xhtml+xml"})
 _REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
+_IDENTITY_ENCODINGS = frozenset({"", "identity"})
 
 TransportFactory = Callable[[float], httpx.BaseTransport]
 
@@ -184,6 +187,7 @@ class SafeFetcher:
                     "User-Agent": USER_AGENT,
                     "Accept": accept,
                     "Accept-Language": ACCEPT_LANGUAGE,
+                    "Accept-Encoding": "identity",
                 },
             ) as client:
                 current = httpx.URL(url)
@@ -253,12 +257,16 @@ class SafeFetcher:
         media_type, charset = _content_type(response.headers.get("Content-Type"))
         if html_only and media_type not in HTML_MEDIA_TYPES:
             raise LinkFetchError(FetchFailureCategory.NOT_HTML, redirects=redirects)
+        encoding = response.headers.get("Content-Encoding", "").strip().lower()
+        if encoding not in _IDENTITY_ENCODINGS:
+            raise LinkFetchError(FetchFailureCategory.HTTP_ERROR, redirects=redirects)
         declared = _declared_length(response.headers.get("Content-Length"))
         if not truncate and declared is not None and declared > max_bytes:
             raise LinkFetchError(FetchFailureCategory.TOO_LARGE, redirects=redirects)
 
         body = bytearray()
         truncated = False
+        # Sem `Content-Encoding` (conferido acima), o `httpx` nao descomprime nada.
         for chunk in response.iter_bytes():
             if self._clock() >= deadline:
                 raise LinkFetchError(FetchFailureCategory.TIMEOUT, redirects=redirects)

@@ -310,6 +310,24 @@ describe("envio", () => {
     expect(hookRef.current.preview).toBeNull();
   });
 
+  it("com o texto ainda no campo depois do toque, a prévia é pedida de novo", async () => {
+    // Revisão da SPEC-032: `takeForSend` limpava a prévia, mas o efeito do
+    // pedido só rodava de novo com o texto mudado; envio recusado deixava o
+    // campo com o link e sem prévia até a próxima tecla.
+    createLinkPreview.mockResolvedValue(ready(URL_A));
+    await render(URL_A);
+    await advance(LINK_PREVIEW_DEBOUNCE_MS);
+    await flush();
+    await send(URL_A);
+    expect(hookRef.current.status).toBe(STATUS.IDLE);
+
+    await advance(LINK_PREVIEW_DEBOUNCE_MS);
+    await flush();
+
+    expect(createLinkPreview).toHaveBeenCalledTimes(2);
+    expect(hookRef.current.status).toBe(STATUS.READY);
+  });
+
   it("pede de novo no toque a prévia que vence em menos de 60 segundos (N15)", async () => {
     createLinkPreview
       .mockResolvedValueOnce(ready(URL_A, { id: "00000000-0000-4000-8000-000000000001", expiresInMs: 59000 }))

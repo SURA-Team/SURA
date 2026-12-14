@@ -37,8 +37,17 @@ class LinkPreviewRepository(Protocol):
         """Grava o pedido, `ready` ou `unavailable` (todos contam no limite)."""
         ...
 
+    def lock_requester(self, user_id: str) -> None:
+        """Serializa, ate o fim da transacao, a contagem e a reserva dos pedidos de
+        `user_id` (limite por minuto, N6)."""
+        ...
+
     def count_requested_since(self, user_id: str, since: datetime) -> int:
         """Pedidos de `user_id` com `created_at` desde `since` (limite por minuto, N6)."""
+        ...
+
+    def mark_ready(self, preview: LinkPreview) -> None:
+        """Passa a `ready`, com os dados de `preview`, a linha reservada com o mesmo `id`."""
         ...
 
     def attach_to_message(
@@ -63,11 +72,11 @@ class LinkPreviewRepository(Protocol):
         ...
 
     def image_source_for(
-        self, link_preview_id: str, user_id: str
+        self, link_preview_id: str, user_id: str, now: datetime
     ) -> LinkPreviewImageSource | None:
         """A origem da imagem, so para quem ve a previa (modelo de dados).
 
-        Pendente: so quem pediu. Da mensagem: participante com periodo vigente que
+        Pendente: so quem pediu, e so ate `expires_at`. Da mensagem: participante com periodo vigente que
         entrou ate o envio (DEC-017 q3). Sem imagem, sem acesso ou inexistente: `None`,
         a mesma resposta para todos (ADR-019).
         """

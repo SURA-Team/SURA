@@ -8,13 +8,15 @@ SPEC-032, T057; ADR-051; pesquisa R5, R6, R8 e R13.
    HTTP 400 `VALIDATION_ERROR` em `url` (ADR-011);
 2. colaborador ativo no Chat, como no ticket da SPEC-024; senao, HTTP 409;
 3. previa desligada (`CHAT_LINK_PREVIEW_ENABLED`): `unavailable`, sem buscar (N11);
-4. limite de pedidos por minuto, contado no banco: acima dele, `unavailable`, sem buscar
-   e sem gravar (N6);
+4. limite de pedidos por minuto, contado no banco com a trava do colaborador: acima
+   dele, `unavailable`, sem buscar e sem gravar (N6); abaixo, a linha do pedido e
+   gravada como `unavailable` na mesma transacao, antes da busca, para que pedidos
+   simultaneos ja a contem;
 5. conferencia do destino sem rede (esquema, porta, servidores do SURA, endereco
    literal): bloqueado, `unavailable` sem chamar a busca;
 6. busca da pagina com as protecoes de R6 (a conferencia de cada endereco resolvido
    acontece na abertura da conexao, na infraestrutura) e leitura dos dados (R7);
-7. gravacao da linha `ready` ou `unavailable`, que conta no limite.
+7. a linha do pedido passa a `ready` quando ha previa; senao, fica `unavailable`.
 
 A resposta nunca diz o motivo da indisponibilidade (N5). O log `chat_link_preview_fetch`
 leva o resultado, a categoria, a duracao e os redirecionamentos, nunca o endereco, o
@@ -157,10 +159,23 @@ class LinkPreviewService:
                 return self._unavailable_without_row(
                     url, FetchFailureCategory.DISABLED, started, correlation_id
                 )
+            # Contar e reservar sob a mesma trava: sem ela, pedidos simultaneos liam a
+            # mesma contagem durante a busca e passavam todos do limite (N6).
+            repos.link_previews.lock_requester(user_id)
             recent = repos.link_previews.count_requested_since(
                 user_id, rate_limit_window_start(now)
             )
-        if is_rate_limited(recent, self._settings.max_per_minute):
+            limited = is_rate_limited(recent, self._settings.max_per_minute)
+            if not limited:
+                reservation = LinkPreview.unavailable(
+                    id=self._new_id(),
+                    requested_by_user_id=user_id,
+                    url=url,
+                    created_at=now,
+                    ttl_seconds=self._settings.ttl_seconds,
+                )
+                repos.link_previews.add(reservation)
+        if limited:
             return self._unavailable_without_row(
                 url, FetchFailureCategory.RATE_LIMITED, started, correlation_id
             )
@@ -174,9 +189,7 @@ class LinkPreviewService:
                 raise LinkFetchError(FetchFailureCategory.NO_DATA, redirects=redirects)
         except BlockedDestinationError as exc:
             return self._unavailable(
-                user_id,
                 url,
-                now,
                 FetchFailureCategory.BLOCKED,
                 exc.reason,
                 0,
@@ -185,9 +198,7 @@ class LinkPreviewService:
             )
         except LinkFetchError as exc:
             return self._unavailable(
-                user_id,
                 url,
-                now,
                 exc.category,
                 exc.block_reason,
                 exc.redirects,
@@ -196,7 +207,7 @@ class LinkPreviewService:
             )
 
         preview = LinkPreview.ready(
-            id=self._new_id(),
+            id=reservation.id,
             requested_by_user_id=user_id,
             url=url,
             metadata=page.metadata,
@@ -204,7 +215,7 @@ class LinkPreviewService:
             ttl_seconds=self._settings.ttl_seconds,
         )
         with self._unit_of_work() as repos:
-            repos.link_previews.add(preview)
+            repos.link_previews.mark_ready(preview)
         self._log.fetch(
             result=LinkPreviewStatus.READY,
             category=None,
@@ -225,10 +236,11 @@ class LinkPreviewService:
     ) -> bytes:
         user_id = _user_id(principal)
         started = self._monotonic()
+        now = self._clock()
         if not self._settings.enabled:
             self._image_refused(FetchFailureCategory.DISABLED.value, started, correlation_id)
         with self._unit_of_work() as repos:
-            source = repos.link_previews.image_source_for(link_preview_id, user_id)
+            source = repos.link_previews.image_source_for(link_preview_id, user_id, now)
         if source is None:
             self._image_refused("notVisible", started, correlation_id)
 
@@ -267,26 +279,15 @@ class LinkPreviewService:
 
     def _unavailable(
         self,
-        user_id: str,
         url: str,
-        now: datetime,
         category: FetchFailureCategory,
         block_reason: BlockReason | None,
         redirects: int,
         started: float,
         correlation_id: str | None,
     ) -> LinkPreviewResultView:
-        # A indisponivel conta no limite de pedidos e sai pela limpeza (N6, N13).
-        with self._unit_of_work() as repos:
-            repos.link_previews.add(
-                LinkPreview.unavailable(
-                    id=self._new_id(),
-                    requested_by_user_id=user_id,
-                    url=url,
-                    created_at=now,
-                    ttl_seconds=self._settings.ttl_seconds,
-                )
-            )
+        # A linha do pedido ja foi gravada `unavailable` antes da busca: conta no limite
+        # de pedidos e sai pela limpeza (N6, N13).
         self._log.fetch(
             result=LinkPreviewStatus.UNAVAILABLE,
             category=category,
