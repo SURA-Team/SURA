@@ -176,7 +176,10 @@ describe("ordem e paginação", () => {
     await act(async () => {
       rows()[0].props.onPress(rows()[0].props.conversation);
     });
-    expect(router.push).toHaveBeenCalledWith(`/chat/${encodeURIComponent(items[0].id)}`);
+    // SPEC-026 (T030): a rota leva por onde abrir, do próprio item da lista.
+    expect(router.push.mock.calls[0][0]).toMatch(
+      new RegExp(`^/chat/${encodeURIComponent(items[0].id)}\\?open=(latest|unread&)`),
+    );
   });
 
   it("carrega a página seguinte pelo cursor e junta as conversas", async () => {

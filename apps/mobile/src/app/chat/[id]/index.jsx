@@ -10,6 +10,7 @@ import ConversationHeader, {
   ConversationHeaderPlaceholder,
 } from "@/features/chat/components/ConversationHeader";
 import ConversationIcon from "@/features/chat/components/ConversationIcon";
+import HistoryStart from "@/features/chat/components/HistoryStart";
 import MessageArea from "@/features/chat/components/MessageArea";
 import {
   CANNOT_WRITE_NOTICE,
@@ -23,7 +24,8 @@ import {
 } from "@/features/chat/conversation-presentation";
 import { CREATE_KIND, hasParticipantHistory, historyNoticesOf } from "@/features/chat/group-model";
 import { isFormerParticipant } from "@/features/chat/history-access";
-import { SEND_REFUSAL } from "@/features/chat/message-model";
+import { historyStartOf, openingOf } from "@/features/chat/history-presentation";
+import { SEND_REFUSAL, unreadDividerOf } from "@/features/chat/message-model";
 import { setOpenConversation } from "@/features/chat/open-conversation";
 import useConversationMessages, { LOAD_STATUS } from "@/features/chat/useConversationMessages";
 import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
@@ -82,7 +84,8 @@ function flushedNoticeOf(count) {
  * "Conectado de novo.".
  */
 export default function ConversationScreen() {
-  const { id, created } = useLocalSearchParams();
+  const routeParams = useLocalSearchParams();
+  const { id, created } = routeParams;
   const conversationId = Array.isArray(id) ? id[0] : id;
   const createdKind = Array.isArray(created) ? created[0] : created;
   const context = useServiceContext();
@@ -112,11 +115,30 @@ export default function ConversationScreen() {
     },
     [reload],
   );
+  // SPEC-026 (T030; D4 do plano): por onde a conversa abre, decidido uma vez.
+  // Da lista, vem pela rota (`hasUnread` e `viewer.lastReadSeq` do item); por
+  // outro caminho, espera `getConversation`. A conversa buscada de novo a cada
+  // foco não muda a abertura nem a divisão de não lidas.
+  const [opening, setOpening] = useState(() => ({
+    id: conversationId,
+    value: openingOf(routeParams, null),
+  }));
+  let currentOpening = opening.id === conversationId ? opening.value : null;
+  if (!currentOpening) {
+    const value = openingOf(routeParams, conversation);
+    if (value) {
+      currentOpening = value;
+      setOpening({ id: conversationId, value });
+    }
+  }
+
   // SPEC-026 (T046): quem não participa mais só lê, sem marca de leitura;
   // enquanto a conversa não chega, a marca espera.
   const messages = useConversationMessages(conversationId, context, {
     onRefusal: handleRefusal,
     readOnly: conversation ? isFormerParticipant(conversation) : null,
+    aroundSeq: currentOpening?.aroundSeq,
+    enabled: Boolean(currentOpening),
   });
   const { hideFlushed } = messages;
   const hideFlushedAndReconnected = useCallback(() => {
@@ -196,8 +218,9 @@ export default function ConversationScreen() {
       {isOffline ? <OfflineBanner message={OFFLINE_NOTICE} /> : null}
       <View style={styles.body}>
         {messages.status === LOAD_STATUS.ERROR ? (
-          <ScrollView contentContainerStyle={styles.stateContent}>
+          <ScrollView contentContainerStyle={[styles.stateContent, styles.stateAtEnd]}>
             <ChatLoadFailure
+              errorDescription="Confira sua internet e tente novamente."
               errorTitle="Não foi possível carregar as mensagens"
               failure={loadFailureOf(messages.error)}
               onBack={leave}
@@ -207,12 +230,24 @@ export default function ConversationScreen() {
         ) : (
           <MessageArea
             empty={isDirect && showsComposer ? <DirectEmpty conversation={conversation} /> : undefined}
+            hasMoreAfter={messages.hasMoreAfter}
+            hasMoreBefore={messages.hasMoreBefore}
+            historyStart={<HistoryStart start={historyStartOf(conversation)} />}
             isLoading={messages.isLoading}
             messages={messages.messages}
+            newCount={messages.newCount}
+            newerStatus={messages.newerStatus}
             notices={notices}
+            olderStatus={messages.olderStatus}
+            onFollowingChange={messages.setFollowing}
+            onGoToEnd={messages.goToEnd}
+            onLoadNewer={messages.loadAfter}
+            onLoadOlder={messages.loadBefore}
             onRetry={messages.retry}
+            onRetryOlder={messages.loadBefore}
             pending={messages.pending}
             showAuthors={!isDirect}
+            unreadDivider={unreadDividerOf(messages.messages, currentOpening?.unread ?? {})}
             viewerId={context.userId}
           />
         )}
@@ -252,6 +287,8 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     padding: 16,
   },
+  // Falha das mensagens no fim da área, acima do campo de escrever (CHAT 26.11).
+  stateAtEnd: { flexGrow: 1, justifyContent: "flex-end" },
   empty: { alignItems: "center", gap: 8, paddingHorizontal: 24 },
   emptyTitle: {
     marginTop: 8,

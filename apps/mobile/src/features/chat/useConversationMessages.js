@@ -651,16 +651,18 @@ export function createConversationMessagesStore(conversationId, context, options
  *
  * @param {string} conversationId
  * @param {{ roles?: string[], userId?: string }} context quem pergunta.
- * @param {{ onRefusal?: (refusal: string) => void, aroundSeq?: number, readOnly?: boolean | null }} [options]
+ * @param {{ onRefusal?: (refusal: string) => void, aroundSeq?: number, readOnly?: boolean | null, enabled?: boolean }} [options]
  *   `onRefusal` precisa ser estável (`useCallback`). `aroundSeq` abre em volta
  *   dessa mensagem (`openingPointOf` em `message-model.js`). `readOnly`
  *   (SPEC-026): `true` para quem não participa mais (`isFormerParticipant` em
- *   `history-access.js`), `null` enquanto a conversa não chegou.
+ *   `history-access.js`), `null` enquanto a conversa não chegou. `enabled`
+ *   (SPEC-026, T030): falso enquanto a tela não sabe por onde abrir; nada é
+ *   pedido, e a situação fica "carregando".
  */
 export default function useConversationMessages(
   conversationId,
   context,
-  { onRefusal, aroundSeq, readOnly } = {},
+  { onRefusal, aroundSeq, readOnly, enabled = true } = {},
 ) {
   const store = useMemo(
     () => createConversationMessagesStore(conversationId, context, { onRefusal, openAt: { aroundSeq } }),
@@ -673,10 +675,11 @@ export default function useConversationMessages(
   }, [store, readOnly]);
 
   useEffect(() => {
+    if (!enabled) return undefined;
     store.start();
 
     return () => store.dispose();
-  }, [store]);
+  }, [store, enabled]);
 
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 

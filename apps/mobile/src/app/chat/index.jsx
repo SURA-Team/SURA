@@ -22,6 +22,7 @@ import {
   LOAD_FAILURE,
   loadFailureOf,
 } from "@/features/chat/conversation-presentation";
+import { openingParamsOf } from "@/features/chat/history-presentation";
 import useConversationPages from "@/features/chat/useConversationPages";
 import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
 import useServiceContext from "@/features/users/useServiceContext";
@@ -76,8 +77,13 @@ export default function ConversationListScreen() {
     }, []),
   );
 
+  // A conversa abre pelo item da lista: na primeira não lida ou nas mais
+  // recentes (SPEC-026, T030), sem esperar `getConversation`.
   function openConversation(conversation) {
-    router.push(`/chat/${encodeURIComponent(conversation.id)}`);
+    const query = Object.entries(openingParamsOf(conversation))
+      .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+      .join("&");
+    router.push(`/chat/${encodeURIComponent(conversation.id)}?${query}`);
   }
 
   function startConversation() {
