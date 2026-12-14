@@ -113,6 +113,9 @@ class PostgresTaskRepository:
                 deletion_reason=task.deletion_reason,
                 updated_at=task.updated_at,
                 version=task.version,
+                returned_by=task.returned_by,
+                returned_at=task.returned_at,
+                return_reason=task.return_reason,
             )
         )
 

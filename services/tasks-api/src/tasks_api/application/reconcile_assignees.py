@@ -7,7 +7,8 @@ tarefas abertas com o diretorio de Usuarios a cada ciclo. Uma passagem tem duas 
    distintos e, nas que nao sao lembrete, tambem quem criou, de 100 em 100, em
    `lookupUserDirectory`; o gestor do responsavel inativado e, so quando quem criou
    tambem esta inativo, o de quem criou (`resolveOrganizationalManager`); e a situacao
-   dos gestores. Falha de Usuarios ou de Estrutura encerra a passagem aqui, sem mudar
+   dos gestores. Na devolvida, sem responsavel, conta so quem criou (SPEC-036, D13).
+   Falha de Usuarios ou de Estrutura encerra a passagem aqui, sem mudar
    nada (`DependencyUnavailableError`, codigo de saida 1).
 2. **Troca**, uma transacao por tarefa, com `SELECT ... FOR UPDATE`: a regra pura de
    `domain/reassignment.py`, o item do historico (`actor_type = system`) e, depois do
@@ -44,6 +45,7 @@ from tasks_api.domain.reassignment import (
     Reassignment,
     ReassignmentKind,
     decide_reassignment,
+    decide_returned,
 )
 from tasks_api.domain.task import Task
 
@@ -135,19 +137,24 @@ class ReconcileAssignees:
     def _resolve_managers(
         self, tasks: list[Task], people: dict[str, Person], correlation_id: str | None
     ) -> dict[ManagerKey, str | None]:
-        """Gestores so das tarefas de outra pessoa com o responsavel inativado."""
+        """Gestores so das tarefas de outra pessoa com o responsavel inativado e das
+        devolvidas com quem criou inativado."""
 
         keys: list[ManagerKey] = []
         for task in tasks:
-            assignee = people.get(task.assignee_id)
             creator = people.get(task.created_by)
+            if task.assignee_id is None:
+                if creator is not None and not creator.active:
+                    keys.extend(_creator_key(task))
+                continue
+            assignee = people.get(task.assignee_id)
             if task.reminder or assignee is None or assignee.active or creator is None:
                 continue
             if task.assignee_property_id is not None:
                 keys.append((task.assignee_property_id, task.assignee_sector_id))
             # DEC-035: o gestor de quem criou so quando os dois estao inativos.
-            if not creator.active and task.created_by_property_id is not None:
-                keys.append((task.created_by_property_id, task.created_by_sector_id))
+            if not creator.active:
+                keys.extend(_creator_key(task))
 
         resolutions: dict[ManagerKey, str | None] = {}
         for key in dict.fromkeys(keys):
@@ -161,28 +168,27 @@ class ReconcileAssignees:
         resolutions: dict[ManagerKey, str | None],
         unknown: set[str],
     ) -> Reassignment | None:
-        assignee = people.get(task.assignee_id)
-        creator = people.get(task.created_by)
-        missing = [
-            person_id
-            for person_id, person in ((task.assignee_id, assignee), (task.created_by, creator))
-            if person is None
-        ]
+        missing = _people_of([task]) - set(people)
         if missing:
             unknown.update(missing)
             return None
-        assert assignee is not None and creator is not None
 
+        creator = people[task.created_by]
+        creator_manager = _manager(
+            resolutions, people, task.created_by_property_id, task.created_by_sector_id
+        )
+        if task.assignee_id is None:
+            return decide_returned(
+                task, creator=creator, creator_manager=creator_manager, now=self._now()
+            )
         return decide_reassignment(
             task,
-            assignee=assignee,
+            assignee=people[task.assignee_id],
             creator=creator,
             assignee_manager=_manager(
                 resolutions, people, task.assignee_property_id, task.assignee_sector_id
             ),
-            creator_manager=_manager(
-                resolutions, people, task.created_by_property_id, task.created_by_sector_id
-            ),
+            creator_manager=creator_manager,
             now=self._now(),
         )
 
@@ -218,11 +224,19 @@ class ReconcileAssignees:
 
 
 def _people_of(tasks: list[Task]) -> set[str]:
-    """Os responsaveis e, nas que nao sao lembrete, tambem quem criou."""
+    """Os responsaveis e, nas que nao sao lembrete (a devolvida nao e), quem criou."""
 
-    ids = {task.assignee_id for task in tasks}
+    ids = {task.assignee_id for task in tasks if task.assignee_id is not None}
     ids.update(task.created_by for task in tasks if not task.reminder)
     return ids
+
+
+def _creator_key(task: Task) -> list[ManagerKey]:
+    """Propriedade e setor guardados de quem criou; vazio sem propriedade guardada."""
+
+    if task.created_by_property_id is None:
+        return []
+    return [(task.created_by_property_id, task.created_by_sector_id)]
 
 
 def _manager(
@@ -243,7 +257,7 @@ def _manager(
 def _history_entry(decision: Reassignment, correlation_id: str | None) -> HistoryEntry | None:
     task = decision.task
     if decision.kind is ReassignmentKind.CHANGE_ASSIGNEE:
-        assert decision.previous_assignee_id is not None
+        # O responsavel anterior e nulo quando a tarefa estava devolvida.
         return HistoryEntry(
             task_id=task.id,
             action=HistoryAction.ASSIGNEE_CHANGED_BY_SYSTEM,

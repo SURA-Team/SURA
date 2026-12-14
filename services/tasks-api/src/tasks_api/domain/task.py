@@ -47,6 +47,8 @@ REASON_INVALID_FORMAT = "invalid_format"
 REASON_DUE_TIME_WITHOUT_DATE = "due_time_without_date"
 # Responsavel inexistente, inativo ou de outra propriedade, sem distinguir os casos (D5).
 REASON_ASSIGNEE_NOT_ELIGIBLE = "assignee_not_eligible"
+# Edicao sem nenhum campo (SPEC-036, D6).
+REASON_EMPTY_UPDATE = "empty_update"
 
 
 class InvalidTaskFieldError(ValueError):

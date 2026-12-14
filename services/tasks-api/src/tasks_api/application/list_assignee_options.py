@@ -19,14 +19,13 @@ porque `AssigneeOption.name` e obrigatorio no contrato.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass
 
-from tasks_api.application.errors import DependencyUnavailableError
+from tasks_api.application.job_title_names import lookup_job_title_names
 from tasks_api.application.photo_url_batch import issue_photo_urls
 from tasks_api.application.ports.job_titles import JobTitles
 from tasks_api.application.ports.photo_urls import PhotoUrls
-from tasks_api.application.ports.user_directory import DirectoryEntry, UserDirectory
+from tasks_api.application.ports.user_directory import UserDirectory
 from tasks_api.domain.permissions import Principal
 
 
@@ -87,7 +86,11 @@ class ListAssigneeOptions:
             for entry in result.items
             if entry.id != requester_id and entry.active and entry.name is not None
         ]
-        job_titles = self._job_title_names(colleagues, correlation_id)
+        job_titles = lookup_job_title_names(
+            self._job_titles,
+            [entry.job_title_id for entry in colleagues if entry.job_title_id],
+            correlation_id,
+        )
         photos = issue_photo_urls(
             self._photos,
             [entry.photo_file_id for entry in colleagues if entry.photo_file_id],
@@ -111,16 +114,3 @@ class ListAssigneeOptions:
             total_items=total_items,
             total_pages=result.total_pages,
         )
-
-    def _job_title_names(
-        self, entries: Sequence[DirectoryEntry], correlation_id: str | None
-    ) -> dict[str, str]:
-        ids = [entry.job_title_id for entry in entries if entry.job_title_id]
-        if not ids:
-            return {}
-        try:
-            refs = self._job_titles.lookup(list(dict.fromkeys(ids)), correlation_id)
-        except DependencyUnavailableError:
-            # Sem Estrutura Organizacional, os itens saem sem `jobTitleName`.
-            return {}
-        return {ref.id: ref.name for ref in refs}

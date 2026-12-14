@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime, time, timedelta
 import pytest
 from memory_uow import MemoryUnitOfWork
 from stored_tasks import NOW, RETURNED_BY_BRUNO, build_task
-from stubs import FakePhotoUrls, FakeUsers
+from stubs import FakeJobTitles, FakePhotoUrls, FakeUsers
 
 from tasks_api.application.list_my_tasks import ListMyTasks, TaskListPageView
 from tasks_api.application.task_people import TaskPeople
@@ -43,7 +43,7 @@ class Scenario:
     ) -> TaskListPageView:
         use_case = ListMyTasks(
             self.uow,
-            TaskPeople(self.users, self.photos),
+            TaskPeople(self.users, self.photos, FakeJobTitles()),
             time_zone="America/Sao_Paulo",
             now=lambda: self.now,
         )

@@ -112,6 +112,7 @@ class ListMyTasks:
         people = self._people(
             [person_id for person_id in person_ids if person_id is not None],
             with_photos=False,
+            with_job_titles=False,
             access_token=None,
             correlation_id=correlation_id,
         )

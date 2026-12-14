@@ -43,7 +43,8 @@ class TaskRepository(Protocol):
         ...
 
     def update(self, task: Task) -> None:
-        """Grava responsavel, propriedade e setor guardados, exclusao, versao e `updated_at`.
+        """Grava responsavel, propriedade e setor guardados, devolucao, exclusao, versao e
+        `updated_at`.
 
         So para a reconciliacao, com a linha ja travada por `get_for_update`.
         """

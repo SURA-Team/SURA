@@ -196,6 +196,86 @@ def test_concluida_e_excluida_ficam_de_fora(scenario: Scenario) -> None:
     assert scenario.task(5).assignee_id == "bruno"
 
 
+# --- Tarefa devolvida (SPEC-036, T055; D13 e D19) --------------------------------------------
+
+
+def _returned(number: int, created_by: str) -> Task:
+    return replace(
+        _task(number, created_by, "carla"),
+        assignee_id=None,
+        assignee_property_id=None,
+        assignee_sector_id=None,
+        returned_by="carla",
+        returned_at=CREATED,
+        return_reason="Estou de folga",
+    )
+
+
+def test_devolvida_de_quem_foi_inativado_passa_ao_gestor(scenario: Scenario) -> None:
+    scenario.uow.tasks.rows.clear()
+    scenario.add(_returned(6, "bruno"))
+
+    report = scenario.use_case.run_pass("c-1")
+
+    task = scenario.task(6)
+    assert (task.assignee_id, task.assignee_sector_id, task.version) == ("gestora", "s-9", 2)
+    assert (task.returned_by, task.returned_at, task.return_reason) == (None, None, None)
+    assert report.reassigned == 1
+    # Quem devolveu nao e consultado: so quem criou e, depois, o gestor dele.
+    assert scenario.users.lookups == [["bruno"], ["gestora"]]
+    [entry] = scenario.uow.history.entries
+    assert (entry.action, entry.reason, entry.actor_type) == (
+        HistoryAction.ASSIGNEE_CHANGED_BY_SYSTEM,
+        HistoryReason.CREATOR_INACTIVATED,
+        ActorType.SYSTEM,
+    )
+    assert entry.changes == ({"field": "assigneeId", "from": None, "to": "gestora"},)
+    [event] = scenario.audit.list_events()
+    assert event.action is AuditAction.TASK_ASSIGNEE_CHANGED_BY_SYSTEM
+    assert event.metadata == {
+        "reason": "creator_inactivated",
+        "previousAssigneeId": None,
+        "newAssigneeId": "gestora",
+    }
+
+
+def test_devolvida_nao_atrapalha_o_passo_do_responsavel(scenario: Scenario) -> None:
+    scenario.add(_returned(6, "ana"))
+
+    report = scenario.use_case.run_pass(None)
+
+    assert scenario.task(6) == _returned(6, "ana")
+    assert scenario.task(1).assignee_id == "gestora"
+    assert (report.checked_tasks, report.reassigned, report.unknown_people) == (4, 1, ())
+
+
+def test_devolvida_de_quem_foi_transferido_so_muda_o_vinculo_guardado(
+    scenario: Scenario,
+) -> None:
+    scenario.uow.tasks.rows.clear()
+    scenario.add(_returned(6, "ana"))
+    scenario.users.put("ana", property_id="p-2", sector_id="s-7")
+
+    report = scenario.use_case.run_pass(None)
+
+    assert scenario.task(6) == replace(
+        _returned(6, "ana"), created_by_property_id="p-2", created_by_sector_id="s-7"
+    )
+    assert report.links_updated == 1
+    assert scenario.managers.calls == []
+    assert scenario.uow.history.entries == [] and scenario.audit.list_events() == []
+
+
+def test_devolvida_de_quem_nao_tem_cadastro_fica_como_esta(scenario: Scenario) -> None:
+    scenario.uow.tasks.rows.clear()
+    scenario.add(_returned(6, "sumido"))
+
+    report = scenario.use_case.run_pass(None)
+
+    assert scenario.task(6) == _returned(6, "sumido")
+    assert report.unknown_people == ("sumido",)
+
+
 # --- Rotina ------------------------------------------------------------------------------
 
 
@@ -238,6 +318,20 @@ def test_rotina_avisa_a_tarefa_sem_dono_ativo(scenario: Scenario) -> None:
     warnings = [r for r in captured.records if r["eventType"] == "task_without_active_owner"]
     assert [w["taskId"] for w in warnings] == [scenario.task(1).id]
     assert scenario.task(1).assignee_id == "bruno"
+
+
+def test_rotina_avisa_a_devolvida_sem_gestor_ativo(scenario: Scenario) -> None:
+    scenario.uow.tasks.rows.clear()
+    scenario.add(_returned(6, "bruno"))
+    scenario.managers.by_property.clear()
+    logger, captured = _logger()
+
+    assert job.main(scenario.use_case, logger) == 0
+
+    warnings = [r for r in captured.records if r["eventType"] == "task_without_active_owner"]
+    assert [w["taskId"] for w in warnings] == [scenario.task(6).id]
+    assert scenario.task(6) == _returned(6, "bruno")
+    assert scenario.uow.history.entries == []
 
 
 @pytest.mark.parametrize(

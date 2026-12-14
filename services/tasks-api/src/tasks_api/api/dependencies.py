@@ -36,7 +36,9 @@ from tasks_api.application.ports.permission_resolver import (
 from tasks_api.application.ports.photo_urls import PhotoUrls
 from tasks_api.application.ports.repositories import UnitOfWork
 from tasks_api.application.ports.user_directory import UserDirectory
+from tasks_api.application.return_task import ReturnTask
 from tasks_api.application.task_people import TaskPeople
+from tasks_api.application.update_task import UpdateTask
 from tasks_api.domain.permissions import Principal
 from tasks_api.infrastructure.audit import StructuredLogAuditTrail
 from tasks_api.infrastructure.clients.auth_api_permission_resolver import (
@@ -189,18 +191,20 @@ def get_list_assignee_options(
     return ListAssigneeOptions(users, job_titles, photos)
 
 
-def get_get_task(
-    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
-    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
-) -> GetTask:
-    return GetTask(unit_of_work, audit_trail)
-
-
 def get_task_people(
     users: Annotated[UserDirectory, Depends(get_user_directory)],
     photos: Annotated[PhotoUrls, Depends(get_photo_urls)],
+    job_titles: Annotated[JobTitles, Depends(get_job_titles)],
 ) -> TaskPeople:
-    return TaskPeople(users, photos)
+    return TaskPeople(users, photos, job_titles)
+
+
+def get_get_task(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    people: Annotated[TaskPeople, Depends(get_task_people)],
+) -> GetTask:
+    return GetTask(unit_of_work, audit_trail, people)
 
 
 def get_list_my_tasks(
@@ -218,6 +222,23 @@ def get_change_task_status(
     clock: Annotated[Callable[[], datetime], Depends(get_clock)],
 ) -> ChangeTaskStatus:
     return ChangeTaskStatus(unit_of_work, audit_trail, now=clock)
+
+
+def get_update_task(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
+    clock: Annotated[Callable[[], datetime], Depends(get_clock)],
+) -> UpdateTask:
+    return UpdateTask(unit_of_work, audit_trail, users, now=clock)
+
+
+def get_return_task(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    clock: Annotated[Callable[[], datetime], Depends(get_clock)],
+) -> ReturnTask:
+    return ReturnTask(unit_of_work, audit_trail, now=clock)
 
 
 @lru_cache

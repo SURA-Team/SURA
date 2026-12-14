@@ -33,6 +33,7 @@ from tasks_api.application.ports.permission_resolver import (
 )
 from tasks_api.domain.audit import AuditAction
 from tasks_api.domain.task import (
+    REASON_EMPTY_UPDATE,
     REASON_INVALID_FORMAT,
     REASON_REQUIRED,
     InvalidTaskFieldError,
@@ -82,7 +83,8 @@ def validation_error_response(errors: list[Any]) -> JSONResponse:
     """HTTP 400 `VALIDATION_ERROR`, informando o campo recusado sem o valor (ADR-011).
 
     O motivo segue as razoes do contrato: `required` para o campo ausente e
-    `invalid_format` para o valor fora do formato. O campo desconhecido vai sem motivo.
+    `invalid_format` para o valor fora do formato. O campo desconhecido vai sem motivo, e
+    a edicao sem nenhum campo, so com o motivo `empty_update`.
     """
 
     field, error_type = _first_field_and_type(errors)
@@ -239,6 +241,8 @@ def _reason(error_type: str | None) -> str | None:
         return None
     if error_type == "missing":
         return REASON_REQUIRED
+    if error_type == REASON_EMPTY_UPDATE:
+        return REASON_EMPTY_UPDATE
     return REASON_INVALID_FORMAT
 
 

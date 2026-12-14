@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from httpx import Response
 
 CONTRACT = (
     Path(__file__).resolve().parents[4]
@@ -40,6 +41,15 @@ def contract_example(response_name: str) -> Any:
 
     response = _contract()["components"]["responses"][response_name]
     return response["content"]["application/json"]["example"]
+
+
+def assert_error_example(response: Response, status_code: int, response_name: str) -> None:
+    """A recusa com o codigo HTTP, o codigo de erro e a mensagem do exemplo do contrato."""
+
+    assert response.status_code == status_code, response.text
+    assert_matches(response.json(), "Error")
+    error, example = response.json()["error"], contract_example(response_name)["error"]
+    assert (error["code"], error["message"]) == (example["code"], example["message"])
 
 
 def _resolve(schema: dict[str, Any]) -> dict[str, Any]:

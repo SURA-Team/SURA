@@ -7,6 +7,7 @@ O titulo e conferido pelo dominio, que retira os espacos das pontas antes de med
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, date, datetime, time
 from typing import Annotated, Any, Literal
 
@@ -17,15 +18,19 @@ from pydantic import (
     Field,
     StringConstraints,
     field_validator,
+    model_validator,
 )
+from pydantic_core import PydanticCustomError
 
 from tasks_api.api.validation import StrictModel
 from tasks_api.application.list_assignee_options import AssigneeOptionPageView
 from tasks_api.application.list_my_tasks import TaskListItemView, TaskListPageView
 from tasks_api.application.task_people import TaskPersonView
+from tasks_api.application.update_task import UpdateTaskCommand
 from tasks_api.domain.my_tasks import TaskBox, TaskSection
 from tasks_api.domain.task import (
     DESCRIPTION_MAX_LENGTH,
+    REASON_EMPTY_UPDATE,
     DueGroup,
     SourceType,
     TaskSource,
@@ -86,6 +91,56 @@ class TaskStatusInput(StrictModel):
     """`TaskStatusInput` do contrato (`changeTaskStatus`; SPEC-036, T037)."""
 
     status: TaskStatus
+
+
+class TaskUpdateInput(StrictModel):
+    """`TaskUpdateInput` do contrato (`updateTask`; SPEC-036, T048).
+
+    So os campos enviados mudam: o ausente fica fora de `model_fields_set`, e o `null`, que
+    so a descricao e o prazo aceitam, limpa o campo.
+    """
+
+    title: str | None = None
+    description: Annotated[str, StringConstraints(max_length=DESCRIPTION_MAX_LENGTH)] | None = None
+    assigneeId: IdentifierStr | None = None
+    dueDate: DueDate | None = None
+    dueTime: DueTime | None = None
+
+    @field_validator("title", "assigneeId", mode="before")
+    @classmethod
+    def _not_null(cls, value: Any) -> Any:
+        if value is None:
+            raise ValueError("Valor nulo nao e aceito.")
+        return value
+
+    @model_validator(mode="after")
+    def _not_empty(self) -> TaskUpdateInput:
+        # `minProperties: 1` do contrato.
+        if not self.model_fields_set:
+            raise PydanticCustomError(REASON_EMPTY_UPDATE, "Nenhum campo informado.")
+        return self
+
+    def to_command(self) -> UpdateTaskCommand:
+        names = {
+            "title": "title",
+            "description": "description",
+            "assigneeId": "assignee_id",
+            "dueDate": "due_date",
+            "dueTime": "due_time",
+        }
+        return UpdateTaskCommand(
+            **{names[field]: getattr(self, field) for field in self.model_fields_set}
+        )
+
+
+class TaskReturnInput(StrictModel):
+    """`TaskReturnInput` do contrato (`returnTask`; SPEC-036, T057).
+
+    O tamanho e conferido pelo dominio, depois de retirar os espacos das pontas, como no
+    titulo: o motivo vazio vira `required`.
+    """
+
+    reason: str
 
 
 class TaskSourceOutput(BaseModel):
@@ -152,9 +207,20 @@ class TaskEnvelope(BaseModel):
         return self.model_dump(exclude_none=True)
 
 
-def present_task(task: DomainTask, *, now: datetime, time_zone: str) -> TaskEnvelope:
-    """Monta a resposta da tarefa, com o atraso no fuso de `TASKS_TIME_ZONE` (D7)."""
+def present_task(
+    task: DomainTask,
+    *,
+    now: datetime,
+    time_zone: str,
+    people: Mapping[str, TaskPersonView] | None = None,
+) -> TaskEnvelope:
+    """Monta a resposta da tarefa, com o atraso no fuso de `TASKS_TIME_ZONE` (D7).
 
+    `people` so vem do detalhe: a criacao e as alteracoes respondem sem as pessoas
+    (SPEC-036, D18).
+    """
+
+    people = people or {}
     source = (
         TaskSourceOutput(
             type="chatMessage",
@@ -172,9 +238,11 @@ def present_task(task: DomainTask, *, now: datetime, time_zone: str) -> TaskEnve
             status=_STATUS[task.status],
             reminder=task.reminder,
             returned=is_returned(task),
-            returnInfo=_return_info(task),
+            returnInfo=_return_info(task, people),
             createdById=task.created_by,
             assigneeId=task.assignee_id,
+            createdBy=_person(people.get(task.created_by)),
+            assignee=_person(people.get(task.assignee_id or "")),
             dueDate=task.due_date.isoformat() if task.due_date else None,
             dueTime=task.due_time.strftime("%H:%M") if task.due_time else None,
             overdue=is_overdue(task, now, time_zone),
@@ -186,7 +254,9 @@ def present_task(task: DomainTask, *, now: datetime, time_zone: str) -> TaskEnve
     )
 
 
-def _return_info(task: DomainTask) -> TaskReturnInfo | None:
+def _return_info(
+    task: DomainTask, people: Mapping[str, TaskPersonView]
+) -> TaskReturnInfo | None:
     if not is_returned(task):
         return None
     # As restricoes do banco garantem os tres dados na tarefa sem responsavel.
@@ -195,6 +265,7 @@ def _return_info(task: DomainTask) -> TaskReturnInfo | None:
     assert task.return_reason is not None
     return TaskReturnInfo(
         returnedById=task.returned_by,
+        returnedBy=_person(people.get(task.returned_by)),
         returnedAt=_timestamp(task.returned_at),
         reason=task.return_reason,
     )
@@ -400,4 +471,9 @@ def _list_item(box: TaskBox, item: TaskListItemView) -> TaskListItem:
 def _person(person: TaskPersonView | None) -> TaskPerson | None:
     if person is None:
         return None
-    return TaskPerson(id=person.id, name=person.name, photoUrl=person.photo_url)
+    return TaskPerson(
+        id=person.id,
+        name=person.name,
+        jobTitleName=person.job_title_name,
+        photoUrl=person.photo_url,
+    )
