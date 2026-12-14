@@ -59,12 +59,13 @@ MAX_LIMIT = 100
 ACTIVE = "active"
 INACTIVE = "inactive"
 
-# `viewer.leftReason` do contrato (SPEC-026). O periodo encerrado na inativacao nao tem
-# valor no contrato: o campo fica ausente, e `viewer.leftAt` vai.
+# `viewer.leftReason` do contrato (SPEC-026). `inactivated`: o periodo terminou pela
+# inativacao do colaborador (decisao da Tech Lead de 2026-12-14).
 _LEFT_REASONS = {
     LeftReason.LEFT: "left",
     LeftReason.REMOVED: "removed",
     LeftReason.TRANSFERRED: "transferred",
+    LeftReason.INACTIVATED: "inactivated",
 }
 
 

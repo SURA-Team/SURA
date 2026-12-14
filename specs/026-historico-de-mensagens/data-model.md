@@ -75,7 +75,7 @@ Regra para as tabelas das outras specs do Chat ligadas a uma mensagem (ADR-059, 
 | `joinedAt` | Entrada no período vigente | Entrada no último período |
 | `lastReadSeq` | `last_read_seq` do período vigente | Ausente |
 | `leftAt` | Ausente | `left_at` do último período |
-| `leftReason` | Ausente | `left`, `removed` ou `transferred`, do `left_reason` do último período |
+| `leftReason` | Ausente | `left`, `removed`, `transferred` ou `inactivated` (decisão da Tech Lead de 2026-12-14), do `left_reason` do último período |
 
 Para quem não participa mais, `getConversation` também recorta `lastSeq` (o `left_seq` do último período), `lastMessage` (a última visível) e `hasUnread` (falso) ([R3](research.md#r3-leitura-por-quem-saiu-ou-foi-removido-t7)).
 

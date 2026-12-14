@@ -6,13 +6,15 @@
 - 404 `CONVERSATION_NOT_FOUND` de quem nunca participou nas tres leituras (cenario 2.5);
 - `listConversations` com uma conversa de que a pessoa saiu e uma de que foi removida, so
   para leitura, com `hasUnread` falso, pelo texto da T062 (cenario 2.7; DEC-086 q1).
+- `viewer.leftReason` `inactivated` em `getConversation` e `listConversations` de quem foi
+  inativado e reativado (decisao da Tech Lead de 2026-12-14).
 
 Rodam com `CHAT_TEST_POSTGRES_URL` (veja `tests/support/chat_database.py`).
 """
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from chat_app import ChatTestApp, token
@@ -194,3 +196,36 @@ def test_cenario_2_7_lista_traz_a_conversa_de_que_saiu_e_a_de_que_foi_removido(
     current = {item["id"]: item for item in _list(chat_app, "u-2")["items"]}
     assert "leftAt" not in current[left_id]["viewer"]
     assert current[left_id]["lastSeq"] == 5
+
+
+# `leftReason` `inactivated` (decisao da Tech Lead de 2026-12-14)
+
+
+def _sync_member(chat_app: ChatTestApp, user_id: str, status: str, at: datetime) -> None:
+    response = chat_app.client.put(
+        f"/api/v1/chat/members/{user_id}",
+        json={
+            "status": status,
+            "propertyId": None,
+            "effectiveAt": at.isoformat().replace("+00:00", "Z"),
+        },
+    )
+    assert response.status_code == 204, response.text
+
+
+def test_inativado_e_reativado_recebe_left_reason_inactivated(
+    chat_app: ChatTestApp, clean_engine: Engine
+) -> None:
+    group_id = _group(chat_app, "Turno", "u-2", "u-3")
+    seed_messages(clean_engine, group_id, "dono", 2)
+    inactivated_at = datetime.now(UTC) + timedelta(seconds=1)
+    _sync_member(chat_app, "u-3", "inactive", inactivated_at)
+    _sync_member(chat_app, "u-3", "active", inactivated_at + timedelta(minutes=1))
+    seed_messages(clean_engine, group_id, "dono", 1)
+
+    data = _detail(chat_app, group_id, "u-3")
+    _assert_read_only_viewer(data, "inactivated")
+    assert data["lastSeq"] == 2
+
+    item = next(i for i in _list(chat_app, "u-3")["items"] if i["id"] == group_id)
+    _assert_read_only_viewer(item, "inactivated")

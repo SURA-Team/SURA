@@ -5,7 +5,8 @@
 // - `history-access.js`: quem não participa mais (`viewer.leftAt`), o motivo
 //   da saída (CHAT 26.08 saiu, 26.09 removido, 26.10 transferido), o destino
 //   da transferência com e sem `toProperty` e o aviso `propertyInactivated`
-//   (CHAT 22.19) (cenários 2.2, 2.3 e 2.6);
+//   (CHAT 22.19) (cenários 2.2, 2.3 e 2.6); o motivo `inactivated` e quando
+//   aparece o aviso do CHAT 26.07 (decisões da Tech Lead de 2026-12-14);
 // - quem não participa mais não chama `markConversationRead` nem envia
 //   (cenário 2.2): no store de `useConversationMessages` e na tela da conversa;
 // - a conversa 1 pra 1 com o colega inativado continua legível, com o nome
@@ -54,6 +55,7 @@ const {
   departureOf,
   isFormerParticipant,
   propertyInactivationOf,
+  showsJoinedAfterStartNotice,
   transferDestinationOf,
 } = require("@/features/chat/history-access");
 const {
@@ -148,6 +150,16 @@ describe("quem não participa mais (history-access.js)", () => {
         PERSON.id,
       ),
     ).toBeNull();
+  });
+
+  it("inativado (decisão da Tech Lead de 2026-12-14): motivo `inactivated`", async () => {
+    const conversation = await conversationOf(IDS.formerRemovedGroup, { id: "user-4", roles: [] });
+
+    expect(conversation.viewer.leftReason).toBe("inactivated");
+    expect(departureOf(conversation)).toEqual({
+      reason: VIEWER_LEFT_REASON.INACTIVATED,
+      leftAt: conversation.viewer.leftAt,
+    });
   });
 
   it("motivo fora do contrato vira `null`, sem perder a data da saída", () => {
@@ -317,5 +329,38 @@ describe("tela da conversa de quem não participa mais (cenário 2.2)", () => {
     await render(ADMIN, IDS.direct);
 
     expect(markRead).toHaveBeenCalledWith(IDS.direct, expect.any(Object), contextOf(ADMIN));
+  });
+});
+
+describe("aviso do CHAT 26.07: entrou depois do começo (history-access.js)", () => {
+  const conversation = (joinedAt, createdAt = "2026-12-01T10:00:00Z") => ({
+    createdAt,
+    viewer: { joinedAt },
+  });
+  const AT_TOP = { hasMoreBefore: false };
+  const LATE = "2026-12-02T08:00:00Z";
+
+  it("aparece no topo quando a entrada é posterior à criação da conversa", () => {
+    expect(showsJoinedAfterStartNotice(conversation(LATE), AT_TOP)).toBe(true);
+  });
+
+  it("não aparece enquanto há mensagens antes a carregar", () => {
+    expect(showsJoinedAfterStartNotice(conversation(LATE), { hasMoreBefore: true })).toBe(false);
+    expect(showsJoinedAfterStartNotice(conversation(LATE), {})).toBe(false);
+    expect(showsJoinedAfterStartNotice(conversation(LATE))).toBe(false);
+  });
+
+  it("não aparece para quem entrou na criação, mesmo em outro fuso", () => {
+    expect(showsJoinedAfterStartNotice(conversation("2026-12-01T10:00:00Z"), AT_TOP)).toBe(false);
+    expect(showsJoinedAfterStartNotice(conversation("2026-12-01T07:00:00-03:00"), AT_TOP)).toBe(
+      false,
+    );
+  });
+
+  it("sem uma das datas, ou com data inválida, não aparece", () => {
+    expect(showsJoinedAfterStartNotice(conversation(undefined), AT_TOP)).toBe(false);
+    expect(showsJoinedAfterStartNotice(conversation(LATE, null), AT_TOP)).toBe(false);
+    expect(showsJoinedAfterStartNotice(conversation("ontem"), AT_TOP)).toBe(false);
+    expect(showsJoinedAfterStartNotice(undefined, AT_TOP)).toBe(false);
   });
 });

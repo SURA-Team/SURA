@@ -147,7 +147,12 @@ Mão dupla pelo teste do `AGENTS.md`: só mudam a consulta e o código, sem colu
 - **Repositório além do plano:** `ListedConversation`, `PropertyChannel`, o novo retorno de `list_visible_page` e quatro métodos no repositório de conversas. **Motivo:** a lista precisa da ordem e do recorte de quem saiu (D9) sem consultas por linha. **Como desfazer:** voltar ao retorno antigo e recortar no caso de uso.
 - **Só a lógica de T039 e T046 no app** (`history-access.js`, `readOnly` no hook): os avisos CHAT 26.07 a 26.10 e 22.19 esperam o Figma (T048). Até lá, quem saiu vê no rodapé o aviso de cadeado de quem não publica (`lockNoticeOf` só olha `canPublish`); trocar por `departureOf` junto da tela. Para os avisos 26.10 e 22.19, a tela vai carregar `listConversationHistory` também no canal de propriedade.
 - **`listConversationMessages` volta a `IMPLEMENTADO` antes da rotina de expurgo.** O texto diz que mensagens com mais de 5 anos "são apagadas por uma rotina diária", que só chega com T052–T056 (#206). **Motivo:** a rotina não é parte da operação. **Como desfazer:** acrescentar "a partir do merge do #206" ao texto; conferir a frase quando a T055 entrar.
-- **Pendente de confirmação da Tech Lead:** quem foi inativado e reativado recebe `leftAt` sem `leftReason` (o enum do contrato não tem `inactivated`).
+- **Decisão (Tech Lead, 2026-12-14): `leftReason: inactivated`.** O enum de `leftReason` ganha `inactivated`, para o período que terminou pela inativação do colaborador; servidor e app o tratam.
+  - **Motivo:** sem ele, quem foi inativado e reativado recebia `leftAt` sem motivo.
+  - **Como desfazer:** tirar o valor do enum e voltar a omitir `leftReason` nesse caso.
+- **Decisão (Tech Lead, 2026-12-14): quando aparece o aviso CHAT 26.07.** No início do histórico (sem mensagens anteriores a carregar), quando `viewer.joinedAt` é posterior a `createdAt` da conversa. A lógica está pronta; o desenho espera o Figma (T046, T048).
+  - **Motivo:** a regra que a spec não fixava; mostra o aviso só a quem de fato perdeu o começo.
+  - **Como desfazer:** trocar a condição na função do app.
 
 ## Dependências e o que espera merge
 

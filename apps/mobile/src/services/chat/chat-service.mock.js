@@ -425,8 +425,8 @@ const CONTRACT_LEFT_REASONS = new Set(Object.values(VIEWER_LEFT_REASON));
 
 /**
  * `viewer` de quem não participa mais (SPEC-026, pesquisa R3): o papel do
- * último período, permissões falsas, `joinedAt`, `leftAt` e `leftReason`. O
- * `inactivated` da SPEC-022 não está no contrato e não sai.
+ * último período, permissões falsas, `joinedAt`, `leftAt` e `leftReason`. Motivo
+ * fora do contrato não sai.
  */
 function formerViewerOf(period) {
   return {

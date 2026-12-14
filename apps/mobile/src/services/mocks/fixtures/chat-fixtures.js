@@ -334,7 +334,9 @@ function buildFormerConversations() {
 
 /**
  * Períodos da pessoa fixa de teste e dos donos dos grupos. `leftReason` é o
- * `left_reason` do período (SPEC-022): `left`, `removed` ou `transferred`.
+ * `left_reason` do período (SPEC-022): `left`, `removed`, `transferred` ou
+ * `inactivated` (o de João, inativado, no grupo de que a pessoa fixa foi
+ * removida).
  */
 function buildFormerPeriods(period) {
   const ids = MOCK_CHAT_CONVERSATION_IDS;
@@ -354,6 +356,7 @@ function buildFormerPeriods(period) {
     closed(period(ids.formerLeftGroup, sectorManager, MEMBER, 6 * DAY), 2, "left"),
     period(ids.formerRemovedGroup, FERNANDA, OWNER, 4 * DAY),
     closed(period(ids.formerRemovedGroup, sectorManager, MEMBER, 4 * DAY), 1, "removed"),
+    closed(period(ids.formerRemovedGroup, JOAO, MEMBER, 4 * DAY), 3, "inactivated"),
     closed(
       period(propertyChannelIdOf(inactivePropertyId), sectorManager, MEMBER, 120 * DAY),
       60,

@@ -7,11 +7,15 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+import yaml
+from contract_schemas import OPENAPI_PATH
+
 from chat_api.api.schemas.conversations import (
     present_conversation,
     present_history_item,
 )
 from chat_api.application.conversation_queries import (
+    _LEFT_REASONS,
     ConversationView,
     HistoryItemView,
     PropertyView,
@@ -102,6 +106,17 @@ def test_viewer_de_quem_saiu_traz_o_fim_e_o_motivo() -> None:
         "leftAt": "2026-12-01T13:00:00Z",
         "leftReason": "removed",
     }
+
+
+def test_todo_motivo_de_saida_tem_valor_no_contrato() -> None:
+    # `inactivated` entrou pela decisao da Tech Lead de 2026-12-14: quem foi inativado e
+    # reativado recebe `leftReason`, e nao so `leftAt`.
+    contract = yaml.safe_load(OPENAPI_PATH.read_text(encoding="utf-8"))
+    enum = contract["components"]["schemas"]["ConversationViewer"]["properties"]["leftReason"][
+        "enum"
+    ]
+    assert {_LEFT_REASONS[reason] for reason in LeftReason} == set(enum)
+    assert _LEFT_REASONS[LeftReason.INACTIVATED] == "inactivated"
 
 
 def test_item_do_historico_com_destino() -> None:

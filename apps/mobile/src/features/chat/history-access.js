@@ -21,8 +21,9 @@ export function isFormerParticipant(conversation) {
 /**
  * Como terminou o último período de quem não participa mais:
  * `{ reason, leftAt }`, com `reason` de `VIEWER_LEFT_REASON` (CHAT 26.08,
- * saiu; 26.09, removido; 26.10, transferido) ou `null` quando o servidor não
- * mandou um motivo do contrato. `null` para quem participa.
+ * saiu; 26.09, removido; 26.10, transferido; `inactivated`, pela inativação,
+ * decisão da Tech Lead de 2026-12-14) ou `null` quando o servidor não mandou
+ * um motivo do contrato. `null` para quem participa.
  */
 export function departureOf(conversation) {
   if (!isFormerParticipant(conversation)) return null;
@@ -31,6 +32,23 @@ export function departureOf(conversation) {
   const reasons = Object.values(VIEWER_LEFT_REASON);
 
   return { reason: reasons.includes(leftReason) ? leftReason : null, leftAt };
+}
+
+/**
+ * Se o aviso do CHAT 26.07 ("você vê as mensagens a partir de quando entrou")
+ * aparece no início do histórico (decisão da Tech Lead de 2026-12-14): só no
+ * topo, quando não há mais mensagens antes (`hasMoreBefore` falso), e só se
+ * `viewer.joinedAt` é posterior a `createdAt` da conversa. Sem uma das datas,
+ * ou com data inválida, não aparece. O texto e o desenho esperam o Figma
+ * (T046, T048).
+ */
+export function showsJoinedAfterStartNotice(conversation, { hasMoreBefore } = {}) {
+  if (hasMoreBefore !== false) return false;
+
+  const joinedAt = Date.parse(conversation?.viewer?.joinedAt);
+  const createdAt = Date.parse(conversation?.createdAt);
+
+  return joinedAt > createdAt;
 }
 
 /**

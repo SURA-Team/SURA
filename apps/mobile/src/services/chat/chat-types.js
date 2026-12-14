@@ -38,11 +38,16 @@ export const HISTORY_ACTION = Object.freeze({
   PROPERTY_INACTIVATED: "propertyInactivated",
 });
 
-/** `ConversationViewer.leftReason` (SPEC-026): como terminou o último período. */
+/**
+ * `ConversationViewer.leftReason` (SPEC-026): como terminou o último período.
+ * `inactivated`: pela inativação do colaborador (decisão da Tech Lead de
+ * 2026-12-14).
+ */
 export const VIEWER_LEFT_REASON = Object.freeze({
   LEFT: "left",
   REMOVED: "removed",
   TRANSFERRED: "transferred",
+  INACTIVATED: "inactivated",
 });
 
 /** Códigos de erro próprios do Chat (contrato, respostas `ConversationNotFound` e `ConversationConflict`). */
