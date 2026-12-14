@@ -572,7 +572,7 @@ O histórico do setor na propriedade não tem frame na página SPEC 009.
 
 **Situação:** o selo mostra só "Com colaboradores" (q5). No detalhe da propriedade, os setores sem colaboradores ficam ocultos e só aparecem no convite e nas operações que dependem deles; o setor volta a aparecer quando alguém é transferido ou convidado para ele (q13).
 
-**Edição do responsável:** "Responsável pelo setor" ("A pessoa responsável concentra decisões e aprovações."), com "Responsável atual", "Novo responsável", "Remover" e "Adicionar novo responsável". O setor tem de 0 a 5 responsáveis (q7), escolhidos só entre os colaboradores do setor naquela propriedade (q8). "Salvar alterações" registra a troca no histórico do setor na propriedade.
+**Edição dos responsáveis** (PROP 09.14 a 09.29 e 09.48): "Editar responsáveis", com a lista "Responsáveis do setor" ("Até 5 pessoas da <setor> nesta propriedade. Uma delas é a principal.") e a contagem "<n> de 5 responsáveis". Cada pessoa mostra o selo "Principal" ou a ação "Tornar principal", e o "x" de retirar; "Adicionar responsável" abre a busca entre os colaboradores. O setor tem de 0 a 5 responsáveis (q7), escolhidos só entre os colaboradores do setor naquela propriedade (q8). "Salvar alterações" registra a troca no histórico do setor na propriedade, e "Cancelar" descarta.
 
 **Histórico:** lista as alterações do setor e as trocas de responsáveis nesta propriedade, com os filtros de período e de ação do histórico da seção 4.6, e exporta o resultado em CSV (q17 e q18).
 
