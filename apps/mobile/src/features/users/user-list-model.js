@@ -71,13 +71,13 @@ const OPTION_CHIPS = [
 /** Chave do chip e do filtro que reúne "De" e "Até". */
 export const PERIOD_FILTER_KEY = "period";
 
-/** "01/11 a 30/11" (USR 15.09); com anos diferentes, as datas completas. */
+/** "01/11 a 30/11" (USR 15.09) no ano atual; fora dele, as datas completas. */
 function formatPeriod({ createdFrom, createdTo }) {
   if (!createdTo) return `Cadastro de: ${createdFrom}`;
   if (!createdFrom) return `Cadastro até: ${createdTo}`;
 
-  const sameYear = createdFrom.slice(6) === createdTo.slice(6);
-  return sameYear
+  const currentYear = String(new Date().getFullYear());
+  return [createdFrom, createdTo].every((date) => date.slice(6) === currentYear)
     ? `${createdFrom.slice(0, 5)} a ${createdTo.slice(0, 5)}`
     : `${createdFrom} a ${createdTo}`;
 }

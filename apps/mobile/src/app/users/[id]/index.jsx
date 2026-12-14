@@ -21,7 +21,13 @@ export default function UserDetailsScreen() {
   const { id } = useLocalSearchParams();
   const userId = Array.isArray(id) ? id[0] : id;
   const context = useServiceContext();
-  const { permissions, can, isLoading: isLoadingPermissions } = usePermissionsState();
+  const {
+    permissions,
+    can,
+    isLoading: isLoadingPermissions,
+    hasError: permissionsFailed,
+    reload: reloadPermissions,
+  } = usePermissionsState();
   const canInactivate = permissions.includes(PERMISSIONS.USERS_INACTIVATE);
   const { user: currentUser } = useAuth();
   // A transferência é conferida com o vínculo do usuário como alvo: com escopo,
@@ -54,6 +60,10 @@ export default function UserDetailsScreen() {
     }
 
     if (error || !user) return <UserNotFoundState onBack={leaveDetails} />;
+
+    // Sem as permissões, as ações sumiriam como se a pessoa não as tivesse: é
+    // erro, e não falta de acesso (SPEC-020, FR-022).
+    if (permissionsFailed) return <UserDetailErrorState onRetry={reloadPermissions} />;
 
     return (
       <UserDetails

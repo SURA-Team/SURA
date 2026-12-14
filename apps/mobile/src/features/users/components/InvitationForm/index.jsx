@@ -178,6 +178,7 @@ export default function InvitationForm({
           <View style={styles.fieldGroup}>
             <SelectField
               error={jobTitleError?.message}
+              expanded={isJobTitleOpen}
               label="Cargo"
               onOpen={() => setIsJobTitleOpen(true)}
               options={choices.jobTitles}

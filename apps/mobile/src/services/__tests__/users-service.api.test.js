@@ -215,7 +215,7 @@ describe("users-service.api", () => {
     await expect(api.getUserFilterOptions()).resolves.toEqual({});
   });
 
-  it("com outra falha, deixa o filtro sem opções; as três falhando, propaga o erro", async () => {
+  it("com outra falha, deixa o filtro sem opções; sem nenhuma resposta, propaga o erro", async () => {
     const unavailable = Object.assign(new Error("Fora do ar."), {
       status: 503,
       code: "SERVICE_UNAVAILABLE",
@@ -224,9 +224,19 @@ describe("users-service.api", () => {
       if (path.startsWith("/job-titles")) throw unavailable;
       return page([{ id: "x1", name: "Item" }]);
     });
-    await expect(api.getUserFilterOptions()).resolves.toMatchObject({ jobTitles: [] });
+    await expect(api.getUserFilterOptions()).resolves.toMatchObject({
+      jobTitles: [],
+      isIncomplete: true,
+    });
 
     apiRequest.mockRejectedValue(unavailable);
+    await expect(api.getUserFilterOptions()).rejects.toBe(unavailable);
+
+    // Duas recusadas por permissão e uma fora do ar: também não há o que mostrar.
+    const forbidden = Object.assign(new Error("Sem permissão."), { status: 403, code: "FORBIDDEN" });
+    apiRequest.mockImplementation(async (path) => {
+      throw path.startsWith("/sectors") ? unavailable : forbidden;
+    });
     await expect(api.getUserFilterOptions()).rejects.toBe(unavailable);
   });
 

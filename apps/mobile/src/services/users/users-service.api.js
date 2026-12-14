@@ -172,7 +172,8 @@ const toOption = ({ id, name }) => ({ id, name });
  *
  * Uma listagem recusada com `FORBIDDEN` deixa a chave ausente, e a tela não
  * mostra aquele filtro (SPEC-015, research D7). Com outra falha, o filtro fica
- * sem opções; as três falhando, o erro chega à tela.
+ * sem opções e `isIncomplete` vem verdadeiro, para a tela pedir de novo ao
+ * reabrir o painel; sem nenhuma listagem respondida, o erro chega à tela.
  */
 export async function getUserFilterOptions() {
   const keys = ["properties", "sectors", "jobTitles"];
@@ -183,11 +184,10 @@ export async function getUserFilterOptions() {
   ]);
   const isForbidden = (result) =>
     result.status === "rejected" && result.reason?.code === "FORBIDDEN";
-  if (results.every((result) => result.status === "rejected" && !isForbidden(result))) {
-    throw results[0].reason;
-  }
+  const failure = results.find((result) => result.status === "rejected" && !isForbidden(result));
+  if (failure && results.every((result) => result.status === "rejected")) throw failure.reason;
 
-  return Object.fromEntries(
+  const options = Object.fromEntries(
     results
       .map((result, index) => [keys[index], result])
       .filter(([, result]) => !isForbidden(result))
@@ -196,6 +196,8 @@ export async function getUserFilterOptions() {
         result.status === "fulfilled" ? result.value.map(toOption).sort(byName) : [],
       ]),
   );
+
+  return failure ? { ...options, isIncomplete: true } : options;
 }
 
 /**

@@ -75,6 +75,8 @@ Decisões técnicas da SPEC-015. As marcadas com **(Tech Lead, aceita de antemã
 - **Filtro sem permissão de Estrutura (T2)**: a fonte atual devolve lista vazia quando uma listagem é recusada, e a tela não distingue "recusado" de "sem opções". `getUserFilterOptions` passa a devolver a chave ausente quando a listagem responde `FORBIDDEN`, e a folha de filtros oculta o campo cuja chave não veio. Outra falha mantém o campo, sem opções.
 - **Como desfazer**: a SPEC-019 substitui a fonte inteira.
 
+- **Ajuste da revisão de código (2026-12-14)**: com falha diferente de `FORBIDDEN` em uma das listagens, as opções vêm com `isIncomplete`, e a tela pede as listagens de novo ao reabrir o painel.
+
 ## D8. Lista por "Mostrar mais"
 
 - **Decisão**: páginas de 10 acumuladas, como em `app/properties/index.jsx`. `features/users/user-list-pages.js` guarda os textos de Usuários e reaproveita `mergePropertyPages`, `hasMoreProperties` e `formatLoadMoreLabel` de `features/properties/property-list-pages.js`. Ao voltar à lista, as páginas já abertas são recarregadas. O número de "Ver N usuários" vem de uma consulta com `pageSize=1` e os filtros do rascunho (seção 4.4 da Especificação de UX/UI de Estrutura Organizacional), com o período inválido sem consulta. **(Tech Lead, aceita de antemão no modo direto, 2026-12-13.)**

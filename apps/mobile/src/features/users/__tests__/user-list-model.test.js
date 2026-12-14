@@ -119,6 +119,10 @@ describe("filtros aplicados", () => {
     createdTo: "30/11/2026",
   };
 
+  // O período do ano atual sai sem o ano: o teste fixa 2026.
+  beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 10, 15) }));
+  afterEach(() => jest.useRealTimers());
+
   it("sem filtros, não mostra chips; Todos não vira chip", () => {
     expect(buildUserFilterChips(EMPTY_USER_FILTERS, options)).toEqual([]);
   });
@@ -133,11 +137,14 @@ describe("filtros aplicados", () => {
     ]);
   });
 
-  it("mostra as datas completas quando os anos diferem e diz qual é a única data", () => {
+  it("mostra as datas completas fora do ano atual e diz qual é a única data", () => {
     const label = (changes) => buildUserFilterChips(draft(changes), options)[0].label;
 
     expect(label({ createdFrom: "01/11/2025", createdTo: "30/01/2026" })).toBe(
       "01/11/2025 a 30/01/2026",
+    );
+    expect(label({ createdFrom: "01/11/2023", createdTo: "30/11/2023" })).toBe(
+      "01/11/2023 a 30/11/2023",
     );
     expect(label({ createdFrom: "01/11/2025" })).toBe("Cadastro de: 01/11/2025");
     expect(label({ createdTo: "30/01/2026" })).toBe("Cadastro até: 30/01/2026");

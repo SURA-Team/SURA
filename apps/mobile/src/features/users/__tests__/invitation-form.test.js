@@ -159,10 +159,20 @@ describe("escolha do cargo (cenário 2.3)", () => {
   it("oferece só os cargos do setor, e \"Confirmar\" aplica a escolha", () => {
     const onChange = jest.fn();
     render({ onChange });
+    const isExpanded = () =>
+      renderer.root.find(
+        (node) =>
+          typeof node.type === "string" &&
+          node.props.accessibilityLabel === "Cargo" &&
+          node.props.accessibilityState,
+      ).props.accessibilityState.expanded;
     expect(radios()).toEqual([]);
+    expect(isExpanded()).toBe(false);
 
     press("Cargo");
     expect(radios()).toEqual(["Recepcionista", "Concierge"]);
+    // O leitor de tela sabe que a folha, que é de quem chama, está aberta.
+    expect(isExpanded()).toBe(true);
 
     press("Concierge");
     expect(onChange).not.toHaveBeenCalled();
