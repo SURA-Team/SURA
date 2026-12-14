@@ -178,6 +178,19 @@ def _sector_service(
                 " values ('s-1', 'SET-s-1', 's-1', 's-1', 'operational', 'active', now(), now(), 1)"
             )
         )
+        # A troca confere de novo o setor no tipo da propriedade (revisao do QA no #145).
+        connection.execute(
+            text(
+                "insert into property_type_sector_versions (property_type, version)"
+                " values ('hotel', 1) on conflict do nothing"
+            )
+        )
+        connection.execute(
+            text(
+                "insert into property_type_sectors (property_type, sector_id, position)"
+                " values ('hotel', 's-1', 0)"
+            )
+        )
     sector_managers = PostgresPropertySectorManagerRepository(factory)
     sector_managers.replace(
         "p2",

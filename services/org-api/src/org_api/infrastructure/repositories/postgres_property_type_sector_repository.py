@@ -17,7 +17,6 @@ from org_api.domain.property import PropertyType
 from org_api.domain.property_type_sectors import PropertyTypeSectors
 from org_api.domain.sector import SectorStatus
 from org_api.infrastructure.database.models import (
-    PropertyModel,
     PropertyTypeSectorModel,
     PropertyTypeSectorVersionModel,
 )
@@ -92,15 +91,7 @@ class PostgresPropertyTypeSectorRepository:
                     # O setor retirado perde os responsaveis nas propriedades do tipo
                     # (SPEC-009, research D7), na mesma transacao.
                     ended = end_sector_lists(
-                        session,
-                        sector_ids=removed,
-                        property_ids=list(
-                            session.scalars(
-                                select(PropertyModel.id).where(
-                                    PropertyModel.type == property_type.value
-                                )
-                            )
-                        ),
+                        session, sector_ids=removed, property_type=property_type.value
                     )
         except IntegrityError as exc:
             # Duas primeiras substituicoes simultaneas de um tipo sem linha de versao.
