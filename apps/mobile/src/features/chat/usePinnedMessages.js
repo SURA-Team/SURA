@@ -59,7 +59,11 @@ export function createPinnedMessagesStore(conversationId, context, options = {})
   let started = false;
   // Conta as mudanças da lista; a resposta pedida antes de uma mudança é descartada.
   let version = 0;
+  // `version` da última lista do servidor aplicada sem dúvida sobre a ordem.
+  let syncedVersion = 0;
   let fetching = false;
+  // Uma recarga pedida durante a busca: busca de novo quando ela terminar.
+  let reloadPending = false;
   let timer = null;
   let unsubscribers = [];
 
@@ -96,10 +100,8 @@ export function createPinnedMessagesStore(conversationId, context, options = {})
 
   // --- Conversa ----------------------------------------------------------------
 
-  /** Aplica `pinnedMessages` e `viewer.canPinMessages` de uma `Conversation`. */
-  function applyConversation(conversation) {
-    if (!started || !conversation || conversation.id !== conversationId) return;
-
+  function applyServerConversation(conversation) {
+    syncedVersion = version;
     applyList(conversation.pinnedMessages ?? [], {
       status: LOAD_STATUS.READY,
       error: null,
@@ -107,15 +109,56 @@ export function createPinnedMessagesStore(conversationId, context, options = {})
     });
   }
 
+  /**
+   * Aplica `pinnedMessages` e `viewer.canPinMessages` de uma `Conversation`
+   * buscada pela tela. Se a lista mudou por evento ou ação desde a última
+   * resposta aplicada, não se sabe se esta foi pedida antes: só `canPinMessages`
+   * vale, e uma busca própria, que descarta as respostas velhas, confere a lista.
+   */
+  function applyConversation(conversation) {
+    if (!started || !conversation || conversation.id !== conversationId) return;
+
+    if (version !== syncedVersion) {
+      setState({
+        status: LOAD_STATUS.READY,
+        error: null,
+        canPinMessages: Boolean(conversation.viewer?.canPinMessages),
+      });
+      load();
+      return;
+    }
+    applyServerConversation(conversation);
+  }
+
+  function settle() {
+    fetching = false;
+    if (reloadPending && started) {
+      reloadPending = false;
+      load();
+    }
+  }
+
   function load() {
-    if (fetching) return;
+    if (fetching) {
+      reloadPending = true;
+      return;
+    }
 
     fetching = true;
+    reloadPending = false;
     const requested = version;
     deps.getConversation(conversationId, context).then(
       (conversation) => {
+        if (!started) {
+          fetching = false;
+          return;
+        }
+        // Outra recarga foi pedida durante a busca: esta resposta pode ser velha.
+        if (reloadPending) {
+          settle();
+          return;
+        }
         fetching = false;
-        if (!started) return;
         // Um evento ou uma ação mudou a lista durante a busca: ela é mais nova.
         if (requested !== version) {
           setState({
@@ -125,10 +168,10 @@ export function createPinnedMessagesStore(conversationId, context, options = {})
           });
           return;
         }
-        applyConversation(conversation);
+        if (conversation?.id === conversationId) applyServerConversation(conversation);
       },
       (error) => {
-        fetching = false;
+        settle();
         if (!started) return;
         // Com a lista já carregada, a falha da recarga não a apaga.
         if (state.status !== LOAD_STATUS.READY) setState({ status: LOAD_STATUS.ERROR, error });
@@ -180,6 +223,7 @@ export function createPinnedMessagesStore(conversationId, context, options = {})
 
   function dispose() {
     started = false;
+    reloadPending = false;
     cancelTimer();
     for (const unsubscribe of unsubscribers) unsubscribe();
     unsubscribers = [];

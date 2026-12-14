@@ -302,7 +302,10 @@ class ConversationQueries:
                 participant_can_publish=row.participation.can_publish,
                 has_general_channel_publish=principal.has_unrestricted(GENERAL_CHANNEL_PUBLISH),
                 has_channels_manage=principal.has_unrestricted(CHANNELS_MANAGE),
-                counterpart_inactive=counterpart is not None and counterpart.status != ACTIVE,
+                # Sem o colega vigente, a 1 pra 1 fica so leitura, como em `sendMessage` e
+                # `pinMessage` (SPEC-034: `canPinMessages` igual a recusa do servidor).
+                counterpart_inactive=conversation.shape.type is ConversationType.DIRECT
+                and (counterpart is None or counterpart.status != ACTIVE),
                 property_inactive=property_view is not None and property_view.status == INACTIVE,
             )
             views.append(

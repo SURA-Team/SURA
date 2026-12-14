@@ -278,6 +278,46 @@ describe("createPinnedMessagesStore", () => {
     store.dispose();
   });
 
+  it("a conversa da tela pedida antes de um evento não volta à lista velha", async () => {
+    deps.getConversation.mockResolvedValue(conversation([pinned("m2")]));
+    const store = makeStore({ initialLoad: false });
+    store.start();
+    store.applyConversation(conversation([pinned("m1")]));
+
+    // A tela pede a conversa de novo; antes da resposta, um evento desafixa m1.
+    emit([pinned("m2")]);
+    store.applyConversation(conversation([pinned("m1")], false));
+
+    expect(idsOf(store)).toEqual(["m2"]);
+    expect(store.getSnapshot().canPinMessages).toBe(false);
+    // A dúvida sobre a ordem se resolve com uma busca própria, que descarta as velhas.
+    expect(deps.getConversation).toHaveBeenCalledTimes(1);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(idsOf(store)).toEqual(["m2"]);
+
+    // Depois da busca própria, a próxima conversa da tela volta a ser aplicada.
+    store.applyConversation(conversation([pinned("m5")]));
+    expect(idsOf(store)).toEqual(["m5"]);
+    store.dispose();
+  });
+
+  it("a recarga pedida durante uma busca não se perde", async () => {
+    const first = deferred();
+    deps.getConversation.mockReturnValueOnce(first.promise);
+    const store = makeStore();
+    store.start();
+
+    deps.getConversation.mockResolvedValueOnce(conversation([]));
+    resync();
+    first.resolve(conversation([pinned("m1")]));
+    for (let i = 0; i < 4; i += 1) await Promise.resolve();
+
+    expect(deps.getConversation).toHaveBeenCalledTimes(2);
+    expect(idsOf(store)).toEqual([]);
+    store.dispose();
+  });
+
   it("ao sair, limpa o temporizador e as assinaturas", async () => {
     deps.getConversation.mockResolvedValue(
       conversation([pinned("m2", new Date(clock + HOUR_MS).toISOString())]),
