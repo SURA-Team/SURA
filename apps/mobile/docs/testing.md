@@ -251,6 +251,10 @@ Cargos, o `admin` sem edição em Perfis e os escopos aceitos.
 cada estado e o descarte das respostas antigas. A folha de filtros tem os testes
 dela em `user-filter-panel.test.js`.
 
+`src/features/users/__tests__/user-detail-screen.test.js` abre o detalhe do
+usuário (SPEC-015, história 3): grupos, dados mascarados, usuário inativo, estados
+de carregamento e de falha e as ações conforme a permissão.
+
 `src/features/users/__tests__/user-transfer-screen.test.js` abre o detalhe e a
 transferência de usuário sobre o mock (TASK-USER-018): o botão só com
 `users.users.transfer` e `users.roles.read`, o destino igual bloqueado, a

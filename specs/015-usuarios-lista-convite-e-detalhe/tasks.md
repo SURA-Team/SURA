@@ -146,16 +146,16 @@ description: "Lista de tarefas da SPEC-015 — Usuários: lista, convite, detalh
 
 **Teste independente**: abrir usuário ativo, inativo, inexistente e fora do escopo, com e sem dados pessoais, e conferir com USR 15.36 a 15.43. O servidor desta história está na Fase 2 (T008 e T009)
 
-- [x] T045 [P] [US3] Testes de contrato em `users-tests/contract/test_user_queries_contract.py` e `users-tests/contract/test_user_queries_scope_contract.py`: o inativo sai com o motivo e sem vínculo, e o endereço segue a regra de `users.personalData.read` do contrato; a tela do inativo não mostra dados restritos (T046 e T047; D16) (cenário 3.3), e o inexistente e o fora do escopo respondem de forma igual a quem tem a permissão com escopo (cenário 3.4). Completar só o que os testes atuais não cobrem
-- [ ] T046 [US3] Testes da tela em `mobile/features/users/__tests__/user-detail-screen.test.js` (novo):
+- [x] T045 [P] [US3] Testes de contrato em `users-tests/contract/test_user_queries_contract.py` e `users-tests/contract/test_user_queries_scope_contract.py`: o inativo sai com o motivo e sem vínculo, e o endereço segue a regra de `users.personalData.read` do contrato; a tela do inativo mostra contato e motivo, sem CPF nem endereço (T046 e T047; D16) (cenário 3.3), e o inexistente e o fora do escopo respondem de forma igual a quem tem a permissão com escopo (cenário 3.4). Completar só o que os testes atuais não cobrem
+- [x] T046 [US3] Testes da tela em `mobile/features/users/__tests__/user-detail-screen.test.js` (novo):
   - ativo com resumo, "Onde trabalha", "Contato", "Dados pessoais" e o bloco "Inativar usuário" no fim; sem gestor, a linha não aparece (cenário 3.1, FR-013);
   - inativo com o aviso e o motivo, sem vínculo, sem ações e sem botão de reativar quando `onReactivate` não é passado (cenário 3.3; FR-016 e FR-022);
   - 403 e 404 na mesma tela, com "Voltar para usuários" (cenário 3.4);
   - carregando, erro e sem internet, com "Tentar novamente" (cenário 3.5, FR-017);
   - nenhuma ação de editar; "Transferir usuário" conforme a permissão, o escopo e a situação (cenário 3.6, FR-014)
-- [ ] T047 [US3] Atualizar `mobile/features/users/components/UserDetails/index.jsx` (USR 15.36, 15.38 e 15.39), com a propriedade opcional `onReactivate` para a SPEC-016 (research D14), e mostrar "Transferir usuário" como linha, sem mudar o destino (SPEC-018) (depende de T046)
-- [ ] T048 [US3] Atualizar `mobile/app/users/[id]/index.jsx`: estados USR 15.40 a 15.43, com `isNetworkFailure`, e recarga ao voltar da inativação (depende de T011 e T047)
-- [ ] T049 [US3] Dados mascarados no detalhe em `mobile/features/users/components/UserDetails/index.jsx`: sem a permissão, mostrar `maskedCpf`, `maskedEmail` e `maskedPhone` como vieram, sem a linha "Endereço" e com o subtítulo do USR 15.37; a própria pessoa vê tudo. Testes em `mobile/features/users/__tests__/user-detail-screen.test.js` (cenários 3.2 e 3.7; FR-015 e FR-026) (depende de T017 e T047)
+- [x] T047 [US3] Atualizar `mobile/features/users/components/UserDetails/index.jsx` (USR 15.36, 15.38 e 15.39), com a propriedade opcional `onReactivate` para a SPEC-016 (research D14), e mostrar "Transferir usuário" como linha, sem mudar o destino (SPEC-018) (depende de T046)
+- [x] T048 [US3] Atualizar `mobile/app/users/[id]/index.jsx`: estados USR 15.40 a 15.43, com `isNetworkFailure`, e recarga ao voltar da inativação (depende de T011 e T047)
+- [x] T049 [US3] Dados mascarados no detalhe em `mobile/features/users/components/UserDetails/index.jsx`: sem a permissão, mostrar `maskedCpf`, `maskedEmail` e `maskedPhone` como vieram, sem a linha "Endereço" e com o subtítulo do USR 15.37; a própria pessoa vê tudo. Testes em `mobile/features/users/__tests__/user-detail-screen.test.js` (cenários 3.2 e 3.7; FR-015 e FR-026) (depende de T017 e T047)
 - [ ] T050 [US3] Conferência com o Figma: USR 15.36 a 15.43, tela por tela em 390 px, com o resultado na descrição do PR (SC-001). O USR 15.37 depende da T049; no USR 15.38, o botão "Reativar usuário" fica de fora (SPEC-016) (depende de T048)
 
 **Ponto de verificação**: o detalhe funciona sozinho a partir da rota `/users/<id>`

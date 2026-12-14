@@ -51,8 +51,11 @@ export function NoAccessState({ title, description }) {
 
 // ——— Estados da lista de usuários (USR 15.10 a 15.13, 15.15 e 15.16) ———
 
-/** Bloco de um estado da lista: ícone, título, texto e uma ação. */
-function UserListState({ icon, isWarning = false, title, description, action }) {
+/**
+ * Bloco de um estado da lista e do detalhe (USR 15.41 a 15.43): ícone, título,
+ * texto e uma ação.
+ */
+export function UserStateBlock({ icon, isWarning = false, title, description, action }) {
   return (
     <View accessibilityLiveRegion="polite" style={styles.block}>
       <View style={[styles.circle, isWarning && styles.circleWarning]}>
@@ -102,7 +105,7 @@ export function UserListSkeleton() {
 /** Nenhum usuário cadastrado (USR 15.11). Sem `onInvite`, só a mensagem. */
 export function UserListEmptyState({ onInvite }) {
   return (
-    <UserListState
+    <UserStateBlock
       action={onInvite ? { label: "Convidar colaborador", onPress: onInvite } : undefined}
       description={onInvite ? "Convide o primeiro colaborador para começar." : undefined}
       icon="users"
@@ -122,7 +125,7 @@ export function UserListNoResultsState({ search, hasFilters, onClear }) {
     .join(" ");
 
   return (
-    <UserListState
+    <UserStateBlock
       action={{ label: "Limpar busca", onPress: onClear }}
       description={`${description}.`}
       icon="search"
@@ -136,7 +139,7 @@ export function UserListErrorState({ error, onRetry }) {
   const action = { label: "Tentar novamente", onPress: onRetry };
 
   return isNetworkFailure(error) ? (
-    <UserListState
+    <UserStateBlock
       action={action}
       description="Não foi possível carregar os usuários. Confira sua internet."
       icon="wifi-off"
@@ -144,7 +147,7 @@ export function UserListErrorState({ error, onRetry }) {
       title="Sem internet"
     />
   ) : (
-    <UserListState
+    <UserStateBlock
       action={action}
       description="Confira sua internet e tente novamente."
       icon="alert-triangle"
@@ -157,7 +160,7 @@ export function UserListErrorState({ error, onRetry }) {
 /** Sem `users.users.read` (USR 15.16), sem citar o nome técnico da permissão. */
 export function UserListNoAccessState() {
   return (
-    <UserListState
+    <UserStateBlock
       action={{ label: "Voltar ao início", onPress: () => router.replace("/home") }}
       description="Peça acesso a um administrador para ver os usuários."
       icon="lock"

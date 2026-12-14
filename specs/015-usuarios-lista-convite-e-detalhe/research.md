@@ -136,8 +136,8 @@ Decisões técnicas da SPEC-015. As marcadas com **(Tech Lead, aceita de antemã
 
 ## D16. Dados restritos no detalhe do inativo
 
-- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14)**: a resposta de `getUser` do inativo segue o contrato, sem regra própria: quem tem `users.personalData.read` recebe os dados completos, e os demais, os mascarados. A tela do inativo não mostra CPF, contato nem endereço a ninguém, como pede o cenário 3.3 ("sem dados restritos", USR 15.38).
-- **Motivo**: o cenário descreve a tela, e o contrato já protege o dado no servidor. Omitir o endereço na resposta mudaria o contrato e tiraria um dado de quem tem a permissão.
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14)**: a resposta de `getUser` do inativo segue o contrato, sem regra própria: quem tem `users.personalData.read` recebe os dados completos, e os demais, os mascarados. A tela do inativo mostra o e-mail, o telefone e o motivo, com o contato mascarado para quem não tem a permissão, e não mostra vínculo, CPF nem endereço, como no USR 15.38 e na seção 10 da Especificação de UX/UI.
+- **Motivo**: o "sem dados restritos" do cenário 3.3 descreve a tela, e o contrato já protege o dado no servidor. Omitir o endereço na resposta mudaria o contrato e tiraria um dado de quem tem a permissão.
 - **Como desfazer**: mostrar o grupo na tela, ou omitir os campos no servidor, com o contrato alterado.
 
 ## D17. Gesto de voltar com alterações

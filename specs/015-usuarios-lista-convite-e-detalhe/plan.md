@@ -141,7 +141,7 @@ Todas de mão dupla: **Decisão (Tech Lead, aceita de antemão no modo direto, 2
 | D10 | 403 de quem tem a permissão mostra o texto da trava de cargo e recarrega as permissões |
 | D12 | `isNetworkFailure` separa "Sem internet"; repetir não pede de novo a confirmação já dada |
 | D14 | `onReactivate` e `onReactivateInactive`, que não mostram nada sem a SPEC-016 |
-| D16 (2026-12-14) | O detalhe do inativo não mostra dados restritos na tela; a resposta do servidor segue o contrato |
+| D16 (2026-12-14) | O detalhe do inativo mostra contato e motivo, sem vínculo, CPF nem endereço (USR 15.38); a resposta do servidor segue o contrato |
 | D17 (2026-12-14) | Com alterações não salvas, o gesto de voltar do iOS fica desligado no convite e na inativação |
 
 ## Pendências
