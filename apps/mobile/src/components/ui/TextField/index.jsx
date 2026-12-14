@@ -28,9 +28,10 @@ export const FIELD_APPEARANCES = Object.freeze({
  *   destaque de aviso, para recusas que pedem outra ação e não uma correção
  *   de digitação (e-mail com convite pendente, por exemplo).
  * @param {string} [hint] texto de apoio, exibido só quando não há erro.
- * @param {"default" | "info" | "success"} [hintTone] `HINT_TONES`. "info" e
- *   "success" mostram a dica com ícone e cor, como o "Buscando o endereço…" e o
- *   "Endereço encontrado" do CEP (USR 03.12 e 03.2).
+ * @param {"default" | "info" | "success" | "kept"} [hintTone] `HINT_TONES`.
+ *   "info" e "success" mostram a dica com ícone e cor, como o "Buscando o
+ *   endereço…" e o "Endereço encontrado" do CEP (USR 03.12 e 03.2); "kept" é a
+ *   mudança mantida na revisão do conflito (HIST 12.25).
  * @param {boolean} [locked] valor só para leitura, com cadeado (PROP 04.1).
  * @param {boolean} [optional] mostra "Opcional" à direita do rótulo, como nos
  *   frames do cadastro e da edição de propriedade (SPEC-005, FR-026).
@@ -42,11 +43,13 @@ export const HINT_TONES = Object.freeze({
   DEFAULT: "default",
   INFO: "info",
   SUCCESS: "success",
+  KEPT: "kept",
 });
 
 const HINT_TONE_STYLES = {
   [HINT_TONES.INFO]: { icon: "alert-circle", color: colors.brand.primary },
   [HINT_TONES.SUCCESS]: { icon: "check", color: colors.status.successText },
+  [HINT_TONES.KEPT]: { icon: "check-circle", iconSize: 16, color: colors.status.successText },
 };
 
 /**
@@ -65,14 +68,26 @@ export function FieldLabel({ label, optional = false }) {
 }
 
 /** Dica abaixo do campo; com tom, ganha o ícone e a cor dele. */
-function FieldHint({ hint, tone }) {
+export function FieldHint({ hint, tone }) {
   const toneStyle = HINT_TONE_STYLES[tone];
   if (!toneStyle) return <Text style={styles.hintText}>{hint}</Text>;
 
   return (
     <View accessibilityLiveRegion="polite" style={styles.hintRow}>
-      <Icon color={toneStyle.color} name={toneStyle.icon} size={14} />
+      <Icon color={toneStyle.color} name={toneStyle.icon} size={toneStyle.iconSize ?? 14} />
       <Text style={[styles.hintText, styles.hintToneText, { color: toneStyle.color }]}>{hint}</Text>
+    </View>
+  );
+}
+
+/** Um campo que não tem dica própria, com a dica abaixo dele; sem dica, só o campo. */
+export function HintedField({ hint, hintTone, children }) {
+  if (!hint) return children;
+
+  return (
+    <View style={styles.container}>
+      {children}
+      <FieldHint hint={hint} tone={hintTone} />
     </View>
   );
 }

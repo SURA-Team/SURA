@@ -230,10 +230,27 @@ function describeLinksAction(entry, subject) {
 }
 
 const CONTACT_FIELDS = Object.freeze(["phone", "email"]);
+const PHOTO_FIELDS = Object.freeze(["photoFileId", "photoDescription"]);
 
-function describeUpdateAction(entry, noun) {
+/** A foto trocada por outra; incluí-la ou retirá-la é uma edição comum (HIST 12.01). */
+function isPhotoReplacement({ action, changes }) {
+  const photo = changes?.find((change) => change.field === "photoFileId");
+
+  return (
+    action === HISTORY_ACTIONS.UPDATED &&
+    Boolean(photo?.previousValue && photo.newValue) &&
+    changes.every((change) => PHOTO_FIELDS.includes(change.field))
+  );
+}
+
+function describeUpdateAction(entry, noun, subject) {
   const fields = (entry.changes ?? []).map((change) => change.field);
 
+  if (isPhotoReplacement(entry)) return "trocou a foto da propriedade";
+  // HIST 12.03.
+  if (subject === JOB_TITLE && fields.length === 1 && fields[0] === "description") {
+    return "editou a descrição";
+  }
   if (fields.length === 1 && fields[0] === "name") return `renomeou ${noun}`;
   if (fields.length > 0 && fields.every((field) => CONTACT_FIELDS.includes(field))) {
     return "editou o contato";
@@ -249,7 +266,7 @@ function describeAction(entry, subject) {
     case HISTORY_ACTIONS.CREATED:
       return `cadastrou ${noun}`;
     case HISTORY_ACTIONS.UPDATED:
-      return describeUpdateAction(entry, noun);
+      return describeUpdateAction(entry, noun, subject);
     case HISTORY_ACTIONS.INACTIVATED:
       return `inativou ${noun}`;
     case HISTORY_ACTIONS.ACTIVATED:
@@ -295,6 +312,7 @@ const ACTION_ICONS = Object.freeze({
 
 function iconOf(entry, subject, isEnded) {
   if (isEnded) return "x-circle";
+  if (isPhotoReplacement(entry)) return "image";
 
   const field = entry.changes?.[0]?.field;
   if (entry.action === HISTORY_ACTIONS.LINKS_CHANGED && field === "parentJobTitleId") {
@@ -371,6 +389,22 @@ function formatDay(isoDate, now) {
     return "Ontem";
   }
   return label || "Data não informada";
+}
+
+/**
+ * A linha de apoio do item no bloco "Histórico recente": "Nome · quando". De
+ * hoje, a propriedade mostra só a hora (HIST 12.01), e o setor e o cargo, "Hoje,
+ * 09:40" (HIST 12.02 e 12.03); de ontem, "Ontem, 16:45"; antes disso, só a data.
+ */
+export function describeRecentMoment(entry, subject, now = new Date()) {
+  const day = formatDay(entry.occurredAt, now);
+  const time = formatTime(entry.occurredAt);
+  let moment = day;
+
+  if (day === "Hoje") moment = subject === PROPERTY ? time : `Hoje, ${time}`;
+  else if (day === "Ontem") moment = `Ontem, ${time}`;
+
+  return `${entry.actor?.name || MANAGER_NAME_UNAVAILABLE} · ${moment}`;
 }
 
 /** Itens agrupados por dia, na ordem recebida: `[{ key, label, entries }]`. */

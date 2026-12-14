@@ -101,12 +101,12 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 
 ### Testes da história de usuário 2
 
-- [ ] T029 [P] [US2] Teste de contrato das quatro consultas (cenários 2.1, 2.2 e 2.3): respostas conferidas com o contrato oficial (DEC-016, q7), ordem, paginação, filtros, período invertido, data sem fuso e parâmetro desconhecido com 400, registro inativo com 200 e inexistente com 404, em org-tests/contract/test_history_contract.py
-- [ ] T030 [P] [US2] Teste de contrato da autorização (cenários 2.4 e 2.7, SC-003): 403 sem a permissão nas cinco operações; com escopo, a própria propriedade e o setor nela respondem, e outra propriedade, setor, cargo e identificador inexistente dão 403; vínculo indisponível dá 503, em org-tests/contract/test_history_scope_contract.py
-- [ ] T031 [P] [US2] Teste de contrato de que consultar e exportar não criam item (cenário 2.5, FR-009), em org-tests/contract/test_history_reading_contract.py
-- [ ] T032 [P] [US2] Teste de integração da leitura (cenários 2.1, 2.2 e 2.6): empate no instante resolvido por `sequence`; histórico do setor na propriedade com os itens do setor e só os daquele par; primeira página com 1.000 itens em até 2 segundos (SC-005), em org-tests/integration/test_PostgresStructureHistoryReading.py
-- [ ] T033 [P] [US2] Testes unitários das linhas do CSV (cenário 2.6): uma linha por campo, item sem campos, nomes gravados e nulos, rótulos, hora de Brasília e fórmula neutralizada, em org-tests/unit/test_HistoryReport.py (D9)
-- [ ] T034 [P] [US2] Teste de contrato da exportação (cenário 2.6): cabeçalhos, colunas e filtros; mais itens que um bloco sem perder nem repetir; teto com 400 e `export_limit_exceeded`; evento `PropertySectorHistoryExported` com filtros e quantidade de linhas, em org-tests/contract/test_history_export_contract.py
+- [x] T029 [P] [US2] Teste de contrato das quatro consultas (cenários 2.1, 2.2 e 2.3): respostas conferidas com o contrato oficial (DEC-016, q7), ordem, paginação, filtros, período invertido, data sem fuso e parâmetro desconhecido com 400, registro inativo com 200 e inexistente com 404, em org-tests/contract/test_history_contract.py
+- [x] T030 [P] [US2] Teste de contrato da autorização (cenários 2.4 e 2.7, SC-003): 403 sem a permissão nas cinco operações; com escopo, a própria propriedade e o setor nela respondem, e outra propriedade, setor, cargo e identificador inexistente dão 403; vínculo indisponível dá 503, em org-tests/contract/test_history_scope_contract.py
+- [x] T031 [P] [US2] Teste de contrato de que consultar e exportar não criam item (cenário 2.5, FR-009), em org-tests/contract/test_history_reading_contract.py
+- [x] T032 [P] [US2] Teste de integração da leitura (cenários 2.1, 2.2 e 2.6): empate no instante resolvido por `sequence`; histórico do setor na propriedade com os itens do setor e só os daquele par; primeira página com 1.000 itens em até 2 segundos (SC-005), em org-tests/integration/test_PostgresStructureHistoryReading.py
+- [x] T033 [P] [US2] Testes unitários das linhas do CSV (cenário 2.6): uma linha por campo, item sem campos, nomes gravados e nulos, rótulos, hora de Brasília e fórmula neutralizada, em org-tests/unit/test_HistoryReport.py (D9)
+- [x] T034 [P] [US2] Teste de contrato da exportação (cenário 2.6): cabeçalhos, colunas e filtros; mais itens que um bloco sem perder nem repetir; teto com 400 e `export_limit_exceeded`; evento `PropertySectorHistoryExported` com filtros e quantidade de linhas, em org-tests/contract/test_history_export_contract.py
 - [x] T035 [P] [US2] Testes Jest do serviço do histórico nos modos API e mock (cenários 2.1, 2.2 e 2.6): endereços, filtros, exportação como arquivo e formato `HistoryEntry`, em mobile/services/__tests__/history-service.test.js e mobile/services/__tests__/history-service.api.test.js
 - [x] T036 [P] [US2] Testes Jest dos modelos (cenários 2.1, 2.2 e 2.3): rótulo de cada ação e campo, valor de situação, tipo e referência, nome nulo, opções do filtro por registro com "Cargo superior" em `linksChanged`, período com o dia final inteiro e período inválido, em mobile/features/history/__tests__/history-models.test.js
 - [x] T037 [P] [US2] Testes Jest das telas de propriedade, setor e cargo (cenários 2.1 a 2.4, FR-010): preenchido, filtrado, sem resultados, período inválido sem consulta, carregando, vazio, erro, indisponível, sem permissão e erro ao carregar mais, em mobile/features/history/__tests__/history-screens.test.js
@@ -114,11 +114,11 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 
 ### Implementação da história de usuário 2 no `org-api`
 
-- [ ] T039 [US2] Implementar a leitura paginada, a contagem e a leitura em blocos em org/infrastructure/repositories/postgres_history_repository.py e in_memory_history_repository.py (D8 e D9) — depende de T007
-- [ ] T040 [US2] Criar org/application/history_service.py com as quatro consultas, a autorização antes da existência por org/application/scope_checks.py e `PropertyReach.covers_history`, e a exportação com o teto `HISTORY_EXPORT_MAX_ITEMS` de org/settings.py (FR-004, FR-007 e FR-008) — depende de T039
-- [ ] T041 [P] [US2] Criar org/domain/history_report.py e a escrita em blocos em org/domain/csv_report.py, sem mudar o relatório de setores, até T033 passar (FR-005, D9)
-- [ ] T042 [US2] Criar org/api/schemas/history.py e org/api/history_presenters.py e as rotas `listPropertyHistory` e `listPropertySectorHistory` em org/api/routes/properties.py, `listSectorHistory` em org/api/routes/sectors.py e `listJobTitleHistory` em org/api/routes/job_titles.py — depende de T040
-- [ ] T043 [US2] Criar a rota `exportPropertySectorHistory` em fluxo em org/api/routes/properties.py e o evento `PropertySectorHistoryExported` em org/domain/audit.py, emitido antes do primeiro byte (D9) — depende de T040, T041 e T042
+- [x] T039 [US2] Implementar a leitura paginada, a contagem e a leitura em blocos em org/infrastructure/repositories/postgres_history_repository.py e in_memory_history_repository.py (D8 e D9) — depende de T007
+- [x] T040 [US2] Criar org/application/history_service.py com as quatro consultas, a autorização antes da existência por org/application/scope_checks.py e `PropertyReach.covers_history`, e a exportação com o teto `HISTORY_EXPORT_MAX_ITEMS` de org/settings.py (FR-004, FR-007 e FR-008) — depende de T039
+- [x] T041 [P] [US2] Criar org/domain/history_report.py e a escrita em blocos em org/domain/csv_report.py, sem mudar o relatório de setores, até T033 passar (FR-005, D9)
+- [x] T042 [US2] Criar org/api/schemas/history.py e org/api/history_presenters.py e as rotas `listPropertyHistory` e `listPropertySectorHistory` em org/api/routes/properties.py, `listSectorHistory` em org/api/routes/sectors.py e `listJobTitleHistory` em org/api/routes/job_titles.py — depende de T040
+- [x] T043 [US2] Criar a rota `exportPropertySectorHistory` em fluxo em org/api/routes/properties.py e o evento `PropertySectorHistoryExported` em org/domain/audit.py, emitido antes do primeiro byte (D9) — depende de T040, T041 e T042
 
 ### Implementação da história de usuário 2 no aplicativo
 
@@ -144,16 +144,16 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 
 ### Testes da história de usuário 3
 
-- [ ] T053 [P] [US3] Teste de contrato de `history` em `getProperty` (cenários 3.1 e 3.2, FR-007): no máximo 5 itens, do mais novo ao mais antigo, com a permissão; campo ausente sem ela, fora do alcance, com o vínculo indisponível, na listagem e nas respostas de alteração, em org-tests/contract/test_property_history_field_contract.py
-- [ ] T054 [P] [US3] Testes Jest do bloco e do detalhe da propriedade (cenários 3.1, 3.2 e 3.3, SC-002): até 5 itens, acesso ao histórico completo em 1 toque, vazio, só o cadastro, carregando, erro com o campo ausente e bloco oculto sem aviso e sem consulta, em mobile/features/history/__tests__/recent-history.test.js e mobile/features/properties/__tests__/property-details-screen.test.js
+- [x] T053 [P] [US3] Teste de contrato de `history` em `getProperty` (cenários 3.1 e 3.2, FR-007): no máximo 5 itens, do mais novo ao mais antigo, com a permissão; campo ausente sem ela, fora do alcance, com o vínculo indisponível, na listagem e nas respostas de alteração, em org-tests/contract/test_property_history_field_contract.py
+- [x] T054 [P] [US3] Testes Jest do bloco e do detalhe da propriedade (cenários 3.1, 3.2 e 3.3, SC-002): até 5 itens, acesso ao histórico completo em 1 toque, vazio, só o cadastro, carregando, erro com o campo ausente e bloco oculto sem aviso e sem consulta, em mobile/features/history/__tests__/recent-history.test.js e mobile/features/properties/__tests__/property-details-screen.test.js
 - [ ] T055 [P] [US3] ⏳ Testes Jest do bloco no setor (cenários 3.1, 3.2 e 3.3): consulta com `pageSize=5`, e nada aparece com a permissão só com escopo, em mobile/features/sectors/__tests__/sector-screens.test.js — espera o merge da SPEC-006
 - [ ] T056 [P] [US3] ⏳ Testes Jest do bloco no cargo (cenários 3.1, 3.2 e 3.3), nas mesmas condições de T055, em mobile/features/job-titles/__tests__/job-title-screens.test.js — espera o merge da SPEC-007
 
 ### Implementação da história de usuário 3
 
-- [ ] T057 [US3] Devolver `history` em `getProperty`, só no alcance de quem consulta, em org/application/history_service.py, org/api/routes/properties.py e org/api/presenters.py (FR-006, D10) — depende de T040 e T042
-- [ ] T058 [US3] Abrir os frames HIST 12.01 a 12.07 pelo MCP do Figma e criar o bloco em mobile/features/history/components/RecentHistory/index.jsx, com os estados carregando, vazio, preenchido e erro — depende de T047 e T048
-- [ ] T059 [US3] Mostrar o bloco em mobile/app/properties/[id]/index.jsx com `history` do detalhe, e trocar o formato antigo em mobile/services/mocks/fixtures/properties-fixtures.js e mobile/services/properties/properties-service.mock.js, até T054 passar — depende de T045 e T058
+- [x] T057 [US3] Devolver `history` em `getProperty`, só no alcance de quem consulta, em org/application/history_service.py, org/api/routes/properties.py e org/api/presenters.py (FR-006, D10) — depende de T040 e T042
+- [x] T058 [US3] Abrir os frames HIST 12.01 a 12.07 pelo MCP do Figma e criar o bloco em mobile/features/history/components/RecentHistory/index.jsx, com os estados carregando, vazio, preenchido e erro — depende de T047 e T048
+- [x] T059 [US3] Mostrar o bloco em mobile/app/properties/[id]/index.jsx com `history` do detalhe, e trocar o formato antigo em mobile/services/mocks/fixtures/properties-fixtures.js e mobile/services/properties/properties-service.mock.js, até T054 passar — depende de T045 e T058
 - [ ] T060 [US3] ⏳ Mostrar o bloco em mobile/app/sectors/[id]/index.jsx com a primeira página da consulta, até T055 passar — espera o merge da SPEC-006; depende de T045, T046 e T058
 - [ ] T061 [US3] ⏳ Mostrar o bloco em mobile/app/job-titles/[id]/index.jsx com a primeira página da consulta, até T056 passar — espera o merge da SPEC-007; depende de T045, T046 e T058
 - [ ] T062 [US3] Conferir os três detalhes com os frames HIST 12.01 a 12.07 e registrar o resultado, tela por tela, no PR; o que esperar a SPEC-006 ou a SPEC-007 fica anotado — depende de T059
@@ -170,13 +170,13 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 
 ### Testes da história de usuário 4
 
-- [ ] T063 [P] [US4] Testes Jest na propriedade (cenários 4.1, 4.2 e 4.3): campos com o valor de quando abriu e o atual, inclusive depois de várias edições; erro ao carregar a versão atual com nova tentativa; sem autor nem data, sem exigir a permissão e sem chamar o histórico; descarte com confirmação; revisão com os campos destacados e envio com o `ETag` atual, em mobile/features/properties/__tests__/property-edit-conflict.test.js
+- [x] T063 [P] [US4] Testes Jest na propriedade (cenários 4.1, 4.2 e 4.3): campos com o valor de quando abriu e o atual, inclusive depois de várias edições; erro ao carregar a versão atual com nova tentativa; sem autor nem data, sem exigir a permissão e sem chamar o histórico; descarte com confirmação; revisão com os campos destacados e envio com o `ETag` atual, em mobile/features/properties/__tests__/property-edit-conflict.test.js
 - [ ] T064 [P] [US4] ⏳ Testes Jest no setor (cenários 4.1, 4.2 e 4.3), nas mesmas condições de T063, em mobile/features/sectors/__tests__/sector-edit-conflict.test.js — espera o merge da SPEC-006
 
 ### Implementação da história de usuário 4
 
-- [ ] T065 [US4] Abrir os frames HIST 12.22 a 12.25 pelo MCP do Figma, comparar com o PROP 05.40 entregue pela SPEC-005 e anotar a diferença no PR; nesta história vale o HIST (D13)
-- [ ] T066 [US4] Completar o conflito da propriedade em mobile/app/properties/[id]/edit.jsx, mobile/features/properties/property-dialogs.js e mobile/features/properties/components/PropertyChangesView/index.jsx: erro com nova tentativa, `DiscardChangesModal` no descarte e destaque dos campos em mobile/features/properties/components/PropertyEditForm, até T063 passar (FR-011 e FR-015) — depende de T065
+- [x] T065 [US4] Abrir os frames HIST 12.22 a 12.25 pelo MCP do Figma, comparar com o PROP 05.40 entregue pela SPEC-005 e anotar a diferença no PR; nesta história vale o HIST (D13)
+- [x] T066 [US4] Completar o conflito da propriedade em mobile/app/properties/[id]/edit.jsx, mobile/features/properties/property-dialogs.js e mobile/features/properties/components/PropertyChangesView/index.jsx: erro com nova tentativa, `DiscardChangesModal` no descarte e destaque dos campos em mobile/features/properties/components/PropertyEditForm, até T063 passar (FR-011 e FR-015) — depende de T065
 - [ ] T067 [US4] ⏳ Completar o conflito do setor em mobile/app/sectors/[id]/edit.jsx e mobile/features/sectors/sector-dialogs.js, sobre a comparação da SPEC-006, até T064 passar — espera o merge da SPEC-006; depende de T065
 - [ ] T068 [US4] Conferir as telas de conflito com os frames HIST 12.22 a 12.25 e registrar o resultado, tela por tela, no PR; o que esperar a SPEC-006 fica anotado — depende de T066
 
@@ -191,7 +191,7 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 - [ ] T069 [P] Passar a `IMPLEMENTADO` as cinco operações de histórico em docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml, conferir se `getProperty` ainda tem outro ajuste pendente antes de mudar o dele, acrescentar o ADR-058 à lista de ADRs do contrato e rodar o lint do Redocly — depende de T042, T043 e T057
 - [x] T070 [P] Atualizar docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md: "Ver alterações" sem quem alterou e quando (4.3 e o critério correspondente), as pendências resolvidas e os frames do histórico (4.6)
 - [x] T071 [P] Resolver os PENDENTEs dos vínculos e do escopo em docs/03-modulos/estrutura-organizacional/features/feat-org-006-historico-da-estrutura-organizacional.md e docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md, com link para a spec e a SPEC-020
-- [ ] T072 [P] Documentar em services/org-api/README.md as variáveis `HISTORY_NAMES_TIMEOUT_SECONDS` e `HISTORY_EXPORT_MAX_ITEMS` e a regra de passar `history` em todo método de escrita novo, e em apps/mobile/README.md o serviço de histórico
+- [x] T072 [P] Documentar em services/org-api/README.md as variáveis `HISTORY_NAMES_TIMEOUT_SECONDS` e `HISTORY_EXPORT_MAX_ITEMS` e a regra de passar `history` em todo método de escrita novo, e em apps/mobile/README.md o serviço de histórico
 - [ ] T073 ⏳ Rodar as verificações e o passo a passo do [quickstart.md](quickstart.md), abrir o CSV exportado numa planilha e conferir as telas no Android e no iOS, com o resultado no PR — espera os merges das SPEC-006, 007 e 010; depende das fases anteriores
 
 ---

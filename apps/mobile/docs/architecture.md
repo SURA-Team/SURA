@@ -247,6 +247,8 @@ Em `features/history/` (SPEC-012):
 
 - `history-presentation.js`: o título, o ícone e os campos alterados de cada
   item, e o agrupamento por dia;
+- `components/RecentHistory`: o bloco "Histórico recente" dos detalhes, que
+  recebe os itens prontos e não consulta nada; hoje, só o da propriedade o usa;
 - `history-filters.js`: períodos, tipos de evento por registro, máscara e
   validação das datas e a tradução dos filtros para a consulta;
 - `use-history-list.js`: as páginas do histórico, com descarte da resposta de um

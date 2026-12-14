@@ -218,11 +218,16 @@ Como o app monta os corpos (`features/properties/property-form-model.js`):
 
 `apiRequest(path, { withEtag: true })` devolve `{ data, etag }`, com o header
 `ETag`. Com HTTP 412 (`PRECONDITION_FAILED`) ou 428 (`PRECONDITION_REQUIRED`,
-quando a leitura não trouxe `ETag`), a tela não repete o envio: recarrega a
-propriedade antes de mostrar o pop-up de conflito, e a próxima tentativa já
-usa o `ETag` novo. "Ver alterações" lista os campos que mudaram entre a versão
-editada e a recarregada (`describePropertyChanges`); o texto desse pop-up é
-provisório, porque não está nos frames nem no Conteúdo e Mensagens. Na web, o servidor precisa expor o header `ETag` por CORS
+quando a leitura não trouxe `ETag`), a tela não repete o envio. Na inativação e
+na reativação, ela recarrega a propriedade antes de mostrar o pop-up de conflito.
+Na edição (SPEC-012, história 4), o formulário e o `ETag` ficam como estão até a
+pessoa escolher no pop-up, e só então a versão atual é lida. "Ver alterações"
+lista os campos que mudaram entre a versão aberta e a atual
+(`describePropertyChanges`), sem consultar o histórico. "Revisar com a versão
+mais nova" põe o que foi digitado sobre a versão atual e envia com o `ETag` dela
+(`buildRevision`). "Descartar minhas alterações" pede confirmação e fecha a
+edição. Se a leitura da versão atual falhar, a tela oferece nova tentativa, e
+nada do que foi digitado se perde. Na web, o servidor precisa expor o header `ETag` por CORS
 (`Access-Control-Expose-Headers`); sem isso, o app não o lê e toda edição cai
 no 428. Com HTTP 403 (`FORBIDDEN`) ao abrir o detalhe ou a edição, a tela
 mostra o estado de sem permissão. Com HTTP 503 (`SERVICE_UNAVAILABLE`, quando o
@@ -555,6 +560,12 @@ setor na propriedade) para o subtítulo, e quem chega direto o lê no registro.
 Sem a permissão, nenhuma consulta é feita; com a permissão de escopo
 `property`, só a própria propriedade e os setores dela abrem. O acesso
 "Histórico do setor nesta propriedade" só aparece com a permissão.
+
+O bloco "Histórico recente" do detalhe da propriedade usa o campo `history` de
+`getProperty`, com até 5 itens, sem outra consulta. Só `getProperty` traz o campo:
+depois de inativar ou reativar, o detalhe é recarregado. Com a permissão e o
+campo ausente, o bloco mostra o erro, e "Tentar novamente" recarrega o detalhe.
+Sem a permissão naquela propriedade, o bloco não aparece.
 
 ## Arquivos
 

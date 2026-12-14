@@ -95,6 +95,26 @@ describe("describeHistoryEntry: títulos", () => {
     expect(titleOf({ changes: [change("name", "A", "B"), change("email", "a", "b")] })).toBe(
       "Julio Souza editou a propriedade",
     );
+    // HIST 12.03.
+    expect(titleOf({ changes: [change("description", "A", "B")] }, JOB_TITLE)).toBe(
+      "Julio Souza editou a descrição",
+    );
+  });
+
+  it("a foto trocada tem texto e ícone próprios; incluída ou retirada, é uma edição (HIST 12.01)", () => {
+    const replaced = entry({
+      changes: [change("photoFileId", "f1", "f2"), change("photoDescription", null, "Fachada")],
+    });
+
+    expect(describeHistoryEntry(replaced, PROPERTY)).toEqual(
+      expect.objectContaining({ title: "Julio Souza trocou a foto da propriedade", icon: "image" }),
+    );
+    expect(titleOf({ changes: [change("photoFileId", null, "f2")] })).toBe(
+      "Julio Souza editou a propriedade",
+    );
+    expect(
+      titleOf({ changes: [change("photoFileId", "f1", "f2"), change("name", "A", "B")] }),
+    ).toBe("Julio Souza editou a propriedade");
   });
 
   it.each([

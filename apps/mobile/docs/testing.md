@@ -203,6 +203,15 @@ permissão sem consulta e os demais estados.
 `property-sector-history-screen.test.js` (T038) cobre o setor na propriedade: os
 30 dias iniciais, a exportação (toque duplo, falha, limite e sem conexão) e o
 acesso no detalhe só com a permissão naquela propriedade.
+`recent-history.test.js` (T054) cobre o bloco "Histórico recente": até 5 itens,
+datas, vazio, carregando e erro; o bloco no detalhe da propriedade, com e sem a
+permissão, está em `property-details-screen.test.js`.
+
+`src/features/properties/__tests__/property-edit-conflict.test.js` (SPEC-012,
+T063) provoca o 412 com outra pessoa salvando pelo mesmo mock: a comparação
+depois de várias edições, sem autor nem data, a falha ao ler a versão atual, o
+descarte com confirmação, a revisão com os campos destacados e o `ETag` atual e
+um segundo 412 durante a revisão, sem perder o que foi digitado.
 
 `src/features/chat/__tests__/conversation-list.test.js` (SPEC-022, T046) abre a
 lista de conversas sobre o mock: o canal geral e o canal da propriedade
@@ -420,8 +429,8 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
 - [ ] Na edição, o tipo aparece com cadeado e "O tipo não pode ser alterado
       depois do cadastro." (PROP 04.1); salvar mostra "Alterações salvas"
       (PROP 04.5).
-- [ ] Salvar com o nome `conflito` mostra "Edição em conflito", e "Recarregar
-      versão atual" traz os valores gravados (PROP 04.6).
+- [ ] Salvar com o nome `conflito` mostra "Outra pessoa salvou antes de você", e
+      "Carregar a versão mais nova" traz os valores gravados (PROP 05.39).
 - [ ] Remover a foto pede confirmação (PROP 04.7); sem foto, a seção mostra
       "Nenhuma foto adicionada" e o "Salvar alterações" esmaecido (PROP 04.9).
 - [ ] Sair com alterações pendentes pede "Descartar alterações?" (PROP 04.8).

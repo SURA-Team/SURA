@@ -7,7 +7,7 @@ import Icon from "@/components/ui/Icon";
 import ImagePickerSheet from "@/components/ui/ImagePickerSheet";
 import InlineNotice from "@/components/ui/InlineNotice";
 import PhotoField, { PHOTO_FIELD_MODES } from "@/components/ui/PhotoField";
-import TextField, { FIELD_APPEARANCES } from "@/components/ui/TextField";
+import TextField, { FIELD_APPEARANCES, FieldHint } from "@/components/ui/TextField";
 import {
   cancelPhotoUploads,
   isLatestPhotoUpload,
@@ -47,6 +47,9 @@ const PHOTO_GUIDELINES = [
  * A foto é enviada ao Serviço de Arquivos assim que é escolhida (ADR-015): o
  * formulário guarda só o `fileId`, que vai como `photoFileId` ao salvar. Com o
  * envio em andamento ou com falha, a etapa não deixa concluir.
+ *
+ * @param {object} [fieldHints] dica de cada campo ao revisar sobre a versão
+ *   atual (HIST 12.25): `{ [campo]: { hint, hintTone } }`.
  */
 export default function PropertyPhotoStep({
   values,
@@ -58,6 +61,7 @@ export default function PropertyPhotoStep({
   description = "Adicione uma imagem para identificar a propriedade.",
   optional = false,
   showsGuidelines = true,
+  fieldHints,
 }) {
   const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
   const [isSheetVisible, setIsSheetVisible] = useState(false);
@@ -149,6 +153,9 @@ export default function PropertyPhotoStep({
         photo={fieldPhoto}
       />
       <FieldError message={errors.photo} />
+      {fieldHints?.photo ? (
+        <FieldHint hint={fieldHints.photo.hint} tone={fieldHints.photo.hintTone} />
+      ) : null}
 
       {showsDescription ? (
         <TextField
@@ -160,6 +167,7 @@ export default function PropertyPhotoStep({
           onChangeText={(value) => onChange("photoDescription", value)}
           placeholder="Ex.: Fachada principal da propriedade"
           value={values.photoDescription}
+          {...fieldHints?.photoDescription}
         />
       ) : null}
 

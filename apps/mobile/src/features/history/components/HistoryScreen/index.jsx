@@ -1,8 +1,7 @@
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import Icon from "@/components/ui/Icon";
 import PageHeading from "@/components/ui/PageHeading";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import { OfflineBanner } from "@/features/chat/components/ChatParts";
@@ -25,6 +24,7 @@ import {
 import { HISTORY_SUBJECTS, formatHistorySummary } from "../../history-presentation";
 import useHistoryHeading from "../../use-history-heading";
 import useHistoryList, { isOfflineError } from "../../use-history-list";
+import HistoryErrorNotice from "../HistoryErrorNotice";
 import HistoryFilterPills from "../HistoryFilterPills";
 import HistoryFilterSheet from "../HistoryFilterSheet";
 import HistoryTimeline, { HistoryTimelineSkeleton } from "../HistoryTimeline";
@@ -71,26 +71,6 @@ const SUBJECT_TEXTS = Object.freeze({
     notFoundAction: "Voltar à propriedade",
   },
 });
-
-/** Falha numa caixa vermelha clara, com nova tentativa (HIST 12.21 e PROP 09.35). */
-function ErrorNotice({ message, onRetry }) {
-  return (
-    <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.error}>
-      <Icon color={colors.wireframe.errorText} name="alert-circle" size={20} />
-      <View style={styles.errorTexts}>
-        <Text style={styles.errorText}>{message}</Text>
-        <Pressable
-          accessibilityRole="button"
-          hitSlop={{ top: 12, bottom: 13, left: 4, right: 12 }}
-          onPress={onRetry}
-          style={({ pressed }) => [styles.errorAction, pressed && styles.pressed]}
-        >
-          <Text style={styles.errorActionText}>Tentar novamente</Text>
-        </Pressable>
-      </View>
-    </View>
-  );
-}
 
 /** Estados sem lista: sem acesso, não encontrado, sem conexão, indisponível e erro. */
 function HistoryState({ loadState, texts, onRetry, onHome, onNotFound }) {
@@ -348,7 +328,7 @@ export default function HistoryScreen({
             />
           ) : null}
           {list.more === "failed" ? (
-            <ErrorNotice
+            <HistoryErrorNotice
               message="Não foi possível carregar mais itens."
               onRetry={list.loadMore}
             />
@@ -384,7 +364,7 @@ export default function HistoryScreen({
             />
           ) : null}
           {exportError && isReady ? (
-            <ErrorNotice message={exportError} onRetry={handleExport} />
+            <HistoryErrorNotice message={exportError} onRetry={handleExport} />
           ) : null}
           {isForbidden || loadState === "not-found" ? null : (
             <HistoryFilterPills
@@ -461,29 +441,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: colors.palette.grey[500],
   },
-  error: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 12,
-    backgroundColor: colors.palette.red[50],
-  },
-  errorTexts: { flex: 1, gap: 4 },
-  errorText: {
-    ...fontVariants.inter.medium,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.wireframe.errorText,
-  },
-  errorAction: { alignSelf: "flex-start" },
-  errorActionText: {
-    ...fontVariants.inter.semiBold,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.brand.primary,
-  },
   // Barra de ação fixa do PROP 09.30.
   exportBar: {
     paddingTop: 13,
@@ -496,5 +453,4 @@ const styles = StyleSheet.create({
   exportButton: { width: "100%", maxWidth: 688, alignSelf: "center" },
   // Acima da barra de exportação (PROP 09.34).
   notice: { bottom: 10 },
-  pressed: { opacity: 0.7 },
 });

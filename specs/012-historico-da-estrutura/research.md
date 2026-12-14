@@ -174,10 +174,11 @@ Formato: o do ADR-018 e do contrato, com a proteção contra fórmula que já ex
 | --- | --- | --- |
 | Propriedade, campos alterados (SPEC-005) | `PropertyChangesView` e `describePropertyChanges` | Conferir com o HIST 12.22 |
 | Erro ao carregar a versão atual (HIST 12.23) | A ação some do pop-up | Estado de erro com nova tentativa |
-| Confirmação ao descartar (HIST 12.24) | Descarta direto | `DiscardChangesModal` |
+| Confirmação ao descartar (HIST 12.24) | Descarta direto | Pop-up com o texto do frame (`propertyEditDiscardDraftDialog`) |
 | Campos em conflito ao revisar (HIST 12.25) | Sem destaque | Destaque nos campos e envio com o `ETag` atual |
 | Setor (SPEC-006, T053 e T054) | Na branch da SPEC-006, sem merge | Os mesmos três pontos, depois do merge dela |
 
+- **Ajustes da implementação (Tech Lead, aceitos de antemão no modo direto, 2026-12-14):** o `DiscardChangesModal` não foi usado porque o texto dele difere do HIST 12.24. No 412, o formulário e o `ETag` ficam como estão até a escolha: a versão atual só é lida depois dela, e uma falha nessa leitura não perde o que foi digitado.
 - **Motivo:** completar o que a SPEC-005 e a SPEC-006 já fazem, em vez de criar outra comparação. O HIST prevalece sobre o PROP 05.40 nesta história, por ser o frame da spec. A diferença entre os dois vai na descrição do PR.
 - Conflito na inativação, na troca dos setores do tipo e na lista de cargos fica fora: a spec fala só do conflito de edição.
 - **Como desfazer:** mão dupla, só código do aplicativo.
