@@ -10,6 +10,11 @@ os loggers proprios do chat-api, que nao propagam ao raiz (`json_stdout_logger`)
 O log do uvicorn com a query do WebSocket nao passa pelo cliente de teste: o filtro que
 troca o ticket por `***` e conferido aqui com o registro no formato do uvicorn, e a
 conferencia dos logs do Compose fica na descricao do PR. Rodam com `CHAT_TEST_POSTGRES_URL`.
+
+A SPEC-034 (T073) estende a busca as operacoes das fixadas, das favoritas e das
+categorias, com o evento `conversation.pinnedMessagesUpdated`: nenhum nome de categoria
+(nem o recusado por repetido ou longo demais) e nenhum texto de mensagem nos logs
+(pesquisa da SPEC-034, R12).
 """
 
 from __future__ import annotations
@@ -22,12 +27,27 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from chat_app import ChatTestApp, jwt_token
 from chat_database import requires_postgres
+from chat_pins import conversation, pin, send, unpin
 from chat_realtime import (
     TICKETS,
     add_active_member,
+    connect,
     create_group,
     realtime_path,
     receive_json_within,
+)
+from chat_saved import (
+    category_messages,
+    conversation_messages,
+    create_category,
+    delete_category,
+    favorite,
+    list_categories,
+    list_favorites,
+    new_category,
+    rename_category,
+    set_categories,
+    unfavorite,
 )
 from sqlalchemy import Engine
 from starlette.testclient import WebSocketDisconnect
@@ -172,3 +192,67 @@ def test_linha_do_uvicorn_com_o_websocket_sai_sem_o_ticket(
 
     assert any("/api/v1/chat/realtime?ticket=***" in line for line in captured_logs)
     _assert_absent(captured_logs, {"ticket": ticket})
+
+
+def test_fixadas_favoritas_e_categorias_nao_registram_nome_nem_texto(
+    realtime_app: ChatTestApp, clean_engine: Engine, captured_logs: list[str]
+) -> None:
+    """SPEC-034, T073: as onze operacoes, o `getConversation` e o evento das fixadas."""
+
+    app = realtime_app
+    for user_id in ("dono", "u-2"):
+        app.users.put(user_id)
+    group_id = create_group(clean_engine, "dono", "u-2")
+    body = f"Texto sigiloso {uuid.uuid4()}"
+    message_id = send(app, group_id, "u-2", body=body)["id"]
+
+    marker = uuid.uuid4().hex[:12]
+    category_name = f"Categoria {marker}"
+    renamed = f"Renomeada {marker}"
+    too_long = f"Longa {marker} " + "y" * 40
+
+    with connect(app, "u-2") as member:
+        assert pin(app, group_id, message_id, "dono").status_code == 200
+        assert (
+            receive_json_within(member)["data"]["pinnedMessages"][0]["message"]["body"]
+            == body
+        )
+        assert conversation(app, group_id, "u-2")["pinnedMessages"]
+        assert unpin(app, group_id, message_id, "dono").status_code == 204
+        assert receive_json_within(member)["data"]["pinnedMessages"] == []
+
+    assert favorite(app, group_id, message_id, "u-2").status_code == 204
+    assert list_favorites(app, "u-2").status_code == 200
+    category_id = new_category(app, "u-2", category_name)
+    assert create_category(app, "u-2", category_name).status_code == 409
+    assert create_category(app, "u-2", too_long).status_code == 400
+    assert rename_category(app, "u-2", category_id, renamed).status_code == 200
+    assert (
+        set_categories(app, group_id, message_id, "u-2", [category_id]).status_code
+        == 204
+    )
+    assert list_categories(app, "u-2").status_code == 200
+    assert category_messages(app, "u-2", category_id).status_code == 200
+    assert conversation_messages(app, group_id, "u-2").status_code == 200
+    assert delete_category(app, "u-2", category_id).status_code == 204
+    assert unfavorite(app, group_id, message_id, "u-2").status_code == 204
+
+    # A captura funciona: os registros de cada grupo de operacoes estao la.
+    text = "\n".join(captured_logs)
+    for event_type in (
+        "chat_pinned_messages",
+        "chat_saved_message",
+        "chat_message_category",
+        "chat_realtime_fanout",
+    ):
+        assert event_type in text, event_type
+    _assert_absent(
+        captured_logs,
+        {
+            "texto da mensagem": body,
+            "nome da categoria": category_name,
+            "nome renomeado": renamed,
+            "nome acima do limite": too_long,
+            "marca dos nomes": marker,
+        },
+    )

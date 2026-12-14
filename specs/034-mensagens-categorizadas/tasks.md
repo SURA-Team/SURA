@@ -205,8 +205,8 @@ description: "Lista de tarefas da SPEC-034 — Mensagens fixadas, favoritas e ca
 
 **Objetivo**: logs, documentação técnica, situação do contrato e medição.
 
-- [ ] T073 Estender a busca de dados sensíveis nos logs (criada pela SPEC-024; se ainda não existir, criá-la aqui) às operações desta spec: nenhum nome de categoria nem texto de mensagem nos logs capturados (princípio IV), em services/chat-api/tests/integration/test_no_sensitive_data_in_logs.py
-- [ ] T074 [P] Documentar as operações novas e o evento na documentação técnica, em services/chat-api/README.md e apps/mobile/docs/api-contract.md
+- [x] T073 Estender a busca de dados sensíveis nos logs (criada pela SPEC-024; se ainda não existir, criá-la aqui) às operações desta spec: nenhum nome de categoria nem texto de mensagem nos logs capturados (princípio IV), em services/chat-api/tests/integration/test_no_sensitive_data_in_logs.py
+- [x] T074 [P] Documentar as operações novas e o evento na documentação técnica, em services/chat-api/README.md e apps/mobile/docs/api-contract.md
 - [ ] T075 Rodar o [quickstart.md](quickstart.md) no ambiente local e medir o SC-003 (p95 de `listFavoriteMessages` com 500 favoritas e o tempo até a lista aparecer no aplicativo), com o resultado e a conferência dos cenários manuais na descrição do PR
 - [ ] T076 Trocar `x-sura-status` das 11 operações e da operação `enviarFixadasDaConversa` para `IMPLEMENTADO` quando os testes de contrato passarem, em docs/04-contratos/openapi/chat.openapi.yaml e docs/04-contratos/websocket/chat.asyncapi.yaml
 - [ ] T077 Rodar as verificações da área alterada (`python -m ruff check services/chat-api/src services/chat-api/tests`, `python -m pytest services/chat-api`, `npm --prefix apps/mobile run lint`, `npm --prefix apps/mobile run test`) antes de pedir a revisão

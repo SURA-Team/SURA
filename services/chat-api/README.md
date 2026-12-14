@@ -52,6 +52,29 @@ src/chat_api/
 
 A escuta usa o `DATABASE_URL` numa conexão própria e longa: ela precisa ser direta ao PostgreSQL, sem *pooler* em modo de transação, que não repassa o `LISTEN`.
 
+## Mensagens fixadas, favoritas e categorias
+
+A [SPEC-034 — Mensagens fixadas, favoritas e categorias](../../specs/034-mensagens-categorizadas/spec.md) acrescenta as 11 operações da tag "Mensagens fixadas e salvas" do [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml) e o evento `conversation.pinnedMessagesUpdated` do [Contrato WebSocket de Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml). As decisões técnicas estão no [plano da SPEC-034](../../specs/034-mensagens-categorizadas/plan.md) e na [pesquisa](../../specs/034-mensagens-categorizadas/research.md); quem fixa, no [ADR-063 — Moderação e fixação de mensagens no Chat](../../docs/02-arquitetura/adrs/ADR-063-moderacao-e-fixacao-de-mensagens-no-chat.md).
+
+| Operação | Rota | Caso de uso |
+| --- | --- | --- |
+| `pinMessage` e `unpinMessage` | `PUT` e `DELETE /chat/conversations/{conversationId}/messages/{messageId}/pin` | `application/pinned_message_service.py` |
+| `favoriteMessage` e `unfavoriteMessage` | `PUT` e `DELETE /chat/conversations/{conversationId}/messages/{messageId}/favorite` | `application/saved_message_service.py` |
+| `setMessageCategories` | `PUT /chat/conversations/{conversationId}/messages/{messageId}/categories` | `application/saved_message_service.py` |
+| `listFavoriteMessages` | `GET /chat/favorites`, com `cursor` e `limit` (padrão 30, até 100) | `application/saved_message_service.py` |
+| `listMessageCategories` e `createMessageCategory` | `GET` e `POST /chat/categories` | `application/saved_message_service.py` |
+| `renameMessageCategory` e `deleteMessageCategory` | `PATCH` e `DELETE /chat/categories/{categoryId}` | `application/saved_message_service.py` |
+| `listCategoryMessages` | `GET /chat/categories/{categoryId}/messages`, com `cursor` e `limit` | `application/saved_message_service.py` |
+
+As rotas ficam em `api/routes/saved_messages.py`, e os esquemas, em `api/schemas/saved_messages.py`. `getConversation` passa a trazer `pinnedMessages` e `viewer.canPinMessages`, e as mensagens lidas pela própria pessoa trazem `viewerMarks` (`application/viewer_marks.py`).
+
+- **Tabelas.** A migração `20261210_chat034` cria `pinned_messages`, `favorite_messages`, `message_categories` e `message_category_marks`. Tudo sai pelo `CASCADE` quando a mensagem, a conversa ou a categoria sai; excluir a categoria não apaga mensagens.
+- **Fixadas.** A gravação trava a conversa (a mesma trava do `sendMessage`), apaga as vencidas, confere o limite de 3 e grava; fixar de novo a mesma mensagem troca só o prazo. O prazo é conferido na consulta, sem rotina: a fixada vencida deixa de ser devolvida e é apagada na próxima gravação. Cada pessoa só vê as fixadas gravadas desde a entrada do período vigente dela.
+- **Evento.** Quando as fixadas mudam, a mesma transação emite `pg_notify('chat_realtime', ...)` com o aviso `pinnedMessages` (`infrastructure/realtime/postgres_notifier.py`). Cada instância monta a lista de cada destinatário conectado, filtrada pela entrada dele, e envia `conversation.pinnedMessagesUpdated` (`application/pinned_fanout.py`). A recusa desfaz a transação e não envia nada; desafixar o que não está fixado também não. Favoritas e categorias não têm evento.
+- **Categorias.** Até 20 por pessoa, sob a trava da pessoa (`pg_advisory_xact_lock`), com nome de 1 a 40 caracteres. O nome repetido é conferido pela `name_key` (NFKC, espaços internos reduzidos e `casefold`; acentos contam), em `domain/saved_messages.py`. A categoria de outra pessoa responde como inexistente (404 `MESSAGE_CATEGORY_NOT_FOUND`).
+- **Logs.** `infrastructure/saved_messages_log.py` registra em JSON, com a correlação, a ação e os identificadores (`chat_pinned_messages`, `chat_saved_message` e `chat_message_category`); a distribuição do evento usa o `chat_realtime_fanout` do tempo real. O nome da categoria e o texto da mensagem nunca vão a log, conferido em `tests/integration/test_no_sensitive_data_in_logs.py`.
+- **Auditoria.** Fixar, favoritar e categorizar não geram evento de auditoria nem item do histórico da conversa ([pesquisa, R12](../../specs/034-mensagens-categorizadas/research.md#r12-auditoria-histórico-e-logs)).
+
 ## Como rodar
 
 Com o Compose da raiz, o serviço sobe com o banco, as migrações (`chat-api-init`), o registro do catálogo (`chat-api-catalogo`) e a rotina `chat-member-reconciliation`; o acesso é pelo gateway, em `/api/v1/chat/`. Veja o [README da raiz](../../README.md).
