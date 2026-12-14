@@ -453,6 +453,20 @@ describe("revisar sobre a versão atual (cenário 4.3; HIST 12.25)", () => {
     expect(field("Observações").hint).toBe(KEPT_HINT);
   });
 
+  it("sem nada a salvar, a revisão acaba e o seletor de seção volta", async () => {
+    await render();
+    await openSection("contact");
+    await saveAsAnotherPerson({ phone: "4133330200" });
+    await type("Telefone de contato", "4133330200");
+    await press("Salvar alterações");
+    await pressDialog("primaryAction");
+    await press("Revisar com a versão mais nova");
+
+    expect(texts()).not.toContain("Revise antes de salvar");
+    expect(renderer.root.findAllByType(SectionSelect)).toHaveLength(1);
+    expect(field("Telefone de contato").value).toBe("(41) 3333-0200");
+  });
+
   it("um segundo 412 na revisão não perde o que foi digitado e compara com a versão revisada", async () => {
     await runIntoConflict();
     await pressDialog("primaryAction");
@@ -508,6 +522,19 @@ describe("buildRevision", () => {
     const changed = { ...opened, name: "Nome igual" };
 
     expect(buildRevision(opened, changed, changed).marks).toEqual({ name: REVISION_MARKS.CURRENT });
+  });
+
+  it("a propriedade inativada enquanto isso fica sem os responsáveis do rascunho (RN-ORG-21)", () => {
+    const managers = [{ id: "u1", name: "Ana", primary: true }];
+    const revision = buildRevision(
+      { ...opened, managers: [] },
+      { ...opened, managers: [], status: "inactive" },
+      { ...opened, managers, notes: "Minha observação" },
+    );
+
+    expect(revision.values).toMatchObject({ managers: [], notes: "Minha observação" });
+    expect(revision.marks.managers).toBeUndefined();
+    expect(revision.marks.notes).toBe(REVISION_MARKS.KEPT);
   });
 
   it("a URL nova da mesma foto não conta como mudança", () => {

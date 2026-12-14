@@ -134,9 +134,17 @@ function revisionKey(field, value) {
  * das três versões: `values`, do `reviseOverCurrent`, e `marks`, os campos a
  * destacar (`{ [campo]: REVISION_MARKS }`). O campo que ninguém mudou fica de
  * fora de `marks`.
+ *
+ * Se a propriedade foi inativada enquanto isso, os responsáveis do rascunho não
+ * entram: ela fica sem nenhum (RN-ORG-21), o campo sai da tela, e o servidor
+ * recusaria a lista.
  */
-export function buildRevision(openedValues, currentValues, draftValues) {
+export function buildRevision(openedValues, currentValues, editedValues) {
   const marks = {};
+  const draftValues =
+    currentValues.status === PROPERTY_STATUS.INACTIVE
+      ? { ...editedValues, managers: openedValues.managers }
+      : editedValues;
 
   for (const field of Object.keys(currentValues)) {
     const opened = revisionKey(field, openedValues[field]);

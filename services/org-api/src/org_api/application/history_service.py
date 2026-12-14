@@ -207,7 +207,8 @@ class HistoryService:
         Acima do teto, recusa sem arquivo parcial. O primeiro bloco e lido e o evento de
         auditoria e emitido antes de devolver o conteudo: a falha do banco ou da trilha vira
         resposta de erro, e nenhum byte sai sem o registro. O maior `sequence` da contagem
-        limita a leitura, entao a quantidade de linhas auditada e a do arquivo.
+        limita a leitura, entao a quantidade de linhas auditada e a do arquivo, menos quando
+        uma gravacao simultanea termina entre a contagem e a leitura (limite aceito na D9).
         """
 
         query, sector_name = self._property_sector(principal, property_id, sector_id, wanted)

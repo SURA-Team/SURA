@@ -19,6 +19,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from org_api.application.errors import (
@@ -188,7 +189,7 @@ def _seed_job_titles(
             repository.save(
                 JobTitle.new(job_title_id, code, JobTitleData(name=name), now), NO_HISTORY
             )
-        except JobTitleAlreadyExistsError:
+        except (JobTitleAlreadyExistsError, IntegrityError):
             result.warn(f"o cargo {job_title_id} não foi criado: nome ou código já usado.")
             continue
         result.job_titles += 1
@@ -210,7 +211,7 @@ def _seed_sectors(
         code = format_sector_code(sequences.sector())
         try:
             repository.save(Sector.new(sector_id, name, sector_type, now, code=code), NO_HISTORY)
-        except SectorAlreadyExistsError:
+        except (SectorAlreadyExistsError, IntegrityError):
             result.warn(f"o setor {sector_id} não foi criado: nome ou código já usado.")
             continue
         result.sectors += 1

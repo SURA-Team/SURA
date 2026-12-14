@@ -244,6 +244,8 @@ export default function HistoryScreen({
 
     try {
       const file = await exportFile(applied.query);
+      // Quem saiu da tela durante a espera não recebe a folha de compartilhar.
+      if (!isMountedRef.current) return;
       await deliverFile({
         bytes: file.bytes,
         fileName: file.fileName ?? EXPORT_FALLBACK_FILE_NAME,

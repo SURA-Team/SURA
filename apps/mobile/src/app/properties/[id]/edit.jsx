@@ -140,10 +140,12 @@ export default function EditPropertyScreen() {
     else leaveForm();
   }, [isDirty, leaveForm]);
 
-  // Voltar a editar tira o aviso de "Alterações salvas".
+  // Voltar a editar tira o aviso de "Alterações salvas". Sem nada a salvar, a
+  // revisão acaba: o seletor de seção volta, e o aviso não pede para salvar.
   const handleDirtyChange = useCallback((dirty) => {
     setIsDirty(dirty);
     if (dirty) setShowSaved(false);
+    else setRevision(null);
   }, []);
 
   /** A versão atual, ou `null` quando a leitura falha e pode ser repetida. */

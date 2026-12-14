@@ -93,7 +93,8 @@ function sameList(previous, next) {
  * Responsáveis, com o principal, que vem na primeira posição (contrato). Quando
  * as duas listas são iguais, o que mudou foi a definição do principal (SPEC-012,
  * pesquisa D15), e a anterior aparece sem ele. No setor na propriedade, o efeito
- * automático que encerra o principal deixa os demais sem principal (RN-ORG-47).
+ * automático que encerra o principal deixa os demais sem principal (RN-ORG-47),
+ * menos quando resta um só, que passa a ser o principal (RN-ORG-44).
  */
 function describeManagers(change, subject, origin) {
   const markPrimary = (names) =>
@@ -104,6 +105,7 @@ function describeManagers(change, subject, origin) {
   const primaryEnded =
     subject === PROPERTY_SECTOR &&
     Boolean(origin) &&
+    next.length > 1 &&
     !listOf(change.newValue).includes(listOf(change.previousValue)[0]);
 
   return {

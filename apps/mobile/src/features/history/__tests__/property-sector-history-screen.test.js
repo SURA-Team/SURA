@@ -256,6 +256,23 @@ describe("exportação (PROP 09.33 a 09.35)", () => {
     expect(texts()).toContain("Exportar CSV");
   });
 
+  it("quem sai da tela durante a espera não recebe o arquivo", async () => {
+    let finish;
+    exportFile.mockReturnValue(
+      new Promise((resolve) => {
+        finish = () => resolve(FILE);
+      }),
+    );
+    await render();
+    await act(async () => {
+      button("Exportar CSV").props.onPress();
+    });
+    act(() => renderer.unmount());
+    await act(async () => finish());
+
+    expect(deliverFile).not.toHaveBeenCalled();
+  });
+
   it("a falha avisa, mantém os itens e oferece nova tentativa", async () => {
     const message = "Não foi possível exportar o histórico. Nada foi baixado.";
     exportFile.mockRejectedValueOnce(failure(500, "INTERNAL_SERVER_ERROR"));

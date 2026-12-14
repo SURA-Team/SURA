@@ -289,6 +289,16 @@ describe("describeHistoryChange", () => {
     );
   });
 
+  it("no setor, encerrar o principal promove quem restou sozinho (RN-ORG-44)", () => {
+    expect(
+      describeHistoryChange(
+        references("managers", [ROBERTO, ANA], [ANA]),
+        PROPERTY_SECTOR,
+        "userTransferred",
+      ).after,
+    ).toBe("Ana Souza (principal)");
+  });
+
   it("a foto e o campo desconhecido vêm sem valores nem códigos", () => {
     expect(describeHistoryChange(change("photoFileId", "file-1", "file-2"), PROPERTY)).toEqual({
       field: "photoFileId",

@@ -151,3 +151,18 @@ def test_a_carga_nao_grava_item_no_historico(factory):
 
     with factory() as session:
         assert session.scalar(select(func.count()).select_from(StructureHistoryEntryModel)) == 0
+
+
+def test_codigo_ja_usado_avisa_e_segue_com_os_demais(factory):
+    PostgresJobTitleRepository(factory).save(
+        JobTitle.new("outro-cargo", "CAR-0001", JobTitleData(name="Outro cargo"), NOW), NO_HISTORY
+    )
+    PostgresSectorRepository(factory).save(
+        Sector.new("outro-setor", "Outro setor", SectorType.SUPPORT, NOW, code="SET-0001"),
+        NO_HISTORY,
+    )
+
+    result = _seed(factory)
+
+    assert (result.job_titles, result.sectors) == (1, 1)
+    assert any("nome ou código já usado" in warning for warning in result.warnings)
