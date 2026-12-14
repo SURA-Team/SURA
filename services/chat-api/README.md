@@ -26,7 +26,7 @@ src/chat_api/
 |-- application/     casos de uso, portas e o ProfileResolver (perfil exibido, com cache em memória)
 |-- domain/          conversa, participação, membro, histórico e permissões, sem banco nem HTTP
 |-- infrastructure/  modelos SQLAlchemy, repositórios PostgreSQL, clientes HTTP e auditoria em log
-|-- jobs/            registro do catálogo de permissões e rotina de reconciliação
+|-- jobs/            registro do catálogo de permissões e rotinas de reconciliação e de expurgo
 `-- main.py
 ```
 
@@ -52,9 +52,30 @@ src/chat_api/
 
 A escuta usa o `DATABASE_URL` numa conexão própria e longa: ela precisa ser direta ao PostgreSQL, sem *pooler* em modo de transação, que não repassa o `LISTEN`.
 
+## Situação das propriedades e expurgo
+
+A [SPEC-026 — Histórico persistente e rolagem](../../specs/026-historico-de-mensagens/spec.md) acrescenta duas rotinas de fundo. As decisões técnicas estão no [plano da SPEC-026](../../specs/026-historico-de-mensagens/plan.md) e na [pesquisa](../../specs/026-historico-de-mensagens/research.md), R4 e R7; as de mão única, no [ADR-059 — Retenção e exclusão das mensagens do Chat](../../docs/02-arquitetura/adrs/ADR-059-retencao-e-exclusao-de-mensagens-do-chat.md).
+
+- **Passo da propriedade na reconciliação (R4).** Antes dos colaboradores, cada passagem da `chat-member-reconciliation` consulta `lookupPropertiesByIds` em Estrutura Organizacional para os canais de propriedade, em lotes de até 100. Na primeira vez que vê a propriedade `inactive`, grava `property_inactivated_at` no canal e o item `propertyInactivated` no histórico, numa transação por canal; vendo-a `active` de novo, só limpa a coluna. Sem resposta de Estrutura, nada é gravado e a passagem sai com código 1.
+- **Expurgo (R7).** A rotina `chat-message-purge` apaga as mensagens enviadas há mais de `CHAT_MESSAGE_RETENTION_MONTHS` meses (`messages.created_at`), em lotes de `CHAT_MESSAGE_PURGE_BATCH_SIZE`, cada lote numa transação: escolhe as mais antigas antes do corte com `FOR UPDATE SKIP LOCKED`, chama as extensões registradas (`MessagePurgeExtension.before_delete`) e apaga com `DELETE`, até não sobrar nenhuma. Duas execuções ao mesmo tempo não disputam as mesmas linhas. Conversas, períodos e histórico funcional ficam, e o `last_seq` não volta.
+
+```bash
+python -m chat_api.jobs.purge_expired_messages
+```
+
+- O que outra spec guardar no banco do Chat ligado a uma mensagem sai pela chave estrangeira para `messages.id` (`ON DELETE CASCADE`, ou `SET NULL` quando o dado fica sem a citação). O que precisa de ação fora do banco, como o desvínculo dos anexos, registra uma `MessagePurgeExtension` em `EXTENSIONS`, em `jobs/purge_expired_messages.py`; na SPEC-026 a lista é vazia. A falha de uma extensão desfaz o lote.
+- Cada execução escreve uma linha JSON de log técnico (`chat_message_purge_finished`) com o corte, o prazo, a quantidade apagada, os lotes e a duração, sem identificar mensagens nem conversas. O código de saída é 1 quando a configuração é inválida, sem apagar nada, ou quando um lote falha; o que sobrou sai na execução seguinte.
+- **Agendamento.** A rotina faz uma passagem e termina: precisa rodar uma vez por dia. No Compose, o serviço `chat-message-purge` a repete a cada `CHAT_MESSAGE_PURGE_INTERVAL_SECONDS`. Na nuvem, o agendamento diário fica fora do repositório até haver Terraform (ADR-024) e precisa ser criado à mão em cada ambiente: com uma execução por dia, nenhuma mensagem passa de 5 anos e 30 dias (SC-003), mesmo com falhas em dias seguidos.
+
+| Variável | Para |
+| --- | --- |
+| `CHAT_MESSAGE_RETENTION_MONTHS` | Prazo de guarda, em meses contados do envio (padrão 60, mínimo 1). Zero, negativo ou texto impedem a carga da configuração. Diminuir o prazo apaga de vez, na execução seguinte, o que já passou do novo prazo (ADR-059). |
+| `CHAT_MESSAGE_PURGE_BATCH_SIZE` | Mensagens apagadas por lote (padrão 500). |
+| `CHAT_MESSAGE_PURGE_INTERVAL_SECONDS` | Só no Compose: intervalo do laço do `chat-message-purge` (padrão 86400, 1 dia). |
+
 ## Como rodar
 
-Com o Compose da raiz, o serviço sobe com o banco, as migrações (`chat-api-init`), o registro do catálogo (`chat-api-catalogo`) e a rotina `chat-member-reconciliation`; o acesso é pelo gateway, em `/api/v1/chat/`. Veja o [README da raiz](../../README.md).
+Com o Compose da raiz, o serviço sobe com o banco, as migrações (`chat-api-init`), o registro do catálogo (`chat-api-catalogo`) e as rotinas `chat-member-reconciliation` e `chat-message-purge`; o acesso é pelo gateway, em `/api/v1/chat/`. Veja o [README da raiz](../../README.md).
 
 Fora do Docker, copie `.env.example` para `.env`, ajuste as URLs e rode:
 

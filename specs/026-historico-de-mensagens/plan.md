@@ -263,3 +263,10 @@ Para a PO, sem mudar o plano:
 ## Acompanhamento de complexidade
 
 Sem violação a justificar.
+
+### Expurgo (depois do merge do #206, 2026-12-14)
+
+- T049, T050 e T052–T057 feitas: rotina `chat_api.jobs.purge_expired_messages`, serviço `chat-message-purge` no Compose, porta `MessagePurgeExtension` (lista vazia), lotes por transação. O ADR-059 confirma o que o tasks.md supôs. O teste de integração da T050 se chama `test_message_purge_postgres.py` (o pytest não aceita dois arquivos com o mesmo nome).
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14): prazo ou lote inválidos impedem também a subida da API**, não só a rotina.
+  - **Motivo:** as variáveis ficam em `ChatSettings`, como as demais; configuração errada falha cedo, no deploy, em vez de passar despercebida até a rotina diária.
+  - **Como desfazer:** ler `CHAT_MESSAGE_RETENTION_MONTHS` e `CHAT_MESSAGE_PURGE_BATCH_SIZE` só em `jobs/purge_expired_messages.py`, fora de `ChatSettings`.

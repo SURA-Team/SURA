@@ -265,6 +265,25 @@ class MessageRepository(Protocol):
         """Avanca o `last_read_seq` do periodo vigente, so para cima e ate o `last_seq`."""
         ...
 
+    def retention_cutoff(self, retention_months: int) -> datetime:
+        """Corte do expurgo: `now() - make_interval(months => retention_months)`, no banco.
+
+        SPEC-026, pesquisa R7; o caso de uso fica em `application/message_purge.py`.
+        """
+        ...
+
+    def lock_expired_batch(self, cutoff: datetime, limit: int) -> list[str]:
+        """Ids de ate `limit` mensagens com `created_at < cutoff`, das mais antigas.
+
+        As linhas ficam travadas ate o fim da transacao (`FOR UPDATE SKIP LOCKED`): outra
+        execucao ao mesmo tempo pula as linhas travadas, sem esperar nem repetir.
+        """
+        ...
+
+    def delete_messages(self, message_ids: Sequence[str]) -> int:
+        """Apaga as mensagens pelos ids e devolve quantas foram apagadas."""
+        ...
+
 
 class RealtimeRepository(Protocol):
     """Tickets da conexao em tempo real (`realtime_tickets`) e destinatarios - SPEC-024."""

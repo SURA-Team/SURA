@@ -10,14 +10,28 @@
   avancado, e a gravada e devolvida (pesquisa R4).
 - Leitura (SPEC-026, pesquisas R1 e R2): so as mensagens dentro das faixas de `seq` dos
   periodos da pessoa (`visible_ranges`), pelo indice `(conversation_id, seq)`.
+- Expurgo (SPEC-026, pesquisa R7; ADR-059): o corte e lido no banco; cada lote escolhe as
+  mais antigas antes do corte pelo indice `ix_messages_created_at`, com `FOR UPDATE SKIP
+  LOCKED`, e as apaga com `DELETE` na mesma transacao.
 """
 
 from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
+from datetime import datetime
 
-from sqlalchemy import ColumnElement, and_, func, insert, or_, select, text, update
+from sqlalchemy import (
+    ColumnElement,
+    and_,
+    delete,
+    func,
+    insert,
+    or_,
+    select,
+    text,
+    update,
+)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -273,6 +287,35 @@ class PostgresMessageRepository:
             ),
             {"conversation_id": parsed, "user_id": user_id, "last_read_seq": last_read_seq},
         )
+
+    def retention_cutoff(self, retention_months: int) -> datetime:
+        # Lido no banco, como a data e hora das mensagens (`clock_timestamp()` no envio).
+        return self._session.execute(
+            text("SELECT now() - make_interval(months => :months)"),
+            {"months": retention_months},
+        ).scalar_one()
+
+    def lock_expired_batch(self, cutoff: datetime, limit: int) -> list[str]:
+        rows = self._session.execute(
+            select(MessageModel.id)
+            .where(MessageModel.created_at < cutoff)
+            .order_by(MessageModel.created_at)
+            .limit(limit)
+            # Duas execucoes ao mesmo tempo nao disputam as mesmas linhas (pesquisa R7).
+            .with_for_update(skip_locked=True)
+        ).scalars()
+        return [str(message_id) for message_id in rows]
+
+    def delete_messages(self, message_ids: Sequence[str]) -> int:
+        parsed = [value for value in (_parse_uuid(item) for item in message_ids) if value]
+        if not parsed:
+            return 0
+        result = self._session.execute(
+            delete(MessageModel)
+            .where(MessageModel.id.in_(parsed))
+            .execution_options(synchronize_session=False)
+        )
+        return int(result.rowcount or 0)
 
 
 def _within(ranges: Sequence[SeqRange]) -> ColumnElement[bool]:

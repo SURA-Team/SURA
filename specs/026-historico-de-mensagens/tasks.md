@@ -156,17 +156,17 @@ Os testes dessas tarefas podem ser escritos antes, com a marca da tarefa que ele
 
 ### Testes da história de usuário 3
 
-- [ ] T049 [P] [US3] Testes unitários: leitura de `CHAT_MESSAGE_RETENTION_MONTHS` (ausente usa 60; 0, negativo e texto impedem a rotina) e de `CHAT_MESSAGE_PURGE_BATCH_SIZE`; caso de uso do expurgo com repositório falso (resumo, código de saída na falha de um lote), em services/chat-api/tests/unit/test_message_purge.py
-- [ ] T050 [P] [US3] Teste de integração: mensagem com `created_at` de 61 meses some e a de 59 fica (cenário 3.1); depois, `listConversationMessages` e a prévia da lista não a devolvem (cenário 3.2); vários lotes; duas execuções ao mesmo tempo sem erro nem duplicidade; a extensão de teste recebe os ids na mesma transação, e a falha dela desfaz o lote; a linha JSON não traz identificador de mensagem nem de conversa, em services/chat-api/tests/integration/test_message_purge.py
+- [x] T049 [P] [US3] Testes unitários: leitura de `CHAT_MESSAGE_RETENTION_MONTHS` (ausente usa 60; 0, negativo e texto impedem a rotina) e de `CHAT_MESSAGE_PURGE_BATCH_SIZE`; caso de uso do expurgo com repositório falso (resumo, código de saída na falha de um lote), em services/chat-api/tests/unit/test_message_purge.py
+- [x] T050 [P] [US3] Teste de integração: mensagem com `created_at` de 61 meses some e a de 59 fica (cenário 3.1); depois, `listConversationMessages` e a prévia da lista não a devolvem (cenário 3.2); vários lotes; duas execuções ao mesmo tempo sem erro nem duplicidade; a extensão de teste recebe os ids na mesma transação, e a falha dela desfaz o lote; a linha JSON não traz identificador de mensagem nem de conversa, em services/chat-api/tests/integration/test_message_purge_postgres.py
 - [x] T051 [P] [US3] Teste de contrato: nenhuma operação do Contrato OpenAPI de Chat nem rota do `chat-api` apaga várias mensagens ou as mensagens de um autor (cenário 3.3, FR-005), em services/chat-api/tests/contract/test_no_bulk_message_delete_contract.py
 
 ### Implementação da história de usuário 3
 
-- [ ] T052 [US3] **Espera o merge do #206 (ADR-059).** `CHAT_MESSAGE_RETENTION_MONTHS` (padrão 60, mínimo 1) e `CHAT_MESSAGE_PURGE_BATCH_SIZE` (padrão 500) em `ChatSettings`, documentadas em .env.example e infra/compose/.env.example, em services/chat-api/src/chat_api/settings.py
-- [ ] T053 [US3] **Espera o merge do #206 (ADR-059).** Porta `MessagePurgeExtension` (`before_delete(repos, message_ids)`) e a seleção e exclusão de um lote (`created_at < corte ORDER BY created_at LIMIT n FOR UPDATE SKIP LOCKED`, depois `DELETE`), em services/chat-api/src/chat_api/application/ports/message_purge.py e services/chat-api/src/chat_api/infrastructure/postgres_message_repository.py
-- [ ] T054 [US3] **Espera o merge do #206 (ADR-059).** Caso de uso do expurgo ([pesquisa, R7](research.md#r7-expurgo-diário-dos-5-anos-t8-adr-059)): um lote por transação, extensões antes do `DELETE`, até não sobrar nenhuma; resumo com corte, prazo, quantidade, lotes e duração, em services/chat-api/src/chat_api/application/message_purge.py
-- [ ] T055 [US3] **Espera o merge do #206 (ADR-059).** Rotina `python -m chat_api.jobs.purge_expired_messages`, com a lista de extensões vazia, uma linha JSON de log técnico por execução (ADR-008, ADR-059 item 7) e código de saída 1 na falha, em services/chat-api/src/chat_api/jobs/purge_expired_messages.py
-- [ ] T056 [US3] **Espera o merge do #206 (ADR-059).** Serviço `chat-message-purge` no Compose, num laço como o `chat-member-reconciliation`, com `CHAT_MESSAGE_PURGE_INTERVAL_SECONDS` (padrão 86400, só no Compose) e as variáveis do `chat-api`, em infra/compose/docker-compose.yml
+- [x] T052 [US3] **Espera o merge do #206 (ADR-059).** `CHAT_MESSAGE_RETENTION_MONTHS` (padrão 60, mínimo 1) e `CHAT_MESSAGE_PURGE_BATCH_SIZE` (padrão 500) em `ChatSettings`, documentadas em .env.example e infra/compose/.env.example, em services/chat-api/src/chat_api/settings.py
+- [x] T053 [US3] **Espera o merge do #206 (ADR-059).** Porta `MessagePurgeExtension` (`before_delete(repos, message_ids)`) e a seleção e exclusão de um lote (`created_at < corte ORDER BY created_at LIMIT n FOR UPDATE SKIP LOCKED`, depois `DELETE`), em services/chat-api/src/chat_api/application/ports/message_purge.py e services/chat-api/src/chat_api/infrastructure/postgres_message_repository.py
+- [x] T054 [US3] **Espera o merge do #206 (ADR-059).** Caso de uso do expurgo ([pesquisa, R7](research.md#r7-expurgo-diário-dos-5-anos-t8-adr-059)): um lote por transação, extensões antes do `DELETE`, até não sobrar nenhuma; resumo com corte, prazo, quantidade, lotes e duração, em services/chat-api/src/chat_api/application/message_purge.py
+- [x] T055 [US3] **Espera o merge do #206 (ADR-059).** Rotina `python -m chat_api.jobs.purge_expired_messages`, com a lista de extensões vazia, uma linha JSON de log técnico por execução (ADR-008, ADR-059 item 7) e código de saída 1 na falha, em services/chat-api/src/chat_api/jobs/purge_expired_messages.py
+- [x] T056 [US3] **Espera o merge do #206 (ADR-059).** Serviço `chat-message-purge` no Compose, num laço como o `chat-member-reconciliation`, com `CHAT_MESSAGE_PURGE_INTERVAL_SECONDS` (padrão 86400, só no Compose) e as variáveis do `chat-api`, em infra/compose/docker-compose.yml
 
 **Ponto de verificação**: as três histórias funcionam.
 
@@ -174,7 +174,7 @@ Os testes dessas tarefas podem ser escritos antes, com a marca da tarefa que ele
 
 ## Fase 6: Acabamento e assuntos transversais
 
-- [ ] T057 [P] Documentar a rotina de expurgo, o agendamento diário que ela precisa na nuvem (SC-003; fora do repositório até haver Terraform), o passo da propriedade na reconciliação e as variáveis novas, citando o ADR-059, em services/chat-api/README.md
+- [x] T057 [P] Documentar a rotina de expurgo, o agendamento diário que ela precisa na nuvem (SC-003; fora do repositório até haver Terraform), o passo da propriedade na reconciliação e as variáveis novas, citando o ADR-059, em services/chat-api/README.md
 - [x] T058 Voltar `x-sura-status` de `getConversation`, `listConversationMessages`, `listConversationHistory` e `listConversations` a `IMPLEMENTADO` quando o código delas estiver na branch, tirar dos textos a nota "A SPEC-026 ainda não está implementada", validar com o Redocly e conferir services/chat-api/tests/contract/test_contract_coverage.py, em docs/04-contratos/openapi/chat.openapi.yaml
 - [ ] T059 Rodar `python -m ruff check services/chat-api/src services/chat-api/tests`, `python -m pytest services/chat-api`, `npm --prefix apps/mobile run lint`, `npm --prefix apps/mobile test` e `npx tsc --noEmit` em apps/mobile, com tudo verde
 - [ ] T060 Medir o SC-001 e o SC-002 no aparelho, conforme o [guia de validação](quickstart.md), e registrar os números na descrição do PR
