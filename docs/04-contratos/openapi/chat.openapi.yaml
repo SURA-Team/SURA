@@ -941,7 +941,7 @@ paths:
       tags: [Mensagens]
       summary: Pedir a prévia de um link antes do envio
       operationId: createLinkPreview
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação e o colaborador ativo no Chat
       description: |
         O Serviço de Chat busca a página do endereço e guarda a prévia com um
@@ -1037,7 +1037,7 @@ paths:
       tags: [Mensagens]
       summary: Imagem da prévia de um link
       operationId: getLinkPreviewImage
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Prévia ainda não enviada: só quem a pediu. Prévia de uma mensagem: participante
         com período vigente que entrou na conversa até o envio da mensagem (DEC-017 q3).

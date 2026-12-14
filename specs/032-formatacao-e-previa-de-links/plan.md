@@ -166,6 +166,8 @@ Como desfazer: cancelar o pedido com `AbortController` no envio, só no aplicati
 - **Pedido acima do limite e prévia desligada não gravam linha**, só log. Motivo: gravar deixaria uma conta inserir linhas sem limite. Desfazer: gravar com estado próprio.
 - **`linkPreviewId: null` no envio responde 400** (o contrato não declara `nullable`), e **`linkPreviewId` inválido na rota da imagem responde 404** (a operação não tem 400). Desfazer: declarar no contrato.
 - **App:** a fonte da imagem no nativo chama `markAuthenticatedActivity` (o pedido renova a sessão no servidor). Para a N10, `useConversationMessages` ainda não marca a mensagem vinda do tempo real; a ligação da T067 marca em `applyIncoming`. As partes de tela (T045, T046, T065–T067, T069) esperam o Figma.
+- **Loggers `httpx` e `httpcore` em WARNING ao subir o app** (`silence_http_client_logs()` em `create_app`). Motivo: com o raiz em INFO, o `httpx` gravava o endereço pedido, com o token da consulta (achado da T078). Desfazer: tirar a chamada; o teste de logs com o raiz em INFO volta a falhar.
+- **Para a PO:** o texto de `getLinkPreviewImage` diz "buscada na origem a cada pedido", mas há o cache de 10 minutos da N9; e o 404 da mensagem excluída só aparece com a SPEC-031 (T076).
 - **Pendente da Tech Lead:** a N15 (nova busca no toque em enviar quando falta menos de 60 s) faz o envio esperar esse pedido, contra o item 4 do ADR-051.
 
 ## Pendências de tela e escopo

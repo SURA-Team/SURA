@@ -52,6 +52,23 @@ src/chat_api/
 
 A escuta usa o `DATABASE_URL` numa conexão própria e longa: ela precisa ser direta ao PostgreSQL, sem *pooler* em modo de transação, que não repassa o `LISTEN`.
 
+## Prévia de links
+
+A [SPEC-032 — Formatação e prévia de links](../../specs/032-formatacao-e-previa-de-links/spec.md) acrescenta `createLinkPreview` e `getLinkPreviewImage`; as regras estão no [plano da SPEC-032](../../specs/032-formatacao-e-previa-de-links/plan.md) e no [ADR-051 — Prévia de links no Chat](../../docs/02-arquitetura/adrs/ADR-051-previa-de-links-no-chat.md). A busca fica em `infrastructure/link_preview/`, com um cliente HTTP próprio, separado dos clientes internos, e o log `chat_link_preview_fetch` e `chat_link_preview_image` em `link_preview_log.py`.
+
+O serviço passa a precisar de saída para a internet nas portas 80 e 443. Os metadados da nuvem e os endereços internos ficam bloqueados pelo próprio código; os domínios públicos do SURA entram em `CHAT_LINK_PREVIEW_BLOCKED_HOSTS` em cada ambiente.
+
+| Variável | Para |
+| --- | --- |
+| `CHAT_LINK_PREVIEW_ENABLED` | `false` desliga a busca e a imagem da prévia (padrão `true`). |
+| `CHAT_LINK_PREVIEW_TTL_SECONDS` | Validade da prévia ainda não usada num envio (padrão 3600). |
+| `CHAT_LINK_PREVIEW_MAX_PER_MINUTE` | Pedidos de prévia por colaborador por minuto (padrão 20). |
+| `CHAT_LINK_PREVIEW_PAGE_TIMEOUT_SECONDS` e `CHAT_LINK_PREVIEW_PAGE_MAX_BYTES` | Tempo total e bytes lidos da página (padrões 2,5 e 524288). |
+| `CHAT_LINK_PREVIEW_IMAGE_TIMEOUT_SECONDS` e `CHAT_LINK_PREVIEW_IMAGE_MAX_BYTES` | Tempo total e bytes da imagem na origem (padrões 3 e 5242880). |
+| `CHAT_LINK_PREVIEW_MAX_REDIRECTS` | Redirecionamentos seguidos por busca (padrão 3). |
+| `CHAT_LINK_PREVIEW_BLOCKED_HOSTS` | Domínios que a busca nunca acessa, separados por vírgula, com os subdomínios. Os servidores das URLs-base da configuração já ficam bloqueados. |
+| `CHAT_LINK_PREVIEW_TEST_ALLOWED_HOSTS` | Nomes liberados para a busca nos testes, separados por vírgula, inclusive em porta alta. Só em `SURA_ENV` `local` e `test`; em outro ambiente, o serviço não sobe com ela preenchida. |
+
 ## Como rodar
 
 Com o Compose da raiz, o serviço sobe com o banco, as migrações (`chat-api-init`), o registro do catálogo (`chat-api-catalogo`) e a rotina `chat-member-reconciliation`; o acesso é pelo gateway, em `/api/v1/chat/`. Veja o [README da raiz](../../README.md).
@@ -83,6 +100,7 @@ python -m pytest services/chat-api
 - `tests/unit`: domínio, `ProfileResolver` e registro do catálogo.
 - `tests/contract`: respostas conferidas contra o contrato de Chat.
 - `tests/integration`: banco e clientes HTTP. Rodam só com as variáveis abaixo; sem elas, ficam pulados.
+- Os testes da busca da prévia (`tests/integration/test_link_preview_fetch.py`, `test_link_preview_rebinding.py` e a parte sem banco de `test_link_preview_no_sensitive_data_in_logs.py`) rodam sem variável: sobem um servidor HTTP em `127.0.0.1`, numa porta alta, alcançado pelo nome `pagina-de-teste`, liberado por `CHAT_LINK_PREVIEW_TEST_ALLOWED_HOSTS` e levado ao `127.0.0.1` por um resolvedor de teste. Nada sai para a internet.
 
 | Variável | Para |
 | --- | --- |

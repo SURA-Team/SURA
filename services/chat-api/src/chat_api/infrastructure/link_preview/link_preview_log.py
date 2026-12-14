@@ -21,6 +21,19 @@ LINK_PREVIEW_LOGGER_NAME = "chat_api.link_preview"
 SERVICE_NAME = "chat-api"
 FETCH_EVENT = "chat_link_preview_fetch"
 IMAGE_EVENT = "chat_link_preview_image"
+# Em INFO, o `httpx` registra o endereco de cada pedido (`HTTP Request: GET ...`), com a
+# consulta, e o `httpcore` detalha a conexao em DEBUG (SPEC-032, T078; pesquisa R13).
+HTTP_CLIENT_LOGGER_NAMES = ("httpx", "httpcore")
+
+
+def silence_http_client_logs() -> None:
+    """Deixa os loggers do `httpx` e do `httpcore` em WARNING no processo.
+
+    Decisao da Tech Lead (2026-12-14): vale para qualquer nivel do logger raiz.
+    """
+
+    for name in HTTP_CLIENT_LOGGER_NAMES:
+        logging.getLogger(name).setLevel(logging.WARNING)
 
 
 class LinkPreviewLog:
