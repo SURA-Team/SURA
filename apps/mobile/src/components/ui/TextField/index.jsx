@@ -38,6 +38,8 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {object} [labelStyle] ajuste do rótulo para frames que o desenham
  *   diferente, como os do envio de arquivo (ARQ 01.03 e 01.04).
  * @param {object} [inputStyle] ajuste da caixa do campo, pelo mesmo motivo.
+ * @param {boolean} [disabled] campo que ainda não aceita digitação, com o fundo
+ *   cinza, como a hora do prazo antes da data (TAR 35.01).
  */
 export const HINT_TONES = Object.freeze({
   DEFAULT: "default",
@@ -90,6 +92,7 @@ export default function TextField({
   multiline = false,
   locked = false,
   optional = false,
+  disabled = false,
   appearance = FIELD_APPEARANCES.DEFAULT,
   accessibilityState,
   inputRef,
@@ -121,7 +124,7 @@ export default function TextField({
       ) : (
         <TextInput
           accessibilityLabel={label}
-          accessibilityState={{ ...accessibilityState, invalid: Boolean(error) }}
+          accessibilityState={{ ...accessibilityState, disabled, invalid: Boolean(error) }}
           multiline={multiline}
           onChangeText={onChangeText}
           onFocus={handleFocus}
@@ -136,9 +139,11 @@ export default function TextField({
             multiline && styles.inputMultiline,
             error && styles.inputError,
             error && errorTone === "warning" && styles.inputWarning,
+            disabled && styles.inputDisabled,
           ]}
           value={value}
           {...textInputProps}
+          editable={disabled ? false : textInputProps.editable}
         />
       )}
 
@@ -171,6 +176,7 @@ export const fieldStyles = StyleSheet.create({
   inputEdit: { borderColor: colors.palette.grey[400] },
   inputError: { borderColor: colors.wireframe.errorStrong },
   inputWarning: { borderColor: colors.status.warningText },
+  inputDisabled: { backgroundColor: colors.palette.grey[100] },
   locked: {
     borderColor: colors.palette.grey[200],
     backgroundColor: colors.palette.grey[100],

@@ -113,7 +113,7 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
 
     expect(labels).toEqual(expect.arrayContaining([
       "Contato e responsáveis",
-      "Responsável",
+      "Responsáveis",
       "Telefone de contato",
       "E-mail",
       "Opcional",
@@ -202,8 +202,7 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
           street: "Avenida Central",
           number: "120",
           district: "Centro",
-          managerId: "manager-ana-prado",
-          managerName: "Ana Prado",
+          managers: [{ id: "manager-ana-prado", name: "Ana Prado", primary: true }],
         },
       }));
     });
@@ -216,7 +215,7 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
       "Confira cada etapa. Toque em Alterar para corrigir.",
       "Dados", "Endereço", "Contato e responsáveis",
       "Hotel Curitiba", "Hotel", "Começa como Ativa",
-      "Avenida Central, 120 — Centro", "Curitiba, Paraná", "Ana Prado",
+      "Avenida Central, 120 — Centro", "Curitiba, Paraná", "Ana Prado (principal)",
       "Foto", "Opcional", "Adicionar foto",
     ]));
     // Telefone e e-mail em branco não aparecem no resumo.
@@ -256,8 +255,7 @@ describe("cadastro de propriedade (TASK-ORG-030)", () => {
             city: "Curitiba",
             street: "Avenida Central",
             number: "120",
-            managerId: "manager-ana-prado",
-            managerName: "Ana Prado",
+            managers: [{ id: "manager-ana-prado", name: "Ana Prado", primary: true }],
           },
         }),
       );

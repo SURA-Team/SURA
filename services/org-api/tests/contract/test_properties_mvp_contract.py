@@ -18,7 +18,7 @@ def _post(api: ContractContext, body: dict) -> object:
 
 
 def test_CadastroSemResponsavelRetorna400(api: ContractContext) -> None:
-    field = "managerId"
+    field = "managers"
     body = property_body()
     del body[field]
 

@@ -31,6 +31,14 @@ import {
 // Mock de cliente (ADR-021) das operações de propriedades do contrato
 // `estrutura-organizacional.openapi.yaml`. Mesmos formatos, códigos de erro e
 // controle otimista por `ETag` da API real; o estado vive só em memória.
+//
+// Responsáveis (SPEC-013, ADR-040): a propriedade ativa tem de 1 a 5, com um
+// principal, em `managers`; a resposta repete o principal em `managerId` e
+// `managerName`, obsoletos, como o servidor. A escrita aceita só `managers`.
+
+// Limite de responsáveis por propriedade (FR-011).
+const PROPERTY_MANAGERS_LIMIT = 5;
+const NO_MANAGERS = Object.freeze([]);
 
 // Propriedades criadas e editadas na execução atual. As fixtures são congeladas
 // e compartilhadas; a versão vigente de cada uma fica aqui.
@@ -39,6 +47,13 @@ const propertyOverrides = new Map();
 
 // Versão de cada propriedade, para o `ETag`. Sem entrada, a versão é 1.
 const versions = new Map();
+
+/** Volta ao estado inicial das fixtures. Só para os testes automatizados. */
+export function resetPropertiesMock() {
+  createdProperties.length = 0;
+  propertyOverrides.clear();
+  versions.clear();
+}
 
 function allProperties() {
   return [...createdProperties, ...MOCK_PROPERTIES].map(
@@ -115,6 +130,28 @@ function photoUrlOf(photoFileId) {
   return `${MOCK_PHOTO_URL_SCHEME}${photoFileId.replace(/^file-/, "")}`;
 }
 
+function managersOf(property) {
+  return property?.managers ?? NO_MANAGERS;
+}
+
+/**
+ * `managers` da resposta, com o principal primeiro, e o espelho obsoleto em
+ * `managerId` e `managerName` (research D1). Sem responsáveis, como na
+ * propriedade inativa, os três ficam de fora (RN-ORG-40).
+ */
+function presentManagers(property) {
+  const managers = managersOf(property);
+  const primary = managers.find((manager) => manager.primary);
+
+  if (!primary) return {};
+
+  return {
+    managers: managers.map((manager) => ({ ...manager })),
+    managerId: primary.id,
+    ...(primary.name ? { managerName: primary.name } : {}),
+  };
+}
+
 /**
  * Resposta no formato `Property`, com `photoUrl` resolvida e sem campos vazios.
  * Os setores são os vigentes do tipo, lidos a cada resposta (ADR-017).
@@ -122,10 +159,11 @@ function photoUrlOf(photoFileId) {
 function present(property) {
   const photoUrl = photoUrlOf(property.photoFileId);
   // `teamSize` é só das fixtures, para os mocks de setores; não é do contrato.
-  const { photoFileId, teamSize, ...rest } = property;
+  const { photoFileId, teamSize, managers: _managers, ...rest } = property;
 
   return {
     ...rest,
+    ...presentManagers(property),
     // Contado dos usuários do mock, como a lista de usuários da propriedade.
     collaboratorsCount: countPropertyLinks(property.id).linkedUsersCount,
     sectors: sectorRefsOfType(property.type),
@@ -133,15 +171,16 @@ function present(property) {
   };
 }
 
-function saveProperty(current, changes, historyDescription) {
+/** Uma entrada de histórico para cada descrição, a mais recente primeiro. */
+function saveProperty(current, changes, ...historyDescriptions) {
+  const occurredAt = new Date().toISOString();
   const property = Object.freeze({
     ...current,
     ...changes,
     history: Object.freeze([
-      Object.freeze({
-        occurredAt: new Date().toISOString(),
-        description: historyDescription,
-      }),
+      ...historyDescriptions.map((description) =>
+        Object.freeze({ occurredAt, description }),
+      ),
       ...current.history,
     ]),
   });
@@ -300,7 +339,7 @@ const CREATE_FIELDS = [
   "stateCode",
   "city",
   "addressLine",
-  "managerId",
+  "managers",
   "phone",
   "email",
   "notes",
@@ -308,14 +347,84 @@ const CREATE_FIELDS = [
   "photoDescription",
 ];
 const UPDATE_FIELDS = CREATE_FIELDS.filter((field) => field !== "type");
+const MANAGER_INPUT_FIELDS = Object.freeze(["id", "primary"]);
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * `managers` de `PropertyInput`, `PropertyUpdateInput` e `PropertyActivateInput`
+ * (SPEC-013, research D3), com as recusas nesta ordem, todas 400 sem o valor:
+ * lista ausente ou vazia e mais de 5 em `managers`; `id` repetido em
+ * `managers[<posição>].id`; dois ou mais itens sem exatamente um principal em
+ * `managers`; quem não é candidato em `managers[<posição>].id`.
+ *
+ * Só os novos são conferidos como candidatos: quem já está em
+ * `currentManagers` continua sem nova conferência. Com um único item, ele é o
+ * principal (RN-ORG-35). Devolve a lista gravada, com o principal primeiro.
+ */
+function readManagersInput(managers, { currentManagers = NO_MANAGERS } = {}) {
+  if (!Array.isArray(managers) || managers.length === 0) throw validationError("managers");
+  if (managers.length > PROPERTY_MANAGERS_LIMIT) throw validationError("managers");
+
+  const ids = managers.map((item, position) => {
+    if (!item || typeof item !== "object") throw validationError(`managers[${position}].id`);
+
+    const unknownField = Object.keys(item).find(
+      (field) => !MANAGER_INPUT_FIELDS.includes(field),
+    );
+    if (unknownField) throw validationError(`managers[${position}].${unknownField}`);
+
+    return typeof item.id === "string" ? item.id.trim() : "";
+  });
+  ids.forEach((id, position) => {
+    if (!id || ids.indexOf(id) !== position) throw validationError(`managers[${position}].id`);
+  });
+
+  const primaries = managers.filter((item) => item.primary === true).length;
+  if (managers.length > 1 && primaries !== 1) throw validationError("managers");
+
+  const resolved = ids.map((id, position) => {
+    const person =
+      currentManagers.find((manager) => manager.id === id) ??
+      MOCK_PROPERTY_MANAGERS.find((manager) => manager.id === id);
+    if (!person) throw validationError(`managers[${position}].id`);
+
+    return Object.freeze({
+      id,
+      name: person.name,
+      primary: managers.length === 1 || managers[position].primary === true,
+      // Cargo e propriedade do vínculo (research D10).
+      ...(person.jobTitleName ? { jobTitleName: person.jobTitleName } : {}),
+      ...(person.linkPropertyName ? { linkPropertyName: person.linkPropertyName } : {}),
+    });
+  });
+
+  return Object.freeze([
+    ...resolved.filter((manager) => manager.primary),
+    ...resolved.filter((manager) => !manager.primary),
+  ]);
+}
+
+/** Na propriedade inativa, `managers` com itens é recusado (RN-ORG-21). */
+function readInactiveManagersInput(managers) {
+  if (Array.isArray(managers) && managers.length === 0) return NO_MANAGERS;
+  if (managers !== undefined) throw validationError("managers");
+
+  return NO_MANAGERS;
+}
+
+function managersKey(managers) {
+  return managersOf({ managers })
+    .map((manager) => `${manager.id}:${manager.primary ? 1 : 0}`)
+    .join("|");
+}
 
 /**
  * Validação de `PropertyInput` e `PropertyUpdateInput`, com as recusas do
  * ADR-011: campo desconhecido, ausente ou inválido vira `VALIDATION_ERROR` com
- * `details.field`, sem ecoar o valor.
+ * `details.field`, sem ecoar o valor. `readManagers` lê `managers` na posição
+ * em que o responsável era conferido.
  */
-function readPropertyInput(input = {}, { allowedFields }) {
+function readPropertyInput(input = {}, { allowedFields, readManagers }) {
   const unknownField = Object.keys(input).find(
     (field) => !allowedFields.includes(field),
   );
@@ -323,7 +432,9 @@ function readPropertyInput(input = {}, { allowedFields }) {
 
   const text = (field) => String(input[field] ?? "").trim();
   const values = Object.fromEntries(
-    allowedFields.map((field) => [field, text(field)]),
+    allowedFields
+      .filter((field) => field !== "managers")
+      .map((field) => [field, text(field)]),
   );
 
   // RN-ORG-198: obrigatórios; telefone, e-mail, observações e foto opcionais.
@@ -346,9 +457,7 @@ function readPropertyInput(input = {}, { allowedFields }) {
   if (!findRegionByState(values.stateCode)) throw validationError("stateCode");
   if (!values.city) throw validationError("city");
   if (!values.addressLine) throw validationError("addressLine");
-  if (!MOCK_PROPERTY_MANAGERS.some((manager) => manager.id === values.managerId)) {
-    throw validationError("managerId");
-  }
+  values.managers = readManagers(input.managers);
   // Telefone opcional; quando informado, gravado só com os dígitos (SPEC-021).
   if (values.phone) {
     const phone = normalizePhone(values.phone);
@@ -376,9 +485,6 @@ function stateNameOf(stateCode) {
 
 /** Campos gravados a partir da entrada; os opcionais vazios ficam de fora. */
 function toPropertyRecord(values) {
-  const manager = MOCK_PROPERTY_MANAGERS.find(
-    (item) => item.id === values.managerId,
-  );
   const optional = (field) => (values[field] ? { [field]: values[field] } : {});
 
   return {
@@ -390,8 +496,7 @@ function toPropertyRecord(values) {
     stateCode: values.stateCode.toUpperCase(),
     zipCode: values.zipCode,
     addressLine: values.addressLine,
-    managerId: values.managerId,
-    managerName: manager.name,
+    managers: values.managers,
     phone: values.phone || undefined,
     email: values.email || undefined,
     notes: values.notes || undefined,
@@ -434,7 +539,10 @@ export async function createProperty(input = {}, context = {}) {
 
   assertPermission(context, PERMISSIONS.PROPERTIES_CREATE);
 
-  const values = readPropertyInput(input, { allowedFields: CREATE_FIELDS });
+  const values = readPropertyInput(input, {
+    allowedFields: CREATE_FIELDS,
+    readManagers: (managers) => readManagersInput(managers),
+  });
 
   assertNotTheErrorScenario(values.name);
   assertDocumentIsAvailable(values.document);
@@ -466,6 +574,10 @@ export async function createProperty(input = {}, context = {}) {
  * `updateProperty`. `type` é imutável e recusado com 400 (ADR-017); a
  * situação não muda pela edição e `status` é recusado (ADR-037); setores e
  * colaboradores não mudam; exige `If-Match`.
+ *
+ * `managers` é a lista final de responsáveis (SPEC-013): obrigatória na
+ * propriedade ativa, só os novos são conferidos, e a troca muda a versão. Na
+ * propriedade inativa, a lista com itens é recusada (RN-ORG-21).
  */
 export async function updateProperty(id, input = {}, { etag, roles } = {}) {
   await mockLatency();
@@ -474,15 +586,23 @@ export async function updateProperty(id, input = {}, { etag, roles } = {}) {
 
   assertPermission({ roles }, PERMISSIONS.PROPERTIES_UPDATE);
 
-  const values = readPropertyInput(input, { allowedFields: UPDATE_FIELDS });
+  const values = readPropertyInput(input, {
+    allowedFields: UPDATE_FIELDS,
+    readManagers: (managers) =>
+      current.status === PROPERTY_STATUS.INACTIVE
+        ? readInactiveManagersInput(managers)
+        : readManagersInput(managers, { currentManagers: managersOf(current) }),
+  });
 
   assertCurrentVersion(current, etag, values.name);
   assertNotTheErrorScenario(values.name);
   assertDocumentIsAvailable(values.document, current.id);
 
+  const managersChanged = managersKey(values.managers) !== managersKey(managersOf(current));
   const property = saveProperty(
     current,
     toPropertyRecord(values),
+    ...(managersChanged ? ["Responsáveis atualizados"] : []),
     "Dados cadastrais atualizados",
   );
 
@@ -522,9 +642,10 @@ export async function inactivateProperty(id, { etag, roles } = {}) {
     });
   }
 
+  // A inativação encerra todos os responsáveis (RN-ORG-21 e RN-ORG-40).
   const property = saveProperty(
     current,
-    { status: PROPERTY_STATUS.INACTIVE },
+    { status: PROPERTY_STATUS.INACTIVE, managers: NO_MANAGERS },
     "Propriedade inativada",
   );
 
@@ -533,18 +654,19 @@ export async function inactivateProperty(id, { etag, roles } = {}) {
 
 /**
  * `activateProperty`: reativa a propriedade inativa, sempre como `active`, com
- * o responsável escolhido (RN-ORG-10 e RN-ORG-31). Os vínculos anteriores não
- * voltam (RN-ORG-27). Propriedade ativa é 409 `PROPERTY_NOT_INACTIVE`; responsável ausente ou desconhecido é 400 em
- * `managerId`.
+ * os responsáveis escolhidos (RN-ORG-10, RN-ORG-31 e SPEC-013), nas regras de
+ * `managers` do cadastro. Os vínculos anteriores não voltam (RN-ORG-27 e
+ * RN-ORG-40). Propriedade ativa é 409 `PROPERTY_NOT_INACTIVE`.
  */
-export async function activateProperty(id, { managerId } = {}, { etag, roles } = {}) {
+export async function activateProperty(id, { managers } = {}, { etag, roles } = {}) {
   await mockLatency();
 
   const current = findPropertyOrThrow(id);
 
   assertPermission({ roles }, PERMISSIONS.PROPERTIES_UPDATE);
-  // `managerId` ausente é erro do corpo, recusado antes das regras de estado.
-  if (!managerId) throw validationError("managerId");
+  // A lista ausente ou vazia é erro do corpo, recusado antes das regras de
+  // estado.
+  if (!Array.isArray(managers) || managers.length === 0) throw validationError("managers");
   assertCurrentVersion(current, etag);
 
   if (current.status !== PROPERTY_STATUS.INACTIVE) {
@@ -554,14 +676,180 @@ export async function activateProperty(id, { managerId } = {}, { etag, roles } =
     });
   }
 
-  const manager = MOCK_PROPERTY_MANAGERS.find((item) => item.id === managerId);
-  if (!manager) throw validationError("managerId");
-
   const property = saveProperty(
     current,
-    { status: PROPERTY_STATUS.ACTIVE, managerId: manager.id, managerName: manager.name },
+    { status: PROPERTY_STATUS.ACTIVE, managers: readManagersInput(managers) },
     "Propriedade reativada",
   );
 
   return { property: present(property), etag: etagOf(property.id) };
+}
+
+function managerChangeError(code, message, details) {
+  return new ApiRequestError(message, { status: 409, code, details });
+}
+
+/**
+ * Efeito de uma inativação ou transferência de usuário sobre os responsáveis da
+ * propriedade (SPEC-013, research D6), sem gravar nada. `userId` é o
+ * identificador do usuário como responsável, como em
+ * `UserPropertyManagerChangeInput`.
+ *
+ * - inativação: encerra a responsabilidade em todas as propriedades;
+ * - transferência para outra propriedade: encerra na origem e acrescenta como
+ *   adicional no destino, se ele respondia pela origem (FR-012 e FR-014);
+ * - transferência na mesma propriedade: nada muda.
+ *
+ * Bloqueios, nesta ordem: o único responsável (`USER_IS_LAST_PROPERTY_MANAGER`),
+ * `primaryManagers` inválido (400) e o principal sem o novo principal
+ * (`USER_IS_PRIMARY_PROPERTY_MANAGER`). Destino com 5 responsáveis não bloqueia:
+ * vira aviso.
+ */
+function planUserManagerChange({
+  userId,
+  kind,
+  originPropertyId,
+  destinationPropertyId,
+  primaryManagers = [],
+}) {
+  const properties = allProperties();
+  const isManagerOf = (property) => managersOf(property).some((manager) => manager.id === userId);
+  let ended = [];
+
+  if (kind === "inactivation") ended = properties.filter(isManagerOf);
+  else if (originPropertyId && originPropertyId !== destinationPropertyId) {
+    ended = properties.filter((property) => property.id === originPropertyId && isManagerOf(property));
+  }
+
+  const onlyManagerOf = ended.filter((property) => managersOf(property).length === 1);
+  if (onlyManagerOf.length > 0) {
+    throw managerChangeError(
+      "USER_IS_LAST_PROPERTY_MANAGER",
+      "O usuário é o último responsável de uma propriedade.",
+      {
+        propertyIds: onlyManagerOf.map((property) => property.id),
+        // O nome de cada propriedade, para o bloqueio na tela (research D11).
+        properties: onlyManagerOf.map((property) => ({
+          propertyId: property.id,
+          propertyName: property.name,
+        })),
+      },
+    );
+  }
+
+  const endedAsPrimary = ended.filter(
+    (property) => managersOf(property).find((manager) => manager.id === userId)?.primary,
+  );
+  if (!Array.isArray(primaryManagers)) throw validationError("primaryManagers");
+
+  const newPrimaryByProperty = new Map();
+  primaryManagers.forEach((item) => {
+    const property = endedAsPrimary.find((candidate) => candidate.id === item?.propertyId);
+    const stays = managersOf(property).some(
+      (manager) => manager.id === item?.userId && manager.id !== userId,
+    );
+    if (!property || !stays || newPrimaryByProperty.has(property.id)) {
+      throw validationError("primaryManagers");
+    }
+    newPrimaryByProperty.set(property.id, item.userId);
+  });
+
+  const withoutNewPrimary = endedAsPrimary.filter((property) => !newPrimaryByProperty.has(property.id));
+  if (withoutNewPrimary.length > 0) {
+    // Os nomes dos que ficam são os que o Serviço de Usuários acrescenta ao
+    // repassar o 409 (research D9): o único chamador é o mock de Usuários.
+    throw managerChangeError(
+      "USER_IS_PRIMARY_PROPERTY_MANAGER",
+      "O usuário é o responsável principal de uma propriedade com outros responsáveis.",
+      {
+        properties: withoutNewPrimary.map((property) => ({
+          propertyId: property.id,
+          propertyName: property.name,
+          remainingManagers: managersOf(property)
+            .filter((manager) => manager.id !== userId)
+            .map(({ id, name, jobTitleName, linkPropertyName }) => ({
+              id,
+              ...(name ? { name } : {}),
+              // Cargo e propriedade do vínculo, quando há (research D10).
+              ...(jobTitleName ? { jobTitleName } : {}),
+              ...(linkPropertyName ? { linkPropertyName } : {}),
+            })),
+        })),
+      },
+    );
+  }
+
+  const effects = ended.map((property) => ({
+    property,
+    change: "ended",
+    newPrimaryUserId: newPrimaryByProperty.get(property.id),
+  }));
+  const warnings = [];
+  const destination = properties.find((property) => property.id === destinationPropertyId);
+
+  if (kind === "transfer" && ended.length > 0 && destination && !isManagerOf(destination)) {
+    if (managersOf(destination).length >= PROPERTY_MANAGERS_LIMIT) {
+      warnings.push({
+        code: "PROPERTY_MANAGERS_LIMIT_REACHED",
+        propertyId: destination.id,
+        propertyName: destination.name,
+      });
+    } else {
+      const { name } = managersOf(ended[0]).find((manager) => manager.id === userId);
+      effects.push({ property: destination, change: "added", name });
+    }
+  }
+
+  return { effects, warnings };
+}
+
+function describeEffects({ effects, warnings }) {
+  return {
+    effects: effects.map(({ property, change, newPrimaryUserId }) => ({
+      propertyId: property.id,
+      propertyName: property.name,
+      change,
+      ...(newPrimaryUserId ? { newPrimaryUserId } : {}),
+    })),
+    warnings,
+  };
+}
+
+/**
+ * Mock de `checkUserPropertyManagerChange`, operação interna do `org-api`
+ * chamada pelo Serviço de Usuários (SPEC-013, research D5). Só o mock de
+ * Usuários a usa: o aplicativo não chama operações internas. Devolve
+ * `{ effects, warnings }` ou lança o 409 ou o 400.
+ */
+export function checkUserPropertyManagerChange(change) {
+  return describeEffects(planUserManagerChange(change));
+}
+
+/**
+ * Mock de `applyUserPropertyManagerChange`: confere de novo e aplica o efeito.
+ * Cada propriedade alterada ganha uma versão nova e uma entrada no histórico.
+ */
+export function applyUserPropertyManagerChange(change) {
+  const plan = planUserManagerChange(change);
+
+  plan.effects.forEach(({ property, change: kind, newPrimaryUserId, name }) => {
+    const current = managersOf(property);
+    const next =
+      kind === "ended"
+        ? current
+            .filter((manager) => manager.id !== change.userId)
+            .map((manager) =>
+              newPrimaryUserId ? { ...manager, primary: manager.id === newPrimaryUserId } : manager,
+            )
+        : [...current, { id: change.userId, name, primary: false }];
+    const managers = Object.freeze(
+      [...next.filter((manager) => manager.primary), ...next.filter((manager) => !manager.primary)].map(
+        (manager) => Object.freeze({ ...manager }),
+      ),
+    );
+
+    saveProperty(property, { managers }, "Responsáveis atualizados");
+  });
+
+  return describeEffects(plan);
 }

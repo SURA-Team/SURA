@@ -3,14 +3,16 @@
 O users-api pede o token a `issueServiceToken` da Auth API, com o identificador
 `usuarios` e o segredo de `SERVICE_CLIENT_SECRET`, e o `ServiceTokenProvider` do
 sura-common o guarda ate pouco antes de vencer. Sem o segredo, o users-api nao envia o
-token: so `local` e `test` o dispensam. Por enquanto so o aviso ao Chat
-(`syncChatMember`) usa o token; as demais chamadas internas do users-api continuam com a
-TASK-USER-034.
+token: so `local` e `test` o dispensam. O aviso ao Chat (`syncChatMember`) e as chamadas
+a Estrutura Organizacional dos responsaveis de propriedade (`checkUserPropertyManagerChange`,
+`applyUserPropertyManagerChange`, `lookupPropertiesByIds` e `lookupJobTitlesByIds`, SPEC-013)
+usam o token (revisao do Tech Lead de 2026-12-09 no #150). As demais chamadas internas do
+users-api continuam com a TASK-USER-034.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 
 import httpx
@@ -28,6 +30,9 @@ from users_api.settings import UsersSettings
 SERVICE_ID = "usuarios"
 # Destino (`aud`) do aviso de situacao e lotacao.
 CHAT_AUDIENCE = "chat"
+# Destino (`aud`) das chamadas a Estrutura Organizacional: o `SERVICE_IDENTIFIER` do
+# `org_api/api/internal_auth.py`.
+ORG_AUDIENCE = "estrutura-organizacional"
 
 
 def build_service_token_requester(
@@ -73,3 +78,25 @@ def build_service_token_provider(
             settings.auth_api_base_url, settings.auth_api_timeout_seconds, transport
         ),
     )
+
+
+def service_token_for(
+    provider: ServiceTokenProvider | None, audience: str
+) -> Callable[[], str | None] | None:
+    """O token de `provider` para `audience`, no formato que os clientes do org-api recebem.
+
+    Sem provedor (sem `SERVICE_CLIENT_SECRET`), `None`: o cliente chama sem o token, como
+    em `local` e `test`. Se a Auth API nao emitir o token, a chamada segue sem ele, e a
+    recusa do destino vira indisponibilidade no cliente (HTTP 503).
+    """
+
+    if provider is None:
+        return None
+
+    def token() -> str | None:
+        try:
+            return provider.token_for(audience)
+        except ServiceTokenUnavailableError:
+            return None
+
+    return token

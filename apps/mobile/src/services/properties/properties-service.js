@@ -1,6 +1,7 @@
 import { selectServiceImplementation } from "../service-mode";
 import * as apiImplementation from "./properties-service.api";
 import * as mockImplementation from "./properties-service.mock";
+import { withPropertyManagers } from "./property-managers";
 
 // Fachada pública do serviço de propriedades (TASK-ORG-012). As telas importam
 // sempre este módulo; a escolha entre a API do contrato
@@ -8,18 +9,34 @@ import * as mockImplementation from "./properties-service.mock";
 //
 // `context.roles` só é usado pelo mock, que não tem sessão; a API real deriva as
 // permissões do access token.
+//
+// Toda propriedade devolvida passa por `withPropertyManagers` (SPEC-013): as
+// telas leem só `managers`, e `managerId` e `managerName` ficam como fallback de
+// leitura.
 function implementation() {
   return selectServiceImplementation(apiImplementation, mockImplementation);
 }
 
+function withManagersAndEtag({ property, etag }) {
+  return { property: withPropertyManagers(property), etag };
+}
+
 /** `{ items, pagination }`. `filters`: `type`, `region` e `status`. */
 export async function listProperties({ page, pageSize, search, filters, sortOrder } = {}) {
-  return implementation().listProperties({ page, pageSize, search, filters, sortOrder });
+  const result = await implementation().listProperties({
+    page,
+    pageSize,
+    search,
+    filters,
+    sortOrder,
+  });
+
+  return { ...result, items: (result?.items ?? []).map(withPropertyManagers) };
 }
 
 /** `{ property, etag }`. */
 export async function getProperty(id) {
-  return implementation().getProperty(id);
+  return withManagersAndEtag(await implementation().getProperty(id));
 }
 
 /** `{ types, states, regions? }`, cada um com `{ label, value }`. */
@@ -41,27 +58,33 @@ export async function listPropertyManagers({ query, limit, propertyId } = {}) {
   return implementation().listPropertyManagers({ query, limit, propertyId });
 }
 
-/** `input` no formato de `PropertyInput`; devolve a propriedade criada. */
+/**
+ * `input` no formato de `PropertyInput`, com `managers` (SPEC-013); devolve a
+ * propriedade criada.
+ */
 export async function createProperty(input, context = {}) {
-  return implementation().createProperty(input, context);
+  return withPropertyManagers(await implementation().createProperty(input, context));
 }
 
 /** `input` no formato de `PropertyUpdateInput`; devolve `{ property, etag }`. */
 export async function updateProperty(id, input, { etag, roles } = {}) {
-  return implementation().updateProperty(id, input, { etag, roles });
+  return withManagersAndEtag(await implementation().updateProperty(id, input, { etag, roles }));
 }
 
 /** Devolve `{ property, etag }`. */
 export async function inactivateProperty(id, { etag, roles } = {}) {
-  return implementation().inactivateProperty(id, { etag, roles });
+  return withManagersAndEtag(await implementation().inactivateProperty(id, { etag, roles }));
 }
 
 /**
- * Reativa a propriedade inativa com o responsável escolhido (TASK-ORG-024);
- * devolve `{ property, etag }`.
+ * Reativa a propriedade inativa com os responsáveis escolhidos
+ * (`PropertyActivateInput.managers`, TASK-ORG-024 e SPEC-013); devolve
+ * `{ property, etag }`.
  */
-export async function activateProperty(id, { managerId } = {}, { etag, roles } = {}) {
-  return implementation().activateProperty(id, { managerId }, { etag, roles });
+export async function activateProperty(id, { managers } = {}, { etag, roles } = {}) {
+  return withManagersAndEtag(
+    await implementation().activateProperty(id, { managers }, { etag, roles }),
+  );
 }
 
 export { MANAGER_SEARCH_DEFAULT_LIMIT } from "./properties-service.mock";

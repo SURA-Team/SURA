@@ -11,6 +11,7 @@ import PropertyPhotoStep from "@/features/properties/components/PropertyPhotoSte
 import InlineNotice from "@/components/ui/InlineNotice";
 import { propertyEditDiscardChangesDialog } from "@/features/properties/property-dialogs";
 import {
+  PROPERTY_FIELD_MESSAGES,
   findStepByField,
   getFormErrorNotice,
   hasStepChanges,
@@ -155,6 +156,11 @@ export default function PropertyEditForm({
 
     const stepErrors = validatePropertyFormStep(step, values);
 
+    // Na edição, faltar o principal quer dizer que ele foi retirado (PROP 13.12).
+    if (stepErrors.managers === PROPERTY_FIELD_MESSAGES.managersPrimary) {
+      stepErrors.managers = PROPERTY_FIELD_MESSAGES.managersPrimaryRemoved;
+    }
+
     if (Object.keys(stepErrors).length > 0) {
       setErrors(stepErrors);
       return;
@@ -195,6 +201,15 @@ export default function PropertyEditForm({
 
   useHardwareBack(handleHardwareBack);
 
+  // PROP 13.12: retirado o principal, a moldura de erro e a mensagem aparecem
+  // na hora, sem esperar o salvamento; o aviso do topo continua só no envio.
+  const managers = values.managers ?? [];
+  const isPrimaryRemoved = managers.length > 0 && !managers.some((manager) => manager.primary);
+  const shownErrors =
+    isPrimaryRemoved && !errors.managers
+      ? { ...errors, managers: PROPERTY_FIELD_MESSAGES.managersPrimaryRemoved }
+      : errors;
+
   return (
     <View style={styles.screen}>
       <KeyboardAwareScrollView
@@ -213,7 +228,7 @@ export default function PropertyEditForm({
 
         <StepComponent
           addressLookup={addressLookup}
-          errors={errors}
+          errors={shownErrors}
           isEditing
           notice={getFormErrorNotice(errors, { action: "salvar" })}
           onChange={updateValue}

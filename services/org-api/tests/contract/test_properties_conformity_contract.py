@@ -1,5 +1,8 @@
 """Contrato HTTP de propriedades ajustado pela TASK-ORG-056: `sectors`, `collaboratorsCount`,
-`managerId` obrigatorio na edicao e `listPropertyLinkedUsers`."""
+responsaveis obrigatorios na edicao e `listPropertyLinkedUsers`.
+
+Com a SPEC-013, os responsaveis sao a lista `managers`, e os nomes vem de
+`lookupUsersByIds` (research D1 e D4)."""
 
 from __future__ import annotations
 
@@ -81,67 +84,82 @@ def test_ListagemOmiteOsSetores(api: ContractContext) -> None:
     assert "sectors" not in response.json()["data"]["items"][0]
 
 
-# getProperty: managerName, pela lista de listPropertyManagerCandidates
+# getProperty e listProperties: nomes dos responsaveis em lookupUsersByIds (research D4)
 
 
-def test_DetalheDevolveOManagerNameDoResponsavel(api: ContractContext) -> None:
-    created = api.create(managerId="user-20")
-    api.managers.calls.clear()
+def test_DetalheDevolveONomeDosResponsaveisEOManagerNameDoPrincipal(api: ContractContext) -> None:
+    created = api.create(managers=[{"id": "user-20", "primary": True}, {"id": "user-10"}])
+    api.managers.lookup_calls.clear()
 
     response = api.client.get(f"/api/v1/properties/{created['id']}", headers=api.headers())
 
-    assert response.json()["data"]["managerId"] == "user-20"
-    assert response.json()["data"]["managerName"] == "Responsável user-20"
-    assert api.managers.calls == [(None, 50)]
+    data = response.json()["data"]
+    assert data["managers"] == [
+        {"id": "user-20", "name": "Responsável user-20", "primary": True},
+        {"id": "user-10", "name": "Responsável user-10", "primary": False},
+    ]
+    assert (data["managerId"], data["managerName"]) == ("user-20", "Responsável user-20")
+    # Uma so consulta, sem `propertyId`, que so conta na conferencia (research D4).
+    assert api.managers.lookup_calls == [(("user-20", "user-10"), None)]
 
 
-def test_CadastroDevolveOManagerNameSemSegundaConsulta(api: ContractContext) -> None:
-    created = api.create(managerId="user-10")
+def test_CadastroDevolveOsNomesSemSegundaConsulta(api: ContractContext) -> None:
+    created = api.create()
 
     assert created["managerName"] == "Responsável user-10"
-    assert len(api.managers.calls) == 1
+    assert len(api.managers.lookup_calls) == 1
 
 
-def test_ResponsavelForaDaListaSaiSemManagerName(api: ContractContext) -> None:
-    created = api.create(managerId="user-30")
-    api.managers.candidate_ids = ["user-10", "user-20"]
+def test_ResponsavelSemNomeSaiSemNameESemManagerName(api: ContractContext) -> None:
+    created = api.create(managers=[{"id": "user-30"}])
+    api.managers.without_name = {"user-30"}
 
     response = api.client.get(f"/api/v1/properties/{created['id']}", headers=api.headers())
 
     assert response.status_code == 200
-    assert response.json()["data"]["managerId"] == "user-30"
-    assert "managerName" not in response.json()["data"]
+    data = response.json()["data"]
+    assert data["managers"] == [{"id": "user-30", "primary": True}]
+    assert data["managerId"] == "user-30"
+    assert "managerName" not in data
 
 
-def test_UsuariosForaDoArDetalheSaiSemManagerName(api: ContractContext) -> None:
+def test_UsuariosForaDoArDetalheSaiSemNomes(api: ContractContext) -> None:
+    # Caso de borda da spec: a propriedade sai sem o nome, sem impedir a resposta.
     created = api.create()
     api.managers.available = False
 
     response = api.client.get(f"/api/v1/properties/{created['id']}", headers=api.headers())
 
     assert response.status_code == 200
+    assert response.json()["data"]["managers"] == [{"id": "user-10", "primary": True}]
     assert "managerName" not in response.json()["data"]
 
 
-def test_ListagemNaoConsultaOsResponsaveis(api: ContractContext) -> None:
+def test_ListagemTrazOsNomesDeTodaAPaginaNumaSoConsulta(api: ContractContext) -> None:
     api.create()
-    api.managers.calls.clear()
+    api.create(document="11222333000181", name="Sede", managers=[{"id": "user-20"}])
+    api.managers.lookup_calls.clear()
 
     response = api.client.get("/api/v1/properties", headers=api.headers())
 
-    assert "managerName" not in response.json()["data"]["items"][0]
-    assert api.managers.calls == []
+    items = response.json()["data"]["items"]
+    assert {item["managerName"] for item in items} == {
+        "Responsável user-10",
+        "Responsável user-20",
+    }
+    assert len(api.managers.lookup_calls) == 1
+    assert sorted(api.managers.lookup_calls[0][0]) == ["user-10", "user-20"]
 
 
 def test_PropriedadeInativaNaoConsultaOsResponsaveis(api: ContractContext) -> None:
     created = api.create()
     api.client.post(f"/api/v1/properties/{created['id']}/inactivate", headers=api.headers())
-    api.managers.calls.clear()
+    api.managers.lookup_calls.clear()
 
     response = api.client.get(f"/api/v1/properties/{created['id']}", headers=api.headers())
 
-    assert "managerName" not in response.json()["data"]
-    assert api.managers.calls == []
+    assert {"managers", "managerId", "managerName"}.isdisjoint(response.json()["data"])
+    assert api.managers.lookup_calls == []
 
 
 # collaboratorsCount obrigatorio no schema Property
@@ -164,51 +182,51 @@ def test_ComServicoDeUsuariosDisponivelDetalheEListagemTrazemCollaboratorsCount(
     }
 
 
-# updateProperty: managerId obrigatorio em PropertyUpdateInput
+# updateProperty: managers obrigatorio em PropertyUpdateInput na propriedade ativa
 
 
-def test_EdicaoSemManagerIdRetorna400SemAlterarAPropriedade(api: ContractContext) -> None:
+def test_EdicaoSemManagersRetorna400SemAlterarAPropriedade(api: ContractContext) -> None:
     created = api.create()
     before = api.repository.get_by_id(created["id"])
     body = property_update_body(name="Outro nome")
-    del body["managerId"]
+    del body["managers"]
 
     response = api.client.put(f"/api/v1/properties/{created['id']}", json=body, headers=api.headers())
 
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
-    assert response.json()["error"]["details"] == {"field": "managerId"}
+    assert response.json()["error"]["details"] == {"field": "managers"}
     assert api.repository.get_by_id(created["id"]) == before
 
 
-@pytest.mark.parametrize("manager_id", [None, ""])
-def test_EdicaoComManagerIdNuloOuVazioRetorna400(
-    api: ContractContext, manager_id: str | None
+@pytest.mark.parametrize("managers", [None, []])
+def test_EdicaoComManagersNuloOuVazioRetorna400(
+    api: ContractContext, managers: list | None
 ) -> None:
     created = api.create()
 
     response = api.client.put(
         f"/api/v1/properties/{created['id']}",
-        json=property_update_body(managerId=manager_id),
+        json=property_update_body(managers=managers),
         headers=api.headers(),
     )
 
     assert response.status_code == 400
-    assert response.json()["error"]["details"] == {"field": "managerId"}
+    assert response.json()["error"]["details"] == {"field": "managers"}
 
 
-def test_EdicaoDePropriedadeAtivaSemManagerIdRetorna400(api: ContractContext) -> None:
+def test_EdicaoDePropriedadeAtivaSemManagersRetorna400(api: ContractContext) -> None:
     created = api.create()
     body = property_update_body()
-    del body["managerId"]
+    del body["managers"]
 
     response = api.client.put(f"/api/v1/properties/{created['id']}", json=body, headers=api.headers())
 
     assert response.status_code == 400
-    assert response.json()["error"]["details"] == {"field": "managerId"}
+    assert response.json()["error"]["details"] == {"field": "managers"}
 
 
-# Propriedade inativa: managerId opcional, por decisao de Eduardo Kipper de 2026-11-05
+# Propriedade inativa: managers opcional, por decisao de Eduardo Kipper de 2026-11-05
 
 
 def _create_inactive(api: ContractContext) -> dict:
@@ -217,21 +235,21 @@ def _create_inactive(api: ContractContext) -> dict:
         f"/api/v1/properties/{created['id']}/inactivate", headers=api.headers()
     )
     assert inactivated.status_code == 200, inactivated.text
-    assert "managerId" not in inactivated.json()["data"]
+    assert "managers" not in inactivated.json()["data"]
     return created
 
 
-@pytest.mark.parametrize("manager_id", ["ausente", None])
-def test_EdicaoDePropriedadeInativaSemManagerIdEAceita(
-    api: ContractContext, manager_id: str | None
+@pytest.mark.parametrize("managers", ["ausente", None, []])
+def test_EdicaoDePropriedadeInativaSemManagersEAceita(
+    api: ContractContext, managers: str | list | None
 ) -> None:
     created = _create_inactive(api)
     body = property_update_body(name="Hotel Antigo")
-    if manager_id == "ausente":
-        del body["managerId"]
+    if managers == "ausente":
+        del body["managers"]
     else:
-        body["managerId"] = manager_id
-    api.managers.calls.clear()
+        body["managers"] = managers
+    api.managers.lookup_calls.clear()
 
     response = api.client.put(f"/api/v1/properties/{created['id']}", json=body, headers=api.headers())
 
@@ -239,43 +257,30 @@ def test_EdicaoDePropriedadeInativaSemManagerIdEAceita(
     data = response.json()["data"]
     assert data["name"] == "Hotel Antigo"
     assert data["status"] == "inactive"
-    assert "managerId" not in data
-    assert api.repository.get_by_id(created["id"]).data.manager_id is None
-    assert api.managers.calls == []
+    assert {"managers", "managerId"}.isdisjoint(data)
+    assert api.repository.get_by_id(created["id"]).data.managers == ()
+    assert api.managers.lookup_calls == []
 
 
-def test_EdicaoDePropriedadeInativaComManagerIdVazioRetorna400(api: ContractContext) -> None:
-    created = _create_inactive(api)
-
-    response = api.client.put(
-        f"/api/v1/properties/{created['id']}",
-        json=property_update_body(managerId=""),
-        headers=api.headers(),
-    )
-
-    assert response.status_code == 400
-    assert response.json()["error"]["details"] == {"field": "managerId"}
-
-
-def test_EdicaoDePropriedadeInativaComManagerIdInformadoRetorna400(api: ContractContext) -> None:
+def test_EdicaoDePropriedadeInativaComManagersInformadoRetorna400(api: ContractContext) -> None:
     # Decisao de Eduardo Kipper de 2026-11-06: a propriedade inativa nao recebe responsavel
     # pela edicao; para definir um, ela e reativada.
     created = _create_inactive(api)
     before = api.repository.get_by_id(created["id"])
     body = property_update_body(name="Hotel Antigo")
-    assert body["managerId"]
-    api.managers.calls.clear()
+    assert body["managers"]
+    api.managers.lookup_calls.clear()
 
     response = api.client.put(f"/api/v1/properties/{created['id']}", json=body, headers=api.headers())
 
     assert response.status_code == 400
     error = response.json()["error"]
     assert error["code"] == "VALIDATION_ERROR"
-    assert error["details"] == {"field": "managerId"}
+    assert error["details"] == {"field": "managers"}
     after = api.repository.get_by_id(created["id"])
-    assert after.data.manager_id is None
+    assert after.data.managers == ()
     assert after.data.name == before.data.name
-    assert api.managers.calls == []
+    assert api.managers.lookup_calls == []
 
 
 # listPropertyLinkedUsers
