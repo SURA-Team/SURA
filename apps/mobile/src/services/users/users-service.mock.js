@@ -553,14 +553,14 @@ function validateInvitation(input) {
   if (!EMAIL_PATTERN.test(email)) throw validationError("email");
 
   const link = input.officialLink ?? {};
-  if (!link.propertyId) throw validationError("officialLink.propertyId");
-  if (!link.sectorId) throw validationError("officialLink.sectorId");
-  if (!link.jobTitleId) throw validationError("officialLink.jobTitleId");
+  if (!link.propertyId) throw validationError("propertyId");
+  if (!link.sectorId) throw validationError("sectorId");
+  if (!link.jobTitleId) throw validationError("jobTitleId");
 
   const { property, sector, jobTitle } = findLinkInStructure(link);
-  if (!property) throw validationError("officialLink.propertyId");
-  if (!sector) throw validationError("officialLink.sectorId");
-  if (!jobTitle) throw validationError("officialLink.jobTitleId");
+  if (!property) throw validationError("propertyId");
+  if (!sector) throw validationError("sectorId");
+  if (!jobTitle) throw validationError("jobTitleId");
 
   const admissionDate = String(input.admissionDate ?? "");
   if (

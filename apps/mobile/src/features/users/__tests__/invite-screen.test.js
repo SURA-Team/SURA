@@ -198,7 +198,7 @@ describe("validação (cenário 2.4)", () => {
   it("leva a recusa do servidor ao campo, com o nome da propriedade", async () => {
     await render();
     await fill();
-    failWith("VALIDATION_ERROR", 400, { field: "officialLink.sectorId" });
+    failWith("VALIDATION_ERROR", 400, { field: "sectorId" });
     await press("Enviar convite");
 
     expect(texts()).toContain(
