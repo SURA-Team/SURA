@@ -128,7 +128,7 @@ Nos arquivos que a SPEC-032 e a SPEC-034 também mudam, siga a tabela [Arquivos 
 
 ### Aplicativo da história de usuário 1
 
-- [ ] T040 [P] [US1] Testes da edição no aplicativo: "Editar" aparece na própria mensagem antes de `editableUntil` (CHAT 31.01) e some depois (CHAT 31.02, cenário 1.3); não aparece na mensagem de outra pessoa (CHAT 31.04, cenário 1.4); o campo abre com o texto atual (CHAT 31.05); salvar mostra o texto novo com "(editada)" (CHAT 31.06, cenário 1.1); a recusa `MESSAGE_WINDOW_EXPIRED` mostra o erro do CHAT 31.07 (caso de borda); sem conexão, "Editar" fica indisponível (CHAT 31.11), em apps/mobile/src/features/chat/__tests__/message-edit.test.js
+- [x] T040 [P] [US1] Testes da edição no aplicativo: "Editar" aparece na própria mensagem antes de `editableUntil` (CHAT 31.01) e some depois (CHAT 31.02, cenário 1.3); não aparece na mensagem de outra pessoa (CHAT 31.04, cenário 1.4); o campo abre com o texto atual (CHAT 31.05); salvar mostra o texto novo com "(editada)" (CHAT 31.06, cenário 1.1); a recusa `MESSAGE_WINDOW_EXPIRED` mostra o erro do CHAT 31.07 (caso de borda); sem conexão, "Editar" fica indisponível (CHAT 31.11), em apps/mobile/src/features/chat/__tests__/message-edit.test.js
 - [x] T041 [US1] Acrescentar "Editar" às ações da mensagem (CHAT 31.01 a 31.04 e 31.11), em apps/mobile/src/features/chat/components/MessageActions/change-sections.jsx
 - [x] T042 [US1] Acrescentar o modo de edição ao campo de escrever: texto atual, salvar com `editMessage`, cancelar, e o erro de prazo vencido (CHAT 31.05 e 31.07), com o estado em apps/mobile/src/features/chat/useMessageEditDraft.js (novo) e só as propriedades do modo de edição em apps/mobile/src/features/chat/components/Composer/index.jsx, ligados em apps/mobile/src/app/chat/[id]/index.jsx
 - [x] T043 [US1] Mostrar "(editada)" no balão com `editedAt`, ao lado da hora (CHAT 31.06), em apps/mobile/src/features/chat/components/MessageBubble/index.jsx
@@ -214,7 +214,7 @@ Nos arquivos que a SPEC-032 e a SPEC-034 também mudam, siga a tabela [Arquivos 
 - [x] T076 [P] Documentar `CHAT_MESSAGE_EDIT_WINDOW_SECONDS`, a permissão `chat.messages.moderate` e as operações novas na documentação técnica, em services/chat-api/README.md e apps/mobile/docs/api-contract.md
 - [x] T077 Trocar `x-sura-status` de `editMessage`, `deleteMessage` e da operação `enviarMensagemAlterada` para `IMPLEMENTADO` quando os testes de contrato passarem, em docs/04-contratos/openapi/chat.openapi.yaml e docs/04-contratos/websocket/chat.asyncapi.yaml
 - [ ] T078 Rodar o [quickstart.md](quickstart.md) no ambiente local e medir o SC-003 (tempo da edição e da exclusão até o outro aparelho, em pelo menos 20 mudanças), com o resultado e a conferência dos cenários manuais na descrição do PR
-- [ ] T079 Rodar as verificações da área alterada (`python -m ruff check services/chat-api/src services/chat-api/tests`, `python -m pytest services/chat-api`, `npm --prefix apps/mobile run lint`, `npm --prefix apps/mobile run test`) antes de pedir a revisão
+- [x] T079 Rodar as verificações da área alterada (`python -m ruff check services/chat-api/src services/chat-api/tests`, `python -m pytest services/chat-api`, `npm --prefix apps/mobile run lint`, `npm --prefix apps/mobile run test`) antes de pedir a revisão
 
 Os casos de borda que dependem de outras specs não têm tarefa aqui: a citação e o tópico de mensagem apagada são testados na SPEC-030, a busca na SPEC-033, as fixadas e favoritas na SPEC-034, e a legenda do anexo na SPEC-029, todas lendo `deletion` e o `kind` desta spec.
 

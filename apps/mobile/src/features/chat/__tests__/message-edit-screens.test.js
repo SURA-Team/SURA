@@ -398,4 +398,88 @@ describe("na conversa, sobre o mock (cenário 1.1)", () => {
     expect(texts()).toEqual(expect.arrayContaining(["Reunião às 10h", "editada", "Mensagem editada."]));
     expect(renderer.root.findByType(Composer).props.edit.isEditing).toBe(false);
   });
+
+  // T040: os casos de "Editar" no menu da conversa de verdade, pelo toque longo.
+  async function openActions(body) {
+    mockSession.user = CARLOS;
+    mockParams.id = IDS.group;
+    await act(async () => {
+      renderer = create(React.createElement(ConversationScreen));
+    });
+    await settle();
+
+    const bubble = renderer.root
+      .findAll((node) => node.props.onLongPress && String(node.props.accessibilityLabel).includes(body))
+      .at(0);
+    await act(async () => bubble.props.onLongPress());
+  }
+
+  // `deep: false`: o item, sem os nós internos que repetem as mesmas propriedades.
+  const editItems = () =>
+    renderer.root.findAll(
+      (node) => node.props.accessibilityRole === "menuitem" && node.props.accessibilityLabel === "Editar",
+      { deep: false },
+    );
+  // Sem nenhuma ação com item, a folha não abre (o Modal fica com visible={false}).
+  const menuOpen = () => renderer.root.findAllByProps({ accessibilityRole: "menu" }).length > 0;
+
+  it("(cenário 1.3, CHAT 31.02) com o menu aberto, 'Editar' some quando passa editableUntil", async () => {
+    const sent = await chatService.sendMessage(
+      IDS.group,
+      { clientMessageId: "00000000-0000-4000-8000-000000000903", body: "Saio às 18h" },
+      { roles: CARLOS.roles, userId: CARLOS.id },
+    );
+    await openActions("Saio às 18h");
+    expect(editItems()).toHaveLength(1);
+
+    // O relógio passa de editableUntil; a contagem do menu vira no próximo segundo.
+    jest.spyOn(Date, "now").mockReturnValue(Date.parse(sent.editableUntil) + SECOND);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+    });
+
+    // Sem "Editar" nem "Excluir", a folha fecha: não sobra ação para a mensagem.
+    expect(editItems()).toHaveLength(0);
+    expect(menuOpen()).toBe(false);
+    expect(texts().some((text) => /^Editar e excluir disponíveis por mais/.test(String(text)))).toBe(false);
+  });
+
+  it("(cenário 1.4, CHAT 31.04) a mensagem de outra pessoa não tem 'Editar'", async () => {
+    await openActions("Anotado ✅");
+
+    // O participante comum não tem nenhuma ação na mensagem de outra pessoa: a folha nem abre.
+    expect(editItems()).toHaveLength(0);
+    expect(menuOpen()).toBe(false);
+  });
+
+  describe("sem conexão (CHAT 31.11)", () => {
+    const Network = require("expo-network");
+    const { realtimeClient } = require("@/services/chat/realtime/realtime-client");
+    const online = async () => ({ isConnected: true, isInternetReachable: true });
+
+    afterEach(() => {
+      act(() => realtimeClient.stop());
+      Network.getNetworkStateAsync.mockImplementation(online);
+    });
+
+    it("'Editar' aparece indisponível e o toque não abre a edição", async () => {
+      await chatService.sendMessage(
+        IDS.group,
+        { clientMessageId: "00000000-0000-4000-8000-000000000904", body: "Chego às 8h" },
+        { roles: CARLOS.roles, userId: CARLOS.id },
+      );
+      Network.getNetworkStateAsync.mockImplementation(async () => ({ isConnected: false, isInternetReachable: false }));
+      realtimeClient.start({ roles: CARLOS.roles, userId: CARLOS.id });
+      await openActions("Chego às 8h");
+
+      expect(realtimeClient.getSnapshot().isOffline).toBe(true);
+      const [item] = editItems();
+      expect(item.props.disabled).toBe(true);
+      expect(texts()).toContain(OFFLINE_ITEM_DESCRIPTION);
+      expect(texts().some((text) => /^Editar e excluir disponíveis por mais/.test(String(text)))).toBe(false);
+
+      await act(async () => item.props.onPress?.());
+      expect(renderer.root.findByType(Composer).props.edit.isEditing).toBe(false);
+    });
+  });
 });
