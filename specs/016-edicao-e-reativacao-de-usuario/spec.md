@@ -131,7 +131,7 @@ Os frames de cada estado estão em "Telas e frames do Figma".
 | Reativação | Usuário não está inativo | Informa que a reativação não se aplica, sem alterar nada | USR 16.12 |
 | Reativação | Indisponível | "Não foi possível concluir agora", sem apresentar como concluída, com opção de repetir | USR 16.13 |
 | Reativação | Sem permissão | Mensagem de ação não disponível, sem mostrar o nome técnico da permissão | USR 16.15 |
-| Reativação | Cargo sem perfil | Recusa junto ao campo Cargo, e o usuário continua inativo; texto e tratamento conforme a DEC-108 q2 | Sem frame (DEC-108 q2) |
+| Reativação | Cargo sem perfil | Recusa junto ao campo Cargo, e o usuário continua inativo; texto e tratamento do convite, da seção 5.6 da Especificação de UX/UI — Usuários | Sem frame (DEC-108 q2) |
 | Reativação | Usuário não encontrado | Usuário inexistente ou fora do acesso: a mesma tela de não encontrado ou sem acesso do detalhe da SPEC-015 | USR 15.42 |
 | Reativação | Offline | Informa que é preciso conexão; não registra a ação | USR 16.16 |
 | Reativação | Vazio | Não se aplica: a tela parte sempre de um usuário inativo selecionado | — |
@@ -225,4 +225,4 @@ Os dados variáveis são os do e-mail do convite (`{email}`, `{senha_temporaria}
 - A reativação é restrita a quem tem `users.users.reactivate`, sem escopo (FR-015); sem ela, vale a resposta de autorização do ADR-019. O ponto de entrada é o detalhe do usuário inativo, que só quem tem `users.users.read` sem escopo abre (SPEC-020); por isso quem reativa precisa das duas permissões (ADR-056).
 - A máscara do CPF de outro usuário (FEAT-USER-004) é pendência separada e não bloqueia esta spec.
 - O contrato muda no PR da spec e do plano: `reactivateUser` no contrato de Usuários e a finalidade de `issueTemporaryPassword` no de Autenticação e Acessos (ADR-056).
-- Dependências: o merge do ADR-056 — Reativação de usuário (PR #205), que completa a DOC-072 nas Q1 e Q2, e a validação pela UX/UI (Bianca Volpato) dos frames e textos da reativação, USR 16.04 a 16.16, que a nota da página marca como proposta (FR-016).
+- Dependências: o [ADR-056 — Reativação de usuário](../../docs/02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md), que completa a DOC-072 nas Q1 e Q2, e a validação pela UX/UI (Bianca Volpato) dos frames e textos da reativação, USR 16.04 a 16.16, que a nota da página marca como proposta (FR-016).

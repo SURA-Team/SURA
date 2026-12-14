@@ -22,7 +22,7 @@ A reativação entra no MVP pela decisão DOC-072 de Eduardo Kipper, de 2026-11-
 
 ## Atores
 
-- Colaborador com a permissão `users.users.reactivate`, que não aceita escopo: quem a tem reativa qualquer usuário inativo, para qualquer cargo, em qualquer propriedade e setor (ADR-056 — Reativação de usuário ([PR #205](https://github.com/SURA-Team/SURA/pull/205)), item 6). Para abrir o detalhe do usuário inativo, precisa também de `users.users.read` sem escopo.
+- Colaborador com a permissão `users.users.reactivate`, que não aceita escopo: quem a tem reativa qualquer usuário inativo, para qualquer cargo, em qualquer propriedade e setor ([ADR-056 — Reativação de usuário](../../../02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md), item 6). Para abrir o detalhe do usuário inativo, precisa também de `users.users.read` sem escopo.
 - Serviço de Usuários, que executa a reativação, conforme o [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md).
 - Auth API, que apaga a senha anterior, revoga as sessões, emite a nova senha temporária e envia o e-mail da reativação (ADR-056, item 3).
 
@@ -89,7 +89,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 - [ADR-025 — Dados de usuário na autenticação](../../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md)
 - [ADR-026 — Convite e credencial temporária](../../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md)
 - [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md)
-- ADR-056 — Reativação de usuário ([PR #205](https://github.com/SURA-Team/SURA/pull/205))
+- [ADR-056 — Reativação de usuário](../../../02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md)
 - [Contrato OpenAPI de Usuários](../../../04-contratos/openapi/usuarios.openapi.yaml), operações `inviteUser`, `inactivateUser` e `reactivateUser`
 - [Contrato OpenAPI de Autenticação e Acessos](../../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operações `issueTemporaryPassword` e `login`
 - [SPEC-016 — Edição e reativação de usuário](../../../../specs/016-edicao-e-reativacao-de-usuario/spec.md)
@@ -98,4 +98,4 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 ## Pendências
 
-As pendências da reativação — situação de volta, acesso, permissão, perfis e operação — foram resolvidas pelo ADR-056 — Reativação de usuário ([PR #205](https://github.com/SURA-Team/SURA/pull/205)), e a lista restritiva pela [SPEC-016](../../../../specs/016-edicao-e-reativacao-de-usuario/spec.md) (FR-013). O ponto de entrada, as telas e os textos estão na SPEC-016, com os frames USR 15.30, USR 15.38 e USR 16.04 a USR 16.16.
+As pendências da reativação — situação de volta, acesso, permissão, perfis e operação — foram resolvidas pelo [ADR-056 — Reativação de usuário](../../../02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md), e a lista restritiva pela [SPEC-016](../../../../specs/016-edicao-e-reativacao-de-usuario/spec.md) (FR-013). O ponto de entrada, as telas e os textos estão na SPEC-016, com os frames USR 15.30, USR 15.38 e USR 16.04 a USR 16.16.

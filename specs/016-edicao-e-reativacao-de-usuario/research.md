@@ -2,7 +2,7 @@
 
 **Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-13
 
-Decisões técnicas da SPEC-016. As decisões de mão única já estão no ADR-056 — Reativação de usuário ([PR #205](https://github.com/SURA-Team/SURA/pull/205), sem merge), e aqui só são aplicadas. As marcadas com **(Tech Lead, aceita de antemão no modo direto, 2026-12-13)** são de mão dupla, e o próprio item diz o motivo e como desfazer.
+Decisões técnicas da SPEC-016. As decisões de mão única já estão no [ADR-056 — Reativação de usuário](../../docs/02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md), e aqui só são aplicadas. As marcadas com **(Tech Lead, aceita de antemão no modo direto, 2026-12-13)** são de mão dupla, e o próprio item diz o motivo e como desfazer.
 
 ## Situação encontrada no código (branch da spec, 2026-12-13, empilhada na SPEC-015)
 
@@ -73,7 +73,7 @@ Decisões técnicas da SPEC-016. As decisões de mão única já estão no ADR-0
 
 ## D7. Permissão
 
-- **Decisão (ADR-056, item 6; T7)**: `USERS_REACTIVATE = "users.users.reactivate"` no `PERMISSION_CATALOG`, sem escopo aceito, com a descrição da [Matriz de Permissões de Usuários](../../docs/03-modulos/usuarios/matriz-de-permissoes.md) do PR #205. O serviço exige `principal.has_unrestricted(USERS_REACTIVATE)` e não consulta a árvore de cargos. O `admin` a recebe implicitamente.
+- **Decisão (ADR-056, item 6; T7)**: `USERS_REACTIVATE = "users.users.reactivate"` no `PERMISSION_CATALOG`, sem escopo aceito, com a descrição da [Matriz de Permissões de Usuários](../../docs/03-modulos/usuarios/matriz-de-permissoes.md). O serviço exige `principal.has_unrestricted(USERS_REACTIVATE)` e não consulta a árvore de cargos. O `admin` a recebe implicitamente.
 - **Limite conhecido**: até a revisão do ADR-030, registrar a permissão não invalida o cache do `admin`; a permissão aparece para ele quando o cache vence. O quickstart pede a invalidação manual no ambiente local.
 
 ## D8. Ponto de entrada no detalhe (USR 15.38)
@@ -113,14 +113,14 @@ Decisões técnicas da SPEC-016. As decisões de mão única já estão no ADR-0
 | 409 `USER_INVALID_STATE` | USR 16.12 | Outra pessoa já reativou, ou o usuário não está inativo |
 | 403 | USR 16.15, sem o nome técnico | Recarrega as permissões (`reload()`), como o research D10 da SPEC-015 |
 | 404 | `UserUnavailableState` da SPEC-015 | Como o detalhe |
-| 409 `JOB_TITLE_WITHOUT_ROLES` | `[NEEDS CLARIFICATION: DEC-108 q2]` | Até a resposta, USR 16.13, sem apresentar como concluída |
+| 409 `JOB_TITLE_WITHOUT_ROLES` | Junto ao campo Cargo, com o tratamento e o texto do convite (seção 5.6 da Especificação de UX/UI — Usuários) | DEC-108 q2. O usuário continua inativo |
 | 409 `IDEMPOTENCY_KEY_REUSED`, 503 e demais | USR 16.13 | "Tentar novamente" gera chave nova só no caso de `IDEMPOTENCY_KEY_REUSED` |
 | Falha de conexão (`isNetworkFailure`) | USR 16.16 | Nada é registrado como concluído |
 
 ## D12. Senha temporária vencida do reativado no login
 
 - **Técnico**: a resposta continua `AUTH_TEMPORARY_PASSWORD_EXPIRED`, que só vem com a senha temporária correta (decisão de 2026-10-07 no contrato), e o reativado redefine a senha por "Esqueci minha senha" (D5).
-- **Tela**: o aplicativo mostra hoje "Peça um novo convite…", que não vale para quem foi reativado e contradiz o e-mail da reativação. O texto é da UX/UI: `[NEEDS CLARIFICATION: DEC-108 q1]`. Até a resposta, fica o texto de hoje.
+- **Tela**: o aplicativo mostra hoje "Peça um novo convite…", que não vale para quem foi reativado e contradiz o e-mail da reativação. A DEC-108 q1 definiu um texto único: "Sua senha temporária venceu. Se você recebeu um convite, peça um novo a quem convidou. Se o seu acesso foi reativado, toque em "Esqueci minha senha"."
 
 ## D13. Edição de outro usuário (ADR-034)
 

@@ -2396,7 +2396,7 @@ paths:
       x-sura-regras: [RN-USER-86, RN-USER-87, RN-ORG-112, RN-USER-88, RN-USER-89, RN-USER-90, RN-USER-91, RN-USER-92, RN-USER-93, RN-USER-94, RN-USER-95, RN-ORG-148, RN-ORG-150]
       description: |
         Devolve o acesso a um usuário inativo, com um novo vínculo oficial, conforme a
-        FEAT-USER-015 e o ADR-056 — Reativação de usuário (PR #205), que completa o
+        FEAT-USER-015 e o ADR-056 — Reativação de usuário, que completa o
         ADR-034. Só aceita usuário `inactive`.
 
         **Permissão.** Exige `users.users.reactivate`, que não aceita escopo: quem a tem

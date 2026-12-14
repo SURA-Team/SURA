@@ -19,12 +19,11 @@ description: "Lista de tarefas da SPEC-016 — Edição e reativação de usuár
 
 - **[P]**: pode rodar em paralelo (arquivos diferentes, sem dependências)
 - **[História]**: história de usuário a que a tarefa pertence (US1 a US3)
-- **[espera …]**: a tarefa não começa antes do merge ou da resposta indicada. As demais não dependem dela
+
+As esperas pelo ADR-056 (PR #205, com merge em 2026-12-13) e pela DEC-108 (respondida em 2026-12-13) terminaram. Só fica a marca da spec de base:
 
 | Marca | O que precisa acontecer |
 | --- | --- |
-| `[espera #205]` | Merge do ADR-056 — Reativação de usuário ([PR #205](https://github.com/SURA-Team/SURA/pull/205)) |
-| `[espera DEC-108 q1]` e `[espera DEC-108 q2]` | Resposta da UX/UI ao ponto de mesmo nome do plan.md, "Decisão de tela" |
 | `[015: Tnnn]` | Tarefa da SPEC-015 (branch base desta pilha) concluída: o código dela é o ponto de ligação |
 
 ## Convenções de caminho
@@ -42,7 +41,7 @@ description: "Lista de tarefas da SPEC-016 — Edição e reativação de usuár
 
 **Objetivo**: branch atualizada, linha de base dos testes e massa do mock
 
-- [ ] T001 Trazer para esta branch a `feat/SPEC-015-usuarios-lista-convite-e-detalhe` atualizada (`git merge`, ADR-039, item 3) e rodar a linha de base: `python -m pytest services/users-api`, `python -m pytest services/auth-api`, `npm --prefix apps/mobile test` e `npm --prefix apps/mobile run lint`. Registrar no PR as falhas que já existiam e quais tarefas da SPEC-015 citadas aqui (`[015: …]`) já estão prontas. Conferir se o PR #205 já tem merge
+- [ ] T001 Trazer para esta branch a `feat/SPEC-015-usuarios-lista-convite-e-detalhe` atualizada (`git merge`, ADR-039, item 3) e rodar a linha de base: `python -m pytest services/users-api`, `python -m pytest services/auth-api`, `npm --prefix apps/mobile test` e `npm --prefix apps/mobile run lint`. Registrar no PR as falhas que já existiam e quais tarefas da SPEC-015 citadas aqui (`[015: …]`) já estão prontas
 - [ ] T002 [P] Acrescentar ao mock do aplicativo a massa da [tabela de casos](contracts/casos-de-teste-de-reativacao.md#massa) que faltar (Fábio e Gil inativos, Adriana ativa, cargos `camareira` e `sem-perfil`) em `mobile/services/users/users-service.mock.js` e as pessoas `reativador`, `reativador-completo` e `leitor` em `mobile/services/mocks/fixtures/permissions-fixtures.js`
 
 ---
@@ -51,37 +50,37 @@ description: "Lista de tarefas da SPEC-016 — Edição e reativação de usuár
 
 **Objetivo**: permissão, tabela, credencial da Auth API e serviço do aplicativo, usados por mais de uma história
 
-**CRÍTICO**: o bloco "Aplicativo" termina antes das telas das histórias. Os blocos do servidor esperam o ADR-056 e não bloqueiam as telas, que seguem com o mock (ADR-021)
+**CRÍTICO**: o bloco "Aplicativo" termina antes das telas das histórias. Os blocos do servidor não bloqueiam as telas, que seguem com o mock (ADR-021)
 
 ### `users-api` (research D2, D3, D4 e D7)
 
-- [ ] T003 [P] [espera #205] Testes do catálogo em `users-tests/unit/test_RegisterPermissionCatalog.py`: `users.users.reactivate` registrada, com a descrição da Matriz de Permissões de Usuários e sem escopo aceito (`allowedScopes` vazio); concessão com escopo recusada como nas demais permissões sem escopo (cenários 2.3 e 2.5)
-- [ ] T004 [espera #205] Acrescentar `USERS_REACTIVATE = "users.users.reactivate"` ao `PERMISSION_CATALOG` de `users/domain/permissions.py`, sem escopo (research D7; depende de T003)
-- [ ] T005 [P] [espera #205] Testes unitários do domínio em `users-tests/unit/test_Reactivation.py` (novo): só `inactive` é reativável (`data-model.md` › `REACTIVATABLE_STATUSES`); comparação do vínculo pedido com o da chave já usada; pendente com mais de 24 horas é vencida (research D2)
-- [ ] T006 [espera #205] Criar `users/domain/reactivation.py` com `ReactivationRequest`, `PendingReactivation`, `ReactivatedUser` e `REACTIVATABLE_STATUSES`, pelo `data-model.md`, seção 1, sem importar HTTP nem banco (depende de T005)
-- [ ] T007 [P] [espera #205] Criar a migração `services/users-api/alembic/versions/20261213_user016a_user_reactivations.py` com a tabela `user_reactivations` (`data-model.md` › `user_reactivations`: `id`, `user_id` com índice e FK, `idempotency_key` única com `user_id`, `property_id`, `sector_id`, `job_title_id`, `requested_by`, `requested_at`, `confirmed_at`, `superseded_at`, `previous_status`, `new_status`) e o `downgrade`
-- [ ] T008 [P] [espera #205] Acrescentar `IdempotencyKeyReusedError` e `ReactivationSupersededError` a `users/application/errors.py` e o mapeamento em `users/api/errors.py`: 409 `IDEMPOTENCY_KEY_REUSED` e 503 `SERVICE_UNAVAILABLE` (`data-model.md`, "Erros novos")
-- [ ] T009 [P] [espera #205] Acrescentar as ações `UserReactivationRequested` e `UserReactivated` a `users/domain/audit.py`, com os metadados do `data-model.md` › "Auditoria" e nunca CPF, endereço, e-mail ou senha
-- [ ] T010 [espera #205] Testes de integração do repositório em `users-tests/integration/test_PostgresReactivation.py` (novo): criar pendente com trava por usuário; outra chave marca a pendente como substituída; achar pela chave; confirmação numa transação (vínculo antigo para `user_official_link_history` com o `ended_at` da última inativação e `ended_by` nulo, vínculo novo, perfis do cargo sem o `admin`, `active`, `confirmed_at`); confirmação recusada quando a pendente foi substituída ou o usuário já não está inativo (research D2 e D3; depende de T007)
-- [ ] T011 [espera #205] Criar a porta `users/application/ports/reactivation.py` e `users/infrastructure/postgres_reactivation_repository.py`, reaproveitando a cópia dos perfis do cargo do convite (`_copy_job_title_roles`) e a trava consultiva (`pg_advisory_xact_lock`) (depende de T006 e T010)
-- [ ] T012 [P] [espera #205] Acrescentar `purpose` opcional ao emissor `users/infrastructure/clients/auth_api_temporary_password_issuer.py` e à porta dele: sem finalidade, a chamada do convite continua sem corpo; com `reactivation`, envia `{"purpose": "reactivation"}`, com a `Idempotency-Key` e a correlação de hoje. Testes no arquivo de testes do emissor que já existe
+- [ ] T003 [P] Testes do catálogo em `users-tests/unit/test_RegisterPermissionCatalog.py`: `users.users.reactivate` registrada, com a descrição da Matriz de Permissões de Usuários e sem escopo aceito (`allowedScopes` vazio); concessão com escopo recusada como nas demais permissões sem escopo (cenários 2.3 e 2.5)
+- [ ] T004 Acrescentar `USERS_REACTIVATE = "users.users.reactivate"` ao `PERMISSION_CATALOG` de `users/domain/permissions.py`, sem escopo (research D7; depende de T003)
+- [ ] T005 [P] Testes unitários do domínio em `users-tests/unit/test_Reactivation.py` (novo): só `inactive` é reativável (`data-model.md` › `REACTIVATABLE_STATUSES`); comparação do vínculo pedido com o da chave já usada; pendente com mais de 24 horas é vencida (research D2)
+- [ ] T006 Criar `users/domain/reactivation.py` com `ReactivationRequest`, `PendingReactivation`, `ReactivatedUser` e `REACTIVATABLE_STATUSES`, pelo `data-model.md`, seção 1, sem importar HTTP nem banco (depende de T005)
+- [ ] T007 [P] Criar a migração `services/users-api/alembic/versions/20261213_user016a_user_reactivations.py` com a tabela `user_reactivations` (`data-model.md` › `user_reactivations`: `id`, `user_id` com índice e FK, `idempotency_key` única com `user_id`, `property_id`, `sector_id`, `job_title_id`, `requested_by`, `requested_at`, `confirmed_at`, `superseded_at`, `previous_status`, `new_status`) e o `downgrade`
+- [ ] T008 [P] Acrescentar `IdempotencyKeyReusedError` e `ReactivationSupersededError` a `users/application/errors.py` e o mapeamento em `users/api/errors.py`: 409 `IDEMPOTENCY_KEY_REUSED` e 503 `SERVICE_UNAVAILABLE` (`data-model.md`, "Erros novos")
+- [ ] T009 [P] Acrescentar as ações `UserReactivationRequested` e `UserReactivated` a `users/domain/audit.py`, com os metadados do `data-model.md` › "Auditoria" e nunca CPF, endereço, e-mail ou senha
+- [ ] T010 Testes de integração do repositório em `users-tests/integration/test_PostgresReactivation.py` (novo): criar pendente com trava por usuário; outra chave marca a pendente como substituída; achar pela chave; confirmação numa transação (vínculo antigo para `user_official_link_history` com o `ended_at` da última inativação e `ended_by` nulo, vínculo novo, perfis do cargo sem o `admin`, `active`, `confirmed_at`); confirmação recusada quando a pendente foi substituída ou o usuário já não está inativo (research D2 e D3; depende de T007)
+- [ ] T011 Criar a porta `users/application/ports/reactivation.py` e `users/infrastructure/postgres_reactivation_repository.py`, reaproveitando a cópia dos perfis do cargo do convite (`_copy_job_title_roles`) e a trava consultiva (`pg_advisory_xact_lock`) (depende de T006 e T010)
+- [ ] T012 [P] Acrescentar `purpose` opcional ao emissor `users/infrastructure/clients/auth_api_temporary_password_issuer.py` e à porta dele: sem finalidade, a chamada do convite continua sem corpo; com `reactivation`, envia `{"purpose": "reactivation"}`, com a `Idempotency-Key` e a correlação de hoje. Testes no arquivo de testes do emissor que já existe
 
 ### `auth-api` (research D5 e D6)
 
-- [ ] T013 [P] [espera #205] Testes unitários da emissão com finalidade em `auth-tests/unit/test_TemporaryPasswordReactivation.py` (novo): `reactivation` só para `inactive` (senão `USER_INVALID_STATE`); apaga a senha definitiva; invalida a temporária vigente; grava a nova com 24 horas; envia o e-mail da reativação; depois do commit revoga sessões e refresh tokens e invalida o cache de autorização; repetição com a mesma chave devolve a emissão original, sem outro e-mail, e revoga de novo; falha no envio não apaga a senha definitiva nem deixa senha nova válida; auditoria com `purpose` e `previousPasswordInvalidated`, sem a senha (seção "E-mail da reativação" dos casos de teste; cenário 1.4). Acrescentar a `auth-tests/unit/test_TemporaryPasswordRepository.py` os casos do repositório: a emissão `reactivation` apaga a senha definitiva, a `invitation` continua sem apagar, e a falha no envio desfaz as duas
-- [ ] T014 [espera #205] Implementar a finalidade em `auth/domain/temporary_password.py`, `auth/application/temporary_password_service.py`, `auth/application/ports/temporary_password_repository.py`, `auth/infrastructure/repositories/postgres_temporary_password_repository.py` e `auth/infrastructure/repositories/in_memory_temporary_password_repository.py` (apagar o hash na mesma transação da emissão) e `auth/domain/audit.py` (depende de T013)
-- [ ] T015 [espera #205] Testes de contrato em `auth-tests/contract/test_auth_temporary_password_contract.py`: sem corpo, convite como hoje; `{"purpose": "invitation"}` igual; `{"purpose": "reactivation"}` com usuário inativo, 200 com `TemporaryPasswordIssued`; com usuário convidado, 409 `USER_INVALID_STATE`; `purpose` desconhecido ou campo a mais, 400 `VALIDATION_ERROR`; conferidos contra `TemporaryPasswordIssueInput` do contrato oficial
-- [ ] T016 [espera #205] Aceitar o corpo opcional em `auth/api/schemas/` (`extra="forbid"`) e na rota de `issueTemporaryPassword` em `auth/api/routes/auth.py` (depende de T014 e T015)
-- [ ] T017 [P] [espera #205] Testes do e-mail da reativação em `auth-tests/unit/test_ReactivationEmailTemplates.py` (novo): assunto, título, textos, rótulos, dados variáveis, link de download, passos e aviso de segurança da seção "E-mail da reativação" do `spec.md`, em HTML e em texto; nenhuma ocorrência de "convite", do vínculo nem de quem reativou; sem o passo do autocadastro
-- [ ] T018 [espera #205] Criar `auth/infrastructure/email_senders/reactivation_email_templates.py` sobre `email_layout.py` e `send_reactivation_email(email, temporary_password)` em `auth/infrastructure/email_senders/invitation_email_senders.py` e nos remetentes de teste, com o link de download da configuração (research D6; depende de T017). Acrescentar o caso a `auth-tests/unit/test_InvitationEmailSender.py`
-- [ ] T019 [espera #205] Testes do acesso do reativado em `auth-tests/unit/test_AuthServiceReactivatedAccess.py` (novo) e em `auth-tests/contract/test_auth_login_contract.py`, `auth-tests/contract/test_auth_password_forgot_contract.py` e `auth-tests/contract/test_auth_password_reset_contract.py` (cenário 1.4):
+- [ ] T013 [P] Testes unitários da emissão com finalidade em `auth-tests/unit/test_TemporaryPasswordReactivation.py` (novo): `reactivation` só para `inactive` (senão `USER_INVALID_STATE`); apaga a senha definitiva; invalida a temporária vigente; grava a nova com 24 horas; envia o e-mail da reativação; depois do commit revoga sessões e refresh tokens e invalida o cache de autorização; repetição com a mesma chave devolve a emissão original, sem outro e-mail, e revoga de novo; falha no envio não apaga a senha definitiva nem deixa senha nova válida; auditoria com `purpose` e `previousPasswordInvalidated`, sem a senha (seção "E-mail da reativação" dos casos de teste; cenário 1.4). Acrescentar a `auth-tests/unit/test_TemporaryPasswordRepository.py` os casos do repositório: a emissão `reactivation` apaga a senha definitiva, a `invitation` continua sem apagar, e a falha no envio desfaz as duas
+- [ ] T014 Implementar a finalidade em `auth/domain/temporary_password.py`, `auth/application/temporary_password_service.py`, `auth/application/ports/temporary_password_repository.py`, `auth/infrastructure/repositories/postgres_temporary_password_repository.py` e `auth/infrastructure/repositories/in_memory_temporary_password_repository.py` (apagar o hash na mesma transação da emissão) e `auth/domain/audit.py` (depende de T013)
+- [ ] T015 Testes de contrato em `auth-tests/contract/test_auth_temporary_password_contract.py`: sem corpo, convite como hoje; `{"purpose": "invitation"}` igual; `{"purpose": "reactivation"}` com usuário inativo, 200 com `TemporaryPasswordIssued`; com usuário convidado, 409 `USER_INVALID_STATE`; `purpose` desconhecido ou campo a mais, 400 `VALIDATION_ERROR`; conferidos contra `TemporaryPasswordIssueInput` do contrato oficial
+- [ ] T016 Aceitar o corpo opcional em `auth/api/schemas/` (`extra="forbid"`) e na rota de `issueTemporaryPassword` em `auth/api/routes/auth.py` (depende de T014 e T015)
+- [ ] T017 [P] Testes do e-mail da reativação em `auth-tests/unit/test_ReactivationEmailTemplates.py` (novo): assunto, título, textos, rótulos, dados variáveis, link de download, passos e aviso de segurança da seção "E-mail da reativação" do `spec.md`, em HTML e em texto; nenhuma ocorrência de "convite", do vínculo nem de quem reativou; sem o passo do autocadastro
+- [ ] T018 Criar `auth/infrastructure/email_senders/reactivation_email_templates.py` sobre `email_layout.py` e `send_reactivation_email(email, temporary_password)` em `auth/infrastructure/email_senders/invitation_email_senders.py` e nos remetentes de teste, com o link de download da configuração (research D6; depende de T017). Acrescentar o caso a `auth-tests/unit/test_InvitationEmailSender.py`
+- [ ] T019 Testes do acesso do reativado em `auth-tests/unit/test_AuthServiceReactivatedAccess.py` (novo) e em `auth-tests/contract/test_auth_login_contract.py`, `auth-tests/contract/test_auth_password_forgot_contract.py` e `auth-tests/contract/test_auth_password_reset_contract.py` (cenário 1.4):
   - `active` sem senha definitiva: a senha anterior responde `AUTH_LOGIN_FAILED`; a temporária abre sessão com `passwordChangeRequired: true`; a troca libera a sessão;
   - temporária vencida e correta: `AUTH_TEMPORARY_PASSWORD_EXPIRED`;
   - `forgotPassword`, `verifyPasswordCode` e `resetPassword` funcionam para o `active` sem senha definitiva; continuam recusados, em silêncio, para `invited` e `invitation_expired`;
   - `resetPassword` invalida a temporária vigente: depois dela, a temporária não entra
-- [ ] T020 [espera #205] Guardar a situação crua do Serviço de Usuários no usuário montado por `auth/application/directory_user_repository.py` e usá-la em `request_password_reset`, `verify_password_code` e `confirm_password_reset` de `auth/application/auth_service.py`, no lugar de `password_hash is None`; invalidar a temporária vigente em `confirm_password_reset` (research D5; depende de T019)
+- [ ] T020 Guardar a situação crua do Serviço de Usuários no usuário montado por `auth/application/directory_user_repository.py` e usá-la em `request_password_reset`, `verify_password_code` e `confirm_password_reset` de `auth/application/auth_service.py`, no lugar de `password_hash is None`; invalidar a temporária vigente em `confirm_password_reset` (research D5; depende de T019)
 
-- [ ] T055 [espera #205] Criar `services/auth-api/tests/integration/test_PostgresTemporaryPasswordReactivation.py`, o primeiro teste de integração do `auth-api`, no padrão de `users-tests/integration/test_PostgresTransfer.py` (roda só com `AUTH_TEST_POSTGRES_URL` apontando para um banco vazio e descartável, criado pelas migrações do Alembic): emissão `reactivation` apaga a senha definitiva e invalida a temporária anterior na mesma transação; falha no envio desfaz tudo; repetição com a mesma chave devolve a emissão original (cenário 1.4; depende de T014)
+- [ ] T055 Criar `services/auth-api/tests/integration/test_PostgresTemporaryPasswordReactivation.py`, o primeiro teste de integração do `auth-api`, no padrão de `users-tests/integration/test_PostgresTransfer.py` (roda só com `AUTH_TEST_POSTGRES_URL` apontando para um banco vazio e descartável, criado pelas migrações do Alembic): emissão `reactivation` apaga a senha definitiva e invalida a temporária anterior na mesma transação; falha no envio desfaz tudo; repetição com a mesma chave devolve a emissão original (cenário 1.4; depende de T014)
 
 ### Aplicativo (research D10)
 
@@ -100,27 +99,27 @@ description: "Lista de tarefas da SPEC-016 — Edição e reativação de usuár
 
 ### Testes da história de usuário 1
 
-- [ ] T023 [P] [US1] [espera #205] Testes unitários do caso de uso em `users-tests/unit/test_UserReactivationService.py` (novo), com Estrutura Organizacional, Auth API e Chat falsos:
+- [ ] T023 [P] [US1] Testes unitários do caso de uso em `users-tests/unit/test_UserReactivationService.py` (novo), com Estrutura Organizacional, Auth API e Chat falsos:
   - ordem do research D2: permissão, usuário, chave, situação, vínculo, cargo, pendente, Auth API com `purpose: reactivation` e o id da reativação como chave, confirmação, aviso ao Chat depois do commit (cenário 1.1);
   - nenhuma chamada a Estrutura Organizacional para responsabilidades, nem com o vínculo igual ao anterior (cenário 1.2);
   - `UserReactivationRequested` na pendente e `UserReactivated` na confirmação, com situação anterior e nova e os ids do vínculo, e nenhum CPF, endereço, e-mail ou senha nos metadados (cenário 1.3);
   - perfis = cópia dos perfis do novo cargo, sem o `admin` (cenário 1.4)
-- [ ] T024 [P] [US1] [espera #205] Testes de contrato em `users-tests/contract/test_reactivation_contract.py` (novo), conferidos contra `ReactivationEnvelope` do contrato oficial: 200 com `status` `active`, vínculo com os nomes e `reactivatedAt`, sem `email`, `cpf`, `phone` e `address`; depois, `getUser` mostra `active` e só o vínculo novo (cenário 1.1)
-- [ ] T025 [P] [US1] [espera #205] Testes de integração da reativação inteira em `users-tests/integration/test_PostgresReactivation.py`: Fábio reativado com o mesmo vínculo de antes tem a linha antiga no histórico e uma linha nova, e Gil não volta a responsável (cenário 1.2); `user_reactivations` com `previous_status` `inactive`, `new_status` `active` e `confirmed_at` (cenário 1.3); `user_roles` só com `governanca` (cenário 1.4)
+- [ ] T024 [P] [US1] Testes de contrato em `users-tests/contract/test_reactivation_contract.py` (novo), conferidos contra `ReactivationEnvelope` do contrato oficial: 200 com `status` `active`, vínculo com os nomes e `reactivatedAt`, sem `email`, `cpf`, `phone` e `address`; depois, `getUser` mostra `active` e só o vínculo novo (cenário 1.1)
+- [ ] T025 [P] [US1] Testes de integração da reativação inteira em `users-tests/integration/test_PostgresReactivation.py`: Fábio reativado com o mesmo vínculo de antes tem a linha antiga no histórico e uma linha nova, e Gil não volta a responsável (cenário 1.2); `user_reactivations` com `previous_status` `inactive`, `new_status` `active` e `confirmed_at` (cenário 1.3); `user_roles` só com `governanca` (cenário 1.4)
 - [ ] T026 [P] [US1] Testes do modelo do formulário em `mobile/features/users/__tests__/user-reactivation.test.js` (novo): campos obrigatórios; trocar a propriedade limpa setor e cargo; chave gerada na confirmação e mantida até uma edição (`data-model.md` › `idempotencyKey`); `isDirty`; resultado de cada resposta pela tabela do research D11 (cenários 1.1, 2.1 a 2.4)
 - [ ] T027 [P] [US1] Testes da tela em `mobile/features/users/__tests__/reactivation-screen.test.js` (novo): USR 16.04, 16.05, 16.07, 16.08 e 16.09 nessa ordem; "Enviando…" bloqueia o segundo toque; o sucesso só aparece depois do 200; sair com dados pede o USR 16.14 (cenário 1.1)
 - [ ] T028 [P] [US1] Teste do primeiro acesso do reativado em `mobile/services/__tests__/first-access.test.js`: usuário `active` com `passwordChangeRequired: true` vai à troca de senha e, depois dela, à tela inicial, sem o autocadastro (cenário 1.4)
 
 ### Implementação da história de usuário 1
 
-- [ ] T029 [US1] [espera #205] Criar `users/application/user_reactivation_service.py` com a ordem completa do research D2 (inclusive retomada, repetição concluída, chave com outro vínculo, substituição, pendente vencida e 503 na confirmação substituída) e o aviso ao Chat do D4, reaproveitando `resolve_link` do convite (depende de T004, T006, T008, T009, T011, T012, T023 e T025)
-- [ ] T030 [US1] [espera #205] Criar a rota `POST /users/{id}/reactivate` em `users/api/reactivation.py` (novo), registrada como as demais em `users/api/routes.py`, com `ReactivationInput` (`extra="forbid"`) e a saída `ReactivatedUser` em `users/api/schemas.py`, o cabeçalho `Idempotency-Key` obrigatório (1 a 255 caracteres, senão 400) e a montagem em `users/api/dependencies.py` (depende de T024 e T029)
+- [ ] T029 [US1] Criar `users/application/user_reactivation_service.py` com a ordem completa do research D2 (inclusive retomada, repetição concluída, chave com outro vínculo, substituição, pendente vencida e 503 na confirmação substituída) e o aviso ao Chat do D4, reaproveitando `resolve_link` do convite (depende de T004, T006, T008, T009, T011, T012, T023 e T025)
+- [ ] T030 [US1] Criar a rota `POST /users/{id}/reactivate` em `users/api/reactivation.py` (novo), registrada como as demais em `users/api/routes.py`, com `ReactivationInput` (`extra="forbid"`) e a saída `ReactivatedUser` em `users/api/schemas.py`, o cabeçalho `Idempotency-Key` obrigatório (1 a 255 caracteres, senão 400) e a montagem em `users/api/dependencies.py` (depende de T024 e T029)
 - [ ] T031 [US1] Criar o modelo `mobile/features/users/user-reactivation.js` (`data-model.md`, seção 3), sem regra de negócio do servidor (depende de T026)
 - [ ] T032 [US1] Criar `mobile/features/users/components/ReactivationForm/index.jsx` e a tela `mobile/app/users/[id]/reactivate.jsx`, registrada em `mobile/app/users/_layout.jsx`, com `JobTitleSheet`, `BottomSheet` e `DiscardChangesModal` da SPEC-015 [015: T012, T014, T037]; confirmação antes do envio e `Crypto.randomUUID()` na confirmação (depende de T022, T027 e T031)
-- [ ] T033 [US1] [espera DEC-108 q1] Trocar o texto de `AUTH_TEMPORARY_PASSWORD_EXPIRED` em `getLoginErrorMessage` de `mobile/services/http/errors.js` pela resposta da DEC-108 q1, com o teste em `mobile/services/__tests__/first-access.test.js`; até a resposta, fica o texto de hoje (research D12; cenário 1.4)
+- [ ] T033 [US1] Trocar o texto de `AUTH_TEMPORARY_PASSWORD_EXPIRED` em `getLoginErrorMessage` de `mobile/services/http/errors.js` pela resposta da DEC-108 q1, com o teste em `mobile/services/__tests__/first-access.test.js` (research D12; cenário 1.4)
 - [ ] T034 [US1] Conferência com o Figma: abrir os USR 16.04, 16.05, 16.07, 16.08, 16.09 e 16.14 antes de T032 e comparar a tela pronta, a 390 px; o resultado, frame por frame, vai na descrição do PR, e as divergências viram pedido à UX/UI
 
-**Ponto de verificação**: a reativação funciona de ponta a ponta com o mock e, depois do #205, com os serviços
+**Ponto de verificação**: a reativação funciona de ponta a ponta com o mock e com os serviços
 
 ---
 
@@ -132,19 +131,19 @@ description: "Lista de tarefas da SPEC-016 — Edição e reativação de usuár
 
 ### Testes da história de usuário 2
 
-- [ ] T035 [P] [US2] [espera #205] Testes de contrato das recusas em `users-tests/contract/test_reactivation_contract.py`:
+- [ ] T035 [P] [US2] Testes de contrato das recusas em `users-tests/contract/test_reactivation_contract.py`:
   - Adriana: 409 `USER_INVALID_STATE`, nada muda e a Auth API não é chamada (cenário 2.1);
   - sem `officialLink`, com campo desconhecido, sem `Idempotency-Key`, propriedade inativa, setor fora do tipo, cargo de outro setor: 400 com `details.field`; cargo `sem-perfil`: 409 `JOB_TITLE_WITHOUT_ROLES`; Fábio continua inativo (cenário 2.2);
   - `leitor`: 403 `FORBIDDEN` com `requiredPermission` `users.users.reactivate` (ADR-019); usuário inexistente: 404 (cenário 2.3);
   - `reativador` sem vínculo próprio reativa para cargo acima do dele, em outra propriedade: 200, sem consulta à árvore de cargos (cenário 2.5)
-- [ ] T036 [P] [US2] [espera #205] Testes da repetição em `users-tests/unit/test_UserReactivationService.py` e `users-tests/integration/test_PostgresReactivation.py` (cenário 2.4): Auth API fora, 503, Fábio inativo com o vínculo e os perfis de antes, `UserReactivated` com `success: false`; repetir com a mesma chave conclui uma vez só, com um `UserReactivated`; Estrutura fora, 503 sem gravar nada; repetir depois de concluída devolve o mesmo 200 sem novo efeito; mesma chave com outro vínculo, 409 `IDEMPOTENCY_KEY_REUSED`; outra chave com pendente, a pendente é substituída; pendente substituída na confirmação, 503; pendente com mais de 24 horas, nova emissão
-- [ ] T037 [P] [US2] Testes dos estados em `mobile/features/users/__tests__/reactivation-screen.test.js`: USR 16.12 (cenário 2.1); USR 16.10 e 16.11 junto ao campo de `details.field` (cenário 2.2); USR 16.15 sem o nome técnico da permissão, com recarga das permissões (cenário 2.3); USR 16.13 com "Tentar novamente" usando a mesma chave, e chave nova só depois de `IDEMPOTENCY_KEY_REUSED`; USR 16.16 sem registrar nada (cenário 2.4); propriedade, setor e cargo todos livres, sem campo travado (cenário 2.5); 404 com o estado de usuário indisponível da SPEC-015; `JOB_TITLE_WITHOUT_ROLES` no USR 16.13 até a DEC-108 q2
+- [ ] T036 [P] [US2] Testes da repetição em `users-tests/unit/test_UserReactivationService.py` e `users-tests/integration/test_PostgresReactivation.py` (cenário 2.4): Auth API fora, 503, Fábio inativo com o vínculo e os perfis de antes, `UserReactivated` com `success: false`; repetir com a mesma chave conclui uma vez só, com um `UserReactivated`; Estrutura fora, 503 sem gravar nada; repetir depois de concluída devolve o mesmo 200 sem novo efeito; mesma chave com outro vínculo, 409 `IDEMPOTENCY_KEY_REUSED`; outra chave com pendente, a pendente é substituída; pendente substituída na confirmação, 503; pendente com mais de 24 horas, nova emissão
+- [ ] T037 [P] [US2] Testes dos estados em `mobile/features/users/__tests__/reactivation-screen.test.js`: USR 16.12 (cenário 2.1); USR 16.10 e 16.11 junto ao campo de `details.field` (cenário 2.2); USR 16.15 sem o nome técnico da permissão, com recarga das permissões (cenário 2.3); USR 16.13 com "Tentar novamente" usando a mesma chave, e chave nova só depois de `IDEMPOTENCY_KEY_REUSED`; USR 16.16 sem registrar nada (cenário 2.4); propriedade, setor e cargo todos livres, sem campo travado (cenário 2.5); 404 com o estado de usuário indisponível da SPEC-015; `JOB_TITLE_WITHOUT_ROLES` fica com a T040
 
 ### Implementação da história de usuário 2
 
 - [ ] T038 [US2] Mostrar os estados na tela de reativação (`mobile/app/users/[id]/reactivate.jsx` e `ReactivationForm`), com `InlineAlert` com ação, `OfflineRetryBanner` e `isNetworkFailure` da SPEC-015 [015: T011, T013, T015] e o `reload()` das permissões [015: T016] (depende de T032 e T037)
-- [ ] T039 [US2] [espera #205] Ajustar `users/application/user_reactivation_service.py` e `users/infrastructure/postgres_reactivation_repository.py` até T035 e T036 passarem, sem mudar a ordem do research D2 (depende de T029)
-- [ ] T040 [US2] [espera DEC-108 q2] Estado de cargo sem perfil pela resposta da DEC-108 q2, em `mobile/features/users/user-reactivation.js` e `ReactivationForm`, com o teste em `mobile/features/users/__tests__/reactivation-screen.test.js` (research D11)
+- [ ] T039 [US2] Ajustar `users/application/user_reactivation_service.py` e `users/infrastructure/postgres_reactivation_repository.py` até T035 e T036 passarem, sem mudar a ordem do research D2 (depende de T029)
+- [ ] T040 [US2] Estado de cargo sem perfil pela resposta da DEC-108 q2, em `mobile/features/users/user-reactivation.js` e `ReactivationForm`, com o teste em `mobile/features/users/__tests__/reactivation-screen.test.js` (research D11)
 - [ ] T041 [US2] Conferência com o Figma: abrir os USR 16.10, 16.11, 16.12, 16.13, 16.15 e 16.16 antes de T038 e comparar a tela pronta; o resultado vai na descrição do PR
 
 **Ponto de verificação**: as histórias 1 e 2 funcionam de forma independente
@@ -182,9 +181,9 @@ description: "Lista de tarefas da SPEC-016 — Edição e reativação de usuár
 - [ ] T049 [P] Atualizar `apps/mobile/docs/api-contract.md` (`reactivateUser`, `getReactivationOptions`) e `apps/mobile/docs/mocks.md` (massa e casos da reativação no mock)
 - [ ] T050 Atualizar a [Especificação de UX/UI — Usuários](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md): na seção 5.3, o caminho "Reativar usuário"; na seção 16, a pendência da DOC-072 resolvida pelo ADR-056 e pela SPEC-016, com os frames conferidos em T034, T041 e T048 (depende delas)
 - [ ] T051 Passar `reactivateUser` e `issueTemporaryPassword` a `IMPLEMENTADO` nos dois contratos quando o código estiver na branch e conferido; `login`, `forgotPassword` e `resetPassword` continuam em `AJUSTE_APROVADO` por outras entregas (research D14). Rodar `npx --yes @redocly/cli@latest lint` nos dois arquivos (depende de T016, T020 e T030)
-- [ ] T052 Depois do merge do #205: trocar as menções "ADR-056 — Reativação de usuário (PR #205)" por links para `docs/02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md` nos contratos, na FEAT-USER-015, nas Regras de negócio de Estrutura Organizacional, no `plan.md` e no `research.md`. Se este for o último PR do grupo a receber merge, acrescentar o ADR-056 em `x-sura-adrs` e a linha de "Origem da alteração" nos dois contratos (research D14; C11)
+- [ ] T052 Trocar as menções "ADR-056 — Reativação de usuário (PR #205)" por links para `docs/02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md` nos contratos, na FEAT-USER-015, nas Regras de negócio de Estrutura Organizacional, no `plan.md` e no `research.md`. Se este for o último PR do grupo a receber merge, acrescentar o ADR-056 em `x-sura-adrs` e a linha de "Origem da alteração" nos dois contratos (research D14; C11)
 - [ ] T053 Rodar as verificações do [quickstart.md](quickstart.md) e o roteiro manual: o passo 2 mede o tempo da reativação a partir do detalhe (SC-001, até 2 minutos), e o passo 4 confere o e-mail recebido; o resultado vai na descrição do PR
-- [ ] T054 Preparar a descrição do PR: conferências com o Figma (T034, T041 e T048), decisões aceitas de antemão (plan.md), rascunho da DEC-108, pedidos à UX/UI, ajustes do `spec.md` e as falhas de linha de base de T001
+- [ ] T054 Preparar a descrição do PR: conferências com o Figma (T034, T041 e T048), decisões aceitas de antemão (plan.md), pedidos à UX/UI, ajustes do `spec.md` e as falhas de linha de base de T001
 
 ---
 
@@ -193,7 +192,7 @@ description: "Lista de tarefas da SPEC-016 — Edição e reativação de usuár
 ### Dependências entre fases
 
 - **Preparação (Fase 1)**: sem dependências
-- **Base (Fase 2)**: o bloco "Aplicativo" bloqueia as telas; os blocos do servidor esperam o #205 e bloqueiam só as tarefas de servidor das histórias
+- **Base (Fase 2)**: o bloco "Aplicativo" bloqueia as telas; os blocos do servidor bloqueiam só as tarefas de servidor das histórias
 - **Histórias (Fases 3 a 5)**: dependem da Base. A US2 usa a tela e o caso de uso da US1; a US3 só depende da Base e da SPEC-015
 - **Acabamento (Fase 6)**: depois das histórias
 
@@ -201,12 +200,9 @@ description: "Lista de tarefas da SPEC-016 — Edição e reativação de usuár
 
 | Espera | Tarefas | Enquanto não chega |
 | --- | --- | --- |
-| Merge do #205 (ADR-056) | T003 a T020, T023 a T025, T029, T030, T035, T036, T039, T052 e T055 | As telas seguem com o mock (ADR-021). O PR #195 não recebe merge antes do #205 |
-| DEC-108 q1 | T033 | Texto de hoje no login |
-| DEC-108 q2 | T040 | USR 16.13 para cargo sem perfil |
 | SPEC-015 (PR #196, base) | T022 [015: T026]; T032 [015: T012, T014, T037]; T038 [015: T011, T013, T015, T016]; T046 [015: T047, T048]; T047 [015: T039, T042] | O PR #195 não recebe merge antes do #196 (ADR-039, item 3) |
 
-- A busca do inativo por e-mail (T045) só acha o item para quem tem `users.personalData.read` depois das T022 e T023 da SPEC-015 (`[espera #205]` lá, ADR-055). Antes delas, a busca compara o e-mail para todos, e o teste de T042 usa o mock
+- A busca do inativo por e-mail (T045) só acha o item para quem tem `users.personalData.read` (T022 e T023 da SPEC-015, já prontas; ADR-055)
 - **SPEC-019 (PR #199)**: nenhuma tarefa espera por ela; quem entrar depois troca a fonte de `getReactivationOptions` (research D10)
 
 ### Dentro de cada história
@@ -242,15 +238,14 @@ Tarefa: "Testes da tela em mobile/features/users/__tests__/reactivation-screen.t
 
 1. Fase 1 e o bloco "Aplicativo" da Fase 2
 2. Telas da US1 com o mock
-3. Depois do #205: blocos do servidor da Fase 2 e servidor da US1
+3. Blocos do servidor da Fase 2 e servidor da US1
 4. **PARAR E VALIDAR**: reativar Fábio e entrar com a senha temporária
 
 ### Entrega incremental
 
 1. US1 → US2: reativar e recusar com segurança
 2. US3: pontos de entrada
-3. Tarefas que esperavam a DEC-108
-4. Acabamento
+3. Acabamento
 
 ## Observações
 

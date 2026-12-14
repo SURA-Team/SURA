@@ -8,7 +8,7 @@
 
 ## Resumo
 
-A edição de outro usuário não entra (ADR-034): esta spec só confere que nenhuma rota ou tela a oferece. O trabalho é a reativação de usuário inativo, decidida no ADR-056 — Reativação de usuário ([PR #205](https://github.com/SURA-Team/SURA/pull/205), sem merge).
+A edição de outro usuário não entra (ADR-034): esta spec só confere que nenhuma rota ou tela a oferece. O trabalho é a reativação de usuário inativo, decidida no [ADR-056 — Reativação de usuário](../../docs/02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md).
 
 A abordagem está na [pesquisa](research.md):
 
@@ -43,13 +43,13 @@ A abordagem está na [pesquisa](research.md):
 
 | Princípio | Situação | Como é atendido |
 | --- | --- | --- |
-| I. Spec primeiro | Passa, com ressalva | `spec.md` esclarecido em 2026-12-04 e 2026-12-09. Dois pontos de tela seguem como `[NEEDS CLARIFICATION]` (DEC-108, abaixo) e travam só as tarefas que os citam. Os ajustes do `spec.md` vão à PO (abaixo) |
+| I. Spec primeiro | Passa | `spec.md` esclarecido em 2026-12-04 e 2026-12-09, e os dois pontos de tela, na DEC-108. Os ajustes do `spec.md` vão à PO (abaixo) |
 | II. Contrato primeiro e compatível | Passa | Os dois contratos foram alterados neste PR, antes do código. `reactivateUser` é operação nova; em `issueTemporaryPassword`, o corpo é opcional, com `invitation` como padrão: o convite continua igual. Nada é removido. O aplicativo usa o mock enquanto o serviço não existe (ADR-021) |
 | III. Serviços donos dos próprios dados | Passa | O `users-api` grava só no próprio banco e consulta Estrutura Organizacional e Auth API por API (`resolve_link` e `issueTemporaryPassword`), como no convite. Nenhum dado replicado novo |
-| IV. Segurança, autorização e LGPD | Passa, com espera | A decisão de mão única (acesso, credencial e permissão) está no ADR-056, que espera merge no PR #205: o código que depende dele não recebe merge antes. A tabela nova (mudança de schema) é consequência do item 2 do mesmo ADR. A resposta da reativação não traz dados pessoais, para não exigir complemento do ADR-055 (D1). O botão do USR 15.30 não revela nada novo (D9). Nenhuma mensagem mostra o nome técnico da permissão |
+| IV. Segurança, autorização e LGPD | Passa | A decisão de mão única (acesso, credencial e permissão) está no ADR-056. A tabela nova (mudança de schema) é consequência do item 2 do mesmo ADR. A resposta da reativação não traz dados pessoais, para não exigir complemento do ADR-055 (D1). O botão do USR 15.30 não revela nada novo (D9). Nenhuma mensagem mostra o nome técnico da permissão |
 | V. Auditoria e observabilidade | Passa | Eventos `UserReactivationRequested` e `UserReactivated` (ADR-008) e o registro da reativação separado da auditoria (ADR-029), sem dados pessoais (D4). A Auth API registra a finalidade, a invalidação da senha anterior e a revogação das sessões, sem a senha (D5). A correlação é propagada nas duas chamadas entre serviços, como no convite |
 | VI. Testes em camadas | Passa | Os 12 cenários têm teste automatizado no `tasks.md`; o e-mail da reativação tem teste próprio. O banco tem teste de integração nos dois serviços: o `auth-api` ainda não tinha `tests/integration`, e esta spec cria o primeiro, para o repositório que muda (T055). A conferência visual é manual, por história, com o resultado na descrição do PR |
-| VII. Telas e estados | Passa, com espera | Estados e frames no `spec.md`. O MCP do Figma não estava conectado nesta sessão: as tarefas de conferência abrem cada frame antes do código. O que o frame não desenha está na DEC-108 |
+| VII. Telas e estados | Passa | Estados e frames no `spec.md`. O MCP do Figma não estava conectado nesta sessão: as tarefas de conferência abrem cada frame antes do código. O que o frame não desenha foi respondido na DEC-108 |
 | VIII. Clientes sem regra de negócio | Passa | O aplicativo exige os campos para responder rápido e esconde o botão sem a permissão; o servidor valida o vínculo, a situação e a permissão |
 | IX. Simplicidade | Passa | Sem serviço, dependência nem reorganização. Uma tabela nova, que é ao mesmo tempo chave de repetição e histórico (D4), e um template de e-mail (D6). O indicador de troca obrigatória usa o estado que já existe (D5) |
 
@@ -69,11 +69,11 @@ A abordagem está na [pesquisa](research.md):
     - `resetPassword`: invalida a senha temporária vigente;
     - `passwordChangeRequired` e `AUTH_PASSWORD_CHANGE_REQUIRED` citam a reativação.
   - Lint: `npx --yes @redocly/cli@latest lint` nos dois arquivos, válido em 2026-12-13 (os 2 avisos de componente não usado do contrato de Autenticação e Acessos já existiam).
-- **Documentos alterados neste PR**: [FEAT-USER-015](../../docs/03-modulos/usuarios/features/feat-user-015-reativacao-de-usuario.md) (atores, fluxo, situação depois, perfis, exceções e pendências resolvidas) e [Regras de negócio de Estrutura Organizacional](../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md) (a pendência da reativação, depois da `RN-ORG-112`). A [Matriz de Permissões de Usuários](../../docs/03-modulos/usuarios/matriz-de-permissoes.md) ganha `users.users.reactivate` no PR #205, e não aqui.
+- **Documentos alterados neste PR**: [FEAT-USER-015](../../docs/03-modulos/usuarios/features/feat-user-015-reativacao-de-usuario.md) (atores, fluxo, situação depois, perfis, exceções e pendências resolvidas) e [Regras de negócio de Estrutura Organizacional](../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md) (a pendência da reativação, depois da `RN-ORG-112`). A [Matriz de Permissões de Usuários](../../docs/03-modulos/usuarios/matriz-de-permissoes.md) já tem `users.users.reactivate`, que entrou com o ADR-056.
 - **ADRs**:
-  - **Espera merge**: ADR-056 — Reativação de usuário ([PR #205](https://github.com/SURA-Team/SURA/pull/205)). Revisa o ADR-026 e completa o ADR-034. O código que o implementa não recebe merge antes dele; os links "PR #205" do acervo viram links para o ADR depois do merge (tarefa de acabamento).
+  - **Base da spec**: [ADR-056 — Reativação de usuário](../../docs/02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md). Revisa o ADR-026 e completa o ADR-034.
   - **Seguidos**: ADR-001, ADR-005, ADR-006, ADR-007, ADR-008, ADR-010, ADR-011, ADR-012, ADR-014, ADR-016, ADR-019, ADR-021, ADR-025, ADR-026, ADR-029, ADR-030, ADR-031, ADR-034 e ADR-055 (a resposta da reativação fica fora da lista do item 1 porque não traz dados pessoais).
-- **Decisões do Suricato**: DOC-072 e DEC-072 q3, na [aba Decisões](https://suricatotask.lovable.app/decisoes); DEC-108, rascunho abaixo.
+- **Decisões do Suricato**: DOC-072 e DEC-072 q3, na [aba Decisões](https://suricatotask.lovable.app/decisoes); DEC-108, abaixo.
 - **Conflitos com PRs abertos** (AGENTS.md, "Como agir", item 5):
 
   | PR ou branch | Onde | Resolução recomendada |
@@ -84,7 +84,7 @@ A abordagem está na [pesquisa](research.md):
   | #197, SPEC-017 | `users-service.*` e contrato de Usuários (`ProfilePhotoStatus`, `CpfAttemptsExceeded`) | Trechos diferentes; o segundo a entrar junta os acréscimos |
   | Branch `feat/SPEC-010-bloqueios-de-inativacao` | ADR-026 (linha de "Revisão") e contrato de Usuários (`cancelPendingInvitations`, `countStructureUserLinks`, cabeçalho) | O ADR-056 já prevê: as revisões do ADR-026 são independentes, e o último PR a receber merge junta as linhas de "Revisão". A 016 não mexe no cabeçalho do contrato (C11) |
   | SPEC-013 (já na `dev`) | `inactivateUser` | Só a frase de `x-sura-pendencia` sobre a reativação sai; a da lista restritiva fica |
-  | #205, ADRs | Matriz de Permissões de Usuários | A permissão entra lá; esta spec não duplica |
+  | #205, ADRs | Matriz de Permissões de Usuários | A permissão já está lá; esta spec não duplica |
 
 ## Estrutura do projeto
 
@@ -137,7 +137,7 @@ apps/mobile/src/
 ├── features/users/components/ReactivationForm/   # novo
 ├── services/users/ (users-service.api.js, users-service.js, users-service.mock.js)
 ├── services/permissions/permissions-service.js   # PERMISSIONS.USERS_REACTIVATE
-└── services/http/errors.js                       # espera DEC-108 q1
+└── services/http/errors.js                       # texto da DEC-108 q1
 ```
 
 **Decisão de estrutura**: a estrutura atual dos três projetos. Nenhum diretório novo de primeiro nível.
@@ -157,19 +157,12 @@ Todas de mão dupla: **Decisão (Tech Lead, aceita de antemão no modo direto, 2
 
 ## Pendências
 
-### Decisão de tela (UX/UI): DEC-108, registrada em 2026-12-13 na [aba Decisões](https://suricatotask.lovable.app/decisoes)
+### Decisão de tela (UX/UI): DEC-108, respondida em 2026-12-13
 
-Cada ponto trava só as tarefas que o citam no `tasks.md`. Até a resposta, fica o comportamento indicado.
+Respostas da UX/UI na DEC-108 da [aba Decisões](https://suricatotask.lovable.app/decisoes). Nada fica em aberto.
 
-- **Título**: SPEC-016 — textos da reativação sem frame.
-- **DEC-108 q1 — Senha temporária vencida do reativado no login** `[NEEDS CLARIFICATION]`
-  - **Contexto**: o reativado que não usa a senha temporária em 24 horas recebe `AUTH_TEMPORARY_PASSWORD_EXPIRED`, o mesmo código do convidado. O aplicativo mostra "Sua senha temporária venceu. Peça um novo convite…", que não vale para quem foi reativado e contradiz o e-mail da reativação, que manda tocar em "Esqueci minha senha" (ADR-056, item 5). O aplicativo não sabe, nessa hora, qual dos dois casos é.
-  - **Pergunta**: qual texto o login mostra para a senha temporária vencida?
-  - **Recomendação**: um texto único que sirva aos dois casos, por exemplo "Sua senha temporária venceu. Se você recebeu um convite, peça um novo a quem cuidou da sua contratação. Se o seu acesso foi reativado, toque em 'Esqueci minha senha'." **Motivo**: não muda o contrato, não revela nada a mais e não leva o reativado a pedir um convite que o sistema recusa.
-- **DEC-108 q2 — Cargo sem perfil na reativação** `[NEEDS CLARIFICATION]`
-  - **Contexto**: o servidor recusa com `JOB_TITLE_WITHOUT_ROLES` o cargo sem perfil, como no convite. Não há frame desse estado na página da SPEC-016. Até a resposta, o aplicativo mostra o USR 16.13, sem apresentar a reativação como concluída.
-  - **Pergunta**: qual estado e texto a reativação mostra para cargo sem perfil?
-  - **Recomendação**: o mesmo tratamento e texto do convite (seção 5.6 da [Especificação de UX/UI — Usuários](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md)), junto ao campo Cargo. **Motivo**: é o mesmo erro, com a mesma correção (vincular perfis ao cargo), e o formulário é "como o convite" (FR-016).
+- **q1 — Senha temporária vencida no login** (T033): um texto único, para o convidado e para o reativado: "Sua senha temporária venceu. Se você recebeu um convite, peça um novo a quem convidou. Se o seu acesso foi reativado, toque em "Esqueci minha senha"."
+- **q2 — Cargo sem perfil na reativação** (T040): o mesmo tratamento e o mesmo texto do convite (seção 5.6 da [Especificação de UX/UI — Usuários](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md)), junto ao campo Cargo, e o usuário continua inativo.
 
 ### Pedidos à UX/UI que não travam tarefa
 
@@ -181,7 +174,7 @@ Vão na descrição do PR, com a solução adotada:
 
 ### Ajustes do `spec.md` (PO)
 
-Aplicados no `spec.md` pelo Tech Lead em 2026-12-13; o item 5 cita a DEC-108 q2, ainda pendente. A lista era:
+Aplicados no `spec.md` pelo Tech Lead em 2026-12-13; o item 5 segue a DEC-108 q2. A lista era:
 
 1. "Referências do acervo" (contrato) e a premissa "o contrato atual continua sem a operação": o contrato já tem `reactivateUser`, e as pendências de `inviteUser` e `inactivateUser` sobre a reativação saíram.
 2. "Dependências entre specs" e a tabela de telas: a SPEC-015 está empilhada nesta branch (ADR-039, item 3, PR #196); tirar "(confirmar na trilha de specs)".
@@ -193,5 +186,4 @@ Aplicados no `spec.md` pelo Tech Lead em 2026-12-13; o item 5 cita a DEC-108 q2,
 
 | Violação | Por que é necessária | Alternativa mais simples descartada porque |
 |----------|----------------------|--------------------------------------------|
-| O plano segue para as tarefas com dois `[NEEDS CLARIFICATION]` de tela (Fluxo de desenvolvimento, "Decisão que falta") | São um texto do login e um estado do formulário, e a decisão é da UX/UI. Por orientação do Tech Lead para o modo direto, cada ponto fica marcado na tarefa que depende dele, e essa tarefa não começa antes da resposta | Esperar as respostas pararia 12 cenários por causa de dois textos; decidir pela UX/UI contraria o AGENTS.md |
 | Tabela nova `user_reactivations` (mudança de schema) | O item 2 do ADR-056 exige gravar a reativação como pendente antes da Auth API, e a repetição com a mesma chave precisa achar o pedido | Reaproveitar `invitation_sends` misturaria convite e reativação; guardar só no usuário perderia o histórico (`RN-ORG-148`) |

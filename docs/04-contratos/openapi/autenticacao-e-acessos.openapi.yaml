@@ -145,7 +145,7 @@ paths:
         `changePassword` (`RN-AUTH-38`). A senha temporária vale por 24 horas e pode ser
         usada em mais de um login até a troca (`RN-AUTH-39`).
 
-        **Reativação (ADR-056 — Reativação de usuário, PR #205, itens 4 e 5).** A troca
+        **Reativação (ADR-056 — Reativação de usuário, itens 4 e 5).** A troca
         obrigatória não depende da situação `invited`: o login com uma senha temporária
         vigente abre a sessão restrita em qualquer situação que permita sessão, inclusive
         a do usuário `active` reativado. Na reativação, a senha definitiva anterior é
@@ -196,7 +196,7 @@ paths:
             somente na auditoria.
 
             `AUTH_TEMPORARY_PASSWORD_EXPIRED` — senha temporária correta, mas vencida
-            (`RN-AUTH-39`), do convite ou da reativação (ADR-056, PR #205). Status de
+            (`RN-AUTH-39`), do convite ou da reativação (ADR-056). Status de
             implementação: IMPLEMENTADO (TASK-AUTH-037).
           content:
             application/json:
@@ -257,7 +257,7 @@ paths:
         redefine a senha: entra com a senha temporária do convite (ADR-026). O usuário
         `active` reativado redefine mesmo sem senha definitiva, porque a reativação a
         apaga: é o caminho dele quando a senha temporária vence (ADR-056 — Reativação de
-        usuário, PR #205, item 5). A Auth API decide pela situação do usuário no Serviço
+        usuário, item 5). A Auth API decide pela situação do usuário no Serviço
         de Usuários, e não pela existência da senha definitiva.
 
         Quando o usuário existir e estiver ativo, o backend:
@@ -399,7 +399,7 @@ paths:
         No sucesso, o token é marcado como utilizado e todas as sessões e refresh tokens
         do usuário são revogados (`RN-AUTH-10`). A senha temporária vigente, se houver,
         deixa de valer, e a troca obrigatória é desligada (ADR-056 — Reativação de
-        usuário, PR #205, item 4).
+        usuário, item 4).
       requestBody:
         required: true
         content:
@@ -1103,7 +1103,7 @@ paths:
         fica válida, e a chamada pode ser repetida. A operação nunca devolve a senha nem
         o hash.
 
-        **Finalidade (ADR-056 — Reativação de usuário, PR #205, item 3).** O corpo é
+        **Finalidade (ADR-056 — Reativação de usuário, item 3).** O corpo é
         opcional; sem ele, a finalidade é `invitation`, e o comportamento acima não muda.
         Na finalidade `reactivation`, chamada pelo Serviço de Usuários em
         `reactivateUser`, com o usuário ainda `inactive`, a Auth API:
@@ -1191,7 +1191,7 @@ paths:
           description: |
             `USER_INVALID_STATE` — na finalidade `invitation`, o usuário não está nas
             situações convidado nem convite expirado (ADR-026); na finalidade
-            `reactivation`, o usuário não está inativo (ADR-056, PR #205).
+            `reactivation`, o usuário não está inativo (ADR-056).
           content:
             application/json:
               schema:
@@ -1583,7 +1583,7 @@ components:
               description: |
                 `true` quando a sessão foi aberta com a senha temporária do convite ou da
                 reativação e a troca de senha ainda não foi concluída (`RN-AUTH-38`;
-                ADR-056, PR #205). Enquanto for `true`,
+                ADR-056). Enquanto for `true`,
                 só `changePassword`, `getCurrentUser` e `logout` são aceitas; as demais
                 operações protegidas respondem HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`.
                 Conforme o ADR-026 (status: Aceito). `false` em todos os demais casos.
@@ -1713,7 +1713,7 @@ components:
       type: object
       description: |
         Finalidade da emissão da senha temporária (ADR-056 — Reativação de usuário,
-        PR #205, item 3). Campos desconhecidos são rejeitados com `VALIDATION_ERROR`
+        item 3). Campos desconhecidos são rejeitados com `VALIDATION_ERROR`
         (ADR-011).
       additionalProperties: false
       properties:

@@ -6,7 +6,7 @@ Roteiro para conferir, de ponta a ponta, que a entrega atende aos cenários de a
 
 ## Pré-requisitos
 
-- O código da SPEC-015 nesta pilha, já implementado (pontos de ligação e peças de tela), e o ADR-056 com merge (PR #205).
+- O código da SPEC-015 nesta pilha, já implementado (pontos de ligação e peças de tela), e o ADR-056.
 - Dependências locais no ar pelo Docker Compose, conforme o [README](../../README.md) e o ADR-022; `auth-api`, `users-api` e `org-api` rodando, com a migração nova do `users-api` aplicada (`alembic upgrade head`) e o catálogo registrado (`python -m users_api.register_permission_catalog`). Como incluir permissão não invalida o cache do `admin` (research D7), reinicie o Redis local ou espere o cache vencer.
 - Pessoas de teste: um `admin`; uma com `users.users.reactivate` e `users.users.read` sem escopo e sem `users.personalData.read`; uma com `users.users.read` sem `users.users.reactivate`. Crie os perfis em `createRole`, no ambiente local.
 - Um usuário inativo que já entrou no aplicativo com senha definitiva e tinha o `admin`; um cargo com perfil e um sem perfil. O e-mail sai pelo remetente local configurado na Auth API.
@@ -40,5 +40,5 @@ npx --yes @redocly/cli@latest lint docs/04-contratos/openapi/usuarios.openapi.ya
 | 9 | Desligar a internet do aparelho e confirmar | USR 16.16, nada registrado |
 | 10 | Como a pessoa sem `users.users.reactivate`, abrir o inativo | Sem o botão |
 | 11 | Convidar o e-mail do inativo como `admin` e como a pessoa sem `users.personalData.read` | Aviso do USR 15.30; o `admin` vê "Reativar usuário", que abre o detalhe; a outra pessoa vê o aviso sem o botão |
-| 12 | Cargo sem perfil no formulário | Resultado conforme a resposta da DEC-108 q2 |
+| 12 | Cargo sem perfil no formulário | Recusa junto ao campo Cargo, com o texto do convite; o usuário continua inativo (DEC-108 q2) |
 | 13 | Comparar cada tela com o frame, em 390 px | Uma linha por frame na descrição do PR |
