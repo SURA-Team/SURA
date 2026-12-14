@@ -34,7 +34,7 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 **Objetivo**: confirmar a base e o que ainda falta entrar
 
 - [ ] T001 Conferir na `dev` o merge do ADR-058 (#204), da SPEC-009 (#145), da SPEC-010 (#189), da SPEC-006 e da SPEC-007, trazer por `git merge` o que entrou e anotar no PR quais tarefas com ⏳ foram liberadas
-- [ ] T002 Conferir com a PO se os ajustes de [plan.md, "Ajustes do `spec.md`"](plan.md#ajustes-do-specmd) entraram na spec; sem eles, as tarefas seguem o plano, e a falta vai na descrição do PR
+- [x] T002 Conferir com a PO se os ajustes de [plan.md, "Ajustes do `spec.md`"](plan.md#ajustes-do-specmd) entraram na spec; sem eles, as tarefas seguem o plano, e a falta vai na descrição do PR
 
 ---
 
