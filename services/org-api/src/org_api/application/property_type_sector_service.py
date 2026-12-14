@@ -14,6 +14,7 @@ from org_api.application.errors import (
     PreconditionFailedError,
     PreconditionRequiredError,
     PropertyTypeSectorRemovalBlockedError,
+    SectorsNotListedError,
     UnknownSectorsError,
     raise_forbidden_from,
 )
@@ -176,6 +177,28 @@ class PropertyTypeSectorService:
         found = self._sector_catalog.find_by_ids(sector_ids)
         if any(sector_id not in found or not found[sector_id].active for sector_id in sector_ids):
             raise UnknownSectorsError
+
+    def preview_removal(
+        self, principal: Principal, property_type: PropertyType, sector_ids: Sequence[str]
+    ) -> OperationImpact:
+        """Consulta previa da retirada (`getPropertyTypeSectorsRemovalImpact`, SPEC-010, D6).
+
+        So leitura, sem trava e sem `If-Match`: a mesma permissao e a mesma avaliacao de
+        `replace`, sem cancelar convites nem auditar. Repetidos sao tratados como conjunto, e
+        o setor fora da lista atual e recusado (400).
+        """
+
+        _require(principal, PROPERTY_TYPES_SECTORS_UPDATE)
+
+        listed = self._repository.get(property_type).sector_ids
+        requested = set(sector_ids)
+        if not requested.issubset(listed):
+            raise SectorsNotListedError
+
+        # Na ordem da lista, como a substituicao confere os retirados.
+        return self.assess_removal(
+            property_type, tuple(sector_id for sector_id in listed if sector_id in requested)
+        )
 
     def assess_removal(
         self, property_type: PropertyType, sector_ids: Sequence[str]

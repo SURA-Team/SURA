@@ -354,6 +354,20 @@ class PropertyService:
             cancelled_invitations_count=cancellation.cancelled_count,
         )
 
+    def preview_inactivation(self, principal: Principal, property_id: str) -> OperationImpact:
+        """Consulta previa de `inactivate` (`getPropertyInactivationImpact`, SPEC-010, D6).
+
+        So leitura, sem trava e sem `If-Match`: a mesma permissao, as mesmas recusas do
+        registro e a mesma avaliacao da inativacao, sem cancelar convites nem auditar.
+        """
+
+        _require(principal, PROPERTIES_UPDATE)
+
+        if self._get_existing(property_id).is_inactive:
+            raise PropertyAlreadyInactiveError
+
+        return self.assess_inactivation(property_id)
+
     def assess_inactivation(self, property_id: str) -> OperationImpact:
         """O que impede a inativacao e o que ela cancelaria (SPEC-010, D6; ADR-052).
 

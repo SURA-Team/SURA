@@ -24,7 +24,12 @@ from org_api.api.dependencies import (
 )
 from org_api.api.etag import format_etag, parse_if_match
 from org_api.api.job_title_presenters import present_sector_job_titles
+from org_api.api.operation_impact_presenters import present_operation_impact
 from org_api.api.schemas.listing import SortOrder
+from org_api.api.schemas.operation_impact import (
+    JobTitlesRemovalImpactQuery,
+    parse_repeated_query,
+)
 from org_api.api.schemas.sector import (
     SectorFormOptionsQuery,
     SectorInput,
@@ -205,6 +210,19 @@ def inactivate_sector(
     )
 
 
+@router.get("/{sector_id}/inactivation-impact", operation_id="getSectorInactivationImpact")
+def get_sector_inactivation_impact(
+    sector_id: str,
+    service: ServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    """Consulta previa de `inactivateSector`, so leitura (SPEC-010, FR-017)."""
+
+    impact = service.preview_inactivation(principal, sector_id)
+
+    return build_success_response(present_operation_impact(impact))
+
+
 @router.post("/{sector_id}/activate", operation_id="activateSector")
 def activate_sector(
     sector_id: str,
@@ -259,6 +277,23 @@ def replace_sector_job_titles(
     return build_completed_operation_response(
         present_sector_job_titles(view), view.cancelled_invitations_count
     )
+
+
+@router.get(
+    "/{sector_id}/job-titles/removal-impact", operation_id="getSectorJobTitlesRemovalImpact"
+)
+def get_sector_job_titles_removal_impact(
+    sector_id: str,
+    request: Request,
+    service: JobTitlesServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    """Consulta previa da retirada em `replaceSectorJobTitles`, so leitura (SPEC-010, FR-017)."""
+
+    query = parse_repeated_query(JobTitlesRemovalImpactQuery, request)
+    impact = service.preview_removal(principal, sector_id, query.jobTitleId)
+
+    return build_success_response(present_operation_impact(impact))
 
 
 def _with_job_titles_etag(response: Response, view: SectorJobTitlesView) -> SuccessResponse:

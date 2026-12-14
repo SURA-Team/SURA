@@ -168,6 +168,16 @@ class UnknownSectorsError(Exception):
     `sectorIds`); nada e aplicado."""
 
 
+class SectorsNotListedError(Exception):
+    """A consulta previa pede a retirada de setor que nao esta na lista atual do tipo (HTTP
+    400, `VALIDATION_ERROR` no campo `sectorId`; SPEC-010, D6)."""
+
+
+class JobTitlesNotListedError(Exception):
+    """A consulta previa pede a retirada de cargo que nao esta na lista atual do setor (HTTP
+    400, `VALIDATION_ERROR` no campo `jobTitleId`; SPEC-010, D6)."""
+
+
 class PropertyTypeSectorRemovalBlockedError(OperationBlockedError):
     """A lista retira setor com usuarios ativos em propriedade do tipo (HTTP 409,
     `SECTOR_HAS_LINKED_USERS`, ADR-017 e ADR-052).

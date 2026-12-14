@@ -24,6 +24,7 @@ from org_api.api.dependencies import (
 )
 from org_api.api.etag import format_etag, parse_if_match
 from org_api.api.internal_auth import require_internal_consumer
+from org_api.api.operation_impact_presenters import present_operation_impact
 from org_api.api.presenters import (
     present_linked_user_list,
     present_property,
@@ -263,6 +264,19 @@ def inactivate_property(
     return build_completed_operation_response(
         present_property(view), view.cancelled_invitations_count
     )
+
+
+@router.get("/{property_id}/inactivation-impact", operation_id="getPropertyInactivationImpact")
+def get_property_inactivation_impact(
+    property_id: str,
+    service: ServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    """Consulta previa de `inactivateProperty`, so leitura (SPEC-010, FR-017)."""
+
+    impact = service.preview_inactivation(principal, property_id)
+
+    return build_success_response(present_operation_impact(impact))
 
 
 @router.post("/{property_id}/activate", operation_id="activateProperty")

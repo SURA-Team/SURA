@@ -27,6 +27,7 @@ from org_api.application.errors import (
     JobTitleHierarchyCycleError,
     JobTitleInUseError,
     JobTitleNotFoundError,
+    JobTitlesNotListedError,
     PermissionDeniedError,
     PreconditionFailedError,
     PreconditionRequiredError,
@@ -38,6 +39,7 @@ from org_api.application.errors import (
     SectorHasLinkedUsersError,
     SectorJobTitleRemovalBlockedError,
     SectorNotFoundError,
+    SectorsNotListedError,
     StructureConfirmationError,
     UnknownJobTitlesError,
     UnknownSectorsError,
@@ -426,6 +428,16 @@ def register_error_handlers(app: FastAPI) -> None:
         del request, exc
         return validation_error_response([{"loc": ("body", "sectorIds")}])
 
+    async def on_sectors_not_listed(request: Request, exc: SectorsNotListedError) -> JSONResponse:
+        del request, exc
+        return validation_error_response([{"loc": ("query", "sectorId")}])
+
+    async def on_job_titles_not_listed(
+        request: Request, exc: JobTitlesNotListedError
+    ) -> JSONResponse:
+        del request, exc
+        return validation_error_response([{"loc": ("query", "jobTitleId")}])
+
     async def on_sector_removal_blocked(
         request: Request,
         exc: PropertyTypeSectorRemovalBlockedError,
@@ -575,6 +587,8 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(PreconditionFailedError, on_precondition_failed)
     app.add_exception_handler(PreconditionRequiredError, on_precondition_required)
     app.add_exception_handler(UnknownSectorsError, on_unknown_sectors)
+    app.add_exception_handler(SectorsNotListedError, on_sectors_not_listed)
+    app.add_exception_handler(JobTitlesNotListedError, on_job_titles_not_listed)
     app.add_exception_handler(PropertyTypeSectorRemovalBlockedError, on_sector_removal_blocked)
     app.add_exception_handler(JobTitleNotFoundError, on_job_title_not_found)
     app.add_exception_handler(JobTitleAlreadyExistsError, on_job_title_already_exists)

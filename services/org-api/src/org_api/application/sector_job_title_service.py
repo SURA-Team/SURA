@@ -15,6 +15,7 @@ from uuid import uuid4
 
 from org_api.application.errors import (
     DependencyUnavailableError,
+    JobTitlesNotListedError,
     PermissionDeniedError,
     PreconditionFailedError,
     PreconditionRequiredError,
@@ -174,6 +175,31 @@ class SectorJobTitleService:
 
         return replace(
             self._view(replaced), cancelled_invitations_count=cancellation.cancelled_count
+        )
+
+    def preview_removal(
+        self, principal: Principal, sector_id: str, job_title_ids: Sequence[str]
+    ) -> OperationImpact:
+        """Consulta previa da retirada (`getSectorJobTitlesRemovalImpact`, SPEC-010, D6).
+
+        So leitura, sem trava e sem `If-Match`: a mesma permissao, as mesmas recusas do setor
+        e a mesma avaliacao de `replace`, sem cancelar convites nem auditar. Repetidos sao
+        tratados como conjunto, e o cargo fora da lista atual e recusado (400).
+        """
+
+        _require(principal, SECTOR_JOB_TITLES_UPDATE)
+
+        if not self._get_sector(sector_id).is_active:
+            raise SectorAlreadyInactiveError
+
+        listed = self._repository.get(sector_id).job_title_ids
+        requested = set(job_title_ids)
+        if not requested.issubset(listed):
+            raise JobTitlesNotListedError
+
+        # Na ordem da lista, como a substituicao confere os retirados.
+        return self.assess_removal(
+            sector_id, tuple(item for item in listed if item in requested)
         )
 
     def assess_removal(self, sector_id: str, job_title_ids: Sequence[str]) -> OperationImpact:

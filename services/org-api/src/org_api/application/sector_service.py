@@ -63,6 +63,7 @@ from org_api.domain.property import PropertyType
 from org_api.domain.search_text import normalize_search_text
 from org_api.domain.sector import (
     Sector,
+    SectorAlreadyInactiveError,
     SectorPresence,
     SectorStatus,
     SectorType,
@@ -345,6 +346,20 @@ class SectorService:
         impact = self.assess_inactivation(sector_id)
         if impact.blocked:
             raise SectorHasLinkedUsersError(impact.details)
+
+    def preview_inactivation(self, principal: Principal, sector_id: str) -> OperationImpact:
+        """Consulta previa de `inactivate` (`getSectorInactivationImpact`, SPEC-010, D6).
+
+        So leitura, sem trava e sem `If-Match`: a mesma permissao, as mesmas recusas do
+        registro e a mesma avaliacao da inativacao, sem cancelar convites nem auditar.
+        """
+
+        _require(principal, SECTORS_UPDATE)
+
+        if not self._get_existing(sector_id).is_active:
+            raise SectorAlreadyInactiveError
+
+        return self.assess_inactivation(sector_id)
 
     def assess_inactivation(self, sector_id: str) -> OperationImpact:
         """O que impede a inativacao e o que ela cancelaria ou retiraria (SPEC-010, D6).

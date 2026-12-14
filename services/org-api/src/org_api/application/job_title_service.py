@@ -46,6 +46,7 @@ from org_api.application.ports.structure_link_counter import (
 from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.job_title import (
     JobTitle,
+    JobTitleAlreadyInactiveError,
     JobTitleData,
     JobTitleStatus,
     format_job_title_code,
@@ -424,6 +425,20 @@ class JobTitleService:
             correlation_id,
             metadata=_inheritance_metadata(removal),
         )
+
+    def preview_inactivation(self, principal: Principal, job_title_id: str) -> OperationImpact:
+        """Consulta previa de `inactivate` (`getJobTitleInactivationImpact`, SPEC-010, D6).
+
+        So leitura e sem trava: a mesma permissao, as mesmas recusas do registro e a mesma
+        avaliacao da inativacao, sem cancelar convites nem auditar.
+        """
+
+        _require(principal, JOB_TITLES_UPDATE)
+
+        if not self._get_existing(job_title_id).is_active:
+            raise JobTitleAlreadyInactiveError
+
+        return self.assess_inactivation(job_title_id)
 
     def assess_inactivation(self, job_title_id: str) -> OperationImpact:
         """O que impede a inativacao e o que ela cancelaria ou reorganizaria (SPEC-010, D6).

@@ -23,6 +23,7 @@ from org_api.api.job_title_presenters import (
     present_job_title_ancestors,
     present_job_title_list,
 )
+from org_api.api.operation_impact_presenters import present_operation_impact
 from org_api.api.schemas.job_title import (
     JobTitleInput,
     JobTitleListQuery,
@@ -196,6 +197,19 @@ def inactivate_job_title(
     return build_completed_operation_response(
         present_job_title(result.job_title), result.cancelled_invitations_count
     )
+
+
+@router.get("/{job_title_id}/inactivation-impact", operation_id="getJobTitleInactivationImpact")
+def get_job_title_inactivation_impact(
+    job_title_id: str,
+    service: ServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    """Consulta previa de `inactivateJobTitle`, so leitura (SPEC-010, FR-017)."""
+
+    impact = service.preview_inactivation(principal, job_title_id)
+
+    return build_success_response(present_operation_impact(impact))
 
 
 def _present_lookup_item(job_title: JobTitle) -> dict[str, str]:
