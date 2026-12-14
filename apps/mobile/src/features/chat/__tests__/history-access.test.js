@@ -12,8 +12,10 @@
 // - a conversa 1 pra 1 com o colega inativado continua legível, com o nome
 //   marcado "(inativo)" (cenário 2.4, CHAT 27.06).
 //
-// Os textos, a faixa no lugar do campo de escrever e os avisos dos CHAT 26.07
-// a 26.10 e 22.19 esperam a conferência com o Figma (T048) e ficam fora.
+// - as telas (T046): o aviso do CHAT 26.07 no topo de quem entrou depois do
+//   começo; a faixa no lugar do campo de escrever, a linha do cabeçalho e os
+//   avisos do sistema dos CHAT 26.08 (saiu), 26.09 (removido) e 26.10
+//   (transferido, com e sem `toProperty`); e o aviso e a faixa do CHAT 22.19.
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -51,6 +53,16 @@ const { act, create } = require("react-test-renderer");
 const Composer = require("@/features/chat/components/Composer").default;
 const MessageBubble = require("@/features/chat/components/MessageBubble").default;
 const { describeConversation, INACTIVE_SUFFIX } = require("@/features/chat/conversation-presentation");
+const { Text } = require("react-native");
+const { JoinedAfterStartNotice, ReadOnlyBar } = require("@/features/chat/components/HistoryAccess");
+const HistoryStart = require("@/features/chat/components/HistoryStart").default;
+const {
+  conversationNoticesOf,
+  departureSubtitleOf,
+  JOINED_AFTER_START_NOTICE,
+  joinedAfterStartNoticeOf,
+  readOnlyBarOf,
+} = require("@/features/chat/history-presentation");
 const {
   departureOf,
   isFormerParticipant,
@@ -362,5 +374,285 @@ describe("aviso do CHAT 26.07: entrou depois do começo (history-access.js)", ()
     expect(showsJoinedAfterStartNotice(conversation(LATE, null), AT_TOP)).toBe(false);
     expect(showsJoinedAfterStartNotice(conversation("ontem"), AT_TOP)).toBe(false);
     expect(showsJoinedAfterStartNotice(undefined, AT_TOP)).toBe(false);
+  });
+});
+
+// --- Telas (T046) ---------------------------------------------------------------
+
+const DATE = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+const dateOf = (iso) => DATE.format(new Date(iso));
+const itemOf = (items, action) => items.find((item) => item.action === action);
+
+describe("avisos do sistema e faixa (history-presentation.js)", () => {
+  const VIEWER = "user-9";
+  const group = { type: "group", name: "Recepção — Turno da noite" };
+  const channel = { type: "channel", channelKind: "property", property: { id: "p-1", name: "Hotel Batel" } };
+  const at = "2026-11-26T15:00:00Z";
+  const textsOf = (items, conversation) =>
+    conversationNoticesOf(items, conversation, new Date("2026-12-14T12:00:00Z"), VIEWER).map(
+      (notice) => notice.text,
+    );
+
+  it("(CHAT 26.08) a própria saída: \"Você saiu do grupo em …\", sem repetir o aviso da SPEC-022", () => {
+    const items = [{ id: "h1", action: HISTORY_ACTION.PARTICIPANT_LEFT, occurredAt: at, subject: { id: VIEWER, name: "Lúcia" } }];
+
+    expect(textsOf(items, group)).toEqual([`Você saiu do grupo em ${dateOf(at)}`]);
+    // A saída de outra pessoa segue o aviso da SPEC-022 (CHAT 22.28).
+    expect(
+      textsOf([{ ...items[0], subject: { id: "user-3", name: "Ana Souza" } }], group),
+    ).toEqual(["Ana Souza saiu do grupo"]);
+  });
+
+  it("(CHAT 26.09) a própria remoção: \"Carlos Pereira removeu você do grupo em …\"", () => {
+    const item = {
+      id: "h2",
+      action: HISTORY_ACTION.PARTICIPANT_REMOVED,
+      occurredAt: at,
+      actor: { id: "user-2", name: "Carlos Pereira" },
+      subject: { id: VIEWER, name: "Lúcia" },
+    };
+    const [notice] = conversationNoticesOf([item], group, new Date(), VIEWER);
+
+    expect(notice).toMatchObject({ id: "h2", icon: "user", occurredAt: at });
+    expect(notice.text).toBe(`Carlos Pereira removeu você do grupo em ${dateOf(at)}`);
+    expect(textsOf([{ ...item, subject: { id: "user-3" } }], group)).toEqual([]);
+  });
+
+  it("(CHAT 26.10) a transferência com e sem `toProperty`", () => {
+    const item = {
+      id: "h3",
+      action: HISTORY_ACTION.PARTICIPANT_DEPARTED,
+      occurredAt: at,
+      reason: "transfer",
+      subject: { id: VIEWER },
+      toProperty: { id: "p-9", name: "Hotel Centro" },
+    };
+    const { toProperty, ...withoutDestination } = item;
+
+    expect(textsOf([item], channel)).toEqual([`Você foi transferido para o Hotel Centro em ${dateOf(at)}`]);
+    expect(textsOf([withoutDestination], channel)).toEqual([`Você foi transferido em ${dateOf(at)}`]);
+    // Saída por outro motivo, ou de outra pessoa, não vira aviso.
+    expect(textsOf([{ ...item, reason: "inactivation" }, { ...item, subject: { id: "x" } }], channel)).toEqual([]);
+  });
+
+  it("(CHAT 22.19) a propriedade inativada, com e sem o nome", () => {
+    const item = { id: "h4", action: HISTORY_ACTION.PROPERTY_INACTIVATED, occurredAt: at };
+
+    expect(textsOf([item], { ...channel, property: { id: "p-1", name: "Hotel Centro" } })).toEqual([
+      "A propriedade Hotel Centro foi inativada. O histórico continua disponível.",
+    ]);
+    expect(textsOf([item], { ...channel, property: { id: "p-1" } })).toEqual([
+      "A propriedade foi inativada. O histórico continua disponível.",
+    ]);
+  });
+
+  it("(CHAT 26.07) quem foi adicionado lê \"Carlos Pereira adicionou você ao grupo\"", () => {
+    const item = {
+      id: "h5",
+      action: HISTORY_ACTION.PARTICIPANT_ADDED,
+      occurredAt: at,
+      actor: { id: "user-2", name: "Carlos Pereira" },
+      subject: { id: VIEWER, name: "Lúcia" },
+    };
+
+    expect(textsOf([item], group)).toEqual(["Carlos Pereira adicionou você ao grupo"]);
+  });
+
+  it("faixa e cabeçalho pelo motivo da saída (CHAT 26.08 a 26.10)", () => {
+    const former = (conversation, leftReason) => ({
+      ...conversation,
+      viewer: { leftAt: at, leftReason, canPublish: false },
+    });
+    const departed = (toProperty) => [
+      {
+        id: "h3",
+        action: HISTORY_ACTION.PARTICIPANT_DEPARTED,
+        occurredAt: at,
+        reason: "transfer",
+        subject: { id: VIEWER },
+        ...(toProperty ? { toProperty } : {}),
+      },
+    ];
+
+    expect(readOnlyBarOf(former(group, "left"), [], VIEWER)).toEqual({
+      icon: "logout",
+      text: "Você saiu deste grupo. Vê o histórico até a sua saída e não pode enviar mensagens.",
+    });
+    expect(readOnlyBarOf(former(group, "removed"), [], VIEWER)).toEqual({
+      icon: "lock",
+      text: "Você foi removido deste grupo. Vê o histórico até a remoção e não pode enviar mensagens.",
+    });
+    expect(
+      readOnlyBarOf(former(channel, "transferred"), departed({ id: "p-9", name: "Hotel Centro" }), VIEWER),
+    ).toEqual({
+      icon: "lock",
+      text: "Você vê o histórico deste canal até a sua transferência. O canal do Hotel Centro já está nas suas conversas.",
+    });
+    expect(readOnlyBarOf(former(channel, "transferred"), departed(null), VIEWER)?.text).toBe(
+      "Você vê o histórico deste canal até a sua transferência.",
+    );
+
+    expect(departureSubtitleOf(former(group, "left"))).toBe("Grupo · você saiu");
+    expect(departureSubtitleOf(former(group, "removed"))).toBe("Grupo · você foi removido");
+    expect(departureSubtitleOf(former(channel, "transferred"))).toBe("Canal · você foi transferido");
+  });
+
+  it("(CHAT 22.19) o canal da propriedade inativada fica com a faixa do canal, mesmo para quem saiu", () => {
+    const inactive = { ...channel, readOnly: true, viewer: { leftAt: at, leftReason: "transferred" } };
+
+    expect(readOnlyBarOf(inactive, [], VIEWER)).toEqual({
+      icon: "lock",
+      text: "Canal só para leitura. Não há participantes nem mensagens novas.",
+    });
+    expect(departureSubtitleOf(inactive)).toBeNull();
+  });
+
+  it("sem frame (inativação, motivo fora do contrato) e para quem participa: sem faixa nova", () => {
+    expect(readOnlyBarOf({ ...group, viewer: { leftAt: at, leftReason: "inactivated" } }, [], VIEWER)).toBeNull();
+    expect(readOnlyBarOf({ ...group, viewer: { leftAt: at, leftReason: "outro" } }, [], VIEWER)).toBeNull();
+    expect(readOnlyBarOf({ ...group, viewer: { canPublish: true } }, [], VIEWER)).toBeNull();
+    expect(departureSubtitleOf({ ...group, viewer: { leftAt: at, leftReason: "inactivated" } })).toBeNull();
+    expect(departureSubtitleOf({ ...group, viewer: { canPublish: true } })).toBeNull();
+  });
+
+  it("(CHAT 26.07) o texto do aviso segue a regra de `showsJoinedAfterStartNotice`", () => {
+    const createdAt = "2026-11-01T10:00:00Z";
+
+    expect(joinedAfterStartNoticeOf({ createdAt, viewer: { joinedAt: "2026-11-28T10:00:00Z" } })).toBe(
+      "Você vê as mensagens a partir de quando entrou. As anteriores não aparecem.",
+    );
+    expect(joinedAfterStartNoticeOf({ createdAt, viewer: { joinedAt: createdAt } })).toBeNull();
+  });
+
+  it("os componentes não aparecem sem conteúdo", () => {
+    let tree;
+    act(() => {
+      tree = create(
+        React.createElement(React.Fragment, null, [
+          React.createElement(JoinedAfterStartNotice, { key: "a", text: null }),
+          React.createElement(ReadOnlyBar, { key: "b", bar: null }),
+        ]),
+      );
+    });
+
+    expect(tree.toJSON()).toBeNull();
+    act(() => tree.unmount());
+  });
+});
+
+describe("telas de quem só lê (T046, mock de cliente)", () => {
+  async function settle() {
+    for (let round = 0; round < 4; round += 1) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    }
+  }
+
+  async function render(user, conversationId) {
+    mockSession.user = user;
+    mockParams.id = conversationId;
+    realtimeClient.start(contextOf(user));
+    await act(async () => {
+      renderer = create(React.createElement(ConversationScreen));
+    });
+    await settle();
+  }
+
+  const texts = () => renderer.root.findAllByType(Text).map((node) => node.props.children);
+  const barText = () => renderer.root.findByType(ReadOnlyBar).props.bar?.text;
+
+  it("(CHAT 26.08) saiu do grupo: cabeçalho, aviso da saída e faixa", async () => {
+    const items = await historyOf(IDS.formerLeftGroup);
+    await render(PERSON, IDS.formerLeftGroup);
+
+    expect(texts()).toContain("Grupo · você saiu");
+    expect(texts()).toContain(
+      `Você saiu do grupo em ${dateOf(itemOf(items, HISTORY_ACTION.PARTICIPANT_LEFT).occurredAt)}`,
+    );
+    expect(barText()).toBe(
+      "Você saiu deste grupo. Vê o histórico até a sua saída e não pode enviar mensagens.",
+    );
+    expect(renderer.root.findAllByType(Composer)).toHaveLength(0);
+  });
+
+  it("(CHAT 26.09) removido do grupo: cabeçalho, aviso da remoção e faixa", async () => {
+    const items = await historyOf(IDS.formerRemovedGroup);
+    const removal = itemOf(items, HISTORY_ACTION.PARTICIPANT_REMOVED);
+    await render(PERSON, IDS.formerRemovedGroup);
+
+    expect(texts()).toContain("Grupo · você foi removido");
+    expect(texts()).toContain(`${removal.actor.name} removeu você do grupo em ${dateOf(removal.occurredAt)}`);
+    expect(barText()).toBe(
+      "Você foi removido deste grupo. Vê o histórico até a remoção e não pode enviar mensagens.",
+    );
+  });
+
+  it("(CHAT 26.10) transferido: o canal antigo carrega o histórico e mostra o destino", async () => {
+    const departed = itemOf(await historyOf(OLD_CHANNEL), HISTORY_ACTION.PARTICIPANT_DEPARTED);
+    const history = jest.spyOn(chatService, "listConversationHistory");
+    await render(PERSON, OLD_CHANNEL);
+
+    const destination = departed.toProperty.name;
+    expect(history).toHaveBeenCalledWith(OLD_CHANNEL, {}, contextOf(PERSON));
+    expect(texts()).toContain("Canal · você foi transferido");
+    expect(texts()).toContain(`Você foi transferido para o ${destination} em ${dateOf(departed.occurredAt)}`);
+    expect(barText()).toBe(
+      `Você vê o histórico deste canal até a sua transferência. O canal do ${destination} já está nas suas conversas.`,
+    );
+  });
+
+  it("(CHAT 26.10) sem o histórico, a faixa segue sem o destino", async () => {
+    jest.spyOn(chatService, "listConversationHistory").mockRejectedValue(new Error("falhou"));
+    await render(PERSON, OLD_CHANNEL);
+
+    expect(barText()).toBe("Você vê o histórico deste canal até a sua transferência.");
+    expect(renderer.root.findAllByType(MessageBubble).length).toBeGreaterThan(0);
+  });
+
+  it("(CHAT 22.19) canal da propriedade inativada: aviso do sistema e faixa do canal", async () => {
+    const conversation = await conversationOf(INACTIVE_CHANNEL);
+    await render(PERSON, INACTIVE_CHANNEL);
+
+    expect(texts()).toContain(
+      `A propriedade ${conversation.property.name} foi inativada. O histórico continua disponível.`,
+    );
+    expect(texts()).toContain("Canal · somente leitura");
+    expect(barText()).toBe("Canal só para leitura. Não há participantes nem mensagens novas.");
+    expect(renderer.root.findAllByType(Composer)).toHaveLength(0);
+  });
+
+  it("quem participa não vê faixa nova e continua com o campo de escrever", async () => {
+    await render(ADMIN, IDS.direct);
+
+    expect(renderer.root.findByType(ReadOnlyBar).props.bar).toBeNull();
+    expect(renderer.root.findAllByType(Composer)).toHaveLength(1);
+  });
+
+  it("(CHAT 26.07) no topo do histórico, o aviso no lugar do início da conversa", async () => {
+    const base = await conversationOf(IDS.direct, ADMIN);
+    jest.spyOn(chatService, "getConversation").mockResolvedValue({
+      ...base,
+      createdAt: "2026-11-01T10:00:00Z",
+      viewer: { ...base.viewer, joinedAt: "2026-11-28T10:00:00Z" },
+    });
+    jest.spyOn(chatService, "listConversationMessages").mockResolvedValue({
+      items: [
+        {
+          id: "m-1",
+          conversationId: IDS.direct,
+          seq: 1,
+          body: "Bem-vinda!",
+          author: { id: "user-x", name: "Carlos Pereira" },
+          createdAt: "2026-11-28T19:02:00Z",
+        },
+      ],
+      hasMoreBefore: false,
+      hasMoreAfter: false,
+    });
+    await render(ADMIN, IDS.direct);
+
+    expect(texts()).toContain(JOINED_AFTER_START_NOTICE);
+    expect(renderer.root.findAllByType(HistoryStart)).toHaveLength(0);
   });
 });

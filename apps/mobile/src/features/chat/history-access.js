@@ -6,8 +6,8 @@ import { HISTORY_ACTION, VIEWER_LEFT_REASON } from "@/services/chat/chat-types";
 // de Chat (ADR-042, item 6; pesquisa, R3); aqui só se lê o que ele devolve
 // (constituição, princípio VIII).
 //
-// Os textos, a faixa no lugar do campo de escrever e os avisos do sistema
-// esperam a conferência com o Figma (T048): estas funções não devolvem texto.
+// Estas funções não devolvem texto: os textos, a faixa no lugar do campo de
+// escrever e os avisos do sistema ficam em `history-presentation.js`.
 
 /**
  * Se quem pergunta não participa mais da conversa (saiu, foi removido ou foi
@@ -39,8 +39,8 @@ export function departureOf(conversation) {
  * aparece no início do histórico (decisão da Tech Lead de 2026-12-14): só no
  * topo, quando não há mais mensagens antes (`hasMoreBefore` falso), e só se
  * `viewer.joinedAt` é posterior a `createdAt` da conversa. Sem uma das datas,
- * ou com data inválida, não aparece. O texto e o desenho esperam o Figma
- * (T046, T048).
+ * ou com data inválida, não aparece. O texto está em `history-presentation.js`
+ * (`joinedAfterStartNoticeOf`).
  */
 export function showsJoinedAfterStartNotice(conversation, { hasMoreBefore } = {}) {
   if (hasMoreBefore !== false) return false;

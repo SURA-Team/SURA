@@ -10,6 +10,7 @@ import ConversationHeader, {
   ConversationHeaderPlaceholder,
 } from "@/features/chat/components/ConversationHeader";
 import ConversationIcon from "@/features/chat/components/ConversationIcon";
+import { JoinedAfterStartNotice, ReadOnlyBar } from "@/features/chat/components/HistoryAccess";
 import HistoryStart from "@/features/chat/components/HistoryStart";
 import MessageArea from "@/features/chat/components/MessageArea";
 import {
@@ -22,9 +23,17 @@ import {
   loadFailureOf,
   removedNoticeOf,
 } from "@/features/chat/conversation-presentation";
-import { CREATE_KIND, hasParticipantHistory, historyNoticesOf } from "@/features/chat/group-model";
+import { CREATE_KIND } from "@/features/chat/group-model";
 import { isFormerParticipant } from "@/features/chat/history-access";
-import { historyStartOf, openingOf } from "@/features/chat/history-presentation";
+import {
+  conversationNoticesOf,
+  departureSubtitleOf,
+  historyStartOf,
+  joinedAfterStartNoticeOf,
+  loadsHistoryOf,
+  openingOf,
+  readOnlyBarOf,
+} from "@/features/chat/history-presentation";
 import { SEND_REFUSAL, unreadDividerOf } from "@/features/chat/message-model";
 import { setOpenConversation } from "@/features/chat/open-conversation";
 import useConversationMessages, { LOAD_STATUS } from "@/features/chat/useConversationMessages";
@@ -100,7 +109,8 @@ export default function ConversationScreen() {
     useCallback(() => getConversation(conversationId, context), [context, conversationId]),
     { onFocus: true },
   );
-  const showsHistory = Boolean(conversation) && hasParticipantHistory(conversation);
+  // SPEC-026 (T046): também no canal da propriedade, pelos avisos 26.10 e 22.19.
+  const showsHistory = Boolean(conversation) && loadsHistoryOf(conversation);
   const { data: history } = useServiceLoad(
     useCallback(() => listConversationHistory(conversationId, {}, context), [context, conversationId]),
     { enabled: showsHistory, onFocus: true },
@@ -181,12 +191,17 @@ export default function ConversationScreen() {
   const isDirect = conversationKindOf(conversation) === CONVERSATION_KIND.DIRECT;
   const { canWrite, lockNotice } = composerStateOf(conversation);
   const notices = showsHistory
-    ? historyNoticesOf(history?.items, conversation, new Date(), context.userId)
+    ? conversationNoticesOf(history?.items, conversation, new Date(), context.userId)
     : [];
   // O detalhe existe para grupos e canais; a conversa 1 pra 1 não tem.
   const openDetails = isDirect
     ? undefined
     : () => router.push(`/chat/${encodeURIComponent(conversationId)}/details`);
+
+  // SPEC-026 (T046): faixa de quem só lê pela saída (CHAT 26.08 a 26.10) ou
+  // pelo canal de propriedade inativada (CHAT 22.19).
+  const readOnlyBar = readOnlyBarOf(conversation, history?.items, context.userId);
+  const joinedNotice = joinedAfterStartNoticeOf(conversation);
 
   let footerNotice = null;
   if (messages.refusal === SEND_REFUSAL.REMOVED) {
@@ -197,7 +212,7 @@ export default function ConversationScreen() {
   } else if (lockNotice) {
     footerNotice = { icon: "lock", text: lockNotice };
   }
-  const showsComposer = canWrite && !messages.refusal;
+  const showsComposer = canWrite && !messages.refusal && !readOnlyBar;
 
   // Durante o envio sozinho, o aviso de reconexão espera: no fim, vem o aviso
   // de quantas foram enviadas, que também cobre a reconexão.
@@ -213,7 +228,7 @@ export default function ConversationScreen() {
         conversation={conversation}
         onBack={leave}
         onOpenDetails={openDetails}
-        subtitle={isOffline ? OFFLINE_SUBTITLE : undefined}
+        subtitle={isOffline ? OFFLINE_SUBTITLE : (departureSubtitleOf(conversation) ?? undefined)}
       />
       {isOffline ? <OfflineBanner message={OFFLINE_NOTICE} /> : null}
       <View style={styles.body}>
@@ -232,7 +247,13 @@ export default function ConversationScreen() {
             empty={isDirect && showsComposer ? <DirectEmpty conversation={conversation} /> : undefined}
             hasMoreAfter={messages.hasMoreAfter}
             hasMoreBefore={messages.hasMoreBefore}
-            historyStart={<HistoryStart start={historyStartOf(conversation)} />}
+            historyStart={
+              joinedNotice ? (
+                <JoinedAfterStartNotice text={joinedNotice} />
+              ) : (
+                <HistoryStart start={historyStartOf(conversation)} />
+              )
+            }
             isLoading={messages.isLoading}
             messages={messages.messages}
             newCount={messages.newCount}
@@ -253,7 +274,8 @@ export default function ConversationScreen() {
         )}
         <FloatingNotice message={floatingNotice} onHide={hideFloatingNotice} />
       </View>
-      {footerNotice ? (
+      <ReadOnlyBar bar={readOnlyBar} />
+      {footerNotice && !readOnlyBar ? (
         <View accessibilityLiveRegion="polite" style={styles.lock}>
           <Icon color={colors.icon.muted} name={footerNotice.icon} size={18} />
           <Text style={styles.lockText}>{footerNotice.text}</Text>

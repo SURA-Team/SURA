@@ -1,9 +1,14 @@
+import { HISTORY_ACTION, VIEWER_LEFT_REASON } from "@/services/chat/chat-types";
 import {
   CONVERSATION_KIND,
+  conversationKindOf,
+  dayLabelOf,
   DETAIL_SEPARATOR,
   describeConversation,
+  formatLastActivity,
 } from "./conversation-presentation";
-import { showsJoinedAfterStartNotice } from "./history-access";
+import { conversationNounOf, historyNoticesOf } from "./group-model";
+import { departureOf, showsJoinedAfterStartNotice, transferDestinationOf } from "./history-access";
 import { openingPointOf } from "./message-model";
 
 // Histórico e rolagem na tela da conversa (SPEC-026, história 1, T029 e T030):
@@ -114,4 +119,194 @@ export function openingOf(params, conversation) {
     aroundSeq,
     unread: { lastReadSeq: conversation.viewer.lastReadSeq, lastSeq: conversation.lastSeq },
   };
+}
+
+// --- Quem vê qual parte do histórico (T046; CHAT 26.07 a 26.10 e 22.19) -------
+
+/** Aviso do CHAT 26.07, no topo do histórico de quem entrou depois do começo. */
+export const JOINED_AFTER_START_NOTICE =
+  "Você vê as mensagens a partir de quando entrou. As anteriores não aparecem.";
+
+/**
+ * O aviso do CHAT 26.07 no início do histórico (sem mensagens antes), quando
+ * `viewer.joinedAt` é posterior a `createdAt` da conversa (decisão da Tech
+ * Lead de 2026-12-14): o texto ou `null`. No lugar dele, sem o aviso, vem o
+ * início da conversa do CHAT 26.04 (`historyStartOf`).
+ */
+export function joinedAfterStartNoticeOf(conversation) {
+  return showsJoinedAfterStartNotice(conversation, { hasMoreBefore: false })
+    ? JOINED_AFTER_START_NOTICE
+    : null;
+}
+
+function isViewer(profile, viewerId) {
+  return Boolean(viewerId) && String(profile?.id) === String(viewerId);
+}
+
+function propertyNameOf(conversation) {
+  return conversation?.property?.name?.trim() || "";
+}
+
+function isInactiveProperty(conversation) {
+  return (
+    conversationKindOf(conversation) === CONVERSATION_KIND.PROPERTY_CHANNEL &&
+    Boolean(conversation?.readOnly)
+  );
+}
+
+/**
+ * Texto dos avisos do sistema que só a pessoa vê sobre ela mesma e do aviso de
+ * propriedade inativada; `null` nos demais itens, que ficam com
+ * `historyNoticesOf` (SPEC-022).
+ *
+ * - CHAT 26.08: "Você saiu do grupo em 26/11/2026";
+ * - CHAT 26.09: "Carlos Pereira removeu você do grupo em 26/11/2026";
+ * - CHAT 26.10: "Você foi transferido para o Hotel Centro em 28/11/2026", com
+ *   `toProperty`; sem ele, o aviso segue sem o nome (D6 do plano);
+ * - CHAT 22.19: "A propriedade Hotel Centro foi inativada. O histórico
+ *   continua disponível." (D5 do plano).
+ */
+function accessNoticeOf(item, conversation, viewerId) {
+  const noun = conversationNounOf(conversation);
+  const date = formatDate(item.occurredAt);
+  const on = date ? ` em ${date}` : "";
+
+  switch (item.action) {
+    case HISTORY_ACTION.PARTICIPANT_LEFT:
+      return isViewer(item.subject, viewerId)
+        ? { icon: "logout", text: `Você saiu do ${noun}${on}` }
+        : null;
+    case HISTORY_ACTION.PARTICIPANT_REMOVED: {
+      if (!isViewer(item.subject, viewerId)) return null;
+      const actor = item.actor?.name?.trim();
+
+      return {
+        icon: "user",
+        text: actor ? `${actor} removeu você do ${noun}${on}` : `Você foi removido do ${noun}${on}`,
+      };
+    }
+    case HISTORY_ACTION.PARTICIPANT_DEPARTED: {
+      if (item.reason !== "transfer" || !isViewer(item.subject, viewerId)) return null;
+      const destination = item.toProperty?.name?.trim();
+
+      return {
+        icon: "building",
+        text: destination
+          ? `Você foi transferido para o ${destination}${on}`
+          : `Você foi transferido${on}`,
+      };
+    }
+    case HISTORY_ACTION.PROPERTY_INACTIVATED: {
+      const name = propertyNameOf(conversation);
+
+      return {
+        icon: "info",
+        text: `A propriedade ${name ? `${name} ` : ""}foi inativada. O histórico continua disponível.`,
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * Avisos do histórico na área das mensagens: os da SPEC-022
+ * (`historyNoticesOf`: criação, adicionados e quem saiu) e, desta spec, os da
+ * própria pessoa (CHAT 26.08 a 26.10) e o de propriedade inativada (CHAT
+ * 22.19), no formato `{ id, icon, text, time, day, occurredAt }`. O item da
+ * própria saída sai de `historyNoticesOf`, para não repetir o aviso.
+ */
+export function conversationNoticesOf(items, conversation, now = new Date(), viewerId) {
+  const shared = [];
+  const own = [];
+
+  for (const item of items ?? []) {
+    const notice = item ? accessNoticeOf(item, conversation, viewerId) : null;
+    if (!notice) {
+      shared.push(item);
+      continue;
+    }
+    own.push({
+      id: item.id,
+      ...notice,
+      time: formatLastActivity(item.occurredAt, now),
+      day: dayLabelOf(item.occurredAt, now),
+      occurredAt: item.occurredAt,
+    });
+  }
+
+  return [...historyNoticesOf(shared, conversation, now, viewerId), ...own];
+}
+
+/**
+ * Faixa no lugar do campo de escrever (`{ icon, text }`) de quem não participa
+ * mais (CHAT 26.08 a 26.10) e do canal de propriedade inativada (CHAT 22.19);
+ * `null` nos demais casos, que seguem o aviso do cadeado da SPEC-022
+ * (`lockNoticeOf`). O canal inativado vem antes: nele ninguém participa, e a
+ * faixa do frame é a do canal, não a da saída.
+ *
+ * Sem frame, ficam no aviso do cadeado: a saída pela inativação
+ * (`inactivated`) e a sem motivo do contrato.
+ */
+export function readOnlyBarOf(conversation, items, viewerId) {
+  if (isInactiveProperty(conversation)) {
+    return { icon: "lock", text: "Canal só para leitura. Não há participantes nem mensagens novas." };
+  }
+
+  const departure = departureOf(conversation);
+  const noun = conversationNounOf(conversation);
+
+  switch (departure?.reason) {
+    case VIEWER_LEFT_REASON.LEFT:
+      return {
+        icon: "logout",
+        text: `Você saiu deste ${noun}. Vê o histórico até a sua saída e não pode enviar mensagens.`,
+      };
+    case VIEWER_LEFT_REASON.REMOVED:
+      return {
+        icon: "lock",
+        text: `Você foi removido deste ${noun}. Vê o histórico até a remoção e não pode enviar mensagens.`,
+      };
+    case VIEWER_LEFT_REASON.TRANSFERRED: {
+      const destination = transferDestinationOf(items, viewerId)?.name?.trim();
+      const text = `Você vê o histórico deste ${noun} até a sua transferência.`;
+
+      return {
+        icon: "lock",
+        text: destination ? `${text} O canal do ${destination} já está nas suas conversas.` : text,
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * Linha abaixo do nome no cabeçalho de quem não participa mais: "Grupo · você
+ * saiu" (CHAT 26.08), "Grupo · você foi removido" (26.09) e "Canal · você foi
+ * transferido" (26.10). `null` nos demais casos, inclusive no canal de
+ * propriedade inativada, que fica com "Canal · somente leitura" (CHAT 22.19).
+ */
+export function departureSubtitleOf(conversation) {
+  if (isInactiveProperty(conversation)) return null;
+
+  const suffix = {
+    [VIEWER_LEFT_REASON.LEFT]: "você saiu",
+    [VIEWER_LEFT_REASON.REMOVED]: "você foi removido",
+    [VIEWER_LEFT_REASON.TRANSFERRED]: "você foi transferido",
+  }[departureOf(conversation)?.reason];
+  if (!suffix) return null;
+
+  return [describeConversation(conversation).badge, suffix].filter(Boolean).join(DETAIL_SEPARATOR);
+}
+
+/** Se a tela carrega `listConversationHistory`: grupos, canais manuais e o canal da propriedade (26.10 e 22.19). */
+export function loadsHistoryOf(conversation) {
+  const kind = conversationKindOf(conversation);
+
+  return (
+    kind === CONVERSATION_KIND.GROUP ||
+    kind === CONVERSATION_KIND.MANUAL_CHANNEL ||
+    kind === CONVERSATION_KIND.PROPERTY_CHANNEL
+  );
 }
