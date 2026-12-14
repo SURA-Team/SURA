@@ -1,4 +1,9 @@
-"""Auditoria da edicao (SPEC-031, T030; cenario 1.5, FR-005, SC-002; ADR-059, item 7).
+"""Auditoria da edicao e da exclusao (SPEC-031, T030 e T053; cenarios 1.5 e 2.4, FR-005,
+SC-002; ADR-059, item 7).
+
+`ChatMessageDeleted` leva quem excluiu, a mensagem, `conversationId` e a hora, sem o
+texto; a repeticao da exclusao (D-031-1) e a recusa nao geram evento. Os mesmos dubles
+conferem, no caso de uso, as decisoes N3 e N4 do plano (T048).
 
 `ChatMessageEdited` leva quem editou, a mensagem, `conversationId` e a hora, na categoria
 "Alteracoes de cadastro", e nunca o texto antigo nem o novo. O caso de uso roda com
@@ -17,7 +22,10 @@ from typing import Any
 
 import pytest
 
-from chat_api.application.errors import MessageWindowExpiredError
+from chat_api.application.errors import (
+    ConversationActionNotAllowedError,
+    MessageWindowExpiredError,
+)
 from chat_api.application.message_change_service import (
     MESSAGE_RESOURCE,
     MessageChangeService,
@@ -25,11 +33,12 @@ from chat_api.application.message_change_service import (
 from chat_api.application.profile_resolver import ChatProfile
 from chat_api.domain.audit import AuditAction, AuditCategory
 from chat_api.domain.conversation import (
+    ChannelKind,
     Conversation,
     ConversationShape,
     ConversationType,
 )
-from chat_api.domain.message import Message
+from chat_api.domain.message import DeletionReason, Message
 from chat_api.domain.participation import open_period
 from chat_api.domain.permissions import Principal
 from chat_api.infrastructure.audit import InMemoryAuditTrail
@@ -67,6 +76,7 @@ class _Store:
         self.versions: list[dict[str, Any]] = []
         self.notices: list[tuple[str, str]] = []
         self.committed = 0
+        self.deletions = 0
         self.audit = InMemoryAuditTrail()
 
     @contextmanager
@@ -82,6 +92,7 @@ class _Store:
                 database_now=lambda: self.now,
                 lock_for_change=lambda _c, _m, since: self.message,
                 save_edit=self._save_edit,
+                save_deletion=self._save_deletion,
             ),
             message_versions=SimpleNamespace(append=self._append_version),
             notifier=SimpleNamespace(
@@ -93,6 +104,22 @@ class _Store:
 
     def _save_edit(self, _id: str, body: str, edited_at: datetime) -> None:
         self.message = replace(self.message, body=body, edited_at=edited_at)
+
+    def _save_deletion(
+        self,
+        _id: str,
+        *,
+        deleted_at: datetime,
+        deleted_by_user_id: str,
+        reason: DeletionReason,
+    ) -> None:
+        self.deletions += 1
+        self.message = replace(
+            self.message,
+            deleted_at=deleted_at,
+            deleted_by_user_id=deleted_by_user_id,
+            deletion_reason=reason,
+        )
 
     def _append_version(self, message_id: str, body: str, **fields: Any) -> None:
         self.versions.append({"message_id": message_id, "body": body, **fields})
@@ -106,13 +133,14 @@ class _Profiles:
         return {}
 
 
-def _service(store: _Store) -> MessageChangeService:
+def _service(store: _Store, transactions: int = 2) -> MessageChangeService:
     audit = store.audit
     original_record = audit.record
 
     def record(event: Any) -> None:
-        # A auditoria e emitida so depois do commit da edicao.
-        assert store.committed >= 2, "auditoria antes do commit"
+        # A auditoria e emitida so depois do commit da mudanca: a edicao le os fatos numa
+        # transacao e grava na segunda; a exclusao usa uma so.
+        assert store.committed >= transactions, "auditoria antes do commit"
         original_record(event)
 
     audit.record = record  # type: ignore[method-assign]
@@ -179,3 +207,105 @@ def test_edicao_recusada_nao_audita() -> None:
     assert store.audit.list_events() == []
     assert store.versions == []
     assert store.message.body == OLD_BODY
+
+
+# --- Exclusao pelo autor (T053; T048 no caso de uso) -------------------------------------
+
+
+def _delete(store: _Store, user_id: str = AUTHOR, *permissions: str) -> Any:
+    return _service(store, transactions=1).delete_message(
+        Principal(user_id=user_id, permissions=permissions),
+        CONVERSATION,
+        MESSAGE,
+        access_token="token",
+        correlation_id="corr-1",
+    )
+
+
+def test_cenario_2_4_exclusao_audita_so_o_fato_sem_o_texto() -> None:
+    store = _Store(now=SENT_AT + timedelta(minutes=3))
+
+    view = _delete(store)
+
+    assert view.message.deleted_at == store.now
+    assert view.message.deletion_reason is DeletionReason.AUTHOR
+    [event] = store.audit.list_events()
+    assert event.action is AuditAction.CHAT_MESSAGE_DELETED
+    assert event.action.value == "ChatMessageDeleted"
+    assert event.category is AuditCategory.REGISTRATION_CHANGES
+    assert (event.user_id, event.resource_type, event.resource_id) == (
+        AUTHOR,
+        MESSAGE_RESOURCE,
+        MESSAGE,
+    )
+    assert event.metadata == {"conversationId": CONVERSATION}
+    assert event.correlation_id == "corr-1"
+    assert isinstance(event.created_at, datetime)
+    dumped = repr(asdict(event))
+    for secret in (OLD_BODY, "sigiloso"):
+        assert secret not in dumped
+    # Exclusao logica: o texto continua guardado (ADR-059, item 5), sem versao nova.
+    assert store.message.body == OLD_BODY
+    assert store.versions == []
+    assert store.notices == [(CONVERSATION, MESSAGE)]
+
+
+def test_repeticao_da_exclusao_nao_grava_nem_avisa_nem_audita() -> None:
+    store = _Store(now=SENT_AT + timedelta(minutes=3))
+    first = _delete(store)
+    store.audit = InMemoryAuditTrail()
+    store.notices.clear()
+    # A nova tentativa chega depois do prazo: a excluida responde como esta (D-031-1).
+    store.now = SENT_AT + timedelta(minutes=20)
+
+    again = _delete(store)
+
+    assert again.message == first.message
+    assert store.deletions == 1
+    assert store.audit.list_events() == []
+    assert store.notices == []
+
+
+def test_exclusao_recusada_nao_audita() -> None:
+    store = _Store(now=SENT_AT + timedelta(minutes=16))
+
+    with pytest.raises(MessageWindowExpiredError):
+        _delete(store)
+
+    assert store.audit.list_events() == []
+    assert store.deletions == 0
+    assert store.notices == []
+
+
+def test_mensagem_de_outra_pessoa_e_recusada_sem_auditoria() -> None:
+    # Ate a moderacao (T069, espera o merge do #210), 409.
+    store = _Store(now=SENT_AT + timedelta(minutes=3))
+
+    with pytest.raises(ConversationActionNotAllowedError):
+        _delete(store, "u-2")
+
+    assert store.audit.list_events() == []
+    assert store.deletions == 0
+
+
+def test_n3_autor_exclui_no_canal_geral_sem_a_permissao_de_publicar() -> None:
+    store = _Store(now=SENT_AT + timedelta(minutes=3))
+    store.conversation = replace(
+        store.conversation, shape=ConversationShape(
+            type=ConversationType.CHANNEL, channel_kind=ChannelKind.GENERAL
+        ),
+    )
+
+    view = _delete(store)
+
+    assert view.message.is_deleted
+    assert view.show_client_message_id is True
+
+
+def test_n4_propria_mensagem_de_quem_modera_segue_o_prazo() -> None:
+    store = _Store(now=SENT_AT + timedelta(minutes=16))
+
+    with pytest.raises(MessageWindowExpiredError):
+        _delete(store, AUTHOR, "chat.messages.moderate")
+
+    assert store.deletions == 0

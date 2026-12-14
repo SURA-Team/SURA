@@ -189,6 +189,20 @@ class MessageModel(Base):
         CheckConstraint("seq >= 1", name="ck_messages_seq_positive"),
         # SPEC-031 (migracao `chat031`): `kind: text` sempre tem texto.
         CheckConstraint("kind <> 'text' OR body IS NOT NULL", name="ck_messages_text_has_body"),
+        # SPEC-031 (T054): exclusao logica, com as tres colunas preenchidas juntas.
+        CheckConstraint(
+            "(deleted_at IS NULL) = (deleted_by_user_id IS NULL)"
+            " AND (deleted_at IS NULL) = (deletion_reason IS NULL)",
+            name="ck_messages_deletion_complete",
+        ),
+        CheckConstraint(
+            "deletion_reason IS NULL OR deletion_reason IN ('author', 'moderation')",
+            name="ck_messages_deletion_reason",
+        ),
+        CheckConstraint(
+            "deletion_reason <> 'author' OR deleted_by_user_id = author_user_id",
+            name="ck_messages_author_deletion_by_author",
+        ),
         Index("uq_messages_conversation_seq", "conversation_id", "seq", unique=True),
         Index("uq_messages_author_client_id", "author_user_id", "client_message_id", unique=True),
     )
@@ -208,6 +222,10 @@ class MessageModel(Base):
     )
     # SPEC-031 (T033): hora da ultima edicao, pelo relogio do banco.
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # SPEC-031 (T054): exclusao logica. `deleted_by_user_id` fica so no banco e na auditoria.
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deleted_by_user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    deletion_reason: Mapped[str | None] = mapped_column(String(16), nullable=True)
 
 
 class RealtimeTicketModel(Base):

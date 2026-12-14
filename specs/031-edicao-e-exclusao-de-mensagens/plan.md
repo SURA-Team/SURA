@@ -161,6 +161,13 @@ Como desfazer: o aplicativo passa a somar a janela a `createdAt`, sem mudar o co
 - **Migração `20261210_chat031`:** `message_versions` ganhou um CHECK `version >= 1`, além do índice único `(message_id, version)`; a versão é `MAX + 1` com a linha da mensagem travada. Desfazer: tirar o CHECK.
 - **App com só a lógica pronta, sem marcar no tasks.md** (as telas esperam o Figma e a T022): T040 (testes de comportamento), T042, T044, T045 e T046 (`useMessageEditDraft.js`, `useEditWindowRemaining.js`; `applyUpdated` e `refreshLatest` no retorno de `useConversationMessages.js`).
 
+**Decisões da Fase 4 (Tech Lead, aceitas de antemão no modo direto, 2026-12-14).** Cada uma com Motivo e Como desfazer:
+- **Ordem na exclusão:** relógio do banco, participação (404), `lock_for_change` (404 `MESSAGE_NOT_FOUND`), já excluída (200 com o aviso, sem gravar, sem evento, sem auditoria, mesmo depois do prazo — D-031-1), mensagem de outra pessoa (409) e prazo (409 `MESSAGE_WINDOW_EXPIRED`). O perfil do autor é lido depois do commit, para não segurar a trava. Desfazer: reordenar `delete_message` em `message_change_service.py`.
+- **Mensagem de outra pessoa até a T069:** responde 409 `CONVERSATION_ACTION_NOT_ALLOWED` em qualquer conversa; a T069 (espera o #210) troca para 403 com `chat.messages.moderate` em grupo e canal. Motivo: a moderação só entra com o ADR-063. Desfazer: n/a (provisório).
+- **`deleteMessage` declara 400 `ValidationError` no contrato** (parâmetro de consulta desconhecido, como as outras rotas com `validate_query(NoQuery)`). `removeConversationParticipant` (SPEC-022) tem a mesma lacuna, fora desta spec. Desfazer: tirar a resposta do contrato.
+- **App, exclusão (`useMessageDeletion.js`):** 403 e 409 `CONVERSATION_ACTION_NOT_ALLOWED` fecham a confirmação com o erro `notAllowed` e pedem à tela que busque a conversa de novo (atualiza `viewer`), sem usar a recusa `CANNOT_WRITE` do envio (excluir não é escrever); o 404 da conversa usa a recusa `REMOVED` do envio; 404 `MESSAGE_NOT_FOUND` tira a mensagem da tela (R10); falha de rede ou 5xx deixa a confirmação aberta. Confirmar não confere o relógio do aparelho. Desfazer: mudar `deletionFailureOf`.
+- **App com só a lógica pronta, sem marcar no tasks.md:** T059 (testes de comportamento), T060 e T061 (`useMessageDeletion.js`); T062 e as telas esperam o Figma e a T022.
+
 ## Dependências e o que espera merge
 
 - **Empilhada na SPEC-024** (PR #161, sem merge), conforme o ADR-039, item 3: o planejamento da 024 está concluído, a base foi trazida por `git merge` e é o único nível sem merge. O PR da 031 fica em rascunho até o merge do #161. Antes do código, trazer de novo a `feat/SPEC-024-mensagens-em-tempo-real` e a `dev`.

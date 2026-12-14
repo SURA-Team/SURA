@@ -24,7 +24,7 @@ from chat_api.application.ports.repositories import (
     ConversationMessageFacts,
     MessagePage,
 )
-from chat_api.domain.message import Message, MessageKind
+from chat_api.domain.message import DeletionReason, Message, MessageKind
 from chat_api.infrastructure.database.models import ConversationModel, MessageModel
 
 CLIENT_ID_UNIQUE_INDEX = "uq_messages_author_client_id"
@@ -175,6 +175,7 @@ class PostgresMessageRepository:
                 SELECT v.conversation_id,
                        m.id, m.seq, m.author_user_id, m.client_message_id, m.body,
                        m.created_at, m.kind,
+                       m.deleted_at, m.deleted_by_user_id, m.deletion_reason,
                        EXISTS (
                            SELECT 1 FROM messages AS u
                            WHERE u.conversation_id = v.conversation_id
@@ -215,6 +216,10 @@ class PostgresMessageRepository:
                     body=row.body,
                     created_at=row.created_at,
                     kind=MessageKind(row.kind),
+                    # SPEC-031 (T054): a previa da excluida sai sem o texto (T012).
+                    deleted_at=row.deleted_at,
+                    deleted_by_user_id=row.deleted_by_user_id,
+                    deletion_reason=_deletion_reason(row.deletion_reason),
                 )
                 if row.id is not None
                 else None
@@ -282,6 +287,30 @@ class PostgresMessageRepository:
             .execution_options(synchronize_session=False)
         )
 
+    # --- SPEC-031 (T055): exclusao logica ------------------------------------------------
+
+    def save_deletion(
+        self,
+        message_id: str,
+        *,
+        deleted_at: datetime,
+        deleted_by_user_id: str,
+        reason: DeletionReason,
+    ) -> None:
+        # Exclusao logica: `body` e as versoes continuam gravados ate o expurgo (ADR-059,
+        # item 5), e nenhuma leitura publica os devolve (a montagem usa a lista fechada).
+        # `seq` e as datas da conversa nao mudam (R5).
+        self._session.execute(
+            update(MessageModel)
+            .where(MessageModel.id == uuid.UUID(message_id))
+            .values(
+                deleted_at=deleted_at,
+                deleted_by_user_id=deleted_by_user_id,
+                deletion_reason=reason.value,
+            )
+            .execution_options(synchronize_session=False)
+        )
+
 
 def _constraint_name(exc: IntegrityError) -> str | None:
     diag = getattr(exc.orig, "diag", None)
@@ -306,4 +335,12 @@ def _to_message(model: MessageModel) -> Message:
         created_at=model.created_at,
         kind=MessageKind(model.kind),
         edited_at=model.edited_at,
+        # SPEC-031 (T054): a exclusao lida do banco.
+        deleted_at=model.deleted_at,
+        deleted_by_user_id=model.deleted_by_user_id,
+        deletion_reason=_deletion_reason(model.deletion_reason),
     )
+
+
+def _deletion_reason(value: str | None) -> DeletionReason | None:
+    return DeletionReason(value) if value is not None else None

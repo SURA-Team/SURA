@@ -1,4 +1,4 @@
-"""Edicao e exclusao da mensagem (SPEC-031; `editMessage` e, pela T055, `deleteMessage`).
+"""Edicao e exclusao da mensagem (SPEC-031; `editMessage` e `deleteMessage`).
 
 Edicao (pesquisa R3, R4, R5, R7 e R8):
 
@@ -22,6 +22,21 @@ Edicao (pesquisa R3, R4, R5, R7 e R8):
   depois do commit; a auditoria e emitida depois do commit, sem o texto (ADR-059, item 7);
 - nada aqui registra o texto em log (R8): o log da requisicao leva so a correlacao, a
   rota e o resultado.
+
+Exclusao pelo autor (T057; pesquisa R4 e R5; plano, N3, N4 e D-031-1):
+
+- na transacao: o instante do pedido pelo relogio do banco, a participacao vigente (HTTP
+  404 `CONVERSATION_NOT_FOUND`) e a mensagem do periodo vigente com a linha travada (HTTP
+  404 `MESSAGE_NOT_FOUND`). A trava serializa a exclusao com a edicao: a que chega depois
+  le o que a outra gravou, e a mensagem nunca fica excluida com texto novo visivel;
+- a mensagem ja excluida responde 200 com o aviso como esta, sem gravacao, sem aviso e
+  sem auditoria (D-031-1; a excecao fica no ADR-019, revisao do #210);
+- depois, as recusas de `author_delete_refusal`: mensagem de outra pessoa e prazo. Sem
+  `canPublish` (N3); a propria mensagem do dono ou de quem modera segue o prazo (N4);
+- a exclusao e logica: `body` e as versoes ficam no banco ate o expurgo (ADR-059, item
+  5); `seq`, `lastActivityAt` e a ordem da lista de conversas nao mudam (R5);
+- a gravacao, o aviso e a auditoria sao passos nomeados, como na edicao. A auditoria
+  `ChatMessageDeleted` sai depois do commit, sem o texto.
 """
 
 from __future__ import annotations
@@ -48,7 +63,15 @@ from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
 from chat_api.domain.audit import AuditAction, AuditEvent
 from chat_api.domain.conversation import Conversation, ConversationType
 from chat_api.domain.member import MemberStatus
-from chat_api.domain.message import EditRefusal, Message, edit_refusal, validate_body
+from chat_api.domain.message import (
+    DeleteRefusal,
+    DeletionReason,
+    EditRefusal,
+    Message,
+    author_delete_refusal,
+    edit_refusal,
+    validate_body,
+)
 from chat_api.domain.participation import Participation
 from chat_api.domain.permissions import GENERAL_CHANNEL_PUBLISH, Principal
 from chat_api.settings import DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
@@ -191,6 +214,107 @@ class MessageChangeService:
             )
         )
 
+    def delete_message(
+        self,
+        principal: Principal,
+        conversation_id: str,
+        message_id: str,
+        *,
+        access_token: str | None,
+        correlation_id: str | None,
+    ) -> MessageView:
+        user_id = _user_id(principal)
+
+        with self._unit_of_work() as repos:
+            # Primeira instrucao da transacao, antes da trava (R3).
+            requested_at = repos.messages.database_now()
+            participation = repos.conversations.get_current_participation(
+                conversation_id, user_id
+            )
+            if participation is None:
+                raise ConversationNotFoundError
+            message = repos.messages.lock_for_change(
+                conversation_id, message_id, since=participation.joined_at
+            )
+            if message is None:
+                raise MessageNotFoundError
+            deleted: Message | None = None
+            if not message.is_deleted:
+                # SPEC-031 (T069): a remocao pela moderacao, da mensagem de outra pessoa,
+                # entra aqui, antes da regra do autor (espera o merge do #210, ADR-063).
+                _raise_delete_refusal(
+                    author_delete_refusal(
+                        message,
+                        deleter_user_id=user_id,
+                        now=requested_at,
+                        edit_window_seconds=self._edit_window_seconds,
+                    )
+                )
+                deleted = self._save_deletion(
+                    repos, message, deleted_by_user_id=user_id, reason=DeletionReason.AUTHOR
+                )
+                self._notify_updated(repos, deleted, correlation_id)
+            # Ja excluida: a repeticao responde com o aviso como esta (D-031-1).
+
+        if deleted is not None:
+            self._audit_deletion(deleted, user_id, correlation_id)
+        current = deleted or message
+        # Fora da transacao: a consulta do perfil nao segura a trava da mensagem.
+        author = self._profile(current.author_user_id, access_token, correlation_id)
+        return MessageView(
+            current,
+            author,
+            current.author_user_id == user_id,
+            self._edit_window_seconds,
+        )
+
+    # --- Passos nomeados da exclusao -----------------------------------------------------
+
+    def _save_deletion(
+        self,
+        repos: Repositories,
+        message: Message,
+        *,
+        deleted_by_user_id: str,
+        reason: DeletionReason,
+    ) -> Message:
+        """Exclusao logica: marca quem, quando e por que, sem apagar `body` nem as versoes
+        (ADR-059, item 5). A hora e lida depois da trava, pelo relogio do banco.
+
+        SPEC-034 (T068): a remocao das marcacoes da mensagem entra aqui, na transacao.
+        """
+
+        deleted_at = repos.messages.database_now()
+        repos.messages.save_deletion(
+            message.id,
+            deleted_at=deleted_at,
+            deleted_by_user_id=deleted_by_user_id,
+            reason=reason,
+        )
+        return replace(
+            message,
+            deleted_at=deleted_at,
+            deleted_by_user_id=deleted_by_user_id,
+            deletion_reason=reason,
+        )
+
+    def _audit_deletion(
+        self, message: Message, deleter_user_id: str, correlation_id: str | None
+    ) -> None:
+        """`ChatMessageDeleted`, depois do commit, so com o fato (ADR-059, item 7)."""
+
+        self._audit.record(
+            AuditEvent(
+                event_id=str(uuid4()),
+                action=AuditAction.CHAT_MESSAGE_DELETED,
+                resource_type=MESSAGE_RESOURCE,
+                resource_id=message.id,
+                user_id=deleter_user_id,
+                correlation_id=correlation_id,
+                metadata={"conversationId": message.conversation_id},
+            )
+        )
+
     # --- Apoio ----------------------------------------------------------------------------
 
     def _change_facts(self, user_id: str, conversation_id: str) -> _ChangeFacts:
@@ -246,6 +370,16 @@ def _raise_edit_refusal(refusal: EditRefusal | None) -> None:
     if refusal is EditRefusal.WINDOW_EXPIRED:
         raise MessageWindowExpiredError
     # Outra pessoa, sem poder escrever ou `kind` nao editavel.
+    raise ConversationActionNotAllowedError
+
+
+def _raise_delete_refusal(refusal: DeleteRefusal | None) -> None:
+    if refusal is None:
+        return
+    if refusal is DeleteRefusal.WINDOW_EXPIRED:
+        raise MessageWindowExpiredError
+    # Mensagem de outra pessoa. Ate a moderacao (T069), sempre 409; depois dela, a 1 pra 1
+    # continua 409, e o grupo ou o canal sem dono nem permissao passa a 403.
     raise ConversationActionNotAllowedError
 
 

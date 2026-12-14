@@ -21,7 +21,7 @@ from chat_api.domain.conversation import (
 )
 from chat_api.domain.history import HistoryEntry
 from chat_api.domain.member import MemberState
-from chat_api.domain.message import Message, MessageKind
+from chat_api.domain.message import DeletionReason, Message, MessageKind
 from chat_api.domain.participation import LeftReason, Participation
 from chat_api.domain.realtime import IssuedTicket, TicketGrant
 
@@ -225,6 +225,21 @@ class MessageRepository(Protocol):
     def save_edit(self, message_id: str, body: str, edited_at: datetime) -> None:
         """Grava o texto novo e `edited_at`. `seq`, `last_message_at` e `last_activity_at`
         nao mudam (pesquisa R5)."""
+        ...
+
+    # SPEC-031 (T055): exclusao logica, na transacao do caso de uso.
+
+    def save_deletion(
+        self,
+        message_id: str,
+        *,
+        deleted_at: datetime,
+        deleted_by_user_id: str,
+        reason: DeletionReason,
+    ) -> None:
+        """Grava `deleted_at`, `deleted_by_user_id` e `deletion_reason`. `body` e as versoes
+        ficam no banco ate o expurgo (ADR-059, item 5); `seq`, `last_message_at` e
+        `last_activity_at` nao mudam (pesquisa R5)."""
         ...
 
 

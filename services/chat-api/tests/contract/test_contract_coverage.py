@@ -83,6 +83,12 @@ EXPECTED = {
         "/chat/conversations/{conversationId}/messages/{messageId}",
         {"200", "400", "401", "403", "404", "409", "503"},
     ),
+    # SPEC-031: exclusao (T058), sem corpo e sem 400 no contrato.
+    "deleteMessage": (
+        "delete",
+        "/chat/conversations/{conversationId}/messages/{messageId}",
+        {"200", "401", "403", "404", "409", "503"},
+    ),
     "searchChatDirectory": ("get", "/chat/directory", {"200", "400", "401", "403", "503"}),
     "syncChatMember": ("put", "/chat/members/{userId}", {"204", "400", "401", "403"}),
 }

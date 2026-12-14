@@ -55,6 +55,19 @@ def edit(
     )
 
 
+def delete(
+    chat_app: ChatTestApp,
+    conversation_id: str,
+    message_id: str,
+    headers: dict[str, str] | str,
+) -> Any:
+    """`deleteMessage` (SPEC-031, T058): uma mensagem por pedido, sem corpo."""
+
+    if isinstance(headers, str):
+        headers = token(headers)
+    return chat_app.client.delete(MESSAGE.format(conversation_id, message_id), headers=headers)
+
+
 def backdate(engine: Engine, message_id: str, seconds: float) -> None:
     """Poe `created_at` no passado, contado do relogio do banco (`clock_timestamp()`).
 

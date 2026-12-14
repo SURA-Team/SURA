@@ -22,7 +22,7 @@ import {
   MESSAGE_STATUS,
   sendFailureOf,
 } from "./message-model";
-import { replaceKnownMessages, replaceMessageById } from "./message-change-model";
+import { removeMessageById, replaceKnownMessages, replaceMessageById } from "./message-change-model";
 
 // Mensagens da conversa aberta (SPEC-024, T044, T055 e T063; pesquisa, R5, R6
 // e R9).
@@ -448,6 +448,12 @@ export function createConversationMessagesStore(conversationId, context, options
     if (messages !== state.messages) setState({ messages });
   }
 
+  /** A exclusão respondeu 404 `MESSAGE_NOT_FOUND`: tira a mensagem (pesquisa, R10). */
+  function removeMessage(messageId) {
+    const messages = removeMessageById(state.messages, messageId);
+    if (messages !== state.messages) setState({ messages });
+  }
+
   /**
    * Busca de novo a página mais recente e troca as mensagens já mostradas: a
    * edição e a exclusão não mudam o `seq`, então a recuperação por `afterSeq`
@@ -505,6 +511,8 @@ export function createConversationMessagesStore(conversationId, context, options
     refreshLatest,
     // SPEC-031 (T042): a mensagem salva pela edição entra sem esperar o evento.
     applyUpdated,
+    // SPEC-031 (T060): para a exclusão (`useMessageDeletion`).
+    removeMessage,
     getSnapshot: () => state,
     subscribe(listener) {
       listeners.add(listener);
@@ -552,5 +560,7 @@ export default function useConversationMessages(conversationId, context, { onRef
     // SPEC-031 (T042): para o modo de edição (`useMessageEditDraft`).
     applyUpdated: store.applyUpdated,
     refreshLatest: store.refreshLatest,
+    // SPEC-031 (T060): para a exclusão (`useMessageDeletion`).
+    removeMessage: store.removeMessage,
   };
 }

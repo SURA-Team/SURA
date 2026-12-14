@@ -1,5 +1,5 @@
 """Rotas das mensagens: `sendMessage`, `listConversationMessages`, `markConversationRead`
-e, da SPEC-031, `editMessage`."""
+e, da SPEC-031, `editMessage` e `deleteMessage`."""
 
 from __future__ import annotations
 
@@ -136,6 +136,37 @@ def edit_message(
         conversation_id,
         message_id,
         body.body,
+        access_token=access_token,
+        correlation_id=correlation_id,
+    )
+    return build_success_response(present_message(view))
+
+
+# --- SPEC-031 (T058): exclusao ---------------------------------------------------------
+
+
+@router.delete(
+    "/conversations/{conversationId}/messages/{messageId}", operation_id="deleteMessage"
+)
+def delete_message(
+    request: Request,
+    conversation_id: ConversationIdPath,
+    message_id: MessageIdPath,
+    principal: PrincipalDep,
+    service: ChangeServiceDep,
+    access_token: AccessTokenDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Exclui a propria mensagem (200 com o aviso), ou devolve o aviso da ja excluida.
+
+    Uma mensagem por pedido, sem corpo: nao ha exclusao em massa (DEC-007 q3, FR-006).
+    """
+
+    validate_query(NoQuery, request)
+    view = service.delete_message(
+        principal,
+        conversation_id,
+        message_id,
         access_token=access_token,
         correlation_id=correlation_id,
     )

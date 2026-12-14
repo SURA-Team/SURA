@@ -1,0 +1,61 @@
+"""Sem exclusao em massa de mensagens (SPEC-031, T050; cenario 2.5, FR-006, DEC-007 q3).
+
+A unica operacao `DELETE` sobre mensagens e a do `messageId`, sem corpo nem lista de
+identificadores, no contrato e nas rotas do servico. Nao precisa de banco.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from chat_api.main import create_app
+
+CONTRACT = Path(__file__).resolve().parents[4] / "docs/04-contratos/openapi/chat.openapi.yaml"
+PREFIX = "/api/v1"
+MESSAGE_PATH = "/chat/conversations/{conversationId}/messages/{messageId}"
+
+
+def _deletes(paths: dict[str, Any], prefix: str = "") -> dict[str, dict[str, Any]]:
+    return {
+        path.removeprefix(prefix): item["delete"]
+        for path, item in paths.items()
+        if "delete" in item and "/messages" in path
+    }
+
+
+def test_o_contrato_so_exclui_uma_mensagem_por_pedido() -> None:
+    contract = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
+
+    deletes = _deletes(contract["paths"])
+
+    assert list(deletes) == [MESSAGE_PATH]
+    operation = deletes[MESSAGE_PATH]
+    assert operation["operationId"] == "deleteMessage"
+    assert "requestBody" not in operation
+    # Os parametros sao so os do caminho: nenhum de consulta com lista de identificadores.
+    path_parameters = contract["paths"][MESSAGE_PATH].get("parameters", [])
+    assert all(p.get("in") != "query" for p in path_parameters + operation.get("parameters", []))
+    # Nenhuma outra operacao do contrato recebe uma lista de mensagens para excluir.
+    for path, item in contract["paths"].items():
+        for method, op in item.items():
+            if method == "parameters":
+                continue
+            assert "delete" not in op["operationId"].lower() or path == MESSAGE_PATH, (
+                path,
+                method,
+            )
+
+
+def test_o_servico_so_exclui_uma_mensagem_por_pedido() -> None:
+    schema = create_app().openapi()
+
+    deletes = _deletes(schema["paths"], PREFIX)
+
+    assert list(deletes) == [MESSAGE_PATH]
+    operation = deletes[MESSAGE_PATH]
+    assert operation["operationId"] == "deleteMessage"
+    assert "requestBody" not in operation
+    assert {p["in"] for p in operation.get("parameters", [])} <= {"path", "header"}

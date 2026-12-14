@@ -1,4 +1,5 @@
-"""Regras puras da edicao (SPEC-031, T023; pesquisa R3 e R4).
+"""Regras puras da edicao (SPEC-031, T023) e da exclusao pelo autor (T048); pesquisa R3
+e R4, plano, N3 e N4.
 
 Cenarios 1.3 e 1.4, os casos de borda do minuto 14 salvo no 16, das varias edicoes e da
 figurinha e do anexo. O instante do pedido vem do relogio do banco no caso de uso; aqui e
@@ -7,6 +8,7 @@ recebido pronto.
 
 from __future__ import annotations
 
+import inspect
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
@@ -15,10 +17,12 @@ import pytest
 from chat_api.domain.conversation import SendRefusal
 from chat_api.domain.message import (
     EDITABLE_KINDS,
+    DeleteRefusal,
     DeletionReason,
     EditRefusal,
     Message,
     MessageKind,
+    author_delete_refusal,
     change_deadline,
     edit_refusal,
     within_change_window,
@@ -167,3 +171,61 @@ def test_caso_de_borda_kind_sem_legenda_editavel_e_recusado() -> None:
     assert _refusal(sticker) is EditRefusal.KIND_NOT_EDITABLE
     # A spec dona do tipo libera a legenda acrescentando o `kind` a lista.
     assert _refusal(sticker, editable_kinds=EDITABLE_KINDS | {"sticker"}) is None
+
+
+# --- Exclusao pelo autor (T048) ----------------------------------------------------------
+
+
+def _delete_refusal(
+    message: Message,
+    *,
+    deleter: str = "u-1",
+    now: datetime = SENT_AT + timedelta(minutes=5),
+) -> DeleteRefusal | None:
+    return author_delete_refusal(
+        message, deleter_user_id=deleter, now=now, edit_window_seconds=WINDOW
+    )
+
+
+def test_o_autor_exclui_dentro_do_prazo() -> None:
+    assert _delete_refusal(_message()) is None
+
+
+def test_cenario_2_2_exclusao_vale_ate_o_limite_e_um_microssegundo_depois_nao() -> None:
+    # O mesmo prazo da edicao, contado do envio pelo relogio do servidor.
+    message = _message()
+
+    assert _delete_refusal(message, now=DEADLINE) is None
+    assert _delete_refusal(message, now=DEADLINE + MICROSECOND) is DeleteRefusal.WINDOW_EXPIRED
+
+
+def test_exclusao_da_editada_conta_o_prazo_do_envio() -> None:
+    edited = _message(body="Bom dia!", edited_at=SENT_AT + timedelta(minutes=10))
+
+    assert _delete_refusal(edited, now=SENT_AT + timedelta(minutes=14)) is None
+    assert _delete_refusal(edited, now=DEADLINE + MICROSECOND) is DeleteRefusal.WINDOW_EXPIRED
+
+
+def test_mensagem_de_outra_pessoa_nao_e_a_regra_do_autor() -> None:
+    # A remocao pela moderacao e a T069 (ADR-063); pela regra do autor, e recusada antes
+    # do prazo, a qualquer tempo.
+    assert _delete_refusal(_message(), deleter="u-2") is DeleteRefusal.NOT_AUTHOR
+    late = SENT_AT + timedelta(days=2)
+    assert _delete_refusal(_message(), deleter="u-2", now=late) is DeleteRefusal.NOT_AUTHOR
+
+
+def test_n3_a_exclusao_do_autor_nao_depende_de_poder_escrever() -> None:
+    # Diferente da edicao, a regra nao recebe a recusa de quem escreve (`canPublish`):
+    # o autor que perdeu a liberacao ainda apaga o envio por engano.
+    parameters = inspect.signature(author_delete_refusal).parameters
+    assert "publish_refusal" not in parameters
+    assert "publish_refusal" in inspect.signature(edit_refusal).parameters
+
+
+def test_n4_a_propria_mensagem_do_dono_ou_de_quem_modera_segue_o_prazo() -> None:
+    # A regra do autor nao recebe papel nem permissao: o dono da conversa ou quem tem
+    # `chat.messages.moderate` exclui a propria mensagem so ate o prazo.
+    parameters = set(inspect.signature(author_delete_refusal).parameters)
+    assert parameters == {"message", "deleter_user_id", "now", "edit_window_seconds"}
+    late = SENT_AT + timedelta(days=2)
+    assert _delete_refusal(_message(), now=late) is DeleteRefusal.WINDOW_EXPIRED

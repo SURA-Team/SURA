@@ -103,6 +103,17 @@ export function replaceMessageById(messages, message) {
 }
 
 /**
+ * Tira a mensagem de `id` da lista: `deleteMessage` respondeu 404
+ * `MESSAGE_NOT_FOUND` (pesquisa, R10). Devolve a mesma lista quando ela não
+ * está.
+ */
+export function removeMessageById(messages, messageId) {
+  const next = messages.filter((item) => item.id !== messageId);
+
+  return next.length === messages.length ? messages : next;
+}
+
+/**
  * Troca as mensagens já mostradas pelas da página mais recente buscada de novo
  * ao reconectar ou voltar ao primeiro plano (pesquisa, R6): edições e
  * exclusões que a conexão não entregou. Não acrescenta mensagens.

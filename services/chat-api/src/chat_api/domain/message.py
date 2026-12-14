@@ -229,3 +229,42 @@ def edit_refusal(
     if not within_change_window(message, now, edit_window_seconds):
         return EditRefusal.WINDOW_EXPIRED
     return None
+
+
+# --- Regras da exclusao pelo autor (SPEC-031, T055; pesquisa R4; plano, N3 e N4) -------
+#
+# Puras, com o mesmo prazo da edicao (`within_change_window`). A mensagem ja excluida nao
+# passa por aqui: o caso de uso responde a repeticao com o aviso como esta (D-031-1). A
+# exclusao do autor nao exige `canPublish` (N3), e a propria mensagem segue sempre esta
+# regra, com prazo, mesmo para o dono da conversa ou quem tem `chat.messages.moderate`
+# (N4). A remocao da mensagem de outra pessoa pela moderacao entra pela T069 (ADR-063).
+
+
+class DeleteRefusal(StrEnum):
+    """Por que a exclusao pelo autor e recusada, na ordem em que e conferida."""
+
+    # Mensagem de outra pessoa: e a moderacao (T069). Ate la, HTTP 409
+    # `CONVERSATION_ACTION_NOT_ALLOWED`.
+    NOT_AUTHOR = "notAuthor"
+    # Pedido recebido depois de `created_at` mais a janela: HTTP 409
+    # `MESSAGE_WINDOW_EXPIRED` (cenario 2.2).
+    WINDOW_EXPIRED = "windowExpired"
+
+
+def author_delete_refusal(
+    message: Message,
+    *,
+    deleter_user_id: str,
+    now: datetime,
+    edit_window_seconds: int,
+) -> DeleteRefusal | None:
+    """Recusa da exclusao pelo autor, ou `None` quando ele pode excluir (R4).
+
+    A mensagem chega nao excluida e do periodo vigente de quem exclui.
+    """
+
+    if message.author_user_id != deleter_user_id:
+        return DeleteRefusal.NOT_AUTHOR
+    if not within_change_window(message, now, edit_window_seconds):
+        return DeleteRefusal.WINDOW_EXPIRED
+    return None
