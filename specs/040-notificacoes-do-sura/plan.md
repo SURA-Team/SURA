@@ -74,7 +74,7 @@ Ela substitui a DEC-113 q1 a q3, respondida mais cedo no mesmo dia, que mantinha
 
 | Princípio | Situação | Como é atendido |
 | --- | --- | --- |
-| I. Spec primeiro | Passa, com cinco pontos em aberto isolados | Spec, plano e contrato entram antes do código. Os cinco pontos de tela ou escopo estão em D19, marcados como `[NEEDS CLARIFICATION]`. As tarefas que dependem deles ficam separadas e não começam antes da resposta |
+| I. Spec primeiro | Passa, com cinco pontos em aberto isolados | Spec, plano e contrato entram antes do código. Os cinco pontos de tela ou escopo estão em D19, marcados como `[NEEDS CLARIFICATION]`. As tarefas que dependem deles ficam separadas e não começam antes da resposta. O `tasks.md` foi gerado com esses pontos abertos, o que o "Fluxo de desenvolvimento" da constituição não permite: a exceção é do Tech Lead e está em "Acompanhamento de complexidade" |
 | II. Contrato primeiro e compatível | Passa | Contrato novo e dois acréscimos já nesta branch. Dois campos opcionais esperam o merge da spec que mexe na mesma operação ([contracts/README.md](contracts/README.md)). Nenhuma rota ou campo em uso sai |
 | III. Serviços donos dos próprios dados | Passa | Banco próprio; situação e nome vêm do Serviço de Usuários por API. O nome do autor e os dados do resumo são cópia do momento do aviso, sem atualização, e saem em 30 dias. `sura-common` ganha só o cliente, sem tabela. O serviço está no HLD revisto |
 | IV. Segurança, autorização e LGPD | Passa | Operações públicas exigem autenticação e só alcançam o que é de quem pede (D2). A interna segue o ADR-031 e responde 404 no gateway. Push mínimo, guarda de 30 dias e dados do evento apagados no processamento estão no ADR-060 revisto, por serem de mão única |
@@ -153,6 +153,7 @@ Nenhum PR precisa entrar antes do começo da implementação. **Para o merge des
 | Migrações do `users-api` | #189 e #197 criam migrações sobre a mesma ponta | A migração de `notification_outbox` é refeita sobre a ponta da `dev` a cada merge, com uma cabeça só |
 | Migrações e `quarantine.py` do `files-api` | #191 | Só a tabela e o cliente entram antes; o ponto de emissão espera |
 | `internal_auth.py` do `users-api` e lista de consumidores | #160, #165, #179 e #189 | Acréscimo de uma linha; resolver no merge |
+| `AuthProvider.jsx`, `app.json` e `package.json` do aplicativo | #191 e #197 | Mudanças pequenas e localizadas; trazer a `dev` antes de T051 e T052 |
 | `AppHeader` e `app/_layout.jsx` | #178 e #197 | Sino e provedor são acréscimos isolados |
 | `chat/index.jsx` (40.11) | #160, #165 | O aviso é um componente só, com uma linha na tela |
 | Compose, `nginx.conf`, `toxiproxy.json` e README da raiz | Specs com serviço ou rota nova | Blocos próprios, sem reordenar |
@@ -241,12 +242,14 @@ infra/                                           # Compose, gateway, banco, mock
 - **Conta da empresa (externo, `PENDENTE`):** projeto do Firebase, chave do APNs e aceite dos termos.
 - **Infraestrutura:** o agendamento do laço e da rotina diária na nuvem chega com a escolha do provedor (ADR-044).
 - **Fora desta spec:** o `tasks-api` não tem filtro nem job no `ci.yml`, e os testes dele não rodam no CI. É um Retoque ou tarefa técnica própria.
+- **Implantação:** em cada ambiente, cadastrar o segredo de serviço de `notificacoes` na Auth API (ADR-031). Em `local` e `test`, ele é dispensado.
 - **Aviso ao time, no PR:** o banco novo exige criar `sura_notificacoes` à mão ou recriar o volume local.
 
 ## Acompanhamento de complexidade
 
 | Violação | Por que é necessária | Alternativa mais simples descartada porque |
 | --- | --- | --- |
+| `tasks.md` gerado com cinco `[NEEDS CLARIFICATION]` abertos | Decisão do Tech Lead para esta spec, em 2026-12-14. Os pontos são de tela ou de escopo e atingem cinco tarefas (T057, T058, T087, T088 e, por depender da T087, a T089). Para desfazer, parar a implementação até as respostas | Esperar as cinco respostas pararia as outras tarefas, que não dependem delas |
 | Serviço novo (`notifications-api`) | Recebe dados de cinco módulos, e nenhum deles é o dono (D1, ADR-060) | No `chat-api`, uma parada do Chat tiraria todos os avisos, e a SPEC-040 dependeria da SPEC-028 |
 | Processo em laço no serviço e nos dois emissores | Sem mensageria, é o que entrega o aviso depois de uma queda (D3 e D4) | Só a tentativa imediata perderia o aviso de convite e de arquivo, que não aparece em outro lugar |
 | Tabela `notification_outbox` repetida em dois serviços | Precisa estar na transação do fato, no banco de cada um (constituição, III) | Uma tabela comum exigiria acesso ao banco de outro serviço |

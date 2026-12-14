@@ -24,7 +24,7 @@ Esta pasta não substitui os contratos oficiais de [`docs/04-contratos/`](../../
 | [Autenticação e Acessos](../../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml) | `ServiceIdentifier` | `notificacoes` | `REGISTERED_SERVICES`, no `auth-api` |
 | [Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml) | `lookupUserDirectory` | `notificacoes` em `x-sura-consumidor` | `INTERNAL_OPERATION_CONSUMERS`, no `users-api` |
 
-Os testes de contrato do `auth-api` e do `users-api` comparam essas listas com o contrato. Enquanto o código não muda, eles falham nesta branch. Por isso, as duas tarefas são as primeiras da Base no `tasks.md`.
+Os testes dos dois serviços conferem essas listas contra uma cópia escrita no próprio teste, e não contra o arquivo do contrato. Por isso, eles não acusam a diferença sozinhos: o código e a cópia do teste mudam juntos, nas primeiras tarefas da Base.
 
 ## Acréscimos que esperam outro PR
 
@@ -82,6 +82,7 @@ Além dos cenários:
 | SC-002 | Publicação aceita é despachada sem esperar o laço; medição manual no quickstart | I |
 | SC-005 | Um tipo de teste percorre publicação, central e push sem outra mudança | I |
 | FR-017 | Nenhum código do `notifications-api` trata silêncio; tipo de outro módulo não consulta o Chat | U |
+| FR-018 | Nenhuma rota nem tela de preferência de avisos | U |
 | FR-019 | Aviso de 31 dias não aparece, mesmo antes da rotina; a rotina o apaga | I |
 | D3 | Publicação repetida devolve `duplicate`; emissor fora do ar e de volta entrega uma vez só; 400 num lote isola o evento inválido e entrega os outros | I, U |
 | D4 | Dois despachantes não processam o mesmo evento; Usuários fora mantém o evento; reserva vencida volta | I |

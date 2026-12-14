@@ -58,7 +58,7 @@ description: "Lista de tarefas para implementar a SPEC-040 — Notificações do
 
 **Objetivo**: banco, catálogo, publicação e identidade, que todas as histórias usam.
 
-**CRÍTICO**: nenhuma história começa antes desta fase. T012 e T013 são as primeiras, porque os contratos desta branch já trazem `notificacoes`, e os testes de contrato dos dois serviços falham até o código acompanhar.
+**CRÍTICO**: nenhuma história começa antes desta fase. T012 e T013 são as primeiras, porque os contratos desta branch já trazem `notificacoes`. Os testes dos dois serviços usam uma cópia da lista e não acusam a diferença sozinhos: a cópia muda na mesma tarefa.
 
 ### Identificador do serviço (ADR-031)
 
@@ -83,7 +83,7 @@ description: "Lista de tarefas para implementar a SPEC-040 — Notificações do
 ### Identidade, portas e repositórios
 
 - [ ] T020 [P] Criar as portas em `services/notifications-api/src/notifications_api/application/ports/`: `repositories.py` (eventos, avisos, aparelhos e unidade de trabalho), `user_directory.py`, `identity.py` e `push_sender.py`
-- [ ] T021 [P] Criar a identidade das operações públicas em `services/notifications-api/src/notifications_api/infrastructure/clients/auth_api_identity.py` e `services/notifications-api/src/notifications_api/api/dependencies.py`, no modelo de `auth_api_permission_resolver.py` do `tasks-api`, sem exigir permissão (D2): 401 sem token, 403 `AUTH_PASSWORD_CHANGE_REQUIRED` e 503 com a Auth API fora. Teste em `services/notifications-api/tests/contract/test_identity_contract.py`, nas sete operações públicas
+- [ ] T021 [P] Criar a identidade das operações públicas em `services/notifications-api/src/notifications_api/infrastructure/clients/auth_api_identity.py` e `services/notifications-api/src/notifications_api/api/dependencies.py`, no modelo de `auth_api_permission_resolver.py` do `tasks-api`, sem exigir permissão (D2): 401 sem token, 403 `AUTH_PASSWORD_CHANGE_REQUIRED` e 503 com a Auth API fora. Teste em `services/notifications-api/tests/contract/test_identity_contract.py`, com uma rota de apoio; cada teste de contrato das operações públicas (T038, T060, T062 e T064) repete o 401, o 403 e o 503
 - [ ] T022 [P] Criar `services/notifications-api/src/notifications_api/api/internal_auth.py`, no modelo do `users-api`, com a lista de consumidores de `publishNotifications`, e o teste em `services/notifications-api/tests/contract/test_internal_service_auth_contract.py` (401, 403 e lista igual à do contrato)
 - [ ] T023 [P] Criar o cliente de `lookupUserDirectory` em `services/notifications-api/src/notifications_api/infrastructure/clients/users_api_directory.py` (lotes de 100; devolve nome e situação; falha vira erro de dependência), com teste em `services/notifications-api/tests/unit/test_users_api_directory.py`
 - [ ] T024 Criar os repositórios em `services/notifications-api/src/notifications_api/infrastructure/`: `postgres_event_repository.py` (gravação sem repetir, reserva com `FOR UPDATE SKIP LOCKED`, devolução e conclusão), `postgres_notification_repository.py`, `postgres_push_device_repository.py` e `postgres_unit_of_work.py` (depende de T015 e T020)
@@ -141,7 +141,7 @@ description: "Lista de tarefas para implementar a SPEC-040 — Notificações do
 - [ ] T051 [US1] Instalar `expo-notifications` na versão do SDK 58 em `apps/mobile/package.json` e configurar o plugin em `apps/mobile/app.json`, sem arquivo de credencial no repositório
 - [ ] T052 [US1] Criar `apps/mobile/src/services/notifications/push-registration.js` (permissão pedida uma vez, token nativo, registro e remoção) e ligá-lo ao login e ao logout em `apps/mobile/src/providers/AuthProvider.jsx` (D9 e D14; depende de T031 e T051)
 - [ ] T053 [P] [US1] Criar `apps/mobile/src/services/notifications/notification-channels.js` (canais com e sem som) e `apps/mobile/src/services/notifications/notification-handler.js`, com o registro dos itens abertos (D7 e D12; depende de T051)
-- [ ] T054 [US1] Criar `apps/mobile/src/services/notifications/notification-targets.js`, com uma entrada por tela (confere o item no serviço do módulo e devolve a rota), e `apps/mobile/src/services/notifications/notification-response.js`, com o destino pendente até o login, ligado em `apps/mobile/src/app/_layout.jsx`. Entradas desta tarefa: `file`, para `/files/[id]`, e `notificationCenter`. Sem conexão, abre a tela do item, que já trata esse estado (FR-008; depende de T051)
+- [ ] T054 [US1] Criar `apps/mobile/src/services/notifications/notification-targets.js`, com uma entrada por tela (confere o item no serviço do módulo e devolve a rota), e `apps/mobile/src/services/notifications/notification-response.js`, com o destino pendente até o login, ligado em `apps/mobile/src/app/_layout.jsx`. Entradas desta tarefa: `file`, para `/files/[id]`, e `notificationCenter`. Sem conexão, abre a tela do item, que já trata esse estado (FR-008; depende de T051 e T055)
 - [ ] T055 [P] [US1] Criar a tela do NOTIF 40.10 em `apps/mobile/src/app/notifications/unavailable.jsx` e `apps/mobile/src/features/notifications/components/UnavailableItem/index.jsx`
 - [ ] T056 [US1] Criar o aviso do NOTIF 40.11 em `apps/mobile/src/features/notifications/components/NotificationsOffNotice/index.jsx` e mostrá-lo em `apps/mobile/src/app/chat/index.jsx` (D14; depende de T052)
 - [ ] T057 [US1] Mostrar o aviso do NOTIF 40.11 nas outras telas que a resposta definir, em `apps/mobile/src/app/home.jsx` ou na tela decidida, com teste em `apps/mobile/src/features/notifications/__tests__/notifications-off-notice.test.js`. **Espera D19-C**
@@ -234,7 +234,7 @@ description: "Lista de tarefas para implementar a SPEC-040 — Notificações do
 
 - [ ] T094 [US4] Acrescentar `uploadBatchId` opcional a `CreateFileInput` em `docs/04-contratos/openapi/arquivos.openapi.yaml` e rodar o lint. **Espera #191**
 - [ ] T095 [P] [US4] Cenários 4.1 e 4.2, servidor: liberado, recusado pela varredura, por prazo e por conteúdo inválido gravam um pedido na transação da mudança; foto da propriedade, anexo do Chat, exclusão e limpeza de órfãos não gravam; o motivo não vai no evento, em `services/files-api/tests/unit/test_FileNotifications.py` e `services/files-api/tests/integration/test_FileNotifications.py`. **Espera #191**
-- [ ] T096 [US4] Criar `services/files-api/src/files_api/application/file_notifications.py` e gravar o pedido dentro de `transition`, em `services/files-api/src/files_api/infrastructure/repositories/postgres_file_repository.py`, chamado por `services/files-api/src/files_api/application/quarantine.py`, com a publicação ao fim da passagem de `services/files-api/src/files_api/jobs/verify_quarantine.py` (D17; depende de T093 e T095). **Espera #191**
+- [ ] T096 [US4] Criar `services/files-api/src/files_api/application/file_notifications.py` e gravar o pedido dentro de `transition`, em `services/files-api/src/files_api/infrastructure/repositories/postgres_file_repository.py`, chamado por `services/files-api/src/files_api/application/quarantine.py`, com a publicação logo depois de cada mudança confirmada, sem esperar o fim da passagem de `services/files-api/src/files_api/jobs/verify_quarantine.py` (SC-002) (D17; depende de T093 e T095). **Espera #191**
 - [ ] T097 [US4] Gravar `files.upload_batch_id` (`data-model.md`, "Campos novos nos contratos dos emissores") na criação do arquivo, com migração em `services/files-api/alembic/versions/`, e usá-lo como `groupKey`; teste de contrato em `services/files-api/tests/contract/` (depende de T094). **Espera #191**
 - [ ] T098 [P] [US4] Cenários 4.1, 4.2 e 4.4, aplicativo: o liberado abre o arquivo; o recusado abre o ARQ 01.21 sem motivo e sem consultar o arquivo; com a tela de resultado aberta, o push não aparece e os avisos do envio ficam lidos, inclusive quando o resultado chega antes do aviso, em `apps/mobile/src/features/files/__tests__/file-notifications.test.js`. **Espera #191**
 - [ ] T099 [US4] Gerar o `uploadBatchId` ao confirmar o envio em `apps/mobile/src/features/files/components/FileUploadFlow/index.jsx` e mandá-lo em `apps/mobile/src/services/files/files-service.api.js` e `files-service.mock.js` (depende de T097). **Espera #191**
@@ -267,7 +267,7 @@ description: "Lista de tarefas para implementar a SPEC-040 — Notificações do
 - [ ] T108 [P] Testar a guarda (FR-019; D15): aviso de 31 dias fora da lista e do contador antes da rotina; a rotina apaga avisos, eventos e aparelhos vencidos e mantém os de 29 dias, em `services/notifications-api/tests/integration/test_purge_expired.py`
 - [ ] T109 Criar a rotina diária `services/notifications-api/src/notifications_api/jobs/purge_expired.py`, com resumo em JSON, e descrever o agendamento em `services/notifications-api/README.md` (depende de T108)
 - [ ] T110 [P] Testar que um tipo novo entra só com a entrada no catálogo e a publicação, com os tipos de teste de T025 da publicação ao push e à central (SC-005), em `services/notifications-api/tests/integration/test_new_type.py`
-- [ ] T111 [P] Testar que só `services/notifications-api/` cita os endereços do FCM e do APNs ou guarda token de push, e que o serviço não trata silêncio nem chama o Chat (FR-001, FR-017 e SC-001), em `services/notifications-api/tests/unit/test_single_channel.py`
+- [ ] T111 [P] Testar que só `services/notifications-api/` cita os endereços do FCM e do APNs ou guarda token de push, que o serviço não trata silêncio nem chama o Chat, e que não há rota nem tela para desligar tipos de aviso (FR-001, FR-017, FR-018 e SC-001), em `services/notifications-api/tests/unit/test_single_channel.py`
 - [ ] T112 [P] Atualizar a documentação do aplicativo em `apps/mobile/docs/architecture.md`, `api-contract.md`, `mocks.md`, `security-and-data.md` e `product-status.md`, e os README de `services/users-api/`, `services/files-api/` e `services/org-api/`
 - [ ] T113 Passar as operações a `IMPLEMENTADO` em `docs/04-contratos/openapi/notificacoes.openapi.yaml` e nos acréscimos de Usuários e Arquivos, e rodar o lint do Redocly
 - [ ] T114 Rodar as verificações da seção 1 do [quickstart.md](quickstart.md) e os roteiros das seções 2 a 4, com o resultado na descrição do PR
@@ -300,6 +300,8 @@ description: "Lista de tarefas para implementar a SPEC-040 — Notificações do
 | D19-E | T088 |
 | Contas do FCM e do APNs | T116 |
 
+Os pontos D19 não são preenchidos por suposição: T057, T058, T087 e T088 não começam sem a resposta da UX/UI ou do PO, registrada no Suricato.
+
 D19-D não tem tarefa: se a resposta for incluir o aviso do acesso de emergência nesta spec, o Tech Lead acrescenta o tipo e o emissor.
 
 T113 e T114 fecham o PR e, por isso, só terminam depois de todas. O merge da spec também espera o PR dos ADRs (`docs/SPEC-040-adr-do-servico-de-notificacoes`).
@@ -307,6 +309,30 @@ T113 e T114 fecham o PR e, por isso, só terminam depois de todas. O merge da sp
 ### Dentro de cada história
 
 Testes antes da implementação; domínio, casos de uso e rotas, nesta ordem; o aplicativo pode seguir em paralelo, no modo mock.
+
+## Cobertura dos requisitos
+
+| Requisito | Tarefas |
+| --- | --- |
+| FR-001 | T027 a T030, T083, T096, T111 |
+| FR-002 | Sem código: cada módulo decide quando avisar e quem recebe (D20); T025 prova com tipos de teste |
+| FR-003 | T017 a T019 |
+| FR-004 | T032, T042, T044, T045 |
+| FR-005 e FR-006 | T034, T044 |
+| FR-007 | T017, T018, T040 |
+| FR-008 | T033, T054, T055 |
+| FR-009 | T036, T043, T053 |
+| FR-010 e FR-011 | T060 a T065, T068 a T073 |
+| FR-012 | T064 a T066, T074 |
+| FR-013 | T076, T077, T082 a T084, T088 |
+| FR-014 | T090, T095, T096 |
+| FR-015 | T103 a T106 |
+| FR-016 | T085, T086, T101 |
+| FR-017 e FR-018 | T111 |
+| FR-019 | T068, T108, T109 |
+| SC-001, SC-003 e SC-005 | T111, T017 e T110 |
+| SC-002 | T045, T115 |
+| SC-004 | T064, T065 |
 
 ## Paralelismo
 
