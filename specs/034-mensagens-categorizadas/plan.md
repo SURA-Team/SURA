@@ -140,6 +140,11 @@ Aplicadas neste plano pela recomendação; o Tech Lead pode vetar no relatório 
 - **`api/realtime_runtime.py` e `api/schemas/conversations.py` também são arquivos divididos** (a 031 liga o `message.updated` no mesmo ponto). Mudança mínima em cada um.
 - **App:** `usePinnedMessages` aceita `{ conversation }` da tela para não buscar de novo; recomendação para a T034: passar a conversa. As partes de tela de T031, T032, T034 e T035 esperam o Figma.
 
+**Decisões da Fase 4 (Tech Lead, aceitas de antemão no modo direto, 2026-12-14).** Cada uma com Motivo e Como desfazer:
+- **`viewerMarks` entra por `present_listed_message` (`schemas/saved_messages.py`) e uma linha em `api/routes/messages.py`**, não em `schemas/messages.py` como a T045 dizia, porque esse arquivo só tem funções de montagem. `message_service.py` chama `attach_viewer_marks` numa transação curta só de leitura, com import local (o do topo seria circular). Motivo: menor mudança em arquivo dividido. Atenção no merge com a SPEC-026, que reescreve `listConversationMessages`. Desfazer: mover a montagem para `schemas/messages.py`.
+- **App: favoritar muda a marcação na hora** e volta atrás se o servidor recusar (a T050 dizia "na resposta"). Motivo: resposta imediata ao toque; o estado final é o mesmo. Desfazer: aplicar só depois da resposta em `useFavoriteMessage.js`.
+- **Telas da história 2 (T049, T053, ligação no menu da T015) esperam o Figma.**
+
 ## Pendências de tela e escopo
 
 O que depende destes pontos está marcado no `tasks.md`; o resto segue.

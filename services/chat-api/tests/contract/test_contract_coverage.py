@@ -93,7 +93,7 @@ EXPECTED = {
     "favoriteMessage": (
         "put",
         "/chat/conversations/{conversationId}/messages/{messageId}/favorite",
-        {"204", "401", "403", "404", "409", "503"},
+        {"204", "401", "403", "404", "503"},
     ),
     "unfavoriteMessage": (
         "delete",
@@ -103,7 +103,7 @@ EXPECTED = {
     "setMessageCategories": (
         "put",
         "/chat/conversations/{conversationId}/messages/{messageId}/categories",
-        {"204", "400", "401", "403", "404", "409", "503"},
+        {"204", "400", "401", "403", "404", "503"},
     ),
     "listFavoriteMessages": ("get", "/chat/favorites", {"200", "400", "401", "403", "503"}),
     "listMessageCategories": ("get", "/chat/categories", {"200", "401", "403", "503"}),

@@ -1,7 +1,7 @@
 """Rotas das mensagens fixadas e salvas (SPEC-034, tag "Mensagens fixadas e salvas").
 
 O roteador e registrado no `create_app` na Base (T011). Fixar e desafixar entram com a
-historia 1 (T030); favoritas e categorias, com as historias 2 e 3.
+historia 1 (T030); favoritas, com a historia 2 (T046); categorias, com a historia 3.
 
 O caso de uso e montado aqui, com as dependencias de `api/dependencies.py`, para nao
 mudar aquele arquivo, dividido com a SPEC-031 (plano, "Arquivos divididos com a SPEC-031").
@@ -22,11 +22,17 @@ from chat_api.api.dependencies import (
     get_profile_resolver,
     get_unit_of_work,
 )
-from chat_api.api.schemas.saved_messages import PinMessageInput, present_pinned_messages
+from chat_api.api.schemas.saved_messages import (
+    PinMessageInput,
+    SavedMessagesQuery,
+    present_pinned_messages,
+    present_saved_message_page,
+)
 from chat_api.api.validation import NoQuery, validate_query
 from chat_api.application.pinned_message_service import PinnedMessageService
 from chat_api.application.ports.repositories import UnitOfWork
 from chat_api.application.profile_resolver import ProfileResolver
+from chat_api.application.saved_message_service import SavedMessageService
 from chat_api.domain.permissions import Principal
 from chat_api.infrastructure.saved_messages_log import SavedMessagesLog
 from chat_api.settings import ChatSettings
@@ -42,13 +48,23 @@ def get_pinned_message_service(
     return PinnedMessageService(unit_of_work, profiles, SavedMessagesLog(env=settings.sura_env))
 
 
+def get_saved_message_service(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
+    settings: Annotated[ChatSettings, Depends(get_chat_settings)],
+) -> SavedMessageService:
+    return SavedMessageService(unit_of_work, profiles, SavedMessagesLog(env=settings.sura_env))
+
+
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
+SavedServiceDep = Annotated[SavedMessageService, Depends(get_saved_message_service)]
 PinnedServiceDep = Annotated[PinnedMessageService, Depends(get_pinned_message_service)]
 AccessTokenDep = Annotated[str, Depends(get_access_token)]
 CorrelationIdDep = Annotated[str, Depends(get_correlation_id)]
 ConversationIdPath = Annotated[str, Path(alias="conversationId", min_length=1, max_length=64)]
 MessageIdPath = Annotated[str, Path(alias="messageId", min_length=1, max_length=64)]
 PIN_PATH = "/conversations/{conversationId}/messages/{messageId}/pin"
+FAVORITE_PATH = "/conversations/{conversationId}/messages/{messageId}/favorite"
 
 
 @router.put(PIN_PATH, operation_id="pinMessage")
@@ -97,3 +113,64 @@ def unpin_message(
         correlation_id=correlation_id,
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put(
+    FAVORITE_PATH, operation_id="favoriteMessage", status_code=status.HTTP_204_NO_CONTENT
+)
+def favorite_message(
+    request: Request,
+    conversation_id: ConversationIdPath,
+    message_id: MessageIdPath,
+    principal: PrincipalDep,
+    service: SavedServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> Response:
+    """Favorita a mensagem que a pessoa le; favoritar de novo tambem responde 204."""
+
+    validate_query(NoQuery, request)
+    service.favorite_message(
+        principal, conversation_id, message_id, correlation_id=correlation_id
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete(
+    FAVORITE_PATH, operation_id="unfavoriteMessage", status_code=status.HTTP_204_NO_CONTENT
+)
+def unfavorite_message(
+    request: Request,
+    conversation_id: ConversationIdPath,
+    message_id: MessageIdPath,
+    principal: PrincipalDep,
+    service: SavedServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> Response:
+    """Tira a favorita da pessoa; sem marcacao, tambem 204, sem revelar nada."""
+
+    validate_query(NoQuery, request)
+    service.unfavorite_message(
+        principal, conversation_id, message_id, correlation_id=correlation_id
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/favorites", operation_id="listFavoriteMessages")
+def list_favorite_messages(
+    request: Request,
+    principal: PrincipalDep,
+    service: SavedServiceDep,
+    access_token: AccessTokenDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Favoritas da pessoa, de todas as conversas, por cursor."""
+
+    query = validate_query(SavedMessagesQuery, request)
+    page = service.list_favorite_messages(
+        principal,
+        cursor=query.cursor,
+        limit=query.limit,
+        access_token=access_token,
+        correlation_id=correlation_id,
+    )
+    return build_success_response(present_saved_message_page(page))

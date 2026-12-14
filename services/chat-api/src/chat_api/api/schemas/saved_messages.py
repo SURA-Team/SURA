@@ -30,6 +30,11 @@ from chat_api.application.ports.repositories import (
     PinnedMessageRecord,
 )
 from chat_api.application.profile_resolver import ChatProfile
+from chat_api.application.saved_message_service import (
+    SavedConversationView,
+    SavedMessagePageView,
+)
+from chat_api.application.viewer_marks import MarkedMessageView
 from chat_api.domain.saved_messages import (
     MAX_CATEGORIES_PER_USER,
     MAX_CATEGORY_NAME_LENGTH,
@@ -121,7 +126,7 @@ def present_category_list(records: Sequence[MessageCategoryRecord]) -> dict[str,
     }
 
 
-def present_saved_conversation(view: ConversationView) -> dict[str, Any]:
+def present_saved_conversation(view: ConversationView | SavedConversationView) -> dict[str, Any]:
     """`SavedMessageConversation`: os campos de `ConversationSummary` que dizem de onde a
     mensagem veio."""
 
@@ -143,7 +148,9 @@ def present_saved_conversation(view: ConversationView) -> dict[str, Any]:
 
 
 def present_saved_message(
-    message: MessageView, marks: ViewerMarks, conversation: ConversationView
+    message: MessageView,
+    marks: ViewerMarks,
+    conversation: ConversationView | SavedConversationView,
 ) -> dict[str, Any]:
     """`SavedMessage`: a mensagem sempre com `viewerMarks` e a conversa dela."""
 
@@ -159,6 +166,26 @@ def present_saved_page(
     """Dados de `SavedMessagePage`."""
 
     return {"items": list(items), "nextCursor": next_cursor, "totalCount": total_count}
+
+
+def present_saved_message_page(page: SavedMessagePageView) -> dict[str, Any]:
+    """Dados de `listFavoriteMessages` (e, na historia 3, de `listCategoryMessages`)."""
+
+    return present_saved_page(
+        [present_saved_message(item.message, item.marks, item.conversation) for item in page.items],
+        page.next_cursor,
+        page.total_count,
+    )
+
+
+def present_listed_message(view: MessageView) -> dict[str, Any]:
+    """`Message` de `listConversationMessages`: `present_message` sem mudanca e, por cima,
+    o `viewerMarks` da pessoa, quando a pagina o trouxe (T045)."""
+
+    body = present_message(view)
+    if isinstance(view, MarkedMessageView):
+        body["viewerMarks"] = present_viewer_marks(view.viewer_marks)
+    return body
 
 
 def pinned_messages_updated_event(

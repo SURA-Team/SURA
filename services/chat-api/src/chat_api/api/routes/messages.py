@@ -19,6 +19,7 @@ from chat_api.api.schemas.messages import (
     SendMessageInput,
     present_message,
 )
+from chat_api.api.schemas.saved_messages import present_listed_message
 from chat_api.api.validation import NoQuery, validate_query
 from chat_api.application.message_service import MessageService
 from chat_api.domain.permissions import Principal
@@ -79,7 +80,7 @@ def list_conversation_messages(
         correlation_id=correlation_id,
     )
     return build_success_response(
-        {"items": [present_message(item) for item in page.items], "hasMore": page.has_more}
+        {"items": [present_listed_message(item) for item in page.items], "hasMore": page.has_more}
     )
 
 

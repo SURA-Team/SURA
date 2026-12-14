@@ -44,3 +44,26 @@ class SavedMessagesLog:
             changed=changed,
         )
         self._logger.info(json.dumps(record, ensure_ascii=False))
+
+    def saved_message_changed(
+        self,
+        *,
+        correlation_id: str | None,
+        action: str,
+        conversation_id: str,
+        message_id: str,
+    ) -> None:
+        """Favoritar e desfavoritar (historia 2): so a acao e os identificadores."""
+
+        record = build_log_record(
+            level="INFO",
+            service=SERVICE_NAME,
+            env=self._env,
+            message="Marcacao pessoal da mensagem",
+            eventType="chat_saved_message",
+            correlationId=correlation_id,
+            action=action,
+            conversationId=conversation_id,
+            messageId=message_id,
+        )
+        self._logger.info(json.dumps(record, ensure_ascii=False))

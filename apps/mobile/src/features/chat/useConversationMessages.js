@@ -423,6 +423,24 @@ export function createConversationMessagesStore(conversationId, context, options
     deliver(clientMessageId);
   }
 
+  /**
+   * Troca a mensagem confirmada de `id` por `patch(message)`, ou junta `patch`
+   * a ela (SPEC-034, T050: `viewerMarks`). Devolve se algo mudou.
+   */
+  function patchMessage(id, patch) {
+    let changed = false;
+    const messages = state.messages.map((message) => {
+      if (message.id !== id) return message;
+
+      const next = typeof patch === "function" ? patch(message) : { ...message, ...patch };
+      if (next !== message) changed = true;
+      return next;
+    });
+    if (changed) setState({ messages });
+
+    return changed;
+  }
+
   // --- Ciclo de vida -------------------------------------------------------------
 
   function start() {
@@ -453,6 +471,7 @@ export function createConversationMessagesStore(conversationId, context, options
     send,
     retry,
     hideFlushed: () => setState({ flushed: null }),
+    patchMessage,
     getSnapshot: () => state,
     subscribe(listener) {
       listeners.add(listener);
@@ -493,5 +512,6 @@ export default function useConversationMessages(conversationId, context, { onRef
     retry: store.retry,
     reload: store.load,
     hideFlushed: store.hideFlushed,
+    patchMessage: store.patchMessage,
   };
 }
