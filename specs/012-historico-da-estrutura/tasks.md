@@ -189,8 +189,8 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 **Objetivo**: contrato e acervo em dia, e validação de ponta a ponta
 
 - [ ] T069 [P] Passar a `IMPLEMENTADO` as cinco operações de histórico em docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml, conferir se `getProperty` ainda tem outro ajuste pendente antes de mudar o dele, acrescentar o ADR-058 à lista de ADRs do contrato e rodar o lint do Redocly — depende de T042, T043 e T057
-- [ ] T070 [P] Atualizar docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md: "Ver alterações" sem quem alterou e quando (4.3 e o critério correspondente), as pendências resolvidas e os frames do histórico (4.6)
-- [ ] T071 [P] Resolver os PENDENTEs dos vínculos e do escopo em docs/03-modulos/estrutura-organizacional/features/feat-org-006-historico-da-estrutura-organizacional.md e docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md, com link para a spec e a SPEC-020
+- [x] T070 [P] Atualizar docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md: "Ver alterações" sem quem alterou e quando (4.3 e o critério correspondente), as pendências resolvidas e os frames do histórico (4.6)
+- [x] T071 [P] Resolver os PENDENTEs dos vínculos e do escopo em docs/03-modulos/estrutura-organizacional/features/feat-org-006-historico-da-estrutura-organizacional.md e docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md, com link para a spec e a SPEC-020
 - [ ] T072 [P] Documentar em services/org-api/README.md as variáveis `HISTORY_NAMES_TIMEOUT_SECONDS` e `HISTORY_EXPORT_MAX_ITEMS` e a regra de passar `history` em todo método de escrita novo, e em apps/mobile/README.md o serviço de histórico
 - [ ] T073 ⏳ Rodar as verificações e o passo a passo do [quickstart.md](quickstart.md), abrir o CSV exportado numa planilha e conferir as telas no Android e no iOS, com o resultado no PR — espera os merges das SPEC-006, 007 e 010; depende das fases anteriores
 
