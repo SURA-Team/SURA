@@ -84,13 +84,13 @@ Componentes do Design System, citados pelo nome: `Avatar` (pessoa na lista), `Ba
 
 Conferência dos frames com esta spec em 2026-12-09. A tela segue o frame, salvo onde segui-lo quebraria regra, dado salvo ou contrato; nesse caso vale a regra, e a spec diz como a tela se encaixa nela (Clarifications, sessão 2026-12-09).
 
-> **Telas a desenhar:** erro de carregamento do detalhe e da lista; e, na folha de busca, a busca em andamento (o aplicativo usa, provisoriamente, "Buscando pessoas…"). A UX/UI desenha. Já resolvidos pela DEC-078: o erro da transferência sem novo principal (q4, no padrão do PROP 13.25), o aviso de limite de 5 no cadastro e na reativação (q6, com o texto do PROP 13.30) e a busca sem resultado (q5, no padrão do PROP 09.48).
+> **Telas a desenhar:** erro de carregamento do detalhe e da lista. A UX/UI desenha. Já resolvidos pela DEC-078: a busca em andamento na folha de busca, com "Buscando pessoas…" (q5, no [Conteúdo e Mensagens de Estrutura Organizacional](../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md), seção 4.6); o erro da transferência sem novo principal (q4, no padrão do PROP 13.25), o aviso de limite de 5 no cadastro e na reativação (q6, com o texto do PROP 13.30) e a busca sem resultado (q5, no padrão do PROP 09.48).
 
 > **Divergência resolvida:** valem os frames: o limite de 5 (PROP 13.30, decidido em 2026-11-25) e a inativação e a transferência (PROP 13.24 a PROP 13.29). A nota "Propostas e pendências desta página" está desatualizada e não muda esta spec; a UX/UI a atualiza no Figma.
 
 > **Divergência resolvida:** vale a regra (FR-013, `RN-ORG-34` e `RN-ORG-38`): cada propriedade afetada recebe o seu novo principal. Na inativação, o bloco "Novo principal da propriedade &lt;nome&gt;" dos PROP 13.24 e 13.25 se repete na mesma tela, um por propriedade; na transferência, só a propriedade de origem é afetada (FR-014), e o PROP 13.27 vale como está.
 
-> **Divergência resolvida:** vale a regra (contrato e research D12): o servidor só informa as propriedades afetadas e os responsáveis que ficam no 409 do primeiro envio. Os PROP 13.24 e 13.27 são o estado depois desse envio, que chega sem ninguém escolhido e com a mensagem do PROP 13.25, mantendo o que já foi preenchido.
+> **Divergência resolvida:** vale a regra (contrato e research D12): o servidor só informa as propriedades afetadas e os responsáveis que ficam no 409 do primeiro envio. Os PROP 13.24 e 13.27 são o estado depois desse envio, que chega sem ninguém escolhido e com a mensagem do PROP 13.25, mantendo o que já foi preenchido. A UX/UI aceitou essa ordem e marcou os dois frames no Figma com a nota "Estado após o primeiro envio" (2026-12-14).
 
 > **Divergência resolvida:** vale a tela: a confirmação do PROP 13.14 aparece ao tocar em "Tornar principal", dentro da edição, sem salvar nada; a troca é gravada no salvamento da edição. O SC-004 conta um único salvamento, com a confirmação incluída.
 
