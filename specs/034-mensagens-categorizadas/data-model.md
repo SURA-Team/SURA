@@ -121,6 +121,6 @@ Destinatários do `conversation.pinnedMessagesUpdated`, em cada instância: os p
 
 | Regra | Onde |
 | --- | --- |
-| `can_pin_messages(shape, context)` e `pin_refusal(...)` (`missingPermission`, `notAllowed`) | `domain/conversation.py` |
+| `can_pin_messages(shape, context)` e `pin_refusal(...)` (`missingPermission`, `notAllowed`) | `domain/saved_messages.py`, chamado por `build_viewer` em `domain/conversation.py` ([plano, arquivos divididos com a SPEC-031](plan.md#arquivos-divididos-com-a-spec-031)) |
 | `PinDuration`, `pin_expires_at(duration, now)`, limite `MAX_PINNED_MESSAGES = 3` | `domain/saved_messages.py` (novo) |
 | `normalize_category_name`, `category_name_key`, `MAX_CATEGORIES_PER_USER = 20`, `MAX_CATEGORY_NAME_LENGTH = 40` | `domain/saved_messages.py` |

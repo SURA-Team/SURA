@@ -58,11 +58,11 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md).
 
 ## Verificação da constituição
 
-*Conferida antes da Fase 0 e de novo depois do desenho da Fase 1. Sem violação de princípio. Pontos de regra e de tela em aberto, sem efeito no contrato, em [Pendências](#pendências-de-tela-e-escopo).*
+*Conferida antes da Fase 0, de novo depois do desenho da Fase 1 e na análise de 2026-12-14. Sem violação de princípio. Os pontos em aberto estão em [Pendências](#pendências-de-tela-e-escopo): dois de tela (UX/UI) e duas divergências com o ADR-019 revisto no #208, para o Tech Lead (D-034-3 e D-034-4).*
 
 | Princípio | Situação | Como o plano atende |
 | --- | --- | --- |
-| I. Spec primeiro | Atende | `spec.md` na branch; plano e contratos antes do código. Um ponto de regra (dono do canal manual) e dois de tela em aberto, marcados, sem efeito no contrato |
+| I. Spec primeiro | Atende | `spec.md` na branch; plano e contratos antes do código. O dono do canal manual está decidido no ADR-063 (#210, sem merge); a entrada de "Mensagens salvas", na DEC-102 q1 (decidida em 2026-12-11). Ficam dois pontos de tela (renomear e 21ª categoria) e as divergências D-034-3 e D-034-4 com o ADR-019, marcados nas tarefas |
 | II. Contrato primeiro | Atende | OpenAPI e AsyncAPI alterados nesta branch, antes do código, só com acréscimos, com ADR-010 (`camelCase`), ADR-011 (400 estrito, `additionalProperties: false`), ADR-012 (`/api/v1`) e ADR-019 (403 com `requiredPermission`, 404 sem revelar, códigos novos na tabela). Campos novos em `Message` são opcionais, como a T1 manda. Lint do Redocly sem erro. Mocks pelo ADR-021 |
 | III. Dados por serviço | Atende | Tudo no `sura_chat`; nada copiado de outro serviço. A permissão vem da Auth API |
 | IV. Segurança e LGPD | Atende | Quem fixa conferido no servidor, pela permissão do catálogo (ADR-007) e pela regra da DEC-008 q2; favoritas e categorias isoladas por pessoa, com a categoria alheia respondendo como inexistente (404). Fixadas filtradas pela entrada (DEC-017 q3). Expurgo pelo `CASCADE` (ADR-059, item 3). Quem fixa e o alcance de `chat.channels.manage` estão no [ADR-063 — Moderação e fixação de mensagens no Chat](../../docs/02-arquitetura/adrs/ADR-063-moderacao-e-fixacao-de-mensagens-no-chat.md) (PR #210, sem merge): o Tech Lead reclassificou a T21 como de mão única na conferência da etapa 9, por tocar em permissões. O código que autoriza a fixação espera o merge do #210 |
@@ -78,9 +78,9 @@ As decisões técnicas, com as alternativas, estão na [pesquisa](research.md).
   - [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml), 0.3.0: as 11 operações, os esquemas novos, `Conversation.pinnedMessages`, `ConversationViewer.canPinMessages`, `Message.viewerMarks` e os códigos novos;
   - [Contrato WebSocket do Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml), 0.2.0: `conversation.pinnedMessagesUpdated`;
   - [README dos contratos OpenAPI](../../docs/04-contratos/openapi/README.md): os códigos novos e o uso de `chat.channels.manage` para fixar.
-- **ADRs seguidos**: ADR-001, ADR-007, ADR-008, ADR-010, ADR-011, ADR-012, ADR-019, ADR-021, ADR-029, ADR-030, ADR-042 (item 6), ADR-050 e, nas branches, ADR-043 (#161) e ADR-059 (#206).
+- **ADRs seguidos**: ADR-001, ADR-007, ADR-008, ADR-010, ADR-011, ADR-012, ADR-019 (com a revisão de 2026-12-10, que entrou na `dev` pelo #208: `MESSAGE_NOT_FOUND` na classe Chat e a leitura de quem saiu só em `getConversation`, `listConversationMessages` e `listConversationHistory`), ADR-021, ADR-029, ADR-030, ADR-042 (item 6), ADR-050 e, nas branches, ADR-043 (#161) e ADR-059 (#206).
 - **ADR novo:** [ADR-063 — Moderação e fixação de mensagens no Chat](../../docs/02-arquitetura/adrs/ADR-063-moderacao-e-fixacao-de-mensagens-no-chat.md) (PR #210, sem merge). Quem fixa em cada tipo de conversa, com o dono do canal manual incluído e `chat.channels.manage` valendo também nos canais automáticos, e as recusas. A retenção das marcações segue o ADR-059.
-- **Decisões do Suricato**: DEC-008 q2, DEC-017 q3 e q4, DEC-018 q3 e as decisões da PO de 2026-11-26 citadas na spec.
+- **Decisões do Suricato**: DEC-008 q2, DEC-017 q3 e q4, DEC-018 q3, DEC-102 q1 (entrada de "Mensagens salvas") e as decisões da PO de 2026-11-26 citadas na spec.
 
 ## Decisões do Tech Lead
 
@@ -123,7 +123,7 @@ Aplicadas neste plano pela recomendação; o Tech Lead pode vetar no relatório 
 | N9 | Nome da categoria de 1 a 40 caracteres; repetido por `casefold` com acentos contando; renomear para o mesmo nome aceito ([R10](research.md#r10-categorias-nome-limite-e-ordem)) | O CHAT 34.13 não diz o critério; maiúsculas são o caso comum; o chip comporta 40 | Trocar a chave do nome por migração |
 | N10 | Ordem: categorias da mais antiga para a mais nova; favoritas e mensagens da categoria pela data da mensagem, da mais recente; `totalCount` e `maxCategories` nas respostas | As listas mostram a data da mensagem; "3 favoritas" e "4 de 20" sem regra no aparelho | Ordenar pela hora da marcação; tirar os campos |
 | N11 | Códigos novos `PINNED_MESSAGES_LIMIT_REACHED`, `MESSAGE_CATEGORY_NAME_TAKEN`, `MESSAGE_CATEGORY_LIMIT_REACHED` (409) e `MESSAGE_CATEGORY_NOT_FOUND` (404); categoria de outra pessoa responde como inexistente | Regra de crescimento do ADR-019: o aplicativo age diferente em cada caso (CHAT 34.04, 34.13, limite de 20) | Trocar pelos genéricos, tratando pela mensagem |
-| N12 | `MessageId`, `ConversationOrMessageNotFound` e `MESSAGE_NOT_FOUND` repetidos da SPEC-031 com o mesmo texto | O contrato precisa valer nesta branch sem trazer a 031 | No merge, fica uma cópia |
+| N12 | `MessageId`, `ConversationOrMessageNotFound` e `MESSAGE_NOT_FOUND` repetidos da SPEC-031 com o mesmo texto. `MESSAGE_NOT_FOUND` já está no catálogo do ADR-019 na `dev` (#208) | O contrato precisa valer nesta branch sem trazer a 031 | No merge, fica uma cópia |
 | N13 | Sem auditoria e sem item de histórico para fixar ([R12](research.md#r12-auditoria-histórico-e-logs)) | A spec não pede; nada de cadastro ou acesso muda | Ação nova em `HistoryAction` |
 | N14 | `ConversationSummary` não muda | Nenhum frame da 034 mostra marcação na lista de conversas; o mapa a listava como possível | Acrescentar campo opcional quando um frame pedir |
 | N15 | Menu de ações como lista de seções em `components/MessageActions/`; quem fizer o segundo merge com a 031 junta as entradas ([R14](research.md#r14-aplicativo)) | As duas specs criam o mesmo menu em paralelo | Separar menus por spec |
@@ -139,14 +139,21 @@ O que depende destes pontos está marcado no `tasks.md`; o resto segue.
 - Recomendação: sim. Motivo: ele já "gerencia o canal" para a SPEC-022, e o texto da tela fala em quem gerencia. A mudança é uma condição a mais em `can_pin_messages`.
 - Tipo: regra de negócio da PO e **mão única** pelo teste do `AGENTS.md`, porque muda quem tem uma permissão (constituição, princípio IV): se a resposta for sim, quem decidiu escreve o ADR de 1 página, e o código (T024) só recebe merge depois dele. Até a resposta, vale a regra literal da T21; só a T024 muda.
 
-**D-034-2 — Por onde se chega a "Mensagens salvas"?** (tela) Criada no Suricato como **DEC-102**, pendente, para a Bianca, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes).
-
-- Contexto: os frames CHAT 34.08 a 34.18 desenham "Mensagens salvas", mas nenhum mostra a entrada para ela.
-- Pergunta: onde fica o acesso a "Mensagens salvas"?
-- Recomendação: um ícone no cabeçalho da lista de conversas do Chat. Motivo: as favoritas e as categorias são de todas as conversas, e a lista é a tela de partida.
-- Tipo: tela. A tarefa da entrada espera o frame; as telas em si seguem.
+**D-034-2 — Por onde se chega a "Mensagens salvas"?** (tela) Resolvida na **DEC-102 q1**, decidida pela Bee (UX/UI) em 2026-12-11, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): "o acesso a 'Mensagens salvas' fica num ícone no cabeçalho da lista de conversas do Chat". A T053 segue essa resposta. Não há frame do ícone: a conferência da T054 registra no PR, como pedido à UX/UI, o que o frame não desenhar.
 
 **Pedidos à UX/UI já registrados na spec**: renomear uma categoria (cenário 3.3) e a recusa da 21ª categoria (cenário 3.6) não têm frame. As tarefas do aplicativo desses dois cenários esperam os frames; o servidor e o contrato já atendem.
+
+**D-034-3 — Quem saiu pode favoritar e categorizar?** (contradição com ADR, para o Tech Lead; achada na análise de 2026-12-14)
+
+- Contexto: o ADR-019, revisto no #208 (na `dev`), deixa quem saiu ler só em `getConversation`, `listConversationMessages` e `listConversationHistory`; "as demais operações [...] continuam exigindo participação vigente e respondem `CONVERSATION_NOT_FOUND` a quem saiu". Este plano (N8, [R8](research.md#r8-quem-pode-favoritar-e-categorizar)), o contrato (`favoriteMessage` e `setMessageCategories`: 404 só para quem "nunca participou") e a T052 deixam quem saiu favoritar e categorizar mensagens do período em que participava.
+- Recomendação: exigir participação vigente para favoritar, categorizar e fixar, como o ADR-019 manda, e ajustar no contrato as descrições de `favoriteMessage` e `setMessageCategories` (404 `CONVERSATION_NOT_FOUND` a quem não participa hoje), o N8, a R8 e a T052 (que passa a só confirmar a regra). Motivo: o cenário 2.5 e o FR-005 só pedem que a favorita feita continue na lista, e as listas não refazem a conferência ([R8](research.md#r8-quem-pode-favoritar-e-categorizar)); `unfavoriteMessage` continua sem conferência. A alternativa é rever o ADR-019 para incluir essas duas operações entre as leituras de quem saiu.
+- Até a resposta: nada muda na Base nem nas histórias, porque o código usa o período vigente até o merge da SPEC-026; só a T052 depende disso.
+
+**D-034-4 — Que código recebe quem fixa, favorita ou categoriza uma mensagem excluída?** (contradição com ADR, para o Tech Lead; achada na análise de 2026-12-14)
+
+- Contexto: o ADR-019, revisto no #208 (na `dev`), diz que `MESSAGE_NOT_FOUND` "responde à mensagem inexistente e à mensagem que o colaborador não vê numa conversa que ele vê, como [...] a excluída". Este plano (N7, [R8](research.md#r8-quem-pode-favoritar-e-categorizar)), o contrato (`pinMessage`, `favoriteMessage`, `setMessageCategories` e a resposta `PinConflict`) e a T068 respondem 409 `CONVERSATION_ACTION_NOT_ALLOWED` à mensagem excluída.
+- Recomendação: 404 `MESSAGE_NOT_FOUND`, como o ADR-019, trocando as descrições no contrato (ainda `APROVADO_NAO_IMPLEMENTADO`, sem consumidor publicado), no N7, na R8 e na T068. Motivo: a regra já vigente na `dev` e o mesmo tratamento que a SPEC-031 dá à excluída; o aplicativo tira a mensagem da tela nos dois casos.
+- Até a resposta: só a T068 depende disso, e ela já espera o merge da SPEC-031.
 
 ## Dependências e o que espera merge
 
@@ -157,7 +164,10 @@ O que depende destes pontos está marcado no `tasks.md`; o resto segue.
 | SPEC-031 (PR #168) | A remoção das marcações na exclusão, o filtro `deleted_at` e a recusa de mensagem excluída **esperam o merge da 031 (#168)**, na branch que entrar por último. `viewerMarks` convive com a forma de `Message` da 031 | Sem merge |
 | PR #206 (ADR-059) | A conferência das entradas no expurgo **espera o merge do #206** e o da SPEC-026 (dona da rotina) | Sem merge |
 | SPEC-023 (PR #160) | Só a ordem da migração (`chat003`) | Sem merge |
-| ADR-063 (D-034-1), DEC-102 (D-034-2) e os frames da spec | Ver [Pendências](#pendências-de-tela-e-escopo) | ADR-063 no PR #210; DEC-102 pendente |
+| ADR-063 (PR #210) | O código da autorização da fixação (T023 e T024). Pela regra de mão única do `AGENTS.md` ("Como agir", item 2), o PR desta spec só recebe merge depois do merge do #210, que também põe os quatro códigos novos no catálogo do ADR-019 | Sem merge |
+| ADR-019 revisto (PR #208) | Nada: `MESSAGE_NOT_FOUND` já está no catálogo. A revisão abriu as divergências D-034-3 e D-034-4 | Com merge na `dev` |
+| DEC-102 (D-034-2) | Nada: a T053 segue a resposta | Decidida em 2026-12-11 |
+| Frames de renomear e da 21ª categoria | T065 e T066 | Pedido à UX/UI |
 
 ## O que a SPEC-033 pode consumir
 
@@ -170,13 +180,37 @@ A busca (FR-007, etapa 10) usa o filtro de categoria desta spec, na forma estáv
 | 023 | `chat003` e `chat034` sobre a `chat002` | T3: quem fizer o segundo merge refaz o `down_revision` |
 | 024 | Testes de contrato da 024 com `Message` sem `viewerMarks` | Campo opcional; os testes da 024 continuam valendo |
 | 025 | Recibo com evento próprio, só ao autor | Sem campo comum |
-| 025 e ADR-019 | A branch da 025 também cria `MessageId`, `ConversationOrMessageNotFound` e `MESSAGE_NOT_FOUND`, com texto um pouco diferente; os quatro códigos novos desta spec entram no catálogo da classe Chat do ADR-019 | No merge, fica a cópia da 031, dona de `Message`, igual à desta branch. `MESSAGE_NOT_FOUND` entra no ADR-019 pelo #208; os quatro códigos desta spec, pelo #210 |
+| 025 e ADR-019 | A branch da 025 também cria `MessageId`, `ConversationOrMessageNotFound` e `MESSAGE_NOT_FOUND`, com texto um pouco diferente; os quatro códigos novos desta spec entram no catálogo da classe Chat do ADR-019 | No merge, fica a cópia da 031, dona de `Message`, igual à desta branch. `MESSAGE_NOT_FOUND` já está no ADR-019 (#208, com merge); os quatro códigos desta spec entram pelo #210 |
 | 026 | `listConversationMessages` reescrita pela 026 (modos e períodos); `viewerMarks` precisa entrar em todos os modos; a regra de leitura é dela | `viewerMarks` montado depois da consulta, sobre a página, sem depender do modo; `readable_message` trocado pela regra da 026 no merge |
 | 028 | Nenhum campo comum | — |
 | 029, 030, 032 | `Message` com anexos, citação e prévia dentro de `PinnedMessage` e `SavedMessage` | Os dois esquemas usam `Message` inteira; cada spec acrescenta os campos dela em um lugar só |
-| 031 | Versões dos dois contratos; `MessageId` e `ConversationOrMessageNotFound` repetidos; `ConversationViewer` e `Message` com campos das duas; `MessageActions` criado pelas duas; a exclusão precisa apagar as marcações | Quem entrar depois sobe as versões, deixa uma cópia dos repetidos e junta as entradas do menu; a tarefa da exclusão fica na branch que entrar por último |
+| 031 | Versões dos dois contratos; `MessageId` e `ConversationOrMessageNotFound` repetidos; `ConversationViewer` e `Message` com campos das duas; `MessageActions` criado pelas duas; a exclusão precisa apagar as marcações | Quem entrar depois sobe as versões, deixa uma cópia dos repetidos e junta as entradas do menu; a tarefa da exclusão fica na branch que entrar por último. Código em arquivos novos, com mudança mínima nos divididos ([Arquivos divididos com a SPEC-031](#arquivos-divididos-com-a-spec-031)) |
 | 033 | Consome o filtro de categoria | Forma estável acima |
 | Todas | Arquivos únicos de OpenAPI e AsyncAPI | `git merge` da base |
+
+### Arquivos divididos com a SPEC-031
+
+A SPEC-031 (PR #168) muda boa parte dos mesmos arquivos. Para o segundo merge ser só de juntar linhas, esta spec põe o código dela em arquivos novos e, nos arquivos divididos, faz só a menor mudança que liga o arquivo novo.
+
+**Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14):** código desta spec em arquivos novos; nos arquivos que a SPEC-031 também muda, só o acréscimo que liga o arquivo novo, ao fim do bloco correspondente, sem mexer em linha existente. Cada linha da tabela abaixo é a forma aplicada.
+Motivo: as duas specs estão sem merge e mexem nos mesmos pontos (`present_message`, distribuição, cliente REST e em tempo real, menu de ações); com o código à parte, o conflito no segundo merge fica em poucas linhas e é resolvido sem reescrever lógica.
+Como desfazer: mover o conteúdo dos arquivos novos para os arquivos de origem num PR de reorganização, sem regra nova (princípio IX).
+
+| Arquivo dividido | O que a 031 muda | O que esta spec faz nele |
+| --- | --- | --- |
+| `application/message_service.py` | `kind` no envio (T009 dela) | Uma chamada, depois da consulta da página de `listConversationMessages`, a `attach_viewer_marks(page, user_id, marks_reader)`, função nova em `application/viewer_marks.py` (T045). Não altera `present_message`, que a 031 troca por lista fechada de campos: `viewerMarks` entra no dicionário já montado |
+| `api/schemas/messages.py` | `EditMessageInput` e o `Message` da 031 | Só o campo opcional `viewerMarks` em `Message`; `MessageViewerMarks` fica em `api/schemas/saved_messages.py` (T011, T045) |
+| `application/message_fanout.py` | Tratador do aviso `messageUpdated` | Uma entrada no despacho do tipo `pinnedMessages`, que chama `application/pinned_fanout.py`, novo, com a escolha dos destinatários e a montagem do evento (T028) |
+| `infrastructure/realtime/postgres_notifier.py` e `application/ports/realtime.py` | `notify_message_updated` | Só o método `notify_pinned_messages`, acrescentado depois dos existentes (T008, T026) |
+| `infrastructure/postgres_message_repository.py` | Leitura com trava e colunas de exclusão | Nada: `readable_message` fica em `infrastructure/postgres_message_reader.py`, novo, que a SPEC-026 troca no merge dela (T009, T052) |
+| `application/errors.py` e `api/errors.py` | `MessageNotFoundError` e `MessageWindowExpiredError` | `MessageNotFoundError` com o mesmo nome e o texto do ADR-019, para o merge deixar uma cópia; os erros desta spec num bloco próprio ao fim (T010) |
+| `domain/conversation.py` e `application/conversation_queries.py` | `can_moderate_messages` no viewer | `can_pin_messages` e `pin_refusal` em `domain/saved_messages.py`; em `conversation.py`, só o campo no `ConversationViewer` e a chamada em `build_viewer`; em `conversation_queries.py`, só a chamada que preenche `pinnedMessages` (T023, T029) |
+| `infrastructure/database/models.py` | Colunas de `messages` | Os quatro modelos ao fim do arquivo, sem tocar em `Message` (T005) |
+| `apps/mobile/src/services/chat/chat-service.*` | `editMessage` e `deleteMessage` | As 11 operações numa fachada nova, `saved-messages-service.js`, com `.api.js` e `.mock.js` e o mesmo `selectServiceImplementation`; no `chat-service.mock.js`, só o preenchimento de `canPinMessages` e `pinnedMessages` na conversa, por função do mock novo (T013) |
+| `apps/mobile/src/services/chat/realtime/realtime-client.*` | `message.updated` | Uma entrada no despacho para `conversation.pinnedMessagesUpdated`, que entrega a lista a quem assinou; o tratamento fica em `usePinnedMessages.js` (T014, T033) |
+| `apps/mobile/src/features/chat/useConversationMessages.js` | Troca da mensagem pelo `id` no `message.updated` | T050: atualiza `viewerMarks` por uma função pura nova em `saved-messages-model.js`, aplicada pela troca por `id` da 031 se ela já tiver entrado, ou por um `patchMessage(id, patch)` mínimo, que a 031 reaproveita. T036 espera a 026 e só passa o `aroundSeq` |
+| `components/MessageActions/`, `components/MessageBubble/` e `app/chat/[id]/index.jsx` | O mesmo menu, "Editar", "Excluir", "Remover" e os avisos no balão | N15: o menu recebe a lista de seções; as seções desta spec ficam em `components/MessageActions/saved-sections.jsx`, novo. No balão e na tela da conversa, só a ligação do toque longo e da faixa (T015, T034) |
+| `main.py` e `tests/contract/test_contract_coverage.py` | Rotas novas | Uma linha para registrar o roteador; as 11 operações num bloco próprio do `EXPECTED` (T011, T012) |
 
 ## Estrutura do projeto
 
@@ -203,15 +237,17 @@ services/chat-api/
 ├── alembic/versions/20261210_chat034_fixadas_favoritas_categorias.py   # novo: as quatro tabelas
 ├── src/chat_api/
 │   ├── domain/
-│   │   ├── conversation.py                 # + can_pin_messages, pin_refusal, canPinMessages no viewer
-│   │   ├── saved_messages.py               # novo: PinDuration, prazo, limites, nome e chave da categoria
+│   │   ├── conversation.py                 # + campo can_pin_messages no viewer (só a ligação)
+│   │   ├── saved_messages.py               # novo: can_pin_messages, pin_refusal, PinDuration, prazo, limites, nome e chave da categoria
 │   │   └── permissions.py                  # descrição de chat.channels.manage
 │   ├── application/
 │   │   ├── pinned_message_service.py       # novo: pinMessage, unpinMessage, fixadas por pessoa
 │   │   ├── saved_message_service.py        # novo: favoritas, categorias, marcações e listas
-│   │   ├── message_service.py              # + viewerMarks na página
+│   │   ├── viewer_marks.py                 # novo: attach_viewer_marks sobre a página
+│   │   ├── message_service.py              # + uma chamada a attach_viewer_marks
 │   │   ├── conversation_queries.py         # + pinnedMessages e canPinMessages no detalhe
-│   │   ├── message_fanout.py               # + aviso pinnedMessages, filtro de entrada
+│   │   ├── pinned_fanout.py                # novo: destinatários e evento das fixadas, filtro de entrada
+│   │   ├── message_fanout.py               # + uma entrada no despacho do aviso pinnedMessages
 │   │   └── ports/                          # + PinnedMessageRepository, SavedMessageRepository,
 │   │                                       #   MarksReader; RealtimeNotifier.notify_pinned_messages
 │   ├── api/
@@ -220,6 +256,7 @@ services/chat-api/
 │   └── infrastructure/
 │       ├── postgres_pinned_message_repository.py   # novo
 │       ├── postgres_saved_message_repository.py    # novo
+│       ├── postgres_message_reader.py      # novo: readable_message
 │       ├── database/models.py              # + quatro modelos
 │       └── realtime/postgres_notifier.py   # + pinnedMessages
 └── tests/
@@ -229,7 +266,8 @@ services/chat-api/
 
 apps/mobile/src/
 ├── services/chat/
-│   ├── chat-service*.js                    # + 11 operações (API e mock)
+│   ├── saved-messages-service*.js          # novo: 11 operações (fachada, API e mock)
+│   ├── chat-service.mock.js                # + canPinMessages e pinnedMessages na conversa do mock
 │   └── realtime/realtime-client*.js        # + conversation.pinnedMessagesUpdated
 ├── features/chat/
 │   ├── saved-messages-model.js             # novo: texto do vazio por tipo, rótulo de prazo, marcações
@@ -237,7 +275,7 @@ apps/mobile/src/
 │   ├── useSavedMessages.js                 # novo: favoritas e mensagens da categoria, por cursor
 │   ├── useMessageCategories.js             # novo: lista, criar, renomear, excluir
 │   └── components/
-│       ├── MessageActions/                 # novo (ver N15): menu do toque longo (CHAT 34.01, 34.02)
+│       ├── MessageActions/                 # novo (ver N15): menu do toque longo (CHAT 34.01, 34.02); seções desta spec em saved-sections.jsx
 │       ├── PinnedBanner/                   # novo: faixa no topo (CHAT 34.05)
 │       ├── PinDurationSheet/               # novo (CHAT 34.03) e aviso de limite (CHAT 34.04)
 │       ├── CategorizeSheet/                # novo (CHAT 34.15)
@@ -280,7 +318,7 @@ Para a PO, sem mudar o plano:
 1. "Dependências entre specs": acrescentar a SPEC-031 (a mensagem apagada sai das listas, casos de borda e FR-006) e trocar "confirmar na trilha" da SPEC-026 por "confirmado": o salto usa o `aroundSeq` dela (cenários 1.4 e 2.3), e a leitura por período sustenta o cenário 2.5.
 2. Cenário 1.1 e FR-002: registrar que o participante só vê as fixadas a partir da entrada dele (DEC-017 q3), mesmo que a fixada seja de antes.
 3. FR-001: no canal, fixa "quem gerencia o canal": o dono do canal manual e quem tem a permissão de gerenciar canais, que vale também no canal geral e no da propriedade (ADR-063, item 4).
-4. Tabela de telas: a entrada para "Mensagens salvas" não tem frame (DEC-102).
+4. Tabela de telas: a entrada para "Mensagens salvas" não tem frame; a DEC-102 q1 (2026-12-11) a pôs num ícone no cabeçalho da lista de conversas.
 5. O link da SPEC-033 nas Referências só resolve depois do merge dela.
 6. História 3, "Teste independente": o "filtro na busca" só é testável na SPEC-033 (FR-007); sugerir "conferir a lista da categoria; o filtro na busca é conferido na SPEC-033".
 
@@ -295,8 +333,18 @@ Resultado do `/speckit-analyze` sobre `spec.md`, `plan.md` e `tasks.md`, com as 
 - **FR-007:** sem tarefa nesta spec, por desenho: o filtro é da SPEC-033, que consome a forma de [O que a SPEC-033 pode consumir](#o-que-a-spec-033-pode-consumir).
 - **Brechas do `spec.md`** (para a PO, sem mudança aqui): estão em [Ajustes sugeridos ao `spec.md`](#ajustes-sugeridos-ao-specmd), com o item 6 acrescentado pela análise.
 
+## Análise de consistência (2026-12-14)
+
+Nova rodada do `/speckit-analyze`, depois do merge na `dev` dos PRs #204, #205, #207, #208 e #209 e da resposta da DEC-102. Só o #208 (revisão do ADR-019) toca esta spec; os outros trazem ADRs de outros módulos (ADR-055 a ADR-058, ADR-061) e o ADR-062, que não muda a fixação nem as marcações.
+
+- **Esperas retiradas:** a DEC-102 (T053) e a de `MESSAGE_NOT_FOUND` no ADR-019 (#208). Continuam: o #210 (T023 e T024, e o merge do PR), a SPEC-026 (T036, T051, T052, T071 e T072), a SPEC-031 (T068 a T070), o #206 (T071), o #161 (base empilhada), o #160 (ordem da migração) e a UX/UI (T065 e T066). Não havia `[NEEDS CLARIFICATION]` no plano nem nas tarefas.
+- **Resolvido no plano:** a [divisão de arquivos com a SPEC-031](#arquivos-divididos-com-a-spec-031), decisão de mão dupla do Tech Lead; o portão de merge do #210 na tabela de dependências.
+- **Resolvido no `tasks.md`:** caminhos das tarefas T005, T008 a T016, T023, T024, T028, T029, T034, T040, T045, T050, T052, T064 e T070 alinhados à divisão de arquivos; a T042 deixou de pedir "abre a conversa daquele período", que depende da leitura de quem saiu da SPEC-026 e já está na T051 e na T072; a T053 segue a DEC-102 q1.
+- **Para o Tech Lead (contradição com ADR, não decidida aqui):** D-034-3 (quem saiu favorita e categoriza) e D-034-4 (código da mensagem excluída), em [Pendências](#pendências-de-tela-e-escopo), com recomendação.
+- **Cobertura:** os 20 cenários de aceite, os casos de borda e o SC-001 a SC-003 têm tarefa; FR-007 continua, por desenho, na SPEC-033. Sem violação de MUST da constituição.
+
 ## Acompanhamento de complexidade
 
 | Violação | Por que é necessária | Alternativa mais simples descartada porque |
 |----------|----------------------|--------------------------------------------|
-| O plano segue para as tarefas com a DEC-102 pendente (tela) e o ADR-063 sem merge (constituição, "Fluxo de desenvolvimento", "Decisão que falta") | Nenhum muda o contrato nem o modelo de dados. O ADR-063 já decide a condição de `can_pin_messages`, e o código espera o merge; a DEC-102 muda só a entrada da tela. As tarefas que dependem deles estão marcadas. Modo direto do Tech Lead, 2026-12-10 | Esperar as respostas atrasaria as tarefas que não dependem delas |
+| O plano segue para as tarefas com o ADR-063 sem merge e com as divergências D-034-3 e D-034-4 com o ADR-019 em aberto (constituição, "Fluxo de desenvolvimento", "Decisão que falta") | Nenhum muda o modelo de dados. O ADR-063 já decide a condição de `can_pin_messages`, e o merge do PR espera o do #210. D-034-3 e D-034-4 mudam só o texto de duas recusas no contrato e as tarefas T052 e T068, que já esperam outras specs. A DEC-102 foi decidida em 2026-12-11. Modo direto do Tech Lead, 2026-12-10, revisto em 2026-12-14 | Esperar as respostas atrasaria as tarefas que não dependem delas |
