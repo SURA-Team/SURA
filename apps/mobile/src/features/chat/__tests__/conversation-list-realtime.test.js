@@ -244,6 +244,46 @@ describe("prévia da mensagem editada ou excluída (SPEC-031, T021)", () => {
     expect(listConversations).not.toHaveBeenCalled();
   });
 
+  it("a lista lida antes da edição não desfaz o message.updated que chegou durante a busca", async () => {
+    const realtimeMock = require("@/services/chat/realtime/realtime-client.mock");
+    const list = await renderList(ADMIN);
+    const sent = await chatService.sendMessage(
+      IDS.group,
+      { clientMessageId: "66666666-6666-4666-8666-666666666666", body: "Texto antigo" },
+      contextOf(CARLOS),
+    );
+    await settle();
+    const real = chatService.listConversations;
+    let release;
+    jest.spyOn(chatService, "listConversations").mockImplementationOnce(async (...args) => {
+      const page = await real(...args);
+      await new Promise((resolve) => {
+        release = resolve;
+      });
+      return page;
+    });
+
+    // A reconexão (de 0,5 a 1 segundo) busca a primeira página de novo.
+    await act(async () => {
+      realtimeMock.simulateMockRealtimeDrop();
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+    });
+    await settle();
+    expect(release).toEqual(expect.any(Function));
+
+    await act(async () => {
+      await chatService.editMessage(IDS.group, sent.id, { body: "Texto novo" }, contextOf(CARLOS));
+    });
+    await settle();
+    expect(textsOf(rowOf(list, IDS.group))).toContain("Carlos Menezes: Texto novo");
+
+    await act(async () => release());
+    await settle();
+    expect(textsOf(rowOf(list, IDS.group))).toContain("Carlos Menezes: Texto novo");
+  });
+
   it("a alteração de uma mensagem que não é a última não muda a prévia", async () => {
     const list = await renderList(ADMIN);
 

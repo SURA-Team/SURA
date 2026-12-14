@@ -140,6 +140,22 @@ describe("troca pelo id (message.updated)", () => {
     expect(next[0]).toBe(list[0]);
   });
 
+  it("a versão mais velha que a da tela não a desfaz: a exclusão é final e a edição só avança", () => {
+    const at = (minute) => new Date(Date.parse("2026-12-04T12:00:00Z") + minute * 60000).toISOString();
+    const gone = [deleted("author")];
+    const v3 = [message({ body: "Terceira", editedAt: at(3) })];
+
+    // A resposta da edição chega depois do message.updated da exclusão.
+    expect(replaceMessageById(gone, message({ body: "Segunda", editedAt: at(2) }))).toBe(gone);
+    // A página lida antes da última edição.
+    expect(replaceMessageById(v3, message({ body: "Segunda", editedAt: at(2) }))).toBe(v3);
+    expect(replaceMessageById(v3, message({ body: "Bom dia" }))).toBe(v3);
+    expect(replaceKnownMessages(v3, [message({ body: "Bom dia" })])).toBe(v3);
+    // A mais nova e a exclusão continuam entrando.
+    expect(replaceMessageById(v3, message({ body: "Quarta", editedAt: at(4) }))[0].body).toBe("Quarta");
+    expect(replaceMessageById(v3, deleted("author"))[0].deletion).toEqual(expect.any(Object));
+  });
+
   it("a mensagem que não está na lista não entra e a lista fica a mesma", () => {
     expect(replaceMessageById(list, message({ id: "c", seq: 3 }))).toBe(list);
   });

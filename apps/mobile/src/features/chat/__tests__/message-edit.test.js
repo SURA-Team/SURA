@@ -572,3 +572,46 @@ describe("hook useMessageEditDraft", () => {
     }
   });
 });
+
+describe("refreshLatest com message.updated no meio (pesquisa, R6)", () => {
+  const { createConversationMessagesStore, LOAD_STATUS } = require("../useConversationMessages");
+
+  it("a página lida antes da edição não desfaz o message.updated que chegou durante a busca", async () => {
+    const original = message({ conversationId: "conv-1", body: "Bom dia" });
+    let updatedListener = null;
+    let resolveRefresh;
+    const listMessages = jest
+      .fn()
+      .mockResolvedValueOnce({ items: [original] })
+      .mockImplementationOnce(() => new Promise((resolve) => (resolveRefresh = resolve)));
+    const store = createConversationMessagesStore("conv-1", CONTEXT, {
+      deps: {
+        listMessages,
+        markRead: jest.fn(async () => ({})),
+        hasRecentInteraction: () => false,
+        markInteraction: () => {},
+        subscribeInteraction: () => () => {},
+        subscribeEvents: () => () => {},
+        subscribeResync: () => () => {},
+        subscribeRealtimeStatus: () => () => {},
+        getRealtimeSnapshot: () => ({ status: "open", isOffline: false }),
+        subscribeMessageUpdated: (listener) => {
+          updatedListener = listener;
+          return () => {};
+        },
+      },
+    });
+    store.start();
+    await flush();
+    expect(store.getSnapshot().status).toBe(LOAD_STATUS.READY);
+
+    const refreshing = store.refreshLatest();
+    const edited = { ...original, body: "Boa tarde", editedAt: new Date(START + MINUTE).toISOString() };
+    updatedListener(edited);
+    resolveRefresh({ items: [original] });
+    await refreshing;
+
+    expect(store.getSnapshot().messages).toEqual([edited]);
+    store.dispose();
+  });
+});

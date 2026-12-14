@@ -88,13 +88,27 @@ export function messageChangeActionsOf(message, { viewerId, viewer, isOffline = 
 }
 
 /**
+ * A mensagem que chegou é mais velha que a da tela: a exclusão não se desfaz,
+ * e a edição só avança (`editedAt`, pelo relógio do banco). Assim a resposta
+ * ou a página lida antes de uma mudança não a desfaz.
+ */
+function isOlderThan(incoming, current) {
+  if (current.deletion) return !incoming.deletion;
+  if (incoming.deletion || !current.editedAt) return false;
+  if (!incoming.editedAt) return true;
+
+  return Date.parse(incoming.editedAt) < Date.parse(current.editedAt);
+}
+
+/**
  * Troca a mensagem de mesmo `id` pela que chegou (`message.updated`). Devolve
  * a mesma lista quando a mensagem não está nela: a que não está na tela vem
- * pela recuperação por `seq` ou pela próxima carga.
+ * pela recuperação por `seq` ou pela próxima carga. A versão mais velha que a
+ * da tela é ignorada.
  */
 export function replaceMessageById(messages, message) {
   const index = messages.findIndex((item) => item.id === message?.id);
-  if (index === -1) return messages;
+  if (index === -1 || isOlderThan(message, messages[index])) return messages;
 
   const next = [...messages];
   next[index] = message;
