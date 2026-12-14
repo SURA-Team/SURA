@@ -129,7 +129,7 @@
 
 ### Por último na história 2
 
-- [ ] T032 [US2] Fazer **Cancelar** sair do cadastro sem pop-up de descarte e sem guardar rascunho, com ou sem campos preenchidos, em apps/mobile/src/app/job-titles/new.jsx, tirando o `discardChangesDialog` e o que só servia a ele; em apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js, trocar o teste da T026 que espera "Descartar alterações?" no cadastro pelo de **Cancelar** com o nome preenchido, que volta sem abrir pop-up. A edição continua com "Descartar alterações?" (estado "Confirmação" da história 2; DEC-099 q2; D10; contracts/regras-do-aplicativo.md, seção 3). Não depende da SPEC-014: o rascunho está fora desta spec (DEC-099 q1)
+- [X] T032 [US2] Fazer **Cancelar** sair do cadastro sem pop-up de descarte e sem guardar rascunho, com ou sem campos preenchidos, em apps/mobile/src/app/job-titles/new.jsx, tirando o `discardChangesDialog` e o que só servia a ele; em apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js, trocar o teste da T026 que espera "Descartar alterações?" no cadastro pelo de **Cancelar** com o nome preenchido, que volta sem abrir pop-up. A edição continua com "Descartar alterações?" (estado "Confirmação" da história 2; DEC-099 q2; D10; contracts/regras-do-aplicativo.md, seção 3). Não depende da SPEC-014: o rascunho está fora desta spec (DEC-099 q1)
 
 ### Ajustes de 2026-12-09 na história 2 (frames CARG 07.14 a 07.26)
 

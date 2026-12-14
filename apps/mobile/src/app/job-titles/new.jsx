@@ -16,7 +16,6 @@ import JobTitleOfflineBanner, {
 import JobTitleResultCard from "@/features/job-titles/components/JobTitleResultCard";
 import JobTitleReview from "@/features/job-titles/components/JobTitleReview";
 import {
-  JOB_TITLE_DIALOG_LOOKS,
   jobTitleCreatedResult,
   jobTitleCreatedWithoutRolesResult,
   jobTitleForbiddenDialog,
@@ -32,7 +31,6 @@ import {
   validateNewJobTitleForm,
 } from "@/features/job-titles/job-title-form-model";
 import useReconnectWatch from "@/features/job-titles/use-reconnect-watch";
-import { discardChangesDialog } from "@/features/properties/property-dialogs";
 import useAuth from "@/hooks/useAuth";
 import {
   listRoles,
@@ -88,7 +86,6 @@ export default function NewJobTitleScreen() {
   // `false`, `"error"` ou `"offline"` (SPEC-007, D8).
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const [isDirty, setIsDirty] = useState(false);
   const [dialog, setDialog] = useState(null);
   // Trocar a chave remonta o formulário vazio, para "Cadastrar outro cargo"
   // (CARG 02.8), como no cadastro de propriedade.
@@ -136,9 +133,10 @@ export default function NewJobTitleScreen() {
     else router.replace("/job-titles");
   }
 
+  // DEC-099 q2: Cancelar sai sem pop-up de descarte e sem guardar rascunho,
+  // com ou sem campos preenchidos.
   function handleCancel() {
-    if (isDirty) setDialog({ ...discardChangesDialog(leaveForm), ...JOB_TITLE_DIALOG_LOOKS.warning });
-    else leaveForm();
+    leaveForm();
   }
 
   async function handleSubmit(values) {
@@ -164,7 +162,6 @@ export default function NewJobTitleScreen() {
 
     // Daqui em diante o cargo existe: uma falha não volta ao formulário, que
     // tentaria criá-lo de novo.
-    setIsDirty(false);
     const actions = {
       onShowJobTitle: () => router.replace(`/job-titles/${jobTitle.id}`),
       onBackToList: leaveForm,
@@ -249,7 +246,6 @@ export default function NewJobTitleScreen() {
           initialValues={INITIAL_JOB_TITLE_FORM_VALUES}
           nextLabel="Continuar: Revisão"
           onCancel={handleCancel}
-          onDirtyChange={setIsDirty}
           onSubmit={handleSubmit}
           progressHint={STEP_PROGRESS_HINT}
           readSubmitError={readJobTitleSubmitError}

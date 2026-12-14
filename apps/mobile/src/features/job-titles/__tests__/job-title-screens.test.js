@@ -567,12 +567,17 @@ describe("cadastro de cargo", () => {
       expect(modal.primaryAction.label).toBe("Entendi");
     });
 
-    it("Cancelar com alterações pede a confirmação do descarte (D9, sem rascunho)", async () => {
+    it("Cancelar com o nome preenchido sai sem pop-up e sem rascunho (DEC-099 q2)", async () => {
       await render(NewJobTitleScreen);
       await fill("Sommelier");
+      const { router } = require("expo-router");
+      router.replace.mockClear();
       await pressButton("Cancelar");
 
-      expect(renderer.root.findByType(AppModal).props.title).toBe("Descartar alterações?");
+      expect(renderer.root.findAllByType(AppModal).every((modal) => !modal.props.visible)).toBe(
+        true,
+      );
+      expect(router.replace).toHaveBeenCalledWith("/job-titles");
     });
   });
 });
