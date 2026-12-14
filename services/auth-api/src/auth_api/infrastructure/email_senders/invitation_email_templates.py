@@ -11,8 +11,6 @@ A senha aparece somente no bloco da senha, e todos os dados variaveis sao escapa
 
 from __future__ import annotations
 
-from html import escape
-
 from auth_api.infrastructure.email_senders import email_layout as layout
 
 INVITATION_EMAIL_SUBJECT = "Boas-vindas à Rede Andrade: seu acesso ao S.U.R.A."
@@ -108,9 +106,9 @@ def render_invitation_email_html(
     """Monta a versao HTML (com estilos inline) do e-mail do convite."""
     card_rows = (
         layout.card_row(layout.label(_EMAIL_LABEL), gap=4)
-        + layout.card_row(_email_value(email), gap=4)
-        + layout.card_row(_email_note(_EMAIL_HELP), gap=16)
-        + layout.card_row(_card_divider(), gap=16)
+        + layout.card_row(layout.email_value(email), gap=4)
+        + layout.card_row(layout.confirmation_note(_EMAIL_HELP), gap=16)
+        + layout.card_row(layout.card_divider(), gap=16)
         + layout.card_row(layout.label(_PASSWORD_LABEL), gap=8)
         + layout.card_row(
             layout.secret_box(temporary_password, font_size=28, letter_spacing="3px"), gap=8
@@ -121,10 +119,10 @@ def render_invitation_email_html(
         layout.body_row(layout.title(_TITLE))
         + layout.body_row(layout.paragraph(_INTRO))
         + layout.body_row(layout.card(card_rows))
-        + layout.body_row(_download_button(app_download_url))
-        + layout.body_row(_download_fallback(app_download_url))
-        + layout.body_row(_divider())
-        + layout.body_row(_steps())
+        + layout.body_row(layout.download_button(_DOWNLOAD_ACTION, app_download_url))
+        + layout.body_row(layout.download_fallback(_DOWNLOAD_FALLBACK, app_download_url))
+        + layout.body_row(layout.divider())
+        + layout.body_row(layout.numbered_steps(_STEPS_TITLE, _STEPS))
         + layout.body_row(layout.help_text(_RESEND_NOTE))
         + layout.body_row(layout.security_notice(_SECURITY_NOTE), last=True)
     )
@@ -133,87 +131,4 @@ def render_invitation_email_html(
         title=INVITATION_EMAIL_SUBJECT,
         body_rows=body_rows,
         footer_note=_FOOTER_NOTE,
-    )
-
-
-def _email_value(email: str) -> str:
-    return (
-        f'<p style="margin:0;font-family:{layout.FONT_STACK};font-size:17px;line-height:22px;'
-        f'font-weight:600;color:{layout.COLOR_BRAND_NAVY};word-break:break-all;">'
-        f"{escape(email, quote=True)}</p>"
-    )
-
-
-def _email_note(text: str) -> str:
-    return (
-        '<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
-        '<td width="16" style="width:16px;padding:0 8px 0 0;vertical-align:middle;">'
-        f'<img src="{layout.ICON_CHECK.src}" width="16" height="16" alt="" '
-        'style="display:block;width:16px;height:16px;border:0;"></td>'
-        f'<td style="font-family:{layout.FONT_STACK};font-size:13px;line-height:18px;'
-        f'color:{layout.COLOR_SUCCESS};vertical-align:middle;">{escape(text)}</td>'
-        "</tr></table>"
-    )
-
-
-def _card_divider() -> str:
-    return (
-        f'<div style="height:1px;line-height:1px;font-size:0;'
-        f'background-color:{layout.COLOR_CARD_BORDER};">&nbsp;</div>'
-    )
-
-
-def _divider() -> str:
-    return (
-        f'<div style="height:1px;line-height:1px;font-size:0;'
-        f'background-color:{layout.COLOR_BORDER};">&nbsp;</div>'
-    )
-
-
-def _download_button(url: str) -> str:
-    safe_url = escape(url, quote=True)
-    return (
-        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
-        f'<td align="center" style="border-radius:12px;background-color:{layout.COLOR_PRIMARY};">'
-        f'<a href="{safe_url}" style="display:block;padding:18px 24px;font-family:'
-        f'{layout.FONT_STACK};font-size:16px;line-height:20px;font-weight:600;'
-        f'color:{layout.COLOR_WHITE};text-decoration:none;text-align:center;">'
-        f'<img src="{layout.ICON_DOWNLOAD.src}" width="20" height="20" alt="" '
-        'style="display:inline-block;width:20px;height:20px;border:0;vertical-align:-4px;'
-        f'margin-right:10px;">{escape(_DOWNLOAD_ACTION)}</a></td></tr></table>'
-    )
-
-
-def _download_fallback(url: str) -> str:
-    safe_url = escape(url, quote=True)
-    return (
-        f'<p style="margin:0 0 6px;font-family:{layout.FONT_STACK};font-size:13px;'
-        f'line-height:18px;color:{layout.COLOR_TEXT_MUTED};text-align:center;">'
-        f"{escape(_DOWNLOAD_FALLBACK)}</p>"
-        f'<p style="margin:0;font-family:{layout.FONT_STACK};font-size:14px;line-height:19px;'
-        f'font-weight:600;text-align:center;word-break:break-all;"><a href="{safe_url}" '
-        f'style="color:{layout.COLOR_PRIMARY};text-decoration:underline;">{safe_url}</a></p>'
-    )
-
-
-def _steps() -> str:
-    rows = "".join(
-        '<tr><td style="padding:14px 0 0;"><table role="presentation" cellpadding="0" '
-        'cellspacing="0"><tr>'
-        '<td width="28" style="width:28px;padding:0 12px 0 0;vertical-align:middle;">'
-        '<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
-        f'<td width="28" height="28" align="center" style="width:28px;height:28px;'
-        f'border-radius:14px;background-color:{layout.COLOR_PRIMARY};font-family:'
-        f'{layout.FONT_STACK};font-size:13px;line-height:28px;font-weight:700;'
-        f'color:{layout.COLOR_WHITE};text-align:center;">{number}</td></tr></table></td>'
-        f'<td style="font-family:{layout.FONT_STACK};font-size:14px;line-height:19px;'
-        f'color:{layout.COLOR_TEXT};vertical-align:middle;">{escape(step)}</td>'
-        "</tr></table></td></tr>"
-        for number, step in enumerate(_STEPS, start=1)
-    )
-    return (
-        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
-        f'<tr><td><p style="margin:0;font-family:{layout.FONT_STACK};font-size:16px;'
-        f'line-height:20px;font-weight:700;color:{layout.COLOR_TITLE};">'
-        f"{escape(_STEPS_TITLE)}</p></td></tr>{rows}</table>"
     )

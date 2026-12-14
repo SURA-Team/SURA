@@ -76,6 +76,7 @@ class DirectoryUserRepository:
             password_hash=credential.password_hash,
             status=to_auth_status(identity.status),
             roles=credential.roles,
+            directory_status=identity.status,
         )
 
 

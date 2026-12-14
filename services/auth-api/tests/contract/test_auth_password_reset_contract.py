@@ -330,3 +330,29 @@ def test_auth_password_reset_valido_nao_expoe_senha(
     assert password not in caplog.text
     for event in auth_http_context.AuditRepository.list_events():
         assert password not in repr(asdict(event))
+
+
+def test_auth_password_reset_do_reativado_invalida_a_temporaria(reactivated_http_context) -> None:
+    """SPEC-016, cenario 1.4: a nova senha entra sem troca obrigatoria, e a temporaria nao entra."""
+    reset_token = reactivated_http_context.obtain_reset_token()
+
+    response = reactivated_http_context.reset(reset_token, "NovaSenha@123")
+
+    assert response.status_code == 200
+    temporary = reactivated_http_context.login(reactivated_http_context.TemporaryPassword)
+    assert temporary.status_code == 401
+    assert temporary.json()["error"]["code"] == "AUTH_LOGIN_FAILED"
+    login = reactivated_http_context.login("NovaSenha@123")
+    assert login.status_code == 200
+    assert login.json()["data"]["passwordChangeRequired"] is False
+
+
+def test_auth_password_reset_do_convidado_e_recusado(reactivated_http_context) -> None:
+    """SPEC-016, cenario 1.4: o convidado nao conclui a redefinicao, mesmo com um token valido."""
+    reset_token = reactivated_http_context.obtain_reset_token()
+    reactivated_http_context.set_status("invited")
+
+    response = reactivated_http_context.reset(reset_token, "NovaSenha@123")
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == PASSWORD_RESET_TOKEN_INVALID_CODE

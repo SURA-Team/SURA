@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from auth_api.application.auth_service import AUTH_PASSWORD_FORGOT_MESSAGE
 
 
@@ -111,3 +113,33 @@ def test_auth_password_forgot_audita_eventos_sem_token_ou_hash(auth_http_context
 
     assert code not in serialized_metadata
     assert reset_request.code_hash not in serialized_metadata
+
+
+def test_auth_password_forgot_do_reativado_envia_o_codigo(reactivated_http_context) -> None:
+    """SPEC-016, cenario 1.4: o reativado redefine sem senha definitiva, com a temporaria vencida."""
+    reactivated_http_context.expire_temporary_password()
+
+    response = reactivated_http_context.forgot()
+
+    assert response.status_code == 200
+    [email] = reactivated_http_context.PasswordResetEmailSender.Emails
+    assert email.Email == reactivated_http_context.Email
+
+
+@pytest.mark.parametrize("status", ["invited", "invitation_expired"])
+def test_auth_password_forgot_do_convidado_responde_como_conta_inexistente(
+    reactivated_http_context, status: str
+) -> None:
+    """SPEC-016, cenario 1.4: recusado em silencio, sem revelar se a conta existe (RNF-SEG-07)."""
+    reactivated_http_context.set_status(status)
+
+    invited = reactivated_http_context.forgot()
+    missing = reactivated_http_context.forgot("ninguem@example.com")
+
+    assert (invited.status_code, invited.json()) == (missing.status_code, missing.json())
+    assert invited.status_code == 200
+    assert reactivated_http_context.PasswordResetEmailSender.Emails == []
+    verify = reactivated_http_context.verify("123456")
+    missing_verify = reactivated_http_context.verify("123456", email="ninguem@example.com")
+    assert (verify.status_code, verify.json()) == (missing_verify.status_code, missing_verify.json())
+    assert verify.json()["error"]["code"] == "PASSWORD_CODE_INVALID"

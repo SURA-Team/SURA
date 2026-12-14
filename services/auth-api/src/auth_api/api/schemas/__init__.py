@@ -16,6 +16,7 @@ from auth_api.api.schemas.auth import (
     RefreshTokenRequest,
     ResetPasswordRequest,
     ServiceTokenRequest,
+    TemporaryPasswordIssueRequest,
     VerifyPasswordCodeRequest,
     VerifyPasswordCodeResponse,
 )
@@ -36,6 +37,7 @@ __all__ = [
     "RefreshTokenRequest",
     "ResetPasswordRequest",
     "ServiceTokenRequest",
+    "TemporaryPasswordIssueRequest",
     "VerifyPasswordCodeRequest",
     "VerifyPasswordCodeResponse",
 ]

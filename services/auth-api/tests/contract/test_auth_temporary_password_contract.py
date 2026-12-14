@@ -10,8 +10,10 @@ import logging
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
+import yaml
 from fastapi.testclient import TestClient
 
 from auth_api.api.dependencies import (
@@ -20,6 +22,7 @@ from auth_api.api.dependencies import (
     get_rate_limiter,
     get_temporary_password_service,
 )
+from auth_api.api.schemas import TemporaryPasswordIssueRequest
 from auth_api.application.auth_service import AuthService
 from auth_api.application.directory_user_repository import DirectoryUserRepository
 from auth_api.application.password_service import PasswordService
@@ -70,12 +73,18 @@ class FakeRolesResolver:
 @dataclass
 class SpyInvitationSender:
     sent: list[tuple[str, str]] = field(default_factory=list)
+    reactivations: list[tuple[str, str]] = field(default_factory=list)
     failing: bool = False
 
     def send_invitation_email(self, *, email: str, temporary_password: str) -> None:
         if self.failing:
             raise ConnectionRefusedError("SMTP fora do ar")
         self.sent.append((email, temporary_password))
+
+    def send_reactivation_email(self, *, email: str, temporary_password: str) -> None:
+        if self.failing:
+            raise ConnectionRefusedError("SMTP fora do ar")
+        self.reactivations.append((email, temporary_password))
 
 
 @dataclass
@@ -98,8 +107,8 @@ class Harness:
     clock: Clock
     reset_sender: SpyPasswordResetSender
 
-    def issue(self, key: str = "convite-1"):
-        return self.client.post(ISSUE_PATH, headers={"Idempotency-Key": key})
+    def issue(self, key: str = "convite-1", body: object = None):
+        return self.client.post(ISSUE_PATH, headers={"Idempotency-Key": key}, json=body)
 
     def revoke(self, key: str = "cancelamento-1"):
         return self.client.post(REVOKE_PATH, headers={"Idempotency-Key": key})
@@ -497,10 +506,14 @@ def test_ConvidadoSoComSenhaTemporariaNaoRecebeCodigoDeRedefinicao(harness: Harn
 
     assert response.status_code == 200
     assert harness.reset_sender.sent == []
-    # Com senha definitiva, a redefinicao volta a valer.
+    # Quem decide e a situacao, e nao a senha definitiva (ADR-056, item 5): com a senha ja
+    # criada, o convidado so redefine depois de sair de `invited`.
     harness.credentials.save(
         UserCredential(USER_ID, PasswordService().hash_password("Definitiva#2026"))
     )
+    harness.client.post("/api/v1/auth/password/forgot", json={"email": EMAIL})
+    assert harness.reset_sender.sent == []
+    harness.directory.put(UserIdentity(USER_ID, EMAIL, "registration_pending"))
     harness.client.post("/api/v1/auth/password/forgot", json={"email": EMAIL})
     assert harness.reset_sender.sent == [EMAIL]
 
@@ -596,3 +609,119 @@ def test_NenhumaRespostaOuEventoContemASenha(harness: Harness) -> None:
         assert all(password not in r.text for r in responses)
         assert all(password not in repr(e) for e in harness.audit.list_events())
         assert all(password not in str(e.metadata) for e in harness.audit.list_events())
+
+
+# --------------------------------------------------------------------------------------
+# Finalidade da emissao: `TemporaryPasswordIssueInput` (SPEC-016, ADR-056, item 3)
+# --------------------------------------------------------------------------------------
+
+CONTRACT = (
+    Path(__file__).resolve().parents[4]
+    / "docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml"
+)
+REACTIVATION = {"purpose": "reactivation"}
+
+
+def test_CorpoSegueOSchemaDoContrato() -> None:
+    """E-mail da reativacao: o corpo aceito e o do contrato oficial, opcional."""
+    contract = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
+    operation = contract["paths"]["/auth/users/{userId}/temporary-password"]["post"]
+    expected = contract["components"]["schemas"]["TemporaryPasswordIssueInput"]
+    schema = TemporaryPasswordIssueRequest.model_json_schema()
+    purpose = schema["$defs"]["TemporaryPasswordPurpose"]
+
+    assert operation["requestBody"]["required"] is False
+    assert schema["additionalProperties"] is expected["additionalProperties"] is False
+    assert set(schema["properties"]) == set(expected["properties"]) == {"purpose"}
+    assert purpose["enum"] == expected["properties"]["purpose"]["enum"]
+    assert schema["properties"]["purpose"]["default"] == expected["properties"]["purpose"]["default"]
+    assert "required" not in schema and "required" not in expected
+
+
+@pytest.mark.parametrize(
+    "body", [None, {}, {"purpose": "invitation"}], ids=["sem-corpo", "vazio", "invitation"]
+)
+def test_ConviteContinuaComoAntes(harness: Harness, body: object) -> None:
+    """E-mail da reativacao: sem corpo ou com `invitation`, o e-mail e o efeito sao os do convite."""
+    old = UserCredential(USER_ID, "hash-definitiva")
+    harness.credentials.save(old)
+
+    response = harness.issue(body=body)
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "success": True,
+        "data": {"userId": USER_ID, "expiresAt": "2026-10-21T12:00:00Z"},
+    }
+    assert len(harness.sender.sent) == 1
+    assert harness.sender.reactivations == []
+    assert harness.credentials.get_by_id(USER_ID) == old
+    assert harness.events(AuditEventType.USER_SESSIONS_REVOKED) == []
+
+
+def test_ReativacaoDeInativoRespondeOMesmoEnvelopeEEnviaOEmailProprio(harness: Harness) -> None:
+    """Cenario 1.4: 200 com `TemporaryPasswordIssued`, sem a senha, e a definitiva apagada."""
+    harness.directory.put(UserIdentity(USER_ID, EMAIL, "inactive"))
+    harness.credentials.save(UserCredential(USER_ID, "hash-definitiva"))
+
+    response = harness.issue("reativacao-1", REACTIVATION)
+    again = harness.issue("reativacao-1", REACTIVATION)
+
+    assert response.status_code == again.status_code == 200
+    assert response.json() == again.json() == {
+        "success": True,
+        "data": {"userId": USER_ID, "expiresAt": "2026-10-21T12:00:00Z"},
+    }
+    assert harness.sender.sent == []
+    [(email, password)] = harness.sender.reactivations
+    assert email == EMAIL
+    assert password not in response.text
+    assert harness.credentials.get_by_id(USER_ID).password_hash is None
+    assert len(harness.events(AuditEventType.USER_SESSIONS_REVOKED)) == 2
+
+
+@pytest.mark.parametrize("status", ["invited", "invitation_expired", "active"])
+def test_ReativacaoForaDeInativoRetorna409(harness: Harness, status: str) -> None:
+    """Cenario 2.1: so o inativo e reativavel."""
+    harness.directory.put(UserIdentity(USER_ID, EMAIL, status))
+
+    response = harness.issue("reativacao-1", REACTIVATION)
+
+    assert response.status_code == 409
+    assert _error_code(response) == "USER_INVALID_STATE"
+    assert harness.sender.reactivations == []
+
+
+def test_FalhaNoEnvioDaReativacaoRetorna503SemMudarACredencial(harness: Harness) -> None:
+    """E-mail da reativacao: 503, nenhuma senha nova vale e a definitiva nao e apagada."""
+    harness.directory.put(UserIdentity(USER_ID, EMAIL, "inactive"))
+    harness.credentials.save(UserCredential(USER_ID, "hash-definitiva"))
+    harness.sender.failing = True
+
+    response = harness.issue("reativacao-1", REACTIVATION)
+
+    assert response.status_code == 503
+    assert _error_code(response) == "SERVICE_UNAVAILABLE"
+    assert harness.credentials.get_by_id(USER_ID).password_hash == "hash-definitiva"
+    assert harness.repository.find_active(USER_ID) is None
+
+
+@pytest.mark.parametrize(
+    ("body", "field_name"),
+    [
+        ({"purpose": "outra"}, "purpose"),
+        ({"purpose": None}, "purpose"),
+        ({"purpose": "reactivation", "email": "x@exemplo.com"}, "email"),
+    ],
+    ids=["finalidade-desconhecida", "finalidade-nula", "campo-a-mais"],
+)
+def test_CorpoInvalidoRetorna400(harness: Harness, body: object, field_name: str) -> None:
+    """Cenario 2.2: validacao estrita do ADR-011, sem emitir nada."""
+    harness.directory.put(UserIdentity(USER_ID, EMAIL, "inactive"))
+
+    response = harness.issue("reativacao-1", body)
+
+    assert response.status_code == 400
+    assert _error_code(response) == "VALIDATION_ERROR"
+    assert response.json()["error"]["details"]["field"] == field_name
+    assert harness.repository.find_active(USER_ID) is None
