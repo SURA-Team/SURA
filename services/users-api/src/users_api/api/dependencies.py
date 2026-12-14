@@ -53,6 +53,8 @@ from users_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
 )
+from users_api.application.ports.property_managers import PropertyManagers
+from users_api.application.ports.structure_names import StructureNames
 from users_api.application.ports.transfer import JobTitleHierarchy
 from users_api.application.ports.user_directory import UserDirectory
 from users_api.application.ports.user_link_repository import UserLinkRepository
@@ -63,6 +65,7 @@ from users_api.application.property_manager_candidate_queries import (
 from users_api.application.role_service import RoleService
 from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
+from users_api.application.user_lookup_queries import UserLookupQueries
 from users_api.application.user_queries import UserQueries
 from users_api.application.user_roles_service import UserRolesService
 from users_api.domain.permissions import Principal
@@ -90,10 +93,20 @@ from users_api.infrastructure.clients.org_api_job_title_directory import (
 from users_api.infrastructure.clients.org_api_job_title_hierarchy import (
     OrgApiJobTitleHierarchy,
 )
+from users_api.infrastructure.clients.org_api_property_managers import (
+    OrgApiPropertyManagers,
+)
 from users_api.infrastructure.clients.org_api_structure_directory import (
     OrgApiStructureDirectory,
 )
-from users_api.infrastructure.clients.service_token import build_service_token_provider
+from users_api.infrastructure.clients.org_api_structure_names import (
+    OrgApiStructureNames,
+)
+from users_api.infrastructure.clients.service_token import (
+    ORG_AUDIENCE,
+    build_service_token_provider,
+    service_token_for,
+)
 from users_api.infrastructure.clients.viacep_address_provider import (
     ViaCepAddressProvider,
 )
@@ -192,6 +205,17 @@ def get_property_manager_candidate_queries(
     return PropertyManagerCandidateQueries(authorization, env=get_users_settings().sura_env)
 
 
+def get_user_lookup_queries(
+    users: Annotated[UserRepository, Depends(get_user_repository)],
+    candidates: Annotated[
+        PropertyManagerCandidateQueries, Depends(get_property_manager_candidate_queries)
+    ],
+) -> UserLookupQueries:
+    """`lookupUsersByIds`, com o criterio de candidato da busca de candidatos (SPEC-013)."""
+
+    return UserLookupQueries(users, candidates, env=get_users_settings().sura_env)
+
+
 @lru_cache
 def get_authorization_cache_invalidator() -> AuthorizationCacheInvalidator:
     settings = get_users_settings()
@@ -276,6 +300,28 @@ def get_session_revoker() -> SessionRevoker:
 
 
 @lru_cache
+def get_property_managers() -> PropertyManagers:
+    """Responsaveis de propriedade em Estrutura Organizacional (SPEC-013, T057), com o
+    token de servico do ADR-031 (revisao do Tech Lead de 2026-12-09 no #150)."""
+
+    settings = get_users_settings()
+
+    return OrgApiPropertyManagers(
+        client=httpx.Client(
+            base_url=settings.org_api_base_url,
+            timeout=settings.org_api_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.org_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.org_api_circuit_reset_seconds,
+        ),
+        max_retries=settings.org_api_max_retries,
+        env=settings.sura_env,
+        service_token=service_token_for(build_service_token_provider(settings), ORG_AUDIENCE),
+    )
+
+
+@lru_cache
 def get_chat_member_sync() -> ChatMemberSync:
     """Aviso de situacao e lotacao ao Chat (`syncChatMember`, SPEC-022)."""
 
@@ -300,13 +346,46 @@ def get_user_inactivation_service(
     repository: Annotated[InactivationRepository, Depends(get_inactivation_repository)],
     revoker: Annotated[SessionRevoker, Depends(get_session_revoker)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    property_managers: Annotated[PropertyManagers, Depends(get_property_managers)],
+    names: Annotated[UserRepository, Depends(get_user_repository)],
     chat_members: Annotated[ChatMemberSync, Depends(get_chat_member_sync)],
+    structure_names: Annotated[StructureNames, Depends(get_structure_names)],
 ) -> UserInactivationService:
-    return UserInactivationService(repository, revoker, audit_trail, chat_members)
+    return UserInactivationService(
+        repository,
+        revoker,
+        audit_trail,
+        chat_members,
+        property_managers=property_managers,
+        names=names,
+        structure_names=structure_names,
+    )
 
 
 def get_job_title_roles_repository() -> JobTitleRolesRepository:
     return PostgresJobTitleRolesRepository(get_session_factory())
+
+
+@lru_cache
+def get_structure_names() -> StructureNames:
+    """Nomes de propriedades e cargos no org-api, para o 409 do principal (SPEC-013,
+    research D10), com o token de servico, como `get_property_managers`."""
+
+    settings = get_users_settings()
+
+    return OrgApiStructureNames(
+        client=httpx.Client(
+            base_url=settings.org_api_base_url,
+            timeout=settings.org_api_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.org_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.org_api_circuit_reset_seconds,
+        ),
+        max_retries=settings.org_api_max_retries,
+        env=settings.sura_env,
+        service_token=service_token_for(build_service_token_provider(settings), ORG_AUDIENCE),
+    )
 
 
 @lru_cache

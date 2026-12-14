@@ -48,7 +48,7 @@ Regras de apresentação e de montagem de requisições das telas de cargo, com 
 | Falha de rede em `createJobTitle` → faixa "Sem internet. O rascunho continua salvo. Você pode cadastrar quando a internet voltar.", sem botão; o formulário mantém o preenchido e **Cadastrar cargo** fica desabilitado; a tela confere a conexão sozinha e, com ela, tira a faixa e reabilita o botão, sem reenviar (CARG 07.26; D8; DEC-096 q3) | `NETWORK_ERROR` simulado, com `isOnline` falso e depois verdadeiro |
 | Falha de rede ao abrir o cadastro → erro de carregamento com "Verifique sua conexão e tente novamente." e **Tentar novamente** (seção 4.1 da especificação de UX/UI) | `NETWORK_ERROR` em `listRoles` |
 | Sem as permissões do cadastro, a ação não é oferecida; `FORBIDDEN` do servidor → pop-up "Sem permissão para esta ação" com "Seu perfil não permite cadastrar cargos. Fale com o administrador do SURA." e **Entendi** (CARG 07.25) | Usuário sem permissão; resposta 403 |
-| Sem rascunho (antes da SPEC-014), **Cancelar** com alterações pede confirmação do descarte | Alterar e cancelar |
+| **Cancelar** sai sem pop-up e sem guardar rascunho, com ou sem campos preenchidos (DEC-099 q2; D10) | Preencher, cancelar e reabrir: formulário vazio |
 
 ## 4. Detalhe (D11, D13 e D15)
 

@@ -32,13 +32,57 @@ export const FIELD_APPEARANCES = Object.freeze({
  *   destaque de aviso, para recusas que pedem outra ação e não uma correção
  *   de digitação (e-mail com convite pendente, por exemplo).
  * @param {string} [hint] texto de apoio, exibido só quando não há erro.
+ * @param {"default" | "info" | "success"} [hintTone] `HINT_TONES`. "info" e
+ *   "success" mostram a dica com ícone e cor, como o "Buscando o endereço…" e o
+ *   "Endereço encontrado" do CEP (USR 03.12 e 03.2).
  * @param {boolean} [locked] valor só para leitura, com cadeado (PROP 04.1).
+ * @param {boolean} [optional] mostra "Opcional" à direita do rótulo, como nos
+ *   frames do cadastro e da edição de propriedade (SPEC-005, FR-026).
  * @param {"default" | "edit" | "frame"} [appearance] `FIELD_APPEARANCES`.
  * @param {object} [errorStyle] estilo do campo com erro, por cima do padrão,
  *   como a borda mais grossa e escura dos frames de cargo (CARG 07.19).
  * @param {string} [labelAside] texto curto à direita do rótulo, como "Opcional"
  *   (CARG 07.14).
  */
+export const HINT_TONES = Object.freeze({
+  DEFAULT: "default",
+  INFO: "info",
+  SUCCESS: "success",
+});
+
+const HINT_TONE_STYLES = {
+  [HINT_TONES.INFO]: { icon: "alert-circle", color: colors.brand.primary },
+  [HINT_TONES.SUCCESS]: { icon: "check", color: colors.status.successText },
+};
+
+/**
+ * Rótulo do campo, com "Opcional" à direita quando o campo não é obrigatório
+ * (SPEC-005, FR-026; frames PROP 05.05 e 13.01).
+ */
+export function FieldLabel({ label, optional = false }) {
+  if (!optional) return <Text style={styles.label}>{label}</Text>;
+
+  return (
+    <View style={styles.labelRow}>
+      <Text style={[styles.label, styles.labelText]}>{label}</Text>
+      <Text style={styles.optional}>Opcional</Text>
+    </View>
+  );
+}
+
+/** Dica abaixo do campo; com tom, ganha o ícone e a cor dele. */
+function FieldHint({ hint, tone }) {
+  const toneStyle = HINT_TONE_STYLES[tone];
+  if (!toneStyle) return <Text style={styles.hintText}>{hint}</Text>;
+
+  return (
+    <View accessibilityLiveRegion="polite" style={styles.hintRow}>
+      <Icon color={toneStyle.color} name={toneStyle.icon} size={14} />
+      <Text style={[styles.hintText, styles.hintToneText, { color: toneStyle.color }]}>{hint}</Text>
+    </View>
+  );
+}
+
 export default function TextField({
   label,
   value,
@@ -49,8 +93,10 @@ export default function TextField({
   errorStyle,
   hint,
   labelAside,
+  hintTone = HINT_TONES.DEFAULT,
   multiline = false,
   locked = false,
+  optional = false,
   appearance = FIELD_APPEARANCES.DEFAULT,
   accessibilityState,
   inputRef,
@@ -73,6 +119,8 @@ export default function TextField({
             {labelAside}
           </Text>
         </View>
+      ) : optional ? (
+        <FieldLabel label={label} optional />
       ) : (
         <Text style={labelStyle}>{label}</Text>
       )}
@@ -123,7 +171,11 @@ export default function TextField({
           tone={isFrame && errorTone !== "warning" ? FIELD_ERROR_TONES.FRAME : errorTone}
         />
       ) : hint ? (
-        <Text style={[styles.hintText, isFrame && frameFieldStyles.hintText]}>{hint}</Text>
+        HINT_TONE_STYLES[hintTone] ? (
+          <FieldHint hint={hint} tone={hintTone} />
+        ) : (
+          <Text style={[styles.hintText, isFrame && frameFieldStyles.hintText]}>{hint}</Text>
+        )
       ) : null}
     </View>
   );
@@ -203,13 +255,22 @@ export const frameFieldStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   container: { gap: 6 },
   ...fieldStyles,
+  hintRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   labelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   labelFlex: { flex: 1 },
+  labelText: { flex: 1 },
   labelAside: {
     ...typography.small,
     ...fontVariants.inter.regular,
     color: colors.palette.grey[500],
   },
+  optional: {
+    ...fontVariants.inter.regular,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.palette.grey[600],
+  },
+  hintToneText: { ...fontVariants.inter.medium, flex: 1 },
   inputText: {
     ...typography.p,
     ...fontVariants.inter.regular,

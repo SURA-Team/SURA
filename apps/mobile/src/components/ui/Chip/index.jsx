@@ -11,7 +11,8 @@ import { colors, fontVariants } from "@/theme";
  * Com `onPress`, a etiqueta é tocável (o "+5 setores" do PROP 03).
  *
  * @param {object} [textStyle] estilo do rótulo, por cima do padrão, para a tela
- *   que segue outro frame (como os perfis do cargo, CARG 07.16 e 07.27).
+ *   que segue outro frame (como os perfis do cargo, CARG 07.16 e 07.27, e os
+ *   setores do PROP 05.12).
  * @param {string} [removeIconName] ícone do "x" do filtro aplicado.
  * @param {string} [removeIconColor] cor do "x" do filtro aplicado.
  * @param {number} [removeIconSize] tamanho do "x" do filtro aplicado.

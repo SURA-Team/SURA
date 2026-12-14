@@ -42,6 +42,16 @@ const icons = {
       </>
     ),
   },
+  // Círculo vazado com "x", para apagar a busca (PROP 09.15 e 09.48).
+  "x-circle": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.8} />
+        <Path d="M9.5 9.5L14.5 14.5M14.5 9.5L9.5 14.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+      </>
+    ),
+  },
   "clock-outline": {
     viewBox: "0 0 24 24",
     content: (color) => (
@@ -421,6 +431,13 @@ const icons = {
       </>
     ),
   },
+  // "x" simples, sem o círculo de `close`: retirar um item da lista (PROP 13.03).
+  x: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M18.75 5.25L5.25 18.75M18.75 18.75L5.25 5.25" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+    ),
+  },
   home: {
     viewBox: "0 0 24 24",
     content: (color) => (
@@ -548,6 +565,32 @@ const icons = {
         stroke={color}
         strokeWidth={1.8}
         strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    ),
+  },
+  // Pop-up de reativação da propriedade (PROP 13.18 a 13.23): duas setas em círculo.
+  refresh: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path
+        d="M19 8.5A7.5 7.5 0 0 0 5.6 7.6M5 4.5V8H8.5M5 15.5A7.5 7.5 0 0 0 18.4 16.4M19 19.5V16H15.5"
+        fill="none"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    ),
+  },
+  // Selo "Principal" dos responsáveis da propriedade (PROP 13.03 e 13.07).
+  star: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path
+        d="M12 3.5L14.6 8.8L20.4 9.6L16.2 13.7L17.2 19.5L12 16.8L6.8 19.5L7.8 13.7L3.6 9.6L9.4 8.8L12 3.5Z"
+        stroke={color}
+        strokeWidth={1.8}
         strokeLinejoin="round"
       />
     ),
@@ -767,36 +810,6 @@ const icons = {
         <Rect x={4.5} y={10.5} width={15} height={10} rx={2} stroke={color} strokeWidth={1.6} />
         <Path d="M8 10.5V7.5C8 5.29 9.79 3.5 12 3.5C14.21 3.5 16 5.29 16 7.5V10.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
         <Circle cx={12} cy={15.5} r={1.1} fill={color} />
-      </>
-    ),
-  },
-  // "x" simples: fechar as folhas e retirar o filtro nos frames de cargo
-  // (CARG 07.04, 07.05 e 07.15).
-  x: {
-    viewBox: "0 0 24 24",
-    content: (color) => (
-      <Path d="M6 6L18 18M18 6L6 18" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
-    ),
-  },
-  // "x" em círculo: pop-up de bloqueio (CARG 07.39).
-  "x-circle": {
-    viewBox: "0 0 24 24",
-    content: (color) => (
-      <>
-        <Circle cx={12} cy={12} r={8.5} stroke={color} strokeWidth={1.6} />
-        <Path d="M9.2 9.2L14.8 14.8M14.8 9.2L9.2 14.8" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
-      </>
-    ),
-  },
-  // Setas em círculo: algo mudou e a tela pode ser atualizada (CARG 07.41).
-  refresh: {
-    viewBox: "0 0 24 24",
-    content: (color) => (
-      <>
-        <Path d="M19.5 12C19.5 16.14 16.14 19.5 12 19.5C9.2 19.5 6.76 17.96 5.47 15.69" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
-        <Path d="M4.5 12C4.5 7.86 7.86 4.5 12 4.5C14.8 4.5 17.24 6.04 18.53 8.31" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
-        <Path d="M18.9 4.6V8.6H14.9" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M5.1 19.4V15.4H9.1" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
       </>
     ),
   },

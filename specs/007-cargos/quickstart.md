@@ -65,7 +65,7 @@ Os frames são os da página [SPEC 007 — CARGOS → Mobile](https://www.figma.
 - CARG 07.23: no modo mock, falha simulada em `replaceJobTitleRoles` (cargo com o nome "falha nos perfis"): "Cargo criado sem perfis" com **Concluir em Vínculos → Cargos** e **Ver cargo**.
 - CARG 07.25: resposta 403 no cadastro. CARG 07.26: modo avião na revisão, faixa de sem conexão e **Cadastrar cargo** desabilitado.
 - Cadastro aberto por Vínculos → Cargos e por Vínculos → Setores: o mesmo formulário (cenário 8; VINC 07.3 e 07.4 da página REVIEW TELAS).
-- Com a SPEC-014: "Rascunho salvo", "Continuar de onde parou?" (CARG 07.24) e **Cancelar** sem pop-up (cenário 6).
+- **Cancelar** com campos preenchidos: sai sem pop-up, e o cadastro reabre vazio, sem "Rascunho salvo" nem "Continuar de onde parou?" (DEC-099; D10).
 
 ### Detalhe (história 3)
 

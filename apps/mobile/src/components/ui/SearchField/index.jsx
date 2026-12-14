@@ -25,6 +25,9 @@ export const SEARCH_FIELD_APPEARANCES = Object.freeze({
  * @param {boolean} [highlightOnFocus] com foco, a moldura fica roxa e mais
  *   grossa, sem o contorno do navegador na web (CARG 07.09 e 07.13).
  * @param {"default" | "frame"} [appearance] `SEARCH_FIELD_APPEARANCES`.
+ * @param {"default" | "frame"} [variant] `frame` segue o "Campo de busca" das
+ *   páginas SPEC 009 e SPEC 013 do Figma (PROP 09.15 e 09.48): lupa cinza 500,
+ *   texto cinza 900 e o "x" num círculo vazado cinza 400, de 20.
  */
 export default function SearchField({
   value = "",
@@ -37,11 +40,16 @@ export default function SearchField({
   onClear,
   highlightOnFocus = false,
   appearance = SEARCH_FIELD_APPEARANCES.DEFAULT,
+  variant = "default",
   style,
   onBlur,
   ...textInputProps
 }) {
-  const isFrame = appearance === SEARCH_FIELD_APPEARANCES.FRAME;
+  // Os frames de cargo (`appearance`) e os das SPEC 009 e 013 (`variant`)
+  // dividem as cores; o raio 12 e o "x" cheio são só dos de cargo.
+  const isCargoFrame = appearance === SEARCH_FIELD_APPEARANCES.FRAME;
+  const isVariantFrame = variant === "frame";
+  const isFrame = isCargoFrame || isVariantFrame;
   const internalRef = useRef(null);
   const effectiveRef = inputRef ?? internalRef;
   const [isFocused, setIsFocused] = useState(false);
@@ -54,7 +62,7 @@ export default function SearchField({
     <View
       style={[
         styles.container,
-        isFrame && frameStyles.container,
+        isCargoFrame && frameStyles.container,
         highlightOnFocus && isFocused && styles.containerFocused,
         style,
       ]}
@@ -77,7 +85,7 @@ export default function SearchField({
         returnKeyType="search"
         style={[
           styles.input,
-          isFrame && frameStyles.input,
+          isFrame && styles.inputFrame,
           highlightOnFocus && styles.inputWithoutOutline,
         ]}
         value={value}
@@ -90,11 +98,15 @@ export default function SearchField({
           hitSlop={isFrame ? 12 : 8}
           onPress={onClear}
         >
-          <Icon
-            color={isFrame ? colors.palette.grey[400] : colors.icon.subtle}
-            name="close-circle-fill"
-            size={isFrame ? 20 : 18}
-          />
+          {isVariantFrame ? (
+            <Icon color={colors.palette.grey[400]} name="x-circle" size={20} />
+          ) : (
+            <Icon
+              color={isFrame ? colors.palette.grey[400] : colors.icon.subtle}
+              name="close-circle-fill"
+              size={isFrame ? 20 : 18}
+            />
+          )}
         </Pressable>
       ) : null}
     </View>
@@ -130,11 +142,13 @@ const styles = StyleSheet.create({
     height: "100%",
     paddingVertical: 0,
     color: colors.palette.grey[800],
+    // No navegador, o contorno de foco preto aparecia por dentro da moldura.
+    ...(Platform.OS === "web" ? { outlineStyle: "none" } : null),
   },
+  inputFrame: { color: colors.palette.grey[900] },
 });
 
 // `SEARCH_FIELD_APPEARANCES.FRAME` (CARG 07.01 e 07.09).
 const frameStyles = StyleSheet.create({
   container: { borderRadius: 12 },
-  input: { color: colors.palette.grey[900] },
 });

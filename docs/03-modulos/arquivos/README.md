@@ -6,7 +6,7 @@ aliases:
 status: aprovado
 modulo: arquivos
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-09
 tags:
   - tipo/overview
   - status/aprovado
@@ -30,7 +30,7 @@ As decisões aprovadas cobrem a foto da propriedade. Os demais usos, como docume
 - receber arquivos pelo envio em duas etapas, com o conteúdo enviado direto ao armazenamento, conforme o [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md);
 - manter o arquivo em quarentena até verificar o conteúdo real, os limites e a ausência de código malicioso, conforme o [ADR-023 — Verificação de conteúdo e antimalware dos arquivos](../../02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md);
 - emitir acessos temporários de leitura, com validade de 15 minutos, conforme o ADR-015;
-- remover arquivos órfãos, sem vínculo há mais de 24 horas, conforme o ADR-015;
+- remover arquivos órfãos, conforme o ADR-015: a foto e o anexo sem vínculo há mais de 24 horas e, da biblioteca, só o registro cujo conteúdo nunca chegou;
 - autorizar o acesso a cada arquivo, conforme o ADR-003;
 - emitir eventos de auditoria, inclusive o evento de segurança na reprovação antimalware, conforme o [ADR-008 — Retenção e integridade da auditoria](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md).
 

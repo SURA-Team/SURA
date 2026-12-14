@@ -115,23 +115,23 @@ A faixa é um componente só das telas de cargo, `features/job-titles/components
   - a falha de `replaceJobTitleRoles`, inclusive de rede, deixa de abrir o pop-up "Perfis não gravados" e passa ao resultado "Cargo criado sem perfis" do CARG 07.23, com **Concluir em Vínculos → Cargos** (`/links/job-titles/{id}`) e **Ver cargo** (`/job-titles/{id}`); um perfil recusado cai nele também, porque o cargo já foi criado;
   - o pop-up "Cargo cadastrado" ganha o resumo com os perfis e a situação, mantendo o texto da seção 3.3 das Mensagens e as três ações (CARG 07.18);
   - a recusa por falta de permissão usa o pop-up "Sem permissão para esta ação" com **Entendi** e o texto "Seu perfil não permite cadastrar cargos. Fale com o administrador do SURA." (CARG 07.25; seção 3.1 das Mensagens);
-  - o subtítulo e a etapa concluída seguem o CARG 07.14 e o 07.17; o aviso "Continuar de onde parou?" (CARG 07.24) é do rascunho (D10).
+  - o subtítulo e a etapa concluída seguem o CARG 07.14 e o 07.17; o aviso "Continuar de onde parou?" (CARG 07.24) é do rascunho e está fora desta spec (D10).
 - **Ajustes de 2026-12-10 (respostas da UX/UI; DEC-096):**
   - o texto acima do indicador é "cerca de 1 min" nas duas etapas, como nos frames; "última etapa" vinha dos frames antigos VINC 07.3 e 07.4;
   - "Cargo cadastrado" (CARG 07.18) e "Cargo criado sem perfis" (CARG 07.23) deixam de ser pop-ups e passam a um card na própria página, no lugar do formulário, com as mesmas ações (`features/job-titles/components/JobTitleResultCard`);
   - o "Cargo criado sem perfis" usa o texto do frame, "\"{nome}\" foi cadastrado, mas os perfis não foram salvos. Sem perfil, o cargo não pode ser usado em convites.", no lugar do da seção 6.3 das Mensagens de Vínculos (tabela de divergências da spec);
   - sem conexão ao abrir o cadastro, antes de carregar as permissões e os perfis, a tela mostra o erro de carregamento, "Verifique sua conexão e tente novamente.", com **Tentar novamente** (seção 4.1 da especificação de UX/UI).
-- Enquanto o rascunho não existe (D10), **Cancelar** com o formulário alterado continua pedindo confirmação do descarte, para não perder o que foi preenchido. Com o rascunho, **Cancelar** sai sem pop-up e mantém o rascunho (seção 4.5).
+- **Cancelar** sai do cadastro sem pop-up de descarte e sem guardar rascunho, mesmo com o formulário alterado (DEC-099 q2; D10).
 
 **Alternativa descartada**: copiar o texto de progresso no cadastro de cargo (repetiria o padrão em cada cadastro, como a SPEC-006 já descartou).
 
-### D10. Rascunho: dependência da SPEC-014
+### D10. Cadastro sem rascunho, e "Cancelar" sem pop-up
 
-**Decisão**: o mecanismo de rascunho é da [SPEC-014 — Rascunho de formulários](https://github.com/SURA-Team/SURA/pull/149). Esta spec faz a ligação do cadastro de cargo ("Rascunho salvo", "Continuar de onde parou?" e o rascunho mantido em **Cancelar**) depois do merge da SPEC-014. Os perfis escolhidos entram no rascunho junto com o nome e a descrição; o rascunho não tem dado pessoal.
+**Decisão** (PO e UX/UI, [DEC-099](https://suricatotask.lovable.app/decisoes) q1 e q2, 2026-12-10): o rascunho do cadastro ("Rascunho salvo" e "Continuar de onde parou?", CARG 07.24) está fora desta spec. Ele só volta depois do merge da [SPEC-014 — Rascunho dos formulários](https://github.com/SURA-Team/SURA/pull/194), com o parecer do Jurídico. Até lá, **Cancelar** no cadastro sai sem pop-up de descarte e sem guardar nada no aparelho (estado "Confirmação" da história 2), mesmo com campos preenchidos.
 
-Por isso, o "Rascunho salvo" do FR-007 e o cenário 6 da história 2 dependem da SPEC-014. Se o resto da spec estiver pronto e a SPEC-014 não tiver recebido merge, vale a regra 9 da seção Spec-Driven Development do `AGENTS.md`: travado há mais de 3 dias úteis, o cenário sai e vira spec de continuação, com a aprovação de quem responde pelo papel de PO.
+O código do cadastro e o teste da T026 ainda pedem a confirmação do descarte, como este plano previa antes da DEC-099; a T032 corrige os dois. A edição de cargo (TASK-ORG-044) não muda: **Cancelar** com alterações continua com "Descartar alterações?".
 
-**Alternativa descartada**: criar aqui um rascunho só para cargo (duplicaria a SPEC-014 e anteciparia a avaliação do Jurídico registrada nas premissas da spec).
+**Alternativas descartadas**: ligar o cadastro à SPEC-014 nesta spec (prenderia a entrega ao merge dela e ao parecer); criar aqui um rascunho só para cargo (duplicaria a SPEC-014 e anteciparia a avaliação do Jurídico registrada nas premissas da spec).
 
 ### D11. Detalhe
 
