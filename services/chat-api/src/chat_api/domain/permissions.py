@@ -28,6 +28,7 @@ PERMISSION_DESCRIPTIONS: dict[str, str] = {
     CHANNELS_CREATE: "Criar canais com participantes selecionados no Chat",
     CHANNELS_MANAGE: (
         "Gerenciar participantes e quem publica em qualquer canal do Chat criado manualmente"
+        ", e fixar e desafixar mensagens em qualquer canal"
     ),
 }
 

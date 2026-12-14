@@ -52,6 +52,20 @@ def test_PayloadTrazOCatalogoCompletoComDescricaoESemEscopo() -> None:
     }
 
 
+def test_DescricaoDeChannelsManageIncluiFixarMensagens() -> None:
+    # SPEC-034, T003: chat.channels.manage tambem fixa e desafixa mensagens em
+    # qualquer canal (DEC-008 q2, ADR-063).
+    payload = command.catalog_payload()
+    manage = next(
+        item for item in payload["permissions"] if item["code"] == "chat.channels.manage"
+    )
+
+    assert manage["description"] == (
+        "Gerenciar participantes e quem publica em qualquer canal do Chat criado manualmente"
+        ", e fixar e desafixar mensagens em qualquer canal"
+    )
+
+
 def test_RegistraComPutNoCatalogoDoChat() -> None:
     seen: list[httpx.Request] = []
 

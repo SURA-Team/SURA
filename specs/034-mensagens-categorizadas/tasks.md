@@ -53,7 +53,7 @@ description: "Lista de tarefas da SPEC-034 — Mensagens fixadas, favoritas e ca
 
 - [ ] T001 Trazer de novo `origin/feat/SPEC-024-mensagens-em-tempo-real` e `origin/dev` para esta branch, com `git merge`, e conferir que os testes do `chat-api` e do aplicativo passam (`python -m pytest services/chat-api` e `npm --prefix apps/mobile run test`) antes de começar
 - [x] T002 Aplicar ao Contrato OpenAPI de Chat, ao Contrato WebSocket do Chat e ao README dos contratos tudo o que [contracts/README.md](contracts/README.md) descreve, com `x-sura-status: APROVADO_NAO_IMPLEMENTADO` nas operações e no evento novos, e validar com `npx --yes @redocly/cli@latest lint docs/04-contratos/openapi/chat.openapi.yaml` e `npx --yes @asyncapi/cli@latest validate docs/04-contratos/websocket/chat.asyncapi.yaml` (feito no planejamento, em 2026-12-10), em docs/04-contratos/openapi/chat.openapi.yaml, docs/04-contratos/websocket/chat.asyncapi.yaml e docs/04-contratos/openapi/README.md
-- [ ] T003 [P] Acrescentar à descrição de `chat.channels.manage` em `PERMISSION_DESCRIPTIONS` o "fixar e desafixar mensagens em qualquer canal" (DEC-008 q2, T21), com o teste do catálogo ajustado em services/chat-api/tests/unit/test_register_permission_catalog.py, em services/chat-api/src/chat_api/domain/permissions.py
+- [x] T003 [P] Acrescentar à descrição de `chat.channels.manage` em `PERMISSION_DESCRIPTIONS` o "fixar e desafixar mensagens em qualquer canal" (DEC-008 q2, T21), com o teste do catálogo ajustado em services/chat-api/tests/unit/test_register_permission_catalog.py, em services/chat-api/src/chat_api/domain/permissions.py
 
 ---
 
