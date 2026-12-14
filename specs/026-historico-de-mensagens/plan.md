@@ -133,6 +133,14 @@ Mão dupla pelo teste do `AGENTS.md`: só mudam a consulta e o código, sem colu
 - **Descida da migração `chat_s026_historico`** falha se já houver `propertyInactivated` gravado, porque o histórico não aceita exclusão; está comentado na migração. **Motivo:** apagar fato do histórico violaria a regra de só inserção. **Como desfazer:** apagar esses fatos à mão antes de descer.
 - **Mock do app até T046 e T063:** a conversa de que a pessoa saiu já aparece na lista sem a marca de só leitura, e abrir chama `markConversationRead`, que responde 404. **Motivo:** a marca espera o frame (T063) e a leitura, a T046. **Como desfazer:** esconder essas conversas no mock até lá.
 
+### Decisões da Fase 3 (Tech Lead, aceitas de antemão no modo direto, 2026-12-14)
+
+- **CHECKs fechados contra NULL.** `property_inactivated_at` exige `channel_kind IS NOT NULL AND channel_kind = 'property'`, e `ck_history_target_property` exige `reason IS NOT NULL` junto de `reason = 'transfer'` (migração `chat_s026_historico`, `models.py` e `data-model.md`). **Motivo:** no grupo, `channel_kind` é NULL e a comparação dava NULL, que o CHECK aceita; o CI acusou. **Como desfazer:** voltar à forma sem `IS NOT NULL` (deixa a brecha).
+- **`list_user_participations(conversation_id, user_id)`** na porta e no repositório, fora do plano. **Motivo:** não carregar todos os períodos do canal geral para uma pessoa. **Como desfazer:** filtrar o resultado de `list_participations`.
+- **Hook da janela (T027):** com a janela no fim, `goToEnd` só zera a contagem (recarrega só longe do fim); enviar longe do fim chama `goToEnd` antes; `newCount` conta só mensagens de outras pessoas, sem repetir evento; a marca de leitura ao abrir vai até a última mensagem da janela carregada. **Motivo:** o R6 não detalhava esses casos. **Como desfazer:** mudar em `useConversationMessages.js` e no teste `conversation-history.test.js`.
+- **T030 junto da T029.** A lógica (`openingPointOf`, `aroundSeq`) está pronta, mas a rota só liga com a `FlatList`, que espera o Figma. **Motivo:** ligar antes abriria no meio do histórico sem como carregar o resto. **Como desfazer:** ligar a rota sozinha.
+- **T017 (p95 < 300 ms)** é medido no cliente de teste do CI; se oscilar, marcar como lento ou medir só o repositório.
+
 ## Dependências e o que espera merge
 
 | Dependência | O que espera | Situação |

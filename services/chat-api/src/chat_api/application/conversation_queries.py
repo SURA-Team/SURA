@@ -97,6 +97,10 @@ class ConversationView:
     last_message: MessagePreviewView | None = None
     last_seq: int = 0
     has_unread: bool = False
+    # `viewer.joinedAt` e `viewer.lastReadSeq` (SPEC-026, data-model.md): entrada e
+    # ultimo `seq` visto no periodo vigente.
+    viewer_joined_at: datetime | None = None
+    viewer_last_read_seq: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -310,6 +314,8 @@ class ConversationQueries:
                     last_message=_preview(message_facts, profiles),
                     last_seq=conversation.last_seq,
                     has_unread=message_facts.has_unread if message_facts else False,
+                    viewer_joined_at=row.participation.joined_at,
+                    viewer_last_read_seq=row.participation.last_read_seq,
                 )
             )
         return views

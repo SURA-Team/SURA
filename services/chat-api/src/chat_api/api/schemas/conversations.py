@@ -130,6 +130,10 @@ def present_conversation(view: ConversationView) -> dict[str, Any]:
             "canLeave": view.viewer.can_leave,
         },
     }
+    if view.viewer_joined_at is not None:
+        body["viewer"]["joinedAt"] = _datetime(view.viewer_joined_at)
+    if view.viewer_last_read_seq is not None:
+        body["viewer"]["lastReadSeq"] = view.viewer_last_read_seq
     if view.channel_kind is not None:
         body["channelKind"] = view.channel_kind.value
     if view.name is not None:

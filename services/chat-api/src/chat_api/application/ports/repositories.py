@@ -79,6 +79,12 @@ class ConversationRepository(Protocol):
 
     def list_current_participations(self, conversation_id: str) -> list[Participation]: ...
 
+    def list_user_participations(
+        self, conversation_id: str, user_id: str
+    ) -> list[Participation]:
+        """Todos os periodos de `user_id` na conversa, vigente e encerrados (SPEC-026)."""
+        ...
+
     def get_current_participation(
         self, conversation_id: str, user_id: str
     ) -> Participation | None: ...

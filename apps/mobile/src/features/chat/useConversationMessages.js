@@ -49,10 +49,28 @@ import {
 //   A fila fica só na memória, com o aplicativo aberto (DEC-017 q4).
 // - A recusa 404 (não participa mais) e a 403 ou 409 (não pode escrever) ficam
 //   em `refusal`, para a tela trocar o campo de escrever pelo aviso (T055).
+//
+// SPEC-026 (T027; pesquisa, R6): a conversa é uma janela (`messages`,
+// `hasMoreBefore`, `hasMoreAfter`).
+// - Abre pelas mais recentes ou, com `openAt.aroundSeq`, em volta da primeira
+//   não lida; `loadBefore` e `loadAfter` trazem o trecho de cada lado, um por
+//   vez, e nada pedem sem conexão (DEC-017 q4; CHAT 26.12).
+// - Com a janela longe do fim (`hasMoreAfter`), a mensagem nova não entra:
+//   só conta em `newCount`; no fim, com a pessoa rolada para cima
+//   (`setFollowing(false)`), entra e também conta (CHAT 26.05). `goToEnd`
+//   recarrega as mais recentes quando a janela está longe do fim.
+// - A recuperação de lacuna da SPEC-024 só roda com a janela no fim.
 
 export const LOAD_STATUS = Object.freeze({
   LOADING: "loading",
   READY: "ready",
+  ERROR: "error",
+});
+
+/** Situação da carga de um trecho antes ou depois da janela (SPEC-026). */
+export const PAGE_STATUS = Object.freeze({
+  IDLE: "idle",
+  LOADING: "loading",
   ERROR: "error",
 });
 
@@ -91,7 +109,23 @@ export function createConversationMessagesStore(conversationId, context, options
     // Último envio sozinho das que esperavam a internet: `{ count, at }`.
     flushed: null,
     isFlushing: false,
+    // Janela (SPEC-026): há mensagem visível antes da primeira e depois da última.
+    hasMoreBefore: false,
+    hasMoreAfter: false,
+    // Carga do trecho anterior (CHAT 26.03 e 26.13) e do seguinte.
+    olderStatus: PAGE_STATUS.IDLE,
+    olderError: null,
+    newerStatus: PAGE_STATUS.IDLE,
+    newerError: null,
+    // Mensagens novas de outras pessoas fora da vista (CHAT 26.05).
+    newCount: 0,
   };
+  // Por onde a conversa abre; depois de `goToEnd`, pelas mais recentes.
+  let opening = options.openAt?.aroundSeq ? { aroundSeq: options.openAt.aroundSeq } : {};
+  // A pessoa está vendo o fim da lista (a tela informa por `setFollowing`).
+  let following = true;
+  // Mensagens já contadas em `newCount`, para o evento repetido não contar duas vezes.
+  let counted = new Set();
   let started = false;
   // Invalida as respostas de cargas anteriores.
   let generation = 0;
@@ -144,14 +178,27 @@ export function createConversationMessagesStore(conversationId, context, options
 
   // --- Carga e recuperação -------------------------------------------------------
 
+  function isOffline() {
+    return Boolean(deps.getRealtimeSnapshot()?.isOffline);
+  }
+
   function load() {
     generation += 1;
     const current = generation;
     buffered = [];
     deferredGap = false;
-    setState({ status: LOAD_STATUS.LOADING, error: null });
+    counted = new Set();
+    setState({
+      status: LOAD_STATUS.LOADING,
+      error: null,
+      olderStatus: PAGE_STATUS.IDLE,
+      olderError: null,
+      newerStatus: PAGE_STATUS.IDLE,
+      newerError: null,
+      newCount: 0,
+    });
 
-    deps.listMessages(conversationId, {}, context).then(
+    deps.listMessages(conversationId, { ...opening }, context).then(
       (page) => {
         if (!started || current !== generation) return;
 
@@ -164,6 +211,8 @@ export function createConversationMessagesStore(conversationId, context, options
           error: null,
           messages: items,
           pending: withoutConfirmed(state.pending, items),
+          hasMoreBefore: Boolean(page?.hasMoreBefore ?? page?.hasMore),
+          hasMoreAfter: Boolean(page?.hasMoreAfter),
         });
         for (const message of events) applyIncoming(message);
         // Abrir a conversa é uma interação: a marca vai na hora.
@@ -184,9 +233,9 @@ export function createConversationMessagesStore(conversationId, context, options
       : pending.filter((item) => !confirmed.has(item.clientMessageId));
   }
 
-  /** Busca o que veio depois de `syncedSeq`, página a página. */
+  /** Busca o que veio depois de `syncedSeq`, página a página, só com a janela no fim. */
   function fetchAfter() {
-    if (state.status !== LOAD_STATUS.READY) return Promise.resolve();
+    if (state.status !== LOAD_STATUS.READY || state.hasMoreAfter) return Promise.resolve();
     if (fetching) {
       fetchAgain = true;
       return fetching;
@@ -204,14 +253,20 @@ export function createConversationMessagesStore(conversationId, context, options
 
           const items = [...(page?.items ?? [])].sort((a, b) => a.seq - b.seq);
           let messages = state.messages;
+          let unseen = 0;
           for (const item of items) {
             if (!messages.some((message) => message.id === item.id) && item.author?.id !== viewerId) {
               added = true;
+              if (countAsNew(item)) unseen += 1;
             }
             messages = insertBySeq(messages, item);
           }
           syncedSeq = contiguousSeqOf(messages, Math.max(syncedSeq, lastSeqOf(items)));
-          setState({ messages, pending: withoutConfirmed(state.pending, items) });
+          setState({
+            messages,
+            pending: withoutConfirmed(state.pending, items),
+            ...(unseen > 0 ? { newCount: state.newCount + unseen } : {}),
+          });
           hasMore = Boolean(page?.hasMore) && items.length > 0;
         }
       } catch {
@@ -228,6 +283,79 @@ export function createConversationMessagesStore(conversationId, context, options
     })();
 
     return fetching;
+  }
+
+  /** Conta a mensagem de outra pessoa que chega fora da vista (CHAT 26.05). */
+  function countAsNew(message) {
+    if (following && !state.hasMoreAfter) return false;
+    if (counted.has(message.id)) return false;
+
+    counted.add(message.id);
+    return true;
+  }
+
+  // --- Janela (SPEC-026) -------------------------------------------------------
+
+  /**
+   * Carrega um trecho de um lado da janela: `side` é `"older"` (`beforeSeq` =
+   * primeiro `seq` carregado) ou `"newer"` (`afterSeq` = último). Um por vez,
+   * e nada sem conexão: fica só o que já está na tela (CHAT 26.12).
+   */
+  function loadSide(side) {
+    const older = side === "older";
+    const statusKey = older ? "olderStatus" : "newerStatus";
+    const errorKey = older ? "olderError" : "newerError";
+
+    if (state.status !== LOAD_STATUS.READY || state.messages.length === 0) return;
+    if (!(older ? state.hasMoreBefore : state.hasMoreAfter)) return;
+    if (state[statusKey] === PAGE_STATUS.LOADING || isOffline()) return;
+
+    const current = generation;
+    const params = older
+      ? { beforeSeq: state.messages[0].seq }
+      : { afterSeq: lastSeqOf(state.messages) };
+    setState({ [statusKey]: PAGE_STATUS.LOADING, [errorKey]: null });
+
+    deps.listMessages(conversationId, params, context).then(
+      (page) => {
+        if (!started || current !== generation) return;
+
+        let messages = state.messages;
+        for (const item of page?.items ?? []) messages = insertBySeq(messages, item);
+        const changes = { messages, [statusKey]: PAGE_STATUS.IDLE, [errorKey]: null };
+        if (older) {
+          changes.hasMoreBefore = Boolean(page?.hasMoreBefore ?? page?.hasMore);
+        } else {
+          changes.hasMoreAfter = Boolean(page?.hasMoreAfter ?? page?.hasMore);
+          changes.pending = withoutConfirmed(state.pending, page?.items ?? []);
+          // A janela chegou ao fim: a recuperação de lacuna volta a valer daqui.
+          if (!changes.hasMoreAfter) syncedSeq = lastSeqOf(messages);
+        }
+        setState(changes);
+        if (!older) requestMarkRead();
+      },
+      (error) => {
+        if (!started || current !== generation) return;
+        setState({ [statusKey]: PAGE_STATUS.ERROR, [errorKey]: error });
+      },
+    );
+  }
+
+  /** A tela informa se a pessoa está vendo o fim da lista. */
+  function setFollowing(isAtEnd) {
+    following = Boolean(isAtEnd);
+    if (following && !state.hasMoreAfter && state.newCount > 0) setState({ newCount: 0 });
+  }
+
+  /**
+   * Ida ao fim (CHAT 26.05): com a janela longe do fim, descarta a janela e
+   * recarrega as mais recentes; no fim, só zera a contagem.
+   */
+  function goToEnd() {
+    opening = {};
+    following = true;
+    if (state.hasMoreAfter || state.status === LOAD_STATUS.ERROR) load();
+    else if (state.newCount > 0) setState({ newCount: 0 });
   }
 
   function requestGapFetch() {
@@ -251,10 +379,21 @@ export function createConversationMessagesStore(conversationId, context, options
       return;
     }
 
+    // Janela longe do fim: a mensagem não entra, para não deixar buraco no
+    // meio; a de outra pessoa conta como nova (CHAT 26.05).
+    if (state.hasMoreAfter) {
+      const isNew = message.author?.id !== viewerId && countAsNew(message);
+      if (isNew || pending !== state.pending) {
+        setState({ pending, ...(isNew ? { newCount: state.newCount + 1 } : {}) });
+      }
+      return;
+    }
+
+    const isNew = message.author?.id !== viewerId && countAsNew(message);
     const messages = insertBySeq(state.messages, message);
     const hasGap = message.seq > syncedSeq + 1;
     if (!hasGap) syncedSeq = contiguousSeqOf(messages, syncedSeq);
-    setState({ messages, pending });
+    setState({ messages, pending, ...(isNew ? { newCount: state.newCount + 1 } : {}) });
 
     if (hasGap) requestGapFetch();
     if (message.author?.id !== viewerId) requestMarkRead();
@@ -393,9 +532,12 @@ export function createConversationMessagesStore(conversationId, context, options
     if (!isSendableText(body) || state.refusal) return false;
 
     deps.markInteraction();
+    // Com a janela longe do fim, a enviada iria para depois do que não está
+    // carregado: a conversa volta às mais recentes (SPEC-026).
+    if (state.hasMoreAfter) goToEnd();
     const clientMessageId = deps.randomUUID();
     // Sem conexão, nem tenta: a mensagem espera a internet (CHAT 24.09).
-    const offline = Boolean(deps.getRealtimeSnapshot()?.isOffline);
+    const offline = isOffline();
     setState({
       pending: [
         ...state.pending,
@@ -452,6 +594,10 @@ export function createConversationMessagesStore(conversationId, context, options
     load,
     send,
     retry,
+    loadBefore: () => loadSide("older"),
+    loadAfter: () => loadSide("newer"),
+    setFollowing,
+    goToEnd,
     hideFlushed: () => setState({ flushed: null }),
     getSnapshot: () => state,
     subscribe(listener) {
@@ -463,17 +609,21 @@ export function createConversationMessagesStore(conversationId, context, options
 
 /**
  * Hook da conversa aberta: `{ status, error, messages, pending, refusal,
- * flushed, isFlushing, isLoading, isWaiting, send, retry, reload, hideFlushed }`.
+ * flushed, isFlushing, isLoading, isWaiting, send, retry, reload, hideFlushed }`
+ * e, da janela (SPEC-026), `{ hasMoreBefore, hasMoreAfter, olderStatus,
+ * olderError, newerStatus, newerError, newCount, loadBefore, loadAfter,
+ * setFollowing, goToEnd }`.
  *
  * @param {string} conversationId
  * @param {{ roles?: string[], userId?: string }} context quem pergunta.
- * @param {{ onRefusal?: (refusal: string) => void }} [options] `onRefusal`
- *   precisa ser estável (`useCallback`).
+ * @param {{ onRefusal?: (refusal: string) => void, aroundSeq?: number }} [options]
+ *   `onRefusal` precisa ser estável (`useCallback`). `aroundSeq` abre em volta
+ *   dessa mensagem (`openingPointOf` em `message-model.js`).
  */
-export default function useConversationMessages(conversationId, context, { onRefusal } = {}) {
+export default function useConversationMessages(conversationId, context, { onRefusal, aroundSeq } = {}) {
   const store = useMemo(
-    () => createConversationMessagesStore(conversationId, context, { onRefusal }),
-    [conversationId, context, onRefusal],
+    () => createConversationMessagesStore(conversationId, context, { onRefusal, openAt: { aroundSeq } }),
+    [conversationId, context, onRefusal, aroundSeq],
   );
 
   useEffect(() => {
@@ -493,5 +643,9 @@ export default function useConversationMessages(conversationId, context, { onRef
     retry: store.retry,
     reload: store.load,
     hideFlushed: store.hideFlushed,
+    loadBefore: store.loadBefore,
+    loadAfter: store.loadAfter,
+    setFollowing: store.setFollowing,
+    goToEnd: store.goToEnd,
   };
 }

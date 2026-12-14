@@ -78,7 +78,8 @@ class ConversationModel(Base):
         ),
         # Aviso de propriedade inativada so no canal de propriedade (SPEC-026, chat_s026).
         CheckConstraint(
-            "property_inactivated_at IS NULL OR channel_kind = 'property'",
+            "property_inactivated_at IS NULL"
+            " OR (channel_kind IS NOT NULL AND channel_kind = 'property')",
             name="ck_conversations_property_inactivated",
         ),
         Index(
@@ -252,7 +253,7 @@ class ConversationHistoryModel(Base):
         # Propriedade de destino so na saida por transferencia (SPEC-026, pesquisa R5).
         CheckConstraint(
             "target_property_id IS NULL"
-            " OR (action = 'participantDeparted' AND reason = 'transfer')",
+            " OR (action = 'participantDeparted' AND reason IS NOT NULL AND reason = 'transfer')",
             name="ck_history_target_property",
         ),
         CheckConstraint(

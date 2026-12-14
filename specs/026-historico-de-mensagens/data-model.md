@@ -30,7 +30,7 @@ Preenchimento dos períodos que já existem: `joined_seq` = maior `seq` da conve
 | --- | --- | --- |
 | `property_inactivated_at` | timestamptz, nulo | Só no canal de propriedade. Preenchida quando a reconciliação vê a propriedade `inactive` pela primeira vez; limpa quando a vê `active` de novo ([R4](research.md#r4-aviso-de-propriedade-inativada-chat-2219-dec-036-q2-e-dec-038-q1)) |
 
-`CHECK (property_inactivated_at IS NULL OR channel_kind = 'property')`.
+`CHECK (property_inactivated_at IS NULL OR (channel_kind IS NOT NULL AND channel_kind = 'property'))` (o `IS NOT NULL` impede que o NULL do grupo passe pela comparação).
 
 ## `conversation_history` (SPEC-022) — ação e coluna novas
 

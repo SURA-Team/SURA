@@ -83,10 +83,13 @@ def upgrade() -> None:
         "conversations",
         sa.Column("property_inactivated_at", sa.DateTime(timezone=True), nullable=True),
     )
+    # `channel_kind` e nulo fora dos canais: sem o `IS NOT NULL`, a comparacao daria NULL e o
+    # CHECK aceitaria a coluna preenchida num grupo ou numa conversa 1 pra 1.
     op.create_check_constraint(
         "ck_conversations_property_inactivated",
         "conversations",
-        "property_inactivated_at IS NULL OR channel_kind = 'property'",
+        "property_inactivated_at IS NULL"
+        " OR (channel_kind IS NOT NULL AND channel_kind = 'property')",
     )
 
     # Propriedade de destino da transferencia (R5) e a acao `propertyInactivated` (R4). A
@@ -99,7 +102,7 @@ def upgrade() -> None:
         "ck_history_target_property",
         "conversation_history",
         "target_property_id IS NULL"
-        " OR (action = 'participantDeparted' AND reason = 'transfer')",
+        " OR (action = 'participantDeparted' AND reason IS NOT NULL AND reason = 'transfer')",
     )
     op.drop_constraint("ck_history_action", "conversation_history", type_="check")
     op.create_check_constraint(

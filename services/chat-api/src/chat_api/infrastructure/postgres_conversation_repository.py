@@ -147,6 +147,11 @@ class PostgresConversationRepository:
     def list_current_participations(self, conversation_id: str) -> list[Participation]:
         return self._participations(conversation_id, current_only=True)
 
+    def list_user_participations(
+        self, conversation_id: str, user_id: str
+    ) -> list[Participation]:
+        return self._participations(conversation_id, current_only=False, user_id=user_id)
+
     def get_current_participation(
         self, conversation_id: str, user_id: str
     ) -> Participation | None:
@@ -394,13 +399,17 @@ class PostgresConversationRepository:
         )
         return result.rowcount == 1
 
-    def _participations(self, conversation_id: str, *, current_only: bool) -> list[Participation]:
+    def _participations(
+        self, conversation_id: str, *, current_only: bool, user_id: str | None = None
+    ) -> list[Participation]:
         parsed = _parse_uuid(conversation_id)
         if parsed is None:
             return []
         statement = select(ConversationParticipantModel).where(
             ConversationParticipantModel.conversation_id == parsed
         )
+        if user_id is not None:
+            statement = statement.where(ConversationParticipantModel.user_id == user_id)
         if current_only:
             statement = statement.where(ConversationParticipantModel.left_at.is_(None))
         statement = statement.order_by(

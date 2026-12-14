@@ -47,7 +47,7 @@ from chat_api.domain.conversation import (
 )
 from chat_api.domain.member import MemberStatus
 from chat_api.domain.message import Message, validate_body
-from chat_api.domain.message_window import WindowMode
+from chat_api.domain.message_window import WindowQuery
 from chat_api.domain.participation import Participation, visible_ranges
 from chat_api.domain.permissions import (
     CHANNELS_MANAGE,
@@ -80,6 +80,9 @@ class SendResult:
 class MessagePageView:
     items: tuple[MessageView, ...]
     has_more: bool
+    # Se ha mensagem visivel antes da primeira e depois da ultima (SPEC-026, R2).
+    has_more_before: bool = False
+    has_more_after: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,24 +160,28 @@ class MessageService:
         principal: Principal,
         conversation_id: str,
         *,
-        after_seq: int | None,
-        limit: int,
+        window: WindowQuery,
         access_token: str | None,
         correlation_id: str | None,
     ) -> MessagePageView:
-        """Mensagens do periodo vigente, em ordem crescente de `seq` (DEC-017 q3)."""
+        """Janela de mensagens de quem participa hoje, em ordem crescente de `seq`.
+
+        Modos e `hasMore*` da pesquisa R2 da SPEC-026. As faixas sao as de todos os
+        periodos da pessoa na conversa, inclusive os encerrados antes da volta (DEC-017
+        q2 e q3; decisoes da Fase 2 do plano). Quem nao participa hoje recebe 404 ate a
+        leitura por quem participou (T043).
+        """
 
         user_id = _user_id(principal)
         with self._unit_of_work() as repos:
-            participation = _current_participation(repos, conversation_id, user_id)
-            # Faixa de `seq` do periodo vigente (SPEC-026, pesquisa R1); os modos novos e
-            # os periodos encerrados entram com T025.
+            _current_participation(repos, conversation_id, user_id)
+            periods = repos.conversations.list_user_participations(conversation_id, user_id)
             page = repos.messages.list_window(
                 conversation_id,
-                visible_ranges([participation]),
-                WindowMode.LATEST if after_seq is None else WindowMode.AFTER,
-                after_seq,
-                limit,
+                visible_ranges(periods),
+                window.mode,
+                window.point,
+                window.limit,
             )
 
         author_ids = list(dict.fromkeys(m.author_user_id for m in page.items))
@@ -193,7 +200,12 @@ class MessageService:
             )
             for message in page.items
         )
-        return MessagePageView(items=items, has_more=page.has_more)
+        return MessagePageView(
+            items=items,
+            has_more=page.has_more,
+            has_more_before=page.has_more_before,
+            has_more_after=page.has_more_after,
+        )
 
     def mark_conversation_read(
         self, principal: Principal, conversation_id: str, last_read_seq: int
