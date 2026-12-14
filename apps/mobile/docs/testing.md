@@ -255,6 +255,12 @@ dela em `user-filter-panel.test.js`.
 usuário (SPEC-015, história 3): grupos, dados mascarados, usuário inativo, estados
 de carregamento e de falha e as ações conforme a permissão.
 
+`src/features/users/__tests__/reactivation-screen.test.js` abre a reativação de
+usuário (SPEC-016, histórias 1 e 2): a ordem das telas, a saída, cada recusa e a
+repetição com a mesma chave. `reactivation-entry.test.js` confere os botões
+"Reativar usuário" do convite e do detalhe (história 3), e
+`inactive-user-lookup.test.js`, a busca do inativo pelo e-mail.
+
 `src/features/users/__tests__/user-transfer-screen.test.js` abre o detalhe e a
 transferência de usuário sobre o mock (TASK-USER-018): o botão só com
 `users.users.transfer` e `users.roles.read`, o destino igual bloqueado, a

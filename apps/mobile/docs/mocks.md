@@ -257,11 +257,16 @@ escopo; os testes exercitam o escopo trocando o serviço.
 
 | Papel | Permissões |
 | --- | --- |
-| `admin` | `structures.properties.read`, `.create` e `.update`; `structures.sectors.read`, `.create` e `.update`; `structures.sectorJobTitles.update`; `structures.propertyTypeSectors.update`; `structures.propertySectorManagers.update`; `structures.jobTitles.read`, `.create` e `.update`; `users.roles.read` e `.update`; `users.jobTitleRoles.update`; `users.users.read` e `.inactivate`; `users.invitations.create`; `users.personalData.read`; `files.files.read` e `.create` |
-| `hr` | as mesmas do `admin`, menos `users.roles.update`. Em Vínculos, o RH não vê Perfis nem o perfil do cargo, que são só do papel `admin` |
+| `admin` | `structures.properties.read`, `.create` e `.update`; `structures.sectors.read`, `.create` e `.update`; `structures.sectorJobTitles.update`; `structures.propertyTypeSectors.update`; `structures.propertySectorManagers.update`; `structures.jobTitles.read`, `.create` e `.update`; `users.roles.read` e `.update`; `users.jobTitleRoles.update`; `users.users.read`, `.inactivate`, `.transfer` e `.reactivate`; `users.invitations.create`; `users.personalData.read`; `files.files.read` e `.create` |
+| `hr` | as mesmas do `admin`, menos `users.roles.update` e `users.users.reactivate`. Em Vínculos, o RH não vê Perfis nem o perfil do cargo, que são só do papel `admin` |
 | `manager` | `structures.properties.read`, `structures.sectors.read`, `users.users.read`, `users.invitations.create`, `files.files.read` |
 | `employee` | `structures.properties.read`, `structures.sectors.read` |
 | desconhecido | nenhuma |
+
+`reativador`, `reativador-completo` e `leitor`, também na tabela do mock, são as
+pessoas dos casos de teste da SPEC-016, e não papéis do sistema; nenhuma conta de
+teste os tem. Todas têm `users.users.read`; as duas primeiras, também
+`users.users.reactivate`; e só `reativador-completo`, `users.personalData.read`.
 
 Sem `structures.properties.read`, a lista mostra "Você não tem acesso a esta
 área". Sem `structures.properties.create`, o botão "Adicionar propriedade" some
@@ -518,8 +523,8 @@ modo real, são montadas a partir de Estrutura Organizacional (veja
 - `getTransferOptions(context)`: a estrutura inteira, sem escopo, para o destino
   da transferência (TASK-USER-018); exige `users.users.transfer`.
 - `reactivateUser(id, { officialLink }, idempotencyKey, context)` e
-  `getReactivationOptions(context)` (SPEC-016): exigem `users.users.reactivate`, que
-  no mock só o administrador tem. O reativado entra com `MOCK_TEMPORARY_PASSWORD` e
+  `getReactivationOptions(context)` (SPEC-016): exigem `users.users.reactivate`, que,
+  entre as contas de teste, só a do administrador tem. O reativado entra com `MOCK_TEMPORARY_PASSWORD` e
   troca a senha, sem o autocadastro.
 
 Os dados ficam em `fixtures/users-fixtures.js`: cerca de 30 usuários ligados às
@@ -548,13 +553,14 @@ sempre dentro do prazo e "expirado" sempre fora dele.
 | Transferência | Transferir **Marina Souza** para outra propriedade, ou **Ana Prado** para outro setor da Sede Curitiba (admin ou RH) | O vínculo oficial muda na hora; o resumo do setor da propriedade não muda, porque as contagens de colaboradores do mock são sintéticas. `transferUser` devolve `{ user, warnings }` |
 | Troca de cargo sem perfis | `transferUser` com cargo novo e `roles: []` | 409 `USER_WITHOUT_ROLES`, exceto para Marina Souza (`MOCK_ADMIN_USER_EMAILS`) |
 | Reativação | Reativar **Fábio Siqueira** ou **Gil Moraes** (admin) | 200, com o vínculo novo; a mesma chave devolve a mesma resposta, e com outro vínculo, 409 `IDEMPOTENCY_KEY_REUSED` |
+| Reativação recusada | Reativar quem não está inativo; sem `users.users.reactivate`; com propriedade, setor ou cargo ausente ou fora da estrutura (só chamando o serviço) | 409 `USER_INVALID_STATE`; 403 `FORBIDDEN`; 400 `VALIDATION_ERROR`, com o campo em `details.field`, sem o prefixo `officialLink.`. Nada muda |
 | Reativação indisponível | Reativar **Hugo Indisponível** | 503 `SERVICE_UNAVAILABLE` na primeira tentativa de cada execução; a repetição conclui |
 | Cargo sem perfil | Reativar ou convidar com o cargo **Sem perfil**, do setor Governança | 409 `JOB_TITLE_WITHOUT_ROLES`; nada muda |
 | Destino igual | `transferUser` com a propriedade, o setor e o cargo atuais | 409 `TRANSFER_SAME_DESTINATION` (a tela desabilita "Transferir" antes) |
 | Transferência indisponível | Transferir **Paulo Indisponível** | 503 `SERVICE_UNAVAILABLE`; o vínculo continua o mesmo |
 | E-mail já usado | Convidar `carlos.menezes@redeandrade.com.br` ou `debora.campos@gmail.com` | 409 `USER_EMAIL_ALREADY_IN_USE` |
 | Convite pendente | Convidar `ana.lima@gmail.com` | 409 `USER_INVITATION_ALREADY_PENDING` |
-| Usuário inativo | Convidar `joao.pereira@redeandrade.com.br` | 409 `USER_EMAIL_BELONGS_TO_INACTIVE_USER` |
+| Usuário inativo | Convidar `joao.pereira@redeandrade.com.br` | 409 `USER_EMAIL_BELONGS_TO_INACTIVE_USER`; com `admin@sura.test`, "Reativar usuário" aparece e abre o detalhe dele; com as demais contas, só o aviso |
 | Convite cancelado | Convidar `convite.cancelado@gmail.com` | Aceito: o registro volta a `invited` |
 | Cargo sem perfil | Convidar um e-mail que comece com `sem-perfil` | 409 `JOB_TITLE_WITHOUT_ROLES`; o campo Cargo mostra a recusa e os dados ficam no formulário |
 | Falha no envio | Convidar um e-mail que comece com `falha-envio` | 503 na primeira tentativa de cada e-mail na execução; a repetição é aceita sem duplicar |

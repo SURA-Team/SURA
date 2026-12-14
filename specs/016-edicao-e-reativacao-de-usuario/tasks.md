@@ -137,13 +137,13 @@ As esperas pelo ADR-056 (PR #205, com merge em 2026-12-13) e pela DEC-108 (respo
   - `leitor`: 403 `FORBIDDEN` com `requiredPermission` `users.users.reactivate` (ADR-019); usuário inexistente: 404 (cenário 2.3);
   - `reativador` sem vínculo próprio reativa para cargo acima do dele, em outra propriedade: 200, sem consulta à árvore de cargos (cenário 2.5)
 - [x] T036 [P] [US2] Testes da repetição em `users-tests/unit/test_UserReactivationService.py` e `users-tests/integration/test_PostgresReactivation.py` (cenário 2.4): Auth API fora, 503, Fábio inativo com o vínculo e os perfis de antes, `UserReactivated` com `success: false`; repetir com a mesma chave conclui uma vez só, com um `UserReactivated`; Estrutura fora, 503 sem gravar nada; repetir depois de concluída devolve o mesmo 200 sem novo efeito; mesma chave com outro vínculo, 409 `IDEMPOTENCY_KEY_REUSED`; outra chave com pendente, a pendente é substituída; pendente substituída na confirmação, 503; pendente com mais de 24 horas, nova emissão
-- [ ] T037 [P] [US2] Testes dos estados em `mobile/features/users/__tests__/reactivation-screen.test.js`: USR 16.12 (cenário 2.1); USR 16.10 e 16.11 junto ao campo de `details.field` (cenário 2.2); USR 16.15 sem o nome técnico da permissão, com recarga das permissões (cenário 2.3); USR 16.13 com "Tentar novamente" usando a mesma chave, e chave nova só depois de `IDEMPOTENCY_KEY_REUSED`; USR 16.16 sem registrar nada (cenário 2.4); propriedade, setor e cargo todos livres, sem campo travado (cenário 2.5); 404 com o estado de usuário indisponível da SPEC-015; `JOB_TITLE_WITHOUT_ROLES` fica com a T040
+- [x] T037 [P] [US2] Testes dos estados em `mobile/features/users/__tests__/reactivation-screen.test.js`: USR 16.12 (cenário 2.1); USR 16.10 e 16.11 junto ao campo de `details.field` (cenário 2.2); USR 16.15 sem o nome técnico da permissão, com recarga das permissões (cenário 2.3); USR 16.13 com "Tentar novamente" usando a mesma chave, e chave nova só depois de `IDEMPOTENCY_KEY_REUSED`; USR 16.16 sem registrar nada (cenário 2.4); propriedade, setor e cargo todos livres, sem campo travado (cenário 2.5); 404 com o estado de usuário indisponível da SPEC-015; `JOB_TITLE_WITHOUT_ROLES` fica com a T040
 
 ### Implementação da história de usuário 2
 
-- [ ] T038 [US2] Mostrar os estados na tela de reativação (`mobile/app/users/[id]/reactivate.jsx` e `ReactivationForm`), com `InlineAlert` com ação, `OfflineRetryBanner` e `isNetworkFailure` da SPEC-015 [015: T011, T013, T015] e o `reload()` das permissões [015: T016] (depende de T032 e T037)
+- [x] T038 [US2] Mostrar os estados na tela de reativação (`mobile/app/users/[id]/reactivate.jsx` e `ReactivationForm`), com `InlineAlert` com ação, `OfflineRetryBanner` e `isNetworkFailure` da SPEC-015 [015: T011, T013, T015] e o `reload()` das permissões [015: T016] (depende de T032 e T037)
 - [x] T039 [US2] Ajustar `users/application/user_reactivation_service.py` e `users/infrastructure/postgres_reactivation_repository.py` até T035 e T036 passarem, sem mudar a ordem do research D2 (depende de T029)
-- [ ] T040 [US2] Estado de cargo sem perfil pela resposta da DEC-108 q2, em `mobile/features/users/user-reactivation.js` e `ReactivationForm`, com o teste em `mobile/features/users/__tests__/reactivation-screen.test.js` (research D11)
+- [x] T040 [US2] Estado de cargo sem perfil pela resposta da DEC-108 q2, em `mobile/features/users/user-reactivation.js` e `ReactivationForm`, com o teste em `mobile/features/users/__tests__/reactivation-screen.test.js` (research D11)
 - [ ] T041 [US2] Conferência com o Figma: abrir os USR 16.10, 16.11, 16.12, 16.13, 16.15 e 16.16 antes de T038 e comparar a tela pronta; o resultado vai na descrição do PR
 
 **Ponto de verificação**: as histórias 1 e 2 funcionam de forma independente
@@ -158,8 +158,8 @@ As esperas pelo ADR-056 (PR #205, com merge em 2026-12-13) e pela DEC-108 (respo
 
 ### Testes da história de usuário 3
 
-- [ ] T042 [P] [US3] Testes da busca do inativo em `mobile/features/users/__tests__/inactive-user-lookup.test.js` (novo): chama `listUsers` com `status=inactive`, `search` igual ao e-mail e `pageSize=10`; acha só o item com `email` igual, sem diferenciar maiúsculas; item sem `email`, nenhum igual ou falha da busca devolvem nada; sem `users.users.reactivate` ou sem `users.users.read` sem escopo, não chama (research D9; cenário 3.1)
-- [ ] T043 [P] [US3] Testes dos pontos de entrada em `mobile/features/users/__tests__/reactivation-entry.test.js` (novo):
+- [x] T042 [P] [US3] Testes da busca do inativo em `mobile/features/users/__tests__/inactive-user-lookup.test.js` (novo): chama `listUsers` com `status=inactive`, `search` igual ao e-mail e `pageSize=10`; acha só o item com `email` igual, sem diferenciar maiúsculas; item sem `email`, nenhum igual ou falha da busca devolvem nada; sem `users.users.reactivate` ou sem `users.users.read` sem escopo, não chama (research D9; cenário 3.1)
+- [x] T043 [P] [US3] Testes dos pontos de entrada em `mobile/features/users/__tests__/reactivation-entry.test.js` (novo):
   - convite para o e-mail de Fábio: aviso do USR 15.30; `reativador-completo` vê "Reativar usuário" depois da busca, e o toque abre o detalhe de Fábio; durante a busca, sem o botão; `reativador`, `leitor` e falha da busca, sem o botão (cenário 3.1);
   - detalhe de Fábio: `reativador` vê "Reativar usuário" no fim, e o toque abre `/users/<id>/reactivate`; `leitor` não vê; usuário ativo nunca tem o botão (cenário 3.2);
   - detalhe de qualquer usuário sem "Editar", com "Transferir" e "Inativar" como na SPEC-015 (cenário 3.3)
@@ -167,9 +167,9 @@ As esperas pelo ADR-056 (PR #205, com merge em 2026-12-13) e pela DEC-108 (respo
 
 ### Implementação da história de usuário 3
 
-- [ ] T045 [US3] Criar `mobile/features/users/inactive-user-lookup.js` (`data-model.md` › "Botão no aviso do convite") (depende de T022 e T042)
-- [ ] T046 [US3] Passar `onReactivate` a `UserDetails` em `mobile/app/users/[id]/index.jsx` quando o usuário está `inactive` e quem abre tem `users.users.reactivate` [015: T047, T048] (research D8; depende de T021 e T043)
-- [ ] T047 [US3] Passar `onReactivateInactive` ao `InvitationForm` em `mobile/app/users/invite.jsx` depois do 409 `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, com o resultado de T045 [015: T039, T042] (research D9; depende de T045)
+- [x] T045 [US3] Criar `mobile/features/users/inactive-user-lookup.js` (`data-model.md` › "Botão no aviso do convite") (depende de T022 e T042)
+- [x] T046 [US3] Passar `onReactivate` a `UserDetails` em `mobile/app/users/[id]/index.jsx` quando o usuário está `inactive` e quem abre tem `users.users.reactivate` [015: T047, T048] (research D8; depende de T021 e T043)
+- [x] T047 [US3] Passar `onReactivateInactive` ao `InvitationForm` em `mobile/app/users/invite.jsx` depois do 409 `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, com o resultado de T045 [015: T039, T042] (research D9; depende de T045)
 - [ ] T048 [US3] Conferência com o Figma: abrir os USR 15.30 e 15.38 antes de T046 e T047 e comparar as telas prontas, com e sem o botão; o resultado vai na descrição do PR
 
 **Ponto de verificação**: as três histórias funcionam de forma independente
@@ -178,7 +178,7 @@ As esperas pelo ADR-056 (PR #205, com merge em 2026-12-13) e pela DEC-108 (respo
 
 ## Fase 6: Acabamento e assuntos transversais
 
-- [ ] T049 [P] Atualizar `apps/mobile/docs/api-contract.md` (`reactivateUser`, `getReactivationOptions`) e `apps/mobile/docs/mocks.md` (massa e casos da reativação no mock)
+- [x] T049 [P] Atualizar `apps/mobile/docs/api-contract.md` (`reactivateUser`, `getReactivationOptions`) e `apps/mobile/docs/mocks.md` (massa e casos da reativação no mock)
 - [ ] T050 Atualizar a [Especificação de UX/UI — Usuários](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md): na seção 5.3, o caminho "Reativar usuário"; na seção 16, a pendência da DOC-072 resolvida pelo ADR-056 e pela SPEC-016, com os frames conferidos em T034, T041 e T048 (depende delas)
 - [ ] T051 Passar `reactivateUser` e `issueTemporaryPassword` a `IMPLEMENTADO` nos dois contratos quando o código estiver na branch e conferido; `login`, `forgotPassword` e `resetPassword` continuam em `AJUSTE_APROVADO` por outras entregas (research D14). Rodar `npx --yes @redocly/cli@latest lint` nos dois arquivos (depende de T016, T020 e T030)
 - [ ] T052 Trocar as menções "ADR-056 — Reativação de usuário (PR #205)" por links para `docs/02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md` nos contratos, na FEAT-USER-015, nas Regras de negócio de Estrutura Organizacional, no `plan.md` e no `research.md`. Se este for o último PR do grupo a receber merge, acrescentar o ADR-056 em `x-sura-adrs` e a linha de "Origem da alteração" nos dois contratos (research D14; C11)

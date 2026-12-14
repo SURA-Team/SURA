@@ -11,6 +11,7 @@ import InvitationSent from "@/features/users/components/InvitationSent";
 import { LoadErrorState } from "@/features/users/components/LoadStates";
 import OfflineRetryBanner from "@/features/users/components/OfflineRetryBanner";
 import UsersScreenFrame from "@/features/users/components/UsersScreenFrame";
+import { findInactiveUserId } from "@/features/users/inactive-user-lookup";
 import {
   EMPTY_INVITATION_VALUES,
   INVITATION_FEEDBACK,
@@ -91,7 +92,11 @@ export default function InviteUserScreen() {
   const isSendingRef = useRef(false);
   const [dialog, setDialog] = useState(null);
   const [invitedUser, setInvitedUser] = useState(null);
+  // Id do usuário inativo de cada e-mail recusado (SPEC-016, research D9). Pelo
+  // e-mail, a resposta de uma busca anterior não vale para outro endereço.
+  const [inactiveUserIds, setInactiveUserIds] = useState({});
 
+  const inactiveUserId = inactiveUserIds[normalizeEmail(values.email)];
   const isLoading = isLoadingOptions || !hasPermissions;
   const showsForm = !isLoading && canInvite && !optionsError && !invitedUser;
   const isOffline = failure?.type === INVITATION_FEEDBACK.OFFLINE;
@@ -117,6 +122,13 @@ export default function InviteUserScreen() {
     setErrors((current) => clearChangedFieldErrors(current, field, previous, next));
   }
 
+  // Não segura a tela: o aviso já aparece, e o botão "Reativar usuário" só vem
+  // se o usuário for encontrado (USR 15.30).
+  async function lookUpInactiveUser(email) {
+    const id = await findInactiveUserId(email, { grants, context });
+    if (id) setInactiveUserIds((current) => ({ ...current, [email]: id }));
+  }
+
   async function sendInvitation() {
     if (isSendingRef.current) return;
     isSendingRef.current = true;
@@ -136,6 +148,7 @@ export default function InviteUserScreen() {
 
       if (feedback.type === INVITATION_FEEDBACK.FIELD) {
         setErrors({ [feedback.field]: feedback });
+        if (feedback.showReactivateAction) lookUpInactiveUser(normalizeEmail(values.email));
       } else if (feedback.type === INVITATION_FEEDBACK.FORBIDDEN) {
         setDialog(DIALOG.FORBIDDEN);
       } else {
@@ -226,6 +239,9 @@ export default function InviteUserScreen() {
               : undefined
           }
           onOpenPendingInvitations={() => router.push("/users/invitations")}
+          onReactivateInactive={
+            inactiveUserId ? () => router.push(`/users/${inactiveUserId}`) : undefined
+          }
           options={options}
           scope={scope}
           values={values}

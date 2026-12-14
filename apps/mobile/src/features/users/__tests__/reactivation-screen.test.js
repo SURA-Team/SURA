@@ -1,5 +1,5 @@
-// Tela da reativação sobre o mock de cliente (SPEC-016, cenário 1.1; USR 16.04,
-// 16.05, 16.07, 16.08, 16.09 e 16.14).
+// Tela da reativação sobre o mock de cliente (SPEC-016, cenários 1.1 e 2.1 a
+// 2.5; USR 16.04, 16.05 e 16.07 a 16.16).
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -46,6 +46,8 @@ const { Text } = require("react-native");
 const { Stack, router } = require("expo-router");
 const AppModal = require("@/components/ui/AppModal").default;
 const Button = require("@/components/ui/Button").default;
+const SelectField = require("@/components/ui/SelectField").default;
+const LockedField = require("@/features/users/components/LockedField").default;
 const ReactivationForm = require("@/features/users/components/ReactivationForm").default;
 const { clearTaskNotice, currentTaskNotice } = require("@/features/tasks/task-notice");
 const permissionsService = require("@/services/permissions/permissions-service");
@@ -368,45 +370,337 @@ describe("sessão renovada com a tela aberta (cenário 1.1)", () => {
   });
 });
 
-describe("envio recusado", () => {
-  it("cenário 2.4: libera o formulário e repete com a mesma chave até uma edição", async () => {
+/** Recusa do servidor no próximo envio. */
+const failWith = (code, status, details) =>
+  reactivateUser.mockRejectedValueOnce(apiError(code, status, details));
+const sentKeys = () => reactivateUser.mock.calls.map((call) => call[2]);
+const getFabio = () => usersService.getUser(fabioId, ADMIN);
+
+/** Nada aparece como concluído, e o que foi escolhido continua na tela. */
+function expectNotReactivated() {
+  expect(currentTaskNotice()).toBeNull();
+  expect(router.replace).not.toHaveBeenCalled();
+  expect(form().disabled).toBe(false);
+  expect(form().form).toMatchObject({
+    propertyId: property.id,
+    sectorId: sector.id,
+    jobTitleId: jobTitle.id,
+  });
+}
+
+describe("usuário que não está inativo (cenário 2.1, USR 16.12)", () => {
+  it("avisa que já está ativo e volta ao detalhe, sem pedir para descartar", async () => {
     await render();
     await fill();
-    reactivateUser
-      .mockRejectedValueOnce(apiError("SERVICE_UNAVAILABLE", 503))
-      .mockRejectedValueOnce(apiError("SERVICE_UNAVAILABLE", 503));
-    await confirm();
-    expect(form().disabled).toBe(false);
-    expect(currentTaskNotice()).toBeNull();
+    failWith("USER_INVALID_STATE", 409);
     await confirm();
 
-    const governess = sector.jobTitles.find((item) => item.name === "Governanta");
-    await change("jobTitleId", governess.id);
+    expect(openDialogs()).toEqual(["Este usuário já está ativo"]);
+    expect(texts()).toContain(`O acesso de ${NAME} já está ativo. Nada foi alterado.`);
+    expect(pressable("Tentar novamente")).toBeUndefined();
+    expectNotReactivated();
+
+    await press("Voltar aos detalhes");
+    expect(openDialogs()).toEqual([]);
+    expect(router.replace).toHaveBeenCalledTimes(1);
+    expect(router.replace).toHaveBeenCalledWith(`/users/${fabioId}`);
+  });
+});
+
+describe("vínculo recusado (cenário 2.2, USR 16.11)", () => {
+  it.each([
+    ["propertyId", () => "Escolha a propriedade."],
+    ["sectorId", () => `Este setor não está ativo na propriedade ${property.name}. Escolha outro.`],
+    ["jobTitleId", () => "Este cargo não faz parte do setor Governança. Escolha outro."],
+  ])("`%s`: a mensagem vai ao campo, sem pop-up nem aviso geral", async (field, message) => {
+    await render();
+    await fill();
+    failWith("VALIDATION_ERROR", 400, { field });
     await confirm();
 
-    const keys = reactivateUser.mock.calls.map((call) => call[2]);
-    expect(keys[1]).toBe(keys[0]);
-    expect(keys[2]).not.toBe(keys[0]);
+    expect(Object.keys(form().errors)).toEqual([field]);
+    expect(texts()).toContain(message());
+    expect(texts()).not.toContain("Escolha onde a pessoa vai trabalhar para reativar.");
+    expect(openDialogs()).toEqual([]);
+    expectNotReactivated();
   });
 
-  it("cenário 2.2: o cargo sem perfil aparece no campo Cargo", async () => {
+  it("cargo sem perfil: o texto do convite no campo Cargo, e o usuário continua inativo (DEC-108 q2)", async () => {
     await render();
     await fill();
     await change("jobTitleId", "job-title-sem-perfil");
     await confirm();
 
     expect(Object.keys(form().errors)).toEqual(["jobTitleId"]);
-    expect(pressable("Vincular perfis ao cargo")).toBeTruthy();
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(texts()).toContain(
+      "Este cargo ainda não tem perfil e não pode receber convites. Escolha outro cargo ou vincule perfis a ele em Vínculos → Cargos.",
+    );
+    expect(openDialogs()).toEqual([]);
+    expect(await getFabio()).toMatchObject({ status: "inactive" });
+
+    await press("Vincular perfis ao cargo");
+    expect(router.push).toHaveBeenCalledWith("/links/job-titles/job-title-sem-perfil");
+
+    await change("jobTitleId", jobTitle.id);
+    expect(form().errors).toEqual({});
+    expect(pressable("Vincular perfis ao cargo")).toBeUndefined();
   });
 
-  it("usuário que não existe mais mostra o estado de não encontrado", async () => {
+  it("cargo sem perfil: sem poder gravar os perfis do cargo, não há o link", async () => {
+    mockSession.user = { id: "r", roles: ["reativador"] };
     await render();
     await fill();
-    reactivateUser.mockRejectedValueOnce(apiError("USER_NOT_FOUND", 404));
+    failWith("JOB_TITLE_WITHOUT_ROLES", 409);
+    await confirm();
+
+    expect(Object.keys(form().errors)).toEqual(["jobTitleId"]);
+    expect(pressable("Vincular perfis ao cargo")).toBeUndefined();
+  });
+});
+
+describe("sem permissão (cenário 2.3, USR 16.15)", () => {
+  const TITLE = "Ação não disponível";
+  const DESCRIPTION =
+    "Você não tem permissão para reativar usuários. Fale com o administrador do SURA.";
+
+  it("recusa no envio: mostra o pop-up, recarrega as permissões e sai, sem o nome técnico", async () => {
+    const getGrants = jest.spyOn(permissionsService, "getUserGrants");
+    await render();
+    await fill();
+    expect(getGrants).toHaveBeenCalledTimes(1);
+    getGrants.mockResolvedValue([{ code: "users.users.read" }]);
+    failWith("FORBIDDEN", 403, { requiredPermission: "users.users.reactivate" });
+    await confirm();
+
+    expect(getGrants).toHaveBeenCalledTimes(2);
+    expect(openDialogs()).toEqual([TITLE]);
+    expect(texts()).toContain(DESCRIPTION);
+    expect(texts().join(" ")).not.toContain("users.users");
+    expect(hasForm()).toBe(false);
+    expect(currentTaskNotice()).toBeNull();
+
+    await press("Entendi");
+    expect(router.replace).toHaveBeenCalledTimes(1);
+    expect(router.replace).toHaveBeenCalledWith(`/users/${fabioId}`);
+  });
+
+  it("com a permissão ainda valendo, \"Entendi\" volta ao formulário preenchido", async () => {
+    await render();
+    await fill();
+    failWith("FORBIDDEN", 403);
+    await confirm();
+    await press("Entendi");
+
+    expect(openDialogs()).toEqual([]);
+    expectNotReactivated();
+  });
+
+  it("quem abre a tela sem a permissão vê o mesmo pop-up e sai", async () => {
+    const getOptions = jest.spyOn(usersService, "getReactivationOptions");
+    mockSession.user = { id: "l", roles: ["leitor"] };
+    await render();
+
+    expect(openDialogs()).toEqual([TITLE]);
+    expect(texts()).toContain(DESCRIPTION);
+    expect(hasForm()).toBe(false);
+    expect(pressable("Reativar usuário")).toBeUndefined();
+    expect(getOptions).not.toHaveBeenCalled();
+
+    await press("Entendi");
+    expect(router.replace).toHaveBeenCalledWith(`/users/${fabioId}`);
+  });
+});
+
+describe("serviço indisponível (cenário 2.4, USR 16.13)", () => {
+  const TITLE = "Não foi possível concluir agora";
+
+  it("\"Tentar novamente\" repete o mesmo envio, com a mesma chave e sem nova confirmação", async () => {
+    await render();
+    await fill();
+    failWith("SERVICE_UNAVAILABLE", 503);
+    await confirm();
+
+    expect(openDialogs()).toEqual([TITLE]);
+    expect(texts()).toContain(
+      `A reativação não foi concluída e o acesso de ${NAME} continua inativo. Você pode tentar novamente sem problema.`,
+    );
+    expectNotReactivated();
+    expect(await getFabio()).toMatchObject({ status: "inactive" });
+
+    await press("Tentar novamente");
+    expect(openDialogs()).toEqual([]);
+    expect(reactivateUser).toHaveBeenCalledTimes(2);
+    expect(reactivateUser.mock.calls[1]).toEqual(reactivateUser.mock.calls[0]);
+    expect(currentTaskNotice()).toBe(NOTICE);
+    expect(await getFabio()).toMatchObject({ status: "active" });
+  });
+
+  it("o toque duplo em \"Tentar novamente\" envia uma vez só", async () => {
+    await render();
+    await fill();
+    failWith("SERVICE_UNAVAILABLE", 503);
+    await confirm();
+
+    const held = holdReactivation();
+    const retry = pressable("Tentar novamente").props.onPress;
+    await act(async () => {
+      retry();
+      retry();
+    });
+    expect(openDialogs()).toEqual([]);
+    expect(texts()).toContain("Reativando…");
+    expect(reactivateUser).toHaveBeenCalledTimes(2);
+
+    await act(async () => held.resolve({}));
+    expect(reactivateUser).toHaveBeenCalledTimes(2);
+    expect(router.replace).toHaveBeenCalledTimes(1);
+  });
+
+  it("\"Fechar\" mantém a chave até uma edição", async () => {
+    await render();
+    await fill();
+    failWith("SERVICE_UNAVAILABLE", 503);
+    failWith("SERVICE_UNAVAILABLE", 503);
+    await confirm();
+    await press("Fechar");
+    expect(openDialogs()).toEqual([]);
+    expectNotReactivated();
+    await confirm();
+    await press("Fechar");
+
+    const governess = sector.jobTitles.find((item) => item.name === "Governanta");
+    await change("jobTitleId", governess.id);
+    await confirm();
+
+    const keys = sentKeys();
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
+  it("só depois de `IDEMPOTENCY_KEY_REUSED` a repetição usa uma chave nova", async () => {
+    await render();
+    await fill();
+    failWith("IDEMPOTENCY_KEY_REUSED", 409);
+    failWith("SERVICE_UNAVAILABLE", 503);
+    await confirm();
+    expect(openDialogs()).toEqual([TITLE]);
+    await press("Tentar novamente");
+    await press("Tentar novamente");
+
+    const keys = sentKeys();
+    expect(keys).toHaveLength(3);
+    expect(keys[1]).not.toBe(keys[0]);
+    expect(keys[2]).toBe(keys[1]);
+    expect(reactivateUser.mock.calls[1][1]).toEqual(reactivateUser.mock.calls[0][1]);
+  });
+
+  it("com outra tela por cima, o pop-up espera a volta", async () => {
+    await render();
+    await fill();
+    const held = holdReactivation();
+    await confirm();
+    act(() => mockSession.focus.cleanup());
+    await act(async () => held.reject(apiError("SERVICE_UNAVAILABLE", 503)));
+    expect(openDialogs()).toEqual([]);
+
+    await act(async () => {
+      mockSession.focus.cleanup = mockSession.focus.effect();
+    });
+    expect(openDialogs()).toEqual([TITLE]);
+  });
+});
+
+describe("sem conexão (cenário 2.4, USR 16.16)", () => {
+  const MESSAGE = "Você precisa de internet para reativar. Nada foi enviado.";
+  const isSendDisabled = () =>
+    renderer.root.findAllByType(Button).find((node) => node.props.label === "Reativar usuário")
+      .props.disabled;
+
+  it("mostra a faixa, bloqueia \"Reativar usuário\" e não registra nada", async () => {
+    await render();
+    await fill();
+    failWith("NETWORK_ERROR", 0);
+    await confirm();
+
+    expect(texts()).toContain(MESSAGE);
+    expect(openDialogs()).toEqual([]);
+    expect(isSendDisabled()).toBe(true);
+    expectNotReactivated();
+    expect(await getFabio()).toMatchObject({ status: "inactive" });
+  });
+
+  it("sem edição, \"Tentar novamente\" repete com a mesma chave, uma vez por toque duplo", async () => {
+    await render();
+    await fill();
+    failWith("NETWORK_ERROR", 0);
+    await confirm();
+
+    const held = holdReactivation();
+    const retry = pressable("Tentar novamente").props.onPress;
+    await act(async () => {
+      retry();
+      retry();
+    });
+    expect(texts()).not.toContain(MESSAGE);
+    expect(openDialogs()).toEqual([]);
+    expect(reactivateUser).toHaveBeenCalledTimes(2);
+    expect(reactivateUser.mock.calls[1]).toEqual(reactivateUser.mock.calls[0]);
+
+    await act(async () => held.resolve({}));
+    expect(currentTaskNotice()).toBe(NOTICE);
+  });
+
+  it("com edição, é um envio novo: confere os campos e pede a confirmação", async () => {
+    await render();
+    await fill();
+    failWith("NETWORK_ERROR", 0);
+    await confirm();
+
+    await change("sectorId", "");
+    await press("Tentar novamente");
+    expect(texts()).toEqual(expect.arrayContaining(["Escolha o setor.", "Escolha o cargo."]));
+    expect(openDialogs()).toEqual([]);
+
+    await change("sectorId", sector.id);
+    await change("jobTitleId", jobTitle.id);
+    await press("Tentar novamente");
+    expect(openDialogs()).toEqual([CONFIRM_TITLE]);
+    expect(reactivateUser).toHaveBeenCalledTimes(1);
+
+    await press("Sim, reativar");
+    expect(reactivateUser).toHaveBeenCalledTimes(2);
+    expect(sentKeys()[1]).not.toBe(sentKeys()[0]);
+  });
+});
+
+describe("sem escopo (cenário 2.5, FR-015)", () => {
+  it("propriedade, setor e cargo ficam livres, com a estrutura inteira nas opções", async () => {
+    mockSession.user = { id: "r", roles: ["reativador"] };
+    const { properties } = await usersService.getReactivationOptions(ADMIN);
+    await render();
+
+    const fields = renderer.root.findAllByType(SelectField);
+    expect(fields.map((field) => field.props.label)).toEqual(["Propriedade", "Setor", "Cargo"]);
+    expect(renderer.root.findAllByType(LockedField)).toHaveLength(0);
+    expect(fields[0].props.options.map((option) => option.value)).toEqual(
+      properties.map((item) => item.id),
+    );
+
+    await fill();
+    await confirm();
+    expect(currentTaskNotice()).toBe(NOTICE);
+  });
+});
+
+describe("usuário que não existe mais (USR 15.42)", () => {
+  it("mostra o estado de não encontrado, no lugar do formulário", async () => {
+    await render();
+    await fill();
+    failWith("USER_NOT_FOUND", 404);
     await confirm();
 
     expect(hasForm()).toBe(false);
+    expect(openDialogs()).toEqual([]);
     expect(texts()).toContain("Usuário não encontrado");
   });
 });
@@ -431,19 +725,10 @@ describe("carregamento", () => {
       .mockRejectedValueOnce(apiError("SERVICE_UNAVAILABLE", 503));
     await render();
     expect(texts()).toContain("Não foi possível carregar o usuário");
+    expect(openDialogs()).toEqual([]);
 
     await press("Tentar novamente");
     await act(async () => {});
     expect(hasForm()).toBe(true);
-  });
-
-  it("sem \"users.users.reactivate\", não oferece o envio nem consulta as opções", async () => {
-    const getOptions = jest.spyOn(usersService, "getReactivationOptions");
-    mockSession.user = { id: "l", roles: ["leitor"] };
-    await render();
-
-    expect(hasForm()).toBe(false);
-    expect(pressable("Reativar usuário")).toBeUndefined();
-    expect(getOptions).not.toHaveBeenCalled();
   });
 });

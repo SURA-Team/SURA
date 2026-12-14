@@ -7,12 +7,15 @@ import DiscardChangesModal from "@/components/ui/DiscardChangesModal";
 import SkeletonList from "@/components/ui/SkeletonList";
 import { showTaskNotice } from "@/features/tasks/task-notice";
 import { LoadErrorState } from "@/features/users/components/LoadStates";
+import OfflineRetryBanner from "@/features/users/components/OfflineRetryBanner";
 import ReactivationForm from "@/features/users/components/ReactivationForm";
 import { UserNotFoundState } from "@/features/users/components/UserDetailStates";
 import UsersScreenFrame from "@/features/users/components/UsersScreenFrame";
 import { getDisplayName } from "@/features/users/user-presentation";
 import {
   EMPTY_REACTIVATION_FORM,
+  FORBIDDEN_DIALOG,
+  OFFLINE_MESSAGE,
   REACTIVATION_OUTCOME,
   changeReactivationField,
   clearReactivationErrors,
@@ -49,7 +52,7 @@ function useStableServiceContext() {
   );
 }
 
-/** "Reativar usuário" (SPEC-016, história 1; USR 16.04 a 16.09 e 16.14). */
+/** "Reativar usuário" (SPEC-016, histórias 1 e 2; USR 16.04 a 16.16). */
 export default function ReactivateUserScreen() {
   const { id } = useLocalSearchParams();
   const userId = Array.isArray(id) ? id[0] : id;
@@ -61,6 +64,7 @@ export default function ReactivateUserScreen() {
     reload: reloadPermissions,
   } = usePermissionsState();
   const canReactivate = permissions.includes(PERMISSIONS.USERS_REACTIVATE);
+  const isForbidden = !isLoadingPermissions && !permissionsFailed && !canReactivate;
   const canUpdateJobTitleRoles = permissions.includes(PERMISSIONS.JOB_TITLE_ROLES_UPDATE);
   const {
     data: user,
@@ -84,6 +88,10 @@ export default function ReactivateUserScreen() {
   const [form, setForm] = useState(EMPTY_REACTIVATION_FORM);
   const [errors, setErrors] = useState({});
   const [dialog, setDialog] = useState(null);
+  // Recusa mostrada em pop-up (USR 16.12, 16.13 e 16.15).
+  const [refusal, setRefusal] = useState(null);
+  // O último envio não saiu por falta de conexão (USR 16.16).
+  const [isOffline, setIsOffline] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   // O servidor não achou mais o usuário no envio.
   const [isMissing, setIsMissing] = useState(false);
@@ -111,7 +119,8 @@ export default function ReactivateUserScreen() {
 
   // A resposta pode chegar com outra tela aberta por cima, pelo menu: voltar ali
   // fecharia a tela errada. A saída espera o formulário estar de novo à frente;
-  // se ele já foi fechado, não acontece.
+  // se ele já foi fechado, não acontece. O pop-up da recusa também espera.
+  const [isFocused, setIsFocused] = useState(false);
   const isFocusedRef = useRef(false);
   const pendingExitRef = useRef(null);
   const leaveReactivated = useCallback(() => {
@@ -126,10 +135,12 @@ export default function ReactivateUserScreen() {
   useFocusEffect(
     useCallback(() => {
       isFocusedRef.current = true;
+      setIsFocused(true);
       leaveReactivated();
 
       return () => {
         isFocusedRef.current = false;
+        setIsFocused(false);
       };
     }, [leaveReactivated]),
   );
@@ -152,8 +163,23 @@ export default function ReactivateUserScreen() {
     if (Object.keys(messages).length === 0) setDialog(DIALOG.CONFIRM);
   }
 
-  // Só a resposta de sucesso mostra a reativação como concluída. Os pop-ups e a
-  // faixa das demais recusas (USR 16.12, 16.13, 16.15 e 16.16) são da história 2.
+  function showOutcome(outcome) {
+    switch (outcome.type) {
+      case REACTIVATION_OUTCOME.FIELD:
+        setErrors({ [outcome.field]: outcome });
+        break;
+      case REACTIVATION_OUTCOME.NOT_FOUND:
+        setIsMissing(true);
+        break;
+      case REACTIVATION_OUTCOME.OFFLINE:
+        setIsOffline(true);
+        break;
+      default:
+        setRefusal(outcome);
+    }
+  }
+
+  // Só a resposta de sucesso mostra a reativação como concluída.
   async function sendReactivation() {
     if (isSendingRef.current) return;
     isSendingRef.current = true;
@@ -161,6 +187,8 @@ export default function ReactivateUserScreen() {
     const confirmed = confirmReactivation(form);
     setForm(confirmed);
     setDialog(null);
+    setRefusal(null);
+    setIsOffline(false);
     setIsSubmitting(true);
 
     try {
@@ -177,9 +205,10 @@ export default function ReactivateUserScreen() {
         sectorName: sector?.name,
       });
 
-      if (outcome.type === REACTIVATION_OUTCOME.FIELD) setErrors({ [outcome.field]: outcome });
-      if (outcome.type === REACTIVATION_OUTCOME.NOT_FOUND) setIsMissing(true);
+      showOutcome(outcome);
       if (outcome.renewKey) setForm({ ...confirmed, idempotencyKey: null });
+      // A permissão pode ter sido retirada com a tela aberta (research D11).
+      if (outcome.type === REACTIVATION_OUTCOME.FORBIDDEN) reloadPermissions();
 
       isSendingRef.current = false;
       setIsSubmitting(false);
@@ -189,6 +218,28 @@ export default function ReactivateUserScreen() {
     // O envio continua travado: nada mais pode ser tocado até a tela sair.
     pendingExitRef.current = getReactivatedNotice(user);
     leaveReactivated();
+  }
+
+  // A chave existe enquanto nada foi editado: repete o mesmo envio, sem pedir de
+  // novo a confirmação (research D10). Com edição, é um envio novo.
+  function handleOfflineRetry() {
+    if (form.idempotencyKey) sendReactivation();
+    else handleReactivatePress();
+  }
+
+  // Quem chega sem a permissão, ou a perde com a tela aberta, vê o mesmo pop-up.
+  const shownRefusal =
+    refusal ??
+    (isForbidden ? { type: REACTIVATION_OUTCOME.FORBIDDEN, dialog: FORBIDDEN_DIALOG } : null);
+  const isRetry = shownRefusal?.type === REACTIVATION_OUTCOME.UNAVAILABLE;
+
+  function closeRefusal() {
+    const leaves =
+      shownRefusal?.type === REACTIVATION_OUTCOME.ALREADY_ACTIVE ||
+      (shownRefusal?.type === REACTIVATION_OUTCOME.FORBIDDEN && !canReactivate);
+
+    setRefusal(null);
+    if (leaves) backToDetails();
   }
 
   function renderBody() {
@@ -211,26 +262,33 @@ export default function ReactivateUserScreen() {
       );
     }
 
-    // Sem `users.users.reactivate`: o pop-up do USR 16.15 é da história 2.
+    // Sem `users.users.reactivate`, só o pop-up do USR 16.15.
     if (!canReactivate) return null;
 
     return (
-      <ReactivationForm
-        disabled={isSubmitting}
-        errors={errors}
-        form={form}
-        onChange={handleChange}
-        onOpenJobTitleRoles={
-          canUpdateJobTitleRoles
-            ? () => router.push(`/links/job-titles/${form.jobTitleId}`)
-            : undefined
-        }
-        options={options}
-        user={user}
-      />
+      <>
+        {isOffline ? (
+          <OfflineRetryBanner message={OFFLINE_MESSAGE} onRetry={handleOfflineRetry} />
+        ) : null}
+
+        <ReactivationForm
+          disabled={isSubmitting}
+          errors={errors}
+          form={form}
+          onChange={handleChange}
+          onOpenJobTitleRoles={
+            canUpdateJobTitleRoles
+              ? () => router.push(`/links/job-titles/${form.jobTitleId}`)
+              : undefined
+          }
+          options={options}
+          user={user}
+        />
+      </>
     );
   }
 
+  const isSendBlocked = isSubmitting || isOffline;
   const footer = showsForm ? (
     <View style={styles.actions}>
       <Button
@@ -243,13 +301,13 @@ export default function ReactivateUserScreen() {
         textStyle={[styles.actionText, isSubmitting && styles.disabledText]}
       />
       <Button
-        accessibilityState={{ busy: isSubmitting, disabled: isSubmitting }}
-        disabled={isSubmitting}
+        accessibilityState={{ busy: isSubmitting, disabled: isSendBlocked }}
+        disabled={isSendBlocked}
         label={isSubmitting ? "Reativando…" : "Reativar usuário"}
         onPress={handleReactivatePress}
         size={BUTTON_SIZES.LARGE}
-        style={[styles.send, isSubmitting && [styles.disabled, styles.sendDisabled]]}
-        textStyle={[styles.actionText, isSubmitting && styles.disabledText]}
+        style={[styles.send, isSendBlocked && [styles.disabled, styles.sendDisabled]]}
+        textStyle={[styles.actionText, isSendBlocked && styles.disabledText]}
       />
     </View>
   ) : null;
@@ -289,6 +347,26 @@ export default function ReactivateUserScreen() {
         onDiscard={backToDetails}
         visible={dialog === DIALOG.DISCARD}
       />
+
+      <AppModal
+        description={shownRefusal?.dialog.description}
+        iconColor={shownRefusal?.dialog.iconName === "info" ? colors.brand.primary : undefined}
+        iconName={shownRefusal?.dialog.iconName}
+        onRequestClose={closeRefusal}
+        primaryAction={{
+          closeOnPress: !isRetry,
+          label: shownRefusal?.dialog.actionLabel,
+          onPress: isRetry
+            ? () => {
+                sendReactivation();
+              }
+            : undefined,
+        }}
+        secondaryAction={isRetry ? { label: "Fechar" } : undefined}
+        title={shownRefusal?.dialog.title}
+        variant="frame"
+        visible={isFocused && Boolean(shownRefusal)}
+      />
     </>
   );
 
@@ -311,7 +389,7 @@ export default function ReactivateUserScreen() {
   );
 }
 
-// "Barra de ação fixa" dos USR 16.04 e 16.08.
+// "Barra de ação fixa" dos USR 16.04, 16.08 e 16.16.
 const styles = StyleSheet.create({
   actions: { flexDirection: "row", gap: 12 },
   cancel: { paddingHorizontal: 12, borderRadius: 12 },
