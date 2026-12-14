@@ -14,6 +14,11 @@ import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import SectorList from "@/features/sectors/components/SectorList";
 import SectorPresenceCard from "@/features/sectors/components/SectorPresenceCard";
 import {
+  SECTORS_REPORT_DOWNLOADED_DIALOG,
+  sectorsReportFailedDialog,
+  sectorsReportOfflineDialog,
+} from "@/features/sectors/sector-dialogs";
+import {
   SECTOR_LIST_DEFAULT_FILTERS,
   buildSectorFilterChips,
   buildSectorListFilterFields,
@@ -97,7 +102,7 @@ export default function SectorsScreen() {
   const [ranking, setRanking] = useState(null);
   const [rankingError, setRankingError] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
-  const [exportResult, setExportResult] = useState(null);
+  const [exportDialog, setExportDialog] = useState(null);
 
   // Recarrega a cada foco: ao voltar do cadastro ou da edição, a lista mostra o
   // que foi salvo. As páginas já abertas por "Mostrar mais" são pedidas de
@@ -282,10 +287,15 @@ export default function SectorsScreen() {
         uti: "public.comma-separated-values-text",
         dialogTitle: "Relatório de setores",
       });
-      setExportResult({ done: true });
+      setExportDialog(SECTORS_REPORT_DOWNLOADED_DIALOG);
     } catch (error) {
-      // Sessão encerrada: o app já foi para o login.
-      if (error?.code !== "SESSION_ENDED") setExportResult({ error: true });
+      // Sessão encerrada: o app já foi para o login. "Tentar novamente" repete
+      // com os mesmos filtros (D10); sem conexão, o aviso de D11.
+      if (error?.code === "NETWORK_ERROR") {
+        setExportDialog(sectorsReportOfflineDialog(handleExport));
+      } else if (error?.code !== "SESSION_ENDED") {
+        setExportDialog(sectorsReportFailedDialog(handleExport));
+      }
     } finally {
       setIsExporting(false);
     }
@@ -309,20 +319,6 @@ export default function SectorsScreen() {
   const hasError = permissionsFailed || loadState === "error" || loadState === "offline";
   const hasList = !permissionsFailed && loadState === "ready" && totalItems > 0;
   const showChart = permissionsLoaded && !hasError && !isEmpty && !isWithoutResults;
-
-  const exportModal = exportResult?.error
-    ? {
-        iconName: "error",
-        title: "Não foi possível exportar",
-        description: "Tente novamente em alguns instantes.",
-      }
-    : {
-        // Seção 5.3 das Mensagens de Estrutura Organizacional, que não repete os
-        // filtros.
-        iconName: "confirmed",
-        title: "Relatório de setores baixado.",
-        description: "",
-      };
 
   function renderContent() {
     if (loadState === "offline") {
@@ -508,6 +504,8 @@ export default function SectorsScreen() {
               iconSize={18}
               label="Exportar relatório"
               loading={isExporting}
+              // Seção 5.3 das Mensagens; o botão fica bloqueado (D10).
+              loadingLabel="Gerando relatório…"
               onPress={handleExport}
               size={BUTTON_SIZES.LARGE}
               style={styles.actionButton}
@@ -539,12 +537,9 @@ export default function SectorsScreen() {
       ) : null}
 
       <AppModal
-        description={exportModal.description}
-        iconName={exportModal.iconName}
-        onRequestClose={() => setExportResult(null)}
-        primaryAction={{ label: "Fechar" }}
-        title={exportModal.title}
-        visible={Boolean(exportResult)}
+        {...(exportDialog ?? SECTORS_REPORT_DOWNLOADED_DIALOG)}
+        onRequestClose={() => setExportDialog(null)}
+        visible={Boolean(exportDialog)}
       />
     </View>
   );

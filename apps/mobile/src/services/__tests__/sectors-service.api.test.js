@@ -84,6 +84,23 @@ describe("sectors-service.api", () => {
     expect(path).not.toMatch(/token|authorization/i);
   });
 
+  it("o relatório envia só `status`, `search`, `presence` e `type`, sem página nem ordem (SPEC-006, D2)", async () => {
+    apiRequest.mockResolvedValue({ bytes: new Uint8Array(), fileName: "r.csv" });
+
+    await api.exportSectorsReport({
+      search: " rece ",
+      filters: { status: "all", presence: "hotels", type: "support" },
+      page: 2,
+      pageSize: 10,
+      sortOrder: "desc",
+    });
+
+    const [path, options] = apiRequest.mock.calls[0];
+    expect(path).toBe("/sectors/report?status=all&search=rece&presence=hotels&type=support");
+    expect(options.authenticated).toBe(true);
+    expect(path).not.toMatch(/page|sort|token|authorization/i);
+  });
+
   it("lê os setores do tipo com o ETag", async () => {
     apiRequest.mockResolvedValue({
       data: { type: "hotel", sectors: [{ id: "s1", name: "Recepção" }] },

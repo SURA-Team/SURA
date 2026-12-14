@@ -36,8 +36,13 @@ jest.mock("@/hooks/useDebouncedValue", () => (value) => value);
 jest.mock("@/hooks/useUserPermissions", () => ({ useUserPermissionsState: jest.fn() }));
 jest.mock("@/services/sectors/sectors-service", () => {
   const actual = jest.requireActual("@/services/sectors/sectors-service");
-  return { ...actual, listSectors: jest.fn(actual.listSectors) };
+  return {
+    ...actual,
+    listSectors: jest.fn(actual.listSectors),
+    exportSectorsReport: jest.fn(actual.exportSectorsReport),
+  };
 });
+jest.mock("@/services/files/deliver-file", () => ({ deliverFile: jest.fn(() => Promise.resolve()) }));
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
@@ -324,5 +329,140 @@ describe("lista de setores (SPEC-006, história 1)", () => {
 
     expect(hasText(SECTOR_WITHOUT_PRESENCE_LABEL)).toBe(true);
     expect(texts().some((text) => /SET-/.test(text))).toBe(false);
+  });
+});
+
+// SPEC-006, história 5 (D2, D9, D10 e D11; contracts/regras-do-aplicativo.md,
+// seção 7).
+describe("exportação do relatório de setores (SPEC-006, história 5)", () => {
+  const AppModal = require("@/components/ui/AppModal").default;
+
+  function exportButton() {
+    return renderer.root.findAll(
+      (node) => node.props.label === "Exportar relatório" && node.props.loadingLabel,
+    )[0];
+  }
+
+  function modal() {
+    const props = renderer.root.findByType(AppModal).props;
+    return props.visible ? props : null;
+  }
+
+  function restoreList() {
+    const actual = jest.requireActual("@/services/sectors/sectors-service");
+    sectorsService.listSectors.mockImplementation(actual.listSectors);
+    sectorsService.exportSectorsReport.mockImplementation(actual.exportSectorsReport);
+  }
+
+  afterEach(restoreList);
+
+  it("com Hotel e \"Todas\" e a lista em Z–A, envia `presence=hotels` e `status=all`, sem ordem (cenários 1 e 2)", async () => {
+    await render();
+    await openFilters();
+    await chooseFilter("presence", "hotels");
+    await act(async () => {
+      panel().onApply();
+    });
+    await act(async () => {});
+    const sort = renderer.root.find(
+      (node) => node.props.accessibilityHint === "Alterna a ordem dos nomes entre A–Z e Z–A" && node.props.onPress,
+    );
+    await act(async () => {
+      sort.props.onPress();
+    });
+    await act(async () => {});
+    await press("Exportar relatório");
+
+    expect(sectorsService.exportSectorsReport).toHaveBeenCalledTimes(1);
+    const [args] = sectorsService.exportSectorsReport.mock.calls[0];
+    expect(args.filters).toEqual(expect.objectContaining({ status: "all", presence: "hotels" }));
+    expect(Object.keys(args).sort()).toEqual(["filters", "search"]);
+    expect(modal().title).toBe("Relatório de setores baixado.");
+  });
+
+  it("durante a geração, mostra \"Gerando relatório…\" e bloqueia o botão (cenário 3)", async () => {
+    sectorsService.exportSectorsReport.mockReturnValue(new Promise(() => {}));
+    await render();
+    await act(async () => {
+      exportButton().props.onPress();
+    });
+
+    expect(exportButton().props.loading).toBe(true);
+    expect(exportButton().props.loadingLabel).toBe("Gerando relatório…");
+    await act(async () => {
+      exportButton().props.onPress();
+    });
+    expect(sectorsService.exportSectorsReport).toHaveBeenCalledTimes(1);
+  });
+
+  it("na falha, \"Tentar novamente\" repete com os mesmos filtros (cenário 3)", async () => {
+    sectorsService.exportSectorsReport.mockRejectedValueOnce(
+      new ApiRequestError("Erro", { status: 500, code: "INTERNAL_SERVER_ERROR" }),
+    );
+    await render();
+    await press("Exportar relatório");
+
+    expect(modal().title).toBe("Não foi possível gerar o relatório");
+    expect(modal().description).toBe(
+      "Tente novamente em instantes. Se o problema continuar, fale com o suporte.",
+    );
+    expect(modal().primaryAction.label).toBe("Tentar novamente");
+    await act(async () => {
+      await modal().primaryAction.onPress();
+    });
+    await act(async () => {});
+
+    const calls = sectorsService.exportSectorsReport.mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[1][0]).toEqual(calls[0][0]);
+    expect(modal().title).toBe("Relatório de setores baixado.");
+  });
+
+  it("sem conexão, mostra o aviso de sem conexão (D11)", async () => {
+    sectorsService.exportSectorsReport.mockRejectedValueOnce(
+      new ApiRequestError("Sem conexão", { status: 0, code: "NETWORK_ERROR" }),
+    );
+    await render();
+    await press("Exportar relatório");
+
+    expect(modal().title).toBe("Sem conexão");
+    expect(modal().primaryAction.label).toBe("Tentar novamente");
+  });
+
+  it.each([
+    ["sem resultados", "nada"],
+    ["vazio", ""],
+  ])("a ação aparece no estado %s (SET 01.2 e 01.3)", async (_state, search) => {
+    sectorsService.listSectors.mockResolvedValue({
+      items: [],
+      pagination: { page: 1, pageSize: 10, totalItems: 0, totalPages: 1 },
+    });
+    await render();
+    if (search) {
+      await act(async () => {
+        const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
+        renderer.root.findByType(SearchFilterBar).props.onChangeText(search);
+      });
+      await act(async () => {});
+    }
+
+    expect(exportButton()).toBeDefined();
+  });
+
+  it("a ação aparece no erro de carregamento (SET 01.4)", async () => {
+    sectorsService.listSectors.mockRejectedValue(
+      new ApiRequestError("Erro", { status: 500, code: "INTERNAL_SERVER_ERROR" }),
+    );
+    await render();
+
+    expect(texts()).toContain("Não foi possível carregar os setores");
+    expect(exportButton()).toBeDefined();
+  });
+
+  it("sem permissão de leitura, a ação não aparece (cenário 6)", async () => {
+    await render([]);
+
+    expect(exportButton()).toBeUndefined();
+    expect(button("Exportar relatório")).toBeUndefined();
   });
 });

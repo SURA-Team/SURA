@@ -223,3 +223,40 @@ export const SECTOR_ALREADY_ACTIVE_DIALOG = Object.freeze({
   description: "Este setor já está ativo. Atualizamos a tela com a situação atual.",
   primaryAction: { label: "Entendi" },
 });
+
+/** Seção 5.3 das Mensagens: a mensagem de sucesso não repete os filtros. */
+export const SECTORS_REPORT_DOWNLOADED_DIALOG = Object.freeze({
+  iconName: "confirmed",
+  title: "Relatório de setores baixado.",
+  description: "",
+  primaryAction: { label: "Fechar" },
+});
+
+/**
+ * Seção 5.3 das Mensagens (falha na geração), com "Tentar novamente", que
+ * repete a exportação com os mesmos filtros (SPEC-006, D10).
+ */
+export function sectorsReportFailedDialog(onRetry) {
+  return {
+    iconName: "error",
+    title: "Não foi possível gerar o relatório",
+    description: "Tente novamente em instantes. Se o problema continuar, fale com o suporte.",
+    primaryAction: { label: "Tentar novamente", onPress: onRetry },
+    secondaryAction: { label: "Fechar" },
+  };
+}
+
+/**
+ * Exportação sem conexão (SPEC-006, D11).
+ * PENDENTE UX/UI (SPEC-006, plano, "Pendências", item 7): texto provisório; as
+ * Mensagens de Estrutura Organizacional não têm texto de sem conexão.
+ */
+export function sectorsReportOfflineDialog(onRetry) {
+  return {
+    iconName: "offline",
+    title: "Sem conexão",
+    description: "Verifique a internet e tente novamente.",
+    primaryAction: { label: "Tentar novamente", onPress: onRetry },
+    secondaryAction: { label: "Fechar" },
+  };
+}
