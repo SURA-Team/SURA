@@ -135,4 +135,4 @@ def test_RepositorioNaoTemMetodoDeAlterarNemDeExcluir(repository: type) -> None:
 
     public = {name for name in vars(repository) if not name.startswith("_")}
 
-    assert public <= {"append", "entries"}
+    assert public <= {"append", "entries", "list_page", "totals", "read_block"}

@@ -133,6 +133,28 @@ def _utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+def existing_property_sector(
+    properties: PropertyRepository,
+    sectors: SectorRepository,
+    type_sectors: PropertyTypeSectorRepository,
+    property_id: str,
+    sector_id: str,
+) -> tuple[Property, Sector]:
+    """A propriedade (404 `PROPERTY_NOT_FOUND`) e o setor do tipo dela (404
+    `SECTOR_NOT_FOUND`, tambem para o setor que existe fora do tipo). Quem chama ja conferiu
+    o alcance."""
+
+    prop = properties.get_by_id(property_id)
+    if prop is None:
+        raise PropertyNotFoundError
+
+    sector = sectors.get_by_id(sector_id)
+    if sector is None or sector_id not in type_sectors.get(prop.data.type).sector_ids:
+        raise SectorNotFoundError
+
+    return prop, sector
+
+
 class PropertySectorService:
     """Orquestra alcance, existencia, contagens, nomes, troca e auditoria do par."""
 
@@ -312,15 +334,9 @@ class PropertySectorService:
         if not reach.covers(property_id):
             raise PermissionDeniedError(permission)
 
-        prop = self._properties.get_by_id(property_id)
-        if prop is None:
-            raise PropertyNotFoundError
-
-        sector = self._sectors.get_by_id(sector_id)
-        if sector is None or sector_id not in self._type_sectors.get(prop.data.type).sector_ids:
-            raise SectorNotFoundError
-
-        return prop, sector
+        return existing_property_sector(
+            self._properties, self._sectors, self._type_sectors, property_id, sector_id
+        )
 
     def _ensure_eligible(
         self,

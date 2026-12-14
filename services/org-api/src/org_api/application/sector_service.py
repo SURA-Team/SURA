@@ -56,6 +56,7 @@ from org_api.domain.permissions import (
 from org_api.domain.property import PropertyType
 from org_api.domain.search_text import normalize_search_text
 from org_api.domain.sector import (
+    SECTOR_TYPE_LABELS,
     Sector,
     SectorPresence,
     SectorStatus,
@@ -68,11 +69,6 @@ SECTOR_RESOURCE_TYPE = "sector"
 SECTORS_REPORT_RESOURCE_ID = "sectors-report"
 REPORT_BLOCK_SIZE = 500
 REPORT_HEADER = ("Setor", "Tipo", "Presença", "Propriedades", "Colaboradores", "Status")
-SECTOR_TYPE_LABELS = {
-    SectorType.OPERATIONAL: "Operacional",
-    SectorType.ADMINISTRATIVE: "Administrativo",
-    SectorType.SUPPORT: "Suporte",
-}
 SECTOR_STATUS_LABELS = {SectorStatus.ACTIVE: "Ativo", SectorStatus.INACTIVE: "Inativo"}
 SECTOR_PRESENCE_LABELS = {
     SectorPresence.HOTELS: "Hotéis",

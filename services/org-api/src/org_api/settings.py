@@ -29,6 +29,9 @@ DEFAULT_USERS_API_LINK_COUNT_CACHE_TTL_SECONDS = 60.0
 # Nomes gravados no historico (SPEC-012, D3): uma tentativa, com este limite. Menor que o do
 # users-api, que espera 2 segundos por tentativa de `applyUserPropertyManagerChange`.
 DEFAULT_HISTORY_NAMES_TIMEOUT_SECONDS = 1.0
+# Teto de itens da exportacao do historico (SPEC-012, D9): acima dele, a resposta e 400, sem
+# arquivo cortado.
+DEFAULT_HISTORY_EXPORT_MAX_ITEMS = 50_000
 DEFAULT_FILES_API_BASE_URL = "http://localhost:8030/api/v1"
 DEFAULT_FILES_API_TIMEOUT_SECONDS = 2.0
 DEFAULT_FILES_API_MAX_RETRIES = 1
@@ -73,6 +76,7 @@ class OrgSettings:
     users_api_circuit_reset_seconds: float = DEFAULT_USERS_API_CIRCUIT_RESET_SECONDS
     users_api_link_count_cache_ttl_seconds: float = DEFAULT_USERS_API_LINK_COUNT_CACHE_TTL_SECONDS
     history_names_timeout_seconds: float = DEFAULT_HISTORY_NAMES_TIMEOUT_SECONDS
+    history_export_max_items: int = DEFAULT_HISTORY_EXPORT_MAX_ITEMS
     files_api_base_url: str = DEFAULT_FILES_API_BASE_URL
     files_api_timeout_seconds: float = DEFAULT_FILES_API_TIMEOUT_SECONDS
     files_api_max_retries: int = DEFAULT_FILES_API_MAX_RETRIES
@@ -169,6 +173,11 @@ def load_org_settings(env: Mapping[str, str] | None = None) -> OrgSettings:
             source,
             "HISTORY_NAMES_TIMEOUT_SECONDS",
             DEFAULT_HISTORY_NAMES_TIMEOUT_SECONDS,
+        ),
+        history_export_max_items=_read_positive_int(
+            source,
+            "HISTORY_EXPORT_MAX_ITEMS",
+            DEFAULT_HISTORY_EXPORT_MAX_ITEMS,
         ),
         files_api_base_url=_read_string(
             source,

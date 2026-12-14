@@ -12,6 +12,7 @@ from users_api_official_link_stub import OfficialLinkStub
 from org_api.api.dependencies import (
     get_audit_trail,
     get_collaborator_counter,
+    get_history_reader,
     get_history_recorder,
     get_job_title_repository,
     get_official_link_reader,
@@ -593,6 +594,7 @@ def contract_context() -> Iterator[ContractContext]:
     app.dependency_overrides[get_job_title_repository] = lambda: job_titles
     app.dependency_overrides[get_user_lookup] = lambda: managers
     app.dependency_overrides[get_history_recorder] = lambda: recorder
+    app.dependency_overrides[get_history_reader] = lambda: history
     app.dependency_overrides[get_property_user_links] = lambda: user_links
     app.dependency_overrides[get_sector_link_counter] = lambda: sector_link_counts
     app.dependency_overrides[get_property_sector_manager_repository] = lambda: sector_managers

@@ -18,6 +18,7 @@ from sura_common.tracing import (
 from org_api.application.address_lookup_service import AddressLookupService
 from org_api.application.company_lookup_service import CompanyLookupService
 from org_api.application.history_recorder import HistoryRecorder
+from org_api.application.history_service import HistoryService
 from org_api.application.job_title_service import JobTitleService
 from org_api.application.official_link_names import OfficialLinkNameResolver
 from org_api.application.organizational_manager_queries import (
@@ -26,6 +27,7 @@ from org_api.application.organizational_manager_queries import (
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
 from org_api.application.ports.collaborator_counter import CollaboratorCounter
+from org_api.application.ports.history_repository import HistoryReader
 from org_api.application.ports.job_title_repository import JobTitleRepository
 from org_api.application.ports.official_link import OfficialLinkReader
 from org_api.application.ports.permission_resolver import (
@@ -108,6 +110,7 @@ from org_api.infrastructure.repositories import (
     InMemorySectorJobTitleRepository,
     InMemorySectorRepository,
     PostgresCodeSequence,
+    PostgresHistoryRepository,
     PostgresJobTitleRepository,
     PostgresPropertyManagerChangeRepository,
     PostgresPropertyRepository,
@@ -138,6 +141,16 @@ def get_in_memory_history_repository() -> InMemoryHistoryRepository:
     PostgreSQL, cada repositorio grava os itens na propria transacao."""
 
     return InMemoryHistoryRepository()
+
+
+@lru_cache
+def get_history_reader() -> HistoryReader:
+    """Leitura do historico gravado pelos repositorios (SPEC-012, D8 e D9)."""
+
+    if get_org_settings().repository_backend == "postgres":
+        return PostgresHistoryRepository(get_session_factory())
+
+    return get_in_memory_history_repository()
 
 
 @lru_cache
@@ -594,6 +607,31 @@ def get_official_link_reader(
     """
 
     return client.for_request(correlation_id)
+
+
+def get_history_service(
+    history: Annotated[HistoryReader, Depends(get_history_reader)],
+    properties: Annotated[PropertyRepository, Depends(get_property_repository)],
+    sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
+    type_sectors: Annotated[
+        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
+    ],
+    job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
+    official_links: Annotated[OfficialLinkReader, Depends(get_official_link_reader)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> HistoryService:
+    """Consulta e exportacao do historico (SPEC-012)."""
+
+    return HistoryService(
+        history=history,
+        properties=properties,
+        sectors=sectors,
+        type_sectors=type_sectors,
+        job_titles=job_titles,
+        official_links=official_links,
+        audit_trail=audit_trail,
+        export_max_items=get_org_settings().history_export_max_items,
+    )
 
 
 def get_property_manager_directory(

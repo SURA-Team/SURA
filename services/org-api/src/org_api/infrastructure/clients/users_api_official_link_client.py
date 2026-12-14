@@ -115,14 +115,22 @@ class UsersApiOfficialLinkClient:
 
 
 class UsersApiOfficialLinkReader:
-    """Implementa o port OfficialLinkReader para uma requisicao."""
+    """Implementa o port OfficialLinkReader para uma requisicao.
+
+    O vinculo obtido e reaproveitado dentro da requisicao: `getProperty` confere o alcance
+    da consulta e o do historico, e uma chamada basta (SPEC-012, D10).
+    """
 
     def __init__(self, client: UsersApiOfficialLinkClient, correlation_id: str | None) -> None:
         self._client = client
         self._correlation_id = correlation_id
+        self._links: dict[str, OfficialLink | None] = {}
 
     def official_link(self, user_id: str) -> OfficialLink | None:
-        return self._client.official_link(user_id, self._correlation_id)
+        if user_id not in self._links:
+            self._links[user_id] = self._client.official_link(user_id, self._correlation_id)
+
+        return self._links[user_id]
 
 
 def _parse_link(body: Any, user_id: str) -> OfficialLink | None:

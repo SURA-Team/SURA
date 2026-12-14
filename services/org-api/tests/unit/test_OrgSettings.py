@@ -240,3 +240,10 @@ def test_LoadOrgSettingsLeOLimiteDaConsultaDeNomesDoHistorico() -> None:
     assert settings.history_names_timeout_seconds == 0.3
     with pytest.raises(ValueError, match="HISTORY_NAMES_TIMEOUT_SECONDS"):
         load_org_settings({"HISTORY_NAMES_TIMEOUT_SECONDS": "0"})
+
+
+def test_LoadOrgSettingsLeOTetoDaExportacaoDoHistorico() -> None:
+    assert load_org_settings({}).history_export_max_items == 50_000
+    assert load_org_settings({"HISTORY_EXPORT_MAX_ITEMS": "10"}).history_export_max_items == 10
+    with pytest.raises(ValueError, match="HISTORY_EXPORT_MAX_ITEMS"):
+        load_org_settings({"HISTORY_EXPORT_MAX_ITEMS": "0"})
