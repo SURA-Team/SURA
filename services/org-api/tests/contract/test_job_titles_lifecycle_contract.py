@@ -136,7 +136,7 @@ def test_AtivarCargoJaAtivoRetorna409(jt: JobTitleContractContext) -> None:
     assert response.json()["error"]["code"] == "JOB_TITLE_ALREADY_ACTIVE"
 
 
-def test_InativarComOcupantesOuConvitesRetorna409ComAsContagens(
+def test_InativarComOcupantesRetorna409ComAsContagens(
     jt: JobTitleContractContext,
 ) -> None:
     created = jt.create("Recepcionista")
@@ -150,7 +150,7 @@ def test_InativarComOcupantesOuConvitesRetorna409ComAsContagens(
     assert response.json()["error"] == {
         "code": "JOB_TITLE_HAS_LINKED_USERS",
         "message": "O cargo possui ocupantes ativos.",
-        "details": {"linkedUsersCount": 15, "pendingInvitationsCount": 1},
+        "details": {"linkedUsersCount": 15, "effects": {"pendingInvitationsCount": 1}},
     }
     assert jt.repository.get_by_id(created["id"]).is_active
 

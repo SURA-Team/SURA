@@ -127,7 +127,7 @@ def test_ExclusaoQuePerdeACorridaParaUmVinculoRespondeCargoEmUso(banco) -> None:
     with pytest.raises(JobTitleInUseError) as error:
         job_titles.delete("a")
 
-    assert (error.value.sectors_count, error.value.linked_users_count) == (1, 0)
+    assert error.value.details == {"sectorsCount": 1, "linkedUsersCount": 0}
     assert job_titles.get_by_id("a") is not None
 
 

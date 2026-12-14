@@ -46,11 +46,15 @@ def test_InactivateSemUsuariosDeVinculoAtivoInativaAPropriedade(ctx: ServiceCont
 def test_InactivateComUsuariosDeVinculoAtivoInformaAQuantidade(ctx: ServiceContext) -> None:
     property_id = _created_id(ctx)
     ctx.counter.counts[property_id] = 120
+    ctx.counter.pending_invitations[property_id] = 4
 
     with pytest.raises(PropertyHasLinkedUsersError) as error:
         inactivate_current(ctx, ADMIN, property_id)
 
-    assert error.value.linked_users_count == 120
+    assert error.value.details == {
+        "linkedUsersCount": 120,
+        "effects": {"pendingInvitationsCount": 4},
+    }
     assert ctx.service.get(ADMIN, property_id).property.is_inactive is False
 
 
@@ -92,7 +96,15 @@ def test_InactivateConsultaOServicoDeUsuariosSemUsarOCache(ctx: ServiceContext) 
 
     inactivate_current(ctx, ADMIN, property_id)
 
-    assert ctx.counter.cache_uses[-1] is False
+    assert ctx.counter.link_calls == [[property_id]]
+
+
+def test_InactivateNaoEBloqueadaPorConvitesPendentes(ctx: ServiceContext) -> None:
+    # ADR-052: o convite nao bloqueia.
+    property_id = _created_id(ctx)
+    ctx.counter.pending_invitations[property_id] = 2
+
+    assert inactivate_current(ctx, ADMIN, property_id).property.is_inactive is True
 
 
 def test_InactivateEncerraTodosOsResponsaveisERegistraNaAuditoria(ctx: ServiceContext) -> None:

@@ -30,6 +30,7 @@ from org_api.api.dependencies import (
 from org_api.application.errors import DependencyForbiddenError
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
+    PropertyLinkCount,
 )
 from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -148,19 +149,29 @@ class ContractPermissionResolver:
 @dataclass
 class ContractCollaboratorCounter:
     counts: dict[str, int] = field(default_factory=dict)
+    pending_invitations: dict[str, int] = field(default_factory=dict)
     available: bool = True
     calls: list[list[str]] = field(default_factory=list)
-    cache_uses: list[bool] = field(default_factory=list)
+    link_calls: list[list[str]] = field(default_factory=list)
 
-    def count_active_collaborators(
-        self, property_ids: Sequence[str], use_cache: bool = True
-    ) -> dict[str, int]:
+    def count_active_collaborators(self, property_ids: Sequence[str]) -> dict[str, int]:
         self.calls.append(list(property_ids))
-        self.cache_uses.append(use_cache)
         if not self.available:
             raise CollaboratorCountUnavailableError
 
         return {property_id: self.counts.get(property_id, 0) for property_id in property_ids}
+
+    def count_property_links(self, property_ids: Sequence[str]) -> dict[str, PropertyLinkCount]:
+        self.link_calls.append(list(property_ids))
+        if not self.available:
+            raise CollaboratorCountUnavailableError
+
+        return {
+            property_id: PropertyLinkCount(
+                self.counts.get(property_id, 0), self.pending_invitations.get(property_id, 0)
+            )
+            for property_id in property_ids
+        }
 
 
 @dataclass

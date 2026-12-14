@@ -1,12 +1,14 @@
 """Consultas de vinculos e contagens consumidas por Estrutura Organizacional (ADR-016).
 
 `listPropertyUserLinks` e `countPropertyUserLinks` do contrato de Usuarios
-(TASK-USER-003), `countSectorUserLinks` e `listPropertyJobTitles` (TASK-USER-012). So
-leitura: nenhuma delas altera registro.
+(TASK-USER-003), `countSectorUserLinks` e `listPropertyJobTitles` (TASK-USER-012) e
+`countStructureUserLinks` (SPEC-010). So leitura: nenhuma delas altera registro.
 
 Com `users.links.read` so com o escopo `property`, todas as propriedades pedidas precisam
 ser a do vinculo oficial de quem faz a requisicao: basta uma fora do alcance, ou a pessoa
-sem vinculo, para 403, sem contagem nem lista parcial (ADR-007; DEC-016, q3).
+sem vinculo, para 403, sem contagem nem lista parcial (ADR-007; DEC-016, q3). A contagem de
+`countStructureUserLinks` nao pertence a uma propriedade e exige a permissao sem escopo
+(SPEC-010, D14).
 """
 
 from __future__ import annotations
@@ -16,11 +18,17 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from users_api.application.errors import PermissionDeniedError
-from users_api.application.permission_checks import resolve_reach
+from users_api.application.permission_checks import require_unrestricted, resolve_reach
 from users_api.application.ports.official_link import OfficialLinkRepository
 from users_api.application.ports.user_link_repository import UserLinkRepository
+from users_api.domain.invitation_target import InvitationTarget
 from users_api.domain.permissions import LINKS_READ, Principal
-from users_api.domain.user import SectorLinkCount, UserLink
+from users_api.domain.user import (
+    PropertyLinkCount,
+    SectorLinkCount,
+    StructureLinkCount,
+    UserLink,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,7 +74,9 @@ class UserLinkQueries:
             total_pages=total_pages,
         )
 
-    def count_links(self, principal: Principal, property_ids: Sequence[str]) -> dict[str, int]:
+    def count_links(
+        self, principal: Principal, property_ids: Sequence[str]
+    ) -> list[PropertyLinkCount]:
         """Um item por `propertyId` distinto, na ordem recebida; desconhecida conta zero."""
 
         self._require_properties(principal, property_ids)
@@ -74,7 +84,10 @@ class UserLinkQueries:
         unique_ids = list(dict.fromkeys(property_ids))
         counts = self._repository.count_by_properties(unique_ids)
 
-        return {property_id: counts.get(property_id, 0) for property_id in unique_ids}
+        return [
+            PropertyLinkCount(property_id, *counts.get(property_id, (0, 0)))
+            for property_id in unique_ids
+        ]
 
     def count_sector_links(
         self,
@@ -97,6 +110,30 @@ class UserLinkQueries:
             SectorLinkCount(sector_id, property_id, *counts.get((sector_id, property_id), (0, 0)))
             for sector_id in unique_sectors
             for property_id in unique_properties
+        ]
+
+    def count_structure_links(
+        self,
+        principal: Principal,
+        sector_id: str | None,
+        job_title_ids: Sequence[str],
+    ) -> list[StructureLinkCount]:
+        """Um item por cargo distinto, na ordem recebida e so no setor informado, quando
+        houver; sem cargo, um item para o setor. Desconhecido conta zero."""
+
+        require_unrestricted(principal, LINKS_READ)
+
+        wanted: list[str | None] = [*dict.fromkeys(job_title_ids)] or [None]
+        counts = self._repository.count_by_targets(
+            [
+                InvitationTarget(sector_id=sector_id, job_title_id=job_title_id)
+                for job_title_id in wanted
+            ]
+        )
+
+        return [
+            StructureLinkCount(sector_id, job_title_id, *count)
+            for job_title_id, count in zip(wanted, counts, strict=True)
         ]
 
     def list_job_titles(

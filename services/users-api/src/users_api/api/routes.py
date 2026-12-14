@@ -69,6 +69,7 @@ from users_api.api.schemas import (
     RolePermissionsInput,
     RoleUpdateInput,
     SectorLinkCountsQuery,
+    StructureLinkCountsQuery,
     UserDirectoryLookupQuery,
     UserDirectoryQuery,
     UserLinkCountsQuery,
@@ -489,8 +490,12 @@ def count_property_user_links(
     return build_success_response(
         {
             "items": [
-                {"propertyId": property_id, "collaboratorsCount": count}
-                for property_id, count in counts.items()
+                {
+                    "propertyId": count.property_id,
+                    "collaboratorsCount": count.collaborators_count,
+                    "pendingInvitationsCount": count.pending_invitations_count,
+                }
+                for count in counts
             ]
         }
     )
@@ -517,6 +522,40 @@ def count_sector_user_links(
                 {
                     "sectorId": count.sector_id,
                     "propertyId": count.property_id,
+                    "linkedUsersCount": count.linked_users_count,
+                    "pendingInvitationsCount": count.pending_invitations_count,
+                }
+                for count in counts
+            ]
+        }
+    )
+
+
+@router.get(
+    "/structure-link-counts",
+    operation_id="countStructureUserLinks",
+    dependencies=[Depends(require_internal_consumer("countStructureUserLinks"))],
+)
+def count_structure_user_links(
+    request: Request,
+    principal: InternalPrincipalDep,
+    queries: LinkQueriesDep,
+) -> SuccessResponse:
+    """Colaboradores e convites pendentes por setor, por cargo ou por ambos (SPEC-010)."""
+
+    query = _validate_list_query(StructureLinkCountsQuery, request)
+    counts = queries.count_structure_links(
+        principal,
+        query.sectorId[0] if query.sectorId else None,
+        query.jobTitleId or [],
+    )
+
+    return build_success_response(
+        {
+            "items": [
+                {
+                    "sectorId": count.sector_id,
+                    "jobTitleId": count.job_title_id,
                     "linkedUsersCount": count.linked_users_count,
                     "pendingInvitationsCount": count.pending_invitations_count,
                 }
@@ -855,8 +894,8 @@ def list_users(
 
 
 # Depois das rotas fixas de `GET /users/...`, para `{id}` nao capturar `invitations`,
-# `identity`, `links`, `link-counts`, `sector-link-counts`, `property-job-titles`,
-# `property-manager-candidates`, `lookup` e `directory`.
+# `identity`, `links`, `link-counts`, `sector-link-counts`, `structure-link-counts`,
+# `property-job-titles`, `property-manager-candidates`, `lookup` e `directory`.
 @router.get("/{id}", operation_id="getUser")
 def get_user(
     request: Request,

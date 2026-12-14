@@ -18,12 +18,14 @@ from enum import Enum
 from uuid import uuid4
 
 from org_api.application.errors import (
+    DependencyUnavailableError,
     PermissionDeniedError,
     PreconditionFailedError,
     PreconditionRequiredError,
     SectorAlreadyExistsError,
     SectorHasLinkedUsersError,
     SectorNotFoundError,
+    raise_forbidden_from,
 )
 from org_api.application.pagination import Slice, paginate
 from org_api.application.ports.audit_trail import AuditTrail
@@ -37,13 +39,14 @@ from org_api.application.ports.sector_collaborator_counter import (
     SectorCollaboratorCounter,
     SectorCollaboratorCountUnavailableError,
 )
-from org_api.application.ports.sector_link_inspector import (
-    SectorBlockingLinks,
-    SectorLinkInspector,
-)
+from org_api.application.ports.sector_link_inspector import SectorLinkInspector
 from org_api.application.ports.sector_repository import SectorQuery, SectorRepository
+from org_api.application.ports.structure_link_counter import (
+    StructureLinkCountUnavailableError,
+)
 from org_api.domain.audit import AuditAction, AuditCategory, AuditEvent
 from org_api.domain.csv_report import build_csv
+from org_api.domain.operation_impact import impact_details
 from org_api.domain.permissions import (
     SECTORS_CREATE,
     SECTORS_READ,
@@ -265,8 +268,8 @@ class SectorService:
     ) -> SectorView:
         """Inativa o setor (`inactivateSector`).
 
-        Recusa a inativacao enquanto houver vinculos ativos (`RN-ORG-61` a
-        `RN-ORG-64`). A conferencia roda dentro da gravacao, com o setor bloqueado
+        Recusa a inativacao enquanto o setor estiver vinculado a tipo de propriedade
+        (`RN-ORG-61` e ADR-052). A conferencia roda dentro da gravacao, com o setor bloqueado
         contra o vinculo por tipo simultaneo (TASK-ORG-015). A inativacao nao altera os
         cargos do catalogo nem a lista de cargos do setor: a `RN-ORG-94`, que os inativava
         junto, foi descontinuada (TASK-ORG-015).
@@ -309,11 +312,25 @@ class SectorService:
         return self._view(active)
 
     def _ensure_unlinked(self, sector_id: str) -> None:
-        """Lanca o 409 `SECTOR_HAS_LINKED_USERS` quando ha vinculo ativo; unico ponto do erro."""
+        """Lanca o 409 `SECTOR_HAS_LINKED_USERS` quando o setor tem vinculo com tipo de
+        propriedade; unico ponto do erro. Usuarios e convites nao bloqueiam (ADR-052).
 
-        links = self._link_inspector.find_blocking_links(sector_id)
-        if links.any:
-            raise SectorHasLinkedUsersError(_blocking_details(links))
+        Sem resposta do Servico de Usuarios, a inativacao e impedida (HTTP 503).
+        """
+
+        try:
+            links = self._link_inspector.find_blocking_links(sector_id)
+        except StructureLinkCountUnavailableError as exc:
+            raise_forbidden_from(exc)
+            raise DependencyUnavailableError from exc
+
+        if links.blocks_inactivation:
+            raise SectorHasLinkedUsersError(
+                impact_details(
+                    {"propertyTypes": list(links.property_types)},
+                    {"pendingInvitationsCount": links.pending_invitations_count},
+                )
+            )
 
     def list(
         self,
@@ -693,22 +710,6 @@ def _count_cell(value: int | None) -> str:
     """Celula de contagem do CSV: vazia quando a contagem falta."""
 
     return "" if value is None else str(value)
-
-
-def _blocking_details(links: SectorBlockingLinks) -> dict[str, object]:
-    """Monta `details` do `SECTOR_HAS_LINKED_USERS` so com o que bloqueou."""
-
-    details: dict[str, object] = {}
-    if links.property_types:
-        details["propertyTypes"] = list(links.property_types)
-    if links.linked_users_count:
-        details["linkedUsersCount"] = links.linked_users_count
-    if links.pending_invitations_count:
-        details["pendingInvitationsCount"] = links.pending_invitations_count
-    if links.active_responsibilities_count:
-        details["activeResponsibilitiesCount"] = links.active_responsibilities_count
-
-    return details
 
 
 def _require(principal: Principal, permission: str) -> None:

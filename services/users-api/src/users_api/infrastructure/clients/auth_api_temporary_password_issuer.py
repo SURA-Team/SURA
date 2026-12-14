@@ -3,12 +3,14 @@
 Idempotente pela `Idempotency-Key`: a repeticao com a mesma chave nao gera outra senha
 nem outro e-mail e devolve o `expiresAt` original. Queda de conexao, timeout e HTTP 5xx
 sao repetidos com a mesma chave ate `max_retries`; sem HTTP 200, o envio fica pendente.
-A autenticacao entre servicos esta PENDENTE e depende de ADR proprio.
+`service_token` devolve o token de servico do ADR-031, que vai em `Authorization`
+(SPEC-010, D11).
 """
 
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from datetime import datetime
 from urllib.parse import quote
 
@@ -29,15 +31,25 @@ logger = _json_stdout_logger(DEPENDENCY_LOGGER_NAME)
 
 
 class AuthApiTemporaryPasswordIssuer:
-    def __init__(self, client: httpx.Client, max_retries: int = 1, env: str = "local") -> None:
+    def __init__(
+        self,
+        client: httpx.Client,
+        max_retries: int = 1,
+        env: str = "local",
+        service_token: Callable[[], str | None] | None = None,
+    ) -> None:
         self._client = client
         self._max_retries = max_retries
         self._env = env
+        self._service_token = service_token
 
     def issue(self, user_id: str, idempotency_key: str, correlation_id: str | None) -> datetime:
         headers = {IDEMPOTENCY_KEY_HEADER: idempotency_key}
         if correlation_id:
             headers[CORRELATION_ID_HEADER] = correlation_id
+        token = self._service_token() if self._service_token is not None else None
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
         path = ISSUE_PATH.format(user_id=quote(user_id, safe=""))
 
         for attempt in range(self._max_retries + 1):

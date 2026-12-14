@@ -154,7 +154,9 @@ class PostgresJobTitleRepository:
                     .select_from(SectorJobTitleModel)
                     .where(SectorJobTitleModel.job_title_id == job_title_id)
                 )
-            raise JobTitleInUseError(sectors_count or 0, 0) from exc
+            raise JobTitleInUseError(
+                {"sectorsCount": sectors_count or 0, "linkedUsersCount": 0}
+            ) from exc
 
 
 # Chave estrangeira de `sector_job_titles` para `job_titles` (migration 20261020_org010a).

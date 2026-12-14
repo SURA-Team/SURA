@@ -334,7 +334,7 @@ def register_error_handlers(app: FastAPI) -> None:
             status.HTTP_409_CONFLICT,
             PROPERTY_HAS_LINKED_USERS_CODE,
             PROPERTY_HAS_LINKED_USERS_MESSAGE,
-            {"linkedUsersCount": exc.linked_users_count},
+            exc.details,
         )
 
     async def on_sector_already_exists(
@@ -481,10 +481,7 @@ def register_error_handlers(app: FastAPI) -> None:
             status.HTTP_409_CONFLICT,
             JOB_TITLE_HAS_LINKED_USERS_CODE,
             JOB_TITLE_HAS_LINKED_USERS_MESSAGE,
-            {
-                "linkedUsersCount": exc.linked_users_count,
-                "pendingInvitationsCount": exc.pending_invitations_count,
-            },
+            exc.details,
         )
 
     async def on_job_title_in_use(request: Request, exc: JobTitleInUseError) -> JSONResponse:
@@ -493,10 +490,7 @@ def register_error_handlers(app: FastAPI) -> None:
             status.HTTP_409_CONFLICT,
             JOB_TITLE_IN_USE_CODE,
             JOB_TITLE_IN_USE_MESSAGE,
-            {
-                "sectorsCount": exc.sectors_count,
-                "linkedUsersCount": exc.linked_users_count,
-            },
+            exc.details,
         )
 
     async def on_invalid_job_title_parent(

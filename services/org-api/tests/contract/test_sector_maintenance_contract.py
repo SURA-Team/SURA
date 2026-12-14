@@ -172,7 +172,6 @@ def test_InativacaoDeSetorComVinculoAtivoRetorna409(api: ContractContext) -> Non
         property_types=("hotel",),
         linked_users_count=700,
         pending_invitations_count=3,
-        active_responsibilities_count=2,
     )
     response = _inactivate(api, created["id"], '"v1"')
 
@@ -181,9 +180,7 @@ def test_InativacaoDeSetorComVinculoAtivoRetorna409(api: ContractContext) -> Non
     assert error["code"] == "SECTOR_HAS_LINKED_USERS"
     assert error["details"] == {
         "propertyTypes": ["hotel"],
-        "linkedUsersCount": 700,
-        "pendingInvitationsCount": 3,
-        "activeResponsibilitiesCount": 2,
+        "effects": {"pendingInvitationsCount": 3},
     }
     assert _get(api, created["id"]).json()["data"]["status"] == "active"
 

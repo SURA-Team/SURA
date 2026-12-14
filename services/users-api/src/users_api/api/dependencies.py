@@ -103,6 +103,7 @@ from users_api.infrastructure.clients.org_api_structure_names import (
     OrgApiStructureNames,
 )
 from users_api.infrastructure.clients.service_token import (
+    AUTH_AUDIENCE,
     ORG_AUDIENCE,
     build_service_token_provider,
     service_token_for,
@@ -447,6 +448,7 @@ def get_temporary_password_issuer() -> TemporaryPasswordIssuer:
         ),
         max_retries=settings.auth_api_max_retries,
         env=settings.sura_env,
+        service_token=service_token_for(build_service_token_provider(settings), AUTH_AUDIENCE),
     )
 
 
@@ -461,6 +463,7 @@ def get_temporary_password_revoker() -> TemporaryPasswordRevoker:
         ),
         max_retries=settings.auth_api_max_retries,
         env=settings.sura_env,
+        service_token=service_token_for(build_service_token_provider(settings), AUTH_AUDIENCE),
     )
 
 

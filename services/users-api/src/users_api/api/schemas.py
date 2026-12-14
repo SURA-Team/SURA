@@ -27,11 +27,12 @@ PERMISSION_CODE_PATTERN = r"^[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*$"
 # `RoleCode` do contrato de Usuarios (ADR-013).
 ROLE_CODE_PATTERN = r"^[a-z][a-z0-9-]{1,49}$"
 # Limites do contrato de Usuarios (`Page` e `PageSize` int32, `countPropertyUserLinks`,
-# `countSectorUserLinks` e `listPropertyJobTitles`).
+# `countSectorUserLinks`, `countStructureUserLinks` e `listPropertyJobTitles`).
 MAX_PAGE = 2_147_483_647
 MAX_PAGE_SIZE = 100
 MAX_PROPERTY_IDS = 100
 MAX_SECTOR_IDS = 100
+MAX_JOB_TITLE_IDS = 100
 # `listPropertyManagerCandidates`.
 MAX_CANDIDATES_LIMIT = 50
 DEFAULT_CANDIDATES_LIMIT = 8
@@ -48,6 +49,7 @@ MAX_USER_ID_LENGTH = 64
 # Sem caracteres de controle: o PostgreSQL recusa NUL em texto.
 PropertyId = Annotated[str, StringConstraints(min_length=1, pattern=r"^[^\x00-\x1f\x7f]+$")]
 SectorId = PropertyId
+JobTitleId = PropertyId
 # Texto de busca e identificadores dos filtros de `listUsers`, com a mesma restricao.
 FilterText = PropertyId
 
@@ -115,6 +117,30 @@ class SectorLinkCountsQuery(BaseModel):
 
     sectorId: Annotated[list[SectorId], Field(min_length=1, max_length=MAX_SECTOR_IDS)]
     propertyId: Annotated[list[PropertyId], Field(min_length=1, max_length=MAX_PROPERTY_IDS)]
+
+
+class StructureLinkCountsQuery(BaseModel):
+    """`countStructureUserLinks`: um `sectorId` e ate 100 `jobTitleId`, com pelo menos um
+    dos dois. Cada parametro chega como lista, e o setor repetido e recusado."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # `jobTitleId` vem antes, para a validacao de `sectorId` ja o conhecer.
+    jobTitleId: Annotated[
+        list[JobTitleId] | None, Field(min_length=1, max_length=MAX_JOB_TITLE_IDS)
+    ] = None
+    sectorId: Annotated[
+        list[SectorId] | None, Field(min_length=1, max_length=1, validate_default=True)
+    ] = None
+
+    @field_validator("sectorId")
+    @classmethod
+    def _required_without_job_title(
+        cls, value: list[str] | None, info: ValidationInfo
+    ) -> list[str] | None:
+        if value is None and "jobTitleId" in info.data and info.data["jobTitleId"] is None:
+            raise ValueError("Informe sectorId ou jobTitleId.")
+        return value
 
 
 class PropertyJobTitlesQuery(BaseModel):

@@ -6,6 +6,9 @@ HTTP pela camada de API.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 
 class PermissionDeniedError(Exception):
     """O usuario nao possui a permissao exigida (HTTP 403, `FORBIDDEN`)."""
@@ -38,6 +41,19 @@ def raise_forbidden_from(exc: BaseException) -> None:
         raise PermissionDeniedError(cause.required_permission) from exc
 
 
+class OperationBlockedError(Exception):
+    """Recusa por impedimento (HTTP 409, ADR-052 e SPEC-010, D6 e D9).
+
+    `details` vai para a resposta como esta: na raiz, o que bloqueia; em `effects`, o que
+    seria cancelado ou reorganizado, sem bloquear. Quem recusa o monta com `impact_details`,
+    com as contagens de valor zero.
+    """
+
+    def __init__(self, details: Mapping[str, Any]) -> None:
+        super().__init__(details)
+        self.details = dict(details)
+
+
 class PropertyNotFoundError(Exception):
     """Propriedade inexistente (HTTP 404, `PROPERTY_NOT_FOUND`)."""
 
@@ -56,13 +72,9 @@ class AddressNotFoundError(Exception):
     com o circuito aberto (HTTP 404, `ADDRESS_NOT_FOUND`, ADR-027; SPEC-005, D4)."""
 
 
-class PropertyHasLinkedUsersError(Exception):
+class PropertyHasLinkedUsersError(OperationBlockedError):
     """A propriedade possui usuarios com vinculo ativo (HTTP 409,
     `PROPERTY_HAS_LINKED_USERS`, com `details.linkedUsersCount`)."""
-
-    def __init__(self, linked_users_count: int) -> None:
-        super().__init__(linked_users_count)
-        self.linked_users_count = linked_users_count
 
 
 class DependencyUnavailableError(Exception):
@@ -78,24 +90,16 @@ class JobTitleAlreadyExistsError(Exception):
     `JOB_TITLE_ALREADY_EXISTS`; `RN-ORG-78` e `RN-ORG-81`)."""
 
 
-class JobTitleInUseError(Exception):
+class JobTitleInUseError(OperationBlockedError):
     """O cargo consta da lista de cargos de algum setor ou tem ocupantes e nao pode ser
-    excluido (HTTP 409, `JOB_TITLE_IN_USE`); para tira-lo de uso, inativa-se o cargo."""
-
-    def __init__(self, sectors_count: int, linked_users_count: int) -> None:
-        super().__init__(sectors_count, linked_users_count)
-        self.sectors_count = sectors_count
-        self.linked_users_count = linked_users_count
+    excluido (HTTP 409, `JOB_TITLE_IN_USE`); para tira-lo de uso, inativa-se o cargo.
+    `details` traz `sectorsCount` e `linkedUsersCount`, sem `effects`."""
 
 
-class JobTitleHasLinkedUsersError(Exception):
-    """O cargo tem ocupantes ativos ou convites pendentes e nao pode ser inativado
-    (HTTP 409, `JOB_TITLE_HAS_LINKED_USERS`; `RN-ORG-84` e `RN-ORG-100`)."""
-
-    def __init__(self, linked_users_count: int, pending_invitations_count: int) -> None:
-        super().__init__(linked_users_count, pending_invitations_count)
-        self.linked_users_count = linked_users_count
-        self.pending_invitations_count = pending_invitations_count
+class JobTitleHasLinkedUsersError(OperationBlockedError):
+    """O cargo tem ocupantes ativos e nao pode ser inativado (HTTP 409,
+    `JOB_TITLE_HAS_LINKED_USERS`; `RN-ORG-84`). Os convites pendentes nao bloqueiam e vem em
+    `details.effects` (ADR-052)."""
 
 
 class InvalidJobTitleParentError(Exception):
@@ -126,16 +130,9 @@ class SectorNotFoundError(Exception):
     """Setor inexistente (HTTP 404, `SECTOR_NOT_FOUND`)."""
 
 
-class SectorHasLinkedUsersError(Exception):
-    """O setor possui vinculos ativos que impedem a inativacao (HTTP 409,
-    `SECTOR_HAS_LINKED_USERS`), conforme `RN-ORG-61` a `RN-ORG-64`.
-
-    `details` informa o que bloqueou, nos campos do exemplo do contrato.
-    """
-
-    def __init__(self, details: dict[str, object]) -> None:
-        super().__init__(details)
-        self.details = details
+class SectorHasLinkedUsersError(OperationBlockedError):
+    """O setor esta vinculado a tipo de propriedade e nao pode ser inativado (HTTP 409,
+    `SECTOR_HAS_LINKED_USERS`, com `details.propertyTypes`; `RN-ORG-61` e ADR-052)."""
 
 
 class PreconditionRequiredError(Exception):
@@ -156,13 +153,9 @@ class UnknownSectorsError(Exception):
     `sectorIds`); nada e aplicado."""
 
 
-class PropertyTypeSectorRemovalBlockedError(Exception):
+class PropertyTypeSectorRemovalBlockedError(OperationBlockedError):
     """A lista retira setor com usuarios ativos ou convites pendentes em propriedade do
     tipo (HTTP 409, `SECTOR_HAS_LINKED_USERS`, ADR-017).
 
     `details` informa os setores bloqueados e, por setor, as propriedades e as contagens.
     """
-
-    def __init__(self, details: dict[str, object]) -> None:
-        super().__init__(details)
-        self.details = details

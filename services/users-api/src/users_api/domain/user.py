@@ -96,6 +96,26 @@ class SectorLinkCount:
 
 
 @dataclass(frozen=True, slots=True)
+class PropertyLinkCount:
+    """Contagem de uma propriedade (`PropertyUserLinkCount`; SPEC-010, FR-010)."""
+
+    property_id: str
+    collaborators_count: int
+    pending_invitations_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class StructureLinkCount:
+    """Contagem por setor, por cargo ou por setor e cargo (`StructureUserLinkCount`,
+    SPEC-010, FR-011). O campo que a consulta nao informou fica nulo."""
+
+    sector_id: str | None
+    job_title_id: str | None
+    linked_users_count: int
+    pending_invitations_count: int
+
+
+@dataclass(frozen=True, slots=True)
 class UserDirectoryEntry:
     """Colaborador do diretorio do Chat e de Tarefas (`UserDirectoryEntry`, SPEC-022 e
     SPEC-035, DEC-003 q3).

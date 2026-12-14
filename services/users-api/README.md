@@ -13,6 +13,7 @@ Serviço de Usuários do SURA. Nesta versão, expõe à Auth API as duas consult
 | `listPropertyUserLinks` | `GET /api/v1/users/links?propertyId=&page=&pageSize=` | Estrutura Organizacional |
 | `countPropertyUserLinks` | `GET /api/v1/users/link-counts?propertyId=` (repetido, até 100) | Estrutura Organizacional |
 | `countSectorUserLinks` | `GET /api/v1/users/sector-link-counts?sectorId=&propertyId=` (cada um repetido, até 100) | Estrutura Organizacional |
+| `countStructureUserLinks` | `GET /api/v1/users/structure-link-counts?sectorId=&jobTitleId=` (um setor, cargos repetidos, até 100, ou ambos) | Estrutura Organizacional |
 | `listPropertyJobTitles` | `GET /api/v1/users/property-job-titles?propertyId=` (repetido, até 100) | Estrutura Organizacional |
 | `listPropertyManagerCandidates` | `GET /api/v1/users/property-manager-candidates?query=&limit=` | Estrutura Organizacional |
 | `lookupUsersByIds` | `GET /api/v1/users/lookup?id=&propertyId=` (`id` repetido, até 100) | Estrutura Organizacional |
@@ -57,9 +58,11 @@ A [TASK-USER-012](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks
 - `countSectorUserLinks` devolve um item por par setor e propriedade, sem repetição, na ordem dos setores e, em cada setor, na das propriedades, com `linkedUsersCount` (colaboradores) e `pendingInvitationsCount` (usuários em `invited` ou `invitation_expired` cujo vínculo indicado no convite está no par). Convites cancelados e usuários inativos não entram. Estrutura Organizacional a usa para recusar a retirada de setor do tipo de propriedade.
 - `listPropertyJobTitles` devolve, por propriedade, os `jobTitleId` distintos dos colaboradores, em ordem crescente (por ponto de código, calculada no serviço, e não pela collation do banco), sem filtrar pela situação do cargo nem do setor.
 
+A SPEC-010 acrescenta `countStructureUserLinks`, que conta, no mesmo critério, os colaboradores e os convites pendentes de um setor, de cargos ou de cargos dentro do setor, em todas as propriedades, e o `pendingInvitationsCount` em `countPropertyUserLinks`. Exige `users.links.read` sem escopo.
+
 Par ou propriedade sem vínculo, ou desconhecidos, devolvem zero ou lista vazia, e não erro.
 
-As quatro exigem o Bearer de quem chama, repassado por Estrutura Organizacional, e a permissão `users.links.read`, resolvida pela Auth API (`GET /auth/me/permissions`, ADR-007) com timeout, retentativa e circuit breaker. Sem token, a resposta é 401; sem a permissão, 403 `FORBIDDEN`; com a Auth API fora do ar, 503 `SERVICE_UNAVAILABLE`. A falha da Auth API vai para o log em JSON, com o `X-Correlation-ID` recebido e sem o token.
+As cinco exigem o Bearer de quem chama, repassado por Estrutura Organizacional, e a permissão `users.links.read`, resolvida pela Auth API (`GET /auth/me/permissions`, ADR-007) com timeout, retentativa e circuit breaker. Sem token, a resposta é 401; sem a permissão, 403 `FORBIDDEN`; com a Auth API fora do ar, 503 `SERVICE_UNAVAILABLE`. A falha da Auth API vai para o log em JSON, com o `X-Correlation-ID` recebido e sem o token.
 
 Até a [TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), a auth-api não responde `getCurrentUserPermissions`, e no Compose essas rotas respondem 503.
 

@@ -6,6 +6,8 @@ import pytest
 from sector_fixtures import FIXED_NOW, SECTOR_ADMIN, SectorContext, sector_principal
 
 from org_api.application.errors import (
+    DependencyForbiddenError,
+    DependencyUnavailableError,
     PermissionDeniedError,
     PreconditionFailedError,
     PreconditionRequiredError,
@@ -14,6 +16,9 @@ from org_api.application.errors import (
     SectorNotFoundError,
 )
 from org_api.application.ports.sector_link_inspector import SectorBlockingLinks
+from org_api.application.ports.structure_link_counter import (
+    StructureLinkCountUnavailableError,
+)
 from org_api.domain.audit import AuditAction
 from org_api.domain.permissions import SECTORS_CREATE, SECTORS_READ, SECTORS_UPDATE
 from org_api.domain.sector import SectorAlreadyInactiveError, SectorStatus, SectorType
@@ -169,36 +174,76 @@ def test_InactivateInativaOSetorEAudita(sector_ctx: SectorContext) -> None:
     )
 
 
-@pytest.mark.parametrize(
-    ("links", "details"),
-    [
-        (SectorBlockingLinks(property_types=("hotel",)), {"propertyTypes": ["hotel"]}),
-        (SectorBlockingLinks(linked_users_count=700), {"linkedUsersCount": 700}),
-        (SectorBlockingLinks(pending_invitations_count=3), {"pendingInvitationsCount": 3}),
-        (
-            SectorBlockingLinks(active_responsibilities_count=2),
-            {"activeResponsibilitiesCount": 2},
-        ),
-    ],
-)
-def test_InactivateComVinculoAtivoERecusada(
-    sector_ctx: SectorContext,
-    links: SectorBlockingLinks,
-    details: dict[str, object],
+@pytest.mark.parametrize("pending", [0, 3])
+def test_InactivateDeSetorVinculadoATipoERecusada(
+    sector_ctx: SectorContext, pending: int
 ) -> None:
     sector_id = _create(sector_ctx)
-    sector_ctx.links.links[sector_id] = links
+    sector_ctx.links.links[sector_id] = SectorBlockingLinks(
+        property_types=("hotel",), linked_users_count=700, pending_invitations_count=pending
+    )
 
     with pytest.raises(SectorHasLinkedUsersError) as error:
         sector_ctx.service.inactivate(SECTOR_ADMIN, sector_id, expected_version=1)
 
-    assert error.value.details == details
+    assert error.value.details == {
+        "propertyTypes": ["hotel"],
+        "effects": {"pendingInvitationsCount": pending},
+    }
     stored = sector_ctx.repository.get_by_id(sector_id)
     assert stored is not None
     assert stored.status is SectorStatus.ACTIVE
     assert [event.action for event in sector_ctx.audit.list_events()] == [
         AuditAction.SECTOR_CREATED
     ]
+
+
+def test_InactivateNaoEBloqueadaPorUsuariosNemConvites(sector_ctx: SectorContext) -> None:
+    # ADR-052: so o vinculo com tipo de propriedade bloqueia.
+    sector_id = _create(sector_ctx)
+    sector_ctx.links.links[sector_id] = SectorBlockingLinks(
+        linked_users_count=700, pending_invitations_count=3
+    )
+
+    view = sector_ctx.service.inactivate(SECTOR_ADMIN, sector_id, expected_version=1)
+
+    assert view.sector.status is SectorStatus.INACTIVE
+
+
+def _links_falham(
+    sector_ctx: SectorContext, monkeypatch: pytest.MonkeyPatch, cause: Exception | None
+) -> None:
+    def falhar(sector_id: str) -> SectorBlockingLinks:
+        del sector_id
+        raise StructureLinkCountUnavailableError from cause
+
+    monkeypatch.setattr(sector_ctx.links, "find_blocking_links", falhar)
+
+
+def test_InactivateSemServicoDeUsuariosEImpedida(
+    sector_ctx: SectorContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sector_id = _create(sector_ctx)
+    _links_falham(sector_ctx, monkeypatch, None)
+
+    with pytest.raises(DependencyUnavailableError):
+        sector_ctx.service.inactivate(SECTOR_ADMIN, sector_id, expected_version=1)
+
+    stored = sector_ctx.repository.get_by_id(sector_id)
+    assert stored is not None
+    assert stored.status is SectorStatus.ACTIVE
+
+
+def test_InactivateRepassaO403DoServicoDeUsuarios(
+    sector_ctx: SectorContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sector_id = _create(sector_ctx)
+    _links_falham(sector_ctx, monkeypatch, DependencyForbiddenError("users.links.read"))
+
+    with pytest.raises(PermissionDeniedError) as error:
+        sector_ctx.service.inactivate(SECTOR_ADMIN, sector_id, expected_version=1)
+
+    assert error.value.required_permission == "users.links.read"
 
 
 def test_InactivateDeSetorJaInativoLancaAlreadyInactive(sector_ctx: SectorContext) -> None:

@@ -22,6 +22,7 @@ from org_api.application.errors import (
     SectorHasLinkedUsersError,
     UnknownSectorsError,
 )
+from org_api.application.ports.structure_link_counter import StructureLinkCount
 from org_api.application.sector_service import SectorService
 from org_api.domain.permissions import SECTORS_UPDATE, GrantedPermission, Principal
 from org_api.domain.property import PropertyType
@@ -218,7 +219,7 @@ def test_InativacaoDeSetorVinculadoLeOsVinculosUmaVezNaGravacao(banco) -> None:
     service = SectorService(
         repository=sectors,
         audit_trail=InMemoryAuditTrail(),
-        link_inspector=PropertyTypeSectorLinkInspector(type_sectors),
+        link_inspector=PropertyTypeSectorLinkInspector(type_sectors, _SemVinculos()),
         property_type_sectors=type_sectors,
         property_counter=PostgresPropertyRepository(session_factory),
         code_sequence=InMemoryCodeSequence(),
@@ -228,7 +229,10 @@ def test_InativacaoDeSetorVinculadoLeOsVinculosUmaVezNaGravacao(banco) -> None:
     with pytest.raises(SectorHasLinkedUsersError) as erro:
         service.inactivate(_ADMIN, "recepcao", expected_version=1)
 
-    assert erro.value.details == {"propertyTypes": ["headquarters"]}
+    assert erro.value.details == {
+        "propertyTypes": ["headquarters"],
+        "effects": {"pendingInvitationsCount": 0},
+    }
     assert type_sectors.leituras == 1
     assert sectors.get_by_id("recepcao").is_active  # type: ignore[union-attr]
 
@@ -286,6 +290,14 @@ def test_ListByTypeLeTodasAsPropriedadesDoTipoNoPostgres(banco) -> None:
     assert [p.property_id for p in repository.list_by_type(PropertyType.HEADQUARTERS)] == [
         "p-sede"
     ]
+
+
+class _SemVinculos:
+    """Contagem por setor do Servico de Usuarios, sempre zerada (SPEC-010)."""
+
+    def count_sector(self, sector_id):  # type: ignore[no-untyped-def]
+        del sector_id
+        return StructureLinkCount(0, 0)
 
 
 class _SemColaboradores:

@@ -19,6 +19,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import text
 
+from org_api.application.ports.structure_link_counter import StructureLinkCount
 from org_api.application.sector_service import SectorService
 from org_api.domain.permissions import SECTORS_CREATE, GrantedPermission, Principal
 from org_api.domain.sector import SectorType
@@ -73,7 +74,7 @@ def _service(engine) -> SectorService:
     return SectorService(
         repository=PostgresSectorRepository(session_factory),
         audit_trail=InMemoryAuditTrail(),
-        link_inspector=PropertyTypeSectorLinkInspector(type_sectors),
+        link_inspector=PropertyTypeSectorLinkInspector(type_sectors, _SemVinculos()),
         property_type_sectors=type_sectors,
         property_counter=PostgresPropertyRepository(session_factory),
         code_sequence=PostgresCodeSequence(session_factory, SECTOR_CODE_SEQUENCE_NAME),
@@ -154,6 +155,14 @@ def test_DowngradeRemoveAColunaEASequence(banco) -> None:
     assert sequence == 0
     assert column == 0
     command.upgrade(_alembic(), "head")
+
+
+class _SemVinculos:
+    """Contagem por setor do Servico de Usuarios, sempre zerada (SPEC-010)."""
+
+    def count_sector(self, sector_id):  # type: ignore[no-untyped-def]
+        del sector_id
+        return StructureLinkCount(0, 0)
 
 
 class _SemColaboradores:

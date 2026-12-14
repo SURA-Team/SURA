@@ -237,7 +237,7 @@ def test_InativacaoComUsuariosDeVinculoAtivoRetorna409ComAQuantidade(
         "error": {
             "code": "PROPERTY_HAS_LINKED_USERS",
             "message": "A propriedade possui colaboradores vinculados.",
-            "details": {"linkedUsersCount": 120},
+            "details": {"linkedUsersCount": 120, "effects": {"pendingInvitationsCount": 0}},
         },
     }
 

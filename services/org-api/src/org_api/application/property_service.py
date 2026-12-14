@@ -65,6 +65,7 @@ from org_api.application.ports.user_lookup import (
 from org_api.application.scope_checks import resolve_property_reach
 from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.brazilian_states import states_of_region
+from org_api.domain.operation_impact import impact_details
 from org_api.domain.permissions import (
     PROPERTIES_CREATE,
     PROPERTIES_READ,
@@ -301,7 +302,7 @@ class PropertyService:
         """Inativa a propriedade sem usuarios de vinculo ativo (`RN-ORG-13`).
 
         Sem resposta do Servico de Usuarios, a inativacao e impedida (fail closed).
-        Convites pendentes (`RN-ORG-16`) ainda nao bloqueiam: falta a contagem nos contratos.
+        Os convites pendentes nao bloqueiam e vem em `details.effects` da recusa (ADR-052).
         Exige o `If-Match` (HTTP 428) com a versao atual (HTTP 412, ADR-017).
         """
 
@@ -312,18 +313,19 @@ class PropertyService:
             raise PropertyAlreadyInactiveError
 
         try:
-            # A inativacao decide uma escrita (RN-ORG-13), entao nao pode usar a contagem em cache.
-            counts = self._collaborator_counter.count_active_collaborators(
-                [property_id], use_cache=False
-            )
+            # A inativacao decide uma escrita (RN-ORG-13), entao nao usa a contagem em cache.
+            links = self._collaborator_counter.count_property_links([property_id])[property_id]
         except CollaboratorCountUnavailableError as exc:
             raise_forbidden_from(exc)
             raise DependencyUnavailableError from exc
 
-        linked_users = counts[property_id]
-
-        if linked_users > 0:
-            raise PropertyHasLinkedUsersError(linked_users)
+        if links.collaborators_count > 0:
+            raise PropertyHasLinkedUsersError(
+                impact_details(
+                    {"linkedUsersCount": links.collaborators_count},
+                    {"pendingInvitationsCount": links.pending_invitations_count},
+                )
+            )
 
         inactive = current.inactivate(updated_at=self._clock())
         self._repository.save(inactive)

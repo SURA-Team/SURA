@@ -9,6 +9,7 @@ from typing import Annotated
 import httpx
 from fastapi import Depends, Header, Request
 from sqlalchemy.orm import Session, sessionmaker
+from sura_common.service_auth import ServiceTokenProvider
 from sura_common.tracing import (
     CORRELATION_ID_HEADER,
     generate_correlation_id,
@@ -59,6 +60,7 @@ from org_api.application.ports.sector_job_title_repository import (
 )
 from org_api.application.ports.sector_link_inspector import SectorLinkInspector
 from org_api.application.ports.sector_repository import SectorRepository
+from org_api.application.ports.structure_link_counter import StructureLinkCounter
 from org_api.application.ports.user_lookup import UserLookup
 from org_api.application.property_form_service import PropertyFormService
 from org_api.application.property_service import PropertyService
@@ -80,10 +82,16 @@ from org_api.infrastructure.clients import (
     UsersApiPropertyManagerClient,
     UsersApiPropertyTypeSectorInspector,
     UsersApiSectorCollaboratorCounter,
+    UsersApiStructureLinkCounter,
     UsersApiUserLookupClient,
     ViaCepAddressProvider,
 )
 from org_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
+from org_api.infrastructure.clients.service_token import (
+    USERS_AUDIENCE,
+    build_service_token_provider,
+    service_token_for,
+)
 from org_api.infrastructure.database import (
     JOB_TITLE_CODE_SEQUENCE_NAME,
     PROPERTY_CODE_SEQUENCE_NAME,
@@ -288,14 +296,11 @@ def build_sector_job_title_repository(
     )
 
 
-def get_sector_link_inspector(
-    property_type_sectors: Annotated[
-        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
-    ],
-) -> SectorLinkInspector:
-    # So o vinculo ao tipo de propriedade tem fonte (TASK-ORG-015). As contagens por setor
-    # do Servico de Usuarios ficam com a TASK-ORG-005.
-    return PropertyTypeSectorLinkInspector(property_type_sectors)
+@lru_cache
+def get_service_token_provider() -> ServiceTokenProvider | None:
+    """Um provedor do token de servico do org-api para o processo (ADR-031; SPEC-010, D11)."""
+
+    return build_service_token_provider(get_org_settings())
 
 
 @lru_cache
@@ -323,6 +328,7 @@ def get_users_api_client() -> UsersApiLinkCountClient:
         max_retries=settings.users_api_max_retries,
         failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
         cache_ttl_seconds=settings.users_api_link_count_cache_ttl_seconds,
+        service_token=service_token_for(get_service_token_provider(), USERS_AUDIENCE),
     )
 
 
@@ -421,6 +427,25 @@ def get_collaborator_counter(
     """Contador do Servico de Usuarios ligado ao token e a correlacao da requisicao."""
 
     return client.for_request(access_token, correlation_id)
+
+
+def get_structure_link_counter(
+    client: Annotated[UsersApiLinkCountClient, Depends(get_users_api_client)],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> StructureLinkCounter:
+    """`countStructureUserLinks`: usuarios e convites por setor e por cargo (SPEC-010, D4)."""
+
+    return UsersApiStructureLinkCounter(client, access_token, correlation_id)
+
+
+def get_sector_link_inspector(
+    property_type_sectors: Annotated[
+        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
+    ],
+    link_counter: Annotated[StructureLinkCounter, Depends(get_structure_link_counter)],
+) -> SectorLinkInspector:
+    return PropertyTypeSectorLinkInspector(property_type_sectors, link_counter)
 
 
 def get_photo_url_resolver(
@@ -659,14 +684,15 @@ def get_job_title_service(
     sector_job_titles: Annotated[
         SectorJobTitleRepository, Depends(get_sector_job_title_repository)
     ],
+    link_counter: Annotated[StructureLinkCounter, Depends(get_structure_link_counter)],
 ) -> JobTitleService:
-    # O uso do cargo vem das listas de cargos dos setores (TASK-ORG-010). Ocupantes e
-    # convites pendentes ficam com a TASK-ORG-005.
+    # O uso do cargo vem das listas de cargos dos setores (TASK-ORG-010) e, para os ocupantes
+    # e os convites pendentes, do Servico de Usuarios (SPEC-010).
     return JobTitleService(
         repository=repository,
         code_sequence=code_sequence,
         audit_trail=audit_trail,
-        usage_inspector=SectorListJobTitleUsageInspector(sector_job_titles),
+        usage_inspector=SectorListJobTitleUsageInspector(sector_job_titles, link_counter),
         sector_job_titles=sector_job_titles,
     )
 

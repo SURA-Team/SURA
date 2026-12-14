@@ -147,13 +147,18 @@ def test_InativacaoDeSetorVinculadoATipoRetorna409EOSetorContinuaAtivo(
     sector = integ.create_sector()
     assert integ.replace_type_sectors("hotel", [sector["id"]]).status_code == 200
     etag = integ.get_sector(sector["id"]).headers["ETag"]
+    # Contagem do Servico de Usuarios, pela ligacao real (SPEC-010, T016).
+    integ.users.structure_counts[(sector["id"], None)] = (7, 3)
 
     response = integ.inactivate_sector(sector["id"])
 
     assert response.status_code == 409
     error = response.json()["error"]
     assert error["code"] == "SECTOR_HAS_LINKED_USERS"
-    assert error["details"] == {"propertyTypes": ["hotel"]}
+    assert error["details"] == {
+        "propertyTypes": ["hotel"],
+        "effects": {"pendingInvitationsCount": 3},
+    }
     after = integ.get_sector(sector["id"])
     assert after.json()["data"]["status"] == "active"
     assert after.headers["ETag"] == etag

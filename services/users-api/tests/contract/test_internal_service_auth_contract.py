@@ -65,6 +65,11 @@ REQUESTS: dict[str, tuple[str, str, dict[str, Any]]] = {
         "/api/v1/users/sector-link-counts",
         {"params": {"sectorId": "s-1", "propertyId": "p-1"}},
     ),
+    "countStructureUserLinks": (
+        "GET",
+        "/api/v1/users/structure-link-counts",
+        {"params": {"sectorId": "s-1"}},
+    ),
     "listPropertyJobTitles": (
         "GET",
         "/api/v1/users/property-job-titles",
@@ -93,6 +98,7 @@ USER_PERMISSION_OPERATIONS = [
     "listPropertyUserLinks",
     "countPropertyUserLinks",
     "countSectorUserLinks",
+    "countStructureUserLinks",
     "listPropertyJobTitles",
 ]
 OPERATIONS = sorted(REQUESTS)
@@ -177,6 +183,7 @@ def test_ListaDeConsumidoresEAMesmaDoContratoDeUsuarios() -> None:
         "listPropertyUserLinks": {STRUCTURE},
         "countPropertyUserLinks": {STRUCTURE},
         "countSectorUserLinks": {STRUCTURE},
+        "countStructureUserLinks": {STRUCTURE},
         "listPropertyJobTitles": {STRUCTURE},
         "listPropertyManagerCandidates": {STRUCTURE},
         "lookupUsersByIds": {STRUCTURE},

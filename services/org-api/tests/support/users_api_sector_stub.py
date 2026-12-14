@@ -1,4 +1,5 @@
-"""Servico de Usuarios simulado no transporte HTTP para `countSectorUserLinks` (TASK-USER-012).
+"""Servico de Usuarios simulado no transporte HTTP para `countSectorUserLinks` (TASK-USER-012)
+e `countStructureUserLinks` (SPEC-010).
 
 Segue o contrato de Usuarios: um item por par setor e propriedade pedido, sem repeticao, na
 ordem dos setores e, em cada setor, na das propriedades; par sem contagem vale zero. Pelo
@@ -16,6 +17,8 @@ class UsersApiSectorStub:
     def __init__(self) -> None:
         # (setor, propriedade) -> (usuarios com vinculo, convites pendentes)
         self.counts: dict[tuple[str, str], tuple[int, int]] = {}
+        # (setor ou None, cargo ou None) -> (usuarios com vinculo, convites pendentes)
+        self.structure_counts: dict[tuple[str | None, str | None], tuple[int, int]] = {}
         self.down = False
         self.status_code = 200
         self.requests: list[httpx.Request] = []
@@ -26,6 +29,9 @@ class UsersApiSectorStub:
             raise httpx.ConnectError("Servico de Usuarios fora do ar", request=request)
         if self.status_code != 200:
             return httpx.Response(self.status_code, json={"success": False})
+
+        if request.url.path.endswith("/users/structure-link-counts"):
+            return self._structure_counts(request)
 
         sectors = list(dict.fromkeys(request.url.params.get_list("sectorId")))
         properties = list(dict.fromkeys(request.url.params.get_list("propertyId")))
@@ -41,6 +47,23 @@ class UsersApiSectorStub:
                         "pendingInvitationsCount": pending,
                     }
                 )
+
+        return httpx.Response(200, json={"success": True, "data": {"items": items}})
+
+    def _structure_counts(self, request: httpx.Request) -> httpx.Response:
+        sector_id = request.url.params.get("sectorId")
+        job_titles = list(dict.fromkeys(request.url.params.get_list("jobTitleId"))) or [None]
+        items = []
+        for job_title_id in job_titles:
+            linked, pending = self.structure_counts.get((sector_id, job_title_id), (0, 0))
+            items.append(
+                {
+                    "sectorId": sector_id,
+                    "jobTitleId": job_title_id,
+                    "linkedUsersCount": linked,
+                    "pendingInvitationsCount": pending,
+                }
+            )
 
         return httpx.Response(200, json={"success": True, "data": {"items": items}})
 

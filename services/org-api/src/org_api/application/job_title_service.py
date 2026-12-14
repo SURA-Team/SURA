@@ -10,6 +10,7 @@ from typing import Any
 from uuid import uuid4
 
 from org_api.application.errors import (
+    DependencyUnavailableError,
     InvalidJobTitleParentError,
     JobTitleAlreadyExistsError,
     JobTitleHasActiveSubordinatesError,
@@ -17,6 +18,7 @@ from org_api.application.errors import (
     JobTitleInUseError,
     JobTitleNotFoundError,
     PermissionDeniedError,
+    raise_forbidden_from,
 )
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
@@ -26,11 +28,15 @@ from org_api.application.ports.job_title_repository import (
     JobTitleSortBy,
 )
 from org_api.application.ports.job_title_usage_inspector import (
+    JobTitleUsage,
     JobTitleUsageInspector,
     NoJobTitleUsageInspector,
 )
 from org_api.application.ports.sector_job_title_repository import (
     SectorJobTitleRepository,
+)
+from org_api.application.ports.structure_link_counter import (
+    StructureLinkCountUnavailableError,
 )
 from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.job_title import (
@@ -40,6 +46,7 @@ from org_api.domain.job_title import (
     format_job_title_code,
     normalize_job_title_name,
 )
+from org_api.domain.operation_impact import impact_details
 from org_api.domain.permissions import (
     JOB_TITLES_CREATE,
     JOB_TITLES_DELETE,
@@ -332,8 +339,10 @@ class JobTitleService:
         job_title_id: str,
         correlation_id: str | None = None,
     ) -> JobTitle:
-        """Inativa o cargo sem ocupantes ativos nem convites pendentes (`RN-ORG-84` e `RN-ORG-100`)
-        e sem cargos inferiores ativos na arvore (ADR-030).
+        """Inativa o cargo sem ocupantes ativos (`RN-ORG-84`) e sem cargos inferiores ativos
+        na arvore (ADR-030).
+
+        Os convites pendentes nao bloqueiam e vem em `details.effects` da recusa (ADR-052).
 
         Os cargos inferiores contam em qualquer nivel, como no filtro `descendantOf`. A
         conferencia local vem antes da consulta ao Servico de Usuarios.
@@ -351,11 +360,13 @@ class JobTitleService:
         if subordinates_count > 0:
             raise JobTitleHasActiveSubordinatesError(subordinates_count)
 
-        usage = self._usage_inspector.inspect(job_title_id)
-        if usage.linked_users_count > 0 or usage.pending_invitations_count > 0:
+        usage = self._inspect_usage(job_title_id)
+        if usage.linked_users_count > 0:
             raise JobTitleHasLinkedUsersError(
-                usage.linked_users_count,
-                usage.pending_invitations_count,
+                impact_details(
+                    {"linkedUsersCount": usage.linked_users_count},
+                    {"pendingInvitationsCount": usage.pending_invitations_count},
+                )
             )
 
         self._repository.save(inactive)
@@ -380,12 +391,28 @@ class JobTitleService:
 
         current = self._get_existing(job_title_id)
 
-        usage = self._usage_inspector.inspect(job_title_id)
+        usage = self._inspect_usage(job_title_id)
         if usage.is_in_use:
-            raise JobTitleInUseError(usage.sectors_count, usage.linked_users_count)
+            raise JobTitleInUseError(
+                impact_details(
+                    {
+                        "sectorsCount": usage.sectors_count,
+                        "linkedUsersCount": usage.linked_users_count,
+                    }
+                )
+            )
 
         self._repository.delete(job_title_id)
         self._audit(AuditAction.JOB_TITLE_DELETED, current, principal, correlation_id)
+
+    def _inspect_usage(self, job_title_id: str) -> JobTitleUsage:
+        """Uso do cargo; sem resposta do Servico de Usuarios, a operacao e impedida (503)."""
+
+        try:
+            return self._usage_inspector.inspect(job_title_id)
+        except StructureLinkCountUnavailableError as exc:
+            raise_forbidden_from(exc)
+            raise DependencyUnavailableError from exc
 
     def _get_existing(self, job_title_id: str) -> JobTitle:
         job_title = self._repository.get_by_id(job_title_id)

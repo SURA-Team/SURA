@@ -55,9 +55,29 @@ def test_LoadOrgSettingsLeAValidadeDoCacheDaContagem() -> None:
     assert settings.users_api_link_count_cache_ttl_seconds == 15.5
 
 
+def test_LoadOrgSettingsUsaQuinzeSegundosNoCancelamentoPorPadrao() -> None:
+    assert load_org_settings({}).users_api_cancellation_timeout_seconds == 15
+
+
+def test_LoadOrgSettingsLeOTimeoutDoCancelamento() -> None:
+    settings = load_org_settings({"USERS_API_CANCELLATION_TIMEOUT_SECONDS": "7.5"})
+
+    assert settings.users_api_cancellation_timeout_seconds == 7.5
+
+
+def test_LoadOrgSettingsLeOSegredoDoServicoSemMostraLo() -> None:
+    settings = load_org_settings({"SERVICE_CLIENT_SECRET": "segredo-de-teste"})
+
+    assert load_org_settings({}).service_client_secret == ""
+    assert settings.service_client_secret == "segredo-de-teste"
+    assert "segredo-de-teste" not in repr(settings)
+
+
 @pytest.mark.parametrize(
     "env",
     [
+        {"USERS_API_CANCELLATION_TIMEOUT_SECONDS": "0"},
+        {"USERS_API_CANCELLATION_TIMEOUT_SECONDS": "abc"},
         {"USERS_API_LINK_COUNT_CACHE_TTL_SECONDS": "-1"},
         {"USERS_API_LINK_COUNT_CACHE_TTL_SECONDS": "abc"},
         {"USERS_API_TIMEOUT_SECONDS": "0"},
