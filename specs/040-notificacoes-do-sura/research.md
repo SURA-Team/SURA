@@ -184,6 +184,8 @@ Um teste parametrizado percorre o catálogo inteiro. Ele confere que cada tipo e
 
 O resultado da verificação pode aparecer na tela antes de o aviso existir na central. Por isso, o gancho marca de novo quando o push chega e quando a tela sai. Assim o aviso fica lido mesmo sem permissão de notificação (cenários 4.4 e 2.3).
 
+**Abrir o item pelo aviso:** cada tela de destino tem uma entrada em `notification-targets.js`, que confere o item no serviço do módulo antes de navegar. Resposta 404 ou 403 abre o NOTIF 40.10. Sem conexão, abre a tela do item, que já trata esse estado. Assim, a regra de quem vê continua no servidor do módulo (FR-008). O arquivo recusado é a exceção: ele já foi removido, e a tela do ARQ 01.21 abre sem consulta.
+
 **Motivo:** é o comportamento da conversa aberta na SPEC-028 (cenário 2.4 dela). Saber a tela no servidor pediria uma conexão permanente.
 
 **Como desfazer:** o aplicativo informa a tela aberta ao servidor, que deixa de enviar.
@@ -242,6 +244,8 @@ Os nomes são buscados **antes** da transação. Se a consulta falhar, o aviso s
 
 **Transferência:** hoje nenhuma transferência cancela convite. A DOC-069 q2 mantém o convite da propriedade quando a pessoa que convidou é transferida. Se uma spec criar esse cancelamento, ele entra com um `reason` novo. Fica na lista de ajustes da spec.
 
+**Textos das confirmações (cenário 3.6):** volta o trecho "e quem enviou cada um será avisado", retirado pela DEC-031 q4 e pela DEC-033 q4 até o aviso existir. Nas cinco confirmações da SPEC-010, a linha passa de "{n} convites pendentes serão cancelados." a "{n} convites pendentes serão cancelados, e quem enviou cada um será avisado.". No singular, "1 convite pendente será cancelado, e quem o enviou será avisado.".
+
 **Motivo:** a situação do convite, quem convidou e o motivo estão no banco do `users-api`.
 
 **Como desfazer:** apagar a chamada e a tabela.
@@ -283,7 +287,7 @@ Nenhuma resposta foi encontrada na aba Decisões do Suricato em 2026-12-14 (busc
 | B | [NEEDS CLARIFICATION: o que o toque no push agrupado (40.09) abre?] | A central, com os avisos do grupo no topo |
 | C | [NEEDS CLARIFICATION: o NOTIF 40.11 aparece em que telas além do Chat?] | Também na Tela Inicial, que é a primeira ao abrir o aplicativo. O frame só o desenha no Chat |
 | D | [NEEDS CLARIFICATION: o uso do acesso de emergência às pastas (ADR-054) gera aviso nesta spec?] | Não nesta spec: entra como tipo novo do catálogo pela spec de pastas |
-| E | [NEEDS CLARIFICATION: o resumo do convite cancelado por propriedade inativada, cargo inativado, setor retirado do tipo de propriedade e cargo retirado do setor] | Repetir a frase do frame: "…porque {autor} inativou a propriedade", "…inativou o cargo {nome}", "…retirou o setor {nome} do tipo de propriedade" e "…retirou o cargo {nome} do setor" |
+| E | [NEEDS CLARIFICATION: o resumo do convite cancelado por propriedade inativada, cargo inativado, setor retirado do tipo de propriedade e cargo retirado do setor] | Repetir a frase do frame: "…porque {autor} inativou a propriedade", "…inativou o cargo {nome}", "…retirou o setor {nome} do tipo de propriedade" e "…retirou o cargo {nome} do setor". O NOTIF 10.01, proposta na página da SPEC-010 anterior ao 40.03, dizia "porque a Sede Curitiba foi inativada", sem o autor |
 
 Enquanto A e B não são respondidas, o contrato traz `notificationCenter` como destino, que é o valor para todo aviso sem tela própria. A resposta muda uma linha do catálogo.
 
@@ -291,6 +295,7 @@ Enquanto A e B não são respondidas, o contrato traz `notificationCenter` como 
 
 - o frame 40.03 mostra o nome do convidado, "Marina Souza"; o convite só tem o e-mail, e o resumo mostra o e-mail;
 - o frame 40.03 diz "Toque para ver o motivo" no arquivo recusado; o cenário 4.2 e a DEC-065 q2 dizem sem o motivo, e o resumo fica sem essa frase;
+- os frames 10.x da SPEC-010 (confirmações) estão sem "e quem enviou cada um será avisado", de propósito, até esta spec; a UX/UI repõe o trecho;
 - o frame 40.09 só tem o texto com liberados e recusados; quando um dos dois é zero, o texto mostra só a outra quantidade.
 
 ## D20. Silêncio do Chat e o que cada spec passa a fazer
