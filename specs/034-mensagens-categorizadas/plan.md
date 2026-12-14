@@ -153,6 +153,11 @@ Aplicadas neste plano pela recomendação; o Tech Lead pode vetar no relatório 
 - **Telas da história 3 (folha de nome, T063, T064) esperam o Figma; T065 e T066 esperam a UX/UI.**
 - **Tarefas do app com só a lógica pronta, sem marcar no tasks.md** (faltam as partes de tela, que esperam o Figma): T047 (testes de comportamento prontos; faltam os textos dos frames), T048 (`useSavedMessages` pronto; falta `SavedMessageRow`), T050 (`useFavoriteMessage` pronto; falta ligar no menu da T015), T061 (testes de comportamento prontos) e T062 (`useMessageCategories` e a validação do nome prontos; falta a folha de nome).
 
+**Decisões da revisão de código (Tech Lead, aceitas de antemão no modo direto, 2026-12-14).** Cada uma com Motivo e Como desfazer:
+- **Conversa 1 pra 1 sem o colega vigente conta como colega inativo** em `conversation_queries.py` (`_views`): `readOnly` passa a `true` e `canPinMessages` a `false`, como as recusas de `sendMessage` e `pinMessage`. Mexe numa linha de código da SPEC-024 nesta branch; a branch da 024 continua com o defeito (avisar o dono da 024). Desfazer: reverter a linha em `_views`.
+- **Nome de categoria:** só saem das pontas os brancos que não são caractere de controle; tabulação ou quebra de linha numa ponta é recusada com 400 (achado pelo CI). Desfazer: voltar ao `strip()` em `normalize_category_name` e ao `trim()` no app.
+- **Pendente da Tech Lead:** a conversa pode ficar presa no limite de 3 fixadas quando quem pode fixar entrou depois delas (não as vê, não tem os ids, recebe 409). Recomendação: a nova fixação substitui a mais antiga que quem fixa não vê, sob a mesma trava.
+
 ## Pendências de tela e escopo
 
 O que depende destes pontos está marcado no `tasks.md`; o resto segue.
