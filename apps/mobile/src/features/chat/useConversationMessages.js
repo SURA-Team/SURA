@@ -503,6 +503,8 @@ export function createConversationMessagesStore(conversationId, context, options
     retry,
     hideFlushed: () => setState({ flushed: null }),
     refreshLatest,
+    // SPEC-031 (T042): a mensagem salva pela edição entra sem esperar o evento.
+    applyUpdated,
     getSnapshot: () => state,
     subscribe(listener) {
       listeners.add(listener);
@@ -547,5 +549,8 @@ export default function useConversationMessages(conversationId, context, { onRef
     retry: store.retry,
     reload: store.load,
     hideFlushed: store.hideFlushed,
+    // SPEC-031 (T042): para o modo de edição (`useMessageEditDraft`).
+    applyUpdated: store.applyUpdated,
+    refreshLatest: store.refreshLatest,
   };
 }

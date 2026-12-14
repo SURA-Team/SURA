@@ -207,6 +207,26 @@ class MessageRepository(Protocol):
         """Avanca o `last_read_seq` do periodo vigente, so para cima e ate o `last_seq`."""
         ...
 
+    # SPEC-031 (T035): edicao da mensagem, na transacao do caso de uso.
+
+    def database_now(self) -> datetime:
+        """O instante do pedido pelo relogio do banco (`clock_timestamp()`), o mesmo que
+        gravou `created_at`. Chamado na primeira instrucao da transacao (pesquisa R3)."""
+        ...
+
+    def lock_for_change(
+        self, conversation_id: str, message_id: str, *, since: datetime
+    ) -> Message | None:
+        """A mensagem da conversa, gravada desde `since` (o `joined_at` do periodo vigente),
+        com a linha travada (`FOR UPDATE`) ate o fim da transacao; `None` quando nao existe,
+        e de outra conversa ou e anterior a entrada (HTTP 404 `MESSAGE_NOT_FOUND`)."""
+        ...
+
+    def save_edit(self, message_id: str, body: str, edited_at: datetime) -> None:
+        """Grava o texto novo e `edited_at`. `seq`, `last_message_at` e `last_activity_at`
+        nao mudam (pesquisa R5)."""
+        ...
+
 
 class RealtimeRepository(Protocol):
     """Tickets da conexao em tempo real (`realtime_tickets`) e destinatarios - SPEC-024."""

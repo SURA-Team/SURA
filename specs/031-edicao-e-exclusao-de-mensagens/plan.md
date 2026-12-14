@@ -152,6 +152,13 @@ Como desfazer: o aplicativo passa a somar a janela a `createdAt`, sem mudar o co
 - **App em arquivos próprios:** `message-change-model.js` (no lugar de `message-model.js`, dividido), `message-change-types.js` e `realtime/message-updated-events.js`; `chat.messages.moderate` entra em `permissions-service.js` e nas fixtures, pelo item 1 do ADR-063 (#210). Motivo: menos conflito com a 032 e a 034. Desfazer: mover para os arquivos divididos.
 - **T022 (menu de ações) espera o Figma e o formato das seções com a 034 (N15).** O 404 da D-031-1 na edição fecha o modo de edição na T042 (tela).
 
+**Decisões da Fase 3 (Tech Lead, aceitas de antemão no modo direto, 2026-12-14).** Cada uma com Motivo e Como desfazer:
+- **Ordem das recusas na edição:** excluída (404 `MESSAGE_NOT_FOUND`), canal geral sem permissão (403), não é o autor (409), sem `canPublish` (409), `kind` não editável (409 `CONVERSATION_ACTION_NOT_ALLOWED`, como o contrato) e prazo (409 `MESSAGE_WINDOW_EXPIRED`). Motivo: a ordem do ADR-019. Desfazer: reordenar `edit_refusal` em `domain/message.py`.
+- **As tarefas que esperam o #206 são escritas antes do merge**, como o tasks.md prevê: o #206 só traz documentos (ADR-059, ADR-060, revisão do ADR-054). Só o merge do PR espera. Testes que dependem do núcleo levam a marca `requires_edit_core` (`tests/support/chat_edit.py`) até ele existir.
+- **App, recusas na edição:** 404 da conversa, 403 e 409 `CONVERSATION_ACTION_NOT_ALLOWED` fecham o modo de edição e usam a mesma recusa do envio da 024. Motivo: o plano não definia; segue o envio. Desfazer: tratar cada código em `useMessageEditDraft.js`.
+- **App, prazo vencido com a edição aberta:** o salvar continua habilitado, e o servidor recusa com 409 (que oferece "Enviar como nova mensagem"). Motivo: quem confere o prazo é o relógio do servidor. Desfazer: bloquear o salvar pelo relógio do aparelho em `useEditWindowRemaining.js`.
+- **App com só a lógica pronta, sem marcar no tasks.md** (as telas esperam o Figma e a T022): T040 (testes de comportamento), T042, T044, T045 e T046 (`useMessageEditDraft.js`, `useEditWindowRemaining.js`; `applyUpdated` e `refreshLatest` no retorno de `useConversationMessages.js`).
+
 ## Dependências e o que espera merge
 
 - **Empilhada na SPEC-024** (PR #161, sem merge), conforme o ADR-039, item 3: o planejamento da 024 está concluído, a base foi trazida por `git merge` e é o único nível sem merge. O PR da 031 fica em rascunho até o merge do #161. Antes do código, trazer de novo a `feat/SPEC-024-mensagens-em-tempo-real` e a `dev`.

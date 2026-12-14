@@ -165,3 +165,10 @@ def message_updated_event(
             )
         },
     )
+
+
+class EditMessageInput(StrictModel):
+    """`EditMessageInput` (SPEC-031, T038): so o texto novo. Campo desconhecido e recusado
+    (ADR-011); as regras do texto alem do tamanho ficam no dominio, como no envio (R10)."""
+
+    body: Annotated[str, StringConstraints(min_length=1, max_length=BODY_MAX_LENGTH)]

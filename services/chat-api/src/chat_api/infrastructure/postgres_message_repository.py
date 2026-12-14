@@ -244,6 +244,43 @@ class PostgresMessageRepository:
             {"conversation_id": parsed, "user_id": user_id, "last_read_seq": last_read_seq},
         )
 
+    # --- SPEC-031 (T035): edicao -------------------------------------------------------
+
+    def database_now(self) -> datetime:
+        # `clock_timestamp()`, e nao `now()`: o instante em que o pedido chega a esta
+        # instrucao, pelo mesmo relogio que gravou `created_at` (pesquisa R3).
+        return self._session.execute(select(func.clock_timestamp())).scalar_one()
+
+    def lock_for_change(
+        self, conversation_id: str, message_id: str, *, since: datetime
+    ) -> Message | None:
+        conversation_uuid = _parse_uuid(conversation_id)
+        message_uuid = _parse_uuid(message_id)
+        if conversation_uuid is None or message_uuid is None:
+            return None
+        # A trava da linha serializa edicoes e exclusoes da mesma mensagem: a segunda
+        # espera o commit da primeira e le o texto e a exclusao que ela gravou (R5).
+        model = self._session.execute(
+            select(MessageModel)
+            .where(
+                MessageModel.id == message_uuid,
+                MessageModel.conversation_id == conversation_uuid,
+                # So as do periodo vigente de quem pede (DEC-017 q3).
+                MessageModel.created_at >= since,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        ).scalar_one_or_none()
+        return _to_message(model) if model is not None else None
+
+    def save_edit(self, message_id: str, body: str, edited_at: datetime) -> None:
+        # `messages.edited_at` entra na migracao `chat031` pela T033 (espera o #206); ate
+        # la, o texto SQL evita depender do atributo no modelo.
+        self._session.execute(
+            text("UPDATE messages SET body = :body, edited_at = :edited_at WHERE id = :id"),
+            {"body": body, "edited_at": edited_at, "id": uuid.UUID(message_id)},
+        )
+
 
 def _constraint_name(exc: IntegrityError) -> str | None:
     diag = getattr(exc.orig, "diag", None)

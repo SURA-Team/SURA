@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import unicodedata
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
+
+from chat_api.domain.conversation import SendRefusal
 
 BODY_MAX_LENGTH = 4000
 PREVIEW_MAX_LENGTH = 200
@@ -152,3 +154,78 @@ def validate_send_input(kind: str | None, body: str | None) -> tuple[MessageKind
             raise InvalidMessageBodyError(BodyProblem.EMPTY)
         validate_body(body)
     return parsed, body
+
+
+# --- Regras da edicao (SPEC-031, T032; pesquisa R3 e R4) -----------------------------
+#
+# Puras: o instante do pedido (`now`) vem do relogio do banco, lido pelo caso de uso na
+# primeira instrucao da transacao (R3), e a recusa de quem escreve (`publish_refusal`) e a
+# mesma de `sendMessage` (`domain/conversation.py`, `send_refusal`), calculada pelo caso
+# de uso. A exclusao (T055) usa o mesmo prazo, `within_change_window`.
+
+# Tipos cujo `body` o autor edita. Os outros `kind` entram aqui so se a spec dona deles
+# disser que a legenda e editavel (plano, T17; contrato, `editMessage`, "Tipo da mensagem").
+EDITABLE_KINDS: frozenset[MessageKind] = frozenset({MessageKind.TEXT})
+
+
+class EditRefusal(StrEnum):
+    """Por que a edicao e recusada, na ordem em que e conferida (ADR-019: 404, 403, 409)."""
+
+    # Mensagem ja apagada ou removida: HTTP 404 `MESSAGE_NOT_FOUND` (D-031-1).
+    MESSAGE_NOT_FOUND = "messageNotFound"
+    # Canal geral sem `chat.generalChannel.publish`: HTTP 403 `FORBIDDEN`.
+    MISSING_PERMISSION = "missingPermission"
+    # Mensagem de outra pessoa: HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED` (cenario 1.4).
+    NOT_AUTHOR = "notAuthor"
+    # Sem poder escrever na conversa (`viewer.canPublish` falso): HTTP 409
+    # `CONVERSATION_ACTION_NOT_ALLOWED`.
+    NOT_ALLOWED = "notAllowed"
+    # `kind` cuja legenda nao e editavel: HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
+    KIND_NOT_EDITABLE = "kindNotEditable"
+    # Pedido recebido depois de `created_at` mais a janela: HTTP 409
+    # `MESSAGE_WINDOW_EXPIRED` (cenario 1.3).
+    WINDOW_EXPIRED = "windowExpired"
+
+
+def change_deadline(message: Message, edit_window_seconds: int) -> datetime:
+    """Ate quando o autor edita e exclui: o envio mais a janela, contado sempre do envio,
+    e nao da edicao anterior (R3; caso de borda das varias edicoes)."""
+
+    return message.created_at + timedelta(seconds=edit_window_seconds)
+
+
+def within_change_window(message: Message, now: datetime, edit_window_seconds: int) -> bool:
+    """O instante igual ao limite ainda vale; um microssegundo depois, nao."""
+
+    return now <= change_deadline(message, edit_window_seconds)
+
+
+def edit_refusal(
+    message: Message,
+    *,
+    editor_user_id: str,
+    now: datetime,
+    edit_window_seconds: int,
+    publish_refusal: SendRefusal | None,
+    editable_kinds: frozenset[MessageKind] = EDITABLE_KINDS,
+) -> EditRefusal | None:
+    """Recusa da edicao, ou `None` quando o autor pode trocar o texto (R4).
+
+    `publish_refusal` e o resultado de `send_refusal` para quem edita (`None` quando pode
+    escrever). A mensagem ja chega do periodo vigente
+    de quem edita; a de antes da entrada e o 404 do caso de uso.
+    """
+
+    if message.is_deleted:
+        return EditRefusal.MESSAGE_NOT_FOUND
+    if publish_refusal is SendRefusal.MISSING_PERMISSION:
+        return EditRefusal.MISSING_PERMISSION
+    if message.author_user_id != editor_user_id:
+        return EditRefusal.NOT_AUTHOR
+    if publish_refusal is not None:
+        return EditRefusal.NOT_ALLOWED
+    if message.kind not in editable_kinds:
+        return EditRefusal.KIND_NOT_EDITABLE
+    if not within_change_window(message, now, edit_window_seconds):
+        return EditRefusal.WINDOW_EXPIRED
+    return None
