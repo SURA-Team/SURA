@@ -10,14 +10,16 @@ const BUBBLE_MAX_WIDTH = 274;
 const AVATAR_SIZE = 32;
 
 /**
- * `Chat / Balão de mensagem` (SPEC-024; CHAT 24.01, 24.04, 24.06 e 24.07): o
+ * `Chat / Balão de mensagem` (SPEC-024; CHAT 24.01, 24.04, 24.06, 24.07 e 24.09): o
  * texto como foi escrito, com quebras de linha e emoji, e a hora. A enviada
  * pelo colaborador fica à direita; a recebida, à esquerda, e, no grupo e no
  * canal (`showAuthor`), com a foto e o nome do autor.
  *
  * - `sending`: "Enviando…" no lugar da hora, até a resposta do servidor.
+ * - `waiting`: "Esperando a internet" no lugar da hora, até a conexão voltar e
+ *   a mensagem ser enviada sozinha (DEC-111).
  * - `failed`: "Não enviada" abaixo do balão e, quando der para tentar de novo
- *   (`canRetry`), "Tentar de novo", que chama `onRetry`.
+ *   (`canRetry`), "Tentar novamente", que chama `onRetry` (CHAT 24.07).
  *
  * O leitor de tela sempre diz o autor, também na conversa 1 pra 1, e a data e
  * a hora (FR-002).
@@ -26,7 +28,7 @@ const AVATAR_SIZE = 32;
  * @param {{ body: string, createdAt: string, author?: { name: string, photoUrl?: string } }} props.message
  * @param {boolean} props.isOwn
  * @param {boolean} [props.showAuthor]
- * @param {"sent" | "sending" | "failed"} [props.status]
+ * @param {"sent" | "sending" | "waiting" | "failed"} [props.status]
  * @param {boolean} [props.canRetry]
  * @param {() => void} [props.onRetry]
  * @param {string} [props.day] divisão de data, só para o leitor de tela.
@@ -43,9 +45,14 @@ export default function MessageBubble({
   const authorName = isOwn ? "Você" : message.author?.name?.trim() || "Colega";
   const time = formatMessageTime(message.createdAt);
   const isSending = status === MESSAGE_STATUS.SENDING;
+  const isWaiting = status === MESSAGE_STATUS.WAITING;
   const isFailed = status === MESSAGE_STATUS.FAILED;
   const withAvatar = showAuthor && !isOwn;
-  const situation = isSending ? "enviando" : isFailed ? "não enviada" : [day, time].filter(Boolean).join(", ");
+  const pendingLabel = isSending ? "Enviando…" : isWaiting ? "Esperando a internet" : null;
+  let situation = [day, time].filter(Boolean).join(", ");
+  if (isSending) situation = "enviando";
+  else if (isWaiting) situation = "esperando a internet";
+  else if (isFailed) situation = "não enviada";
 
   return (
     <View style={[styles.row, isOwn ? styles.rowOwn : styles.rowReceived]}>
@@ -65,9 +72,9 @@ export default function MessageBubble({
           ) : null}
           <Text style={[styles.body, isOwn ? styles.bodyOwn : styles.bodyReceived]}>{message.body}</Text>
           <View style={styles.meta}>
-            {isSending ? (
+            {pendingLabel ? (
               <>
-                <Text style={[styles.time, styles.timeOwn]}>Enviando…</Text>
+                <Text style={[styles.time, styles.timeOwn]}>{pendingLabel}</Text>
                 <Icon color={colors.palette.primary[100]} name="clock-outline" size={12} />
               </>
             ) : (
@@ -84,12 +91,12 @@ export default function MessageBubble({
                 <Text style={styles.failureText}>·</Text>
                 <Pressable
                   accessibilityHint="Envia a mensagem de novo"
-                  accessibilityLabel="Tentar de novo"
+                  accessibilityLabel="Tentar novamente"
                   accessibilityRole="button"
                   hitSlop={8}
                   onPress={onRetry}
                 >
-                  <Text style={styles.retry}>Tentar de novo</Text>
+                  <Text style={styles.retry}>Tentar novamente</Text>
                 </Pressable>
               </>
             ) : null}
