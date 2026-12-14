@@ -149,7 +149,8 @@ export default function UsersScreen() {
 
   function openFilters() {
     setOptionsRequested(true);
-    if (optionsError) reloadOptions();
+    // Uma listagem que falhou é pedida de novo a cada abertura do painel.
+    if (optionsError || filterOptions?.isIncomplete) reloadOptions();
     setFiltersVisible(true);
   }
 

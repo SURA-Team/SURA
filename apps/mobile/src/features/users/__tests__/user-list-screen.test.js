@@ -264,6 +264,8 @@ describe("filtros (cenários 1.3, 1.4 e 1.5)", () => {
   });
 
   it("aplica os filtros juntos, mostra os chips e retira um por vez", async () => {
+    // O período do ano atual sai sem o ano no chip.
+    const currentYear = jest.spyOn(Date.prototype, "getFullYear").mockReturnValue(2026);
     await open();
     await press("Filtros");
     expect(listUsers).toHaveBeenLastCalledWith(
@@ -297,10 +299,32 @@ describe("filtros (cenários 1.3, 1.4 e 1.5)", () => {
     await press("Retirar 01/11 a 30/11");
     expect(lastQuery().filters).toEqual({ status: "pendingInvitation", propertyId: "property-1" });
     expect(texts()).toContain("Filtros (2)");
+    currentYear.mockRestore();
 
     await press("Limpar filtros");
     expect(lastQuery().filters).toEqual({});
     expect(texts()).toContain("Filtros");
+  });
+
+  it("pede as opções de novo ao reabrir o painel quando uma listagem falhou", async () => {
+    usersService.getUserFilterOptions
+      .mockResolvedValueOnce({ properties: [property], sectors: [], jobTitles: [], isIncomplete: true });
+    await open();
+    await press("Filtros");
+    expect(usersService.getUserFilterOptions).toHaveBeenCalledTimes(1);
+    expect(select("Setor").props.options).not.toContainEqual(
+      expect.objectContaining({ label: "Recepção" }),
+    );
+
+    await press("Filtros");
+    expect(usersService.getUserFilterOptions).toHaveBeenCalledTimes(2);
+    expect(select("Setor").props.options).toContainEqual(
+      expect.objectContaining({ label: "Recepção" }),
+    );
+
+    // Com tudo respondido, reabrir não pede de novo.
+    await press("Filtros");
+    expect(usersService.getUserFilterOptions).toHaveBeenCalledTimes(2);
   });
 
   it("com o período invertido, mostra o erro e não filtra", async () => {

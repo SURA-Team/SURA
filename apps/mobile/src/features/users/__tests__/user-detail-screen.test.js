@@ -317,6 +317,19 @@ describe("carregamento e falha (cenário 3.5, FR-017)", () => {
     expect(texts()).not.toContain(title);
     expect(texts()).toContain("Marina Souza");
   });
+
+  it("a falha das permissões é erro com nova tentativa, e não falta de acesso", async () => {
+    jest
+      .spyOn(permissionsService, "getUserGrants")
+      .mockRejectedValueOnce(Object.assign(new Error("Fora do ar."), { status: 503 }));
+    await render("user-1");
+    expect(pressables("Tentar novamente").length).toBeGreaterThan(0);
+    expect(pressables("Inativar")).toHaveLength(0);
+
+    await press("Tentar novamente");
+    expect(texts()).toContain("Marina Souza");
+    expect(pressables("Inativar").length).toBeGreaterThan(0);
+  });
 });
 
 describe("ações (cenário 3.6, FR-014)", () => {

@@ -177,6 +177,10 @@ Vão na descrição do PR, com a solução adotada:
 - USR 15.24: mostra só o erro da propriedade; a tela marca todos os campos que faltam (FR-008);
 - USR 15.20: sem frame para a folha de cargo sem setor, sem opções ou sem escolha; a tela usa "Escolha o setor primeiro" e "Nenhuma opção disponível", com "Confirmar" desabilitado;
 - "Corrija os campos destacados para enviar." aparece só com mais de um erro, como se deduz dos USR 15.23 a 15.30;
+- USR 15.51 diz que o acesso "continua ativo" (DEC-105 q4), mas a inativação pode já estar gravada quando só a revogação das sessões falha (contrato de `inactivateUser`); recomendado: "Não foi possível confirmar a inativação de <nome>. Você pode tentar novamente sem problema.";
+- tempo de resposta esgotado aparece como "Sem internet. O convite não foi enviado" (D12), e o servidor pode ter concluído o envio; recomendado: um texto próprio, "Não foi possível confirmar o envio", com "Tentar novamente";
+- convite limitado a um setor ou a uma propriedade que saiu das opções (por exemplo, setor inativado): o campo travado fica em branco e o convite não pode ser enviado; falta o frame desse bloqueio;
+- ao voltar para a lista, se a recarga falha, o erro ocupa a tela no lugar dos cards; recomendado: manter os cards, com um aviso e "Tentar novamente";
 - altura e raio dos campos, borda de erro e tipografia do rótulo vêm dos componentes compartilhados e diferem dos frames: mudar valeria para todas as telas.
 
 ### Ajustes do `spec.md` (PO)

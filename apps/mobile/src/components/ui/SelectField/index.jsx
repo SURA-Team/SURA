@@ -21,6 +21,8 @@ import { colors, fontVariants, typography } from "@/theme";
  *   A folha fecha em seguida.
  * @param {() => void} [onOpen] chamado no toque, no lugar de abrir a folha do
  *   campo, para quem mostra a própria lista, como o cargo do convite (USR 15.20).
+ * @param {boolean} [expanded] com `onOpen`, se a lista de quem chama está aberta,
+ *   para o leitor de tela.
  * @param {string} [error] mensagem de erro. Marca o campo como inválido.
  * @param {"field" | "link"} [variant] `field` é o campo com borda dos
  *   formulários. `link` mostra só o rótulo em caixa alta e o valor como texto
@@ -37,6 +39,7 @@ export default function SelectField({
   value,
   onChange,
   onOpen,
+  expanded,
   error,
   variant = "field",
   appearance = FIELD_APPEARANCES.DEFAULT,
@@ -55,7 +58,7 @@ export default function SelectField({
   const triggerProps = {
     accessibilityLabel: label,
     accessibilityRole: "button",
-    accessibilityState: { expanded: isOpen, invalid: Boolean(error) },
+    accessibilityState: { expanded: expanded ?? isOpen, invalid: Boolean(error) },
     accessibilityValue: { text: selectedOption?.label ?? placeholder },
     onPress: onOpen ?? (() => setIsOpen(true)),
   };
