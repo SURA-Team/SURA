@@ -18,6 +18,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
     Text,
     Uuid,
@@ -205,6 +206,8 @@ class MessageModel(Base):
     kind: Mapped[str] = mapped_column(
         String(32), nullable=False, default="text", server_default=text("'text'")
     )
+    # SPEC-031 (T033): hora da ultima edicao, pelo relogio do banco.
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class RealtimeTicketModel(Base):
@@ -257,3 +260,25 @@ class ConversationHistoryModel(Base):
     reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     correlation_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+
+
+class MessageVersionModel(Base):
+    """Versao anterior da mensagem editada (modelo de dados da SPEC-031,
+    `message_versions`; ADR-059). So inclusao para a aplicacao: nenhuma rota le."""
+
+    __tablename__ = "message_versions"
+    __table_args__ = (
+        CheckConstraint("version >= 1", name="ck_message_versions_version_positive"),
+        Index("uq_message_versions_message_version", "message_id", "version", unique=True),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    # O expurgo da mensagem leva as versoes na mesma transacao (ADR-059, item 3).
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("messages.id", ondelete="CASCADE"), nullable=False
+    )
+    # 1 para o texto original, 2 para o da primeira edicao, e assim por diante.
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    replaced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    edited_by_user_id: Mapped[str] = mapped_column(String(64), nullable=False)

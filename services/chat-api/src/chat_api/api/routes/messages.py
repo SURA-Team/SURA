@@ -1,4 +1,5 @@
-"""Rotas das mensagens: `sendMessage`, `listConversationMessages` e `markConversationRead`."""
+"""Rotas das mensagens: `sendMessage`, `listConversationMessages`, `markConversationRead`
+e, da SPEC-031, `editMessage`."""
 
 from __future__ import annotations
 
@@ -10,16 +11,19 @@ from sura_common.responses import SuccessResponse, build_success_response
 from chat_api.api.dependencies import (
     get_access_token,
     get_correlation_id,
+    get_message_change_service,
     get_message_service,
     get_principal,
 )
 from chat_api.api.schemas.messages import (
+    EditMessageInput,
     MarkReadInput,
     MessagesQuery,
     SendMessageInput,
     present_message,
 )
 from chat_api.api.validation import NoQuery, validate_query
+from chat_api.application.message_change_service import MessageChangeService
 from chat_api.application.message_service import MessageService
 from chat_api.domain.permissions import Principal
 
@@ -101,3 +105,38 @@ def mark_conversation_read(
     validate_query(NoQuery, request)
     service.mark_conversation_read(principal, conversation_id, body.lastReadSeq)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- SPEC-031 (T038): edicao -----------------------------------------------------------
+
+ChangeServiceDep = Annotated[MessageChangeService, Depends(get_message_change_service)]
+# Identificador opaco (`MessageId` do contrato): o que nao for uma mensagem da conversa e
+# o 404 `MESSAGE_NOT_FOUND`, inclusive o que nao for UUID.
+MessageIdPath = Annotated[str, Path(alias="messageId", min_length=1, max_length=64)]
+
+
+@router.patch(
+    "/conversations/{conversationId}/messages/{messageId}", operation_id="editMessage"
+)
+def edit_message(
+    request: Request,
+    conversation_id: ConversationIdPath,
+    message_id: MessageIdPath,
+    body: Annotated[EditMessageInput, Body()],
+    principal: PrincipalDep,
+    service: ChangeServiceDep,
+    access_token: AccessTokenDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Troca o texto da propria mensagem (200), ou devolve como esta com o mesmo texto."""
+
+    validate_query(NoQuery, request)
+    view = service.edit_message(
+        principal,
+        conversation_id,
+        message_id,
+        body.body,
+        access_token=access_token,
+        correlation_id=correlation_id,
+    )
+    return build_success_response(present_message(view))

@@ -284,6 +284,22 @@ class MessageService:
         )
         return profile_or_unavailable(user_id, profiles)
 
+    # SPEC-031 (T037): a edicao usa a mesma regra de quem escreve (`viewer.canPublish`),
+    # com a situacao do colega 1 pra 1 consultada sem cache, como o envio (R4).
+    def publish_refusal(
+        self,
+        principal: Principal,
+        conversation: Conversation,
+        participation: Participation,
+        *,
+        sender_active: bool,
+        counterpart_id: str | None,
+        correlation_id: str | None,
+    ) -> SendRefusal | None:
+        facts = _SendFacts(conversation, participation, None, sender_active, counterpart_id)
+        context = self._viewer_context(principal, facts, correlation_id)
+        return send_refusal(conversation.shape, context, sender_active=sender_active)
+
 
 def _user_id(principal: Principal) -> str:
     # `get_principal` ja recusa o token sem `sub` com 401.

@@ -274,11 +274,12 @@ class PostgresMessageRepository:
         return _to_message(model) if model is not None else None
 
     def save_edit(self, message_id: str, body: str, edited_at: datetime) -> None:
-        # `messages.edited_at` entra na migracao `chat031` pela T033 (espera o #206); ate
-        # la, o texto SQL evita depender do atributo no modelo.
+        # So o texto e `edited_at` (T033): `seq` e as datas da conversa nao mudam (R5).
         self._session.execute(
-            text("UPDATE messages SET body = :body, edited_at = :edited_at WHERE id = :id"),
-            {"body": body, "edited_at": edited_at, "id": uuid.UUID(message_id)},
+            update(MessageModel)
+            .where(MessageModel.id == uuid.UUID(message_id))
+            .values(body=body, edited_at=edited_at)
+            .execution_options(synchronize_session=False)
         )
 
 
@@ -304,4 +305,5 @@ def _to_message(model: MessageModel) -> Message:
         body=model.body,
         created_at=model.created_at,
         kind=MessageKind(model.kind),
+        edited_at=model.edited_at,
     )

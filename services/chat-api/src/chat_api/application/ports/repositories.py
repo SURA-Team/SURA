@@ -228,6 +228,24 @@ class MessageRepository(Protocol):
         ...
 
 
+class MessageVersionRepository(Protocol):
+    """Versoes anteriores da mensagem editada (`message_versions`) - SPEC-031, T034.
+
+    So inclusao: nenhum caso de uso le versoes, e nenhuma rota as devolve (ADR-059, item 6;
+    pesquisa R5). O expurgo da SPEC-026 as apaga junto com a mensagem, pelo `ON DELETE
+    CASCADE`, sem passar por aqui.
+    """
+
+    def append(
+        self, message_id: str, body: str, *, replaced_at: datetime, edited_by_user_id: str
+    ) -> None:
+        """Grava o texto substituido com o proximo numero de versao da mensagem (1 para o
+        texto original). Quem chama ja tem a linha da mensagem travada
+        (`MessageRepository.lock_for_change`), entao as edicoes simultaneas numeram em
+        ordem, sem repetir."""
+        ...
+
+
 class RealtimeRepository(Protocol):
     """Tickets da conexao em tempo real (`realtime_tickets`) e destinatarios - SPEC-024."""
 
@@ -263,6 +281,8 @@ class Repositories:
     messages: MessageRepository
     realtime: RealtimeRepository
     notifier: RealtimeNotifier
+    # SPEC-031 (T034): so inclusao.
+    message_versions: MessageVersionRepository
 
 
 class UnitOfWork(Protocol):
