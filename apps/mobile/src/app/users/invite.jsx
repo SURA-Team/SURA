@@ -1,5 +1,5 @@
-import { router } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { Stack, router } from "expo-router";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
@@ -9,6 +9,7 @@ import SkeletonList from "@/components/ui/SkeletonList";
 import InvitationForm from "@/features/users/components/InvitationForm";
 import InvitationSent from "@/features/users/components/InvitationSent";
 import { LoadErrorState } from "@/features/users/components/LoadStates";
+import OfflineRetryBanner from "@/features/users/components/OfflineRetryBanner";
 import UsersScreenFrame from "@/features/users/components/UsersScreenFrame";
 import {
   EMPTY_INVITATION_VALUES,
@@ -16,6 +17,7 @@ import {
   applyInvitationScope,
   changeInvitationField,
   clearChangedFieldErrors,
+  getInvitationChoices,
   getInvitationErrorFeedback,
   isInvitationDirty,
   normalizeEmail,
@@ -23,12 +25,14 @@ import {
   toInvitationInput,
   validateInvitationForm,
 } from "@/features/users/invitation-form-model";
+import { resolveInvitationScope } from "@/features/users/invitation-scope";
 import useServiceContext from "@/features/users/useServiceContext";
 import { useHardwareBackAction, useLeave } from "@/hooks/useBackTo";
 import useServiceLoad from "@/hooks/useServiceLoad";
-import { usePermissionsState } from "@/hooks/useUserPermissions";
+import { useUserPermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { getInvitationOptions, inviteUser } from "@/services/users/users-service";
+import { colors, fontVariants } from "@/theme";
 
 const DIALOG = Object.freeze({
   CONFIRM_YEAR: "confirm-year",
@@ -39,13 +43,20 @@ const DIALOG = Object.freeze({
 /** Erros de validação local no formato que o formulário consome. */
 function toFieldErrors(messages) {
   return Object.fromEntries(
-    Object.entries(messages).map(([field, message]) => [field, { message, tone: "error" }]),
+    Object.entries(messages).map(([field, message]) => [field, { message }]),
   );
 }
 
 export default function InviteUserScreen() {
   const context = useServiceContext();
-  const { permissions, isLoading: isLoadingPermissions } = usePermissionsState();
+  const {
+    permissions,
+    grants,
+    link,
+    isLoaded: hasPermissions,
+    hasError: permissionsFailed,
+    reload: reloadPermissions,
+  } = useUserPermissionsState();
   const {
     data: options,
     error: optionsError,
@@ -55,62 +66,83 @@ export default function InviteUserScreen() {
   // "Sem permissão" só pela permissão de convite. No modo real, as opções vêm
   // de Estrutura Organizacional, e um `FORBIDDEN` delas, com a permissão de
   // convite, é erro de carregamento do formulário.
-  const isForbidden =
-    !isLoadingPermissions && !permissions.includes(PERMISSIONS.USERS_INVITATIONS_CREATE);
+  const canInvite = permissions.includes(PERMISSIONS.USERS_INVITATIONS_CREATE);
+  const isForbidden = hasPermissions && !permissionsFailed && !canInvite;
   // "Vincular perfis ao cargo" só para quem pode gravar os perfis do cargo
   // (seção 5.6 da especificação de UX/UI de Usuários).
   const canUpdateJobTitleRoles = permissions.includes(PERMISSIONS.JOB_TITLE_ROLES_UPDATE);
-  // O escopo vem junto com as opções: o que ele fixa nasce preenchido.
+  // O que o escopo fixa nasce preenchido e travado.
+  const scope = useMemo(
+    () => resolveInvitationScope(grants, link, options?.scope) ?? {},
+    [grants, link, options],
+  );
   const initialValues = useMemo(
-    () => applyInvitationScope(EMPTY_INVITATION_VALUES, options?.scope),
-    [options],
+    () => applyInvitationScope(EMPTY_INVITATION_VALUES, scope),
+    [scope],
   );
   // `null` enquanto nada foi digitado: o formulário mostra `initialValues`.
   const [editedValues, setEditedValues] = useState(null);
   const values = editedValues ?? initialValues;
   const [errors, setErrors] = useState({});
-  const [sendFailed, setSendFailed] = useState(false);
+  // Envio que não chegou ou não foi aceito, com os dados daquele envio.
+  const [failure, setFailure] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // A tela só bloqueia na renderização seguinte; a trava segura o toque duplo.
+  const isSendingRef = useRef(false);
   const [dialog, setDialog] = useState(null);
   const [invitedUser, setInvitedUser] = useState(null);
+
+  const isLoading = isLoadingOptions || !hasPermissions;
+  const showsForm = !isLoading && canInvite && !optionsError && !invitedUser;
+  const isOffline = failure?.type === INVITATION_FEEDBACK.OFFLINE;
+  const hasChanges = !invitedUser && isInvitationDirty(values, initialValues);
 
   const backToUsers = useLeave("/users");
 
   const handleCancel = useCallback(() => {
     if (isSubmitting) return;
 
-    if (!invitedUser && isInvitationDirty(values, initialValues)) setDialog(DIALOG.DISCARD);
+    if (hasChanges) setDialog(DIALOG.DISCARD);
     else backToUsers();
-  }, [backToUsers, initialValues, invitedUser, isSubmitting, values]);
+  }, [backToUsers, hasChanges, isSubmitting]);
 
   useHardwareBackAction(handleCancel);
 
   function handleChange(field, value) {
+    if (isSubmitting) return;
+
     const previous = values;
-    const next = changeInvitationField(previous, field, value, options?.scope);
+    const next = changeInvitationField(previous, field, value, scope);
     setEditedValues(next);
     setErrors((current) => clearChangedFieldErrors(current, field, previous, next));
   }
 
   async function sendInvitation() {
+    if (isSendingRef.current) return;
+    isSendingRef.current = true;
+
     setDialog(null);
     setIsSubmitting(true);
-    setSendFailed(false);
+    setFailure(null);
 
     try {
       setInvitedUser(await inviteUser(toInvitationInput(values), context));
     } catch (error) {
-      const feedback = getInvitationErrorFeedback(error);
+      const { property, sector } = getInvitationChoices(options.properties, values);
+      const feedback = getInvitationErrorFeedback(error, {
+        propertyName: property?.name,
+        sectorName: sector?.name,
+      });
 
       if (feedback.type === INVITATION_FEEDBACK.FIELD) {
         setErrors({ [feedback.field]: feedback });
       } else if (feedback.type === INVITATION_FEEDBACK.FORBIDDEN) {
         setDialog(DIALOG.FORBIDDEN);
       } else {
-        // Os dados ficam no formulário, e o botão passa a "Tentar novamente".
-        setSendFailed(true);
+        setFailure({ type: feedback.type, values });
       }
     } finally {
+      isSendingRef.current = false;
       setIsSubmitting(false);
     }
   }
@@ -130,22 +162,32 @@ export default function InviteUserScreen() {
     sendInvitation();
   }
 
+  // Sem edição, repete os mesmos dados, sem pedir de novo a confirmação do ano
+  // (SPEC-015, research D12). Com edição, é um envio novo.
+  function handleRetry() {
+    if (failure?.values === values) sendInvitation();
+    else handleSubmit();
+  }
+
   function handleInviteAnother() {
     setInvitedUser(null);
     setEditedValues(null);
     setErrors({});
-    setSendFailed(false);
+    setFailure(null);
   }
 
   function renderBody() {
-    if (isLoadingOptions || isLoadingPermissions) {
-      return <SkeletonList count={1} label="Carregando formulário…" lines={5} />;
-    }
+    if (isLoading) return <SkeletonList count={1} label="Carregando formulário…" lines={5} />;
 
     if (isForbidden) return null;
 
-    if (optionsError) {
-      return <LoadErrorState onRetry={reloadOptions} title="Não foi possível carregar o formulário" />;
+    if (!canInvite || optionsError) {
+      return (
+        <LoadErrorState
+          onRetry={canInvite ? reloadOptions : reloadPermissions}
+          title="Não foi possível carregar o formulário"
+        />
+      );
     }
 
     if (invitedUser) {
@@ -160,9 +202,15 @@ export default function InviteUserScreen() {
 
     return (
       <>
-        {sendFailed ? (
+        {isOffline ? (
+          <OfflineRetryBanner
+            message="Sem internet. O convite não foi enviado. O que você preencheu continua aqui."
+            onRetry={handleRetry}
+          />
+        ) : failure ? (
           <InlineAlert
-            description="Verifique sua conexão e tente novamente. Os dados foram mantidos."
+            action={{ label: "Tentar novamente", onPress: handleRetry }}
+            description="O convite não foi enviado. O que você preencheu continua aqui."
             title="Não foi possível enviar o convite"
             tone={ALERT_TONES.DANGER}
           />
@@ -179,37 +227,41 @@ export default function InviteUserScreen() {
           }
           onOpenPendingInvitations={() => router.push("/users/invitations")}
           options={options}
+          scope={scope}
           values={values}
         />
-
-        <View style={styles.actions}>
-          <Button
-            buttonStyle={BUTTON_STYLES.OUTLINE}
-            disabled={isSubmitting}
-            label="Cancelar"
-            onPress={handleCancel}
-            size={BUTTON_SIZES.LARGE}
-            style={styles.actionButton}
-          />
-          <Button
-            accessibilityState={{ busy: isSubmitting, disabled: isSubmitting }}
-            disabled={isSubmitting}
-            label={
-              isSubmitting ? "Enviando convite…" : sendFailed ? "Tentar novamente" : "Enviar convite"
-            }
-            onPress={handleSubmit}
-            size={BUTTON_SIZES.LARGE}
-            style={styles.actionButton}
-          />
-        </View>
       </>
     );
   }
 
+  const isSendBlocked = isSubmitting || isOffline;
+  const footer = showsForm ? (
+    <View style={styles.actions}>
+      <Button
+        buttonStyle={BUTTON_STYLES.CLEAR}
+        disabled={isSubmitting}
+        label="Cancelar"
+        onPress={handleCancel}
+        size={BUTTON_SIZES.LARGE}
+        style={[styles.cancel, isSubmitting && styles.disabled]}
+        textStyle={[styles.actionText, isSubmitting && styles.disabledText]}
+      />
+      <Button
+        accessibilityState={{ busy: isSubmitting, disabled: isSendBlocked }}
+        disabled={isSendBlocked}
+        label={isSubmitting ? "Enviando convite…" : "Enviar convite"}
+        onPress={handleSubmit}
+        size={BUTTON_SIZES.LARGE}
+        style={[styles.send, isSendBlocked && [styles.disabled, styles.sendDisabled]]}
+        textStyle={[styles.actionText, isSendBlocked && styles.disabledText]}
+      />
+    </View>
+  ) : null;
+
   const overlays = (
     <>
       <AppModal
-        description={`O colaborador ${normalizeEmail(values.email)} será convidado com admissão em ${values.admissionDate}. Confira antes de enviar.`}
+        description={`O colaborador ${normalizeEmail(values.email)} será convidado com admissão em ${values.admissionDate}, um ano diferente do atual. Confira antes de enviar.`}
         iconName="alert"
         onRequestClose={() => setDialog(null)}
         primaryAction={{
@@ -221,17 +273,21 @@ export default function InviteUserScreen() {
         }}
         secondaryAction={{ label: "Revisar data" }}
         title="Confirmar data de admissão"
+        variant="frame"
         visible={dialog === DIALOG.CONFIRM_YEAR}
       />
 
       <DiscardChangesModal
+        description="Você fez alterações que ainda não foram salvas no convite. Se sair agora, elas serão perdidas."
+        destructive
+        discardLabel="Sim, descartar"
         onClose={() => setDialog(null)}
         onDiscard={backToUsers}
         visible={dialog === DIALOG.DISCARD}
       />
 
       <AppModal
-        description="Seu perfil não permite convidar colaboradores. Fale com o administrador do SURA."
+        description="Você não tem permissão para convidar colaboradores. Fale com o administrador do SURA."
         iconName="lock"
         onRequestClose={() => {
           setDialog(null);
@@ -239,25 +295,44 @@ export default function InviteUserScreen() {
         }}
         primaryAction={{ label: "Entendi" }}
         title="Sem permissão para esta ação"
+        variant="frame"
         visible={dialog === DIALOG.FORBIDDEN || isForbidden}
       />
     </>
   );
 
+  // O "Convite enviado!" ocupa a tela sem o cabeçalho (USR 15.33).
+  const heading = invitedUser
+    ? null
+    : {
+        onBack: handleCancel,
+        revised: true,
+        subtitle: "O colaborador recebe um e-mail para criar a conta.",
+        title: "Convidar colaborador",
+      };
+
   return (
-    <UsersScreenFrame
-      keyboardAware
-      onBack={handleCancel}
-      overlays={overlays}
-      subtitle="Enviaremos um convite por e-mail para o colaborador criar o acesso."
-      title="Convidar colaborador"
-    >
-      {renderBody()}
-    </UsersScreenFrame>
+    <>
+      {/* O gesto de voltar do iOS sairia sem a confirmação de descartar, ou no
+          meio do envio (SPEC-015, research D17). */}
+      <Stack.Screen options={{ gestureEnabled: !hasChanges && !isSubmitting }} />
+      <UsersScreenFrame {...heading} footer={footer} keyboardAware overlays={overlays}>
+        {renderBody()}
+      </UsersScreenFrame>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
+  // "Barra de ação fixa" do USR 15.17 e, com o envio bloqueado, do USR 15.32.
   actions: { flexDirection: "row", gap: 12 },
-  actionButton: { flex: 1, borderRadius: 8 },
+  cancel: { paddingHorizontal: 12, borderRadius: 12 },
+  send: { flex: 1, borderRadius: 12 },
+  actionText: { ...fontVariants.inter.semiBold, lineHeight: 20 },
+  disabled: { opacity: 1 },
+  sendDisabled: {
+    backgroundColor: colors.palette.grey[200],
+    borderColor: colors.palette.grey[200],
+  },
+  disabledText: { color: colors.palette.grey[400] },
 });

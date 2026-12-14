@@ -6,6 +6,7 @@ import {
   USER_STATUS,
   USER_STATUS_LABELS,
 } from "@/services/users/users-service";
+import { PENDING_INVITATION_FILTER } from "@/services/users/user-status";
 import { colors } from "@/theme";
 
 const STATUS_COLORS = Object.freeze({
@@ -30,6 +31,33 @@ export function getUserStatusPresentation(status) {
   const tone = STATUS_TONE[status] ?? "neutral";
 
   return { label: USER_STATUS_LABELS[status] ?? "Situação desconhecida", ...STATUS_COLORS[tone] };
+}
+
+// Cores dos selos na lista de usuários revisada (USR 15.01 a 15.03). Os frames
+// não desenham as demais situações, que ficam com as cores de
+// `getUserStatusPresentation`.
+const LIST_BADGE_COLORS = Object.freeze({
+  [USER_STATUS.ACTIVE]: {
+    background: colors.wireframe.badgeActiveSurface,
+    color: colors.wireframe.badgeActiveText,
+  },
+  [USER_STATUS.INVITED]: {
+    background: colors.wireframe.badgePendingSurface,
+    color: colors.wireframe.badgePendingText,
+  },
+  [USER_STATUS.REGISTRATION_PENDING]: {
+    background: colors.palette.primary[50],
+    color: colors.brand.primary,
+  },
+  [USER_STATUS.INACTIVE]: {
+    background: colors.palette.grey[100],
+    color: colors.palette.grey[600],
+  },
+});
+
+/** Rótulo e cores do selo de situação na lista de usuários. */
+export function getUserListBadge(status) {
+  return { ...getUserStatusPresentation(status), ...LIST_BADGE_COLORS[status] };
 }
 
 // Na lista de convites o selo é mais curto, "Pendente" e "Expirado", e tem
@@ -63,20 +91,23 @@ export function getDisplayName(user) {
 }
 
 /**
- * Iniciais do avatar: primeira letra do nome e do sobrenome ou, sem nome, a
- * primeira do e-mail, que a máscara mantém visível.
+ * Iniciais do avatar: primeira letra do nome e do sobrenome ou, sem nome, as
+ * duas primeiras do e-mail, como no USR 15.01. Do e-mail mascarado só se vê a
+ * primeira.
  */
 export function getInitials(user) {
-  const words = user?.name
-    ? user.name.split(/\s+/).filter(Boolean)
-    : [String(user?.email ?? user?.maskedEmail ?? "").split("@")[0]];
-  const initials = words
+  if (!user?.name) {
+    const account = String(user?.email ?? user?.maskedEmail ?? "").split("@")[0];
+    return account.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase() || "?";
+  }
+
+  return user.name
+    .split(/\s+/)
+    .filter(Boolean)
     .slice(0, 2)
     .map((word) => word[0])
     .join("")
     .toUpperCase();
-
-  return initials || "?";
 }
 
 /** "Cargo · Setor" do vínculo oficial, ou vazio sem vínculo. */
@@ -134,21 +165,17 @@ export function formatAddress(address) {
   return [street, location].filter(Boolean).join(" — ");
 }
 
-/** Opções do filtro de situação, em chips (USR 01.7). */
+/**
+ * Opções do filtro de situação, em chips (USR 15.06). Cada uma vale um `status`
+ * de `listUsers`; "Convite pendente" reúne no servidor o enviado e o expirado
+ * (DEC-012). "Todos" vai sem `status`: todas as situações, menos a inativa.
+ */
 export const STATUS_FILTER_OPTIONS = Object.freeze([
-  { key: "all", label: "Todos", statuses: [] },
-  { key: "active", label: "Ativo", statuses: [USER_STATUS.ACTIVE] },
-  { key: "inactive", label: "Inativo", statuses: [USER_STATUS.INACTIVE] },
-  {
-    key: "pending-invitation",
-    label: "Convite pendente",
-    statuses: [USER_STATUS.INVITED, USER_STATUS.INVITATION_EXPIRED],
-  },
-  {
-    key: "registration-pending",
-    label: "Cadastro pendente",
-    statuses: [USER_STATUS.REGISTRATION_PENDING],
-  },
+  { key: "all", label: "Todos" },
+  { key: "active", label: "Ativo", status: USER_STATUS.ACTIVE },
+  { key: "inactive", label: "Inativo", status: USER_STATUS.INACTIVE },
+  { key: "pending-invitation", label: "Convite pendente", status: PENDING_INVITATION_FILTER },
+  { key: "registration-pending", label: "Cadastro pendente", status: USER_STATUS.REGISTRATION_PENDING },
 ]);
 
 /** "3 convites • 2 pendentes • 1 expirado" (USR 08). */

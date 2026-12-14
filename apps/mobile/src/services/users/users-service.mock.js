@@ -21,6 +21,7 @@ import {
   inviterFor,
 } from "../mocks/fixtures/users-fixtures";
 import {
+  PENDING_INVITATION_FILTER,
   PENDING_INVITATION_STATUSES,
   TRANSFERABLE_USER_STATUSES,
   USER_STATUS,
@@ -211,7 +212,7 @@ function presentMasked(user, context) {
 
 // Situações que contam como vínculo com a propriedade; os convites pendentes
 // são os de `PENDING_INVITATION_STATUSES`. A lista sem filtro de situação
-// mostra os dois grupos (`matchesFilters`).
+// mostra os dois grupos e os convites cancelados (`matchesStatus`).
 const LINKED_STATUSES = Object.freeze([
   USER_STATUS.ACTIVE,
   USER_STATUS.BLOCKED,
@@ -235,29 +236,31 @@ export function countPropertyLinks(propertyId) {
   };
 }
 
-/** O usuário pelo id; convite cancelado conta como inexistente. */
+/** O usuário pelo id, em qualquer situação, inclusive o convite cancelado. */
 function findVisibleUser(id) {
   const normalizedId = String(id ?? "").trim();
   const user = users.find((item) => item.id === normalizedId);
-  if (!user || user.status === USER_STATUS.INVITATION_CANCELLED) throw userNotFound();
+  if (!user) throw userNotFound();
 
   return user;
 }
 
+function matchesStatus(user, status) {
+  // Sem filtro de situação, só os inativos não aparecem (`RN-ORG-167`; DEC-072
+  // q6).
+  if (!status || status.length === 0) return user.status !== USER_STATUS.INACTIVE;
+
+  return [].concat(status).some((value) =>
+    value === PENDING_INVITATION_FILTER
+      ? PENDING_INVITATION_STATUSES.includes(user.status)
+      : value === user.status,
+  );
+}
+
 function matchesFilters(user, filters) {
-  const statuses = [].concat(filters.status ?? []).filter(Boolean);
   const createdOn = user.createdAt.slice(0, 10);
 
-  // Sem filtro de situação, os inativos não aparecem (`RN-ORG-167`). Convites
-  // cancelados também ficam de fora: não são usuários da rede.
-  if (statuses.length > 0) {
-    if (!statuses.includes(user.status)) return false;
-  } else if (
-    user.status === USER_STATUS.INACTIVE ||
-    user.status === USER_STATUS.INVITATION_CANCELLED
-  ) {
-    return false;
-  }
+  if (!matchesStatus(user, filters.status)) return false;
 
   // `role`: só o `admin` tem usuários no mock (ADR-030).
   if (filters.role && !(filters.role === "admin" && MOCK_ADMIN_USER_EMAILS.includes(user.email))) {
@@ -273,15 +276,37 @@ function matchesFilters(user, filters) {
 }
 
 /**
- * `listUsers`: página de usuários por nome crescente, com busca no nome e no
- * e-mail e os filtros do contrato.
- *
- * `filters.status` aceita também uma lista: o filtro "Convite pendente" da
- * tela reúne `invited` e `invitation_expired`, que o contrato filtra
- * separadamente (pendência registrada na Especificação de UX/UI — Usuários).
+ * Ordem da lista, como no servidor: pelo nome, com quem ainda não tem nome
+ * sempre no fim, ou pela data de cadastro; o empate é resolvido pelo id.
+ */
+function compareUsers(a, b, sortBy, sortOrder) {
+  const direction = sortOrder === "desc" ? -1 : 1;
+  const byId = collator.compare(a.id, b.id);
+
+  if (sortBy === "createdAt") {
+    return direction * (Date.parse(a.createdAt) - Date.parse(b.createdAt)) || byId;
+  }
+  if (!a.name || !b.name) return Number(!a.name) - Number(!b.name) || byId;
+
+  return (
+    direction * collator.compare(normalizeSearchValue(a.name), normalizeSearchValue(b.name)) || byId
+  );
+}
+
+/**
+ * `listUsers`: página de usuários com a busca, os filtros e a ordem do
+ * contrato. Sem `users.personalData.read`, a busca considera só o nome
+ * (ADR-055, item 5).
  */
 export async function listUsers(
-  { page = 1, pageSize = USERS_PAGE_SIZE, search = "", filters = {} } = {},
+  {
+    page = 1,
+    pageSize = USERS_PAGE_SIZE,
+    search = "",
+    filters = {},
+    sortBy = "name",
+    sortOrder = "asc",
+  } = {},
   context = {},
 ) {
   await mockLatency();
@@ -291,6 +316,7 @@ export async function listUsers(
     throw validationError("createdFrom");
   }
 
+  const searchesEmail = hasPermission(context, PERMISSIONS.USERS_PERSONAL_DATA_READ);
   const normalizedSearch = normalizeSearchValue(search);
   const matches = users
     .filter((user) => matchesFilters(user, filters))
@@ -298,11 +324,9 @@ export async function listUsers(
       (user) =>
         !normalizedSearch ||
         normalizeSearchValue(user.name).includes(normalizedSearch) ||
-        normalizeSearchValue(user.email).includes(normalizedSearch),
+        (searchesEmail && normalizeSearchValue(user.email).includes(normalizedSearch)),
     )
-    .map((user) => ({ user, sortKey: normalizeSearchValue(user.name ?? user.email) }))
-    .sort((a, b) => collator.compare(a.sortKey, b.sortKey))
-    .map(({ user }) => user);
+    .sort((a, b) => compareUsers(a, b, sortBy, sortOrder));
 
   const result = paginate(matches, page, pageSize);
 
@@ -358,6 +382,7 @@ export async function inactivateUser(id, { reason, primaryManagers } = {}, conte
   if (user.status === USER_STATUS.INACTIVE) {
     throw error(409, "USER_ALREADY_INACTIVE", "O usuário já está inativo.");
   }
+  if (user.status === USER_STATUS.INVITATION_CANCELLED) throw invalidState();
 
   const change = managerChangeOf(user, { kind: "inactivation", primaryManagers });
   checkUserPropertyManagerChange(change);

@@ -529,7 +529,8 @@ sempre dentro do prazo e "expirado" sempre fora dele.
 
 | Cenário | Como reproduzir | Resultado |
 | --- | --- | --- |
-| Inativos só com filtro | Lista sem filtro de situação | Inativos e convites cancelados não aparecem |
+| Inativos só com filtro | Lista sem filtro de situação | Só os inativos não aparecem; convites cancelados e bloqueados aparecem |
+| Busca por e-mail | Buscar `carlos.menezes@` com `gestor@sura.test` e com `admin@sura.test` | Sem `users.personalData.read`, só o nome é considerado e nada aparece (ADR-055); com ela, Carlos Menezes |
 | Administrador único | `listUsers` com `filters.role: "admin"` e `status: "active"` (aviso no topo de Vínculos para a conta `admin`) | `totalItems` 1: só Marina Souza tem o `admin` (`MOCK_ADMIN_USER_EMAILS`); os demais perfis não têm usuários no mock |
 | CPF e endereço restritos | Detalhe com `gestor@sura.test` | Os dois campos não vêm na resposta |
 | Último responsável | Inativar **Ana Prado**, ou transferi-la para outra propriedade | 409 `USER_IS_LAST_PROPERTY_MANAGER`, com `details.propertyIds`; nada muda |

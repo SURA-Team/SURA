@@ -1,8 +1,11 @@
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FormSection from "@/components/ui/FormSection";
-import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
+import Icon from "@/components/ui/Icon";
 import SelectField from "@/components/ui/SelectField";
 import TextField from "@/components/ui/TextField";
+import JobTitleSheet from "@/features/users/components/JobTitleSheet";
 import LockedField from "@/features/users/components/LockedField";
 import {
   INVITATION_FIELDS,
@@ -10,39 +13,86 @@ import {
   getInvitationChoices,
   getLockedFields,
 } from "@/features/users/invitation-form-model";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
+
+/** Aviso no topo do bloco: campos travados (USR 15.19) e correção (USR 15.23). */
+function FormNotice({ title, description }) {
+  return (
+    <View style={styles.notice}>
+      <Icon color={colors.brand.deep} name="info" size={20} />
+      <View style={styles.noticeTexts}>
+        <Text style={styles.noticeTitle}>{title}</Text>
+        <Text style={styles.noticeDescription}>{description}</Text>
+      </View>
+    </View>
+  );
+}
+
+function CorrectionNotice() {
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      accessibilityRole="alert"
+      style={[styles.notice, styles.correction]}
+    >
+      <Icon color={colors.wireframe.alertErrorText} name="alert-circle" size={20} />
+      <Text style={styles.correctionText}>Corrija os campos destacados para enviar.</Text>
+    </View>
+  );
+}
+
+function FieldLink({ label, onPress }) {
+  return (
+    <Pressable accessibilityRole="link" hitSlop={12} onPress={onPress} style={styles.linkButton}>
+      <Text style={styles.link}>{label}</Text>
+    </Pressable>
+  );
+}
 
 /**
- * Bloco "Dados do convite" (USR 02.1 e 02.7): os cinco campos, com os travados
- * pelo escopo já preenchidos.
+ * Formulário do convite em etapa única (USR 15.17 a 15.20 e 15.23 a 15.30): os
+ * cinco campos, com os travados pelo escopo já preenchidos. Não guarda
+ * rascunho (DEC-099).
  *
- * @param {Record<string, { message: string, tone?: string, hint?: string,
- *   showPendingInvitationsLink?: boolean, showJobTitleRolesLink?: boolean }>}
- *   errors recusas por campo.
- * @param {boolean} disabled durante o envio: campos esmaecidos e sem edição.
+ * @param {{ propertyId?: string, sectorId?: string }} scope o que o escopo da
+ *   permissão fixa (`resolveInvitationScope`).
+ * @param {Record<string, { message: string, hint?: string,
+ *   showPendingInvitationsLink?: boolean, showReactivateAction?: boolean,
+ *   showJobTitleRolesLink?: boolean }>} errors recusas por campo.
+ * @param {boolean} disabled durante o envio: campos sem edição (USR 15.32).
  * @param {() => void} [onOpenJobTitleRoles] abre os perfis do cargo em
  *   Vínculos → Cargos; sem ele, o link "Vincular perfis ao cargo" não aparece.
+ * @param {() => void} [onReactivateInactive] "Reativar usuário" no e-mail de
+ *   usuário inativo (USR 15.30). É da SPEC-016, que confere
+ *   `users.users.reactivate`; sem ele, nenhuma ação de reativar aparece.
  */
 export default function InvitationForm({
   values,
   errors,
   options,
+  scope,
   disabled,
   onChange,
   onOpenPendingInvitations,
   onOpenJobTitleRoles,
+  onReactivateInactive,
 }) {
-  const scope = options.scope ?? {};
+  const [isJobTitleOpen, setIsJobTitleOpen] = useState(false);
   const locked = getLockedFields(scope);
   const lockedDescription = describeLockedFields(scope);
   const choices = getInvitationChoices(options.properties, values);
-  const emailError = errors.email;
+  const emailError = errors[INVITATION_FIELDS.EMAIL];
   const jobTitleError = errors[INVITATION_FIELDS.JOB_TITLE];
 
   function selectOrLocked({ field, label, placeholder, items, selected, lockedNote }) {
     if (locked[field]) {
       return (
-        <LockedField label={label} note={lockedNote} value={selected?.name ?? ""} />
+        <LockedField
+          error={errors[field]?.message}
+          label={label}
+          note={lockedNote}
+          value={selected?.name ?? ""}
+        />
       );
     }
 
@@ -59,112 +109,175 @@ export default function InvitationForm({
   }
 
   return (
-    <FormSection description="Informe onde o colaborador vai trabalhar." title="Dados do convite">
-      {lockedDescription ? (
-        <InlineAlert
-          description={lockedDescription}
-          title="Alguns campos estão travados"
-          tone={ALERT_TONES.INFO}
-        />
-      ) : null}
-
-      <View pointerEvents={disabled ? "none" : "auto"} style={[styles.fields, disabled && styles.dimmed]}>
-        <View style={styles.fieldGroup}>
-          <TextField
-            autoCapitalize="none"
-            autoComplete="email"
-            autoCorrect={false}
-            editable={!disabled}
-            error={emailError?.message}
-            errorTone={emailError?.tone}
-            inputMode="email"
-            keyboardType="email-address"
-            label="E-mail do colaborador"
-            onChangeText={(text) => onChange(INVITATION_FIELDS.EMAIL, text)}
-            placeholder="nome@exemplo.com"
-            value={values.email}
-          />
-          {emailError?.hint ? <Text style={styles.warningHint}>{emailError.hint}</Text> : null}
-          {emailError?.showPendingInvitationsLink ? (
-            <Pressable
-              accessibilityRole="link"
-              hitSlop={8}
-              onPress={onOpenPendingInvitations}
-              style={styles.linkButton}
-            >
-              <Text style={styles.link}>Ver convites pendentes</Text>
-            </Pressable>
-          ) : null}
-        </View>
-
-        {selectOrLocked({
-          field: INVITATION_FIELDS.PROPERTY,
-          items: choices.properties,
-          label: "Propriedade",
-          lockedNote: "Definida pelo escopo da sua permissão.",
-          placeholder: "Selecione a propriedade",
-          selected: choices.property,
-        })}
-
-        {selectOrLocked({
-          field: INVITATION_FIELDS.SECTOR,
-          items: choices.sectors,
-          label: "Setor",
-          lockedNote: "Definido pelo escopo da sua permissão.",
-          placeholder: values.propertyId ? "Selecione o setor" : "Escolha a propriedade primeiro",
-          selected: choices.sector,
-        })}
-
-        <View style={styles.fieldGroup}>
-          {selectOrLocked({
-            field: INVITATION_FIELDS.JOB_TITLE,
-            items: choices.jobTitles,
-            label: "Cargo",
-            placeholder: values.sectorId ? "Selecione o cargo" : "Escolha o setor primeiro",
-            selected: choices.jobTitle,
-          })}
-          {jobTitleError?.showJobTitleRolesLink && onOpenJobTitleRoles ? (
-            <Pressable
-              accessibilityRole="link"
-              hitSlop={8}
-              onPress={onOpenJobTitleRoles}
-              style={styles.linkButton}
-            >
-              <Text style={styles.link}>Vincular perfis ao cargo</Text>
-            </Pressable>
-          ) : null}
-        </View>
-
-        <TextField
-          editable={!disabled}
-          error={errors.admissionDate?.message}
-          hint="De 01/01/2000 até hoje."
-          keyboardType="number-pad"
-          label="Data de admissão"
-          maxLength={10}
-          onChangeText={(text) => onChange(INVITATION_FIELDS.ADMISSION_DATE, text)}
-          placeholder="dd/mm/aaaa"
-          value={values.admissionDate}
-        />
+    <View style={styles.container}>
+      <View style={styles.step}>
+        <Text style={styles.stepName}>Etapa única</Text>
+        <Text style={styles.stepTime}>cerca de 1 min</Text>
       </View>
-    </FormSection>
+
+      <FormSection description="Informe onde o colaborador vai trabalhar." title="Dados do convite">
+        {/* O USR 15.23 traz o aviso com mais de um campo em erro; os de um só
+            campo (USR 15.24 a 15.30) não o mostram. */}
+        {Object.keys(errors).length > 1 ? <CorrectionNotice /> : null}
+        {lockedDescription ? (
+          <FormNotice
+            description={lockedDescription}
+            title="Alguns campos não podem ser mudados"
+          />
+        ) : null}
+
+        <View pointerEvents={disabled ? "none" : "auto"} style={styles.fields}>
+          <View style={styles.fieldGroup}>
+            <TextField
+              autoCapitalize="none"
+              autoComplete="email"
+              autoCorrect={false}
+              editable={!disabled}
+              error={emailError?.message}
+              inputMode="email"
+              keyboardType="email-address"
+              label="E-mail do colaborador"
+              onChangeText={(text) => onChange(INVITATION_FIELDS.EMAIL, text)}
+              placeholder="nome@exemplo.com"
+              value={values.email}
+            />
+            {emailError?.hint ? <Text style={styles.hint}>{emailError.hint}</Text> : null}
+            {emailError?.showPendingInvitationsLink ? (
+              <FieldLink label="Ver convites pendentes" onPress={onOpenPendingInvitations} />
+            ) : null}
+            {emailError?.showReactivateAction && onReactivateInactive ? (
+              <Button
+                buttonStyle={BUTTON_STYLES.OUTLINE}
+                label="Reativar usuário"
+                onPress={onReactivateInactive}
+                size={BUTTON_SIZES.LARGE}
+                style={styles.reactivate}
+                textStyle={styles.reactivateText}
+              />
+            ) : null}
+          </View>
+
+          {selectOrLocked({
+            field: INVITATION_FIELDS.PROPERTY,
+            items: choices.properties,
+            label: "Propriedade",
+            lockedNote: "Definida pela sua permissão.",
+            placeholder: "Selecione a propriedade",
+            selected: choices.property,
+          })}
+
+          {selectOrLocked({
+            field: INVITATION_FIELDS.SECTOR,
+            items: choices.sectors,
+            label: "Setor",
+            lockedNote: "Definido pela sua permissão.",
+            placeholder: "Selecione o setor",
+            selected: choices.sector,
+          })}
+
+          <View style={styles.fieldGroup}>
+            <SelectField
+              error={jobTitleError?.message}
+              label="Cargo"
+              onOpen={() => setIsJobTitleOpen(true)}
+              options={choices.jobTitles}
+              placeholder="Selecione o cargo"
+              value={values.jobTitleId || undefined}
+            />
+            {jobTitleError?.showJobTitleRolesLink && onOpenJobTitleRoles ? (
+              <FieldLink label="Vincular perfis ao cargo" onPress={onOpenJobTitleRoles} />
+            ) : null}
+          </View>
+
+          <TextField
+            editable={!disabled}
+            error={errors[INVITATION_FIELDS.ADMISSION_DATE]?.message}
+            keyboardType="number-pad"
+            label="Data de admissão"
+            maxLength={10}
+            onChangeText={(text) => onChange(INVITATION_FIELDS.ADMISSION_DATE, text)}
+            placeholder="dd/mm/aaaa"
+            value={values.admissionDate}
+          />
+        </View>
+      </FormSection>
+
+      <JobTitleSheet
+        onClose={() => setIsJobTitleOpen(false)}
+        onConfirm={(value) => {
+          setIsJobTitleOpen(false);
+          onChange(INVITATION_FIELDS.JOB_TITLE, value);
+        }}
+        options={choices.jobTitles}
+        propertyName={choices.property?.name}
+        sectorName={choices.sector?.name}
+        value={values.jobTitleId || undefined}
+        visible={isJobTitleOpen}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  fields: { gap: 16 },
-  dimmed: { opacity: 0.55 },
-  fieldGroup: { gap: 6 },
-  warningHint: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.text.secondary,
-  },
-  linkButton: { alignSelf: "flex-start", minHeight: 32, justifyContent: "center" },
-  link: {
-    ...typography.p,
+  container: { gap: 16 },
+  step: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
+  stepName: {
     ...fontVariants.inter.semiBold,
-    color: colors.brand.primary,
-    textDecorationLine: "underline",
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.brand.deep,
   },
+  stepTime: {
+    ...fontVariants.inter.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.palette.grey[600],
+  },
+  notice: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: colors.palette.primary[50],
+  },
+  noticeTexts: { flex: 1, gap: 4 },
+  noticeTitle: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.brand.deep,
+  },
+  noticeDescription: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.brand.deep,
+  },
+  correction: { backgroundColor: colors.wireframe.alertErrorSurface },
+  correctionText: {
+    ...fontVariants.inter.medium,
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.wireframe.alertErrorText,
+  },
+  fields: { gap: 16 },
+  fieldGroup: { gap: 6 },
+  hint: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
+  },
+  linkButton: { alignSelf: "flex-start" },
+  link: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.brand.primary,
+  },
+  reactivate: { borderWidth: 1.5, borderRadius: 12 },
+  reactivateText: { ...fontVariants.inter.semiBold, lineHeight: 20 },
 });

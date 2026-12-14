@@ -313,8 +313,8 @@ const INVITATION_SEEDS = [
   // autocadastro.
   ["primeiro.acesso@gmail.com", 3, "Recepção", "Recepcionista", USER_STATUS.INVITED, "hr", 1],
   ["falha-cadastro@gmail.com", 3, "Copa", "Garçom", USER_STATUS.INVITED, "hr", 1],
-  // Convite cancelado: não aparece em lugar nenhum, e o e-mail aceita um novo
-  // convite (FEAT-USER-012).
+  // Convite cancelado: sai da lista de convites, continua na de usuários (DEC-072
+  // q6), e o e-mail aceita um novo convite (FEAT-USER-012).
   ["convite.cancelado@gmail.com", 3, "Copa", "Garçom", USER_STATUS.INVITATION_CANCELLED, "manager", 30],
 ];
 

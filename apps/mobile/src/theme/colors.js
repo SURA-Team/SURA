@@ -157,6 +157,15 @@ const colors = {
     // Alerta de erro com ação (USR 15.14 e 15.34, SPEC-015).
     alertErrorSurface: "#FDECEB",
     alertErrorText: "#B3261E",
+    // Selos de situação e estado de atenção da lista de usuários (USR 15.01 a
+    // 15.16, SPEC-015).
+    badgeActiveSurface: "#E7F5EC",
+    badgeActiveText: "#1F6B3D",
+    badgePendingSurface: "#FFF3D6",
+    badgePendingText: "#7A4A00",
+    stateWarningSurface: "#FFF3D6",
+    stateWarningIcon: "#B26A00",
+    skeletonLineSoft: "#EEF0F2",
   },
   // Séries de gráfico: barra e texto de cada uma.
   chart: {

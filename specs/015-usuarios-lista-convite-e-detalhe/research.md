@@ -139,3 +139,9 @@ Decisões técnicas da SPEC-015. As marcadas com **(Tech Lead, aceita de antemã
 - **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14)**: a resposta de `getUser` do inativo segue o contrato, sem regra própria: quem tem `users.personalData.read` recebe os dados completos, e os demais, os mascarados. A tela do inativo não mostra CPF, contato nem endereço a ninguém, como pede o cenário 3.3 ("sem dados restritos", USR 15.38).
 - **Motivo**: o cenário descreve a tela, e o contrato já protege o dado no servidor. Omitir o endereço na resposta mudaria o contrato e tiraria um dado de quem tem a permissão.
 - **Como desfazer**: mostrar o grupo na tela, ou omitir os campos no servidor, com o contrato alterado.
+
+## D17. Gesto de voltar com alterações
+
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14)**: no convite e na inativação, com alterações não salvas ou com o envio em andamento, o gesto de voltar do iOS fica desligado (`gestureEnabled`, nas opções da tela). Sem alterações, ele continua funcionando. Vale só para as duas telas desta spec.
+- **Motivo**: o gesto sai da tela sem passar pelo pop-up de descarte, e o FR-012 e o FR-021 pedem a confirmação. Com o gesto desligado, a saída passa pelo botão, que já pergunta.
+- **Como desfazer**: retirar a opção das duas telas.

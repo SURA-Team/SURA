@@ -108,17 +108,65 @@ describe("listUsers (FEAT-USER-004 e FEAT-USER-008)", () => {
     expect(result.map((user) => user.name)).toEqual(["Marina Souza"]);
   });
 
-  it("reúne convidados e convites expirados no filtro de convite pendente", async () => {
-    const result = await allUsers({
-      status: [USER_STATUS.INVITED, USER_STATUS.INVITATION_EXPIRED],
-    });
+  it("sem a permissão de dados pessoais, a busca considera só o nome", async () => {
+    const byEmail = await listUsers({ search: "carlos.menezes@", pageSize: 50 }, MANAGER);
+    expect(byEmail.items).toEqual([]);
 
-    expect(result.length).toBeGreaterThan(0);
-    expect(
-      result.every((user) =>
-        [USER_STATUS.INVITED, USER_STATUS.INVITATION_EXPIRED].includes(user.status),
-      ),
-    ).toBe(true);
+    const byName = await listUsers({ search: "carlos men", pageSize: 50 }, MANAGER);
+    expect(byName.items.map((user) => user.name)).toEqual(["Carlos Menezes"]);
+  });
+
+  it("sem filtro, traz todas as situações menos a inativa", async () => {
+    const statuses = new Set((await allUsers()).map((user) => user.status));
+
+    expect([...statuses].sort()).toEqual(
+      Object.values(USER_STATUS)
+        .filter((status) => status !== USER_STATUS.INACTIVE)
+        .sort(),
+    );
+  });
+
+  it("reúne convidados e convites expirados no filtro de convite pendente", async () => {
+    const result = await allUsers({ status: "pendingInvitation" });
+
+    expect(new Set(result.map((user) => user.status))).toEqual(
+      new Set([USER_STATUS.INVITED, USER_STATUS.INVITATION_EXPIRED]),
+    );
+  });
+
+  it("ordena pelo nome, com quem não tem nome no fim nas duas direções", async () => {
+    const names = async (sortOrder) =>
+      (await listUsers({ sortBy: "name", sortOrder, pageSize: 100 }, ADMIN)).items.map(
+        (user) => user.name,
+      );
+    const ascending = await names("asc");
+    const descending = await names("desc");
+    const named = ascending.filter(Boolean);
+
+    expect(named[0]).toBe("Adriana Almeida");
+    expect(descending.filter(Boolean)).toEqual([...named].reverse());
+    for (const list of [ascending, descending]) {
+      expect(list.slice(0, named.length).every(Boolean)).toBe(true);
+      expect(list.length).toBeGreaterThan(named.length);
+    }
+  });
+
+  it("ordena pela data de cadastro", async () => {
+    const { items } = await listUsers(
+      { sortBy: "createdAt", sortOrder: "desc", pageSize: 100 },
+      ADMIN,
+    );
+    const dates = items.map((user) => user.createdAt);
+
+    expect(dates).toEqual([...dates].sort().reverse());
+  });
+
+  it("o convite cancelado também abre no detalhe", async () => {
+    const [cancelled] = await allUsers({ status: USER_STATUS.INVITATION_CANCELLED });
+
+    await expect(getUser(cancelled.id, ADMIN)).resolves.toMatchObject({
+      status: USER_STATUS.INVITATION_CANCELLED,
+    });
   });
 
   it("recusa período com data inicial depois da final", async () => {

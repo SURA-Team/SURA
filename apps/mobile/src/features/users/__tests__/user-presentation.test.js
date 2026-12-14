@@ -16,9 +16,10 @@ describe("getDisplayName", () => {
 });
 
 describe("getInitials", () => {
-  it("usa o nome e, sem ele, a primeira letra do e-mail", () => {
+  it("usa o nome e, sem ele, as duas primeiras letras do e-mail", () => {
     expect(getInitials({ name: "João Pereira", maskedEmail: "x***@exemplo.com" })).toBe("JP");
-    expect(getInitials({ email: "bia.ramos@exemplo.com" })).toBe("B");
+    expect(getInitials({ email: "bia.ramos@exemplo.com" })).toBe("BI");
+    // A máscara só deixa ver a primeira.
     expect(getInitials({ maskedEmail: "b***@exemplo.com" })).toBe("B");
     expect(getInitials({})).toBe("?");
   });
