@@ -36,10 +36,14 @@ Camadas: **U** é unitário (`tests/unit`), **C** é contrato (`tests/contract`)
 | 2.4 | A resposta 200 das cinco operações traz `effects.cancelledInvitationsCount` igual ao `cancelledCount` recebido, e zero sem convites ou na substituição que só acrescenta (D19, DEC-061 q2) | org | U, C |
 | 2.5 | Recusa (409) ou falha antes da confirmação: nenhuma chamada a `cancelPendingInvitations`, ou nada confirmado | org | U, C |
 | 2.5 | Falha da Auth API: 503, nenhuma situação muda, e a repetição com a mesma chave retoma (D2) | users | U, C |
-| D1 | `users-api` falha duas vezes: o `org-api` desfaz a transação e responde 503 | org | U |
+| D1 | `users-api` responde 503 duas vezes: o `org-api` desfaz a transação e responde 503, sem o evento da exceção | org | U |
+| D21 | A chamada acontece mesmo com a contagem em zero; a substituição que só acrescenta e o tipo sem propriedade não chamam, e nenhum alvo de `replacePropertyTypeSectors` vai sem `propertyIds` | org | U |
+| D22 | Sem resposta depois da repetição: 503 e evento `InvitationCancellationWithoutStructureChange` com `cancellationOutcome: "unknown"`. Resposta 4xx: 503, sem repetição e sem o evento | org | U |
+| D23 | Envios incompletos do convite cancelado são apagados | users | U, I |
+| D24 | Mais de 100 itens retirados: blocos de 100, quantidades somadas; falha depois de um bloco concluído, evento com `"partial"` | org | U |
 | D1 | A confirmação falha depois do cancelamento: 500, evento `InvitationCancellationWithoutStructureChange` e log de erro (exceção da spec) | org | U |
 | D5 | Resposta perdida: a repetição com a mesma `operationKey` devolve a mesma quantidade, e a operação é concluída | org, users | U, C |
-| D5 | A mesma chave com outro conteúdo: 409 `IDEMPOTENCY_KEY_CONFLICT` | users | C |
+| D5 | A mesma chave com outro motivo ou outra origem: 409 `IDEMPOTENCY_KEY_CONFLICT` (outros alvos: plano, "Pendências") | users | C |
 | Borda | Operação de Estrutura repetida depois de concluída: zero convites cancelados | org, users | C |
 
 ## História 3 — efeitos que não bloqueiam
@@ -57,14 +61,17 @@ Camadas: **U** é unitário (`tests/unit`), **C** é contrato (`tests/contract`)
 | --- | --- | --- |
 | 4.1 | As cinco confirmações mostram a quantidade de convites da consulta prévia, sem dizer que quem convidou será avisado, nos modos mock e API (PROP, SET, CARG 10.01; VINC 10.01 e 10.04); sem convites, a linha não aparece (10.02; VINC 10.02 e 10.05) | J |
 | 4.1 | Consulta prévia com `blocked`: abre o bloqueio, sem a confirmação | J |
-| 4.1 | Estado de carregamento e estado de falha da consulta prévia, conforme a UX/UI (FR-018, sem frame: `[NEEDS CLARIFICATION]`) | J |
+| 4.1 | Estado de carregamento da consulta prévia | J |
+| FR-024 | A confirmação do cargo mostra quantos cargos logo abaixo passam ao cargo superior, de `effects.subordinatesCount` (CARG 10.01 e 10.02; DEC-083 q3) | J |
 | 4.2 | Bloqueio da propriedade: usuários em "O que impede" e, à parte, os convites que seriam cancelados, com **Ver colaboradores** e **Entendi** (PROP 10.03) | J |
-| 4.3 | Bloqueio do setor: tipos de propriedade em "O que impede" e **Ver colaboradores**, que abre a busca de usuários filtrada pelo setor (SET 10.03) | J |
+| 4.3 | Bloqueio do setor: tipos de propriedade em "O que impede" e **Ver colaboradores**, que abre a busca de usuários filtrada pelo setor, e **Abrir Vínculos → Propriedades** (SET 10.03; DEC-083 q4) | J |
 | 4.4 | Retiradas bloqueadas em Vínculos: propriedades com as pessoas ativas (VINC 10.03) ou cargos com pessoas ativas (VINC 10.06), sem convites como impedimento, só com **Entendi** | J |
 | 4.5 | Nenhum texto de bloqueio ou retirada cita convites, responsabilidades ou cargos ativos como impedimento: revisão das Mensagens e das telas contra os frames 10.x, com o resultado na descrição do PR | Manual |
 | 4.6 | A confirmação do setor informa que os cargos saem da lista e continuam ativos nos demais (SET 10.01 e 10.02) | J |
 | 4.7 | Aviso de sucesso com a quantidade de `effects.cancelledInvitationsCount` nas cinco ações (PROP, SET, CARG 10.04 e VINC 10.07, nas duas listas); com zero ou sem o campo, o aviso das specs das telas | J |
-| 4.8 | Serviço de Usuários fora (503): a tela diz que nada foi alterado e nenhum convite foi cancelado, com **Tentar novamente** e **Fechar** (PROP, SET, CARG 10.05 e VINC 10.08) | J |
+| 4.8 | Serviço de Usuários fora (503): a tela diz que nada foi alterado e nenhum convite foi cancelado, com **Tentar novamente** e **Fechar** (PROP, SET, CARG 10.05 e VINC 10.08); na inativação, o título é "Não foi possível inativar agora", também no CARG 10.05 (DEC-083 q2) | J |
+| 4.9 | Consulta prévia com falha: a confirmação não abre, e a tela segue o padrão do 10.05, com **Tentar novamente** e **Fechar** (DEC-083 q1) | J |
+| Serviços | As cinco consultas prévias e `effects.cancelledInvitationsCount` nos modos API e mock; os mocks seguem os bloqueios do ADR-052 (D25) | J |
 | Frames | Conferência de cada tela com os frames 10.x pelo MCP do Figma, com o resultado, tela por tela, na descrição do PR | Manual |
 
 ## Consulta prévia (FR-017)
@@ -76,7 +83,7 @@ Camadas: **U** é unitário (`tests/unit`), **C** é contrato (`tests/contract`)
 | Permissão e escopo da ação: 403 sem a permissão | org | C |
 | Registro já inativo: o mesmo 409 da ação | org | C |
 | `users-api` fora do ar: 503 | org | C |
-| Retirada com identificador fora da lista atual: 400 | org | C |
+| Retirada com identificador fora da lista atual: 400, com `details.field` igual a `sectorId` ou `jobTitleId` | org | C |
 
 ## Contagens e autenticação entre serviços
 

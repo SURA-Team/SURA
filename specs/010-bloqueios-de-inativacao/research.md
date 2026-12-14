@@ -1,19 +1,21 @@
 # Pesquisa: Bloqueios de inativação e cancelamento de convites
 
-**Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-08, revista em 2026-12-10 (D14, D16, D17, D19 e D20)
+**Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-08, revista em 2026-12-10 (D14, D16, D17, D19 e D20) e em 2026-12-14 (estado do código, D5, D11, D16, D17 e D20 a D25)
 
-Decisões técnicas do Tech Lead para a SPEC-010 (ADR-039, item 4). As decisões de mão única dos bloqueios estão no [ADR-052 — Bloqueios de inativação e de retirada de vínculo](../../docs/02-arquitetura/adrs/ADR-052-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md); as daqui são o "como". Cada uma traz a decisão, o motivo e as alternativas descartadas. O estado atual do código foi conferido na `dev` em 2026-12-08, no merge `e6abe743` da branch.
+Decisões técnicas do Tech Lead para a SPEC-010 (ADR-039, item 4). As decisões de mão única dos bloqueios estão no [ADR-052 — Bloqueios de inativação e de retirada de vínculo](../../docs/02-arquitetura/adrs/ADR-052-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md); as daqui são o "como". Cada uma traz a decisão, o motivo e as alternativas descartadas. O estado atual do código foi conferido em 2026-12-08, no merge `e6abe743` da branch, e de novo em 2026-12-14, no merge `93795c6b`.
 
 ## Estado atual do código
 
 - **`org-api`:**
   - A inativação da propriedade já conta os colaboradores no `users-api`, mas não lê os convites pendentes.
-  - A inativação do setor só confere o vínculo com tipo de propriedade. Usuários, convites e responsabilidades ficam fixos em zero na porta `sector_link_inspector.py`, e a resposta ainda pode devolver `activeResponsibilitiesCount`.
-  - A inativação e a exclusão do cargo leem ocupantes e convites de uma porta que devolve sempre zero (`job_title_usage_inspector.py`). A inativação ainda recusa com `JOB_TITLE_HAS_ACTIVE_SUBORDINATES`.
-  - A retirada de cargo da lista do setor (`sector_job_title_service.py:105-107`) não confere nada.
+  - A inativação do setor só confere o vínculo com tipo de propriedade. Usuários, convites e responsabilidades ficam fixos em zero em `property_type_sector_link_inspector.py`, e a resposta ainda pode devolver `activeResponsibilitiesCount`.
+  - A inativação e a exclusão do cargo leem ocupantes e convites de um inspetor que devolve sempre zero (`sector_list_job_title_usage_inspector.py`). A inativação ainda recusa com `JOB_TITLE_HAS_ACTIVE_SUBORDINATES`.
+  - A retirada de cargo da lista do setor (`sector_job_title_service.py`) não confere os ocupantes.
+  - A retirada de setor do tipo já consulta `countSectorUserLinks`, mas `SectorLinkCount.blocks_removal` ainda bloqueia por convites pendentes, e só os setores bloqueados são devolvidos, sem o total de convites.
+  - Os responsáveis da propriedade ficam em `property_managers` (SPEC-013): a inativação apaga as linhas e audita `endedResponsibilities`.
   - Não existe `details.effects`, cancelamento de convites, retirada dos cargos ao inativar o setor nem herança do cargo superior.
   - Cada método de repositório abre e confirma a própria transação. O setor é a exceção: o `save` aceita um `check` executado dentro da transação, com a linha travada (`postgres_sector_repository.py:27-48`).
-  - O cliente do `users-api` (`users_api_collaborator_counter.py`) manda o token do usuário em `Authorization`, sem token de serviço.
+  - O cliente do `users-api` (`users_api_collaborator_counter.py`) manda o token do usuário em `Authorization`, sem token de serviço. O `org-api` confere tokens de serviço (`api/internal_auth.py`), mas não os emite.
 - **`users-api`:**
   - O convite é o próprio usuário, em `users.status`. A propriedade, o setor e o cargo ficam em `user_official_links`, a mesma tabela do vínculo do colaborador.
   - O cancelamento individual (`invitation_service.py:205-258`):
@@ -118,7 +120,7 @@ Se a Auth API falhar, a resposta é 503 e nenhuma situação muda. Repetir com a
 **Decisão:**
 - **Chave:** o `org-api` gera uma `operationKey` (UUID) por requisição e a envia no cancelamento.
 - **Repetição pelo `users-api`:** a mesma chave devolve a quantidade já cancelada com ela, mais a dos convites do alcance que ainda estiverem pendentes, e retoma os registros pendentes da chave.
-- **Conflito:** a mesma chave com outro motivo ou outros alvos é recusada com 409 `IDEMPOTENCY_KEY_CONFLICT`.
+- **Conflito:** a mesma chave com outro motivo ou outra origem é recusada com 409 `IDEMPOTENCY_KEY_CONFLICT`. O contrato cita também outros alvos, que as colunas de D12 não guardam: o ponto está com o Tech Lead (plano, Pendências).
 - **Repetição pelo `org-api`:** sem resposta, ou com 5xx, o `org-api` repete uma vez com a mesma chave. Com a resposta perdida depois do sucesso, a repetição recebe o mesmo resultado e a operação é concluída.
 - **Operação de Estrutura repetida** depois de concluída (caso de borda da spec): é outra requisição, com outra chave. Não encontra convites pendentes, porque já foram cancelados, e devolve zero.
 
@@ -204,12 +206,13 @@ A contagem continua com o timeout de 2 s e uma repetição (`settings.py:20-28`)
 ## D11. Autenticação entre serviços
 
 **Decisão:** seguir o ADR-031 nas chamadas desta spec.
-- **`org-api` → `users-api`:** o `org-api` passa a emitir o token de serviço, com o `ServiceTokenProvider` de `sura-common` (`service_auth/provider.py`), e o envia em `Authorization` com `aud=usuarios`. O token do usuário vai em `X-Forwarded-Authorization`. Isso vale para todas as chamadas do `UsersApiLinkCountClient` e para os clientes novos.
-- **`users-api` → Auth API:** os clientes de revogação e de emissão da senha temporária passam a enviar o token de serviço, com o provedor que o `users-api` já tem (`infrastructure/clients/service_token.py`). Isso também corrige o cancelamento individual fora de `local` e `test`.
+- **`org-api` → `users-api`:** o `org-api` passa a emitir o token de serviço, com o `ServiceTokenProvider` de `sura-common` (`service_auth/provider.py`), e o envia em `Authorization` com `aud=usuarios`. O token do usuário vai em `X-Forwarded-Authorization`. Isso vale para todas as chamadas do `UsersApiLinkCountClient` e para os clientes novos. Os clientes do vínculo oficial, dos candidatos a responsável e da consulta de usuários continuam com a TASK-USER-034.
+  - O emissor fica em `infrastructure/clients/service_token.py`, no molde do `users-api`, e é ligado em `api/dependencies.py`. Sem o segredo, a chamada segue sem o token de serviço, com o do usuário em `Authorization`, como `local` e `test` aceitam.
+- **`users-api` → Auth API:** os clientes de revogação e de emissão da senha temporária passam a enviar o token de serviço, com o provedor que o `users-api` já tem (`infrastructure/clients/service_token.py`). O destino é `aud=autenticacao-e-acessos`. Isso também corrige o cancelamento individual fora de `local` e `test`.
 - **No contrato de Usuários:**
   - as operações novas declaram `security: serviceToken` e o cabeçalho `X-Forwarded-Authorization`;
   - `countPropertyUserLinks` e `countSectorUserLinks` passam a declarar o mesmo, só registrando o que o `users-api` já exige (`internal_auth.py:108-131`).
-- **Configuração:** o `org-api` ganha a configuração do segredo do serviço. O identificador `estrutura-organizacional` já está no cadastro da Auth API.
+- **Configuração:** o `org-api` ganha `SERVICE_CLIENT_SECRET`, o mesmo nome usado no `users-api` e no `chat-api`, e `USERS_API_CANCELLATION_TIMEOUT_SECONDS`, com padrão 15 (D10). O identificador `estrutura-organizacional` já está no cadastro da Auth API.
 
 **Motivo:** sem isso, as contagens e o cancelamento só funcionam em `local` e `test` (FR-013).
 
@@ -269,13 +272,14 @@ A conferência no aceite e um novo cancelamento depois da conclusão ficam como 
 ## D16. Aplicativo
 
 **Decisão:**
-- **Serviços:** cada serviço de `apps/mobile/src/services/` (properties, sectors, job-titles, property-sectors ou links e sector-job-titles) ganha a consulta prévia nos modos API e mock.
+- **Serviços:** cada serviço de `apps/mobile/src/services/` (`properties`, `sectors` e `job-titles`; as listas de setores do tipo e de cargos do setor ficam em `sectors`) ganha a consulta prévia nos modos API e mock.
 - **Telas:** ao tocar em inativar ou em confirmar a retirada, a tela chama a consulta prévia e mostra o carregamento.
   - Se `blocked`, abre o pop-up de bloqueio que já existe.
   - Se não, abre a confirmação com a quantidade de convites a cancelar e, no setor, a de cargos que saem da lista.
-- **Mock:** as contagens do mock seguem a mesma regra das recusas que o mock já implementa.
+- **Mock:** as contagens do mock seguem a mesma regra das recusas. Os mocks que ainda recusam pela regra antiga passam à do ADR-052: cargo (convites e cargos inferiores), setor (usuários e convites) e retirada de cargo da lista (convites).
 - **Conclusão:** depois do 200, a tela mostra o aviso de sucesso com `effects.cancelledInvitationsCount` quando ele for maior que zero (PROP 10.04, SET 10.04, CARG 10.04 e VINC 10.07); com zero ou sem o campo, vale o aviso de sucesso das specs das telas (D19).
-- **Pendências da UX/UI:** o estado de falha da consulta prévia, sem frame (FR-018), e o título do CARG 10.05. As tarefas de tela que dependem deles esperam a definição; as demais seguem os frames 10.x.
+- **Falha da consulta prévia** (DEC-083 q1): a tela segue o padrão do 10.05, com **Tentar novamente**, que repete a consulta, e **Fechar**, sem abrir a confirmação.
+- **Cargo** (DEC-083 q3): a confirmação mostra também `effects.subordinatesCount`.
 
 **Motivo:** a regra de quantos convites são cancelados fica no servidor. O aplicativo só mostra o que a consulta prévia devolve (constituição, VIII).
 
@@ -288,8 +292,10 @@ A conferência no aceite e um novo cancelamento depois da conclusão ficam como 
    - Se não, a que receber merge depois resolve o conflito de texto.
    - O aplicativo das retiradas, os textos de bloqueio e o mock das retiradas são da SPEC-008 (plano dela, item 3). Esta spec acrescenta só a quantidade nas confirmações.
    - A confirmação do setor mostra os cargos que saem da lista pela consulta prévia, e não pela lista do detalhe (SPEC-006, FR-013).
-   - O 503 das cinco ações segue os frames PROP, SET, CARG e VINC 10.05 e 10.08 (D20). O título do CARG 10.05 ("Não foi possível salvar") diverge do PROP e do SET 10.05 e foi levado à UX/UI; até a resposta, vale o que a SPEC-007 entregar (plano da SPEC-007, item 5).
+   - O 503 das cinco ações segue os frames PROP, SET, CARG e VINC 10.05 e 10.08 (D20). O título do CARG 10.05 é "Não foi possível inativar agora", como no PROP e no SET (DEC-083 q2).
    - Os bloqueios e os avisos de sucesso seguem os frames 10.x da página da spec, que substituem os PROP, SET e CARG 03.x e os VINC 12.1 e 14 (D20).
+
+**Em 2026-12-14:** a SPEC-005 está na `dev`; as SPEC-006, 007 e 008, não. As telas desta spec (T057 a T064 e T067 a T074) esperam as três, e os serviços do aplicativo (T066 e T079) não.
 
 **Motivo:** o backend não depende das telas, e as quatro specs dependem do backend desta. A branch empilhada só permite um nível (ADR-039).
 
@@ -322,9 +328,70 @@ A conferência no aceite e um novo cancelamento depois da conclusão ficam como 
 **Decisão** (Tech Lead, aceita de antemão no modo direto, 2026-12-10):
 - Os frames PROP, SET, CARG e VINC 10.x da página [SPEC 010 — BLOQUEIOS E CANCELAMENTO DE CONVITES](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3134-6271) são a referência das telas desta spec.
 - Esta spec confere com eles as telas de confirmação, de bloqueio, de 503 e o aviso de sucesso das cinco ações, sobre a versão das SPEC-005 a SPEC-008 na `dev` (D17), e ajusta o que divergir. As telas continuam das specs donas.
-- Os pontos sem frame ou sem requisito (estado de falha da consulta prévia, título do CARG 10.05, cargos inferiores no CARG 10.01 e 10.02, **Abrir Vínculos → Propriedades** no SET 10.03) ficam `[NEEDS CLARIFICATION]` só nas tarefas que dependem deles.
+- Os pontos que estavam sem frame ou sem requisito seguem a DEC-083: falha da consulta prévia (q1), título do CARG 10.05 (q2), cargos inferiores no CARG 10.01 e 10.02 (q3) e **Abrir Vínculos → Propriedades** no SET 10.03 (q4).
 - O NOTIF 10.01 é da SPEC-040 (DEC-060) e não é implementado.
 
 **Motivo:** a página da spec substitui os PROP, SET e CARG 03.x e os VINC 12.1 e 14, e os FR-018 a FR-020 e os cenários 4.2 a 4.4, 4.7 e 4.8 estão nesta spec. Sem a conferência aqui, nenhuma spec garantiria que as telas seguem os frames novos.
 
 **Como desfazer:** tirar as tarefas de conferência e ajuste do `tasks.md` e devolver a conferência às specs das telas.
+
+## D21. Quando o cancelamento é chamado
+
+**Decisão** (Tech Lead, aceita de antemão no modo direto, 2026-12-14):
+- As três inativações e as substituições que retiram itens sempre chamam `cancelPendingInvitations` antes de confirmar, mesmo quando a contagem de convites é zero.
+- A substituição que só acrescenta não chama o Serviço de Usuários (D10).
+- A retirada de setor de um tipo sem nenhuma propriedade não conta nem cancela: a resposta traz zero. Um alvo de `replacePropertyTypeSectors` nunca é enviado sem `propertyIds`.
+
+**Motivo:** a contagem pode mudar entre a avaliação e a confirmação. E um alvo só com `sectorId` é o da inativação do setor: cancelaria os convites dele em todas as propriedades, inclusive nas do outro tipo.
+
+**Como desfazer:** trocar a condição no caso de uso; nada é gravado a mais.
+
+## D22. Resultado desconhecido e recusa do cancelamento
+
+**Decisão** (Tech Lead, aceita de antemão no modo direto, 2026-12-14), para a chamada e a repetição de D5:
+
+| Última resposta de `cancelPendingInvitations` | `org-api` | Evento `InvitationCancellationWithoutStructureChange` |
+| --- | --- | --- |
+| 200 | Confirma a transação | Só se a confirmação falhar, com `cancellationOutcome: "confirmed"` (D13) |
+| 503 `SERVICE_UNAVAILABLE` | Desfaz e responde 503 | Não: o `users-api` garante que nenhuma situação mudou (D2) |
+| Sem resposta, ou outro 5xx, depois de a chamada ter sido enviada | Desfaz e responde 503 | Sim, com `cancellationOutcome: "unknown"`, e log de erro |
+| 4xx | Não repete, desfaz e responde 503 | Não; só log de erro, com o status e o código recebidos |
+
+**Motivo:** sem resposta conclusiva, os convites podem ter sido cancelados sem a estrutura mudar. A spec pede que esse caso fique registrado para correção manual ("falha [...] na confirmação do Serviço de Usuários"), e D13 só cobria a falha da gravação no `org-api`. O 4xx é defeito de integração ou de configuração: repetir não resolve, e o 403 de serviço não autorizado não é falta de permissão da pessoa.
+
+**Alternativa descartada:** consultar o `users-api` pela chave para descobrir o resultado. Exigiria uma rota nova, e quem opera já encontra os registros pela `operationKey`.
+
+**Como desfazer:** retirar o registro do caminho sem resposta; o 503 não muda.
+
+## D23. Envios incompletos do convite cancelado em lote
+
+**Decisão** (Tech Lead, aceita de antemão no modo direto, 2026-12-14): no passo 3 de D2, o lote apaga os envios incompletos do convite cancelado (`InvitationSendModel` sem `completed_at`), como `start_cancellation` já faz no cancelamento individual.
+
+**Motivo:** a chave de um envio aberto, retomada depois de um novo convite, devolveria a senha já revogada, e o envio aberto impediria a expiração. Fica no passo 3, e não no 1, porque até ali o convite continua válido.
+
+**Como desfazer:** retirar a exclusão do passo 3.
+
+## D24. Mais de 100 itens retirados numa substituição
+
+**Decisão** (Tech Lead, aceita de antemão no modo direto, 2026-12-14):
+- As contagens e os alvos do cancelamento vão em blocos de até 100.
+- O primeiro bloco de cancelamento usa a `operationKey`; os seguintes, `<operationKey>:2`, `<operationKey>:3` e assim por diante, dentro do limite de 64 caracteres. `effects.cancelledInvitationsCount` é a soma dos blocos.
+- Se um bloco falhar depois de outro ter sido concluído, vale a exceção da spec: 503, transação desfeita e o evento de D22, com `cancellationOutcome: "partial"` e a quantidade já cancelada.
+
+**Motivo:** `sectorIds` e `jobTitleIds` não têm limite nos dois `PUT`, e as operações internas aceitam até 100 itens. As contagens do `UsersApiLinkCountClient` já são divididas assim.
+
+**Alternativa descartada:** recusar a retirada de mais de 100 itens, o que seria uma regra nova no contrato.
+
+**Como desfazer:** retirar a divisão, com um limite no contrato.
+
+## D25. `effects` nos serviços do aplicativo
+
+**Decisão** (Tech Lead, aceita de antemão no modo direto, 2026-12-14):
+- `apiRequest` (`services/http/client.js`) ganha a opção `withEffects`, que acrescenta `effects` ao resultado, sozinha ou com `withEtag`, no padrão de `withWarnings`. Sem o campo no envelope, `effects` é `{ cancelledInvitationsCount: 0 }`.
+- `inactivateProperty`, `inactivateSector`, `replacePropertyTypeSectors` e `replaceSectorJobTitles` devolvem `effects` ao lado dos campos atuais. A fachada de propriedades, que remonta o resultado, o repassa.
+- `inactivateJobTitle` devolve hoje o próprio cargo: ganha o campo `effects` nele, sem mudar o formato.
+- As consultas prévias têm, nos dois modos, o nome da operação do contrato e devolvem `{ blocked, code, details }`.
+
+**Motivo:** o cliente HTTP devolve só `data` e descarta o resto do envelope. Acrescentar o campo mantém as telas atuais funcionando até as SPEC-006, 007 e 008 chegarem à `dev`.
+
+**Como desfazer:** retirar a opção e o campo; as telas não dependem deles até T068.

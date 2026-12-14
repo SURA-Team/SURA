@@ -67,6 +67,6 @@ Esperado:
 - Depois de concluir com convites, o aviso de sucesso mostra quantos foram cancelados, igual a `effects.cancelledInvitationsCount` da resposta.
 - Com o `users-api` parado, a ação mostra a tela de serviço indisponível, com **Tentar novamente** e **Fechar**.
 - Com bloqueio, o pop-up de bloqueio aparece direto.
-- Com a consulta prévia falhando, aparece o estado definido pela UX/UI (FR-018).
+- Com a consulta prévia falhando, a confirmação não abre, e a tela segue o padrão do 10.05, com **Tentar novamente** e **Fechar** (FR-018 e DEC-083 q1).
 
 Registre na descrição do PR, tela por tela, o resultado da conferência com os frames do Figma (AGENTS.md, Spec-Driven Development, regra 8).

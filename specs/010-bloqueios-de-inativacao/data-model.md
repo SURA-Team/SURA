@@ -2,7 +2,7 @@
 
 **Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Pesquisa**: [research.md](research.md)
 
-Os nomes de tabela e coluna são os do código atual. As decisões estão na pesquisa, citadas por D1 a D20.
+Os nomes de tabela e coluna são os do código atual. As decisões estão na pesquisa, citadas por D1 a D25.
 
 ## Serviço de Usuários (`users-api`)
 
@@ -38,6 +38,7 @@ Já existe, com um registro por cancelamento: `id`, `user_id`, `requested_by`, `
 | `origin_resource_id` | texto até 255 | Identificador do recurso em Estrutura Organizacional |
 
 - `requested_by` recebe o usuário que fez a operação em Estrutura Organizacional, lido do token encaminhado (D14).
+- Com mais de 100 alvos, a chave dos blocos seguintes ganha o sufixo `:<n>` (D24).
 - A coluna `operation_key` é única por usuário: um índice único em (`operation_key`, `user_id`) impede o registro duplicado na retomada.
 
 ### `user_official_links` (índices novos)
@@ -52,7 +53,8 @@ convite pendente (invited | invitation_expired)
    │     — a situação não muda
    │  2. revokeTemporaryPassword na Auth API (Idempotency-Key = id do registro)
    │     — se falhar: 503; a situação continua pendente; o registro fica para a retomada
-   ▼  3. situação → invitation_cancelled; revoked_at; evento cancelled; auditoria
+   ▼  3. situação → invitation_cancelled; revoked_at; evento cancelled; auditoria;
+        envios incompletos do convite apagados (D23)
 convite cancelado (invitation_cancelled)
 ```
 
@@ -71,7 +73,7 @@ Sem tabela, coluna ou migração nova. Mudam as gravações abaixo, cada uma num
 
 | Operação | Gravação | Trava |
 | --- | --- | --- |
-| `inactivateProperty` | `properties`: situação `inactive`, sem `manager_id`, versão + 1 | Linha da propriedade (`FOR UPDATE`) e `If-Match` |
+| `inactivateProperty` | `properties`: situação `inactive`, versão + 1. `property_managers`: apagadas as linhas da propriedade, com `endedResponsibilities` na auditoria, como hoje (SPEC-013) | Linha da propriedade (`FOR UPDATE`) e `If-Match` |
 | `inactivateSector` | `sectors`: situação `inactive`, versão + 1. `sector_job_titles` do setor apagadas, e `sector_job_title_versions` do setor com versão + 1 (D8) | Linha do setor (`FOR UPDATE`) e `If-Match` |
 | `inactivateJobTitle` | `job_titles`: situação `inactive`. Os cargos com `parent_job_title_id` igual ao cargo passam ao superior dele (D7) | `pg_advisory_xact_lock(57001)` e a linha do cargo |
 | `deleteJobTitle` | Religa os cargos de baixo (D7) e apaga o cargo. Não cancela convites | `pg_advisory_xact_lock(57001)` e a linha do cargo |

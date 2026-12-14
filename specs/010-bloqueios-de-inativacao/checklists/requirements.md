@@ -32,5 +32,5 @@
 ## Observações
 
 - Sessão de esclarecimento de 2026-12-07: a consulta prévia segue a DOC-066 c5, e os cargos que saem da lista do setor entram no 409 e na consulta prévia (Eduardo Kipper).
-- DEC-048 decidida pela PO em 2026-12-07: o aviso a quem convidou vai para a SPEC-028 (q1), e a exibição dos convites a cancelar nas cinco confirmações do aplicativo fica nesta spec (q2). Spec pronta para o `/speckit-plan`.
-- Os frames PROP 03.1, SET 03.1 e CARG 03.1 têm link; VINC 14 e VINC 12.2 ainda não, e a confirmação da retirada de cargo da lista do setor não tem frame.
+- DEC-048 decidida pela PO em 2026-12-07: o aviso a quem convidou sai desta spec (q1; hoje é da SPEC-040, pela DEC-060), e a exibição dos convites a cancelar nas cinco confirmações do aplicativo fica nesta spec (q2). Spec pronta para o `/speckit-plan`.
+- Todas as telas têm frame com link na página da spec (PROP, SET, CARG e VINC 10.x), e os últimos pontos foram respondidos na DEC-083 (2026-12-10).
