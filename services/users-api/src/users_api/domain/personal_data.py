@@ -1,7 +1,7 @@
 """Dados pessoais de outro usuario: quem os ve completos e as mascaras (ADR-055, SPEC-015).
 
-Regra unica da lista e do detalhe. O dado fora do formato esperado nao tem mascara: a
-funcao devolve nulo, e o campo mascarado e omitido, sem adivinhar o formato.
+Regra unica da lista, do detalhe e da inativacao. O dado fora do formato esperado nao tem
+mascara: a funcao devolve nulo, e o campo mascarado e omitido, sem adivinhar o formato.
 """
 
 from __future__ import annotations

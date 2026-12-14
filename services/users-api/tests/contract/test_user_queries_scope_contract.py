@@ -205,6 +205,19 @@ def test_DetalheInexistenteComEscopoRetorna403(client: TestClient, profile: str)
     _assert_forbidden(_get(client, profile, f"{PATH}/nao-existe"))
 
 
+@pytest.mark.parametrize("profile", ["PR", "ST"])
+@pytest.mark.parametrize("user_id", ["user-p2-recepcao", "user-inativo"])
+def test_DetalheInexistenteEForaDoEscopoRespondemIgual(
+    client: TestClient, user_id: str, profile: str
+) -> None:
+    # SPEC-015, cenario 3.4: a resposta inteira e a mesma, e nao so o codigo.
+    outside = _get(client, profile, f"{PATH}/{user_id}")
+    missing = _get(client, profile, f"{PATH}/nao-existe")
+
+    _assert_forbidden(outside)
+    assert (missing.status_code, missing.json()) == (outside.status_code, outside.json())
+
+
 @pytest.mark.parametrize("profile", ["SE", "AM"])
 def test_DetalheInexistenteSemEscopoRetorna404(client: TestClient, profile: str) -> None:
     response = _get(client, profile, f"{PATH}/nao-existe")

@@ -5,7 +5,7 @@ modulo:
   - usuarios
   - autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-12-13
+atualizado_em: 2026-12-14
 tags:
   - tipo/ux
   - status/aprovado
@@ -95,7 +95,7 @@ Valem para a lista de usuários (seção 9) e, nas partes aplicáveis, para a de
 | --- | --- |
 | Validação de campo | Mensagem junto ao campo recusado, com o campo em destaque (borda e ícone de erro) e a mensagem abaixo dele; o envio fica bloqueado enquanto houver erro. O servidor identifica o campo em `details.field`, mas nunca devolve o valor (`VALIDATION_ERROR`, ADR-011). Exemplos em [USR 02.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2324-5647) e [USR 03.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2329-2584) |
 | Enviando | O botão de envio mostra o gerúndio da ação ("Enviando convite…", "Criando conta…", "Inativando…", "Transferindo…") e fica bloqueado; os campos e os demais botões ficam esmaecidos. Frames: [USR 02.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2324-5916), [USR 03.15](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2329-2788) e [USR 06.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2330-3265) |
-| Cancelar no convite | **PENDENTE** (tela, UX/UI): a DEC-099 q2 diz que, até o merge da SPEC-014, "Cancelar" sai sem pop-up e sem rascunho; o USR 15.21 e o FR-012 da SPEC-015 pedem a confirmação "Descartar alterações?". Até a resposta, o aplicativo mantém a confirmação, que já mostra hoje |
+| Cancelar no convite | Com dados preenchidos, sair pede confirmação com o pop-up "Descartar alterações?" do USR 15.21, porque, sem rascunho, sair apaga tudo o que foi digitado. Vale só no convite: nos outros cadastros continua a DEC-099 q2, que sai sem pop-up até o merge da SPEC-014 ([DEC-105](https://suricatotask.lovable.app/decisoes) q1) |
 | Cancelar na inativação e na transferência | "Cancelar" sai do fluxo sem salvar. Com dados preenchidos ou alterados, pede confirmação. Na inativação: "Descartar alterações?" / "O motivo que você escreveu será perdido.", com "Sim, descartar" e "Continuar editando" (USR 15.53). Na transferência: "Descartar alterações?" / "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.", com "Descartar" e "Continuar editando" (proposto, padrão de [PROP 04.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5232)) |
 | Sessão inválida | `AUTH_ACCESS_TOKEN_FAILED` leva ao login, conforme a [Especificação de UX/UI — Retomada de Acesso](especificacao-de-ux-ui-retomada-de-acesso.md) |
 | Sem permissão para a ação | A ação não é oferecida a quem não tem a permissão; se o servidor recusar com `FORBIDDEN`, a tela informa que a ação não está disponível, sem mostrar a permissão técnica. O pop-up diz "Sem permissão para esta ação" / "Você não tem permissão para <inativar usuários ou convidar colaboradores>. Fale com o administrador do SURA.", com "Entendi" (USR 15.22 e 15.54), que substitui o texto de [USR 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2305-3677) e [USR 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2305-3688) |
@@ -341,9 +341,10 @@ O link "Voltar" das etapas Endereço, Perfil e Revisão retorna à etapa anterio
 
 1. O colaborador abre "Usuários" ("Veja, busque e gerencie os usuários da rede.").
 2. A lista mostra os usuários cadastrados, por nome crescente, com os inativos ocultos (`RN-ORG-167`).
-3. O colaborador busca em "Buscar por nome ou e-mail". O servidor procura no nome e, só para quem tem `users.personalData.read`, também no e-mail (ADR-055 — Mascaramento de dados pessoais em Usuários, no [PR #205](https://github.com/SURA-Team/SURA/pull/205), item 5).
+3. O colaborador busca em "Buscar por nome ou e-mail" ou, sem `users.personalData.read`, em "Buscar por nome" (DEC-105 q2). O servidor procura no nome e, só para quem tem `users.personalData.read`, também no e-mail ([ADR-055 — Mascaramento de dados pessoais em Usuários](../../02-arquitetura/adrs/ADR-055-mascaramento-de-dados-pessoais-em-usuarios.md), item 5).
 4. Em "Filtros", a folha "Filtrar usuários" oferece os filtros da tabela abaixo, com "Limpar" e o botão "Ver <N> usuários", que aplica os filtros (4.3). Os filtros se combinam, e a lista só é filtrada ao aplicar.
 5. Tocar em um card abre o detalhe (seção 10).
+6. O botão "Convites pendentes", abaixo da busca, abre a lista da seção 6. Só aparece para quem tem `users.invitations.create` (DEC-105 q3).
 
 | Filtro (rótulo no frame) | Opções |
 | --- | --- |
@@ -375,7 +376,7 @@ Os filtros de propriedade, setor e cargo só aparecem para quem pode consultar E
 
 > **Decisão:** pela [DEC-012](https://suricatotask.lovable.app/decisoes), do Tech Lead, de 2026-11-16 (q2), "Convite pendente" junta `invited` e `invitation_expired` em um único chip. O parâmetro `status` de `listUsers` continua com um valor por vez (DOC-057 q3, do Tech Lead, de 2026-10-28), e a decisão de 2026-10-28 acima deixa de valer quanto ao status múltiplo. Como juntar ficou com quem executa a TASK-DOC-057, que manteve, por enquanto, as duas requisições juntadas no aplicativo, sem mudança no contrato. Como desfazer: um valor agregado em `listUsers`, com total exato do servidor. A SPEC-015 fez essa troca: `pendingInvitation`.
 
-> **PENDENTE:** (tela, UX/UI) o texto da busca para quem não tem `users.personalData.read`, que só busca por nome, e a entrada para os convites pendentes (seção 6), que o USR 15.01 não mostra. Até a resposta, o botão "Convites pendentes" continua na lista.
+> **Decisão:** pela [DEC-105](https://suricatotask.lovable.app/decisoes), da UX/UI, de 2026-12-13: sem `users.personalData.read`, o campo de busca diz "Buscar por nome" (q2); o botão "Convites pendentes" fica na lista, abaixo da busca, só para quem tem permissão de convite, e a UX/UI o acrescenta ao USR 15.01 (q3).
 
 > **PENDENTE:** definir se o CPF vale como filtro (FEAT-USER-008).
 
@@ -391,7 +392,7 @@ Os filtros de propriedade, setor e cargo só aparecem para quem pode consultar E
 | --- | --- | --- |
 | Resumo | Avatar, nome, cargo e situação | A situação aparece como texto |
 | Dados do usuário ("Contato, onde trabalha e dados pessoais.") | "Onde trabalha": propriedade, gestor e setor. "Contato": e-mail e telefone. "Dados pessoais": CPF e endereço | O gestor é **derivado** da estrutura no momento da consulta (`RN-ORG-113`): o responsável principal do setor na propriedade ou, na falta, o da propriedade. Não é editável. Sem gestor, a linha é omitida |
-| Dados restritos | CPF, e-mail, telefone e endereço | Completos só para quem tem `users.personalData.read` e para a própria pessoa. Sem a permissão, o endereço é omitido, e o CPF, o e-mail e o telefone aparecem mascarados, já prontos do servidor, nos formatos do ADR-055 — Mascaramento de dados pessoais em Usuários, no [PR #205](https://github.com/SURA-Team/SURA/pull/205) |
+| Dados restritos | CPF, e-mail, telefone e endereço | Completos só para quem tem `users.personalData.read` e para a própria pessoa. Sem a permissão, o endereço é omitido, e o CPF, o e-mail e o telefone aparecem mascarados, já prontos do servidor, nos formatos do [ADR-055 — Mascaramento de dados pessoais em Usuários](../../02-arquitetura/adrs/ADR-055-mascaramento-de-dados-pessoais-em-usuarios.md) |
 | Transferir usuário ("Mudar propriedade, setor ou cargo.") | Linha que abre a transferência | Só com a permissão e a situação da seção 12.1 |
 | Inativar usuário ("O acesso é bloqueado e o usuário sai das listas. O histórico é mantido e dá para reativar depois.") | Botão "Inativar", no fim da tela | Só para usuário ativo e para quem tem `users.users.inactivate` |
 
@@ -419,8 +420,8 @@ Os filtros de propriedade, setor e cargo só aparecem para quem pode consultar E
 1. O colaborador toca em "Inativar usuário" no detalhe.
 2. A tela "Inativar usuário" ("O acesso será bloqueado, mas o histórico é mantido.") mostra o resumo do usuário (nome e "Cargo • Setor • Situação") e o bloco "Motivo da inativação" ("Informe por que o acesso está sendo encerrado."), com o campo de texto "Motivo" ("Escreva o motivo. Ele fica no histórico."). O rodapé informa "A inativação será registrada no histórico do usuário." A barra fixa tem "Cancelar" e "Inativar usuário".
 3. O motivo é **obrigatório**, em texto livre e sem catálogo (contrato e decisão de Eduardo Kipper de 2026-10-06). Sem motivo, a inativação não é enviada, e o campo é indicado.
-4. Ao tocar em "Inativar usuário", o aplicativo pede confirmação com o pop-up "Inativar <nome>?", com "Sim, inativar usuário" e "Manter ativo" (USR 15.47; o texto do pop-up está na pendência abaixo). A inativação só é enviada depois da confirmação.
-5. O servidor encerra o vínculo, revoga as sessões na Auth API e só responde sucesso depois dessa confirmação. A tela mostra o pop-up do USR 15.49, com "Voltar para usuários", que leva à lista (texto na pendência abaixo).
+4. Ao tocar em "Inativar usuário", o aplicativo pede confirmação com o pop-up "Inativar <nome>?", "O acesso será bloqueado e o usuário sairá das listas. O histórico é mantido e dá para reativar depois.", com "Sim, inativar usuário" e "Manter ativo" (USR 15.47, com o texto da DEC-105 q4). A inativação só é enviada depois da confirmação.
+5. O servidor encerra o vínculo, revoga as sessões na Auth API e só responde sucesso depois dessa confirmação. A tela mostra o pop-up "Usuário inativado" / "O acesso de <nome> foi bloqueado. O histórico continua disponível e dá para reativar quando quiser.", com "Voltar para usuários", que leva à lista (USR 15.49, com o texto da DEC-105 q4).
 
 **Resultados:**
 
@@ -429,7 +430,7 @@ Os filtros de propriedade, setor e cargo só aparecem para quem pode consultar E
 | Inativado | A situação passa a inativa, e o usuário sai da lista padrão |
 | Enviando | O botão mostra "Inativando…" e fica bloqueado; o campo e "Cancelar" ficam esmaecidos (USR 15.48) |
 | Motivo ausente | `VALIDATION_ERROR` com `details.field` = `reason`; o campo fica em destaque, com "Informe o motivo da inativação." (USR 15.46), e o usuário não é alterado |
-| Auth API indisponível | `SERVICE_UNAVAILABLE` (HTTP 503). A inativação **não** aparece como concluída. O pop-up diz "A inativação não foi concluída", com "Tentar novamente", que repete o envio, e "Fechar", que volta ao formulário com o motivo mantido (USR 15.51). A repetição é segura |
+| Auth API indisponível | `SERVICE_UNAVAILABLE` (HTTP 503). A inativação **não** aparece como concluída. O pop-up diz "A inativação não foi concluída" / "O sistema não respondeu. O acesso de <nome> continua ativo. Você pode tentar novamente sem problema.", com "Tentar novamente", que repete o envio, e "Fechar", que volta ao formulário com o motivo mantido (USR 15.51, com o texto da DEC-105 q4). A repetição é segura |
 | Sem conexão | Uma faixa diz "Sem internet. A inativação não foi enviada. O motivo continua aqui.", com "Tentar novamente" (USR 15.55) |
 | Último responsável | `USER_IS_LAST_PROPERTY_MANAGER` (HTTP 409). A inativação é bloqueada, e a situação não muda. O pop-up diz "Não é possível inativar" / "<Nome> é a última pessoa responsável ativa pela propriedade <Propriedade>. Defina outro responsável antes de inativar.", com "Entendi" (USR 15.50, com a forma da DEC-078 q1) |
 | Responsável principal | `USER_IS_PRIMARY_PROPERTY_MANAGER` (HTTP 409), no primeiro envio. Nada muda. A tela mostra, antes do motivo, um bloco "Novo principal da propriedade <nome>" por propriedade, com os responsáveis que ficam; sem a escolha, a inativação não segue (USR 15.56 e 15.57; PROP 13.24 a 13.26; DEC-072 q1) |
@@ -438,7 +439,7 @@ Os filtros de propriedade, setor e cargo só aparecem para quem pode consultar E
 | Já inativo | `USER_ALREADY_INACTIVE`; o pop-up diz "Este usuário já está inativo" / "O acesso de <Nome> já está bloqueado. Nenhuma ação é necessária.", com "Voltar aos detalhes" (USR 15.52) |
 | Sem permissão | `FORBIDDEN` para quem não tem a permissão; pop-up do USR 15.54 |
 
-> **PENDENTE:** (tela, UX/UI) os USR 15.47, 15.49 e 15.51 trazem textos com gênero ("ela sairá das listas", "foi inativada", "continua ativa"), e o cadastro não guarda gênero. Definir os textos que valem para qualquer pessoa.
+> **Decisão:** pela [DEC-105](https://suricatotask.lovable.app/decisoes) q4, da UX/UI, de 2026-12-13: os textos da confirmação, do concluído e da indisponibilidade valem para qualquer pessoa, porque o cadastro não guarda gênero. Eles substituem os dos USR 15.47, 15.49 e 15.51.
 
 ## 12. Transferência de usuário
 
@@ -585,10 +586,12 @@ Os frames de Usuários cobrem o convite e seus estados, os convites pendentes, o
 | Frame | Divergência | Fonte |
 | --- | --- | --- |
 | USR 05, USR 05.1 e USR 07.2 | Desenham a edição dos dados de outro usuário, que não entra no MVP | DOC-072 |
+| USR 15.01 | Não mostra o botão "Convites pendentes", abaixo da busca | DEC-105 q3 |
 | USR 15.03 | O card do usuário inativo mostra cargo, setor e propriedade, que o contrato não devolve | `RN-USER-82` e `listUsers` |
 | USR 15.08 | "Limpar (2)" conta as duas datas; os USR 15.07 e 15.09 contam o período como um filtro | Seção 9 |
 | USR 15.17 a 15.35 e 15.06 a 15.08 | Ícone de calendário nos campos de data, sem seletor de data no aplicativo | [Plano da SPEC-015](../../../specs/015-usuarios-lista-convite-e-detalhe/plan.md) |
 | USR 15.20, 15.26, 15.27, 15.50, 15.56 e 15.57 | Nome da propriedade e do setor com artigo ("no Hotel Batel", "da Recepção") | DEC-078 q1 |
+| USR 15.47, 15.49 e 15.51 | Textos com gênero ("ela sairá das listas", "foi inativada", "continua ativa") | DEC-105 q4 |
 | PROP 10, PROP 09.1 e PROP 09.2 | Transferem vários colaboradores de uma vez, a partir da tela da propriedade, só para outra propriedade, mantendo cargo e setor ("Todos os selecionados vão para ela e mantêm o cargo e o setor atuais."). O contrato transfere um usuário por vez, com propriedade, setor e cargo obrigatórios, e esta especificação põe a ação no detalhe do usuário. A Especificação de UX/UI de Estrutura Organizacional mantém pendente se a tela da propriedade oferece a transferência | `transferUser` no contrato de Usuários e FEAT-USER-005 |
 
 ## 15. Componentes do Design System

@@ -5,7 +5,7 @@ aliases:
 status: aprovado
 modulo: usuarios
 area: produto
-atualizado_em: 2026-12-09
+atualizado_em: 2026-12-14
 tags:
   - tipo/referencia
   - status/aprovado
@@ -49,7 +49,7 @@ O `admin` recebe implicitamente todas as permissões registradas, sem escopo, ex
 | Permissão | O que permite | Operações | Escopos aceitos |
 | --- | --- | --- | --- |
 | `users.users.read` | Listar, buscar e consultar usuários. | `listUsers` e `getUser` | `property` e `sector` |
-| `users.personalData.read` | Ver CPF, e-mail, telefone, endereço e documentos de outros usuários, e buscar usuários pelo e-mail. Sem ela, nas respostas de `listUsers` e `getUser`, o CPF, o e-mail e o telefone vêm mascarados, e o endereço e os documentos são omitidos, conforme o ADR-055 — Mascaramento de dados pessoais em Usuários, no [PR #205](https://github.com/SURA-Team/SURA/pull/205). | Nenhuma própria. Complementa `listUsers` e `getUser` | Nenhum |
+| `users.personalData.read` | Ver CPF, e-mail, telefone, endereço e documentos de outros usuários, e buscar usuários pelo e-mail. Sem ela, nas respostas de `listUsers` e `getUser`, o CPF, o e-mail e o telefone vêm mascarados, e o endereço e os documentos são omitidos, conforme o [ADR-055 — Mascaramento de dados pessoais em Usuários](../../02-arquitetura/adrs/ADR-055-mascaramento-de-dados-pessoais-em-usuarios.md). | Nenhuma própria. Complementa `listUsers` e `getUser` | Nenhum |
 | `users.links.read` | Listar os vínculos dos colaboradores de uma propriedade, contar os colaboradores por propriedade e por setor e listar os cargos de quem tem vínculo oficial em cada propriedade. | `listPropertyUserLinks`, `countPropertyUserLinks`, `countSectorUserLinks` e `listPropertyJobTitles` | `property` |
 | `users.invitations.create` | Convidar funcionário e consultar, reenviar e cancelar os convites enviados pela própria pessoa. O escopo trava os campos do vínculo no convite. | `inviteUser`, `listInvitations`, `resendInvitation` e `cancelInvitation` | `property` e `sector` |
 | `users.users.transfer` | Transferir o usuário de propriedade ou de setor, respeitando as travas de cargo inferior e de `admin` da seção 1. | `transferUser` | `property` e `sector` |

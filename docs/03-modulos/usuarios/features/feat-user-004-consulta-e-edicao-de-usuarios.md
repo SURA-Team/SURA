@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-USER-004
 modulo: usuarios
 area: produto
-atualizado_em: 2026-12-13
+atualizado_em: 2026-12-14
 tags:
   - tipo/feature
   - status/aprovado
@@ -39,7 +39,7 @@ No MVP, nenhum usuário edita os dados de outro. Cada pessoa altera os próprios
 | Situação | Resultado esperado |
 | --- | --- |
 | Colaborador fora do escopo do usuário | O usuário não aparece na lista e não pode ser aberto |
-| Colaborador sem a permissão de dados pessoais (`users.personalData.read`) | O CPF, o e-mail e o telefone de outro usuário aparecem mascarados (DOC-072, DEC-072 q5 e ADR-055 — Mascaramento de dados pessoais em Usuários, no [PR #205](https://github.com/SURA-Team/SURA/pull/205)); o endereço e os documentos não aparecem. A própria pessoa vê os próprios dados completos |
+| Colaborador sem a permissão de dados pessoais (`users.personalData.read`) | O CPF, o e-mail e o telefone de outro usuário aparecem mascarados (DOC-072, DEC-072 q5 e [ADR-055 — Mascaramento de dados pessoais em Usuários](../../../02-arquitetura/adrs/ADR-055-mascaramento-de-dados-pessoais-em-usuarios.md)); o endereço e os documentos não aparecem. A própria pessoa vê os próprios dados completos |
 | Correção de nome, sobrenome, CPF, e-mail, telefone ou data de admissão de outro usuário | Não existe no MVP (DOC-072). O próprio usuário altera os dados que a FEAT-USER-014 permite |
 | Mudança de lotação, situação ou gestor | Não é feita por esta feature: lotação e situação mudam pela [FEAT-USER-005](feat-user-005-transferencia-de-usuario.md) e pela [FEAT-USER-006](feat-user-006-inativacao-de-usuario.md), conforme o ADR-016, e o gestor é derivado da estrutura (`RN-ORG-113`) |
 | Usuário inativo | Pode ser reativado pela [FEAT-USER-015 — Reativação de usuário](feat-user-015-reativacao-de-usuario.md) |
@@ -78,6 +78,6 @@ No MVP, nenhum usuário edita os dados de outro. Cada pessoa altera os próprios
 
 ## Pendências
 
-Nenhuma. O formato da máscara, o campo da resposta e quem a aplica foram decididos no ADR-055 — Mascaramento de dados pessoais em Usuários, no [PR #205](https://github.com/SURA-Team/SURA/pull/205).
+Nenhuma. O formato da máscara, o campo da resposta e quem a aplica foram decididos no [ADR-055 — Mascaramento de dados pessoais em Usuários](../../../02-arquitetura/adrs/ADR-055-mascaramento-de-dados-pessoais-em-usuarios.md).
 
 O escopo da consulta segue a [Matriz de Permissões — Usuários](../matriz-de-permissoes.md): `users.users.read` aceita `property` e `sector`. A avaliação está na seção "Avaliação do escopo nas operações" do [ADR-007 — Modelo de autorização](../../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), implementada pela [SPEC-020 — Escopo das permissões no backend e no aplicativo](../../../../specs/020-escopo-de-permissoes/spec.md).

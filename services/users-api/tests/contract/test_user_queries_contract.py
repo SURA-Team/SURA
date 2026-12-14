@@ -41,6 +41,7 @@ from users_api.infrastructure.audit_trail import InMemoryAuditTrail
 from users_api.infrastructure.database import (
     Base,
     RoleModel,
+    UserInactivationModel,
     UserModel,
     UserOfficialLinkModel,
     UserRoleModel,
@@ -460,6 +461,66 @@ def test_a_propria_pessoa_ve_os_proprios_dados_completos_sem_a_permissao(api: Ap
         assert not MASKED & set(data)
     assert detail["address"]["street"] == "Rua XV de Novembro"
     assert "address" not in item
+
+
+INACTIVATION_REASON = "Pedido de desligamento do colaborador."
+
+
+def _inactive_with_personal_data(api: Api) -> None:
+    """A Carla, inativa, com motivo registrado, CPF, telefone e endereco."""
+
+    with api.factory.begin() as session:
+        carla = session.get(UserModel, "user-carla")
+        carla.cpf, carla.phone = "11144477735", "41988887777"
+        carla.address_postal_code, carla.address_street = "80010000", "Rua XV de Novembro"
+        carla.address_district, carla.address_city, carla.address_state = "Centro", "Curitiba", "PR"
+        session.add(
+            UserInactivationModel(
+                id="inativacao-1",
+                user_id="user-carla",
+                reason=INACTIVATION_REASON,
+                requested_at=datetime(2026, 11, 1, 10, 0, tzinfo=UTC),
+                revoked_at=datetime(2026, 11, 1, 10, 0, tzinfo=UTC),
+            )
+        )
+
+
+def test_inativo_sai_com_o_motivo_sem_vinculo_e_mascarado_sem_personal_data_read(
+    api: Api,
+) -> None:
+    # Cenario 3.3 e D16: o servidor segue a regra do contrato tambem no inativo.
+    _inactive_with_personal_data(api)
+
+    data = _detail(api, "user-carla")
+
+    assert data["status"] == "inactive"
+    assert data["inactivationReason"] == INACTIVATION_REASON
+    assert not {"officialLink", "manager"} & set(data)
+    assert not RESTRICTED & set(data)
+    assert {name: data[name] for name in MASKED} == {
+        "maskedCpf": "***.444.777-**",
+        "maskedEmail": "u***@exemplo.com",
+        "maskedPhone": "(41) *****-7777",
+    }
+
+
+def test_inativo_com_personal_data_read_sai_com_os_dados_completos_e_o_endereco(
+    api: Api,
+) -> None:
+    # D16: quem esconde os dados restritos do inativo e a tela, e nao a resposta.
+    _inactive_with_personal_data(api)
+
+    data = _detail(api, "user-carla", "pode-ler-pessoais")
+
+    assert data["inactivationReason"] == INACTIVATION_REASON
+    assert not {"officialLink", "manager"} & set(data)
+    assert not MASKED & set(data)
+    assert (data["cpf"], data["email"], data["phone"]) == (
+        "11144477735",
+        "user-carla@exemplo.com",
+        "41988887777",
+    )
+    assert data["address"]["street"] == "Rua XV de Novembro"
 
 
 def _nameless_inviter(api: Api, inviter_id: str) -> None:

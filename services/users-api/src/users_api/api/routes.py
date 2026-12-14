@@ -123,7 +123,6 @@ from users_api.domain.user import (
 )
 from users_api.domain.user_query import (
     INVITATION_STATUSES,
-    UserRecord,
     UserSearch,
     UserSortField,
     statuses_of,
@@ -807,7 +806,7 @@ def inactivate_user(
         primary_managers=primary_manager_choices(body.primaryManagers),
     )
 
-    return build_success_response(_present_inactivated(user))
+    return build_success_response(_present_inactivated(user, viewer=principal))
 
 
 def primary_manager_choices(
@@ -938,9 +937,10 @@ def _present_authorization(authorization: UserAuthorization) -> dict[str, object
     }
 
 
-def _present_inactivated(user: InactivatedUser) -> dict[str, Any]:
+def _present_inactivated(user: InactivatedUser, *, viewer: Principal) -> dict[str, Any]:
     """`User` do contrato. Sem `officialLink` (inativo) e sem documentos, que ainda nao
-    existem no servico; o motivo vai em `inactivationReason`."""
+    existem no servico; o motivo vai em `inactivationReason`. O e-mail segue a regra de
+    `getUser` (ADR-055, item 1)."""
 
     item: dict[str, Any] = {"id": user.user_id}
     if user.first_name and user.last_name:
@@ -950,11 +950,14 @@ def _present_inactivated(user: InactivatedUser) -> dict[str, Any]:
             "lastName": user.last_name,
         }
 
+    item |= _present_personal_data(
+        can_see_full_data(viewer, user.user_id), email=user.email
+    )
+
     return item | {
-        "email": user.email,
         "status": UserStatus.INACTIVE.value,
         "documentFileIds": [],
-        "createdAt": user.created_at.isoformat(),
+        "createdAt": _utc(user.created_at),
         "inactivationReason": user.reason,
     }
 
@@ -1018,7 +1021,9 @@ def _present_user(
     if with_full_email:
         item["email"] = record.email
     else:
-        item |= _present_personal_data(record, full_data)
+        item |= _present_personal_data(
+            full_data, email=record.email, cpf=record.cpf, phone=record.phone
+        )
     item["status"] = record.status.value
     if view.link is not None:
         item["officialLink"] = {
@@ -1056,17 +1061,19 @@ def _present_user(
     return item
 
 
-def _present_personal_data(record: UserRecord, full_data: bool) -> dict[str, str]:
+def _present_personal_data(
+    full_data: bool, *, email: str, cpf: str | None = None, phone: str | None = None
+) -> dict[str, str]:
     """CPF, e-mail e telefone, completos ou mascarados, nunca os dois; o dado que nao existe
     ou esta fora do formato fica de fora (ADR-055, itens 3 e 4)."""
 
     if full_data:
-        fields = {"email": record.email, "cpf": record.cpf, "phone": record.phone}
+        fields = {"email": email, "cpf": cpf, "phone": phone}
     else:
         fields = {
-            "maskedEmail": mask_email(record.email),
-            "maskedCpf": mask_cpf(record.cpf),
-            "maskedPhone": mask_phone(record.phone),
+            "maskedEmail": mask_email(email),
+            "maskedCpf": mask_cpf(cpf),
+            "maskedPhone": mask_phone(phone),
         }
 
     return {name: value for name, value in fields.items() if value is not None}

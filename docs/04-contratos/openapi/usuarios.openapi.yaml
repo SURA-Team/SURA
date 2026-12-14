@@ -178,7 +178,7 @@ paths:
       tags: [Usuários]
       summary: Listar e buscar usuários
       operationId: listUsers
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.users.read
       x-sura-regras: [RN-ORG-167, RN-ORG-168]
       x-sura-pendencia: >-
@@ -1931,7 +1931,7 @@ paths:
       tags: [Usuários]
       summary: Consultar usuário
       operationId: getUser
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.users.read
       x-sura-regras: [RN-ORG-113]
       x-sura-pendencia: >-
@@ -2228,7 +2228,7 @@ paths:
       tags: [Usuários]
       summary: Inativar usuário
       operationId: inactivateUser
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.users.inactivate
       x-sura-regras: [RN-USER-82, RN-USER-83, RN-USER-84, RN-ORG-111, RN-USER-85]
       x-sura-pendencia: >-

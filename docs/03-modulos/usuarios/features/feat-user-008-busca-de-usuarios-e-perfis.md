@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-USER-008
 modulo: usuarios
 area: produto
-atualizado_em: 2026-12-13
+atualizado_em: 2026-12-14
 tags:
   - tipo/feature
   - status/aprovado
@@ -38,7 +38,7 @@ Permitir encontrar usuários e perfis por texto e filtros, vendo apenas os regis
 | --- | --- |
 | Nenhum registro encontrado | Estado "Nenhum resultado encontrado" |
 | Registro fora do escopo do colaborador | Não aparece no resultado |
-| Colaborador sem `users.personalData.read` | A busca procura só no nome. Com a permissão, procura também no e-mail (ADR-055 — Mascaramento de dados pessoais em Usuários, no [PR #205](https://github.com/SURA-Team/SURA/pull/205), item 5) |
+| Colaborador sem `users.personalData.read` | A busca procura só no nome. Com a permissão, procura também no e-mail ([ADR-055 — Mascaramento de dados pessoais em Usuários](../../../02-arquitetura/adrs/ADR-055-mascaramento-de-dados-pessoais-em-usuarios.md), item 5) |
 | Convidado ou cadastro pendente, ainda sem nome | É encontrado pelo e-mail, por quem tem `users.personalData.read`, e pelos filtros, por todos (SPEC-015) |
 
 ## Regras relacionadas
