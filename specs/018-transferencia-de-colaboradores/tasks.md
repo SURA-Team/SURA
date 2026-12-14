@@ -34,7 +34,7 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 **Objetivo**: conhecer as telas e ter a base atualizada.
 
 - [x] T001 Trazer para a branch, por `git merge`, a versão atual da `docs/SPEC-009-setor-na-propriedade` (ou da `dev`, depois do merge do #145) e rodar as verificações do [quickstart.md](quickstart.md#testes-automatizados) antes de mudar código
-- [ ] T002 Abrir pelo MCP do Figma os PROP 18.01 a 18.24 e responder às 5 perguntas de [research.md, Figma](research.md#figma). Levar ao Tech Lead, como ajuste do `plan.md`, o que mudar a D4, a D5, a D7 ou a D8, e à UX/UI o que o frame não trouxer. Registrar as respostas na descrição do PR
+- [x] T002 Abrir pelo MCP do Figma os PROP 18.01 a 18.24 e responder às 5 perguntas de [research.md, Figma](research.md#figma). Levar ao Tech Lead, como ajuste do `plan.md`, o que mudar a D4, a D5, a D7 ou a D8, e à UX/UI o que o frame não trouxer. Registrar as respostas na descrição do PR
 
 ---
 

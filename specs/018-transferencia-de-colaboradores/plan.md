@@ -83,6 +83,7 @@ Detalhe, motivo e como desfazer na [pesquisa](research.md).
 | D6 | Destino por `listProperties`; sem reaproveitar `getUserTransferOptions`; permissão só com escopo mostra o PROP 18.17 |
 | D7 | Recusa não para o lote; falha de rede ou de serviço para; a nova tentativa reconhece quem já foi |
 | D9 | Uma rota, com as etapas num redutor |
+| D12 | Precisões do aplicativo: quem parou o lote vai por último na nova tentativa, quem ficou sem resposta não vira recusado enquanto o servidor não confirma, e a volta à lista descarta a anterior |
 
 ### Dependências e conflitos com outros PRs
 
