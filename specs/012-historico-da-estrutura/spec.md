@@ -26,7 +26,7 @@ O que já está decidido e documentado não é repetido aqui. Esta spec descreve
 Já está entregue ou decidido: a Feature Spec, as regras, o ADR-029 e o ADR-035, o contrato das operações de histórico e a especificação de UX/UI. O que falta:
 
 - O `org-api` não grava nem devolve histórico: não existe registro de histórico, nenhuma operação de consulta está implementada e `getProperty` não devolve `history` no formato `HistoryEntry`.
-- Os detalhes de propriedade, setor e cargo não mostram o "Histórico recente"; não existem o histórico completo, os filtros nem a exportação do histórico do setor na propriedade; "Ver alterações" no conflito de edição não está entregue.
+- Os detalhes de propriedade, setor e cargo não mostram o "Histórico recente"; não existem o histórico completo, os filtros nem a exportação do histórico do setor na propriedade; "Ver alterações" no conflito de edição da propriedade já existe, pela comparação da SPEC-005 (FR-021), e o do setor é da SPEC-006.
 - Os três pontos do contrato que estavam sem decisão foram resolvidos na seção "Esclarecimentos"; o contrato é ajustado no PR do plano. A última alteração na propriedade e no setor deixou de ser necessária na revisão dos frames de 2026-12-09 (FR-015).
 
 ## Esclarecimentos
@@ -51,7 +51,11 @@ Já está entregue ou decidido: a Feature Spec, as regras, o ADR-029 e o ADR-035
 
 Specs sem merge na `dev` que este `spec.md` declara como dependência:
 
-- SPEC-009 — Setor dentro da propriedade: a troca de responsáveis do setor na propriedade e o encerramento automático, em que esta spec grava o histórico, e o detalhe do setor na propriedade (PROP 09.03) de que o HIST 12.26 parte (Premissas; DEC-020) (confirmar na trilha de specs).
+- SPEC-009 — Setor dentro da propriedade: a troca de responsáveis do setor na propriedade e o encerramento automático, em que esta spec grava o histórico, e o detalhe do setor na propriedade (PROP 09.03) de que o HIST 12.26 parte (Premissas; DEC-020).
+- SPEC-006 — Setores: o detalhe do setor, com o "Histórico recente", e a comparação do conflito de edição do setor (histórias 3 e 4).
+- SPEC-007 — Cargos: o detalhe do cargo, com o "Histórico recente" (história 3).
+- SPEC-010 — Bloqueios de inativação: os efeitos da inativação do setor e da remoção do cargo, que geram itens de vínculo (FR-013).
+- SPEC-013 — Vários responsáveis, já na `dev`: a lista de responsáveis gravada em `managersChanged` (FR-016).
 
 ## Telas e frames do Figma
 
@@ -149,9 +153,11 @@ No pop-up "Edição em conflito", "Ver alterações" mostra os campos que a outr
 
 ### Casos de borda
 
-- Alteração sem campo alterado (por exemplo, só vínculo): a lista de campos alterados fica vazia.
-- Quem fez a alteração foi inativado, mudou de nome ou o Serviço de Usuários não responde: o item continua legível, com os nomes gravados no momento da alteração, e a consulta do histórico não depende do Serviço de Usuários (FR-014).
-- Registro com muitos itens: a lista é paginada ("Mostrar mais", com o erro do HIST 12.21 se a página seguinte falhar), e a exportação em CSV traz todos os itens correspondentes.
+- A lista de campos alterados fica vazia no cadastro, na inativação e na reativação. O vínculo vem na lista, com os nomes (FR-014).
+- A exclusão do cargo não gera item dele, porque não há ação para isso, e a consulta do histórico do cargo excluído responde "não encontrado".
+- Quem fez a alteração foi inativado ou mudou de nome: o item continua legível, com os nomes gravados no momento da alteração, e a consulta do histórico não depende do Serviço de Usuários (FR-014).
+- O Serviço de Usuários não responde no momento da alteração: a alteração é concluída, e o item fica sem o nome (FR-014).
+- Registro com muitos itens: a lista é paginada ("Mostrar mais", com o erro do HIST 12.21 se a página seguinte falhar), e a exportação em CSV traz todos os itens correspondentes, até o teto do FR-005.
 - Inativação de propriedade que encerra o responsável: entra no histórico como troca de responsáveis (`RN-ORG-21` e `RN-ORG-23`).
 - Setor presente em várias propriedades: o histórico do setor vale para todas; o da propriedade mostra só as trocas de responsáveis daquela propriedade.
 - Senha, token e dados que o ADR-029 exclui nunca entram no histórico.
@@ -162,10 +168,10 @@ No pop-up "Edição em conflito", "Ver alterações" mostra os campos que a outr
 ### Requisitos funcionais
 
 - **FR-001**: O sistema DEVE gravar um item de histórico junto de cada alteração que a FEAT-ORG-006 define como ação, e só se a alteração for concluída.
-- **FR-002**: Cada item DEVE trazer ação, registro, responsável, data e hora, campos com valor anterior e novo e motivo, quando houver (`RN-ORG-147` a `RN-ORG-149`).
+- **FR-002**: Cada item DEVE trazer ação, registro, responsável, data e hora, campos com valor anterior e novo e motivo, quando houver (`RN-ORG-147` a `RN-ORG-149`). O item de um efeito automático DEVE trazer também a origem, que diz qual alteração o causou (`RN-ORG-20` e `RN-ORG-23`).
 - **FR-003**: O histórico DEVE ser imutável: itens não são alterados nem excluídos, nem pela aplicação (`RN-ORG-151` e `RN-ORG-158`).
 - **FR-004**: A consulta DEVE existir para propriedade, setor, cargo e setor na propriedade, com filtros de período e de tipo de ação, da alteração mais recente para a mais antiga e paginada.
-- **FR-005**: A exportação em CSV do histórico do setor na propriedade DEVE trazer todos os itens do filtro, com as colunas do contrato e sem paginação.
+- **FR-005**: A exportação em CSV do histórico do setor na propriedade DEVE trazer todos os itens do filtro, com as colunas do contrato e sem paginação. Acima de 50.000 itens no filtro, a exportação DEVE ser recusada, sem arquivo cortado.
 - **FR-006**: O detalhe da propriedade, do setor e do cargo DEVE trazer as 5 alterações mais recentes, só para quem tem `structures.history.read`.
 - **FR-007**: Sem `structures.history.read`, as consultas DEVEM responder como as demais operações sem permissão, e o campo `history` não existe na propriedade.
 - **FR-008**: A permissão `structures.history.read` DEVE valer para propriedade, setor e cargo, com o escopo `property` aplicado como no FR-009 da [SPEC-020](../020-escopo-de-permissoes/spec.md): com escopo, só o histórico da propriedade e o do setor na propriedade de quem consulta; o do setor e o do cargo exigem a permissão sem escopo.
@@ -173,10 +179,10 @@ No pop-up "Edição em conflito", "Ver alterações" mostra os campos que a outr
 - **FR-010**: As telas DEVEM tratar todos os estados da seção "Telas e frames do Figma".
 - **FR-011**: "Ver alterações" DEVE mostrar os campos alterados pela outra pessoa a partir da comparação entre a versão aberta e a atual.
 - **FR-012**: A trilha de auditoria (ADR-008) DEVE continuar sendo emitida, separada do histórico.
-- **FR-013**: A ação "Vínculos" DEVE ser gravada para três vínculos da estrutura, no histórico de cada registro afetado: o setor na propriedade, criado ou encerrado pela mudança dos setores do tipo de propriedade (histórico da propriedade e do setor); a inclusão ou a retirada de um cargo da lista de cargos do setor (histórico do setor e do cargo); e a troca do cargo superior na árvore de cargos (histórico do cargo). Vínculos de colaboradores NÃO DEVEM entrar neste histórico (ADR-016).
-- **FR-014**: O item DEVE guardar o nome de quem fez a alteração e o nome de cada referência alterada (responsável, setores, cargos) como eram no momento da alteração, e a consulta do histórico NÃO DEVE depender do Serviço de Usuários.
+- **FR-013**: A ação "Vínculos" DEVE ser gravada para três vínculos da estrutura, no histórico de cada registro afetado: o setor na propriedade, criado ou encerrado pela mudança dos setores do tipo de propriedade (histórico da propriedade e do setor); a inclusão ou a retirada de um cargo da lista de cargos do setor (histórico do setor e do cargo); e a troca do cargo superior na árvore de cargos (histórico do cargo). Entram também os efeitos da SPEC-010: o setor inativado que perde a lista de cargos e os cargos que passam ao superior do cargo removido. Vínculos de colaboradores NÃO DEVEM entrar neste histórico (ADR-016).
+- **FR-014**: O item DEVE guardar o nome de quem fez a alteração e o nome de cada referência alterada (responsável, setores, cargos) como eram no momento da alteração, e a consulta do histórico NÃO DEVE depender do Serviço de Usuários. Se o Serviço de Usuários não responder na gravação, o item DEVE ficar sem o nome, e a alteração NÃO DEVE ser impedida.
 - **FR-015**: "Ver alterações" NÃO DEVE mostrar quem fez a última alteração nem quando, nem exigir `structures.history.read` (HIST 12.22); a propriedade e o setor não ganham o dado da última alteração. Quem precisa saber quem alterou e quando consulta o histórico, com a permissão (FR-006 e FR-007).
-- **FR-016**: O sistema DEVE gravar o item `managersChanged` no histórico do setor na propriedade em cada troca feita por `replacePropertySectorManagers` (SPEC-009) e em cada encerramento automático da responsabilidade específica (ADR-036, item 4, e `RN-ORG-111`), no mesmo momento da alteração (FR-001) (DEC-020).
+- **FR-016**: O sistema DEVE gravar o item `managersChanged` no histórico do setor na propriedade em cada troca feita por `replacePropertySectorManagers` (SPEC-009) e em cada encerramento automático da responsabilidade específica (ADR-036, item 4, e `RN-ORG-111`), no mesmo momento da alteração (FR-001) (DEC-020). Também gravam `managersChanged` a edição, a reativação e a inativação da propriedade, a transferência e a inativação de usuário e a retirada do setor do tipo. Com os vários responsáveis da SPEC-013, o item traz a lista completa, com o principal primeiro.
 - **FR-017**: O aplicativo DEVE passar a mostrar "Ver histórico" no detalhe do setor na propriedade (HIST 12.26; o PROP 09.03, da SPEC-009, é o mesmo detalhe sem o acesso) no modo API, só a quem tem `structures.history.read`; até esta spec ser entregue, a SPEC-009 o mantém oculto.
 
 ### Entidades principais
@@ -189,7 +195,7 @@ No pop-up "Edição em conflito", "Ver alterações" mostra os campos que a outr
 
 ### Resultados mensuráveis
 
-- **SC-001**: 100% das alterações definidas como ação geram exatamente um item, e 0% das recusadas ou bloqueadas geram item.
+- **SC-001**: 100% das alterações definidas como ação geram um item por registro e por ação, porque uma operação pode gerar edição e troca de responsáveis, e 0% das recusadas ou bloqueadas geram item.
 - **SC-002**: O Administrador chega ao histórico completo de um registro a partir do detalhe em até 2 interações e filtra por período e tipo de ação sem sair da tela.
 - **SC-003**: 100% das consultas de colaboradores sem a permissão são recusadas, e 0% dos detalhes mostram o bloco ou um aviso no lugar dele.
 - **SC-004**: Em 100% das tentativas testadas, nenhum item de histórico pode ser alterado ou excluído pela aplicação.
@@ -201,6 +207,7 @@ No pop-up "Edição em conflito", "Ver alterações" mostra os campos que a outr
 - O contrato oficial já descreve as operações; ajustes decorrentes das respostas às perguntas abertas alteram o contrato no PR do plano.
 - O histórico de usuários e perfis (FEAT-USER-007) e o de arquivos (FEAT-ARQ-006) estão fora desta spec.
 - A retenção é por tempo indeterminado (`RN-ORG-157`).
+- O histórico começa na entrega desta spec, e a migração de dados da SPEC-005 não gera item.
 - A TASK-ORG-058 cobria só o `org-api` e deixava as telas fora; esta spec inclui as telas porque o histórico só entrega valor com elas, e o plano pode separar as entregas. A SPEC-012 continua uma spec só; só a história 4 pode virar spec de continuação, se travar mais de 3 dias úteis (DEC-069 q1).
 - O nome de quem fez a alteração é obtido no momento da alteração e gravado no item (FR-014); a leitura não depende do Serviço de Usuários.
 - A troca de responsáveis do setor na propriedade (`replacePropertySectorManagers`) e o encerramento automático são entregues pela SPEC-009; esta spec só acrescenta a gravação do histórico nesses dois pontos e pode ser entregue depois dela.

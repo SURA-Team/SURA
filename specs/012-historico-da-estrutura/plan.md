@@ -47,7 +47,7 @@ Não há serviço, fila nem dependência nova. Há uma migração. O `users-api`
 
 | Princípio | Situação | Como é atendido |
 | --- | --- | --- |
-| I. Spec primeiro | Passa | `spec.md` esclarecido em 2026-12-02 e 2026-12-09, sem `[NEEDS CLARIFICATION]`. O que precisa mudar nele está em [Ajustes do `spec.md`](#ajustes-do-specmd), para a PO, antes do merge |
+| I. Spec primeiro | Passa | `spec.md` esclarecido em 2026-12-02 e 2026-12-09, sem `[NEEDS CLARIFICATION]`. O que precisa mudar nele foi aplicado em 2026-12-14 ([Ajustes do `spec.md`](#ajustes-do-specmd)) |
 | II. Contrato primeiro e compatível | Passa | O contrato é alterado neste PR, antes do código. Só acréscimos opcionais (`origin`, `previousReferences`, `newReferences`) e pendências resolvidas. Nenhuma rota ou campo sai. A tela que espera o serviço usa mock |
 | III. Serviços donos dos próprios dados | Passa | A tabela é do `org-api`. O nome do usuário é dado replicado: a origem é `lookupUsersByIds`, e a estratégia é não atualizar, porque o item guarda o nome daquele momento (ADR-058) |
 | IV. Segurança, autorização e LGPD | Passa, com exceção justificada | Permissão e escopo já decididos (ADR-035, SPEC-020, DEC-016). O formato persistido com nome é decisão do ADR-058. A chamada a `lookupUsersByIds` ainda sai sem o token de serviço, exceção que já existe ([Acompanhamento de complexidade](#acompanhamento-de-complexidade)) |
@@ -67,7 +67,7 @@ Não há serviço, fila nem dependência nova. Há uma migração. O `users-api`
   - `HistoryChange` ganha `previousReferences` e `newReferences`, e `HistoryEntry` ganha `origin`, todos opcionais;
   - `listPropertySectorHistory` descreve o encerramento automático, e `exportPropertySectorHistory`, o teto;
   - saem as três pendências de histórico do topo e a da exportação.
-- **ADRs** seguidos: ADR-001, ADR-007, ADR-008, ADR-011, ADR-016, ADR-018, ADR-019, ADR-020, ADR-029, ADR-031, ADR-035, ADR-036, ADR-040 e **ADR-058** (PR #204, sem merge). O código que grava ou lê a tabela espera o merge do #204. Não há ADR novo.
+- **ADRs** seguidos: ADR-001, ADR-007, ADR-008, ADR-011, ADR-016, ADR-018, ADR-019, ADR-020, ADR-029, ADR-031, ADR-035, ADR-036, ADR-040 e [ADR-058](../../docs/02-arquitetura/adrs/ADR-058-historico-da-estrutura-so-de-insercao.md), já na `dev`. Não há ADR novo.
 - **Decisões do Suricato**: DOC-064 (q1 a q3), DEC-016 (q1 e q7), DEC-020 (q1) e DEC-069 (q1).
 
 ## Estrutura do projeto
@@ -139,7 +139,6 @@ apps/mobile/src/
 
 | O que | Espera | O que não espera |
 | --- | --- | --- |
-| Tabela, registrador, gravação e consulta no `org-api` | Merge do ADR-058 (#204) | Tipos do domínio, linhas do CSV e telas com mock |
 | Itens dos efeitos da inativação do setor e do cargo superior (D6) | Merge da SPEC-010 (#189) | Os demais itens de cargo e de setor |
 | Blocos e "Ver alterações" do setor | Merge da SPEC-006 | Propriedade |
 | Bloco do cargo | Merge da SPEC-007 | Propriedade |
@@ -151,7 +150,7 @@ Se a SPEC-010 entrar depois desta, quem fizer o merge dela mantém `history` ant
 
 ## Ajustes do `spec.md`
 
-O que já foi decidido e entra nas tarefas. Falta a PO escrever na spec, na mesma branch:
+O que já foi decidido e entra nas tarefas. Aplicado no `spec.md` pelo Tech Lead em 2026-12-14. A lista era:
 
 1. **FR-016:** dizer que também gravam `managersChanged` a edição, a reativação e a inativação da propriedade, a transferência e a inativação de usuário e a retirada do setor do tipo (T9). Com os vários responsáveis da SPEC-013, o item traz a lista completa, com o principal primeiro.
 2. **FR-013:** incluir os efeitos da SPEC-010: o setor inativado perde a lista de cargos, e os cargos abaixo do removido passam ao superior dele (C5).

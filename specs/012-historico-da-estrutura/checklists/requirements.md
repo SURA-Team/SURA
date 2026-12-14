@@ -13,7 +13,7 @@
 
 ## Completude dos requisitos
 
-- [x] Sem marcações [NEEDS CLARIFICATION] (3 em aberto: escopo da permissão e vínculos; nome de quem fez a alteração e das referências; origem de "quem e quando" em "Ver alterações")
+- [x] Sem marcações [NEEDS CLARIFICATION]
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Critérios de sucesso sem tecnologia
@@ -31,4 +31,4 @@
 
 ## Notas
 
-- As 3 perguntas abertas precisam de decisão (Eduardo Kipper, conforme o ADR-035) antes do `/speckit-plan`.
+- As 3 perguntas abertas foram respondidas em 2026-12-02 e 2026-12-09 (seção "Esclarecimentos" do `spec.md`).
