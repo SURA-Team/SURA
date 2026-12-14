@@ -28,5 +28,11 @@
     "listen": "0.0.0.0:8670",
     "upstream": "mock-chat:4010",
     "enabled": true
+  },
+  {
+    "name": "mock-tarefas",
+    "listen": "0.0.0.0:8671",
+    "upstream": "mock-tarefas:4010",
+    "enabled": true
   }
 ]
