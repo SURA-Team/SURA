@@ -26,7 +26,7 @@ As decisões D1 a D20 são técnicas, do Tech Lead (ADR-039, item 4). A D1 foi d
 
 **Como desfazer:** levar as tabelas e as rotas para outro serviço. Quem publica troca o endereço e o destino do token, e o contrato da operação não muda.
 
-**Alternativas descartadas:** `chat-api` (decisão de 2026-12-10, repetida na DEC-113 q1) e só o envio no `chat-api`. Os motivos estão no ADR-060.
+**Alternativas descartadas:** `chat-api` (decisão de 2026-12-10, repetida na primeira resposta da DEC-113 q1) e só o envio no `chat-api`. Os motivos estão no ADR-060.
 
 ## D2. Contrato próprio, sem permissão nova
 
@@ -279,7 +279,7 @@ O toque abre o envio de nova foto que a SPEC-017 criou em `RejectedPhotoNotice`.
 
 ## D19. O que não está decidido
 
-Nenhuma resposta foi encontrada na aba Decisões do Suricato em 2026-12-14 (buscas por "notifica" e "SPEC-040"). Cada ponto vira uma decisão para a Bianca, que responde por PO e UX/UI. O resto da spec não espera.
+Nenhuma resposta foi encontrada na aba Decisões do Suricato em 2026-12-14 (buscas por "notifica" e "SPEC-040"). Os cinco foram para a Bianca, que responde por PO e UX/UI, na DEC-115: A é a q1, B a q2, C a q3, D a q4 e E a q5. O resto da spec não espera.
 
 | Item | Pergunta | Recomendação |
 | --- | --- | --- |

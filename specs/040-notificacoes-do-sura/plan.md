@@ -30,7 +30,7 @@ A spec é planejada e implementada sobre a `dev`, sem se empilhar em nenhuma out
 
 **Como desfazer:** levar as tabelas e as rotas para outro serviço. Quem publica troca o endereço e o destino do token, sem mudar o contrato da operação.
 
-Ela substitui a DEC-113 q1 a q3, respondida mais cedo no mesmo dia, que mantinha o registro e o envio na SPEC-028. O ADR-060 registra a troca. **A DEC-113 precisa ser atualizada no Suricato pelo Tech Lead**, e até lá as duas fontes divergem.
+Ela está registrada na DEC-113 q1 a q3 ([aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes)), cuja primeira resposta, do mesmo dia, mantinha o registro e o envio na SPEC-028. O ADR-060 registra a troca.
 
 ## Contexto técnico
 
@@ -91,7 +91,7 @@ Ela substitui a DEC-113 q1 a q3, respondida mais cedo no mesmo dia, que mantinha
 - **Contratos alterados:** [Notificações](../../docs/04-contratos/openapi/notificacoes.openapi.yaml), novo; [Autenticação e Acessos](../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml) e [Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml), com o consumidor `notificacoes`; o [README dos contratos](../../docs/04-contratos/openapi/README.md). Depois dos merges, Arquivos (#191) e Usuários de novo (#189).
 - **ADRs seguidos:** ADR-001, ADR-005, ADR-007, ADR-010, ADR-011, ADR-012, ADR-019, ADR-021, ADR-022, ADR-023, ADR-031, ADR-039, ADR-050, ADR-060 e ADR-061.
 - **ADRs revistos, em PR próprio** (branch `docs/SPEC-040-adr-do-servico-de-notificacoes`): [ADR-060](../../docs/02-arquitetura/adrs/ADR-060-push-do-aplicativo-por-fcm-e-apns.md), com o serviço próprio e a guarda; [ADR-061](../../docs/02-arquitetura/adrs/ADR-061-avisos-de-tarefa-e-painel-da-equipe.md), com o aviso e o visto na central; ADR-050 e [HLD geral do SURA](../../docs/02-arquitetura/hld/hld-geral-sura.md), com a referência e o serviço. **O código desta spec só recebe merge depois dele** (`AGENTS.md`, Como agir, item 2).
-- **Decisões do Suricato:** DEC-006 q2, DEC-060 q1 e q2, DEC-065 q1 e q2, DEC-079 q3, DEC-082 q4, DEC-091 q1 (revista pela DEC-110), DEC-110 q1 a q3, DEC-113 (substituída, veja "Decisão de origem"), DOC-066 c3, DOC-069 q2 e DOC-076 q2.
+- **Decisões do Suricato:** DEC-006 q2, DEC-060 q1 e q2, DEC-065 q1 e q2, DEC-079 q3, DEC-082 q4, DEC-091 q1 (revista pela DEC-110), DEC-110 q1 a q3, DEC-113 q1 a q3 (veja "Decisão de origem"), DEC-115 (pendente, veja "Pontos em aberto"), DOC-066 c3, DOC-069 q2 e DOC-076 q2.
 
 ## Decisões técnicas
 
@@ -120,7 +120,7 @@ Todas, menos a D1, são **Decisão (Tech Lead, aceita de antemão no modo direto
 
 ## Pontos em aberto
 
-Não travam o resto. Cada um tem tarefa própria no `tasks.md`, marcada com o item:
+Estão na DEC-115, para a Bianca, nesta ordem (A é a q1 e E é a q5). Não travam o resto. Cada um tem tarefa própria no `tasks.md`, marcada com o item:
 
 - **A:** [NEEDS CLARIFICATION: o que o toque no aviso de convite cancelado abre];
 - **B:** [NEEDS CLARIFICATION: o que o toque no push agrupado abre];
@@ -238,7 +238,7 @@ infra/                                           # Compose, gateway, banco, mock
 ## Pendências que não bloqueiam o plano
 
 - **Bianca (PO e UX/UI):** os cinco pontos em aberto, as divergências de frame de D19 e os ajustes do `spec.md` listados no PR.
-- **Tech Lead:** atualizar a DEC-113 no Suricato; replanejar a SPEC-028 e a SPEC-037 sobre este contrato (D20).
+- **Tech Lead:** replanejar a SPEC-028 e a SPEC-037 sobre este contrato (D20).
 - **Conta da empresa (externo, `PENDENTE`):** projeto do Firebase, chave do APNs e aceite dos termos.
 - **Infraestrutura:** o agendamento do laço e da rotina diária na nuvem chega com a escolha do provedor (ADR-044).
 - **Fora desta spec:** o `tasks-api` não tem filtro nem job no `ci.yml`, e os testes dele não rodam no CI. É um Retoque ou tarefa técnica própria.

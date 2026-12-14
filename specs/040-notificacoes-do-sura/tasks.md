@@ -20,7 +20,7 @@ description: "Lista de tarefas para implementar a SPEC-040 — Notificações do
 - **[P]**: pode rodar em paralelo (arquivos diferentes, sem dependência de tarefa aberta)
 - **[História]**: US1 a US5, do spec.md
 - **Espera #NNN**: só começa depois do merge desse PR na `dev`, trazido para esta branch por merge
-- **Espera D19-X**: só começa depois da resposta ao ponto X da [pesquisa, D19](research.md#d19-o-que-não-está-decidido)
+- **Espera D19-X**: só começa depois da resposta ao ponto X da [pesquisa, D19](research.md#d19-o-que-não-está-decidido) (DEC-115: A é a q1, B a q2, C a q3, D a q4 e E a q5)
 - Os caminhos são relativos à raiz do repositório
 
 ## Convenções desta spec
