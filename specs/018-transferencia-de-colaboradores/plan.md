@@ -188,9 +188,11 @@ A [DEC-109](https://suricatotask.lovable.app/decisoes) foi decidida em 2026-12-1
 
 Nenhum. Os estados indisponível e sem conexão da escolha do destino já têm frame: PROP 18.25 e 18.26 (DEC-075 q5).
 
-### Tech Lead: convites listados no PROP 18.01 (aberta)
+### Convites listados no PROP 18.01 (decidida)
 
-O PROP 18.01 lista cada convite pendente, com e-mail, cargo e setor, e a D5 mostra só a quantidade e o aviso. **Recomendação:** manter a quantidade e o aviso agora e acrescentar a lista depois do merge da SPEC-015, com `listUsers` (`propertyId` e `status`), só para quem tem `users.users.read` e com o e-mail mascarado quando faltar `users.personalData.read` (ADR-055). **Motivo:** o e-mail é dado pessoal, e a consulta que o mascara é da SPEC-015. **Enquanto não há resposta:** a implementação segue a D5, e nada espera.
+O PROP 18.01 lista cada convite pendente, com e-mail, cargo e setor, e a D5 mostra só a quantidade e o aviso.
+
+**Decisão (Tech Lead, 2026-12-14):** esta entrega mostra a quantidade e o aviso. A lista entra depois do merge da SPEC-015, com `listUsers` (`propertyId` e `status`), só para quem tem `users.users.read` e com o e-mail mascarado quando faltar `users.personalData.read` (ADR-055). **Motivo:** o e-mail é dado pessoal, e a consulta que o mascara é da SPEC-015. **Como desfazer:** não acrescentar a lista; a quantidade já atende ao cenário 4.2.
 
 ### Ajustes do `spec.md`
 
