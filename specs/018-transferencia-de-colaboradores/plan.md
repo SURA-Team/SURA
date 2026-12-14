@@ -155,17 +155,17 @@ apps/mobile/src/
 
 ## Pendências
 
-### Tela e escopo: DEC-109
+### Tela e escopo: DEC-109 (decidida)
 
-As perguntas abaixo estão na [DEC-109](https://suricatotask.lovable.app/decisoes), pendente com a UX/UI e PO desde 2026-12-13. O Figma estava desconectado, e os PROP 18.18 a 18.24 não foram abertos: se um frame já trouxer a resposta, vale o frame.
+A [DEC-109](https://suricatotask.lovable.app/decisoes) foi decidida em 2026-12-14, com as recomendações em q1 a q5. Nenhuma tarefa espera mais por ela.
 
 **Título**: SPEC-018: textos e avisos do resultado da transferência em lote
 
 **Contexto**: a DEC-075 decidiu que o resultado mostra os recusados com o motivo. O servidor devolve motivos que a spec não cita: os da SPEC-013 (responsável único e principal) e os de quem mudou depois de a lista ser aberta. Falta o texto deles, o lugar do aviso de limite de responsáveis e a tela da falha de serviço.
 
-- **q1 [tela]** `[NEEDS CLARIFICATION]` Quais são os textos dos motivos de recusa? Recomendação, na linguagem da transferência individual:
+- **q1 [tela]** Quais são os textos dos motivos de recusa? **Decidido (2026-12-14)**: os textos abaixo, na linguagem da transferência individual:
 
-  | Motivo (D8) | Texto recomendado |
+  | Motivo (D8) | Texto |
   | --- | --- |
   | `sectorMissing` | A propriedade de destino não tem o setor deste colaborador. |
   | `jobTitleMissing` | O cargo deste colaborador não está disponível na propriedade de destino. |
@@ -179,10 +179,10 @@ As perguntas abaixo estão na [DEC-109](https://suricatotask.lovable.app/decisoe
   | `generic` | Não foi possível transferir este colaborador. |
 
   Motivo: dizem o que fazer, sem código técnico (FR-015).
-- **q2 [tela]** `[NEEDS CLARIFICATION]` Onde aparece o aviso de que o transferido não virou responsável pelo destino, que já tem 5? Recomendação: abaixo do nome dele, entre os transferidos, com o texto da transferência individual (PROP 13.29). Motivo: o aviso é de uma pessoa, e não do lote.
-- **q3 [tela]** `[NEEDS CLARIFICATION]` Quando o lote para por falha do serviço, e não da conexão, o PROP 18.22 vale com qual texto? Recomendação: a mesma tela, com o texto do PROP 18.09. Motivo: o cenário 3.2 junta os dois casos, e só a causa muda.
-- **q4 [tela]** `[NEEDS CLARIFICATION]` Como aparece o colaborador em cadastro pendente, que ainda não tem nome? Recomendação: "Cadastro pendente" no lugar do nome, com o cargo e o setor. Motivo: o SC-004 pede que cada recusado seja identificado, e o e-mail é dado pessoal.
-- **q5 [escopo]** Além do bloqueio da inativação, o detalhe da propriedade ganha outra entrada para "Colaboradores vinculados"? Recomendação: não, no MVP. Motivo: o objetivo é esvaziar a propriedade para inativar, e nenhum requisito pede outra entrada. Sem ela, quem não pode inativar a propriedade só transfere um a um. Não trava tarefa.
+- **q2 [tela]** Onde aparece o aviso de que o transferido não virou responsável pelo destino, que já tem 5? **Decidido (2026-12-14)**: abaixo do nome dele, entre os transferidos, com o texto da transferência individual (PROP 13.29). Motivo: o aviso é de uma pessoa, e não do lote.
+- **q3 [tela]** Quando o lote para por falha do serviço, e não da conexão, o PROP 18.22 vale com qual texto? **Decidido (2026-12-14)**: a mesma tela, com o texto do PROP 18.09. Motivo: o cenário 3.2 junta os dois casos, e só a causa muda.
+- **q4 [tela]** Como aparece o colaborador em cadastro pendente, que ainda não tem nome? **Decidido (2026-12-14)**: "Cadastro pendente" no lugar do nome, com o cargo e o setor. Motivo: o SC-004 pede que cada recusado seja identificado, e o e-mail é dado pessoal.
+- **q5 [escopo]** Além do bloqueio da inativação, o detalhe da propriedade ganha outra entrada para "Colaboradores vinculados"? **Decidido (2026-12-14)**: não, no MVP. Motivo: o objetivo é esvaziar a propriedade para inativar, e nenhum requisito pede outra entrada. Sem ela, quem não pode inativar a propriedade só transfere um a um.
 
 ### Frames a desenhar
 
@@ -207,5 +207,4 @@ Pedidos à PO; este plano já segue as decisões.
 
 | Violação | Por que é necessária | Alternativa mais simples descartada porque |
 |----------|----------------------|--------------------------------------------|
-| O plano segue para as tarefas com quatro `[NEEDS CLARIFICATION]` de tela (Fluxo de desenvolvimento, "Decisão que falta") | São textos e o lugar de um aviso, decididos pela UX/UI. Por orientação do Tech Lead para o modo direto, cada ponto fica marcado na tarefa que depende dele, que não começa antes da resposta | Esperar pararia 18 cenários por textos isolados; decidir aqui tomaria o lugar da UX/UI |
 | A contagem de convites usa uma chamada do `org-api` ao `users-api` que hoje sai sem o token de serviço do ADR-031 (princípio IV) | É a exceção já registrada na SPEC-009 e na SPEC-013. Aqui ela não chega ao merge: a tarefa espera a SPEC-010, que passa a enviar o token (T015 dela) | Criar o envio do token nesta spec repetiria o trabalho da SPEC-010 |
