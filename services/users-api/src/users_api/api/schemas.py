@@ -323,6 +323,14 @@ class InvitationInput(BaseModel):
     admissionDate: date
 
 
+class ReactivationInput(BaseModel):
+    """`ReactivationInput` do contrato: so o novo vinculo oficial, completo (SPEC-016)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    officialLink: OfficialLinkInput
+
+
 class RoleCodesInput(BaseModel):
     """`RoleCodesInput` do contrato de Usuarios: a lista completa, sem repeticao.
 

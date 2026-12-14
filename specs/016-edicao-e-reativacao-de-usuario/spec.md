@@ -174,6 +174,7 @@ Os dados variáveis são os do e-mail do convite (`{email}`, `{senha_temporaria}
 - Reativar duas vezes seguidas (duplo toque ou repetição após falha): o segundo pedido não duplica efeito nem histórico.
 - Usuário reativado cujo novo vínculo coincide com o anterior: continua sendo um vínculo novo, sem restaurar o antigo nem as responsabilidades.
 - Usuário que era o último responsável de uma propriedade na inativação: depois da reativação ele não volta a ser responsável; a atribuição é explícita (`RN-ORG-112`).
+- Usuário cuja inativação ainda não foi concluída, porque falta confirmar o fim das sessões ou definir outro responsável da propriedade: a reativação é recusada como a de quem não está inativo, até a inativação ser concluída (`RN-ORG-112`).
 - Convite para o e-mail de um usuário inativo continua recusado; a reativação é o único caminho (`RN-AUTH-02`).
 - Tentativa de editar CPF, e-mail, nome ou data de admissão de outro usuário: não existe caminho no MVP; um pedido assim ao servidor é recusado.
 

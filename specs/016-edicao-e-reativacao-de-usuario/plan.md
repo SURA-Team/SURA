@@ -154,6 +154,7 @@ Todas de mão dupla: **Decisão (Tech Lead, aceita de antemão no modo direto, 2
 | D5 | O indicador de troca obrigatória é a senha temporária vigente, sem coluna nova; `resetPassword` a invalida; `forgotPassword` decide pela situação |
 | D9 | Botão do USR 15.30 pela busca do inativo em `listUsers`, só com e-mail igual (opção c) |
 | D10 | Chave gerada na confirmação e mantida até uma edição; `getReactivationOptions` com a fonte de `getTransferOptions` |
+| D15 | Inativação ainda não concluída: a reativação responde 409 `USER_INVALID_STATE` (2026-12-14) |
 
 ## Pendências
 

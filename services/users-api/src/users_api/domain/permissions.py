@@ -15,6 +15,7 @@ CATALOG_SERVICE = "users"
 
 USERS_READ = "users.users.read"
 USERS_INACTIVATE = "users.users.inactivate"
+USERS_REACTIVATE = "users.users.reactivate"
 USERS_TRANSFER = "users.users.transfer"
 INVITATIONS_CREATE = "users.invitations.create"
 PERSONAL_DATA_READ = "users.personalData.read"
@@ -39,6 +40,13 @@ _PROPERTY = (PermissionScope.PROPERTY,)
 PERMISSION_CATALOG: tuple[PermissionDefinition, ...] = (
     PermissionDefinition(USERS_READ, "Listar, buscar e consultar usuários.", _PROPERTY_OR_SECTOR),
     PermissionDefinition(USERS_INACTIVATE, "Inativar usuários.", ()),
+    # Sem escopo: o inativo nao tem vinculo a avaliar (ADR-056, item 6).
+    PermissionDefinition(
+        USERS_REACTIVATE,
+        "Reativar o usuário inativo com um novo vínculo oficial, para qualquer cargo, em "
+        "qualquer propriedade e setor.",
+        (),
+    ),
     PermissionDefinition(
         USERS_TRANSFER,
         "Transferir usuários de propriedade ou de setor.",

@@ -2536,7 +2536,7 @@ paths:
           description: |
             | Código | Condição |
             |---|---|
-            | `USER_INVALID_STATE` | O usuário não está inativo; nada é alterado |
+            | `USER_INVALID_STATE` | O usuário não está inativo, ou a inativação dele ainda não foi concluída; nada é alterado |
             | `JOB_TITLE_WITHOUT_ROLES` | O cargo do novo vínculo não tem perfil vinculado (ADR-030) |
             | `IDEMPOTENCY_KEY_REUSED` | A `Idempotency-Key` já foi usada para reativar este usuário com outro vínculo |
           content:

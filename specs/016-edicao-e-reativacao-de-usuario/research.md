@@ -129,3 +129,10 @@ Decisões técnicas da SPEC-016. As decisões de mão única já estão no [ADR-
 ## D14. Situação das operações no contrato
 
 - `reactivateUser` nasce `APROVADO_NAO_IMPLEMENTADO` e passa a `IMPLEMENTADO` com o código. `issueTemporaryPassword` passa a `AJUSTE_APROVADO` e volta a `IMPLEMENTADO` com o código. `login`, `forgotPassword` e `resetPassword` já estão em `AJUSTE_APROVADO` por outras entregas e ficam assim. O cabeçalho dos contratos e `info.version` não mudam (C11); o último PR do grupo a receber merge acrescenta o ADR-056 em `x-sura-adrs` e a linha de "Origem da alteração".
+
+## D15. Inativação ainda não concluída
+
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14)**: com inativação sem `revoked_at`, `reactivateUser` responde 409 `USER_INVALID_STATE`, sem alterar nada, até a inativação ser concluída.
+- **Motivo**: a situação `inactive` é gravada antes de confirmar a revogação das sessões e o fim das responsabilidades (ADR-025 e ADR-040, decisão 6). Reativar nesse intervalo manteria a pessoa como responsável da propriedade, contra a `RN-ORG-112`.
+- **Como concluir a inativação**: repetir `inactivateUser`, que retoma a pendente.
+- **Como desfazer**: retirar a consulta de `_can_reactivate`, no repositório da reativação, e o trecho do contrato.
