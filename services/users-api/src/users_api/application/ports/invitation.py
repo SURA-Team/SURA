@@ -129,7 +129,7 @@ class InvitationBatchRepository(Protocol):
         ...
 
     def is_unchanged(self, started: StartedBatchCancellation) -> bool:
-        """Se o convite continua pendente, com o mesmo registro e sem reenvio."""
+        """Se o convite continua pendente e sem reenvio, mesmo com o registro substituido."""
         ...
 
     def confirm_batch_cancellation(
@@ -138,11 +138,13 @@ class InvitationBatchRepository(Protocol):
         started: Sequence[StartedBatchCancellation],
         now: datetime,
     ) -> BatchCancellationResult:
-        """Numa so transacao, passa a `invitation_cancelled` os convites que nao mudaram,
+        """Numa so transacao, passa a `invitation_cancelled` os convites ainda pendentes,
         confirma o registro, grava o evento `cancelled` e apaga os envios incompletos (D23).
 
-        O registro do convite aceito, reenviado ou cancelado nesse meio-tempo e apagado, e
-        ele nao entra na quantidade.
+        O registro do convite aceito ou cancelado nesse meio-tempo e apagado, e ele nao entra
+        na quantidade. O registro substituido por outro lote e refeito: o convite continua no
+        alcance desta operacao. Lanca InvitationChangedDuringCancellationError, sem mudar
+        nada, se algum convite foi reenviado e continua pendente.
         """
         ...
 

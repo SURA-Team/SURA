@@ -21,6 +21,7 @@ from users_api.application.errors import (
     AdminMinimumError,
     AuthorizationCacheUnavailableError,
     InvalidFieldError,
+    InvitationChangedDuringCancellationError,
     InvitationConflictError,
     OperationKeyConflictError,
     PermissionDeniedError,
@@ -301,6 +302,7 @@ def register_error_handlers(app: FastAPI) -> None:
         | SessionRevocationUnavailableError
         | JobTitleDirectoryUnavailableError
         | StructureUnavailableError
+        | InvitationChangedDuringCancellationError
         | TemporaryPasswordUnavailableError
         | TemporaryPasswordRevocationUnavailableError
         | PropertyManagersUnavailableError,
@@ -370,6 +372,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(OperationKeyConflictError, on_operation_key_conflict)
     app.add_exception_handler(StructureReadDeniedError, on_structure_read_denied)
     app.add_exception_handler(StructureUnavailableError, on_service_unavailable)
+    app.add_exception_handler(InvitationChangedDuringCancellationError, on_service_unavailable)
     app.add_exception_handler(TemporaryPasswordUnavailableError, on_service_unavailable)
     app.add_exception_handler(TemporaryPasswordRevocationUnavailableError, on_service_unavailable)
     app.add_exception_handler(PropertyManagersUnavailableError, on_service_unavailable)

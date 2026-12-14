@@ -186,11 +186,14 @@ class StartedBatchCancellation:
 
     `cancellation_id` e a chave idempotente da revogacao. `sends` e o retrato dos envios do
     convite (id e se foi concluido): um retrato diferente depois indica que houve reenvio.
+    `requested_by` e `requested_at` refazem o registro que outro lote tenha substituido.
     """
 
     user_id: str
     cancellation_id: str
     sends: frozenset[tuple[str, bool]]
+    requested_by: str | None
+    requested_at: datetime
 
 
 @dataclass(frozen=True, slots=True)

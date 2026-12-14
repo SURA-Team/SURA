@@ -955,7 +955,7 @@ paths:
       tags: [Propriedades]
       summary: Inativar propriedade
       operationId: inactivateProperty
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.properties.update
       x-sura-pendencias:
         - >-
@@ -1054,7 +1054,7 @@ paths:
       tags: [Propriedades]
       summary: Consultar o impacto da inativação da propriedade
       operationId: getPropertyInactivationImpact
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.properties.update
       x-sura-regras: [RN-ORG-13, RN-ORG-137]
       description: |
@@ -2079,7 +2079,7 @@ paths:
       tags: [Propriedades]
       summary: Substituir os setores vinculados a um tipo de propriedade
       operationId: replacePropertyTypeSectors
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.propertyTypeSectors.update
       x-sura-pendencias:
         - >-
@@ -2210,7 +2210,7 @@ paths:
       tags: [Propriedades]
       summary: Consultar o impacto da retirada de setores do tipo de propriedade
       operationId: getPropertyTypeSectorsRemovalImpact
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.propertyTypeSectors.update
       x-sura-regras: [RN-ORG-137]
       description: |
@@ -2811,7 +2811,7 @@ paths:
       tags: [Setores]
       summary: Inativar setor
       operationId: inactivateSector
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.update
       x-sura-pendencias:
         - >-
@@ -2917,7 +2917,7 @@ paths:
       tags: [Setores]
       summary: Consultar o impacto da inativação do setor
       operationId: getSectorInactivationImpact
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectors.update
       x-sura-regras: [RN-ORG-61, RN-ORG-137]
       description: |
@@ -3098,7 +3098,7 @@ paths:
       tags: [Setores]
       summary: Substituir os cargos vinculados ao setor
       operationId: replaceSectorJobTitles
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectorJobTitles.update
       x-sura-pendencias:
         - >-
@@ -3237,7 +3237,7 @@ paths:
       tags: [Setores]
       summary: Consultar o impacto da retirada de cargos da lista do setor
       operationId: getSectorJobTitlesRemovalImpact
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.sectorJobTitles.update
       x-sura-regras: [RN-ORG-137, RN-ORG-203]
       description: |
@@ -3746,7 +3746,7 @@ paths:
       tags: [Cargos]
       summary: Excluir cargo
       operationId: deleteJobTitle
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.delete
       description: |
         Exclui definitivamente um cargo que nunca entrou em uso. A exclusão é recusada
@@ -3918,7 +3918,7 @@ paths:
       tags: [Cargos]
       summary: Inativar cargo
       operationId: inactivateJobTitle
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.update
       x-sura-pendencias:
         - >-
@@ -4019,7 +4019,7 @@ paths:
       tags: [Cargos]
       summary: Consultar o impacto da inativação do cargo
       operationId: getJobTitleInactivationImpact
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.update
       x-sura-regras: [RN-ORG-84, RN-ORG-137]
       description: |

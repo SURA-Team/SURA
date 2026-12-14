@@ -12,6 +12,7 @@ import pytest
 from batch_cancellation_support import PROPERTY_1, PROPERTY_INACTIVATED, Batch
 
 from users_api.application.errors import (
+    InvitationChangedDuringCancellationError,
     OperationKeyConflictError,
     TemporaryPasswordRevocationUnavailableError,
 )
@@ -134,12 +135,12 @@ def test_D23_EnvioIncompletoEApagadoSoNaConclusao(batch: Batch) -> None:
     assert batch.send_ids("reenvio") == {"envio-reenvio"}
 
 
-@pytest.mark.parametrize("change", ["accept", "resend", "cancel_individually"])
+@pytest.mark.parametrize("change", ["accept", "cancel_individually"])
 @pytest.mark.parametrize("during", ["c-1", "c-2"], ids=["antes-da-revogacao", "na-revogacao"])
 def test_ConviteQueMudaEntreOsPassosNaoContaNemMuda(
     batch: Batch, change: str, during: str
 ) -> None:
-    """Aceito, reenviado ou cancelado por quem convidou, antes ou durante a revogacao dele."""
+    """Aceito ou cancelado por quem convidou, antes ou durante a revogacao dele."""
 
     changed: list[str] = []
 
@@ -167,6 +168,58 @@ def test_ConviteQueMudaEntreOsPassosNaoContaNemMuda(
     # Mudou antes da revogacao dele: a senha e as sessoes novas nao sao derrubadas.
     revoked = {user_id for user_id, _ in batch.revoker.calls}
     assert ("c-2" in revoked) == (during == "c-2")
+
+
+@pytest.mark.parametrize("during", ["c-1", "c-2"], ids=["antes-da-revogacao", "na-revogacao"])
+def test_D26_ConviteReenviadoNoMeioDoLoteNaoMudaNadaEARepeticaoCancela(
+    batch: Batch, during: str
+) -> None:
+    """Sem isso, o convite continuaria valido numa estrutura ja inativada."""
+
+    pending = ["c-2"]
+
+    def meanwhile(user_id: str) -> None:
+        if user_id == during and pending:
+            batch.resend(pending.pop())
+
+    batch.revoker.before = meanwhile
+
+    with pytest.raises(InvitationChangedDuringCancellationError):
+        batch.cancel()
+
+    assert set(batch.statuses().values()) == {"invited"}
+    assert batch.audited(AuditAction.INVITATION_CANCELLED) == []
+    [old] = batch.records("c-2")
+
+    assert batch.cancel() == 3
+
+    assert set(batch.statuses().values()) == {"invitation_cancelled"}
+    [record] = batch.records("c-2")
+    assert record.id != old.id
+    assert ("c-2", record.id) in batch.revoker.calls
+
+
+def test_D26_RegistroSubstituidoPorOutroLoteQueFalhouAindaECancelado(batch: Batch) -> None:
+    """Duas operacoes alcancam o convite: a que conclui o cancela, mesmo que a outra falhe."""
+
+    def other_fails(user_id: str) -> None:
+        if user_id != "c-3":
+            return
+        batch.revoker.before = None
+        batch.revoker.failing = {"c-2"}
+        with pytest.raises(TemporaryPasswordRevocationUnavailableError):
+            batch.cancel(cancellation=OTHER_KEY)
+        batch.revoker.failing = set()
+
+    batch.revoker.before = other_fails
+
+    assert batch.cancel() == 3
+
+    assert set(batch.statuses().values()) == {"invitation_cancelled"}
+    assert {record.operation_key for record in batch.records()} == {"op-1"}
+    assert all(record.revoked_at is not None for record in batch.records())
+    assert [len(batch.cancelled_events(user)) for user in ("c-1", "c-2", "c-3")] == [1, 1, 1]
+    assert batch.cancel(cancellation=OTHER_KEY) == 0
 
 
 def test_ConviteAceitoDepoisDaFalhaNaoERetomado(batch: Batch) -> None:

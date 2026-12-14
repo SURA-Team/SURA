@@ -16,7 +16,10 @@ import pytest
 from postgres_batch_support import PostgresBatch, migrated_batch, needs_postgres
 from sqlalchemy import select, text, update
 
-from users_api.application.errors import TemporaryPasswordRevocationUnavailableError
+from users_api.application.errors import (
+    InvitationChangedDuringCancellationError,
+    TemporaryPasswordRevocationUnavailableError,
+)
 from users_api.domain.audit import AuditAction
 from users_api.domain.invitation import InvitationEventType
 from users_api.infrastructure.database import InvitationSendModel, UserModel
@@ -123,10 +126,9 @@ def _cancel_individually(batch: PostgresBatch) -> None:
     ("change", "status", "keys"),
     [
         (_accept, "registration_pending", ["op-1", "op-1"]),
-        (_resend, "invited", ["op-1", "op-1"]),
         (_cancel_individually, "invitation_cancelled", ["op-1", None, "op-1"]),
     ],
-    ids=["aceito", "reenviado", "cancelado"],
+    ids=["aceito", "cancelado"],
 )
 def test_Cenario25_MudouEntreAsDuasTransacoesNaoContaNemMuda(
     batch: PostgresBatch,
@@ -149,6 +151,26 @@ def test_Cenario25_MudouEntreAsDuasTransacoesNaoContaNemMuda(
         for event in batch.audit.events
         if event.action is AuditAction.INVITATION_CANCELLED
     ] == ["c-1", "c-3"]
+
+
+def test_D26_ReenviadoEntreAsDuasTransacoesNaoMudaNadaEARepeticaoCancela(
+    batch: PostgresBatch,
+) -> None:
+    pending = ["c-2"]
+
+    def meanwhile(user_id: str) -> None:
+        if user_id == "c-2" and pending:
+            pending.clear()
+            _resend(batch)
+
+    batch.revoker.before = meanwhile
+
+    with pytest.raises(InvitationChangedDuringCancellationError):
+        batch.cancel()
+    assert set(batch.statuses().values()) == {"invited"}
+
+    assert batch.cancel() == 3
+    assert set(batch.statuses().values()) == {"invitation_cancelled"}
 
 
 def test_Cenario25_OAceiteAindaAbertoEEsperadoNaSegundaTransacao(
@@ -220,8 +242,10 @@ def test_Cenario25_OReenvioQueTerminaNaConfirmacaoNaoTravaOLote(
             update(UserModel).where(UserModel.id == "reenvio").values(invitation_sent_at=now)
         )
 
-    assert running.result(TIMEOUT) == 3
-    assert batch.statuses()["reenvio"] == "invited"
+    # O reenvio concluido pede outra revogacao: nada muda ate a repeticao (D26).
+    with pytest.raises(InvitationChangedDuringCancellationError):
+        running.result(TIMEOUT)
+    assert set(batch.statuses().values()) == {"invited"}
 
 
 def test_D23_EnvioIncompletoEApagadoNaConclusao(batch: PostgresBatch) -> None:

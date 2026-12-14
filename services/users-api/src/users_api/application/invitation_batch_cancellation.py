@@ -7,7 +7,8 @@ Estrutura Organizacional pode desfazer a operacao dela.
 
 1. Um registro pendente por convite do alcance, com a chave, o motivo e a origem.
 2. A revogacao de cada senha na Auth API, com o `id` do registro como `Idempotency-Key`.
-3. `invitation_cancelled` so nos convites que continuam como estavam no passo 1.
+3. `invitation_cancelled` nos convites ainda pendentes. Se algum foi reenviado desde o passo
+   1, nada muda: a senha nova precisa de outra revogacao, feita pela repeticao.
 
 Repetir com a mesma chave retoma os registros pendentes e devolve o total da chave. Nao ha
 permissao de usuario: quem autoriza e o servico chamador, e o usuario so e o autor registrado.
@@ -53,7 +54,8 @@ class InvitationBatchCancellationService:
         """Quantidade de convites cancelados com a chave, somando as chamadas anteriores.
 
         Lanca OperationKeyConflictError, sem alterar nada, e
-        TemporaryPasswordRevocationUnavailableError, sem mudar nenhuma situacao.
+        TemporaryPasswordRevocationUnavailableError ou
+        InvitationChangedDuringCancellationError, sem mudar nenhuma situacao.
         """
 
         def record(
@@ -81,7 +83,7 @@ class InvitationBatchCancellationService:
 
         for item in started:
             # Aceito, reenviado ou cancelado desde o passo 1: revogar agora derrubaria a
-            # sessao ou a senha nova de quem nao sera cancelado.
+            # sessao ou a senha nova de quem esta chamada nao cancela.
             if not self._repository.is_unchanged(item):
                 continue
             try:

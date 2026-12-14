@@ -397,3 +397,23 @@ A conferência no aceite e um novo cancelamento depois da conclusão ficam como 
 **Motivo:** o cliente HTTP devolve só `data` e descarta o resto do envelope. Acrescentar o campo mantém as telas atuais funcionando até as SPEC-006, 007 e 008 chegarem à `dev`.
 
 **Como desfazer:** retirar a opção e o campo; as telas não dependem deles até T068.
+
+## D26. Precisões da implementação
+
+**Decisão** (Tech Lead, aceita de antemão no modo direto, 2026-12-14). Nenhuma muda regra, contrato ou dado já salvo:
+
+| Precisão | Motivo | Como desfazer |
+| --- | --- | --- |
+| Se um convite do alcance é reenviado enquanto o lote corre, o `users-api` responde 503 sem cancelar nada, e a repetição do `org-api`, com a mesma chave, revoga a senha nova e o cancela. O convite aceito nesse meio-tempo fica fora | O reenvio gerou outra senha. Concluir sem ele deixaria um convite válido numa estrutura inativada | Voltar a pular o convite em `confirm_batch_cancellation` |
+| Quando dois lotes alcançam o mesmo convite, quem conclui primeiro o cancela, mesmo que o outro tenha substituído o registro dele | Se o outro falhasse, o convite ficaria válido numa estrutura inativada | Voltar a pular o registro substituído |
+| Repetir uma chave já concluída devolve a mesma quantidade e não cancela quem foi convidado de novo | A repetição é da mesma operação, e não de uma nova (D5) | Refazer a busca dos alvos na repetição |
+| Cada senha revogada gera o seu `TemporaryPasswordRevoked` | Se o lote parar no meio, a auditoria mostra o que já foi revogado (D13) | Emitir um evento só no fim |
+| O cancelamento tem circuit breaker próprio no `org-api` | Uma falha dele não derruba as contagens, e o contrário também vale | Usar o circuito compartilhado |
+| A substituição que só acrescenta itens é auditada com zero convites e sem `operationKey` | Não houve chamada ao `users-api` (D21) | Omitir o campo do evento |
+| Repetir uma inativação já concluída responde 409 `*_ALREADY_INACTIVE`, e repetir uma substituição, 200 com zero | É o que cada contrato já prevê para o estado repetido | Nenhum: segue o contrato |
+| Definir o cargo superior e reativar um cargo conferem de novo, sob a trava da árvore, se o superior está ativo | Sem isso, um superior inativado ao mesmo tempo voltaria a ter cargos abaixo (D7) | Voltar à conferência só antes da trava |
+| Excluir um cargo já excluído responde 404, sem um segundo evento | Duas exclusões simultâneas não podem gerar dois registros | Retirar a conferência do repositório |
+| A versão da lista de cargos do setor sobe na inativação mesmo com a lista vazia | Quem estava editando a lista recebe 412, e não grava num setor inativo (D8) | Subir só quando houver retirada |
+| Na consulta prévia de retirada, item repetido conta uma vez, e item que não está na lista responde 400 no nome do parâmetro (`sectorId` ou `jobTitleId`) | É o mesmo tratamento de conjunto dos `PUT` (D6) | Trocar o tratamento na leitura do parâmetro |
+| No mock do aplicativo, os convites de setor e de cargo são números de exemplo, e só os da propriedade saem dos usuários do mock | O mock não relaciona convite com setor e cargo, e os números bastam para as telas | Ligar as contagens aos usuários do mock |
+| `deleteJobTitle` não entra nos serviços do aplicativo | Nenhuma tela desta spec exclui cargo | Criar o serviço na spec que tiver a tela |

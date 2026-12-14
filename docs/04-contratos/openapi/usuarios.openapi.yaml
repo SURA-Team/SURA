@@ -984,11 +984,9 @@ paths:
       tags: [Interno]
       summary: Contar os colaboradores de uma ou mais propriedades
       operationId: countPropertyUserLinks
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       security:
         - serviceToken: []
-      x-sura-pendencia: >-
-        O `users-api` ainda não devolve `pendingInvitationsCount` (conferido na `dev` em 2026-12-08); a implementação é da SPEC-010 (`specs/010-bloqueios-de-inativacao/`), que substituiu a TASK-USER-009.
       x-sura-permissao: users.links.read
       x-sura-consumidor: estrutura-organizacional
       x-sura-regras: [RN-USER-82, RN-USER-84]
@@ -1231,7 +1229,7 @@ paths:
       operationId: countStructureUserLinks
       security:
         - serviceToken: []
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.links.read
       x-sura-consumidor: estrutura-organizacional
       description: |
@@ -1354,7 +1352,7 @@ paths:
       operationId: cancelPendingInvitations
       security:
         - serviceToken: []
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: estrutura-organizacional
       x-sura-permissao: >-
         Não exige permissão de usuário: o chamador é Estrutura Organizacional, que já

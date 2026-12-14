@@ -1,4 +1,4 @@
-"""add operation key, reason and origin to invitation_cancellations
+"""chave, motivo e origem em invitation_cancellations
 
 Revision ID: 20261208_user033a
 Revises: 20261029_user032b

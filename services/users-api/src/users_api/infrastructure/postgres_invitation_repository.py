@@ -15,6 +15,7 @@ from users_api.application.errors import (
     EmailAlreadyInUseError,
     EmailBelongsToInactiveUserError,
     InvitationAlreadyPendingError,
+    InvitationChangedDuringCancellationError,
     JobTitleWithoutRolesError,
     OperationKeyConflictError,
     PermissionDeniedError,
@@ -387,16 +388,8 @@ class PostgresInvitationRepository:
                 if keep and own is not None:
                     started[user.id] = own
                 else:
-                    started[user.id] = InvitationCancellationModel(
-                        id=str(uuid.uuid4()),
-                        user_id=user.id,
-                        requested_by=requested_by,
-                        requested_at=now,
-                        operation_key=cancellation.operation_key,
-                        reason=cancellation.reason.value,
-                        origin_operation=cancellation.origin.operation,
-                        origin_resource_type=cancellation.origin.resource_type,
-                        origin_resource_id=cancellation.origin.resource_id,
+                    started[user.id] = _batch_record(
+                        cancellation, str(uuid.uuid4()), user.id, requested_by, now
                     )
 
             # As exclusoes antes das inclusoes, pelo indice unico da chave com o usuario.
@@ -405,17 +398,20 @@ class PostgresInvitationRepository:
             sends = _sends(session, started)
 
             return tuple(
-                StartedBatchCancellation(user_id, record.id, sends.get(user_id, frozenset()))
+                StartedBatchCancellation(
+                    user_id,
+                    record.id,
+                    sends.get(user_id, frozenset()),
+                    record.requested_by,
+                    record.requested_at,
+                )
                 for user_id, record in sorted(started.items())
             )
 
     def is_unchanged(self, started: StartedBatchCancellation) -> bool:
         with self._session_factory() as session:
-            return _unchanged(
-                started,
-                session.get(UserModel, started.user_id),
-                session.get(InvitationCancellationModel, started.cancellation_id),
-                _sends(session, [started.user_id]),
+            return _is_pending(session.get(UserModel, started.user_id)) and not _was_resent(
+                started, _sends(session, [started.user_id])
             )
 
     def confirm_batch_cancellation(
@@ -431,25 +427,39 @@ class PostgresInvitationRepository:
             # agora nao trava com o lote.
             _lock_incomplete_sends(session, user_ids)
             users = {user.id: user for user, _ in _lock_with_links(session, user_ids)}
-            records = {
-                record.id: record
-                for items in _pending_cancellations(session, user_ids).values()
-                for record in items
-            }
+            pending_records = _pending_cancellations(session, user_ids)
             sends = _sends(session, user_ids)
 
             confirmed = []
             for item in started:
-                record = records.get(item.cancellation_id)
-                # Substituido por outro cancelamento, ou ja confirmado por uma repeticao
-                # simultanea com a mesma chave.
+                record = session.get(InvitationCancellationModel, item.cancellation_id)
+                # Ja confirmado por uma repeticao simultanea com a mesma chave.
+                if record is not None and record.revoked_at is not None:
+                    continue
+                user = users.get(item.user_id)
+                if user is None or not _is_pending(user):
+                    if record is not None:
+                        session.delete(record)
+                    continue
+                if _was_resent(item, sends):
+                    raise InvitationChangedDuringCancellationError
                 if record is None:
-                    continue
-                if not _unchanged(item, users.get(item.user_id), record, sends):
-                    session.delete(record)
-                    continue
+                    # Substituido por outro lote, que pode falhar e deixar o convite pendente
+                    # numa estrutura ja inativada: este tambem o cancela, e o outro deixa de
+                    # ter o que confirmar.
+                    for other in pending_records.get(item.user_id, ()):
+                        session.delete(other)
+                    session.flush()
+                    record = _batch_record(
+                        cancellation,
+                        item.cancellation_id,
+                        item.user_id,
+                        item.requested_by,
+                        item.requested_at,
+                    )
+                    session.add(record)
 
-                users[item.user_id].status = UserStatus.INVITATION_CANCELLED.value
+                user.status = UserStatus.INVITATION_CANCELLED.value
                 record.revoked_at = now
                 _add_event(
                     session,
@@ -644,21 +654,34 @@ def _sends(session: Session, user_ids: Iterable[str]) -> dict[str, frozenset[tup
     return {user_id: frozenset(items) for user_id, items in sends.items()}
 
 
-def _unchanged(
-    started: StartedBatchCancellation,
-    user: UserModel | None,
-    record: InvitationCancellationModel | None,
-    sends: dict[str, frozenset[tuple[str, bool]]],
-) -> bool:
-    """Convite ainda pendente, com o registro em aberto e sem reenvio desde o inicio."""
-
-    return (
-        user is not None
-        and UserStatus(user.status) in PENDING_INVITATION_STATUSES
-        and record is not None
-        and record.revoked_at is None
-        and sends.get(started.user_id, frozenset()) == started.sends
+def _batch_record(
+    cancellation: BatchCancellation,
+    record_id: str,
+    user_id: str,
+    requested_by: str | None,
+    requested_at: datetime,
+) -> InvitationCancellationModel:
+    return InvitationCancellationModel(
+        id=record_id,
+        user_id=user_id,
+        requested_by=requested_by,
+        requested_at=requested_at,
+        operation_key=cancellation.operation_key,
+        reason=cancellation.reason.value,
+        origin_operation=cancellation.origin.operation,
+        origin_resource_type=cancellation.origin.resource_type,
+        origin_resource_id=cancellation.origin.resource_id,
     )
+
+
+def _is_pending(user: UserModel | None) -> bool:
+    return user is not None and UserStatus(user.status) in PENDING_INVITATION_STATUSES
+
+
+def _was_resent(
+    started: StartedBatchCancellation, sends: dict[str, frozenset[tuple[str, bool]]]
+) -> bool:
+    return sends.get(started.user_id, frozenset()) != started.sends
 
 
 def inviter_of(user: UserModel | None) -> Inviter | None:
