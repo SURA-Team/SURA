@@ -5,7 +5,7 @@ aliases:
 status: aprovado
 modulo: usuarios
 area: produto
-atualizado_em: 2026-11-26
+atualizado_em: 2026-12-09
 tags:
   - tipo/referencia
   - status/aprovado
@@ -40,7 +40,7 @@ Conforme o [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador i
 
 A regra de avaliação do escopo no backend e no aplicativo está na [seção “Avaliação do escopo nas operações” do ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md#avaliação-do-escopo-nas-operações).
 
-O `admin` recebe implicitamente todas as permissões registradas, sem escopo, e as permissões dele não são editáveis (ADR-030).
+O `admin` recebe implicitamente todas as permissões registradas, sem escopo, exceto as que o catálogo marca como fora do acesso implícito, como `files.folders.readAll` ([ADR-054](../../02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md)), e as permissões dele não são editáveis (ADR-030).
 
 > **Recorte do MVP:** por decisão do Tech Lead de 2026-10-22, registrada na seção "Recorte do MVP para perfis" da [TASK-ORG-018 — Implementar as telas de Vínculos](../../09-tasks/frontend/task-org-018-telas-de-vinculos.md), o único perfil do MVP é o `admin`.
 
@@ -54,6 +54,7 @@ O `admin` recebe implicitamente todas as permissões registradas, sem escopo, e 
 | `users.invitations.create` | Convidar funcionário e consultar, reenviar e cancelar os convites enviados pela própria pessoa. O escopo trava os campos do vínculo no convite. | `inviteUser`, `listInvitations`, `resendInvitation` e `cancelInvitation` | `property` e `sector` |
 | `users.users.transfer` | Transferir o usuário de propriedade ou de setor, respeitando as travas de cargo inferior e de `admin` da seção 1. | `transferUser` | `property` e `sector` |
 | `users.users.inactivate` | Inativar o usuário e encerrar o vínculo organizacional dele, respeitando as travas de cargo inferior e de `admin` da seção 1. | `inactivateUser` | Nenhum |
+| `users.users.reactivate` | Reativar o usuário inativo com um novo vínculo oficial, para qualquer cargo, em qualquer propriedade e setor, conforme o [ADR-056 — Reativação de usuário](../../02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md). | `reactivateUser` (SPEC-016) | Nenhum |
 
 Com escopo, `users.users.read` só alcança os usuários da propriedade ou do setor de quem a recebe, e `users.links.read`, os vínculos e as contagens da propriedade de quem a recebe. `users.personalData.read` não aceita escopo: quem a recebe vê os dados pessoais de todos os usuários que consegue consultar.
 
@@ -92,6 +93,7 @@ Hoje existe apenas o perfil `admin`, que possui todas as permissões sem escopo.
 | `users.invitations.create` | Sem escopo |
 | `users.users.transfer` | Sem escopo |
 | `users.users.inactivate` | Sem escopo |
+| `users.users.reactivate` | Sem escopo |
 | `users.roles.read` | Sem escopo |
 | `users.roles.create` | Sem escopo |
 | `users.roles.update` | Sem escopo |
@@ -110,6 +112,7 @@ Hoje existe apenas o perfil `admin`, que possui todas as permissões sem escopo.
 | `users.users.read` | `property` e `sector` | Decisão do Tech Lead de 2026-10-28, na TASK-DOC-051 |
 | `users.links.read` | `property` | Decisão do Tech Lead de 2026-10-28, na TASK-DOC-051 |
 | `users.personalData.read` e `users.userRoles.update` | Nenhum | Decisão do Tech Lead de 2026-10-28, na TASK-DOC-051 |
+| `users.users.reactivate` | Nenhum | Decisão do Tech Lead de 2026-12-09, no [ADR-056](../../02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md) |
 
 As decisões de 2026-10-28 resolvem a pendência de escopos da TASK-USER-014.
 

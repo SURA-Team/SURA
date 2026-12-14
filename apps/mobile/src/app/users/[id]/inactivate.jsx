@@ -8,7 +8,13 @@ import FormSection from "@/components/ui/FormSection";
 import SkeletonList from "@/components/ui/SkeletonList";
 import TextField from "@/components/ui/TextField";
 import { UserUnavailableState } from "@/features/users/components/LoadStates";
+import NewPrimaryManagersField from "@/features/users/components/NewPrimaryManagersField";
 import UsersScreenFrame from "@/features/users/components/UsersScreenFrame";
+import {
+  keepValidChoices,
+  missingPrimaryChoices,
+  toPrimaryManagers,
+} from "@/features/users/new-primary-managers";
 import {
   FORBIDDEN_DIALOG,
   INACTIVATION_OUTCOME,
@@ -66,6 +72,11 @@ export default function InactivateUserScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [dialog, setDialog] = useState(null);
   const [outcomeDialog, setOutcomeDialog] = useState(null);
+  // Escolha do novo principal (SPEC-013, research D12): os blocos só existem
+  // depois do 409 `USER_IS_PRIMARY_PROPERTY_MANAGER` do primeiro envio.
+  const [primaryBlocks, setPrimaryBlocks] = useState(null);
+  const [primaryChoices, setPrimaryChoices] = useState({});
+  const [showPrimaryErrors, setShowPrimaryErrors] = useState(false);
   const user = inactivatedUser ?? loadedUser;
 
   const backToDetails = useLeave(`/users/${userId}`);
@@ -73,17 +84,24 @@ export default function InactivateUserScreen() {
   const handleCancel = useCallback(() => {
     if (isSubmitting) return;
 
-    if (reason.trim()) setDialog(DIALOG.DISCARD);
+    if (reason.trim() || Object.keys(primaryChoices).length) setDialog(DIALOG.DISCARD);
     else backToDetails();
-  }, [backToDetails, isSubmitting, reason]);
+  }, [backToDetails, isSubmitting, primaryChoices, reason]);
 
   useHardwareBackAction(handleCancel);
 
   function handleInactivatePress() {
     const error = validateInactivationReason(reason);
+    const missingPrimary = primaryBlocks ? missingPrimaryChoices(primaryBlocks, primaryChoices) : [];
 
     setReasonError(error);
-    if (!error) setDialog(DIALOG.CONFIRM);
+    // Sem o novo principal de cada propriedade, nem pede confirmação (PROP 13.25).
+    if (missingPrimary.length) setShowPrimaryErrors(true);
+    if (!error && !missingPrimary.length) setDialog(DIALOG.CONFIRM);
+  }
+
+  function choosePrimary(propertyId, managerId) {
+    setPrimaryChoices((current) => ({ ...current, [propertyId]: managerId }));
   }
 
   // A inativação só é enviada depois da confirmação, e só aparece como
@@ -93,14 +111,31 @@ export default function InactivateUserScreen() {
     setIsSubmitting(true);
 
     try {
-      setInactivatedUser(await inactivateUser(userId, { reason }, context));
+      const primaryManagers = primaryBlocks ? toPrimaryManagers(primaryBlocks, primaryChoices) : null;
+      setInactivatedUser(
+        await inactivateUser(userId, { reason, ...(primaryManagers ? { primaryManagers } : {}) }, context),
+      );
       setDialog(DIALOG.DONE);
     } catch (error) {
-      const propertyNames = await resolvePropertyNames(error?.details?.propertyIds);
+      // Sem `details.properties` (research D11), os nomes vêm das opções.
+      const propertyNames = error?.details?.properties
+        ? []
+        : await resolvePropertyNames(error?.details?.propertyIds);
       const outcome = getInactivationOutcome(error, user, propertyNames);
 
       if (outcome.type === INACTIVATION_OUTCOME.FIELD) setReasonError(outcome.message);
-      else setOutcomeDialog(outcome.dialog);
+      else if (outcome.type === INACTIVATION_OUTCOME.PRIMARY_CHOICE) {
+        // O motivo fica; o bloco aparece sem ninguém escolhido, com a mensagem
+        // de PROP 13.25. Quem já foi escolhido e continua valendo fica.
+        setPrimaryBlocks(outcome.blocks);
+        setPrimaryChoices((current) => keepValidChoices(outcome.blocks, current));
+        setShowPrimaryErrors(true);
+      } else if (outcome.type === INACTIVATION_OUTCOME.PRIMARY_RESET) {
+        setPrimaryBlocks(null);
+        setPrimaryChoices({});
+        setShowPrimaryErrors(false);
+        setOutcomeDialog(outcome.dialog);
+      } else setOutcomeDialog(outcome.dialog);
     } finally {
       setIsSubmitting(false);
     }
@@ -127,6 +162,19 @@ export default function InactivateUserScreen() {
           <Text style={styles.summaryName}>{getDisplayName(user)}</Text>
           <Text style={styles.summaryMeta}>{summaryLine}</Text>
         </View>
+
+        {/* Antes do motivo, como no PROP 13.24. */}
+        {primaryBlocks ? (
+          <NewPrimaryManagersField
+            blocks={primaryBlocks}
+            choices={primaryChoices}
+            disabled={isSubmitting}
+            onChoose={choosePrimary}
+            showErrors={showPrimaryErrors}
+            userName={getDisplayName(user)}
+            verb="inativar"
+          />
+        ) : null}
 
         <FormSection
           description="Informe por que o acesso está sendo encerrado."

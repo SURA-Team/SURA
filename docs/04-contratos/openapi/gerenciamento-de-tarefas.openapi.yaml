@@ -2,9 +2,10 @@
 #
 # Nome: Contrato OpenAPI — Gerenciamento de Tarefas
 # Status: aprovado
-# atualizado_em: 2026-12-08
+# atualizado_em: 2026-12-13
 # Origem: SPEC-035 — Criar e atribuir tarefa (`specs/035-criar-e-atribuir-tarefa/`, branch `feat/SPEC-035-criar-e-atribuir-tarefa`). Contrato novo, com `createTask`, `getTask` e `listAssigneeOptions` e as permissões `tasks.tasks.create` e `tasks.tasks.read`, pelas decisões DEC-023 e DEC-024 do Suricato (ADR-047 e ADR-046) e pelas decisões técnicas do plano da spec.
 # Versão 0.2.0: SPEC-036 — Minhas tarefas (`specs/036-minhas-tarefas/`, branch `feat/SPEC-036-minhas-tarefas`). Acrescenta `listMyTasks`, `updateTask`, `changeTaskStatus`, `returnTask` e `deleteTask`, a permissão `tasks.tasks.update` (revisão de 2026-12-08 do ADR-047), o controle otimista de concorrência (`ETag` e `If-Match`), a devolução e o código `TASK_ACTION_NOT_ALLOWED`. `assigneeId` deixa de ser obrigatório na resposta, porque a tarefa devolvida fica sem responsável; nenhuma operação estava implementada nem tinha consumidor publicado.
+# Origem da alteração: SPEC-035 (revisão do PR #177, bloqueio 1): a descrição de `listAssigneeOptions` explica a paginação, com `totalPages` do Serviço de Usuários, para nenhum colega sumir da última página. Alteração anterior — SPEC-035 (T090): `createTask`, `getTask` e `listAssigneeOptions` passam a `IMPLEMENTADO`, com o `tasks-api`. Só a situação das operações muda.
 
 openapi: 3.0.3
 
@@ -196,7 +197,7 @@ paths:
       tags: [Tarefas]
       summary: Criar tarefa ou lembrete
       operationId: createTask
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: tasks.tasks.create, sem escopo (DEC-023 q1, ADR-047)
       x-sura-adrs: [ADR-007, ADR-008, ADR-011, ADR-029, ADR-047]
       description: |
@@ -292,7 +293,7 @@ paths:
       tags: [Tarefas]
       summary: Consultar tarefa
       operationId: getTask
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: tasks.tasks.read, sem escopo (DEC-023 q2, ADR-047)
       x-sura-adrs: [ADR-007, ADR-008, ADR-047]
       description: |
@@ -558,7 +559,7 @@ paths:
       tags: [Tarefas]
       summary: Listar colegas para a escolha do responsável
       operationId: listAssigneeOptions
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: tasks.tasks.create, sem escopo (DEC-023 q1, ADR-047)
       x-sura-adrs: [ADR-007, ADR-015, ADR-047]
       description: |
@@ -569,6 +570,11 @@ paths:
         lembrete à parte. Sem vínculo oficial, a lista vem vazia.
 
         **Busca.** `search` compara com o nome, sem diferença de maiúsculas e acentos.
+
+        **Paginação.** As páginas são as do Serviço de Usuários, e `totalPages` vem dele.
+        Quem pede sai da página em que apareceria, que fica com um item a menos que
+        `pageSize`, e só nela `totalItems` o desconta. O cliente pede a página seguinte
+        enquanto `page` for menor que `totalPages`.
 
         **Foto e cargo.** `photoUrl` é uma URL assinada de leitura de curta validade
         (ADR-003 e ADR-015). Sem a foto, ou com o Serviço de Arquivos indisponível, o

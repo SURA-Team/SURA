@@ -99,12 +99,11 @@ def _input(name: str, document: str) -> PropertyInput:
             "name": name,
             "document": document,
             "type": "hotel",
-            "status": "active",
             "zipCode": "80000100",
             "stateCode": "PR",
             "city": "Curitiba",
             "addressLine": "Rua A, 1",
-            "managerId": "user-10",
+            "managers": [{"id": "user-10", "primary": True}],
         }
     )
 

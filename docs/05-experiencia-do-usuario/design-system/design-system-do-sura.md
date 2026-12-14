@@ -2,7 +2,7 @@
 tipo: ux
 status: aprovado
 area: ux-ui
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-14
 tags:
   - tipo/ux
   - status/aprovado
@@ -17,7 +17,7 @@ Arquivo [DESIGN-SYSTEM — página DESIGN SYSTEM](https://www.figma.com/design/d
 
 Qualquer pessoa com o link pode visualizar o arquivo; para editar, é necessário solicitar permissão de edição, conforme confirmação do usuário registrada em [Referências do Figma — SURA](../figma/referencias-do-figma.md).
 
-> **PENDENTE:** confirmar se este arquivo está publicado como biblioteca.
+O arquivo está publicado como biblioteca e é usado pelo WIREFRAME (publicação confirmada pela UX/UI em 2026-12-14).
 
 ## Frames e nomes de componentes
 
@@ -57,7 +57,33 @@ Os 33 frames de primeiro nível aparecem abaixo, com os componentes e conjuntos 
 | [List](https://www.figma.com/design/dVqgoTeS0lT2oHKcSml6cN/DESIGN-SYSTEM?node-id=56-84247) | [List (Left Item)](https://www.figma.com/design/dVqgoTeS0lT2oHKcSml6cN/DESIGN-SYSTEM?node-id=56-76186); [List (Right Item)](https://www.figma.com/design/dVqgoTeS0lT2oHKcSml6cN/DESIGN-SYSTEM?node-id=56-76195); [List (5 Rows)](https://www.figma.com/design/dVqgoTeS0lT2oHKcSml6cN/DESIGN-SYSTEM?node-id=56-76217); [List](https://www.figma.com/design/dVqgoTeS0lT2oHKcSml6cN/DESIGN-SYSTEM?node-id=56-76231) |
 | [Icons](https://www.figma.com/design/dVqgoTeS0lT2oHKcSml6cN/DESIGN-SYSTEM?node-id=56-84262) | Referência visual; sem componente direto identificado neste levantamento |
 | [Titles](https://www.figma.com/design/dVqgoTeS0lT2oHKcSml6cN/DESIGN-SYSTEM?node-id=56-85793) | Referência visual; sem componente direto identificado neste levantamento |
+| [SURA — Ícone de pop-up, retirar e cor do avatar (DEC-082 q4)](https://www.figma.com/design/dVqgoTeS0lT2oHKcSml6cN/DESIGN-SYSTEM?node-id=360-4050) | [Retirar (x)](https://www.figma.com/design/dVqgoTeS0lT2oHKcSml6cN/DESIGN-SYSTEM?node-id=360-4054); [Pop-Up / Ícone padrão (info)](https://www.figma.com/design/dVqgoTeS0lT2oHKcSml6cN/DESIGN-SYSTEM?node-id=360-4059); [Pop-Up / Ícone do estado](https://www.figma.com/design/dVqgoTeS0lT2oHKcSml6cN/DESIGN-SYSTEM?node-id=360-4064) |
+
+## Uso dos componentes compartilhados
+
+Os três itens abaixo foram tirados das telas e levados ao Design System pela [DEC-082](https://suricatotask.lovable.app/decisoes) q4, para que a correção valha em todas as telas de uma vez. Os valores visuais ficam no frame [SURA — Ícone de pop-up, retirar e cor do avatar](https://www.figma.com/design/dVqgoTeS0lT2oHKcSml6cN/DESIGN-SYSTEM?node-id=360-4050) e não são copiados aqui.
+
+### Ícone do pop-up
+
+- Quando o pop-up tem ícone, ele fica dentro de um círculo, centralizado acima do título. No componente [Pop-Up](https://www.figma.com/design/dVqgoTeS0lT2oHKcSml6cN/DESIGN-SYSTEM?node-id=56-75808), a propriedade **Mostrar ícone** liga o círculo; ela vem desligada, e o pop-up sem ícone continua igual.
+- O círculo é o componente **Pop-Up / Ícone do estado**. O ícone de dentro é trocado pela propriedade **Ícone**; sem escolha, vale o **Pop-Up / Ícone padrão (info)**.
+- O ícone diz o tipo do pop-up: atenção antes de uma ação que não se desfaz, erro, sucesso ou informação. As cores de cada tipo seguem as do frame de cada tela.
+- O ícone é decorativo: o leitor de tela lê o título do pop-up, e não o ícone.
+
+### "x" de retirar
+
+- Retirar um item de uma seleção usa o componente **Retirar (x)**: chips de filtro e de selecionados, responsáveis, participantes e arquivos escolhidos antes do envio.
+- O "x" não tem fundo próprio e fica à direita do item. A área de toque é a do componente, mesmo quando o desenho do "x" é menor.
+- O nome acessível é "Retirar" seguido do nome do item, por exemplo "Retirar Carlos Pereira". Fechar uma tela, uma folha ou um aviso não usa este componente.
+
+### Cor do avatar sem foto
+
+- O avatar sem foto mostra as iniciais sobre uma das 6 cores da paleta do frame, numeradas de 0 a 5.
+- A cor é escolhida pelo identificador da pessoa: soma-se o código de cada caractere do identificador, e o resto da divisão da soma por 6 é o número da cor. Assim, a mesma pessoa tem sempre a mesma cor, em qualquer tela e em qualquer aparelho.
+- As 6 cores têm contraste de pelo menos 4,5:1 com as iniciais em branco.
+
+Desde 2026-12-14, os pop-ups e os "x" de retirar dos frames das páginas SPEC do WIREFRAME usam as instâncias destes componentes. O avatar não muda nos frames, porque a cor depende do identificador da pessoa e é escolhida pelo aplicativo.
 
 ## Situação da entrega
 
-Referência estrutural preparada, sem exportações do Design System, conforme a TASK-UX-010. **PENDENTE:** validar a publicação da biblioteca e a completude do catálogo de componentes internos. A visualização por link, confirmada pelo usuário, não comprova a publicação como biblioteca.
+Referência estrutural preparada, sem exportações do Design System, conforme a TASK-UX-010. **PENDENTE:** validar a completude do catálogo de componentes internos.
