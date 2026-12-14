@@ -41,7 +41,7 @@ description: "Lista de tarefas da SPEC-014 — Rascunho dos formulários"
 
 **Objetivo**: confirmar a DEC-104 e a API do Expo antes do código.
 
-- [ ] T001 Conferir que a DEC-104 q1 foi respondida com "sim" e registrar na descrição do PR a situação do parecer de LGPD do Jurídico (FR-013, DOC-056 q5). Se o parecer chegar antes do merge e pedir mudança, levar ao Tech Lead a proposta de ajuste de `DRAFT_CONFIG` (D12) ou do `plan.md`, e à PO a do `spec.md`, em specs/014-rascunho-de-formularios/plan.md
+- [X] T001 Conferir que a DEC-104 q1 foi respondida com "sim" e registrar na descrição do PR a situação do parecer de LGPD do Jurídico (FR-013, DOC-056 q5). Se o parecer chegar antes do merge e pedir mudança, levar ao Tech Lead a proposta de ajuste de `DRAFT_CONFIG` (D12) ou do `plan.md`, e à PO a do `spec.md`, em specs/014-rascunho-de-formularios/plan.md
 - [X] T002 Ler a documentação versionada do Expo 58 de `expo-secure-store` (limite de tamanho do valor, opções de `keychainAccessible`) e de `expo-file-system` (`Paths.cache`, `File.copy`, `File.exists`, `Directory.delete`) e registrar no `research.md` qualquer diferença em relação à R1 e à R2, em specs/014-rascunho-de-formularios/research.md
 - [X] T003 Criar as pastas apps/mobile/src/services/drafts/, apps/mobile/src/features/drafts/, apps/mobile/src/features/drafts/__tests__/ e apps/mobile/src/features/drafts/__fixtures__/
 
@@ -180,9 +180,9 @@ A história 4 não tem tela própria; não há tarefa de conferência com o Figm
 - [X] T049 [P] Registrar os testes do rascunho e a verificação manual do quickstart, em apps/mobile/docs/testing.md
 - [X] T050 [P] Registrar o mecanismo como implementado e ainda não ligado aos cadastros, em apps/mobile/docs/product-status.md
 - [X] T051 Conferir que nenhum módulo de `services/drafts/` e `features/drafts/` registra valores, nomes de arquivo ou caminhos em `console` nem em mensagens de erro (princípio IV), em apps/mobile/src/services/drafts/
-- [ ] T052 Rodar `npm test`, `npm run lint` e `npx tsc --noEmit` em apps/mobile/ e registrar o resultado na descrição do PR
+- [X] T052 Rodar `npm test`, `npm run lint` e `npx tsc --noEmit` em apps/mobile/ e registrar o resultado na descrição do PR
 - [ ] T053 Fazer a verificação manual do specs/014-rascunho-de-formularios/quickstart.md em Android e iOS, com a medição das metas de desempenho do plano (gravação ao sair do campo abaixo de 100 ms e leitura ao abrir abaixo de 300 ms), e registrar o resultado na descrição do PR
-- [ ] T054 Registrar na descrição do PR as decisões D1 a D12 do plano no formato Decisão / Motivo / Como desfazer, a situação do parecer de LGPD (T001) e os resultados das conferências T026, T027 e T038, em specs/014-rascunho-de-formularios/plan.md
+- [X] T054 Registrar na descrição do PR as decisões D1 a D12 do plano no formato Decisão / Motivo / Como desfazer, a situação do parecer de LGPD (T001) e os resultados das conferências T026, T027 e T038, em specs/014-rascunho-de-formularios/plan.md
 
 ---
 
