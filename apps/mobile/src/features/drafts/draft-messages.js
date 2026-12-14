@@ -22,8 +22,8 @@ function formatTime(timestamp) {
 }
 
 // Um modelo por tipo de cadastro (PROP 14.01, SET 14.01, CARG 14.01, ARQ 14.01
-// e USR 14.01). PENDENTE (UX/UI): o USR 14.01 usa um modelo diferente dos
-// outros, e o ARQ 14.01 só desenha o plural; vale o texto de cada frame.
+// e USR 14.01). O convite segue o modelo dos outros (DEC-112 q2), e o envio
+// com 1 arquivo usa o singular (DEC-112 q1).
 export const OFFER_BODY = Object.freeze({
   property: ({ label, savedAt }) =>
     `Encontramos um rascunho da propriedade "${label}", salvo neste celular em ${formatDate(savedAt)}, às ${formatTime(savedAt)}.`,
@@ -32,9 +32,9 @@ export const OFFER_BODY = Object.freeze({
   jobTitle: ({ label, savedAt }) =>
     `Encontramos um rascunho do cargo "${label}", salvo neste celular em ${formatDate(savedAt)}, às ${formatTime(savedAt)}.`,
   fileUpload: ({ fileCount, savedAt }) =>
-    `Encontramos um envio com ${fileCount} arquivos, salvo neste celular em ${formatDate(savedAt)}, às ${formatTime(savedAt)}.`,
+    `Encontramos um envio com ${fileCount} ${fileCount === 1 ? "arquivo" : "arquivos"}, salvo neste celular em ${formatDate(savedAt)}, às ${formatTime(savedAt)}.`,
   invitation: ({ label, savedAt }) =>
-    `Há um rascunho do convite para "${label}" salvo neste celular em ${formatDate(savedAt)}, ${formatTime(savedAt)}.`,
+    `Encontramos um rascunho do convite para "${label}", salvo neste celular em ${formatDate(savedAt)}, às ${formatTime(savedAt)}.`,
 });
 
 export const OFFER_ACTION = "Continuar de onde parou";
