@@ -39,11 +39,18 @@ const CREATED_NOTICES = Object.freeze({
   [CREATE_KIND.CHANNEL]: "Canal criado. Os participantes já podem ler as mensagens.",
 });
 
-// Sem conexão na conversa (cenário 3.1; CHAT 24.09). Os textos do frame sobre
-// enviar quando a conexão voltar não valem: o aplicativo não reenvia sozinho
-// (pesquisa, R15).
-const OFFLINE_NOTICE = "Sem conexão.";
-const OFFLINE_SUBTITLE = "Sem conexão";
+// Sem conexão na conversa (cenário 3.1; CHAT 24.09): as mensagens escritas
+// esperam a internet e são enviadas sozinhas quando ela volta (DEC-111, que
+// substitui a DEC-050 q1).
+const OFFLINE_NOTICE = "Sem internet. As mensagens serão enviadas quando a internet voltar.";
+const OFFLINE_SUBTITLE = "Aguardando conexão";
+
+/** Aviso do envio sozinho das mensagens que esperavam (CHAT 24.10). */
+function flushedNoticeOf(count) {
+  return count === 1
+    ? "Internet de volta. 1 mensagem enviada."
+    : `Internet de volta. ${count} mensagens enviadas.`;
+}
 
 /**
  * Conversa (SPEC-022, história 2; SPEC-024; CHAT 22.10, 22.18 a 22.20, 22.25,
@@ -68,8 +75,10 @@ const OFFLINE_SUBTITLE = "Sem conexão";
  * (`?created=group|channel`), o aviso flutuante confirma que deu certo.
  *
  * Enquanto a conexão em tempo real está fora, a faixa de sem conexão aparece
- * no topo e o cabeçalho diz "Sem conexão" (CHAT 24.09); quando ela volta, o
- * aviso flutuante "Conectado de novo." (CHAT 24.10).
+ * no topo e o cabeçalho diz "Aguardando conexão" (CHAT 24.09). Quando ela
+ * volta, as mensagens que esperavam são enviadas sozinhas, e o aviso flutuante
+ * diz quantas foram (CHAT 24.10); sem mensagens esperando, o aviso é
+ * "Conectado de novo.".
  */
 export default function ConversationScreen() {
   const { id, created } = useLocalSearchParams();
@@ -103,6 +112,11 @@ export default function ConversationScreen() {
     [reload],
   );
   const messages = useConversationMessages(conversationId, context, { onRefusal: handleRefusal });
+  const { hideFlushed } = messages;
+  const hideFlushedAndReconnected = useCallback(() => {
+    hideFlushed();
+    hideReconnectedNotice();
+  }, [hideFlushed, hideReconnectedNotice]);
 
   // A conversa aberta não fica como não lida na lista, e abri-la conta como
   // interação para a conexão em tempo real (pesquisa, R9; ADR-043, item 4).
@@ -157,8 +171,13 @@ export default function ConversationScreen() {
   }
   const showsComposer = canWrite && !messages.refusal;
 
-  const floatingNotice = createdNotice ?? reconnectedNotice;
-  const hideFloatingNotice = createdNotice ? hideCreatedNotice : hideReconnectedNotice;
+  // Durante o envio sozinho, o aviso de reconexão espera: no fim, vem o aviso
+  // de quantas foram enviadas, que também cobre a reconexão.
+  const flushedNotice = messages.flushed ? flushedNoticeOf(messages.flushed.count) : null;
+  const waitsForFlush = messages.isWaiting || messages.isFlushing;
+  const floatingNotice =
+    createdNotice ?? flushedNotice ?? (waitsForFlush ? null : reconnectedNotice);
+  const hideFloatingNotice = createdNotice ? hideCreatedNotice : hideFlushedAndReconnected;
 
   return (
     <View style={styles.screen}>

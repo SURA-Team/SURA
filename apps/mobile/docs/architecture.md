@@ -96,7 +96,9 @@ Fachada dos serviços (escolhe a implementação)
   `features/chat/useConversationMessages.js`: a carga ao abrir, as novas pelo
   evento `message.created`, a busca com `afterSeq` quando falta um `seq` ou a
   conexão volta, a marca de leitura e o envio, com "Enviando…" e "Não enviada"
-  e "Tentar de novo" com o mesmo `clientMessageId`. As mensagens ainda não
+  e "Tentar novamente" com o mesmo `clientMessageId`. Sem conexão, a mensagem
+  fica "Esperando a internet" e é enviada sozinha quando a conexão em tempo
+  real volta, na ordem, com interação recente (DEC-111). As mensagens ainda não
   confirmadas ficam só na memória. A ordem, os grupos por dia e as recusas do
   envio ficam em `features/chat/message-model.js`; o balão, em
   `components/MessageBubble`, e o campo de escrever, em `components/Composer`,
@@ -104,8 +106,9 @@ Fachada dos serviços (escolhe a implementação)
   do `eslint.config.js`). A recusa 404 troca o campo pelo aviso de que a pessoa
   não participa mais; a 403 ou 409, pelo aviso de que não pode escrever, e a
   conversa é buscada de novo. Sem conexão em tempo real, a faixa de aviso e o
-  "Sem conexão" no cabeçalho (`useRealtimeStatus`); quando ela volta, o aviso
-  flutuante "Conectado de novo.". Os modelos de apresentação ficam em
+  "Aguardando conexão" no cabeçalho (`useRealtimeStatus`); quando ela volta, o
+  aviso flutuante "Internet de volta. N mensagens enviadas.", se havia
+  mensagens esperando, ou "Conectado de novo.". Os modelos de apresentação ficam em
   `features/chat/conversation-presentation.js`, e a paginação, em
   `features/chat/useConversationPages.js`; nada do Chat é guardado no aparelho.
   No grupo e no canal, o cabeçalho e o "⋮" abrem o detalhe, e a área das

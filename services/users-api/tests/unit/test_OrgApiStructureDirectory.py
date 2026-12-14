@@ -245,3 +245,87 @@ def test_RespostaInutilizavelEhIndisponibilidade(response: httpx.Response) -> No
 
     with pytest.raises(StructureUnavailableError):
         _resolve(_directory(routes))
+
+
+# SPEC-013, historia 4: o gestor derivado (RN-ORG-118) e o principal de `managers`
+# (pesquisa D4, ADR-040); `managerId` e `managerName`, obsoletos, ficam como alternativa.
+
+
+def _manager_of(prop: dict) -> NamedRef | None:
+    routes = _name_routes()
+    routes["properties/property-1"] = _ok(PROPERTY | prop)
+
+    return _names(_directory(routes)).managers.get("property-1")
+
+
+def test_Cenario4_3_GestorDerivadoEOPrincipalDeManagers() -> None:
+    manager = _manager_of(
+        {
+            "managers": [
+                {"id": "user-11", "name": "Bruno Carvalho", "primary": False},
+                {"id": "user-10", "name": "Ana Prado", "primary": True},
+            ],
+            # O espelho obsoleto traz o mesmo principal; `managers` e lido primeiro.
+            "managerId": "user-10",
+            "managerName": "Ana Prado",
+        }
+    )
+
+    assert manager == NamedRef("user-10", "Ana Prado")
+
+
+def test_Cenario4_3_ManagersPrevaleceSobreOsCamposObsoletos() -> None:
+    manager = _manager_of(
+        {
+            "managers": [{"id": "user-12", "name": "Carla Dias", "primary": True}],
+            "managerId": "user-10",
+            "managerName": "Ana Prado",
+        }
+    )
+
+    assert manager == NamedRef("user-12", "Carla Dias")
+
+
+def test_Cenario4_3_SemManagersUsaManagerIdEManagerName() -> None:
+    # Org-api anterior a SPEC-013: so os campos obsoletos.
+    manager = _manager_of({"managerId": "user-10", "managerName": "Ana Prado"})
+
+    assert manager == NamedRef("user-10", "Ana Prado")
+
+
+def test_Cenario4_3_PrincipalSemNomeUsaOsCamposObsoletos() -> None:
+    # Sem resposta do Servico de Usuarios, o org-api omite `name` (pesquisa D4).
+    manager = _manager_of(
+        {
+            "managers": [{"id": "user-10", "primary": True}],
+            "managerId": "user-10",
+            "managerName": "Ana Prado",
+        }
+    )
+
+    assert manager == NamedRef("user-10", "Ana Prado")
+
+
+@pytest.mark.parametrize(
+    "prop",
+    [
+        {"managers": []},
+        {"managers": [{"id": "user-11", "name": "Bruno Carvalho", "primary": False}]},
+        {"managers": [{"id": "user-10", "primary": True}]},
+        {"managers": [{"id": "", "name": "Ana Prado", "primary": True}]},
+        {"managers": [{"id": "user-10", "name": "Ana Prado", "primary": "true"}]},
+        {"managers": "user-10"},
+        {"managers": ["user-10"]},
+    ],
+    ids=[
+        "lista-vazia",
+        "sem-principal",
+        "principal-sem-nome",
+        "id-vazio",
+        "primary-nao-booleano",
+        "managers-nao-e-lista",
+        "item-nao-e-objeto",
+    ],
+)
+def test_Cenario4_3_SemPrincipalCompletoESemCamposObsoletosFicaSemGestor(prop: dict) -> None:
+    assert _manager_of(prop) is None

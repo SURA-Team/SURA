@@ -6,7 +6,7 @@ import {
   REALTIME_EVENT,
   sendMessage,
 } from "@/services/chat/chat-service";
-import { realtimeClient } from "@/services/chat/realtime/realtime-client";
+import { REALTIME_STATUS, realtimeClient } from "@/services/chat/realtime/realtime-client";
 import {
   hasRecentInteraction,
   markUserInteraction,
@@ -15,6 +15,8 @@ import {
 import {
   contiguousSeqOf,
   insertBySeq,
+  isConnectionFailure,
+  isMessageRefusal,
   isSendableText,
   lastSeqOf,
   MESSAGE_STATUS,
@@ -34,9 +36,17 @@ import {
 //   do `seq` (com interação; senão, na próxima), ao reconectar e ao voltar ao
 //   primeiro plano (ADR-043, item 7).
 // - Envia com o `clientMessageId` gerado pelo `expo-crypto`. A mensagem fica
-//   "enviando" até a resposta; se falhar, "não enviada", numa lista em memória,
-//   com "tentar de novo" pelo mesmo `clientMessageId`. O aplicativo não reenvia
-//   sozinho (pesquisa, R15), e nada é guardado no aparelho (DEC-017 q4).
+//   "enviando" até a resposta; se falhar com conexão, "não enviada", com
+//   "Tentar novamente" pelo mesmo `clientMessageId` (CHAT 24.07).
+// - Sem conexão, a mensagem fica "esperando a internet" (CHAT 24.09) e é
+//   enviada sozinha quando a conexão em tempo real volta, uma por vez, na ordem
+//   em que foi escrita, com o mesmo `clientMessageId`; ao fim, `flushed` traz
+//   quantas foram enviadas, para o aviso do CHAT 24.10 (FR-010; DEC-111, que
+//   substitui a DEC-050 q1; pesquisa, R15). O envio sozinho só acontece com
+//   interação dentro de `sessionInactivityTimeout`; senão, na próxima (ADR-043,
+//   item 4). Uma recusa do servidor (4xx) marca só aquela mensagem; falha de
+//   rede, do servidor ou da renovação da sessão marca aquela e as seguintes.
+//   A fila fica só na memória, com o aplicativo aberto (DEC-017 q4).
 // - A recusa 404 (não participa mais) e a 403 ou 409 (não pode escrever) ficam
 //   em `refusal`, para a tela trocar o campo de escrever pelo aviso (T055).
 
@@ -56,6 +66,8 @@ const DEFAULT_DEPS = Object.freeze({
   subscribeInteraction: (listener) => subscribeUserInteraction(listener),
   subscribeEvents: (listener) => realtimeClient.subscribeEvents(listener),
   subscribeResync: (listener) => realtimeClient.subscribeResync(listener),
+  subscribeRealtimeStatus: (listener) => realtimeClient.subscribeStatus(listener),
+  getRealtimeSnapshot: () => realtimeClient.getSnapshot(),
 });
 
 /**
@@ -76,6 +88,9 @@ export function createConversationMessagesStore(conversationId, context, options
     // Ainda não confirmadas: `{ clientMessageId, body, createdAt, status, canRetry }`.
     pending: [],
     refusal: null,
+    // Último envio sozinho das que esperavam a internet: `{ count, at }`.
+    flushed: null,
+    isFlushing: false,
   };
   let started = false;
   // Invalida as respostas de cargas anteriores.
@@ -89,6 +104,10 @@ export function createConversationMessagesStore(conversationId, context, options
   let deferredGap = false;
   let fetching = null;
   let fetchAgain = false;
+  let flushing = false;
+  let flushAgain = false;
+  let deferredFlush = false;
+  let wasRealtimeOpen = false;
   let unsubscribers = [];
 
   function setState(changes) {
@@ -248,9 +267,21 @@ export function createConversationMessagesStore(conversationId, context, options
   function handleResync() {
     if (state.status === LOAD_STATUS.READY) fetchAfter();
     else if (state.status === LOAD_STATUS.ERROR) load();
+    requestFlush();
+  }
+
+  /** A conexão em tempo real abriu: as mensagens que esperavam seguem. */
+  function handleRealtimeStatus() {
+    const isOpen = isRealtimeOpen();
+    if (isOpen && !wasRealtimeOpen) requestFlush();
+    wasRealtimeOpen = isOpen;
   }
 
   function handleInteraction() {
+    if (deferredFlush) {
+      deferredFlush = false;
+      if (isRealtimeOpen()) flushWaiting();
+    }
     if (deferredGap) {
       deferredGap = false;
       fetchAfter();
@@ -263,6 +294,19 @@ export function createConversationMessagesStore(conversationId, context, options
 
   // --- Envio ------------------------------------------------------------------
 
+  function isRealtimeOpen() {
+    return deps.getRealtimeSnapshot()?.status === REALTIME_STATUS.OPEN;
+  }
+
+  function markFailed(clientMessageId, error) {
+    const { canRetry, refusal } = sendFailureOf(error);
+    updatePending(clientMessageId, { status: MESSAGE_STATUS.FAILED, canRetry });
+    if (refusal) {
+      setState({ refusal });
+      options.onRefusal?.(refusal);
+    }
+  }
+
   function deliver(clientMessageId) {
     const entry = state.pending.find((item) => item.clientMessageId === clientMessageId);
     if (!entry) return;
@@ -274,14 +318,74 @@ export function createConversationMessagesStore(conversationId, context, options
       (error) => {
         if (!started) return;
 
-        const { canRetry, refusal } = sendFailureOf(error);
-        updatePending(clientMessageId, { status: MESSAGE_STATUS.FAILED, canRetry });
-        if (refusal) {
-          setState({ refusal });
-          options.onRefusal?.(refusal);
+        // A requisição não chegou e a conexão está fora: espera a internet.
+        if (isConnectionFailure(error) && !isRealtimeOpen()) {
+          updatePending(clientMessageId, { status: MESSAGE_STATUS.WAITING, canRetry: false });
+          return;
         }
+        markFailed(clientMessageId, error);
       },
     );
+  }
+
+  function requestFlush() {
+    if (!state.pending.some((item) => item.status === MESSAGE_STATUS.WAITING)) return;
+    if (deps.hasRecentInteraction()) flushWaiting();
+    else deferredFlush = true;
+  }
+
+  /** Envia, uma por vez e na ordem, as mensagens que esperavam a internet. */
+  async function flushWaiting() {
+    if (flushing) {
+      flushAgain = true;
+      return;
+    }
+
+    flushing = true;
+    setState({ isFlushing: true });
+    let sent = 0;
+    try {
+      for (;;) {
+        const next = state.pending.find((item) => item.status === MESSAGE_STATUS.WAITING);
+        if (!next || !started) break;
+
+        const { clientMessageId } = next;
+        updatePending(clientMessageId, { status: MESSAGE_STATUS.SENDING });
+        try {
+          const message = await deps.sendMessage(
+            conversationId,
+            { clientMessageId, body: next.body },
+            context,
+          );
+          if (!started) return;
+          applyIncoming(message);
+          sent += 1;
+        } catch (error) {
+          if (!started) return;
+
+          markFailed(clientMessageId, error);
+          if (!isMessageRefusal(error)) {
+            // Rede, servidor ou sessão: as seguintes também não iriam.
+            setState({
+              pending: state.pending.map((item) =>
+                item.status === MESSAGE_STATUS.WAITING
+                  ? { ...item, status: MESSAGE_STATUS.FAILED, canRetry: true }
+                  : item,
+              ),
+            });
+            break;
+          }
+        }
+      }
+    } finally {
+      flushing = false;
+    }
+
+    setState(sent > 0 ? { isFlushing: false, flushed: { count: sent, at: Date.now() } } : { isFlushing: false });
+    if (flushAgain) {
+      flushAgain = false;
+      requestFlush();
+    }
   }
 
   /** Envia o texto. Devolve `false` quando ele não pode ser enviado. */
@@ -290,6 +394,8 @@ export function createConversationMessagesStore(conversationId, context, options
 
     deps.markInteraction();
     const clientMessageId = deps.randomUUID();
+    // Sem conexão, nem tenta: a mensagem espera a internet (CHAT 24.09).
+    const offline = Boolean(deps.getRealtimeSnapshot()?.isOffline);
     setState({
       pending: [
         ...state.pending,
@@ -297,17 +403,17 @@ export function createConversationMessagesStore(conversationId, context, options
           clientMessageId,
           body,
           createdAt: new Date().toISOString(),
-          status: MESSAGE_STATUS.SENDING,
+          status: offline ? MESSAGE_STATUS.WAITING : MESSAGE_STATUS.SENDING,
           canRetry: false,
         },
       ],
     });
-    deliver(clientMessageId);
+    if (!offline) deliver(clientMessageId);
 
     return true;
   }
 
-  /** "Tentar de novo": o mesmo `clientMessageId`, e o servidor grava uma vez só. */
+  /** "Tentar novamente": o mesmo `clientMessageId`, e o servidor grava uma vez só. */
   function retry(clientMessageId) {
     const entry = state.pending.find((item) => item.clientMessageId === clientMessageId);
     if (!entry || entry.status !== MESSAGE_STATUS.FAILED || !entry.canRetry || state.refusal) return;
@@ -323,10 +429,12 @@ export function createConversationMessagesStore(conversationId, context, options
     if (started) return;
 
     started = true;
+    wasRealtimeOpen = isRealtimeOpen();
     unsubscribers = [
       deps.subscribeEvents(handleEvent),
       deps.subscribeResync(handleResync),
       deps.subscribeInteraction(handleInteraction),
+      deps.subscribeRealtimeStatus(handleRealtimeStatus),
     ];
     load();
   }
@@ -344,6 +452,7 @@ export function createConversationMessagesStore(conversationId, context, options
     load,
     send,
     retry,
+    hideFlushed: () => setState({ flushed: null }),
     getSnapshot: () => state,
     subscribe(listener) {
       listeners.add(listener);
@@ -354,7 +463,7 @@ export function createConversationMessagesStore(conversationId, context, options
 
 /**
  * Hook da conversa aberta: `{ status, error, messages, pending, refusal,
- * isLoading, send, retry, reload }`.
+ * flushed, isFlushing, isLoading, isWaiting, send, retry, reload, hideFlushed }`.
  *
  * @param {string} conversationId
  * @param {{ roles?: string[], userId?: string }} context quem pergunta.
@@ -378,8 +487,11 @@ export default function useConversationMessages(conversationId, context, { onRef
   return {
     ...state,
     isLoading: state.status === LOAD_STATUS.LOADING,
+    // Há mensagens esperando a internet ou sendo enviadas sozinhas.
+    isWaiting: state.pending.some((item) => item.status === MESSAGE_STATUS.WAITING),
     send: store.send,
     retry: store.retry,
     reload: store.load,
+    hideFlushed: store.hideFlushed,
   };
 }
