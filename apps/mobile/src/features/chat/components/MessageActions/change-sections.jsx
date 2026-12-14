@@ -109,7 +109,7 @@ export function changeSectionOf(
   }
 
   if (isOwn && (actions.edit || actions.delete)) {
-    if (!isOffline) section.badge = { icon: "clock", text: remainingNoticeOf(remainingEditMsOf(message, now)) };
+    if (!isOffline) section.badge = { icon: "clock-outline", text: remainingNoticeOf(remainingEditMsOf(message, now)) };
   } else if (isOwn) {
     section.note = WINDOW_CLOSED_NOTE;
   } else if (!actions.remove) {

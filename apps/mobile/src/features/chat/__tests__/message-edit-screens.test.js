@@ -99,7 +99,7 @@ describe("seção de ações desta spec (CHAT 31.01, 31.02, 31.04 e 31.11)", () 
 
     expect(section.items.map((item) => item.label)).toEqual(["Editar"]);
     expect(section.items[0].disabled).toBe(false);
-    expect(section.badge).toEqual({ icon: "clock", text: "Editar e excluir disponíveis por mais 12 min" });
+    expect(section.badge).toEqual({ icon: "clock-outline", text: "Editar e excluir disponíveis por mais 12 min" });
     expect(section.note).toBeUndefined();
   });
 
