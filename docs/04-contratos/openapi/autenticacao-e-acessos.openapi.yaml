@@ -1055,7 +1055,7 @@ paths:
       operationId: issueTemporaryPassword
       security:
         - serviceToken: []
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [usuarios]
       x-sura-requisitos: [RF-AUTH-27]
       x-sura-regras: [RN-AUTH-39]

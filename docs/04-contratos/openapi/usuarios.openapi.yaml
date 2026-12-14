@@ -2391,7 +2391,7 @@ paths:
       tags: [Usuários]
       summary: Reativar usuário
       operationId: reactivateUser
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: users.users.reactivate
       x-sura-regras: [RN-USER-86, RN-USER-87, RN-ORG-112, RN-USER-88, RN-USER-89, RN-USER-90, RN-USER-91, RN-USER-92, RN-USER-93, RN-USER-94, RN-USER-95, RN-ORG-148, RN-ORG-150]
       description: |
