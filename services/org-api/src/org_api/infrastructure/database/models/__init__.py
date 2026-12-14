@@ -8,6 +8,10 @@ from org_api.infrastructure.database.models.property import (
     PROPERTY_CODE_SEQUENCE_NAME,
     PropertyModel,
 )
+from org_api.infrastructure.database.models.property_managers import (
+    PropertyManagerChangeModel,
+    PropertyManagerModel,
+)
 from org_api.infrastructure.database.models.property_type_sectors import (
     PropertyTypeSectorModel,
     PropertyTypeSectorVersionModel,
@@ -26,6 +30,8 @@ __all__ = [
     "PROPERTY_CODE_SEQUENCE_NAME",
     "SECTOR_CODE_SEQUENCE_NAME",
     "JobTitleModel",
+    "PropertyManagerChangeModel",
+    "PropertyManagerModel",
     "PropertyModel",
     "PropertyTypeSectorModel",
     "PropertyTypeSectorVersionModel",

@@ -58,6 +58,27 @@ class PropertyManagerCandidate:
     # Ausente enquanto o autocadastro nao e concluido.
     name: str | None
     email: str
+    # Propriedade e cargo do vinculo oficial vigente; ausentes sem vinculo. Estrutura
+    # Organizacional os troca pelos nomes (SPEC-013, research D10).
+    property_id: str | None = None
+    job_title_id: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class UserLookupItem:
+    """Usuario devolvido por `lookupUsersByIds`, em qualquer situacao (`UserLookupItem`).
+
+    `manager_candidate` segue o criterio de `listPropertyManagerCandidates` (SPEC-013, T005).
+    """
+
+    user_id: str
+    # Ausente enquanto o autocadastro nao e concluido; nesse caso nao e candidato.
+    name: str | None
+    manager_candidate: bool
+    # Propriedade e cargo do vinculo oficial vigente; ausentes sem vinculo (SPEC-013,
+    # research D10).
+    property_id: str | None = None
+    job_title_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,7 +97,8 @@ class SectorLinkCount:
 
 @dataclass(frozen=True, slots=True)
 class UserDirectoryEntry:
-    """Colaborador do diretorio do Chat (`UserDirectoryEntry`, SPEC-022, DEC-003 q3).
+    """Colaborador do diretorio do Chat e de Tarefas (`UserDirectoryEntry`, SPEC-022 e
+    SPEC-035, DEC-003 q3).
 
     So o que o Chat mostra e usa para a participacao: nunca e-mail, telefone, CPF ou
     endereco. Propriedade e cargo sao os do vinculo oficial vigente; o inativo nao tem
@@ -90,3 +112,5 @@ class UserDirectoryEntry:
     photo_file_id: str | None
     property_id: str | None
     job_title_id: str | None
+    # Setor do vinculo oficial vigente, para o gestor organizacional (SPEC-035, ADR-046).
+    sector_id: str | None = None
