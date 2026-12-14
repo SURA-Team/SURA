@@ -34,6 +34,8 @@ Conferido no código desta branch, que traz a `dev` com a SPEC-005 e a SPEC-013 
 - **Motivo**: a regra fica no servidor (princípio VIII), com um campo opcional e um código que só aparece para quem o envia.
 - **Alternativa descartada**: reler a lista antes de enviar. Deixa a mesma janela aberta durante o lote e põe a regra no aplicativo.
 - **Como desfazer**: o aplicativo deixa de enviar o campo. Enquanto o app não está publicado, o campo também pode sair do contrato.
+- **Campo inválido (decidido na implementação, Tech Lead, aceita de antemão no modo direto, 2026-12-14)**: qualquer erro dentro de `expectedLink` responde 400 com `details.field: expectedLink`. Motivo: `sectorId` e `jobTitleId` sozinhos querem dizer que o destino não tem o setor ou o cargo (D8). Como desfazer: usar `OfficialLinkInput` direto em `api/transfer.py`.
+- **Mudança entre a leitura e a gravação (idem)**: responde `USER_INVALID_STATE`, que a gravação já usava, e nada muda. Motivo: a D8 trata os dois códigos como `linkChanged`. Como desfazer: traduzir o erro no serviço quando o campo vier no corpo.
 - **Efeito na spec**: o FR-016 diz que o contrato público de Usuários não muda. Vai na lista de ajustes do [plan.md](plan.md#ajustes-do-specmd).
 
 ## D3. Dados pessoais na resposta de `transferUser` (ADR-055, item 1)

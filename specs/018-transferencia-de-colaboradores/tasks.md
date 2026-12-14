@@ -46,8 +46,8 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 
 ### `users-api`: vínculo esperado (D2)
 
-- [ ] T003 [P] Testes de contrato de `expectedLink` em `users-tests/contract/test_transfer_contract.py`: igual ao vínculo atual, transfere; propriedade, setor ou cargo diferente, 409 `USER_LINK_CHANGED` sem histórico, sem auditoria de sucesso e sem chamar Estrutura; usuário sem vínculo, 409; destino igual ao vínculo atual com `expectedLink` antigo, `TRANSFER_SAME_DESTINATION`; `null`, incompleto ou com campo desconhecido, 400; sem o campo, comportamento de hoje
-- [ ] T004 Implementar a conferência: `TransferRequest.expected_link` em `users/domain/transfer.py`, `UserLinkChangedError` em `users/application/errors.py`, a conferência logo depois da de destino igual em `users/application/user_transfer_service.py`, e o campo e o 409 em `users/api/transfer.py`, com as regras de `TransferInput.expectedLink` de [data-model.md](data-model.md#no-contrato). O campo é opcional: sem ele, a operação responde como hoje (FR-016, com o ajuste pedido no `plan.md`; depende de T003)
+- [x] T003 [P] Testes de contrato de `expectedLink` em `users-tests/contract/test_transfer_contract.py`: igual ao vínculo atual, transfere; propriedade, setor ou cargo diferente, 409 `USER_LINK_CHANGED` sem histórico, sem auditoria de sucesso e sem chamar Estrutura; usuário sem vínculo, 409; destino igual ao vínculo atual com `expectedLink` antigo, `TRANSFER_SAME_DESTINATION`; `null`, incompleto ou com campo desconhecido, 400; sem o campo, comportamento de hoje
+- [x] T004 Implementar a conferência: `TransferRequest.expected_link` em `users/domain/transfer.py`, `UserLinkChangedError` em `users/application/errors.py`, a conferência logo depois da de destino igual em `users/application/user_transfer_service.py`, e o campo e o 409 em `users/api/transfer.py`, com as regras de `TransferInput.expectedLink` de [data-model.md](data-model.md#no-contrato). O campo é opcional: sem ele, a operação responde como hoje (FR-016, com o ajuste pedido no `plan.md`; depende de T003)
 
 ### Aplicativo: serviços
 
@@ -79,7 +79,7 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 - [ ] T014 [P] [US1] Testes dos estados da lista no mesmo formato, em `mobile/features/properties/__tests__/linked-collaborators-states.test.js`: carregando, vazio, sem resultados, erro, indisponível e sem conexão (PROP 18.04 a 18.07, 18.09 e 18.10; FR-013 e SC-006)
 - [ ] T015 [P] [US1] Testes do destino em `mobile/features/properties/__tests__/transfer-destination-step.test.js`: uma só propriedade, busca, atual desabilitada e avanço só com destino (cenário 1.3; FR-003 e FR-014); carregando, sem resultados, erro e nenhuma outra disponível (PROP 18.13 a 18.15 e 18.17); indisponível e sem conexão com os textos dos PROP 18.09 e 18.10 (DEC-075 q5); permissão só com escopo mostra o PROP 18.17 sem consultar `listProperties` (D6)
 - [ ] T016 [P] [US1] Testes do envio em `mobile/features/properties/__tests__/collaborator-transfer-screen.test.js`: nada é enviado antes de confirmar, e o andamento aparece no envio (cenário 1.4; FR-005); toque duplo faz uma transferência por pessoa; voltar não sai durante o envio; conclusão e **Voltar para a propriedade** (cenário 1.5; FR-010); de volta à lista, os transferidos não aparecem (cenário 1.6)
-- [ ] T017 [P] [US1] Teste de contrato em `users-tests/contract/test_transfer_contract.py`: duas pessoas transferidas em sequência saem de `listPropertyUserLinks` da origem, entram na do destino, com um vínculo cada e o anterior no histórico (cenário 1.6; FR-007, FR-011 e SC-002); um evento de auditoria e uma invalidação do cache de autorização por pessoa (cenário 1.7; FR-012). Regressão: passa antes do código
+- [x] T017 [P] [US1] Teste de contrato em `users-tests/contract/test_transfer_contract.py`: duas pessoas transferidas em sequência saem de `listPropertyUserLinks` da origem, entram na do destino, com um vínculo cada e o anterior no histórico (cenário 1.6; FR-007, FR-011 e SC-002); um evento de auditoria e uma invalidação do cache de autorização por pessoa (cenário 1.7; FR-012). Regressão: passa antes do código
 - [ ] T018 [P] [US1] Ajustar `mobile/features/properties/__tests__/property-details-screen.test.js`: "Ver colaboradores" do bloqueio abre `/properties/{id}/collaborators` (DEC-075 q6)
 
 ### Implementação da história de usuário 1
@@ -105,7 +105,7 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 
 ### Testes da história de usuário 2 ⚠️
 
-- [ ] T027 [P] [US2] Teste de contrato em `users-tests/contract/test_transfer_contract.py`: três chamadas em sequência, uma delas para quem tem cargo igual ao de quem transfere; 200, 403 e 200, com o vínculo do recusado intacto (cenário 2.1; FR-006 e SC-003), e o mesmo para quem tem o `admin`. Regressão: passa antes do código
+- [x] T027 [P] [US2] Teste de contrato em `users-tests/contract/test_transfer_contract.py`: três chamadas em sequência, uma delas para quem tem cargo igual ao de quem transfere; 200, 403 e 200, com o vínculo do recusado intacto (cenário 2.1; FR-006 e SC-003), e o mesmo para quem tem o `admin`. Regressão: passa antes do código
 - [ ] T028 [P] [US2] Testes em `mobile/features/properties/__tests__/collaborator-transfer-batch.test.js`: 403 no meio do lote não para os demais (cenário 2.1); `TRANSFER_SAME_DESTINATION` no primeiro envio é recusa `alreadyThere` (cenário 2.2); ativo, bloqueado e em cadastro pendente são enviados e transferidos (cenário 2.3); `USER_LINK_CHANGED`, `USER_INVALID_STATE` e `USER_ALREADY_INACTIVE` são recusas (casos de borda)
 - [ ] T029 [P] [US2] Testes da falta de permissão em `mobile/features/properties/__tests__/linked-collaborators-states.test.js` e `mobile/features/properties/__tests__/transfer-destination-step.test.js`: sem `users.users.transfer`, `users.links.read` ou `structures.properties.read`, aparece o PROP 18.08, e nada é consultado; 403 na lista de destinos mostra o PROP 18.16 (cenário 2.4)
 
@@ -151,7 +151,7 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 
 ### Testes da história de usuário 4 ⚠️
 
-- [ ] T041 [P] [US4] Teste de contrato em `users-tests/contract/test_user_links_contract.py`: `invitation_expired` e `invitation_cancelled` não saem em `listPropertyUserLinks` nem entram no total (cenário 4.1; FR-008). `test_lista_so_os_colaboradores_por_nome_e_sem_nome_por_ultimo` já cobre `invited`; falta incluir os outros dois na `property-1`, em `USERS` ou num caso próprio. Regressão: passa antes do código
+- [x] T041 [P] [US4] Teste de contrato em `users-tests/contract/test_user_links_contract.py`: `invitation_expired` e `invitation_cancelled` não saem em `listPropertyUserLinks` nem entram no total (cenário 4.1; FR-008). `test_lista_so_os_colaboradores_por_nome_e_sem_nome_por_ultimo` já cobre `invited`; falta incluir os outros dois na `property-1`, em `USERS` ou num caso próprio. Regressão: passa antes do código
 - [ ] T042 [P] [US4] Testes em `mobile/features/properties/__tests__/linked-collaborators-screen.test.js`: os convites ficam fora da lista, da seleção e do "M" (cenário 4.1); o bloco separado traz "Serão cancelados ao inativar a propriedade." (cenário 4.2; DEC-075 q2); sem a contagem ou com zero, não há bloco; com convites e nenhum colaborador, vale o estado vazio
 - [ ] T043 [P] [US4] [espera #189] Testes de `pendingInvitationsCount` em `org-tests/contract/test_property_linked_users_contract.py` e `org-tests/unit/test_PropertyServiceLinkedUsers.py`: presente na primeira página; ausente com `page=2`, `sectorId` ou `search`, sem chamar a contagem; ausente, com a lista em 200, quando a contagem falha
 
@@ -173,7 +173,7 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 
 ### Testes da história de usuário 5 ⚠️
 
-- [ ] T047 [P] [US5] Teste de contrato em `users-tests/contract/test_transfer_contract.py`: com `expectedLink`, destino sem o setor ou sem o cargo responde 400 com `details.field`, e vínculo e histórico não mudam (cenário 5.1; FR-004)
+- [x] T047 [P] [US5] Teste de contrato em `users-tests/contract/test_transfer_contract.py`: com `expectedLink`, destino sem o setor ou sem o cargo responde 400 com `details.field`, e vínculo e histórico não mudam (cenário 5.1; FR-004)
 - [ ] T048 [P] [US5] Testes em `mobile/features/properties/__tests__/collaborator-transfer-result.test.js`: setor ou cargo ausente vira recusa com o motivo próprio, e o setor enviado é sempre o atual (cenário 5.1; DEC-075 q3); todos incompatíveis mostram o PROP 18.23, com o motivo e ninguém transferido (cenário 5.2)
 
 ### Implementação da história de usuário 5

@@ -1144,3 +1144,238 @@ def test_chamadas_ao_org_api_levam_a_correlacao_e_nao_o_token_do_usuario(api: Ap
 
     assert [call.headers["x-correlation-id"] for call in api.org.calls] == ["corr-1", "corr-1"]
     assert all("authorization" not in call.headers for call in api.org.calls)
+
+
+# SPEC-018: vinculo esperado (`expectedLink`) e transferencia de varios colaboradores -----
+#
+# O lote e uma chamada por colaborador, em sequencia, cada uma com o vinculo que a tela
+# mostrou (pesquisa D1 e D2 da SPEC-018).
+
+RECEP_LINK = {"propertyId": "property-1", "sectorId": "sector-reception", "jobTitleId": "jt-recep"}
+COZINHEIRO_LINK = {"propertyId": "property-1", "sectorId": "sector-kitchen", "jobTitleId": "jt-cozinheiro"}
+
+
+def _batch_body(link: dict, **override: object) -> dict:
+    """Corpo do lote: mesmo setor e mesmo cargo na property-2, com o vinculo esperado."""
+
+    return {**link, "propertyId": "property-2", "expectedLink": link, **override}
+
+
+def _assert_nothing_called(api: Api) -> None:
+    """Nem Estrutura, nem a arvore de cargos, nem a Auth API, nem auditoria."""
+
+    assert api.structure.calls == []
+    assert api.hierarchy.calls == []
+    assert api.org.calls == []
+    assert api.invalidator.calls == []
+    assert api.events() == []
+
+
+def test_vinculo_esperado_igual_ao_atual_transfere(api: Api) -> None:
+    response = api.transfer("recep", _batch_body(RECEP_LINK))
+
+    assert response.status_code == 200
+    assert response.json()["data"]["officialLink"]["property"]["id"] == "property-2"
+    assert api.link("recep") == ("property-2", "sector-reception", "jt-recep")
+    assert len(api.history("recep")) == 1
+
+
+@pytest.mark.parametrize(
+    "difference",
+    [{"propertyId": "property-3"}, {"sectorId": "sector-kitchen"}, {"jobTitleId": "jt-aux-recep"}],
+    ids=["propriedade", "setor", "cargo"],
+)
+def test_vinculo_esperado_diferente_retorna_409_e_nada_muda(api: Api, difference: dict) -> None:
+    response = api.transfer("recep", _batch_body(RECEP_LINK, expectedLink={**RECEP_LINK, **difference}))
+
+    assert response.status_code == 409
+    assert _error(response) == {
+        "code": "USER_LINK_CHANGED",
+        "message": "O vínculo do usuário mudou. Atualize os dados e tente de novo.",
+        "details": {},
+    }
+    _unchanged(api)
+    _assert_nothing_called(api)
+
+
+def test_vinculo_esperado_de_usuario_sem_vinculo_retorna_409(api: Api) -> None:
+    response = api.transfer("sem-vinculo", _batch_body(RECEP_LINK, roles=["recepcao"]))
+
+    assert response.status_code == 409
+    assert _error(response)["code"] == "USER_LINK_CHANGED"
+    assert api.link("sem-vinculo") is None
+    _assert_nothing_called(api)
+
+
+def test_repetir_a_transferencia_ja_feita_retorna_same_destination_e_nao_link_changed(api: Api) -> None:
+    # A nova tentativa do lote leva o vinculo antigo e reconhece quem ja foi (pesquisa D7).
+    assert api.transfer("recep", _batch_body(RECEP_LINK)).status_code == 200
+
+    response = api.transfer("recep", _batch_body(RECEP_LINK))
+
+    assert response.status_code == 409
+    assert _error(response)["code"] == "TRANSFER_SAME_DESTINATION"
+    assert len(api.history("recep")) == 1
+    assert len(api.events()) == 1
+
+
+def test_quem_outra_pessoa_ja_levou_para_outra_propriedade_nao_e_movido_de_novo(api: Api) -> None:
+    # Lote aberto com o usuario na property-1; alguem o levou para a property-2 antes.
+    assert api.transfer("recep", SAME_JOB).status_code == 200
+    body = {**RECEP_LINK, "sectorId": "sector-kitchen", "expectedLink": RECEP_LINK}
+
+    response = api.transfer("recep", body)
+
+    assert response.status_code == 409
+    assert _error(response)["code"] == "USER_LINK_CHANGED"
+    assert api.link("recep") == ("property-2", "sector-reception", "jt-recep")
+    assert len(api.history("recep")) == 1
+
+
+def test_situacao_do_usuario_e_permissao_respondem_antes_do_vinculo_esperado(api: Api) -> None:
+    stale = _batch_body(RECEP_LINK, expectedLink={**RECEP_LINK, "propertyId": "property-3"})
+
+    assert _error(api.transfer("inativo", stale))["code"] == "USER_ALREADY_INACTIVE"
+    assert _error(api.transfer("convidado", stale))["code"] == "USER_INVALID_STATE"
+    assert _error(api.transfer("recep", stale, token="sem-permissao"))["code"] == "FORBIDDEN"
+    # Trava do `admin`: quem nao o tem nao fica sabendo se o vinculo mudou.
+    assert _error(api.transfer("admin-colab", stale, token="sem-escopo"))["code"] == "FORBIDDEN"
+
+
+@pytest.mark.parametrize(
+    "expected_link",
+    [
+        None,
+        {},
+        {"sectorId": "sector-reception", "jobTitleId": "jt-recep"},
+        {**RECEP_LINK, "sectorId": ""},
+        {**RECEP_LINK, "jobTitleId": None},
+        {**RECEP_LINK, "managerId": "user-20"},
+        "property-1",
+    ],
+    ids=["nulo", "vazio", "incompleto", "id-vazio", "id-nulo", "campo-desconhecido", "nao-e-objeto"],
+)
+def test_vinculo_esperado_invalido_retorna_400_sem_chamar_ninguem(api: Api, expected_link: object) -> None:
+    response = api.transfer("recep", _batch_body(RECEP_LINK, expectedLink=expected_link))
+
+    assert response.status_code == 400
+    # O campo e sempre `expectedLink`: `sectorId` e `jobTitleId` querem dizer o destino.
+    assert _error(response) == {
+        "code": "VALIDATION_ERROR",
+        "message": "Um ou mais campos são inválidos.",
+        "details": {"field": "expectedLink"},
+    }
+    _unchanged(api)
+    _assert_nothing_called(api)
+
+
+def test_sem_o_vinculo_esperado_a_transferencia_parte_do_vinculo_atual(api: Api) -> None:
+    # Comportamento anterior a SPEC-018: vale o vinculo atual, seja qual for.
+    assert api.transfer("recep", SAME_JOB).status_code == 200
+
+    response = api.transfer("recep", RECEP_LINK)
+
+    assert response.status_code == 200
+    assert api.link("recep") == ("property-1", "sector-reception", "jt-recep")
+    assert len(api.history("recep")) == 2
+
+
+def _linked_ids(api: Api, property_id: str) -> list[str]:
+    response = api.client.get(
+        "/api/v1/users/links",
+        params={"propertyId": property_id},
+        headers={"Authorization": "Bearer admin"},
+    )
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["pagination"]["totalItems"] == len(data["items"])
+    return [item["id"] for item in data["items"]]
+
+
+def test_cenario_1_6_transferidos_em_sequencia_saem_da_origem_e_entram_no_destino(api: Api) -> None:
+    # FR-007, FR-011 e SC-002: um vinculo por pessoa no destino, e o anterior no historico.
+    batch = {"recep": RECEP_LINK, "cozinheiro": COZINHEIRO_LINK}
+    before_origin, before_target = set(_linked_ids(api, "property-1")), set(_linked_ids(api, "property-2"))
+    assert batch.keys() <= before_origin
+
+    for user_id, link in batch.items():
+        # Sem `expectedLink`, a operacao de antes da SPEC-018 (teste de regressao).
+        assert api.transfer(user_id, {**link, "propertyId": "property-2"}).status_code == 200
+
+    assert set(_linked_ids(api, "property-1")) == before_origin - batch.keys()
+    assert set(_linked_ids(api, "property-2")) == before_target | batch.keys()
+    for user_id, link in batch.items():
+        assert api.links(user_id) == 1
+        assert api.link(user_id) == ("property-2", link["sectorId"], link["jobTitleId"])
+        [previous] = api.history(user_id)
+        assert (previous.property_id, previous.sector_id, previous.job_title_id) == tuple(link.values())
+
+
+def test_cenario_1_7_um_evento_e_uma_invalidacao_do_cache_por_pessoa(api: Api) -> None:
+    for user_id, link in {"recep": RECEP_LINK, "cozinheiro": COZINHEIRO_LINK}.items():
+        assert api.transfer(user_id, {**link, "propertyId": "property-2"}).status_code == 200
+
+    events = api.events()
+    assert [(event.resource_id, event.success) for event in events] == [("recep", True), ("cozinheiro", True)]
+    assert len({event.metadata["transferId"] for event in events}) == 2
+    # Cada pessoa tem a invalidacao dela: antes da confirmacao e repetida depois do commit.
+    assert api.invalidator.calls == [("recep",), ("recep",), ("cozinheiro",), ("cozinheiro",)]
+
+
+@pytest.mark.parametrize("refused", ["gerente-2", "admin-colab"], ids=["cargo-igual", "admin"])
+def test_cenario_2_1_recusa_de_um_nao_impede_os_demais(api: Api, refused: str) -> None:
+    # Quem transfere e o gerente de recepcao, sem o `admin` (FR-006, SC-003, ADR-030).
+    with api.factory.begin() as session:
+        session.add(UserModel(id="gerente-2", email="gerente-2@exemplo.com", status="active"))
+        session.flush()
+        session.add(UserRoleModel(user_id="gerente-2", role_code="gerencia"))
+        session.add(
+            UserOfficialLinkModel(
+                user_id="gerente-2",
+                property_id="property-1",
+                sector_id="sector-reception",
+                job_title_id="jt-gerente-recep",
+            )
+        )
+    refused_link = api.link(refused)
+    assert refused_link is not None
+
+    responses = []
+    for user_id in ("recep", refused, "bloqueado"):
+        property_id, sector_id, job_title_id = api.link(user_id)
+        assert property_id == "property-1"
+        body = {"propertyId": "property-2", "sectorId": sector_id, "jobTitleId": job_title_id}
+        responses.append(api.transfer(user_id, body, token="sem-escopo"))
+
+    assert [response.status_code for response in responses] == [200, 403, 200]
+    assert _error(responses[1])["code"] == "FORBIDDEN"
+    assert api.link(refused) == refused_link
+    assert api.history(refused) == []
+    assert api.link("recep")[0] == api.link("bloqueado")[0] == "property-2"
+    assert [event.resource_id for event in api.events()] == ["recep", "bloqueado"]
+
+
+@pytest.mark.parametrize(
+    ("missing", "field_name"),
+    [({"sectorId": "sector-inativo"}, "sectorId"), ({"jobTitleId": "jt-outro-setor"}, "jobTitleId")],
+    ids=["setor", "cargo"],
+)
+def test_cenario_5_1_destino_sem_o_setor_ou_o_cargo_retorna_400_e_nada_muda(
+    api: Api, missing: dict, field_name: str
+) -> None:
+    # O setor e o cargo do colaborador nao existem no destino (FR-004): o vinculo atual e o
+    # esperado, e a recusa vem de Estrutura, com o campo.
+    link = {**RECEP_LINK, **missing}
+    with api.factory.begin() as session:
+        current = session.get(UserOfficialLinkModel, "recep")
+        current.sector_id, current.job_title_id = link["sectorId"], link["jobTitleId"]
+
+    response = api.transfer("recep", _batch_body(link))
+
+    assert response.status_code == 400
+    assert _error(response)["code"] == "VALIDATION_ERROR"
+    assert _error(response)["details"] == {"field": field_name}
+    assert api.link("recep") == tuple(link.values())
+    assert api.history("recep") == []
+    assert api.org.calls == []
+    assert api.invalidator.calls == []

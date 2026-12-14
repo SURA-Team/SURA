@@ -29,6 +29,8 @@ class TransferRequest:
 
     `primary_managers` e o novo principal de cada propriedade em que o usuario e o
     principal e ha outros responsaveis; nulo quando nao veio no corpo (SPEC-013, FR-013).
+    `expected_link` e o vinculo que o cliente mostrou a quem transfere; nulo quando nao veio
+    no corpo, e entao nada e conferido (SPEC-018, pesquisa D2).
     """
 
     property_id: str
@@ -36,6 +38,7 @@ class TransferRequest:
     job_title_id: str
     roles: tuple[str, ...] | None
     primary_managers: tuple[PrimaryManagerChoice, ...] | None = None
+    expected_link: OfficialLinkIds | None = None
 
     @property
     def target(self) -> OfficialLinkIds:
