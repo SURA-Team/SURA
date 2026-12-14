@@ -131,11 +131,12 @@ describe("resultado de cada resposta (research D11)", () => {
     ["propertyId", "Escolha a propriedade."],
     ["sectorId", "Este setor não está ativo na propriedade Rede Andrade Manaus. Escolha outro."],
     ["jobTitleId", "Este cargo não faz parte do setor Recepção. Escolha outro."],
-  ])("cenário 2.2: a recusa de `%s` vai ao campo, com ou sem o prefixo (USR 16.11)", (field, message) => {
-    const expected = { type: REACTIVATION_OUTCOME.FIELD, field, message };
-
-    expect(outcomeOf("VALIDATION_ERROR", 400, { field })).toEqual(expected);
-    expect(outcomeOf("VALIDATION_ERROR", 400, { field: `officialLink.${field}` })).toEqual(expected);
+  ])("cenário 2.2: a recusa de `%s` vai ao campo (USR 16.11)", (field, message) => {
+    expect(outcomeOf("VALIDATION_ERROR", 400, { field })).toEqual({
+      type: REACTIVATION_OUTCOME.FIELD,
+      field,
+      message,
+    });
   });
 
   it("cenário 2.2: cargo sem perfil vai ao campo Cargo com o texto do convite (DEC-108 q2)", () => {

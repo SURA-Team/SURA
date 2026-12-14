@@ -115,9 +115,9 @@ export const FORBIDDEN_DIALOG = Object.freeze({
   actionLabel: "Entendi",
 });
 
-/** `sectorId` ou `officialLink.sectorId`: o servidor responde sem o prefixo. */
+/** Campo recusado do vínculo. O servidor responde só com o último nome: `sectorId`. */
 function linkFieldOf(error) {
-  const field = String(error.details?.field ?? "").replace(/^officialLink\./, "");
+  const field = error.details?.field;
 
   return LINK_FIELDS.includes(field) ? field : null;
 }
@@ -142,12 +142,7 @@ export function getReactivationOutcome(error, user, names = {}) {
   // Os textos do campo recusado e do cargo sem perfil são os do convite
   // (DEC-108 q2).
   if (linkField || error?.code === "JOB_TITLE_WITHOUT_ROLES") {
-    const { field, message, showJobTitleRolesLink } = getInvitationErrorFeedback(
-      linkField
-        ? { code: error.code, details: { field: `officialLink.${linkField}` } }
-        : error,
-      names,
-    );
+    const { field, message, showJobTitleRolesLink } = getInvitationErrorFeedback(error, names);
 
     return { type: REACTIVATION_OUTCOME.FIELD, field, message, showJobTitleRolesLink };
   }
