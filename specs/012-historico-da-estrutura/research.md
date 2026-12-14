@@ -1,6 +1,6 @@
 # Pesquisa: Histórico de propriedades, setores e cargos
 
-Decisões técnicas da [spec](spec.md). Base: o código do `org-api` e do aplicativo na branch da SPEC-009 (`55d82c08`), lido em 2026-12-13, o ADR-058 (PR #204, ainda sem merge) e as respostas do Tech Lead T7 a T11 e T14, de 2026-12-09.
+Decisões técnicas da [spec](spec.md). Base: o código do `org-api` e do aplicativo na branch da SPEC-009 (`55d82c08`), lido em 2026-12-13, o ADR-058 (já na `dev`) e as respostas do Tech Lead T7 a T11 e T14, de 2026-12-09.
 
 As decisões marcadas com **(Tech Lead, aceita de antemão no modo direto, 2026-12-13)** são de mão dupla, ou detalham uma decisão de mão única já coberta pelo ADR-058, e trazem Motivo e Como desfazer. Nenhuma contraria um ADR vigente.
 
@@ -191,3 +191,15 @@ Formato: o do ADR-018 e do contrato, com a proteção contra fórmula que já ex
 ## O que não foi conferido
 
 O Figma estava desconectado em 2026-12-13 (três tentativas). Nenhum frame foi aberto neste planejamento: os estados seguem a spec, e as tarefas de conferência de cada história abrem os frames antes do código da tela.
+
+## D15. Precisões da implementação
+
+**Decisão** (Tech Lead, aceita de antemão no modo direto, 2026-12-14). Nenhuma muda regra nem contrato:
+
+| Precisão | Motivo | Como desfazer |
+| --- | --- | --- |
+| Os nomes são consultados em lotes de 100 pelo `HistoryRecorder`, e não pelo cliente | A falha de um lote não perde os nomes dos anteriores, que não são preenchidos depois | Passar a lista inteira ao cliente |
+| Lista de vínculos que só mudou de ordem não gera item | Nenhum vínculo foi criado nem encerrado | Comparar a ordem em `_link_changes` |
+| `sequence` é gerado sempre pelo banco (`GENERATED ALWAYS`) | A aplicação não escolhe a ordem dos itens | Uma migração |
+| Definir o principal de uma lista do setor que estava sem principal (`RN-ORG-47`) gera `managersChanged`, mesmo quando `previousValue` e `newValue` ficam iguais | O FR-016 pede um item em cada troca, e o contrato não tem como dizer "sem principal" | Comparar só os identificadores em `_manager_changes` |
+| O limite de 1 segundo dos nomes vale para cada fase da chamada (conexão e leitura), e não para o total | É como o `httpx` conta; o pior caso se aproxima dos 2 segundos que o `users-api` espera | Um prazo total em volta da chamada |

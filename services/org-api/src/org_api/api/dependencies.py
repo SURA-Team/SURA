@@ -17,6 +17,7 @@ from sura_common.tracing import (
 
 from org_api.application.address_lookup_service import AddressLookupService
 from org_api.application.company_lookup_service import CompanyLookupService
+from org_api.application.history_recorder import HistoryRecorder
 from org_api.application.job_title_service import JobTitleService
 from org_api.application.official_link_names import OfficialLinkNameResolver
 from org_api.application.organizational_manager_queries import (
@@ -610,6 +611,40 @@ def get_user_lookup(
     """
 
     return client.for_request(correlation_id)
+
+
+@lru_cache
+def get_history_names_client() -> UsersApiUserLookupClient:
+    """`lookupUsersByIds` para os nomes gravados no historico (SPEC-012, D3).
+
+    Uma tentativa, com limite proprio e circuit breaker proprio: com o do Servico de
+    Usuarios, as demoras do historico abririam o circuito, e a troca de responsaveis, que
+    depende daquela resposta, passaria a responder 503.
+    """
+
+    settings = get_org_settings()
+
+    return UsersApiUserLookupClient(
+        client=httpx.Client(
+            base_url=settings.users_api_base_url,
+            timeout=settings.history_names_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.users_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.users_api_circuit_reset_seconds,
+        ),
+        max_retries=0,
+        failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
+    )
+
+
+def get_history_recorder(
+    client: Annotated[UsersApiUserLookupClient, Depends(get_history_names_client)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> HistoryRecorder:
+    """Registrador do historico, com a consulta de nomes ligada a correlacao (SPEC-012)."""
+
+    return HistoryRecorder(client.for_request(correlation_id))
 
 
 @lru_cache
