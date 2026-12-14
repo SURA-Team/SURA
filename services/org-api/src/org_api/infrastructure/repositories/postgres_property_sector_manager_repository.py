@@ -3,6 +3,10 @@
 As funcoes `write_sector_lists` e `end_sector_lists` recebem a sessao de quem chama, para
 que o efeito da transferencia e da inativacao (D3), a inativacao da propriedade e a
 retirada do setor do tipo (D7) gravem as listas na mesma transacao da operacao de origem.
+
+A troca confere de novo, na propria transacao, a propriedade ativa e o setor no tipo, com
+as linhas travadas: a inativacao e a retirada do setor do tipo esperam a troca terminar,
+ou a troca as ve terminadas (revisao do QA no #145, item 3).
 """
 
 from __future__ import annotations
@@ -10,14 +14,15 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import UTC
 
-from sqlalchemy import ColumnElement, and_, delete, select, tuple_
+from sqlalchemy import ColumnElement, delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from org_api.application.errors import PreconditionFailedError
+from org_api.application.errors import PreconditionFailedError, SectorNotFoundError
 from org_api.application.ports.property_sector_manager_repository import (
     EndedSectorManagers,
 )
+from org_api.domain.property import PropertyAlreadyInactiveError, PropertyStatus
 from org_api.domain.property_sector_managers import (
     FIRST_VERSION,
     PropertySectorManagers,
@@ -26,8 +31,11 @@ from org_api.domain.property_sector_managers import (
     remove_user,
 )
 from org_api.infrastructure.database.models import (
+    PropertyModel,
     PropertySectorManagerModel,
     PropertySectorManagerVersionModel,
+    PropertyTypeSectorModel,
+    PropertyTypeSectorVersionModel,
 )
 
 
@@ -53,6 +61,7 @@ class PostgresPropertySectorManagerRepository:
         )
         try:
             with self._session_factory.begin() as session:
+                _ensure_still_open(session, property_id, sector_id)
                 write_sector_lists(session, (updated,))
         except IntegrityError as exc:
             # Duas primeiras trocas simultaneas de um par sem linha de versao.
@@ -133,29 +142,23 @@ def end_sector_lists(
     *,
     property_id: str | None = None,
     sector_ids: Sequence[str] = (),
-    property_ids: Sequence[str] = (),
+    property_type: str | None = None,
 ) -> tuple[EndedSectorManagers, ...]:
-    """Apaga os responsaveis dos pares escolhidos e sobe a versao de cada lista alterada.
+    """Apaga os responsaveis dos pares escolhidos e sobe a versao de todos eles.
 
     `property_id` escolhe os setores de uma propriedade (inativacao, D7); `sector_ids` com
-    `property_ids`, os setores retirados de um tipo nas propriedades dele (D7).
+    `property_type`, os setores retirados de um tipo nas propriedades dele (D7). A versao
+    sobe tambem na lista ja vazia, para a troca que leu a versao antes recusar com 412
+    (revisao do QA no #145, item 3); so a lista que tinha responsaveis volta em `ended`.
     """
 
-    condition = _pairs_condition(property_id, sector_ids, property_ids)
+    condition = _pairs_condition(property_id, sector_ids, property_type)
     if condition is None:
         return ()
 
     pairs = session.execute(
         select(PropertySectorManagerVersionModel.property_id, PropertySectorManagerVersionModel.sector_id)
-        .join(
-            PropertySectorManagerModel,
-            and_(
-                PropertySectorManagerModel.property_id == PropertySectorManagerVersionModel.property_id,
-                PropertySectorManagerModel.sector_id == PropertySectorManagerVersionModel.sector_id,
-            ),
-        )
         .where(condition)
-        .distinct()
         .order_by(PropertySectorManagerVersionModel.property_id, PropertySectorManagerVersionModel.sector_id)
     ).all()
 
@@ -166,10 +169,12 @@ def end_sector_lists(
             (pair_property_id, pair_sector_id),
             with_for_update=True,
         )
-        previous = _read_managers(session, pair_property_id, pair_sector_id)
-        if version_row is None or not previous:
+        if version_row is None:
             continue
         version_row.version += 1
+        previous = _read_managers(session, pair_property_id, pair_sector_id)
+        if not previous:
+            continue
         session.execute(
             delete(PropertySectorManagerModel).where(
                 PropertySectorManagerModel.property_id == pair_property_id,
@@ -199,17 +204,58 @@ def removal_of_user(
 
 
 def _pairs_condition(
-    property_id: str | None, sector_ids: Sequence[str], property_ids: Sequence[str]
+    property_id: str | None, sector_ids: Sequence[str], property_type: str | None
 ) -> ColumnElement[bool] | None:
     if property_id is not None:
         return PropertySectorManagerVersionModel.property_id == property_id
-    if sector_ids and property_ids:
-        return tuple_(
-            PropertySectorManagerVersionModel.sector_id,
-            PropertySectorManagerVersionModel.property_id,
-        ).in_([(sector_id, prop_id) for sector_id in sector_ids for prop_id in property_ids])
+    if sector_ids and property_type is not None:
+        # Os setores retirados nas propriedades do tipo, sem montar o produto dos pares
+        # (revisao do QA no #145, item 4).
+        return PropertySectorManagerVersionModel.sector_id.in_(sector_ids) & (
+            PropertySectorManagerVersionModel.property_id.in_(
+                select(PropertyModel.id).where(PropertyModel.type == property_type)
+            )
+        )
 
     return None
+
+
+def _ensure_still_open(session: Session, property_id: str, sector_id: str) -> None:
+    """Confere de novo, com as linhas travadas, a propriedade ativa e o setor no tipo dela.
+
+    `FOR SHARE` na propriedade e na versao dos setores do tipo: a inativacao
+    (`save_property`) e a troca dos setores do tipo travam essas linhas com `FOR UPDATE`
+    antes de encerrar as listas. Quem chega depois espera o commit do outro e le o estado
+    gravado. Sem a linha de versao, o tipo nunca recebeu setores.
+    """
+
+    prop = session.execute(
+        select(PropertyModel.status, PropertyModel.type)
+        .where(PropertyModel.id == property_id)
+        .with_for_update(read=True)
+    ).one_or_none()
+    if prop is None:
+        raise PreconditionFailedError
+    if prop.status == PropertyStatus.INACTIVE.value:
+        raise PropertyAlreadyInactiveError
+
+    type_version = session.execute(
+        select(PropertyTypeSectorVersionModel.property_type)
+        .where(PropertyTypeSectorVersionModel.property_type == prop.type)
+        .with_for_update(read=True)
+    ).one_or_none()
+    in_type = (
+        type_version is not None
+        and session.execute(
+            select(PropertyTypeSectorModel.sector_id).where(
+                PropertyTypeSectorModel.property_type == prop.type,
+                PropertyTypeSectorModel.sector_id == sector_id,
+            )
+        ).first()
+        is not None
+    )
+    if not in_type:
+        raise SectorNotFoundError
 
 
 def _read(session: Session, property_id: str, sector_id: str) -> PropertySectorManagers:

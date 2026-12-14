@@ -102,7 +102,8 @@ function personLink(person, propertyName) {
  * - Os responsáveis do setor aparecem sem "cargo · propriedade": o contrato não
  *   traz o cargo deles (`PropertySectorManager`), e o cargo sai do frame
  *   (DEC-057, q4).
- * - Os cargos aparecem só na contagem "Cargos ativos", sem a lista (DEC-057, q6).
+ * - Os cargos aparecem só na contagem "Cargos ativos", sem a lista (DEC-057, q6). A
+ *   lista do setor mantém o cargo inativado (RN-ORG-99), por isso só os ativos contam.
  * - Na propriedade inativa, "Editar" some e o bloco mostra "Sem responsável"
  *   (DEC-057, q8). O detalhe não traz a situação da propriedade, mas só ela fica
  *   sem principal (RN-ORG-21 e RN-ORG-34): sem responsável próprio e sem o da
@@ -256,7 +257,10 @@ export default function PropertySectorScreen() {
                   label="Colaboradores"
                   value={typeof collaboratorsCount === "number" ? collaboratorsCount : "—"}
                 />
-                <Tile label="Cargos ativos" value={data.jobTitles?.length ?? 0} />
+                <Tile
+                  label="Cargos ativos"
+                  value={(data.jobTitles ?? []).filter((item) => item.status === "active").length}
+                />
               </View>
             </Card>
 
