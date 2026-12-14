@@ -1,7 +1,9 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Avatar from "@/components/ui/Avatar";
 import Icon from "@/components/ui/Icon";
+import FormattedText, { FORMATTED_TEXT_TONES } from "@/features/chat/components/FormattedText";
 import { formatMessageTime } from "@/features/chat/conversation-presentation";
+import { plainText } from "@/features/chat/markdown";
 import { MESSAGE_STATUS } from "@/features/chat/message-model";
 import { colors, fontVariants } from "@/theme";
 
@@ -11,7 +13,9 @@ const AVATAR_SIZE = 32;
 
 /**
  * `Chat / Balão de mensagem` (SPEC-024; CHAT 24.01, 24.04, 24.06, 24.07 e 24.09): o
- * texto como foi escrito, com quebras de linha e emoji, e a hora. A enviada
+ * texto como foi escrito, com quebras de linha e emoji, e a hora. A marcação
+ * do MVP aparece formatada, e o leitor de tela lê o texto sem os símbolos
+ * (SPEC-032, CHAT 32.01). A enviada
  * pelo colaborador fica à direita; a recebida, à esquerda, e, no grupo e no
  * canal (`showAuthor`), com a foto e o nome do autor.
  *
@@ -61,7 +65,7 @@ export default function MessageBubble({
       ) : null}
       <View style={[styles.column, isOwn ? styles.columnOwn : styles.columnReceived]}>
         <View
-          accessibilityLabel={`${authorName}: ${message.body}. ${situation}`}
+          accessibilityLabel={`${authorName}: ${plainText(message.body)}. ${situation}`}
           accessible
           style={[styles.bubble, isOwn ? styles.bubbleOwn : styles.bubbleReceived]}
         >
@@ -70,7 +74,11 @@ export default function MessageBubble({
               {message.author?.name?.trim() || "Colega"}
             </Text>
           ) : null}
-          <Text style={[styles.body, isOwn ? styles.bodyOwn : styles.bodyReceived]}>{message.body}</Text>
+          <FormattedText
+            style={[styles.body, isOwn ? styles.bodyOwn : styles.bodyReceived]}
+            text={message.body}
+            tone={isOwn ? FORMATTED_TEXT_TONES.OWN : FORMATTED_TEXT_TONES.RECEIVED}
+          />
           <View style={styles.meta}>
             {pendingLabel ? (
               <>

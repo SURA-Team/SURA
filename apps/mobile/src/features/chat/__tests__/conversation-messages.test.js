@@ -48,6 +48,7 @@ const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { Text, TextInput } = require("react-native");
 const MessageBubble = require("@/features/chat/components/MessageBubble").default;
+const FormattedText = require("@/features/chat/components/FormattedText").default;
 const {
   dayLabelOf,
   formatMessageTime,
@@ -243,7 +244,12 @@ describe("mensagens da conversa", () => {
     await settle();
 
     expect(bodies()[bodies().length - 1]).toBe(body);
-    expect(texts()).toContain(body);
+    // SPEC-032: o balão desenha o texto em `Text` aninhados (`FormattedText`);
+    // o que aparece, juntando os trechos, é o texto como foi escrito.
+    const shown = (node) =>
+      node.children.map((child) => (typeof child === "string" ? child : shown(child))).join("");
+    const lastBubble = bubbles()[bubbles().length - 1];
+    expect(shown(lastBubble.findByType(FormattedText).findAllByType(Text)[0])).toBe(body);
   });
 });
 

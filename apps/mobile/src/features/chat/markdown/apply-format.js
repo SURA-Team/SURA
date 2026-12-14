@@ -11,8 +11,9 @@
 //   list   → `- ` no começo de cada linha da seleção
 //   link   → `[seleção](https://)`
 //
-// Sem texto selecionado, nada muda: o que os botões fazem sem seleção segue o
-// frame CHAT 32.02, ainda não conferido.
+// Sem texto selecionado, nada muda. Conferido no frame CHAT 32.02 (T027): a
+// barra só aparece com texto selecionado (sem seleção, CHAT 32.01 e 32.03 não
+// a mostram), e depois do negrito "Atenção" continua selecionado.
 
 /** Formatos dos botões, na ordem da barra. */
 export const FORMATS = Object.freeze({

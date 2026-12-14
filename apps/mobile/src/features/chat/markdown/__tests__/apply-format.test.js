@@ -102,6 +102,16 @@ describe("applyFormat com texto selecionado", () => {
   });
 });
 
+describe("applyFormat no exemplo do CHAT 32.02", () => {
+  it("negrito em \"Atenção\" mantém o texto selecionado", () => {
+    const text = "Atenção: check-in às 15h";
+    const result = applyFormat(text, selectionOf(text, "Atenção"), FORMATS.BOLD);
+
+    expect(result.text).toBe("**Atenção**: check-in às 15h");
+    expect(result.text.slice(result.selection.start, result.selection.end)).toBe("Atenção");
+  });
+});
+
 describe("applyFormat sem efeito", () => {
   it("sem seleção, o texto e o cursor ficam como estão", () => {
     const text = "Chegada amanhã";

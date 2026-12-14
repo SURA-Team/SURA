@@ -2,6 +2,8 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { Keyboard, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import Button, { BUTTON_CONTENTS, BUTTON_SIZES } from "@/components/ui/Button";
+import FormatToolbar, { appliedFormats } from "@/features/chat/components/FormatToolbar";
+import { applyFormat } from "@/features/chat/markdown/apply-format";
 import { exceedsMessageLimit, isSendableText } from "@/features/chat/message-model";
 import { markUserInteraction } from "@/services/chat/realtime/user-activity";
 import { colors, fontVariants } from "@/theme";
@@ -51,6 +53,10 @@ function useKeyboardHeight() {
  *   encontra texto, e a mensagem é enviada uma vez só (caso de borda do toque
  *   duplo).
  * - Digitar conta como interação para a conexão em tempo real (ADR-043, item 4).
+ * - Com texto selecionado, a barra de formatação aparece acima do campo
+ *   (SPEC-032, FR-001a; CHAT 32.02). Cada botão aplica a marcação à seleção
+ *   por `applyFormat`, e o texto continua selecionado, com o botão do formato
+ *   aplicado ativo. Sem seleção, a barra não aparece (CHAT 32.01 e 32.03).
  *
  * O campo fica fixo acima do teclado, fora de uma rolagem; por isso é um
  * `TextInput` próprio, na lista de exceções do `eslint.config.js`.
@@ -63,6 +69,10 @@ export default function Composer({ onSend }) {
   // O texto atual para o toque no botão, que pode chegar antes da nova
   // renderização (toque duplo).
   const textRef = useRef("");
+  // Seleção do campo, para a barra de formatação. `forcedSelection` só vale
+  // depois de um botão de formatação, até o campo informar a seleção nova.
+  const [selection, setSelection] = useState({ start: 0, end: 0 });
+  const [forcedSelection, setForcedSelection] = useState(null);
   const insets = useContext(SafeAreaInsetsContext);
   const keyboardHeight = useKeyboardHeight();
   // O layout do Chat já reserva a área segura inferior abaixo do rodapé.
@@ -70,10 +80,27 @@ export default function Composer({ onSend }) {
 
   const overLimit = exceedsMessageLimit(text);
   const canSend = isSendableText(text);
+  const hasSelection = text.length > 0 && selection.start !== selection.end;
 
   function handleChange(value) {
     textRef.current = value;
     setText(value);
+    markUserInteraction();
+  }
+
+  function handleSelectionChange(event) {
+    const next = event?.nativeEvent?.selection;
+    if (!next) return;
+    setSelection({ start: next.start, end: next.end });
+    setForcedSelection(null);
+  }
+
+  function handleFormat(format) {
+    const result = applyFormat(textRef.current, selection, format);
+    textRef.current = result.text;
+    setText(result.text);
+    setSelection(result.selection);
+    setForcedSelection(result.selection);
     markUserInteraction();
   }
 
@@ -83,6 +110,8 @@ export default function Composer({ onSend }) {
 
     textRef.current = "";
     setText("");
+    setSelection({ start: 0, end: 0 });
+    setForcedSelection(null);
     onSend?.(body);
   }
 
@@ -93,6 +122,11 @@ export default function Composer({ onSend }) {
           {MESSAGE_LIMIT_NOTICE}
         </Text>
       ) : null}
+      {hasSelection ? (
+        <View style={styles.toolbar}>
+          <FormatToolbar active={appliedFormats(text, selection)} onFormat={handleFormat} />
+        </View>
+      ) : null}
       <View style={styles.row}>
         <TextInput
           accessibilityLabel="Escreva uma mensagem"
@@ -100,8 +134,10 @@ export default function Composer({ onSend }) {
           onBlur={() => setIsFocused(false)}
           onChangeText={handleChange}
           onFocus={() => setIsFocused(true)}
+          onSelectionChange={handleSelectionChange}
           placeholder="Escreva uma mensagem"
           placeholderTextColor={colors.text.placeholder}
+          selection={forcedSelection ?? undefined}
           style={[styles.input, (isFocused || text.length > 0) && styles.inputActive]}
           textAlignVertical="center"
           value={text}
@@ -131,6 +167,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface.default,
   },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+  // 8 pontos entre a barra e o campo (CHAT 32.02), com o `gap` de 6.
+  toolbar: { marginBottom: 2 },
   input: {
     flex: 1,
     minHeight: SEND_BUTTON_SIZE,
