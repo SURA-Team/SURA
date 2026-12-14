@@ -517,6 +517,10 @@ modo real, são montadas a partir de Estrutura Organizacional (veja
 - `getUserFilterOptions()`: propriedades, setores e cargos dos filtros da lista.
 - `getTransferOptions(context)`: a estrutura inteira, sem escopo, para o destino
   da transferência (TASK-USER-018); exige `users.users.transfer`.
+- `reactivateUser(id, { officialLink }, idempotencyKey, context)` e
+  `getReactivationOptions(context)` (SPEC-016): exigem `users.users.reactivate`, que
+  no mock só o administrador tem. O reativado entra com `MOCK_TEMPORARY_PASSWORD` e
+  troca a senha, sem o autocadastro.
 
 Os dados ficam em `fixtures/users-fixtures.js`: cerca de 30 usuários ligados às
 propriedades e setores das outras fixtures, convites e um cadastro pendente.
@@ -543,6 +547,9 @@ sempre dentro do prazo e "expirado" sempre fora dele.
 | Motivo ausente | Inativar sem motivo | 400 `VALIDATION_ERROR`, `details.field: "reason"` |
 | Transferência | Transferir **Marina Souza** para outra propriedade, ou **Ana Prado** para outro setor da Sede Curitiba (admin ou RH) | O vínculo oficial muda na hora; o resumo do setor da propriedade não muda, porque as contagens de colaboradores do mock são sintéticas. `transferUser` devolve `{ user, warnings }` |
 | Troca de cargo sem perfis | `transferUser` com cargo novo e `roles: []` | 409 `USER_WITHOUT_ROLES`, exceto para Marina Souza (`MOCK_ADMIN_USER_EMAILS`) |
+| Reativação | Reativar **Fábio Siqueira** ou **Gil Moraes** (admin) | 200, com o vínculo novo; a mesma chave devolve a mesma resposta, e com outro vínculo, 409 `IDEMPOTENCY_KEY_REUSED` |
+| Reativação indisponível | Reativar **Hugo Indisponível** | 503 `SERVICE_UNAVAILABLE` na primeira tentativa de cada execução; a repetição conclui |
+| Cargo sem perfil | Reativar ou convidar com o cargo **Sem perfil**, do setor Governança | 409 `JOB_TITLE_WITHOUT_ROLES`; nada muda |
 | Destino igual | `transferUser` com a propriedade, o setor e o cargo atuais | 409 `TRANSFER_SAME_DESTINATION` (a tela desabilita "Transferir" antes) |
 | Transferência indisponível | Transferir **Paulo Indisponível** | 503 `SERVICE_UNAVAILABLE`; o vínculo continua o mesmo |
 | E-mail já usado | Convidar `carlos.menezes@redeandrade.com.br` ou `debora.campos@gmail.com` | 409 `USER_EMAIL_ALREADY_IN_USE` |

@@ -15,7 +15,7 @@ import {
   parseMockRefreshToken,
 } from "../mocks/fixtures/auth-fixtures";
 import { USER_STATUS } from "../users/user-status";
-import { findUserForLogin } from "../users/users-service.mock";
+import { clearTemporaryPassword, findUserForLogin } from "../users/users-service.mock";
 import { parseSessionResponse } from "./parse-session-response";
 
 // Senhas trocadas nesta execução por quem entrou com a senha temporária,
@@ -105,6 +105,8 @@ export async function login({ email, password } = {}) {
  *
  * - convidado com a senha temporária: sessão restrita, com
  *   `passwordChangeRequired: true`;
+ * - reativado que ainda não trocou a senha temporária: o mesmo, e nenhuma senha
+ *   anterior vale (SPEC-016, cenário 1.4);
  * - convite expirado com a senha temporária: `AUTH_TEMPORARY_PASSWORD_EXPIRED`;
  * - quem já trocou a senha nesta execução entra com a nova; o cadastro
  *   pendente das fixtures, sem troca registrada, entra com `MOCK_PASSWORD`;
@@ -114,7 +116,10 @@ function loginInvitee(invitee, password) {
   const sessionAccount = { id: invitee.id, email: invitee.email, roles: INVITEE_ROLES };
   const changedPassword = changedPasswords.get(invitee.email);
 
-  if (invitee.status === USER_STATUS.INVITED && !changedPassword) {
+  if (
+    (invitee.status === USER_STATUS.INVITED && !changedPassword) ||
+    (invitee.status === USER_STATUS.ACTIVE && invitee.hasTemporaryPassword)
+  ) {
     if (password !== MOCK_TEMPORARY_PASSWORD) throw invalidCredentialsError();
 
     return parseSessionResponse({
@@ -162,8 +167,8 @@ function accessTokenFailedError() {
 }
 
 /**
- * `changePassword`. No mock só os convidados das fixtures de usuários trocam
- * a senha; para as contas de teste fixas a operação responde como se a senha
+ * `changePassword`. No mock só os usuários das fixtures de usuários trocam a
+ * senha; para as contas de teste fixas a operação responde como se a senha
  * atual estivesse errada.
  */
 export async function changePassword({ accessToken, currentPassword, newPassword } = {}) {
@@ -175,9 +180,10 @@ export async function changePassword({ accessToken, currentPassword, newPassword
   const invitee = findUserForLogin({ id: userId });
   if (!invitee) throw accessTokenFailedError();
 
-  const expectedPassword =
-    changedPasswords.get(invitee.email) ??
-    (invitee.status === USER_STATUS.INVITED ? MOCK_TEMPORARY_PASSWORD : MOCK_PASSWORD);
+  const expectedPassword = invitee.hasTemporaryPassword
+    ? MOCK_TEMPORARY_PASSWORD
+    : (changedPasswords.get(invitee.email) ??
+      (invitee.status === USER_STATUS.INVITED ? MOCK_TEMPORARY_PASSWORD : MOCK_PASSWORD));
   if (currentPassword !== expectedPassword) throw accessTokenFailedError();
 
   // Igual à atual (`RN-AUTH-40`) ou fora da política: o campo recusado é
@@ -195,6 +201,7 @@ export async function changePassword({ accessToken, currentPassword, newPassword
   }
 
   changedPasswords.set(invitee.email, newPassword);
+  clearTemporaryPassword(invitee.id);
 
   return { message: "Senha alterada com sucesso." };
 }

@@ -8,11 +8,15 @@ const { ACCESS_STAGE, resolveAccessStage } = require("../auth/access-stage");
 const {
   completeMyRegistration,
   getMyProfile,
+  inactivateUser,
+  listUsers,
   lookupAddressByPostalCode,
+  reactivateUser,
   uploadProfilePhoto,
   USER_STATUS,
 } = require("../users/users-service");
 const { resetUsersMock } = require("../users/users-service.mock");
+const { ApiRequestError, getLoginErrorMessage } = require("../http/errors");
 const { MOCK_PASSWORD, MOCK_TEMPORARY_PASSWORD } = require("../mocks/fixtures/auth-fixtures");
 
 const INVITEE = "primeiro.acesso@gmail.com";
@@ -259,5 +263,71 @@ describe("autocadastro (FEAT-USER-013)", () => {
     await expect(
       uploadProfilePhoto({ uri: "file://x.jpg", fileName: "foto-recusada.jpg" }),
     ).resolves.toMatchObject({ verification: "rejected" });
+  });
+});
+
+describe("primeiro acesso do reativado (SPEC-016, cenário 1.4)", () => {
+  const ADMIN = { roles: ["admin"], userId: "admin" };
+  const EMAIL = "fabio.siqueira@redeandrade.com.br";
+  const OFFICIAL_LINK = {
+    propertyId: "property-4",
+    sectorId: "sector-governanca",
+    jobTitleId: "job-title-camareira",
+  };
+
+  async function reactivate(idempotencyKey = "k1") {
+    const { items } = await listUsers({ search: EMAIL, filters: { status: "inactive" } }, ADMIN);
+    await reactivateUser(items[0].id, { officialLink: OFFICIAL_LINK }, idempotencyKey, ADMIN);
+
+    return items[0].id;
+  }
+
+  it("troca a senha temporária e vai à tela inicial, sem o autocadastro", async () => {
+    await reactivate();
+
+    await expect(login({ email: EMAIL, password: MOCK_PASSWORD })).rejects.toMatchObject({
+      code: "INVALID_CREDENTIALS",
+    });
+    const session = await login({ email: EMAIL, password: MOCK_TEMPORARY_PASSWORD });
+    expect(session.passwordChangeRequired).toBe(true);
+    await expect(resolveAccessStage(session)).resolves.toBe(ACCESS_STAGE.PASSWORD_CHANGE);
+
+    const unrestricted = await signInAndChangePassword(EMAIL);
+    await expect(resolveAccessStage(unrestricted)).resolves.toBe(ACCESS_STAGE.READY);
+    expect((await getMyProfile(contextOf(unrestricted))).status).toBe(USER_STATUS.ACTIVE);
+
+    await expect(login({ email: EMAIL, password: MOCK_TEMPORARY_PASSWORD })).rejects.toMatchObject({
+      code: "INVALID_CREDENTIALS",
+    });
+    const again = await login({ email: EMAIL, password: NEW_PASSWORD });
+    expect(again).not.toHaveProperty("passwordChangeRequired");
+    await expect(resolveAccessStage(again)).resolves.toBe(ACCESS_STAGE.READY);
+  });
+
+  it("a senha definitiva de antes da inativação não volta a valer", async () => {
+    const id = await reactivate();
+    await signInAndChangePassword(EMAIL);
+    await inactivateUser(id, { reason: "Desligamento" }, ADMIN);
+    await reactivate("k2");
+
+    await expect(login({ email: EMAIL, password: NEW_PASSWORD })).rejects.toMatchObject({
+      code: "INVALID_CREDENTIALS",
+    });
+    await expect(login({ email: EMAIL, password: MOCK_TEMPORARY_PASSWORD })).resolves.toMatchObject({
+      passwordChangeRequired: true,
+    });
+  });
+
+  it("a senha temporária vencida orienta o convidado e o reativado (DEC-108 q1)", () => {
+    expect(
+      getLoginErrorMessage(
+        new ApiRequestError("Texto do servidor.", {
+          status: 401,
+          code: "AUTH_TEMPORARY_PASSWORD_EXPIRED",
+        }),
+      ),
+    ).toBe(
+      'Sua senha temporária venceu. Se você recebeu um convite, peça um novo a quem convidou. Se o seu acesso foi reativado, toque em "Esqueci minha senha".',
+    );
   });
 });

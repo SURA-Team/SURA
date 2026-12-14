@@ -54,6 +54,23 @@ export async function getTransferOptions(context = {}) {
   return implementation().getTransferOptions(context);
 }
 
+/**
+ * `reactivateUser` (SPEC-016, ADR-056): `input` é `{ officialLink }`, o vínculo
+ * novo. Repetir com a mesma `idempotencyKey` não reativa de novo. Devolve
+ * `{ id, name, status, officialLink, reactivatedAt }`, sem dados pessoais.
+ */
+export async function reactivateUser(id, input, idempotencyKey, context = {}) {
+  return implementation().reactivateUser(id, input, idempotencyKey, context);
+}
+
+/**
+ * Vínculos da reativação, com a fonte e o formato de `getTransferOptions`. Fora
+ * do contrato.
+ */
+export async function getReactivationOptions(context = {}) {
+  return implementation().getReactivationOptions(context);
+}
+
 /** `input` no formato de `InvitationInput`; devolve o convidado. */
 export async function inviteUser(input, context = {}) {
   return implementation().inviteUser(input, context);
