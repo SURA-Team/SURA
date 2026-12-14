@@ -19,7 +19,7 @@ description: "Lista de tarefas da SPEC-031 — Edição e exclusão de mensagens
 
 - **Espera o #206**: a tarefa aplica o ADR-059 (versões anteriores, exclusão lógica ou auditoria do fato). Pode ser escrita antes, mas o PR só recebe merge depois do merge do #206 (AGENTS.md, "Como agir", item 2).
 - **Espera o merge do #210**: a tarefa aplica o ADR-063 (permissão `chat.messages.moderate` e quem modera). Pode ser escrita antes, mas o PR só recebe merge depois do merge do #210.
-- **Ver a D-031-1**: o código de resposta à mensagem já excluída depende da resposta do Tech Lead à divergência com o ADR-019 ([plano, Pendências](plan.md#pendências-de-tela-e-escopo)). Até lá, vale o contrato desta branch.
+- **D-031-1 decidida** (Tech Lead, 2026-12-14): editar a mensagem já excluída responde 404 `MESSAGE_NOT_FOUND`; a exclusão repetida, 200 com o aviso ([plano, Pendências](plan.md#pendências-de-tela-e-escopo)).
 
 A DEC-090 q1 e a DEC-100 q1 e q2 foram decididas em 2026-12-11 e estão no `spec.md` (FR-008, FR-009, cenários 1.6 a 1.8 e o caso de borda do tipo desconhecido); as tarefas que as esperavam (T044, T045, T046 e T075) seguem sem espera.
 
@@ -150,10 +150,10 @@ Nos arquivos que a SPEC-032 e a SPEC-034 também mudam, siga a tabela [Arquivos 
 ### Testes da história de usuário 2 (ao menos um por cenário de aceite) ⚠️
 
 - [ ] T048 [P] [US2] Testes unitários das regras de exclusão do autor: só até o prazo (cenário 2.2), sem exigir `canPublish` (decisão N3 do plano), e a própria mensagem do dono ou de quem tem `chat.messages.moderate` segue a regra do autor (decisão N4), em services/chat-api/tests/unit/test_message_change_rules.py
-- [ ] T049 [P] [US2] Teste de contrato de `deleteMessage` pelo autor: 200 com `deletion.by: author` e `deletedAt`, sem `body` nem `editedAt` (cenário 2.1); 409 `MESSAGE_WINDOW_EXPIRED` depois do prazo (cenário 2.2); 200 igual na repetição (ver a D-031-1); 404 `MESSAGE_NOT_FOUND`; e a lista de conversas com a prévia sem `body`, em services/chat-api/tests/contract/test_delete_message_contract.py
+- [ ] T049 [P] [US2] Teste de contrato de `deleteMessage` pelo autor: 200 com `deletion.by: author` e `deletedAt`, sem `body` nem `editedAt` (cenário 2.1); 409 `MESSAGE_WINDOW_EXPIRED` depois do prazo (cenário 2.2); 200 igual na repetição (D-031-1); 404 `MESSAGE_NOT_FOUND`; e a lista de conversas com a prévia sem `body`, em services/chat-api/tests/contract/test_delete_message_contract.py
 - [ ] T050 [P] [US2] Teste de contrato de que o contrato não tem exclusão em massa: a única operação `DELETE` sobre mensagens é a do `messageId`, sem corpo nem lista de identificadores (cenário 2.5, FR-006), em services/chat-api/tests/contract/test_no_bulk_message_deletion_contract.py
-- [ ] T051 [P] [US2] Teste de integração da exclusão lógica: depois de excluir, `messages.body` e as versões continuam no banco, `listConversationMessages` devolve o aviso no mesmo `seq`, a prévia da lista vem sem o texto, `lastActivityAt` e a ordem da lista de conversas não mudam ([pesquisa, R5](research.md#r5-versões-anteriores-e-exclusão-lógica)), e editar a excluída é recusada com o código do contrato, hoje 409, ou o que a D-031-1 indicar (cenário 2.1, ADR-059 itens 5 e 6). **Espera o #206. Ver a D-031-1.** Em services/chat-api/tests/integration/test_message_logical_deletion.py
-- [ ] T052 [P] [US2] Teste de integração de edição e exclusão simultâneas: a mensagem nunca fica excluída com texto novo visível, e a edição que chega depois da exclusão é recusada, com o código da D-031-1. **Espera o #206. Ver a D-031-1.** Em services/chat-api/tests/integration/test_message_edit_delete_race.py
+- [ ] T051 [P] [US2] Teste de integração da exclusão lógica: depois de excluir, `messages.body` e as versões continuam no banco, `listConversationMessages` devolve o aviso no mesmo `seq`, a prévia da lista vem sem o texto, `lastActivityAt` e a ordem da lista de conversas não mudam ([pesquisa, R5](research.md#r5-versões-anteriores-e-exclusão-lógica)), e editar a excluída é recusada com 404 `MESSAGE_NOT_FOUND` (D-031-1) (cenário 2.1, ADR-059 itens 5 e 6). **Espera o #206.** Em services/chat-api/tests/integration/test_message_logical_deletion.py
+- [ ] T052 [P] [US2] Teste de integração de edição e exclusão simultâneas: a mensagem nunca fica excluída com texto novo visível, e a edição que chega depois da exclusão é recusada com 404 `MESSAGE_NOT_FOUND` (D-031-1). **Espera o #206.** Em services/chat-api/tests/integration/test_message_edit_delete_race.py
 - [ ] T053 [P] [US2] Teste unitário da auditoria da exclusão: `ChatMessageDeleted` com quem excluiu, a mensagem, `conversationId` e a hora, sem o texto (cenário 2.4, SC-002). **Espera o #206.** Em services/chat-api/tests/unit/test_message_audit.py
 
 ### Implementação da história de usuário 2
@@ -234,7 +234,7 @@ Os casos de borda que dependem de outras specs não têm tarefa aqui: a citaçã
 
 - **Espera o #206**: T027, T029, T030, T033, T034, T036, T037 (gravação da versão e auditoria), T051, T052, T053, T054, T055 (gravação), T056, T057 (gravação e auditoria), T065 e T069 (gravação e auditoria).
 - **Espera o merge do #210**: T067, T068 e T069 (regra de quem modera). O PR inteiro só recebe merge depois do #210, que também põe `MESSAGE_WINDOW_EXPIRED` no catálogo do ADR-019.
-- **Ver a D-031-1**: T049 (repetição), T051 e T052.
+- **D-031-1 (decidida)**: T049 (repetição), T051 e T052 seguem a decisão.
 
 ### Dentro de cada história
 

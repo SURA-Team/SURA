@@ -137,13 +137,13 @@ Decididas em 2026-12-11 e aplicadas no `spec.md` e no `tasks.md` em 2026-12-14:
 Motivo: o mesmo valor esconde as ações (CHAT 31.02) e conta o tempo (CHAT 31.01); somar no aplicativo copiaria a regra dos 15 minutos (princípio VIII) e erraria se a janela mudar por configuração.
 Como desfazer: o aplicativo passa a somar a janela a `createdAt`, sem mudar o contrato.
 
-Para o Tech Lead (contradição com ADR, não decidida aqui):
+**D-031-1 — Que código recebe quem edita uma mensagem já excluída, e o que responde a exclusão repetida?** Decisão (Tech Lead, 2026-12-14), aceitando a recomendação:
 
-**D-031-1 — Que código recebe quem edita uma mensagem já excluída, e o que responde a exclusão repetida?**
-
-- Contexto: o ADR-019, revisto no #208 (na `dev`), diz que `MESSAGE_NOT_FOUND` "responde à mensagem inexistente e à mensagem que o colaborador não vê numa conversa que ele vê, como [...] a excluída". Este plano ([R4](research.md#r4-quem-edita-e-quem-exclui), [R10](research.md#r10-códigos-de-erro), N8), o contrato (`editMessage`: 409 `CONVERSATION_ACTION_NOT_ALLOWED` à "já excluída"; `deleteMessage`: 200 com o aviso à "já excluída antes") e as tarefas T049, T051 e T052 tratam a excluída como mensagem visível (o aviso fica no mesmo `seq`). A SPEC-034, na D-034-4 dela, recomenda 404 `MESSAGE_NOT_FOUND` para fixar ou favoritar a excluída, dizendo ser "o mesmo tratamento que a SPEC-031 dá à excluída", o que o contrato desta spec hoje não diz.
-- Recomendação: (a) editar a excluída responde 404 `MESSAGE_NOT_FOUND`, como o ADR-019 e a D-034-4, trocando a descrição de `editMessage` no contrato (ainda `APROVADO_NAO_IMPLEMENTADO`, sem consumidor publicado), a R4, a R10 e as tarefas T051 e T052; no aplicativo, esse 404 na edição fecha o modo de edição e recarrega a página mais recente, que mostra o aviso, em vez de tirar a mensagem da tela; (b) a exclusão repetida continua com 200 e o aviso (N8), para a nova tentativa depois de falha de rede não virar erro, com uma linha na revisão do ADR-019 que o #210 já faz na classe Chat: "a repetição de `deleteMessage` devolve o aviso". Motivo: uma só regra para a excluída nas specs do Chat, sem perder a repetição segura da exclusão.
-- Até a resposta: só T049 (repetição), T051 e T052 dependem disso, e T051 e T052 já esperam o #206.
+- Editar a excluída responde 404 `MESSAGE_NOT_FOUND`, como o ADR-019 e a D-034-4. No aplicativo, esse 404 na edição fecha o modo de edição e recarrega a página mais recente, que mostra o aviso, em vez de tirar a mensagem da tela.
+- A exclusão repetida continua com 200 e o aviso (N8), para a nova tentativa depois de falha de rede não virar erro; o ADR-019, na revisão do #210, registra essa exceção.
+- **Motivo:** uma só regra para a excluída nas specs do Chat, sem perder a repetição segura da exclusão.
+- **Como desfazer:** voltar `editMessage` a 409 `CONVERSATION_ACTION_NOT_ALLOWED` no contrato, na R4, na R10 e nas tarefas T051 e T052, e tirar a exceção do ADR-019.
+- Ajustados: contrato (`editMessage`, `deleteMessage`, `MessageNotFound`, `ConversationConflict`), R4, R10, T049, T051 e T052.
 
 ## Dependências e o que espera merge
 
@@ -186,6 +186,7 @@ Como desfazer: depois dos merges, mover o código dos arquivos novos para os ant
 | `api/schemas/messages.py` | 032: `linkPreview` na montagem e `linkPreviewId` na entrada; 034: `viewerMarks` em `Message` | A montagem por lista fechada (T010) vai para `api/schemas/message_presenter.py`, novo. `present_message` mantém o nome e a assinatura e, na mensagem com `deletion`, devolve a lista fechada; na não excluída, segue o caminho atual com `kind`, `editedAt` e `editableUntil` acrescentados ao fim. `EditMessageInput` e `message_updated_event` entram ao fim do arquivo |
 | `api/routes/messages.py` | 032 e 034 criam rotas em arquivos próprios | `PATCH` e `DELETE` ao fim do arquivo (T038, T058) |
 | `application/message_fanout.py` | 034: uma entrada no despacho para `pinnedMessages` | Uma entrada no despacho de `on_notice` para `messageUpdated`, que chama `application/message_updated_fanout.py`, novo, com os destinatários e a montagem do evento (T016) |
+| `api/realtime_runtime.py` | 034: a ligação do fanout das fixadas (poucas linhas na montagem do `MessageFanout`) | Só a ligação: o argumento `updated=` na montagem do `MessageFanout`, a janela de `editableUntil` no construtor do evento `message.created` e a função `build_message_updated_fanout` ao fim do arquivo (T016) |
 | `infrastructure/database/models.py` | 032 e 034: modelos novos ao fim do arquivo | As colunas novas na classe da mensagem (T006, T033, T054) e `MessageVersion` ao fim do arquivo |
 | `application/message_change_service.py` (novo aqui) | 032 (T075): a prévia na edição; 034 (T068): apagar as marcações na transação da exclusão | `edit_message` e `delete_message` com a transação no caso de uso, e a gravação, o aviso e a auditoria em passos separados e nomeados, para a 032 e a 034 acrescentarem uma chamada cada, dentro da transação, sem mexer na regra |
 | `apps/mobile/src/services/chat/chat-service.*` | 032: `createLinkPreview` e `linkPreviewId`; 034: fachada própria, `saved-messages-service.js`, e só `canPinMessages` na conversa do mock | `editMessage` e `deleteMessage` ao fim dos arquivos de API, mock e fachada; no mock, `canModerateMessages` ao lado dos outros campos de `viewer` (T019) |

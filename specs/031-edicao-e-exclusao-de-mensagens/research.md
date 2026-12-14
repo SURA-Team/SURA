@@ -6,7 +6,7 @@ As decisões de produto estão na spec e na aba [Decisões do Suricato](https://
 
 A spec cresce sobre a [SPEC-024 — Envio e recebimento de mensagens em tempo real](../024-mensagens-em-tempo-real/plan.md), ainda em PR (#161), empilhada nesta branch: `messages`, `seq`, `sendMessage`, `listConversationMessages`, o aviso `pg_notify('chat_realtime', ...)` e a distribuição por instância. Os nomes usados aqui são os daquela branch.
 
-Não resta `NEEDS CLARIFICATION`: a DEC-090 e a DEC-100 foram decididas em 2026-12-11 ([R12](#r12-aplicativo)). A divergência D-031-1 com o ADR-019 está no [plano](plan.md#pendências-de-tela-e-escopo).
+Não resta `NEEDS CLARIFICATION`: a DEC-090 e a DEC-100 foram decididas em 2026-12-11 ([R12](#r12-aplicativo)). A divergência D-031-1 com o ADR-019 foi decidida pela Tech Lead em 2026-12-14 ([plano](plan.md#pendências-de-tela-e-escopo)).
 
 ## R1. O formato da mensagem: `kind`, `body` opcional e o aviso de excluída
 
@@ -59,7 +59,7 @@ Não resta `NEEDS CLARIFICATION`: a DEC-090 e a DEC-100 foram decididas em 2026-
 
 Toda operação começa pela conversa: sem participação vigente, HTTP 404 `CONVERSATION_NOT_FOUND`, como na SPEC-024. Depois, a mensagem: inexistente, de outra conversa ou anterior à entrada do colaborador no período vigente (DEC-017 q3), HTTP 404 `MESSAGE_NOT_FOUND`.
 
-- **Editar:** só o autor, só em mensagem não excluída, só até o prazo e só se ele ainda pode escrever na conversa, pela mesma função de `viewer.canPublish` que o `sendMessage` usa (SPEC-024, pesquisa R11). Assim a edição herda, sem regra nova, o canal geral (403 com `chat.generalChannel.publish`), a conversa só leitura, o canal manual sem liberação e, quando a SPEC-023 entrar, o perfil restrito. Na conversa 1 pra 1, a situação do colega é conferida como no envio. Mensagem de outra pessoa, já excluída ou sem poder escrever: HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
+- **Editar:** só o autor, só em mensagem não excluída, só até o prazo e só se ele ainda pode escrever na conversa, pela mesma função de `viewer.canPublish` que o `sendMessage` usa (SPEC-024, pesquisa R11). Assim a edição herda, sem regra nova, o canal geral (403 com `chat.generalChannel.publish`), a conversa só leitura, o canal manual sem liberação e, quando a SPEC-023 entrar, o perfil restrito. Na conversa 1 pra 1, a situação do colega é conferida como no envio. Mensagem já excluída: HTTP 404 `MESSAGE_NOT_FOUND`, como o ADR-019 (decisão da Tech Lead, D-031-1). Mensagem de outra pessoa ou sem poder escrever: HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
 - **Excluir a própria mensagem:** o autor, até o prazo, sem exigir `canPublish`: tirar o próprio conteúdo não é publicar, e o autor que perdeu a liberação no canal manual, ou cujo colega foi inativado, ainda pode apagar uma mensagem enviada por engano. Fica `deletion.by = author`. Vale também quando o autor é o dono ou tem `chat.messages.moderate`: a própria mensagem segue sempre a regra do autor, com prazo.
 - **Remover a mensagem de outra pessoa (moderação):**
   - grupo: o dono vigente (`role = owner`) ou quem tem `chat.messages.moderate`;
@@ -123,11 +123,12 @@ Seguindo a regra de crescimento do ADR-019 (código novo só quando o cliente ag
 | --- | --- | --- |
 | Prazo de 15 minutos vencido (autor) | 409 `MESSAGE_WINDOW_EXPIRED` | Novo. O aplicativo mostra o erro do CHAT 31.07 e oferece "Enviar como nova mensagem" (DEC-090 q1) |
 | Mensagem inexistente, de outra conversa, expurgada ou anterior à entrada | 404 `MESSAGE_NOT_FOUND` | Novo. O aplicativo tira a mensagem da tela, o que não faz com a conversa inexistente |
-| Mensagem de outra pessoa (editar), já excluída (editar), sem poder escrever (editar), moderação na 1 pra 1 | 409 `CONVERSATION_ACTION_NOT_ALLOWED` | Reaproveitado: o aplicativo já esconde a ação, e o código cobre a chamada direta |
+| Mensagem já excluída (editar) | 404 `MESSAGE_NOT_FOUND` | ADR-019 (D-031-1). Na edição, o aplicativo fecha o modo de edição e recarrega a página mais recente, que mostra o aviso |
+| Mensagem de outra pessoa (editar), sem poder escrever (editar), moderação na 1 pra 1 | 409 `CONVERSATION_ACTION_NOT_ALLOWED` | Reaproveitado: o aplicativo já esconde a ação, e o código cobre a chamada direta |
 | Moderação sem ser dono e sem `chat.messages.moderate` | 403 `FORBIDDEN`, `requiredPermission` | ADR-019 |
 | Texto vazio, só espaços, longo demais | 400 `VALIDATION_ERROR`, campo `body` | ADR-011 |
 
-`MESSAGE_NOT_FOUND` está no catálogo do ADR-019 desde o merge do #208; `MESSAGE_WINDOW_EXPIRED` entra pelo #210. A mensagem já excluída tem a divergência D-031-1 com o texto do ADR-019 ([plano](plan.md#pendências-de-tela-e-escopo)).
+`MESSAGE_NOT_FOUND` está no catálogo do ADR-019 desde o merge do #208; `MESSAGE_WINDOW_EXPIRED` entra pelo #210. A mensagem já excluída segue o ADR-019 (D-031-1, decidida pela Tech Lead em 2026-12-14): 404 na edição; na repetição de `deleteMessage`, 200 com o aviso, exceção registrada na revisão do ADR-019 do #210.
 
 ## R11. Migração
 

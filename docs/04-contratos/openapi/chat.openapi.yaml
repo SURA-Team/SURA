@@ -918,12 +918,12 @@ paths:
 
         - conversa inexistente ou de que o colaborador não participa hoje: HTTP 404
           `CONVERSATION_NOT_FOUND`;
-        - mensagem inexistente, de outra conversa ou anterior à entrada do colaborador na
-          conversa (DEC-017 q3): HTTP 404 `MESSAGE_NOT_FOUND`;
+        - mensagem inexistente, de outra conversa, já apagada ou removida, ou anterior à
+          entrada do colaborador na conversa (DEC-017 q3): HTTP 404 `MESSAGE_NOT_FOUND`
+          (ADR-019);
         - canal geral sem `chat.generalChannel.publish`: HTTP 403 `FORBIDDEN`, com
           `details.requiredPermission`;
-        - mensagem de outra pessoa, mensagem já apagada ou removida, conversa só leitura
-          ou canal manual sem liberação para publicar: HTTP 409
+        - mensagem de outra pessoa, conversa só leitura ou canal manual sem liberação para publicar: HTTP 409
           `CONVERSATION_ACTION_NOT_ALLOWED`.
 
         **Texto.** A mesma regra do envio: `body` de 1 a 4.000 caracteres, não só espaços
@@ -1019,7 +1019,9 @@ paths:
         ou anterior à entrada do colaborador na conversa: HTTP 404 `MESSAGE_NOT_FOUND`.
 
         **Repetição.** A mensagem que já está apagada ou removida responde HTTP 200 com o
-        aviso como está, sem nova gravação, sem evento e sem auditoria.
+        aviso como está, sem nova gravação, sem evento e sem auditoria. É a exceção do
+        ADR-019 ao `MESSAGE_NOT_FOUND` da mensagem excluída: a nova tentativa depois de
+        falha de rede não vira erro.
       responses:
         '200':
           description: Mensagem excluída, ou já excluída antes. Traz o aviso que fica no lugar dela.
@@ -2190,8 +2192,9 @@ components:
         - `CONVERSATION_NOT_FOUND` — conversa inexistente ou de que o colaborador não
           participa hoje, como em `ConversationNotFound`;
         - `MESSAGE_NOT_FOUND` — a conversa existe para o colaborador, mas a mensagem não
-          existe nela, já foi expurgada (ADR-059, item 2) ou é anterior à entrada dele na
-          conversa (DEC-017 q3).
+          existe nela, já foi apagada ou removida (exceto na repetição de
+          `deleteMessage`), já foi expurgada (ADR-059, item 2) ou é anterior à entrada dele
+          na conversa (DEC-017 q3).
       content:
         application/json:
           schema:
@@ -2235,7 +2238,7 @@ components:
           e `deleteMessage`, DEC-004 q1). Nada é gravado.
 
         Em `editMessage` e `deleteMessage`, `CONVERSATION_ACTION_NOT_ALLOWED` também cobre
-        editar a mensagem de outra pessoa ou a já excluída, editar sem poder escrever na
+        editar a mensagem de outra pessoa, editar sem poder escrever na
         conversa e excluir a mensagem de outra pessoa na conversa 1 pra 1.
       content:
         application/json:
