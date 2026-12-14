@@ -168,7 +168,7 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
     );
   });
 
-  it("o bloqueio mostra as duas quantidades e \"Ver colaboradores\" abre os usuários da propriedade (cenário 5)", async () => {
+  it("o bloqueio mostra as duas quantidades e \"Ver colaboradores\" abre os colaboradores vinculados (cenário 5; DEC-075 q6)", async () => {
     const property = activeWith();
     jest.spyOn(propertiesService, "inactivateProperty").mockRejectedValue(
       new ApiRequestError("Bloqueada", {
@@ -198,10 +198,7 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
 
     await pressModal("primaryAction");
 
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: "/users",
-      params: { propertyId: property.id },
-    });
+    expect(router.push).toHaveBeenCalledWith(`/properties/${property.id}/collaborators`);
   });
 
   it("sem usuários, inativa e mostra a conclusão (cenário 6)", async () => {

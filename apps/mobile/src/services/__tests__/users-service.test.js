@@ -593,3 +593,98 @@ describe("SPEC-013 — responsáveis da propriedade na inativação e na transfe
     expect((await getUser(carla.id, ADMIN)).status).toBe(USER_STATUS.ACTIVE);
   });
 });
+
+// SPEC-018, T007: o vínculo esperado e os casos do lote. As recusas vêm na ordem
+// do servidor, e `details.field` traz só o último nome.
+describe("SPEC-018 — transferência com o vínculo esperado (mock)", () => {
+  beforeEach(() => {
+    resetUsersMock();
+    resetPropertiesMock();
+  });
+
+  const CARLOS = "user-2";
+  const ORIGIN = Object.freeze({
+    propertyId: "property-4",
+    sectorId: "sector-recepcao",
+    jobTitleId: "job-title-recepcionista",
+  });
+  const TARGET = Object.freeze({ ...ORIGIN, propertyId: "property-5" });
+
+  async function propertyOf(id) {
+    return (await getUser(id, ADMIN)).officialLink.property.id;
+  }
+
+  it("com o vínculo certo, transfere; repetida, responde TRANSFER_SAME_DESTINATION", async () => {
+    const input = { ...TARGET, expectedLink: ORIGIN };
+
+    const { user } = await transferUser(CARLOS, input, ADMIN);
+    expect(user.officialLink).toMatchObject({
+      property: { id: "property-5" },
+      sector: { id: ORIGIN.sectorId },
+      jobTitle: { id: ORIGIN.jobTitleId },
+    });
+
+    await expect(transferUser(CARLOS, input, ADMIN)).rejects.toMatchObject({
+      status: 409,
+      code: "TRANSFER_SAME_DESTINATION",
+    });
+  });
+
+  it.each([
+    ["propriedade", { propertyId: "property-8" }],
+    ["setor", { sectorId: "sector-copa" }],
+    ["cargo", { jobTitleId: "job-title-mensageiro" }],
+  ])("com outro vínculo (%s), responde USER_LINK_CHANGED e nada muda", async (_, changed) => {
+    await expect(
+      transferUser(CARLOS, { ...TARGET, expectedLink: { ...ORIGIN, ...changed } }, ADMIN),
+    ).rejects.toMatchObject({ status: 409, code: "USER_LINK_CHANGED" });
+    expect(await propertyOf(CARLOS)).toBe("property-4");
+  });
+
+  it("confere o vínculo esperado antes do destino na estrutura, como o servidor", async () => {
+    // A Sede Curitiba não tem a Recepção: sem o vínculo trocado, seria `sectorId`.
+    const toHeadquarters = { ...ORIGIN, propertyId: "property-1" };
+
+    await expect(
+      transferUser(
+        CARLOS,
+        { ...toHeadquarters, expectedLink: { ...ORIGIN, sectorId: "sector-copa" } },
+        ADMIN,
+      ),
+    ).rejects.toMatchObject({ code: "USER_LINK_CHANGED" });
+    await expect(
+      transferUser(CARLOS, { ...toHeadquarters, expectedLink: ORIGIN }, ADMIN),
+    ).rejects.toMatchObject({ status: 400, code: "VALIDATION_ERROR", details: { field: "sectorId" } });
+  });
+
+  it("destino que não existe mais volta `propertyId`", async () => {
+    await expect(
+      transferUser(CARLOS, { ...ORIGIN, propertyId: "property-6", expectedLink: ORIGIN }, ADMIN),
+    ).rejects.toMatchObject({ status: 400, details: { field: "propertyId" } });
+  });
+
+  it.each([[null], [{}], [{ propertyId: "property-4", sectorId: "sector-recepcao" }], [{ ...ORIGIN, name: "x" }]])(
+    "vínculo esperado incompleto ou com campo a mais (%j) volta `expectedLink`",
+    async (expectedLink) => {
+      await expect(transferUser(CARLOS, { ...TARGET, expectedLink }, ADMIN)).rejects.toMatchObject({
+        status: 400,
+        code: "VALIDATION_ERROR",
+        details: { field: "expectedLink" },
+      });
+    },
+  );
+
+  it("cargo igual ou superior ao de quem transfere é recusado com FORBIDDEN", async () => {
+    const patricia = "user-5";
+    const link = {
+      propertyId: "property-2",
+      sectorId: "sector-atendimento",
+      jobTitleId: "job-title-supervisor-de-atendimento",
+    };
+
+    await expect(
+      transferUser(patricia, { ...link, propertyId: "property-1", expectedLink: link }, ADMIN),
+    ).rejects.toMatchObject({ status: 403, code: "FORBIDDEN" });
+    expect(await propertyOf(patricia)).toBe("property-2");
+  });
+});

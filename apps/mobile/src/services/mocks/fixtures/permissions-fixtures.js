@@ -36,6 +36,9 @@ import { ROLES } from "../../permissions/roles";
 // canais; o gerente cria canais; o colaborador comum so usa o Chat comum, que
 // exige apenas autenticacao.
 //
+// Os colaboradores vinculados a propriedade (`users.links.read`, SPEC-018) ficam
+// so com o administrador, o unico perfil da Matriz de permissoes.
+//
 // Em Tarefas (SPEC-035), todos os papeis criam lembrete e tarefa e consultam as
 // proprias tarefas, como no backend (DEC-023 q1, ADR-047).
 const TASKS_PERMISSIONS = Object.freeze(["tasks.tasks.create", "tasks.tasks.read"]);
@@ -60,6 +63,7 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "users.users.read",
     "users.users.inactivate",
     "users.users.transfer",
+    "users.links.read",
     "users.invitations.create",
     "users.personalData.read",
     "files.files.read",

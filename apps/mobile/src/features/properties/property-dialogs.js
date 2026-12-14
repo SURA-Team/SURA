@@ -54,8 +54,8 @@ export function inactivationConfirmDialog(name, onConfirm, { collaboratorsCount 
 
 /**
  * PROP 05.23. O texto e a caixa vêm de `describeInactivationBlock`. "Ver
- * colaboradores" abre a tela de usuários filtrada pela propriedade, e
- * "Entendi" fecha (DOC-066, a12 e a13; SPEC-005, D9).
+ * colaboradores" abre os colaboradores vinculados, para transferi-los (SPEC-018,
+ * DEC-075 q6), e "Entendi" fecha (DOC-066, a12 e a13; SPEC-005, D9).
  */
 export function inactivationBlockedDialog(
   { description, impacts },

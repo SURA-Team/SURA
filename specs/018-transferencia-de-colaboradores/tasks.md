@@ -33,7 +33,7 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 
 **Objetivo**: conhecer as telas e ter a base atualizada.
 
-- [ ] T001 Trazer para a branch, por `git merge`, a versão atual da `docs/SPEC-009-setor-na-propriedade` (ou da `dev`, depois do merge do #145) e rodar as verificações do [quickstart.md](quickstart.md#testes-automatizados) antes de mudar código
+- [x] T001 Trazer para a branch, por `git merge`, a versão atual da `docs/SPEC-009-setor-na-propriedade` (ou da `dev`, depois do merge do #145) e rodar as verificações do [quickstart.md](quickstart.md#testes-automatizados) antes de mudar código
 - [ ] T002 Abrir pelo MCP do Figma os PROP 18.01 a 18.24 e responder às 5 perguntas de [research.md, Figma](research.md#figma). Levar ao Tech Lead, como ajuste do `plan.md`, o que mudar a D4, a D5, a D7 ou a D8, e à UX/UI o que o frame não trouxer. Registrar as respostas na descrição do PR
 
 ---
@@ -51,17 +51,17 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 
 ### Aplicativo: serviços
 
-- [ ] T005 [P] Testes em `mobile/services/__tests__/properties-service.api.test.js` e `mobile/services/__tests__/properties-service.mock.test.js`: `listPropertyLinkedUsers` chama `GET /properties/{id}/linked-users` com `page`, `pageSize` e `search`; o modo simulado devolve só `active`, `registration_pending` e `blocked`, na ordem do contrato, e nenhum e-mail para quem não tem `users.personalData.read`
-- [ ] T006 Criar `listPropertyLinkedUsers` em `mobile/services/properties/properties-service.js`, `mobile/services/properties/properties-service.api.js` e `mobile/services/properties/properties-service.mock.js`, e a constante `USERS_LINKS_READ` em `mobile/services/permissions/permissions-service.js`, com a concessão dela ao administrador, o único perfil da Matriz de Permissões, em `mobile/services/mocks/fixtures/permissions-fixtures.js` (D4 e D11; depende de T005)
-- [ ] T007 [P] Testes em `mobile/services/__tests__/users-service.api.test.js` e `mobile/services/__tests__/users-service.test.js`: `transferUser` envia `expectedLink` só quando vem, e o modo simulado responde `USER_LINK_CHANGED` e `TRANSFER_SAME_DESTINATION` na ordem do servidor
-- [ ] T008 Aceitar `expectedLink` em `transferUser` em `mobile/services/users/users-service.js`, `mobile/services/users/users-service.api.js` e `mobile/services/users/users-service.mock.js`, e completar as fixtures do lote em `mobile/services/mocks/fixtures/` (D11; depende de T007)
+- [x] T005 [P] Testes em `mobile/services/__tests__/properties-service.api.test.js` e `mobile/services/__tests__/properties-service.mock.test.js`: `listPropertyLinkedUsers` chama `GET /properties/{id}/linked-users` com `page`, `pageSize` e `search`; o modo simulado devolve só `active`, `registration_pending` e `blocked`, na ordem do contrato, e nenhum e-mail para quem não tem `users.personalData.read`
+- [x] T006 Criar `listPropertyLinkedUsers` em `mobile/services/properties/properties-service.js`, `mobile/services/properties/properties-service.api.js` e `mobile/services/properties/properties-service.mock.js`, e a constante `USERS_LINKS_READ` em `mobile/services/permissions/permissions-service.js`, com a concessão dela ao administrador, o único perfil da Matriz de Permissões, em `mobile/services/mocks/fixtures/permissions-fixtures.js` (D4 e D11; depende de T005)
+- [x] T007 [P] Testes em `mobile/services/__tests__/users-service.api.test.js` e `mobile/services/__tests__/users-service.test.js`: `transferUser` envia `expectedLink` só quando vem, e o modo simulado responde `USER_LINK_CHANGED` e `TRANSFER_SAME_DESTINATION` na ordem do servidor
+- [x] T008 Aceitar `expectedLink` em `transferUser` em `mobile/services/users/users-service.js`, `mobile/services/users/users-service.api.js` e `mobile/services/users/users-service.mock.js`, e completar as fixtures do lote em `mobile/services/mocks/fixtures/` (D11; depende de T007)
 
 ### Aplicativo: regras do lote
 
-- [ ] T009 [P] Testes em `mobile/features/properties/__tests__/collaborator-transfer-model.test.js`: seleção mantida ao paginar e buscar; "N de M" com o total sem busca; corpo com o setor e o cargo do item, `expectedLink` da origem e sem `roles` nem `primaryManagers`; conclusão do lote conforme [data-model.md](data-model.md#conclusão-do-lote)
-- [ ] T010 [P] Testes em `mobile/features/properties/__tests__/collaborator-transfer-batch.test.js`: uma chamada por vez, na ordem; recusa não para; segundo início ignorado; item sem `jobTitleId` recusado sem chamada
-- [ ] T011 Criar `mobile/features/properties/collaborator-transfer-model.js`, com os campos e os estados de [data-model.md](data-model.md#no-aplicativo) (depende de T009)
-- [ ] T012 Criar `mobile/features/properties/collaborator-transfer-batch.js`, a execução em sequência da D7, sem tela nem texto (depende de T010 e T011)
+- [x] T009 [P] Testes em `mobile/features/properties/__tests__/collaborator-transfer-model.test.js`: seleção mantida ao paginar e buscar; "N de M" com o total sem busca; corpo com o setor e o cargo do item, `expectedLink` da origem e sem `roles` nem `primaryManagers`; conclusão do lote conforme [data-model.md](data-model.md#conclusão-do-lote)
+- [x] T010 [P] Testes em `mobile/features/properties/__tests__/collaborator-transfer-batch.test.js`: uma chamada por vez, na ordem; recusa não para; segundo início ignorado; item sem `jobTitleId` recusado sem chamada
+- [x] T011 Criar `mobile/features/properties/collaborator-transfer-model.js`, com os campos e os estados de [data-model.md](data-model.md#no-aplicativo) (depende de T009)
+- [x] T012 Criar `mobile/features/properties/collaborator-transfer-batch.js`, a execução em sequência da D7, sem tela nem texto (depende de T010 e T011)
 
 **Ponto de verificação**: o lote roda nos testes, sem tela.
 
@@ -75,22 +75,22 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 
 ### Testes da história de usuário 1 ⚠️
 
-- [ ] T013 [P] [US1] Testes da lista em `mobile/features/properties/__tests__/linked-collaborators-screen.test.js`: nome, cargo, busca, caixas, "N de M selecionados", "Mostrar mais" e a explicação de que é preciso transferir todos para inativar (cenário 1.1; FR-001 e FR-002); **Transferir** indisponível sem seleção (cenário 1.2); sem "Selecionar todos" (DEC-075 q4)
-- [ ] T014 [P] [US1] Testes dos estados da lista no mesmo formato, em `mobile/features/properties/__tests__/linked-collaborators-states.test.js`: carregando, vazio, sem resultados, erro, indisponível e sem conexão (PROP 18.04 a 18.07, 18.09 e 18.10; FR-013 e SC-006)
-- [ ] T015 [P] [US1] Testes do destino em `mobile/features/properties/__tests__/transfer-destination-step.test.js`: uma só propriedade, busca, atual desabilitada e avanço só com destino (cenário 1.3; FR-003 e FR-014); carregando, sem resultados, erro e nenhuma outra disponível (PROP 18.13 a 18.15 e 18.17); indisponível e sem conexão com os textos dos PROP 18.09 e 18.10 (DEC-075 q5); permissão só com escopo mostra o PROP 18.17 sem consultar `listProperties` (D6)
-- [ ] T016 [P] [US1] Testes do envio em `mobile/features/properties/__tests__/collaborator-transfer-screen.test.js`: nada é enviado antes de confirmar, e o andamento aparece no envio (cenário 1.4; FR-005); toque duplo faz uma transferência por pessoa; voltar não sai durante o envio; conclusão e **Voltar para a propriedade** (cenário 1.5; FR-010); de volta à lista, os transferidos não aparecem (cenário 1.6)
+- [x] T013 [P] [US1] Testes da lista em `mobile/features/properties/__tests__/linked-collaborators-screen.test.js`: nome, cargo, busca, caixas, "N de M selecionados", "Mostrar mais" e a explicação de que é preciso transferir todos para inativar (cenário 1.1; FR-001 e FR-002); **Transferir** indisponível sem seleção (cenário 1.2); sem "Selecionar todos" (DEC-075 q4)
+- [x] T014 [P] [US1] Testes dos estados da lista no mesmo formato, em `mobile/features/properties/__tests__/linked-collaborators-states.test.js`: carregando, vazio, sem resultados, erro, indisponível e sem conexão (PROP 18.04 a 18.07, 18.09 e 18.10; FR-013 e SC-006)
+- [x] T015 [P] [US1] Testes do destino em `mobile/features/properties/__tests__/transfer-destination-step.test.js`: uma só propriedade, busca, atual desabilitada e avanço só com destino (cenário 1.3; FR-003 e FR-014); carregando, sem resultados, erro e nenhuma outra disponível (PROP 18.13 a 18.15 e 18.17); indisponível e sem conexão com os textos dos PROP 18.09 e 18.10 (DEC-075 q5); permissão só com escopo mostra o PROP 18.17 sem consultar `listProperties` (D6)
+- [x] T016 [P] [US1] Testes do envio em `mobile/features/properties/__tests__/collaborator-transfer-screen.test.js`: nada é enviado antes de confirmar, e o andamento aparece no envio (cenário 1.4; FR-005); toque duplo faz uma transferência por pessoa; voltar não sai durante o envio; conclusão e **Voltar para a propriedade** (cenário 1.5; FR-010); de volta à lista, os transferidos não aparecem (cenário 1.6)
 - [x] T017 [P] [US1] Teste de contrato em `users-tests/contract/test_transfer_contract.py`: duas pessoas transferidas em sequência saem de `listPropertyUserLinks` da origem, entram na do destino, com um vínculo cada e o anterior no histórico (cenário 1.6; FR-007, FR-011 e SC-002); um evento de auditoria e uma invalidação do cache de autorização por pessoa (cenário 1.7; FR-012). Regressão: passa antes do código
-- [ ] T018 [P] [US1] Ajustar `mobile/features/properties/__tests__/property-details-screen.test.js`: "Ver colaboradores" do bloqueio abre `/properties/{id}/collaborators` (DEC-075 q6)
+- [x] T018 [P] [US1] Ajustar `mobile/features/properties/__tests__/property-details-screen.test.js`: "Ver colaboradores" do bloqueio abre `/properties/{id}/collaborators` (DEC-075 q6)
 
 ### Implementação da história de usuário 1
 
-- [ ] T019 [US1] Criar o redutor das etapas em `mobile/features/properties/use-collaborator-transfer.js` (D9; depende de T012)
-- [ ] T020 [P] [US1] Criar `mobile/features/properties/components/LinkedCollaboratorsStates/index.jsx`, com os estados da T014 e os do destino que usam os mesmos textos
-- [ ] T021 [US1] Criar `mobile/features/properties/components/LinkedCollaboratorsStep/index.jsx`: lista, busca, seleção, contagem e barra de ação (depende de T006, T011 e T020). Quem ainda não tem nome aparece como "Cadastro pendente", com o cargo e o setor (DEC-109 q4)
-- [ ] T022 [US1] Criar `mobile/features/properties/components/TransferDestinationStep/index.jsx`, com `listProperties` e a regra do escopo (D6; depende de T020)
-- [ ] T023 [US1] Criar `mobile/features/properties/components/TransferBatchResult/index.jsx`, com o andamento (PROP 18.19) e a conclusão (PROP 18.20) (depende de T011)
-- [ ] T024 [US1] Criar a tela `mobile/app/properties/[id]/collaborators.jsx`, com as etapas, a confirmação (PROP 18.18), a trava do botão e de "voltar" no envio e a lista recarregada ao fim, e registrar a rota em `mobile/app/properties/_layout.jsx` (depende de T019, T021, T022 e T023)
-- [ ] T025 [US1] Trocar o destino de "Ver colaboradores" em `mobile/app/properties/[id]/index.jsx` e o comentário em `mobile/features/properties/property-dialogs.js` (D10; depende de T018 e T024)
+- [x] T019 [US1] Criar o redutor das etapas em `mobile/features/properties/use-collaborator-transfer.js` (D9; depende de T012)
+- [x] T020 [P] [US1] Criar `mobile/features/properties/components/LinkedCollaboratorsStates/index.jsx`, com os estados da T014 e os do destino que usam os mesmos textos
+- [x] T021 [US1] Criar `mobile/features/properties/components/LinkedCollaboratorsStep/index.jsx`: lista, busca, seleção, contagem e barra de ação (depende de T006, T011 e T020). Quem ainda não tem nome aparece como "Cadastro pendente", com o cargo e o setor (DEC-109 q4)
+- [x] T022 [US1] Criar `mobile/features/properties/components/TransferDestinationStep/index.jsx`, com `listProperties` e a regra do escopo (D6; depende de T020)
+- [x] T023 [US1] Criar `mobile/features/properties/components/TransferBatchResult/index.jsx`, com o andamento (PROP 18.19) e a conclusão (PROP 18.20) (depende de T011)
+- [x] T024 [US1] Criar a tela `mobile/app/properties/[id]/collaborators.jsx`, com as etapas, a confirmação (PROP 18.18), a trava do botão e de "voltar" no envio e a lista recarregada ao fim, e registrar a rota em `mobile/app/properties/_layout.jsx` (depende de T019, T021, T022 e T023)
+- [x] T025 [US1] Trocar o destino de "Ver colaboradores" em `mobile/app/properties/[id]/index.jsx` e o comentário em `mobile/features/properties/property-dialogs.js` (D10; depende de T018 e T024)
 - [ ] T026 [US1] Conferir com os PROP 18.01 a 18.07, 18.09 a 18.15 e 18.17 a 18.20 pelo MCP do Figma e registrar o resultado, tela por tela, na descrição do PR. "Selecionar todos" no frame não é divergência do código (DEC-075 q4). Os estados indisponível e sem conexão do destino estão nos PROP 18.25 e 18.26 (depende de T024)
 
 **Ponto de verificação**: o caminho feliz funciona de ponta a ponta.

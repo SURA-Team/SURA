@@ -264,13 +264,14 @@ export async function getInvitationOptions() {
 /**
  * `transferUser`: `POST /users/{id}/transfer` com `TransferInput`. `roles` só
  * vai quando o cargo muda (TASK-USER-018), e `primaryManagers`, só quando vem
- * (SPEC-013). A resposta é o `TransferEnvelope`: devolve `{ user, warnings }`,
+ * (SPEC-013), como `expectedLink` (SPEC-018). A resposta é o
+ * `TransferEnvelope`: devolve `{ user, warnings }`,
  * com os avisos sobre os responsáveis da propriedade, que ficam no nível de topo
  * do envelope, ao lado de `data`.
  */
 export async function transferUser(
   id,
-  { propertyId, sectorId, jobTitleId, roles, primaryManagers } = {},
+  { propertyId, sectorId, jobTitleId, roles, primaryManagers, expectedLink } = {},
 ) {
   const { data, warnings } = await apiRequest(`/users/${encodeURIComponent(id)}/transfer`, {
     method: "POST",
@@ -281,6 +282,7 @@ export async function transferUser(
       jobTitleId,
       ...(roles ? { roles } : {}),
       ...(primaryManagers ? { primaryManagers } : {}),
+      ...(expectedLink ? { expectedLink } : {}),
     },
     withWarnings: true,
   });

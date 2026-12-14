@@ -11,7 +11,7 @@ import {
 } from "../mocks/fixtures/properties-fixtures";
 import { sectorRefsOfType } from "../mocks/property-type-sectors-store";
 import { MOCK_ADDRESSES } from "../mocks/fixtures/users-fixtures";
-import { countPropertyLinks } from "../users/users-service.mock";
+import { countPropertyLinks, listPropertyUserLinks } from "../users/users-service.mock";
 import {
   normalizeCnpj,
   normalizePhone,
@@ -256,6 +256,24 @@ export async function getProperty(id) {
   const property = findPropertyOrThrow(id);
 
   return { property: present(property), etag: etagOf(property.id) };
+}
+
+/**
+ * `listPropertyLinkedUsers` (SPEC-018), sobre os usuários do mock. Pede a
+ * leitura de propriedades e a de vínculos, que o Serviço de Usuários confere no
+ * servidor.
+ */
+export async function listPropertyLinkedUsers(
+  id,
+  { page = 1, pageSize = PROPERTIES_PAGE_SIZE, search = "" } = {},
+  context = {},
+) {
+  await mockLatency();
+  assertPermission(context, PERMISSIONS.PROPERTIES_READ);
+  const property = findPropertyOrThrow(id);
+  assertPermission(context, PERMISSIONS.USERS_LINKS_READ);
+
+  return listPropertyUserLinks(property.id, { page, pageSize, search }, context);
 }
 
 export async function getPropertyFormOptions() {

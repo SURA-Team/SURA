@@ -149,9 +149,8 @@ export default function PropertyDetailsScreen() {
             inactivationBlockedDialog(
               describeInactivationBlock(record.property.name, error.details),
               {
-              // A lista de usuários abre já filtrada pela propriedade (D9).
-                onShowCollaborators: () =>
-                  router.push({ pathname: "/users", params: { propertyId } }),
+                // Os colaboradores vinculados, para transferi-los (SPEC-018, D10).
+                onShowCollaborators: () => router.push(`/properties/${propertyId}/collaborators`),
               },
             ),
           );

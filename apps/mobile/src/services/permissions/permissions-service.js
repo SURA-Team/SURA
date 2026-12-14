@@ -69,6 +69,8 @@ export const PERMISSIONS = Object.freeze({
   USERS_READ: "users.users.read",
   USERS_INACTIVATE: "users.users.inactivate",
   USERS_TRANSFER: "users.users.transfer",
+  // Colaboradores vinculados à propriedade (`listPropertyLinkedUsers`, SPEC-018).
+  USERS_LINKS_READ: "users.links.read",
   USERS_INVITATIONS_CREATE: "users.invitations.create",
   // CPF e endereco de outro usuario. Sem ela, o servidor omite os campos.
   USERS_PERSONAL_DATA_READ: "users.personalData.read",
