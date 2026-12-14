@@ -52,8 +52,8 @@ Nos arquivos que a SPEC-032 e a SPEC-034 também mudam, siga a tabela [Arquivos 
 
 - [ ] T001 Trazer de novo `origin/feat/SPEC-024-mensagens-em-tempo-real` e `origin/dev` para esta branch, com `git merge`, e conferir que os testes do `chat-api` e do aplicativo passam (`python -m pytest services/chat-api` e `npm --prefix apps/mobile run test`) antes de começar
 - [x] T002 Aplicar ao Contrato OpenAPI de Chat, ao Contrato WebSocket do Chat e ao README dos contratos tudo o que [contracts/README.md](contracts/README.md) descreve, com `x-sura-status: APROVADO_NAO_IMPLEMENTADO` nas operações e no evento novos, e validar com `npx --yes @redocly/cli@latest lint docs/04-contratos/openapi/chat.openapi.yaml` e `npx --yes @asyncapi/cli@latest validate docs/04-contratos/websocket/chat.asyncapi.yaml` (feito no planejamento, em 2026-12-10), em docs/04-contratos/openapi/chat.openapi.yaml, docs/04-contratos/websocket/chat.asyncapi.yaml e docs/04-contratos/openapi/README.md
-- [ ] T003 [P] Acrescentar a `ChatSettings` a variável `CHAT_MESSAGE_EDIT_WINDOW_SECONDS` (padrão 900, mínimo 1) ([pesquisa, R3](research.md#r3-prazo-de-15-minutos-pelo-relógio-do-servidor)), em services/chat-api/src/chat_api/settings.py
-- [ ] T004 [P] Documentar a variável nova em .env.example e infra/compose/.env.example
+- [x] T003 [P] Acrescentar a `ChatSettings` a variável `CHAT_MESSAGE_EDIT_WINDOW_SECONDS` (padrão 900, mínimo 1) ([pesquisa, R3](research.md#r3-prazo-de-15-minutos-pelo-relógio-do-servidor)), em services/chat-api/src/chat_api/settings.py
+- [x] T004 [P] Documentar a variável nova em .env.example e infra/compose/.env.example
 
 ---
 
