@@ -8,16 +8,21 @@ import {
   subscribeUserInteraction,
 } from "@/services/chat/realtime/user-activity";
 import { mergeConversationPages } from "./conversation-presentation";
+import { plainText } from "./markdown";
 import { isConversationOpen } from "./open-conversation";
 
-/** `MessagePreview` a partir do `Message` do evento, como o servidor a monta. */
+/**
+ * `MessagePreview` a partir do `Message` do evento, como o servidor a monta:
+ * sem os símbolos de marcação, com o corte de 200 depois da limpeza (SPEC-032,
+ * T086; cenário 1.7).
+ */
 function previewFromMessage(message) {
   return {
     id: message.id,
     seq: message.seq,
     authorId: message.author?.id,
     authorName: message.author?.name,
-    body: Array.from(message.body ?? "").slice(0, CHAT_MESSAGE_PREVIEW_MAX_LENGTH).join(""),
+    body: Array.from(plainText(message.body ?? "")).slice(0, CHAT_MESSAGE_PREVIEW_MAX_LENGTH).join(""),
     createdAt: message.createdAt,
   };
 }

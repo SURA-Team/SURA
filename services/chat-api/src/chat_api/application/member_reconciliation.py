@@ -9,7 +9,8 @@ Uma passagem:
    (convite, bloqueado) nao mudam a participacao (modelo de dados, `chat_members`).
 
 Antes de tudo, a passagem apaga os tickets da conexao em tempo real ja vencidos
-(SPEC-024, pesquisa R12): a limpeza nao depende do Servico de Usuarios.
+(SPEC-024, pesquisa R12) e as previas de link vencidas que nao entraram em mensagem
+(SPEC-032, N13): a limpeza nao depende do Servico de Usuarios.
 
 Com o banco vazio, a passagem faz a carga inicial. Uma segunda passagem sem mudancas em
 Usuarios nao grava nada. Uma falha num colaborador nao interrompe a passagem.
@@ -40,6 +41,7 @@ class ReconciliationReport:
     inactivated: int = 0
     unchanged_other_status: int = 0
     expired_tickets_deleted: int = 0
+    expired_link_previews_deleted: int = 0
     failures: list[tuple[str, str]] = field(default_factory=list)
 
 
@@ -64,6 +66,9 @@ class MemberReconciliation:
 
         with self._unit_of_work() as repos:
             report.expired_tickets_deleted = repos.realtime.delete_expired_tickets()
+            report.expired_link_previews_deleted = (
+                repos.link_previews.delete_expired_unattached(self._clock())
+            )
 
         page = 1
         while True:

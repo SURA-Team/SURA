@@ -1,6 +1,7 @@
 import { apiRequest } from "../http/client";
 import { toQueryString } from "../http/query-string";
 import { CHAT_CURSOR_LIMIT, CHAT_MESSAGES_LIMIT, CHAT_PAGE_SIZE } from "./chat-types";
+export { loadLinkPreviewImage } from "./link-preview-image";
 
 // Implementação real do contrato `chat.openapi.yaml` (SPEC-022 e SPEC-024): as
 // 16 operações públicas do Serviço de Chat. A operação interna `syncChatMember` é chamada só
@@ -137,11 +138,25 @@ export async function searchChatDirectory({ search = "", page = 1, pageSize = CH
  * 401 (ADR-005); a repetição leva o mesmo `clientMessageId`, e o servidor não
  * grava duas vezes (ADR-043, item 1).
  */
-export async function sendMessage(conversationId, { clientMessageId, body } = {}) {
+export async function sendMessage(conversationId, { clientMessageId, body, linkPreviewId } = {}) {
   return apiRequest(`${conversationPath(conversationId)}/messages`, {
     method: "POST",
     authenticated: true,
-    body: { clientMessageId, body },
+    // SPEC-032: `linkPreviewId` só vai quando há prévia pronta e não removida.
+    body: { clientMessageId, body, ...(linkPreviewId ? { linkPreviewId } : {}) },
+  });
+}
+
+/**
+ * `createLinkPreview` (SPEC-032, ADR-051): `{ status, url, preview?,
+ * expiresAt? }`, sempre HTTP 200. Só o servidor busca a página; o aparelho
+ * manda o endereço e recebe a prévia guardada, com o identificador opaco.
+ */
+export async function createLinkPreview({ url } = {}) {
+  return apiRequest("/chat/link-previews", {
+    method: "POST",
+    authenticated: true,
+    body: { url },
   });
 }
 

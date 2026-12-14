@@ -32,6 +32,14 @@ import {
   resetMockRealtime,
 } from "./realtime/realtime-client.mock";
 import { plainText } from "@/features/chat/markdown";
+import {
+  attachMockLinkPreview,
+  createMockLinkPreview,
+  linkPreviewOfMessage,
+  mockLinkPreviewImage,
+  readLinkPreviewId,
+  resetLinkPreviewMock,
+} from "./link-preview.mock";
 
 // Mock de cliente do Serviço de Chat (SPEC-022, ADR-021), com o comportamento
 // mínimo do contrato `chat.openapi.yaml`: participação vigente, canais
@@ -69,6 +77,7 @@ export function resetChatMock() {
   messages = [];
   sequence = 0;
   resetMockRealtime();
+  resetLinkPreviewMock();
   loadInitialMessages();
 
   for (const member of members.values()) syncAutomaticChannels(member, null);
@@ -449,6 +458,10 @@ function presentMessage(message, viewerId) {
   if (message.clientMessageId && message.authorId === viewerId) {
     presented.clientMessageId = message.clientMessageId;
   }
+
+  // SPEC-032: a prévia ligada no envio (`Message.linkPreview`).
+  const linkPreview = linkPreviewOfMessage(message.linkPreviewId);
+  if (linkPreview) presented.linkPreview = linkPreview;
 
   return presented;
 }
@@ -1049,7 +1062,7 @@ function publishMessageCreated(message) {
   );
 }
 
-function writeMessage(conversation, authorId, body, clientMessageId) {
+function writeMessage(conversation, authorId, body, clientMessageId, linkPreviewId = null) {
   const createdAt = nowIso();
   conversation.lastSeq = (conversation.lastSeq ?? 0) + 1;
 
@@ -1063,6 +1076,8 @@ function writeMessage(conversation, authorId, body, clientMessageId) {
     clientMessageId,
   };
   messages.push(message);
+  // SPEC-032: a prévia que não confere é ignorada, e a mensagem sai sem ela.
+  message.linkPreviewId = attachMockLinkPreview(linkPreviewId, { messageId: message.id, authorId, body });
   conversation.lastActivityAt = createdAt;
   conversation.lastMessageAt = createdAt;
 
@@ -1080,11 +1095,16 @@ function writeMessage(conversation, authorId, body, clientMessageId) {
  * o mesmo texto e conversa devolve a mensagem já gravada (HTTP 200 na API);
  * com texto ou conversa diferente, HTTP 409 `MESSAGE_CLIENT_ID_CONFLICT`.
  */
-export async function sendMessage(conversationId, { clientMessageId, body } = {}, context = {}) {
+export async function sendMessage(
+  conversationId,
+  { clientMessageId, body, linkPreviewId } = {},
+  context = {},
+) {
   await mockLatency();
   const viewerId = viewerIdOf(context);
   const id = readClientMessageId(clientMessageId);
   const text = readBody(body);
+  const previewId = readLinkPreviewId(linkPreviewId);
   const conversation = findVisibleConversation(conversationId, viewerId);
 
   const existing = messages.find(
@@ -1101,7 +1121,36 @@ export async function sendMessage(conversationId, { clientMessageId, body } = {}
   const period = currentPeriod(conversation.id, viewerId);
   requireCanSend(conversation, period, viewerId, context);
 
-  return presentMessage(writeMessage(conversation, viewerId, text, id), viewerId);
+  return presentMessage(writeMessage(conversation, viewerId, text, id, previewId), viewerId);
+}
+
+/**
+ * `createLinkPreview` (SPEC-032): `ready` para `exemplo.com.br`, `unavailable`
+ * para os demais, sem buscar página nenhuma. Colaborador não ativo no Chat:
+ * HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
+ */
+export async function createLinkPreview(input = {}, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  requireActiveViewer(viewerId);
+
+  return createMockLinkPreview(input, viewerId);
+}
+
+/**
+ * `getLinkPreviewImage` (SPEC-032): a imagem de exemplo local. A da mensagem
+ * só para quem a vê no período vigente (DEC-017 q3).
+ */
+export async function loadLinkPreviewImage(linkPreviewId, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+
+  return mockLinkPreviewImage(linkPreviewId, viewerId, (messageId) => {
+    const message = messages.find((item) => item.id === messageId);
+    const period = message && currentPeriod(message.conversationId, viewerId);
+
+    return Boolean(period) && message.createdAt >= period.joinedAt;
+  });
 }
 
 /**

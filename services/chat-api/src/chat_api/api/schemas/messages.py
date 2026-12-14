@@ -11,9 +11,10 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, field_validator
 
 from chat_api.api.schemas.conversations import present_profile
+from chat_api.api.schemas.link_previews import present_link_preview
 from chat_api.api.validation import StrictModel
 from chat_api.application.message_service import (
     DEFAULT_PAGE_LIMIT,
@@ -22,6 +23,7 @@ from chat_api.application.message_service import (
 )
 from chat_api.application.profile_resolver import ChatProfile
 from chat_api.application.realtime_connection_service import RealtimeTicketView
+from chat_api.domain.link_preview import AttachedLinkPreview
 from chat_api.domain.message import BODY_MAX_LENGTH, Message
 
 MESSAGE_CREATED = "message.created"
@@ -34,6 +36,15 @@ class SendMessageInput(StrictModel):
 
     clientMessageId: uuid.UUID
     body: Annotated[str, StringConstraints(min_length=1, max_length=BODY_MAX_LENGTH)]
+    # SPEC-032: opcional, mas sem `null` (o contrato nao o aceita no envio).
+    linkPreviewId: uuid.UUID | None = None
+
+    @field_validator("linkPreviewId", mode="before")
+    @classmethod
+    def _link_preview_id_not_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("linkPreviewId nao aceita null.")
+        return value
 
 
 class MarkReadInput(StrictModel):
@@ -46,7 +57,9 @@ class MessagesQuery(StrictModel):
 
 
 def present_message(view: MessageView) -> dict[str, Any]:
-    return _message_body(view.message, view.author, view.show_client_message_id)
+    return _message_body(
+        view.message, view.author, view.show_client_message_id, view.link_preview
+    )
 
 
 def present_ticket(view: RealtimeTicketView) -> dict[str, Any]:
@@ -59,13 +72,16 @@ def present_ticket(view: RealtimeTicketView) -> dict[str, Any]:
 
 
 def message_created_event(
-    message: Message, author: ChatProfile, with_client_message_id: bool
+    message: Message,
+    author: ChatProfile,
+    with_client_message_id: bool,
+    link_preview: AttachedLinkPreview | None = None,
 ) -> dict[str, Any]:
     """`message.created`; `clientMessageId` so nas conexoes do autor."""
 
     return _event(
         MESSAGE_CREATED,
-        {"message": _message_body(message, author, with_client_message_id)},
+        {"message": _message_body(message, author, with_client_message_id, link_preview)},
     )
 
 
@@ -78,7 +94,10 @@ def pong_event() -> dict[str, Any]:
 
 
 def _message_body(
-    message: Message, author: ChatProfile, with_client_message_id: bool
+    message: Message,
+    author: ChatProfile,
+    with_client_message_id: bool,
+    link_preview: AttachedLinkPreview | None = None,
 ) -> dict[str, Any]:
     body: dict[str, Any] = {
         "id": message.id,
@@ -90,6 +109,8 @@ def _message_body(
     }
     if with_client_message_id:
         body["clientMessageId"] = message.client_message_id
+    if link_preview is not None:
+        body["linkPreview"] = present_link_preview(link_preview)
     return body
 
 

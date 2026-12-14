@@ -26,14 +26,18 @@ from chat_api.application.message_service import profile_or_unavailable
 from chat_api.application.ports.realtime import ConnectionRegistry, RealtimeLogPort
 from chat_api.application.ports.repositories import UnitOfWork
 from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
+from chat_api.domain.link_preview import AttachedLinkPreview
 from chat_api.domain.message import Message
 
 NOTICE_MESSAGE = "message"
 NOTICE_CLOSE_USER = "closeUser"
 PROFILE_UNAVAILABLE = "profileUnavailable"
 
-# Monta o evento `message.created`; o booleano diz se leva o `clientMessageId`.
-MessageEventBuilder = Callable[[Message, ChatProfile, bool], dict[str, Any]]
+# Monta o evento `message.created`; o booleano diz se leva o `clientMessageId`, e o
+# ultimo argumento e a previa de link ligada a mensagem (SPEC-032), ou nenhuma.
+MessageEventBuilder = Callable[
+    [Message, ChatProfile, bool, AttachedLinkPreview | None], dict[str, Any]
+]
 
 
 class MessageFanout:
@@ -80,7 +84,7 @@ class MessageFanout:
         loaded = await asyncio.to_thread(self._load, conversation_id, message_id, online)
         if loaded is None:
             return
-        message, recipients = loaded
+        message, recipients, link_preview = loaded
         if not recipients:
             return
 
@@ -102,8 +106,8 @@ class MessageFanout:
         author = profile_or_unavailable(message.author_user_id, profiles)
 
         connections = self._registry.open_connections_for(sorted(recipients), self._clock())
-        for_author = self._build_event(message, author, True)
-        for_others = self._build_event(message, author, False)
+        for_author = self._build_event(message, author, True, link_preview)
+        for_others = self._build_event(message, author, False, link_preview)
         deliveries = [
             (connection, for_author if connection.user_id == message.author_user_id else for_others)
             for connection in connections
@@ -118,7 +122,7 @@ class MessageFanout:
 
     def _load(
         self, conversation_id: str, message_id: str, online: set[str]
-    ) -> tuple[Message, set[str]] | None:
+    ) -> tuple[Message, set[str], AttachedLinkPreview | None] | None:
         with self._unit_of_work() as repos:
             message = repos.messages.get(message_id)
             if message is None or message.conversation_id != conversation_id:
@@ -126,7 +130,12 @@ class MessageFanout:
             recipients = repos.realtime.current_participants_among(
                 conversation_id, sorted(online)
             )
-        return message, recipients
+            link_preview = (
+                repos.link_previews.for_messages([message.id]).get(message.id)
+                if recipients
+                else None
+            )
+        return message, recipients, link_preview
 
 
 def _optional_str(value: object) -> str | None:

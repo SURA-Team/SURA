@@ -19,6 +19,11 @@ Envio (pesquisa R3, R4 e R11):
 - a gravacao trava a conversa, confere de novo a participacao, grava, avanca o ultimo
   visto do autor ate o proprio `seq` e envia o aviso `pg_notify`, tudo na mesma
   transacao: o aviso so sai depois do commit (pesquisa R2).
+
+Previa de link (SPEC-032, T058; pesquisa R9): com `linkPreviewId`, a previa e ligada na
+mesma transacao, depois do `INSERT` da mensagem, so se confere; senao, a mensagem sai sem
+ela, sem erro (ADR-051, item 4). A repeticao pelo `clientMessageId` nao olha
+`linkPreviewId` e devolve a mensagem com a previa que ela ja tem.
 """
 
 from __future__ import annotations
@@ -45,6 +50,8 @@ from chat_api.domain.conversation import (
     ViewerContext,
     send_refusal,
 )
+from chat_api.domain.link_preview import AttachedLinkPreview
+from chat_api.domain.markdown import first_link
 from chat_api.domain.member import MemberStatus
 from chat_api.domain.message import Message, validate_body
 from chat_api.domain.participation import Participation
@@ -67,6 +74,8 @@ class MessageView:
     message: Message
     author: ChatProfile
     show_client_message_id: bool
+    # SPEC-032: a previa ligada a mensagem (`Message.linkPreview`), ou nenhuma.
+    link_preview: AttachedLinkPreview | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,6 +97,7 @@ class _SendFacts:
     existing: Message | None
     sender_active: bool
     counterpart_id: str | None
+    existing_link_preview: AttachedLinkPreview | None = None
 
 
 class MessageService:
@@ -113,6 +123,7 @@ class MessageService:
         *,
         access_token: str | None,
         correlation_id: str | None,
+        link_preview_id: str | None = None,
     ) -> SendResult:
         user_id = _user_id(principal)
         # Texto vazio, so espacos, longo demais ou com controle: HTTP 400 em `body`.
@@ -122,7 +133,10 @@ class MessageService:
         if facts.existing is not None:
             _ensure_same(facts.existing, conversation_id, body)
             author = self._author(user_id, access_token, correlation_id)
-            return SendResult(MessageView(facts.existing, author, True), created=False)
+            return SendResult(
+                MessageView(facts.existing, author, True, facts.existing_link_preview),
+                created=False,
+            )
 
         context = self._viewer_context(principal, facts, correlation_id)
         refusal = send_refusal(
@@ -143,13 +157,24 @@ class MessageService:
             message, created = repos.messages.append(
                 conversation_id, user_id, client_message_id, body
             )
+            link_preview = None
             if created:
+                if link_preview_id is not None:
+                    link_preview = repos.link_previews.attach_to_message(
+                        link_preview_id=link_preview_id,
+                        message_id=message.id,
+                        author_user_id=user_id,
+                        message_first_link=first_link(body),
+                        now=self._clock(),
+                    )
                 repos.messages.advance_read(conversation_id, user_id, message.seq)
                 repos.notifier.notify_message(conversation_id, message.id, correlation_id)
+            else:
+                link_preview = repos.link_previews.for_messages([message.id]).get(message.id)
         if not created:
             # Outro envio com o mesmo `clientMessageId` gravou primeiro.
             _ensure_same(message, conversation_id, body)
-        return SendResult(MessageView(message, author, True), created=created)
+        return SendResult(MessageView(message, author, True, link_preview), created=created)
 
     def list_conversation_messages(
         self,
@@ -172,6 +197,7 @@ class MessageService:
                 after_seq=after_seq,
                 limit=limit,
             )
+            link_previews = repos.link_previews.for_messages([m.id for m in page.items])
 
         author_ids = list(dict.fromkeys(m.author_user_id for m in page.items))
         profiles = (
@@ -186,6 +212,7 @@ class MessageService:
                 message=message,
                 author=profile_or_unavailable(message.author_user_id, profiles),
                 show_client_message_id=message.author_user_id == user_id,
+                link_preview=link_previews.get(message.id),
             )
             for message in page.items
         )
@@ -214,6 +241,11 @@ class MessageService:
             if conversation is None or participation is None:
                 raise ConversationNotFoundError
             existing = repos.messages.find_by_client_id(user_id, client_message_id)
+            existing_link_preview = (
+                repos.link_previews.for_messages([existing.id]).get(existing.id)
+                if existing is not None
+                else None
+            )
             member = repos.members.get(user_id)
             counterpart_id = None
             if conversation.shape.type is ConversationType.DIRECT:
@@ -231,6 +263,7 @@ class MessageService:
             existing=existing,
             sender_active=member is None or member.status is MemberStatus.ACTIVE,
             counterpart_id=counterpart_id,
+            existing_link_preview=existing_link_preview,
         )
 
     def _viewer_context(

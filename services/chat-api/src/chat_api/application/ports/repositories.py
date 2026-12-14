@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Protocol
 
+from chat_api.application.ports.link_preview import LinkPreviewRepository
 from chat_api.application.ports.realtime import RealtimeNotifier
 from chat_api.domain.conversation import (
     Conversation,
@@ -234,6 +235,8 @@ class Repositories:
     messages: MessageRepository
     realtime: RealtimeRepository
     notifier: RealtimeNotifier
+    # SPEC-032: a ligacao da previa ao envio entra na transacao da mensagem (R9).
+    link_previews: LinkPreviewRepository
 
 
 class UnitOfWork(Protocol):

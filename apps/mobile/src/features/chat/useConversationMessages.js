@@ -50,6 +50,11 @@ import {
 // - A recusa 404 (não participa mais) e a 403 ou 409 (não pode escrever) ficam
 //   em `refusal`, para a tela trocar o campo de escrever pelo aviso (T055).
 
+/** `linkPreviewId` da mensagem ainda não confirmada, quando há (SPEC-032). */
+function linkPreviewOf(entry) {
+  return entry.linkPreviewId ? { linkPreviewId: entry.linkPreviewId } : {};
+}
+
 export const LOAD_STATUS = Object.freeze({
   LOADING: "loading",
   READY: "ready",
@@ -311,7 +316,7 @@ export function createConversationMessagesStore(conversationId, context, options
     const entry = state.pending.find((item) => item.clientMessageId === clientMessageId);
     if (!entry) return;
 
-    deps.sendMessage(conversationId, { clientMessageId, body: entry.body }, context).then(
+    deps.sendMessage(conversationId, { clientMessageId, body: entry.body, ...linkPreviewOf(entry) }, context).then(
       (message) => {
         if (started) applyIncoming(message);
       },
@@ -354,7 +359,7 @@ export function createConversationMessagesStore(conversationId, context, options
         try {
           const message = await deps.sendMessage(
             conversationId,
-            { clientMessageId, body: next.body },
+            { clientMessageId, body: next.body, ...linkPreviewOf(next) },
             context,
           );
           if (!started) return;
@@ -388,8 +393,12 @@ export function createConversationMessagesStore(conversationId, context, options
     }
   }
 
-  /** Envia o texto. Devolve `false` quando ele não pode ser enviado. */
-  function send(body) {
+  /**
+   * Envia o texto. Devolve `false` quando ele não pode ser enviado.
+   * `linkPreviewId` (SPEC-032) vai só quando o campo de escrever tem a prévia
+   * pronta e não removida; a repetição leva o mesmo.
+   */
+  function send(body, { linkPreviewId } = {}) {
     if (!isSendableText(body) || state.refusal) return false;
 
     deps.markInteraction();
@@ -405,6 +414,7 @@ export function createConversationMessagesStore(conversationId, context, options
           createdAt: new Date().toISOString(),
           status: offline ? MESSAGE_STATUS.WAITING : MESSAGE_STATUS.SENDING,
           canRetry: false,
+          ...(linkPreviewId ? { linkPreviewId } : {}),
         },
       ],
     });

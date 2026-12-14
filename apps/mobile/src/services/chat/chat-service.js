@@ -78,7 +78,8 @@ export async function searchChatDirectory(params = {}, context = {}) {
 }
 
 /**
- * `sendMessage` (SPEC-024). `input`: `{ clientMessageId, body }`. Devolve a
+ * `sendMessage` (SPEC-024). `input`: `{ clientMessageId, body, linkPreviewId? }`
+ * (`linkPreviewId`, SPEC-032). Devolve a
  * mensagem gravada (`Message`), com `seq` e `createdAt` do servidor. Repetir o
  * mesmo `clientMessageId` devolve a mesma mensagem, sem gravar de novo.
  */
@@ -107,12 +108,32 @@ export async function createRealtimeTicket(context = {}) {
   return implementation().createRealtimeTicket(context);
 }
 
+/**
+ * `createLinkPreview` (SPEC-032). `input`: `{ url }`, o primeiro link do texto.
+ * Devolve `{ status, url, preview?, expiresAt? }`; `unavailable` não diz o motivo.
+ */
+export async function createLinkPreview(input, context = {}) {
+  return implementation().createLinkPreview(input, context);
+}
+
+/**
+ * Imagem da prévia (`getLinkPreviewImage`, SPEC-032): `{ source, cachePolicy,
+ * release }` para o `Image` do `expo-image`. A imagem fica só na memória
+ * (DEC-017 q4); `release` libera o endereço local no web. Sem imagem (HTTP 404
+ * `LINK_PREVIEW_NOT_FOUND`), a promessa falha no web, e o `Image` avisa o erro
+ * no Android e no iOS: a prévia aparece sem a imagem.
+ */
+export async function loadLinkPreviewImage(linkPreviewId, context = {}) {
+  return implementation().loadLinkPreviewImage(linkPreviewId, context);
+}
+
 export {
   CHANNEL_KIND,
   CHAT_ERROR_CODES,
   CHAT_MESSAGE_MAX_LENGTH,
   CONVERSATION_TYPE,
   HISTORY_ACTION,
+  LINK_PREVIEW_STATUS,
   PARTICIPANT_ROLE,
   REALTIME_CLOSE_REASON,
   REALTIME_EVENT,

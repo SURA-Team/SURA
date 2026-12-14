@@ -31,6 +31,7 @@ from chat_api.api.routes import (
     conversations,
     directory,
     internal,
+    link_previews,
     messages,
     participants,
     realtime,
@@ -77,6 +78,7 @@ def create_app(realtime_factory: RealtimeFactory = default_realtime_runtime) -> 
     application.include_router(conversations.router)
     application.include_router(participants.router)
     application.include_router(messages.router)
+    application.include_router(link_previews.router)
     application.include_router(realtime.router)
     application.include_router(directory.router)
     application.include_router(internal.router)

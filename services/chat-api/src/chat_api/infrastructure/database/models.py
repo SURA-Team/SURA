@@ -248,3 +248,49 @@ class ConversationHistoryModel(Base):
     reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     correlation_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+
+
+class LinkPreviewModel(Base):
+    """Previa de link (modelo de dados da SPEC-032, `link_previews`; migracao chat032)."""
+
+    __tablename__ = "link_previews"
+    __table_args__ = (
+        CheckConstraint("status IN ('ready', 'unavailable')", name="ck_link_previews_status"),
+        CheckConstraint(
+            "status <> 'ready' OR title IS NOT NULL OR description IS NOT NULL"
+            " OR image_source_url IS NOT NULL",
+            name="ck_link_previews_ready_has_data",
+        ),
+        CheckConstraint(
+            "status = 'ready' OR (title IS NULL AND description IS NULL"
+            " AND site_name IS NULL AND image_source_url IS NULL AND message_id IS NULL)",
+            name="ck_link_previews_unavailable_empty",
+        ),
+        Index(
+            "uq_link_previews_message_id",
+            "message_id",
+            unique=True,
+            postgresql_where=text("message_id IS NOT NULL"),
+        ),
+        Index("ix_link_previews_requester_created", "requested_by_user_id", "created_at"),
+        Index(
+            "ix_link_previews_expires_unattached",
+            "expires_at",
+            postgresql_where=text("message_id IS NULL"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    requested_by_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    url: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    title: Mapped[str | None] = mapped_column(Text, nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    site_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Endereco da imagem na origem: nunca sai do servidor.
+    image_source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    message_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("messages.id", ondelete="CASCADE"), nullable=True
+    )

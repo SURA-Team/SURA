@@ -158,6 +158,16 @@ Como desfazer: cancelar o pedido com `AbortController` no envio, só no aplicati
 
 **Decisão (Tech Lead, 2026-12-14): T086 acrescentada.** A prévia da mensagem em tempo real (`previewFromMessage`) não limpava a marcação. **Motivo:** cenário 1.7. **Como desfazer:** remover a T086 e o `plainText` em `previewFromMessage`.
 
+**Decisões da Fase 4 (Tech Lead, aceitas de antemão no modo direto, 2026-12-14).** Cada uma com Motivo e Como desfazer:
+- **Nomes de `CHAT_LINK_PREVIEW_TEST_ALLOWED_HOSTS` liberam também a porta** (a variável só vale em `local` e `test`). Motivo: a T040 usa servidor local em porta alta. Desfazer: voltar a exigir 80/443 em `domain/outbound_address.py`.
+- **Página acima de 512 KB segue o R6:** lê até 512 KB, para e usa o que veio; o ADR-051 não decide. Motivo: as marcas `og:*` ficam no começo. Desfazer: tratar o corte como `unavailable` (R5) e ajustar a T040.
+- **Bloqueios mais estritos que o texto:** *multicast* à parte (no Python 3.12 `224.0.0.1` sai `is_global`), IPv4 dentro de IPv6 (6to4, NAT64, compatível), o servidor de `CHAT_REALTIME_PUBLIC_URL` entre os servidores do SURA e o quarto redirecionamento registrado como `httpError`. Motivo: fechar furos de SSRF. Desfazer: tirar a regra correspondente.
+- **Porta extra `LinkPreviewImageCache`.** Motivo: o caso de uso consulta o cache antes de buscar a imagem. Desfazer: embutir o cache no `ImageFetcher`.
+- **Pedido acima do limite e prévia desligada não gravam linha**, só log. Motivo: gravar deixaria uma conta inserir linhas sem limite. Desfazer: gravar com estado próprio.
+- **`linkPreviewId: null` no envio responde 400** (o contrato não declara `nullable`), e **`linkPreviewId` inválido na rota da imagem responde 404** (a operação não tem 400). Desfazer: declarar no contrato.
+- **App:** a fonte da imagem no nativo chama `markAuthenticatedActivity` (o pedido renova a sessão no servidor). Para a N10, `useConversationMessages` ainda não marca a mensagem vinda do tempo real; a ligação da T067 marca em `applyIncoming`. As partes de tela (T045, T046, T065–T067, T069) esperam o Figma.
+- **Pendente da Tech Lead:** a N15 (nova busca no toque em enviar quando falta menos de 60 s) faz o envio esperar esse pedido, contra o item 4 do ADR-051.
+
 ## Pendências de tela e escopo
 
 Nenhuma pendente. Os dois pontos sem frame foram decididos pela UX/UI na **DEC-101**, em 2026-12-11, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), com a resposta recomendada:
