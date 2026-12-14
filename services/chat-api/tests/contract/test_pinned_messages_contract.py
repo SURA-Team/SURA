@@ -1,8 +1,8 @@
 """`pinMessage` e `unpinMessage` contra o Contrato OpenAPI de Chat (SPEC-034, T017).
 
-Cenarios 1.1, 1.2, 1.3, 1.5, 1.6, 1.7 e 1.8; ordem das recusas 400, 404, 403, 409
-(ADR-019, ADR-063 item 6). Em toda recusa nada e gravado. Rodam com
-`CHAT_TEST_POSTGRES_URL`.
+Cenarios 1.1, 1.2, 1.3, 1.5, 1.6, 1.7 e 1.8, com o dono do canal manual (T024); ordem das
+recusas 400, 404, 403, 409 (ADR-019, ADR-063 item 6). Em toda recusa nada e gravado. Rodam
+com `CHAT_TEST_POSTGRES_URL`.
 """
 
 from __future__ import annotations
@@ -131,6 +131,33 @@ def test_cenarios_1_2_e_1_3_canal_exige_a_permissao(
     assert conversation(chat_app, general_id, "u-1")["viewer"]["canPinMessages"] is False
     assert _items(pin(chat_app, general_id, message_id, "u-1", MANAGE))
     assert conversation(chat_app, general_id, "u-1", MANAGE)["viewer"]["canPinMessages"] is True
+
+
+def test_canal_manual_o_dono_fixa_sem_a_permissao(
+    chat_app: ChatTestApp, clean_engine: Engine
+) -> None:
+    # ADR-063, item 4 (T024): no canal manual, o dono fixa e desafixa sem a permissao.
+    for user_id in ("dono", "u-2"):
+        chat_app.users.put(user_id)
+    created = chat_app.client.post(
+        "/api/v1/chat/channels",
+        json={"name": "Gerentes", "participantIds": ["u-2"]},
+        headers=token("dono", "chat.channels.create"),
+    )
+    assert created.status_code == 201, created.text
+    channel_id = created.json()["data"]["id"]
+    message_id = send(chat_app, channel_id, "dono")["id"]
+
+    error = assert_error(pin(chat_app, channel_id, message_id, "u-2"), 403, "FORBIDDEN")
+    assert error["details"]["requiredPermission"] == MANAGE
+    assert conversation(chat_app, channel_id, "u-2")["viewer"]["canPinMessages"] is False
+    assert pinned_rows(clean_engine) == 0
+
+    assert conversation(chat_app, channel_id, "dono")["viewer"]["canPinMessages"] is True
+    items = _items(pin(chat_app, channel_id, message_id, "dono"))
+    assert [item["message"]["id"] for item in items] == [message_id]
+    assert unpin(chat_app, channel_id, message_id, "dono").status_code == 204
+    assert pinned_rows(clean_engine) == 0
 
 
 def test_cenario_1_6_conversa_1_pra_1_os_dois_fixam(

@@ -1,8 +1,7 @@
 """Quem fixa e desafixa mensagens e a recusa de quem nao pode (SPEC-034, T016).
 
-Cenarios 1.1, 1.2, 1.3 e 1.6; DEC-008 q2, T21 e ADR-063 (pesquisa R2). O dono do canal
-manual sem `chat.channels.manage` entra na T024, depois do merge do #210: ate la, no canal
-manual, so a permissao fixa.
+Cenarios 1.1, 1.2, 1.3 e 1.6; DEC-008 q2, T21 e ADR-063 (pesquisa R2). No canal manual,
+o dono fixa mesmo sem `chat.channels.manage` (ADR-063, item 4; T024).
 """
 
 from __future__ import annotations
@@ -100,12 +99,23 @@ def test_cenario_1_3_canal_sem_a_permissao_recebe_403(shape: ConversationShape) 
         assert pin_refusal(shape, context) is PinRefusal.MISSING_PERMISSION
 
 
-def test_canal_manual_dono_sem_a_permissao_ainda_nao_fixa() -> None:
-    # Regra literal da T21 ate a T024 (ADR-063, item 4, no #210 sem merge).
+def test_canal_manual_dono_fixa_sem_a_permissao() -> None:
+    # ADR-063, item 4: o dono ja gerencia o proprio canal (ADR-042, item 4).
+    for owner in (
+        _context(role=ParticipantRole.OWNER),
+        _context(role=ParticipantRole.OWNER, has_channels_manage=True),
+    ):
+        assert can_pin_messages(MANUAL, owner) is True
+        assert pin_refusal(MANUAL, owner) is None
+
+
+@pytest.mark.parametrize("shape", [GENERAL, PROPERTY], ids=["geral", "prop"])
+def test_canais_automaticos_o_papel_de_dono_nao_fixa(shape: ConversationShape) -> None:
+    # Os canais automaticos nao tem dono (ADR-042, item 1): so a permissao vale.
     owner = _context(role=ParticipantRole.OWNER)
 
-    assert can_pin_messages(MANUAL, owner) is False
-    assert pin_refusal(MANUAL, owner) is PinRefusal.MISSING_PERMISSION
+    assert can_pin_messages(shape, owner) is False
+    assert pin_refusal(shape, owner) is PinRefusal.MISSING_PERMISSION
 
 
 def test_cenario_1_6_conversa_1_pra_1_os_dois_fixam() -> None:
@@ -143,3 +153,6 @@ def test_recusa_ausente_exatamente_quando_viewer_can_pin_messages(shape_name: st
         if pin_refusal(shape, context) is PinRefusal.MISSING_PERMISSION:
             assert shape.type is ConversationType.CHANNEL
             assert not context.has_channels_manage
+        # No canal manual, quem e dono sempre fixa.
+        if shape is MANUAL and context.role is ParticipantRole.OWNER:
+            assert allowed

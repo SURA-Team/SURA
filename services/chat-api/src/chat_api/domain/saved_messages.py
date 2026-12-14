@@ -139,7 +139,8 @@ NO_MARKS = ViewerMarks()
 class PinRefusal(StrEnum):
     """Por que a fixacao e recusada (pesquisa da SPEC-034, R2; ADR-063, item 6)."""
 
-    # Canal sem `chat.channels.manage`: HTTP 403 `FORBIDDEN`, com `requiredPermission`.
+    # Canal sem `chat.channels.manage` (fora o dono do canal manual): HTTP 403 `FORBIDDEN`,
+    # com `requiredPermission`.
     MISSING_PERMISSION = "missingPermission"
     # Grupo sem ser o dono ou conversa so leitura: HTTP 409
     # `CONVERSATION_ACTION_NOT_ALLOWED`.
@@ -151,7 +152,8 @@ def can_pin_messages(shape: ConversationShape, context: ViewerContext) -> bool:
 
     - conversa 1 pra 1: os dois participantes;
     - grupo: o dono vigente;
-    - canais (geral, da propriedade e manual): quem tem `chat.channels.manage`;
+    - canal manual: o dono vigente ou quem tem `chat.channels.manage` (ADR-063, item 4);
+    - canal geral e da propriedade: quem tem `chat.channels.manage`;
     - sempre falso na conversa so leitura.
 
     A participacao vigente e conferida por quem chama, como em `can_publish`.
@@ -161,21 +163,24 @@ def can_pin_messages(shape: ConversationShape, context: ViewerContext) -> bool:
         return False
     if shape.type is ConversationType.DIRECT:
         return True
+    if shape.is_managed and context.role is ParticipantRole.OWNER:
+        return True
     if shape.type is ConversationType.GROUP:
-        return context.role is ParticipantRole.OWNER
+        return False
     return context.has_channels_manage
 
 
 def pin_refusal(shape: ConversationShape, context: ViewerContext) -> PinRefusal | None:
     """Recusa da fixacao pela mesma regra de `can_pin_messages`, sem regra nova.
 
-    No canal sem a permissao, a resposta e o 403 mesmo na conversa so leitura: a
-    permissao e conferida antes da regra da conversa, como no `sendMessage` (decisao da
-    Fase 2 do plano). Devolve `None` exatamente quando `can_pin_messages` e verdadeiro.
+    No canal sem a permissao (e sem ser o dono do canal manual), a resposta e o 403 mesmo
+    na conversa so leitura: a permissao e conferida antes da regra da conversa, como no
+    `sendMessage` (decisao da Fase 2 do plano). Devolve `None` exatamente quando
+    `can_pin_messages` e verdadeiro.
     """
 
+    if can_pin_messages(shape, context):
+        return None
     if shape.type is ConversationType.CHANNEL and not context.has_channels_manage:
         return PinRefusal.MISSING_PERMISSION
-    if not can_pin_messages(shape, context):
-        return PinRefusal.NOT_ALLOWED
-    return None
+    return PinRefusal.NOT_ALLOWED
