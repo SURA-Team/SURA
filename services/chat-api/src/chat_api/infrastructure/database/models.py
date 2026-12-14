@@ -294,3 +294,22 @@ class LinkPreviewModel(Base):
     message_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("messages.id", ondelete="CASCADE"), nullable=True
     )
+
+
+class LinkPreviewImageFetchModel(Base):
+    """Imagem da previa buscada na origem, so para o limite por minuto da rota da imagem
+    (modelo de dados da SPEC-032, `link_preview_image_fetches`; migracao chat032)."""
+
+    __tablename__ = "link_preview_image_fetches"
+    __table_args__ = (
+        Index(
+            "ix_link_preview_image_fetches_requester_fetched",
+            "requested_by_user_id",
+            "fetched_at",
+        ),
+        Index("ix_link_preview_image_fetches_fetched_at", "fetched_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    requested_by_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

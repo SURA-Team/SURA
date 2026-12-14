@@ -16,6 +16,7 @@ def test_padroes_do_modelo_de_dados() -> None:
     assert preview.enabled is True
     assert preview.ttl_seconds == 3600
     assert preview.max_per_minute == 20
+    assert preview.image_max_per_minute == 60
     assert preview.page_timeout_seconds == 2.5
     assert preview.page_max_bytes == 524288
     assert preview.image_timeout_seconds == 3.0
@@ -35,6 +36,7 @@ def test_le_as_variaveis() -> None:
             "CHAT_LINK_PREVIEW_ENABLED": "false",
             "CHAT_LINK_PREVIEW_TTL_SECONDS": "600",
             "CHAT_LINK_PREVIEW_MAX_PER_MINUTE": "5",
+            "CHAT_LINK_PREVIEW_IMAGE_MAX_PER_MINUTE": "7",
             "CHAT_LINK_PREVIEW_PAGE_TIMEOUT_SECONDS": "1.5",
             "CHAT_LINK_PREVIEW_PAGE_MAX_BYTES": "1024",
             "CHAT_LINK_PREVIEW_IMAGE_TIMEOUT_SECONDS": "4",
@@ -49,6 +51,7 @@ def test_le_as_variaveis() -> None:
         enabled=False,
         ttl_seconds=600,
         max_per_minute=5,
+        image_max_per_minute=7,
         page_timeout_seconds=1.5,
         page_max_bytes=1024,
         image_timeout_seconds=4.0,
@@ -70,6 +73,7 @@ def test_ligada_por_valor_verdadeiro(valor: str) -> None:
         ("CHAT_LINK_PREVIEW_ENABLED", "talvez"),
         ("CHAT_LINK_PREVIEW_TTL_SECONDS", "0"),
         ("CHAT_LINK_PREVIEW_MAX_PER_MINUTE", "-1"),
+        ("CHAT_LINK_PREVIEW_IMAGE_MAX_PER_MINUTE", "0"),
         ("CHAT_LINK_PREVIEW_PAGE_TIMEOUT_SECONDS", "0"),
         ("CHAT_LINK_PREVIEW_PAGE_MAX_BYTES", "abc"),
         ("CHAT_LINK_PREVIEW_IMAGE_TIMEOUT_SECONDS", "-2"),

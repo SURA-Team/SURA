@@ -5,7 +5,8 @@
 // prévia do mesmo link não volta e o envio sai sem `linkPreviewId`; o toque em
 // enviar durante "carregando" sai na hora, sem `linkPreviewId`, e a resposta
 // tardia não volta (DEC-101 q1, N16); a prévia que vence em menos de 60
-// segundos é pedida de novo no toque (N15). Os estados na tela (CHAT 32.05 a
+// segundos é pedida de novo no toque (N15), com a espera limitada ao tempo da
+// busca: falha ou demora sai só com o link. Os estados na tela (CHAT 32.05 a
 // 32.09) ficam para a T045 com o desenho.
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
@@ -18,6 +19,7 @@ const {
   default: useLinkPreviewDraft,
   LINK_PREVIEW_DEBOUNCE_MS,
   LINK_PREVIEW_DRAFT_STATUS: STATUS,
+  LINK_PREVIEW_SEND_WAIT_MS,
 } = require("@/features/chat/useLinkPreviewDraft");
 
 const CONTEXT = Object.freeze({ roles: ["employee"], userId: "user-2" });
@@ -355,6 +357,77 @@ describe("envio", () => {
     await flush();
 
     expect(await send(URL_A)).toBeNull();
+  });
+
+  it("o pedido renovado que falha sai sem id (N15)", async () => {
+    createLinkPreview
+      .mockResolvedValueOnce(ready(URL_A, { expiresInMs: 1000 }))
+      .mockRejectedValueOnce(new Error("rede"));
+    await render(URL_A);
+    await advance(LINK_PREVIEW_DEBOUNCE_MS);
+    await flush();
+
+    expect(await send(URL_A)).toBeNull();
+  });
+
+  it("o pedido renovado que passa do teto sai sem id, e a resposta tardia é descartada (N15)", async () => {
+    // Decisão da Tech Lead de 2026-12-14: a espera do envio tem teto no tempo
+    // da busca, para a prévia nunca impedir o envio (ADR-051, item 4).
+    const slow = deferred();
+    createLinkPreview
+      .mockResolvedValueOnce(ready(URL_A, { expiresInMs: 1000 }))
+      .mockReturnValueOnce(slow.promise);
+    await render(URL_A);
+    await advance(LINK_PREVIEW_DEBOUNCE_MS);
+    await flush();
+
+    let settled = false;
+    let id = "não respondeu";
+    let taking;
+    await act(async () => {
+      taking = hookRef.current.takeForSend(URL_A).then((value) => {
+        settled = true;
+        id = value;
+      });
+    });
+    // O envio esvazia o campo.
+    await type("");
+    await advance(LINK_PREVIEW_SEND_WAIT_MS - 1);
+    expect(settled).toBe(false);
+
+    await advance(1);
+    await act(async () => taking);
+    expect(settled).toBe(true);
+    expect(id).toBeNull();
+
+    await act(async () => slow.resolve(ready(URL_A, { id: "00000000-0000-4000-8000-000000000009" })));
+    expect(id).toBeNull();
+    expect(hookRef.current.preview).toBeNull();
+  });
+
+  it("o pedido renovado que volta antes do teto leva o id novo (N15)", async () => {
+    const quick = deferred();
+    createLinkPreview
+      .mockResolvedValueOnce(ready(URL_A, { expiresInMs: 1000 }))
+      .mockReturnValueOnce(quick.promise);
+    await render(URL_A);
+    await advance(LINK_PREVIEW_DEBOUNCE_MS);
+    await flush();
+
+    let id;
+    let taking;
+    await act(async () => {
+      taking = hookRef.current.takeForSend(URL_A).then((value) => {
+        id = value;
+      });
+    });
+    await type("");
+    await advance(LINK_PREVIEW_SEND_WAIT_MS - 100);
+    await act(async () => quick.resolve(ready(URL_A, { id: "00000000-0000-4000-8000-000000000003" })));
+    await act(async () => taking);
+
+    expect(id).toBe("00000000-0000-4000-8000-000000000003");
+    expect(createLinkPreview).toHaveBeenCalledTimes(2);
   });
 
   it("a prévia que vence depois dos 60 segundos não é pedida de novo", async () => {

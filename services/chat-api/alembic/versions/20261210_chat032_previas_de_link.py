@@ -1,4 +1,4 @@
-"""previas de link (link_previews)
+"""previas de link (link_previews e link_preview_image_fetches)
 
 Revision ID: 20261210_chat032
 Revises: 20261202_chat002
@@ -21,7 +21,8 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """Acrescenta a tabela `link_previews` da SPEC-032 ao banco `sura_chat`."""
+    """Acrescenta as tabelas `link_previews` e `link_preview_image_fetches` da SPEC-032 ao
+    banco `sura_chat`."""
 
     op.create_table(
         "link_previews",
@@ -83,8 +84,39 @@ def upgrade() -> None:
         postgresql_where=sa.text("message_id IS NULL"),
     )
 
+    # Imagens buscadas na origem por `getLinkPreviewImage`, so para o limite por
+    # colaborador por minuto (decisao da Tech Lead de 2026-12-14). Nao guarda endereco
+    # nem previa; a rotina `chat-member-reconciliation` apaga as fora da janela.
+    op.create_table(
+        "link_preview_image_fetches",
+        sa.Column("id", sa.Uuid(), nullable=False),
+        sa.Column("requested_by_user_id", sa.String(length=64), nullable=False),
+        sa.Column("fetched_at", sa.DateTime(timezone=True), nullable=False),
+        sa.PrimaryKeyConstraint("id", name="pk_link_preview_image_fetches"),
+    )
+    # Contagem do limite por colaborador.
+    op.create_index(
+        "ix_link_preview_image_fetches_requester_fetched",
+        "link_preview_image_fetches",
+        ["requested_by_user_id", "fetched_at"],
+    )
+    # Limpeza das fora da janela.
+    op.create_index(
+        "ix_link_preview_image_fetches_fetched_at",
+        "link_preview_image_fetches",
+        ["fetched_at"],
+    )
+
 
 def downgrade() -> None:
+    op.drop_index(
+        "ix_link_preview_image_fetches_fetched_at", table_name="link_preview_image_fetches"
+    )
+    op.drop_index(
+        "ix_link_preview_image_fetches_requester_fetched",
+        table_name="link_preview_image_fetches",
+    )
+    op.drop_table("link_preview_image_fetches")
     op.drop_index("ix_link_previews_expires_unattached", table_name="link_previews")
     op.drop_index("ix_link_previews_requester_created", table_name="link_previews")
     op.drop_index("uq_link_previews_message_id", table_name="link_previews")

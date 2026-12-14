@@ -1,7 +1,8 @@
 """Limpeza e restricoes de `link_previews` (SPEC-032, T044; N13; modelo de dados).
 
 - a rotina `chat-member-reconciliation` apaga as previas vencidas sem mensagem e mantem as
-  ligadas e as que ainda valem, mesmo com o Servico de Usuarios fora do ar;
+  ligadas e as que ainda valem, mesmo com o Servico de Usuarios fora do ar, e as imagens
+  buscadas fora da janela do limite da rota da imagem;
 - apagar a mensagem apaga a previa (`ON DELETE CASCADE`);
 - as restricoes recusam a indisponivel com dados ou com mensagem, a pronta sem dados e
   duas previas na mesma mensagem.
@@ -105,6 +106,34 @@ def test_limpeza_acontece_mesmo_sem_o_servico_de_usuarios(clean_engine: Engine) 
         _reconciliation(clean_engine, FakeUsers(down=True)).run_pass("corr-1")
 
     assert expired not in _ids(clean_engine)
+
+
+def test_rotina_apaga_as_imagens_buscadas_fora_da_janela_do_limite(
+    clean_engine: Engine,
+) -> None:
+    # Limite da rota da imagem (decisao da Tech Lead de 2026-12-14).
+    current = now()
+    with unit_of_work(clean_engine)() as repos:
+        repos.link_previews.lock_requester("u-1")
+        for fetched_at in (current - timedelta(minutes=5), current, current):
+            repos.link_previews.add_image_fetch(
+                id=str(uuid.uuid4()), user_id="u-1", fetched_at=fetched_at
+            )
+        repos.link_previews.add_image_fetch(
+            id=str(uuid.uuid4()), user_id="u-2", fetched_at=current
+        )
+    with unit_of_work(clean_engine)() as repos:
+        since = current - timedelta(minutes=1)
+        assert repos.link_previews.count_image_fetches_since("u-1", since) == 2
+        assert repos.link_previews.count_image_fetches_since("u-2", since) == 1
+
+    _reconciliation(clean_engine, FakeUsers()).run_pass("corr-1")
+
+    with clean_engine.connect() as connection:
+        remaining = connection.execute(
+            text("SELECT count(*) FROM link_preview_image_fetches")
+        ).scalar_one()
+    assert remaining == 3
 
 
 def test_apagar_a_mensagem_apaga_a_previa(clean_engine: Engine) -> None:

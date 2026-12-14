@@ -42,6 +42,8 @@ DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS = 30
 DEFAULT_LINK_PREVIEW_ENABLED = True
 DEFAULT_LINK_PREVIEW_TTL_SECONDS = 3600
 DEFAULT_LINK_PREVIEW_MAX_PER_MINUTE = 20
+# Imagens buscadas na origem por colaborador por minuto (decisao da Tech Lead de 2026-12-14).
+DEFAULT_LINK_PREVIEW_IMAGE_MAX_PER_MINUTE = 60
 DEFAULT_LINK_PREVIEW_PAGE_TIMEOUT_SECONDS = 2.5
 DEFAULT_LINK_PREVIEW_PAGE_MAX_BYTES = 524288
 DEFAULT_LINK_PREVIEW_IMAGE_TIMEOUT_SECONDS = 3.0
@@ -72,6 +74,7 @@ class LinkPreviewSettings:
     enabled: bool = DEFAULT_LINK_PREVIEW_ENABLED
     ttl_seconds: int = DEFAULT_LINK_PREVIEW_TTL_SECONDS
     max_per_minute: int = DEFAULT_LINK_PREVIEW_MAX_PER_MINUTE
+    image_max_per_minute: int = DEFAULT_LINK_PREVIEW_IMAGE_MAX_PER_MINUTE
     page_timeout_seconds: float = DEFAULT_LINK_PREVIEW_PAGE_TIMEOUT_SECONDS
     page_max_bytes: int = DEFAULT_LINK_PREVIEW_PAGE_MAX_BYTES
     image_timeout_seconds: float = DEFAULT_LINK_PREVIEW_IMAGE_TIMEOUT_SECONDS
@@ -162,6 +165,11 @@ def _read_link_preview(source: Mapping[str, str], sura_env: str) -> LinkPreviewS
         ),
         max_per_minute=_read_positive_int(
             source, "CHAT_LINK_PREVIEW_MAX_PER_MINUTE", DEFAULT_LINK_PREVIEW_MAX_PER_MINUTE
+        ),
+        image_max_per_minute=_read_positive_int(
+            source,
+            "CHAT_LINK_PREVIEW_IMAGE_MAX_PER_MINUTE",
+            DEFAULT_LINK_PREVIEW_IMAGE_MAX_PER_MINUTE,
         ),
         page_timeout_seconds=_read_positive_float(
             source,

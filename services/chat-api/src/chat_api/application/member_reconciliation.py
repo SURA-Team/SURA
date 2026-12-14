@@ -10,7 +10,8 @@ Uma passagem:
 
 Antes de tudo, a passagem apaga os tickets da conexao em tempo real ja vencidos
 (SPEC-024, pesquisa R12) e as previas de link vencidas que nao entraram em mensagem
-(SPEC-032, N13): a limpeza nao depende do Servico de Usuarios.
+(SPEC-032, N13), com as imagens buscadas fora da janela do limite da rota da imagem: a
+limpeza nao depende do Servico de Usuarios.
 
 Com o banco vazio, a passagem faz a carga inicial. Uma segunda passagem sem mudancas em
 Usuarios nao grava nada. Uma falha num colaborador nao interrompe a passagem.
@@ -25,6 +26,7 @@ from datetime import UTC, datetime
 from chat_api.application.member_sync_service import MemberSyncService
 from chat_api.application.ports.directory import LOOKUP_MAX_IDS, UserDirectory
 from chat_api.application.ports.repositories import UnitOfWork
+from chat_api.domain.link_preview import rate_limit_window_start
 from chat_api.domain.member import MemberStatus
 
 PAGE_SIZE = 100
@@ -68,6 +70,9 @@ class MemberReconciliation:
             report.expired_tickets_deleted = repos.realtime.delete_expired_tickets()
             report.expired_link_previews_deleted = (
                 repos.link_previews.delete_expired_unattached(self._clock())
+            )
+            repos.link_previews.delete_image_fetches_before(
+                rate_limit_window_start(self._clock())
             )
 
         page = 1

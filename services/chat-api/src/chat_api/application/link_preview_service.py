@@ -25,7 +25,10 @@ titulo nem a descricao (R13). A busca acontece fora de qualquer transacao.
 `get_link_preview_image`: previa desligada, inexistente, sem imagem, que o colaborador nao
 ve, origem que nao responde ou imagem recusada levantam `LinkPreviewNotFoundError`, a
 mesma resposta para todos (HTTP 404 `LINK_PREVIEW_NOT_FOUND`, ADR-019). A conferencia de
-quem ve vem antes do cache da instancia.
+quem ve vem antes do cache da instancia. Fora do cache, a busca na origem conta no limite
+de imagens por colaborador por minuto (`CHAT_LINK_PREVIEW_IMAGE_MAX_PER_MINUTE`, decisao
+da Tech Lead de 2026-12-14), pelo mesmo mecanismo do limite de pedidos: acima dele, o
+mesmo 404, sem buscar; abaixo, a busca e gravada antes de acontecer.
 """
 
 from __future__ import annotations
@@ -254,6 +257,23 @@ class LinkPreviewService:
                 correlation_id=correlation_id,
             )
             return cached
+
+        # Contar e gravar sob a trava do colaborador, como no limite de pedidos (N6), para
+        # valer entre instancias.
+        with self._unit_of_work() as repos:
+            repos.link_previews.lock_requester(user_id)
+            recent = repos.link_previews.count_image_fetches_since(
+                user_id, rate_limit_window_start(now)
+            )
+            limited = is_rate_limited(recent, self._settings.image_max_per_minute)
+            if not limited:
+                repos.link_previews.add_image_fetch(
+                    id=self._new_id(), user_id=user_id, fetched_at=now
+                )
+        if limited:
+            self._image_refused(
+                FetchFailureCategory.RATE_LIMITED.value, started, correlation_id
+            )
 
         try:
             self._policy.check_url(source.image_source_url)

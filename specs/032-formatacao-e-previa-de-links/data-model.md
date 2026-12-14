@@ -2,7 +2,7 @@
 
 **Spec**: [spec.md](spec.md) | **Plano**: [plan.md](plan.md) | **Data**: 2026-12-10
 
-Banco lógico `sura_chat`, do `chat-api` (ADR-001). Esta spec acrescenta uma tabela, `link_previews`, numa migração Alembic nova (`20261210_chat032_previas_de_link`) sobre a `20261202_chat002` da [SPEC-024](../024-mensagens-em-tempo-real/data-model.md) ([pesquisa, R11](research.md#r11-migração)). Identificadores são UUID gerados pelo serviço e expostos como texto opaco; datas em `timestamptz`, UTC.
+Banco lógico `sura_chat`, do `chat-api` (ADR-001). Esta spec acrescenta duas tabelas, `link_previews` e `link_preview_image_fetches`, numa migração Alembic nova (`20261210_chat032_previas_de_link`) sobre a `20261202_chat002` da [SPEC-024](../024-mensagens-em-tempo-real/data-model.md) ([pesquisa, R11](research.md#r11-migração)). Identificadores são UUID gerados pelo serviço e expostos como texto opaco; datas em `timestamptz`, UTC.
 
 A formatação não tem tabela nem coluna: `messages.body` continua sendo o texto como foi escrito, com a marcação ([pesquisa, R1](research.md#r1-a-marcação-é-guardada-como-foi-escrita)). Nada aqui é cópia de outro serviço.
 
@@ -57,6 +57,23 @@ Restrições e índices:
 | Rotina `chat-member-reconciliation` | `DELETE FROM link_previews WHERE message_id IS NULL AND expires_at < now()` |
 | Expurgo da mensagem (SPEC-026, ADR-059) | A linha sai com a mensagem (`ON DELETE CASCADE`) |
 
+## `link_preview_image_fetches` — imagens buscadas na origem (nova)
+
+Uma linha por imagem que `getLinkPreviewImage` busca na origem, só para o limite por colaborador de imagens por minuto (decisão da Tech Lead de 2026-12-14). A imagem servida da memória da instância não grava linha. Não guarda endereço, imagem nem prévia.
+
+| Coluna | Tipo | Regras |
+| --- | --- | --- |
+| `id` | uuid, PK | Gerado pelo servidor |
+| `requested_by_user_id` | texto, não nulo | Quem pediu a imagem |
+| `fetched_at` | timestamptz, não nulo | Hora do pedido, gravada antes da busca |
+
+Índices:
+
+- índice em `(requested_by_user_id, fetched_at)` — contagem do limite;
+- índice em `fetched_at` — limpeza.
+
+Contagem e gravação seguem o limite de `createLinkPreview`: na mesma transação, sob a trava `pg_advisory_xact_lock` do colaborador (a mesma chave), contam-se as linhas dele no último minuto; abaixo de `CHAT_LINK_PREVIEW_IMAGE_MAX_PER_MINUTE`, grava-se a linha e a busca acontece depois, fora da transação; no limite, nada é gravado e a resposta é o 404 `LINK_PREVIEW_NOT_FOUND`, sem buscar. A rotina `chat-member-reconciliation` faz `DELETE FROM link_preview_image_fetches WHERE fetched_at < now() - interval '1 minute'`.
+
 ## Prévia na mensagem (`Message.linkPreview`) — não persistida
 
 Montada com a mensagem, pela junção de `messages` com `link_previews` por `message_id`, em `sendMessage`, `listConversationMessages` e `message.created` (e, depois do merge da SPEC-031, em `editMessage`, `deleteMessage` e `message.updated`).
@@ -76,7 +93,7 @@ Ausente quando a mensagem não tem prévia e, depois do merge da SPEC-031, na me
 
 ## Imagem da prévia — não persistida
 
-Buscada na origem a cada pedido de `getLinkPreviewImage`, recodificada e devolvida ([pesquisa, R8](research.md#r8-a-imagem-passa-pelo-chat-api)). Cada instância guarda na memória as imagens recodificadas por 10 minutos, até 32 MB, pela chave `link_previews.id`. Nada vai ao banco nem ao Serviço de Arquivos.
+Buscada na origem a cada pedido de `getLinkPreviewImage`, recodificada e devolvida ([pesquisa, R8](research.md#r8-a-imagem-passa-pelo-chat-api)). Cada instância guarda na memória as imagens recodificadas por 10 minutos, até 32 MB, pela chave `link_previews.id`. A imagem não vai ao banco nem ao Serviço de Arquivos; o banco guarda só a hora de cada busca, para o limite (`link_preview_image_fetches`).
 
 ## Quem vê a prévia e a imagem — consulta, não tabela
 
@@ -94,6 +111,7 @@ Os demais recebem 404 `LINK_PREVIEW_NOT_FOUND`.
 | `CHAT_LINK_PREVIEW_ENABLED` | `true` | Desliga a busca e a imagem ([pesquisa, R6](research.md#r6-proteções-da-busca)) |
 | `CHAT_LINK_PREVIEW_TTL_SECONDS` | 3600 | Validade da prévia pendente |
 | `CHAT_LINK_PREVIEW_MAX_PER_MINUTE` | 20 | Pedidos por colaborador por minuto |
+| `CHAT_LINK_PREVIEW_IMAGE_MAX_PER_MINUTE` | 60 | Imagens buscadas na origem por colaborador por minuto (`getLinkPreviewImage`) |
 | `CHAT_LINK_PREVIEW_PAGE_TIMEOUT_SECONDS` | 2.5 | Tempo total da busca da página |
 | `CHAT_LINK_PREVIEW_PAGE_MAX_BYTES` | 524288 | Bytes lidos da página |
 | `CHAT_LINK_PREVIEW_IMAGE_TIMEOUT_SECONDS` | 3.0 | Tempo total da busca da imagem |

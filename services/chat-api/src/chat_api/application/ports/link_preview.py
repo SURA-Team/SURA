@@ -1,7 +1,8 @@
 """Portas da previa de link (SPEC-032, T052; ADR-051; pesquisa R5, R6, R8 e R9).
 
 - `LinkPreviewRepository`: a tabela `link_previews`, na mesma sessao dos outros
-  repositorios, para a ligacao ao envio entrar na transacao da mensagem (R9).
+  repositorios, para a ligacao ao envio entrar na transacao da mensagem (R9), e a
+  `link_preview_image_fetches`, do limite da rota da imagem.
 - `PageFetcher`: busca a pagina com as protecoes de R6 e devolve os dados ja lidos (R7).
 - `ImageFetcher`: busca a imagem na origem com as mesmas protecoes (R8).
 - `ImageRecoder`: confere e recodifica a imagem em JPEG (R8).
@@ -39,7 +40,15 @@ class LinkPreviewRepository(Protocol):
 
     def lock_requester(self, user_id: str) -> None:
         """Serializa, ate o fim da transacao, a contagem e a reserva dos pedidos de
-        `user_id` (limite por minuto, N6)."""
+        `user_id` (limite por minuto, N6) e das imagens que ele busca na origem."""
+        ...
+
+    def add_image_fetch(self, *, id: str, user_id: str, fetched_at: datetime) -> None:
+        """Grava uma imagem buscada na origem por `user_id` (limite da rota da imagem)."""
+        ...
+
+    def count_image_fetches_since(self, user_id: str, since: datetime) -> int:
+        """Imagens buscadas na origem por `user_id` desde `since`."""
         ...
 
     def count_requested_since(self, user_id: str, since: datetime) -> int:
@@ -84,6 +93,11 @@ class LinkPreviewRepository(Protocol):
 
     def delete_expired_unattached(self, now: datetime) -> int:
         """Apaga as vencidas sem mensagem (rotina `chat-member-reconciliation`, N13)."""
+        ...
+
+    def delete_image_fetches_before(self, before: datetime) -> int:
+        """Apaga as imagens buscadas antes de `before`, fora da janela do limite (mesma
+        rotina)."""
         ...
 
 

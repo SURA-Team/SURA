@@ -18,7 +18,11 @@ import { firstLink } from "./markdown";
 //   (cenário 2.4, CHAT 32.06).
 // - `takeForSend` diz que `linkPreviewId` vai no envio e limpa a prévia. Só a
 //   prévia pronta, não removida e do primeiro link do texto enviado vai. Se
-//   ela vence em menos de 60 segundos, é pedida de novo no toque (N15). Com o
+//   ela vence em menos de 60 segundos, é pedida de novo no toque (N15), e o
+//   envio a espera no máximo o tempo da busca mais folga de rede (`LINK_PREVIEW_SEND_WAIT_MS`, 3 s):
+//   se ela falha ou passa disso, a mensagem sai só com o link, e a resposta
+//   tardia é descartada (decisão da Tech Lead de 2026-12-14; ADR-051, item
+//   4). Com o
 //   pedido em andamento, a mensagem sai na hora, sem `linkPreviewId`, e a
 //   resposta que chegar depois é descartada, sem cancelar o pedido HTTP
 //   (DEC-101 q1, N16).
@@ -30,6 +34,11 @@ import { firstLink } from "./markdown";
 export const LINK_PREVIEW_DEBOUNCE_MS = 600;
 /** Margem de validade: a prévia que vence antes disso é pedida de novo no envio (N15). */
 export const LINK_PREVIEW_RENEW_MARGIN_MS = 60 * 1000;
+/**
+ * Teto da espera do envio pela prévia pedida de novo no toque: o tempo da
+ * busca da página no servidor (N7, `CHAT_LINK_PREVIEW_PAGE_TIMEOUT_SECONDS`).
+ */
+export const LINK_PREVIEW_SEND_WAIT_MS = 3000;
 
 /** Situação da prévia no campo de escrever. */
 export const LINK_PREVIEW_DRAFT_STATUS = Object.freeze({
@@ -160,13 +169,23 @@ export default function useLinkPreviewDraft(text, { isOffline = false, context, 
 
       // Vence em menos de 60 segundos: pedida de novo no toque em enviar (N15).
       // O resultado é desta mensagem, e não do campo, que já pode ter outro texto.
+      // A espera tem teto: passado ele, sai sem prévia, sem cancelar o pedido.
+      let timer;
+      const ceiling = new Promise((resolve) => {
+        timer = setTimeout(() => resolve(null), LINK_PREVIEW_SEND_WAIT_MS);
+      });
       try {
-        const result = await createLinkPreview({ url: sentLink }, contextRef.current);
+        const result = await Promise.race([
+          createLinkPreview({ url: sentLink }, contextRef.current),
+          ceiling,
+        ]);
         const renewed = stateFromResult(sentLink, result);
 
         return renewed.status === LINK_PREVIEW_DRAFT_STATUS.READY ? renewed.preview.id : null;
       } catch {
         return null;
+      } finally {
+        clearTimeout(timer);
       }
     },
     [],

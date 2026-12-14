@@ -168,7 +168,14 @@ Como desfazer: cancelar o pedido com `AbortController` no envio, só no aplicati
 - **App:** a fonte da imagem no nativo chama `markAuthenticatedActivity` (o pedido renova a sessão no servidor). Para a N10, `useConversationMessages` ainda não marca a mensagem vinda do tempo real; a ligação da T067 marca em `applyIncoming`. As partes de tela (T045, T046, T065–T067, T069) esperam o Figma.
 - **Loggers `httpx` e `httpcore` em WARNING ao subir o app** (`silence_http_client_logs()` em `create_app`). Motivo: com o raiz em INFO, o `httpx` gravava o endereço pedido, com o token da consulta (achado da T078). Desfazer: tirar a chamada; o teste de logs com o raiz em INFO volta a falhar.
 - **Para a PO:** o texto de `getLinkPreviewImage` diz "buscada na origem a cada pedido", mas há o cache de 10 minutos da N9; e o 404 da mensagem excluída só aparece com a SPEC-031 (T076).
-- **Pendente da Tech Lead:** a N15 (nova busca no toque em enviar quando falta menos de 60 s) faz o envio esperar esse pedido, contra o item 4 do ADR-051.
+- **Decisão (Tech Lead, 2026-12-14): a N15 fica.** O toque em enviar com a prévia vencendo em menos de 60 s faz a nova busca e o envio a espera, com teto no tempo da busca; se ela falhar ou passar do teto, a mensagem sai só com o link. Assim a falha nunca impede o envio (ADR-051, item 4).
+  - **Motivo:** o caso é raro (prévia com mais de 59 minutos), e sem a espera a prévia venceria entre o pedido e o envio.
+  - **Como desfazer:** no toque em enviar, mandar sem prévia quando ela vence em menos de 60 s, sem nova busca.
+  - **Teto (Tech Lead, aceita de antemão no modo direto, 2026-12-14):** `LINK_PREVIEW_SEND_WAIT_MS = 3000` em `useLinkPreviewDraft.js`, os 2,5 s da busca no servidor (N7) mais folga de rede; a resposta tardia é descartada. Antes, a espera ia até o tempo limite do cliente HTTP (15 s). Desfazer: mudar a constante.
+- **Decisão (Tech Lead, 2026-12-14): limite na rota da imagem.** `getLinkPreviewImage` passa a ter limite por colaborador de 60 imagens buscadas na origem por minuto, pelo mesmo mecanismo do limite de `createLinkPreview` (contagem no Postgres sob trava por colaborador). Acima disso, HTTP 404 `LINK_PREVIEW_NOT_FOUND`, a resposta de todos os casos sem imagem, sem buscar a origem; o app mostra a prévia sem imagem.
+  - **Motivo:** a revisão de código achou que cada pedido fora do cache buscava a origem de novo, sem limite.
+  - **Como desfazer:** tirar a contagem da rota e a configuração do limite.
+  - **Como ficou (aceito de antemão no modo direto, 2026-12-14):** tabela `link_preview_image_fetches` na migração `20261210_chat032`, contagem do último minuto sob a mesma trava por colaborador de `createLinkPreview` (os dois se serializam numa transação curta), linha gravada antes da busca; imagem do cache não conta; `CHAT_LINK_PREVIEW_IMAGE_MAX_PER_MINUTE` (padrão 60); a rotina `chat-member-reconciliation` apaga as linhas com mais de 1 minuto. Desfazer a trava única: dar à imagem uma chave de trava própria.
 
 ## Pendências de tela e escopo
 

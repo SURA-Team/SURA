@@ -1054,10 +1054,15 @@ paths:
         mensagem recebida em tempo real depois de interação do colaborador (ADR-043,
         item 4).
 
+        **Limite.** Cada colaborador tem até 60 imagens buscadas na origem por minuto,
+        contadas entre todas as instâncias do serviço (configurável no servidor). A imagem
+        servida do cache da instância não conta. Acima do limite, a origem não é buscada, e
+        a resposta é o HTTP 404 `LINK_PREVIEW_NOT_FOUND` abaixo.
+
         Prévia inexistente, sem imagem, que o colaborador não vê, de mensagem excluída,
-        imagem que a origem não serve dentro dos limites ou prévia desligada: HTTP 404
-        `LINK_PREVIEW_NOT_FOUND`, a mesma resposta para todos os casos (ADR-019). O
-        aplicativo mostra a prévia sem a imagem.
+        imagem que a origem não serve dentro dos limites, limite de imagens por minuto
+        atingido ou prévia desligada: HTTP 404 `LINK_PREVIEW_NOT_FOUND`, a mesma resposta
+        para todos os casos (ADR-019). O aplicativo mostra a prévia sem a imagem.
       responses:
         '200':
           description: Imagem recodificada.
@@ -2126,9 +2131,9 @@ components:
     LinkPreviewNotFound:
       description: |
         `LINK_PREVIEW_NOT_FOUND` — prévia inexistente, sem imagem, que o colaborador não
-        vê, de mensagem excluída, imagem que a origem não serve dentro dos limites ou
-        prévia desligada. Todos os casos têm a mesma resposta, para não revelar a prévia
-        (ADR-019).
+        vê, de mensagem excluída, imagem que a origem não serve dentro dos limites, limite
+        de imagens por minuto atingido ou prévia desligada. Todos os casos têm a mesma
+        resposta, para não revelar a prévia (ADR-019).
       content:
         application/json:
           schema:

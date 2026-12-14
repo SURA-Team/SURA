@@ -25,7 +25,10 @@ from chat_api.domain.link_preview import (
     LinkPreview,
     LinkPreviewStatus,
 )
-from chat_api.infrastructure.database.models import LinkPreviewModel
+from chat_api.infrastructure.database.models import (
+    LinkPreviewImageFetchModel,
+    LinkPreviewModel,
+)
 
 
 class PostgresLinkPreviewRepository:
@@ -55,6 +58,25 @@ class PostgresLinkPreviewRepository:
         self._session.execute(
             text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
             {"key": f"chat_link_preview_requester:{user_id}"},
+        )
+
+    def add_image_fetch(self, *, id: str, user_id: str, fetched_at: datetime) -> None:
+        self._session.execute(
+            insert(LinkPreviewImageFetchModel).values(
+                id=uuid.UUID(id), requested_by_user_id=user_id, fetched_at=fetched_at
+            )
+        )
+
+    def count_image_fetches_since(self, user_id: str, since: datetime) -> int:
+        return int(
+            self._session.execute(
+                select(func.count())
+                .select_from(LinkPreviewImageFetchModel)
+                .where(
+                    LinkPreviewImageFetchModel.requested_by_user_id == user_id,
+                    LinkPreviewImageFetchModel.fetched_at >= since,
+                )
+            ).scalar_one()
         )
 
     def mark_ready(self, preview: LinkPreview) -> None:
@@ -194,6 +216,14 @@ class PostgresLinkPreviewRepository:
                 LinkPreviewModel.message_id.is_(None),
                 LinkPreviewModel.expires_at < now,
             )
+            .execution_options(synchronize_session=False)
+        )
+        return int(result.rowcount or 0)
+
+    def delete_image_fetches_before(self, before: datetime) -> int:
+        result = self._session.execute(
+            delete(LinkPreviewImageFetchModel)
+            .where(LinkPreviewImageFetchModel.fetched_at < before)
             .execution_options(synchronize_session=False)
         )
         return int(result.rowcount or 0)

@@ -5,7 +5,9 @@
 - acima de 20 pedidos por minuto responde `unavailable` sem buscar (N6);
 - o log `chat_link_preview_fetch` tem resultado, categoria e duracao, e nunca o endereco,
   o titulo nem a descricao (R13);
-- a imagem: so quem ve, da memoria no segundo pedido, 404 unico em toda falha.
+- a imagem: so quem ve, da memoria no segundo pedido, 404 unico em toda falha;
+- acima de 60 imagens buscadas na origem por minuto, 404 sem buscar (decisao da Tech Lead
+  de 2026-12-14); a memoria da instancia nao conta.
 """
 
 from __future__ import annotations
@@ -437,3 +439,74 @@ def test_imagem_da_previa_pendente_vencida_responde_404() -> None:
     with pytest.raises(LinkPreviewNotFoundError):
         service.get_link_preview_image(ANA, preview.id, correlation_id=None)
     assert images.calls == []
+
+
+def _ready_previews(
+    service: LinkPreviewService, pages: FakePageFetcher, count: int
+) -> list[str]:
+    ids = []
+    for index in range(count):
+        url = f"https://exemplo.com.br/escala-{index}"
+        pages.pages[url] = PAGE_WITH_DATA
+        result = service.create_link_preview(ANA, url, correlation_id=None)
+        assert result.preview is not None
+        ids.append(result.preview.id)
+    return ids
+
+
+def test_acima_do_limite_de_imagens_responde_404_sem_buscar() -> None:
+    service, unit_of_work, pages, images, log, clock = _service(
+        settings=LinkPreviewSettings(max_per_minute=100, image_max_per_minute=3)
+    )
+    first, second, third, fourth = _ready_previews(service, pages, 4)
+
+    for preview_id in (first, second, third):
+        assert service.get_link_preview_image(ANA, preview_id, correlation_id=None)
+    with pytest.raises(LinkPreviewNotFoundError):
+        service.get_link_preview_image(ANA, fourth, correlation_id=None)
+
+    assert len(images.calls) == 3
+    assert log.images[-1] == {
+        "served": False,
+        "category": "rateLimited",
+        "from_cache": False,
+        "duration_ms": log.images[-1]["duration_ms"],
+        "correlation_id": None,
+    }
+    assert len(unit_of_work.link_previews.image_fetches) == 3
+    assert unit_of_work.link_previews.locked_requesters.count(ANA.user_id) >= 4
+    # A que ja esta na memoria continua servida, sem contar.
+    assert service.get_link_preview_image(ANA, first, correlation_id=None)
+    assert len(unit_of_work.link_previews.image_fetches) == 3
+    # Passado o minuto, volta a buscar.
+    clock.now = NOW + timedelta(minutes=1, seconds=1)
+    assert service.get_link_preview_image(ANA, fourth, correlation_id=None)
+    assert len(images.calls) == 4
+
+
+def test_limite_de_imagens_e_por_colaborador() -> None:
+    service, unit_of_work, _, images, _, _ = _service(
+        settings=LinkPreviewSettings(image_max_per_minute=1)
+    )
+    preview_id = _ready_preview(service)
+    repository = unit_of_work.link_previews
+    repository.rows[preview_id] = replace(repository.rows[preview_id], message_id="msg-1")
+    repository.visible_to["msg-1"] = {"u-1", "u-2"}
+    # Busca contada para Bruno, sem guardar na memoria: a de Ana nao e afetada.
+    repository.add_image_fetch(id="x", user_id="u-2", fetched_at=NOW)
+
+    with pytest.raises(LinkPreviewNotFoundError):
+        service.get_link_preview_image(BRUNO, preview_id, correlation_id=None)
+    assert service.get_link_preview_image(ANA, preview_id, correlation_id=None)
+    assert images.calls == [IMAGE_URL]
+
+
+def test_limite_de_imagens_padrao_e_60() -> None:
+    service, _, pages, images, _, _ = _service(settings=LinkPreviewSettings(max_per_minute=100))
+    ids = _ready_previews(service, pages, 61)
+
+    for preview_id in ids[:60]:
+        assert service.get_link_preview_image(ANA, preview_id, correlation_id=None)
+    with pytest.raises(LinkPreviewNotFoundError):
+        service.get_link_preview_image(ANA, ids[60], correlation_id=None)
+    assert len(images.calls) == 60

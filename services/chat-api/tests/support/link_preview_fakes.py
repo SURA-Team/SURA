@@ -126,12 +126,19 @@ class InMemoryLinkPreviewRepository:
     rows: dict[str, LinkPreview] = field(default_factory=dict)
     visible_to: dict[str, set[str]] = field(default_factory=dict)
     locked_requesters: list[str] = field(default_factory=list)
+    image_fetches: list[tuple[str, datetime]] = field(default_factory=list)
 
     def add(self, preview: LinkPreview) -> None:
         self.rows[preview.id] = preview
 
     def lock_requester(self, user_id: str) -> None:
         self.locked_requesters.append(user_id)
+
+    def add_image_fetch(self, *, id: str, user_id: str, fetched_at: datetime) -> None:
+        self.image_fetches.append((user_id, fetched_at))
+
+    def count_image_fetches_since(self, user_id: str, since: datetime) -> int:
+        return sum(1 for who, at in self.image_fetches if who == user_id and at >= since)
 
     def mark_ready(self, preview: LinkPreview) -> None:
         row = self.rows.get(preview.id)
@@ -193,6 +200,12 @@ class InMemoryLinkPreviewRepository:
         for key in expired:
             del self.rows[key]
         return len(expired)
+
+    def delete_image_fetches_before(self, before: datetime) -> int:
+        kept = [fetch for fetch in self.image_fetches if fetch[1] >= before]
+        deleted = len(self.image_fetches) - len(kept)
+        self.image_fetches = kept
+        return deleted
 
 
 @dataclass
