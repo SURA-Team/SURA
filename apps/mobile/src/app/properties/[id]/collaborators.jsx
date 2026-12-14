@@ -7,7 +7,11 @@ import TransferBatchResult, {
   TransferBatchProgress,
 } from "@/features/properties/components/TransferBatchResult";
 import TransferDestinationStep from "@/features/properties/components/TransferDestinationStep";
-import { TRANSFER_STATUS, countByStatus } from "@/features/properties/collaborator-transfer-model";
+import {
+  TRANSFER_STATUS,
+  countByStatus,
+  hasStaleRefusal,
+} from "@/features/properties/collaborator-transfer-model";
 import { confirmationTexts, transferredNotice } from "@/features/properties/collaborator-transfer-texts";
 import { transferStepStyles } from "@/features/properties/transfer-step-styles";
 import useCollaboratorTransfer, {
@@ -90,13 +94,13 @@ export default function PropertyCollaboratorsScreen() {
 
   usePreventRemove(isSending);
 
-  // Os transferidos saem da lista: ela é lida de novo, sem a busca (PROP 18.24).
+  // Os transferidos saem da lista: ela é lida de novo, sem a busca (PROP 18.24). A
+  // anterior não serve nem sem conexão, porque ainda os mostraria.
   function returnToReloadedList() {
     const transferredCount = countByStatus(results, TRANSFER_STATUS.TRANSFERRED);
 
     if (transferredCount > 0) setNotice(transferredNotice(transferredCount));
-    list.clearSearch();
-    list.reload();
+    list.restart();
     transfer.backToList();
   }
 
@@ -133,7 +137,11 @@ export default function PropertyCollaboratorsScreen() {
         <TransferBatchResult
           batch={batch}
           onBackToProperty={leave}
-          onChangeDestination={transfer.changeDestination}
+          // Se alguém mudou desde que a lista abriu, outro destino daria a mesma
+          // recusa: antes é preciso conferir a lista.
+          onChangeDestination={
+            hasStaleRefusal(results) ? returnToReloadedList : transfer.changeDestination
+          }
           onRetry={transfer.retry}
           originName={propertyName}
           results={results}

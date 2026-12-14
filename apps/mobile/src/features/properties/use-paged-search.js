@@ -33,7 +33,8 @@ function phaseOf({ isLoading, list, reloadKey, failure }) {
  * `phase` é um `LIST_PHASE` ou o estado da falha (`loadStateForSectorError`).
  * `isOffline` vale também com a lista na tela. `total` é o da última consulta
  * sem busca, e `pendingInvitationsCount`, os convites que ela trouxe (0 sem a
- * contagem). `reload` volta à primeira página, com a busca atual.
+ * contagem). `reload` volta à primeira página, com a busca atual; `restart`, sem
+ * a busca e sem guardar a lista anterior, para quando ela já se sabe errada.
  *
  * @param {(params: { page: number, pageSize: number, search: string }) => Promise<object>} fetchPage
  *   memorizada com `useCallback`: trocá-la dispara uma nova consulta.
@@ -89,6 +90,13 @@ export default function usePagedSearch(fetchPage, { enabled = true } = {}) {
     settled.fetchPage !== fetchPage || settled.query !== query || settled.reloadKey !== reloadKey;
   const moreState = more.request && more.request === settled.request ? more.state : null;
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
+  const restart = useCallback(() => {
+    setSearch("");
+    setList(null);
+    setTotal(null);
+    setPendingInvitationsCount(0);
+    reload();
+  }, [reload]);
 
   async function loadMore() {
     const current = request.current;
@@ -140,6 +148,7 @@ export default function usePagedSearch(fetchPage, { enabled = true } = {}) {
     loadMoreFailed: moreState === "error",
     loadMore,
     reload,
+    restart,
     // "Tentar novamente" da faixa repete o que falhou.
     retryOffline: moreState === LIST_PHASE.OFFLINE ? loadMore : reload,
   };

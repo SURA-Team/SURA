@@ -120,6 +120,22 @@ A coluna "motivo" é a chave usada no código. Os textos que os frames não traz
 
 `properties-service.mock.js` ganha `listPropertyLinkedUsers`, com os mesmos critérios do contrato, sobre os usuários do mock. `users-service.mock.js` passa a conferir `expectedLink`, na mesma ordem do servidor. A fixture ganha os casos do lote que faltarem: setor ausente no destino e cargo igual ou superior ao de quem transfere.
 
+## D12. Precisões da implementação no aplicativo
+
+**Decisão** (Tech Lead, aceita de antemão no modo direto, 2026-12-14). Nenhuma muda regra nem contrato:
+
+| Precisão | Motivo | Como desfazer |
+| --- | --- | --- |
+| "Transferindo N de M" conta só quem já teve resposta | 100% antes do fim seria falso | Contar o da vez em `TransferBatchProgress` |
+| Se a tela sair no meio, a transferência da vez termina e as próximas não começam | Ninguém veria o resultado | Retirar o `stop` do hook |
+| Cada escolha de destino, ou cada resultado, é enviado uma vez só | Barra o toque duplo e ainda deixa reenviar a mesma seleção | `send`, em `use-collaborator-transfer.js` |
+| Na volta à lista, continuam marcados só os que ficaram iguais. Quem mudou, ou ficou sem resposta, precisa ser conferido e marcado de novo | O vínculo guardado na seleção pode ter mudado | `selectionAfterBatch` |
+| "Escolher outro destino" mantém todas as pessoas. Se alguma mudou desde que a lista abriu, o botão leva à lista recarregada | Outro destino daria a mesma recusa | `onChangeDestination`, na tela |
+| Na nova tentativa, quem parou o lote vai por último | Uma falha que se repete não impede os outros | `sendingOrder`, no executor |
+| Quem ficou sem resposta e recebe `USER_INVALID_STATE` na nova tentativa continua sem resposta | A primeira chamada ainda pode estar terminando no servidor | Retirar `isStillFinishing` |
+| Tempo esgotado usa o texto de serviço indisponível, e não o de falta de internet | A conexão está de pé; quem demorou foi o serviço | `hasLostConnection` |
+| Sem permissão, nem o nome da propriedade é consultado, e o PROP 18.08 aparece sem ele | A D4 manda não consultar nada | `blockedPhase`, na tela |
+
 ## Figma
 
 Os frames da página foram abertos pelo MCP do Figma em 2026-12-14 (T002): PROP 18.01 a 18.26 e a nota da UX/UI. Respostas às cinco perguntas do planejamento:

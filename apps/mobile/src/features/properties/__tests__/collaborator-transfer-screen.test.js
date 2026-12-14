@@ -344,6 +344,22 @@ describe("volta à lista depois do resultado", () => {
     expect(button("Transferir").props.label).toBe("Transferir (1)");
   });
 
+  it("sem conexão na volta, a lista antiga não mostra quem já foi transferido", async () => {
+    await openConfirmation(CARLOS, FERNANDA);
+    const { answer } = holdTransfers();
+    await confirm();
+    await answer(0);
+    await answer(1, refusal(0, "NETWORK_ERROR"));
+    jest
+      .spyOn(propertiesService, "listPropertyLinkedUsers")
+      .mockRejectedValue(refusal(0, "NETWORK_ERROR"));
+
+    await goBack();
+
+    expect(texts()).not.toContain("Carlos Menezes");
+    expect(texts().some((text) => / de 5 /.test(text))).toBe(false);
+  });
+
   it("a mesma seleção pode ser enviada de novo, depois da volta", async () => {
     const { calls, answer } = holdTransfers();
     await openConfirmation(CARLOS);
@@ -364,7 +380,7 @@ describe("volta à lista depois do resultado", () => {
     const { answer } = holdTransfers();
     await openConfirmation(CARLOS, FERNANDA);
     await confirm();
-    await answer(0, refusal(409, "USER_LINK_CHANGED"));
+    await answer(0, refusal(400, "VALIDATION_ERROR"));
     await answer(1, refusal(400, "VALIDATION_ERROR"));
 
     await press(button("Escolher outro destino"));
@@ -373,6 +389,22 @@ describe("volta à lista depois do resultado", () => {
     );
     const list = jest.spyOn(propertiesService, "listPropertyLinkedUsers");
     await press(button("Cancelar"));
+
+    expect(list).toHaveBeenCalledTimes(1);
+    expect(row(CARLOS.row).props.accessibilityState).toEqual({ checked: true });
+    expect(row(FERNANDA.row).props.accessibilityState).toEqual({ checked: true });
+  });
+
+  it("se alguém mudou, \"Escolher outro destino\" passa antes pela lista recarregada", async () => {
+    const { answer } = holdTransfers();
+    await openConfirmation(CARLOS, FERNANDA);
+    await confirm();
+    await answer(0, refusal(409, "USER_LINK_CHANGED"));
+    await answer(1, refusal(400, "VALIDATION_ERROR"));
+    const list = jest.spyOn(propertiesService, "listPropertyLinkedUsers");
+
+    await press(button("Escolher outro destino"));
+    await settle();
 
     expect(list).toHaveBeenCalledTimes(1);
     // Carlos mudou: precisa ser conferido e marcado de novo.

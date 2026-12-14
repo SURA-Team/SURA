@@ -15,6 +15,26 @@ function isUnanswered(error) {
 }
 
 /**
+ * O servidor ainda concluía a tentativa sem resposta quando a nova chegou: o
+ * vínculo mudou entre a validação e a gravação da segunda.
+ */
+function isStillFinishing(error) {
+  return error?.code === "USER_INVALID_STATE";
+}
+
+/** Os pendentes, na ordem da seleção. Quem parou o lote antes vai por último. */
+function sendingOrder(results) {
+  const pending = results.flatMap(({ status }, index) =>
+    status === TRANSFER_STATUS.PENDING ? [index] : [],
+  );
+
+  return [
+    ...pending.filter((index) => !results[index].stoppedBatch),
+    ...pending.filter((index) => results[index].stoppedBatch),
+  ];
+}
+
+/**
  * Executor de um lote por vez.
  *
  * - `run(lote, onProgress, startingResults)`: o lote é `{ originPropertyId,
@@ -26,8 +46,8 @@ function isUnanswered(error) {
  *   ficam não processados.
  *
  * Resultado: `{ id, status, warnings?, reason?, failure?, unanswered? }`, com
- * `reason` (`TRANSFER_REASON`) no recusado, `failure` (`{ status }`) em quem
- * parou o lote e `unanswered` em quem ficou sem resposta, agora ou antes.
+ * `reason` (`TRANSFER_REASON`) no recusado, `failure` (`{ status, code }`) em
+ * quem parou o lote e `unanswered` em quem ficou sem resposta, agora ou antes.
  *
  * @param {(userId: string, input: object) => Promise<{ warnings?: object[] }>} transfer
  */
@@ -55,13 +75,17 @@ export function createTransferBatchRunner(transfer) {
         if (wasUnanswered && reason === TRANSFER_REASON.ALREADY_THERE) {
           return { status: TRANSFER_STATUS.TRANSFERRED, warnings: [] };
         }
+        // Ainda não dá para saber: a próxima tentativa confirma.
+        if (wasUnanswered && isStillFinishing(error)) {
+          return { status: TRANSFER_STATUS.NOT_PROCESSED, unanswered: true };
+        }
 
         return { status: TRANSFER_STATUS.REFUSED, reason };
       }
 
       return {
         status: TRANSFER_STATUS.NOT_PROCESSED,
-        failure: { status: error?.status ?? 0 },
+        failure: { status: error?.status ?? 0, code: error?.code },
         ...(wasUnanswered || isUnanswered(error) ? { unanswered: true } : null),
       };
     }
@@ -75,12 +99,11 @@ export function createTransferBatchRunner(transfer) {
     let results = startingResults;
 
     try {
-      for (const [index, item] of batch.items.entries()) {
+      for (const index of sendingOrder(results)) {
         if (isStopped) break;
-        const { status, unanswered } = results[index];
-        if (status !== TRANSFER_STATUS.PENDING) continue;
+        const item = batch.items[index];
 
-        const result = await transferItem(batch, item, unanswered);
+        const result = await transferItem(batch, item, results[index].unanswered);
         results = results.map((current, position) =>
           position === index ? { id: item.id, ...result } : current,
         );
@@ -91,7 +114,7 @@ export function createTransferBatchRunner(transfer) {
       isRunning = false;
     }
 
-    return results.map((result) =>
+    return results.map(({ stoppedBatch, ...result }) =>
       result.status === TRANSFER_STATUS.PENDING
         ? { ...result, status: TRANSFER_STATUS.NOT_PROCESSED }
         : result,

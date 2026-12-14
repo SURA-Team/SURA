@@ -266,8 +266,12 @@ describe("lote interrompido (cenário 3.2; PROP 18.22)", () => {
     ]);
   });
 
-  it("falha do serviço: a mesma tela, com a causa do PROP 18.09 (DEC-109 q3)", async () => {
-    await send([MARINA, CARLOS], refusal(429, "RATE_LIMITED"));
+  it.each([
+    [429, "RATE_LIMITED"],
+    // O cliente HTTP desiste sem `status`, mas a internet não caiu.
+    [0, "REQUEST_TIMEOUT"],
+  ])("falha do serviço (%i %s): a causa é a do PROP 18.09 (DEC-109 q3)", async (status, code) => {
+    await send([MARINA, CARLOS], refusal(status, code));
 
     expect(texts()).toEqual(
       expect.arrayContaining([

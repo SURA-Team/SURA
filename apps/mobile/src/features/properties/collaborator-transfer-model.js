@@ -84,7 +84,8 @@ export function pendingResults(items) {
 /**
  * Os resultados antes de "Tentar novamente" (D7): os transferidos ficam como
  * estão, e os demais voltam a pendentes. Quem ficou sem resposta continua com a
- * marca, porque o servidor pode já tê-lo transferido.
+ * marca, porque o servidor pode já tê-lo transferido. Quem parou o lote leva
+ * `stoppedBatch` e é enviado por último, para não barrar os outros de novo.
  */
 export function resultsToRetry(results) {
   return results.map((result) => {
@@ -94,8 +95,19 @@ export function resultsToRetry(results) {
       id: result.id,
       status: TRANSFER_STATUS.PENDING,
       ...(result.unanswered ? { unanswered: true } : null),
+      ...(result.failure ? { stoppedBatch: true } : null),
     };
   });
+}
+
+/**
+ * Se o lote parou por falta de conexão. O tempo esgotado também vem sem `status`,
+ * mas a causa é a demora do serviço.
+ */
+export function hasLostConnection(results) {
+  return results.some(
+    ({ failure }) => failure?.status === 0 && failure.code !== "REQUEST_TIMEOUT",
+  );
 }
 
 /**

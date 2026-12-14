@@ -151,7 +151,7 @@ describe("execução do lote", () => {
     expect(results[1]).toEqual({
       id: "b",
       status: TRANSFER_STATUS.NOT_PROCESSED,
-      failure: { status },
+      failure: { status, code: "FALHA" },
       unanswered,
     });
     expect(results[2]).toEqual({ id: "c", status: TRANSFER_STATUS.NOT_PROCESSED });
@@ -219,7 +219,7 @@ describe("nova tentativa (D7)", () => {
       ["ok", "ok", "ok"],
     );
 
-    expect(idsOf(transfer)).toEqual(["recusado", "sem-resposta", "nao-enviado"]);
+    expect(idsOf(transfer)).toEqual(["recusado", "nao-enviado", "sem-resposta"]);
     expect(results.map(({ id, status }) => [id, status])).toEqual(
       ["ok", "recusado", "sem-resposta", "nao-enviado"].map((id) => [id, TRANSFER_STATUS.TRANSFERRED]),
     );
@@ -239,6 +239,44 @@ describe("nova tentativa (D7)", () => {
     ]);
   });
 
+  it("quem parou o lote vai por último, e não barra os outros de novo", async () => {
+    const { transfer, results } = await retryAfter(
+      batchOf(item("falha-sempre"), item("b"), item("c")),
+      [refusal(503, "SERVICE_UNAVAILABLE")],
+      ["ok", "ok", refusal(503, "SERVICE_UNAVAILABLE")],
+    );
+
+    expect(idsOf(transfer)).toEqual(["b", "c", "falha-sempre"]);
+    expect(results.map(({ status }) => status)).toEqual([
+      TRANSFER_STATUS.NOT_PROCESSED,
+      TRANSFER_STATUS.TRANSFERRED,
+      TRANSFER_STATUS.TRANSFERRED,
+    ]);
+  });
+
+  it("se a tentativa sem resposta ainda termina no servidor, ninguém é dado por recusado", async () => {
+    const batch = batchOf(item("sem-resposta"), item("b"));
+    const { results } = await retryAfter(
+      batch,
+      [refusal(0, "REQUEST_TIMEOUT")],
+      ["ok", refusal(409, "USER_INVALID_STATE")],
+    );
+    expect(results[0]).toEqual({
+      id: "sem-resposta",
+      status: TRANSFER_STATUS.NOT_PROCESSED,
+      unanswered: true,
+    });
+
+    const transfer = jest.fn().mockRejectedValue(SAME_DESTINATION);
+    const confirmed = await createTransferBatchRunner(transfer).run(
+      batch,
+      () => {},
+      resultsToRetry(results),
+    );
+    expect(idsOf(transfer)).toEqual(["sem-resposta"]);
+    expect(confirmed[0].status).toBe(TRANSFER_STATUS.TRANSFERRED);
+  });
+
   it("a marca de sem resposta continua se a nova tentativa também para", async () => {
     const { results } = await retryAfter(
       batchOf(item("recusado"), item("sem-resposta")),
@@ -247,7 +285,7 @@ describe("nova tentativa (D7)", () => {
     );
 
     expect(results).toEqual([
-      { id: "recusado", status: TRANSFER_STATUS.NOT_PROCESSED, failure: { status: 429 } },
+      { id: "recusado", status: TRANSFER_STATUS.NOT_PROCESSED, failure: { status: 429, code: "RATE_LIMITED" } },
       { id: "sem-resposta", status: TRANSFER_STATUS.NOT_PROCESSED, unanswered: true },
     ]);
   });

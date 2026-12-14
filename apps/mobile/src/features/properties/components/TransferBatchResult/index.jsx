@@ -10,6 +10,7 @@ import {
   TRANSFER_STATUS,
   concludeBatch,
   countByStatus,
+  hasLostConnection,
   hasStaleRefusal,
 } from "@/features/properties/collaborator-transfer-model";
 import {
@@ -158,7 +159,7 @@ export default function TransferBatchResult({
   const conclusion = concludeBatch(results);
   const isCompleted = conclusion === BATCH_CONCLUSION.COMPLETED;
   const isInterrupted = conclusion === BATCH_CONCLUSION.INTERRUPTED;
-  const lostConnection = results.some(({ failure }) => failure?.status === 0);
+  const lostConnection = hasLostConnection(results);
   const people = items.map((item, index) => ({ item, result: results[index] }));
   const transferred = people
     .filter(({ result }) => result.status === TRANSFER_STATUS.TRANSFERRED)
