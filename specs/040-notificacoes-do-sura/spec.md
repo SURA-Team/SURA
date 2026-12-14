@@ -46,14 +46,15 @@ Dependências declaradas neste `spec.md` com specs que ainda não têm merge na 
 
 ## Telas e frames do Figma
 
-A página SPEC 040 — NOTIFICAÇÕES DO SURA ainda não existe no arquivo WIREFRAME. A UX/UI desenha os frames antes do planejamento:
+Frames no Figma (arquivo WIREFRAME, página **SPEC 040 — NOTIFICAÇÕES DO SURA**, [seção Mobile](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3801-19348)), um por estado, com o código `NOTIF 40.NN` no nome. O sino é a propriedade "Sino" do componente `Chat / Navbar Top`, com o contador em "Não lidos no sino".
 
 | Tela | Frames | Estados que se aplicam | Depende de |
 | --- | --- | --- | --- |
-| Sino no cabeçalho | A desenhar (volta o sino retirado pela DEC-082 q4) | Com não lidos (contador), sem não lidos | — |
-| Central de notificações | A desenhar | Preenchida, vazia, carregando, sem conexão (último estado conhecido), erro | SPEC-028 (confirmar na trilha) |
-| Item aberto pela central ou pelo push | A desenhar só o estado "não está mais disponível" para os tipos novos; os tipos do Chat e de Tarefas usam os frames das specs deles (CHAT 28.03, TAR 37.04 e 37.05) | Disponível, indisponível, sem conexão | SPEC-001, SPEC-010, SPEC-017 e SPEC-037 (confirmar na trilha) |
-| Push dos avisos novos | A desenhar: convite cancelado, arquivo liberado, arquivo recusado e foto de perfil recusada | Preenchido, agrupado | SPEC-028 (confirmar na trilha) |
+| Sino no cabeçalho | [40.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3801-19353) com não lidos, [40.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3801-19386) sem não lidos (volta o sino retirado pela DEC-082 q4) | Com não lidos (contador), sem não lidos | — |
+| Central de notificações | [40.03](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3803-383) preenchida, [40.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3803-486) vazia, [40.05](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3803-531) carregando, [40.06](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3803-603) sem conexão, [40.07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3803-709) erro | Preenchida, vazia, carregando, sem conexão (último estado conhecido), erro | SPEC-028 (confirmar na trilha) |
+| Item aberto pela central ou pelo push | [40.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3804-540) "não está mais disponível", genérico para convite, arquivo e foto; os tipos do Chat e de Tarefas usam os frames das specs deles (CHAT 28.03, TAR 37.04 e 37.05) | Disponível, indisponível, sem conexão | SPEC-001, SPEC-010, SPEC-017 e SPEC-037 (confirmar na trilha) |
+| Push dos avisos novos | [40.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3803-757) convite cancelado, arquivo liberado, arquivo recusado e foto de perfil recusada; [40.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3803-819) agrupados | Preenchido, agrupado | SPEC-028 (confirmar na trilha) |
+| Notificações desligadas no celular | [40.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3804-586), o CHAT 28.08 mostrado ao abrir o app | Aviso com o caminho para ligar | SPEC-028 (confirmar na trilha) |
 
 Os textos dos avisos novos ficam nos frames da UX/UI, seguindo o FR-007. Os textos do Chat e de Tarefas continuam os do CHAT 28.03 e 28.04 e do TAR 37.10.
 
