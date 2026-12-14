@@ -33,9 +33,17 @@ function isControlCharacter(char) {
   return code <= 0x1f || (code >= 0x7f && code <= 0x9f);
 }
 
+// Espaços das pontas: brancos que não são caractere de controle (a tabulação e a
+// quebra de linha ficam, para serem recusadas, como no servidor).
+const EDGE_SPACES = /^(?:(?![\u0000-\u001F\u007F-\u009F])\s)+|(?:(?![\u0000-\u001F\u007F-\u009F])\s)+$/g;
+
+function stripSpaces(name) {
+  return name.replace(EDGE_SPACES, "");
+}
+
 /** Quantos caracteres o nome terá ao ser enviado: pontos de código, sem os espaços das pontas. */
 export function categoryNameLength(name) {
-  return typeof name === "string" ? Array.from(name.trim()).length : 0;
+  return typeof name === "string" ? Array.from(stripSpaces(name)).length : 0;
 }
 
 /**
@@ -45,11 +53,13 @@ export function categoryNameLength(name) {
  * `MESSAGE_CATEGORY_NAME_TAKEN`).
  */
 export function validateCategoryName(name) {
-  const trimmed = typeof name === "string" ? name.trim() : "";
+  // Só os espaços das pontas saem: a tabulação ou a quebra de linha numa ponta
+  // é caractere de controle e é recusada, como no servidor.
+  const trimmed = typeof name === "string" ? stripSpaces(name) : "";
   const length = Array.from(trimmed).length;
 
   let problem = null;
-  if (length === 0) problem = CATEGORY_NAME_PROBLEM.EMPTY;
+  if (typeof name !== "string" || name.trim() === "") problem = CATEGORY_NAME_PROBLEM.EMPTY;
   else if (length > CATEGORY_NAME_MAX_LENGTH) problem = CATEGORY_NAME_PROBLEM.TOO_LONG;
   else if (Array.from(trimmed).some(isControlCharacter)) {
     problem = CATEGORY_NAME_PROBLEM.CONTROL_CHARACTER;

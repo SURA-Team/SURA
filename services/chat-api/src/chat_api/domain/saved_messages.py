@@ -72,19 +72,37 @@ class InvalidCategoryNameError(ValueError):
         self.problem = problem
 
 
+def _is_space(char: str) -> bool:
+    """Espaço que sai das pontas: branco Unicode que não é caractere de controle."""
+
+    return char.isspace() and unicodedata.category(char) != "Cc"
+
+
+def _strip_spaces(name: str) -> str:
+    start, end = 0, len(name)
+    while start < end and _is_space(name[start]):
+        start += 1
+    while end > start and _is_space(name[end - 1]):
+        end -= 1
+    return name[start:end]
+
+
 def normalize_category_name(name: str) -> str:
     """O nome a gravar: sem os espacos do comeco e do fim, conferido.
 
-    - de 1 a 40 pontos de codigo depois do `strip()`;
+    - de 1 a 40 pontos de codigo depois de tirar os espacos das pontas (brancos que
+      nao sao caractere de controle);
     - sem caractere de controle (categoria Unicode `Cc`), nem quebra de linha nem
       tabulacao. Os de formatacao (`Cf`), como o que une emoji compostos, sao aceitos.
     """
 
-    stripped = name.strip()
-    if not stripped:
+    stripped = _strip_spaces(name)
+    if not name.strip():
         raise InvalidCategoryNameError(CategoryNameProblem.BLANK)
     if len(stripped) > MAX_CATEGORY_NAME_LENGTH:
         raise InvalidCategoryNameError(CategoryNameProblem.TOO_LONG)
+    # Conferido no nome inteiro, e as pontas só perdem espaços: a tabulação ou a
+    # quebra de linha numa ponta também é recusada (contrato: sem caractere de controle).
     if any(unicodedata.category(char) == "Cc" for char in stripped):
         raise InvalidCategoryNameError(CategoryNameProblem.CONTROL_CHARACTER)
     return stripped

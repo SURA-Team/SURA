@@ -82,6 +82,11 @@ describe("nome da categoria pelo contrato (MessageCategoryInput)", () => {
     expect(validateCategoryName("a".repeat(40)).problem).toBeNull();
   });
 
+  it("recusa tabulação ou quebra de linha numa ponta, como o servidor", () => {
+    expect(validateCategoryName("\tEscalas").problem).toBe(CATEGORY_NAME_PROBLEM.CONTROL_CHARACTER);
+    expect(validateCategoryName("Escalas\n").problem).toBe(CATEGORY_NAME_PROBLEM.CONTROL_CHARACTER);
+  });
+
   it("recusa vazio, só espaços e nome que não é texto", () => {
     expect(validateCategoryName("").problem).toBe(CATEGORY_NAME_PROBLEM.EMPTY);
     expect(validateCategoryName("   ").problem).toBe(CATEGORY_NAME_PROBLEM.EMPTY);
