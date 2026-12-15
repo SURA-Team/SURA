@@ -344,7 +344,8 @@ function Notice({ notice }) {
   );
 }
 
-function LoadingBubbles() {
+/** Esqueleto dos balões (CHAT 24.02), também enquanto a conversa carrega. */
+export function LoadingBubbles() {
   return (
     <View accessibilityLabel="Carregando mensagens…" accessible style={styles.loading}>
       {SKELETON_WIDTHS.map((width, index) => (

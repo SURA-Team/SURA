@@ -38,25 +38,66 @@ function formatDate(isoDate) {
  * O início da conversa (CHAT 26.04), quando não há mais mensagens antes:
  * `{ title, detail, presentation }` ou `null`.
  *
- * O frame desenha só a conversa 1 pra 1 ("Início da conversa com Ana Souza" e
- * "Recepcionista · Hotel Batel · desde 03/03/2026", com `createdAt` da
- * conversa). Grupo e canal não têm desenho e ficam sem o bloco até a UX/UI
- * decidir. Quem entrou depois do começo vê o aviso do CHAT 26.07 (T046), e não
- * este bloco.
+ * - 1 pra 1 (CHAT 26.04): "Início da conversa com Ana Souza" e
+ *   "Recepcionista · Hotel Batel · desde 03/03/2026", com `createdAt`;
+ * - grupo (CHAT 26.15): "Início do grupo Recepção — Turno da noite" e
+ *   "Criado por Carlos Pereira em 12/11/2026";
+ * - canal da propriedade (CHAT 26.16): "Início do canal Hotel Batel" e "Canal
+ *   automático da propriedade Hotel Batel";
+ * - canal geral (CHAT 26.19): "Início do canal Rede Andrade — Geral". A linha
+ *   "Canal automático da rede {rede}" fica de fora: o contrato não traz o
+ *   nome da rede;
+ * - canal manual (CHAT 26.20): "Início do canal Gerentes regionais" e "Criado
+ *   por Carlos Pereira em 12/11/2026".
+ *
+ * Quem criou é o autor do item `conversationCreated` do histórico (`items`)
+ * ou, sem ele, o dono da conversa (`owner`); sem nenhum dos dois, o bloco vem
+ * sem a segunda linha. Quem entrou depois do começo vê o aviso do CHAT 26.07
+ * (T046), e não este bloco.
  */
-export function historyStartOf(conversation) {
+export function historyStartOf(conversation, items, viewerId) {
   if (!conversation) return null;
   if (showsJoinedAfterStartNotice(conversation, { hasMoreBefore: false })) return null;
 
   const presentation = describeConversation(conversation);
-  if (presentation.kind !== CONVERSATION_KIND.DIRECT) return null;
+  const created = formatDate(conversation.createdAt);
 
-  const since = formatDate(conversation.createdAt);
-  const detail = [presentation.detail, since ? `desde ${since}` : ""]
-    .filter(Boolean)
-    .join(DETAIL_SEPARATOR);
+  switch (presentation.kind) {
+    case CONVERSATION_KIND.DIRECT: {
+      const detail = [presentation.detail, created ? `desde ${created}` : ""]
+        .filter(Boolean)
+        .join(DETAIL_SEPARATOR);
 
-  return { title: `Início da conversa com ${presentation.title}`, detail, presentation };
+      return { title: `Início da conversa com ${presentation.title}`, detail, presentation };
+    }
+    case CONVERSATION_KIND.PROPERTY_CHANNEL: {
+      const name = propertyNameOf(conversation);
+
+      return {
+        title: `Início do canal ${presentation.title}`,
+        detail: name ? `Canal automático da propriedade ${name}` : "",
+        presentation,
+      };
+    }
+    case CONVERSATION_KIND.GENERAL_CHANNEL:
+      return { title: `Início do canal ${presentation.title}`, detail: "", presentation };
+    default: {
+      const noun = conversationNounOf(conversation);
+      const creator = creatorNameOf(conversation, items, viewerId);
+      const detail = creator ? `Criado por ${creator}${created ? ` em ${created}` : ""}` : "";
+
+      return { title: `Início do ${noun} ${presentation.title}`, detail, presentation };
+    }
+  }
+}
+
+/** Quem criou o grupo ou o canal manual: o autor de `conversationCreated` ou o dono. */
+function creatorNameOf(conversation, items, viewerId) {
+  const createdItem = (items ?? []).find((item) => item?.action === HISTORY_ACTION.CONVERSATION_CREATED);
+  const profile = createdItem?.actor ?? conversation?.owner;
+  if (isViewer(profile, viewerId)) return "você";
+
+  return profile?.name?.trim() || "";
 }
 
 // --- Por onde a conversa abre (T030; D4 do plano; pesquisa, R6) ---------------
@@ -161,8 +202,13 @@ function isInactiveProperty(conversation) {
  *
  * - CHAT 26.08: "Você saiu do grupo em 26/11/2026";
  * - CHAT 26.09: "Carlos Pereira removeu você do grupo em 26/11/2026";
- * - CHAT 26.10: "Você foi transferido para o Hotel Centro em 28/11/2026", com
- *   `toProperty`; sem ele, o aviso segue sem o nome (D6 do plano);
+ * - CHAT 26.10: "Sua transferência para o Hotel Centro foi em 28/11/2026", com
+ *   `toProperty`; sem ele (CHAT 26.18), "Sua transferência foi em 28/11/2026"
+ *   (D6 do plano; textos sem gênero, DEC-026 q7 e DEC-105 q4);
+ * - CHAT 26.17 e 26.21: a inativação de qualquer participante, "Paulo Mendes
+ *   saiu do grupo: conta inativada", e, quando era o dono, "Ana Souza agora
+ *   cuida do grupo" (`ownerChanged` com `ownerInactivated`, FR-010b da
+ *   SPEC-022);
  * - CHAT 22.19: "A propriedade Hotel Centro foi inativada. O histórico
  *   continua disponível." (D5 do plano).
  */
@@ -182,19 +228,32 @@ function accessNoticeOf(item, conversation, viewerId) {
 
       return {
         icon: "user",
-        text: actor ? `${actor} removeu você do ${noun}${on}` : `Você foi removido do ${noun}${on}`,
+        text: actor ? `${actor} removeu você do ${noun}${on}` : `Sua participação no ${noun} foi encerrada${on}`,
       };
     }
     case HISTORY_ACTION.PARTICIPANT_DEPARTED: {
+      if (item.reason === "inactivation") {
+        const name = item.subject?.name?.trim() || "Um participante";
+
+        return { icon: "logout", text: `${name} saiu do ${noun}: conta inativada` };
+      }
       if (item.reason !== "transfer" || !isViewer(item.subject, viewerId)) return null;
       const destination = item.toProperty?.name?.trim();
+      const when = date ? ` foi em ${date}` : "";
 
       return {
         icon: "building",
         text: destination
-          ? `Você foi transferido para o ${destination}${on}`
-          : `Você foi transferido${on}`,
+          ? `Sua transferência para o ${destination}${when}`
+          : `Sua transferência${when}`,
       };
+    }
+    case HISTORY_ACTION.OWNER_CHANGED: {
+      if (item.reason !== "ownerInactivated") return null;
+      const name = isViewer(item.subject, viewerId) ? "Você" : item.subject?.name?.trim();
+      if (!name) return null;
+
+      return { icon: "users", text: `${name} agora cuida do ${noun}` };
     }
     case HISTORY_ACTION.PROPERTY_INACTIVATED: {
       const name = propertyNameOf(conversation);
@@ -213,8 +272,11 @@ function accessNoticeOf(item, conversation, viewerId) {
  * Avisos do histórico na área das mensagens: os da SPEC-022
  * (`historyNoticesOf`: criação, adicionados e quem saiu) e, desta spec, os da
  * própria pessoa (CHAT 26.08 a 26.10) e o de propriedade inativada (CHAT
- * 22.19), no formato `{ id, icon, text, time, day, occurredAt }`. O item da
- * própria saída sai de `historyNoticesOf`, para não repetir o aviso.
+ * 22.19), a inativação (CHAT 26.17 e 26.21), no formato `{ id, icon, text,
+ * time, day, occurredAt }`. O item da própria saída sai de `historyNoticesOf`,
+ * para não repetir o aviso. Como em `historyNoticesOf`, os itens chegam do
+ * mais recente ao mais antigo e saem do mais antigo ao mais recente: a saída
+ * do dono inativado vem antes de "… agora cuida do grupo", no mesmo instante.
  */
 export function conversationNoticesOf(items, conversation, now = new Date(), viewerId) {
   const shared = [];
@@ -235,7 +297,7 @@ export function conversationNoticesOf(items, conversation, now = new Date(), vie
     });
   }
 
-  return [...historyNoticesOf(shared, conversation, now, viewerId), ...own];
+  return [...historyNoticesOf(shared, conversation, now, viewerId), ...own.reverse()];
 }
 
 /**
@@ -245,8 +307,13 @@ export function conversationNoticesOf(items, conversation, now = new Date(), vie
  * (`lockNoticeOf`). O canal inativado vem antes: nele ninguém participa, e a
  * faixa do frame é a do canal, não a da saída.
  *
- * Sem frame, ficam no aviso do cadeado: a saída pela inativação
- * (`inactivated`) e a sem motivo do contrato.
+ * Textos sem gênero (DEC-026 q7, DEC-105 q4): "Sua participação neste grupo
+ * foi encerrada…" (26.09) e, na transferência sem `toProperty` (26.18), "O
+ * canal da sua propriedade atual já está nas suas conversas.".
+ *
+ * Sem frame, ficam sem faixa: a saída pela inativação (`inactivated`) e a sem
+ * motivo do contrato. A tela também não mostra o cadeado da SPEC-022 a quem
+ * não participa mais (CHAT 26.17 e 26.21).
  */
 export function readOnlyBarOf(conversation, items, viewerId) {
   if (isInactiveProperty(conversation)) {
@@ -265,7 +332,7 @@ export function readOnlyBarOf(conversation, items, viewerId) {
     case VIEWER_LEFT_REASON.REMOVED:
       return {
         icon: "lock",
-        text: `Você foi removido deste ${noun}. Vê o histórico até a remoção e não pode enviar mensagens.`,
+        text: `Sua participação neste ${noun} foi encerrada. Você vê o histórico até a remoção e não pode enviar mensagens.`,
       };
     case VIEWER_LEFT_REASON.TRANSFERRED: {
       const destination = transferDestinationOf(items, viewerId)?.name?.trim();
@@ -273,7 +340,9 @@ export function readOnlyBarOf(conversation, items, viewerId) {
 
       return {
         icon: "lock",
-        text: destination ? `${text} O canal do ${destination} já está nas suas conversas.` : text,
+        text: destination
+          ? `${text} O canal do ${destination} já está nas suas conversas.`
+          : `${text} O canal da sua propriedade atual já está nas suas conversas.`,
       };
     }
     default:
@@ -283,8 +352,9 @@ export function readOnlyBarOf(conversation, items, viewerId) {
 
 /**
  * Linha abaixo do nome no cabeçalho de quem não participa mais: "Grupo · você
- * saiu" (CHAT 26.08), "Grupo · você foi removido" (26.09) e "Canal · você foi
- * transferido" (26.10). `null` nos demais casos, inclusive no canal de
+ * saiu" (CHAT 26.08), "Grupo · só leitura" (26.09) e "Canal · após a
+ * transferência" (26.10 e 26.18), sem gênero (DEC-026 q7, DEC-105 q4).
+ * `null` nos demais casos, inclusive no canal de
  * propriedade inativada, que fica com "Canal · somente leitura" (CHAT 22.19).
  */
 export function departureSubtitleOf(conversation) {
@@ -292,8 +362,8 @@ export function departureSubtitleOf(conversation) {
 
   const suffix = {
     [VIEWER_LEFT_REASON.LEFT]: "você saiu",
-    [VIEWER_LEFT_REASON.REMOVED]: "você foi removido",
-    [VIEWER_LEFT_REASON.TRANSFERRED]: "você foi transferido",
+    [VIEWER_LEFT_REASON.REMOVED]: "só leitura",
+    [VIEWER_LEFT_REASON.TRANSFERRED]: "após a transferência",
   }[departureOf(conversation)?.reason];
   if (!suffix) return null;
 
@@ -309,4 +379,25 @@ export function loadsHistoryOf(conversation) {
     kind === CONVERSATION_KIND.MANUAL_CHANNEL ||
     kind === CONVERSATION_KIND.PROPERTY_CHANNEL
   );
+}
+
+/**
+ * Prévia da linha da conversa de que a pessoa não participa mais na lista
+ * (CHAT 26.14, `Estado=Só leitura`; DEC-086 q1): "Você saiu deste grupo",
+ * "Participação encerrada" (removida) e "Transferência para outra
+ * propriedade", sem gênero (DEC-026 q7, DEC-105 q4). `null` para quem
+ * participa e para os motivos sem texto no frame (`inactivated` e o fora do
+ * contrato): a linha fica com a prévia da última mensagem.
+ */
+export function readOnlyPreviewOf(conversation) {
+  switch (departureOf(conversation)?.reason) {
+    case VIEWER_LEFT_REASON.LEFT:
+      return `Você saiu deste ${conversationNounOf(conversation)}`;
+    case VIEWER_LEFT_REASON.REMOVED:
+      return "Participação encerrada";
+    case VIEWER_LEFT_REASON.TRANSFERRED:
+      return "Transferência para outra propriedade";
+    default:
+      return null;
+  }
 }

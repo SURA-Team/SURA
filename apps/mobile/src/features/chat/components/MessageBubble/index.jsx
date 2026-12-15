@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Avatar from "@/components/ui/Avatar";
 import Icon from "@/components/ui/Icon";
-import { formatMessageTime } from "@/features/chat/conversation-presentation";
+import { counterpartNameOf, formatMessageTime } from "@/features/chat/conversation-presentation";
 import { MESSAGE_STATUS } from "@/features/chat/message-model";
 import { colors, fontVariants } from "@/theme";
 
@@ -20,6 +20,9 @@ const AVATAR_SIZE = 32;
  *   a mensagem ser enviada sozinha (DEC-111).
  * - `failed`: "Não enviada" abaixo do balão e, quando der para tentar de novo
  *   (`canRetry`), "Tentar novamente", que chama `onRetry` (CHAT 24.07).
+ *
+ * O autor inativado aparece como "Paulo Mendes (inativo)", com a foto a 50%
+ * (SPEC-026, CHAT 26.17 e 26.21; DEC-007 q2).
  *
  * O leitor de tela sempre diz o autor, também na conversa 1 pra 1, e a data e
  * a hora (FR-002).
@@ -42,7 +45,8 @@ export default function MessageBubble({
   onRetry,
   day,
 }) {
-  const authorName = isOwn ? "Você" : message.author?.name?.trim() || "Colega";
+  const authorName = isOwn ? "Você" : counterpartNameOf(message.author);
+  const inactiveAuthor = message.author?.status === "inactive";
   const time = formatMessageTime(message.createdAt);
   const isSending = status === MESSAGE_STATUS.SENDING;
   const isWaiting = status === MESSAGE_STATUS.WAITING;
@@ -57,7 +61,12 @@ export default function MessageBubble({
   return (
     <View style={[styles.row, isOwn ? styles.rowOwn : styles.rowReceived]}>
       {withAvatar ? (
-        <Avatar name={message.author?.name} size={AVATAR_SIZE} uri={message.author?.photoUrl} />
+        <View
+          style={inactiveAuthor && styles.inactiveAvatar}
+          testID={inactiveAuthor ? "inactive-author-avatar" : undefined}
+        >
+          <Avatar name={message.author?.name} size={AVATAR_SIZE} uri={message.author?.photoUrl} />
+        </View>
       ) : null}
       <View style={[styles.column, isOwn ? styles.columnOwn : styles.columnReceived]}>
         <View
@@ -67,7 +76,7 @@ export default function MessageBubble({
         >
           {withAvatar ? (
             <Text numberOfLines={1} style={styles.author}>
-              {message.author?.name?.trim() || "Colega"}
+              {authorName}
             </Text>
           ) : null}
           <Text style={[styles.body, isOwn ? styles.bodyOwn : styles.bodyReceived]}>{message.body}</Text>
@@ -108,6 +117,8 @@ export default function MessageBubble({
 }
 
 const styles = StyleSheet.create({
+  // Foto do autor inativado (CHAT 26.17 e 26.21).
+  inactiveAvatar: { opacity: 0.5 },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   rowOwn: { justifyContent: "flex-end" },
   rowReceived: { justifyContent: "flex-start" },

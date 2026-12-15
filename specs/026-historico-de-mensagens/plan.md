@@ -154,6 +154,11 @@ Mão dupla pelo teste do `AGENTS.md`: só mudam a consulta e o código, sem colu
   - **Motivo:** a regra que a spec não fixava; mostra o aviso só a quem de fato perdeu o começo.
   - **Como desfazer:** trocar a condição na função do app.
 
+- **Respostas da UX/UI (tarefa "SPEC-026 — Pedidos à UX/UI", Suricato, concluída em 2026-12-15).** Os 8 pedidos foram respondidos no Figma: CHAT 26.14 (linha só leitura na lista, T063), 26.15, 26.16, 26.19 e 26.20 (início do histórico de grupo e canais), 26.17 e 26.21 (inativação, com a troca de dono do FR-010b da SPEC-022), 26.18 (transferência sem destino) e os textos sem gênero dos 26.09, 26.10 e 26.18. Substituem as decisões provisórias sobre esses pontos.
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-15): versão reserva da remoção sem gênero.** Quando o histórico vem sem o nome de quem removeu, a linha diz "Sua participação no {grupo} foi encerrada", alinhada com a faixa do CHAT 26.09. Motivo: o frame não desenha esse caso e o app não sabe o gênero (DEC-026 q7). Como desfazer: trocar o texto em `history-presentation.js`.
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-15): "Criado por" no início do histórico.** Usa quem criou, tirado do histórico; sem o histórico, usa o dono atual. Motivo: o contrato não traz o criador à parte. Como desfazer: trocar a fonte em `HistoryStart`.
+- **Pendente (contrato):** o CHAT 26.19 pede "Canal automático da rede {rede}", mas o contrato não traz o nome da rede; o subtítulo fica de fora até haver o campo. A saída por `leftReason: inactivated` continua sem frame próprio na lista e na faixa.
+
 ## Dependências e o que espera merge
 
 | Dependência | O que espera | Situação |

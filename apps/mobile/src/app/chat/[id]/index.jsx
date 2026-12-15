@@ -2,7 +2,6 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
-import SkeletonList from "@/components/ui/SkeletonList";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import { FloatingNotice, OfflineBanner } from "@/features/chat/components/ChatParts";
 import Composer from "@/features/chat/components/Composer";
@@ -12,7 +11,7 @@ import ConversationHeader, {
 import ConversationIcon from "@/features/chat/components/ConversationIcon";
 import { JoinedAfterStartNotice, ReadOnlyBar } from "@/features/chat/components/HistoryAccess";
 import HistoryStart from "@/features/chat/components/HistoryStart";
-import MessageArea from "@/features/chat/components/MessageArea";
+import MessageArea, { LoadingBubbles } from "@/features/chat/components/MessageArea";
 import {
   CANNOT_WRITE_NOTICE,
   composerStateOf,
@@ -55,7 +54,9 @@ const CREATED_NOTICES = Object.freeze({
 // esperam a internet e são enviadas sozinhas quando ela volta (DEC-111, que
 // substitui a DEC-050 q1).
 const OFFLINE_NOTICE = "Sem internet. As mensagens serão enviadas quando a internet voltar.";
-const OFFLINE_SUBTITLE = "Aguardando conexão";
+// No cabeçalho da conversa 1 pra 1 (CHAT 24.09 e 26.12); grupo e canal
+// mantêm a linha de sempre (resposta da UX/UI à SPEC-026, 026-3).
+const OFFLINE_SUBTITLE = "Sem internet";
 
 /** Aviso do envio sozinho das mensagens que esperavam (CHAT 24.10). */
 function flushedNoticeOf(count) {
@@ -87,7 +88,8 @@ function flushedNoticeOf(count) {
  * (`?created=group|channel`), o aviso flutuante confirma que deu certo.
  *
  * Enquanto a conexão em tempo real está fora, a faixa de sem conexão aparece
- * no topo e o cabeçalho diz "Aguardando conexão" (CHAT 24.09). Quando ela
+ * no topo e, na conversa 1 pra 1, o cabeçalho diz "Sem internet" (CHAT 24.09
+ * e 26.12). Quando ela
  * volta, as mensagens que esperavam são enviadas sozinhas, e o aviso flutuante
  * diz quantas foram (CHAT 24.10); sem mensagens esperando, o aviso é
  * "Conectado de novo.".
@@ -172,9 +174,9 @@ export default function ConversationScreen() {
     return (
       <View style={styles.screen}>
         <ConversationHeaderPlaceholder onBack={leave} />
-        <ScrollView contentContainerStyle={styles.stateContent}>
+        <ScrollView contentContainerStyle={[styles.stateContent, isLoading && styles.stateAtEnd]}>
           {isLoading ? (
-            <SkeletonList count={3} label="Carregando conversa…" />
+            <LoadingBubbles />
           ) : (
             <ChatLoadFailure
               errorTitle="Não foi possível carregar a conversa"
@@ -209,7 +211,9 @@ export default function ConversationScreen() {
   } else if (messages.refusal === SEND_REFUSAL.CANNOT_WRITE) {
     // O aviso neutro só quando a conversa não diz o motivo (pendente com a UX/UI).
     footerNotice = { icon: "lock", text: lockNotice ?? CANNOT_WRITE_NOTICE };
-  } else if (lockNotice) {
+  } else if (lockNotice && !isFormerParticipant(conversation)) {
+    // SPEC-026 (CHAT 26.17 e 26.21): quem não participa mais não vê o cadeado
+    // de quem não publica; a faixa, quando o frame a desenha, é `readOnlyBar`.
     footerNotice = { icon: "lock", text: lockNotice };
   }
   const showsComposer = canWrite && !messages.refusal && !readOnlyBar;
@@ -228,7 +232,9 @@ export default function ConversationScreen() {
         conversation={conversation}
         onBack={leave}
         onOpenDetails={openDetails}
-        subtitle={isOffline ? OFFLINE_SUBTITLE : (departureSubtitleOf(conversation) ?? undefined)}
+        subtitle={
+          isOffline && isDirect ? OFFLINE_SUBTITLE : (departureSubtitleOf(conversation) ?? undefined)
+        }
       />
       {isOffline ? <OfflineBanner message={OFFLINE_NOTICE} /> : null}
       <View style={styles.body}>
@@ -251,7 +257,7 @@ export default function ConversationScreen() {
               joinedNotice ? (
                 <JoinedAfterStartNotice text={joinedNotice} />
               ) : (
-                <HistoryStart start={historyStartOf(conversation)} />
+                <HistoryStart start={historyStartOf(conversation, history?.items, context.userId)} />
               )
             }
             isLoading={messages.isLoading}

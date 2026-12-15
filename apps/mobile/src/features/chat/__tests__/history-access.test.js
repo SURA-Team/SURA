@@ -416,6 +416,10 @@ describe("avisos do sistema e faixa (history-presentation.js)", () => {
     expect(notice).toMatchObject({ id: "h2", icon: "user", occurredAt: at });
     expect(notice.text).toBe(`Carlos Pereira removeu você do grupo em ${dateOf(at)}`);
     expect(textsOf([{ ...item, subject: { id: "user-3" } }], group)).toEqual([]);
+    // Sem quem removeu, a versão reserva, sem gênero (DEC-026 q7, DEC-105 q4).
+    expect(textsOf([{ ...item, actor: undefined }], group)).toEqual([
+      `Sua participação no grupo foi encerrada em ${dateOf(at)}`,
+    ]);
   });
 
   it("(CHAT 26.10) a transferência com e sem `toProperty`", () => {
@@ -429,10 +433,11 @@ describe("avisos do sistema e faixa (history-presentation.js)", () => {
     };
     const { toProperty, ...withoutDestination } = item;
 
-    expect(textsOf([item], channel)).toEqual([`Você foi transferido para o Hotel Centro em ${dateOf(at)}`]);
-    expect(textsOf([withoutDestination], channel)).toEqual([`Você foi transferido em ${dateOf(at)}`]);
-    // Saída por outro motivo, ou de outra pessoa, não vira aviso.
-    expect(textsOf([{ ...item, reason: "inactivation" }, { ...item, subject: { id: "x" } }], channel)).toEqual([]);
+    // Sem gênero (DEC-026 q7, DEC-105 q4): CHAT 26.10 e, sem destino, 26.18.
+    expect(textsOf([item], channel)).toEqual([`Sua transferência para o Hotel Centro foi em ${dateOf(at)}`]);
+    expect(textsOf([withoutDestination], channel)).toEqual([`Sua transferência foi em ${dateOf(at)}`]);
+    // A transferência de outra pessoa não vira aviso.
+    expect(textsOf([{ ...item, subject: { id: "x" } }], channel)).toEqual([]);
   });
 
   it("(CHAT 22.19) a propriedade inativada, com e sem o nome", () => {
@@ -480,7 +485,7 @@ describe("avisos do sistema e faixa (history-presentation.js)", () => {
     });
     expect(readOnlyBarOf(former(group, "removed"), [], VIEWER)).toEqual({
       icon: "lock",
-      text: "Você foi removido deste grupo. Vê o histórico até a remoção e não pode enviar mensagens.",
+      text: "Sua participação neste grupo foi encerrada. Você vê o histórico até a remoção e não pode enviar mensagens.",
     });
     expect(
       readOnlyBarOf(former(channel, "transferred"), departed({ id: "p-9", name: "Hotel Centro" }), VIEWER),
@@ -488,13 +493,14 @@ describe("avisos do sistema e faixa (history-presentation.js)", () => {
       icon: "lock",
       text: "Você vê o histórico deste canal até a sua transferência. O canal do Hotel Centro já está nas suas conversas.",
     });
+    // CHAT 26.18: transferência sem destino.
     expect(readOnlyBarOf(former(channel, "transferred"), departed(null), VIEWER)?.text).toBe(
-      "Você vê o histórico deste canal até a sua transferência.",
+      "Você vê o histórico deste canal até a sua transferência. O canal da sua propriedade atual já está nas suas conversas.",
     );
 
     expect(departureSubtitleOf(former(group, "left"))).toBe("Grupo · você saiu");
-    expect(departureSubtitleOf(former(group, "removed"))).toBe("Grupo · você foi removido");
-    expect(departureSubtitleOf(former(channel, "transferred"))).toBe("Canal · você foi transferido");
+    expect(departureSubtitleOf(former(group, "removed"))).toBe("Grupo · só leitura");
+    expect(departureSubtitleOf(former(channel, "transferred"))).toBe("Canal · após a transferência");
   });
 
   it("(CHAT 22.19) o canal da propriedade inativada fica com a faixa do canal, mesmo para quem saiu", () => {
@@ -581,10 +587,10 @@ describe("telas de quem só lê (T046, mock de cliente)", () => {
     const removal = itemOf(items, HISTORY_ACTION.PARTICIPANT_REMOVED);
     await render(PERSON, IDS.formerRemovedGroup);
 
-    expect(texts()).toContain("Grupo · você foi removido");
+    expect(texts()).toContain("Grupo · só leitura");
     expect(texts()).toContain(`${removal.actor.name} removeu você do grupo em ${dateOf(removal.occurredAt)}`);
     expect(barText()).toBe(
-      "Você foi removido deste grupo. Vê o histórico até a remoção e não pode enviar mensagens.",
+      "Sua participação neste grupo foi encerrada. Você vê o histórico até a remoção e não pode enviar mensagens.",
     );
   });
 
@@ -595,8 +601,8 @@ describe("telas de quem só lê (T046, mock de cliente)", () => {
 
     const destination = departed.toProperty.name;
     expect(history).toHaveBeenCalledWith(OLD_CHANNEL, {}, contextOf(PERSON));
-    expect(texts()).toContain("Canal · você foi transferido");
-    expect(texts()).toContain(`Você foi transferido para o ${destination} em ${dateOf(departed.occurredAt)}`);
+    expect(texts()).toContain("Canal · após a transferência");
+    expect(texts()).toContain(`Sua transferência para o ${destination} foi em ${dateOf(departed.occurredAt)}`);
     expect(barText()).toBe(
       `Você vê o histórico deste canal até a sua transferência. O canal do ${destination} já está nas suas conversas.`,
     );
@@ -606,7 +612,9 @@ describe("telas de quem só lê (T046, mock de cliente)", () => {
     jest.spyOn(chatService, "listConversationHistory").mockRejectedValue(new Error("falhou"));
     await render(PERSON, OLD_CHANNEL);
 
-    expect(barText()).toBe("Você vê o histórico deste canal até a sua transferência.");
+    expect(barText()).toBe(
+      "Você vê o histórico deste canal até a sua transferência. O canal da sua propriedade atual já está nas suas conversas.",
+    );
     expect(renderer.root.findAllByType(MessageBubble).length).toBeGreaterThan(0);
   });
 
@@ -654,5 +662,175 @@ describe("telas de quem só lê (T046, mock de cliente)", () => {
 
     expect(texts()).toContain(JOINED_AFTER_START_NOTICE);
     expect(renderer.root.findAllByType(HistoryStart)).toHaveLength(0);
+  });
+});
+
+// --- Respostas da UX/UI (tarefa 72b88682, 2026-12-15) ----------------------------
+
+describe("inativação no grupo e no canal (CHAT 26.17 e 26.21)", () => {
+  const VIEWER = "user-9";
+  const group = { type: "group", name: "Recepção — Turno da noite" };
+  const channel = { type: "channel", channelKind: "manual", name: "Gerentes regionais" };
+  const at = "2026-11-25T10:00:00Z";
+  const departed = {
+    id: "h-10",
+    action: HISTORY_ACTION.PARTICIPANT_DEPARTED,
+    occurredAt: at,
+    reason: "inactivation",
+    subject: { id: "user-4", name: "Carlos Pereira", status: "inactive" },
+  };
+  const ownerChanged = {
+    id: "h-11",
+    action: HISTORY_ACTION.OWNER_CHANGED,
+    occurredAt: at,
+    reason: "ownerInactivated",
+    subject: { id: "user-3", name: "Ana Souza", status: "active" },
+  };
+  const noticesOf = (items, conversation) =>
+    conversationNoticesOf(items, conversation, new Date("2026-12-14T12:00:00Z"), VIEWER);
+
+  it("(26.17) \"{nome} saiu do grupo: conta inativada\", com o ícone de saída; no canal, \"saiu do canal\"", () => {
+    const [notice] = noticesOf([departed], group);
+
+    expect(notice).toMatchObject({ id: "h-10", icon: "logout", occurredAt: at });
+    expect(notice.text).toBe("Carlos Pereira saiu do grupo: conta inativada");
+    expect(noticesOf([departed], channel)[0].text).toBe("Carlos Pereira saiu do canal: conta inativada");
+  });
+
+  it("(26.21) dono inativado: a saída e, depois, \"{novo dono} agora cuida do grupo\"", () => {
+    // O histórico chega do mais recente ao mais antigo.
+    const notices = noticesOf([ownerChanged, departed], group);
+
+    expect(notices.map((notice) => notice.text)).toEqual([
+      "Carlos Pereira saiu do grupo: conta inativada",
+      "Ana Souza agora cuida do grupo",
+    ]);
+    expect(notices[1].icon).toBe("users");
+    expect(noticesOf([{ ...ownerChanged, subject: { id: VIEWER, name: "Lúcia" } }], group)[0].text).toBe(
+      "Você agora cuida do grupo",
+    );
+    // A troca de dono por saída comum não é deste aviso.
+    expect(noticesOf([{ ...ownerChanged, reason: "ownerLeft" }], group)).toEqual([]);
+  });
+
+  it("autor inativado: \"{nome} (inativo)\" e a foto a 50%", () => {
+    let tree;
+    act(() => {
+      tree = create(
+        React.createElement(MessageBubble, {
+          message: { body: "Fecho a recepção hoje às 23h.", createdAt: at, author: departed.subject },
+          isOwn: false,
+          showAuthor: true,
+        }),
+      );
+    });
+
+    const names = tree.root.findAllByType(Text).map((node) => node.props.children);
+    expect(names).toContain(`Carlos Pereira ${INACTIVE_SUFFIX}`);
+    const avatar = tree.root.findByProps({ testID: "inactive-author-avatar" });
+    expect(avatar.props.style).toEqual({ opacity: 0.5 });
+    act(() => tree.unmount());
+
+    act(() => {
+      tree = create(
+        React.createElement(MessageBubble, {
+          message: { body: "Combinado", createdAt: at, author: ownerChanged.subject },
+          isOwn: false,
+          showAuthor: true,
+        }),
+      );
+    });
+    expect(tree.root.findAllByProps({ testID: "inactive-author-avatar" })).toHaveLength(0);
+    act(() => tree.unmount());
+  });
+
+  it("quem saiu pela inativação não vê o cadeado de quem não publica", async () => {
+    const base = await conversationOf(IDS.formerRemovedGroup);
+    jest.spyOn(chatService, "getConversation").mockResolvedValue({
+      ...base,
+      viewer: { ...base.viewer, leftReason: VIEWER_LEFT_REASON.INACTIVATED },
+    });
+    mockSession.user = PERSON;
+    mockParams.id = IDS.formerRemovedGroup;
+    realtimeClient.start(contextOf(PERSON));
+    await act(async () => {
+      renderer = create(React.createElement(ConversationScreen));
+    });
+    for (let round = 0; round < 4; round += 1) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    }
+
+    const texts = renderer.root.findAllByType(Text).map((node) => node.props.children);
+    expect(texts.some((text) => typeof text === "string" && text.includes("Você pode ler as mensagens"))).toBe(false);
+    expect(renderer.root.findByType(ReadOnlyBar).props.bar).toBeNull();
+    expect(renderer.root.findAllByType(Composer)).toHaveLength(0);
+  });
+});
+
+describe("linha só leitura na lista de conversas (CHAT 26.14, DEC-086 q1)", () => {
+  const ConversationRow = require("@/features/chat/components/ConversationRow").default;
+  const { readOnlyPreviewOf } = require("@/features/chat/history-presentation");
+  const Icon = require("@/components/ui/Icon").default;
+  const { colors } = require("@/theme");
+  const leftAt = "2026-11-26T15:00:00Z";
+  const group = {
+    id: "conv-9",
+    type: "group",
+    name: "Recepção — Turno da noite",
+    readOnly: false,
+    lastActivityAt: leftAt,
+    hasUnread: true,
+    lastMessage: { body: "Quem cobre o sábado?", author: { id: "user-2", name: "Carlos" } },
+  };
+  const former = (conversation, leftReason) => ({
+    ...conversation,
+    viewer: { leftAt, leftReason, canPublish: false },
+  });
+
+  it("prévia por motivo, sem gênero", () => {
+    expect(readOnlyPreviewOf(former(group, "left"))).toBe("Você saiu deste grupo");
+    expect(readOnlyPreviewOf(former({ ...group, type: "channel", channelKind: "manual" }, "left"))).toBe(
+      "Você saiu deste canal",
+    );
+    expect(readOnlyPreviewOf(former(group, "removed"))).toBe("Participação encerrada");
+    expect(readOnlyPreviewOf(former(group, "transferred"))).toBe("Transferência para outra propriedade");
+    // Sem texto no frame: a linha fica com a prévia da última mensagem.
+    expect(readOnlyPreviewOf(former(group, "inactivated"))).toBeNull();
+    expect(readOnlyPreviewOf(group)).toBeNull();
+  });
+
+  function renderRow(conversation) {
+    let tree;
+    act(() => {
+      tree = create(React.createElement(ConversationRow, { conversation, viewerId: "user-9" }));
+    });
+    return tree;
+  }
+
+  it("nome e prévia em cinza, cadeado antes da prévia e sem não lida", () => {
+    const tree = renderRow(former(group, "left"));
+    const byText = (value) => tree.root.findAllByType(Text).find((node) => node.props.children === value);
+    const title = byText("Recepção — Turno da noite");
+    const preview = byText("Você saiu deste grupo");
+    const flat = (node) => Object.assign({}, ...[node.props.style].flat(3).filter(Boolean));
+
+    expect(title.props.children).toBe("Recepção — Turno da noite");
+    expect(preview.props.children).toBe("Você saiu deste grupo");
+    expect(flat(title).color).toBe(colors.text.muted);
+    expect(flat(preview).color).toBe(colors.text.muted);
+    expect(tree.root.findAllByType(Icon).map((node) => node.props.name)).toContain("lock");
+    expect(tree.root.findAllByProps({ accessibilityLabel: "Mensagem não lida" })).toHaveLength(0);
+    expect(tree.root.findByProps({ accessibilityRole: "button" }).props.accessibilityLabel).toContain("só leitura");
+    act(() => tree.unmount());
+  });
+
+  it("quem participa continua com a linha de sempre", () => {
+    const tree = renderRow(group);
+
+    expect(tree.root.findAllByType(Icon).map((node) => node.props.name)).not.toContain("lock");
+    expect(tree.root.findAllByProps({ accessibilityLabel: "Mensagem não lida" }).length).toBeGreaterThan(0);
+    act(() => tree.unmount());
   });
 });

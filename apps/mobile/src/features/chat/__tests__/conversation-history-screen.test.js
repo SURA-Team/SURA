@@ -171,11 +171,71 @@ describe("textos e abertura (funções puras)", () => {
       title: "Início da conversa com Ana Souza",
       detail: "Recepcionista · Hotel Batel · desde 03/03/2026",
     });
-    // Grupo e canal não têm desenho; quem entrou depois vê o CHAT 26.07 (T046).
-    expect(historyStartOf({ type: "group", name: "Equipe", createdAt: direct.createdAt })).toBeNull();
+    // Quem entrou depois vê o CHAT 26.07 (T046), e não o início.
     expect(
       historyStartOf({ ...direct, viewer: { joinedAt: "2026-05-01T12:00:00Z" } }),
     ).toBeNull();
+  });
+});
+
+describe("início do histórico de grupo e canal (CHAT 26.15, 26.16, 26.19 e 26.20)", () => {
+  const createdAt = "2026-11-12T15:00:00Z";
+  const viewer = { joinedAt: createdAt };
+  const created = {
+    id: "h-1",
+    action: "conversationCreated",
+    occurredAt: createdAt,
+    actor: { id: "user-2", name: "Carlos Pereira", status: "active" },
+  };
+
+  it("(26.15) grupo: \"Início do grupo …\" e \"Criado por … em …\", com o ícone de grupo", () => {
+    const group = { type: "group", name: "Recepção — Turno da noite", createdAt, viewer };
+    const start = historyStartOf(group, [created], "user-9");
+
+    expect(start).toMatchObject({
+      title: "Início do grupo Recepção — Turno da noite",
+      detail: "Criado por Carlos Pereira em 12/11/2026",
+    });
+    expect(start.presentation.icon).toBe("users");
+    // Sem o histórico, quem criou é o dono da conversa; sem os dois, só o título.
+    expect(historyStartOf({ ...group, owner: { id: "user-3", name: "Ana Souza" } }, []).detail).toBe(
+      "Criado por Ana Souza em 12/11/2026",
+    );
+    expect(historyStartOf(group, undefined).detail).toBe("");
+    expect(historyStartOf(group, [created], "user-2").detail).toBe("Criado por você em 12/11/2026");
+  });
+
+  it("(26.16) canal da propriedade: \"Canal automático da propriedade …\", com o ícone `building`", () => {
+    const channel = { type: "channel", channelKind: "property", property: { id: "p-1", name: "Hotel Batel" }, createdAt, viewer };
+    const start = historyStartOf(channel, []);
+
+    expect(start).toMatchObject({
+      title: "Início do canal Hotel Batel",
+      detail: "Canal automático da propriedade Hotel Batel",
+    });
+    expect(start.presentation.icon).toBe("building");
+  });
+
+  it("(26.19) canal geral: só o título, sem o nome da rede, que o contrato não traz", () => {
+    expect(historyStartOf({ type: "channel", channelKind: "general", createdAt, viewer }, [])).toMatchObject({
+      title: "Início do canal Rede Andrade — Geral",
+      detail: "",
+    });
+  });
+
+  it("(26.20) canal manual: \"Início do canal …\" e \"Criado por … em …\"", () => {
+    const channel = { type: "channel", channelKind: "manual", name: "Gerentes regionais", createdAt, viewer };
+
+    expect(historyStartOf(channel, [created])).toMatchObject({
+      title: "Início do canal Gerentes regionais",
+      detail: "Criado por Carlos Pereira em 12/11/2026",
+    });
+  });
+
+  it("quem entrou depois do começo continua com o aviso do CHAT 26.07", () => {
+    const group = { type: "group", name: "Equipe", createdAt, viewer: { joinedAt: "2026-11-20T10:00:00Z" } };
+
+    expect(historyStartOf(group, [created])).toBeNull();
   });
 });
 
