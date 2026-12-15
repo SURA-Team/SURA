@@ -19,6 +19,13 @@ class PropertyManager:
     name: str
     phone: str | None = None
     email: str | None = None
+    # Vinculo oficial vigente, do Servico de Usuarios; nao vai na resposta (SPEC-013,
+    # research D10).
+    property_id: str | None = None
+    job_title_id: str | None = None
+    # Nomes do cargo e da propriedade do vinculo, resolvidos em Estrutura Organizacional.
+    job_title_name: str | None = None
+    link_property_name: str | None = None
 
 
 class PropertyManagerDirectory(Protocol):

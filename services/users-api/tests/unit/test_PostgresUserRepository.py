@@ -53,3 +53,29 @@ def test_ComparacaoDoEmailEExata(factory) -> None:
 def test_EmailEUnico(factory) -> None:
     with pytest.raises(IntegrityError), factory.begin() as session:
         session.add(UserModel(id="user-2", email="adriana.almeida@exemplo.com", status="active"))
+
+
+def test_NomesPorIdentificadorEmQualquerSituacao(factory) -> None:
+    # Usado por `lookupUsersByIds` e pelos responsaveis que ficam no 409 (SPEC-013, D9).
+    with factory.begin() as session:
+        session.add_all(
+            [
+                UserModel(
+                    id="user-2",
+                    email="bruno@exemplo.com",
+                    status="inactive",
+                    first_name="Bruno",
+                    last_name="Carvalho",
+                ),
+                UserModel(id="user-3", email="so-nome@exemplo.com", status="active", first_name="Ana"),
+            ]
+        )
+
+    names = PostgresUserRepository(factory).names_by_ids(["user-2", "user-1", "user-3", "user-999"])
+
+    # user-1 ainda nao tem nome; o inexistente fica de fora.
+    assert names == {"user-2": "Bruno Carvalho", "user-1": None, "user-3": "Ana"}
+
+
+def test_NomesSemIdentificadorNaoConsultaOBanco(factory) -> None:
+    assert PostgresUserRepository(factory).names_by_ids([]) == {}

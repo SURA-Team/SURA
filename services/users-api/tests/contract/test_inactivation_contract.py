@@ -1,5 +1,9 @@
 """`inactivateUser` do contrato de Usuarios com a revogacao pela Auth API (TASK-USER-002) e
-o motivo devolvido no detalhe e na listagem (TASK-USER-007)."""
+o motivo devolvido no detalhe e na listagem (TASK-USER-007).
+
+Os responsaveis de propriedade (SPEC-013, ADR-040) passam pelo cliente real, com o org-api
+substituido por um duble (`org_api_property_managers_double`).
+"""
 
 from __future__ import annotations
 
@@ -8,6 +12,14 @@ from dataclasses import dataclass, field
 
 import pytest
 from fastapi.testclient import TestClient
+from org_api_property_managers_double import (
+    OrgApiDouble,
+    invalid_primary_managers,
+    last_manager,
+    primary_manager,
+    result,
+    unavailable,
+)
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -19,9 +31,12 @@ from users_api.api.dependencies import (
     get_invitation_repository,
     get_official_link_repository,
     get_permission_resolver,
+    get_property_managers,
     get_session_revoker,
     get_structure_directory,
+    get_structure_names,
     get_user_directory,
+    get_user_repository,
 )
 from users_api.application.errors import SessionRevocationUnavailableError
 from users_api.application.ports.permission_resolver import (
@@ -41,6 +56,7 @@ from users_api.infrastructure.database import (
     RoleModel,
     UserInactivationModel,
     UserModel,
+    UserOfficialLinkModel,
     UserRoleModel,
     create_database_engine,
     create_session_factory,
@@ -55,6 +71,7 @@ from users_api.infrastructure.postgres_official_link_repository import (
     PostgresOfficialLinkRepository,
 )
 from users_api.infrastructure.postgres_user_directory import PostgresUserDirectory
+from users_api.infrastructure.postgres_user_repository import PostgresUserRepository
 from users_api.main import app
 
 REASON = "Pedido de desligamento do colaborador."
@@ -78,7 +95,8 @@ class FakeResolver:
         if access_token == "auth-fora":
             raise PermissionResolutionUnavailableError
         if access_token == "com-permissao":
-            return Principal(permissions=(GrantedPermission(USERS_INACTIVATE),))
+            # `user_id` e quem pede a inativacao: `requestedBy` nos responsaveis (SPEC-013).
+            return Principal(permissions=(GrantedPermission(USERS_INACTIVATE),), user_id="gestor-1")
         if access_token == "pode-ler":
             return Principal(permissions=(GrantedPermission(USERS_READ),))
         return Principal(permissions=())
@@ -109,6 +127,7 @@ class Api:
     factory: sessionmaker[Session]
     revoker: FakeRevoker
     audit: InMemoryAuditTrail
+    org: OrgApiDouble
 
     def inactivate(self, user_id: str, body: dict | None = None, token: str = "com-permissao"):
         return self.client.post(
@@ -181,10 +200,14 @@ def api() -> Iterator[Api]:
     )
     app.dependency_overrides[get_invitation_repository] = lambda: PostgresInvitationRepository(factory)
     app.dependency_overrides[get_structure_directory] = lambda: NoStructure()
+    org = OrgApiDouble()
+    app.dependency_overrides[get_property_managers] = org.client
+    app.dependency_overrides[get_structure_names] = org.structure_names
+    app.dependency_overrides[get_user_repository] = lambda: PostgresUserRepository(factory)
     app.dependency_overrides[get_chat_member_sync] = FakeChatMembers
 
     try:
-        yield Api(TestClient(app), factory, revoker, audit)
+        yield Api(TestClient(app), factory, revoker, audit, org)
     finally:
         app.dependency_overrides.clear()
 
@@ -392,3 +415,271 @@ def test_auditoria_correlaciona_inativacao_e_revogacao_sem_tokens(api: Api) -> N
         (AuditAction.USER_SESSIONS_REVOKED, True, "corr-1", {"inactivationId": inactivation.id}),
     ]
     assert all("Bearer" not in str(event) for event in api.audit.events)
+
+
+# SPEC-013, historia 5: responsaveis de propriedade na inativacao (ADR-040) ----------------
+#
+# O org-api e um duble com as respostas de cada cenario. `check` antes de iniciar e `apply`
+# com o `inactivationId` antes da revogacao (pesquisa D5); os bloqueios voltam com o mesmo
+# codigo e os nomes dos responsaveis que ficam (pesquisa D9; `RN-ORG-111` e `RN-USER-85`).
+
+PRIMARY_CHOICE = [{"propertyId": "property-1", "userId": "user-14"}]
+
+
+def _add_managers(api: Api) -> None:
+    """Responsaveis que ficam: user-14 com nome e user-15 sem nome."""
+
+    with api.factory.begin() as session:
+        session.add_all(
+            [
+                UserModel(
+                    id="user-14",
+                    email="user-14@exemplo.com",
+                    status="active",
+                    first_name="Bruna",
+                    last_name="Souza",
+                ),
+                UserModel(id="user-15", email="user-15@exemplo.com", status="registration_pending"),
+            ]
+        )
+
+
+def _unchanged(api: Api, user_id: str = "user-1") -> None:
+    assert api.status(user_id) == "active"
+    assert api.inactivations(user_id) == []
+    assert api.revoker.calls == []
+
+
+def test_cenario_5_1_um_de_dois_responsaveis_e_inativado_e_sai_da_propriedade(api: Api) -> None:
+    api.org.check_responses = [
+        result(
+            "inactivation",
+            effects=[{"propertyId": "property-2", "propertyName": "Hotel Centro", "change": "ended"}],
+        )
+    ]
+
+    response = api.inactivate("user-1")
+
+    assert response.status_code == 200
+    assert api.status("user-1") == "inactive"
+    expected = {"userId": "user-1", "kind": "inactivation", "requestedBy": "gestor-1"}
+    [check] = api.org.of("check")
+    [apply] = api.org.of("apply")
+    assert check.body == expected
+    assert apply.body == expected
+    # A chave do `apply` e a mesma `inactivationId` enviada a Auth API.
+    [inactivation] = api.inactivations("user-1")
+    assert apply.operation_id == inactivation.id
+    assert api.revoker.calls == [("user-1", inactivation.id, "corr-1")]
+
+
+def test_cenario_5_1_ultimo_responsavel_retorna_409_sem_alterar_nem_revogar(api: Api) -> None:
+    api.org.check_responses = [last_manager("property-1")]
+
+    response = api.inactivate("user-1")
+
+    assert response.status_code == 409
+    assert response.json()["error"] == {
+        "code": "USER_IS_LAST_PROPERTY_MANAGER",
+        "message": "O usuário é o último responsável de uma propriedade.",
+        "details": {"propertyIds": ["property-1"]},
+    }
+    _unchanged(api)
+    assert api.org.of("apply") == []
+
+
+def test_cenario_5_5_principal_inativado_com_o_novo_principal_conclui(api: Api) -> None:
+    api.org.apply_responses = [
+        result(
+            "inactivation",
+            effects=[
+                {
+                    "propertyId": "property-1",
+                    "propertyName": "Hotel Lapa",
+                    "change": "ended",
+                    "newPrimaryUserId": "user-14",
+                }
+            ],
+        )
+    ]
+
+    response = api.inactivate("user-1", {"reason": REASON, "primaryManagers": PRIMARY_CHOICE})
+
+    assert response.status_code == 200
+    assert api.status("user-1") == "inactive"
+    assert [call.body["primaryManagers"] for call in api.org.calls] == [PRIMARY_CHOICE, PRIMARY_CHOICE]
+
+
+def test_cenario_5_6_principal_sem_o_novo_principal_retorna_409_com_os_que_ficam(api: Api) -> None:
+    _add_managers(api)
+    api.org.check_responses = [
+        primary_manager(
+            ("property-1", "Hotel Lapa", ["user-14", "user-15"]),
+            ("property-3", "Hotel Batel", ["user-15"]),
+        )
+    ]
+
+    response = api.inactivate("user-1")
+
+    assert response.status_code == 409
+    assert response.json()["error"] == {
+        "code": "USER_IS_PRIMARY_PROPERTY_MANAGER",
+        "message": "O usuário é o responsável principal de uma propriedade.",
+        "details": {
+            "properties": [
+                {
+                    "propertyId": "property-1",
+                    "propertyName": "Hotel Lapa",
+                    "remainingManagers": [{"id": "user-14", "name": "Bruna Souza"}, {"id": "user-15"}],
+                },
+                {
+                    "propertyId": "property-3",
+                    "propertyName": "Hotel Batel",
+                    "remainingManagers": [{"id": "user-15"}],
+                },
+            ]
+        },
+    }
+    _unchanged(api)
+
+
+def _link_manager(api: Api) -> None:
+    """user-14 com vinculo oficial na property-2, como recepcionista (research D10)."""
+
+    with api.factory.begin() as session:
+        session.add(
+            UserOfficialLinkModel(
+                user_id="user-14",
+                property_id="property-2",
+                sector_id="sector-reception",
+                job_title_id="jt-recep",
+            )
+        )
+    api.org.property_names = {"property-2": "Hotel Rede Andrade Centro"}
+    api.org.job_title_names = {"jt-recep": "Recepcionista"}
+
+def test_d10_quem_fica_traz_cargo_e_propriedade_do_vinculo(api: Api) -> None:
+    _add_managers(api)
+    _link_manager(api)
+    api.org.check_responses = [
+        primary_manager(
+            ("property-1", "Hotel Lapa", ["user-14", "user-15"]),
+            ("property-3", "Hotel Batel", ["user-14"]),
+        )
+    ]
+
+    response = api.inactivate("user-1")
+
+    assert response.status_code == 409
+    linked = {
+        "id": "user-14",
+        "name": "Bruna Souza",
+        "jobTitleName": "Recepcionista",
+        "linkPropertyName": "Hotel Rede Andrade Centro",
+    }
+    blocks = response.json()["error"]["details"]["properties"]
+    assert [block["remainingManagers"] for block in blocks] == [[linked, {"id": "user-15"}], [linked]]
+    # Uma consulta de cada, mesmo com a pessoa em duas propriedades.
+    assert len(api.org.of("lookupProperties")) == len(api.org.of("lookupJobTitles")) == 1
+    _unchanged(api)
+
+
+def test_d10_org_api_sem_responder_as_consultas_o_409_segue_sem_cargo_e_propriedade(
+    api: Api,
+) -> None:
+    _add_managers(api)
+    _link_manager(api)
+    api.org.lookups_available = False
+    api.org.check_responses = [primary_manager(("property-1", "Hotel Lapa", ["user-14"]))]
+
+    response = api.inactivate("user-1")
+
+    assert response.status_code == 409
+    [block] = response.json()["error"]["details"]["properties"]
+    assert block["remainingManagers"] == [{"id": "user-14", "name": "Bruna Souza"}]
+
+
+def test_d11_ultimo_responsavel_repassa_o_nome_da_propriedade(api: Api) -> None:
+    api.org.check_responses = [last_manager("property-1", names={"property-1": "Hotel Lapa"})]
+
+    response = api.inactivate("user-1")
+
+    assert response.status_code == 409
+    assert response.json()["error"]["details"] == {
+        "propertyIds": ["property-1"],
+        "properties": [{"propertyId": "property-1", "propertyName": "Hotel Lapa"}],
+    }
+    _unchanged(api)
+
+
+def test_cenario_5_8_novo_principal_que_nao_fica_retorna_400_sem_alterar(api: Api) -> None:
+    api.org.check_responses = [invalid_primary_managers()]
+    body = {"reason": REASON, "primaryManagers": [{"propertyId": "property-1", "userId": "user-77"}]}
+
+    response = api.inactivate("user-1", body)
+
+    assert response.status_code == 400
+    assert response.json()["error"]["details"] == {"field": "primaryManagers"}
+    _unchanged(api)
+
+
+@pytest.mark.parametrize(
+    "primary_managers",
+    [
+        [{"propertyId": "property-1", "userId": "user-14"}, {"propertyId": "property-1", "userId": "user-15"}],
+        [{"userId": "user-14"}],
+        [{"propertyId": "property-1", "userId": ""}],
+        [{"propertyId": "property-1", "userId": "user-14", "extra": 1}],
+        None,
+    ],
+    ids=["propriedade-repetida", "sem-property-id", "user-id-vazio", "campo-desconhecido", "nulo"],
+)
+def test_cenario_5_8_primary_managers_invalido_no_corpo_retorna_400_sem_chamar_o_org_api(
+    api: Api, primary_managers
+) -> None:
+    response = api.inactivate("user-1", {"reason": REASON, "primaryManagers": primary_managers})
+
+    assert response.status_code == 400
+    assert response.json()["error"]["details"] == {"field": "primaryManagers"}
+    assert api.org.calls == []
+    _unchanged(api)
+
+
+def test_check_sem_resposta_retorna_503_sem_alterar_nem_revogar(api: Api) -> None:
+    api.org.check_responses = [unavailable()]
+
+    response = api.inactivate("user-1")
+
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "SERVICE_UNAVAILABLE"
+    _unchanged(api)
+
+
+def test_apply_sem_resposta_retorna_503_e_a_retomada_usa_a_mesma_chave(api: Api) -> None:
+    api.org.apply_responses = [unavailable()]
+
+    first = api.inactivate("user-1")
+
+    assert first.status_code == 503
+    assert first.json()["error"]["code"] == "SERVICE_UNAVAILABLE"
+    # Ja iniciada: login e renovacao negados, mas a revogacao nao foi pedida.
+    assert api.status("user-1") == "inactive"
+    [inactivation] = api.inactivations("user-1")
+    assert inactivation.revoked_at is None
+    assert api.revoker.calls == []
+
+    second = api.inactivate("user-1")
+
+    assert second.status_code == 200
+    # A retomada nao consulta de novo: repete o `apply` com a mesma chave (pesquisa D5).
+    assert [call.operation for call in api.org.calls] == ["check", "apply", "apply"]
+    assert {call.operation_id for call in api.org.of("apply")} == {inactivation.id}
+    assert api.revoker.calls == [("user-1", inactivation.id, "corr-1")]
+
+
+def test_recusa_local_vem_antes_do_org_api(api: Api) -> None:
+    # Ja inativo, convite e usuario inexistente: o users-api recusa sem consultar Estrutura.
+    for user_id in ("user-2", "user-3", "user-999"):
+        assert api.inactivate(user_id).status_code in {404, 409}
+
+    assert api.org.calls == []

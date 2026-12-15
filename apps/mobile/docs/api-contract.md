@@ -185,7 +185,7 @@ autenticadas.
 | `createProperty(input)` | `POST /properties` com `PropertyInput` |
 | `updateProperty(id, input, { etag })` | `PUT /properties/{id}` com `PropertyUpdateInput` e `If-Match` |
 | `inactivateProperty(id, { etag })` | `POST /properties/{id}/inactivate` com `If-Match` |
-| `activateProperty(id, { managerId }, { etag })` | `POST /properties/{id}/activate` com `{ managerId }` e `If-Match`, devolve `{ property, etag }` (TASK-ORG-024) |
+| `activateProperty(id, { managers }, { etag })` | `POST /properties/{id}/activate` com `{ managers }` e `If-Match`, devolve `{ property, etag }` (TASK-ORG-024; SPEC-013) |
 
 Como o app monta os corpos (`features/properties/property-form-model.js`):
 
@@ -202,6 +202,16 @@ Como o app monta os corpos (`features/properties/property-form-model.js`):
 - a edição envia todos os dados editáveis, com só a seção aberta alterada,
   porque o `PUT /properties/{id}` substitui a propriedade inteira: o opcional
   omitido é apagado, e sem `photoFileId` a foto é removida;
+- os responsáveis vão em `managers`, de 1 a 5, com `{ id, primary }`; `managerId`
+  não é mais enviado, e o servidor o recusa (SPEC-013, ADR-040). Na leitura, a
+  fachada usa `managers` (`services/properties/property-managers.js`) e só cai
+  em `managerId` e `managerName`, obsoletos, quando a lista não vem; as telas
+  não leem esses dois campos;
+- cada responsável (`PropertyManager`) e cada candidato de `listPropertyManagers`
+  (`Manager`) pode trazer `jobTitleName` e `linkPropertyName`, o cargo e a
+  propriedade do vínculo oficial, que as listas mostram como "cargo ·
+  propriedade" abaixo do nome, só com os campos que vieram (SPEC-013, research
+  D10; `formatManagerLink` em `features/properties/property-presentation.js`);
 - os setores da propriedade são os do seu tipo e aparecem no detalhe só para
   leitura; nenhuma tela de propriedade os altera: a alteração fica em
   Vínculos → Propriedades (TASK-ORG-018).
@@ -382,8 +392,8 @@ ao mock: o servidor deriva papéis e identidade do access token.
 | --- | --- |
 | `listUsers({ page, pageSize, search, filters })` | `GET /users?page=&pageSize=&search=&status=&role=&propertyId=&sectorId=&jobTitleId=&createdFrom=&createdTo=` (`users.users.read`) |
 | `getUser(id)` | `GET /users/{id}` (`users.users.read`) |
-| `inactivateUser(id, { reason })` | `POST /users/{id}/inactivate` com `{ reason }` (`users.users.inactivate`) |
-| `transferUser(id, { propertyId, sectorId, jobTitleId, roles? })` | `POST /users/{id}/transfer` com `TransferInput` (`users.users.transfer`); `roles` só quando o cargo muda (TASK-USER-018) |
+| `inactivateUser(id, { reason, primaryManagers? })` | `POST /users/{id}/inactivate` com `InactivationInput` (`users.users.inactivate`); 409 `USER_IS_LAST_PROPERTY_MANAGER` (com `details.properties`, para o nome da propriedade) ou `USER_IS_PRIMARY_PROPERTY_MANAGER` (com `details.properties[].remainingManagers`, que podem trazer `jobTitleName` e `linkPropertyName`). O primeiro envio vai sem `primaryManagers`; com o 409 do principal, a tela mostra a escolha do novo principal e reenvia com ela (SPEC-013, research D10 a D12) |
+| `transferUser(id, { propertyId, sectorId, jobTitleId, roles?, primaryManagers? })` | `POST /users/{id}/transfer` com `TransferInput` (`users.users.transfer`); `roles` só quando o cargo muda (TASK-USER-018); devolve `{ user, warnings }`, com `warnings` do nível de topo do envelope, lido por `apiRequest(path, { withWarnings: true })`, e os mesmos 409 da inativação (SPEC-013) |
 | `inviteUser(input)` | `POST /users/invitations` com `InvitationInput` (`users.invitations.create`) |
 | `listInvitations({ page, pageSize, status })` | `GET /users/invitations?page=&pageSize=&status=` (`users.invitations.create`) |
 | `resendInvitation(id)` | `POST /users/{id}/invitation/resend`, sem corpo |
@@ -535,9 +545,9 @@ Comportamento do app:
 
 ## Chat
 
-`src/services/chat/chat-service.js` consome as 12 operações públicas do
+`src/services/chat/chat-service.js` consome as 16 operações públicas do
 [Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml)
-(SPEC-022) pela API real ou pelo mock. Todas as chamadas são autenticadas. A
+(SPEC-022 e SPEC-024) pela API real ou pelo mock. Todas as chamadas são autenticadas. A
 operação interna `syncChatMember` é do Serviço de Usuários e não existe no app.
 
 | Função | Operação |
@@ -554,6 +564,10 @@ operação interna `syncChatMember` é do Serviço de Usuários e não existe no
 | `leaveConversation` | `POST /chat/conversations/{conversationId}/leave`, com corpo só quando há `newOwnerId` |
 | `listConversationHistory` | `GET /chat/conversations/{conversationId}/history`, com `cursor` e `limit` |
 | `searchChatDirectory` | `GET /chat/directory`, com `search` (sem espaços nas pontas; vazio não vai), `page` e `pageSize` |
+| `sendMessage` | `POST /chat/conversations/{conversationId}/messages`, com `clientMessageId` (UUID do `expo-crypto`) e `body` como foi escrito |
+| `listConversationMessages` | `GET /chat/conversations/{conversationId}/messages`, com `afterSeq` e `limit` (padrão 50) |
+| `markConversationRead` | `POST /chat/conversations/{conversationId}/read`, com `lastReadSeq` |
+| `createRealtimeTicket` | `POST /chat/realtime/tickets` |
 
 As operações sem corpo de resposta (HTTP 204) devolvem `null`. Os erros chegam
 como `ApiRequestError`, com o `code` do contrato (`CONVERSATION_*`, listados em
@@ -569,7 +583,9 @@ Quem usa cada operação:
 | Lista de conversas | `listConversations` |
 | Nova conversa | `searchChatDirectory` (sem `search`, as sugestões) e `openDirectConversation` |
 | Criar grupo ou canal | `searchChatDirectory`, `createGroup` e `createChannel` |
-| Conversa | `getConversation` e, no grupo e no canal manual, `listConversationHistory` (só a primeira página, para os avisos de criação, de quem foi adicionado e de quem saiu) |
+| Lista de conversas, pela conexão em tempo real | `getConversation`, para a conversa que recebe mensagem e ainda não está na lista; `listConversations` de novo quando a conexão volta |
+| Conversa | `getConversation` e, no grupo e no canal manual, `listConversationHistory` (só a primeira página, para os avisos de criação, de quem foi adicionado e de quem saiu); `listConversationMessages`, `sendMessage` e `markConversationRead` |
+| Layout do Chat | `createRealtimeTicket`, a cada abertura da conexão em tempo real |
 | Detalhe do grupo ou canal | `getConversation`, `listConversationParticipants`, `removeConversationParticipant`, `updateConversationParticipant` e `leaveConversation` |
 | Adicionar participantes | `getConversation`, `listConversationParticipants` (quem já participa aparece apagado), `searchChatDirectory` e `addConversationParticipants` (sem `canPublish`: no canal manual, quem entra só lê até ser liberado no detalhe) |
 | Escolher o novo dono | `getConversation`, `listConversationParticipants` e `leaveConversation` com `newOwnerId` |
@@ -587,8 +603,38 @@ Como as respostas viram tela:
 - Erro de rede ou tempo esgotado (`status` 0) bloqueia a criação e a ação até
   "Tentar novamente".
 
-O código não diverge do contrato nas operações do Chat. O envio de mensagens e
-o contrato WebSocket são da SPEC-024 e ainda não existem no app.
+- No envio, o 404 `CONVERSATION_NOT_FOUND` troca o campo de escrever pelo
+  aviso de que a pessoa não participa mais; o 403 `FORBIDDEN` e o 409
+  `CONVERSATION_ACTION_NOT_ALLOWED`, pelo aviso de que não pode escrever, e a
+  conversa é buscada de novo. Nos três, a mensagem fica como não enviada, sem
+  "Tentar novamente". O 400 e o 409 `MESSAGE_CLIENT_ID_CONFLICT` também não
+  oferecem "Tentar novamente"; as demais falhas, sim, com o mesmo
+  `clientMessageId`. O 401 passa pela renovação do cliente HTTP e repete o
+  envio uma vez, com o mesmo `clientMessageId`.
+- Sem conexão, o app não chama o `sendMessage`: a mensagem espera a internet
+  e é enviada sozinha quando a conexão em tempo real volta, uma por vez, na
+  ordem e com o mesmo `clientMessageId`, só com interação recente (DEC-111;
+  ADR-043, item 4). A falha de rede no envio, com a conexão fora, também põe a
+  mensagem na espera. No envio sozinho, uma recusa 4xx marca só aquela
+  mensagem; a falha de rede, 5xx ou da renovação da sessão marca aquela e as
+  seguintes como não enviadas.
+- O app valida antes do envio só para responder rápido: o texto só de espaços
+  e o limite de 4.000 caracteres, contados por ponto de código
+  (`Array.from(texto).length`). A regra vale no servidor.
+
+#### Conexão em tempo real
+
+O app segue o
+[Contrato WebSocket de Chat](../../../docs/04-contratos/websocket/chat.asyncapi.yaml):
+abre o `url` devolvido por `createRealtimeTicket` (o ticket vai na query e vale
+uma abertura), recebe `message.created` e `connection.closing` e manda
+`{ "action": "ping" }` a cada 5 minutos; o `pong` é ignorado. A entrega é de no
+máximo uma vez: o app guarda até onde cada conversa está completa e, quando
+falta um `seq`, busca o intervalo com `listConversationMessages` e `afterSeq`.
+O evento repetido não duplica a mensagem (pelo `id`), e o evento da própria
+mensagem confirma a pendente pelo `clientMessageId`.
+
+O código não diverge do contrato nas operações do Chat.
 
 ## Sessão e refresh
 
@@ -681,3 +727,5 @@ código ainda precisa mudar.
 | 2026-10-20 | Consumo do contrato de Arquivos: busca, detalhe, acesso de leitura e envio em duas etapas (TASK-ARQ-005) | Sem impacto nas operações existentes |
 | 2026-10-21 | Cadastro, consulta, edição e inativação de setor com `If-Match`, lista de cargos do setor (leitura no detalhe; alteração só no serviço), e cadastro, consulta, edição e inativação de cargo (TASK-ORG-013) | Compatível: operações novas |
 | 2026-10-22 | Menu Vínculos: `updateJobTitleParent`, `getRole`, `listPermissions` e `replaceRolePermissions`, telas dos setores do tipo e dos cargos do setor, e permissões `structures.propertyTypeSectors.update` e `structures.sectorJobTitles.update` (TASK-ORG-018) | Incompatível com o mock anterior: os nomes `structures.propertyTypes.sectors.update` e `structures.sectors.jobTitles.update` deixam de existir |
+| 2026-12-03 | Vários responsáveis da propriedade: `managers` na leitura e na escrita, `managerId` recusado na escrita e mantido só como fallback de leitura; `primaryManagers`, `warnings` e os 409 `USER_IS_LAST_PROPERTY_MANAGER` e `USER_IS_PRIMARY_PROPERTY_MANAGER` na transferência e na inativação de usuário (SPEC-013, ADR-040) | Incompatível com o servidor anterior: o cadastro, a edição e a reativação passam a enviar `managers` |
+| 2026-12-09 | Revisão da SPEC-013 com os frames PROP 13.01 a 13.30: `jobTitleName` e `linkPropertyName` nos responsáveis, nos candidatos e nos responsáveis que ficam do 409 do principal; `details.properties` no 409 do último responsável; escolha do novo principal depois do primeiro envio, com `primaryManagers` no reenvio (research D10 a D12) | Só campos opcionais a mais; sem impacto nas operações existentes |

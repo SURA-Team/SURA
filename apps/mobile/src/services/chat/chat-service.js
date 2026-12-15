@@ -2,8 +2,9 @@ import { selectServiceImplementation } from "../service-mode";
 import * as apiImplementation from "./chat-service.api";
 import * as mockImplementation from "./chat-service.mock";
 
-// Fachada do Serviço de Chat (SPEC-022): as 12 operações públicas do contrato
-// `chat.openapi.yaml`, pela API ou pelo mock de cliente (ADR-021).
+// Fachada do Serviço de Chat (SPEC-022 e SPEC-024): as 16 operações públicas
+// do contrato `chat.openapi.yaml`, pela API ou pelo mock de cliente (ADR-021).
+// A conexão em tempo real fica em `realtime/realtime-client.js`.
 //
 // O último argumento das operações é o contexto de quem pergunta
 // (`{ roles, userId }`). No backend real ele sai do token; o mock o recebe por
@@ -76,10 +77,43 @@ export async function searchChatDirectory(params = {}, context = {}) {
   return implementation().searchChatDirectory(params, context);
 }
 
+/**
+ * `sendMessage` (SPEC-024). `input`: `{ clientMessageId, body }`. Devolve a
+ * mensagem gravada (`Message`), com `seq` e `createdAt` do servidor. Repetir o
+ * mesmo `clientMessageId` devolve a mesma mensagem, sem gravar de novo.
+ */
+export async function sendMessage(conversationId, input, context = {}) {
+  return implementation().sendMessage(conversationId, input, context);
+}
+
+/**
+ * `listConversationMessages` (SPEC-024): `{ items, hasMore }`, em ordem
+ * crescente de `seq`. `params`: `{ afterSeq?, limit? }`.
+ */
+export async function listConversationMessages(conversationId, params = {}, context = {}) {
+  return implementation().listConversationMessages(conversationId, params, context);
+}
+
+/** `markConversationRead` (SPEC-024). `input`: `{ lastReadSeq }`. Sem retorno (HTTP 204). */
+export async function markConversationRead(conversationId, input, context = {}) {
+  return implementation().markConversationRead(conversationId, input, context);
+}
+
+/**
+ * `createRealtimeTicket` (SPEC-024, ADR-043): `{ ticket, url, expiresAt,
+ * connectionExpiresAt }`. O ticket vale 60 segundos e um uso.
+ */
+export async function createRealtimeTicket(context = {}) {
+  return implementation().createRealtimeTicket(context);
+}
+
 export {
   CHANNEL_KIND,
   CHAT_ERROR_CODES,
+  CHAT_MESSAGE_MAX_LENGTH,
   CONVERSATION_TYPE,
   HISTORY_ACTION,
   PARTICIPANT_ROLE,
+  REALTIME_CLOSE_REASON,
+  REALTIME_EVENT,
 } from "./chat-types";

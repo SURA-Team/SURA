@@ -82,12 +82,16 @@ export async function getUser(id) {
   return apiRequest(`/users/${encodeURIComponent(id)}`, { authenticated: true });
 }
 
-/** `inactivateUser`: motivo obrigatório; só responde depois da revogação das sessões. */
-export async function inactivateUser(id, { reason } = {}) {
+/**
+ * `inactivateUser`: motivo obrigatório; só responde depois da revogação das
+ * sessões. `primaryManagers`, opcional, leva o novo principal de cada
+ * propriedade em que o usuário é o principal (SPEC-013); vai só quando vem.
+ */
+export async function inactivateUser(id, { reason, primaryManagers } = {}) {
   return apiRequest(`/users/${encodeURIComponent(id)}/inactivate`, {
     method: "POST",
     authenticated: true,
-    body: { reason },
+    body: { reason, ...(primaryManagers ? { primaryManagers } : {}) },
   });
 }
 
@@ -259,14 +263,29 @@ export async function getInvitationOptions() {
 
 /**
  * `transferUser`: `POST /users/{id}/transfer` com `TransferInput`. `roles` só
- * vai quando o cargo muda (TASK-USER-018).
+ * vai quando o cargo muda (TASK-USER-018), e `primaryManagers`, só quando vem
+ * (SPEC-013). A resposta é o `TransferEnvelope`: devolve `{ user, warnings }`,
+ * com os avisos sobre os responsáveis da propriedade, que ficam no nível de topo
+ * do envelope, ao lado de `data`.
  */
-export async function transferUser(id, { propertyId, sectorId, jobTitleId, roles } = {}) {
-  return apiRequest(`/users/${encodeURIComponent(id)}/transfer`, {
+export async function transferUser(
+  id,
+  { propertyId, sectorId, jobTitleId, roles, primaryManagers } = {},
+) {
+  const { data, warnings } = await apiRequest(`/users/${encodeURIComponent(id)}/transfer`, {
     method: "POST",
     authenticated: true,
-    body: { propertyId, sectorId, jobTitleId, ...(roles ? { roles } : {}) },
+    body: {
+      propertyId,
+      sectorId,
+      jobTitleId,
+      ...(roles ? { roles } : {}),
+      ...(primaryManagers ? { primaryManagers } : {}),
+    },
+    withWarnings: true,
   });
+
+  return { user: data, warnings: warnings ?? [] };
 }
 
 /**
