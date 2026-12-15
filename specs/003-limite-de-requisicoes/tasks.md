@@ -134,7 +134,7 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
   - agendar o pedido de aviso em `BackgroundTasks`, com a falha registrada só pelo tipo do erro (R7).
 
   Em `AuthService.confirm_password_reset`, de `services/auth-api/src/auth_api/application/auth_service.py`, depois de `passwordResetSucceeded`, chamar `clear` e gravar `loginUnblocked` com `reason: passwordReset` quando havia bloqueio; uma falha vira log, e o sucesso se mantém (R5). Depende de T019.
-- [ ] T021 [US1] Trocar o texto provisório de `services/auth-api/src/auth_api/infrastructure/email_senders/login_lockout_email_templates.py` pelo texto aprovado pela UX/UI e ajustar `services/auth-api/tests/unit/test_SmtpLoginLockoutEmailSender.py`. **Bloqueia a passagem do PR para pronto para revisão.** Antes, quem executa pede o texto à UX/UI, por tarefa no Suricato ou pela aba Decisões, conforme a seção "Telas e estados" da spec.
+- [X] T021 [US1] Trocar o texto provisório de `services/auth-api/src/auth_api/infrastructure/email_senders/login_lockout_email_templates.py` pelo texto aprovado pela UX/UI e ajustar `services/auth-api/tests/unit/test_SmtpLoginLockoutEmailSender.py`. **Bloqueia a passagem do PR para pronto para revisão.** Antes, quem executa pede o texto à UX/UI, por tarefa no Suricato ou pela aba Decisões, conforme a seção "Telas e estados" da spec. Feito em 2026-12-15 com o texto do frame "EMAIL 03 · Bloqueio de login", entregue pela Bee em 2026-12-09 na tarefa "SPEC-003 — Texto do e-mail de aviso de bloqueio de login" da lista UX/UI do Suricato: assunto, título, texto, card "COMO VOLTAR A ENTRAR" com os dois caminhos e nota de segurança.
 
 **Ponto de verificação**: a história 1 funciona e pode ser testada sozinha (bloco 1 do quickstart, passos 1 a 8).
 

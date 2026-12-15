@@ -74,7 +74,7 @@ Como o Redis gerenciado não garante aviso quando uma chave expira, o desbloquei
 - roda depois que a resposta sai, em `BackgroundTasks` do FastAPI;
 - quando falha, vai para o log técnico só com o tipo do erro, sem mudar a resposta nem desfazer o bloqueio.
 
-O texto do e-mail vem da UX/UI, conforme a seção "Telas e estados" da spec. Até ele chegar, o modelo usa um texto provisório marcado como tal, e o PR não vai para revisão sem o texto aprovado.
+O texto do e-mail vem da UX/UI, conforme a seção "Telas e estados" da spec. A Bee o entregou em 2026-12-09 no frame "EMAIL 03 · Bloqueio de login — Senha errada várias vezes", na página MODULO DE AUTENTICAÇÃO E ACESSOS do Figma, e a T021 trocou o texto provisório por ele.
 
 **Motivo**: mandar o e-mail antes de responder deixaria a quinta tentativa mais lenta só para contas existentes, o que revelaria se a conta existe pelo tempo de resposta (FR-004, `RNF-SEG-07`). `BackgroundTasks` já vem com o FastAPI e não pede fila nem dependência nova (princípio IX).
 

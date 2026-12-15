@@ -1,7 +1,8 @@
 """E-mail de aviso de bloqueio do login (SPEC-003, T012; FR-016).
 
-O texto ainda e provisorio (T021): estes testes conferem o que o e-mail precisa conter e o
-que nao pode conter, e nao a redacao.
+O texto e o do frame EMAIL 03 - Bloqueio de login, entregue pela UX/UI (Bee) em 2026-12-09
+(T021): estes testes conferem a redacao aprovada, o que o e-mail precisa conter e o que nao
+pode conter.
 """
 
 from __future__ import annotations
@@ -101,14 +102,44 @@ def test_CorpoNaoTemSenhaTokenNemCodigo() -> None:
     assert not any(texto[i : i + 6].isdigit() for i in range(len(texto) - 5))
 
 
-def test_TextoProvisorioEstaMarcadoNoCodigo() -> None:
-    # T021 troca o texto pelo aprovado pela UX/UI e tira esta marca.
+def test_AssuntoEOAprovadoPelaUxUi() -> None:
+    assert LOGIN_LOCKOUT_EMAIL_SUBJECT == "Seu acesso ao S.U.R.A. foi bloqueado por 5 minutos"
+
+
+def test_CorpoTemOTextoAprovadoPelaUxUi() -> None:
+    texto = render_login_lockout_email_text()
+
+    for trecho in (
+        "Acesso bloqueado",
+        ("A senha do seu acesso ao S.U.R.A. foi digitada errada várias vezes seguidas. "
+         "Por segurança, bloqueamos a entrada na sua conta por 5 minutos."),
+        "COMO VOLTAR A ENTRAR",
+        "1. Espere 5 minutos e tente entrar de novo.",
+        ('2. Ou redefina a senha no aplicativo, em "Esqueci minha senha". Quando a nova '
+         "senha for criada, o bloqueio acaba na hora."),
+        ("Se não foi você quem tentou entrar, alguém pode estar tentando acessar a sua "
+         'conta. Recomendamos redefinir a senha no aplicativo, em "Esqueci minha senha".'),
+        "Este é um e-mail automático, por favor não responda.",
+    ):
+        assert trecho in texto
+
+
+def test_HtmlTemOCardComoVoltarAEntrar() -> None:
+    html = render_login_lockout_email_html()
+
+    assert "COMO VOLTAR A ENTRAR" in html
+    assert "Espere 5 minutos e tente entrar de novo." in html
+    assert "o bloqueio acaba na hora." in html
+
+
+def test_TextoProvisorioSaiuDoCodigo() -> None:
+    # T021 trocou o texto provisorio pelo aprovado pela UX/UI.
     from pathlib import Path
 
     from auth_api.infrastructure.email_senders import login_lockout_email_templates
 
     fonte = Path(login_lockout_email_templates.__file__).read_text(encoding="utf-8")
-    assert "# TEXTO PROVISÓRIO: aguardando a UX/UI (SPEC-003, T021)" in fonte
+    assert "TEXTO PROVISÓRIO" not in fonte
 
 
 def test_NoopNaoEnvia() -> None:
