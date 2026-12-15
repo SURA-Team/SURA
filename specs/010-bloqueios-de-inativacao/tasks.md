@@ -158,8 +158,8 @@ Escreva em português do Brasil.
 
 **Em espera**: T080 e T081 começam depois do merge da SPEC-012 na `dev` e de um novo merge nesta branch (DEC-122 q1, D31 no plano).
 
-- [ ] T080 [US3] Testes unitário e de integração (cenário 3.5, a acrescentar ao spec.md, que vem da parte do cenário 1.9 da SPEC-012 sobre os efeitos desta spec): o setor inativado que perde a lista de cargos grava o item de vínculos no histórico do setor e no de cada cargo retirado, com `origin` `sectorInactivated`; cada cargo religado pela inativação ou pela exclusão do superior grava o item no próprio histórico, com `parentJobTitleInactivated` ou `parentJobTitleDeleted`; com falha na gravação do item, a operação é desfeita e nenhum convite é cancelado, em services/org-api/tests/unit/test_StructureEffectsHistory.py e services/org-api/tests/integration/test_PostgresStructureHistory.py (research da SPEC-012, D6 e D14)
-- [ ] T081 [US3] Gravar esses itens na transação única, com a inserção antes do `before_commit` de T047, pelo `history` da SPEC-012, em services/org-api/src/org_api/infrastructure/repositories/postgres_sector_repository.py e postgres_job_title_repository.py (FR-013 da SPEC-012; era a T028 dela; depende de T053, T054 e T080)
+- [ ] T080 [US3] Testes unitário e de integração (cenário 3.5, FR-025): o setor inativado que perde a lista de cargos grava o item de vínculos no histórico do setor e no de cada cargo retirado, com `origin` `sectorInactivated`; cada cargo religado pela inativação ou pela exclusão do superior grava o item no próprio histórico, com `parentJobTitleInactivated` ou `parentJobTitleDeleted`; com falha na gravação do item, a operação é desfeita e nenhum convite é cancelado, em services/org-api/tests/unit/test_StructureEffectsHistory.py e services/org-api/tests/integration/test_PostgresStructureHistory.py (research da SPEC-012, D6 e D14)
+- [ ] T081 [US3] Gravar esses itens na transação única, com a inserção antes do `before_commit` de T047, pelo `history` da SPEC-012, em services/org-api/src/org_api/infrastructure/repositories/postgres_sector_repository.py e postgres_job_title_repository.py (FR-025; era a T028 da SPEC-012; depende de T053, T054 e T080)
 
 **Ponto de verificação**: a estrutura fica consistente depois de inativar setor e cargo.
 
@@ -269,6 +269,6 @@ Tarefa: "T030 Avaliação de inactivateJobTitle em services/org-api/src/org_api/
 
 ## Observações
 
-- Cobertura dos cenários de aceite: 1.1 T019; 1.2 T020; 1.3 T021; 1.4 T022; 1.5 T023; 1.6 T024; 1.7 e 1.8 T025; 1.9 T026; 2.1 T034 e T037; 2.2 T035 e T037; 2.3 T035; 2.4 T034 e T039; 2.5 T036 a T038; 3.1 T050; 3.2 e 3.3 T051; 3.4 T052; 3.5 T080 (a acrescentar ao spec.md, DEC-122 q1); 4.1 T057; 4.2 T058; 4.3 T059 e T073; 4.4 T060; 4.5 T064 (manual); 4.6 T061; 4.7 T062; 4.8 T063 e T071; 4.9 T070.
+- Cobertura dos cenários de aceite: 1.1 T019; 1.2 T020; 1.3 T021; 1.4 T022; 1.5 T023; 1.6 T024; 1.7 e 1.8 T025; 1.9 T026; 2.1 T034 e T037; 2.2 T035 e T037; 2.3 T035; 2.4 T034 e T039; 2.5 T036 a T038; 3.1 T050; 3.2 e 3.3 T051; 3.4 T052; 3.5 T080; 4.1 T057; 4.2 T058; 4.3 T059 e T073; 4.4 T060; 4.5 T064 (manual); 4.6 T061; 4.7 T062; 4.8 T063 e T071; 4.9 T070.
 - Conferência com o Figma: uma tarefa (T074) para a única história com tela, a US4.
 - Cada etapa termina com o commit do gancho `sura.commit`, sem push.

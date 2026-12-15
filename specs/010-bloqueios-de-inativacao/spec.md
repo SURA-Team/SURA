@@ -111,6 +111,7 @@ Inativar um setor retira todos os cargos da lista dele, sem inativá-los nem alt
 2. **Dado** um cargo com cargos inferiores ativos, **quando** é inativado ou excluído, **então** a operação é concluída sem `JOB_TITLE_HAS_ACTIVE_SUBORDINATES`, e cada cargo diretamente abaixo passa a ter como superior o cargo superior do removido.
 3. **Dado** um cargo no topo da árvore, **quando** é inativado ou excluído, **então** os cargos diretamente abaixo passam ao topo.
 4. **Dado** a inativação de um setor, **quando** ela é concluída, **então** a resposta não devolve `activeResponsibilitiesCount`.
+5. **Dado** um setor inativado que perde a lista de cargos, **quando** a inativação é concluída, **então** o item de vínculos é gravado no histórico do setor e no de cada cargo retirado; **dado** um cargo inativado ou excluído com cargos diretamente abaixo, **quando** a operação é concluída, **então** cada cargo religado ganha o item de vínculos no próprio histórico (FR-025; veio da SPEC-012 pela DEC-122 q1).
 
 ---
 
@@ -215,6 +216,7 @@ Aplicativo
 
 - **FR-023**: *(retirado: o aviso a quem enviou o convite cancelado vai para a SPEC-040, DEC-048 q1 e DEC-060.)*
 - **FR-024**: O aplicativo DEVE mostrar, nas cinco confirmações (inativar propriedade, setor e cargo; retirar setor do tipo; retirar cargo da lista do setor), a quantidade de convites pendentes que serão cancelados, obtida da consulta prévia (FR-017), nos estados definidos pela UX/UI (FR-018) (DEC-048 q2), e, no aviso de sucesso de cada uma, a quantidade de convites de fato cancelados, que volta na resposta da própria operação concluída, e não na consulta prévia (DEC-061 q2; PROP 10.04, SET 10.04, CARG 10.04 e VINC 10.07). Na confirmação da inativação do cargo, o aplicativo DEVE mostrar também quantos cargos logo abaixo passam a responder ao cargo superior, obtidos da consulta prévia (DEC-083 q3; CARG 10.01 e CARG 10.02).
+- **FR-025**: Os efeitos de FR-008 e FR-009 DEVEM gravar o item de vínculos no histórico da SPEC-012, com a origem do efeito: no histórico do setor inativado e no de cada cargo retirado da lista dele, e no histórico de cada cargo religado ao superior do removido ou ao topo. A gravação faz parte da operação: se ela falhar, nada é aplicado e nenhum convite é cancelado. (Veio do FR-013 da SPEC-012 pela DEC-122 q1.)
 
 ### Entidades principais
 
