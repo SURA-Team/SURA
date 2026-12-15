@@ -8,6 +8,9 @@ Uma passagem:
    ficou `inactive`, ou nao existe mais, sai dos grupos e canais; as demais situacoes
    (convite, bloqueado) nao mudam a participacao (modelo de dados, `chat_members`).
 
+Antes de tudo, a passagem apaga os tickets da conexao em tempo real ja vencidos
+(SPEC-024, pesquisa R12): a limpeza nao depende do Servico de Usuarios.
+
 Com o banco vazio, a passagem faz a carga inicial. Uma segunda passagem sem mudancas em
 Usuarios nao grava nada. Uma falha num colaborador nao interrompe a passagem.
 """
@@ -36,6 +39,7 @@ class ReconciliationReport:
     changed: int = 0
     inactivated: int = 0
     unchanged_other_status: int = 0
+    expired_tickets_deleted: int = 0
     failures: list[tuple[str, str]] = field(default_factory=list)
 
 
@@ -57,6 +61,9 @@ class MemberReconciliation:
 
         report = ReconciliationReport()
         seen: set[str] = set()
+
+        with self._unit_of_work() as repos:
+            report.expired_tickets_deleted = repos.realtime.delete_expired_tickets()
 
         page = 1
         while True:

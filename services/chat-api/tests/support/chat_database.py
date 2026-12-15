@@ -72,10 +72,14 @@ def truncate_except_general_channel(engine: Engine) -> None:
         )
         try:
             connection.execute(text("DELETE FROM conversation_history"))
+            connection.execute(text("DELETE FROM messages"))
+            connection.execute(text("DELETE FROM realtime_tickets"))
             connection.execute(text("DELETE FROM conversation_participants"))
             connection.execute(
                 text("DELETE FROM conversations WHERE channel_kind IS DISTINCT FROM 'general'")
             )
+            # O canal geral fica, sem as mensagens dos testes anteriores.
+            connection.execute(text("UPDATE conversations SET last_seq = 0"))
             connection.execute(text("DELETE FROM chat_members"))
         finally:
             connection.execute(
