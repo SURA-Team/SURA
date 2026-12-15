@@ -519,9 +519,10 @@ Estrutura Organizacional (veja [api-contract.md](api-contract.md#usuários)):
 - `getUserFilterOptions(context)`: propriedades, setores e cargos dos filtros da
   lista, no alcance da conta, com todos os cargos do setor. Sem `context`, como
   nas telas atuais, nada é cortado.
-- `getTransferOptions(context)`: os destinos da transferência, cortados como no
-  convite, e `current`, que fica nulo até a tela passar o usuário (TASK-USER-018,
-  SPEC-019); exige `users.users.transfer`.
+- `getTransferOptions(userId, context)`: os destinos da transferência, cortados
+  como no convite, e `current`, o vínculo oficial do usuário (TASK-USER-018,
+  SPEC-019); exige `users.users.transfer`, devolve 404 para usuário que não
+  existe e 409 para inativo ou em situação que não se transfere.
 
 O escopo de cada conta de teste está em `MOCK_INVITATION_SCOPES`, o cargo dela
 em `MOCK_SCOPE_JOB_TITLE_IDS` e o superior de cada cargo em

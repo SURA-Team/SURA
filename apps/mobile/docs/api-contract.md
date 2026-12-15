@@ -409,8 +409,8 @@ Divergências conhecidas:
   situação só e a ordem por nome vale dentro de cada página.
 - `getUserFilterOptions`, `getInvitationOptions` e `getUserTransferOptions`
   existem no contrato desde a SPEC-019, e o mock já as segue, pelo adaptador
-  `services/users/structure-options.js`. O modo real ainda não as chama: até
-  as tarefas de tela da SPEC-019, `getUserFilterOptions` e `getInvitationOptions` são montadas com `listProperties`, `listSectors`,
+  `services/users/structure-options.js`. No modo real, só a transferência já
+  chama a sua (abaixo); até as tarefas de tela da SPEC-019, `getUserFilterOptions` e `getInvitationOptions` são montadas com `listProperties`, `listSectors`,
   `listJobTitles`, `getPropertyTypeSectors` e `getSectorJobTitles`, de
   Estrutura Organizacional. O escopo do convite (seção 5.1 da Especificação de
   UX/UI — Usuários) continua pendente: `scope` vem vazio, nenhum campo é
@@ -423,10 +423,14 @@ Divergências conhecidas:
   carregamento do formulário. Nos filtros, a listagem recusada deixa só o seu
   filtro sem opções, sem aviso na tela. Falta decidir se todo perfil que
   convida ou consulta usuários tem essas leituras.
-- `getTransferOptions`, no modo real, ainda não chama `getUserTransferOptions`: devolve as mesmas
-  propriedades, setores e cargos de `getInvitationOptions`, sem escopo, e o
-  servidor recusa com `FORBIDDEN` o destino fora do alcance (seção 12.2 da
-  Especificação de UX/UI — Usuários).
+- `getTransferOptions(userId)` chama `GET /users/{id}/transfer-options`
+  (`getUserTransferOptions`) numa só requisição e devolve, pelo adaptador,
+  `{ scope, properties, current }`: o escopo que trava a propriedade (e o setor,
+  no escopo `sector`), os destinos no alcance, só com cargos inferiores ao de
+  quem transfere quando há escopo (ADR-030), e o vínculo atual. O 403 dessa
+  leitura abre o pop-up de sem permissão ao abrir a tela (SPEC-019, T044).
+  Ela também exige `structures.jobTitles.read` no servidor, por causa da trava
+  do cargo inferior (achado A2 do teste manual da SPEC-019).
 - A transferência usa `listRoles` e `getJobTitleRoles` para os perfis do novo
   cargo, que exigem `users.roles.read`. O que fazer sem essa permissão está
   PENDENTE na seção 12.3 da Especificação de UX/UI — Usuários; até a

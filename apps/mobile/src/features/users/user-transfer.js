@@ -1,7 +1,7 @@
-// Regras de interface da transferência de usuário (FEAT-USER-005 e seção 12 da
-// Especificação de UX/UI — Usuários; TASK-USER-018). Quem decide é o servidor;
-// aqui só se evita oferecer o que seria recusado e se traduz a resposta. Os
-// textos marcados como propostos na especificação estão como lá.
+// Regras de interface da transferência de usuário (FEAT-USER-005; TASK-USER-018).
+// Desde a SPEC-019 (FR-017, DEC-114 q1), a tela segue os frames USR 19.08 a
+// 19.19. Quem decide é o servidor; aqui só se evita oferecer o que seria
+// recusado e se traduz a resposta.
 
 import {
   describeLastManagerBlock,
@@ -23,7 +23,62 @@ export const TRANSFER_MESSAGES = Object.freeze({
   rolesLoadFailed: "Não foi possível carregar os perfis do cargo.",
   rolesNote:
     "Os perfis marcados substituem os perfis atuais do colaborador. O perfil de administrador não é alterado.",
+  // USR 19.08 a 19.17 (SPEC-019).
+  destinationTitle: "Onde vai trabalhar",
+  destinationDescription: "A transferência vale na hora. Ninguém no destino precisa aprovar.",
+  lowerJobTitlesHint: "Só aparecem cargos abaixo do seu.",
+  loadingOptions: "Carregando os destinos…",
+  lockedNote: "Definida pela sua permissão.",
+  unavailableValue: "Indisponível",
+  noOptions: "Nenhuma opção disponível",
+  doneDescription: "A mudança já vale. Onde trabalhava antes fica no histórico.",
 });
+
+/** Alertas da tela da transferência (USR 19.11, 19.16, 19.17 e 19.19). */
+export const TRANSFER_ALERTS = Object.freeze({
+  lockedTitle: "Alguns campos não podem ser mudados",
+  optionsUnavailable: Object.freeze({
+    title: "Opções indisponíveis",
+    description:
+      "Não foi possível carregar os destinos agora. Os campos ficam bloqueados até as opções voltarem.",
+  }),
+  sendFailed: Object.freeze({
+    title: "Não foi possível transferir",
+    description: "A transferência não foi feita. O que você preencheu continua aqui.",
+  }),
+  offline: Object.freeze({
+    title: "Sem internet. A transferência não foi enviada.",
+    description: "O que você preencheu continua aqui.",
+  }),
+});
+
+/**
+ * Aviso dos campos travados pelo escopo (USR 19.11). O escopo `sector` trava
+ * também o setor (DEC-070 q2), mas ainda não tem frame: usa o texto do USR 19.11,
+ * até a UX/UI desenhar o próprio.
+ */
+export function describeTransferLock(scope = {}) {
+  return scope.propertyId ? "Você só pode transferir dentro da sua propriedade." : "";
+}
+
+/** "Hoje: <cargo> · <setor> · <propriedade>" (USR 19.08); "" sem vínculo. */
+export function describeCurrentLink(current) {
+  if (!current?.property) return "";
+
+  return `Hoje: ${[current.jobTitle?.name, current.sector?.name, current.property.name]
+    .filter(Boolean)
+    .join(" · ")}`;
+}
+
+/**
+ * Texto da confirmação (USR 19.12). O frame usa "Ela"; sem o gênero no
+ * cadastro, o texto repete o nome.
+ */
+export function describeTransferConfirmation(name, destination, { jobTitleChanged } = {}) {
+  const base = `${name} passa a ser ${destination.jobTitleName} em ${destination.sectorName}, na propriedade ${destination.propertyName}, agora. Onde trabalhava antes fica no histórico.`;
+
+  return jobTitleChanged ? `${base} Os perfis marcados substituem os perfis atuais.` : base;
+}
 
 /**
  * "Transferir usuário" aparece para quem tem `users.users.transfer` e
@@ -40,15 +95,21 @@ export function canTransferUser(user, { canTransfer, canReadRoles, isAdmin }) {
   return Boolean(user.officialLink?.property) || Boolean(isAdmin);
 }
 
-/** Destino inicial: o vínculo atual (seção 12.2). */
-export function initialTransferValues(user) {
-  const link = user?.officialLink ?? {};
-
+/**
+ * Destino inicial: vazio, com o que o escopo trava já preenchido (USR 19.08 e
+ * 19.11; cenário 4 da história 4 da SPEC-019, no lugar da seção 12.2).
+ */
+export function initialTransferValues(scope = {}) {
   return {
-    propertyId: link.property?.id ?? "",
-    sectorId: link.sector?.id ?? "",
-    jobTitleId: link.jobTitle?.id ?? "",
+    propertyId: scope.propertyId ?? "",
+    sectorId: scope.sectorId ?? "",
+    jobTitleId: "",
   };
+}
+
+/** Os três campos do destino escolhidos (DEC-114 q6). */
+export function isDestinationComplete(values) {
+  return Boolean(values.propertyId && values.sectorId && values.jobTitleId);
 }
 
 /** Se o cargo de destino é outro: só então os perfis entram (seção 12.3). */
@@ -109,6 +170,9 @@ export const TRANSFER_OUTCOME = Object.freeze({
   // 400 em `primaryManagers`: quem foi escolhido não fica mais; a tela limpa a
   // escolha e mostra `dialog`.
   PRIMARY_RESET: "primaryReset",
+  // O servidor respondeu, mas não transferiu: alerta do USR 19.16, com o
+  // formulário mantido.
+  SEND_FAILED: "sendFailed",
 });
 
 function dialog(title, description, { action = "stay", iconName = "alert", actionLabel = "Entendi" } = {}) {
@@ -118,11 +182,7 @@ function dialog(title, description, { action = "stay", iconName = "alert", actio
   };
 }
 
-const UNAVAILABLE_DIALOG = dialog(
-  "Transferência indisponível",
-  "Não foi possível concluir agora. O vínculo atual foi mantido. Tente novamente em instantes.",
-  { iconName: "error" },
-);
+const SEND_FAILED_OUTCOME = Object.freeze({ type: TRANSFER_OUTCOME.SEND_FAILED });
 
 // `VALIDATION_ERROR` sem campo do formulário, como campo desconhecido: a
 // especificação não tem texto próprio, e este é proposto.
@@ -143,11 +203,14 @@ const PRIMARY_RESET_OUTCOME = Object.freeze({
   ).dialog,
 });
 
-/** Pop-up de sem permissão (seção 12.5). */
+/**
+ * Pop-up de sem permissão (USR 19.18), ao abrir a tela e no envio; "Entendi"
+ * volta ao detalhe do usuário (DEC-114 q9).
+ */
 export const TRANSFER_FORBIDDEN_DIALOG = dialog(
   "Sem permissão para esta ação",
-  "Seu perfil não permite esta transferência. Fale com o administrador do SURA.",
-  { iconName: "lock" },
+  "Você não tem permissão para transferir usuários. Fale com o administrador do SURA.",
+  { iconName: "lock", action: "details" },
 ).dialog;
 
 /**
@@ -169,6 +232,14 @@ export function getTransferOutcome(error, user, destination = {}) {
 
       if (field === "primaryManagers") return PRIMARY_RESET_OUTCOME;
       if (field === "roles") return { type: TRANSFER_OUTCOME.ROLES, message: TRANSFER_MESSAGES.reviewRoles };
+      // USR 19.14: o setor que deixou de estar ativo no destino.
+      if (field === "sectorId" && destination.propertyName) {
+        return {
+          type: TRANSFER_OUTCOME.FIELD,
+          field,
+          message: `Este setor não está ativo no ${destination.propertyName}.`,
+        };
+      }
       if (["propertyId", "sectorId", "jobTitleId"].includes(field)) {
         return { type: TRANSFER_OUTCOME.FIELD, field, message: TRANSFER_MESSAGES.unavailableOption };
       }
@@ -231,13 +302,14 @@ export function getTransferOutcome(error, user, destination = {}) {
         { action: "list", actionLabel: "Voltar para usuários" },
       );
     case "SERVICE_UNAVAILABLE":
-      return UNAVAILABLE_DIALOG;
+      return SEND_FAILED_OUTCOME;
     default:
-      // Só a falta de resposta (status 0) é falha de conexão; qualquer resposta
-      // do servidor, com ou sem código, mantém o vínculo e o formulário.
+      // Só a falta de resposta (status 0) é falha de conexão (USR 19.19);
+      // qualquer resposta do servidor, com ou sem código, é o USR 19.16, com o
+      // vínculo e o formulário mantidos.
       return error?.status === 0 || !error?.status
         ? { type: TRANSFER_OUTCOME.CONNECTION }
-        : UNAVAILABLE_DIALOG;
+        : SEND_FAILED_OUTCOME;
   }
 }
 

@@ -4,14 +4,15 @@ import { colors, fontVariants, typography } from "@/theme";
 /**
  * Campo preenchido pelo escopo da permissão e sem edição (USR 02.7). Não abre
  * lista de opções, e o selo "Travado" e a nota dizem por quê — sem depender
- * só da cor esmaecida.
+ * só da cor esmaecida. `badge` troca o selo, como no campo "Indisponível" do
+ * USR 19.17, que também não tem nota.
  */
-export default function LockedField({ label, value, note }) {
+export default function LockedField({ label, value, note, badge = "Travado" }) {
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
       <View
-        accessibilityLabel={`${label}: ${value}. Travado. ${note}`}
+        accessibilityLabel={[`${label}: ${value}`, badge, note].filter(Boolean).join(". ")}
         accessibilityState={{ disabled: true }}
         accessible
         style={styles.field}
@@ -19,9 +20,9 @@ export default function LockedField({ label, value, note }) {
         <Text numberOfLines={1} style={styles.value}>
           {value}
         </Text>
-        <Text style={styles.lockedBadge}>Travado</Text>
+        <Text style={styles.lockedBadge}>{badge}</Text>
       </View>
-      <Text style={styles.note}>{note}</Text>
+      {note ? <Text style={styles.note}>{note}</Text> : null}
     </View>
   );
 }

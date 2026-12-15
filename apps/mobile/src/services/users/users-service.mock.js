@@ -392,14 +392,27 @@ export async function transferUser(id, input = {}, context = {}) {
 
 /**
  * Destinos da transferência (`getUserTransferOptions`), no formato do contrato e
- * pelo adaptador (SPEC-019): o escopo de quem transfere e os cargos inferiores
- * ao dele (ADR-030). Até a tela passar o usuário (T044), `currentLink` vem nulo.
+ * pelo adaptador (SPEC-019): o escopo de quem transfere, os cargos inferiores ao
+ * dele (ADR-030) e o vínculo atual do usuário em `currentLink`. Usuário que não
+ * existe é 404; inativo ou numa situação que não se transfere, 409, como no
+ * `transferUser`.
  */
-export async function getTransferOptions(context = {}) {
+export async function getTransferOptions(userId, context = {}) {
   await mockLatency();
   requirePermission(context, PERMISSIONS.USERS_TRANSFER);
 
-  return toTransferOptions({ currentLink: null, ...contractOptions(context, true) });
+  const user = findVisibleUser(userId);
+  if (user.status === USER_STATUS.INACTIVE) {
+    throw error(409, "USER_ALREADY_INACTIVE", "O usuário está inativo.");
+  }
+  if (!TRANSFERABLE_USER_STATUSES.includes(user.status)) throw invalidState();
+
+  const link = user.officialLink;
+  const currentLink = link?.property
+    ? { property: { ...link.property }, sector: { ...link.sector }, jobTitle: { ...link.jobTitle } }
+    : null;
+
+  return toTransferOptions({ currentLink, ...contractOptions(context, true) });
 }
 
 /**

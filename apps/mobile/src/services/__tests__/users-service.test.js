@@ -287,16 +287,31 @@ describe("opções no formato do contrato (SPEC-019, T014)", () => {
     }
   });
 
-  it("a transferência devolve scope, properties e current", async () => {
-    const options = await getTransferOptions(ADMIN);
+  it("a transferência devolve scope, properties e o vínculo atual em current", async () => {
+    const user = await getUser("user-1", ADMIN);
+    const options = await getTransferOptions("user-1", ADMIN);
 
     expect(Object.keys(options).sort()).toEqual(["current", "properties", "scope"]);
     expect(options.scope).toEqual({});
-    expect(options.current).toBeNull();
+    expect(options.current).toEqual({
+      property: { id: user.officialLink.property.id, name: user.officialLink.property.name },
+      sector: { id: user.officialLink.sector.id, name: user.officialLink.sector.name },
+      jobTitle: { id: user.officialLink.jobTitle.id, name: user.officialLink.jobTitle.name },
+    });
   });
 
   it("a transferência exige users.users.transfer", async () => {
-    await expect(getTransferOptions(EMPLOYEE)).rejects.toMatchObject({ status: 403 });
+    await expect(getTransferOptions("user-1", EMPLOYEE)).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("a transferência recusa usuário inexistente (404) e inativo (409)", async () => {
+    await expect(getTransferOptions("nao-existe", ADMIN)).rejects.toMatchObject({ status: 404 });
+
+    const [inactive] = await allUsers({ status: USER_STATUS.INACTIVE });
+    await expect(getTransferOptions(inactive.id, ADMIN)).rejects.toMatchObject({
+      status: 409,
+      code: "USER_ALREADY_INACTIVE",
+    });
   });
 });
 

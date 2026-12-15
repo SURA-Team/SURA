@@ -3,6 +3,7 @@ import { apiRequest } from "../http/client";
 import { toQueryString } from "../http/query-string";
 import { listJobTitles } from "../job-titles/job-titles-service.api";
 import { INVITATIONS_PAGE_SIZE, USERS_PAGE_SIZE } from "../mocks/fixtures/users-fixtures";
+import { toTransferOptions } from "./structure-options";
 import { listProperties } from "../properties/properties-service.api";
 import {
   getPropertyTypeSectors,
@@ -289,12 +290,14 @@ export async function transferUser(
 }
 
 /**
- * Destinos da transferência. **Não existe no contrato:** as mesmas opções do
- * convite, montadas em Estrutura Organizacional, sem escopo; o servidor recusa
- * com `FORBIDDEN` o destino fora do alcance (seção 12.2 da especificação).
+ * `getUserTransferOptions`: `GET /users/{id}/transfer-options` (SPEC-019, T044).
+ * Uma só chamada, com o escopo, os destinos no alcance e o vínculo atual, pelo
+ * adaptador comum (`scope`, `properties` e `current`).
  */
-export async function getTransferOptions() {
-  const { properties } = await getInvitationOptions();
+export async function getTransferOptions(userId) {
+  const { data } = await apiRequest(`/users/${encodeURIComponent(userId)}/transfer-options`, {
+    authenticated: true,
+  });
 
-  return { properties };
+  return toTransferOptions(data);
 }

@@ -1,5 +1,5 @@
-// Transferência de usuário sobre o mock de cliente (TASK-USER-018 e seção 12
-// da Especificação de UX/UI — Usuários): visibilidade no detalhe, transferência
+// Transferência de usuário sobre o mock de cliente (TASK-USER-018), pelos frames
+// USR 19.08 a 19.19 da SPEC-019 (FR-017): visibilidade no detalhe, transferência
 // para outro setor, troca de cargo com perfis sugeridos e recusas do contrato.
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
@@ -101,11 +101,26 @@ function modal(title) {
   return renderer.root.find((node) => node.props.title === title && "visible" in node.props);
 }
 
+// USR 19.12: "Transferir <nome>?", com "Sim, transferir" e "Revisar".
+function confirmModal() {
+  return renderer.root.find(
+    (node) =>
+      typeof node.props.title === "string" &&
+      /^Transferir .+\?$/.test(node.props.title) &&
+      node.props.primaryAction?.label === "Sim, transferir",
+  );
+}
+
 async function confirmTransfer() {
   await press("Transferir");
   await act(async () => {
-    await modal("Transferir colaborador?").props.primaryAction.onPress();
+    await confirmModal().props.primaryAction.onPress();
   });
+}
+
+// USR 19.15: a conclusão em tela cheia, com "Voltar ao usuário".
+function isDone() {
+  return hasButton("Voltar ao usuário");
 }
 
 async function choose(label, value) {
@@ -166,15 +181,24 @@ describe("ponto de entrada", () => {
 });
 
 describe("transferência", () => {
-  it("começa no vínculo atual, com \"Transferir\" desabilitado", async () => {
+  it("começa com o destino vazio e o vínculo de hoje no cartão, com \"Transferir\" desabilitado", async () => {
     await render(TransferUserScreen);
 
     expect(texts()).toEqual(
       expect.arrayContaining([
-        "Escolha uma propriedade ou um setor diferente do atual.",
-        "Propriedade: Sede Curitiba",
+        "Ana Prado",
+        "Hoje: Gerente Financeiro · Financeiro · Sede Curitiba",
+        "Onde vai trabalhar",
+        "A transferência vale na hora. Ninguém no destino precisa aprovar.",
       ]),
     );
+    const fields = renderer.root.findAllByType(SelectField);
+    expect(fields.map((field) => field.props.placeholder)).toEqual([
+      "Selecione a propriedade",
+      "Selecione o setor",
+      "Selecione o cargo",
+    ]);
+    expect(fields[0].props.value).toBe("");
     expect(findButton("Transferir").props.disabled).toBe(true);
   });
 
@@ -187,6 +211,7 @@ describe("transferência", () => {
     await choose("Cargo", "job-title-gerente-financeiro");
     expect(texts()).not.toContain("Perfis do novo cargo");
 
+    expect(findButton("Transferir").props.disabled).toBe(false);
     await confirmTransfer();
 
     expect(spy).toHaveBeenCalledWith(
@@ -194,7 +219,17 @@ describe("transferência", () => {
       { propertyId: "property-2", sectorId: "sector-financeiro", jobTitleId: "job-title-gerente-financeiro" },
       expect.anything(),
     );
-    expect(modal("Colaborador transferido").props.visible).toBe(true);
+    expect(isDone()).toBe(true);
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "A mudança já vale. Onde trabalhava antes fica no histórico.",
+        "Setor: Financeiro",
+        "Cargo: Gerente Financeiro",
+      ]),
+    );
+
+    await press("Voltar ao usuário");
+    expect(router.replace).toHaveBeenCalledWith(`/users/${NOT_MANAGER_ID}`);
 
     const user = await usersService.getUser(NOT_MANAGER_ID, { roles: ["admin"] });
     expect(user.officialLink.property.id).toBe("property-2");
@@ -208,6 +243,7 @@ describe("transferência", () => {
     const transferSpy = jest.spyOn(usersService, "transferUser");
     await render(TransferUserScreen);
 
+    await choose("Propriedade", "property-1");
     await choose("Setor", "sector-atendimento");
     await choose("Cargo", "job-title-atendente");
 
@@ -227,7 +263,7 @@ describe("transferência", () => {
       jobTitleId: "job-title-atendente",
       roles: ["recepcao", "colaborador"],
     });
-    expect(modal("Colaborador transferido").props.visible).toBe(true);
+    expect(isDone()).toBe(true);
   });
 
   it("desmarcar todos os perfis bloqueia \"Transferir\" com \"Marque ao menos um perfil.\"", async () => {
@@ -237,6 +273,7 @@ describe("transferência", () => {
     });
     await render(TransferUserScreen);
 
+    await choose("Propriedade", "property-1");
     await choose("Setor", "sector-atendimento");
     await choose("Cargo", "job-title-atendente");
     await act(async () => {
@@ -253,6 +290,7 @@ describe("transferência", () => {
       .mockResolvedValue({ jobTitleId: "job-title-atendente", roles: [] });
     await render(TransferUserScreen);
 
+    await choose("Propriedade", "property-1");
     await choose("Setor", "sector-atendimento");
     await choose("Cargo", "job-title-atendente");
 
@@ -274,8 +312,10 @@ describe("recusas", () => {
     await confirmTransfer();
 
     expect(modal("Sem permissão para esta ação").props.visible).toBe(true);
-    expect(texts()).toContain("Seu perfil não permite esta transferência. Fale com o administrador do SURA.");
-    expect(texts()).toContain("Novo vínculo");
+    expect(modal("Sem permissão para esta ação").props.description).toBe(
+      "Você não tem permissão para transferir usuários. Fale com o administrador do SURA.",
+    );
+    expect(texts()).toContain("Onde vai trabalhar");
   });
 
   it("quem chega à tela sem a permissão vê o pop-up de sem permissão e volta ao detalhe", async () => {
@@ -289,7 +329,7 @@ describe("recusas", () => {
     expect(router.replace).toHaveBeenCalledWith(`/users/${USER_ID}`);
   });
 
-  it("`SERVICE_UNAVAILABLE` não aparece como concluída nem como falha de conexão", async () => {
+  it("`SERVICE_UNAVAILABLE` mostra o alerta do USR 19.16 e mantém o que foi preenchido", async () => {
     jest.spyOn(usersService, "transferUser").mockRejectedValue(
       new ApiRequestError("Indisponível.", { status: 503, code: "SERVICE_UNAVAILABLE" }),
     );
@@ -300,12 +340,22 @@ describe("recusas", () => {
     await choose("Cargo", "job-title-gerente-financeiro");
     await confirmTransfer();
 
-    expect(modal("Transferência indisponível").props.visible).toBe(true);
-    expect(modal("Colaborador transferido").props.visible).toBe(false);
-    expect(texts()).not.toContain("Não foi possível transferir o colaborador");
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Não foi possível transferir",
+        "A transferência não foi feita. O que você preencheu continua aqui.",
+      ]),
+    );
+    expect(isDone()).toBe(false);
+    expect(texts()).not.toContain("Sem internet. A transferência não foi enviada.");
+    const property = renderer.root.find(
+      (node) => node.type === SelectField && node.props.label === "Propriedade",
+    );
+    expect(property.props.value).toBe("property-2");
+    expect(hasButton("Tentar novamente")).toBe(true);
   });
 
-  it("falha de conexão mostra o alerta no topo do formulário", async () => {
+  it("sem internet no envio, mostra o alerta do USR 19.19 e desabilita \"Transferir\"", async () => {
     jest
       .spyOn(usersService, "transferUser")
       .mockRejectedValue(new ApiRequestError("Sem conexão.", { status: 0 }));
@@ -316,7 +366,14 @@ describe("recusas", () => {
     await choose("Cargo", "job-title-gerente-financeiro");
     await confirmTransfer();
 
-    expect(texts()).toContain("Não foi possível transferir o colaborador");
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Sem internet. A transferência não foi enviada.",
+        "O que você preencheu continua aqui.",
+      ]),
+    );
+    expect(findButton("Transferir").props.disabled).toBe(true);
+    expect(hasButton("Tentar novamente")).toBe(true);
   });
 
   it("traduz os erros do contrato sem cair em falha de conexão", () => {
@@ -337,7 +394,7 @@ describe("recusas", () => {
     expect(outcome("USER_ALREADY_INACTIVE").dialog.description).toBe(
       "Ana Prado não tem vínculo para transferir.",
     );
-    expect(outcome("SERVICE_UNAVAILABLE").dialog.title).toBe("Transferência indisponível");
+    expect(outcome("SERVICE_UNAVAILABLE").type).toBe(TRANSFER_OUTCOME.SEND_FAILED);
     expect(outcome("TRANSFER_SAME_DESTINATION").dialog.action).toBe("details");
     expect(outcome("USER_NOT_FOUND").dialog).toEqual(
       expect.objectContaining({ action: "list", actionLabel: "Voltar para usuários" }),
@@ -348,7 +405,7 @@ describe("recusas", () => {
 
   it("só a falta de resposta é falha de conexão", () => {
     expect(getTransferOutcome({ status: 0 }, {}).type).toBe(TRANSFER_OUTCOME.CONNECTION);
-    expect(getTransferOutcome({ status: 502 }, {}).dialog.title).toBe("Transferência indisponível");
+    expect(getTransferOutcome({ status: 502 }, {}).type).toBe(TRANSFER_OUTCOME.SEND_FAILED);
   });
 
   it("monta o corpo: `roles` só na troca de cargo e sem o `admin`", () => {
@@ -410,8 +467,8 @@ describe("responsáveis da propriedade na transferência (SPEC-013)", () => {
     expect(visibleOutcome().props.description).toBe(
       "Ana Prado é a última pessoa responsável ativa pela propriedade Sede Curitiba. Defina outro responsável antes de transferir.",
     );
-    expect(modal("Colaborador transferido").props.visible).toBe(false);
-    expect(texts()).toContain("Novo vínculo");
+    expect(isDone()).toBe(false);
+    expect(texts()).toContain("Onde vai trabalhar");
     const user = await usersService.getUser(USER_ID, { roles: ["admin"] });
     expect(user.officialLink.property.id).toBe("property-1");
   });
@@ -504,8 +561,9 @@ describe("responsáveis da propriedade na transferência (SPEC-013)", () => {
     expect(spy.mock.calls[0][1].primaryManagers).toEqual([
       { propertyId: "property-5", userId: "manager-eduarda-nogueira" },
     ]);
-    // Belo Horizonte já tem 5 responsáveis: a conclusão é o aviso do PROP 13.29.
-    expect(modal("Transferência concluída").props.visible).toBe(true);
+    // Belo Horizonte já tem 5 responsáveis: a conclusão traz o aviso do PROP 13.29.
+    expect(isDone()).toBe(true);
+    expect(texts()).toContain("Atenção");
     const user = await usersService.getUser(id, { roles: ["admin"] });
     expect(user.officialLink.property.id).toBe("property-21");
   });
@@ -529,15 +587,15 @@ describe("responsáveis da propriedade na transferência (SPEC-013)", () => {
     await choose("Cargo", "job-title-supervisor-de-recepcao");
     await confirmTransfer();
 
-    // PROP 13.29: o pop-up de conclusão é só o aviso.
-    const done = modal("Transferência concluída");
-    expect(done.props.visible).toBe(true);
-    expect(done.props.description).toBe(
-      "Eduarda Nogueira passou para a propriedade Rede Andrade Belo Horizonte, mas não virou responsável por ela: a propriedade Rede Andrade Belo Horizonte já tem 5 responsáveis.",
+    // PROP 13.29: a conclusão em tela cheia (USR 19.15) traz o aviso acima do
+    // resumo.
+    expect(isDone()).toBe(true);
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Atenção",
+        "Eduarda Nogueira passou para a propriedade Rede Andrade Belo Horizonte, mas não virou responsável por ela: a propriedade Rede Andrade Belo Horizonte já tem 5 responsáveis.",
+      ]),
     );
-    expect(done.props.primaryAction.label).toBe("Entendi");
-    // O ícone de atenção do frame, e não o de sucesso.
-    expect(done.props.iconName).toBe("alert");
   });
 
   it("traduz os dois 409 e não os trata como falha de conexão", () => {

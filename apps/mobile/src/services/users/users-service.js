@@ -43,11 +43,11 @@ export async function transferUser(id, input, context = {}) {
 }
 
 /**
- * Destinos da transferência, no formato das opções do convite. Fora do
- * contrato, como `getInvitationOptions`.
+ * Destinos da transferência de `userId` (`getUserTransferOptions`, SPEC-019):
+ * `{ scope, properties, current }`, com o vínculo atual em `current`.
  */
-export async function getTransferOptions(context = {}) {
-  return implementation().getTransferOptions(context);
+export async function getTransferOptions(userId, context = {}) {
+  return implementation().getTransferOptions(userId, context);
 }
 
 /** `input` no formato de `InvitationInput`; devolve o convidado. */
