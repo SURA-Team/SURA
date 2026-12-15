@@ -36,6 +36,9 @@ DEFAULT_REALTIME_PUBLIC_URL = ""
 DEFAULT_REALTIME_FANOUT_CONCURRENCY = 50
 DEFAULT_REALTIME_FANOUT_TIMEOUT_SECONDS = 2.0
 DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS = 30
+# Prazo para editar e excluir a propria mensagem, contado do envio (SPEC-031, pesquisa R3,
+# DEC-004 q1): 15 minutos.
+DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS = 900
 
 
 @dataclass(frozen=True)
@@ -68,6 +71,7 @@ class ChatSettings:
     realtime_fanout_concurrency: int = DEFAULT_REALTIME_FANOUT_CONCURRENCY
     realtime_fanout_timeout_seconds: float = DEFAULT_REALTIME_FANOUT_TIMEOUT_SECONDS
     realtime_expiry_check_seconds: int = DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS
+    message_edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
 
 
 def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
@@ -108,6 +112,9 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
         ),
         realtime_expiry_check_seconds=_read_positive_int(
             source, "CHAT_REALTIME_EXPIRY_CHECK_SECONDS", DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS
+        ),
+        message_edit_window_seconds=_read_positive_int(
+            source, "CHAT_MESSAGE_EDIT_WINDOW_SECONDS", DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
         ),
     )
 

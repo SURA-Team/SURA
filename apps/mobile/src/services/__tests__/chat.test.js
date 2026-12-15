@@ -267,6 +267,16 @@ describe("chat-service pelo mock", () => {
     return items;
   }
 
+  /**
+   * O `resetChatMock` cria os canais das propriedades com o horário do momento.
+   * Uma mensagem gravada no mesmo milissegundo empata com eles, e o desempate
+   * pelo `id` põe o canal na frente. Esperar o relógio andar evita o empate.
+   */
+  function waitNextMillisecond() {
+    const start = Date.now();
+    while (Date.now() <= start);
+  }
+
   describe("lista de conversas", () => {
     it("traz os cinco tipos de exemplo, da atividade mais recente para a mais antiga", async () => {
       const items = await allConversations(ADMIN);
@@ -338,12 +348,15 @@ describe("chat-service pelo mock", () => {
         canPublish: true,
         canManageParticipants: false,
         canLeave: true,
+        // SPEC-031: o admin tem `chat.messages.moderate` (ADR-063, item 1).
+        canModerateMessages: true,
       });
       expect(sectorItems.find((item) => item.id === IDS.manualChannel).viewer).toEqual({
         role: "member",
         canPublish: false,
         canManageParticipants: false,
         canLeave: true,
+        canModerateMessages: false,
       });
     });
 
@@ -771,7 +784,7 @@ describe("chat-service pelo mock", () => {
         },
       });
       expect(Object.keys(direct.lastMessage).sort()).toEqual(
-        ["authorId", "authorName", "body", "createdAt", "id", "seq"].sort(),
+        ["authorId", "authorName", "body", "createdAt", "id", "kind", "seq"].sort(),
       );
       expect((await summaryOf(IDS.group, ADMIN)).hasUnread).toBe(false);
       expect(await summaryOf(IDS.general, ADMIN)).toMatchObject({ lastSeq: 0, hasUnread: false });
@@ -793,6 +806,7 @@ describe("chat-service pelo mock", () => {
         conversationId: IDS.group,
         seq: 1,
         author: expect.objectContaining({ id: CARLOS.userId, name: "Carlos Menezes" }),
+        kind: "text",
         body: "Pessoal, o hóspede do 304 pediu late checkout.",
         createdAt: expect.any(String),
       });
@@ -842,6 +856,7 @@ describe("chat-service pelo mock", () => {
       const clientMessageId = nextClientId();
       const body = "Bom dia! 😊\nO quarto 204 já está liberado.";
 
+      waitNextMillisecond();
       const sent = await chat.sendMessage(IDS.group, { clientMessageId, body }, CARLOS);
 
       expect(sent).toEqual({
@@ -849,9 +864,12 @@ describe("chat-service pelo mock", () => {
         conversationId: IDS.group,
         seq: 4,
         author: expect.objectContaining({ id: CARLOS.userId }),
+        kind: "text",
         body,
         createdAt: expect.any(String),
         clientMessageId,
+        // SPEC-031: o prazo para editar e excluir, só ao autor.
+        editableUntil: expect.any(String),
       });
 
       const adminList = await allConversations(ADMIN);
@@ -1090,6 +1108,7 @@ describe("chat-service pelo mock", () => {
         expect(colleague.events[0].data.message).toEqual({
           ...sent,
           clientMessageId: undefined,
+          editableUntil: undefined,
         });
         expect(colleague.events[0].data.message).not.toHaveProperty("clientMessageId");
         expect(outsider.events).toEqual([]);

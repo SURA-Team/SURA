@@ -552,7 +552,7 @@ export default function FileUploadFlow({
 
       <AppModal
         description="Você não tem permissão para enviar arquivos."
-        iconBackground={colors.palette.grey[100]}
+        iconBackgroundColor={colors.palette.grey[100]}
         iconColor={colors.palette.grey[900]}
         iconName="lock-key"
         iconSize={32}

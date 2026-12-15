@@ -150,6 +150,8 @@ class ViewerContext:
     counterpart_inactive: bool = False
     # No canal da propriedade: a propriedade esta inativa (pesquisa R5).
     property_inactive: bool = False
+    # `chat.messages.moderate` de quem consulta (SPEC-031; ADR-063, item 1).
+    has_messages_moderate: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -160,6 +162,7 @@ class ConversationViewer:
     can_publish: bool
     can_manage_participants: bool
     can_leave: bool
+    can_moderate_messages: bool
 
 
 def is_read_only(shape: ConversationShape, context: ViewerContext) -> bool:
@@ -243,4 +246,23 @@ def build_viewer(shape: ConversationShape, context: ViewerContext) -> Conversati
         can_publish=can_publish(shape, context),
         can_manage_participants=can_manage_participants(shape, context),
         can_leave=can_leave(shape),
+        can_moderate_messages=can_moderate_messages(shape, context),
     )
+
+
+def can_moderate_messages(shape: ConversationShape, context: ViewerContext) -> bool:
+    """Se remove mensagens de outras pessoas (SPEC-031, R4; ADR-063, item 2).
+
+    - grupo e canal manual: o dono vigente ou quem tem `chat.messages.moderate`;
+    - canal geral e canal da propriedade (sem dono): so quem tem a permissao;
+    - conversa 1 pra 1: ninguem.
+
+    Nao depende de `canPublish` nem da conversa so leitura (modelo de dados, "Campos
+    calculados"); `chat.channels.manage` nao vale como moderacao (ADR-063, item 1).
+    """
+
+    if shape.type is ConversationType.DIRECT:
+        return False
+    if context.has_messages_moderate:
+        return True
+    return shape.is_managed and context.role is ParticipantRole.OWNER

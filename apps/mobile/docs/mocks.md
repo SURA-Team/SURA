@@ -713,6 +713,15 @@ todas as conexões abertas dos participantes, inclusive às do autor, com o
 de cliente) faz um colega escrever, e `simulateMockRealtimeDrop` derruba as
 conexões abertas. As mensagens ficam só na memória, como o resto do Chat.
 
+Edição e exclusão (SPEC-031): `editMessage` e `deleteMessage` aplicam o prazo
+de 15 minutos do envio (`editableUntil`, só ao autor; depois, 409
+`MESSAGE_WINDOW_EXPIRED`) e a moderação por `viewer.canModerateMessages` (dono
+do grupo ou do canal manual, ou `chat.messages.moderate`, que o perfil `admin`
+tem). A mensagem excluída sai só com os campos do aviso (`deletion`), também
+na prévia; editar a excluída responde 404 `MESSAGE_NOT_FOUND`, e excluir de
+novo devolve o aviso. Cada mudança chega como `message.updated` a quem entrou
+na conversa até o envio. Nos testes, `Date.now` adiantado passa do prazo.
+
 ### Tarefas (SPEC-035)
 
 `src/services/tasks/tasks-service.js` segue `createTask`, `getTask` e

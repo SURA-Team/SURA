@@ -10,8 +10,8 @@ import { colors, fontVariants, typography } from "@/theme";
  * Pop-up dos wireframes. `children` entra entre o texto e as ações, para um
  * campo que a confirmação precise (a reativação de propriedade pede o
  * responsável); com ele, o cartão fica numa rolagem que sobe acima do teclado.
- * Com `iconBackground`, o ícone fica num círculo dessa cor, e `titleStyle`
- * ajusta o título quando o frame o desenha diferente (ARQ 01.17); com
+ * Com `iconBackgroundColor`, o ícone fica num círculo dessa cor (ver abaixo), e
+ * `titleStyle` ajusta o título quando o frame o desenha diferente (ARQ 01.17); com
  * `titleSingleLine`, o título fica numa linha e encolhe até 80% para caber em
  * telas mais estreitas que o frame. Uma ação com
  * `disabled` aparece desabilitada. `tertiaryAction` é um link
@@ -25,13 +25,16 @@ import { colors, fontVariants, typography } from "@/theme";
  *   largura de 342, título em Inter 22, frase em cinza 600, 16 entre os
  *   blocos e botões contornados com borda de 1,5. O ícone num círculo de fundo
  *   é um Retoque à parte (DEC-078, q7).
+ * @param {string} [iconBackgroundColor] opcional: desenha o ícone num círculo
+ *   de 64 com esta cor de fundo ("Pop-Up / Ícone do estado", DEC-078 q7; CHAT
+ *   31.08 e 31.09). Sem ela, o ícone fica sem círculo, como antes.
  */
 export default function AppModal({
   visible,
   iconName,
   iconSize = 64,
   iconColor,
-  iconBackground,
+  iconBackgroundColor,
   title,
   titleStyle,
   titleSingleLine = false,
@@ -96,8 +99,11 @@ export default function AppModal({
     >
       {iconName ? (
         <View style={styles.iconContainer}>
-          {iconBackground ? (
-            <View style={[styles.iconCircle, { backgroundColor: iconBackground }]}>
+          {iconBackgroundColor ? (
+            <View
+              testID="app-modal-icon-circle"
+              style={[styles.iconCircle, { backgroundColor: iconBackgroundColor }]}
+            >
               <Icon name={iconName} size={iconSize} color={iconColor} />
             </View>
           ) : (
@@ -235,7 +241,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 16,
   },
-  // Ícone pequeno num círculo de 64, como o cadeado do ARQ 01.17.
+  // "Pop-Up / Ícone do estado": círculo de 64 atrás do ícone (DEC-078 q7).
   iconCircle: {
     width: 64,
     height: 64,
