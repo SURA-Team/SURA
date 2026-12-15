@@ -116,6 +116,130 @@ describe("KeyboardAwareScrollView", () => {
     }
   });
 
+  // Aparelho lento: o `onLayout` da rolagem encolhida e o prazo de 120 ms
+  // chegam antes de o conteúdo crescer com o espaço do teclado. Centralizar
+  // ali esbarrava no limite antigo e deixava o campo atrás da barra fixa.
+  it("espera o conteúdo crescer com o teclado antes de centralizar", () => {
+    jest.useFakeTimers();
+    const { Keyboard } = require("react-native");
+    const listeners = {};
+    const addListener = jest
+      .spyOn(Keyboard, "addListener")
+      .mockImplementation((name, handler) => {
+        listeners[name] = handler;
+        return { remove: jest.fn() };
+      });
+    const scrollTo = jest.fn();
+    let registerFocus;
+
+    try {
+      let renderer;
+      act(() => {
+        renderer = create(
+          React.createElement(
+            KeyboardAwareScrollView,
+            null,
+            React.createElement(FocusProbe, {
+              onRender: (value) => {
+                registerFocus = value;
+              },
+            }),
+          ),
+        );
+      });
+      const scrollView = renderer.root.findByType(ScrollView);
+      scrollView.instance.scrollTo = scrollTo;
+      scrollView.instance.measureInWindow = (callback) =>
+        callback(0, 112, 411, 342);
+      const input = {
+        measureInWindow: (callback) => callback(0, 624, 363, 46),
+      };
+
+      act(() => {
+        // Conteúdo ainda sem o espaço do teclado.
+        scrollView.props.onContentSizeChange(411, 629);
+        registerFocus(input);
+        listeners.keyboardDidShow({
+          endCoordinates: { screenY: 578, height: 312 },
+        });
+        scrollView.props.onLayout({ nativeEvent: { layout: { height: 342 } } });
+        jest.advanceTimersByTime(200);
+      });
+      expect(scrollTo).not.toHaveBeenCalled();
+
+      act(() => {
+        scrollView.props.onContentSizeChange(411, 941);
+      });
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      expect(scrollTo).toHaveBeenCalledWith({ y: 364, animated: true });
+
+      // O prazo de segurança não centraliza de novo.
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+    } finally {
+      addListener.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
+  it("sem o conteúdo crescer, o prazo de segurança centraliza com o limite que houver", () => {
+    jest.useFakeTimers();
+    const { Keyboard } = require("react-native");
+    const listeners = {};
+    const addListener = jest
+      .spyOn(Keyboard, "addListener")
+      .mockImplementation((name, handler) => {
+        listeners[name] = handler;
+        return { remove: jest.fn() };
+      });
+    const scrollTo = jest.fn();
+    let registerFocus;
+
+    try {
+      let renderer;
+      act(() => {
+        renderer = create(
+          React.createElement(
+            KeyboardAwareScrollView,
+            null,
+            React.createElement(FocusProbe, {
+              onRender: (value) => {
+                registerFocus = value;
+              },
+            }),
+          ),
+        );
+      });
+      const scrollView = renderer.root.findByType(ScrollView);
+      scrollView.instance.scrollTo = scrollTo;
+      scrollView.instance.measureInWindow = (callback) =>
+        callback(0, 112, 411, 342);
+      const input = {
+        measureInWindow: (callback) => callback(0, 624, 363, 46),
+      };
+
+      act(() => {
+        scrollView.props.onContentSizeChange(411, 941);
+        registerFocus(input);
+        listeners.keyboardDidShow({
+          endCoordinates: { screenY: 578, height: 312 },
+        });
+        jest.advanceTimersByTime(599);
+      });
+      expect(scrollTo).not.toHaveBeenCalled();
+
+      act(() => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(scrollTo).toHaveBeenCalledWith({ y: 364, animated: true });
+    } finally {
+      addListener.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
   it("entrega o contexto de foco aos campos de dentro", () => {
     let registerFocus;
 

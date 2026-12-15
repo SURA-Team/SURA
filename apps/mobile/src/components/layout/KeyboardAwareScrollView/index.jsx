@@ -6,6 +6,10 @@ import centerFocusedInput from "./center-focused-input";
 // Prazo para centralizar quando a rolagem não muda de tamanho ao teclado abrir e
 // nenhum evento de layout chega. Curto o bastante para não parecer atraso.
 const SETTLE_FALLBACK_MS = 120;
+// Prazo quando o conteúdo ainda vai crescer com o espaço do teclado. Num
+// aparelho lento, o crescimento chega depois dos 120 ms, e centralizar antes
+// dele esbarra no limite de rolagem antigo: o campo fica atrás da barra fixa.
+const CONTENT_GROWTH_FALLBACK_MS = 600;
 
 /**
  * Rolagem que mantém o campo focado visível e centrado acima do teclado.
@@ -43,6 +47,11 @@ const KeyboardAwareScrollView = forwardRef(function KeyboardAwareScrollView(
   // acomodar ao espaço que sobrou.
   const isSettlingKeyboardRef = useRef(false);
   const settleTimeoutRef = useRef(null);
+  // Verdadeiro entre o espaço do teclado mudar e o conteúdo avisar que cresceu.
+  // Até lá, o limite de rolagem é o antigo, e nem o `onLayout` da rolagem
+  // encolhida pode disparar a centralização.
+  const isAwaitingContentSizeRef = useRef(false);
+  const keyboardInsetRef = useRef(0);
   const [keyboardInset, setKeyboardInset] = useState(0);
 
   useImperativeHandle(ref, () => scrollViewRef.current, []);
@@ -90,8 +99,11 @@ const KeyboardAwareScrollView = forwardRef(function KeyboardAwareScrollView(
    * motivos — a lista do autocomplete abrindo, por exemplo — e centralizar ali
    * faria a tela pular a cada resultado de busca.
    */
-  const centerAfterKeyboardSettles = useCallback(() => {
+  const centerAfterKeyboardSettles = useCallback(({ force = false } = {}) => {
     if (!isSettlingKeyboardRef.current) return;
+    // O prazo de segurança força: se o conteúdo não crescer, centraliza mesmo
+    // assim, com o limite que houver.
+    if (isAwaitingContentSizeRef.current && !force) return;
 
     isSettlingKeyboardRef.current = false;
     clearTimeout(settleTimeoutRef.current);
@@ -114,7 +126,13 @@ const KeyboardAwareScrollView = forwardRef(function KeyboardAwareScrollView(
   useEffect(() => {
     const showSubscription = Keyboard.addListener("keyboardDidShow", (event) => {
       keyboardTopRef.current = event.endCoordinates.screenY;
-      setKeyboardInset(event.endCoordinates.height);
+      const nextInset = event.endCoordinates.height;
+      // Com o mesmo espaço (o teclado avisa de novo ao trocar de campo), o
+      // conteúdo não muda de tamanho e nenhum evento de conteúdo vai chegar.
+      const contentWillGrow = nextInset !== keyboardInsetRef.current;
+      keyboardInsetRef.current = nextInset;
+      isAwaitingContentSizeRef.current = contentWillGrow;
+      setKeyboardInset(nextInset);
 
       // O conteúdo ainda vai crescer com o padding do teclado, e só depois disso
       // há para onde rolar. Medir antes disso encontra o limite de rolagem
@@ -127,14 +145,16 @@ const KeyboardAwareScrollView = forwardRef(function KeyboardAwareScrollView(
       isSettlingKeyboardRef.current = true;
       clearTimeout(settleTimeoutRef.current);
       settleTimeoutRef.current = setTimeout(
-        centerAfterKeyboardSettles,
-        SETTLE_FALLBACK_MS,
+        () => centerAfterKeyboardSettles({ force: true }),
+        contentWillGrow ? CONTENT_GROWTH_FALLBACK_MS : SETTLE_FALLBACK_MS,
       );
     });
 
     const hideSubscription = Keyboard.addListener("keyboardDidHide", () => {
       keyboardTopRef.current = null;
       isSettlingKeyboardRef.current = false;
+      isAwaitingContentSizeRef.current = false;
+      keyboardInsetRef.current = 0;
       clearTimeout(settleTimeoutRef.current);
       setKeyboardInset(0);
 
@@ -174,6 +194,7 @@ const KeyboardAwareScrollView = forwardRef(function KeyboardAwareScrollView(
         // aviso.
         onContentSizeChange={(width, height) => {
           contentHeightRef.current = height;
+          isAwaitingContentSizeRef.current = false;
           onContentSizeChange?.(width, height);
           centerAfterKeyboardSettles();
         }}
