@@ -255,6 +255,23 @@ describe("escopo e campos (USR 19.08 e 19.11)", () => {
     expect(findButton("Transferir").props.disabled).toBe(true);
   });
 
+  it("o escopo `sector` trava a propriedade e o setor, e só o cargo é escolhido (DEC-070 q2)", async () => {
+    jest.spyOn(usersService, "getTransferOptions").mockResolvedValue({
+      ...PROPERTY_SCOPED,
+      scope: { propertyId: "property-1", sectorId: "sector-atendimento" },
+      properties: [{ ...PROPERTY_SCOPED.properties[0], sectors: [PROPERTY_SCOPED.properties[0].sectors[0]] }],
+    });
+    await render();
+
+    expect(lockedFields()).toEqual([
+      ["Propriedade", "Sede Curitiba"],
+      ["Setor", "Atendimento"],
+    ]);
+    expect(selectFields()).toEqual(["Cargo"]);
+    await choose("Cargo", "job-title-atendente");
+    expect(findButton("Transferir").props.disabled).toBe(false);
+  });
+
   it("sem escopo, não há aviso de campos travados nem a dica dos cargos", async () => {
     await render();
 
