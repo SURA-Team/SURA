@@ -44,7 +44,7 @@ Escreva em português do Brasil.
 - [X] T002 [P] Instalar `expo-document-picker`, `react-native-webview` e `pdfjs-dist` com `npx expo install` em `apps/mobile/package.json`, conferindo as versões na documentação versionada do Expo SDK 58 (`apps/mobile/AGENTS.md`)
 - [X] T003 [P] Configurar `SERVICE_CLIENT_SECRET` e `USERS_API_BASE_URL` do `files-api` em `infra/compose/docker-compose.yml` e `infra/compose/.env.example`, com `USERS_API_BASE_URL` apontando para o `mock-usuarios` até a SPEC-009 ([plano, M3](plan.md#m3--consumidor-arquivos-no-users-api-sem-a-spec-009)), e o hash do segredo de `arquivos` no arquivo de hashes local do `auth-api`, como o do `chat`
 - [X] T004 [P] Conferir que o `mock-arquivos` (Prism) em `infra/compose/docker-compose.yml` serve as 5 operações novas do contrato de Arquivos (`getFileUploadPolicy`, `completeFileUpload`, `renewFileUploadUrl`, `getFileUploaderOptions`, `getFileReadUrls`), para o aplicativo trabalhar em paralelo (ADR-021)
-- [ ] T005 [P] Prova técnica no *development build* Android e iOS: PDF de 25 MB baixado para a memória e passado ao PDF.js dentro do `react-native-webview`, sem gravar no aparelho; registrar o resultado na descrição do PR e, se falhar, levar ao Tech Lead a reserva `react-native-pdf` ([pesquisa, R10](research.md#r10-pré-visualização-de-pdf-no-aplicativo-fr-015-e-fr-018))
+- [X] T005 [P] Prova técnica no *development build* Android e iOS: PDF de 25 MB baixado para a memória e passado ao PDF.js dentro do `react-native-webview`, sem gravar no aparelho; registrar o resultado na descrição do PR e, se falhar, levar ao Tech Lead a reserva `react-native-pdf` ([pesquisa, R10](research.md#r10-pré-visualização-de-pdf-no-aplicativo-fr-015-e-fr-018))
 - [ ] T006 [P] Prova técnica do envio com progresso: `createUploadTask` do `expo-file-system` (ou o caminho `legacy`, conforme a documentação do SDK 58) com `PUT` binário no Android e no iOS, e `XMLHttpRequest` com `upload.onprogress` na web; registrar o resultado na descrição do PR ([pesquisa, R13](research.md#r13-progresso-do-envio-fr-008))
 
 ---
@@ -116,7 +116,7 @@ Escreva em português do Brasil.
 - [X] T042 [US1] Fluxo e andamento em `apps/mobile/src/features/files/components/FileUploadFlow/index.jsx`, `apps/mobile/src/features/files/components/FileUploadProgress/index.jsx` (novo) e `apps/mobile/src/app/files/upload.jsx`: Stepper "Etapa X de 3 · cerca de 1 min", barra de ação fixa, ARQ 01.13 e 01.14, ARQ 01.17; "Cancelar" encerra o envio e volta sem pop-up e sem rascunho, e o envio não guarda nada no aparelho nem mostra o "Continuar de onde parou?" (ARQ 14.01, da SPEC-014), retirando qualquer resto do pop-up de descarte (FR-014, US1-c11, `DEC-079` q2) (depende de T038 a T041)
 - [X] T043 [US1] Estado "Enviado e em verificação" (ARQ 01.19) e resultado de vários arquivos (ARQ 01.22) em `apps/mobile/src/features/files/components/FileUploadResult/index.jsx`, com o texto da `DEC-079` q3
 - [X] T044 [US1] Aviso de limite de arquivos (ARQ 01.34, no padrão do ARQ 01.12) em `apps/mobile/src/features/files/components/FileSelectStep/index.jsx` e `apps/mobile/src/features/files/components/FileUploadAlert/index.jsx`: "Você pode enviar até 10 arquivos por vez", mantendo os 10 primeiros, e o limite escrito junto dos formatos no ARQ 01.01, "Você pode escolher até 10 arquivos de uma vez" (FR-002), com teste de tela em `apps/mobile/src/features/files/__tests__/file-upload-flow.test.js`: 12 documentos escolhidos deixam os 10 primeiros e mostram o aviso; o texto do limite aparece na etapa Arquivo. Cobre US1-c10 (depende de T040)
-- [ ] T045 [US1] Conferência com o Figma: abrir os frames ARQ 01.01 a 01.17, 01.19 e 01.34 e conferir as telas prontas; registrar o resultado tela por tela na descrição do PR, e a divergência do frame com a regra como pedido à UX/UI (por exemplo, se o ARQ 01.19 ainda prometer aviso). Abrir também o ARQ 14.01, da SPEC-014 (WIREFRAME, `node-id=3179-41493`), só para o trecho que cabe a esta spec: a etapa Arquivo por baixo do aviso segue o ARQ 01.01, e o envio desta spec não mostra o aviso "Continuar de onde parou?" nem o selo "Rascunho salvo" (US1-c11, `DEC-079` q2); o aviso e o selo são conferidos pela SPEC-014
+- [X] T045 [US1] Conferência com o Figma: abrir os frames ARQ 01.01 a 01.17, 01.19 e 01.34 e conferir as telas prontas; registrar o resultado tela por tela na descrição do PR, e a divergência do frame com a regra como pedido à UX/UI (por exemplo, se o ARQ 01.19 ainda prometer aviso). Abrir também o ARQ 14.01, da SPEC-014 (WIREFRAME, `node-id=3179-41493`), só para o trecho que cabe a esta spec: a etapa Arquivo por baixo do aviso segue o ARQ 01.01, e o envio desta spec não mostra o aviso "Continuar de onde parou?" nem o selo "Rascunho salvo" (US1-c11, `DEC-079` q2); o aviso e o selo são conferidos pela SPEC-014
 
 **Ponto de verificação**: a história 1 funciona sozinha: o envio chega ao ARQ 01.19 com o serviço local e com o mock.
 
@@ -147,7 +147,7 @@ Escreva em português do Brasil.
 - [X] T057 [US2] Rodar `QuarantineVerification.verify` depois da resposta de `completeFileUpload`, numa tarefa em segundo plano do FastAPI, em `services/files-api/src/files_api/application/upload_completion.py` e `services/files-api/src/files_api/api/routes/files.py` ([pesquisa, R1](research.md#r1-confirmação-do-fim-do-envio-t1); depende de T036 e T056)
 - [X] T058 [US2] Um acompanhamento por arquivo em `apps/mobile/src/features/files/useFileVerification.js`, com o tratamento do 403 de M1
 - [X] T059 [US2] Estados "Arquivo liberado" (ARQ 01.20) e "Arquivo recusado" (ARQ 01.21) e a situação de cada arquivo no ARQ 01.22 em `apps/mobile/src/features/files/components/FileUploadResult/index.jsx`; "Enviar nova versão" abre um envio novo (FR-012, DOC-076 q1)
-- [ ] T060 [US2] Conferência com o Figma: frames ARQ 01.19 a 01.22, tela por tela, com o resultado na descrição do PR
+- [X] T060 [US2] Conferência com o Figma: frames ARQ 01.19 a 01.22, tela por tela, com o resultado na descrição do PR
 
 **Ponto de verificação**: as histórias 1 e 2 funcionam de forma independente; o quickstart, cenários 3, 4, 6 e 7, passa.
 
@@ -170,7 +170,7 @@ Escreva em português do Brasil.
 - [x] T064 [US3] Implementar `renewFileUploadUrl` (permissão de `createFile` para a finalidade e só quem criou) em `services/files-api/src/files_api/application/file_service.py` e expor `POST /files/{fileId}/upload-url` em `services/files-api/src/files_api/api/routes/files.py` (campo `Arquivo.scan_requested_at` de [data-model.md](data-model.md) fecha a renovação)
 - [X] T065 [US3] Nova tentativa no mesmo `fileId` em `apps/mobile/src/features/files/file-upload-model.js`: confirmar antes de reenviar, reenviar pela URL vigente ou pedir outra ([pesquisa, R2](research.md#r2-url-de-escrita-e-nova-tentativa-t2))
 - [X] T066 [US3] Estados ARQ 01.15 e 01.16 em `apps/mobile/src/features/files/components/FileUploadFlow/index.jsx` e `apps/mobile/src/features/files/components/FileUploadAlert/index.jsx`, mantendo o arquivo escolhido e o nome preenchido
-- [ ] T067 [US3] Conferência com o Figma: frames ARQ 01.15 e 01.16, com o resultado na descrição do PR
+- [X] T067 [US3] Conferência com o Figma: frames ARQ 01.15 e 01.16, com o resultado na descrição do PR
 
 **Ponto de verificação**: a falha no mock não perde o arquivo nem o nome, e a nova tentativa não cria registro (quickstart, cenários 8 e 9).
 
@@ -195,7 +195,7 @@ Escreva em português do Brasil.
 - [x] T073 [US4] Aplicar `FileRecord.is_visible_to` por finalidade em `services/files-api/src/files_api/application/file_query_service.py` e `services/files-api/src/files_api/application/file_read_url_service.py`
 - [x] T074 [P] [US4] Criar `apps/mobile/src/features/files/components/PdfPreview/index.jsx` (WebView com página HTML local e `pdfjs-dist`) e `apps/mobile/src/features/files/components/PdfPreview/index.web.jsx` (PDF.js direto), com o PDF baixado para a memória pela URL assinada ([pesquisa, R10](research.md#r10-pré-visualização-de-pdf-no-aplicativo-fr-015-e-fr-018))
 - [x] T075 [US4] Estados da pré-visualização em `apps/mobile/src/features/files/file-preview-model.js` e `apps/mobile/src/app/files/[id]/index.jsx`, com `apps/mobile/src/features/files/components/FileStateMessage/index.jsx` e `FileInfoCard/index.jsx`: imagem, PDF, formato sem pré-visualização e os estados de ARQ 01.26 a 01.31 (depende de T074)
-- [ ] T076 [US4] Conferência com o Figma: frames ARQ 01.23 a 01.31, tela por tela, com o resultado na descrição do PR
+- [X] T076 [US4] Conferência com o Figma: frames ARQ 01.23 a 01.31, tela por tela, com o resultado na descrição do PR
 
 **Ponto de verificação**: cada estado da pré-visualização aparece na situação correspondente (SC-005), e o acesso expirado cai em ARQ 01.29 (SC-006).
 
@@ -227,7 +227,7 @@ Escreva em português do Brasil.
 - [x] T089 [US5] Incluir `arquivos` entre os consumidores de `lookupUsersByIds` em `services/users-api/src/users_api/api/internal_auth.py`, com o teste de contrato do consumidor no `users-api`. **Só se a SPEC-009 tiver merge antes do fim da implementação; senão sai desta spec e vai como pedido ao PR da SPEC-009 ([plano, M3](plan.md#m3--consumidor-arquivos-no-users-api-sem-a-spec-009))**
 - [x] T090 [P] [US5] `getFileUploaderOptions` real em `apps/mobile/src/features/files/useFileUploaderOptions.js` e "Enviado por" em `apps/mobile/src/features/files/components/FileCard/index.jsx`, `FileFilterPanel/index.jsx` e `apps/mobile/src/features/files/file-presentation.js`
 - [x] T091 [P] [US5] Criar `apps/mobile/src/features/files/useFileReadUrls.js` para as listas; a troca das listas de pessoas para a foto não é desta spec
-- [ ] T092 [US5] Conferência com o Figma: frames ARQ 01.32 e 01.33, com o resultado na descrição do PR
+- [X] T092 [US5] Conferência com o Figma: frames ARQ 01.32 e 01.33, com o resultado na descrição do PR
 
 **Ponto de verificação**: os nomes aparecem e somem sem quebrar a tela quando Usuários não responde; o lote devolve só os liberados (quickstart, cenários 13 e 14).
 
@@ -240,8 +240,8 @@ Escreva em português do Brasil.
 - [x] T093 [P] Atualizar `services/files-api/README.md` (variáveis novas, verificação imediata e rotina de contingência) e `apps/mobile/docs/mocks.md` (progresso e falha simulados)
 - [x] T094 Conferir que o código segue o contrato de Arquivos e que o contrato não precisa de ajuste; se precisar, alterar `docs/04-contratos/openapi/arquivos.openapi.yaml` na mesma branch e validar com `npx --yes @redocly/cli@latest lint docs/04-contratos/openapi/arquivos.openapi.yaml`
 - [x] T095 Rodar `python -m ruff check services/files-api/src services/files-api/tests`, `python -m pytest services/files-api`, `npm --prefix apps/mobile test` e `npm --prefix apps/mobile run lint`, e as verificações de `apps/mobile/AGENTS.md`
-- [ ] T096 Percorrer o [quickstart.md](quickstart.md), cenários 1 a 17, e medir o tempo de um envio de ponta a ponta em conexão estável (SC-001, até 2 minutos) e o p95 de `getFileReadUrls` com 100 identificadores (meta do plano); registrar na descrição do PR
-- [ ] T097 Montar a descrição do PR: conferência com o Figma tela por tela (T045, com o ARQ 01.34 e o trecho do ARQ 14.01; T060, T067, T076, T092), verificações manuais (T005, T006, T072), tempo de validação de 25 MB (T049), as decisões M1 a M6 do plano no formato Decisão / Motivo / Como desfazer e a situação de T089 (SPEC-009)
+- [X] T096 Percorrer o [quickstart.md](quickstart.md), cenários 1 a 17, e medir o tempo de um envio de ponta a ponta em conexão estável (SC-001, até 2 minutos) e o p95 de `getFileReadUrls` com 100 identificadores (meta do plano); registrar na descrição do PR
+- [X] T097 Montar a descrição do PR: conferência com o Figma tela por tela (T045, com o ARQ 01.34 e o trecho do ARQ 14.01; T060, T067, T076, T092), verificações manuais (T005, T006, T072), tempo de validação de 25 MB (T049), as decisões M1 a M6 do plano no formato Decisão / Motivo / Como desfazer e a situação de T089 (SPEC-009)
 
 ---
 

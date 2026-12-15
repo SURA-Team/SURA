@@ -303,6 +303,8 @@ describe("envio de arquivos (SPEC-001, História 1)", () => {
     const modal = visibleModals().find((node) => node.props.title === "Sem permissão para enviar");
     expect(modal).toBeDefined();
     expect(modal.props.description).toBe("Você não tem permissão para enviar arquivos.");
+    // Título numa linha, como no frame, também em telas mais estreitas.
+    expect(modal.props.titleSingleLine).toBe(true);
   });
 
   it("envia vários arquivos, e a falha de um não desfaz os outros (US1-c9, ARQ 01.16)", async () => {

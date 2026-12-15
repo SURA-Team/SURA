@@ -559,6 +559,7 @@ export default function FileUploadFlow({
         onRequestClose={() => setIsForbiddenVisible(false)}
         primaryAction={{ label: "Entendi" }}
         title="Sem permissão para enviar"
+        titleSingleLine
         titleStyle={styles.modalTitle}
         visible={isForbiddenVisible}
       />

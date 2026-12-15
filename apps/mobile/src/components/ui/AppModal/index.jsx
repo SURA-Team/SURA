@@ -11,7 +11,9 @@ import { colors, fontVariants, typography } from "@/theme";
  * campo que a confirmação precise (a reativação de propriedade pede o
  * responsável); com ele, o cartão fica numa rolagem que sobe acima do teclado.
  * Com `iconBackground`, o ícone fica num círculo dessa cor, e `titleStyle`
- * ajusta o título quando o frame o desenha diferente (ARQ 01.17). Uma ação com
+ * ajusta o título quando o frame o desenha diferente (ARQ 01.17); com
+ * `titleSingleLine`, o título fica numa linha e encolhe até 80% para caber em
+ * telas mais estreitas que o frame. Uma ação com
  * `disabled` aparece desabilitada. `tertiaryAction` é um link
  * abaixo dos botões, como "Cadastrar outra propriedade" (PROP 02.8). Uma ação
  * com `loadingLabel` mostra o carregamento no próprio botão, com o cartão à
@@ -32,6 +34,7 @@ export default function AppModal({
   iconBackground,
   title,
   titleStyle,
+  titleSingleLine = false,
   description,
   primaryAction,
   secondaryAction,
@@ -104,7 +107,14 @@ export default function AppModal({
       ) : null}
 
       {title ? (
-        <Text style={[styles.title, isFrame && frameStyles.title, titleStyle]}>{title}</Text>
+        <Text
+          adjustsFontSizeToFit={titleSingleLine}
+          minimumFontScale={titleSingleLine ? 0.8 : undefined}
+          numberOfLines={titleSingleLine ? 1 : undefined}
+          style={[styles.title, isFrame && frameStyles.title, titleStyle]}
+        >
+          {title}
+        </Text>
       ) : null}
       {description ? (
         <Text style={[styles.description, isFrame && frameStyles.description]}>{description}</Text>
