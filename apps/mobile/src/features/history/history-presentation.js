@@ -89,14 +89,52 @@ function sameList(previous, next) {
   );
 }
 
+/** Marca "(principal)" no nome de quem tem o identificador do principal. */
+function markPrimaryById(names, ids, primaryId) {
+  return names.map((name, index) =>
+    primaryId && ids[index] === primaryId ? `${name} (principal)` : name,
+  );
+}
+
 /**
- * Responsáveis, com o principal, que vem na primeira posição (contrato). Quando
- * as duas listas são iguais, o que mudou foi a definição do principal (SPEC-012,
- * pesquisa D15), e a anterior aparece sem ele. No setor na propriedade, o efeito
- * automático que encerra o principal deixa os demais sem principal (RN-ORG-47),
- * menos quando resta um só, que passa a ser o principal (RN-ORG-44).
+ * Responsáveis, com o principal. O item traz quem era o principal antes e depois
+ * (`previousPrimaryId` e `newPrimaryId`, SPEC-012, pesquisa D17), e `null` diz
+ * que a lista não tinha principal, como a do setor depois de um encerramento
+ * automático (RN-ORG-47).
  */
 function describeManagers(change, subject, origin) {
+  if (Object.hasOwn(change, "previousPrimaryId") || Object.hasOwn(change, "newPrimaryId")) {
+    const previousIds = listOf(change.previousValue);
+    const nextIds = listOf(change.newValue);
+    return {
+      before: joinValues(
+        markPrimaryById(
+          referenceNames(change.previousValue, change.previousReferences),
+          previousIds,
+          change.previousPrimaryId,
+        ),
+      ),
+      after: joinValues(
+        markPrimaryById(
+          referenceNames(change.newValue, change.newReferences),
+          nextIds,
+          change.newPrimaryId,
+        ),
+      ),
+    };
+  }
+  return describeManagersWithoutPrimary(change, subject, origin);
+}
+
+/**
+ * Item gravado antes de `previousPrimaryId` e `newPrimaryId`: o principal vem na
+ * primeira posição (contrato). Quando as duas listas são iguais, o que mudou foi
+ * a definição do principal (pesquisa D15), e a anterior aparece sem ele. No setor
+ * na propriedade, o efeito automático que encerra o principal deixa os demais sem
+ * principal (RN-ORG-47), menos quando resta um só, que passa a ser o principal
+ * (RN-ORG-44).
+ */
+function describeManagersWithoutPrimary(change, subject, origin) {
   const markPrimary = (names) =>
     names.map((name, index) => (index === 0 ? `${name} (principal)` : name));
   const previous = referenceNames(change.previousValue, change.previousReferences);

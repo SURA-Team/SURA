@@ -205,7 +205,7 @@ O Figma estava desconectado em 2026-12-13 (três tentativas). Nenhum frame foi a
 | Os nomes são consultados em lotes de 100 pelo `HistoryRecorder`, e não pelo cliente | A falha de um lote não perde os nomes dos anteriores, que não são preenchidos depois | Passar a lista inteira ao cliente |
 | Lista de vínculos que só mudou de ordem não gera item | Nenhum vínculo foi criado nem encerrado | Comparar a ordem em `_link_changes` |
 | `sequence` é gerado sempre pelo banco (`GENERATED ALWAYS`) | A aplicação não escolhe a ordem dos itens | Uma migração |
-| Definir o principal de uma lista do setor que estava sem principal (`RN-ORG-47`) gera `managersChanged`, mesmo quando `previousValue` e `newValue` ficam iguais | O FR-016 pede um item em cada troca, e o contrato não tem como dizer "sem principal" | Comparar só os identificadores em `_manager_changes` |
+| Definir o principal de uma lista do setor que estava sem principal (`RN-ORG-47`) gera `managersChanged`, mesmo quando `previousValue` e `newValue` ficam iguais | O FR-016 pede um item em cada troca. Desde a D17, o item diz quem era o principal antes e depois | Comparar só os identificadores em `_manager_changes` |
 | O limite de 1 segundo dos nomes vale para cada fase da chamada (conexão e leitura), e não para o total | É como o `httpx` conta; o pior caso se aproxima dos 2 segundos que o `users-api` espera | Um prazo total em volta da chamada |
 
 ## D16. Travas e conflitos na gravação do histórico
@@ -219,4 +219,19 @@ O Figma estava desconectado em 2026-12-13 (três tentativas). Nenhum frame foi a
 **Limites conhecidos:**
 
 - Ativar e inativar cargo ainda gravam o objeto lido antes da trava: uma edição no meio pode ser desfeita, sem item no histórico. O caso já existia, e a SPEC-010 o resolve com as operações próprias dela; confira na junção das duas.
-- O contrato não diz quando a lista de responsáveis do setor está sem principal. Depois de um efeito automático que o retira, o valor anterior do item seguinte pode aparecer como "(principal)" para quem é só o primeiro da lista. Se incomodar, a correção é um campo opcional no contrato.
+- ~~O contrato não diz quando a lista de responsáveis do setor está sem principal.~~ Resolvido pela D17.
+
+## D17. O responsável principal no item do histórico
+
+**Decisão (Tech Lead, 2026-12-15):** o item de `managers` grava quem era o principal antes e depois, nos campos opcionais `previousPrimaryId` e `newPrimaryId` de `HistoryChange`, com `null` quando a lista não tinha principal (`RN-ORG-47`). O aplicativo marca "(principal)" por esses campos; nos itens gravados antes deles, segue marcando o primeiro da lista. Os campos só aparecem em `managers`, e a exportação em CSV não muda.
+
+- **Motivo:** o item não se corrige depois (ADR-058), e o primeiro da lista nem sempre é o principal: depois do encerramento automático do principal do setor, a lista fica sem ele, e o item seguinte mostraria como principal quem não era. Acrescentar campo opcional não é mão única (AGENTS.md).
+- **Como desfazer:** retirar os dois campos do contrato, de `FieldChange` e do aplicativo. Os itens já gravados guardam os campos na coluna `changes`, que deixam de ser lidos; o aplicativo volta a marcar o primeiro da lista.
+
+## D18. Cenário 4.3 da revisão no conflito
+
+**Decisão (Tech Lead, 2026-12-15):** o cenário 4.3 do `spec.md` passa a dizer o que acontece com cada escolha, sem mudar o comportamento já entregue (D13). Ao descartar, o formulário passa a mostrar a versão atual. Ao revisar, os campos que só a outra pessoa alterou ficam com o valor dela, e no campo que os dois alteraram fica o valor de quem está editando, com o destaque e o aviso do HIST 12.25, como na D10 da SPEC-005. O envio usa o `ETag` atual. O cenário foi dividido em 4.3 (descartar) e 4.4 (revisar).
+
+- **Motivo:** o texto anterior dizia que nada da outra pessoa é sobrescrito, o que não vale no campo alterado pelos dois: ali quem está editando decide, depois de ver o aviso.
+- **Como desfazer:** voltar ao texto anterior do cenário; o código não muda.
+

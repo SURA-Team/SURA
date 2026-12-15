@@ -164,6 +164,9 @@ O que já foi decidido e entra nas tarefas. Aplicado no `spec.md` pelo Tech Lead
 10. **Dependências:** acrescentar as SPEC-006, 007, 010 e 013. A SPEC-013 já está na `dev`.
 11. **História 4:** citar a comparação da SPEC-005 (FR-021) e da SPEC-006. O estado atual da spec diz que "Ver alterações" não está entregue, e a da propriedade já está.
 12. **`checklists/requirements.md`:** a nota de 3 perguntas abertas está vencida.
+13. **Cenário 4.3 (Tech Lead, 2026-12-15):** dividido em 4.3 (descartar) e 4.4 (revisar), com o campo alterado pelos dois ficando com o valor de quem edita, como na SPEC-005 (D18 do [research.md](research.md)).
+
+Em 2026-12-15, o item de `managers` passou a gravar o principal antes e depois, com dois campos opcionais no contrato (D17 do [research.md](research.md)).
 
 Fora da spec, a resposta da DOC-064 (q3) no Suricato ainda pede quem alterou e quando em "Ver alterações"; a própria spec já diz que ela precisa ser atualizada.
 

@@ -80,11 +80,22 @@ class HistoryReference:
 
 
 @dataclass(frozen=True, slots=True)
+class PrimaryManagers:
+    """Quem era o responsavel principal antes e depois; `None` quando a lista nao tinha
+    principal, como a do setor depois de um encerramento automatico (RN-ORG-47; D17)."""
+
+    previous: str | None
+    new: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class FieldChange:
     """Campo alterado, com o valor anterior e o novo (`HistoryChange` do contrato).
 
     As referencias sao nulas nos campos que nao citam outro registro; nos que citam, seguem
-    a ordem dos valores e ficam vazias quando nao ha nenhuma (D7).
+    a ordem dos valores e ficam vazias quando nao ha nenhuma (D7). `primary` so existe no
+    campo `managers` e diz quem era o principal, porque o primeiro da lista nem sempre e
+    (D17).
     """
 
     field: str
@@ -92,6 +103,7 @@ class FieldChange:
     new_value: Any
     previous_references: tuple[HistoryReference, ...] | None = None
     new_references: tuple[HistoryReference, ...] | None = None
+    primary: PrimaryManagers | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Formato do contrato, que e tambem o gravado na coluna `changes`."""
@@ -105,6 +117,9 @@ class FieldChange:
             data["previousReferences"] = [item.to_dict() for item in self.previous_references]
         if self.new_references is not None:
             data["newReferences"] = [item.to_dict() for item in self.new_references]
+        if self.primary is not None:
+            data["previousPrimaryId"] = self.primary.previous
+            data["newPrimaryId"] = self.primary.new
 
         return data
 
@@ -116,6 +131,7 @@ class FieldChange:
             new_value=data["newValue"],
             previous_references=_references_from(data.get("previousReferences")),
             new_references=_references_from(data.get("newReferences")),
+            primary=_primary_from(data),
         )
 
 
@@ -526,8 +542,13 @@ def _manager_changes(
             after_ids,
             tuple(context.user(user_id) for user_id in before_ids),
             tuple(context.user(user_id) for user_id in after_ids),
+            PrimaryManagers(_primary_of(before), _primary_of(after)),
         ),
     )
+
+
+def _primary_of(managers: Sequence[tuple[str, bool]]) -> str | None:
+    return next((user_id for user_id, primary in managers if primary), None)
 
 
 def _ordered(managers: Iterable[ManagerRole]) -> list[tuple[str, bool]]:
@@ -630,6 +651,15 @@ def _entry(
         origin=origin,
         **keys,
     )
+
+
+def _primary_from(data: Mapping[str, Any]) -> PrimaryManagers | None:
+    """Item gravado antes do campo (D17) volta sem ele."""
+
+    if "previousPrimaryId" not in data and "newPrimaryId" not in data:
+        return None
+
+    return PrimaryManagers(data.get("previousPrimaryId"), data.get("newPrimaryId"))
 
 
 def _references_from(

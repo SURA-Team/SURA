@@ -82,6 +82,9 @@ def test_ItensSeguemOContratoDoMaisNovoAoMaisAntigo(
         {"id": "user-010", "name": None},
         {"id": "user-021", "name": "Paulo Lima"},
     ]
+    # Quem era o principal vem gravado no item (D17).
+    assert effect["changes"][0]["previousPrimaryId"] == "user-021"
+    assert effect["changes"][0]["newPrimaryId"] == "user-010"
 
 
 @pytest.mark.parametrize("operation_id", LISTINGS)

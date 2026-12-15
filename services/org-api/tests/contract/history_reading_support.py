@@ -31,6 +31,7 @@ from org_api.domain.history import (
     HistoryEntry,
     HistoryOrigin,
     HistoryReference,
+    PrimaryManagers,
 )
 from org_api.domain.permissions import (
     HISTORY_READ,
@@ -161,6 +162,7 @@ def managers_change() -> FieldChange:
         ["user-010", "user-021"],
         (HistoryReference("user-021", "Paulo Lima"),),
         (HistoryReference("user-010", None), HistoryReference("user-021", "Paulo Lima")),
+        PrimaryManagers("user-021", "user-010"),
     )
 
 

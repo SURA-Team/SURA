@@ -170,8 +170,8 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 
 ### Testes da história de usuário 4
 
-- [x] T063 [P] [US4] Testes Jest na propriedade (cenários 4.1, 4.2 e 4.3): campos com o valor de quando abriu e o atual, inclusive depois de várias edições; erro ao carregar a versão atual com nova tentativa; sem autor nem data, sem exigir a permissão e sem chamar o histórico; descarte com confirmação; revisão com os campos destacados e envio com o `ETag` atual, em mobile/features/properties/__tests__/property-edit-conflict.test.js
-- [ ] T064 [P] [US4] ⏳ Testes Jest no setor (cenários 4.1, 4.2 e 4.3), nas mesmas condições de T063, em mobile/features/sectors/__tests__/sector-edit-conflict.test.js — espera o merge da SPEC-006
+- [x] T063 [P] [US4] Testes Jest na propriedade (cenários 4.1, 4.2, 4.3 e 4.4): campos com o valor de quando abriu e o atual, inclusive depois de várias edições; erro ao carregar a versão atual com nova tentativa; sem autor nem data, sem exigir a permissão e sem chamar o histórico; descarte com confirmação; revisão com os campos destacados e envio com o `ETag` atual, em mobile/features/properties/__tests__/property-edit-conflict.test.js
+- [ ] T064 [P] [US4] ⏳ Testes Jest no setor (cenários 4.1, 4.2, 4.3 e 4.4), nas mesmas condições de T063, em mobile/features/sectors/__tests__/sector-edit-conflict.test.js — espera o merge da SPEC-006
 
 ### Implementação da história de usuário 4
 
@@ -192,6 +192,7 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 - [x] T070 [P] Atualizar docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md: "Ver alterações" sem quem alterou e quando (4.3 e o critério correspondente), as pendências resolvidas e os frames do histórico (4.6)
 - [x] T071 [P] Resolver os PENDENTEs dos vínculos e do escopo em docs/03-modulos/estrutura-organizacional/features/feat-org-006-historico-da-estrutura-organizacional.md e docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md, com link para a spec e a SPEC-020
 - [x] T072 [P] Documentar em services/org-api/README.md as variáveis `HISTORY_NAMES_TIMEOUT_SECONDS` e `HISTORY_EXPORT_MAX_ITEMS` e a regra de passar `history` em todo método de escrita novo, e em apps/mobile/README.md o serviço de histórico
+- [x] T074 [P] Gravar o responsável principal antes e depois no item de `managers` (D17): `previousPrimaryId` e `newPrimaryId` no contrato, em services/org-api/src/org_api/domain/history.py e em mobile/features/history/history-presentation.js, com testes unitários, de contrato e Jest
 - [ ] T073 ⏳ Rodar as verificações e o passo a passo do [quickstart.md](quickstart.md), abrir o CSV exportado numa planilha e conferir as telas no Android e no iOS, com o resultado no PR — espera os merges das SPEC-006, 007 e 010; depende das fases anteriores
 
 ---
@@ -238,7 +239,7 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 | 1 | 1.1 T010 e T016; 1.2 T011 e T016; 1.3 T010 e T011; 1.4 T010, T012, T013 e T016; 1.5 T014; 1.6 T016; 1.7 T017; 1.8 T018; 1.9 T011, T013, T016 e T028 |
 | 2 | 2.1 T029, T032 e T035 a T037; 2.2 T029, T032 e T035 a T037; 2.3 T029, T036 e T037; 2.4 T030 e T037; 2.5 T031; 2.6 T032 a T035 e T038; 2.7 T030 |
 | 3 | 3.1 T053 a T056; 3.2 T053 a T056; 3.3 T054 a T056 |
-| 4 | 4.1, 4.2 e 4.3 T063 e T064 |
+| 4 | 4.1, 4.2, 4.3 e 4.4 T063 e T064 |
 
 ## Observações
 

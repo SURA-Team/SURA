@@ -149,7 +149,8 @@ No pop-up "Edição em conflito", "Ver alterações" mostra os campos que a outr
 
 1. **Dado** o conflito, **quando** o colaborador escolhe "Ver alterações", **então** vê os campos alterados pela outra pessoa, comparando a versão que abriu com a atual (HIST 12.22); se a versão atual não carrega, vê o erro do HIST 12.23.
 2. **Dado** o conflito, **então** "Ver alterações" não mostra quem fez a última alteração nem quando (HIST 12.22), não exige `structures.history.read` e não consulta o histórico; se houve várias edições desde a versão que o colaborador abriu, os campos mostram a diferença até a versão atual.
-3. **Dado** a escolha de descartar (com a confirmação do HIST 12.24) ou de revisar (HIST 12.25), **então** nada da outra pessoa é sobrescrito e o envio usa a versão atual.
+3. **Dado** a escolha de descartar (com a confirmação do HIST 12.24), **então** o formulário passa a mostrar a versão atual, e o que o colaborador digitou é descartado.
+4. **Dado** a escolha de revisar (HIST 12.25), **então** os campos que só a outra pessoa alterou ficam com o valor dela; no campo que os dois alteraram fica o valor de quem está editando, com o destaque e o aviso do HIST 12.25, como na SPEC-005; e o envio usa a versão atual.
 
 ### Casos de borda
 

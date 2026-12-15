@@ -16,6 +16,7 @@ from org_api.domain.history import (
     HistoryEntry,
     HistoryOrigin,
     HistoryReference,
+    PrimaryManagers,
     job_title_entries,
     job_title_parent_entries,
     property_entries,
@@ -147,7 +148,14 @@ def test_InativacaoDaPropriedadeGeraInactivatedEManagersChangedComOrigem() -> No
     assert managers.action is HistoryAction.MANAGERS_CHANGED
     assert managers.origin is HistoryOrigin.PROPERTY_INACTIVATED
     assert managers.changes == (
-        FieldChange("managers", ["user-a"], [], (HistoryReference("user-a", "Ana"),), ()),
+        FieldChange(
+            "managers",
+            ["user-a"],
+            [],
+            (HistoryReference("user-a", "Ana"),),
+            (),
+            PrimaryManagers("user-a", None),
+        ),
     )
 
 
@@ -342,7 +350,8 @@ def test_TrocaSoDoPrincipalGeraItemNoSetorNaPropriedade() -> None:
 
 def test_DefinirOPrincipalDeUmaListaSemPrincipalGeraItem() -> None:
     """A lista do setor pode ficar sem principal (RN-ORG-47): a troca seguinte e registrada
-    mesmo que os identificadores saiam na mesma ordem (FR-016)."""
+    mesmo que os identificadores saiam na mesma ordem (FR-016), e o item diz que antes nao
+    havia principal (D17)."""
 
     without_primary = (PropertyManagerAssignment("user-a"), PropertyManagerAssignment("user-b"))
 
@@ -351,6 +360,39 @@ def test_DefinirOPrincipalDeUmaListaSemPrincipalGeraItem() -> None:
     )
 
     assert _summary(entries) == [("managersChanged", None)]
+    [change] = entries[0].changes
+    assert change.previous_value == change.new_value == ["user-a", "user-b"]
+    assert change.primary == PrimaryManagers(None, "user-a")
+
+
+def test_ItemGuardaOPrincipalAntesEDepois() -> None:
+    """O principal vem gravado, e nao deduzido da primeira posicao (D17)."""
+
+    [entry] = sector_managers_entries(
+        _context(), "p-1", "s-1", _managers("user-a", "user-b"), _managers("user-b", "user-a")
+    )
+
+    assert entry.changes[0].primary == PrimaryManagers("user-a", "user-b")
+
+
+def test_EncerrarOPrincipalDoSetorDeixaODepoisSemPrincipal() -> None:
+    """Efeito automatico que retira o principal e deixa os demais sem principal (RN-ORG-47):
+    o primeiro da lista nova nao e o principal (D17)."""
+
+    after = (PropertyManagerAssignment("user-b"), PropertyManagerAssignment("user-c"))
+
+    [entry] = sector_managers_entries(
+        _context(),
+        "p-1",
+        "s-1",
+        _managers("user-a", "user-b", "user-c"),
+        after,
+        HistoryOrigin.USER_TRANSFERRED,
+    )
+
+    [change] = entry.changes
+    assert change.new_value == ["user-b", "user-c"]
+    assert change.primary == PrimaryManagers("user-a", None)
 
 
 def test_ListaDeResponsaveisIgualNaoGeraItem() -> None:
@@ -495,6 +537,35 @@ def test_CampoDeReferenciaVaiEVoltaNoFormatoDoContrato() -> None:
         "newReferences": [],
     }
     assert FieldChange.from_dict(change.to_dict()) == change
+
+
+def test_ResponsaveisLevamOPrincipalNoFormatoDoContrato() -> None:
+    change = FieldChange(
+        "managers",
+        [],
+        ["user-1", "user-2"],
+        (),
+        (HistoryReference("user-1", "Ana"), HistoryReference("user-2", "Bia")),
+        PrimaryManagers(None, None),
+    )
+
+    data = change.to_dict()
+
+    assert (data["previousPrimaryId"], data["newPrimaryId"]) == (None, None)
+    assert FieldChange.from_dict(data) == change
+
+
+def test_ItemGravadoAntesDoPrincipalVoltaSemEle() -> None:
+    data = {
+        "field": "managers",
+        "previousValue": [],
+        "newValue": ["user-1"],
+        "previousReferences": [],
+        "newReferences": [{"id": "user-1", "name": "Ana"}],
+    }
+
+    assert FieldChange.from_dict(data).primary is None
+    assert FieldChange.from_dict(data).to_dict() == data
 
 
 def test_CampoSimplesNaoTrazReferencias() -> None:

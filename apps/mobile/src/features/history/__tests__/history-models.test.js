@@ -259,6 +259,33 @@ describe("describeHistoryChange", () => {
     ).toMatchObject({ label: "Cargo superior", before: "(vazio)", after: UNAVAILABLE });
   });
 
+  describe("com o principal gravado no item (D17)", () => {
+    function withPrimary(previous, next, previousPrimaryId, newPrimaryId) {
+      return { ...references("managers", previous, next), previousPrimaryId, newPrimaryId };
+    }
+
+    it("marca quem o item diz ser o principal, e não o primeiro da lista", () => {
+      expect(
+        describeHistoryChange(withPrimary([ANA], [BIA, ANA], ANA[0], BIA[0]), PROPERTY),
+      ).toMatchObject({ before: "Ana Souza (principal)", after: "Bia Lima (principal), Ana Souza" });
+    });
+
+    it("lista sem principal fica sem a marca, com ou sem origem", () => {
+      const ended = withPrimary([ROBERTO, ANA, BIA], [ANA, BIA], ROBERTO[0], null);
+
+      expect(describeHistoryChange(ended, PROPERTY_SECTOR).after).toBe("Ana Souza, Bia Lima");
+      expect(describeHistoryChange(ended, PROPERTY_SECTOR, "userInactivated").before).toBe(
+        "Roberto Lima (principal), Ana Souza, Bia Lima",
+      );
+    });
+
+    it("definir o principal numa lista que não tinha", () => {
+      expect(
+        describeHistoryChange(withPrimary([ANA, BIA], [ANA, BIA], null, ANA[0]), PROPERTY_SECTOR),
+      ).toMatchObject({ before: "Ana Souza, Bia Lima", after: "Ana Souza (principal), Bia Lima" });
+    });
+  });
+
   it("responsáveis mostram o principal, que vem primeiro", () => {
     expect(
       describeHistoryChange(references("managers", [ANA], [BIA, ANA]), PROPERTY),

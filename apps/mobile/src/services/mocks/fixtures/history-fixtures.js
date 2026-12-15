@@ -44,9 +44,18 @@ function listChange(field, previous, next) {
   };
 }
 
-/** Troca de responsáveis, com o principal na primeira posição. */
-export function managersChange(previous, next) {
-  return listChange("managers", previous, next);
+/**
+ * Troca de responsáveis, com o principal na primeira posição e gravado à parte
+ * (SPEC-012, pesquisa D17). Sem `primary`, o principal é o primeiro de cada lista.
+ *
+ * @param {{ previous?: string | null, next?: string | null }} [primary]
+ */
+export function managersChange(previous, next, primary = {}) {
+  return {
+    ...listChange("managers", previous, next),
+    previousPrimaryId: "previous" in primary ? primary.previous : (previous[0]?.id ?? null),
+    newPrimaryId: "next" in primary ? primary.next : (next[0]?.id ?? null),
+  };
 }
 
 /** Cargo superior: um identificador ou `null`. */
