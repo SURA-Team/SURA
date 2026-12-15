@@ -544,16 +544,32 @@ Todas as chamadas são autenticadas.
 | `searchFiles` | `GET /files` (`searchFiles`) | Lista e busca. O app envia `page`, `pageSize` (10 na lista e 1 na contagem do painel de filtros), `search`, `contentType`, `uploadedById`, `uploadedFrom`, `uploadedTo`, `sortBy` e `sortOrder`. A lista abre em `uploadedAt` decrescente (TASK-ARQ-008) |
 | `getFile` | `GET /files/{fileId}` (`getFile`) | Detalhe da pré-visualização e acompanhamento da verificação |
 | `getFilePreviewUrl` | `GET /files/{fileId}/preview-url` (`getFilePreviewUrl`) | Acesso de leitura da pré-visualização |
-| `sendFile` | `POST /files` (`createFile`) e envio do binário à `uploadUrl` | Envio em duas etapas do ADR-015 |
+| `downloadFileBytes` | `GET` na URL de leitura, fora da API | Conteúdo do PDF baixado para a memória, para o visualizador |
+| `sendFile` | `POST /files` (`createFile`), envio do binário à `uploadUrl` e `POST /files/{fileId}/upload-completion` (`completeFileUpload`) | Envio em três chamadas da SPEC-001: a verificação só começa com a confirmação |
+| `getFileUploadPolicy` | `GET /files/upload-policy` (`getFileUploadPolicy`) | Tipos e limites aceitos em cada finalidade, guardados durante a sessão |
+| `completeFileUpload` | `POST /files/{fileId}/upload-completion` (`completeFileUpload`) | Confirmação do envio, também usada por `uploadImage` |
+| `renewFileUploadUrl` | `POST /files/{fileId}/upload-url` (`renewFileUploadUrl`) | Nova URL de escrita para o mesmo registro, numa nova tentativa |
+| `getFileUploaderOptions` | `GET /files/uploaders` (`getFileUploaderOptions`) | Quem enviou, para o filtro "Responsável pelo envio", percorrendo as páginas de 100 |
+| `getFileReadUrls` | `POST /files/read-urls` (`getFileReadUrls`) | URLs de leitura em lote, só dos arquivos liberados |
 
 Comportamento do app:
 
 - **Envio.** `sendFile` cria o registro com `name`, `contentType`, `sizeBytes` e,
-  se informado, `purpose`, e envia o binário direto ao armazenamento com `PUT` e
-  o `Content-Type` declarado, sem o access token. O contrato ainda não define o
-  método nem os cabeçalhos do envio; se mudarem, só `uploadFileContent`, em
-  `files-service.api.js`, muda. O app confere tipo e tamanho antes de enviar, e o
-  servidor confere de novo.
+  se informado, `purpose`; envia o binário direto ao armazenamento com `PUT` e o
+  `Content-Type` declarado, sem o access token; e confirma o envio com
+  `completeFileUpload`, que dá início à verificação (SPEC-001). O binário vai
+  por `services/files/upload-binary.js` (o `File.createUploadTask` do
+  `expo-file-system`, direto do disco) ou, na web, por `upload-binary.web.js`
+  (`XMLHttpRequest`), com o andamento em bytes em `onProgress` e o cancelamento
+  por `signal`. Um envio parado por 60 s sem andamento vira `REQUEST_TIMEOUT`.
+  Numa falha, o erro leva `pendingUpload`, e a nova tentativa reaproveita o
+  registro: primeiro tenta confirmar, porque o conteúdo pode ter chegado sem a
+  resposta (resposta 5xx ou sem resposta); com `FILE_CONTENT_NOT_RECEIVED`,
+  reenvia pela mesma URL enquanto ela vale ou pede outra com `renewFileUploadUrl`.
+  Só cria outro registro quando o anterior não aceita mais envio (404, 403 ou
+  `FILE_UPLOAD_CLOSED`). O cancelamento é conferido antes de cada chamada. O app
+  confere tipo e tamanho pela política de envio (`getFileUploadPolicy`; sem
+  resposta, só imagens) antes de enviar, e o servidor confere de novo.
 - **Verificação.** Depois do envio, a tela consulta `getFile` a cada 5 s
   enquanto a situação for `quarantined`, até o prazo de 15 minutos do ADR-023
   mais uma margem. Nada é mostrado como liberado antes de `released`. A
@@ -562,19 +578,39 @@ Comportamento do app:
   seguinte, porque o contrato trata `uploadedTo` como exclusivo.
 - **Leitura.** A URL de `getFilePreviewUrl` fica só em memória e é descartada em
   `expiresAt`, nunca depois de 15 minutos da resposta (ADR-015). A imagem é
-  carregada com `cachePolicy="none"`.
+  carregada com `cachePolicy="none"`. Só imagem e PDF têm pré-visualização
+  (SPEC-001, FR-018); para os outros tipos a tela não pede a URL.
+- **PDF.** `downloadFileBytes` baixa o conteúdo pela URL de leitura com
+  `cache: "no-store"` e sem credenciais, direto para a memória, com prazo de
+  120 s. O visualizador (`features/files/components/PdfPreview`) é uma página
+  local com o PDF.js, gerada por `npm run build:pdf-viewer` em
+  `assets/pdf-viewer/viewer.html`: no Android e no iOS, dentro da
+  `react-native-webview`, sem cache e sem navegação, recebendo os bytes em partes
+  de 768 KB; na web, num `iframe` com `sandbox="allow-scripts"`, recebendo os
+  bytes transferidos por `postMessage`. A página não acessa a rede (política de
+  conteúdo `default-src 'none'`) e não tem barra nem "baixar" (FR-019). Os bytes
+  saem da memória do app ao serem entregues ou quando a tela sai, como ao
+  expirar o acesso.
+- **URLs em lote.** `useFileReadUrls` pede `getFileReadUrls` uma vez por página
+  carregada, só com os arquivos novos e em lotes de até 100; pede de novo 1
+  minuto antes de `expiresAt`; e, sem resposta, tira a URL em `expiresAt`. O
+  arquivo que o servidor não devolve, como a foto sem vínculo vigente, não é
+  pedido de novo (ADR-049).
 - **Recusas.** `FORBIDDEN` vira os estados de sem permissão (o envio usa o
   pop-up "Sem permissão para enviar"); `FILE_IN_QUARANTINE` e `quarantined`, o
   estado em verificação; `FILE_NOT_FOUND` e `removed`, "Arquivo indisponível";
   `VALIDATION_ERROR` em `contentType` ou `sizeBytes` volta à etapa Arquivo, e em
   `name`, à etapa Detalhes.
-- **Responsável pelo envio.** O contrato devolve só `uploadedById`, e a forma de
-  obter o nome no Serviço de Usuários ainda não foi definida. O cartão da lista
-  ("Enviado por <nome>") e o bloco "Informações" da pré-visualização tiram o
-  nome de `getFileUploaderOptions`, as mesmas opções do filtro. Contra a API
-  real, essa função devolve lista vazia: o filtro oferece só "Todos os
-  responsáveis", o cartão omite a linha e "Informações" mostra "Não
-  identificado".
+- **Responsável pelo envio.** `getFile` e `searchFiles` devolvem
+  `uploadedByName`, resolvido pelo Serviço de Arquivos na consulta de usuários
+  em lote (SPEC-001, FR-020). O cartão da lista mostra "Enviado por <nome> ·
+  <data>" e o bloco "Informações" da pré-visualização, a linha "Enviado por";
+  sem o nome, o cartão mostra só "Enviado em <data>" e a linha não aparece. O
+  filtro lista as pessoas de `getFileUploaderOptions` em ordem alfabética,
+  deixando de fora quem vem sem nome.
+- **Tamanho.** `getFile` e `searchFiles` devolvem `sizeBytes`, opcional. O
+  bloco "Informações" da pré-visualização mostra a linha "Tamanho", depois de
+  "Tipo", com `formatFileSize` ("2,4 MB"); sem o campo, a linha não aparece.
 
 ## Chat
 
@@ -792,6 +828,7 @@ código ainda precisa mudar.
 | 2026-10-19 | Conferência com o contrato de Estrutura Organizacional aprovado em 2026-10-18: `PUT /properties/{id}` como substituição completa, bloqueio da inativação com `pendingInvitationsCount` e 503 `SERVICE_UNAVAILABLE` (TASK-ORG-012) | Compatível: o app já enviava o corpo completo; o mock passou a dar a cada propriedade os setores do seu tipo |
 | 2026-10-20 | Setores pela API do contrato, com `presence` em lista, relatório como arquivo baixado com `Authorization`, setores do tipo com `If-Match` e catálogo em `/job-titles` (TASK-ORG-006) | Incompatível com o mock anterior: `presence` deixa de ser texto único e o relatório deixa de vir em JSON |
 | 2026-10-20 | Consumo do contrato de Arquivos: busca, detalhe, acesso de leitura e envio em duas etapas (TASK-ARQ-005) | Sem impacto nas operações existentes |
+| 2026-12-11 | Envio em três chamadas com `completeFileUpload`, política de envio, documentos e áudio, renovação da URL de escrita, quem enviou e URLs de leitura em lote (SPEC-001) | Incompatível com o files-api anterior à SPEC-001: ele não tem `completeFileUpload`, e a confirmação recebe 404, o que faz `sendFile` e `uploadImage` falharem depois do envio do conteúdo. O files-api novo aceita o app anterior: o arquivo enviado sem a confirmação é verificado pela rotina de contingência |
 | 2026-10-21 | Cadastro, consulta, edição e inativação de setor com `If-Match`, lista de cargos do setor (leitura no detalhe; alteração só no serviço), e cadastro, consulta, edição e inativação de cargo (TASK-ORG-013) | Compatível: operações novas |
 | 2026-10-22 | Menu Vínculos: `updateJobTitleParent`, `getRole`, `listPermissions` e `replaceRolePermissions`, telas dos setores do tipo e dos cargos do setor, e permissões `structures.propertyTypeSectors.update` e `structures.sectorJobTitles.update` (TASK-ORG-018) | Incompatível com o mock anterior: os nomes `structures.propertyTypes.sectors.update` e `structures.sectors.jobTitles.update` deixam de existir |
 | 2026-12-03 | Vários responsáveis da propriedade: `managers` na leitura e na escrita, `managerId` recusado na escrita e mantido só como fallback de leitura; `primaryManagers`, `warnings` e os 409 `USER_IS_LAST_PROPERTY_MANAGER` e `USER_IS_PRIMARY_PROPERTY_MANAGER` na transferência e na inativação de usuário (SPEC-013, ADR-040) | Incompatível com o servidor anterior: o cadastro, a edição e a reativação passam a enviar `managers` |
