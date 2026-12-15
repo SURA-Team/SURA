@@ -13,7 +13,7 @@ export default function PdfFrame({ position, children }) {
         {children}
         {position ? null : (
           <View style={styles.loading}>
-            <Loading accessibilityLabel="Carregando arquivo" />
+            <Loading accessibilityLabel="Carregando arquivo" size={28} variant="spinner" />
           </View>
         )}
       </View>

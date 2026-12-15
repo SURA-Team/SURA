@@ -608,6 +608,9 @@ Comportamento do app:
   sem o nome, o cartão mostra só "Enviado em <data>" e a linha não aparece. O
   filtro lista as pessoas de `getFileUploaderOptions` em ordem alfabética,
   deixando de fora quem vem sem nome.
+- **Tamanho.** `getFile` e `searchFiles` devolvem `sizeBytes`, opcional. O
+  bloco "Informações" da pré-visualização mostra a linha "Tamanho", depois de
+  "Tipo", com `formatFileSize` ("2,4 MB"); sem o campo, a linha não aparece.
 
 ## Chat
 

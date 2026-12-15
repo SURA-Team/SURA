@@ -3,23 +3,15 @@ import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
 import { colors } from "@/theme";
 
 const icons = {
+  // Phosphor Regular `WarningCircle`.
   "alert-circle": {
-    viewBox: "0 0 24 24",
-    content: (color) => (
-      <>
-        <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.8} />
-        <Path d="M12 7V12M12 16V16.1" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
-      </>
-    ),
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z" fill={color} />,
   },
+  // Phosphor Regular `CheckCircle`.
   "check-circle": {
-    viewBox: "0 0 24 24",
-    content: (color) => (
-      <>
-        <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.8} />
-        <Path d="M8 12L11 15L16 9" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-      </>
-    ),
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z" fill={color} />,
   },
   // Itens da lista de requisitos da senha (AUTH 03.3): atendido e pendente.
   "check-circle-fill": {
@@ -50,14 +42,10 @@ const icons = {
       </>
     ),
   },
+  // Phosphor Regular `Clock`.
   "clock-outline": {
-    viewBox: "0 0 24 24",
-    content: (color) => (
-      <>
-        <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.8} />
-        <Path d="M12 7V12L15.5 14" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-      </>
-    ),
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z" fill={color} />,
   },
   // Pessoa com "+" do botão "Convidar colaborador" (USR 08, TASK-USER-025).
   "user-plus": {
@@ -73,18 +61,10 @@ const icons = {
       />
     ),
   },
+  // Phosphor Regular `ArrowLeft`.
   "arrow-left": {
-    viewBox: "0 0 24 24",
-    content: (color) => (
-      <Path
-        d="M19 12H5M12 5L5 12L12 19"
-        fill="none"
-        stroke={color}
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    ),
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z" fill={color} />,
   },
   // Espelho de "arrow-left", para "Continuar: <etapa>" (PROP 02.1, TASK-ORG-030).
   "arrow-right": {
@@ -152,23 +132,10 @@ const icons = {
       />
     ),
   },
+  // Phosphor Regular `Clock`.
   clock: {
-    viewBox: "0 0 36 36",
-    content: (color) => (
-      <>
-        <Path
-          d="M24 0H12C5.37258 0 0 5.37258 0 12V24C0 30.6274 5.37258 36 12 36H24C30.6274 36 36 30.6274 36 24V12C36 5.37258 30.6274 0 24 0Z"
-          fill="#DEDDFF"
-        />
-        <Path
-          d="M18 10.5V18L22.5 20.5M27 18C27 22.9706 22.9706 27 18 27C13.0294 27 9 22.9706 9 18C9 13.0294 13.0294 9 18 9C22.9706 9 27 13.0294 27 18Z"
-          stroke={color}
-          strokeWidth={1.7}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </>
-    ),
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z" fill={color} />,
   },
   support: {
     viewBox: "0 0 44 44",
@@ -337,31 +304,10 @@ const icons = {
       </>
     ),
   },
+  // Phosphor Regular `Eye`.
   eye: {
     viewBox: "0 0 256 256",
-    content: (color) => (
-      <>
-        <Rect width={256} height={256} fill="none" />
-        <Path
-          d="M128,56C48,56,16,128,16,128s32,72,112,72,112-72,112-72S208,56,128,56Z"
-          fill="none"
-          stroke={color}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={16}
-        />
-        <Circle
-          cx={128}
-          cy={128}
-          r={40}
-          fill="none"
-          stroke={color}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={16}
-        />
-      </>
-    ),
+    content: (color) => <Path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z" fill={color} />,
   },
   "eye-off": {
     viewBox: "0 0 256 256",
@@ -414,11 +360,10 @@ const icons = {
       </>
     ),
   },
+  // Phosphor Regular `List`.
   menu: {
-    viewBox: "0 0 24 24",
-    content: (color) => (
-      <Path d="M4 7H20M4 12H20M4 17H20" stroke={color} strokeWidth={2} strokeLinecap="round" />
-    ),
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z" fill={color} />,
   },
   close: {
     viewBox: "0 0 24 24",
@@ -429,12 +374,10 @@ const icons = {
       </>
     ),
   },
-  // "x" simples, sem o círculo de `close`: retirar um item da lista (PROP 13.03).
+  // Phosphor Regular `X`.
   x: {
-    viewBox: "0 0 24 24",
-    content: (color) => (
-      <Path d="M18.75 5.25L5.25 18.75M18.75 18.75L5.25 5.25" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
-    ),
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z" fill={color} />,
   },
   home: {
     viewBox: "0 0 24 24",
@@ -453,25 +396,15 @@ const icons = {
       </>
     ),
   },
+  // Phosphor Regular `MagnifyingGlass`.
   search: {
-    viewBox: "0 0 24 24",
-    content: (color) => (
-      <>
-        <Circle cx={10.5} cy={10.5} r={5.8} stroke={color} strokeWidth={1.8} />
-        <Path d="M15 15L20 20" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
-      </>
-    ),
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z" fill={color} />,
   },
+  // Phosphor Regular `FunnelSimple`.
   filter: {
-    viewBox: "0 0 17 17",
-    content: (color) => (
-      <Path
-        d="M2.125 4.25H14.875M4.25 8.5H12.75M6.375 12.75H10.625"
-        stroke={color}
-        strokeWidth={1.6}
-        strokeLinecap="round"
-      />
-    ),
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d="M200,136a8,8,0,0,1-8,8H64a8,8,0,0,1,0-16H192A8,8,0,0,1,200,136Zm32-56H24a8,8,0,0,0,0,16H232a8,8,0,0,0,0-16Zm-80,96H104a8,8,0,0,0,0,16h48a8,8,0,0,0,0-16Z" fill={color} />,
   },
   structure: {
     viewBox: "0 0 20 20",
@@ -604,16 +537,10 @@ const icons = {
       />
     ),
   },
+  // Phosphor Regular `UploadSimple`.
   upload: {
-    viewBox: "0 0 24 24",
-    content: (color) => (
-      <Path
-        d="M12 3V15M7 8L12 3L17 8M21 15V19C21 19.5304 20.7893 20.0391 20.4142 20.4142C20.0391 20.7893 19.5304 21 19 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V15"
-        stroke={color}
-        strokeWidth={2}
-        strokeLinecap="round"
-      />
-    ),
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0ZM93.66,77.66,120,51.31V144a8,8,0,0,0,16,0V51.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,77.66Z" fill={color} />,
   },
   download: {
     viewBox: "0 0 256 256",
@@ -639,23 +566,20 @@ const icons = {
       <Path d="M14.5 6.5L9 12L14.5 17.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
     ),
   },
+  // Phosphor Regular `CaretRight`.
   "chevron-right": {
-    viewBox: "0 0 24 24",
-    content: (color) => (
-      <Path d="M9.5 6.5L15 12L9.5 17.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-    ),
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z" fill={color} />,
   },
+  // Phosphor Regular `CaretDown`.
   "chevron-down": {
-    viewBox: "0 0 24 24",
-    content: (color) => (
-      <Path d="M6.5 9.5L12 15L17.5 9.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-    ),
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z" fill={color} />,
   },
+  // Phosphor Regular `CaretUp`.
   "chevron-up": {
-    viewBox: "0 0 24 24",
-    content: (color) => (
-      <Path d="M6.5 14.5L12 9L17.5 14.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-    ),
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d="M213.66,165.66a8,8,0,0,1-11.32,0L128,91.31,53.66,165.66a8,8,0,0,1-11.32-11.32l80-80a8,8,0,0,1,11.32,0l80,80A8,8,0,0,1,213.66,165.66Z" fill={color} />,
   },
   // Quatro quadrados: os setores no menu.
   grid: {
@@ -744,27 +668,15 @@ const icons = {
       </>
     ),
   },
-  // "i" num círculo: avisos informativos (CHAT 22.14, 22.19 e 22.20).
+  // Phosphor Regular `Info`.
   info: {
-    viewBox: "0 0 24 24",
-    content: (color) => (
-      <>
-        <Circle cx={12} cy={12} r={8.5} stroke={color} strokeWidth={1.6} />
-        <Path d="M12 11V16" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
-        <Circle cx={12} cy={8} r={1} fill={color} />
-      </>
-    ),
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z" fill={color} />,
   },
-  // Moldura de imagem com montanha e sol: foto ausente ou em pré-visualização.
+  // Phosphor Regular `Image`.
   image: {
-    viewBox: "0 0 24 24",
-    content: (color) => (
-      <>
-        <Rect x={3.5} y={4.5} width={17} height={15} rx={3} stroke={color} strokeWidth={1.6} fill="none" />
-        <Circle cx={9} cy={9.5} r={1.6} stroke={color} strokeWidth={1.4} />
-        <Path d="M4 17L9.5 12.5L13 15.5L16 13L20 16.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
-      </>
-    ),
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V158.75l-26.07-26.06a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L40,149.37V56ZM40,172l52-52,80,80H40Zm176,28H194.63l-36-36,20-20L216,181.38V200ZM144,100a12,12,0,1,1,12,12A12,12,0,0,1,144,100Z" fill={color} />,
   },
   // Ícones Phosphor Regular dos frames ARQ 01 (SPEC-001), vindos do Figma.
   paperclip: {
@@ -798,6 +710,21 @@ const icons = {
   "file-text": {
     viewBox: "0 0 20 20",
     content: (color) => <Path d="M16.6922 6.43281L12.3172 2.05781C12.2591 1.99979 12.1902 1.95378 12.1143 1.92241C12.0384 1.89105 11.9571 1.87494 11.875 1.875H4.375C4.04348 1.875 3.72554 2.0067 3.49112 2.24112C3.2567 2.47554 3.125 2.79348 3.125 3.125V16.875C3.125 17.2065 3.2567 17.5245 3.49112 17.7589C3.72554 17.9933 4.04348 18.125 4.375 18.125H15.625C15.9565 18.125 16.2745 17.9933 16.5089 17.7589C16.7433 17.5245 16.875 17.2065 16.875 16.875V6.875C16.8751 6.7929 16.859 6.71159 16.8276 6.63572C16.7962 6.55985 16.7502 6.4909 16.6922 6.43281ZM12.5 4.00859L14.7414 6.25H12.5V4.00859ZM15.625 16.875H4.375V3.125H11.25V6.875C11.25 7.04076 11.3158 7.19973 11.4331 7.31694C11.5503 7.43415 11.7092 7.5 11.875 7.5H15.625V16.875ZM13.125 10.625C13.125 10.7908 13.0592 10.9497 12.9419 11.0669C12.8247 11.1842 12.6658 11.25 12.5 11.25H7.5C7.33424 11.25 7.17527 11.1842 7.05806 11.0669C6.94085 10.9497 6.875 10.7908 6.875 10.625C6.875 10.4592 6.94085 10.3003 7.05806 10.1831C7.17527 10.0658 7.33424 10 7.5 10H12.5C12.6658 10 12.8247 10.0658 12.9419 10.1831C13.0592 10.3003 13.125 10.4592 13.125 10.625ZM13.125 13.125C13.125 13.2908 13.0592 13.4497 12.9419 13.5669C12.8247 13.6842 12.6658 13.75 12.5 13.75H7.5C7.33424 13.75 7.17527 13.6842 7.05806 13.5669C6.94085 13.4497 6.875 13.2908 6.875 13.125C6.875 12.9592 6.94085 12.8003 7.05806 12.6831C7.17527 12.5658 7.33424 12.5 7.5 12.5H12.5C12.6658 12.5 12.8247 12.5658 12.9419 12.6831C13.0592 12.8003 13.125 12.9592 13.125 13.125Z" fill={color} />,
+  },
+  // Phosphor Regular `LockKey`: cadeado com fechadura, sem acesso e sem permissão (ARQ 01.17 e 01.28).
+  "lock-key": {
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d="M128,112a28,28,0,0,0-8,54.83V184a8,8,0,0,0,16,0V166.83A28,28,0,0,0,128,112Zm0,40a12,12,0,1,1,12-12A12,12,0,0,1,128,152Zm80-72H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z" fill={color} />,
+  },
+  // Phosphor Regular `Spinner`: carregando a prévia (ARQ 01.26).
+  spinner: {
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d="M136,32V64a8,8,0,0,1-16,0V32a8,8,0,0,1,16,0Zm37.25,58.75a8,8,0,0,0,5.66-2.35l22.63-22.62a8,8,0,0,0-11.32-11.32L167.6,77.09a8,8,0,0,0,5.65,13.66ZM224,120H192a8,8,0,0,0,0,16h32a8,8,0,0,0,0-16Zm-45.09,47.6a8,8,0,0,0-11.31,11.31l22.62,22.63a8,8,0,0,0,11.32-11.32ZM128,184a8,8,0,0,0-8,8v32a8,8,0,0,0,16,0V192A8,8,0,0,0,128,184ZM77.09,167.6,54.46,190.22a8,8,0,0,0,11.32,11.32L88.4,178.91A8,8,0,0,0,77.09,167.6ZM72,128a8,8,0,0,0-8-8H32a8,8,0,0,0,0,16H64A8,8,0,0,0,72,128ZM65.78,54.46A8,8,0,0,0,54.46,65.78L77.09,88.4A8,8,0,0,0,88.4,77.09Z" fill={color} />,
+  },
+  // Phosphor Regular `CalendarBlank`: campos de data do filtro (ARQ 01.33).
+  calendar: {
+    viewBox: "0 0 256 256",
+    content: (color) => <Path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z" fill={color} />,
   },
 };
 

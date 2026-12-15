@@ -484,7 +484,7 @@ export default function FileUploadFlow({
       >
         {/* O "Voltar" continua visível durante o envio, como no ARQ 01.13, mas
             o goBack não age enquanto ele não termina. */}
-        <PageHeading onBack={goBack} title={title} />
+        <PageHeading onBack={goBack} title={title} variant="frame" />
         <StepProgress
           currentStep={step}
           estimate={UPLOAD_ESTIMATE}
@@ -548,8 +548,8 @@ export default function FileUploadFlow({
       <AppModal
         description="Você não tem permissão para enviar arquivos."
         iconBackground={colors.palette.grey[100]}
-        iconColor={colors.palette.grey[600]}
-        iconName="lock"
+        iconColor={colors.palette.grey[900]}
+        iconName="lock-key"
         iconSize={32}
         onRequestClose={() => setIsForbiddenVisible(false)}
         primaryAction={{ label: "Entendi" }}

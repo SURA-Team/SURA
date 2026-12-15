@@ -193,7 +193,7 @@ describe("lista de arquivos (TASK-ARQ-008)", () => {
     return renderer.root.findAll(
       (node) =>
         node.props.label === "Enviar arquivo" &&
-        node.props.iconLeft === "upload" &&
+        node.props.testID === "enviar-arquivo-fixo" &&
         typeof node.props.onPress === "function",
     )[0];
   }
@@ -374,7 +374,7 @@ describe("lista de arquivos (TASK-ARQ-008)", () => {
     }
   });
 
-  it("conta no painel, aplica o tipo em chip e remove o filtro aplicado (ARQ 01.1, 01.7 e 01.8)", async () => {
+  it("conta na folha de filtros, aplica o tipo e remove o filtro aplicado (ARQ 01.33, 01.7 e 01.8)", async () => {
     await render(FilesScreen);
     await openFilters();
 
@@ -384,11 +384,13 @@ describe("lista de arquivos (TASK-ARQ-008)", () => {
     // Com o painel aberto, o total e "Ordenar" continuam acima da lista (ARQ 01.1).
     expect(hasText(filesLabel(RELEASED_TOTAL))).toBe(true);
 
-    const pngChip = renderer.root
-      .findAll((node) => node.props.accessibilityRole === "radio" && typeof node.props.onPress === "function")
-      .find((node) => node.findAllByType(Text).some((text) => text.props.children === "PNG"));
+    // "Tipo de arquivo" é um campo de escolha na folha (ARQ 01.33).
+    const typeField = renderer.root.findAll(
+      (node) => node.props.label === "Tipo de arquivo" && typeof node.props.onChange === "function",
+    )[0];
+    expect(typeField.props.options[0]).toEqual({ value: "", label: "Todos os tipos" });
     await act(async () => {
-      pngChip.props.onPress();
+      typeField.props.onChange("image/png");
     });
     await flush();
 

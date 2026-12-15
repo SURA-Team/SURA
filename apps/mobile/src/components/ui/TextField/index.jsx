@@ -100,6 +100,7 @@ export default function TextField({
   style,
   labelStyle,
   inputStyle,
+  iconLeft,
   ...textInputProps
 }) {
   const internalRef = useRef(null);
@@ -120,6 +121,31 @@ export default function TextField({
             {value}
           </Text>
           <Icon color={colors.palette.grey[500]} name="lock" size={16} />
+        </View>
+      ) : iconLeft ? (
+        // Ícone à esquerda, dentro da borda do campo (ex.: calendário, ARQ 01.33).
+        <View
+          style={[
+            styles.input,
+            error && styles.inputError,
+            error && errorTone === "warning" && styles.inputWarning,
+            disabled && styles.inputDisabled,
+          ]}
+        >
+          <Icon color={colors.palette.grey[500]} name={iconLeft} size={18} />
+          <TextInput
+            accessibilityLabel={label}
+            accessibilityState={{ ...accessibilityState, disabled, invalid: Boolean(error) }}
+            onChangeText={onChangeText}
+            onFocus={handleFocus}
+            placeholder={placeholder}
+            placeholderTextColor={colors.palette.grey[500]}
+            ref={effectiveRef}
+            style={[styles.inputText, styles.inputWithIcon, inputStyle]}
+            value={value}
+            {...textInputProps}
+            editable={disabled ? false : textInputProps.editable}
+          />
         </View>
       ) : (
         <TextInput
@@ -198,6 +224,7 @@ export const fieldStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   container: { gap: 6 },
   ...fieldStyles,
+  inputWithIcon: { flex: 1, height: "100%", padding: 0 },
   hintRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   labelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   labelText: { flex: 1 },

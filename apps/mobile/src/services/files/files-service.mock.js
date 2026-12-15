@@ -354,6 +354,7 @@ export async function createFile(
     contentType,
     purpose,
     status: FILE_STATUS.QUARANTINED,
+    sizeBytes,
     uploadedById: context?.userId ?? MOCK_FILE_UPLOADERS[0].id,
     uploadedAt: new Date(now).toISOString(),
   });

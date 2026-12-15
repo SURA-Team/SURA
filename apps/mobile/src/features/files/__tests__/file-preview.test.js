@@ -131,6 +131,9 @@ describe("pré-visualização (SPEC-001, História 4)", () => {
     expect(image.props.contentFit).toBe("contain");
     expect(hasText("Informações")).toBe(true);
     expect(infoRow("Tipo")).toBe(true);
+    // `File.sizeBytes`, opcional no contrato (ARQ 01.23).
+    expect(infoRow("Tamanho")).toBe(true);
+    expect(hasText("2,4 MB")).toBe(true);
     expect(infoRow("Enviado em")).toBe(true);
     expect(infoRow("Enviado por")).toBe(true);
     expect(hasText("Marina Souza")).toBe(true);

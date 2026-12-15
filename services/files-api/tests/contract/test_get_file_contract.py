@@ -24,7 +24,7 @@ from files_contract_support import (
 from files_api.api.presenters import format_utc
 from files_api.domain.file import FileStatus, RejectionReason
 
-FILE_FIELDS = {"id", "name", "contentType", "purpose", "status", "uploadedById", "uploadedAt"}
+FILE_FIELDS = {"id", "name", "contentType", "purpose", "status", "uploadedById", "uploadedAt", "sizeBytes"}
 
 
 def _error(response: Any) -> dict[str, Any]:
@@ -57,6 +57,7 @@ def test_DetalheDevolveOsDadosInformadosOResponsavelEADataDeEnvio(api: ContractC
         "status": "quarantined",
         "uploadedById": UPLOADER_ID,
         "uploadedAt": format_utc(record.uploaded_at),
+        "sizeBytes": record.size_bytes,
     }
     assert body["data"]["uploadedAt"].endswith("Z")
 

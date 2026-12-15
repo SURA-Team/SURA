@@ -5,6 +5,8 @@ import { colors, fontVariants } from "@/theme";
 
 const TONES = Object.freeze({
   neutral: { background: colors.palette.grey[100], color: colors.palette.grey[500] },
+  // Cadeado escuro do "sem acesso" (ARQ 01.28).
+  strong: { background: colors.palette.grey[100], color: colors.palette.grey[900] },
   warning: {
     background: colors.wireframe.warningNoticeSurface,
     color: colors.palette.yellow[700],
@@ -15,7 +17,7 @@ const TONES = Object.freeze({
  * Cartão de estado da pré-visualização (ARQ 01.25 e 01.27 a 01.31): formato sem
  * prévia, em verificação, sem permissão, acesso expirado, indisponível e erro.
  *
- * @param {"neutral" | "warning"} [tone]
+ * @param {"neutral" | "strong" | "warning"} [tone]
  * @param {{ label: string, onPress: () => void }} [action] botão do estado, como
  *   "Tentar novamente".
  */
@@ -25,7 +27,7 @@ export default function FileStateMessage({ iconName, tone = "neutral", title, de
   return (
     <View
       accessibilityLiveRegion="polite"
-      accessibilityRole={tone === "neutral" ? undefined : "alert"}
+      accessibilityRole={tone === "warning" ? "alert" : undefined}
       style={styles.card}
     >
       <View style={[styles.circle, { backgroundColor: toneColors.background }]}>

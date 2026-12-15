@@ -648,6 +648,8 @@ pendência da TASK-ARQ-004 não for decidida. O nome do responsável pelo envio
 (`uploadedByName`, em `getFile` e `searchFiles`) sai de `MOCK_FILE_UPLOADERS`; no
 contrato ele é resolvido pelo Serviço de Usuários e pode não vir, e então a tela
 mostra só a data.
+Os arquivos da base inicial têm `sizeBytes` de 2,4 MB, e os enviados guardam o
+tamanho informado no `createFile`.
 
 ### Chat (SPEC-022 e SPEC-024)
 

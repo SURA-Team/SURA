@@ -94,6 +94,7 @@ def test_ItemTemOFormatoDoContrato(api: ContractContext) -> None:
                     "status": "released",
                     "uploadedById": UPLOADER_ID,
                     "uploadedAt": "2026-10-06T12:00:00Z",
+                    "sizeBytes": 1000,
                 }
             ],
             "pagination": {"page": 1, "pageSize": 20, "totalItems": 1, "totalPages": 1},

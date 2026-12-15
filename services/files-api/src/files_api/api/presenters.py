@@ -29,6 +29,7 @@ def present_file(record: FileRecord, uploaded_by_name: str | None = None) -> dic
         "status": record.status.value,
         "uploadedById": record.uploaded_by_id,
         "uploadedAt": format_utc(record.uploaded_at),
+        "sizeBytes": record.size_bytes,
     }
     if record.name is not None:
         file["name"] = record.name

@@ -18,6 +18,7 @@ import {
 import {
   CONTENT_TYPE_BADGE,
   formatFileDate,
+  formatFileSize,
   getContentTypeLabel,
   getFileDisplayName,
 } from "@/features/files/file-presentation";
@@ -32,7 +33,8 @@ const BACK_TO_FILES = "Voltar para arquivos";
 // 01.31). O acesso expirado não oferece "Solicitar novo acesso" (FR-017).
 const FULL_SCREEN_STATES = Object.freeze({
   [PREVIEW_STATE.FORBIDDEN]: {
-    iconName: "lock",
+    iconName: "lock-key",
+    tone: "strong",
     title: "Você não tem acesso a esta área",
     description: "Peça acesso a um administrador.",
   },
@@ -153,7 +155,7 @@ export default function FilePreviewScreen() {
           <View style={styles.skeletonTitle} />
           <View style={styles.skeletonMeta} />
           <View style={styles.skeletonArea}>
-            <Loading accessible={false} size={32} />
+            <Loading accessible={false} size={28} variant="spinner" />
             <Text style={styles.loadingText}>Carregando arquivo…</Text>
           </View>
         </View>
@@ -199,6 +201,10 @@ export default function FilePreviewScreen() {
         <FileInfoCard
           rows={[
             { label: "Tipo", value: typeLabel },
+            // `sizeBytes` é opcional no contrato: sem ele, a linha não aparece (ARQ 01.23).
+            ...(typeof file.sizeBytes === "number"
+              ? [{ label: "Tamanho", value: formatFileSize(file.sizeBytes) }]
+              : []),
             { label: "Enviado em", value: uploadDate },
             // O nome pode não vir, quando o Serviço de Usuários não responde (FR-020).
             ...(file.uploadedByName ? [{ label: "Enviado por", value: file.uploadedByName }] : []),
@@ -263,6 +269,7 @@ export default function FilePreviewScreen() {
           accessibilityLabel={BACK_TO_FILES}
           onPress={leavePreview}
           style={styles.back}
+          variant="frame"
         />
         {renderContent()}
       </ScrollView>

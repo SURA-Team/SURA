@@ -83,10 +83,14 @@ const PREVIEW_KEYS = [
   "headquarters-4",
 ];
 
+// 2,4 MB, o tamanho de exemplo do contrato (`File.sizeBytes`, ARQ 01.23).
+const DEFAULT_SIZE_BYTES = 2516582;
+
 function buildFile(overrides) {
   return Object.freeze({
     purpose: "general",
     status: FILE_STATUS.RELEASED,
+    sizeBytes: DEFAULT_SIZE_BYTES,
     ...overrides,
   });
 }

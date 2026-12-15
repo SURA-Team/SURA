@@ -6,11 +6,11 @@ import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
 import Icon from "@/components/ui/Icon";
 import PageHeading from "@/components/ui/PageHeading";
-import SearchFilterBar from "@/components/ui/SearchFilterBar";
+import SearchFilterBar, { SEARCH_FILTER_VARIANTS } from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import FileCard, { FileCardDivider } from "@/features/files/components/FileCard";
-import FileFilterPanel from "@/features/files/components/FileFilterPanel";
+import FileFilterSheet from "@/features/files/components/FileFilterSheet";
 import {
   DEFAULT_FILE_SORT,
   EMPTY_FILE_FILTERS,
@@ -352,37 +352,38 @@ export default function FilesScreen() {
         extraBottomInset={24}
         showsVerticalScrollIndicator={false}
       >
-        <PageHeading subtitle="Veja, busque e envie documentos da rede." title="Arquivos" />
+        <PageHeading subtitle="Veja, busque e envie documentos da rede." title="Arquivos" variant="frame" />
 
         {isForbidden ? (
           // ARQ 01.6: sem `files.files.read`, nem busca nem filtros.
           <StateCard
             action={{ label: "Voltar ao início", onPress: () => router.replace("/home") }}
             description="Fale com um administrador para liberar a consulta de arquivos da rede."
-            icon="lock"
+            icon="lock-key"
             title="Você não tem acesso a esta área"
           />
         ) : (
           <>
             <SearchFilterBar
               filtersVisible={filtersVisible}
+              variant={SEARCH_FILTER_VARIANTS.PILL}
               onChangeText={setSearch}
               onFilterPress={() => setFiltersVisible((visible) => !visible)}
               placeholder="Buscar arquivo"
               value={search}
             />
-            {filtersVisible ? (
-              <FileFilterPanel
-                applyDisabled={hasRangeError}
-                errors={{ ...submitErrors, ...rangeErrors }}
-                onApply={handleApplyFilters}
-                onChange={handleFilterChange}
-                onClear={handleClearFilters}
-                previewTotal={previewTotal}
-                uploaderOptions={uploaderOptions}
-                values={draftFilters}
-              />
-            ) : null}
+            <FileFilterSheet
+              applyDisabled={hasRangeError}
+              errors={{ ...submitErrors, ...rangeErrors }}
+              onApply={handleApplyFilters}
+              onChange={handleFilterChange}
+              onClear={handleClearFilters}
+              onClose={() => setFiltersVisible(false)}
+              previewTotal={previewTotal}
+              uploaderOptions={uploaderOptions}
+              values={draftFilters}
+              visible={filtersVisible}
+            />
             <FilterChips
               chips={describeAppliedFilters(appliedFilters, uploaderOptions)}
               onClear={handleClearFilters}
@@ -414,7 +415,7 @@ export default function FilesScreen() {
                   >
                     <Icon
                       color={colors.brand.primary}
-                      name={sort.sortOrder === FILE_SORT_ORDERS.DESC ? "sort-down" : "sort-up"}
+                      name={sort.sortOrder === FILE_SORT_ORDERS.DESC ? "chevron-down" : "chevron-up"}
                       size={16}
                     />
                   </Pressable>
@@ -436,9 +437,8 @@ export default function FilesScreen() {
       {canUpload && !isForbidden && !isEmpty ? (
         <View style={styles.actionBar}>
           <Button
-            iconLeft="upload"
-            iconSize={20}
             label="Enviar arquivo"
+            testID="enviar-arquivo-fixo"
             onPress={openUpload}
             size={BUTTON_SIZES.LARGE}
             style={styles.uploadButton}
