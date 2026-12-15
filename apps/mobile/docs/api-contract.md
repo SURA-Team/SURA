@@ -511,11 +511,12 @@ Todas as chamadas são autenticadas.
 | `searchFiles` | `GET /files` (`searchFiles`) | Lista e busca. O app envia `page`, `pageSize` (10 na lista e 1 na contagem do painel de filtros), `search`, `contentType`, `uploadedById`, `uploadedFrom`, `uploadedTo`, `sortBy` e `sortOrder`. A lista abre em `uploadedAt` decrescente (TASK-ARQ-008) |
 | `getFile` | `GET /files/{fileId}` (`getFile`) | Detalhe da pré-visualização e acompanhamento da verificação |
 | `getFilePreviewUrl` | `GET /files/{fileId}/preview-url` (`getFilePreviewUrl`) | Acesso de leitura da pré-visualização |
+| `downloadFileBytes` | `GET` na URL de leitura, fora da API | Conteúdo do PDF baixado para a memória, para o visualizador |
 | `sendFile` | `POST /files` (`createFile`), envio do binário à `uploadUrl` e `POST /files/{fileId}/upload-completion` (`completeFileUpload`) | Envio em três chamadas da SPEC-001: a verificação só começa com a confirmação |
 | `getFileUploadPolicy` | `GET /files/upload-policy` (`getFileUploadPolicy`) | Tipos e limites aceitos em cada finalidade, guardados durante a sessão |
 | `completeFileUpload` | `POST /files/{fileId}/upload-completion` (`completeFileUpload`) | Confirmação do envio, também usada por `uploadImage` |
 | `renewFileUploadUrl` | `POST /files/{fileId}/upload-url` (`renewFileUploadUrl`) | Nova URL de escrita para o mesmo registro, numa nova tentativa |
-| `listFileUploaders` | `GET /files/uploaders` (`listFileUploaders`) | Quem enviou, para o filtro "Responsável pelo envio" |
+| `getFileUploaderOptions` | `GET /files/uploaders` (`getFileUploaderOptions`) | Quem enviou, para o filtro "Responsável pelo envio", percorrendo as páginas de 100 |
 | `getFileReadUrls` | `POST /files/read-urls` (`getFileReadUrls`) | URLs de leitura em lote, só dos arquivos liberados |
 
 Comportamento do app:
@@ -544,19 +545,36 @@ Comportamento do app:
   seguinte, porque o contrato trata `uploadedTo` como exclusivo.
 - **Leitura.** A URL de `getFilePreviewUrl` fica só em memória e é descartada em
   `expiresAt`, nunca depois de 15 minutos da resposta (ADR-015). A imagem é
-  carregada com `cachePolicy="none"`.
+  carregada com `cachePolicy="none"`. Só imagem e PDF têm pré-visualização
+  (SPEC-001, FR-018); para os outros tipos a tela não pede a URL.
+- **PDF.** `downloadFileBytes` baixa o conteúdo pela URL de leitura com
+  `cache: "no-store"` e sem credenciais, direto para a memória, com prazo de
+  120 s. O visualizador (`features/files/components/PdfPreview`) é uma página
+  local com o PDF.js, gerada por `npm run build:pdf-viewer` em
+  `assets/pdf-viewer/viewer.html`: no Android e no iOS, dentro da
+  `react-native-webview`, sem cache e sem navegação, recebendo os bytes em partes
+  de 768 KB; na web, num `iframe` com `sandbox="allow-scripts"`, recebendo os
+  bytes transferidos por `postMessage`. A página não acessa a rede (política de
+  conteúdo `default-src 'none'`) e não tem barra nem "baixar" (FR-019). Os bytes
+  saem da memória do app ao serem entregues ou quando a tela sai, como ao
+  expirar o acesso.
+- **URLs em lote.** `useFileReadUrls` pede `getFileReadUrls` uma vez por página
+  carregada, só com os arquivos novos e em lotes de até 100; pede de novo 1
+  minuto antes de `expiresAt`; e, sem resposta, tira a URL em `expiresAt`. O
+  arquivo que o servidor não devolve, como a foto sem vínculo vigente, não é
+  pedido de novo (ADR-049).
 - **Recusas.** `FORBIDDEN` vira os estados de sem permissão (o envio usa o
   pop-up "Sem permissão para enviar"); `FILE_IN_QUARANTINE` e `quarantined`, o
   estado em verificação; `FILE_NOT_FOUND` e `removed`, "Arquivo indisponível";
   `VALIDATION_ERROR` em `contentType` ou `sizeBytes` volta à etapa Arquivo, e em
   `name`, à etapa Detalhes.
-- **Responsável pelo envio.** O contrato devolve só `uploadedById`, e a forma de
-  obter o nome no Serviço de Usuários ainda não foi definida. O cartão da lista
-  ("Enviado por <nome>") e o bloco "Informações" da pré-visualização tiram o
-  nome de `getFileUploaderOptions`, as mesmas opções do filtro. Contra a API
-  real, essa função devolve lista vazia: o filtro oferece só "Todos os
-  responsáveis", o cartão omite a linha e "Informações" mostra "Não
-  identificado".
+- **Responsável pelo envio.** `getFile` e `searchFiles` devolvem
+  `uploadedByName`, resolvido pelo Serviço de Arquivos na consulta de usuários
+  em lote (SPEC-001, FR-020). O cartão da lista mostra "Enviado por <nome> ·
+  <data>" e o bloco "Informações" da pré-visualização, a linha "Enviado por";
+  sem o nome, o cartão mostra só "Enviado em <data>" e a linha não aparece. O
+  filtro lista as pessoas de `getFileUploaderOptions` em ordem alfabética,
+  deixando de fora quem vem sem nome.
 
 ## Chat
 

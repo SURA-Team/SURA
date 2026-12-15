@@ -596,8 +596,10 @@ O mock segue o [contrato de Arquivos](https://github.com/SURA-Team/docs-sura/blo
 e serve às telas da
 [TASK-ARQ-005](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-arq-005-telas-de-arquivos.md).
 `src/services/mocks/fixtures/files-fixtures.js` traz 18 imagens liberadas, dois
-arquivos de cenário que aparecem na busca e dois que só abrem pelo endereço
-direto. As imagens servidas são as fotos locais das propriedades.
+documentos liberados ("Manual do colaborador", em PDF, e "Escala de dezembro",
+em XLSX), dois arquivos de cenário que aparecem na busca e dois que só abrem
+pelo endereço direto. As imagens servidas são as fotos locais das propriedades,
+e o PDF é `assets/mocks/manual-do-colaborador.pdf`, de 3 páginas.
 
 Permissões por papel, só no mock (o contrato ainda não tem matriz):
 
@@ -620,6 +622,10 @@ Permissões por papel, só no mock (o contrato ainda não tem matriz):
 | Falha ao carregar a pré-visualização | Abrir "Teste – falha ao carregar" | HTTP 503 em `getFilePreviewUrl` |
 | Em verificação | Abrir `/files/file-em-verificacao` | `getFilePreviewUrl` responde 409 `FILE_IN_QUARANTINE` |
 | Arquivo indisponível | Abrir `/files/file-removido` ou um identificador inexistente | HTTP 404 `FILE_NOT_FOUND` |
+| Pré-visualização de PDF (SPEC-001) | Abrir "Manual do colaborador" | O PDF de exemplo é baixado para a memória e aberto no visualizador local |
+| Prévia indisponível (SPEC-001) | Abrir "Escala de dezembro" | Tipo sem pré-visualização: a tela mostra só as informações, sem pedir URL de leitura |
+| Responsável pelo envio (SPEC-001) | Abrir o filtro da lista | `getFileUploaderOptions` devolve quem enviou arquivos liberados da biblioteca, do envio mais recente para o mais antigo; o app as mostra em ordem alfabética |
+| URLs em lote (SPEC-001) | `getFileReadUrls` com até 100 identificadores | Só os liberados que a pessoa pode ler. A foto de perfil vai a qualquer pessoa autenticada; o mock não guarda o vínculo de perfil e trata toda foto liberada como vigente |
 
 A política do mock (`MOCK_UPLOAD_POLICY`) aceita imagens em todas as
 finalidades, documentos na biblioteca (`general`) e no Chat, e áudio só no
@@ -628,8 +634,10 @@ mock tem por enquanto; as demais finalidades, `files.files.create`.
 
 A busca devolve só arquivos `released` da biblioteca (`purpose: general`):
 removidos, fotos de perfil e de propriedade e anexos do Chat nunca aparecem, como no contrato, e os em verificação também ficam de fora enquanto a
-pendência da TASK-ARQ-004 não for decidida. O nome do responsável pelo envio sai
-de `MOCK_FILE_UPLOADERS`; no contrato ele pertence ao Serviço de Usuários.
+pendência da TASK-ARQ-004 não for decidida. O nome do responsável pelo envio
+(`uploadedByName`, em `getFile` e `searchFiles`) sai de `MOCK_FILE_UPLOADERS`; no
+contrato ele é resolvido pelo Serviço de Usuários e pode não vir, e então a tela
+mostra só a data.
 
 ### Chat (SPEC-022)
 
@@ -818,9 +826,9 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `getFileUploadPolicy()`
 - `completeFileUpload(fileId, { roles, userId })`
 - `renewFileUploadUrl(fileId, { roles, userId })`
-- `listFileUploaders({ page, pageSize }, { roles })`
-- `getFileReadUrls(fileIds, { roles })`
-- `getFileUploaderOptions({ roles })`
+- `getFileUploaderOptions({ page, pageSize }, { roles })`
+- `getFileReadUrls(fileIds, { roles, userId })`
+- `downloadFileBytes(url, { signal })`, que baixa o conteúdo para a memória e, no mock, lê do aparelho o arquivo enviado na execução
 - `getPropertyTypeSectors(type)`
 - `replacePropertyTypeSectors(type, { sectorIds }, { etag, roles })`
 - `getSectorFormOptions()`
