@@ -842,3 +842,43 @@ describe("entrada de Mensagens salvas na lista de conversas (T053; CHAT 22.01, D
     realtimeClient.stop();
   });
 });
+
+// --- Marcas no balão (decisão da Tech Lead de 2026-12-15, sem frame) --------------
+
+describe("marcas no balão: fixada, favorita e categorizada", () => {
+  const baseMessage = Object.freeze({
+    id: "m-marcas",
+    body: "Check-in às 15h",
+    createdAt: "2026-12-15T12:00:00.000Z",
+    author: { name: "Ana Souza" },
+  });
+
+  function iconNamesOf(props) {
+    let tree;
+    act(() => {
+      tree = create(React.createElement(MessageBubble, { isOwn: false, ...props }));
+    });
+    const names = tree.root.findAllByType(Icon).map((icon) => icon.props.name);
+    act(() => tree.unmount());
+    return names;
+  }
+
+  it("sem marcas, nenhum ícone de marca", () => {
+    expect(iconNamesOf({ message: baseMessage })).toEqual([]);
+  });
+
+  it("favorita mostra a estrela cheia", () => {
+    const message = { ...baseMessage, viewerMarks: { favorite: true, categories: [] } };
+    expect(iconNamesOf({ message })).toEqual(["star-fill"]);
+  });
+
+  it("categorizada mostra o marcador", () => {
+    const message = { ...baseMessage, viewerMarks: { favorite: false, categories: [{ id: "c1", name: "Escala" }] } };
+    expect(iconNamesOf({ message })).toEqual(["bookmark"]);
+  });
+
+  it("fixada, favorita e categorizada mostram os três, nessa ordem", () => {
+    const message = { ...baseMessage, viewerMarks: { favorite: true, categories: [{ id: "c1", name: "Escala" }] } };
+    expect(iconNamesOf({ message, isPinned: true })).toEqual(["pin", "star-fill", "bookmark"]);
+  });
+});

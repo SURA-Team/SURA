@@ -3,6 +3,7 @@ import Avatar from "@/components/ui/Avatar";
 import Icon from "@/components/ui/Icon";
 import { formatMessageTime } from "@/features/chat/conversation-presentation";
 import { MESSAGE_STATUS } from "@/features/chat/message-model";
+import { viewerMarksOf } from "@/features/chat/saved-messages-model";
 import { colors, fontVariants } from "@/theme";
 
 // Largura máxima do balão no frame de 390 pontos (CHAT 24.01).
@@ -34,6 +35,10 @@ const AVATAR_SIZE = 32;
  * @param {string} [props.day] divisão de data, só para o leitor de tela.
  * @param {() => void} [props.onLongPress] abre as ações da mensagem (SPEC-034, CHAT 34.01).
  * @param {boolean} [props.isPinned] fixada: o alfinete antes da hora (SPEC-034, CHAT 34.05).
+ *
+ * Favorita e categorizada (`viewerMarks`, só de quem vê) seguem o alfinete: a
+ * estrela cheia e o marcador antes da hora (decisão da Tech Lead de 2026-12-15,
+ * sem frame).
  */
 export default function MessageBubble({
   message,
@@ -52,6 +57,8 @@ export default function MessageBubble({
   const isWaiting = status === MESSAGE_STATUS.WAITING;
   const isFailed = status === MESSAGE_STATUS.FAILED;
   const withAvatar = showAuthor && !isOwn;
+  const marks = viewerMarksOf(message);
+  const markColor = isOwn ? colors.palette.primary[100] : colors.palette.grey[500];
   const Bubble = onLongPress ? Pressable : View;
   const pendingLabel = isSending ? "Enviando…" : isWaiting ? "Esperando a internet" : null;
   let situation = [day, time].filter(Boolean).join(", ");
@@ -86,13 +93,12 @@ export default function MessageBubble({
               </>
             ) : (
               <>
-                {isPinned ? (
-                  <Icon
-                    accessibilityLabel="Fixada"
-                    color={isOwn ? colors.palette.primary[100] : colors.palette.grey[500]}
-                    name="pin"
-                    size={16}
-                  />
+                {isPinned ? <Icon accessibilityLabel="Fixada" color={markColor} name="pin" size={16} /> : null}
+                {marks.favorite ? (
+                  <Icon accessibilityLabel="Favorita" color={markColor} name="star-fill" size={14} />
+                ) : null}
+                {marks.categories.length > 0 ? (
+                  <Icon accessibilityLabel="Categorizada" color={markColor} name="bookmark" size={14} />
                 ) : null}
                 <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>{time}</Text>
               </>
