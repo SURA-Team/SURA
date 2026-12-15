@@ -1,5 +1,5 @@
 import { ACCEPTED_CONTENT_TYPES } from "@/services/files/files-service";
-import { formatFileDate, getContentTypeLabel } from "./file-presentation";
+import { getContentTypeLabel } from "./file-presentation";
 
 // Filtros da busca de arquivos (FEAT-ARQ-007). As datas ficam como digitadas
 // (dd/mm/aaaa) até a aplicação, quando viram instantes do contrato.
@@ -282,9 +282,4 @@ export function removeAppliedFilter(applied, chipKey) {
   }
 
   return { ...applied, [chipKey]: "" };
-}
-
-/** "Enviado em dd/mm/aaaa". */
-export function describeUploadDate(file) {
-  return `Enviado em ${formatFileDate(file.uploadedAt)}`;
 }

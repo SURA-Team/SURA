@@ -305,7 +305,7 @@ describe("mock de Arquivos da SPEC-001", () => {
     completeFileUpload,
     getFileReadUrls,
     getFileUploadPolicy,
-    listFileUploaders,
+    getFileUploaderOptions,
     renewFileUploadUrl,
     resetUploadPolicyCache,
   } = require("../files/files-service");
@@ -431,7 +431,7 @@ describe("mock de Arquivos da SPEC-001", () => {
     );
     finishVerification();
 
-    const uploaders = await listFileUploaders({}, ADMIN);
+    const uploaders = await getFileUploaderOptions({}, ADMIN);
     expect(uploaders.items).toContainEqual({ id: ADMIN.userId, name: MOCK_FILE_UPLOADERS[0].name });
 
     const urls = await getFileReadUrls([fileId, pending.fileId, fileId], ADMIN);

@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
@@ -9,7 +9,7 @@ import PageHeading from "@/components/ui/PageHeading";
 import SearchFilterBar from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
-import FileCard from "@/features/files/components/FileCard";
+import FileCard, { FileCardDivider } from "@/features/files/components/FileCard";
 import FileFilterPanel from "@/features/files/components/FileFilterPanel";
 import {
   DEFAULT_FILE_SORT,
@@ -42,7 +42,7 @@ import { colors, fontVariants, typography } from "@/theme";
 
 /**
  * Lista e busca de arquivos (FEAT-ARQ-007; TASK-ARQ-005 e TASK-ARQ-008; frames
- * ARQ 01 a 01.10 da REVIEW TELAS).
+ * ARQ 01 a 01.10 da REVIEW TELAS; linhas com "Enviado por", ARQ 01.32 da SPEC-001).
  *
  * Estados (seção 4.3 da especificação de UX/UI de Arquivos): carregando,
  * preenchido, vazio, nenhum resultado, erro de carregamento e sem permissão.
@@ -307,12 +307,14 @@ export default function FilesScreen() {
     return (
       <>
         <View style={styles.list}>
-          {items.map((file) => (
-            <FileCard
-              file={file}
-              key={file.id}
-              onPress={() => router.push(`/files/${encodeURIComponent(file.id)}`)}
-            />
+          {items.map((file, index) => (
+            <Fragment key={file.id}>
+              {index > 0 ? <FileCardDivider /> : null}
+              <FileCard
+                file={file}
+                onPress={() => router.push(`/files/${encodeURIComponent(file.id)}`)}
+              />
+            </Fragment>
           ))}
         </View>
         <View style={styles.loadMore}>
@@ -350,7 +352,7 @@ export default function FilesScreen() {
         extraBottomInset={24}
         showsVerticalScrollIndicator={false}
       >
-        <PageHeading subtitle="Consulte, pesquise e envie documentos da rede." title="Arquivos" />
+        <PageHeading subtitle="Veja, busque e envie documentos da rede." title="Arquivos" />
 
         {isForbidden ? (
           // ARQ 01.6: sem `files.files.read`, nem busca nem filtros.
@@ -484,7 +486,15 @@ const styles = StyleSheet.create({
   sortButton: { flexDirection: "row", alignItems: "center", paddingHorizontal: 4, paddingVertical: 12 },
   sortText: { ...fontVariants.inter.medium, fontSize: 14, color: colors.brand.primary },
   pressed: { opacity: 0.7 },
-  list: { gap: 16 },
+  // Linhas num cartão só, com divisores (ARQ 01.32).
+  list: {
+    paddingHorizontal: 16,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 16,
+    backgroundColor: colors.surface.default,
+  },
   loadMore: { gap: 12 },
   // "Mostrando X de Y arquivos" e "Mostrar mais N", como no ARQ 01.
   loadedSummary: {

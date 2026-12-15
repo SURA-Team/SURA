@@ -7,61 +7,57 @@ import Loading from "@/components/ui/Loading";
 import StatusBadge from "@/components/ui/StatusBadge";
 import FileInfoCard from "@/features/files/components/FileInfoCard";
 import FileStateMessage from "@/features/files/components/FileStateMessage";
+import PdfPreview from "@/features/files/components/PdfPreview";
 import {
   PREVIEW_STATE,
   msUntilAccessExpires,
+  previewKindFor,
   previewStateForError,
   previewStateForFile,
 } from "@/features/files/file-preview-model";
 import {
   CONTENT_TYPE_BADGE,
-  QUARANTINED_BADGE,
-  findUploaderName,
   formatFileDate,
   getContentTypeLabel,
   getFileDisplayName,
 } from "@/features/files/file-presentation";
 import useFileServiceContext from "@/features/files/useFileServiceContext";
-import useFileUploaderOptions from "@/features/files/useFileUploaderOptions";
 import useHardwareBack from "@/hooks/useHardwareBack";
-import {
-  FILE_STATUS,
-  getFile,
-  getFilePreviewUrl,
-} from "@/services/files/files-service";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { getFile, getFilePreviewUrl } from "@/services/files/files-service";
+import { colors, fontVariants } from "@/theme";
 
-// Estados que ocupam a tela inteira, sem o cabeçalho do arquivo (ARQ 03.4 a
-// 03.7). Os demais mantêm o nome, o tipo e o bloco "Informações".
+const BACK_TO_FILES = "Voltar para arquivos";
+
+// Estados sem os dados do arquivo: só o título "Arquivo" e o cartão (ARQ 01.28 a
+// 01.31). O acesso expirado não oferece "Solicitar novo acesso" (FR-017).
 const FULL_SCREEN_STATES = Object.freeze({
   [PREVIEW_STATE.FORBIDDEN]: {
     iconName: "lock",
-    title: "Você não tem acesso a este arquivo",
-    description: "Fale com um administrador para liberar a visualização.",
-    actionLabel: "Voltar para arquivos",
+    title: "Você não tem acesso a esta área",
+    description: "Peça acesso a um administrador.",
   },
   [PREVIEW_STATE.EXPIRED]: {
-    iconName: "lock",
-    title: "O acesso a este arquivo expirou",
-    description: "Solicite um novo acesso para ver o arquivo.",
-    actionLabel: "Solicitar novo acesso",
+    iconName: "clock-outline",
+    title: "O acesso a este arquivo venceu",
+    description: "Volte para a lista e abra o arquivo de novo.",
   },
   [PREVIEW_STATE.UNAVAILABLE]: {
-    iconName: "lock",
+    iconName: "archive",
     title: "Arquivo indisponível",
     description: "Este arquivo foi removido ou não está mais disponível.",
-    actionLabel: "Voltar para arquivos",
   },
   [PREVIEW_STATE.ERROR]: {
-    iconName: "alert-circle",
+    iconName: "alert-triangle",
     tone: "warning",
     title: "Não foi possível carregar o arquivo",
-    description: "Verifique sua conexão e tente novamente.",
-    actionLabel: "Tentar novamente",
+    description: "Confira sua internet e tente novamente.",
   },
 });
 
-/** Pré-visualização e detalhe do arquivo (FEAT-ARQ-002, frames ARQ 03). */
+/**
+ * Pré-visualização e detalhe do arquivo (SPEC-001, História 4; ARQ 01.23 a
+ * 01.31). Nenhum estado oferece baixar (FR-019).
+ */
 export default function FilePreviewScreen() {
   const { id } = useLocalSearchParams();
   const fileId = Array.isArray(id) ? id[0] : id;
@@ -71,7 +67,6 @@ export default function FilePreviewScreen() {
   // O acesso de leitura vive só em memória e sai ao expirar (ADR-015).
   const [readAccess, setReadAccess] = useState(null);
   const [loadCount, setLoadCount] = useState(0);
-  const uploaderOptions = useFileUploaderOptions(context);
 
   const leavePreview = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -119,7 +114,7 @@ export default function FilePreviewScreen() {
     };
   }, [context, fileId, loadCount]);
 
-  // O conteúdo deixa de ser exibido quando o acesso expira (FEAT-ARQ-002).
+  // O conteúdo deixa de ser exibido quando o acesso expira (FR-016).
   useEffect(() => {
     if (!readAccess) return undefined;
 
@@ -131,63 +126,64 @@ export default function FilePreviewScreen() {
     return () => clearTimeout(timeoutId);
   }, [readAccess]);
 
-  // "Tentar novamente" e "Solicitar novo acesso" refazem a consulta inteira.
+  // "Tentar novamente" refaz a consulta inteira.
   function retry() {
     setReadAccess(null);
     setState(PREVIEW_STATE.LOADING);
     setLoadCount((count) => count + 1);
   }
-  const fullScreen = FULL_SCREEN_STATES[state];
 
-  if (state === PREVIEW_STATE.LOADING || fullScreen) {
-    return (
-      <View style={styles.screen}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
+  // Sem o acesso, o temporizador de expiração não troca o erro por "acesso
+  // expirado".
+  const handleContentError = useCallback(() => {
+    setReadAccess(null);
+    setState(PREVIEW_STATE.ERROR);
+  }, []);
+
+  function renderContent() {
+    if (state === PREVIEW_STATE.LOADING) {
+      return (
+        <View
+          accessibilityLabel="Carregando arquivo…"
+          accessibilityLiveRegion="polite"
+          accessibilityRole="progressbar"
+          accessibilityState={{ busy: true }}
+          style={styles.skeleton}
         >
-          <BackButton accessibilityLabel="Voltar para arquivos" onPress={leavePreview} />
-          {state === PREVIEW_STATE.LOADING ? (
-            <>
-              <Text style={styles.title}>Carregando arquivo…</Text>
-              <View style={styles.loadingContainer}>
-                <Loading accessibilityLabel="Carregando arquivo" />
-              </View>
-            </>
-          ) : (
-            <>
-              <Text style={styles.title}>Arquivo</Text>
-              <FileStateMessage
-                action={{
-                  label: fullScreen.actionLabel,
-                  onPress:
-                    state === PREVIEW_STATE.EXPIRED || state === PREVIEW_STATE.ERROR
-                      ? retry
-                      : leavePreview,
-                }}
-                description={fullScreen.description}
-                iconName={fullScreen.iconName}
-                title={fullScreen.title}
-                tone={fullScreen.tone}
-              />
-            </>
-          )}
-        </ScrollView>
-      </View>
-    );
-  }
+          <View style={styles.skeletonTitle} />
+          <View style={styles.skeletonMeta} />
+          <View style={styles.skeletonArea}>
+            <Loading accessible={false} size={32} />
+            <Text style={styles.loadingText}>Carregando arquivo…</Text>
+          </View>
+        </View>
+      );
+    }
 
-  const typeLabel = getContentTypeLabel(file.contentType);
-  const uploadDate = formatFileDate(file.uploadedAt);
+    const fullScreen = FULL_SCREEN_STATES[state];
+    if (fullScreen) {
+      return (
+        <>
+          <Text accessibilityRole="header" style={styles.title}>Arquivo</Text>
+          <FileStateMessage
+            {...fullScreen}
+            action={
+              state === PREVIEW_STATE.ERROR
+                ? { label: "Tentar novamente", onPress: retry }
+                : { label: BACK_TO_FILES, onPress: leavePreview }
+            }
+          />
+        </>
+      );
+    }
 
-  return (
-    <View style={styles.screen}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <BackButton accessibilityLabel="Voltar para arquivos" onPress={leavePreview} />
-        <Text style={styles.title}>{getFileDisplayName(file)}</Text>
+    const name = getFileDisplayName(file);
+    const typeLabel = getContentTypeLabel(file.contentType);
+    const uploadDate = formatFileDate(file.uploadedAt);
+
+    return (
+      <>
+        <Text accessibilityRole="header" style={styles.title}>{name}</Text>
         <View style={styles.metaRow}>
           <StatusBadge
             accessibilityLabel={`Tipo: ${typeLabel}`}
@@ -195,61 +191,80 @@ export default function FilePreviewScreen() {
             color={CONTENT_TYPE_BADGE.color}
             label={typeLabel}
           />
-          {file.status === FILE_STATUS.QUARANTINED ? (
-            <StatusBadge
-              background={QUARANTINED_BADGE.background}
-              color={QUARANTINED_BADGE.color}
-              label={QUARANTINED_BADGE.label}
-            />
-          ) : null}
           <Text style={styles.metaText}>Enviado em {uploadDate}</Text>
         </View>
 
-        <View style={styles.previewCard}>
-          {state === PREVIEW_STATE.READY && readAccess ? (
-            <Image
-              accessibilityLabel={`Pré-visualização de ${getFileDisplayName(file)}`}
-              cachePolicy="none"
-              contentFit="contain"
-              onError={() => {
-                // Sem o acesso, o temporizador de expiração não troca o erro
-                // por "acesso expirado".
-                setReadAccess(null);
-                setState(PREVIEW_STATE.ERROR);
-              }}
-              source={{ uri: readAccess.url }}
-              style={styles.previewImage}
-            />
-          ) : state === PREVIEW_STATE.QUARANTINED ? (
-            <FileStateMessage
-              compact
-              description="A pré-visualização aparece quando o arquivo for liberado."
-              iconName="clock"
-              title="Arquivo em verificação"
-              tone="warning"
-            />
-          ) : (
-            <FileStateMessage
-              compact
-              description="Este formato não pode ser exibido aqui."
-              iconName="image"
-              title="Pré-visualização indisponível"
-              tone="warning"
-            />
-          )}
-        </View>
+        {renderPreview(name)}
 
         <FileInfoCard
           rows={[
             { label: "Tipo", value: typeLabel },
             { label: "Enviado em", value: uploadDate },
-            {
-              label: "Enviado por",
-              value: findUploaderName(file, uploaderOptions) ?? "Não identificado",
-            },
+            // O nome pode não vir, quando o Serviço de Usuários não responde (FR-020).
+            ...(file.uploadedByName ? [{ label: "Enviado por", value: file.uploadedByName }] : []),
           ]}
           title="Informações"
         />
+      </>
+    );
+  }
+
+  function renderPreview(name) {
+    if (state === PREVIEW_STATE.QUARANTINED) {
+      return (
+        <FileStateMessage
+          description="A prévia aparece quando o arquivo for liberado."
+          iconName="clock-outline"
+          title="Arquivo em verificação"
+          tone="warning"
+        />
+      );
+    }
+    if (state !== PREVIEW_STATE.READY || !readAccess) {
+      return (
+        <FileStateMessage
+          description="Não dá para mostrar este tipo de arquivo aqui. Veja os dados dele abaixo."
+          iconName="eye"
+          title="Prévia indisponível"
+        />
+      );
+    }
+
+    const label = `Pré-visualização de ${name}`;
+    if (previewKindFor(file.contentType) === "pdf") {
+      return (
+        <PdfPreview
+          key={readAccess.url}
+          label={label}
+          onError={handleContentError}
+          url={readAccess.url}
+        />
+      );
+    }
+    return (
+      <Image
+        accessibilityLabel={label}
+        cachePolicy="none"
+        contentFit="contain"
+        onError={handleContentError}
+        source={{ uri: readAccess.url }}
+        style={styles.previewImage}
+      />
+    );
+  }
+
+  return (
+    <View style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <BackButton
+          accessibilityLabel={BACK_TO_FILES}
+          onPress={leavePreview}
+          style={styles.back}
+        />
+        {renderContent()}
       </ScrollView>
     </View>
   );
@@ -258,30 +273,63 @@ export default function FilePreviewScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
   content: {
-    paddingBottom: 24,
     width: "100%",
     maxWidth: 720,
     alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 24,
+    paddingTop: 11,
+    paddingBottom: 24,
     gap: 16,
   },
-  title: { ...typography.h3, ...fontVariants.inter.bold, color: colors.text.input },
-  loadingContainer: { minHeight: 280, alignItems: "center", justifyContent: "center" },
+  // O título fica logo abaixo de "Voltar", a 4 px (ARQ 01.23).
+  back: { marginBottom: -12 },
+  title: {
+    ...fontVariants.inter.bold,
+    fontSize: 22,
+    lineHeight: 32,
+    color: colors.palette.grey[900],
+  },
   metaRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
-  metaText: { ...typography.p, ...fontVariants.inter.regular, color: colors.text.subtle },
-  previewCard: {
-    padding: 16,
-    borderRadius: 17,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    backgroundColor: colors.surface.default,
-    ...shadows.card,
+  metaText: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
   },
   previewImage: {
     width: "100%",
-    aspectRatio: 1,
+    height: 300,
     borderRadius: 12,
-    backgroundColor: colors.surface.tint,
+    backgroundColor: colors.palette.primary[50],
+  },
+  // Esqueleto do título, da linha de tipo e data e da área (ARQ 01.26).
+  skeleton: { paddingTop: 8 },
+  skeletonTitle: {
+    width: 220,
+    height: 20,
+    borderRadius: 6,
+    backgroundColor: colors.palette.grey[200],
+  },
+  skeletonMeta: {
+    width: 140,
+    height: 12,
+    marginTop: 8,
+    marginBottom: 16,
+    borderRadius: 6,
+    backgroundColor: colors.wireframe.skeletonStrong,
+  },
+  skeletonArea: {
+    height: 300,
+    gap: 12,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.wireframe.skeletonStrong,
+  },
+  loadingText: {
+    ...fontVariants.inter.medium,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[600],
   },
 });

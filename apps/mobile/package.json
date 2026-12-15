@@ -66,6 +66,7 @@
     "lint": "expo lint",
     "build:preview": "npx eas-cli build --platform android --profile preview",
     "build:preview:local": "npx eas-cli build --platform android --profile preview --local",
+    "build:pdf-viewer": "node ./scripts/build-pdf-viewer.mjs",
     "test": "jest",
     "test:watch": "jest --watch"
   },

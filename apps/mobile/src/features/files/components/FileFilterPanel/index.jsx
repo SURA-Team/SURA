@@ -15,7 +15,7 @@ import { colors, fontVariants, typography } from "@/theme";
 
 /**
  * Painel "Filtrar arquivos" (ARQ 01.1, 01.7 e 01.9): tipo de arquivo em chips,
- * responsável pelo envio e data de envio. `values` é o rascunho; a lista só
+ * responsável pelo envio (opções e aviso do ARQ 01.33) e data de envio. `values` é o rascunho; a lista só
  * muda em `onApply`.
  *
  * @param {number | null} [previewTotal] arquivos que a lista terá com o
@@ -46,6 +46,7 @@ export default function FileFilterPanel({
           label: "Responsável pelo envio",
           options: [{ label: "Todos os responsáveis", value: "" }, ...uploaderOptions],
           placeholder: "Todos os responsáveis",
+          hint: "Aparecem só as pessoas que enviaram arquivos que você pode ver.",
         },
       ]}
       fillApply

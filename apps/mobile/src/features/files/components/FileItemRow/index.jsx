@@ -116,7 +116,7 @@ export default function FileItemRow({
           onPress={onRemove}
           style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
         >
-          <Icon color={colors.palette.grey[600]} name="x" size={20} />
+          <Icon color={colors.palette.grey[600]} name="remove-file" size={20} />
         </Pressable>
       ) : null}
     </View>

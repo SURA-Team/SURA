@@ -39,6 +39,7 @@ const {
   PREVIEW_STATE,
   msUntilAccessExpires,
   previewStateForError,
+  previewKindFor,
   previewStateForFile,
 } = require("../file-preview-model");
 const { formatFileSize, formatFileDate } = require("../file-presentation");
@@ -343,17 +344,22 @@ describe("envio de arquivo (SPEC-001)", () => {
 });
 
 describe("pré-visualização (FEAT-ARQ-002)", () => {
-  it("não oferece pré-visualização a arquivo em verificação ou removido", () => {
+  it("só oferece pré-visualização a imagem e PDF liberados (SPEC-001, FR-015)", () => {
     expect(previewStateForFile({ status: "quarantined", contentType: "image/jpeg" })).toBe(
       PREVIEW_STATE.QUARANTINED,
     );
     expect(previewStateForFile({ status: "removed", contentType: "image/jpeg" })).toBe(
       PREVIEW_STATE.UNAVAILABLE,
     );
-    expect(previewStateForFile({ status: "released", contentType: "application/pdf" })).toBe(
+    expect(previewStateForFile({ status: "released", contentType: "application/pdf" })).toBeNull();
+    expect(previewStateForFile({ status: "released", contentType: "image/png" })).toBeNull();
+    const xlsx = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    expect(previewStateForFile({ status: "released", contentType: xlsx })).toBe(
       PREVIEW_STATE.UNSUPPORTED,
     );
-    expect(previewStateForFile({ status: "released", contentType: "image/png" })).toBeNull();
+    expect(previewKindFor("image/jpeg")).toBe("image");
+    expect(previewKindFor("application/pdf")).toBe("pdf");
+    expect(previewKindFor(xlsx)).toBeNull();
   });
 
   it("mapeia as recusas do servidor para os estados da tela", () => {

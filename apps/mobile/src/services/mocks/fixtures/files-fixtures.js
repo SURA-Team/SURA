@@ -12,8 +12,8 @@ function accountId(email) {
   return MOCK_ACCOUNTS.find((account) => account.email === email).id;
 }
 
-// Responsáveis pelo envio. O nome pertence ao Serviço de Usuários (ADR-001):
-// o mock o resolve aqui só para exercitar o filtro e o chip "Enviado por".
+// Responsáveis pelo envio. O nome pertence ao Serviço de Usuários (ADR-001), e o
+// Serviço de Arquivos o resolve a cada resposta (SPEC-001, FR-020).
 export const MOCK_FILE_UPLOADERS = Object.freeze([
   Object.freeze({ id: accountId("admin@sura.test"), name: "Marina Souza" }),
   Object.freeze({ id: accountId("rh@sura.test"), name: "Carlos Lima" }),
@@ -35,6 +35,8 @@ export const MOCK_FILE_IDS = Object.freeze({
   REMOVED: "file-removido",
   LOAD_ERROR: "file-falha-carregamento",
   SHORT_ACCESS: "file-acesso-curto",
+  PDF: "file-manual-do-colaborador",
+  SPREADSHEET: "file-escala-de-dezembro",
 });
 // Validade do acesso do cenário de acesso curto, para ver o estado "Acesso
 // expirado" sem esperar os 15 minutos do ADR-015.
@@ -105,6 +107,26 @@ export function buildInitialFiles() {
     }),
   );
 
+  // Documentos da biblioteca (ADR-053): o PDF tem pré-visualização, e a planilha,
+  // não (ARQ 01.24 e 01.25).
+  const documents = [
+    buildFile({
+      id: MOCK_FILE_IDS.PDF,
+      name: "Manual do colaborador",
+      contentType: FILE_CONTENT_TYPES.PDF,
+      uploadedById: MOCK_FILE_UPLOADERS[2].id,
+      uploadedAt: new Date(FIXTURE_NOW - 5 * DAY_MS).toISOString(),
+      previewKey: "manual",
+    }),
+    buildFile({
+      id: MOCK_FILE_IDS.SPREADSHEET,
+      name: "Escala de dezembro",
+      contentType: FILE_CONTENT_TYPES.XLSX,
+      uploadedById: MOCK_FILE_UPLOADERS[0].id,
+      uploadedAt: new Date(FIXTURE_NOW - 7 * DAY_MS).toISOString(),
+    }),
+  ];
+
   const scenarios = [
     buildFile({
       id: MOCK_FILE_IDS.SHORT_ACCESS,
@@ -144,5 +166,5 @@ export function buildInitialFiles() {
     }),
   ];
 
-  return [...scenarios, ...regular];
+  return [...scenarios, ...documents, ...regular];
 }

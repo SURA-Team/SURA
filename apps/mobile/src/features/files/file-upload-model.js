@@ -58,7 +58,7 @@ export function describeVerification(status, name, { isUnconfirmed = false } = {
   if (status === FILE_STATUS.REMOVED) {
     return {
       tone: "danger",
-      icon: "x-circle",
+      icon: "file-rejected",
       title: "Arquivo recusado",
       description: "O arquivo não passou na verificação e foi removido.",
     };

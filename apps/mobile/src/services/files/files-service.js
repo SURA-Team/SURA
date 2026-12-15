@@ -27,10 +27,6 @@ export async function getFilePreviewUrl(fileId, context) {
   return implementation().getFilePreviewUrl(fileId, context);
 }
 
-export async function getFileUploaderOptions(context) {
-  return implementation().getFileUploaderOptions(context);
-}
-
 // Folga antes do fim da validade da URL de escrita: o envio do binário precisa
 // começar e terminar antes dela.
 const UPLOAD_URL_SAFETY_MS = 60 * 1000;
@@ -106,8 +102,8 @@ export async function renewFileUploadUrl(fileId, context) {
   return implementation().renewFileUploadUrl(fileId, context);
 }
 
-export async function listFileUploaders(params, context) {
-  return implementation().listFileUploaders(params, context);
+export async function getFileUploaderOptions(params, context) {
+  return implementation().getFileUploaderOptions(params, context);
 }
 
 export async function getFileReadUrls(fileIds, context) {
@@ -230,6 +226,8 @@ async function confirmUpload(service, upload, context) {
     throw error;
   }
 }
+
+export { downloadFileBytes } from "./download-file";
 
 export { readLocalFileSize };
 
