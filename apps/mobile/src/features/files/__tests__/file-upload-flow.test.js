@@ -168,6 +168,28 @@ describe("envio de arquivos (SPEC-001, História 1)", () => {
     expect(hasText("Etapa 3 de 3")).toBe(true);
   });
 
+  it("no Android, pede ao seletor o endereço do sistema, sem cópia no cache", async () => {
+    // A cópia do Expo Go fica fora do que o `File` lê, e o envio falhava com
+    // `FILE_READ_FAILED` antes do `createFile`.
+    const { Platform } = require("react-native");
+    jest.replaceProperty(Platform, "OS", "android");
+    await render();
+    await pick(pdf("relatorio-mensal.pdf"));
+
+    expect(DocumentPicker.getDocumentAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ multiple: true, copyToCacheDirectory: false }),
+    );
+  });
+
+  it("no iOS, mantém a cópia do seletor no cache", async () => {
+    await render();
+    await pick(pdf("relatorio-mensal.pdf"));
+
+    expect(DocumentPicker.getDocumentAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ copyToCacheDirectory: true }),
+    );
+  });
+
   it("não avança sem arquivo escolhido (US1-c2, ARQ 01.07)", async () => {
     await render();
     await press("Continuar: Detalhes");

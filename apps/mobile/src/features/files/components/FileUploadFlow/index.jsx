@@ -1,7 +1,7 @@
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
@@ -214,7 +214,11 @@ export default function FileUploadFlow({
       return DocumentPicker.getDocumentAsync({
         type: types.length > 0 ? types : "*/*",
         multiple: true,
-        copyToCacheDirectory: true,
+        // No Android, o endereço `content://` do sistema, sem cópia: o `File` do
+        // `expo-file-system` lê e envia esse endereço, e no Expo Go a cópia vai
+        // para o cache do próprio Expo Go, que o `File` não lê (`exists` falso).
+        // Também evita copiar até 25 MB antes do envio.
+        copyToCacheDirectory: Platform.OS !== "android",
       });
     }
     if (source === FILE_SOURCES.LIBRARY) {
@@ -532,6 +536,7 @@ export default function FileUploadFlow({
             disabled={isSending}
             label={footer.primary.label}
             onPress={footer.primary.onPress}
+            shrinkLabel
             size={BUTTON_SIZES.LARGE}
             style={[styles.primaryAction, isSending && styles.sendingAction]}
             textStyle={[styles.actionText, isSending && styles.sendingText]}
