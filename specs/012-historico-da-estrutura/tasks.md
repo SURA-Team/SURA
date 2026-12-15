@@ -33,7 +33,7 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 
 **Objetivo**: confirmar a base e o que ainda falta entrar
 
-- [ ] T001 Conferir na `dev` o merge do ADR-058 (#204), da SPEC-009 (#145), da SPEC-010 (#189), da SPEC-006 e da SPEC-007, trazer por `git merge` o que entrou e anotar no PR quais tarefas com ⏳ foram liberadas
+- [ ] T001 Conferir na `dev` o merge do ADR-058 (#204), da SPEC-009 (#145), da SPEC-006 e da SPEC-007, trazer por `git merge` o que entrou e anotar no PR quais tarefas com ⏳ foram liberadas
 - [x] T002 Conferir com a PO se os ajustes de [plan.md, "Ajustes do `spec.md`"](plan.md#ajustes-do-specmd) entraram na spec; sem eles, as tarefas seguem o plano, e a falta vai na descrição do PR
 
 ---
@@ -87,7 +87,7 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 - [x] T025 [US1] Gravar os vínculos dos setores do tipo, com as propriedades lidas na transação e a inserção em lote, e os responsáveis encerrados, em org/infrastructure/repositories/postgres_property_type_sector_repository.py, in_memory_property_type_sector_repository.py e org/application/property_type_sector_service.py (FR-013, D6) — depende de T023
 - [x] T026 [US1] Gravar os vínculos da lista de cargos no setor e em cada cargo, em org/infrastructure/repositories/postgres_sector_job_title_repository.py, in_memory_sector_job_title_repository.py e org/application/sector_job_title_service.py (FR-013, D6) — depende de T007 e T008
 - [x] T027 [US1] Passar `NO_HISTORY` de forma explícita em org/seed_local.py e ligar o `HistoryRecorder` aos serviços em org/api/dependencies.py, com org-tests/unit/test_SeedLocal.py e test_OrgDependencies.py ajustados — depende de T019 a T026
-- [ ] T028 [US1] ⏳ Escrever os testes e gravar os itens dos efeitos da SPEC-010 (cenário 1.9): setor inativado que perde a lista de cargos (`sectorInactivated`) e cargos religados pela inativação ou exclusão do superior, com a inserção antes do `before_commit`, em org/infrastructure/repositories/postgres_sector_repository.py, postgres_job_title_repository.py, org-tests/unit/test_StructureEffectsHistory.py e org-tests/integration/test_PostgresStructureHistory.py (D6 e D14) — espera o merge da SPEC-010; depende de T021, T022 e T026
+- T028 *(saiu desta spec: os itens dos efeitos da SPEC-010 passaram à SPEC-010, T080 e T081 dela, que recebe merge depois desta, [DEC-122](https://suricatotask.lovable.app/decisoes) q1)*
 
 **Ponto de verificação**: cada operação de escrita deixa os itens de D5 e D6, e nenhum item fica sem a alteração
 
@@ -193,7 +193,7 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 - [x] T071 [P] Resolver os PENDENTEs dos vínculos e do escopo em docs/03-modulos/estrutura-organizacional/features/feat-org-006-historico-da-estrutura-organizacional.md e docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md, com link para a spec e a SPEC-020
 - [x] T072 [P] Documentar em services/org-api/README.md as variáveis `HISTORY_NAMES_TIMEOUT_SECONDS` e `HISTORY_EXPORT_MAX_ITEMS` e a regra de passar `history` em todo método de escrita novo, e em apps/mobile/README.md o serviço de histórico
 - [x] T074 [P] Gravar o responsável principal antes e depois no item de `managers` (D17): `previousPrimaryId` e `newPrimaryId` no contrato, em services/org-api/src/org_api/domain/history.py e em mobile/features/history/history-presentation.js, com testes unitários, de contrato e Jest
-- [ ] T073 ⏳ Rodar as verificações e o passo a passo do [quickstart.md](quickstart.md), abrir o CSV exportado numa planilha e conferir as telas no Android e no iOS, com o resultado no PR — espera os merges das SPEC-006, 007 e 010; depende das fases anteriores
+- [ ] T073 ⏳ Rodar as verificações e o passo a passo do [quickstart.md](quickstart.md), abrir o CSV exportado numa planilha e conferir as telas no Android e no iOS, com o resultado no PR — espera os merges das SPEC-006 e 007; depende das fases anteriores
 
 ---
 
@@ -203,7 +203,7 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 
 - **Preparação (Fase 1)**: sem dependências.
 - **Base (Fase 2)**: T003 e T004 começam já; T005 a T009 vêm depois.
-- **US1 (Fase 3)**: depende da Base. T028 espera também a SPEC-010.
+- **US1 (Fase 3)**: depende da Base.
 - **US2 (Fase 4)**: no `org-api`, depende da Base e se testa com itens inseridos pelo repositório, sem a US1. No aplicativo, T044 a T052 andam com mock.
 - **US3 (Fase 5)**: o bloco usa os componentes da US2 (T047 e T048); o campo `history` usa o serviço de T040.
 - **US4 (Fase 6)**: independente das outras histórias.
@@ -213,7 +213,6 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 
 | Espera | Tarefas |
 | --- | --- |
-| Merge da SPEC-010 (#189) | T028 e T073 |
 | Merge da SPEC-006 | T055, T060, T064, T067 e T073 |
 | Merge da SPEC-007 | T056, T061 e T073 |
 | MCP do Figma conectado | T044, T052, T058, T062, T065 e T068 |
@@ -236,7 +235,7 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 
 | História | Cenário → tarefas de teste |
 | --- | --- |
-| 1 | 1.1 T010 e T016; 1.2 T011 e T016; 1.3 T010 e T011; 1.4 T010, T012, T013 e T016; 1.5 T014; 1.6 T016; 1.7 T017; 1.8 T018; 1.9 T011, T013, T016 e T028 |
+| 1 | 1.1 T010 e T016; 1.2 T011 e T016; 1.3 T010 e T011; 1.4 T010, T012, T013 e T016; 1.5 T014; 1.6 T016; 1.7 T017; 1.8 T018; 1.9 T011, T013 e T016 (os efeitos da SPEC-010 são testados nela, T080) |
 | 2 | 2.1 T029, T032 e T035 a T037; 2.2 T029, T032 e T035 a T037; 2.3 T029, T036 e T037; 2.4 T030 e T037; 2.5 T031; 2.6 T032 a T035 e T038; 2.7 T030 |
 | 3 | 3.1 T053 a T056; 3.2 T053 a T056; 3.3 T054 a T056 |
 | 4 | 4.1, 4.2, 4.3 e 4.4 T063 e T064 |

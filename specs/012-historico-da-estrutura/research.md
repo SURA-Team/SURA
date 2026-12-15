@@ -90,7 +90,7 @@ Campos comparados: na propriedade, `name`, `document`, `zipCode`, `stateCode`, `
 | Setor inativado, que perde a lista de cargos (SPEC-010, D8) | O setor e cada cargo retirado | `jobTitles` e `sectors` | `sectorInactivated` |
 | Cargo superior inativado ou excluído, com os de baixo religados (SPEC-010, D7) | Cada cargo religado | `parentJobTitleId` | `parentJobTitleInactivated` ou `parentJobTitleDeleted` |
 
-- A lista igual à anterior não gera item. As linhas da SPEC-010 só existem depois do merge dela.
+- A lista igual à anterior não gera item. As duas linhas da SPEC-010 são gravadas por ela (T080 e T081 da SPEC-010), que recebe merge depois desta (DEC-122 q1); os valores de `origin` ficam no contrato por esta spec.
 - **Volume:** a mudança dos setores de um tipo grava um item por propriedade do tipo. Os itens entram numa inserção em lote, na mesma transação.
 - **Motivo:** a lista completa dá o antes e o depois de `RN-ORG-148` num item só, sem reconstruir a partir de itens soltos.
 - **Como desfazer:** mudar o construtor; o contrato aceita listas de qualquer tamanho.
@@ -190,7 +190,7 @@ Formato: o do ADR-018 e do contrato, com a proteção contra fórmula que já ex
 - `x-sura-status` continua como está até a implementação, que o atualiza.
 - A conferência das operações de histórico contra o contrato oficial é desta spec (DEC-016, q7).
 - A migração parte da cabeça vigente no momento da implementação. Hoje é `20261201_spec009a`; se outra spec entrar antes, o `down_revision` acompanha.
-- **SPEC-010:** as duas mudam os mesmos repositórios. O item é gravado dentro da transação única dela e **antes** do `before_commit`, que cancela convites no Serviço de Usuários: se o histórico falhar, nenhum convite foi cancelado.
+- **SPEC-010:** as duas mudam os mesmos repositórios. O item é gravado dentro da transação única dela e **antes** do `before_commit`, que cancela convites no Serviço de Usuários: se o histórico falhar, nenhum convite foi cancelado. A SPEC-010 recebe merge depois desta e grava esses itens (DEC-122 q1).
 
 ## O que não foi conferido
 

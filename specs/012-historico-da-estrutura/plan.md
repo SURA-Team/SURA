@@ -139,12 +139,11 @@ apps/mobile/src/
 
 | O que | Espera | O que não espera |
 | --- | --- | --- |
-| Itens dos efeitos da inativação do setor e do cargo superior (D6) | Merge da SPEC-010 (#189) | Os demais itens de cargo e de setor |
 | Blocos e "Ver alterações" do setor | Merge da SPEC-006 | Propriedade |
 | Bloco do cargo | Merge da SPEC-007 | Propriedade |
 | PR pronto para revisão | Merge da SPEC-009 (#145), base desta branch (ADR-039, item 3) | Implementação |
 
-Se a SPEC-010 entrar depois desta, quem fizer o merge dela mantém `history` antes do `before_commit` (D14).
+A SPEC-010 entra depois desta (DEC-122 q1): ela grava os itens dos próprios efeitos (T080 e T081 dela) e mantém `history` antes do `before_commit` (D14).
 
 **Entregas possíveis, em ordem:** história 1; história 2 no `org-api`; telas das histórias 2 e 3; história 4. A história 4 não depende das outras e vira spec de continuação se travar por mais de 3 dias úteis (DEC-069, q1).
 
@@ -153,7 +152,7 @@ Se a SPEC-010 entrar depois desta, quem fizer o merge dela mantém `history` ant
 O que já foi decidido e entra nas tarefas. Aplicado no `spec.md` pelo Tech Lead em 2026-12-14. A lista era:
 
 1. **FR-016:** dizer que também gravam `managersChanged` a edição, a reativação e a inativação da propriedade, a transferência e a inativação de usuário e a retirada do setor do tipo (T9). Com os vários responsáveis da SPEC-013, o item traz a lista completa, com o principal primeiro.
-2. **FR-013:** incluir os efeitos da SPEC-010: o setor inativado perde a lista de cargos, e os cargos abaixo do removido passam ao superior dele (C5).
+2. **FR-013:** incluir os efeitos da SPEC-010: o setor inativado perde a lista de cargos, e os cargos abaixo do removido passam ao superior dele (C5). *Substituído em 2026-12-15 pela DEC-122 q1: esses itens passaram ao `spec.md` da SPEC-010.*
 3. **FR-014 e caso de borda do nome:** se o Serviço de Usuários não responde na gravação, o item fica sem o nome, e a alteração não é impedida (T11).
 4. **Caso de borda "Alteração sem campo alterado (por exemplo, só vínculo)":** contradiz o FR-014. O vínculo vem na lista de campos, com os nomes; a lista fica vazia no cadastro, na inativação e na reativação (D5 e D6).
 5. **FR-002 ou FR-013:** o item de efeito automático traz a origem (`RN-ORG-20` e `RN-ORG-23`; D4).
