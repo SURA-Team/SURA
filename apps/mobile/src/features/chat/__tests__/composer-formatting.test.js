@@ -9,6 +9,8 @@ const { act, create } = require("react-test-renderer");
 const { TextInput } = require("react-native");
 const Composer = require("@/features/chat/components/Composer").default;
 const { FORMATS } = require("@/features/chat/markdown/apply-format");
+const { Text } = require("react-native");
+const { MARKDOWN_HINT } = require("@/features/chat/components/Composer");
 
 let renderer;
 let onSend;
@@ -125,6 +127,19 @@ describe("barra de formatação (CHAT 32.02)", () => {
     expect(button("Lista").props.accessibilityState).toEqual({ selected: true });
   });
 
+  it("tocar de novo no botão ativo tira o formato da seleção (032-2)", () => {
+    type("Atenção: check-in às 15h");
+    selectText("Atenção");
+    press("Negrito");
+    expect(button("Negrito").props.accessibilityState).toEqual({ selected: true });
+
+    press("Negrito");
+
+    expect(field().props.value).toBe("Atenção: check-in às 15h");
+    expect(selectedText()).toBe("Atenção");
+    expect(button("Negrito").props.accessibilityState).toEqual({ selected: false });
+  });
+
   it("Link escreve [seleção](https://), deixa o cursor para o endereço e a barra some", () => {
     type("Veja o manual hoje");
     selectText("manual");
@@ -149,5 +164,43 @@ describe("barra de formatação (CHAT 32.02)", () => {
 
   it("os formatos dos botões são os seis do MVP", () => {
     expect(Object.values(FORMATS)).toEqual(["bold", "italic", "strike", "code", "list", "link"]);
+  });
+});
+
+describe("dica da marcação (CHAT 32.03; 032-3, UX/UI de 2026-12-15)", () => {
+  const hints = () => renderer.root.findAllByType(Text).filter((node) => node.props.children === MARKDOWN_HINT);
+
+  it("o texto é o do frame, com o tachado de dois tis", () => {
+    expect(MARKDOWN_HINT).toBe("Use **negrito**, _itálico_, ~~tachado~~, `código`, listas com - e links.");
+  });
+
+  it("aparece com o campo em foco e texto escrito, sem seleção", () => {
+    expect(hints()).toHaveLength(0);
+
+    act(() => field().props.onFocus());
+    expect(hints()).toHaveLength(0);
+
+    type("**Atenção:** check-in às _15h_");
+    expect(hints()).toHaveLength(1);
+  });
+
+  it("some com texto selecionado, quando a barra aparece (CHAT 32.02)", () => {
+    act(() => field().props.onFocus());
+    type("Atenção: check-in às 15h");
+    selectText("Atenção");
+
+    expect(toolbars()).toHaveLength(1);
+    expect(hints()).toHaveLength(0);
+  });
+
+  it("some quando o campo perde o foco e depois do envio", () => {
+    act(() => field().props.onFocus());
+    type("Atenção");
+    act(() => field().props.onBlur());
+    expect(hints()).toHaveLength(0);
+
+    act(() => field().props.onFocus());
+    act(() => sendButton().props.onPress());
+    expect(hints()).toHaveLength(0);
   });
 });

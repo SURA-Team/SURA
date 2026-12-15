@@ -27,6 +27,11 @@ const STICK_TO_END_DISTANCE = 80;
  * Carregando, os balões em esqueleto com "Carregando mensagens…" (CHAT
  * 24.02). Sem mensagens nem avisos, o estado vazio: `empty`, quando a tela
  * tem um próprio (CHAT 24.03), ou o da SPEC-022.
+ *
+ * A mensagem enviada daqui com a prévia do link indisponível
+ * (`linkPreviewUnavailable`, os `clientMessageId` de `useConversationMessages`)
+ * ganha, depois de confirmada, a nota "Sem prévia" abaixo do balão (SPEC-032,
+ * CHAT 32.08).
  */
 export default function MessageArea({
   notices = [],
@@ -35,6 +40,7 @@ export default function MessageArea({
   viewerId,
   showAuthors = false,
   isLoading = false,
+  linkPreviewUnavailable = [],
   onRetry,
   empty,
   context,
@@ -77,6 +83,11 @@ export default function MessageArea({
                   day={group.day}
                   isOwn={entry.pending ? true : entry.message.author?.id === viewerId}
                   key={keyOf(entry)}
+                  linkPreviewUnavailable={
+                    !entry.pending &&
+                    !entry.message.linkPreview &&
+                    linkPreviewUnavailable.includes(entry.message.clientMessageId)
+                  }
                   message={entry.message}
                   onRetry={entry.pending ? () => onRetry?.(entry.pending.clientMessageId) : undefined}
                   showAuthor={showAuthors}

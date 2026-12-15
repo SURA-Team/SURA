@@ -37,6 +37,7 @@ function segmentStyle(segment, tone) {
     bold && styles.bold,
     italic && styles.italic,
     decorations.length > 0 && { textDecorationLine: decorations.join(" ") },
+    segment.href && tone !== FORMATTED_TEXT_TONES.OWN && styles.linkReceived,
     marks.includes("code") && [styles.code, tone === FORMATTED_TEXT_TONES.OWN ? styles.codeOwn : styles.codeReceived],
   ].filter(Boolean);
 
@@ -130,8 +131,11 @@ const styles = StyleSheet.create({
   bold: { ...fontVariants.inter.bold },
   italic: { fontStyle: "italic" },
   code: { fontFamily: MONOSPACE },
-  // Código no balão recebido: vermelho 700 (CHAT 32.01). O frame não desenha
-  // código no balão enviado; lá ele fica na cor do texto do balão.
+  // Código: no balão recebido, vermelho 700; no enviado, branco, na fonte
+  // monoespaçada (CHAT 32.01 e 32.10).
   codeReceived: { color: colors.palette.red[700] },
   codeOwn: { color: colors.text.onBrand },
+  // Link no balão recebido: primário 600, sublinhado (CHAT 32.10). No enviado,
+  // fica na cor do texto do balão, sublinhado.
+  linkReceived: { color: colors.palette.primary[600] },
 });

@@ -30,46 +30,9 @@ export const FORMAT_BUTTONS = Object.freeze([
   { format: FORMATS.LINK, label: "Link" },
 ]);
 
-const WRAPPERS = {
-  [FORMATS.BOLD]: "**",
-  [FORMATS.ITALIC]: "_",
-  [FORMATS.STRIKE]: "~~",
-  [FORMATS.CODE]: "`",
-};
-
-/**
- * Formatos já aplicados ao texto selecionado, para o botão aparecer ativo
- * (CHAT 32.02: "Atenção" selecionado, com o negrito aplicado). Um formato de
- * envolver está ativo quando a seleção está entre os símbolos dele; a lista,
- * quando todas as linhas da seleção começam por `- `.
- *
- * @param {string} text
- * @param {{ start: number, end: number }} selection
- * @returns {string[]}
- */
-export function appliedFormats(text, selection) {
-  const start = Math.min(selection?.start ?? 0, selection?.end ?? 0);
-  const end = Math.max(selection?.start ?? 0, selection?.end ?? 0);
-  if (typeof text !== "string" || start === end) return [];
-
-  const before = text.slice(0, start);
-  const after = text.slice(end);
-  const active = Object.entries(WRAPPERS)
-    .filter(([format, delim]) => {
-      if (!before.endsWith(delim) || !after.startsWith(delim)) return false;
-      // `_` e `` ` `` não contam quando fazem parte de um símbolo mais longo.
-      if (format === FORMATS.ITALIC || format === FORMATS.CODE) {
-        return !before.endsWith(delim + delim) && !after.startsWith(delim + delim);
-      }
-      return true;
-    })
-    .map(([format]) => format);
-
-  const lines = text.slice(start, end).split("\n").filter((line) => line.trim());
-  if (lines.length > 0 && lines.every((line) => line.startsWith("- "))) active.push(FORMATS.LIST);
-
-  return active;
-}
+// Formatos já aplicados à seleção, para o botão ativo (CHAT 32.02). Fica em
+// `apply-format.js`, que também tira o formato ativo no segundo toque.
+export { appliedFormats } from "@/features/chat/markdown/apply-format";
 
 function FormatIcon({ format, color }) {
   return (

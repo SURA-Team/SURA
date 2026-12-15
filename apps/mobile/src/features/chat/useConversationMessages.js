@@ -94,6 +94,10 @@ export function createConversationMessagesStore(conversationId, context, options
     // Ainda não confirmadas: `{ clientMessageId, body, createdAt, status, canRetry }`.
     pending: [],
     refusal: null,
+    // `clientMessageId` das mensagens enviadas daqui com a prévia do link
+    // indisponível, para a nota abaixo do balão (SPEC-032, CHAT 32.08). Só na
+    // memória, com a conversa aberta (DEC-017 q4).
+    linkPreviewUnavailable: [],
     // Último envio sozinho das que esperavam a internet: `{ count, at }`.
     flushed: null,
     isFlushing: false,
@@ -400,9 +404,10 @@ export function createConversationMessagesStore(conversationId, context, options
   /**
    * Envia o texto. Devolve `false` quando ele não pode ser enviado.
    * `linkPreviewId` (SPEC-032) vai só quando o campo de escrever tem a prévia
-   * pronta e não removida; a repetição leva o mesmo.
+   * pronta e não removida; a repetição leva o mesmo. `linkPreviewUnavailable`
+   * marca a mensagem para a nota "Sem prévia" (CHAT 32.08).
    */
-  function send(body, { linkPreviewId } = {}) {
+  function send(body, { linkPreviewId, linkPreviewUnavailable = false } = {}) {
     if (!isSendableText(body) || state.refusal) return false;
 
     deps.markInteraction();
@@ -421,6 +426,9 @@ export function createConversationMessagesStore(conversationId, context, options
           ...(linkPreviewId ? { linkPreviewId } : {}),
         },
       ],
+      ...(linkPreviewUnavailable && !linkPreviewId
+        ? { linkPreviewUnavailable: [...state.linkPreviewUnavailable, clientMessageId] }
+        : {}),
     });
     if (!offline) deliver(clientMessageId);
 
@@ -477,7 +485,7 @@ export function createConversationMessagesStore(conversationId, context, options
 
 /**
  * Hook da conversa aberta: `{ status, error, messages, pending, refusal,
- * flushed, isFlushing, isLoading, isWaiting, send, retry, reload, hideFlushed }`.
+ * linkPreviewUnavailable, flushed, isFlushing, isLoading, isWaiting, send, retry, reload, hideFlushed }`.
  *
  * @param {string} conversationId
  * @param {{ roles?: string[], userId?: string }} context quem pergunta.

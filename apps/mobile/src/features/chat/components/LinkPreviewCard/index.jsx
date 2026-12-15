@@ -20,8 +20,13 @@ import { colors, fontVariants } from "@/theme";
 // do site (ADR-051, item 1), e fica só na memória (DEC-017 q4). Enquanto ela
 // carrega, a área mostra o ícone de imagem, como no frame.
 //
-// O balão recebido não tem frame próprio: usa as cores do cartão do campo de
-// escrever (CHAT 32.06), pendente de confirmação da UX/UI.
+// Balão recebido (CHAT 32.10, nó 6001:648): fundo marrom 100, borda cinza
+// 200, título cinza 900, descrição e site cinza 600; enviado, primário 700.
+//
+// Respostas da UX/UI de 2026-12-15 (tarefa do Suricato 7d5927e6): no campo de
+// escrever e no balão, o título e a descrição vão até 2 linhas e o site até 1,
+// com reticências (032-9); no balão, tocar no cartão abre o link, como tocar
+// no link do texto (`onPress`, 032-8).
 
 export const LINK_PREVIEW_CARD_VARIANTS = Object.freeze({
   COMPOSER: "composer",
@@ -36,6 +41,9 @@ export const LINK_PREVIEW_REMOVE_LABEL = "Remover prévia";
 const THUMBNAIL_SIZE = 56;
 const BUBBLE_IMAGE_HEIGHT = 120;
 const REMOVE_SIZE = 28;
+/** Linhas do título, da descrição e do site, com reticências (032-9). */
+export const LINK_PREVIEW_LINES = Object.freeze({ title: 2, description: 2, site: 1 });
+
 // Área de toque de 44 pontos em volta do botão de 28 (CHAT 32.06).
 const REMOVE_HIT_SLOP = (44 - REMOVE_SIZE) / 2;
 
@@ -90,6 +98,7 @@ function LoadingCard({ onRemove }) {
  * @param {boolean} [props.loading] só no campo de escrever (CHAT 32.05).
  * @param {() => void} [props.onRemove] só no campo de escrever.
  * @param {"own" | "received"} [props.tone] só no balão.
+ * @param {() => void} [props.onPress] só no balão: abre o link.
  * @param {boolean} [props.deferImageUntilInteraction] mensagem que chegou pelo
  *   tempo real (N10).
  * @param {object} [props.context] quem pergunta, só para o mock.
@@ -102,6 +111,7 @@ export default function LinkPreviewCard({
   tone = LINK_PREVIEW_CARD_TONES.OWN,
   deferImageUntilInteraction = false,
   context,
+  onPress,
 }) {
   const { image, failed, markFailed } = useLinkPreviewImage(loading ? null : preview, {
     deferUntilInteraction: deferImageUntilInteraction,
@@ -138,17 +148,17 @@ export default function LinkPreviewCard({
           ) : null}
           <View style={styles.composerColumn}>
             {preview.title ? (
-              <Text numberOfLines={1} style={styles.composerTitle}>
+              <Text numberOfLines={LINK_PREVIEW_LINES.title} style={styles.composerTitle}>
                 {preview.title}
               </Text>
             ) : null}
             {preview.description ? (
-              <Text numberOfLines={1} style={styles.composerDescription}>
+              <Text numberOfLines={LINK_PREVIEW_LINES.description} style={styles.composerDescription}>
                 {preview.description}
               </Text>
             ) : null}
             {preview.siteName ? (
-              <Text numberOfLines={1} style={styles.composerSite}>
+              <Text numberOfLines={LINK_PREVIEW_LINES.site} style={styles.composerSite}>
                 {preview.siteName}
               </Text>
             ) : null}
@@ -162,10 +172,15 @@ export default function LinkPreviewCard({
   const own = tone !== LINK_PREVIEW_CARD_TONES.RECEIVED;
 
   return (
-    <View
+    <Pressable
+      accessibilityHint={onPress ? "Abre o endereço no navegador" : undefined}
       accessibilityLabel={label}
+      accessibilityRole={onPress ? "link" : undefined}
       accessible
+      disabled={!onPress}
+      onPress={onPress}
       style={[styles.bubbleCard, own ? styles.bubbleCardOwn : styles.bubbleCardReceived]}
+      testID="link-preview-card"
     >
       {showsImageArea ? (
         <View
@@ -192,24 +207,31 @@ export default function LinkPreviewCard({
       ) : null}
       <View style={styles.bubbleColumn}>
         {preview.title ? (
-          <Text style={[styles.bubbleTitle, own ? styles.bubbleTitleOwn : styles.bubbleTitleReceived]}>
+          <Text
+            numberOfLines={LINK_PREVIEW_LINES.title}
+            style={[styles.bubbleTitle, own ? styles.bubbleTitleOwn : styles.bubbleTitleReceived]}
+          >
             {preview.title}
           </Text>
         ) : null}
         {preview.description ? (
           <Text
+            numberOfLines={LINK_PREVIEW_LINES.description}
             style={[styles.bubbleDescription, own ? styles.bubbleDescriptionOwn : styles.bubbleDescriptionReceived]}
           >
             {preview.description}
           </Text>
         ) : null}
         {preview.siteName ? (
-          <Text numberOfLines={1} style={[styles.bubbleSite, own ? styles.bubbleSiteOwn : styles.bubbleSiteReceived]}>
+          <Text
+            numberOfLines={LINK_PREVIEW_LINES.site}
+            style={[styles.bubbleSite, own ? styles.bubbleSiteOwn : styles.bubbleSiteReceived]}
+          >
             {preview.siteName}
           </Text>
         ) : null}
       </View>
-    </View>
+    </Pressable>
   );
 }
 

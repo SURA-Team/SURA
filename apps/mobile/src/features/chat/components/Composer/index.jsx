@@ -14,6 +14,10 @@ import { colors, fontVariants } from "@/theme";
 // frame não desenha o aviso: texto e posição a confirmar com a UX/UI.
 export const MESSAGE_LIMIT_NOTICE = "A mensagem passou do limite de 4.000 caracteres.";
 
+// Dica da marcação abaixo do campo (CHAT 32.03), com o tachado de dois tis
+// (resposta da UX/UI de 2026-12-15, tarefa do Suricato 7d5927e6, item 032-3).
+export const MARKDOWN_HINT = "Use **negrito**, _itálico_, ~~tachado~~, `código`, listas com - e links.";
+
 const SEND_BUTTON_SIZE = 44;
 
 /**
@@ -66,12 +70,21 @@ function useKeyboardHeight() {
  *   prévia pronta e não removida; durante "carregando", sai na hora, sem ela
  *   (DEC-101 q1, N16). Os envios saem na ordem dos toques, mesmo quando um
  *   espera a prévia pedida de novo (N15).
+ * - Com o campo em foco e texto escrito, sem seleção e sem a prévia de link,
+ *   a dica da marcação aparece abaixo do campo (CHAT 32.03). Os frames com a
+ *   barra de formatação (CHAT 32.02) e com a prévia (CHAT 32.05 e 32.06) não a
+ *   mostram, nem o campo vazio e sem foco (CHAT 32.01 e 32.08).
+ * - Se a prévia do link do texto ficou indisponível (CHAT 32.08), o envio
+ *   avisa `onSend` com `{ linkPreviewUnavailable: true }`, para a conversa
+ *   mostrar a nota abaixo do balão.
  *
  * O campo fica fixo acima do teclado, fora de uma rolagem; por isso é um
  * `TextInput` próprio, na lista de exceções do `eslint.config.js`.
  *
- * @param {(body: string, options?: { linkPreviewId: string }) => boolean} onSend
- *   recebe o texto como foi escrito e, com prévia, `{ linkPreviewId }`.
+ * @param {(body: string, options?: { linkPreviewId?: string,
+ *   linkPreviewUnavailable?: boolean }) => boolean} onSend recebe o texto como
+ *   foi escrito e, com prévia, `{ linkPreviewId }`; com a prévia indisponível,
+ *   `{ linkPreviewUnavailable: true }`.
  * @param {boolean} [isOffline] sem conexão: a prévia não é pedida (CHAT 32.09).
  * @param {object} [context] quem pergunta, só para o mock.
  */
@@ -129,10 +142,12 @@ export default function Composer({ onSend, isOffline = false, context }) {
     setSelection({ start: 0, end: 0 });
     setForcedSelection(null);
     const withPreview = linkPreview.status === LINK_PREVIEW_DRAFT_STATUS.READY;
+    const previewUnavailable = linkPreview.status === LINK_PREVIEW_DRAFT_STATUS.UNAVAILABLE;
     const preview = linkPreview.takeForSend(body).catch(() => null);
     // Sem prévia pronta e sem envio esperando, sai na hora (DEC-101 q1).
     if (!withPreview && waitingSendsRef.current === 0) {
-      onSend?.(body);
+      if (previewUnavailable) onSend?.(body, { linkPreviewUnavailable: true });
+      else onSend?.(body);
       return;
     }
 
@@ -141,6 +156,7 @@ export default function Composer({ onSend, isOffline = false, context }) {
       .then(() => preview)
       .then((linkPreviewId) => {
         if (linkPreviewId) onSend?.(body, { linkPreviewId });
+        else if (previewUnavailable) onSend?.(body, { linkPreviewUnavailable: true });
         else onSend?.(body);
       })
       .catch(() => {})
@@ -156,6 +172,7 @@ export default function Composer({ onSend, isOffline = false, context }) {
 
   const previewLoading = linkPreview.status === LINK_PREVIEW_DRAFT_STATUS.LOADING;
   const previewReady = linkPreview.status === LINK_PREVIEW_DRAFT_STATUS.READY && linkPreview.preview;
+  const showsHint = isFocused && text.length > 0 && !hasSelection && !previewLoading && !previewReady;
 
   return (
     <View style={[styles.container, { paddingBottom: 8 + keyboardInset }]}>
@@ -206,6 +223,7 @@ export default function Composer({ onSend, isOffline = false, context }) {
           style={[styles.send, canSend ? styles.sendActive : styles.sendInactive]}
         />
       </View>
+      {showsHint ? <Text style={styles.hint}>{MARKDOWN_HINT}</Text> : null}
     </View>
   );
 }
@@ -264,6 +282,14 @@ const styles = StyleSheet.create({
   sendInactive: {
     borderColor: colors.palette.grey[200],
     backgroundColor: colors.palette.grey[200],
+  },
+  // 8 pontos entre o campo e a dica (CHAT 32.03), com o `gap` de 6.
+  hint: {
+    marginTop: 2,
+    fontSize: 11,
+    lineHeight: 16,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[500],
   },
   limit: {
     fontSize: 13,

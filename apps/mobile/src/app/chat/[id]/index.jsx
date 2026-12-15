@@ -203,6 +203,7 @@ export default function ConversationScreen() {
             context={context}
             empty={isDirect && showsComposer ? <DirectEmpty conversation={conversation} /> : undefined}
             isLoading={messages.isLoading}
+            linkPreviewUnavailable={messages.linkPreviewUnavailable}
             messages={messages.messages}
             notices={notices}
             onRetry={messages.retry}

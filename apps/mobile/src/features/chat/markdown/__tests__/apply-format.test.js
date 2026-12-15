@@ -1,4 +1,4 @@
-import { FORMATS, applyFormat } from "../apply-format";
+import { FORMATS, appliedFormats, applyFormat } from "../apply-format";
 import { parse, plainText } from "../index";
 
 // Botões de formatação aplicados ao texto selecionado (SPEC-032, T017, parte
@@ -139,5 +139,53 @@ describe("applyFormat sem efeito", () => {
 
   it("seleção fora do texto é limitada ao tamanho dele", () => {
     expect(applyFormat("abc", { start: 1, end: 99 }, FORMATS.BOLD).text).toBe("a**bc**");
+  });
+});
+
+describe("applyFormat no formato já aplicado (032-2, UX/UI de 2026-12-15)", () => {
+  it.each([
+    [FORMATS.BOLD, "Chegada **amanhã** cedo"],
+    [FORMATS.ITALIC, "Chegada _amanhã_ cedo"],
+    [FORMATS.STRIKE, "Chegada ~~amanhã~~ cedo"],
+    [FORMATS.CODE, "Chegada `amanhã` cedo"],
+  ])("%s de novo tira os símbolos e mantém a seleção", (format, formatted) => {
+    const selection = selectionOf(formatted, "amanhã");
+    expect(appliedFormats(formatted, selection)).toContain(format);
+
+    const result = applyFormat(formatted, selection, format);
+
+    expect(result.text).toBe("Chegada amanhã cedo");
+    expect(result.text.slice(result.selection.start, result.selection.end)).toBe("amanhã");
+    expect(appliedFormats(result.text, result.selection)).not.toContain(format);
+  });
+
+  it("aplicar e tocar de novo volta ao texto original", () => {
+    const text = "Chegada amanhã cedo";
+    const once = applyFormat(text, selectionOf(text, "amanhã"), FORMATS.STRIKE);
+    const twice = applyFormat(once.text, once.selection, FORMATS.STRIKE);
+
+    expect(twice).toEqual({ text, selection: selectionOf(text, "amanhã") });
+  });
+
+  it("só tira o formato tocado: negrito dentro de tachado continua tachado", () => {
+    const text = "~~**amanhã**~~";
+    const result = applyFormat(text, selectionOf(text, "amanhã"), FORMATS.BOLD);
+
+    expect(result.text).toBe("~~amanhã~~");
+    expect(appliedFormats(result.text, result.selection)).toEqual([FORMATS.STRIKE]);
+  });
+
+  it("itálico com `_` não tira o `__` de outro símbolo", () => {
+    const text = "__amanhã__";
+    expect(appliedFormats(text, selectionOf(text, "amanhã"))).not.toContain(FORMATS.ITALIC);
+    expect(applyFormat(text, selectionOf(text, "amanhã"), FORMATS.ITALIC).text).toBe("___amanhã___");
+  });
+
+  it("lista de novo tira o '- ' de cada linha e mantém as linhas selecionadas", () => {
+    const text = "Itens:\n- lençol\n- toalha";
+    const result = applyFormat(text, selectionOf(text, "- lençol\n- toalha"), FORMATS.LIST);
+
+    expect(result.text).toBe("Itens:\nlençol\ntoalha");
+    expect(result.text.slice(result.selection.start, result.selection.end)).toBe("lençol\ntoalha");
   });
 });

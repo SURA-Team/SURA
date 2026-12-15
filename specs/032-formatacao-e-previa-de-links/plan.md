@@ -177,6 +177,18 @@ Como desfazer: cancelar o pedido com `AbortController` no envio, só no aplicati
   - **Como desfazer:** tirar a contagem da rota e a configuração do limite.
   - **Como ficou (aceito de antemão no modo direto, 2026-12-14):** tabela `link_preview_image_fetches` na migração `20261210_chat032`, contagem do último minuto sob a mesma trava por colaborador de `createLinkPreview` (os dois se serializam numa transação curta), linha gravada antes da busca; imagem do cache não conta; `CHAT_LINK_PREVIEW_IMAGE_MAX_PER_MINUTE` (padrão 60); a rotina `chat-member-reconciliation` apaga as linhas com mais de 1 minuto. Desfazer a trava única: dar à imagem uma chave de trava própria.
 
+**Respostas da UX/UI de 2026-12-15 (tarefa do Suricato 7d5927e6, concluída em 2026-12-15).** Vieram da tarefa UX/UI do Suricato e substituem as decisões provisórias que havia sobre estes pontos, inclusive o "`applyFormat` provisório até o CHAT 32.02" e o cartão do balão recebido "sem frame próprio":
+- **032-1:** os símbolos de marcação continuam visíveis no campo de escrever (CHAT 32.03). Confirmado como está.
+- **032-2:** tocar de novo num botão de formato ativo tira o formato da seleção (os símbolos em volta, ou o `- ` das linhas da lista), e o texto continua selecionado. O botão de link não tem estado ativo, então não entra.
+- **032-3:** o campo de escrever mostra a dica do CHAT 32.03, com `~~tachado~~` (dois tis): "Use \*\*negrito\*\*, \_itálico\_, \~\~tachado\~\~, \`código\`, listas com - e links.". Aparece com o campo em foco e texto escrito, sem seleção e sem a prévia de link, como nos frames 32.02, 32.03, 32.05 e 32.06.
+- **032-4:** cores dos balões pelo CHAT 32.10 (nó 6001:648). Recebido: código vermelho 700, link primário 600 sublinhado, cartão marrom 100 com borda cinza 200, título cinza 900, descrição e site cinza 600; enviado: código branco na fonte monoespaçada, cartão primário 700. O link do balão recebido passou a primário 600; o resto já conferia. O balão recebido com prévia mantém o espaço de 12 pontos do balão, como no frame.
+- **032-5:** fonte monoespaçada do sistema para o código. Confirmado como está.
+- **032-6:** com leitor de tela, o balão que tem link ganha a ação "Abrir link", que abre o primeiro link pelo mesmo caminho do toque (`openLink`).
+- **032-7:** a mensagem enviada com a prévia indisponível ganha, abaixo do balão, a nota do CHAT 32.08: "Sem prévia. A mensagem foi enviada normalmente.", sem o motivo (N5, cenário 2.2). A marca fica só na memória da conversa aberta (DEC-017 q4) e vale para o envio em que a prévia já estava indisponível.
+- **032-8:** tocar no cartão da prévia no balão abre o link, como tocar no link.
+- **032-9:** na prévia, antes do envio e no balão, o título e a descrição vão até 2 linhas e o site até 1, com reticências.
+- **Como desfazer:** reverter as mudanças em `apply-format.js`, `Composer`, `MessageBubble`, `MessageArea`, `LinkPreviewCard`, `FormattedText` e `useConversationMessages.js`, com os testes delas.
+
 ## Pendências de tela e escopo
 
 Nenhuma pendente. Os dois pontos sem frame foram decididos pela UX/UI na **DEC-101**, em 2026-12-11, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes), com a resposta recomendada:

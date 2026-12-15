@@ -14,6 +14,7 @@ const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { Text, TextInput } = require("react-native");
 const Composer = require("@/features/chat/components/Composer").default;
+const { MARKDOWN_HINT } = require("@/features/chat/components/Composer");
 const {
   LINK_PREVIEW_LOADING_LABEL,
   LINK_PREVIEW_REMOVE_LABEL,
@@ -170,8 +171,27 @@ describe("prévia de link no campo de escrever", () => {
     expect(removeButtons()).toHaveLength(0);
     expect(texts().filter((value) => typeof value === "string" && /erro|falh/i.test(value))).toEqual([]);
 
+    // A nota "Sem prévia" da conversa (CHAT 32.08) depende deste aviso.
     await pressSend();
-    expect(onSend).toHaveBeenCalledWith(URL_B);
+    expect(onSend).toHaveBeenCalledWith(URL_B, { linkPreviewUnavailable: true });
+  });
+
+  it("(CHAT 32.03, 32.05 e 32.06) a dica da marcação some enquanto a prévia aparece", async () => {
+    const pending = deferred();
+    createLinkPreview.mockReturnValue(pending.promise);
+    await render();
+    await act(async () => field().props.onFocus());
+    await type(`Veja: ${URL_A}`);
+    expect(texts()).toContain(MARKDOWN_HINT);
+
+    await advance(LINK_PREVIEW_DEBOUNCE_MS);
+    expect(isLoading()).toBe(true);
+    expect(texts()).not.toContain(MARKDOWN_HINT);
+
+    await act(async () => pending.resolve(ready(URL_A)));
+    await flush();
+    expect(texts()).toContain("Escala da semana");
+    expect(texts()).not.toContain(MARKDOWN_HINT);
   });
 
   it("(CHAT 32.09) sem conexão, nenhum pedido e nenhuma prévia", async () => {
