@@ -247,7 +247,7 @@ Pelo teste de mão única do AGENTS.md, isso muda o schema e retira a exigência
   - um log de erro com os mesmos campos.
 
   A correção é manual: quem opera procura os convites pela `operationKey` e decide repetir a operação ou reenviar os convites.
-- **Histórico funcional (ADR-029):** o `org-api` ainda não tem histórico, que é da SPEC-012. O do convite já é `invitation_events`.
+- **Histórico funcional (ADR-029):** o histórico do `org-api` é da SPEC-012, que recebe merge antes desta. Os itens dos efeitos desta spec são gravados aqui, com o `history` dela (D31 no [plano](plan.md#decisão-de-2026-12-15)). O do convite já é `invitation_events`.
 
 ## D14. Permissões
 
@@ -296,6 +296,8 @@ A conferência no aceite e um novo cancelamento depois da conclusão ficam como 
    - Os bloqueios e os avisos de sucesso seguem os frames 10.x da página da spec, que substituem os PROP, SET e CARG 03.x e os VINC 12.1 e 14 (D20).
 
 **Em 2026-12-14:** a SPEC-005 está na `dev`; as SPEC-006, 007 e 008, não. As telas desta spec (T057 a T064 e T067 a T074) esperam as três, e os serviços do aplicativo (T066 e T079) não.
+
+**Em 2026-12-15 (DEC-122 q1):** a ordem de merge é SPEC-006 e SPEC-007 → SPEC-008 → SPEC-012 → esta spec (D31 no [plano](plan.md#decisão-de-2026-12-15)).
 
 **Motivo:** o backend não depende das telas, e as quatro specs dependem do backend desta. A branch empilhada só permite um nível (ADR-039).
 

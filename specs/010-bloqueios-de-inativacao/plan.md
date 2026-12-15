@@ -1,6 +1,6 @@
 # Plano de implementação: Bloqueios de inativação e cancelamento de convites
 
-**Branch da spec**: `feat/SPEC-010-bloqueios-de-inativacao` | **Data**: 2026-12-08, revisto em 2026-12-10 e 2026-12-14 | **Spec**: [spec.md](spec.md)
+**Branch da spec**: `feat/SPEC-010-bloqueios-de-inativacao` | **Data**: 2026-12-08, revisto em 2026-12-10, 2026-12-14 e 2026-12-15 | **Spec**: [spec.md](spec.md)
 
 **Entrada**: especificação da funcionalidade em `specs/010-bloqueios-de-inativacao/spec.md`
 
@@ -111,7 +111,7 @@ O aviso a quem enviou o convite cancelado não é desta spec: vai para a SPEC-04
   - **Revisto neste PR:** [ADR-026 — Convite e credencial temporária](../../docs/02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md), com a seção "Cancelamento pela Estrutura Organizacional" (D2, D12 e D14).
   - **Seguidos:** ADR-001, ADR-007, ADR-008, ADR-010, ADR-011, ADR-012, ADR-017, ADR-019, ADR-021, ADR-025, ADR-029, ADR-030 e ADR-031.
 - **Conflitos com outras specs** (AGENTS.md, "Como agir", item 5):
-  - **SPEC-005 (já na `dev`), #142 (SPEC-006), #141 (SPEC-007) e #143 (SPEC-008), ainda fora da `dev` em 2026-12-14:** os mocks e as telas delas seguem o contrato atual, que este PR só amplia. A ordem e a divisão das telas estão em D17. As decisões 4 da SPEC-005, 3 da SPEC-006, 5 da SPEC-007 e 3 da SPEC-008, que deixavam pontos para este plano, ficam atendidas assim:
+  - **SPEC-005 (já na `dev`), #142 (SPEC-006), #141 (SPEC-007) e #143 (SPEC-008), ainda fora da `dev` em 2026-12-14:** os mocks e as telas delas seguem o contrato atual, que este PR só amplia. A ordem e a divisão das telas estão em D17. A ordem de merge é SPEC-006 e SPEC-007 → SPEC-008 → SPEC-012 → esta spec (DEC-122 q1), e as verificações no modo API que essas specs deixavam para depois desta vieram para cá (T082 a T084, D31). As decisões 4 da SPEC-005, 3 da SPEC-006, 5 da SPEC-007 e 3 da SPEC-008, que deixavam pontos para este plano, ficam atendidas assim:
     - o aplicativo das retiradas é da SPEC-008;
     - a quantidade de convites nas confirmações é desta spec;
     - o 503 da tela de cargo segue o CARG 10.05, com o título da DEC-083 q2 (D20).
@@ -119,7 +119,7 @@ O aviso a quem enviou o convite cancelado não é desta spec: vai para a SPEC-04
   - **SPEC-005 e SPEC-006 (DEC-061 q1):** o PROP 05.24 e o SET 06.48 ficam sem o número de convites cancelados até o contrato trazê-lo. O contrato passa a trazê-lo neste PR (`effects.cancelledInvitationsCount`, D19). As duas specs não precisam mudar: o campo é opcional, e os mocks e as telas delas continuam válidos. A troca do aviso de sucesso pelo PROP 10.04 e pelo SET 10.04 é desta spec, sobre a versão delas (D17 e D20).
   - **SPEC-040 — Notificações do SURA (DEC-060):** o aviso a quem enviou o convite cancelado é dela, e não mais da SPEC-028 (#165). O motivo, a origem e a `operationKey` gravados aqui são a base desse aviso. O NOTIF 10.01 da página da spec no Figma é dela e não é implementado aqui.
   - **SPEC-011 (mapa-G1, T4 e C2):** as operações de bloqueio desta spec, inclusive o uso de `countStructureUserLinks`, continuam a devolver 403 `FORBIDDEN` quando quem chama tem `users.links.read` só com escopo (D14). Só a SPEC-011 converte esse 403 em número ausente, e só nos campos agregados dela. O campo de propriedades distintas por cargo entra em `countStructureUserLinks` como opcional, pela SPEC-011, depois do merge desta (T1).
-  - **SPEC-012 (mapa-G1, C5 e T9):** os efeitos automáticos desta spec (retirada dos cargos do setor inativado, religação dos cargos de baixo) geram item de histórico pela SPEC-012, no mesmo `before_commit` (D1). Esta spec não grava histórico funcional (D13).
+  - **SPEC-012 (mapa-G1, C5 e T9; DEC-122 q1):** a SPEC-012 recebe merge antes desta. Os itens de histórico dos efeitos automáticos desta spec (retirada dos cargos do setor inativado, religação dos cargos de baixo) passam a ser gravados aqui, com o `history` da SPEC-012, na transação única e antes do `before_commit` (D1 e D31). Vieram da SPEC-012 a T028 e a parte do FR-013 e do cenário 1.9 sobre esses efeitos. Fora isso, esta spec não grava histórico funcional (D13).
   - **Os mesmos arquivos de contrato** são alterados por várias specs abertas. O segundo PR a receber merge resolve o conflito de texto.
 - **Regras em revisão:** `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-62` a `RN-ORG-64`, `RN-ORG-100` e `RN-ORG-101` ainda tratam convites e responsabilidades como impedimento. A conciliação é da TASK-DOC-052. Esta spec segue a TASK-DOC-066 e o contrato.
 
@@ -145,6 +145,10 @@ Decisões tomadas pelo Tech Lead em 2026-12-14, depois da implementação do bac
 - **D28 — Textos do ADR-052.** Decisão (Tech Lead, 2026-12-14): o item 4 passa a citar `removedJobTitlesCount`, e a primeira e a quarta consequências, as operações e as consultas prévias que já estão nos contratos. Motivo: os três trechos descreviam o estado anterior a esta spec; a decisão do ADR não muda. Como desfazer: reverter os três trechos.
 - **D29 — Segredo obrigatório no `org-api`.** Decisão (Tech Lead, 2026-12-14): fora de `local` e `test`, o `org-api` não sobe sem `SERVICE_CLIENT_SECRET`, como o `users-api`, o `chat-api` e o `tasks-api`; no Compose, ele passa a rodar com `SURA_ENV=local`, como os outros serviços. Motivo: sem o segredo, o Serviço de Usuários recusaria as contagens e o cancelamento, e a falha só apareceria no uso. Como desfazer: retirar a conferência de `settings.py` e voltar o `SURA_ENV` do Compose.
 - **D30 — Parâmetro desconhecido nas consultas prévias de inativação.** Decisão (Tech Lead, 2026-12-14): as consultas de propriedade, setor e cargo respondem 400 `VALIDATION_ERROR` a qualquer parâmetro de consulta, como as duas de retirada. Motivo: é a regra do ADR-011, e as cinco consultas ficam iguais. Como desfazer: retirar a validação das três rotas e o 400 do contrato.
+
+## Decisão de 2026-12-15
+
+- **D31 — Última da estrutura a receber merge.** Decisão (Tech Lead, [DEC-122](https://suricatotask.lovable.app/decisoes) q1, 2026-12-15): esta spec recebe merge depois das SPEC-006, 007, 008 e 012. Ela passa a gravar no histórico da SPEC-012 os itens dos próprios efeitos (T080 e T081, que eram a T028 da SPEC-012) e assume as verificações no modo API que as outras deixavam para depois dela: a T037 da SPEC-006, a T045 da SPEC-007 e a T068 da SPEC-008 (T082 a T084). As telas (T057 a T064 e T067 a T074) continuam esperando só as SPEC-006, 007 e 008 na `dev`; o conflito de texto com a SPEC-012 nas telas de setor e de cargo é resolvido aqui. Motivo: as dependências entre as cinco specs formavam um ciclo, e nenhuma conseguia fechar as tarefas para o merge; o código depende num sentido só, porque as telas desta spec e da SPEC-012 ficam por cima das telas das SPEC-006 a 008, e a spec que entra por último é a que consegue gravar e verificar o que depende das anteriores. Como desfazer: devolver T080 e T081 à SPEC-012 como T028 e as verificações às specs de origem, com esta spec recebendo merge antes da SPEC-012.
 
 ## Estrutura do projeto
 
@@ -217,6 +221,7 @@ Tudo na branch `feat/SPEC-010-bloqueios-de-inativacao`, no PR #189, conforme o i
 1. **Feito em 2026-12-08:** plano, pesquisa, modelo de dados, casos de teste, guia de validação, os dois contratos, a revisão do ADR-026 e o ajuste da spec (D10).
    **Revisão de 2026-12-10:** conferência com a passada da PO no `spec.md` (frames 10.x, DEC-060, DEC-061 q2 e DEC-033 q5), com o ADR-052 e com o mapa-G1 (T4); `effects.cancelledInvitationsCount` no contrato (D19) e conferência dos frames (D20).
    **Revisão de 2026-12-14:** conferência com o código da `dev` depois da SPEC-005 e da SPEC-013, respostas da DEC-083 e D21 a D25.
+   **Revisão de 2026-12-15:** ordem de merge da DEC-122 q1 (D31).
 2. **`/speckit-tasks` e `/speckit-analyze`:** o Tech Lead conclui o planejamento e leva as brechas a este plano.
 3. **Implementação, nesta ordem:**
    1. **`users-api`:**
@@ -229,15 +234,18 @@ Tudo na branch `feat/SPEC-010-bloqueios-de-inativacao`, no PR #189, conforme o i
       - avaliação e consultas prévias;
       - transação única e cancelamento nas cinco operações;
       - herança;
-      - retirada dos cargos.
+      - retirada dos cargos;
+      - histórico dos efeitos (T080 e T081), depois do merge da SPEC-012 na `dev` (D31).
    3. **Aplicativo:** confirmações, aviso de sucesso e conferência dos bloqueios e do 503 com os frames 10.x. Os serviços do aplicativo (T066 e T079) não esperam; as telas (T057 a T064 e T067 a T074) esperam as SPEC-006, 007 e 008 na `dev` (D17).
    4. **Fim:**
       - `x-sura-status` atualizado nos dois contratos;
-      - pendências do `README.md` do `org-api` ("Limites desta versão", convites pendentes, e "Uso do cargo") retiradas.
+      - pendências do `README.md` do `org-api` ("Limites desta versão", convites pendentes, e "Uso do cargo") retiradas;
+      - verificações no modo API vindas das SPEC-006, 007 e 008 (T082 a T084, D31).
 4. **Implantação:** o `users-api` antes do `org-api`, porque o `org-api` passa a chamar as operações novas. O segredo do `org-api` entra no gerenciador de segredos antes da implantação fora de `local`.
 
 ## Pendências que não bloqueiam o plano
 
+- **`spec.md` (DEC-122 q1):** o cenário 3.5, com a parte do cenário 1.9 e do FR-013 da SPEC-012 sobre os efeitos desta spec, ainda precisa entrar no `spec.md`, pela PO, e sair do `spec.md` da SPEC-012. T080 já o cita pelo número proposto.
 - **Fora de `local` e `test`:** os demais clientes do `users-api` no `org-api` (vínculo oficial, candidatos a responsável e consulta de usuários) continuam sem token de serviço, com a TASK-USER-034. Esta spec não os altera (D11).
 - **DOC-066 b8 e DEC-033 q5:** a b8 diz que todo bloqueio por usuários vinculados tem **Ver colaboradores**, e a DEC-033 q5 deixa as retiradas em Vínculos só com **Entendi**. A spec pede o ajuste da b8 a Eduardo Kipper. Este plano segue a DEC-033 q5, mais recente e da UX/UI.
 - **DEC-075 q6:** no bloqueio da propriedade, **Ver colaboradores** passa a abrir a transferência em lote da SPEC-018, quando ela estiver na `dev`. Setor e cargo continuam com a busca filtrada.

@@ -17,7 +17,7 @@ description: "Lista de tarefas da SPEC-010 — Bloqueios de inativação e cance
 
 **Entregas de outros papéis**: a revisão das Mensagens de Estrutura Organizacional e de Vínculos (FR-021) e a descrição dos estados nas especificações de UX/UI (FR-022) são da UX/UI, e a validação do SC-005 é feita com ela; não são tarefas desta lista. T064 confere as Mensagens, e T074, as telas.
 
-**Tarefas em espera**: T057 a T064 e T067 a T074, todas de tela, ficam abertas até as SPEC-006, 007 e 008 estarem na `dev` (D17). As demais não dependem delas: o backend inteiro, os serviços do aplicativo (T066 e T079) e o acabamento. Não há `[NEEDS CLARIFICATION]` em aberto: a DEC-083 respondeu os quatro pontos.
+**Tarefas em espera**: T057 a T064 e T067 a T074, todas de tela, ficam abertas até as SPEC-006, 007 e 008 estarem na `dev` (D17). T080 a T084, que vieram das SPEC-006, 007, 008 e 012, esperam também a SPEC-012 na `dev`: esta spec é a última das cinco a receber merge (DEC-122 q1, D31 no plano). As demais não dependem delas: o backend inteiro, os serviços do aplicativo (T066 e T079) e o acabamento. Não há `[NEEDS CLARIFICATION]` em aberto: a DEC-083 respondeu os quatro pontos.
 
 Escreva em português do Brasil.
 
@@ -154,6 +154,13 @@ Escreva em português do Brasil.
 - [x] T054 [US3] Religar os cargos diretamente abaixo ao superior do removido, ou ao topo, com `pg_advisory_xact_lock(57001)`, na inativação e antes de apagar na exclusão, em services/org-api/src/org_api/infrastructure/repositories/postgres_job_title_repository.py e services/org-api/src/org_api/application/job_title_service.py, e levar os cargos religados à auditoria (FR-009, D7 e D13)
 - [x] T055 [US3] Retirar `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` do código e do tratador em services/org-api/src/org_api/api/errors.py e services/org-api/src/org_api/application/errors.py, e atualizar os testes que descrevem a regra antiga em services/org-api/tests/: contract/test_job_title_tree_contract.py, contract/test_job_titles_lifecycle_contract.py, contract/test_authorization_responses_contract.py, contract/test_sector_maintenance_contract.py, unit/test_JobTitleServiceLifecycle.py e unit/test_SectorServiceMaintenance.py (FR-009)
 
+### Histórico dos efeitos (vindo da SPEC-012)
+
+**Em espera**: T080 e T081 começam depois do merge da SPEC-012 na `dev` e de um novo merge nesta branch (DEC-122 q1, D31 no plano).
+
+- [ ] T080 [US3] Testes unitário e de integração (cenário 3.5, a acrescentar ao spec.md, que vem da parte do cenário 1.9 da SPEC-012 sobre os efeitos desta spec): o setor inativado que perde a lista de cargos grava o item de vínculos no histórico do setor e no de cada cargo retirado, com `origin` `sectorInactivated`; cada cargo religado pela inativação ou pela exclusão do superior grava o item no próprio histórico, com `parentJobTitleInactivated` ou `parentJobTitleDeleted`; com falha na gravação do item, a operação é desfeita e nenhum convite é cancelado, em services/org-api/tests/unit/test_StructureEffectsHistory.py e services/org-api/tests/integration/test_PostgresStructureHistory.py (research da SPEC-012, D6 e D14)
+- [ ] T081 [US3] Gravar esses itens na transação única, com a inserção antes do `before_commit` de T047, pelo `history` da SPEC-012, em services/org-api/src/org_api/infrastructure/repositories/postgres_sector_repository.py e postgres_job_title_repository.py (FR-013 da SPEC-012; era a T028 dela; depende de T053, T054 e T080)
+
 **Ponto de verificação**: a estrutura fica consistente depois de inativar setor e cargo.
 
 ---
@@ -202,6 +209,9 @@ Escreva em português do Brasil.
 - [x] T076 [P] Retirar de services/org-api/README.md as pendências atendidas por esta spec (a inativação que "ainda não é bloqueada por convites pendentes" e o "Uso do cargo", que ainda não conta ocupantes) e documentar a configuração do segredo do serviço
 - [x] T077 [P] Rodar `python -m ruff check` e `python -m pytest` em services/users-api e services/org-api e `npm --prefix apps/mobile test` e o lint do aplicativo, conforme o AGENTS.md e o apps/mobile/AGENTS.md
 - [ ] T078 Verificação manual: validar o quickstart.md no ambiente local (seções 1 a 5 com o backend pronto; seção 6 quando as telas estiverem prontas) e registrar o resultado na descrição do PR
+- [ ] T082 Verificação manual pelo aplicativo no modo API, vinda da T037 da SPEC-006 (DEC-122 q1): inativar um setor sem tipo com cargos e convites pendentes (os cargos saem da lista e os convites são cancelados) e repetir com o `users-api` parado (503), conforme o [guia de validação da SPEC-006](../006-setores/quickstart.md) (cenários 4, 6 e 7 da US3 dela); o aviso a quem convidou é da SPEC-040 (DEC-060); resultado na descrição do PR
+- [ ] T083 Verificação manual pelo aplicativo no modo API, vinda da T045 da SPEC-007 (DEC-122 q1): inativar um cargo sem ocupantes com convites pendentes e cargos abaixo (convites cancelados, cargos religados ao superior ou ao topo), tentar com ocupantes ativos e repetir com o `users-api` parado (503), conforme o [guia de validação da SPEC-007](../007-cargos/quickstart.md) (cenários 1 a 4 da US4 dela); o aviso a quem convidou é da SPEC-040 (DEC-060); resultado na descrição do PR
+- [ ] T084 Verificação manual pelo aplicativo no modo API, vinda da T068 da SPEC-008 (DEC-122 q1): roteiro da seção 3 do [guia de validação da SPEC-008](../008-vinculos/quickstart.md) (retirada só com convites gravada, complemento dos convites, 503 com o `users-api` parado), com o SC-003 e o SC-004 da SPEC-008 no modo API; resultado na descrição do PR
 
 ---
 
@@ -212,9 +222,9 @@ Escreva em português do Brasil.
 - **Preparação (Fase 1)** e **Base (Fase 2)**: bloqueiam todas as histórias. Na Base, o `users-api` (T003 a T013) vem antes dos clientes do `org-api` que o usam (T015 e T016).
 - **US1 (Fase 3)**: depende da Base.
 - **US2 (Fase 4)**: depende da Base e das avaliações da US1 (T028 a T032), que o `before_commit` refaz depois da trava.
-- **US3 (Fase 5)**: depende do `before_commit` da US2 (T046) nas gravações do setor e do cargo.
-- **US4 (Fase 6)**: a consulta prévia (T065) depende da US1; o aviso de sucesso (T068) depende de T049; as telas (T057 a T064 e T067 a T074) dependem das SPEC-006, 007 e 008 na `dev` (D17). T066 depende só do contrato, e não das telas.
-- **Acabamento (Fase 7)**: T075 a T077 depois do backend, de T066 e de T079, sem esperar as telas; T077 é repetida quando as telas entrarem. A parte de aplicativo da T078 espera as telas.
+- **US3 (Fase 5)**: depende do `before_commit` da US2 (T046) nas gravações do setor e do cargo. T080 e T081 esperam a SPEC-012 na `dev` (D31).
+- **US4 (Fase 6)**: a consulta prévia (T065) depende da US1; o aviso de sucesso (T068) depende de T049; as telas (T057 a T064 e T067 a T074) dependem das SPEC-006, 007 e 008 na `dev` (D17), e não da SPEC-012: o conflito de texto com ela nas telas de setor e de cargo é resolvido aqui (D31). T066 depende só do contrato, e não das telas.
+- **Acabamento (Fase 7)**: T075 a T077 depois do backend, de T066 e de T079, sem esperar as telas; T077 é repetida quando as telas entrarem. A parte de aplicativo da T078 espera as telas. T082 a T084 esperam as telas e a SPEC-012 na `dev`, e são as últimas antes de o PR ir à revisão.
 
 ### Dentro de cada história
 
@@ -255,9 +265,10 @@ Tarefa: "T030 Avaliação de inactivateJobTitle em services/org-api/src/org_api/
 
 1. US1 + US2 (backend P1) → US3 (efeitos) → consulta prévia e serviços do aplicativo (T056, T065, T079 e T066).
 2. As telas da US4 (T057 a T064 e T067 a T074) entram quando as SPEC-006, 007 e 008 estiverem na `dev`.
+3. O histórico dos efeitos (T080 e T081) e as verificações vindas das outras specs (T082 a T084) entram quando a SPEC-012 também estiver na `dev`.
 
 ## Observações
 
-- Cobertura dos cenários de aceite: 1.1 T019; 1.2 T020; 1.3 T021; 1.4 T022; 1.5 T023; 1.6 T024; 1.7 e 1.8 T025; 1.9 T026; 2.1 T034 e T037; 2.2 T035 e T037; 2.3 T035; 2.4 T034 e T039; 2.5 T036 a T038; 3.1 T050; 3.2 e 3.3 T051; 3.4 T052; 4.1 T057; 4.2 T058; 4.3 T059 e T073; 4.4 T060; 4.5 T064 (manual); 4.6 T061; 4.7 T062; 4.8 T063 e T071; 4.9 T070.
+- Cobertura dos cenários de aceite: 1.1 T019; 1.2 T020; 1.3 T021; 1.4 T022; 1.5 T023; 1.6 T024; 1.7 e 1.8 T025; 1.9 T026; 2.1 T034 e T037; 2.2 T035 e T037; 2.3 T035; 2.4 T034 e T039; 2.5 T036 a T038; 3.1 T050; 3.2 e 3.3 T051; 3.4 T052; 3.5 T080 (a acrescentar ao spec.md, DEC-122 q1); 4.1 T057; 4.2 T058; 4.3 T059 e T073; 4.4 T060; 4.5 T064 (manual); 4.6 T061; 4.7 T062; 4.8 T063 e T071; 4.9 T070.
 - Conferência com o Figma: uma tarefa (T074) para a única história com tela, a US4.
 - Cada etapa termina com o commit do gancho `sura.commit`, sem push.
