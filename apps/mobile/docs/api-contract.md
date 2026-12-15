@@ -494,9 +494,42 @@ fica sem perfil: a tela não volta ao formulário, que o criaria de novo, e most
 para Vínculos", que abre os perfis do cargo em Vínculos → Cargos. A edição do
 cargo não oferece perfis.
 
-O setor dentro da propriedade (PROP 05, 05.1 e 05.2) não tem operação no
-contrato e usa só o mock (`services/property-sectors/`). No modo API, os chips
-de setor do detalhe não abrem essas telas (`isPropertySectorDetailAvailable`).
+### Setor na propriedade (SPEC-009)
+
+`src/services/property-sectors/property-sectors-service.js` escolhe entre a API
+real e o mock por `selectServiceImplementation`, como as outras fachadas. As
+telas do detalhe do setor (PROP 09.03 a 09.13, com "Ver todos" em PROP 09.05 e
+09.42 a 09.47) e da troca dos responsáveis (PROP 09.14 a 09.29 e 09.48) usam:
+
+| Função | Operação do contrato |
+| --- | --- |
+| `getPropertySector(propertyId, sectorId)` | `GET /properties/{id}/sectors/{sectorId}`, com o `ETag` da lista de responsáveis em `etag` (`structures.properties.read`) |
+| `getPropertySectorManagers(propertyId, sectorId)` | `GET /properties/{id}/sectors/{sectorId}/managers`, para reler a lista depois do HTTP 412 |
+| `replacePropertySectorManagers(propertyId, sectorId, { managers }, { etag })` | `PUT /properties/{id}/sectors/{sectorId}/managers` com `{ managers: [{ userId, primary }] }` e `If-Match` (`structures.propertySectorManagers.update`) |
+| `listPropertySectorCollaborators(propertyId, sectorId, { page, pageSize, search })` | `GET /properties/{id}/linked-users` com `sectorId`, `page`, `pageSize` e `search` |
+
+O detalhe do setor não traz a situação da propriedade. Como só a propriedade
+inativa fica sem principal (RN-ORG-21 e RN-ORG-34), a tela a trata como inativa
+quando não há responsável próprio nem `reference.manager`: mostra "Sem
+responsável" e esconde "Editar" (DEC-057, q8). A recusa de
+`listPropertySectorCollaborators` com HTTP 403 (sem `users.links.read`, DEC-059)
+vira a mensagem de sem permissão na lista do detalhe (DEC-057, q9).
+
+O nome da propriedade não vem no detalhe do setor: o detalhe da propriedade o
+passa na rota (`propertyName`), e quem chega direto lê a propriedade; o "Ver
+todos" recebe também o nome do setor (`sectorName`). Na troca, a tela trata o
+400 pelo `details.field` (a pessoa recusada, PROP 09.20), o 412 e o 428 com o
+pop-up "Esta lista foi alterada" e "Atualizar a tela", o 403 e o 409
+`PROPERTY_ALREADY_INACTIVE` com pop-up, o 503 com o aviso na tela, e o 404 com
+o estado de não encontrado e "Voltar à propriedade". O contrato não traz o cargo
+dos responsáveis do setor (`PropertySectorManager`), e o detalhe os mostra só
+com o nome. No detalhe da propriedade, os setores
+com `linkStatus` igual a `withoutCollaborators` ficam ocultos; sem o campo,
+todos aparecem.
+
+O histórico do setor na propriedade (PROP 09.30 a 09.41) é da SPEC-012
+(DEC-020): fica só no mock, e o acesso "Histórico do setor nesta propriedade"
+não aparece no modo API (`isPropertySectorHistoryAvailable`).
 
 ## Arquivos
 
