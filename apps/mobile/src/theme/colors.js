@@ -116,6 +116,8 @@ const colors = {
     green: { 900: "#1C4D27", 800: "#256533", 700: "#308242", 600: "#3DA755", 500: "#43B75D", 50: "#ECF8EF" },
     red: { 900: "#641D1A", 800: "#832523", 700: "#A9302D", 600: "#D93E39", 500: "#EE443F", 50: "#FDECEC" },
     yellow: { 900: "#6B4700", 800: "#8C5E00", 700: "#B57900", 600: "#E89B00", 500: "#FFAA00", 50: "#FFF7E6" },
+    // Tons do fundo do Chat: divisão de data e campo de escrever (CHAT 24.01 e 24.05).
+    brown: { 200: "#F0E9D9", 100: "#F9F5EA", 50: "#FDFBF5" },
   },
   // Valores dos wireframes de Estrutura Organizacional que não estão nas
   // escalas acima (TASK-ORG-012).
