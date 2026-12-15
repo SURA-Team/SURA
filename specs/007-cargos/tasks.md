@@ -169,7 +169,7 @@
 
 - [X] T038 [US3] Tirar as ações do cartão de resumo e criar o bloco de ações no fim do detalhe, só com `structures.jobTitles.update`: **Editar cargo** sempre e, no cargo ativo, **Inativar cargo** com a explicação do efeito, em apps/mobile/src/app/job-titles/[id]/index.jsx — **texto provisório (UX/UI, item 5)** (D11; data-model.md, 2.2 Detalhe do cargo.status)
 - [X] T039 [US3] Colocar **Reativar cargo** no bloco de ações do cargo inativo, só com `structures.jobTitles.update`, em apps/mobile/src/app/job-titles/[id]/index.jsx, com os testes de reativação de apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js passando (D13; DEC-030 q1 manteve a reativação; depende de T038)
-- [ ] T040 [US3] **Depende da SPEC-012** (DEC-030 q2). Verificação manual, depois do merge da SPEC-012: o detalhe mostra o "Histórico recente" para quem tem `structures.history.read` sem escopo (cenário 1, parte do histórico; D4), conforme o [guia de validação](quickstart.md); resultado na descrição do PR
+- T040 *(saiu desta spec: o "Histórico recente" no detalhe do cargo é conferido na validação da SPEC-012, T061, T062 e T073 dela, [DEC-122](https://suricatotask.lovable.app/decisoes) q1)*
 
 ### Ajustes de 2026-12-09 na história 3 (DEC-055 e frames CARG 07.27 a 07.35 e 07.43)
 
@@ -187,7 +187,7 @@
 
 - [ ] T060 [US3] Conferir as telas da história de usuário 3 com os frames do spec.md (CARG 07.27 a CARG 07.35 e CARG 07.43) pelo MCP do Figma, depois de T076 e T080, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
-**Ponto de verificação**: a história 3 funciona sozinha; T033, T034, T072 e T073 verdes; T040 depois da SPEC-012
+**Ponto de verificação**: a história 3 funciona sozinha; T033, T034, T072 e T073 verdes
 
 ---
 
@@ -203,7 +203,7 @@
 - [X] T042 [P] [US4] Testes das mensagens em apps/mobile/src/features/job-titles/__tests__/job-title-presentation.test.js: bloqueio com n = 1 e n = 15; complemento dos convites com 0, 1 e 4; complemento dos cargos inferiores com 0, 1 e 2, com cargo superior ("abaixo do cargo superior dele") e no topo ("ao topo da hierarquia") (cenário 2; contracts/regras-do-aplicativo.md, seção 5)
 - [X] T043 [P] [US4] Testes da inativação na tela em apps/mobile/src/features/job-titles/__tests__/job-title-screens.test.js: confirmação "Inativar cargo?" com **Sim, inativar** e **Manter ativo**, botão em andamento sem segundo envio, sucesso com "Cargo inativado." e badge inativo (cenário 1); bloqueio com a mensagem e os complementos e **Ver colaboradores** navegando para `/users?jobTitleId={id}` (cenário 2; caso de borda do cargo que ganha ocupantes); **Manter ativo** não chama o serviço (cenário 5); sem a permissão, sem o bloco, e `FORBIDDEN` mostra CARG 07 (cenário 6); 503 mostra "Não foi possível salvar. Tente novamente.", recarrega e continua ativo; `JOB_TITLE_ALREADY_INACTIVE` recarrega e mostra "Cargo já inativo" (caso de borda do cargo inativado por outra pessoa); falha de rede mostra o aviso de sem conexão e não muda a situação (estado offline)
 - [X] T044 [P] [US4] Teste da lista de usuários em apps/mobile/src/features/users/__tests__/user-list-and-inactivation.test.js: aberta com `jobTitleId` na rota, aplica o filtro do cargo e mostra o chip (cenário 2; contracts/regras-do-aplicativo.md, seção 5)
-- [ ] T045 [US4] Verificação manual no modo API, **depois da SPEC-010**: inativar um cargo sem ocupantes com convites pendentes e cargos abaixo (convites cancelados, cargos religados ao superior ou ao topo), tentar com ocupantes ativos e repetir com o `users-api` parado (503), conforme o [guia de validação](quickstart.md); a notificação a quem convidou depende também da SPEC-028 e da TASK-DOC-086 e fica fora desta spec (cenários 1 a 4; D3); resultado na descrição do PR
+- T045 *(saiu desta spec: a verificação no modo API da inativação passou para a T083 da SPEC-010, [DEC-122](https://suricatotask.lovable.app/decisoes) q1)*
 
 ### Implementação da história de usuário 4
 
@@ -227,7 +227,7 @@
 
 - [ ] T061 [US4] Conferir as telas da história de usuário 4 com os frames do spec.md (CARG 07.36 a CARG 07.42 e CARG 07.35) pelo MCP do Figma, depois de T080, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
-**Ponto de verificação**: a história 4 funciona sozinha no modo de mock; T041 a T044 e T078 verdes; T045 depois da SPEC-010
+**Ponto de verificação**: a história 4 funciona sozinha no modo de mock; T041 a T044 e T078 verdes
 
 ---
 
@@ -270,9 +270,9 @@
 - [X] T053 [P] Conferir que cada texto provisório tem o comentário `PENDENTE` com o item do pedido à PO e UX/UI e listá-los na descrição do PR, com a situação de cada resposta (itens 1, 2 e 4 a 7 de "Pendências" do plano)
 - [X] T054 [P] Conferir em apps/mobile/src que nenhuma tela de cargo mostra `CAR-` nem setor do cargo, e que `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` não aparece mais no código (SC-003; D12)
 - [X] T055 Rodar `python -m ruff check services/org-api/src services/org-api/tests` e `python -m pytest services/org-api` na raiz e `npm test`, `npm run lint` e `npx tsc --noEmit` em `apps/mobile/`, e corrigir o que falhar
-- [ ] T056 Fazer a conferência manual do [guia de validação](quickstart.md) nos modos de mock e API, registrando na descrição do PR cada estado da tabela de frames da spec como visto ou não visto (SC-005), a medida de tempo do cadastro (SC-001), a acessibilidade do FR-022 (com o TalkBack ou o VoiceOver: o badge é lido com o texto da situação, cada mensagem de validação é lida com o campo dela, o foco entra no pop-up ao abrir e volta ao botão que o abriu ao fechar, e as telas não quebram com a fonte do sistema no maior tamanho) e os cenários que esperam a SPEC-010 ou a SPEC-012
+- [ ] T056 Fazer a conferência manual do [guia de validação](quickstart.md) nos modos de mock e API, registrando na descrição do PR cada estado da tabela de frames da spec como visto ou não visto (SC-005), a medida de tempo do cadastro (SC-001), a acessibilidade do FR-022 (com o TalkBack ou o VoiceOver: o badge é lido com o texto da situação, cada mensagem de validação é lida com o campo dela, o foco entra no pop-up ao abrir e volta ao botão que o abriu ao fechar, e as telas não quebram com a fonte do sistema no maior tamanho); os cenários que dependem da SPEC-010 e da SPEC-012 são conferidos na validação delas (DEC-122 q1)
 - [ ] T081 Depois de T062 a T080: repetir T054 e T055; conferir que o único texto provisório novo é o do item 9 e listá-lo na descrição do PR, com a situação da resposta; e registrar na descrição do PR o resultado de T058 a T061 com os frames CARG 07.xx (plano, "Pendência de 2026-12-09")
-- [ ] T057 Depois do merge de cada dependência (SPEC-010 e SPEC-012) na `dev`, fazer o merge da `dev` nesta branch, concluir T040 e T045 e repetir T055
+- T057 *(saiu desta spec: esta spec recebe merge antes da SPEC-010 e da SPEC-012, [DEC-122](https://suricatotask.lovable.app/decisoes) q1)*
 
 ---
 
@@ -289,16 +289,14 @@
 
 - **US1 (P1)**: depende da Base
 - **US2 (P1)**: independente
-- **US3 (P2)**: depende da Base (`updatedAt`); T040 depende da SPEC-012
-- **US4 (P2)**: independente da US3 no mock e no serviço; as tarefas de tela (T049 e T080) mexem em apps/mobile/src/app/job-titles/[id]/index.jsx, como a US3, e por isso vêm depois de T036 a T038 e de T076; T045 depende da SPEC-010
+- **US3 (P2)**: depende da Base (`updatedAt`)
+- **US4 (P2)**: independente da US3 no mock e no serviço; as tarefas de tela (T049 e T080) mexem em apps/mobile/src/app/job-titles/[id]/index.jsx, como a US3, e por isso vêm depois de T036 a T038 e de T076
 - **Ajustes de 2026-12-09**: a faixa de T064 vem antes de T065, T071, T076 e T080; T068 antes de T069; as conferências T058 a T061 vêm por último em cada história
 
 ### Dependências de outras specs, da PO e da UX/UI
 
 | Tarefa | Espera |
 | --- | --- |
-| T040 | Merge da SPEC-012 |
-| T045 | Merge da SPEC-010 (e, para a notificação, SPEC-028 e TASK-DOC-086) |
 | T007, T027, T025, T050 e T064 | Reaproveitam o que a SPEC-006 ou a SPEC-005 entregarem, se tiverem recebido merge antes; não bloqueiam |
 | T077 | Resposta da UX/UI ao item 9 de "Pendências" do plano ([DEC-056](https://suricatotask.lovable.app/decisoes) q1); até lá, o texto provisório |
 
@@ -352,7 +350,7 @@ Tarefa: "T011 updatedAt em services/org-api/src/org_api/api/job_title_presenters
 4. US4 → inativação, no modo de mock
 5. Itens "Por último" de cada história, à medida que a PO e a UX/UI respondem
 6. Ajustes de 2026-12-09 (T062 a T081), história por história, cada uma fechada pela sua conferência (T058 a T061)
-7. Tarefas que dependem de outras specs (T040 e T045), depois dos merges
+7. Ordem de merge (DEC-122 q1): SPEC-006 e SPEC-007 → SPEC-008 → SPEC-012 → SPEC-010. Esta spec não espera nenhuma delas
 
 Tudo no mesmo PR (ADR-039, item 3); o PR passa a pronto para revisão quando a implementação termina e os textos provisórios foram validados pela UX/UI.
 
