@@ -16,8 +16,13 @@ export const PAGE_HEADING_APPEARANCES = Object.freeze({
  * Sem `onBack`, o link não aparece.
  *
  * @param {string} [backIconColor] cor da seta do "Voltar"; nos frames de cargo
- *   a seta é azul-marinho como o texto (CARG 07.14 e 07.27).
+ *   a seta é azul-marinho como o texto (CARG 07.14 e 07.27). Sem ela, a seta é
+ *   roxa, ou azul-marinho com `variant="frame"`.
  * @param {"default" | "frame"} [appearance] `PAGE_HEADING_APPEARANCES`.
+ * @param {"default" | "frame"} [variant] `frame` segue o "Cabeçalho da página"
+ *   das páginas SPEC 009 e SPEC 013 do Figma: "Voltar" em 16 numa área de 44,
+ *   seta e texto em roxo escuro, título com altura de linha 32 e subtítulo
+ *   cinza 500. Tem o mesmo efeito de `appearance="frame"`, mais a seta escura.
  */
 export default function PageHeading({
   title,
@@ -25,11 +30,14 @@ export default function PageHeading({
   onBack,
   backLabel = "Voltar",
   backAccessibilityLabel,
-  backIconColor = colors.brand.primary,
+  backIconColor,
   appearance = PAGE_HEADING_APPEARANCES.DEFAULT,
+  variant = "default",
   style,
 }) {
-  const isFrame = appearance === PAGE_HEADING_APPEARANCES.FRAME;
+  const isFrame = appearance === PAGE_HEADING_APPEARANCES.FRAME || variant === "frame";
+  const iconColor =
+    backIconColor ?? (variant === "frame" ? colors.brand.deep : colors.brand.primary);
 
   return (
     <View style={[styles.container, style]}>
@@ -41,7 +49,7 @@ export default function PageHeading({
           onPress={onBack}
           style={({ pressed }) => [styles.back, isFrame && styles.backFrame, pressed && styles.pressed]}
         >
-          <Icon color={backIconColor} name="arrow-left" size={20} />
+          <Icon color={iconColor} name="arrow-left" size={20} />
           <Text style={[styles.backLabel, isFrame && styles.backLabelFrame]}>{backLabel}</Text>
         </Pressable>
       ) : null}
@@ -55,6 +63,7 @@ export default function PageHeading({
   );
 }
 
+// Valores do PROP 09.03 e do PROP 09.14 (frame "Cabeçalho da página").
 const styles = StyleSheet.create({
   container: { gap: 4 },
   back: {
@@ -65,7 +74,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   // Linha de 44: 13 acima e 8 abaixo do texto (CARG 07.14).
-  backFrame: { paddingTop: 13, paddingBottom: 8 },
+  backFrame: { minHeight: 44, paddingTop: 13, paddingBottom: 8 },
   backLabel: {
     ...typography.p,
     ...fontVariants.inter.medium,

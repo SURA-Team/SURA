@@ -7,7 +7,7 @@ export const STATE_CARD_TONES = Object.freeze({
   BRAND: "brand",
   WARNING: "warning",
   // Disco cinza: sem resultados e não encontrado nos frames de cargo (CARG
-  // 07.09 e 07.32).
+  // 07.09 e 07.32) e nos estados de busca e de acesso (PROP 09.10, 09.11 e 09.48).
   NEUTRAL: "neutral",
 });
 
@@ -30,12 +30,21 @@ const TONES = {
   },
   [STATE_CARD_TONES.NEUTRAL]: {
     circle: colors.palette.grey[100],
+    icon: colors.palette.grey[600],
+  },
+};
+
+// Nos dois modos de frame, o ícone do disco cinza é grey 500.
+const PROPERTY_FRAME_TONES = {
+  ...TONES,
+  [STATE_CARD_TONES.NEUTRAL]: {
+    circle: colors.palette.grey[100],
     icon: colors.palette.grey[500],
   },
 };
 
 const FRAME_TONES = {
-  ...TONES,
+  ...PROPERTY_FRAME_TONES,
   [STATE_CARD_TONES.WARNING]: {
     circle: colors.frames.warningSurface,
     icon: colors.frames.warningIcon,
@@ -51,7 +60,12 @@ const FRAME_TONES = {
  * @param {"brand" | "warning" | "neutral"} [tone] `STATE_CARD_TONES`.
  * @param {{ label: string, onPress: () => void, primary?: boolean }} [action]
  *   botão único do cartão; contorno por padrão, preenchido com `primary`.
- * @param {"default" | "frame"} [appearance] `STATE_CARD_APPEARANCES`.
+ * @param {"default" | "frame"} [appearance] `STATE_CARD_APPEARANCES`, para os
+ *   frames de cargo.
+ * @param {"default" | "frame"} [variant] `frame` segue o "Estado" das páginas
+ *   SPEC 009 e SPEC 013 do Figma (PROP 09.10 e 09.48): 32 em cima e embaixo,
+ *   ícone de 32, título e frase com altura de linha 145% e botão com texto
+ *   em 16 e borda de 1,5.
  */
 export default function StateCard({
   icon,
@@ -60,11 +74,15 @@ export default function StateCard({
   description,
   action,
   appearance = STATE_CARD_APPEARANCES.DEFAULT,
+  variant = "default",
   style,
 }) {
-  const isFrame = appearance === STATE_CARD_APPEARANCES.FRAME;
-  const tones = isFrame ? FRAME_TONES : TONES;
+  const isJobTitleFrame = appearance === STATE_CARD_APPEARANCES.FRAME;
+  const isPropertyFrame = !isJobTitleFrame && variant === "frame";
+  const isFrame = isJobTitleFrame || isPropertyFrame;
+  const tones = isJobTitleFrame ? FRAME_TONES : isPropertyFrame ? PROPERTY_FRAME_TONES : TONES;
   const config = tones[tone] ?? tones[STATE_CARD_TONES.BRAND];
+  const frameStyles = isJobTitleFrame ? jobTitleFrameStyles : propertyFrameStyles;
 
   return (
     <View accessibilityLiveRegion="polite" style={[styles.card, isFrame && frameStyles.card, style]}>
@@ -95,6 +113,16 @@ export default function StateCard({
     </View>
   );
 }
+
+// `variant="frame"`: valores do PROP 09.10 ("Estado — Setor ou propriedade não encontrados").
+const propertyFrameStyles = StyleSheet.create({
+  card: { paddingVertical: 32 },
+  title: { lineHeight: 26 },
+  description: { lineHeight: 20 },
+  action: { paddingHorizontal: 20, borderRadius: 12 },
+  actionOutline: { borderWidth: 1.5 },
+  actionText: { fontSize: 16, lineHeight: 20 },
+});
 
 const styles = StyleSheet.create({
   card: {
@@ -134,7 +162,7 @@ const styles = StyleSheet.create({
 });
 
 // `STATE_CARD_APPEARANCES.FRAME` (CARG 07.08 a 07.12, 07.32 e 07.33).
-const frameStyles = StyleSheet.create({
+const jobTitleFrameStyles = StyleSheet.create({
   card: { paddingVertical: 32 },
   title: { lineHeight: 26 },
   description: { lineHeight: 20 },

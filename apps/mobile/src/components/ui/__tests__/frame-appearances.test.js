@@ -349,9 +349,21 @@ describe("AppModal com disco (CARG 07.25, 07.36 e 07.41)", () => {
 });
 
 describe("StateCard neutro (CARG 07.09 e 07.32)", () => {
-  it("disco cinza e ícone cinza", () => {
-    render(<StateCard icon="search" title="Nenhum cargo encontrado" tone={STATE_CARD_TONES.NEUTRAL} />);
+  it("disco cinza e ícone cinza 500 nos frames de cargo", () => {
+    render(
+      <StateCard
+        appearance={STATE_CARD_APPEARANCES.FRAME}
+        icon="search"
+        title="Nenhum cargo encontrado"
+        tone={STATE_CARD_TONES.NEUTRAL}
+      />,
+    );
     expect(iconColors("search")).toEqual([colors.palette.grey[500]]);
+  });
+
+  it("fora dos frames, o ícone neutro é grey 600, como na dev (PROP 09)", () => {
+    render(<StateCard icon="search" title="Nenhum setor encontrado" tone={STATE_CARD_TONES.NEUTRAL} />);
+    expect(iconColors("search")).toEqual([colors.palette.grey[600]]);
   });
 });
 

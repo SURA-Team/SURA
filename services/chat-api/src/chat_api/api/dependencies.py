@@ -19,6 +19,7 @@ from chat_api.application.direct_conversation_service import DirectConversationS
 from chat_api.application.directory_queries import DirectoryQueries
 from chat_api.application.group_and_channel_service import GroupAndChannelService
 from chat_api.application.member_sync_service import MemberSyncService
+from chat_api.application.message_service import MessageService
 from chat_api.application.ports.audit_trail import AuditTrail
 from chat_api.application.ports.directory import UserDirectory
 from chat_api.application.ports.permission_resolver import (
@@ -27,6 +28,7 @@ from chat_api.application.ports.permission_resolver import (
 )
 from chat_api.application.ports.repositories import UnitOfWork
 from chat_api.application.profile_resolver import FreshUserLookup, ProfileResolver
+from chat_api.application.realtime_connection_service import RealtimeConnectionService
 from chat_api.domain.permissions import Principal
 from chat_api.infrastructure.audit import StructuredLogAuditTrail
 from chat_api.infrastructure.clients.auth_api_permission_resolver import (
@@ -51,6 +53,7 @@ from chat_api.infrastructure.database import (
     create_session_factory,
 )
 from chat_api.infrastructure.postgres_unit_of_work import PostgresUnitOfWork
+from chat_api.infrastructure.realtime.realtime_log import RealtimeLog
 from chat_api.settings import ChatSettings, DependencySettings, load_chat_settings
 
 # Onde o identificador de correlacao da requisicao fica guardado, decidido uma vez so.
@@ -79,10 +82,27 @@ def get_unit_of_work(
     return PostgresUnitOfWork(session_factory)
 
 
+@lru_cache
+def get_realtime_log() -> RealtimeLog:
+    return RealtimeLog(env=get_chat_settings().sura_env)
+
+
+def get_realtime_connection_service(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    settings: Annotated[ChatSettings, Depends(get_chat_settings)],
+) -> RealtimeConnectionService:
+    return RealtimeConnectionService(unit_of_work, public_url=settings.realtime_public_url)
+
+
 def get_member_sync_service(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    connections: Annotated[
+        RealtimeConnectionService, Depends(get_realtime_connection_service)
+    ],
+    log: Annotated[RealtimeLog, Depends(get_realtime_log)],
 ) -> MemberSyncService:
-    return MemberSyncService(unit_of_work)
+    # A inativacao fecha as conexoes em tempo real do colaborador (SPEC-024, FR-008).
+    return MemberSyncService(unit_of_work, connections=connections, log=log)
 
 
 @lru_cache
@@ -260,6 +280,14 @@ def get_group_and_channel_service(
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
 ) -> GroupAndChannelService:
     return GroupAndChannelService(unit_of_work, FreshUserLookup(users, profiles), audit_trail)
+
+
+def get_message_service(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
+    profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
+) -> MessageService:
+    return MessageService(unit_of_work, FreshUserLookup(users, profiles), profiles)
 
 
 def get_conversation_details_queries(

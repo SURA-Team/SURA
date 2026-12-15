@@ -13,6 +13,7 @@ from datetime import datetime
 from typing import Any, Protocol
 
 from org_api.domain.property import Property
+from org_api.domain.property_sector_managers import PropertySectorManagers
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,11 +35,17 @@ class OperationAlreadyRecordedError(Exception):
 class PropertyManagerChangeRepository(Protocol):
     def get(self, operation_id: str) -> AppliedManagerChange | None: ...
 
-    def apply(self, record: AppliedManagerChange, properties: Sequence[Property]) -> None:
-        """Grava as propriedades alteradas e o registro numa so transacao.
+    def apply(
+        self,
+        record: AppliedManagerChange,
+        properties: Sequence[Property],
+        sector_lists: Sequence[PropertySectorManagers] = (),
+    ) -> None:
+        """Grava as propriedades alteradas, as listas do setor e o registro numa so
+        transacao (SPEC-009, research D3, para `sector_lists`).
 
-        Lanca PreconditionFailedError quando alguma propriedade mudou desde a leitura
-        (ADR-017) e OperationAlreadyRecordedError quando a chave ja foi gravada. Nos dois
-        casos, nada e gravado.
+        Lanca PreconditionFailedError quando alguma propriedade ou lista mudou desde a
+        leitura (ADR-017) e OperationAlreadyRecordedError quando a chave ja foi gravada.
+        Nos dois casos, nada e gravado.
         """
         ...
