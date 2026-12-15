@@ -267,6 +267,16 @@ describe("chat-service pelo mock", () => {
     return items;
   }
 
+  /**
+   * O `resetChatMock` cria os canais das propriedades com o horário do momento.
+   * Uma mensagem gravada no mesmo milissegundo empata com eles, e o desempate
+   * pelo `id` põe o canal na frente. Esperar o relógio andar evita o empate.
+   */
+  function waitNextMillisecond() {
+    const start = Date.now();
+    while (Date.now() <= start);
+  }
+
   describe("lista de conversas", () => {
     it("traz os cinco tipos de exemplo, da atividade mais recente para a mais antiga", async () => {
       const items = await allConversations(ADMIN);
@@ -842,6 +852,7 @@ describe("chat-service pelo mock", () => {
       const clientMessageId = nextClientId();
       const body = "Bom dia! 😊\nO quarto 204 já está liberado.";
 
+      waitNextMillisecond();
       const sent = await chat.sendMessage(IDS.group, { clientMessageId, body }, CARLOS);
 
       expect(sent).toEqual({
