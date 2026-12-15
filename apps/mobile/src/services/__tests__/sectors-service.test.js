@@ -124,7 +124,16 @@ describe("presença derivada dos tipos de propriedade (ADR-017)", () => {
     const sector = await sectorNamed("Manutenção");
 
     expect(sector.presence).toEqual(["hotels", "headquarters"]);
-    expect(sector.propertiesCount).toBe(MOCK_PROPERTIES.length);
+    // 30 propriedades no mock, 5 delas inativas.
+    expect(sector.propertiesCount).toBe(25);
+  });
+
+  it("não conta as propriedades inativas, como o org-api", async () => {
+    // Recepção só existe em hotéis: 24 no mock, 5 deles inativos.
+    const sector = await sectorNamed("Recepção");
+
+    expect(sector.presence).toEqual(["hotels"]);
+    expect(sector.propertiesCount).toBe(19);
   });
 
   it("tem lista vazia, e não `null`, quando o setor não tem vínculo", async () => {
@@ -144,8 +153,9 @@ describe("presença derivada dos tipos de propriedade (ADR-017)", () => {
       const presence = ["hotel", "headquarters"]
         .filter((type) => properties.some((property) => property.type === type))
         .map((type) => (type === "hotel" ? "hotels" : "headquarters"));
+      const activeProperties = properties.filter((property) => property.status !== "inactive");
 
-      expect(sector.propertiesCount).toBe(properties.length);
+      expect(sector.propertiesCount).toBe(activeProperties.length);
       expect(sector.presence).toEqual(presence);
     });
   });
@@ -181,7 +191,7 @@ describe("getSectorPresenceRanking", () => {
     const ranking = await getSectorPresenceRanking();
 
     expect(ranking.metric).toBe(SECTOR_PRESENCE_METRICS.PROPERTIES);
-    expect(ranking.max).toBe(MOCK_PROPERTIES.length);
+    expect(ranking.max).toBe(25);
     expect(ranking.items).toHaveLength(ACTIVE_SECTORS.length);
     expect(ranking.items[0]).toMatchObject({
       name: "Manutenção",
@@ -251,7 +261,7 @@ describe("exportSectorsReport (ADR-018)", () => {
     expect(lines[0]).toBe("Setor;Tipo;Presença;Propriedades;Colaboradores;Status");
     // Sem `status`, os inativos não vão, como na listagem.
     expect(lines).toHaveLength(ACTIVE_SECTORS.length + 1);
-    expect(lines).toContain(`Manutenção;Apoio;Hotéis, Sedes;${MOCK_PROPERTIES.length};18;Ativo`);
+    expect(lines).toContain("Manutenção;Apoio;Hotéis, Sedes;25;18;Ativo");
     expect(lines).toContain("Qualidade;Administrativo;;0;0;Ativo");
   });
 

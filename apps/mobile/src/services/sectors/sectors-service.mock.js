@@ -3,6 +3,7 @@ import { PERMISSIONS } from "../permissions/permissions-service";
 import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
 import { mockLatency } from "../mocks/mock-latency";
 import { MOCK_PROPERTIES } from "../mocks/fixtures/properties-fixtures";
+import { PROPERTY_STATUS } from "../properties/property-status";
 import { JOB_TITLE_STATUS, MOCK_JOB_TITLE_LINKED_USERS } from "../mocks/fixtures/job-titles-fixtures";
 import {
   MOCK_SECTOR_CONFLICT_NAME,
@@ -67,7 +68,10 @@ function assertPermission(context, permission) {
   });
 }
 
-/** `Sector` com `presence` e `propertiesCount` derivados dos tipos vigentes. */
+/**
+ * `Sector` com `presence` e `propertiesCount` derivados dos tipos vigentes.
+ * Como no org-api, o `propertiesCount` não conta as propriedades inativas.
+ */
 function present(sector) {
   const types = propertyTypesOfSector(sector.id);
 
@@ -76,8 +80,10 @@ function present(sector) {
     // Com o Serviço de Usuários fora do ar, a contagem sai nula (SPEC-006, D8).
     collaboratorsCount: isMockUsersServiceAvailable() ? sector.collaboratorsCount : null,
     presence: types.map((type) => PRESENCE_BY_PROPERTY_TYPE[type]),
-    propertiesCount: MOCK_PROPERTIES.filter((property) => types.includes(property.type))
-      .length,
+    propertiesCount: MOCK_PROPERTIES.filter(
+      (property) =>
+        property.status !== PROPERTY_STATUS.INACTIVE && types.includes(property.type),
+    ).length,
   };
 }
 

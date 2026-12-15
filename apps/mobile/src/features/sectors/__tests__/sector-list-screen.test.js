@@ -407,15 +407,36 @@ describe("exportação do relatório de setores (SPEC-006, história 5)", () => 
       "Tente novamente em instantes. Se o problema continuar, fale com o suporte.",
     );
     expect(modal().primaryAction.label).toBe("Tentar novamente");
-    await act(async () => {
-      await modal().primaryAction.onPress();
-    });
+    // Toca o botão do próprio pop-up, para passar pelo `AppModal`.
+    await press("Tentar novamente");
     await act(async () => {});
 
     const calls = sectorsService.exportSectorsReport.mock.calls;
     expect(calls).toHaveLength(2);
     expect(calls[1][0]).toEqual(calls[0][0]);
-    expect(modal().title).toBe("Relatório de setores baixado.");
+    expect(modal()?.title).toBe("Relatório de setores baixado.");
+  });
+
+  it.each([
+    [
+      "na falha",
+      new ApiRequestError("Erro", { status: 500, code: "INTERNAL_SERVER_ERROR" }),
+      "Não foi possível gerar o relatório",
+    ],
+    [
+      "sem conexão",
+      new ApiRequestError("Sem conexão", { status: 0, code: "NETWORK_ERROR" }),
+      "Sem conexão",
+    ],
+  ])("%s, se a nova tentativa falhar de novo, o aviso continua à vista (cenário 3)", async (_case, error, title) => {
+    sectorsService.exportSectorsReport.mockRejectedValueOnce(error).mockRejectedValueOnce(error);
+    await render();
+    await press("Exportar relatório");
+    await press("Tentar novamente");
+    await act(async () => {});
+
+    expect(sectorsService.exportSectorsReport).toHaveBeenCalledTimes(2);
+    expect(modal()?.title).toBe(title);
   });
 
   it("sem conexão, mostra o aviso de sem conexão (D11)", async () => {

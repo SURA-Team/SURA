@@ -234,14 +234,15 @@ export const SECTORS_REPORT_DOWNLOADED_DIALOG = Object.freeze({
 
 /**
  * Seção 5.3 das Mensagens (falha na geração), com "Tentar novamente", que
- * repete a exportação com os mesmos filtros (SPEC-006, D10).
+ * repete a exportação com os mesmos filtros (SPEC-006, D10). O pop-up não
+ * fecha sozinho: `onRetry` decide o pop-up seguinte, de sucesso ou de falha.
  */
 export function sectorsReportFailedDialog(onRetry) {
   return {
     iconName: "error",
     title: "Não foi possível gerar o relatório",
     description: "Tente novamente em instantes. Se o problema continuar, fale com o suporte.",
-    primaryAction: { label: "Tentar novamente", onPress: onRetry },
+    primaryAction: { label: "Tentar novamente", onPress: onRetry, closeOnPress: false },
     secondaryAction: { label: "Fechar" },
   };
 }
@@ -249,13 +250,14 @@ export function sectorsReportFailedDialog(onRetry) {
 /**
  * Exportação sem conexão (SPEC-006, D11).
  * Texto aprovado pela UX/UI na DEC-029 q5 (item 7 do plano da SPEC-006).
+ * Como na falha, "Tentar novamente" deixa `onRetry` decidir o pop-up seguinte.
  */
 export function sectorsReportOfflineDialog(onRetry) {
   return {
     iconName: "offline",
     title: "Sem conexão",
     description: "Verifique a internet e tente novamente.",
-    primaryAction: { label: "Tentar novamente", onPress: onRetry },
+    primaryAction: { label: "Tentar novamente", onPress: onRetry, closeOnPress: false },
     secondaryAction: { label: "Fechar" },
   };
 }
