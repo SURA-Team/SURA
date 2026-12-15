@@ -5,7 +5,7 @@ import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import Loading from "@/components/ui/Loading";
-import CategoryNameSheet from "@/features/chat/components/CategoryNameSheet";
+import CategoryNameSheet, { categoryLimitMessageOf } from "@/features/chat/components/CategoryNameSheet";
 import {
   CATEGORY_REFUSAL,
   categoryIdsOf,
@@ -30,7 +30,9 @@ const NO_INSETS = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
  * - "Salvar" troca o conjunto inteiro (`setMessageCategories`, N1). Sem
  *   mudança, só fecha. Gravado: `onSaved(message)`, com o `viewerMarks` novo.
  * - "Nova categoria" abre a folha do CHAT 34.13 por cima desta; a categoria
- *   criada entra na lista.
+ *   criada entra na lista já marcada (Suricato ef322258, 034-17). Com o limite
+ *   de categorias (`maxCategories`), "Nova categoria" fica indisponível, com o
+ *   aviso do CHAT 34.20 abaixo dela (T066).
  * - Recusas (quem saiu, mensagem excluída, categoria que sumiu, sem conexão) e
  *   falhas vão a `onFailure(outcome, "save")`; as da criação, a
  *   `onFailure(outcome, "create")`. Sem conexão, "Nova categoria" e "Salvar" ficam
@@ -56,6 +58,13 @@ export default function CategorizeSheet({ message, onSaved, onFailure, onClose }
 
   const ready = categories.status === LOAD_STATUS.READY;
   const canEdit = categories.canEdit && !saving;
+  const atLimit = categories.maxCategories != null && categories.items.length >= categories.maxCategories;
+  const canCreate = canEdit && !atLimit;
+
+  function markCreated(category) {
+    setNaming(false);
+    if (category?.id) setSelectedIds((ids) => (ids.includes(category.id) ? ids : [...ids, category.id]));
+  }
 
   async function save() {
     if (!canEdit) return;
@@ -140,14 +149,17 @@ export default function CategorizeSheet({ message, onSaved, onFailure, onClose }
               <Pressable
                 accessibilityLabel="Nova categoria"
                 accessibilityRole="button"
-                accessibilityState={{ disabled: !canEdit }}
-                disabled={!canEdit}
+                accessibilityState={{ disabled: !canCreate }}
+                disabled={!canCreate}
                 onPress={() => setNaming(true)}
-                style={({ pressed }) => [styles.row, !canEdit && styles.disabled, pressed && styles.pressed]}
+                style={({ pressed }) => [styles.row, !canCreate && styles.disabled, pressed && styles.pressed]}
               >
                 <Icon color={colors.palette.primary[600]} name="plus" size={20} />
                 <Text style={styles.newCategory}>Nova categoria</Text>
               </Pressable>
+            ) : null}
+            {ready && atLimit ? (
+              <Text style={styles.limit}>{categoryLimitMessageOf(categories.maxCategories)}</Text>
             ) : null}
           </ScrollView>
           <Button
@@ -164,8 +176,9 @@ export default function CategorizeSheet({ message, onSaved, onFailure, onClose }
         </Pressable>
       </Pressable>
       <CategoryNameSheet
+        maxCategories={categories.maxCategories}
         onClose={() => setNaming(false)}
-        onCreated={() => setNaming(false)}
+        onCreated={markCreated}
         onFailure={(outcome) => {
           setNaming(false);
           onFailure?.(outcome, "create");
@@ -255,6 +268,14 @@ const styles = StyleSheet.create({
     lineHeight: 23,
     ...fontVariants.inter.semiBold,
     color: colors.palette.primary[600],
+  },
+  // Nota do limite, como a da barra fixa do CHAT 34.20.
+  limit: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.medium,
+    color: colors.palette.grey[600],
+    textAlign: "center",
   },
   button: { borderRadius: 12 },
   buttonText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },

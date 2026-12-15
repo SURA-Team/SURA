@@ -80,6 +80,33 @@ describe("MessageActions", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("o item indisponível em cinza (dimmed: false) não esmaece; sem a propriedade, esmaece (CHAT 31.11, 031-4)", () => {
+    render({
+      message: MESSAGE,
+      onClose: jest.fn(),
+      sections: [
+        {
+          id: "saved",
+          items: [
+            { id: "favorite", icon: "star-regular", label: "Favoritar", labelColor: "#6D717F", disabled: true, dimmed: false },
+            { id: "pin", icon: "pin", label: "Fixar no topo", disabled: true },
+          ],
+        },
+      ],
+    });
+
+    const opacityOf = (label) =>
+      pressableByLabel(label)
+        .props.style({ pressed: false })
+        .filter(Boolean)
+        .map((entry) => entry.opacity)
+        .find((opacity) => opacity !== undefined);
+    expect(opacityOf("Favoritar")).toBeUndefined();
+    expect(opacityOf("Fixar no topo")).toBe(0.45);
+    const label = renderer.root.findAllByType(Text).find((node) => node.props.children === "Favoritar");
+    expect(label.props.style).toEqual(expect.arrayContaining([{ color: "#6D717F" }]));
+  });
+
   it("não abre sem mensagem nem sem nenhuma ação", () => {
     render({ message: null, onClose: jest.fn(), sections: [{ id: "saved", items: [{ id: "pin", icon: "pin", label: "Fixar no topo" }] }] });
     expect(modal().props.visible).toBe(false);

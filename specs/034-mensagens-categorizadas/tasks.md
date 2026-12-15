@@ -150,7 +150,7 @@ description: "Lista de tarefas da SPEC-034 — Mensagens fixadas, favoritas e ca
 - [x] T050 [US2] Acrescentar "Favoritar" e "Desfavoritar" às seções desta spec do menu de ações, desabilitados sem conexão, com o `viewerMarks` atualizado na resposta por uma função pura de `saved-messages-model.js`, aplicada pela troca por `id` da SPEC-031 se ela já tiver entrado, ou por um `patchMessage(id, patch)` mínimo em `useConversationMessages.js`, em apps/mobile/src/features/chat/components/MessageActions/saved-sections.jsx, apps/mobile/src/features/chat/saved-messages-model.js e apps/mobile/src/features/chat/useConversationMessages.js
 - [ ] T051 [US2] **Espera o merge da 026 (#163).** Tocar numa favorita abre a conversa em volta da mensagem (`aroundSeq`, T6), com teste (cenário 2.3), em apps/mobile/src/app/chat/saved/index.jsx e apps/mobile/src/features/chat/__tests__/favorite-messages.test.js
 - [ ] T052 [US2] **Espera o merge da 026 (#163). D-034-3 decidida.** Confirmar, com a base da SPEC-026, que quem saiu recebe 404 `CONVERSATION_NOT_FOUND` ao favoritar e categorizar e que a favorita feita antes da saída continua na lista (FR-005, cenário 2.5), em services/chat-api/src/chat_api/infrastructure/postgres_message_reader.py e services/chat-api/tests/integration/test_readable_message.py
-- [ ] T053 [US2] Criar a entrada para "Mensagens salvas" num ícone no cabeçalho da lista de conversas do Chat (DEC-102 q1, decidida em 2026-12-11), com teste de navegação; o que o frame não desenhar vai ao PR como pedido à UX/UI, em apps/mobile/src/app/chat/index.jsx e apps/mobile/src/features/chat/__tests__/favorite-messages.test.js
+- [x] T053 [US2] Criar a entrada para "Mensagens salvas" num ícone no cabeçalho da lista de conversas do Chat (DEC-102 q1, decidida em 2026-12-11), com teste de navegação; o que o frame não desenhar vai ao PR como pedido à UX/UI, em apps/mobile/src/app/chat/index.jsx e apps/mobile/src/features/chat/__tests__/favorite-messages.test.js
 - [ ] T054 [US2] Conferência com o Figma: abrir pelo MCP do Figma os frames CHAT 34.08 a 34.10 e 34.18, e a entrada da DEC-102 q1, antes de escrever as telas e conferir cada tela pronta contra eles antes de pedir a revisão; registrar o resultado, tela por tela, na descrição do PR
 
 **Ponto de verificação**: as histórias 1 e 2 funcionam sozinhas
@@ -181,8 +181,8 @@ description: "Lista de tarefas da SPEC-034 — Mensagens fixadas, favoritas e ca
 - [x] T062 [US3] Criar `useMessageCategories` e a folha de nome da categoria (criar), em apps/mobile/src/features/chat/useMessageCategories.js e apps/mobile/src/features/chat/components/CategoryNameSheet/index.jsx
 - [x] T063 [US3] Criar a aba Categorias, a confirmação de excluir e a lista da categoria (CHAT 34.11, 34.12, 34.14, 34.16, 34.17), em apps/mobile/src/app/chat/saved/index.jsx e apps/mobile/src/app/chat/saved/categories/[categoryId].jsx
 - [x] T064 [US3] Criar a folha de categorizar (CHAT 34.15), com "Nova categoria", e a entrada "Categorizar" nas seções desta spec do menu de ações, em apps/mobile/src/features/chat/components/CategorizeSheet/index.jsx e apps/mobile/src/features/chat/components/MessageActions/saved-sections.jsx
-- [ ] T065 [US3] **Espera a UX/UI.** Renomear uma categoria (cenário 3.3), sem frame, com teste em apps/mobile/src/features/chat/__tests__/message-categories.test.js, em apps/mobile/src/features/chat/components/CategoryNameSheet/index.jsx
-- [ ] T066 [US3] **Espera a UX/UI.** Aviso da recusa da 21ª categoria (cenário 3.6), sem frame, com teste em apps/mobile/src/features/chat/__tests__/message-categories.test.js, em apps/mobile/src/features/chat/components/CategoryNameSheet/index.jsx
+- [x] T065 [US3] Renomear uma categoria (cenário 3.3), pelo CHAT 34.19, com teste em apps/mobile/src/features/chat/__tests__/message-categories.test.js, em apps/mobile/src/features/chat/components/CategoryNameSheet/index.jsx
+- [x] T066 [US3] Aviso da recusa da 21ª categoria (cenário 3.6), pelo CHAT 34.20, com teste em apps/mobile/src/features/chat/__tests__/message-categories.test.js, em apps/mobile/src/features/chat/components/CategoryNameSheet/index.jsx
 - [ ] T067 [US3] Conferência com o Figma: abrir pelo MCP do Figma os frames CHAT 34.11 a 34.17 antes de escrever as telas e conferir cada tela pronta contra eles antes de pedir a revisão; registrar o resultado, tela por tela, na descrição do PR
 
 **Ponto de verificação**: as três histórias funcionam sozinhas
@@ -232,7 +232,7 @@ O filtro por categoria na busca (FR-007) é da SPEC-033, que consome a forma est
 - **Espera o merge do #206**: T071.
 - **Espera o merge do #210**: T023 e T024 (o código; os testes podem ser escritos antes) e o merge do PR.
 - **D-034-3 (decidida)**: T052. **D-034-4 (decidida)**: T068.
-- **Espera a UX/UI**: T065 e T066.
+- **Espera a UX/UI**: nenhuma (T065 e T066 liberadas pelos CHAT 34.19 e 34.20 em 2026-12-15).
 
 ### Dentro de cada história
 

@@ -8,7 +8,7 @@ import PageHeading from "@/components/ui/PageHeading";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import { ListCard, OfflineBanner, SkeletonRows } from "@/features/chat/components/ChatParts";
 import SavedMessageRow from "@/features/chat/components/SavedMessageRow";
-import { loadFailureOf } from "@/features/chat/conversation-presentation";
+import { LOAD_FAILURE, loadFailureOf } from "@/features/chat/conversation-presentation";
 import useMessageCategories from "@/features/chat/useMessageCategories";
 import useSavedMessages from "@/features/chat/useSavedMessages";
 import useServiceContext from "@/features/users/useServiceContext";
@@ -110,6 +110,7 @@ export default function CategoryMessagesScreen() {
     }
 
     const loadMoreFailure = saved.isLoadingMore ? null : loadFailureOf(saved.loadMoreError);
+    const loadMoreOffline = loadMoreFailure === LOAD_FAILURE.OFFLINE;
 
     return (
       <>
@@ -128,9 +129,12 @@ export default function CategoryMessagesScreen() {
           {saved.isLoadingMore ? <SkeletonRows count={2} /> : null}
         </ListCard>
         {loadMoreFailure ? (
+          // Padrão do CHAT 22 (Suricato ef322258, 034-10).
           <InlineAlert
-            description="Tente novamente em alguns instantes."
-            title="Não foi possível carregar mais mensagens"
+            description={
+              loadMoreOffline ? "Verifique sua internet e tente novamente." : "Tente novamente em alguns instantes."
+            }
+            title={loadMoreOffline ? "Sem conexão" : "Não foi possível carregar mais mensagens"}
             tone={ALERT_TONES.DANGER}
           />
         ) : null}

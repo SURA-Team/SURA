@@ -161,6 +161,21 @@ Aplicadas neste plano pela recomendação; o Tech Lead pode vetar no relatório 
   - **Como desfazer:** voltar ao 409 em `pin_message` (`pinned_message_service.py`), no mock e no contrato.
 - **Decisão (Tech Lead, 2026-12-14): a correção da conversa 1 pra 1 sem colega fica nesta branch**, e o dono da 024 é avisado do defeito na branch dele.
 
+**Respostas da UX/UI (tarefa do Suricato ef322258, concluída em 2026-12-15).** Registradas em 2026-12-15. Substituem as decisões provisórias de tela deste plano (D-034-2 sem frame, T065 e T066 "espera a UX/UI", os avisos genéricos e o carregamento sem frame), item a item:
+- **034-6 (T053):** [CHAT 22.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2890-4788): botão de ícone de 44 à direita do título "Chat", com o `ic/bookmark`, rótulo de acessibilidade "Mensagens salvas"; abre "Mensagens salvas" na aba Favoritas (DEC-102 q1).
+- **034-11 (T065):** [CHAT 34.19](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=6003-2268): a folha de "Nova categoria" renomeia, com "Renomear categoria", o nome atual e "Salvar"; nome repetido com o erro do CHAT 34.13. O lápis do CHAT 34.11 abre a folha.
+- **034-13 (T066):** [CHAT 34.20](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=6003-2354): com 20 categorias, "+ Nova categoria" e o botão da barra indisponíveis, com "Você chegou a 20 categorias. Exclua uma para criar outra."; a recusa do servidor mostra o mesmo texto como erro no campo. Vale também em "Categorizar".
+- **034-2 e 034-7:** [CHAT 34.21](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=6003-2468): "Desafixar" ("Sai do topo para todos") e "Desfavoritar" com a estrela cheia ("Sai das suas favoritas").
+- **034-12 e 034-18:** o `TextField` do Design System, com `maxLength` 40 e o contador "N/40" à direita da linha do erro, sem aviso de tamanho.
+- **034-15:** [CHAT 34.22](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=6003-2592): o carregamento das categorias é o esqueleto do CHAT 34.09 com a aba Categorias ativa.
+- **034-16:** frases de excluir com 1 mensagem ("A mensagem marcada só perde esta categoria. Ela continua na conversa.") e com nenhuma ("Nenhuma mensagem está nesta categoria.").
+- **034-17:** a categoria criada dentro de "Categorizar" entra marcada.
+- **034-1, 034-10 e 034-14:** avisos de falha "Não deu para fixar.", "Não deu para desafixar.", "Não deu para criar a categoria.", "Não deu para renomear a categoria.", "Não deu para excluir a categoria." e "Não deu para salvar as categorias da mensagem.", sempre seguidos de "Confira a internet e tente de novo."; "Carregar mais" e avisos no padrão do CHAT 22; o prazo das fixadas como no CHAT 34.06, com "Até hoje, HH:MM".
+- **031-4 (vale aqui):** item indisponível sem conexão em cinza com "Indisponível sem internet", como o [CHAT 31.11](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2902-5656), no lugar da opacidade 0,45; o menu ganha as propriedades opcionais `labelColor` e `dimmed`, as mesmas da SPEC-031.
+- **031-11 (vale aqui):** pela DEC-078 q7, o pop-up do [CHAT 34.04](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2905-5207) mostra o círculo de fundo atrás do ícone, pela propriedade opcional `iconBackgroundColor` do `AppModal`, igual à da SPEC-031; as outras telas não mudam.
+- **034-3, 034-4, 034-5, 034-8 e 034-9:** confirmados como estão (nota só no grupo e no canal, faixa abre a lista, "7 dias" marcado, estrela desfavorita, total escondido sem conexão).
+Motivo: são as respostas de quem decide tela, fluxo e layout (AGENTS.md, "Como agir", item 3). Como desfazer: voltar os textos e estados em `saved-sections.jsx`, `CategoryNameSheet`, `CategorizeSheet`, `CategoryRow`, `app/chat/saved/index.jsx` e `app/chat/index.jsx`, e as propriedades opcionais em `TextField`, `ScreenHeader`, `ActionBar`, `AppModal` e `MessageActions`.
+
 ## Pendências de tela e escopo
 
 O que depende destes pontos está marcado no `tasks.md`; o resto segue.
@@ -174,7 +189,7 @@ O que depende destes pontos está marcado no `tasks.md`; o resto segue.
 
 **D-034-2 — Por onde se chega a "Mensagens salvas"?** (tela) Resolvida na **DEC-102 q1**, decidida pela Bee (UX/UI) em 2026-12-11, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes): "o acesso a 'Mensagens salvas' fica num ícone no cabeçalho da lista de conversas do Chat". A T053 segue essa resposta. Não há frame do ícone: a conferência da T054 registra no PR, como pedido à UX/UI, o que o frame não desenhar.
 
-**Pedidos à UX/UI já registrados na spec**: renomear uma categoria (cenário 3.3) e a recusa da 21ª categoria (cenário 3.6) não têm frame. As tarefas do aplicativo desses dois cenários esperam os frames; o servidor e o contrato já atendem.
+**Pedidos à UX/UI já registrados na spec**: renomear uma categoria (cenário 3.3) e a recusa da 21ª categoria (cenário 3.6) não têm frame. As tarefas do aplicativo desses dois cenários esperam os frames; o servidor e o contrato já atendem. Respondidos em 2026-12-15 (CHAT 34.19 e 34.20; tarefa do Suricato ef322258), no bloco "Respostas da UX/UI" acima.
 
 **D-034-3 — Quem saiu pode favoritar e categorizar?** Decisão (Tech Lead, 2026-12-14), aceitando a recomendação: favoritar, categorizar e fixar exigem participação vigente, como o ADR-019 manda; quem saiu recebe 404 `CONVERSATION_NOT_FOUND`. A favorita e a marcação feitas antes da saída continuam nas listas, que não refazem a conferência; `unfavoriteMessage` continua sem conferência.
 - **Motivo:** o cenário 2.5 e o FR-005 só pedem que a favorita feita continue na lista.
@@ -379,3 +394,6 @@ Nova rodada do `/speckit-analyze`, depois do merge na `dev` dos PRs #204, #205, 
 | Violação | Por que é necessária | Alternativa mais simples descartada porque |
 |----------|----------------------|--------------------------------------------|
 | O plano segue para as tarefas com o ADR-063 sem merge e com as divergências D-034-3 e D-034-4 com o ADR-019 em aberto até 2026-12-14, quando a Tech Lead as decidiu (constituição, "Fluxo de desenvolvimento", "Decisão que falta") | Nenhum muda o modelo de dados. O ADR-063 já decide a condição de `can_pin_messages`, e o merge do PR espera o do #210. D-034-3 e D-034-4 mudam só o texto de duas recusas no contrato e as tarefas T052 e T068, que já esperam outras specs. A DEC-102 foi decidida em 2026-12-11. Modo direto do Tech Lead, 2026-12-10, revisto em 2026-12-14 | Esperar as respostas atrasaria as tarefas que não dependem delas |
+
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-15): cores do círculo sem token próprio.** O círculo do CHAT 34.04 usa `yellow[50]` (#FFF7E6; o frame usa #FFF3D6) e o da exclusão de categoria (CHAT 34.14) usa `red[50]`, como a SPEC-031, para não criar cor nova no tema. Como desfazer: trocar o `iconBackgroundColor` passado ao `AppModal`.
+- **No merge com a SPEC-031 (T070):** o ícone do item indisponível aqui usa `grey[400]`, como o frame 31.11; a 031 usa `grey[500]`. Ficar com o do frame.

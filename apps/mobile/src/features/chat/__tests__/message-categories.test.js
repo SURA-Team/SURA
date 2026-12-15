@@ -8,7 +8,9 @@
 // aba Categorias vazia e preenchida (CHAT 34.11 e 34.12), nova categoria e nome
 // repetido (CHAT 34.13), excluir com confirmação (CHAT 34.14), categorizar pelo
 // menu de ações (CHAT 34.15) e a lista da categoria (CHAT 34.16 e 34.17).
-// Renomear e a 21ª categoria esperam os frames (T065 e T066).
+// Renomear (T065, CHAT 34.19), o limite de 20 (T066, CHAT 34.20), o contador do
+// nome e o carregamento (CHAT 34.22) seguem as respostas da UX/UI (Suricato
+// ef322258, de 2026-12-15).
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -582,7 +584,14 @@ const { router } = require("expo-router");
 const AppModal = require("@/components/ui/AppModal").default;
 const CategorizeSheet = require("@/features/chat/components/CategorizeSheet").default;
 const CategoryNameSheet = require("@/features/chat/components/CategoryNameSheet").default;
-const { CATEGORY_NAME_TAKEN_MESSAGE } = require("@/features/chat/components/CategoryNameSheet");
+const {
+  CATEGORY_NAME_TAKEN_MESSAGE,
+  categoryLimitMessageOf,
+  categoryNameCounterOf,
+} = require("@/features/chat/components/CategoryNameSheet");
+const { CATEGORY_FAILURES } = require("../../../app/chat/saved/index");
+const { SAVED_ACTION_FAILURES } = require("@/features/chat/components/MessageActions/saved-sections");
+const { ActionBar } = require("@/features/chat/components/ChatParts");
 const {
   categoriesCountLabelOf,
   categoryMessagesLabelOf,
@@ -610,10 +619,27 @@ describe("textos das categorias", () => {
     expect(deleteCategoryDescriptionOf(1)).toBe(
       "A mensagem marcada só perde esta categoria. Ela continua na conversa.",
     );
-    expect(deleteCategoryDescriptionOf(0)).toBeUndefined();
+    expect(deleteCategoryDescriptionOf(0)).toBe("Nenhuma mensagem está nesta categoria.");
     expect(categorySubtitleOf(6)).toBe("6 mensagens · categoria pessoal");
     expect(categorySubtitleOf(1)).toBe("1 mensagem · categoria pessoal");
     expect(categorySubtitleOf(0)).toBe("Categoria pessoal");
+  });
+
+  it("aviso do limite, contador do nome e avisos de falha (Suricato ef322258)", () => {
+    expect(categoryLimitMessageOf(20)).toBe("Você chegou a 20 categorias. Exclua uma para criar outra.");
+    expect(categoryLimitMessageOf(null)).toBe("Você chegou a 20 categorias. Exclua uma para criar outra.");
+    expect(categoryNameCounterOf("Contatos úteis")).toBe("14/40");
+    expect(categoryNameCounterOf("  Escalas ")).toBe("7/40");
+    expect(categoryNameCounterOf("")).toBe("0/40");
+    expect(CATEGORY_FAILURES).toEqual({
+      create: "Não deu para criar a categoria. Confira a internet e tente de novo.",
+      rename: "Não deu para renomear a categoria. Confira a internet e tente de novo.",
+      delete: "Não deu para excluir a categoria. Confira a internet e tente de novo.",
+    });
+    expect(SAVED_ACTION_FAILURES.categorize.title).toBe(
+      "Não deu para salvar as categorias da mensagem. Confira a internet e tente de novo.",
+    );
+    expect(SAVED_ACTION_FAILURES.createCategory.title).toBe(CATEGORY_FAILURES.create);
   });
 });
 
@@ -749,19 +775,145 @@ describe("telas das categorias", () => {
       expect(texts()).toEqual(expect.arrayContaining(["2 de 20 categorias", "Contatos úteis", "Escalas"]));
     });
 
-    it("a 21ª categoria é recusada com o aviso genérico, até o frame do limite (cenário 3.6, T066)", async () => {
+    it("com 20 categorias, criar fica indisponível com o aviso do limite (CHAT 34.20, cenário 3.6, T066)", async () => {
       for (let index = 1; index <= 20; index += 1) {
         await saved.createMessageCategory({ name: `Categoria ${index}` }, ADMIN);
       }
       await openCategoriesTab();
 
+      expect(texts()).toEqual(
+        expect.arrayContaining(["20 de 20 categorias", "Você chegou a 20 categorias. Exclua uma para criar outra."]),
+      );
+      const creators = pressablesByLabel("Nova categoria");
+      expect(creators).toHaveLength(2);
+      expect(creators.every((node) => node.props.disabled === true)).toBe(true);
+      expect(screen.root.findByType(ActionBar).props.note).toBe(categoryLimitMessageOf(20));
+    });
+
+    it("abaixo do limite, a barra não tem o aviso", async () => {
+      await saved.createMessageCategory({ name: "Escalas" }, ADMIN);
+      await openCategoriesTab();
+
+      expect(screen.root.findByType(ActionBar).props.note).toBeNull();
+      expect(pressablesByLabel("Nova categoria").every((node) => node.props.disabled === false)).toBe(true);
+    });
+
+    it("se o servidor recusar a 21ª mesmo assim, o aviso do limite vira erro no campo (T066)", async () => {
+      for (let index = 1; index <= 19; index += 1) {
+        await saved.createMessageCategory({ name: `Categoria ${index}` }, ADMIN);
+      }
+      await openCategoriesTab();
+      // Outro aparelho criou a 20ª depois da carga.
+      await saved.createMessageCategory({ name: "Categoria 20" }, ADMIN);
+
       await press("Nova categoria");
       await type("Vigésima primeira");
       await press("Criar categoria");
 
+      expect(screen.root.findByType(CategoryNameSheet).props.visible).toBe(true);
+      expect(texts()).toContain("Você chegou a 20 categorias. Exclua uma para criar outra.");
+      expect(nameInput().props.accessibilityState).toMatchObject({ invalid: true });
+      expect(pressableByLabel("Criar categoria").props.disabled).toBe(true);
+      expect(screen.root.findAllByType(AppModal).every((modal) => !modal.props.visible)).toBe(true);
+    });
+
+    it("o campo mostra o contador N/40, aceita até 40 e não tem aviso de tamanho (CHAT 34.13)", async () => {
+      await openCategoriesTab();
+
+      await press("Nova categoria");
+      expect(nameInput().props.maxLength).toBe(40);
+      expect(texts()).toContain("0/40");
+      await type("Contatos úteis");
+      expect(texts()).toContain("14/40");
+    });
+
+    it("carregando: o esqueleto do CHAT 34.09 na aba Categorias, sem a barra (CHAT 34.22)", async () => {
+      jest.spyOn(saved, "listMessageCategories").mockReturnValue(new Promise(() => {}));
+      await openCategoriesTab();
+
+      expect(pressableByLabel("Categorias").props.accessibilityState).toEqual({ selected: true });
+      expect(screen.root.findAll((node) => node.props.testID === "skeleton-row" && node.type === "View")).toHaveLength(3);
+      expect(screen.root.findAllByType(ActionBar)).toHaveLength(0);
+    });
+
+    it("renomeia pelo lápis na mesma folha, com o nome atual e Salvar (CHAT 34.19, cenário 3.3, T065)", async () => {
+      const escalas = await saved.createMessageCategory({ name: "Escalas" }, ADMIN);
+      await saved.setMessageCategories(IDS.group, "msg-group-1", { categoryIds: [escalas.id] }, ADMIN);
+      const renameSpy = jest.spyOn(saved, "renameMessageCategory");
+      await openCategoriesTab();
+
+      await press("Renomear a categoria Escalas");
+      expect(screen.root.findByType(CategoryNameSheet).props.visible).toBe(true);
+      expect(texts()).toEqual(expect.arrayContaining(["Renomear categoria", "NOME DA CATEGORIA", "7/40"]));
+      expect(nameInput().props.value).toBe("Escalas");
+      expect(pressablesByLabel("Criar categoria")).toHaveLength(0);
+
+      await type("Escalas da semana");
+      await press("Salvar");
+
+      expect(renameSpy).toHaveBeenCalledWith(escalas.id, { name: "Escalas da semana" }, expect.anything());
       expect(screen.root.findByType(CategoryNameSheet).props.visible).toBe(false);
-      expect(modalTitled("Não foi possível criar a categoria").props.visible).toBe(true);
-      expect(texts()).toContain("20 de 20 categorias");
+      expect(texts()).toEqual(expect.arrayContaining(["Escalas da semana", "1 mensagem"]));
+      expect(texts()).not.toContain("Escalas");
+    });
+
+    it("renomear para um nome repetido mostra o mesmo erro do CHAT 34.13", async () => {
+      await saved.createMessageCategory({ name: "Escalas" }, ADMIN);
+      await saved.createMessageCategory({ name: "Contatos úteis" }, ADMIN);
+      await openCategoriesTab();
+
+      await press("Renomear a categoria Escalas");
+      await type("contatos ÚTEIS");
+      await press("Salvar");
+
+      expect(screen.root.findByType(CategoryNameSheet).props.visible).toBe(true);
+      expect(texts()).toContain(CATEGORY_NAME_TAKEN_MESSAGE);
+      expect(pressableByLabel("Salvar").props.disabled).toBe(true);
+    });
+
+    it("a falha ao renomear avisa com o texto da UX/UI", async () => {
+      await saved.createMessageCategory({ name: "Escalas" }, ADMIN);
+      jest.spyOn(saved, "renameMessageCategory").mockRejectedValue(new ApiRequestError("falha", { status: 503 }));
+      await openCategoriesTab();
+
+      await press("Renomear a categoria Escalas");
+      await type("Turnos");
+      await press("Salvar");
+
+      expect(screen.root.findByType(CategoryNameSheet).props.visible).toBe(false);
+      const failure = modalTitled(CATEGORY_FAILURES.rename);
+      expect(failure.props.visible).toBe(true);
+      expect(failure.props.description).toBeUndefined();
+    });
+
+    it("a falha ao criar e ao excluir avisa com os textos da UX/UI", async () => {
+      await saved.createMessageCategory({ name: "Escalas" }, ADMIN);
+      jest.spyOn(saved, "createMessageCategory").mockRejectedValue(new ApiRequestError("falha", { status: 503 }));
+      jest.spyOn(saved, "deleteMessageCategory").mockRejectedValue(new ApiRequestError("falha", { status: 503 }));
+      await openCategoriesTab();
+
+      await press("Nova categoria");
+      await type("Turnos");
+      await press("Criar categoria");
+      expect(modalTitled(CATEGORY_FAILURES.create).props.visible).toBe(true);
+      await act(async () => modalTitled(CATEGORY_FAILURES.create).props.onRequestClose());
+
+      await press("Excluir a categoria Escalas");
+      const confirmation = modalTitled("Excluir a categoria “Escalas”?");
+      expect(confirmation.props.description).toBe("Nenhuma mensagem está nesta categoria.");
+      await act(async () => {
+        await confirmation.props.primaryAction.onPress();
+      });
+      await flush();
+      expect(modalTitled(CATEGORY_FAILURES.delete).props.visible).toBe(true);
+    });
+
+    it("o lápis fica indisponível sem conexão", async () => {
+      await saved.createMessageCategory({ name: "Escalas" }, ADMIN);
+      mockRealtimeStatus.isOffline = true;
+      await openCategoriesTab();
+
+      expect(pressableByLabel("Renomear a categoria Escalas").props.disabled).toBe(true);
     });
 
     it("exclui depois da confirmação, e as mensagens só perdem a categoria (CHAT 34.14, cenário 3.4)", async () => {
@@ -882,7 +1034,8 @@ describe("telas das categorias", () => {
       expect(screen.root.findAllByType(CategorizeSheet)).toHaveLength(0);
     });
 
-    it("Nova categoria abre a folha do nome e a categoria criada entra na lista", async () => {
+    it("Nova categoria abre a folha do nome e a categoria criada entra na lista já marcada (034-17)", async () => {
+      const setSpy = jest.spyOn(saved, "setMessageCategories");
       await openConversation();
       await openCategorize("msg-group-1");
 
@@ -893,7 +1046,39 @@ describe("telas das categorias", () => {
 
       expect(screen.root.findByType(CategoryNameSheet).props.visible).toBe(false);
       expect(screen.root.findAllByType(CategorizeSheet)).toHaveLength(1);
-      expect(pressableByLabel("Escalas").props.accessibilityState).toMatchObject({ checked: false });
+      expect(pressableByLabel("Escalas").props.accessibilityState).toMatchObject({ checked: true });
+
+      await press("Salvar");
+      const [escalas] = (await saved.listMessageCategories(ADMIN)).items;
+      expect(setSpy).toHaveBeenCalledWith(IDS.group, "msg-group-1", { categoryIds: [escalas.id] }, expect.anything());
+    });
+
+    it("com 20 categorias, Nova categoria fica indisponível com o aviso do limite (T066)", async () => {
+      for (let index = 1; index <= 20; index += 1) {
+        await saved.createMessageCategory({ name: `Categoria ${index}` }, ADMIN);
+      }
+      await openConversation();
+      await openCategorize("msg-group-1");
+
+      expect(pressableByLabel("Nova categoria").props.disabled).toBe(true);
+      expect(texts()).toContain("Você chegou a 20 categorias. Exclua uma para criar outra.");
+    });
+
+    it("se o servidor recusar a 21ª, o aviso vira erro no campo da folha aberta de Categorizar", async () => {
+      for (let index = 1; index <= 19; index += 1) {
+        await saved.createMessageCategory({ name: `Categoria ${index}` }, ADMIN);
+      }
+      await openConversation();
+      await openCategorize("msg-group-1");
+      await saved.createMessageCategory({ name: "Categoria 20" }, ADMIN);
+
+      await press("Nova categoria");
+      await type("Vigésima primeira");
+      await press("Criar categoria");
+
+      expect(screen.root.findByType(CategoryNameSheet).props.visible).toBe(true);
+      expect(texts()).toContain("Você chegou a 20 categorias. Exclua uma para criar outra.");
+      expect(screen.root.findAllByType(CategorizeSheet)).toHaveLength(1);
     });
 
     it("a recusa do servidor fecha a folha com aviso (D-034-4)", async () => {
@@ -908,7 +1093,7 @@ describe("telas das categorias", () => {
       await press("Salvar");
 
       expect(screen.root.findAllByType(CategorizeSheet)).toHaveLength(0);
-      expect(modalTitled("Não foi possível categorizar a mensagem").props.visible).toBe(true);
+      expect(modalTitled(SAVED_ACTION_FAILURES.categorize.title).props.visible).toBe(true);
       expect(categoryIdsOf(bubbleOf("msg-group-1").props.message)).not.toContain(vip.id);
     });
 

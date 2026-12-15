@@ -6,7 +6,7 @@ import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import PageHeading from "@/components/ui/PageHeading";
-import CategoryNameSheet from "@/features/chat/components/CategoryNameSheet";
+import CategoryNameSheet, { categoryLimitMessageOf } from "@/features/chat/components/CategoryNameSheet";
 import CategoryRow, {
   categoriesCountLabelOf,
   deleteCategoryDescriptionOf,
@@ -14,7 +14,7 @@ import CategoryRow, {
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import { ActionBar, ListCard, OfflineBanner } from "@/features/chat/components/ChatParts";
 import SavedMessageRow from "@/features/chat/components/SavedMessageRow";
-import { loadFailureOf } from "@/features/chat/conversation-presentation";
+import { LOAD_FAILURE, loadFailureOf } from "@/features/chat/conversation-presentation";
 import { CATEGORY_REFUSAL } from "@/features/chat/message-categories-model";
 import { favoritesCountLabelOf } from "@/features/chat/saved-messages-model";
 import useMessageCategories from "@/features/chat/useMessageCategories";
@@ -26,10 +26,12 @@ import { colors, fontVariants } from "@/theme";
 /** Abas de "Mensagens salvas". */
 export const SAVED_TABS = Object.freeze({ FAVORITES: "favorites", CATEGORIES: "categories" });
 
-// Falhas sem frame (pedido à UX/UI), como as do menu de ações.
-const CATEGORY_FAILURES = Object.freeze({
-  create: "Não foi possível criar a categoria",
-  delete: "Não foi possível excluir a categoria",
+// Avisos de falha das categorias (respostas da UX/UI na tarefa do Suricato
+// ef322258, 034-14): a frase inteira é o aviso.
+export const CATEGORY_FAILURES = Object.freeze({
+  create: "Não deu para criar a categoria. Confira a internet e tente de novo.",
+  rename: "Não deu para renomear a categoria. Confira a internet e tente de novo.",
+  delete: "Não deu para excluir a categoria. Confira a internet e tente de novo.",
 });
 
 /** Faixa do CHAT 34.18. */
@@ -52,16 +54,20 @@ export const SAVED_OFFLINE_NOTICE =
  * pessoa, da mais antiga para a mais nova (`useMessageCategories`):
  *
  * - Vazia: "Nenhuma categoria ainda" (CHAT 34.12).
+ * - Carregando: o esqueleto do CHAT 34.09, com a aba Categorias ativa e sem a
+ *   barra fixa (CHAT 34.22).
  * - Preenchida: "4 de 20 categorias", "+ Nova categoria" e as linhas, com
- *   quantas mensagens e a lixeira (CHAT 34.11). Tocar numa categoria abre a
- *   lista dela (CHAT 34.16 e 34.17).
+ *   quantas mensagens, o lápis e a lixeira (CHAT 34.11). Tocar numa categoria
+ *   abre a lista dela (CHAT 34.16 e 34.17).
  * - "Nova categoria" na barra fixa e no "+ Nova categoria" abre a folha do
- *   CHAT 34.13; a lixeira, a confirmação do CHAT 34.14 (cenário 3.4).
- * - Sem conexão: a faixa do CHAT 34.18, a lista visível, criar e excluir
- *   indisponíveis.
- * - O carregamento e a falha da carga das categorias não têm frame e seguem os
- *   das favoritas (pedido à UX/UI). Renomear (o lápis do frame) e o aviso da
- *   21ª categoria esperam os frames (T065 e T066).
+ *   CHAT 34.13; o lápis, a mesma folha para renomear (T065, CHAT 34.19); a
+ *   lixeira, a confirmação do CHAT 34.14 (cenário 3.4).
+ * - Com o limite (`maxCategories`, 20): "+ Nova categoria" e o botão da barra
+ *   ficam indisponíveis, com o aviso do limite acima do botão (T066, CHAT
+ *   34.20).
+ * - Sem conexão: a faixa do CHAT 34.18, a lista visível, criar, renomear e
+ *   excluir indisponíveis.
+ * - A falha da carga das categorias segue a das favoritas.
  *
  * Tocar numa favorita abre a conversa; ir até a mensagem espera o `aroundSeq`
  * da SPEC-026 (T051).
@@ -92,6 +98,7 @@ export default function SavedMessagesScreen() {
   const [tab, setTab] = useState(SAVED_TABS.FAVORITES);
   const [toggleFailed, setToggleFailed] = useState(false);
   const [naming, setNaming] = useState(false);
+  const [renameTarget, setRenameTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [categoryFailure, setCategoryFailure] = useState(null);
 
@@ -113,9 +120,21 @@ export default function SavedMessagesScreen() {
     router.push(`/chat/saved/categories/${encodeURIComponent(category.id)}`);
   }
 
-  function failCategory(title) {
+  function closeNaming() {
     setNaming(false);
-    setCategoryFailure(title);
+    setRenameTarget(null);
+  }
+
+  function failCategory(outcome) {
+    const renaming = Boolean(renameTarget);
+    closeNaming();
+    // A categoria que já sumiu (excluída em outro aparelho) sai da lista sem aviso.
+    if (renaming && outcome?.refusal === CATEGORY_REFUSAL.CATEGORY_NOT_FOUND) return;
+    setCategoryFailure(renaming ? CATEGORY_FAILURES.rename : CATEGORY_FAILURES.create);
+  }
+
+  function submitName(name) {
+    return renameTarget ? categories.renameCategory(renameTarget.id, name) : categories.createCategory(name);
   }
 
   async function deleteCategory(category) {
@@ -135,6 +154,9 @@ export default function SavedMessagesScreen() {
   const onCategories = tab === SAVED_TABS.CATEGORIES;
   const hasList = onCategories ? categories.items.length > 0 : saved.items.length > 0;
   const canEditCategories = categories.canEdit;
+  const maxCategories = categories.maxCategories ?? 20;
+  const atCategoryLimit = categories.maxCategories != null && categories.items.length >= categories.maxCategories;
+  const canCreateCategory = canEditCategories && !atCategoryLimit;
 
   function renderCategories() {
     if (categories.isLoading) {
@@ -179,19 +201,21 @@ export default function SavedMessagesScreen() {
     return (
       <>
         <View style={styles.total}>
-          <Text style={styles.count}>
-            {categoriesCountLabelOf(categories.items.length, categories.maxCategories ?? 20)}
-          </Text>
+          <Text style={styles.count}>{categoriesCountLabelOf(categories.items.length, maxCategories)}</Text>
           <Pressable
             accessibilityLabel="Nova categoria"
             accessibilityRole="button"
-            accessibilityState={{ disabled: !canEditCategories }}
-            disabled={!canEditCategories}
+            accessibilityState={{ disabled: !canCreateCategory }}
+            disabled={!canCreateCategory}
             hitSlop={12}
             onPress={() => setNaming(true)}
-            style={({ pressed }) => [!canEditCategories && styles.disabled, pressed && styles.pressed]}
+            style={({ pressed }) => [
+              !canEditCategories && !atCategoryLimit && styles.disabled,
+              pressed && styles.pressed,
+            ]}
           >
-            <Text style={styles.newCategory}>+ Nova categoria</Text>
+            {/* No limite, o texto em cinza do CHAT 34.20. */}
+            <Text style={[styles.newCategory, atCategoryLimit && styles.newCategoryAtLimit]}>+ Nova categoria</Text>
           </Pressable>
         </View>
         <ListCard accessibilityLabel="Categorias" style={styles.list}>
@@ -203,6 +227,7 @@ export default function SavedMessagesScreen() {
               key={category.id}
               onDelete={setDeleteTarget}
               onOpen={openCategory}
+              onRename={setRenameTarget}
             />
           ))}
         </ListCard>
@@ -253,6 +278,7 @@ export default function SavedMessagesScreen() {
     }
 
     const loadMoreFailure = saved.isLoadingMore ? null : loadFailureOf(saved.loadMoreError);
+    const loadMoreOffline = loadMoreFailure === LOAD_FAILURE.OFFLINE;
 
     return (
       <>
@@ -272,9 +298,12 @@ export default function SavedMessagesScreen() {
           {saved.isLoadingMore ? <SkeletonRows count={2} divided /> : null}
         </ListCard>
         {loadMoreFailure ? (
+          // Padrão do CHAT 22 (Suricato ef322258, 034-10).
           <InlineAlert
-            description="Tente novamente em alguns instantes."
-            title="Não foi possível carregar mais favoritas"
+            description={
+              loadMoreOffline ? "Verifique sua internet e tente novamente." : "Tente novamente em alguns instantes."
+            }
+            title={loadMoreOffline ? "Sem conexão" : "Não foi possível carregar mais favoritas"}
             tone={ALERT_TONES.DANGER}
           />
         ) : null}
@@ -330,25 +359,29 @@ export default function SavedMessagesScreen() {
         ) : null}
         {renderContent()}
       </ScrollView>
-      {onCategories ? (
+      {onCategories && !categories.isLoading ? (
         <ActionBar
           action={{
             label: "Nova categoria",
-            disabled: !canEditCategories,
+            disabled: !canCreateCategory,
             onPress: () => setNaming(true),
           }}
+          note={atCategoryLimit ? categoryLimitMessageOf(categories.maxCategories) : null}
         />
       ) : null}
       <CategoryNameSheet
-        onClose={() => setNaming(false)}
-        onCreated={() => setNaming(false)}
-        onFailure={() => failCategory(CATEGORY_FAILURES.create)}
-        onSubmit={categories.createCategory}
-        visible={naming}
+        category={renameTarget}
+        maxCategories={categories.maxCategories}
+        onClose={closeNaming}
+        onCreated={closeNaming}
+        onFailure={failCategory}
+        onSubmit={submitName}
+        visible={naming || Boolean(renameTarget)}
       />
       <AppModal
         description={deleteCategoryDescriptionOf(deleteTarget?.messagesCount)}
         iconColor={colors.palette.red[700]}
+        iconBackgroundColor={colors.palette.red[50]}
         iconName="trash-regular"
         iconSize={32}
         onRequestClose={() => setDeleteTarget(null)}
@@ -363,7 +396,6 @@ export default function SavedMessagesScreen() {
         visible={Boolean(deleteTarget)}
       />
       <AppModal
-        description="Tente de novo em alguns instantes."
         onRequestClose={() => setCategoryFailure(null)}
         primaryAction={{ label: "Entendi", onPress: () => {} }}
         title={categoryFailure ?? ""}
@@ -416,6 +448,7 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.semiBold,
     color: colors.palette.primary[600],
   },
+  newCategoryAtLimit: { color: colors.palette.grey[400] },
   disabled: { opacity: 0.45 },
   pressed: { opacity: 0.72 },
   count: {

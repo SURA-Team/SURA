@@ -16,22 +16,45 @@ export const SAVED_SECTION_ID = "saved";
 const NO_PIN_NOTE = "Só o dono do grupo fixa mensagens. Nos canais, quem gerencia o canal.";
 const NOTE_TYPES = new Set([CONVERSATION_TYPE.GROUP, CONVERSATION_TYPE.CHANNEL]);
 
-// Falhas sem frame (pedido à UX/UI): a recusa que não é a do limite.
-const FAILURES = Object.freeze({
-  pin: "Não foi possível fixar a mensagem",
-  unpin: "Não foi possível desafixar a mensagem",
-  favorite: "Não foi possível favoritar a mensagem",
-  unfavorite: "Não foi possível desfavoritar a mensagem",
-  categorize: "Não foi possível categorizar a mensagem",
-  createCategory: "Não foi possível criar a categoria",
+// Avisos de falha (respostas da UX/UI na tarefa do Suricato ef322258, 034-1 e
+// 034-14): a frase inteira é o aviso. Favoritar e desfavoritar não foram
+// respondidos e seguem com título e frase.
+export const SAVED_ACTION_FAILURES = Object.freeze({
+  pin: { title: "Não deu para fixar. Confira a internet e tente de novo." },
+  unpin: { title: "Não deu para desafixar. Confira a internet e tente de novo." },
+  favorite: { title: "Não foi possível favoritar a mensagem", description: "Tente de novo em alguns instantes." },
+  unfavorite: {
+    title: "Não foi possível desfavoritar a mensagem",
+    description: "Tente de novo em alguns instantes.",
+  },
+  categorize: { title: "Não deu para salvar as categorias da mensagem. Confira a internet e tente de novo." },
+  createCategory: { title: "Não deu para criar a categoria. Confira a internet e tente de novo." },
 });
+
+// Item indisponível sem conexão, como o CHAT 31.11 (Suricato ef322258, 031-4):
+// ícone, rótulo e frase em cinza, sem o esmaecido padrão do menu.
+export const OFFLINE_ITEM_DESCRIPTION = "Indisponível sem internet";
+const UNAVAILABLE_ICON_COLOR = colors.palette.grey[400];
+const UNAVAILABLE_TEXT_COLOR = colors.palette.grey[500];
+
+/** O item como fica sem conexão (CHAT 31.11): cinza, "Indisponível sem internet". */
+function unavailable(item) {
+  return {
+    ...item,
+    iconColor: UNAVAILABLE_ICON_COLOR,
+    labelColor: UNAVAILABLE_TEXT_COLOR,
+    description: OFFLINE_ITEM_DESCRIPTION,
+    disabled: true,
+    dimmed: false,
+  };
+}
 
 /**
  * As entradas desta spec no menu de ações da mensagem (SPEC-034, T034; CHAT
  * 34.01 a 34.04) e o que elas abrem.
  *
- * - "Fixar no topo" com `canPinMessages`, e "Desafixar" quando a mensagem já
- *   está fixada; sem a permissão, nenhuma das duas, e no grupo e no canal a
+ * - "Fixar no topo" com `canPinMessages`, e "Desafixar" ("Sai do topo para
+ *   todos", CHAT 34.21) quando a mensagem já está fixada; sem a permissão, nenhuma das duas, e no grupo e no canal a
  *   nota do CHAT 34.02 (cenário 1.3). Quem decide é o servidor (princípio VIII).
  * - "Fixar no topo" abre "Fixar por quanto tempo?" (CHAT 34.03); a recusa
  *   `PINNED_MESSAGES_LIMIT_REACHED` abre "Já há 3 mensagens fixadas" (CHAT
@@ -40,13 +63,14 @@ const FAILURES = Object.freeze({
  *   ou a mensagem podem ter mudado.
  *
  * - "Favoritar" ou "Desfavoritar", pelo `viewerMarks` da mensagem, para todos
- *   (história 2, CHAT 34.01 e 34.02), indisponível sem conexão (CHAT 34.18).
+ *   (história 2, CHAT 34.01, 34.02 e 34.21), indisponível sem conexão, em
+ *   cinza, como no CHAT 31.11.
  *   A marcação muda na hora e volta atrás na recusa, com aviso
  *   (`useFavoriteMessage`). Com ela, o menu sempre tem um item e abre também
  *   para quem não fixa, com a nota do CHAT 34.02.
  *
  * - "Categorizar" (história 3, CHAT 34.01), para todos, indisponível sem
- *   conexão (CHAT 34.18), abre a folha do CHAT 34.15 (`CategorizeSheet`). O
+ *   conexão (em cinza, como no CHAT 31.11), abre a folha do CHAT 34.15 (`CategorizeSheet`). O
  *   `viewerMarks` gravado volta à conversa por `patchMessage`.
  *
  * @param {object} params
@@ -87,7 +111,7 @@ export default function useSavedMessageActions({ conversation, pinned, favorite,
         if (error?.code === SAVED_MESSAGES_ERROR_CODES.PINNED_MESSAGES_LIMIT_REACHED) {
           setLimitVisible(true);
         } else {
-          fail(FAILURES.pin);
+          fail(SAVED_ACTION_FAILURES.pin);
         }
       }
     },
@@ -99,7 +123,7 @@ export default function useSavedMessageActions({ conversation, pinned, favorite,
       try {
         await unpin(message.id);
       } catch {
-        fail(FAILURES.unpin);
+        fail(SAVED_ACTION_FAILURES.unpin);
       }
     },
     [fail, unpin],
@@ -110,33 +134,33 @@ export default function useSavedMessageActions({ conversation, pinned, favorite,
       try {
         await favorite?.setFavorite(message, marked);
       } catch {
-        setFailure(marked ? FAILURES.favorite : FAILURES.unfavorite);
+        setFailure(marked ? SAVED_ACTION_FAILURES.favorite : SAVED_ACTION_FAILURES.unfavorite);
       }
     },
     [favorite],
   );
 
   function favoriteItemFor(message) {
-    const disabled = !favorite?.canMark;
+    const item =
+      favoriteActionOf(message) === FAVORITE_ACTION.UNFAVORITE
+        ? {
+            id: "unfavorite",
+            icon: "star-fill",
+            iconColor: colors.palette.yellow[600],
+            label: "Desfavoritar",
+            description: "Sai das suas favoritas",
+            onPress: (target) => toggleFavorite(target, false),
+          }
+        : {
+            id: "favorite",
+            icon: "star-regular",
+            iconColor: colors.palette.yellow[600],
+            label: "Favoritar",
+            description: "Só você vê",
+            onPress: (target) => toggleFavorite(target, true),
+          };
 
-    return favoriteActionOf(message) === FAVORITE_ACTION.UNFAVORITE
-      ? {
-          id: "unfavorite",
-          icon: "star-fill",
-          iconColor: colors.palette.yellow[600],
-          label: "Desfavoritar",
-          disabled,
-          onPress: (target) => toggleFavorite(target, false),
-        }
-      : {
-          id: "favorite",
-          icon: "star-regular",
-          iconColor: colors.palette.yellow[600],
-          label: "Favoritar",
-          description: "Só você vê",
-          disabled,
-          onPress: (target) => toggleFavorite(target, true),
-        };
+    return favorite?.canMark ? item : unavailable(item);
   }
 
   const saveCategories = useCallback(
@@ -149,7 +173,7 @@ export default function useSavedMessageActions({ conversation, pinned, favorite,
 
   const failCategorize = useCallback((_outcome, step) => {
     setCategorizeTarget(null);
-    setFailure(step === "create" ? FAILURES.createCategory : FAILURES.categorize);
+    setFailure(step === "create" ? SAVED_ACTION_FAILURES.createCategory : SAVED_ACTION_FAILURES.categorize);
   }, []);
 
   function sectionsFor(message) {
@@ -160,7 +184,14 @@ export default function useSavedMessageActions({ conversation, pinned, favorite,
     if (canPinMessages) {
       items.push(
         isPinnedMessage(pinnedMessages, message.id)
-          ? { id: "unpin", icon: "pin", iconColor: colors.palette.primary[600], label: "Desafixar", onPress: unpinMessage }
+          ? {
+              id: "unpin",
+              icon: "pin",
+              iconColor: colors.palette.primary[600],
+              label: "Desafixar",
+              description: "Sai do topo para todos",
+              onPress: unpinMessage,
+            }
           : {
               id: "pin",
               icon: "pin",
@@ -175,15 +206,15 @@ export default function useSavedMessageActions({ conversation, pinned, favorite,
     }
     if (favorite) items.push(favoriteItemFor(message));
     if (patchMessage) {
-      items.push({
+      const categorize = {
         id: "categorize",
         icon: "tag",
         iconColor: colors.palette.primary[600],
         label: "Categorizar",
         description: "Organize nas suas categorias",
-        disabled: isOffline,
         onPress: setCategorizeTarget,
-      });
+      };
+      items.push(isOffline ? unavailable(categorize) : categorize);
     }
 
     return [{ id: SAVED_SECTION_ID, items, note }];
@@ -206,10 +237,10 @@ export default function useSavedMessageActions({ conversation, pinned, favorite,
         />
       ) : null}
       <AppModal
-        description="Tente de novo em alguns instantes."
+        description={failure?.description}
         onRequestClose={() => setFailure(null)}
         primaryAction={{ label: "Entendi", onPress: () => {} }}
-        title={failure ?? ""}
+        title={failure?.title ?? ""}
         variant="frame"
         visible={Boolean(failure)}
       />

@@ -15,13 +15,13 @@ export function categoryMessagesLabelOf(count) {
 }
 
 /**
- * Frase da confirmação de excluir (CHAT 34.14, cenário 3.4). O frame traz o
- * plural; o singular segue o mesmo texto, e sem mensagens não há frase (sem
- * frame, pedido à UX/UI).
+ * Frase da confirmação de excluir (CHAT 34.14, cenário 3.4). O plural é o do
+ * frame; o singular e a de nenhuma mensagem vieram da UX/UI (Suricato
+ * ef322258, 034-16).
  */
 export function deleteCategoryDescriptionOf(messagesCount) {
   const total = messagesCount ?? 0;
-  if (total === 0) return undefined;
+  if (total === 0) return "Nenhuma mensagem está nesta categoria.";
   if (total === 1) return "A mensagem marcada só perde esta categoria. Ela continua na conversa.";
 
   return `As ${total} mensagens marcadas só perdem esta categoria. Elas continuam nas conversas.`;
@@ -32,19 +32,20 @@ export function deleteCategoryDescriptionOf(messagesCount) {
  * ícone, o nome, quantas mensagens e a lixeira.
  *
  * - Tocar na linha abre a lista da categoria (`onOpen`, CHAT 34.16).
- * - A lixeira pede a confirmação (`onDelete`, CHAT 34.14) e fica
- *   indisponível com `canEdit` falso (sem conexão, CHAT 34.18).
- * - O lápis do frame (renomear, cenário 3.3) espera o frame da folha de
- *   renomear (T065) e ainda não aparece.
+ * - O lápis abre "Renomear categoria" (`onRename`, T065; CHAT 34.19, cenário
+ *   3.3); a lixeira pede a confirmação (`onDelete`, CHAT 34.14). Os dois ficam
+ *   indisponíveis com `canEdit` falso (sem conexão, CHAT 34.18). Cada um tem a
+ *   área de toque de 44 do frame.
  *
  * @param {object} props
  * @param {{ id: string, name: string, messagesCount: number }} props.category `MessageCategory`.
  * @param {boolean} [props.first] sem o divisor de cima.
  * @param {boolean} [props.canEdit]
  * @param {(category) => void} props.onOpen
+ * @param {(category) => void} [props.onRename]
  * @param {(category) => void} props.onDelete
  */
-export default function CategoryRow({ category, first = false, canEdit = true, onOpen, onDelete }) {
+export default function CategoryRow({ category, first = false, canEdit = true, onOpen, onRename, onDelete }) {
   const count = categoryMessagesLabelOf(category.messagesCount);
 
   return (
@@ -65,6 +66,19 @@ export default function CategoryRow({ category, first = false, canEdit = true, o
           <Text style={styles.count}>{count}</Text>
         </View>
       </Pressable>
+      {onRename ? (
+        <Pressable
+          accessibilityLabel={`Renomear a categoria ${category.name}`}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !canEdit }}
+          disabled={!canEdit}
+          hitSlop={12}
+          onPress={() => onRename(category)}
+          style={({ pressed }) => [styles.action, !canEdit && styles.disabled, pressed && styles.pressed]}
+        >
+          <Icon color={colors.palette.grey[500]} name="pencil" size={20} />
+        </Pressable>
+      ) : null}
       <Pressable
         accessibilityLabel={`Excluir a categoria ${category.name}`}
         accessibilityRole="button"

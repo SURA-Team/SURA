@@ -40,6 +40,8 @@ const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { Modal, Text } = require("react-native");
 const { router } = require("expo-router");
+const { SAVED_ACTION_FAILURES } = require("@/features/chat/components/MessageActions/saved-sections");
+const { colors } = require("@/theme");
 const AppModal = require("@/components/ui/AppModal").default;
 const MessageActions = require("@/features/chat/components/MessageActions").default;
 const MessageBubble = require("@/features/chat/components/MessageBubble").default;
@@ -175,6 +177,8 @@ describe("ações da mensagem na conversa", () => {
 
     await openActions(messageId);
     expect(pressablesByLabel("Fixar no topo")).toHaveLength(0);
+    expect(pressableByLabel("Desafixar").props.accessibilityHint).toBe("Sai do topo para todos");
+    expect(texts()).toContain("Sai do topo para todos");
     await press("Desafixar");
 
     expect(banner().props.pinnedMessages).toEqual([]);
@@ -252,10 +256,35 @@ describe("ações da mensagem na conversa", () => {
     const limit = modalTitled("Já há 3 mensagens fixadas");
     expect(limit.props.visible).toBe(true);
     expect(limit.props.description).toBe("Desafixe uma delas para fixar esta mensagem.");
+    // O círculo de fundo atrás do ícone, como no frame (DEC-078 q7; 031-11).
+    expect(limit.props.iconBackgroundColor).toBe(colors.palette.yellow[50]);
+    expect(renderer.root.findAll((node) => node.props.testID === "app-modal-icon-circle").length).toBeGreaterThan(0);
     expect(durationSheet().props.visible).toBe(false);
 
     await press("Ver mensagens fixadas");
     expect(router.push).toHaveBeenCalledWith(`/chat/${IDS.group}/pinned`);
+  });
+
+  it("a falha ao fixar e ao desafixar avisa com os textos da UX/UI (034-1)", async () => {
+    const [first, second] = await messageIdsOf(IDS.group, ADMIN);
+    await saved.pinMessage(IDS.group, first, { duration: PIN_DURATION.ALWAYS }, contextOf(ADMIN));
+    jest.spyOn(saved, "pinMessage").mockRejectedValue(Object.assign(new Error("falha"), { status: 0 }));
+    jest.spyOn(saved, "unpinMessage").mockRejectedValue(Object.assign(new Error("falha"), { status: 0 }));
+    await render(ConversationScreen, ADMIN, IDS.group);
+
+    await openActions(second);
+    await press("Fixar no topo");
+    await press("Fixar");
+    const pinFailure = modalTitled(SAVED_ACTION_FAILURES.pin.title);
+    expect(pinFailure.props.title).toBe("Não deu para fixar. Confira a internet e tente de novo.");
+    expect(pinFailure.props.visible).toBe(true);
+    expect(pinFailure.props.description).toBeUndefined();
+    await act(async () => pinFailure.props.onRequestClose());
+
+    await openActions(first);
+    await press("Desafixar");
+    expect(modalTitled("Não deu para desafixar. Confira a internet e tente de novo.").props.visible).toBe(true);
+    jest.restoreAllMocks();
   });
 
   it("a fixada por outra pessoa chega pelo evento e troca a faixa (cenário 1.1)", async () => {

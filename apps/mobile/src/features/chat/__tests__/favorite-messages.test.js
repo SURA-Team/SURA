@@ -539,6 +539,11 @@ const { savedOriginOf } = require("@/features/chat/components/SavedMessageRow");
 const { SAVED_OFFLINE_NOTICE } = require("../../../app/chat/saved/index");
 const SavedMessagesScreen = require("../../../app/chat/saved/index").default;
 const ConversationScreen = require("../../../app/chat/[id]/index").default;
+const ConversationListScreen = require("../../../app/chat/index").default;
+const Icon = require("@/components/ui/Icon").default;
+const { OFFLINE_ITEM_DESCRIPTION } = require("@/features/chat/components/MessageActions/saved-sections");
+const { ApiRequestError } = require("@/services/http/errors");
+const { colors } = require("@/theme");
 const { markUserInteraction, resetUserActivity } = require("@/services/chat/realtime/user-activity");
 
 const ADMIN_USER = Object.freeze({ id: ADMIN_ACCOUNT.id, roles: [...ADMIN_ACCOUNT.roles] });
@@ -634,6 +639,32 @@ describe("telas das favoritas", () => {
         .findAllByType(AppModal)
         .find((modal) => modal.props.title === "Não foi possível favoritar a mensagem");
       expect(failure.props.visible).toBe(true);
+    });
+
+    it("na favorita, Desfavoritar com a estrela cheia e Sai das suas favoritas (CHAT 34.21, 034-7)", async () => {
+      await saved.favoriteMessage(IDS.group, "msg-group-1", ADMIN);
+      await renderScreen(ConversationScreen, ADMIN_USER, IDS.group);
+
+      await openActions("msg-group-1");
+      const item = pressableByLabel("Desfavoritar");
+      expect(item.props.accessibilityHint).toBe("Sai das suas favoritas");
+      expect(item.findByType(Icon).props.name).toBe("star-fill");
+      expect(texts()).toEqual(expect.arrayContaining(["Desfavoritar", "Sai das suas favoritas"]));
+    });
+
+    it("sem conexão, Favoritar fica cinza com Indisponível sem internet, sem esmaecer (CHAT 31.11, 031-4)", async () => {
+      mockRealtimeStatus.isOffline = true;
+      await renderScreen(ConversationScreen, ADMIN_USER, IDS.group);
+
+      await openActions("msg-group-1");
+      const item = pressableByLabel("Favoritar");
+      expect(item.props.accessibilityHint).toBe(OFFLINE_ITEM_DESCRIPTION);
+      expect(item.findByType(Icon).props.color).toBe(colors.palette.grey[400]);
+      const style = item.props.style({ pressed: false });
+      expect(style.some((entry) => entry && entry.opacity === 0.45)).toBe(false);
+      const categorize = pressableByLabel("Categorizar");
+      expect(categorize.props.disabled).toBe(true);
+      expect(categorize.props.accessibilityHint).toBe(OFFLINE_ITEM_DESCRIPTION);
     });
 
     it("sem conexão, Favoritar fica indisponível (CHAT 34.18)", async () => {
@@ -740,6 +771,21 @@ describe("telas das favoritas", () => {
       expect(unfavoriteSpy).not.toHaveBeenCalled();
     });
 
+    it("Carregar mais sem conexão avisa como o CHAT 22 (034-10)", async () => {
+      await saved.favoriteMessage(IDS.group, "msg-group-1", ADMIN);
+      const firstPage = await saved.listFavoriteMessages({}, ADMIN);
+      jest
+        .spyOn(saved, "listFavoriteMessages")
+        .mockResolvedValueOnce({ ...firstPage, totalCount: 2, nextCursor: "c2" })
+        .mockRejectedValueOnce(new ApiRequestError("Falha de rede", { status: 0, code: "NETWORK_ERROR" }));
+      await renderScreen(SavedMessagesScreen, ADMIN_USER);
+
+      await press("Carregar mais favoritas");
+
+      expect(texts()).toEqual(expect.arrayContaining(["Sem conexão", "Verifique sua internet e tente novamente."]));
+      expect(pressableByLabel("Tentar novamente")).toBeTruthy();
+    });
+
     it("falha da primeira carga sem lista: o erro, sem a faixa", async () => {
       jest.spyOn(saved, "listFavoriteMessages").mockRejectedValue(Object.assign(new Error("erro"), { status: 500 }));
       await renderScreen(SavedMessagesScreen, ADMIN_USER);
@@ -747,5 +793,52 @@ describe("telas das favoritas", () => {
       expect(texts()).toContain("Não foi possível carregar as favoritas");
       expect(texts()).not.toContain(SAVED_OFFLINE_NOTICE);
     });
+  });
+});
+
+describe("entrada de Mensagens salvas na lista de conversas (T053; CHAT 22.01, DEC-102 q1)", () => {
+  let screen;
+
+  beforeEach(() => {
+    resetChatMock();
+    resetSavedMessagesMock();
+    router.push.mockClear();
+  });
+
+  afterEach(() => {
+    act(() => screen?.unmount());
+    screen = null;
+  });
+
+  it("o botão de 44 com o bookmark, à direita do título, abre Mensagens salvas na aba Favoritas", async () => {
+    mockSession.user = ADMIN_USER;
+    await act(async () => {
+      screen = create(React.createElement(ConversationListScreen));
+    });
+    await flush();
+
+    const button = screen.root.find(
+      (node) => node.props.accessibilityLabel === "Mensagens salvas" && typeof node.props.onPress === "function",
+    );
+    expect(button.props.accessibilityRole).toBe("button");
+    expect(button.findByType(Icon).props).toMatchObject({ name: "bookmark", size: 24 });
+    const [style] = button.props.style({ pressed: false });
+    expect(style).toMatchObject({ width: 44, height: 44 });
+
+    await act(async () => button.props.onPress());
+    expect(router.push).toHaveBeenCalledWith("/chat/saved");
+
+    act(() => screen.unmount());
+    screen = null;
+    realtimeClient.start({ roles: ADMIN_USER.roles, userId: ADMIN_USER.id });
+    await act(async () => {
+      screen = create(React.createElement(SavedMessagesScreen));
+    });
+    await flush();
+    const favoritesTab = screen.root.find(
+      (node) => node.props.accessibilityRole === "tab" && node.props.accessibilityLabel === "Favoritas",
+    );
+    expect(favoritesTab.props.accessibilityState).toEqual({ selected: true });
+    realtimeClient.stop();
   });
 });

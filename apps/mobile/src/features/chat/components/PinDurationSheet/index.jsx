@@ -130,12 +130,15 @@ export default function PinDurationSheet({ visible, onConfirm, onClose }) {
 
 /**
  * "Já há 3 mensagens fixadas" (SPEC-034, T034; CHAT 34.04, cenário 1.7): a
- * recusa `PINNED_MESSAGES_LIMIT_REACHED`, com "Ver mensagens fixadas".
+ * recusa `PINNED_MESSAGES_LIMIT_REACHED`, com "Ver mensagens fixadas". O ícone
+ * fica no círculo de fundo do frame ("Pop-Up / Ícone do estado", DEC-078 q7;
+ * Suricato ef322258, 031-11).
  */
 export function PinLimitNotice({ visible, onOpenPinnedList, onClose }) {
   return (
     <AppModal
       description="Desafixe uma delas para fixar esta mensagem."
+      iconBackgroundColor={colors.palette.yellow[50]}
       iconColor={colors.palette.grey[500]}
       iconName="alert-triangle"
       iconSize={32}
