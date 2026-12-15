@@ -10,10 +10,16 @@ export const CHANGE_SECTION_ID = "change";
 export const OFFLINE_ITEM_DESCRIPTION = "Indisponível sem internet";
 export const WINDOW_CLOSED_NOTE = "Editar e excluir ficam disponíveis por 15 minutos após o envio.";
 export const NOT_AUTHOR_NOTE = "Só o autor edita e exclui a própria mensagem.";
-// Descrição de "Remover mensagem" para o dono do grupo (CHAT 31.03). O frame
-// não desenha a do dono do canal manual nem a de quem tem a permissão de
-// moderação: nesses casos, o item fica sem descrição (pedido à UX/UI).
-export const GROUP_OWNER_REMOVE_DESCRIPTION = "Como dono do grupo, você remove mensagens a qualquer momento";
+// Descrição de "Remover mensagem" para todos que podem remover (CHAT 31.03;
+// Suricato 65f14020, 031-8).
+export const REMOVE_DESCRIPTION = "Você pode remover mensagens desta conversa a qualquer momento";
+// Faixa de sem conexão com o menu aberto (CHAT 31.11 e 31.15).
+export const OFFLINE_EDIT_DELETE_NOTICE = "Sem internet. Editar e excluir voltam quando a internet voltar.";
+export const OFFLINE_REMOVE_NOTICE = "Sem internet. Remover mensagem volta quando a internet voltar.";
+
+// Item indisponível sem conexão (CHAT 31.11 e 31.15): ícone, rótulo e descrição
+// em cinza, sem o esmaecido padrão do menu (`dimmed: false`).
+const UNAVAILABLE_COLOR = colors.palette.grey[500];
 
 const MINUTE_MS = 60 * 1000;
 
@@ -33,12 +39,14 @@ export function remainingNoticeOf(remainingMs) {
  *
  * - A própria mensagem, antes de `editableUntil`: o selo com o tempo restante
  *   (CHAT 31.01), "Editar", com `viewer.canPublish` (T041), e "Excluir" (T060).
- * - Sem conexão: "Editar" e "Excluir" aparecem indisponíveis, com
- *   "Indisponível sem internet", e sem o selo (CHAT 31.11).
+ * - Sem conexão: "Editar", "Excluir" e "Remover mensagem" aparecem
+ *   indisponíveis, em cinza, com "Indisponível sem internet", e sem o selo
+ *   (CHAT 31.11 e 31.15).
  * - A própria mensagem depois do prazo: só a nota do CHAT 31.02.
  * - A mensagem de outra pessoa, sem a moderação: só a nota do CHAT 31.04.
  * - A mensagem de outra pessoa, com `viewer.canModerateMessages`: "Remover
- *   mensagem" (T071; CHAT 31.03).
+ *   mensagem", com a mesma descrição para todos que podem remover (T071; CHAT
+ *   31.03).
  * - A mensagem excluída ou de `kind` desconhecido: nada (DEC-100 q2).
  *
  * O prazo e quem pode vêm do servidor (`editableUntil`, `viewer`; princípio
@@ -47,12 +55,11 @@ export function remainingNoticeOf(remainingMs) {
  * @param {object | null} message
  * @param {{ viewerId?: string, viewer?: object, isOffline?: boolean, now?: number,
  *   onEdit?: (message: object) => void, onDelete?: (message: object) => void,
- *   onRemove?: (message: object) => void, isGroupOwner?: boolean }} options
- *   `isGroupOwner`: a pessoa é a dona do grupo aberto (descrição do CHAT 31.03).
+ *   onRemove?: (message: object) => void }} options
  */
 export function changeSectionOf(
   message,
-  { viewerId, viewer, isOffline = false, now = Date.now(), onEdit, onDelete, onRemove, isGroupOwner = false } = {},
+  { viewerId, viewer, isOffline = false, now = Date.now(), onEdit, onDelete, onRemove } = {},
 ) {
   const section = { id: CHANGE_SECTION_ID, items: [] };
   if (!message || message.deletion || !isKnownMessageKind(message)) return section;
@@ -65,11 +72,13 @@ export function changeSectionOf(
     section.items.push({
       id: "edit",
       icon: "pencil",
-      iconColor: isOffline ? colors.palette.grey[500] : colors.palette.grey[900],
+      iconColor: isOffline ? UNAVAILABLE_COLOR : colors.palette.grey[900],
+      // A cor escura dos demais itens (CHAT 31.01); cinza sem conexão (31.11).
       label: "Editar",
-      labelColor: colors.palette.primary[600],
+      labelColor: isOffline ? UNAVAILABLE_COLOR : undefined,
       description: isOffline ? OFFLINE_ITEM_DESCRIPTION : undefined,
       disabled: isOffline,
+      dimmed: false,
       onPress: onEdit,
     });
   }
@@ -80,30 +89,29 @@ export function changeSectionOf(
     section.items.push({
       id: "delete",
       icon: "trash",
-      iconColor: isOffline ? colors.palette.grey[500] : colors.palette.red[700],
+      iconColor: isOffline ? UNAVAILABLE_COLOR : colors.palette.red[700],
       label: "Excluir",
-      labelColor: isOffline ? colors.palette.grey[500] : colors.palette.red[700],
+      labelColor: isOffline ? UNAVAILABLE_COLOR : colors.palette.red[700],
       description: isOffline ? OFFLINE_ITEM_DESCRIPTION : undefined,
       disabled: isOffline,
+      dimmed: false,
       onPress: onDelete,
     });
   }
 
   // "Remover mensagem" (T071; CHAT 31.03): só na mensagem de outra pessoa, com
-  // `viewer.canModerateMessages`, a qualquer tempo. Sem conexão, como "Excluir"
-  // no CHAT 31.11 (o frame da moderação sem conexão não existe).
+  // `viewer.canModerateMessages`, a qualquer tempo. Sem conexão, indisponível
+  // em cinza (CHAT 31.15).
   if (actions.remove && onRemove) {
-    let description = isGroupOwner ? GROUP_OWNER_REMOVE_DESCRIPTION : undefined;
-    if (isOffline) description = OFFLINE_ITEM_DESCRIPTION;
-
     section.items.push({
       id: "remove",
       icon: "shield-check",
-      iconColor: isOffline ? colors.palette.grey[500] : colors.palette.red[700],
+      iconColor: isOffline ? UNAVAILABLE_COLOR : colors.palette.red[700],
       label: "Remover mensagem",
-      labelColor: isOffline ? colors.palette.grey[500] : colors.palette.red[700],
-      description,
+      labelColor: isOffline ? UNAVAILABLE_COLOR : colors.palette.red[700],
+      description: isOffline ? OFFLINE_ITEM_DESCRIPTION : REMOVE_DESCRIPTION,
       disabled: isOffline,
+      dimmed: false,
       onPress: onRemove,
     });
   }
@@ -117,6 +125,18 @@ export function changeSectionOf(
   }
 
   return section;
+}
+
+/**
+ * O texto da faixa de sem conexão com o menu aberto, ou `null` (CHAT 31.11 e
+ * 31.15): diz qual ação indisponível volta com a internet.
+ */
+export function offlineNoticeOfSection(section) {
+  const unavailable = (section?.items ?? []).filter((item) => item.disabled);
+  if (unavailable.some((item) => item.id === "remove")) return OFFLINE_REMOVE_NOTICE;
+  if (unavailable.some((item) => item.id === "edit" || item.id === "delete")) return OFFLINE_EDIT_DELETE_NOTICE;
+
+  return null;
 }
 
 /**
@@ -134,7 +154,6 @@ export function changeSectionOf(
  *   exclusão (CHAT 31.08).
  * @param {(message: object) => void} [params.onRemove] pede a confirmação da
  *   remoção pela moderação (CHAT 31.09).
- * @param {boolean} [params.isGroupOwner]
  * @returns {{ sectionsFor: (message: object) => object[] }}
  */
 export default function useMessageChangeActions({
@@ -144,7 +163,6 @@ export default function useMessageChangeActions({
   onEdit,
   onDelete,
   onRemove,
-  isGroupOwner,
 }) {
   const { isOffline } = useRealtimeStatus();
   // Renderiza de novo a cada segundo com o menu aberto, para o selo contar e
@@ -154,7 +172,7 @@ export default function useMessageChangeActions({
   function sectionsFor(target) {
     if (!target) return [];
 
-    return [changeSectionOf(target, { viewerId, viewer, isOffline, onEdit, onDelete, onRemove, isGroupOwner })];
+    return [changeSectionOf(target, { viewerId, viewer, isOffline, onEdit, onDelete, onRemove })];
   }
 
   return { sectionsFor };

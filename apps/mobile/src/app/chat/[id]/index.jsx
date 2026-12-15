@@ -14,7 +14,9 @@ import ConversationHeader, {
 import ConversationIcon from "@/features/chat/components/ConversationIcon";
 import MessageArea from "@/features/chat/components/MessageArea";
 import MessageActions from "@/features/chat/components/MessageActions";
-import useMessageChangeActions from "@/features/chat/components/MessageActions/change-sections";
+import useMessageChangeActions, {
+  offlineNoticeOfSection,
+} from "@/features/chat/components/MessageActions/change-sections";
 import MessageBubble from "@/features/chat/components/MessageBubble";
 import {
   CANNOT_WRITE_NOTICE,
@@ -27,6 +29,7 @@ import {
   removedNoticeOf,
 } from "@/features/chat/conversation-presentation";
 import { CREATE_KIND, hasParticipantHistory, historyNoticesOf } from "@/features/chat/group-model";
+import { deletionConnectionErrorOf, deletionRefusalOf } from "@/features/chat/message-change-feedback";
 import { SEND_REFUSAL } from "@/features/chat/message-model";
 import { setOpenConversation } from "@/features/chat/open-conversation";
 import useConversationMessages, { LOAD_STATUS } from "@/features/chat/useConversationMessages";
@@ -37,7 +40,6 @@ import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import useServiceLoad from "@/hooks/useServiceLoad";
 import { getConversation, listConversationHistory } from "@/services/chat/chat-service";
-import { PARTICIPANT_ROLE } from "@/services/chat/chat-types";
 import { markUserInteraction } from "@/services/chat/realtime/user-activity";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -180,8 +182,9 @@ export default function ConversationScreen() {
     onRefusal: handleRefusal,
   });
   // Exclusão e remoção pela moderação, com a confirmação antes da chamada
-  // (T060 e T071; CHAT 31.08 e 31.09). A
-  // recusa 403 ou 409 busca a conversa de novo, para o `viewer` atualizar as ações.
+  // (T060 e T071; CHAT 31.08 e 31.09). A recusa fica abaixo do balão (CHAT
+  // 31.12 e 31.13), e a 403 ou 409 também busca a conversa de novo, para o
+  // `viewer` atualizar as ações; a falha de rede fica na confirmação (31.14).
   const deletion = useMessageDeletion(conversationId, context, {
     onDeleted: applyUpdated,
     onMessageGone: messages.removeMessage,
@@ -195,12 +198,12 @@ export default function ConversationScreen() {
     onEdit: (message) => edit.start(message, conversation?.viewer),
     onDelete: (message) => deletion.request(message, conversation?.viewer),
     onRemove: (message) => deletion.request(message, conversation?.viewer),
-    isGroupOwner:
-      Boolean(conversation) &&
-      conversationKindOf(conversation) === CONVERSATION_KIND.GROUP &&
-      conversation.viewer?.role === PARTICIPANT_ROLE.OWNER,
   });
   const confirmation = deletionConfirmationOf(deletion, messages.messages);
+  const confirmationError = deletionConnectionErrorOf(deletion);
+  const refusal = deletionRefusalOf(deletion);
+  const deletionRefusal = refusal ? { ...refusal, onDismiss: deletion.cancel } : undefined;
+  const actionSections = changeActions.sectionsFor(actionsMessage);
 
   // A conversa aberta não fica como não lida na lista, e abri-la conta como
   // interação para a conexão em tempo real (pesquisa, R9; ADR-043, item 4).
@@ -272,7 +275,9 @@ export default function ConversationScreen() {
         onOpenDetails={openDetails}
         subtitle={isOffline ? OFFLINE_SUBTITLE : undefined}
       />
-      {isOffline ? <OfflineBanner message={OFFLINE_NOTICE} /> : null}
+      {isOffline ? (
+        <OfflineBanner message={offlineNoticeOfSection(actionSections[0]) ?? OFFLINE_NOTICE} />
+      ) : null}
       <View style={styles.body}>
         {messages.status === LOAD_STATUS.ERROR ? (
           <ScrollView contentContainerStyle={styles.stateContent}>
@@ -288,8 +293,10 @@ export default function ConversationScreen() {
             empty={isDirect && showsComposer ? <DirectEmpty conversation={conversation} /> : undefined}
             isLoading={messages.isLoading}
             messages={messages.messages}
+            deletionRefusal={deletionRefusal}
             expiredEditMessageId={edit.expired?.messageId}
             notices={notices}
+            onDismissExpiredEdit={edit.dismissExpired}
             onLongPressMessage={setActionsMessage}
             onRetry={messages.retry}
             onSendAsNew={edit.sendAsNew}
@@ -319,10 +326,12 @@ export default function ConversationScreen() {
             />
           ) : null
         }
-        sections={changeActions.sectionsFor(actionsMessage)}
+        sections={actionSections}
       />
       <AppModal
         description={confirmation?.description}
+        // Círculo do "Pop-Up / Ícone do estado" (DEC-078 q7; CHAT 31.08 e 31.09).
+        iconBackgroundColor={colors.palette.red[50]}
         iconColor={colors.palette.red[700]}
         iconName={confirmation?.iconName}
         iconSize={32}
@@ -340,7 +349,14 @@ export default function ConversationScreen() {
         title={confirmation?.title}
         variant="frame"
         visible={Boolean(confirmation)}
-      />
+      >
+        {confirmationError ? (
+          <View accessibilityLiveRegion="polite" accessible style={styles.confirmationError}>
+            <Icon color={colors.palette.red[700]} name="alert-circle" size={16} />
+            <Text style={styles.confirmationErrorText}>{confirmationError}</Text>
+          </View>
+        ) : null}
+      </AppModal>
     </View>
   );
 }
@@ -383,6 +399,15 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     color: colors.palette.grey[500],
     textAlign: "center",
+  },
+  // Falha de rede na confirmação, acima dos botões (CHAT 31.14).
+  confirmationError: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
+  confirmationErrorText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.medium,
+    color: colors.palette.red[700],
   },
   // Aviso no lugar do campo de escrever (CHAT 22.18).
   lock: {

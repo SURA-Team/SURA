@@ -15,7 +15,7 @@
 - [Decisões do Suricato](https://suricatotask.lovable.app/decisoes):
   - **DEC-004 q1** — editar e excluir só até 15 minutos depois do envio.
   - **DEC-004 q2** — a mensagem excluída deixa o aviso "mensagem apagada", com autor e hora.
-  - **DEC-004 q3** — a mensagem editada mostra "(editada)"; a versão anterior fica guardada no banco do Chat, pelo prazo das mensagens (DEC-007 q1), e não aparece para os participantes; a auditoria registra só o fato (quem editou ou excluiu, qual mensagem e quando), sem o texto.
+  - **DEC-004 q3** — a mensagem editada mostra "editada"; a versão anterior fica guardada no banco do Chat, pelo prazo das mensagens (DEC-007 q1), e não aparece para os participantes; a auditoria registra só o fato (quem editou ou excluiu, qual mensagem e quando), sem o texto.
   - **DEC-004 q4** — em grupos e canais, o dono e quem tem permissão de moderação excluem mensagens de outros, com o aviso "removida pela moderação"; na conversa 1 pra 1, só o autor exclui.
   - **DEC-007 q3** — não há exclusão em massa a pedido; cada pessoa exclui as próprias mensagens no prazo da DEC-004.
 - [ADR-008 — Retenção e integridade da auditoria](../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md): onde o fato da edição e da exclusão é registrado.
@@ -30,7 +30,7 @@ Dependências declaradas neste `spec.md` com specs que ainda não têm merge na 
 
 ## Telas e frames do Figma
 
-Frames da página SPEC 031 — EDIÇÃO E EXCLUSÃO, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4617)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais. A forma como "(editada)" e os avisos de mensagem apagada e removida aparecem está no CHAT 31.06 e no CHAT 31.10 (DEC-004 q2 e q3).
+Frames da página SPEC 031 — EDIÇÃO E EXCLUSÃO, seção Mobile, do arquivo WIREFRAME ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2887-4617)). Os frames trazem os textos e os estados de cada tela; esta spec não copia propriedades visuais. A forma como "editada" e os avisos de mensagem apagada e removida aparecem está no CHAT 31.06 e no CHAT 31.10 (DEC-004 q2 e q3).
 
 | Tela | Frames | Estados que se aplicam | Depende de |
 | --- | --- | --- | --- |
@@ -49,15 +49,15 @@ Componentes do Design System: Avatar e Button. Componentes do Chat, ainda no arq
 
 ### História de usuário 1 - Editar a própria mensagem em até 15 minutos (Prioridade: P1)
 
-O autor corrige o texto de uma mensagem em até 15 minutos depois do envio. A mensagem passa a mostrar "(editada)", e os participantes veem só o texto novo (DEC-004 q1 e q3).
+O autor corrige o texto de uma mensagem em até 15 minutos depois do envio. A mensagem passa a mostrar "editada", e os participantes veem só o texto novo (DEC-004 q1 e q3).
 
 **Por que esta prioridade**: corrigir um erro de digitação num recado operacional evita retrabalho, e a regra está decidida.
 
-**Teste independente**: enviar, editar dentro de 15 minutos e conferir "(editada)" para os outros; tentar editar depois de 15 minutos e conferir a recusa.
+**Teste independente**: enviar, editar dentro de 15 minutos e conferir "editada" para os outros; tentar editar depois de 15 minutos e conferir a recusa.
 
 **Cenários de aceite**:
 
-1. **Dado** uma mensagem própria enviada há menos de 15 minutos, **quando** o autor a edita, **então** os participantes veem o texto novo com "(editada)", sem atualizar a tela (CHAT 31.01, 31.05 e 31.06).
+1. **Dado** uma mensagem própria enviada há menos de 15 minutos, **quando** o autor a edita, **então** os participantes veem o texto novo com "editada", sem atualizar a tela (CHAT 31.01, 31.05 e 31.06).
 2. **Dado** uma mensagem editada, **quando** um participante a olha, **então** não consegue ver a versão anterior.
 3. **Dado** uma mensagem própria enviada há mais de 15 minutos, **quando** o autor tenta editar, **então** a opção não aparece (CHAT 31.02), e o servidor recusa a tentativa feita direto na API.
 4. **Dado** uma mensagem de outra pessoa, **quando** o colaborador tenta editar, **então** a opção não aparece (CHAT 31.04), e o servidor recusa.
@@ -120,7 +120,7 @@ Em grupos e canais, o dono e quem tem a permissão de moderação excluem mensag
 ### Requisitos funcionais
 
 - **FR-001**: O servidor DEVE permitir ao autor editar e excluir a própria mensagem só até 15 minutos depois do envio, contados pelo horário do servidor (DEC-004 q1).
-- **FR-002**: A mensagem editada DEVE mostrar "(editada)", e a versão anterior DEVE ficar guardada, invisível aos participantes, pelo prazo da DEC-007 q1 (DEC-004 q3).
+- **FR-002**: A mensagem editada DEVE mostrar "editada", e a versão anterior DEVE ficar guardada, invisível aos participantes, pelo prazo da DEC-007 q1 (DEC-004 q3).
 - **FR-003**: A mensagem excluída DEVE ser substituída pelo aviso "mensagem apagada", com autor e hora (DEC-004 q2).
 - **FR-004**: Em grupos e canais, o dono e quem tem a permissão de moderação DEVEM poder excluir mensagens de outros a qualquer tempo, sem o prazo de 15 minutos, com o aviso "removida pela moderação"; na conversa 1 pra 1, só o autor exclui (DEC-004 q4 e decisão da PO de 2026-11-26).
 - **FR-005**: A auditoria DEVE registrar cada edição, exclusão e remoção, com quem fez, qual mensagem e quando, sem o texto (DEC-004 q3 e ADR-008).

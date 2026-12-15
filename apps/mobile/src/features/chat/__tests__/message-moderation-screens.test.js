@@ -46,9 +46,11 @@ const { act, create } = require("react-test-renderer");
 const { Text } = require("react-native");
 const {
   changeSectionOf,
-  GROUP_OWNER_REMOVE_DESCRIPTION,
   NOT_AUTHOR_NOTE,
   OFFLINE_ITEM_DESCRIPTION,
+  OFFLINE_REMOVE_NOTICE,
+  offlineNoticeOfSection,
+  REMOVE_DESCRIPTION,
 } = require("@/features/chat/components/MessageActions/change-sections");
 const MessageBubble = require("@/features/chat/components/MessageBubble").default;
 const { formatMessageTime } = require("@/features/chat/conversation-presentation");
@@ -94,9 +96,9 @@ describe("'Remover mensagem' nas ações (CHAT 31.03 e 31.04)", () => {
       ...options,
     });
 
-  it("(cenário 3.1) o dono do grupo vê o item em vermelho, com a descrição do CHAT 31.03", () => {
+  it("(cenário 3.1) quem pode remover vê o item em vermelho, com a descrição do CHAT 31.03", () => {
     const onRemove = jest.fn();
-    const section = sectionWith(true, { isGroupOwner: true, onRemove });
+    const section = sectionWith(true, { onRemove });
 
     expect(section.items).toHaveLength(1);
     expect(section.items[0]).toMatchObject({
@@ -104,7 +106,7 @@ describe("'Remover mensagem' nas ações (CHAT 31.03 e 31.04)", () => {
       icon: "shield-check",
       iconColor: colors.palette.red[700],
       labelColor: colors.palette.red[700],
-      description: GROUP_OWNER_REMOVE_DESCRIPTION,
+      description: REMOVE_DESCRIPTION,
       disabled: false,
     });
     expect(section.note).toBeUndefined();
@@ -112,11 +114,12 @@ describe("'Remover mensagem' nas ações (CHAT 31.03 e 31.04)", () => {
     expect(onRemove).toHaveBeenCalledWith(expect.objectContaining({ id: "msg-1" }));
   });
 
-  it("(cenário 3.2) com a permissão, sem ser dono do grupo, o item vem sem a descrição do dono", () => {
+  it("(cenário 3.2, 031-8) a descrição é a mesma para todos que podem remover", () => {
     const section = sectionWith(true);
 
     expect(section.items.map((item) => item.label)).toEqual(["Remover mensagem"]);
-    expect(section.items[0].description).toBeUndefined();
+    expect(REMOVE_DESCRIPTION).toBe("Você pode remover mensagens desta conversa a qualquer momento");
+    expect(section.items[0].description).toBe(REMOVE_DESCRIPTION);
   });
 
   it("(cenário 3.3, CHAT 31.04) sem canModerateMessages, não aparece; fica a nota", () => {
@@ -137,10 +140,19 @@ describe("'Remover mensagem' nas ações (CHAT 31.03 e 31.04)", () => {
     expect(section.items.map((item) => item.label)).toEqual(["Remover mensagem"]);
   });
 
-  it("sem conexão, aparece indisponível, como 'Excluir' no CHAT 31.11", () => {
-    const section = sectionWith(true, { isGroupOwner: true, isOffline: true });
+  it("(CHAT 31.15) sem conexão, aparece indisponível em cinza, sem esmaecer, e a faixa diz que volta", () => {
+    const section = sectionWith(true, { isOffline: true });
 
-    expect(section.items[0]).toMatchObject({ disabled: true, description: OFFLINE_ITEM_DESCRIPTION });
+    expect(section.items[0]).toMatchObject({
+      disabled: true,
+      dimmed: false,
+      description: OFFLINE_ITEM_DESCRIPTION,
+      iconColor: colors.palette.grey[500],
+      labelColor: colors.palette.grey[500],
+    });
+    expect(offlineNoticeOfSection(section)).toBe(OFFLINE_REMOVE_NOTICE);
+    expect(OFFLINE_REMOVE_NOTICE).toBe("Sem internet. Remover mensagem volta quando a internet voltar.");
+    expect(offlineNoticeOfSection(sectionWith(true))).toBeNull();
   });
 });
 
@@ -210,7 +222,7 @@ describe("na conversa, sobre o mock", () => {
     await openAs(ADMIN, IDS.group);
     await longPress("Conteúdo indevido");
 
-    expect(texts()).toContain(GROUP_OWNER_REMOVE_DESCRIPTION);
+    expect(texts()).toContain(REMOVE_DESCRIPTION);
     await act(async () => removeItems()[0].props.onPress());
 
     expect(texts()).toEqual(

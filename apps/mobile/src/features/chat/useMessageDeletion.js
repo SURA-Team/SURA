@@ -29,16 +29,19 @@ import { isConnectionFailure, SEND_REFUSAL } from "./message-model";
 //   `applyUpdated` de `useConversationMessages`. A repetição responde 200 com
 //   o aviso (D-031-1), então tentar de novo depois de falha de rede é seguro.
 // - 409 `MESSAGE_WINDOW_EXPIRED`: fecha a confirmação com o erro
-//   `windowExpired` (cenário 2.2).
+//   `windowExpired` (cenário 2.2); a tela mostra o aviso abaixo do balão
+//   (CHAT 31.12), e o "x" dele chama `cancel`.
 // - 404 `MESSAGE_NOT_FOUND`: fecha e chama `onMessageGone`, para a tela tirar
 //   a mensagem (pesquisa, R10).
 // - 404 da conversa: fecha e chama `onRefusal` com a recusa do envio da
 //   SPEC-024 (não participa mais), como a edição (plano, decisões da Fase 3).
 // - 403 e 409 `CONVERSATION_ACTION_NOT_ALLOWED` (moderação sem permissão ou na
 //   1 pra 1): fecha com o erro `notAllowed` e chama `onNotAllowed`, para a tela
-//   buscar a conversa de novo e atualizar `viewer` (ações sem "Remover").
+//   buscar a conversa de novo e atualizar `viewer` (ações sem "Remover"); na
+//   remoção, a tela mostra o aviso abaixo do balão (CHAT 31.13).
 // - Rede, 5xx e sessão: a confirmação fica aberta com o erro `connection`, e
-//   confirmar pode ser tentado de novo.
+//   confirmar pode ser tentado de novo; a tela mostra o aviso acima dos botões
+//   (CHAT 31.14).
 //
 // Esta camada não escreve texto de tela: os textos são dos frames do Figma.
 

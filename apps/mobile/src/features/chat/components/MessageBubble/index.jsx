@@ -2,9 +2,12 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Avatar from "@/components/ui/Avatar";
 import Icon from "@/components/ui/Icon";
 import { formatMessageTime } from "@/features/chat/conversation-presentation";
+import { authorColorOf } from "@/features/chat/author-color";
+import { EDIT_EXPIRED_TEXT } from "@/features/chat/message-change-feedback";
 import { isEditedMessage, messageNoticeOf } from "@/features/chat/message-change-model";
 import { MESSAGE_STATUS } from "@/features/chat/message-model";
 import { colors, fontVariants } from "@/theme";
+import ChangeRefusal from "./ChangeRefusal";
 import MessageNotice from "./MessageNotice";
 
 // Largura máxima do balão no frame de 390 pontos (CHAT 24.01).
@@ -39,10 +42,18 @@ const AVATAR_SIZE = 32;
  * SPEC-031 (T043; CHAT 31.06): a mensagem com `editedAt` mostra "editada" ao
  * lado da hora, como o frame desenha (DEC-004 q3). Com `editExpired`, a
  * edição foi recusada pelo prazo: abaixo do balão, o aviso e "Enviar como nova
- * mensagem", que chama `onSendAsNew` (T042 e T046; CHAT 31.07).
+ * mensagem", que chama `onSendAsNew` (T042 e T046; CHAT 31.07); o "x" do aviso
+ * chama `onDismissEditExpired`, que descarta o texto da edição recusada.
+ * `deletionRefusal` é a recusa da exclusão ou da remoção abaixo do balão, com
+ * o "x" (CHAT 31.12 e 31.13).
+ *
+ * No grupo e no canal, o nome do autor tem a cor fixa da pessoa
+ * (`authorColorOf`), em todos os balões (CHAT 31.10 e 31.16).
  *
  * @param {boolean} [props.editExpired]
  * @param {() => void} [props.onSendAsNew]
+ * @param {() => void} [props.onDismissEditExpired]
+ * @param {{ text: string, onDismiss?: () => void }} [props.deletionRefusal]
  *
  * SPEC-031 (T061 e T075; CHAT 31.10): a mensagem excluída e a de `kind`
  * desconhecido trocam o conteúdo pelo aviso (`MessageNotice`), sem ações.
@@ -58,6 +69,8 @@ export default function MessageBubble({
   onLongPress,
   editExpired = false,
   onSendAsNew,
+  onDismissEditExpired,
+  deletionRefusal,
 }) {
   const authorName = isOwn ? "Você" : message.author?.name?.trim() || "Colega";
   const time = formatMessageTime(message.createdAt);
@@ -65,6 +78,7 @@ export default function MessageBubble({
   const isWaiting = status === MESSAGE_STATUS.WAITING;
   const isFailed = status === MESSAGE_STATUS.FAILED;
   const withAvatar = showAuthor && !isOwn;
+  const authorColor = withAvatar ? { color: authorColorOf(message.author?.id) } : null;
   const notice = messageNoticeOf(message);
   const Bubble = onLongPress && !notice ? Pressable : View;
   const isEdited = isEditedMessage(message);
@@ -83,6 +97,7 @@ export default function MessageBubble({
       <View style={[styles.column, isOwn ? styles.columnOwn : styles.columnReceived]}>
         {notice ? (
           <MessageNotice
+            authorColor={authorColor?.color}
             authorName={withAvatar ? message.author?.name?.trim() || "Colega" : undefined}
             isOwn={isOwn}
             notice={notice}
@@ -99,7 +114,7 @@ export default function MessageBubble({
             style={[styles.bubble, isOwn ? styles.bubbleOwn : styles.bubbleReceived]}
           >
             {withAvatar ? (
-              <Text numberOfLines={1} style={styles.author}>
+              <Text numberOfLines={1} style={[styles.author, authorColor]}>
                 {message.author?.name?.trim() || "Colega"}
               </Text>
             ) : null}
@@ -143,10 +158,7 @@ export default function MessageBubble({
         ) : null}
         {editExpired && !notice ? (
           <>
-            <View accessibilityLiveRegion="polite" style={styles.failure}>
-              <Icon color={colors.palette.red[700]} name="alert-circle" size={16} />
-              <Text style={styles.failureText}>Não foi editada: o prazo de 15 minutos acabou</Text>
-            </View>
+            <ChangeRefusal onDismiss={onDismissEditExpired} text={EDIT_EXPIRED_TEXT} />
             {onSendAsNew ? (
               <Pressable
                 accessibilityHint="Envia o texto editado como uma mensagem nova; a original fica como estava"
@@ -159,6 +171,9 @@ export default function MessageBubble({
               </Pressable>
             ) : null}
           </>
+        ) : null}
+        {deletionRefusal && !notice ? (
+          <ChangeRefusal onDismiss={deletionRefusal.onDismiss} text={deletionRefusal.text} />
         ) : null}
       </View>
     </View>

@@ -324,3 +324,14 @@ Sem violação a justificar. A exceção de fluxo registrada antes (o plano segu
 - **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-14): o balão de `kind` desconhecido não tem ícone** (a lixeira enganaria) e "Remover" sem conexão fica indisponível como "Excluir" no 31.11.
   - **Motivo:** o mínimo coerente sem frame. Levado à UX/UI.
   - **Como desfazer:** pôr o ícone em `MessageNotice.jsx` e mudar o item em `change-sections.jsx`.
+
+### Respostas da UX/UI (2026-12-15)
+
+Respostas da UX/UI na tarefa do Suricato 65f14020, com os frames CHAT 31.12 a 31.17 abertos pelo MCP do Figma. As duas decisões provisórias de 2026-12-14 acima foram substituídas pelos frames:
+
+- **A recusa da exclusão não recarrega mais a conversa sem texto** (substitui a decisão provisória de 2026-12-14). No 409 `MESSAGE_WINDOW_EXPIRED`, a confirmação fecha e aparece abaixo do balão "Não foi excluída: o prazo de 15 minutos acabou" (CHAT 31.12); no 403 ou 409 da moderação, abaixo do balão da outra pessoa, "Não foi removida: você não pode mais remover mensagens aqui" (CHAT 31.13), e a conversa continua sendo buscada de novo para atualizar `viewer`. Os dois avisos têm o "x" que os dispensa. Na falha de rede ou 5xx, a confirmação continua aberta com o aviso acima dos botões (CHAT 31.14). Os textos ficam em `message-change-feedback.js`, fora dos hooks.
+- **O balão de `kind` desconhecido tem o ícone de informação** (substitui a decisão provisória de 2026-12-14, que era "sem ícone"), como o CHAT 31.16. "Remover mensagem" sem conexão segue o CHAT 31.15: cinza, com "Indisponível sem internet", e a faixa "Sem internet. Remover mensagem volta quando a internet voltar.".
+- O item indisponível fica cinza, sem a opacidade de 0,45 do menu (`dimmed: false` no item; o padrão do menu da SPEC-034 não muda). A confirmação desenha o círculo de fundo atrás do ícone (DEC-078 q7), por uma propriedade opcional do `AppModal` (`iconBackgroundColor`), sem mudar o padrão das outras telas.
+- O nome do autor tem uma cor fixa por pessoa em todos os balões de grupo e canal, escolhida por hash estável do id na paleta dos frames (primary 600, yellow 800 e green 700; `author-color.js`).
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-15): a faixa de sem conexão do menu aparece só com o menu aberto e uma ação indisponível** (CHAT 31.11 e 31.15). Motivo: os frames desenham a faixa atrás do menu e não dizem se ela fica fora dele. Como desfazer: mostrar a faixa pela conexão, fora do menu, em `MessageActions`.
+- **Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-15): o círculo da confirmação usa `red[50]` do tema** (#FDECEC, o frame usa #FDECEB), para não criar uma cor nova no tema compartilhado. Como desfazer: trocar a cor passada em `iconBackgroundColor`.

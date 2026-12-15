@@ -27,7 +27,8 @@ import { createEditWindowCountdown } from "./useEditWindowRemaining";
 //   `canSendAsNew`, que oferece "Enviar como nova mensagem" (cenário 1.8,
 //   FR-009, DEC-090 q1): envia o texto pelo envio da SPEC-024, com um
 //   `clientMessageId` novo, sem mudar a original. O aviso some ao enviar, ao
-//   abrir outra edição ou ao cancelar.
+//   abrir outra edição, ao cancelar ou no "x" do aviso (`dismissExpired`), que
+//   descarta o texto da edição recusada (CHAT 31.07; Suricato 65f14020, 031-1).
 // - 404 `MESSAGE_NOT_FOUND` (mensagem já excluída, D-031-1): fecha o modo de
 //   edição e chama `onMessageGone`, para a tela recarregar a página mais
 //   recente, que mostra o aviso.
@@ -35,7 +36,8 @@ import { createEditWindowCountdown } from "./useEditWindowRemaining";
 //   de edição e chama `onRefusal` com a recusa do envio da SPEC-024
 //   (`sendFailureOf`), para a tela buscar a conversa de novo.
 // - 400: o rascunho fica, com o erro `invalid`; rede, 5xx e sessão: o rascunho
-//   fica, com o erro `connection`, e salvar pode ser tentado de novo.
+//   fica, com o erro `connection`, e salvar pode ser tentado de novo. O campo
+//   mostra o texto de cada erro acima da linha do campo (CHAT 31.17).
 //
 // Esta camada não escreve texto de tela: os textos são dos frames do Figma.
 
@@ -254,11 +256,20 @@ export function createMessageEditDraftStore(conversationId, context, options = {
     return true;
   }
 
+  /** O "x" do aviso do prazo (CHAT 31.07): descarta o texto da edição recusada. */
+  function dismissExpired() {
+    if (!state.expired) return false;
+
+    setState({ expired: null });
+    return true;
+  }
+
   return {
     start,
     setDraft,
     save,
     sendAsNew,
+    dismissExpired,
     cancel: close,
     setCallbacks(next) {
       callbacks = { ...callbacks, ...next };
@@ -288,7 +299,7 @@ export function createMessageEditDraftStore(conversationId, context, options = {
 /**
  * Hook do modo de edição: `{ status, messageId, original, draft, error,
  * remainingMs, isOffline, expired, isEditing, isSaving, canSave, canSendAsNew, start,
- * setDraft, save, sendAsNew, cancel }`.
+ * setDraft, save, sendAsNew, dismissExpired, cancel }`.
  *
  * @param {string} conversationId
  * @param {{ userId?: string }} context
@@ -332,6 +343,7 @@ export default function useMessageEditDraft(conversationId, context, callbacks =
     setDraft: store.setDraft,
     save: store.save,
     sendAsNew: store.sendAsNew,
+    dismissExpired: store.dismissExpired,
     cancel: store.cancel,
   };
 }

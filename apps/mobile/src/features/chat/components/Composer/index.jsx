@@ -2,6 +2,8 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { Keyboard, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import Button, { BUTTON_CONTENTS, BUTTON_SIZES } from "@/components/ui/Button";
+import Icon from "@/components/ui/Icon";
+import { editSaveErrorOf } from "@/features/chat/message-change-feedback";
 import { exceedsMessageLimit, isSendableText } from "@/features/chat/message-model";
 import { markUserInteraction } from "@/services/chat/realtime/user-activity";
 import { colors, fontVariants } from "@/theme";
@@ -60,7 +62,9 @@ function useKeyboardHeight() {
  * faixa "Editando mensagem" e o texto da edição, e o botão vira o salvar, que
  * fica desabilitado sem `edit.canSave` (texto vazio, só espaços ou igual ao
  * atual; DEC-100 q1), sem mensagem de erro. O estado da edição é de
- * `useMessageEditDraft`; o texto que estava sendo escrito volta depois.
+ * `useMessageEditDraft`; o texto que estava sendo escrito volta depois. Se
+ * salvar falha, o campo continua em edição com o rascunho, e o erro aparece
+ * logo acima da linha do campo (CHAT 31.17).
  *
  * @param {(body: string) => boolean} onSend recebe o texto como foi escrito.
  * @param {ReturnType<import("@/features/chat/useMessageEditDraft").default>} [edit]
@@ -87,6 +91,7 @@ export default function Composer({ onSend, edit }) {
   const shownText = isEditing ? edit.draft : text;
   const overLimit = exceedsMessageLimit(shownText);
   const canSend = isEditing ? Boolean(edit.canSave) : isSendableText(text);
+  const saveError = isEditing ? editSaveErrorOf(edit) : null;
 
   function handleChange(value) {
     textRef.current = value;
@@ -121,6 +126,12 @@ export default function Composer({ onSend, edit }) {
         </Text>
       ) : null}
       {isEditing ? <EditingBanner onCancel={edit.cancel} original={edit.original} /> : null}
+      {saveError ? (
+        <View accessibilityLiveRegion="polite" accessibilityRole="alert" accessible style={styles.saveError}>
+          <Icon color={colors.palette.red[700]} name="alert-circle" size={16} />
+          <Text style={styles.saveErrorText}>{saveError}</Text>
+        </View>
+      ) : null}
       <View style={styles.row}>
         <TextInput
           accessibilityLabel="Escreva uma mensagem"
@@ -200,6 +211,15 @@ const styles = StyleSheet.create({
   sendInactive: {
     borderColor: colors.palette.grey[200],
     backgroundColor: colors.palette.grey[200],
+  },
+  // Falha ao salvar a edição (CHAT 31.17, "Erro").
+  saveError: { flexDirection: "row", alignItems: "center", gap: 6 },
+  saveErrorText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.medium,
+    color: colors.palette.red[700],
   },
   limit: {
     fontSize: 13,

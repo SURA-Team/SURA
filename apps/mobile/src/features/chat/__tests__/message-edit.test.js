@@ -329,6 +329,24 @@ describe("recusas da edição", () => {
     expect(store.sendAsNew()).toBe(false);
   });
 
+  it("(CHAT 31.07, 031-1) o 'x' do aviso descarta o texto da edição recusada", async () => {
+    const send = jest.fn(() => true);
+    const editMessage = jest.fn(async () => {
+      throw apiError(409, MESSAGE_CHANGE_ERROR_CODES.MESSAGE_WINDOW_EXPIRED);
+    });
+    const { store } = createStore({ editMessage, send });
+    expect(store.dismissExpired()).toBe(false);
+    store.start(message(), VIEWER);
+    store.setDraft("Texto corrigido");
+    store.save();
+    await flush();
+
+    expect(store.dismissExpired()).toBe(true);
+    expect(store.getSnapshot()).toMatchObject({ status: EDIT_STATUS.IDLE, expired: null });
+    expect(store.sendAsNew()).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it("'Enviar como nova mensagem' só existe depois da recusa do prazo", () => {
     const send = jest.fn(() => true);
     const { store } = createStore({ send });

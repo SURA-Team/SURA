@@ -13,6 +13,8 @@ export const NOTICE_TEXTS = Object.freeze({
 const NOTICE_ICONS = Object.freeze({
   [MESSAGE_NOTICE.DELETED_BY_AUTHOR]: "trash",
   [MESSAGE_NOTICE.REMOVED_BY_MODERATION]: "shield-check",
+  // CHAT 31.16 (Suricato 65f14020, 031-10).
+  [MESSAGE_NOTICE.UNSUPPORTED]: "info",
 });
 
 /**
@@ -23,18 +25,22 @@ const NOTICE_ICONS = Object.freeze({
  * moderação" (T072, DEC-004 q4); quem removeu não aparece.
  *
  * A mensagem de `kind` que esta versão não conhece usa o mesmo balão, com
- * "Mensagem não suportada nesta versão" (T075, DEC-100 q2). O frame não
- * desenha o ícone desse caso: o aviso aparece sem ícone (pedido à UX/UI).
+ * "Mensagem não suportada nesta versão" e o ícone de informação (T075,
+ * DEC-100 q2; CHAT 31.16).
+ *
+ * O nome do autor tem a cor fixa da pessoa (`authorColor`), como nos demais
+ * balões do grupo e do canal (CHAT 31.10).
  *
  * @param {object} props
  * @param {string} props.notice um dos `MESSAGE_NOTICE`.
  * @param {boolean} props.isOwn
  * @param {string} [props.authorName] nome no balão; sem ele, o balão não mostra o autor.
+ * @param {string} [props.authorColor] cor do nome (`authorColorOf`).
  * @param {string} props.spokenAuthor quem o leitor de tela diz, também na própria mensagem.
  * @param {string} [props.time]
  * @param {string} [props.situation] data e hora para o leitor de tela.
  */
-export default function MessageNotice({ notice, isOwn, authorName, spokenAuthor, time, situation }) {
+export default function MessageNotice({ notice, isOwn, authorName, authorColor, spokenAuthor, time, situation }) {
   const text = NOTICE_TEXTS[notice];
   const icon = NOTICE_ICONS[notice];
 
@@ -45,7 +51,7 @@ export default function MessageNotice({ notice, isOwn, authorName, spokenAuthor,
       style={[styles.bubble, isOwn ? styles.bubbleOwn : styles.bubbleReceived]}
     >
       {authorName ? (
-        <Text numberOfLines={1} style={styles.author}>
+        <Text numberOfLines={1} style={[styles.author, authorColor ? { color: authorColor } : null]}>
           {authorName}
         </Text>
       ) : null}

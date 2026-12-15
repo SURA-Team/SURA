@@ -24,14 +24,16 @@ const NO_INSETS = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
  * SPEC-031 (T022 e T045): o selo da seção (`badge`), como o tempo restante
  * para editar e excluir (CHAT 31.01), fica no topo da folha, abaixo do
  * puxador; o item pode ter a cor própria do rótulo (`labelColor`, como
- * "Editar" no CHAT 31.01). Os dois são opcionais: as seções da SPEC-034 não
- * mudam.
+ * "Excluir" no CHAT 31.01). Os dois são opcionais: as seções da SPEC-034 não
+ * mudam. O item indisponível que já vem em cinza (`dimmed: false`, como no
+ * CHAT 31.11 e 31.15) não é esmaecido; sem a propriedade, o `disabled`
+ * continua esmaecido.
  *
  * @param {object} props
  * @param {object | null} props.message mensagem escolhida; `null` fecha o menu.
  * @param {{ id: string, items?: { id: string, icon: string, iconColor?: string,
  *   label: string, labelColor?: string, description?: string, disabled?: boolean,
- *   onPress: (message) => void }[],
+ *   dimmed?: boolean, onPress: (message) => void }[],
  *   badge?: { icon: string, text: string },
  *   note?: string }[]} props.sections
  * @param {import("react").ReactNode} [props.preview] a mensagem como aparece na conversa.
@@ -85,7 +87,7 @@ export default function MessageActions({ message, sections = [], preview, onClos
                   disabled={Boolean(item.disabled)}
                   key={item.id}
                   onPress={() => choose(item)}
-                  style={({ pressed }) => [styles.option, item.disabled && styles.disabled, pressed && styles.pressed]}
+                  style={({ pressed }) => [styles.option, item.disabled && item.dimmed !== false && styles.disabled, pressed && styles.pressed]}
                 >
                   <Icon color={item.iconColor ?? colors.palette.grey[900]} name={item.icon} size={20} />
                   <View style={styles.texts}>
