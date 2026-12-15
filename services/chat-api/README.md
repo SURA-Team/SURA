@@ -52,6 +52,21 @@ src/chat_api/
 
 A escuta usa o `DATABASE_URL` numa conexão própria e longa: ela precisa ser direta ao PostgreSQL, sem *pooler* em modo de transação, que não repassa o `LISTEN`.
 
+## Edição e exclusão de mensagens
+
+A [SPEC-031 — Edição e exclusão de mensagens](../../specs/031-edicao-e-exclusao-de-mensagens/spec.md) acrescenta `editMessage` (`PATCH /chat/conversations/{conversationId}/messages/{messageId}`, com `body`) e `deleteMessage` (`DELETE` no mesmo caminho) do [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml) e o evento `message.updated` (operação `enviarMensagemAlterada`) do [Contrato WebSocket de Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml). As decisões técnicas estão no [plano da SPEC-031](../../specs/031-edicao-e-exclusao-de-mensagens/plan.md); a retenção e a exclusão, no ADR-059.
+
+- O caso de uso fica em `application/message_change_service.py`; as regras puras (prazo, autor, recusas), em `domain/message.py`. A transação trava a linha da mensagem, o que serializa a edição e a exclusão da mesma mensagem.
+- O prazo é contado do envio pelo relógio do banco e vale para editar e excluir; depois dele, 409 `MESSAGE_WINDOW_EXPIRED`. Cada resposta traz `editableUntil` ao autor.
+- A edição guarda o texto anterior em `message_versions` e marca `editedAt`. O mesmo texto que a mensagem já tem responde 200 sem gravar nada, sem aviso e sem auditoria.
+- A exclusão é lógica: `body` e as versões ficam no banco, e as leituras devolvem só o aviso (`deletion`), no mesmo `seq`, sem mudar `lastActivityAt` nem a ordem da lista. Excluir de novo responde 200 com o mesmo aviso; editar a excluída responde 404 `MESSAGE_NOT_FOUND`.
+- Cada mudança gravada emite `message.updated` pelo mesmo `pg_notify('chat_realtime', ...)` do envio, entregue depois do commit, e a auditoria (`ChatMessageEdited` ou `ChatMessageDeleted`, em "Alterações de cadastro") sai depois do commit. Nem o log nem a auditoria levam o texto antigo ou o novo; `tests/integration/test_no_sensitive_data_in_logs.py` confere isso.
+- A mensagem de outra pessoa é a remoção pela moderação ([ADR-063](../../docs/02-arquitetura/adrs/ADR-063-moderacao-e-fixacao-de-mensagens-no-chat.md)), a qualquer tempo: em grupos e canais manuais, pelo dono ou por quem tem `chat.messages.moderate`; nos canais geral e da propriedade, só com a permissão. Sem ela, em grupo ou canal, responde 403 com `requiredPermission: chat.messages.moderate`; na conversa 1 pra 1, 409 `CONVERSATION_ACTION_NOT_ALLOWED`. A regra é a mesma de `viewer.canModerateMessages` (`domain/conversation.py`), e a auditoria é `ChatMessageRemovedByModeration`, com `messageAuthorId`. A própria mensagem segue a regra do autor, com prazo, também para quem modera.
+
+| Variável | Para |
+| --- | --- |
+| `CHAT_MESSAGE_EDIT_WINDOW_SECONDS` | Prazo, em segundos, para o autor editar e excluir a própria mensagem, contado do envio (pesquisa R3; DEC-004 q1). Padrão 900 (15 minutos); mínimo 1. |
+
 ## Como rodar
 
 Com o Compose da raiz, o serviço sobe com o banco, as migrações (`chat-api-init`), o registro do catálogo (`chat-api-catalogo`) e a rotina `chat-member-reconciliation`; o acesso é pelo gateway, em `/api/v1/chat/`. Veja o [README da raiz](../../README.md).
@@ -67,7 +82,7 @@ uvicorn chat_api.main:app --port 8040
 
 No Windows, o driver assíncrono do PostgreSQL usado pela escuta exige o laço de eventos *selector*, e o uvicorn sem `--reload` usa o *proactor*: rode com `--reload` ou pelo Docker para testar o tempo real. No Linux, como no Compose, não há diferença.
 
-O registro do catálogo de permissões (`chat.generalChannel.publish`, `chat.channels.create` e `chat.channels.manage`) roda com:
+O registro do catálogo de permissões (`chat.generalChannel.publish`, `chat.channels.create`, `chat.channels.manage` e `chat.messages.moderate`) roda com:
 
 ```bash
 python -m chat_api.jobs.register_permission_catalog

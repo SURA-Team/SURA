@@ -18,6 +18,9 @@ from chat_api.infrastructure.postgres_member_repository import PostgresMemberRep
 from chat_api.infrastructure.postgres_message_repository import (
     PostgresMessageRepository,
 )
+from chat_api.infrastructure.postgres_message_version_repository import (
+    PostgresMessageVersionRepository,
+)
 from chat_api.infrastructure.postgres_realtime_repository import (
     PostgresRealtimeRepository,
 )
@@ -41,4 +44,5 @@ class PostgresUnitOfWork:
                 realtime=PostgresRealtimeRepository(session),
                 # O aviso entre instancias vai na mesma transacao (SPEC-024, pesquisa R2).
                 notifier=PostgresRealtimeNotifier(session),
+                message_versions=PostgresMessageVersionRepository(session),
             )

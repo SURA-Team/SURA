@@ -117,3 +117,23 @@ export {
   REALTIME_CLOSE_REASON,
   REALTIME_EVENT,
 } from "./chat-types";
+
+// --- SPEC-031: edição e exclusão de mensagens -----------------------------------
+
+/**
+ * `editMessage` (SPEC-031). `input`: `{ body }`. Devolve a mensagem como ficou
+ * (`Message`, com `editedAt`). Depois de `editableUntil`, HTTP 409
+ * `MESSAGE_WINDOW_EXPIRED`.
+ */
+export async function editMessage(conversationId, messageId, input, context = {}) {
+  return implementation().editMessage(conversationId, messageId, input, context);
+}
+
+/**
+ * `deleteMessage` (SPEC-031): a própria mensagem, até `editableUntil`, ou a de
+ * outra pessoa com `viewer.canModerateMessages`. Devolve o aviso (`Message` com
+ * `deletion`). A repetição devolve o aviso como está.
+ */
+export async function deleteMessage(conversationId, messageId, context = {}) {
+  return implementation().deleteMessage(conversationId, messageId, context);
+}

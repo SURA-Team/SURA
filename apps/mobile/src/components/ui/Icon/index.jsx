@@ -522,6 +522,11 @@ const icons = {
       />
     ),
   },
+  // Lápis do Phosphor Regular, como no Figma (ic/pencil; "Editar" do CHAT 31.01).
+  pencil: {
+    viewBox: "0 0 20 20",
+    content: (color) => <Path d="M17.7586 5.73203L14.268 2.24063C14.1519 2.12452 14.0141 2.03242 13.8624 1.96959C13.7107 1.90675 13.5482 1.87441 13.384 1.87441C13.2198 1.87441 13.0572 1.90675 12.9056 1.96959C12.7539 2.03242 12.6161 2.12452 12.5 2.24063L2.86641 11.875C2.74983 11.9907 2.6574 12.1283 2.5945 12.28C2.5316 12.4317 2.49948 12.5944 2.5 12.7586V16.25C2.5 16.5815 2.6317 16.8995 2.86612 17.1339C3.10054 17.3683 3.41848 17.5 3.75 17.5H7.24141C7.40562 17.5005 7.5683 17.4684 7.71999 17.4055C7.87168 17.3426 8.00935 17.2502 8.125 17.1336L17.7586 7.5C17.8747 7.38392 17.9668 7.24611 18.0296 7.09444C18.0925 6.94276 18.1248 6.78019 18.1248 6.61602C18.1248 6.45184 18.0925 6.28927 18.0296 6.13759C17.9668 5.98592 17.8747 5.84811 17.7586 5.73203ZM7.24141 16.25H3.75V12.7586L10.625 5.88359L14.1164 9.375L7.24141 16.25ZM15 8.49063L11.5086 5L13.3836 3.125L16.875 6.61563L15 8.49063Z" fill={color} />,
+  },
   trash: {
     viewBox: "0 0 24 24",
     content: (color) => (
@@ -731,6 +736,17 @@ const icons = {
     viewBox: "0 0 24 24",
     content: (color) => (
       <Path d="M20 4L10.5 13.5M20 4L14 20L10.5 13.5M20 4L4 10L10.5 13.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+    ),
+  },
+  // Escudo com o visto: a remoção pela moderação (SPEC-031; `ic/shield` dos
+  // frames CHAT 31.03, 31.09 e 31.10).
+  "shield-check": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Path d="M12 3.5L19.5 6V11.5C19.5 15.9 16.3 19.3 12 20.5C7.7 19.3 4.5 15.9 4.5 11.5V6L12 3.5Z" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
+        <Path d="M8.75 12L11 14.25L15.5 9.75" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+      </>
     ),
   },
   // Três pontos na vertical: o menu do cabeçalho da conversa (CHAT 22.10).
