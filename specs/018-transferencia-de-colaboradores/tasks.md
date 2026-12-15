@@ -91,7 +91,7 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 - [x] T023 [US1] Criar `mobile/features/properties/components/TransferBatchResult/index.jsx`, com o andamento (PROP 18.19) e a conclusão (PROP 18.20) (depende de T011)
 - [x] T024 [US1] Criar a tela `mobile/app/properties/[id]/collaborators.jsx`, com as etapas, a confirmação (PROP 18.18), a trava do botão e de "voltar" no envio e a lista recarregada ao fim, e registrar a rota em `mobile/app/properties/_layout.jsx` (depende de T019, T021, T022 e T023)
 - [x] T025 [US1] Trocar o destino de "Ver colaboradores" em `mobile/app/properties/[id]/index.jsx` e o comentário em `mobile/features/properties/property-dialogs.js` (D10; depende de T018 e T024)
-- [ ] T026 [US1] Conferir com os PROP 18.01 a 18.07, 18.09 a 18.15 e 18.17 a 18.20 pelo MCP do Figma e registrar o resultado, tela por tela, na descrição do PR. "Selecionar todos" no frame não é divergência do código (DEC-075 q4). Os estados indisponível e sem conexão do destino estão nos PROP 18.25 e 18.26 (depende de T024)
+- [x] T026 [US1] Conferir com os PROP 18.01 a 18.07, 18.09 a 18.15 e 18.17 a 18.20 pelo MCP do Figma e registrar o resultado, tela por tela, na descrição do PR. "Selecionar todos" no frame não é divergência do código (DEC-075 q4). Os estados indisponível e sem conexão do destino estão nos PROP 18.25 e 18.26 (depende de T024)
 
 **Ponto de verificação**: o caminho feliz funciona de ponta a ponta.
 
@@ -113,7 +113,7 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 
 - [x] T030 [US2] Criar a tradução da resposta em motivo em `mobile/features/properties/collaborator-transfer-reasons.js`, com todas as linhas da [D8](research.md#d8-recusas-e-o-que-a-tela-diz), e usá-la em `mobile/features/properties/collaborator-transfer-batch.js` (depende de T012 e T028)
 - [x] T031 [US2] Conferir as três permissões para a propriedade, com `useUserPermissionsState`, em `mobile/app/properties/[id]/collaborators.jsx`, e o 403 do destino em `mobile/features/properties/components/TransferDestinationStep/index.jsx` (D4; depende de T024 e T029)
-- [ ] T032 [US2] Conferir com os PROP 18.08 e 18.16 pelo MCP do Figma e registrar o resultado na descrição do PR (depende de T031)
+- [x] T032 [US2] Conferir com os PROP 18.08 e 18.16 pelo MCP do Figma e registrar o resultado na descrição do PR (depende de T031)
 
 **Ponto de verificação**: o lote não passa de nenhuma trava.
 
@@ -137,7 +137,7 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 - [x] T037 [US3] Acrescentar o resultado parcial (PROP 18.21), o interrompido (PROP 18.22) e a lista depois dele (PROP 18.24) a `mobile/features/properties/components/TransferBatchResult/index.jsx` e `mobile/app/properties/[id]/collaborators.jsx` (depende de T024, T033, T035 e T036). Na falha de serviço, o PROP 18.22 usa o texto do PROP 18.09 (DEC-109 q3)
 - [x] T038 [US3] Escrever os textos dos motivos em `mobile/features/properties/collaborator-transfer-reasons.js`, com os textos da DEC-109 q1 ([plan.md, Pendências](plan.md#pendências)) (depende de T030)
 - [x] T039 [US3] Mostrar o aviso de limite de responsáveis abaixo do nome da pessoa, entre os transferidos, com o texto do PROP 13.29 (DEC-109 q2), em `mobile/features/properties/components/TransferBatchResult/index.jsx`, com `describeTransferWarnings` de `mobile/features/users/user-transfer.js` (depende de T037)
-- [ ] T040 [US3] Conferir com os PROP 18.21, 18.22 e 18.24 pelo MCP do Figma e registrar o resultado na descrição do PR (depende de T037 a T039)
+- [x] T040 [US3] Conferir com os PROP 18.21, 18.22 e 18.24 pelo MCP do Figma e registrar o resultado na descrição do PR (depende de T037 a T039)
 
 **Ponto de verificação**: nenhum lote termina sem a pessoa saber o que falta.
 
@@ -159,7 +159,7 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 
 - [ ] T044 [US4] [espera #189] Pedir a contagem de `countPropertyUserLinks`, sem cache, em `org/infrastructure/clients/users_api_collaborator_counter.py` e `org/application/property_service.py`, e devolver o campo em `org/api/presenters.py`, conforme `pendingInvitationsCount` de [data-model.md](data-model.md#no-contrato) (D5; depende de T043)
 - [x] T045 [US4] Mostrar o bloco de convites em `mobile/features/properties/components/LinkedCollaboratorsStep/index.jsx` e devolver a contagem em `mobile/services/properties/properties-service.mock.js`, com `countPropertyLinks` (depende de T021 e T042)
-- [ ] T046 [US4] Conferir o bloco com os PROP 18.01 e 18.05 pelo MCP do Figma e registrar o resultado na descrição do PR. Se o frame listar cada convite, levar ao Tech Lead (D5) (depende de T045)
+- [x] T046 [US4] Conferir o bloco com os PROP 18.01 e 18.05 pelo MCP do Figma e registrar o resultado na descrição do PR. Se o frame listar cada convite, levar ao Tech Lead (D5) (depende de T045)
 
 **Ponto de verificação**: convite nunca entra no lote.
 
@@ -179,7 +179,7 @@ description: "Lista de tarefas da SPEC-018 — Transferência de colaboradores"
 ### Implementação da história de usuário 5
 
 - [x] T049 [US5] Acrescentar o resultado sem nenhum transferido (PROP 18.23) a `mobile/features/properties/components/TransferBatchResult/index.jsx` (depende de T037 e T048)
-- [ ] T050 [US5] Conferir com os PROP 18.21 e 18.23 pelo MCP do Figma e registrar o resultado na descrição do PR (depende de T038 e T049)
+- [x] T050 [US5] Conferir com os PROP 18.21 e 18.23 pelo MCP do Figma e registrar o resultado na descrição do PR (depende de T038 e T049)
 
 **Ponto de verificação**: as cinco histórias funcionam.
 
