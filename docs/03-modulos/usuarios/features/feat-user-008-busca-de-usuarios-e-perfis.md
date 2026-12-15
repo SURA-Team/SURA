@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-USER-008
 modulo: usuarios
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-15
 tags:
   - tipo/feature
   - status/aprovado
@@ -66,6 +66,7 @@ Permitir encontrar usuários e perfis por texto e filtros, vendo apenas os regis
 
 - [ADR-007 — Modelo de autorização](../../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md)
 - [ADR-001 — Persistência por microsserviço](../../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md)
+- [Contrato OpenAPI de Usuários](../../../04-contratos/openapi/usuarios.openapi.yaml), operação `getUserFilterOptions`: propriedades, setores e cargos dos filtros da lista, no escopo da permissão de leitura ([SPEC-019 — Opções de filtro do servidor](../../../../specs/019-opcoes-de-filtro-do-servidor/spec.md))
 - [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../../../05-experiencia-do-usuario/sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md), seções 6.4, 11.7 e 17 (status: em revisão)
 - [TASK-DOC-032 — Definir as funcionalidades de Usuários, Estrutura Organizacional e Arquivos, incluindo a busca](../../../09-tasks/documentacao/task-doc-032-definir-funcionalidades-de-usuarios-estrutura-e-arquivos.md)
 
