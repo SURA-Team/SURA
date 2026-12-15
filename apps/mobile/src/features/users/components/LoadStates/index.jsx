@@ -114,15 +114,15 @@ export function UserListEmptyState({ onInvite }) {
   );
 }
 
-/** Nada encontrado com a busca ou os filtros (USR 15.12). */
-export function UserListNoResultsState({ search, hasFilters, onClear }) {
-  const description = [
-    "Não encontramos usuários",
-    search && `com "${search}"`,
-    hasFilters && "nesses filtros",
-  ]
-    .filter(Boolean)
-    .join(" ");
+/**
+ * Nada encontrado com a busca ou os filtros (USR 15.12). Com busca, vale o
+ * texto do frame, que é o da busca sem filtros. Só com filtros não há frame:
+ * o texto fica sem a busca, como pedido à UX/UI.
+ */
+export function UserListNoResultsState({ search, onClear }) {
+  const description = search
+    ? `Não encontramos usuários com "${search}" nesses filtros`
+    : "Não encontramos usuários nesses filtros";
 
   return (
     <UserStateBlock

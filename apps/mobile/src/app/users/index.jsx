@@ -199,7 +199,6 @@ export default function UsersScreen() {
     if (list.items.length === 0) {
       return isListNarrowed(debouncedSearch, serviceFilters) ? (
         <UserListNoResultsState
-          hasFilters={isListNarrowed("", serviceFilters)}
           onClear={clearAll}
           search={debouncedSearch}
         />
