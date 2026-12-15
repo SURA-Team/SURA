@@ -118,7 +118,7 @@ As esperas pelo ADR-056 (PR #205, com merge em 2026-12-13) e pela DEC-108 (respo
 - [x] T031 [US1] Criar o modelo `mobile/features/users/user-reactivation.js` (`data-model.md`, seção 3), sem regra de negócio do servidor (depende de T026)
 - [x] T032 [US1] Criar `mobile/features/users/components/ReactivationForm/index.jsx` e a tela `mobile/app/users/[id]/reactivate.jsx`, registrada em `mobile/app/users/_layout.jsx`, com `JobTitleSheet`, `BottomSheet` e `DiscardChangesModal` da SPEC-015 [015: T012, T014, T037]; confirmação antes do envio e `Crypto.randomUUID()` na confirmação (depende de T022, T027 e T031)
 - [x] T033 [US1] Trocar o texto de `AUTH_TEMPORARY_PASSWORD_EXPIRED` em `getLoginErrorMessage` de `mobile/services/http/errors.js` pela resposta da DEC-108 q1, com o teste em `mobile/services/__tests__/first-access.test.js` (research D12; cenário 1.4)
-- [ ] T034 [US1] Conferência com o Figma: abrir os USR 16.04, 16.05, 16.07, 16.08, 16.09 e 16.14 antes de T032 e comparar a tela pronta, a 390 px; o resultado, frame por frame, vai na descrição do PR, e as divergências viram pedido à UX/UI
+- [x] T034 [US1] Conferência com o Figma: abrir os USR 16.04, 16.05, 16.07, 16.08, 16.09 e 16.14 antes de T032 e comparar a tela pronta, a 390 px; o resultado, frame por frame, vai na descrição do PR, e as divergências viram pedido à UX/UI
 
 **Ponto de verificação**: a reativação funciona de ponta a ponta com o mock e com os serviços
 
@@ -145,7 +145,7 @@ As esperas pelo ADR-056 (PR #205, com merge em 2026-12-13) e pela DEC-108 (respo
 - [x] T038 [US2] Mostrar os estados na tela de reativação (`mobile/app/users/[id]/reactivate.jsx` e `ReactivationForm`), com `InlineAlert` com ação, `OfflineRetryBanner` e `isNetworkFailure` da SPEC-015 [015: T011, T013, T015] e o `reload()` das permissões [015: T016] (depende de T032 e T037)
 - [x] T039 [US2] Ajustar `users/application/user_reactivation_service.py` e `users/infrastructure/postgres_reactivation_repository.py` até T035 e T036 passarem, sem mudar a ordem do research D2 (depende de T029)
 - [x] T040 [US2] Estado de cargo sem perfil pela resposta da DEC-108 q2, em `mobile/features/users/user-reactivation.js` e `ReactivationForm`, com o teste em `mobile/features/users/__tests__/reactivation-screen.test.js` (research D11)
-- [ ] T041 [US2] Conferência com o Figma: abrir os USR 16.10, 16.11, 16.12, 16.13, 16.15 e 16.16 antes de T038 e comparar a tela pronta; o resultado vai na descrição do PR
+- [x] T041 [US2] Conferência com o Figma: abrir os USR 16.10, 16.11, 16.12, 16.13, 16.15 e 16.16 antes de T038 e comparar a tela pronta; o resultado vai na descrição do PR
 
 **Ponto de verificação**: as histórias 1 e 2 funcionam de forma independente
 
@@ -171,7 +171,7 @@ As esperas pelo ADR-056 (PR #205, com merge em 2026-12-13) e pela DEC-108 (respo
 - [x] T045 [US3] Criar `mobile/features/users/inactive-user-lookup.js` (`data-model.md` › "Botão no aviso do convite") (depende de T022 e T042)
 - [x] T046 [US3] Passar `onReactivate` a `UserDetails` em `mobile/app/users/[id]/index.jsx` quando o usuário está `inactive` e quem abre tem `users.users.reactivate` [015: T047, T048] (research D8; depende de T021 e T043)
 - [x] T047 [US3] Passar `onReactivateInactive` ao `InvitationForm` em `mobile/app/users/invite.jsx` depois do 409 `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, com o resultado de T045 [015: T039, T042] (research D9; depende de T045)
-- [ ] T048 [US3] Conferência com o Figma: abrir os USR 15.30 e 15.38 antes de T046 e T047 e comparar as telas prontas, com e sem o botão; o resultado vai na descrição do PR
+- [x] T048 [US3] Conferência com o Figma: abrir os USR 15.30 e 15.38 antes de T046 e T047 e comparar as telas prontas, com e sem o botão; o resultado vai na descrição do PR
 
 **Ponto de verificação**: as três histórias funcionam de forma independente
 
