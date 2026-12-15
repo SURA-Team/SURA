@@ -174,7 +174,8 @@ export default function LinkedCollaboratorsStep({
           <LinkedCollaboratorsStates onRetry={list.reload} state={list.phase} subject={SUBJECT} />
         )}
 
-        {showsList && list.pendingInvitationsCount > 0 ? (
+        {/* Na busca, o bloco sai (PROP 18.03); a contagem volta ao limpar a busca. */}
+        {showsList && !list.listSearch && list.pendingInvitationsCount > 0 ? (
           <PendingInvitations count={list.pendingInvitationsCount} />
         ) : null}
       </KeyboardAwareScrollView>

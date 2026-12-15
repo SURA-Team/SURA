@@ -268,10 +268,15 @@ describe("convites pendentes (cenários 4.1 e 4.2; DEC-075 q2)", () => {
     expect(texts().some((text) => text.includes("@"))).toBe(false);
   });
 
-  it("a busca, que não traz a contagem, mantém o bloco", async () => {
+  it("na busca, o bloco sai, e volta ao limpar a busca (PROP 18.03)", async () => {
     serve(undefined, 2);
     await render();
     await search("Pessoa 23");
+
+    expect(texts()).toContain("Pessoa 23");
+    expect(texts()).not.toContain("Convites pendentes (2)");
+
+    await search("");
 
     expect(texts()).toContain("Convites pendentes (2)");
   });
