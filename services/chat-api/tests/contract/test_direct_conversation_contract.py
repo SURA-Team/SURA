@@ -17,6 +17,8 @@ URL = "/api/v1/chat/direct-conversations"
 DETAIL_KEYS = {
     "id", "type", "channelKind", "name", "counterpart", "property", "readOnly",
     "lastActivityAt", "viewer", "createdAt", "participantsCount", "owner",
+    # SPEC-024: ultima mensagem, ultimo `seq` e marca de nao lida.
+    "lastMessage", "lastSeq", "hasUnread",
 }
 
 

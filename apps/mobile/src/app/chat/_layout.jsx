@@ -3,15 +3,30 @@ import { StatusBar } from "expo-status-bar";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppHeader from "@/components/layout/AppHeader";
+import useRealtimeConnection from "@/features/chat/useRealtimeConnection";
 import useAuth from "@/hooks/useAuth";
+import { markUserInteraction } from "@/services/chat/realtime/user-activity";
 import { colors } from "@/theme";
 
 // Chat (SPEC-022): lista de conversas, nova conversa 1 pra 1, criar grupo ou
 // canal, a conversa e, a partir dela, o detalhe do grupo ou canal, a adição de
 // participantes e a escolha do novo dono antes de sair (histórias 1 a 4).
+//
+// A conexão em tempo real das mensagens (SPEC-024) fica aberta enquanto o
+// colaborador está em alguma tela do Chat. Todo toque nelas conta como
+// interação: sem interação dentro da janela de inatividade da sessão, a
+// conexão não é reaberta nem chama a API sozinha (ADR-043, item 4).
 export default function ChatLayout() {
   const { signOut, user } = useAuth();
   const insets = useSafeAreaInsets();
+
+  useRealtimeConnection();
+
+  // Só observa o toque: devolver `false` deixa a tela tratá-lo normalmente.
+  function noteInteraction() {
+    markUserInteraction();
+    return false;
+  }
 
   async function handleLogout() {
     await signOut();
@@ -19,7 +34,7 @@ export default function ChatLayout() {
   }
 
   return (
-    <View style={styles.layout}>
+    <View onStartShouldSetResponderCapture={noteInteraction} style={styles.layout}>
       <StatusBar style="light" />
       <AppHeader onLogout={handleLogout} user={user} />
 

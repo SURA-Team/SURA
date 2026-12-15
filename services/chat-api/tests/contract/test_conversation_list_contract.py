@@ -30,6 +30,8 @@ PUBLISH_GENERAL = "chat.generalChannel.publish"
 SUMMARY_KEYS = {
     "id", "type", "channelKind", "name", "counterpart", "property", "readOnly",
     "lastActivityAt", "viewer",
+    # SPEC-024: ultima mensagem, ultimo `seq` e marca de nao lida.
+    "lastMessage", "lastSeq", "hasUnread",
 }
 DETAIL_KEYS = SUMMARY_KEYS | {"createdAt", "participantsCount", "owner"}
 VIEWER_KEYS = {"role", "canPublish", "canManageParticipants", "canLeave"}
