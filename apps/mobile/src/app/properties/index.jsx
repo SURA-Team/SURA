@@ -24,6 +24,7 @@ import {
   hasActiveFilters,
   statusChipKey,
   statusFromChipKey,
+  toPropertyListFilters,
 } from "@/features/properties/property-list-filters";
 import {
   PROPERTY_LIST_PAGE_SIZE,
@@ -138,7 +139,7 @@ export default function PropertiesScreen() {
             page,
             pageSize: PROPERTY_LIST_PAGE_SIZE,
             search: debouncedSearch,
-            filters: appliedFilters,
+            filters: toPropertyListFilters(appliedFilters),
             sortOrder,
           }),
         ),
@@ -180,7 +181,7 @@ export default function PropertiesScreen() {
       page: 1,
       pageSize: 1,
       search: debouncedSearch,
-      filters: draftFilters,
+      filters: toPropertyListFilters(draftFilters),
       sortOrder,
     })
       .then((response) => {
@@ -207,7 +208,7 @@ export default function PropertiesScreen() {
       page: nextPage,
       pageSize: PROPERTY_LIST_PAGE_SIZE,
       search: debouncedSearch,
-      filters: appliedFilters,
+      filters: toPropertyListFilters(appliedFilters),
       sortOrder,
     })
       .then((response) => {

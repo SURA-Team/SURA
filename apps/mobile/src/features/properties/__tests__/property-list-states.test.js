@@ -463,10 +463,14 @@ describe("painel \"Filtrar propriedades\" (TASK-ORG-029; PROP 01.1)", () => {
     await openPanel();
 
     expect(hasText("Filtrar propriedades")).toBe(true);
-    expect(chip("Ativas").props.accessibilityState).toEqual({ checked: true });
+    // SPEC-019, história 1: "Todas" é o padrão e a lista abre com `status=all`.
+    expect(chip("Todas").props.accessibilityState).toEqual({ checked: true });
     expect(
       renderer.root.findAll((node) => node.props.accessibilityRole === "radio" && node.props.onPress),
-    ).toHaveLength(2);
+    ).toHaveLength(3);
+    expect(listProperties).toHaveBeenCalledWith(
+      expect.objectContaining({ pageSize: 10, filters: expect.objectContaining({ status: "all" }) }),
+    );
     expect(hasText("Ver 58 propriedades")).toBe(true);
     // Com o painel aberto, o total e a ordenação saem de cima da lista.
     expect(texts()).not.toContain("58 propriedades encontradas");
@@ -515,10 +519,9 @@ describe("painel \"Filtrar propriedades\" (TASK-ORG-029; PROP 01.1)", () => {
     });
 
     expect(hasText("Limpar (1)")).toBe(false);
-    expect(chip("Ativas").props.accessibilityState).toEqual({ checked: true });
-    expect(listProperties).toHaveBeenCalledWith(
-      expect.objectContaining({ pageSize: 10, filters: expect.objectContaining({ status: "" }) }),
-    );
+    expect(chip("Todas").props.accessibilityState).toEqual({ checked: true });
+    const listCalls = listProperties.mock.calls.filter(([args]) => args.pageSize === 10);
+    expect(listCalls[listCalls.length - 1][0].filters.status).toBe("all");
   });
 });
 

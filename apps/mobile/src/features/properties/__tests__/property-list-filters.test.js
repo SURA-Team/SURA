@@ -12,6 +12,7 @@ const {
   hasActiveFilters,
   statusChipKey,
   statusFromChipKey,
+  toPropertyListFilters,
 } = require("../property-list-filters");
 
 describe("filtros da lista de propriedades", () => {
@@ -42,8 +43,9 @@ describe("filtros da lista de propriedades", () => {
 });
 
 describe("painel de filtros de propriedades (PROP 01.1, TASK-ORG-029)", () => {
-  it("situação em chips, só Ativas e Inativas; tipo e região em seletores", () => {
+  it("situação em chips, Todas, Ativas e Inativas; tipo e região em seletores", () => {
     expect(PROPERTY_STATUS_CHIP_OPTIONS.map((option) => option.label)).toEqual([
+      "Todas",
       "Ativas",
       "Inativas",
     ]);
@@ -52,11 +54,28 @@ describe("painel de filtros de propriedades (PROP 01.1, TASK-ORG-029)", () => {
     ).toEqual(["type", "region"]);
   });
 
-  it("\"Ativas\" não envia `status`; \"Inativas\" envia `inactive`", () => {
-    expect(statusFromChipKey("active")).toBe("");
+  // SPEC-019, história 1 (H1.1 e H1.3 no aplicativo; FR-012; D3).
+  it("\"Todas\" é o padrão e envia `status=all`; \"Ativas\" e \"Inativas\" enviam `active` e `inactive`", () => {
+    expect(statusFromChipKey("all")).toBe("");
+    expect(statusFromChipKey("active")).toBe("active");
     expect(statusFromChipKey("inactive")).toBe("inactive");
-    expect(statusChipKey("")).toBe("active");
+    expect(statusChipKey("")).toBe("all");
+    expect(statusChipKey("active")).toBe("active");
     expect(statusChipKey("inactive")).toBe("inactive");
+
+    expect(toPropertyListFilters(EMPTY_PROPERTY_FILTERS).status).toBe("all");
+    expect(toPropertyListFilters({ ...EMPTY_PROPERTY_FILTERS, status: "active" }).status).toBe("active");
+    expect(toPropertyListFilters({ ...EMPTY_PROPERTY_FILTERS, status: "inactive" }).status).toBe(
+      "inactive",
+    );
+  });
+
+  it("\"Todas\" não conta como filtro aplicado; \"Ativas\" conta", () => {
+    expect(countActiveFilters({ ...EMPTY_PROPERTY_FILTERS, status: "" })).toBe(0);
+    expect(countActiveFilters({ ...EMPTY_PROPERTY_FILTERS, status: "active" })).toBe(1);
+    expect(buildFilterChips({ ...EMPTY_PROPERTY_FILTERS, status: "active" })).toEqual([
+      { key: "status", label: "Situação: Ativas" },
+    ]);
   });
 
   it("\"Limpar (n)\" conta só o que difere do padrão", () => {
@@ -91,15 +110,24 @@ describe("página fora do intervalo", () => {
   });
 });
 
-// TASK-ORG-027: o contrato aceita uma situação por vez, então não há "Todas".
+// Propriedades ganham "Todas" (SPEC-019, D3; ADR-048). Setores continuam sem
+// ela até a SPEC-006 (DEC-070 q1).
 describe("filtro de situação das listas de Estrutura Organizacional", () => {
   const { PROPERTY_FILTER_FIELDS } = require("../property-list-filters");
   const { SECTOR_FILTER_FIELDS } = require("@/features/sectors/sector-list-filters");
 
-  it.each([
-    ["propriedades", PROPERTY_FILTER_FIELDS],
-    ["setores", SECTOR_FILTER_FIELDS],
-  ])("oferece só Ativas, o padrão sem `status`, e Inativas em %s", (_name, fields) => {
+  it("oferece Todas, o padrão, Ativas e Inativas em propriedades", () => {
+    const status = PROPERTY_FILTER_FIELDS.find((field) => field.key === "status");
+
+    expect(status.placeholder).toBe("Todas");
+    expect(status.options).toEqual([
+      { label: "Todas", value: "" },
+      { label: "Ativas", value: "active" },
+      { label: "Inativas", value: "inactive" },
+    ]);
+  });
+
+  it.each([["setores", SECTOR_FILTER_FIELDS]])("oferece só Ativas, o padrão sem `status`, e Inativas em %s", (_name, fields) => {
     const status = fields.find((field) => field.key === "status");
 
     expect(status.placeholder).toBe("Ativas");
