@@ -45,7 +45,7 @@ Escreva em português do Brasil.
 - [X] T003 [P] Configurar `SERVICE_CLIENT_SECRET` e `USERS_API_BASE_URL` do `files-api` em `infra/compose/docker-compose.yml` e `infra/compose/.env.example`, com `USERS_API_BASE_URL` apontando para o `mock-usuarios` até a SPEC-009 ([plano, M3](plan.md#m3--consumidor-arquivos-no-users-api-sem-a-spec-009)), e o hash do segredo de `arquivos` no arquivo de hashes local do `auth-api`, como o do `chat`
 - [X] T004 [P] Conferir que o `mock-arquivos` (Prism) em `infra/compose/docker-compose.yml` serve as 5 operações novas do contrato de Arquivos (`getFileUploadPolicy`, `completeFileUpload`, `renewFileUploadUrl`, `getFileUploaderOptions`, `getFileReadUrls`), para o aplicativo trabalhar em paralelo (ADR-021)
 - [X] T005 [P] Prova técnica no *development build* Android e iOS: PDF de 25 MB baixado para a memória e passado ao PDF.js dentro do `react-native-webview`, sem gravar no aparelho; registrar o resultado na descrição do PR e, se falhar, levar ao Tech Lead a reserva `react-native-pdf` ([pesquisa, R10](research.md#r10-pré-visualização-de-pdf-no-aplicativo-fr-015-e-fr-018))
-- [ ] T006 [P] Prova técnica do envio com progresso: `createUploadTask` do `expo-file-system` (ou o caminho `legacy`, conforme a documentação do SDK 58) com `PUT` binário no Android e no iOS, e `XMLHttpRequest` com `upload.onprogress` na web; registrar o resultado na descrição do PR ([pesquisa, R13](research.md#r13-progresso-do-envio-fr-008))
+- [X] T006 [P] Prova técnica do envio com progresso: `createUploadTask` do `expo-file-system` (ou o caminho `legacy`, conforme a documentação do SDK 58) com `PUT` binário no Android e no iOS, e `XMLHttpRequest` com `upload.onprogress` na web; registrar o resultado na descrição do PR ([pesquisa, R13](research.md#r13-progresso-do-envio-fr-008))
 
 ---
 
@@ -188,7 +188,7 @@ Escreva em português do Brasil.
 - [x] T069 [P] [US4] Testes unitários em `services/files-api/tests/unit/test_FileQueryService.py` e `test_FileReadUrlService.py` com a visibilidade por finalidade
 - [x] T070 [P] [US4] Testes de tela (RNTL) da pré-visualização em `apps/mobile/src/features/files/__tests__/file-preview.test.js`: US4-c1 (imagem, ARQ 01.23, inclusive a HEIC convertida para JPEG na entrada, FR-018, e PDF com o `PdfPreview` simulado, ARQ 01.24: topo, área e "Informações"), US4-c2 (XLSX com "Prévia indisponível", ARQ 01.25), US4-c3 (ARQ 01.27, sem conteúdo), US4-c4 (ARQ 01.26), US4-c5 (ARQ 01.28 com "Voltar para arquivos"), US4-c6 (ao vencer `expiresAt`, o conteúdo some e aparece ARQ 01.29, sem "Solicitar novo acesso"), US4-c7 (ARQ 01.30) e US4-c8 (ARQ 01.31 com "Tentar novamente"); nenhuma ação de baixar em nenhum estado
 - [x] T071 [P] [US4] Teste do componente de PDF em `apps/mobile/src/features/files/__tests__/pdf-preview.test.js`, com a WebView simulada: recebe os bytes, sem cache e sem navegação externa, descarta os bytes ao expirar, sem barra de ferramentas nem "baixar" ([plano, M4](plan.md#m4--pré-visualização-de-pdf-teste-automatizado-e-verificação-manual))
-- [ ] T072 [US4] Verificação manual de US4-c1 com PDF real no *development build* Android e iOS e na web (páginas exibidas, nada gravado no aparelho, sem "baixar"); resultado na descrição do PR (M4)
+- [X] T072 [US4] Verificação manual de US4-c1 com PDF real no *development build* Android e iOS e na web (páginas exibidas, nada gravado no aparelho, sem "baixar"); resultado na descrição do PR (M4)
 
 ### Implementação da história de usuário 4
 
