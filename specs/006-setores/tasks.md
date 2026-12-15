@@ -135,7 +135,7 @@
 - [X] T034 [P] [US3] Testes das mensagens em apps/mobile/src/features/sectors/__tests__/sector-presentation.test.js: complemento da confirmação com n = 0, 1 e 3 e com a lista de cargos sem carregar; bloqueio com `[hotel]`, `[headquarters]` e `[hotel, headquarters]`; complemento dos convites com 0, 1 e 4; sigla do cargo a partir do nome (cenários 2, 4 e 5; contracts/regras-do-aplicativo.md, seção 3)
 - [X] T035 [P] [US3] Testes do detalhe em apps/mobile/src/features/sectors/__tests__/sector-screens.test.js: resumo com nome, situação, propriedades e colaboradores e as propriedades em que o setor está ativo (cenário 1); "Cargos do setor" com sigla, nome e **Ver** (`/job-titles/{id}`), sem `code`, e o setor sem cargos (cenário 2); confirmação com a quantidade de cargos e inativação concluída (cenário 4); bloqueio com os tipos e **Ver colaboradores** navegando para `/users?sectorId={id}` (cenário 5); 503 mostra "Não foi possível salvar. Tente novamente." e o setor continua ativo (cenário 7); `FORBIDDEN` mostra SET 07 (cenário 8); setor inativo com **Reativar** no lugar de **Inativar setor** (cenário 9); falha de rede não muda a situação (caso de borda); setor sem tipo de propriedade mostra a presença vazia com `SECTOR_WITHOUT_PRESENCE_LABEL` (caso de borda); nenhum "Responsáveis por hotel" (FR-011)
 - [X] T036 [P] [US3] Teste da lista de usuários em apps/mobile/src/features/users/__tests__/user-list-and-inactivation.test.js: aberta com `sectorId` na rota, aplica o filtro do setor e mostra o chip (cenário 5; contracts/regras-do-aplicativo.md, seção 3)
-- [ ] T037 [US3] Verificação manual no modo API, **depois da SPEC-010**: inativar um setor sem tipo com cargos e convites pendentes (os cargos saem da lista, os convites são cancelados) e repetir com o `users-api` parado (503), conforme o [guia de validação](quickstart.md); a notificação a quem convidou depende também da SPEC-028 e da TASK-DOC-086 (cenários 4, 6 e 7; D4); resultado na descrição do PR
+- T037 *(saiu desta spec: a verificação no modo API da inativação passou para a T082 da SPEC-010, [DEC-122](https://suricatotask.lovable.app/decisoes) q1)*
 
 ### Implementação da história de usuário 3
 
@@ -153,7 +153,7 @@
 - [X] T046 [US3] Tratar 412 na inativação com "Ver alterações": mostrar o que a outra pessoa alterou e oferecer **Cancelar** ou confirmar de novo sobre a versão atual, com o `ETag` dela, em apps/mobile/src/app/sectors/[id]/index.jsx, usando a comparação de T053 e com teste em apps/mobile/src/features/sectors/__tests__/sector-screens.test.js — **texto provisório (UX/UI, item 8)** (D15 e D16; caso de borda da versão desatualizada; depende de T053) — **Decisão da Bee em 2026-12-13 (opção A):** fica como o frame SET 06.46, sem "Ver alterações": "Ver situação atual" fecha o pop-up, a tela já mostra a versão atual recarregada, e quem quiser toca em **Inativar** de novo, com o `ETag` novo (teste "HTTP 412 mostra o SET 06.46" em apps/mobile/src/features/sectors/__tests__/sector-screens.test.js)
 - [x] T068 [US3] Conferir as telas da história de usuário 3 com os frames do spec.md (SET 03, SET 03.3, SET 03.1, SET 03.2, SET 07) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa — Conferido em 2026-12-13 com os frames SET 06.32 a 06.48 exportados do Figma (a cota do MCP acabou): 06.37, 06.40 e 06.43 em captura; 06.38, 06.39 e 06.41 em teste, porque o mock não força esses estados no navegador. Resultado e divergências na descrição do PR #142
 
-**Ponto de verificação**: a história 3 funciona sozinha no modo de mock; T033 a T036 e T044 verdes; T037 depois da SPEC-010
+**Ponto de verificação**: a história 3 funciona sozinha no modo de mock; T033 a T036 e T044 verdes
 
 ---
 
@@ -167,7 +167,7 @@
 
 - [X] T047 [P] [US4] Testes da regra do pop-up em apps/mobile/src/features/sectors/__tests__/sector-presentation.test.js: só o tipo mudou → sem pop-up; nome com espaço a mais nas pontas → sem pop-up; nome novo → pop-up (cenário 2; contracts/regras-do-aplicativo.md, seção 5)
 - [X] T048 [P] [US4] Testes da edição em apps/mobile/src/features/sectors/__tests__/sector-screens.test.js: dados gerais sem seção de cargos, sem "Seção da edição" e com o aviso do histórico (cenário 1); "Antes de confirmar" com **Confirmar mesmo assim** e **Cancelar**, e **Cancelar** não chama `updateSector` (cenário 2); "Alterações salvas" depois de salvar, com o corpo de `updateSector` só com `name` e `type`, sem `jobTitleIds` (cenário 3; SC-007); descarte ao sair com alterações (cenário 5); `SECTOR_ALREADY_EXISTS` no campo Nome (cenário 6); `FORBIDDEN` mostra SET 07.2 (cenário 7); falha de rede ao salvar não altera nada (caso de borda)
-- [ ] T049 [US4] Verificação manual, **depois da SPEC-012**: a troca de nome aparece no histórico do setor com o nome anterior e o novo (cenário 3; D5), conforme o [guia de validação](quickstart.md); resultado na descrição do PR
+- T049 *(saiu desta spec: a troca de nome no histórico do setor é conferida na validação da SPEC-012, T060 a T062 e T073 dela, [DEC-122](https://suricatotask.lovable.app/decisoes) q1)*
 
 ### Implementação da história de usuário 4
 
@@ -181,7 +181,7 @@
 - [X] T054 [US4] Trocar `sectorChangesDialog` por "Ver alterações" com os campos que diferem, o valor anterior e o novo, e as escolhas "Descartar minhas alterações" (fica com a versão atual) e "Revisar sobre a versão atual" (mantém as mudanças do colaborador, destaca os campos em conflito e salva com o `ETag` novo), em apps/mobile/src/features/sectors/sector-dialogs.js e apps/mobile/src/app/sectors/[id]/edit.jsx, com testes em apps/mobile/src/features/sectors/__tests__/sector-screens.test.js — **texto provisório (UX/UI, item 8)** (cenário 4; D16; data-model.md, 2.6 Versões na edição em conflito; contracts/regras-do-aplicativo.md, seção 5; depende de T053)
 - [ ] T069 [US4] Conferir as telas da história de usuário 4 com os frames do spec.md (SET 04.1, SET 04, SET 04.5, SET 04.6, SET 04.7, SET 07.2) pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
 
-**Ponto de verificação**: a história 4 funciona sozinha; T047, T048, T053 e T054 verdes; T049 depois da SPEC-012
+**Ponto de verificação**: a história 4 funciona sozinha; T047, T048, T053 e T054 verdes
 
 ---
 
@@ -215,8 +215,8 @@
 - [X] T061 Passar `listSectors` e `exportSectorsReport` a `IMPLEMENTADO` em docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml, com a linha do controle do documento atualizada; `inactivateSector` continua `AJUSTE_APROVADO` até a SPEC-010 (plano, "Contratos e decisões do acervo")
 - [X] T062 [P] Conferir que cada texto provisório tem o comentário `PENDENTE` com o item do pedido à UX/UI e listá-los na descrição do PR, com a situação de cada resposta (itens 3 a 8 de "Pendências" do plano)
 - [X] T063 Rodar `python -m ruff check services/org-api/src services/org-api/tests` e `python -m pytest services/org-api` na raiz e `npm test`, `npm run lint` e `npx tsc --noEmit` em `apps/mobile/`, e corrigir o que falhar
-- [ ] T064 Fazer a conferência manual do [guia de validação](quickstart.md) nos modos de mock e API, registrando na descrição do PR cada estado da tabela de frames da spec como visto ou não visto (SC-003) e os cenários que esperam a SPEC-010 ou a SPEC-012
-- [ ] T065 Depois do merge de cada dependência (SPEC-010 e SPEC-012) na `dev`, fazer o merge da `dev` nesta branch, concluir T037 e T049 e repetir T063
+- [ ] T064 Fazer a conferência manual do [guia de validação](quickstart.md) nos modos de mock e API, registrando na descrição do PR cada estado da tabela de frames da spec como visto ou não visto (SC-003); os cenários que dependem da SPEC-010 e da SPEC-012 são conferidos na validação delas (DEC-122 q1)
+- T065 *(saiu desta spec: esta spec recebe merge antes da SPEC-010 e da SPEC-012, [DEC-122](https://suricatotask.lovable.app/decisoes) q1)*
 
 ---
 
@@ -233,16 +233,14 @@
 
 - **US1 (P1)**: depende da Base
 - **US2 (P1)**: independente
-- **US3 (P2)**: independente; T046 usa a comparação de T053 (US4); T037 depende da SPEC-010
-- **US4 (P2)**: independente; T049 depende da SPEC-012
+- **US3 (P2)**: independente; T046 usa a comparação de T053 (US4)
+- **US4 (P2)**: independente
 - **US5 (P2)**: depende da Base; as tarefas da tela (T059 e T060) mexem em apps/mobile/src/app/sectors/index.jsx, como a US1, e por isso vêm depois de T020 a T023
 
 ### Dependências de outras specs e da UX/UI
 
 | Tarefa | Espera |
 | --- | --- |
-| T037 | Merge da SPEC-010 (e, para a notificação, SPEC-028 e TASK-DOC-086) |
-| T049 | Merge da SPEC-012 |
 | T023, T025, T031, T040, T042, T045, T046, T052, T054 e T059 | Resposta da UX/UI para trocar o texto provisório; não bloqueiam a implementação, mas o PR só passa a pronto para revisão com elas |
 | T041 ("Ver todos os cargos") | Resposta da UX/UI, item 5, para acrescentar o link |
 
@@ -292,7 +290,7 @@ Tarefa: "T006 Criar o enum StatusFilter em services/org-api/src/org_api/domain/s
 4. US4 → edição
 5. US5 → relatório
 6. Itens "Por último" de cada história, à medida que a UX/UI responde
-7. Tarefas que dependem de outras specs (T037 e T049), depois dos merges
+7. Ordem de merge (DEC-122 q1): SPEC-006 e SPEC-007 → SPEC-008 → SPEC-012 → SPEC-010. Esta spec não espera nenhuma delas
 
 Tudo no mesmo PR (ADR-039, item 3); o PR passa a pronto para revisão quando a implementação termina e os textos provisórios foram validados pela UX/UI.
 
