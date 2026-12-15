@@ -37,8 +37,8 @@ const AVATAR_SIZE = 32;
  * @param {boolean} [props.isPinned] fixada: o alfinete antes da hora (SPEC-034, CHAT 34.05).
  *
  * Favorita e categorizada (`viewerMarks`, só de quem vê) seguem o alfinete: a
- * estrela cheia e o marcador antes da hora (decisão da Tech Lead de 2026-12-15,
- * sem frame).
+ * estrela cheia e o marcador antes da hora; as três marcas preenchidas, com 14
+ * pontos (CHAT 34.23).
  */
 export default function MessageBubble({
   message,
@@ -93,12 +93,12 @@ export default function MessageBubble({
               </>
             ) : (
               <>
-                {isPinned ? <Icon accessibilityLabel="Fixada" color={markColor} name="pin" size={16} /> : null}
+                {isPinned ? <Icon accessibilityLabel="Fixada" color={markColor} name="pin-fill" size={14} /> : null}
                 {marks.favorite ? (
                   <Icon accessibilityLabel="Favorita" color={markColor} name="star-fill" size={14} />
                 ) : null}
                 {marks.categories.length > 0 ? (
-                  <Icon accessibilityLabel="Categorizada" color={markColor} name="bookmark" size={14} />
+                  <Icon accessibilityLabel="Categorizada" color={markColor} name="bookmark-fill" size={14} />
                 ) : null}
                 <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>{time}</Text>
               </>

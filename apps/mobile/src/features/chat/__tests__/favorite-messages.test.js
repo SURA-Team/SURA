@@ -843,7 +843,7 @@ describe("entrada de Mensagens salvas na lista de conversas (T053; CHAT 22.01, D
   });
 });
 
-// --- Marcas no balão (decisão da Tech Lead de 2026-12-15, sem frame) --------------
+// --- Marcas no balão (CHAT 34.23) --------------------------------------------------
 
 describe("marcas no balão: fixada, favorita e categorizada", () => {
   const baseMessage = Object.freeze({
@@ -874,11 +874,11 @@ describe("marcas no balão: fixada, favorita e categorizada", () => {
 
   it("categorizada mostra o marcador", () => {
     const message = { ...baseMessage, viewerMarks: { favorite: false, categories: [{ id: "c1", name: "Escala" }] } };
-    expect(iconNamesOf({ message })).toEqual(["bookmark"]);
+    expect(iconNamesOf({ message })).toEqual(["bookmark-fill"]);
   });
 
   it("fixada, favorita e categorizada mostram os três, nessa ordem", () => {
     const message = { ...baseMessage, viewerMarks: { favorite: true, categories: [{ id: "c1", name: "Escala" }] } };
-    expect(iconNamesOf({ message, isPinned: true })).toEqual(["pin", "star-fill", "bookmark"]);
+    expect(iconNamesOf({ message, isPinned: true })).toEqual(["pin-fill", "star-fill", "bookmark-fill"]);
   });
 });
