@@ -22,7 +22,7 @@ from chat_api.domain.conversation import (
 )
 from chat_api.domain.history import HistoryEntry
 from chat_api.domain.member import MemberState
-from chat_api.domain.message import Message
+from chat_api.domain.message import DeletionReason, Message, MessageKind
 from chat_api.domain.participation import LeftReason, Participation
 from chat_api.domain.realtime import IssuedTicket, TicketGrant
 
@@ -173,7 +173,9 @@ class MessageRepository(Protocol):
         conversation_id: str,
         author_user_id: str,
         client_message_id: str,
-        body: str,
+        body: str | None,
+        *,
+        kind: MessageKind = MessageKind.TEXT,
     ) -> tuple[Message, bool]:
         """Grava a mensagem com o proximo `seq` da conversa e a data e hora do servidor.
 
@@ -206,6 +208,59 @@ class MessageRepository(Protocol):
         """Avanca o `last_read_seq` do periodo vigente, so para cima e ate o `last_seq`."""
         ...
 
+    # SPEC-031 (T035): edicao da mensagem, na transacao do caso de uso.
+
+    def database_now(self) -> datetime:
+        """O instante do pedido pelo relogio do banco (`clock_timestamp()`), o mesmo que
+        gravou `created_at`. Chamado na primeira instrucao da transacao (pesquisa R3)."""
+        ...
+
+    def lock_for_change(
+        self, conversation_id: str, message_id: str, *, since: datetime
+    ) -> Message | None:
+        """A mensagem da conversa, gravada desde `since` (o `joined_at` do periodo vigente),
+        com a linha travada (`FOR UPDATE`) ate o fim da transacao; `None` quando nao existe,
+        e de outra conversa ou e anterior a entrada (HTTP 404 `MESSAGE_NOT_FOUND`)."""
+        ...
+
+    def save_edit(self, message_id: str, body: str, edited_at: datetime) -> None:
+        """Grava o texto novo e `edited_at`. `seq`, `last_message_at` e `last_activity_at`
+        nao mudam (pesquisa R5)."""
+        ...
+
+    # SPEC-031 (T055): exclusao logica, na transacao do caso de uso.
+
+    def save_deletion(
+        self,
+        message_id: str,
+        *,
+        deleted_at: datetime,
+        deleted_by_user_id: str,
+        reason: DeletionReason,
+    ) -> None:
+        """Grava `deleted_at`, `deleted_by_user_id` e `deletion_reason`. `body` e as versoes
+        ficam no banco ate o expurgo (ADR-059, item 5); `seq`, `last_message_at` e
+        `last_activity_at` nao mudam (pesquisa R5)."""
+        ...
+
+
+class MessageVersionRepository(Protocol):
+    """Versoes anteriores da mensagem editada (`message_versions`) - SPEC-031, T034.
+
+    So inclusao: nenhum caso de uso le versoes, e nenhuma rota as devolve (ADR-059, item 6;
+    pesquisa R5). O expurgo da SPEC-026 as apaga junto com a mensagem, pelo `ON DELETE
+    CASCADE`, sem passar por aqui.
+    """
+
+    def append(
+        self, message_id: str, body: str, *, replaced_at: datetime, edited_by_user_id: str
+    ) -> None:
+        """Grava o texto substituido com o proximo numero de versao da mensagem (1 para o
+        texto original). Quem chama ja tem a linha da mensagem travada
+        (`MessageRepository.lock_for_change`), entao as edicoes simultaneas numeram em
+        ordem, sem repetir."""
+        ...
+
 
 class RealtimeRepository(Protocol):
     """Tickets da conexao em tempo real (`realtime_tickets`) e destinatarios - SPEC-024."""
@@ -224,6 +279,13 @@ class RealtimeRepository(Protocol):
 
     def delete_expired_tickets(self) -> int: ...
 
+    def current_participants_joined_by(
+        self, conversation_id: str, user_ids: Sequence[str], sent_at: datetime
+    ) -> set[str]:
+        """Quem, entre `user_ids`, tem periodo vigente iniciado ate `sent_at` (SPEC-031,
+        R6): quem entrou depois do envio nao ve a mensagem (DEC-017 q3)."""
+        ...
+
 
 @dataclass(frozen=True, slots=True)
 class Repositories:
@@ -237,6 +299,8 @@ class Repositories:
     notifier: RealtimeNotifier
     # SPEC-032: a ligacao da previa ao envio entra na transacao da mensagem (R9).
     link_previews: LinkPreviewRepository
+    # SPEC-031 (T034): so inclusao.
+    message_versions: MessageVersionRepository
 
 
 class UnitOfWork(Protocol):

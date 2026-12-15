@@ -2,13 +2,16 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { Keyboard, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import Button, { BUTTON_CONTENTS, BUTTON_SIZES } from "@/components/ui/Button";
+import Icon from "@/components/ui/Icon";
 import FormatToolbar, { appliedFormats } from "@/features/chat/components/FormatToolbar";
 import LinkPreviewCard, { LINK_PREVIEW_CARD_VARIANTS } from "@/features/chat/components/LinkPreviewCard";
 import { applyFormat } from "@/features/chat/markdown/apply-format";
+import { editSaveErrorOf } from "@/features/chat/message-change-feedback";
 import { exceedsMessageLimit, isSendableText } from "@/features/chat/message-model";
 import useLinkPreviewDraft, { LINK_PREVIEW_DRAFT_STATUS } from "@/features/chat/useLinkPreviewDraft";
 import { markUserInteraction } from "@/services/chat/realtime/user-activity";
 import { colors, fontVariants } from "@/theme";
+import EditingBanner from "./EditingBanner";
 
 // Aviso do limite de tamanho (cenário 1.6; decisão da PO de 2026-11-26). O
 // frame não desenha o aviso: texto e posição a confirmar com a UX/UI.
@@ -81,14 +84,27 @@ function useKeyboardHeight() {
  * O campo fica fixo acima do teclado, fora de uma rolagem; por isso é um
  * `TextInput` próprio, na lista de exceções do `eslint.config.js`.
  *
+ * SPEC-031 (T042 e T044; CHAT 31.05): com `edit` em edição, o campo mostra a
+ * faixa "Editando mensagem" e o texto da edição, e o botão vira o salvar, que
+ * fica desabilitado sem `edit.canSave` (texto vazio, só espaços ou igual ao
+ * atual; DEC-100 q1), sem mensagem de erro. O estado da edição é de
+ * `useMessageEditDraft`; o texto que estava sendo escrito volta depois. Se
+ * salvar falha, o campo continua em edição com o rascunho, e o erro aparece
+ * logo acima da linha do campo (CHAT 31.17).
+ *
+ * Em edição, a barra de formatação, a prévia de link e a dica da marcação não
+ * aparecem: valem só para a mensagem nova (a edição com formatação e prévia é
+ * a Fase 5 da SPEC-032, T071 a T077).
+ *
  * @param {(body: string, options?: { linkPreviewId?: string,
  *   linkPreviewUnavailable?: boolean }) => boolean} onSend recebe o texto como
  *   foi escrito e, com prévia, `{ linkPreviewId }`; com a prévia indisponível,
  *   `{ linkPreviewUnavailable: true }`.
+ * @param {ReturnType<import("@/features/chat/useMessageEditDraft").default>} [edit]
  * @param {boolean} [isOffline] sem conexão: a prévia não é pedida (CHAT 32.09).
  * @param {object} [context] quem pergunta, só para o mock.
  */
-export default function Composer({ onSend, isOffline = false, context }) {
+export default function Composer({ onSend, edit, isOffline = false, context }) {
   const [text, setText] = useState("");
   const [isFocused, setIsFocused] = useState(false);
   // O texto atual para o toque no botão, que pode chegar antes da nova
@@ -106,10 +122,20 @@ export default function Composer({ onSend, isOffline = false, context }) {
   const waitingSendsRef = useRef(0);
   // O layout do Chat já reserva a área segura inferior abaixo do rodapé.
   const keyboardInset = Math.max(0, keyboardHeight - (insets?.bottom ?? 0));
+  const isEditing = Boolean(edit?.isEditing);
+  const inputRef = useRef(null);
+  const editingId = isEditing ? edit.messageId : null;
 
-  const overLimit = exceedsMessageLimit(text);
-  const canSend = isSendableText(text);
-  const hasSelection = text.length > 0 && selection.start !== selection.end;
+  // O campo recebe o foco ao abrir a edição (CHAT 31.05).
+  useEffect(() => {
+    if (editingId) inputRef.current?.focus?.();
+  }, [editingId]);
+
+  const shownText = isEditing ? edit.draft : text;
+  const overLimit = exceedsMessageLimit(shownText);
+  const canSend = isEditing ? Boolean(edit.canSave) : isSendableText(text);
+  const saveError = isEditing ? editSaveErrorOf(edit) : null;
+  const hasSelection = !isEditing && text.length > 0 && selection.start !== selection.end;
 
   function handleChange(value) {
     textRef.current = value;
@@ -133,7 +159,17 @@ export default function Composer({ onSend, isOffline = false, context }) {
     markUserInteraction();
   }
 
+  function handleEditChange(value) {
+    edit.setDraft(value);
+    markUserInteraction();
+  }
+
   function handleSend() {
+    if (isEditing) {
+      edit.save();
+      return;
+    }
+
     const body = textRef.current;
     if (!isSendableText(body)) return;
 
@@ -172,7 +208,8 @@ export default function Composer({ onSend, isOffline = false, context }) {
 
   const previewLoading = linkPreview.status === LINK_PREVIEW_DRAFT_STATUS.LOADING;
   const previewReady = linkPreview.status === LINK_PREVIEW_DRAFT_STATUS.READY && linkPreview.preview;
-  const showsHint = isFocused && text.length > 0 && !hasSelection && !previewLoading && !previewReady;
+  const showsHint =
+    !isEditing && isFocused && text.length > 0 && !hasSelection && !previewLoading && !previewReady;
 
   return (
     <View style={[styles.container, { paddingBottom: 8 + keyboardInset }]}>
@@ -181,7 +218,14 @@ export default function Composer({ onSend, isOffline = false, context }) {
           {MESSAGE_LIMIT_NOTICE}
         </Text>
       ) : null}
-      {previewLoading || previewReady ? (
+      {isEditing ? <EditingBanner onCancel={edit.cancel} original={edit.original} /> : null}
+      {saveError ? (
+        <View accessibilityLiveRegion="polite" accessibilityRole="alert" accessible style={styles.saveError}>
+          <Icon color={colors.palette.red[700]} name="alert-circle" size={16} />
+          <Text style={styles.saveErrorText}>{saveError}</Text>
+        </View>
+      ) : null}
+      {!isEditing && (previewLoading || previewReady) ? (
         <View style={styles.preview}>
           <LinkPreviewCard
             context={context}
@@ -202,22 +246,23 @@ export default function Composer({ onSend, isOffline = false, context }) {
           accessibilityLabel="Escreva uma mensagem"
           multiline
           onBlur={() => setIsFocused(false)}
-          onChangeText={handleChange}
+          onChangeText={isEditing ? handleEditChange : handleChange}
           onFocus={() => setIsFocused(true)}
           onSelectionChange={handleSelectionChange}
           placeholder="Escreva uma mensagem"
           placeholderTextColor={colors.text.placeholder}
+          ref={inputRef}
           selection={forcedSelection ?? undefined}
-          style={[styles.input, (isFocused || text.length > 0) && styles.inputActive]}
+          style={[styles.input, (isFocused || shownText.length > 0) && styles.inputActive]}
           textAlignVertical="center"
-          value={text}
+          value={shownText}
         />
         <Button
-          accessibilityLabel="Enviar mensagem"
+          accessibilityLabel={isEditing ? "Salvar edição" : "Enviar mensagem"}
           content={BUTTON_CONTENTS.ICON_ONLY}
           disabled={!canSend}
           iconColor={canSend ? colors.text.onBrand : colors.palette.grey[500]}
-          iconLeft="send"
+          iconLeft={isEditing ? "check" : "send"}
           onPress={handleSend}
           size={BUTTON_SIZES.MEDIUM}
           style={[styles.send, canSend ? styles.sendActive : styles.sendInactive]}
@@ -290,6 +335,15 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     ...fontVariants.inter.regular,
     color: colors.palette.grey[500],
+  },
+  // Falha ao salvar a edição (CHAT 31.17, "Erro").
+  saveError: { flexDirection: "row", alignItems: "center", gap: 6 },
+  saveErrorText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.medium,
+    color: colors.palette.red[700],
   },
   limit: {
     fontSize: 13,

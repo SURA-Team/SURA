@@ -494,9 +494,42 @@ fica sem perfil: a tela não volta ao formulário, que o criaria de novo, e most
 para Vínculos", que abre os perfis do cargo em Vínculos → Cargos. A edição do
 cargo não oferece perfis.
 
-O setor dentro da propriedade (PROP 05, 05.1 e 05.2) não tem operação no
-contrato e usa só o mock (`services/property-sectors/`). No modo API, os chips
-de setor do detalhe não abrem essas telas (`isPropertySectorDetailAvailable`).
+### Setor na propriedade (SPEC-009)
+
+`src/services/property-sectors/property-sectors-service.js` escolhe entre a API
+real e o mock por `selectServiceImplementation`, como as outras fachadas. As
+telas do detalhe do setor (PROP 09.03 a 09.13, com "Ver todos" em PROP 09.05 e
+09.42 a 09.47) e da troca dos responsáveis (PROP 09.14 a 09.29 e 09.48) usam:
+
+| Função | Operação do contrato |
+| --- | --- |
+| `getPropertySector(propertyId, sectorId)` | `GET /properties/{id}/sectors/{sectorId}`, com o `ETag` da lista de responsáveis em `etag` (`structures.properties.read`) |
+| `getPropertySectorManagers(propertyId, sectorId)` | `GET /properties/{id}/sectors/{sectorId}/managers`, para reler a lista depois do HTTP 412 |
+| `replacePropertySectorManagers(propertyId, sectorId, { managers }, { etag })` | `PUT /properties/{id}/sectors/{sectorId}/managers` com `{ managers: [{ userId, primary }] }` e `If-Match` (`structures.propertySectorManagers.update`) |
+| `listPropertySectorCollaborators(propertyId, sectorId, { page, pageSize, search })` | `GET /properties/{id}/linked-users` com `sectorId`, `page`, `pageSize` e `search` |
+
+O detalhe do setor não traz a situação da propriedade. Como só a propriedade
+inativa fica sem principal (RN-ORG-21 e RN-ORG-34), a tela a trata como inativa
+quando não há responsável próprio nem `reference.manager`: mostra "Sem
+responsável" e esconde "Editar" (DEC-057, q8). A recusa de
+`listPropertySectorCollaborators` com HTTP 403 (sem `users.links.read`, DEC-059)
+vira a mensagem de sem permissão na lista do detalhe (DEC-057, q9).
+
+O nome da propriedade não vem no detalhe do setor: o detalhe da propriedade o
+passa na rota (`propertyName`), e quem chega direto lê a propriedade; o "Ver
+todos" recebe também o nome do setor (`sectorName`). Na troca, a tela trata o
+400 pelo `details.field` (a pessoa recusada, PROP 09.20), o 412 e o 428 com o
+pop-up "Esta lista foi alterada" e "Atualizar a tela", o 403 e o 409
+`PROPERTY_ALREADY_INACTIVE` com pop-up, o 503 com o aviso na tela, e o 404 com
+o estado de não encontrado e "Voltar à propriedade". O contrato não traz o cargo
+dos responsáveis do setor (`PropertySectorManager`), e o detalhe os mostra só
+com o nome. No detalhe da propriedade, os setores
+com `linkStatus` igual a `withoutCollaborators` ficam ocultos; sem o campo,
+todos aparecem.
+
+O histórico do setor na propriedade (PROP 09.30 a 09.41) é da SPEC-012
+(DEC-020): fica só no mock, e o acesso "Histórico do setor nesta propriedade"
+não aparece no modo API (`isPropertySectorHistoryAvailable`).
 
 ## Arquivos
 
@@ -570,6 +603,8 @@ operação interna `syncChatMember` é do Serviço de Usuários e não existe no
 | `createRealtimeTicket` | `POST /chat/realtime/tickets` |
 | `createLinkPreview` | `POST /chat/link-previews`, com `url` (o primeiro link do texto); devolve `{ status, url, preview?, expiresAt? }`, sempre HTTP 200 |
 | `loadLinkPreviewImage` | `GET /chat/link-previews/{linkPreviewId}/image` (`getLinkPreviewImage`); no Android e no iOS, o `expo-image` busca a rota com o cabeçalho `Authorization` e `cachePolicy: memory`; no web, o cliente HTTP busca a imagem e a mostra por `URL.createObjectURL`, liberado por `release` |
+| `editMessage` | `PATCH /chat/conversations/{conversationId}/messages/{messageId}`, com `body` (SPEC-031) |
+| `deleteMessage` | `DELETE /chat/conversations/{conversationId}/messages/{messageId}` (SPEC-031) |
 
 As operações sem corpo de resposta (HTTP 204) devolvem `null`. Os erros chegam
 como `ApiRequestError`, com o `code` do contrato (`CONVERSATION_*`, listados em
@@ -647,6 +682,38 @@ máximo uma vez: o app guarda até onde cada conversa está completa e, quando
 falta um `seq`, busca o intervalo com `listConversationMessages` e `afterSeq`.
 O evento repetido não duplica a mensagem (pelo `id`), e o evento da própria
 mensagem confirma a pendente pelo `clientMessageId`.
+
+#### Edição e exclusão de mensagens
+
+`editMessage` e `deleteMessage` (SPEC-031) devolvem a mensagem como ficou, no
+formato de `Message`, e cada mudança gravada chega às conexões abertas como
+`message.updated` (operação `enviarMensagemAlterada` do
+[Contrato WebSocket de Chat](../../../docs/04-contratos/websocket/chat.asyncapi.yaml)).
+`subscribeMessageUpdated`, em `src/services/chat/realtime/message-updated-events.js`,
+entrega a mensagem a `useConversationMessages`, que a troca na conversa aberta
+pelo `id`, e a `useConversationPages`, que atualiza a prévia da lista. O modelo
+da tela fica em `src/features/chat/message-change-model.js`.
+
+- O app não recalcula regra: o prazo vem de `editableUntil` (só na mensagem do
+  autor), quem modera, de `viewer.canModerateMessages`, e quem escreve, de
+  `viewer.canPublish`. O prazo vale no servidor, configurado no `chat-api` por
+  `CHAT_MESSAGE_EDIT_WINDOW_SECONDS` (padrão de 15 minutos).
+- A mensagem excluída vem com `deletion` e sem o texto, também na prévia; o
+  balão mostra o aviso no lugar do conteúdo.
+- Na edição (`useMessageEditDraft`), o 409 `MESSAGE_WINDOW_EXPIRED` mantém o
+  rascunho e oferece "Enviar como nova mensagem" pelo `sendMessage`; o 404
+  `MESSAGE_NOT_FOUND` fecha a edição e recarrega a página mais recente; o 400
+  mantém o rascunho com erro.
+- Na exclusão (`useMessageDeletion`), o 409 `MESSAGE_WINDOW_EXPIRED` fecha a
+  confirmação com erro e o 404 `MESSAGE_NOT_FOUND` tira a mensagem. Excluir de
+  novo responde 200 com o mesmo aviso, então repetir depois de falha de rede é
+  seguro.
+- Nas duas, o 404 da conversa, o 403 e o 409 `CONVERSATION_ACTION_NOT_ALLOWED`
+  levam a buscar a conversa de novo; rede, 5xx e sessão deixam tentar de novo.
+- A permissão `chat.messages.moderate` está em `permissions-service.js` e nas
+  fixtures, mas o `chat-api` ainda não a confere: a remoção da mensagem de
+  outra pessoa pela moderação depende do ADR-063 (#210, sem merge) e, até lá,
+  responde 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
 
 O código não diverge do contrato nas operações do Chat.
 

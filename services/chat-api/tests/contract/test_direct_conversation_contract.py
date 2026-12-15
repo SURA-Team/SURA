@@ -47,6 +47,7 @@ def test_cenario_1_2_cria_na_primeira_vez_com_201(chat_app: ChatTestApp) -> None
         "canPublish": True,
         "canManageParticipants": False,
         "canLeave": False,
+        "canModerateMessages": False,
     }
     assert "owner" not in data and "channelKind" not in data and "name" not in data
 

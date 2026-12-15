@@ -192,3 +192,33 @@ export async function markConversationRead(conversationId, { lastReadSeq } = {})
 export async function createRealtimeTicket() {
   return apiRequest("/chat/realtime/tickets", { method: "POST", authenticated: true });
 }
+
+// --- SPEC-031: edição e exclusão de mensagens -----------------------------------
+
+const messagePath = (conversationId, messageId) =>
+  `${conversationPath(conversationId)}/messages/${encodeURIComponent(messageId)}`;
+
+/**
+ * `editMessage` (SPEC-031): troca o texto da própria mensagem e devolve o
+ * `Message` como ficou, com `editedAt`. O prazo é conferido pelo servidor
+ * (HTTP 409 `MESSAGE_WINDOW_EXPIRED`, DEC-004 q1).
+ */
+export async function editMessage(conversationId, messageId, { body } = {}) {
+  return apiRequest(messagePath(conversationId, messageId), {
+    method: "PATCH",
+    authenticated: true,
+    body: { body },
+  });
+}
+
+/**
+ * `deleteMessage` (SPEC-031): exclui a própria mensagem ou remove a de outra
+ * pessoa pela moderação; o servidor decide qual pelo autor. Devolve o aviso
+ * (`Message` com `deletion`, sem o texto).
+ */
+export async function deleteMessage(conversationId, messageId) {
+  return apiRequest(messagePath(conversationId, messageId), {
+    method: "DELETE",
+    authenticated: true,
+  });
+}

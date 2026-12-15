@@ -80,6 +80,8 @@ export const PERMISSIONS = Object.freeze({
   CHAT_GENERAL_CHANNEL_PUBLISH: "chat.generalChannel.publish",
   CHAT_CHANNELS_CREATE: "chat.channels.create",
   CHAT_CHANNELS_MANAGE: "chat.channels.manage",
+  // SPEC-031: remover mensagens de outras pessoas em grupos e canais (ADR-063).
+  CHAT_MESSAGES_MODERATE: "chat.messages.moderate",
   // Tarefas, conforme o contrato de Gerenciamento de Tarefas (SPEC-035). Todos
   // os perfis recebem as duas (DEC-023 q1, ADR-047).
   TASKS_CREATE: "tasks.tasks.create",

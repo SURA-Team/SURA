@@ -4,7 +4,7 @@ Os contratos oficiais ficam em `docs/04-contratos/` (constituição, princípio 
 
 | Contrato | Situação nesta branch |
 | --- | --- |
-| [Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml) | Alterado em 2026-12-10, antes do código, sobre a forma da SPEC-024 empilhada nesta branch; lint do Redocly sem erro. Versão 0.3.0 |
+| [Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml) | Alterado em 2026-12-10, antes do código, sobre a forma da SPEC-024 empilhada nesta branch; lint do Redocly sem erro. Versão 0.3.0; 0.4.0 no merge da SPEC-031 na branch |
 | [Contrato WebSocket do Chat](../../../docs/04-contratos/websocket/chat.asyncapi.yaml) | Sem mudança: `message.created` usa o esquema `Message` do contrato REST e passa a levar `linkPreview` sozinho. O `message.updated` é da SPEC-031 |
 | [README dos contratos OpenAPI](../../../docs/04-contratos/openapi/README.md) | Sem mudança: não há permissão nova |
 
@@ -15,7 +15,7 @@ Todas as alterações são acréscimos: nenhuma rota ou campo da SPEC-022 e da S
 ### Cabeçalho
 
 - `Tasks`: `SPEC-032`; `Origem da alteração`: formatação e prévia de links.
-- `info.version`: `0.3.0`; `info.description`: a formatação e a prévia, com o ADR-051.
+- `info.version`: `0.3.0`, e `0.4.0` depois do merge da SPEC-031 (junção abaixo); `info.description`: a formatação e a prévia, com o ADR-051.
 - `x-sura-adrs`: `ADR-051 — Prévia de links no Chat`.
 
 ### Operações novas

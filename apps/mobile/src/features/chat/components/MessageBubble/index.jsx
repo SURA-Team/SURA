@@ -8,10 +8,15 @@ import LinkPreviewCard, {
   linkPreviewLabel,
 } from "@/features/chat/components/LinkPreviewCard";
 import { formatMessageTime } from "@/features/chat/conversation-presentation";
+import { authorColorOf } from "@/features/chat/author-color";
 import { firstLink, plainText } from "@/features/chat/markdown";
+import { EDIT_EXPIRED_TEXT } from "@/features/chat/message-change-feedback";
+import { isEditedMessage, messageNoticeOf } from "@/features/chat/message-change-model";
 import { MESSAGE_STATUS } from "@/features/chat/message-model";
 import { arrivedByRealtime } from "@/features/chat/realtime-arrivals";
 import { colors, fontVariants } from "@/theme";
+import ChangeRefusal from "./ChangeRefusal";
+import MessageNotice from "./MessageNotice";
 
 // Largura máxima do balão no frame de 390 pontos (CHAT 24.01).
 const BUBBLE_MAX_WIDTH = 274;
@@ -64,6 +69,26 @@ export const OPEN_LINK_ACTION = Object.freeze({ name: "openLink", label: "Abrir 
  * @param {string} [props.day] divisão de data, só para o leitor de tela.
  * @param {object} [props.context] quem pergunta, só para o mock (imagem da prévia).
  * @param {boolean} [props.linkPreviewUnavailable] a prévia do link não veio no envio.
+ * @param {() => void} [props.onLongPress] abre as ações da mensagem (SPEC-031, T022; o mesmo da SPEC-034).
+ *
+ * SPEC-031 (T043; CHAT 31.06): a mensagem com `editedAt` mostra "editada" ao
+ * lado da hora, como o frame desenha (DEC-004 q3). Com `editExpired`, a
+ * edição foi recusada pelo prazo: abaixo do balão, o aviso e "Enviar como nova
+ * mensagem", que chama `onSendAsNew` (T042 e T046; CHAT 31.07); o "x" do aviso
+ * chama `onDismissEditExpired`, que descarta o texto da edição recusada.
+ * `deletionRefusal` é a recusa da exclusão ou da remoção abaixo do balão, com
+ * o "x" (CHAT 31.12 e 31.13).
+ *
+ * No grupo e no canal, o nome do autor tem a cor fixa da pessoa
+ * (`authorColorOf`), em todos os balões (CHAT 31.10 e 31.16).
+ *
+ * @param {boolean} [props.editExpired]
+ * @param {() => void} [props.onSendAsNew]
+ * @param {() => void} [props.onDismissEditExpired]
+ * @param {{ text: string, onDismiss?: () => void }} [props.deletionRefusal]
+ *
+ * SPEC-031 (T061 e T075; CHAT 31.10): a mensagem excluída e a de `kind`
+ * desconhecido trocam o conteúdo pelo aviso (`MessageNotice`), sem ações.
  */
 export default function MessageBubble({
   message,
@@ -75,6 +100,11 @@ export default function MessageBubble({
   day,
   context,
   linkPreviewUnavailable = false,
+  onLongPress,
+  editExpired = false,
+  onSendAsNew,
+  onDismissEditExpired,
+  deletionRefusal,
 }) {
   const authorName = isOwn ? "Você" : message.author?.name?.trim() || "Colega";
   const time = formatMessageTime(message.createdAt);
@@ -82,11 +112,16 @@ export default function MessageBubble({
   const isWaiting = status === MESSAGE_STATUS.WAITING;
   const isFailed = status === MESSAGE_STATUS.FAILED;
   const withAvatar = showAuthor && !isOwn;
+  const authorColor = withAvatar ? { color: authorColorOf(message.author?.id) } : null;
+  const notice = messageNoticeOf(message);
+  const Bubble = onLongPress && !notice ? Pressable : View;
+  const isEdited = isEditedMessage(message);
   const pendingLabel = isSending ? "Enviando…" : isWaiting ? "Esperando a internet" : null;
   let situation = [day, time].filter(Boolean).join(", ");
   if (isSending) situation = "enviando";
   else if (isWaiting) situation = "esperando a internet";
   else if (isFailed) situation = "não enviada";
+  else if (isEdited) situation = `editada, ${situation}`;
   const linkPreview = message.linkPreview ?? null;
   const previewLabel = linkPreview ? ` ${linkPreviewLabel(linkPreview)}.` : "";
   const link = firstLink(message.body ?? "") ?? linkPreview?.url ?? null;
@@ -103,44 +138,63 @@ export default function MessageBubble({
         <Avatar name={message.author?.name} size={AVATAR_SIZE} uri={message.author?.photoUrl} />
       ) : null}
       <View style={[styles.column, isOwn ? styles.columnOwn : styles.columnReceived]}>
-        <View
-          accessibilityActions={link ? [OPEN_LINK_ACTION] : undefined}
-          accessibilityLabel={`${authorName}: ${plainText(message.body)}.${previewLabel} ${situation}`}
-          accessible
-          onAccessibilityAction={link ? handleAccessibilityAction : undefined}
-          style={[styles.bubble, isOwn ? styles.bubbleOwn : styles.bubbleReceived, previewWrap]}
-        >
-          {withAvatar ? (
-            <Text numberOfLines={1} style={[styles.author, inset]}>
-              {message.author?.name?.trim() || "Colega"}
-            </Text>
-          ) : null}
-          {linkPreview ? (
-            <LinkPreviewCard
-              context={context}
-              deferImageUntilInteraction={arrivedByRealtime(message)}
-              onPress={link ? () => openLink(link) : undefined}
-              preview={linkPreview}
-              tone={isOwn ? LINK_PREVIEW_CARD_TONES.OWN : LINK_PREVIEW_CARD_TONES.RECEIVED}
-              variant={LINK_PREVIEW_CARD_VARIANTS.BUBBLE}
-            />
-          ) : null}
-          <FormattedText
-            style={[styles.body, isOwn ? styles.bodyOwn : styles.bodyReceived, inset]}
-            text={message.body}
-            tone={isOwn ? FORMATTED_TEXT_TONES.OWN : FORMATTED_TEXT_TONES.RECEIVED}
+        {notice ? (
+          <MessageNotice
+            authorColor={authorColor?.color}
+            authorName={withAvatar ? message.author?.name?.trim() || "Colega" : undefined}
+            isOwn={isOwn}
+            notice={notice}
+            situation={[day, time].filter(Boolean).join(", ")}
+            spokenAuthor={authorName}
+            time={time}
           />
-          <View style={[styles.meta, inset]}>
-            {pendingLabel ? (
-              <>
-                <Text style={[styles.time, styles.timeOwn]}>{pendingLabel}</Text>
-                <Icon color={colors.palette.primary[100]} name="clock-outline" size={12} />
-              </>
-            ) : (
-              <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>{time}</Text>
-            )}
-          </View>
-        </View>
+        ) : (
+          <Bubble
+            accessibilityActions={link ? [OPEN_LINK_ACTION] : undefined}
+            accessibilityHint={onLongPress ? "Toque longo abre as ações da mensagem" : undefined}
+            accessibilityLabel={`${authorName}: ${plainText(message.body)}.${previewLabel} ${situation}`}
+            accessible
+            onAccessibilityAction={link ? handleAccessibilityAction : undefined}
+            onLongPress={onLongPress}
+            style={[styles.bubble, isOwn ? styles.bubbleOwn : styles.bubbleReceived, previewWrap]}
+          >
+            {withAvatar ? (
+              <Text numberOfLines={1} style={[styles.author, authorColor, inset]}>
+                {message.author?.name?.trim() || "Colega"}
+              </Text>
+            ) : null}
+            {linkPreview ? (
+              <LinkPreviewCard
+                context={context}
+                deferImageUntilInteraction={arrivedByRealtime(message)}
+                onPress={link ? () => openLink(link) : undefined}
+                preview={linkPreview}
+                tone={isOwn ? LINK_PREVIEW_CARD_TONES.OWN : LINK_PREVIEW_CARD_TONES.RECEIVED}
+                variant={LINK_PREVIEW_CARD_VARIANTS.BUBBLE}
+              />
+            ) : null}
+            <FormattedText
+              style={[styles.body, isOwn ? styles.bodyOwn : styles.bodyReceived, inset]}
+              text={message.body}
+              tone={isOwn ? FORMATTED_TEXT_TONES.OWN : FORMATTED_TEXT_TONES.RECEIVED}
+            />
+            <View style={[styles.meta, inset]}>
+              {pendingLabel ? (
+                <>
+                  <Text style={[styles.time, styles.timeOwn]}>{pendingLabel}</Text>
+                  <Icon color={colors.palette.primary[100]} name="clock-outline" size={12} />
+                </>
+              ) : (
+                <>
+                  {isEdited ? (
+                    <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>editada</Text>
+                  ) : null}
+                  <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>{time}</Text>
+                </>
+              )}
+            </View>
+          </Bubble>
+        )}
         {isFailed ? (
           <View accessibilityLiveRegion="polite" style={styles.failure}>
             <Icon color={colors.palette.red[700]} name="alert-circle" size={14} />
@@ -160,6 +214,25 @@ export default function MessageBubble({
               </>
             ) : null}
           </View>
+        ) : null}
+        {editExpired && !notice ? (
+          <>
+            <ChangeRefusal onDismiss={onDismissEditExpired} text={EDIT_EXPIRED_TEXT} />
+            {onSendAsNew ? (
+              <Pressable
+                accessibilityHint="Envia o texto editado como uma mensagem nova; a original fica como estava"
+                accessibilityLabel="Enviar como nova mensagem"
+                accessibilityRole="button"
+                hitSlop={14}
+                onPress={onSendAsNew}
+              >
+                <Text style={styles.sendAsNew}>Enviar como nova mensagem</Text>
+              </Pressable>
+            ) : null}
+          </>
+        ) : null}
+        {deletionRefusal && !notice ? (
+          <ChangeRefusal onDismiss={deletionRefusal.onDismiss} text={deletionRefusal.text} />
         ) : null}
       </View>
     </View>
@@ -251,6 +324,13 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     ...fontVariants.inter.medium,
     color: colors.palette.red[700],
+  },
+  // "Enviar como nova mensagem" (CHAT 31.07).
+  sendAsNew: {
+    fontSize: 13,
+    ...fontVariants.inter.semiBold,
+    color: colors.palette.primary[600],
+    textAlign: "right",
   },
   retry: {
     fontSize: 13,

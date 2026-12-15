@@ -21,12 +21,16 @@ import { colors, fontVariants, typography } from "@/theme";
  *   largura de 342, título em Inter 22, frase em cinza 600, 16 entre os
  *   blocos e botões contornados com borda de 1,5. O ícone num círculo de fundo
  *   é um Retoque à parte (DEC-078, q7).
+ * @param {string} [iconBackgroundColor] opcional: desenha o ícone num círculo
+ *   de 64 com esta cor de fundo ("Pop-Up / Ícone do estado", DEC-078 q7; CHAT
+ *   31.08 e 31.09). Sem ela, o ícone fica sem círculo, como antes.
  */
 export default function AppModal({
   visible,
   iconName,
   iconSize = 64,
   iconColor,
+  iconBackgroundColor,
   title,
   description,
   primaryAction,
@@ -89,7 +93,16 @@ export default function AppModal({
     >
       {iconName ? (
         <View style={styles.iconContainer}>
-          <Icon name={iconName} size={iconSize} color={iconColor} />
+          {iconBackgroundColor ? (
+            <View
+              testID="app-modal-icon-circle"
+              style={[styles.iconCircle, { backgroundColor: iconBackgroundColor }]}
+            >
+              <Icon name={iconName} size={iconSize} color={iconColor} />
+            </View>
+          ) : (
+            <Icon name={iconName} size={iconSize} color={iconColor} />
+          )}
         </View>
       ) : null}
 
@@ -212,6 +225,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 16,
+  },
+  // "Pop-Up / Ícone do estado": círculo de 64 atrás do ícone (DEC-078 q7).
+  iconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: "center",
+    justifyContent: "center",
   },
   // Pop-ups dos wireframes (AUTH 05, PROP 02.8, 03.1, 04.6 e afins).
   title: {

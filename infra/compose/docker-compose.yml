@@ -584,6 +584,8 @@ services:
       # local. Os servidores das URLs-base acima já ficam bloqueados pelo serviço.
       CHAT_LINK_PREVIEW_ENABLED: ${CHAT_LINK_PREVIEW_ENABLED:-true}
       CHAT_LINK_PREVIEW_BLOCKED_HOSTS: ${CHAT_LINK_PREVIEW_BLOCKED_HOSTS:-localhost,gateway}
+      # Prazo para editar e excluir a própria mensagem, em segundos (SPEC-031, pesquisa R3).
+      CHAT_MESSAGE_EDIT_WINDOW_SECONDS: ${CHAT_MESSAGE_EDIT_WINDOW_SECONDS:-900}
     depends_on:
       postgres:
         condition: service_healthy

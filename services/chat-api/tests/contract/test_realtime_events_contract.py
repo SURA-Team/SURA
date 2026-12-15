@@ -85,8 +85,13 @@ def test_message_created_valida_com_e_sem_client_message_id() -> None:
         assert_asyncapi_schema(event, "MessageCreatedEvent")
         assert event["data"]["message"]["body"] == MESSAGE.body
         assert event["data"]["message"]["seq"] == 42
+        # SPEC-031: `kind` em todos.
+        assert event["data"]["message"]["kind"] == "text"
     assert for_author["data"]["message"]["clientMessageId"] == MESSAGE.client_message_id
     assert "clientMessageId" not in for_other["data"]["message"]
+    # SPEC-031: `editableUntil` so ao autor.
+    assert for_author["data"]["message"]["editableUntil"] == "2026-12-08T12:15:00Z"
+    assert "editableUntil" not in for_other["data"]["message"]
 
 
 def test_connection_closing_valida_nos_dois_motivos() -> None:

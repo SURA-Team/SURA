@@ -1,7 +1,7 @@
 """previas de link (link_previews e link_preview_image_fetches)
 
 Revision ID: 20261210_chat032
-Revises: 20261202_chat002
+Revises: 20261210_chat031
 Create Date: 2026-12-10 00:00:00.000000
 """
 
@@ -12,10 +12,10 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-# SPEC-032, T049 (modelo de dados; pesquisa R11). Parte da `chat002`, como a SPEC-023 e a
-# SPEC-031: quem fizer o segundo merge refaz o `down_revision` (plano, T3).
+# SPEC-032, T049 (modelo de dados; pesquisa R11). Nasceu da `chat002`, como a SPEC-023 e a
+# SPEC-031; no merge da SPEC-031 na branch, passou a vir depois da `chat031` (plano, T3).
 revision: str = "20261210_chat032"
-down_revision: str | None = "20261202_chat002"
+down_revision: str | None = "20261210_chat031"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

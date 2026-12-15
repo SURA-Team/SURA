@@ -50,6 +50,9 @@ DEFAULT_LINK_PREVIEW_IMAGE_TIMEOUT_SECONDS = 3.0
 DEFAULT_LINK_PREVIEW_IMAGE_MAX_BYTES = 5242880
 DEFAULT_LINK_PREVIEW_MAX_REDIRECTS = 3
 ENVS_WITH_LINK_PREVIEW_TEST_HOSTS = ENVS_WITHOUT_SERVICE_TOKEN
+# Prazo para editar e excluir a propria mensagem, contado do envio (SPEC-031, pesquisa R3,
+# DEC-004 q1): 15 minutos.
+DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS = 900
 
 
 @dataclass(frozen=True)
@@ -104,6 +107,7 @@ class ChatSettings:
     realtime_fanout_timeout_seconds: float = DEFAULT_REALTIME_FANOUT_TIMEOUT_SECONDS
     realtime_expiry_check_seconds: int = DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS
     link_preview: LinkPreviewSettings = LinkPreviewSettings()
+    message_edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
 
 
 def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
@@ -145,6 +149,9 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
         ),
         realtime_expiry_check_seconds=_read_positive_int(
             source, "CHAT_REALTIME_EXPIRY_CHECK_SECONDS", DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS
+        ),
+        message_edit_window_seconds=_read_positive_int(
+            source, "CHAT_MESSAGE_EDIT_WINDOW_SECONDS", DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
         ),
         link_preview=link_preview,
     )

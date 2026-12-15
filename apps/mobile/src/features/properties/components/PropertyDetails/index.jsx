@@ -126,7 +126,11 @@ export default function PropertyDetails({
   const typeLabel = getPropertyTypeLabel(property.type);
   const location = [property.city, property.state].filter(Boolean).join(", ");
   const photoSource = getPropertyImageSource(property);
-  const sectors = property.sectors ?? [];
+  // Setores sem colaboradores ficam ocultos até alguém ser transferido ou
+  // convidado para eles; sem `linkStatus`, todos aparecem (SPEC-009, DOC-068 q5).
+  const sectors = (property.sectors ?? []).filter(
+    (sector) => sector.linkStatus !== "withoutCollaborators",
+  );
   const visibleSectors = showAllSectors ? sectors : sectors.slice(0, VISIBLE_SECTORS);
   const hiddenSectors = sectors.length - visibleSectors.length;
   const isInactive = property.status === PROPERTY_STATUS.INACTIVE;
@@ -281,6 +285,8 @@ export default function PropertyDetails({
         ))}
       </View>
 
+      {/* Os setores abrem o detalhe do setor na propriedade (SPEC-009, PROP 09.01
+          e 09.02); o cartão segue o PROP 05.12 da SPEC-005. */}
       <View style={styles.card}>
         <Text accessibilityRole="header" style={styles.cardTitle}>
           Setores vinculados

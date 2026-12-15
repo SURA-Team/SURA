@@ -301,3 +301,72 @@ describe("conversa vazia", () => {
     expect(field().props.editable).not.toBe(false);
   });
 });
+
+describe("mensagem editada ou excluída em tempo real (SPEC-031, T021)", () => {
+  const realtimeMock = require("@/services/chat/realtime/realtime-client.mock");
+  const sendAs = (user, body) =>
+    chatService.sendMessage(
+      IDS.group,
+      { clientMessageId: `44444444-4444-4444-8444-${String((mockUuid += 1)).padStart(12, "0")}`, body },
+      contextOf(user),
+    );
+  const bubbleOf = (id) => bubbles().find((bubble) => bubble.props.message.id === id);
+
+  it("(cenário 1.1) message.updated troca o texto pelo id, sem recarregar a conversa", async () => {
+    const list = jest.spyOn(chatService, "listConversationMessages");
+    await render(ADMIN, IDS.group);
+    const sent = await sendAs(CARLOS, "Quarto 206 liberado");
+    await settle();
+
+    await act(async () => {
+      await chatService.editMessage(IDS.group, sent.id, { body: "Quarto 208 liberado" }, contextOf(CARLOS));
+    });
+    await settle();
+
+    expect(bubbleOf(sent.id).props.message).toMatchObject({
+      body: "Quarto 208 liberado",
+      editedAt: expect.any(String),
+    });
+    expect(bodies().filter((body) => body?.startsWith("Quarto"))).toEqual(["Quarto 208 liberado"]);
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  it("(cenários 2.1 e 3.1) a exclusão e a remoção chegam como aviso, sem o texto", async () => {
+    await render(CARLOS, IDS.group);
+    const own = await sendAs(ADMIN, "Mensagem errada");
+    await settle();
+
+    await act(async () => {
+      await chatService.deleteMessage(IDS.group, own.id, contextOf(ADMIN));
+      await chatService.deleteMessage(IDS.group, "msg-group-3", contextOf(ADMIN));
+    });
+    await settle();
+
+    expect(bubbleOf(own.id).props.message).toMatchObject({ deletion: { by: "author" } });
+    expect(bubbleOf(own.id).props.message).not.toHaveProperty("body");
+    expect(bubbleOf("msg-group-3").props.message.deletion.by).toBe("moderation");
+  });
+
+  it("(pesquisa, R6) ao reconectar, a página mais recente troca o que mudou sem conexão", async () => {
+    await render(ADMIN, IDS.group);
+    const sent = await sendAs(CARLOS, "Antes da queda");
+    await settle();
+
+    await act(async () => {
+      realtimeMock.simulateMockRealtimeDrop();
+    });
+    await settle();
+    // Sem conexão aberta, o evento não chega a este aparelho.
+    await chatService.editMessage(IDS.group, sent.id, { body: "Editada na queda" }, contextOf(CARLOS));
+    await settle();
+    expect(bubbleOf(sent.id).props.message.body).toBe("Antes da queda");
+
+    // A reconexão espera de 0,5 a 1 segundo (pesquisa, R15).
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+    });
+    await settle();
+
+    expect(bubbleOf(sent.id).props.message).toMatchObject({ body: "Editada na queda" });
+  });
+});
