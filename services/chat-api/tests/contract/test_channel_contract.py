@@ -14,6 +14,7 @@ from chat_database import requires_postgres
 pytestmark = requires_postgres
 
 CREATE = "chat.channels.create"
+CONTACT = "chat.restrictedProfiles.contact"
 MANAGE = "chat.channels.manage"
 BASE = "/api/v1/chat/conversations"
 
@@ -113,6 +114,28 @@ def test_entrada_invalida_responde_400(
     )
     assert response.status_code == 400
     assert response.json()["error"]["details"]["field"] == field
+
+
+# Perfil restrito no canal manual (SPEC-023, T078; cenarios 4.7 e 4.8; ADR-064).
+
+
+def test_canal_com_pessoa_restrita_exige_a_permissao_de_contato(chat_app: ChatTestApp) -> None:
+    chat_app.users.put("dono", "active")
+    chat_app.users.put("rh", "active", chat_permissions=["chat.restrictedProfile.apply"])
+    body = {"name": "Avisos", "participantIds": ["rh"]}
+
+    def create(*permissions: str) -> Any:
+        return chat_app.client.post(
+            "/api/v1/chat/channels", json=body, headers=token("dono", *permissions)
+        )
+
+    # Sem `chat.channels.create`, essa recusa vem antes.
+    assert create(CONTACT).json()["error"]["details"] == {"requiredPermission": CREATE}
+    refused = create(CREATE)
+    assert refused.status_code == 403
+    assert refused.json()["error"]["code"] == "FORBIDDEN"
+    assert refused.json()["error"]["details"] == {"requiredPermission": CONTACT}
+    assert create(CREATE, CONTACT).status_code == 201
 
 
 def test_colega_inativo_no_canal_responde_409(chat_app: ChatTestApp) -> None:

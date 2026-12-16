@@ -52,9 +52,10 @@ def test_DetalheDevolveOsSetoresDoTipoComoSectorRef(api: ContractContext) -> Non
     response = api.client.get(f"/api/v1/properties/{created['id']}", headers=api.headers())
 
     assert response.status_code == 200
+    # `linkStatus` entrou com a SPEC-009 (research D6); sem colaboradores, `withoutCollaborators`.
     assert response.json()["data"]["sectors"] == [
-        {"id": reception, "name": "Recepção"},
-        {"id": finance, "name": "Financeiro"},
+        {"id": reception, "name": "Recepção", "linkStatus": "withoutCollaborators"},
+        {"id": finance, "name": "Financeiro", "linkStatus": "withoutCollaborators"},
     ]
 
 

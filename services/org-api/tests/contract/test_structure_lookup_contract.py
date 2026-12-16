@@ -43,6 +43,7 @@ JOB_TITLE_LOOKUP_ITEM_FIELDS = {"id", "name", "status"}
 PROPERTY_TYPES = {"hotel", "headquarters"}
 STATUSES = {"active", "inactive"}
 CHAT = "chat"
+TASKS = "gerenciamento-de-tarefas"
 USERS = "usuarios"
 # O `org-api` nao tem um SURA_ENV proprio de homologacao: ela roda como `production`.
 PROTECTED_ENVS = ["development", "production"]
@@ -118,9 +119,11 @@ def _error(response: Any) -> dict[str, Any]:
 
 
 def test_ConsumidoresSaoOsDoContrato() -> None:
-    # `x-sura-consumidor: [chat, usuarios]` nas duas operacoes (SPEC-013, research D10).
+    # `x-sura-consumidor` das duas operacoes (SPEC-013, research D10; SPEC-035, ADR-047).
     assert INTERNAL_OPERATION_CONSUMERS["lookupPropertiesByIds"] == {CHAT, USERS}
-    assert INTERNAL_OPERATION_CONSUMERS["lookupJobTitlesByIds"] == {CHAT, USERS}
+    assert INTERNAL_OPERATION_CONSUMERS["lookupJobTitlesByIds"] == {CHAT, USERS, TASKS}
+    # SPEC-035, T072: conferida em `test_organizational_manager_contract.py`.
+    assert INTERNAL_OPERATION_CONSUMERS["resolveOrganizationalManager"] == {TASKS}
     assert SERVICE_IDENTIFIER == "estrutura-organizacional"
 
 
@@ -300,6 +303,20 @@ def test_ConsumidorChatComTokenDeServicoEAtendido(
     token = ISSUER.issue(caller=CHAT, audience=SERVICE_IDENTIFIER)
 
     assert len(_items(_call(seeded.raw_client, operation, token))) == 1
+
+
+@pytest.mark.parametrize("env", PROTECTED_ENVS)
+def test_ConsumidorTarefasComTokenDeServicoEAtendidoNosCargos(
+    seeded: ContractContext, env: str
+) -> None:
+    # SPEC-035, T049: so `lookupJobTitlesByIds`; `lookupPropertiesByIds` continua so do Chat.
+    _use_environment(env)
+    token = ISSUER.issue(caller=TASKS, audience=SERVICE_IDENTIFIER)
+
+    assert len(_items(_call(seeded.raw_client, "lookupJobTitlesByIds", token))) == 1
+    response = _call(seeded.raw_client, "lookupPropertiesByIds", token)
+    assert response.status_code == 403
+    assert _error(response)["code"] == "FORBIDDEN"
 
 
 @pytest.mark.parametrize("env", PROTECTED_ENVS)

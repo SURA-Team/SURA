@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 
 import pytest
 from fastapi.testclient import TestClient
+from openapi_support import assert_matches
 from org_api_property_managers_double import (
     OrgApiDouble,
     invalid_primary_managers,
@@ -336,6 +337,23 @@ def test_transferencia_valida_devolve_200_com_o_novo_vinculo(api: Api) -> None:
     assert data["manager"] == {"id": "user-20", "name": "Bruno Costa"}
     assert api.link("recep") == ("property-2", "sector-reception", "jt-recep")
     assert api.links("recep") == 1
+
+
+def test_transferencia_sem_personal_data_read_devolve_o_email_completo(api: Api) -> None:
+    # A mascara na resposta de `transferUser` e da SPEC-018 (ADR-055, consequencias). Ate la,
+    # o e-mail sai completo, e o CPF, o telefone e o endereco continuam de fora.
+    with api.factory.begin() as session:
+        user = session.get(UserModel, "recep")
+        user.cpf, user.phone = "52998224725", "41999998888"
+        user.address_postal_code = "80010000"
+
+    body = api.transfer("recep", SAME_JOB).json()
+
+    assert_matches(body, "TransferEnvelope")
+    assert body["data"]["email"] == "recep@exemplo.com"
+    assert not {
+        "cpf", "phone", "address", "maskedCpf", "maskedEmail", "maskedPhone"
+    } & set(body["data"])
 
 
 def test_vinculo_anterior_fica_no_historico_com_data_e_autor(api: Api) -> None:
@@ -815,6 +833,8 @@ def test_cenario_5_2_adicional_transferido_sai_da_origem_e_entra_no_destino(api:
         "kind": "transfer",
         "originPropertyId": "property-1",
         "destinationPropertyId": "property-2",
+        # SPEC-009, T048: o setor de destino vai nas duas chamadas (pesquisa D3).
+        "destinationSectorId": "sector-reception",
         "requestedBy": "admin-1",
     }
     [check] = api.org.of("check")
@@ -1055,11 +1075,38 @@ def test_cenario_5_8_primary_managers_invalido_no_corpo_retorna_400_sem_chamar_n
     assert api.org.calls == []
 
 
-def test_transferencia_na_mesma_propriedade_nao_consulta_os_responsaveis(api: Api) -> None:
-    # Troca de setor e de cargo na property-1 (pesquisa D6, FR-014).
+def test_troca_de_setor_na_mesma_propriedade_envia_o_setor_de_destino(api: Api) -> None:
+    # Troca de setor e de cargo na property-1: nenhuma responsabilidade de propriedade e
+    # encerrada (pesquisa D6, FR-014), mas o usuario sai das listas de responsaveis do setor
+    # de origem (SPEC-009, T048, caso 9 da historia 2).
     response = api.transfer("recep", {**NEW_JOB, "roles": ["cozinha"]})
 
     assert response.status_code == 200
+    expected = {
+        "userId": "recep",
+        "kind": "transfer",
+        "originPropertyId": "property-1",
+        "destinationPropertyId": "property-1",
+        "destinationSectorId": "sector-kitchen",
+        "requestedBy": "admin-1",
+    }
+    assert [(call.operation, call.body) for call in api.org.calls] == [
+        ("check", expected),
+        ("apply", expected),
+    ]
+
+
+def test_troca_so_de_cargo_no_mesmo_setor_nao_consulta_os_responsaveis(api: Api) -> None:
+    body = {
+        "propertyId": "property-1",
+        "sectorId": "sector-reception",
+        "jobTitleId": "jt-aux-recep",
+        "roles": ["recepcao"],
+    }
+
+    response = api.transfer("recep", body)
+
+    assert response.status_code == 200, response.text
     assert api.org.calls == []
 
 

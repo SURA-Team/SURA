@@ -37,6 +37,9 @@ class PropertyManagerChange:
     `origin_property_id` e `destination_property_id` so na transferencia. `primary_managers`
     nulo fica fora do corpo; a lista recebida, mesmo vazia, vai como veio.
     `requested_by` e quem pede a operacao, autor no historico da propriedade (pesquisa D8).
+    `destination_sector_id`, so na transferencia, e o setor de destino: o usuario continua
+    na lista de responsaveis desse setor na propriedade de destino, se ja estiver nela
+    (SPEC-009, pesquisa D3).
     """
 
     user_id: str
@@ -45,6 +48,7 @@ class PropertyManagerChange:
     origin_property_id: str | None = None
     destination_property_id: str | None = None
     primary_managers: tuple[PrimaryManagerChoice, ...] | None = None
+    destination_sector_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

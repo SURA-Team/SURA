@@ -1,6 +1,7 @@
-// Vocabulário do contrato de Chat (`chat.openapi.yaml`, SPEC-022): tipos de
-// conversa, tipos de canal, papéis, ações do histórico, códigos de erro e o
-// tamanho padrão das páginas.
+// Vocabulário do contrato de Chat (`chat.openapi.yaml`, SPEC-022, SPEC-023 e SPEC-024):
+// tipos de conversa, tipos de canal, papéis, ações do histórico, códigos de
+// erro, o tamanho padrão das páginas, o limite das mensagens e os eventos do
+// Contrato WebSocket do Chat (`chat.asyncapi.yaml`).
 
 /** `ConversationType`. */
 export const CONVERSATION_TYPE = Object.freeze({
@@ -35,12 +36,52 @@ export const HISTORY_ACTION = Object.freeze({
   PUBLISHER_REVOKED: "publisherRevoked",
 });
 
+/**
+ * `RequestStatus` (SPEC-023): estado da conversa 1 pra 1 para quem consulta, em
+ * `viewer.requestStatus`. A conversa aceita não tem estado.
+ */
+export const REQUEST_STATUS = Object.freeze({
+  PENDING: "pending",
+  ARCHIVED: "archived",
+  DELETED: "deleted",
+});
+
+/** `folder` de `listConversationRequests`: Solicitações e Solicitações Arquivadas. */
+export const REQUEST_FOLDER = Object.freeze({
+  INBOX: "inbox",
+  ARCHIVED: "archived",
+});
+
+/** `PropertyType` do filtro de Solicitações: Sede e Hotel (DEC-015 q7). */
+export const PROPERTY_TYPE = Object.freeze({
+  HEADQUARTERS: "headquarters",
+  HOTEL: "hotel",
+});
+
+/** `viewer.publishRestriction` (SPEC-023): por que `canPublish` é falso pelo perfil restrito. */
+export const PUBLISH_RESTRICTION = Object.freeze({
+  RESTRICTED_COUNTERPART: "restrictedCounterpart",
+});
+
+/** Permissões do perfil restrito (SPEC-023, ADR-045), citadas em `details.requiredPermission`. */
+export const CHAT_RESTRICTED_PERMISSIONS = Object.freeze({
+  APPLY: "chat.restrictedProfile.apply",
+  CONTACT: "chat.restrictedProfiles.contact",
+});
+
+/** Tamanho máximo de `ConversationRequest.excerpt`, cortado pelo servidor. */
+export const CHAT_REQUEST_EXCERPT_MAX_LENGTH = 120;
+
 /** Códigos de erro próprios do Chat (contrato, respostas `ConversationNotFound` e `ConversationConflict`). */
 export const CHAT_ERROR_CODES = Object.freeze({
   CONVERSATION_NOT_FOUND: "CONVERSATION_NOT_FOUND",
   CONVERSATION_ACTION_NOT_ALLOWED: "CONVERSATION_ACTION_NOT_ALLOWED",
   CONVERSATION_USER_UNAVAILABLE: "CONVERSATION_USER_UNAVAILABLE",
   CONVERSATION_OWNER_SUCCESSOR_REQUIRED: "CONVERSATION_OWNER_SUCCESSOR_REQUIRED",
+  // SPEC-024: o mesmo `clientMessageId` com texto ou conversa diferente.
+  MESSAGE_CLIENT_ID_CONFLICT: "MESSAGE_CLIENT_ID_CONFLICT",
+  // SPEC-032: prévia sem imagem ou que o colaborador não vê (`getLinkPreviewImage`).
+  LINK_PREVIEW_NOT_FOUND: "LINK_PREVIEW_NOT_FOUND",
 });
 
 /** Padrão do parâmetro `Limit` (lista de conversas e histórico). */
@@ -52,3 +93,29 @@ export const CHAT_PAGE_SIZE = 20;
 /** Tamanho do parâmetro `search` de `searchChatDirectory`. */
 export const CHAT_SEARCH_MIN_LENGTH = 2;
 export const CHAT_SEARCH_MAX_LENGTH = 100;
+
+/** Máximo de `body` em `SendMessageInput`, contado por ponto de código (FR-006, pesquisa R10). */
+export const CHAT_MESSAGE_MAX_LENGTH = 4000;
+/** Tamanho máximo de `MessagePreview.body`, cortado pelo servidor. */
+export const CHAT_MESSAGE_PREVIEW_MAX_LENGTH = 200;
+/** Padrão do parâmetro `limit` de `listConversationMessages`. */
+export const CHAT_MESSAGES_LIMIT = 50;
+
+/** Nome dos eventos que o servidor envia pela conexão em tempo real (`EventEnvelope.type`). */
+export const REALTIME_EVENT = Object.freeze({
+  MESSAGE_CREATED: "message.created",
+  CONNECTION_CLOSING: "connection.closing",
+  PONG: "pong",
+});
+
+/** `ConnectionClosingEvent.data.reason`. */
+export const REALTIME_CLOSE_REASON = Object.freeze({
+  EXPIRED: "expired",
+  USER_INACTIVATED: "userInactivated",
+});
+
+/** `LinkPreviewResult.status` (SPEC-032, `createLinkPreview`). */
+export const LINK_PREVIEW_STATUS = Object.freeze({
+  READY: "ready",
+  UNAVAILABLE: "unavailable",
+});

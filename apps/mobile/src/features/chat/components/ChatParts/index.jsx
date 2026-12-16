@@ -58,11 +58,19 @@ export function ActionBar({ action, secondaryAction, caption }) {
 }
 
 /** Faixa escura de sem conexão no topo da tela (CHAT 22.21 e 22.29). */
-export function OfflineBanner({ message }) {
+export function OfflineBanner({ message, action }) {
   return (
     <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.offlineBanner}>
       <Icon color={colors.text.onBrand} name="offline" size={18} />
-      <Text style={styles.offlineText}>{message}</Text>
+      <View style={styles.offlineTexts}>
+        <Text style={styles.offlineText}>{message}</Text>
+        {/* Ação opcional, como "Tentar novamente" (PROP 09.13). */}
+        {action ? (
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={action.onPress}>
+            <Text style={styles.offlineAction}>{action.label}</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -329,10 +337,15 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.palette.grey[600],
   },
+  offlineTexts: { flex: 1, gap: 6 },
   offlineText: {
     ...typography.small,
     ...fontVariants.inter.medium,
-    flex: 1,
+    color: colors.text.onBrand,
+  },
+  offlineAction: {
+    ...typography.small,
+    ...fontVariants.inter.semiBold,
     color: colors.text.onBrand,
   },
   infoNote: {

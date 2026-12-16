@@ -103,7 +103,7 @@ const PERMISSION_CATALOG_SEEDS = [
   ["structures.sectors.update", "Editar e inativar setores.", []],
   ["users.invitations.create", "Convidar funcionários.", ["property", "sector", "team"]],
   ["users.jobTitleRoles.update", "Alterar os perfis de cada cargo.", []],
-  ["users.personalData.read", "Ver CPF e endereço de outros usuários.", ["property", "sector"]],
+  ["users.personalData.read", "Ver CPF, e-mail, telefone, endereço e documentos de outros usuários, e buscar usuários pelo e-mail.", []],
   ["users.roles.create", "Cadastrar perfis.", []],
   ["users.roles.read", "Consultar perfis e permissões.", []],
   ["users.roles.update", "Alterar as permissões dos perfis.", []],

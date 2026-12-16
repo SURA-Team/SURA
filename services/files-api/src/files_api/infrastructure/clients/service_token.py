@@ -1,9 +1,9 @@
-"""Token de servico do Servico de Arquivos para o registro do catalogo (ADR-031; TASK-USER-034).
+"""Token de servico de Arquivos para as rotas internas dos outros servicos (ADR-031).
 
-O files-api pede o token a `issueServiceToken` da Auth API, com o identificador
-`arquivos` e o segredo de `SERVICE_CLIENT_SECRET`, e o
-`ServiceTokenProvider` do sura-common o guarda ate pouco antes de vencer. Sem o segredo,
-o files-api nao envia o token: so `local` e `test` o dispensam.
+Mesmo padrao do chat-api: o servico pede o token a `issueServiceToken` da Auth API, com o
+identificador `arquivos` e o segredo de `SERVICE_CLIENT_SECRET`, e o
+`ServiceTokenProvider` do sura-common o guarda ate pouco antes de vencer. Sem o segredo, o
+token nao e enviado: so `local` e `test` o dispensam.
 """
 
 from __future__ import annotations
@@ -22,10 +22,10 @@ from sura_common.tracing import CORRELATION_ID_HEADER
 
 from files_api.settings import FilesSettings
 
-# O mesmo identificador de `SERVICE_IDENTIFIER` em `api/internal_auth.py`, conferido por
-# teste.
+# O mesmo identificador de `SERVICE_IDENTIFIER` em `api/internal_auth.py`.
 SERVICE_ID = "arquivos"
-# Destino (`aud`) das rotas internas do Servico de Usuarios, como o registro do catalogo.
+# Destino (`aud`) das rotas internas do Servico de Usuarios: a consulta de nomes e o
+# registro do catalogo de permissoes (TASK-USER-034).
 USERS_AUDIENCE = "usuarios"
 
 
@@ -34,7 +34,11 @@ def build_service_token_requester(
     timeout: float,
     transport: httpx.BaseTransport | None = None,
 ) -> RequestServiceToken:
-    """Chamada a `issueServiceToken` em `AUTH_API_BASE_URL` + `SERVICE_TOKEN_PATH`."""
+    """Chamada a `issueServiceToken` em `AUTH_API_BASE_URL` + `SERVICE_TOKEN_PATH`.
+
+    Sem retentativa: o `ServiceTokenProvider` guarda o token, e a falha vira
+    indisponibilidade da dependencia que precisava dele.
+    """
 
     client = httpx.Client(base_url=base_url, timeout=timeout, transport=transport)
 
@@ -60,7 +64,7 @@ def build_service_token_provider(
     settings: FilesSettings,
     transport: httpx.BaseTransport | None = None,
 ) -> ServiceTokenProvider | None:
-    """Provedor do token de servico do files-api, ou `None` sem `SERVICE_CLIENT_SECRET`."""
+    """Provedor do token de servico de Arquivos, ou `None` sem `SERVICE_CLIENT_SECRET`."""
 
     if not settings.service_client_secret:
         return None

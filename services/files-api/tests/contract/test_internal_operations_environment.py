@@ -29,12 +29,13 @@ STRUCTURE = "estrutura-organizacional"
 USERS = "usuarios"
 AUTH = "autenticacao-e-acessos"
 CHAT = "chat"
+TASKS = "gerenciamento-de-tarefas"
 PROTECTED_ENVS = ["development", "homologacao", "production"]
 ISSUER = ServiceTokenIssuer()
 
 
 def _use_environment(env: str, fetch_jwks: Any = ISSUER.jwks) -> None:
-    settings = load_files_settings({"SURA_ENV": env, "SERVICE_CLIENT_SECRET": "segredo-de-teste"})
+    settings = load_files_settings({"SURA_ENV": env, "SERVICE_CLIENT_SECRET": "segredo-arquivos"})
     verifier = ServiceTokenVerifier(
         fetch_jwks=fetch_jwks, issuer=settings.jwt_issuer, audience=SERVICE_IDENTIFIER
     )
@@ -78,7 +79,7 @@ SUCCESS_STATUS = {"issueFileReadUrl": 409, "linkFile": 204, "unlinkFile": 204}
 def test_ListaDeConsumidoresEAMesmaDoContratoDeArquivos() -> None:
     # `x-sura-consumidor` das operacoes com a tag `Interno` do contrato de Arquivos.
     assert INTERNAL_OPERATION_CONSUMERS == {
-        "issueFileReadUrl": {STRUCTURE, CHAT},
+        "issueFileReadUrl": {STRUCTURE, CHAT, TASKS},
         "linkFile": {STRUCTURE, USERS},
         "unlinkFile": {STRUCTURE, USERS},
     }
@@ -144,8 +145,10 @@ def test_CredencialDeServicoInvalidaRetorna401(
         ("issueFileReadUrl", AUTH),
         ("linkFile", AUTH),
         ("linkFile", CHAT),
+        ("linkFile", TASKS),
         ("unlinkFile", AUTH),
         ("unlinkFile", CHAT),
+        ("unlinkFile", TASKS),
     ],
 )
 def test_ServicoForaDaListaDeConsumidoresRetorna403(
@@ -167,6 +170,7 @@ def test_ServicoForaDaListaDeConsumidoresRetorna403(
     [
         ("issueFileReadUrl", STRUCTURE),
         ("issueFileReadUrl", CHAT),
+        ("issueFileReadUrl", TASKS),
         ("linkFile", STRUCTURE),
         ("linkFile", USERS),
         ("unlinkFile", STRUCTURE),
@@ -217,7 +221,7 @@ def test_AuthApiForaAoValidarOUsuarioRetorna503(api: ContractContext) -> None:
         # Valor do Compose e padrao deste servico: ja terminam em `/api/v1`.
         "http://auth-api:8000/api/v1",
         load_files_settings(
-            {"SURA_ENV": "production", "SERVICE_CLIENT_SECRET": "segredo-de-teste"}
+            {"SURA_ENV": "production", "SERVICE_CLIENT_SECRET": "segredo-arquivos"}
         ).auth_api_base_url,
     ],
     ids=["compose", "padrao"],

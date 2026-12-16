@@ -1,9 +1,15 @@
 import { apiRequest } from "../http/client";
 import { toQueryString } from "../http/query-string";
-import { CHAT_CURSOR_LIMIT, CHAT_PAGE_SIZE } from "./chat-types";
+import {
+  CHAT_CURSOR_LIMIT,
+  CHAT_MESSAGES_LIMIT,
+  CHAT_PAGE_SIZE,
+  REQUEST_FOLDER,
+} from "./chat-types";
+export { loadLinkPreviewImage } from "./link-preview-image";
 
-// Implementação real do contrato `chat.openapi.yaml` (SPEC-022): as 12 operações
-// públicas do Serviço de Chat. A operação interna `syncChatMember` é chamada só
+// Implementação real do contrato `chat.openapi.yaml` (SPEC-022, SPEC-023, SPEC-024,
+// SPEC-031 e SPEC-032): as 26 operações públicas do Serviço de Chat. A operação interna `syncChatMember` é chamada só
 // pelo Serviço de Usuários e não existe no aplicativo.
 //
 // Quem pergunta não vai para o servidor: ele obtém o colaborador e as permissões
@@ -123,10 +129,182 @@ export async function listConversationHistory(
 /**
  * `searchChatDirectory`: colegas ativos no formato `ChatProfile`, sem telefone
  * nem e-mail. Sem `search`, todos; a busca vazia ou só com espaços não vai.
+ * `excludeRestricted` (SPEC-023) tira quem tem perfil restrito, para a escolha
+ * de participantes do grupo e do canal manual; só vai quando verdadeiro.
  */
-export async function searchChatDirectory({ search = "", page = 1, pageSize = CHAT_PAGE_SIZE } = {}) {
+export async function searchChatDirectory({
+  search = "",
+  page = 1,
+  pageSize = CHAT_PAGE_SIZE,
+  excludeRestricted = false,
+} = {}) {
   return apiRequest(
-    `/chat/directory${toQueryString({ search: search.trim(), page, pageSize })}`,
+    `/chat/directory${toQueryString({
+      search: search.trim(),
+      page,
+      pageSize,
+      ...(excludeRestricted ? { excludeRestricted: true } : {}),
+    })}`,
     { authenticated: true },
   );
+}
+
+const requestPath = (id) => `/chat/conversation-requests/${encodeURIComponent(id)}`;
+
+/**
+ * `listConversationRequests` (SPEC-023): `{ items, nextCursor }`, com itens no
+ * formato `ConversationRequest`, da atividade mais recente. `folder`: `inbox`
+ * (Solicitações) ou `archived`; `search` pelo nome de quem enviou;
+ * `propertyType`: `headquarters` ou `hotel`.
+ */
+export async function listConversationRequests({
+  folder = REQUEST_FOLDER.INBOX,
+  search = "",
+  propertyType,
+  cursor,
+  limit = CHAT_CURSOR_LIMIT,
+} = {}) {
+  return apiRequest(
+    `/chat/conversation-requests${toQueryString({
+      folder,
+      search: search.trim(),
+      propertyType,
+      cursor,
+      limit,
+    })}`,
+    { authenticated: true },
+  );
+}
+
+/** `getConversationRequestsSummary` (SPEC-023): `{ pendingCount }`, para o contador. */
+export async function getConversationRequestsSummary() {
+  return apiRequest("/chat/conversation-requests/summary", { authenticated: true });
+}
+
+/** `acceptConversationRequest` (SPEC-023): sem corpo de resposta (HTTP 204). */
+export async function acceptConversationRequest(conversationId) {
+  return apiRequest(`${requestPath(conversationId)}/accept`, {
+    method: "POST",
+    authenticated: true,
+  });
+}
+
+/** `archiveConversationRequest` (SPEC-023): sem corpo de resposta (HTTP 204). */
+export async function archiveConversationRequest(conversationId) {
+  return apiRequest(`${requestPath(conversationId)}/archive`, {
+    method: "POST",
+    authenticated: true,
+  });
+}
+
+/** `deleteConversationRequest` (SPEC-023): sem corpo de resposta (HTTP 204). */
+export async function deleteConversationRequest(conversationId) {
+  return apiRequest(requestPath(conversationId), { method: "DELETE", authenticated: true });
+}
+
+/**
+ * `authorizeConversationContinuation` (SPEC-023, `chat.restrictedProfile.apply`):
+ * a pessoa restrita libera o outro lado a escrever. Sem corpo (HTTP 204).
+ */
+export async function authorizeConversationContinuation(conversationId) {
+  return apiRequest(`${conversationPath(conversationId)}/continuation`, {
+    method: "POST",
+    authenticated: true,
+  });
+}
+
+/**
+ * `sendMessage` (SPEC-024): grava a mensagem e devolve o `Message` do servidor.
+ * O cliente HTTP repete a chamada uma vez depois de renovar o token num HTTP
+ * 401 (ADR-005); a repetição leva o mesmo `clientMessageId`, e o servidor não
+ * grava duas vezes (ADR-043, item 1).
+ */
+export async function sendMessage(conversationId, { clientMessageId, body, linkPreviewId } = {}) {
+  return apiRequest(`${conversationPath(conversationId)}/messages`, {
+    method: "POST",
+    authenticated: true,
+    // SPEC-032: `linkPreviewId` só vai quando há prévia pronta e não removida.
+    body: { clientMessageId, body, ...(linkPreviewId ? { linkPreviewId } : {}) },
+  });
+}
+
+/**
+ * `createLinkPreview` (SPEC-032, ADR-051): `{ status, url, preview?,
+ * expiresAt? }`, sempre HTTP 200. Só o servidor busca a página; o aparelho
+ * manda o endereço e recebe a prévia guardada, com o identificador opaco.
+ */
+export async function createLinkPreview({ url } = {}) {
+  return apiRequest("/chat/link-previews", {
+    method: "POST",
+    authenticated: true,
+    body: { url },
+  });
+}
+
+/**
+ * `listConversationMessages` (SPEC-024): `{ items, hasMore }`, em ordem
+ * crescente de `seq`. Sem `afterSeq`, as mais recentes; com ele, as que vieram
+ * depois, para recuperar o que chegou sem conexão.
+ */
+export async function listConversationMessages(
+  conversationId,
+  { afterSeq, limit = CHAT_MESSAGES_LIMIT } = {},
+) {
+  return apiRequest(
+    `${conversationPath(conversationId)}/messages${toQueryString({ afterSeq, limit })}`,
+    { authenticated: true },
+  );
+}
+
+/** `markConversationRead` (SPEC-024): sem corpo de resposta (HTTP 204). */
+export async function markConversationRead(conversationId, { lastReadSeq } = {}) {
+  return apiRequest(`${conversationPath(conversationId)}/read`, {
+    method: "POST",
+    authenticated: true,
+    body: { lastReadSeq },
+  });
+}
+
+/**
+ * `createRealtimeTicket` (SPEC-024, ADR-043, item 2): o ticket de uso único e
+ * o endereço completo da conexão. Num HTTP 401, o cliente HTTP segue o fluxo
+ * de renovação do ADR-005 e pede de novo; o token nunca é renovado antes disso.
+ */
+export async function createRealtimeTicket() {
+  return apiRequest("/chat/realtime/tickets", { method: "POST", authenticated: true });
+}
+
+// --- SPEC-031: edição e exclusão de mensagens -----------------------------------
+
+const messagePath = (conversationId, messageId) =>
+  `${conversationPath(conversationId)}/messages/${encodeURIComponent(messageId)}`;
+
+/**
+ * `editMessage` (SPEC-031): troca o texto da própria mensagem e devolve o
+ * `Message` como ficou, com `editedAt`. O prazo é conferido pelo servidor
+ * (HTTP 409 `MESSAGE_WINDOW_EXPIRED`, DEC-004 q1).
+ *
+ * SPEC-032 (N12): `linkPreviewId` só vai quando está em `input`; ausente,
+ * mantém a prévia se o primeiro link não mudou, e `null` a tira.
+ */
+export async function editMessage(conversationId, messageId, input = {}) {
+  const { body } = input;
+
+  return apiRequest(messagePath(conversationId, messageId), {
+    method: "PATCH",
+    authenticated: true,
+    body: "linkPreviewId" in input ? { body, linkPreviewId: input.linkPreviewId } : { body },
+  });
+}
+
+/**
+ * `deleteMessage` (SPEC-031): exclui a própria mensagem ou remove a de outra
+ * pessoa pela moderação; o servidor decide qual pelo autor. Devolve o aviso
+ * (`Message` com `deletion`, sem o texto).
+ */
+export async function deleteMessage(conversationId, messageId) {
+  return apiRequest(messagePath(conversationId, messageId), {
+    method: "DELETE",
+    authenticated: true,
+  });
 }

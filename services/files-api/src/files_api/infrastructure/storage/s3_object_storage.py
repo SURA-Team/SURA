@@ -31,6 +31,16 @@ class S3ObjectStorage:
         finally:
             body.close()
 
+    def exists(self, storage_key: str) -> bool:
+        # So o cabecalho do objeto: confirma o envio sem trazer ate 25 MB.
+        try:
+            self._s3_client.head_object(Bucket=self._bucket, Key=storage_key)
+        except ClientError as exc:
+            if exc.response.get("Error", {}).get("Code") in _NOT_FOUND_CODES:
+                return False
+            raise
+        return True
+
     def write(self, storage_key: str, content: bytes, content_type: str) -> None:
         self._s3_client.put_object(
             Bucket=self._bucket,
