@@ -509,7 +509,7 @@ describe("cadastro de cargo", () => {
         await render(NewJobTitleScreen);
         await fillAndSubmit("Sommelier");
 
-        expect(texts()).toContain("Sem internet. O rascunho continua salvo. Você pode cadastrar quando a internet voltar.");
+        expect(texts()).toContain("Sem internet. Você pode cadastrar quando a internet voltar.");
         expect(renderer.root.findAll((node) => node.props.label === "Tentar novamente")).toHaveLength(0);
         expect(actionButton("Cadastrar cargo").props.disabled).toBe(true);
 
@@ -519,14 +519,14 @@ describe("cadastro de cargo", () => {
           await check();
         });
         expect(online).toHaveBeenCalledTimes(1);
-        expect(texts()).toContain("Sem internet. O rascunho continua salvo. Você pode cadastrar quando a internet voltar.");
+        expect(texts()).toContain("Sem internet. Você pode cadastrar quando a internet voltar.");
 
         // Com conexão: a faixa sai e o botão volta, sem reenviar sozinho.
         online.mockResolvedValue(true);
         await act(async () => {
           await check();
         });
-        expect(texts()).not.toContain("Sem internet. O rascunho continua salvo. Você pode cadastrar quando a internet voltar.");
+        expect(texts()).not.toContain("Sem internet. Você pode cadastrar quando a internet voltar.");
         expect(actionButton("Cadastrar cargo").props.disabled).toBeFalsy();
         expect(create).toHaveBeenCalledTimes(1);
 

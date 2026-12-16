@@ -22,7 +22,7 @@ function texts(renderer) {
 it("cada tela tem o texto do seu frame (CARG 07.13, 07.26, 07.34 e 07.42; DEC-096 q3)", () => {
   expect(JOB_TITLE_OFFLINE_MESSAGES).toEqual({
     list: "Sem internet. Sua busca continua aqui.",
-    form: "Sem internet. O rascunho continua salvo. Você pode cadastrar quando a internet voltar.",
+    form: "Sem internet. Você pode cadastrar quando a internet voltar.",
     detail: "Sem internet. Você está vendo os últimos dados carregados.",
     inactivation: "Sem internet. Não foi possível inativar e nada foi alterado.",
   });

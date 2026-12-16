@@ -11,7 +11,9 @@ export const JOB_TITLE_OFFLINE_MESSAGES = Object.freeze({
   // CARG 07.13: lista, com Tentar novamente.
   list: "Sem internet. Sua busca continua aqui.",
   // CARG 07.26: cadastro, sem botão; a faixa sai sozinha quando a conexão volta.
-  form: "Sem internet. O rascunho continua salvo. Você pode cadastrar quando a internet voltar.",
+  // Sem a frase "O rascunho continua salvo" do frame: o rascunho não é
+  // implementado nesta spec (spec.md, Clarificações, sessão 2026-12-10).
+  form: "Sem internet. Você pode cadastrar quando a internet voltar.",
   // CARG 07.34: detalhe, com Tentar novamente.
   detail: "Sem internet. Você está vendo os últimos dados carregados.",
   // CARG 07.42: inativação, com Tentar novamente.

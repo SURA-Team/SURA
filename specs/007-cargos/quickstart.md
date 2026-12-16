@@ -56,7 +56,7 @@ Os frames são os da página [SPEC 007 — CARGOS → Mobile](https://www.figma.
 - CARG 07.04 e 07.05: painel só com "Situação", "Ver N cargos" mudando a cada escolha, "Filtros (1)", chip e **Limpar filtros**.
 - CARG 07.06 (só leitura, sem a barra fixa), 07.07 (carregando), 07.08 (vazio), 07.09 (sem resultados), 07.10 (erro), 07.11 (erro em "Mostrar mais") e 07.12 (sem permissão).
 - CARG 07.13: com a lista carregada, modo avião e uma nova busca: faixa "Sem internet. Sua busca continua aqui." com **Tentar novamente**, busca e lista mantidas, **Cadastrar cargo** desabilitado (DEC-096 q3).
-- CARG 07.26: na revisão do cadastro, modo avião e **Cadastrar cargo**: faixa "Sem internet. O rascunho continua salvo. Você pode cadastrar quando a internet voltar.", sem botão, e **Cadastrar cargo** desabilitado; ao desligar o modo avião, a faixa sai sozinha em poucos segundos e o botão volta.
+- CARG 07.26: na revisão do cadastro, modo avião e **Cadastrar cargo**: faixa "Sem internet. Você pode cadastrar quando a internet voltar.", sem a frase "O rascunho continua salvo" do frame, sem botão, e **Cadastrar cargo** desabilitado; ao desligar o modo avião, a faixa sai sozinha em poucos segundos e o botão volta.
 
 ### Cadastro (história 2)
 
