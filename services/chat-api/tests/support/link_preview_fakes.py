@@ -169,6 +169,11 @@ class InMemoryLinkPreviewRepository:
         self.rows[row.id] = replace(row, message_id=message_id)
         return row.attached_view()
 
+    def detach_from_message(self, message_id: str, *, now: datetime) -> None:
+        for row in list(self.rows.values()):
+            if row.message_id == message_id:
+                self.rows[row.id] = replace(row, message_id=None, expires_at=now)
+
     def for_messages(self, message_ids: Sequence[str]) -> dict[str, AttachedLinkPreview]:
         wanted = set(message_ids)
         return {

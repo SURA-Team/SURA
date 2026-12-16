@@ -6,7 +6,10 @@ Modelo de dados da SPEC-032; pesquisa R5, R8, R9 e R13.
   mensagem: uma segunda transacao com o mesmo `id` espera a trava da linha e, ao reler a
   condicao, ja encontra `message_id` preenchido, entao nao liga nada.
 - Quem ve a imagem: a previa pendente (`message_id` nulo), so quem pediu; a da mensagem,
-  o participante com periodo vigente que entrou ate o envio dela (DEC-017 q3).
+  o participante com periodo vigente que entrou ate o envio dela (DEC-017 q3), e so com a
+  mensagem nao excluida (`deleted_at` nulo; SPEC-031, pesquisa R10).
+- A edicao que tira a previa (N12) devolve a linha a limpeza: `message_id` nulo e
+  `expires_at` vencido.
 - As comparacoes com nulo sao sempre `IS NULL` e `IS NOT NULL`, nunca `= NULL`.
 """
 
@@ -146,6 +149,17 @@ class PostgresLinkPreviewRepository:
         ).first()
         return _attached(row) if row is not None else None
 
+    def detach_from_message(self, message_id: str, *, now: datetime) -> None:
+        message_uuid = _parse_uuid(message_id)
+        if message_uuid is None:
+            return
+        self._session.execute(
+            update(LinkPreviewModel)
+            .where(LinkPreviewModel.message_id == message_uuid)
+            .values(message_id=None, expires_at=now)
+            .execution_options(synchronize_session=False)
+        )
+
     def for_messages(self, message_ids: Sequence[str]) -> dict[str, AttachedLinkPreview]:
         parsed = [value for value in (_parse_uuid(m) for m in message_ids) if value is not None]
         if not parsed:
@@ -190,6 +204,7 @@ class PostgresLinkPreviewRepository:
                       OR (
                           lp.message_id IS NOT NULL
                           AND m.id IS NOT NULL
+                          AND m.deleted_at IS NULL
                           AND EXISTS (
                               SELECT 1 FROM conversation_participants AS p
                               WHERE p.conversation_id = m.conversation_id

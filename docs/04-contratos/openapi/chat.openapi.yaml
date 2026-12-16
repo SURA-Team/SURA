@@ -4,7 +4,7 @@
 # Status: aprovado
 # atualizado_em: 2026-12-10
 # Tasks: SPEC-022, SPEC-024, SPEC-031, SPEC-032
-# Origem da alteração: SPEC-032 — Formatação em markdown e prévia de links: a prévia de link pedida antes do envio (`createLinkPreview`) e a imagem dela servida pelo próprio Serviço de Chat (`getLinkPreviewImage`), o campo opcional `linkPreviewId` em `SendMessageInput`, o campo opcional `linkPreview` em `Message`, os esquemas `LinkPreview`, `LinkPreviewInput` e `LinkPreviewResult`, a resposta `LinkPreviewNotFound` (`LINK_PREVIEW_NOT_FOUND`) e a descrição da marcação em `body` e do texto sem marcação em `MessagePreview.body`, conforme o plano da spec (`specs/032-formatacao-e-previa-de-links/plan.md`) e o ADR-051. Todas as alterações são acréscimos; os campos novos se somam à forma de `Message` e `SendMessageInput` da SPEC-031, dona dos dois esquemas, e `linkPreview` fica fora da lista fechada da mensagem excluída. Versão 0.4.0, a seguinte à da SPEC-031. Alteração anterior — SPEC-031 — Edição e exclusão de mensagens: as operações `editMessage` e `deleteMessage`, o discriminador `kind` em `Message` e `SendMessageInput`, com `body` opcional fora de `kind: text`, a mensagem apagada pelo autor ou removida pela moderação no próprio `Message` (`deletion`), `editedAt` e `editableUntil`, a prévia da última mensagem apagada, `viewer.canModerateMessages`, a permissão `chat.messages.moderate` e os códigos `MESSAGE_NOT_FOUND` e `MESSAGE_WINDOW_EXPIRED`, conforme o plano da spec (`specs/031-edicao-e-exclusao-de-mensagens/plan.md`), a DEC-004 e o ADR-059. `kind` passa a vir em toda mensagem e em toda prévia; o aplicativo do Chat ainda não foi publicado nas lojas, então a mudança é de mão dupla (mapa do Chat, T1). Alteração anterior — SPEC-022 (T086, DEC-032 q1): `syncChatMember` declara o token de serviço do ADR-031 (`security: serviceToken`), no lugar do `bearerAuth` herdado da raiz, com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Usuários passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos, e sai da operação a nota de que a credencial não era declarada. O `chat-api` já exigia o token fora de `local` e `test`, e o Serviço de Usuários é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: as mensagens (`sendMessage`, `listConversationMessages` e `markConversationRead`), o ticket da conexão em tempo real (`createRealtimeTicket`), a prévia da última mensagem e a indicação de não lida na lista de conversas, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), o `contracts/README.md` dela e o ADR-043. Todas as alterações são acréscimos. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: primeira versão do contrato REST do Serviço de Chat, com as conversas, os participantes, o diretório de colegas, o histórico das conversas e a sincronização interna da participação com a lotação, conforme o plano da spec (`specs/022-conversas/plan.md`), a DEC-003, a DEC-007 q2, a DEC-017 q2 e q3 e o ADR-042. As mensagens e o contrato WebSocket ficam para a SPEC-024.
+# Origem da alteração: SPEC-032 — Formatação em markdown e prévia de links: a prévia de link pedida antes do envio (`createLinkPreview`) e a imagem dela servida pelo próprio Serviço de Chat (`getLinkPreviewImage`), o campo opcional `linkPreviewId` em `SendMessageInput` e em `EditMessageInput` (este aceita `null`), com a regra da prévia na edição em `editMessage`, o campo opcional `linkPreview` em `Message`, os esquemas `LinkPreview`, `LinkPreviewInput` e `LinkPreviewResult`, a resposta `LinkPreviewNotFound` (`LINK_PREVIEW_NOT_FOUND`) e a descrição da marcação em `body` e do texto sem marcação em `MessagePreview.body`, conforme o plano da spec (`specs/032-formatacao-e-previa-de-links/plan.md`) e o ADR-051. Todas as alterações são acréscimos; os campos novos se somam à forma de `Message` e `SendMessageInput` da SPEC-031, dona dos dois esquemas, e `linkPreview` fica fora da lista fechada da mensagem excluída. Versão 0.4.0, a seguinte à da SPEC-031. Alteração anterior — SPEC-031 — Edição e exclusão de mensagens: as operações `editMessage` e `deleteMessage`, o discriminador `kind` em `Message` e `SendMessageInput`, com `body` opcional fora de `kind: text`, a mensagem apagada pelo autor ou removida pela moderação no próprio `Message` (`deletion`), `editedAt` e `editableUntil`, a prévia da última mensagem apagada, `viewer.canModerateMessages`, a permissão `chat.messages.moderate` e os códigos `MESSAGE_NOT_FOUND` e `MESSAGE_WINDOW_EXPIRED`, conforme o plano da spec (`specs/031-edicao-e-exclusao-de-mensagens/plan.md`), a DEC-004 e o ADR-059. `kind` passa a vir em toda mensagem e em toda prévia; o aplicativo do Chat ainda não foi publicado nas lojas, então a mudança é de mão dupla (mapa do Chat, T1). Alteração anterior — SPEC-022 (T086, DEC-032 q1): `syncChatMember` declara o token de serviço do ADR-031 (`security: serviceToken`), no lugar do `bearerAuth` herdado da raiz, com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Usuários passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos, e sai da operação a nota de que a credencial não era declarada. O `chat-api` já exigia o token fora de `local` e `test`, e o Serviço de Usuários é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: as mensagens (`sendMessage`, `listConversationMessages` e `markConversationRead`), o ticket da conexão em tempo real (`createRealtimeTicket`), a prévia da última mensagem e a indicação de não lida na lista de conversas, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), o `contracts/README.md` dela e o ADR-043. Todas as alterações são acréscimos. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: primeira versão do contrato REST do Serviço de Chat, com as conversas, os participantes, o diretório de colegas, o histórico das conversas e a sincronização interna da participação com a lotação, conforme o plano da spec (`specs/022-conversas/plan.md`), a DEC-003, a DEC-007 q2, a DEC-017 q2 e q3 e o ADR-042. As mensagens e o contrato WebSocket ficam para a SPEC-024.
 
 openapi: 3.0.3
 
@@ -960,6 +960,26 @@ paths:
         `body`; para tirar a mensagem, o autor a exclui (`deleteMessage`). O mesmo texto
         que a mensagem já tem responde HTTP 200 com a mensagem como está, sem nova versão,
         sem evento e sem auditoria, para que a repetição do pedido não grave de novo.
+
+        **Prévia de link (SPEC-032, ADR-051).** A formatação vale no texto novo, que é o
+        mesmo `body`. A prévia segue `linkPreviewId`:
+
+        - ausente: a prévia ligada fica se o primeiro link do texto novo é o mesmo dela;
+          se o primeiro link mudou ou sumiu, a prévia sai;
+        - `null`: a prévia sai (o autor a removeu);
+        - um identificador de `createLinkPreview`: a prévia nova entra pelas mesmas
+          conferências de `sendMessage` (pedida pelo autor, pronta, não vencida, não usada
+          em outra mensagem e do primeiro link do texto novo), no lugar da anterior; se
+          qualquer conferência falhar, a mensagem fica sem prévia, sem erro (ADR-051,
+          item 4). O identificador da prévia que a mensagem já tem a mantém, se ainda é
+          do primeiro link.
+
+        A prévia que sai deixa de ser da mensagem e é apagada pela limpeza das prévias não
+        usadas. O servidor nunca busca a prévia na edição. `linkPreviewId` fora do formato
+        de UUID: HTTP 400 `VALIDATION_ERROR`, com `details.field` igual a `linkPreviewId`.
+        O mesmo texto que a mensagem já tem não olha `linkPreviewId` e devolve a mensagem
+        como está. A mudança chega aos participantes pelo `message.updated`, com a
+        mensagem completa.
 
         **Tipo da mensagem.** Esta operação só troca `body`. Em `kind: text`, o texto é a
         mensagem. Os outros valores de `kind` dizem, na spec dona deles, se `body` (a
@@ -2212,6 +2232,15 @@ components:
           description: |
             O texto novo, com a mesma regra de `SendMessageInput.body`. Vazio é recusado:
             para tirar a mensagem, use `deleteMessage`.
+        linkPreviewId:
+          type: string
+          format: uuid
+          nullable: true
+          description: |
+            Opcional (SPEC-032, ADR-051). Ausente, mantém a prévia se o primeiro link do
+            texto não mudou; `null`, tira a prévia; um identificador devolvido por
+            `createLinkPreview`, troca pela prévia nova, se ela confere (regra em
+            `editMessage`).
 
     LinkPreview:
       type: object

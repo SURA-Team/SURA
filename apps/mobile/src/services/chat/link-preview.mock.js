@@ -133,6 +133,28 @@ export function attachMockLinkPreview(linkPreviewId, { messageId, authorId, body
   return preview.id;
 }
 
+/**
+ * A prévia da mensagem editada (SPEC-032, N12): `linkPreviewId` ausente
+ * (`undefined`) mantém a atual se o primeiro link do texto novo é o dela;
+ * `null` a tira; um `id` passa pelas conferências do envio. A que sai volta a
+ * não ter mensagem e vence na hora. Devolve o `id` que fica ligado, ou `null`.
+ */
+export function editMockLinkPreview(currentId, linkPreviewId, { messageId, authorId, body }, now = Date.now()) {
+  const current = currentId ? previews.get(currentId) : null;
+  const keeps = current && current.url === firstLink(body);
+  if (current && keeps && (linkPreviewId === undefined || linkPreviewId === current.id)) {
+    return current.id;
+  }
+
+  if (current) {
+    current.messageId = null;
+    current.expiresAt = new Date(now).toISOString();
+  }
+  if (!linkPreviewId) return null;
+
+  return attachMockLinkPreview(linkPreviewId, { messageId, authorId, body }, now);
+}
+
 /** `Message.linkPreview` da mensagem, ou `undefined`. */
 export function linkPreviewOfMessage(linkPreviewId) {
   const preview = linkPreviewId ? previews.get(linkPreviewId) : null;

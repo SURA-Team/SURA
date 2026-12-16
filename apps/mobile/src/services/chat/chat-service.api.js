@@ -202,12 +202,17 @@ const messagePath = (conversationId, messageId) =>
  * `editMessage` (SPEC-031): troca o texto da própria mensagem e devolve o
  * `Message` como ficou, com `editedAt`. O prazo é conferido pelo servidor
  * (HTTP 409 `MESSAGE_WINDOW_EXPIRED`, DEC-004 q1).
+ *
+ * SPEC-032 (N12): `linkPreviewId` só vai quando está em `input`; ausente,
+ * mantém a prévia se o primeiro link não mudou, e `null` a tira.
  */
-export async function editMessage(conversationId, messageId, { body } = {}) {
+export async function editMessage(conversationId, messageId, input = {}) {
+  const { body } = input;
+
   return apiRequest(messagePath(conversationId, messageId), {
     method: "PATCH",
     authenticated: true,
-    body: { body },
+    body: "linkPreviewId" in input ? { body, linkPreviewId: input.linkPreviewId } : { body },
   });
 }
 

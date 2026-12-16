@@ -5,6 +5,7 @@ import Button, { BUTTON_CONTENTS, BUTTON_SIZES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import FormatToolbar, { appliedFormats } from "@/features/chat/components/FormatToolbar";
 import LinkPreviewCard, { LINK_PREVIEW_CARD_VARIANTS } from "@/features/chat/components/LinkPreviewCard";
+import { firstLink } from "@/features/chat/markdown";
 import { applyFormat } from "@/features/chat/markdown/apply-format";
 import { editSaveErrorOf } from "@/features/chat/message-change-feedback";
 import { exceedsMessageLimit, isSendableText } from "@/features/chat/message-model";
@@ -92,9 +93,13 @@ function useKeyboardHeight() {
  * salvar falha, o campo continua em edição com o rascunho, e o erro aparece
  * logo acima da linha do campo (CHAT 31.17).
  *
- * Em edição, a barra de formatação, a prévia de link e a dica da marcação não
- * aparecem: valem só para a mensagem nova (a edição com formatação e prévia é
- * a Fase 5 da SPEC-032, T071 a T077).
+ * Em edição, a barra de formatação e a dica da marcação não aparecem. A
+ * prévia de link segue a regra N12 da SPEC-032 (T077): com o mesmo primeiro
+ * link, o campo mostra a prévia atual da mensagem (`edit.originalLinkPreview`),
+ * com "remover", sem pedir de novo, e o salvar manda `linkPreviewId` ausente;
+ * removida, manda `null`. Com um link novo, a prévia dele é pedida como na
+ * mensagem nova, e o salvar manda o `id` novo quando ela está pronta, ou
+ * `null` quando a mensagem tinha prévia. O servidor confere tudo de novo.
  *
  * @param {(body: string, options?: { linkPreviewId?: string,
  *   linkPreviewUnavailable?: boolean }) => boolean} onSend recebe o texto como
@@ -125,6 +130,25 @@ export default function Composer({ onSend, edit, isOffline = false, context }) {
   const isEditing = Boolean(edit?.isEditing);
   const inputRef = useRef(null);
   const editingId = isEditing ? edit.messageId : null;
+  // SPEC-032 (T077, N12): a prévia na edição.
+  const editDraft = isEditing ? edit.draft : "";
+  const originalPreview = isEditing ? (edit.originalLinkPreview ?? null) : null;
+  const [removedOriginalFor, setRemovedOriginalFor] = useState(null);
+  // A remoção da prévia atual vale só para a edição aberta: outra edição, ou a
+  // mesma aberta de novo, começa com ela.
+  const [shownEditingId, setShownEditingId] = useState(editingId);
+  if (shownEditingId !== editingId) {
+    setShownEditingId(editingId);
+    setRemovedOriginalFor(null);
+  }
+  const editLink = firstLink(editDraft);
+  const keepsOriginal =
+    Boolean(originalPreview) && removedOriginalFor !== editingId && editLink === originalPreview.url;
+  // O link da prévia atual não é pedido de novo; um link novo, sim.
+  const editLinkPreview = useLinkPreviewDraft(
+    isEditing && editLink !== originalPreview?.url ? editDraft : "",
+    { isOffline, context },
+  );
 
   // O campo recebe o foco ao abrir a edição (CHAT 31.05).
   useEffect(() => {
@@ -164,9 +188,19 @@ export default function Composer({ onSend, edit, isOffline = false, context }) {
     markUserInteraction();
   }
 
+  /** `linkPreviewId` do salvar, pela regra N12: ausente, `null` ou o `id` novo. */
+  function editLinkPreviewChoice() {
+    if (keepsOriginal) return {};
+    if (editLinkPreview.status === LINK_PREVIEW_DRAFT_STATUS.READY && editLinkPreview.preview) {
+      return { linkPreviewId: editLinkPreview.preview.id };
+    }
+
+    return originalPreview ? { linkPreviewId: null } : {};
+  }
+
   function handleSend() {
     if (isEditing) {
-      edit.save();
+      edit.save(editLinkPreviewChoice());
       return;
     }
 
@@ -203,11 +237,20 @@ export default function Composer({ onSend, edit, isOffline = false, context }) {
 
   function handleRemovePreview() {
     markUserInteraction();
-    linkPreview.remove();
+    if (!isEditing) linkPreview.remove();
+    else if (keepsOriginal) setRemovedOriginalFor(editingId);
+    else editLinkPreview.remove();
   }
 
   const previewLoading = linkPreview.status === LINK_PREVIEW_DRAFT_STATUS.LOADING;
   const previewReady = linkPreview.status === LINK_PREVIEW_DRAFT_STATUS.READY && linkPreview.preview;
+  const editPreviewReady =
+    editLinkPreview.status === LINK_PREVIEW_DRAFT_STATUS.READY && editLinkPreview.preview;
+  const shownPreviewLoading = isEditing
+    ? !keepsOriginal && editLinkPreview.status === LINK_PREVIEW_DRAFT_STATUS.LOADING
+    : previewLoading;
+  let shownPreview = previewReady ? linkPreview.preview : null;
+  if (isEditing) shownPreview = keepsOriginal ? originalPreview : editPreviewReady || null;
   const showsHint =
     !isEditing && isFocused && text.length > 0 && !hasSelection && !previewLoading && !previewReady;
 
@@ -225,13 +268,13 @@ export default function Composer({ onSend, edit, isOffline = false, context }) {
           <Text style={styles.saveErrorText}>{saveError}</Text>
         </View>
       ) : null}
-      {!isEditing && (previewLoading || previewReady) ? (
+      {shownPreviewLoading || shownPreview ? (
         <View style={styles.preview}>
           <LinkPreviewCard
             context={context}
-            loading={previewLoading}
+            loading={shownPreviewLoading}
             onRemove={handleRemovePreview}
-            preview={previewReady ? linkPreview.preview : null}
+            preview={shownPreview}
             variant={LINK_PREVIEW_CARD_VARIANTS.COMPOSER}
           />
         </View>

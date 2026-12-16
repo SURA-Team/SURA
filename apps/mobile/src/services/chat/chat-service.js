@@ -142,7 +142,8 @@ export {
 // --- SPEC-031: edição e exclusão de mensagens -----------------------------------
 
 /**
- * `editMessage` (SPEC-031). `input`: `{ body }`. Devolve a mensagem como ficou
+ * `editMessage` (SPEC-031). `input`: `{ body, linkPreviewId? }` (`linkPreviewId`,
+ * SPEC-032: ausente, `null` ou o `id` novo, pela regra N12). Devolve a mensagem como ficou
  * (`Message`, com `editedAt`). Depois de `editableUntil`, HTTP 409
  * `MESSAGE_WINDOW_EXPIRED`.
  */

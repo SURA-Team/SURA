@@ -76,6 +76,12 @@ class LinkPreviewRepository(Protocol):
         """
         ...
 
+    def detach_from_message(self, message_id: str, *, now: datetime) -> None:
+        """Tira a previa da mensagem editada (SPEC-032, N12): `message_id` volta a nulo e
+        `expires_at` recebe `now`, para a limpeza das nao usadas apaga-la (N13). Sem
+        previa ligada, nada muda."""
+        ...
+
     def for_messages(self, message_ids: Sequence[str]) -> dict[str, AttachedLinkPreview]:
         """A previa ligada de cada mensagem que tem uma, por `message_id`."""
         ...
@@ -86,7 +92,7 @@ class LinkPreviewRepository(Protocol):
         """A origem da imagem, so para quem ve a previa (modelo de dados).
 
         Pendente: so quem pediu, e so ate `expires_at`. Da mensagem: participante com periodo vigente que
-        entrou ate o envio (DEC-017 q3). Sem imagem, sem acesso ou inexistente: `None`,
+        entrou ate o envio (DEC-017 q3), e so com a mensagem nao excluida (SPEC-031). Sem imagem, sem acesso ou inexistente: `None`,
         a mesma resposta para todos (ADR-019).
         """
         ...

@@ -35,6 +35,7 @@ import { plainText } from "@/features/chat/markdown";
 import {
   attachMockLinkPreview,
   createMockLinkPreview,
+  editMockLinkPreview,
   linkPreviewOfMessage,
   mockLinkPreviewImage,
   readLinkPreviewId,
@@ -1381,10 +1382,13 @@ function publishMessageUpdated(message) {
  * (a excluída responde 404 `MESSAGE_NOT_FOUND`, D-031-1) e até `editableUntil`. O mesmo texto devolve a mensagem como está, sem
  * evento (N8).
  */
-export async function editMessage(conversationId, messageId, { body } = {}, context = {}) {
+export async function editMessage(conversationId, messageId, input = {}, context = {}) {
   await mockLatency();
   const viewerId = viewerIdOf(context);
-  const text = readBody(body);
+  const text = readBody(input.body);
+  // SPEC-032 (N12): ausente é diferente de `null`.
+  const previewChoice = "linkPreviewId" in input ? input.linkPreviewId : undefined;
+  if (previewChoice !== undefined && previewChoice !== null) readLinkPreviewId(previewChoice);
   const conversation = findVisibleConversation(conversationId, viewerId);
   const period = currentPeriod(conversation.id, viewerId);
   const message = findVisibleMessage(conversation, period, messageId);
@@ -1398,6 +1402,11 @@ export async function editMessage(conversationId, messageId, { body } = {}, cont
 
   message.body = text;
   message.editedAt = nowIso();
+  message.linkPreviewId = editMockLinkPreview(message.linkPreviewId, previewChoice, {
+    messageId: message.id,
+    authorId: viewerId,
+    body: text,
+  });
   publishMessageUpdated(message);
 
   return presentMessage(message, viewerId);

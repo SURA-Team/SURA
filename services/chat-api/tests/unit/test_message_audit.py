@@ -103,6 +103,8 @@ class _Store:
                 save_deletion=self._save_deletion,
             ),
             message_versions=SimpleNamespace(append=self._append_version),
+            # SPEC-032: a mensagem deste teste nao tem previa de link.
+            link_previews=SimpleNamespace(for_messages=lambda _ids: {}),
             notifier=SimpleNamespace(
                 notify_message_updated=lambda c, m, _corr: self.notices.append((c, m))
             ),

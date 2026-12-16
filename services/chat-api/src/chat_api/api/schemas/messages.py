@@ -171,24 +171,39 @@ def message_updated_event(
     message: Message,
     author: ChatProfile,
     with_client_message_id: bool,
+    link_preview: AttachedLinkPreview | None = None,
     *,
     edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS,
 ) -> dict[str, Any]:
     """`message.updated` (SPEC-031, R6): a mensagem como ficou, na mesma montagem da
-    resposta; `clientMessageId` e `editableUntil` so nas conexoes do autor."""
+    resposta; `clientMessageId` e `editableUntil` so nas conexoes do autor. A previa de
+    link (SPEC-032) vai como ficou depois da edicao; a excluida nunca a leva (lista
+    fechada)."""
 
     return _event(
         MESSAGE_UPDATED,
         {
             "message": _message_body(
-                message, author, with_client_message_id, edit_window_seconds=edit_window_seconds
+                message,
+                author,
+                with_client_message_id,
+                link_preview,
+                edit_window_seconds=edit_window_seconds,
             )
         },
     )
 
 
 class EditMessageInput(StrictModel):
-    """`EditMessageInput` (SPEC-031, T038): so o texto novo. Campo desconhecido e recusado
-    (ADR-011); as regras do texto alem do tamanho ficam no dominio, como no envio (R10)."""
+    """`EditMessageInput` (SPEC-031, T038): o texto novo. Campo desconhecido e recusado
+    (ADR-011); as regras do texto alem do tamanho ficam no dominio, como no envio (R10).
+
+    SPEC-032 (T072): `linkPreviewId` opcional e aceita `null`; ausente e `null` tem
+    sentidos diferentes (N12), e quem distingue e `link_preview_id_sent`."""
 
     body: Annotated[str, StringConstraints(min_length=1, max_length=BODY_MAX_LENGTH)]
+    linkPreviewId: uuid.UUID | None = None
+
+    @property
+    def link_preview_id_sent(self) -> bool:
+        return "linkPreviewId" in self.model_fields_set
