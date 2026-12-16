@@ -27,19 +27,30 @@ from chat_api.api.dependencies import (
 from chat_api.application.errors import DependencyUnavailableError
 from chat_api.application.member_reconciliation import MemberReconciliation
 from chat_api.application.member_sync_service import MemberSyncService
+from chat_api.application.realtime_connection_service import RealtimeConnectionService
 from chat_api.infrastructure.json_logging import json_stdout_logger
 from chat_api.infrastructure.postgres_unit_of_work import PostgresUnitOfWork
+from chat_api.infrastructure.realtime.realtime_log import RealtimeLog
 
 LOGGER_NAME = "chat_api.jobs.reconcile_members"
 SERVICE_NAME = "chat-api"
 
 
 def build_reconciliation() -> MemberReconciliation:
+    settings = get_chat_settings()
     unit_of_work = PostgresUnitOfWork(get_session_factory())
+    # Quem a passagem inativa tem as conexoes em tempo real fechadas (SPEC-024, FR-008).
+    member_sync = MemberSyncService(
+        unit_of_work,
+        connections=RealtimeConnectionService(
+            unit_of_work, public_url=settings.realtime_public_url
+        ),
+        log=RealtimeLog(env=settings.sura_env),
+    )
     return MemberReconciliation(
         users=get_user_directory(),
         unit_of_work=unit_of_work,
-        member_sync=MemberSyncService(unit_of_work),
+        member_sync=member_sync,
     )
 
 
@@ -83,6 +94,7 @@ def main(
                 changed=report.changed,
                 inactivated=report.inactivated,
                 unchangedOtherStatus=report.unchanged_other_status,
+                expiredTicketsDeleted=report.expired_tickets_deleted,
                 failures=len(report.failures),
                 failedUserIds=[user_id for user_id, _ in report.failures],
                 correlationId=correlation_id,

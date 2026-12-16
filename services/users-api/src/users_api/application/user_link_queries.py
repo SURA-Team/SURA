@@ -1,8 +1,9 @@
 """Consultas de vinculos e contagens consumidas por Estrutura Organizacional (ADR-016).
 
 `listPropertyUserLinks` e `countPropertyUserLinks` do contrato de Usuarios
-(TASK-USER-003), `countSectorUserLinks` e `listPropertyJobTitles` (TASK-USER-012). So
-leitura: nenhuma delas altera registro.
+(TASK-USER-003), com o filtro por setor e a busca por nome da SPEC-009, e
+`countSectorUserLinks` e `listPropertyJobTitles` (TASK-USER-012). So leitura: nenhuma delas
+altera registro.
 
 Com `users.links.read` so com o escopo `property`, todas as propriedades pedidas precisam
 ser a do vinculo oficial de quem faz a requisicao: basta uma fora do alcance, ou a pessoa
@@ -19,6 +20,9 @@ from users_api.application.errors import PermissionDeniedError
 from users_api.application.permission_checks import resolve_reach
 from users_api.application.ports.official_link import OfficialLinkRepository
 from users_api.application.ports.user_link_repository import UserLinkRepository
+from users_api.application.property_manager_candidate_queries import (
+    normalize_search_text,
+)
 from users_api.domain.permissions import LINKS_READ, Principal
 from users_api.domain.user import SectorLinkCount, UserLink
 
@@ -43,19 +47,31 @@ class UserLinkQueries:
         property_id: str,
         page: int,
         page_size: int,
+        sector_id: str | None = None,
+        search: str | None = None,
     ) -> UserLinkListResult:
-        """Pagina alem da ultima devolve a ultima, como o parametro `page` do contrato."""
+        """Pagina alem da ultima devolve a ultima, como o parametro `page` do contrato.
+
+        Com `sector_id`, so os colaboradores do setor na propriedade; com `search`, so os
+        que tem o texto no nome, sem caixa e sem acento, e nunca os sem nome nem pelo
+        e-mail (SPEC-009, D5).
+        """
 
         self._require_properties(principal, (property_id,))
 
+        if search is not None:
+            return self._search_links(property_id, sector_id, search, page, page_size)
+
         effective_page = page
-        result = self._repository.list_by_property(property_id, (page - 1) * page_size, page_size)
+        result = self._repository.list_by_property(
+            property_id, (page - 1) * page_size, page_size, sector_id
+        )
         total_pages = math.ceil(result.total_items / page_size)
 
         if total_pages and page > total_pages:
             effective_page = total_pages
             result = self._repository.list_by_property(
-                property_id, (total_pages - 1) * page_size, page_size
+                property_id, (total_pages - 1) * page_size, page_size, sector_id
             )
 
         return UserLinkListResult(
@@ -63,6 +79,30 @@ class UserLinkQueries:
             page=effective_page,
             page_size=page_size,
             total_items=result.total_items,
+            total_pages=total_pages,
+        )
+
+    def _search_links(
+        self, property_id: str, sector_id: str | None, search: str, page: int, page_size: int
+    ) -> UserLinkListResult:
+        """A busca e a paginacao do resultado ficam aqui, e nao no banco, para ignorar acento
+        sem a extensao `unaccent`, como em `listPropertyManagerCandidates`."""
+
+        needle = normalize_search_text(search)
+        matches = [
+            link
+            for link in self._repository.list_named_by_property(property_id, sector_id)
+            if needle in normalize_search_text(link.name or "")
+        ]
+        total_pages = math.ceil(len(matches) / page_size)
+        effective_page = min(page, total_pages) if total_pages else page
+        start = (effective_page - 1) * page_size
+
+        return UserLinkListResult(
+            items=tuple(matches[start : start + page_size]),
+            page=effective_page,
+            page_size=page_size,
+            total_items=len(matches),
             total_pages=total_pages,
         )
 

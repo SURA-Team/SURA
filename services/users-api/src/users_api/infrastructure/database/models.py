@@ -11,6 +11,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -70,6 +71,10 @@ class UserOfficialLinkModel(Base):
     """
 
     __tablename__ = "user_official_links"
+    # Lista e contagem dos colaboradores de um setor numa propriedade (SPEC-009, D5).
+    __table_args__ = (
+        Index("ix_user_official_links_property_sector", "property_id", "sector_id"),
+    )
 
     user_id: Mapped[str] = mapped_column(String(64), ForeignKey("users.id"), primary_key=True)
     property_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)

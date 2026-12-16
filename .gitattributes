@@ -2,3 +2,9 @@
 # no Linux e dentro de contêineres, mesmo quando o checkout é feito no Windows
 # com core.autocrlf.
 *.sh text eol=lf
+
+# Arquivos da pré-visualização de PDF do aplicativo (SPEC-001) que não podem ter o fim
+# de linha trocado: a página do visualizador é conferida byte a byte contra o script
+# que a gera, e o PDF de exemplo do mock tem deslocamentos fixos.
+apps/mobile/assets/pdf-viewer/viewer.html -text
+apps/mobile/assets/mocks/*.pdf binary

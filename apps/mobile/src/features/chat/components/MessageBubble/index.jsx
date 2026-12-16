@@ -1,0 +1,253 @@
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Avatar from "@/components/ui/Avatar";
+import Icon from "@/components/ui/Icon";
+import { formatMessageTime } from "@/features/chat/conversation-presentation";
+import { authorColorOf } from "@/features/chat/author-color";
+import { EDIT_EXPIRED_TEXT } from "@/features/chat/message-change-feedback";
+import { isEditedMessage, messageNoticeOf } from "@/features/chat/message-change-model";
+import { MESSAGE_STATUS } from "@/features/chat/message-model";
+import { colors, fontVariants } from "@/theme";
+import ChangeRefusal from "./ChangeRefusal";
+import MessageNotice from "./MessageNotice";
+
+// Largura máxima do balão no frame de 390 pontos (CHAT 24.01).
+const BUBBLE_MAX_WIDTH = 274;
+const AVATAR_SIZE = 32;
+
+/**
+ * `Chat / Balão de mensagem` (SPEC-024; CHAT 24.01, 24.04, 24.06, 24.07 e 24.09): o
+ * texto como foi escrito, com quebras de linha e emoji, e a hora. A enviada
+ * pelo colaborador fica à direita; a recebida, à esquerda, e, no grupo e no
+ * canal (`showAuthor`), com a foto e o nome do autor.
+ *
+ * - `sending`: "Enviando…" no lugar da hora, até a resposta do servidor.
+ * - `waiting`: "Esperando a internet" no lugar da hora, até a conexão voltar e
+ *   a mensagem ser enviada sozinha (DEC-111).
+ * - `failed`: "Não enviada" abaixo do balão e, quando der para tentar de novo
+ *   (`canRetry`), "Tentar novamente", que chama `onRetry` (CHAT 24.07).
+ *
+ * O leitor de tela sempre diz o autor, também na conversa 1 pra 1, e a data e
+ * a hora (FR-002).
+ *
+ * @param {object} props
+ * @param {{ body: string, createdAt: string, author?: { name: string, photoUrl?: string } }} props.message
+ * @param {boolean} props.isOwn
+ * @param {boolean} [props.showAuthor]
+ * @param {"sent" | "sending" | "waiting" | "failed"} [props.status]
+ * @param {boolean} [props.canRetry]
+ * @param {() => void} [props.onRetry]
+ * @param {string} [props.day] divisão de data, só para o leitor de tela.
+ * @param {() => void} [props.onLongPress] abre as ações da mensagem (SPEC-031, T022; o mesmo da SPEC-034).
+ *
+ * SPEC-031 (T043; CHAT 31.06): a mensagem com `editedAt` mostra "editada" ao
+ * lado da hora, como o frame desenha (DEC-004 q3). Com `editExpired`, a
+ * edição foi recusada pelo prazo: abaixo do balão, o aviso e "Enviar como nova
+ * mensagem", que chama `onSendAsNew` (T042 e T046; CHAT 31.07); o "x" do aviso
+ * chama `onDismissEditExpired`, que descarta o texto da edição recusada.
+ * `deletionRefusal` é a recusa da exclusão ou da remoção abaixo do balão, com
+ * o "x" (CHAT 31.12 e 31.13).
+ *
+ * No grupo e no canal, o nome do autor tem a cor fixa da pessoa
+ * (`authorColorOf`), em todos os balões (CHAT 31.10 e 31.16).
+ *
+ * @param {boolean} [props.editExpired]
+ * @param {() => void} [props.onSendAsNew]
+ * @param {() => void} [props.onDismissEditExpired]
+ * @param {{ text: string, onDismiss?: () => void }} [props.deletionRefusal]
+ *
+ * SPEC-031 (T061 e T075; CHAT 31.10): a mensagem excluída e a de `kind`
+ * desconhecido trocam o conteúdo pelo aviso (`MessageNotice`), sem ações.
+ */
+export default function MessageBubble({
+  message,
+  isOwn,
+  showAuthor = false,
+  status = MESSAGE_STATUS.SENT,
+  canRetry = false,
+  onRetry,
+  day,
+  onLongPress,
+  editExpired = false,
+  onSendAsNew,
+  onDismissEditExpired,
+  deletionRefusal,
+}) {
+  const authorName = isOwn ? "Você" : message.author?.name?.trim() || "Colega";
+  const time = formatMessageTime(message.createdAt);
+  const isSending = status === MESSAGE_STATUS.SENDING;
+  const isWaiting = status === MESSAGE_STATUS.WAITING;
+  const isFailed = status === MESSAGE_STATUS.FAILED;
+  const withAvatar = showAuthor && !isOwn;
+  const authorColor = withAvatar ? { color: authorColorOf(message.author?.id) } : null;
+  const notice = messageNoticeOf(message);
+  const Bubble = onLongPress && !notice ? Pressable : View;
+  const isEdited = isEditedMessage(message);
+  const pendingLabel = isSending ? "Enviando…" : isWaiting ? "Esperando a internet" : null;
+  let situation = [day, time].filter(Boolean).join(", ");
+  if (isSending) situation = "enviando";
+  else if (isWaiting) situation = "esperando a internet";
+  else if (isFailed) situation = "não enviada";
+  else if (isEdited) situation = `editada, ${situation}`;
+
+  return (
+    <View style={[styles.row, isOwn ? styles.rowOwn : styles.rowReceived]}>
+      {withAvatar ? (
+        <Avatar name={message.author?.name} size={AVATAR_SIZE} uri={message.author?.photoUrl} />
+      ) : null}
+      <View style={[styles.column, isOwn ? styles.columnOwn : styles.columnReceived]}>
+        {notice ? (
+          <MessageNotice
+            authorColor={authorColor?.color}
+            authorName={withAvatar ? message.author?.name?.trim() || "Colega" : undefined}
+            isOwn={isOwn}
+            notice={notice}
+            situation={[day, time].filter(Boolean).join(", ")}
+            spokenAuthor={authorName}
+            time={time}
+          />
+        ) : (
+          <Bubble
+            accessibilityHint={onLongPress ? "Toque longo abre as ações da mensagem" : undefined}
+            accessibilityLabel={`${authorName}: ${message.body}. ${situation}`}
+            accessible
+            onLongPress={onLongPress}
+            style={[styles.bubble, isOwn ? styles.bubbleOwn : styles.bubbleReceived]}
+          >
+            {withAvatar ? (
+              <Text numberOfLines={1} style={[styles.author, authorColor]}>
+                {message.author?.name?.trim() || "Colega"}
+              </Text>
+            ) : null}
+            <Text style={[styles.body, isOwn ? styles.bodyOwn : styles.bodyReceived]}>{message.body}</Text>
+            <View style={styles.meta}>
+              {pendingLabel ? (
+                <>
+                  <Text style={[styles.time, styles.timeOwn]}>{pendingLabel}</Text>
+                  <Icon color={colors.palette.primary[100]} name="clock-outline" size={12} />
+                </>
+              ) : (
+                <>
+                  {isEdited ? (
+                    <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>editada</Text>
+                  ) : null}
+                  <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>{time}</Text>
+                </>
+              )}
+            </View>
+          </Bubble>
+        )}
+        {isFailed ? (
+          <View accessibilityLiveRegion="polite" style={styles.failure}>
+            <Icon color={colors.palette.red[700]} name="alert-circle" size={14} />
+            <Text style={styles.failureText}>Não enviada</Text>
+            {canRetry ? (
+              <>
+                <Text style={styles.failureText}>·</Text>
+                <Pressable
+                  accessibilityHint="Envia a mensagem de novo"
+                  accessibilityLabel="Tentar novamente"
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={onRetry}
+                >
+                  <Text style={styles.retry}>Tentar novamente</Text>
+                </Pressable>
+              </>
+            ) : null}
+          </View>
+        ) : null}
+        {editExpired && !notice ? (
+          <>
+            <ChangeRefusal onDismiss={onDismissEditExpired} text={EDIT_EXPIRED_TEXT} />
+            {onSendAsNew ? (
+              <Pressable
+                accessibilityHint="Envia o texto editado como uma mensagem nova; a original fica como estava"
+                accessibilityLabel="Enviar como nova mensagem"
+                accessibilityRole="button"
+                hitSlop={14}
+                onPress={onSendAsNew}
+              >
+                <Text style={styles.sendAsNew}>Enviar como nova mensagem</Text>
+              </Pressable>
+            ) : null}
+          </>
+        ) : null}
+        {deletionRefusal && !notice ? (
+          <ChangeRefusal onDismiss={deletionRefusal.onDismiss} text={deletionRefusal.text} />
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+  rowOwn: { justifyContent: "flex-end" },
+  rowReceived: { justifyContent: "flex-start" },
+  column: { maxWidth: BUBBLE_MAX_WIDTH, flexShrink: 1, gap: 4 },
+  columnOwn: { alignItems: "flex-end" },
+  columnReceived: { alignItems: "flex-start" },
+  bubble: {
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    paddingBottom: 6,
+    borderRadius: 16,
+    gap: 2,
+  },
+  bubbleOwn: {
+    borderBottomRightRadius: 4,
+    backgroundColor: colors.palette.primary[600],
+  },
+  bubbleReceived: {
+    borderBottomLeftRadius: 4,
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+  },
+  author: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.semiBold,
+    color: colors.palette.primary[600],
+  },
+  body: {
+    fontSize: 16,
+    lineHeight: 23,
+    ...fontVariants.inter.regular,
+  },
+  bodyOwn: { color: colors.text.onBrand },
+  bodyReceived: { color: colors.palette.grey[900] },
+  meta: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-end",
+    gap: 4,
+  },
+  time: {
+    fontSize: 11,
+    lineHeight: 16,
+    ...fontVariants.inter.regular,
+  },
+  timeOwn: { color: colors.palette.primary[100] },
+  timeReceived: { color: colors.palette.grey[500] },
+  failure: { flexDirection: "row", alignItems: "center", gap: 4 },
+  failureText: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.medium,
+    color: colors.palette.red[700],
+  },
+  // "Enviar como nova mensagem" (CHAT 31.07).
+  sendAsNew: {
+    fontSize: 13,
+    ...fontVariants.inter.semiBold,
+    color: colors.palette.primary[600],
+    textAlign: "right",
+  },
+  retry: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.bold,
+    color: colors.palette.primary[600],
+  },
+});

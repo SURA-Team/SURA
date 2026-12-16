@@ -82,17 +82,8 @@ de IA estão em [`AGENTS.md`](AGENTS.md) e o uso das skills dos agentes está em
 ## Convencao de Comandos
 
 Os comandos de desenvolvimento devem ser executados de acordo com a estrutura
-real de cada projeto. O frontend fica em `apps/web/` e, no estado atual do
-repositorio, deve ser acionado com `npm --prefix apps/web`.
-
-### Frontend
-
-```bash
-npm --prefix apps/web run dev
-npm --prefix apps/web run test
-npm --prefix apps/web run build
-npm --prefix apps/web run lint
-```
+real de cada projeto. O aplicativo fica em `apps/mobile/`, com os comandos no
+[README do aplicativo](apps/mobile/README.md).
 
 ### Backend
 
@@ -266,7 +257,6 @@ Portas locais:
 
 | Servico | Porta | Health check |
 | --- | --- | --- |
-| Web | `5173` | `http://localhost:5173` |
 | Ponto de entrada (gateway) | `8080` (`GATEWAY_PORT`) | Veja [Ponto de entrada único](#ponto-de-entrada-único) |
 | Auth API | `8000` | `http://localhost:8000/health` |
 | Org API | sem porta publicada; acesso pelo gateway | `/health` interno, na porta `8010` |
@@ -501,7 +491,6 @@ URL base a configurar nos clientes, que acrescentam `/api/v1/...`:
 
 | Cliente | Variável | Valor |
 | --- | --- | --- |
-| Frontend web | `VITE_API_BASE_URL` | `http://localhost:8080` |
 | Aplicativo no navegador (`npm run web`) | `EXPO_PUBLIC_API_BASE_URL` | `http://localhost:8080` |
 | Aplicativo no emulador Android | `EXPO_PUBLIC_API_BASE_URL` | `http://10.0.2.2:8080` |
 | Aplicativo em aparelho físico | `EXPO_PUBLIC_API_BASE_URL` | `http://<IP do computador na rede local>:8080` |
@@ -542,8 +531,8 @@ O CORS dos clientes de navegador é respondido só pelo gateway
 em `infra/compose/gateway/cors.conf`. O preflight (`OPTIONS`) é respondido sem
 chegar ao serviço, e os cabeçalhos CORS dos serviços são descartados. As origens
 aceitas ficam em `GATEWAY_CORS_ALLOWED_ORIGINS`, separadas por vírgula e sem
-curinga; o padrão é `http://localhost:8081` (aplicativo no navegador) e
-`http://localhost:5173`. Origem fora da lista não recebe
+curinga; o padrão é `http://localhost:8081` (aplicativo no navegador). Origem
+fora da lista não recebe
 `Access-Control-Allow-Origin`, e o navegador bloqueia a resposta. Para abrir o
 aplicativo pelo IP, acrescente a origem e recrie o gateway:
 
@@ -707,8 +696,6 @@ imagem Docker.
 
 Jobs principais:
 
-- `Frontend lint/test/build`: roda quando `apps/web/` ou configuracao raiz do
-  workspace JavaScript muda.
 - `Python lint/test`: um job só, com um passo para cada pacote afetado
   (`sura-common`, `auth-api`, `org-api`, `users-api` e `files-api`). O passo de
   um serviço roda quando o serviço ou `packages/python/sura-common/` muda. Os
@@ -735,13 +722,7 @@ comandos reais quando a infraestrutura de entrega estiver definida.
 ```text
 SURA/
 |-- apps/
-|   `-- web/
-|       |-- public/
-|       |-- src/
-|       |-- package-lock.json
-|       |-- package.json
-|       |-- tsconfig.json
-|       `-- vite.config.ts
+|   `-- mobile/
 |-- docs/
 |-- infra/
 |   |-- compose/
@@ -751,8 +732,7 @@ SURA/
 |   |   |-- .env.example
 |   |   `-- docker-compose.yml
 |   `-- docker/
-|       |-- auth-api.Dockerfile
-|       `-- web.Dockerfile
+|       `-- auth-api.Dockerfile
 |-- packages/
 |   `-- python/
 |       `-- sura-common/

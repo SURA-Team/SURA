@@ -9,6 +9,12 @@ export const ALERT_TONES = Object.freeze({
   DANGER: "danger",
 });
 
+/** Desenho do aviso com `action`: o do PROP 09.27 ou o dos frames de Usuários. */
+export const ALERT_APPEARANCES = Object.freeze({
+  DEFAULT: "default",
+  USERS: "users",
+});
+
 const TONE_STYLES = {
   info: {
     background: colors.status.infoBackground,
@@ -42,21 +48,24 @@ const TONE_STYLES = {
  * O tom vem com ícone e borda, além da cor, para não depender só dela. Avisos
  * de sucesso e de erro são anunciados pelo leitor de tela assim que aparecem.
  *
- * Com `action`, o aviso segue os frames USR 15.14 e 15.34: a ação aparece como
- * link abaixo do texto, e o de erro fica sem borda, com o texto em vermelho.
- *
- * @param {{ label: string, onPress: () => void }} [action] como "Tentar novamente".
+ * @param {{ label: string, onPress: () => void }} [action] link abaixo da
+ *   frase, como o "Tentar novamente" do PROP 09.27.
+ * @param {"default" | "users"} [appearance] `ALERT_APPEARANCES`. Com `users` e
+ *   `action`, o aviso segue os frames USR 15.14 e 15.34: o de erro fica sem
+ *   borda, com o texto em vermelho.
  */
 export default function InlineAlert({
   tone = ALERT_TONES.INFO,
   title,
   description,
   action,
+  appearance = ALERT_APPEARANCES.DEFAULT,
   style,
 }) {
   const toneStyle = TONE_STYLES[tone] ?? TONE_STYLES.info;
   const announces = tone !== ALERT_TONES.INFO;
-  const isErrorWithAction = Boolean(action) && tone === ALERT_TONES.DANGER;
+  const usersAction = Boolean(action) && appearance === ALERT_APPEARANCES.USERS;
+  const isErrorWithAction = usersAction && tone === ALERT_TONES.DANGER;
 
   return (
     <View
@@ -65,7 +74,7 @@ export default function InlineAlert({
       style={[
         styles.container,
         { backgroundColor: toneStyle.background, borderColor: toneStyle.border },
-        action && actionStyles.container,
+        usersAction && actionStyles.container,
         isErrorWithAction && actionStyles.errorContainer,
         style,
       ]}
@@ -75,11 +84,11 @@ export default function InlineAlert({
         name={toneStyle.icon}
         size={20}
       />
-      <View style={[styles.texts, action && actionStyles.texts]}>
+      <View style={[styles.texts, usersAction && actionStyles.texts]}>
         <Text
           style={[
             styles.title,
-            action && (description ? actionStyles.title : actionStyles.titleOnly),
+            usersAction && (description ? actionStyles.title : actionStyles.titleOnly),
             isErrorWithAction && actionStyles.errorText,
           ]}
         >
@@ -89,7 +98,7 @@ export default function InlineAlert({
           <Text
             style={[
               styles.description,
-              action && actionStyles.description,
+              usersAction && actionStyles.description,
               isErrorWithAction && actionStyles.errorText,
             ]}
           >
@@ -99,11 +108,16 @@ export default function InlineAlert({
         {action ? (
           <Pressable
             accessibilityRole="button"
-            hitSlop={ACTION_HIT_SLOP}
+            hitSlop={usersAction ? ACTION_HIT_SLOP : 10}
             onPress={action.onPress}
-            style={({ pressed }) => [actionStyles.action, pressed && actionStyles.pressed]}
+            style={({ pressed }) => [
+              usersAction ? actionStyles.action : styles.action,
+              pressed && actionStyles.pressed,
+            ]}
           >
-            <Text style={actionStyles.actionText}>{action.label}</Text>
+            <Text style={usersAction ? actionStyles.actionText : styles.actionText}>
+              {action.label}
+            </Text>
           </Pressable>
         ) : null}
       </View>
@@ -153,5 +167,12 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     fontSize: 13,
     color: colors.text.secondary,
+  },
+  action: { alignSelf: "flex-start", marginTop: 4 },
+  actionText: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.semiBold,
+    color: colors.brand.primary,
   },
 });

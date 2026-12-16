@@ -7,9 +7,11 @@ from files_api.infrastructure.clients.circuit_breaker import (
     CircuitBreaker,
     CircuitOpenError,
 )
+from files_api.infrastructure.clients.users_api_lookup import UsersApiLookupClient
 
 __all__ = [
     "AuthApiPermissionResolver",
     "CircuitBreaker",
     "CircuitOpenError",
+    "UsersApiLookupClient",
 ]
