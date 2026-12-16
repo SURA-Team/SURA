@@ -42,6 +42,7 @@ from chat_api.domain.conversation import (
     build_viewer,
     is_read_only,
 )
+from chat_api.domain.markdown import strip_markdown
 from chat_api.domain.member import MemberStatus
 from chat_api.domain.message import DeletionReason, MessageKind, preview_body
 from chat_api.domain.participation import Participation
@@ -69,7 +70,7 @@ class PropertyView:
 
 @dataclass(frozen=True, slots=True)
 class MessagePreviewView:
-    """`MessagePreview` do contrato: o comeco do texto, ate 200 caracteres.
+    """`MessagePreview` do contrato: o comeco do texto sem marcacao, ate 200 caracteres.
 
     SPEC-031: com `kind`; na excluida, sem texto e com o aviso (`deletion_reason`).
     """
@@ -358,9 +359,10 @@ def _preview(
         seq=message.seq,
         author_id=message.author_user_id,
         author_name=author.name if author is not None else "",
-        # SPEC-031: a excluida nao leva o texto; a editada, o texto atual.
+        # SPEC-031: a excluida nao leva o texto; a editada, o texto atual. A limpeza da
+        # marcacao vem antes do corte (SPEC-032, data-model.md, `MessagePreview.body`).
         body=(
-            preview_body(message.body)
+            preview_body(strip_markdown(message.body))
             if message.body is not None and not message.is_deleted
             else None
         ),

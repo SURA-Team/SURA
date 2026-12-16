@@ -36,6 +36,20 @@ DEFAULT_REALTIME_PUBLIC_URL = ""
 DEFAULT_REALTIME_FANOUT_CONCURRENCY = 50
 DEFAULT_REALTIME_FANOUT_TIMEOUT_SECONDS = 2.0
 DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS = 30
+# Previa de links (SPEC-032, ADR-051; pesquisa R6 e R9). Os padroes sao os do modelo de
+# dados da spec. `CHAT_LINK_PREVIEW_TEST_ALLOWED_HOSTS` libera nomes internos para a busca
+# nos testes de integracao e so e aceita nos mesmos ambientes sem token de servico (N14).
+DEFAULT_LINK_PREVIEW_ENABLED = True
+DEFAULT_LINK_PREVIEW_TTL_SECONDS = 3600
+DEFAULT_LINK_PREVIEW_MAX_PER_MINUTE = 20
+# Imagens buscadas na origem por colaborador por minuto (decisao da Tech Lead de 2026-12-14).
+DEFAULT_LINK_PREVIEW_IMAGE_MAX_PER_MINUTE = 60
+DEFAULT_LINK_PREVIEW_PAGE_TIMEOUT_SECONDS = 2.5
+DEFAULT_LINK_PREVIEW_PAGE_MAX_BYTES = 524288
+DEFAULT_LINK_PREVIEW_IMAGE_TIMEOUT_SECONDS = 3.0
+DEFAULT_LINK_PREVIEW_IMAGE_MAX_BYTES = 5242880
+DEFAULT_LINK_PREVIEW_MAX_REDIRECTS = 3
+ENVS_WITH_LINK_PREVIEW_TEST_HOSTS = ENVS_WITHOUT_SERVICE_TOKEN
 # Prazo para editar e excluir a propria mensagem, contado do envio (SPEC-031, pesquisa R3,
 # DEC-004 q1): 15 minutos.
 DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS = 900
@@ -50,6 +64,27 @@ class DependencySettings:
     max_retries: int = DEFAULT_MAX_RETRIES
     circuit_failure_threshold: int = DEFAULT_CIRCUIT_FAILURE_THRESHOLD
     circuit_reset_seconds: float = DEFAULT_CIRCUIT_RESET_SECONDS
+
+
+@dataclass(frozen=True)
+class LinkPreviewSettings:
+    """Limites da busca da previa de link (SPEC-032, ADR-051, pesquisa R6).
+
+    Os nomes de `blocked_hosts` e `test_allowed_hosts` ficam em minusculas e valem tambem
+    para os subdominios.
+    """
+
+    enabled: bool = DEFAULT_LINK_PREVIEW_ENABLED
+    ttl_seconds: int = DEFAULT_LINK_PREVIEW_TTL_SECONDS
+    max_per_minute: int = DEFAULT_LINK_PREVIEW_MAX_PER_MINUTE
+    image_max_per_minute: int = DEFAULT_LINK_PREVIEW_IMAGE_MAX_PER_MINUTE
+    page_timeout_seconds: float = DEFAULT_LINK_PREVIEW_PAGE_TIMEOUT_SECONDS
+    page_max_bytes: int = DEFAULT_LINK_PREVIEW_PAGE_MAX_BYTES
+    image_timeout_seconds: float = DEFAULT_LINK_PREVIEW_IMAGE_TIMEOUT_SECONDS
+    image_max_bytes: int = DEFAULT_LINK_PREVIEW_IMAGE_MAX_BYTES
+    max_redirects: int = DEFAULT_LINK_PREVIEW_MAX_REDIRECTS
+    blocked_hosts: tuple[str, ...] = ()
+    test_allowed_hosts: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -71,6 +106,7 @@ class ChatSettings:
     realtime_fanout_concurrency: int = DEFAULT_REALTIME_FANOUT_CONCURRENCY
     realtime_fanout_timeout_seconds: float = DEFAULT_REALTIME_FANOUT_TIMEOUT_SECONDS
     realtime_expiry_check_seconds: int = DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS
+    link_preview: LinkPreviewSettings = LinkPreviewSettings()
     message_edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
 
 
@@ -82,6 +118,7 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
     service_client_secret = _read_string(source, "SERVICE_CLIENT_SECRET", "")
     if sura_env not in ENVS_WITHOUT_SERVICE_TOKEN and not service_client_secret:
         raise ValueError("SERVICE_CLIENT_SECRET e obrigatorio fora de local e test (ADR-031).")
+    link_preview = _read_link_preview(source, sura_env)
 
     return ChatSettings(
         database_url=_normalize_database_url(
@@ -116,6 +153,52 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
         message_edit_window_seconds=_read_positive_int(
             source, "CHAT_MESSAGE_EDIT_WINDOW_SECONDS", DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
         ),
+        link_preview=link_preview,
+    )
+
+
+def _read_link_preview(source: Mapping[str, str], sura_env: str) -> LinkPreviewSettings:
+    """Le as variaveis `CHAT_LINK_PREVIEW_*` (SPEC-032, modelo de dados)."""
+
+    test_allowed_hosts = _read_host_list(source, "CHAT_LINK_PREVIEW_TEST_ALLOWED_HOSTS")
+    if test_allowed_hosts and sura_env not in ENVS_WITH_LINK_PREVIEW_TEST_HOSTS:
+        raise ValueError(
+            "CHAT_LINK_PREVIEW_TEST_ALLOWED_HOSTS so e aceita em local e test (SPEC-032, N14)."
+        )
+    return LinkPreviewSettings(
+        enabled=_read_bool(source, "CHAT_LINK_PREVIEW_ENABLED", DEFAULT_LINK_PREVIEW_ENABLED),
+        ttl_seconds=_read_positive_int(
+            source, "CHAT_LINK_PREVIEW_TTL_SECONDS", DEFAULT_LINK_PREVIEW_TTL_SECONDS
+        ),
+        max_per_minute=_read_positive_int(
+            source, "CHAT_LINK_PREVIEW_MAX_PER_MINUTE", DEFAULT_LINK_PREVIEW_MAX_PER_MINUTE
+        ),
+        image_max_per_minute=_read_positive_int(
+            source,
+            "CHAT_LINK_PREVIEW_IMAGE_MAX_PER_MINUTE",
+            DEFAULT_LINK_PREVIEW_IMAGE_MAX_PER_MINUTE,
+        ),
+        page_timeout_seconds=_read_positive_float(
+            source,
+            "CHAT_LINK_PREVIEW_PAGE_TIMEOUT_SECONDS",
+            DEFAULT_LINK_PREVIEW_PAGE_TIMEOUT_SECONDS,
+        ),
+        page_max_bytes=_read_positive_int(
+            source, "CHAT_LINK_PREVIEW_PAGE_MAX_BYTES", DEFAULT_LINK_PREVIEW_PAGE_MAX_BYTES
+        ),
+        image_timeout_seconds=_read_positive_float(
+            source,
+            "CHAT_LINK_PREVIEW_IMAGE_TIMEOUT_SECONDS",
+            DEFAULT_LINK_PREVIEW_IMAGE_TIMEOUT_SECONDS,
+        ),
+        image_max_bytes=_read_positive_int(
+            source, "CHAT_LINK_PREVIEW_IMAGE_MAX_BYTES", DEFAULT_LINK_PREVIEW_IMAGE_MAX_BYTES
+        ),
+        max_redirects=_read_non_negative_int(
+            source, "CHAT_LINK_PREVIEW_MAX_REDIRECTS", DEFAULT_LINK_PREVIEW_MAX_REDIRECTS
+        ),
+        blocked_hosts=_read_host_list(source, "CHAT_LINK_PREVIEW_BLOCKED_HOSTS"),
+        test_allowed_hosts=test_allowed_hosts,
     )
 
 
@@ -144,6 +227,26 @@ def _read_string(source: Mapping[str, str], name: str, default: str) -> str:
     if value is None or not value.strip():
         return default
     return value.strip()
+
+
+def _read_bool(source: Mapping[str, str], name: str, default: bool) -> bool:
+    raw_value = source.get(name)
+    if raw_value is None or not raw_value.strip():
+        return default
+    value = raw_value.strip().lower()
+    if value in ("true", "1", "yes", "sim"):
+        return True
+    if value in ("false", "0", "no", "nao"):
+        return False
+    raise ValueError(f"{name} deve ser true ou false.")
+
+
+def _read_host_list(source: Mapping[str, str], name: str) -> tuple[str, ...]:
+    """Le nomes separados por virgula, em minusculas, sem vazios e sem o ponto final."""
+
+    raw_value = source.get(name) or ""
+    hosts = (item.strip().lower().rstrip(".") for item in raw_value.split(","))
+    return tuple(dict.fromkeys(host for host in hosts if host))
 
 
 def _read_positive_float(source: Mapping[str, str], name: str, default: float) -> float:

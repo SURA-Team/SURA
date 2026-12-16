@@ -65,9 +65,17 @@ class _Realtime:
 
 
 @dataclass
+class _LinkPreviews:
+    # SPEC-032: a mensagem deste teste nao tem previa de link.
+    def for_messages(self, message_ids: Sequence[str]) -> dict[str, Any]:
+        return {}
+
+
+@dataclass
 class _Repos:
     messages: _Messages = field(default_factory=_Messages)
     realtime: _Realtime = field(default_factory=_Realtime)
+    link_previews: _LinkPreviews = field(default_factory=_LinkPreviews)
 
 
 class _Profiles:

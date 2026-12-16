@@ -290,8 +290,10 @@ export default function ConversationScreen() {
           </ScrollView>
         ) : (
           <MessageArea
+            context={context}
             empty={isDirect && showsComposer ? <DirectEmpty conversation={conversation} /> : undefined}
             isLoading={messages.isLoading}
+            linkPreviewUnavailable={messages.linkPreviewUnavailable}
             messages={messages.messages}
             deletionRefusal={deletionRefusal}
             expiredEditMessageId={edit.expired?.messageId}
@@ -313,13 +315,14 @@ export default function ConversationScreen() {
           <Text style={styles.lockText}>{footerNotice.text}</Text>
         </View>
       ) : null}
-      {showsComposer ? <Composer edit={edit} onSend={messages.send} /> : null}
+      {showsComposer ? <Composer context={context} edit={edit} isOffline={isOffline} onSend={messages.send} /> : null}
       <MessageActions
         message={actionsMessage}
         onClose={closeActions}
         preview={
           actionsMessage ? (
             <MessageBubble
+              context={context}
               isOwn={actionsMessage.author?.id === context.userId}
               message={actionsMessage}
               showAuthor={!isDirect}

@@ -31,6 +31,16 @@ import {
   registerMockRealtimeTicket,
   resetMockRealtime,
 } from "./realtime/realtime-client.mock";
+import { plainText } from "@/features/chat/markdown";
+import {
+  attachMockLinkPreview,
+  createMockLinkPreview,
+  editMockLinkPreview,
+  linkPreviewOfMessage,
+  mockLinkPreviewImage,
+  readLinkPreviewId,
+  resetLinkPreviewMock,
+} from "./link-preview.mock";
 import {
   MESSAGE_CHANGE_ERROR_CODES,
   MESSAGE_CHANGE_REALTIME_EVENT,
@@ -74,6 +84,7 @@ export function resetChatMock() {
   messages = [];
   sequence = 0;
   resetMockRealtime();
+  resetLinkPreviewMock();
   loadInitialMessages();
 
   for (const member of members.values()) syncAutomaticChannels(member, null);
@@ -426,7 +437,10 @@ function hasUnreadFor(conversation, period) {
   return Boolean(last) && last.seq > (period.lastReadSeq ?? 0);
 }
 
-/** `MessagePreview`: o começo do texto, até 200 pontos de código. */
+/**
+ * `MessagePreview`: o começo do texto sem a marcação, até 200 pontos de
+ * código. Como no servidor, a limpeza vem antes do corte (SPEC-032, cenário 1.7).
+ */
 function presentPreview(message) {
   return {
     id: message.id,
@@ -436,7 +450,9 @@ function presentPreview(message) {
     kind: message.kind ?? MESSAGE_KIND.TEXT,
     ...(message.deletion
       ? { deletion: message.deletion }
-      : { body: Array.from(message.body).slice(0, CHAT_MESSAGE_PREVIEW_MAX_LENGTH).join("") }),
+      : {
+          body: Array.from(plainText(message.body)).slice(0, CHAT_MESSAGE_PREVIEW_MAX_LENGTH).join(""),
+        }),
     createdAt: message.createdAt,
   };
 }
@@ -458,6 +474,10 @@ function presentMessage(message, viewerId) {
   if (message.clientMessageId && message.authorId === viewerId) {
     presented.clientMessageId = message.clientMessageId;
   }
+
+  // SPEC-032: a prévia ligada no envio (`Message.linkPreview`).
+  const linkPreview = linkPreviewOfMessage(message.linkPreviewId);
+  if (linkPreview) presented.linkPreview = linkPreview;
 
   return withMessageChangeFields(presented, message, viewerId);
 }
@@ -1058,7 +1078,7 @@ function publishMessageCreated(message) {
   );
 }
 
-function writeMessage(conversation, authorId, body, clientMessageId) {
+function writeMessage(conversation, authorId, body, clientMessageId, linkPreviewId = null) {
   const createdAt = nowIso();
   conversation.lastSeq = (conversation.lastSeq ?? 0) + 1;
 
@@ -1072,6 +1092,8 @@ function writeMessage(conversation, authorId, body, clientMessageId) {
     clientMessageId,
   };
   messages.push(message);
+  // SPEC-032: a prévia que não confere é ignorada, e a mensagem sai sem ela.
+  message.linkPreviewId = attachMockLinkPreview(linkPreviewId, { messageId: message.id, authorId, body });
   conversation.lastActivityAt = createdAt;
   conversation.lastMessageAt = createdAt;
 
@@ -1089,11 +1111,16 @@ function writeMessage(conversation, authorId, body, clientMessageId) {
  * o mesmo texto e conversa devolve a mensagem já gravada (HTTP 200 na API);
  * com texto ou conversa diferente, HTTP 409 `MESSAGE_CLIENT_ID_CONFLICT`.
  */
-export async function sendMessage(conversationId, { clientMessageId, body } = {}, context = {}) {
+export async function sendMessage(
+  conversationId,
+  { clientMessageId, body, linkPreviewId } = {},
+  context = {},
+) {
   await mockLatency();
   const viewerId = viewerIdOf(context);
   const id = readClientMessageId(clientMessageId);
   const text = readBody(body);
+  const previewId = readLinkPreviewId(linkPreviewId);
   const conversation = findVisibleConversation(conversationId, viewerId);
 
   const existing = messages.find(
@@ -1110,7 +1137,36 @@ export async function sendMessage(conversationId, { clientMessageId, body } = {}
   const period = currentPeriod(conversation.id, viewerId);
   requireCanSend(conversation, period, viewerId, context);
 
-  return presentMessage(writeMessage(conversation, viewerId, text, id), viewerId);
+  return presentMessage(writeMessage(conversation, viewerId, text, id, previewId), viewerId);
+}
+
+/**
+ * `createLinkPreview` (SPEC-032): `ready` para `exemplo.com.br`, `unavailable`
+ * para os demais, sem buscar página nenhuma. Colaborador não ativo no Chat:
+ * HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
+ */
+export async function createLinkPreview(input = {}, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  requireActiveViewer(viewerId);
+
+  return createMockLinkPreview(input, viewerId);
+}
+
+/**
+ * `getLinkPreviewImage` (SPEC-032): a imagem de exemplo local. A da mensagem
+ * só para quem a vê no período vigente (DEC-017 q3).
+ */
+export async function loadLinkPreviewImage(linkPreviewId, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+
+  return mockLinkPreviewImage(linkPreviewId, viewerId, (messageId) => {
+    const message = messages.find((item) => item.id === messageId);
+    const period = message && currentPeriod(message.conversationId, viewerId);
+
+    return Boolean(period) && message.createdAt >= period.joinedAt;
+  });
 }
 
 /**
@@ -1326,10 +1382,13 @@ function publishMessageUpdated(message) {
  * (a excluída responde 404 `MESSAGE_NOT_FOUND`, D-031-1) e até `editableUntil`. O mesmo texto devolve a mensagem como está, sem
  * evento (N8).
  */
-export async function editMessage(conversationId, messageId, { body } = {}, context = {}) {
+export async function editMessage(conversationId, messageId, input = {}, context = {}) {
   await mockLatency();
   const viewerId = viewerIdOf(context);
-  const text = readBody(body);
+  const text = readBody(input.body);
+  // SPEC-032 (N12): ausente é diferente de `null`.
+  const previewChoice = "linkPreviewId" in input ? input.linkPreviewId : undefined;
+  if (previewChoice !== undefined && previewChoice !== null) readLinkPreviewId(previewChoice);
   const conversation = findVisibleConversation(conversationId, viewerId);
   const period = currentPeriod(conversation.id, viewerId);
   const message = findVisibleMessage(conversation, period, messageId);
@@ -1343,6 +1402,11 @@ export async function editMessage(conversationId, messageId, { body } = {}, cont
 
   message.body = text;
   message.editedAt = nowIso();
+  message.linkPreviewId = editMockLinkPreview(message.linkPreviewId, previewChoice, {
+    messageId: message.id,
+    authorId: viewerId,
+    body: text,
+  });
   publishMessageUpdated(message);
 
   return presentMessage(message, viewerId);
