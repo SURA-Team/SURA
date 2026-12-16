@@ -151,3 +151,31 @@ def test_RecusasSimultaneasDoMesmoUsuarioContamTodas(factory: sessionmaker[Sessi
     assert all(isinstance(error, CpfAlreadyInUseError) for error in errors)
     assert sorted(error.refusals_in_window for error in errors) == [1, 2, 3, 4]
     assert _refusals(factory, "convidado") == (4, NOW)
+
+
+def test_ChamadasSimultaneasNaoPassamDoLimite(factory: sessionmaker[Session]) -> None:
+    # Oito chamadas simultaneas a partir de zero recusas: a recusa e contada na mesma
+    # transacao do `FOR UPDATE`, entao so cinco chegam a consultar o CPF (ADR-057).
+    repository = _taken(factory)
+    errors: list[Exception] = []
+    lock = threading.Lock()
+
+    def refuse() -> None:
+        try:
+            repository.complete("convidado", REGISTRATION, NOW, lambda: None)
+        except Exception as exc:  # noqa: BLE001 - o teste confere o tipo abaixo
+            with lock:
+                errors.append(exc)
+
+    threads = [threading.Thread(target=refuse) for _ in range(8)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(30)
+
+    refused = [error for error in errors if isinstance(error, CpfAlreadyInUseError)]
+    blocked = [error for error in errors if isinstance(error, CpfAttemptsExceededError)]
+    assert len(errors) == 8
+    assert sorted(error.refusals_in_window for error in refused) == [1, 2, 3, 4, 5]
+    assert len(blocked) == 3
+    assert _refusals(factory, "convidado") == (5, NOW)

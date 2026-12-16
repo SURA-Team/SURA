@@ -42,10 +42,11 @@ class SelfProfileRepository(Protocol):
 
         Lanca UserNotFoundError e UserInvalidStateError fora de `registration_pending`.
         Depois, o limite de recusas por CPF em uso (ADR-057): com a janela bloqueada,
-        CpfAttemptsExceededError, sem consultar o CPF. CPF em outro usuario, inclusive na
-        corrida da confirmacao, conta a recusa numa transacao propria, que confirma, e
-        lanca CpfAlreadyInUseError com as recusas na janela; se a recusa nao puder ser
-        contada, CpfRefusalsUnavailableError (*fail closed*). `before_commit` roda antes
+        CpfAttemptsExceededError, sem consultar o CPF. CPF em outro usuario conta a
+        recusa na mesma transacao que trava o usuario, que confirma so o contador; na
+        corrida da confirmacao, conta numa transacao propria. Nos dois casos lanca
+        CpfAlreadyInUseError com as recusas na janela; se a recusa nao puder ser contada,
+        CpfRefusalsUnavailableError (*fail closed*). `before_commit` roda antes
         da confirmacao; se lancar, nada muda.
         """
         ...

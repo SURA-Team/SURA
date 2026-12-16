@@ -108,9 +108,12 @@ class PostgresSelfProfileRepository:
         now: datetime,
         before_commit: Callable[[], None],
     ) -> None:
-        # A recusa por CPF em uso desfaz esta transacao e so depois e contada, numa
-        # transacao propria que confirma (ADR-057): a linha do usuario fica travada pelo
-        # `FOR UPDATE` ate o fim desta.
+        # A recusa por CPF em uso e contada nesta mesma transacao, que segura o
+        # `FOR UPDATE` da linha do usuario: uma chamada simultanea so le o contador depois
+        # da confirmacao, ja com a recusa, e nao passa do limite (ADR-057). Nada do
+        # autocadastro foi atribuido quando a recusa e gravada.
+        cpf_refused = False
+        refusals = 0
         try:
             with self._session_factory.begin() as session:
                 model = session.get(UserModel, user_id, with_for_update=True)
@@ -130,30 +133,47 @@ class PostgresSelfProfileRepository:
                     )
                 )
                 if cpf_owner is not None:
-                    raise _CpfRefused
+                    cpf_refused = True
+                    refused = window.register_refusal(now)
+                    model.cpf_refusals_count = refused.count
+                    model.cpf_refusals_window_started_at = refused.started_at
+                    refusals = refused.count
+                else:
+                    self._fill(model, registration, now)
+                    session.flush()
+                    before_commit()
+        except IntegrityError as exc:
+            if cpf_refused:
+                # So o contador mudou: sem grava-lo, nao ha resposta 409 (*fail closed*).
+                raise CpfRefusalsUnavailableError from exc
+            # Outro autocadastro gravou o mesmo CPF entre a conferencia e a confirmacao.
+            # Tambem conta como recusa, numa transacao propria.
+            raise CpfAlreadyInUseError(self._register_cpf_refusal(user_id, now)) from exc
+        except SQLAlchemyError as exc:
+            if cpf_refused:
+                raise CpfRefusalsUnavailableError from exc
+            raise
 
-                address = registration.address
-                model.first_name = registration.first_name
-                model.last_name = registration.last_name
-                model.cpf = registration.cpf
-                model.phone = registration.phone
-                model.address_postal_code = address.postal_code
-                model.address_street = address.street
-                model.address_number = address.number
-                model.address_complement = address.complement
-                model.address_district = address.district
-                model.address_city = address.city
-                model.address_state = address.state
-                model.photo_file_id = registration.photo_file_id
-                model.registered_at = now
-                model.status = UserStatus.ACTIVE.value
-                session.flush()
-                before_commit()
-        except (_CpfRefused, IntegrityError) as exc:
-            # `IntegrityError`: outro autocadastro gravou o mesmo CPF entre a conferencia
-            # e a confirmacao. Tambem conta como recusa.
-            refusals = self._register_cpf_refusal(user_id, now)
-            raise CpfAlreadyInUseError(refusals) from exc
+        if cpf_refused:
+            raise CpfAlreadyInUseError(refusals)
+
+    @staticmethod
+    def _fill(model: UserModel, registration: Registration, now: datetime) -> None:
+        address = registration.address
+        model.first_name = registration.first_name
+        model.last_name = registration.last_name
+        model.cpf = registration.cpf
+        model.phone = registration.phone
+        model.address_postal_code = address.postal_code
+        model.address_street = address.street
+        model.address_number = address.number
+        model.address_complement = address.complement
+        model.address_district = address.district
+        model.address_city = address.city
+        model.address_state = address.state
+        model.photo_file_id = registration.photo_file_id
+        model.registered_at = now
+        model.status = UserStatus.ACTIVE.value
 
     def _register_cpf_refusal(self, user_id: str, now: datetime) -> int:
         """Conta a recusa e devolve as recusas na janela; sem gravar, nao ha resposta 409
@@ -171,10 +191,6 @@ class PostgresSelfProfileRepository:
             raise CpfRefusalsUnavailableError from exc
 
         return window.count
-
-
-class _CpfRefused(Exception):
-    """CPF em uso encontrado na conferencia: desfaz a transacao antes de contar a recusa."""
 
 
 def _refusal_window(model: UserModel) -> CpfRefusalWindow:
