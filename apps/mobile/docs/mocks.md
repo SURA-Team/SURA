@@ -539,9 +539,10 @@ sempre dentro do prazo e "expirado" sempre fora dele.
 
 | Cenário | Como reproduzir | Resultado |
 | --- | --- | --- |
-| Inativos só com filtro | Lista sem filtro de situação | Inativos e convites cancelados não aparecem |
+| Inativos só com filtro | Lista sem filtro de situação | Só os inativos não aparecem; convites cancelados e bloqueados aparecem |
+| Busca por e-mail | Buscar `carlos.menezes@` com `gestor@sura.test` e com `admin@sura.test` | Sem `users.personalData.read`, só o nome é considerado e nada aparece (ADR-055); com ela, Carlos Menezes |
 | Administrador único | `listUsers` com `filters.role: "admin"` e `status: "active"` (aviso no topo de Vínculos para a conta `admin`) | `totalItems` 1: só Marina Souza tem o `admin` (`MOCK_ADMIN_USER_EMAILS`); os demais perfis não têm usuários no mock |
-| CPF e endereço restritos | Detalhe com `gestor@sura.test` | Os dois campos não vêm na resposta |
+| Dados pessoais restritos | Lista e detalhe com `gestor@sura.test` | CPF, e-mail e telefone vêm mascarados (`maskedCpf`, `maskedEmail` e `maskedPhone`), e o endereço não vem; no próprio cadastro, vem tudo |
 | Último responsável | Inativar **Ana Prado**, ou transferi-la para outra propriedade | 409 `USER_IS_LAST_PROPERTY_MANAGER`, com `details.propertyIds`; nada muda |
 | Principal com outros responsáveis | Inativar **Carla Meneses**, ou transferi-la para outra propriedade, sem `primaryManagers` | 409 `USER_IS_PRIMARY_PROPERTY_MANAGER`, com `details.properties` (`propertyId`, `propertyName` e `remainingManagers`); nada muda. Com `primaryManagers` de um dos que ficam, conclui e troca o principal |
 | `primaryManagers` inválido | Propriedade em que a pessoa não é a principal, propriedade repetida ou alguém que não fica | 400 `VALIDATION_ERROR`, `details.field: "primaryManagers"` |

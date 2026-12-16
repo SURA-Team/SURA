@@ -27,6 +27,10 @@ export const COLLEAGUE_SELECTION = Object.freeze({
  * `busy` marca a linha do colega cuja conversa está abrindo. `note` troca o
  * cargo por um aviso e apaga a linha, como "Já participa do grupo" (CHAT
  * 22.23). `isLast` tira a divisória da última linha do cartão.
+ *
+ * `tag` mostra uma etiqueta ao lado do nome e o cadeado no lugar da seta, como
+ * "Contato pela liderança" da pessoa de perfil restrito (SPEC-023, CHAT 23.14);
+ * o toque continua chamando `onPress`.
  */
 export default function ColleagueRow({
   profile,
@@ -38,6 +42,7 @@ export default function ColleagueRow({
   note,
   isLast = false,
   accessibilityHint,
+  tag,
 }) {
   const { name, detail, avatar } = describeColleague(profile);
   const isSelectable = typeof selected === "boolean";
@@ -53,7 +58,11 @@ export default function ColleagueRow({
   return (
     <Pressable
       accessibilityHint={isLocked ? undefined : hint}
-      accessibilityLabel={isLocked ? `${name}, ${note}` : colleagueAccessibilityLabel(profile)}
+      accessibilityLabel={
+        isLocked
+          ? `${name}, ${note}`
+          : [colleagueAccessibilityLabel(profile), tag].filter(Boolean).join(", ")
+      }
       accessibilityRole={isSelectable ? selection : "button"}
       accessibilityState={
         isSelectable ? { disabled: disabled || isLocked, checked: selected } : { disabled, busy }
@@ -69,16 +78,27 @@ export default function ColleagueRow({
     >
       <Avatar name={avatar.name} size={44} uri={avatar.uri} />
       <View style={styles.texts}>
-        <Text numberOfLines={1} style={styles.name}>
-          {name}
-        </Text>
+        <View style={styles.nameLine}>
+          <Text numberOfLines={1} style={styles.name}>
+            {name}
+          </Text>
+          {tag ? (
+            <View style={styles.tag}>
+              <Text numberOfLines={1} style={styles.tagText}>
+                {tag}
+              </Text>
+            </View>
+          ) : null}
+        </View>
         {note || detail ? (
           <Text numberOfLines={2} style={styles.detail}>
             {note || detail}
           </Text>
         ) : null}
       </View>
-      {isLocked ? null : isSelectable ? (
+      {isLocked ? null : tag ? (
+        <Icon color={colors.status.warningText} name="lock" size={20} />
+      ) : isSelectable ? (
         <SelectionMark
           checked={selected}
           single={selection === COLLEAGUE_SELECTION.SINGLE}
@@ -101,10 +121,25 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.72 },
   disabled: { opacity: 0.5 },
   texts: { flex: 1, minWidth: 0, gap: 2 },
+  nameLine: { flexDirection: "row", alignItems: "center", gap: 8 },
   name: {
     ...typography.p,
     ...fontVariants.inter.semiBold,
+    flexShrink: 1,
     color: colors.text.primary,
+  },
+  tag: {
+    flexShrink: 0,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 12,
+    backgroundColor: colors.status.warningBackground,
+  },
+  tagText: {
+    fontSize: 12,
+    lineHeight: 16,
+    ...fontVariants.inter.semiBold,
+    color: colors.status.warningText,
   },
   detail: {
     ...typography.small,

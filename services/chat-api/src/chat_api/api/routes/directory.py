@@ -39,6 +39,7 @@ def search_chat_directory(
         page_size=query.pageSize,
         access_token=access_token,
         correlation_id=correlation_id,
+        exclude_restricted=query.excludeRestricted,
     )
     return build_success_response(
         {

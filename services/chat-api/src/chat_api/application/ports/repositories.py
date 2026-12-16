@@ -20,6 +20,7 @@ from chat_api.domain.conversation import (
     ConversationShape,
     ParticipantRole,
 )
+from chat_api.domain.conversation_request import RequestState, RequestStatus
 from chat_api.domain.history import HistoryEntry
 from chat_api.domain.member import MemberState
 from chat_api.domain.message import DeletionReason, Message, MessageKind
@@ -127,6 +128,50 @@ class ConversationRepository(Protocol):
         can_publish: bool | None = None,
     ) -> bool: ...
 
+    # Solicitacoes e perfil restrito (SPEC-023).
+
+    def lock_current_participation(
+        self, conversation_id: str, user_id: str
+    ) -> Participation | None:
+        """Le o periodo vigente com trava da linha ate o fim da transacao (acoes de R5)."""
+        ...
+
+    def save_request_state(
+        self, conversation_id: str, user_id: str, state: RequestState, at: datetime
+    ) -> bool:
+        """Grava `request_status`, `request_status_changed_at` e `request_first_seq` do
+        periodo vigente; devolve False se nao havia um."""
+        ...
+
+    def authorize_continuation(self, conversation_id: str, user_id: str, at: datetime) -> bool:
+        """Preenche `continuation_authorized_at` do periodo vigente, se ainda vazio.
+
+        Devolve True so quando preencheu agora; uma vez preenchida, nao muda (R8).
+        """
+        ...
+
+    def list_request_page(
+        self,
+        user_id: str,
+        status: RequestStatus,
+        after: tuple[datetime, str] | None,
+        limit: int,
+    ) -> list[CurrentParticipation]:
+        """Pagina de Solicitacoes (`pending`) ou Arquivadas (`archived`), da atividade mais
+        recente, so com `last_message_at` e `request_first_seq` preenchidos. `after` e
+        `(last_activity_at, id)` do ultimo item da pagina anterior."""
+        ...
+
+    def list_request_folder(
+        self, user_id: str, status: RequestStatus
+    ) -> list[CurrentParticipation]:
+        """A pasta inteira, na mesma ordem, para a busca e o filtro (R10)."""
+        ...
+
+    def count_pending_requests(self, user_id: str) -> int:
+        """`pendingCount`: solicitacoes `pending` ja visiveis (com mensagem)."""
+        ...
+
 
 class HistoryRepository(Protocol):
     """Historico funcional da conversa (`conversation_history`), so inclusao e leitura."""
@@ -206,6 +251,13 @@ class MessageRepository(Protocol):
 
     def advance_read(self, conversation_id: str, user_id: str, last_read_seq: int) -> None:
         """Avanca o `last_read_seq` do periodo vigente, so para cima e ate o `last_seq`."""
+        ...
+
+    def get_many_by_seq(
+        self, keys: Sequence[tuple[str, int]]
+    ) -> dict[tuple[str, int], Message]:
+        """Mensagens por `(conversation_id, seq)`, numa consulta; a chave sem mensagem
+        nao volta. Base do `excerpt` de Solicitacoes (SPEC-023)."""
         ...
 
     # SPEC-031 (T035): edicao da mensagem, na transacao do caso de uso.

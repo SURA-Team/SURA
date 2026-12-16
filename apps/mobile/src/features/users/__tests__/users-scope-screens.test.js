@@ -197,7 +197,7 @@ describe("lista de usuários aberta pela propriedade (SPEC-005, história 3, cen
       expect.objectContaining({ filters: { propertyId: property.id } }),
       expect.anything(),
     );
-    expect(texts()).toContain(`Propriedade: ${property.name}`);
+    expect(texts()).toContain(property.name);
   });
 });
 
@@ -217,6 +217,7 @@ describe("lista de usuários aberta pelo cargo (SPEC-007, história 4, cenário 
       expect.objectContaining({ filters: { jobTitleId: jobTitle.id } }),
       expect.anything(),
     );
-    expect(texts()).toContain(`Cargo: ${jobTitle.name}`);
+    // O chip mostra só o nome, como o da propriedade acima (SPEC-015).
+    expect(texts()).toContain(jobTitle.name);
   });
 });
