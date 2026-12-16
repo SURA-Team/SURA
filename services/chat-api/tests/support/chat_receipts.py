@@ -175,3 +175,63 @@ class NoticeListener:
 
     def close(self) -> None:
         self._connection.close()
+
+
+# --- Fase 3 (US1): pela API e pela conexao em tempo real ---------------------------------
+
+MESSAGES_PATH = "/api/v1/chat/conversations/{}/messages"
+
+
+def send_rest(app: Any, conversation_id: str, author: str, body: str = "oi") -> dict[str, Any]:
+    """`sendMessage` pela API; devolve a `Message` da resposta."""
+
+    from chat_app import token
+
+    response = app.client.post(
+        MESSAGES_PATH.format(conversation_id),
+        json={"clientMessageId": str(uuid.uuid4()), "body": body},
+        headers=token(author),
+    )
+    assert response.status_code == 201, response.text
+    return response.json()["data"]
+
+
+def mark_read(app: Any, conversation_id: str, user_id: str, last_read_seq: int) -> None:
+    from chat_app import token
+
+    response = app.client.post(
+        f"/api/v1/chat/conversations/{conversation_id}/read",
+        json={"lastReadSeq": last_read_seq},
+        headers=token(user_id),
+    )
+    assert response.status_code == 204, response.text
+
+
+def list_messages(app: Any, conversation_id: str, user_id: str) -> list[dict[str, Any]]:
+    from chat_app import token
+
+    response = app.client.get(MESSAGES_PATH.format(conversation_id), headers=token(user_id))
+    assert response.status_code == 200, response.text
+    return response.json()["data"]["items"]
+
+
+def confirm(websocket: Any, message_id: str) -> None:
+    websocket.send_json({"action": "confirmDelivery", "messageId": message_id})
+
+
+def ping_is_next(websocket: Any) -> None:
+    """Nada chegou antes do `pong`. Como a conexao trata as mensagens do aparelho em
+    sequencia, o `pong` tambem mostra que as confirmacoes anteriores ja foram tratadas."""
+
+    from chat_realtime import receive_json_within
+
+    websocket.send_json({"action": "ping"})
+    assert receive_json_within(websocket) == {"type": "pong"}
+
+
+def next_event(websocket: Any, event_type: str) -> dict[str, Any]:
+    from chat_realtime import receive_json_within
+
+    event = receive_json_within(websocket)
+    assert event["type"] == event_type, event
+    return event

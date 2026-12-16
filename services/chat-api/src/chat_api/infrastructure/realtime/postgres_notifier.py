@@ -120,10 +120,14 @@ def libpq_dsn(database_url: str) -> str:
 
 
 def notice_queue_key(payload: dict[str, Any]) -> str | None:
-    """A fila do aviso: a conversa, para `message`; `None` trata o aviso na hora."""
+    """A fila do aviso: a conversa, para `message` e `receipts` (SPEC-025, decisao D15:
+    o recibo chega ao autor em ordem, depois do `message.created`); `None` trata o aviso
+    na hora."""
 
     conversation_id = payload.get("conversationId")
-    if payload.get("type") == NOTICE_MESSAGE and isinstance(conversation_id, str):
+    if payload.get("type") in (NOTICE_MESSAGE, NOTICE_RECEIPTS) and isinstance(
+        conversation_id, str
+    ):
         return conversation_id
     return None
 

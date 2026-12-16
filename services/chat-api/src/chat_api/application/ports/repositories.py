@@ -335,6 +335,18 @@ class MessageReceipts:
     receipts: dict[str, Receipt]
 
 
+@dataclass(frozen=True, slots=True)
+class RecipientReceipt:
+    """O recibo de um destinatario numa mensagem de outro autor, para o evento
+    `receipt.updated` (SPEC-025, T030)."""
+
+    message_id: str
+    seq: int
+    author_user_id: str
+    delivered_at: datetime
+    read_at: datetime | None
+
+
 class ReceiptRepository(Protocol):
     """Recibos de entrega e leitura (`message_receipts`) e a marca `delivered_seq` da
     participacao - SPEC-025.
@@ -389,6 +401,19 @@ class ReceiptRepository(Protocol):
 
     def message_receipts(self, conversation_id: str, message_id: str) -> MessageReceipts:
         """Periodos da conversa e recibos de uma mensagem."""
+        ...
+
+    def recipient_receipts(
+        self,
+        conversation_id: str,
+        recipient_user_id: str,
+        from_seq: int,
+        to_seq: int,
+        author_user_ids: Sequence[str],
+    ) -> list[RecipientReceipt]:
+        """Recibos de `recipient_user_id` nas mensagens com `seq` de `from_seq` a `to_seq`
+        cujos autores estao em `author_user_ids`, em ordem de `seq`, sem as excluidas, que
+        nao mostram status (SPEC-031) - SPEC-025, T030."""
         ...
 
 

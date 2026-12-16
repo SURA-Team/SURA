@@ -870,6 +870,8 @@ describe("chat-service pelo mock", () => {
         clientMessageId,
         // SPEC-031: o prazo para editar e excluir, só ao autor.
         editableUntil: expect.any(String),
+        // SPEC-025: o status, só ao autor.
+        deliveryStatus: "sent",
       });
 
       const adminList = await allConversations(ADMIN);
@@ -1109,6 +1111,7 @@ describe("chat-service pelo mock", () => {
           ...sent,
           clientMessageId: undefined,
           editableUntil: undefined,
+          deliveryStatus: undefined,
         });
         expect(colleague.events[0].data.message).not.toHaveProperty("clientMessageId");
         expect(outsider.events).toEqual([]);

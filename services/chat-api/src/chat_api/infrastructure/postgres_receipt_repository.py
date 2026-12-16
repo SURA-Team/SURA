@@ -28,6 +28,7 @@ from chat_api.application.ports.repositories import (
     MessageReceipts,
     ReceiptChange,
     ReceiptCounts,
+    RecipientReceipt,
 )
 from chat_api.domain.receipts import ParticipationPeriod, Receipt
 
@@ -303,6 +304,50 @@ class PostgresReceiptRepository:
             )
         }
         return MessageReceipts(periods=periods, receipts=receipts)
+
+    def recipient_receipts(
+        self,
+        conversation_id: str,
+        recipient_user_id: str,
+        from_seq: int,
+        to_seq: int,
+        author_user_ids: Sequence[str],
+    ) -> list[RecipientReceipt]:
+        conversation_uuid = _parse_uuid(conversation_id)
+        if conversation_uuid is None or not author_user_ids or to_seq < from_seq:
+            return []
+        rows = self._session.execute(
+            text(
+                """
+                SELECT m.id, m.seq, m.author_user_id, r.delivered_at, r.read_at
+                FROM message_receipts AS r
+                JOIN messages AS m ON m.id = r.message_id
+                WHERE r.conversation_id = :conversation_id
+                  AND r.recipient_user_id = :recipient
+                  AND m.seq BETWEEN :from_seq AND :to_seq
+                  AND m.author_user_id IN :authors
+                  AND m.deleted_at IS NULL
+                ORDER BY m.seq
+                """
+            ).bindparams(bindparam("authors", expanding=True)),
+            {
+                "conversation_id": conversation_uuid,
+                "recipient": recipient_user_id,
+                "from_seq": from_seq,
+                "to_seq": to_seq,
+                "authors": list(author_user_ids),
+            },
+        )
+        return [
+            RecipientReceipt(
+                message_id=str(row.id),
+                seq=row.seq,
+                author_user_id=row.author_user_id,
+                delivered_at=row.delivered_at,
+                read_at=row.read_at,
+            )
+            for row in rows
+        ]
 
     def _changed_range(self, statement: str, params: dict[str, Any]) -> ReceiptChange | None:
         row = self._session.execute(text(statement), params).one()

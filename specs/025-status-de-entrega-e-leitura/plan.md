@@ -114,6 +114,14 @@ Ponto em aberto: **DEC-098** (pendente, para a Bianca). `[NEEDS CLARIFICATION: D
 | D13 | O `ReceiptService` não falha quem chama: a confirmação inválida devolve falso e a entrega implícita, com erro, só registra `chat_receipts_failed`. A leitura (`record_read`) roda na transação de quem chama, e o erro dela sobe, como o do `advance_read` | A entrega é secundária à resposta (R2); a leitura é parte do avanço da marca, que já desfaz tudo junto | Engolir também o erro da leitura, com savepoint próprio |
 | D14 | O teste do expurgo (T063) entra já com a base, porque o #206 recebeu merge e o `ON DELETE CASCADE` nasce na migração da T005 | Confere a cascata junto com a tabela que a cria | Mover o teste para a Fase 6, sem mudar o conteúdo |
 
+### Da implementação (Fase 3, história 1)
+
+| Id | Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-16) | Motivo | Como desfazer |
+| --- | --- | --- | --- |
+| D15 | O aviso `receipts` entra na fila por conversa da escuta, como o `message` (`notice_queue_key`), em vez de ser tratado na hora, como o `messageUpdated` | Tratados ao mesmo tempo, o recibo de entrega lido antes do de leitura poderia chegar depois dele e voltar o status do autor de "lida" para "entregue"; na fila, o recibo também chega depois do `message.created` da mesma conversa | Tirar `receipts` de `notice_queue_key`; o recibo volta a ser tratado na hora, e o aplicativo passa a ignorar o status que regride |
+| D16 | O `message.created` enviado às outras conexões do autor leva `deliveryStatus: sent` na conversa 1 pra 1 e no grupo, como a resposta de `sendMessage` (modelo de dados, "Status resumido"); a repetição de `sendMessage` com o mesmo `clientMessageId` devolve o status de agora, e não `sent` | O outro aparelho do autor mostra o status sem nova busca, e a repetição não faz o status voltar | Tirar o campo do evento e devolver `sent` também na repetição |
+| D17 | `Participation` ganha `delivered_seq`, lido com o período, para a lista de conversas só gravar a entrega implícita onde `lastSeq > delivered_seq`, sem abrir transação nas demais (D2, D3) | Sem o filtro, cada `listConversations` abriria uma transação com trava por conversa da página | Tirar o campo e deixar o filtro só no repositório (`record_delivery_up_to`), que já devolve `None` sem mudança |
+
 Nenhuma decisão nova é de mão única pelo teste do `AGENTS.md`: nada altera dado já salvo em produção (a SPEC-024 ainda não está em produção), o contrato só recebe acréscimos, a regra de quem vê a leitura já está decidida (DEC-006 q1, DEC-015 q6, FR-007) e não há custo nem fornecedor.
 
 ## Contratos e decisões do acervo

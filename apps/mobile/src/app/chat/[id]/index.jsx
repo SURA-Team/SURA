@@ -35,7 +35,7 @@ import { setOpenConversation } from "@/features/chat/open-conversation";
 import useConversationMessages, { LOAD_STATUS } from "@/features/chat/useConversationMessages";
 import useMessageDeletion, { DELETION_KIND } from "@/features/chat/useMessageDeletion";
 import useMessageEditDraft from "@/features/chat/useMessageEditDraft";
-import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
+import useRealtimeStatus, { RECEIPTS_OFFLINE_NOTICE } from "@/features/chat/useRealtimeStatus";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import useServiceLoad from "@/hooks/useServiceLoad";
@@ -51,7 +51,8 @@ const CREATED_NOTICES = Object.freeze({
 
 // Sem conexão na conversa (cenário 3.1; CHAT 24.09): as mensagens escritas
 // esperam a internet e são enviadas sozinhas quando ela volta (DEC-111, que
-// substitui a DEC-050 q1).
+// substitui a DEC-050 q1). Sem mensagens esperando, o aviso fala dos sinais de
+// entrega e leitura (SPEC-025, CHAT 25.03; `RECEIPTS_OFFLINE_NOTICE`).
 const OFFLINE_NOTICE = "Sem internet. As mensagens serão enviadas quando a internet voltar.";
 const OFFLINE_SUBTITLE = "Aguardando conexão";
 
@@ -276,7 +277,12 @@ export default function ConversationScreen() {
         subtitle={isOffline ? OFFLINE_SUBTITLE : undefined}
       />
       {isOffline ? (
-        <OfflineBanner message={offlineNoticeOfSection(actionSections[0]) ?? OFFLINE_NOTICE} />
+        <OfflineBanner
+          message={
+            offlineNoticeOfSection(actionSections[0]) ??
+            (messages.isWaiting ? OFFLINE_NOTICE : RECEIPTS_OFFLINE_NOTICE)
+          }
+        />
       ) : null}
       <View style={styles.body}>
         {messages.status === LOAD_STATUS.ERROR ? (

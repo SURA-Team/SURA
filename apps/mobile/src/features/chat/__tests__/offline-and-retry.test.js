@@ -84,7 +84,8 @@ const ADMIN = Object.freeze({ id: ADMIN_ACCOUNT.id, roles: [...ADMIN_ACCOUNT.rol
 const CARLOS = Object.freeze({ id: "user-2", roles: ["employee"] });
 const contextOf = (user) => ({ roles: user.roles, userId: user.id });
 
-const CONVERSATION_OFFLINE = "Sem internet. As mensagens serão enviadas quando a internet voltar.";
+// Sem mensagens esperando a internet, o aviso é o do CHAT 25.03 (SPEC-025, T033).
+const CONVERSATION_OFFLINE = "Sem internet. Os sinais de entrega e leitura podem estar desatualizados.";
 const LIST_OFFLINE = "Sem conexão. Mostrando as conversas já carregadas.";
 const RECONNECTED = "Conectado de novo.";
 

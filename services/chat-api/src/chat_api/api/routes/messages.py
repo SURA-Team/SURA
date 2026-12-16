@@ -103,11 +103,14 @@ def mark_conversation_read(
     body: Annotated[MarkReadInput, Body()],
     principal: PrincipalDep,
     service: ServiceDep,
+    correlation_id: CorrelationIdDep,
 ) -> Response:
     """Avanca o ultimo `seq` visto; valor menor que o gravado nao muda nada (204)."""
 
     validate_query(NoQuery, request)
-    service.mark_conversation_read(principal, conversation_id, body.lastReadSeq)
+    service.mark_conversation_read(
+        principal, conversation_id, body.lastReadSeq, correlation_id=correlation_id
+    )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

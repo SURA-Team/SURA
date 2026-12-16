@@ -27,9 +27,10 @@ from chat_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
 )
-from chat_api.application.ports.repositories import UnitOfWork
+from chat_api.application.ports.repositories import RequestStatusReader, UnitOfWork
 from chat_api.application.profile_resolver import FreshUserLookup, ProfileResolver
 from chat_api.application.realtime_connection_service import RealtimeConnectionService
+from chat_api.application.receipt_service import ReceiptService
 from chat_api.domain.permissions import Principal
 from chat_api.infrastructure.audit import StructuredLogAuditTrail
 from chat_api.infrastructure.clients.auth_api_permission_resolver import (
@@ -55,6 +56,8 @@ from chat_api.infrastructure.database import (
 )
 from chat_api.infrastructure.postgres_unit_of_work import PostgresUnitOfWork
 from chat_api.infrastructure.realtime.realtime_log import RealtimeLog
+from chat_api.infrastructure.receipt_log import ReceiptLog
+from chat_api.infrastructure.request_status_reader import ProvisionalRequestStatusReader
 from chat_api.settings import ChatSettings, DependencySettings, load_chat_settings
 
 # Onde o identificador de correlacao da requisicao fica guardado, decidido uma vez so.
@@ -93,6 +96,27 @@ def get_realtime_connection_service(
     settings: Annotated[ChatSettings, Depends(get_chat_settings)],
 ) -> RealtimeConnectionService:
     return RealtimeConnectionService(unit_of_work, public_url=settings.realtime_public_url)
+
+
+@lru_cache
+def get_receipt_log() -> ReceiptLog:
+    return ReceiptLog(env=get_chat_settings().sura_env)
+
+
+def get_request_status_reader() -> RequestStatusReader:
+    """Situacao de Solicitacoes (SPEC-023). Provisorio ate o merge do #160 (T059)."""
+
+    return ProvisionalRequestStatusReader()
+
+
+def get_receipt_service(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    request_status: Annotated[RequestStatusReader, Depends(get_request_status_reader)],
+    log: Annotated[ReceiptLog, Depends(get_receipt_log)],
+) -> ReceiptService:
+    """Recibos de entrega e leitura (SPEC-025, T031)."""
+
+    return ReceiptService(unit_of_work, request_status, log)
 
 
 def get_member_sync_service(
@@ -254,8 +278,9 @@ def get_conversation_queries(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
     member_sync: Annotated[MemberSyncService, Depends(get_member_sync_service)],
+    receipts: Annotated[ReceiptService, Depends(get_receipt_service)],
 ) -> ConversationQueries:
-    return ConversationQueries(unit_of_work, profiles, member_sync)
+    return ConversationQueries(unit_of_work, profiles, member_sync, receipts=receipts)
 
 
 def get_direct_conversation_service(
@@ -288,12 +313,14 @@ def get_message_service(
     users: Annotated[UserDirectory, Depends(get_user_directory)],
     profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
     settings: Annotated[ChatSettings, Depends(get_chat_settings)],
+    receipts: Annotated[ReceiptService, Depends(get_receipt_service)],
 ) -> MessageService:
     return MessageService(
         unit_of_work,
         FreshUserLookup(users, profiles),
         profiles,
         edit_window_seconds=settings.message_edit_window_seconds,
+        receipts=receipts,
     )
 
 

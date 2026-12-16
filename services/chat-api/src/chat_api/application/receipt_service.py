@@ -30,7 +30,13 @@ from chat_api.application.ports.repositories import (
     UnitOfWork,
 )
 from chat_api.domain.conversation import Conversation, ConversationType
-from chat_api.domain.receipts import conversation_has_receipts, may_record
+from chat_api.domain.message import Message
+from chat_api.domain.receipts import (
+    DeliveryStatus,
+    conversation_has_receipts,
+    may_record,
+    status_from_counts,
+)
 
 ORIGIN_CONFIRM = "confirm"
 ORIGIN_FETCH = "fetch"
@@ -182,6 +188,40 @@ class ReceiptService:
                 origin=ORIGIN_FETCH,
                 messages=change.messages,
             )
+
+    def delivery_statuses(
+        self,
+        repos: Repositories,
+        *,
+        conversation: Conversation,
+        viewer_user_id: str,
+        messages: Sequence[Message],
+    ) -> dict[str, DeliveryStatus]:
+        """`deliveryStatus` das mensagens de `viewer_user_id` numa pagina, numa consulta so
+        (data-model, "Status resumido"). Nada para o canal (FR-004), para as mensagens de
+        outros autores (FR-007) nem para a excluida (SPEC-031)."""
+
+        if not conversation_has_receipts(conversation.shape.type):
+            return {}
+        own = [
+            m.id
+            for m in messages
+            if m.author_user_id == viewer_user_id and not m.is_deleted
+        ]
+        if not own:
+            return {}
+        counts = repos.receipts.counts_for_messages(conversation.id, own)
+        statuses: dict[str, DeliveryStatus] = {}
+        for message_id in own:
+            item = counts.get(message_id)
+            statuses[message_id] = (
+                status_from_counts(
+                    counting=item.counting, delivered=item.delivered, read=item.read
+                )
+                if item is not None
+                else DeliveryStatus.SENT
+            )
+        return statuses
 
     def record_read(
         self,

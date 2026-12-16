@@ -328,3 +328,65 @@ def test_repeticao_com_kind_explicito_devolve_a_mesma_mensagem(
     assert (first.status_code, again.status_code) == (201, 200)
     assert again.json()["data"]["id"] == first.json()["data"]["id"]
     assert _count(clean_engine) == 1
+
+
+# --- SPEC-025 (T017; cenario 1.1): `deliveryStatus` --------------------------------------
+
+
+def test_cenario_1_1_envio_devolve_delivery_status_sent(
+    chat_app: ChatTestApp, clean_engine: Engine
+) -> None:
+    from chat_receipts import open_conversation
+
+    from chat_api.domain.conversation import ConversationType
+
+    chat_app.users.put("u-1")
+    chat_app.users.put("u-2")
+    direct_id = open_conversation(clean_engine, ConversationType.DIRECT, "u-1", "u-2")
+    group_id = open_conversation(clean_engine, ConversationType.GROUP, "u-1", "u-2")
+
+    for conversation_id in (direct_id, group_id):
+        response = _send(chat_app, conversation_id, "u-1")
+        assert response.status_code == 201, response.text
+        assert_openapi_schema(response.json(), "MessageEnvelope")
+        assert response.json()["data"]["deliveryStatus"] == "sent"
+
+
+def test_cenario_1_1_lista_traz_delivery_status_so_nas_mensagens_proprias(
+    chat_app: ChatTestApp, clean_engine: Engine
+) -> None:
+    from chat_receipts import open_conversation
+
+    from chat_api.domain.conversation import ConversationType
+
+    chat_app.users.put("u-1")
+    chat_app.users.put("u-2")
+    conversation_id = open_conversation(clean_engine, ConversationType.DIRECT, "u-1", "u-2")
+    assert _send(chat_app, conversation_id, "u-1", "minha").status_code == 201
+    assert _send(chat_app, conversation_id, "u-2", "do colega").status_code == 201
+
+    for viewer, own_seq, other_seq in (("u-1", 1, 2), ("u-2", 2, 1)):
+        response = _list(chat_app, conversation_id, viewer)
+        assert response.status_code == 200
+        by_seq = {m["seq"]: m for m in response.json()["data"]["items"]}
+        for item in by_seq.values():
+            assert_openapi_schema(item, "Message")
+        assert by_seq[own_seq]["deliveryStatus"] in {"sent", "delivered", "read"}
+        assert "deliveryStatus" not in by_seq[other_seq]
+
+
+def test_canal_nao_traz_delivery_status(chat_app: ChatTestApp, clean_engine: Engine) -> None:
+    from chat_receipts import open_conversation
+
+    from chat_api.domain.conversation import ConversationType
+
+    chat_app.users.put("u-1")
+    chat_app.users.put("u-2")
+    conversation_id = open_conversation(clean_engine, ConversationType.CHANNEL, "u-1", "u-2")
+
+    sent = _send(chat_app, conversation_id, "u-1")
+    listed = _list(chat_app, conversation_id, "u-1")
+
+    assert sent.status_code == 201, sent.text
+    assert "deliveryStatus" not in sent.json()["data"]
+    assert all("deliveryStatus" not in m for m in listed.json()["data"]["items"])

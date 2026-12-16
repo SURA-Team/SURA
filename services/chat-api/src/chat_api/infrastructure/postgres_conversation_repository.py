@@ -438,4 +438,5 @@ def _to_participation(model: ConversationParticipantModel) -> Participation:
         left_reason=LeftReason(model.left_reason) if model.left_reason else None,
         removed_by=model.removed_by,
         last_read_seq=model.last_read_seq,
+        delivered_seq=model.delivered_seq,
     )

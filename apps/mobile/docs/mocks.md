@@ -741,6 +741,22 @@ na prévia; editar a excluída responde 404 `MESSAGE_NOT_FOUND`, e excluir de
 novo devolve o aviso. Cada mudança chega como `message.updated` a quem entrou
 na conversa até o envio. Nos testes, `Date.now` adiantado passa do prazo.
 
+Status de entrega e leitura (SPEC-025): o mock guarda o recibo de cada
+mensagem e destinatário, fora dos canais, e devolve `deliveryStatus` só nas
+mensagens do próprio colaborador. A entrega vem do `confirmDelivery` mandado
+pela conexão e das buscas (`listConversations`, `getConversation` e
+`listConversationMessages`); a leitura, do avanço da marca
+(`markConversationRead` e o envio). Cada mudança chega como `receipt.updated`
+só às conexões do autor, com até 100 mensagens por evento; o `message.updated`
+não traz o status. As mensagens de exemplo do colaborador já lidas pelos
+colegas começam lidas. `getMessageInfo` responde 404 `MESSAGE_NOT_FOUND`
+(também na excluída), 409 para mensagem de outro autor ou de canal e, com
+`setChatMessageInfoMockScenario`, demora (`"slow"`) ou responde 503
+(`"error"`). Nos testes, `simulateRecipientDelivery` e `simulateRecipientRead`
+fazem um colega receber e ler, e `setMockConversationRequestPending` deixa a
+conversa 1 pra 1 em Solicitações para ele: quem enviou recebe
+`viewer.awaitingCounterpartAcceptance` e vê só "entregue" até o aceite.
+
 ### Tarefas (SPEC-035)
 
 `src/services/tasks/tasks-service.js` segue `createTask`, `getTask` e
