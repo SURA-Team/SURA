@@ -69,7 +69,6 @@ export default function RegistrationScreen() {
   const [photo, setPhoto] = useState(null);
   const [photoState, setPhotoState] = useState(PHOTO_STATE.EMPTY);
   const [photoFileId, setPhotoFileId] = useState(null);
-  const [photoPermissionDenied, setPhotoPermissionDenied] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitFailed, setSubmitFailed] = useState(false);
   const [isDone, setIsDone] = useState(false);
@@ -206,15 +205,13 @@ export default function RegistrationScreen() {
   }
 
   async function pickPhoto() {
-    setPhotoPermissionDenied(false);
     try {
       if (Platform.OS !== "web") {
         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        // A foto atual, se houver, continua; só o aviso aparece.
-        if (!permission.granted) {
-          setPhotoPermissionDenied(true);
-          return;
-        }
+        // Sem a permissão, a foto atual, se houver, continua. Até o frame deste
+        // estado (q1 do pedido à UX/UI), a tela não mostra texto próprio, e
+        // "Pular por agora" continua disponível (spec.md, casos de borda; FR-005).
+        if (!permission.granted) return;
       }
 
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -270,7 +267,6 @@ export default function RegistrationScreen() {
   }
 
   function removePhoto() {
-    setPhotoPermissionDenied(false);
     setPhoto(null);
     setPhotoFileId(null);
     setPhotoState(PHOTO_STATE.EMPTY);
@@ -450,13 +446,11 @@ export default function RegistrationScreen() {
         {step === STEP.PHOTO ? (
           <RegistrationPhotoStep
             errorMessage={
-              photoPermissionDenied
-                ? MESSAGES.PHOTO_PERMISSION_DENIED
-                : photoState === PHOTO_STATE.TOO_LARGE
-                  ? MESSAGES.PHOTO_TOO_LARGE
-                  : photoState === PHOTO_STATE.UNSUPPORTED_TYPE
-                    ? MESSAGES.PHOTO_UNSUPPORTED_TYPE
-                    : null
+              photoState === PHOTO_STATE.TOO_LARGE
+                ? MESSAGES.PHOTO_TOO_LARGE
+                : photoState === PHOTO_STATE.UNSUPPORTED_TYPE
+                  ? MESSAGES.PHOTO_UNSUPPORTED_TYPE
+                  : null
             }
             onPick={pickPhoto}
             onRemove={removePhoto}

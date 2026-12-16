@@ -143,9 +143,6 @@ export const MESSAGES = Object.freeze({
   // Tipo fora do ADR-015: nenhum frame desenha o texto (q3 do pedido à UX/UI no
   // PR da SPEC-017). Até a resposta, vale a orientação dos frames USR 17.12 a 17.16.
   PHOTO_UNSUPPORTED_TYPE: "JPEG, PNG, WebP ou HEIC, até 10 MB.",
-  // Mesmo texto do `ImagePickerField`.
-  PHOTO_PERMISSION_DENIED:
-    "Permita o acesso às fotos nas configurações do aparelho para escolher a imagem.",
 });
 
 /**

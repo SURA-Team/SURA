@@ -185,6 +185,20 @@ describe("US4 — foto de perfil opcional (USR 17.12 a 17.16)", () => {
     expect(usersService.uploadProfilePhoto).not.toHaveBeenCalled();
   });
 
+  it("permissão às fotos negada: sem texto próprio até o frame (q1) e \"Pular por agora\" disponível", async () => {
+    await goToPhoto();
+    const before = texts();
+    ImagePicker.requestMediaLibraryPermissionsAsync.mockResolvedValueOnce({ granted: false });
+
+    await press("Escolher foto");
+
+    expect(ImagePicker.launchImageLibraryAsync).not.toHaveBeenCalled();
+    expect(usersService.uploadProfilePhoto).not.toHaveBeenCalled();
+    expect(texts()).toEqual(before);
+    expect(button("Pular por agora")).toBeTruthy();
+    expect(isDisabled("Continuar: Revisão")).toBe(false);
+  });
+
   it("tipo fora do ADR-015 é recusado na escolha, no estado \"Erro no arquivo\" (T058)", async () => {
     await goToPhoto();
     chooseImage({ ...SMALL_PHOTO, fileName: "marina.gif", mimeType: "image/gif" });
