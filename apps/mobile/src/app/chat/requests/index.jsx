@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Keyboard, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
@@ -35,6 +35,9 @@ import useDebouncedValue from "@/hooks/useDebouncedValue";
 import { markUserInteraction } from "@/services/chat/realtime/user-activity";
 import { REQUEST_FOLDER } from "@/services/chat/chat-types";
 import { colors, fontVariants, typography } from "@/theme";
+
+/** Folga acima da busca quando ela sobe para o topo da rolagem. */
+const TOOLS_TOP_MARGIN = 12;
 
 /**
  * Solicitações (SPEC-023, histórias 1 e 3; CHAT 23.02 a 23.06, 23.11, 23.12,
@@ -89,6 +92,20 @@ export default function ConversationRequestsScreen() {
   const hasItems = requests.items.length > 0;
   const isEmptyFolder = !requests.isLoading && !requests.error && !hasItems && !isFiltered;
   const showsTools = !isEmptyFolder && !(requests.error && !keepsList);
+  const hasNoResults = !requests.isLoading && !requests.error && !hasItems && isFiltered;
+
+  // Com o teclado aberto, "Limpar busca e filtro" ficava atrás dele (cenário 3.3). A
+  // busca sobe para o topo, e o cartão inteiro cabe acima do teclado.
+  const scrollRef = useRef(null);
+  const toolsTopRef = useRef(0);
+  useEffect(() => {
+    if (!hasNoResults || !Keyboard.isVisible()) return undefined;
+
+    const frame = requestAnimationFrame(() =>
+      scrollRef.current?.scrollTo({ y: Math.max(0, toolsTopRef.current - TOOLS_TOP_MARGIN), animated: true }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [hasNoResults, term, propertyType]);
 
   function renderList() {
     if (requests.isLoading && !hasItems) {
@@ -172,6 +189,7 @@ export default function ConversationRequestsScreen() {
       <KeyboardAwareScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
       >
         {showsOffline ? <OfflineBanner message={REQUESTS_OFFLINE_NOTICE} /> : null}
@@ -201,7 +219,12 @@ export default function ConversationRequestsScreen() {
           <Text style={styles.hint}>{INBOX_HINT}</Text>
         ) : null}
         {showsTools ? (
-          <>
+          <View
+            onLayout={(event) => {
+              toolsTopRef.current = event.nativeEvent.layout.y;
+            }}
+            style={styles.tools}
+          >
             <SearchField
               accessibilityLabel="Buscar solicitação pelo nome"
               maxLength={CHAT_SEARCH_MAX_LENGTH}
@@ -212,7 +235,7 @@ export default function ConversationRequestsScreen() {
               value={search}
             />
             <FilterPills onChange={setPropertyType} options={REQUEST_FILTERS} value={propertyType} />
-          </>
+          </View>
         ) : null}
         {renderList()}
       </KeyboardAwareScrollView>
@@ -233,6 +256,7 @@ const styles = StyleSheet.create({
   },
   hint: { ...typography.small, ...fontVariants.inter.regular, color: colors.text.muted },
   caption: { ...typography.small, ...fontVariants.inter.medium, color: colors.text.secondary, marginBottom: -4 },
+  tools: { gap: 16 },
   search: { flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
   loadMore: { alignSelf: "center", borderRadius: 10 },
 });

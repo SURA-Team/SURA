@@ -34,7 +34,7 @@ jest.mock("expo-network", () => ({
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { router } = require("expo-router");
-const { Text, TextInput } = require("react-native");
+const { Keyboard, ScrollView, Text, TextInput, View } = require("react-native");
 const Button = require("@/components/ui/Button").default;
 const {
   FilterPills,
@@ -192,6 +192,29 @@ describe("Solicitações (CHAT 23.02 a 23.06, 23.11, 23.12 e 23.21)", () => {
     expect(texts()).toContain("Não há solicitações de “Bea” vindas da Sede.");
     await press(buttonWithLabel("Limpar busca e filtro").props.onPress);
     expect(rowNames()).toHaveLength(3);
+  });
+
+  it("com o teclado aberto, a tela rola até o botão de limpar aparecer (cenário 3.3)", async () => {
+    const isVisible = jest.spyOn(Keyboard, "isVisible").mockReturnValue(false);
+    await render(ConversationRequestsScreen);
+    const scrollTo = jest.spyOn(renderer.root.findByType(ScrollView).instance, "scrollTo");
+    const tools = renderer.root
+      .findAllByType(View)
+      .find((node) => node.props.onLayout && node.findAllByType(FilterPills).length > 0);
+    await act(async () => {
+      tools.props.onLayout({ nativeEvent: { layout: { y: 300 } } });
+    });
+
+    // Sem o teclado, o cartão já aparece: nada rola.
+    await press(renderer.root.findByType(FilterPills).props.onChange, "headquarters");
+    await typeSearch("Bea");
+    expect(texts()).toContain("Nenhuma solicitação encontrada");
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    isVisible.mockReturnValue(true);
+    await typeSearch("Beat");
+    await settle();
+    expect(scrollTo).toHaveBeenCalledWith({ y: 288, animated: true });
   });
 
   it("erro ao carregar, com tentar de novo (CHAT 23.21)", async () => {
