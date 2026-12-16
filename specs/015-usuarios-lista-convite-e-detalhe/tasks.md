@@ -197,7 +197,7 @@ description: "Lista de tarefas da SPEC-015 — Usuários: lista, convite, detalh
 - [x] T063 Voltar o `x-sura-status` a `IMPLEMENTADO` em `docs/04-contratos/openapi/usuarios.openapi.yaml`: `listUsers` depois de T009, T021 e T023, `getUser` depois de T009 e `inactivateUser` depois de T058. Não mexer no cabeçalho nem em `info.version` (C11). Validar com `npx --yes @redocly/cli@latest lint usuarios autenticacao-e-acessos`
 - [x] T064 Aplicar as respostas da DEC-105 na [Especificação de UX/UI — Usuários](../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md) (o `plan.md`, o `research.md` e o `spec.md` já as trazem, desde 2026-12-14)
 - [x] T065 Rodar as verificações do [quickstart.md](quickstart.md): `python -m ruff check services/users-api/src services/users-api/tests`, `python -m pytest services/users-api`, `npm --prefix apps/mobile test` e `npm --prefix apps/mobile run lint`
-- [ ] T066 Percorrer o roteiro manual do [quickstart.md](quickstart.md) com os serviços locais, inclusive o passo 5 (nenhum dado completo no corpo da resposta) e o passo 15 (achar um usuário em até 3 interações, SC-006). Registrar o resultado na descrição do PR
+- [x] T066 Percorrer o roteiro manual do [quickstart.md](quickstart.md) com os serviços locais, inclusive o passo 5 (nenhum dado completo no corpo da resposta) e o passo 15 (achar um usuário em até 3 interações, SC-006). Registrar o resultado na descrição do PR
 - [x] T067 Completar a descrição do PR #196: decisões do plan.md em "Decisão / Motivo / Como desfazer", divergências com o Figma tela por tela, pedidos à UX/UI, conflitos com os PRs da tabela do plan.md e os documentos que citam os arquivos alterados
 
 ---
