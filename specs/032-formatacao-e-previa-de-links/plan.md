@@ -118,6 +118,10 @@ Como desfazer: voltar `body` a obrigatório antes da primeira publicação do ap
 Motivo: evita reservar números para specs que podem mudar de ordem.
 Como desfazer: nenhuma ação: é só ordem de arquivo.
 
+**Edição só da prévia, com o texto igual (T075 e T077).** Decisão (Tech Lead, Bianca Volpato, 2026-12-16): vale a N8 da SPEC-031. A edição com o mesmo texto não grava nada e não olha `linkPreviewId`, e no app o botão de salvar fica desabilitado. Para tirar ou trocar a prévia, o autor muda o texto.
+Motivo: coerência com a N8; uma edição sem mudança de texto não vira "editada" nem gera aviso ou auditoria.
+Como desfazer: na edição, tratar `linkPreviewId` mesmo com o texto igual, gravando só a prévia e emitindo o `message.updated`; e habilitar o salvar no app quando a prévia mudar.
+
 ## Decisões técnicas novas (mão dupla, para veto do Tech Lead)
 
 Aplicadas neste plano pela recomendação; o Tech Lead pode vetar no relatório da etapa.
