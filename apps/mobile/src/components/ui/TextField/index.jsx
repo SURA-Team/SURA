@@ -43,6 +43,9 @@ export const FIELD_APPEARANCES = Object.freeze({
  *   como a borda mais grossa e escura dos frames de cargo (CARG 07.19).
  * @param {string} [labelAside] texto curto à direita do rótulo, como "Opcional"
  *   (CARG 07.14).
+ * @param {object} [labelStyle] ajuste do rótulo para frames que o desenham
+ *   diferente, como os do envio de arquivo (ARQ 01.03 e 01.04).
+ * @param {object} [inputStyle] ajuste da caixa do campo, pelo mesmo motivo.
  * @param {boolean} [disabled] campo que ainda não aceita digitação, com o fundo
  *   cinza, como a hora do prazo antes da data (TAR 35.01).
  */
@@ -61,12 +64,12 @@ const HINT_TONE_STYLES = {
  * Rótulo do campo, com "Opcional" à direita quando o campo não é obrigatório
  * (SPEC-005, FR-026; frames PROP 05.05 e 13.01).
  */
-export function FieldLabel({ label, optional = false }) {
-  if (!optional) return <Text style={styles.label}>{label}</Text>;
+export function FieldLabel({ label, optional = false, style }) {
+  if (!optional) return <Text style={[styles.label, style]}>{label}</Text>;
 
   return (
     <View style={styles.labelRow}>
-      <Text style={[styles.label, styles.labelText]}>{label}</Text>
+      <Text style={[styles.label, styles.labelText, style]}>{label}</Text>
       <Text style={styles.optional}>Opcional</Text>
     </View>
   );
@@ -105,27 +108,30 @@ export default function TextField({
   inputRef,
   onFocus,
   style,
+  labelStyle,
+  inputStyle,
+  iconLeft,
   ...textInputProps
 }) {
   const internalRef = useRef(null);
   const effectiveRef = inputRef ?? internalRef;
   const handleFocus = useKeyboardAwareInput(effectiveRef, onFocus);
   const isFrame = appearance === FIELD_APPEARANCES.FRAME;
-  const labelStyle = [styles.label, isFrame && frameFieldStyles.label];
+  const resolvedLabelStyle = [styles.label, isFrame && frameFieldStyles.label, labelStyle];
 
   return (
     <View style={[styles.container, style]}>
       {labelAside ? (
         <View style={styles.labelRow}>
-          <Text style={[labelStyle, styles.labelFlex]}>{label}</Text>
+          <Text style={[resolvedLabelStyle, styles.labelFlex]}>{label}</Text>
           <Text style={[styles.labelAside, isFrame && frameFieldStyles.hintText]}>
             {labelAside}
           </Text>
         </View>
       ) : optional ? (
-        <FieldLabel label={label} optional />
+        <FieldLabel label={label} optional style={labelStyle} />
       ) : (
-        <Text style={labelStyle}>{label}</Text>
+        <Text style={resolvedLabelStyle}>{label}</Text>
       )}
 
       {locked ? (
@@ -138,6 +144,31 @@ export default function TextField({
             {value}
           </Text>
           <Icon color={colors.palette.grey[500]} name="lock" size={16} />
+        </View>
+      ) : iconLeft ? (
+        // Ícone à esquerda, dentro da borda do campo (ex.: calendário, ARQ 01.33).
+        <View
+          style={[
+            styles.input,
+            error && styles.inputError,
+            error && errorTone === "warning" && styles.inputWarning,
+            disabled && styles.inputDisabled,
+          ]}
+        >
+          <Icon color={colors.palette.grey[500]} name={iconLeft} size={18} />
+          <TextInput
+            accessibilityLabel={label}
+            accessibilityState={{ ...accessibilityState, disabled, invalid: Boolean(error) }}
+            onChangeText={onChangeText}
+            onFocus={handleFocus}
+            placeholder={placeholder}
+            placeholderTextColor={colors.palette.grey[500]}
+            ref={effectiveRef}
+            style={[styles.inputText, styles.inputWithIcon, inputStyle]}
+            value={value}
+            {...textInputProps}
+            editable={disabled ? false : textInputProps.editable}
+          />
         </View>
       ) : (
         <TextInput
@@ -152,6 +183,7 @@ export default function TextField({
           style={[
             styles.input,
             styles.inputText,
+            inputStyle,
             appearance === FIELD_APPEARANCES.EDIT && styles.inputEdit,
             isFrame && frameFieldStyles.input,
             isFrame && frameFieldStyles.inputText,
@@ -261,6 +293,7 @@ export const frameFieldStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   container: { gap: 6 },
   ...fieldStyles,
+  inputWithIcon: { flex: 1, height: "100%", padding: 0 },
   hintRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   labelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   labelFlex: { flex: 1 },

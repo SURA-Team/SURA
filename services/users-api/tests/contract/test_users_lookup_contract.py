@@ -644,7 +644,7 @@ def test_sem_token_de_servico_fora_de_local_e_test_retorna_401(harness: Harness,
 def test_servico_que_nao_consome_a_operacao_retorna_403(harness: Harness) -> None:
     _use_environment("production")
 
-    response = _with_service_token(harness, "arquivos")
+    response = _with_service_token(harness, "chat")
 
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "FORBIDDEN"

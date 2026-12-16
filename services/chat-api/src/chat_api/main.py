@@ -31,9 +31,13 @@ from chat_api.api.routes import (
     conversations,
     directory,
     internal,
+    link_previews,
     messages,
     participants,
     realtime,
+)
+from chat_api.infrastructure.link_preview.link_preview_log import (
+    silence_http_client_logs,
 )
 from chat_api.infrastructure.realtime.realtime_log import install_websocket_log_filter
 
@@ -69,6 +73,8 @@ def create_app(realtime_factory: RealtimeFactory = default_realtime_runtime) -> 
     # nome, e `ticket` da conexao em tempo real nunca vai a log.
     install_access_log_filter()
     install_websocket_log_filter()
+    # O endereco pedido na previa de link nunca vai a log, nem com o raiz em INFO.
+    silence_http_client_logs()
 
     application = FastAPI(title="S.U.R.A. Chat API", version="0.0.1", lifespan=lifespan)
     application.state.realtime_factory = realtime_factory
@@ -77,6 +83,7 @@ def create_app(realtime_factory: RealtimeFactory = default_realtime_runtime) -> 
     application.include_router(conversations.router)
     application.include_router(participants.router)
     application.include_router(messages.router)
+    application.include_router(link_previews.router)
     application.include_router(realtime.router)
     application.include_router(directory.router)
     application.include_router(internal.router)

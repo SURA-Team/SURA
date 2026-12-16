@@ -51,6 +51,9 @@ export default function Button({
   loadingLabel,
   style,
   textStyle,
+  // Encolhe o rótulo até 85% para caber numa linha, em vez de cortá-lo com
+  // reticências, em telas estreitas ou com a fonte do sistema maior.
+  shrinkLabel = false,
   accessibilityLabel,
   ...pressableProps
 }) {
@@ -143,6 +146,8 @@ export default function Button({
 
           {label && (
             <Text
+              adjustsFontSizeToFit={shrinkLabel}
+              minimumFontScale={shrinkLabel ? 0.85 : undefined}
               numberOfLines={1}
               style={[
                 styles.text,

@@ -9,8 +9,10 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from files_contract_support import (
     BUCKET,
+    CHAT_TOKEN,
     CREATE_ONLY_TOKEN,
     INVALID_TOKEN,
+    OTHER_UPLOADER_TOKEN,
     SCOPED_READER_TOKEN,
     STORAGE_ENDPOINT,
     UNAVAILABLE_TOKEN,
@@ -171,3 +173,45 @@ def test_FotoDePerfilDeOutraPessoaNaoRevelaASituacao(api: ContractContext) -> No
     response = api.preview_url(file_id)
 
     assert response.status_code == 403
+
+
+def test_DocumentoEmVerificacaoNaoRecebeUrl(api: ContractContext) -> None:
+    # SPEC-001 (T050, US2-c5): em verificacao, nunca ha acesso ao conteudo.
+    api.policy.scan_configured = True
+    file_id = api.create(
+        contentType="application/pdf", sizeBytes=1000, name="relatorio.pdf"
+    ).json()["data"]["fileId"]
+
+    response = api.preview_url(file_id)
+
+    assert response.status_code == 409
+    assert _error(response)["code"] == "FILE_IN_QUARANTINE"
+    assert "url" not in response.text
+
+
+# SPEC-001 (T068): visibilidade por finalidade (ADR-054, item 6).
+
+
+@pytest.mark.parametrize("status", list(FileStatus))
+@pytest.mark.parametrize("purpose", ["propertyPhoto", "chatAttachment"])
+def test_FotoDaPropriedadeEAnexoDeOutraPessoaNaoRecebemUrl(
+    api: ContractContext, purpose: str, status: FileStatus
+) -> None:
+    token = CHAT_TOKEN if purpose == "chatAttachment" else UPLOADER_TOKEN
+    file_id = api.create(token=token, purpose=purpose).json()["data"]["fileId"]
+    api.repository.save(replace(api.repository.get_by_id(file_id), status=status))
+
+    response = api.preview_url(file_id, token=OTHER_UPLOADER_TOKEN)
+
+    # O removido nao tem conteudo a servir e responde como inexistente, para qualquer pessoa.
+    assert response.status_code == (404 if status is FileStatus.REMOVED else 403)
+    assert "url" not in response.text
+
+
+def test_FotoDaPropriedadeRecebeAcessoParaQuemEnviou(api: ContractContext) -> None:
+    file_id = api.create(purpose="propertyPhoto").json()["data"]["fileId"]
+    api.repository.save(
+        replace(api.repository.get_by_id(file_id), status=FileStatus.RELEASED)
+    )
+
+    assert api.preview_url(file_id, token=UPLOADER_TOKEN).status_code == 200

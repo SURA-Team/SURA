@@ -402,7 +402,9 @@ describe("Ícones Phosphor (CARG 07.01 a 07.45)", () => {
   });
 
   it("fora dele, e para um nome sem equivalente, o desenho do app", () => {
-    render(<Icon name="search" />);
+    // "plus" tem equivalente no Phosphor e, fora do provider, o desenho é o do app. (O
+    // "search" deixou de servir: a SPEC-001 passou os ícones padrão para o Phosphor.)
+    render(<Icon name="plus" />);
     expect(viewBoxes()[0]).toBe("0 0 24 24");
     act(() =>
       renderer.update(
