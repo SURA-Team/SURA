@@ -266,6 +266,7 @@ function JobTitlesCard({ jobTitles, isInactive, onOpenJobTitle }) {
  *
  * Com `structures.sectors.update`, o bloco "Inativar setor" (ou "Reativar
  * setor", no inativo) fica no fim; "Editar setor" é a barra fixa da tela (D14).
+ * Sem internet, `actionsDisabled` desabilita **Inativar** (SET 06.41; DEC-116 q1).
  *
  * @param {{ state: string, items?: object[] }} properties propriedades do
  *   setor: `loading`, `ready`, `forbidden` ou `unavailable`.
@@ -277,6 +278,7 @@ export default function SectorDetails({
   properties,
   jobTitles,
   canManage,
+  actionsDisabled = false,
   onInactivate,
   onActivate,
   onOpenProperty,
@@ -356,6 +358,7 @@ export default function SectorDetails({
             <Button
               accessibilityHint="Pede confirmação antes de inativar"
               buttonStyle={BUTTON_STYLES.OUTLINE}
+              disabled={actionsDisabled}
               label="Inativar"
               onPress={onInactivate}
               size={BUTTON_SIZES.LARGE}

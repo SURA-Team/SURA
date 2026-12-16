@@ -403,6 +403,7 @@ export default function SectorDetailsScreen() {
 
     return (
       <SectorDetails
+        actionsDisabled={isOffline}
         canManage={canUpdate}
         jobTitles={jobTitles}
         onActivate={() => {
@@ -452,10 +453,12 @@ export default function SectorDetailsScreen() {
         {renderContent()}
       </ScrollView>
 
-      {/* SET 06.32: "Editar setor" na barra fixa do rodapé. */}
+      {/* SET 06.32: "Editar setor" na barra fixa do rodapé. Sem internet, desabilitado,
+          como diz a faixa do SET 06.41 (DEC-116 q1). */}
       {showsEditBar ? (
         <View style={styles.actionBar}>
           <Button
+            disabled={isOffline}
             label="Editar setor"
             onPress={() => router.push(`/sectors/${sectorId}/edit`)}
             size={BUTTON_SIZES.LARGE}

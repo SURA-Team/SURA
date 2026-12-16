@@ -54,8 +54,9 @@ import { colors, fontVariants, typography } from "@/theme";
  * e deixa revisar as próprias mudanças sobre a versão atual (SPEC-006, D16).
  */
 
-// PENDENTE UX/UI (SPEC-006, plano, "Pendências", item 8): destaque provisório
-// dos campos que o colaborador e a outra pessoa mudaram, ao revisar.
+// Aviso nos campos que o colaborador e a outra pessoa mudaram, ao revisar sobre a versão
+// atual: texto aprovado na DEC-116 q5 (Bee, 2026-12-15), que complementa a tela "Ver
+// alterações" da DEC-029 q6 (item 8 das "Pendências" do plano).
 const CONFLICT_FIELD_MESSAGE = "A outra pessoa também alterou este campo. Confira antes de salvar.";
 export default function EditSectorScreen() {
   const { id } = useLocalSearchParams();

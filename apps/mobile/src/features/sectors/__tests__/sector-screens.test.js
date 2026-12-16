@@ -87,6 +87,12 @@ async function pressButton(label) {
   });
 }
 
+function screenButton(label) {
+  return renderer.root.find(
+    (node) => node.props.label === label && typeof node.props.onPress === "function",
+  );
+}
+
 // Botão do pop-up aberto, que pode repetir o rótulo de um botão da tela.
 async function pressDialogButton(label) {
   const modal = renderer.root.findByType(AppModal);
@@ -452,6 +458,35 @@ describe("inativação de setor (SPEC-006, história 3)", () => {
     expect(dialogTitle()).toBeNull();
     expect(texts()).toContain(SECTOR_OFFLINE_BANNER);
     expect(texts()).toContain("Ativo");
+  });
+
+  it("sem internet, Editar setor e Inativar ficam desabilitados até a internet voltar (SET 06.41; DEC-116 q1)", async () => {
+    const sectorsService = require("@/services/sectors/sectors-service");
+    jest.spyOn(sectorsService, "inactivateSector").mockRejectedValue(
+      Object.assign(new Error("Sem rede"), { status: 0, code: "NETWORK_ERROR" }),
+    );
+    await render(SectorDetailsScreen, { params: { id: "sector-qualidade" } });
+    await pressButton("Inativar");
+    await pressDialogButton("Sim, inativar setor");
+
+    expect(texts()).toContain(SECTOR_OFFLINE_BANNER);
+    expect(screenButton("Inativar").props.disabled).toBe(true);
+    expect(screenButton("Editar setor").props.disabled).toBe(true);
+
+    // "Tentar novamente" da faixa recarrega o setor, agora com a internet de volta.
+    const retry = renderer.root.find(
+      (node) =>
+        node.props.accessibilityRole === "button" &&
+        typeof node.props.onPress === "function" &&
+        node.findAll((child) => child.props.children === "Tentar novamente").length > 0,
+    );
+    await act(async () => {
+      await retry.props.onPress();
+    });
+
+    expect(texts()).not.toContain(SECTOR_OFFLINE_BANNER);
+    expect(screenButton("Inativar").props.disabled).toBeFalsy();
+    expect(screenButton("Editar setor").props.disabled).toBeFalsy();
   });
 });
 
