@@ -130,7 +130,7 @@ export const MESSAGES = Object.freeze({
   POSTAL_CODE_NOT_FOUND: "CEP não encontrado. Preencha o endereço abaixo.",
   // USR 17.10: o próprio Serviço de Usuários não respondeu (D7 do plano).
   POSTAL_CODE_UNAVAILABLE: "Não foi possível buscar o endereço agora. Preencha abaixo.",
-  // USR 17.22 (FR-015). Só aparecem depois do merge do ADR-057.
+  // USR 17.22 (FR-015, ADR-057).
   CPF_ATTEMPTS_TITLE: "Muitas tentativas com CPF já cadastrado",
   CPF_ATTEMPTS_DESCRIPTION: "Tente de novo amanhã ou fale com o RH.",
   // USR 17.06.

@@ -41,7 +41,7 @@ Pergunta desta sessão:
 - Q: O campo "E-mail de acesso" (USR 17.01 a 17.06) entra? → A: não; o e-mail vem do convite, e a UX/UI o tira dos frames. (DEC-074 q2, Bee, 2026-12-09)
 - Q: O aceite de termo de uso e privacidade e outro dado obrigatório entram no MVP? → A: não (P-03 e P-05 da TASK-DOC-041). (DEC-074 q3, Bee, 2026-12-09)
 - Q: O autocadastro tem rascunho? → A: não. (DEC-074 q4, Bee, 2026-12-09)
-- Q: Quantas vezes a pessoa pode informar um CPF que já está em uso? → A: até 5 recusas em 24 horas; depois, o autocadastro é recusado até completar 24 horas da primeira recusa contada, sem consultar o CPF. A mensagem "Este CPF já tem uma conta na rede." continua (Eduardo Kipper, 2026-12-09, ADR-057 — CPF já em uso e limite de tentativas, no PR #205).
+- Q: Quantas vezes a pessoa pode informar um CPF que já está em uso? → A: até 5 recusas em 24 horas; depois, o autocadastro é recusado até completar 24 horas da primeira recusa contada, sem consultar o CPF. A mensagem "Este CPF já tem uma conta na rede." continua (Eduardo Kipper, 2026-12-09, ADR-057 — CPF já em uso e limite de tentativas, do PR #205, que recebeu merge em 2026-12-13).
 
 ### Sessão 2026-12-10
 
@@ -52,7 +52,7 @@ Pergunta desta sessão:
 
 ## Dependências entre specs
 
-- **PR #205 — ADR-055 a ADR-057** (sem merge): o FR-015, a resposta 429 do contrato e as tarefas marcadas com ⏳ ADR-057 dependem do [ADR-057 — CPF já em uso no autocadastro e limite de tentativas](../../docs/02-arquitetura/adrs/ADR-057-cpf-ja-em-uso-e-limite-de-tentativas.md). Este PR só recebe merge depois do merge do #205 (`AGENTS.md`, "Como agir", item 2).
+- **PR #205 — ADR-055 a ADR-057** (merge em 2026-12-13): o FR-015, a resposta 429 do contrato e as tarefas marcadas com ⏳ ADR-057 dependem do [ADR-057 — CPF já em uso no autocadastro e limite de tentativas](../../docs/02-arquitetura/adrs/ADR-057-cpf-ja-em-uso-e-limite-de-tentativas.md). A condição de merge do `AGENTS.md` ("Como agir", item 2) está cumprida.
 
 ## Telas e frames do Figma
 
@@ -220,7 +220,7 @@ Quando a verificação recusa a foto depois que o funcionário já seguiu em fre
 - **FR-012**: O telefone DEVE ser só do Brasil, com DDD obrigatório: DDD + 8 números (fixo) ou DDD + 9 números começando com 9 (celular), e DEVE ser guardado só com números, sem máscara; a máscara "(12) 34567-8901" é só de exibição. Fora da regra, o campo DEVE mostrar "Informe um telefone com DDD." (USR 17.03), e o servidor DEVE recusar com o erro padrão de validação, com o campo e o motivo (DOC-062 q4, q5 e q6).
 - **FR-013**: A barra de ação DEVE ficar fixa no rodapé enquanto a tela rola, onde o frame a mostra, e textos, cores, espaçamentos e componentes DEVEM seguir os frames e o Design System.
 - **FR-014**: O aplicativo DEVE reaproveitar os serviços, o mock de cliente e os componentes criados na TASK-USER-022, sem regra de negócio no cliente além da validação de resposta rápida (a regra vale no servidor).
-- **FR-015**: Depois de 5 recusas por CPF já cadastrado em 24 horas, o autocadastro da pessoa DEVE ser recusado, sem consultar o CPF, até completar 24 horas da primeira recusa contada, e a tela DEVE mostrar, na etapa Dados, "Muitas tentativas com CPF já cadastrado. Tente de novo amanhã ou fale com o RH.". O limite vale no servidor, e cada recusa, por CPF em uso ou pelo limite, fica na auditoria sem o CPF em texto claro (ADR-057 — CPF já em uso e limite de tentativas, no PR #205, itens 2 a 4). Tela: USR 17.22.
+- **FR-015**: Depois de 5 recusas por CPF já cadastrado em 24 horas, o autocadastro da pessoa DEVE ser recusado, sem consultar o CPF, até completar 24 horas da primeira recusa contada, e a tela DEVE mostrar, na etapa Dados, "Muitas tentativas com CPF já cadastrado. Tente de novo amanhã ou fale com o RH.". O limite vale no servidor, e cada recusa, por CPF em uso ou pelo limite, fica na auditoria sem o CPF em texto claro (ADR-057 — CPF já em uso e limite de tentativas, itens 2 a 4). Tela: USR 17.22.
 - **FR-016**: Depois de "Enviar nova foto" no pop-up do USR 17.21, com a foto escolhida, o botão DEVE mostrar "Enviando foto…"; o pop-up DEVE fechar quando o envio der certo; se falhar, DEVE aparecer o alerta "Não foi possível enviar a foto" / "Confira sua conexão e tente de novo. A foto anterior continua recusada." com "Tentar novamente", como no USR 17.19 (DEC-084 q1, na [aba Decisões do Suricato](https://suricatotask.lovable.app/decisoes)). Frames: USR 17.23 e USR 17.24.
 - **FR-017**: "Cancelar" na etapa Dados (USR 17.01 a 17.06 e 17.22) DEVE encerrar a sessão e voltar ao login, sem guardar o que foi preenchido, porque o autocadastro não tem rascunho (DEC-084 q2 e DEC-074 q4).
 

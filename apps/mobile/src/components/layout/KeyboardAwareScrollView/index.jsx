@@ -199,8 +199,10 @@ const KeyboardAwareScrollView = forwardRef(function KeyboardAwareScrollView(
           centerAfterKeyboardSettles();
         }}
         onLayout={(event) => {
-          // No Android a própria rolagem encolhe para caber acima do teclado, e
-          // aí é este evento, e não o do conteúdo, que revela o espaço novo.
+          // No Android a própria rolagem encolhe para caber acima do teclado. Com
+          // a altura do teclado mudando, a centralização espera o conteúdo crescer
+          // (`onContentSizeChange`) e este evento não a dispara; com a mesma
+          // altura, ele revela o espaço novo.
           onLayout?.(event);
           centerAfterKeyboardSettles();
         }}

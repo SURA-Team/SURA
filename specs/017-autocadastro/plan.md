@@ -45,7 +45,7 @@ A spec diz, em "Referências do acervo", que não pede mudança de contrato nem 
 | I. Spec primeiro | Passa | `spec.md` e este plano antes do código, na mesma branch. Ajustes ao `spec.md` vão à PO (lista no relatório). |
 | II. Contrato primeiro | Passa | Contratos de Usuários e de Arquivos alterados nesta branch, antes do código, só com acréscimos ([contracts/](contracts/README.md)); `camelCase`, `/api/v1`, ADR-011 e ADR-019. Nenhuma rota ou campo removido. |
 | III. Dados por serviço | Passa | Contador no banco do `users-api`. `photoStatus` não é replicado: é consultado no Arquivos a cada resposta (ADR-015). |
-| IV. Segurança e LGPD | Passa, com ADR pendente de merge | O limite é a decisão de mão única do ADR-057 (PR #205, sem merge): o código do limite espera o merge. O consumidor novo de `issueFileReadUrl` usa o token de serviço (ADR-031) e só pede a foto do próprio usuário autenticado. Mensagem de permissão sem nome técnico (FR-009). |
+| IV. Segurança e LGPD | Passa | O limite é a decisão de mão única do ADR-057 (PR #205, merge em 2026-12-13). O consumidor novo de `issueFileReadUrl` usa o token de serviço (ADR-031) e só pede a foto do próprio usuário autenticado. Mensagem de permissão sem nome técnico (FR-009). |
 | V. Auditoria | Passa | Dois eventos novos sem CPF (ADR-008); logs JSON com correlação (`sura-common`). |
 | VI. Testes em camadas | Passa | Unitários (janela do limite, mapeamento da situação da foto, `details.fields`), de contrato (429, 400 com `fields`, `photoStatus`) e de integração (contador no Postgres). Cada cenário de aceite tem teste no `tasks.md`. |
 | VII. Telas e estados | Passa | Frames USR 17.01 a 17.24 no `spec.md`. Os pontos [UX-1 e UX-2](#pontos-que-dependem-da-uxui) foram respondidos pela DEC-084. |
@@ -60,7 +60,7 @@ Conferida de novo depois do desenho: sem violação. "Acompanhamento de complexi
   - [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml): `getMyProfile`, `updateMyProfile` e `completeMyRegistration` (para `AJUSTE_APROVADO`), `User.photoStatus`, `ProfilePhotoStatus`, `details.fields` na resposta `ValidationError` e a resposta `CpfAttemptsExceeded`. Cabeçalho do arquivo intocado (C11).
   - [Contrato OpenAPI de Arquivos](../../docs/04-contratos/openapi/arquivos.openapi.yaml): `usuarios` em `x-sura-consumidor` de `issueFileReadUrl`.
   - Detalhe em [contracts/README.md](contracts/README.md).
-- **ADRs**: ADR-001, ADR-007 (só autenticação), ADR-008, ADR-011, ADR-012, ADR-015, ADR-019, ADR-021, ADR-023, ADR-026, ADR-027, ADR-031 e **ADR-057 — CPF já em uso no autocadastro e limite de tentativas** (PR #205, **sem merge**; as tarefas do limite esperam o merge). O ADR-055 (mesmo PR) muda `User` para a SPEC-015 e não conflita com `photoStatus`, que só vem no próprio perfil.
+- **ADRs**: ADR-001, ADR-007 (só autenticação), ADR-008, ADR-011, ADR-012, ADR-015, ADR-019, ADR-021, ADR-023, ADR-026, ADR-027, ADR-031 e **ADR-057 — CPF já em uso no autocadastro e limite de tentativas** (PR #205, merge em 2026-12-13). O ADR-055 (mesmo PR) muda `User` para a SPEC-015 e não conflita com `photoStatus`, que só vem no próprio perfil.
 - **Decisões do Suricato**: `DEC-074` (q1 a q4), `DEC-062` q1.
 
 ## Decisões do plano
