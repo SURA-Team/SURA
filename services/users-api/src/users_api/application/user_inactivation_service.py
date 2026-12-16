@@ -50,6 +50,7 @@ from users_api.application.ports.property_managers import (
     PropertyManagers,
 )
 from users_api.application.ports.structure_names import StructureNames
+from users_api.application.ports.transfer import JobTitleHierarchy, TransferRepository
 from users_api.application.ports.user_repository import UserRepository
 from users_api.application.property_manager_changes import PropertyManagerChanges
 from users_api.domain.audit import AuditAction, AuditEvent
@@ -73,8 +74,12 @@ class UserInactivationService:
         *,
         property_managers: PropertyManagers,
         names: UserRepository,
+        transfers: TransferRepository,
+        hierarchy: JobTitleHierarchy,
         structure_names: StructureNames | None = None,
     ) -> None:
+        self._transfers = transfers
+        self._hierarchy = hierarchy
         self._repository = repository
         self._revoker = revoker
         self._audit_trail = audit_trail
@@ -89,6 +94,7 @@ class UserInactivationService:
         reason: str,
         correlation_id: str | None,
         primary_managers: tuple[PrimaryManagerChoice, ...] | None = None,
+        access_token: str = "",
     ) -> InactivatedUser:
         if not principal.has_unrestricted(USERS_INACTIVATE):
             raise PermissionDeniedError(USERS_INACTIVATE)
@@ -96,6 +102,8 @@ class UserInactivationService:
         # pede, a inativacao nao e feita.
         if principal.user_id is None:
             raise PermissionDeniedError(USERS_INACTIVATE)
+
+        self._authorize(principal.user_id, user_id, access_token, correlation_id)
 
         resuming = self._repository.check(user_id)
         change = PropertyManagerChange(
@@ -133,6 +141,35 @@ class UserInactivationService:
         self._chat_members.sync(ChatMemberState.inactive(user.user_id, revoked_at), correlation_id)
 
         return user
+
+    def _authorize(
+        self, requester_id: str, user_id: str, access_token: str, correlation_id: str | None
+    ) -> None:
+        """Travas do ADR-030, que valem mesmo com a permissao sem escopo; recusa com 403.
+
+        1. quem nao tem o `admin` so inativa quem esta abaixo dele na arvore de cargos;
+        2. quem tem o `admin` so e inativado por quem tambem o tem.
+
+        Usuario inexistente nao e tratado aqui: `check` responde o 404. A arvore de cargos so
+        e consultada para quem nao tem o `admin`.
+        """
+
+        subject = self._transfers.subject(user_id)
+        if subject is None:
+            return
+
+        requester = self._transfers.requester(requester_id)
+        if requester.is_admin:
+            return
+
+        if subject.is_admin or requester.link is None or subject.link is None:
+            raise PermissionDeniedError(USERS_INACTIVATE)
+
+        ancestors = self._hierarchy.ancestors(
+            subject.link.job_title_id, access_token, correlation_id
+        )
+        if requester.link.job_title_id not in ancestors:
+            raise PermissionDeniedError(USERS_INACTIVATE)
 
     def _revoke(self, user: InactivatedUser, correlation_id: str | None) -> None:
         try:

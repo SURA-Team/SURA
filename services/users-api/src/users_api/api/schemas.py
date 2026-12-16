@@ -19,7 +19,7 @@ from pydantic import (
 
 from users_api.domain.address import POSTAL_CODE_PATTERN
 from users_api.domain.authorization import PermissionScope
-from users_api.domain.user import UserStatus
+from users_api.domain.user_query import UserStatusFilter
 
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 SERVICE_PREFIX_PATTERN = r"^[a-z][a-zA-Z]*$"
@@ -91,7 +91,7 @@ class UserListQuery(BaseModel):
     page: Annotated[int, Field(ge=1, le=MAX_PAGE)] = 1
     pageSize: Annotated[int, Field(ge=1, le=MAX_PAGE_SIZE)] = 20
     search: FilterText | None = None
-    status: UserStatus | None = None
+    status: UserStatusFilter | None = None
     role: Annotated[str, StringConstraints(pattern=ROLE_CODE_PATTERN)] | None = None
     propertyId: FilterText | None = None
     sectorId: FilterText | None = None
