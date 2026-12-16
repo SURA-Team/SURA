@@ -101,13 +101,13 @@ export default function SectorsScreen() {
   const [metric, setMetric] = useState(SECTOR_PRESENCE_METRICS.PROPERTIES);
   const [ranking, setRanking] = useState(null);
   const [rankingError, setRankingError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   const [isExporting, setIsExporting] = useState(false);
   const [exportDialog, setExportDialog] = useState(null);
 
   // Recarrega a cada foco: ao voltar do cadastro ou da edição, a lista mostra o
   // que foi salvo. As páginas já abertas por "Mostrar mais" são pedidas de
-  // novo, para a lista não encolher. "Tentar novamente" chama o mesmo
-  // carregamento.
+  // novo, para a lista não encolher.
   const loadList = useCallback(() => {
     if (!permissionsLoaded || !canRead) return undefined;
 
@@ -170,7 +170,7 @@ export default function SectorsScreen() {
     return () => {
       isMounted = false;
     };
-  }, [canRead, permissionsLoaded]);
+  }, [canRead, permissionsLoaded, retryCount]);
 
   // O gráfico ignora busca e filtros: compara a rede inteira.
   useEffect(() => {
@@ -189,7 +189,7 @@ export default function SectorsScreen() {
     return () => {
       isMounted = false;
     };
-  }, [canRead, metric, permissionsLoaded]);
+  }, [canRead, metric, permissionsLoaded, retryCount]);
 
   const previewQuery = JSON.stringify({ search: debouncedSearch, filters: draftFilters });
 
@@ -243,6 +243,15 @@ export default function SectorsScreen() {
       .finally(() => {
         if (requestId === requestIdRef.current) setLoadingMore(false);
       });
+  }
+
+  // Uma falha da rede ou do serviço atinge também o painel e os tipos de setor,
+  // que a lista não pede: "Tentar novamente" repete os três.
+  function handleRetry() {
+    setRanking(null);
+    setRankingError(false);
+    setRetryCount((current) => current + 1);
+    loadList();
   }
 
   // Limpa antes de carregar, para não misturar barras e rótulo de métricas.
@@ -324,7 +333,7 @@ export default function SectorsScreen() {
     if (loadState === "offline") {
       return (
         <StateCard
-          action={{ label: "Tentar novamente", onPress: loadList }}
+          action={{ label: "Tentar novamente", onPress: handleRetry }}
           description={OFFLINE_DESCRIPTION}
           icon="offline"
           title={OFFLINE_TITLE}
@@ -338,7 +347,7 @@ export default function SectorsScreen() {
         <StateCard
           action={{
             label: "Tentar novamente",
-            onPress: permissionsFailed ? reloadPermissions : loadList,
+            onPress: permissionsFailed ? reloadPermissions : handleRetry,
           }}
           description="Verifique sua conexão e tente novamente."
           icon="alert-circle"

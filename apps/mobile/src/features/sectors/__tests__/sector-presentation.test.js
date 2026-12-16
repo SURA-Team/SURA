@@ -65,6 +65,8 @@ describe("isHeadquartersOnly", () => {
 describe("rótulos", () => {
   it("traduz o tipo, com um texto para o que não se conhece", () => {
     expect(getSectorTypeLabel("administrative")).toBe("Administrativo");
+    // O mesmo rótulo do contrato (getSectorFormOptions) e do relatório.
+    expect(getSectorTypeLabel("support")).toBe("Suporte");
     expect(getSectorTypeLabel("x")).toBe("Não informado");
   });
 

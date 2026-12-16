@@ -40,6 +40,8 @@ jest.mock("@/services/sectors/sectors-service", () => {
     ...actual,
     listSectors: jest.fn(actual.listSectors),
     exportSectorsReport: jest.fn(actual.exportSectorsReport),
+    getSectorFormOptions: jest.fn(actual.getSectorFormOptions),
+    getSectorPresenceRanking: jest.fn(actual.getSectorPresenceRanking),
   };
 });
 jest.mock("@/services/files/deliver-file", () => ({ deliverFile: jest.fn(() => Promise.resolve()) }));
@@ -272,6 +274,25 @@ describe("lista de setores (SPEC-006, história 1)", () => {
     await press("Tentar novamente");
 
     expect(texts()).toContain(`${MOCK_SECTORS.length} setores`);
+  });
+
+  it("\"Tentar novamente\" também recarrega o painel e os tipos de setor (cenário 8)", async () => {
+    const failure = new ApiRequestError("Erro", { status: 502, code: "BAD_GATEWAY" });
+    sectorsService.listSectors.mockRejectedValueOnce(failure);
+    sectorsService.getSectorPresenceRanking.mockRejectedValueOnce(failure);
+    sectorsService.getSectorFormOptions.mockRejectedValueOnce(failure);
+    await render();
+    await press("Tentar novamente");
+    await act(async () => {});
+
+    expect(texts()).toContain(`${MOCK_SECTORS.length} setores`);
+    expect(hasText("Não foi possível carregar a comparação.")).toBe(false);
+    expect(hasText("Maior alcance")).toBe(true);
+
+    await openFilters();
+    const FilterPanel = require("@/components/ui/FilterPanel").default;
+    const { fields } = renderer.root.findByType(FilterPanel).props;
+    expect(JSON.stringify(fields)).toContain("operational");
   });
 
   it("carregando mostra o esqueleto (cenário 8)", async () => {

@@ -261,7 +261,7 @@ describe("exportSectorsReport (ADR-018)", () => {
     expect(lines[0]).toBe("Setor;Tipo;Presença;Propriedades;Colaboradores;Status");
     // Sem `status`, os inativos não vão, como na listagem.
     expect(lines).toHaveLength(ACTIVE_SECTORS.length + 1);
-    expect(lines).toContain("Manutenção;Apoio;Hotéis, Sedes;25;18;Ativo");
+    expect(lines).toContain("Manutenção;Suporte;Hotéis, Sedes;25;18;Ativo");
     expect(lines).toContain("Qualidade;Administrativo;;0;0;Ativo");
   });
 

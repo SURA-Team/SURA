@@ -23,7 +23,7 @@ export const PRESENCE_BY_PROPERTY_TYPE = Object.freeze({
 export const SECTOR_TYPE_OPTIONS = Object.freeze([
   Object.freeze({ label: "Operacional", value: "operational" }),
   Object.freeze({ label: "Administrativo", value: "administrative" }),
-  Object.freeze({ label: "Apoio", value: "support" }),
+  Object.freeze({ label: "Suporte", value: "support" }),
 ]);
 
 export const SECTOR_STATUS = Object.freeze({
