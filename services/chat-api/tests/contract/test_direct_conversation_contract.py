@@ -17,6 +17,8 @@ URL = "/api/v1/chat/direct-conversations"
 DETAIL_KEYS = {
     "id", "type", "channelKind", "name", "counterpart", "property", "readOnly",
     "lastActivityAt", "viewer", "createdAt", "participantsCount", "owner",
+    # SPEC-024: ultima mensagem, ultimo `seq` e marca de nao lida.
+    "lastMessage", "lastSeq", "hasUnread",
 }
 
 
@@ -45,6 +47,7 @@ def test_cenario_1_2_cria_na_primeira_vez_com_201(chat_app: ChatTestApp) -> None
         "canPublish": True,
         "canManageParticipants": False,
         "canLeave": False,
+        "canModerateMessages": False,
     }
     assert "owner" not in data and "channelKind" not in data and "name" not in data
 

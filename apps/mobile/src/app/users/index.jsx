@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
-import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
+import InlineAlert, { ALERT_APPEARANCES, ALERT_TONES } from "@/components/ui/InlineAlert";
 import {
   UserListEmptyState,
   UserListErrorState,
@@ -240,6 +240,7 @@ export default function UsersScreen() {
           {list.moreStatus === LOAD_MORE_STATUS.FAILED ? (
             <InlineAlert
               action={{ label: "Tentar novamente", onPress: list.loadMore }}
+              appearance={ALERT_APPEARANCES.USERS}
               title="Não foi possível carregar mais itens."
               tone={ALERT_TONES.DANGER}
             />

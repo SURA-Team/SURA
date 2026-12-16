@@ -2,10 +2,22 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Protocol
 
+from org_api.application.ports.property_sector_manager_repository import (
+    EndedSectorManagers,
+)
 from org_api.domain.property import PropertyType
 from org_api.domain.property_type_sectors import PropertyTypeSectors
+
+
+@dataclass(frozen=True, slots=True)
+class PropertyTypeSectorsReplacement:
+    """Lista nova do tipo e as listas de responsaveis encerradas pela retirada de setores."""
+
+    sectors: PropertyTypeSectors
+    ended_sector_managers: tuple[EndedSectorManagers, ...] = ()
 
 
 class PropertyTypeSectorRepository(Protocol):
@@ -25,7 +37,22 @@ class PropertyTypeSectorRepository(Protocol):
 
         Lanca PreconditionFailedError quando a versao gravada nao e `expected_version`,
         isto e, quando outra substituicao aconteceu desde a leitura. Nada e aplicado
-        parcialmente.
+        parcialmente. Encerra os responsaveis dos setores retirados como
+        `replace_with_ended_managers`.
+        """
+        ...
+
+    def replace_with_ended_managers(
+        self,
+        property_type: PropertyType,
+        sector_ids: tuple[str, ...],
+        expected_version: int,
+    ) -> PropertyTypeSectorsReplacement:
+        """`replace`, devolvendo tambem as listas de responsaveis encerradas.
+
+        Na mesma transacao, o setor retirado do tipo perde os responsaveis em todas as
+        propriedades do tipo, com as versoes das listas incrementadas: se voltar ao tipo,
+        comeca sem responsavel (SPEC-009, research D7).
         """
         ...
 

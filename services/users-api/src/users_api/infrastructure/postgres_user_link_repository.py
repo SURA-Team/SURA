@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from sqlalchemy import Integer, Select, cast, func, select
+from sqlalchemy import ColumnElement, Integer, Row, Select, cast, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from users_api.application.ports.user_link_repository import UserLinkPage
@@ -35,34 +35,31 @@ class PostgresUserLinkRepository:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 
-    def list_by_property(self, property_id: str, offset: int, limit: int) -> UserLinkPage:
+    def list_by_property(
+        self, property_id: str, offset: int, limit: int, sector_id: str | None = None
+    ) -> UserLinkPage:
+        where = _in_property(property_id, sector_id)
         with self._session_factory() as session:
-            total = session.scalar(
-                _collaborators(select(func.count()))
-                .where(UserOfficialLinkModel.property_id == property_id)
-            )
+            total = session.scalar(_collaborators(select(func.count())).where(*where))
             rows = session.execute(
-                _collaborators(select(UserModel, UserOfficialLinkModel, FULL_NAME))
-                .where(UserOfficialLinkModel.property_id == property_id)
-                # Por nome; os ainda sem nome por ultimo, por id (paginacao estavel).
-                .order_by(FULL_NAME.asc().nulls_last(), UserModel.id)
+                _ordered(_collaborators(select(UserModel, UserOfficialLinkModel, FULL_NAME)))
+                .where(*where)
                 .offset(offset)
                 .limit(limit)
             ).all()
 
-        return UserLinkPage(
-            items=tuple(
-                UserLink(
-                    user_id=user.id,
-                    name=full_name,
-                    email=user.email,
-                    sector_id=link.sector_id,
-                    job_title_id=link.job_title_id,
-                )
-                for user, link, full_name in rows
-            ),
-            total_items=total or 0,
-        )
+        return UserLinkPage(items=_links(rows), total_items=total or 0)
+
+    def list_named_by_property(
+        self, property_id: str, sector_id: str | None = None
+    ) -> tuple[UserLink, ...]:
+        with self._session_factory() as session:
+            rows = session.execute(
+                _ordered(_collaborators(select(UserModel, UserOfficialLinkModel, FULL_NAME)))
+                .where(*_in_property(property_id, sector_id), FULL_NAME.is_not(None))
+            ).all()
+
+        return _links(rows)
 
     def count_by_properties(self, property_ids: Sequence[str]) -> dict[str, int]:
         with self._session_factory() as session:
@@ -123,6 +120,32 @@ class PostgresUserLinkRepository:
 
         # Ordenado aqui, e nao no banco, para a ordem nao depender da collation do PostgreSQL.
         return {property_id: tuple(sorted(ids)) for property_id, ids in job_titles.items()}
+
+
+def _in_property(property_id: str, sector_id: str | None) -> list[ColumnElement[bool]]:
+    conditions = [UserOfficialLinkModel.property_id == property_id]
+    if sector_id is not None:
+        conditions.append(UserOfficialLinkModel.sector_id == sector_id)
+
+    return conditions
+
+
+def _ordered(statement: Select) -> Select:
+    # Por nome; os ainda sem nome por ultimo, por id (paginacao estavel).
+    return statement.order_by(FULL_NAME.asc().nulls_last(), UserModel.id)
+
+
+def _links(rows: Sequence[Row]) -> tuple[UserLink, ...]:
+    return tuple(
+        UserLink(
+            user_id=user.id,
+            name=full_name,
+            email=user.email,
+            sector_id=link.sector_id,
+            job_title_id=link.job_title_id,
+        )
+        for user, link, full_name in rows
+    )
 
 
 def _collaborators(statement: Select) -> Select:

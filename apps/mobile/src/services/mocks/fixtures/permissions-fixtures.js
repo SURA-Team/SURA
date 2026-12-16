@@ -67,6 +67,7 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "chat.generalChannel.publish",
     "chat.channels.create",
     "chat.channels.manage",
+    "chat.messages.moderate",
     ...TASKS_PERMISSIONS,
   ]),
   [ROLES.HR]: Object.freeze([

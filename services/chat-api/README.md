@@ -6,7 +6,9 @@ Este README descreve só como o código funciona e como trabalhar nele.
 
 ## Situação
 
-Entregues as histórias 1 a 4 da spec (Fases 1 a 6 do [`tasks.md`](../../specs/022-conversas/tasks.md)): canais automáticos, conversa 1 pra 1, grupos e canais manuais, com as 13 operações do [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml), inclusive a interna `syncChatMember`. As mensagens e o WebSocket são da SPEC-024.
+Entregues as histórias 1 a 4 da spec (Fases 1 a 6 do [`tasks.md`](../../specs/022-conversas/tasks.md)): canais automáticos, conversa 1 pra 1, grupos e canais manuais, com as 13 operações do [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml), inclusive a interna `syncChatMember`.
+
+A [SPEC-024 — Mensagens em tempo real](../../specs/024-mensagens-em-tempo-real/spec.md) acrescenta o envio e a leitura das mensagens (`sendMessage`, `listConversationMessages` e `markConversationRead`), o ticket de conexão (`createRealtimeTicket`) e a conexão em tempo real do [Contrato WebSocket de Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml). As decisões técnicas estão no [plano da SPEC-024](../../specs/024-mensagens-em-tempo-real/plan.md) e no [ADR-043 — Conexão em tempo real do Chat](../../docs/02-arquitetura/adrs/ADR-043-conexao-em-tempo-real-do-chat.md).
 
 O perfil dos colegas (nome, foto, cargo, propriedade e situação) vem do cache em memória de até 60 segundos (pesquisa R4). A correção da participação usa o momento em que o cadastro foi lido no `users-api` como `effectiveAt`, para que um cadastro guardado no cache nunca desfaça um aviso `syncChatMember` mais novo.
 
@@ -34,6 +36,53 @@ src/chat_api/
 - O access token é validado pela Auth API, em `getCurrentUserPermissions`, como no `org-api`. A rota interna `syncChatMember` aceita só o token de serviço do `usuarios`, dispensado em `local` e `test`.
 - Com `SERVICE_CLIENT_SECRET`, o Chat envia o próprio token de serviço (ADR-031, T086) às rotas internas de Usuários, Estrutura Organizacional e Arquivos e ao registro do catálogo, um token por destino, pedido à Auth API e guardado em cache pelo `ServiceTokenProvider` do `sura-common`. No `issueFileReadUrl`, o access token de quem consulta vai então em `X-Forwarded-Authorization`. Sem o segredo, as chamadas saem sem o token, o que só `local` e `test` aceitam.
 
+## Mensagens e tempo real
+
+- A mensagem entra por REST (`sendMessage`) e é gravada com o `seq` da conversa numa transação que também emite `pg_notify('chat_realtime', ...)`. Cada instância escuta esse canal (`LISTEN`) e entrega o evento `message.created` às conexões abertas nela, guardadas em memória (`infrastructure/realtime/connection_registry.py`).
+- A conexão usa um ticket de uso único, guardado só como hash SHA-256 e válido por 60 segundos, e termina no `exp` do access token usado para pedi-lo. A inativação do colaborador no Chat fecha as conexões dele em todas as instâncias, pelo mesmo canal.
+- O endereço do ticket aparece na linha de log do uvicorn; o filtro de `infrastructure/realtime/realtime_log.py` troca o ticket por `***`.
+- A rotina `chat-member-reconciliation` também apaga os tickets vencidos.
+
+| Variável | Para |
+| --- | --- |
+| `CHAT_REALTIME_PUBLIC_URL` | Endereço `wss://` (`ws://` no ambiente local) devolvido no ticket. Sem ele, `createRealtimeTicket` responde 503. |
+| `CHAT_REALTIME_FANOUT_CONCURRENCY` | Envios simultâneos na distribuição de cada instância (padrão 50). |
+| `CHAT_REALTIME_FANOUT_TIMEOUT_SECONDS` | Tempo máximo de cada envio a uma conexão (padrão 2). |
+| `CHAT_REALTIME_EXPIRY_CHECK_SECONDS` | Intervalo da verificação das conexões vencidas (padrão 30). |
+
+A escuta usa o `DATABASE_URL` numa conexão própria e longa: ela precisa ser direta ao PostgreSQL, sem *pooler* em modo de transação, que não repassa o `LISTEN`.
+
+## Prévia de links
+
+A [SPEC-032 — Formatação e prévia de links](../../specs/032-formatacao-e-previa-de-links/spec.md) acrescenta `createLinkPreview` e `getLinkPreviewImage`; as regras estão no [plano da SPEC-032](../../specs/032-formatacao-e-previa-de-links/plan.md) e no [ADR-051 — Prévia de links no Chat](../../docs/02-arquitetura/adrs/ADR-051-previa-de-links-no-chat.md). A busca fica em `infrastructure/link_preview/`, com um cliente HTTP próprio, separado dos clientes internos, e o log `chat_link_preview_fetch` e `chat_link_preview_image` em `link_preview_log.py`.
+
+O serviço passa a precisar de saída para a internet nas portas 80 e 443. Os metadados da nuvem e os endereços internos ficam bloqueados pelo próprio código; os domínios públicos do SURA entram em `CHAT_LINK_PREVIEW_BLOCKED_HOSTS` em cada ambiente.
+
+| Variável | Para |
+| --- | --- |
+| `CHAT_LINK_PREVIEW_ENABLED` | `false` desliga a busca e a imagem da prévia (padrão `true`). |
+| `CHAT_LINK_PREVIEW_TTL_SECONDS` | Validade da prévia ainda não usada num envio (padrão 3600). |
+| `CHAT_LINK_PREVIEW_MAX_PER_MINUTE` | Pedidos de prévia por colaborador por minuto (padrão 20). |
+| `CHAT_LINK_PREVIEW_PAGE_TIMEOUT_SECONDS` e `CHAT_LINK_PREVIEW_PAGE_MAX_BYTES` | Tempo total e bytes lidos da página (padrões 2,5 e 524288). |
+| `CHAT_LINK_PREVIEW_IMAGE_TIMEOUT_SECONDS` e `CHAT_LINK_PREVIEW_IMAGE_MAX_BYTES` | Tempo total e bytes da imagem na origem (padrões 3 e 5242880). |
+| `CHAT_LINK_PREVIEW_MAX_REDIRECTS` | Redirecionamentos seguidos por busca (padrão 3). |
+| `CHAT_LINK_PREVIEW_BLOCKED_HOSTS` | Domínios que a busca nunca acessa, separados por vírgula, com os subdomínios. Os servidores das URLs-base da configuração já ficam bloqueados. |
+| `CHAT_LINK_PREVIEW_TEST_ALLOWED_HOSTS` | Nomes liberados para a busca nos testes, separados por vírgula, inclusive em porta alta. Só em `SURA_ENV` `local` e `test`; em outro ambiente, o serviço não sobe com ela preenchida. |
+## Edição e exclusão de mensagens
+
+A [SPEC-031 — Edição e exclusão de mensagens](../../specs/031-edicao-e-exclusao-de-mensagens/spec.md) acrescenta `editMessage` (`PATCH /chat/conversations/{conversationId}/messages/{messageId}`, com `body`) e `deleteMessage` (`DELETE` no mesmo caminho) do [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml) e o evento `message.updated` (operação `enviarMensagemAlterada`) do [Contrato WebSocket de Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml). As decisões técnicas estão no [plano da SPEC-031](../../specs/031-edicao-e-exclusao-de-mensagens/plan.md); a retenção e a exclusão, no ADR-059.
+
+- O caso de uso fica em `application/message_change_service.py`; as regras puras (prazo, autor, recusas), em `domain/message.py`. A transação trava a linha da mensagem, o que serializa a edição e a exclusão da mesma mensagem.
+- O prazo é contado do envio pelo relógio do banco e vale para editar e excluir; depois dele, 409 `MESSAGE_WINDOW_EXPIRED`. Cada resposta traz `editableUntil` ao autor.
+- A edição guarda o texto anterior em `message_versions` e marca `editedAt`. O mesmo texto que a mensagem já tem responde 200 sem gravar nada, sem aviso e sem auditoria.
+- A exclusão é lógica: `body` e as versões ficam no banco, e as leituras devolvem só o aviso (`deletion`), no mesmo `seq`, sem mudar `lastActivityAt` nem a ordem da lista. Excluir de novo responde 200 com o mesmo aviso; editar a excluída responde 404 `MESSAGE_NOT_FOUND`.
+- Cada mudança gravada emite `message.updated` pelo mesmo `pg_notify('chat_realtime', ...)` do envio, entregue depois do commit, e a auditoria (`ChatMessageEdited` ou `ChatMessageDeleted`, em "Alterações de cadastro") sai depois do commit. Nem o log nem a auditoria levam o texto antigo ou o novo; `tests/integration/test_no_sensitive_data_in_logs.py` confere isso.
+- A mensagem de outra pessoa é a remoção pela moderação ([ADR-063](../../docs/02-arquitetura/adrs/ADR-063-moderacao-e-fixacao-de-mensagens-no-chat.md)), a qualquer tempo: em grupos e canais manuais, pelo dono ou por quem tem `chat.messages.moderate`; nos canais geral e da propriedade, só com a permissão. Sem ela, em grupo ou canal, responde 403 com `requiredPermission: chat.messages.moderate`; na conversa 1 pra 1, 409 `CONVERSATION_ACTION_NOT_ALLOWED`. A regra é a mesma de `viewer.canModerateMessages` (`domain/conversation.py`), e a auditoria é `ChatMessageRemovedByModeration`, com `messageAuthorId`. A própria mensagem segue a regra do autor, com prazo, também para quem modera.
+
+| Variável | Para |
+| --- | --- |
+| `CHAT_MESSAGE_EDIT_WINDOW_SECONDS` | Prazo, em segundos, para o autor editar e excluir a própria mensagem, contado do envio (pesquisa R3; DEC-004 q1). Padrão 900 (15 minutos); mínimo 1. |
+
 ## Como rodar
 
 Com o Compose da raiz, o serviço sobe com o banco, as migrações (`chat-api-init`), o registro do catálogo (`chat-api-catalogo`) e a rotina `chat-member-reconciliation`; o acesso é pelo gateway, em `/api/v1/chat/`. Veja o [README da raiz](../../README.md).
@@ -47,7 +96,9 @@ alembic upgrade head
 uvicorn chat_api.main:app --port 8040
 ```
 
-O registro do catálogo de permissões (`chat.generalChannel.publish`, `chat.channels.create` e `chat.channels.manage`) roda com:
+No Windows, o driver assíncrono do PostgreSQL usado pela escuta exige o laço de eventos *selector*, e o uvicorn sem `--reload` usa o *proactor*: rode com `--reload` ou pelo Docker para testar o tempo real. No Linux, como no Compose, não há diferença.
+
+O registro do catálogo de permissões (`chat.generalChannel.publish`, `chat.channels.create`, `chat.channels.manage` e `chat.messages.moderate`) roda com:
 
 ```bash
 python -m chat_api.jobs.register_permission_catalog
@@ -63,10 +114,12 @@ python -m pytest services/chat-api
 - `tests/unit`: domínio, `ProfileResolver` e registro do catálogo.
 - `tests/contract`: respostas conferidas contra o contrato de Chat.
 - `tests/integration`: banco e clientes HTTP. Rodam só com as variáveis abaixo; sem elas, ficam pulados.
+- Os testes da busca da prévia (`tests/integration/test_link_preview_fetch.py`, `test_link_preview_rebinding.py` e a parte sem banco de `test_link_preview_no_sensitive_data_in_logs.py`) rodam sem variável: sobem um servidor HTTP em `127.0.0.1`, numa porta alta, alcançado pelo nome `pagina-de-teste`, liberado por `CHAT_LINK_PREVIEW_TEST_ALLOWED_HOSTS` e levado ao `127.0.0.1` por um resolvedor de teste. Nada sai para a internet.
 
 | Variável | Para |
 | --- | --- |
 | `CHAT_TEST_POSTGRES_URL` | PostgreSQL vazio e descartável, de preferência com o usuário da aplicação, dono do banco e sem ser superusuário (ex.: `postgresql+psycopg://sura_chat:SENHA@127.0.0.1:5432/chat_test`). O esquema `public` é recriado a cada sessão. |
+| `CHAT_E2E_GATEWAY_URL`, `CHAT_E2E_ACCESS_TOKEN` e `CHAT_E2E_CONVERSATION_ID` | Teste de ponta a ponta do tempo real pelo gateway local (`tests/integration/test_realtime_end_to_end.py`): endereço do gateway (ex.: `http://localhost:8080`), access token de um colaborador ativo, obtido pelo login, e uma conversa em que ele pode escrever. Com o Compose no ar. |
 | `CHAT_TEST_TOXIPROXY_URL` | API de controle do Toxiproxy (`http://127.0.0.1:8474`), com os mocks de Estrutura, Usuários e Arquivos nas portas 8666, 8667 e 8668, como no Compose (`up -d toxiproxy`). |
 
 O CI roda o lint e todos os testes, inclusive os de integração: sobe um PostgreSQL de serviço, com o usuário `sura_chat`, e os mocks Prism com o Toxiproxy, no mesmo layout de portas do Compose.

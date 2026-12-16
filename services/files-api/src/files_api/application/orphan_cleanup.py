@@ -27,11 +27,17 @@ class OrphanCleanupReport:
 
 
 class OrphanFileCleanup:
-    """Remove o conteudo e marca como `removed` o arquivo sem vinculo ha mais de 24 h.
+    """Remove o conteudo e marca como `removed` o arquivo orfao ha mais de 24 h.
 
-    Vale para qualquer situacao, inclusive quarentena: o conteudo e removido dos dois
-    buckets. Arquivo em quarentena ha menos de 24 horas nao e alcancado, porque a
-    janela comeca na criacao do registro.
+    A regra e por finalidade (D1 da SPEC-001, revisao de 2026-12-09 do ADR-015;
+    `FileRecord.is_orphan`):
+
+    - foto da propriedade, foto de perfil e anexo do Chat: sem vinculo ha mais de 24
+      horas, em qualquer situacao, inclusive quarentena; o conteudo e removido dos dois
+      buckets. A janela comeca na criacao do registro ou na remocao do ultimo vinculo;
+    - biblioteca (`general`): o arquivo nao depende de vinculo. So o registro em
+      quarentena sem verificacao pedida e criado ha mais de 24 horas, cujo conteudo
+      nunca chegou, e removido. O arquivo liberado nunca e orfao.
 
     A rotina e idempotente: o objeto e apagado antes de o registro mudar, e uma falha
     no meio do caminho e refeita na execucao seguinte, sem deixar registro `removed`

@@ -1,0 +1,147 @@
+"""Eventos do Contrato WebSocket do Chat (SPEC-024, T028).
+
+Cada `message.created` e `connection.closing` que o registro de conexoes envia ao socket
+falso e conferido contra os esquemas do contrato, com o `$ref` de `message.created` ao
+esquema `Message` do Contrato OpenAPI de Chat resolvido.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime, timedelta
+
+from chat_realtime import run_async
+from contract_schemas import assert_asyncapi_payload, assert_asyncapi_schema
+from fake_websocket import FakeWebSocket
+
+from chat_api.api.schemas.messages import (
+    connection_closing_event,
+    message_created_event,
+    pong_event,
+)
+from chat_api.application.ports.realtime import RealtimeConnection
+from chat_api.application.profile_resolver import ChatProfile, NamedRef
+from chat_api.domain.message import Message
+from chat_api.domain.realtime import CloseReason
+from chat_api.infrastructure.realtime.connection_registry import (
+    InMemoryConnectionRegistry,
+)
+
+NOW = datetime(2026, 12, 8, 12, 0, tzinfo=UTC)
+AUTHOR = ChatProfile(
+    id="u-1",
+    name="Ana Souza",
+    status="active",
+    photo_url="https://arquivos.local/foto-1?assinatura=x",
+    job_title=NamedRef("job-1", "Recepcionista"),
+    property=NamedRef("prop-1", "Hotel Centro"),
+)
+MESSAGE = Message(
+    id=str(uuid.uuid4()),
+    conversation_id=str(uuid.uuid4()),
+    seq=42,
+    author_user_id="u-1",
+    client_message_id=str(uuid.uuid4()),
+    body="Check-in do grupo das 14h confirmado. 👍\nAté já",
+    created_at=NOW,
+)
+
+
+def _registry() -> InMemoryConnectionRegistry:
+    return InMemoryConnectionRegistry(
+        concurrency=50, timeout_seconds=2, closing_event=connection_closing_event
+    )
+
+
+def _connection(user_id: str, socket: FakeWebSocket, expires_at: datetime) -> RealtimeConnection:
+    return RealtimeConnection(
+        connection_id=str(uuid.uuid4()),
+        user_id=user_id,
+        session_id="sessao-1",
+        expires_at=expires_at,
+        socket=socket,
+    )
+
+
+def test_message_created_valida_com_e_sem_client_message_id() -> None:
+    registry = _registry()
+    author_socket, other_socket = FakeWebSocket(), FakeWebSocket()
+    author = _connection("u-1", author_socket, NOW + timedelta(minutes=15))
+    other = _connection("u-2", other_socket, NOW + timedelta(minutes=15))
+
+    result = run_async(
+        registry.deliver(
+            [
+                (author, message_created_event(MESSAGE, AUTHOR, True)),
+                (other, message_created_event(MESSAGE, AUTHOR, False)),
+            ]
+        )
+    )
+
+    assert (result.delivered, result.failed) == (2, 0)
+    [for_author] = author_socket.events("message.created")
+    [for_other] = other_socket.events("message.created")
+    for event in (for_author, for_other):
+        assert_asyncapi_schema(event, "MessageCreatedEvent")
+        assert event["data"]["message"]["body"] == MESSAGE.body
+        assert event["data"]["message"]["seq"] == 42
+        # SPEC-031: `kind` em todos.
+        assert event["data"]["message"]["kind"] == "text"
+    assert for_author["data"]["message"]["clientMessageId"] == MESSAGE.client_message_id
+    assert "clientMessageId" not in for_other["data"]["message"]
+    # SPEC-031: `editableUntil` so ao autor.
+    assert for_author["data"]["message"]["editableUntil"] == "2026-12-08T12:15:00Z"
+    assert "editableUntil" not in for_other["data"]["message"]
+
+
+def test_connection_closing_valida_nos_dois_motivos() -> None:
+    registry = _registry()
+    inactivated, expired = FakeWebSocket(), FakeWebSocket()
+    registry.register(_connection("u-1", inactivated, NOW + timedelta(minutes=15)))
+    registry.register(_connection("u-2", expired, NOW - timedelta(seconds=1)))
+
+    closed_user = run_async(registry.close_user("u-1", CloseReason.USER_INACTIVATED.value))
+    closed_expired = run_async(registry.close_expired(NOW))
+
+    assert (closed_user, closed_expired) == (1, 1)
+    for socket, reason in ((inactivated, "userInactivated"), (expired, "expired")):
+        [event] = socket.events("connection.closing")
+        assert_asyncapi_schema(event, "ConnectionClosingEvent")
+        assert event["data"] == {"reason": reason}
+        assert socket.closed_with == 1000
+    assert registry.count() == 0
+
+
+def test_pong_valida() -> None:
+    assert_asyncapi_payload(pong_event(), "pong")
+    assert_asyncapi_payload({"action": "ping"}, "ping")
+
+
+def test_message_created_com_a_previa_de_link_valida() -> None:
+    """SPEC-032, T039 (cenario 2.1): o evento leva `linkPreview` pelo esquema `Message`."""
+
+    from chat_api.domain.link_preview import AttachedLinkPreview
+
+    registry = _registry()
+    socket = FakeWebSocket()
+    connection = _connection("u-2", socket, NOW + timedelta(minutes=15))
+    preview = AttachedLinkPreview(
+        id=str(uuid.uuid4()),
+        url="https://exemplo.com.br/escala",
+        title="Escala da semana",
+        description=None,
+        site_name="Exemplo",
+        has_image=False,
+    )
+
+    run_async(registry.deliver([(connection, message_created_event(MESSAGE, AUTHOR, False, preview))]))
+
+    [event] = socket.events("message.created")
+    assert_asyncapi_schema(event, "MessageCreatedEvent")
+    assert event["data"]["message"]["linkPreview"] == {
+        "id": preview.id,
+        "url": "https://exemplo.com.br/escala",
+        "title": "Escala da semana",
+        "siteName": "Exemplo",
+        "hasImage": False,
+    }
