@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, exists, func, select, update
+from sqlalchemy import and_, delete, exists, func, or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
-from files_api.application.ports.file_repository import FilePage, FileSearch, FileSortBy
-from files_api.domain.file import FileLink, FileRecord, FileStatus
+from files_api.application.ports.file_repository import (
+    BatchFile,
+    FilePage,
+    FileSearch,
+    FileSortBy,
+    UploaderPage,
+)
+from files_api.domain.file import FileLink, FilePurpose, FileRecord, FileStatus
 from files_api.infrastructure.database.models import FileLinkModel, FileModel
 
 
@@ -58,6 +64,49 @@ class PostgresFileRepository:
                 items=tuple(model.to_domain() for model in models),
                 total_items=total_items,
             )
+
+    def get_batch(self, file_ids: Sequence[str], link_type: str) -> dict[str, BatchFile]:
+        # O vinculo vem na mesma consulta: o lote inteiro e uma ida ao banco (R9).
+        linked = (
+            exists()
+            .where(
+                FileLinkModel.file_id == FileModel.id,
+                FileLinkModel.resource_type == link_type,
+            )
+            .label("linked")
+        )
+        with self._session_factory() as session:
+            rows = session.execute(
+                select(FileModel, linked).where(FileModel.id.in_(list(file_ids)))
+            )
+            return {
+                model.id: BatchFile(record=model.to_domain(), linked=bool(is_linked))
+                for model, is_linked in rows
+            }
+
+    def list_uploaders(
+        self, status: FileStatus, purpose: FilePurpose, offset: int, limit: int
+    ) -> UploaderPage:
+        # Igualdade em `status` e `purpose`: o agrupamento usa `ix_files_uploaders` (R7).
+        conditions = (FileModel.status == status.value, FileModel.purpose == purpose.value)
+
+        with self._session_factory() as session:
+            total_items = (
+                session.scalar(
+                    select(func.count(FileModel.uploaded_by_id.distinct())).where(*conditions)
+                )
+                or 0
+            )
+            user_ids = session.scalars(
+                select(FileModel.uploaded_by_id)
+                .where(*conditions)
+                .group_by(FileModel.uploaded_by_id)
+                .order_by(func.max(FileModel.uploaded_at).desc(), FileModel.uploaded_by_id)
+                .offset(offset)
+                .limit(limit)
+            ).all()
+
+            return UploaderPage(user_ids=tuple(user_ids), total_items=total_items)
 
     def add_link(self, link: FileLink) -> bool:
         with self._session_factory.begin() as session:
@@ -171,12 +220,12 @@ class PostgresFileRepository:
             # enxerga o que foi confirmado antes dele, entao a consulta dos vinculos,
             # feita ja com a linha bloqueada, ve um vinculo que acabou de ser gravado.
             model = _lock_file(session, file_id)
-            if (
-                model is None
-                or model.status == FileStatus.REMOVED.value
-                or not _ensure_aware(model.unlinked_at) < unlinked_before
-                or session.scalar(select(exists().where(FileLinkModel.file_id == file_id)))
-            ):
+            if model is None:
+                return False
+            has_links = bool(
+                session.scalar(select(exists().where(FileLinkModel.file_id == file_id)))
+            )
+            if not model.to_domain().is_orphan(unlinked_before, has_links):
                 return False
 
             # O objeto e apagado com a linha ainda bloqueada. Se o armazenamento falhar,
@@ -241,8 +290,26 @@ def _escape_like(text: str) -> str:
 
 
 def _orphan_conditions(unlinked_before: datetime) -> tuple:
+    """Mesma regra de `FileRecord.is_orphan` (D1 da SPEC-001).
+
+    Foto e anexo: sem vinculo ha mais de 24 horas. Biblioteca (`general`): so o registro
+    em quarentena, sem verificacao pedida e criado ha mais de 24 horas.
+    """
+
+    general = FilePurpose.GENERAL.value
     return (
         FileModel.status != FileStatus.REMOVED.value,
-        FileModel.unlinked_at < unlinked_before,
-        ~exists().where(FileLinkModel.file_id == FileModel.id),
+        or_(
+            and_(
+                FileModel.purpose != general,
+                FileModel.unlinked_at < unlinked_before,
+                ~exists().where(FileLinkModel.file_id == FileModel.id),
+            ),
+            and_(
+                FileModel.purpose == general,
+                FileModel.status == FileStatus.QUARANTINED.value,
+                FileModel.scan_requested_at.is_(None),
+                FileModel.uploaded_at < unlinked_before,
+            ),
+        ),
     )

@@ -87,7 +87,7 @@ def test_RecursoInvalidoRetorna400(
     assert not api.repository.has_links(file_id)
 
 
-@pytest.mark.parametrize("resource_type", ["property", "userProfile"])
+@pytest.mark.parametrize("resource_type", ["property", "userProfile", "chatMessage"])
 def test_TiposDaListaDoContratoSaoAceitos(api: ContractContext, resource_type: str) -> None:
     file_id = api.create().json()["data"]["fileId"]
 
