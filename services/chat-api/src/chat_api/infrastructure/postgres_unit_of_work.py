@@ -14,10 +14,16 @@ from chat_api.infrastructure.postgres_conversation_repository import (
 from chat_api.infrastructure.postgres_history_repository import (
     PostgresHistoryRepository,
 )
+from chat_api.infrastructure.postgres_link_preview_repository import (
+    PostgresLinkPreviewRepository,
+)
 from chat_api.infrastructure.postgres_member_repository import PostgresMemberRepository
 from chat_api.infrastructure.postgres_message_reader import PostgresMessageReader
 from chat_api.infrastructure.postgres_message_repository import (
     PostgresMessageRepository,
+)
+from chat_api.infrastructure.postgres_message_version_repository import (
+    PostgresMessageVersionRepository,
 )
 from chat_api.infrastructure.postgres_pinned_message_repository import (
     PostgresPinnedMessageRepository,
@@ -52,4 +58,6 @@ class PostgresUnitOfWork:
                 pinned_messages=PostgresPinnedMessageRepository(session),
                 saved_messages=PostgresSavedMessageRepository(session),
                 message_reader=PostgresMessageReader(session),
+                link_previews=PostgresLinkPreviewRepository(session),
+                message_versions=PostgresMessageVersionRepository(session),
             )

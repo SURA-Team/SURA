@@ -213,7 +213,7 @@ Lacunas que impedem a implementação são registradas como `PENDENTE`, nas exte
 | Propriedades, setores, vínculos propriedade–setor, catálogo e árvore de cargos | Estrutura Organizacional |
 | Usuários, movimentação e inativação de colaboradores | Usuários |
 | Perfis, catálogo de permissões, perfis dos cargos e perfis dos usuários | Usuários ([ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e ADR-030) |
-| Upload, armazenamento e entrega de fotos | Arquivos |
+| Upload, verificação, armazenamento e entrega de arquivos e fotos | Arquivos |
 | Conversas, participantes, canais automáticos e histórico das conversas | Chat ([ADR-042](../../02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md)) |
 
 Operações de consumo interno, chamadas apenas por outros serviços do SURA, ficam no
@@ -249,7 +249,8 @@ reutilizado.
 | --- | --- |
 | Usuários | `users.users.read`, `users.users.transfer`, `users.users.inactivate`, `users.links.read`, `users.invitations.create` e `users.personalData.read`. `users.users.create` foi removido com o `createUser`, em 2026-10-07 (TASK-DOC-041). Perfis e permissões: `users.roles.read`, `users.roles.create`, `users.roles.update`, `users.roles.delete`, `users.jobTitleRoles.update`, `users.userRoles.update` e `users.adminRole.assign`, esta reservada ao `admin` (ADR-030) |
 | Autenticação e Acessos | `auth.audit.read` — consultar e exportar a auditoria exigida pelo [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), sem escopo. Código decidido pelo Tech Lead em 2026-10-08 (ADR-030) |
-| Chat | `chat.generalChannel.publish`, `chat.channels.create` e `chat.channels.manage`, sem escopo (SPEC-022 e [ADR-042](../../02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md)). `chat.channels.manage` também fixa e desafixa mensagens em qualquer canal (DEC-008 q2, SPEC-034, [ADR-063](../../02-arquitetura/adrs/ADR-063-moderacao-e-fixacao-de-mensagens-no-chat.md)) |
+| Chat | `chat.generalChannel.publish`, `chat.channels.create` e `chat.channels.manage`, sem escopo (SPEC-022 e [ADR-042](../../02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md)). `chat.channels.manage` também fixa e desafixa mensagens em qualquer canal (DEC-008 q2, SPEC-034, [ADR-063](../../02-arquitetura/adrs/ADR-063-moderacao-e-fixacao-de-mensagens-no-chat.md)). `chat.messages.moderate` — remover mensagens de outras pessoas em grupos e canais, sem escopo ([SPEC-031](../../../specs/031-edicao-e-exclusao-de-mensagens/plan.md), DEC-004 q4, [ADR-063](../../02-arquitetura/adrs/ADR-063-moderacao-e-fixacao-de-mensagens-no-chat.md)) |
+| Arquivos | `files.files.read`, `files.files.create` e `files.chatAttachments.create`, sem escopo. A última é do anexo do Chat (SPEC-001 e [ADR-054](../../02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md)) |
 | Gerenciamento de Tarefas | `tasks.tasks.create` e `tasks.tasks.read`, sem escopo e concedidas a todos os perfis (SPEC-035 e [ADR-047](../../02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md)) |
 
 As operações e os escopos aceitos de cada permissão estão na

@@ -219,10 +219,11 @@ export function withFavorite(message, favorite) {
 /**
  * A versão nova da mesma mensagem (troca pelo `id`, como no `message.updated`
  * da SPEC-031) com o `viewerMarks` que o aparelho já conhecia, quando ela vem
- * sem o campo (pesquisa, R7).
+ * sem o campo (pesquisa, R7). A mensagem excluída fica sem marcação: o servidor
+ * apaga a favorita e as categorias dela (T068).
  */
 export function keepViewerMarks(previous, next) {
-  if (!next || next.viewerMarks || !previous?.viewerMarks) return next;
+  if (!next || next.deletion || next.viewerMarks || !previous?.viewerMarks) return next;
 
   return { ...next, viewerMarks: previous.viewerMarks };
 }

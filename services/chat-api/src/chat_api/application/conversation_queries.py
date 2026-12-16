@@ -48,12 +48,14 @@ from chat_api.domain.conversation import (
     build_viewer,
     is_read_only,
 )
+from chat_api.domain.markdown import strip_markdown
 from chat_api.domain.member import MemberStatus
-from chat_api.domain.message import preview_body
+from chat_api.domain.message import DeletionReason, MessageKind, preview_body
 from chat_api.domain.participation import Participation
 from chat_api.domain.permissions import (
     CHANNELS_MANAGE,
     GENERAL_CHANNEL_PUBLISH,
+    MESSAGES_MODERATE,
     Principal,
 )
 
@@ -74,14 +76,20 @@ class PropertyView:
 
 @dataclass(frozen=True, slots=True)
 class MessagePreviewView:
-    """`MessagePreview` do contrato: o comeco do texto, ate 200 caracteres."""
+    """`MessagePreview` do contrato: o comeco do texto sem marcacao, ate 200 caracteres.
+
+    SPEC-031: com `kind`; na excluida, sem texto e com o aviso (`deletion_reason`).
+    """
 
     id: str
     seq: int
     author_id: str
     author_name: str
-    body: str
+    body: str | None
     created_at: datetime
+    kind: MessageKind = MessageKind.TEXT
+    deletion_reason: DeletionReason | None = None
+    deleted_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -302,11 +310,13 @@ class ConversationQueries:
                 participant_can_publish=row.participation.can_publish,
                 has_general_channel_publish=principal.has_unrestricted(GENERAL_CHANNEL_PUBLISH),
                 has_channels_manage=principal.has_unrestricted(CHANNELS_MANAGE),
-                # Sem o colega vigente, a 1 pra 1 fica so leitura, como em `sendMessage` e
+                # Sem o colega vigente, a 1 pra 1 fica so leitura, como em `sendMessage`, que
+                # recusa com 409 (pesquisa R11: `readOnly` e `canPublish` iguais a recusa), e em
                 # `pinMessage` (SPEC-034: `canPinMessages` igual a recusa do servidor).
                 counterpart_inactive=conversation.shape.type is ConversationType.DIRECT
                 and (counterpart is None or counterpart.status != ACTIVE),
                 property_inactive=property_view is not None and property_view.status == INACTIVE,
+                has_messages_moderate=principal.has_unrestricted(MESSAGES_MODERATE),
             )
             views.append(
                 ConversationView(
@@ -364,8 +374,19 @@ def _preview(
         seq=message.seq,
         author_id=message.author_user_id,
         author_name=author.name if author is not None else "",
-        body=preview_body(message.body),
+        # SPEC-031: a excluida nao leva o texto; a editada, o texto atual. A limpeza da
+        # marcacao vem antes do corte (SPEC-032, data-model.md, `MessagePreview.body`).
+        body=(
+            preview_body(strip_markdown(message.body))
+            if message.body is not None and not message.is_deleted
+            else None
+        ),
         created_at=message.created_at,
+        kind=message.kind,
+        deletion_reason=(
+            (message.deletion_reason or DeletionReason.AUTHOR) if message.is_deleted else None
+        ),
+        deleted_at=message.deleted_at,
     )
 
 
@@ -521,10 +542,14 @@ class ConversationDetailsQueries:
         for participation in chunk:
             profile = _profile_or_unavailable(participation.user_id, profiles)
             assert profile is not None
-            counterpart_inactive = conversation.shape.type is ConversationType.DIRECT and any(
-                _profile_or_unavailable(p.user_id, profiles).status != ACTIVE  # type: ignore[union-attr]
-                for p in current
-                if p.user_id != participation.user_id
+            # Na 1 pra 1, sem o colega vigente tambem e so leitura, como em `sendMessage`.
+            colleagues = [p for p in current if p.user_id != participation.user_id]
+            counterpart_inactive = conversation.shape.type is ConversationType.DIRECT and (
+                not colleagues
+                or any(
+                    _profile_or_unavailable(p.user_id, profiles).status != ACTIVE  # type: ignore[union-attr]
+                    for p in colleagues
+                )
             )
             # As permissoes so sao conhecidas para quem consulta, pelo proprio token: a
             # linha dele segue `viewer.canPublish`. As dos demais nao chegam ao Chat, e no

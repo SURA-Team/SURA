@@ -21,15 +21,20 @@ const NO_INSETS = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
  * item com `disabled` aparece esmaecido e não responde ao toque (como marcar
  * sem conexão, CHAT 34.18).
  *
- * O item pode ter a cor própria do rótulo (`labelColor`). O item indisponível
- * que já vem em cinza (`dimmed: false`, como no CHAT 31.11; Suricato ef322258,
- * 031-4) não é esmaecido; sem a propriedade, o `disabled` continua esmaecido.
+ * SPEC-031 (T022 e T045): o selo da seção (`badge`), como o tempo restante
+ * para editar e excluir (CHAT 31.01), fica no topo da folha, abaixo do
+ * puxador; o item pode ter a cor própria do rótulo (`labelColor`, como
+ * "Excluir" no CHAT 31.01). Os dois são opcionais: as seções da SPEC-034 não
+ * mudam. O item indisponível que já vem em cinza (`dimmed: false`, como no
+ * CHAT 31.11 e 31.15) não é esmaecido; sem a propriedade, o `disabled`
+ * continua esmaecido.
  *
  * @param {object} props
  * @param {object | null} props.message mensagem escolhida; `null` fecha o menu.
  * @param {{ id: string, items?: { id: string, icon: string, iconColor?: string,
  *   label: string, labelColor?: string, description?: string, disabled?: boolean,
  *   dimmed?: boolean, onPress: (message) => void }[],
+ *   badge?: { icon: string, text: string },
  *   note?: string }[]} props.sections
  * @param {import("react").ReactNode} [props.preview] a mensagem como aparece na conversa.
  * @param {() => void} props.onClose
@@ -40,6 +45,7 @@ export default function MessageActions({ message, sections = [], preview, onClos
   const shown = sections.filter((section) => section.items?.length || section.note);
   const withItems = shown.filter((section) => section.items?.length);
   const notes = shown.map((section) => section.note).filter(Boolean);
+  const badges = withItems.map((section) => section.badge).filter(Boolean);
   const visible = Boolean(message) && withItems.length > 0;
 
   function choose(item) {
@@ -63,6 +69,12 @@ export default function MessageActions({ message, sections = [], preview, onClos
           style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 32) }]}
         >
           <View style={styles.handle} />
+          {badges.map((badge) => (
+            <View accessibilityLiveRegion="polite" key={badge.text} style={styles.badge}>
+              <Icon color={colors.palette.yellow[900]} name={badge.icon} size={16} />
+              <Text style={styles.badgeText}>{badge.text}</Text>
+            </View>
+          ))}
           {withItems.map((section, index) => (
             <Fragment key={section.id}>
               {index > 0 ? <View style={styles.divider} /> : null}
@@ -160,6 +172,23 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     color: colors.palette.grey[500],
     textAlign: "center",
+  },
+  // Selo da seção (SPEC-031, CHAT 31.01: "Prazo").
+  badge: {
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: colors.palette.yellow[50],
+  },
+  badgeText: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.semiBold,
+    color: colors.palette.yellow[900],
   },
   pressed: { opacity: 0.72 },
   // Sem frame do item indisponível: o esmaecido dos botões desabilitados.

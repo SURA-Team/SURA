@@ -11,16 +11,19 @@ from __future__ import annotations
 import asyncio
 import contextlib
 from dataclasses import dataclass, field
+from functools import partial
 
 from sqlalchemy.orm import Session, sessionmaker
 
 from chat_api.api.schemas.messages import (
     connection_closing_event,
     message_created_event,
+    message_updated_event,
 )
 from chat_api.api.schemas.saved_messages import pinned_messages_event
 from chat_api.application.member_sync_service import utc_now
 from chat_api.application.message_fanout import MessageFanout
+from chat_api.application.message_updated_fanout import MessageUpdatedFanout
 from chat_api.application.pinned_fanout import PinnedFanout
 from chat_api.application.profile_resolver import ProfileResolver
 from chat_api.infrastructure.postgres_unit_of_work import PostgresUnitOfWork
@@ -82,8 +85,9 @@ def build_realtime_runtime(
         PostgresUnitOfWork(session_factory),
         profiles,
         registry,
-        message_created_event,
+        partial(message_created_event, edit_window_seconds=settings.message_edit_window_seconds),
         log,
+        updated=build_message_updated_fanout(settings, session_factory, profiles, registry, log),
     )
     # SPEC-034: o aviso `pinnedMessages` chega pela mesma escuta.
     fanout.pinned = PinnedFanout(
@@ -98,4 +102,22 @@ def build_realtime_runtime(
         fanout=fanout,
         listener=listener,
         expiry_check_seconds=settings.realtime_expiry_check_seconds,
+    )
+
+
+def build_message_updated_fanout(
+    settings: ChatSettings,
+    session_factory: sessionmaker[Session],
+    profiles: ProfileResolver,
+    registry: InMemoryConnectionRegistry,
+    log: RealtimeLog,
+) -> MessageUpdatedFanout:
+    """Distribuicao do `message.updated` (SPEC-031, T016), com a janela de `editableUntil`."""
+
+    return MessageUpdatedFanout(
+        PostgresUnitOfWork(session_factory),
+        profiles,
+        registry,
+        partial(message_updated_event, edit_window_seconds=settings.message_edit_window_seconds),
+        log,
     )

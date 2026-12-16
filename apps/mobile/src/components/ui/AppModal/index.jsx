@@ -10,7 +10,11 @@ import { colors, fontVariants, typography } from "@/theme";
  * Pop-up dos wireframes. `children` entra entre o texto e as ações, para um
  * campo que a confirmação precise (a reativação de propriedade pede o
  * responsável); com ele, o cartão fica numa rolagem que sobe acima do teclado.
- * Uma ação com `disabled` aparece desabilitada. `tertiaryAction` é um link
+ * Com `iconBackgroundColor`, o ícone fica num círculo dessa cor (ver abaixo), e
+ * `titleStyle` ajusta o título quando o frame o desenha diferente (ARQ 01.17); com
+ * `titleSingleLine`, o título fica numa linha e encolhe até 80% para caber em
+ * telas mais estreitas que o frame. Uma ação com
+ * `disabled` aparece desabilitada. `tertiaryAction` é um link
  * abaixo dos botões, como "Cadastrar outra propriedade" (PROP 02.8). Uma ação
  * com `loadingLabel` mostra o carregamento no próprio botão, com o cartão à
  * vista, como o "Inativando…" do PROP 05.22 e o "Reativando…" do PROP 13.21;
@@ -32,6 +36,8 @@ export default function AppModal({
   iconColor,
   iconBackgroundColor,
   title,
+  titleStyle,
+  titleSingleLine = false,
   description,
   primaryAction,
   secondaryAction,
@@ -106,7 +112,16 @@ export default function AppModal({
         </View>
       ) : null}
 
-      {title ? <Text style={[styles.title, isFrame && frameStyles.title]}>{title}</Text> : null}
+      {title ? (
+        <Text
+          adjustsFontSizeToFit={titleSingleLine}
+          minimumFontScale={titleSingleLine ? 0.8 : undefined}
+          numberOfLines={titleSingleLine ? 1 : undefined}
+          style={[styles.title, isFrame && frameStyles.title, titleStyle]}
+        >
+          {title}
+        </Text>
+      ) : null}
       {description ? (
         <Text style={[styles.description, isFrame && frameStyles.description]}>{description}</Text>
       ) : null}

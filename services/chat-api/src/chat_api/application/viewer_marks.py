@@ -34,10 +34,16 @@ def attach_viewer_marks(
     marks = marks_reader.marks_for(user_id, [item.message.id for item in page.items])
     return MessagePageView(
         items=tuple(
-            MarkedMessageView(
+            # A excluida (SPEC-031) fica sem `viewerMarks`: o campo esta fora da lista
+            # fechada da mensagem excluida, e a exclusao apaga as marcacoes (T068).
+            item
+            if item.message.is_deleted
+            else MarkedMessageView(
                 message=item.message,
                 author=item.author,
                 show_client_message_id=item.show_client_message_id,
+                edit_window_seconds=item.edit_window_seconds,
+                link_preview=item.link_preview,
                 viewer_marks=marks.get(item.message.id, NO_MARKS),
             )
             for item in page.items

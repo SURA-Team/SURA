@@ -1,5 +1,5 @@
 // Fachada e mock de cliente das mensagens fixadas, favoritas e categorias
-// (SPEC-034, T013), pelo contrato `chat.openapi.yaml` 0.3.0: rota, método e
+// (SPEC-034, T013), pelo contrato `chat.openapi.yaml` 0.5.0: rota, método e
 // corpo das 11 operações pela API; e, no mock, `viewer.canPinMessages` e
 // `pinnedMessages` na conversa, o limite de 3, o prazo, quem vê cada fixada
 // (DEC-017 q3), o evento `conversation.pinnedMessagesUpdated`, as favoritas,

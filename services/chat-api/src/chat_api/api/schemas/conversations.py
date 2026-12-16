@@ -129,6 +129,7 @@ def present_conversation(view: ConversationView) -> dict[str, Any]:
             "canManageParticipants": view.viewer.can_manage_participants,
             "canLeave": view.viewer.can_leave,
             "canPinMessages": view.viewer.can_pin_messages,
+            "canModerateMessages": view.viewer.can_moderate_messages,
         },
     }
     if view.channel_kind is not None:
@@ -158,7 +159,7 @@ def present_conversation(view: ConversationView) -> dict[str, Any]:
 
 
 def _present_preview(view: MessagePreviewView) -> dict[str, Any]:
-    return {
+    body: dict[str, Any] = {
         "id": view.id,
         "seq": view.seq,
         "authorId": view.author_id,
@@ -166,6 +167,16 @@ def _present_preview(view: MessagePreviewView) -> dict[str, Any]:
         "body": view.body,
         "createdAt": _datetime(view.created_at),
     }
+    # SPEC-031: `kind` sempre; na excluida, `deletion` no lugar do texto.
+    body["kind"] = view.kind.value
+    if view.body is None:
+        del body["body"]
+    if view.deletion_reason is not None and view.deleted_at is not None:
+        body["deletion"] = {
+            "by": view.deletion_reason.value,
+            "deletedAt": _datetime(view.deleted_at),
+        }
+    return body
 
 
 def present_profile(profile: ChatProfile) -> dict[str, Any]:

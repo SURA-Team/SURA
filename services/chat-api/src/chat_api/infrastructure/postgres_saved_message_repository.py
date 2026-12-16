@@ -19,6 +19,8 @@ dono, e nenhuma devolve marcacao de outra pessoa (SC-002).
   segue a ordem e o cursor das favoritas.
 - `marks_for` (o `MarksReader`): as marcacoes da pessoa nos ids de uma pagina, numa
   consulta por tabela, para o `viewerMarks` (pesquisa R7).
+- Mensagem excluida (SPEC-031, T068): `delete_marks_for_message` apaga a favorita e as
+  marcacoes de todos, na transacao da exclusao, e as listas filtram `deleted_at IS NULL`.
 """
 
 from __future__ import annotations
@@ -35,7 +37,7 @@ from chat_api.application.ports.repositories import (
     MessageCategoryRecord,
     SavedMessagePageRecord,
 )
-from chat_api.domain.message import Message
+from chat_api.domain.message import Message, MessageKind
 from chat_api.domain.saved_messages import CategoryRef, ViewerMarks
 from chat_api.infrastructure.database.models import (
     FavoriteMessageModel,
@@ -300,6 +302,8 @@ class PostgresSavedMessageRepository:
     ) -> SavedMessagePageRecord:
         """Pagina de mensagens salvas, da mais recente para a mais antiga (pesquisa R10)."""
 
+        # A mensagem excluida sai das listas (T068).
+        statement = statement.where(MessageModel.deleted_at.is_(None))
         if after is not None:
             after_at, after_id = after
             after_uuid = uuid.UUID(after_id)
@@ -322,6 +326,22 @@ class PostgresSavedMessageRepository:
         return SavedMessagePageRecord(
             items=tuple(_to_message(model) for model in models[:limit]),
             has_more=len(models) > limit,
+        )
+
+    def delete_marks_for_message(self, message_id: str) -> None:
+        """Apaga a favorita e as marcacoes de categoria de todos na mensagem excluida
+        (SPEC-031), na transacao da exclusao (T068; pesquisa R9)."""
+
+        message_uuid = _parse_uuid(message_id)
+        if message_uuid is None:
+            return
+        self._session.execute(
+            delete(FavoriteMessageModel).where(FavoriteMessageModel.message_id == message_uuid)
+        )
+        self._session.execute(
+            delete(MessageCategoryMarkModel).where(
+                MessageCategoryMarkModel.message_id == message_uuid
+            )
         )
 
     # Marcacoes de uma pagina (`MarksReader`)
@@ -379,6 +399,9 @@ def _to_message(model: MessageModel) -> Message:
         client_message_id=str(model.client_message_id),
         body=model.body,
         created_at=model.created_at,
+        # A editada continua favorita e categorizada, com o texto novo e `editedAt` (T069).
+        kind=MessageKind(model.kind),
+        edited_at=model.edited_at,
     )
 
 

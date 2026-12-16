@@ -135,6 +135,9 @@ describe("marcações pessoais no modelo", () => {
     });
     const withMarks = { id: "m1", viewerMarks: { favorite: false, categories: [] } };
     expect(keepViewerMarks(previous, withMarks)).toBe(withMarks);
+    // A excluída fica sem marcação: o servidor apaga a favorita e as categorias (T068).
+    const deleted = { id: "m1", deletion: { by: "author", deletedAt: "2026-12-10T10:00:00Z" } };
+    expect(keepViewerMarks(previous, deleted)).toBe(deleted);
   });
 
   it("junta a página seguinte sem repetir a mensagem", () => {

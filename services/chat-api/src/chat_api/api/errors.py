@@ -32,6 +32,7 @@ from chat_api.application.errors import (
     MessageCategoryNotFoundError,
     MessageClientIdConflictError,
     MessageNotFoundError,
+    MessageWindowExpiredError,
     PermissionDeniedError,
     PinnedMessagesLimitReachedError,
 )
@@ -45,7 +46,7 @@ from chat_api.domain.conversation import (
     InvalidConversationNameError,
     SameParticipantDirectConversationError,
 )
-from chat_api.domain.message import InvalidMessageBodyError
+from chat_api.domain.message import InvalidMessageBodyError, InvalidMessageKindError
 from chat_api.domain.saved_messages import InvalidCategoryNameError
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
@@ -66,6 +67,10 @@ CONVERSATION_OWNER_SUCCESSOR_REQUIRED_CODE = "CONVERSATION_OWNER_SUCCESSOR_REQUI
 CONVERSATION_OWNER_SUCCESSOR_REQUIRED_MESSAGE = "Escolha o novo dono antes de sair."
 MESSAGE_CLIENT_ID_CONFLICT_CODE = "MESSAGE_CLIENT_ID_CONFLICT"
 MESSAGE_CLIENT_ID_CONFLICT_MESSAGE = "Esta mensagem já foi enviada com outro conteúdo."
+MESSAGE_NOT_FOUND_CODE = "MESSAGE_NOT_FOUND"
+MESSAGE_NOT_FOUND_MESSAGE = "Mensagem não encontrada."
+MESSAGE_WINDOW_EXPIRED_CODE = "MESSAGE_WINDOW_EXPIRED"
+MESSAGE_WINDOW_EXPIRED_MESSAGE = "O prazo para editar ou excluir esta mensagem terminou."
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente."
 NOT_FOUND_CODE = "NOT_FOUND"
@@ -226,6 +231,27 @@ def register_error_handlers(app: FastAPI) -> None:
         del request, exc
         return validation_error_response([{"loc": ("body", "body")}])
 
+    async def on_invalid_kind(request: Request, exc: InvalidMessageKindError) -> JSONResponse:
+        # SPEC-031: `kind` fora da lista, sem ecoar o valor (ADR-011).
+        del request, exc
+        return validation_error_response([{"loc": ("body", "kind")}])
+
+    async def on_message_not_found(request: Request, exc: MessageNotFoundError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_404_NOT_FOUND, MESSAGE_NOT_FOUND_CODE, MESSAGE_NOT_FOUND_MESSAGE
+        )
+
+    async def on_window_expired(
+        request: Request, exc: MessageWindowExpiredError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            MESSAGE_WINDOW_EXPIRED_CODE,
+            MESSAGE_WINDOW_EXPIRED_MESSAGE,
+        )
+
     async def on_invalid_cursor(request: Request, exc: InvalidCursorError) -> JSONResponse:
         del request, exc
         return validation_error_response([{"loc": ("query", "cursor")}])
@@ -263,6 +289,9 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(InvalidCursorError, on_invalid_cursor)
     app.add_exception_handler(MessageClientIdConflictError, on_client_id_conflict)
     app.add_exception_handler(InvalidMessageBodyError, on_invalid_body)
+    app.add_exception_handler(InvalidMessageKindError, on_invalid_kind)
+    app.add_exception_handler(MessageNotFoundError, on_message_not_found)
+    app.add_exception_handler(MessageWindowExpiredError, on_window_expired)
     app.add_exception_handler(DependencyUnavailableError, on_unavailable)
     app.add_exception_handler(PermissionResolutionUnavailableError, on_unavailable)
     # Banco do Chat fora do ar: 503 sem detalhe, e nada gravado (SPEC-024, cenario 3.5).
@@ -289,10 +318,9 @@ def _first_field(errors: list[Any]) -> str | None:
     return None
 
 
-# SPEC-034: mensagens fixadas, favoritas e categorias (contrato de Chat 0.3.0).
+# SPEC-034: mensagens fixadas, favoritas e categorias (contrato de Chat 0.5.0).
+# `MESSAGE_NOT_FOUND_CODE` e `MESSAGE_NOT_FOUND_MESSAGE` vêm da SPEC-031, acima.
 
-MESSAGE_NOT_FOUND_CODE = "MESSAGE_NOT_FOUND"
-MESSAGE_NOT_FOUND_MESSAGE = "Mensagem não encontrada."
 MESSAGE_CATEGORY_NOT_FOUND_CODE = "MESSAGE_CATEGORY_NOT_FOUND"
 MESSAGE_CATEGORY_NOT_FOUND_MESSAGE = "Categoria não encontrada."
 PINNED_MESSAGES_LIMIT_REACHED_CODE = "PINNED_MESSAGES_LIMIT_REACHED"

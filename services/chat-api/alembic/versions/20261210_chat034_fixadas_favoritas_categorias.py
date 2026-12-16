@@ -1,7 +1,7 @@
 """mensagens fixadas, favoritas, categorias pessoais e marcacoes de categoria
 
 Revision ID: 20261210_chat034
-Revises: 20261202_chat002
+Revises: 20261210_chat032
 Create Date: 2026-12-10 00:00:00.000000
 """
 
@@ -13,9 +13,9 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "20261210_chat034"
-# Sobre a ponta da base da SPEC-034 (T3 do plano). Quem fizer o segundo merge entre esta
-# e as outras specs do Chat que partem da chat002 refaz o `down_revision`.
-down_revision: str | None = "20261202_chat002"
+# Criada sobre a chat002; no merge com a `dev` (SPEC-031 e SPEC-032), o `down_revision`
+# passou a ser a chat032, para ficar uma cabeca so (T3 do plano).
+down_revision: str | None = "20261210_chat032"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

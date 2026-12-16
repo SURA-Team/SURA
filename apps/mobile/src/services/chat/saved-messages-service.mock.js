@@ -20,7 +20,7 @@ import {
 } from "./realtime/realtime-client.mock";
 
 // Mock de cliente das mensagens fixadas, favoritas e categorias (SPEC-034,
-// ADR-021), com o comportamento mínimo do contrato `chat.openapi.yaml` 0.3.0:
+// ADR-021), com o comportamento mínimo do contrato `chat.openapi.yaml` 0.5.0:
 // quem fixa (`canPinMessages`), o prazo conferido na leitura, o limite de 3, a
 // lista filtrada pela entrada de cada um (DEC-017 q3), o evento
 // `conversation.pinnedMessagesUpdated`, as favoritas e as categorias pessoais,
@@ -34,7 +34,9 @@ import {
 // divididos com a SPEC-031").
 //
 // A mensagem fixada, favorita ou categorizada é guardada como estava na
-// marcação: o mock não tem edição nem exclusão (SPEC-031). Até o merge da
+// marcação; a edição e a exclusão do mock do Chat (SPEC-031) chamam
+// `syncMockSavedMessage`, que troca o texto da guardada ou tira a excluída de
+// tudo (T068 e T069). Até o merge da
 // SPEC-026, ler é só no período vigente (contrato, `favoriteMessage`): quem saiu
 // recebe 404 `CONVERSATION_NOT_FOUND`, como no mock do Chat.
 //
@@ -217,6 +219,8 @@ async function findReadableMessage(conversationId, messageId, context) {
       context,
     );
     const found = page.items.find((item) => item.id === messageId);
+    // A excluída (SPEC-031) responde como inexistente (D-034-4).
+    if (found?.deletion) throw messageNotFound();
     if (found) {
       const { clientMessageId: _authorOnly, viewerMarks: _personal, ...message } = found;
       return message;
@@ -599,7 +603,47 @@ export async function setMessageCategories(
  * a devolve (N5, T045). Usada pelo mock do Serviço de Chat.
  */
 export function withMockViewerMarks(message, viewerId) {
+  // A excluída vem sem `viewerMarks` (fora da lista fechada da SPEC-031).
+  if (message.deletion) return message;
+
   return { ...message, viewerMarks: viewerMarksOf(viewerId, message.id) };
+}
+
+/**
+ * A mensagem mudou pelo `editMessage` ou `deleteMessage` do mock do Chat
+ * (SPEC-031). A editada continua fixada, favorita e categorizada, com o texto
+ * novo (T069). A excluída sai das fixadas, das favoritas e das categorias de
+ * todos; se estava fixada e vigente, a vaga fica livre e os participantes
+ * recebem `conversation.pinnedMessagesUpdated` (T068).
+ *
+ * @param {object} message a `Message` como ficou.
+ * @param {object} context quem mudou, participante da conversa.
+ */
+export async function syncMockSavedMessage(message, context = {}) {
+  if (!message?.id) return;
+
+  if (!message.deletion) {
+    const update = (stored) => {
+      const next = { ...stored, body: message.body };
+      for (const field of ["editedAt", "linkPreview"]) {
+        if (message[field] === undefined) delete next[field];
+        else next[field] = message[field];
+      }
+      return next;
+    };
+    for (const pin of pins) if (pin.messageId === message.id) pin.message = update(pin.message);
+    for (const [key, saved] of savedMessages) {
+      if (saved.message.id === message.id) savedMessages.set(key, { ...saved, message: update(saved.message) });
+    }
+    return;
+  }
+
+  const wasPinned = pins.some((pin) => pin.messageId === message.id && isCurrentPin(pin));
+  pins = pins.filter((pin) => pin.messageId !== message.id);
+  marks = marks.filter((mark) => mark.messageId !== message.id);
+  for (const key of [...favorites.keys()]) if (key.endsWith(`:${message.id}`)) favorites.delete(key);
+  for (const key of [...savedMessages.keys()]) if (key.endsWith(`:${message.id}`)) savedMessages.delete(key);
+  if (wasPinned) await publishPinnedMessages(message.conversationId, context);
 }
 
 /** `MessageViewerMarks` de quem pergunta na mensagem. */

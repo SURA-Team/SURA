@@ -9,9 +9,18 @@ from typing import Any
 
 import httpx
 import pytest
+from chat_moderation import (
+    MESSAGES_MODERATE,
+    MESSAGES_MODERATE_DESCRIPTION,
+    requires_moderation,
+)
 from sura_common.service_auth import ServiceTokenProvider, ServiceTokenUnavailableError
 
-from chat_api.domain.permissions import PERMISSION_CATALOG, PERMISSION_DESCRIPTIONS
+from chat_api.domain.permissions import (
+    PERMISSION_ALLOWED_SCOPES,
+    PERMISSION_CATALOG,
+    PERMISSION_DESCRIPTIONS,
+)
 from chat_api.jobs import register_permission_catalog as command
 from chat_api.settings import ChatSettings
 
@@ -49,6 +58,7 @@ def test_PayloadTrazOCatalogoCompletoComDescricaoESemEscopo() -> None:
         "chat.generalChannel.publish",
         "chat.channels.create",
         "chat.channels.manage",
+        "chat.messages.moderate",
     }
 
 
@@ -220,3 +230,24 @@ def test_SemTokenDeServicoORegistroFalhaSemChamarOServicoDeUsuarios(records: _Re
     [record] = records.lines
     assert record["reason"] == "service_token_unavailable"
     assert record["statusCode"] == 401
+
+
+# Permissao de moderacao (SPEC-031, T066; pesquisa R9; ADR-063, item 1). Espera a T067.
+
+
+@requires_moderation
+def test_CatalogoTemAPermissaoDeModeracaoSemEscopoComADescricaoDoModeloDeDados() -> None:
+    assert MESSAGES_MODERATE in PERMISSION_CATALOG
+    assert PERMISSION_DESCRIPTIONS[MESSAGES_MODERATE] == MESSAGES_MODERATE_DESCRIPTION
+    assert PERMISSION_ALLOWED_SCOPES[MESSAGES_MODERATE] == ()
+    [item] = [
+        item
+        for item in command.catalog_payload()["permissions"]
+        if item["code"] == MESSAGES_MODERATE
+    ]
+    assert item == {
+        "code": MESSAGES_MODERATE,
+        "description": MESSAGES_MODERATE_DESCRIPTION,
+        "allowedScopes": [],
+    }
+

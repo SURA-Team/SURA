@@ -15,10 +15,15 @@ A SPEC-034 (T073) estende a busca as operacoes das fixadas, das favoritas e das
 categorias, com o evento `conversation.pinnedMessagesUpdated`: nenhum nome de categoria
 (nem o recusado por repetido ou longo demais) e nenhum texto de mensagem nos logs
 (pesquisa da SPEC-034, R12).
+
+A edicao, a exclusao e a remocao pela moderacao (SPEC-031, T074; FR-005, SC-002; ADR-063)
+tem teste proprio: o texto antigo e o novo nao aparecem nos logs capturados nem nos eventos
+de auditoria, nem na remocao aceita nem na recusada (403).
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import uuid
 from collections.abc import Iterator
@@ -27,7 +32,9 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from chat_app import ChatTestApp, jwt_token
 from chat_database import requires_postgres
-from chat_pins import conversation, pin, send, unpin
+from chat_edit import backdate, delete, edit, requires_edit_core, send
+from chat_pins import conversation, pin, unpin
+from chat_pins import send as send_as
 from chat_realtime import (
     TICKETS,
     add_active_member,
@@ -52,6 +59,10 @@ from chat_saved import (
 from sqlalchemy import Engine
 from starlette.testclient import WebSocketDisconnect
 
+from chat_api.domain.audit import AuditAction
+from chat_api.infrastructure.audit.structured_log_audit_trail import (
+    build_audit_log_record,
+)
 from chat_api.infrastructure.realtime.realtime_log import (
     UVICORN_ERROR_LOGGER_NAME,
     WEBSOCKET_LOG_PREFIX,
@@ -172,6 +183,100 @@ def test_caminho_das_mensagens_e_do_tempo_real_nao_registra_dados_sensiveis(
     )
 
 
+@requires_edit_core
+def test_edicao_e_exclusao_nao_registram_o_texto_antigo_nem_o_novo(
+    realtime_app: ChatTestApp, clean_engine: Engine, captured_logs: list[str]
+) -> None:
+    app = realtime_app
+    add_active_member(clean_engine, "u-1")
+    add_active_member(clean_engine, "u-2")
+    conversation_id = create_group(clean_engine, "u-1", "u-2", name="Recepcao")
+    access_token = jwt_token("u-1", session_id=f"sessao-{uuid.uuid4()}")
+    headers = {"Authorization": f"Bearer {access_token}"}
+
+    original = f"Original sigiloso {uuid.uuid4()}"
+    edited_body = f"Editado sigiloso {uuid.uuid4()}"
+    too_long = f"Edicao longa sigilosa {uuid.uuid4()} " + "x" * 4_000
+    late_body = f"Edicao fora do prazo sigilosa {uuid.uuid4()}"
+    after_delete = f"Edicao da excluida sigilosa {uuid.uuid4()}"
+    old_original = f"Antiga sigilosa {uuid.uuid4()}"
+    moderated = f"Removida pela moderacao sigilosa {uuid.uuid4()}"
+    member_token = jwt_token("u-2", session_id=f"sessao-{uuid.uuid4()}")
+    member_headers = {"Authorization": f"Bearer {member_token}"}
+
+    ticket_response = app.client.post(TICKETS, headers=headers)
+    assert ticket_response.status_code == 201, ticket_response.text
+    url = ticket_response.json()["data"]["url"]
+
+    with app.client.websocket_connect(realtime_path(url)) as websocket:
+        sent = send(app, conversation_id, headers, original)
+        assert receive_json_within(websocket)["type"] == "message.created"
+
+        # Edicao aceita, repetida sem mudanca (nada gravado) e recusada pelo tamanho.
+        response = edit(app, conversation_id, sent["id"], headers, edited_body)
+        assert response.status_code == 200, response.text
+        event = receive_json_within(websocket)
+        assert event["type"] == "message.updated"
+        assert event["data"]["message"]["body"] == edited_body
+        assert (
+            edit(app, conversation_id, sent["id"], headers, edited_body).status_code
+            == 200
+        )
+        assert (
+            edit(app, conversation_id, sent["id"], headers, too_long).status_code == 400
+        )
+
+        # Exclusao aceita, com o aviso sem o texto.
+        response = delete(app, conversation_id, sent["id"], headers)
+        assert response.status_code == 200, response.text
+        event = receive_json_within(websocket)
+        assert event["type"] == "message.updated"
+        assert (
+            "body" not in event["data"]["message"]
+            or not event["data"]["message"]["body"]
+        )
+
+    # Edicao da excluida (404) e edicao fora do prazo (409).
+    assert (
+        edit(app, conversation_id, sent["id"], headers, after_delete).status_code == 404
+    )
+    old = send(app, conversation_id, headers, old_original)
+    backdate(clean_engine, old["id"], 3_600)
+    assert edit(app, conversation_id, old["id"], headers, late_body).status_code == 409
+    assert delete(app, conversation_id, old["id"], headers).status_code == 409
+
+    # Remocao pela moderacao (ADR-063): o participante comum e recusado (403) na mensagem
+    # do dono, e o dono remove a do participante dias depois do envio.
+    assert delete(app, conversation_id, old["id"], member_headers).status_code == 403
+    removed = send(app, conversation_id, member_headers, moderated)
+    backdate(clean_engine, removed["id"], 3 * 24 * 3_600)
+    response = delete(app, conversation_id, removed["id"], headers)
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["deletion"]["by"] == "moderation"
+
+    # A captura funciona e a auditoria registrou a edicao e a exclusao, so o fato.
+    assert "chat_realtime_connection_opened" in "\n".join(captured_logs)
+    actions = [event.action for event in app.audit.list_events()]
+    assert AuditAction.CHAT_MESSAGE_EDITED in actions
+    assert AuditAction.CHAT_MESSAGE_DELETED in actions
+    assert AuditAction.CHAT_MESSAGE_REMOVED_BY_MODERATION in actions
+    audit_lines = [
+        json.dumps(build_audit_log_record(event, "test"), default=str) + repr(event)
+        for event in app.audit.list_events()
+    ]
+    secrets = {
+        "texto original": original,
+        "texto editado": edited_body,
+        "edicao acima do limite": too_long[:40],
+        "edicao fora do prazo": late_body,
+        "edicao da excluida": after_delete,
+        "texto da mensagem antiga": old_original,
+        "texto removido pela moderacao": moderated,
+    }
+    _assert_absent(captured_logs, secrets)
+    _assert_absent(audit_lines, secrets)
+
+
 def test_linha_do_uvicorn_com_o_websocket_sai_sem_o_ticket(
     captured_logs: list[str],
 ) -> None:
@@ -204,7 +309,7 @@ def test_fixadas_favoritas_e_categorias_nao_registram_nome_nem_texto(
         app.users.put(user_id)
     group_id = create_group(clean_engine, "dono", "u-2")
     body = f"Texto sigiloso {uuid.uuid4()}"
-    message_id = send(app, group_id, "u-2", body=body)["id"]
+    message_id = send_as(app, group_id, "u-2", body=body)["id"]
 
     marker = uuid.uuid4().hex[:12]
     category_name = f"Categoria {marker}"

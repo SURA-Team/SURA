@@ -310,6 +310,67 @@ describe("ações da mensagem na conversa", () => {
   });
 });
 
+// SPEC-034 (T069) com a SPEC-031: `message.updated` troca a fixada pelo `id`,
+// e a mensagem da conversa mantém o `viewerMarks` que o aparelho já conhecia.
+describe("mensagem fixada editada ou excluída", () => {
+  async function sendAsAdmin(body) {
+    return chatService.sendMessage(
+      IDS.group,
+      { clientMessageId: "00000000-0000-4000-8000-000000000340", body },
+      contextOf(ADMIN),
+    );
+  }
+
+  it("um menu só: as ações desta spec e as da SPEC-031 na mesma folha (T070)", async () => {
+    const sent = await sendAsAdmin("Mensagem recente do dono");
+    await render(ConversationScreen, ADMIN, IDS.group);
+
+    await openActions(sent.id);
+
+    expect(actions().props.sections.map((section) => section.id)).toEqual(["saved", "change"]);
+    expect(texts()).toEqual(
+      expect.arrayContaining(["Fixar no topo", "Favoritar", "Categorizar", "Editar", "Excluir"]),
+    );
+  });
+
+  it("a editada continua fixada e favorita, com o texto novo", async () => {
+    const sent = await sendAsAdmin("Check-in às 14h");
+    await saved.pinMessage(IDS.group, sent.id, { duration: PIN_DURATION.ALWAYS }, contextOf(ADMIN));
+    await saved.favoriteMessage(IDS.group, sent.id, contextOf(ADMIN));
+    await render(ConversationScreen, ADMIN, IDS.group);
+    expect(bubbleOf(sent.id).props.message.viewerMarks.favorite).toBe(true);
+
+    await act(async () => {
+      await chatService.editMessage(IDS.group, sent.id, { body: "Check-in às 15h" }, contextOf(ADMIN));
+    });
+    await settle();
+
+    const [pinnedItem] = banner().props.pinnedMessages;
+    expect(pinnedItem.message.id).toBe(sent.id);
+    expect(pinnedItem.message.body).toBe("Check-in às 15h");
+    expect(bubbleOf(sent.id).props.isPinned).toBe(true);
+    expect(bubbleOf(sent.id).props.message.body).toBe("Check-in às 15h");
+    expect(bubbleOf(sent.id).props.message.viewerMarks.favorite).toBe(true);
+  });
+
+  it("a excluída sai do topo (T068)", async () => {
+    const sent = await sendAsAdmin("Aviso que vai sair");
+    await saved.pinMessage(IDS.group, sent.id, { duration: PIN_DURATION.ALWAYS }, contextOf(ADMIN));
+    await render(ConversationScreen, ADMIN, IDS.group);
+    expect(banner().props.pinnedMessages).toHaveLength(1);
+
+    await act(async () => {
+      await chatService.deleteMessage(IDS.group, sent.id, contextOf(ADMIN));
+    });
+    await settle();
+
+    expect(banner().props.pinnedMessages).toEqual([]);
+    await expect(
+      saved.pinMessage(IDS.group, sent.id, { duration: PIN_DURATION.ALWAYS }, contextOf(ADMIN)),
+    ).rejects.toMatchObject({ status: 404, code: "MESSAGE_NOT_FOUND" });
+  });
+});
+
 describe("lista de mensagens fixadas", () => {
   it("preenchida: autor, prazo, texto e Desafixar para quem pode (CHAT 34.06, cenário 1.5)", async () => {
     const [first, second] = await messageIdsOf(IDS.group, ADMIN);

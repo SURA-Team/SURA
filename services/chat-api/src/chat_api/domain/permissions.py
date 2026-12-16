@@ -16,11 +16,15 @@ GENERAL_CHANNEL_PUBLISH = "chat.generalChannel.publish"
 CHANNELS_CREATE = "chat.channels.create"
 # Gerenciar participantes e quem publica em qualquer canal manual, mesmo sem ser o dono.
 CHANNELS_MANAGE = "chat.channels.manage"
+# Remover mensagens de outras pessoas em grupos e canais, a qualquer tempo (SPEC-031,
+# DEC-004 q4; ADR-063, item 1). O dono do grupo e o do canal manual removem sem ela.
+MESSAGES_MODERATE = "chat.messages.moderate"
 
 PERMISSION_CATALOG: tuple[str, ...] = (
     GENERAL_CHANNEL_PUBLISH,
     CHANNELS_CREATE,
     CHANNELS_MANAGE,
+    MESSAGES_MODERATE,
 )
 
 PERMISSION_DESCRIPTIONS: dict[str, str] = {
@@ -30,6 +34,7 @@ PERMISSION_DESCRIPTIONS: dict[str, str] = {
         "Gerenciar participantes e quem publica em qualquer canal do Chat criado manualmente"
         ", e fixar e desafixar mensagens em qualquer canal"
     ),
+    MESSAGES_MODERATE: "Remover mensagens de outras pessoas em grupos e canais do Chat",
 }
 
 # Nenhuma permissao do Chat aceita escopo (modelo de dados da SPEC-022).

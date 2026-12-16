@@ -27,6 +27,19 @@ const STICK_TO_END_DISTANCE = 80;
  * Carregando, os balões em esqueleto com "Carregando mensagens…" (CHAT
  * 24.02). Sem mensagens nem avisos, o estado vazio: `empty`, quando a tela
  * tem um próprio (CHAT 24.03), ou o da SPEC-022.
+ *
+ * A mensagem enviada daqui com a prévia do link indisponível
+ * (`linkPreviewUnavailable`, os `clientMessageId` de `useConversationMessages`)
+ * ganha, depois de confirmada, a nota "Sem prévia" abaixo do balão (SPEC-032,
+ * CHAT 32.08).
+ * O toque longo na mensagem já confirmada chama `onLongPressMessage`, que abre
+ * as ações dela (SPEC-031, T022; o mesmo da SPEC-034); a pendente não tem ações.
+ * `pinnedMessageIds` (`Set`) marca as fixadas da conversa no balão (SPEC-034).
+ * A mensagem de `expiredEditMessageId` mostra abaixo do balão a recusa da
+ * edição pelo prazo e "Enviar como nova mensagem" (`onSendAsNew`; CHAT 31.07),
+ * com o "x" que chama `onDismissExpiredEdit`. `deletionRefusal` (`{ messageId,
+ * text, onDismiss }`) põe a recusa da exclusão ou da remoção abaixo do balão
+ * da mensagem (CHAT 31.12 e 31.13).
  */
 export default function MessageArea({
   notices = [],
@@ -35,10 +48,16 @@ export default function MessageArea({
   viewerId,
   showAuthors = false,
   isLoading = false,
+  linkPreviewUnavailable = [],
   onRetry,
   empty,
+  context,
   onLongPressMessage,
   pinnedMessageIds,
+  expiredEditMessageId,
+  onSendAsNew,
+  onDismissExpiredEdit,
+  deletionRefusal,
 }) {
   const scrollRef = useRef(null);
   const nearEndRef = useRef(true);
@@ -74,12 +93,29 @@ export default function MessageArea({
               ) : (
                 <MessageBubble
                   canRetry={Boolean(entry.pending?.canRetry)}
+                  context={context}
                   day={group.day}
+                  deletionRefusal={
+                    deletionRefusal && !entry.pending && entry.message?.id === deletionRefusal.messageId
+                      ? deletionRefusal
+                      : undefined
+                  }
+                  editExpired={Boolean(expiredEditMessageId) && entry.message?.id === expiredEditMessageId && !entry.pending}
                   isOwn={entry.pending ? true : entry.message.author?.id === viewerId}
                   key={keyOf(entry)}
+                  linkPreviewUnavailable={
+                    !entry.pending &&
+                    !entry.message.linkPreview &&
+                    linkPreviewUnavailable.includes(entry.message.clientMessageId)
+                  }
                   message={entry.message}
+                  onLongPress={
+                    !entry.pending && onLongPressMessage ? () => onLongPressMessage(entry.message) : undefined
+                  }
+                  onDismissEditExpired={onDismissExpiredEdit}
                   onRetry={entry.pending ? () => onRetry?.(entry.pending.clientMessageId) : undefined}
-                  {...savedMessagePropsOf(entry, onLongPressMessage, pinnedMessageIds)}
+                  isPinned={!entry.pending && Boolean(pinnedMessageIds?.has(entry.message.id))}
+                  onSendAsNew={onSendAsNew}
                   showAuthor={showAuthors}
                   status={entry.status}
                 />
@@ -115,15 +151,6 @@ export default function MessageArea({
  * Toque longo e alfinete da mensagem já confirmada (SPEC-034, CHAT 34.01 e
  * 34.05); a pendente não tem ações.
  */
-function savedMessagePropsOf(entry, onLongPressMessage, pinnedMessageIds) {
-  if (entry.pending) return {};
-
-  return {
-    isPinned: Boolean(pinnedMessageIds?.has(entry.message.id)),
-    onLongPress: onLongPressMessage ? () => onLongPressMessage(entry.message) : undefined,
-  };
-}
-
 function keyOf(entry) {
   if (entry.kind === "notice") return `notice-${entry.notice.id}`;
 

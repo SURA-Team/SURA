@@ -13,7 +13,7 @@ import uuid
 from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
-from chat_api.domain.message import Message
+from chat_api.domain.message import Message, MessageKind
 from chat_api.infrastructure.database.models import (
     ConversationParticipantModel,
     MessageModel,
@@ -48,6 +48,8 @@ class PostgresMessageReader:
                 MessageModel.id == message_uuid,
                 MessageModel.conversation_id == conversation_uuid,
                 MessageModel.created_at >= ConversationParticipantModel.joined_at,
+                # A excluida (SPEC-031) responde como inexistente (D-034-4, ADR-019).
+                MessageModel.deleted_at.is_(None),
             )
         ).scalar_one_or_none()
         if model is None:
@@ -60,6 +62,8 @@ class PostgresMessageReader:
             client_message_id=str(model.client_message_id),
             body=model.body,
             created_at=model.created_at,
+            kind=MessageKind(model.kind),
+            edited_at=model.edited_at,
         )
 
 

@@ -75,6 +75,7 @@ def _conversation(**fields) -> ConversationView:
         can_publish=True,
         can_manage_participants=False,
         can_leave=True,
+        can_moderate_messages=False,
     )
     return ConversationView(
         id=MESSAGE.conversation_id,

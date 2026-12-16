@@ -46,6 +46,7 @@ def test_cenario_3_1_cria_o_grupo_com_quem_criou_como_dono(chat_app: ChatTestApp
         "canPublish": True,
         "canManageParticipants": True,
         "canLeave": True,
+        "canModerateMessages": True,
         "canPinMessages": True,
     }
     for user_id in ("dono", "u-2", "u-3", "u-4"):

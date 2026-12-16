@@ -21,6 +21,9 @@ import { LOAD_STATUS } from "./useConversationMessages";
 //   de 3, sem permissão) volta a quem chamou, para a tela avisar.
 // - Quem não participa mais recebe `pinnedMessages` ausente: a lista fica
 //   vazia e `canPinMessages`, falso.
+// - `message.updated` (SPEC-031) troca a mensagem da fixada pelo `id`: a
+//   editada continua fixada com o texto novo, e a excluída sai do topo, antes
+//   mesmo do `conversation.pinnedMessagesUpdated` que o servidor envia (T069).
 
 /** Maior atraso aceito por `setTimeout` (cerca de 24,8 dias). */
 const MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
@@ -31,6 +34,7 @@ const DEFAULT_DEPS = Object.freeze({
   unpinMessage: (...args) => unpinMessage(...args),
   subscribePinnedMessages: (conversationId, listener) =>
     realtimeClient.subscribePinnedMessages(conversationId, listener),
+  subscribeMessageUpdated: (listener) => realtimeClient.subscribeMessageUpdated(listener),
   subscribeResync: (listener) => realtimeClient.subscribeResync(listener),
   now: () => Date.now(),
   setTimer: (callback, delay) => setTimeout(callback, delay),
@@ -186,6 +190,23 @@ export function createPinnedMessagesStore(conversationId, context, options = {})
     applyList(pinnedMessages, { status: LOAD_STATUS.READY, error: null });
   }
 
+  /** `message.updated`: a fixada da mensagem passa a mostrá-la como ficou (T069). */
+  function handleMessageUpdated(message) {
+    if (!started || message?.conversationId !== conversationId) return;
+
+    const index = state.pinnedMessages.findIndex((item) => item.message?.id === message.id);
+    if (index === -1) return;
+
+    version += 1;
+    if (message.deletion) {
+      applyList(state.pinnedMessages.filter((_, position) => position !== index));
+      return;
+    }
+    const pinnedMessages = [...state.pinnedMessages];
+    pinnedMessages[index] = { ...pinnedMessages[index], message };
+    applyList(pinnedMessages);
+  }
+
   // --- Ações -------------------------------------------------------------------
 
   /** Fixa (ou troca o tempo) e aplica a lista devolvida. Rejeita com o erro do serviço. */
@@ -216,6 +237,7 @@ export function createPinnedMessagesStore(conversationId, context, options = {})
     started = true;
     unsubscribers = [
       deps.subscribePinnedMessages(conversationId, handleEvent),
+      deps.subscribeMessageUpdated(handleMessageUpdated),
       deps.subscribeResync(load),
     ];
     if (options.initialLoad !== false) load();

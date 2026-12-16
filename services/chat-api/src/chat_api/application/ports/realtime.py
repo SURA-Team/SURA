@@ -34,6 +34,12 @@ class RealtimeNotifier(Protocol):
         """As fixadas da conversa mudaram (SPEC-034, aviso `pinnedMessages`)."""
         ...
 
+    def notify_message_updated(
+        self, conversation_id: str, message_id: str, correlation_id: str | None
+    ) -> None:
+        """Aviso `messageUpdated` da edicao e da exclusao (SPEC-031, pesquisa R6)."""
+        ...
+
 
 class UserConnectionCloser(Protocol):
     """Fecha, em todas as instancias, as conexoes de um colaborador (pesquisa R6)."""
@@ -53,6 +59,7 @@ class RealtimeLogPort(Protocol):
         conversation_id: str,
         connections: int,
         failures: int,
+        notice_type: str | None = None,
     ) -> None: ...
 
     def fanout_skipped(

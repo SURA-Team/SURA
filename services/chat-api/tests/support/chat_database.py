@@ -72,6 +72,9 @@ def truncate_except_general_channel(engine: Engine) -> None:
         )
         try:
             connection.execute(text("DELETE FROM conversation_history"))
+            # SPEC-032: as previas sem mensagem nao saem pelo `ON DELETE CASCADE`.
+            connection.execute(text("DELETE FROM link_previews"))
+            connection.execute(text("DELETE FROM link_preview_image_fetches"))
             connection.execute(text("DELETE FROM messages"))
             # SPEC-034: fixadas e marcacoes saem com as mensagens (CASCADE); as categorias
             # nao sao ligadas a uma mensagem.

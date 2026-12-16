@@ -3,7 +3,7 @@ import { toQueryString } from "../http/query-string";
 import { CHAT_CURSOR_LIMIT } from "./chat-types";
 
 // Implementação real das 11 operações de mensagens fixadas, favoritas e
-// categorias (SPEC-034) do contrato `chat.openapi.yaml` 0.3.0, tag "Mensagens
+// categorias (SPEC-034) do contrato `chat.openapi.yaml` 0.5.0, tag "Mensagens
 // fixadas e salvas".
 //
 // Como em `chat-service.api.js`, `context` só existe na assinatura para o mock:

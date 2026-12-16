@@ -7,6 +7,9 @@ trava dela; nao ha rotina de limpeza.
 
 A gravacao usa uma so leitura de `clock_timestamp()` para `pinned_at` e `expires_at`, para
 os dois baterem com o prazo (`pin_expires_at`).
+
+A mensagem excluida (SPEC-031) nao aparece nas leituras (`deleted_at IS NULL`); a exclusao
+ja apaga a fixacao na mesma transacao (T068).
 """
 
 from __future__ import annotations
@@ -20,7 +23,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from chat_api.application.ports.repositories import PinnedMessageRecord
-from chat_api.domain.message import Message
+from chat_api.domain.message import Message, MessageKind
 from chat_api.domain.saved_messages import PinDuration, pin_expires_at
 from chat_api.infrastructure.database.models import (
     ConversationParticipantModel,
@@ -49,7 +52,11 @@ class PostgresPinnedMessageRepository:
         rows = self._session.execute(
             select(PinnedMessageModel, MessageModel)
             .join(MessageModel, MessageModel.id == PinnedMessageModel.message_id)
-            .where(PinnedMessageModel.conversation_id == conversation_uuid, _is_current())
+            .where(
+                PinnedMessageModel.conversation_id == conversation_uuid,
+                _is_current(),
+                MessageModel.deleted_at.is_(None),
+            )
             .order_by(PinnedMessageModel.pinned_at.desc(), PinnedMessageModel.message_id)
             # A fixacao pode ter sido trocada nesta transacao por `save`, fora do ORM.
             .execution_options(populate_existing=True)
@@ -68,6 +75,7 @@ class PostgresPinnedMessageRepository:
                 PinnedMessageModel.conversation_id == conversation_uuid,
                 PinnedMessageModel.message_id == message_uuid,
                 _is_current(),
+                MessageModel.deleted_at.is_(None),
             )
             .execution_options(populate_existing=True)
         ).first()
@@ -178,6 +186,9 @@ def _to_record(pin: PinnedMessageModel, message: MessageModel) -> PinnedMessageR
             client_message_id=str(message.client_message_id),
             body=message.body,
             created_at=message.created_at,
+            # A editada continua fixada, com o texto novo e `editedAt` (T069).
+            kind=MessageKind(message.kind),
+            edited_at=message.edited_at,
         ),
         duration=PinDuration(pin.duration),
         pinned_at=pin.pinned_at,
