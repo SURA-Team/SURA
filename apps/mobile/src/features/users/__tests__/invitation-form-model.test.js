@@ -44,13 +44,29 @@ describe("validateInvitationForm", () => {
     expect(validateInvitationForm(VALID, { today: TODAY })).toEqual({});
   });
 
-  it("indica cada campo ausente com a mensagem dos USR 15.23 e 15.24", () => {
+  it("sem propriedade, marca só ela entre os campos de onde trabalha (USR 15.24)", () => {
     expect(validateInvitationForm(EMPTY_INVITATION_VALUES, { today: TODAY })).toEqual({
       email: "Informe um e-mail válido.",
       propertyId: "Escolha a propriedade.",
-      sectorId: "Escolha o setor.",
-      jobTitleId: "Escolha o cargo.",
       admissionDate: "Informe a data de admissão.",
+    });
+    expect(
+      validateInvitationForm(
+        { ...VALID, propertyId: "", sectorId: "", jobTitleId: "" },
+        { today: TODAY },
+      ),
+    ).toEqual({ propertyId: "Escolha a propriedade." });
+  });
+
+  it("sem setor, marca o setor e não o cargo", () => {
+    expect(
+      validateInvitationForm({ ...VALID, sectorId: "", jobTitleId: "" }, { today: TODAY }),
+    ).toEqual({ sectorId: "Escolha o setor." });
+  });
+
+  it("com propriedade e setor, marca o cargo ausente (USR 15.23)", () => {
+    expect(validateInvitationForm({ ...VALID, jobTitleId: "" }, { today: TODAY })).toEqual({
+      jobTitleId: "Escolha o cargo.",
     });
   });
 

@@ -41,6 +41,16 @@ class AuditAction(str, Enum):
     OWNER_CHANGED = "ConversationOwnerChanged"
     PUBLISHER_GRANTED = "ConversationPublisherGranted"
     PUBLISHER_REVOKED = "ConversationPublisherRevoked"
+    # Edicao da mensagem pelo autor (SPEC-031, R7; ADR-059, item 7), na categoria
+    # "Alteracoes de cadastro": so o fato, nunca o texto antigo nem o novo.
+    CHAT_MESSAGE_EDITED = "ChatMessageEdited"
+    # Exclusao da mensagem pelo autor (SPEC-031, T056; ADR-059, item 7), na mesma
+    # categoria: quem excluiu, a mensagem, a conversa e a hora, nunca o texto.
+    CHAT_MESSAGE_DELETED = "ChatMessageDeleted"
+    # Remocao da mensagem de outra pessoa pela moderacao (SPEC-031, T069; ADR-063), na
+    # mesma categoria: quem removeu, a mensagem, a conversa, `messageAuthorId` e a hora,
+    # nunca o texto.
+    CHAT_MESSAGE_REMOVED_BY_MODERATION = "ChatMessageRemovedByModeration"
 
 
 @dataclass(frozen=True, slots=True)

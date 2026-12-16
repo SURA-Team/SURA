@@ -12,14 +12,20 @@ from files_api.application.ports.file_repository import (
     FileSearch,
     FileSortBy,
 )
+from files_api.application.ports.user_directory import UserDirectory
+from files_api.application.uploader_names import FileView, with_uploader_names
 from files_api.domain.file import FileContentType, FilePurpose, FileRecord, FileStatus
 from files_api.domain.permissions import FILES_READ, Principal
 
 # Regras de quem aparece na busca, decididas por Eduardo Kipper:
 # - so arquivos liberados: em verificacao e removidos nunca aparecem (2026-10-21);
 # - fotos de perfil nunca aparecem, nem para quem as enviou (2026-10-06).
+# Na SPEC-001, a busca e a biblioteca: so `general` aparece, e a foto da propriedade e o
+# anexo do Chat ficam de fora como a foto de perfil (modelo de dados, "Quem ve cada
+# arquivo"; ADR-054, item 6).
 SEARCHABLE_STATUS = FileStatus.RELEASED
-EXCLUDED_PURPOSES = frozenset({FilePurpose.PROFILE_PHOTO})
+SEARCHABLE_PURPOSE = FilePurpose.GENERAL
+EXCLUDED_PURPOSES = frozenset(set(FilePurpose) - {SEARCHABLE_PURPOSE})
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,12 +50,20 @@ class FileSearchService:
     Kipper em 2026-10-21): `files.files.read` sem escopo visualiza qualquer arquivo,
     exceto a foto de perfil de outra pessoa. Como a busca nunca devolve fotos de perfil,
     todo arquivo devolvido e visivel para quem pode buscar.
+
+    O nome de quem enviou vem do Servico de Usuarios, numa consulta por pagina (R6).
     """
 
-    def __init__(self, repository: FileRepository) -> None:
+    def __init__(self, repository: FileRepository, users: UserDirectory) -> None:
         self._repository = repository
+        self._users = users
 
-    def search(self, principal: Principal, criteria: FileSearchCriteria) -> PagedResult[FileRecord]:
+    def search(
+        self,
+        principal: Principal,
+        criteria: FileSearchCriteria,
+        correlation_id: str | None = None,
+    ) -> PagedResult[FileView]:
         if not principal.has_unrestricted(FILES_READ):
             raise PermissionDeniedError(FILES_READ)
 
@@ -71,4 +85,12 @@ class FileSearchService:
             )
             return Slice(items=page.items, total_items=page.total_items)
 
-        return paginate(fetch, criteria.page, criteria.page_size)
+        result = paginate(fetch, criteria.page, criteria.page_size)
+
+        return PagedResult(
+            items=with_uploader_names(result.items, self._users, correlation_id),
+            page=result.page,
+            page_size=result.page_size,
+            total_items=result.total_items,
+            total_pages=result.total_pages,
+        )

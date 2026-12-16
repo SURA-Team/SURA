@@ -1,89 +1,92 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
-import StatusBadge from "@/components/ui/StatusBadge";
-import { describeUploadDate } from "@/features/files/file-list-model";
 import {
-  CONTENT_TYPE_BADGE,
+  describeUpload,
   getContentTypeLabel,
   getFileDisplayName,
 } from "@/features/files/file-presentation";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { isImageContentType } from "@/features/files/file-upload-model";
+import { colors, fontVariants } from "@/theme";
 
 /**
- * Cartão de um arquivo na busca (ARQ 01): nome, data de envio e tipo. A busca
- * só devolve arquivos liberados (`searchFiles` do contrato de Arquivos), então
- * o cartão não tem selo de situação: o ARQ 01.10 saiu das telas da busca pela
- * decisão DEC-011 da UX/UI, de 2026-11-16. Como nos frames, o cartão não
- * mostra quem enviou o arquivo.
+ * Linha de um arquivo na lista (ARQ 01.32): miniatura de imagem ou documento,
+ * nome, quem enviou, data e tipo. A busca só devolve arquivos liberados
+ * (`searchFiles` do contrato de Arquivos), então não há selo de situação
+ * (DEC-011).
  */
 export default function FileCard({ file, onPress }) {
   const name = getFileDisplayName(file);
   const typeLabel = getContentTypeLabel(file.contentType);
-  const uploadDate = describeUploadDate(file);
+  const upload = describeUpload(file);
 
   return (
     <Pressable
       accessibilityHint="Abre a pré-visualização do arquivo"
-      accessibilityLabel={[name, uploadDate, `tipo ${typeLabel}`].join(", ")}
+      accessibilityLabel={[name, upload, `tipo ${typeLabel}`].join(", ")}
       accessibilityRole="button"
       onPress={() => onPress?.(file)}
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <View style={styles.headerRow}>
-        <View style={styles.iconBox}>
-          <Icon color={colors.brand.primary} name="file" size={20} />
-        </View>
-        <View style={styles.identity}>
-          <Text numberOfLines={2} style={styles.name}>{name}</Text>
-          <Text style={styles.date}>{uploadDate}</Text>
-        </View>
-        <Icon color={colors.icon.default} name="chevron-right" size={18} />
-      </View>
-
-      <View style={styles.badges}>
-        <StatusBadge
-          accessibilityLabel={`Tipo: ${typeLabel}`}
-          background={CONTENT_TYPE_BADGE.background}
-          color={CONTENT_TYPE_BADGE.color}
-          label={typeLabel}
+      <View style={styles.thumb}>
+        <Icon
+          color={colors.brand.primary}
+          name={isImageContentType(file.contentType) ? "image" : "file-text"}
+          size={20}
         />
       </View>
+      <View style={styles.texts}>
+        <Text numberOfLines={1} style={styles.name}>{name}</Text>
+        <Text numberOfLines={2} style={styles.upload}>{upload}</Text>
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{typeLabel}</Text>
+        </View>
+      </View>
+      <Icon color={colors.palette.grey[400]} name="chevron-right" size={16} />
     </Pressable>
   );
 }
 
+/** Divisor entre as linhas da lista. */
+export function FileCardDivider() {
+  return <View style={styles.divider} />;
+}
+
 const styles = StyleSheet.create({
-  card: {
-    padding: 15,
-    gap: 12,
-    borderRadius: 17,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    backgroundColor: colors.surface.default,
-    ...shadows.card,
-  },
-  cardPressed: { opacity: 0.84, transform: [{ scale: 0.99 }] },
-  headerRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
-  iconBox: {
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  pressed: { opacity: 0.7 },
+  thumb: {
     width: 40,
     height: 40,
     borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.surface.tint,
+    backgroundColor: colors.palette.primary[50],
   },
-  identity: { flex: 1, minWidth: 0 },
-  name: { ...typography.h6, ...fontVariants.inter.bold, color: colors.text.primary },
-  date: {
-    ...typography.p,
+  texts: { flex: 1, minWidth: 0, gap: 4 },
+  name: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 16,
+    lineHeight: 23,
+    color: colors.palette.grey[900],
+  },
+  upload: {
     ...fontVariants.inter.regular,
-    marginTop: 2,
-    color: colors.text.subtle,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
   },
-  badges: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: 8,
+  badge: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: colors.palette.primary[50],
   },
+  badgeText: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 11,
+    lineHeight: 16,
+    color: colors.brand.primary,
+  },
+  divider: { height: 1, backgroundColor: colors.palette.grey[200] },
 });

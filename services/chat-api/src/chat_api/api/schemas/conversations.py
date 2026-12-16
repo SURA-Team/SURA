@@ -23,6 +23,7 @@ from chat_api.application.conversation_queries import (
     MAX_LIMIT,
     ConversationView,
     HistoryItemView,
+    MessagePreviewView,
     ParticipantView,
     PropertyView,
 )
@@ -127,6 +128,7 @@ def present_conversation(view: ConversationView) -> dict[str, Any]:
             "canPublish": view.viewer.can_publish,
             "canManageParticipants": view.viewer.can_manage_participants,
             "canLeave": view.viewer.can_leave,
+            "canModerateMessages": view.viewer.can_moderate_messages,
         },
     }
     if view.channel_kind is not None:
@@ -143,6 +145,31 @@ def present_conversation(view: ConversationView) -> dict[str, Any]:
         body["participantsCount"] = view.participants_count
     if view.owner is not None:
         body["owner"] = present_profile(view.owner)
+    if view.last_message is not None:
+        body["lastMessage"] = _present_preview(view.last_message)
+    body["lastSeq"] = view.last_seq
+    body["hasUnread"] = view.has_unread
+    return body
+
+
+def _present_preview(view: MessagePreviewView) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "id": view.id,
+        "seq": view.seq,
+        "authorId": view.author_id,
+        "authorName": view.author_name,
+        "body": view.body,
+        "createdAt": _datetime(view.created_at),
+    }
+    # SPEC-031: `kind` sempre; na excluida, `deletion` no lugar do texto.
+    body["kind"] = view.kind.value
+    if view.body is None:
+        del body["body"]
+    if view.deletion_reason is not None and view.deleted_at is not None:
+        body["deletion"] = {
+            "by": view.deletion_reason.value,
+            "deletedAt": _datetime(view.deleted_at),
+        }
     return body
 
 

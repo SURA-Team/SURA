@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import DiscardChangesModal from "@/components/ui/DiscardChangesModal";
-import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
+import InlineAlert, { ALERT_APPEARANCES, ALERT_TONES } from "@/components/ui/InlineAlert";
 import SkeletonList from "@/components/ui/SkeletonList";
 import InvitationForm from "@/features/users/components/InvitationForm";
 import InvitationSent from "@/features/users/components/InvitationSent";
@@ -210,6 +210,7 @@ export default function InviteUserScreen() {
         ) : failure ? (
           <InlineAlert
             action={{ label: "Tentar novamente", onPress: handleRetry }}
+            appearance={ALERT_APPEARANCES.USERS}
             description="O convite não foi enviado. O que você preencheu continua aqui."
             title="Não foi possível enviar o convite"
             tone={ALERT_TONES.DANGER}

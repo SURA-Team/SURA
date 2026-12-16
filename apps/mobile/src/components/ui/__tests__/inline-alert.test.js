@@ -3,7 +3,11 @@ const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { StyleSheet, Text } = require("react-native");
 const Icon = require("@/components/ui/Icon").default;
-const { default: InlineAlert, ALERT_TONES } = require("@/components/ui/InlineAlert");
+const {
+  default: InlineAlert,
+  ALERT_APPEARANCES,
+  ALERT_TONES,
+} = require("@/components/ui/InlineAlert");
 const { colors } = require("@/theme");
 
 function render(props) {
@@ -51,7 +55,7 @@ describe("InlineAlert sem ação", () => {
   });
 });
 
-describe("InlineAlert com ação", () => {
+describe("InlineAlert com ação, nos frames de Usuários", () => {
   it("mostra a ação como botão e chama onPress uma vez por toque", () => {
     const onPress = jest.fn();
     const renderer = render({
@@ -59,6 +63,7 @@ describe("InlineAlert com ação", () => {
       title: "Não foi possível enviar o convite",
       description: "O convite não foi enviado. O que você preencheu continua aqui.",
       action: { label: "Tentar novamente", onPress },
+      appearance: ALERT_APPEARANCES.USERS,
     });
 
     const [button] = buttons(renderer);
@@ -74,6 +79,7 @@ describe("InlineAlert com ação", () => {
       title: "Título",
       description: "Descrição",
       action: { label: "Tentar novamente", onPress: jest.fn() },
+      appearance: ALERT_APPEARANCES.USERS,
     });
 
     expect(flat(container(renderer))).toMatchObject({
@@ -91,8 +97,24 @@ describe("InlineAlert com ação", () => {
       tone: ALERT_TONES.DANGER,
       title: "Não foi possível carregar mais itens.",
       action: { label: "Tentar novamente", onPress: jest.fn() },
+      appearance: ALERT_APPEARANCES.USERS,
     });
 
     expect(textStyle(renderer, "Não foi possível carregar mais itens.").fontSize).toBe(13);
+  });
+});
+
+describe("InlineAlert com ação, no desenho padrão", () => {
+  it("mantém a borda e o texto escuro do PROP 09.27", () => {
+    const renderer = render({
+      tone: ALERT_TONES.DANGER,
+      title: "Serviço indisponível",
+      description: "O sistema não respondeu.",
+      action: { label: "Tentar novamente", onPress: jest.fn() },
+    });
+
+    expect(flat(container(renderer))).toMatchObject({ borderWidth: 1, borderRadius: 8 });
+    expect(textStyle(renderer, "Serviço indisponível").color).not.toBe("#B3261E");
+    expect(buttons(renderer)).toHaveLength(1);
   });
 });

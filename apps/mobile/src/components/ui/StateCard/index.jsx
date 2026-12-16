@@ -6,6 +6,7 @@ import { colors, fontVariants } from "@/theme";
 export const STATE_CARD_TONES = Object.freeze({
   BRAND: "brand",
   WARNING: "warning",
+  NEUTRAL: "neutral",
 });
 
 const TONES = {
@@ -17,6 +18,11 @@ const TONES = {
     circle: colors.palette.yellow[50],
     icon: colors.palette.yellow[800],
   },
+  // Círculo cinza dos estados de busca e de acesso (PROP 09.10, 09.11 e 09.48).
+  [STATE_CARD_TONES.NEUTRAL]: {
+    circle: colors.palette.grey[100],
+    icon: colors.palette.grey[600],
+  },
 };
 
 /**
@@ -25,9 +31,13 @@ const TONES = {
  * mesmos estados de setores e cargos).
  *
  * @param {string} icon nome do `Icon`.
- * @param {"brand" | "warning"} [tone] `STATE_CARD_TONES`.
+ * @param {"brand" | "warning" | "neutral"} [tone] `STATE_CARD_TONES`.
  * @param {{ label: string, onPress: () => void, primary?: boolean }} [action]
  *   botão único do cartão; contorno por padrão, preenchido com `primary`.
+ * @param {"default" | "frame"} [variant] `frame` segue o "Estado" das páginas
+ *   SPEC 009 e SPEC 013 do Figma (PROP 09.10 e 09.48): 32 em cima e embaixo,
+ *   ícone de 32, título e frase com altura de linha 145% e botão com texto
+ *   em 16 e borda de 1,5.
  */
 export default function StateCard({
   icon,
@@ -35,32 +45,52 @@ export default function StateCard({
   title,
   description,
   action,
+  variant = "default",
   style,
 }) {
   const config = TONES[tone] ?? TONES[STATE_CARD_TONES.BRAND];
+  const isFrame = variant === "frame";
+  const iconColor = isFrame && tone === STATE_CARD_TONES.NEUTRAL ? colors.palette.grey[500] : config.icon;
 
   return (
-    <View accessibilityLiveRegion="polite" style={[styles.card, style]}>
+    <View accessibilityLiveRegion="polite" style={[styles.card, isFrame && frameStyles.card, style]}>
       <View style={[styles.circle, { backgroundColor: config.circle }]}>
-        <Icon color={config.icon} name={icon} size={28} />
+        <Icon color={iconColor} name={icon} size={isFrame ? 32 : 28} />
       </View>
-      <Text accessibilityRole="header" style={styles.title}>
+      <Text accessibilityRole="header" style={[styles.title, isFrame && frameStyles.title]}>
         {title}
       </Text>
-      {description ? <Text style={styles.description}>{description}</Text> : null}
+      {description ? (
+        <Text style={[styles.description, isFrame && frameStyles.description]}>{description}</Text>
+      ) : null}
       {action ? (
         <Button
           buttonStyle={action.primary ? BUTTON_STYLES.PRIMARY : BUTTON_STYLES.OUTLINE}
           label={action.label}
           onPress={action.onPress}
           size={BUTTON_SIZES.LARGE}
-          style={[styles.action, !action.primary && styles.actionOutline]}
-          textStyle={styles.actionText}
+          style={[
+            styles.action,
+            !action.primary && styles.actionOutline,
+            isFrame && frameStyles.action,
+            isFrame && !action.primary && frameStyles.actionOutline,
+          ]}
+          textStyle={[styles.actionText, isFrame && frameStyles.actionText]}
         />
       ) : null}
     </View>
   );
 }
+
+// Valores do PROP 09.10 ("Estado — Setor ou propriedade não encontrados").
+const frameStyles = StyleSheet.create({
+  card: { paddingVertical: 32 },
+  title: { lineHeight: 26 },
+  description: { lineHeight: 20 },
+  action: { paddingHorizontal: 20, borderRadius: 12 },
+  actionOutline: { borderWidth: 1.5 },
+  actionText: { fontSize: 16, lineHeight: 20 },
+});
 
 const styles = StyleSheet.create({
   card: {

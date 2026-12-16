@@ -297,3 +297,50 @@ export function dayLabelOf(isoDate, now = new Date()) {
 
   return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
 }
+
+// --- Mensagens (SPEC-024) -------------------------------------------------------
+
+/** Hora da mensagem no balão: "14:32" (CHAT 24.01). */
+export function formatMessageTime(isoDate) {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return "";
+
+  return new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(date);
+}
+
+/** Primeiro nome, para o convite da conversa vazia (CHAT 24.03). */
+export function firstNameOf(name) {
+  return String(name ?? "").trim().split(/\s+/)[0] ?? "";
+}
+
+/**
+ * Prévia da última mensagem na lista (CHAT 24.11): "Você: …" na própria,
+ * "<autor>: …" em grupo e canal e só o texto na conversa 1 pra 1. `null` sem
+ * mensagem: a linha mostra o que a conversa é (`listSubtitleOf`).
+ */
+export function previewOf(conversation, viewerId) {
+  const lastMessage = conversation?.lastMessage;
+  if (!lastMessage) return null;
+
+  const body = lastMessage.body ?? "";
+  if (viewerId && lastMessage.authorId === viewerId) return `Você: ${body}`;
+  if (conversation.type === CONVERSATION_TYPE.DIRECT) return body;
+
+  // `authorName` é obrigatório no `MessagePreview` do contrato.
+  return `${lastMessage.authorName}: ${body}`;
+}
+
+/** Aviso no lugar do campo de escrever depois da recusa 404 (caso de borda). */
+export function removedNoticeOf(conversation) {
+  switch (conversationKindOf(conversation)) {
+    case CONVERSATION_KIND.GROUP:
+      return "Você não participa mais deste grupo.";
+    case CONVERSATION_KIND.DIRECT:
+      return "Você não participa mais desta conversa.";
+    default:
+      return "Você não participa mais deste canal.";
+  }
+}
+
+/** Aviso da recusa 403 ou 409 quando a conversa não explica o motivo (T055). */
+export const CANNOT_WRITE_NOTICE = "Você não pode escrever nesta conversa.";
