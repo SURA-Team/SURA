@@ -74,6 +74,8 @@ def _deps(current: list[Participation]) -> tuple[Any, Any]:
             uid: ChatProfile(id=uid, name=uid, status="active") for uid in ids
         },
         properties=lambda ids, correlation_id: {},
+        # SPEC-023: sem perfil restrito.
+        chat_permissions=lambda ids, correlation_id: {},
     )
     return unit_of_work, profiles
 

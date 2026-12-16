@@ -128,6 +128,10 @@ def test_lista_do_diretorio_no_formato_do_contrato(toxiproxy: httpx.Client) -> N
 def test_consulta_do_diretorio_por_identificador(toxiproxy: httpx.Client) -> None:
     entries = UsersApiDirectoryClient(_caller("users-api")).lookup(["user-2"], "corr-mock")
     assert entries and all(entry.id and entry.status for entry in entries)
+    # `chatPermissions` do contrato de Usuarios (SPEC-023, T019): so codigos `chat.*`.
+    assert all(
+        code.startswith("chat.") for entry in entries for code in entry.chat_permissions
+    )
 
 
 def test_consulta_de_propriedades_e_cargos(toxiproxy: httpx.Client) -> None:
@@ -135,6 +139,8 @@ def test_consulta_de_propriedades_e_cargos(toxiproxy: httpx.Client) -> None:
     properties = client.lookup_properties(["property-1"], "corr-mock")
     job_titles = client.lookup_job_titles(["job-title-receptionist"], "corr-mock")
     assert properties and all(ref.name and ref.status for ref in properties)
+    # O tipo da propriedade serve ao filtro de Solicitacoes (SPEC-023, T019).
+    assert all(ref.type in {"headquarters", "hotel"} for ref in properties)
     assert job_titles and all(ref.name and ref.status for ref in job_titles)
 
 

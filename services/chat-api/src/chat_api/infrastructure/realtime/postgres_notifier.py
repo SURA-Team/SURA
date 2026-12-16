@@ -34,6 +34,8 @@ from chat_api.infrastructure.realtime.realtime_log import RealtimeLog
 CHANNEL = "chat_realtime"
 NOTICE_MESSAGE = "message"
 NOTICE_CLOSE_USER = "closeUser"
+# SPEC-031: a mensagem mudou (edicao ou exclusao), com os mesmos campos de `message`.
+NOTICE_MESSAGE_UPDATED = "messageUpdated"
 MIN_BACKOFF_SECONDS = 1.0
 MAX_BACKOFF_SECONDS = 30.0
 
@@ -64,6 +66,18 @@ class PostgresRealtimeNotifier:
                 "type": NOTICE_CLOSE_USER,
                 "userId": user_id,
                 "reason": reason,
+                "correlationId": correlation_id,
+            }
+        )
+
+    def notify_message_updated(
+        self, conversation_id: str, message_id: str, correlation_id: str | None
+    ) -> None:
+        self._notify(
+            {
+                "type": NOTICE_MESSAGE_UPDATED,
+                "conversationId": conversation_id,
+                "messageId": message_id,
                 "correlationId": correlation_id,
             }
         )

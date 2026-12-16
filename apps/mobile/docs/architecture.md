@@ -56,8 +56,9 @@ Fachada dos serviços (escolhe a implementação)
   `job-titles/index.jsx` e `job-titles/[id].jsx` (perfis e cargo superior) e
   `roles/index.jsx` e `roles/[code].jsx` (permissões do perfil). A seleção
   abre só para consulta sem a permissão de edição do tipo.
-- `src/app/users/index.jsx`: lista de usuários com busca, filtros e paginação
-  (TASK-USER-008). Exige `users.users.read`; sem ela mostra o estado de acesso
+- `src/app/users/index.jsx`: lista de usuários com busca, ordem, filtros e
+  "Mostrar mais" (TASK-USER-008 e SPEC-015). As páginas acumuladas ficam em
+  `features/users/useUserList.js`. Exige `users.users.read`; sem ela mostra o estado de acesso
   negado.
 - `src/app/users/invite.jsx`: convite de funcionário, com os campos travados pelo
   escopo da permissão de convite e a tela de convite enviado.
@@ -175,9 +176,15 @@ As rotas de propriedades, de usuários, de arquivos e do Chat são as únicas em
 sobre outra (as demais navegam com `replace`), então mantêm a animação padrão da
 pilha e voltam com `router.back()`.
 
-`FileUploadFlow` concentra as três etapas, o envio em duas etapas e o
-acompanhamento da verificação (`useFileVerification`), e recebe de quem o usa
-só o contexto do usuário e o que fazer ao sair. As regras puras ficam em
+`FileUploadFlow` concentra as três etapas, o envio dos itens um por vez
+(`sendUploadItems`) e o acompanhamento da verificação de cada um
+(`useFileVerification`), e recebe de quem o usa só o contexto do usuário e o que
+fazer ao sair e ao abrir um arquivo. Cada etapa é um componente próprio
+(`FileSelectStep`, `FileDetailsStep`, `FileReviewStep` e `FileUploadResult`),
+com `FileItemRow`, `FileUploadAlert` e `FileUploadProgress` em comum. A origem
+dos arquivos (galeria, arquivos ou câmera) é escolhida no `FileSourceSheet`, e os
+textos que variam com a quantidade e com a política ficam em
+`file-upload-texts.js`. As regras puras ficam em
 `features/files/file-list-model.js`, `file-upload-model.js` e
 `file-preview-model.js`.
 

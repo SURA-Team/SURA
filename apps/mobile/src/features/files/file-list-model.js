@@ -1,5 +1,5 @@
-import { FILE_CONTENT_TYPES } from "@/services/files/files-service";
-import { formatFileDate, getContentTypeLabel } from "./file-presentation";
+import { ACCEPTED_CONTENT_TYPES } from "@/services/files/files-service";
+import { getContentTypeLabel } from "./file-presentation";
 
 // Filtros da busca de arquivos (FEAT-ARQ-007). As datas ficam como digitadas
 // (dd/mm/aaaa) até a aplicação, quando viram instantes do contrato.
@@ -11,12 +11,14 @@ export const EMPTY_FILE_FILTERS = Object.freeze({
 });
 
 // Chips de "Tipo de arquivo" no painel (ARQ 01.7). "Todos" é o padrão e
-// equivale a não filtrar: `contentType` vazio.
+// equivale a não filtrar: `contentType` vazio. Os chips continuam só com as
+// imagens: os de documento dependem do frame do painel de filtros, que não é
+// desta spec (SPEC-001).
 const ALL_CONTENT_TYPES_KEY = "all";
 
 export const CONTENT_TYPE_CHIP_OPTIONS = Object.freeze([
   { key: ALL_CONTENT_TYPES_KEY, label: "Todos" },
-  ...Object.values(FILE_CONTENT_TYPES).map((contentType) => ({
+  ...ACCEPTED_CONTENT_TYPES.map((contentType) => ({
     key: contentType,
     label: getContentTypeLabel(contentType),
   })),
@@ -280,9 +282,4 @@ export function removeAppliedFilter(applied, chipKey) {
   }
 
   return { ...applied, [chipKey]: "" };
-}
-
-/** "Enviado em dd/mm/aaaa". */
-export function describeUploadDate(file) {
-  return `Enviado em ${formatFileDate(file.uploadedAt)}`;
 }

@@ -284,6 +284,15 @@ indiretos (TASK-ORG-067), o ciclo que surge depois de a tela carregar, o
 próprio cargo como superior, as duas gravações independentes de
 Cargos, o `admin` sem edição em Perfis e os escopos aceitos.
 
+`src/features/users/__tests__/user-list-screen.test.js` abre a lista de usuários
+(SPEC-015, história 1): abertura, "Mostrar mais" e a falha dele, filtros, ordem,
+cada estado e o descarte das respostas antigas. A folha de filtros tem os testes
+dela em `user-filter-panel.test.js`.
+
+`src/features/users/__tests__/user-detail-screen.test.js` abre o detalhe do
+usuário (SPEC-015, história 3): grupos, dados mascarados, usuário inativo, estados
+de carregamento e de falha e as ações conforme a permissão.
+
 `src/features/users/__tests__/user-transfer-screen.test.js` abre o detalhe e a
 transferência de usuário sobre o mock (TASK-USER-018): o botão só com
 `users.users.transfer` e `users.roles.read`, o destino igual bloqueado, a
@@ -521,19 +530,29 @@ Figma (Especificação de UX/UI — Vínculos, seção 7):
 ### Arquivos
 
 Cenários do mock em [mocks.md](mocks.md#arquivos). Os testes de
-`src/features/files/__tests__/file-screens.test.js` cobrem os estados das três
-telas sobre o mock; o checklist confere o que eles não alcançam.
+`src/features/files/__tests__/` cobrem os estados das telas sobre o mock: a
+lista e a pré-visualização em `file-screens.test.js`, o envio em
+`file-upload-flow.test.js` e o resultado em `file-upload-result.test.js`; o
+checklist confere o que eles não alcançam.
 
 - [ ] "Arquivos" aparece no menu para admin, RH e gestor, e não para as demais
       contas.
-- [ ] A galeria abre em Android e iOS, e uma foto HEIC do iPhone é aceita.
+- [ ] "Selecionar arquivos" abre a folha com galeria, arquivos e câmera, em
+      Android e iOS. No iOS, cada seletor abre depois que a folha fecha.
+- [ ] A galeria escolhe várias fotos de uma vez, limitada às vagas que restam
+      até 10, e uma foto HEIC do iPhone é aceita.
+- [ ] Sem a permissão da câmera, "Tirar foto" mostra o aviso para permitir nas
+      configurações.
 - [ ] Busca, filtros, chips e "Limpar filtros" restringem e devolvem a lista.
 - [ ] Um envio aparece como "Em verificação" e, cerca de 5 s depois, como
       "Liberado", já na lista ao voltar.
 - [ ] Um arquivo com `recusad` no nome termina como "Arquivo recusado".
 - [ ] A pré-visualização de "Teste – acesso que expira em 30 s" some aos 30 s,
       e "Solicitar novo acesso" a traz de volta.
-- [ ] Sair do envio com arquivo escolhido pede "Descartar este envio?".
+- [ ] "Cancelar" com arquivo escolhido sai do envio sem pop-up, e o envio
+      reaberto começa do zero (`DEC-079` q2).
+- [ ] Um arquivo com `falha-envio` no nome mostra "Não foi possível enviar o
+      arquivo" e "Tentar novamente", com o nome preenchido mantido.
 - [ ] O voltar do Android volta uma etapa do envio e, na primeira, sai dele.
 - [ ] Sem mocks, no Android e no iOS, a foto da propriedade e o envio por
       Arquivos chegam ao armazenamento: o `PUT` na URL assinada responde 200, e
