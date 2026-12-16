@@ -5,7 +5,7 @@ modulo:
   - usuarios
   - autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-12-14
+atualizado_em: 2026-12-15
 tags:
   - tipo/ux
   - status/aprovado
@@ -638,7 +638,7 @@ Os componentes abaixo são citados pelo nome do [Design System do SURA](../desig
 
 > **PENDENTE:** a TASK-UX-019 pede os textos novos "no documento de mensagens de Usuários", mas esse documento não existe: as mensagens de Usuários ficam nesta especificação, e a pasta de conteúdo e mensagens só tem os e-mails do convite e as mensagens de senha, de Estrutura Organizacional e de Vínculos. Os textos da transferência ficam na seção 12, como os das seções 5 a 11, por decisão de Bianca Volpato em 2026-10-23. Cabe a Produto decidir se é criado um documento de mensagens de Usuários.
 
-> **Resolvido:** a pendência da DOC-072 sobre a reativação foi encerrada. O [ADR-056 — Reativação de usuário](../../02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md) define como o usuário volta e quem reativa; a lista restritiva ainda não existe e não impede a reativação no MVP; e a [SPEC-016 — Edição e reativação de usuário](../../../specs/016-edicao-e-reativacao-de-usuario/spec.md) traz as telas e os textos (USR 16.04 a 16.16). Continuam a depender de ajuste no Figma os frames listados na seção 14.2 por causa da DOC-072.
+> **Resolvido:** a pendência da DOC-072 sobre a reativação foi encerrada. O [ADR-056 — Reativação de usuário](../../02-arquitetura/adrs/ADR-056-reativacao-de-usuario.md) define como o usuário volta e quem reativa; a lista restritiva ainda não existe e não impede a reativação no MVP; e a [SPEC-016 — Edição e reativação de usuário](../../../specs/016-edicao-e-reativacao-de-usuario/spec.md) traz as telas e os textos (USR 16.04 a 16.16). Os frames dos pontos de entrada (USR 15.30 e 15.38) e os da reativação foram conferidos com a tela em 2026-12-15, sem bloqueio; as divergências de texto dos USR 16.04 a 16.16 seguem como pedido à UX/UI no [PR #195](https://github.com/SURA-Team/SURA/pull/195). Continuam a depender de ajuste no Figma os frames listados na seção 14.2 por causa da DOC-072.
 
 ## Referências
 
