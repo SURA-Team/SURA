@@ -39,7 +39,7 @@ description: "Lista de tarefas da SPEC-032 — Formatação em markdown e prévi
 
 **Objetivo**: a branch tem a base atual, o contrato aplicado e a configuração da prévia.
 
-- [ ] T001 Trazer de novo a `feat/SPEC-024-mensagens-em-tempo-real` e a `dev` para esta branch, com merge, e conferir que os testes do `chat-api` e do aplicativo passam (`python -m pytest services/chat-api`, `npm --prefix apps/mobile run test`)
+- [x] T001 Trazer de novo a `feat/SPEC-024-mensagens-em-tempo-real` e a `dev` para esta branch, com merge, e conferir que os testes do `chat-api` e do aplicativo passam (`python -m pytest services/chat-api`, `npm --prefix apps/mobile run test`)
 - [x] T002 Aplicar ao Contrato OpenAPI de Chat o que [contracts/README.md](contracts/README.md) descreve (cabeçalho, versão `0.3.0`, `ADR-051`, `createLinkPreview` e `getLinkPreviewImage` com `x-sura-status: APROVADO_NAO_IMPLEMENTADO`, `LinkPreview`, `LinkPreviewInput`, `LinkPreviewResult`, `LinkPreviewId`, `LinkPreviewNotFound`, `Message.linkPreview`, `SendMessageInput.linkPreviewId` e as descrições de `sendMessage`, `Message.body` e `MessagePreview.body`), em docs/04-contratos/openapi/chat.openapi.yaml
 - [x] T003 Validar o contrato com `npx --yes @redocly/cli@latest lint docs/04-contratos/openapi/chat.openapi.yaml` e conferir que a referência `../openapi/chat.openapi.yaml#/components/schemas/Message` do contrato WebSocket continua resolvendo, em docs/04-contratos/websocket/chat.asyncapi.yaml
 - [x] T004 [P] Acrescentar `pillow>=12.0.0,<13.0.0` às dependências, na mesma faixa do `files-api`, em services/chat-api/pyproject.toml
@@ -94,9 +94,9 @@ description: "Lista de tarefas da SPEC-032 — Formatação em markdown e prévi
 - [x] T026 [P] [US1] Implementar a aplicação dos formatos ao texto selecionado (`applyFormat(text, selection, format)`, devolvendo o texto e a seleção novos), em apps/mobile/src/features/chat/markdown/apply-format.js
 - [x] T027 [US1] Acrescentar a barra de formatação ao campo de escrever, com os seis botões, a seleção controlada e o comportamento do frame CHAT 32.02, em apps/mobile/src/features/chat/components/Composer/index.jsx
 - [x] T028 [P] [US1] Fazer o mock do Chat devolver `lastMessage.body` sem marcação, com `plainText`, como o servidor, e incluir mensagens de exemplo com os seis formatos, em apps/mobile/src/services/chat/chat-service.mock.js
-- [ ] T029 [US1] Conferir as telas prontas contra os frames CHAT 32.01 a 32.04 pelo MCP do Figma, tela por tela, e registrar o resultado na descrição do PR; divergência com regra ou contrato vai no PR como pedido à UX/UI
+- [x] T029 [US1] Conferir as telas prontas contra os frames CHAT 32.01 a 32.04 pelo MCP do Figma, tela por tela, e registrar o resultado na descrição do PR; divergência com regra ou contrato vai no PR como pedido à UX/UI
 - [x] T086 [US1] Montar a prévia da mensagem que chega em tempo real com `plainText(message.body)` antes do corte de 200, em `previewFromMessage` de apps/mobile/src/features/chat/useConversationPages.js, com teste (cenário 1.7: a lista não pode mostrar os símbolos até recarregar). Acrescentada pela Tech Lead em 2026-12-14 (lacuna achada na Fase 3).
-- [ ] T030 [US1] Registrar na descrição do PR que o push sem marcação (SPEC-028) e o trecho citado sem marcação (SPEC-030), do cenário 1.7, usam `from chat_api.domain.markdown import strip_markdown` e são testados nessas specs; e que a busca (SPEC-033) indexa o texto pela mesma função (caso de borda)
+- [x] T030 [US1] Registrar na descrição do PR que o push sem marcação (SPEC-028) e o trecho citado sem marcação (SPEC-030), do cenário 1.7, usam `from chat_api.domain.markdown import strip_markdown` e são testados nessas specs; e que a busca (SPEC-033) indexa o texto pela mesma função (caso de borda)
 
 **Ponto de controle**: história 1 testável sozinha ([quickstart.md](quickstart.md), cenários 1 a 7).
 
@@ -154,7 +154,7 @@ description: "Lista de tarefas da SPEC-032 — Formatação em markdown e prévi
 - [x] T067 [US2] Mostrar a prévia no balão quando há `linkPreview`, pedindo a imagem só com interação recente para mensagens que chegaram pelo tempo real (pela regra de apps/mobile/src/services/chat/realtime/user-activity.js), em apps/mobile/src/features/chat/components/MessageBubble/index.jsx
 - [x] T068 [US2] Toque em enviar enquanto a prévia carrega (**DEC-101 q1**, [plano, Pendências](plan.md#pendências-de-tela-e-escopo)): a mensagem sai na hora, só com o link, sem `linkPreviewId`, e a resposta do pedido em andamento é descartada, sem cancelar o pedido (N16). Em apps/mobile/src/features/chat/components/Composer/index.jsx e apps/mobile/src/features/chat/useLinkPreviewDraft.js
 - [x] T069 [US2] Prévia sem imagem (**DEC-101 q2**): sem `hasImage` ou com a imagem que não carrega, o cartão dos CHAT 32.06 e 32.07 sem a área da imagem, com título, descrição e nome do site. Em apps/mobile/src/features/chat/components/LinkPreviewCard/index.jsx
-- [ ] T070 [US2] Conferir as telas prontas contra os frames CHAT 32.05 a 32.09 pelo MCP do Figma, tela por tela, e registrar o resultado na descrição do PR
+- [x] T070 [US2] Conferir as telas prontas contra os frames CHAT 32.05 a 32.09 pelo MCP do Figma, tela por tela, e registrar o resultado na descrição do PR
 
 **Ponto de controle**: história 2 testável sozinha, com a história 1 pronta ou não ([quickstart.md](quickstart.md), cenários 8 a 14).
 
@@ -164,13 +164,13 @@ description: "Lista de tarefas da SPEC-032 — Formatação em markdown e prévi
 
 **Objetivo**: a prévia e a formatação valem na mensagem editada, e a prévia some da mensagem excluída ([pesquisa, R10](research.md#r10-edição-e-exclusão-spec-031)). Todas as tarefas desta fase esperam o merge do #168 e a `dev` trazida para esta branch.
 
-- [ ] T071 [US2] Trazer a `dev` com a SPEC-031 e resolver a junção dos esquemas conforme [contracts/README.md, Junção com a SPEC-031](contracts/README.md#junção-com-a-spec-031-pr-168) (propriedades somadas, `required` da 031, descrições juntadas, versão seguinte, cabeçalho juntado) e o `down_revision` da migração de T049 (T3), em docs/04-contratos/openapi/chat.openapi.yaml e services/chat-api/alembic/versions/20261210_chat032_previas_de_link.py. Espera o merge do #168
-- [ ] T072 [US2] Acrescentar `linkPreviewId` (UUID, `nullable: true`, opcional) a `EditMessageInput` e a regra da edição na descrição de `editMessage`, antes do código, e validar com o Redocly, em docs/04-contratos/openapi/chat.openapi.yaml. Espera o merge do #168
-- [ ] T073 [P] [US2] Teste da edição com prévia: ausente mantém a prévia com o mesmo primeiro link e a tira com outro link; `null` tira; um `id` válido troca; inválido tira; a formatação vale no texto novo; o `message.updated` leva a `Message` com a prévia nova (caso de borda "mensagem editada", N12). Em services/chat-api/tests/integration/test_link_preview_edit.py. Espera o merge do #168
-- [ ] T074 [P] [US2] Teste da mensagem excluída: a resposta e o `message.updated` não têm `linkPreview` (lista fechada da SPEC-031), e `getLinkPreviewImage` responde 404 para ela. Em services/chat-api/tests/contract/test_link_preview_deleted_message_contract.py. Espera o merge do #168
-- [ ] T075 [US2] Aplicar a regra da edição em `editMessage` da SPEC-031 (manter, tirar ou trocar a prévia, devolvendo a linha tirada para a limpeza), em services/chat-api/src/chat_api/application/message_change_service.py. Espera o merge do #168
-- [ ] T076 [US2] Conferir que a montagem da mensagem excluída da SPEC-031 (`present_message` por lista fechada) deixa `linkPreview` de fora e que a conferência de quem vê a imagem recusa a mensagem com `deleted_at`, em services/chat-api/src/chat_api/api/schemas/messages.py e services/chat-api/src/chat_api/infrastructure/postgres_link_preview_repository.py. Espera o merge do #168
-- [ ] T077 [US2] No modo de edição do campo de escrever, mostrar a prévia atual, pedir a prévia de um link novo e mandar `linkPreviewId` ausente, `null` ou o `id` novo pela regra N12, com teste em apps/mobile/src/features/chat/__tests__/composer-edit-link-preview.test.js, em apps/mobile/src/features/chat/components/Composer/index.jsx. Espera o merge do #168
+- [x] T071 [US2] Trazer a `dev` com a SPEC-031 e resolver a junção dos esquemas conforme [contracts/README.md, Junção com a SPEC-031](contracts/README.md#junção-com-a-spec-031-pr-168) (propriedades somadas, `required` da 031, descrições juntadas, versão seguinte, cabeçalho juntado) e o `down_revision` da migração de T049 (T3), em docs/04-contratos/openapi/chat.openapi.yaml e services/chat-api/alembic/versions/20261210_chat032_previas_de_link.py. Espera o merge do #168
+- [x] T072 [US2] Acrescentar `linkPreviewId` (UUID, `nullable: true`, opcional) a `EditMessageInput` e a regra da edição na descrição de `editMessage`, antes do código, e validar com o Redocly, em docs/04-contratos/openapi/chat.openapi.yaml. Espera o merge do #168
+- [x] T073 [P] [US2] Teste da edição com prévia: ausente mantém a prévia com o mesmo primeiro link e a tira com outro link; `null` tira; um `id` válido troca; inválido tira; a formatação vale no texto novo; o `message.updated` leva a `Message` com a prévia nova (caso de borda "mensagem editada", N12). Em services/chat-api/tests/integration/test_link_preview_edit.py. Espera o merge do #168
+- [x] T074 [P] [US2] Teste da mensagem excluída: a resposta e o `message.updated` não têm `linkPreview` (lista fechada da SPEC-031), e `getLinkPreviewImage` responde 404 para ela. Em services/chat-api/tests/contract/test_link_preview_deleted_message_contract.py. Espera o merge do #168
+- [x] T075 [US2] Aplicar a regra da edição em `editMessage` da SPEC-031 (manter, tirar ou trocar a prévia, devolvendo a linha tirada para a limpeza), em services/chat-api/src/chat_api/application/message_change_service.py. Espera o merge do #168
+- [x] T076 [US2] Conferir que a montagem da mensagem excluída da SPEC-031 (`present_message` por lista fechada) deixa `linkPreview` de fora e que a conferência de quem vê a imagem recusa a mensagem com `deleted_at`, em services/chat-api/src/chat_api/api/schemas/messages.py e services/chat-api/src/chat_api/infrastructure/postgres_link_preview_repository.py. Espera o merge do #168
+- [x] T077 [US2] No modo de edição do campo de escrever, mostrar a prévia atual, pedir a prévia de um link novo e mandar `linkPreviewId` ausente, `null` ou o `id` novo pela regra N12, com teste em apps/mobile/src/features/chat/__tests__/composer-edit-link-preview.test.js, em apps/mobile/src/features/chat/components/Composer/index.jsx. Espera o merge do #168
 
 ---
 
@@ -183,9 +183,9 @@ description: "Lista de tarefas da SPEC-032 — Formatação em markdown e prévi
 - [x] T080 [P] Atualizar o README do `chat-api` com as variáveis `CHAT_LINK_PREVIEW_*`, a saída para a internet que o serviço passa a precisar e como rodar os testes da busca com o servidor local, sem regras de negócio, em services/chat-api/README.md
 - [x] T081 [P] Atualizar a documentação do aplicativo: formatação e prévia em docs/product-status.md, as operações novas em docs/api-contract.md e o mock em docs/mocks.md, em apps/mobile/docs/
 - [x] T082 [P] Rodar as verificações da área alterada: `python -m ruff check services/chat-api/src services/chat-api/tests`, `python -m pytest services/chat-api` e as do aplicativo em apps/mobile/AGENTS.md (`npm test`, `npm run lint`, `npx tsc --noEmit`)
-- [ ] T083 Validar o [quickstart.md](quickstart.md) de ponta a ponta, cenários 1 a 14, e registrar o resultado na descrição do PR
-- [ ] T084 Listar na descrição do PR os documentos que citam os arquivos alterados (AGENTS.md, "Documentos", item 6), as dependências com a SPEC-024, a SPEC-031, a SPEC-028, a SPEC-030 e a SPEC-033, a DEC-101 aplicada (T068, T069) e o que a infraestrutura na nuvem precisa (saída para a internet em 80 e 443, sem metadados da nuvem, `CHAT_LINK_PREVIEW_BLOCKED_HOSTS` por ambiente)
-- [ ] T085 Medir no ambiente local o SC-003 (tempo entre o pedido e a prévia na tela, em pelo menos 10 páginas públicas que respondem) e registrar os números na descrição do PR
+- [x] T083 Validar o [quickstart.md](quickstart.md) de ponta a ponta, cenários 1 a 14, e registrar o resultado na descrição do PR
+- [x] T084 Listar na descrição do PR os documentos que citam os arquivos alterados (AGENTS.md, "Documentos", item 6), as dependências com a SPEC-024, a SPEC-031, a SPEC-028, a SPEC-030 e a SPEC-033, a DEC-101 aplicada (T068, T069) e o que a infraestrutura na nuvem precisa (saída para a internet em 80 e 443, sem metadados da nuvem, `CHAT_LINK_PREVIEW_BLOCKED_HOSTS` por ambiente)
+- [x] T085 Medir no ambiente local o SC-003 (tempo entre o pedido e a prévia na tela, em pelo menos 10 páginas públicas que respondem) e registrar os números na descrição do PR
 
 ---
 
