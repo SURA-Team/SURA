@@ -156,6 +156,17 @@ def test_canal_geral_sem_a_permissao_de_publicar_e_403_antes_das_regras_da_conve
     )
 
 
+def test_colega_de_perfil_restrito_e_403_como_no_envio() -> None:
+    # SPEC-023 (R7): a edicao segue a mesma recusa de `sendMessage`.
+    late = SENT_AT + timedelta(hours=1)
+
+    for now in (SENT_AT + timedelta(minutes=5), late):
+        assert (
+            _refusal(_message(), now=now, publish_refusal=SendRefusal.RESTRICTED_COUNTERPART)
+            is EditRefusal.RESTRICTED_COUNTERPART
+        )
+
+
 def test_poder_escrever_e_conferido_antes_do_prazo() -> None:
     # Sem poder escrever, "Enviar como nova mensagem" (CHAT 31.07) tambem falharia: a
     # recusa e a da conversa, e nao a do prazo.

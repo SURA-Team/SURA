@@ -698,6 +698,28 @@ const icons = {
     viewBox: "0 0 256 256",
     content: (color) => <Path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z" fill={color} />,
   },
+  // Caixa de entrada: Solicitações do Chat (SPEC-023, CHAT 23.01 e 23.04).
+  inbox: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Rect x={4} y={4.5} width={16} height={15} rx={2.5} stroke={color} strokeWidth={1.6} />
+        <Path d="M4 13.5H8.5L10 16H14L15.5 13.5H20" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
+      </>
+    ),
+  },
+  // Sino cortado: mensagens que não geram aviso (SPEC-023, CHAT 23.11).
+  "bell-off": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Path d="M8 8.5C8 6.3 9.8 4.5 12 4.5C14.2 4.5 16 6.3 16 8.5V12.5L18 16H9.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M6 16L8 12.5V11" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M10 19C10.4 19.6 11.1 20 12 20C12.9 20 13.6 19.6 14 19" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+        <Path d="M4.5 4.5L19.5 19.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+      </>
+    ),
+  },
   // Phosphor Regular `Image`.
   image: {
     viewBox: "0 0 256 256",

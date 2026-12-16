@@ -52,6 +52,18 @@ src/chat_api/
 
 A escuta usa o `DATABASE_URL` numa conexão própria e longa: ela precisa ser direta ao PostgreSQL, sem *pooler* em modo de transação, que não repassa o `LISTEN`.
 
+## Solicitações e perfil restrito
+
+A [SPEC-023 — Solicitações de conversa e perfil restrito](../../specs/023-solicitacoes-e-perfil-restrito/spec.md) guarda o estado da conversa 1 pra 1 de cada participante em `conversation_participants` (migração `chat003`). As regras ficam em `domain/conversation_request.py` e `domain/restricted_profile.py`, conforme o [modelo de dados da SPEC-023](../../specs/023-solicitacoes-e-perfil-restrito/data-model.md); as decisões, no [plano](../../specs/023-solicitacoes-e-perfil-restrito/plan.md) e no [ADR-045 — Perfil restrito e Solicitações no Chat](../../docs/02-arquitetura/adrs/ADR-045-perfil-restrito-e-solicitacoes-no-chat.md).
+
+- As permissões `chat.*` dos colegas vêm de `chatPermissions` do diretório do `users-api`: do cache de perfis nas telas, sem cache nas ações que recusam.
+- As ações de Solicitações geram logs JSON (`chat_request_accepted`, `chat_request_archived`, `chat_request_deleted`, `chat_request_opened` e `chat_continuation_authorized`, em `infrastructure/request_log.py`), com a correlação e sem o texto das mensagens.
+
+Pontos de integração para as specs seguintes, sem gravar nada a mais:
+
+- **Push (SPEC-028):** `MessageService.send_message` devolve `SendResult.request_effect` (`requestOpened`, `requestQuiet` ou `none`), calculado por `domain/conversation_request.on_message_sent`. O significado de cada valor está no [modelo de dados da SPEC-023, efeito do envio para o push](../../specs/023-solicitacoes-e-perfil-restrito/data-model.md#efeito-do-envio-para-o-push-request_effect).
+- **Entrega e leitura (SPEC-025):** o estado de quem recebe é `conversation_participants.request_status`, lido pelo repositório em `Participation.request_status`. O `last_read_seq` continua avançando enquanto a conversa está em Solicitações; o que mostrar antes do aceite é regra da SPEC-025.
+
 ## Prévia de links
 
 A [SPEC-032 — Formatação e prévia de links](../../specs/032-formatacao-e-previa-de-links/spec.md) acrescenta `createLinkPreview` e `getLinkPreviewImage`; as regras estão no [plano da SPEC-032](../../specs/032-formatacao-e-previa-de-links/plan.md) e no [ADR-051 — Prévia de links no Chat](../../docs/02-arquitetura/adrs/ADR-051-previa-de-links-no-chat.md). A busca fica em `infrastructure/link_preview/`, com um cliente HTTP próprio, separado dos clientes internos, e o log `chat_link_preview_fetch` e `chat_link_preview_image` em `link_preview_log.py`.
@@ -68,6 +80,7 @@ O serviço passa a precisar de saída para a internet nas portas 80 e 443. Os me
 | `CHAT_LINK_PREVIEW_MAX_REDIRECTS` | Redirecionamentos seguidos por busca (padrão 3). |
 | `CHAT_LINK_PREVIEW_BLOCKED_HOSTS` | Domínios que a busca nunca acessa, separados por vírgula, com os subdomínios. Os servidores das URLs-base da configuração já ficam bloqueados. |
 | `CHAT_LINK_PREVIEW_TEST_ALLOWED_HOSTS` | Nomes liberados para a busca nos testes, separados por vírgula, inclusive em porta alta. Só em `SURA_ENV` `local` e `test`; em outro ambiente, o serviço não sobe com ela preenchida. |
+
 ## Edição e exclusão de mensagens
 
 A [SPEC-031 — Edição e exclusão de mensagens](../../specs/031-edicao-e-exclusao-de-mensagens/spec.md) acrescenta `editMessage` (`PATCH /chat/conversations/{conversationId}/messages/{messageId}`, com `body`) e `deleteMessage` (`DELETE` no mesmo caminho) do [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml) e o evento `message.updated` (operação `enviarMensagemAlterada`) do [Contrato WebSocket de Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml). As decisões técnicas estão no [plano da SPEC-031](../../specs/031-edicao-e-exclusao-de-mensagens/plan.md); a retenção e a exclusão, no ADR-059.

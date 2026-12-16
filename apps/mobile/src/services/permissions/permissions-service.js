@@ -80,6 +80,10 @@ export const PERMISSIONS = Object.freeze({
   CHAT_GENERAL_CHANNEL_PUBLISH: "chat.generalChannel.publish",
   CHAT_CHANNELS_CREATE: "chat.channels.create",
   CHAT_CHANNELS_MANAGE: "chat.channels.manage",
+  // Perfil restrito (SPEC-023, ADR-045): quem tem a primeira só recebe conversa
+  // nova de quem tem a segunda.
+  CHAT_RESTRICTED_PROFILE_APPLY: "chat.restrictedProfile.apply",
+  CHAT_RESTRICTED_PROFILES_CONTACT: "chat.restrictedProfiles.contact",
   // SPEC-031: remover mensagens de outras pessoas em grupos e canais (ADR-063).
   CHAT_MESSAGES_MODERATE: "chat.messages.moderate",
   // Tarefas, conforme o contrato de Gerenciamento de Tarefas (SPEC-035). Todos

@@ -1,4 +1,5 @@
 import { MOCK_ACCOUNT_STATUS, MOCK_ACCOUNTS } from "./auth-fixtures";
+import { findPermissionsByRoles } from "./permissions-fixtures";
 import { MOCK_PROPERTIES } from "./properties-fixtures";
 import { buildInitialUsers } from "./users-fixtures";
 import { USER_STATUS } from "../../users/user-status";
@@ -24,6 +25,12 @@ import {
 // Mensagens de exemplo (SPEC-024): a conversa 1 pra 1 com Carlos e o grupo de
 // Manaus chegam com mensagem não lida para `admin@sura.test`; o canal geral
 // fica sem mensagens, para mostrar a conversa vazia.
+//
+// Solicitações e perfil restrito (SPEC-023): `admin@sura.test` tem as duas
+// permissões do perfil restrito, como todo `admin` (ADR-045), e recebe
+// solicitações pendentes de Marina (Sede) e Beatriz (hotel), uma de Bruno, que
+// está inativo, e uma arquivada de Larissa (hotel). Camila, do RH, e a conta
+// `rh@sura.test` têm perfil restrito, sem a permissão de contato.
 
 const FIXTURE_NOW = Date.now();
 const MINUTE = 60 * 1000;
@@ -44,6 +51,20 @@ export const MOCK_CHAT_ACCOUNT_IDS = Object.freeze({
 });
 
 const propertyById = new Map(MOCK_PROPERTIES.map((property) => [property.id, property]));
+
+/** `PropertyType` da propriedade (`headquarters` ou `hotel`), para o filtro de Solicitações. */
+export function propertyTypeOf(propertyId) {
+  return propertyById.get(propertyId)?.type;
+}
+
+const CHAT_PERMISSION_PREFIX = "chat.";
+
+// Permissões do Chat dos colaboradores das fixtures de Usuários, que não têm
+// papel no mock (SPEC-023).
+const USER_CHAT_PERMISSIONS = Object.freeze({
+  // Camila Barbosa, do RH, lotada na Sede: perfil restrito.
+  "user-11": Object.freeze(["chat.restrictedProfile.apply"]),
+});
 
 /** `NamedRef` da propriedade da lotação, para o `ChatProfile`. */
 export function namedPropertyOf(propertyId) {
@@ -86,6 +107,10 @@ function accountMember(account) {
     // Só o mock usa os papéis: mostram quem publica no canal geral na lista de
     // participantes.
     roles: [...account.roles],
+    // Os códigos `chat.*` do papel, como `chatPermissions` do diretório (SPEC-023).
+    chatPermissions: findPermissionsByRoles(account.roles).filter((code) =>
+      code.startsWith(CHAT_PERMISSION_PREFIX),
+    ),
   };
 }
 
@@ -98,12 +123,13 @@ function userMember(user) {
     jobTitle: user.officialLink?.jobTitle
       ? { id: user.officialLink.jobTitle.id, name: user.officialLink.jobTitle.name }
       : undefined,
+    chatPermissions: [...(USER_CHAT_PERMISSIONS[user.id] ?? [])],
   };
 }
 
 /**
  * Colaboradores que o Chat conhece: `{ id, name, status, propertyId, jobTitle,
- * roles }`; `roles` só nas contas de teste.
+ * roles, chatPermissions }`; `roles` só nas contas de teste.
  * `status` é `active` ou `inactive`; a propriedade é a da lotação vigente.
  */
 export function buildInitialChatMembers() {
@@ -134,6 +160,11 @@ export const MOCK_CHAT_CONVERSATION_IDS = Object.freeze({
   group: "conv-group-turno",
   otherOwnerGroup: "conv-group-manaus",
   manualChannel: "conv-channel-gerentes",
+  // SPEC-023: solicitações recebidas por `admin@sura.test`.
+  requestHeadquarters: "conv-request-marina",
+  requestHotel: "conv-request-beatriz",
+  requestInactive: "conv-request-bruno",
+  requestArchived: "conv-request-larissa",
 });
 
 /** Identificador do canal de uma propriedade no mock. */
@@ -146,6 +177,11 @@ const CARLOS = "user-2"; // Carlos Menezes, ativo, Hotel Manaus
 const FERNANDA = "user-3"; // Fernanda Lima, ativa, Hotel Manaus
 const JOAO = "user-4"; // João Pereira, inativo
 const RAFAEL = "user-6"; // Rafael Costa, ativo, Hotel Manaus
+// Remetentes das solicitações de exemplo (SPEC-023).
+const MARINA = "user-1"; // Marina Souza, ativa, Sede Curitiba
+const BEATRIZ = "user-7"; // Beatriz Rocha, ativa, hotel
+const LARISSA = "user-9"; // Larissa Gomes, ativa, hotel
+const BRUNO = "user-20"; // Bruno Mendes, inativo
 
 /**
  * Estado inicial: `{ conversations, participants, history }`. As participações
@@ -205,23 +241,67 @@ export function buildInitialChatConversations() {
       createdAt: minutesAgo(60 * 24 * 10),
       lastActivityAt: minutesAgo(60 * 2),
     },
+    ...[
+      [ids.requestHeadquarters, MARINA, 25],
+      [ids.requestHotel, BEATRIZ, 50],
+      [ids.requestInactive, BRUNO, 60 * 24 * 2],
+      [ids.requestArchived, LARISSA, 60 * 6],
+    ].map(([id, sender, sentMinutesAgo]) => ({
+      id,
+      type: CONVERSATION_TYPE.DIRECT,
+      createdBy: sender,
+      createdAt: minutesAgo(sentMinutesAgo + 1),
+      lastActivityAt: minutesAgo(sentMinutesAgo),
+      lastMessageAt: minutesAgo(sentMinutesAgo),
+    })),
   ];
 
-  const period = (conversationId, userId, role, joinedMinutesAgo, canPublish = false) => ({
+  // Na conversa 1 pra 1, `requestStatus` é o estado da conversa para o
+  // participante (SPEC-023): `accepted`, `pending`, `archived` ou `deleted`.
+  // Nos grupos e canais, nulo.
+  const period = (
+    conversationId,
+    userId,
+    role,
+    joinedMinutesAgo,
+    canPublish = false,
+    request = {},
+  ) => ({
     conversationId,
     userId,
     role,
     canPublish,
     joinedAt: minutesAgo(joinedMinutesAgo),
     leftAt: null,
+    requestStatus: request.status ?? null,
+    requestFirstSeq: request.firstSeq ?? null,
+    continuationAuthorizedAt: request.authorizedAt ?? null,
   });
+  const ACCEPTED = { status: "accepted" };
+  const pendingRequest = { status: "pending", firstSeq: 1 };
   const { OWNER, MEMBER } = PARTICIPANT_ROLE;
 
   const participants = [
-    period(ids.direct, admin, MEMBER, 60 * 24 * 3),
-    period(ids.direct, CARLOS, MEMBER, 60 * 24 * 3),
-    period(ids.directInactive, JOAO, MEMBER, 60 * 24 * 60),
-    period(ids.directInactive, admin, MEMBER, 60 * 24 * 60),
+    // O `admin` tem perfil restrito e já escreveu a Carlos: a continuação está
+    // autorizada, e Carlos continua escrevendo (pesquisa da SPEC-023, R8).
+    period(ids.direct, admin, MEMBER, 60 * 24 * 3, false, {
+      ...ACCEPTED,
+      authorizedAt: minutesAgo(120),
+    }),
+    period(ids.direct, CARLOS, MEMBER, 60 * 24 * 3, false, ACCEPTED),
+    period(ids.directInactive, JOAO, MEMBER, 60 * 24 * 60, false, ACCEPTED),
+    period(ids.directInactive, admin, MEMBER, 60 * 24 * 60, false, ACCEPTED),
+    period(ids.requestHeadquarters, MARINA, MEMBER, 26, false, ACCEPTED),
+    period(ids.requestHeadquarters, admin, MEMBER, 26, false, pendingRequest),
+    period(ids.requestHotel, BEATRIZ, MEMBER, 51, false, ACCEPTED),
+    period(ids.requestHotel, admin, MEMBER, 51, false, pendingRequest),
+    period(ids.requestInactive, BRUNO, MEMBER, 60 * 24 * 2 + 1, false, ACCEPTED),
+    period(ids.requestInactive, admin, MEMBER, 60 * 24 * 2 + 1, false, pendingRequest),
+    period(ids.requestArchived, LARISSA, MEMBER, 60 * 6 + 1, false, ACCEPTED),
+    period(ids.requestArchived, admin, MEMBER, 60 * 6 + 1, false, {
+      status: "archived",
+      firstSeq: 1,
+    }),
     period(ids.group, admin, OWNER, 60 * 24 * 7),
     period(ids.group, CARLOS, MEMBER, 60 * 24 * 7),
     period(ids.group, FERNANDA, MEMBER, 60 * 24 * 7),
@@ -330,6 +410,35 @@ export function buildInitialChatMessages() {
       60 * 4 + 40,
     ),
     message("msg-channel-1", ids.manualChannel, admin, "Fechamento do mês na sexta.", 60 * 2),
+    // Solicitações (SPEC-023): a primeira mensagem de cada uma é o `excerpt`.
+    message(
+      "msg-request-marina-1",
+      ids.requestHeadquarters,
+      MARINA,
+      "Olá! Preciso tirar uma dúvida sobre o fechamento da folha deste mês, pode me ajudar?",
+      25,
+    ),
+    message(
+      "msg-request-beatriz-1",
+      ids.requestHotel,
+      BEATRIZ,
+      "Bom dia! Podemos conversar sobre a escala da recepção?",
+      50,
+    ),
+    message(
+      "msg-request-bruno-1",
+      ids.requestInactive,
+      BRUNO,
+      "Oi, gostaria de saber sobre o meu último holerite.",
+      60 * 24 * 2,
+    ),
+    message(
+      "msg-request-larissa-1",
+      ids.requestArchived,
+      LARISSA,
+      "Olá, tudo bem? Tenho uma sugestão para a governança.",
+      60 * 6,
+    ),
   ];
 
   const readMarks = [
