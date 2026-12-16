@@ -188,6 +188,86 @@ def test_quem_nao_participa_nao_le_nem_escreve(chat_app: ChatTestApp, clean_engi
         assert response.json()["error"]["code"] == "CONVERSATION_NOT_FOUND"
 
 
+# SPEC-032, T039: envio com a previa de link (cenarios 2.1 e 2.4). A busca e um duble.
+
+LINK_PREVIEWS = "/api/v1/chat/link-previews"
+PREVIEW_URL = "https://exemplo.com.br/escala"
+
+
+def _preview_id(chat_app: ChatTestApp, user_id: str = "u-1") -> str:
+    from link_preview_fakes import PAGE_WITH_DATA, install_link_preview_fakes
+
+    fakes = install_link_preview_fakes(chat_app.client.app)
+    fakes.pages.pages[PREVIEW_URL] = PAGE_WITH_DATA
+    response = chat_app.client.post(
+        LINK_PREVIEWS, json={"url": PREVIEW_URL}, headers=token(user_id)
+    )
+    assert response.status_code == 200, response.text
+    return response.json()["data"]["preview"]["id"]
+
+
+def test_cenario_2_1_envio_com_link_preview_id_devolve_a_previa(
+    chat_app: ChatTestApp, clean_engine: Engine
+) -> None:
+    conversation_id = _seed(chat_app, clean_engine)
+    preview_id = _preview_id(chat_app)
+
+    response = _send(
+        chat_app,
+        conversation_id,
+        "u-1",
+        f"Escala da semana em {PREVIEW_URL}",
+        linkPreviewId=preview_id,
+    )
+
+    assert response.status_code == 201
+    payload = response.json()
+    assert_openapi_schema(payload, "MessageEnvelope")
+    preview = payload["data"]["linkPreview"]
+    assert_openapi_schema(preview, "LinkPreview")
+    assert preview["id"] == preview_id
+    assert preview["url"] == PREVIEW_URL
+    assert preview["title"] == "Escala da semana"
+    assert preview["hasImage"] is True
+
+    # `listConversationMessages` devolve a mesma previa a quem participa.
+    listed = _list(chat_app, conversation_id, "u-2")
+    assert listed.status_code == 200
+    [item] = listed.json()["data"]["items"]
+    assert_openapi_schema(item, "Message")
+    assert item["linkPreview"] == preview
+
+
+def test_cenario_2_4_sem_link_preview_id_sai_sem_previa(
+    chat_app: ChatTestApp, clean_engine: Engine
+) -> None:
+    conversation_id = _seed(chat_app, clean_engine)
+    _preview_id(chat_app)
+
+    response = _send(chat_app, conversation_id, "u-1", f"Escala em {PREVIEW_URL}")
+
+    assert response.status_code == 201
+    assert_openapi_schema(response.json(), "MessageEnvelope")
+    assert "linkPreview" not in response.json()["data"]
+    [item] = _list(chat_app, conversation_id, "u-1").json()["data"]["items"]
+    assert "linkPreview" not in item
+
+
+@pytest.mark.parametrize("value", ["nao-e-uuid", None, 123], ids=["texto", "null", "numero"])
+def test_link_preview_id_fora_do_formato_responde_400_no_campo(
+    chat_app: ChatTestApp, clean_engine: Engine, value: object
+) -> None:
+    conversation_id = _seed(chat_app, clean_engine)
+
+    response = _send(chat_app, conversation_id, "u-1", PREVIEW_URL, linkPreviewId=value)
+
+    assert response.status_code == 400
+    error = response.json()["error"]
+    assert error["code"] == "VALIDATION_ERROR"
+    assert error["details"] == {"field": "linkPreviewId"}
+    assert _count(clean_engine) == 0
+
+
 def _instant(value: str) -> datetime:
     return datetime.fromisoformat(value)
 

@@ -614,9 +614,9 @@ Comportamento do app:
 
 ## Chat
 
-`src/services/chat/chat-service.js` consome as 16 operações públicas do
+`src/services/chat/chat-service.js` consome as 18 operações públicas do
 [Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml)
-(SPEC-022 e SPEC-024) pela API real ou pelo mock. Todas as chamadas são autenticadas. A
+(SPEC-022, SPEC-024 e SPEC-032) pela API real ou pelo mock. Todas as chamadas são autenticadas. A
 operação interna `syncChatMember` é do Serviço de Usuários e não existe no app.
 
 | Função | Operação |
@@ -633,10 +633,12 @@ operação interna `syncChatMember` é do Serviço de Usuários e não existe no
 | `leaveConversation` | `POST /chat/conversations/{conversationId}/leave`, com corpo só quando há `newOwnerId` |
 | `listConversationHistory` | `GET /chat/conversations/{conversationId}/history`, com `cursor` e `limit` |
 | `searchChatDirectory` | `GET /chat/directory`, com `search` (sem espaços nas pontas; vazio não vai), `page` e `pageSize` |
-| `sendMessage` | `POST /chat/conversations/{conversationId}/messages`, com `clientMessageId` (UUID do `expo-crypto`) e `body` como foi escrito |
+| `sendMessage` | `POST /chat/conversations/{conversationId}/messages`, com `clientMessageId` (UUID do `expo-crypto`) e `body` como foi escrito; `linkPreviewId` só quando há prévia pronta e não removida (SPEC-032) |
 | `listConversationMessages` | `GET /chat/conversations/{conversationId}/messages`, com `afterSeq` e `limit` (padrão 50) |
 | `markConversationRead` | `POST /chat/conversations/{conversationId}/read`, com `lastReadSeq` |
 | `createRealtimeTicket` | `POST /chat/realtime/tickets` |
+| `createLinkPreview` | `POST /chat/link-previews`, com `url` (o primeiro link do texto); devolve `{ status, url, preview?, expiresAt? }`, sempre HTTP 200 |
+| `loadLinkPreviewImage` | `GET /chat/link-previews/{linkPreviewId}/image` (`getLinkPreviewImage`); no Android e no iOS, o `expo-image` busca a rota com o cabeçalho `Authorization` e `cachePolicy: memory`; no web, o cliente HTTP busca a imagem e a mostra por `URL.createObjectURL`, liberado por `release` |
 | `editMessage` | `PATCH /chat/conversations/{conversationId}/messages/{messageId}`, com `body` (SPEC-031) |
 | `deleteMessage` | `DELETE /chat/conversations/{conversationId}/messages/{messageId}` (SPEC-031) |
 
@@ -692,6 +694,18 @@ Como as respostas viram tela:
 - O app valida antes do envio só para responder rápido: o texto só de espaços
   e o limite de 4.000 caracteres, contados por ponto de código
   (`Array.from(texto).length`). A regra vale no servidor.
+- Formatação e prévia de links (SPEC-032): o `body` vai como foi escrito, com
+  a marcação, e `MessagePreview.body` já chega sem ela; a prévia montada no
+  app para a mensagem que chega pelo tempo real passa pelo `plainText` antes
+  do corte. Nenhuma tela chama ainda `createLinkPreview` nem
+  `loadLinkPreviewImage`: quem as usa são os ganchos `useLinkPreviewDraft` e
+  `useLinkPreviewImage`, que esperam as telas da SPEC-032. `createLinkPreview`
+  com falha ou `unavailable` deixa a mensagem só com o link, sem erro; a
+  imagem que responde 404 `LINK_PREVIEW_NOT_FOUND` (no Android e no iOS, o
+  erro do `Image`) deixa a prévia sem imagem. A imagem da mensagem que chegou
+  pelo tempo real só é pedida com interação recente, porque o pedido
+  autenticado renova a sessão. O aparelho nunca acessa o site do link nem a
+  imagem na origem.
 
 #### Conexão em tempo real
 
@@ -833,3 +847,4 @@ código ainda precisa mudar.
 | 2026-10-22 | Menu Vínculos: `updateJobTitleParent`, `getRole`, `listPermissions` e `replaceRolePermissions`, telas dos setores do tipo e dos cargos do setor, e permissões `structures.propertyTypeSectors.update` e `structures.sectorJobTitles.update` (TASK-ORG-018) | Incompatível com o mock anterior: os nomes `structures.propertyTypes.sectors.update` e `structures.sectors.jobTitles.update` deixam de existir |
 | 2026-12-03 | Vários responsáveis da propriedade: `managers` na leitura e na escrita, `managerId` recusado na escrita e mantido só como fallback de leitura; `primaryManagers`, `warnings` e os 409 `USER_IS_LAST_PROPERTY_MANAGER` e `USER_IS_PRIMARY_PROPERTY_MANAGER` na transferência e na inativação de usuário (SPEC-013, ADR-040) | Incompatível com o servidor anterior: o cadastro, a edição e a reativação passam a enviar `managers` |
 | 2026-12-09 | Revisão da SPEC-013 com os frames PROP 13.01 a 13.30: `jobTitleName` e `linkPropertyName` nos responsáveis, nos candidatos e nos responsáveis que ficam do 409 do principal; `details.properties` no 409 do último responsável; escolha do novo principal depois do primeiro envio, com `primaryManagers` no reenvio (research D10 a D12) | Só campos opcionais a mais; sem impacto nas operações existentes |
+| 2026-12-14 | Formatação e prévia de links no Chat: `createLinkPreview`, `getLinkPreviewImage` e `linkPreviewId` opcional em `sendMessage` (SPEC-032) | Compatível: operações novas e campos opcionais |

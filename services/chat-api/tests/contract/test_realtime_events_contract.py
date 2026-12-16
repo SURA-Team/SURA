@@ -115,3 +115,33 @@ def test_connection_closing_valida_nos_dois_motivos() -> None:
 def test_pong_valida() -> None:
     assert_asyncapi_payload(pong_event(), "pong")
     assert_asyncapi_payload({"action": "ping"}, "ping")
+
+
+def test_message_created_com_a_previa_de_link_valida() -> None:
+    """SPEC-032, T039 (cenario 2.1): o evento leva `linkPreview` pelo esquema `Message`."""
+
+    from chat_api.domain.link_preview import AttachedLinkPreview
+
+    registry = _registry()
+    socket = FakeWebSocket()
+    connection = _connection("u-2", socket, NOW + timedelta(minutes=15))
+    preview = AttachedLinkPreview(
+        id=str(uuid.uuid4()),
+        url="https://exemplo.com.br/escala",
+        title="Escala da semana",
+        description=None,
+        site_name="Exemplo",
+        has_image=False,
+    )
+
+    run_async(registry.deliver([(connection, message_created_event(MESSAGE, AUTHOR, False, preview))]))
+
+    [event] = socket.events("message.created")
+    assert_asyncapi_schema(event, "MessageCreatedEvent")
+    assert event["data"]["message"]["linkPreview"] == {
+        "id": preview.id,
+        "url": "https://exemplo.com.br/escala",
+        "title": "Escala da semana",
+        "siteName": "Exemplo",
+        "hasImage": False,
+    }

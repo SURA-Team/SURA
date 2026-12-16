@@ -80,6 +80,8 @@ export const CHAT_ERROR_CODES = Object.freeze({
   CONVERSATION_OWNER_SUCCESSOR_REQUIRED: "CONVERSATION_OWNER_SUCCESSOR_REQUIRED",
   // SPEC-024: o mesmo `clientMessageId` com texto ou conversa diferente.
   MESSAGE_CLIENT_ID_CONFLICT: "MESSAGE_CLIENT_ID_CONFLICT",
+  // SPEC-032: prévia sem imagem ou que o colaborador não vê (`getLinkPreviewImage`).
+  LINK_PREVIEW_NOT_FOUND: "LINK_PREVIEW_NOT_FOUND",
 });
 
 /** Padrão do parâmetro `Limit` (lista de conversas e histórico). */
@@ -110,4 +112,10 @@ export const REALTIME_EVENT = Object.freeze({
 export const REALTIME_CLOSE_REASON = Object.freeze({
   EXPIRED: "expired",
   USER_INACTIVATED: "userInactivated",
+});
+
+/** `LinkPreviewResult.status` (SPEC-032, `createLinkPreview`). */
+export const LINK_PREVIEW_STATUS = Object.freeze({
+  READY: "ready",
+  UNAVAILABLE: "unavailable",
 });

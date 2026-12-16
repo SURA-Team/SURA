@@ -6,9 +6,10 @@ import {
   CHAT_PAGE_SIZE,
   REQUEST_FOLDER,
 } from "./chat-types";
+export { loadLinkPreviewImage } from "./link-preview-image";
 
-// Implementação real do contrato `chat.openapi.yaml` (SPEC-022, SPEC-023 e SPEC-024):
-// as 22 operações públicas do Serviço de Chat. A operação interna `syncChatMember` é chamada só
+// Implementação real do contrato `chat.openapi.yaml` (SPEC-022, SPEC-023, SPEC-024,
+// SPEC-031 e SPEC-032): as 26 operações públicas do Serviço de Chat. A operação interna `syncChatMember` é chamada só
 // pelo Serviço de Usuários e não existe no aplicativo.
 //
 // Quem pergunta não vai para o servidor: ele obtém o colaborador e as permissões
@@ -218,11 +219,25 @@ export async function authorizeConversationContinuation(conversationId) {
  * 401 (ADR-005); a repetição leva o mesmo `clientMessageId`, e o servidor não
  * grava duas vezes (ADR-043, item 1).
  */
-export async function sendMessage(conversationId, { clientMessageId, body } = {}) {
+export async function sendMessage(conversationId, { clientMessageId, body, linkPreviewId } = {}) {
   return apiRequest(`${conversationPath(conversationId)}/messages`, {
     method: "POST",
     authenticated: true,
-    body: { clientMessageId, body },
+    // SPEC-032: `linkPreviewId` só vai quando há prévia pronta e não removida.
+    body: { clientMessageId, body, ...(linkPreviewId ? { linkPreviewId } : {}) },
+  });
+}
+
+/**
+ * `createLinkPreview` (SPEC-032, ADR-051): `{ status, url, preview?,
+ * expiresAt? }`, sempre HTTP 200. Só o servidor busca a página; o aparelho
+ * manda o endereço e recebe a prévia guardada, com o identificador opaco.
+ */
+export async function createLinkPreview({ url } = {}) {
+  return apiRequest("/chat/link-previews", {
+    method: "POST",
+    authenticated: true,
+    body: { url },
   });
 }
 
@@ -268,12 +283,17 @@ const messagePath = (conversationId, messageId) =>
  * `editMessage` (SPEC-031): troca o texto da própria mensagem e devolve o
  * `Message` como ficou, com `editedAt`. O prazo é conferido pelo servidor
  * (HTTP 409 `MESSAGE_WINDOW_EXPIRED`, DEC-004 q1).
+ *
+ * SPEC-032 (N12): `linkPreviewId` só vai quando está em `input`; ausente,
+ * mantém a prévia se o primeiro link não mudou, e `null` a tira.
  */
-export async function editMessage(conversationId, messageId, { body } = {}) {
+export async function editMessage(conversationId, messageId, input = {}) {
+  const { body } = input;
+
   return apiRequest(messagePath(conversationId, messageId), {
     method: "PATCH",
     authenticated: true,
-    body: { body },
+    body: "linkPreviewId" in input ? { body, linkPreviewId: input.linkPreviewId } : { body },
   });
 }
 

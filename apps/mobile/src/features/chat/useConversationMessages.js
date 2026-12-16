@@ -22,6 +22,7 @@ import {
   MESSAGE_STATUS,
   sendFailureOf,
 } from "./message-model";
+import { markArrivedByRealtime } from "./realtime-arrivals";
 import { removeMessageById, replaceKnownMessages, replaceMessageById } from "./message-change-model";
 
 // Mensagens da conversa aberta (SPEC-024, T044, T055 e T063; pesquisa, R5, R6
@@ -53,6 +54,11 @@ import { removeMessageById, replaceKnownMessages, replaceMessageById } from "./m
 // - SPEC-031 (T021; pesquisa, R6): `message.updated` troca a mensagem pelo
 //   `id`; ao reconectar e ao voltar ao primeiro plano, a página mais recente é
 //   buscada de novo e troca as mensagens já mostradas (`refreshLatest`).
+
+/** `linkPreviewId` da mensagem ainda não confirmada, quando há (SPEC-032). */
+function linkPreviewOf(entry) {
+  return entry.linkPreviewId ? { linkPreviewId: entry.linkPreviewId } : {};
+}
 
 export const LOAD_STATUS = Object.freeze({
   LOADING: "loading",
@@ -93,6 +99,10 @@ export function createConversationMessagesStore(conversationId, context, options
     // Ainda não confirmadas: `{ clientMessageId, body, createdAt, status, canRetry }`.
     pending: [],
     refusal: null,
+    // `clientMessageId` das mensagens enviadas daqui com a prévia do link
+    // indisponível, para a nota abaixo do balão (SPEC-032, CHAT 32.08). Só na
+    // memória, com a conversa aberta (DEC-017 q4).
+    linkPreviewUnavailable: [],
     // Último envio sozinho das que esperavam a internet: `{ count, at }`.
     flushed: null,
     isFlushing: false,
@@ -272,7 +282,10 @@ export function createConversationMessagesStore(conversationId, context, options
   }
 
   function handleEvent(event) {
-    if (event?.type === REALTIME_EVENT.MESSAGE_CREATED) applyIncoming(event.data?.message);
+    if (event?.type !== REALTIME_EVENT.MESSAGE_CREATED) return;
+    // SPEC-032, N10: a imagem da prévia desta mensagem espera interação.
+    markArrivedByRealtime(event.data?.message);
+    applyIncoming(event.data?.message);
   }
 
   function handleResync() {
@@ -322,7 +335,7 @@ export function createConversationMessagesStore(conversationId, context, options
     const entry = state.pending.find((item) => item.clientMessageId === clientMessageId);
     if (!entry) return;
 
-    deps.sendMessage(conversationId, { clientMessageId, body: entry.body }, context).then(
+    deps.sendMessage(conversationId, { clientMessageId, body: entry.body, ...linkPreviewOf(entry) }, context).then(
       (message) => {
         if (started) applyIncoming(message);
       },
@@ -365,7 +378,7 @@ export function createConversationMessagesStore(conversationId, context, options
         try {
           const message = await deps.sendMessage(
             conversationId,
-            { clientMessageId, body: next.body },
+            { clientMessageId, body: next.body, ...linkPreviewOf(next) },
             context,
           );
           if (!started) return;
@@ -399,8 +412,13 @@ export function createConversationMessagesStore(conversationId, context, options
     }
   }
 
-  /** Envia o texto. Devolve `false` quando ele não pode ser enviado. */
-  function send(body) {
+  /**
+   * Envia o texto. Devolve `false` quando ele não pode ser enviado.
+   * `linkPreviewId` (SPEC-032) vai só quando o campo de escrever tem a prévia
+   * pronta e não removida; a repetição leva o mesmo. `linkPreviewUnavailable`
+   * marca a mensagem para a nota "Sem prévia" (CHAT 32.08).
+   */
+  function send(body, { linkPreviewId, linkPreviewUnavailable = false } = {}) {
     if (!isSendableText(body) || state.refusal) return false;
 
     deps.markInteraction();
@@ -416,8 +434,12 @@ export function createConversationMessagesStore(conversationId, context, options
           createdAt: new Date().toISOString(),
           status: offline ? MESSAGE_STATUS.WAITING : MESSAGE_STATUS.SENDING,
           canRetry: false,
+          ...(linkPreviewId ? { linkPreviewId } : {}),
         },
       ],
+      ...(linkPreviewUnavailable && !linkPreviewId
+        ? { linkPreviewUnavailable: [...state.linkPreviewUnavailable, clientMessageId] }
+        : {}),
     });
     if (!offline) deliver(clientMessageId);
 
@@ -523,7 +545,7 @@ export function createConversationMessagesStore(conversationId, context, options
 
 /**
  * Hook da conversa aberta: `{ status, error, messages, pending, refusal,
- * flushed, isFlushing, isLoading, isWaiting, send, retry, reload, hideFlushed }`.
+ * linkPreviewUnavailable, flushed, isFlushing, isLoading, isWaiting, send, retry, reload, hideFlushed }`.
  *
  * @param {string} conversationId
  * @param {{ roles?: string[], userId?: string }} context quem pergunta.

@@ -14,9 +14,10 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, field_validator
 
 from chat_api.api.schemas.conversations import present_profile
+from chat_api.api.schemas.link_previews import present_link_preview
 from chat_api.api.schemas.message_presenter import (
     change_fields,
     present_deleted_message,
@@ -29,6 +30,7 @@ from chat_api.application.message_service import (
 )
 from chat_api.application.profile_resolver import ChatProfile
 from chat_api.application.realtime_connection_service import RealtimeTicketView
+from chat_api.domain.link_preview import AttachedLinkPreview
 from chat_api.domain.message import BODY_MAX_LENGTH, Message, MessageKind
 from chat_api.settings import DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
 
@@ -45,6 +47,15 @@ class SendMessageInput(StrictModel):
     # conferido no dominio (`validate_send_input`).
     body: Annotated[str, StringConstraints(min_length=1, max_length=BODY_MAX_LENGTH)] | None = None
     kind: MessageKind | None = None
+    # SPEC-032: opcional, mas sem `null` (o contrato nao o aceita no envio).
+    linkPreviewId: uuid.UUID | None = None
+
+    @field_validator("linkPreviewId", mode="before")
+    @classmethod
+    def _link_preview_id_not_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("linkPreviewId nao aceita null.")
+        return value
 
 
 class MarkReadInput(StrictModel):
@@ -61,6 +72,7 @@ def present_message(view: MessageView) -> dict[str, Any]:
         view.message,
         view.author,
         view.show_client_message_id,
+        view.link_preview,
         edit_window_seconds=view.edit_window_seconds,
     )
 
@@ -78,6 +90,7 @@ def message_created_event(
     message: Message,
     author: ChatProfile,
     with_client_message_id: bool,
+    link_preview: AttachedLinkPreview | None = None,
     *,
     edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS,
 ) -> dict[str, Any]:
@@ -87,7 +100,11 @@ def message_created_event(
         MESSAGE_CREATED,
         {
             "message": _message_body(
-                message, author, with_client_message_id, edit_window_seconds=edit_window_seconds
+                message,
+                author,
+                with_client_message_id,
+                link_preview,
+                edit_window_seconds=edit_window_seconds,
             )
         },
     )
@@ -105,6 +122,7 @@ def _message_body(
     message: Message,
     author: ChatProfile,
     with_client_message_id: bool,
+    link_preview: AttachedLinkPreview | None = None,
     *,
     edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS,
 ) -> dict[str, Any]:
@@ -123,6 +141,8 @@ def _message_body(
     }
     if with_client_message_id:
         body["clientMessageId"] = message.client_message_id
+    if link_preview is not None:
+        body["linkPreview"] = present_link_preview(link_preview)
     body.update(
         change_fields(
             message, for_author=with_client_message_id, edit_window_seconds=edit_window_seconds
@@ -151,24 +171,39 @@ def message_updated_event(
     message: Message,
     author: ChatProfile,
     with_client_message_id: bool,
+    link_preview: AttachedLinkPreview | None = None,
     *,
     edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS,
 ) -> dict[str, Any]:
     """`message.updated` (SPEC-031, R6): a mensagem como ficou, na mesma montagem da
-    resposta; `clientMessageId` e `editableUntil` so nas conexoes do autor."""
+    resposta; `clientMessageId` e `editableUntil` so nas conexoes do autor. A previa de
+    link (SPEC-032) vai como ficou depois da edicao; a excluida nunca a leva (lista
+    fechada)."""
 
     return _event(
         MESSAGE_UPDATED,
         {
             "message": _message_body(
-                message, author, with_client_message_id, edit_window_seconds=edit_window_seconds
+                message,
+                author,
+                with_client_message_id,
+                link_preview,
+                edit_window_seconds=edit_window_seconds,
             )
         },
     )
 
 
 class EditMessageInput(StrictModel):
-    """`EditMessageInput` (SPEC-031, T038): so o texto novo. Campo desconhecido e recusado
-    (ADR-011); as regras do texto alem do tamanho ficam no dominio, como no envio (R10)."""
+    """`EditMessageInput` (SPEC-031, T038): o texto novo. Campo desconhecido e recusado
+    (ADR-011); as regras do texto alem do tamanho ficam no dominio, como no envio (R10).
+
+    SPEC-032 (T072): `linkPreviewId` opcional e aceita `null`; ausente e `null` tem
+    sentidos diferentes (N12), e quem distingue e `link_preview_id_sent`."""
 
     body: Annotated[str, StringConstraints(min_length=1, max_length=BODY_MAX_LENGTH)]
+    linkPreviewId: uuid.UUID | None = None
+
+    @property
+    def link_preview_id_sent(self) -> bool:
+        return "linkPreviewId" in self.model_fields_set

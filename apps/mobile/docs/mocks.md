@@ -651,9 +651,9 @@ mostra só a data.
 Os arquivos da base inicial têm `sizeBytes` de 2,4 MB, e os enviados guardam o
 tamanho informado no `createFile`.
 
-### Chat (SPEC-022 e SPEC-024)
+### Chat (SPEC-022, SPEC-024 e SPEC-032)
 
-`src/services/chat/chat-service.js` segue as 16 operações públicas do
+`src/services/chat/chat-service.js` segue as 18 operações públicas do
 [Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml),
 com o contexto de quem pergunta (`{ roles, userId }`) no último argumento. A
 operação interna `syncChatMember` não existe no app. O mock
@@ -676,6 +676,21 @@ operação interna `syncChatMember` não existe no app. O mock
   Menezes e o grupo "Equipe de Manaus" chegam com mensagem não lida, e o canal
   geral fica sem mensagens. Cada participante vê só as mensagens a partir da
   entrada dele na conversa.
+- **Formatação** (SPEC-032): no grupo "Equipe de Manaus", duas mensagens de
+  exemplo trazem os seis formatos como o colaborador os digita (negrito,
+  itálico, tachado, código, listas e links). A prévia da última mensagem na
+  lista (`lastMessage.body`) vem sem a marcação, pelo `plainText`, como no
+  servidor.
+- **Prévias de link** (SPEC-032), em `link-preview.mock.js`, sem buscar página
+  nenhuma: `createLinkPreview` devolve `ready` para `exemplo.com.br` e
+  `www.exemplo.com.br`, com título, descrição, nome do site e uma imagem de
+  exemplo local, e a prévia vale 60 minutos; os demais, `unavailable`. O
+  `sendMessage` com `linkPreviewId` liga a prévia à mensagem só quando ela é de
+  quem envia, pronta, não vencida, ainda não usada e do primeiro link do texto;
+  senão, a mensagem sai sem prévia, sem erro. A mensagem ligada traz
+  `linkPreview`. `loadLinkPreviewImage` devolve a imagem de exemplo, a da
+  prévia pendente só a quem a pediu e a da mensagem só a quem a vê no período
+  vigente.
 
 Permissões por papel, só no mock:
 
@@ -698,6 +713,10 @@ Permissões por papel, só no mock:
 | Envio repetido | Repetir `sendMessage` com o mesmo `clientMessageId` | O mesmo texto devolve a mesma mensagem (HTTP 200); outro texto, HTTP 409 `MESSAGE_CLIENT_ID_CONFLICT` |
 | Sem permissão de escrever | Enviar no canal geral sem `chat.generalChannel.publish` | HTTP 403 `FORBIDDEN`, com `details.requiredPermission` |
 | Conversa que não aceita mensagem | Enviar na conversa só leitura, no canal manual sem liberação ou com a conta inativa | HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED` |
+| Prévia indisponível | `createLinkPreview` com um endereço fora de `exemplo.com.br` | HTTP 200 com `status: unavailable`, sem `preview` |
+| Endereço ou prévia inválidos | `createLinkPreview` com `url` que não seja `http` ou `https` ou acima de 2.048 caracteres; `sendMessage` com `linkPreviewId` que não seja UUID (inclusive `null`) | HTTP 400 `VALIDATION_ERROR`, em `url` ou `linkPreviewId` |
+| Prévia com conta inativa | `createLinkPreview` com `inativo@sura.test` | HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED` |
+| Imagem que a pessoa não vê | `loadLinkPreviewImage` de prévia inexistente, `unavailable`, pendente de outra conta ou de mensagem fora do período vigente | HTTP 404 `LINK_PREVIEW_NOT_FOUND` |
 
 A lista e o histórico paginam por cursor: o cursor é opaco, só vale com o
 mesmo `limit` e, inválido, responde `VALIDATION_ERROR` em `cursor`. A conversa
@@ -830,6 +849,10 @@ src/services/chat/
   chat-service.api.js                 implementação real (contrato de Chat)
   chat-service.mock.js                implementação mockada
   chat-types.js                       vocabulário do contrato (tipos, papéis, ações, códigos de erro e eventos)
+  link-preview.mock.js                prévias de link do mock (SPEC-032)
+  link-preview-image.js               imagem da prévia no Android e no iOS (`expo-image` com `Authorization`)
+  link-preview-image.web.js           imagem da prévia no web (busca autenticada e `URL.createObjectURL`)
+  link-preview-image-route.js         rota e `cachePolicy` da imagem, comuns às duas
   realtime/realtime-client.js         conexão em tempo real (WebSocket), reconexão e interação
   realtime/realtime-client.mock.js    conexão em tempo real mockada (MockRealtimeSocket)
   realtime/user-activity.js           última interação do colaborador, só na memória

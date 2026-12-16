@@ -394,6 +394,21 @@ export function buildInitialChatMessages() {
       "Reunião da equipe amanhã às 9h.\nTragam a escala da semana.",
       60 * 5,
     ),
+    // SPEC-032: os seis formatos, como o colaborador os digita (CHAT 32.01).
+    message(
+      "msg-manaus-2",
+      ids.otherOwnerGroup,
+      manager,
+      "Lembretes da semana:\n- **uniforme** completo\n- _crachá_ visível\n- ~~folga na sexta~~ plantão na sexta\n1. conferir o `ramal 204`\n2. ler o manual em www.sura.test/manual",
+      60 * 4 + 50,
+    ),
+    message(
+      "msg-manaus-3",
+      ids.otherOwnerGroup,
+      RAFAEL,
+      "**Combinado!** Já li o [manual](https://www.sura.test/manual).",
+      60 * 4 + 40,
+    ),
     message("msg-channel-1", ids.manualChannel, admin, "Fechamento do mês na sexta.", 60 * 2),
     // Solicitações (SPEC-023): a primeira mensagem de cada uma é o `excerpt`.
     message(

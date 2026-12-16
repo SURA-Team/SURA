@@ -31,6 +31,11 @@ Envio (pesquisa R3, R4 e R11):
 - o efeito do envio para o push (`request_effect`, R11) volta no resultado, sem ser
   gravado. A mensagem que abre uma solicitacao gera o log `chat_request_opened`, com a
   correlacao e sem o texto (R12).
+
+Previa de link (SPEC-032, T058; pesquisa R9): com `linkPreviewId`, a previa e ligada na
+mesma transacao, depois do `INSERT` da mensagem, so se confere; senao, a mensagem sai sem
+ela, sem erro (ADR-051, item 4). A repeticao pelo `clientMessageId` nao olha
+`linkPreviewId` e devolve a mensagem com a previa que ela ja tem.
 """
 
 from __future__ import annotations
@@ -64,6 +69,8 @@ from chat_api.domain.conversation_request import (
     RequestStatus,
     on_message_sent,
 )
+from chat_api.domain.link_preview import AttachedLinkPreview
+from chat_api.domain.markdown import first_link
 from chat_api.domain.member import MemberStatus
 from chat_api.domain.message import Message, MessageKind, validate_send_input
 from chat_api.domain.participation import Participation
@@ -108,6 +115,8 @@ class MessageView:
     show_client_message_id: bool
     # SPEC-031: janela de `editableUntil` (`CHAT_MESSAGE_EDIT_WINDOW_SECONDS`).
     edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
+    # SPEC-032: a previa ligada a mensagem (`Message.linkPreview`), ou nenhuma.
+    link_preview: AttachedLinkPreview | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,6 +143,7 @@ class _SendFacts:
     counterpart_id: str | None
     # Periodo vigente do colega na conversa 1 pra 1 (autorizacao de continuacao).
     counterpart: Participation | None = None
+    existing_link_preview: AttachedLinkPreview | None = None
 
 
 class MessageService:
@@ -163,6 +173,7 @@ class MessageService:
         *,
         access_token: str | None,
         correlation_id: str | None,
+        link_preview_id: str | None = None,
         kind: str | None = None,
     ) -> SendResult:
         user_id = _user_id(principal)
@@ -174,7 +185,10 @@ class MessageService:
         if facts.existing is not None:
             _ensure_same(facts.existing, conversation_id, body, message_kind)
             author = self._author(user_id, access_token, correlation_id)
-            return SendResult(self._view(facts.existing, author, True), created=False)
+            return SendResult(
+                self._view(facts.existing, author, True, facts.existing_link_preview),
+                created=False,
+            )
 
         context = self._viewer_context(principal, facts, correlation_id)
         refusal = send_refusal(
@@ -198,7 +212,16 @@ class MessageService:
                 conversation_id, user_id, client_message_id, body, kind=message_kind
             )
             effect = RequestEffect.NONE
+            link_preview = None
             if created:
+                if link_preview_id is not None:
+                    link_preview = repos.link_previews.attach_to_message(
+                        link_preview_id=link_preview_id,
+                        message_id=message.id,
+                        author_user_id=user_id,
+                        message_first_link=first_link(body) if body is not None else None,
+                        now=self._clock(),
+                    )
                 repos.messages.advance_read(conversation_id, user_id, message.seq)
                 if facts.conversation.shape.type is ConversationType.DIRECT:
                     effect = self._apply_request_transitions(
@@ -210,6 +233,8 @@ class MessageService:
                         flags_of(principal),
                     )
                 repos.notifier.notify_message(conversation_id, message.id, correlation_id)
+            else:
+                link_preview = repos.link_previews.for_messages([message.id]).get(message.id)
         if not created:
             # Outro envio com o mesmo `clientMessageId` gravou primeiro.
             _ensure_same(message, conversation_id, body, message_kind)
@@ -222,7 +247,9 @@ class MessageService:
                 user_id=user_id,
             )
         return SendResult(
-            self._view(message, author, True), created=created, request_effect=effect
+            self._view(message, author, True, link_preview),
+            created=created,
+            request_effect=effect,
         )
 
     def _apply_request_transitions(
@@ -287,6 +314,7 @@ class MessageService:
                 after_seq=after_seq,
                 limit=limit,
             )
+            link_previews = repos.link_previews.for_messages([m.id for m in page.items])
 
         author_ids = list(dict.fromkeys(m.author_user_id for m in page.items))
         profiles = (
@@ -301,6 +329,7 @@ class MessageService:
                 message=message,
                 author=profile_or_unavailable(message.author_user_id, profiles),
                 show_client_message_id=message.author_user_id == user_id,
+                link_preview=link_previews.get(message.id),
                 edit_window_seconds=self._edit_window_seconds,
             )
             for message in page.items
@@ -330,6 +359,11 @@ class MessageService:
             if conversation is None or participation is None:
                 raise ConversationNotFoundError
             existing = repos.messages.find_by_client_id(user_id, client_message_id)
+            existing_link_preview = (
+                repos.link_previews.for_messages([existing.id]).get(existing.id)
+                if existing is not None
+                else None
+            )
             member = repos.members.get(user_id)
             counterpart = None
             if conversation.shape.type is ConversationType.DIRECT:
@@ -348,6 +382,7 @@ class MessageService:
             sender_active=member is None or member.status is MemberStatus.ACTIVE,
             counterpart_id=counterpart.user_id if counterpart is not None else None,
             counterpart=counterpart,
+            existing_link_preview=existing_link_preview,
         )
 
     def _viewer_context(
@@ -392,9 +427,19 @@ class MessageService:
         )
 
     def _view(
-        self, message: Message, author: ChatProfile, show_client_message_id: bool
+        self,
+        message: Message,
+        author: ChatProfile,
+        show_client_message_id: bool,
+        link_preview: AttachedLinkPreview | None = None,
     ) -> MessageView:
-        return MessageView(message, author, show_client_message_id, self._edit_window_seconds)
+        return MessageView(
+            message,
+            author,
+            show_client_message_id,
+            link_preview=link_preview,
+            edit_window_seconds=self._edit_window_seconds,
+        )
 
     def _author(
         self, user_id: str, access_token: str | None, correlation_id: str | None

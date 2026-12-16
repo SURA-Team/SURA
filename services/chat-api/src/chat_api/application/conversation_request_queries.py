@@ -32,6 +32,7 @@ from chat_api.application.ports.repositories import (
 )
 from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
 from chat_api.domain.conversation_request import RequestStatus
+from chat_api.domain.markdown import strip_markdown
 from chat_api.domain.message import Message
 from chat_api.domain.permissions import Principal
 from chat_api.domain.search_text import matches
@@ -71,7 +72,8 @@ class ConversationRequestView:
 
 
 def excerpt_of(message: Message | None) -> str:
-    """Os primeiros 120 pontos de codigo Unicode do texto da mensagem.
+    """Os primeiros 120 pontos de codigo Unicode do texto da mensagem, sem os simbolos da
+    marcacao, como na previa da lista de conversas (SPEC-032).
 
     Vazio na mensagem apagada: o texto dela fica no banco, mas nenhuma leitura o devolve
     (SPEC-031; ADR-059, item 5).
@@ -79,7 +81,7 @@ def excerpt_of(message: Message | None) -> str:
 
     if message is None or message.is_deleted or message.body is None:
         return ""
-    return message.body[:EXCERPT_MAX_LENGTH]
+    return strip_markdown(message.body)[:EXCERPT_MAX_LENGTH]
 
 
 @dataclass(frozen=True, slots=True)

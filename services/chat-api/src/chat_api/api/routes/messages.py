@@ -23,7 +23,10 @@ from chat_api.api.schemas.messages import (
     present_message,
 )
 from chat_api.api.validation import NoQuery, validate_query
-from chat_api.application.message_change_service import MessageChangeService
+from chat_api.application.message_change_service import (
+    KEEP_LINK_PREVIEW,
+    MessageChangeService,
+)
 from chat_api.application.message_service import MessageService
 from chat_api.domain.permissions import Principal
 
@@ -57,6 +60,7 @@ def send_message(
         body.body,
         access_token=access_token,
         correlation_id=correlation_id,
+        link_preview_id=str(body.linkPreviewId) if body.linkPreviewId is not None else None,
         kind=body.kind,
     )
     response.status_code = status.HTTP_201_CREATED if result.created else status.HTTP_200_OK
@@ -138,6 +142,12 @@ def edit_message(
         body.body,
         access_token=access_token,
         correlation_id=correlation_id,
+        # SPEC-032 (N12): ausente mantem a previa se o primeiro link nao mudou.
+        link_preview_id=(
+            (str(body.linkPreviewId) if body.linkPreviewId is not None else None)
+            if body.link_preview_id_sent
+            else KEEP_LINK_PREVIEW
+        ),
     )
     return build_success_response(present_message(view))
 

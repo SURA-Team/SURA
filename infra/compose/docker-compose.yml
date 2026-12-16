@@ -586,6 +586,10 @@ services:
       # gateway local, que repassa o WebSocket ao chat-api. Para testar em aparelho físico,
       # defina no .env com o IP da máquina (veja o .env.example).
       CHAT_REALTIME_PUBLIC_URL: ${CHAT_REALTIME_PUBLIC_URL:-ws://localhost:${GATEWAY_PORT:-8080}/api/v1/chat/realtime}
+      # Prévia de links (SPEC-032, ADR-051): a busca nunca acessa o localhost nem o gateway
+      # local. Os servidores das URLs-base acima já ficam bloqueados pelo serviço.
+      CHAT_LINK_PREVIEW_ENABLED: ${CHAT_LINK_PREVIEW_ENABLED:-true}
+      CHAT_LINK_PREVIEW_BLOCKED_HOSTS: ${CHAT_LINK_PREVIEW_BLOCKED_HOSTS:-localhost,gateway}
       # Prazo para editar e excluir a própria mensagem, em segundos (SPEC-031, pesquisa R3).
       CHAT_MESSAGE_EDIT_WINDOW_SECONDS: ${CHAT_MESSAGE_EDIT_WINDOW_SECONDS:-900}
     depends_on:

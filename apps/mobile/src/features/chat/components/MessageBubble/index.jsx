@@ -1,11 +1,19 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Avatar from "@/components/ui/Avatar";
 import Icon from "@/components/ui/Icon";
+import FormattedText, { FORMATTED_TEXT_TONES, openLink } from "@/features/chat/components/FormattedText";
+import LinkPreviewCard, {
+  LINK_PREVIEW_CARD_TONES,
+  LINK_PREVIEW_CARD_VARIANTS,
+  linkPreviewLabel,
+} from "@/features/chat/components/LinkPreviewCard";
 import { formatMessageTime } from "@/features/chat/conversation-presentation";
 import { authorColorOf } from "@/features/chat/author-color";
+import { firstLink, plainText } from "@/features/chat/markdown";
 import { EDIT_EXPIRED_TEXT } from "@/features/chat/message-change-feedback";
 import { isEditedMessage, messageNoticeOf } from "@/features/chat/message-change-model";
 import { MESSAGE_STATUS } from "@/features/chat/message-model";
+import { arrivedByRealtime } from "@/features/chat/realtime-arrivals";
 import { colors, fontVariants } from "@/theme";
 import ChangeRefusal from "./ChangeRefusal";
 import MessageNotice from "./MessageNotice";
@@ -14,9 +22,18 @@ import MessageNotice from "./MessageNotice";
 const BUBBLE_MAX_WIDTH = 274;
 const AVATAR_SIZE = 32;
 
+// Nota da mensagem enviada com a prévia do link indisponível (CHAT 32.08; N5 e
+// cenário 2.2): sem o motivo.
+export const LINK_PREVIEW_UNAVAILABLE_NOTE = "Sem prévia. A mensagem foi enviada normalmente.";
+
+/** Ação do leitor de tela no balão que tem link (resposta da UX/UI de 2026-12-15, item 032-6). */
+export const OPEN_LINK_ACTION = Object.freeze({ name: "openLink", label: "Abrir link" });
+
 /**
  * `Chat / Balão de mensagem` (SPEC-024; CHAT 24.01, 24.04, 24.06, 24.07 e 24.09): o
- * texto como foi escrito, com quebras de linha e emoji, e a hora. A enviada
+ * texto como foi escrito, com quebras de linha e emoji, e a hora. A marcação
+ * do MVP aparece formatada, e o leitor de tela lê o texto sem os símbolos
+ * (SPEC-032, CHAT 32.01). A enviada
  * pelo colaborador fica à direita; a recebida, à esquerda, e, no grupo e no
  * canal (`showAuthor`), com a foto e o nome do autor.
  *
@@ -25,6 +42,19 @@ const AVATAR_SIZE = 32;
  *   a mensagem ser enviada sozinha (DEC-111).
  * - `failed`: "Não enviada" abaixo do balão e, quando der para tentar de novo
  *   (`canRetry`), "Tentar novamente", que chama `onRetry` (CHAT 24.07).
+ *
+ * Com `message.linkPreview` (SPEC-032, CHAT 32.07), a prévia do link aparece
+ * no alto do balão, antes do texto. A imagem da mensagem que chegou pelo tempo
+ * real só é pedida com interação recente do colaborador (N10; ADR-043, item 4).
+ * Tocar no cartão abre o link, como tocar no link do texto. O balão enviado
+ * tem o cartão a 4 pontos da borda (CHAT 32.07 e 32.10); o recebido mantém o
+ * espaço de 12 do balão (CHAT 32.10).
+ *
+ * Com link no texto, o leitor de tela ganha a ação "Abrir link", que abre o
+ * primeiro link pelo mesmo caminho do toque (`openLink`). Com
+ * `linkPreviewUnavailable`, a nota "Sem prévia" aparece abaixo do balão
+ * (CHAT 32.08). Respostas da UX/UI de 2026-12-15 (tarefa do Suricato
+ * 7d5927e6, itens 032-6, 032-7 e 032-8).
  *
  * O leitor de tela sempre diz o autor, também na conversa 1 pra 1, e a data e
  * a hora (FR-002).
@@ -37,6 +67,8 @@ const AVATAR_SIZE = 32;
  * @param {boolean} [props.canRetry]
  * @param {() => void} [props.onRetry]
  * @param {string} [props.day] divisão de data, só para o leitor de tela.
+ * @param {object} [props.context] quem pergunta, só para o mock (imagem da prévia).
+ * @param {boolean} [props.linkPreviewUnavailable] a prévia do link não veio no envio.
  * @param {() => void} [props.onLongPress] abre as ações da mensagem (SPEC-031, T022; o mesmo da SPEC-034).
  *
  * SPEC-031 (T043; CHAT 31.06): a mensagem com `editedAt` mostra "editada" ao
@@ -66,6 +98,8 @@ export default function MessageBubble({
   canRetry = false,
   onRetry,
   day,
+  context,
+  linkPreviewUnavailable = false,
   onLongPress,
   editExpired = false,
   onSendAsNew,
@@ -88,8 +122,17 @@ export default function MessageBubble({
   else if (isWaiting) situation = "esperando a internet";
   else if (isFailed) situation = "não enviada";
   else if (isEdited) situation = `editada, ${situation}`;
+  const linkPreview = message.linkPreview ?? null;
+  const previewLabel = linkPreview ? ` ${linkPreviewLabel(linkPreview)}.` : "";
+  const link = firstLink(message.body ?? "") ?? linkPreview?.url ?? null;
+  const previewWrap = linkPreview ? (isOwn ? styles.bubbleWithPreviewOwn : styles.bubbleWithPreviewReceived) : null;
+  const inset = linkPreview && isOwn ? styles.insetWithPreview : null;
 
-  return (
+  function handleAccessibilityAction(event) {
+    if (event?.nativeEvent?.actionName === OPEN_LINK_ACTION.name) openLink(link);
+  }
+
+  const row = (
     <View style={[styles.row, isOwn ? styles.rowOwn : styles.rowReceived]}>
       {withAvatar ? (
         <Avatar name={message.author?.name} size={AVATAR_SIZE} uri={message.author?.photoUrl} />
@@ -107,19 +150,35 @@ export default function MessageBubble({
           />
         ) : (
           <Bubble
+            accessibilityActions={link ? [OPEN_LINK_ACTION] : undefined}
             accessibilityHint={onLongPress ? "Toque longo abre as ações da mensagem" : undefined}
-            accessibilityLabel={`${authorName}: ${message.body}. ${situation}`}
+            accessibilityLabel={`${authorName}: ${plainText(message.body)}.${previewLabel} ${situation}`}
             accessible
+            onAccessibilityAction={link ? handleAccessibilityAction : undefined}
             onLongPress={onLongPress}
-            style={[styles.bubble, isOwn ? styles.bubbleOwn : styles.bubbleReceived]}
+            style={[styles.bubble, isOwn ? styles.bubbleOwn : styles.bubbleReceived, previewWrap]}
           >
             {withAvatar ? (
-              <Text numberOfLines={1} style={[styles.author, authorColor]}>
+              <Text numberOfLines={1} style={[styles.author, authorColor, inset]}>
                 {message.author?.name?.trim() || "Colega"}
               </Text>
             ) : null}
-            <Text style={[styles.body, isOwn ? styles.bodyOwn : styles.bodyReceived]}>{message.body}</Text>
-            <View style={styles.meta}>
+            {linkPreview ? (
+              <LinkPreviewCard
+                context={context}
+                deferImageUntilInteraction={arrivedByRealtime(message)}
+                onPress={link ? () => openLink(link) : undefined}
+                preview={linkPreview}
+                tone={isOwn ? LINK_PREVIEW_CARD_TONES.OWN : LINK_PREVIEW_CARD_TONES.RECEIVED}
+                variant={LINK_PREVIEW_CARD_VARIANTS.BUBBLE}
+              />
+            ) : null}
+            <FormattedText
+              style={[styles.body, isOwn ? styles.bodyOwn : styles.bodyReceived, inset]}
+              text={message.body}
+              tone={isOwn ? FORMATTED_TEXT_TONES.OWN : FORMATTED_TEXT_TONES.RECEIVED}
+            />
+            <View style={[styles.meta, inset]}>
               {pendingLabel ? (
                 <>
                   <Text style={[styles.time, styles.timeOwn]}>{pendingLabel}</Text>
@@ -178,6 +237,15 @@ export default function MessageBubble({
       </View>
     </View>
   );
+
+  if (!linkPreviewUnavailable) return row;
+
+  return (
+    <View style={styles.withNote}>
+      {row}
+      <Text style={styles.note}>{LINK_PREVIEW_UNAVAILABLE_NOTE}</Text>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -198,6 +266,18 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 4,
     backgroundColor: colors.palette.primary[600],
   },
+  // Com prévia de link no balão enviado (CHAT 32.07 e 32.10): o cartão ocupa
+  // o balão, a 4 pontos da borda, e o texto e a hora ficam a 12, como no
+  // balão sem prévia.
+  bubbleWithPreviewOwn: {
+    width: BUBBLE_MAX_WIDTH,
+    paddingHorizontal: 4,
+    paddingTop: 4,
+    gap: 6,
+  },
+  // No balão recebido (CHAT 32.10), o cartão fica dentro do espaço de 12.
+  bubbleWithPreviewReceived: { width: BUBBLE_MAX_WIDTH, gap: 6 },
+  insetWithPreview: { marginHorizontal: 8 },
   bubbleReceived: {
     borderBottomLeftRadius: 4,
     borderWidth: 1,
@@ -231,6 +311,14 @@ const styles = StyleSheet.create({
   timeOwn: { color: colors.palette.primary[100] },
   timeReceived: { color: colors.palette.grey[500] },
   failure: { flexDirection: "row", alignItems: "center", gap: 4 },
+  // Nota "Sem prévia" (CHAT 32.08): linha própria abaixo do balão, à esquerda.
+  withNote: { gap: 8 },
+  note: {
+    fontSize: 11,
+    lineHeight: 16,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[500],
+  },
   failureText: {
     fontSize: 13,
     lineHeight: 19,

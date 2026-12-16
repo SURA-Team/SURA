@@ -204,6 +204,23 @@ def test_cursor_estavel_com_busca() -> None:
     assert second.next_cursor is None
 
 
+def test_trecho_sai_sem_os_simbolos_da_formatacao() -> None:
+    # SPEC-032: como na previa da lista de conversas; o corte vem depois de tirar a marcacao.
+    message = Message(
+        id="m-1",
+        conversation_id="c-1",
+        seq=1,
+        author_user_id="marina",
+        client_message_id="x",
+        body="**Bom dia!** " + "a" * 200,
+        created_at=T0,
+    )
+
+    excerpt = excerpt_of(message)
+    assert excerpt.startswith("Bom dia! aaa")
+    assert len(excerpt) == 120
+
+
 def test_mensagem_apagada_nao_mostra_o_texto_no_trecho() -> None:
     # SPEC-031 (ADR-059, item 5): o texto continua no banco, mas nenhuma leitura o devolve.
     message = Message(
