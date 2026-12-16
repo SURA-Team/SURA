@@ -257,4 +257,28 @@ describe("US6 — aviso de foto recusada depois da conclusão", () => {
     expect(usersService.uploadProfilePhoto).toHaveBeenCalledTimes(2);
     expect(isVisible()).toBe(false);
   });
+
+  it("cenário 3: arquivo recusado pelo tipo ou pelo tamanho não é repetido; \"Tentar novamente\" abre a escolha", async () => {
+    usersService.getMyProfile.mockResolvedValue(REJECTED);
+    const refused = Object.assign(new Error("Um ou mais campos são inválidos."), {
+      code: "VALIDATION_ERROR",
+      details: { field: "contentType" },
+    });
+    usersService.uploadProfilePhoto
+      .mockRejectedValueOnce(refused)
+      .mockResolvedValueOnce({ fileId: "file-nova" });
+    usersService.updateMyProfile.mockResolvedValueOnce({ ...REJECTED, photoFileId: "file-nova" });
+    await render();
+    chooseImage();
+
+    await press("Enviar nova foto");
+    expect(texts()).toContain("Não foi possível enviar a foto");
+
+    chooseImage();
+    await press("Tentar novamente");
+
+    expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledTimes(2);
+    expect(usersService.uploadProfilePhoto).toHaveBeenCalledTimes(2);
+    expect(isVisible()).toBe(false);
+  });
 });

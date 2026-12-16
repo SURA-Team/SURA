@@ -72,7 +72,10 @@ export default function RejectedPhotoNotice({ profile, visible, onClose }) {
 
       pendingRef.current = null;
       close();
-    } catch {
+    } catch (error) {
+      // Arquivo recusado pelo tipo ou pelo tamanho (FR-011) nunca vai passar:
+      // "Tentar novamente" abre a escolha de novo, em vez de repetir o mesmo.
+      if (error?.code === "VALIDATION_ERROR") pendingRef.current = null;
       setSendState(SEND_STATE.FAILED);
     }
   }
