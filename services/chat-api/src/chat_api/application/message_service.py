@@ -65,7 +65,7 @@ from chat_api.domain.conversation_request import (
     on_message_sent,
 )
 from chat_api.domain.member import MemberStatus
-from chat_api.domain.message import Message, validate_body
+from chat_api.domain.message import Message, MessageKind, validate_send_input
 from chat_api.domain.participation import Participation
 from chat_api.domain.permissions import (
     CHANNELS_MANAGE,
@@ -78,6 +78,7 @@ from chat_api.domain.restricted_profile import (
     flags_of,
     records_continuation,
 )
+from chat_api.settings import DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
 
 REQUEST_OPENED_EVENT = "chat_request_opened"
 
@@ -92,7 +93,6 @@ class RequestOpenedLog(Protocol):
         user_id: str,
     ) -> None: ...
 
-
 DEFAULT_PAGE_LIMIT = 50
 MAX_PAGE_LIMIT = 100
 ACTIVE = "active"
@@ -106,6 +106,8 @@ class MessageView:
     message: Message
     author: ChatProfile
     show_client_message_id: bool
+    # SPEC-031: janela de `editableUntil` (`CHAT_MESSAGE_EDIT_WINDOW_SECONDS`).
+    edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
 
 
 @dataclass(frozen=True, slots=True)
@@ -141,6 +143,7 @@ class MessageService:
         users: UserDirectory,
         profiles: ProfileResolver,
         clock: Callable[[], datetime] = utc_now,
+        edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS,
         request_log: RequestOpenedLog | None = None,
     ) -> None:
         self._unit_of_work = unit_of_work
@@ -148,6 +151,7 @@ class MessageService:
         self._users = users
         self._profiles = profiles
         self._clock = clock
+        self._edit_window_seconds = edit_window_seconds
         self._request_log = request_log
 
     def send_message(
@@ -155,20 +159,22 @@ class MessageService:
         principal: Principal,
         conversation_id: str,
         client_message_id: str,
-        body: str,
+        body: str | None,
         *,
         access_token: str | None,
         correlation_id: str | None,
+        kind: str | None = None,
     ) -> SendResult:
         user_id = _user_id(principal)
         # Texto vazio, so espacos, longo demais ou com controle: HTTP 400 em `body`.
-        validate_body(body)
+        # SPEC-031: `kind` ausente vale `text`; fora da lista, HTTP 400 em `kind`.
+        message_kind, body = validate_send_input(kind, body)
 
         facts = self._send_facts(user_id, conversation_id, client_message_id)
         if facts.existing is not None:
-            _ensure_same(facts.existing, conversation_id, body)
+            _ensure_same(facts.existing, conversation_id, body, message_kind)
             author = self._author(user_id, access_token, correlation_id)
-            return SendResult(MessageView(facts.existing, author, True), created=False)
+            return SendResult(self._view(facts.existing, author, True), created=False)
 
         context = self._viewer_context(principal, facts, correlation_id)
         refusal = send_refusal(
@@ -189,7 +195,7 @@ class MessageService:
             if repos.conversations.get_current_participation(conversation_id, user_id) is None:
                 raise ConversationNotFoundError
             message, created = repos.messages.append(
-                conversation_id, user_id, client_message_id, body
+                conversation_id, user_id, client_message_id, body, kind=message_kind
             )
             effect = RequestEffect.NONE
             if created:
@@ -206,7 +212,7 @@ class MessageService:
                 repos.notifier.notify_message(conversation_id, message.id, correlation_id)
         if not created:
             # Outro envio com o mesmo `clientMessageId` gravou primeiro.
-            _ensure_same(message, conversation_id, body)
+            _ensure_same(message, conversation_id, body, message_kind)
         if effect is RequestEffect.REQUEST_OPENED and self._request_log is not None:
             # Quem age e quem enviou; o destinatario fica so na conversa (R12).
             self._request_log.event(
@@ -216,7 +222,7 @@ class MessageService:
                 user_id=user_id,
             )
         return SendResult(
-            MessageView(message, author, True), created=created, request_effect=effect
+            self._view(message, author, True), created=created, request_effect=effect
         )
 
     def _apply_request_transitions(
@@ -295,6 +301,7 @@ class MessageService:
                 message=message,
                 author=profile_or_unavailable(message.author_user_id, profiles),
                 show_client_message_id=message.author_user_id == user_id,
+                edit_window_seconds=self._edit_window_seconds,
             )
             for message in page.items
         )
@@ -384,6 +391,11 @@ class MessageService:
             ),
         )
 
+    def _view(
+        self, message: Message, author: ChatProfile, show_client_message_id: bool
+    ) -> MessageView:
+        return MessageView(message, author, show_client_message_id, self._edit_window_seconds)
+
     def _author(
         self, user_id: str, access_token: str | None, correlation_id: str | None
     ) -> ChatProfile:
@@ -391,6 +403,30 @@ class MessageService:
             [user_id], access_token=access_token, correlation_id=correlation_id
         )
         return profile_or_unavailable(user_id, profiles)
+
+    # SPEC-031 (T037): a edicao usa a mesma regra de quem escreve (`viewer.canPublish`),
+    # com a situacao do colega 1 pra 1 consultada sem cache, como o envio (R4).
+    def publish_refusal(
+        self,
+        principal: Principal,
+        conversation: Conversation,
+        participation: Participation,
+        *,
+        sender_active: bool,
+        counterpart: Participation | None,
+        correlation_id: str | None,
+    ) -> SendRefusal | None:
+        # O periodo do colega leva a autorizacao de continuacao (SPEC-023, R8).
+        facts = _SendFacts(
+            conversation=conversation,
+            participation=participation,
+            existing=None,
+            sender_active=sender_active,
+            counterpart_id=counterpart.user_id if counterpart is not None else None,
+            counterpart=counterpart,
+        )
+        context = self._viewer_context(principal, facts, correlation_id)
+        return send_refusal(conversation.shape, context, sender_active=sender_active)
 
 
 def _user_id(principal: Principal) -> str:
@@ -413,8 +449,18 @@ def _current_participation(
     return participation
 
 
-def _ensure_same(message: Message, conversation_id: str, body: str) -> None:
-    if message.conversation_id != conversation_id or message.body != body:
+def _ensure_same(
+    message: Message,
+    conversation_id: str,
+    body: str | None,
+    kind: MessageKind = MessageKind.TEXT,
+) -> None:
+    # SPEC-031: outro `kind` com o mesmo `clientMessageId` tambem e conflito.
+    if (
+        message.conversation_id != conversation_id
+        or message.body != body
+        or message.kind is not kind
+    ):
         raise MessageClientIdConflictError
 
 

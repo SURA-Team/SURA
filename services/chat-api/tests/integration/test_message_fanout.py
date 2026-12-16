@@ -103,8 +103,10 @@ def test_conexao_vencida_recebe_o_fechamento_e_nao_a_mensagem(
     a, _ = two_instances
     conversation_id = create_group(clean_engine, "u-1", "u-2")
 
-    with connect(a, "u-2", expires_in_seconds=1) as expiring, connect(a, "u-2") as current:
-        time.sleep(1.2)
+    # O `exp` do JWT e um segundo inteiro: com 2 s, o token vale de 1 a 2 s, o bastante para
+    # pedir o ticket e abrir a conexao; com 1 s, podia vencer antes do pedido do ticket.
+    with connect(a, "u-2", expires_in_seconds=2) as expiring, connect(a, "u-2") as current:
+        time.sleep(2.2)
         _send(a, conversation_id, "u-1", str(uuid.uuid4()))
 
         closing = receive_json_within(expiring)

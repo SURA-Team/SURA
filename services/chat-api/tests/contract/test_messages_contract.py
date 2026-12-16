@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timedelta
 from typing import Any
 
 import pytest
@@ -62,6 +63,13 @@ def test_cenario_1_1_envio_grava_e_responde_201(chat_app: ChatTestApp, clean_eng
     assert data["body"] == body
     assert data["clientMessageId"] == client_id
     assert data["createdAt"].endswith("Z")
+    # SPEC-031: `kind` padrao e o prazo de edicao so ao autor, contado do envio (R3).
+    assert data["kind"] == "text"
+    assert _instant(data["editableUntil"]) - _instant(data["createdAt"]) == timedelta(
+        seconds=900
+    )
+    assert "editedAt" not in data
+    assert "deletion" not in data
 
 
 @pytest.mark.parametrize(
@@ -144,6 +152,10 @@ def test_cenario_1_3_lista_as_mais_recentes_e_as_depois_de_after_seq(
     by_seq = {m["seq"]: m for m in latest.json()["data"]["items"]}
     assert "clientMessageId" in by_seq[4]
     assert "clientMessageId" not in by_seq[5]
+    # SPEC-031: `editableUntil` so nas mensagens do proprio colaborador; `kind` em todas.
+    assert "editableUntil" in by_seq[4]
+    assert "editableUntil" not in by_seq[5]
+    assert {m["kind"] for m in latest.json()["data"]["items"]} == {"text"}
     assert by_seq[5]["author"]["name"] == "Bruno Costa"
 
 
@@ -174,3 +186,65 @@ def test_quem_nao_participa_nao_le_nem_escreve(chat_app: ChatTestApp, clean_engi
     ):
         assert response.status_code == 404
         assert response.json()["error"]["code"] == "CONVERSATION_NOT_FOUND"
+
+
+def _instant(value: str) -> datetime:
+    return datetime.fromisoformat(value)
+
+
+# SPEC-031, T009: `kind` no envio.
+
+
+def test_kind_text_explicito_e_aceito(chat_app: ChatTestApp, clean_engine: Engine) -> None:
+    conversation_id = _seed(chat_app, clean_engine)
+
+    response = _send(chat_app, conversation_id, "u-1", "oi", kind="text")
+
+    assert response.status_code == 201
+    assert_openapi_schema(response.json(), "MessageEnvelope")
+    assert response.json()["data"]["kind"] == "text"
+    with clean_engine.connect() as connection:
+        assert connection.execute(text("SELECT kind FROM messages")).scalar_one() == "text"
+
+
+@pytest.mark.parametrize(
+    ("payload", "field"),
+    [
+        ({"kind": "sticker", "body": "oi"}, "kind"),
+        ({"kind": "text"}, "body"),
+        ({}, "body"),
+        ({"body": None}, "body"),
+    ],
+    ids=["kind-desconhecido", "text-sem-body", "sem-body", "body-nulo"],
+)
+def test_entrada_do_envio_com_kind_responde_400(
+    chat_app: ChatTestApp, clean_engine: Engine, payload: dict[str, Any], field: str
+) -> None:
+    conversation_id = _seed(chat_app, clean_engine)
+
+    response = chat_app.client.post(
+        MESSAGES.format(conversation_id),
+        json={"clientMessageId": str(uuid.uuid4()), **payload},
+        headers=token("u-1"),
+    )
+
+    assert response.status_code == 400
+    error = response.json()["error"]
+    assert error["code"] == "VALIDATION_ERROR"
+    assert error["details"] == {"field": field}
+    assert "sticker" not in response.text
+    assert _count(clean_engine) == 0
+
+
+def test_repeticao_com_kind_explicito_devolve_a_mesma_mensagem(
+    chat_app: ChatTestApp, clean_engine: Engine
+) -> None:
+    conversation_id = _seed(chat_app, clean_engine)
+    client_id = str(uuid.uuid4())
+
+    first = _send(chat_app, conversation_id, "u-1", "oi", clientMessageId=client_id)
+    again = _send(chat_app, conversation_id, "u-1", "oi", clientMessageId=client_id, kind="text")
+
+    assert (first.status_code, again.status_code) == (201, 200)
+    assert again.json()["data"]["id"] == first.json()["data"]["id"]
+    assert _count(clean_engine) == 1

@@ -21,6 +21,9 @@ CHANNELS_MANAGE = "chat.channels.manage"
 RESTRICTED_PROFILE_APPLY = "chat.restrictedProfile.apply"
 # Conversar com perfis restritos e adiciona-los a grupos (SPEC-023, DEC-015 q2 e q4).
 RESTRICTED_PROFILES_CONTACT = "chat.restrictedProfiles.contact"
+# Remover mensagens de outras pessoas em grupos e canais, a qualquer tempo (SPEC-031,
+# DEC-004 q4; ADR-063, item 1). O dono do grupo e o do canal manual removem sem ela.
+MESSAGES_MODERATE = "chat.messages.moderate"
 
 PERMISSION_CATALOG: tuple[str, ...] = (
     GENERAL_CHANNEL_PUBLISH,
@@ -28,6 +31,7 @@ PERMISSION_CATALOG: tuple[str, ...] = (
     CHANNELS_MANAGE,
     RESTRICTED_PROFILE_APPLY,
     RESTRICTED_PROFILES_CONTACT,
+    MESSAGES_MODERATE,
 )
 
 PERMISSION_DESCRIPTIONS: dict[str, str] = {
@@ -43,6 +47,7 @@ PERMISSION_DESCRIPTIONS: dict[str, str] = {
     RESTRICTED_PROFILES_CONTACT: (
         "Conversar com perfis restritos no Chat e adicioná-los a grupos"
     ),
+    MESSAGES_MODERATE: "Remover mensagens de outras pessoas em grupos e canais do Chat",
 }
 
 # Nenhuma permissao do Chat aceita escopo (modelo de dados da SPEC-022).

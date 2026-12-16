@@ -21,6 +21,7 @@ from chat_api.application.direct_conversation_service import DirectConversationS
 from chat_api.application.directory_queries import DirectoryQueries
 from chat_api.application.group_and_channel_service import GroupAndChannelService
 from chat_api.application.member_sync_service import MemberSyncService
+from chat_api.application.message_change_service import MessageChangeService
 from chat_api.application.message_service import MessageService
 from chat_api.application.ports.audit_trail import AuditTrail
 from chat_api.application.ports.directory import UserDirectory
@@ -289,12 +290,14 @@ def get_message_service(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     users: Annotated[UserDirectory, Depends(get_user_directory)],
     profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
+    settings: Annotated[ChatSettings, Depends(get_chat_settings)],
 ) -> MessageService:
     return MessageService(
         unit_of_work,
         FreshUserLookup(users, profiles),
         profiles,
-        request_log=RequestLog(env=get_chat_settings().sura_env),
+        edit_window_seconds=settings.message_edit_window_seconds,
+        request_log=RequestLog(env=settings.sura_env),
     )
 
 
@@ -321,3 +324,21 @@ def get_conversation_request_queries(
     profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
 ) -> ConversationRequestQueries:
     return ConversationRequestQueries(unit_of_work, profiles)
+
+
+def get_message_change_service(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
+    profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    settings: Annotated[ChatSettings, Depends(get_chat_settings)],
+) -> MessageChangeService:
+    """Edicao e exclusao da mensagem (SPEC-031), com a consulta sem cache do envio."""
+
+    return MessageChangeService(
+        unit_of_work,
+        FreshUserLookup(users, profiles),
+        profiles,
+        audit_trail,
+        edit_window_seconds=settings.message_edit_window_seconds,
+    )

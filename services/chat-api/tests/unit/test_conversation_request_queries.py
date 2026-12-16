@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -18,6 +19,7 @@ from chat_api.application.conversation_request_queries import (
     ConversationRequestQueries,
     PropertyType,
     RequestFolder,
+    excerpt_of,
 )
 from chat_api.application.errors import DependencyUnavailableError
 from chat_api.application.ports.directory import DirectoryEntry, StructureRef
@@ -30,7 +32,7 @@ from chat_api.domain.conversation import (
     ParticipantRole,
 )
 from chat_api.domain.conversation_request import RequestStatus
-from chat_api.domain.message import Message
+from chat_api.domain.message import DeletionReason, Message
 from chat_api.domain.participation import Participation
 from chat_api.domain.permissions import Principal
 
@@ -200,3 +202,22 @@ def test_cursor_estavel_com_busca() -> None:
 
     assert _senders(second) == ["admin"]
     assert second.next_cursor is None
+
+
+def test_mensagem_apagada_nao_mostra_o_texto_no_trecho() -> None:
+    # SPEC-031 (ADR-059, item 5): o texto continua no banco, mas nenhuma leitura o devolve.
+    message = Message(
+        id="m-1",
+        conversation_id="c-1",
+        seq=1,
+        author_user_id="marina",
+        client_message_id="x",
+        body="Texto apagado",
+        created_at=T0,
+    )
+
+    assert excerpt_of(message) == "Texto apagado"
+    for reason in DeletionReason:
+        deleted = replace(message, deleted_at=T0, deletion_reason=reason)
+        assert excerpt_of(deleted) == ""
+    assert excerpt_of(None) == ""

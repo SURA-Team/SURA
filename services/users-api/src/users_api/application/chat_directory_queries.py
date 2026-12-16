@@ -2,7 +2,8 @@
 
 Com `chatPermissions` e `excludeChatPermission` da SPEC-023 (ADR-045).
 
-Operacoes internas consumidas so pelo Servico de Chat (SPEC-022, ADR-042, DEC-003 q3).
+Operacoes internas consumidas pelo Servico de Chat (SPEC-022, ADR-042, DEC-003 q3) e pelo
+Servico de Gerenciamento de Tarefas (SPEC-035, ADR-047).
 Nao confundir com a porta `UserDirectory`, do detalhe e da listagem de usuarios
 (TASK-USER-006).
 
@@ -42,6 +43,7 @@ class ChatDirectoryQueries:
         search: str | None,
         page: int,
         page_size: int,
+        property_id: str | None = None,
         exclude_chat_permission: str | None = None,
     ) -> ChatDirectoryPage:
         """Pagina dos usuarios `active`, ordenados pelo nome e, no empate, pelo `id`.
@@ -49,14 +51,16 @@ class ChatDirectoryQueries:
         `search` compara so com o nome, sem diferenca de maiusculas e acentos; o usuario
         sem nome nao corresponde a busca. Sem `search`, devolve todos os ativos, e quem
         ainda nao tem nome fica no fim. Pagina alem da ultima devolve a ultima, como o
-        parametro `page` do contrato.
+        parametro `page` do contrato. Com `property_id`, so os ativos cujo vinculo oficial
+        vigente e dessa propriedade; a propriedade sem colaboradores ou inexistente devolve
+        a lista vazia (SPEC-035).
 
         `exclude_chat_permission` tira, antes da paginacao, quem tem aquele codigo `chat.*`
         sem escopo em `chat_permissions`, para as paginas ficarem cheias (SPEC-023, R9).
         O prefixo e conferido pela rota.
         """
 
-        entries = list(self._directory.list_active())
+        entries = list(self._directory.list_active(property_id))
         if exclude_chat_permission is not None:
             entries = [
                 entry

@@ -144,3 +144,50 @@ def test_duas_restritas_com_as_duas_permissoes(chat_app: ChatTestApp) -> None:
 
     assert sem_contato.status_code == 403
     assert com_contato.status_code == 201
+
+
+def _edit(
+    chat_app: ChatTestApp, conversation_id: str, message_id: str, headers: dict[str, str]
+) -> Any:
+    return chat_app.client.patch(
+        f"{BASE}/conversations/{conversation_id}/messages/{message_id}",
+        json={"body": "Oi, corrigido!"},
+        headers=headers,
+    )
+
+
+def test_edicao_segue_a_regra_do_envio_com_o_perfil_restrito(chat_app: ChatTestApp) -> None:
+    """SPEC-031 com a SPEC-023: editar exige poder escrever, e a autorizacao conta."""
+
+    _seed(chat_app)
+    chat_app.users.put("b", name="Beto")
+    conversation_id = _open(chat_app, token("a"), "b").json()["data"]["id"]
+    message_id = _send(chat_app, conversation_id, token("a")).json()["data"]["id"]
+    chat_app.users.put("b", name="Beto", chat_permissions=[RESTRICTED])
+
+    refused = _edit(chat_app, conversation_id, message_id, token("a"))
+    assert refused.status_code == 403
+    assert refused.json()["error"]["details"]["requiredPermission"] == CONTACT
+
+    authorized = chat_app.client.post(
+        f"{BASE}/conversations/{conversation_id}/continuation", headers=token("b", RESTRICTED)
+    )
+    assert authorized.status_code == 204
+    assert _edit(chat_app, conversation_id, message_id, token("a")).status_code == 200
+
+
+def test_trecho_da_solicitacao_some_quando_a_mensagem_e_apagada(chat_app: ChatTestApp) -> None:
+    _seed(chat_app)
+    chat_app.users.put("b", name="Beto")
+    conversation_id = _open(chat_app, token("a"), "b").json()["data"]["id"]
+    message_id = _send(chat_app, conversation_id, token("a")).json()["data"]["id"]
+
+    deleted = chat_app.client.delete(
+        f"{BASE}/conversations/{conversation_id}/messages/{message_id}", headers=token("a")
+    )
+    assert deleted.status_code == 200
+
+    [item] = chat_app.client.get(
+        f"{BASE}/conversation-requests", headers=token("b")
+    ).json()["data"]["items"]
+    assert item["excerpt"] == ""

@@ -1,7 +1,7 @@
 """estado da solicitacao e autorizacao de continuacao na participacao 1 pra 1
 
 Revision ID: 20261213_chat003
-Revises: 20261202_chat002
+Revises: 20261210_chat031
 Create Date: 2026-12-13 00:00:00.000000
 """
 
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "20261213_chat003"
-down_revision: str | None = "20261202_chat002"
+down_revision: str | None = "20261210_chat031"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -35,6 +35,11 @@ import { ROLES } from "../../permissions/roles";
 // canal geral, cria e gerencia canais; o RH publica no canal geral e cria
 // canais; o gerente cria canais; o colaborador comum so usa o Chat comum, que
 // exige apenas autenticacao.
+//
+// Em Tarefas (SPEC-035), todos os papeis criam lembrete e tarefa e consultam as
+// proprias tarefas, como no backend (DEC-023 q1, ADR-047).
+const TASKS_PERMISSIONS = Object.freeze(["tasks.tasks.create", "tasks.tasks.read"]);
+
 const PERMISSIONS_BY_ROLE = Object.freeze({
   [ROLES.ADMIN]: Object.freeze([
     "structures.properties.read",
@@ -66,6 +71,8 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     // restrito (ADR-045, decisão 1).
     "chat.restrictedProfile.apply",
     "chat.restrictedProfiles.contact",
+    "chat.messages.moderate",
+    ...TASKS_PERMISSIONS,
   ]),
   [ROLES.HR]: Object.freeze([
     "structures.properties.read",
@@ -93,6 +100,7 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "chat.channels.create",
     // O RH tem perfil restrito no Chat (DEC-015 q1).
     "chat.restrictedProfile.apply",
+    ...TASKS_PERMISSIONS,
   ]),
   [ROLES.MANAGER]: Object.freeze([
     "structures.properties.read",
@@ -101,10 +109,12 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "users.invitations.create",
     "files.files.read",
     "chat.channels.create",
+    ...TASKS_PERMISSIONS,
   ]),
   [ROLES.EMPLOYEE]: Object.freeze([
     "structures.properties.read",
     "structures.sectors.read",
+    ...TASKS_PERMISSIONS,
   ]),
 });
 

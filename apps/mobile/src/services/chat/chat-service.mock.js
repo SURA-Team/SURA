@@ -37,6 +37,12 @@ import {
   registerMockRealtimeTicket,
   resetMockRealtime,
 } from "./realtime/realtime-client.mock";
+import {
+  MESSAGE_CHANGE_ERROR_CODES,
+  MESSAGE_CHANGE_REALTIME_EVENT,
+  MESSAGE_DELETION_BY,
+  MESSAGE_KIND,
+} from "./message-change-types";
 
 // Mock de cliente do Serviço de Chat (SPEC-022, ADR-021), com o comportamento
 // mínimo do contrato `chat.openapi.yaml`: participação vigente, canais
@@ -453,6 +459,7 @@ function viewerOf(conversation, period, readOnly, context) {
         ? isOwner
         : isManualChannel(conversation) && canManageManual,
     canLeave: conversation.type === CONVERSATION_TYPE.GROUP || isManualChannel(conversation),
+    canModerateMessages: canModerateMessagesIn(conversation, period, context),
   };
 
   if (conversation.type !== CONVERSATION_TYPE.DIRECT) return viewer;
@@ -534,13 +541,19 @@ function presentPreview(message) {
     seq: message.seq,
     authorId: message.authorId,
     authorName: profileOf(message.authorId).name,
-    body: Array.from(message.body).slice(0, CHAT_MESSAGE_PREVIEW_MAX_LENGTH).join(""),
+    kind: message.kind ?? MESSAGE_KIND.TEXT,
+    ...(message.deletion
+      ? { deletion: message.deletion }
+      : { body: Array.from(message.body).slice(0, CHAT_MESSAGE_PREVIEW_MAX_LENGTH).join("") }),
     createdAt: message.createdAt,
   };
 }
 
 /** `Message`. `clientMessageId` só para o autor. */
 function presentMessage(message, viewerId) {
+  // SPEC-031: a excluída sai só com a lista fechada de campos do aviso.
+  if (message.deletion) return presentDeletedMessage(message, viewerId);
+
   const presented = {
     id: message.id,
     conversationId: message.conversationId,
@@ -554,7 +567,7 @@ function presentMessage(message, viewerId) {
     presented.clientMessageId = message.clientMessageId;
   }
 
-  return presented;
+  return withMessageChangeFields(presented, message, viewerId);
 }
 
 /** `Conversation`: o resumo mais `createdAt`, `participantsCount` e `owner`. */
@@ -1409,7 +1422,7 @@ function presentRequest(conversation, period) {
     sender: profileOf(senderId),
     requestedAt: first?.createdAt ?? conversation.createdAt,
     lastActivityAt: conversation.lastActivityAt,
-    excerpt: Array.from(first?.body ?? "")
+    excerpt: Array.from(first?.deletion ? "" : (first?.body ?? ""))
       .slice(0, CHAT_REQUEST_EXCERPT_MAX_LENGTH)
       .join(""),
   };
@@ -1522,6 +1535,170 @@ export async function authorizeConversationContinuation(conversationId, context 
   recordContinuation(currentPeriod(conversation.id, viewerId), { restricted: true });
 
   return null;
+}
+
+// --- SPEC-031: edição e exclusão de mensagens -------------------------------------
+//
+// `editMessage` e `deleteMessage` com as recusas do contrato, `kind`, `editedAt`,
+// `editableUntil` (só ao autor) e o aviso da excluída por lista fechada de
+// campos (pesquisa, R1), `viewer.canModerateMessages` e o evento
+// `message.updated` aos participantes que entraram até o envio (N10). A
+// mensagem já excluída segue a D-031-1 (Tech Lead, 2026-12-14): editar
+// responde 404 `MESSAGE_NOT_FOUND`, e excluir de novo responde com o aviso.
+
+// Prazo do autor: 15 minutos do envio (DEC-004 q1), o padrão de
+// `CHAT_MESSAGE_EDIT_WINDOW_SECONDS` no servidor. O relógio é o do mock, o
+// "servidor" aqui.
+const MESSAGE_EDIT_WINDOW_MS = 15 * 60 * 1000;
+
+function editableUntilOf(message) {
+  return new Date(Date.parse(message.createdAt) + MESSAGE_EDIT_WINDOW_MS).toISOString();
+}
+
+function isWithinEditWindow(message) {
+  return Date.now() <= Date.parse(editableUntilOf(message));
+}
+
+function messageNotFound() {
+  return error(404, MESSAGE_CHANGE_ERROR_CODES.MESSAGE_NOT_FOUND, "Mensagem não encontrada.");
+}
+
+function messageWindowExpired() {
+  return error(
+    409,
+    MESSAGE_CHANGE_ERROR_CODES.MESSAGE_WINDOW_EXPIRED,
+    "O prazo para alterar esta mensagem terminou.",
+  );
+}
+
+/**
+ * `viewer.canModerateMessages`: em grupos e canais, o dono vigente do grupo ou
+ * do canal manual, ou quem tem `chat.messages.moderate`; nunca na 1 pra 1
+ * (DEC-004 q4; ADR-063, itens 1 e 2).
+ */
+function canModerateMessagesIn(conversation, period, context) {
+  if (conversation.type === CONVERSATION_TYPE.DIRECT) return false;
+  if (hasPermission(context, PERMISSIONS.CHAT_MESSAGES_MODERATE)) return true;
+
+  const hasOwner = conversation.type === CONVERSATION_TYPE.GROUP || isManualChannel(conversation);
+
+  return hasOwner && period?.role === PARTICIPANT_ROLE.OWNER;
+}
+
+/** `kind`, `editedAt` e, ao autor, `editableUntil` na mensagem não excluída. */
+function withMessageChangeFields(presented, message, viewerId) {
+  const result = { ...presented, kind: message.kind ?? MESSAGE_KIND.TEXT };
+
+  if (message.editedAt) result.editedAt = message.editedAt;
+  if (message.authorId === viewerId) result.editableUntil = editableUntilOf(message);
+
+  return result;
+}
+
+/** A excluída: só `id`, `conversationId`, `seq`, `author`, `kind`, `createdAt`, `deletion` e, ao autor, `clientMessageId`. */
+function presentDeletedMessage(message, viewerId) {
+  const presented = {
+    id: message.id,
+    conversationId: message.conversationId,
+    seq: message.seq,
+    author: profileOf(message.authorId),
+    kind: message.kind ?? MESSAGE_KIND.TEXT,
+    createdAt: message.createdAt,
+    deletion: { ...message.deletion },
+  };
+
+  if (message.clientMessageId && message.authorId === viewerId) {
+    presented.clientMessageId = message.clientMessageId;
+  }
+
+  return presented;
+}
+
+/** A mensagem do período vigente de quem pergunta (DEC-017 q3), ou HTTP 404. */
+function findVisibleMessage(conversation, period, messageId) {
+  const message = messages.find(
+    (item) =>
+      item.id === messageId &&
+      item.conversationId === conversation.id &&
+      item.createdAt >= period.joinedAt,
+  );
+  if (!message) throw messageNotFound();
+
+  return message;
+}
+
+/** Entrega `message.updated` aos participantes de hoje que entraram até o envio (N10). */
+function publishMessageUpdated(message) {
+  const recipients = currentPeriods(message.conversationId)
+    .filter((period) => period.joinedAt <= message.createdAt)
+    .map((period) => period.userId);
+
+  publishMockRealtimeEvent(recipients, (userId) =>
+    buildMockRealtimeEvent(MESSAGE_CHANGE_REALTIME_EVENT.MESSAGE_UPDATED, {
+      message: presentMessage(message, userId),
+    }),
+  );
+}
+
+/**
+ * `editMessage`: só o autor, com `viewer.canPublish`, na mensagem não excluída
+ * (a excluída responde 404 `MESSAGE_NOT_FOUND`, D-031-1) e até `editableUntil`. O mesmo texto devolve a mensagem como está, sem
+ * evento (N8).
+ */
+export async function editMessage(conversationId, messageId, { body } = {}, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  const text = readBody(body);
+  const conversation = findVisibleConversation(conversationId, viewerId);
+  const period = currentPeriod(conversation.id, viewerId);
+  const message = findVisibleMessage(conversation, period, messageId);
+  // A excluída não é editada: o colaborador não a vê mais (D-031-1).
+  if (message.deletion) throw messageNotFound();
+
+  requireCanSend(conversation, period, viewerId, context);
+  if (message.authorId !== viewerId) throw actionNotAllowed();
+  if (!isWithinEditWindow(message)) throw messageWindowExpired();
+  if (message.body === text) return presentMessage(message, viewerId);
+
+  message.body = text;
+  message.editedAt = nowIso();
+  publishMessageUpdated(message);
+
+  return presentMessage(message, viewerId);
+}
+
+/**
+ * `deleteMessage`: a própria mensagem até `editableUntil`, sem exigir
+ * `canPublish` (N3); a de outra pessoa, em grupo ou canal, com
+ * `viewer.canModerateMessages`, a qualquer tempo. A já excluída devolve o
+ * aviso como está, sem evento.
+ */
+export async function deleteMessage(conversationId, messageId, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  const conversation = findVisibleConversation(conversationId, viewerId);
+  const period = currentPeriod(conversation.id, viewerId);
+  const message = findVisibleMessage(conversation, period, messageId);
+
+  if (message.deletion) return presentMessage(message, viewerId);
+
+  let by = MESSAGE_DELETION_BY.AUTHOR;
+  if (message.authorId === viewerId) {
+    if (!isWithinEditWindow(message)) throw messageWindowExpired();
+  } else {
+    if (conversation.type === CONVERSATION_TYPE.DIRECT) throw actionNotAllowed();
+    if (!canModerateMessagesIn(conversation, period, context)) {
+      throw forbidden(PERMISSIONS.CHAT_MESSAGES_MODERATE);
+    }
+    by = MESSAGE_DELETION_BY.MODERATION;
+  }
+
+  // Exclusão lógica: o texto continua guardado e nunca é devolvido (ADR-059, item 5).
+  message.deletion = { by, deletedAt: nowIso() };
+  message.deletedByUserId = viewerId;
+  publishMessageUpdated(message);
+
+  return presentMessage(message, viewerId);
 }
 
 resetChatMock();

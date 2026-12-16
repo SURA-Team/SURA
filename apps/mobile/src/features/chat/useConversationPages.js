@@ -8,6 +8,7 @@ import {
   subscribeUserInteraction,
 } from "@/services/chat/realtime/user-activity";
 import { mergeConversationPages } from "./conversation-presentation";
+import { applyUpdatedPreviews } from "./message-change-model";
 import { isConversationOpen } from "./open-conversation";
 
 /** `MessagePreview` a partir do `Message` do evento, como o servidor a monta. */
@@ -64,8 +65,19 @@ function applyRealtime(items, updates, arrivals) {
  *   mock o usa.
  */
 export default function useConversationPages(context) {
+  // SPEC-031 (T021): ordem de chegada dos `message.updated` e, por página, a
+  // ordem do último que chegou antes de o pedido sair.
+  const updateOrderRef = useRef({ last: 0, byMessage: new Map(), byPage: new WeakMap() });
   const { data: firstPage, error, isLoading, reload } = useServiceLoad(
-    useCallback(() => listConversations({}, context), [context]),
+    useCallback(() => {
+      const order = updateOrderRef.current;
+      const before = order.last;
+
+      return listConversations({}, context).then((page) => {
+        if (page && typeof page === "object") order.byPage.set(page, before);
+        return page;
+      });
+    }, [context]),
     { onFocus: true },
   );
   const [more, setMore] = useState({ base: null, items: [], nextCursor: null, isLoading: false, error: null });
@@ -77,9 +89,14 @@ export default function useConversationPages(context) {
     () => (firstPage ? mergeConversationPages(firstPage.items ?? [], current?.items ?? []) : []),
     [current?.items, firstPage],
   );
+  // SPEC-031 (T021): as mensagens editadas ou excluídas, pelo `id`.
+  const [updatedMessages, setUpdatedMessages] = useState(() => new Map());
   const items = useMemo(
-    () => (firstPage ? applyRealtime(pagedItems, updates, arrivals) : []),
-    [arrivals, firstPage, pagedItems, updates],
+    () =>
+      firstPage
+        ? applyUpdatedPreviews(applyRealtime(pagedItems, updates, arrivals), updatedMessages)
+        : [],
+    [arrivals, firstPage, pagedItems, updates, updatedMessages],
   );
   const nextCursor = current?.nextCursor ?? (current ? null : firstPage?.nextCursor ?? null);
   const isLoadingMore = Boolean(current?.isLoading);
@@ -157,6 +174,30 @@ export default function useConversationPages(context) {
       for (const unsubscribe of unsubscribers) unsubscribe();
     };
   }, [context, reload]);
+
+  // SPEC-031 (T021; pesquisa, R12): `message.updated` da última mensagem troca
+  // a prévia, sem consultar o servidor. A lista nova do servidor já vem com a
+  // prévia certa, então saem as trocas que chegaram antes de o pedido dela
+  // sair; as que chegaram durante o pedido podem ser mais novas que ela e ficam.
+  useEffect(() => {
+    const order = updateOrderRef.current;
+    const before = order.byPage.get(firstPage) ?? Infinity;
+
+    setUpdatedMessages((latest) => {
+      const kept = new Map([...latest].filter(([id]) => (order.byMessage.get(id) ?? 0) > before));
+      return kept.size === latest.size ? latest : kept;
+    });
+  }, [firstPage]);
+  useEffect(
+    () =>
+      realtimeClient.subscribeMessageUpdated((message) => {
+        const order = updateOrderRef.current;
+        order.last += 1;
+        order.byMessage.set(message.id, order.last);
+        setUpdatedMessages((latest) => new Map(latest).set(message.id, message));
+      }),
+    [],
+  );
 
   const loadMore = useCallback(async () => {
     const base = firstPage;

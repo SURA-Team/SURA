@@ -1,7 +1,7 @@
 """Repositorio PostgreSQL do diretorio de colaboradores do Chat (SPEC-022 e SPEC-023).
 
 So leitura e so as colunas do `UserDirectoryEntry`: nunca e-mail, telefone, CPF ou
-endereco. Os identificadores de propriedade e cargo sao os guardados no vinculo oficial,
+endereco. Os identificadores de propriedade, setor e cargo sao os guardados no vinculo oficial,
 sem consultar o banco de Estrutura Organizacional (ADR-001).
 
 As permissoes `chat.*` de cada colaborador (`chatPermissions`, SPEC-023, ADR-045) sao
@@ -32,8 +32,13 @@ class PostgresChatDirectory:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 
-    def list_active(self) -> tuple[UserDirectoryEntry, ...]:
-        return self._select(UserModel.status == UserStatus.ACTIVE.value)
+    def list_active(self, property_id: str | None = None) -> tuple[UserDirectoryEntry, ...]:
+        condition = UserModel.status == UserStatus.ACTIVE.value
+        if property_id is not None:
+            # So o ativo tem vinculo vigente: o do inativo ja foi encerrado (RN-USER-82).
+            condition = condition & (UserOfficialLinkModel.property_id == property_id)
+
+        return self._select(condition)
 
     def find_by_ids(self, user_ids: Sequence[str]) -> tuple[UserDirectoryEntry, ...]:
         if not user_ids:
@@ -50,6 +55,7 @@ class PostgresChatDirectory:
                 UserModel.status,
                 UserModel.photo_file_id,
                 UserOfficialLinkModel.property_id,
+                UserOfficialLinkModel.sector_id,
                 UserOfficialLinkModel.job_title_id,
             )
             .outerjoin(UserOfficialLinkModel, UserOfficialLinkModel.user_id == UserModel.id)
@@ -71,7 +77,12 @@ def _chat_permissions(
     permissoes `chat.*` ativas. A concessao so com escopo nao entra (fail closed).
     """
 
-    users = select(UserModel.id).where(condition)
+    # O mesmo vinculo de `_select`: a condicao por propriedade (SPEC-035) usa a tabela dele.
+    users = (
+        select(UserModel.id)
+        .outerjoin(UserOfficialLinkModel, UserOfficialLinkModel.user_id == UserModel.id)
+        .where(condition)
+    )
     is_chat = PermissionModel.code.startswith(CHAT_PERMISSION_PREFIX, autoescape=True)
     active = PermissionModel.discontinued.is_(False)
 
@@ -117,5 +128,6 @@ def _entry(row: Row, chat_permissions: tuple[str, ...]) -> UserDirectoryEntry:
         photo_file_id=row.photo_file_id,
         property_id=row.property_id if has_link else None,
         job_title_id=row.job_title_id if has_link else None,
+        sector_id=row.sector_id if has_link else None,
         chat_permissions=chat_permissions,
     )

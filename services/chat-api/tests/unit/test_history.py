@@ -115,6 +115,8 @@ def test_cinco_permissoes_sem_escopo_e_com_descricao() -> None:
         "chat.channels.manage",
         "chat.restrictedProfile.apply",
         "chat.restrictedProfiles.contact",
+        # SPEC-031 (T067; ADR-063, item 1).
+        "chat.messages.moderate",
     )
     assert all(PERMISSION_ALLOWED_SCOPES[code] == () for code in PERMISSION_CATALOG)
     assert set(PERMISSION_DESCRIPTIONS) == set(PERMISSION_CATALOG)

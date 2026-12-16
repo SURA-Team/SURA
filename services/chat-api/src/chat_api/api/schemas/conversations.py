@@ -173,6 +173,7 @@ def _present_viewer(view: ConversationView) -> dict[str, Any]:
         "canPublish": viewer.can_publish,
         "canManageParticipants": viewer.can_manage_participants,
         "canLeave": viewer.can_leave,
+        "canModerateMessages": viewer.can_moderate_messages,
     }
     # Campos da SPEC-023, ausentes quando nao se aplicam (contrato, `ConversationViewer`).
     if viewer.request_status is not None:
@@ -198,7 +199,7 @@ def present_conversation_request(view: ConversationRequestView) -> dict[str, Any
 
 
 def _present_preview(view: MessagePreviewView) -> dict[str, Any]:
-    return {
+    body: dict[str, Any] = {
         "id": view.id,
         "seq": view.seq,
         "authorId": view.author_id,
@@ -206,6 +207,16 @@ def _present_preview(view: MessagePreviewView) -> dict[str, Any]:
         "body": view.body,
         "createdAt": _datetime(view.created_at),
     }
+    # SPEC-031: `kind` sempre; na excluida, `deletion` no lugar do texto.
+    body["kind"] = view.kind.value
+    if view.body is None:
+        del body["body"]
+    if view.deletion_reason is not None and view.deleted_at is not None:
+        body["deletion"] = {
+            "by": view.deletion_reason.value,
+            "deletedAt": _datetime(view.deleted_at),
+        }
+    return body
 
 
 def present_profile(profile: ChatProfile) -> dict[str, Any]:

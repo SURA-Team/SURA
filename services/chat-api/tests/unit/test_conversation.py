@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from chat_moderation import requires_moderation
 
 from chat_api.domain.conversation import (
     ChannelKind,
@@ -256,3 +257,66 @@ def test_request_status_so_fora_de_accepted(
 
 def test_request_status_ausente_em_grupo() -> None:
     assert build_viewer(GROUP, _context(request_status=RequestStatus.PENDING)).request_status is None
+
+
+# canModerateMessages (SPEC-031, T063; pesquisa R4; ADR-063, item 2). Espera a T068.
+#
+# `has_messages_moderate` e a permissao `chat.messages.moderate` de quem consulta, ao lado
+# de `has_channels_manage`.
+
+
+def _moderator(**overrides: object) -> ViewerContext:
+    return _context(has_messages_moderate=True, **overrides)
+
+
+@requires_moderation
+def test_cenario_3_1_dono_modera_grupo_e_canal_manual() -> None:
+    owner = _context(role=ParticipantRole.OWNER, has_messages_moderate=False)
+    assert build_viewer(GROUP, owner).can_moderate_messages is True
+    assert build_viewer(MANUAL, owner).can_moderate_messages is True
+
+
+@requires_moderation
+def test_cenario_3_2_permissao_de_moderar_vale_em_grupo_e_em_todo_canal() -> None:
+    for shape in (GROUP, MANUAL, GENERAL, PROPERTY):
+        assert build_viewer(shape, _moderator()).can_moderate_messages is True
+
+
+@requires_moderation
+def test_cenario_3_3_participante_comum_nao_modera() -> None:
+    member = _context(has_messages_moderate=False)
+    for shape in (GROUP, MANUAL, GENERAL, PROPERTY, DIRECT):
+        assert build_viewer(shape, member).can_moderate_messages is False
+
+
+@requires_moderation
+def test_canais_automaticos_nao_tem_dono_que_modere() -> None:
+    # Canal geral e canal da propriedade: so quem tem a permissao (ADR-063, item 2).
+    owner = _context(role=ParticipantRole.OWNER, has_messages_moderate=False)
+    assert build_viewer(GENERAL, owner).can_moderate_messages is False
+    assert build_viewer(PROPERTY, owner).can_moderate_messages is False
+
+
+@requires_moderation
+def test_cenario_3_4_ninguem_modera_a_conversa_1_pra_1() -> None:
+    for context in (_moderator(), _moderator(role=ParticipantRole.OWNER)):
+        assert build_viewer(DIRECT, context).can_moderate_messages is False
+
+
+@requires_moderation
+def test_outras_permissoes_nao_valem_como_moderacao() -> None:
+    # `chat.channels.manage` nao e moderacao (ADR-063, item 1), nem publicar no geral.
+    others = _context(
+        has_messages_moderate=False, has_channels_manage=True, has_general_channel_publish=True
+    )
+    for shape in (GROUP, MANUAL, GENERAL, PROPERTY):
+        assert build_viewer(shape, others).can_moderate_messages is False
+
+
+@requires_moderation
+def test_moderacao_nao_depende_de_poder_escrever() -> None:
+    # O modelo de dados (Campos calculados) deriva o campo so do tipo, do dono e da
+    # permissao: nao depende de `canPublish` nem da conversa so leitura.
+    assert build_viewer(MANUAL, _moderator(participant_can_publish=False)).can_publish is False
+    assert build_viewer(MANUAL, _moderator()).can_moderate_messages is True
+    assert build_viewer(PROPERTY, _moderator(property_inactive=True)).can_moderate_messages is True

@@ -32,6 +32,7 @@ from chat_api.application.ports.repositories import (
 )
 from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
 from chat_api.domain.conversation_request import RequestStatus
+from chat_api.domain.message import Message
 from chat_api.domain.permissions import Principal
 from chat_api.domain.search_text import matches
 
@@ -69,10 +70,16 @@ class ConversationRequestView:
     excerpt: str
 
 
-def excerpt_of(body: str) -> str:
-    """Os primeiros 120 pontos de codigo Unicode do texto da mensagem."""
+def excerpt_of(message: Message | None) -> str:
+    """Os primeiros 120 pontos de codigo Unicode do texto da mensagem.
 
-    return body[:EXCERPT_MAX_LENGTH]
+    Vazio na mensagem apagada: o texto dela fica no banco, mas nenhuma leitura o devolve
+    (SPEC-031; ADR-059, item 5).
+    """
+
+    if message is None or message.is_deleted or message.body is None:
+        return ""
+    return message.body[:EXCERPT_MAX_LENGTH]
 
 
 @dataclass(frozen=True, slots=True)
@@ -212,7 +219,7 @@ class ConversationRequestQueries:
                     sender=profile_or_unavailable(sender_id or "", profiles),
                     requested_at=first.created_at if first else conversation.created_at,
                     last_activity_at=conversation.last_activity_at,
-                    excerpt=excerpt_of(first.body) if first else "",
+                    excerpt=excerpt_of(first),
                 )
             )
         return tuple(items)

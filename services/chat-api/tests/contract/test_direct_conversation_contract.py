@@ -22,7 +22,7 @@ DETAIL_KEYS = {
     "lastMessage", "lastSeq", "hasUnread",
 }
 VIEWER_KEYS = {
-    "role", "canPublish", "canManageParticipants", "canLeave",
+    "role", "canPublish", "canManageParticipants", "canLeave", "canModerateMessages",
     # SPEC-023: estado da solicitacao e perfil restrito.
     "requestStatus", "publishRestriction", "canAuthorizeContinuation",
 }
@@ -53,6 +53,7 @@ def test_cenario_1_2_cria_na_primeira_vez_com_201(chat_app: ChatTestApp) -> None
         "canPublish": True,
         "canManageParticipants": False,
         "canLeave": False,
+        "canModerateMessages": False,
     }
     assert "owner" not in data and "channelKind" not in data and "name" not in data
 

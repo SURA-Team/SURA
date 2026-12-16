@@ -34,7 +34,7 @@ SUMMARY_KEYS = {
     "lastMessage", "lastSeq", "hasUnread",
 }
 DETAIL_KEYS = SUMMARY_KEYS | {"createdAt", "participantsCount", "owner"}
-VIEWER_KEYS = {"role", "canPublish", "canManageParticipants", "canLeave"}
+VIEWER_KEYS = {"role", "canPublish", "canManageParticipants", "canLeave", "canModerateMessages"}
 ISO_UTC = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$")
 
 
@@ -86,6 +86,7 @@ def test_cenario_2_6_geral_sem_permissao_nao_publica(chat_app: ChatTestApp) -> N
         "canPublish": False,
         "canManageParticipants": False,
         "canLeave": False,
+        "canModerateMessages": False,
     }
     assert general["readOnly"] is False
 
