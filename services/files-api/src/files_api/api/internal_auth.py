@@ -41,8 +41,10 @@ from files_api.settings import FilesSettings
 SERVICE_IDENTIFIER = "arquivos"
 # Copia de `x-sura-consumidor` do contrato de Arquivos, conferida por teste de contrato.
 INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
-    # O Chat le a foto de perfil dos colegas (SPEC-022, T086).
-    "issueFileReadUrl": frozenset({"estrutura-organizacional", "chat"}),
+    # O Chat (SPEC-022, T086) e Tarefas (SPEC-035, T050) leem a foto de perfil dos colegas.
+    "issueFileReadUrl": frozenset(
+        {"estrutura-organizacional", "chat", "gerenciamento-de-tarefas"}
+    ),
     "linkFile": frozenset({"estrutura-organizacional", "usuarios"}),
     "unlinkFile": frozenset({"estrutura-organizacional", "usuarios"}),
 }

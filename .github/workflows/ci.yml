@@ -76,7 +76,7 @@ jobs:
           ORG_API="$(changed '^(services/org-api/|packages/python/sura-common/)')"
           USERS_API="$(changed '^(services/users-api/|packages/python/sura-common/)')"
           FILES_API="$(changed '^(services/files-api/|packages/python/sura-common/)')"
-          CHAT_API="$(changed '^(services/chat-api/|packages/python/sura-common/|docs/04-contratos/openapi/|infra/compose/mocks/)')"
+          CHAT_API="$(changed '^(services/chat-api/|packages/python/sura-common/|docs/04-contratos/openapi/|docs/04-contratos/websocket/|infra/compose/mocks/)')"
           COMMON_PYTHON="$(changed '^packages/python/sura-common/')"
           # As imagens so sao montadas quando muda o que pode quebrar o build: Dockerfile,
           # .dockerignore ou dependencias. Mudanca de codigo ja passa pelos testes.

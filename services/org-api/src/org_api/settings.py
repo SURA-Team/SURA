@@ -39,6 +39,14 @@ DEFAULT_BRASILAPI_TIMEOUT_SECONDS = 2.0
 DEFAULT_BRASILAPI_MAX_RETRIES = 1
 DEFAULT_BRASILAPI_CIRCUIT_FAILURE_THRESHOLD = 5
 DEFAULT_BRASILAPI_CIRCUIT_RESET_SECONDS = 30.0
+# Consulta de endereco por CEP da propriedade (SPEC-005, D4; ADR-027): ViaCEP real em todos
+# os ambientes, inclusive o local; os testes automatizados usam um duble. Os mesmos padroes
+# do users-api, sem cache nem limite proprio de consultas (ADR-027).
+DEFAULT_VIACEP_BASE_URL = "https://viacep.com.br/ws"
+DEFAULT_VIACEP_TIMEOUT_SECONDS = 2.0
+DEFAULT_VIACEP_MAX_RETRIES = 1
+DEFAULT_VIACEP_CIRCUIT_FAILURE_THRESHOLD = 5
+DEFAULT_VIACEP_CIRCUIT_RESET_SECONDS = 30.0
 DEFAULT_REPOSITORY_BACKEND = "memory"
 DEFAULT_DATABASE_URL = ""
 DEFAULT_SURA_ENV = "local"
@@ -71,6 +79,11 @@ class OrgSettings:
     brasilapi_max_retries: int = DEFAULT_BRASILAPI_MAX_RETRIES
     brasilapi_circuit_failure_threshold: int = DEFAULT_BRASILAPI_CIRCUIT_FAILURE_THRESHOLD
     brasilapi_circuit_reset_seconds: float = DEFAULT_BRASILAPI_CIRCUIT_RESET_SECONDS
+    viacep_base_url: str = DEFAULT_VIACEP_BASE_URL
+    viacep_timeout_seconds: float = DEFAULT_VIACEP_TIMEOUT_SECONDS
+    viacep_max_retries: int = DEFAULT_VIACEP_MAX_RETRIES
+    viacep_circuit_failure_threshold: int = DEFAULT_VIACEP_CIRCUIT_FAILURE_THRESHOLD
+    viacep_circuit_reset_seconds: float = DEFAULT_VIACEP_CIRCUIT_RESET_SECONDS
     repository_backend: str = DEFAULT_REPOSITORY_BACKEND
     database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)
     sura_env: str = DEFAULT_SURA_ENV
@@ -197,6 +210,27 @@ def load_org_settings(env: Mapping[str, str] | None = None) -> OrgSettings:
             source,
             "BRASILAPI_CIRCUIT_RESET_SECONDS",
             DEFAULT_BRASILAPI_CIRCUIT_RESET_SECONDS,
+        ),
+        viacep_base_url=_read_string(source, "VIACEP_BASE_URL", DEFAULT_VIACEP_BASE_URL),
+        viacep_timeout_seconds=_read_positive_float(
+            source,
+            "VIACEP_TIMEOUT_SECONDS",
+            DEFAULT_VIACEP_TIMEOUT_SECONDS,
+        ),
+        viacep_max_retries=_read_non_negative_int(
+            source,
+            "VIACEP_MAX_RETRIES",
+            DEFAULT_VIACEP_MAX_RETRIES,
+        ),
+        viacep_circuit_failure_threshold=_read_positive_int(
+            source,
+            "VIACEP_CIRCUIT_FAILURE_THRESHOLD",
+            DEFAULT_VIACEP_CIRCUIT_FAILURE_THRESHOLD,
+        ),
+        viacep_circuit_reset_seconds=_read_positive_float(
+            source,
+            "VIACEP_CIRCUIT_RESET_SECONDS",
+            DEFAULT_VIACEP_CIRCUIT_RESET_SECONDS,
         ),
         repository_backend=repository_backend,
         database_url=database_url,

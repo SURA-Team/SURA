@@ -36,9 +36,12 @@ from users_api.seed_local import (
     LOCAL_JOB_TITLE_ROLES,
     LOCAL_LINKS,
     LOCAL_NAMES,
+    LOCAL_ROLES,
     LOCAL_USER_ROLES,
     LOCAL_USERS,
     MISSING_PERMISSION_MESSAGE,
+    MISSING_TASKS_PERMISSION_MESSAGE,
+    TASKS_PERMISSIONS,
     seed_local_users,
 )
 from users_api.settings import UsersSettings
@@ -226,3 +229,49 @@ def test_CargaNaoRecolocaPerfisTrocadosPelaSubstituicao(factory) -> None:
     seed_local_users(LOCAL, factory)
 
     assert repository.list_roles("job-title-receptionist") == (RoleRef("cozinha", "Cozinha"),)
+
+
+def _register_tasks_permissions(factory) -> None:
+    # No lugar do registro do catalogo de Tarefas (SPEC-035, T023).
+    with factory.begin() as session:
+        session.add_all(
+            [
+                PermissionModel(
+                    code=code,
+                    service="tasks",
+                    description=code,
+                    allowed_scopes=[],
+                    discontinued=False,
+                )
+                for code in TASKS_PERMISSIONS
+            ]
+        )
+
+
+def test_SemOCatalogoDeTarefasAvisaUmaVezSo(factory, capsys) -> None:
+    seed_local_users(LOCAL, factory)
+
+    assert capsys.readouterr().out.count(MISSING_TASKS_PERMISSION_MESSAGE) == 1
+
+
+def test_ComOCatalogoDeTarefasTodosOsPerfisLocaisRecebemAsDuasSemDuplicar(
+    factory, capsys
+) -> None:
+    _register_tasks_permissions(factory)
+
+    seed_local_users(LOCAL, factory)
+    seed_local_users(LOCAL, factory)
+
+    assert MISSING_TASKS_PERMISSION_MESSAGE not in capsys.readouterr().out
+    with factory() as session:
+        grants = session.execute(
+            select(
+                RolePermissionModel.role_code,
+                RolePermissionModel.permission_code,
+                RolePermissionModel.scope,
+            ).where(RolePermissionModel.permission_code.in_(TASKS_PERMISSIONS))
+        ).all()
+    roles = {role_code for role_code, _ in LOCAL_ROLES}
+    assert sorted(grants) == sorted(
+        (role_code, code, None) for role_code in roles for code in TASKS_PERMISSIONS
+    )

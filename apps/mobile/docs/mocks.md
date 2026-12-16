@@ -152,7 +152,23 @@ deriva as permissões do access token.
 | `listPropertyManagers({ query, limit })` | `{ items }` com `id`, `name`, `phone` e `email`, no máximo `limit` (padrão 8). Ignora caixa e acento; `query` vazia devolve o início da lista. |
 | `createProperty(input, { roles })` | A propriedade criada, com `code` (`PRO-0001`), `collaboratorsCount: 0` e os setores do seu tipo. |
 | `updateProperty(id, input, { etag, roles })` | `{ property, etag }`, com uma entrada nova no histórico. Substitui os dados editáveis inteiros: o opcional omitido é apagado. |
-| `inactivateProperty(id, { etag, roles })` | `{ property, etag }` com `status: "inactive"`. |
+| `inactivateProperty(id, { etag, roles })` | `{ property, etag }` com `status: "inactive"`, sem responsáveis (RN-ORG-21). |
+| `activateProperty(id, { managers }, { etag, roles })` | `{ property, etag }` com `status: "active"` e os responsáveis escolhidos. |
+
+Responsáveis (SPEC-013): a propriedade ativa traz `managers`, de 1 a 5, com o
+principal primeiro; a resposta do mock repete o principal em `managerId` e
+`managerName`, obsoletos, como o servidor, e a fachada
+(`properties-service.js`) os tira, deixando só `managers` para as telas. A
+inativa vem sem os três. A escrita aceita só `managers` (`{ id, primary }`);
+`managerId` no corpo é recusado como campo desconhecido. Na edição, só os
+responsáveis novos precisam estar em `listPropertyManagers`, e a troca da lista
+muda a versão.
+
+Cada pessoa da base simulada de responsáveis (`MOCK_PROPERTY_MANAGERS`) traz
+`jobTitleName` e `linkPropertyName`, menos uma a cada sete, que fica sem vínculo;
+os responsáveis, os candidatos e os responsáveis que ficam do 409 do principal
+os repetem, e o 409 do último responsável traz `details.properties` (SPEC-013,
+research D10 e D11).
 
 Recusas, iguais às do contrato:
 
@@ -168,7 +184,10 @@ Recusas, iguais às do contrato:
 | Inativar com colaboradores ou convites pendentes | 409 `PROPERTY_HAS_LINKED_USERS`, com `details.linkedUsersCount` e `details.pendingInvitationsCount` |
 | Inativar a já inativa | 409 `PROPERTY_ALREADY_INACTIVE` |
 | Reativar a que não está inativa | 409 `PROPERTY_NOT_INACTIVE` |
-| Reativar sem responsável ou com responsável fora de `listPropertyManagers` | 400 `VALIDATION_ERROR`, `details.field: "managerId"` |
+| `managers` ausente ou vazio (na propriedade ativa e na reativação), com mais de 5 ou, com dois ou mais itens, sem exatamente um principal | 400 `VALIDATION_ERROR`, `details.field: "managers"` |
+| `id` repetido em `managers`, ou responsável novo fora de `listPropertyManagers` | 400 `VALIDATION_ERROR`, `details.field: "managers[<posição>].id"` |
+| `managers` com itens na edição da propriedade inativa | 400 `VALIDATION_ERROR`, `details.field: "managers"` |
+| `managerId` no corpo (deixou de ser aceito) | 400 `VALIDATION_ERROR`, `details.field: "managerId"` |
 
 Cenários determinísticos:
 
@@ -177,6 +196,17 @@ Cenários determinísticos:
 | Nome `Propriedade com erro` no cadastro ou na edição | 500 `INTERNAL_SERVER_ERROR` |
 | Nome `conflito` na edição | 412 `PRECONDITION_FAILED`, como se outra pessoa tivesse salvo antes |
 | `property-3` (Sede Recife) e `property-7` | Convites pendentes (2 e 1), que entram no bloqueio da inativação |
+| `property-1` (Sede Curitiba), P1 da SPEC-013 | Uma responsável, Ana Prado, a principal |
+| `property-5` (Rede Andrade Belém), P2 | Carla Meneses principal e Eduarda Nogueira adicional |
+| `property-21` (Rede Andrade Belo Horizonte), P5 | Cinco responsáveis: "Adicionar responsável" fica desativado |
+| `property-6` (Porto Velho), PI | Inativa, sem responsáveis; as demais inativas também |
+| `property-8` e `property-9` | Gabriel Assunção (R) como adicional nos dois hotéis |
+| `manager-andre-bittencourt` e `manager-cassio-ferreira` (C1 e C2) | Candidatos que não respondem por nenhuma propriedade |
+| `user-nao-candidato` (NC) | Recusado em `managers[<posição>].id` |
+
+As situações ficam em `MOCK_MANAGER_CASES` (`properties-fixtures.js`).
+`resetPropertiesMock()`, em `properties-service.mock.js`, volta as
+propriedades ao estado das fixtures; é só para os testes automatizados.
 
 Toda propriedade de um tipo tem exatamente os setores vigentes desse tipo, como
 no ADR-017. Os iniciais estão em `sectorsOfType` (`properties-fixtures.js`), e
@@ -198,22 +228,32 @@ foto é removida.
 
 ### Setor na propriedade (PROP 05, 05.1 e 05.2)
 
-O contrato não tem essas operações (pendência da seção 5.7 da especificação de
-UX/UI de Estrutura Organizacional), então `property-sectors-service.js` usa o
-mock nos dois modos. A equipe, os responsáveis e o histórico são gerados em
-`fixtures/property-sector-fixtures.js` a partir do setor e da propriedade.
+`property-sectors-service.mock.js` responde no formato do contrato de
+Estrutura Organizacional (SPEC-009). A equipe e o histórico são gerados em
+`fixtures/property-sector-fixtures.js` a partir do setor e da propriedade, e o
+estado vale para a execução, por propriedade e setor.
 
-- `getPropertySector(propertyId, sectorId)`: resumo, responsáveis, até 5
-  colaboradores e as 3 entradas mais recentes do histórico. Setor fora da
-  propriedade: 404 `SECTOR_NOT_FOUND`.
-- `listPropertySectorManagerCandidates` e `replacePropertySectorManagers`: a
-  equipe do setor e a troca da lista completa de responsáveis. Exige
-  `structures.sectors.update`.
-- `inactivatePropertySector`: inativa o setor na propriedade; a segunda vez
-  responde 409 `SECTOR_ALREADY_INACTIVE`.
-- `listPropertySectorHistory`, `exportPropertySectorHistory` e
-  `exportPropertySectorData`: histórico com os filtros de período, tipo de
-  alteração e responsável, e os CSVs (`;` e BOM) que a tela só confirma.
+- `getPropertySector(propertyId, sectorId)`: o `PropertySectorDetail`, com o
+  `etag` da lista de responsáveis (`"v<versão>"`). Setor fora do tipo da
+  propriedade: 404 `SECTOR_NOT_FOUND`; propriedade inexistente: 404
+  `PROPERTY_NOT_FOUND`.
+- `getPropertySectorManagers(propertyId, sectorId)`: a lista, a referência e o
+  mesmo `etag`.
+- `replacePropertySectorManagers(propertyId, sectorId, { managers }, { etag, roles })`:
+  confere, nesta ordem, a permissão `structures.propertySectorManagers.update`
+  (403), o `etag` ausente (428), a propriedade inativa (409
+  `PROPERTY_ALREADY_INACTIVE`), a lista (400 com `details.field` igual a
+  `managers` ou `managers[<posição>].userId`, inclusive para quem não é da
+  equipe do setor) e o `etag` antigo (412). Um único item vira o principal, e a
+  troca que não muda nada não gera nova versão.
+- `listPropertySectorCollaborators(propertyId, sectorId, { page, pageSize, search })`:
+  a equipe paginada, com busca no nome sem diferenciar maiúsculas e acentos.
+- `listPropertySectorHistory` e `exportPropertySectorHistory`: histórico com os
+  filtros de período, tipo de alteração e responsável, e o CSV (`;` e BOM) que
+  a tela só confirma. Só no mock, até a SPEC-012 (DEC-020).
+
+Não há "Inativar" nem "Exportar dados" do setor na propriedade (DOC-068, q11 e
+q15).
 
 ### `getUserPermissions({ roles })`
 
@@ -489,7 +529,11 @@ modo real, são montadas a partir de Estrutura Organizacional (veja
   da transferência (TASK-USER-018); exige `users.users.transfer`.
 
 Os dados ficam em `fixtures/users-fixtures.js`: cerca de 30 usuários ligados às
-propriedades e setores das outras fixtures, convites e um cadastro pendente. Os
+propriedades e setores das outras fixtures, convites e um cadastro pendente.
+Na inativação e na transferência, o mock consulta e aplica o efeito sobre os
+responsáveis da propriedade no mock de propriedades, como o Serviço de Usuários
+faz com as operações internas de Estrutura Organizacional (SPEC-013). O usuário
+é ligado às responsabilidades pelo nome. Os
 convites são datados a partir do início da execução, então "pendente" está
 sempre dentro do prazo e "expirado" sempre fora dele.
 
@@ -498,10 +542,15 @@ sempre dentro do prazo e "expirado" sempre fora dele.
 | Inativos só com filtro | Lista sem filtro de situação | Inativos e convites cancelados não aparecem |
 | Administrador único | `listUsers` com `filters.role: "admin"` e `status: "active"` (aviso no topo de Vínculos para a conta `admin`) | `totalItems` 1: só Marina Souza tem o `admin` (`MOCK_ADMIN_USER_EMAILS`); os demais perfis não têm usuários no mock |
 | CPF e endereço restritos | Detalhe com `gestor@sura.test` | Os dois campos não vêm na resposta |
-| Último responsável | Inativar **Ana Prado** | 409 `USER_IS_LAST_PROPERTY_MANAGER`, com `details.propertyIds` |
+| Último responsável | Inativar **Ana Prado**, ou transferi-la para outra propriedade | 409 `USER_IS_LAST_PROPERTY_MANAGER`, com `details.propertyIds`; nada muda |
+| Principal com outros responsáveis | Inativar **Carla Meneses**, ou transferi-la para outra propriedade, sem `primaryManagers` | 409 `USER_IS_PRIMARY_PROPERTY_MANAGER`, com `details.properties` (`propertyId`, `propertyName` e `remainingManagers`); nada muda. Com `primaryManagers` de um dos que ficam, conclui e troca o principal |
+| `primaryManagers` inválido | Propriedade em que a pessoa não é a principal, propriedade repetida ou alguém que não fica | 400 `VALIDATION_ERROR`, `details.field: "primaryManagers"` |
+| Responsável adicional | Inativar **Eduarda Nogueira** | Concluída; ela deixa de responder pela Rede Andrade Belém |
+| Destino com 5 responsáveis | Transferir **Eduarda Nogueira** para a Rede Andrade Belo Horizonte | Concluída, com `warnings` `PROPERTY_MANAGERS_LIMIT_REACHED`; ela sai da Rede Andrade Belém e não entra no destino |
+| Responsável por outras propriedades | Transferir **Gabriel Assunção** | Os dois hotéis continuam com ele (FR-014) |
 | Inativação indisponível | Inativar **Paulo Indisponível** | 503 `SERVICE_UNAVAILABLE`; o usuário continua ativo |
 | Motivo ausente | Inativar sem motivo | 400 `VALIDATION_ERROR`, `details.field: "reason"` |
-| Transferência | Transferir **Ana Prado** para outra propriedade ou setor (admin ou RH) | O vínculo oficial muda na hora; o resumo do setor da propriedade não muda, porque as contagens de colaboradores do mock são sintéticas |
+| Transferência | Transferir **Marina Souza** para outra propriedade, ou **Ana Prado** para outro setor da Sede Curitiba (admin ou RH) | O vínculo oficial muda na hora; o resumo do setor da propriedade não muda, porque as contagens de colaboradores do mock são sintéticas. `transferUser` devolve `{ user, warnings }` |
 | Troca de cargo sem perfis | `transferUser` com cargo novo e `roles: []` | 409 `USER_WITHOUT_ROLES`, exceto para Marina Souza (`MOCK_ADMIN_USER_EMAILS`) |
 | Destino igual | `transferUser` com a propriedade, o setor e o cargo atuais | 409 `TRANSFER_SAME_DESTINATION` (a tela desabilita "Transferir" antes) |
 | Transferência indisponível | Transferir **Paulo Indisponível** | 503 `SERVICE_UNAVAILABLE`; o vínculo continua o mesmo |
@@ -586,9 +635,9 @@ aparecem, como no contrato, e os em verificação também ficam de fora enquanto
 pendência da TASK-ARQ-004 não for decidida. O nome do responsável pelo envio sai
 de `MOCK_FILE_UPLOADERS`; no contrato ele pertence ao Serviço de Usuários.
 
-### Chat (SPEC-022)
+### Chat (SPEC-022 e SPEC-024)
 
-`src/services/chat/chat-service.js` segue as 12 operações públicas do
+`src/services/chat/chat-service.js` segue as 16 operações públicas do
 [Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml),
 com o contexto de quem pergunta (`{ roles, userId }`) no último argumento. A
 operação interna `syncChatMember` não existe no app. O mock
@@ -606,6 +655,11 @@ operação interna `syncChatMember` não existe no app. O mock
   pra 1 só leitura com João Pereira (inativo), o grupo "Turno da noite" (dono),
   o grupo "Equipe de Manaus" (de `gestor@sura.test`) e o canal manual
   "Gerentes regionais" (dono; `rh@sura.test` liberado para publicar).
+- **Mensagens de exemplo** (SPEC-024), numeradas por `seq` em cada conversa,
+  com as marcas de leitura de `admin@sura.test`: a conversa 1 pra 1 com Carlos
+  Menezes e o grupo "Equipe de Manaus" chegam com mensagem não lida, e o canal
+  geral fica sem mensagens. Cada participante vê só as mensagens a partir da
+  entrada dele na conversa.
 
 Permissões por papel, só no mock:
 
@@ -624,11 +678,65 @@ Permissões por papel, só no mock:
 | Dono sai sem sucessor | Sair de "Turno da noite" como `admin@sura.test` sem `newOwnerId` | HTTP 409 `CONVERSATION_OWNER_SUCCESSOR_REQUIRED` |
 | Canal manual sem permissão | Criar canal sem `chat.channels.create`, ou gerenciar canal de outro dono sem `chat.channels.manage` | HTTP 403 `FORBIDDEN`, com `details.requiredPermission` |
 | Conta inativa | Entrar com `inativo@sura.test` | Lista vazia; abrir ou criar conversa responde `CONVERSATION_ACTION_NOT_ALLOWED` |
+| Mensagem inválida | Enviar texto vazio, só de espaços, acima de 4.000 caracteres (por ponto de código) ou com caractere de controle, ou `clientMessageId` que não seja UUID | HTTP 400 `VALIDATION_ERROR` |
+| Envio repetido | Repetir `sendMessage` com o mesmo `clientMessageId` | O mesmo texto devolve a mesma mensagem (HTTP 200); outro texto, HTTP 409 `MESSAGE_CLIENT_ID_CONFLICT` |
+| Sem permissão de escrever | Enviar no canal geral sem `chat.generalChannel.publish` | HTTP 403 `FORBIDDEN`, com `details.requiredPermission` |
+| Conversa que não aceita mensagem | Enviar na conversa só leitura, no canal manual sem liberação ou com a conta inativa | HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED` |
 
 A lista e o histórico paginam por cursor: o cursor é opaco, só vale com o
 mesmo `limit` e, inválido, responde `VALIDATION_ERROR` em `cursor`. A conversa
-1 pra 1 nova aparece só para quem a abriu, porque o mock não envia mensagens
-(SPEC-024).
+1 pra 1 nova aparece só para quem a abriu até a primeira mensagem.
+
+A conexão em tempo real (SPEC-024) também é simulada, em
+`src/services/chat/realtime/realtime-client.mock.js`: o
+`createRealtimeTicket` do mock devolve um ticket de 60 segundos e uma conexão
+de 15 minutos, e o `MockRealtimeSocket` faz o papel do `WebSocket`, com o
+mesmo contrato. A mensagem gravada pelo mock chega como `message.created` a
+todas as conexões abertas dos participantes, inclusive às do autor, com o
+`clientMessageId` só para ele. Nos testes, `simulateIncomingMessage` (do mock
+de cliente) faz um colega escrever, e `simulateMockRealtimeDrop` derruba as
+conexões abertas. As mensagens ficam só na memória, como o resto do Chat.
+
+### Tarefas (SPEC-035)
+
+`src/services/tasks/tasks-service.js` segue `createTask`, `getTask` e
+`listAssigneeOptions` do
+[Contrato OpenAPI de Gerenciamento de Tarefas](../../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml),
+com a chave do pedido (`Idempotency-Key`) e o contexto de quem pergunta
+(`{ roles, userId }`). O mock (`tasks-service.mock.js`) começa sem tarefas e
+guarda as criadas em memória:
+
+- **Permissões:** todas as contas têm `tasks.tasks.create` e `tasks.tasks.read`,
+  como no backend (ADR-047).
+- **Lembrete:** sem `assigneeId`, ou com o `id` de quem cria, a tarefa é um
+  lembrete (`reminder: true`).
+- **Colegas:** os colaboradores das fixtures do Chat, com a propriedade da
+  lotação. `listAssigneeOptions` devolve os ativos da mesma propriedade de quem
+  pede, sem ele, pelo nome, com o cargo e sem foto (`photoUrl` ausente). Só
+  esses colegas podem ser o responsável.
+- **Variações da escolha do responsável:** `setTasksMockScenario("empty")`
+  devolve a lista vazia, e `setTasksMockScenario("error")`, HTTP 503, até
+  `resetTasksMock()` ou `setTasksMockScenario(null)`. Nenhuma conta de teste
+  tem a lista vazia por padrão.
+- **Repetição:** a mesma chave da mesma conta devolve a tarefa já criada, e o
+  corpo repetido é ignorado.
+- **Origem no Chat:** `source` (`chatMessage`, `conversationId` e `messageId`)
+  é guardado e devolvido sem consultar o Chat. Para abrir o formulário como a
+  partir do Chat, use a rota `/tasks/new` com `text`, `conversationId` e
+  `messageId` (frame 35.15).
+- **Atraso:** `overdue` é calculado com o relógio do aparelho, só no mock; no
+  servidor, vale o fuso `TASKS_TIME_ZONE`.
+
+| Cenário | Como reproduzir | Resultado |
+| --- | --- | --- |
+| Título vazio ou só com espaços | Salvar sem título | HTTP 400 `VALIDATION_ERROR`, `details.field = title`, `details.reason = required` |
+| Hora sem data | Enviar `dueTime` sem `dueDate` | HTTP 400 `VALIDATION_ERROR`, `details.reason = due_time_without_date` |
+| Data ou hora inexistente | `dueDate` 2026-02-31 ou `dueTime` 24:00 | HTTP 400 `VALIDATION_ERROR`, `details.reason = invalid_format` |
+| Colega da mesma propriedade | `gestor@sura.test` escolhe um colega da propriedade 4 | HTTP 201, `reminder: false`; o colega também vê a tarefa |
+| Responsável inelegível | Enviar `assigneeId` de outra propriedade, inativo ou inexistente | HTTP 400 `VALIDATION_ERROR`, `details.reason = assignee_not_eligible` |
+| Nenhum colega | `setTasksMockScenario("empty")` | Lista vazia em `listAssigneeOptions` |
+| Falha ao carregar colegas | `setTasksMockScenario("error")` | HTTP 503 em `listAssigneeOptions` |
+| Tarefa de outra pessoa | Consultar o lembrete de outra conta, ou um `id` inexistente | HTTP 404 `TASK_NOT_FOUND` |
 
 ## Organização do código
 
@@ -665,7 +773,8 @@ src/services/files/
   files-service.api.js                envio em duas etapas (`POST /files` e URL assinada)
   files-service.mock.js               implementação mockada
 src/services/property-sectors/
-  property-sectors-service.js         fachada pública (só mock, sem contrato)
+  property-sectors-service.js         fachada pública (API ou mock)
+  property-sectors-service.api.js     implementação real (SPEC-009)
   property-sectors-service.mock.js    implementação local
 src/services/permissions/
   permissions-service.js              fachada pública: escolhe entre API e mock
@@ -695,7 +804,15 @@ src/services/chat/
   chat-service.js                     fachada pública: escolhe entre API e mock
   chat-service.api.js                 implementação real (contrato de Chat)
   chat-service.mock.js                implementação mockada
-  chat-types.js                       vocabulário do contrato (tipos, papéis, ações e códigos de erro)
+  chat-types.js                       vocabulário do contrato (tipos, papéis, ações, códigos de erro e eventos)
+  realtime/realtime-client.js         conexão em tempo real (WebSocket), reconexão e interação
+  realtime/realtime-client.mock.js    conexão em tempo real mockada (MockRealtimeSocket)
+  realtime/user-activity.js           última interação do colaborador, só na memória
+src/services/tasks/
+  tasks-service.js                    fachada pública: escolhe entre API e mock
+  tasks-service.api.js                implementação real (contrato de Gerenciamento de Tarefas)
+  tasks-service.mock.js               implementação mockada
+  tasks-types.js                      vocabulário do contrato (status, limites e códigos de erro)
 ```
 
 A decisão entre mock e API real acontece **apenas** em
@@ -756,9 +873,10 @@ armazenamento local do dispositivo e não dependem de rede.
 ## Limitações conhecidas
 
 - No mock, a foto "enviada" é só a URI local, guardada na memória da execução.
-- As operações do setor na propriedade ainda usam a implementação local nos
-  dois modos. O perfil próprio e o autocadastro passaram à API real com os
-  mocks desligados (TASK-USER-022). Quando os endpoints
+- O histórico do setor na propriedade ainda usa a implementação local nos dois
+  modos, até a SPEC-012 (DEC-020); no modo API, a tela não o oferece. O perfil
+  próprio e o autocadastro passaram à API real com os mocks desligados
+  (TASK-USER-022). Quando os endpoints
   existirem, basta criar `*-service.api.js` e trocar o re-export por
   `selectServiceImplementation`, como em `properties-service.js`.
 - O mock não persiste alterações entre execuções: cada início do aplicativo volta

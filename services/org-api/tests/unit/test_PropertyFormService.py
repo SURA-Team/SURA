@@ -57,11 +57,10 @@ def test_OpcoesTrazemOsTiposDoContrato() -> None:
     )
 
 
-def test_OpcoesTrazemSoAsSituacoesAceitasNoCadastro() -> None:
-    assert property_form_options().statuses == (
-        SelectOption("Ativa", "active"),
-        SelectOption("Em implantação", "implementation"),
-    )
+def test_OpcoesNaoTrazemSituacoes() -> None:
+    """A situacao nao e escolhida no formulario (ADR-037, item 4; SPEC-005)."""
+
+    assert not hasattr(property_form_options(), "statuses")
 
 
 def test_OpcoesTrazemAs27UfsComSiglaNoValorERotuloComNome() -> None:

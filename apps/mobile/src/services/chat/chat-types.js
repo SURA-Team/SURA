@@ -1,6 +1,7 @@
-// Vocabulário do contrato de Chat (`chat.openapi.yaml`, SPEC-022): tipos de
-// conversa, tipos de canal, papéis, ações do histórico, códigos de erro e o
-// tamanho padrão das páginas.
+// Vocabulário do contrato de Chat (`chat.openapi.yaml`, SPEC-022 e SPEC-024):
+// tipos de conversa, tipos de canal, papéis, ações do histórico, códigos de
+// erro, o tamanho padrão das páginas, o limite das mensagens e os eventos do
+// Contrato WebSocket do Chat (`chat.asyncapi.yaml`).
 
 /** `ConversationType`. */
 export const CONVERSATION_TYPE = Object.freeze({
@@ -41,6 +42,8 @@ export const CHAT_ERROR_CODES = Object.freeze({
   CONVERSATION_ACTION_NOT_ALLOWED: "CONVERSATION_ACTION_NOT_ALLOWED",
   CONVERSATION_USER_UNAVAILABLE: "CONVERSATION_USER_UNAVAILABLE",
   CONVERSATION_OWNER_SUCCESSOR_REQUIRED: "CONVERSATION_OWNER_SUCCESSOR_REQUIRED",
+  // SPEC-024: o mesmo `clientMessageId` com texto ou conversa diferente.
+  MESSAGE_CLIENT_ID_CONFLICT: "MESSAGE_CLIENT_ID_CONFLICT",
 });
 
 /** Padrão do parâmetro `Limit` (lista de conversas e histórico). */
@@ -52,3 +55,23 @@ export const CHAT_PAGE_SIZE = 20;
 /** Tamanho do parâmetro `search` de `searchChatDirectory`. */
 export const CHAT_SEARCH_MIN_LENGTH = 2;
 export const CHAT_SEARCH_MAX_LENGTH = 100;
+
+/** Máximo de `body` em `SendMessageInput`, contado por ponto de código (FR-006, pesquisa R10). */
+export const CHAT_MESSAGE_MAX_LENGTH = 4000;
+/** Tamanho máximo de `MessagePreview.body`, cortado pelo servidor. */
+export const CHAT_MESSAGE_PREVIEW_MAX_LENGTH = 200;
+/** Padrão do parâmetro `limit` de `listConversationMessages`. */
+export const CHAT_MESSAGES_LIMIT = 50;
+
+/** Nome dos eventos que o servidor envia pela conexão em tempo real (`EventEnvelope.type`). */
+export const REALTIME_EVENT = Object.freeze({
+  MESSAGE_CREATED: "message.created",
+  CONNECTION_CLOSING: "connection.closing",
+  PONG: "pong",
+});
+
+/** `ConnectionClosingEvent.data.reason`. */
+export const REALTIME_CLOSE_REASON = Object.freeze({
+  EXPIRED: "expired",
+  USER_INACTIVATED: "userInactivated",
+});

@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-ORG-031
 modulo: estrutura-organizacional
 area: frontend
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-23
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/frontend
   - modulo/estrutura-organizacional
 ---
 
 # TASK-ORG-031 — Atualizar o detalhe e a inativação de propriedade conforme a revisão de telas
+
+Substituída pela spec specs/005-propriedades/ (ADR-039).
 
 ## Objetivo
 

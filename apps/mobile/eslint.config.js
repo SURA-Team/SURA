@@ -19,6 +19,9 @@ module.exports = defineConfig([
       "src/components/ui/AutocompleteField/index.jsx",
       "src/features/auth/components/FormField/index.jsx",
       "src/features/auth/components/ResetCodeInput/index.jsx",
+      // O campo de escrever do Chat fica fixo no rodapé da conversa, fora de
+      // uma rolagem, e sobe com o teclado por conta própria (SPEC-024).
+      "src/features/chat/components/Composer/index.jsx",
     ],
     rules: {
       "no-restricted-imports": [
