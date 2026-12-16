@@ -133,6 +133,8 @@ class Conversation:
     # Preenchida pela SPEC-024. Na 1 pra 1, a conversa so aparece para quem nao a criou
     # depois da primeira mensagem (pesquisa R6).
     last_message_at: datetime | None = None
+    # Ultimo `seq` usado na conversa (SPEC-024, pesquisa R3); 0 sem mensagens.
+    last_seq: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -148,6 +150,8 @@ class ViewerContext:
     counterpart_inactive: bool = False
     # No canal da propriedade: a propriedade esta inativa (pesquisa R5).
     property_inactive: bool = False
+    # `chat.messages.moderate` de quem consulta (SPEC-031; ADR-063, item 1).
+    has_messages_moderate: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -158,6 +162,7 @@ class ConversationViewer:
     can_publish: bool
     can_manage_participants: bool
     can_leave: bool
+    can_moderate_messages: bool
 
 
 def is_read_only(shape: ConversationShape, context: ViewerContext) -> bool:
@@ -205,10 +210,59 @@ def can_leave(shape: ConversationShape) -> bool:
     return shape.is_managed
 
 
+class SendRefusal(StrEnum):
+    """Por que o envio de mensagem e recusado (pesquisa da SPEC-024, R11)."""
+
+    # Canal geral sem `chat.generalChannel.publish`: HTTP 403 `FORBIDDEN` (ADR-019).
+    MISSING_PERMISSION = "missingPermission"
+    # Conversa so leitura, canal manual sem liberacao ou colaborador que nao esta ativo
+    # no Chat: HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED` (DEC-007 q2).
+    NOT_ALLOWED = "notAllowed"
+
+
+def send_refusal(
+    shape: ConversationShape, context: ViewerContext, *, sender_active: bool
+) -> SendRefusal | None:
+    """Recusa do envio pela mesma regra de `can_publish`, sem regra nova (SPEC-024, R11).
+
+    Devolve `None` quando o envio e aceito, o que, com o colaborador ativo, acontece
+    exatamente quando `viewer.canPublish` e verdadeiro.
+    """
+
+    if (
+        shape.channel_kind is ChannelKind.GENERAL
+        and not context.has_general_channel_publish
+        and not is_read_only(shape, context)
+    ):
+        return SendRefusal.MISSING_PERMISSION
+    if not sender_active or not can_publish(shape, context):
+        return SendRefusal.NOT_ALLOWED
+    return None
+
+
 def build_viewer(shape: ConversationShape, context: ViewerContext) -> ConversationViewer:
     return ConversationViewer(
         role=context.role,
         can_publish=can_publish(shape, context),
         can_manage_participants=can_manage_participants(shape, context),
         can_leave=can_leave(shape),
+        can_moderate_messages=can_moderate_messages(shape, context),
     )
+
+
+def can_moderate_messages(shape: ConversationShape, context: ViewerContext) -> bool:
+    """Se remove mensagens de outras pessoas (SPEC-031, R4; ADR-063, item 2).
+
+    - grupo e canal manual: o dono vigente ou quem tem `chat.messages.moderate`;
+    - canal geral e canal da propriedade (sem dono): so quem tem a permissao;
+    - conversa 1 pra 1: ninguem.
+
+    Nao depende de `canPublish` nem da conversa so leitura (modelo de dados, "Campos
+    calculados"); `chat.channels.manage` nao vale como moderacao (ADR-063, item 1).
+    """
+
+    if shape.type is ConversationType.DIRECT:
+        return False
+    if context.has_messages_moderate:
+        return True
+    return shape.is_managed and context.role is ParticipantRole.OWNER

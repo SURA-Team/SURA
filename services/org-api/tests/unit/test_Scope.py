@@ -15,6 +15,7 @@ from org_api.application.scope_checks import resolve_property_reach
 from org_api.domain.permissions import (
     PERMISSION_ALLOWED_SCOPES,
     PROPERTIES_READ,
+    PROPERTY_SECTOR_MANAGERS_UPDATE,
     GrantedPermission,
     Principal,
 )
@@ -152,3 +153,30 @@ def test_ResolveComOServicoDeUsuariosIndisponivelResponde503() -> None:
 
     with pytest.raises(DependencyUnavailableError):
         resolve_property_reach(_principal("property"), PROPERTIES_READ, links)
+
+
+# `structures.propertySectorManagers.update` com o escopo `property` (SPEC-009, T038;
+# ADR-036 e research D8): o mesmo calculo, com a permissao da troca.
+
+
+def test_TrocaDeResponsaveisDoSetorComEscopoAlcancaSoAPropriedadeDoVinculo() -> None:
+    principal = Principal(
+        user_id="eu",
+        permissions=(GrantedPermission(PROPERTY_SECTOR_MANAGERS_UPDATE, "property"),),
+    )
+
+    reach = resolve_property_reach(
+        principal, PROPERTY_SECTOR_MANAGERS_UPDATE, FakeLinks({"eu": LINK_P1})
+    )
+
+    assert reach == PropertyReach(unrestricted=False, property_id="property-1")
+    assert PERMISSION_ALLOWED_SCOPES[PROPERTY_SECTOR_MANAGERS_UPDATE] == ("property",)
+
+
+def test_LeituraDePropriedadeNaoDaATrocaDeResponsaveisDoSetor() -> None:
+    with pytest.raises(PermissionDeniedError) as error:
+        resolve_property_reach(
+            _principal(None), PROPERTY_SECTOR_MANAGERS_UPDATE, FakeLinks({"eu": LINK_P1})
+        )
+
+    assert error.value.required_permission == PROPERTY_SECTOR_MANAGERS_UPDATE

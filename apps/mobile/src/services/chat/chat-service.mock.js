@@ -5,6 +5,7 @@ import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
 import {
   buildInitialChatConversations,
   buildInitialChatMembers,
+  buildInitialChatMessages,
   chatPropertyOf,
   MOCK_CHAT_CONVERSATION_IDS,
   namedPropertyOf,
@@ -15,17 +16,51 @@ import {
   CHAT_CURSOR_LIMIT,
   CHAT_ERROR_CODES,
   CHAT_MAX_PAGE_SIZE,
+  CHAT_MESSAGE_MAX_LENGTH,
+  CHAT_MESSAGE_PREVIEW_MAX_LENGTH,
+  CHAT_MESSAGES_LIMIT,
   CHAT_PAGE_SIZE,
   CONVERSATION_TYPE,
   HISTORY_ACTION,
   PARTICIPANT_ROLE,
+  REALTIME_EVENT,
 } from "./chat-types";
+import {
+  buildMockRealtimeEvent,
+  publishMockRealtimeEvent,
+  registerMockRealtimeTicket,
+  resetMockRealtime,
+} from "./realtime/realtime-client.mock";
+import { plainText } from "@/features/chat/markdown";
+import {
+  attachMockLinkPreview,
+  createMockLinkPreview,
+  editMockLinkPreview,
+  linkPreviewOfMessage,
+  mockLinkPreviewImage,
+  readLinkPreviewId,
+  resetLinkPreviewMock,
+} from "./link-preview.mock";
+import {
+  MESSAGE_CHANGE_ERROR_CODES,
+  MESSAGE_CHANGE_REALTIME_EVENT,
+  MESSAGE_DELETION_BY,
+  MESSAGE_KIND,
+} from "./message-change-types";
 
 // Mock de cliente do Serviço de Chat (SPEC-022, ADR-021), com o comportamento
 // mínimo do contrato `chat.openapi.yaml`: participação vigente, canais
 // automáticos pela lotação, `viewer`, `readOnly`, paginação por cursor e os
 // erros `CONVERSATION_*`. Guarda as alterações em memória: recarregar o
 // aplicativo volta ao estado inicial.
+//
+// SPEC-024: as mensagens, com `seq` por conversa, data e hora do mock,
+// idempotência por `clientMessageId`, as recusas 400, 403, 404 e 409, a marca
+// de leitura (`lastReadSeq` de cada período), `lastMessage`, `lastSeq` e
+// `hasUnread` nas conversas e o ticket da conexão em tempo real. Depois de
+// gravar, o mock entrega `message.created` às conexões abertas dos
+// participantes pelo mock da conexão em tempo real
+// (`realtime/realtime-client.mock.js`).
 //
 // `context` é `{ roles, userId }` de quem pergunta; na API, o servidor o obtém
 // do token. As permissões vêm do papel, pelas fixtures de permissões.
@@ -34,15 +69,57 @@ let members;
 let conversations;
 let participants;
 let history;
+let messages;
 let sequence;
+
+// Validade do ticket e prazo da conexão: o vencimento do access token, de no
+// máximo 15 minutos (ADR-043, item 2; ADR-005).
+const TICKET_TTL_MS = 60 * 1000;
+const CONNECTION_TTL_MS = 15 * 60 * 1000;
 
 /** Volta ao estado inicial das fixtures. Só para os testes automatizados. */
 export function resetChatMock() {
   members = new Map(buildInitialChatMembers().map((member) => [member.id, member]));
   ({ conversations, participants, history } = buildInitialChatConversations());
+  messages = [];
   sequence = 0;
+  resetMockRealtime();
+  resetLinkPreviewMock();
+  loadInitialMessages();
 
   for (const member of members.values()) syncAutomaticChannels(member, null);
+}
+
+/**
+ * Numera as mensagens de exemplo por conversa, acerta a última atividade e
+ * marca como lido o que cada participante já viu.
+ */
+function loadInitialMessages() {
+  const { messages: initial, readMarks } = buildInitialChatMessages();
+
+  for (const conversation of conversations) conversation.lastSeq = 0;
+
+  for (const item of initial) {
+    const conversation = conversationById(item.conversationId);
+    conversation.lastSeq += 1;
+    messages.push({ ...item, seq: conversation.lastSeq, clientMessageId: null });
+    if (item.createdAt > conversation.lastActivityAt) conversation.lastActivityAt = item.createdAt;
+    conversation.lastMessageAt = item.createdAt;
+  }
+
+  for (const period of participants) {
+    period.lastReadSeq = conversationById(period.conversationId)?.lastSeq ?? 0;
+  }
+  for (const mark of readMarks) {
+    const period = participants.find(
+      (item) => item.conversationId === mark.conversationId && item.userId === mark.userId,
+    );
+    if (period) period.lastReadSeq = mark.lastReadSeq;
+  }
+}
+
+function conversationById(conversationId) {
+  return conversations.find((item) => item.id === conversationId);
 }
 
 const nowIso = () => new Date().toISOString();
@@ -140,8 +217,18 @@ function addHistory(
   });
 }
 
+// Quem entra só vê dali em diante (DEC-017 q3): a marca de leitura começa no
+// último `seq` da conversa.
 function openPeriod(conversationId, userId, { role = PARTICIPANT_ROLE.MEMBER, canPublish = false, joinedAt = nowIso() } = {}) {
-  participants.push({ conversationId, userId, role, canPublish, joinedAt, leftAt: null });
+  participants.push({
+    conversationId,
+    userId,
+    role,
+    canPublish,
+    joinedAt,
+    leftAt: null,
+    lastReadSeq: conversationById(conversationId)?.lastSeq ?? 0,
+  });
 }
 
 function closePeriod(period) {
@@ -175,6 +262,7 @@ function propertyChannelOf(propertyId) {
       propertyId,
       createdAt,
       lastActivityAt: createdAt,
+      lastSeq: 0,
     };
     conversations.push(channel);
   }
@@ -234,7 +322,7 @@ function findVisibleConversation(conversationId, viewerId) {
 
 /**
  * Se a conversa aparece na lista de quem pergunta. A conversa 1 pra 1 aparece
- * ao colega só depois da primeira mensagem (SPEC-024), que o mock não envia.
+ * ao colega só depois da primeira mensagem (`sendMessage`).
  */
 function isListed(conversation, viewerId) {
   if (!currentPeriod(conversation.id, viewerId)) return false;
@@ -297,6 +385,7 @@ function viewerOf(conversation, period, readOnly, context) {
         ? isOwner
         : isManualChannel(conversation) && canManageManual,
     canLeave: conversation.type === CONVERSATION_TYPE.GROUP || isManualChannel(conversation),
+    canModerateMessages: canModerateMessagesIn(conversation, period, context),
   };
 }
 
@@ -316,12 +405,81 @@ function presentSummary(conversation, context) {
     summary.property = chatPropertyOf(conversation.propertyId);
   }
 
+  const lastMessage = lastVisibleMessage(conversation, period);
+
   return {
     ...summary,
     readOnly,
     lastActivityAt: conversation.lastActivityAt,
     viewer: viewerOf(conversation, period, readOnly, context),
+    ...(lastMessage ? { lastMessage: presentPreview(lastMessage) } : {}),
+    lastSeq: conversation.lastSeq ?? 0,
+    hasUnread: hasUnreadFor(conversation, period),
   };
+}
+
+/** As mensagens do período vigente de quem pergunta (DEC-017 q3), por `seq`. */
+function visibleMessages(conversation, period) {
+  return messages
+    .filter((item) => item.conversationId === conversation.id && item.createdAt >= period.joinedAt)
+    .sort((a, b) => a.seq - b.seq);
+}
+
+function lastVisibleMessage(conversation, period) {
+  const visible = visibleMessages(conversation, period);
+
+  return visible[visible.length - 1];
+}
+
+function hasUnreadFor(conversation, period) {
+  const last = lastVisibleMessage(conversation, period);
+
+  return Boolean(last) && last.seq > (period.lastReadSeq ?? 0);
+}
+
+/**
+ * `MessagePreview`: o começo do texto sem a marcação, até 200 pontos de
+ * código. Como no servidor, a limpeza vem antes do corte (SPEC-032, cenário 1.7).
+ */
+function presentPreview(message) {
+  return {
+    id: message.id,
+    seq: message.seq,
+    authorId: message.authorId,
+    authorName: profileOf(message.authorId).name,
+    kind: message.kind ?? MESSAGE_KIND.TEXT,
+    ...(message.deletion
+      ? { deletion: message.deletion }
+      : {
+          body: Array.from(plainText(message.body)).slice(0, CHAT_MESSAGE_PREVIEW_MAX_LENGTH).join(""),
+        }),
+    createdAt: message.createdAt,
+  };
+}
+
+/** `Message`. `clientMessageId` só para o autor. */
+function presentMessage(message, viewerId) {
+  // SPEC-031: a excluída sai só com a lista fechada de campos do aviso.
+  if (message.deletion) return presentDeletedMessage(message, viewerId);
+
+  const presented = {
+    id: message.id,
+    conversationId: message.conversationId,
+    seq: message.seq,
+    author: profileOf(message.authorId),
+    body: message.body,
+    createdAt: message.createdAt,
+  };
+
+  if (message.clientMessageId && message.authorId === viewerId) {
+    presented.clientMessageId = message.clientMessageId;
+  }
+
+  // SPEC-032: a prévia ligada no envio (`Message.linkPreview`).
+  const linkPreview = linkPreviewOfMessage(message.linkPreviewId);
+  if (linkPreview) presented.linkPreview = linkPreview;
+
+  return withMessageChangeFields(presented, message, viewerId);
 }
 
 /** `Conversation`: o resumo mais `createdAt`, `participantsCount` e `owner`. */
@@ -572,6 +730,7 @@ export async function openDirectConversation({ userId } = {}, context = {}) {
     lastMessageAt: null,
   };
   conversations.push(conversation);
+  conversation.lastSeq = 0;
   openPeriod(conversation.id, viewerId, { joinedAt: createdAt });
   openPeriod(conversation.id, userId, { joinedAt: createdAt });
 
@@ -602,6 +761,7 @@ function createOwnedConversation({ name, participantIds, publisherIds = [] }, co
     createdBy: viewerId,
     createdAt,
     lastActivityAt: createdAt,
+    lastSeq: 0,
   };
   conversations.push(conversation);
   openPeriod(conversation.id, viewerId, {
@@ -835,6 +995,267 @@ export async function listConversationHistory(
   return { items: page.items.map(presentHistoryItem), nextCursor: page.nextCursor };
 }
 
+// --- Mensagens (SPEC-024) -------------------------------------------------------
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ALLOWED_CONTROL_CHARACTERS = "\n\r\t";
+
+function messageClientIdConflict() {
+  return error(
+    409,
+    CHAT_ERROR_CODES.MESSAGE_CLIENT_ID_CONFLICT,
+    "Este identificador já foi usado em outra mensagem.",
+  );
+}
+
+/** Caractere de controle (categoria Unicode `Cc`) além de quebra de linha e tabulação. */
+function hasForbiddenControlCharacter(body) {
+  return Array.from(body).some((char) => {
+    const code = char.codePointAt(0);
+    const isControl = code <= 0x1f || (code >= 0x7f && code <= 0x9f);
+
+    return isControl && !ALLOWED_CONTROL_CHARACTERS.includes(char);
+  });
+}
+
+function readBody(body) {
+  if (typeof body !== "string") throw validationError("body");
+
+  const length = Array.from(body).length;
+  if (length < 1 || length > CHAT_MESSAGE_MAX_LENGTH) throw validationError("body");
+  if (!body.trim() || hasForbiddenControlCharacter(body)) throw validationError("body");
+
+  return body;
+}
+
+function readClientMessageId(clientMessageId) {
+  if (typeof clientMessageId !== "string" || !UUID_PATTERN.test(clientMessageId)) {
+    throw validationError("clientMessageId");
+  }
+
+  return clientMessageId;
+}
+
+function readSeq(value, field) {
+  if (!Number.isInteger(value) || value < 0) throw validationError(field);
+
+  return value;
+}
+
+function readMessagesLimit(limit) {
+  if (limit === undefined || limit === null) return CHAT_MESSAGES_LIMIT;
+  const parsed = Number(limit);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > CHAT_MAX_PAGE_SIZE) {
+    throw validationError("limit");
+  }
+
+  return parsed;
+}
+
+/** A regra de `viewer.canPublish`, aplicada no envio (contrato, `sendMessage`). */
+function requireCanSend(conversation, period, viewerId, context) {
+  if (
+    conversation.channelKind === CHANNEL_KIND.GENERAL &&
+    !hasPermission(context, PERMISSIONS.CHAT_GENERAL_CHANNEL_PUBLISH)
+  ) {
+    throw forbidden(PERMISSIONS.CHAT_GENERAL_CHANNEL_PUBLISH);
+  }
+
+  requireActiveViewer(viewerId);
+
+  const readOnly = isReadOnly(conversation, viewerId);
+  if (!viewerOf(conversation, period, readOnly, context).canPublish) throw actionNotAllowed();
+}
+
+/** Entrega `message.created` às conexões abertas dos participantes de hoje. */
+function publishMessageCreated(message) {
+  const recipients = currentPeriods(message.conversationId).map((period) => period.userId);
+
+  publishMockRealtimeEvent(recipients, (userId) =>
+    buildMockRealtimeEvent(REALTIME_EVENT.MESSAGE_CREATED, {
+      message: presentMessage(message, userId),
+    }),
+  );
+}
+
+function writeMessage(conversation, authorId, body, clientMessageId, linkPreviewId = null) {
+  const createdAt = nowIso();
+  conversation.lastSeq = (conversation.lastSeq ?? 0) + 1;
+
+  const message = {
+    id: nextId("msg"),
+    conversationId: conversation.id,
+    seq: conversation.lastSeq,
+    authorId,
+    body,
+    createdAt,
+    clientMessageId,
+  };
+  messages.push(message);
+  // SPEC-032: a prévia que não confere é ignorada, e a mensagem sai sem ela.
+  message.linkPreviewId = attachMockLinkPreview(linkPreviewId, { messageId: message.id, authorId, body });
+  conversation.lastActivityAt = createdAt;
+  conversation.lastMessageAt = createdAt;
+
+  // A própria mensagem enviada já conta como lida (contrato, `markConversationRead`).
+  const period = currentPeriod(conversation.id, authorId);
+  if (period) period.lastReadSeq = Math.max(period.lastReadSeq ?? 0, message.seq);
+
+  publishMessageCreated(message);
+
+  return message;
+}
+
+/**
+ * `sendMessage`. Uma gravação por `clientMessageId` do autor: o mesmo valor com
+ * o mesmo texto e conversa devolve a mensagem já gravada (HTTP 200 na API);
+ * com texto ou conversa diferente, HTTP 409 `MESSAGE_CLIENT_ID_CONFLICT`.
+ */
+export async function sendMessage(
+  conversationId,
+  { clientMessageId, body, linkPreviewId } = {},
+  context = {},
+) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  const id = readClientMessageId(clientMessageId);
+  const text = readBody(body);
+  const previewId = readLinkPreviewId(linkPreviewId);
+  const conversation = findVisibleConversation(conversationId, viewerId);
+
+  const existing = messages.find(
+    (item) => item.authorId === viewerId && item.clientMessageId === id,
+  );
+  if (existing) {
+    if (existing.conversationId !== conversation.id || existing.body !== text) {
+      throw messageClientIdConflict();
+    }
+
+    return presentMessage(existing, viewerId);
+  }
+
+  const period = currentPeriod(conversation.id, viewerId);
+  requireCanSend(conversation, period, viewerId, context);
+
+  return presentMessage(writeMessage(conversation, viewerId, text, id, previewId), viewerId);
+}
+
+/**
+ * `createLinkPreview` (SPEC-032): `ready` para `exemplo.com.br`, `unavailable`
+ * para os demais, sem buscar página nenhuma. Colaborador não ativo no Chat:
+ * HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
+ */
+export async function createLinkPreview(input = {}, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  requireActiveViewer(viewerId);
+
+  return createMockLinkPreview(input, viewerId);
+}
+
+/**
+ * `getLinkPreviewImage` (SPEC-032): a imagem de exemplo local. A da mensagem
+ * só para quem a vê no período vigente (DEC-017 q3).
+ */
+export async function loadLinkPreviewImage(linkPreviewId, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+
+  return mockLinkPreviewImage(linkPreviewId, viewerId, (messageId) => {
+    const message = messages.find((item) => item.id === messageId);
+    const period = message && currentPeriod(message.conversationId, viewerId);
+
+    return Boolean(period) && message.createdAt >= period.joinedAt;
+  });
+}
+
+/**
+ * `listConversationMessages`: só o período vigente (DEC-017 q3), em ordem
+ * crescente de `seq`. Sem `afterSeq`, as mais recentes; com ele, as primeiras
+ * depois dele.
+ */
+export async function listConversationMessages(
+  conversationId,
+  { afterSeq, limit } = {},
+  context = {},
+) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  const pageLimit = readMessagesLimit(limit);
+  const after =
+    afterSeq === undefined || afterSeq === null ? null : readSeq(Number(afterSeq), "afterSeq");
+  const conversation = findVisibleConversation(conversationId, viewerId);
+  const visible = visibleMessages(conversation, currentPeriod(conversation.id, viewerId));
+
+  if (after === null) {
+    const items = visible.slice(-pageLimit);
+
+    return {
+      items: items.map((item) => presentMessage(item, viewerId)),
+      hasMore: visible.length > items.length,
+    };
+  }
+
+  const following = visible.filter((item) => item.seq > after);
+  const items = following.slice(0, pageLimit);
+
+  return {
+    items: items.map((item) => presentMessage(item, viewerId)),
+    hasMore: following.length > items.length,
+  };
+}
+
+/** `markConversationRead`: a marca só avança e fica limitada ao último `seq`. */
+export async function markConversationRead(conversationId, { lastReadSeq } = {}, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  const seq = readSeq(lastReadSeq, "lastReadSeq");
+  const conversation = findVisibleConversation(conversationId, viewerId);
+  const period = currentPeriod(conversation.id, viewerId);
+  const capped = Math.min(seq, conversation.lastSeq ?? 0);
+
+  if (capped > (period.lastReadSeq ?? 0)) period.lastReadSeq = capped;
+
+  return null;
+}
+
+/**
+ * `createRealtimeTicket`. O ticket vale 60 segundos e um uso só, e a conexão
+ * vence com o access token (`connectionExpiresAt`).
+ */
+export async function createRealtimeTicket(context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  requireActiveViewer(viewerId);
+
+  const now = Date.now();
+  const ticket = nextId("ticket");
+  const expiresAt = new Date(now + TICKET_TTL_MS).toISOString();
+  const connectionExpiresAt = new Date(now + CONNECTION_TTL_MS).toISOString();
+
+  registerMockRealtimeTicket(ticket, { userId: viewerId, expiresAt, connectionExpiresAt });
+
+  return {
+    ticket,
+    url: `mock://chat/api/v1/chat/realtime?ticket=${encodeURIComponent(ticket)}`,
+    expiresAt,
+    connectionExpiresAt,
+  };
+}
+
+/**
+ * Grava uma mensagem de um colega, como se viesse de outro aparelho, e a
+ * entrega em tempo real. Só para os testes automatizados.
+ */
+export function simulateIncomingMessage(conversationId, authorId, body) {
+  const conversation = conversationById(conversationId);
+  if (!conversation || !currentPeriod(conversationId, authorId)) {
+    throw new Error(`${authorId} não participa de ${conversationId}.`);
+  }
+
+  return presentMessage(writeMessage(conversation, authorId, body, null), authorId);
+}
+
 /** `searchChatDirectory`: colegas ativos, pelo nome, sem o próprio colaborador. */
 export async function searchChatDirectory({ search, page, pageSize } = {}, context = {}) {
   await mockLatency();
@@ -851,6 +1272,178 @@ export async function searchChatDirectory({ search, page, pageSize } = {}, conte
   const result = paginateByPage(matches, { page, pageSize });
 
   return { items: result.items.map((member) => profileOf(member.id)), pagination: result.pagination };
+}
+
+// --- SPEC-031: edição e exclusão de mensagens -------------------------------------
+//
+// `editMessage` e `deleteMessage` com as recusas do contrato, `kind`, `editedAt`,
+// `editableUntil` (só ao autor) e o aviso da excluída por lista fechada de
+// campos (pesquisa, R1), `viewer.canModerateMessages` e o evento
+// `message.updated` aos participantes que entraram até o envio (N10). A
+// mensagem já excluída segue a D-031-1 (Tech Lead, 2026-12-14): editar
+// responde 404 `MESSAGE_NOT_FOUND`, e excluir de novo responde com o aviso.
+
+// Prazo do autor: 15 minutos do envio (DEC-004 q1), o padrão de
+// `CHAT_MESSAGE_EDIT_WINDOW_SECONDS` no servidor. O relógio é o do mock, o
+// "servidor" aqui.
+const MESSAGE_EDIT_WINDOW_MS = 15 * 60 * 1000;
+
+function editableUntilOf(message) {
+  return new Date(Date.parse(message.createdAt) + MESSAGE_EDIT_WINDOW_MS).toISOString();
+}
+
+function isWithinEditWindow(message) {
+  return Date.now() <= Date.parse(editableUntilOf(message));
+}
+
+function messageNotFound() {
+  return error(404, MESSAGE_CHANGE_ERROR_CODES.MESSAGE_NOT_FOUND, "Mensagem não encontrada.");
+}
+
+function messageWindowExpired() {
+  return error(
+    409,
+    MESSAGE_CHANGE_ERROR_CODES.MESSAGE_WINDOW_EXPIRED,
+    "O prazo para alterar esta mensagem terminou.",
+  );
+}
+
+/**
+ * `viewer.canModerateMessages`: em grupos e canais, o dono vigente do grupo ou
+ * do canal manual, ou quem tem `chat.messages.moderate`; nunca na 1 pra 1
+ * (DEC-004 q4; ADR-063, itens 1 e 2).
+ */
+function canModerateMessagesIn(conversation, period, context) {
+  if (conversation.type === CONVERSATION_TYPE.DIRECT) return false;
+  if (hasPermission(context, PERMISSIONS.CHAT_MESSAGES_MODERATE)) return true;
+
+  const hasOwner = conversation.type === CONVERSATION_TYPE.GROUP || isManualChannel(conversation);
+
+  return hasOwner && period?.role === PARTICIPANT_ROLE.OWNER;
+}
+
+/** `kind`, `editedAt` e, ao autor, `editableUntil` na mensagem não excluída. */
+function withMessageChangeFields(presented, message, viewerId) {
+  const result = { ...presented, kind: message.kind ?? MESSAGE_KIND.TEXT };
+
+  if (message.editedAt) result.editedAt = message.editedAt;
+  if (message.authorId === viewerId) result.editableUntil = editableUntilOf(message);
+
+  return result;
+}
+
+/** A excluída: só `id`, `conversationId`, `seq`, `author`, `kind`, `createdAt`, `deletion` e, ao autor, `clientMessageId`. */
+function presentDeletedMessage(message, viewerId) {
+  const presented = {
+    id: message.id,
+    conversationId: message.conversationId,
+    seq: message.seq,
+    author: profileOf(message.authorId),
+    kind: message.kind ?? MESSAGE_KIND.TEXT,
+    createdAt: message.createdAt,
+    deletion: { ...message.deletion },
+  };
+
+  if (message.clientMessageId && message.authorId === viewerId) {
+    presented.clientMessageId = message.clientMessageId;
+  }
+
+  return presented;
+}
+
+/** A mensagem do período vigente de quem pergunta (DEC-017 q3), ou HTTP 404. */
+function findVisibleMessage(conversation, period, messageId) {
+  const message = messages.find(
+    (item) =>
+      item.id === messageId &&
+      item.conversationId === conversation.id &&
+      item.createdAt >= period.joinedAt,
+  );
+  if (!message) throw messageNotFound();
+
+  return message;
+}
+
+/** Entrega `message.updated` aos participantes de hoje que entraram até o envio (N10). */
+function publishMessageUpdated(message) {
+  const recipients = currentPeriods(message.conversationId)
+    .filter((period) => period.joinedAt <= message.createdAt)
+    .map((period) => period.userId);
+
+  publishMockRealtimeEvent(recipients, (userId) =>
+    buildMockRealtimeEvent(MESSAGE_CHANGE_REALTIME_EVENT.MESSAGE_UPDATED, {
+      message: presentMessage(message, userId),
+    }),
+  );
+}
+
+/**
+ * `editMessage`: só o autor, com `viewer.canPublish`, na mensagem não excluída
+ * (a excluída responde 404 `MESSAGE_NOT_FOUND`, D-031-1) e até `editableUntil`. O mesmo texto devolve a mensagem como está, sem
+ * evento (N8).
+ */
+export async function editMessage(conversationId, messageId, input = {}, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  const text = readBody(input.body);
+  // SPEC-032 (N12): ausente é diferente de `null`.
+  const previewChoice = "linkPreviewId" in input ? input.linkPreviewId : undefined;
+  if (previewChoice !== undefined && previewChoice !== null) readLinkPreviewId(previewChoice);
+  const conversation = findVisibleConversation(conversationId, viewerId);
+  const period = currentPeriod(conversation.id, viewerId);
+  const message = findVisibleMessage(conversation, period, messageId);
+  // A excluída não é editada: o colaborador não a vê mais (D-031-1).
+  if (message.deletion) throw messageNotFound();
+
+  requireCanSend(conversation, period, viewerId, context);
+  if (message.authorId !== viewerId) throw actionNotAllowed();
+  if (!isWithinEditWindow(message)) throw messageWindowExpired();
+  if (message.body === text) return presentMessage(message, viewerId);
+
+  message.body = text;
+  message.editedAt = nowIso();
+  message.linkPreviewId = editMockLinkPreview(message.linkPreviewId, previewChoice, {
+    messageId: message.id,
+    authorId: viewerId,
+    body: text,
+  });
+  publishMessageUpdated(message);
+
+  return presentMessage(message, viewerId);
+}
+
+/**
+ * `deleteMessage`: a própria mensagem até `editableUntil`, sem exigir
+ * `canPublish` (N3); a de outra pessoa, em grupo ou canal, com
+ * `viewer.canModerateMessages`, a qualquer tempo. A já excluída devolve o
+ * aviso como está, sem evento.
+ */
+export async function deleteMessage(conversationId, messageId, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  const conversation = findVisibleConversation(conversationId, viewerId);
+  const period = currentPeriod(conversation.id, viewerId);
+  const message = findVisibleMessage(conversation, period, messageId);
+
+  if (message.deletion) return presentMessage(message, viewerId);
+
+  let by = MESSAGE_DELETION_BY.AUTHOR;
+  if (message.authorId === viewerId) {
+    if (!isWithinEditWindow(message)) throw messageWindowExpired();
+  } else {
+    if (conversation.type === CONVERSATION_TYPE.DIRECT) throw actionNotAllowed();
+    if (!canModerateMessagesIn(conversation, period, context)) {
+      throw forbidden(PERMISSIONS.CHAT_MESSAGES_MODERATE);
+    }
+    by = MESSAGE_DELETION_BY.MODERATION;
+  }
+
+  // Exclusão lógica: o texto continua guardado e nunca é devolvido (ADR-059, item 5).
+  message.deletion = { by, deletedAt: nowIso() };
+  message.deletedByUserId = viewerId;
+  publishMessageUpdated(message);
+
+  return presentMessage(message, viewerId);
 }
 
 resetChatMock();

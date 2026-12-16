@@ -44,6 +44,7 @@ AUTH = "autenticacao-e-acessos"
 USERS = "usuarios"
 FILES = "arquivos"
 CHAT = "chat"
+TASKS = "gerenciamento-de-tarefas"
 # Servico fora do cadastro da Auth API: unico chamador recusado por `registerPermissionCatalog`,
 # que aceita todos os servicos do SURA.
 UNREGISTERED = "servico-sem-cadastro"
@@ -178,15 +179,15 @@ def test_ListaDeConsumidoresEAMesmaDoContratoDeUsuarios() -> None:
         "countSectorUserLinks": {STRUCTURE},
         "listPropertyJobTitles": {STRUCTURE},
         "listPropertyManagerCandidates": {STRUCTURE},
-        "lookupUsersByIds": {STRUCTURE},
+        "lookupUsersByIds": {STRUCTURE, FILES},
         "getUserOfficialLink": {STRUCTURE},
         "findUserIdentityByEmail": {AUTH},
         "getUserIdentity": {AUTH},
         "getUserAuthorization": {AUTH},
-        "listUserDirectory": {CHAT},
-        "lookupUserDirectory": {CHAT},
+        "listUserDirectory": {CHAT, TASKS},
+        "lookupUserDirectory": {CHAT, TASKS},
         # "todos os servicos do SURA, cada um para o proprio prefixo".
-        "registerPermissionCatalog": {AUTH, USERS, STRUCTURE, FILES, CHAT},
+        "registerPermissionCatalog": {AUTH, USERS, STRUCTURE, FILES, CHAT, TASKS},
     }
     assert set(REQUESTS) == set(INTERNAL_OPERATION_CONSUMERS)
 

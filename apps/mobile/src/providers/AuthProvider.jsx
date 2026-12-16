@@ -18,6 +18,7 @@ import {
 } from "../services/auth/auth-service";
 import { clearRejectedPhotoNotices } from "../features/first-access/rejected-photo-notice";
 import { revokeServerSession } from "../services/auth/session-logout";
+import { resetUploadPolicyCache } from "../services/files/files-service";
 import {
   isLocalSessionActive,
   markSessionStarted,
@@ -81,6 +82,8 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
   const endSession = useCallback(
     (notice) => {
       resetSessionActivity();
+      // A política de envio é da sessão: outra pessoa pode entrar depois.
+      resetUploadPolicyCache();
       applySession(null);
       setIsAuthenticated(false);
       applyAccessStage(ACCESS_STAGE.READY);

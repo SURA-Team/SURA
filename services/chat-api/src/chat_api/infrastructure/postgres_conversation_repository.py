@@ -312,6 +312,11 @@ class PostgresConversationRepository:
                 role=participation.role.value,
                 can_publish=participation.can_publish,
                 joined_at=participation.joined_at,
+                # Quem entra so ve dali em diante (DEC-017 q3; SPEC-024, pesquisa R9): o
+                # ultimo `seq` visto comeca no `last_seq` da conversa neste momento.
+                last_read_seq=select(ConversationModel.last_seq)
+                .where(ConversationModel.id == uuid.UUID(conversation_id))
+                .scalar_subquery(),
             )
             .on_conflict_do_nothing(
                 index_elements=[
@@ -415,6 +420,7 @@ def _to_conversation(model: ConversationModel) -> Conversation:
         created_at=model.created_at,
         last_activity_at=model.last_activity_at,
         last_message_at=model.last_message_at,
+        last_seq=model.last_seq,
     )
 
 
@@ -427,4 +433,5 @@ def _to_participation(model: ConversationParticipantModel) -> Participation:
         left_at=model.left_at,
         left_reason=LeftReason(model.left_reason) if model.left_reason else None,
         removed_by=model.removed_by,
+        last_read_seq=model.last_read_seq,
     )

@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -42,6 +42,8 @@ const TONE_STYLES = {
  * O tom vem com ícone e borda, além da cor, para não depender só dela. Avisos
  * de sucesso e de erro são anunciados pelo leitor de tela assim que aparecem.
  *
+ * @param {{ label: string, onPress: () => void }} [action] link abaixo da
+ *   frase, como o "Tentar novamente" do PROP 09.27.
  * @param {string} [icon] troca o ícone do tom, para telas cujo frame usa outro.
  * @param {object} [titleStyle] acrescentado ao estilo do título.
  * @param {object} [descriptionStyle] acrescentado ao estilo da frase de apoio.
@@ -50,6 +52,7 @@ export default function InlineAlert({
   tone = ALERT_TONES.INFO,
   title,
   description,
+  action,
   icon,
   titleStyle,
   descriptionStyle,
@@ -72,6 +75,11 @@ export default function InlineAlert({
       <View style={styles.texts}>
         <Text style={[styles.title, titleStyle]}>{title}</Text>
         {description ? <Text style={[styles.description, descriptionStyle]}>{description}</Text> : null}
+        {action ? (
+          <Pressable accessibilityRole="button" hitSlop={10} onPress={action.onPress} style={styles.action}>
+            <Text style={styles.actionText}>{action.label}</Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -97,5 +105,12 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     fontSize: 13,
     color: colors.text.secondary,
+  },
+  action: { alignSelf: "flex-start", marginTop: 4 },
+  actionText: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.semiBold,
+    color: colors.brand.primary,
   },
 });

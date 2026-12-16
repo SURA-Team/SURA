@@ -1,0 +1,1401 @@
+{
+  "cases": [
+    {
+      "name": "negrito",
+      "input": "Atenção: **urgente** hoje",
+      "plainText": "Atenção: urgente hoje",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "Atenção: "
+            },
+            {
+              "text": "urgente",
+              "marks": [
+                "bold"
+              ]
+            },
+            {
+              "text": " hoje"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "italico com asterisco",
+      "input": "um *teste* aqui",
+      "plainText": "um teste aqui",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "um "
+            },
+            {
+              "text": "teste",
+              "marks": [
+                "italic"
+              ]
+            },
+            {
+              "text": " aqui"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "italico com sublinhado",
+      "input": "um _teste_ aqui",
+      "plainText": "um teste aqui",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "um "
+            },
+            {
+              "text": "teste",
+              "marks": [
+                "italic"
+              ]
+            },
+            {
+              "text": " aqui"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tachado",
+      "input": "preço ~~antigo~~ novo",
+      "plainText": "preço antigo novo",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "preço "
+            },
+            {
+              "text": "antigo",
+              "marks": [
+                "strike"
+              ]
+            },
+            {
+              "text": " novo"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "codigo na linha",
+      "input": "rode `npm test` agora",
+      "plainText": "rode npm test agora",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "rode "
+            },
+            {
+              "text": "npm test",
+              "marks": [
+                "code"
+              ]
+            },
+            {
+              "text": " agora"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bloco de codigo",
+      "input": "antes\n```\nlinha 1\nlinha 2\n```\ndepois",
+      "plainText": "antes\nlinha 1\nlinha 2\ndepois",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "antes"
+            }
+          ]
+        },
+        {
+          "type": "codeBlock",
+          "text": "linha 1\nlinha 2"
+        },
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "depois"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "negrito com italico dentro",
+      "input": "**muito _importante_ mesmo**",
+      "plainText": "muito importante mesmo",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "muito ",
+              "marks": [
+                "bold"
+              ]
+            },
+            {
+              "text": "importante",
+              "marks": [
+                "bold",
+                "italic"
+              ]
+            },
+            {
+              "text": " mesmo",
+              "marks": [
+                "bold"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "negrito colado na palavra",
+      "input": "a**b**c",
+      "plainText": "abc",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "a"
+            },
+            {
+              "text": "b",
+              "marks": [
+                "bold"
+              ]
+            },
+            {
+              "text": "c"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lista com hifen",
+      "input": "- arroz\n- feijão",
+      "plainText": "arroz\nfeijão",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "listItem",
+          "ordered": false,
+          "marker": "-",
+          "segments": [
+            {
+              "text": "arroz"
+            }
+          ]
+        },
+        {
+          "type": "listItem",
+          "ordered": false,
+          "marker": "-",
+          "segments": [
+            {
+              "text": "feijão"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lista com asterisco",
+      "input": "* arroz\n* feijão",
+      "plainText": "arroz\nfeijão",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "listItem",
+          "ordered": false,
+          "marker": "*",
+          "segments": [
+            {
+              "text": "arroz"
+            }
+          ]
+        },
+        {
+          "type": "listItem",
+          "ordered": false,
+          "marker": "*",
+          "segments": [
+            {
+              "text": "feijão"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lista numerada com ponto",
+      "input": "1. abrir\n2. fechar",
+      "plainText": "1. abrir\n2. fechar",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "listItem",
+          "ordered": true,
+          "marker": "1.",
+          "segments": [
+            {
+              "text": "abrir"
+            }
+          ]
+        },
+        {
+          "type": "listItem",
+          "ordered": true,
+          "marker": "2.",
+          "segments": [
+            {
+              "text": "fechar"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lista numerada com parentese",
+      "input": "1) abrir\n2) fechar",
+      "plainText": "1) abrir\n2) fechar",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "listItem",
+          "ordered": true,
+          "marker": "1)",
+          "segments": [
+            {
+              "text": "abrir"
+            }
+          ]
+        },
+        {
+          "type": "listItem",
+          "ordered": true,
+          "marker": "2)",
+          "segments": [
+            {
+              "text": "fechar"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lista com espacos antes",
+      "input": "   - item com três espaços",
+      "plainText": "item com três espaços",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "listItem",
+          "ordered": false,
+          "marker": "-",
+          "segments": [
+            {
+              "text": "item com três espaços"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lista com formatacao no item",
+      "input": "- **lavar** o piso",
+      "plainText": "lavar o piso",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "listItem",
+          "ordered": false,
+          "marker": "-",
+          "segments": [
+            {
+              "text": "lavar",
+              "marks": [
+                "bold"
+              ]
+            },
+            {
+              "text": " o piso"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "link http",
+      "input": "veja http://exemplo.com.br/a",
+      "plainText": "veja http://exemplo.com.br/a",
+      "firstLink": "http://exemplo.com.br/a",
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "veja "
+            },
+            {
+              "text": "http://exemplo.com.br/a",
+              "href": "http://exemplo.com.br/a"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "link https",
+      "input": "veja https://exemplo.com.br/a?b=1&c=2",
+      "plainText": "veja https://exemplo.com.br/a?b=1&c=2",
+      "firstLink": "https://exemplo.com.br/a?b=1&c=2",
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "veja "
+            },
+            {
+              "text": "https://exemplo.com.br/a?b=1&c=2",
+              "href": "https://exemplo.com.br/a?b=1&c=2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "link www",
+      "input": "veja www.exemplo.com.br",
+      "plainText": "veja www.exemplo.com.br",
+      "firstLink": "https://www.exemplo.com.br",
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "veja "
+            },
+            {
+              "text": "www.exemplo.com.br",
+              "href": "https://www.exemplo.com.br"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "link com texto",
+      "input": "veja [o manual](https://exemplo.com.br/manual) antes",
+      "plainText": "veja o manual antes",
+      "firstLink": "https://exemplo.com.br/manual",
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "veja "
+            },
+            {
+              "text": "o manual",
+              "href": "https://exemplo.com.br/manual"
+            },
+            {
+              "text": " antes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "link com texto so aceita http e https",
+      "input": "[site](www.exemplo.com.br)",
+      "plainText": "[site](www.exemplo.com.br)",
+      "firstLink": "https://www.exemplo.com.br",
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "[site]("
+            },
+            {
+              "text": "www.exemplo.com.br",
+              "href": "https://www.exemplo.com.br"
+            },
+            {
+              "text": ")"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pontuacao no fim do link",
+      "input": "Abra https://exemplo.com.br/a. Depois (https://exemplo.com.br/b), e \"https://exemplo.com.br/c\"!",
+      "plainText": "Abra https://exemplo.com.br/a. Depois (https://exemplo.com.br/b), e \"https://exemplo.com.br/c\"!",
+      "firstLink": "https://exemplo.com.br/a",
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "Abra "
+            },
+            {
+              "text": "https://exemplo.com.br/a",
+              "href": "https://exemplo.com.br/a"
+            },
+            {
+              "text": ". Depois ("
+            },
+            {
+              "text": "https://exemplo.com.br/b",
+              "href": "https://exemplo.com.br/b"
+            },
+            {
+              "text": "), e \""
+            },
+            {
+              "text": "https://exemplo.com.br/c",
+              "href": "https://exemplo.com.br/c"
+            },
+            {
+              "text": "\"!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dois links",
+      "input": "primeiro https://um.com.br e depois https://dois.com.br",
+      "plainText": "primeiro https://um.com.br e depois https://dois.com.br",
+      "firstLink": "https://um.com.br",
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "primeiro "
+            },
+            {
+              "text": "https://um.com.br",
+              "href": "https://um.com.br"
+            },
+            {
+              "text": " e depois "
+            },
+            {
+              "text": "https://dois.com.br",
+              "href": "https://dois.com.br"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "link dentro de codigo na linha",
+      "input": "`https://codigo.com.br` e https://fora.com.br",
+      "plainText": "https://codigo.com.br e https://fora.com.br",
+      "firstLink": "https://fora.com.br",
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "https://codigo.com.br",
+              "marks": [
+                "code"
+              ]
+            },
+            {
+              "text": " e "
+            },
+            {
+              "text": "https://fora.com.br",
+              "href": "https://fora.com.br"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "link so dentro de bloco de codigo",
+      "input": "```\nhttps://codigo.com.br\n```",
+      "plainText": "https://codigo.com.br",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "codeBlock",
+          "text": "https://codigo.com.br"
+        }
+      ]
+    },
+    {
+      "name": "link dentro de negrito",
+      "input": "**https://exemplo.com.br**",
+      "plainText": "https://exemplo.com.br",
+      "firstLink": "https://exemplo.com.br",
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "https://exemplo.com.br",
+              "href": "https://exemplo.com.br",
+              "marks": [
+                "bold"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "javascript nao vira link",
+      "input": "[clique](javascript:alert(1))",
+      "plainText": "[clique](javascript:alert(1))",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "[clique](javascript:alert(1))"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "data nao vira link",
+      "input": "[abrir](data:text/html,<b>oi</b>) data:text/html,abc",
+      "plainText": "[abrir](data:text/html,<b>oi</b>) data:text/html,abc",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "[abrir](data:text/html,<b>oi</b>) data:text/html,abc"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ftp nao vira link",
+      "input": "baixe ftp://exemplo.com.br/a e [aqui](ftp://exemplo.com.br/b)",
+      "plainText": "baixe ftp://exemplo.com.br/a e [aqui](ftp://exemplo.com.br/b)",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "baixe ftp://exemplo.com.br/a e [aqui](ftp://exemplo.com.br/b)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "script fica como texto",
+      "input": "<script>alert(1)</script>",
+      "plainText": "<script>alert(1)</script>",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "<script>alert(1)</script>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "html fica como texto",
+      "input": "<img src=x onerror=alert(1)> <b>oi</b>",
+      "plainText": "<img src=x onerror=alert(1)> <b>oi</b>",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "<img src=x onerror=alert(1)> <b>oi</b>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "titulo fica como escrito",
+      "input": "# Título\n## Subtítulo",
+      "plainText": "# Título\n## Subtítulo",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "# Título"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "## Subtítulo"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "citacao fica como escrita",
+      "input": "> citação de alguém",
+      "plainText": "> citação de alguém",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "> citação de alguém"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tabela fica como escrita",
+      "input": "| a | b |\n| --- | --- |\n| 1 | 2 |",
+      "plainText": "| a | b |\n| --- | --- |\n| 1 | 2 |",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "| a | b |"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "| --- | --- |"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "| 1 | 2 |"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "imagem fica como escrita",
+      "input": "![foto](https://exemplo.com.br/foto.png)",
+      "plainText": "![foto](https://exemplo.com.br/foto.png)",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "![foto](https://exemplo.com.br/foto.png)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "negrito que nao fecha",
+      "input": "**aberto sem fechar",
+      "plainText": "**aberto sem fechar",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "**aberto sem fechar"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "italico que nao fecha",
+      "input": "_só abre",
+      "plainText": "_só abre",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "_só abre"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "codigo que nao fecha",
+      "input": "rode `npm test",
+      "plainText": "rode `npm test",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "rode `npm test"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bloco de codigo que nao fecha",
+      "input": "```\n**negrito**",
+      "plainText": "```\nnegrito",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "```"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "negrito",
+              "marks": [
+                "bold"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cinco vezes tres",
+      "input": "5 * 3 = 15",
+      "plainText": "5 * 3 = 15",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "5 * 3 = 15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "asterisco sem par em conta",
+      "input": "2 * 3 * 4",
+      "plainText": "2 * 3 * 4",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "2 * 3 * 4"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "nome de arquivo com sublinhado",
+      "input": "abra nome_do_arquivo_final.txt",
+      "plainText": "abra nome_do_arquivo_final.txt",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "abra nome_do_arquivo_final.txt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "escape de asterisco",
+      "input": "\\*não é itálico\\*",
+      "plainText": "*não é itálico*",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "*não é itálico*"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "escape de outros simbolos",
+      "input": "\\_a\\_ \\~~b\\~~ \\`c\\` \\\\ \\x",
+      "plainText": "_a_ ~~b~~ `c` \\ \\x",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "_a_ ~~b~~ `c` \\ \\x"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bloco de codigo com marcacao dentro",
+      "input": "```js\n**negrito** _itálico_ [a](https://a.com.br)\n- não é lista\n```",
+      "plainText": "**negrito** _itálico_ [a](https://a.com.br)\n- não é lista",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "codeBlock",
+          "text": "**negrito** _itálico_ [a](https://a.com.br)\n- não é lista"
+        }
+      ]
+    },
+    {
+      "name": "lista aninhada",
+      "input": "- pai\n    - filho",
+      "plainText": "pai\n    - filho",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "listItem",
+          "ordered": false,
+          "marker": "-",
+          "segments": [
+            {
+              "text": "pai"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "    - filho"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "link acima de 2048 caracteres",
+      "input": "veja https://exemplo.com.br/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa fim",
+      "plainText": "veja https://exemplo.com.br/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa fim",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "veja https://exemplo.com.br/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa fim"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "link de exatamente 2048 caracteres",
+      "input": "https://exemplo.com.br/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "plainText": "https://exemplo.com.br/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "firstLink": "https://exemplo.com.br/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "https://exemplo.com.br/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "href": "https://exemplo.com.br/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "texto sem marcacao",
+      "input": "Bom dia, equipe!\nTudo certo por aqui.",
+      "plainText": "Bom dia, equipe!\nTudo certo por aqui.",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "Bom dia, equipe!"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "Tudo certo por aqui."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "texto vazio",
+      "input": "",
+      "plainText": "",
+      "firstLink": null,
+      "segments": []
+    },
+    {
+      "name": "so simbolos sem conteudo",
+      "input": "**** ~~~~ __",
+      "plainText": "** ~~~~ __",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "**",
+              "marks": [
+                "italic"
+              ]
+            },
+            {
+              "text": " ~~~~ __"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "marcacao com espaco por dentro",
+      "input": "** solto ** e _ solto _",
+      "plainText": "** solto ** e _ solto _",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "** solto ** e _ solto _"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "marcacao cruzada",
+      "input": "*a **b* c**",
+      "plainText": "a **b c**",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "a **b",
+              "marks": [
+                "italic"
+              ]
+            },
+            {
+              "text": " c**"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "quebras de linha e espacos preservados",
+      "input": "linha 1\n\n  linha 3   \n",
+      "plainText": "linha 1\n\n  linha 3   \n",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "linha 1"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "segments": []
+        },
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "  linha 3   "
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "segments": []
+        }
+      ]
+    },
+    {
+      "name": "link com sublinhado no endereco",
+      "input": "abra https://exemplo.com.br/nome_do_arquivo_final agora",
+      "plainText": "abra https://exemplo.com.br/nome_do_arquivo_final agora",
+      "firstLink": "https://exemplo.com.br/nome_do_arquivo_final",
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "abra "
+            },
+            {
+              "text": "https://exemplo.com.br/nome_do_arquivo_final",
+              "href": "https://exemplo.com.br/nome_do_arquivo_final"
+            },
+            {
+              "text": " agora"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "link colado em palavra nao conta",
+      "input": "xhttps://exemplo.com.br e ahttp://a.com.br",
+      "plainText": "xhttps://exemplo.com.br e ahttp://a.com.br",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "xhttps://exemplo.com.br e ahttp://a.com.br"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "www sem nada depois",
+      "input": "fim de frase www. e https://",
+      "plainText": "fim de frase www. e https://",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "fim de frase www. e https://"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "link com texto antes de endereco solto",
+      "input": "[primeiro](https://um.com.br) e https://dois.com.br",
+      "plainText": "primeiro e https://dois.com.br",
+      "firstLink": "https://um.com.br",
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "primeiro",
+              "href": "https://um.com.br"
+            },
+            {
+              "text": " e "
+            },
+            {
+              "text": "https://dois.com.br",
+              "href": "https://dois.com.br"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "endereco em maiusculas",
+      "input": "WWW.EXEMPLO.COM.BR e HTTPS://A.COM.BR",
+      "plainText": "WWW.EXEMPLO.COM.BR e HTTPS://A.COM.BR",
+      "firstLink": "https://WWW.EXEMPLO.COM.BR",
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "WWW.EXEMPLO.COM.BR",
+              "href": "https://WWW.EXEMPLO.COM.BR"
+            },
+            {
+              "text": " e "
+            },
+            {
+              "text": "HTTPS://A.COM.BR",
+              "href": "HTTPS://A.COM.BR"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "italico com link dentro",
+      "input": "_https://exemplo.com.br_",
+      "plainText": "https://exemplo.com.br",
+      "firstLink": "https://exemplo.com.br",
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "https://exemplo.com.br",
+              "href": "https://exemplo.com.br",
+              "marks": [
+                "italic"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bloco de codigo vazio",
+      "input": "a\n```\n```\nb",
+      "plainText": "a\n\nb",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "a"
+            }
+          ]
+        },
+        {
+          "type": "codeBlock",
+          "text": ""
+        },
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "b"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "codigo com duas crases",
+      "input": "use ``a ` b`` aqui",
+      "plainText": "use `a  b`` aqui",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "use `"
+            },
+            {
+              "text": "a ",
+              "marks": [
+                "code"
+              ]
+            },
+            {
+              "text": " b`` aqui"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tachado que nao fecha",
+      "input": "~~sem fim",
+      "plainText": "~~sem fim",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "~~sem fim"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "numero sem espaco nao e lista",
+      "input": "1.5 kg e 2)x",
+      "plainText": "1.5 kg e 2)x",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "1.5 kg e 2)x"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lista vazia e hifen sem espaco",
+      "input": "-sem espaco\n- ",
+      "plainText": "-sem espaco\n",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "-sem espaco"
+            }
+          ]
+        },
+        {
+          "type": "listItem",
+          "ordered": false,
+          "marker": "-",
+          "segments": []
+        }
+      ]
+    },
+    {
+      "name": "texto do link com formato e sem outro link",
+      "input": "[**a** www.b.com](https://c.com)",
+      "plainText": "a www.b.com",
+      "firstLink": "https://c.com",
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "a",
+              "marks": [
+                "bold"
+              ],
+              "href": "https://c.com"
+            },
+            {
+              "text": " www.b.com",
+              "href": "https://c.com"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "barra antes de simbolo fora da lista fica",
+      "input": "custa \\$5 e \\*sai\\*",
+      "plainText": "custa \\$5 e *sai*",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "paragraph",
+          "segments": [
+            {
+              "text": "custa \\$5 e *sai*"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lista com tres espacos e numero",
+      "input": "   10. décimo",
+      "plainText": "10. décimo",
+      "firstLink": null,
+      "segments": [
+        {
+          "type": "listItem",
+          "ordered": true,
+          "marker": "10.",
+          "segments": [
+            {
+              "text": "décimo"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

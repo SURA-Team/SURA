@@ -35,10 +35,13 @@ Cada permissão concedida a um perfil é um par formado pelo código da permiss�
 
 | Permissão | O que permite | Operações | Escopos aceitos |
 | --- | --- | --- | --- |
-| `files.files.read` | Buscar arquivos, consultar o detalhe de um arquivo e obter o acesso temporário de leitura para pré-visualização. | `searchFiles`, `getFile` e `getFilePreviewUrl` | Nenhum |
-| `files.files.create` | Criar o registro do arquivo e obter a URL assinada de escrita. | `createFile` | Nenhum |
+| `files.files.read` | Buscar arquivos, consultar o detalhe de um arquivo, listar os responsáveis pelo envio e obter o acesso temporário de leitura, um a um ou em lote. | `searchFiles`, `getFile`, `getFileUploaderOptions`, `getFilePreviewUrl` e `getFileReadUrls` (arquivos da biblioteca) | Nenhum |
+| `files.files.create` | Criar o registro de um arquivo da biblioteca ou de uma foto, obter a URL assinada de escrita, pedir uma nova e confirmar o fim do envio. | `createFile` (finalidades `general`, `profilePhoto` e `propertyPhoto`), `renewFileUploadUrl` e `completeFileUpload` | Nenhum |
+| `files.chatAttachments.create` | Criar o registro de um anexo do Chat, obter a URL assinada de escrita, pedir uma nova e confirmar o fim do envio, sem acesso à biblioteca nem às pastas ([ADR-054](../../02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md), item 4). | `createFile` (finalidade `chatAttachment`), `renewFileUploadUrl` e `completeFileUpload` | Nenhum |
 
-As duas permissões são registradas sem escopo, conforme a [TASK-ARQ-006 — Registrar o catálogo de permissões de Arquivos](../../09-tasks/backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md). Por decisão do Tech Lead de 2026-10-28, na TASK-DOC-051, as permissões de Arquivos continuam sem escopo, o que resolve a pendência de escopos da TASK-ARQ-006.
+`getFileUploadPolicy` não exige permissão do catálogo, só o access token. Em `renewFileUploadUrl` e `completeFileUpload`, além da permissão da finalidade, só age quem criou o registro.
+
+As permissões são registradas sem escopo, conforme a [TASK-ARQ-006 — Registrar o catálogo de permissões de Arquivos](../../09-tasks/backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md). Por decisão do Tech Lead de 2026-10-28, na TASK-DOC-051, as permissões de Arquivos continuam sem escopo, o que resolve a pendência de escopos da TASK-ARQ-006.
 
 ## 3. Acesso por pastas
 
@@ -63,6 +66,9 @@ Hoje existe apenas o perfil `admin`, que possui todas as permissões sem escopo.
 | --- | --- |
 | `files.files.read` | Sem escopo |
 | `files.files.create` | Sem escopo |
+| `files.chatAttachments.create` | Sem escopo |
+
+Nenhum perfil recebe `files.chatAttachments.create` automaticamente além do `admin`. O administrador a inclui nos perfis dos cargos em Vínculos → Perfis, e esta matriz recomenda incluí-la em todos os perfis, para que todo colaborador possa anexar no Chat ([ADR-054](../../02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md), item 4).
 
 ## Referências
 
