@@ -35,6 +35,7 @@ import {
   describeInactivationBlock,
   describePropertyChanges,
 } from "@/features/properties/property-presentation";
+import { propertySectorRoute } from "@/features/properties/use-property-sector";
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { useUserPermissionsState } from "@/hooks/useUserPermissions";
@@ -45,7 +46,6 @@ import {
   inactivateProperty,
   listPropertyManagers,
 } from "@/services/properties/properties-service";
-import { isPropertySectorDetailAvailable } from "@/services/property-sectors/property-sectors-service";
 import { colors, fontVariants, typography } from "@/theme";
 
 /** Estado da tela para uma falha ao carregar a propriedade. */
@@ -314,10 +314,13 @@ export default function PropertyDetailsScreen() {
             }),
           )
         }
-        onOpenSector={
-          isPropertySectorDetailAvailable()
-            ? (sector) => router.push(`/properties/${propertyId}/sectors/${sector.id}`)
-            : undefined
+        onOpenSector={(sector) =>
+          router.push(
+            propertySectorRoute(propertyId, sector.id, {
+              name: record.property.name,
+              city: record.property.city,
+            }),
+          )
         }
         property={record.property}
       />
@@ -342,6 +345,8 @@ export default function PropertyDetailsScreen() {
           }
           title="Detalhes da propriedade"
         />
+        {/* A edição do setor volta aqui quando o setor deixou a propriedade
+            durante a edição (SPEC-009, casos de borda). */}
         {notice?.tone === ALERT_TONES.INFO ? (
           <InlineAlert title={notice.message} tone={ALERT_TONES.INFO} />
         ) : notice ? (

@@ -1,4 +1,5 @@
-"""Rotas das mensagens: `sendMessage`, `listConversationMessages` e `markConversationRead`."""
+"""Rotas das mensagens: `sendMessage`, `listConversationMessages`, `markConversationRead`
+e, da SPEC-031, `editMessage` e `deleteMessage`."""
 
 from __future__ import annotations
 
@@ -10,16 +11,22 @@ from sura_common.responses import SuccessResponse, build_success_response
 from chat_api.api.dependencies import (
     get_access_token,
     get_correlation_id,
+    get_message_change_service,
     get_message_service,
     get_principal,
 )
 from chat_api.api.schemas.messages import (
+    EditMessageInput,
     MarkReadInput,
     MessagesQuery,
     SendMessageInput,
     present_message,
 )
 from chat_api.api.validation import NoQuery, validate_query
+from chat_api.application.message_change_service import (
+    KEEP_LINK_PREVIEW,
+    MessageChangeService,
+)
 from chat_api.application.message_service import MessageService
 from chat_api.domain.permissions import Principal
 
@@ -53,6 +60,8 @@ def send_message(
         body.body,
         access_token=access_token,
         correlation_id=correlation_id,
+        link_preview_id=str(body.linkPreviewId) if body.linkPreviewId is not None else None,
+        kind=body.kind,
     )
     response.status_code = status.HTTP_201_CREATED if result.created else status.HTTP_200_OK
     return build_success_response(present_message(result.view))
@@ -100,3 +109,75 @@ def mark_conversation_read(
     validate_query(NoQuery, request)
     service.mark_conversation_read(principal, conversation_id, body.lastReadSeq)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- SPEC-031 (T038): edicao -----------------------------------------------------------
+
+ChangeServiceDep = Annotated[MessageChangeService, Depends(get_message_change_service)]
+# Identificador opaco (`MessageId` do contrato): o que nao for uma mensagem da conversa e
+# o 404 `MESSAGE_NOT_FOUND`, inclusive o que nao for UUID.
+MessageIdPath = Annotated[str, Path(alias="messageId", min_length=1, max_length=64)]
+
+
+@router.patch(
+    "/conversations/{conversationId}/messages/{messageId}", operation_id="editMessage"
+)
+def edit_message(
+    request: Request,
+    conversation_id: ConversationIdPath,
+    message_id: MessageIdPath,
+    body: Annotated[EditMessageInput, Body()],
+    principal: PrincipalDep,
+    service: ChangeServiceDep,
+    access_token: AccessTokenDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Troca o texto da propria mensagem (200), ou devolve como esta com o mesmo texto."""
+
+    validate_query(NoQuery, request)
+    view = service.edit_message(
+        principal,
+        conversation_id,
+        message_id,
+        body.body,
+        access_token=access_token,
+        correlation_id=correlation_id,
+        # SPEC-032 (N12): ausente mantem a previa se o primeiro link nao mudou.
+        link_preview_id=(
+            (str(body.linkPreviewId) if body.linkPreviewId is not None else None)
+            if body.link_preview_id_sent
+            else KEEP_LINK_PREVIEW
+        ),
+    )
+    return build_success_response(present_message(view))
+
+
+# --- SPEC-031 (T058): exclusao ---------------------------------------------------------
+
+
+@router.delete(
+    "/conversations/{conversationId}/messages/{messageId}", operation_id="deleteMessage"
+)
+def delete_message(
+    request: Request,
+    conversation_id: ConversationIdPath,
+    message_id: MessageIdPath,
+    principal: PrincipalDep,
+    service: ChangeServiceDep,
+    access_token: AccessTokenDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Exclui a propria mensagem (200 com o aviso), ou devolve o aviso da ja excluida.
+
+    Uma mensagem por pedido, sem corpo: nao ha exclusao em massa (DEC-007 q3, FR-006).
+    """
+
+    validate_query(NoQuery, request)
+    view = service.delete_message(
+        principal,
+        conversation_id,
+        message_id,
+        access_token=access_token,
+        correlation_id=correlation_id,
+    )
+    return build_success_response(present_message(view))

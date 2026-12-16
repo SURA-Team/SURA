@@ -52,6 +52,50 @@ src/chat_api/
 
 A escuta usa o `DATABASE_URL` numa conexão própria e longa: ela precisa ser direta ao PostgreSQL, sem *pooler* em modo de transação, que não repassa o `LISTEN`.
 
+## Solicitações e perfil restrito
+
+A [SPEC-023 — Solicitações de conversa e perfil restrito](../../specs/023-solicitacoes-e-perfil-restrito/spec.md) guarda o estado da conversa 1 pra 1 de cada participante em `conversation_participants` (migração `chat003`). As regras ficam em `domain/conversation_request.py` e `domain/restricted_profile.py`, conforme o [modelo de dados da SPEC-023](../../specs/023-solicitacoes-e-perfil-restrito/data-model.md); as decisões, no [plano](../../specs/023-solicitacoes-e-perfil-restrito/plan.md) e no [ADR-045 — Perfil restrito e Solicitações no Chat](../../docs/02-arquitetura/adrs/ADR-045-perfil-restrito-e-solicitacoes-no-chat.md).
+
+- As permissões `chat.*` dos colegas vêm de `chatPermissions` do diretório do `users-api`: do cache de perfis nas telas, sem cache nas ações que recusam.
+- As ações de Solicitações geram logs JSON (`chat_request_accepted`, `chat_request_archived`, `chat_request_deleted`, `chat_request_opened` e `chat_continuation_authorized`, em `infrastructure/request_log.py`), com a correlação e sem o texto das mensagens.
+
+Pontos de integração para as specs seguintes, sem gravar nada a mais:
+
+- **Push (SPEC-028):** `MessageService.send_message` devolve `SendResult.request_effect` (`requestOpened`, `requestQuiet` ou `none`), calculado por `domain/conversation_request.on_message_sent`. O significado de cada valor está no [modelo de dados da SPEC-023, efeito do envio para o push](../../specs/023-solicitacoes-e-perfil-restrito/data-model.md#efeito-do-envio-para-o-push-request_effect).
+- **Entrega e leitura (SPEC-025):** o estado de quem recebe é `conversation_participants.request_status`, lido pelo repositório em `Participation.request_status`. O `last_read_seq` continua avançando enquanto a conversa está em Solicitações; o que mostrar antes do aceite é regra da SPEC-025.
+
+## Prévia de links
+
+A [SPEC-032 — Formatação e prévia de links](../../specs/032-formatacao-e-previa-de-links/spec.md) acrescenta `createLinkPreview` e `getLinkPreviewImage`; as regras estão no [plano da SPEC-032](../../specs/032-formatacao-e-previa-de-links/plan.md) e no [ADR-051 — Prévia de links no Chat](../../docs/02-arquitetura/adrs/ADR-051-previa-de-links-no-chat.md). A busca fica em `infrastructure/link_preview/`, com um cliente HTTP próprio, separado dos clientes internos, e o log `chat_link_preview_fetch` e `chat_link_preview_image` em `link_preview_log.py`.
+
+O serviço passa a precisar de saída para a internet nas portas 80 e 443. Os metadados da nuvem e os endereços internos ficam bloqueados pelo próprio código; os domínios públicos do SURA entram em `CHAT_LINK_PREVIEW_BLOCKED_HOSTS` em cada ambiente.
+
+| Variável | Para |
+| --- | --- |
+| `CHAT_LINK_PREVIEW_ENABLED` | `false` desliga a busca e a imagem da prévia (padrão `true`). |
+| `CHAT_LINK_PREVIEW_TTL_SECONDS` | Validade da prévia ainda não usada num envio (padrão 3600). |
+| `CHAT_LINK_PREVIEW_MAX_PER_MINUTE` | Pedidos de prévia por colaborador por minuto (padrão 20). |
+| `CHAT_LINK_PREVIEW_PAGE_TIMEOUT_SECONDS` e `CHAT_LINK_PREVIEW_PAGE_MAX_BYTES` | Tempo total e bytes lidos da página (padrões 2,5 e 524288). |
+| `CHAT_LINK_PREVIEW_IMAGE_TIMEOUT_SECONDS` e `CHAT_LINK_PREVIEW_IMAGE_MAX_BYTES` | Tempo total e bytes da imagem na origem (padrões 3 e 5242880). |
+| `CHAT_LINK_PREVIEW_MAX_REDIRECTS` | Redirecionamentos seguidos por busca (padrão 3). |
+| `CHAT_LINK_PREVIEW_BLOCKED_HOSTS` | Domínios que a busca nunca acessa, separados por vírgula, com os subdomínios. Os servidores das URLs-base da configuração já ficam bloqueados. |
+| `CHAT_LINK_PREVIEW_TEST_ALLOWED_HOSTS` | Nomes liberados para a busca nos testes, separados por vírgula, inclusive em porta alta. Só em `SURA_ENV` `local` e `test`; em outro ambiente, o serviço não sobe com ela preenchida. |
+
+## Edição e exclusão de mensagens
+
+A [SPEC-031 — Edição e exclusão de mensagens](../../specs/031-edicao-e-exclusao-de-mensagens/spec.md) acrescenta `editMessage` (`PATCH /chat/conversations/{conversationId}/messages/{messageId}`, com `body`) e `deleteMessage` (`DELETE` no mesmo caminho) do [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml) e o evento `message.updated` (operação `enviarMensagemAlterada`) do [Contrato WebSocket de Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml). As decisões técnicas estão no [plano da SPEC-031](../../specs/031-edicao-e-exclusao-de-mensagens/plan.md); a retenção e a exclusão, no ADR-059.
+
+- O caso de uso fica em `application/message_change_service.py`; as regras puras (prazo, autor, recusas), em `domain/message.py`. A transação trava a linha da mensagem, o que serializa a edição e a exclusão da mesma mensagem.
+- O prazo é contado do envio pelo relógio do banco e vale para editar e excluir; depois dele, 409 `MESSAGE_WINDOW_EXPIRED`. Cada resposta traz `editableUntil` ao autor.
+- A edição guarda o texto anterior em `message_versions` e marca `editedAt`. O mesmo texto que a mensagem já tem responde 200 sem gravar nada, sem aviso e sem auditoria.
+- A exclusão é lógica: `body` e as versões ficam no banco, e as leituras devolvem só o aviso (`deletion`), no mesmo `seq`, sem mudar `lastActivityAt` nem a ordem da lista. Excluir de novo responde 200 com o mesmo aviso; editar a excluída responde 404 `MESSAGE_NOT_FOUND`.
+- Cada mudança gravada emite `message.updated` pelo mesmo `pg_notify('chat_realtime', ...)` do envio, entregue depois do commit, e a auditoria (`ChatMessageEdited` ou `ChatMessageDeleted`, em "Alterações de cadastro") sai depois do commit. Nem o log nem a auditoria levam o texto antigo ou o novo; `tests/integration/test_no_sensitive_data_in_logs.py` confere isso.
+- A mensagem de outra pessoa é a remoção pela moderação ([ADR-063](../../docs/02-arquitetura/adrs/ADR-063-moderacao-e-fixacao-de-mensagens-no-chat.md)), a qualquer tempo: em grupos e canais manuais, pelo dono ou por quem tem `chat.messages.moderate`; nos canais geral e da propriedade, só com a permissão. Sem ela, em grupo ou canal, responde 403 com `requiredPermission: chat.messages.moderate`; na conversa 1 pra 1, 409 `CONVERSATION_ACTION_NOT_ALLOWED`. A regra é a mesma de `viewer.canModerateMessages` (`domain/conversation.py`), e a auditoria é `ChatMessageRemovedByModeration`, com `messageAuthorId`. A própria mensagem segue a regra do autor, com prazo, também para quem modera.
+
+| Variável | Para |
+| --- | --- |
+| `CHAT_MESSAGE_EDIT_WINDOW_SECONDS` | Prazo, em segundos, para o autor editar e excluir a própria mensagem, contado do envio (pesquisa R3; DEC-004 q1). Padrão 900 (15 minutos); mínimo 1. |
+
 ## Como rodar
 
 Com o Compose da raiz, o serviço sobe com o banco, as migrações (`chat-api-init`), o registro do catálogo (`chat-api-catalogo`) e a rotina `chat-member-reconciliation`; o acesso é pelo gateway, em `/api/v1/chat/`. Veja o [README da raiz](../../README.md).
@@ -67,7 +111,7 @@ uvicorn chat_api.main:app --port 8040
 
 No Windows, o driver assíncrono do PostgreSQL usado pela escuta exige o laço de eventos *selector*, e o uvicorn sem `--reload` usa o *proactor*: rode com `--reload` ou pelo Docker para testar o tempo real. No Linux, como no Compose, não há diferença.
 
-O registro do catálogo de permissões (`chat.generalChannel.publish`, `chat.channels.create` e `chat.channels.manage`) roda com:
+O registro do catálogo de permissões (`chat.generalChannel.publish`, `chat.channels.create`, `chat.channels.manage` e `chat.messages.moderate`) roda com:
 
 ```bash
 python -m chat_api.jobs.register_permission_catalog
@@ -83,6 +127,7 @@ python -m pytest services/chat-api
 - `tests/unit`: domínio, `ProfileResolver` e registro do catálogo.
 - `tests/contract`: respostas conferidas contra o contrato de Chat.
 - `tests/integration`: banco e clientes HTTP. Rodam só com as variáveis abaixo; sem elas, ficam pulados.
+- Os testes da busca da prévia (`tests/integration/test_link_preview_fetch.py`, `test_link_preview_rebinding.py` e a parte sem banco de `test_link_preview_no_sensitive_data_in_logs.py`) rodam sem variável: sobem um servidor HTTP em `127.0.0.1`, numa porta alta, alcançado pelo nome `pagina-de-teste`, liberado por `CHAT_LINK_PREVIEW_TEST_ALLOWED_HOSTS` e levado ao `127.0.0.1` por um resolvedor de teste. Nada sai para a internet.
 
 | Variável | Para |
 | --- | --- |

@@ -96,3 +96,25 @@ def test_entradas_e_saidas_automaticas_so_vao_ao_historico(chat_app: ChatTestApp
     assert set(actions) == {"participantJoined", "participantDeparted"}
     assert len(actions) == 6
     assert _audit_actions(chat_app) == []
+
+
+# Acesso negado pelo perfil restrito (SPEC-023, T039).
+
+
+def test_403_do_perfil_restrito_grava_o_acesso_negado(chat_app: ChatTestApp) -> None:
+    chat_app.users.put("a")
+    chat_app.users.put("rh", chat_permissions=["chat.restrictedProfile.apply"])
+
+    response = chat_app.client.post(
+        f"{BASE}/direct-conversations", json={"userId": "rh"}, headers=token("a")
+    )
+
+    assert response.status_code == 403
+    [event] = [
+        event
+        for event in chat_app.audit.list_events()
+        if event.category.value == "security"
+    ]
+    assert event.success is False
+    assert event.user_id == "a"
+    assert event.metadata["requiredPermission"] == "chat.restrictedProfiles.contact"

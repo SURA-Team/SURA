@@ -2,13 +2,25 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { Keyboard, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import Button, { BUTTON_CONTENTS, BUTTON_SIZES } from "@/components/ui/Button";
+import Icon from "@/components/ui/Icon";
+import FormatToolbar, { appliedFormats } from "@/features/chat/components/FormatToolbar";
+import LinkPreviewCard, { LINK_PREVIEW_CARD_VARIANTS } from "@/features/chat/components/LinkPreviewCard";
+import { firstLink } from "@/features/chat/markdown";
+import { applyFormat } from "@/features/chat/markdown/apply-format";
+import { editSaveErrorOf } from "@/features/chat/message-change-feedback";
 import { exceedsMessageLimit, isSendableText } from "@/features/chat/message-model";
+import useLinkPreviewDraft, { LINK_PREVIEW_DRAFT_STATUS } from "@/features/chat/useLinkPreviewDraft";
 import { markUserInteraction } from "@/services/chat/realtime/user-activity";
 import { colors, fontVariants } from "@/theme";
+import EditingBanner from "./EditingBanner";
 
 // Aviso do limite de tamanho (cenário 1.6; decisão da PO de 2026-11-26). O
 // frame não desenha o aviso: texto e posição a confirmar com a UX/UI.
 export const MESSAGE_LIMIT_NOTICE = "A mensagem passou do limite de 4.000 caracteres.";
+
+// Dica da marcação abaixo do campo (CHAT 32.03), com o tachado de dois tis
+// (resposta da UX/UI de 2026-12-15, tarefa do Suricato 7d5927e6, item 032-3).
+export const MARKDOWN_HINT = "Use **negrito**, _itálico_, ~~tachado~~, `código`, listas com - e links.";
 
 const SEND_BUTTON_SIZE = 44;
 
@@ -51,25 +63,103 @@ function useKeyboardHeight() {
  *   encontra texto, e a mensagem é enviada uma vez só (caso de borda do toque
  *   duplo).
  * - Digitar conta como interação para a conexão em tempo real (ADR-043, item 4).
+ * - Com texto selecionado, a barra de formatação aparece acima do campo
+ *   (SPEC-032, FR-001a; CHAT 32.02). Cada botão aplica a marcação à seleção
+ *   por `applyFormat`, e o texto continua selecionado, com o botão do formato
+ *   aplicado ativo. Sem seleção, a barra não aparece (CHAT 32.01 e 32.03).
+ * - Com um link no texto, a prévia do primeiro aparece acima do campo
+ *   (SPEC-032, `useLinkPreviewDraft`): "carregando" (CHAT 32.05), a prévia com
+ *   "remover" (CHAT 32.06) ou nada, só o link, quando indisponível (CHAT
+ *   32.08) ou sem conexão (CHAT 32.09). O envio leva `linkPreviewId` só da
+ *   prévia pronta e não removida; durante "carregando", sai na hora, sem ela
+ *   (DEC-101 q1, N16). Os envios saem na ordem dos toques, mesmo quando um
+ *   espera a prévia pedida de novo (N15).
+ * - Com o campo em foco e texto escrito, sem seleção e sem a prévia de link,
+ *   a dica da marcação aparece abaixo do campo (CHAT 32.03). Os frames com a
+ *   barra de formatação (CHAT 32.02) e com a prévia (CHAT 32.05 e 32.06) não a
+ *   mostram, nem o campo vazio e sem foco (CHAT 32.01 e 32.08).
+ * - Se a prévia do link do texto ficou indisponível (CHAT 32.08), o envio
+ *   avisa `onSend` com `{ linkPreviewUnavailable: true }`, para a conversa
+ *   mostrar a nota abaixo do balão.
  *
  * O campo fica fixo acima do teclado, fora de uma rolagem; por isso é um
  * `TextInput` próprio, na lista de exceções do `eslint.config.js`.
  *
- * @param {(body: string) => boolean} onSend recebe o texto como foi escrito.
+ * SPEC-031 (T042 e T044; CHAT 31.05): com `edit` em edição, o campo mostra a
+ * faixa "Editando mensagem" e o texto da edição, e o botão vira o salvar, que
+ * fica desabilitado sem `edit.canSave` (texto vazio, só espaços ou igual ao
+ * atual; DEC-100 q1), sem mensagem de erro. O estado da edição é de
+ * `useMessageEditDraft`; o texto que estava sendo escrito volta depois. Se
+ * salvar falha, o campo continua em edição com o rascunho, e o erro aparece
+ * logo acima da linha do campo (CHAT 31.17).
+ *
+ * Em edição, a barra de formatação e a dica da marcação não aparecem. A
+ * prévia de link segue a regra N12 da SPEC-032 (T077): com o mesmo primeiro
+ * link, o campo mostra a prévia atual da mensagem (`edit.originalLinkPreview`),
+ * com "remover", sem pedir de novo, e o salvar manda `linkPreviewId` ausente;
+ * removida, manda `null`. Com um link novo, a prévia dele é pedida como na
+ * mensagem nova, e o salvar manda o `id` novo quando ela está pronta, ou
+ * `null` quando a mensagem tinha prévia. O servidor confere tudo de novo.
+ *
+ * @param {(body: string, options?: { linkPreviewId?: string,
+ *   linkPreviewUnavailable?: boolean }) => boolean} onSend recebe o texto como
+ *   foi escrito e, com prévia, `{ linkPreviewId }`; com a prévia indisponível,
+ *   `{ linkPreviewUnavailable: true }`.
+ * @param {ReturnType<import("@/features/chat/useMessageEditDraft").default>} [edit]
+ * @param {boolean} [isOffline] sem conexão: a prévia não é pedida (CHAT 32.09).
+ * @param {object} [context] quem pergunta, só para o mock.
  */
-export default function Composer({ onSend }) {
+export default function Composer({ onSend, edit, isOffline = false, context }) {
   const [text, setText] = useState("");
   const [isFocused, setIsFocused] = useState(false);
   // O texto atual para o toque no botão, que pode chegar antes da nova
   // renderização (toque duplo).
   const textRef = useRef("");
+  // Seleção do campo, para a barra de formatação. `forcedSelection` só vale
+  // depois de um botão de formatação, até o campo informar a seleção nova.
+  const [selection, setSelection] = useState({ start: 0, end: 0 });
+  const [forcedSelection, setForcedSelection] = useState(null);
   const insets = useContext(SafeAreaInsetsContext);
   const keyboardHeight = useKeyboardHeight();
+  const linkPreview = useLinkPreviewDraft(text, { isOffline, context });
+  // Envios em ordem: o seguinte espera o anterior decidir a prévia.
+  const sendQueueRef = useRef(Promise.resolve());
+  const waitingSendsRef = useRef(0);
   // O layout do Chat já reserva a área segura inferior abaixo do rodapé.
   const keyboardInset = Math.max(0, keyboardHeight - (insets?.bottom ?? 0));
+  const isEditing = Boolean(edit?.isEditing);
+  const inputRef = useRef(null);
+  const editingId = isEditing ? edit.messageId : null;
+  // SPEC-032 (T077, N12): a prévia na edição.
+  const editDraft = isEditing ? edit.draft : "";
+  const originalPreview = isEditing ? (edit.originalLinkPreview ?? null) : null;
+  const [removedOriginalFor, setRemovedOriginalFor] = useState(null);
+  // A remoção da prévia atual vale só para a edição aberta: outra edição, ou a
+  // mesma aberta de novo, começa com ela.
+  const [shownEditingId, setShownEditingId] = useState(editingId);
+  if (shownEditingId !== editingId) {
+    setShownEditingId(editingId);
+    setRemovedOriginalFor(null);
+  }
+  const editLink = firstLink(editDraft);
+  const keepsOriginal =
+    Boolean(originalPreview) && removedOriginalFor !== editingId && editLink === originalPreview.url;
+  // O link da prévia atual não é pedido de novo; um link novo, sim.
+  const editLinkPreview = useLinkPreviewDraft(
+    isEditing && editLink !== originalPreview?.url ? editDraft : "",
+    { isOffline, context },
+  );
 
-  const overLimit = exceedsMessageLimit(text);
-  const canSend = isSendableText(text);
+  // O campo recebe o foco ao abrir a edição (CHAT 31.05).
+  useEffect(() => {
+    if (editingId) inputRef.current?.focus?.();
+  }, [editingId]);
+
+  const shownText = isEditing ? edit.draft : text;
+  const overLimit = exceedsMessageLimit(shownText);
+  const canSend = isEditing ? Boolean(edit.canSave) : isSendableText(text);
+  const saveError = isEditing ? editSaveErrorOf(edit) : null;
+  const hasSelection = !isEditing && text.length > 0 && selection.start !== selection.end;
 
   function handleChange(value) {
     textRef.current = value;
@@ -77,14 +167,92 @@ export default function Composer({ onSend }) {
     markUserInteraction();
   }
 
+  function handleSelectionChange(event) {
+    const next = event?.nativeEvent?.selection;
+    if (!next) return;
+    setSelection({ start: next.start, end: next.end });
+    setForcedSelection(null);
+  }
+
+  function handleFormat(format) {
+    const result = applyFormat(textRef.current, selection, format);
+    textRef.current = result.text;
+    setText(result.text);
+    setSelection(result.selection);
+    setForcedSelection(result.selection);
+    markUserInteraction();
+  }
+
+  function handleEditChange(value) {
+    edit.setDraft(value);
+    markUserInteraction();
+  }
+
+  /** `linkPreviewId` do salvar, pela regra N12: ausente, `null` ou o `id` novo. */
+  function editLinkPreviewChoice() {
+    if (keepsOriginal) return {};
+    if (editLinkPreview.status === LINK_PREVIEW_DRAFT_STATUS.READY && editLinkPreview.preview) {
+      return { linkPreviewId: editLinkPreview.preview.id };
+    }
+
+    return originalPreview ? { linkPreviewId: null } : {};
+  }
+
   function handleSend() {
+    if (isEditing) {
+      edit.save(editLinkPreviewChoice());
+      return;
+    }
+
     const body = textRef.current;
     if (!isSendableText(body)) return;
 
     textRef.current = "";
     setText("");
-    onSend?.(body);
+    setSelection({ start: 0, end: 0 });
+    setForcedSelection(null);
+    const withPreview = linkPreview.status === LINK_PREVIEW_DRAFT_STATUS.READY;
+    const previewUnavailable = linkPreview.status === LINK_PREVIEW_DRAFT_STATUS.UNAVAILABLE;
+    const preview = linkPreview.takeForSend(body).catch(() => null);
+    // Sem prévia pronta e sem envio esperando, sai na hora (DEC-101 q1).
+    if (!withPreview && waitingSendsRef.current === 0) {
+      if (previewUnavailable) onSend?.(body, { linkPreviewUnavailable: true });
+      else onSend?.(body);
+      return;
+    }
+
+    waitingSendsRef.current += 1;
+    sendQueueRef.current = sendQueueRef.current
+      .then(() => preview)
+      .then((linkPreviewId) => {
+        if (linkPreviewId) onSend?.(body, { linkPreviewId });
+        else if (previewUnavailable) onSend?.(body, { linkPreviewUnavailable: true });
+        else onSend?.(body);
+      })
+      .catch(() => {})
+      .finally(() => {
+        waitingSendsRef.current -= 1;
+      });
   }
+
+  function handleRemovePreview() {
+    markUserInteraction();
+    if (!isEditing) linkPreview.remove();
+    else if (keepsOriginal) setRemovedOriginalFor(editingId);
+    else editLinkPreview.remove();
+  }
+
+  const previewLoading = linkPreview.status === LINK_PREVIEW_DRAFT_STATUS.LOADING;
+  const previewReady = linkPreview.status === LINK_PREVIEW_DRAFT_STATUS.READY && linkPreview.preview;
+  const editPreviewReady =
+    editLinkPreview.status === LINK_PREVIEW_DRAFT_STATUS.READY && editLinkPreview.preview;
+  const shownPreviewLoading = isEditing
+    ? !keepsOriginal && editLinkPreview.status === LINK_PREVIEW_DRAFT_STATUS.LOADING
+    : previewLoading;
+  let shownPreview = previewReady ? linkPreview.preview : null;
+  if (isEditing) shownPreview = keepsOriginal ? originalPreview : editPreviewReady || null;
+  const showsHint =
+    !isEditing && isFocused && text.length > 0 && !hasSelection && !previewLoading && !previewReady;
 
   return (
     <View style={[styles.container, { paddingBottom: 8 + keyboardInset }]}>
@@ -93,30 +261,57 @@ export default function Composer({ onSend }) {
           {MESSAGE_LIMIT_NOTICE}
         </Text>
       ) : null}
+      {isEditing ? <EditingBanner onCancel={edit.cancel} original={edit.original} /> : null}
+      {saveError ? (
+        <View accessibilityLiveRegion="polite" accessibilityRole="alert" accessible style={styles.saveError}>
+          <Icon color={colors.palette.red[700]} name="alert-circle" size={16} />
+          <Text style={styles.saveErrorText}>{saveError}</Text>
+        </View>
+      ) : null}
+      {shownPreviewLoading || shownPreview ? (
+        <View style={styles.preview}>
+          <LinkPreviewCard
+            context={context}
+            loading={shownPreviewLoading}
+            onRemove={handleRemovePreview}
+            preview={shownPreview}
+            variant={LINK_PREVIEW_CARD_VARIANTS.COMPOSER}
+          />
+        </View>
+      ) : null}
+      {hasSelection ? (
+        <View style={styles.toolbar}>
+          <FormatToolbar active={appliedFormats(text, selection)} onFormat={handleFormat} />
+        </View>
+      ) : null}
       <View style={styles.row}>
         <TextInput
           accessibilityLabel="Escreva uma mensagem"
           multiline
           onBlur={() => setIsFocused(false)}
-          onChangeText={handleChange}
+          onChangeText={isEditing ? handleEditChange : handleChange}
           onFocus={() => setIsFocused(true)}
+          onSelectionChange={handleSelectionChange}
           placeholder="Escreva uma mensagem"
           placeholderTextColor={colors.text.placeholder}
-          style={[styles.input, (isFocused || text.length > 0) && styles.inputActive]}
+          ref={inputRef}
+          selection={forcedSelection ?? undefined}
+          style={[styles.input, (isFocused || shownText.length > 0) && styles.inputActive]}
           textAlignVertical="center"
-          value={text}
+          value={shownText}
         />
         <Button
-          accessibilityLabel="Enviar mensagem"
+          accessibilityLabel={isEditing ? "Salvar edição" : "Enviar mensagem"}
           content={BUTTON_CONTENTS.ICON_ONLY}
           disabled={!canSend}
           iconColor={canSend ? colors.text.onBrand : colors.palette.grey[500]}
-          iconLeft="send"
+          iconLeft={isEditing ? "check" : "send"}
           onPress={handleSend}
           size={BUTTON_SIZES.MEDIUM}
           style={[styles.send, canSend ? styles.sendActive : styles.sendInactive]}
         />
       </View>
+      {showsHint ? <Text style={styles.hint}>{MARKDOWN_HINT}</Text> : null}
     </View>
   );
 }
@@ -131,6 +326,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface.default,
   },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+  // 8 pontos entre a barra e o campo (CHAT 32.02), com o `gap` de 6.
+  toolbar: { marginBottom: 2 },
+  // 8 pontos entre a prévia de link e o campo (CHAT 32.05 e 32.06).
+  preview: { marginBottom: 2 },
   input: {
     flex: 1,
     minHeight: SEND_BUTTON_SIZE,
@@ -171,6 +370,23 @@ const styles = StyleSheet.create({
   sendInactive: {
     borderColor: colors.palette.grey[200],
     backgroundColor: colors.palette.grey[200],
+  },
+  // 8 pontos entre o campo e a dica (CHAT 32.03), com o `gap` de 6.
+  hint: {
+    marginTop: 2,
+    fontSize: 11,
+    lineHeight: 16,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[500],
+  },
+  // Falha ao salvar a edição (CHAT 31.17, "Erro").
+  saveError: { flexDirection: "row", alignItems: "center", gap: 6 },
+  saveErrorText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.medium,
+    color: colors.palette.red[700],
   },
   limit: {
     fontSize: 13,

@@ -69,7 +69,10 @@ class RealtimeLog:
         conversation_id: str,
         connections: int,
         failures: int,
+        notice_type: str | None = None,
     ) -> None:
+        # O tipo do aviso so vai quando nao e o `message` da SPEC-024 (SPEC-031, R8).
+        extra = {"noticeType": notice_type} if notice_type is not None else {}
         self._write(
             "INFO",
             "Distribuicao de mensagem em tempo real",
@@ -78,6 +81,7 @@ class RealtimeLog:
             conversationId=conversation_id,
             connections=connections,
             failures=failures,
+            **extra,
         )
 
     def fanout_skipped(

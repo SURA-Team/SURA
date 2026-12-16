@@ -35,7 +35,8 @@ def _registered(registered: int, discontinued: list[str] | None = None) -> httpx
     )
 
 
-def test_PayloadTrazAsDuasPermissoesComDescricaoESemEscopo() -> None:
+def test_PayloadTrazAsTresPermissoesComDescricaoESemEscopo() -> None:
+    # SPEC-001: o anexo do Chat tem permissao propria de criacao (ADR-054, item 3).
     payload = command.catalog_payload()
 
     assert payload == {
@@ -48,6 +49,11 @@ def test_PayloadTrazAsDuasPermissoesComDescricaoESemEscopo() -> None:
             {
                 "code": "files.files.read",
                 "description": PERMISSION_DESCRIPTIONS["files.files.read"],
+                "allowedScopes": [],
+            },
+            {
+                "code": "files.chatAttachments.create",
+                "description": PERMISSION_DESCRIPTIONS["files.chatAttachments.create"],
                 "allowedScopes": [],
             },
         ]

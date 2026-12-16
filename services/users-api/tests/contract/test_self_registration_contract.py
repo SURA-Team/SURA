@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
+from openapi_support import assert_matches
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -251,6 +252,20 @@ def test_perfil_do_ativo_traz_os_dados_pessoais_e_nao_muda_a_situacao(api: Api) 
     assert data["manager"] == {"id": "user-20", "name": "Bruno Costa"}
     assert api.structure.calls == ["names:ativo"]
     assert api.actions() == []
+
+
+def test_perfil_sem_personal_data_read_traz_o_proprio_email_completo(api: Api) -> None:
+    # ADR-055, item 1: o resolvedor nao da nenhuma permissao, e a pessoa ve os proprios dados.
+    with api.factory.begin() as session:
+        session.get(UserModel, "ativo").phone = "41999998888"
+
+    body = api.me("ativo").json()
+
+    assert_matches(body, "UserEnvelope")
+    assert body["data"]["email"] == "ativo@exemplo.com"
+    assert body["data"]["cpf"] == "52998224725"
+    assert body["data"]["phone"] == "41999998888"
+    assert not {"maskedCpf", "maskedEmail", "maskedPhone"} & set(body["data"])
 
 
 def test_estrutura_recusando_a_leitura_devolve_o_perfil_sem_vinculo(api: Api) -> None:

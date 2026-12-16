@@ -706,7 +706,7 @@ paths:
       tags: [Permissões]
       summary: Consultar as permissões efetivas do usuário autenticado
       operationId: getCurrentUserPermissions
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-requisitos: [RF-AUTH-09]
       x-sura-regras: [RN-AUTH-13]
       description: |

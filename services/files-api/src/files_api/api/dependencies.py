@@ -21,6 +21,7 @@ from files_api.application.file_query_service import FileQueryService
 from files_api.application.file_read_url_service import FileReadUrlService
 from files_api.application.file_search_service import FileSearchService
 from files_api.application.file_service import FileService
+from files_api.application.file_uploader_options import FileUploaderOptions
 from files_api.application.ports.file_repository import FileRepository
 from files_api.application.ports.malware_scanner import MalwareScanner
 from files_api.application.ports.object_storage import ObjectStorage
@@ -31,16 +32,29 @@ from files_api.application.ports.permission_resolver import (
 from files_api.application.ports.read_url_signer import ReadUrlSigner
 from files_api.application.ports.security_event_log import SecurityEventLog
 from files_api.application.ports.upload_url_signer import UploadUrlSigner
+from files_api.application.ports.user_directory import UserDirectory
 from files_api.application.quarantine import QuarantineVerification
+from files_api.application.upload_completion import (
+    ImmediateVerification,
+    UploadCompletion,
+    UploadEventLog,
+)
 from files_api.domain.permissions import Principal
+from files_api.domain.upload_policy import UploadPolicy
 from files_api.infrastructure.audit import StructuredLogSecurityEventLog
-from files_api.infrastructure.clients import AuthApiPermissionResolver, CircuitBreaker
+from files_api.infrastructure.clients import (
+    AuthApiPermissionResolver,
+    CircuitBreaker,
+    UsersApiLookupClient,
+)
 from files_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
+from files_api.infrastructure.clients.service_token import build_service_token_provider
+from files_api.infrastructure.clients.users_api_lookup import USERS_LOOKUP_FAILED
+from files_api.infrastructure.content_validators import default_content_validators
 from files_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
 )
-from files_api.infrastructure.images import PillowContentInspector, PillowJpegConverter
 from files_api.infrastructure.repositories import (
     InMemoryFileRepository,
     PostgresFileRepository,
@@ -56,6 +70,7 @@ from files_api.infrastructure.storage import (
     S3UploadUrlSigner,
     create_s3_client,
 )
+from files_api.infrastructure.upload_event_log import StructuredUploadEventLog
 from files_api.settings import (
     SCAN_BACKEND_SIMULATED,
     FilesSettings,
@@ -182,10 +197,41 @@ def build_quarantine_verification(
     return QuarantineVerification(
         repository=repository,
         contents=build_file_contents(settings),
-        inspector=PillowContentInspector(),
-        converter=PillowJpegConverter(),
+        validators=default_content_validators(),
         scanner=build_malware_scanner(settings),
         security_events=build_security_event_log(settings),
+    )
+
+
+def build_upload_policy(settings: FilesSettings) -> UploadPolicy:
+    """Documento e audio so com varredura configurada (ADR-053, item 2; SPEC-001, R4)."""
+
+    return UploadPolicy(scan_configured=bool(settings.scan_backend))
+
+
+@lru_cache
+def get_upload_policy() -> UploadPolicy:
+    return build_upload_policy(get_files_settings())
+
+
+@lru_cache
+def get_upload_event_log() -> UploadEventLog:
+    return StructuredUploadEventLog(env=get_files_settings().sura_env)
+
+
+@lru_cache
+def get_quarantine_storage() -> ObjectStorage:
+    return build_quarantine_storage(get_files_settings())
+
+
+@lru_cache
+def get_immediate_verification() -> ImmediateVerification:
+    """Verificacao depois da resposta de `completeFileUpload`, no mesmo processo (R1)."""
+
+    settings = get_files_settings()
+    return ImmediateVerification(
+        verification=build_quarantine_verification(settings, get_file_repository()),
+        events=get_upload_event_log(),
     )
 
 
@@ -219,20 +265,63 @@ def get_permission_resolver() -> PermissionResolver:
 def get_file_service(
     repository: Annotated[FileRepository, Depends(get_file_repository)],
     upload_url_signer: Annotated[UploadUrlSigner, Depends(get_upload_url_signer)],
+    policy: Annotated[UploadPolicy, Depends(get_upload_policy)],
 ) -> FileService:
-    return FileService(repository=repository, upload_url_signer=upload_url_signer)
+    return FileService(repository=repository, upload_url_signer=upload_url_signer, policy=policy)
+
+
+def get_upload_completion(
+    repository: Annotated[FileRepository, Depends(get_file_repository)],
+    quarantine: Annotated[ObjectStorage, Depends(get_quarantine_storage)],
+    events: Annotated[UploadEventLog, Depends(get_upload_event_log)],
+) -> UploadCompletion:
+    return UploadCompletion(repository=repository, quarantine=quarantine, events=events)
+
+
+@lru_cache
+def get_user_directory() -> UserDirectory:
+    return build_user_directory(get_files_settings())
+
+
+def build_user_directory(settings: FilesSettings) -> UserDirectory:
+    """Nomes de quem enviou, pelo Servico de Usuarios com o token de servico (R6)."""
+
+    return UsersApiLookupClient(
+        client=httpx.Client(
+            base_url=settings.users_api_base_url,
+            timeout=settings.users_api_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.users_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.users_api_circuit_reset_seconds,
+        ),
+        max_retries=settings.users_api_max_retries,
+        failure_log=DependencyFailureLog(
+            "users-api", env=settings.sura_env, event_type=USERS_LOOKUP_FAILED
+        ),
+        service_tokens=build_service_token_provider(settings),
+    )
 
 
 def get_file_query_service(
     repository: Annotated[FileRepository, Depends(get_file_repository)],
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
 ) -> FileQueryService:
-    return FileQueryService(repository=repository)
+    return FileQueryService(repository=repository, users=users)
 
 
 def get_file_search_service(
     repository: Annotated[FileRepository, Depends(get_file_repository)],
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
 ) -> FileSearchService:
-    return FileSearchService(repository=repository)
+    return FileSearchService(repository=repository, users=users)
+
+
+def get_file_uploader_options(
+    repository: Annotated[FileRepository, Depends(get_file_repository)],
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
+) -> FileUploaderOptions:
+    return FileUploaderOptions(repository=repository, users=users)
 
 
 def get_file_read_url_service(
