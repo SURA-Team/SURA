@@ -112,6 +112,8 @@ def test_tres_permissoes_sem_escopo_e_com_descricao() -> None:
         "chat.generalChannel.publish",
         "chat.channels.create",
         "chat.channels.manage",
+        # SPEC-031 (T067; ADR-063, item 1).
+        "chat.messages.moderate",
     )
     assert all(PERMISSION_ALLOWED_SCOPES[code] == () for code in PERMISSION_CATALOG)
     assert set(PERMISSION_DESCRIPTIONS) == set(PERMISSION_CATALOG)

@@ -4,6 +4,10 @@ Cada instancia guarda as conexoes que aceitou, por usuario. A entrega e em paral
 `CHAT_REALTIME_FANOUT_CONCURRENCY` envios ao mesmo tempo, cada um com o timeout de
 `CHAT_REALTIME_FANOUT_TIMEOUT_SECONDS`; a conexao que falha e fechada e sai do registro
 (pesquisa R5). Tudo roda no laco de eventos da instancia.
+
+As conversas sao distribuidas ao mesmo tempo (fila por conversa da escuta). Por isso a
+conexao sai do registro antes da primeira espera: quem chega depois ja nao a encontra, e
+ela nao e fechada nem avisada duas vezes.
 """
 
 from __future__ import annotations
@@ -96,7 +100,7 @@ class InMemoryConnectionRegistry:
         return DeliveryResult(delivered=delivered, failed=len(results) - delivered)
 
     async def close_user(self, user_id: str, reason: str) -> int:
-        connections = list(self._by_user.get(user_id, {}).values())
+        connections = list(self._by_user.pop(user_id, {}).values())
         await asyncio.gather(*(self._close_with_event(c, reason) for c in connections))
         return len(connections)
 
@@ -107,15 +111,16 @@ class InMemoryConnectionRegistry:
             for connection in list(connections.values())
             if is_connection_expired(connection.expires_at, now)
         ]
+        for connection in expired:
+            self.unregister(connection)
         await asyncio.gather(
             *(self._close_with_event(c, CloseReason.EXPIRED.value) for c in expired)
         )
         return len(expired)
 
     async def _close_with_event(self, connection: RealtimeConnection, reason: str) -> None:
-        """Avisa o motivo (melhor esforco), fecha e tira do registro."""
+        """Avisa o motivo (melhor esforco) e fecha; quem chama ja a tirou do registro."""
 
-        self.unregister(connection)
         # O aparelho trata o fechamento sem aviso como queda.
         with contextlib.suppress(Exception):
             await asyncio.wait_for(
@@ -129,6 +134,9 @@ class InMemoryConnectionRegistry:
         )
 
     async def _drop(self, connection: RealtimeConnection, code: int, reason: str) -> None:
+        if not self.is_registered(connection):
+            # Outra entrega ou um fechamento ja cuidou dela.
+            return
         self.unregister(connection)
         await self._close_socket(connection, code)
         self._log.connection_closed(

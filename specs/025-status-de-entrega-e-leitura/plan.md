@@ -105,6 +105,15 @@ Ponto em aberto: **DEC-098** (pendente, para a Bianca). `[NEEDS CLARIFICATION: D
 | D10 | Campo opcional `ConversationViewer.awaitingCounterpartAcceptance`, verdadeiro na conversa 1 pra 1 enquanto o colega não aceitou, sem dizer se ele arquivou ou excluiu ([R6](research.md#r6-leitura-escondida-em-solicitações)); acrescentado na análise de 2026-12-10 | Sem ele, o aplicativo de quem enviou não tem como mostrar o aviso do CHAT 25.09: `viewer.requestStatus` só traz o estado do próprio colaborador | Tirar o campo; o aviso do CHAT 25.09 sai da tela |
 | D9 | Esta spec cria a folha de ações da mensagem (toque longo) com "Informações da mensagem" nas mensagens próprias em grupo; a SPEC-030 e a SPEC-031 acrescentam as ações delas na mesma folha ([R13](research.md#r13-aplicativo)) | O CHAT 25.07 é desta spec, e a folha ainda não existe no aplicativo | Mover "Informações da mensagem" para outro ponto de entrada, com frame da UX/UI |
 
+### Da implementação (Fase 2, depois do merge da `dev` com a SPEC-031 e a SPEC-032)
+
+| Id | Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-16) | Motivo | Como desfazer |
+| --- | --- | --- | --- |
+| D11 | A migração tem a revisão `20261210_chat_s025_recibos` e `down_revision = "20261210_chat032"`, a cabeça da `dev`, no lugar da `chat002` (T3) | A `dev` trouxe a `chat031` e a `chat032`; sem o encadeamento, o Alembic teria duas cabeças | Refazer o `down_revision` quando outra migração entrar antes desta, como manda a T3 |
+| D12 | A porta `RequestStatusReader` recebe os repositórios da transação de quem chama (`request_status(repositories, conversation_id, user_id)`) | O adaptador real da T059 lê `conversation_participants.request_status` na mesma transação que grava a leitura, sem abrir outra | Trocar a assinatura por uma sem os repositórios e abrir uma leitura própria no adaptador |
+| D13 | O `ReceiptService` não falha quem chama: a confirmação inválida devolve falso e a entrega implícita, com erro, só registra `chat_receipts_failed`. A leitura (`record_read`) roda na transação de quem chama, e o erro dela sobe, como o do `advance_read` | A entrega é secundária à resposta (R2); a leitura é parte do avanço da marca, que já desfaz tudo junto | Engolir também o erro da leitura, com savepoint próprio |
+| D14 | O teste do expurgo (T063) entra já com a base, porque o #206 recebeu merge e o `ON DELETE CASCADE` nasce na migração da T005 | Confere a cascata junto com a tabela que a cria | Mover o teste para a Fase 6, sem mudar o conteúdo |
+
 Nenhuma decisão nova é de mão única pelo teste do `AGENTS.md`: nada altera dado já salvo em produção (a SPEC-024 ainda não está em produção), o contrato só recebe acréscimos, a regra de quem vê a leitura já está decidida (DEC-006 q1, DEC-015 q6, FR-007) e não há custo nem fornecedor.
 
 ## Contratos e decisões do acervo

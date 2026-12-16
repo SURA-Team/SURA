@@ -1,6 +1,8 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import AppModal from "@/components/ui/AppModal";
+import { BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import SkeletonList from "@/components/ui/SkeletonList";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
@@ -11,6 +13,11 @@ import ConversationHeader, {
 } from "@/features/chat/components/ConversationHeader";
 import ConversationIcon from "@/features/chat/components/ConversationIcon";
 import MessageArea from "@/features/chat/components/MessageArea";
+import MessageActions from "@/features/chat/components/MessageActions";
+import useMessageChangeActions, {
+  offlineNoticeOfSection,
+} from "@/features/chat/components/MessageActions/change-sections";
+import MessageBubble from "@/features/chat/components/MessageBubble";
 import {
   CANNOT_WRITE_NOTICE,
   composerStateOf,
@@ -22,9 +29,12 @@ import {
   removedNoticeOf,
 } from "@/features/chat/conversation-presentation";
 import { CREATE_KIND, hasParticipantHistory, historyNoticesOf } from "@/features/chat/group-model";
+import { deletionConnectionErrorOf, deletionRefusalOf } from "@/features/chat/message-change-feedback";
 import { SEND_REFUSAL } from "@/features/chat/message-model";
 import { setOpenConversation } from "@/features/chat/open-conversation";
 import useConversationMessages, { LOAD_STATUS } from "@/features/chat/useConversationMessages";
+import useMessageDeletion, { DELETION_KIND } from "@/features/chat/useMessageDeletion";
+import useMessageEditDraft from "@/features/chat/useMessageEditDraft";
 import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
@@ -39,11 +49,51 @@ const CREATED_NOTICES = Object.freeze({
   [CREATE_KIND.CHANNEL]: "Canal criado. Os participantes já podem ler as mensagens.",
 });
 
-// Sem conexão na conversa (cenário 3.1; CHAT 24.09). Os textos do frame sobre
-// enviar quando a conexão voltar não valem: o aplicativo não reenvia sozinho
-// (pesquisa, R15).
-const OFFLINE_NOTICE = "Sem conexão.";
-const OFFLINE_SUBTITLE = "Sem conexão";
+// Sem conexão na conversa (cenário 3.1; CHAT 24.09): as mensagens escritas
+// esperam a internet e são enviadas sozinhas quando ela volta (DEC-111, que
+// substitui a DEC-050 q1).
+const OFFLINE_NOTICE = "Sem internet. As mensagens serão enviadas quando a internet voltar.";
+const OFFLINE_SUBTITLE = "Aguardando conexão";
+
+// Edição salva (SPEC-031, CHAT 31.06).
+const EDITED_NOTICE = "Mensagem editada.";
+
+// Confirmação da exclusão da própria mensagem (SPEC-031, T060; CHAT 31.08). A
+// da remoção pela moderação (T071; CHAT 31.09) fica em `deletionConfirmationOf`.
+const DELETE_CONFIRMATION = Object.freeze({
+  iconName: "trash",
+  title: "Excluir esta mensagem?",
+  description: "Ela vira “Mensagem apagada” para todos. Não dá para desfazer.",
+  confirmLabel: "Sim, excluir",
+});
+
+/**
+ * Textos da confirmação (CHAT 31.08 e 31.09), ou `null` sem confirmação
+ * aberta. Na remoção pela moderação (T071), o título diz o primeiro nome do
+ * autor da mensagem.
+ */
+function deletionConfirmationOf(deletion, messages) {
+  if (!deletion.isConfirming && !deletion.isDeleting) return null;
+  if (deletion.kind === DELETION_KIND.DELETE) return DELETE_CONFIRMATION;
+  if (deletion.kind !== DELETION_KIND.REMOVE) return null;
+
+  const target = messages.find((item) => item.id === deletion.messageId);
+  const firstName = firstNameOf(target?.author?.name) || "Colega";
+
+  return {
+    iconName: "shield-check",
+    title: `Remover a mensagem de ${firstName}?`,
+    description: "Ela vira “Removida pela moderação” para todos. A remoção fica registrada.",
+    confirmLabel: "Sim, remover",
+  };
+}
+
+/** Aviso do envio sozinho das mensagens que esperavam (CHAT 24.10). */
+function flushedNoticeOf(count) {
+  return count === 1
+    ? "Internet de volta. 1 mensagem enviada."
+    : `Internet de volta. ${count} mensagens enviadas.`;
+}
 
 /**
  * Conversa (SPEC-022, história 2; SPEC-024; CHAT 22.10, 22.18 a 22.20, 22.25,
@@ -68,8 +118,10 @@ const OFFLINE_SUBTITLE = "Sem conexão";
  * (`?created=group|channel`), o aviso flutuante confirma que deu certo.
  *
  * Enquanto a conexão em tempo real está fora, a faixa de sem conexão aparece
- * no topo e o cabeçalho diz "Sem conexão" (CHAT 24.09); quando ela volta, o
- * aviso flutuante "Conectado de novo." (CHAT 24.10).
+ * no topo e o cabeçalho diz "Aguardando conexão" (CHAT 24.09). Quando ela
+ * volta, as mensagens que esperavam são enviadas sozinhas, e o aviso flutuante
+ * diz quantas foram (CHAT 24.10); sem mensagens esperando, o aviso é
+ * "Conectado de novo.".
  */
 export default function ConversationScreen() {
   const { id, created } = useLocalSearchParams();
@@ -103,6 +155,55 @@ export default function ConversationScreen() {
     [reload],
   );
   const messages = useConversationMessages(conversationId, context, { onRefusal: handleRefusal });
+  const { hideFlushed } = messages;
+  const hideFlushedAndReconnected = useCallback(() => {
+    hideFlushed();
+    hideReconnectedNotice();
+  }, [hideFlushed, hideReconnectedNotice]);
+
+  // Ações da mensagem no toque longo e modo de edição (SPEC-031, T022, T041 e
+  // T042; CHAT 31.01 a 31.06 e 31.11).
+  const [actionsMessage, setActionsMessage] = useState(null);
+  const closeActions = useCallback(() => setActionsMessage(null), []);
+  const [editedNotice, setEditedNotice] = useState(null);
+  const hideEditedNotice = useCallback(() => setEditedNotice(null), []);
+  const { applyUpdated } = messages;
+  const handleEditSaved = useCallback(
+    (message) => {
+      applyUpdated(message);
+      setEditedNotice(EDITED_NOTICE);
+    },
+    [applyUpdated],
+  );
+  const edit = useMessageEditDraft(conversationId, context, {
+    send: messages.send,
+    onSaved: handleEditSaved,
+    onMessageGone: messages.refreshLatest,
+    onRefusal: handleRefusal,
+  });
+  // Exclusão e remoção pela moderação, com a confirmação antes da chamada
+  // (T060 e T071; CHAT 31.08 e 31.09). A recusa fica abaixo do balão (CHAT
+  // 31.12 e 31.13), e a 403 ou 409 também busca a conversa de novo, para o
+  // `viewer` atualizar as ações; a falha de rede fica na confirmação (31.14).
+  const deletion = useMessageDeletion(conversationId, context, {
+    onDeleted: applyUpdated,
+    onMessageGone: messages.removeMessage,
+    onRefusal: handleRefusal,
+    onNotAllowed: reload,
+  });
+  const changeActions = useMessageChangeActions({
+    message: actionsMessage,
+    viewer: conversation?.viewer,
+    viewerId: context.userId,
+    onEdit: (message) => edit.start(message, conversation?.viewer),
+    onDelete: (message) => deletion.request(message, conversation?.viewer),
+    onRemove: (message) => deletion.request(message, conversation?.viewer),
+  });
+  const confirmation = deletionConfirmationOf(deletion, messages.messages);
+  const confirmationError = deletionConnectionErrorOf(deletion);
+  const refusal = deletionRefusalOf(deletion);
+  const deletionRefusal = refusal ? { ...refusal, onDismiss: deletion.cancel } : undefined;
+  const actionSections = changeActions.sectionsFor(actionsMessage);
 
   // A conversa aberta não fica como não lida na lista, e abri-la conta como
   // interação para a conexão em tempo real (pesquisa, R9; ADR-043, item 4).
@@ -157,8 +258,14 @@ export default function ConversationScreen() {
   }
   const showsComposer = canWrite && !messages.refusal;
 
-  const floatingNotice = createdNotice ?? reconnectedNotice;
-  const hideFloatingNotice = createdNotice ? hideCreatedNotice : hideReconnectedNotice;
+  // Durante o envio sozinho, o aviso de reconexão espera: no fim, vem o aviso
+  // de quantas foram enviadas, que também cobre a reconexão.
+  const flushedNotice = messages.flushed ? flushedNoticeOf(messages.flushed.count) : null;
+  const waitsForFlush = messages.isWaiting || messages.isFlushing;
+  const floatingNotice =
+    createdNotice ?? editedNotice ?? flushedNotice ?? (waitsForFlush ? null : reconnectedNotice);
+  let hideFloatingNotice = createdNotice ? hideCreatedNotice : hideFlushedAndReconnected;
+  if (!createdNotice && editedNotice) hideFloatingNotice = hideEditedNotice;
 
   return (
     <View style={styles.screen}>
@@ -168,7 +275,9 @@ export default function ConversationScreen() {
         onOpenDetails={openDetails}
         subtitle={isOffline ? OFFLINE_SUBTITLE : undefined}
       />
-      {isOffline ? <OfflineBanner message={OFFLINE_NOTICE} /> : null}
+      {isOffline ? (
+        <OfflineBanner message={offlineNoticeOfSection(actionSections[0]) ?? OFFLINE_NOTICE} />
+      ) : null}
       <View style={styles.body}>
         {messages.status === LOAD_STATUS.ERROR ? (
           <ScrollView contentContainerStyle={styles.stateContent}>
@@ -181,11 +290,18 @@ export default function ConversationScreen() {
           </ScrollView>
         ) : (
           <MessageArea
+            context={context}
             empty={isDirect && showsComposer ? <DirectEmpty conversation={conversation} /> : undefined}
             isLoading={messages.isLoading}
+            linkPreviewUnavailable={messages.linkPreviewUnavailable}
             messages={messages.messages}
+            deletionRefusal={deletionRefusal}
+            expiredEditMessageId={edit.expired?.messageId}
             notices={notices}
+            onDismissExpiredEdit={edit.dismissExpired}
+            onLongPressMessage={setActionsMessage}
             onRetry={messages.retry}
+            onSendAsNew={edit.sendAsNew}
             pending={messages.pending}
             showAuthors={!isDirect}
             viewerId={context.userId}
@@ -199,7 +315,51 @@ export default function ConversationScreen() {
           <Text style={styles.lockText}>{footerNotice.text}</Text>
         </View>
       ) : null}
-      {showsComposer ? <Composer onSend={messages.send} /> : null}
+      {showsComposer ? <Composer context={context} edit={edit} isOffline={isOffline} onSend={messages.send} /> : null}
+      <MessageActions
+        message={actionsMessage}
+        onClose={closeActions}
+        preview={
+          actionsMessage ? (
+            <MessageBubble
+              context={context}
+              isOwn={actionsMessage.author?.id === context.userId}
+              message={actionsMessage}
+              showAuthor={!isDirect}
+            />
+          ) : null
+        }
+        sections={actionSections}
+      />
+      <AppModal
+        description={confirmation?.description}
+        // Círculo do "Pop-Up / Ícone do estado" (DEC-078 q7; CHAT 31.08 e 31.09).
+        iconBackgroundColor={colors.palette.red[50]}
+        iconColor={colors.palette.red[700]}
+        iconName={confirmation?.iconName}
+        iconSize={32}
+        onRequestClose={deletion.cancel}
+        primaryAction={{
+          label: confirmation?.confirmLabel,
+          buttonStyle: BUTTON_STYLES.DANGER,
+          disabled: !deletion.canConfirm,
+          // A confirmação fecha sozinha quando a exclusão termina; na falha de
+          // rede, fica aberta para confirmar de novo.
+          closeOnPress: false,
+          onPress: deletion.confirm,
+        }}
+        secondaryAction={{ label: "Cancelar" }}
+        title={confirmation?.title}
+        variant="frame"
+        visible={Boolean(confirmation)}
+      >
+        {confirmationError ? (
+          <View accessibilityLiveRegion="polite" accessible style={styles.confirmationError}>
+            <Icon color={colors.palette.red[700]} name="alert-circle" size={16} />
+            <Text style={styles.confirmationErrorText}>{confirmationError}</Text>
+          </View>
+        ) : null}
+      </AppModal>
     </View>
   );
 }
@@ -242,6 +402,15 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     color: colors.palette.grey[500],
     textAlign: "center",
+  },
+  // Falha de rede na confirmação, acima dos botões (CHAT 31.14).
+  confirmationError: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
+  confirmationErrorText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.medium,
+    color: colors.palette.red[700],
   },
   // Aviso no lugar do campo de escrever (CHAT 22.18).
   lock: {

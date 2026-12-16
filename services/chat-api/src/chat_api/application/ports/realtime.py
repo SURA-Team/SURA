@@ -28,6 +28,24 @@ class RealtimeNotifier(Protocol):
         self, user_id: str, reason: str, correlation_id: str | None
     ) -> None: ...
 
+    def notify_message_updated(
+        self, conversation_id: str, message_id: str, correlation_id: str | None
+    ) -> None:
+        """Aviso `messageUpdated` da edicao e da exclusao (SPEC-031, pesquisa R6)."""
+        ...
+
+    def notify_receipts(
+        self,
+        conversation_id: str,
+        recipient_id: str,
+        from_seq: int,
+        to_seq: int,
+        correlation_id: str | None,
+    ) -> None:
+        """Aviso `receipts`: recibos de `recipient_id` mudaram nas mensagens com `seq` de
+        `from_seq` a `to_seq` (SPEC-025, data-model, "Aviso entre instancias")."""
+        ...
+
 
 class UserConnectionCloser(Protocol):
     """Fecha, em todas as instancias, as conexoes de um colaborador (pesquisa R6)."""
@@ -47,6 +65,7 @@ class RealtimeLogPort(Protocol):
         conversation_id: str,
         connections: int,
         failures: int,
+        notice_type: str | None = None,
     ) -> None: ...
 
     def fanout_skipped(

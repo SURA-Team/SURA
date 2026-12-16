@@ -8,6 +8,12 @@
   tratador. Se a conexao cair, reconecta com espera crescente. A conexao precisa ser
   direta ao PostgreSQL: um pooler em modo de transacao nao entrega os avisos.
 
+Fila por conversa (pesquisa R5): o aviso `message` entra na fila da conversa dele, e cada
+fila e tratada numa tarefa propria, em ordem. Uma conversa lenta (consulta ao Servico de
+Usuarios ou socket lento) segura so as mensagens dela, e as outras conversas seguem. O
+aviso `closeUser` e tratado na hora, em serie com a leitura: as mensagens avisadas depois
+dele ja nao encontram as conexoes do colaborador inativado (FR-008).
+
 O aviso leva so identificadores e o de correlacao: o `NOTIFY` aceita ate 8.000 bytes.
 """
 
@@ -15,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from collections import deque
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -27,6 +34,10 @@ from chat_api.infrastructure.realtime.realtime_log import RealtimeLog
 CHANNEL = "chat_realtime"
 NOTICE_MESSAGE = "message"
 NOTICE_CLOSE_USER = "closeUser"
+# SPEC-031: a mensagem mudou (edicao ou exclusao), com os mesmos campos de `message`.
+NOTICE_MESSAGE_UPDATED = "messageUpdated"
+# SPEC-025: recibos de um destinatario mudaram num intervalo de `seq` (data-model).
+NOTICE_RECEIPTS = "receipts"
 MIN_BACKOFF_SECONDS = 1.0
 MAX_BACKOFF_SECONDS = 30.0
 
@@ -61,6 +72,37 @@ class PostgresRealtimeNotifier:
             }
         )
 
+    def notify_message_updated(
+        self, conversation_id: str, message_id: str, correlation_id: str | None
+    ) -> None:
+        self._notify(
+            {
+                "type": NOTICE_MESSAGE_UPDATED,
+                "conversationId": conversation_id,
+                "messageId": message_id,
+                "correlationId": correlation_id,
+            }
+        )
+
+    def notify_receipts(
+        self,
+        conversation_id: str,
+        recipient_id: str,
+        from_seq: int,
+        to_seq: int,
+        correlation_id: str | None,
+    ) -> None:
+        self._notify(
+            {
+                "type": NOTICE_RECEIPTS,
+                "conversationId": conversation_id,
+                "recipientId": recipient_id,
+                "fromSeq": from_seq,
+                "toSeq": to_seq,
+                "correlationId": correlation_id,
+            }
+        )
+
     def _notify(self, payload: dict[str, Any]) -> None:
         self._session.execute(
             text("SELECT pg_notify(:channel, :payload)"),
@@ -77,8 +119,21 @@ def libpq_dsn(database_url: str) -> str:
     return database_url
 
 
+def notice_queue_key(payload: dict[str, Any]) -> str | None:
+    """A fila do aviso: a conversa, para `message`; `None` trata o aviso na hora."""
+
+    conversation_id = payload.get("conversationId")
+    if payload.get("type") == NOTICE_MESSAGE and isinstance(conversation_id, str):
+        return conversation_id
+    return None
+
+
 class PostgresRealtimeListener:
-    """Escuta o canal `chat_realtime` e entrega cada aviso, em ordem, ao tratador."""
+    """Escuta o canal `chat_realtime` e entrega cada aviso ao tratador.
+
+    Os avisos da mesma conversa chegam ao tratador em ordem, um de cada vez; os de
+    conversas diferentes, ao mesmo tempo.
+    """
 
     def __init__(
         self,
@@ -96,6 +151,8 @@ class PostgresRealtimeListener:
         self._max_backoff = max_backoff_seconds
         self._listening = asyncio.Event()
         self._task: asyncio.Task[None] | None = None
+        self._queues: dict[str, deque[dict[str, Any]]] = {}
+        self._workers: set[asyncio.Task[None]] = set()
 
     @property
     def is_listening(self) -> bool:
@@ -116,6 +173,11 @@ class PostgresRealtimeListener:
                 await task
             except asyncio.CancelledError:
                 pass
+        workers, self._workers = list(self._workers), set()
+        for worker in workers:
+            worker.cancel()
+        await asyncio.gather(*workers, return_exceptions=True)
+        self._queues.clear()
         self._listening.clear()
 
     async def _run(self) -> None:
@@ -152,6 +214,33 @@ class PostgresRealtimeListener:
             return
         if not isinstance(payload, dict):
             return
+        key = notice_queue_key(payload)
+        if key is None:
+            await self._handle(payload)
+            return
+        queue = self._queues.get(key)
+        if queue is not None:
+            # A fila da conversa ja tem tarefa: o aviso espera os anteriores.
+            queue.append(payload)
+            return
+        self._queues[key] = deque([payload])
+        worker = asyncio.create_task(self._drain(key), name="chat-realtime-conversation")
+        self._workers.add(worker)
+        worker.add_done_callback(self._workers.discard)
+
+    async def _drain(self, key: str) -> None:
+        """Trata a fila da conversa em ordem e a remove quando esvazia."""
+
+        queue = self._queues[key]
+        try:
+            while queue:
+                await self._handle(queue.popleft())
+        finally:
+            # Sem espera entre a fila vazia e a remocao: nenhum aviso fica sem tarefa.
+            if self._queues.get(key) is queue:
+                del self._queues[key]
+
+    async def _handle(self, payload: dict[str, Any]) -> None:
         try:
             await self._handler(payload)
         except Exception as exc:  # noqa: BLE001 - um aviso com falha nao para a escuta

@@ -317,6 +317,10 @@ class PostgresConversationRepository:
                 last_read_seq=select(ConversationModel.last_seq)
                 .where(ConversationModel.id == uuid.UUID(conversation_id))
                 .scalar_subquery(),
+                # SPEC-025 (T012): a entrega implicita tambem comeca na entrada.
+                delivered_seq=select(ConversationModel.last_seq)
+                .where(ConversationModel.id == uuid.UUID(conversation_id))
+                .scalar_subquery(),
             )
             .on_conflict_do_nothing(
                 index_elements=[

@@ -25,6 +25,14 @@ const {
   getSectorPresenceRanking,
   listSectors,
 } = require("../sectors/sectors-service");
+const {
+  getPropertySector,
+  getPropertySectorManagers,
+  listPropertySectorCollaborators,
+  replacePropertySectorManagers,
+} = require("../property-sectors/property-sectors-service");
+const { MOCK_PROPERTIES } = require("../mocks/fixtures/properties-fixtures");
+const { sectorRefsOfType } = require("../mocks/property-type-sectors-store");
 const { listJobTitles } = require("../job-titles/job-titles-service");
 const { getUserFilterOptions, listUsers } = require("../users/users-service");
 
@@ -87,6 +95,18 @@ describe("modo mock não executa rede", () => {
     await expect(getSectorPresenceRanking()).resolves.toBeTruthy();
     await expect(exportSectorsReport()).resolves.toBeTruthy();
     await expect(getPropertyTypeSectors("hotel")).resolves.toBeTruthy();
+
+    // Setor na propriedade (SPEC-009, T019).
+    const property = MOCK_PROPERTIES.find((item) => item.status !== "inactive");
+    const sectorId = sectorRefsOfType(property.type)[0].id;
+    await expect(getPropertySector(property.id, sectorId)).resolves.toBeTruthy();
+    const { etag } = await getPropertySectorManagers(property.id, sectorId);
+    await expect(
+      listPropertySectorCollaborators(property.id, sectorId, { search: "a" }),
+    ).resolves.toBeTruthy();
+    await expect(
+      replacePropertySectorManagers(property.id, sectorId, { managers: [] }, { etag, roles: ["admin"] }),
+    ).resolves.toBeTruthy();
     await expect(listJobTitles({}, { roles: ["admin"] })).resolves.toBeTruthy();
     await expect(listUsers({}, { roles: ["admin"] })).resolves.toBeTruthy();
     await expect(getUserFilterOptions()).resolves.toBeTruthy();

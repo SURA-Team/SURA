@@ -24,12 +24,16 @@ jest.mock("@/hooks/useUserPermissions", () => ({ useUserPermissionsState: jest.f
 jest.mock("@/services/properties/properties-service", () => ({
   ...jest.requireActual("@/services/properties/properties-service"),
   listProperties: jest.fn(),
+  getPropertyFormOptions: jest.fn(() => Promise.resolve({ types: [], states: [], regions: [] })),
 }));
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { useUserPermissionsState } = require("@/hooks/useUserPermissions");
-const { listProperties } = require("@/services/properties/properties-service");
+const {
+  getPropertyFormOptions,
+  listProperties,
+} = require("@/services/properties/properties-service");
 const PropertiesScreen = require("../../../app/properties/index").default;
 
 const READER = ["structures.properties.read"];
@@ -515,5 +519,69 @@ describe("painel \"Filtrar propriedades\" (TASK-ORG-029; PROP 01.1)", () => {
     expect(listProperties).toHaveBeenCalledWith(
       expect.objectContaining({ pageSize: 10, filters: expect.objectContaining({ status: "" }) }),
     );
+  });
+});
+
+// SPEC-005, história 5; estados do campo Região na tabela "Telas e estados" (D8).
+describe("campo Região do filtro", () => {
+  const REGIONS = [
+    { label: "Norte", value: "north" },
+    { label: "Centro-Oeste", value: "center_west" },
+  ];
+
+  function regionSelect() {
+    const InlineSelect = require("@/components/ui/InlineSelect").default;
+    return renderer.root.find((node) => node.type === InlineSelect && node.props.label === "Região");
+  }
+
+  async function openFilters() {
+    const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
+    await act(async () => {
+      renderer.root.findByType(SearchFilterBar).props.onFilterPress();
+    });
+  }
+
+  beforeEach(() => {
+    useUserPermissionsState.mockReturnValue(permissionsState(READER));
+    listProperties.mockResolvedValue(page([PROPERTY]));
+  });
+
+  it("carregando: o campo avisa e a lista continua", async () => {
+    getPropertyFormOptions.mockReturnValueOnce(new Promise(() => {}));
+    await render();
+    await openFilters();
+
+    expect(regionSelect().props.placeholder).toBe("Carregando as opções…");
+    expect(regionSelect().props.options).toEqual([{ label: "Todas as regiões", value: "" }]);
+    expect(hasText("Sede Curitiba")).toBe(true);
+  });
+
+  it("disponível: as opções do servidor, com \"Todas as regiões\" primeiro", async () => {
+    getPropertyFormOptions.mockResolvedValueOnce({ types: [], states: [], regions: REGIONS });
+    await render();
+    await openFilters();
+
+    expect(regionSelect().props.options).toEqual([
+      { label: "Todas as regiões", value: "" },
+      ...REGIONS,
+    ]);
+  });
+
+  it("erro ao obter as opções: só o campo Região fica indisponível", async () => {
+    getPropertyFormOptions.mockRejectedValueOnce(new Error("indisponível"));
+    await render();
+    await openFilters();
+
+    expect(regionSelect().props.placeholder).toBe("Indisponível");
+    expect(hasText(
+      "Não foi possível carregar as regiões. Os outros filtros e a lista continuam funcionando.",
+    )).toBe(true);
+    expect(regionSelect().props.options).toEqual([{ label: "Todas as regiões", value: "" }]);
+    expect(hasText("Sede Curitiba")).toBe(true);
+    const InlineSelect = require("@/components/ui/InlineSelect").default;
+    const type = renderer.root.find(
+      (node) => node.type === InlineSelect && node.props.label === "Tipo de propriedade",
+    );
+    expect(type.props.options.length).toBe(3);
   });
 });

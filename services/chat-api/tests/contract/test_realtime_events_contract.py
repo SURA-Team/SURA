@@ -85,8 +85,13 @@ def test_message_created_valida_com_e_sem_client_message_id() -> None:
         assert_asyncapi_schema(event, "MessageCreatedEvent")
         assert event["data"]["message"]["body"] == MESSAGE.body
         assert event["data"]["message"]["seq"] == 42
+        # SPEC-031: `kind` em todos.
+        assert event["data"]["message"]["kind"] == "text"
     assert for_author["data"]["message"]["clientMessageId"] == MESSAGE.client_message_id
     assert "clientMessageId" not in for_other["data"]["message"]
+    # SPEC-031: `editableUntil` so ao autor.
+    assert for_author["data"]["message"]["editableUntil"] == "2026-12-08T12:15:00Z"
+    assert "editableUntil" not in for_other["data"]["message"]
 
 
 def test_connection_closing_valida_nos_dois_motivos() -> None:
@@ -110,3 +115,33 @@ def test_connection_closing_valida_nos_dois_motivos() -> None:
 def test_pong_valida() -> None:
     assert_asyncapi_payload(pong_event(), "pong")
     assert_asyncapi_payload({"action": "ping"}, "ping")
+
+
+def test_message_created_com_a_previa_de_link_valida() -> None:
+    """SPEC-032, T039 (cenario 2.1): o evento leva `linkPreview` pelo esquema `Message`."""
+
+    from chat_api.domain.link_preview import AttachedLinkPreview
+
+    registry = _registry()
+    socket = FakeWebSocket()
+    connection = _connection("u-2", socket, NOW + timedelta(minutes=15))
+    preview = AttachedLinkPreview(
+        id=str(uuid.uuid4()),
+        url="https://exemplo.com.br/escala",
+        title="Escala da semana",
+        description=None,
+        site_name="Exemplo",
+        has_image=False,
+    )
+
+    run_async(registry.deliver([(connection, message_created_event(MESSAGE, AUTHOR, False, preview))]))
+
+    [event] = socket.events("message.created")
+    assert_asyncapi_schema(event, "MessageCreatedEvent")
+    assert event["data"]["message"]["linkPreview"] == {
+        "id": preview.id,
+        "url": "https://exemplo.com.br/escala",
+        "title": "Escala da semana",
+        "siteName": "Exemplo",
+        "hasImage": False,
+    }
