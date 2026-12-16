@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-AUTH-007
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-12-04
+atualizado_em: 2026-12-16
 tags:
   - tipo/feature
   - status/aprovado
@@ -104,7 +104,7 @@ O [ADR-009](../../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoe
 
 Os limites e as janelas por rota foram aprovados pelo FR-011 da [SPEC-003 — Limite de requisições entre gateway e Auth API](../../../../specs/003-limite-de-requisicoes/spec.md) e continuam configuráveis por ambiente.
 
-O limite fica nos dois lugares, como o ADR-009 determina: o gateway de API limita o volume bruto por endereço IP, antes de alcançar a Auth API, e a Auth API limita por identidade e por operação sensível, com os valores acima. A regra do gateway é a da decisão R9 da pesquisa da SPEC-003 e depende da TASK-INFRA-009.
+O limite fica nos dois lugares, como o ADR-009 determina: o gateway de API limita o volume bruto por endereço IP, antes de alcançar a Auth API, e a Auth API limita por identidade e por operação sensível, com os valores acima. A regra do gateway é a da decisão R9 da pesquisa da SPEC-003, é entregue pela SPEC-041, spec de continuação da SPEC-003 ([DEC-120](https://suricatotask.lovable.app/decisoes)), e depende da TASK-INFRA-009.
 
 ---
 

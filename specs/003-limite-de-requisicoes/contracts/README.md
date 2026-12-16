@@ -13,7 +13,7 @@ Nenhuma rota, nenhum campo e nenhum código de erro novo. Só mudam descrições
 
 ## Respostas do gateway
 
-A resposta 429 da regra do WAF (R9 da [pesquisa](../research.md)) reproduz o componente `RateLimitExceeded` do contrato, com o mesmo corpo e um `Retry-After` fixo de 300 segundos. Ela não acrescenta resposta nova ao contrato.
+A resposta 429 da regra do WAF (R9 da [pesquisa](../research.md)) reproduz o componente `RateLimitExceeded` do contrato, com o mesmo corpo e um `Retry-After` fixo de 300 segundos. Ela não acrescenta resposta nova ao contrato. A regra é implementada pela SPEC-041, spec de continuação desta ([DEC-120](https://suricatotask.lovable.app/decisoes) q1).
 
 ## Eventos de auditoria
 

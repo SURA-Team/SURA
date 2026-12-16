@@ -19,7 +19,7 @@ Esta spec descreve só o que ainda falta. O comportamento já entregue está nos
 - [ADR-014 — Recuperação de senha com código de seis dígitos](../../docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md): o esgotamento das tentativas do código (HTTP 400, `PASSWORD_CODE_ATTEMPTS_EXCEEDED`) é distinto do excesso de requisições (HTTP 429).
 - [Requisitos não funcionais de Autenticação e Acessos](../../docs/02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md): `RNF-SEG-08`, `RNF-SEG-10` e `RNF-LGPD-01`.
 - [Contrato OpenAPI de Autenticação e Acessos](../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml): respostas `RateLimitExceeded` e `RateLimiterUnavailable` já registradas.
-- [TASK-AUTH-022](../../docs/09-tasks/backend/task-auth-022-dividir-limite-de-requisicoes.md), substituída por esta spec, e as Tasks de infraestrutura que esta spec consome: [TASK-INFRA-002](../../docs/09-tasks/infraestrutura/task-infra-002-provisionar-redis-gerenciado.md), [TASK-INFRA-003](../../docs/09-tasks/infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) e [TASK-INFRA-009](../../docs/09-tasks/infraestrutura/task-infra-009-provisionar-gateway-de-api-e-waf.md).
+- [TASK-AUTH-022](../../docs/09-tasks/backend/task-auth-022-dividir-limite-de-requisicoes.md), substituída por esta spec, e as Tasks de infraestrutura que esta spec consome: [TASK-INFRA-002](../../docs/09-tasks/infraestrutura/task-infra-002-provisionar-redis-gerenciado.md) e [TASK-INFRA-003](../../docs/09-tasks/infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md). A [TASK-INFRA-009](../../docs/09-tasks/infraestrutura/task-infra-009-provisionar-gateway-de-api-e-waf.md) passou para a SPEC-041 com a história 3 ([DEC-120](https://suricatotask.lovable.app/decisoes) q1).
 
 ## Esclarecimentos
 
@@ -31,6 +31,11 @@ Esta spec descreve só o que ainda falta. O comportamento já entregue está nos
 - P: Nesta spec, alguém é avisado quando uma conta é bloqueada? Se for, quem é avisado e por qual canal? → R: A pessoa bloqueada recebe um e-mail, no máximo um por hora, com orientação para redefinir a senha. O aviso ao suporte (RF-AUTH-13) fica para uma spec futura, com um canal de administradores no Chat do SURA que recebe mensagem automática quando há atividade suspeita.
 - P: Quais limites e janelas valem para cada rota da Auth API e para o limite por origem do gateway, e onde ficam definidos? → R: Os padrões atuais da Auth API passam a ser os valores aprovados. O limite por origem do gateway é definido pelo Tech Lead no `plan.md`, considerando que vários colaboradores de um hotel saem pela mesma origem.
 - P: Uma conta que existe, mas não pode entrar (convite expirado ou cancelado), também recebe o e-mail de aviso de bloqueio? → R: Não. O aviso vai só para usuários em situação que permite iniciar sessão (RN-AUTH-01: ativo, convidado ou cadastro pendente).
+
+### Sessão 2026-12-15 ([DEC-120](https://suricatotask.lovable.app/decisoes))
+
+- P: A história 3 (T029 a T032) e a T036, travadas pela TASK-INFRA-009 desde 2026-12-04, saem desta spec e viram uma spec de continuação, para o PR #139 ir à revisão com o resto? → R: Sim. Elas estão travadas há mais dos 3 dias úteis que a regra 9 de "Spec-Driven Development" do `AGENTS.md` admite, e o PR #139 vai à revisão com o que já está feito e testado (DEC-120 q1, Bee, 2026-12-15).
+- P: Quem abre a spec de continuação, e com qual número? → R: Quem implementa esta spec, com o próximo número livre de spec; ela depende da TASK-INFRA-009 e é ligada a ela no Suricato (DEC-120 q2, Bee, 2026-12-15). A continuação é a SPEC-041 — Limite por origem no gateway de API.
 
 ## Telas e estados
 
@@ -83,23 +88,13 @@ Quem opera o SURA precisa que o limite por origem funcione atrás do gateway de 
 
 ### História de usuário 3 - Limitar por origem no gateway de API (Prioridade: P3)
 
-Quem opera o SURA precisa que o volume bruto por origem seja recusado no gateway, antes de alcançar a Auth API, como o ADR-009 determina. A Auth API deixa de ser a primeira barreira contra volume e passa a limitar só por identidade e por operação sensível.
-
-**Por que esta prioridade**: depende do gateway de API e do WAF de cada ambiente (TASK-INFRA-009) e do armazenamento dos contadores de cada ambiente (TASK-INFRA-002); só pode ser entregue e verificada nos ambientes na nuvem quando eles existirem.
-
-**Teste independente**: pode ser testada, em cada ambiente com gateway, gerando volume acima do limite de uma única origem e conferindo que as requisições excedentes são recusadas no gateway e não chegam à Auth API.
-
-**Cenários de aceite**:
-
-1. **Dado** um ambiente com o gateway provisionado, **quando** uma única origem excede o limite por origem, **então** o gateway recusa as requisições excedentes e a Auth API não as recebe.
-2. **Dado** o limite por origem do gateway, **quando** ele é aplicado, **então** não depende de identidade, e-mail ou token.
-3. **Dado** ambientes distintos, **quando** o limite de um deles é alterado, **então** os demais não são afetados.
+*(Saiu desta spec: a história passou para a spec de continuação SPEC-041 — Limite por origem no gateway de API, porque depende do gateway de API e do WAF da TASK-INFRA-009, ainda não entregues; [DEC-120](https://suricatotask.lovable.app/decisoes) q1. O valor do limite por origem continua decidido na R9 da [pesquisa](research.md).)*
 
 ---
 
 ### História de usuário 4 - Confirmar o comportamento com várias instâncias e com o armazenamento dos contadores indisponível (Prioridade: P3)
 
-Quem valida a entrega precisa de evidência, nos ambientes onde o armazenamento dos contadores e a Auth API existem, de que os contadores são compartilhados entre instâncias e de que a indisponibilidade desse armazenamento impede a operação em vez de liberá-la. O comportamento já foi entregue e está descrito no FEAT-AUTH-007; falta a verificação ponta a ponta com duas instâncias e a conferência nos ambientes na nuvem.
+Quem valida a entrega precisa de evidência, nos ambientes onde o armazenamento dos contadores e a Auth API existem, de que os contadores são compartilhados entre instâncias e de que a indisponibilidade desse armazenamento impede a operação em vez de liberá-la. O comportamento já foi entregue e está descrito no FEAT-AUTH-007; falta a verificação ponta a ponta com duas instâncias. A conferência nos ambientes na nuvem saiu desta spec e passou para a SPEC-041 ([DEC-120](https://suricatotask.lovable.app/decisoes) q1).
 
 **Por que esta prioridade**: o comportamento existe; falta provar que continua válido com o bloqueio por identidade e com o gateway à frente.
 
@@ -135,7 +130,7 @@ Quem valida a entrega precisa de evidência, nos ambientes onde o armazenamento 
 - **FR-006**: Quando o armazenamento dos contadores estiver indisponível, o sistema DEVE impedir a operação protegida com HTTP 503 e `AUTH_RATE_LIMIT_UNAVAILABLE`, e NUNCA permiti-la sem contagem, inclusive no bloqueio por identidade.
 - **FR-007**: Nenhuma chave de contador DEVE conter e-mail, token ou senha em claro, e a chave do login DEVE passar a seguir o mesmo tratamento já dado à solicitação de redefinição de senha (`RNF-LGPD-01`).
 - **FR-008**: A Auth API DEVE identificar a origem da requisição pelo endereço do cliente informado pelo gateway quando a requisição passar por ele, e NÃO DEVE aceitar origem declarada por um cliente que não passou pelo gateway.
-- **FR-009**: O gateway de API de cada ambiente DEVE aplicar o limite de volume por origem, agregado pelo endereço IP, sem depender de identidade, e DEVE recusar o excesso antes de alcançar a Auth API. A agregação também pelo cliente, prevista no ADR-009, entra quando o contrato tiver um cabeçalho que identifique o cliente.
+- **FR-009**: *(Saiu desta spec com a história 3 e passou para a SPEC-041; [DEC-120](https://suricatotask.lovable.app/decisoes) q1.)*
 - **FR-010**: Os limites e as janelas de cada rota protegida da Auth API (login, renovação, solicitação, verificação e conclusão da redefinição de senha) e do limite por origem do gateway DEVEM ser aprovados e registrados no acervo, e DEVEM continuar configuráveis por ambiente sem alteração de código.
 - **FR-011**: Os valores aprovados em FR-010 para a Auth API são os padrões atuais da implementação, que passam a valer como aprovados:
   - login: 5 requisições em 60 segundos por origem e identidade, sem prejuízo do bloqueio por identidade de FR-001;
@@ -166,13 +161,13 @@ Quem valida a entrega precisa de evidência, nos ambientes onde o armazenamento 
 - **SC-003**: 100% das requisições a uma rota protegida, com o armazenamento dos contadores indisponível, são impedidas, e nenhuma é executada sem contagem.
 - **SC-004**: Em inspeção dos contadores gravados, 0 chaves contêm e-mail, token ou senha em claro.
 - **SC-005**: Atrás do gateway, o limite de uma origem não reduz a capacidade de outra: requisições de origens diferentes dentro do limite de cada uma são todas aceitas.
-- **SC-006**: Em cada ambiente com gateway, o volume acima do limite por origem é recusado antes de alcançar a Auth API (0 requisições excedentes registradas na Auth API).
+- **SC-006**: *(Saiu desta spec com a história 3 e passou para a SPEC-041; [DEC-120](https://suricatotask.lovable.app/decisoes) q1.)*
 - **SC-007**: 100% das redefinições de senha concluídas por uma identidade bloqueada encerram o bloqueio na hora, e o login seguinte com a nova senha é aceito.
 - **SC-008**: Cada identidade existente recebe no máximo 1 e-mail de aviso de bloqueio por hora, qualquer que seja o número de bloqueios no período, e 0 e-mails são enviados para identidades inexistentes.
 
 ## Premissas
 
-- O Redis de cada ambiente (TASK-INFRA-002), o ambiente local com Redis (TASK-INFRA-003) e o gateway de API com WAF de cada ambiente (TASK-INFRA-009) são entregues por essas Tasks; esta spec os consome. Os cenários que dependem dos ambientes na nuvem só são verificáveis depois delas.
+- O Redis de cada ambiente (TASK-INFRA-002) e o ambiente local com Redis (TASK-INFRA-003) são entregues por essas Tasks; esta spec os consome. O gateway de API com WAF de cada ambiente (TASK-INFRA-009) e a conferência nos ambientes na nuvem ficaram com a SPEC-041 ([DEC-120](https://suricatotask.lovable.app/decisoes) q1).
 - A divisão de responsabilidades (gateway por origem; Auth API por identidade e operação sensível), o modo *fail closed*, o HTTP 429 com `AUTH_RATE_LIMIT_EXCEEDED` e o HTTP 503 com `AUTH_RATE_LIMIT_UNAVAILABLE` já estão decididos no ADR-009 e no contrato e não são rediscutidos aqui.
 - O bloqueio por identidade usa a mesma resposta HTTP 429 com `AUTH_RATE_LIMIT_EXCEEDED` dos demais limites; se for preciso um código distinto, isso é decisão do plano e do contrato.
 - O que o FEAT-AUTH-007 já entrega (limite por rota, `Retry-After`, limite avaliado antes da credencial, limites configuráveis por ambiente) não é refeito: esta spec só o preserva e o verifica com o bloqueio por identidade e com o gateway.

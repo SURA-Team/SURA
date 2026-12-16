@@ -9,7 +9,7 @@ Roteiro para provar, de ponta a ponta, os cenários de aceite. Cada bloco aponta
 - O ambiente local do [README da raiz](../../README.md), com o Docker Compose de `infra/compose/` (ADR-022): `postgres`, `redis`, `mailpit`, `toxiproxy`, `auth-api` e `gateway`.
 - Um usuário ativo de teste com senha conhecida. Use o administrador inicial ou um convite concluído, conforme o README da `auth-api`.
 - `curl` e acesso ao Mailpit (`http://localhost:8025`).
-- Para a história 3 e a conferência na nuvem: o ambiente de homologação com o gateway de API e o WAF da TASK-INFRA-009 e o Redis da TASK-INFRA-002.
+- A história 3 e a conferência na nuvem saíram desta spec e passaram para a SPEC-041 ([DEC-120](https://suricatotask.lovable.app/decisoes) q1).
 
 Nos exemplos, `GW=http://localhost:8080/api/v1` é o gateway local, e `API=http://localhost:8000/api/v1` é a Auth API direta. Confira as portas no `docker-compose.yml`.
 
@@ -43,9 +43,7 @@ Resultado esperado: tudo verde; os testes de integração rodam, sem ser pulados
 
 ## 3. Limite por origem no gateway (história 3, só na nuvem)
 
-1. **Excesso recusado no gateway (cenário 1):** em homologação, com a regra do WAF em modo de bloqueio, gere a partir de um IP só mais requisições que o limite por origem em 5 minutos. As excedentes recebem 429 com o corpo de `RateLimitExceeded`, e o registro de acesso da Auth API não mostra essas requisições (SC-006).
-2. **Sem identidade (cenário 2):** confira no Terraform que a regra agrega só pelo IP, sem e-mail, token ou corpo.
-3. **Ambientes independentes (cenário 3):** mude o limite da variável de homologação e aplique. O WAF de desenvolvimento e o de produção continuam com o valor anterior.
+*(Saiu desta spec: o bloco passou para a SPEC-041, com a história 3; [DEC-120](https://suricatotask.lovable.app/decisoes) q1.)*
 
 ## 4. Várias instâncias e Redis indisponível (história 4)
 
@@ -55,4 +53,4 @@ Resultado esperado: tudo verde; os testes de integração rodam, sem ser pulados
 
 ## O que vai na descrição do PR
 
-O resultado dos blocos 3 e 4 na homologação na nuvem e a confirmação visual do e-mail no Mailpit, conforme o princípio VI da constituição e a regra 9 da seção "Spec-Driven Development" do `AGENTS.md`.
+O resultado dos blocos 1, 2 e 4 no ambiente local e a confirmação visual do e-mail no Mailpit, conforme o princípio VI da constituição e a regra 9 da seção "Spec-Driven Development" do `AGENTS.md`. O bloco 3 e a conferência na homologação na nuvem ficaram com a SPEC-041 ([DEC-120](https://suricatotask.lovable.app/decisoes) q1).

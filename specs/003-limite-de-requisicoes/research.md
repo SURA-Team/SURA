@@ -92,14 +92,14 @@ O texto do e-mail vem da UX/UI, conforme a seção "Telas e estados" da spec. A 
 
 ## R9. Limite por origem no gateway de API
 
-**Decisão** (Tech Lead, 2026-11-27; o valor é revisto pela medição em modo de contagem da tarefa T032): uma regra de limite por taxa do WAF associado ao gateway de API de cada ambiente (TASK-INFRA-009), agregada pelo IP de origem. Ela vale para as rotas públicas de entrada da Auth API, as que não exigem token: `POST /api/v1/auth/login`, `/refresh`, `/password/forgot`, `/password/verify-code` e `/password/reset`.
+**Decisão** (Tech Lead, 2026-11-27; o valor é revisto pela medição em modo de contagem, tarefa que saiu desta spec com a história 3 e passou para a SPEC-041, DEC-120): uma regra de limite por taxa do WAF associado ao gateway de API de cada ambiente (TASK-INFRA-009), agregada pelo IP de origem. Ela vale para as rotas públicas de entrada da Auth API, as que não exigem token: `POST /api/v1/auth/login`, `/refresh`, `/password/forgot`, `/password/verify-code` e `/password/reset`.
 - **Limite proposto:** 1.000 requisições por IP em 5 minutos. O valor fica em variável Terraform por ambiente (ADR-024), para mudar o limite de um ambiente sem afetar os outros (cenário 3 da história 3).
 - **Resposta:** a resposta personalizada do WAF devolve HTTP 429 com `Retry-After: 300` e o mesmo corpo de `RateLimitExceeded` (`AUTH_RATE_LIMIT_EXCEEDED`), para que o cliente trate igual ao 429 da Auth API.
 - **Implantação:** a regra entra em modo de contagem (*count*) em homologação, para medir o volume real por IP antes de passar a bloquear (*block*), e só passa a bloquear em produção depois dessa medição.
 
 **Motivo**: o gateway de API não limita por IP em todos os provedores, e o WAF já está previsto ao lado dele (HLD geral, seção 5.2). Os 1.000 em 5 minutos cobrem a troca de turno de um hotel grande na mesma rede compartilhada: centenas de logins e renovações, cerca de 1 renovação por pessoa a cada 15 minutos. Ao mesmo tempo, recusam volume bruto de uma origem só, e a Auth API continua limitando por identidade (FR-011). As rotas autenticadas por JWT ficam fora da regra até haver dado de uso: um limite geral por IP nelas atingiria primeiro os hotéis atrás de uma rede só.
 
-**Divergência a registrar no PR**: o ADR-009 fala em limite por "endereço IP e cliente". O contrato não tem cabeçalho que identifique o cliente, então a regra agrega só pelo IP, o que é mais restritivo, e o FR-009 registra isso. Agregar também pelo cliente exige um cabeçalho novo no contrato e fica para quando houver mais de um cliente.
+**Divergência a registrar no PR**: o ADR-009 fala em limite por "endereço IP e cliente". O contrato não tem cabeçalho que identifique o cliente, então a regra agrega só pelo IP, o que é mais restritivo, e o requisito do limite por origem registra isso (FR-009 desta spec até a DEC-120, hoje na SPEC-041). Agregar também pelo cliente exige um cabeçalho novo no contrato e fica para quando houver mais de um cliente.
 
 **Alternativas**: *usage plan com chave de API embutida no app*: rejeitado, porque a chave dentro do app publicado não é segredo e não identifica a origem. *Limite no nginx local (`limit_req`)*: não adotado. O ambiente local não tem WAF (ADR-022), e a história 3 só é verificável nos ambientes na nuvem, conforme a premissa da spec.
 

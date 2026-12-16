@@ -42,7 +42,7 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
 - [X] T004 [P] Mover a impressão digital do e-mail (`_safe_email_fingerprint` de `services/auth-api/src/auth_api/api/routes/auth.py`) para `services/auth-api/src/auth_api/domain/email_fingerprint.py`, como `email_fingerprint(email)`, que normaliza com `strip().lower()` e devolve o SHA-256 em hexadecimal. As rotas atuais passam a importá-la, sem mudar as chaves de hoje. Teste de unidade em `services/auth-api/tests/unit/test_EmailFingerprint.py` (o `fp` do [data-model.md](data-model.md)).
 - [X] T005 [P] Acrescentar `LOGIN_BLOCKED = "loginBlocked"` e `LOGIN_UNBLOCKED = "loginUnblocked"` a `AuditEventType` em `services/auth-api/src/auth_api/domain/audit.py`, com os campos da seção [Eventos de auditoria novos do data-model.md](data-model.md#eventos-de-auditoria-novos): `loginBlocked.userId` (opcional, só quando a identidade existe), `loginBlocked.reason`, `loginBlocked.blockedUntil`, `loginUnblocked.userId` (opcional, só quando a identidade existe), `loginUnblocked.reason` (com `passwordReset` ou `expired`) e `loginUnblocked.blockedUntil`. Acrescentar `blocked` aos motivos aceitos do `loginFailed` (R4). Cobrir em `services/auth-api/tests/unit/test_AuditDomain.py`, conferindo que nenhum dos dois aceita e-mail entre os campos.
 
-**Ponto de verificação**: base pronta; as histórias 1, 2 e 4 já podem começar em paralelo. A história 3 depende também da TASK-INFRA-009.
+**Ponto de verificação**: base pronta; as histórias 1, 2 e 4 já podem começar em paralelo. A história 3 saiu desta spec e passou para a SPEC-041 ([DEC-120](https://suricatotask.lovable.app/decisoes) q1).
 
 ---
 
@@ -178,23 +178,12 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
 
 ## Fase 5: História de usuário 3 — Limitar por origem no gateway de API (Prioridade: P3)
 
-**Objetivo**: o WAF de cada ambiente recusa o volume excessivo de uma origem nas rotas públicas da Auth API antes de alcançá-la.
+**Saiu desta spec**: a história 3 passou para a spec de continuação SPEC-041 — Limite por origem no gateway de API, que depende da TASK-INFRA-009 ([DEC-120](https://suricatotask.lovable.app/decisoes) q1).
 
-**Teste independente**: em homologação, gerar volume acima do limite a partir de um IP e conferir o 429 do gateway sem registro na Auth API (bloco 3 do [quickstart.md](quickstart.md)).
-
-**Dependência externa**: bloqueada até a TASK-INFRA-009 entregar o gateway de API e o WAF em Terraform. As fases 3, 4 e 6 não esperam por ela.
-
-### Testes da história de usuário 3 (verificação manual nos ambientes na nuvem) ⚠️
-
-- [ ] T029 [US3] **Verificação manual** de US3-C1 e SC-006 em homologação, pelo bloco 3 de `specs/003-limite-de-requisicoes/quickstart.md`: com a regra em `block`, gerar a partir de um IP mais requisições que `auth_rate_limit_per_ip` em 5 minutos contra `/api/v1/auth/login`. Conferir o 429 com o corpo de `RateLimitExceeded` e `Retry-After: 300`, e conferir que o registro de acesso da Auth API não tem as excedentes. Registrar o resultado na descrição do PR.
-- [ ] T030 [US3] **Verificação manual** de US3-C2 e US3-C3: conferir no código Terraform de `infra/terraform/` que a regra agrega só por IP, sem cabeçalho de identidade, corpo ou token; mudar `auth_rate_limit_per_ip` só em homologação e mostrar, pelo `terraform plan` de desenvolvimento e de produção, que eles não mudam. Registrar na descrição do PR.
-
-### Implementação da história de usuário 3
-
-- [ ] T031 [US3] No módulo Terraform do gateway de API e do WAF criado pela TASK-INFRA-009 (em `infra/terraform/`), criar a regra de limite por taxa agregada por IP. Ela vale para `/api/v1/auth/login`, `/refresh`, `/password/forgot`, `/password/verify-code` e `/password/reset`, usa as variáveis por ambiente `auth_rate_limit_per_ip` (padrão 1.000 em 5 minutos) e `auth_rate_limit_action` (`count` ou `block`), e tem a resposta personalizada 429 com `Retry-After: 300` e o corpo de `RateLimitExceeded` do [contrato](../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml) (R9).
-- [ ] T032 [US3] Aplicar a regra em `count` em homologação, medir por pelo menos uma semana o pico de requisições por IP, incluindo as redes dos hotéis, e registrar no PR o valor observado e o valor final de `auth_rate_limit_per_ip`. Só então passar a `block` em homologação e, depois, em produção. Se o valor final diferir de 1.000, atualizar R9 em `specs/003-limite-de-requisicoes/research.md`. Depende de T031.
-
-**Ponto de verificação**: as três primeiras histórias funcionam de forma independente.
+- T029 *(saiu desta spec: passou para a SPEC-041, com a história 3, [DEC-120](https://suricatotask.lovable.app/decisoes) q1)*
+- T030 *(saiu desta spec: passou para a SPEC-041, com a história 3, [DEC-120](https://suricatotask.lovable.app/decisoes) q1)*
+- T031 *(saiu desta spec: passou para a SPEC-041, com a história 3, [DEC-120](https://suricatotask.lovable.app/decisoes) q1)*
+- T032 *(saiu desta spec: passou para a SPEC-041, com a história 3, [DEC-120](https://suricatotask.lovable.app/decisoes) q1)*
 
 ---
 
@@ -209,7 +198,7 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
 - [X] T033 [P] [US4] Teste de integração em `services/auth-api/tests/integration/test_RedisRateLimiterSharedCounters.py`: duas instâncias de `RedisRateLimiter`, com clientes distintos sobre o mesmo Redis, alternam as requisições de uma chave de renovação; o limite é atingido no mesmo número que com uma instância e não reinicia ao trocar (US4-C1).
 - [X] T034 [P] [US4] Estender `services/auth-api/tests/contract/test_auth_rate_limit_contract.py`: com o limitador e o `LoginLockout` falhando, login, renovação, `forgotPassword`, `verifyPasswordCode` e `resetPassword` respondem 503 `AUTH_RATE_LIMIT_UNAVAILABLE` e não chamam o caso de uso. Incluir o login de uma identidade cujo bloqueio já teria vencido (US4-C2, FR-006, SC-003, caso de borda).
 - [X] T035 [P] [US4] Em `services/auth-api/tests/contract/test_auth_password_verify_code_contract.py`, confirmar, e acrescentar se faltar, o teste em que a sexta tentativa errada do código é 400 `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, e não 429, com o limite da rota ainda livre (US4-C3, FR-013).
-- [ ] T036 [US4] **Verificação manual** em homologação na nuvem, por `specs/003-limite-de-requisicoes/quickstart.md`: com duas instâncias da Auth API, repetir o passo 8 do bloco 1 e o bloco 4 do quickstart, derrubando o acesso ao Redis gerenciado por regra de rede e restaurando em seguida. Registrar o resultado na descrição do PR. Depende de T020 e da TASK-INFRA-002.
+- T036 *(saiu desta spec: a verificação em homologação na nuvem passou para a SPEC-041, [DEC-120](https://suricatotask.lovable.app/decisoes) q1)*
 
 **Ponto de verificação**: todas as histórias funcionam de forma independente.
 
@@ -225,7 +214,7 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
 - [X] T040 [P] Em `docs/03-modulos/autenticacao-e-acessos/README.md`, tirar o bloqueio por tentativas inválidas (`RF-AUTH-06`) das "capacidades previstas e ainda não desenvolvidas" e acrescentá-lo à tabela de funcionalidades, apontando a FEAT-AUTH-001.
 - [X] T041 Em `docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml`, trocar "Status de implementação: APROVADO_NAO_IMPLEMENTADO (SPEC-003)" por "IMPLEMENTADO (SPEC-003)" nas descrições de `login` e `resetPassword`, depois de T020 (Definição de Pronto: contrato sincronizado com o código).
 - [X] T042 Rodar `python -m ruff check services/auth-api/src services/auth-api/tests`, `python -m pytest services/auth-api` e `AUTH_TEST_REDIS_URL=... python -m pytest services/auth-api/tests/integration` e corrigir o que falhar. Os testes de integração não podem aparecer como pulados no resultado registrado no PR.
-- [X] T043 Validar os blocos 1, 2 e 4 de `specs/003-limite-de-requisicoes/quickstart.md` no ambiente local, com a confirmação visual do e-mail no Mailpit, e registrar o resultado na descrição do PR, junto com o de T029, T030, T032 e T036. Feito em 2026-12-11 no Compose local, 18 de 18 itens: o passo 5 do bloco 1 conferiu o TTL de 900 s da contagem, sem esperar os 15 minutos; o passo 1 do bloco 4 ficou com o teste de integração `test_RedisRateLimiterSharedCounters`; o e-mail de bloqueio foi conferido no Mailpit, ainda com o texto provisório da T021. O resultado vai para a descrição do PR junto com os de T029, T030, T032 e T036.
+- [X] T043 Validar os blocos 1, 2 e 4 de `specs/003-limite-de-requisicoes/quickstart.md` no ambiente local, com a confirmação visual do e-mail no Mailpit, e registrar o resultado na descrição do PR, junto com o de T029, T030, T032 e T036. Feito em 2026-12-11 no Compose local, 18 de 18 itens: o passo 5 do bloco 1 conferiu o TTL de 900 s da contagem, sem esperar os 15 minutos; o passo 1 do bloco 4 ficou com o teste de integração `test_RedisRateLimiterSharedCounters`; o e-mail de bloqueio foi conferido no Mailpit, ainda com o texto provisório da T021. Os resultados de T029, T030, T032 e T036 ficam com a SPEC-041, para onde essas tarefas foram ([DEC-120](https://suricatotask.lovable.app/decisoes) q1).
 
 ---
 
@@ -236,15 +225,15 @@ description: "Lista de tarefas da SPEC-003 — Limite de requisições entre gat
 - **Preparação (Fase 1)**: sem dependências.
 - **Base (Fase 2)**: depende da Preparação e bloqueia as histórias.
 - **US1 (Fase 3)**, **US2 (Fase 4)** e **US4 (Fase 6)**: dependem só da Base. T024 e T034 usam o `LoginLockout` falso, então só precisam da porta (T014).
-- **US3 (Fase 5)**: depende da Base e da TASK-INFRA-009 (gateway e WAF). Não bloqueia as demais.
+- **US3 (Fase 5)**: saiu desta spec e passou para a SPEC-041 ([DEC-120](https://suricatotask.lovable.app/decisoes) q1).
 - **Acabamento (Fase 7)**: T037 a T041 dependem de T020 e T027; T042 e T043 vêm por último.
 
 ### Dependências entre histórias de usuário
 
 - **US1 (P1)**: independente.
 - **US2 (P2)**: independente. Reaproveita a impressão digital da Base, e a origem resolvida passa a valer também no IP dos eventos da US1.
-- **US3 (P3)**: independente do código; depende da infraestrutura.
-- **US4 (P3)**: T034 e T036 conferem também o bloqueio da US1; os demais testes valem sozinhos.
+- **US3 (P3)**: saiu desta spec (SPEC-041).
+- **US4 (P3)**: T034 confere também o bloqueio da US1; os demais testes valem sozinhos. A T036 saiu desta spec (SPEC-041).
 
 ### Dentro de cada história
 
@@ -293,11 +282,11 @@ Tarefa: "T016 RedisLoginLockout em auth-api/infrastructure/repositories/redis_lo
 1. Preparação + Base.
 2. US1: o bloqueio por identidade (MVP).
 3. US2: a origem real e as chaves sem dado pessoal. Isso fecha os ajustes da FEAT-AUTH-007 e vale antes do gateway existir.
-4. US4: evidência de várias instâncias e do Redis indisponível (testes locais; a verificação na nuvem quando houver homologação).
-5. US3: quando a TASK-INFRA-009 entregar o gateway.
+4. US4: evidência de várias instâncias e do Redis indisponível (testes locais; a verificação na nuvem passou para a SPEC-041).
+5. US3: saiu desta spec e passou para a SPEC-041 ([DEC-120](https://suricatotask.lovable.app/decisoes) q1).
 6. Acabamento: acervo, contrato com o status `IMPLEMENTADO` e o quickstart.
 
-O PR passa a pronto para revisão quando T021 estiver feita e as tarefas das fases 1 a 4, 6 e 7 estiverem concluídas. Se a TASK-INFRA-009 ainda não tiver entregue o gateway, a US3 (T029 a T032) segue como cenário travado, conforme a regra 9 da seção "Spec-Driven Development" do `AGENTS.md`: passados 3 dias úteis, sai da spec e vira spec de continuação, com a aprovação de quem responde pelo papel de PO.
+O PR passa a pronto para revisão quando T021 estiver feita e as tarefas das fases 1 a 4, 6 e 7 estiverem concluídas. Se a TASK-INFRA-009 ainda não tiver entregue o gateway, a US3 (T029 a T032) segue como cenário travado, conforme a regra 9 da seção "Spec-Driven Development" do `AGENTS.md`: passados 3 dias úteis, sai da spec e vira spec de continuação, com a aprovação de quem responde pelo papel de PO. Foi o que aconteceu: a US3 e a T036 saíram para a SPEC-041 pela [DEC-120](https://suricatotask.lovable.app/decisoes) (q1, Bee, 2026-12-15).
 
 ## Observações
 

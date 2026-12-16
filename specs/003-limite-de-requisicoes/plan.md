@@ -16,7 +16,7 @@ A mesma entrega:
 - corrige a chave do limite de login, que tinha e-mail em claro;
 - passa a ler a origem real atrás do gateway sem aceitar cabeçalho forjado;
 - aprova os limites atuais por rota (FR-011);
-- define a regra de limite por taxa do WAF para o limite por origem no gateway.
+- define a regra de limite por taxa do WAF para o limite por origem no gateway (R9); a implementação e a verificação dessa regra saíram para a SPEC-041 ([DEC-120](https://suricatotask.lovable.app/decisoes) q1).
 
 As decisões técnicas estão na [pesquisa](research.md), de R1 a R10, e a decisão de mão única no [ADR-041 — Bloqueio de login por tentativas inválidas](../../docs/02-arquitetura/adrs/ADR-041-bloqueio-de-login-por-tentativas-invalidas.md).
 
@@ -35,7 +35,7 @@ As decisões técnicas estão na [pesquisa](research.md), de R1 a R10, e a decis
 **Partes afetadas**:
 - `services/auth-api`;
 - `infra/compose`: IP fixo do `gateway` e `TRUSTED_PROXY_CIDRS` da `auth-api`;
-- o Terraform do gateway de API e do WAF, criado pela TASK-INFRA-009;
+- o Terraform do gateway de API e do WAF, criado pela TASK-INFRA-009, hoje na SPEC-041 ([DEC-120](https://suricatotask.lovable.app/decisoes) q1);
 - documentos de `docs/`, listados em "Documentação na implementação".
 
 **Metas de desempenho**: no máximo 2 idas ao Redis a mais por login (reserva e resultado). O e-mail sai depois da resposta e não entra no tempo do login. A meta de login de `RNF-DESP-01` segue pendente no acervo e não muda com isto.
@@ -58,7 +58,7 @@ As decisões técnicas estão na [pesquisa](research.md), de R1 a R10, e a decis
 | III. Serviços donos dos próprios dados | Atende | O estado fica no Redis da própria Auth API; a identidade do usuário vem do diretório que a Auth API já consulta (ADR-025); nenhum acesso a banco de outro serviço |
 | IV. Segurança, autorização e LGPD | Atende | O ADR-041 registra a decisão de mão única; chaves por impressão digital; origem só de proxy confiável (R8); e-mail sem segredo e fora do tempo de resposta (R7); *fail closed* |
 | V. Auditoria, histórico e observabilidade | Atende | Os eventos `loginBlocked` e `loginUnblocked` seguem o ADR-008, e o IP de origem vem do contexto já existente; as falhas do Redis no desbloqueio e do e-mail vão para o log JSON só com o tipo do erro |
-| VI. Testes em camadas | Atende | Unidade para a política e a resolução da origem; contrato para 429, `Retry-After` e 503; integração com Redis real para a atomicidade; verificação manual da história 3 e do e-mail no PR |
+| VI. Testes em camadas | Atende | Unidade para a política e a resolução da origem; contrato para 429, `Retry-After` e 503; integração com Redis real para a atomicidade; verificação manual do e-mail no PR; a da história 3 ficou com a SPEC-041 (DEC-120) |
 | VII. Telas e estados | Atende | Nenhuma tela muda; o texto do e-mail é pedido à UX/UI (seção "Telas e estados" da spec) |
 | VIII. Clientes sem regra de negócio | Atende | O app só trata o 429 que já trata; a regra vale no servidor |
 | IX. Simplicidade | Atende | Sem fila, sem tarefa agendada e sem dependência nova; o envio usa o `BackgroundTasks` do FastAPI; o WAF já está previsto no HLD geral |
@@ -126,6 +126,8 @@ As decisões técnicas estão na [pesquisa](research.md), de R1 a R10, e a decis
 
 ### Limite por origem no gateway (história 3)
 
+> A implementação desta parte saiu desta spec e passou para a SPEC-041 ([DEC-120](https://suricatotask.lovable.app/decisoes) q1). A decisão continua aqui e na R9 da [pesquisa](research.md).
+
 A regra de limite por taxa do WAF da R9 entra no Terraform do gateway de API e do WAF da TASK-INFRA-009, em variáveis por ambiente:
 - `auth_rate_limit_per_ip`, padrão 1.000 em janela de 5 minutos;
 - `auth_rate_limit_action`, com `count` ou `block`.
@@ -183,7 +185,7 @@ services/auth-api/
     └── integration/     # novo: Redis real, atomicidade e expiração (AUTH_TEST_REDIS_URL)
 
 infra/compose/docker-compose.yml   # IP fixo do gateway e TRUSTED_PROXY_CIDRS
-# Terraform do gateway de API e WAF: módulo da TASK-INFRA-009 (história 3)
+# Terraform do gateway de API e WAF: módulo da TASK-INFRA-009 (história 3, hoje na SPEC-041)
 ```
 
 **Decisão de estrutura**: tudo dentro da `auth-api`, nas camadas do padrão do serviço (`AGENTS.md`). A política (contagem, reserva, transições) fica atrás da porta `LoginLockout`, e o caso de uso só decide quando chamar cada operação. Nada vai para `packages/`, porque a regra é só da Auth API (princípio III).
@@ -199,7 +201,7 @@ Atualizada no mesmo PR, depois do código ("documente depois do código"):
 
 ## Pendências fora do time
 
-Nenhuma. O texto do e-mail é pedido interno à UX/UI, e o gateway depende da TASK-INFRA-009.
+Nenhuma. O texto do e-mail é pedido interno à UX/UI, e o gateway, que depende da TASK-INFRA-009, ficou com a SPEC-041 ([DEC-120](https://suricatotask.lovable.app/decisoes) q1).
 
 ## Acompanhamento de complexidade
 
