@@ -27,7 +27,7 @@ Esquemas:
 - `MessageInfo` — `messageId`, `conversationId`, `seq`, `deliveryStatus`, `recipients`.
 - `ConversationViewer.awaitingCounterpartAcceptance` — opcional, só na conversa 1 pra 1: o colega ainda não aceitou, e quem enviou vê só "entregue" (CHAT 25.09; [pesquisa, R6](../research.md#r6-leitura-escondida-em-solicitações)). Preenchido com o `request_status` da SPEC-023, depois do merge do #160. A SPEC-023 também acrescenta campos a `ConversationViewer`: no merge, os dois acréscimos ficam.
 
-Pendente da DEC-085 q1: `readCount` e `recipientsCount`, opcionais, em `Message` e nos itens de `receipt.updated`, só se a resposta for sim ([pesquisa, R10](../research.md#r10-dec-085-contagem-no-resumo-e-quem-ainda-não-recebeu)).
+DEC-085 q1 decidida como sim: `readCount` e `recipientsCount`, opcionais, em `Message` e nos itens de `receipt.updated`, só para o autor e só no grupo ([pesquisa, R10](../research.md#r10-dec-085-contagem-no-resumo-e-quem-ainda-não-recebeu); decisão D18 do [plano](../plan.md)).
 
 ## Contrato WebSocket do Chat
 

@@ -102,6 +102,28 @@ def status_from_counts(*, counting: int, delivered: int, read: int) -> DeliveryS
     return DeliveryStatus.SENT
 
 
+@dataclass(frozen=True, slots=True)
+class DeliverySummary:
+    """O resumo de uma mensagem para o autor: `deliveryStatus` e, so no grupo, o "Lida por
+    X de Y" (`readCount` e `recipientsCount`, DEC-085 q1)."""
+
+    status: DeliveryStatus
+    read_count: int | None = None
+    recipients_count: int | None = None
+
+
+def summary_from_counts(
+    conversation_type: ConversationType, *, counting: int, delivered: int, read: int
+) -> DeliverySummary:
+    """`deliveryStatus` mais as contagens, que so o grupo leva (DEC-085 q1). `counting` e
+    a quantidade de participantes do envio que continuam (DEC-053 q1)."""
+
+    status = status_from_counts(counting=counting, delivered=delivered, read=read)
+    if conversation_type is not ConversationType.GROUP:
+        return DeliverySummary(status)
+    return DeliverySummary(status, read_count=read, recipients_count=counting)
+
+
 def summarize(participants: Sequence[SendParticipant]) -> DeliveryStatus:
     """O status resumido de uma mensagem para o autor (FR-002, FR-008, DEC-053 q1)."""
 

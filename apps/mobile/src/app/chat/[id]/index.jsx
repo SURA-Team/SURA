@@ -17,6 +17,7 @@ import MessageActions from "@/features/chat/components/MessageActions";
 import useMessageChangeActions, {
   offlineNoticeOfSection,
 } from "@/features/chat/components/MessageActions/change-sections";
+import { messageInfoSectionOf } from "@/features/chat/components/MessageActions/info-section";
 import MessageBubble from "@/features/chat/components/MessageBubble";
 import {
   CANNOT_WRITE_NOTICE,
@@ -30,6 +31,7 @@ import {
 } from "@/features/chat/conversation-presentation";
 import { CREATE_KIND, hasParticipantHistory, historyNoticesOf } from "@/features/chat/group-model";
 import { deletionConnectionErrorOf, deletionRefusalOf } from "@/features/chat/message-change-feedback";
+import { rememberMessageForInfo } from "@/features/chat/message-info-model";
 import { SEND_REFUSAL } from "@/features/chat/message-model";
 import { setOpenConversation } from "@/features/chat/open-conversation";
 import useConversationMessages, { LOAD_STATUS } from "@/features/chat/useConversationMessages";
@@ -204,7 +206,27 @@ export default function ConversationScreen() {
   const confirmationError = deletionConnectionErrorOf(deletion);
   const refusal = deletionRefusalOf(deletion);
   const deletionRefusal = refusal ? { ...refusal, onDismiss: deletion.cancel } : undefined;
-  const actionSections = changeActions.sectionsFor(actionsMessage);
+  // "Informações da mensagem" (SPEC-025, T047 e T053; CHAT 25.04 e 25.07):
+  // seção própria depois da SPEC-031, só nas mensagens próprias em grupo.
+  const openMessageInfo = useCallback(
+    (message) => {
+      rememberMessageForInfo(message);
+      router.push(
+        `/chat/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(message.id)}/info`,
+      );
+    },
+    [conversationId],
+  );
+  const actionSections = actionsMessage
+    ? [
+        ...changeActions.sectionsFor(actionsMessage),
+        messageInfoSectionOf(actionsMessage, {
+          conversation,
+          viewerId: context.userId,
+          onOpenInfo: openMessageInfo,
+        }),
+      ]
+    : [];
 
   // A conversa aberta não fica como não lida na lista, e abri-la conta como
   // interação para a conexão em tempo real (pesquisa, R9; ADR-043, item 4).
@@ -306,6 +328,9 @@ export default function ConversationScreen() {
             notices={notices}
             onDismissExpiredEdit={edit.dismissExpired}
             onLongPressMessage={setActionsMessage}
+            onOpenMessageInfo={
+              conversationKindOf(conversation) === CONVERSATION_KIND.GROUP ? openMessageInfo : undefined
+            }
             onRetry={messages.retry}
             onSendAsNew={edit.sendAsNew}
             pending={messages.pending}

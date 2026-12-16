@@ -438,9 +438,16 @@ describe("na conversa, sobre o mock (cenário 1.1)", () => {
       await new Promise((resolve) => setTimeout(resolve, 1100));
     });
 
-    // Sem "Editar" nem "Excluir", a folha fecha: não sobra ação para a mensagem.
+    // Sem "Editar" nem "Excluir". No grupo, a folha fica aberta só com
+    // "Informações da mensagem" (SPEC-025, T047); sem nenhum item, fecharia.
     expect(editItems()).toHaveLength(0);
-    expect(menuOpen()).toBe(false);
+    expect(menuOpen()).toBe(true);
+    expect(
+      renderer.root.findAll(
+        (node) => node.props.accessibilityRole === "menuitem",
+        { deep: false },
+      ).map((node) => node.props.accessibilityLabel),
+    ).toEqual(["Informações da mensagem"]);
     expect(texts().some((text) => /^Editar e excluir disponíveis por mais/.test(String(text)))).toBe(false);
   });
 

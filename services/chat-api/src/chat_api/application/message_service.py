@@ -30,7 +30,8 @@ Recibos (SPEC-025, T026 e T027; pesquisa R2, R3 e R5), pelo `ReceiptService`:
 - o avanco do `last_read_seq` em `sendMessage` e `markConversationRead` grava a leitura
   das mensagens de outros autores do intervalo, na mesma transacao (decisao D13);
 - `deliveryStatus` so nas mensagens do proprio colaborador, na conversa 1 pra 1 e no
-  grupo: `sent` no envio, e o resumo calculado em `listConversationMessages`;
+  grupo: `sent` no envio, e o resumo calculado em `listConversationMessages`. No grupo,
+  tambem `readCount` e `recipientsCount` ("Lida por X de Y", DEC-085 q1; T051);
 - `listConversationMessages` grava a entrega implicita ate o maior `seq` devolvido, numa
   transacao propria, depois da leitura; uma falha nela nao muda a resposta (decisao D2).
 """
@@ -70,7 +71,11 @@ from chat_api.domain.permissions import (
     GENERAL_CHANNEL_PUBLISH,
     Principal,
 )
-from chat_api.domain.receipts import DeliveryStatus, conversation_has_receipts
+from chat_api.domain.receipts import (
+    DeliveryStatus,
+    DeliverySummary,
+    conversation_has_receipts,
+)
 from chat_api.settings import DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
 
 DEFAULT_PAGE_LIMIT = 50
@@ -92,6 +97,9 @@ class MessageView:
     link_preview: AttachedLinkPreview | None = None
     # SPEC-025: `Message.deliveryStatus`, so para o autor, na conversa 1 pra 1 e no grupo.
     delivery_status: DeliveryStatus | None = None
+    # SPEC-025 (DEC-085 q1): `readCount` e `recipientsCount`, so para o autor e no grupo.
+    read_count: int | None = None
+    recipients_count: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,7 +122,7 @@ class _SendFacts:
     sender_active: bool
     counterpart_id: str | None
     existing_link_preview: AttachedLinkPreview | None = None
-    existing_delivery_status: DeliveryStatus | None = None
+    existing_delivery: DeliverySummary | None = None
 
 
 class MessageService:
@@ -163,7 +171,7 @@ class MessageService:
                     author,
                     True,
                     facts.existing_link_preview,
-                    facts.existing_delivery_status,
+                    facts.existing_delivery,
                 ),
                 created=False,
             )
@@ -188,6 +196,7 @@ class MessageService:
                 conversation_id, user_id, client_message_id, body, kind=message_kind
             )
             link_preview = None
+            delivery: DeliverySummary | None = None
             if created:
                 if link_preview_id is not None:
                     link_preview = repos.link_previews.attach_to_message(
@@ -211,17 +220,26 @@ class MessageService:
                     )
             else:
                 link_preview = repos.link_previews.for_messages([message.id]).get(message.id)
+            if self._receipts is not None and (
+                not created or facts.conversation.shape.type is ConversationType.GROUP
+            ):
+                # O grupo leva o "Lida por 0 de Y" ja no envio (DEC-085 q1), e a repeticao
+                # devolve o status de agora (decisao D16).
+                delivery = self._receipts.delivery_summaries(
+                    repos, conversation=facts.conversation, viewer_user_id=user_id,
+                    messages=[message],
+                ).get(message.id)
         if not created:
             # Outro envio com o mesmo `clientMessageId` gravou primeiro.
             _ensure_same(message, conversation_id, body, message_kind)
-        delivery_status = (
-            DeliveryStatus.SENT
-            if self._receipts is not None
+        elif (
+            delivery is None
+            and self._receipts is not None
             and conversation_has_receipts(facts.conversation.shape.type)
-            else None
-        )
+        ):
+            delivery = DeliverySummary(DeliveryStatus.SENT)
         return SendResult(
-            self._view(message, author, True, link_preview, delivery_status), created=created
+            self._view(message, author, True, link_preview, delivery), created=created
         )
 
     def list_conversation_messages(
@@ -246,8 +264,8 @@ class MessageService:
                 limit=limit,
             )
             link_previews = repos.link_previews.for_messages([m.id for m in page.items])
-            statuses = (
-                self._receipts.delivery_statuses(
+            summaries = (
+                self._receipts.delivery_summaries(
                     repos,
                     conversation=conversation,
                     viewer_user_id=user_id,
@@ -272,7 +290,7 @@ class MessageService:
                 show_client_message_id=message.author_user_id == user_id,
                 link_preview=link_previews.get(message.id),
                 edit_window_seconds=self._edit_window_seconds,
-                delivery_status=statuses.get(message.id),
+                **_delivery_fields(summaries.get(message.id)),
             )
             for message in page.items
         )
@@ -339,8 +357,8 @@ class MessageService:
                 else None
             )
             # SPEC-025: a repeticao devolve o status de agora, nao volta a `sent`.
-            existing_delivery_status = (
-                self._receipts.delivery_statuses(
+            existing_delivery = (
+                self._receipts.delivery_summaries(
                     repos, conversation=conversation, viewer_user_id=user_id, messages=[existing]
                 ).get(existing.id)
                 if existing is not None and self._receipts is not None
@@ -364,7 +382,7 @@ class MessageService:
             sender_active=member is None or member.status is MemberStatus.ACTIVE,
             counterpart_id=counterpart_id,
             existing_link_preview=existing_link_preview,
-            existing_delivery_status=existing_delivery_status,
+            existing_delivery=existing_delivery,
         )
 
     def _viewer_context(
@@ -403,7 +421,7 @@ class MessageService:
         author: ChatProfile,
         show_client_message_id: bool,
         link_preview: AttachedLinkPreview | None = None,
-        delivery_status: DeliveryStatus | None = None,
+        delivery: DeliverySummary | None = None,
     ) -> MessageView:
         return MessageView(
             message,
@@ -411,7 +429,7 @@ class MessageService:
             show_client_message_id,
             link_preview=link_preview,
             edit_window_seconds=self._edit_window_seconds,
-            delivery_status=delivery_status,
+            **_delivery_fields(delivery),
         )
 
     def _author(
@@ -437,6 +455,18 @@ class MessageService:
         facts = _SendFacts(conversation, participation, None, sender_active, counterpart_id)
         context = self._viewer_context(principal, facts, correlation_id)
         return send_refusal(conversation.shape, context, sender_active=sender_active)
+
+
+def _delivery_fields(summary: DeliverySummary | None) -> dict[str, object]:
+    """Os campos de `MessageView` que vem do resumo dos recibos (SPEC-025)."""
+
+    if summary is None:
+        return {}
+    return {
+        "delivery_status": summary.status,
+        "read_count": summary.read_count,
+        "recipients_count": summary.recipients_count,
+    }
 
 
 def _user_id(principal: Principal) -> str:

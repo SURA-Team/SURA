@@ -9,7 +9,8 @@ A escuta do `chat_realtime` entrega o aviso `receipts` pela entrada do despacho 
   autores tem conexao aberta nesta instancia e continuam na conversa, e o status resumido
   de cada uma (DEC-053 q1). Nunca no canal (FR-004);
 - entrega `receipt.updated` so as conexoes de cada autor (FR-007), com ate 100 mensagens
-  por evento; mais que isso vira varios eventos (decisao D6);
+  por evento; mais que isso vira varios eventos (decisao D6). No grupo, cada item leva
+  tambem `readCount` e `recipientsCount` (DEC-085 q1);
 - registra o log `chat_realtime_receipts_fanout`, so com quantidades.
 
 O aviso entra na fila da conversa, depois do `message` que o precedeu (decisao D15 do
@@ -31,7 +32,7 @@ from chat_api.application.ports.repositories import UnitOfWork
 from chat_api.domain.receipts import (
     DeliveryStatus,
     conversation_has_receipts,
-    status_from_counts,
+    summary_from_counts,
 )
 
 NOTICE_RECEIPTS = "receipts"
@@ -48,6 +49,9 @@ class ReceiptItem:
     delivery_status: DeliveryStatus
     delivered_at: datetime
     read_at: datetime | None
+    # "Lida por X de Y", so no grupo (DEC-085 q1, T051).
+    read_count: int | None = None
+    recipients_count: int | None = None
 
 
 # Monta o evento `receipt.updated` a partir da conversa, do destinatario e dos itens.
@@ -168,23 +172,25 @@ class ReceiptFanout:
             counts = repos.receipts.counts_for_messages(
                 conversation_id, [r.message_id for r in receipts]
             )
+            conversation_type = conversation.shape.type
         by_author: dict[str, list[ReceiptItem]] = {}
         for receipt in receipts:
             item = counts.get(receipt.message_id)
-            status = (
-                status_from_counts(
-                    counting=item.counting, delivered=item.delivered, read=item.read
-                )
-                if item is not None
-                else DeliveryStatus.SENT
+            summary = summary_from_counts(
+                conversation_type,
+                counting=item.counting if item is not None else 0,
+                delivered=item.delivered if item is not None else 0,
+                read=item.read if item is not None else 0,
             )
             by_author.setdefault(receipt.author_user_id, []).append(
                 ReceiptItem(
                     message_id=receipt.message_id,
                     seq=receipt.seq,
-                    delivery_status=status,
+                    delivery_status=summary.status,
                     delivered_at=receipt.delivered_at,
                     read_at=receipt.read_at,
+                    read_count=summary.read_count,
+                    recipients_count=summary.recipients_count,
                 )
             )
         return by_author

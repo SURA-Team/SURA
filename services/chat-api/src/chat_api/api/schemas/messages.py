@@ -7,8 +7,9 @@ leva a mensagem no mesmo formato da resposta de `sendMessage`.
 A SPEC-031 acrescenta `kind` e o evento `message.updated`; a mensagem excluida e os campos
 da edicao sao montados em `message_presenter.py` (pesquisa da SPEC-031, R1).
 
-A SPEC-025 acrescenta `deliveryStatus` (so para o autor, fora da mensagem excluida) e o
-evento `receipt.updated`, so as conexoes do autor.
+A SPEC-025 acrescenta `deliveryStatus` (so para o autor, fora da mensagem excluida), no
+grupo tambem `readCount` e `recipientsCount` (DEC-085 q1), o evento `receipt.updated`, so
+as conexoes do autor, e "Informacoes da mensagem" (`MessageInfo`).
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from chat_api.application.message_service import (
 from chat_api.application.profile_resolver import ChatProfile
 from chat_api.application.realtime_connection_service import RealtimeTicketView
 from chat_api.application.receipt_fanout import ReceiptItem
+from chat_api.application.receipt_service import MessageInfoView, MessageRecipientView
 from chat_api.domain.link_preview import AttachedLinkPreview
 from chat_api.domain.message import BODY_MAX_LENGTH, Message, MessageKind
 from chat_api.domain.receipts import DeliveryStatus
@@ -81,7 +83,32 @@ def present_message(view: MessageView) -> dict[str, Any]:
         view.link_preview,
         edit_window_seconds=view.edit_window_seconds,
         delivery_status=view.delivery_status,
+        read_count=view.read_count,
+        recipients_count=view.recipients_count,
     )
+
+
+def present_message_info(view: MessageInfoView) -> dict[str, Any]:
+    """`MessageInfo` de `getMessageInfo` (SPEC-025, pesquisa R8)."""
+
+    return {
+        "messageId": view.message_id,
+        "conversationId": view.conversation_id,
+        "seq": view.seq,
+        "deliveryStatus": view.delivery_status.value,
+        "recipients": [_recipient(r) for r in view.recipients],
+    }
+
+
+def _recipient(recipient: MessageRecipientView) -> dict[str, Any]:
+    body: dict[str, Any] = {"profile": present_profile(recipient.profile)}
+    if recipient.delivered_at is not None:
+        body["deliveredAt"] = _datetime(recipient.delivered_at)
+    if recipient.read_at is not None:
+        body["readAt"] = _datetime(recipient.read_at)
+    if recipient.left_at is not None:
+        body["leftAt"] = _datetime(recipient.left_at)
+    return body
 
 
 def present_ticket(view: RealtimeTicketView) -> dict[str, Any]:
@@ -145,7 +172,16 @@ def _receipt_item(item: ReceiptItem) -> dict[str, Any]:
     }
     if item.read_at is not None:
         body["readAt"] = _datetime(item.read_at)
+    body.update(_counts(item.read_count, item.recipients_count))
     return body
+
+
+def _counts(read_count: int | None, recipients_count: int | None) -> dict[str, int]:
+    """`readCount` e `recipientsCount` (DEC-085 q1), so quando vieram os dois (grupo)."""
+
+    if read_count is None or recipients_count is None:
+        return {}
+    return {"readCount": read_count, "recipientsCount": recipients_count}
 
 
 def connection_closing_event(reason: str) -> dict[str, Any]:
@@ -164,6 +200,8 @@ def _message_body(
     *,
     edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS,
     delivery_status: DeliveryStatus | None = None,
+    read_count: int | None = None,
+    recipients_count: int | None = None,
 ) -> dict[str, Any]:
     if message.is_deleted:
         # SPEC-031: a excluida sai so com a lista fechada de campos (R1).
@@ -189,6 +227,7 @@ def _message_body(
     )
     if delivery_status is not None and with_client_message_id:
         body["deliveryStatus"] = delivery_status.value
+        body.update(_counts(read_count, recipients_count))
     return body
 
 

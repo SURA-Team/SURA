@@ -89,7 +89,13 @@ EXPECTED = {
         "/chat/conversations/{conversationId}/messages/{messageId}",
         {"200", "400", "401", "403", "404", "409", "503"},
     ),
-    "searchChatDirectory": ("get", "/chat/directory", {"200", "400", "401", "403", "503"}),
+    # SPEC-025: informacoes da mensagem (T035), sem corpo e sem 400 no contrato.
+    "getMessageInfo": (
+        "get",
+        "/chat/conversations/{conversationId}/messages/{messageId}/info",
+        {"200", "401", "403", "404", "409", "503"},
+    ),
+    "searchChatDirectory":("get", "/chat/directory", {"200", "400", "401", "403", "503"}),
     # SPEC-032: previa de links (ADR-051). A rota no servico chega em T060.
     "createLinkPreview": (
         "post", "/chat/link-previews", {"200", "400", "401", "403", "409", "503"}

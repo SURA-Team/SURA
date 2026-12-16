@@ -12,6 +12,7 @@ import { authorColorOf } from "@/features/chat/author-color";
 import { firstLink, plainText } from "@/features/chat/markdown";
 import { EDIT_EXPIRED_TEXT } from "@/features/chat/message-change-feedback";
 import { isEditedMessage, messageNoticeOf } from "@/features/chat/message-change-model";
+import { readSummaryOf } from "@/features/chat/message-info-model";
 import { MESSAGE_STATUS } from "@/features/chat/message-model";
 import { arrivedByRealtime } from "@/features/chat/realtime-arrivals";
 import { MESSAGE_DELIVERY_STATUS } from "@/services/chat/chat-types";
@@ -106,6 +107,15 @@ export const OPEN_LINK_ACTION = Object.freeze({ name: "openLink", label: "Abrir 
  * devolve (enviada, entregue ou lida), e o leitor de tela diz o status. Sem o
  * campo (canal, mensagem de outra pessoa ou excluída) não há indicador; em
  * envio, esperando a internet e não enviada continuam os estados da SPEC-024.
+ *
+ * SPEC-025 (T053, DEC-085 q1; CHAT 25.04): no grupo, com `readCount` e
+ * `recipientsCount` do servidor e `onOpenInfo`, a mensagem própria mostra
+ * abaixo do balão "Lida por X de Y · toque para ver", e o toque abre
+ * "Informações da mensagem". Sem as contagens (conversa 1 pra 1, canal), sem
+ * `onOpenInfo` (a prévia da folha de ações e a própria tela de informações) ou
+ * fora do estado enviado, o resumo não aparece.
+ *
+ * @param {() => void} [props.onOpenInfo] abre "Informações da mensagem".
  */
 export default function MessageBubble({
   message,
@@ -122,6 +132,7 @@ export default function MessageBubble({
   onSendAsNew,
   onDismissEditExpired,
   deletionRefusal,
+  onOpenInfo,
 }) {
   const authorName = isOwn ? "Você" : message.author?.name?.trim() || "Colega";
   const time = formatMessageTime(message.createdAt);
@@ -142,6 +153,7 @@ export default function MessageBubble({
   else if (isFailed) situation = "não enviada";
   else if (isEdited) situation = `editada, ${situation}`;
   if (delivery) situation = `${situation}, ${delivery.label}`;
+  const readSummary = delivery && onOpenInfo && !notice ? readSummaryOf(message) : null;
   const linkPreview = message.linkPreview ?? null;
   const previewLabel = linkPreview ? ` ${linkPreviewLabel(linkPreview)}.` : "";
   const link = firstLink(message.body ?? "") ?? linkPreview?.url ?? null;
@@ -254,6 +266,19 @@ export default function MessageBubble({
             ) : null}
           </>
         ) : null}
+        {readSummary ? (
+          <Pressable
+            accessibilityHint="Abre as informações da mensagem"
+            accessibilityLabel={readSummary}
+            accessibilityRole="button"
+            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+            onPress={onOpenInfo}
+            style={({ pressed }) => [styles.readSummary, pressed && styles.readSummaryPressed]}
+          >
+            <Icon color={colors.palette.grey[500]} name="eye" size={16} />
+            <Text style={styles.readSummaryText}>{readSummary}</Text>
+          </Pressable>
+        ) : null}
         {deletionRefusal && !notice ? (
           <ChangeRefusal onDismiss={deletionRefusal.onDismiss} text={deletionRefusal.text} />
         ) : null}
@@ -354,6 +379,15 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.semiBold,
     color: colors.palette.primary[600],
     textAlign: "right",
+  },
+  // Resumo de leitura no grupo (CHAT 25.04), com a área de toque de 44.
+  readSummary: { flexDirection: "row", alignItems: "center", gap: 4 },
+  readSummaryPressed: { opacity: 0.72 },
+  readSummaryText: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.medium,
+    color: colors.palette.grey[500],
   },
   retry: {
     fontSize: 13,

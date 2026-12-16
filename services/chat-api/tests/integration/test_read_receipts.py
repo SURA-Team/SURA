@@ -8,6 +8,9 @@
 - T023 (casos de borda): a leitura num aparelho conta para o colaborador mesmo com outro
   aparelho sem a mensagem; as mensagens antigas de quem foi inativado mantem o ultimo
   status.
+- T064 (caso de borda, SPEC-031): a mensagem apagada pelo autor ou removida pela
+  moderacao nao tem `deliveryStatus`, `getMessageInfo` dela responde 404
+  `MESSAGE_NOT_FOUND`, e a leitura dela nao manda recibo ao autor.
 
 Rodam com `CHAT_TEST_POSTGRES_URL`.
 """
@@ -205,3 +208,39 @@ def test_inativado_mantem_o_ultimo_status_das_mensagens_antigas(
 
     statuses = {m["id"]: m["deliveryStatus"] for m in list_messages(chat_app, conversation_id, "u-1")}
     assert statuses == {read_message["id"]: "read", delivered_message["id"]: "delivered"}
+
+
+# --- T064 -------------------------------------------------------------------------------
+
+
+def test_mensagem_excluida_perde_o_status_e_as_informacoes(
+    realtime_app: ChatTestApp, clean_engine: Engine
+) -> None:
+    from chat_edit import delete
+    from chat_receipts import message_info
+
+    _users(realtime_app, "u-1", "u-2", "u-3")
+    conversation_id = open_conversation(
+        clean_engine, ConversationType.GROUP, "u-1", "u-2", "u-3"
+    )
+    kept = send_rest(realtime_app, conversation_id, "u-1", "fica")
+    by_author = send_rest(realtime_app, conversation_id, "u-1", "apagada")
+    # O dono do grupo remove a mensagem de outra pessoa (moderacao, SPEC-031).
+    by_moderation = send_rest(realtime_app, conversation_id, "u-2", "removida")
+    assert delete(realtime_app, conversation_id, by_author["id"], "u-1").status_code == 200
+    assert delete(realtime_app, conversation_id, by_moderation["id"], "u-1").status_code == 200
+
+    with connect(realtime_app, "u-1") as author:
+        mark_read(realtime_app, conversation_id, "u-3", by_moderation["seq"])
+        # So a mensagem que ficou entra no recibo.
+        [item] = next_event(author, "receipt.updated")["data"]["items"]
+        assert item["messageId"] == kept["id"]
+        ping_is_next(author)
+
+    for viewer, deleted in (("u-1", by_author), ("u-2", by_moderation)):
+        [listed] = [m for m in list_messages(realtime_app, conversation_id, viewer) if m["id"] == deleted["id"]]
+        assert "deletion" in listed
+        assert not {"deliveryStatus", "readCount", "recipientsCount"} & set(listed)
+        response = message_info(realtime_app, conversation_id, deleted["id"], viewer)
+        assert response.status_code == 404
+        assert response.json()["error"]["code"] == "MESSAGE_NOT_FOUND"

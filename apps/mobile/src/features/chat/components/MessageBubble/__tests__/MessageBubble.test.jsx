@@ -6,7 +6,16 @@
 //
 // O `eslint.config.js` dá os globais do Jest só aos testes `.js`; o caminho
 // `.jsx` é o do `tasks.md` (T024).
-/* global afterEach, describe, expect, it, jest */
+//
+// SPEC-025, T053 (DEC-085 q1; CHAT 25.04): o resumo "Lida por X de Y · toque
+// para ver" abaixo da mensagem própria no grupo. T057 (CHAT 25.08 e 25.09;
+// cenários 3.1 e 3.2), com o mock de cliente: no canal não há indicador, e na
+// conversa em Solicitações o balão para em "entregue". O aviso do CHAT 25.09
+// é da T061, que espera o merge do #160.
+/* global afterEach, beforeEach, describe, expect, it, jest */
+process.env.EXPO_PUBLIC_USE_MOCKS = "true";
+process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
+
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { Pressable, Text, View } = require("react-native");
@@ -140,5 +149,139 @@ describe("antes da confirmação do servidor, os estados da SPEC-024 (cenário 1
 
     expect(texts()).toEqual(expect.arrayContaining(["Não enviada", "Tentar novamente"]));
     expect(indicators()).toHaveLength(0);
+  });
+});
+
+describe("resumo de leitura no grupo (T053, DEC-085 q1; CHAT 25.04)", () => {
+  const SUMMARY = "Lida por 2 de 4 · toque para ver";
+  const summaryButtons = () =>
+    renderer.root.findAll((node) => node.props.accessibilityLabel === SUMMARY && typeof node.props.onPress === "function" && typeof node.type !== "string");
+
+  it("abaixo da mensagem própria, com o olho; o toque abre as informações", () => {
+    const onOpenInfo = jest.fn();
+    renderBubble({ message: message({ deliveryStatus: "delivered", readCount: 2, recipientsCount: 4 }), onOpenInfo });
+
+    expect(texts()).toContain(SUMMARY);
+    const eye = renderer.root.findAll((node) => node.type === Icon && node.props.name === "eye");
+    expect(eye).toHaveLength(1);
+    expect(summaryButtons()).toHaveLength(1);
+
+    act(() => summaryButtons()[0].props.onPress());
+    expect(onOpenInfo).toHaveBeenCalledTimes(1);
+  });
+
+  it("as contagens novas trocam o texto", () => {
+    const onOpenInfo = jest.fn();
+    renderBubble({ message: message({ deliveryStatus: "delivered", readCount: 2, recipientsCount: 4 }), onOpenInfo });
+
+    act(() => {
+      renderer.update(
+        React.createElement(MessageBubble, {
+          isOwn: true,
+          onOpenInfo,
+          message: message({ deliveryStatus: "read", readCount: 4, recipientsCount: 4 }),
+        }),
+      );
+    });
+
+    expect(texts()).toContain("Lida por 4 de 4 · toque para ver");
+  });
+
+  it.each([
+    ["sem as contagens (conversa 1 pra 1, canal)", { message: message({ deliveryStatus: "read" }), onOpenInfo: jest.fn() }],
+    [
+      "sem quem abra as informações (prévia da folha, a própria tela)",
+      { message: message({ deliveryStatus: "delivered", readCount: 2, recipientsCount: 4 }) },
+    ],
+    [
+      "na mensagem de outra pessoa",
+      {
+        isOwn: false,
+        message: message({ author: ANA, deliveryStatus: "delivered", readCount: 2, recipientsCount: 4 }),
+        onOpenInfo: jest.fn(),
+      },
+    ],
+    [
+      "antes da confirmação do servidor",
+      {
+        message: message({ deliveryStatus: "sent", readCount: 0, recipientsCount: 4 }),
+        status: MESSAGE_STATUS.SENDING,
+        onOpenInfo: jest.fn(),
+      },
+    ],
+    [
+      "sem ninguém que conte no envio",
+      { message: message({ deliveryStatus: "sent", readCount: 0, recipientsCount: 0 }), onOpenInfo: jest.fn() },
+    ],
+  ])("não aparece %s", (_, props) => {
+    renderBubble(props);
+
+    expect(texts().some((text) => typeof text === "string" && text.startsWith("Lida por"))).toBe(false);
+  });
+});
+
+describe("com o mock: canal e Solicitações (T057; cenários 3.1 e 3.2)", () => {
+  const chatMock = require("@/services/chat/chat-service.mock");
+  const { MOCK_ACCOUNTS } = require("@/services/mocks/fixtures/auth-fixtures");
+  const { MOCK_CHAT_CONVERSATION_IDS: IDS } = require("@/services/mocks/fixtures/chat-fixtures");
+  const adminAccount = MOCK_ACCOUNTS.find((account) => account.email === "admin@sura.test");
+  const ADMIN = { roles: [...adminAccount.roles], userId: adminAccount.id };
+  const CARLOS = "user-2";
+  const summaries = () => texts().filter((text) => typeof text === "string" && text.startsWith("Lida por"));
+
+  beforeEach(() => chatMock.resetChatMock());
+
+  let clientSequence = 0;
+
+  async function sentAs(conversationId, body) {
+    clientSequence += 1;
+    const clientMessageId = `00000000-0000-4000-8000-${String(clientSequence).padStart(12, "0")}`;
+    const sent = await chatMock.sendMessage(conversationId, { clientMessageId, body }, ADMIN);
+    const { items } = await chatMock.listConversationMessages(conversationId, {}, ADMIN);
+
+    return items.find((item) => item.id === sent.id);
+  }
+
+  it("no canal, a mensagem própria vem sem status e sem contagens: sem indicador nem resumo (CHAT 25.08)", async () => {
+    const own = await sentAs(IDS.manualChannel, "Bom dia, equipe!");
+
+    expect(own).not.toHaveProperty("deliveryStatus");
+    expect(own).not.toHaveProperty("readCount");
+    renderBubble({ message: own, showAuthor: true, onOpenInfo: jest.fn() });
+
+    expect(indicators()).toHaveLength(0);
+    expect(summaries()).toEqual([]);
+  });
+
+  it("em Solicitações, o colega abre sem aceitar e o balão fica em 'entregue' (CHAT 25.09)", async () => {
+    chatMock.setMockConversationRequestPending(IDS.direct, CARLOS, true);
+    const { id } = await sentAs(IDS.direct, "Olá, Mariana! Sou gerente do Hotel Batel.");
+
+    chatMock.simulateRecipientRead(IDS.direct, CARLOS);
+    const { items } = await chatMock.listConversationMessages(IDS.direct, {}, ADMIN);
+    const own = items.find((item) => item.id === id);
+
+    expect(own.deliveryStatus).toBe("delivered");
+    expect(own).not.toHaveProperty("readCount");
+    renderBubble({ message: own });
+    expect(indicators()[0].props.color).toBe(DELIVERY_INDICATORS.delivered.color);
+    expect(bubbleLabel()).toMatch(/, entregue$/);
+  });
+
+  it("no grupo, o mock devolve as contagens ao autor e as atualiza pela leitura (DEC-085 q1)", async () => {
+    const { id } = await sentAs(IDS.group, "Pode liberar até as 14h. Já avisei a governança.");
+    let own = (await chatMock.listConversationMessages(IDS.group, {}, ADMIN)).items.find((item) => item.id === id);
+    expect(own).toMatchObject({ deliveryStatus: "sent", readCount: 0, recipientsCount: 3 });
+
+    chatMock.simulateRecipientRead(IDS.group, CARLOS);
+    own = (await chatMock.listConversationMessages(IDS.group, {}, ADMIN)).items.find((item) => item.id === id);
+    expect(own).toMatchObject({ readCount: 1, recipientsCount: 3 });
+
+    // Quem não é o autor não recebe as contagens (FR-007).
+    const forCarlos = (
+      await chatMock.listConversationMessages(IDS.group, {}, { roles: ["employee"], userId: CARLOS })
+    ).items.find((item) => item.id === id);
+    expect(forCarlos).not.toHaveProperty("readCount");
+    expect(forCarlos).not.toHaveProperty("recipientsCount");
   });
 });

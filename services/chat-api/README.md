@@ -83,6 +83,17 @@ A [SPEC-031 — Edição e exclusão de mensagens](../../specs/031-edicao-e-excl
 | --- | --- |
 | `CHAT_MESSAGE_EDIT_WINDOW_SECONDS` | Prazo, em segundos, para o autor editar e excluir a própria mensagem, contado do envio (pesquisa R3; DEC-004 q1). Padrão 900 (15 minutos); mínimo 1. |
 
+## Status de entrega e leitura
+
+A [SPEC-025 — Status de envio, entrega e leitura](../../specs/025-status-de-entrega-e-leitura/spec.md) acrescenta `deliveryStatus` (e, no grupo, `readCount` e `recipientsCount`) nas mensagens do próprio colaborador, a operação `getMessageInfo` do [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml), a confirmação `confirmDelivery` e o evento `receipt.updated` do [Contrato WebSocket de Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml). As decisões técnicas estão no [plano da SPEC-025](../../specs/025-status-de-entrega-e-leitura/plan.md).
+
+- **Tabela `message_receipts`** (migração `20261210_chat_s025_recibos`): uma linha por mensagem e destinatário, criada na primeira entrega, com `delivered_at` e `read_at`, que nunca mudam depois de gravados (`INSERT ... ON CONFLICT` que só preenche o que está nulo). A chave estrangeira para `messages` tem `ON DELETE CASCADE`. A coluna `conversation_participants.delivered_seq` marca até onde a entrega implícita já gravou, para a lista de conversas não varrer o histórico.
+- **Onde se grava:** a regra fica em `application/receipt_service.py`, e as regras puras (quem conta, status resumido, contagens), em `domain/receipts.py`. A entrega vem da confirmação pela conexão e das buscas (`listConversations`, `getConversation` e `listConversationMessages`), numa transação curta própria cuja falha só vai ao log. A leitura vem do avanço do `last_read_seq` (`markConversationRead` e `sendMessage`), na mesma transação. O canal nunca tem recibo.
+- **Solicitações:** a situação vem da porta `RequestStatusReader`. O adaptador `infrastructure/request_status_reader.py` responde `accepted` até o código da SPEC-023 entrar; a leitura no aceite (`record_read_on_accept`) ainda não tem quem a chame.
+- **Confirmação pelo WebSocket:** `{"action": "confirmDelivery", "messageId": ...}` é tratada no mesmo laço do `ping`, uma de cada vez, sem resposta; a inválida é ignorada sem fechar a conexão.
+- **Aviso `receipts`:** cada gravação que muda algum recibo manda, na mesma transação, `pg_notify('chat_realtime', ...)` com o tipo `receipts` e só identificadores (conversa, destinatário e intervalo de `seq`). A escuta o põe na fila da conversa, depois do `message` que o precedeu, e `application/receipt_fanout.py` entrega `receipt.updated` só às conexões do autor, em lotes de até 100 mensagens.
+- **Logs:** `chat_receipts_recorded`, `chat_receipts_failed` e `chat_realtime_receipts_fanout`, só com identificadores e quantidades.
+
 ## Como rodar
 
 Com o Compose da raiz, o serviço sobe com o banco, as migrações (`chat-api-init`), o registro do catálogo (`chat-api-catalogo`) e a rotina `chat-member-reconciliation`; o acesso é pelo gateway, em `/api/v1/chat/`. Veja o [README da raiz](../../README.md).

@@ -388,8 +388,8 @@ describe("edição e exclusão pelo mock", () => {
           type: "message.updated",
           eventId: expect.any(String),
           occurredAt: expect.any(String),
-          // SPEC-025: o evento não traz o status, nem ao autor.
-          data: { message: { ...edited, deliveryStatus: undefined } },
+          // SPEC-025: o evento não traz o status nem as contagens, nem ao autor.
+          data: { message: { ...edited, deliveryStatus: undefined, readCount: undefined, recipientsCount: undefined } },
         },
       ]);
       expect(colleague.events).toHaveLength(1);
@@ -398,6 +398,8 @@ describe("edição e exclusão pelo mock", () => {
         clientMessageId: undefined,
         editableUntil: undefined,
         deliveryStatus: undefined,
+        readCount: undefined,
+        recipientsCount: undefined,
       });
       expect(colleague.events[0].data.message).not.toHaveProperty("editableUntil");
       expect(latecomer.events).toEqual([]);

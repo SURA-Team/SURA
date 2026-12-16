@@ -2,9 +2,9 @@
 #
 # Nome: Contrato OpenAPI — Chat
 # Status: aprovado
-# atualizado_em: 2026-12-10
+# atualizado_em: 2026-12-16
 # Tasks: SPEC-022, SPEC-023, SPEC-024, SPEC-025, SPEC-031, SPEC-032
-# Origem da alteração: SPEC-025 — Status de envio, entrega e leitura: `getMessageInfo` ("Informações da mensagem", só para o autor), `Message.deliveryStatus` e `ConversationViewer.awaitingCounterpartAcceptance` opcionais, o parâmetro `MessageId` e a resposta `ConversationOrMessageNotFound` (`MESSAGE_NOT_FOUND`), já criados pela SPEC-031 e reaproveitados, e a gravação dos recibos de entrega e leitura em `listConversations`, `getConversation`, `listConversationMessages`, `markConversationRead` e `sendMessage`, conforme o plano da spec (`specs/025-status-de-entrega-e-leitura/plan.md`), a DEC-006 q1, a DEC-015 q6 e a DEC-053 q1; só acréscimos. Versão 0.5.0, a seguinte à da SPEC-032. Alteração anterior — SPEC-032 — Formatação em markdown e prévia de links: a prévia de link pedida antes do envio (`createLinkPreview`) e a imagem dela servida pelo próprio Serviço de Chat (`getLinkPreviewImage`), o campo opcional `linkPreviewId` em `SendMessageInput` e em `EditMessageInput` (este aceita `null`), com a regra da prévia na edição em `editMessage`, o campo opcional `linkPreview` em `Message`, os esquemas `LinkPreview`, `LinkPreviewInput` e `LinkPreviewResult`, a resposta `LinkPreviewNotFound` (`LINK_PREVIEW_NOT_FOUND`) e a descrição da marcação em `body` e do texto sem marcação em `MessagePreview.body`, conforme o plano da spec (`specs/032-formatacao-e-previa-de-links/plan.md`) e o ADR-051. Todas as alterações são acréscimos; os campos novos se somam à forma de `Message` e `SendMessageInput` da SPEC-031, dona dos dois esquemas, e `linkPreview` fica fora da lista fechada da mensagem excluída. Versão 0.4.0, a seguinte à da SPEC-031. Alteração anterior — SPEC-031 — Edição e exclusão de mensagens: as operações `editMessage` e `deleteMessage`, o discriminador `kind` em `Message` e `SendMessageInput`, com `body` opcional fora de `kind: text`, a mensagem apagada pelo autor ou removida pela moderação no próprio `Message` (`deletion`), `editedAt` e `editableUntil`, a prévia da última mensagem apagada, `viewer.canModerateMessages`, a permissão `chat.messages.moderate` e os códigos `MESSAGE_NOT_FOUND` e `MESSAGE_WINDOW_EXPIRED`, conforme o plano da spec (`specs/031-edicao-e-exclusao-de-mensagens/plan.md`), a DEC-004 e o ADR-059. `kind` passa a vir em toda mensagem e em toda prévia; o aplicativo do Chat ainda não foi publicado nas lojas, então a mudança é de mão dupla (mapa do Chat, T1). Alteração anterior — SPEC-022 (T086, DEC-032 q1): `syncChatMember` declara o token de serviço do ADR-031 (`security: serviceToken`), no lugar do `bearerAuth` herdado da raiz, com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Usuários passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos, e sai da operação a nota de que a credencial não era declarada. O `chat-api` já exigia o token fora de `local` e `test`, e o Serviço de Usuários é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: as mensagens (`sendMessage`, `listConversationMessages` e `markConversationRead`), o ticket da conexão em tempo real (`createRealtimeTicket`), a prévia da última mensagem e a indicação de não lida na lista de conversas, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), o `contracts/README.md` dela e o ADR-043. Todas as alterações são acréscimos. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: primeira versão do contrato REST do Serviço de Chat, com as conversas, os participantes, o diretório de colegas, o histórico das conversas e a sincronização interna da participação com a lotação, conforme o plano da spec (`specs/022-conversas/plan.md`), a DEC-003, a DEC-007 q2, a DEC-017 q2 e q3 e o ADR-042. As mensagens e o contrato WebSocket ficam para a SPEC-024. SPEC-023 — Solicitações de conversa e perfil restrito: Solicitações e Solicitações Arquivadas, o perfil restrito, a autorização de continuação e as duas permissões novas, conforme o plano da spec (`specs/023-solicitacoes-e-perfil-restrito/plan.md`), a DEC-015 e o ADR-045; só acréscimos.
+# Origem da alteração: SPEC-025 — Status de envio, entrega e leitura: `getMessageInfo` ("Informações da mensagem", só para o autor), `Message.deliveryStatus` e `ConversationViewer.awaitingCounterpartAcceptance` opcionais, o parâmetro `MessageId` e a resposta `ConversationOrMessageNotFound` (`MESSAGE_NOT_FOUND`), já criados pela SPEC-031 e reaproveitados, a gravação dos recibos de entrega e leitura em `listConversations`, `getConversation`, `listConversationMessages`, `markConversationRead` e `sendMessage`, e os campos opcionais `Message.readCount` e `Message.recipientsCount` ("Lida por X de Y", só para o autor e só no grupo, DEC-085 q1), conforme o plano da spec (`specs/025-status-de-entrega-e-leitura/plan.md`), a DEC-006 q1, a DEC-015 q6, a DEC-053 q1 e a DEC-085 q1; só acréscimos. Versão 0.5.0, a seguinte à da SPEC-032. Alteração anterior — SPEC-032 — Formatação em markdown e prévia de links: a prévia de link pedida antes do envio (`createLinkPreview`) e a imagem dela servida pelo próprio Serviço de Chat (`getLinkPreviewImage`), o campo opcional `linkPreviewId` em `SendMessageInput` e em `EditMessageInput` (este aceita `null`), com a regra da prévia na edição em `editMessage`, o campo opcional `linkPreview` em `Message`, os esquemas `LinkPreview`, `LinkPreviewInput` e `LinkPreviewResult`, a resposta `LinkPreviewNotFound` (`LINK_PREVIEW_NOT_FOUND`) e a descrição da marcação em `body` e do texto sem marcação em `MessagePreview.body`, conforme o plano da spec (`specs/032-formatacao-e-previa-de-links/plan.md`) e o ADR-051. Todas as alterações são acréscimos; os campos novos se somam à forma de `Message` e `SendMessageInput` da SPEC-031, dona dos dois esquemas, e `linkPreview` fica fora da lista fechada da mensagem excluída. Versão 0.4.0, a seguinte à da SPEC-031. Alteração anterior — SPEC-031 — Edição e exclusão de mensagens: as operações `editMessage` e `deleteMessage`, o discriminador `kind` em `Message` e `SendMessageInput`, com `body` opcional fora de `kind: text`, a mensagem apagada pelo autor ou removida pela moderação no próprio `Message` (`deletion`), `editedAt` e `editableUntil`, a prévia da última mensagem apagada, `viewer.canModerateMessages`, a permissão `chat.messages.moderate` e os códigos `MESSAGE_NOT_FOUND` e `MESSAGE_WINDOW_EXPIRED`, conforme o plano da spec (`specs/031-edicao-e-exclusao-de-mensagens/plan.md`), a DEC-004 e o ADR-059. `kind` passa a vir em toda mensagem e em toda prévia; o aplicativo do Chat ainda não foi publicado nas lojas, então a mudança é de mão dupla (mapa do Chat, T1). Alteração anterior — SPEC-022 (T086, DEC-032 q1): `syncChatMember` declara o token de serviço do ADR-031 (`security: serviceToken`), no lugar do `bearerAuth` herdado da raiz, com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Usuários passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos, e sai da operação a nota de que a credencial não era declarada. O `chat-api` já exigia o token fora de `local` e `test`, e o Serviço de Usuários é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: as mensagens (`sendMessage`, `listConversationMessages` e `markConversationRead`), o ticket da conexão em tempo real (`createRealtimeTicket`), a prévia da última mensagem e a indicação de não lida na lista de conversas, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), o `contracts/README.md` dela e o ADR-043. Todas as alterações são acréscimos. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: primeira versão do contrato REST do Serviço de Chat, com as conversas, os participantes, o diretório de colegas, o histórico das conversas e a sincronização interna da participação com a lotação, conforme o plano da spec (`specs/022-conversas/plan.md`), a DEC-003, a DEC-007 q2, a DEC-017 q2 e q3 e o ADR-042. As mensagens e o contrato WebSocket ficam para a SPEC-024. SPEC-023 — Solicitações de conversa e perfil restrito: Solicitações e Solicitações Arquivadas, o perfil restrito, a autorização de continuação e as duas permissões novas, conforme o plano da spec (`specs/023-solicitacoes-e-perfil-restrito/plan.md`), a DEC-015 e o ADR-045; só acréscimos.
 
 openapi: 3.0.3
 
@@ -774,7 +774,7 @@ paths:
       tags: [Mensagens]
       summary: Enviar uma mensagem de texto
       operationId: sendMessage
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Participação vigente na conversa e `viewer.canPublish`; no canal geral, também
         `chat.generalChannel.publish` (DEC-003 q2).
@@ -899,7 +899,7 @@ paths:
       tags: [Mensagens]
       summary: Listar as mensagens de uma conversa
       operationId: listConversationMessages
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
       description: |
         Mensagens da conversa, sempre em ordem crescente de `seq`. Só as do período de
@@ -990,7 +990,7 @@ paths:
       tags: [Mensagens]
       summary: Ver quem recebeu e quem leu uma mensagem
       operationId: getMessageInfo
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         nenhuma; exige autenticação, participação vigente na conversa e ser o autor da
         mensagem (SPEC-025, FR-007)
@@ -2681,6 +2681,23 @@ components:
             Status da mensagem para o autor (SPEC-025). Presente só para o autor, na
             conversa 1 pra 1 e no grupo; ausente para os demais participantes, nos canais
             (DEC-006 q1) e na mensagem excluída (SPEC-031).
+        readCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Quantos participantes do envio que continuam no grupo já leram a mensagem: o
+            X de "Lida por X de Y" (SPEC-025, DEC-085 q1). Presente só para o autor, só no
+            grupo e junto com `deliveryStatus`; ausente na conversa 1 pra 1, nos canais e
+            na mensagem excluída.
+        recipientsCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Quantos participantes do envio continuam no grupo: o Y de "Lida por X de Y"
+            (SPEC-025, DEC-085 q1). Quem saiu depois do envio deixa de contar, e quem
+            entrou depois não conta (DEC-053 q1). Presente nos mesmos casos de `readCount`.
 
     MessageDeliveryStatus:
       type: string

@@ -743,7 +743,9 @@ na conversa até o envio. Nos testes, `Date.now` adiantado passa do prazo.
 
 Status de entrega e leitura (SPEC-025): o mock guarda o recibo de cada
 mensagem e destinatário, fora dos canais, e devolve `deliveryStatus` só nas
-mensagens do próprio colaborador. A entrega vem do `confirmDelivery` mandado
+mensagens do próprio colaborador; no grupo, também `readCount` e
+`recipientsCount` (DEC-085 q1), na mensagem e nos itens de `receipt.updated`.
+A entrega vem do `confirmDelivery` mandado
 pela conexão e das buscas (`listConversations`, `getConversation` e
 `listConversationMessages`); a leitura, do avanço da marca
 (`markConversationRead` e o envio). Cada mudança chega como `receipt.updated`

@@ -274,3 +274,31 @@ describe("sem conexão e reconexão (CHAT 25.03; decisão D8)", () => {
     expect(texts()).not.toContain(RECEIPTS_OFFLINE);
   });
 });
+
+describe("resumo de leitura no grupo (SPEC-025, T053, DEC-085 q1; CHAT 25.04)", () => {
+  const { router } = require("expo-router");
+  const summaryOf = (body) => {
+    const bubble = bubbles().find((item) => item.props.message.body === body);
+    return bubble.findAllByType(Text).map((node) => node.props.children).find((text) => String(text).startsWith("Lida por"));
+  };
+
+  it("acompanha o receipt.updated e o toque abre 'Informações da mensagem'", async () => {
+    await openConversation(ADMIN, IDS.group);
+    await typeAndSend("Pode liberar até as 14h. Já avisei a governança.");
+    expect(summaryOf("Pode liberar até as 14h. Já avisei a governança.")).toBe("Lida por 0 de 3 · toque para ver");
+
+    await onServer(() => chatMock.simulateRecipientRead(IDS.group, CARLOS.id));
+    expect(summaryOf("Pode liberar até as 14h. Já avisei a governança.")).toBe("Lida por 1 de 3 · toque para ver");
+
+    const { id } = bubbleOf("Pode liberar até as 14h. Já avisei a governança.").message;
+    await act(async () => bubbleOf("Pode liberar até as 14h. Já avisei a governança.").onOpenInfo());
+    expect(router.push).toHaveBeenCalledWith(`/chat/${IDS.group}/messages/${id}/info`);
+  });
+
+  it("na conversa 1 pra 1 não há resumo", async () => {
+    await openConversation(ADMIN, IDS.direct);
+    await typeAndSend("Só para o Carlos.");
+
+    expect(summaryOf("Só para o Carlos.")).toBeUndefined();
+  });
+});

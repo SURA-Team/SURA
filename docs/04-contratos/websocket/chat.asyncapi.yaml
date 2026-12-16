@@ -2,9 +2,9 @@
 #
 # Nome: Contrato WebSocket — Chat
 # Status: aprovado
-# atualizado_em: 2026-12-10
+# atualizado_em: 2026-12-16
 # Tasks: SPEC-024, SPEC-025, SPEC-031
-# Origem da alteração: SPEC-025 — Status de envio, entrega e leitura: a confirmação de entrega pelo aparelho (`confirmDelivery`, operação `receive`) e o evento `receipt.updated`, enviado só ao autor, conforme o plano da spec (`specs/025-status-de-entrega-e-leitura/plan.md`); só acréscimos. Versão 0.3.0, a seguinte à da SPEC-031. Alteração anterior — SPEC-031 — Edição e exclusão de mensagens: o evento genérico `message.updated`, com a `Message` completa, enviado aos participantes quando uma mensagem é editada ou excluída, e a recuperação das mudanças ao reconectar, conforme o plano da spec (`specs/031-edicao-e-exclusao-de-mensagens/plan.md`), a DEC-004 e o ADR-059. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: primeira versão do contrato WebSocket do Serviço de Chat, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), a seção 5.5 do HLD geral, o ADR-012 e o ADR-043.
+# Origem da alteração: SPEC-025 — Status de envio, entrega e leitura: a confirmação de entrega pelo aparelho (`confirmDelivery`, operação `receive`) e o evento `receipt.updated`, enviado só ao autor, com os campos opcionais `readCount` e `recipientsCount` nos itens ("Lida por X de Y", só no grupo, DEC-085 q1), conforme o plano da spec (`specs/025-status-de-entrega-e-leitura/plan.md`); só acréscimos. Versão 0.3.0, a seguinte à da SPEC-031. Alteração anterior — SPEC-031 — Edição e exclusão de mensagens: o evento genérico `message.updated`, com a `Message` completa, enviado aos participantes quando uma mensagem é editada ou excluída, e a recuperação das mudanças ao reconectar, conforme o plano da spec (`specs/031-edicao-e-exclusao-de-mensagens/plan.md`), a DEC-004 e o ADR-059. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: primeira versão do contrato WebSocket do Serviço de Chat, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), a seção 5.5 do HLD geral, o ADR-012 e o ADR-043.
 
 asyncapi: 3.0.0
 
@@ -262,7 +262,7 @@ operations:
       A confirmação não passa pela Auth API e não renova a sessão (ADR-005; ADR-043,
       item 4), por isso pode ser mandada sem interação do colaborador. A que se perde com
       a conexão é coberta pela próxima busca REST da conversa, que conta como entrega.
-    x-sura-status: APROVADO_NAO_IMPLEMENTADO
+    x-sura-status: IMPLEMENTADO
     security:
       - $ref: '#/components/securitySchemes/ticket'
     messages:
@@ -284,7 +284,7 @@ operations:
       "Informações da mensagem" aberta, atualiza a linha de `recipientId`. A saída de um
       participante do grupo não gera evento: o status novo vem na próxima busca. Recibo
       perdido com a conexão volta na recuperação por `listConversationMessages`.
-    x-sura-status: APROVADO_NAO_IMPLEMENTADO
+    x-sura-status: IMPLEMENTADO
     security:
       - $ref: '#/components/securitySchemes/ticket'
     messages:
@@ -567,6 +567,21 @@ components:
                         type: string
                         format: date-time
                         description: Quando `recipientId` leu. Ausente se ainda não leu.
+                      readCount:
+                        type: integer
+                        format: int32
+                        minimum: 0
+                        description: |
+                          Quantos participantes do envio que continuam no grupo já leram
+                          a mensagem (SPEC-025, DEC-085 q1). Só no grupo; ausente na
+                          conversa 1 pra 1.
+                      recipientsCount:
+                        type: integer
+                        format: int32
+                        minimum: 0
+                        description: |
+                          Quantos participantes do envio continuam no grupo (DEC-053 q1).
+                          Presente nos mesmos casos de `readCount`.
 
     ConnectionClosingEvent:
       allOf:

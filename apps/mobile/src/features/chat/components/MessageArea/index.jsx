@@ -39,6 +39,8 @@ const STICK_TO_END_DISTANCE = 80;
  * com o "x" que chama `onDismissExpiredEdit`. `deletionRefusal` (`{ messageId,
  * text, onDismiss }`) põe a recusa da exclusão ou da remoção abaixo do balão
  * da mensagem (CHAT 31.12 e 31.13).
+ * Com `onOpenMessageInfo` (SPEC-025, T053; CHAT 25.04), o resumo de leitura
+ * abaixo da mensagem própria no grupo abre "Informações da mensagem".
  */
 export default function MessageArea({
   notices = [],
@@ -56,6 +58,7 @@ export default function MessageArea({
   onSendAsNew,
   onDismissExpiredEdit,
   deletionRefusal,
+  onOpenMessageInfo,
 }) {
   const scrollRef = useRef(null);
   const nearEndRef = useRef(true);
@@ -111,6 +114,9 @@ export default function MessageArea({
                     !entry.pending && onLongPressMessage ? () => onLongPressMessage(entry.message) : undefined
                   }
                   onDismissEditExpired={onDismissExpiredEdit}
+                  onOpenInfo={
+                    !entry.pending && onOpenMessageInfo ? () => onOpenMessageInfo(entry.message) : undefined
+                  }
                   onRetry={entry.pending ? () => onRetry?.(entry.pending.clientMessageId) : undefined}
                   onSendAsNew={onSendAsNew}
                   showAuthor={showAuthors}

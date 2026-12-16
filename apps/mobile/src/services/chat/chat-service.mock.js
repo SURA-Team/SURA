@@ -502,7 +502,7 @@ function presentMessage(message, viewerId) {
 
   // SPEC-025: o status só para o autor, fora dos canais.
   const deliveryStatus = deliveryStatusFor(message, viewerId);
-  if (deliveryStatus) presented.deliveryStatus = deliveryStatus;
+  if (deliveryStatus) Object.assign(presented, { deliveryStatus }, readCountsOf(message));
 
   return withMessageChangeFields(presented, message, viewerId);
 }
@@ -1413,8 +1413,14 @@ function publishMessageUpdated(message) {
     .map((period) => period.userId);
 
   publishMockRealtimeEvent(recipients, (userId) => {
-    // SPEC-025: como no Serviço de Chat, o evento não traz `deliveryStatus`.
-    const { deliveryStatus: _omitted, ...presented } = presentMessage(message, userId);
+    // SPEC-025: como no Serviço de Chat, o evento não traz `deliveryStatus`
+    // nem as contagens do grupo (DEC-085 q1).
+    const {
+      deliveryStatus: _omitted,
+      readCount: _readCount,
+      recipientsCount: _recipientsCount,
+      ...presented
+    } = presentMessage(message, userId);
 
     return buildMockRealtimeEvent(MESSAGE_CHANGE_REALTIME_EVENT.MESSAGE_UPDATED, { message: presented });
   });
@@ -1556,6 +1562,20 @@ function deliveryStatusOf(message) {
   return MESSAGE_DELIVERY_STATUS.SENT;
 }
 
+/**
+ * `readCount` e `recipientsCount` (DEC-085 q1): só no grupo, com os
+ * participantes do envio que continuam (DEC-053 q1). Quem chama já garante que
+ * é o autor, como em `deliveryStatus` e em `receipt.updated`.
+ */
+function readCountsOf(message) {
+  if (conversationById(message.conversationId)?.type !== CONVERSATION_TYPE.GROUP) return {};
+
+  const counted = sendPeriodsOf(message).filter((period) => !period.leftAt);
+  const readCount = counted.filter((period) => receiptOf(message.id, period.userId).readAt).length;
+
+  return { readCount, recipientsCount: counted.length };
+}
+
 /** `Message.deliveryStatus`: só ao autor, fora do canal e da mensagem excluída. */
 function deliveryStatusFor(message, viewerId) {
   if (message.authorId !== viewerId || message.deletion) return null;
@@ -1607,6 +1627,7 @@ function recordReceipts(conversation, userId, items, { read = false } = {}) {
           messageId: message.id,
           seq: message.seq,
           deliveryStatus: deliveryStatusOf(message),
+          ...readCountsOf(message),
           deliveredAt: receipt.deliveredAt,
           ...(receipt.readAt ? { readAt: receipt.readAt } : {}),
         };

@@ -122,6 +122,15 @@ Ponto em aberto: **DEC-098** (pendente, para a Bianca). `[NEEDS CLARIFICATION: D
 | D16 | O `message.created` enviado às outras conexões do autor leva `deliveryStatus: sent` na conversa 1 pra 1 e no grupo, como a resposta de `sendMessage` (modelo de dados, "Status resumido"); a repetição de `sendMessage` com o mesmo `clientMessageId` devolve o status de agora, e não `sent` | O outro aparelho do autor mostra o status sem nova busca, e a repetição não faz o status voltar | Tirar o campo do evento e devolver `sent` também na repetição |
 | D17 | `Participation` ganha `delivered_seq`, lido com o período, para a lista de conversas só gravar a entrega implícita onde `lastSeq > delivered_seq`, sem abrir transação nas demais (D2, D3) | Sem o filtro, cada `listConversations` abriria uma transação com trava por conversa da página | Tirar o campo e deixar o filtro só no repositório (`record_delivery_up_to`), que já devolve `None` sem mudança |
 
+### Da implementação (Fase 4, história 2, com a DEC-085 decidida)
+
+A DEC-085 foi decidida pela Bianca: q1 entra ("Lida por X de Y", com Y contando só os participantes do envio que continuam no grupo, DEC-053 q1, só no grupo e só para o autor); q2 fica no aplicativo, e `getMessageInfo` já devolve quem não tem `deliveredAt`.
+
+| Id | Decisão (Tech Lead, aceita de antemão no modo direto, 2026-12-16) | Motivo | Como desfazer |
+| --- | --- | --- | --- |
+| D18 | `readCount` e `recipientsCount` vêm em `listConversationMessages`, na resposta de `sendMessage` (nova, com `readCount: 0`, e repetida) e nos itens de `receipt.updated`; o `message.created` às outras conexões do autor leva só `deliveryStatus: sent`, sem as contagens, que chegam no primeiro `receipt.updated` ou na próxima busca | A resposta do envio já tem a consulta do resumo na transação; pôr as contagens no `message.created` exigiria outra consulta na distribuição de toda mensagem do grupo, para um aparelho do autor que não é o que enviou | Acrescentar as contagens no `_load` de `message_fanout.py` e no montador do `message.created` |
+| D19 | `getMessageInfo` de mensagem excluída responde 404 `MESSAGE_NOT_FOUND`, como a mensagem que a pessoa não vê, antes da conferência de autoria; o perfil do participante sem cadastro em Usuários sai como inativo e sem nome, como o autor em `listConversationMessages` | A excluída não tem status (SPEC-031, pesquisa R11) e o mock do aplicativo já responde assim; o perfil ausente não pode derrubar a lista | Responder 409 para a excluída; tirar o participante sem cadastro da lista |
+
 Nenhuma decisão nova é de mão única pelo teste do `AGENTS.md`: nada altera dado já salvo em produção (a SPEC-024 ainda não está em produção), o contrato só recebe acréscimos, a regra de quem vê a leitura já está decidida (DEC-006 q1, DEC-015 q6, FR-007) e não há custo nem fornecedor.
 
 ## Contratos e decisões do acervo

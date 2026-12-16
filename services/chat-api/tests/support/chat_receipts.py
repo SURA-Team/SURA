@@ -235,3 +235,24 @@ def next_event(websocket: Any, event_type: str) -> dict[str, Any]:
     event = receive_json_within(websocket)
     assert event["type"] == event_type, event
     return event
+
+
+# --- Fase 4 (US2): informacoes da mensagem ------------------------------------------------
+
+
+def message_info(app: Any, conversation_id: str, message_id: str, user_id: str) -> Any:
+    """`getMessageInfo` pela API; devolve a resposta HTTP."""
+
+    from chat_app import token
+
+    return app.client.get(
+        f"{MESSAGES_PATH.format(conversation_id)}/{message_id}/info", headers=token(user_id)
+    )
+
+
+def use_request_status(app: Any, reader: StatusReader) -> None:
+    """Liga o `RequestStatusReader` falso as rotas (estado de Solicitacoes simulado)."""
+
+    from chat_api.api.dependencies import get_request_status_reader
+
+    app.client.app.dependency_overrides[get_request_status_reader] = lambda: reader
