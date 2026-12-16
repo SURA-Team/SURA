@@ -790,6 +790,7 @@ def inactivate_user(
     body: Annotated[InactivationInput, Body()],
     principal: PrincipalDep,
     service: InactivationServiceDep,
+    access_token: AccessTokenDep,
     correlation_id: CorrelationIdDep,
 ) -> SuccessResponse:
     """Inativa o usuario e so responde depois da revogacao das sessoes (ADR-016, ADR-025).
@@ -804,6 +805,7 @@ def inactivate_user(
         body.reason,
         correlation_id,
         primary_managers=primary_manager_choices(body.primaryManagers),
+        access_token=access_token,
     )
 
     return build_success_response(_present_inactivated(user, viewer=principal))
