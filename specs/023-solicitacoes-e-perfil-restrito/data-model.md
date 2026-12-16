@@ -117,4 +117,4 @@ Acrescentadas ao catálogo da SPEC-022 (`chat_api.domain.permissions`):
 | Código | Escopos aceitos | Descrição no catálogo |
 | --- | --- | --- |
 | `chat.restrictedProfile.apply` | nenhum | Ter perfil restrito no Chat: só recebe conversa nova de quem pode conversar com perfis restritos |
-| `chat.restrictedProfiles.contact` | nenhum | Conversar com perfis restritos no Chat e adicioná-los a grupos |
+| `chat.restrictedProfiles.contact` | nenhum | Conversar com perfis restritos no Chat e adicioná-los a grupos e canais |

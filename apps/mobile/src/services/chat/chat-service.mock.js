@@ -222,7 +222,7 @@ function memberFlagsOf(userId) {
   };
 }
 
-/** Quem age não pode iniciar conversa com o colega nem pô-lo num grupo. */
+/** Quem age não pode iniciar conversa com o colega nem pô-lo num grupo ou canal manual. */
 function blocksNewContact(actorFlags, colleagueId) {
   return memberFlagsOf(colleagueId).restricted && !actorFlags.canContact;
 }
@@ -866,9 +866,9 @@ function createOwnedConversation({ name, participantIds, publisherIds = [] }, co
   requireAvailable(others);
 
   const isChannel = kind === CHANNEL_KIND.MANUAL;
-  // Grupo com pessoa de perfil restrito, sem a permissão de contato (SPEC-023,
-  // R9). O canal manual não muda nesta spec.
-  if (!isChannel && others.some((id) => blocksNewContact(viewerFlagsOf(context), id))) {
+  // Grupo ou canal manual com pessoa de perfil restrito, sem a permissão de
+  // contato (SPEC-023, R9; ADR-064).
+  if (others.some((id) => blocksNewContact(viewerFlagsOf(context), id))) {
     throw restrictedForbidden();
   }
 
@@ -987,16 +987,13 @@ export async function addConversationParticipants(
     throw validationError("canPublish");
   }
   requireAvailable(ids);
-  if (
-    conversation.type === CONVERSATION_TYPE.GROUP &&
-    ids.some((id) => blocksNewContact(viewerFlagsOf(context), id))
-  ) {
+  // Só quem entra agora: quem já participa é ignorado, mesmo restrito (ADR-064, item 4).
+  const newIds = ids.filter((id) => !currentPeriod(conversation.id, id));
+  if (newIds.some((id) => blocksNewContact(viewerFlagsOf(context), id))) {
     throw restrictedForbidden();
   }
 
-  for (const id of ids) {
-    if (currentPeriod(conversation.id, id)) continue;
-
+  for (const id of newIds) {
     openPeriod(conversation.id, id, { canPublish: Boolean(canPublish) });
     addHistory(conversation.id, HISTORY_ACTION.PARTICIPANT_ADDED, {
       actorId: viewerId,

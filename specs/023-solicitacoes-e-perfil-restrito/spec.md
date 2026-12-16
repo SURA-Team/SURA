@@ -14,6 +14,7 @@
 
 - [Decisões do Suricato](https://suricatotask.lovable.app/decisoes):
   - **DEC-015** — perfil restrito e solicitações de conversa (q1 a q7). É a fonte das regras desta spec.
+  - **DEC-121 q1** — a regra da DEC-015 q4 vale também para o canal manual ([ADR-064](../../docs/02-arquitetura/adrs/ADR-064-perfil-restrito-no-canal-manual.md)).
   - **DEC-003 q3** — quem inicia conversa com quem, ajustada pela DEC-015.
   - **DEC-006 q1 e q2** — leitura e push, ajustados pela DEC-015 q6 enquanto a conversa está em Solicitações.
   - **DEC-007 q1** — prazo de guarda das mensagens, que vale também para as solicitações excluídas.
@@ -106,11 +107,11 @@ Em Solicitações, a pessoa encontra quem escreveu por uma barra de busca e por 
 
 ### História de usuário 4 - Perfil restrito em grupos e conversas que já existiam (Prioridade: P2)
 
-Só quem tem a permissão pode adicionar uma pessoa com perfil restrito a um grupo, para que ninguém contorne o bloqueio criando um grupo (DEC-015 q4). Quando uma pessoa passa a ter perfil restrito, as conversas 1 pra 1 que ela já tinha com quem não tem a permissão ficam só leitura para o outro lado, até que ela autorize a continuação (DEC-015 q5).
+Só quem tem a permissão pode adicionar uma pessoa com perfil restrito a um grupo, para que ninguém contorne o bloqueio criando um grupo (DEC-015 q4). A mesma regra vale para o canal manual (DEC-121 q1, [ADR-064](../../docs/02-arquitetura/adrs/ADR-064-perfil-restrito-no-canal-manual.md)). Quando uma pessoa passa a ter perfil restrito, as conversas 1 pra 1 que ela já tinha com quem não tem a permissão ficam só leitura para o outro lado, até que ela autorize a continuação (DEC-015 q5).
 
 **Por que esta prioridade**: fecha as brechas do bloqueio; sem isso, a regra da história 2 é contornada no primeiro dia.
 
-**Teste independente**: tentar adicionar a pessoa restrita a um grupo com e sem a permissão; marcar um perfil como restrito e conferir as conversas antigas.
+**Teste independente**: tentar adicionar a pessoa restrita a um grupo e a um canal manual, com e sem a permissão; marcar um perfil como restrito e conferir as conversas antigas.
 
 **Cenários de aceite**:
 
@@ -120,6 +121,8 @@ Só quem tem a permissão pode adicionar uma pessoa com perfil restrito a um gru
 4. **Dado** essa conversa só leitura, **quando** B autoriza a continuação, **então** A volta a enviar mensagens nela (CHAT 23.17 e 23.18).
 5. **Dado** essa conversa só leitura, **quando** B envia uma mensagem a A, **então** escrever já conta como autorizar a continuação, e A volta a enviar mensagens, como diz a DEC-015 q1 para a conversa iniciada pela pessoa restrita (decisão da PO de 2026-11-26).
 6. **Dado** uma solicitação de quem tem a permissão, aceita pela pessoa restrita sem responder, **quando** quem enviou perde a permissão, **então** continua enviando mensagens nessa conversa, porque aceitar também conta como autorizar a continuação (decisão da PO de 2026-12-04).
+7. **Dado** quem cria ou gerencia um canal manual sem a permissão, **quando** tenta criar o canal com uma pessoa de perfil restrito ou adicioná-la, **então** a pessoa não aparece como opção, e o servidor recusa a tentativa feita direto na API (DEC-121 q1).
+8. **Dado** quem cria ou gerencia um canal manual com a permissão, **quando** inclui a pessoa restrita, **então** ela entra no canal (DEC-121 q1).
 
 ---
 
@@ -145,6 +148,7 @@ Enquanto a conversa está em Solicitações, quem recebe tem um push só na prim
 
 - Os dois colaboradores enviam a primeira mensagem um ao outro ao mesmo tempo: existe uma só conversa (SPEC-022, FR-002), e ela fica aceita para os dois, porque cada um iniciou.
 - Pessoa restrita que também tem a permissão de conversar com perfis restritos: as duas permissões valem, e ela pode iniciar e receber conversa de outros restritos.
+- Pessoa que passa a ser restrita e já participa de um canal manual: continua nele (ADR-064, item 4). Os canais automáticos não mudam (ADR-064, item 3).
 - Pessoa restrita que deixa de ser restrita: as conversas só leitura voltam a aceitar mensagens do outro lado.
 - Quem enviou é inativado com a solicitação pendente: a solicitação continua visível, com o nome marcado "(inativo)", sem resposta possível (DEC-007 q2; CHAT 23.13).
 - Solicitações Arquivadas: a pessoa pode aceitar ou excluir a conversa, como em Solicitações; aceitar leva a conversa à lista principal e desfaz o arquivamento daquele remetente (decisão da PO de 2026-11-26; CHAT 23.11).
@@ -161,7 +165,7 @@ Enquanto a conversa está em Solicitações, quem recebe tem um push só na prim
 - **FR-006**: O sistema DEVE registrar duas permissões novas, vinculadas a perfis de acesso: uma que marca o perfil como restrito no Chat e outra que permite conversar com perfis restritos (DEC-015 q2).
 - **FR-007**: O servidor DEVE recusar conversa nova com uma pessoa de perfil restrito vinda de quem não tem a permissão, sem nenhuma autorização automática por lotação (DEC-015 q1 e q2).
 - **FR-008**: A pessoa de perfil restrito DEVE poder iniciar conversa com qualquer colaborador ativo (DEC-015 q1).
-- **FR-009**: O servidor DEVE permitir adicionar uma pessoa de perfil restrito a um grupo só a quem tem a permissão (DEC-015 q4).
+- **FR-009**: O servidor DEVE permitir adicionar uma pessoa de perfil restrito a um grupo ou a um canal manual, na criação ou depois, só a quem tem a permissão (DEC-015 q4; DEC-121 q1).
 - **FR-010**: Quando uma pessoa passa a ter perfil restrito, o sistema DEVE deixar só leitura, para quem não tem a permissão, as conversas 1 pra 1 que já existiam, até a pessoa restrita autorizar a continuação (DEC-015 q5). Escrever na conversa ou aceitar a solicitação, com o perfil restrito, também conta como autorizar (decisões da PO de 2026-11-26 e de 2026-12-04).
 - **FR-011**: Solicitações DEVE ter busca pelo nome de quem enviou e filtro pelo tipo de propriedade da lotação de quem enviou, com os valores Sede e Hotel (DEC-015 q7).
 - **FR-012**: Enquanto a conversa está em Solicitações, o sistema DEVE enviar um push só, sem o texto, e mostrar a quem enviou só "entregue" (DEC-015 q6).

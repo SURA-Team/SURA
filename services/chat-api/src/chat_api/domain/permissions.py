@@ -19,7 +19,8 @@ CHANNELS_MANAGE = "chat.channels.manage"
 # Ter perfil restrito: so recebe conversa nova de quem tem RESTRICTED_PROFILES_CONTACT
 # (SPEC-023, DEC-015 q1; ADR-045).
 RESTRICTED_PROFILE_APPLY = "chat.restrictedProfile.apply"
-# Conversar com perfis restritos e adiciona-los a grupos (SPEC-023, DEC-015 q2 e q4).
+# Conversar com perfis restritos e adiciona-los a grupos e canais (SPEC-023, DEC-015 q2 e
+# q4; DEC-121).
 RESTRICTED_PROFILES_CONTACT = "chat.restrictedProfiles.contact"
 # Remover mensagens de outras pessoas em grupos e canais, a qualquer tempo (SPEC-031,
 # DEC-004 q4; ADR-063, item 1). O dono do grupo e o do canal manual removem sem ela.
@@ -45,7 +46,7 @@ PERMISSION_DESCRIPTIONS: dict[str, str] = {
         "perfis restritos"
     ),
     RESTRICTED_PROFILES_CONTACT: (
-        "Conversar com perfis restritos no Chat e adicioná-los a grupos"
+        "Conversar com perfis restritos no Chat e adicioná-los a grupos e canais"
     ),
     MESSAGES_MODERATE: "Remover mensagens de outras pessoas em grupos e canais do Chat",
 }

@@ -1298,6 +1298,34 @@ describe("SPEC-023 — Solicitações e perfil restrito", () => {
       );
     });
 
+    it("no canal manual, vale a regra do grupo (DEC-121, ADR-064)", async () => {
+      const input = { name: "Avisos", participantIds: [CAMILA_RESTRICTED] };
+      const contact = { requiredPermission: "chat.restrictedProfiles.contact" };
+      const created = await expectApiError(chat.createChannel(input, MANAGER), {
+        status: 403,
+        code: "FORBIDDEN",
+      });
+      expect(created.details).toEqual(contact);
+
+      const own = await chat.createChannel({ ...input, participantIds: ["user-2"] }, MANAGER);
+      const added = await expectApiError(
+        chat.addConversationParticipants(own.id, { userIds: [CAMILA_RESTRICTED] }, MANAGER),
+        { status: 403, code: "FORBIDDEN" },
+      );
+      expect(added.details).toEqual(contact);
+
+      // Com a permissão, entra; e quem já participa não é recusado depois.
+      const channel = await chat.createChannel(input, ADMIN);
+      const ownerWithoutContact = { roles: MANAGER.roles, userId: ADMIN.userId };
+      await expect(
+        chat.addConversationParticipants(
+          channel.id,
+          { userIds: [CAMILA_RESTRICTED, "user-2"] },
+          ownerWithoutContact,
+        ),
+      ).resolves.toBeNull();
+    });
+
     it("com a permissão, a conversa chega em Solicitações da pessoa restrita", async () => {
       const { items } = await chat.searchChatDirectory({ search: "camila" }, ADMIN);
       expect(items[0].contactRestricted).toBe(false);

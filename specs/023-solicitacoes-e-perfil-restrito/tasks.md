@@ -206,7 +206,7 @@ description: "Lista de tarefas da SPEC-023 — Solicitações de conversa e perf
   - dono sem a permissão: a pessoa restrita não aparece com `excludeRestricted`, com as páginas cheias, e a adição pela API recebe 403, sem adicionar ninguém (cenário 4.1);
   - dono com a permissão adiciona a pessoa restrita (cenário 4.2);
   - criação de grupo com pessoa restrita sem a permissão recebe 403, sem criar nada;
-  - canal manual sem mudança ([pesquisa, R9](research.md#r9-diretório-aviso-e-busca-para-grupos))
+  - canal manual sem mudança, até a T078
 - [X] T055 [P] [US4] Teste de integração das conversas que já existiam em services/chat-api/tests/integration/test_continuation.py:
   - B passa a ser restrita, e A sem a permissão vê o histórico, mas recebe 403 ao enviar, com `publishRestriction` (cenário 4.3);
   - B autoriza, e A volta a enviar (cenário 4.4);
@@ -226,6 +226,17 @@ description: "Lista de tarefas da SPEC-023 — Solicitações de conversa e perf
 - [X] T062 [US4] Tela: a pessoa restrita fora das opções na escolha de participantes do grupo, por `excludeRestricted` (frame 23.19), em apps/mobile/src/features/chat/useColleaguePicker.js e apps/mobile/src/app/chat/[id]/add-participants.jsx
 - [X] T063 [P] [US4] Testes de tela da conversa só leitura, da autorização e da escolha de participantes, em apps/mobile/src/features/chat/__tests__/restricted-profile.test.js e apps/mobile/src/features/chat/__tests__/group.test.js
 - [X] T077 [US4] Conferir as telas da história de usuário 4 com os frames das telas desta história, na tabela de telas do spec.md, pelo MCP do Figma, conforme o item 8 de Spec-Driven Development do AGENTS.md e o princípio VII da constituição: abrir cada frame, comparar com a tela implementada e registrar o resultado, tela por tela, na descrição do PR. A divergência que contradiz uma regra ou decisão registrada vai à UX/UI; o que o frame não desenha não é decidido por quem implementa
+
+### Canal manual (DEC-121, ADR-064)
+
+Acrescentado em 2026-12-16, depois da decisão de 2026-12-15.
+
+- [X] T078 [US4] Testes do canal manual em services/chat-api/tests/integration/test_restricted_groups.py e services/chat-api/tests/contract/test_channel_contract.py:
+  - sem a permissão, criar o canal com a pessoa restrita ou adicioná-la recebe 403, também para quem tem `chat.channels.manage`, sem criar nem adicionar (cenário 4.7);
+  - com a permissão, a pessoa restrita entra na criação e na adição (cenário 4.8);
+  - quem já participa do canal e passa a ser restrita continua nele (caso de borda)
+- [X] T079 [US4] Aplicar a checagem do grupo a `createChannel` e à adição a canal manual, em services/chat-api/src/chat_api/application/group_and_channel_service.py, e documentar o 403 em docs/04-contratos/openapi/chat.openapi.yaml
+- [X] T080 [US4] Telas de criar canal e de adicionar participantes ao canal sem a pessoa restrita, esta com a legenda do ADR-064 (frame 23.19), e o aviso quando o servidor recusa, com o mock e os testes, em apps/mobile/src/app/chat/create.jsx, apps/mobile/src/app/chat/[id]/add-participants.jsx, apps/mobile/src/features/chat/ e apps/mobile/src/services/chat/chat-service.mock.js
 
 **Ponto de verificação**: aqui, as histórias 1 a 4 funcionam de forma independente
 
@@ -354,4 +365,4 @@ Tarefa: "T013 Regra do perfil restrito em services/chat-api/src/chat_api/domain/
 - O rótulo [História] liga a tarefa à história de usuário, para rastreabilidade
 - Cada etapa termina com commit pelo gancho `sura.commit`; durante a implementação, faça commit a cada tarefa ou grupo lógico
 - Dúvidas durante a implementação vão ao Tech Lead como proposta de ajuste do `plan.md` (ADR-039, item 4)
-- O canal manual fica fora até a resposta da PO ([plano, pendências](plan.md#pendências))
+- O canal manual entrou depois da DEC-121 (T078 a T080)

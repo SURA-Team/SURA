@@ -21,7 +21,7 @@ Registradas pelo `chat-api` no catálogo do Serviço de Usuários (`registerPerm
 | Código | Concede | Escopos aceitos |
 | --- | --- | --- |
 | `chat.restrictedProfile.apply` | Marca o perfil como restrito no Chat: só recebe conversa nova de quem tem `chat.restrictedProfiles.contact` (DEC-015 q1 e q2) | nenhum |
-| `chat.restrictedProfiles.contact` | Iniciar conversa com quem tem perfil restrito, escrever a ele e adicioná-lo a grupos (DEC-015 q1, q2 e q4) | nenhum |
+| `chat.restrictedProfiles.contact` | Iniciar conversa com quem tem perfil restrito, escrever a ele e adicioná-lo a grupos e canais manuais (DEC-015 q1, q2 e q4; DEC-121) | nenhum |
 
 - **Formato:** `<serviço>.<recurso>.<ação>`, com cada parte em camelCase, como exige `registerPermissionCatalog`. A primeira é uma permissão de marcação: quem a tem passa a ter a caixa restrita. É o modelo da DEC-015 q2, e a spec deixa os nomes para o plano.
 - **Concessão com escopo:** as duas são registradas sem escopo aceito. Uma concessão condicional, se existisse, não conta (*fail closed*, como `Principal.has_unrestricted` da SPEC-022) — o que, para a marcação, também significa que uma concessão condicional não torna ninguém restrito.
@@ -109,7 +109,7 @@ A regra entra na função de domínio `can_publish` da SPEC-022 e, por ela, em `
 - **Aviso (cenário 2.1):** `searchChatDirectory` passa a trazer, em cada colega, `contactRestricted`: verdadeiro quando o colega tem `chat.restrictedProfile.apply` e quem busca não tem `chat.restrictedProfiles.contact`. O aplicativo mostra o aviso "recebe mensagens pela liderança" e não oferece escrever (frames 23.14 e 23.15). O campo usa o `chatPermissions` do cache de perfis ([R3](#r3-como-o-chat-sabe-as-permissões-de-outro-colaborador)).
 - **Busca de participantes para grupo (cenário 4.1):** `searchChatDirectory` ganha o parâmetro `excludeRestricted`. Com ele verdadeiro e sem a permissão, o Chat pede a `listUserDirectory` com `excludeChatPermission=chat.restrictedProfile.apply`, e a pessoa restrita não aparece como opção, com as páginas cheias (frame 23.19). Com a permissão, o parâmetro não muda nada.
 - **Servidor:** `createGroup` e `addConversationParticipants` recusam com HTTP 403 `FORBIDDEN` (`requiredPermission: chat.restrictedProfiles.contact`) quando algum colaborador informado tem perfil restrito e quem age não tem a permissão. Nada é criado nem adicionado. A conferência é a mesma consulta sem cache que já confere a situação dos colaboradores (FR-009).
-- **Canal manual:** a DEC-015 q4 e o FR-009 falam só de grupo. `createChannel` e a adição a canal manual não mudam nesta spec. Fica como proposta à PO ([plano, pendências](plan.md#pendências)).
+- **Canal manual (DEC-121 q1, [ADR-064](../../docs/02-arquitetura/adrs/ADR-064-perfil-restrito-no-canal-manual.md)):** segue a regra do grupo. `createChannel` e a adição a canal manual fazem a mesma checagem, também para quem gerencia o canal por `chat.channels.manage`, e a busca de participantes usa `excludeRestricted`. Em `createChannel`, a falta de `chat.channels.create` é recusada antes. Quem já participa do canal continua nele, e os canais automáticos não mudam.
 
 ## R10. Solicitações: lista, busca e filtro
 

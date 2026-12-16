@@ -219,6 +219,6 @@ export function continuationAuthorizedOf(conversation) {
   };
 }
 
-/** Abaixo da escolha de participantes do grupo (CHAT 23.19). */
-export const RESTRICTED_GROUP_CAPTION =
-  "Algumas pessoas só podem ser adicionadas a grupos por quem tem permissão da liderança.";
+/** Abaixo da escolha de participantes do grupo e do canal manual (CHAT 23.19; ADR-064). */
+export const RESTRICTED_PARTICIPANTS_CAPTION =
+  "Algumas pessoas só podem ser adicionadas a grupos e canais por quem tem permissão da liderança.";

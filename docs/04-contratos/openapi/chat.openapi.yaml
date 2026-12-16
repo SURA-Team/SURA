@@ -4,7 +4,7 @@
 # Status: aprovado
 # atualizado_em: 2026-12-16
 # Tasks: SPEC-022, SPEC-023, SPEC-024, SPEC-031, SPEC-032
-# Origem da alteração: SPEC-023 — Solicitações de conversa e perfil restrito: Solicitações e Solicitações Arquivadas, o perfil restrito, a autorização de continuação e as duas permissões novas, conforme o plano da spec (`specs/023-solicitacoes-e-perfil-restrito/plan.md`), a DEC-015 e o ADR-045; só acréscimos. Com a implementação na mesma branch (T070, conferida contra o código em 2026-12-13), as seis operações novas e as sete alteradas, inclusive `sendMessage`, passam a `IMPLEMENTADO`. Versão 0.5.0, a seguinte à da SPEC-032.
+# Origem da alteração: SPEC-023 — Solicitações de conversa e perfil restrito: Solicitações e Solicitações Arquivadas, o perfil restrito, a autorização de continuação e as duas permissões novas, conforme o plano da spec (`specs/023-solicitacoes-e-perfil-restrito/plan.md`), a DEC-015 e o ADR-045; só acréscimos. Com a implementação na mesma branch (T070, conferida contra o código em 2026-12-13), as seis operações novas e as sete alteradas, inclusive `sendMessage`, passam a `IMPLEMENTADO`. Versão 0.5.0, a seguinte à da SPEC-032. Em 2026-12-16, `createChannel` e `addConversationParticipants` documentam o 403 do perfil restrito também no canal manual (DEC-121, ADR-064), sem mudar o formato.
 # Origem da alteração: SPEC-032 — Formatação em markdown e prévia de links: a prévia de link pedida antes do envio (`createLinkPreview`) e a imagem dela servida pelo próprio Serviço de Chat (`getLinkPreviewImage`), o campo opcional `linkPreviewId` em `SendMessageInput` e em `EditMessageInput` (este aceita `null`), com a regra da prévia na edição em `editMessage`, o campo opcional `linkPreview` em `Message`, os esquemas `LinkPreview`, `LinkPreviewInput` e `LinkPreviewResult`, a resposta `LinkPreviewNotFound` (`LINK_PREVIEW_NOT_FOUND`) e a descrição da marcação em `body` e do texto sem marcação em `MessagePreview.body`, conforme o plano da spec (`specs/032-formatacao-e-previa-de-links/plan.md`) e o ADR-051. Todas as alterações são acréscimos; os campos novos se somam à forma de `Message` e `SendMessageInput` da SPEC-031, dona dos dois esquemas, e `linkPreview` fica fora da lista fechada da mensagem excluída. Versão 0.4.0, a seguinte à da SPEC-031. Alteração anterior — SPEC-031 — Edição e exclusão de mensagens: as operações `editMessage` e `deleteMessage`, o discriminador `kind` em `Message` e `SendMessageInput`, com `body` opcional fora de `kind: text`, a mensagem apagada pelo autor ou removida pela moderação no próprio `Message` (`deletion`), `editedAt` e `editableUntil`, a prévia da última mensagem apagada, `viewer.canModerateMessages`, a permissão `chat.messages.moderate` e os códigos `MESSAGE_NOT_FOUND` e `MESSAGE_WINDOW_EXPIRED`, conforme o plano da spec (`specs/031-edicao-e-exclusao-de-mensagens/plan.md`), a DEC-004 e o ADR-059. `kind` passa a vir em toda mensagem e em toda prévia; o aplicativo do Chat ainda não foi publicado nas lojas, então a mudança é de mão dupla (mapa do Chat, T1). Alteração anterior — SPEC-022 (T086, DEC-032 q1): `syncChatMember` declara o token de serviço do ADR-031 (`security: serviceToken`), no lugar do `bearerAuth` herdado da raiz, com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Usuários passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos, e sai da operação a nota de que a credencial não era declarada. O `chat-api` já exigia o token fora de `local` e `test`, e o Serviço de Usuários é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: as mensagens (`sendMessage`, `listConversationMessages` e `markConversationRead`), o ticket da conexão em tempo real (`createRealtimeTicket`), a prévia da última mensagem e a indicação de não lida na lista de conversas, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), o `contracts/README.md` dela e o ADR-043. Todas as alterações são acréscimos. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: primeira versão do contrato REST do Serviço de Chat, com as conversas, os participantes, o diretório de colegas, o histórico das conversas e a sincronização interna da participação com a lotação, conforme o plano da spec (`specs/022-conversas/plan.md`), a DEC-003, a DEC-007 q2, a DEC-017 q2 e q3 e o ADR-042. As mensagens e o contrato WebSocket ficam para a SPEC-024.
 
 openapi: 3.0.3
@@ -59,7 +59,8 @@ info:
         recebe conversa nova de quem tem `chat.restrictedProfiles.contact` (DEC-015 q1 e
         q2). O `admin`, que recebe todas as permissões registradas (ADR-030), também a tem;
       - `chat.restrictedProfiles.contact` — iniciar conversa com quem tem perfil restrito,
-        escrever a ele e adicioná-lo a grupos (DEC-015 q1, q2 e q4);
+        escrever a ele e adicioná-lo a grupos e canais manuais (DEC-015 q1, q2 e q4;
+        DEC-121 q1);
       - `chat.messages.moderate` — remover mensagens de outras pessoas em grupos e
         canais, a qualquer tempo, com o aviso "removida pela moderação" (DEC-004 q4).
         O dono do grupo e o do canal manual removem sem ela.
@@ -143,6 +144,7 @@ x-sura-adrs:
   - ADR-045 — Perfil restrito e Solicitações no Chat
   - ADR-051 — Prévia de links no Chat
   - ADR-059 — Retenção e exclusão das mensagens do Chat
+  - ADR-064 — Perfil restrito no canal manual
 
 x-sura-pendencias:
   - >-
@@ -418,14 +420,20 @@ paths:
       summary: Criar um canal com participantes selecionados
       operationId: createChannel
       x-sura-status: IMPLEMENTADO
-      x-sura-permissao: chat.channels.create
+      x-sura-permissao: >-
+        `chat.channels.create`. Com colega de perfil restrito entre os participantes,
+        também `chat.restrictedProfiles.contact` (DEC-121 q1, ADR-064).
       description: |
         Cria um canal manual, com nome e participantes (DEC-003 q4). Quem cria entra como
         dono, gerencia o canal e sempre publica. Os demais só leem e reagem, salvo os
         informados em `publisherIds`, que precisam constar de `participantIds`.
 
-        As regras de participantes ativos, de `details.unavailableUserIds` e de nomes
-        repetidos são as de `createGroup`.
+        As regras de participantes ativos, de `details.unavailableUserIds`, de nomes
+        repetidos e de perfil restrito são as de `createGroup`: com colega de perfil
+        restrito em `participantIds` e sem `chat.restrictedProfiles.contact`, HTTP 403
+        `FORBIDDEN`, com `details.requiredPermission`, e nada é criado (DEC-121 q1,
+        ADR-064). Sem `chat.channels.create`, a recusa vem antes, com essa permissão em
+        `details.requiredPermission`.
       requestBody:
         required: true
         content:
@@ -511,8 +519,8 @@ paths:
       x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Dono do grupo ou do canal manual. No canal manual, também
-        `chat.channels.manage`. No grupo, com colega de perfil restrito entre os
-        adicionados, `chat.restrictedProfiles.contact` (DEC-015 q4).
+        `chat.channels.manage`. Com colega de perfil restrito entre os adicionados,
+        também `chat.restrictedProfiles.contact` (DEC-015 q4; DEC-121 q1).
       description: |
         Adiciona colaboradores ativos ao grupo ou ao canal manual (DEC-003 q4). Quem
         entra passa a receber as mensagens novas e não vê as anteriores à entrada
@@ -530,11 +538,12 @@ paths:
         - Colaborador inexistente, inativo ou ainda não ativo: HTTP 409
           `CONVERSATION_USER_UNAVAILABLE`, e ninguém é adicionado.
 
-        - Grupo e colaborador com `chat.restrictedProfile.apply`, adicionado por quem não
-          tem `chat.restrictedProfiles.contact`: HTTP 403 `FORBIDDEN`, com
-          `details.requiredPermission`, e ninguém é adicionado (DEC-015 q4). A permissão
-          é conferida no Serviço de Usuários na hora, sem cache. No canal manual, a regra
-          não se aplica.
+        - Colaborador com `chat.restrictedProfile.apply`, adicionado a grupo ou canal
+          manual por quem não tem `chat.restrictedProfiles.contact`, mesmo que gerencie o
+          canal por `chat.channels.manage`: HTTP 403 `FORBIDDEN`, com
+          `details.requiredPermission`, e ninguém é adicionado (DEC-015 q4; DEC-121 q1,
+          ADR-064). A permissão é conferida no Serviço de Usuários na hora, sem cache.
+          Quem já participa do canal manual continua nele.
       requestBody:
         required: true
         content:
@@ -1475,8 +1484,9 @@ paths:
         não tem `chat.restrictedProfiles.contact`, o item vem com `contactRestricted`
         verdadeiro, e o aplicativo mostra que a pessoa recebe mensagens pela liderança
         (DEC-015 q1). Com `excludeRestricted`, usado na escolha de participantes de
-        grupo, essas pessoas não aparecem (DEC-015 q4). A regra vale no servidor, em
-        `openDirectConversation`, `createGroup` e `addConversationParticipants`.
+        grupo e de canal manual, essas pessoas não aparecem (DEC-015 q4; DEC-121 q1). A
+        regra vale no servidor, em `openDirectConversation`, `createGroup`,
+        `createChannel` e `addConversationParticipants`.
       parameters:
         - name: search
           in: query
@@ -2087,7 +2097,8 @@ components:
           description: |
             Só em `searchChatDirectory`. Verdadeiro quando o colaborador tem perfil
             restrito e quem busca não tem `chat.restrictedProfiles.contact`: não é possível
-            iniciar conversa com ele nem adicioná-lo a grupos (DEC-015 q1 e q4). Ausente
+            iniciar conversa com ele nem adicioná-lo a grupos e canais manuais (DEC-015 q1 e
+            q4; DEC-121 q1). Ausente
             nos demais casos.
 
     PropertyType:

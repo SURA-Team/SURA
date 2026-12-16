@@ -1,4 +1,5 @@
-"""Perfil restrito em grupos (SPEC-023, T054; cenarios 4.1 e 4.2; DEC-015 q4).
+"""Perfil restrito em grupos (SPEC-023, T054; cenarios 4.1 e 4.2; DEC-015 q4) e em canais
+manuais (T078; cenarios 4.7 e 4.8; DEC-121, ADR-064).
 
 Rodam com `CHAT_TEST_POSTGRES_URL`.
 """
@@ -17,6 +18,7 @@ BASE = "/api/v1/chat"
 RESTRICTED = "chat.restrictedProfile.apply"
 CONTACT = "chat.restrictedProfiles.contact"
 CREATE = "chat.channels.create"
+MANAGE = "chat.channels.manage"
 
 
 def _seed(chat_app: ChatTestApp) -> None:
@@ -98,14 +100,89 @@ def test_criar_grupo_com_restrita_sem_a_permissao_nao_cria_nada(
     assert _groups(clean_engine) == 0
 
 
-def test_canal_manual_nao_muda(chat_app: ChatTestApp) -> None:
-    _seed(chat_app)
-
-    response = chat_app.client.post(
+def _channel(chat_app: ChatTestApp, headers: dict[str, str], *members: str) -> Any:
+    return chat_app.client.post(
         f"{BASE}/channels",
-        json={"name": "Avisos", "participantIds": ["u-2", "rh"]},
-        headers=token("dono", CREATE),
+        json={"name": "Avisos", "participantIds": list(members)},
+        headers=headers,
     )
 
-    # Pendencia da PO no plano: o canal manual segue a regra atual.
-    assert response.status_code == 201
+
+def _add(chat_app: ChatTestApp, channel_id: str, headers: dict[str, str], *users: str) -> Any:
+    return chat_app.client.post(
+        f"{BASE}/conversations/{channel_id}/participants",
+        json={"userIds": list(users)},
+        headers=headers,
+    )
+
+
+def _members(engine: Engine, conversation_id: str) -> set[str]:
+    with engine.connect() as connection:
+        return set(
+            connection.execute(
+                text(
+                    "SELECT user_id FROM conversation_participants"
+                    " WHERE conversation_id = :c AND left_at IS NULL"
+                ),
+                {"c": conversation_id},
+            ).scalars()
+        )
+
+
+def test_cenario_4_7_canal_manual_com_restrita_sem_a_permissao_nao_cria_nada(
+    chat_app: ChatTestApp, clean_engine: Engine
+) -> None:
+    _seed(chat_app)
+
+    response = _channel(chat_app, token("dono", CREATE), "u-2", "rh")
+
+    assert response.status_code == 403
+    assert response.json()["error"]["details"] == {"requiredPermission": CONTACT}
+    with clean_engine.connect() as connection:
+        manual = connection.execute(
+            text("SELECT count(*) FROM conversations WHERE channel_kind = 'manual'")
+        ).scalar_one()
+    assert manual == 0
+
+
+def test_cenario_4_7_dono_e_quem_gerencia_o_canal_nao_adicionam_a_restrita(
+    chat_app: ChatTestApp, clean_engine: Engine
+) -> None:
+    _seed(chat_app)
+    channel_id = _channel(chat_app, token("dono", CREATE), "u-2").json()["data"]["id"]
+
+    # `chat.channels.manage` gerencia o canal de outro dono, mas nao dispensa a permissao.
+    for headers in (token("dono", CREATE), token("u-2", MANAGE)):
+        response = _add(chat_app, channel_id, headers, "c-00", "rh")
+        assert response.status_code == 403
+        assert response.json()["error"]["details"] == {"requiredPermission": CONTACT}
+    assert _members(clean_engine, channel_id) == {"dono", "u-2"}
+
+
+def test_cenario_4_8_com_a_permissao_cria_o_canal_e_adiciona_a_restrita(
+    chat_app: ChatTestApp, clean_engine: Engine
+) -> None:
+    _seed(chat_app)
+
+    created = _channel(chat_app, token("dono", CREATE, CONTACT), "u-2", "rh")
+    other_id = _channel(chat_app, token("dono", CREATE), "u-2").json()["data"]["id"]
+    added = _add(chat_app, other_id, token("u-2", MANAGE, CONTACT), "rh")
+
+    assert created.status_code == 201
+    assert _members(clean_engine, created.json()["data"]["id"]) == {"dono", "u-2", "rh"}
+    assert added.status_code == 204
+    assert _members(clean_engine, other_id) == {"dono", "u-2", "rh"}
+
+
+def test_quem_ja_esta_no_canal_manual_e_passa_a_ser_restrita_continua(
+    chat_app: ChatTestApp, clean_engine: Engine
+) -> None:
+    _seed(chat_app)
+    channel_id = _channel(chat_app, token("dono", CREATE), "u-2").json()["data"]["id"]
+    chat_app.users.put("u-2", name="Bruno Costa", chat_permissions=[RESTRICTED])
+
+    # Pedir de novo quem ja participa nao e recusa, e os demais entram (ADR-064, item 4).
+    response = _add(chat_app, channel_id, token("dono", CREATE), "u-2", "c-00")
+
+    assert response.status_code == 204
+    assert _members(clean_engine, channel_id) == {"dono", "u-2", "c-00"}

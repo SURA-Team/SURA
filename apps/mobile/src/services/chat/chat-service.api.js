@@ -130,7 +130,7 @@ export async function listConversationHistory(
  * `searchChatDirectory`: colegas ativos no formato `ChatProfile`, sem telefone
  * nem e-mail. Sem `search`, todos; a busca vazia ou só com espaços não vai.
  * `excludeRestricted` (SPEC-023) tira quem tem perfil restrito, para a escolha
- * de participantes do grupo; só vai quando verdadeiro.
+ * de participantes do grupo e do canal manual; só vai quando verdadeiro.
  */
 export async function searchChatDirectory({
   search = "",

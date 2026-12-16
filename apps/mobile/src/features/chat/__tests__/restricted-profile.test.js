@@ -2,7 +2,8 @@
 // pessoa restrita na busca de colegas, com o aviso e sem criar conversa (CHAT
 // 23.14 e 23.15); a conversa que ficou só leitura (CHAT 23.16); a autorização
 // de continuação do lado da pessoa restrita (CHAT 23.17 e 23.18); e a escolha
-// de participantes do grupo sem as pessoas restritas (CHAT 23.19).
+// de participantes do grupo e do canal manual sem as pessoas restritas (CHAT
+// 23.19; ADR-064).
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -41,6 +42,7 @@ const { router } = require("expo-router");
 const { Text, TextInput } = require("react-native");
 const ColleagueRow = require("@/features/chat/components/ColleagueRow").default;
 const { AuthorizeBanner } = require("@/features/chat/components/RequestParts");
+const { GROUP_FAILURE, groupFailureOf } = require("@/features/chat/group-model");
 const chatService = require("@/services/chat/chat-service");
 const { resetChatMock, simulateIncomingMessage } = require("@/services/chat/chat-service.mock");
 const { MOCK_ACCOUNTS } = require("@/services/mocks/fixtures/auth-fixtures");
@@ -186,25 +188,28 @@ describe("conversas que já existiam (CHAT 23.16 a 23.18)", () => {
   });
 });
 
-describe("escolha de participantes do grupo (CHAT 23.19)", () => {
-  it("pede a busca sem as pessoas restritas e explica por quê", async () => {
+describe("escolha de participantes do grupo e do canal manual (CHAT 23.19)", () => {
+  it.each([
+    ["grupo (cenário 4.1)", IDS.group],
+    ["canal manual (cenário 4.7, ADR-064)", IDS.manualChannel],
+  ])("pede a busca sem as pessoas restritas e explica por quê: %s", async (_label, id) => {
     const search = jest.spyOn(chatService, "searchChatDirectory");
-    await render(AddParticipantsScreen, ADMIN, { id: IDS.group });
+    await render(AddParticipantsScreen, ADMIN, { id });
 
     expect(search).toHaveBeenCalledWith(
       expect.objectContaining({ excludeRestricted: true }),
       expect.anything(),
     );
     expect(texts()).toContain(
-      "Algumas pessoas só podem ser adicionadas a grupos por quem tem permissão da liderança.",
+      "Algumas pessoas só podem ser adicionadas a grupos e canais por quem tem permissão da liderança.",
     );
   });
 
-  it("no canal manual, a busca não muda", async () => {
-    const search = jest.spyOn(chatService, "searchChatDirectory");
-    await render(AddParticipantsScreen, ADMIN, { id: IDS.manualChannel });
+  it("a recusa do servidor por perfil restrito não fala em criar ou gerenciar canais", () => {
+    const refusal = (requiredPermission) =>
+      groupFailureOf({ status: 403, code: "FORBIDDEN", details: { requiredPermission } });
 
-    expect(search).toHaveBeenCalled();
-    for (const [params] of search.mock.calls) expect(params.excludeRestricted).toBeUndefined();
+    expect(refusal("chat.restrictedProfiles.contact")).toBe(GROUP_FAILURE.RESTRICTED_PROFILE);
+    expect(refusal("chat.channels.create")).toBe(GROUP_FAILURE.FORBIDDEN);
   });
 });

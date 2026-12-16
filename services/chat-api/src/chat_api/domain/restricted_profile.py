@@ -50,7 +50,8 @@ def flags_of(principal: Principal) -> ChatPermissionFlags:
 
 
 def blocks_new_contact(actor: ChatPermissionFlags, colleague: ChatPermissionFlags) -> bool:
-    """Se `actor` nao pode iniciar conversa nem pôr `colleague` num grupo (R7 e R9).
+    """Se `actor` nao pode iniciar conversa nem pôr `colleague` num grupo
+    ou canal manual (R7 e R9; ADR-064).
 
     Vale a restricao de quem recebe: o colega restrito so recebe de quem tem
     `chat.restrictedProfiles.contact`, inclusive de outra pessoa restrita (caso de borda).

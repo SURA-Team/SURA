@@ -10,10 +10,11 @@
   inativacao ja tirou do Chat (`chat_members`) tambem e recusado (FR-011).
 - Ordem das conferencias (R9 e ADR-019): conversa visivel (404), permissao (403), regra
   da conversa (409).
-- Perfil restrito (SPEC-023, R9; DEC-015 q4): criar grupo ou adicionar a grupo uma pessoa
-  com `chat.restrictedProfile.apply`, sem `chat.restrictedProfiles.contact`, responde 403
-  e nada e gravado. A permissao do colega vem da mesma consulta sem cache da situacao. O
-  canal manual nao muda nesta spec (plano da SPEC-023, pendencias).
+- Perfil restrito (SPEC-023, R9; DEC-015 q4; canal manual, DEC-121 e ADR-064): criar grupo
+  ou canal manual com uma pessoa de `chat.restrictedProfile.apply`, ou adiciona-la, sem
+  `chat.restrictedProfiles.contact`, responde 403 e nada e gravado. Vale tambem para quem
+  gerencia o canal por `chat.channels.manage`. A permissao do colega vem da mesma consulta
+  sem cache da situacao. Quem ja participa do canal continua.
 - Cada mudanca grava o historico na mesma transacao (ADR-029) e emite o evento de
   "Alteracoes de cadastro" no log estruturado (ADR-008; R11), sem dado pessoal.
 - Uma trava por conversa serializa as mudancas simultaneas de participacao. As travas
@@ -106,7 +107,7 @@ class GroupAndChannelService:
         colleagues = [uid for uid in dict.fromkeys(participant_ids) if uid != user_id]
         if not colleagues:
             raise InvalidFieldError("participantIds")
-        self._require_active(user_id, colleagues, correlation_id, restricted_for=principal)
+        self._require_active(principal, user_id, colleagues, correlation_id)
 
         at = self._clock()
         with self._unit_of_work() as repos:
@@ -150,7 +151,7 @@ class GroupAndChannelService:
         if not colleagues:
             raise InvalidFieldError("participantIds")
         publishers = set(publisher_ids)
-        self._require_active(user_id, colleagues, correlation_id)
+        self._require_active(principal, user_id, colleagues, correlation_id)
 
         at = self._clock()
         with self._unit_of_work() as repos:
@@ -250,12 +251,7 @@ class GroupAndChannelService:
         new_ids = [uid for uid in requested if uid not in current]
         if not new_ids:
             return
-        self._require_active(
-            None,
-            new_ids,
-            correlation_id,
-            restricted_for=principal if conversation.shape.type is ConversationType.GROUP else None,
-        )
+        self._require_active(principal, None, new_ids, correlation_id)
 
         at = self._clock()
         added: list[str] = []
@@ -407,16 +403,16 @@ class GroupAndChannelService:
 
     def _require_active(
         self,
+        principal: Principal,
         user_id: str | None,
         colleagues: Sequence[str],
         correlation_id: str | None,
-        *,
-        restricted_for: Principal | None = None,
     ) -> None:
         """Confere os colegas no Servico de Usuarios, sem cache.
 
-        Com `restricted_for` (so no grupo), recusa com 403 a pessoa restrita quando quem
-        age nao tem `chat.restrictedProfiles.contact` (SPEC-023, FR-009).
+        Recusa com 403 a pessoa restrita quando quem age (`principal`) nao tem
+        `chat.restrictedProfiles.contact` (SPEC-023, FR-009; ADR-064). `user_id` e quem
+        cria, conferido junto; na adicao, `None`.
         """
 
         ids = ([user_id] if user_id else []) + list(colleagues)
@@ -425,14 +421,13 @@ class GroupAndChannelService:
             me = entries.get(user_id)
             if me is None or me.status != ACTIVE:
                 raise ConversationActionNotAllowedError
-        if restricted_for is not None:
-            actor = flags_of(restricted_for)
-            if any(
-                blocks_new_contact(actor, ChatPermissionFlags.from_codes(entry.chat_permissions))
-                for uid, entry in entries.items()
-                if uid in colleagues
-            ):
-                raise PermissionDeniedError(RESTRICTED_PROFILES_CONTACT)
+        actor = flags_of(principal)
+        if any(
+            blocks_new_contact(actor, ChatPermissionFlags.from_codes(entry.chat_permissions))
+            for uid, entry in entries.items()
+            if uid in colleagues
+        ):
+            raise PermissionDeniedError(RESTRICTED_PROFILES_CONTACT)
         unavailable = [
             uid for uid in colleagues if uid not in entries or entries[uid].status != ACTIVE
         ]

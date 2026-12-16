@@ -25,14 +25,13 @@ import {
   unavailableNoticeOf,
   unavailableUserIdsOf,
 } from "@/features/chat/group-model";
-import { RESTRICTED_GROUP_CAPTION } from "@/features/chat/request-model";
+import { RESTRICTED_PARTICIPANTS_CAPTION } from "@/features/chat/request-model";
 import useColleaguePicker from "@/features/chat/useColleaguePicker";
 import useParticipantPages from "@/features/chat/useParticipantPages";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import useServiceLoad from "@/hooks/useServiceLoad";
 import { addConversationParticipants, getConversation } from "@/services/chat/chat-service";
-import { CONVERSATION_TYPE } from "@/services/chat/chat-types";
 import { colors } from "@/theme";
 
 /**
@@ -60,10 +59,7 @@ export default function AddParticipantsScreen() {
     isLoading,
     reload,
   } = useServiceLoad(useCallback(() => getConversation(conversationId, context), [context, conversationId]));
-  // No grupo, sem as pessoas de perfil restrito (SPEC-023, cenário 4.1; CHAT
-  // 23.19). O canal manual não muda nesta spec.
-  const isGroup = conversation?.type === CONVERSATION_TYPE.GROUP;
-  const picker = useColleaguePicker(context, { excludeRestricted: isGroup });
+  const picker = useColleaguePicker(context);
   const participants = useParticipantPages(conversationId, context, { enabled: Boolean(conversation) });
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -144,6 +140,13 @@ export default function AddParticipantsScreen() {
             description: "Só o dono adiciona participantes.",
           });
           return;
+        case GROUP_FAILURE.RESTRICTED_PROFILE:
+          setNotice({
+            title: "Não foi possível adicionar os participantes",
+            description: RESTRICTED_PARTICIPANTS_CAPTION,
+          });
+          picker.results.reload();
+          return;
         case GROUP_FAILURE.FORBIDDEN:
           // Canal manual de outro dono sem `chat.channels.manage` (ADR-019).
           setNotice({
@@ -211,7 +214,7 @@ export default function AddParticipantsScreen() {
         <ColleagueResults
           disabled={isSubmitting}
           lockedIds={participants.items.map((participant) => participant.id)}
-          caption={isGroup ? RESTRICTED_GROUP_CAPTION : undefined}
+          caption={RESTRICTED_PARTICIPANTS_CAPTION}
           lockedNote={`Já participa do ${noun}`}
           picker={{ ...picker, toggle: handleToggle }}
         />
