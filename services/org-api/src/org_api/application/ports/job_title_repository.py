@@ -22,10 +22,11 @@ class JobTitleQuery:
     """Filtros, ordenacao e fatia da listagem de cargos.
 
     Com `job_title_ids`, so os cargos desse conjunto entram, antes da paginacao; e assim
-    que o filtro `sectorType` chega ao repositorio (TASK-ORG-017).
+    que o filtro `sectorType` chega ao repositorio (TASK-ORG-017). `statuses` vazio quer
+    dizer sem filtro de situacao (`status=all`, SPEC-007, D1).
     """
 
-    status: JobTitleStatus
+    statuses: frozenset[JobTitleStatus]
     search: str | None
     sort_by: JobTitleSortBy
     descending: bool

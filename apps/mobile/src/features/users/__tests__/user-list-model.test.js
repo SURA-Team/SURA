@@ -249,6 +249,27 @@ describe("filtros iniciais pela rota", () => {
   });
 });
 
+// "Ver colaboradores" do bloqueio da inativação do cargo (SPEC-007, história 4,
+// cenário 2; D12) e a função única para as três chaves (plano, conflito 7).
+describe("filtros iniciais pela rota (SPEC-007)", () => {
+  it("com `jobTitleId`, abre com o filtro de cargo aplicado", () => {
+    expect(initialUserFilters({ jobTitleId: "job-title-concierge" })).toEqual({
+      ...EMPTY_USER_FILTERS,
+      jobTitleId: "job-title-concierge",
+    });
+    expect(toServiceFilters(initialUserFilters({ jobTitleId: "job-title-concierge" }))).toEqual({
+      filters: { jobTitleId: "job-title-concierge" },
+    });
+  });
+
+  it("aceita `sectorId` e ignora chaves que não são filtro", () => {
+    expect(initialUserFilters({ sectorId: ["sector-1"], outra: "x" })).toEqual({
+      ...EMPTY_USER_FILTERS,
+      sectorId: "sector-1",
+    });
+  });
+});
+
 // "Ver colaboradores" do bloqueio da inativação do setor (SPEC-006, D15).
 describe("filtros iniciais pela rota (SPEC-006)", () => {
   it("com `sectorId`, abre com o filtro de setor aplicado (SPEC-006, D15)", () => {
