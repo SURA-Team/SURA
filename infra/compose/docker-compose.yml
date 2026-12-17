@@ -870,6 +870,26 @@ services:
         condition: service_started
     restart: unless-stopped
 
+  # Guarda dos avisos (SPEC-040, D15), como o chat-message-purge: cada execução apaga os
+  # avisos e os eventos com mais de NOTIFICATIONS_RETENTION_DAYS dias e os aparelhos
+  # vencidos e termina, e o laço a repete a cada NOTIFICATIONS_PURGE_INTERVAL_SECONDS
+  # (1 dia). Depende só do banco, migrado pelo notifications-api ao subir.
+  notifications-purge:
+    init: true
+    build: *notifications-api-build
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m notifications_api.jobs.purge_expired; sleep \"$${NOTIFICATIONS_PURGE_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *notifications-api-environment
+      NOTIFICATIONS_PURGE_INTERVAL_SECONDS: ${NOTIFICATIONS_PURGE_INTERVAL_SECONDS:-86400}
+    depends_on:
+      notifications-api:
+        condition: service_healthy
+    restart: unless-stopped
+
   # Ponto de entrada único (TASK-INFRA-015): encaminha /api/v1/<recurso> ao
   # serviço dono. As rotas estão em gateway/nginx.conf.
   # Como as demais portas, só escuta em 127.0.0.1 por padrão: os serviços

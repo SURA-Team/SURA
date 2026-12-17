@@ -6,12 +6,15 @@ import uuid
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import null, select, update
+from sqlalchemy import delete, exists, null, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from notifications_api.application.ports.repositories import NewEvent, PendingEvent
-from notifications_api.infrastructure.database.models import NotificationEventModel
+from notifications_api.infrastructure.database.models import (
+    NotificationEventModel,
+    NotificationModel,
+)
 
 UNIQUE_MODULE_KEY = "uq_notification_events_module_key"
 
@@ -119,3 +122,24 @@ class PostgresEventRepository:
             .execution_options(synchronize_session=False)
         )
         return bool(getattr(result, "rowcount", 0))
+
+    def delete_older_than(self, cutoff: datetime, limit: int) -> int:
+        # A chave do evento fica 30 dias, para a idempotencia (D15); o pendente vencido
+        # tambem sai. O evento com aviso ainda na central espera o aviso sair primeiro.
+        batch = (
+            select(NotificationEventModel.id)
+            .where(
+                NotificationEventModel.occurred_at < cutoff,
+                ~exists().where(NotificationModel.event_id == NotificationEventModel.id),
+            )
+            .order_by(NotificationEventModel.occurred_at)
+            .limit(limit)
+            .with_for_update(skip_locked=True)
+            .scalar_subquery()
+        )
+        result = self._session.execute(
+            delete(NotificationEventModel)
+            .where(NotificationEventModel.id.in_(batch))
+            .execution_options(synchronize_session=False)
+        )
+        return int(getattr(result, "rowcount", 0) or 0)

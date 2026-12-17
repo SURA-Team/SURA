@@ -132,6 +132,14 @@ class EventRepository(Protocol):
         """
         ...
 
+    def delete_older_than(self, cutoff: datetime, limit: int) -> int:
+        """Apaga ate `limit` eventos com `occurred_at` antes de `cutoff`, pendentes ou nao.
+
+        O evento que ainda tem aviso na central fica: ele sai depois dos avisos (D15).
+        Devolve quantos saiu.
+        """
+        ...
+
 
 class NotificationRepository(Protocol):
     def add_many(self, notifications: Sequence[NewNotification]) -> list[uuid.UUID]:
@@ -197,6 +205,10 @@ class NotificationRepository(Protocol):
         """Total de avisos nao lidos do destinatario."""
         ...
 
+    def delete_older_than(self, cutoff: datetime, limit: int) -> int:
+        """Apaga ate `limit` avisos com `occurred_at` antes de `cutoff` (D15; FR-019)."""
+        ...
+
 
 class PushDeviceRepository(Protocol):
     def register(self, device: RegisteredDevice) -> None:
@@ -219,6 +231,10 @@ class PushDeviceRepository(Protocol):
 
     def delete(self, device_id: uuid.UUID) -> None:
         """Apaga um registro (token recusado pelo fornecedor; D8)."""
+        ...
+
+    def delete_expired(self, now: datetime, limit: int) -> int:
+        """Apaga ate `limit` registros com `expires_at` ate `now` (D9). Devolve quantos."""
         ...
 
 

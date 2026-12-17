@@ -10,7 +10,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, distinct, func, select, tuple_, update
+from sqlalchemy import ColumnElement, delete, distinct, func, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -190,6 +190,23 @@ class PostgresNotificationRepository:
             )
         )
         return int(count or 0)
+
+    def delete_older_than(self, cutoff: datetime, limit: int) -> int:
+        # A leitura ja deixa de fora o aviso vencido (FR-019); aqui ele sai do banco.
+        batch = (
+            select(NotificationModel.id)
+            .where(NotificationModel.occurred_at < cutoff)
+            .order_by(NotificationModel.occurred_at)
+            .limit(limit)
+            .with_for_update(skip_locked=True)
+            .scalar_subquery()
+        )
+        result = self._session.execute(
+            delete(NotificationModel)
+            .where(NotificationModel.id.in_(batch))
+            .execution_options(synchronize_session=False)
+        )
+        return int(getattr(result, "rowcount", 0) or 0)
 
     @staticmethod
     def _unread(recipient_id: str, since: datetime) -> tuple[ColumnElement[bool], ...]:

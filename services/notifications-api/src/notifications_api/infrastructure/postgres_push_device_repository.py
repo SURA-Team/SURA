@@ -98,3 +98,20 @@ class PostgresPushDeviceRepository:
 
     def delete(self, device_id: uuid.UUID) -> None:
         self._session.execute(delete(PushDeviceModel).where(PushDeviceModel.id == device_id))
+
+    def delete_expired(self, now: datetime, limit: int) -> int:
+        # O registro nao renovado em 7 dias ja nao recebe push (D9); aqui ele sai do banco.
+        batch = (
+            select(PushDeviceModel.id)
+            .where(PushDeviceModel.expires_at <= now)
+            .order_by(PushDeviceModel.expires_at)
+            .limit(limit)
+            .with_for_update(skip_locked=True)
+            .scalar_subquery()
+        )
+        result = self._session.execute(
+            delete(PushDeviceModel)
+            .where(PushDeviceModel.id.in_(batch))
+            .execution_options(synchronize_session=False)
+        )
+        return int(getattr(result, "rowcount", 0) or 0)
