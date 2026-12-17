@@ -112,7 +112,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 - [X] T033 [US2] Em `getRegistrationErrorFeedback` de `apps/mobile/src/features/first-access/registration-form-model.js`: aceitar `details.fields` (lista de campos e etapa do primeiro; sinal de "mais de uma etapa"), tirar `showSignInLink` e acrescentar o retorno de limite para `USER_CPF_ATTEMPTS_EXCEEDED` (⏳ ADR-057 só para este último)
 - [X] T034 [US2] Retirar o link "Já tenho conta — Entrar" e a prop `onSignIn` (`DEC-074` q1) de `apps/mobile/src/features/first-access/components/RegistrationDataStep/index.jsx` e de `apps/mobile/src/app/first-access/registration.jsx`
 - [X] T035 [US2] Mostrar todos os campos recusados e o aviso "A conta não foi criada" no topo (USR 17.06) e, com `USER_CPF_ATTEMPTS_EXCEEDED`, o aviso do USR 17.22 na etapa Dados (componente `InlineAlert`), em `apps/mobile/src/app/first-access/registration.jsx` (⏳ ADR-057 só para o aviso do limite)
-- [ ] T036 [US2] Conferência com o Figma: comparar a etapa Dados com USR 17.03, 17.04, 17.05, 17.06 e 17.22 pelo MCP do Figma e registrar o resultado na descrição do PR
+- [X] T036 [US2] Conferência com o Figma: comparar a etapa Dados com USR 17.03, 17.04, 17.05, 17.06 e 17.22 pelo MCP do Figma e registrar o resultado na descrição do PR
 
 **Ponto de verificação**: a história 2 funciona sozinha; sem o merge do #205, só T020, T022 a T025, T027 a T032 e os trechos marcados de T033 e T035 ficam esperando
 
