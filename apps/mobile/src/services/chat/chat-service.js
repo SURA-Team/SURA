@@ -204,3 +204,14 @@ export async function editMessage(conversationId, messageId, input, context = {}
 export async function deleteMessage(conversationId, messageId, context = {}) {
   return implementation().deleteMessage(conversationId, messageId, context);
 }
+
+// --- SPEC-025: status de entrega e leitura --------------------------------------
+
+/**
+ * `getMessageInfo` (SPEC-025): "Informações da mensagem", só para o autor.
+ * Devolve `MessageInfo`, com `recipients[]` (`profile`, `deliveredAt?`,
+ * `readAt?`, `leftAt?`) na ordem do contrato.
+ */
+export async function getMessageInfo(conversationId, messageId, context = {}) {
+  return implementation().getMessageInfo(conversationId, messageId, context);
+}

@@ -24,6 +24,7 @@ import {
 } from "./message-model";
 import { markArrivedByRealtime } from "./realtime-arrivals";
 import { removeMessageById, replaceKnownMessages, replaceMessageById } from "./message-change-model";
+import { applyReceiptItems, keepDeliveryStatus } from "./receipt-model";
 
 // Mensagens da conversa aberta (SPEC-024, T044, T055 e T063; pesquisa, R5, R6
 // e R9).
@@ -54,6 +55,10 @@ import { removeMessageById, replaceKnownMessages, replaceMessageById } from "./m
 // - SPEC-031 (T021; pesquisa, R6): `message.updated` troca a mensagem pelo
 //   `id`; ao reconectar e ao voltar ao primeiro plano, a página mais recente é
 //   buscada de novo e troca as mensagens já mostradas (`refreshLatest`).
+// - SPEC-025 (T033): `receipt.updated` troca o `deliveryStatus` das mensagens
+//   próprias, sem buscar no servidor. A página mais recente buscada de novo ao
+//   reconectar e ao voltar ao primeiro plano (`refreshLatest`) traz os status
+//   que mudaram sem conexão (decisão D8).
 //
 // SPEC-026 (T027; pesquisa, R6): a conversa é uma janela (`messages`,
 // `hasMoreBefore`, `hasMoreAfter`).
@@ -103,6 +108,7 @@ const DEFAULT_DEPS = Object.freeze({
   subscribeRealtimeStatus: (listener) => realtimeClient.subscribeStatus(listener),
   getRealtimeSnapshot: () => realtimeClient.getSnapshot(),
   subscribeMessageUpdated: (listener) => realtimeClient.subscribeMessageUpdated(listener),
+  subscribeReceiptUpdated: (listener) => realtimeClient.subscribeReceiptUpdated(listener),
 });
 
 /**
@@ -170,6 +176,8 @@ export function createConversationMessagesStore(conversationId, context, options
   let unsubscribers = [];
   // `message.updated` que chegou durante a carga (SPEC-031).
   let bufferedUpdates = [];
+  // `receipt.updated` que chegou durante a carga (SPEC-025).
+  let bufferedReceipts = [];
 
   function setState(changes) {
     state = { ...state, ...changes };
@@ -216,6 +224,7 @@ export function createConversationMessagesStore(conversationId, context, options
     const current = generation;
     buffered = [];
     bufferedUpdates = [];
+    bufferedReceipts = [];
     deferredGap = false;
     missedDuringNewer = false;
     counted = new Set();
@@ -249,6 +258,9 @@ export function createConversationMessagesStore(conversationId, context, options
         const updates = bufferedUpdates;
         bufferedUpdates = [];
         for (const message of updates) applyUpdated(message);
+        const receipts = bufferedReceipts;
+        bufferedReceipts = [];
+        for (const receipt of receipts) applyReceipt(receipt);
         // Abrir a conversa é uma interação: a marca vai na hora.
         markReadNow();
       },
@@ -642,7 +654,20 @@ export function createConversationMessagesStore(conversationId, context, options
       return;
     }
 
-    const messages = replaceMessageById(state.messages, message);
+    // SPEC-025: o evento não traz `deliveryStatus`; fica o que a tela tinha.
+    const messages = replaceMessageById(state.messages, keepDeliveryStatus(state.messages, message));
+    if (messages !== state.messages) setState({ messages });
+  }
+
+  /** `receipt.updated` (SPEC-025): o status novo das mensagens próprias, pelo `id`. */
+  function applyReceipt(receipt) {
+    if (receipt?.conversationId !== conversationId) return;
+    if (state.status !== LOAD_STATUS.READY) {
+      bufferedReceipts.push(receipt);
+      return;
+    }
+
+    const messages = applyReceiptItems(state.messages, receipt.items);
     if (messages !== state.messages) setState({ messages });
   }
 
@@ -688,6 +713,7 @@ export function createConversationMessagesStore(conversationId, context, options
       deps.subscribeInteraction(handleInteraction),
       deps.subscribeRealtimeStatus(handleRealtimeStatus),
       deps.subscribeMessageUpdated(applyUpdated),
+      deps.subscribeReceiptUpdated(applyReceipt),
     ];
     load();
   }

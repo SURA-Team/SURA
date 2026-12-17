@@ -18,6 +18,7 @@ import MessageActions from "@/features/chat/components/MessageActions";
 import useMessageChangeActions, {
   offlineNoticeOfSection,
 } from "@/features/chat/components/MessageActions/change-sections";
+import { messageInfoSectionOf } from "@/features/chat/components/MessageActions/info-section";
 import MessageBubble from "@/features/chat/components/MessageBubble";
 import { AuthorizeBanner, RequestFooter } from "@/features/chat/components/RequestParts";
 import {
@@ -43,6 +44,7 @@ import {
   readOnlyBarOf,
 } from "@/features/chat/history-presentation";
 import { deletionConnectionErrorOf, deletionRefusalOf } from "@/features/chat/message-change-feedback";
+import { awaitingAcceptanceNoticeOf, rememberMessageForInfo } from "@/features/chat/message-info-model";
 import { SEND_REFUSAL, unreadDividerOf } from "@/features/chat/message-model";
 import { setOpenConversation } from "@/features/chat/open-conversation";
 import {
@@ -63,7 +65,7 @@ import {
 import useConversationMessages, { LOAD_STATUS } from "@/features/chat/useConversationMessages";
 import useMessageDeletion, { DELETION_KIND } from "@/features/chat/useMessageDeletion";
 import useMessageEditDraft from "@/features/chat/useMessageEditDraft";
-import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
+import useRealtimeStatus, { RECEIPTS_OFFLINE_NOTICE } from "@/features/chat/useRealtimeStatus";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import useServiceLoad from "@/hooks/useServiceLoad";
@@ -86,7 +88,8 @@ const CREATED_NOTICES = Object.freeze({
 
 // Sem conexão na conversa (cenário 3.1; CHAT 24.09): as mensagens escritas
 // esperam a internet e são enviadas sozinhas quando ela volta (DEC-111, que
-// substitui a DEC-050 q1).
+// substitui a DEC-050 q1). Sem mensagens esperando, o aviso fala dos sinais de
+// entrega e leitura (SPEC-025, CHAT 25.03; `RECEIPTS_OFFLINE_NOTICE`).
 const OFFLINE_NOTICE = "Sem internet. As mensagens serão enviadas quando a internet voltar.";
 // No cabeçalho da conversa 1 pra 1 (CHAT 24.09 e 26.12); grupo e canal
 // mantêm a linha de sempre (resposta da UX/UI à SPEC-026, 026-3).
@@ -283,7 +286,27 @@ export default function ConversationScreen() {
   const confirmationError = deletionConnectionErrorOf(deletion);
   const refusal = deletionRefusalOf(deletion);
   const deletionRefusal = refusal ? { ...refusal, onDismiss: deletion.cancel } : undefined;
-  const actionSections = changeActions.sectionsFor(actionsMessage);
+  // "Informações da mensagem" (SPEC-025, T047 e T053; CHAT 25.04 e 25.07):
+  // seção própria depois da SPEC-031, só nas mensagens próprias em grupo.
+  const openMessageInfo = useCallback(
+    (message) => {
+      rememberMessageForInfo(message);
+      router.push(
+        `/chat/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(message.id)}/info`,
+      );
+    },
+    [conversationId],
+  );
+  const actionSections = actionsMessage
+    ? [
+        ...changeActions.sectionsFor(actionsMessage),
+        messageInfoSectionOf(actionsMessage, {
+          conversation,
+          viewerId: context.userId,
+          onOpenInfo: openMessageInfo,
+        }),
+      ]
+    : [];
 
   // A conversa aberta não fica como não lida na lista, e abri-la conta como
   // interação para a conexão em tempo real (pesquisa, R9; ADR-043, item 4).
@@ -318,6 +341,7 @@ export default function ConversationScreen() {
   }
 
   const isDirect = conversationKindOf(conversation) === CONVERSATION_KIND.DIRECT;
+  const isGroup = conversationKindOf(conversation) === CONVERSATION_KIND.GROUP;
   const { canWrite, lockNotice: baseLockNotice } = composerStateOf(conversation);
   const requestActions = requestActionsOf(conversation);
   const isRestricted = isDirect && !conversation.readOnly && isRestrictedCounterpart(conversation);
@@ -432,7 +456,12 @@ export default function ConversationScreen() {
         subtitle={subtitle}
       />
       {isOffline ? (
-        <OfflineBanner message={offlineNoticeOfSection(actionSections[0]) ?? OFFLINE_NOTICE} />
+        <OfflineBanner
+          message={
+            offlineNoticeOfSection(actionSections[0]) ??
+            (messages.isWaiting ? OFFLINE_NOTICE : RECEIPTS_OFFLINE_NOTICE)
+          }
+        />
       ) : null}
       <View style={styles.body}>
         {messages.status === LOAD_STATUS.ERROR ? (
@@ -449,6 +478,8 @@ export default function ConversationScreen() {
           <MessageArea
             context={context}
             deletionRefusal={deletionRefusal}
+            // SPEC-025 (T061; CHAT 25.09): o colega ainda não aceitou a conversa.
+            endNotice={awaitingAcceptanceNoticeOf(conversation)}
             empty={
               isDirect && showsComposer && !canAuthorize ? <DirectEmpty conversation={conversation} /> : undefined
             }
@@ -476,11 +507,15 @@ export default function ConversationScreen() {
             onLoadOlder={messages.loadBefore}
             // SPEC-026: quem não participa mais só lê, sem as ações da mensagem.
             onLongPressMessage={isFormerParticipant(conversation) ? undefined : setActionsMessage}
+            // SPEC-026: quem não participa mais também não abre as informações.
+            onOpenMessageInfo={isGroup && !isFormerParticipant(conversation) ? openMessageInfo : undefined}
             onRetry={messages.retry}
             onRetryOlder={messages.loadBefore}
             onSendAsNew={edit.sendAsNew}
             pending={messages.pending}
             showAuthors={!isDirect}
+            // CHAT 25.08: o canal não tem indicador de entrega e leitura.
+            showDeliveryStatus={isDirect || isGroup}
             unreadDivider={unreadDividerOf(messages.messages, currentOpening?.unread ?? {})}
             viewerId={context.userId}
           />

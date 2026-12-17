@@ -166,6 +166,8 @@ class ViewerContext:
     viewer_authorized_continuation: bool = False
     counterpart_authorized_continuation: bool = False
     request_status: RequestStatus | None = None
+    # Estado da solicitacao do periodo vigente do colega (SPEC-025, decisao D10).
+    counterpart_request_status: RequestStatus | None = None
     # `chat.messages.moderate` de quem consulta (SPEC-031; ADR-063, item 1).
     has_messages_moderate: bool = False
 
@@ -183,6 +185,8 @@ class ConversationViewer:
     publish_restriction: PublishRestriction | None = None
     can_authorize_continuation: bool = False
     request_status: RequestStatus | None = None
+    # SPEC-025 (decisao D10): o colega ainda nao aceitou a conversa 1 pra 1.
+    awaiting_counterpart_acceptance: bool = False
 
 
 class PublishRestriction(StrEnum):
@@ -311,6 +315,9 @@ def build_viewer(shape: ConversationShape, context: ViewerContext) -> Conversati
             if is_direct and context.request_status not in (None, RequestStatus.ACCEPTED)
             else None
         ),
+        # Sem dizer se o colega arquivou ou excluiu (DEC-015 q3); nulo conta como aceito.
+        awaiting_counterpart_acceptance=is_direct
+        and context.counterpart_request_status not in (None, RequestStatus.ACCEPTED),
     )
 
 

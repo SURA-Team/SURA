@@ -12,7 +12,7 @@ openapi: 3.0.3
 
 info:
   title: SURA — Usuários
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Contrato das operações do Serviço de Usuários do SURA — Sistema Unificado Rede Andrade.
 

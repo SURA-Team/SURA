@@ -311,3 +311,15 @@ export async function deleteMessage(conversationId, messageId) {
     authenticated: true,
   });
 }
+
+// --- SPEC-025: status de entrega e leitura --------------------------------------
+
+/**
+ * `getMessageInfo` (SPEC-025, FR-007): quem recebeu e quem leu a mensagem, só
+ * para o autor. Devolve `MessageInfo` (`{ messageId, conversationId, seq,
+ * deliveryStatus, recipients }`); os demais recebem HTTP 409
+ * `CONVERSATION_ACTION_NOT_ALLOWED`.
+ */
+export async function getMessageInfo(conversationId, messageId) {
+  return apiRequest(`${messagePath(conversationId, messageId)}/info`, { authenticated: true });
+}

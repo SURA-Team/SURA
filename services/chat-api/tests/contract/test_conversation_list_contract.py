@@ -64,7 +64,8 @@ def _list(chat_app: ChatTestApp, user_id: str, *permissions: str, **params: Any)
     assert set(body["data"]) == {"items", "nextCursor"}
     for item in body["data"]["items"]:
         assert set(item) <= SUMMARY_KEYS
-        assert set(item["viewer"]) == VIEWER_KEYS
+        # SPEC-025 (decisao D10): o aviso de quem enviou, so quando o colega nao aceitou.
+        assert set(item["viewer"]) - {"awaitingCounterpartAcceptance"} == VIEWER_KEYS
         assert ISO_UTC.match(item["lastActivityAt"])
     return body["data"]
 

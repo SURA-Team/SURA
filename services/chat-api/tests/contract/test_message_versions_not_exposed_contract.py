@@ -67,10 +67,14 @@ def test_nenhuma_rota_do_contrato_nem_do_servico_le_versoes() -> None:
 
     for path in contract_paths + app_paths:
         assert "version" not in path.lower(), path
-    # Sobre a mensagem, so o recurso dela (`editMessage` e `deleteMessage`), sem
-    # sub-recurso como `/versions` ou `/history`.
+    # Sobre a mensagem, so o recurso dela (`editMessage` e `deleteMessage`) e as
+    # informacoes de entrega e leitura (`getMessageInfo`, SPEC-025), sem sub-recurso como
+    # `/versions` ou `/history`.
     message_resources = [p for p in contract_paths if "{messageId}" in p]
-    assert message_resources == ["/chat/conversations/{conversationId}/messages/{messageId}"]
+    assert sorted(message_resources) == [
+        "/chat/conversations/{conversationId}/messages/{messageId}",
+        "/chat/conversations/{conversationId}/messages/{messageId}/info",
+    ]
 
 
 def test_a_mensagem_do_contrato_so_tem_o_texto_atual() -> None:

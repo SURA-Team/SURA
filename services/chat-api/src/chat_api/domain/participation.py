@@ -50,6 +50,9 @@ class Participation:
     # grava o `last_seq` da conversa naquele momento: quem entra so ve dali em diante
     # (DEC-017 q3). Depois, so avanca.
     last_read_seq: int = 0
+    # Ate onde a entrega implicita e a leitura ja gravaram recibos no periodo (SPEC-025,
+    # data-model, `delivered_seq`). So o repositorio dos recibos a avanca.
+    delivered_seq: int = 0
     # Limites do periodo por `seq` (SPEC-026, pesquisa R1): o `last_seq` da conversa na
     # entrada e na saida, gravados pelo repositorio dentro da trava da conversa.
     joined_seq: int = 0

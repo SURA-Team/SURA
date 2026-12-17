@@ -3,7 +3,8 @@
 # Nome: Contrato OpenAPI — Chat
 # Status: aprovado
 # atualizado_em: 2026-12-17
-# Tasks: SPEC-022, SPEC-023, SPEC-024, SPEC-026, SPEC-031, SPEC-032
+# Tasks: SPEC-022, SPEC-023, SPEC-024, SPEC-025, SPEC-026, SPEC-031, SPEC-032
+# Origem da alteração: SPEC-025 — Status de envio, entrega e leitura: `getMessageInfo` ("Informações da mensagem", só para o autor), `Message.deliveryStatus` e `ConversationViewer.awaitingCounterpartAcceptance` opcionais, o parâmetro `MessageId` e a resposta `ConversationOrMessageNotFound` (`MESSAGE_NOT_FOUND`), já criados pela SPEC-031 e reaproveitados, a gravação dos recibos de entrega e leitura em `listConversations`, `getConversation`, `listConversationMessages`, `markConversationRead` e `sendMessage`, e os campos opcionais `Message.readCount` e `Message.recipientsCount` ("Lida por X de Y", só para o autor e só no grupo, DEC-085 q1), conforme o plano da spec (`specs/025-status-de-entrega-e-leitura/plan.md`), a DEC-006 q1, a DEC-015 q6, a DEC-053 q1 e a DEC-085 q1; só acréscimos. Versão 0.5.0, a seguinte à da SPEC-032. Junção com a `dev` em 2026-12-17, depois da SPEC-023 e da SPEC-026: `awaitingCounterpartAcceptance` se soma aos campos das duas em `ConversationViewer`, e quem não participa mais lê a conversa sem gravar entrega.
 # Origem da alteração: SPEC-026 — Histórico persistente e rolagem, conforme o plano da spec (`specs/026-historico-de-mensagens/plan.md`) e o `contracts/README.md` dela: `beforeSeq` e `aroundSeq` em `listConversationMessages`, com `hasMoreBefore` e `hasMoreAfter` na resposta (T6 do mapa de contrato do Chat); leitura de `getConversation`, `listConversationMessages` e `listConversationHistory` por quem participou da conversa, limitada aos períodos de participação (ADR-042, item 6; DEC-017 q2), com `joinedAt`, `lastReadSeq`, `leftAt` e `leftReason` em `ConversationViewer`, este com o valor `inactivated` pela decisão da Tech Lead de 2026-12-14; a ação `propertyInactivated` em `HistoryAction` (DEC-036 q2 e DEC-038 q1) e `toProperty` em `HistoryItem` (CHAT 26.10); e, pela DEC-086 q1, as conversas de que o colaborador saiu, foi removido ou foi transferido em `listConversations`, só para leitura, sem campo novo. Só acréscimos; as quatro operações voltam a `IMPLEMENTADO` com o código da spec. Junção com a `dev` em 2026-12-17, depois das SPEC-023, SPEC-031 e SPEC-032: os campos da SPEC-026 em `ConversationViewer` se somam a `requestStatus`, `publishRestriction`, `canAuthorizeContinuation` e `canModerateMessages`, e a leitura por quem saiu vale também para a mensagem apagada, que continua só com o aviso.
 # Origem da alteração: SPEC-023 — Solicitações de conversa e perfil restrito: Solicitações e Solicitações Arquivadas, o perfil restrito, a autorização de continuação e as duas permissões novas, conforme o plano da spec (`specs/023-solicitacoes-e-perfil-restrito/plan.md`), a DEC-015 e o ADR-045; só acréscimos. Com a implementação na mesma branch (T070, conferida contra o código em 2026-12-13), as seis operações novas e as sete alteradas, inclusive `sendMessage`, passam a `IMPLEMENTADO`. Versão 0.5.0, a seguinte à da SPEC-032. Em 2026-12-16, `createChannel` e `addConversationParticipants` documentam o 403 do perfil restrito também no canal manual (DEC-121, ADR-064), sem mudar o formato.
 # Origem da alteração: SPEC-032 — Formatação em markdown e prévia de links: a prévia de link pedida antes do envio (`createLinkPreview`) e a imagem dela servida pelo próprio Serviço de Chat (`getLinkPreviewImage`), o campo opcional `linkPreviewId` em `SendMessageInput` e em `EditMessageInput` (este aceita `null`), com a regra da prévia na edição em `editMessage`, o campo opcional `linkPreview` em `Message`, os esquemas `LinkPreview`, `LinkPreviewInput` e `LinkPreviewResult`, a resposta `LinkPreviewNotFound` (`LINK_PREVIEW_NOT_FOUND`) e a descrição da marcação em `body` e do texto sem marcação em `MessagePreview.body`, conforme o plano da spec (`specs/032-formatacao-e-previa-de-links/plan.md`) e o ADR-051. Todas as alterações são acréscimos; os campos novos se somam à forma de `Message` e `SendMessageInput` da SPEC-031, dona dos dois esquemas, e `linkPreview` fica fora da lista fechada da mensagem excluída. Versão 0.4.0, a seguinte à da SPEC-031. Alteração anterior — SPEC-031 — Edição e exclusão de mensagens: as operações `editMessage` e `deleteMessage`, o discriminador `kind` em `Message` e `SendMessageInput`, com `body` opcional fora de `kind: text`, a mensagem apagada pelo autor ou removida pela moderação no próprio `Message` (`deletion`), `editedAt` e `editableUntil`, a prévia da última mensagem apagada, `viewer.canModerateMessages`, a permissão `chat.messages.moderate` e os códigos `MESSAGE_NOT_FOUND` e `MESSAGE_WINDOW_EXPIRED`, conforme o plano da spec (`specs/031-edicao-e-exclusao-de-mensagens/plan.md`), a DEC-004 e o ADR-059. `kind` passa a vir em toda mensagem e em toda prévia; o aplicativo do Chat ainda não foi publicado nas lojas, então a mudança é de mão dupla (mapa do Chat, T1). Alteração anterior — SPEC-022 (T086, DEC-032 q1): `syncChatMember` declara o token de serviço do ADR-031 (`security: serviceToken`), no lugar do `bearerAuth` herdado da raiz, com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Usuários passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos, e sai da operação a nota de que a credencial não era declarada. O `chat-api` já exigia o token fora de `local` e `test`, e o Serviço de Usuários é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: as mensagens (`sendMessage`, `listConversationMessages` e `markConversationRead`), o ticket da conexão em tempo real (`createRealtimeTicket`), a prévia da última mensagem e a indicação de não lida na lista de conversas, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), o `contracts/README.md` dela e o ADR-043. Todas as alterações são acréscimos. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: primeira versão do contrato REST do Serviço de Chat, com as conversas, os participantes, o diretório de colegas, o histórico das conversas e a sincronização interna da participação com a lotação, conforme o plano da spec (`specs/022-conversas/plan.md`), a DEC-003, a DEC-007 q2, a DEC-017 q2 e q3 e o ADR-042. As mensagens e o contrato WebSocket ficam para a SPEC-024.
@@ -198,6 +199,11 @@ paths:
 
         **Paginação.** Por cursor. `nextCursor` volta nulo na última página; o cursor é
         opaco e só vale com o mesmo `limit`.
+
+        **Entrega implícita (SPEC-025).** Nas conversas 1 pra 1 e nos grupos devolvidos, as
+        mensagens de outros autores até `lastSeq` passam a entregues para quem consulta,
+        e o autor delas recebe `receipt.updated` no Contrato WebSocket do Chat. Uma falha
+        nessa gravação não muda a resposta.
       parameters:
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
@@ -296,6 +302,10 @@ paths:
         `listConversations`: a data dessa `lastMessage` ou, sem nenhuma mensagem visível,
         `viewer.leftAt`. Nome, dono, `readOnly`, `property` e `participantsCount` são os
         de hoje.
+
+        **Entrega implícita (SPEC-025).** Como em `listConversations`: na conversa 1 pra 1
+        e no grupo, as mensagens de outros autores até `lastSeq` passam a entregues para
+        quem consulta. Quem não participa mais só lê e não grava entrega.
       responses:
         '200':
           description: Conversa encontrada.
@@ -880,6 +890,11 @@ paths:
         exigem são acrescentados pelas specs donas deles (SPEC-031, plano). O mesmo
         `clientMessageId` com outro `kind` também recebe HTTP 409
         `MESSAGE_CLIENT_ID_CONFLICT`.
+
+        **Status (SPEC-025).** Na conversa 1 pra 1 e no grupo, a resposta traz
+        `deliveryStatus: sent`. Enviar avança a marca de leitura do autor até a própria
+        mensagem, e as mensagens de outros autores acima da marca anterior passam a lidas
+        para ele, como em `markConversationRead`.
       requestBody:
         required: true
         content:
@@ -926,6 +941,7 @@ paths:
                   createdAt: '2026-12-04T12:00:00Z'
                   clientMessageId: 3f1c2b7e-8a4d-4c55-9a51-7d2f0e6b1a90
                   editableUntil: '2026-12-04T12:15:00Z'
+                  deliveryStatus: sent
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -982,6 +998,12 @@ paths:
         do ponto pedido. `hasMore` continua por compatibilidade: igual a `hasMoreBefore`
         sem parâmetro e com `beforeSeq`, igual a `hasMoreAfter` com `afterSeq`, e
         verdadeiro com `aroundSeq` quando um dos dois é verdadeiro.
+
+        **Status e entrega implícita (SPEC-025).** Na conversa 1 pra 1 e no grupo, cada
+        mensagem do próprio colaborador traz `deliveryStatus`. As mensagens de outros
+        autores devolvidas passam a entregues para quem consulta, e o autor delas recebe
+        `receipt.updated` no Contrato WebSocket do Chat. Uma falha nessa gravação não muda
+        a resposta.
 
         A mensagem apagada pelo autor ou removida pela moderação continua na lista, no
         mesmo `seq`, só com o aviso (`deletion`), sem `body` nem outro conteúdo (DEC-004
@@ -1095,6 +1117,80 @@ paths:
           $ref: '#/components/responses/PasswordChangeRequired'
         '404':
           $ref: '#/components/responses/ConversationNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}/messages/{messageId}/info:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+      - $ref: '#/components/parameters/MessageId'
+    get:
+      tags: [Mensagens]
+      summary: Ver quem recebeu e quem leu uma mensagem
+      operationId: getMessageInfo
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: >-
+        nenhuma; exige autenticação, participação vigente na conversa e ser o autor da
+        mensagem (SPEC-025, FR-007)
+      description: |
+        "Informações da mensagem" (SPEC-025, DEC-006 q1): para cada participante do
+        momento do envio, quando a mensagem foi entregue e quando foi lida. Só o autor
+        consulta.
+
+        **Quem aparece.** Os participantes da conversa no momento do envio, menos o
+        autor. Quem entrou depois não aparece. Quem saiu depois do envio aparece com
+        `leftAt` e não conta para `deliveryStatus` (DEC-053 q1). O participante sem
+        `deliveredAt` ainda não recebeu a mensagem.
+
+        **Ordem.** Primeiro os que leram, da leitura mais recente para a mais antiga;
+        depois os que só receberam, da entrega mais recente para a mais antiga; por fim os
+        que ainda não receberam, por nome.
+
+        **Recusas.**
+
+        - conversa inexistente ou de que o colaborador não participa hoje: HTTP 404
+          `CONVERSATION_NOT_FOUND`;
+        - mensagem inexistente, de outra conversa ou anterior à entrada do colaborador:
+          HTTP 404 `MESSAGE_NOT_FOUND`;
+        - mensagem de outro autor (FR-007) ou de canal, que não tem indicador de leitura
+          (DEC-006 q1): HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
+
+        Na conversa 1 pra 1 que o colega ainda não aceitou, `readAt` fica ausente até o
+        aceite (DEC-015 q6). Sem resposta do Serviço de Usuários para os perfis, HTTP 503.
+      responses:
+        '200':
+          description: Informações da mensagem.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageInfoEnvelope'
+              example:
+                success: true
+                data:
+                  messageId: msg-7
+                  conversationId: conv-2
+                  seq: 42
+                  deliveryStatus: delivered
+                  recipients:
+                    - profile:
+                        id: user-3
+                        name: Carlos Pereira
+                        status: active
+                      deliveredAt: '2026-12-10T14:12:05Z'
+                      readAt: '2026-12-10T14:13:40Z'
+                    - profile:
+                        id: user-4
+                        name: Bruno Alves
+                        status: active
+                      deliveredAt: '2026-12-10T14:12:30Z'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationOrMessageNotFound'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -1331,8 +1427,16 @@ paths:
         da sessão. A própria mensagem enviada já conta como lida.
 
         A marca só avança: valor menor que o gravado responde HTTP 204 sem mudança, e
-        valor maior que o último `seq` da conversa é limitado a ele. O recibo de leitura
-        por destinatário é da SPEC-025, e o contador de não lidas, da SPEC-028.
+        valor maior que o último `seq` da conversa é limitado a ele. O contador de não
+        lidas é da SPEC-028.
+
+        **Leitura (SPEC-025).** Na conversa 1 pra 1 e no grupo, quando a marca avança, as
+        mensagens de outros autores entre a marca anterior e a nova passam a lidas para
+        quem marca, todas de uma vez, e o autor delas recebe `receipt.updated` no Contrato
+        WebSocket do Chat. O aplicativo manda o maior `seq` visível na conversa aberta. No
+        canal, nenhuma leitura é registrada (DEC-006 q1). Na conversa 1 pra 1 que quem
+        marca ainda não aceitou (`viewer.requestStatus`), as mensagens passam só a
+        entregues, e a leitura é registrada no aceite (DEC-015 q6).
 
         Só quem participa da conversa hoje a marca; para os demais, HTTP 404
         `CONVERSATION_NOT_FOUND`.
@@ -2327,6 +2431,14 @@ components:
             Verdadeiro quando o colaborador tem perfil restrito, o colega não tem
             `chat.restrictedProfiles.contact` e a continuação ainda não foi autorizada
             (`authorizeConversationContinuation`, DEC-015 q5). Ausente nos demais casos.
+        awaitingCounterpartAcceptance:
+          type: boolean
+          description: |
+            Só na conversa 1 pra 1: verdadeiro quando o colega ainda não aceitou a
+            conversa, e por isso o colaborador vê só "entregue" nas mensagens dele, sem
+            leitura, até o aceite (DEC-015 q6; SPEC-025, CHAT 25.09). Não distingue se o
+            colega deixou a conversa em Solicitações, arquivou ou excluiu (DEC-015 q3).
+            Ausente nos demais casos.
         canModerateMessages:
           type: boolean
           description: |
@@ -2745,6 +2857,94 @@ components:
             aparelho.
         linkPreview:
           $ref: '#/components/schemas/LinkPreview'
+        deliveryStatus:
+          allOf:
+            - $ref: '#/components/schemas/MessageDeliveryStatus'
+          description: |
+            Status da mensagem para o autor (SPEC-025). Presente só para o autor, na
+            conversa 1 pra 1 e no grupo; ausente para os demais participantes, nos canais
+            (DEC-006 q1) e na mensagem excluída (SPEC-031).
+        readCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Quantos participantes do envio que continuam no grupo já leram a mensagem: o
+            X de "Lida por X de Y" (SPEC-025, DEC-085 q1). Presente só para o autor, só no
+            grupo e junto com `deliveryStatus`; ausente na conversa 1 pra 1, nos canais e
+            na mensagem excluída.
+        recipientsCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Quantos participantes do envio continuam no grupo: o Y de "Lida por X de Y"
+            (SPEC-025, DEC-085 q1). Quem saiu depois do envio deixa de contar, e quem
+            entrou depois não conta (DEC-053 q1). Presente nos mesmos casos de `readCount`.
+
+    MessageDeliveryStatus:
+      type: string
+      description: |
+        Status resumido de uma mensagem para o autor (SPEC-025):
+        `sent` — o servidor gravou a mensagem;
+        `delivered` — chegou ao aparelho de todos os participantes do envio que continuam
+        na conversa;
+        `read` — todos eles a leram. Quem saiu da conversa depois do envio deixa de contar
+        (DEC-053 q1). Na conversa 1 pra 1 que o colega ainda não aceitou, não passa de
+        `delivered` (DEC-015 q6).
+      enum: [sent, delivered, read]
+
+    MessageRecipient:
+      type: object
+      description: Um participante do momento do envio, em "Informações da mensagem" (SPEC-025).
+      required: [profile]
+      additionalProperties: false
+      properties:
+        profile:
+          $ref: '#/components/schemas/ChatProfile'
+        deliveredAt:
+          type: string
+          format: date-time
+          description: Quando a mensagem chegou ao primeiro aparelho dele. Ausente se ainda não chegou.
+        readAt:
+          type: string
+          format: date-time
+          description: Quando ele leu. Ausente se ainda não leu ou se a conversa 1 pra 1 ainda não foi aceita.
+        leftAt:
+          type: string
+          format: date-time
+          description: Quando saiu da conversa, se saiu depois do envio. Quem saiu não conta para o status resumido.
+
+    MessageInfo:
+      type: object
+      required: [messageId, conversationId, seq, deliveryStatus, recipients]
+      additionalProperties: false
+      properties:
+        messageId:
+          type: string
+        conversationId:
+          type: string
+        seq:
+          type: integer
+          format: int64
+          minimum: 1
+        deliveryStatus:
+          $ref: '#/components/schemas/MessageDeliveryStatus'
+        recipients:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessageRecipient'
+
+    MessageInfoEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/MessageInfo'
 
     MessagePreview:
       type: object
@@ -3150,7 +3350,8 @@ components:
           pediu: sair do canal geral, do canal da propriedade ou da conversa 1 pra 1;
           gerenciar participantes de conversa 1 pra 1 ou canal automático; gerenciar um
           grupo sem ser o dono; remover o dono; escrever numa conversa só leitura ou num
-          canal manual sem liberação para publicar (`sendMessage`); aceitar, arquivar ou
+          canal manual sem liberação para publicar (`sendMessage`); ver as informações de
+          uma mensagem de outro autor ou de canal (`getMessageInfo`); aceitar, arquivar ou
           excluir uma solicitação num grupo ou canal; arquivar ou excluir uma conversa já
           aceita; autorizar a continuação num grupo ou canal; ou o colaborador autenticado
           ainda não está ativo;

@@ -27,6 +27,7 @@ from chat_api.domain.message import DeletionReason, Message, MessageKind
 from chat_api.domain.message_window import MessageWindow, WindowMode
 from chat_api.domain.participation import LeftReason, Participation, SeqRange
 from chat_api.domain.realtime import IssuedTicket, TicketGrant
+from chat_api.domain.receipts import ParticipationPeriod, Receipt
 
 
 @dataclass(frozen=True, slots=True)
@@ -259,6 +260,18 @@ class ConversationMessageFacts:
     has_unread: bool
 
 
+@dataclass(frozen=True, slots=True)
+class ReadAdvance:
+    """O `last_read_seq` do periodo antes e depois de `advance_read` (SPEC-025, T011)."""
+
+    previous: int
+    current: int
+
+    @property
+    def advanced(self) -> bool:
+        return self.current > self.previous
+
+
 class MessageRepository(Protocol):
     """Mensagens (`messages`) e o ultimo `seq` visto (`last_read_seq`) - SPEC-024."""
 
@@ -309,8 +322,14 @@ class MessageRepository(Protocol):
         """
         ...
 
-    def advance_read(self, conversation_id: str, user_id: str, last_read_seq: int) -> None:
-        """Avanca o `last_read_seq` do periodo vigente, so para cima e ate o `last_seq`."""
+    def advance_read(
+        self, conversation_id: str, user_id: str, last_read_seq: int
+    ) -> ReadAdvance | None:
+        """Avanca o `last_read_seq` do periodo vigente, so para cima e ate o `last_seq`.
+
+        Trava a linha da participacao e devolve a marca anterior e a nova (SPEC-025, T011),
+        ou `None` sem periodo vigente.
+        """
         ...
 
     def retention_cutoff(self, retention_months: int) -> datetime:
@@ -419,6 +438,130 @@ class RealtimeRepository(Protocol):
 
 
 @dataclass(frozen=True, slots=True)
+class ReceiptChange:
+    """Recibos que mudaram numa gravacao (SPEC-025): o intervalo de `seq` das mensagens
+    afetadas, que vai no aviso `receipts`, e quantas foram."""
+
+    from_seq: int
+    to_seq: int
+    messages: int
+
+
+@dataclass(frozen=True, slots=True)
+class ReceiptCounts:
+    """Contagens do status resumido de uma mensagem (data-model, "Status resumido"):
+    quantos participantes do envio contam e, entre eles, quantos receberam e leram."""
+
+    counting: int
+    delivered: int
+    read: int
+
+
+@dataclass(frozen=True, slots=True)
+class MessageReceipts:
+    """Os periodos que podem cobrir o envio de uma mensagem e os recibos dela, por
+    destinatario, para "Informacoes da mensagem" e o evento de recibo."""
+
+    periods: tuple[ParticipationPeriod, ...]
+    receipts: dict[str, Receipt]
+
+
+@dataclass(frozen=True, slots=True)
+class RecipientReceipt:
+    """O recibo de um destinatario numa mensagem de outro autor, para o evento
+    `receipt.updated` (SPEC-025, T030)."""
+
+    message_id: str
+    seq: int
+    author_user_id: str
+    delivered_at: datetime
+    read_at: datetime | None
+
+
+class ReceiptRepository(Protocol):
+    """Recibos de entrega e leitura (`message_receipts`) e a marca `delivered_seq` da
+    participacao - SPEC-025.
+
+    As gravacoes so preenchem o que esta nulo: `delivered_at` e `read_at` nunca voltam
+    nem mudam de valor. A data e hora e a do relogio do banco. Quem chama confere o tipo
+    da conversa (nunca canal); o repositorio grava so mensagens de outro autor gravadas a
+    partir da entrada do periodo vigente de quem recebe.
+    """
+
+    def record_delivery(
+        self, conversation_id: str, message_id: str, recipient_user_id: str
+    ) -> bool:
+        """Grava a entrega de uma mensagem (`confirmDelivery`), sem mexer em
+        `delivered_seq`. Devolve se o recibo foi criado agora."""
+        ...
+
+    def record_delivery_up_to(
+        self, conversation_id: str, recipient_user_id: str, up_to_seq: int
+    ) -> ReceiptChange | None:
+        """Entrega implicita: grava a entrega das mensagens com `seq` em
+        (`delivered_seq`, `up_to_seq`] e avanca `delivered_seq`, limitado ao `last_seq`.
+        Trava a linha da participacao. Devolve `None` quando nenhum recibo mudou."""
+        ...
+
+    def record_read(
+        self,
+        conversation_id: str,
+        recipient_user_id: str,
+        after_seq: int,
+        up_to_seq: int,
+        *,
+        hide_read: bool = False,
+    ) -> ReceiptChange | None:
+        """Leitura das mensagens com `seq` em (`after_seq`, `up_to_seq`]: `read_at` e, se
+        faltava, `delivered_at`. Com `hide_read` (Solicitacoes, DEC-015 q6), so a entrega.
+        Avanca `delivered_seq` ate `up_to_seq`. Devolve `None` quando nenhum recibo mudou."""
+        ...
+
+    def record_read_on_accept(
+        self, conversation_id: str, recipient_user_id: str
+    ) -> ReceiptChange | None:
+        """Leitura no aceite (decisao D4): `read_at` agora nas mensagens do colega com
+        `seq` ate o `last_read_seq` de quem aceitou e `read_at` nulo."""
+        ...
+
+    def counts_for_messages(
+        self, conversation_id: str, message_ids: Sequence[str]
+    ) -> dict[str, ReceiptCounts]:
+        """Contagens do status resumido de cada mensagem, numa consulta so (uma pagina)."""
+        ...
+
+    def message_receipts(self, conversation_id: str, message_id: str) -> MessageReceipts:
+        """Periodos da conversa e recibos de uma mensagem."""
+        ...
+
+    def recipient_receipts(
+        self,
+        conversation_id: str,
+        recipient_user_id: str,
+        from_seq: int,
+        to_seq: int,
+        author_user_ids: Sequence[str],
+    ) -> list[RecipientReceipt]:
+        """Recibos de `recipient_user_id` nas mensagens com `seq` de `from_seq` a `to_seq`
+        cujos autores estao em `author_user_ids`, em ordem de `seq`, sem as excluidas, que
+        nao mostram status (SPEC-031) - SPEC-025, T030."""
+        ...
+
+
+# Situacao de Solicitacoes do colaborador numa conversa (SPEC-023, `request_status`).
+REQUEST_STATUS_ACCEPTED = "accepted"
+
+
+class RequestStatusReader(Protocol):
+    """Le a situacao de Solicitacoes de um colaborador numa conversa (SPEC-023), na
+    transacao de quem chama. Sem o estado (grupo e canal), `accepted`."""
+
+    def request_status(
+        self, repositories: Repositories, conversation_id: str, user_id: str
+    ) -> str: ...
+
+
+@dataclass(frozen=True, slots=True)
 class Repositories:
     """Os repositorios de uma transacao."""
 
@@ -432,6 +575,8 @@ class Repositories:
     link_previews: LinkPreviewRepository
     # SPEC-031 (T034): so inclusao.
     message_versions: MessageVersionRepository
+    # SPEC-025 (T009): recibos de entrega e leitura.
+    receipts: ReceiptRepository
 
 
 class UnitOfWork(Protocol):

@@ -17,6 +17,9 @@
   participa mais, `lastSeq` e o `left_seq` do ultimo periodo e `hasUnread` e falso.
 - A lista principal nao traz a conversa 1 pra 1 em Solicitacoes, em Arquivadas nem
   excluida; o detalhe a mostra, com `viewer.requestStatus` (SPEC-023, R10).
+- Entrega implicita (SPEC-025, T028; decisao D2): depois de a resposta estar montada, as
+  conversas 1 pra 1 e os grupos com `lastSeq` acima de `delivered_seq` gravam a entrega ate
+  o `lastSeq`, numa transacao propria; uma falha fica no log e nao muda a resposta.
 """
 
 from __future__ import annotations
@@ -37,6 +40,7 @@ from chat_api.application.ports.repositories import (
     UnitOfWork,
 )
 from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
+from chat_api.application.receipt_service import ImplicitDelivery, ReceiptService
 from chat_api.domain.conversation import (
     ChannelKind,
     Conversation,
@@ -57,6 +61,7 @@ from chat_api.domain.permissions import (
     MESSAGES_MODERATE,
     Principal,
 )
+from chat_api.domain.receipts import conversation_has_receipts
 from chat_api.domain.restricted_profile import NO_RESTRICTION, flags_of
 
 DEFAULT_LIMIT = 30
@@ -149,10 +154,14 @@ class ConversationQueries:
         unit_of_work: UnitOfWork,
         profiles: ProfileResolver,
         member_sync: MemberSyncService,
+        *,
+        receipts: ReceiptService | None = None,
     ) -> None:
         self._unit_of_work = unit_of_work
         self._profiles = profiles
         self._member_sync = member_sync
+        # SPEC-025: sem ele, nenhuma entrega implicita e gravada.
+        self._receipts = receipts
 
     def list_conversations(
         self,
@@ -197,6 +206,7 @@ class ConversationQueries:
             # O mesmo valor da ordem e de `lastActivityAt` (D9 do plano da SPEC-026).
             last = page_rows[-1]
             next_cursor = encode_cursor(last.activity_at, last.conversation.id, limit)
+        self._record_implicit_delivery(user_id, page_rows, correlation_id)
         return ConversationPage(items=tuple(items), next_cursor=next_cursor)
 
     def get_conversation(
@@ -256,7 +266,31 @@ class ConversationQueries:
             correlation_id,
             detail=detail,
         )
+        self._record_implicit_delivery(user_id, [row], correlation_id)
         return view
+
+    def _record_implicit_delivery(
+        self,
+        user_id: str,
+        rows: list[ListedConversation],
+        correlation_id: str | None,
+    ) -> None:
+        """Entrega implicita ate o `lastSeq` (decisao D2), so onde ha o que gravar. Quem
+        nao participa mais so le (SPEC-026, R3) e nao grava entrega."""
+
+        if self._receipts is None:
+            return
+        deliveries = [
+            ImplicitDelivery(
+                row.conversation.id, row.conversation.shape.type, row.conversation.last_seq
+            )
+            for row in rows
+            if row.participation.is_current
+            and conversation_has_receipts(row.conversation.shape.type)
+            and row.conversation.last_seq > row.participation.delivered_seq
+        ]
+        if deliveries:
+            self._receipts.record_implicit_delivery(user_id, deliveries, correlation_id)
 
     def _self_heal(self, user_id: str, correlation_id: str | None) -> bool:
         """Confere o colaborador no Servico de Usuarios; devolve se ele esta ativo.
@@ -360,6 +394,10 @@ class ConversationQueries:
                 property_inactive=property_view is not None and property_view.status == INACTIVE,
                 # Estado da solicitacao de quem consulta (SPEC-023, `viewer.requestStatus`).
                 request_status=row.participation.request_status,
+                # O do colega, para `viewer.awaitingCounterpartAcceptance` (SPEC-025, D10).
+                counterpart_request_status=(
+                    counterpart_period.request_status if counterpart_period is not None else None
+                ),
                 # Perfil restrito (SPEC-023, `publishRestriction` e `canPublish`).
                 viewer_permissions=viewer_flags,
                 counterpart_permissions=counterpart_flags.get(counterpart_id or "", NO_RESTRICTION),

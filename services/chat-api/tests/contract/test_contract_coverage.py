@@ -89,7 +89,13 @@ EXPECTED = {
         "/chat/conversations/{conversationId}/messages/{messageId}",
         {"200", "400", "401", "403", "404", "409", "503"},
     ),
-    "searchChatDirectory": ("get", "/chat/directory", {"200", "400", "401", "403", "503"}),
+    # SPEC-025: informacoes da mensagem (T035), sem corpo e sem 400 no contrato.
+    "getMessageInfo": (
+        "get",
+        "/chat/conversations/{conversationId}/messages/{messageId}/info",
+        {"200", "401", "403", "404", "409", "503"},
+    ),
+        "searchChatDirectory": ("get", "/chat/directory", {"200", "400", "401", "403", "503"}),
     # SPEC-023: Solicitacoes (historia 1, T032) e autorizacao de continuacao (historia 4,
     # T059).
     "authorizeConversationContinuation": (

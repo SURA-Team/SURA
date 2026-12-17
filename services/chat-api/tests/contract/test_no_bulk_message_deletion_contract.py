@@ -40,10 +40,12 @@ def test_o_contrato_so_exclui_uma_mensagem_por_pedido() -> None:
     # Os parametros sao so os do caminho: nenhum de consulta com lista de identificadores.
     path_parameters = contract["paths"][MESSAGE_PATH].get("parameters", [])
     assert all(p.get("in") != "query" for p in path_parameters + operation.get("parameters", []))
-    # Nenhuma outra operacao do contrato recebe uma lista de mensagens para excluir.
+    # Nenhuma outra operacao do contrato recebe uma lista de mensagens para excluir. A
+    # exclusao de uma solicitacao de conversa (`deleteConversationRequest`, SPEC-023) nao
+    # apaga mensagens e fica fora da conferencia.
     for path, item in contract["paths"].items():
         for method, op in item.items():
-            if method == "parameters":
+            if method == "parameters" or op["operationId"] == "deleteConversationRequest":
                 continue
             assert "delete" not in op["operationId"].lower() or path in (
                 MESSAGE_PATH,

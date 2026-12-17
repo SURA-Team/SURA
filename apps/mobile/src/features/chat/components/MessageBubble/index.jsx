@@ -12,8 +12,10 @@ import { authorColorOf } from "@/features/chat/author-color";
 import { firstLink, plainText } from "@/features/chat/markdown";
 import { EDIT_EXPIRED_TEXT } from "@/features/chat/message-change-feedback";
 import { isEditedMessage, messageNoticeOf } from "@/features/chat/message-change-model";
+import { readSummaryOf } from "@/features/chat/message-info-model";
 import { MESSAGE_STATUS } from "@/features/chat/message-model";
 import { arrivedByRealtime } from "@/features/chat/realtime-arrivals";
+import { MESSAGE_DELIVERY_STATUS } from "@/services/chat/chat-types";
 import { colors, fontVariants } from "@/theme";
 import ChangeRefusal from "./ChangeRefusal";
 import MessageNotice from "./MessageNotice";
@@ -25,6 +27,16 @@ const AVATAR_SIZE = 32;
 // Nota da mensagem enviada com a prévia do link indisponível (CHAT 32.08; N5 e
 // cenário 2.2): sem o motivo.
 export const LINK_PREVIEW_UNAVAILABLE_NOTE = "Sem prévia. A mensagem foi enviada normalmente.";
+
+// Indicador de enviada, entregue e lida ao lado da hora (SPEC-025; CHAT 25.01 e
+// 25.03): `ic/check` na enviada, `ic/check-check` na entregue e, verde, na
+// lida. O verde do frame ainda não está nas escalas do tema.
+const READ_ICON_COLOR = "#81CF92";
+export const DELIVERY_INDICATORS = Object.freeze({
+  [MESSAGE_DELIVERY_STATUS.SENT]: { icon: "check-thin", label: "enviada", color: colors.palette.primary[100] },
+  [MESSAGE_DELIVERY_STATUS.DELIVERED]: { icon: "check-check", label: "entregue", color: colors.palette.primary[100] },
+  [MESSAGE_DELIVERY_STATUS.READ]: { icon: "check-check", label: "lida", color: READ_ICON_COLOR },
+});
 
 /** Ação do leitor de tela no balão que tem link (resposta da UX/UI de 2026-12-15, item 032-6). */
 export const OPEN_LINK_ACTION = Object.freeze({ name: "openLink", label: "Abrir link" });
@@ -92,6 +104,27 @@ export const OPEN_LINK_ACTION = Object.freeze({ name: "openLink", label: "Abrir 
  *
  * SPEC-031 (T061 e T075; CHAT 31.10): a mensagem excluída e a de `kind`
  * desconhecido trocam o conteúdo pelo aviso (`MessageNotice`), sem ações.
+ *
+ * SPEC-025 (T033; CHAT 25.01 a 25.03): a mensagem própria já confirmada mostra,
+ * depois da hora, o indicador do `message.deliveryStatus` que o servidor
+ * devolve (enviada, entregue ou lida), e o leitor de tela diz o status. Sem o
+ * campo (canal, mensagem de outra pessoa ou excluída) não há indicador; em
+ * envio, esperando a internet e não enviada continuam os estados da SPEC-024.
+ *
+ * SPEC-025 (T053, DEC-085 q1; CHAT 25.04): no grupo, com `readCount` e
+ * `recipientsCount` do servidor e `onOpenInfo`, a mensagem própria mostra
+ * abaixo do balão "Lida por X de Y · toque para ver", e o toque abre
+ * "Informações da mensagem". Sem as contagens (conversa 1 pra 1, canal), sem
+ * `onOpenInfo` (a prévia da folha de ações e a própria tela de informações) ou
+ * fora do estado enviado, o resumo não aparece.
+ *
+ * @param {() => void} [props.onOpenInfo] abre "Informações da mensagem".
+ *
+ * SPEC-025 (T061; CHAT 25.08): com `showDelivery` falso (canal), nem o
+ * indicador nem o resumo de leitura aparecem, mesmo que a mensagem traga o
+ * status.
+ *
+ * @param {boolean} [props.showDelivery]
  */
 export default function MessageBubble({
   message,
@@ -108,6 +141,8 @@ export default function MessageBubble({
   onSendAsNew,
   onDismissEditExpired,
   deletionRefusal,
+  onOpenInfo,
+  showDelivery = true,
 }) {
   const authorName = isOwn ? "Você" : counterpartNameOf(message.author);
   const inactiveAuthor = message.author?.status === "inactive";
@@ -121,11 +156,15 @@ export default function MessageBubble({
   const Bubble = onLongPress && !notice ? Pressable : View;
   const isEdited = isEditedMessage(message);
   const pendingLabel = isSending ? "Enviando…" : isWaiting ? "Esperando a internet" : null;
+  const delivery =
+    showDelivery && isOwn && status === MESSAGE_STATUS.SENT ? DELIVERY_INDICATORS[message.deliveryStatus] ?? null : null;
   let situation = [day, time].filter(Boolean).join(", ");
   if (isSending) situation = "enviando";
   else if (isWaiting) situation = "esperando a internet";
   else if (isFailed) situation = "não enviada";
   else if (isEdited) situation = `editada, ${situation}`;
+  if (delivery) situation = `${situation}, ${delivery.label}`;
+  const readSummary = delivery && onOpenInfo && !notice ? readSummaryOf(message) : null;
   const linkPreview = message.linkPreview ?? null;
   const previewLabel = linkPreview ? ` ${linkPreviewLabel(linkPreview)}.` : "";
   const link = firstLink(message.body ?? "") ?? linkPreview?.url ?? null;
@@ -199,6 +238,9 @@ export default function MessageBubble({
                     <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>editada</Text>
                   ) : null}
                   <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>{time}</Text>
+                  {delivery ? (
+                    <Icon color={delivery.color} name={delivery.icon} size={16} testID="delivery-indicator" />
+                  ) : null}
                 </>
               )}
             </View>
@@ -239,6 +281,19 @@ export default function MessageBubble({
               </Pressable>
             ) : null}
           </>
+        ) : null}
+        {readSummary ? (
+          <Pressable
+            accessibilityHint="Abre as informações da mensagem"
+            accessibilityLabel={readSummary}
+            accessibilityRole="button"
+            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+            onPress={onOpenInfo}
+            style={({ pressed }) => [styles.readSummary, pressed && styles.readSummaryPressed]}
+          >
+            <Icon color={colors.palette.grey[500]} name="eye" size={16} />
+            <Text style={styles.readSummaryText}>{readSummary}</Text>
+          </Pressable>
         ) : null}
         {deletionRefusal && !notice ? (
           <ChangeRefusal onDismiss={deletionRefusal.onDismiss} text={deletionRefusal.text} />
@@ -342,6 +397,15 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.semiBold,
     color: colors.palette.primary[600],
     textAlign: "right",
+  },
+  // Resumo de leitura no grupo (CHAT 25.04), com a área de toque de 44.
+  readSummary: { flexDirection: "row", alignItems: "center", gap: 4 },
+  readSummaryPressed: { opacity: 0.72 },
+  readSummaryText: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.medium,
+    color: colors.palette.grey[500],
   },
   retry: {
     fontSize: 13,

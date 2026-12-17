@@ -36,7 +36,10 @@ from sqlalchemy import (
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from chat_api.application.ports.repositories import ConversationMessageFacts
+from chat_api.application.ports.repositories import (
+    ConversationMessageFacts,
+    ReadAdvance,
+)
 from chat_api.domain.message import DeletionReason, Message, MessageKind
 from chat_api.domain.message_window import (
     MessageWindow,
@@ -279,25 +282,43 @@ class PostgresMessageRepository:
             )
         return facts
 
-    def advance_read(self, conversation_id: str, user_id: str, last_read_seq: int) -> None:
+    def advance_read(
+        self, conversation_id: str, user_id: str, last_read_seq: int
+    ) -> ReadAdvance | None:
         parsed = _parse_uuid(conversation_id)
         if parsed is None:
-            return
+            return None
+        # SPEC-025 (T011): a marca anterior e lida com a linha travada, para a leitura
+        # gravar so o intervalo que esta chamada avancou.
+        previous = self._session.execute(
+            text(
+                """
+                SELECT id, last_read_seq FROM conversation_participants
+                WHERE conversation_id = :conversation_id
+                  AND user_id = :user_id
+                  AND left_at IS NULL
+                FOR UPDATE
+                """
+            ),
+            {"conversation_id": parsed, "user_id": user_id},
+        ).first()
+        if previous is None:
+            return None
         # So avanca (o valor menor nao muda nada) e nunca passa do `last_seq` (R9).
-        self._session.execute(
+        current = self._session.execute(
             text(
                 """
                 UPDATE conversation_participants AS p
                 SET last_read_seq = LEAST(GREATEST(p.last_read_seq, :last_read_seq), c.last_seq)
                 FROM conversations AS c
                 WHERE c.id = p.conversation_id
-                  AND p.conversation_id = :conversation_id
-                  AND p.user_id = :user_id
-                  AND p.left_at IS NULL
+                  AND p.id = :participation_id
+                RETURNING p.last_read_seq
                 """
             ),
-            {"conversation_id": parsed, "user_id": user_id, "last_read_seq": last_read_seq},
-        )
+            {"participation_id": previous.id, "last_read_seq": last_read_seq},
+        ).scalar_one()
+        return ReadAdvance(previous=previous.last_read_seq, current=current)
 
     def retention_cutoff(self, retention_months: int) -> datetime:
         # Lido no banco, como a data e hora das mensagens (`clock_timestamp()` no envio).

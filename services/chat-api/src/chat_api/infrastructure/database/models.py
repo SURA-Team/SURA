@@ -208,6 +208,11 @@ class ConversationParticipantModel(Base):
     last_read_seq: Mapped[int] = mapped_column(
         BigInteger, nullable=False, default=0, server_default=text("0")
     )
+    # Ate onde a entrega implicita e a leitura gravaram recibos (SPEC-025, R2 e R4): so
+    # avanca, limitado ao `last_seq`.
+    delivered_seq: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default=text("0")
+    )
     # `last_seq` da conversa na entrada e na saida, gravados dentro da trava da conversa
     # (SPEC-026, pesquisa R1). `left_seq` e nulo no periodo vigente.
     joined_seq: Mapped[int] = mapped_column(
@@ -424,3 +429,33 @@ class MessageVersionModel(Base):
     body: Mapped[str] = mapped_column(Text, nullable=False)
     replaced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     edited_by_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class MessageReceiptModel(Base):
+    """Recibo de entrega e leitura de uma mensagem para um destinatario (modelo de dados da
+    SPEC-025, `message_receipts`). So em conversa 1 pra 1 e grupo; `delivered_at` e
+    `read_at` nunca mudam depois de gravados."""
+
+    __tablename__ = "message_receipts"
+    __table_args__ = (
+        CheckConstraint(
+            "read_at IS NULL OR read_at >= delivered_at",
+            name="ck_message_receipts_read_after_delivery",
+        ),
+        Index(
+            "ix_message_receipts_conversation_recipient",
+            "conversation_id",
+            "recipient_user_id",
+        ),
+    )
+
+    # O expurgo da mensagem leva os recibos na mesma transacao (ADR-059, item 3).
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("messages.id", ondelete="CASCADE"), primary_key=True
+    )
+    recipient_user_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("conversations.id"), nullable=False
+    )
+    delivered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -191,6 +191,9 @@ def _present_viewer(view: ConversationView) -> dict[str, Any]:
         body["publishRestriction"] = viewer.publish_restriction.value
     if viewer.can_authorize_continuation:
         body["canAuthorizeContinuation"] = True
+    # SPEC-025 (decisao D10): so verdadeiro; ausente nos demais casos.
+    if viewer.awaiting_counterpart_acceptance:
+        body["awaitingCounterpartAcceptance"] = True
     return body
 
 

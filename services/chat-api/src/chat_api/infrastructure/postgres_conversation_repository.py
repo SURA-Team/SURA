@@ -528,6 +528,8 @@ class PostgresConversationRepository:
                 last_read_seq=last_seq,
                 # Limite de entrada do periodo: so ve `seq > joined_seq` (SPEC-026, R1).
                 joined_seq=last_seq,
+                # SPEC-025 (T012): a entrega implicita tambem comeca na entrada.
+                delivered_seq=last_seq,
                 # Estado inicial da conversa 1 pra 1 (SPEC-023, R4); nulo nos demais.
                 request_status=(
                     participation.request_status.value
@@ -778,6 +780,7 @@ def _to_participation(model: ConversationParticipantModel) -> Participation:
         left_reason=LeftReason(model.left_reason) if model.left_reason else None,
         removed_by=model.removed_by,
         last_read_seq=model.last_read_seq,
+        delivered_seq=model.delivered_seq,
         joined_seq=model.joined_seq,
         left_seq=model.left_seq,
         request_status=RequestStatus(model.request_status) if model.request_status else None,

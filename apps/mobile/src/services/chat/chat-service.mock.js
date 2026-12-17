@@ -1,6 +1,6 @@
 import { ApiRequestError } from "../http/errors";
 import { PERMISSIONS } from "../permissions/permissions-service";
-import { mockLatency } from "../mocks/mock-latency";
+import { mockLatency, mockTimeoutLatency } from "../mocks/mock-latency";
 import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
 import {
   buildInitialChatConversations,
@@ -24,6 +24,7 @@ import {
   CHAT_REQUEST_EXCERPT_MAX_LENGTH,
   CONVERSATION_TYPE,
   HISTORY_ACTION,
+  MESSAGE_DELIVERY_STATUS,
   PARTICIPANT_ROLE,
   PROPERTY_TYPE,
   PUBLISH_RESTRICTION,
@@ -35,9 +36,11 @@ import {
 import { messageWindowOf, readMessageWindowMode } from "./chat-message-window.mock";
 import {
   buildMockRealtimeEvent,
+  publishMockReceiptUpdated,
   publishMockRealtimeEvent,
   registerMockRealtimeTicket,
   resetMockRealtime,
+  setMockDeliveryConfirmationHandler,
 } from "./realtime/realtime-client.mock";
 import { plainText } from "@/features/chat/markdown";
 import {
@@ -70,6 +73,11 @@ import {
 // participantes pelo mock da conexão em tempo real
 // (`realtime/realtime-client.mock.js`).
 //
+// SPEC-025: os recibos de entrega e leitura por mensagem e destinatário, fora
+// dos canais; `deliveryStatus` nas mensagens do próprio colaborador;
+// `getMessageInfo`; `viewer.awaitingCounterpartAcceptance`; a entrega pela
+// confirmação do aparelho e pelas buscas, a leitura pelo avanço da marca e o
+// `receipt.updated` às conexões do autor. Detalhes na seção da SPEC-025, no fim.
 // SPEC-026 (T013): cada período guarda `joinedSeq` e `leftSeq` (o `lastSeq`
 // da conversa na entrada e na saída) e `leftReason`; a pessoa vê as mensagens
 // dos próprios períodos, por `seq` (pesquisa, R1). Quem participou e não
@@ -94,6 +102,12 @@ let participants;
 let history;
 let messages;
 let sequence;
+// SPEC-025: `${messageId}|${userId}` → `{ deliveredAt, readAt }`.
+let receipts;
+// SPEC-025: `${conversationId}|${userId}` de quem ainda não aceitou a conversa 1 pra 1.
+let pendingRequests;
+// SPEC-025: variação de `getMessageInfo` (`CHAT_MESSAGE_INFO_MOCK_SCENARIOS`).
+let messageInfoScenario;
 
 // Validade do ticket e prazo da conexão: o vencimento do access token, de no
 // máximo 15 minutos (ADR-043, item 2; ADR-005).
@@ -106,9 +120,14 @@ export function resetChatMock() {
   ({ conversations, participants, history } = buildInitialChatConversations());
   messages = [];
   sequence = 0;
+  receipts = new Map();
+  pendingRequests = new Set();
+  messageInfoScenario = null;
   resetMockRealtime();
+  setMockDeliveryConfirmationHandler(confirmMockDelivery);
   resetLinkPreviewMock();
   loadInitialMessages();
+  loadInitialReceipts();
 
   for (const member of members.values()) syncAutomaticChannels(member, null);
 }
@@ -569,6 +588,7 @@ function viewerOf(conversation, period, readOnly, context) {
     joinedAt: period.joinedAt,
     lastReadSeq: period.lastReadSeq ?? 0,
     canModerateMessages: canModerateMessagesIn(conversation, period, context),
+    ...awaitingAcceptanceOf(conversation, period.userId),
   };
 
   if (conversation.type !== CONVERSATION_TYPE.DIRECT) return viewer;
@@ -712,6 +732,10 @@ function presentMessage(message, viewerId) {
   // SPEC-032: a prévia ligada no envio (`Message.linkPreview`).
   const linkPreview = linkPreviewOfMessage(message.linkPreviewId);
   if (linkPreview) presented.linkPreview = linkPreview;
+
+  // SPEC-025: o status só para o autor, fora dos canais.
+  const deliveryStatus = deliveryStatusFor(message, viewerId);
+  if (deliveryStatus) Object.assign(presented, { deliveryStatus }, readCountsOf(message));
 
   return withMessageChangeFields(presented, message, viewerId);
 }
@@ -923,6 +947,8 @@ export async function listConversations({ cursor, limit } = {}, context = {}) {
     (conversation) => activityOf(conversation, viewerId),
     { cursor, limit: pageLimit },
   );
+  // SPEC-025 (decisão D2): a lista conta como entrega até o `lastSeq`.
+  for (const conversation of page.items) recordImplicitDelivery(conversation, viewerId);
 
   return {
     items: page.items.map((conversation) => presentSummary(conversation, context)),
@@ -934,7 +960,12 @@ export async function listConversations({ cursor, limit } = {}, context = {}) {
 export async function getConversation(conversationId, context = {}) {
   await mockLatency();
 
-  return presentConversation(findReadableConversation(conversationId, viewerIdOf(context)), context);
+  const conversation = findReadableConversation(conversationId, viewerIdOf(context));
+  // SPEC-025 (decisão D2): abrir a conversa conta como entrega até o `lastSeq`.
+  // Quem não participa mais (SPEC-026) não tem período vigente e nada entrega.
+  recordImplicitDelivery(conversation, viewerIdOf(context));
+
+  return presentConversation(conversation, context);
 }
 
 /** `openDirectConversation`: no máximo uma conversa por par de colaboradores. */
@@ -1388,6 +1419,7 @@ function writeMessage(conversation, authorId, body, clientMessageId, authorFlags
 
   // A própria mensagem enviada já conta como lida (contrato, `markConversationRead`).
   const period = currentPeriod(conversation.id, authorId);
+  const previousReadSeq = period?.lastReadSeq ?? 0;
   if (period) period.lastReadSeq = Math.max(period.lastReadSeq ?? 0, message.seq);
 
   applyRequestTransitions(
@@ -1398,6 +1430,8 @@ function writeMessage(conversation, authorId, body, clientMessageId, authorFlags
   );
 
   publishMessageCreated(message);
+  // SPEC-025: o avanço da marca do autor lê as mensagens dos outros no intervalo.
+  if (period) recordRead(conversation, authorId, previousReadSeq, period.lastReadSeq);
 
   return message;
 }
@@ -1492,6 +1526,8 @@ export async function listConversationMessages(
     point,
     limit: pageLimit,
   });
+  // SPEC-025: a busca conta como entrega até o maior `seq` devolvido.
+  recordImplicitDelivery(conversation, viewerId, page.items[page.items.length - 1]?.seq ?? 0);
 
   return {
     items: page.items.map((item) => presentMessage(item, viewerId)),
@@ -1509,8 +1545,13 @@ export async function markConversationRead(conversationId, { lastReadSeq } = {},
   const conversation = findVisibleConversation(conversationId, viewerId);
   const period = currentPeriod(conversation.id, viewerId);
   const capped = Math.min(seq, conversation.lastSeq ?? 0);
+  const previousReadSeq = period.lastReadSeq ?? 0;
 
-  if (capped > (period.lastReadSeq ?? 0)) period.lastReadSeq = capped;
+  if (capped > previousReadSeq) {
+    period.lastReadSeq = capped;
+    // SPEC-025: a leitura das mensagens entre a marca anterior e a nova.
+    recordRead(conversation, viewerId, previousReadSeq, capped);
+  }
 
   return null;
 }
@@ -1677,9 +1718,13 @@ export async function getConversationRequestsSummary(context = {}) {
 /** `acceptConversationRequest`: qualquer estado vira aceito; idempotente. */
 export async function acceptConversationRequest(conversationId, context = {}) {
   await mockLatency();
-  const { period } = findDirectForRequest(conversationId, viewerIdOf(context));
+  const { conversation, period } = findDirectForRequest(conversationId, viewerIdOf(context));
 
-  if (period.requestStatus !== "accepted") setRequestStatus(period, "accepted");
+  if (period.requestStatus !== "accepted") {
+    setRequestStatus(period, "accepted");
+    // O aceite grava a leitura do que a pessoa já tinha lido (SPEC-025, D4).
+    recordRead(conversation, period.userId, 0, period.lastReadSeq ?? 0);
+  }
   recordContinuation(period, viewerFlagsOf(context));
 
   return null;
@@ -1820,11 +1865,18 @@ function publishMessageUpdated(message) {
     .filter((period) => period.joinedAt <= message.createdAt)
     .map((period) => period.userId);
 
-  publishMockRealtimeEvent(recipients, (userId) =>
-    buildMockRealtimeEvent(MESSAGE_CHANGE_REALTIME_EVENT.MESSAGE_UPDATED, {
-      message: presentMessage(message, userId),
-    }),
-  );
+  publishMockRealtimeEvent(recipients, (userId) => {
+    // SPEC-025: como no Serviço de Chat, o evento não traz `deliveryStatus`
+    // nem as contagens do grupo (DEC-085 q1).
+    const {
+      deliveryStatus: _omitted,
+      readCount: _readCount,
+      recipientsCount: _recipientsCount,
+      ...presented
+    } = presentMessage(message, userId);
+
+    return buildMockRealtimeEvent(MESSAGE_CHANGE_REALTIME_EVENT.MESSAGE_UPDATED, { message: presented });
+  });
 }
 
 /**
@@ -1894,6 +1946,296 @@ export async function deleteMessage(conversationId, messageId, context = {}) {
   publishMessageUpdated(message);
 
   return presentMessage(message, viewerId);
+}
+
+// --- SPEC-025: status de envio, entrega e leitura -----------------------------------
+//
+// Recibos por mensagem e destinatário, só na conversa 1 pra 1 e no grupo
+// (DEC-006 q1), para mensagens de outro autor que quem recebe vê no período
+// vigente (data-model.md, "Gravação dos recibos"). O status resumido conta só
+// os participantes do envio que continuam (DEC-053 q1; decisão D7). Enquanto
+// quem recebe não aceitou a conversa 1 pra 1, a leitura não é gravada (DEC-015
+// q6; decisão D4), e o aceite grava a leitura do que já estava lido.
+
+/** Variações de `getMessageInfo`: `"slow"` (demora, CHAT 25.06) e `"error"` (HTTP 503). */
+export const CHAT_MESSAGE_INFO_MOCK_SCENARIOS = Object.freeze({ SLOW: "slow", ERROR: "error" });
+
+/** Liga uma variação de `getMessageInfo` até o próximo `resetChatMock`; `null` desliga. */
+export function setChatMessageInfoMockScenario(value) {
+  messageInfoScenario = value;
+}
+
+function receiptKey(messageId, userId) {
+  return `${messageId}|${userId}`;
+}
+
+function hasReceipts(conversation) {
+  return Boolean(conversation) && conversation.type !== CONVERSATION_TYPE.CHANNEL;
+}
+
+// Ainda não aceitou a conversa 1 pra 1: pela marca dos testes ou pelo estado
+// da solicitação da SPEC-023 (`pending`, `archived` ou `deleted`; DEC-015 q3).
+function isPendingRequest(conversationId, userId) {
+  if (pendingRequests.has(`${conversationId}|${userId}`)) return true;
+
+  const status = currentPeriod(conversationId, userId)?.requestStatus;
+  return Boolean(status) && status !== "accepted";
+}
+
+/** `viewer.awaitingCounterpartAcceptance`, só na conversa 1 pra 1 (decisão D10). */
+function awaitingAcceptanceOf(conversation, viewerId) {
+  if (conversation.type !== CONVERSATION_TYPE.DIRECT) return {};
+
+  const counterpartId = counterpartIdOf(conversation, viewerId);
+
+  return counterpartId && isPendingRequest(conversation.id, counterpartId)
+    ? { awaitingCounterpartAcceptance: true }
+    : {};
+}
+
+/** Participações que cobrem o envio, menos o autor (decisão D7). */
+function sendPeriodsOf(message) {
+  return participants.filter(
+    (period) =>
+      period.conversationId === message.conversationId &&
+      period.userId !== message.authorId &&
+      period.joinedAt <= message.createdAt &&
+      (!period.leftAt || period.leftAt > message.createdAt),
+  );
+}
+
+function receiptOf(messageId, userId) {
+  return receipts.get(receiptKey(messageId, userId)) ?? {};
+}
+
+/** `MessageDeliveryStatus` da mensagem (data-model.md, "Status resumido"). */
+function deliveryStatusOf(message) {
+  const counted = sendPeriodsOf(message).filter((period) => !period.leftAt);
+  if (counted.length === 0) return MESSAGE_DELIVERY_STATUS.SENT;
+
+  const items = counted.map((period) => receiptOf(message.id, period.userId));
+  if (items.every((item) => item.readAt)) return MESSAGE_DELIVERY_STATUS.READ;
+  if (items.every((item) => item.deliveredAt)) return MESSAGE_DELIVERY_STATUS.DELIVERED;
+
+  return MESSAGE_DELIVERY_STATUS.SENT;
+}
+
+/**
+ * `readCount` e `recipientsCount` (DEC-085 q1): só no grupo, com os
+ * participantes do envio que continuam (DEC-053 q1). Quem chama já garante que
+ * é o autor, como em `deliveryStatus` e em `receipt.updated`.
+ */
+function readCountsOf(message) {
+  if (conversationById(message.conversationId)?.type !== CONVERSATION_TYPE.GROUP) return {};
+
+  const counted = sendPeriodsOf(message).filter((period) => !period.leftAt);
+  const readCount = counted.filter((period) => receiptOf(message.id, period.userId).readAt).length;
+
+  return { readCount, recipientsCount: counted.length };
+}
+
+/** `Message.deliveryStatus`: só ao autor, fora do canal e da mensagem excluída. */
+function deliveryStatusFor(message, viewerId) {
+  if (message.authorId !== viewerId || message.deletion) return null;
+  if (!hasReceipts(conversationById(message.conversationId))) return null;
+
+  return deliveryStatusOf(message);
+}
+
+/** Mensagens de outro autor que `userId` vê no período vigente, sem as excluídas. */
+function receivableMessages(conversation, userId, fromSeq, toSeq) {
+  const period = currentPeriod(conversation.id, userId);
+  if (!period || !hasReceipts(conversation)) return [];
+
+  // Só as do período vigente (decisão D7): `visibleMessages` traz também as dos
+  // períodos anteriores (SPEC-026).
+  return visibleMessages(conversation, userId).filter(
+    (item) =>
+      item.createdAt >= period.joinedAt &&
+      item.authorId !== userId &&
+      !item.deletion &&
+      item.seq > fromSeq &&
+      item.seq <= toSeq,
+  );
+}
+
+/**
+ * Grava a entrega (e, com `read`, a leitura) das mensagens para `userId` e
+ * manda `receipt.updated` ao autor de cada uma que mudou.
+ */
+function recordReceipts(conversation, userId, items, { read = false } = {}) {
+  const at = nowIso();
+  const changedByAuthor = new Map();
+
+  for (const message of items) {
+    const key = receiptKey(message.id, userId);
+    const current = receipts.get(key) ?? {};
+    const next = { ...current };
+    if (!next.deliveredAt) next.deliveredAt = at;
+    if (read && !next.readAt) next.readAt = at;
+    if (next.deliveredAt === current.deliveredAt && next.readAt === current.readAt) continue;
+
+    receipts.set(key, next);
+    const changed = changedByAuthor.get(message.authorId) ?? [];
+    changed.push(message);
+    changedByAuthor.set(message.authorId, changed);
+  }
+
+  for (const [authorId, changed] of changedByAuthor) {
+    publishMockReceiptUpdated(authorId, {
+      conversationId: conversation.id,
+      recipientId: userId,
+      items: changed.map((message) => {
+        const receipt = receiptOf(message.id, userId);
+
+        return {
+          messageId: message.id,
+          seq: message.seq,
+          deliveryStatus: deliveryStatusOf(message),
+          ...readCountsOf(message),
+          deliveredAt: receipt.deliveredAt,
+          ...(receipt.readAt ? { readAt: receipt.readAt } : {}),
+        };
+      }),
+    });
+  }
+}
+
+/** Entrega implícita até `toSeq` (padrão: o `lastSeq` da conversa; decisão D2). */
+function recordImplicitDelivery(conversation, userId, toSeq = conversation.lastSeq ?? 0) {
+  recordReceipts(conversation, userId, receivableMessages(conversation, userId, 0, toSeq));
+}
+
+/** Leitura de (`fromSeq`, `toSeq`]; em Solicitações, só a entrega (decisão D4). */
+function recordRead(conversation, userId, fromSeq, toSeq) {
+  recordReceipts(conversation, userId, receivableMessages(conversation, userId, fromSeq, toSeq), {
+    read: !isPendingRequest(conversation.id, userId),
+  });
+}
+
+/** `confirmDelivery` de uma conexão: a inválida é ignorada (decisão D1). */
+function confirmMockDelivery(userId, messageId) {
+  const message = messages.find((item) => item.id === messageId);
+  const conversation = message && conversationById(message.conversationId);
+  if (!conversation) return;
+
+  const items = receivableMessages(conversation, userId, message.seq - 1, message.seq);
+  recordReceipts(conversation, userId, items);
+}
+
+/** As mensagens de exemplo já lidas por quem recebe começam entregues e lidas. */
+function loadInitialReceipts() {
+  for (const message of messages) {
+    if (!hasReceipts(conversationById(message.conversationId))) continue;
+
+    const at = new Date(Math.min(Date.parse(message.createdAt) + 60 * 1000, Date.now())).toISOString();
+    for (const period of sendPeriodsOf(message)) {
+      if ((period.lastReadSeq ?? 0) >= message.seq) {
+        // Em Solicitações, só a entrega (decisão D4).
+        const read = isPendingRequest(period.conversationId, period.userId) ? {} : { readAt: at };
+        receipts.set(receiptKey(message.id, period.userId), { deliveredAt: at, ...read });
+      }
+    }
+  }
+}
+
+/** Ordem de `recipients` (contrato, `getMessageInfo`). */
+function compareRecipients(a, b) {
+  if (a.readAt || b.readAt) {
+    if (!a.readAt) return 1;
+    if (!b.readAt) return -1;
+    return b.readAt.localeCompare(a.readAt);
+  }
+  if (a.deliveredAt || b.deliveredAt) {
+    if (!a.deliveredAt) return 1;
+    if (!b.deliveredAt) return -1;
+    return b.deliveredAt.localeCompare(a.deliveredAt);
+  }
+
+  return collator.compare(a.profile.name, b.profile.name);
+}
+
+/**
+ * `getMessageInfo` (SPEC-025): quem recebeu e quem leu, só para o autor, na
+ * conversa 1 pra 1 e no grupo. Recusas: 404 `CONVERSATION_NOT_FOUND`, 404
+ * `MESSAGE_NOT_FOUND` (também na excluída, que não mostra mais o status), 409
+ * `CONVERSATION_ACTION_NOT_ALLOWED` (outro autor ou canal) e 503 com a
+ * variação `"error"`.
+ */
+export async function getMessageInfo(conversationId, messageId, context = {}) {
+  if (messageInfoScenario === CHAT_MESSAGE_INFO_MOCK_SCENARIOS.SLOW) await mockTimeoutLatency();
+  else await mockLatency();
+  if (messageInfoScenario === CHAT_MESSAGE_INFO_MOCK_SCENARIOS.ERROR) {
+    throw error(503, "SERVICE_UNAVAILABLE", "Serviço temporariamente indisponível. Tente novamente.");
+  }
+
+  const viewerId = viewerIdOf(context);
+  const conversation = findVisibleConversation(conversationId, viewerId);
+  const period = currentPeriod(conversation.id, viewerId);
+  const message = findVisibleMessage(conversation, period, messageId);
+  if (message.deletion) throw messageNotFound();
+  if (message.authorId !== viewerId || !hasReceipts(conversation)) throw actionNotAllowed();
+
+  const recipients = sendPeriodsOf(message)
+    .map((item) => {
+      const receipt = receiptOf(message.id, item.userId);
+      const recipient = { profile: profileOf(item.userId) };
+      if (receipt.deliveredAt) recipient.deliveredAt = receipt.deliveredAt;
+      if (receipt.readAt) recipient.readAt = receipt.readAt;
+      if (item.leftAt) recipient.leftAt = item.leftAt;
+
+      return recipient;
+    })
+    .sort(compareRecipients);
+
+  return {
+    messageId: message.id,
+    conversationId: conversation.id,
+    seq: message.seq,
+    deliveryStatus: deliveryStatusOf(message),
+    recipients,
+  };
+}
+
+/**
+ * Deixa `userId` com a conversa 1 pra 1 em Solicitações (`pending`) ou aceita.
+ * O aceite grava a leitura do que ele já tinha lido (decisão D4). Só para os
+ * testes automatizados; a ligação real é da SPEC-023 (#160).
+ */
+export function setMockConversationRequestPending(conversationId, userId, pending) {
+  const key = `${conversationId}|${userId}`;
+  if (pending) {
+    pendingRequests.add(key);
+    return;
+  }
+  if (!pendingRequests.delete(key)) return;
+
+  const conversation = conversationById(conversationId);
+  const period = conversation && currentPeriod(conversationId, userId);
+  if (period) recordRead(conversation, userId, 0, period.lastReadSeq ?? 0);
+}
+
+/**
+ * Faz um colega receber as mensagens da conversa, como se abrisse o
+ * aplicativo (entrega implícita). Só para os testes automatizados.
+ */
+export function simulateRecipientDelivery(conversationId, userId) {
+  const conversation = conversationById(conversationId);
+  if (conversation) recordImplicitDelivery(conversation, userId);
+}
+
+/**
+ * Faz um colega ler a conversa até o fim, como `markConversationRead` do
+ * aparelho dele. Só para os testes automatizados.
+ */
+export function simulateRecipientRead(conversationId, userId) {
+  const conversation = conversationById(conversationId);
+  const period = conversation && currentPeriod(conversationId, userId);
+  if (!period) return;
+
+  const previousReadSeq = period.lastReadSeq ?? 0;
+  period.lastReadSeq = Math.max(previousReadSeq, conversation.lastSeq ?? 0);
+  recordRead(conversation, userId, previousReadSeq, period.lastReadSeq);
 }
 
 resetChatMock();

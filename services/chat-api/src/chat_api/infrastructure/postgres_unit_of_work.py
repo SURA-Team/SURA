@@ -27,6 +27,9 @@ from chat_api.infrastructure.postgres_message_version_repository import (
 from chat_api.infrastructure.postgres_realtime_repository import (
     PostgresRealtimeRepository,
 )
+from chat_api.infrastructure.postgres_receipt_repository import (
+    PostgresReceiptRepository,
+)
 from chat_api.infrastructure.realtime.postgres_notifier import PostgresRealtimeNotifier
 
 
@@ -49,4 +52,5 @@ class PostgresUnitOfWork:
                 notifier=PostgresRealtimeNotifier(session),
                 link_previews=PostgresLinkPreviewRepository(session),
                 message_versions=PostgresMessageVersionRepository(session),
+                receipts=PostgresReceiptRepository(session),
             )

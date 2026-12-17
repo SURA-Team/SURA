@@ -118,8 +118,24 @@ export const CHAT_MESSAGES_LIMIT = 50;
 /** Nome dos eventos que o servidor envia pela conexão em tempo real (`EventEnvelope.type`). */
 export const REALTIME_EVENT = Object.freeze({
   MESSAGE_CREATED: "message.created",
+  // SPEC-025: recibo de entrega e leitura, só às conexões do autor.
+  RECEIPT_UPDATED: "receipt.updated",
   CONNECTION_CLOSING: "connection.closing",
   PONG: "pong",
+});
+
+/**
+ * `action` da mensagem que o aparelho manda para confirmar a entrega de um
+ * `message.created` de outro autor (SPEC-025; Contrato WebSocket do Chat,
+ * `confirmDelivery`).
+ */
+export const CONFIRM_DELIVERY_ACTION = "confirmDelivery";
+
+/** `MessageDeliveryStatus` (SPEC-025): o status da mensagem para o autor. */
+export const MESSAGE_DELIVERY_STATUS = Object.freeze({
+  SENT: "sent",
+  DELIVERED: "delivered",
+  READ: "read",
 });
 
 /** `ConnectionClosingEvent.data.reason`. */
