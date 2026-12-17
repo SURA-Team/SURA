@@ -17,6 +17,8 @@ autorizar a continuacao (historia 4; pesquisa R8).
   `continuation_authorized_at` na participacao de quem autoriza, que nao volta a ficar
   vazia. O aceite feito por quem tem perfil restrito tambem a grava (cenario 4.6, decisao
   da PO de 2026-12-04).
+- O aceite grava, na mesma transacao, a leitura do que ja estava na tela, com a hora do
+  aceite (SPEC-025, T059; decisao D4): `ReceiptService.record_read_on_accept`.
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ from chat_api.application.errors import (
 )
 from chat_api.application.member_sync_service import utc_now
 from chat_api.application.ports.repositories import UnitOfWork
+from chat_api.application.receipt_service import ReceiptService
 from chat_api.domain.conversation import ConversationType
 from chat_api.domain.conversation_request import (
     RequestAction,
@@ -67,10 +70,14 @@ class ConversationRequestService:
         unit_of_work: UnitOfWork,
         log: RequestEventLog,
         clock: Callable[[], datetime] = utc_now,
+        *,
+        receipts: ReceiptService | None = None,
     ) -> None:
         self._unit_of_work = unit_of_work
         self._log = log
         self._clock = clock
+        # SPEC-025: sem ele, o aceite nao grava a leitura escondida.
+        self._receipts = receipts
 
     def accept(
         self, principal: Principal, conversation_id: str, *, correlation_id: str | None
@@ -148,6 +155,14 @@ class ConversationRequestService:
                 repos.conversations.save_request_state(
                     conversation_id, user_id, outcome.state, self._clock()
                 )
+                if action is RequestAction.ACCEPT and self._receipts is not None:
+                    # SPEC-025 (T059, decisao D4): a leitura do que ja estava na tela.
+                    self._receipts.record_read_on_accept(
+                        repos,
+                        conversation=conversation,
+                        recipient_user_id=user_id,
+                        correlation_id=correlation_id,
+                    )
             # Quem aceita consente em conversar: com perfil restrito, autoriza a
             # continuacao (cenario 4.6).
             if action is RequestAction.ACCEPT and records_continuation(

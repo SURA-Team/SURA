@@ -48,6 +48,9 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {object} [inputStyle] ajuste da caixa do campo, pelo mesmo motivo.
  * @param {boolean} [disabled] campo que ainda não aceita digitação, com o fundo
  *   cinza, como a hora do prazo antes da data (TAR 35.01).
+ * @param {string} [counter] opcional: contador à direita da linha do erro ou
+ *   da dica, como o "14/40" do nome da categoria (SPEC-034, CHAT 34.13 e
+ *   34.19). Sem ele, a linha abaixo do campo fica como antes.
  */
 export const HINT_TONES = Object.freeze({
   DEFAULT: "default",
@@ -104,6 +107,7 @@ export default function TextField({
   optional = false,
   disabled = false,
   appearance = FIELD_APPEARANCES.DEFAULT,
+  counter,
   accessibilityState,
   inputRef,
   onFocus,
@@ -202,7 +206,21 @@ export default function TextField({
         />
       )}
 
-      {error ? (
+      {counter ? (
+        <View style={styles.counterRow}>
+          <View style={styles.counterMessage}>
+            {error ? (
+              <FieldError
+                message={error}
+                tone={isFrame && errorTone !== "warning" ? FIELD_ERROR_TONES.FRAME : errorTone}
+              />
+            ) : hint ? (
+              <FieldHint hint={hint} tone={hintTone} />
+            ) : null}
+          </View>
+          <Text style={styles.counter}>{counter}</Text>
+        </View>
+      ) : error ? (
         <FieldError
           message={error}
           tone={isFrame && errorTone !== "warning" ? FIELD_ERROR_TONES.FRAME : errorTone}
@@ -295,6 +313,15 @@ const styles = StyleSheet.create({
   ...fieldStyles,
   inputWithIcon: { flex: 1, height: "100%", padding: 0 },
   hintRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  counterRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
+  counterMessage: { flex: 1 },
+  counter: {
+    ...fontVariants.inter.medium,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
+    textAlign: "right",
+  },
   labelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   labelFlex: { flex: 1 },
   labelText: { flex: 1 },

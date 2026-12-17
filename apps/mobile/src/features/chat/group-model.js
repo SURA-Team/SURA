@@ -271,7 +271,9 @@ export function historyNoticesOf(items, conversation, now = new Date(), viewerId
       });
     } else if (item.action === HISTORY_ACTION.PARTICIPANT_ADDED) {
       const previous = notices[notices.length - 1];
-      const subject = item.subject ? counterpartNameOf(item.subject) : null;
+      // SPEC-026 (CHAT 26.07): "Carlos Pereira adicionou você ao grupo".
+      const isViewerSubject = Boolean(viewerId) && String(item.subject?.id) === String(viewerId);
+      const subject = isViewerSubject ? "você" : item.subject ? counterpartNameOf(item.subject) : null;
 
       if (
         previous?.kind === HISTORY_ACTION.PARTICIPANT_ADDED &&
@@ -286,7 +288,9 @@ export function historyNoticesOf(items, conversation, now = new Date(), viewerId
         notices.push({
           id: item.id,
           icon: "user-plus",
-          text: `${actorName} adicionou ${subjects.length > 0 ? joinNames(subjects) : "participantes"}`,
+          text: isViewerSubject
+            ? `${actorName} adicionou você ao ${noun}`
+            : `${actorName} adicionou ${subjects.length > 0 ? joinNames(subjects) : "participantes"}`,
           time,
           day,
           kind: HISTORY_ACTION.PARTICIPANT_ADDED,

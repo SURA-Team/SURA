@@ -36,6 +36,18 @@ Previa de link (SPEC-032, T058; pesquisa R9): com `linkPreviewId`, a previa e li
 mesma transacao, depois do `INSERT` da mensagem, so se confere; senao, a mensagem sai sem
 ela, sem erro (ADR-051, item 4). A repeticao pelo `clientMessageId` nao olha
 `linkPreviewId` e devolve a mensagem com a previa que ela ja tem.
+
+Recibos (SPEC-025, T026 e T027; pesquisa R2, R3 e R5), pelo `ReceiptService`:
+
+- o avanco do `last_read_seq` em `sendMessage` e `markConversationRead` grava a leitura
+  das mensagens de outros autores do intervalo, na mesma transacao (decisao D13);
+- quem responde em Solicitacoes passa a `accepted`: a mesma transacao grava a leitura do
+  que ja estava na tela, com a hora do aceite (T059, decisao D4);
+- `deliveryStatus` so nas mensagens do proprio colaborador, na conversa 1 pra 1 e no
+  grupo: `sent` no envio, e o resumo calculado em `listConversationMessages`. No grupo,
+  tambem `readCount` e `recipientsCount` ("Lida por X de Y", DEC-085 q1; T051);
+- `listConversationMessages` grava a entrega implicita ate o maior `seq` devolvido, numa
+  transacao propria, depois da leitura; uma falha nela nao muda a resposta (decisao D2).
 """
 
 from __future__ import annotations
@@ -55,6 +67,7 @@ from chat_api.application.member_sync_service import utc_now
 from chat_api.application.ports.directory import UserDirectory
 from chat_api.application.ports.repositories import Repositories, UnitOfWork
 from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
+from chat_api.application.receipt_service import ImplicitDelivery, ReceiptService
 from chat_api.domain.conversation import (
     ChannelKind,
     Conversation,
@@ -72,13 +85,23 @@ from chat_api.domain.conversation_request import (
 from chat_api.domain.link_preview import AttachedLinkPreview
 from chat_api.domain.markdown import first_link
 from chat_api.domain.member import MemberStatus
-from chat_api.domain.message import Message, MessageKind, validate_send_input
-from chat_api.domain.participation import Participation
+from chat_api.domain.message import (
+    Message,
+    MessageKind,
+    validate_send_input,
+)
+from chat_api.domain.message_window import WindowQuery
+from chat_api.domain.participation import Participation, visible_ranges
 from chat_api.domain.permissions import (
     CHANNELS_MANAGE,
     GENERAL_CHANNEL_PUBLISH,
     RESTRICTED_PROFILES_CONTACT,
     Principal,
+)
+from chat_api.domain.receipts import (
+    DeliveryStatus,
+    DeliverySummary,
+    conversation_has_receipts,
 )
 from chat_api.domain.restricted_profile import (
     ChatPermissionFlags,
@@ -117,6 +140,11 @@ class MessageView:
     edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
     # SPEC-032: a previa ligada a mensagem (`Message.linkPreview`), ou nenhuma.
     link_preview: AttachedLinkPreview | None = None
+    # SPEC-025: `Message.deliveryStatus`, so para o autor, na conversa 1 pra 1 e no grupo.
+    delivery_status: DeliveryStatus | None = None
+    # SPEC-025 (DEC-085 q1): `readCount` e `recipientsCount`, so para o autor e no grupo.
+    read_count: int | None = None
+    recipients_count: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,6 +160,9 @@ class SendResult:
 class MessagePageView:
     items: tuple[MessageView, ...]
     has_more: bool
+    # Se ha mensagem visivel antes da primeira e depois da ultima (SPEC-026, R2).
+    has_more_before: bool = False
+    has_more_after: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,6 +175,7 @@ class _SendFacts:
     # Periodo vigente do colega na conversa 1 pra 1 (autorizacao de continuacao).
     counterpart: Participation | None = None
     existing_link_preview: AttachedLinkPreview | None = None
+    existing_delivery: DeliverySummary | None = None
 
 
 class MessageService:
@@ -154,9 +186,12 @@ class MessageService:
         profiles: ProfileResolver,
         clock: Callable[[], datetime] = utc_now,
         edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS,
+        receipts: ReceiptService | None = None,
         request_log: RequestOpenedLog | None = None,
     ) -> None:
         self._unit_of_work = unit_of_work
+        # SPEC-025: sem ele (testes da SPEC-024), nenhum recibo e gravado.
+        self._receipts = receipts
         # Consulta sem cache, para a situacao do colega na conversa 1 pra 1 (R11).
         self._users = users
         self._profiles = profiles
@@ -186,7 +221,13 @@ class MessageService:
             _ensure_same(facts.existing, conversation_id, body, message_kind)
             author = self._author(user_id, access_token, correlation_id)
             return SendResult(
-                self._view(facts.existing, author, True, facts.existing_link_preview),
+                self._view(
+                    facts.existing,
+                    author,
+                    True,
+                    facts.existing_link_preview,
+                    facts.existing_delivery,
+                ),
                 created=False,
             )
 
@@ -212,7 +253,9 @@ class MessageService:
                 conversation_id, user_id, client_message_id, body, kind=message_kind
             )
             effect = RequestEffect.NONE
+            sender_accepted = False
             link_preview = None
+            delivery: DeliverySummary | None = None
             if created:
                 if link_preview_id is not None:
                     link_preview = repos.link_previews.attach_to_message(
@@ -222,9 +265,9 @@ class MessageService:
                         message_first_link=first_link(body) if body is not None else None,
                         now=self._clock(),
                     )
-                repos.messages.advance_read(conversation_id, user_id, message.seq)
+                advance = repos.messages.advance_read(conversation_id, user_id, message.seq)
                 if facts.conversation.shape.type is ConversationType.DIRECT:
-                    effect = self._apply_request_transitions(
+                    effect, sender_accepted = self._apply_request_transitions(
                         repos,
                         conversation_id,
                         user_id,
@@ -233,11 +276,45 @@ class MessageService:
                         flags_of(principal),
                     )
                 repos.notifier.notify_message(conversation_id, message.id, correlation_id)
+                # SPEC-025 (pesquisa R3): quem responde viu o que estava acima.
+                if advance is not None and self._receipts is not None:
+                    self._receipts.record_read(
+                        repos,
+                        conversation=facts.conversation,
+                        recipient_user_id=user_id,
+                        previous_seq=advance.previous,
+                        current_seq=advance.current,
+                        correlation_id=correlation_id,
+                    )
+                # SPEC-025 (T059, decisao D4): responder aceita a conversa (SPEC-023, R6);
+                # o que ja estava na tela passa a lido com a hora do aceite.
+                if sender_accepted and self._receipts is not None:
+                    self._receipts.record_read_on_accept(
+                        repos,
+                        conversation=facts.conversation,
+                        recipient_user_id=user_id,
+                        correlation_id=correlation_id,
+                    )
             else:
                 link_preview = repos.link_previews.for_messages([message.id]).get(message.id)
+            if self._receipts is not None and (
+                not created or facts.conversation.shape.type is ConversationType.GROUP
+            ):
+                # O grupo leva o "Lida por 0 de Y" ja no envio (DEC-085 q1), e a repeticao
+                # devolve o status de agora (decisao D16).
+                delivery = self._receipts.delivery_summaries(
+                    repos, conversation=facts.conversation, viewer_user_id=user_id,
+                    messages=[message],
+                ).get(message.id)
         if not created:
             # Outro envio com o mesmo `clientMessageId` gravou primeiro.
             _ensure_same(message, conversation_id, body, message_kind)
+        elif (
+            delivery is None
+            and self._receipts is not None
+            and conversation_has_receipts(facts.conversation.shape.type)
+        ):
+            delivery = DeliverySummary(DeliveryStatus.SENT)
         if effect is RequestEffect.REQUEST_OPENED and self._request_log is not None:
             # Quem age e quem enviou; o destinatario fica so na conversa (R12).
             self._request_log.event(
@@ -247,7 +324,7 @@ class MessageService:
                 user_id=user_id,
             )
         return SendResult(
-            self._view(message, author, True, link_preview),
+            self._view(message, author, True, link_preview, delivery),
             created=created,
             request_effect=effect,
         )
@@ -260,9 +337,12 @@ class MessageService:
         recipient_id: str | None,
         seq: int,
         sender_flags: ChatPermissionFlags,
-    ) -> RequestEffect:
+    ) -> tuple[RequestEffect, bool]:
         """Transicoes de `request_status` do envio, na transacao da mensagem (SPEC-023),
-        e a autorizacao de continuacao de quem tem perfil restrito (R8)."""
+        e a autorizacao de continuacao de quem tem perfil restrito (R8).
+
+        Devolve o efeito para quem recebe e se quem envia passou a `accepted` agora (de
+        `pending`, `archived` ou `deleted`), para a leitura no aceite (SPEC-025, T059)."""
 
         sender = repos.conversations.lock_current_participation(conversation_id, sender_id)
         recipient = (
@@ -271,7 +351,7 @@ class MessageService:
             else None
         )
         if sender is None or sender.request_state is None:
-            return RequestEffect.NONE
+            return RequestEffect.NONE, False
         at = self._clock()
         if records_continuation(sender_flags, already_authorized=sender.authorized_continuation):
             repos.conversations.authorize_continuation(conversation_id, sender_id, at)
@@ -281,40 +361,66 @@ class MessageService:
         transition = on_message_sent(
             sender.request_state, recipient_state or RequestState(RequestStatus.ACCEPTED), seq
         )
+        sender_accepted = transition.sender_changed and (
+            transition.sender.status is RequestStatus.ACCEPTED
+        )
         if transition.sender_changed:
             repos.conversations.save_request_state(
                 conversation_id, sender_id, transition.sender, at
             )
         if recipient_state is None or recipient_id is None:
-            return RequestEffect.NONE
+            return RequestEffect.NONE, sender_accepted
         if transition.recipient_changed:
             repos.conversations.save_request_state(
                 conversation_id, recipient_id, transition.recipient, at
             )
-        return transition.effect
+        return transition.effect, sender_accepted
 
     def list_conversation_messages(
         self,
         principal: Principal,
         conversation_id: str,
         *,
-        after_seq: int | None,
-        limit: int,
+        window: WindowQuery,
         access_token: str | None,
         correlation_id: str | None,
     ) -> MessagePageView:
-        """Mensagens do periodo vigente, em ordem crescente de `seq` (DEC-017 q3)."""
+        """Janela de mensagens de quem participa ou participou, em ordem crescente de `seq`.
+
+        Modos e `hasMore*` da pesquisa R2 da SPEC-026. As faixas sao as de todos os
+        periodos da pessoa na conversa, vigente e encerrados (DEC-017 q2 e q3; ADR-042,
+        item 6): quem saiu le ate a saida. Quem nunca participou recebe 404, a mesma
+        resposta da conversa inexistente (SPEC-026, pesquisa R3).
+        """
 
         user_id = _user_id(principal)
         with self._unit_of_work() as repos:
-            participation = _current_participation(repos, conversation_id, user_id)
-            page = repos.messages.list_page(
+            conversation = repos.conversations.get(conversation_id)
+            periods = (
+                repos.conversations.list_user_participations(conversation_id, user_id)
+                if conversation is not None
+                else []
+            )
+            if not periods:
+                raise ConversationNotFoundError
+            page = repos.messages.list_window(
                 conversation_id,
-                since=participation.joined_at,
-                after_seq=after_seq,
-                limit=limit,
+                visible_ranges(periods),
+                window.mode,
+                window.point,
+                window.limit,
             )
             link_previews = repos.link_previews.for_messages([m.id for m in page.items])
+            summaries = (
+                self._receipts.delivery_summaries(
+                    repos,
+                    conversation=conversation,
+                    viewer_user_id=user_id,
+                    messages=page.items,
+                )
+                if self._receipts is not None
+                else {}
+            )
 
         author_ids = list(dict.fromkeys(m.author_user_id for m in page.items))
         profiles = (
@@ -331,20 +437,71 @@ class MessageService:
                 show_client_message_id=message.author_user_id == user_id,
                 link_preview=link_previews.get(message.id),
                 edit_window_seconds=self._edit_window_seconds,
+                **_delivery_fields(summaries.get(message.id)),
             )
             for message in page.items
         )
-        return MessagePageView(items=items, has_more=page.has_more)
+        # SPEC-025 (decisao D2): as devolvidas chegaram ao aparelho. So depois de a
+        # resposta estar montada; a falha fica no log, sem mudar a resposta. Quem nao
+        # participa mais so le (SPEC-026, R3): nao grava entrega.
+        if (
+            self._receipts is not None
+            and page.items
+            and any(period.is_current for period in periods)
+        ):
+            self._receipts.record_implicit_delivery(
+                user_id,
+                [
+                    ImplicitDelivery(
+                        conversation.id,
+                        conversation.shape.type,
+                        max(m.seq for m in page.items),
+                    )
+                ],
+                correlation_id,
+            )
+        # SPEC-034 (T045): `viewerMarks` da pessoa; importado aqui por ser ciclico.
+        from chat_api.application.viewer_marks import attach_viewer_marks
+
+        with self._unit_of_work() as repos:
+            return attach_viewer_marks(
+                MessagePageView(
+                    items=items,
+                    has_more=page.has_more,
+                    has_more_before=page.has_more_before,
+                    has_more_after=page.has_more_after,
+                ),
+                user_id,
+                repos.saved_messages,
+            )
 
     def mark_conversation_read(
-        self, principal: Principal, conversation_id: str, last_read_seq: int
+        self,
+        principal: Principal,
+        conversation_id: str,
+        last_read_seq: int,
+        *,
+        correlation_id: str | None = None,
     ) -> None:
-        """Avanca o ultimo `seq` visto; so para cima e ate o ultimo da conversa."""
+        """Avanca o ultimo `seq` visto; so para cima e ate o ultimo da conversa.
+
+        SPEC-025 (pesquisa R3): as mensagens de outros autores do intervalo passam a lidas
+        na mesma transacao, todas de uma vez (cenario 1.5).
+        """
 
         user_id = _user_id(principal)
         with self._unit_of_work() as repos:
-            _current_participation(repos, conversation_id, user_id)
-            repos.messages.advance_read(conversation_id, user_id, last_read_seq)
+            conversation, _ = _current(repos, conversation_id, user_id)
+            advance = repos.messages.advance_read(conversation_id, user_id, last_read_seq)
+            if advance is not None and self._receipts is not None:
+                self._receipts.record_read(
+                    repos,
+                    conversation=conversation,
+                    recipient_user_id=user_id,
+                    previous_seq=advance.previous,
+                    current_seq=advance.current,
+                    correlation_id=correlation_id,
+                )
 
     def _send_facts(
         self, user_id: str, conversation_id: str, client_message_id: str
@@ -362,6 +519,14 @@ class MessageService:
             existing_link_preview = (
                 repos.link_previews.for_messages([existing.id]).get(existing.id)
                 if existing is not None
+                else None
+            )
+            # SPEC-025: a repeticao devolve o status de agora, nao volta a `sent`.
+            existing_delivery = (
+                self._receipts.delivery_summaries(
+                    repos, conversation=conversation, viewer_user_id=user_id, messages=[existing]
+                ).get(existing.id)
+                if existing is not None and self._receipts is not None
                 else None
             )
             member = repos.members.get(user_id)
@@ -383,6 +548,7 @@ class MessageService:
             counterpart_id=counterpart.user_id if counterpart is not None else None,
             counterpart=counterpart,
             existing_link_preview=existing_link_preview,
+            existing_delivery=existing_delivery,
         )
 
     def _viewer_context(
@@ -432,6 +598,7 @@ class MessageService:
         author: ChatProfile,
         show_client_message_id: bool,
         link_preview: AttachedLinkPreview | None = None,
+        delivery: DeliverySummary | None = None,
     ) -> MessageView:
         return MessageView(
             message,
@@ -439,6 +606,7 @@ class MessageService:
             show_client_message_id,
             link_preview=link_preview,
             edit_window_seconds=self._edit_window_seconds,
+            **_delivery_fields(delivery),
         )
 
     def _author(
@@ -474,24 +642,36 @@ class MessageService:
         return send_refusal(conversation.shape, context, sender_active=sender_active)
 
 
+def _delivery_fields(summary: DeliverySummary | None) -> dict[str, object]:
+    """Os campos de `MessageView` que vem do resumo dos recibos (SPEC-025)."""
+
+    if summary is None:
+        return {}
+    return {
+        "delivery_status": summary.status,
+        "read_count": summary.read_count,
+        "recipients_count": summary.recipients_count,
+    }
+
+
 def _user_id(principal: Principal) -> str:
     # `get_principal` ja recusa o token sem `sub` com 401.
     assert principal.user_id is not None
     return principal.user_id
 
 
-def _current_participation(
+def _current(
     repos: Repositories, conversation_id: str, user_id: str
-) -> Participation:
+) -> tuple[Conversation, Participation]:
     conversation = repos.conversations.get(conversation_id)
     participation = (
         repos.conversations.get_current_participation(conversation_id, user_id)
         if conversation is not None
         else None
     )
-    if participation is None:
+    if conversation is None or participation is None:
         raise ConversationNotFoundError
-    return participation
+    return conversation, participation
 
 
 def _ensure_same(

@@ -15,6 +15,10 @@
   `status` `inactive`. Sem o Servico de Usuarios, HTTP 503.
 - `getConversationRequestsSummary`: so no banco do Chat; as arquivadas nao contam
   (FR-005, DEC-015 q6).
+- Entrega implicita (SPEC-025, T060; decisao D2): depois de a resposta estar montada,
+  cada solicitacao devolvida grava a entrega ate a ultima mensagem (`last_seq`), onde ela
+  esta acima de `delivered_seq`, numa transacao propria; uma falha fica no log e nao muda
+  a resposta. A leitura continua escondida ate o aceite (decisao D4).
 """
 
 from __future__ import annotations
@@ -31,6 +35,7 @@ from chat_api.application.ports.repositories import (
     UnitOfWork,
 )
 from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
+from chat_api.application.receipt_service import ImplicitDelivery, ReceiptService
 from chat_api.domain.conversation_request import RequestStatus
 from chat_api.domain.markdown import strip_markdown
 from chat_api.domain.message import Message
@@ -91,9 +96,17 @@ class ConversationRequestPage:
 
 
 class ConversationRequestQueries:
-    def __init__(self, unit_of_work: UnitOfWork, profiles: ProfileResolver) -> None:
+    def __init__(
+        self,
+        unit_of_work: UnitOfWork,
+        profiles: ProfileResolver,
+        *,
+        receipts: ReceiptService | None = None,
+    ) -> None:
         self._unit_of_work = unit_of_work
         self._profiles = profiles
+        # SPEC-025: sem ele, nenhuma entrega implicita e gravada.
+        self._receipts = receipts
 
     def list_requests(
         self,
@@ -133,7 +146,29 @@ class ConversationRequestQueries:
         if len(rows) > limit and page_rows:
             last = page_rows[-1].conversation
             next_cursor = encode_cursor(last.last_activity_at, last.id, limit)
+        self._record_implicit_delivery(user_id, page_rows, correlation_id)
         return ConversationRequestPage(items=items, next_cursor=next_cursor)
+
+    def _record_implicit_delivery(
+        self,
+        user_id: str,
+        rows: list[CurrentParticipation],
+        correlation_id: str | None,
+    ) -> None:
+        """Entrega implicita ate a ultima mensagem de cada solicitacao devolvida (decisao
+        D2), so onde ha o que gravar, como em `ConversationQueries`."""
+
+        if self._receipts is None:
+            return
+        deliveries = [
+            ImplicitDelivery(
+                row.conversation.id, row.conversation.shape.type, row.conversation.last_seq
+            )
+            for row in rows
+            if row.conversation.last_seq > row.participation.delivered_seq
+        ]
+        if deliveries:
+            self._receipts.record_implicit_delivery(user_id, deliveries, correlation_id)
 
     def _filtered(
         self,

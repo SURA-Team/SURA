@@ -23,10 +23,12 @@ LIST = "/api/v1/chat/conversations"
 def _property_ids(chat_app: ChatTestApp) -> set[str]:
     response = chat_app.client.get(LIST, headers=token("u-1"))
     assert response.status_code == 200, response.text
+    # So os canais de que participa hoje: o da propriedade antiga continua na lista, so
+    # para leitura, depois da transferencia (SPEC-026, DEC-086 q1).
     return {
         item["property"]["id"]
         for item in response.json()["data"]["items"]
-        if item.get("channelKind") == "property"
+        if item.get("channelKind") == "property" and "leftAt" not in item["viewer"]
     }
 
 
