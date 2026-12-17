@@ -115,7 +115,7 @@ As regras de "Mostrar mais", da contagem no painel de filtros, da ordenação, d
 
 > **PENDENTE:** `listInvitations` não tem `sortBy` nem `sortOrder`. A ordenação na lista de convites pendentes foi decidida por Eduardo Kipper em 2026-10-29 e exige mudança no [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) (Tech Lead).
 
-**Tempo estimado.** O convite mostra "Etapa única · cerca de 1 min". O autocadastro mostra "Etapa <X> de 4 · cerca de 3 min" em todas as etapas, com o tempo da primeira etapa do [USR 03.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2153-1118). Os tempos "2 min", "1 min" e "menos de 1 min" das demais etapas do autocadastro deixam de ser usados.
+**Tempo estimado.** O convite mostra "Etapa única · cerca de 1 min". O autocadastro mostra "Etapa <X> de 4 · cerca de 3 min" em todas as etapas, com o tempo da primeira etapa do [USR 17.01](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3197-4450). Os tempos "2 min", "1 min" e "menos de 1 min" das demais etapas do autocadastro deixam de ser usados.
 
 > **Decisão:** por Bianca Volpato em 2026-10-29, pela TASK-DOC-056, o convite, que tem uma etapa só, mantém "Etapa única".
 
@@ -125,7 +125,7 @@ As regras de "Mostrar mais", da contagem no painel de filtros, da ordenação, d
 
 > **PENDENTE:** avaliação do Jurídico sobre guardar no aparelho, por até 7 dias, o e-mail e a data de admissão do convidado (LGPD), antes da implementação do rascunho, na TASK-ORG-064.
 
-> **PENDENTE:** os frames do autocadastro não mostram o selo "Rascunho salvo", e a decisão de 2026-10-29 não trata do autocadastro. Definir se ele tem rascunho (UX).
+O autocadastro não tem rascunho (DEC-074 q4).
 
 ## 5. Convite de funcionário
 
@@ -257,36 +257,40 @@ Os textos são os da seção 9 das mensagens de recuperação e política de sen
 
 ## 8. Autocadastro
 
-**Frames:** [USR 03.1 · Dados pessoais](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2153-1118), [USR 03.2 · Endereço — CEP encontrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2153-1262), [USR 03.3 · CEP não encontrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2298-2555), [USR 03.4 · CEP inválido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2298-2696), [USR 03.5 · Foto de perfil](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2300-2208), [USR 03.6 · Foto escolhida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2300-2317), [USR 03.7 · Erro na foto](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2300-2425), [USR 03.8 · Revisão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2299-2363), [USR 03.9 · Foto em verificação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2307-2447), [USR 03.10 · Foto recusada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2337-2757), [USR 03.11 · Falha ao criar conta](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2307-2585), [USR 03.12 · Consulta do CEP em andamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2329-2470), [USR 03.13 · Mensagens de validação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2329-2584), [USR 03.14 · CPF já usado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2329-2688), [USR 03.15 · Revisão — Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2329-2788), [USR 03.16 · Foto recusada (notificação)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2326-6361) e [USR 03.17 · Autocadastro concluído](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2329-2886).
+**Frames:** página SPEC 017 — AUTOCADASTRO ([página](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3143-4590)): [USR 17.01 · Dados — Inicial](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3197-4450), [USR 17.02 · Dados — Preenchido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3197-4570), [USR 17.03 · Mensagens de validação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3197-4685), [USR 17.04 · Nome e sobrenome vazios](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3197-4801), [USR 17.05 · CPF já usado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3197-4916), [USR 17.06 · Servidor recusou o envio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3197-5032), [USR 17.07 · Consultando o CEP](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3198-4685), [USR 17.08 · CEP encontrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3198-4829), [USR 17.09 · CEP não encontrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3198-4972), [USR 17.10 · Consulta indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3198-5109), [USR 17.11 · CEP inválido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3198-5245), [USR 17.12 · Perfil — Inicial](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3198-5453), [USR 17.13 · Foto escolhida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3198-5508), [USR 17.14 · Erro de tamanho](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3198-5571), [USR 17.15 · Foto em verificação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3198-5626), [USR 17.16 · Foto recusada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3198-5681), [USR 17.17 · Revisão preenchida](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3199-4909), [USR 17.18 · Criando conta](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3199-5005), [USR 17.19 · Falha ao criar conta](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3199-5105), [USR 17.20 · Autocadastro concluído](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3199-5204), [USR 17.21 · Foto recusada — aviso ao abrir o app](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3199-5231), [USR 17.22 · Limite de tentativas com CPF já cadastrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3403-10435), [USR 17.23 · Foto recusada — Enviando nova foto](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3461-1321) e [USR 17.24 · Foto recusada — Falha ao enviar a nova foto](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3461-1353). Os frames USR 03.1 a 03.17 da página REVIEW TELAS deixam de valer; o comportamento que muda está na [SPEC-017 — Autocadastro no primeiro acesso](../../../specs/017-autocadastro/spec.md).
 
 **Permissão:** nenhuma além da autenticação; o usuário está na situação cadastro pendente.
 
 **Fluxo:**
 
-1. Concluída a troca de senha, o aplicativo abre "Crie sua conta" ("CRIE SEU ACESSO"), com indicador de quatro etapas: "Dados", "Endereço", "Perfil" e "Revisão". As etapas concluídas aparecem marcadas.
-2. **Dados** ("Preencha seus dados pessoais."). O usuário informa nome, sobrenome, telefone e CPF, com a nota "Seus dados são protegidos e usados só para o seu acesso." e toca em "Continuar".
-3. **Endereço** ("Digite o CEP e completamos o endereço."). O usuário informa o CEP. O aplicativo consulta o endereço pelo Serviço de Usuários, nunca direto no ViaCEP, e preenche rua, bairro e cidade/UF. O usuário informa, se quiser, número e complemento ("Apto, bloco...") e toca em "Continuar".
-4. **Perfil** ("Adicione uma foto para a equipe te reconhecer."). O usuário pode escolher uma foto ("Escolher foto") ou seguir sem ela ("Pular por agora").
-5. **Revisão** ("Confira seus dados antes de criar a conta."). A tela mostra os blocos "Dados pessoais" (nome, telefone, CPF e e-mail de acesso), "Endereço" (CEP, rua, bairro/cidade/UF e complemento) e "Foto de perfil", cada um com o link "Editar", que volta à etapa do bloco. "Criar conta" envia o autocadastro.
+1. Concluída a troca de senha, o aplicativo abre o autocadastro ("CRIE SUA CONTA"), com indicador de quatro etapas: "Dados", "Endereço", "Perfil" e "Revisão". As etapas concluídas aparecem marcadas.
+2. **Dados** ("Seus dados pessoais" / "Seus dados são protegidos e usados só para o seu acesso."). O usuário informa nome, sobrenome, CPF e telefone ("Só do Brasil, com DDD.") e toca em "Continuar: Endereço" (USR 17.01).
+3. **Endereço** ("Seu endereço" / "Digite o CEP e preenchemos o endereço para você."). O usuário informa o CEP. O aplicativo consulta o endereço pelo Serviço de Usuários, nunca direto no ViaCEP, e preenche Estado, Cidade, Logradouro e Bairro. O usuário informa, se quiser, Número e Complemento e toca em "Continuar: Perfil" (USR 17.08).
+4. **Perfil** ("Sua foto de perfil" / "Adicione uma foto para a equipe te reconhecer. É opcional."). O usuário pode escolher uma foto ("Escolher foto") ou seguir sem ela ("Pular por agora") (USR 17.12).
+5. **Revisão** ("Confira seus dados" / "Confira tudo antes de criar a conta."). A tela mostra os blocos "Dados pessoais" (nome, telefone, CPF e o e-mail de acesso, que vem do convite), "Endereço" (CEP, rua e número, bairro e cidade/UF, complemento) e "Foto de perfil", cada um com o link "Editar", que volta à etapa do bloco. "Criar conta" envia o autocadastro (USR 17.17).
 6. Com a resposta 200, a situação passa a ativa, e a tela de conclusão (8.3) é exibida.
 
-O link "Voltar" das etapas Endereço, Perfil e Revisão retorna à etapa anterior (proposto).
+O link "← Voltar" e o botão "Voltar" das etapas Endereço, Perfil e Revisão retornam à etapa anterior. A etapa Dados não tem "Voltar": o botão "Cancelar" encerra a sessão e volta ao login, sem guardar o que foi preenchido, porque o autocadastro não tem rascunho (DEC-084 q2 e DEC-074 q4).
 
 | Campo | Obrigatório | Validação |
 | --- | --- | --- |
-| Nome | Sim | Não vazio |
-| Sobrenome | Sim | Não vazio |
-| Telefone | Sim | Com DDD ("Informe um telefone com DDD.", USR 03.13). **PENDENTE:** definir celular ou fixo e a quantidade de dígitos. O frame mostra a máscara "(12) 34567-8901" |
+| Nome | Sim | Não vazio ("Informe seu nome.", USR 17.04) |
+| Sobrenome | Sim | Não vazio ("Informe seu sobrenome.", USR 17.04) |
+| Telefone | Sim | Só do Brasil, com DDD: DDD + 8 números (fixo) ou DDD + 9 números começando com 9 (celular), guardado só com números (DOC-062 q4 a q6). Fora da regra: "Informe um telefone com DDD." (USR 17.03) |
 | CPF | Sim | 11 dígitos, dígito verificador válido, sem todos os números iguais e único entre os usuários. A máscara "000.000.000-00" é da interface; o contrato recebe só dígitos |
 | CEP | Sim | 8 dígitos, com a máscara "00000-000" da interface. CEP em formato inválido é indicado sem consultar o ViaCEP |
-| Rua, bairro e cidade/UF | Sim | Preenchidos pelo CEP ou manualmente |
+| Estado, Cidade, Logradouro e Bairro | Sim | Preenchidos pelo CEP ou manualmente. Estado e Cidade são campos separados (USR 17.08), como `state` e `city` no contrato; Estado é escolhido numa lista ("Selecione") |
 | Número | Não | — |
 | Complemento | Não | — |
-| Foto de perfil | Não | Enviada ao Serviço de Arquivos antes de concluir, e o cadastro leva só a referência do arquivo (ADR-015). Passa pela verificação de conteúdo (ADR-023) |
+| Foto de perfil | Não | JPEG, PNG, WebP ou HEIC, até 10 MB (ADR-015). Enviada ao Serviço de Arquivos antes de concluir, e o cadastro leva só a referência do arquivo. Passa pela verificação de conteúdo (ADR-023) |
 
-**Mensagens de validação**, junto ao campo recusado (USR 03.13 e USR 03.14): "Informe um telefone com DDD."; "Informe um CPF válido." para CPF com dígito verificador inválido ou com todos os números iguais; "Este CPF já tem uma conta na rede." para `USER_CPF_ALREADY_IN_USE`, com o link "Já tenho conta — Entrar" abaixo da mensagem. Os textos dos frames valem no lugar do texto do contrato ("Este CPF já está cadastrado."). Nome ou sobrenome vazio: "Campo obrigatório." (proposto). Com `VALIDATION_ERROR`, o autocadastro não é concluído, e a tela leva o usuário à primeira etapa que tem campo indicado (proposto).
+Não há outro dado obrigatório nem aceite de termo de uso e privacidade no MVP (DEC-074 q3, P-03 e P-05 da TASK-DOC-041).
 
-> **PENDENTE:** definir o destino do link "Já tenho conta — Entrar", já que o usuário está autenticado com a senha temporária.
+**Mensagens de validação**, junto ao campo recusado (USR 17.03 a 17.05): "Informe seu nome." e "Informe seu sobrenome." para nome ou sobrenome vazio; "Informe um telefone com DDD."; "Informe um CPF válido." para CPF com dígito verificador inválido ou com todos os números iguais; "Este CPF já tem uma conta na rede." para `USER_CPF_ALREADY_IN_USE`, sem link (DEC-074 q1). Os textos dos frames valem no lugar do texto do contrato ("Este CPF já está cadastrado."). Com `VALIDATION_ERROR`, o autocadastro não é concluído, e a tela leva o usuário à primeira etapa que tem campo indicado, com o aviso "A conta não foi criada" / "Corrija os campos destacados para criar a conta." no topo (USR 17.06).
+
+> **PENDENTE:** definir se o aviso "A conta não foi criada" aparece em toda recusa por validação, como no USR 17.06, que o mostra com um campo só, ou só quando há campos de mais de uma etapa (pedido à UX/UI na SPEC-017).
+
+**Limite de tentativas com CPF já cadastrado.** Depois de 5 recusas por `USER_CPF_ALREADY_IN_USE` em 24 horas, o autocadastro é recusado com `USER_CPF_ATTEMPTS_EXCEEDED` (HTTP 429), com qualquer CPF, até completar 24 horas da primeira recusa contada ([ADR-057 — CPF já em uso no autocadastro e limite de tentativas](../../02-arquitetura/adrs/ADR-057-cpf-ja-em-uso-e-limite-de-tentativas.md)). A etapa Dados mostra o aviso "Muitas tentativas com CPF já cadastrado" / "Tente de novo amanhã ou fale com o RH." (USR 17.22).
 
 **Bloqueio do aplicativo.** Enquanto o autocadastro não é concluído, nenhuma outra função fica disponível. Se o aplicativo fechar antes da conclusão, o próximo acesso volta ao formulário de autocadastro.
 
@@ -294,42 +298,39 @@ O link "Voltar" das etapas Endereço, Perfil e Revisão retorna à etapa anterio
 
 | Estado | Comportamento | Frame |
 | --- | --- | --- |
-| Consultando o CEP | O campo CEP mostra "Buscando o endereço…"; rua, bairro, cidade/UF, número e complemento ficam esmaecidos, e "Continuar" fica desabilitado até o resultado | USR 03.12 |
-| CEP encontrado | O campo CEP mostra "Endereço encontrado"; rua, bairro e cidade/UF aparecem preenchidos, com aparência de campo bloqueado, e o usuário corrige o CEP se o endereço estiver errado; número e complemento ficam editáveis | USR 03.2 |
-| CEP não encontrado, ou ViaCEP indisponível ou sem resposta | O contrato devolve `ADDRESS_NOT_FOUND` (HTTP 404) nos dois casos. O campo CEP fica em destaque de aviso, com "CEP não encontrado. Preencha o endereço abaixo."; rua, bairro, cidade/UF e número ficam vazios e editáveis, e "Continuar" fica habilitado. O usuário preenche o endereço manualmente, sem bloqueio | USR 03.3 |
-| CEP em formato inválido | O campo CEP fica em destaque de erro, com "CEP inválido. Confira os números digitados."; não há consulta ao ViaCEP, e "Continuar" fica desabilitado | USR 03.4 |
-
-"Cidade / UF" é um único campo, por decisão de Bianca Volpato em 2026-10-09: o usuário digita cidade e UF juntas, e o sistema identifica depois cada uma.
-
-> **PENDENTE:** o contrato recebe `city` e `state` separados. Definir onde a separação é feita (aplicativo ou Serviço de Usuários) e o formato aceito na digitação.
+| Consultando o CEP | O campo CEP mostra "Buscando o endereço…"; os demais campos ficam esmaecidos, e "Continuar" fica desabilitado até o resultado | USR 17.07 |
+| CEP encontrado | O campo CEP mostra "Endereço encontrado."; Estado, Cidade, Logradouro e Bairro aparecem preenchidos, com aparência de campo bloqueado, e o usuário corrige o CEP se o endereço estiver errado; Número e Complemento ficam editáveis | USR 17.08 |
+| CEP não encontrado, ou ViaCEP indisponível ou sem resposta | O contrato devolve `ADDRESS_NOT_FOUND` (HTTP 404) nos dois casos. O campo CEP fica em destaque de aviso, com "CEP não encontrado. Preencha o endereço abaixo."; os campos de endereço ficam vazios e editáveis, e "Continuar" fica habilitado. O usuário preenche o endereço manualmente, sem bloqueio | USR 17.09 |
+| Serviço de Usuários sem resposta | Falha de rede, erro 5xx ou tempo esgotado na consulta. O campo CEP fica em destaque de aviso, com "Não foi possível buscar o endereço agora. Preencha abaixo."; os campos ficam editáveis, e "Continuar" fica habilitado | USR 17.10 |
+| CEP em formato inválido | O campo CEP fica em destaque de erro, com "Confira o CEP: são 8 números." (DEC-062 q1, a mesma mensagem da propriedade); não há consulta ao ViaCEP, e "Continuar" fica desabilitado | USR 17.11 |
 
 ### 8.2 Estados da etapa Perfil (foto)
 
 | Estado | Comportamento | Frame |
 | --- | --- | --- |
-| Sem foto | Área para a foto, a orientação "JPG ou PNG de até 10 MB.", "Escolher foto", "Continuar" e "Pular por agora". Por decisão de Bianca Volpato em 2026-10-09, a orientação cita JPG e PNG por serem os formatos padrão de foto; os formatos aceitos pelo servidor seguem o ADR-015 | USR 03.5 |
-| Foto escolhida | Miniatura, nome e tamanho do arquivo (por exemplo, "marina.jpg · 1,8 MB"), "Trocar foto", "Remover" e "Continuar" | USR 03.6 |
-| Erro no arquivo | "O arquivo tem mais de 10 MB. Escolha outra foto."; o botão passa a "Escolher outra foto", e "Continuar" fica desabilitado. "Pular por agora" continua disponível | USR 03.7 |
-| Foto em verificação | "Foto em verificação. Você já pode continuar." / "A análise leva poucos minutos. Avisaremos quando terminar.", com "Trocar foto" e "Continuar". A verificação do Serviço de Arquivos é assíncrona e a foto fica em quarentena até ser aprovada (ADR-023) | USR 03.9 |
-| Foto recusada | "Foto recusada na verificação. Envie outra foto." / "Escolha outra imagem (JPG ou PNG, até 10 MB).", com "Escolher outra foto" e "Continuar sem foto". A foto não é gravada, e o autocadastro pode ser concluído sem ela (FEAT-USER-013) | USR 03.10 |
-| Notificação de foto recusada | Por decisão de Bianca Volpato em 2026-10-09, a pessoa recebe uma notificação quando a verificação recusa a foto. A notificação é um pop-up: "Sua foto foi recusada" / "A foto não passou na verificação. Envie outra para completar seu perfil.", com "Enviar nova foto", que abre a escolha de foto, e "Agora não" | USR 03.16 |
+| Sem foto | Área para a foto, a orientação "JPEG, PNG, WebP ou HEIC, até 10 MB.", "Escolher foto", "Continuar" e "Pular por agora". A orientação segue os formatos do ADR-015 | USR 17.12 |
+| Foto escolhida | Miniatura, "Trocar foto", "Remover foto" e "Continuar" | USR 17.13 |
+| Erro no arquivo | "O arquivo tem mais de 10 MB. Escolha outra foto."; o botão passa a "Escolher outra foto", e "Continuar" fica desabilitado. "Pular por agora" continua disponível | USR 17.14 |
+| Foto em verificação | "Foto em verificação. Você já pode continuar." / "A análise leva poucos minutos. Avisaremos quando terminar.", com "Trocar foto" e "Continuar". A verificação do Serviço de Arquivos é assíncrona e a foto fica em quarentena até ser aprovada (ADR-023). Enquanto a pessoa está nesta etapa, a foto segue como em verificação | USR 17.15 |
+| Foto recusada | Só quando a pessoa toca em "Criar conta" e a foto já foi reprovada: a tela leva à etapa Perfil, com "Foto recusada na verificação. Envie outra foto." / "Escolha outra imagem (JPEG, PNG, WebP ou HEIC, até 10 MB).", "Escolher outra foto" e "Continuar sem foto". A foto não é gravada, e o autocadastro pode ser concluído sem ela (FEAT-USER-013) | USR 17.16 |
+| Aviso de foto recusada depois da conclusão | Ao abrir o aplicativo ou voltar a ele, se a foto de perfil foi recusada e o aviso ainda não foi visto, um pop-up mostra "Sua foto foi recusada" / "A foto não passou na verificação. Envie outra para completar seu perfil.", com "Enviar nova foto", que abre a escolha de foto, e "Agora não". Aparece uma vez por foto recusada e não depende das notificações; quando elas existirem, a recusa também gera uma notificação | USR 17.21 |
+| Enviando a nova foto | Depois de escolher a foto pelo pop-up, o botão mostra "Enviando foto…", e os dois botões ficam bloqueados; com o envio concluído, o pop-up fecha (DEC-084 q1) | USR 17.23 |
+| Falha ao enviar a nova foto | O pop-up mostra o alerta "Não foi possível enviar a foto" / "Confira sua conexão e tente de novo. A foto anterior continua recusada.", com "Tentar novamente" e "Agora não" (DEC-084 q1) | USR 17.24 |
 
-> **PENDENTE:** definir em que momento a notificação aparece quando a recusa ocorre depois que o usuário já seguiu com a foto em verificação ou concluiu o autocadastro.
+> **PENDENTE:** definir a orientação mostrada quando o acesso às fotos do aparelho é negado; nenhum frame mostra esse estado (pedido à UX/UI na SPEC-017). A foto continua opcional, e "Pular por agora" fica disponível.
 
 ### 8.3 Resultados
 
 | Situação | Comportamento |
 | --- | --- |
-| Enviando | Em "Criar conta", o botão mostra "Criando conta…" e fica bloqueado; "Voltar" e "Editar" ficam esmaecidos (USR 03.15) |
-| Sucesso | Situação ativa. A tela de conclusão mostra "TUDO PRONTO" / "Conta criada!" / "Seu acesso foi liberado." / "Você já está conectado. Se enviou uma foto de perfil, ela passa por uma verificação rápida.", com o botão "Ir para o início", que abre as funções do aplicativo, conforme as permissões (USR 03.17) |
-| Falha ao criar conta | Na etapa Revisão, um alerta mostra "Não foi possível criar sua conta" / "Verifique sua conexão e tente novamente. Seus dados foram mantidos.", e o botão passa a "Tentar novamente" (USR 03.11). Cobre a falha de conexão e `SERVICE_UNAVAILABLE`; a repetição é segura |
-| CPF já usado | `USER_CPF_ALREADY_IN_USE` (HTTP 409); a tela leva à etapa Dados e indica o campo CPF (USR 03.14) |
+| Enviando | Em "Criar conta", o botão mostra "Criando conta…" e fica bloqueado; "Voltar", "← Voltar" e "Editar" ficam esmaecidos (USR 17.18) |
+| Sucesso | Situação ativa. A tela de conclusão mostra "TUDO PRONTO" / "Conta criada!" / "Sua conta está pronta e você já entrou.", com o aviso "Se você enviou uma foto de perfil, ela passa por uma verificação rápida." e o botão "Ir para o início", que abre as funções do aplicativo, conforme as permissões (USR 17.20) |
+| Falha ao criar conta | Na etapa Revisão, um alerta mostra "Não foi possível criar sua conta" / "Confira sua internet e tente novamente. O que você preencheu continua aqui.", e o botão passa a "Tentar novamente" (USR 17.19). Cobre a falha de conexão, `SERVICE_UNAVAILABLE` e outro HTTP 429; a repetição é segura |
+| CPF já usado | `USER_CPF_ALREADY_IN_USE` (HTTP 409); a tela leva à etapa Dados e indica o campo CPF (USR 17.05) |
+| Limite de tentativas | `USER_CPF_ATTEMPTS_EXCEEDED` (HTTP 429); a tela leva à etapa Dados e mostra o aviso do limite (USR 17.22) |
 | Campo obrigatório ausente, CPF ou CEP inválido | `VALIDATION_ERROR`, conforme as mensagens de validação desta seção |
+| Foto já reprovada | `VALIDATION_ERROR` em `photoFileId`; a tela leva à etapa Perfil no estado "Foto recusada" (USR 17.16) |
 | Usuário já ativo | `USER_INVALID_STATE`; o aplicativo segue para as funções |
-
-> **PENDENTE:** definir o que a ação **Voltar** faz na etapa Dados, já que o aplicativo está bloqueado.
-
-> **PENDENTE:** definir se há outro dado obrigatório no autocadastro (P-03 da TASK-DOC-041) e se o primeiro acesso exige ciência ou aceite de termo de uso e privacidade, conforme a LGPD (P-05). Uma etapa de aceite mudaria esta tela.
 
 ## 9. Lista de usuários
 
@@ -576,7 +577,7 @@ Os frames de Usuários cobrem o convite e seus estados, os convites pendentes, o
 | --- | --- |
 | Convite | Aviso "Continuar de onde parou?" (4.3); cargo sem perfil (`JOB_TITLE_WITHOUT_ROLES`), com e sem o link "Vincular perfis ao cargo" (5.6) |
 | Convites pendentes | Reenviando; `USER_INVALID_STATE` |
-| Autocadastro | Nome ou sobrenome vazio |
+| Autocadastro | Acesso às fotos do aparelho negado (8.2) |
 | Lista | Opções de "Ordenar" e a direção ao trocar de critério (4.3) |
 | Detalhe | Usuário sem vínculo oficial |
 | Transferência | Formulário com vínculo atual e novo vínculo; campos travados pelo escopo; destino igual ao atual; mensagens de validação; perfis do novo cargo (carregando, sugestão marcada, cargo sem perfis, nenhum perfil marcado com e sem o `admin`, falha ao carregar); confirmação com e sem troca de cargo; transferindo; transferência concluída; sem permissão; colaborador já no vínculo; situação que não permite a transferência; usuário inativo; usuário sem vínculo oficial; indisponibilidade; falha de conexão; carregando e erro das opções; descartar alterações |
@@ -620,15 +621,8 @@ Os componentes abaixo são citados pelo nome do [Design System do SURA](../desig
 
 > **PENDENTE:** registrar para desenho os frames da seção 14.1 e ajustar os frames da seção 14.2 antes da aprovação desta especificação.
 
-> **PENDENTE:** definir a validação do telefone além do DDD (celular ou fixo e quantidade de dígitos) e se há outro dado obrigatório no autocadastro (P-03 da TASK-DOC-041).
+> **PENDENTE:** definir o que a ação **Voltar** faz na tela de nova senha e a Task de frontend da tela de nova senha.
 
-> **PENDENTE:** definir se o primeiro acesso exige ciência ou aceite de termo de uso e privacidade, conforme a LGPD (P-05 da TASK-DOC-041).
-
-> **PENDENTE:** definir o que a ação **Voltar** faz na tela de nova senha e na primeira etapa do autocadastro, a Task de frontend da tela de nova senha e o destino de "Já tenho conta — Entrar".
-
-> **PENDENTE:** definir onde "Cidade / UF" é separada em `city` e `state` e o formato aceito na digitação.
-
-> **PENDENTE:** definir o momento em que a notificação de foto recusada aparece depois do autocadastro.
 
 > **PENDENTE:** definir se outros colaboradores com `users.invitations.create` no mesmo escopo veem, reenviam e cancelam os convites de quem convidou (FEAT-USER-012).
 

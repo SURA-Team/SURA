@@ -592,14 +592,23 @@ No autocadastro:
 
 | Cenário | Como reproduzir | Resultado |
 | --- | --- | --- |
-| CEP encontrado | `80010-000`, `01310-100` ou `69005-000` | Rua, bairro e cidade/UF preenchidos e travados |
-| CEP de cidade com CEP único | `85960-000` | Só cidade/UF preenchida e travada; rua e bairro livres |
+| CEP encontrado | `80010-000`, `01310-100` ou `69005-000` | Estado, cidade, logradouro e bairro preenchidos e travados |
+| CEP de cidade com CEP único | `85960-000` | Só estado e cidade preenchidos e travados; logradouro e bairro livres |
+| Consulta de CEP indisponível | `99999-503` | 503 `SERVICE_UNAVAILABLE`, como o Serviço de Usuários fora do ar: texto do USR 17.10 e preenchimento manual liberado |
 | CEP não encontrado | Qualquer outro CEP com 8 dígitos | `ADDRESS_NOT_FOUND`: preenchimento manual liberado |
 | CPF já usado | CPF de um usuário que já concluiu o cadastro nesta execução | 409 `USER_CPF_ALREADY_IN_USE` |
-| Foto recusada | Arquivo cujo nome contém "recusad" | A verificação devolve `rejected` |
+| Muitas tentativas com CPF já usado | 5 recusas por CPF já usado do mesmo usuário em 24 horas | A partir da 6ª chamada, 429 `USER_CPF_ATTEMPTS_EXCEEDED`, com `retryAfterSeconds` até 24 horas depois da primeira recusa, mesmo com CPF livre (ADR-057) |
+| Vários campos inválidos | Corpo com mais de um campo fora da regra | 400 `VALIDATION_ERROR` com `details.fields`, todos os recusados na ordem do corpo, como o servidor (SPEC-017) |
+| Foto recusada | Arquivo cujo nome contém "recusad" | A verificação devolve `rejected`; concluir o cadastro citando essa foto responde 400 só em `photoFileId`, depois das demais verificações, e a etapa Perfil mostra a foto recusada (USR 17.16) |
+| Foto recusada depois do cadastro | Arquivo cujo nome contém "recusa-depois" | O cadastro é concluído; depois, o perfil traz `photoStatus: rejected` e o app abre o aviso "Sua foto foi recusada" (USR 17.21) |
+| Tipo de foto não aceito | Imagem que não seja JPEG, PNG, WebP ou HEIC | O app recusa na escolha, no estado do USR 17.14; o envio também responde 400 em `contentType`, como a API |
+| Foto ainda em verificação | Arquivo cujo nome contém "em-verificacao" | O cadastro é concluído, e o perfil traz `photoStatus: verifying` |
+| Falha ao enviar a foto | Arquivo cujo nome contém "falha-envio" | O primeiro envio de cada nome responde 503; a repetição é aceita (USR 17.19 e 17.24) |
 
 A primeira consulta de perfil (`getMyProfile`) depois da troca de senha passa o
-convidado a `registration_pending`, como no ADR-026.
+convidado a `registration_pending`, como no ADR-026. Com foto, o perfil traz
+`photoStatus`: `rejected` para as fotos recusadas do mock, `verifying` para as
+que não saem da verificação e `approved` para as demais. `updateMyProfile` só troca ou remove a foto e exige `active`.
 
 ### Arquivos
 
@@ -723,6 +732,19 @@ A lista e o histórico paginam por cursor: o cursor é opaco, só vale com o
 mesmo `limit` e, inválido, responde `VALIDATION_ERROR` em `cursor`. A conversa
 1 pra 1 nova aparece só para quem a abriu até a primeira mensagem.
 
+Histórico por períodos (SPEC-026): o mock guarda o `seq` da entrada e da
+saída de cada período e mostra a cada pessoa só as mensagens dos próprios
+períodos. `listConversationMessages` aceita `afterSeq`, `beforeSeq` ou
+`aroundSeq` (um por chamada; dois respondem `VALIDATION_ERROR` com o segundo
+em `details.field`) e devolve `hasMoreBefore` e `hasMoreAfter`, em
+`chat-message-window.mock.js`. Quem saiu, foi removido ou foi transferido lê a
+conversa, as mensagens e o histórico só para leitura, e a conversa continua na
+lista, com `viewer.leftAt` e `viewer.leftReason`. Entre com
+`gestor-setor@sura.test` para ver as quatro conversas de exemplo de que a
+conta não participa mais: "Comissão de eventos" (dois períodos, saiu), "Escala
+de feriados" (removida), o canal da Sede São Paulo (transferida) e o canal do
+Rede Andrade Goiânia (propriedade inativada).
+
 A conexão em tempo real (SPEC-024) também é simulada, em
 `src/services/chat/realtime/realtime-client.mock.js`: o
 `createRealtimeTicket` do mock devolve um ticket de 60 segundos e uma conexão
@@ -741,6 +763,24 @@ tem). A mensagem excluída sai só com os campos do aviso (`deletion`), também
 na prévia; editar a excluída responde 404 `MESSAGE_NOT_FOUND`, e excluir de
 novo devolve o aviso. Cada mudança chega como `message.updated` a quem entrou
 na conversa até o envio. Nos testes, `Date.now` adiantado passa do prazo.
+
+Status de entrega e leitura (SPEC-025): o mock guarda o recibo de cada
+mensagem e destinatário, fora dos canais, e devolve `deliveryStatus` só nas
+mensagens do próprio colaborador; no grupo, também `readCount` e
+`recipientsCount` (DEC-085 q1), na mensagem e nos itens de `receipt.updated`.
+A entrega vem do `confirmDelivery` mandado
+pela conexão e das buscas (`listConversations`, `getConversation` e
+`listConversationMessages`); a leitura, do avanço da marca
+(`markConversationRead` e o envio). Cada mudança chega como `receipt.updated`
+só às conexões do autor, com até 100 mensagens por evento; o `message.updated`
+não traz o status. As mensagens de exemplo do colaborador já lidas pelos
+colegas começam lidas. `getMessageInfo` responde 404 `MESSAGE_NOT_FOUND`
+(também na excluída), 409 para mensagem de outro autor ou de canal e, com
+`setChatMessageInfoMockScenario`, demora (`"slow"`) ou responde 503
+(`"error"`). Nos testes, `simulateRecipientDelivery` e `simulateRecipientRead`
+fazem um colega receber e ler, e `setMockConversationRequestPending` deixa a
+conversa 1 pra 1 em Solicitações para ele: quem enviou recebe
+`viewer.awaitingCounterpartAcceptance` e vê só "entregue" até o aceite.
 
 ### Tarefas (SPEC-035)
 

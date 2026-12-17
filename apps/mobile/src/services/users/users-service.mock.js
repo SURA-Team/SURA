@@ -13,6 +13,8 @@ import {
   MOCK_INVITATION_SCOPES,
   MOCK_INVITE_FAILURE_PREFIX,
   MOCK_JOB_TITLE_WITHOUT_ROLES_PREFIX,
+  MOCK_PROFILE_PHOTO_LATE_REJECTED_PATTERN,
+  MOCK_PROFILE_PHOTO_VERIFYING_PATTERN,
   MOCK_REGISTRATION_FAILURE_PREFIX,
   MOCK_RESEND_FAILURE_EMAIL,
   MOCK_STRUCTURE,
@@ -20,6 +22,11 @@ import {
   buildInitialUsers,
   inviterFor,
 } from "../mocks/fixtures/users-fixtures";
+import {
+  MOCK_FILE_REJECTED_PATTERN,
+  MOCK_FILE_UPLOAD_FAILURE_PATTERN,
+} from "../mocks/fixtures/files-fixtures";
+import { isAcceptedImageContentType } from "../files/file-rules";
 import {
   PENDING_INVITATION_FILTER,
   PENDING_INVITATION_STATUSES,
@@ -49,17 +56,27 @@ let users = buildInitialUsers();
 // E-mails cujo convite ou autocadastro já falhou uma vez nesta execução.
 const failedInviteEmails = new Set();
 const failedRegistrationEmails = new Set();
+// Recusas por CPF em uso no autocadastro, por usuário (ADR-057):
+// `{ count, windowStartedAt }`, como as colunas `cpf_refusals_*` do servidor.
+const cpfRefusals = new Map();
 
 /** Volta ao estado inicial das fixtures. Só para os testes automatizados. */
 export function resetUsersMock() {
   users = buildInitialUsers();
   failedInviteEmails.clear();
   failedRegistrationEmails.clear();
+  cpfRefusals.clear();
+  rejectedPhotoIds.clear();
+  lateRejectedPhotoIds.clear();
+  verifyingPhotoIds.clear();
+  failedPhotoUploads.clear();
 }
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 // `lookupAddressByPostalCode` (ADR-027): 8 dígitos, com ou sem hífen.
 const LOOKUP_POSTAL_CODE_PATTERN = /^\d{5}-?\d{3}$/;
+// CEP que simula o Serviço de Usuários fora do ar na consulta (USR 17.10).
+const MOCK_UNAVAILABLE_POSTAL_CODE = "99999503";
 
 function error(status, code, message, details) {
   return new ApiRequestError(message, { status, code, details });
@@ -792,9 +809,22 @@ function findSelf(context) {
   );
 }
 
-/** Cópia completa, como o próprio usuário a vê em `getMyProfile`. */
+/** Situação da foto (`photoStatus`, SPEC-017, data-model seção 2). */
+function photoStatusOf(photoFileId) {
+  if (rejectedPhotoIds.has(photoFileId) || lateRejectedPhotoIds.has(photoFileId)) {
+    return "rejected";
+  }
+  return verifyingPhotoIds.has(photoFileId) ? "verifying" : "approved";
+}
+
+/**
+ * Cópia completa, como o próprio usuário a vê em `getMyProfile`, com o
+ * `photoStatus` quando há foto.
+ */
 function selfView(user) {
-  return present(user, { roles: ["admin"] });
+  const view = present(user, { roles: ["admin"] });
+  if (!user.photoFileId) return view;
+  return { ...view, photoStatus: photoStatusOf(user.photoFileId) };
 }
 
 /**
@@ -838,7 +868,8 @@ export async function getMyProfile(context = {}) {
 
 /**
  * `lookupAddressByPostalCode`. CEP fora de `MOCK_ADDRESSES` responde
- * `ADDRESS_NOT_FOUND`, que também cobre o ViaCEP indisponível (ADR-027).
+ * `ADDRESS_NOT_FOUND`, que também cobre o ViaCEP indisponível (ADR-027);
+ * `99999-503` responde 503, como o próprio serviço fora do ar.
  */
 export async function lookupAddressByPostalCode(postalCode) {
   await mockLatency();
@@ -849,6 +880,7 @@ export async function lookupAddressByPostalCode(postalCode) {
   }
 
   const digits = onlyDigits(postalCode);
+  if (digits === MOCK_UNAVAILABLE_POSTAL_CODE) throw serviceUnavailable();
   const address = MOCK_ADDRESSES[digits];
   if (!address) {
     throw error(
@@ -863,6 +895,16 @@ export async function lookupAddressByPostalCode(postalCode) {
 
 const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 
+// Fotos reprovadas na verificação simulada: o cadastro que as cita é recusado.
+const rejectedPhotoIds = new Set();
+// Fotos aceitas no autocadastro e reprovadas depois dele: o perfil passa a
+// trazer `photoStatus: rejected`, que abre o aviso do USR 17.21 (SPEC-017, US6).
+const lateRejectedPhotoIds = new Set();
+// Fotos que não saem da verificação: o perfil traz `photoStatus: verifying`.
+const verifyingPhotoIds = new Set();
+// Nomes de arquivo cujo envio já falhou uma vez nesta execução.
+const failedPhotoUploads = new Set();
+
 /**
  * Envio da foto de perfil. **Não é do contrato de Usuários:** no backend a
  * foto vai ao Serviço de Arquivos (ADR-015) e passa pela verificação do
@@ -875,50 +917,144 @@ export async function uploadProfilePhoto(file = {}) {
 
   if (!file.uri) throw validationError("file");
   if (file.fileSize && file.fileSize > PHOTO_MAX_BYTES) throw validationError("file");
+  // Tipo fora do ADR-015, como a fachada real recusa antes do `createFile`.
+  if (file.mimeType && !isAcceptedImageContentType(file.mimeType)) {
+    throw validationError("contentType");
+  }
 
-  const rejected = /recusad/i.test(String(file.fileName ?? ""));
+  const fileName = String(file.fileName ?? "");
+  // Falha na primeira tentativa de cada nome, como a falta de conexão (USR 17.24).
+  if (MOCK_FILE_UPLOAD_FAILURE_PATTERN.test(fileName) && !failedPhotoUploads.has(fileName)) {
+    failedPhotoUploads.add(fileName);
+    throw serviceUnavailable();
+  }
+
+  const rejected = MOCK_FILE_REJECTED_PATTERN.test(fileName);
+  const fileId = `file-photo-${Date.now()}`;
+  if (rejected) rejectedPhotoIds.add(fileId);
+  if (MOCK_PROFILE_PHOTO_LATE_REJECTED_PATTERN.test(fileName)) lateRejectedPhotoIds.add(fileId);
+  if (MOCK_PROFILE_PHOTO_VERIFYING_PATTERN.test(fileName)) verifyingPhotoIds.add(fileId);
 
   return {
-    fileId: `file-photo-${Date.now()}`,
+    fileId,
     verification: rejected ? "rejected" : "pending",
   };
 }
 
 const REQUIRED_ADDRESS_FIELDS = Object.freeze(["street", "district", "city"]);
 
+/**
+ * Como o servidor (SPEC-017, D3): `details.fields` traz todos os campos
+ * recusados, na ordem do corpo; `details.field` e `details.reason` se referem
+ * ao primeiro.
+ */
 function validateRegistration(input) {
-  if (!String(input.firstName ?? "").trim()) throw validationError("firstName");
-  if (!String(input.lastName ?? "").trim()) throw validationError("lastName");
-  if (!/^\d{11}$/.test(String(input.cpf ?? "")) || !isValidCpf(input.cpf)) {
-    throw validationError("cpf");
-  }
+  const refused = [];
+  const refuse = (field, reason) => refused.push({ field, reason });
+
+  if (!String(input.firstName ?? "").trim()) refuse("firstName");
+  if (!String(input.lastName ?? "").trim()) refuse("lastName");
+  if (!/^\d{11}$/.test(String(input.cpf ?? "")) || !isValidCpf(input.cpf)) refuse("cpf");
   const phone = normalizePhone(input.phone);
-  if (!phone.ok) throw validationError("phone", phone.reason);
+  if (!phone.ok) refuse("phone", phone.reason);
 
   const address = input.address ?? {};
   const postalCode = normalizePostalCode(address.postalCode);
-  if (!postalCode.ok) throw validationError("address.postalCode", postalCode.reason);
+  if (!postalCode.ok) refuse("address.postalCode", postalCode.reason);
   for (const field of REQUIRED_ADDRESS_FIELDS) {
-    if (!String(address[field] ?? "").trim()) throw validationError(`address.${field}`);
+    if (!String(address[field] ?? "").trim()) refuse(`address.${field}`);
   }
-  if (!/^[A-Z]{2}$/.test(String(address.state ?? ""))) throw validationError("address.state");
+  if (!/^[A-Z]{2}$/.test(String(address.state ?? ""))) refuse("address.state");
+
+  if (refused.length === 0) return;
+
+  const [first] = refused;
+  throw error(400, "VALIDATION_ERROR", "Um ou mais campos são inválidos.", {
+    field: first.field,
+    ...(first.reason ? { reason: first.reason } : {}),
+    fields: refused.map((item) => item.field),
+  });
+}
+
+/**
+ * `updateMyProfile`, só com a foto: o mock troca o `photoFileId` (ou o remove
+ * com `null`). Exige `active`, como o servidor.
+ */
+export async function updateMyProfile(input = {}, context = {}) {
+  await mockLatency();
+
+  const user = findSelf(context);
+  if (!user || user.status !== USER_STATUS.ACTIVE) throw invalidState();
+
+  if ("photoFileId" in input) {
+    if (input.photoFileId === null) delete user.photoFileId;
+    else user.photoFileId = input.photoFileId;
+  }
+
+  return selfView(user);
+}
+
+const CPF_REFUSALS_LIMIT = 5;
+const CPF_REFUSALS_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Segundos até o fim do bloqueio por recusas de CPF em uso, ou 0 sem bloqueio:
+ * 5 recusas e menos de 24 horas desde a primeira contada (ADR-057).
+ */
+function cpfAttemptsRetryAfter(userId, now) {
+  const refusals = cpfRefusals.get(userId);
+  if (!refusals || refusals.count < CPF_REFUSALS_LIMIT) return 0;
+
+  const remainingMs = refusals.windowStartedAt + CPF_REFUSALS_WINDOW_MS - now;
+  return remainingMs > 0 ? Math.ceil(remainingMs / 1000) : 0;
+}
+
+/** Conta a recusa; janela vazia ou vencida começa outra (ADR-057). */
+function registerCpfRefusal(userId, now) {
+  const refusals = cpfRefusals.get(userId);
+  if (!refusals || now >= refusals.windowStartedAt + CPF_REFUSALS_WINDOW_MS) {
+    cpfRefusals.set(userId, { count: 1, windowStartedAt: now });
+  } else {
+    refusals.count += 1;
+  }
 }
 
 /**
  * `completeMyRegistration`: dados obrigatórios do primeiro acesso. Exige
- * `registration_pending`; concluído, o usuário passa a `active`.
+ * `registration_pending`; concluído, o usuário passa a `active`. As
+ * verificações seguem a ordem do contrato: corpo, situação, limite de recusas,
+ * CPF em uso e vínculo da foto.
  */
 export async function completeMyRegistration(input = {}, context = {}) {
   await mockLatency();
 
+  validateRegistration(input);
+
   const user = findSelf(context);
   if (!user || user.status !== USER_STATUS.REGISTRATION_PENDING) throw invalidState();
 
-  validateRegistration(input);
+  const now = Date.now();
+  const retryAfterSeconds = cpfAttemptsRetryAfter(user.id, now);
+  if (retryAfterSeconds > 0) {
+    throw new ApiRequestError(
+      "Muitas tentativas com CPF já cadastrado. Tente de novo mais tarde.",
+      { status: 429, code: "USER_CPF_ATTEMPTS_EXCEEDED", retryAfterSeconds },
+    );
+  }
 
   const cpfOwner = users.find((item) => item.cpf === input.cpf && item.id !== user.id);
   if (cpfOwner) {
+    registerCpfRefusal(user.id, now);
     throw error(409, "USER_CPF_ALREADY_IN_USE", "Este CPF já está cadastrado.");
+  }
+
+  // No servidor, o vínculo da foto reprovada falha depois das outras
+  // verificações, e só ela é recusada.
+  if (input.photoFileId && rejectedPhotoIds.has(input.photoFileId)) {
+    throw error(400, "VALIDATION_ERROR", "Um ou mais campos são inválidos.", {
+      field: "photoFileId",
+      fields: ["photoFileId"],
+    });
   }
 
   // Falha na primeira tentativa do cenário. A repetição é segura: nada foi

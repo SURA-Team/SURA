@@ -40,17 +40,28 @@ class SelfProfileRepository(Protocol):
     ) -> None:
         """Grava o autocadastro e passa o usuario a `active`, numa so transacao.
 
-        Lanca UserNotFoundError, UserInvalidStateError fora de `registration_pending` e
-        CpfAlreadyInUseError. `before_commit` roda antes da confirmacao; se lancar, nada
-        muda.
+        Lanca UserNotFoundError e UserInvalidStateError fora de `registration_pending`.
+        Depois, o limite de recusas por CPF em uso (ADR-057): com a janela bloqueada,
+        CpfAttemptsExceededError, sem consultar o CPF. CPF em outro usuario conta a
+        recusa na mesma transacao que trava o usuario, que confirma so o contador; na
+        corrida da confirmacao, conta numa transacao propria. Nos dois casos lanca
+        CpfAlreadyInUseError com as recusas na janela; se a recusa nao puder ser contada,
+        CpfRefusalsUnavailableError (*fail closed*). `before_commit` roda antes
+        da confirmacao; se lancar, nada muda.
         """
         ...
 
-    def update_profile(self, user_id: str, update: ProfileUpdate) -> ProfilePrevious:
+    def update_profile(
+        self,
+        user_id: str,
+        update: ProfileUpdate,
+        before_commit: Callable[[], None] | None = None,
+    ) -> ProfilePrevious:
         """Aplica so os campos enviados em `updateMyProfile` e devolve os valores anteriores.
 
         Lanca AccessTokenRejectedError se o usuario nao existe e UserInvalidStateError fora
-        de `active`, sem alterar nada.
+        de `active`, sem alterar nada. `before_commit`, quando informado, roda antes da
+        confirmacao; se lancar, nada muda.
         """
         ...
 
@@ -62,5 +73,22 @@ class ProfilePhotoLinks(Protocol):
         Lanca InvalidFieldError(`photoFileId`) quando o arquivo nao existe ou o
         identificador e recusado, e ProfilePhotoUnavailableError quando o servico nao
         responde.
+        """
+        ...
+
+
+# Valores de `ProfilePhotoStatus` no contrato de Usuarios (SPEC-017, data-model, secao 2).
+PHOTO_APPROVED = "approved"
+PHOTO_VERIFYING = "verifying"
+PHOTO_REJECTED = "rejected"
+
+
+class ProfilePhotoStatuses(Protocol):
+    def status(self, file_id: str) -> str | None:
+        """Situacao da verificacao da foto (`approved`, `verifying` ou `rejected`).
+
+        Consultada no Servico de Arquivos a cada resposta, sem copia guardada. Devolve
+        None quando a situacao nao pode ser conhecida (servico indisponivel, circuito
+        aberto ou identificador recusado): o perfil sai sem `photoStatus`.
         """
         ...

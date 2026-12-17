@@ -89,7 +89,13 @@ EXPECTED = {
         "/chat/conversations/{conversationId}/messages/{messageId}",
         {"200", "400", "401", "403", "404", "409", "503"},
     ),
-    "searchChatDirectory": ("get", "/chat/directory", {"200", "400", "401", "403", "503"}),
+    # SPEC-025: informacoes da mensagem (T035), sem corpo e sem 400 no contrato.
+    "getMessageInfo": (
+        "get",
+        "/chat/conversations/{conversationId}/messages/{messageId}/info",
+        {"200", "401", "403", "404", "409", "503"},
+    ),
+        "searchChatDirectory": ("get", "/chat/directory", {"200", "400", "401", "403", "503"}),
     # SPEC-023: Solicitacoes (historia 1, T032) e autorizacao de continuacao (historia 4,
     # T059).
     "authorizeConversationContinuation": (
@@ -128,6 +134,50 @@ EXPECTED = {
         {"200", "401", "403", "404", "503"},
     ),
     "syncChatMember": ("put", "/chat/members/{userId}", {"204", "400", "401", "403"}),
+    # SPEC-034: mensagens fixadas, favoritas e categorias (T012).
+    "pinMessage": (
+        "put",
+        "/chat/conversations/{conversationId}/messages/{messageId}/pin",
+        {"200", "400", "401", "403", "404", "409", "503"},
+    ),
+    "unpinMessage": (
+        "delete",
+        "/chat/conversations/{conversationId}/messages/{messageId}/pin",
+        {"204", "401", "403", "404", "409", "503"},
+    ),
+    "favoriteMessage": (
+        "put",
+        "/chat/conversations/{conversationId}/messages/{messageId}/favorite",
+        {"204", "401", "403", "404", "503"},
+    ),
+    "unfavoriteMessage": (
+        "delete",
+        "/chat/conversations/{conversationId}/messages/{messageId}/favorite",
+        {"204", "401", "403", "503"},
+    ),
+    "setMessageCategories": (
+        "put",
+        "/chat/conversations/{conversationId}/messages/{messageId}/categories",
+        {"204", "400", "401", "403", "404", "503"},
+    ),
+    "listFavoriteMessages": ("get", "/chat/favorites", {"200", "400", "401", "403", "503"}),
+    "listMessageCategories": ("get", "/chat/categories", {"200", "401", "403", "503"}),
+    "createMessageCategory": (
+        "post", "/chat/categories", {"201", "400", "401", "403", "409", "503"}
+    ),
+    "renameMessageCategory": (
+        "patch",
+        "/chat/categories/{categoryId}",
+        {"200", "400", "401", "403", "404", "409", "503"},
+    ),
+    "deleteMessageCategory": (
+        "delete", "/chat/categories/{categoryId}", {"204", "401", "403", "404", "503"}
+    ),
+    "listCategoryMessages": (
+        "get",
+        "/chat/categories/{categoryId}/messages",
+        {"200", "400", "401", "403", "404", "503"},
+    ),
 }
 
 

@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-AUTH-001
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-04
 tags:
   - tipo/feature
   - status/aprovado
@@ -62,6 +62,9 @@ Permitir que o usuário se autentique com e-mail e senha, criando uma sessão co
 | Corpo inválido ou campo desconhecido | Erro de validação, sem devolver o valor recebido |
 | Limite de requisições excedido | Bloqueio temporário com indicação do tempo de espera |
 | Limitador de requisições indisponível | Operação impedida; a senha não chega a ser verificada |
+| Identidade bloqueada por tentativas inválidas | HTTP 429 com o tempo de espera; a senha não chega a ser verificada |
+
+Depois de 5 tentativas inválidas consecutivas, a identidade fica bloqueada por 5 minutos, qualquer que seja a origem ou a instância; 15 minutos sem nova tentativa inválida, o login bem-sucedido e a redefinição de senha concluída zeram a contagem, e a redefinição também encerra o bloqueio na hora. O e-mail inexistente recebe a mesma resposta. A pessoa bloqueada recebe um e-mail de aviso, no máximo um por hora, e o bloqueio e o desbloqueio são auditados. A decisão está no [ADR-041 — Bloqueio de login por tentativas inválidas](../../../02-arquitetura/adrs/ADR-041-bloqueio-de-login-por-tentativas-invalidas.md), e o detalhe, na [SPEC-003 — Limite de requisições entre gateway e Auth API](../../../../specs/003-limite-de-requisicoes/spec.md).
 
 Todas as falhas de credencial devolvem a mesma resposta, sem revelar qual condição falhou (`RNF-SEG-07`). O motivo detalhado existe apenas na auditoria.
 
@@ -95,6 +98,7 @@ Requisitos: `RF-AUTH-01`, `RF-AUTH-02`, `RF-AUTH-03`, `RF-AUTH-06`, `RF-AUTH-10`
 - [ ] Ao exceder o limite de tentativas, a operação retorna HTTP 429 com o header `Retry-After` e nenhum token é emitido.
 - [ ] Com o limitador de requisições indisponível, a operação retorna HTTP 503 com o código `AUTH_RATE_LIMIT_UNAVAILABLE` e a senha não é verificada.
 - [ ] Cada tentativa de login, bem-sucedida ou não, gera evento de auditoria sem senha, token ou hash.
+- [ ] Depois de 5 tentativas inválidas consecutivas para a mesma identidade, a tentativa seguinte, mesmo com a senha correta, retorna HTTP 429 com o código `AUTH_RATE_LIMIT_EXCEEDED` e o header `Retry-After`, e a senha não é verificada.
 
 ## Ajustes necessários
 
@@ -102,10 +106,8 @@ Requisitos: `RF-AUTH-01`, `RF-AUTH-02`, `RF-AUTH-03`, `RF-AUTH-06`, `RF-AUTH-10`
 | --- | --- | --- | --- |
 | 1 | Erros de validação do corpo devolvem a estrutura padrão do framework, em HTTP 422, e incluem o conteúdo recebido — o que expõe a senha enviada | Contraria o envelope de erro e a validação em HTTP 400 do contrato, e expõe credencial (`RNF-LGPD-01`) | Não registrada |
 | 2 | O campo de e-mail do login aceita qualquer texto não vazio, sem formato nem tamanho máximo, e campos desconhecidos no corpo são aceitos e descartados | Diverge do schema `LoginRequest` do contrato | Não registrada |
-| 3 | A chave do limite de requisições do login contém o e-mail em claro | Grava dado pessoal em claro no armazenamento do limitador | Não registrada |
 | 4 | A resposta de sucesso devolve apenas identificador e e-mail do usuário, sem os papéis | O schema `User` do contrato exige `roles` sempre presente | Não registrada |
 | 5 | Os nomes dos campos do payload não seguem a convenção do contrato | Divergência de convenção entre implementação e contrato publicado | Não registrada |
-| 6 | O bloqueio temporário após tentativas consecutivas inválidas não existe; há apenas limite de requisições por janela | `RF-AUTH-06`, `RN-AUTH-14` e `RN-AUTH-15` não estão atendidos | Não registrada |
 
 ## Referências
 
@@ -116,6 +118,7 @@ Requisitos: `RF-AUTH-01`, `RF-AUTH-02`, `RF-AUTH-03`, `RF-AUTH-06`, `RF-AUTH-10`
 - [Regras de negócio de Autenticação e Acessos](../regras-de-negocio.md)
 - [ADR-005 — Ciclo de vida dos tokens e sessões](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Aceito)
 - [ADR-006 — Proteção e armazenamento de senhas](../../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Aceito)
+- [ADR-041 — Bloqueio de login por tentativas inválidas](../../../02-arquitetura/adrs/ADR-041-bloqueio-de-login-por-tentativas-invalidas.md) (status: Aceito)
 
 ## Pendências
 
@@ -124,8 +127,6 @@ Requisitos: `RF-AUTH-01`, `RF-AUTH-02`, `RF-AUTH-03`, `RF-AUTH-06`, `RF-AUTH-10`
 > **PENDENTE:** alinhar o backend às validades definidas no [ADR-005](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): access token de 900 segundos, inatividade da sessão de 1800 segundos, teto absoluto de 43200 segundos e refresh token de 604800 segundos. A implementação ainda opera com 900, 86400 e 3600 segundos; a migração da sessão está encaminhada na [TASK-AUTH-015](../../../09-tasks/backend/task-auth-015-sessao-deslizante.md).
 
 > **PENDENTE:** confirmar se o login sempre cria uma nova sessão ou pode reutilizar uma sessão existente, conforme a pendência da [seção 6.1 do HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md#61-login). A implementação atual sempre cria uma nova sessão.
-
-> **PENDENTE:** definir o limite de tentativas, a duração do bloqueio e o critério de contagem exigidos por `RN-AUTH-14` e `RN-AUTH-15` antes de registrar a Task correspondente.
 
 ---
 

@@ -676,6 +676,62 @@ def test_LinkDeDownloadPrecisaSerUrlHttp() -> None:
         load_auth_settings({"APP_DOWNLOAD_URL": "sura.local/app"})
 
 
+# --- SPEC-003, T002: bloqueio de login e proxies confiaveis -----------------------------
+
+
+def test_BloqueioDeLoginEProxiesTemOsPadroesDoDataModel() -> None:
+    settings = load_auth_settings({})
+
+    assert settings.login_lockout_max_failures == 5
+    assert settings.login_lockout_duration_seconds == 300
+    assert settings.login_lockout_failure_window_seconds == 900
+    assert settings.login_lockout_notice_interval_seconds == 3600
+    assert settings.trusted_proxy_cidrs == ()
+
+
+def test_BloqueioDeLoginEProxiesLeemAsVariaveis() -> None:
+    settings = load_auth_settings(
+        {
+            "LOGIN_LOCKOUT_MAX_FAILURES": "3",
+            "LOGIN_LOCKOUT_DURATION_SECONDS": "120",
+            "LOGIN_LOCKOUT_FAILURE_WINDOW_SECONDS": "600",
+            "LOGIN_LOCKOUT_NOTICE_INTERVAL_SECONDS": "1800",
+            "TRUSTED_PROXY_CIDRS": " 10.0.0.0/16, 192.168.1.10 ,fd00::/8",
+        }
+    )
+
+    assert settings.login_lockout_max_failures == 3
+    assert settings.login_lockout_duration_seconds == 120
+    assert settings.login_lockout_failure_window_seconds == 600
+    assert settings.login_lockout_notice_interval_seconds == 1800
+    # Um endereco sozinho vira a rede de um endereco so.
+    assert settings.trusted_proxy_cidrs == ("10.0.0.0/16", "192.168.1.10/32", "fd00::/8")
+
+
+@pytest.mark.parametrize(
+    "EnvName",
+    [
+        "LOGIN_LOCKOUT_MAX_FAILURES",
+        "LOGIN_LOCKOUT_DURATION_SECONDS",
+        "LOGIN_LOCKOUT_FAILURE_WINDOW_SECONDS",
+        "LOGIN_LOCKOUT_NOTICE_INTERVAL_SECONDS",
+    ],
+)
+@pytest.mark.parametrize("EnvValue", ["0", "-1", "abc", "2.5"])
+def test_BloqueioDeLoginRecusaValorQueNaoEInteiroPositivo(EnvName: str, EnvValue: str) -> None:
+    with pytest.raises(ValueError, match=EnvName):
+        load_auth_settings({EnvName: EnvValue})
+
+
+@pytest.mark.parametrize(
+    "EnvValue",
+    ["abc", "10.0.0.0/33", "10.0.0.1/16", "300.0.0.0/8", "10.0.0.0/16,,nao-e-rede"],
+)
+def test_ProxiesConfiaveisRecusamRedeInvalida(EnvValue: str) -> None:
+    with pytest.raises(ValueError, match="TRUSTED_PROXY_CIDRS"):
+        load_auth_settings({"TRUSTED_PROXY_CIDRS": EnvValue})
+
+
 # --------------------------------------------------------------------------------------
 # Token de servico (SPEC-004, T001): chave de assinatura propria e hashes dos segredos
 # dos servicos cadastrados (ADR-031; pesquisa, R2 e R3)

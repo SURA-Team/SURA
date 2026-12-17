@@ -3,6 +3,8 @@
 // erro, o tamanho padrão das páginas, o limite das mensagens e os eventos do
 // Contrato WebSocket do Chat (`chat.asyncapi.yaml`).
 
+import { MESSAGE_CHANGE_ERROR_CODES } from "./message-change-types";
+
 /** `ConversationType`. */
 export const CONVERSATION_TYPE = Object.freeze({
   DIRECT: "direct",
@@ -34,6 +36,20 @@ export const HISTORY_ACTION = Object.freeze({
   OWNER_CHANGED: "ownerChanged",
   PUBLISHER_GRANTED: "publisherGranted",
   PUBLISHER_REVOKED: "publisherRevoked",
+  // SPEC-026: a propriedade do canal foi inativada (CHAT 22.19).
+  PROPERTY_INACTIVATED: "propertyInactivated",
+});
+
+/**
+ * `ConversationViewer.leftReason` (SPEC-026): como terminou o último período.
+ * `inactivated`: pela inativação do colaborador (decisão da Tech Lead de
+ * 2026-12-14).
+ */
+export const VIEWER_LEFT_REASON = Object.freeze({
+  LEFT: "left",
+  REMOVED: "removed",
+  TRANSFERRED: "transferred",
+  INACTIVATED: "inactivated",
 });
 
 /**
@@ -104,8 +120,24 @@ export const CHAT_MESSAGES_LIMIT = 50;
 /** Nome dos eventos que o servidor envia pela conexão em tempo real (`EventEnvelope.type`). */
 export const REALTIME_EVENT = Object.freeze({
   MESSAGE_CREATED: "message.created",
+  // SPEC-025: recibo de entrega e leitura, só às conexões do autor.
+  RECEIPT_UPDATED: "receipt.updated",
   CONNECTION_CLOSING: "connection.closing",
   PONG: "pong",
+});
+
+/**
+ * `action` da mensagem que o aparelho manda para confirmar a entrega de um
+ * `message.created` de outro autor (SPEC-025; Contrato WebSocket do Chat,
+ * `confirmDelivery`).
+ */
+export const CONFIRM_DELIVERY_ACTION = "confirmDelivery";
+
+/** `MessageDeliveryStatus` (SPEC-025): o status da mensagem para o autor. */
+export const MESSAGE_DELIVERY_STATUS = Object.freeze({
+  SENT: "sent",
+  DELIVERED: "delivered",
+  READ: "read",
 });
 
 /** `ConnectionClosingEvent.data.reason`. */
@@ -118,4 +150,30 @@ export const REALTIME_CLOSE_REASON = Object.freeze({
 export const LINK_PREVIEW_STATUS = Object.freeze({
   READY: "ready",
   UNAVAILABLE: "unavailable",
+});
+
+// --- SPEC-034: mensagens fixadas, favoritas e categorias ----------------------
+
+/** `PinDuration`: 24 horas, 7 dias ou até alguém desafixar (DEC-018 q3). */
+export const PIN_DURATION = Object.freeze({
+  ONE_DAY: "oneDay",
+  SEVEN_DAYS: "sevenDays",
+  ALWAYS: "always",
+});
+
+/**
+ * Códigos de erro das mensagens fixadas e salvas. `MESSAGE_NOT_FOUND` é o da
+ * SPEC-031 (`MESSAGE_CHANGE_ERROR_CODES`), uma cópia só (plano, N12).
+ */
+export const SAVED_MESSAGES_ERROR_CODES = Object.freeze({
+  MESSAGE_NOT_FOUND: MESSAGE_CHANGE_ERROR_CODES.MESSAGE_NOT_FOUND,
+  PINNED_MESSAGES_LIMIT_REACHED: "PINNED_MESSAGES_LIMIT_REACHED",
+  MESSAGE_CATEGORY_NOT_FOUND: "MESSAGE_CATEGORY_NOT_FOUND",
+  MESSAGE_CATEGORY_NAME_TAKEN: "MESSAGE_CATEGORY_NAME_TAKEN",
+  MESSAGE_CATEGORY_LIMIT_REACHED: "MESSAGE_CATEGORY_LIMIT_REACHED",
+});
+
+/** Evento do Contrato WebSocket do Chat 0.3.0 que esta spec acrescenta. */
+export const SAVED_MESSAGES_REALTIME_EVENT = Object.freeze({
+  PINNED_MESSAGES_UPDATED: "conversation.pinnedMessagesUpdated",
 });

@@ -48,6 +48,7 @@ const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { Text } = require("react-native");
 const AppModal = require("@/components/ui/AppModal").default;
+const { BUTTON_STYLES } = require("@/components/ui/Button");
 const Icon = require("@/components/ui/Icon").default;
 const { AUTHOR_COLORS, authorColorOf } = require("@/features/chat/author-color");
 const Composer = require("@/features/chat/components/Composer").default;
@@ -246,7 +247,11 @@ describe("na conversa, sobre o mock (CHAT 31.12 a 31.14)", () => {
 
   const button = (label) =>
     renderer.root.findAll((node) => node.props.accessibilityRole === "button" && node.props.accessibilityLabel === label).at(0);
-  const modal = () => renderer.root.findByType(AppModal);
+  // A confirmação da exclusão; as folhas da SPEC-034 (T070) também usam o `AppModal`.
+  const modal = () =>
+    renderer.root
+      .findAllByType(AppModal)
+      .find((node) => node.props.primaryAction?.buttonStyle === BUTTON_STYLES.DANGER);
 
   it("(031-11) a confirmação desenha o círculo atrás do ícone, como o CHAT 31.08", async () => {
     await ownDelete("Com círculo", "00000000-0000-4000-8000-000000000931");
