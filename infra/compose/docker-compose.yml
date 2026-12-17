@@ -418,7 +418,7 @@ services:
       dockerfile: infra/docker/org-api.Dockerfile
     command: ["python", "-m", "org_api.register_permission_catalog"]
     environment:
-      SURA_ENV: ${SURA_ENV:-development}
+      SURA_ENV: local
       USERS_API_BASE_URL: http://users-api:8020/api/v1
     depends_on:
       users-api:
@@ -429,7 +429,10 @@ services:
   org-api:
     build: *org-api-build
     environment:
-      SURA_ENV: ${SURA_ENV:-development}
+      # Fixo, como no users-api e no auth-api: em local, as operações internas que o
+      # users-api chama sem token de serviço (como /structure-tree, SPEC-019) são aceitas
+      # (ADR-031). O SURA_ENV do .env vale só para o org-api fora do Docker.
+      SURA_ENV: local
       ORG_REPOSITORY_BACKEND: postgres
       DATABASE_URL: postgresql+psycopg://sura_org:${ORG_DB_PASSWORD:?Defina ORG_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_org
       # Padrão: os serviços reais (TASK-INFRA-019). Para voltar ao mock pelo Toxiproxy
