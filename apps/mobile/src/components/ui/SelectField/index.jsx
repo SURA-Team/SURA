@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import FieldError from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
 import OptionSheet from "@/components/ui/OptionSheet";
-import { FIELD_APPEARANCES, fieldStyles } from "@/components/ui/TextField";
+import { FIELD_APPEARANCES, FieldLabel, fieldStyles } from "@/components/ui/TextField";
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
@@ -19,6 +19,10 @@ import { colors, fontVariants, typography } from "@/theme";
  *   opção, o campo mostra o `placeholder`.
  * @param {(value: unknown) => void} [onChange] chamado com o valor escolhido.
  *   A folha fecha em seguida.
+ * @param {() => void} [onOpen] chamado no toque, no lugar de abrir a folha do
+ *   campo, para quem mostra a própria lista, como o cargo do convite (USR 15.20).
+ * @param {boolean} [expanded] com `onOpen`, se a lista de quem chama está aberta,
+ *   para o leitor de tela.
  * @param {string} [error] mensagem de erro. Marca o campo como inválido.
  * @param {"field" | "link"} [variant] `field` é o campo com borda dos
  *   formulários. `link` mostra só o rótulo em caixa alta e o valor como texto
@@ -34,9 +38,12 @@ export default function SelectField({
   options = [],
   value,
   onChange,
+  onOpen,
+  expanded,
   error,
   variant = "field",
   appearance = FIELD_APPEARANCES.DEFAULT,
+  optional = false,
   style,
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -51,9 +58,9 @@ export default function SelectField({
   const triggerProps = {
     accessibilityLabel: label,
     accessibilityRole: "button",
-    accessibilityState: { expanded: isOpen, invalid: Boolean(error) },
+    accessibilityState: { expanded: expanded ?? isOpen, invalid: Boolean(error) },
     accessibilityValue: { text: selectedOption?.label ?? placeholder },
-    onPress: () => setIsOpen(true),
+    onPress: onOpen ?? (() => setIsOpen(true)),
   };
 
   return (
@@ -80,7 +87,7 @@ export default function SelectField({
         </Pressable>
       ) : (
         <>
-          <Text style={styles.label}>{label}</Text>
+          <FieldLabel label={label} optional={optional} />
 
           <Pressable
             {...triggerProps}

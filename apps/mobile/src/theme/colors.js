@@ -116,6 +116,8 @@ const colors = {
     green: { 900: "#1C4D27", 800: "#256533", 700: "#308242", 600: "#3DA755", 500: "#43B75D", 50: "#ECF8EF" },
     red: { 900: "#641D1A", 800: "#832523", 700: "#A9302D", 600: "#D93E39", 500: "#EE443F", 50: "#FDECEC" },
     yellow: { 900: "#6B4700", 800: "#8C5E00", 700: "#B57900", 600: "#E89B00", 500: "#FFAA00", 50: "#FFF7E6" },
+    // Tons do fundo do Chat: divisão de data e campo de escrever (CHAT 24.01 e 24.05).
+    brown: { 200: "#F0E9D9", 100: "#F9F5EA", 50: "#FDFBF5" },
   },
   // Valores dos wireframes de Estrutura Organizacional que não estão nas
   // escalas acima (TASK-ORG-012).
@@ -135,8 +137,46 @@ const colors = {
     divider: "#E3E3E8",
     heading: "#212430",
     avatarInitials: "#E8E5FF",
+    // Fundos dos avatares com iniciais brancas das listas de pessoas dos
+    // frames PROP 09 e PROP 13 (SPEC-009 e SPEC-013), na ordem em que aparecem.
+    avatarPalette: [
+      "#8A3B12",
+      "#8B1E5A",
+      "#6B2FA0",
+      "#256533",
+      "#1F5F8B",
+      "#5B3FB0",
+      "#4A45C0",
+      "#1A1265",
+      "#2F5D50",
+      "#7A4A00",
+    ],
     historyText: "#292B38",
     filterBorder: "#C2C4D1",
+    // Zona de atenção do "Inativar propriedade" (PROP 03, página REVIEW TELAS).
+    attentionSurface: "#FFF7F6",
+    attentionBorder: "#F4C7C3",
+    // Alerta de erro com ação (USR 15.14 e 15.34, SPEC-015).
+    alertErrorSurface: "#FDECEB",
+    alertErrorText: "#B3261E",
+    // Selos de situação e estado de atenção da lista de usuários (USR 15.01 a
+    // 15.16, SPEC-015).
+    badgeActiveSurface: "#E7F5EC",
+    badgeActiveText: "#1F6B3D",
+    badgePendingSurface: "#FFF3D6",
+    badgePendingText: "#7A4A00",
+    stateWarningSurface: "#FFF3D6",
+    stateWarningIcon: "#B26A00",
+    skeletonLineSoft: "#EEF0F2",
+    // Avisos e selos do envio de arquivo (ARQ 01.08, 01.12, 01.16 e 01.22;
+    // SPEC-001).
+    dangerNoticeSurface: "#FDECEB",
+    dangerNoticeText: "#B3261E",
+    warningNoticeSurface: "#FFF3D6",
+    warningNoticeText: "#7A4A00",
+    successBadgeSurface: "#E7F5EC",
+    successBadgeText: "#1F6B3D",
+    acceptedCheck: "#2E7D4F",
   },
   // Séries de gráfico: barra e texto de cada uma.
   chart: {

@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-17
+atualizado_em: 2026-12-14
 tags:
   - status/aprovado
   - tipo/ux
@@ -252,26 +252,75 @@ Os frames de Vínculos seguem esta seção, com a lista das propriedades que imp
 
 Nenhuma alteração é feita quando a retirada é bloqueada. O frame PROP 06.2 não desenha a lista, mas o [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) define que `details` identifica as propriedades e as contagens que bloquearam, e a especificação de UX/UI determina que a tela as liste. A lista é montada a partir de `details`, que o contrato devolve com as propriedades e as contagens.
 
-### 4.6 Reativação
+### 4.6 Reativação e responsáveis
 
-**Confirmação** (sem frame)
+Os textos desta seção seguem a [DEC-078](https://suricatotask.lovable.app/decisoes) (q1 a q6 e q9). Nos textos montados para qualquer nome, usamos "da propriedade {nome}" e "do setor {nome}", e nunca o artigo antes do nome ("da Sede Curitiba", "no Hotel Batel"), que erra para alguns nomes (q1).
+
+**Confirmação da reativação** (PROP 13.18 a 13.21)
 
 | Elemento | Conteúdo |
 | --- | --- |
-| Título | **Reativar propriedade?** |
-| Mensagem | **Esta propriedade volta a ficar ativa e pode receber novos vínculos. Os responsáveis, usuários e convites anteriores não são restaurados. Escolha quem será o responsável pela propriedade.** |
-| Campo | **Responsável**, obrigatório |
-| Ação principal | **Reativar**, desabilitada até a escolha do responsável |
+| Título | **Reativar {nome da propriedade}?** |
+| Mensagem | **A propriedade volta às listas. Escolha quem será responsável por ela.** |
+| Rótulo da lista | **Responsáveis** |
+| Orientação, sem ninguém escolhido | **Escolha uma ou mais pessoas; uma delas será a principal.** |
+| Contagem, com pessoas escolhidas | **{n} responsáveis** (PROP 13.19) |
+| Ação na lista | **Adicionar responsável** |
+| Ação principal | **Reativar**; enquanto envia, **Reativando…** (PROP 13.21) |
 | Ação secundária | **Cancelar** |
+| Sucesso, no detalhe da propriedade | **Propriedade reativada.** (PROP 13.22) |
 
-A mensagem segue `RN-ORG-21` e `RN-ORG-27` a `RN-ORG-29` e não cita setores, que vêm do tipo da propriedade (ADR-017); ver a seção 8. O campo "Responsável" segue `RN-ORG-31` e `activateProperty`, que exige o responsável da propriedade reativada. O texto é proposto, porque ainda não tem frame. O campo fica no pop-up por decisão da UX/UI de 2026-10-23, registrada na seção 5.8 da especificação de UX/UI.
+O pop-up não traz o aviso de que os vínculos anteriores não são restaurados, porque os frames PROP 13.18 a 13.23 o tiraram (DEC-078 q3). A reativação continua seguindo `RN-ORG-21` e `RN-ORG-27` a `RN-ORG-29`, e os setores vêm do tipo da propriedade (ADR-017); ver a seção 8. Os responsáveis seguem `RN-ORG-31` e `activateProperty`.
 
-**Erros** (sem frame)
+**Erros da reativação**
 
-| Situação | Título | Mensagem |
+| Situação | Título | Mensagem | Frames |
+| --- | --- | --- | --- |
+| Nenhum responsável escolhido, abaixo da lista | — | **Escolha pelo menos um responsável para reativar.** | PROP 13.20 |
+| Pessoas indisponíveis, no lugar da lista | **Indisponível** | **Não foi possível carregar as pessoas agora. Tente novamente em alguns instantes.** | PROP 13.23 |
+| Responsável que não pode ser responsável (`VALIDATION_ERROR` num item de `managers`), na linha da pessoa | — | **Escolha um responsável válido para a propriedade.** | sem frame |
+| Propriedade não inativa (`PROPERTY_NOT_INACTIVE`) | **Propriedade não está inativa** | **Esta propriedade já está ativa. Atualizamos a tela com a situação atual.** | sem frame |
+
+**Limite de responsáveis** (PROP 13.30)
+
+| Situação | Mensagem |
+| --- | --- |
+| Lista com 5 responsáveis, abaixo de **Adicionar responsável**, que fica desabilitado | **Já são 5 responsáveis, o máximo. Retire alguém para adicionar outra pessoa.** |
+
+O texto vale no cadastro, na edição e na reativação, porque o limite é o mesmo nas três (DEC-078 q6). Só a edição tem frame.
+
+**Novo principal na inativação e na transferência de usuário**
+
+| Situação | Mensagem | Frames |
 | --- | --- | --- |
-| Propriedade não inativa (`PROPERTY_NOT_INACTIVE`) | **Propriedade não está inativa** | **Esta propriedade já está ativa. Atualizamos a tela com a situação atual.** |
-| Responsável ausente ou que não pode ser responsável (`VALIDATION_ERROR` em `managerId`), no campo Responsável | — | **Escolha um responsável válido para a propriedade.** |
+| Título do bloco | **Novo principal da propriedade {nome}** | PROP 13.24 e 13.27 |
+| Inativação sem novo principal escolhido | **Escolha o novo principal da propriedade {nome} para inativar {pessoa}.** | PROP 13.25 |
+| Transferência sem novo principal escolhido | **Escolha o novo principal da propriedade {nome} para transferir {pessoa}.** | sem frame; no padrão do PROP 13.25 (DEC-078 q4) |
+
+**Busca de responsáveis** (folha de busca do cadastro, da edição e da reativação)
+
+| Situação | Mensagem |
+| --- | --- |
+| Busca em andamento | **Buscando pessoas…** |
+| Busca sem resultado (título) | **Nenhuma pessoa encontrada** |
+| Busca sem resultado (texto) | **Não encontramos pessoas para "{busca}". Revise a busca.** |
+| Busca sem resultado (ação) | **Limpar busca** |
+
+A busca sem resultado reaproveita o padrão do PROP 09.48, da SPEC-009, para as duas folhas de busca ficarem iguais (DEC-078 q5).
+
+**Aviso do topo no cadastro**
+
+Com um ou mais campos recusados, inclusive sem responsável, o cadastro mostra **Corrija o campo destacado para continuar.** (PROP 02.5), e não o texto do PROP 13.04 (DEC-078 q2).
+
+**Responsáveis do setor na propriedade** (SPEC-009)
+
+| Situação | Título | Mensagem | Ação | Frames |
+| --- | --- | --- | --- | --- |
+| Lista alterada por outra pessoa durante a edição (conflito) | **Esta lista foi alterada** | **Outra pessoa mudou os responsáveis enquanto você editava. Nada foi salvo. Atualize a tela para ver como está agora.** | **Atualizar a tela** e **Cancelar** | PROP 09.24 |
+| Propriedade inativa | **Propriedade inativa** | **A propriedade {nome} está inativa, por isso não pode ter responsáveis. Nada foi alterado.** | **Entendi** | PROP 09.25 |
+| Serviço indisponível | **Serviço indisponível** | **O sistema não respondeu. Nada foi salvo. Tente novamente em alguns instantes.** | **Tentar novamente** | PROP 09.27 |
+
+Os três textos ficam validados pela DEC-078 q9. O da propriedade inativa usa "A propriedade {nome}" no lugar do nome com artigo do frame ("O Hotel Batel — Curitiba está inativo"), pela DEC-078 q1.
 
 ## 5. Setores
 

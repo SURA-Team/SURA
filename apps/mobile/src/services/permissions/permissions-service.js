@@ -75,6 +75,21 @@ export const PERMISSIONS = Object.freeze({
   // Arquivos, conforme o contrato de Arquivos (`x-sura-permissao`).
   FILES_READ: "files.files.read",
   FILES_CREATE: "files.files.create",
+  // Chat, conforme o contrato de Chat (`x-sura-permissao`, SPEC-022). O uso
+  // comum do Chat exige só autenticação.
+  CHAT_GENERAL_CHANNEL_PUBLISH: "chat.generalChannel.publish",
+  CHAT_CHANNELS_CREATE: "chat.channels.create",
+  CHAT_CHANNELS_MANAGE: "chat.channels.manage",
+  // Perfil restrito (SPEC-023, ADR-045): quem tem a primeira só recebe conversa
+  // nova de quem tem a segunda.
+  CHAT_RESTRICTED_PROFILE_APPLY: "chat.restrictedProfile.apply",
+  CHAT_RESTRICTED_PROFILES_CONTACT: "chat.restrictedProfiles.contact",
+  // SPEC-031: remover mensagens de outras pessoas em grupos e canais (ADR-063).
+  CHAT_MESSAGES_MODERATE: "chat.messages.moderate",
+  // Tarefas, conforme o contrato de Gerenciamento de Tarefas (SPEC-035). Todos
+  // os perfis recebem as duas (DEC-023 q1, ADR-047).
+  TASKS_CREATE: "tasks.tasks.create",
+  TASKS_READ: "tasks.tasks.read",
 });
 
 // Leituras que mostram o item Vínculos no menu: as dos tipos de vínculo, sem

@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from org_api.domain.brazilian_states import REGION_LABELS, list_states
-from org_api.domain.property import PropertyStatus, PropertyType
+from org_api.domain.property import PropertyType
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,10 +22,13 @@ class SelectOption:
 
 @dataclass(frozen=True, slots=True)
 class PropertyFormOptions:
-    """Tipos, situacoes, unidades federativas e regioes do formulario de propriedade."""
+    """Tipos, unidades federativas e regioes do formulario de propriedade.
+
+    Sem situacoes: a propriedade nasce Ativa e a situacao nao e escolhida no formulario
+    (ADR-037, item 4).
+    """
 
     types: tuple[SelectOption, ...]
-    statuses: tuple[SelectOption, ...]
     states: tuple[SelectOption, ...]
     regions: tuple[SelectOption, ...]
 
@@ -33,13 +36,6 @@ class PropertyFormOptions:
 _TYPES = (
     SelectOption("Hotel", PropertyType.HOTEL.value),
     SelectOption("Sede", PropertyType.HEADQUARTERS.value),
-)
-
-# So as situacoes aceitas no cadastro (`RN-ORG-199`). `inactive` fica de fora, porque a
-# inativacao tem rota propria (TASK-ORG-020, D5).
-_STATUSES = (
-    SelectOption("Ativa", PropertyStatus.ACTIVE.value),
-    SelectOption("Em implantação", PropertyStatus.IMPLEMENTATION.value),
 )
 
 
@@ -53,7 +49,6 @@ def property_form_options() -> PropertyFormOptions:
 
     return PropertyFormOptions(
         types=_TYPES,
-        statuses=_STATUSES,
         states=tuple(
             SelectOption(f"{state.code} — {state.name}", state.code) for state in list_states()
         ),
