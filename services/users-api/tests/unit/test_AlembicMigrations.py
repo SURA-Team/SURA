@@ -64,7 +64,7 @@ def test_User033aCriaAsColunasEOsIndicesEODowngradeOsRemove(
             str(index["name"]): (index["column_names"], bool(index["unique"])) for index in found
         }
 
-    command.upgrade(config, "20261029_user032b")
+    command.upgrade(config, "20261210_spec017a")
     previous_columns = columns()
     previous_indexes = {
         table: indexes(table) for table in ("invitation_cancellations", "user_official_links")
@@ -85,7 +85,7 @@ def test_User033aCriaAsColunasEOsIndicesEODowngradeOsRemove(
         declared = {index.name for index in Base.metadata.tables[table].indexes}
         assert declared == set(indexes(table))
 
-    command.downgrade(config, "20261029_user032b")
+    command.downgrade(config, "20261210_spec017a")
 
     assert columns() == previous_columns
     for table, expected in previous_indexes.items():

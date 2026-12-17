@@ -15,10 +15,10 @@ function propertyLabel(propertyName) {
 }
 
 /**
- * Textos dos PROP 13.24, 13.25 e 13.27. Os frames escrevem o nome com o artigo
- * ("da Sede Curitiba", "o Hotel Centro"), que muda com o nome; aqui o nome vem
- * depois de "propriedade", como nas mensagens de bloqueio (pedido à UX/UI no
- * PR #150). O erro da transferência não tem frame e segue o do PROP 13.25.
+ * Textos dos USR 15.56 e 15.57 e do PROP 13.27. O nome vem depois de
+ * "propriedade", como nas mensagens de bloqueio (DEC-078 q1); os PROP 13.24 a
+ * 13.27 ainda o escrevem com o artigo ("da Sede Curitiba"). O erro da
+ * transferência não tem frame e segue o do PROP 13.25.
  */
 export const NEW_PRIMARY_MESSAGES = Object.freeze({
   title: (propertyName) => `Novo principal da ${propertyLabel(propertyName)}`,

@@ -15,18 +15,24 @@ from chat_api.application.conversation_queries import (
     ConversationDetailsQueries,
     ConversationQueries,
 )
+from chat_api.application.conversation_request_queries import ConversationRequestQueries
+from chat_api.application.conversation_request_service import ConversationRequestService
 from chat_api.application.direct_conversation_service import DirectConversationService
 from chat_api.application.directory_queries import DirectoryQueries
 from chat_api.application.group_and_channel_service import GroupAndChannelService
 from chat_api.application.member_sync_service import MemberSyncService
+from chat_api.application.message_change_service import MessageChangeService
+from chat_api.application.message_service import MessageService
 from chat_api.application.ports.audit_trail import AuditTrail
 from chat_api.application.ports.directory import UserDirectory
 from chat_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
 )
-from chat_api.application.ports.repositories import UnitOfWork
+from chat_api.application.ports.repositories import RequestStatusReader, UnitOfWork
 from chat_api.application.profile_resolver import FreshUserLookup, ProfileResolver
+from chat_api.application.realtime_connection_service import RealtimeConnectionService
+from chat_api.application.receipt_service import ReceiptService
 from chat_api.domain.permissions import Principal
 from chat_api.infrastructure.audit import StructuredLogAuditTrail
 from chat_api.infrastructure.clients.auth_api_permission_resolver import (
@@ -51,6 +57,12 @@ from chat_api.infrastructure.database import (
     create_session_factory,
 )
 from chat_api.infrastructure.postgres_unit_of_work import PostgresUnitOfWork
+from chat_api.infrastructure.realtime.realtime_log import RealtimeLog
+from chat_api.infrastructure.receipt_log import ReceiptLog
+from chat_api.infrastructure.request_log import RequestLog
+from chat_api.infrastructure.request_status_reader import (
+    ParticipationRequestStatusReader,
+)
 from chat_api.settings import ChatSettings, DependencySettings, load_chat_settings
 
 # Onde o identificador de correlacao da requisicao fica guardado, decidido uma vez so.
@@ -79,10 +91,48 @@ def get_unit_of_work(
     return PostgresUnitOfWork(session_factory)
 
 
+@lru_cache
+def get_realtime_log() -> RealtimeLog:
+    return RealtimeLog(env=get_chat_settings().sura_env)
+
+
+def get_realtime_connection_service(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    settings: Annotated[ChatSettings, Depends(get_chat_settings)],
+) -> RealtimeConnectionService:
+    return RealtimeConnectionService(unit_of_work, public_url=settings.realtime_public_url)
+
+
+@lru_cache
+def get_receipt_log() -> ReceiptLog:
+    return ReceiptLog(env=get_chat_settings().sura_env)
+
+
+def get_request_status_reader() -> RequestStatusReader:
+    """Situacao de Solicitacoes (SPEC-023): o `request_status` da participacao (T059)."""
+
+    return ParticipationRequestStatusReader()
+
+
+def get_receipt_service(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    request_status: Annotated[RequestStatusReader, Depends(get_request_status_reader)],
+    log: Annotated[ReceiptLog, Depends(get_receipt_log)],
+) -> ReceiptService:
+    """Recibos de entrega e leitura (SPEC-025, T031)."""
+
+    return ReceiptService(unit_of_work, request_status, log)
+
+
 def get_member_sync_service(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    connections: Annotated[
+        RealtimeConnectionService, Depends(get_realtime_connection_service)
+    ],
+    log: Annotated[RealtimeLog, Depends(get_realtime_log)],
 ) -> MemberSyncService:
-    return MemberSyncService(unit_of_work)
+    # A inativacao fecha as conexoes em tempo real do colaborador (SPEC-024, FR-008).
+    return MemberSyncService(unit_of_work, connections=connections, log=log)
 
 
 @lru_cache
@@ -233,8 +283,9 @@ def get_conversation_queries(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
     member_sync: Annotated[MemberSyncService, Depends(get_member_sync_service)],
+    receipts: Annotated[ReceiptService, Depends(get_receipt_service)],
 ) -> ConversationQueries:
-    return ConversationQueries(unit_of_work, profiles, member_sync)
+    return ConversationQueries(unit_of_work, profiles, member_sync, receipts=receipts)
 
 
 def get_direct_conversation_service(
@@ -262,8 +313,63 @@ def get_group_and_channel_service(
     return GroupAndChannelService(unit_of_work, FreshUserLookup(users, profiles), audit_trail)
 
 
+def get_message_service(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
+    profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
+    settings: Annotated[ChatSettings, Depends(get_chat_settings)],
+    receipts: Annotated[ReceiptService, Depends(get_receipt_service)],
+) -> MessageService:
+    return MessageService(
+        unit_of_work,
+        FreshUserLookup(users, profiles),
+        profiles,
+        edit_window_seconds=settings.message_edit_window_seconds,
+        receipts=receipts,
+        request_log=RequestLog(env=settings.sura_env),
+    )
+
+
 def get_conversation_details_queries(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
 ) -> ConversationDetailsQueries:
     return ConversationDetailsQueries(unit_of_work, profiles)
+
+
+def get_request_log() -> RequestLog:
+    return RequestLog(env=get_chat_settings().sura_env)
+
+
+def get_conversation_request_service(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    log: Annotated[RequestLog, Depends(get_request_log)],
+    receipts: Annotated[ReceiptService, Depends(get_receipt_service)],
+) -> ConversationRequestService:
+    return ConversationRequestService(unit_of_work, log, receipts=receipts)
+
+
+def get_conversation_request_queries(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
+    receipts: Annotated[ReceiptService, Depends(get_receipt_service)],
+) -> ConversationRequestQueries:
+    return ConversationRequestQueries(unit_of_work, profiles, receipts=receipts)
+
+
+def get_message_change_service(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
+    profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    settings: Annotated[ChatSettings, Depends(get_chat_settings)],
+) -> MessageChangeService:
+    """Edicao e exclusao da mensagem (SPEC-031), com a consulta sem cache do envio."""
+
+    return MessageChangeService(
+        unit_of_work,
+        FreshUserLookup(users, profiles),
+        profiles,
+        audit_trail,
+        edit_window_seconds=settings.message_edit_window_seconds,
+    )

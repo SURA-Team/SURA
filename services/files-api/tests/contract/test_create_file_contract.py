@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from files_contract_support import (
     BUCKET,
+    CHAT_TOKEN,
     INVALID_TOKEN,
     NO_SUBJECT_TOKEN,
     PASSWORD_CHANGE_TOKEN,
@@ -64,11 +65,45 @@ def test_CriacaoGuardaORegistroEmQuarentenaComOResponsavelDoToken(api: ContractC
     assert record.purpose.value == "profilePhoto"
 
 
-def test_CriacaoSemNomeEAceita(api: ContractContext) -> None:
-    response = api.create(name=omit())
+@pytest.mark.parametrize("purpose", ["profilePhoto", "propertyPhoto"])
+def test_CriacaoSemNomeEAceitaForaDaBiblioteca(api: ContractContext, purpose: str) -> None:
+    response = api.create(name=omit(), purpose=purpose)
 
     assert response.status_code == 201
     assert api.repository.get_by_id(response.json()["data"]["fileId"]).name is None
+
+
+@pytest.mark.parametrize("purpose", [omit(), "general"])
+def test_BibliotecaExigeNome(api: ContractContext, purpose: Any) -> None:
+    # SPEC-001, FR-006 e T4: o nome e o unico detalhe do envio da biblioteca. Cobre
+    # US1-c5 no servidor.
+    response = api.create(name=omit(), purpose=purpose)
+
+    assert response.status_code == 400
+    assert _error(response) == {
+        "code": "VALIDATION_ERROR",
+        "message": "Um ou mais campos são inválidos.",
+        "details": {"field": "name"},
+    }
+
+
+@pytest.mark.parametrize("name", ["Relatório\x00.pdf", "linha\nquebrada", "tab\tinterno"])
+def test_NomeComCaractereDeControleERecusado(api: ContractContext, name: str) -> None:
+    response = api.create(name=name)
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {"field": "name"}
+    assert name not in response.text
+
+
+def test_NomeTiraOsEspacosDasPontas(api: ContractContext) -> None:
+    file_id = api.create(name="  Manual.pdf  ").json()["data"]["fileId"]
+
+    assert api.repository.get_by_id(file_id).name == "Manual.pdf"
+
+
+def test_NomeComExatamente255CaracteresEAceito(api: ContractContext) -> None:
+    assert api.create(name="a" * 255).status_code == 201
 
 
 @pytest.mark.parametrize("content_type", ["image/jpeg", "image/png", "image/webp", "image/heic"])
@@ -93,7 +128,7 @@ def test_EnvioAcimaDe10MBERecusado(api: ContractContext) -> None:
 
 @pytest.mark.parametrize(
     "content_type",
-    ["image/gif", "application/pdf", "image/jpg", "IMAGE/JPEG", "image/svg+xml", ""],
+    ["image/gif", "image/jpg", "IMAGE/JPEG", "image/svg+xml", "application/zip", ""],
 )
 def test_TipoNaoAceitoERecusadoCom400EValidationError(
     api: ContractContext,
@@ -193,3 +228,102 @@ def test_CorrelacaoRecebidaChegaAAuth(api: ContractContext) -> None:
     )
 
     assert api.resolver.calls[-1][1] == "corr-arq-1"
+
+
+# SPEC-001: tipos e tamanhos por finalidade e por ambiente (ADR-015, ADR-053 e ADR-054).
+
+DOCUMENT_TYPES = [
+    "application/pdf",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "text/plain",
+    "text/csv",
+]
+MAX_DOCUMENT_SIZE_BYTES = 26_214_400
+
+
+@pytest.mark.parametrize("content_type", DOCUMENT_TYPES)
+def test_DocumentoSemVarreduraConfiguradaERecusadoComoTipoNaoAceito(
+    api: ContractContext, content_type: str
+) -> None:
+    # ADR-053, item 2: sem varredura configurada, documento e tipo nao aceito.
+    response = api.create(contentType=content_type, name="Manual")
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {"field": "contentType"}
+
+
+@pytest.mark.parametrize("content_type", DOCUMENT_TYPES)
+def test_DocumentoComVarreduraConfiguradaEAceitoNaBiblioteca(
+    api: ContractContext, content_type: str
+) -> None:
+    api.policy.scan_configured = True
+
+    response = api.create(contentType=content_type, name="Manual", sizeBytes=MAX_DOCUMENT_SIZE_BYTES)
+
+    assert response.status_code == 201
+
+
+def test_DocumentoAcimaDe25MBERecusadoPeloEsquema(api: ContractContext) -> None:
+    api.policy.scan_configured = True
+
+    response = api.create(contentType="application/pdf", sizeBytes=MAX_DOCUMENT_SIZE_BYTES + 1)
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {"field": "sizeBytes"}
+
+
+@pytest.mark.parametrize("purpose", ["profilePhoto", "propertyPhoto"])
+def test_FotoSoAceitaImagem(api: ContractContext, purpose: str) -> None:
+    api.policy.scan_configured = True
+
+    response = api.create(contentType="application/pdf", purpose=purpose)
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {"field": "contentType"}
+
+
+def test_AudioSoNoAnexoDoChat(api: ContractContext) -> None:
+    api.policy.scan_configured = True
+
+    biblioteca = api.create(contentType="audio/mp4")
+    chat = api.create(token=CHAT_TOKEN, contentType="audio/mp4", purpose="chatAttachment")
+
+    assert biblioteca.status_code == 400
+    assert _error(biblioteca)["details"] == {"field": "contentType"}
+    assert chat.status_code == 201
+
+
+def test_ImagemAcimaDe10MBERecusadaMesmoComVarredura(api: ContractContext) -> None:
+    # Cobre US1-c4 no servidor: o limite e o do tipo, e nao o maximo do esquema.
+    api.policy.scan_configured = True
+
+    response = api.create(sizeBytes=MAX_SIZE_BYTES + 1)
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {"field": "sizeBytes"}
+
+
+def test_AnexoDoChatExigeAPermissaoPropria(api: ContractContext) -> None:
+    # ADR-054, item 4: `files.files.create` nao cria anexo do Chat. Cobre US1-c8.
+    response = api.create(purpose="chatAttachment")
+
+    assert response.status_code == 403
+    assert _error(response)["details"] == {
+        "requiredPermission": "files.chatAttachments.create"
+    }
+
+
+def test_PermissaoDoAnexoNaoCriaArquivoDaBiblioteca(api: ContractContext) -> None:
+    response = api.create(token=CHAT_TOKEN)
+
+    assert response.status_code == 403
+    assert _error(response)["details"] == {"requiredPermission": "files.files.create"}
+
+
+def test_SemPermissaoORecusoVemAntesDaPolitica(api: ContractContext) -> None:
+    # Quem nao pode enviar nao descobre o que a politica aceitaria.
+    response = api.create(token=READER_TOKEN, contentType="application/pdf", name=omit())
+
+    assert response.status_code == 403

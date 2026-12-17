@@ -43,6 +43,8 @@ from users_api.settings import UsersSettings
 SERVICE_IDENTIFIER = "usuarios"
 _STRUCTURE = frozenset({"estrutura-organizacional"})
 _AUTH = frozenset({"autenticacao-e-acessos"})
+# Arquivos mostra o nome de quem enviou o arquivo (SPEC-001, T089).
+_STRUCTURE_AND_FILES = frozenset({"estrutura-organizacional", "arquivos"})
 _CHAT_AND_TASKS = frozenset({"chat", "gerenciamento-de-tarefas"})
 # Copia de `x-sura-consumidor` do contrato de Usuarios, conferida por teste de contrato.
 # `registerPermissionCatalog` e consumida por todos os servicos do SURA.
@@ -54,7 +56,7 @@ INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
     "cancelPendingInvitations": _STRUCTURE,
     "listPropertyJobTitles": _STRUCTURE,
     "listPropertyManagerCandidates": _STRUCTURE,
-    "lookupUsersByIds": _STRUCTURE,
+    "lookupUsersByIds": _STRUCTURE_AND_FILES,
     "getUserOfficialLink": _STRUCTURE,
     "findUserIdentityByEmail": _AUTH,
     "getUserIdentity": _AUTH,

@@ -13,6 +13,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
+from sqlalchemy.exc import InterfaceError, OperationalError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from sura_common.responses import build_error_response
 
@@ -26,7 +27,14 @@ from chat_api.application.errors import (
     DependencyUnavailableError,
     InvalidCursorError,
     InvalidFieldError,
+    MessageCategoryLimitReachedError,
+    MessageCategoryNameTakenError,
+    MessageCategoryNotFoundError,
+    MessageClientIdConflictError,
+    MessageNotFoundError,
+    MessageWindowExpiredError,
     PermissionDeniedError,
+    PinnedMessagesLimitReachedError,
 )
 from chat_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -38,6 +46,8 @@ from chat_api.domain.conversation import (
     InvalidConversationNameError,
     SameParticipantDirectConversationError,
 )
+from chat_api.domain.message import InvalidMessageBodyError, InvalidMessageKindError
+from chat_api.domain.saved_messages import InvalidCategoryNameError
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
 VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
@@ -55,6 +65,12 @@ CONVERSATION_USER_UNAVAILABLE_CODE = "CONVERSATION_USER_UNAVAILABLE"
 CONVERSATION_USER_UNAVAILABLE_MESSAGE = "Um ou mais colegas não estão disponíveis."
 CONVERSATION_OWNER_SUCCESSOR_REQUIRED_CODE = "CONVERSATION_OWNER_SUCCESSOR_REQUIRED"
 CONVERSATION_OWNER_SUCCESSOR_REQUIRED_MESSAGE = "Escolha o novo dono antes de sair."
+MESSAGE_CLIENT_ID_CONFLICT_CODE = "MESSAGE_CLIENT_ID_CONFLICT"
+MESSAGE_CLIENT_ID_CONFLICT_MESSAGE = "Esta mensagem já foi enviada com outro conteúdo."
+MESSAGE_NOT_FOUND_CODE = "MESSAGE_NOT_FOUND"
+MESSAGE_NOT_FOUND_MESSAGE = "Mensagem não encontrada."
+MESSAGE_WINDOW_EXPIRED_CODE = "MESSAGE_WINDOW_EXPIRED"
+MESSAGE_WINDOW_EXPIRED_MESSAGE = "O prazo para editar ou excluir esta mensagem terminou."
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente."
 NOT_FOUND_CODE = "NOT_FOUND"
@@ -200,6 +216,42 @@ def register_error_handlers(app: FastAPI) -> None:
         del request, exc
         return validation_error_response([{"loc": ("body", "name")}])
 
+    async def on_client_id_conflict(
+        request: Request, exc: MessageClientIdConflictError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            MESSAGE_CLIENT_ID_CONFLICT_CODE,
+            MESSAGE_CLIENT_ID_CONFLICT_MESSAGE,
+        )
+
+    async def on_invalid_body(request: Request, exc: InvalidMessageBodyError) -> JSONResponse:
+        # Aponta `body` sem dizer o motivo nem ecoar o texto (ADR-011).
+        del request, exc
+        return validation_error_response([{"loc": ("body", "body")}])
+
+    async def on_invalid_kind(request: Request, exc: InvalidMessageKindError) -> JSONResponse:
+        # SPEC-031: `kind` fora da lista, sem ecoar o valor (ADR-011).
+        del request, exc
+        return validation_error_response([{"loc": ("body", "kind")}])
+
+    async def on_message_not_found(request: Request, exc: MessageNotFoundError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_404_NOT_FOUND, MESSAGE_NOT_FOUND_CODE, MESSAGE_NOT_FOUND_MESSAGE
+        )
+
+    async def on_window_expired(
+        request: Request, exc: MessageWindowExpiredError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            MESSAGE_WINDOW_EXPIRED_CODE,
+            MESSAGE_WINDOW_EXPIRED_MESSAGE,
+        )
+
     async def on_invalid_cursor(request: Request, exc: InvalidCursorError) -> JSONResponse:
         del request, exc
         return validation_error_response([{"loc": ("query", "cursor")}])
@@ -235,9 +287,18 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(InvalidFieldError, on_invalid_field)
     app.add_exception_handler(InvalidConversationNameError, on_invalid_name)
     app.add_exception_handler(InvalidCursorError, on_invalid_cursor)
+    app.add_exception_handler(MessageClientIdConflictError, on_client_id_conflict)
+    app.add_exception_handler(InvalidMessageBodyError, on_invalid_body)
+    app.add_exception_handler(InvalidMessageKindError, on_invalid_kind)
+    app.add_exception_handler(MessageNotFoundError, on_message_not_found)
+    app.add_exception_handler(MessageWindowExpiredError, on_window_expired)
     app.add_exception_handler(DependencyUnavailableError, on_unavailable)
     app.add_exception_handler(PermissionResolutionUnavailableError, on_unavailable)
+    # Banco do Chat fora do ar: 503 sem detalhe, e nada gravado (SPEC-024, cenario 3.5).
+    app.add_exception_handler(OperationalError, on_unavailable)
+    app.add_exception_handler(InterfaceError, on_unavailable)
     app.add_exception_handler(StarletteHTTPException, on_http_exception)
+    register_saved_message_error_handlers(app)
 
 
 _LOCATION_PREFIXES = {"body", "query", "path", "header"}
@@ -255,3 +316,63 @@ def _first_field(errors: list[Any]) -> str | None:
             return names[-1]
 
     return None
+
+
+# SPEC-034: mensagens fixadas, favoritas e categorias (contrato de Chat 0.5.0).
+# `MESSAGE_NOT_FOUND_CODE` e `MESSAGE_NOT_FOUND_MESSAGE` vêm da SPEC-031, acima.
+
+MESSAGE_CATEGORY_NOT_FOUND_CODE = "MESSAGE_CATEGORY_NOT_FOUND"
+MESSAGE_CATEGORY_NOT_FOUND_MESSAGE = "Categoria não encontrada."
+PINNED_MESSAGES_LIMIT_REACHED_CODE = "PINNED_MESSAGES_LIMIT_REACHED"
+PINNED_MESSAGES_LIMIT_REACHED_MESSAGE = "Já há 3 mensagens fixadas."
+MESSAGE_CATEGORY_NAME_TAKEN_CODE = "MESSAGE_CATEGORY_NAME_TAKEN"
+MESSAGE_CATEGORY_NAME_TAKEN_MESSAGE = "Já existe uma categoria com esse nome."
+MESSAGE_CATEGORY_LIMIT_REACHED_CODE = "MESSAGE_CATEGORY_LIMIT_REACHED"
+MESSAGE_CATEGORY_LIMIT_REACHED_MESSAGE = "Você já tem 20 categorias."
+
+# Erro -> (status, codigo, mensagem). Nenhum leva `details`.
+_SAVED_MESSAGE_ERRORS: dict[type[Exception], tuple[int, str, str]] = {
+    MessageNotFoundError: (
+        status.HTTP_404_NOT_FOUND, MESSAGE_NOT_FOUND_CODE, MESSAGE_NOT_FOUND_MESSAGE
+    ),
+    MessageCategoryNotFoundError: (
+        status.HTTP_404_NOT_FOUND,
+        MESSAGE_CATEGORY_NOT_FOUND_CODE,
+        MESSAGE_CATEGORY_NOT_FOUND_MESSAGE,
+    ),
+    PinnedMessagesLimitReachedError: (
+        status.HTTP_409_CONFLICT,
+        PINNED_MESSAGES_LIMIT_REACHED_CODE,
+        PINNED_MESSAGES_LIMIT_REACHED_MESSAGE,
+    ),
+    MessageCategoryNameTakenError: (
+        status.HTTP_409_CONFLICT,
+        MESSAGE_CATEGORY_NAME_TAKEN_CODE,
+        MESSAGE_CATEGORY_NAME_TAKEN_MESSAGE,
+    ),
+    MessageCategoryLimitReachedError: (
+        status.HTTP_409_CONFLICT,
+        MESSAGE_CATEGORY_LIMIT_REACHED_CODE,
+        MESSAGE_CATEGORY_LIMIT_REACHED_MESSAGE,
+    ),
+}
+
+
+def register_saved_message_error_handlers(app: FastAPI) -> None:
+    """Respostas dos erros da SPEC-034, chamado no fim de `register_error_handlers`."""
+
+    async def on_saved_message_error(request: Request, exc: Exception) -> JSONResponse:
+        del request
+        status_code, code, message = _SAVED_MESSAGE_ERRORS[type(exc)]
+        return error_response(status_code, code, message)
+
+    async def on_invalid_category_name(
+        request: Request, exc: InvalidCategoryNameError
+    ) -> JSONResponse:
+        # Aponta `name` sem dizer o motivo nem ecoar o nome (ADR-011).
+        del request, exc
+        return validation_error_response([{"loc": ("body", "name")}])
+
+    for error_type in _SAVED_MESSAGE_ERRORS:
+        app.add_exception_handler(error_type, on_saved_message_error)
+    app.add_exception_handler(InvalidCategoryNameError, on_invalid_category_name)

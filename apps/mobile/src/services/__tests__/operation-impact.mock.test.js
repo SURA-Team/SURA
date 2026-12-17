@@ -30,6 +30,7 @@ const {
 const { resetPropertiesMock } = require("../properties/properties-service.mock");
 const { resetUsersMock } = require("../users/users-service.mock");
 const { listUsers } = require("../users/users-service");
+const { PENDING_INVITATION_FILTER } = require("../users/user-status");
 const { resetJobTitles } = require("../mocks/job-titles-store");
 const {
   replaceSectorIdsOfType,
@@ -123,8 +124,13 @@ describe("inativação de propriedade", () => {
 
     expect(result.property.status).toBe("inactive");
     expect(result.effects).toEqual({ cancelledInvitationsCount: 1 });
+    // A listagem mostra o convite cancelado (DEC-072 q6): o que não pode sobrar é convite pendente.
     const { pagination } = await listUsers(
-      { page: 1, pageSize: 10, filters: { propertyId: "property-10" } },
+      {
+        page: 1,
+        pageSize: 10,
+        filters: { propertyId: "property-10", status: [PENDING_INVITATION_FILTER] },
+      },
       HR,
     );
     expect(pagination.totalItems).toBe(0);

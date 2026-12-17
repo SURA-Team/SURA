@@ -693,7 +693,7 @@ def inviter_of(user: UserModel | None) -> Inviter | None:
     if user.first_name and user.last_name:
         return Inviter(user_id=user.id, name=f"{user.first_name} {user.last_name}")
 
-    return Inviter(user_id=user.id, name=user.email)
+    return Inviter(user_id=user.id, name=user.email, name_is_email=True)
 
 
 def _manageable(

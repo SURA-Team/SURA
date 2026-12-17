@@ -81,6 +81,8 @@ ERROR_CODE_CATALOG = frozenset(
         "USER_INVITATION_ALREADY_PENDING",
         "USER_EMAIL_BELONGS_TO_INACTIVE_USER",
         "USER_CPF_ALREADY_IN_USE",
+        # Limite de recusas por CPF em uso (ADR-057, plano da SPEC-017, D4)
+        "USER_CPF_ATTEMPTS_EXCEEDED",
         "USER_INVALID_STATE",
         "ADDRESS_NOT_FOUND",
         # `transferUser` no contrato de Usuarios (TASK-USER-017)

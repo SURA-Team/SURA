@@ -35,8 +35,14 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {boolean} [optional] mostra "Opcional" à direita do rótulo, como nos
  *   frames do cadastro e da edição de propriedade (SPEC-005, FR-026).
  * @param {"default" | "edit"} [appearance] `FIELD_APPEARANCES`.
+ * @param {object} [labelStyle] ajuste do rótulo para frames que o desenham
+ *   diferente, como os do envio de arquivo (ARQ 01.03 e 01.04).
+ * @param {object} [inputStyle] ajuste da caixa do campo, pelo mesmo motivo.
  * @param {boolean} [disabled] campo que ainda não aceita digitação, com o fundo
  *   cinza, como a hora do prazo antes da data (TAR 35.01).
+ * @param {string} [counter] opcional: contador à direita da linha do erro ou
+ *   da dica, como o "14/40" do nome da categoria (SPEC-034, CHAT 34.13 e
+ *   34.19). Sem ele, a linha abaixo do campo fica como antes.
  */
 export const HINT_TONES = Object.freeze({
   DEFAULT: "default",
@@ -53,12 +59,12 @@ const HINT_TONE_STYLES = {
  * Rótulo do campo, com "Opcional" à direita quando o campo não é obrigatório
  * (SPEC-005, FR-026; frames PROP 05.05 e 13.01).
  */
-export function FieldLabel({ label, optional = false }) {
-  if (!optional) return <Text style={styles.label}>{label}</Text>;
+export function FieldLabel({ label, optional = false, style }) {
+  if (!optional) return <Text style={[styles.label, style]}>{label}</Text>;
 
   return (
     <View style={styles.labelRow}>
-      <Text style={[styles.label, styles.labelText]}>{label}</Text>
+      <Text style={[styles.label, styles.labelText, style]}>{label}</Text>
       <Text style={styles.optional}>Opcional</Text>
     </View>
   );
@@ -91,10 +97,14 @@ export default function TextField({
   optional = false,
   disabled = false,
   appearance = FIELD_APPEARANCES.DEFAULT,
+  counter,
   accessibilityState,
   inputRef,
   onFocus,
   style,
+  labelStyle,
+  inputStyle,
+  iconLeft,
   ...textInputProps
 }) {
   const internalRef = useRef(null);
@@ -103,7 +113,7 @@ export default function TextField({
 
   return (
     <View style={[styles.container, style]}>
-      <FieldLabel label={label} optional={optional} />
+      <FieldLabel label={label} optional={optional} style={labelStyle} />
 
       {locked ? (
         <View
@@ -115,6 +125,31 @@ export default function TextField({
             {value}
           </Text>
           <Icon color={colors.palette.grey[500]} name="lock" size={16} />
+        </View>
+      ) : iconLeft ? (
+        // Ícone à esquerda, dentro da borda do campo (ex.: calendário, ARQ 01.33).
+        <View
+          style={[
+            styles.input,
+            error && styles.inputError,
+            error && errorTone === "warning" && styles.inputWarning,
+            disabled && styles.inputDisabled,
+          ]}
+        >
+          <Icon color={colors.palette.grey[500]} name={iconLeft} size={18} />
+          <TextInput
+            accessibilityLabel={label}
+            accessibilityState={{ ...accessibilityState, disabled, invalid: Boolean(error) }}
+            onChangeText={onChangeText}
+            onFocus={handleFocus}
+            placeholder={placeholder}
+            placeholderTextColor={colors.palette.grey[500]}
+            ref={effectiveRef}
+            style={[styles.inputText, styles.inputWithIcon, inputStyle]}
+            value={value}
+            {...textInputProps}
+            editable={disabled ? false : textInputProps.editable}
+          />
         </View>
       ) : (
         <TextInput
@@ -129,6 +164,7 @@ export default function TextField({
           style={[
             styles.input,
             styles.inputText,
+            inputStyle,
             appearance === FIELD_APPEARANCES.EDIT && styles.inputEdit,
             multiline && styles.inputMultiline,
             error && styles.inputError,
@@ -141,7 +177,18 @@ export default function TextField({
         />
       )}
 
-      {error ? (
+      {counter ? (
+        <View style={styles.counterRow}>
+          <View style={styles.counterMessage}>
+            {error ? (
+              <FieldError message={error} tone={errorTone} />
+            ) : hint ? (
+              <FieldHint hint={hint} tone={hintTone} />
+            ) : null}
+          </View>
+          <Text style={styles.counter}>{counter}</Text>
+        </View>
+      ) : error ? (
         <FieldError message={error} tone={errorTone} />
       ) : hint ? (
         <FieldHint hint={hint} tone={hintTone} />
@@ -192,7 +239,17 @@ export const fieldStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   container: { gap: 6 },
   ...fieldStyles,
+  inputWithIcon: { flex: 1, height: "100%", padding: 0 },
   hintRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  counterRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
+  counterMessage: { flex: 1 },
+  counter: {
+    ...fontVariants.inter.medium,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
+    textAlign: "right",
+  },
   labelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   labelText: { flex: 1 },
   optional: {

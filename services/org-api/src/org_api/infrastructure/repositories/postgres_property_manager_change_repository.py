@@ -13,9 +13,13 @@ from org_api.application.ports.property_manager_change_repository import (
     OperationAlreadyRecordedError,
 )
 from org_api.domain.property import Property
+from org_api.domain.property_sector_managers import PropertySectorManagers
 from org_api.infrastructure.database.models import PropertyManagerChangeModel
 from org_api.infrastructure.repositories.postgres_property_repository import (
     save_property,
+)
+from org_api.infrastructure.repositories.postgres_property_sector_manager_repository import (
+    write_sector_lists,
 )
 
 
@@ -30,7 +34,12 @@ class PostgresPropertyManagerChangeRepository:
             model = session.get(PropertyManagerChangeModel, operation_id)
             return _to_record(model) if model is not None else None
 
-    def apply(self, record: AppliedManagerChange, properties: Sequence[Property]) -> None:
+    def apply(
+        self,
+        record: AppliedManagerChange,
+        properties: Sequence[Property],
+        sector_lists: Sequence[PropertySectorManagers] = (),
+    ) -> None:
         try:
             with self._session_factory.begin() as session:
                 # A chave vem primeiro: uma chamada simultanea com a mesma chave para aqui,
@@ -48,6 +57,9 @@ class PostgresPropertyManagerChangeRepository:
                 session.flush()
                 for prop in properties:
                     save_property(session, prop)
+                # A saida do usuario das listas do setor, na mesma transacao (SPEC-009, D3).
+                if sector_lists:
+                    write_sector_lists(session, sector_lists)
         except IntegrityError as exc:
             if self.get(record.operation_id) is not None:
                 raise OperationAlreadyRecordedError from exc

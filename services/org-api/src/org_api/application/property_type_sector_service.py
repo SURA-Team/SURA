@@ -37,6 +37,7 @@ from org_api.application.ports.sector_catalog import SectorCatalog, SectorRef
 from org_api.application.ports.sector_link_counter import (
     SectorLinkCountUnavailableError,
 )
+from org_api.application.sector_manager_endings import record_ended_sector_managers
 from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.operation_impact import OperationImpact
 from org_api.domain.permissions import (
@@ -45,6 +46,7 @@ from org_api.domain.permissions import (
     Principal,
 )
 from org_api.domain.property import PropertyType
+from org_api.domain.property_sector_managers import ENDED_SECTOR_REMOVED_FROM_TYPE
 from org_api.domain.property_type_sectors import PropertyTypeSectors, unique_in_order
 
 PROPERTY_TYPE_RESOURCE_TYPE = "property_type"
@@ -158,14 +160,26 @@ class PropertyTypeSectorService:
                     ]
                 )
 
+        # O setor retirado perde os responsaveis nas propriedades do tipo, na mesma
+        # transacao, com o motivo `sectorRemovedFromType` (SPEC-009, research D7).
         with cancellation.guard():
-            replaced = self._repository.replace(
+            replacement = self._repository.replace_with_ended_managers(
                 property_type, wanted, expected_version, before_commit=before_commit
             )
         self._audit(property_type, principal, correlation_id, cancellation.audit_metadata())
+        record_ended_sector_managers(
+            self._audit_trail,
+            replacement.ended_sector_managers,
+            ENDED_SECTOR_REMOVED_FROM_TYPE,
+            principal.user_id,
+            correlation_id,
+            self._audit_event_id_factory,
+            self._clock,
+        )
 
         return replace(
-            self._view(replaced), cancelled_invitations_count=cancellation.cancelled_count
+            self._view(replacement.sectors),
+            cancelled_invitations_count=cancellation.cancelled_count,
         )
 
     def _ensure_sectors_exist(self, sector_ids: tuple[str, ...]) -> None:

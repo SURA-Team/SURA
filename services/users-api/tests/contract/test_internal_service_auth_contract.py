@@ -210,7 +210,7 @@ def test_ListaDeConsumidoresEAMesmaDoContratoDeUsuarios() -> None:
         "cancelPendingInvitations": {STRUCTURE},
         "listPropertyJobTitles": {STRUCTURE},
         "listPropertyManagerCandidates": {STRUCTURE},
-        "lookupUsersByIds": {STRUCTURE},
+        "lookupUsersByIds": {STRUCTURE, FILES},
         "getUserOfficialLink": {STRUCTURE},
         "findUserIdentityByEmail": {AUTH},
         "getUserIdentity": {AUTH},

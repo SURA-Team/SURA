@@ -7,7 +7,7 @@ sao dubles, como em `test_self_registration_contract`.
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 
 import pytest
@@ -22,7 +22,12 @@ from users_api.api.dependencies import (
     get_structure_directory,
     get_user_directory,
 )
-from users_api.api.self_registration import get_self_profile_repository
+from users_api.api.self_registration import (
+    get_files_api_links_client,
+    get_files_api_photo_status_client,
+    get_self_profile_repository,
+)
+from users_api.application.errors import InvalidFieldError, ProfilePhotoUnavailableError
 from users_api.domain.audit import AuditAction
 from users_api.domain.invitation import LinkNames, NamedRef
 from users_api.domain.permissions import Principal
@@ -66,10 +71,43 @@ class FakeStructure:
 
 
 @dataclass
+class FakeLinks:
+    """`linkFile` de mentira (SPEC-017, D5)."""
+
+    error: Exception | None = None
+    calls: list[tuple[str, str]] = field(default_factory=list)
+
+    def for_request(self, access_token: str, correlation_id: str | None) -> FakeLinks:
+        del access_token, correlation_id
+        return self
+
+    def link(self, file_id: str, user_id: str) -> None:
+        self.calls.append((file_id, user_id))
+        if self.error is not None:
+            raise self.error
+
+
+@dataclass
+class FakePhotoStatuses:
+    """`issueFileReadUrl` de mentira: a situacao da foto por `photoFileId` (SPEC-017)."""
+
+    by_file: dict[str, str | None] = field(default_factory=dict)
+
+    def for_request(self, access_token: str, correlation_id: str | None) -> FakePhotoStatuses:
+        del access_token, correlation_id
+        return self
+
+    def status(self, file_id: str) -> str | None:
+        return self.by_file.get(file_id, "verifying")
+
+
+@dataclass
 class Api:
     client: TestClient
     factory: sessionmaker[Session]
     audit: InMemoryAuditTrail
+    links: FakeLinks
+    photo_statuses: FakePhotoStatuses
 
     def patch(self, token: str, body: dict):
         return self.client.patch(
@@ -122,7 +160,7 @@ def api() -> Iterator[Api]:
             )
         )
 
-    audit = InMemoryAuditTrail()
+    audit, links, photo_statuses = InMemoryAuditTrail(), FakeLinks(), FakePhotoStatuses()
     app.dependency_overrides[get_permission_resolver] = lambda: FakeResolver()
     app.dependency_overrides[get_self_profile_repository] = lambda: (
         PostgresSelfProfileRepository(factory)
@@ -133,9 +171,11 @@ def api() -> Iterator[Api]:
     )
     app.dependency_overrides[get_structure_directory] = lambda: FakeStructure()
     app.dependency_overrides[get_audit_trail] = lambda: audit
+    app.dependency_overrides[get_files_api_links_client] = lambda: links
+    app.dependency_overrides[get_files_api_photo_status_client] = lambda: photo_statuses
 
     try:
-        yield Api(TestClient(app), factory, audit)
+        yield Api(TestClient(app), factory, audit, links, photo_statuses)
     finally:
         app.dependency_overrides.clear()
 
@@ -339,3 +379,53 @@ def test_parametro_de_consulta_retorna_400(api: Api) -> None:
 
     assert response.status_code == 400
     assert _error(response)["code"] == "VALIDATION_ERROR"
+
+
+# --- Foto nova vinculada antes de gravar (SPEC-017, D5, T062) -------------------------
+
+
+def test_foto_nova_e_vinculada_antes_de_gravar_e_traz_photo_status(api: Api) -> None:
+    response = api.patch("ativo", {"photoFileId": "file-nova"})
+
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["photoFileId"] == "file-nova"
+    assert data["photoStatus"] == "verifying"
+    assert api.links.calls == [("file-nova", "ativo")]
+    assert api.user("ativo").photo_file_id == "file-nova"
+
+
+def test_foto_removida_no_arquivos_responde_400_e_nada_muda(api: Api) -> None:
+    api.links.error = InvalidFieldError("photoFileId")
+
+    response = api.patch("ativo", {"photoFileId": "file-x", "phone": "+5541988887777"})
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {"field": "photoFileId"}
+    user = api.user("ativo")
+    assert user.photo_file_id is None
+    assert user.phone == "+5541999990000"
+
+
+def test_arquivos_indisponivel_no_vinculo_responde_503_e_nada_muda(api: Api) -> None:
+    api.links.error = ProfilePhotoUnavailableError()
+
+    response = api.patch("ativo", {"photoFileId": "file-nova"})
+
+    assert response.status_code == 503
+    assert _error(response)["code"] == "SERVICE_UNAVAILABLE"
+    assert api.user("ativo").photo_file_id is None
+
+
+def test_remover_a_foto_nao_chama_o_vinculo(api: Api) -> None:
+    api.patch("ativo", {"photoFileId": None})
+
+    assert api.links.calls == []
+
+
+def test_fora_de_active_nao_vincula_a_foto(api: Api) -> None:
+    response = api.patch("pendente", {"photoFileId": "file-nova"})
+
+    assert response.status_code == 409
+    assert api.links.calls == []
+

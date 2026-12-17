@@ -9,6 +9,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
+from openapi_support import assert_matches
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -242,6 +243,15 @@ def test_quem_convida_sem_nome_aparece_pelo_email(api: Api) -> None:
     data = api.invite().json()["data"]
 
     assert data["invitation"]["invitedBy"] == {"id": "user-admin", "name": "ana.prado@exemplo.com"}
+
+
+def test_convite_sem_personal_data_read_devolve_o_email_completo(api: Api) -> None:
+    # ADR-055, item 6: quem convida ve o e-mail que ele mesmo informou.
+    body = api.invite().json()
+
+    assert_matches(body, "UserEnvelope")
+    assert body["data"]["email"] == "nova@exemplo.com"
+    assert "maskedEmail" not in body["data"]
 
 
 # Criterios 2 a 5 ---------------------------------------------------------------------

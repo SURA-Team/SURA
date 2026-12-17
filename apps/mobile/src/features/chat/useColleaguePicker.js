@@ -11,6 +11,10 @@ import useDirectorySearch from "./useDirectorySearch";
  * escolhidos. Os colegas escolhidos ficam mesmo quando a busca muda. Tudo fica
  * só na memória da tela: nada do Chat é guardado no aparelho (DEC-017 q4).
  *
+ * No grupo e no canal manual, a busca vem sem as pessoas de perfil restrito, se
+ * quem escolhe não tem a permissão (SPEC-023, cenários 4.1 e 4.7; CHAT 23.19;
+ * ADR-064). O servidor recusa mesmo assim.
+ *
  * @param {{ roles?: string[], userId?: string }} context quem pergunta; só o
  *   mock o usa.
  */
@@ -19,7 +23,7 @@ export default function useColleaguePicker(context) {
   // O termo curto vale na hora: apagar a busca não mostra, por um instante, o
   // resultado anterior.
   const term = useDebouncedValue(search.trim(), 300, { isImmediate: (value) => !isSearchable(value) });
-  const results = useDirectorySearch(term, context);
+  const results = useDirectorySearch(term, context, { excludeRestricted: true });
   const [selected, setSelected] = useState([]);
 
   const selectedIds = useMemo(() => selected.map((profile) => profile.id), [selected]);
