@@ -2,22 +2,39 @@
 // (TASK-ORG-013; CARG 02.1 a 02.8 e 04 a 04.3; seção 7.2 da especificação de
 // UX/UI).
 //
-// O cargo do catálogo não tem setor (RN-ORG-201). O cadastro pede um perfil,
-// sem o `admin`, gravado na segunda etapa (`replaceJobTitleRoles`, ADR-030),
-// como lista de um item. Um perfil só é decisão de Eduardo Kipper de 2026-10-22
-// para o MVP; o ADR-030 fala em "ao menos um". A edição não oferece perfis nem cargo superior, que ficam no menu
+// O cargo do catálogo não tem setor (RN-ORG-201). O cadastro pede ao menos um
+// perfil, sem o `admin`, gravado na segunda etapa (`replaceJobTitleRoles`,
+// ADR-030); os perfis são escolhidos numa folha de seleção múltipla (SPEC-007,
+// D16). A edição não oferece perfis nem cargo superior, que ficam no menu
 // Vínculos (TASK-ORG-018), com rota própria para o cargo superior
 // (`updateJobTitleParent`).
 
 import { ApiRequestError } from "@/services/http/errors";
 
+// Textos dos erros de campo como no CARG 07.19 e 07.21 (conferência com o
+// Figma de 2026-12-11; SPEC-007, D18). O nome vale também para a edição, que
+// não tem frame: é o mesmo campo.
 export const JOB_TITLE_FIELD_MESSAGES = Object.freeze({
-  required: "Campo obrigatório.",
+  required: "Informe o nome do cargo.",
   nameTaken: "Já existe um cargo com este nome no SURA.",
-  // Sem texto no Conteúdo e Mensagens: provisório, no padrão de "Selecione ao
-  // menos um setor para o tipo." (seção 4.5), no singular de um perfil por cargo.
-  rolesRequired: "Selecione um perfil.",
+  rolesRequired: "Escolha pelo menos um perfil.",
 });
+
+/**
+ * Aviso do topo do cartão "Dados do cargo" (CARG 07.19): só para campos que a
+ * pessoa precisa preencher. O nome já usado (CARG 07.21) mostra só o erro do
+ * campo, sem o aviso.
+ */
+export function formatJobTitleFormNotice(errors) {
+  const fields = Object.keys(errors).filter(
+    (field) => errors[field] !== JOB_TITLE_FIELD_MESSAGES.nameTaken,
+  );
+
+  if (fields.length === 0) return null;
+  return fields.length === 1
+    ? "Preencha o campo destacado para continuar."
+    : "Preencha os campos destacados para continuar.";
+}
 
 export const INITIAL_JOB_TITLE_FORM_VALUES = Object.freeze({
   name: "",
@@ -43,11 +60,14 @@ export function validateNewJobTitleForm(values) {
   return errors;
 }
 
-/** Perfis oferecidos no cadastro: todos, menos os protegidos, como o `admin`. */
+/**
+ * Perfis oferecidos no cadastro: todos, menos os protegidos, como o `admin`. A
+ * folha mostra só o nome de cada perfil (CARG 07.15).
+ */
 export function toRoleOptions(roles = []) {
   return roles
     .filter((role) => !role.protected)
-    .map((role) => ({ label: role.name, value: role.code, description: role.description }));
+    .map((role) => ({ label: role.name, value: role.code }));
 }
 
 /**
@@ -79,6 +99,18 @@ export function hasJobTitleChanges(values, savedValues) {
  *
  * Devolve `{ field, fieldMessage, message }`.
  */
+// Aviso da edição na falha de rede ao salvar. A edição não tem frame de sem
+// conexão: o texto segue o da DEC-031 q3, que a DEC-096 q3 trocou só nas
+// faixas desenhadas. PENDENTE (UX/UI): texto próprio da edição, se houver.
+export const JOB_TITLE_OFFLINE_MESSAGE = "Sem conexão. Verifique a internet e tente novamente.";
+
+/** Falha de rede ou tempo esgotado (SPEC-007, D8). */
+export function isJobTitleOfflineError(error) {
+  return (
+    error?.code === "NETWORK_ERROR" || error?.code === "REQUEST_TIMEOUT" || error?.status === 0
+  );
+}
+
 export function readJobTitleSubmitError(error) {
   if (!(error instanceof ApiRequestError)) {
     return { message: "Não foi possível salvar. Tente novamente." };
@@ -96,23 +128,22 @@ export function readJobTitleSubmitError(error) {
     return { message: "Confira os campos preenchidos e tente de novo." };
   }
 
-  if (error.status === 0) {
-    return { message: "Não foi possível conectar. Verifique sua internet e tente novamente." };
+  if (isJobTitleOfflineError(error)) {
+    return { message: JOB_TITLE_OFFLINE_MESSAGE };
   }
 
   return { message: "Não foi possível salvar. Tente novamente." };
 }
 
-/** Linhas da etapa "Revisão" (CARG 02.2), com o nome do perfil escolhido. */
+/** Dados da etapa "Revisão" (CARG 02.2), com o nome do perfil escolhido. */
 export function describeJobTitleReview(values, roleOptions = []) {
   const roleNames = roleOptions
     .filter((option) => values.roles?.includes(option.value))
     .map((option) => option.label);
 
-  return [
-    ["Nome do cargo", values.name.trim()],
-    ["Perfil do cargo", roleNames.join(", ")],
-    ["Situação", "Ativo"],
-    ["Descrição do cargo", values.description.trim()],
-  ];
+  return {
+    name: values.name.trim(),
+    roleNames,
+    description: values.description.trim(),
+  };
 }

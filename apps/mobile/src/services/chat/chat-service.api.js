@@ -245,13 +245,16 @@ export async function createLinkPreview({ url } = {}) {
  * `listConversationMessages` (SPEC-024): `{ items, hasMore }`, em ordem
  * crescente de `seq`. Sem `afterSeq`, as mais recentes; com ele, as que vieram
  * depois, para recuperar o que chegou sem conexão.
+ *
+ * SPEC-026: `beforeSeq` (as anteriores a ele) e `aroundSeq` (a janela em volta
+ * dele), um modo por chamada, e `hasMoreBefore` e `hasMoreAfter` na resposta.
  */
 export async function listConversationMessages(
   conversationId,
-  { afterSeq, limit = CHAT_MESSAGES_LIMIT } = {},
+  { afterSeq, beforeSeq, aroundSeq, limit = CHAT_MESSAGES_LIMIT } = {},
 ) {
   return apiRequest(
-    `${conversationPath(conversationId)}/messages${toQueryString({ afterSeq, limit })}`,
+    `${conversationPath(conversationId)}/messages${toQueryString({ afterSeq, beforeSeq, aroundSeq, limit })}`,
     { authenticated: true },
   );
 }
@@ -307,4 +310,16 @@ export async function deleteMessage(conversationId, messageId) {
     method: "DELETE",
     authenticated: true,
   });
+}
+
+// --- SPEC-025: status de entrega e leitura --------------------------------------
+
+/**
+ * `getMessageInfo` (SPEC-025, FR-007): quem recebeu e quem leu a mensagem, só
+ * para o autor. Devolve `MessageInfo` (`{ messageId, conversationId, seq,
+ * deliveryStatus, recipients }`); os demais recebem HTTP 409
+ * `CONVERSATION_ACTION_NOT_ALLOWED`.
+ */
+export async function getMessageInfo(conversationId, messageId) {
+  return apiRequest(`${messagePath(conversationId, messageId)}/info`, { authenticated: true });
 }

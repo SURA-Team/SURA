@@ -13,7 +13,7 @@ from org_api.infrastructure.repositories import InMemoryJobTitleRepository
 
 
 def _query(
-    status: JobTitleStatus = JobTitleStatus.ACTIVE,
+    statuses: frozenset[JobTitleStatus] = frozenset({JobTitleStatus.ACTIVE}),
     search: str | None = None,
     sort_by: JobTitleSortBy = JobTitleSortBy.NAME,
     descending: bool = False,
@@ -21,7 +21,7 @@ def _query(
     limit: int = 20,
 ) -> JobTitleQuery:
     return JobTitleQuery(
-        status=status,
+        statuses=statuses,
         search=search,
         sort_by=sort_by,
         descending=descending,
@@ -93,11 +93,14 @@ def test_ListagemFiltraPorSituacao() -> None:
         ]
     )
 
-    active = repository.list_page(_query(status=JobTitleStatus.ACTIVE))
-    inactive = repository.list_page(_query(status=JobTitleStatus.INACTIVE))
+    active = repository.list_page(_query(statuses=frozenset({JobTitleStatus.ACTIVE})))
+    inactive = repository.list_page(_query(statuses=frozenset({JobTitleStatus.INACTIVE})))
+    every = repository.list_page(_query(statuses=frozenset()))
 
     assert [item.name for item in active.items] == ["Ativo"]
     assert [item.name for item in inactive.items] == ["Inativo"]
+    # Conjunto vazio: sem filtro de situacao (`status=all`, SPEC-007, D1).
+    assert ([item.name for item in every.items], every.total_items) == (["Ativo", "Inativo"], 2)
 
 
 def test_BuscaPorTrechoDoNomeSemDiferenciarCaixa() -> None:

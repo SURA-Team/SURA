@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
-import FieldError from "@/components/ui/FieldError";
+import FieldError, { FIELD_ERROR_TONES } from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
 import useKeyboardAwareInput from "@/hooks/useKeyboardAwareInput";
 import { colors, fontVariants, typography } from "@/theme";
@@ -10,6 +10,10 @@ export const FIELD_APPEARANCES = Object.freeze({
   DEFAULT: "default",
   // Edição: campo já preenchido, com a borda mais escura (PROP 04.x).
   EDIT: "edit",
+  // Frames da página SPEC 007 — CARGOS (CARG 07.14 a 07.21): rótulo cinza de
+  // 13, campo de raio 12 com texto de 16, ajuda de 13 e erro em #B3261E. Só
+  // nas telas de cargo (SPEC-007, D18).
+  FRAME: "frame",
 });
 
 /**
@@ -35,12 +39,19 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {boolean} [locked] valor só para leitura, com cadeado (PROP 04.1).
  * @param {boolean} [optional] mostra "Opcional" à direita do rótulo, como nos
  *   frames do cadastro e da edição de propriedade (SPEC-005, FR-026).
- * @param {"default" | "edit"} [appearance] `FIELD_APPEARANCES`.
+ * @param {"default" | "edit" | "frame"} [appearance] `FIELD_APPEARANCES`.
+ * @param {object} [errorStyle] estilo do campo com erro, por cima do padrão,
+ *   como a borda mais grossa e escura dos frames de cargo (CARG 07.19).
+ * @param {string} [labelAside] texto curto à direita do rótulo, como "Opcional"
+ *   (CARG 07.14).
  * @param {object} [labelStyle] ajuste do rótulo para frames que o desenham
  *   diferente, como os do envio de arquivo (ARQ 01.03 e 01.04).
  * @param {object} [inputStyle] ajuste da caixa do campo, pelo mesmo motivo.
  * @param {boolean} [disabled] campo que ainda não aceita digitação, com o fundo
  *   cinza, como a hora do prazo antes da data (TAR 35.01).
+ * @param {string} [counter] opcional: contador à direita da linha do erro ou
+ *   da dica, como o "14/40" do nome da categoria (SPEC-034, CHAT 34.13 e
+ *   34.19). Sem ele, a linha abaixo do campo fica como antes.
  */
 export const HINT_TONES = Object.freeze({
   DEFAULT: "default",
@@ -102,13 +113,16 @@ export default function TextField({
   placeholder,
   error,
   errorTone = "error",
+  errorStyle,
   hint,
+  labelAside,
   hintTone = HINT_TONES.DEFAULT,
   multiline = false,
   locked = false,
   optional = false,
   disabled = false,
   appearance = FIELD_APPEARANCES.DEFAULT,
+  counter,
   accessibilityState,
   inputRef,
   onFocus,
@@ -121,10 +135,23 @@ export default function TextField({
   const internalRef = useRef(null);
   const effectiveRef = inputRef ?? internalRef;
   const handleFocus = useKeyboardAwareInput(effectiveRef, onFocus);
+  const isFrame = appearance === FIELD_APPEARANCES.FRAME;
+  const resolvedLabelStyle = [styles.label, isFrame && frameFieldStyles.label, labelStyle];
 
   return (
     <View style={[styles.container, style]}>
-      <FieldLabel label={label} optional={optional} style={labelStyle} />
+      {labelAside ? (
+        <View style={styles.labelRow}>
+          <Text style={[resolvedLabelStyle, styles.labelFlex]}>{label}</Text>
+          <Text style={[styles.labelAside, isFrame && frameFieldStyles.hintText]}>
+            {labelAside}
+          </Text>
+        </View>
+      ) : optional ? (
+        <FieldLabel label={label} optional style={labelStyle} />
+      ) : (
+        <Text style={resolvedLabelStyle}>{label}</Text>
+      )}
 
       {locked ? (
         <View
@@ -177,9 +204,15 @@ export default function TextField({
             styles.inputText,
             inputStyle,
             appearance === FIELD_APPEARANCES.EDIT && styles.inputEdit,
+            isFrame && frameFieldStyles.input,
+            isFrame && frameFieldStyles.inputText,
             multiline && styles.inputMultiline,
+            isFrame && multiline && frameFieldStyles.inputMultiline,
             error && styles.inputError,
             error && errorTone === "warning" && styles.inputWarning,
+            isFrame && error && errorTone !== "warning" && frameFieldStyles.inputError,
+            isFrame && error && errorTone !== "warning" && !multiline && frameFieldStyles.inputErrorSingleLine,
+            error && errorStyle,
             disabled && styles.inputDisabled,
           ]}
           value={value}
@@ -188,10 +221,31 @@ export default function TextField({
         />
       )}
 
-      {error ? (
-        <FieldError message={error} tone={errorTone} />
+      {counter ? (
+        <View style={styles.counterRow}>
+          <View style={styles.counterMessage}>
+            {error ? (
+              <FieldError
+                message={error}
+                tone={isFrame && errorTone !== "warning" ? FIELD_ERROR_TONES.FRAME : errorTone}
+              />
+            ) : hint ? (
+              <FieldHint hint={hint} tone={hintTone} />
+            ) : null}
+          </View>
+          <Text style={styles.counter}>{counter}</Text>
+        </View>
+      ) : error ? (
+        <FieldError
+          message={error}
+          tone={isFrame && errorTone !== "warning" ? FIELD_ERROR_TONES.FRAME : errorTone}
+        />
       ) : hint ? (
-        <FieldHint hint={hint} tone={hintTone} />
+        HINT_TONE_STYLES[hintTone] ? (
+          <FieldHint hint={hint} tone={hintTone} />
+        ) : (
+          <Text style={[styles.hintText, isFrame && frameFieldStyles.hintText]}>{hint}</Text>
+        )
       ) : null}
     </View>
   );
@@ -236,13 +290,61 @@ export const fieldStyles = StyleSheet.create({
   },
 });
 
+// `FIELD_APPEARANCES.FRAME` (CARG 07.14 a 07.21). Exportado para os campos
+// montados à parte, como a escolha de perfis do cadastro de cargo.
+export const frameFieldStyles = StyleSheet.create({
+  label: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    lineHeight: 19,
+    letterSpacing: 0,
+    textTransform: "uppercase",
+    color: colors.palette.grey[600],
+  },
+  // Entrada de 51: 13 em cima e embaixo, texto de 16 e a borda.
+  input: { height: 51, paddingHorizontal: 14, borderRadius: 12 },
+  inputText: { fontSize: 16, color: colors.palette.grey[900] },
+  inputMultiline: {
+    height: undefined,
+    minHeight: 74,
+    paddingTop: 13,
+    paddingBottom: 13,
+    lineHeight: 23,
+  },
+  // Com erro, a borda passa a 2 e soma 2 à altura (51 → 53), sem mexer no
+  // recuo do texto (CARG 07.19).
+  inputError: { borderWidth: 2, borderColor: colors.frames.error },
+  inputErrorSingleLine: { height: 53 },
+  hintText: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
+  },
+});
+
 const styles = StyleSheet.create({
   container: { gap: 6 },
   ...fieldStyles,
   inputWithIcon: { flex: 1, height: "100%", padding: 0 },
   hintRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  counterRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
+  counterMessage: { flex: 1 },
+  counter: {
+    ...fontVariants.inter.medium,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
+    textAlign: "right",
+  },
   labelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  labelFlex: { flex: 1 },
   labelText: { flex: 1 },
+  labelAside: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[500],
+  },
   optional: {
     ...fontVariants.inter.regular,
     fontSize: 12,

@@ -514,3 +514,63 @@ describe("regra de interação (ADR-043, item 4)", () => {
     client.stop();
   });
 });
+
+// SPEC-034 (T014): `conversation.pinnedMessagesUpdated` entregue a quem assinou
+// as fixadas da conversa.
+describe("fixadas da conversa (SPEC-034)", () => {
+  const pinnedEvent = (conversationId, pinnedMessages) => ({
+    type: "conversation.pinnedMessagesUpdated",
+    eventId: "00000000-0000-4000-8000-000000000034",
+    occurredAt: "2026-12-14T12:00:00Z",
+    data: { conversationId, pinnedMessages },
+  });
+  const pinned = {
+    message: { id: "msg-1", conversationId: "conv-1", seq: 1 },
+    duration: "always",
+    pinnedAt: "2026-12-14T12:00:00Z",
+  };
+
+  it("entrega a lista só a quem assinou aquela conversa, e para depois de cancelar", async () => {
+    const { client } = buildClient();
+    const fromConv1 = [];
+    const fromConv2 = [];
+    const unsubscribe = client.subscribePinnedMessages("conv-1", (items) => fromConv1.push(items));
+    client.subscribePinnedMessages("conv-2", (items) => fromConv2.push(items));
+    client.start(CONTEXT);
+    await settle();
+    lastSocket().open();
+
+    lastSocket().receive(pinnedEvent("conv-1", [pinned]));
+    lastSocket().receive(pinnedEvent("conv-1", []));
+    expect(fromConv1).toEqual([[pinned], []]);
+    expect(fromConv2).toEqual([]);
+
+    unsubscribe();
+    lastSocket().receive(pinnedEvent("conv-1", [pinned]));
+    expect(fromConv1).toHaveLength(2);
+    client.stop();
+  });
+
+  it("ignora outros eventos e o evento sem a lista, e segue entregando o evento às telas", async () => {
+    const { client } = buildClient();
+    const lists = [];
+    const events = [];
+    client.subscribePinnedMessages("conv-1", (items) => lists.push(items));
+    client.subscribeEvents((event) => events.push(event.type));
+    client.start(CONTEXT);
+    await settle();
+    lastSocket().open();
+
+    lastSocket().receive({
+      type: "message.created",
+      eventId: "00000000-0000-4000-8000-000000000001",
+      occurredAt: "2026-12-14T12:00:00Z",
+      data: { message: { id: "msg-2", conversationId: "conv-1", seq: 2 } },
+    });
+    lastSocket().receive({ ...pinnedEvent("conv-1", null) });
+
+    expect(lists).toEqual([]);
+    expect(events).toEqual(["message.created", "conversation.pinnedMessagesUpdated"]);
+    client.stop();
+  });
+});

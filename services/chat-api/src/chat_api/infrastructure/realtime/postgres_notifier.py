@@ -34,8 +34,11 @@ from chat_api.infrastructure.realtime.realtime_log import RealtimeLog
 CHANNEL = "chat_realtime"
 NOTICE_MESSAGE = "message"
 NOTICE_CLOSE_USER = "closeUser"
+NOTICE_PINNED_MESSAGES = "pinnedMessages"
 # SPEC-031: a mensagem mudou (edicao ou exclusao), com os mesmos campos de `message`.
 NOTICE_MESSAGE_UPDATED = "messageUpdated"
+# SPEC-025: recibos de um destinatario mudaram num intervalo de `seq` (data-model).
+NOTICE_RECEIPTS = "receipts"
 MIN_BACKOFF_SECONDS = 1.0
 MAX_BACKOFF_SECONDS = 30.0
 
@@ -70,6 +73,18 @@ class PostgresRealtimeNotifier:
             }
         )
 
+    def notify_pinned_messages(self, conversation_id: str, correlation_id: str | None) -> None:
+        """As fixadas da conversa mudaram (SPEC-034): cada instancia monta a lista por
+        destinatario e envia `conversation.pinnedMessagesUpdated`."""
+
+        self._notify(
+            {
+                "type": NOTICE_PINNED_MESSAGES,
+                "conversationId": conversation_id,
+                "correlationId": correlation_id,
+            }
+        )
+
     def notify_message_updated(
         self, conversation_id: str, message_id: str, correlation_id: str | None
     ) -> None:
@@ -78,6 +93,25 @@ class PostgresRealtimeNotifier:
                 "type": NOTICE_MESSAGE_UPDATED,
                 "conversationId": conversation_id,
                 "messageId": message_id,
+                "correlationId": correlation_id,
+            }
+        )
+
+    def notify_receipts(
+        self,
+        conversation_id: str,
+        recipient_id: str,
+        from_seq: int,
+        to_seq: int,
+        correlation_id: str | None,
+    ) -> None:
+        self._notify(
+            {
+                "type": NOTICE_RECEIPTS,
+                "conversationId": conversation_id,
+                "recipientId": recipient_id,
+                "fromSeq": from_seq,
+                "toSeq": to_seq,
                 "correlationId": correlation_id,
             }
         )
@@ -99,10 +133,14 @@ def libpq_dsn(database_url: str) -> str:
 
 
 def notice_queue_key(payload: dict[str, Any]) -> str | None:
-    """A fila do aviso: a conversa, para `message`; `None` trata o aviso na hora."""
+    """A fila do aviso: a conversa, para `message` e `receipts` (SPEC-025, decisao D15:
+    o recibo chega ao autor em ordem, depois do `message.created`); `None` trata o aviso
+    na hora."""
 
     conversation_id = payload.get("conversationId")
-    if payload.get("type") == NOTICE_MESSAGE and isinstance(conversation_id, str):
+    if payload.get("type") in (NOTICE_MESSAGE, NOTICE_RECEIPTS) and isinstance(
+        conversation_id, str
+    ):
         return conversation_id
     return None
 

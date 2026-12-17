@@ -188,3 +188,111 @@ def test_ExportacaoGeraEventoDeSegurancaComFiltrosELinhas(api: ContractContext) 
     assert event.category is AuditCategory.SECURITY
     assert event.user_id == "admin-1"
     assert event.metadata == {"filters": {"search": "rece"}, "rowCount": 1}
+
+
+# SPEC-006, história 5 (D2 e D3; cenários 1, 2 e 5; SC-004).
+
+
+def _inactivate(api: ContractContext, sector_id: str) -> None:
+    detail = api.client.get(f"/api/v1/sectors/{sector_id}", headers=api.headers())
+    headers = {**api.headers(), "If-Match": detail.headers["ETag"]}
+    response = api.client.post(f"/api/v1/sectors/{sector_id}/inactivate", headers=headers)
+    assert response.status_code == 200, response.text
+
+
+def _listed_names(api: ContractContext, params: dict[str, str]) -> list[str]:
+    """Nomes de `listSectors` com os mesmos filtros, juntando todas as páginas."""
+
+    names: list[str] = []
+    page = 1
+    while True:
+        response = api.client.get(
+            "/api/v1/sectors",
+            params={**params, "page": page, "pageSize": 2},
+            headers=api.headers(),
+        )
+        assert response.status_code == 200, response.text
+        data = response.json()["data"]
+        names.extend(item["name"] for item in data["items"])
+        if page >= data["pagination"]["totalPages"]:
+            return names
+        page += 1
+
+
+def _report_names(api: ContractContext, params: dict[str, str]) -> list[str]:
+    response = api.client.get("/api/v1/sectors/report", params=params, headers=api.headers())
+    assert response.status_code == 200, response.text
+    return [line.split(";")[0] for line in _lines(response.content)[1:]]
+
+
+def _mixed_sectors(api: ContractContext) -> None:
+    """Setores dos três tipos, com e sem presença, ativos e um inativo."""
+
+    reception = _create(api, "Recepção")
+    finance = _create(api, "Financeiro", "administrative")
+    laundry = _create(api, "Lavanderia", "support")
+    _create(api, "Cozinha")
+    _create(api, "Reservas")
+    old = _create(api, "Recepção antiga")
+    api.type_sectors.replace(PropertyType.HOTEL, (reception["id"], laundry["id"]), 1, NO_HISTORY)
+    api.type_sectors.replace(PropertyType.HEADQUARTERS, (finance["id"], reception["id"]), 1, NO_HISTORY)
+    _inactivate(api, old["id"])
+
+
+def test_LinhasDoCsvSaoAsMesmasDaListagemEmTodasAsPaginas(api: ContractContext) -> None:
+    _mixed_sectors(api)
+
+    for params in (
+        {},
+        {"status": "all"},
+        {"status": "active"},
+        {"status": "inactive"},
+        {"presence": "hotels"},
+        {"presence": "headquarters"},
+        {"type": "operational"},
+        {"search": "rece"},
+        {"presence": "hotels", "status": "all"},
+        {"presence": "hotels", "type": "support"},
+        {"search": "rece", "status": "all"},
+        {"search": "rece", "presence": "headquarters", "type": "operational"},
+    ):
+        listed = _listed_names(api, params)
+
+        assert _report_names(api, params) == listed, params
+
+
+def test_StatusAllTrazAtivosEInativosEmOrdemAlfabetica(api: ContractContext) -> None:
+    _mixed_sectors(api)
+
+    assert _report_names(api, {"status": "all"}) == [
+        "Cozinha",
+        "Financeiro",
+        "Lavanderia",
+        "Recepção",
+        "Recepção antiga",
+        "Reservas",
+    ]
+    assert "Recepção antiga" not in _report_names(api, {})
+
+
+def test_OrdenacaoNoRelatorioRetorna400(api: ContractContext) -> None:
+    for params in ({"sortBy": "name"}, {"sortOrder": "desc"}, {"pageSize": "10"}):
+        response = api.client.get("/api/v1/sectors/report", params=params, headers=api.headers())
+
+        assert response.status_code == 400, params
+        assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_EventoDaExportacaoTrazStatusAllEAQuantidadeDeLinhas(api: ContractContext) -> None:
+    _mixed_sectors(api)
+    before = len(api.audit.list_events())
+
+    api.client.get(
+        "/api/v1/sectors/report",
+        params={"status": "all", "presence": "hotels"},
+        headers=api.headers(),
+    )
+
+    event = api.audit.list_events()[before]
+    assert event.action is AuditAction.SECTORS_REPORT_EXPORTED
+    assert event.metadata == {"filters": {"status": "all", "presence": "hotels"}, "rowCount": 2}

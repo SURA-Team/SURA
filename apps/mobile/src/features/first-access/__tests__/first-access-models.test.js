@@ -3,13 +3,13 @@ const {
   MESSAGES,
   REGISTRATION_FEEDBACK,
   STEP,
-  describePhotoFile,
+  describeState,
+  formatRegistrationStep,
   getRegistrationErrorFeedback,
   isPostalCodeComplete,
   maskCpf,
   maskPhone,
   maskPostalCode,
-  splitCityState,
   toRegistrationInput,
   validateAddressStep,
   validateDataStep,
@@ -30,7 +30,8 @@ const FILLED = Object.freeze({
   postalCode: "80010-000",
   street: "Rua XV de Novembro",
   district: "Centro",
-  cityState: "Curitiba / PR",
+  state: "PR",
+  city: "Curitiba",
   number: "1200",
 });
 
@@ -57,10 +58,10 @@ describe("validação das etapas", () => {
     expect(validateAddressStep(FILLED)).toEqual({});
   });
 
-  it("indica cada campo da etapa Dados com a mensagem do USR 03.13", () => {
+  it("indica cada campo da etapa Dados com a mensagem dos USR 17.03 e 17.04", () => {
     expect(validateDataStep({ ...EMPTY_REGISTRATION, cpf: "111.111.111-11", phone: "9999" })).toEqual({
-      firstName: MESSAGES.REQUIRED,
-      lastName: MESSAGES.REQUIRED,
+      firstName: "Informe seu nome.",
+      lastName: "Informe seu sobrenome.",
       phone: MESSAGES.PHONE,
       cpf: MESSAGES.CPF,
     });
@@ -92,15 +93,15 @@ describe("validação das etapas", () => {
     expect(validateAddressStep({ ...FILLED, postalCode: "00000-000" })).toEqual({});
   });
 
-  it("exige CEP completo e cidade com UF", () => {
+  it("exige CEP completo, Estado e Cidade, separados (USR 17.08; T080)", () => {
     expect(
-      validateAddressStep({ ...FILLED, postalCode: "8001", cityState: "Curitiba" }),
-    ).toEqual({ postalCode: MESSAGES.POSTAL_CODE_INVALID, cityState: MESSAGES.CITY_STATE });
-  });
-
-  it("separa cidade e UF", () => {
-    expect(splitCityState("São Paulo - sp")).toEqual({ city: "São Paulo", state: "SP" });
-    expect(splitCityState("Curitiba")).toBeNull();
+      validateAddressStep({ ...FILLED, postalCode: "8001", state: "", city: " " }),
+    ).toEqual({
+      postalCode: "Confira o CEP: são 8 números.",
+      state: MESSAGES.REQUIRED,
+      city: MESSAGES.REQUIRED,
+    });
+    expect(validateAddressStep({ ...FILLED, state: "XX" })).toEqual({ state: MESSAGES.REQUIRED });
   });
 });
 
@@ -125,21 +126,77 @@ describe("toRegistrationInput", () => {
 });
 
 describe("getRegistrationErrorFeedback", () => {
-  it("CPF já usado volta à etapa Dados com o link para entrar", () => {
-    expect(getRegistrationErrorFeedback({ code: "USER_CPF_ALREADY_IN_USE" })).toEqual(
-      expect.objectContaining({
-        field: "cpf",
-        step: STEP.DATA,
-        message: MESSAGES.CPF_IN_USE,
-        showSignInLink: true,
-      }),
-    );
+  it("CPF já usado volta à etapa Dados, sem o link para entrar (DEC-074 q1)", () => {
+    expect(getRegistrationErrorFeedback({ code: "USER_CPF_ALREADY_IN_USE" })).toEqual({
+      type: REGISTRATION_FEEDBACK.FIELD,
+      errors: { cpf: "Este CPF já tem uma conta na rede." },
+      step: STEP.DATA,
+      showNotice: false,
+    });
   });
 
-  it("leva o VALIDATION_ERROR à etapa do campo", () => {
+  it("sem `fields`, leva o VALIDATION_ERROR à etapa do único `field`", () => {
     expect(
       getRegistrationErrorFeedback({ code: "VALIDATION_ERROR", details: { field: "address.state" } }),
-    ).toEqual(expect.objectContaining({ field: "cityState", step: STEP.ADDRESS }));
+    ).toEqual({
+      type: REGISTRATION_FEEDBACK.FIELD,
+      errors: { state: MESSAGES.REQUIRED },
+      step: STEP.ADDRESS,
+      showNotice: false,
+      photoRejected: false,
+    });
+  });
+
+  // SPEC-017, US2, cenário 5 (T019): todos os campos marcados, a primeira etapa
+  // com campo e o aviso do USR 17.06 com campos em mais de uma etapa.
+  it("com `fields` em Dados e Endereço, marca todos, abre Dados e pede o aviso", () => {
+    expect(
+      getRegistrationErrorFeedback({
+        code: "VALIDATION_ERROR",
+        details: {
+          field: "address.postalCode",
+          fields: ["address.postalCode", "phone", "address.city", "photoFileId"],
+        },
+      }),
+    ).toEqual({
+      type: REGISTRATION_FEEDBACK.FIELD,
+      errors: {
+        postalCode: "Confira o CEP: são 8 números.",
+        phone: "Informe um telefone com DDD.",
+        city: MESSAGES.REQUIRED,
+      },
+      step: STEP.DATA,
+      showNotice: true,
+      // A foto recusada entra na lista, sem mensagem de campo (D2).
+      photoRejected: true,
+    });
+  });
+
+  it("só `photoFileId` recusado leva ao Perfil no estado recusado, sem aviso nem campo (T057)", () => {
+    expect(
+      getRegistrationErrorFeedback({ code: "VALIDATION_ERROR", details: { field: "photoFileId" } }),
+    ).toEqual({
+      type: REGISTRATION_FEEDBACK.FIELD,
+      errors: {},
+      step: STEP.PHOTO,
+      showNotice: false,
+      photoRejected: true,
+    });
+  });
+
+  it("com `fields` numa etapa só, não pede o aviso", () => {
+    expect(
+      getRegistrationErrorFeedback({
+        code: "VALIDATION_ERROR",
+        details: { field: "firstName", fields: ["firstName", "lastName"] },
+      }),
+    ).toEqual(
+      expect.objectContaining({
+        errors: { firstName: "Informe seu nome.", lastName: "Informe seu sobrenome." },
+        step: STEP.DATA,
+        showNotice: false,
+      }),
+    );
   });
 
   it("indisponibilidade e falha de conexão mantêm os dados para tentar de novo", () => {
@@ -152,10 +209,73 @@ describe("getRegistrationErrorFeedback", () => {
     );
   });
 
-  it("descreve o arquivo da foto", () => {
-    expect(describePhotoFile({ fileName: "marina.jpg", fileSize: 1.8 * 1024 * 1024 })).toBe(
-      "marina.jpg · 1,8 MB",
+  it("o limite de recusas por CPF leva a Dados; outro 429 é indisponibilidade (T033, ADR-057)", () => {
+    expect(
+      getRegistrationErrorFeedback({ status: 429, code: "USER_CPF_ATTEMPTS_EXCEEDED", retryAfterSeconds: 60 }),
+    ).toEqual({ type: REGISTRATION_FEEDBACK.CPF_ATTEMPTS, step: STEP.DATA });
+    expect(getRegistrationErrorFeedback({ status: 429, code: "RATE_LIMIT_EXCEEDED" }).type).toBe(
+      REGISTRATION_FEEDBACK.UNAVAILABLE,
     );
+  });
+
+  // FR-009 e SC-005 (T074): nenhum texto de erro mostra código técnico nem nome de
+  // permissão, mesmo quando a resposta os traz.
+  describe("sem código técnico nem nome de permissão", () => {
+    const TECHNICAL = [
+      /\b[A-Z]{2,}(?:_[A-Z0-9]+)+\b/, // USER_CPF_ALREADY_IN_USE, VALIDATION_ERROR
+      /\b[a-z]+(?:\.[a-z][A-Za-z]*){1,}\b/, // users.users.read, address.postalCode
+      /\bHTTP\b|\b[45]\d\d\b/, // status HTTP
+    ];
+
+    function strings(value) {
+      if (typeof value === "string") return [value];
+      if (value && typeof value === "object") return Object.values(value).flatMap(strings);
+      return [];
+    }
+
+    function expectReadable(text) {
+      for (const pattern of TECHNICAL) expect(text).not.toMatch(pattern);
+    }
+
+    it("nos textos de MESSAGES", () => {
+      for (const text of Object.values(MESSAGES)) expectReadable(text);
+    });
+
+    it.each([
+      { status: 409, code: "USER_CPF_ALREADY_IN_USE", message: "Este CPF já está cadastrado." },
+      { status: 429, code: "USER_CPF_ATTEMPTS_EXCEEDED", retryAfterSeconds: 60 },
+      { status: 409, code: "USER_INVALID_STATE" },
+      {
+        status: 400,
+        code: "VALIDATION_ERROR",
+        details: { field: "phone", reason: "invalid_area_code", fields: ["phone", "address.city", "photoFileId"] },
+      },
+      { status: 403, code: "FORBIDDEN", details: { requiredPermission: "users.users.read" } },
+      { status: 503, code: "SERVICE_UNAVAILABLE" },
+      { status: 429, code: "RATE_LIMIT_EXCEEDED" },
+    ])("na resposta a $code", (error) => {
+      // `type` e `step` são sinais para a tela, não texto mostrado.
+      const { type: _type, step: _step, ...shown } = getRegistrationErrorFeedback(error);
+      for (const text of strings(shown)) expectReadable(text);
+    });
+  });
+
+  it("mostra o nome do Estado, como no USR 17.08, e a etapa da barra", () => {
+    expect(describeState("PR")).toBe("Paraná");
+    expect(describeState("XX")).toBe("XX");
+    expect(formatRegistrationStep(STEP.PHOTO)).toBe("Etapa 3 de 4");
+  });
+});
+
+describe("botão principal da etapa Perfil", () => {
+  const { PHOTO_STATE, getPhotoNextAction } = require("../components/RegistrationPhotoStep");
+
+  it("segue sem foto, bloqueia o arquivo acima de 10 MB e o envio, e vira \"Continuar sem foto\" com a recusa", () => {
+    expect(getPhotoNextAction(PHOTO_STATE.EMPTY)).toEqual({ label: "Continuar: Revisão", disabled: false });
+    expect(getPhotoNextAction(PHOTO_STATE.VERIFYING)).toEqual({ label: "Continuar: Revisão", disabled: false });
+    expect(getPhotoNextAction(PHOTO_STATE.TOO_LARGE)).toEqual({ label: "Continuar: Revisão", disabled: true });
+    expect(getPhotoNextAction(PHOTO_STATE.UPLOADING)).toEqual({ label: "Enviando foto…", disabled: true });
+    expect(getPhotoNextAction(PHOTO_STATE.REJECTED)).toEqual({ label: "Continuar sem foto", disabled: false });
   });
 });
 

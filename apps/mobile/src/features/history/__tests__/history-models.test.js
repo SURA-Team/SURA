@@ -229,8 +229,8 @@ describe("describeHistoryChange", () => {
       "(41) 99999-0001",
     ],
     ["notes", PROPERTY, "Reforma", null, "Observações", "Reforma", "(vazio)"],
-    ["type", SECTOR, "operational", "support", "Tipo do setor", "Operacional", "Apoio"],
-    ["type", PROPERTY_SECTOR, "xyz", "support", "Tipo do setor", "Não informado", "Apoio"],
+    ["type", SECTOR, "operational", "support", "Tipo do setor", "Operacional", "Suporte"],
+    ["type", PROPERTY_SECTOR, "xyz", "support", "Tipo do setor", "Não informado", "Suporte"],
     [
       "propertyTypes",
       SECTOR,

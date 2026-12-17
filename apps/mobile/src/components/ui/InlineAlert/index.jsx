@@ -50,6 +50,9 @@ const TONE_STYLES = {
  *
  * @param {{ label: string, onPress: () => void }} [action] link abaixo da
  *   frase, como o "Tentar novamente" do PROP 09.27.
+ * @param {string} [icon] troca o ícone do tom, para telas cujo frame usa outro.
+ * @param {object} [titleStyle] acrescentado ao estilo do título.
+ * @param {object} [descriptionStyle] acrescentado ao estilo da frase de apoio.
  * @param {"default" | "users"} [appearance] `ALERT_APPEARANCES`. Com `users` e
  *   `action`, o aviso segue os frames USR 15.14 e 15.34: o de erro fica sem
  *   borda, com o texto em vermelho.
@@ -59,6 +62,9 @@ export default function InlineAlert({
   title,
   description,
   action,
+  icon,
+  titleStyle,
+  descriptionStyle,
   appearance = ALERT_APPEARANCES.DEFAULT,
   style,
 }) {
@@ -81,7 +87,7 @@ export default function InlineAlert({
     >
       <Icon
         color={isErrorWithAction ? colors.wireframe.alertErrorText : toneStyle.iconColor}
-        name={toneStyle.icon}
+        name={icon ?? toneStyle.icon}
         size={20}
       />
       <View style={[styles.texts, usersAction && actionStyles.texts]}>
@@ -90,6 +96,7 @@ export default function InlineAlert({
             styles.title,
             usersAction && (description ? actionStyles.title : actionStyles.titleOnly),
             isErrorWithAction && actionStyles.errorText,
+            titleStyle,
           ]}
         >
           {title}
@@ -100,6 +107,7 @@ export default function InlineAlert({
               styles.description,
               usersAction && actionStyles.description,
               isErrorWithAction && actionStyles.errorText,
+              descriptionStyle,
             ]}
           >
             {description}

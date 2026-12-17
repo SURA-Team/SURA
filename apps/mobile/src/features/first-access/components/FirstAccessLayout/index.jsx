@@ -14,8 +14,10 @@ import { colors } from "@/theme";
  * @param {() => void} [onBack] sem ele, o "Voltar" não aparece.
  * @param {string} [scrollKey] trocar o valor leva a rolagem de volta ao topo,
  *   como ao avançar uma etapa.
+ * @param {ReactNode} [footer] ações da barra fixa do rodapé, fora da rolagem
+ *   (FR-013 da SPEC-017; USR 17.01 a 17.20).
  */
-export default function FirstAccessLayout({ onBack, backDisabled, scrollKey, children }) {
+export default function FirstAccessLayout({ onBack, backDisabled, scrollKey, footer, children }) {
   const scrollViewRef = useRef(null);
 
   useEffect(() => {
@@ -45,6 +47,12 @@ export default function FirstAccessLayout({ onBack, backDisabled, scrollKey, chi
         >
           <View style={styles.content}>{children}</View>
         </KeyboardAwareScrollView>
+
+        {footer ? (
+          <View style={styles.footer} testID="first-access-footer">
+            <View style={styles.footerContent}>{footer}</View>
+          </View>
+        ) : null}
       </View>
     </ScreenBackground>
   );
@@ -64,4 +72,25 @@ const styles = StyleSheet.create({
   scrollContent: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 32 },
   withoutBack: { paddingTop: 32 },
   content: { width: "100%", maxWidth: 560, alignSelf: "center" },
+  // Mesma barra do cadastro de propriedade (PROP 02.1).
+  footer: {
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border.subtle,
+    backgroundColor: colors.surface.default,
+    shadowColor: "#121A26",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  footerContent: {
+    width: "100%",
+    maxWidth: 560,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
 });

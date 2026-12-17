@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -18,6 +19,7 @@ from org_api.api.dependencies import (
     get_official_link_reader,
     get_permission_resolver,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.job_title_service import JobTitleService
 from org_api.application.ports.job_title_usage_inspector import JobTitleUsage
 from org_api.application.ports.permission_resolver import (
@@ -39,6 +41,8 @@ from org_api.infrastructure.repositories import (
     InMemoryJobTitleRepository,
 )
 from org_api.main import app
+
+BACKDATED_AT = datetime(2020, 1, 2, 3, 4, 5, tzinfo=UTC)
 
 ADMIN_TOKEN = "token-admin"
 READER_TOKEN = "token-leitura"
@@ -117,6 +121,15 @@ class JobTitleContractContext:
         )
         assert response.status_code == 201, response.text
         return response.json()["data"]
+
+    def backdate(self, job_title_id: str) -> str:
+        """Leva a ultima alteracao do cargo para um instante antigo e devolve o `updatedAt`
+        dele, para comparar com o da alteracao seguinte (SPEC-007, D2)."""
+
+        job_title = self.repository.get_by_id(job_title_id)
+        assert job_title is not None
+        self.repository.save(replace(job_title, updated_at=BACKDATED_AT), NO_HISTORY)
+        return BACKDATED_AT.isoformat().replace("+00:00", "Z")
 
 
 def _principal(user_id: str, *codes: str) -> Principal:
