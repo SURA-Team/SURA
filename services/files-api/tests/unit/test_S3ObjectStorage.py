@@ -70,3 +70,26 @@ def test_RemoveOObjeto(stubbed) -> None:
     stubber.add_response("delete_object", {}, {"Bucket": BUCKET, "Key": "file-1"})
 
     storage.delete("file-1")
+
+
+def test_ExisteConsultaSoOCabecalhoDoObjeto(stubbed) -> None:
+    storage, stubber = stubbed
+    stubber.add_response("head_object", {"ContentLength": 8}, {"Bucket": BUCKET, "Key": "file-1"})
+
+    assert storage.exists("file-1") is True
+
+
+@pytest.mark.parametrize("code", ["NoSuchKey", "404", "NotFound"])
+def test_ObjetoInexistenteNaoExiste(stubbed, code: str) -> None:
+    storage, stubber = stubbed
+    stubber.add_client_error("head_object", service_error_code=code, http_status_code=404)
+
+    assert storage.exists("file-1") is False
+
+
+def test_OutroErroDaConsultaDeExistenciaNaoEEscondido(stubbed) -> None:
+    storage, stubber = stubbed
+    stubber.add_client_error("head_object", service_error_code="AccessDenied", http_status_code=403)
+
+    with pytest.raises(Exception, match="AccessDenied"):
+        storage.exists("file-1")

@@ -30,6 +30,16 @@ import { ROLES } from "../../permissions/roles";
 // Arquivos ainda nao tem matriz de permissoes (contrato de Arquivos). No mock,
 // administrador e RH consultam e enviam, o gerente so consulta (e ve a recusa
 // do envio) e o colaborador comum nao acessa Arquivos.
+//
+// No Chat (SPEC-022), a escolha tambem e so do mock: o administrador publica no
+// canal geral, cria e gerencia canais; o RH publica no canal geral e cria
+// canais; o gerente cria canais; o colaborador comum so usa o Chat comum, que
+// exige apenas autenticacao.
+//
+// Em Tarefas (SPEC-035), todos os papeis criam lembrete e tarefa e consultam as
+// proprias tarefas, como no backend (DEC-023 q1, ADR-047).
+const TASKS_PERMISSIONS = Object.freeze(["tasks.tasks.create", "tasks.tasks.read"]);
+
 const PERMISSIONS_BY_ROLE = Object.freeze({
   [ROLES.ADMIN]: Object.freeze([
     "structures.properties.read",
@@ -54,6 +64,15 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "users.personalData.read",
     "files.files.read",
     "files.files.create",
+    "chat.generalChannel.publish",
+    "chat.channels.create",
+    "chat.channels.manage",
+    // O `admin` recebe todas as permissões registradas e, por isso, tem perfil
+    // restrito (ADR-045, decisão 1).
+    "chat.restrictedProfile.apply",
+    "chat.restrictedProfiles.contact",
+    "chat.messages.moderate",
+    ...TASKS_PERMISSIONS,
   ]),
   [ROLES.HR]: Object.freeze([
     "structures.properties.read",
@@ -77,6 +96,11 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "users.personalData.read",
     "files.files.read",
     "files.files.create",
+    "chat.generalChannel.publish",
+    "chat.channels.create",
+    // O RH tem perfil restrito no Chat (DEC-015 q1).
+    "chat.restrictedProfile.apply",
+    ...TASKS_PERMISSIONS,
   ]),
   [ROLES.MANAGER]: Object.freeze([
     "structures.properties.read",
@@ -84,10 +108,13 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "users.users.read",
     "users.invitations.create",
     "files.files.read",
+    "chat.channels.create",
+    ...TASKS_PERMISSIONS,
   ]),
   [ROLES.EMPLOYEE]: Object.freeze([
     "structures.properties.read",
     "structures.sectors.read",
+    ...TASKS_PERMISSIONS,
   ]),
 });
 

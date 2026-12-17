@@ -11,14 +11,9 @@ export const FILE_STATUS_LABELS = Object.freeze({
   [FILE_STATUS.QUARANTINED]: "Em verificação",
   [FILE_STATUS.RELEASED]: "Liberado",
   [FILE_STATUS.REMOVED]: "Recusado",
-});
-
-// Selo "Em verificação" do cartão e da pré-visualização: o texto acompanha a
-// cor, para a situação não depender só dela.
-export const QUARANTINED_BADGE = Object.freeze({
-  label: FILE_STATUS_LABELS[FILE_STATUS.QUARANTINED],
-  background: colors.status.warningBackground,
-  color: colors.status.warningText,
+  // Arquivo que deixou de existir durante o acompanhamento (ARQ 01.30, "Arquivo
+  // indisponível").
+  unavailable: "Indisponível",
 });
 
 export const CONTENT_TYPE_BADGE = Object.freeze({
@@ -64,15 +59,14 @@ export function getContentTypeLabel(contentType) {
 }
 
 /**
- * Nome do responsável pelo envio. O contrato devolve só `uploadedById`; o nome
- * vem das opções do filtro "Responsável pelo envio", e fica `null` quando elas
- * não o trazem (a origem do nome é pendência da especificação de UX/UI).
+ * Linha de apoio do arquivo na lista (ARQ 01.32): "Enviado por Carla Souza ·
+ * 12/09/2024". Sem o nome, que o Serviço de Usuários pode não informar, fica
+ * "Enviado em 12/09/2024" (FR-020).
  */
-export function findUploaderName(file, uploaderOptions = []) {
-  return (
-    uploaderOptions.find((option) => option.value === file?.uploadedById)?.label ??
-    null
-  );
+export function describeUpload(file) {
+  const date = formatFileDate(file.uploadedAt);
+  if (!file.uploadedByName) return `Enviado em ${date}`;
+  return [`Enviado por ${file.uploadedByName}`, date].filter(Boolean).join(" · ");
 }
 
 /** Nome exibido. O contrato permite registro sem nome. */

@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-USER-026
 modulo: usuarios
 area: frontend
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/frontend
   - modulo/usuarios
 ---
 
 # TASK-USER-026 — Atualizar o detalhe do usuário conforme a revisão de telas
+
+Substituída pela spec specs/015-usuarios-lista-convite-e-detalhe/ (ADR-039).
 
 ## Objetivo
 

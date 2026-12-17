@@ -11,6 +11,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -58,6 +59,14 @@ class UserModel(Base):
     # Data de nascimento, editavel em `updateMyProfile` (TASK-USER-032); opcional.
     birth_date: Mapped[date | None] = mapped_column(Date)
     registered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Janela do limite de recusas por CPF em uso no autocadastro (ADR-057, SPEC-017).
+    # Sem o CPF recusado; deixam de ser lidas depois da conclusao.
+    cpf_refusals_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    cpf_refusals_window_started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
 
     def to_domain(self) -> UserIdentity:
         return UserIdentity(user_id=self.id, email=self.email, status=UserStatus(self.status))
@@ -70,6 +79,10 @@ class UserOfficialLinkModel(Base):
     """
 
     __tablename__ = "user_official_links"
+    # Lista e contagem dos colaboradores de um setor numa propriedade (SPEC-009, D5).
+    __table_args__ = (
+        Index("ix_user_official_links_property_sector", "property_id", "sector_id"),
+    )
 
     user_id: Mapped[str] = mapped_column(String(64), ForeignKey("users.id"), primary_key=True)
     property_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)

@@ -1,0 +1,124 @@
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Icon from "@/components/ui/Icon";
+import ConversationIcon from "@/features/chat/components/ConversationIcon";
+import { describeConversation, headerSubtitleOf } from "@/features/chat/conversation-presentation";
+import { colors, fontVariants, typography } from "@/theme";
+
+/**
+ * `Chat / Cabeçalho da conversa` (CHAT 22.10 e 22.18 a 22.20): voltar, ícone
+ * ou avatar, nome e, abaixo, "Grupo · 4 participantes", "Canal · somente
+ * leitura", "Colaborador inativado" ou o cargo e a propriedade do colega.
+ *
+ * Com `onOpenDetails`, o nome e o "⋮" abrem o detalhe do grupo ou canal
+ * (participantes, dono e ações, CHAT 22.11 a 22.14). A busca na conversa, a
+ * lupa dos frames, não é desta spec.
+ *
+ * `subtitle` troca a linha de baixo, como o "Sem conexão" enquanto o tempo
+ * real está fora (SPEC-024, CHAT 24.09).
+ */
+export default function ConversationHeader({ conversation, onBack, onOpenDetails, subtitle: override }) {
+  const presentation = describeConversation(conversation);
+  const subtitle = override ?? headerSubtitleOf(conversation);
+
+  const identity = (
+    <>
+      <ConversationIcon presentation={presentation} size={40} />
+      <View style={styles.texts}>
+        <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
+          {presentation.title}
+        </Text>
+        {subtitle ? (
+          <Text numberOfLines={1} style={styles.subtitle}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+    </>
+  );
+
+  return (
+    <View style={styles.header}>
+      <BackArrow onBack={onBack} />
+      {onOpenDetails ? (
+        <>
+          <Pressable
+            accessibilityHint="Abre os participantes e as opções da conversa"
+            accessibilityLabel={[presentation.title, subtitle].filter(Boolean).join(", ")}
+            accessibilityRole="button"
+            onPress={onOpenDetails}
+            style={({ pressed }) => [styles.identity, pressed && styles.pressed]}
+          >
+            {identity}
+          </Pressable>
+          <Pressable
+            accessibilityLabel="Mais opções"
+            accessibilityRole="button"
+            hitSlop={10}
+            onPress={onOpenDetails}
+            style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+          >
+            <Icon color={colors.icon.default} name="dots-vertical" size={22} />
+          </Pressable>
+        </>
+      ) : (
+        <View style={styles.identity}>{identity}</View>
+      )}
+    </View>
+  );
+}
+
+function BackArrow({ onBack }) {
+  return (
+    <Pressable
+      accessibilityLabel="Voltar às conversas"
+      accessibilityRole="button"
+      hitSlop={10}
+      onPress={onBack}
+      style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+    >
+      <Icon color={colors.icon.default} name="arrow-left" size={22} />
+    </Pressable>
+  );
+}
+
+/** Cabeçalho enquanto a conversa carrega ou falha: só o voltar. */
+export function ConversationHeaderPlaceholder({ onBack }) {
+  return (
+    <View style={styles.header}>
+      <BackArrow onBack={onBack} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: {
+    minHeight: 60,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border.subtle,
+    backgroundColor: colors.surface.default,
+  },
+  iconButton: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pressed: { opacity: 0.72 },
+  identity: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 },
+  texts: { flex: 1, minWidth: 0, gap: 2 },
+  title: {
+    ...typography.p,
+    ...fontVariants.inter.bold,
+    color: colors.text.heading,
+  },
+  subtitle: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.text.muted,
+  },
+});

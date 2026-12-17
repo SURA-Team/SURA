@@ -28,7 +28,7 @@ const DEFAULT_FILTERS = Object.freeze({ periodDays: "30", changeType: "", actorN
  * histórico está fora do recorte do MVP e o contrato não tem a operação.
  */
 export default function PropertySectorHistoryScreen() {
-  const { propertyId, sectorId, data, loadState, reload } = usePropertySector();
+  const { propertyId, sectorId, propertyName, data, loadState, reload } = usePropertySector();
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [history, setHistory] = useState(null);
   const [dialog, setDialog] = useState(null);
@@ -100,7 +100,7 @@ export default function PropertySectorHistoryScreen() {
           <>
             <Card style={styles.summary} variant={CARD_VARIANTS.WARM}>
               <Text style={styles.summaryTitle}>{data.sector.name}</Text>
-              <Text style={styles.caption}>{`${data.property.name} • histórico auditável`}</Text>
+              <Text style={styles.caption}>{[propertyName, "histórico auditável"].filter(Boolean).join(" • ")}</Text>
             </Card>
 
             <Card style={styles.gap10} title="Filtrar histórico" variant={CARD_VARIANTS.WARM}>
