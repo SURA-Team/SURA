@@ -54,6 +54,7 @@ from users_api.application.ports.permission_resolver import (
     PermissionResolver,
 )
 from users_api.application.ports.property_managers import PropertyManagers
+from users_api.application.ports.reactivation import ReactivationRepository
 from users_api.application.ports.structure_names import StructureNames
 from users_api.application.ports.transfer import JobTitleHierarchy, TransferRepository
 from users_api.application.ports.user_directory import UserDirectory
@@ -68,6 +69,7 @@ from users_api.application.user_inactivation_service import UserInactivationServ
 from users_api.application.user_link_queries import UserLinkQueries
 from users_api.application.user_lookup_queries import UserLookupQueries
 from users_api.application.user_queries import UserQueries
+from users_api.application.user_reactivation_service import UserReactivationService
 from users_api.application.user_roles_service import UserRolesService
 from users_api.domain.permissions import Principal
 from users_api.infrastructure.audit_trail import StructuredLogAuditTrail
@@ -130,6 +132,9 @@ from users_api.infrastructure.postgres_job_title_roles_repository import (
 )
 from users_api.infrastructure.postgres_official_link_repository import (
     PostgresOfficialLinkRepository,
+)
+from users_api.infrastructure.postgres_reactivation_repository import (
+    PostgresReactivationRepository,
 )
 from users_api.infrastructure.postgres_transfer_repository import (
     PostgresTransferRepository,
@@ -512,6 +517,23 @@ def get_invitation_service(
 
 def get_user_directory() -> UserDirectory:
     return PostgresUserDirectory(get_session_factory())
+
+
+def get_reactivation_repository() -> ReactivationRepository:
+    return PostgresReactivationRepository(get_session_factory())
+
+
+def get_user_reactivation_service(
+    repository: Annotated[ReactivationRepository, Depends(get_reactivation_repository)],
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
+    structure: Annotated[StructureDirectory, Depends(get_structure_directory)],
+    issuer: Annotated[TemporaryPasswordIssuer, Depends(get_temporary_password_issuer)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    chat_members: Annotated[ChatMemberSync, Depends(get_chat_member_sync)],
+) -> UserReactivationService:
+    return UserReactivationService(
+        repository, users, structure, issuer, audit_trail, chat_members
+    )
 
 
 def get_chat_directory() -> ChatDirectory:

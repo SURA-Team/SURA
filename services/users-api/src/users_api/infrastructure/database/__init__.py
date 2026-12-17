@@ -13,6 +13,7 @@ from users_api.infrastructure.database.models import (
     UserModel,
     UserOfficialLinkHistoryModel,
     UserOfficialLinkModel,
+    UserReactivationModel,
     UserRoleModel,
 )
 from users_api.infrastructure.database.session import (
@@ -33,6 +34,7 @@ __all__ = [
     "UserModel",
     "UserOfficialLinkHistoryModel",
     "UserOfficialLinkModel",
+    "UserReactivationModel",
     "UserRoleModel",
     "create_database_engine",
     "create_session_factory",

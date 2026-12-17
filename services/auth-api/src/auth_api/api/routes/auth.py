@@ -47,6 +47,7 @@ from auth_api.api.schemas import (
     RefreshTokenRequest,
     ResetPasswordRequest,
     ServiceTokenRequest,
+    TemporaryPasswordIssueRequest,
     VerifyPasswordCodeRequest,
 )
 from auth_api.api.validation import (
@@ -106,6 +107,8 @@ USER_NOT_FOUND_MESSAGE = "Usuario nao encontrado."
 USER_INVALID_STATE_CODE = "USER_INVALID_STATE"
 USER_INVALID_STATE_MESSAGE = "Esta acao nao esta disponivel para a situacao atual do usuario."
 PASSWORD_CHANGED_MESSAGE = "Senha alterada com sucesso."
+# Corpo ausente em `issueTemporaryPassword`: a finalidade e a do convite (ADR-056, item 3).
+DEFAULT_TEMPORARY_PASSWORD_ISSUE = TemporaryPasswordIssueRequest()
 # Recusa do pedido do token de servico, igual para segredo errado e servico nao cadastrado
 # (ADR-031, ADR-019, SPEC-004).
 AUTH_SERVICE_TOKEN_FAILED_CODE = "AUTH_SERVICE_TOKEN_FAILED"
@@ -549,17 +552,20 @@ def issue_temporary_password(
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=255)],
     service: Annotated[TemporaryPasswordService, Depends(get_temporary_password_service)],
     correlation_id: Annotated[str, Depends(get_correlation_id)],
+    request: TemporaryPasswordIssueRequest = DEFAULT_TEMPORARY_PASSWORD_ISSUE,
 ) -> SuccessResponse | JSONResponse:
-    """Operacao interna `issueTemporaryPassword` (TASK-AUTH-037, ADR-026).
+    """Operacao interna `issueTemporaryPassword` (TASK-AUTH-037, ADR-026, ADR-056).
 
-    Chamada apenas pelo Servico de Usuarios no envio e no reenvio do convite. Devolve a
-    validade em `expiresAt`, nunca a senha.
+    Chamada apenas pelo Servico de Usuarios no envio e no reenvio do convite e na
+    reativacao. Sem corpo, a finalidade e a do convite. Devolve a validade em `expiresAt`,
+    nunca a senha.
     """
 
     try:
         issued = service.issue(
             user_id,
             idempotency_key=idempotency_key,
+            purpose=request.purpose,
             correlation_id=correlation_id,
         )
     except TemporaryPasswordUserNotFoundError:
@@ -568,7 +574,10 @@ def issue_temporary_password(
         return _error_response(
             status.HTTP_409_CONFLICT, USER_INVALID_STATE_CODE, USER_INVALID_STATE_MESSAGE
         )
-    # Servico de Usuarios ou envio de e-mail fora: nenhuma senha nova ficou valida.
+    # Servico de Usuarios ou envio de e-mail fora: nenhuma senha nova ficou valida. Na
+    # reativacao, a revogacao das sessoes vem depois do commit: se so ela falhar, a senha
+    # definitiva ja foi apagada e a temporaria nova ja vale, com o usuario ainda inativo
+    # no Servico de Usuarios. Repetir a mesma chave conclui a revogacao.
     except Exception:
         logger.warning("Falha ao emitir a senha temporaria.", exc_info=True)
         return _service_unavailable_response()

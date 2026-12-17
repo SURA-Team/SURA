@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-17
 tags:
   - tipo/ux
   - status/aprovado
@@ -167,7 +167,7 @@ Aplicam-se ao primeiro acesso com a senha temporária do convite, conforme a [FE
 
 | Situação | Elemento | Mensagem |
 | --- | --- | --- |
-| Senha temporária correta, mas vencida (`AUTH_TEMPORARY_PASSWORD_EXPIRED`) | Mensagem | **Sua senha temporária venceu. Peça um novo convite ao seu gestor ou a quem cuidou da sua contratação.** |
+| Senha temporária correta, mas vencida (`AUTH_TEMPORARY_PASSWORD_EXPIRED`) | Mensagem | **Sua senha temporária venceu. Se você recebeu um convite, peça um novo a quem convidou. Se o seu acesso foi reativado, toque em "Esqueci minha senha".** O mesmo texto serve ao convidado e ao reativado ([DEC-108](https://suricatotask.lovable.app/decisoes) q1; SPEC-016) |
 | Troca obrigatória depois do login | Tela | A mesma tela de nova senha da redefinição de senha, com os mesmos textos: **Crie uma nova senha**, **Escolha uma senha que você ainda não usou.** e a ação **Criar nova senha** |
 | Nova senha igual à senha temporária (`RN-AUTH-40`) | Mensagem | **Escolha uma senha diferente da senha temporária.** |
 | Tentativa de usar outra função antes da troca (`AUTH_PASSWORD_CHANGE_REQUIRED`) | Mensagem | **Troque sua senha para continuar.** |

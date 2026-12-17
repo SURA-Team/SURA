@@ -20,9 +20,11 @@ from users_api.application.errors import (
     AddressNotFoundError,
     AdminMinimumError,
     AuthorizationCacheUnavailableError,
+    IdempotencyKeyReusedError,
     InvalidFieldError,
     InvitationConflictError,
     PermissionDeniedError,
+    ReactivationSupersededError,
     RoleAlreadyExistsError,
     RoleInUseError,
     RoleIsProtectedError,
@@ -82,6 +84,9 @@ FORBIDDEN_CODE = "FORBIDDEN"
 FORBIDDEN_MESSAGE = "Você não tem permissão para realizar esta ação."
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente."
+# Reativacao com a mesma chave e outro vinculo (SPEC-016, ADR-056).
+IDEMPOTENCY_KEY_REUSED_CODE = "IDEMPOTENCY_KEY_REUSED"
+IDEMPOTENCY_KEY_REUSED_MESSAGE = "Esta solicitação já foi feita com outros dados."
 # Consulta de CEP (TASK-USER-016, ADR-027).
 ADDRESS_NOT_FOUND_CODE = "ADDRESS_NOT_FOUND"
 ADDRESS_NOT_FOUND_MESSAGE = "Não encontramos o endereço deste CEP. Preencha os dados manualmente."
@@ -278,6 +283,16 @@ def register_error_handlers(app: FastAPI) -> None:
         del request
         return error_response(status.HTTP_409_CONFLICT, exc.code, exc.message)
 
+    async def on_idempotency_key_reused(
+        request: Request, exc: IdempotencyKeyReusedError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            IDEMPOTENCY_KEY_REUSED_CODE,
+            IDEMPOTENCY_KEY_REUSED_MESSAGE,
+        )
+
     # Fail closed: sem a Auth API (permissao), sem a confirmacao da invalidacao do cache ou
     # sem a confirmacao da revogacao, a operacao nao e concluida (ADR-007, ADR-025, ADR-030).
     async def on_service_unavailable(
@@ -289,7 +304,8 @@ def register_error_handlers(app: FastAPI) -> None:
         | StructureUnavailableError
         | TemporaryPasswordUnavailableError
         | TemporaryPasswordRevocationUnavailableError
-        | PropertyManagersUnavailableError,
+        | PropertyManagersUnavailableError
+        | ReactivationSupersededError,
     ) -> JSONResponse:
         del request, exc
         return error_response(
@@ -358,6 +374,8 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(TemporaryPasswordUnavailableError, on_service_unavailable)
     app.add_exception_handler(TemporaryPasswordRevocationUnavailableError, on_service_unavailable)
     app.add_exception_handler(PropertyManagersUnavailableError, on_service_unavailable)
+    app.add_exception_handler(ReactivationSupersededError, on_service_unavailable)
+    app.add_exception_handler(IdempotencyKeyReusedError, on_idempotency_key_reused)
     app.add_exception_handler(LastPropertyManagerError, on_last_property_manager)
     app.add_exception_handler(PrimaryPropertyManagerError, on_primary_property_manager)
 

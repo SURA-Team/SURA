@@ -289,3 +289,24 @@ export async function getTransferOptions() {
 
   return { properties };
 }
+
+/**
+ * `reactivateUser`: `POST /users/{id}/reactivate` com `ReactivationInput` e a
+ * chave da confirmação em `Idempotency-Key` (ADR-056).
+ */
+export async function reactivateUser(id, { officialLink } = {}, idempotencyKey) {
+  return apiRequest(`/users/${encodeURIComponent(id)}/reactivate`, {
+    method: "POST",
+    authenticated: true,
+    headers: { "Idempotency-Key": idempotencyKey },
+    body: { officialLink },
+  });
+}
+
+/**
+ * Vínculos da reativação. **Não existe no contrato:** as mesmas opções da
+ * transferência (SPEC-016, research D10).
+ */
+export async function getReactivationOptions() {
+  return getTransferOptions();
+}

@@ -207,7 +207,7 @@ describe("dados mascarados (cenários 3.2 e 3.7; FR-015 e FR-026)", () => {
 
 describe("usuário inativo (cenário 3.3; FR-016 e FR-022)", () => {
   it.each([
-    ["admin", "bruno.mendes@redeandrade.com.br", (user) => formatPhone(user.phone)],
+    ["hr", "bruno.mendes@redeandrade.com.br", (user) => formatPhone(user.phone)],
     ["manager", "b***@redeandrade.com.br", (user) => maskedMobile(user.phone)],
   ])(
     "para `%s`, mostra o aviso, o contato e o motivo, sem vínculo, CPF, endereço nem ações",

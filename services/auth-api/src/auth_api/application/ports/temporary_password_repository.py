@@ -1,4 +1,4 @@
-"""Port da senha temporaria do convite (ADR-026, TASK-AUTH-037)."""
+"""Port da senha temporaria do convite e da reativacao (ADR-026, ADR-056)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,10 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Protocol
 
-from auth_api.domain.temporary_password import TemporaryPassword
+from auth_api.domain.temporary_password import (
+    TemporaryPassword,
+    TemporaryPasswordPurpose,
+)
 
 
 class TemporaryPasswordRepository(Protocol):
@@ -18,12 +21,20 @@ class TemporaryPasswordRepository(Protocol):
         """Emissao vigente (nao invalidada), vencida ou nao."""
         ...
 
+    def has_definitive_password(self, user_id: str) -> bool:
+        """Informa se a credencial do usuario tem senha definitiva."""
+        ...
+
     def issue(
         self,
         temporary_password: TemporaryPassword,
         before_commit: Callable[[], None],
+        *,
+        purpose: TemporaryPasswordPurpose = TemporaryPasswordPurpose.INVITATION,
     ) -> TemporaryPassword:
         """Grava a emissao, invalida a anterior e garante a credencial do usuario.
+
+        Na finalidade `reactivation`, tambem apaga a senha definitiva (ADR-056, item 3).
 
         Tudo numa so transacao: `before_commit` (o envio do e-mail) roda antes da
         confirmacao, e uma excecao nele desfaz tudo, sem senha nova valida. Se outra

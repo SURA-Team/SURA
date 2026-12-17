@@ -34,15 +34,23 @@ class AuthApiTemporaryPasswordIssuer:
         self._max_retries = max_retries
         self._env = env
 
-    def issue(self, user_id: str, idempotency_key: str, correlation_id: str | None) -> datetime:
+    def issue(
+        self,
+        user_id: str,
+        idempotency_key: str,
+        correlation_id: str | None,
+        purpose: str | None = None,
+    ) -> datetime:
         headers = {IDEMPOTENCY_KEY_HEADER: idempotency_key}
         if correlation_id:
             headers[CORRELATION_ID_HEADER] = correlation_id
         path = ISSUE_PATH.format(user_id=quote(user_id, safe=""))
+        # Sem finalidade, a chamada do convite continua sem corpo (SPEC-016, research D5).
+        body = {"purpose": purpose} if purpose is not None else None
 
         for attempt in range(self._max_retries + 1):
             try:
-                response = self._client.post(path, headers=headers)
+                response = self._client.post(path, headers=headers, json=body)
             except httpx.HTTPError as exc:
                 reason = type(exc).__name__
             else:

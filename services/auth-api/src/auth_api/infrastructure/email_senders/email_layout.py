@@ -217,3 +217,91 @@ def security_notice(text: str) -> str:
         f'line-height:18px;color:{COLOR_WARNING_TEXT};vertical-align:top;">{escape(text)}</td>'
         f"</tr></table>"
     )
+
+
+def email_value(email: str) -> str:
+    """E-mail de acesso, em destaque no card."""
+    return (
+        f'<p style="margin:0;font-family:{FONT_STACK};font-size:17px;line-height:22px;'
+        f'font-weight:600;color:{COLOR_BRAND_NAVY};word-break:break-all;">'
+        f"{escape(email, quote=True)}</p>"
+    )
+
+
+def confirmation_note(text: str) -> str:
+    """Texto de apoio verde, com o icone de confirmacao."""
+    return (
+        '<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
+        '<td width="16" style="width:16px;padding:0 8px 0 0;vertical-align:middle;">'
+        f'<img src="{ICON_CHECK.src}" width="16" height="16" alt="" '
+        'style="display:block;width:16px;height:16px;border:0;"></td>'
+        f'<td style="font-family:{FONT_STACK};font-size:13px;line-height:18px;'
+        f'color:{COLOR_SUCCESS};vertical-align:middle;">{escape(text)}</td>'
+        "</tr></table>"
+    )
+
+
+def card_divider() -> str:
+    return (
+        f'<div style="height:1px;line-height:1px;font-size:0;'
+        f'background-color:{COLOR_CARD_BORDER};">&nbsp;</div>'
+    )
+
+
+def divider() -> str:
+    return (
+        f'<div style="height:1px;line-height:1px;font-size:0;'
+        f'background-color:{COLOR_BORDER};">&nbsp;</div>'
+    )
+
+
+def download_button(text: str, url: str) -> str:
+    """Botao principal, que abre o link de download do aplicativo."""
+    safe_url = escape(url, quote=True)
+    return (
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
+        f'<td align="center" style="border-radius:12px;background-color:{COLOR_PRIMARY};">'
+        f'<a href="{safe_url}" style="display:block;padding:18px 24px;font-family:'
+        f'{FONT_STACK};font-size:16px;line-height:20px;font-weight:600;'
+        f'color:{COLOR_WHITE};text-decoration:none;text-align:center;">'
+        f'<img src="{ICON_DOWNLOAD.src}" width="20" height="20" alt="" '
+        'style="display:inline-block;width:20px;height:20px;border:0;vertical-align:-4px;'
+        f'margin-right:10px;">{escape(text)}</a></td></tr></table>'
+    )
+
+
+def download_fallback(text: str, url: str) -> str:
+    """Link alternativo, por extenso, para quando o botao nao funciona."""
+    safe_url = escape(url, quote=True)
+    return (
+        f'<p style="margin:0 0 6px;font-family:{FONT_STACK};font-size:13px;'
+        f'line-height:18px;color:{COLOR_TEXT_MUTED};text-align:center;">'
+        f"{escape(text)}</p>"
+        f'<p style="margin:0;font-family:{FONT_STACK};font-size:14px;line-height:19px;'
+        f'font-weight:600;text-align:center;word-break:break-all;"><a href="{safe_url}" '
+        f'style="color:{COLOR_PRIMARY};text-decoration:underline;">{safe_url}</a></p>'
+    )
+
+
+def numbered_steps(heading: str, steps: tuple[str, ...]) -> str:
+    """Subtitulo e passos numerados."""
+    rows = "".join(
+        '<tr><td style="padding:14px 0 0;"><table role="presentation" cellpadding="0" '
+        'cellspacing="0"><tr>'
+        '<td width="28" style="width:28px;padding:0 12px 0 0;vertical-align:middle;">'
+        '<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
+        f'<td width="28" height="28" align="center" style="width:28px;height:28px;'
+        f'border-radius:14px;background-color:{COLOR_PRIMARY};font-family:'
+        f'{FONT_STACK};font-size:13px;line-height:28px;font-weight:700;'
+        f'color:{COLOR_WHITE};text-align:center;">{number}</td></tr></table></td>'
+        f'<td style="font-family:{FONT_STACK};font-size:14px;line-height:19px;'
+        f'color:{COLOR_TEXT};vertical-align:middle;">{escape(step)}</td>'
+        "</tr></table></td></tr>"
+        for number, step in enumerate(steps, start=1)
+    )
+    return (
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
+        f'<tr><td><p style="margin:0;font-family:{FONT_STACK};font-size:16px;'
+        f'line-height:20px;font-weight:700;color:{COLOR_TITLE};">'
+        f"{escape(heading)}</p></td></tr>{rows}</table>"
+    )

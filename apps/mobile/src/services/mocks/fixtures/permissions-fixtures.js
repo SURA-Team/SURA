@@ -38,6 +38,9 @@ import { ROLES } from "../../permissions/roles";
 //
 // Em Tarefas (SPEC-035), todos os papeis criam lembrete e tarefa e consultam as
 // proprias tarefas, como no backend (DEC-023 q1, ADR-047).
+//
+// `reativador`, `reativador-completo` e `leitor` são as pessoas da tabela de
+// casos da SPEC-016: não são papéis do sistema, e nenhuma conta de teste os tem.
 const TASKS_PERMISSIONS = Object.freeze(["tasks.tasks.create", "tasks.tasks.read"]);
 
 const PERMISSIONS_BY_ROLE = Object.freeze({
@@ -60,6 +63,7 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "users.users.read",
     "users.users.inactivate",
     "users.users.transfer",
+    "users.users.reactivate",
     "users.invitations.create",
     "users.personalData.read",
     "files.files.read",
@@ -116,6 +120,13 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.sectors.read",
     ...TASKS_PERMISSIONS,
   ]),
+  reativador: Object.freeze(["users.users.read", "users.users.reactivate"]),
+  "reativador-completo": Object.freeze([
+    "users.users.read",
+    "users.users.reactivate",
+    "users.personalData.read",
+  ]),
+  leitor: Object.freeze(["users.users.read"]),
 });
 
 // Usada quando a sessao nao traz papel algum — por exemplo uma sessao antiga,

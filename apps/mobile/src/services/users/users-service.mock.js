@@ -12,7 +12,9 @@ import {
   MOCK_INACTIVATION_UNAVAILABLE_EMAIL,
   MOCK_INVITATION_SCOPES,
   MOCK_INVITE_FAILURE_PREFIX,
+  MOCK_JOB_TITLE_WITHOUT_ROLES_ID,
   MOCK_JOB_TITLE_WITHOUT_ROLES_PREFIX,
+  MOCK_REACTIVATION_UNAVAILABLE_EMAIL,
   MOCK_REGISTRATION_FAILURE_PREFIX,
   MOCK_RESEND_FAILURE_EMAIL,
   MOCK_STRUCTURE,
@@ -49,12 +51,19 @@ let users = buildInitialUsers();
 // E-mails cujo convite ou autocadastro já falhou uma vez nesta execução.
 const failedInviteEmails = new Set();
 const failedRegistrationEmails = new Set();
+// Última reativação de cada usuário, `{ key, link, response }`: sem `response`,
+// ela falhou no meio e espera a repetição com a mesma chave (ADR-056).
+const reactivations = new Map();
+// Reativados que ainda não trocaram a senha temporária.
+const temporaryPasswordUserIds = new Set();
 
 /** Volta ao estado inicial das fixtures. Só para os testes automatizados. */
 export function resetUsersMock() {
   users = buildInitialUsers();
   failedInviteEmails.clear();
   failedRegistrationEmails.clear();
+  reactivations.clear();
+  temporaryPasswordUserIds.clear();
 }
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -480,6 +489,83 @@ export async function getTransferOptions(context = {}) {
 }
 
 /**
+ * `reactivateUser` (ADR-056): devolve o acesso ao inativo com um vínculo novo e
+ * uma senha temporária. A resposta não traz dados pessoais. Quem foi inativado
+ * antes de concluir o autocadastro, e por isso não tem nome, volta com o
+ * cadastro pendente.
+ *
+ * A chave vem antes da situação, como no servidor: repetir uma reativação
+ * concluída devolve a mesma resposta, embora o usuário já não esteja inativo, e a
+ * mesma chave com outro vínculo volta `IDEMPOTENCY_KEY_REUSED`. O campo recusado
+ * vem sem o prefixo `officialLink.`, como na resposta do serviço.
+ */
+export async function reactivateUser(id, input = {}, idempotencyKey, context = {}) {
+  await mockLatency();
+  requirePermission(context, PERMISSIONS.USERS_REACTIVATE);
+
+  if (!idempotencyKey) throw validationError("Idempotency-Key");
+  if (!input.officialLink) throw validationError("officialLink");
+  for (const field of ["propertyId", "sectorId", "jobTitleId"]) {
+    if (!input.officialLink[field]) throw validationError(field);
+  }
+
+  const user = findVisibleUser(id);
+  const { propertyId, sectorId, jobTitleId } = input.officialLink;
+  const link = [propertyId, sectorId, jobTitleId].join("|");
+  const previous = reactivations.get(user.id);
+
+  if (previous?.key === idempotencyKey) {
+    if (previous.link !== link) {
+      throw error(409, "IDEMPOTENCY_KEY_REUSED", "Esta chave já foi usada com outros dados.");
+    }
+    if (previous.response) return { ...previous.response };
+  }
+  if (user.status !== USER_STATUS.INACTIVE) throw invalidState();
+
+  const { property, sector, jobTitle } = findLinkInStructure(input.officialLink);
+  if (!property) throw validationError("propertyId");
+  if (!sector) throw validationError("sectorId");
+  if (!jobTitle) throw validationError("jobTitleId");
+  if (jobTitle.id === MOCK_JOB_TITLE_WITHOUT_ROLES_ID) {
+    throw error(409, "JOB_TITLE_WITHOUT_ROLES", "O cargo escolhido ainda não tem perfil.");
+  }
+
+  reactivations.set(user.id, { key: idempotencyKey, link });
+  if (user.email === MOCK_REACTIVATION_UNAVAILABLE_EMAIL && !previous) throw serviceUnavailable();
+
+  user.status = user.name ? USER_STATUS.ACTIVE : USER_STATUS.REGISTRATION_PENDING;
+  user.officialLink = {
+    property: { id: property.id, name: property.name },
+    sector: { id: sector.id, name: sector.name },
+    jobTitle: { id: jobTitle.id, name: jobTitle.name },
+  };
+  delete user.inactivationReason;
+  temporaryPasswordUserIds.add(user.id);
+
+  const response = {
+    id: user.id,
+    ...(user.name ? { name: user.name } : {}),
+    status: user.status,
+    officialLink: user.officialLink,
+    reactivatedAt: new Date().toISOString(),
+  };
+  reactivations.set(user.id, { key: idempotencyKey, link, response });
+
+  return { ...response };
+}
+
+/**
+ * Vínculos da reativação. **Não existe no contrato**, como `getTransferOptions`:
+ * a estrutura inteira, sem escopo.
+ */
+export async function getReactivationOptions(context = {}) {
+  await mockLatency();
+  requirePermission(context, PERMISSIONS.USERS_REACTIVATE);
+
+  return { properties: structureOptions() };
+}
+
+/**
  * Escopo da permissão de convite e as opções do vínculo.
  *
  * **Não existe no contrato.** A Especificação de UX/UI — Usuários (seção 5.1)
@@ -630,8 +716,11 @@ export async function inviteUser(input = {}, context = {}) {
 
   // O cargo escolhido ainda não tem perfil: o convidado não conseguiria
   // autenticar (ADR-030). O mock de convite não guarda os perfis do cargo, então
-  // o caso é simulado pelo prefixo do e-mail.
-  if (email.startsWith(MOCK_JOB_TITLE_WITHOUT_ROLES_PREFIX)) {
+  // o caso é simulado pelo cargo "Sem perfil" ou pelo prefixo do e-mail.
+  if (
+    jobTitle.id === MOCK_JOB_TITLE_WITHOUT_ROLES_ID ||
+    email.startsWith(MOCK_JOB_TITLE_WITHOUT_ROLES_PREFIX)
+  ) {
     throw error(
       409,
       "JOB_TITLE_WITHOUT_ROLES",
@@ -774,7 +863,8 @@ function selfView(user) {
 
 /**
  * Situação e identificador do usuário, pelo e-mail ou pelo id, para o mock de
- * autenticação. Não faz parte do contrato: a Auth API consulta o Serviço de
+ * autenticação, e se ele foi reativado e ainda não trocou a senha temporária
+ * (`hasTemporaryPassword`). Não faz parte do contrato: a Auth API consulta o Serviço de
  * Usuários por `findUserIdentityByEmail` e `getUserIdentity`, que o app não
  * chama.
  */
@@ -784,7 +874,19 @@ export function findUserForLogin({ email, id } = {}) {
     id ? item.id === id : Boolean(normalizedEmail) && item.email === normalizedEmail,
   );
 
-  return user ? { id: user.id, email: user.email, status: user.status } : null;
+  return user
+    ? {
+        id: user.id,
+        email: user.email,
+        status: user.status,
+        hasTemporaryPassword: temporaryPasswordUserIds.has(user.id),
+      }
+    : null;
+}
+
+/** A senha temporária do reativado foi trocada. Só para o mock de autenticação. */
+export function clearTemporaryPassword(id) {
+  temporaryPasswordUserIds.delete(id);
 }
 
 /**

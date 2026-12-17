@@ -395,6 +395,7 @@ ao mock: o servidor deriva papéis e identidade do access token.
 | `getUser(id)` | `GET /users/{id}` (`users.users.read`); sem `users.personalData.read`, o CPF, o e-mail e o telefone de outra pessoa vêm em `maskedCpf`, `maskedEmail` e `maskedPhone`, como em `listUsers` e `inactivateUser` (ADR-055) |
 | `inactivateUser(id, { reason, primaryManagers? })` | `POST /users/{id}/inactivate` com `InactivationInput` (`users.users.inactivate`); 409 `USER_IS_LAST_PROPERTY_MANAGER` (com `details.properties`, para o nome da propriedade) ou `USER_IS_PRIMARY_PROPERTY_MANAGER` (com `details.properties[].remainingManagers`, que podem trazer `jobTitleName` e `linkPropertyName`). O primeiro envio vai sem `primaryManagers`; com o 409 do principal, a tela mostra a escolha do novo principal e reenvia com ela (SPEC-013, research D10 a D12) |
 | `transferUser(id, { propertyId, sectorId, jobTitleId, roles?, primaryManagers? })` | `POST /users/{id}/transfer` com `TransferInput` (`users.users.transfer`); `roles` só quando o cargo muda (TASK-USER-018); devolve `{ user, warnings }`, com `warnings` do nível de topo do envelope, lido por `apiRequest(path, { withWarnings: true })`, e os mesmos 409 da inativação (SPEC-013) |
+| `reactivateUser(id, { officialLink }, idempotencyKey)` | `POST /users/{id}/reactivate` com `ReactivationInput` e o cabeçalho `Idempotency-Key` (`users.users.reactivate`); devolve `{ id, name, status, officialLink, reactivatedAt }`, sem dados pessoais; `status` é `active` ou, sem o autocadastro concluído, `registration_pending`, sem `name` (SPEC-016, ADR-056) |
 | `inviteUser(input)` | `POST /users/invitations` com `InvitationInput` (`users.invitations.create`) |
 | `listInvitations({ page, pageSize, status })` | `GET /users/invitations?page=&pageSize=&status=` (`users.invitations.create`) |
 | `resendInvitation(id)` | `POST /users/{id}/invitation/resend`, sem corpo |
@@ -424,6 +425,16 @@ Divergências conhecidas:
   propriedades, setores e cargos de `getInvitationOptions`, sem escopo, e o
   servidor recusa com `FORBIDDEN` o destino fora do alcance (seção 12.2 da
   Especificação de UX/UI — Usuários).
+- `getReactivationOptions` também não existe no contrato: usa a fonte de
+  `getTransferOptions`. Por isso, no modo real, a reativação também depende de
+  `structures.properties.read` e `structures.sectors.read` (SPEC-016, research
+  D10).
+- O 409 `USER_EMAIL_BELONGS_TO_INACTIVE_USER` do convite não traz o id do usuário
+  inativo. Com `users.users.reactivate` e `users.users.read` sem escopo, o app o
+  procura com `listUsers` (`status=inactive`, `search` igual ao e-mail e
+  `pageSize=10`) e só mostra "Reativar usuário" quando um item tem o mesmo
+  `email`, que só vem para quem tem `users.personalData.read` (SPEC-016, research
+  D9).
 - A transferência usa `listRoles` e `getJobTitleRoles` para os perfis do novo
   cargo, que exigem `users.roles.read`. O que fazer sem essa permissão está
   PENDENTE na seção 12.3 da Especificação de UX/UI — Usuários; até a
@@ -444,6 +455,19 @@ Divergências conhecidas:
   Arquivos com `purpose: "profilePhoto"` (ADR-015) e devolve
   `verification: "pending"`, porque a verificação do ADR-023 é assíncrona: a
   recusa posterior da foto não aparece na tela do autocadastro.
+
+Na reativação, a chave nasce na confirmação e vale até uma edição: "Tentar
+novamente" repete o mesmo envio. Só `IDEMPOTENCY_KEY_REUSED` gera outra chave sem
+edição. Cada recusa (SPEC-016, research D11):
+
+| Resposta | Tela de reativação |
+| --- | --- |
+| 400 `VALIDATION_ERROR` com `details.field` (`propertyId`, `sectorId` ou `jobTitleId`) e 409 `JOB_TITLE_WITHOUT_ROLES` | Mensagem junto ao campo |
+| 409 `USER_INVALID_STATE` | Pop-up "Este usuário já está ativo", que volta ao detalhe |
+| 403 `FORBIDDEN` | Pop-up "Ação não disponível", e as permissões são consultadas de novo |
+| 404 `USER_NOT_FOUND` | O estado "Usuário não encontrado" do detalhe |
+| 409 `IDEMPOTENCY_KEY_REUSED`, 503 e as demais | Pop-up "Não foi possível concluir agora", com "Tentar novamente" |
+| Sem conexão ou tempo esgotado | Faixa acima do formulário, com "Tentar novamente" |
 
 ## Cargos
 

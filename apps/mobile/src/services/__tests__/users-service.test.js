@@ -4,11 +4,14 @@ process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 const {
   cancelInvitation,
   getInvitationOptions,
+  getReactivationOptions,
+  getTransferOptions,
   getUser,
   inactivateUser,
   inviteUser,
   listInvitations,
   listUsers,
+  reactivateUser,
   resendInvitation,
   transferUser,
   USER_STATUS,
@@ -753,5 +756,147 @@ describe("SPEC-013 — responsáveis da propriedade na inativação e na transfe
       details: { field: "primaryManagers" },
     });
     expect((await getUser(carla.id, ADMIN)).status).toBe(USER_STATUS.ACTIVE);
+  });
+});
+
+describe("reactivateUser (SPEC-016, ADR-056)", () => {
+  const REACTIVATOR = { roles: ["reativador"], userId: "reativador" };
+  const READER = { roles: ["leitor"], userId: "leitor" };
+  const LINK = Object.freeze({
+    propertyId: "property-4",
+    sectorId: "sector-governanca",
+    jobTitleId: "job-title-camareira",
+  });
+  const idOf = async (name) =>
+    [
+      ...(await allUsers()),
+      ...(await allUsers({ status: "inactive" })),
+    ].find((user) => user.name === name).id;
+  const reactivate = (id, { key = "k1", context = REACTIVATOR, ...link } = {}) =>
+    reactivateUser(id, { officialLink: { ...LINK, ...link } }, key, context);
+
+  it("cenário 1.1: devolve o acesso com o vínculo novo, sem dados pessoais", async () => {
+    const id = await idOf("Fábio Siqueira");
+    expect(await getUser(id, ADMIN)).toMatchObject({
+      status: "inactive",
+      inactivationReason: "Desligamento",
+    });
+
+    const response = await reactivate(id);
+
+    expect(Object.keys(response).sort()).toEqual([
+      "id",
+      "name",
+      "officialLink",
+      "reactivatedAt",
+      "status",
+    ]);
+    expect(response).toMatchObject({
+      id,
+      name: "Fábio Siqueira",
+      status: "active",
+      officialLink: {
+        property: { id: "property-4" },
+        sector: { id: "sector-governanca", name: "Governança" },
+        jobTitle: { id: "job-title-camareira", name: "Camareira" },
+      },
+    });
+    const user = await getUser(id, ADMIN);
+    expect(user).toMatchObject({ status: "active", officialLink: response.officialLink });
+    expect(user).not.toHaveProperty("inactivationReason");
+  });
+
+  it("cenário 1.5: sem o autocadastro concluído, volta com o cadastro pendente", async () => {
+    const { id } = (await allUsers()).find((user) => user.status === "registration_pending");
+    await inactivateUser(id, { reason: "Desligamento" }, ADMIN);
+
+    const response = await reactivate(id);
+
+    expect(response.status).toBe("registration_pending");
+    expect(response).not.toHaveProperty("name");
+    await expect(reactivate(id)).resolves.toEqual(response);
+    expect(await getUser(id, ADMIN)).toMatchObject({
+      status: "registration_pending",
+      officialLink: response.officialLink,
+    });
+  });
+
+  it("cenário 2.1: quem já está ativo volta `USER_INVALID_STATE`", async () => {
+    await expect(reactivate(await idOf("Adriana Almeida"))).rejects.toMatchObject({
+      status: 409,
+      code: "USER_INVALID_STATE",
+    });
+  });
+
+  it.each([
+    ["propertyId", { propertyId: "" }],
+    ["propertyId", { propertyId: "property-inexistente" }],
+    ["sectorId", { sectorId: "sector-juridico" }],
+    ["jobTitleId", { jobTitleId: "job-title-recepcionista" }],
+  ])("cenário 2.2: recusa `%s` sem o prefixo do vínculo (%j)", async (field, link) => {
+    const id = await idOf("Fábio Siqueira");
+
+    await expect(reactivate(id, link)).rejects.toMatchObject({
+      status: 400,
+      code: "VALIDATION_ERROR",
+      details: { field },
+    });
+    expect((await getUser(id, ADMIN)).status).toBe("inactive");
+  });
+
+  it("cenário 2.2: sem a chave ou sem o vínculo, `VALIDATION_ERROR`", async () => {
+    const id = await idOf("Fábio Siqueira");
+
+    await expect(reactivateUser(id, { officialLink: LINK }, "", REACTIVATOR)).rejects.toMatchObject(
+      { details: { field: "Idempotency-Key" } },
+    );
+    await expect(reactivateUser(id, {}, "k1", REACTIVATOR)).rejects.toMatchObject({
+      details: { field: "officialLink" },
+    });
+  });
+
+  it("cenário 2.2: cargo sem perfil volta `JOB_TITLE_WITHOUT_ROLES`", async () => {
+    const id = await idOf("Fábio Siqueira");
+
+    await expect(reactivate(id, { jobTitleId: "job-title-sem-perfil" })).rejects.toMatchObject({
+      status: 409,
+      code: "JOB_TITLE_WITHOUT_ROLES",
+    });
+    expect((await getUser(id, ADMIN)).status).toBe("inactive");
+  });
+
+  it("cenário 2.3: sem `users.users.reactivate`, nem reativa nem vê as opções", async () => {
+    await expect(
+      reactivate(await idOf("Fábio Siqueira"), { context: READER }),
+    ).rejects.toMatchObject({ status: 403, code: "FORBIDDEN" });
+    await expect(getReactivationOptions(READER)).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("cenário 2.4: a falha não reativa, e a mesma chave conclui", async () => {
+    const id = await idOf("Hugo Indisponível");
+
+    await expect(reactivate(id)).rejects.toMatchObject({ status: 503, code: "SERVICE_UNAVAILABLE" });
+    expect((await getUser(id, ADMIN)).status).toBe("inactive");
+    await expect(reactivate(id)).resolves.toMatchObject({ status: "active" });
+  });
+
+  it("cenário 2.4: repetir depois de concluída devolve a mesma resposta; com outro vínculo, recusa a chave", async () => {
+    const id = await idOf("Gil Moraes");
+    const response = await reactivate(id);
+
+    await expect(reactivate(id)).resolves.toEqual(response);
+    await expect(reactivate(id, { jobTitleId: "job-title-governanta" })).rejects.toMatchObject({
+      status: 409,
+      code: "IDEMPOTENCY_KEY_REUSED",
+    });
+    await expect(reactivate(id, { key: "k2" })).rejects.toMatchObject({
+      code: "USER_INVALID_STATE",
+    });
+  });
+
+  it("as opções são as da transferência, sem escopo", async () => {
+    await expect(getReactivationOptions(REACTIVATOR)).resolves.toEqual(
+      await getTransferOptions(ADMIN),
+    );
   });
 });

@@ -508,7 +508,7 @@ em rede confiável e volte ao padrão depois.
 | `/api/v1/files` | `files-api` |
 | `/api/v1/chat/` e as subrotas, menos `/api/v1/chat/members/` | `chat-api` |
 | `/api/v1/tasks` e as subrotas | `tasks-api` |
-| `/api/v1/users` e as subrotas de cliente (`invitations`, `me`, `me/registration`, `address-lookup`, `{id}`, `{id}/invitation/resend`, `{id}/invitation/cancel`, `{id}/transfer`, `{id}/inactivate` e `{id}/roles`), `/api/v1/roles`, `/api/v1/roles/{code}`, `/api/v1/roles/{code}/permissions`, `/api/v1/permissions` e `/api/v1/job-title-roles/{jobTitleId}` | `users-api` |
+| `/api/v1/users` e as subrotas de cliente (`invitations`, `me`, `me/registration`, `address-lookup`, `{id}`, `{id}/invitation/resend`, `{id}/invitation/cancel`, `{id}/transfer`, `{id}/inactivate`, `{id}/reactivate` e `{id}/roles`), `/api/v1/roles`, `/api/v1/roles/{code}`, `/api/v1/roles/{code}/permissions`, `/api/v1/permissions` e `/api/v1/job-title-roles/{jobTitleId}` | `users-api` |
 | Qualquer outro | HTTP 404, com os cabeçalhos CORS |
 
 As operações de consumo interno (`x-sura-consumidor` no contrato) não passam pelo
