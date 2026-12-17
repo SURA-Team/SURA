@@ -17,8 +17,8 @@ export const EMPTY_USER_FILTERS = Object.freeze({
 /**
  * Filtros com que a lista abre, a partir dos parâmetros da rota. Com
  * `propertyId`, `sectorId` ou `jobTitleId`, como em "Ver colaboradores" do
- * bloqueio da inativação da propriedade ou do cargo, a lista abre já filtrada
- * (SPEC-005, D9; SPEC-007, D12; DOC-066, a13). Uma só função para as três
+ * bloqueio da inativação da propriedade, do setor ou do cargo, a lista abre já
+ * filtrada (SPEC-005, D9; SPEC-006, D15; SPEC-007, D12; DOC-066, a13). Uma só função para as três
  * chaves (SPEC-007, plano, conflito 7).
  */
 export function initialUserFilters(params = {}) {

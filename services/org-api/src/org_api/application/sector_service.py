@@ -60,6 +60,7 @@ from org_api.domain.sector import (
     format_sector_code,
 )
 from org_api.domain.sector_name import normalize_sector_name
+from org_api.domain.status_filter import StatusFilter, sector_statuses
 
 SECTOR_RESOURCE_TYPE = "sector"
 SECTORS_REPORT_RESOURCE_ID = "sectors-report"
@@ -320,7 +321,7 @@ class SectorService:
         principal: Principal,
         page: int,
         page_size: int,
-        status: SectorStatus | None = None,
+        status: StatusFilter | None = None,
         search: str | None = None,
         presence: SectorPresence | None = None,
         sector_type: SectorType | None = None,
@@ -329,8 +330,8 @@ class SectorService:
     ) -> SectorListResult:
         """Lista os setores paginados, ordenados por nome e ascendentes por padrao.
 
-        Sem `status`, so os ativos aparecem; com `inactive`, so os inativos
-        (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-170`). A busca procura o nome sem
+        Sem `status`, so os ativos aparecem; com `inactive`, so os inativos; com `all`,
+        ativos e inativos (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-170`; DEC-012). A busca procura o nome sem
         diferenciar caixa e acento. `presence` seleciona os setores vinculados ao tipo de
         propriedade correspondente (`hotels` e `headquarters`, ADR-017). Quando a pagina pedida passa da ultima e ha
         resultados, devolve a ultima pagina e o numero dela, como descreve o parametro
@@ -342,10 +343,12 @@ class SectorService:
         search_text = normalize_search_text(search) if search else ""
         presence_ids = self._sector_ids_of(presence) if presence is not None else None
 
+        statuses = sector_statuses(status)
+
         def fetch(offset: int, limit: int) -> Slice[Sector]:
             result = self._repository.list_page(
                 SectorQuery(
-                    status=status,
+                    statuses=statuses,
                     search_text=search_text or None,
                     sector_type=sector_type,
                     sector_ids=presence_ids,
@@ -432,7 +435,7 @@ class SectorService:
 
         _require(principal, SECTORS_READ)
 
-        sectors = self._all_sectors(status=SectorStatus.ACTIVE)
+        sectors = self._all_sectors(statuses=frozenset({SectorStatus.ACTIVE}))
         types_by_sector = self._types_by_sector() if sectors else {}
         linked = any(sector.sector_id in types_by_sector for sector in sectors)
         counts = self._property_counter.count_by_type() if linked else {}
@@ -487,7 +490,7 @@ class SectorService:
 
     def _all_sectors(
         self,
-        status: SectorStatus | None = None,
+        statuses: frozenset[SectorStatus],
         search_text: str | None = None,
         sector_type: SectorType | None = None,
         sector_ids: tuple[str, ...] | None = None,
@@ -500,7 +503,7 @@ class SectorService:
         while True:
             result = self._repository.list_page(
                 SectorQuery(
-                    status=status,
+                    statuses=statuses,
                     search_text=search_text,
                     sector_type=sector_type,
                     sector_ids=sector_ids,
@@ -531,7 +534,7 @@ class SectorService:
         self,
         principal: Principal,
         correlation_id: str | None = None,
-        status: SectorStatus | None = None,
+        status: StatusFilter | None = None,
         search: str | None = None,
         presence: SectorPresence | None = None,
         sector_type: SectorType | None = None,
@@ -553,7 +556,7 @@ class SectorService:
         search_text = normalize_search_text(search) if search else ""
         presence_ids = self._sector_ids_of(presence) if presence is not None else None
         sectors = self._all_sectors(
-            status=status,
+            statuses=sector_statuses(status),
             search_text=search_text or None,
             sector_type=sector_type,
             sector_ids=presence_ids,
