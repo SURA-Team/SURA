@@ -296,7 +296,8 @@ describe("autocadastro (FEAT-USER-013)", () => {
   // SPEC-017, T004: limite de recusas por CPF em uso, como o servidor (ADR-057).
   describe("limite de recusas por CPF em uso", () => {
     const HOUR_MS = 60 * 60 * 1000;
-    const FREE_CPF = "11144477735";
+    // Fora das fixtures de Usuários: o 111.444.777-35 passou a ser de uma usuária (SPEC-015).
+    const FREE_CPF = "39053344705";
 
     async function refuseCpf(times, context, cpf) {
       for (let attempt = 0; attempt < times; attempt += 1) {
