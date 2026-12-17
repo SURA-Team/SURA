@@ -1145,7 +1145,7 @@ paths:
       tags: [Mensagens fixadas e salvas]
       summary: Fixar uma mensagem no topo da conversa
       operationId: pinMessage
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Participação vigente e `viewer.canPinMessages`: o dono do grupo; no canal manual, o
         dono ou quem tem `chat.channels.manage`; no canal geral e no da propriedade, quem
@@ -1220,7 +1220,7 @@ paths:
       tags: [Mensagens fixadas e salvas]
       summary: Desafixar uma mensagem
       operationId: unpinMessage
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: A mesma de `pinMessage`.
       description: |
         Tira a mensagem do topo da conversa, para todos os participantes, que recebem o
@@ -1251,7 +1251,7 @@ paths:
       tags: [Mensagens fixadas e salvas]
       summary: Favoritar uma mensagem
       operationId: favoriteMessage
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação e que o colaborador possa ler a mensagem
       description: |
         Marca a mensagem como favorita do colaborador autenticado. A marcação é pessoal:
@@ -1303,7 +1303,7 @@ paths:
       tags: [Mensagens fixadas e salvas]
       summary: Definir as categorias pessoais de uma mensagem
       operationId: setMessageCategories
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação e que o colaborador possa ler a mensagem
       description: |
         Substitui as categorias do colaborador autenticado na mensagem pelas de

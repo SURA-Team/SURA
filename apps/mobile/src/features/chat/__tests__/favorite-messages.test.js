@@ -6,8 +6,8 @@
 // marcar fica indisponível (CHAT 34.18). As telas (T049 e T050) ficam nos
 // blocos do fim: "Favoritar" e "Desfavoritar" no menu de ações (CHAT 34.01 e
 // 34.02) e "Mensagens salvas" carregando, vazia, preenchida e sem conexão
-// (CHAT 34.08 a 34.10 e 34.18). Abrir a conversa na mensagem espera a SPEC-026
-// (T051).
+// (CHAT 34.08 a 34.10 e 34.18). Tocar numa favorita abre a conversa em volta
+// da mensagem, pelo `aroundSeq` da SPEC-026 (T051; cenário 2.3).
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -25,6 +25,7 @@ jest.mock("expo-router", () => {
       push: jest.fn(),
       replace: jest.fn(),
       back: jest.fn(),
+      setParams: jest.fn(),
       canGoBack: () => false,
     },
     useFocusEffect: (effect) => useEffect(effect, [effect]),
@@ -537,6 +538,7 @@ const { Text } = require("react-native");
 const { router } = require("expo-router");
 const AppModal = require("@/components/ui/AppModal").default;
 const MessageActions = require("@/features/chat/components/MessageActions").default;
+const MessageArea = require("@/features/chat/components/MessageArea").default;
 const MessageBubble = require("@/features/chat/components/MessageBubble").default;
 const { savedOriginOf } = require("@/features/chat/components/SavedMessageRow");
 const { SAVED_OFFLINE_NOTICE } = require("../../../app/chat/saved/index");
@@ -747,15 +749,37 @@ describe("telas das favoritas", () => {
       await expect(saved.listFavoriteMessages({}, ADMIN)).resolves.toMatchObject({ totalCount: 1 });
     });
 
-    it("tocar numa favorita abre a conversa dela", async () => {
+    it("tocar numa favorita abre a conversa em volta da mensagem (cenário 2.3)", async () => {
       await saved.favoriteMessage(IDS.group, "msg-group-1", ADMIN);
+      const [item] = (await saved.listFavoriteMessages({}, ADMIN)).items;
+      expect(Number.isInteger(item.message.seq)).toBe(true);
       await renderScreen(SavedMessagesScreen, ADMIN_USER);
 
       await act(async () => {
-        pressablesStartingWith(savedOriginOf((await saved.listFavoriteMessages({}, ADMIN)).items[0]))[0].props.onPress();
+        pressablesStartingWith(savedOriginOf(item))[0].props.onPress();
       });
 
-      expect(router.push).toHaveBeenCalledWith(`/chat/${IDS.group}`);
+      expect(router.push).toHaveBeenCalledWith(`/chat/${IDS.group}?open=message&seq=${item.message.seq}`);
+    });
+
+    it("a conversa aberta pela favorita pede a janela em volta dela e se posiciona nela (cenário 2.3)", async () => {
+      await saved.favoriteMessage(IDS.group, "msg-group-1", ADMIN);
+      const [item] = (await saved.listFavoriteMessages({}, ADMIN)).items;
+      const listSpy = jest.spyOn(chat, "listConversationMessages");
+      mockParams.open = "message";
+      mockParams.seq = String(item.message.seq);
+      try {
+        await renderScreen(ConversationScreen, ADMIN_USER, IDS.group);
+
+        expect(listSpy).toHaveBeenCalledWith(IDS.group, { aroundSeq: item.message.seq }, expect.anything());
+        expect(screen.root.findByType(MessageArea).props.anchorSeq).toBe(item.message.seq);
+        expect(screen.root.findByType(MessageArea).props.messages.map((message) => message.id)).toContain(
+          "msg-group-1",
+        );
+      } finally {
+        delete mockParams.open;
+        delete mockParams.seq;
+      }
     });
 
     it("sem conexão: a faixa no topo, a lista visível e a estrela indisponível (CHAT 34.18)", async () => {

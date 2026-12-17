@@ -1,9 +1,10 @@
 """A mensagem que a pessoa pode ler (SPEC-034, T009; pesquisa da SPEC-034, R8).
 
 Fica fora do repositorio de mensagens, que a SPEC-031 muda, para o merge das duas specs
-ser so de juntar linhas. A SPEC-026 troca esta regra pela leitura dos periodos dela no
-merge; ate la vale o filtro da SPEC-024: a mensagem da conversa gravada desde a entrada
-do periodo vigente da pessoa (DEC-017 q3).
+ser so de juntar linhas. Vale so o periodo vigente: a mensagem da conversa gravada desde a
+entrada dele (DEC-017 q3). A leitura dos periodos encerrados da SPEC-026 nao entra aqui:
+favoritar e categorizar exigem participacao vigente (D-034-3, ADR-019), e quem saiu recebe
+404 `CONVERSATION_NOT_FOUND` antes desta consulta (T052).
 """
 
 from __future__ import annotations

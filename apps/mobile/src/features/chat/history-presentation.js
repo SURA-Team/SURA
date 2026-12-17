@@ -106,6 +106,8 @@ function creatorNameOf(conversation, items, viewerId) {
 export const OPEN_AT = Object.freeze({
   LATEST: "latest",
   UNREAD: "unread",
+  // Em volta de uma mensagem: fixada ou favorita (SPEC-034, T036 e T051).
+  MESSAGE: "message",
 });
 
 function toSeq(value) {
@@ -134,8 +136,26 @@ export function openingParamsOf(item) {
 }
 
 /**
+ * Rota da conversa aberta em volta da mensagem de `seq` (SPEC-034, T036 e
+ * T051; cenários 1.4 e 2.3), pelo `aroundSeq` da SPEC-026.
+ */
+export function messageRouteOf(conversationId, seq) {
+  return `/chat/${encodeURIComponent(conversationId)}?open=${OPEN_AT.MESSAGE}&seq=${seq}`;
+}
+
+/** `seq` da mensagem procurada, quando a rota abre em volta dela; senão, `null`. */
+export function targetSeqOf(params) {
+  const open = Array.isArray(params?.open) ? params.open[0] : params?.open;
+  if (open !== OPEN_AT.MESSAGE) return null;
+
+  const seq = toSeq(params.seq);
+  return seq !== null && seq >= 1 ? seq : null;
+}
+
+/**
  * Por onde a conversa abre: `{ aroundSeq, unread }`, com `unread` igual a
- * `{ lastReadSeq, lastSeq }` para a divisão do CHAT 26.01 ou `null`. Usa os
+ * `{ lastReadSeq, lastSeq }` para a divisão do CHAT 26.01 ou `null`; com
+ * `open=message`, também `targetSeq`, a mensagem procurada (SPEC-034). Usa os
  * parâmetros da rota, quando vieram da lista; senão, a conversa de
  * `getConversation` (aberta por outro caminho). Devolve `null` enquanto não
  * dá para saber: a tela espera a conversa antes de pedir as mensagens.
@@ -144,6 +164,8 @@ export function openingOf(params, conversation) {
   const open = Array.isArray(params?.open) ? params.open[0] : params?.open;
 
   if (open === OPEN_AT.LATEST) return { aroundSeq: undefined, unread: null };
+  const targetSeq = targetSeqOf(params);
+  if (targetSeq !== null) return { aroundSeq: targetSeq, unread: null, targetSeq };
   if (open === OPEN_AT.UNREAD) {
     const lastReadSeq = toSeq(params.lastReadSeq);
     const lastSeq = toSeq(params.lastSeq);

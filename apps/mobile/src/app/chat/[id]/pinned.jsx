@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
@@ -7,6 +7,7 @@ import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import { describeConversation, loadFailureOf } from "@/features/chat/conversation-presentation";
+import { messageRouteOf } from "@/features/chat/history-presentation";
 import {
   pinExpiryLabelOf,
   pinnedEmptyTextOf,
@@ -29,8 +30,8 @@ import { colors, fontVariants } from "@/theme";
  *   conversa (cenário 1.9).
  *
  * A lista vem de `usePinnedMessages`: troca pelo evento e tira a fixada que
- * vence. Tocar numa fixada volta à conversa; ir até a mensagem (cenário 1.4)
- * espera o `aroundSeq` da SPEC-026 (T036).
+ * vence. Tocar numa fixada volta à conversa em volta da mensagem (cenário 1.4,
+ * T036): `open=message&seq`, pelo `aroundSeq` da SPEC-026.
  */
 export default function PinnedMessagesScreen() {
   const { id } = useLocalSearchParams();
@@ -44,6 +45,10 @@ export default function PinnedMessagesScreen() {
     { onFocus: true },
   );
   const pinned = usePinnedMessages(conversationId, context, { conversation });
+
+  function openMessage(item) {
+    router.dismissTo(messageRouteOf(conversationId, item.message.seq));
+  }
 
   async function unpin(messageId) {
     setUnpinFailed(false);
@@ -111,7 +116,7 @@ export default function PinnedMessagesScreen() {
                   first={index === 0}
                   item={item}
                   key={item.message.id}
-                  onOpen={leave}
+                  onOpen={() => openMessage(item)}
                   onUnpin={() => unpin(item.message.id)}
                 />
               ))}
@@ -131,7 +136,7 @@ function PinnedRow({ item, canUnpin, first, onOpen, onUnpin }) {
   return (
     <View style={[styles.row, !first && styles.rowDivided]}>
       <Pressable
-        accessibilityHint="Volta à conversa"
+        accessibilityHint="Vai até a mensagem na conversa"
         accessibilityLabel={[author, expiry, item.message.body].filter(Boolean).join(", ")}
         accessibilityRole="button"
         onPress={onOpen}

@@ -2,7 +2,9 @@
 
 Cenarios 1.1 e 1.9: `viewer.canPinMessages` na lista e no detalhe; `pinnedMessages` so no
 detalhe, vazia sem fixadas, da fixada mais recente para a mais antiga e sem `expiresAt` em
-`always`; o tipo da conversa, de que sai o texto do estado vazio. Rodam com
+`always`; o tipo da conversa, de que sai o texto do estado vazio. T072 (N3): quem nao
+participa mais le a conversa pela SPEC-026, mas recebe `canPinMessages` falso, sem
+`pinnedMessages`, e 404 em `pinMessage` e `unpinMessage`. Rodam com
 `CHAT_TEST_POSTGRES_URL`.
 """
 
@@ -10,10 +12,21 @@ from __future__ import annotations
 
 from chat_app import ChatTestApp, token
 from chat_database import requires_postgres
-from chat_pins import BASE, MANAGE, conversation, pin, send
-from chat_realtime import create_group
+from chat_pins import (
+    BASE,
+    MANAGE,
+    assert_error,
+    conversation,
+    pin,
+    pinned_ids,
+    send,
+    unpin,
+)
+from chat_realtime import create_group, db_now, unit_of_work
 from contract_schemas import assert_openapi_schema
 from sqlalchemy import Engine
+
+from chat_api.domain.participation import LeftReason
 
 pytestmark = requires_postgres
 
@@ -80,3 +93,31 @@ def test_lista_de_conversas_traz_can_pin_messages_sem_as_fixadas(
         # Com a permissao, o canal geral fixa para os dois.
         general = next(i for i in items.values() if i.get("channelKind") == "general")
         assert general["viewer"]["canPinMessages"] is True
+
+
+def test_n3_quem_nao_participa_mais_nao_ve_nem_mexe_nas_fixadas(
+    chat_app: ChatTestApp, clean_engine: Engine
+) -> None:
+    for user_id in ("dono", "u-2"):
+        chat_app.users.put(user_id)
+    group_id = create_group(clean_engine, "dono", "u-2")
+    pinned = send(chat_app, group_id, "u-2", body="Fixada")["id"]
+    other = send(chat_app, group_id, "u-2", body="Outra")["id"]
+    assert pin(chat_app, group_id, pinned, "dono").status_code == 200
+    # O dono sai, mas o periodo encerrado guarda o papel de dono.
+    with unit_of_work(clean_engine)() as repos:
+        assert repos.conversations.close_participation(
+            group_id, "dono", db_now(clean_engine), LeftReason.LEFT
+        )
+
+    response = chat_app.client.get(f"{BASE}/{group_id}", headers=token("dono", MANAGE))
+
+    assert response.status_code == 200, response.text
+    assert_openapi_schema(response.json(), "ConversationEnvelope")
+    data = response.json()["data"]
+    assert data["viewer"]["canPinMessages"] is False
+    assert "pinnedMessages" not in data
+    assert_error(pin(chat_app, group_id, other, "dono", MANAGE), 404, "CONVERSATION_NOT_FOUND")
+    assert_error(unpin(chat_app, group_id, pinned, "dono", MANAGE), 404, "CONVERSATION_NOT_FOUND")
+    # Quem participa continua vendo a fixada.
+    assert pinned_ids(chat_app, group_id, "u-2") == [pinned]

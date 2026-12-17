@@ -70,6 +70,8 @@ const INITIAL_ROWS = 100;
  *   longe do fim, pede o trecho seguinte.
  * - `newCount` e `onGoToEnd`: o botão "N mensagens novas" (CHAT 26.05).
  * - `onFollowingChange(isAtEnd)`: se a pessoa está vendo o fim.
+ * - `anchorSeq` (SPEC-034, T036 e T051): depois de cada carga, a posição na
+ *   mensagem desse `seq`, quando ela veio; senão, a posição de sempre.
  */
 export default function MessageArea({
   notices = [],
@@ -93,6 +95,7 @@ export default function MessageArea({
   newCount = 0,
   onGoToEnd,
   onFollowingChange,
+  anchorSeq,
   context,
   onLongPressMessage,
   pinnedMessageIds,
@@ -171,7 +174,11 @@ export default function MessageArea({
   }
 
   function position() {
-    const dividerIndex = openedRef.current ? -1 : rows.findIndex((row) => row.kind === "unread");
+    const anchorIndex = anchorSeq
+      ? rows.findIndex((row) => row.kind === "message" && !row.entry.pending && row.entry.message?.seq === anchorSeq)
+      : -1;
+    const dividerIndex =
+      anchorIndex >= 0 ? anchorIndex : openedRef.current ? -1 : rows.findIndex((row) => row.kind === "unread");
     positionedRef.current = true;
     openedRef.current = true;
 

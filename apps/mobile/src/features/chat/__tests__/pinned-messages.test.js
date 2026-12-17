@@ -7,7 +7,9 @@
 // do vazio por tipo (CHAT 34.07, cenário 1.9). A saída da fixada em
 // `expiresAt` e o descarte de respostas velhas ficam em
 // `use-pinned-messages.test.js`; o rótulo do prazo, em
-// `saved-messages-model.test.js`. O salto até a mensagem espera a SPEC-026 (T036).
+// `saved-messages-model.test.js`. O salto até a mensagem pela faixa e pela
+// lista, com o `aroundSeq` da SPEC-026, e a mensagem que não vem na janela
+// ficam no bloco "salto até a fixada" (T036; cenário 1.4, SC-001).
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -23,6 +25,8 @@ jest.mock("expo-router", () => {
       push: jest.fn(),
       replace: jest.fn(),
       back: jest.fn(),
+      dismissTo: jest.fn(),
+      setParams: jest.fn(),
       canGoBack: () => false,
     },
     useFocusEffect: (effect) => useEffect(effect, [effect]),
@@ -44,9 +48,11 @@ const { SAVED_ACTION_FAILURES } = require("@/features/chat/components/MessageAct
 const { colors } = require("@/theme");
 const AppModal = require("@/components/ui/AppModal").default;
 const MessageActions = require("@/features/chat/components/MessageActions").default;
+const MessageArea = require("@/features/chat/components/MessageArea").default;
 const MessageBubble = require("@/features/chat/components/MessageBubble").default;
 const PinDurationSheet = require("@/features/chat/components/PinDurationSheet").default;
 const PinnedBanner = require("@/features/chat/components/PinnedBanner").default;
+const { createConversationMessagesStore } = require("@/features/chat/useConversationMessages");
 const chatService = require("@/services/chat/chat-service");
 const saved = require("@/services/chat/saved-messages-service");
 const { resetChatMock } = require("@/services/chat/chat-service.mock");
@@ -125,6 +131,10 @@ beforeEach(() => {
   resetUserActivity();
   markUserInteraction();
   router.push.mockClear();
+  router.dismissTo.mockClear();
+  router.setParams.mockClear();
+  delete mockParams.open;
+  delete mockParams.seq;
 });
 
 afterEach(() => {
@@ -299,12 +309,12 @@ describe("ações da mensagem na conversa", () => {
     expect(texts()).toEqual(expect.arrayContaining(["Fixada · 1 de 1"]));
   });
 
-  it("tocar na faixa abre a lista de fixadas", async () => {
+  it("a seta da faixa abre a lista de fixadas", async () => {
     const [messageId] = await messageIdsOf(IDS.group, ADMIN);
     await saved.pinMessage(IDS.group, messageId, { duration: PIN_DURATION.ALWAYS }, contextOf(ADMIN));
     await render(ConversationScreen, ADMIN, IDS.group);
 
-    await act(async () => banner().findByProps({ accessibilityRole: "button" }).props.onPress());
+    await act(async () => banner().findByProps({ accessibilityHint: "Abre as mensagens fixadas" }).props.onPress());
 
     expect(router.push).toHaveBeenCalledWith(`/chat/${IDS.group}/pinned`);
   });
@@ -429,5 +439,144 @@ describe("lista de mensagens fixadas", () => {
 
     expect(texts()).toEqual(expect.arrayContaining(["Nenhuma mensagem fixada", text]));
     expect(texts()).not.toContain("Toque em uma mensagem para ir até ela na conversa.");
+  });
+});
+
+// SPEC-034 (T036; cenário 1.4, SC-001): um toque na faixa ou na lista leva à
+// mensagem, pela janela em volta dela (`aroundSeq` da SPEC-026, sem parâmetro
+// novo). A mensagem que não vem na janela (fora do que a pessoa vê; SPEC-026,
+// R2) fica em `target.found` falso, e a conversa abre naquele ponto.
+describe("salto até a fixada", () => {
+  function storeWith(listMessages) {
+    return createConversationMessagesStore("conv-1", { userId: "user-1" }, {
+      deps: {
+        listMessages,
+        markRead: jest.fn(async () => undefined),
+        subscribeEvents: () => () => {},
+        subscribeResync: () => () => {},
+        subscribeInteraction: () => () => {},
+        subscribeRealtimeStatus: () => () => {},
+        subscribeMessageUpdated: () => () => {},
+        subscribeReceiptUpdated: () => () => {},
+        getRealtimeSnapshot: () => ({ status: "open", isOffline: false }),
+        hasRecentInteraction: () => true,
+      },
+    });
+  }
+  const message = (seq) => ({ id: `m${seq}`, seq, conversationId: "conv-1", body: `Mensagem ${seq}` });
+  const windowOf = (seqs, more = {}) => ({ items: seqs.map(message), hasMoreBefore: false, hasMoreAfter: false, ...more });
+
+  async function pinFirst() {
+    const page = await chatService.listConversationMessages(IDS.group, {}, contextOf(ADMIN));
+    const [first] = page.items;
+    await saved.pinMessage(IDS.group, first.id, { duration: PIN_DURATION.ALWAYS }, contextOf(ADMIN));
+
+    return first;
+  }
+
+  it("goToMessage carrega a janela em volta do seq e diz que a mensagem veio", async () => {
+    const listMessages = jest
+      .fn()
+      .mockResolvedValueOnce(windowOf([90, 91, 92]))
+      .mockResolvedValueOnce(windowOf([10, 11, 12], { hasMoreBefore: true, hasMoreAfter: true }));
+    const store = storeWith(listMessages);
+    store.start();
+    await settle();
+    expect(store.getSnapshot().target).toBeNull();
+
+    store.goToMessage(11);
+    await settle();
+
+    expect(listMessages).toHaveBeenLastCalledWith("conv-1", { aroundSeq: 11 }, expect.anything());
+    expect(store.getSnapshot()).toMatchObject({ target: { seq: 11, found: true }, hasMoreAfter: true });
+    expect(store.getSnapshot().messages.map((item) => item.seq)).toEqual([10, 11, 12]);
+    store.dispose();
+  });
+
+  it("a mensagem que não vem na janela fica com found falso; a ida ao fim limpa o salto", async () => {
+    const listMessages = jest
+      .fn()
+      .mockResolvedValueOnce(windowOf([90, 91, 92]))
+      .mockResolvedValueOnce(windowOf([12, 13], { hasMoreBefore: true, hasMoreAfter: true }))
+      .mockResolvedValueOnce(windowOf([90, 91, 92]));
+    const store = storeWith(listMessages);
+    store.start();
+    await settle();
+
+    store.goToMessage(11);
+    await settle();
+    expect(store.getSnapshot().target).toEqual({ seq: 11, found: false });
+    expect(store.getSnapshot().status).toBe("ready");
+
+    store.goToEnd();
+    await settle();
+    expect(listMessages).toHaveBeenLastCalledWith("conv-1", {}, expect.anything());
+    expect(store.getSnapshot().target).toBeNull();
+    store.dispose();
+  });
+
+  it("goToMessage ignora seq inválido", async () => {
+    const listMessages = jest.fn().mockResolvedValue(windowOf([1, 2]));
+    const store = storeWith(listMessages);
+    store.start();
+    await settle();
+
+    store.goToMessage(undefined);
+    store.goToMessage(0);
+    expect(listMessages).toHaveBeenCalledTimes(1);
+    store.dispose();
+  });
+
+  it("tocar na faixa leva à fixada pelo aroundSeq, com a posição nela", async () => {
+    const first = await pinFirst();
+    await render(ConversationScreen, ADMIN, IDS.group);
+    const listSpy = jest.spyOn(chatService, "listConversationMessages");
+
+    await act(async () => banner().findByProps({ accessibilityHint: "Vai até a mensagem na conversa" }).props.onPress());
+    await settle();
+
+    expect(listSpy).toHaveBeenCalledWith(IDS.group, { aroundSeq: first.seq }, expect.anything());
+    expect(renderer.root.findByType(MessageArea).props.anchorSeq).toBe(first.seq);
+    expect(bubbleOf(first.id)).toBeDefined();
+    expect(router.push).not.toHaveBeenCalled();
+    listSpy.mockRestore();
+  });
+
+  it("tocar numa fixada da lista volta à conversa em volta dela", async () => {
+    const first = await pinFirst();
+    await render(PinnedMessagesScreen, ADMIN, IDS.group);
+
+    await act(async () =>
+      renderer.root
+        .find((node) => node.props.accessibilityHint === "Vai até a mensagem na conversa" && node.props.onPress)
+        .props.onPress(),
+    );
+
+    expect(router.dismissTo).toHaveBeenCalledWith(`/chat/${IDS.group}?open=message&seq=${first.seq}`);
+  });
+
+  it("a conversa aberta pela rota da fixada começa em volta dela, e um novo salto pela rota recarrega", async () => {
+    const first = await pinFirst();
+    const listSpy = jest.spyOn(chatService, "listConversationMessages");
+    mockParams.open = "message";
+    mockParams.seq = String(first.seq);
+    await render(ConversationScreen, ADMIN, IDS.group);
+
+    expect(listSpy).toHaveBeenCalledWith(IDS.group, { aroundSeq: first.seq }, expect.anything());
+    expect(listSpy).toHaveBeenCalledTimes(1);
+    expect(renderer.root.findByType(MessageArea).props.anchorSeq).toBe(first.seq);
+    // A rota já usada sai, para o mesmo salto pedido de novo chegar como mudança.
+    expect(router.setParams).toHaveBeenCalledWith({ open: undefined, seq: undefined });
+
+    // A lista de fixadas volta a esta tela com outro `seq` (o mock não limpa os parâmetros).
+    mockParams.seq = "9999";
+    await act(async () => renderer.update(React.createElement(ConversationScreen)));
+    await settle();
+
+    expect(listSpy).toHaveBeenLastCalledWith(IDS.group, { aroundSeq: 9999 }, expect.anything());
+    // Fora do que a pessoa vê: a conversa abre naquele ponto, sem texto novo.
+    expect(renderer.root.findByType(MessageArea).props.anchorSeq).toBe(9999);
+    expect(texts()).not.toContain("Não foi possível carregar as mensagens");
+    listSpy.mockRestore();
   });
 });

@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import { BUTTON_STYLES } from "@/components/ui/Button";
@@ -45,6 +45,7 @@ import {
   loadsHistoryOf,
   openingOf,
   readOnlyBarOf,
+  targetSeqOf,
 } from "@/features/chat/history-presentation";
 import { deletionConnectionErrorOf, deletionRefusalOf } from "@/features/chat/message-change-feedback";
 import { awaitingAcceptanceNoticeOf, rememberMessageForInfo } from "@/features/chat/message-info-model";
@@ -241,6 +242,8 @@ export default function ConversationScreen() {
     onRefusal: handleRefusal,
     readOnly: conversation ? isFormerParticipant(conversation) : null,
     aroundSeq: currentOpening?.aroundSeq,
+    // SPEC-034 (T036 e T051): aberta em volta da fixada ou da favorita.
+    targetSeq: currentOpening?.targetSeq,
     enabled: Boolean(currentOpening),
   });
   const { hideFlushed } = messages;
@@ -309,6 +312,20 @@ export default function ConversationScreen() {
     () => new Set(pinned.pinnedMessages.map((item) => item.message?.id)),
     [pinned.pinnedMessages],
   );
+  // Salto até a fixada (SPEC-034, T036; cenário 1.4): pela faixa, na hora; pela
+  // lista de fixadas, que volta a esta tela com `open=message&seq`. A rota da
+  // abertura já foi usada por `currentOpening`; os parâmetros saem depois, para
+  // o mesmo salto pedido de novo chegar como mudança.
+  const { goToMessage } = messages;
+  const jumpToPinned = useCallback((item) => goToMessage(item?.message?.seq), [goToMessage]);
+  const routeTargetSeq = targetSeqOf(routeParams);
+  const openedTargetRef = useRef(currentOpening?.targetSeq ?? null);
+  useEffect(() => {
+    if (routeTargetSeq === null) return;
+    if (routeTargetSeq !== openedTargetRef.current) goToMessage(routeTargetSeq);
+    openedTargetRef.current = null;
+    router.setParams({ open: undefined, seq: undefined });
+  }, [routeTargetSeq, goToMessage]);
   // "Informações da mensagem" (SPEC-025, T047 e T053; CHAT 25.04 e 25.07):
   // seção própria depois da SPEC-031, só nas mensagens próprias em grupo.
   const openMessageInfo = useCallback(
@@ -482,7 +499,11 @@ export default function ConversationScreen() {
         onOpenDetails={openDetails}
         subtitle={subtitle}
       />
-      <PinnedBanner onPress={openPinnedList} pinnedMessages={pinned.pinnedMessages} />
+      <PinnedBanner
+        onOpenList={openPinnedList}
+        onPress={jumpToPinned}
+        pinnedMessages={pinned.pinnedMessages}
+      />
       {isOffline ? (
         <OfflineBanner
           message={
@@ -504,6 +525,8 @@ export default function ConversationScreen() {
           </ScrollView>
         ) : (
           <MessageArea
+            // SPEC-034 (T036 e T051): a posição na mensagem do salto.
+            anchorSeq={messages.target?.seq}
             context={context}
             deletionRefusal={deletionRefusal}
             // SPEC-025 (T061; CHAT 25.09): o colega ainda não aceitou a conversa.

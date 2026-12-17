@@ -8,40 +8,53 @@ import { colors, fontVariants } from "@/theme";
  * cenários 1.1, 1.2 e 1.6): "Fixada · 1 de 3" e o texto da fixada mais
  * recente, numa linha. Sem fixadas, não aparece.
  *
- * O toque abre a lista de fixadas (`onPress`). Ir direto até a mensagem
- * (cenário 1.4) espera o `aroundSeq` da SPEC-026 (T036).
+ * O toque na faixa vai até a fixada mostrada na conversa (`onPress` com a
+ * fixada; cenário 1.4, T036); a seta abre a lista de fixadas (`onOpenList`).
  *
  * @param {object} props
- * @param {{ message: { id: string, body: string } }[]} props.pinnedMessages fixadas vigentes, na ordem do servidor.
- * @param {() => void} [props.onPress]
+ * @param {{ message: { id: string, seq: number, body: string } }[]} props.pinnedMessages fixadas vigentes, na ordem do servidor.
+ * @param {(item: { message: { id: string, seq: number } }) => void} [props.onPress]
+ * @param {() => void} [props.onOpenList]
  */
-export default function PinnedBanner({ pinnedMessages, onPress }) {
+export default function PinnedBanner({ pinnedMessages, onPress, onOpenList }) {
   const label = pinnedBannerLabelOf(pinnedMessages);
   if (!label) return null;
 
-  const body = pinnedMessages[0]?.message?.body ?? "";
+  const shown = pinnedMessages[0];
+  const body = shown?.message?.body ?? "";
 
   return (
-    <Pressable
-      accessibilityHint="Abre as mensagens fixadas"
-      accessibilityLabel={`${label}: ${body}`}
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.banner, pressed && styles.pressed]}
-    >
-      <View style={styles.icon}>
-        <Icon color={colors.palette.primary[600]} name="pin" size={16} />
-      </View>
-      <View style={styles.texts}>
-        <Text numberOfLines={1} style={styles.label}>
-          {label}
-        </Text>
-        <Text numberOfLines={1} style={styles.body}>
-          {body}
-        </Text>
-      </View>
-      <Icon color={colors.palette.grey[500]} name="chevron-down" size={20} />
-    </Pressable>
+    <View style={styles.banner}>
+      <Pressable
+        accessibilityHint="Vai até a mensagem na conversa"
+        accessibilityLabel={`${label}: ${body}`}
+        accessibilityRole="button"
+        onPress={() => onPress?.(shown)}
+        style={({ pressed }) => [styles.main, pressed && styles.pressed]}
+      >
+        <View style={styles.icon}>
+          <Icon color={colors.palette.primary[600]} name="pin" size={16} />
+        </View>
+        <View style={styles.texts}>
+          <Text numberOfLines={1} style={styles.label}>
+            {label}
+          </Text>
+          <Text numberOfLines={1} style={styles.body}>
+            {body}
+          </Text>
+        </View>
+      </Pressable>
+      <Pressable
+        accessibilityHint="Abre as mensagens fixadas"
+        accessibilityLabel="Mensagens fixadas"
+        accessibilityRole="button"
+        hitSlop={12}
+        onPress={onOpenList}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        <Icon color={colors.palette.grey[500]} name="chevron-down" size={20} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -55,6 +68,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     backgroundColor: colors.surface.default,
   },
+  main: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
   icon: {
     width: 32,
     height: 32,

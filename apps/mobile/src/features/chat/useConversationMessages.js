@@ -147,9 +147,15 @@ export function createConversationMessagesStore(conversationId, context, options
     newerError: null,
     // Mensagens novas de outras pessoas fora da vista (CHAT 26.05).
     newCount: 0,
+    // Salto até uma mensagem (SPEC-034): `{ seq, found }`, com `found` falso
+    // quando ela não veio na janela (fora do que a pessoa vê; SPEC-026, R2).
+    target: null,
   };
+  // Mensagem procurada no salto (SPEC-034, T036 e T051), ou `null`.
+  let targetSeq = options.openAt?.targetSeq ?? null;
   // Por onde a conversa abre; depois de `goToEnd`, pelas mais recentes.
   let opening = options.openAt?.aroundSeq ? { aroundSeq: options.openAt.aroundSeq } : {};
+  if (targetSeq) opening = { aroundSeq: targetSeq };
   // A pessoa está vendo o fim da lista (a tela informa por `setFollowing`).
   let following = true;
   // Mensagens já contadas em `newCount`, para o evento repetido não contar duas vezes.
@@ -254,6 +260,7 @@ export function createConversationMessagesStore(conversationId, context, options
           pending: withoutConfirmed(state.pending, items),
           hasMoreBefore: Boolean(page?.hasMoreBefore ?? page?.hasMore),
           hasMoreAfter: Boolean(page?.hasMoreAfter),
+          target: targetSeq ? { seq: targetSeq, found: items.some((item) => item.seq === targetSeq) } : null,
         });
         for (const message of events) applyIncoming(message);
         const updates = bufferedUpdates;
@@ -419,9 +426,24 @@ export function createConversationMessagesStore(conversationId, context, options
    */
   function goToEnd() {
     opening = {};
+    targetSeq = null;
     following = true;
     if (state.hasMoreAfter || state.status === LOAD_STATUS.ERROR) load();
-    else if (state.newCount > 0) setState({ newCount: 0 });
+    else if (state.newCount > 0 || state.target) setState({ newCount: 0, target: null });
+  }
+
+  /**
+   * Salto até a mensagem de `seq` (SPEC-034, T036 e T051; cenários 1.4 e
+   * 2.3): descarta a janela e carrega em volta dela (`aroundSeq` da SPEC-026).
+   * `target.found` diz se ela veio.
+   */
+  function goToMessage(seq) {
+    if (!Number.isInteger(seq) || seq < 1) return;
+
+    targetSeq = seq;
+    opening = { aroundSeq: seq };
+    following = false;
+    load();
   }
 
   function requestGapFetch() {
@@ -760,6 +782,7 @@ export function createConversationMessagesStore(conversationId, context, options
     setFollowing,
     setReadOnly,
     goToEnd,
+    goToMessage,
     hideFlushed: () => setState({ flushed: null }),
     patchMessage,
     refreshLatest,
@@ -781,13 +804,16 @@ export function createConversationMessagesStore(conversationId, context, options
  * reload, hideFlushed }`, da edição e exclusão (SPEC-031), `{ applyUpdated,
  * refreshLatest, removeMessage }` e, da janela (SPEC-026), `{ hasMoreBefore, hasMoreAfter, olderStatus,
  * olderError, newerStatus, newerError, newCount, loadBefore, loadAfter,
- * setFollowing, goToEnd }`.
+ * setFollowing, goToEnd }` e, do salto até uma mensagem (SPEC-034), `{ target,
+ * goToMessage }`.
  *
  * @param {string} conversationId
  * @param {{ roles?: string[], userId?: string }} context quem pergunta.
- * @param {{ onRefusal?: (refusal: string) => void, aroundSeq?: number, readOnly?: boolean | null, enabled?: boolean }} [options]
+ * @param {{ onRefusal?: (refusal: string) => void, aroundSeq?: number, targetSeq?: number, readOnly?: boolean | null, enabled?: boolean }} [options]
  *   `onRefusal` precisa ser estável (`useCallback`). `aroundSeq` abre em volta
- *   dessa mensagem (`openingPointOf` em `message-model.js`). `readOnly`
+ *   dessa mensagem (`openingPointOf` em `message-model.js`). `targetSeq`
+ *   (SPEC-034) abre em volta da mensagem procurada e diz em `target` se ela
+ *   veio. `readOnly`
  *   (SPEC-026): `true` para quem não participa mais (`isFormerParticipant` em
  *   `history-access.js`), `null` enquanto a conversa não chegou. `enabled`
  *   (SPEC-026, T030): falso enquanto a tela não sabe por onde abrir; nada é
@@ -796,11 +822,11 @@ export function createConversationMessagesStore(conversationId, context, options
 export default function useConversationMessages(
   conversationId,
   context,
-  { onRefusal, aroundSeq, readOnly, enabled = true } = {},
+  { onRefusal, aroundSeq, targetSeq, readOnly, enabled = true } = {},
 ) {
   const store = useMemo(
-    () => createConversationMessagesStore(conversationId, context, { onRefusal, openAt: { aroundSeq } }),
-    [conversationId, context, onRefusal, aroundSeq],
+    () => createConversationMessagesStore(conversationId, context, { onRefusal, openAt: { aroundSeq, targetSeq } }),
+    [conversationId, context, onRefusal, aroundSeq, targetSeq],
   );
 
   // Antes de `start`: a marca de leitura da abertura já respeita a só leitura.
@@ -835,6 +861,7 @@ export default function useConversationMessages(
     loadAfter: store.loadAfter,
     setFollowing: store.setFollowing,
     goToEnd: store.goToEnd,
+    goToMessage: store.goToMessage,
     // SPEC-031 (T042): para o modo de edição (`useMessageEditDraft`).
     applyUpdated: store.applyUpdated,
     refreshLatest: store.refreshLatest,

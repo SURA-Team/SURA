@@ -15,6 +15,7 @@ import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import { ActionBar, ListCard, OfflineBanner } from "@/features/chat/components/ChatParts";
 import SavedMessageRow from "@/features/chat/components/SavedMessageRow";
 import { LOAD_FAILURE, loadFailureOf } from "@/features/chat/conversation-presentation";
+import { messageRouteOf } from "@/features/chat/history-presentation";
 import { CATEGORY_REFUSAL } from "@/features/chat/message-categories-model";
 import { favoritesCountLabelOf } from "@/features/chat/saved-messages-model";
 import useMessageCategories from "@/features/chat/useMessageCategories";
@@ -69,8 +70,8 @@ export const SAVED_OFFLINE_NOTICE =
  *   excluir indisponíveis.
  * - A falha da carga das categorias segue a das favoritas.
  *
- * Tocar numa favorita abre a conversa; ir até a mensagem espera o `aroundSeq`
- * da SPEC-026 (T051).
+ * Tocar numa favorita abre a conversa em volta da mensagem (cenário 2.3,
+ * T051): `open=message&seq`, pelo `aroundSeq` da SPEC-026.
  */
 /** Linhas em esqueleto do CHAT 34.09. `divided` põe o divisor também acima da primeira. */
 function SkeletonRows({ count, divided = false }) {
@@ -104,7 +105,12 @@ export default function SavedMessagesScreen() {
 
   function openConversation(item) {
     const conversationId = item.conversation?.id ?? item.message?.conversationId;
-    if (conversationId) router.push(`/chat/${encodeURIComponent(conversationId)}`);
+    if (!conversationId) return;
+
+    const seq = item.message?.seq;
+    router.push(
+      Number.isInteger(seq) ? messageRouteOf(conversationId, seq) : `/chat/${encodeURIComponent(conversationId)}`,
+    );
   }
 
   async function unfavorite(item) {
