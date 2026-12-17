@@ -44,7 +44,7 @@ import {
   readOnlyBarOf,
 } from "@/features/chat/history-presentation";
 import { deletionConnectionErrorOf, deletionRefusalOf } from "@/features/chat/message-change-feedback";
-import { rememberMessageForInfo } from "@/features/chat/message-info-model";
+import { awaitingAcceptanceNoticeOf, rememberMessageForInfo } from "@/features/chat/message-info-model";
 import { SEND_REFUSAL, unreadDividerOf } from "@/features/chat/message-model";
 import { setOpenConversation } from "@/features/chat/open-conversation";
 import {
@@ -341,6 +341,7 @@ export default function ConversationScreen() {
   }
 
   const isDirect = conversationKindOf(conversation) === CONVERSATION_KIND.DIRECT;
+  const isGroup = conversationKindOf(conversation) === CONVERSATION_KIND.GROUP;
   const { canWrite, lockNotice: baseLockNotice } = composerStateOf(conversation);
   const requestActions = requestActionsOf(conversation);
   const isRestricted = isDirect && !conversation.readOnly && isRestrictedCounterpart(conversation);
@@ -477,6 +478,8 @@ export default function ConversationScreen() {
           <MessageArea
             context={context}
             deletionRefusal={deletionRefusal}
+            // SPEC-025 (T061; CHAT 25.09): o colega ainda não aceitou a conversa.
+            endNotice={awaitingAcceptanceNoticeOf(conversation)}
             empty={
               isDirect && showsComposer && !canAuthorize ? <DirectEmpty conversation={conversation} /> : undefined
             }
@@ -504,14 +507,15 @@ export default function ConversationScreen() {
             onLoadOlder={messages.loadBefore}
             // SPEC-026: quem não participa mais só lê, sem as ações da mensagem.
             onLongPressMessage={isFormerParticipant(conversation) ? undefined : setActionsMessage}
-            onOpenMessageInfo={
-              conversationKindOf(conversation) === CONVERSATION_KIND.GROUP ? openMessageInfo : undefined
-            }
+            // SPEC-026: quem não participa mais também não abre as informações.
+            onOpenMessageInfo={isGroup && !isFormerParticipant(conversation) ? openMessageInfo : undefined}
             onRetry={messages.retry}
             onRetryOlder={messages.loadBefore}
             onSendAsNew={edit.sendAsNew}
             pending={messages.pending}
             showAuthors={!isDirect}
+            // CHAT 25.08: o canal não tem indicador de entrega e leitura.
+            showDeliveryStatus={isDirect || isGroup}
             unreadDivider={unreadDividerOf(messages.messages, currentOpening?.unread ?? {})}
             viewerId={context.userId}
           />

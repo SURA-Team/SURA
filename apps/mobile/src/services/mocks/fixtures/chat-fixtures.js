@@ -157,6 +157,8 @@ export const MOCK_CHAT_CONVERSATION_IDS = Object.freeze({
   general: "conv-geral",
   direct: "conv-direct-carlos",
   directInactive: "conv-direct-joao",
+  // SPEC-025 (CHAT 25.09): o `admin` escreveu a Mariana Dias, que ainda não aceitou.
+  directAwaitingAcceptance: "conv-direct-mariana",
   group: "conv-group-turno",
   otherOwnerGroup: "conv-group-manaus",
   manualChannel: "conv-channel-gerentes",
@@ -204,6 +206,8 @@ const MARINA = "user-1"; // Marina Souza, ativa, Sede Curitiba
 const BEATRIZ = "user-7"; // Beatriz Rocha, ativa, hotel
 const LARISSA = "user-9"; // Larissa Gomes, ativa, hotel
 const BRUNO = "user-20"; // Bruno Mendes, inativo
+// Colega que ainda não aceitou a conversa do `admin` (SPEC-025, CHAT 25.09).
+const MARIANA = "user-23"; // Mariana Dias, ativa, hotel
 
 /**
  * Estado inicial: `{ conversations, participants, history }`. As participações
@@ -237,6 +241,14 @@ export function buildInitialChatConversations() {
       createdAt: minutesAgo(60 * 24 * 60),
       lastActivityAt: minutesAgo(60 * 24 * 30),
       lastMessageAt: minutesAgo(60 * 24 * 30),
+    },
+    {
+      id: ids.directAwaitingAcceptance,
+      type: CONVERSATION_TYPE.DIRECT,
+      createdBy: admin,
+      createdAt: minutesAgo(35),
+      lastActivityAt: minutesAgo(29),
+      lastMessageAt: minutesAgo(29),
     },
     {
       id: ids.group,
@@ -312,6 +324,13 @@ export function buildInitialChatConversations() {
       authorizedAt: minutesAgo(120),
     }),
     period(ids.direct, CARLOS, MEMBER, 60 * 24 * 3, false, ACCEPTED),
+    // SPEC-025 (CHAT 25.09): Mariana abriu sem aceitar; o `admin` vê só
+    // "entregue" e o aviso de que a leitura aparece depois do aceite.
+    period(ids.directAwaitingAcceptance, admin, MEMBER, 35, false, {
+      ...ACCEPTED,
+      authorizedAt: minutesAgo(30),
+    }),
+    period(ids.directAwaitingAcceptance, MARIANA, MEMBER, 35, false, pendingRequest),
     period(ids.directInactive, JOAO, MEMBER, 60 * 24 * 60, false, ACCEPTED),
     period(ids.directInactive, admin, MEMBER, 60 * 24 * 60, false, ACCEPTED),
     period(ids.requestHeadquarters, MARINA, MEMBER, 26, false, ACCEPTED),
@@ -568,6 +587,20 @@ export function buildInitialChatMessages() {
     message("msg-direct-1", ids.direct, admin, "Bom dia, Carlos! Tudo certo para amanhã?", 120),
     message("msg-direct-2", ids.direct, CARLOS, "Bom dia! Tudo sim 😊", 110),
     message("msg-direct-3", ids.direct, CARLOS, "Pode me mandar a escala de amanhã?", 40),
+    message(
+      "msg-mariana-1",
+      ids.directAwaitingAcceptance,
+      admin,
+      "Olá, Mariana! Sou gerente do Hotel Batel.",
+      30,
+    ),
+    message(
+      "msg-mariana-2",
+      ids.directAwaitingAcceptance,
+      admin,
+      "Preciso alinhar a contratação de dois recepcionistas.",
+      29,
+    ),
     message(
       "msg-joao-1",
       ids.directInactive,

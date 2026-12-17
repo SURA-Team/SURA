@@ -1718,9 +1718,13 @@ export async function getConversationRequestsSummary(context = {}) {
 /** `acceptConversationRequest`: qualquer estado vira aceito; idempotente. */
 export async function acceptConversationRequest(conversationId, context = {}) {
   await mockLatency();
-  const { period } = findDirectForRequest(conversationId, viewerIdOf(context));
+  const { conversation, period } = findDirectForRequest(conversationId, viewerIdOf(context));
 
-  if (period.requestStatus !== "accepted") setRequestStatus(period, "accepted");
+  if (period.requestStatus !== "accepted") {
+    setRequestStatus(period, "accepted");
+    // O aceite grava a leitura do que a pessoa já tinha lido (SPEC-025, D4).
+    recordRead(conversation, period.userId, 0, period.lastReadSeq ?? 0);
+  }
   recordContinuation(period, viewerFlagsOf(context));
 
   return null;
@@ -1969,8 +1973,13 @@ function hasReceipts(conversation) {
   return Boolean(conversation) && conversation.type !== CONVERSATION_TYPE.CHANNEL;
 }
 
+// Ainda não aceitou a conversa 1 pra 1: pela marca dos testes ou pelo estado
+// da solicitação da SPEC-023 (`pending`, `archived` ou `deleted`; DEC-015 q3).
 function isPendingRequest(conversationId, userId) {
-  return pendingRequests.has(`${conversationId}|${userId}`);
+  if (pendingRequests.has(`${conversationId}|${userId}`)) return true;
+
+  const status = currentPeriod(conversationId, userId)?.requestStatus;
+  return Boolean(status) && status !== "accepted";
 }
 
 /** `viewer.awaitingCounterpartAcceptance`, só na conversa 1 pra 1 (decisão D10). */
@@ -2122,7 +2131,9 @@ function loadInitialReceipts() {
     const at = new Date(Math.min(Date.parse(message.createdAt) + 60 * 1000, Date.now())).toISOString();
     for (const period of sendPeriodsOf(message)) {
       if ((period.lastReadSeq ?? 0) >= message.seq) {
-        receipts.set(receiptKey(message.id, period.userId), { deliveredAt: at, readAt: at });
+        // Em Solicitações, só a entrega (decisão D4).
+        const read = isPendingRequest(period.conversationId, period.userId) ? {} : { readAt: at };
+        receipts.set(receiptKey(message.id, period.userId), { deliveredAt: at, ...read });
       }
     }
   }

@@ -49,6 +49,11 @@ const INITIAL_ROWS = 100;
  * da mensagem (CHAT 31.12 e 31.13).
  * Com `onOpenMessageInfo` (SPEC-025, T053; CHAT 25.04), o resumo de leitura
  * abaixo da mensagem própria no grupo abre "Informações da mensagem".
+ * `endNotice` (`{ icon, text }`) é o aviso do sistema depois da última
+ * mensagem: na conversa 1 pra 1 que o colega ainda não aceitou, "A leitura
+ * aparece depois que <nome> aceitar a conversa" (SPEC-025, T061; CHAT 25.09).
+ * Com `showDeliveryStatus` falso (canal, CHAT 25.08), os balões ficam sem o
+ * indicador de entrega e leitura, mesmo que a mensagem traga o status.
  *
  * SPEC-026 (T029; pesquisa, R6): a lista é uma `FlatList` com
  * `maintainVisibleContentPosition`, para o trecho antigo entrar acima sem mover
@@ -94,6 +99,8 @@ export default function MessageArea({
   onDismissExpiredEdit,
   deletionRefusal,
   onOpenMessageInfo,
+  endNotice = null,
+  showDeliveryStatus = true,
 }) {
   const listRef = useRef(null);
   const nearEndRef = useRef(true);
@@ -245,6 +252,7 @@ export default function MessageArea({
             onRetry={entry.pending ? () => onRetry?.(entry.pending.clientMessageId) : undefined}
             onSendAsNew={onSendAsNew}
             showAuthor={showAuthors}
+            showDelivery={showDeliveryStatus}
             status={entry.status}
           />
         );
@@ -260,6 +268,13 @@ export default function MessageArea({
   return (
     <View style={styles.area}>
       <FlatList
+        ListFooterComponent={
+          hasContent && endNotice ? (
+            <View style={styles.endNotice}>
+              <Notice notice={endNotice} />
+            </View>
+          ) : null
+        }
         ListEmptyComponent={isLoading ? <LoadingBubbles /> : (empty ?? <DefaultEmpty />)}
         ListHeaderComponent={header}
         ItemSeparatorComponent={RowSeparator}
@@ -434,6 +449,8 @@ const styles = StyleSheet.create({
   toBottom: { justifyContent: "flex-end" },
   // Espaço entre as linhas e a divisão de data (CHAT 26.01 a 26.05).
   separator: { height: 10 },
+  // Aviso do sistema depois da última mensagem (CHAT 25.09).
+  endNotice: { marginTop: 10 },
   dayRow: { alignItems: "center", paddingVertical: 4 },
   dayChip: {
     alignSelf: "center",

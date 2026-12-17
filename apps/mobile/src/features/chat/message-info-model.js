@@ -1,5 +1,5 @@
 import { CONVERSATION_TYPE } from "@/services/chat/chat-types";
-import { dayLabelOf, formatMessageTime } from "./conversation-presentation";
+import { dayLabelOf, firstNameOf, formatMessageTime } from "./conversation-presentation";
 
 // "Informações da mensagem" (SPEC-025, história 2; CHAT 25.04, 25.05 e 25.07;
 // pesquisa, R8 e R10). O servidor devolve a lista dos participantes do envio
@@ -60,6 +60,26 @@ export function messageInfoSectionsOf(info) {
   }
 
   return sections;
+}
+
+/**
+ * Aviso do sistema no fim das mensagens da conversa 1 pra 1 que o colega ainda
+ * não aceitou (CHAT 25.09; decisão D10): "A leitura aparece depois que Mariana
+ * aceitar a conversa." Vem de `viewer.awaitingCounterpartAcceptance`, que o
+ * servidor manda só a quem enviou; `null` nos demais casos ou sem o nome do
+ * colega.
+ *
+ * @param {object | null} conversation
+ * @returns {{ icon: string, text: string } | null}
+ */
+export function awaitingAcceptanceNoticeOf(conversation) {
+  if (conversation?.type !== CONVERSATION_TYPE.DIRECT) return null;
+  if (conversation.viewer?.awaitingCounterpartAcceptance !== true) return null;
+
+  const firstName = firstNameOf(conversation.counterpart?.name);
+  if (!firstName) return null;
+
+  return { icon: "info", text: `A leitura aparece depois que ${firstName} aceitar a conversa.` };
 }
 
 /**

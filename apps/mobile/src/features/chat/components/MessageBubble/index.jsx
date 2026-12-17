@@ -119,6 +119,12 @@ export const OPEN_LINK_ACTION = Object.freeze({ name: "openLink", label: "Abrir 
  * fora do estado enviado, o resumo não aparece.
  *
  * @param {() => void} [props.onOpenInfo] abre "Informações da mensagem".
+ *
+ * SPEC-025 (T061; CHAT 25.08): com `showDelivery` falso (canal), nem o
+ * indicador nem o resumo de leitura aparecem, mesmo que a mensagem traga o
+ * status.
+ *
+ * @param {boolean} [props.showDelivery]
  */
 export default function MessageBubble({
   message,
@@ -136,6 +142,7 @@ export default function MessageBubble({
   onDismissEditExpired,
   deletionRefusal,
   onOpenInfo,
+  showDelivery = true,
 }) {
   const authorName = isOwn ? "Você" : counterpartNameOf(message.author);
   const inactiveAuthor = message.author?.status === "inactive";
@@ -150,7 +157,7 @@ export default function MessageBubble({
   const isEdited = isEditedMessage(message);
   const pendingLabel = isSending ? "Enviando…" : isWaiting ? "Esperando a internet" : null;
   const delivery =
-    isOwn && status === MESSAGE_STATUS.SENT ? DELIVERY_INDICATORS[message.deliveryStatus] ?? null : null;
+    showDelivery && isOwn && status === MESSAGE_STATUS.SENT ? DELIVERY_INDICATORS[message.deliveryStatus] ?? null : null;
   let situation = [day, time].filter(Boolean).join(", ");
   if (isSending) situation = "enviando";
   else if (isWaiting) situation = "esperando a internet";

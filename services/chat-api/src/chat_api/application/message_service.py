@@ -41,6 +41,8 @@ Recibos (SPEC-025, T026 e T027; pesquisa R2, R3 e R5), pelo `ReceiptService`:
 
 - o avanco do `last_read_seq` em `sendMessage` e `markConversationRead` grava a leitura
   das mensagens de outros autores do intervalo, na mesma transacao (decisao D13);
+- quem responde em Solicitacoes passa a `accepted`: a mesma transacao grava a leitura do
+  que ja estava na tela, com a hora do aceite (T059, decisao D4);
 - `deliveryStatus` so nas mensagens do proprio colaborador, na conversa 1 pra 1 e no
   grupo: `sent` no envio, e o resumo calculado em `listConversationMessages`. No grupo,
   tambem `readCount` e `recipientsCount` ("Lida por X de Y", DEC-085 q1; T051);
@@ -251,6 +253,7 @@ class MessageService:
                 conversation_id, user_id, client_message_id, body, kind=message_kind
             )
             effect = RequestEffect.NONE
+            sender_accepted = False
             link_preview = None
             delivery: DeliverySummary | None = None
             if created:
@@ -264,7 +267,7 @@ class MessageService:
                     )
                 advance = repos.messages.advance_read(conversation_id, user_id, message.seq)
                 if facts.conversation.shape.type is ConversationType.DIRECT:
-                    effect = self._apply_request_transitions(
+                    effect, sender_accepted = self._apply_request_transitions(
                         repos,
                         conversation_id,
                         user_id,
@@ -281,6 +284,15 @@ class MessageService:
                         recipient_user_id=user_id,
                         previous_seq=advance.previous,
                         current_seq=advance.current,
+                        correlation_id=correlation_id,
+                    )
+                # SPEC-025 (T059, decisao D4): responder aceita a conversa (SPEC-023, R6);
+                # o que ja estava na tela passa a lido com a hora do aceite.
+                if sender_accepted and self._receipts is not None:
+                    self._receipts.record_read_on_accept(
+                        repos,
+                        conversation=facts.conversation,
+                        recipient_user_id=user_id,
                         correlation_id=correlation_id,
                     )
             else:
@@ -325,9 +337,12 @@ class MessageService:
         recipient_id: str | None,
         seq: int,
         sender_flags: ChatPermissionFlags,
-    ) -> RequestEffect:
+    ) -> tuple[RequestEffect, bool]:
         """Transicoes de `request_status` do envio, na transacao da mensagem (SPEC-023),
-        e a autorizacao de continuacao de quem tem perfil restrito (R8)."""
+        e a autorizacao de continuacao de quem tem perfil restrito (R8).
+
+        Devolve o efeito para quem recebe e se quem envia passou a `accepted` agora (de
+        `pending`, `archived` ou `deleted`), para a leitura no aceite (SPEC-025, T059)."""
 
         sender = repos.conversations.lock_current_participation(conversation_id, sender_id)
         recipient = (
@@ -336,7 +351,7 @@ class MessageService:
             else None
         )
         if sender is None or sender.request_state is None:
-            return RequestEffect.NONE
+            return RequestEffect.NONE, False
         at = self._clock()
         if records_continuation(sender_flags, already_authorized=sender.authorized_continuation):
             repos.conversations.authorize_continuation(conversation_id, sender_id, at)
@@ -346,17 +361,20 @@ class MessageService:
         transition = on_message_sent(
             sender.request_state, recipient_state or RequestState(RequestStatus.ACCEPTED), seq
         )
+        sender_accepted = transition.sender_changed and (
+            transition.sender.status is RequestStatus.ACCEPTED
+        )
         if transition.sender_changed:
             repos.conversations.save_request_state(
                 conversation_id, sender_id, transition.sender, at
             )
         if recipient_state is None or recipient_id is None:
-            return RequestEffect.NONE
+            return RequestEffect.NONE, sender_accepted
         if transition.recipient_changed:
             repos.conversations.save_request_state(
                 conversation_id, recipient_id, transition.recipient, at
             )
-        return transition.effect
+        return transition.effect, sender_accepted
 
     def list_conversation_messages(
         self,

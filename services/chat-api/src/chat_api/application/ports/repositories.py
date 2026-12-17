@@ -554,7 +554,7 @@ REQUEST_STATUS_ACCEPTED = "accepted"
 
 class RequestStatusReader(Protocol):
     """Le a situacao de Solicitacoes de um colaborador numa conversa (SPEC-023), na
-    transacao de quem chama. Ate o merge do #160, o adaptador responde `accepted`."""
+    transacao de quem chama. Sem o estado (grupo e canal), `accepted`."""
 
     def request_status(
         self, repositories: Repositories, conversation_id: str, user_id: str

@@ -11,8 +11,8 @@ Origens (modelo de dados, "Gravacao dos recibos"; pesquisa R1 a R3 e R6):
   transacao de quem chamou. Em Solicitacoes (`RequestStatusReader` diferente de
   `accepted`), so a entrega (DEC-015 q6, decisao D4);
 - `accept`: quem recebe aceitou a conversa em Solicitacoes (T058, decisao D4): a leitura
-  do que ja estava na tela, com a hora do aceite. O gancho no aceite da SPEC-023 espera o
-  merge do #160 (T059).
+  do que ja estava na tela, com a hora do aceite. Chamado no aceite da SPEC-023 e na
+  passagem a `accepted` pelo envio da resposta (T059).
 
 "Informacoes da mensagem" (`getMessageInfo`, T044; pesquisa R8) tambem mora aqui: so o
 autor ve quem recebeu e quem leu (FR-007), nunca no canal (FR-004).
@@ -319,8 +319,8 @@ class ReceiptService:
         """Leitura no aceite (T058, decisao D4; data-model, "Gravacao dos recibos"): as
         mensagens do colega ate o `last_read_seq` de quem aceitou, ainda sem `read_at`,
         passam a lidas com a hora do aceite, inclusive as anteriores ao aceite que ja
-        estavam na tela (cenario 3.3). Na transacao do aceite, que a SPEC-023 abre; o
-        gancho espera o merge do #160 (T059). Nunca no canal (FR-004).
+        estavam na tela (cenario 3.3). Na transacao do aceite (`acceptConversationRequest`)
+        ou do envio da resposta (T059). Nunca no canal (FR-004).
         """
 
         if not conversation_has_receipts(conversation.shape.type):

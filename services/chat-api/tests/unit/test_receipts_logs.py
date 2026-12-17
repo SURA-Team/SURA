@@ -13,7 +13,9 @@ from contextlib import contextmanager
 from chat_api.application.receipt_service import ReceiptService
 from chat_api.infrastructure.realtime.realtime_log import RealtimeLog
 from chat_api.infrastructure.receipt_log import ReceiptLog
-from chat_api.infrastructure.request_status_reader import ProvisionalRequestStatusReader
+from chat_api.infrastructure.request_status_reader import (
+    ParticipationRequestStatusReader,
+)
 
 BODY = "texto sigiloso da mensagem"
 CONNECTION_ID = "c0nexa0-0123456789abcdef0123456789abcdef"
@@ -74,7 +76,7 @@ def test_falha_registra_so_o_tipo_do_erro() -> None:
     logger, capture = _logger("tests.chat.receipts.failed")
     service = ReceiptService(
         _BrokenUnitOfWork(),  # type: ignore[arg-type]
-        ProvisionalRequestStatusReader(),
+        ParticipationRequestStatusReader(),
         ReceiptLog(logger=logger),
     )
 

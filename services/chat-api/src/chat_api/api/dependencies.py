@@ -60,7 +60,9 @@ from chat_api.infrastructure.postgres_unit_of_work import PostgresUnitOfWork
 from chat_api.infrastructure.realtime.realtime_log import RealtimeLog
 from chat_api.infrastructure.receipt_log import ReceiptLog
 from chat_api.infrastructure.request_log import RequestLog
-from chat_api.infrastructure.request_status_reader import ProvisionalRequestStatusReader
+from chat_api.infrastructure.request_status_reader import (
+    ParticipationRequestStatusReader,
+)
 from chat_api.settings import ChatSettings, DependencySettings, load_chat_settings
 
 # Onde o identificador de correlacao da requisicao fica guardado, decidido uma vez so.
@@ -107,9 +109,9 @@ def get_receipt_log() -> ReceiptLog:
 
 
 def get_request_status_reader() -> RequestStatusReader:
-    """Situacao de Solicitacoes (SPEC-023). Provisorio ate o merge do #160 (T059)."""
+    """Situacao de Solicitacoes (SPEC-023): o `request_status` da participacao (T059)."""
 
-    return ProvisionalRequestStatusReader()
+    return ParticipationRequestStatusReader()
 
 
 def get_receipt_service(
@@ -342,15 +344,17 @@ def get_request_log() -> RequestLog:
 def get_conversation_request_service(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     log: Annotated[RequestLog, Depends(get_request_log)],
+    receipts: Annotated[ReceiptService, Depends(get_receipt_service)],
 ) -> ConversationRequestService:
-    return ConversationRequestService(unit_of_work, log)
+    return ConversationRequestService(unit_of_work, log, receipts=receipts)
 
 
 def get_conversation_request_queries(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     profiles: Annotated[ProfileResolver, Depends(get_profile_resolver)],
+    receipts: Annotated[ReceiptService, Depends(get_receipt_service)],
 ) -> ConversationRequestQueries:
-    return ConversationRequestQueries(unit_of_work, profiles)
+    return ConversationRequestQueries(unit_of_work, profiles, receipts=receipts)
 
 
 def get_message_change_service(

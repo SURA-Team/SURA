@@ -394,6 +394,10 @@ class ConversationQueries:
                 property_inactive=property_view is not None and property_view.status == INACTIVE,
                 # Estado da solicitacao de quem consulta (SPEC-023, `viewer.requestStatus`).
                 request_status=row.participation.request_status,
+                # O do colega, para `viewer.awaitingCounterpartAcceptance` (SPEC-025, D10).
+                counterpart_request_status=(
+                    counterpart_period.request_status if counterpart_period is not None else None
+                ),
                 # Perfil restrito (SPEC-023, `publishRestriction` e `canPublish`).
                 viewer_permissions=viewer_flags,
                 counterpart_permissions=counterpart_flags.get(counterpart_id or "", NO_RESTRICTION),

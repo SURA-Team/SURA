@@ -1418,7 +1418,7 @@ paths:
       tags: [Mensagens]
       summary: Marcar até onde o colaborador leu a conversa
       operationId: markConversationRead
-      x-sura-status: AJUSTE_APROVADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
       description: |
         Grava o último `seq` que o colaborador viu na conversa, base de `hasUnread` na
