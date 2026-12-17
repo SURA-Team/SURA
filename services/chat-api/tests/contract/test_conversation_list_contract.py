@@ -33,7 +33,8 @@ SUMMARY_KEYS = {
     # SPEC-024: ultima mensagem, ultimo `seq` e marca de nao lida.
     "lastMessage", "lastSeq", "hasUnread",
 }
-DETAIL_KEYS = SUMMARY_KEYS | {"createdAt", "participantsCount", "owner"}
+# SPEC-034: `pinnedMessages` no detalhe e `canPinMessages` no viewer.
+DETAIL_KEYS = SUMMARY_KEYS | {"createdAt", "participantsCount", "owner", "pinnedMessages"}
 # `joinedAt` e `lastReadSeq` desde a SPEC-026 (T026); `canModerateMessages` desde a SPEC-031.
 VIEWER_KEYS = {
     "role",
@@ -41,6 +42,7 @@ VIEWER_KEYS = {
     "canManageParticipants",
     "canLeave",
     "canModerateMessages",
+    "canPinMessages",
     "joinedAt",
     "lastReadSeq",
 }
@@ -97,6 +99,7 @@ def test_cenario_2_6_geral_sem_permissao_nao_publica(chat_app: ChatTestApp) -> N
         "canManageParticipants": False,
         "canLeave": False,
         "canModerateMessages": False,
+        "canPinMessages": False,
     }.items()
     assert general["readOnly"] is False
 

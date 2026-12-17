@@ -5,6 +5,7 @@ import { createRealtimeTicket } from "../chat-service";
 import { CHAT_ERROR_CODES, REALTIME_CLOSE_REASON, REALTIME_EVENT } from "../chat-types";
 import { MockRealtimeSocket } from "./realtime-client.mock";
 import { subscribeMessageUpdated } from "./message-updated-events";
+import { subscribePinnedMessagesUpdated } from "./pinned-messages-events";
 import { deliveryConfirmationOf, subscribeReceiptUpdated } from "./receipt-events";
 import {
   hasRecentInteraction,
@@ -489,6 +490,9 @@ export function createRealtimeClient({
       resyncListeners.add(listener);
       return () => resyncListeners.delete(listener);
     },
+    /** `conversation.pinnedMessagesUpdated` (SPEC-034): a lista nova de fixadas da conversa. */
+    subscribePinnedMessages: (conversationId, listener) =>
+      subscribePinnedMessagesUpdated(eventListeners, conversationId, listener),
     /** `message.updated` (SPEC-031): a mensagem editada ou excluída, de qualquer conversa. */
     subscribeMessageUpdated: (listener) => subscribeMessageUpdated(eventListeners, listener),
     /** `receipt.updated` (SPEC-025): `{ conversationId, recipientId, items }`, só nas conexões do autor. */

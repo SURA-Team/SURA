@@ -438,25 +438,30 @@ describe("na conversa, sobre o mock (cenário 1.1)", () => {
       await new Promise((resolve) => setTimeout(resolve, 1100));
     });
 
-    // Sem "Editar" nem "Excluir". No grupo, a folha fica aberta só com
-    // "Informações da mensagem" (SPEC-025, T047); sem nenhum item, fecharia.
+    // Sem "Editar" nem "Excluir". No menu único (SPEC-034, T070), a folha
+    // continua com "Favoritar" e "Categorizar" e, no grupo, com "Informações da
+    // mensagem" (SPEC-025, T047).
     expect(editItems()).toHaveLength(0);
     expect(menuOpen()).toBe(true);
+    expect(texts()).not.toContain("Excluir");
+    expect(texts()).toContain("Favoritar");
     expect(
-      renderer.root.findAll(
-        (node) => node.props.accessibilityRole === "menuitem",
-        { deep: false },
-      ).map((node) => node.props.accessibilityLabel),
-    ).toEqual(["Informações da mensagem"]);
+      renderer.root
+        .findAll((node) => node.props.accessibilityRole === "menuitem", { deep: false })
+        .map((node) => node.props.accessibilityLabel),
+    ).toContain("Informações da mensagem");
     expect(texts().some((text) => /^Editar e excluir disponíveis por mais/.test(String(text)))).toBe(false);
   });
 
   it("(cenário 1.4, CHAT 31.04) a mensagem de outra pessoa não tem 'Editar'", async () => {
     await openActions("Anotado ✅");
 
-    // O participante comum não tem nenhuma ação na mensagem de outra pessoa: a folha nem abre.
+    // O participante comum não tem ação desta spec na mensagem de outra pessoa; no menu
+    // único (SPEC-034, T070), a folha abre só com as da SPEC-034.
     expect(editItems()).toHaveLength(0);
-    expect(menuOpen()).toBe(false);
+    expect(menuOpen()).toBe(true);
+    expect(texts()).not.toContain("Excluir");
+    expect(texts()).toContain("Favoritar");
   });
 
   describe("sem conexão (CHAT 31.11)", () => {

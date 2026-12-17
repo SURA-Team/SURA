@@ -58,6 +58,12 @@ import {
   MESSAGE_DELETION_BY,
   MESSAGE_KIND,
 } from "./message-change-types";
+import {
+  mockCanPinMessages,
+  presentMockPinnedMessages,
+  syncMockSavedMessage,
+  withMockViewerMarks,
+} from "./saved-messages-service.mock";
 
 // Mock de cliente do Serviço de Chat (SPEC-022, ADR-021), com o comportamento
 // mínimo do contrato `chat.openapi.yaml`: participação vigente, canais
@@ -588,6 +594,7 @@ function viewerOf(conversation, period, readOnly, context) {
     joinedAt: period.joinedAt,
     lastReadSeq: period.lastReadSeq ?? 0,
     canModerateMessages: canModerateMessagesIn(conversation, period, context),
+    canPinMessages: mockCanPinMessages(conversation, period, readOnly, context),
     ...awaitingAcceptanceOf(conversation, period.userId),
   };
 
@@ -751,6 +758,10 @@ function presentConversation(conversation, context) {
   };
 
   if (owner) detail.owner = profileOf(owner.userId);
+  detail.pinnedMessages = presentMockPinnedMessages(
+    conversation.id,
+    currentPeriod(conversation.id, viewerIdOf(context)),
+  );
 
   return detail;
 }
@@ -1530,7 +1541,7 @@ export async function listConversationMessages(
   recordImplicitDelivery(conversation, viewerId, page.items[page.items.length - 1]?.seq ?? 0);
 
   return {
-    items: page.items.map((item) => presentMessage(item, viewerId)),
+    items: page.items.map((item) => withMockViewerMarks(presentMessage(item, viewerId), viewerId)),
     hasMore: page.hasMore,
     hasMoreBefore: page.hasMoreBefore,
     hasMoreAfter: page.hasMoreAfter,
@@ -1910,6 +1921,8 @@ export async function editMessage(conversationId, messageId, input = {}, context
     body: text,
   });
   publishMessageUpdated(message);
+  // SPEC-034 (T069): a fixada, a favorita e a categorizada mostram o texto novo.
+  await syncMockSavedMessage(presentMessage(message, viewerId), context);
 
   return presentMessage(message, viewerId);
 }
@@ -1944,6 +1957,8 @@ export async function deleteMessage(conversationId, messageId, context = {}) {
   message.deletion = { by, deletedAt: nowIso() };
   message.deletedByUserId = viewerId;
   publishMessageUpdated(message);
+  // SPEC-034 (T068): a excluída sai das fixadas, das favoritas e das categorias.
+  await syncMockSavedMessage(presentMessage(message, viewerId), context);
 
   return presentMessage(message, viewerId);
 }

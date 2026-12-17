@@ -51,6 +51,7 @@ const { Text } = require("react-native");
 const { router } = require("expo-router");
 const MessageActions = require("@/features/chat/components/MessageActions").default;
 const { CHANGE_SECTION_ID } = require("@/features/chat/components/MessageActions/change-sections");
+const { SAVED_SECTION_ID } = require("@/features/chat/components/MessageActions/saved-sections");
 const {
   MESSAGE_INFO_SECTION_ID,
   messageInfoSectionOf,
@@ -202,7 +203,8 @@ describe("na conversa, pelo toque longo (T043, cenário 2.3)", () => {
     await openConversation(IDS.group);
     await longPress("Pode liberar até as 14h.");
 
-    expect(sectionIds()).toEqual([CHANGE_SECTION_ID, MESSAGE_INFO_SECTION_ID]);
+    // No menu único da SPEC-034 (T070), as seções dela vêm antes.
+    expect(sectionIds()).toEqual([SAVED_SECTION_ID, CHANGE_SECTION_ID, MESSAGE_INFO_SECTION_ID]);
     expect(infoItems().length).toBeGreaterThan(0);
 
     await act(async () => infoItems()[0].props.onPress());

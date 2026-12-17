@@ -57,8 +57,9 @@ def at_chat002(clean_engine: Engine) -> Iterator[Engine]:
     try:
         yield clean_engine
     finally:
-        truncate_except_general_channel(clean_engine)
+        # Sobe antes de limpar: a limpeza conhece as tabelas da cabeca (SPEC-032 e SPEC-034).
         _alembic("upgrade", "head")
+        truncate_except_general_channel(clean_engine)
 
 
 def _seed(engine: Engine) -> str:

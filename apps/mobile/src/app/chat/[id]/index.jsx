@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import { BUTTON_STYLES } from "@/components/ui/Button";
@@ -16,10 +16,13 @@ import HistoryStart from "@/features/chat/components/HistoryStart";
 import MessageArea, { LoadingBubbles } from "@/features/chat/components/MessageArea";
 import MessageActions from "@/features/chat/components/MessageActions";
 import useMessageChangeActions, {
+  CHANGE_SECTION_ID,
   offlineNoticeOfSection,
 } from "@/features/chat/components/MessageActions/change-sections";
 import { messageInfoSectionOf } from "@/features/chat/components/MessageActions/info-section";
+import useSavedMessageActions from "@/features/chat/components/MessageActions/saved-sections";
 import MessageBubble from "@/features/chat/components/MessageBubble";
+import PinnedBanner from "@/features/chat/components/PinnedBanner";
 import { AuthorizeBanner, RequestFooter } from "@/features/chat/components/RequestParts";
 import {
   CANNOT_WRITE_NOTICE,
@@ -42,6 +45,7 @@ import {
   loadsHistoryOf,
   openingOf,
   readOnlyBarOf,
+  targetSeqOf,
 } from "@/features/chat/history-presentation";
 import { deletionConnectionErrorOf, deletionRefusalOf } from "@/features/chat/message-change-feedback";
 import { awaitingAcceptanceNoticeOf, rememberMessageForInfo } from "@/features/chat/message-info-model";
@@ -63,6 +67,8 @@ import {
   restrictedReadOnlyOf,
 } from "@/features/chat/request-model";
 import useConversationMessages, { LOAD_STATUS } from "@/features/chat/useConversationMessages";
+import useFavoriteMessage from "@/features/chat/useFavoriteMessage";
+import usePinnedMessages from "@/features/chat/usePinnedMessages";
 import useMessageDeletion, { DELETION_KIND } from "@/features/chat/useMessageDeletion";
 import useMessageEditDraft from "@/features/chat/useMessageEditDraft";
 import useRealtimeStatus, { RECEIPTS_OFFLINE_NOTICE } from "@/features/chat/useRealtimeStatus";
@@ -236,6 +242,8 @@ export default function ConversationScreen() {
     onRefusal: handleRefusal,
     readOnly: conversation ? isFormerParticipant(conversation) : null,
     aroundSeq: currentOpening?.aroundSeq,
+    // SPEC-034 (T036 e T051): aberta em volta da fixada ou da favorita.
+    targetSeq: currentOpening?.targetSeq,
     enabled: Boolean(currentOpening),
   });
   const { hideFlushed } = messages;
@@ -286,6 +294,38 @@ export default function ConversationScreen() {
   const confirmationError = deletionConnectionErrorOf(deletion);
   const refusal = deletionRefusalOf(deletion);
   const deletionRefusal = refusal ? { ...refusal, onDismiss: deletion.cancel } : undefined;
+  // Fixadas no topo e ações desta spec no menu (SPEC-034, CHAT 34.01 a 34.05).
+  const pinned = usePinnedMessages(conversationId, context, { conversation });
+  const openPinnedList = useCallback(
+    () => router.push(`/chat/${encodeURIComponent(conversationId)}/pinned`),
+    [conversationId],
+  );
+  const favorite = useFavoriteMessage(conversationId, context, messages.patchMessage);
+  const savedActions = useSavedMessageActions({
+    conversation,
+    pinned,
+    favorite,
+    onOpenPinnedList: openPinnedList,
+    patchMessage: messages.patchMessage,
+  });
+  const pinnedMessageIds = useMemo(
+    () => new Set(pinned.pinnedMessages.map((item) => item.message?.id)),
+    [pinned.pinnedMessages],
+  );
+  // Salto até a fixada (SPEC-034, T036; cenário 1.4): pela faixa, na hora; pela
+  // lista de fixadas, que volta a esta tela com `open=message&seq`. A rota da
+  // abertura já foi usada por `currentOpening`; os parâmetros saem depois, para
+  // o mesmo salto pedido de novo chegar como mudança.
+  const { goToMessage } = messages;
+  const jumpToPinned = useCallback((item) => goToMessage(item?.message?.seq), [goToMessage]);
+  const routeTargetSeq = targetSeqOf(routeParams);
+  const openedTargetRef = useRef(currentOpening?.targetSeq ?? null);
+  useEffect(() => {
+    if (routeTargetSeq === null) return;
+    if (routeTargetSeq !== openedTargetRef.current) goToMessage(routeTargetSeq);
+    openedTargetRef.current = null;
+    router.setParams({ open: undefined, seq: undefined });
+  }, [routeTargetSeq, goToMessage]);
   // "Informações da mensagem" (SPEC-025, T047 e T053; CHAT 25.04 e 25.07):
   // seção própria depois da SPEC-031, só nas mensagens próprias em grupo.
   const openMessageInfo = useCallback(
@@ -297,8 +337,11 @@ export default function ConversationScreen() {
     },
     [conversationId],
   );
+  // Um menu só (SPEC-034, T070; plano, N15): as seções desta spec, as da
+  // SPEC-031 e a das informações da SPEC-025.
   const actionSections = actionsMessage
     ? [
+        ...savedActions.sectionsFor(actionsMessage),
         ...changeActions.sectionsFor(actionsMessage),
         messageInfoSectionOf(actionsMessage, {
           conversation,
@@ -307,6 +350,7 @@ export default function ConversationScreen() {
         }),
       ]
     : [];
+  const changeSection = actionSections.find((section) => section.id === CHANGE_SECTION_ID);
 
   // A conversa aberta não fica como não lida na lista, e abri-la conta como
   // interação para a conexão em tempo real (pesquisa, R9; ADR-043, item 4).
@@ -455,10 +499,15 @@ export default function ConversationScreen() {
         onOpenDetails={openDetails}
         subtitle={subtitle}
       />
+      <PinnedBanner
+        onOpenList={openPinnedList}
+        onPress={jumpToPinned}
+        pinnedMessages={pinned.pinnedMessages}
+      />
       {isOffline ? (
         <OfflineBanner
           message={
-            offlineNoticeOfSection(actionSections[0]) ??
+            offlineNoticeOfSection(changeSection) ??
             (messages.isWaiting ? OFFLINE_NOTICE : RECEIPTS_OFFLINE_NOTICE)
           }
         />
@@ -476,6 +525,8 @@ export default function ConversationScreen() {
           </ScrollView>
         ) : (
           <MessageArea
+            // SPEC-034 (T036 e T051): a posição na mensagem do salto.
+            anchorSeq={messages.target?.seq}
             context={context}
             deletionRefusal={deletionRefusal}
             // SPEC-025 (T061; CHAT 25.09): o colega ainda não aceitou a conversa.
@@ -513,6 +564,7 @@ export default function ConversationScreen() {
             onRetryOlder={messages.loadBefore}
             onSendAsNew={edit.sendAsNew}
             pending={messages.pending}
+            pinnedMessageIds={pinnedMessageIds}
             showAuthors={!isDirect}
             // CHAT 25.08: o canal não tem indicador de entrega e leitura.
             showDeliveryStatus={isDirect || isGroup}
@@ -558,6 +610,7 @@ export default function ConversationScreen() {
             <MessageBubble
               context={context}
               isOwn={actionsMessage.author?.id === context.userId}
+              isPinned={pinnedMessageIds.has(actionsMessage.id)}
               message={actionsMessage}
               showAuthor={!isDirect}
             />
@@ -565,6 +618,7 @@ export default function ConversationScreen() {
         }
         sections={actionSections}
       />
+      {savedActions.overlays}
       {/* Na solicitação, a confirmação é a de arquivar ou excluir; quem a recebe ainda não
           tem mensagem própria para apagar. */}
       {requestActions ? (

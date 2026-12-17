@@ -15,6 +15,7 @@ import { isEditedMessage, messageNoticeOf } from "@/features/chat/message-change
 import { readSummaryOf } from "@/features/chat/message-info-model";
 import { MESSAGE_STATUS } from "@/features/chat/message-model";
 import { arrivedByRealtime } from "@/features/chat/realtime-arrivals";
+import { viewerMarksOf } from "@/features/chat/saved-messages-model";
 import { MESSAGE_DELIVERY_STATUS } from "@/services/chat/chat-types";
 import { colors, fontVariants } from "@/theme";
 import ChangeRefusal from "./ChangeRefusal";
@@ -84,7 +85,12 @@ export const OPEN_LINK_ACTION = Object.freeze({ name: "openLink", label: "Abrir 
  * @param {string} [props.day] divisão de data, só para o leitor de tela.
  * @param {object} [props.context] quem pergunta, só para o mock (imagem da prévia).
  * @param {boolean} [props.linkPreviewUnavailable] a prévia do link não veio no envio.
- * @param {() => void} [props.onLongPress] abre as ações da mensagem (SPEC-031, T022; o mesmo da SPEC-034).
+ * @param {() => void} [props.onLongPress] abre as ações da mensagem (SPEC-031, T022; o mesmo da SPEC-034, CHAT 34.01).
+ * @param {boolean} [props.isPinned] fixada: o alfinete antes da hora (SPEC-034, CHAT 34.05).
+ *
+ * Favorita e categorizada (`viewerMarks`, só de quem vê) seguem o alfinete: a
+ * estrela cheia e o marcador antes da hora; as três marcas preenchidas, com 14
+ * pontos (CHAT 34.23).
  *
  * SPEC-031 (T043; CHAT 31.06): a mensagem com `editedAt` mostra "editada" ao
  * lado da hora, como o frame desenha (DEC-004 q3). Com `editExpired`, a
@@ -137,6 +143,7 @@ export default function MessageBubble({
   context,
   linkPreviewUnavailable = false,
   onLongPress,
+  isPinned = false,
   editExpired = false,
   onSendAsNew,
   onDismissEditExpired,
@@ -155,6 +162,8 @@ export default function MessageBubble({
   const notice = messageNoticeOf(message);
   const Bubble = onLongPress && !notice ? Pressable : View;
   const isEdited = isEditedMessage(message);
+  const marks = viewerMarksOf(message);
+  const markColor = isOwn ? colors.palette.primary[100] : colors.palette.grey[500];
   const pendingLabel = isSending ? "Enviando…" : isWaiting ? "Esperando a internet" : null;
   const delivery =
     showDelivery && isOwn && status === MESSAGE_STATUS.SENT ? DELIVERY_INDICATORS[message.deliveryStatus] ?? null : null;
@@ -234,6 +243,13 @@ export default function MessageBubble({
                 </>
               ) : (
                 <>
+                  {isPinned ? <Icon accessibilityLabel="Fixada" color={markColor} name="pin-fill" size={14} /> : null}
+                  {marks.favorite ? (
+                    <Icon accessibilityLabel="Favorita" color={markColor} name="star-fill" size={14} />
+                  ) : null}
+                  {marks.categories.length > 0 ? (
+                    <Icon accessibilityLabel="Categorizada" color={markColor} name="bookmark-fill" size={14} />
+                  ) : null}
                   {isEdited ? (
                     <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeReceived]}>editada</Text>
                   ) : null}

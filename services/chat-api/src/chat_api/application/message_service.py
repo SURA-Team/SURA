@@ -460,12 +460,20 @@ class MessageService:
                 ],
                 correlation_id,
             )
-        return MessagePageView(
-            items=items,
-            has_more=page.has_more,
-            has_more_before=page.has_more_before,
-            has_more_after=page.has_more_after,
-        )
+        # SPEC-034 (T045): `viewerMarks` da pessoa; importado aqui por ser ciclico.
+        from chat_api.application.viewer_marks import attach_viewer_marks
+
+        with self._unit_of_work() as repos:
+            return attach_viewer_marks(
+                MessagePageView(
+                    items=items,
+                    has_more=page.has_more,
+                    has_more_before=page.has_more_before,
+                    has_more_after=page.has_more_after,
+                ),
+                user_id,
+                repos.saved_messages,
+            )
 
     def mark_conversation_read(
         self,

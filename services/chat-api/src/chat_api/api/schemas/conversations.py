@@ -172,6 +172,11 @@ def present_conversation(view: ConversationView) -> dict[str, Any]:
         body["lastMessage"] = _present_preview(view.last_message)
     body["lastSeq"] = view.last_seq
     body["hasUnread"] = view.has_unread
+    if view.pinned_messages is not None:
+        # Importado aqui: `schemas/saved_messages.py` usa `present_profile` deste modulo.
+        from chat_api.api.schemas.saved_messages import present_pinned_messages
+
+        body["pinnedMessages"] = present_pinned_messages(view.pinned_messages)
     return body
 
 
@@ -183,6 +188,8 @@ def _present_viewer(view: ConversationView) -> dict[str, Any]:
         "canManageParticipants": viewer.can_manage_participants,
         "canLeave": viewer.can_leave,
         "canModerateMessages": viewer.can_moderate_messages,
+        # SPEC-034: sempre presente.
+        "canPinMessages": viewer.can_pin_messages,
     }
     # Campos da SPEC-023, ausentes quando nao se aplicam (contrato, `ConversationViewer`).
     if viewer.request_status is not None:

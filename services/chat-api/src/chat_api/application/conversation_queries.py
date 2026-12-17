@@ -26,12 +26,18 @@ from __future__ import annotations
 
 import base64
 import binascii
+import dataclasses
 import json
 from dataclasses import dataclass
 from datetime import datetime
 
 from chat_api.application.errors import ConversationNotFoundError, InvalidCursorError
 from chat_api.application.member_sync_service import MemberSyncService
+from chat_api.application.pinned_message_service import (
+    PinnedMessageView,
+    pinned_message_views,
+    pinned_messages_for,
+)
 from chat_api.application.ports.directory import StructureRef
 from chat_api.application.ports.repositories import (
     ConversationMessageFacts,
@@ -125,6 +131,8 @@ class ConversationView:
     last_message: MessagePreviewView | None = None
     last_seq: int = 0
     has_unread: bool = False
+    # SPEC-034: so no detalhe, para quem participa hoje.
+    pinned_messages: tuple[PinnedMessageView, ...] | None = None
     # `viewer.joinedAt` e `viewer.lastReadSeq` (SPEC-026, data-model.md): entrada e
     # ultimo `seq` visto no periodo vigente.
     viewer_joined_at: datetime | None = None
@@ -256,6 +264,12 @@ class ConversationQueries:
                     conversation.last_activity_at, participation, facts.get(conversation.id)
                 ),
             )
+            # SPEC-034: as fixadas so para quem participa hoje.
+            pinned = (
+                pinned_messages_for(repos, conversation.id, participation)
+                if participation.is_current
+                else None
+            )
 
         [view] = self._views(
             principal,
@@ -267,7 +281,14 @@ class ConversationQueries:
             detail=detail,
         )
         self._record_implicit_delivery(user_id, [row], correlation_id)
-        return view
+        if pinned is None:
+            return view
+        return dataclasses.replace(
+            view,
+            pinned_messages=pinned_message_views(
+                pinned, self._profiles, access_token=access_token, correlation_id=correlation_id
+            ),
+        )
 
     def _record_implicit_delivery(
         self,
@@ -388,7 +409,8 @@ class ConversationQueries:
                 has_general_channel_publish=principal.has_unrestricted(GENERAL_CHANNEL_PUBLISH),
                 has_channels_manage=principal.has_unrestricted(CHANNELS_MANAGE),
                 # Sem o colega vigente, a 1 pra 1 fica so leitura, como em `sendMessage`, que
-                # recusa com 409 (pesquisa R11: `readOnly` e `canPublish` iguais a recusa).
+                # recusa com 409 (pesquisa R11: `readOnly` e `canPublish` iguais a recusa), e em
+                # `pinMessage` (SPEC-034: `canPinMessages` igual a recusa do servidor).
                 counterpart_inactive=conversation.shape.type is ConversationType.DIRECT
                 and (counterpart is None or counterpart.status != ACTIVE),
                 property_inactive=property_view is not None and property_view.status == INACTIVE,

@@ -357,6 +357,8 @@ describe("chat-service pelo mock", () => {
         lastReadSeq: 0,
         // SPEC-031: o admin tem `chat.messages.moderate` (ADR-063, item 1).
         canModerateMessages: true,
+        // SPEC-034: só o dono do grupo e, no canal manual, o dono ou `chat.channels.manage` fixam.
+        canPinMessages: false,
       });
       expect(sectorItems.find((item) => item.id === IDS.manualChannel).viewer).toEqual({
         role: "member",
@@ -366,6 +368,8 @@ describe("chat-service pelo mock", () => {
         joinedAt: expect.any(String),
         lastReadSeq: 1,
         canModerateMessages: false,
+        // SPEC-034: só o dono do grupo e, no canal manual, o dono ou `chat.channels.manage` fixam.
+        canPinMessages: false,
       });
     });
 
@@ -822,6 +826,8 @@ describe("chat-service pelo mock", () => {
         kind: "text",
         body: "Pessoal, o hóspede do 304 pediu late checkout.",
         createdAt: expect.any(String),
+        // SPEC-034: as mensagens lidas pela própria pessoa trazem as marcas dela.
+        viewerMarks: { favorite: false, categories: [] },
       });
 
       const latest = await chat.listConversationMessages(IDS.group, { limit: 2 }, ADMIN);

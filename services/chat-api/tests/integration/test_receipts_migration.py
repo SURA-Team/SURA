@@ -52,10 +52,12 @@ def alembic_config(clean_engine: Engine) -> Iterator[Config]:
             os.environ["DATABASE_URL"] = previous
 
 
-def test_a_migracao_vem_depois_da_s026_e_e_a_unica_cabeca() -> None:
+def test_a_migracao_vem_depois_da_s026_e_antes_da_034() -> None:
     script = ScriptDirectory.from_config(_config())
 
-    assert script.get_heads() == [REVISION]
+    # Uma cabeca so: a SPEC-034 entrou depois, sobre os recibos.
+    assert script.get_heads() == ["20261210_chat034"]
+    assert script.get_revision("20261210_chat034").down_revision == REVISION
     assert script.get_revision(REVISION).down_revision == PREVIOUS
 
 

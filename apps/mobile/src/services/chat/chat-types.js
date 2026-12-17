@@ -3,6 +3,8 @@
 // erro, o tamanho padrão das páginas, o limite das mensagens e os eventos do
 // Contrato WebSocket do Chat (`chat.asyncapi.yaml`).
 
+import { MESSAGE_CHANGE_ERROR_CODES } from "./message-change-types";
+
 /** `ConversationType`. */
 export const CONVERSATION_TYPE = Object.freeze({
   DIRECT: "direct",
@@ -148,4 +150,30 @@ export const REALTIME_CLOSE_REASON = Object.freeze({
 export const LINK_PREVIEW_STATUS = Object.freeze({
   READY: "ready",
   UNAVAILABLE: "unavailable",
+});
+
+// --- SPEC-034: mensagens fixadas, favoritas e categorias ----------------------
+
+/** `PinDuration`: 24 horas, 7 dias ou até alguém desafixar (DEC-018 q3). */
+export const PIN_DURATION = Object.freeze({
+  ONE_DAY: "oneDay",
+  SEVEN_DAYS: "sevenDays",
+  ALWAYS: "always",
+});
+
+/**
+ * Códigos de erro das mensagens fixadas e salvas. `MESSAGE_NOT_FOUND` é o da
+ * SPEC-031 (`MESSAGE_CHANGE_ERROR_CODES`), uma cópia só (plano, N12).
+ */
+export const SAVED_MESSAGES_ERROR_CODES = Object.freeze({
+  MESSAGE_NOT_FOUND: MESSAGE_CHANGE_ERROR_CODES.MESSAGE_NOT_FOUND,
+  PINNED_MESSAGES_LIMIT_REACHED: "PINNED_MESSAGES_LIMIT_REACHED",
+  MESSAGE_CATEGORY_NOT_FOUND: "MESSAGE_CATEGORY_NOT_FOUND",
+  MESSAGE_CATEGORY_NAME_TAKEN: "MESSAGE_CATEGORY_NAME_TAKEN",
+  MESSAGE_CATEGORY_LIMIT_REACHED: "MESSAGE_CATEGORY_LIMIT_REACHED",
+});
+
+/** Evento do Contrato WebSocket do Chat 0.3.0 que esta spec acrescenta. */
+export const SAVED_MESSAGES_REALTIME_EVENT = Object.freeze({
+  PINNED_MESSAGES_UPDATED: "conversation.pinnedMessagesUpdated",
 });

@@ -42,6 +42,7 @@ const INITIAL_ROWS = 100;
  * CHAT 32.08).
  * O toque longo na mensagem já confirmada chama `onLongPressMessage`, que abre
  * as ações dela (SPEC-031, T022; o mesmo da SPEC-034); a pendente não tem ações.
+ * `pinnedMessageIds` (`Set`) marca as fixadas da conversa no balão (SPEC-034).
  * A mensagem de `expiredEditMessageId` mostra abaixo do balão a recusa da
  * edição pelo prazo e "Enviar como nova mensagem" (`onSendAsNew`; CHAT 31.07),
  * com o "x" que chama `onDismissExpiredEdit`. `deletionRefusal` (`{ messageId,
@@ -69,6 +70,8 @@ const INITIAL_ROWS = 100;
  *   longe do fim, pede o trecho seguinte.
  * - `newCount` e `onGoToEnd`: o botão "N mensagens novas" (CHAT 26.05).
  * - `onFollowingChange(isAtEnd)`: se a pessoa está vendo o fim.
+ * - `anchorSeq` (SPEC-034, T036 e T051): depois de cada carga, a posição na
+ *   mensagem desse `seq`, quando ela veio; senão, a posição de sempre.
  */
 export default function MessageArea({
   notices = [],
@@ -92,8 +95,10 @@ export default function MessageArea({
   newCount = 0,
   onGoToEnd,
   onFollowingChange,
+  anchorSeq,
   context,
   onLongPressMessage,
+  pinnedMessageIds,
   expiredEditMessageId,
   onSendAsNew,
   onDismissExpiredEdit,
@@ -119,8 +124,15 @@ export default function MessageArea({
   );
   const hasContent = rows.length > 0;
   const rowExtras = useMemo(
-    () => ({ expiredEditMessageId, deletionRefusal, linkPreviewUnavailable, onLongPressMessage, onOpenMessageInfo }),
-    [expiredEditMessageId, deletionRefusal, linkPreviewUnavailable, onLongPressMessage, onOpenMessageInfo],
+    () => ({
+      expiredEditMessageId,
+      deletionRefusal,
+      linkPreviewUnavailable,
+      onLongPressMessage,
+      onOpenMessageInfo,
+      pinnedMessageIds,
+    }),
+    [expiredEditMessageId, deletionRefusal, linkPreviewUnavailable, onLongPressMessage, onOpenMessageInfo, pinnedMessageIds],
   );
 
   useEffect(() => {
@@ -162,7 +174,11 @@ export default function MessageArea({
   }
 
   function position() {
-    const dividerIndex = openedRef.current ? -1 : rows.findIndex((row) => row.kind === "unread");
+    const anchorIndex = anchorSeq
+      ? rows.findIndex((row) => row.kind === "message" && !row.entry.pending && row.entry.message?.seq === anchorSeq)
+      : -1;
+    const dividerIndex =
+      anchorIndex >= 0 ? anchorIndex : openedRef.current ? -1 : rows.findIndex((row) => row.kind === "unread");
     positionedRef.current = true;
     openedRef.current = true;
 
@@ -250,6 +266,7 @@ export default function MessageArea({
               !entry.pending && onOpenMessageInfo ? () => onOpenMessageInfo(entry.message) : undefined
             }
             onRetry={entry.pending ? () => onRetry?.(entry.pending.clientMessageId) : undefined}
+            isPinned={!entry.pending && Boolean(pinnedMessageIds?.has(entry.message.id))}
             onSendAsNew={onSendAsNew}
             showAuthor={showAuthors}
             showDelivery={showDeliveryStatus}
@@ -388,6 +405,10 @@ function NewMessagesButton({ count, onPress }) {
   );
 }
 
+/**
+ * Toque longo e alfinete da mensagem já confirmada (SPEC-034, CHAT 34.01 e
+ * 34.05); a pendente não tem ações.
+ */
 function keyOf(entry) {
   if (entry.kind === "notice") return `notice-${entry.notice.id}`;
   if (entry.kind === "unread") return "unread";

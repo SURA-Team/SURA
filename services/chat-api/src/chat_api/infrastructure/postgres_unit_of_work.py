@@ -18,17 +18,24 @@ from chat_api.infrastructure.postgres_link_preview_repository import (
     PostgresLinkPreviewRepository,
 )
 from chat_api.infrastructure.postgres_member_repository import PostgresMemberRepository
+from chat_api.infrastructure.postgres_message_reader import PostgresMessageReader
 from chat_api.infrastructure.postgres_message_repository import (
     PostgresMessageRepository,
 )
 from chat_api.infrastructure.postgres_message_version_repository import (
     PostgresMessageVersionRepository,
 )
+from chat_api.infrastructure.postgres_pinned_message_repository import (
+    PostgresPinnedMessageRepository,
+)
 from chat_api.infrastructure.postgres_realtime_repository import (
     PostgresRealtimeRepository,
 )
 from chat_api.infrastructure.postgres_receipt_repository import (
     PostgresReceiptRepository,
+)
+from chat_api.infrastructure.postgres_saved_message_repository import (
+    PostgresSavedMessageRepository,
 )
 from chat_api.infrastructure.realtime.postgres_notifier import PostgresRealtimeNotifier
 
@@ -50,6 +57,10 @@ class PostgresUnitOfWork:
                 realtime=PostgresRealtimeRepository(session),
                 # O aviso entre instancias vai na mesma transacao (SPEC-024, pesquisa R2).
                 notifier=PostgresRealtimeNotifier(session),
+                # SPEC-034: fixadas, marcacoes pessoais e a mensagem que a pessoa le.
+                pinned_messages=PostgresPinnedMessageRepository(session),
+                saved_messages=PostgresSavedMessageRepository(session),
+                message_reader=PostgresMessageReader(session),
                 link_previews=PostgresLinkPreviewRepository(session),
                 message_versions=PostgresMessageVersionRepository(session),
                 receipts=PostgresReceiptRepository(session),

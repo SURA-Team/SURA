@@ -25,6 +25,7 @@ from chat_api.api.schemas.messages import (
     present_message,
     present_message_info,
 )
+from chat_api.api.schemas.saved_messages import present_listed_message
 from chat_api.api.validation import NoQuery, validate_query
 from chat_api.application.message_change_service import (
     KEEP_LINK_PREVIEW,
@@ -93,7 +94,7 @@ def list_conversation_messages(
     )
     return build_success_response(
         {
-            "items": [present_message(item) for item in page.items],
+            "items": [present_listed_message(item) for item in page.items],
             "hasMore": page.has_more,
             "hasMoreBefore": page.has_more_before,
             "hasMoreAfter": page.has_more_after,

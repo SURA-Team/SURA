@@ -28,6 +28,7 @@ from chat_api.domain.message_window import MessageWindow, WindowMode
 from chat_api.domain.participation import LeftReason, Participation, SeqRange
 from chat_api.domain.realtime import IssuedTicket, TicketGrant
 from chat_api.domain.receipts import ParticipationPeriod, Receipt
+from chat_api.domain.saved_messages import PinDuration, ViewerMarks
 
 
 @dataclass(frozen=True, slots=True)
@@ -571,6 +572,10 @@ class Repositories:
     messages: MessageRepository
     realtime: RealtimeRepository
     notifier: RealtimeNotifier
+    # SPEC-034: fixadas, marcacoes pessoais e a mensagem que a pessoa pode ler.
+    pinned_messages: PinnedMessageRepository
+    saved_messages: SavedMessageRepository
+    message_reader: MessageReader
     # SPEC-032: a ligacao da previa ao envio entra na transacao da mensagem (R9).
     link_previews: LinkPreviewRepository
     # SPEC-031 (T034): so inclusao.
@@ -583,3 +588,169 @@ class UnitOfWork(Protocol):
     """Abre uma transacao: tudo o que for gravado nela entra junto ou nada entra."""
 
     def __call__(self) -> AbstractContextManager[Repositories]: ...
+
+
+# SPEC-034: mensagens fixadas, favoritas e categorias. As tabelas estao no modelo de dados
+# da spec; as consultas que a SPEC-031 muda (exclusao) e a SPEC-026 troca (leitura por
+# periodo) ficam atras destas portas.
+
+
+@dataclass(frozen=True, slots=True)
+class PinnedMessageRecord:
+    """Fixacao vigente, com a mensagem atual (`pinned_messages` e `messages`)."""
+
+    message: Message
+    duration: PinDuration
+    pinned_at: datetime
+    expires_at: datetime | None
+    pinned_by_user_id: str
+
+
+class PinnedMessageRepository(Protocol):
+    """Fixadas da conversa (`pinned_messages`). Vigente: `expires_at` nulo ou no futuro,
+    pelo relogio do banco (pesquisa da SPEC-034, R3)."""
+
+    def list_current(self, conversation_id: str) -> list[PinnedMessageRecord]:
+        """Vigentes da conversa, de `pinned_at` mais recente para o mais antigo."""
+        ...
+
+    def get_current(self, conversation_id: str, message_id: str) -> PinnedMessageRecord | None:
+        ...
+
+    def delete_expired(self, conversation_id: str) -> int:
+        """Apaga as vencidas da conversa; chamado sob a trava da conversa, ao fixar."""
+        ...
+
+    def count_current(self, conversation_id: str) -> int: ...
+
+    def save(
+        self,
+        conversation_id: str,
+        message_id: str,
+        pinned_by_user_id: str,
+        duration: PinDuration,
+    ) -> PinnedMessageRecord:
+        """Grava a fixacao ou troca o tempo da existente, contado da hora do banco."""
+        ...
+
+    def delete(self, conversation_id: str, message_id: str) -> bool:
+        """Desafixa; devolve False se a mensagem nao estava fixada ou ja tinha vencido."""
+        ...
+
+    def current_viewers_among(
+        self, conversation_id: str, user_ids: Sequence[str]
+    ) -> dict[str, datetime]:
+        """Quem, entre `user_ids`, participa hoje, com a entrada do periodo vigente."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class MessageCategoryRecord:
+    """Categoria pessoal, com quantas mensagens a usam (`MessageCategory`)."""
+
+    id: str
+    name: str
+    messages_count: int
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class SavedMessagePageRecord:
+    """Mensagens salvas, da mais recente para a mais antiga, e se ha mais alem delas."""
+
+    items: tuple[Message, ...]
+    has_more: bool
+
+
+class MarksReader(Protocol):
+    """Marcacoes pessoais de uma pessoa nas mensagens de uma pagina (`viewerMarks`)."""
+
+    def marks_for(self, user_id: str, message_ids: Sequence[str]) -> dict[str, ViewerMarks]:
+        """Por mensagem marcada; a mensagem sem marcacao fica fora do dicionario."""
+        ...
+
+
+class SavedMessageRepository(MarksReader, Protocol):
+    """Favoritas, categorias e marcacoes de categoria, sempre de uma pessoa so
+    (`favorite_messages`, `message_categories` e `message_category_marks`)."""
+
+    def add_favorite(self, user_id: str, message: Message) -> None:
+        """Favorita; repetir nao muda nada."""
+        ...
+
+    def remove_favorite(self, user_id: str, message_id: str) -> None: ...
+
+    def list_favorites(
+        self, user_id: str, after: tuple[datetime, str] | None, limit: int
+    ) -> SavedMessagePageRecord:
+        """`after` e o cursor `(messages.created_at, messages.id)` do ultimo item visto."""
+        ...
+
+    def count_favorites(self, user_id: str) -> int: ...
+
+    def lock_owner(self, user_id: str) -> None:
+        """Serializa as criacoes de categoria da pessoa ate o fim da transacao."""
+        ...
+
+    def list_categories(self, user_id: str) -> list[MessageCategoryRecord]:
+        """Da mais antiga para a mais nova."""
+        ...
+
+    def get_category(self, user_id: str, category_id: str) -> MessageCategoryRecord | None:
+        """A categoria da pessoa; a de outra pessoa responde como inexistente."""
+        ...
+
+    def count_categories(self, user_id: str) -> int: ...
+
+    def create_category(
+        self, user_id: str, name: str, name_key: str
+    ) -> MessageCategoryRecord | None:
+        """Cria a categoria; devolve None se a pessoa ja tem uma com a mesma chave."""
+        ...
+
+    def rename_category(
+        self, user_id: str, category_id: str, name: str, name_key: str
+    ) -> bool:
+        """Renomeia; devolve False se outra categoria da pessoa ja tem a mesma chave."""
+        ...
+
+    def delete_category(self, user_id: str, category_id: str) -> bool: ...
+
+    def owned_category_ids(self, user_id: str, category_ids: Sequence[str]) -> set[str]:
+        """Quais dos identificadores sao categorias da pessoa."""
+        ...
+
+    def set_message_categories(
+        self, user_id: str, message: Message, category_ids: Sequence[str]
+    ) -> None:
+        """Deixa a mensagem exatamente nas categorias pedidas, na mesma transacao."""
+        ...
+
+    def list_category_messages(
+        self,
+        user_id: str,
+        category_id: str,
+        after: tuple[datetime, str] | None,
+        limit: int,
+    ) -> SavedMessagePageRecord: ...
+
+    def count_category_messages(self, user_id: str, category_id: str) -> int: ...
+
+    def delete_marks_for_message(self, message_id: str) -> None:
+        """Apaga a favorita e as marcacoes de categoria de todos na mensagem excluida
+        (SPEC-031), na transacao da exclusao (SPEC-034, T068)."""
+        ...
+
+
+class MessageReader(Protocol):
+    """A mensagem que a pessoa pode ler (pesquisa da SPEC-034, R8)."""
+
+    def readable_message(
+        self, conversation_id: str, message_id: str, user_id: str
+    ) -> Message | None:
+        """A mensagem da conversa, se a pessoa a le; senao, None.
+
+        Ate o merge da SPEC-026, so o periodo vigente, com o filtro da SPEC-024; a SPEC-026
+        troca pela leitura dos periodos dela.
+        """
+        ...

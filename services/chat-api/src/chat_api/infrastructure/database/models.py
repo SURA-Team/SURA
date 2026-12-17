@@ -346,6 +346,101 @@ class ConversationHistoryModel(Base):
     target_property_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
 
+# SPEC-034: mensagens fixadas, favoritas e categorias (migracao chat034). Toda chave para
+# `messages.id` usa `ON DELETE CASCADE` (pesquisa da SPEC-034, R9).
+
+
+class PinnedMessageModel(Base):
+    """Mensagem fixada no topo da conversa; vigente com `expires_at` nulo ou no futuro."""
+
+    __tablename__ = "pinned_messages"
+    __table_args__ = (
+        CheckConstraint(
+            "duration IN ('oneDay', 'sevenDays', 'always')", name="ck_pinned_messages_duration"
+        ),
+        CheckConstraint(
+            "(duration = 'always') = (expires_at IS NULL)", name="ck_pinned_messages_expiry"
+        ),
+        Index(
+            "ix_pinned_messages_conversation_pinned_at",
+            "conversation_id",
+            text("pinned_at DESC"),
+        ),
+    )
+
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("messages.id", ondelete="CASCADE"), primary_key=True
+    )
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("conversations.id"), nullable=False
+    )
+    pinned_by_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    duration: Mapped[str] = mapped_column(String(16), nullable=False)
+    pinned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class FavoriteMessageModel(Base):
+    """Favorita pessoal; `conversation_id` e copia da propria `messages`."""
+
+    __tablename__ = "favorite_messages"
+    __table_args__ = (Index("ix_favorite_messages_message", "message_id"),)
+
+    user_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("messages.id", ondelete="CASCADE"), primary_key=True
+    )
+    conversation_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class MessageCategoryModel(Base):
+    """Categoria pessoal de mensagens; o nome repetido e conferido por `name_key`."""
+
+    __tablename__ = "message_categories"
+    __table_args__ = (
+        CheckConstraint(
+            "char_length(name) BETWEEN 1 AND 40", name="ck_message_categories_name_length"
+        ),
+        Index(
+            "uq_message_categories_owner_name_key", "owner_user_id", "name_key", unique=True
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    owner_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    name_key: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class MessageCategoryMarkModel(Base):
+    """Marcacao de uma mensagem numa categoria pessoal."""
+
+    __tablename__ = "message_category_marks"
+    __table_args__ = (
+        Index("ix_message_category_marks_owner_message", "owner_user_id", "message_id"),
+        Index(
+            "ix_message_category_marks_owner_category_message",
+            "owner_user_id",
+            "category_id",
+            "message_id",
+        ),
+        Index("ix_message_category_marks_message", "message_id"),
+    )
+
+    category_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("message_categories.id", ondelete="CASCADE"), primary_key=True
+    )
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("messages.id", ondelete="CASCADE"), primary_key=True
+    )
+    owner_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    conversation_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class LinkPreviewModel(Base):
     """Previa de link (modelo de dados da SPEC-032, `link_previews`; migracao chat032)."""
 

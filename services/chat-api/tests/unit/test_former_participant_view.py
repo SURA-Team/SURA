@@ -100,6 +100,8 @@ def test_viewer_de_quem_saiu_traz_o_fim_e_o_motivo() -> None:
     assert body["viewer"] == {
         "role": "member",
         "canPublish": False,
+        # SPEC-034: sempre presente; falso para quem nao participa mais (T072).
+        "canPinMessages": False,
         "canManageParticipants": False,
         "canLeave": False,
         "canModerateMessages": False,

@@ -22,7 +22,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 from datetime import datetime
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from chat_api.application.errors import DependencyUnavailableError
 from chat_api.application.member_sync_service import utc_now
@@ -38,6 +38,9 @@ from chat_api.application.receipt_fanout import NOTICE_RECEIPTS, ReceiptFanout
 from chat_api.domain.link_preview import AttachedLinkPreview
 from chat_api.domain.message import Message
 from chat_api.domain.receipts import DeliveryStatus, conversation_has_receipts
+
+if TYPE_CHECKING:
+    from chat_api.application.pinned_fanout import PinnedFanout
 
 NOTICE_MESSAGE = "message"
 NOTICE_CLOSE_USER = "closeUser"
@@ -60,6 +63,10 @@ class MessageEventBuilder(Protocol):
 
 
 class MessageFanout:
+    # SPEC-034: distribuicao das fixadas, ligada pelo `realtime_runtime` (aviso
+    # `pinnedMessages`).
+    pinned: PinnedFanout | None = None
+
     def __init__(
         self,
         unit_of_work: UnitOfWork,
@@ -95,6 +102,8 @@ class MessageFanout:
             reason = payload.get("reason")
             if isinstance(user_id, str) and isinstance(reason, str):
                 await self._registry.close_user(user_id, reason)
+        elif notice_type == "pinnedMessages" and self.pinned is not None:
+            await self.pinned.on_notice(payload)
         elif notice_type == NOTICE_MESSAGE_UPDATED and self._updated is not None:
             await self._updated.on_notice(payload)
         elif notice_type == NOTICE_RECEIPTS and self._receipts is not None:
