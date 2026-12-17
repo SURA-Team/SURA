@@ -206,10 +206,11 @@ def transfer_user(
         correlation_id,
     )
 
+    # Os dados pessoais seguem a regra de `getUser`: completos para quem tem
+    # `users.personalData.read`, mascarados para os demais (ADR-055, item 1; SPEC-018, D3).
     envelope: dict[str, Any] = dict(
-        # A mascara desta resposta e da SPEC-018 (ADR-055, consequencias).
         build_success_response(
-            _present_user(outcome.view, with_manager=True, with_full_email=True)
+            _present_user(outcome.view, with_manager=True, viewer=principal)
         )
     )
     # `warnings` e omitido quando nao ha aviso (`TransferEnvelope`).

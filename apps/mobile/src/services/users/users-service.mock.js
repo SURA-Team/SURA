@@ -161,7 +161,7 @@ function maskPhone(phone) {
 
 /**
  * Usuário com o e-mail completo (`UserWithEmail` do contrato), das respostas do
- * próprio perfil, dos convites e da transferência. CPF e endereço de outro
+ * próprio perfil e dos convites. CPF e endereço de outro
  * usuário só com `users.personalData.read`; sem ela, os campos são omitidos, e
  * os documentos vêm vazios.
  */
@@ -188,7 +188,8 @@ function present(user, context) {
 }
 
 /**
- * Usuário de `listUsers`, `getUser` e `inactivateUser` (`User` do contrato): a
+ * Usuário de `listUsers`, `getUser`, `inactivateUser` e `transferUser` (`User`
+ * do contrato, SPEC-018, D3): a
  * quem não pode ver os dados completos, o CPF, o e-mail e o telefone vêm só
  * mascarados (ADR-055).
  */
@@ -518,7 +519,7 @@ export async function transferUser(id, input = {}, context = {}) {
     jobTitle: { id: jobTitle.id, name: jobTitle.name },
   };
 
-  return { user: present(user, context), warnings };
+  return { user: presentMasked(user, context), warnings };
 }
 
 /**

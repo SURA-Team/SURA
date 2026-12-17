@@ -52,6 +52,7 @@ from users_api.domain.audit import AuditAction
 from users_api.domain.invitation import LinkNames, NamedRef, OfficialLinkNames
 from users_api.domain.permissions import (
     LINKS_READ,
+    PERSONAL_DATA_READ,
     USERS_TRANSFER,
     GrantedPermission,
     Principal,
@@ -124,6 +125,10 @@ class FakeResolver:
         del correlation_id
         grants = {
             "admin": ((GrantedPermission(USERS_TRANSFER), GrantedPermission(LINKS_READ)), "admin-1"),
+            "com-dados": (
+                (GrantedPermission(USERS_TRANSFER), GrantedPermission(PERSONAL_DATA_READ)),
+                "admin-1",
+            ),
             "sem-escopo": ((GrantedPermission(USERS_TRANSFER),), "gerente"),
             "escopo-property": ((GrantedPermission(USERS_TRANSFER, "property"),), "gerente"),
             "escopo-sector": ((GrantedPermission(USERS_TRANSFER, "sector"),), "gerente"),
@@ -339,21 +344,39 @@ def test_transferencia_valida_devolve_200_com_o_novo_vinculo(api: Api) -> None:
     assert api.links("recep") == 1
 
 
-def test_transferencia_sem_personal_data_read_devolve_o_email_completo(api: Api) -> None:
-    # A mascara na resposta de `transferUser` e da SPEC-018 (ADR-055, consequencias). Ate la,
-    # o e-mail sai completo, e o CPF, o telefone e o endereco continuam de fora.
+def _with_personal_data(api: Api) -> None:
     with api.factory.begin() as session:
         user = session.get(UserModel, "recep")
         user.cpf, user.phone = "52998224725", "41999998888"
         user.address_postal_code = "80010000"
 
-    body = api.transfer("recep", SAME_JOB).json()
+
+def test_transferencia_sem_personal_data_read_devolve_os_dados_mascarados(api: Api) -> None:
+    # A resposta segue a regra de `getUser` (ADR-055, item 1; SPEC-018, D3).
+    _with_personal_data(api)
+
+    response = api.transfer("recep", SAME_JOB)
+
+    body = response.json()
+    assert_matches(body, "TransferEnvelope")
+    assert body["data"]["maskedEmail"] == "r***@exemplo.com"
+    assert body["data"]["maskedCpf"] == "***.982.247-**"
+    assert body["data"]["maskedPhone"] == "(41) *****-8888"
+    assert not {"email", "cpf", "phone", "address"} & set(body["data"])
+    for full in ("recep@exemplo.com", "52998224725", "41999998888"):
+        assert full not in response.text
+
+
+def test_transferencia_com_personal_data_read_devolve_os_dados_completos(api: Api) -> None:
+    _with_personal_data(api)
+
+    body = api.transfer("recep", SAME_JOB, token="com-dados").json()
 
     assert_matches(body, "TransferEnvelope")
     assert body["data"]["email"] == "recep@exemplo.com"
-    assert not {
-        "cpf", "phone", "address", "maskedCpf", "maskedEmail", "maskedPhone"
-    } & set(body["data"])
+    assert body["data"]["cpf"] == "52998224725"
+    assert body["data"]["phone"] == "41999998888"
+    assert not {"maskedCpf", "maskedEmail", "maskedPhone", "address"} & set(body["data"])
 
 
 def test_vinculo_anterior_fica_no_historico_com_data_e_autor(api: Api) -> None:
