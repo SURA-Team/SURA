@@ -33,7 +33,7 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 
 **Objetivo**: confirmar a base e o que ainda falta entrar
 
-- [ ] T001 Conferir na `dev` o merge do ADR-058 (#204), da SPEC-009 (#145), da SPEC-006 e da SPEC-007, trazer por `git merge` o que entrou e anotar no PR quais tarefas com ⏳ foram liberadas
+- [x] T001 Conferir na `dev` o merge do ADR-058 (#204), da SPEC-009 (#145), da SPEC-006 e da SPEC-007, trazer por `git merge` o que entrou e anotar no PR quais tarefas com ⏳ foram liberadas *(2026-12-17: todos na `dev`, trazidos pelos merges `cdf1d4ce` e `3574a94f`; liberadas T055, T056, T060, T061, T064, T067 e T073)*
 - [x] T002 Conferir com a PO se os ajustes de [plan.md, "Ajustes do `spec.md`"](plan.md#ajustes-do-specmd) entraram na spec; sem eles, as tarefas seguem o plano, e a falta vai na descrição do PR
 
 ---
@@ -146,16 +146,16 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 
 - [x] T053 [P] [US3] Teste de contrato de `history` em `getProperty` (cenários 3.1 e 3.2, FR-007): no máximo 5 itens, do mais novo ao mais antigo, com a permissão; campo ausente sem ela, fora do alcance, com o vínculo indisponível, na listagem e nas respostas de alteração, em org-tests/contract/test_property_history_field_contract.py
 - [x] T054 [P] [US3] Testes Jest do bloco e do detalhe da propriedade (cenários 3.1, 3.2 e 3.3, SC-002): até 5 itens, acesso ao histórico completo em 1 toque, vazio, só o cadastro, carregando, erro com o campo ausente e bloco oculto sem aviso e sem consulta, em mobile/features/history/__tests__/recent-history.test.js e mobile/features/properties/__tests__/property-details-screen.test.js
-- [ ] T055 [P] [US3] ⏳ Testes Jest do bloco no setor (cenários 3.1, 3.2 e 3.3): consulta com `pageSize=5`, e nada aparece com a permissão só com escopo, em mobile/features/sectors/__tests__/sector-screens.test.js — espera o merge da SPEC-006
-- [ ] T056 [P] [US3] ⏳ Testes Jest do bloco no cargo (cenários 3.1, 3.2 e 3.3), nas mesmas condições de T055, em mobile/features/job-titles/__tests__/job-title-screens.test.js — espera o merge da SPEC-007
+- [x] T055 [P] [US3] Testes Jest do bloco no setor (cenários 3.1, 3.2 e 3.3): consulta com `pageSize=5`, e nada aparece com a permissão só com escopo, em mobile/features/sectors/__tests__/sector-screens.test.js — espera o merge da SPEC-006
+- [x] T056 [P] [US3] Testes Jest do bloco no cargo (cenários 3.1, 3.2 e 3.3), nas mesmas condições de T055, em mobile/features/job-titles/__tests__/job-title-screens.test.js — espera o merge da SPEC-007
 
 ### Implementação da história de usuário 3
 
 - [x] T057 [US3] Devolver `history` em `getProperty`, só no alcance de quem consulta, em org/application/history_service.py, org/api/routes/properties.py e org/api/presenters.py (FR-006, D10) — depende de T040 e T042
 - [x] T058 [US3] Abrir os frames HIST 12.01 a 12.07 pelo MCP do Figma e criar o bloco em mobile/features/history/components/RecentHistory/index.jsx, com os estados carregando, vazio, preenchido e erro — depende de T047 e T048
 - [x] T059 [US3] Mostrar o bloco em mobile/app/properties/[id]/index.jsx com `history` do detalhe, e trocar o formato antigo em mobile/services/mocks/fixtures/properties-fixtures.js e mobile/services/properties/properties-service.mock.js, até T054 passar — depende de T045 e T058
-- [ ] T060 [US3] ⏳ Mostrar o bloco em mobile/app/sectors/[id]/index.jsx com a primeira página da consulta, até T055 passar — espera o merge da SPEC-006; depende de T045, T046 e T058
-- [ ] T061 [US3] ⏳ Mostrar o bloco em mobile/app/job-titles/[id]/index.jsx com a primeira página da consulta, até T056 passar — espera o merge da SPEC-007; depende de T045, T046 e T058
+- [x] T060 [US3] Mostrar o bloco em mobile/app/sectors/[id]/index.jsx com a primeira página da consulta, até T055 passar — espera o merge da SPEC-006; depende de T045, T046 e T058
+- [x] T061 [US3] Mostrar o bloco em mobile/app/job-titles/[id]/index.jsx com a primeira página da consulta, até T056 passar — espera o merge da SPEC-007; depende de T045, T046 e T058
 - [ ] T062 [US3] Conferir os três detalhes com os frames HIST 12.01 a 12.07 e registrar o resultado, tela por tela, no PR; o que esperar a SPEC-006 ou a SPEC-007 fica anotado — depende de T059
 
 **Ponto de verificação**: com a permissão, o bloco leva ao histórico completo; sem ela, nada aparece
@@ -171,13 +171,13 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 ### Testes da história de usuário 4
 
 - [x] T063 [P] [US4] Testes Jest na propriedade (cenários 4.1, 4.2, 4.3 e 4.4): campos com o valor de quando abriu e o atual, inclusive depois de várias edições; erro ao carregar a versão atual com nova tentativa; sem autor nem data, sem exigir a permissão e sem chamar o histórico; descarte com confirmação; revisão com os campos destacados e envio com o `ETag` atual, em mobile/features/properties/__tests__/property-edit-conflict.test.js
-- [ ] T064 [P] [US4] ⏳ Testes Jest no setor (cenários 4.1, 4.2, 4.3 e 4.4), nas mesmas condições de T063, em mobile/features/sectors/__tests__/sector-edit-conflict.test.js — espera o merge da SPEC-006
+- [x] T064 [P] [US4] Testes Jest no setor (cenários 4.1, 4.2, 4.3 e 4.4), nas mesmas condições de T063, em mobile/features/sectors/__tests__/sector-edit-conflict.test.js — espera o merge da SPEC-006
 
 ### Implementação da história de usuário 4
 
 - [x] T065 [US4] Abrir os frames HIST 12.22 a 12.25 pelo MCP do Figma, comparar com o PROP 05.40 entregue pela SPEC-005 e anotar a diferença no PR; nesta história vale o HIST (D13)
 - [x] T066 [US4] Completar o conflito da propriedade em mobile/app/properties/[id]/edit.jsx, mobile/features/properties/property-dialogs.js e mobile/features/properties/components/PropertyChangesView/index.jsx: erro com nova tentativa, `DiscardChangesModal` no descarte e destaque dos campos em mobile/features/properties/components/PropertyEditForm, até T063 passar (FR-011 e FR-015) — depende de T065
-- [ ] T067 [US4] ⏳ Completar o conflito do setor em mobile/app/sectors/[id]/edit.jsx e mobile/features/sectors/sector-dialogs.js, sobre a comparação da SPEC-006, até T064 passar — espera o merge da SPEC-006; depende de T065
+- [x] T067 [US4] Completar o conflito do setor em mobile/app/sectors/[id]/edit.jsx e mobile/features/sectors/sector-dialogs.js, sobre a comparação da SPEC-006, até T064 passar — espera o merge da SPEC-006; depende de T065
 - [ ] T068 [US4] Conferir as telas de conflito com os frames HIST 12.22 a 12.25 e registrar o resultado, tela por tela, no PR; o que esperar a SPEC-006 fica anotado — depende de T066
 
 **Ponto de verificação**: nada da outra pessoa é sobrescrito, e a história funciona sem o histórico
@@ -193,7 +193,7 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 - [x] T071 [P] Resolver os PENDENTEs dos vínculos e do escopo em docs/03-modulos/estrutura-organizacional/features/feat-org-006-historico-da-estrutura-organizacional.md e docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md, com link para a spec e a SPEC-020
 - [x] T072 [P] Documentar em services/org-api/README.md as variáveis `HISTORY_NAMES_TIMEOUT_SECONDS` e `HISTORY_EXPORT_MAX_ITEMS` e a regra de passar `history` em todo método de escrita novo, e em apps/mobile/README.md o serviço de histórico
 - [x] T074 [P] Gravar o responsável principal antes e depois no item de `managers` (D17): `previousPrimaryId` e `newPrimaryId` no contrato, em services/org-api/src/org_api/domain/history.py e em mobile/features/history/history-presentation.js, com testes unitários, de contrato e Jest
-- [ ] T073 ⏳ Rodar as verificações e o passo a passo do [quickstart.md](quickstart.md), abrir o CSV exportado numa planilha e conferir as telas no Android e no iOS, com o resultado no PR — espera os merges das SPEC-006 e 007; depende das fases anteriores
+- [ ] T073 Rodar as verificações e o passo a passo do [quickstart.md](quickstart.md), abrir o CSV exportado numa planilha e conferir as telas no Android e no iOS, com o resultado no PR — depende das fases anteriores
 
 ---
 
@@ -213,8 +213,8 @@ description: "Lista de tarefas da SPEC-012 — Histórico de propriedades, setor
 
 | Espera | Tarefas |
 | --- | --- |
-| Merge da SPEC-006 | T055, T060, T064, T067 e T073 |
-| Merge da SPEC-007 | T056, T061 e T073 |
+| Merge da SPEC-006 | Entrou na `dev` em 2026-12-17 (#142): T055, T060, T064, T067 e T073 liberadas |
+| Merge da SPEC-007 | Entrou na `dev` em 2026-12-17 (#141): T056, T061 e T073 liberadas |
 | MCP do Figma conectado | T044, T052, T058, T062, T065 e T068 |
 | Merge da SPEC-009 (#145) | O PR sair de rascunho (ADR-039, item 3) |
 

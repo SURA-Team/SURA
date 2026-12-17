@@ -14,6 +14,9 @@ import Icon from "@/components/ui/Icon";
 import JobTitleOfflineBanner, {
   JOB_TITLE_OFFLINE_MESSAGES,
 } from "@/features/job-titles/components/JobTitleOfflineBanner";
+import RecentHistory from "@/features/history/components/RecentHistory";
+import { HISTORY_SUBJECTS } from "@/features/history/history-presentation";
+import useRecentHistory from "@/features/history/use-recent-history";
 import JobTitleRolesCard from "@/features/job-titles/components/JobTitleRolesCard";
 import {
   JOB_TITLE_ALREADY_ACTIVE_DIALOG,
@@ -41,6 +44,7 @@ import {
   getJobTitle,
   inactivateJobTitle,
 } from "@/services/job-titles/job-titles-service";
+import { listJobTitleHistory } from "@/services/history/history-service";
 import { getJobTitleRoles } from "@/services/job-title-roles/job-title-roles-service";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { colors, fontVariants, typography } from "@/theme";
@@ -135,10 +139,18 @@ export default function JobTitleDetailsScreen() {
   const roles = user?.roles;
   // As permissões decidem se os perfis são pedidos: a primeira carga espera
   // por elas, para o cargo não ser pedido duas vezes (D15).
-  const { permissions, isLoaded: permissionsLoaded } = useUserPermissionsState();
+  const { permissions, can, isLoaded: permissionsLoaded } = useUserPermissionsState();
   const canUpdate = permissions.includes(PERMISSIONS.JOB_TITLES_UPDATE);
   const canReadRoles = permissions.includes(PERMISSIONS.ROLES_READ);
   const canUpdateRoles = permissions.includes(PERMISSIONS.JOB_TITLE_ROLES_UPDATE);
+  // O cargo vale para todas as propriedades: a permissão com escopo não basta
+  // (SPEC-012, pesquisa D12). Sem ela, o bloco não aparece (HIST 12.07).
+  const canReadHistory = can(PERMISSIONS.HISTORY_READ, {});
+  const listHistory = useCallback(
+    (query) => listJobTitleHistory(jobTitleId, query, { roles }),
+    [jobTitleId, roles],
+  );
+  const recentHistory = useRecentHistory(listHistory, canReadHistory);
   const [jobTitle, setJobTitle] = useState(null);
   const [rolesCard, setRolesCard] = useState(null);
   const [isOffline, setIsOffline] = useState(false);
@@ -477,8 +489,9 @@ export default function JobTitleDetailsScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* O subtítulo do frame, "Resumo, equipe e atividade recente.", cita a
-            equipe (SPEC-011) e o histórico (SPEC-012), que esta tela não
-            mostra: a tela fica sem subtítulo até a UX/UI dar o texto. */}
+            equipe (SPEC-011), que esta tela ainda não mostra: a tela fica sem
+            subtítulo até a UX/UI dar o texto. A atividade recente é o bloco
+            "Histórico recente" (SPEC-012, história 3). */}
         <PageHeading
           appearance={PAGE_HEADING_APPEARANCES.FRAME}
           backAccessibilityLabel="Voltar para cargos"
@@ -496,6 +509,20 @@ export default function JobTitleDetailsScreen() {
         ) : null}
         {notice ? <InlineNotice message={notice} tone={NOTICE_TONES.SUCCESS} /> : null}
         {renderContent()}
+        {loadState === "ready" && canReadHistory ? (
+          <RecentHistory
+            entries={recentHistory.entries}
+            isLoading={recentHistory.isLoading}
+            onRetry={recentHistory.retry}
+            onShowAll={() =>
+              router.push({
+                pathname: "/job-titles/[id]/history",
+                params: { id: jobTitleId, name: jobTitle?.name },
+              })
+            }
+            subject={HISTORY_SUBJECTS.JOB_TITLE}
+          />
+        ) : null}
       </ScrollView>
 
       {/* CARG 07.27: Editar cargo na barra fixa, só no cargo ativo e com a
