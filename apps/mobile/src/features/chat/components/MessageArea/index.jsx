@@ -28,6 +28,10 @@ const STICK_TO_END_DISTANCE = 80;
  * 24.02). Sem mensagens nem avisos, o estado vazio: `empty`, quando a tela
  * tem um próprio (CHAT 24.03), ou o da SPEC-022.
  *
+ * A mensagem enviada daqui com a prévia do link indisponível
+ * (`linkPreviewUnavailable`, os `clientMessageId` de `useConversationMessages`)
+ * ganha, depois de confirmada, a nota "Sem prévia" abaixo do balão (SPEC-032,
+ * CHAT 32.08).
  * O toque longo na mensagem já confirmada chama `onLongPressMessage`, que abre
  * as ações dela (SPEC-031, T022; o mesmo da SPEC-034); a pendente não tem ações.
  * A mensagem de `expiredEditMessageId` mostra abaixo do balão a recusa da
@@ -43,8 +47,10 @@ export default function MessageArea({
   viewerId,
   showAuthors = false,
   isLoading = false,
+  linkPreviewUnavailable = [],
   onRetry,
   empty,
+  context,
   onLongPressMessage,
   expiredEditMessageId,
   onSendAsNew,
@@ -85,6 +91,7 @@ export default function MessageArea({
               ) : (
                 <MessageBubble
                   canRetry={Boolean(entry.pending?.canRetry)}
+                  context={context}
                   day={group.day}
                   deletionRefusal={
                     deletionRefusal && !entry.pending && entry.message?.id === deletionRefusal.messageId
@@ -94,6 +101,11 @@ export default function MessageArea({
                   editExpired={Boolean(expiredEditMessageId) && entry.message?.id === expiredEditMessageId && !entry.pending}
                   isOwn={entry.pending ? true : entry.message.author?.id === viewerId}
                   key={keyOf(entry)}
+                  linkPreviewUnavailable={
+                    !entry.pending &&
+                    !entry.message.linkPreview &&
+                    linkPreviewUnavailable.includes(entry.message.clientMessageId)
+                  }
                   message={entry.message}
                   onLongPress={
                     !entry.pending && onLongPressMessage ? () => onLongPressMessage(entry.message) : undefined

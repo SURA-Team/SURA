@@ -90,6 +90,43 @@ EXPECTED = {
         {"200", "400", "401", "403", "404", "409", "503"},
     ),
     "searchChatDirectory": ("get", "/chat/directory", {"200", "400", "401", "403", "503"}),
+    # SPEC-023: Solicitacoes (historia 1, T032) e autorizacao de continuacao (historia 4,
+    # T059).
+    "authorizeConversationContinuation": (
+        "post",
+        "/chat/conversations/{conversationId}/continuation",
+        {"204", "401", "403", "404", "409", "503"},
+    ),
+    "listConversationRequests": (
+        "get", "/chat/conversation-requests", {"200", "400", "401", "403", "503"}
+    ),
+    "getConversationRequestsSummary": (
+        "get", "/chat/conversation-requests/summary", {"200", "401", "403", "503"}
+    ),
+    "acceptConversationRequest": (
+        "post",
+        "/chat/conversation-requests/{conversationId}/accept",
+        {"204", "401", "403", "404", "409", "503"},
+    ),
+    "archiveConversationRequest": (
+        "post",
+        "/chat/conversation-requests/{conversationId}/archive",
+        {"204", "401", "403", "404", "409", "503"},
+    ),
+    "deleteConversationRequest": (
+        "delete",
+        "/chat/conversation-requests/{conversationId}",
+        {"204", "401", "403", "404", "409", "503"},
+    ),
+    # SPEC-032: previa de links (ADR-051). A rota no servico chega em T060.
+    "createLinkPreview": (
+        "post", "/chat/link-previews", {"200", "400", "401", "403", "409", "503"}
+    ),
+    "getLinkPreviewImage": (
+        "get",
+        "/chat/link-previews/{linkPreviewId}/image",
+        {"200", "401", "403", "404", "503"},
+    ),
     "syncChatMember": ("put", "/chat/members/{userId}", {"204", "400", "401", "403"}),
 }
 

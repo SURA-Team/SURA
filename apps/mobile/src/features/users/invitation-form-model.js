@@ -140,9 +140,11 @@ export function validateInvitationForm(values, { today = todayIsoDate() } = {}) 
   if (!EMAIL_PATTERN.test(normalizeEmail(values.email))) {
     errors.email = MESSAGES.email;
   }
+  // Setor e cargo dependem do campo de cima: sem ele, o USR 15.24 marca só o
+  // primeiro que falta, sem o alerta "Corrija os campos destacados".
   if (!values.propertyId) errors.propertyId = MESSAGES.propertyId;
-  if (!values.sectorId) errors.sectorId = MESSAGES.sectorId;
-  if (!values.jobTitleId) errors.jobTitleId = MESSAGES.jobTitleId;
+  else if (!values.sectorId) errors.sectorId = MESSAGES.sectorId;
+  else if (!values.jobTitleId) errors.jobTitleId = MESSAGES.jobTitleId;
 
   if (!String(values.admissionDate ?? "").trim()) {
     errors.admissionDate = "Informe a data de admissão.";

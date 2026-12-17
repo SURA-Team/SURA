@@ -2,8 +2,9 @@ import { selectServiceImplementation } from "../service-mode";
 import * as apiImplementation from "./chat-service.api";
 import * as mockImplementation from "./chat-service.mock";
 
-// Fachada do Serviço de Chat (SPEC-022 e SPEC-024): as 16 operações públicas
-// do contrato `chat.openapi.yaml`, pela API ou pelo mock de cliente (ADR-021).
+// Fachada do Serviço de Chat (SPEC-022, SPEC-023, SPEC-024, SPEC-031 e
+// SPEC-032): as 26 operações públicas do contrato `chat.openapi.yaml`, pela API
+// ou pelo mock de cliente (ADR-021).
 // A conexão em tempo real fica em `realtime/realtime-client.js`.
 //
 // O último argumento das operações é o contexto de quem pergunta
@@ -11,8 +12,9 @@ import * as mockImplementation from "./chat-service.mock";
 // parâmetro porque não tem sessão para consultar.
 //
 // O aplicativo decide o que mostrar por `viewer` (`canPublish`,
-// `canManageParticipants`, `canLeave`) e `readOnly`; as regras ficam no
-// servidor (constituição, princípio VIII).
+// `canManageParticipants`, `canLeave`, `requestStatus`, `publishRestriction` e
+// `canAuthorizeContinuation`), `readOnly` e `contactRestricted`; as regras ficam
+// no servidor (constituição, princípio VIII).
 function implementation() {
   return selectServiceImplementation(apiImplementation, mockImplementation);
 }
@@ -72,13 +74,51 @@ export async function listConversationHistory(conversationId, params = {}, conte
   return implementation().listConversationHistory(conversationId, params, context);
 }
 
-/** `{ items, pagination }`, com itens no formato `ChatProfile`. */
+/**
+ * `{ items, pagination }`, com itens no formato `ChatProfile`. `params`:
+ * `{ search?, page?, pageSize?, excludeRestricted? }`.
+ */
 export async function searchChatDirectory(params = {}, context = {}) {
   return implementation().searchChatDirectory(params, context);
 }
 
 /**
- * `sendMessage` (SPEC-024). `input`: `{ clientMessageId, body }`. Devolve a
+ * `listConversationRequests` (SPEC-023): `{ items, nextCursor }`, com itens no
+ * formato `ConversationRequest`. `params`: `{ folder?, search?, propertyType?,
+ * cursor?, limit? }`.
+ */
+export async function listConversationRequests(params = {}, context = {}) {
+  return implementation().listConversationRequests(params, context);
+}
+
+/** `getConversationRequestsSummary` (SPEC-023): `{ pendingCount }`. */
+export async function getConversationRequestsSummary(context = {}) {
+  return implementation().getConversationRequestsSummary(context);
+}
+
+/** `acceptConversationRequest` (SPEC-023). Sem retorno (HTTP 204). */
+export async function acceptConversationRequest(conversationId, context = {}) {
+  return implementation().acceptConversationRequest(conversationId, context);
+}
+
+/** `archiveConversationRequest` (SPEC-023). Sem retorno (HTTP 204). */
+export async function archiveConversationRequest(conversationId, context = {}) {
+  return implementation().archiveConversationRequest(conversationId, context);
+}
+
+/** `deleteConversationRequest` (SPEC-023). Sem retorno (HTTP 204). */
+export async function deleteConversationRequest(conversationId, context = {}) {
+  return implementation().deleteConversationRequest(conversationId, context);
+}
+
+/** `authorizeConversationContinuation` (SPEC-023). Sem retorno (HTTP 204). */
+export async function authorizeConversationContinuation(conversationId, context = {}) {
+  return implementation().authorizeConversationContinuation(conversationId, context);
+}
+
+/**
+ * `sendMessage` (SPEC-024). `input`: `{ clientMessageId, body, linkPreviewId? }`
+ * (`linkPreviewId`, SPEC-032). Devolve a
  * mensagem gravada (`Message`), com `seq` e `createdAt` do servidor. Repetir o
  * mesmo `clientMessageId` devolve a mesma mensagem, sem gravar de novo.
  */
@@ -107,21 +147,47 @@ export async function createRealtimeTicket(context = {}) {
   return implementation().createRealtimeTicket(context);
 }
 
+/**
+ * `createLinkPreview` (SPEC-032). `input`: `{ url }`, o primeiro link do texto.
+ * Devolve `{ status, url, preview?, expiresAt? }`; `unavailable` não diz o motivo.
+ */
+export async function createLinkPreview(input, context = {}) {
+  return implementation().createLinkPreview(input, context);
+}
+
+/**
+ * Imagem da prévia (`getLinkPreviewImage`, SPEC-032): `{ source, cachePolicy,
+ * release }` para o `Image` do `expo-image`. A imagem fica só na memória
+ * (DEC-017 q4); `release` libera o endereço local no web. Sem imagem (HTTP 404
+ * `LINK_PREVIEW_NOT_FOUND`), a promessa falha no web, e o `Image` avisa o erro
+ * no Android e no iOS: a prévia aparece sem a imagem.
+ */
+export async function loadLinkPreviewImage(linkPreviewId, context = {}) {
+  return implementation().loadLinkPreviewImage(linkPreviewId, context);
+}
+
 export {
   CHANNEL_KIND,
   CHAT_ERROR_CODES,
   CHAT_MESSAGE_MAX_LENGTH,
+  CHAT_RESTRICTED_PERMISSIONS,
   CONVERSATION_TYPE,
   HISTORY_ACTION,
+  LINK_PREVIEW_STATUS,
   PARTICIPANT_ROLE,
+  PROPERTY_TYPE,
+  PUBLISH_RESTRICTION,
   REALTIME_CLOSE_REASON,
   REALTIME_EVENT,
+  REQUEST_FOLDER,
+  REQUEST_STATUS,
 } from "./chat-types";
 
 // --- SPEC-031: edição e exclusão de mensagens -----------------------------------
 
 /**
- * `editMessage` (SPEC-031). `input`: `{ body }`. Devolve a mensagem como ficou
+ * `editMessage` (SPEC-031). `input`: `{ body, linkPreviewId? }` (`linkPreviewId`,
+ * SPEC-032: ausente, `null` ou o `id` novo, pela regra N12). Devolve a mensagem como ficou
  * (`Message`, com `editedAt`). Depois de `editableUntil`, HTTP 409
  * `MESSAGE_WINDOW_EXPIRED`.
  */

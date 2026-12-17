@@ -39,6 +39,11 @@ import { createEditWindowCountdown } from "./useEditWindowRemaining";
 //   fica, com o erro `connection`, e salvar pode ser tentado de novo. O campo
 //   mostra o texto de cada erro acima da linha do campo (CHAT 31.17).
 //
+// - SPEC-032 (T077): `originalLinkPreview` é a prévia que a mensagem tem ao
+//   abrir a edição; `save({ linkPreviewId })` manda `linkPreviewId` só quando
+//   a chave vem (ausente, `null` ou o `id` novo, pela regra N12). Quem decide
+//   o valor é o `Composer`.
+//
 // Esta camada não escreve texto de tela: os textos são dos frames do Figma.
 
 export const EDIT_STATUS = Object.freeze({
@@ -61,6 +66,8 @@ const IDLE_STATE = Object.freeze({
   messageId: null,
   original: "",
   draft: "",
+  // SPEC-032: `Message.linkPreview` ao abrir a edição, ou `null`.
+  originalLinkPreview: null,
   error: null,
   remainingMs: 0,
   // A edição recusada pelo prazo: `{ messageId, draft }` (CHAT 31.07).
@@ -191,6 +198,7 @@ export function createMessageEditDraftStore(conversationId, context, options = {
       messageId: message.id,
       original: message.body ?? "",
       draft: message.body ?? "",
+      originalLinkPreview: message.linkPreview ?? null,
       error: null,
       remainingMs: countdown.getSnapshot(),
       isOffline: readOffline(),
@@ -205,8 +213,11 @@ export function createMessageEditDraftStore(conversationId, context, options = {
     setState({ draft: text, error: null });
   }
 
-  /** Salva com `editMessage`. Devolve `false` quando o texto não pode ser salvo. */
-  function save() {
+  /**
+   * Salva com `editMessage`. Devolve `false` quando o texto não pode ser salvo.
+   * `options.linkPreviewId` vai no pedido só quando a chave existe (SPEC-032, N12).
+   */
+  function save(options = {}) {
     const current = { ...state, isOffline: readOffline() };
     if (current.isOffline !== state.isOffline) setState({ isOffline: current.isOffline });
     if (!canSaveDraft(current)) return false;
@@ -215,7 +226,9 @@ export function createMessageEditDraftStore(conversationId, context, options = {
     const saving = generation;
     setState({ status: EDIT_STATUS.SAVING, error: null });
 
-    deps.editMessage(conversationId, messageId, { body: draft }, context).then(
+    const input =
+      "linkPreviewId" in options ? { body: draft, linkPreviewId: options.linkPreviewId } : { body: draft };
+    deps.editMessage(conversationId, messageId, input, context).then(
       (message) => {
         // A edição salva vale mesmo se o modo de edição já foi fechado.
         if (started) callbacks.onSaved?.(message);

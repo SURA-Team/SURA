@@ -158,6 +158,22 @@ class ConversationParticipantModel(Base):
             postgresql_where=text("role = 'owner' AND left_at IS NULL"),
         ),
         Index("ix_participants_user_left_at", "user_id", "left_at"),
+        # Estado da solicitacao (SPEC-023, migracao chat003).
+        CheckConstraint(
+            "(request_status IS NULL AND request_status_changed_at IS NULL)"
+            " OR (request_status IN ('accepted', 'pending', 'archived', 'deleted')"
+            " AND request_status_changed_at IS NOT NULL)",
+            name="ck_participants_request_status",
+        ),
+        Index(
+            "ix_participants_request_folder",
+            "user_id",
+            "request_status",
+            "conversation_id",
+            postgresql_where=text(
+                "left_at IS NULL AND request_status IN ('pending', 'archived')"
+            ),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -174,6 +190,18 @@ class ConversationParticipantModel(Base):
     # Ultimo `seq` visto no periodo (SPEC-024, pesquisa R9): so avanca.
     last_read_seq: Mapped[int] = mapped_column(
         BigInteger, nullable=False, default=0, server_default=text("0")
+    )
+    # Estado da conversa 1 pra 1 para este participante (SPEC-023, R4); nulo nos grupos e
+    # canais.
+    request_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    request_status_changed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # `seq` da primeira mensagem da solicitacao atual (SPEC-023, R10 e R11).
+    request_first_seq: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # Na participacao da pessoa restrita: quando autorizou o outro lado (SPEC-023, R8).
+    continuation_authorized_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
 
 
@@ -280,6 +308,69 @@ class ConversationHistoryModel(Base):
     correlation_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
 
 
+class LinkPreviewModel(Base):
+    """Previa de link (modelo de dados da SPEC-032, `link_previews`; migracao chat032)."""
+
+    __tablename__ = "link_previews"
+    __table_args__ = (
+        CheckConstraint("status IN ('ready', 'unavailable')", name="ck_link_previews_status"),
+        CheckConstraint(
+            "status <> 'ready' OR title IS NOT NULL OR description IS NOT NULL"
+            " OR image_source_url IS NOT NULL",
+            name="ck_link_previews_ready_has_data",
+        ),
+        CheckConstraint(
+            "status = 'ready' OR (title IS NULL AND description IS NULL"
+            " AND site_name IS NULL AND image_source_url IS NULL AND message_id IS NULL)",
+            name="ck_link_previews_unavailable_empty",
+        ),
+        Index(
+            "uq_link_previews_message_id",
+            "message_id",
+            unique=True,
+            postgresql_where=text("message_id IS NOT NULL"),
+        ),
+        Index("ix_link_previews_requester_created", "requested_by_user_id", "created_at"),
+        Index(
+            "ix_link_previews_expires_unattached",
+            "expires_at",
+            postgresql_where=text("message_id IS NULL"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    requested_by_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    url: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    title: Mapped[str | None] = mapped_column(Text, nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    site_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Endereco da imagem na origem: nunca sai do servidor.
+    image_source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    message_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("messages.id", ondelete="CASCADE"), nullable=True
+    )
+
+
+class LinkPreviewImageFetchModel(Base):
+    """Imagem da previa buscada na origem, so para o limite por minuto da rota da imagem
+    (modelo de dados da SPEC-032, `link_preview_image_fetches`; migracao chat032)."""
+
+    __tablename__ = "link_preview_image_fetches"
+    __table_args__ = (
+        Index(
+            "ix_link_preview_image_fetches_requester_fetched",
+            "requested_by_user_id",
+            "fetched_at",
+        ),
+        Index("ix_link_preview_image_fetches_fetched_at", "fetched_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    requested_by_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 class MessageVersionModel(Base):
     """Versao anterior da mensagem editada (modelo de dados da SPEC-031,
     `message_versions`; ADR-059). So inclusao para a aplicacao: nenhuma rota le."""

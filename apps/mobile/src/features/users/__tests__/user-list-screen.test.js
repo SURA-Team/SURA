@@ -415,7 +415,7 @@ describe("estados (cenário 1.7)", () => {
     expect(texts()).toEqual(
       expect.arrayContaining([
         "Nenhum usuário encontrado",
-        'Não encontramos usuários com "Henrique".',
+        'Não encontramos usuários com "Henrique" nesses filtros.',
       ]),
     );
 

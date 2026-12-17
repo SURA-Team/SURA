@@ -16,7 +16,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import func, insert, select, text, update
+from sqlalchemy import func, insert, select, text, tuple_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -248,6 +248,25 @@ class PostgresMessageRepository:
             ),
             {"conversation_id": parsed, "user_id": user_id, "last_read_seq": last_read_seq},
         )
+
+    def get_many_by_seq(
+        self, keys: Sequence[tuple[str, int]]
+    ) -> dict[tuple[str, int], Message]:
+        parsed = [
+            (conversation_uuid, seq)
+            for conversation_uuid, seq in (
+                (_parse_uuid(conversation_id), seq) for conversation_id, seq in keys
+            )
+            if conversation_uuid is not None
+        ]
+        if not parsed:
+            return {}
+        models = self._session.execute(
+            select(MessageModel).where(
+                tuple_(MessageModel.conversation_id, MessageModel.seq).in_(parsed)
+            )
+        ).scalars()
+        return {(str(model.conversation_id), int(model.seq)): _to_message(model) for model in models}
 
     # --- SPEC-031 (T035): edicao -------------------------------------------------------
 

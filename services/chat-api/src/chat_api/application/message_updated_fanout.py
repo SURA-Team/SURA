@@ -11,6 +11,8 @@ entrada do despacho de `MessageFanout.on_notice`. Aqui:
   mudanca (FR-007);
 - monta o evento por destinatario, com a montagem da resposta REST: o autor recebe
   `clientMessageId` e `editableUntil`, os demais nao; a excluida vai so com o aviso;
+- a mensagem editada leva a previa de link como ficou (SPEC-032, N12); a excluida, nenhuma,
+  porque a montagem dela usa a lista fechada da SPEC-031;
 - registra o log `chat_realtime_fanout` com o tipo do aviso, sem o texto.
 
 O aviso so chega depois do commit e na ordem dos commits (pesquisa da SPEC-024, R2): as
@@ -31,13 +33,17 @@ from chat_api.application.message_service import profile_or_unavailable
 from chat_api.application.ports.realtime import ConnectionRegistry, RealtimeLogPort
 from chat_api.application.ports.repositories import UnitOfWork
 from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
+from chat_api.domain.link_preview import AttachedLinkPreview
 from chat_api.domain.message import Message
 
 NOTICE_MESSAGE_UPDATED = "messageUpdated"
 PROFILE_UNAVAILABLE = "profileUnavailable"
 
-# Monta o evento `message.updated`; o booleano diz se e para as conexoes do autor.
-MessageUpdatedEventBuilder = Callable[[Message, ChatProfile, bool], dict[str, Any]]
+# Monta o evento `message.updated`; o booleano diz se e para as conexoes do autor, e o
+# ultimo argumento e a previa de link ligada a mensagem (SPEC-032), ou nenhuma.
+MessageUpdatedEventBuilder = Callable[
+    [Message, ChatProfile, bool, AttachedLinkPreview | None], dict[str, Any]
+]
 
 
 class MessageUpdatedFanout:
@@ -81,7 +87,7 @@ class MessageUpdatedFanout:
         loaded = await asyncio.to_thread(self._load, conversation_id, message_id, online)
         if loaded is None:
             return
-        message, recipients = loaded
+        message, recipients, link_preview = loaded
         if not recipients:
             return
 
@@ -103,8 +109,8 @@ class MessageUpdatedFanout:
         author = profile_or_unavailable(message.author_user_id, profiles)
 
         connections = self._registry.open_connections_for(sorted(recipients), self._clock())
-        for_author = self._build_event(message, author, True)
-        for_others = self._build_event(message, author, False)
+        for_author = self._build_event(message, author, True, link_preview)
+        for_others = self._build_event(message, author, False, link_preview)
         deliveries = [
             (connection, for_author if connection.user_id == message.author_user_id else for_others)
             for connection in connections
@@ -120,7 +126,7 @@ class MessageUpdatedFanout:
 
     def _load(
         self, conversation_id: str, message_id: str, online: set[str]
-    ) -> tuple[Message, set[str]] | None:
+    ) -> tuple[Message, set[str], AttachedLinkPreview | None] | None:
         with self._unit_of_work() as repos:
             message = repos.messages.get(message_id)
             if message is None or message.conversation_id != conversation_id:
@@ -128,4 +134,9 @@ class MessageUpdatedFanout:
             recipients = repos.realtime.current_participants_joined_by(
                 conversation_id, sorted(online), message.created_at
             )
-        return message, recipients
+            link_preview = (
+                repos.link_previews.for_messages([message.id]).get(message.id)
+                if recipients and not message.is_deleted
+                else None
+            )
+        return message, recipients, link_preview

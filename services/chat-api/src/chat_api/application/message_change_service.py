@@ -18,6 +18,11 @@ Edicao (pesquisa R3, R4, R5, R7 e R8):
 - a gravacao, o aviso e a auditoria sao passos separados e nomeados: a SPEC-032 (T075)
   acrescenta a previa da edicao e a SPEC-034 (T068) acrescenta, na exclusao, a remocao
   das marcacoes, cada uma com uma chamada dentro da transacao, sem mexer na regra;
+- a previa de link da edicao (SPEC-032, N12; pesquisa da SPEC-032, R10): `linkPreviewId`
+  ausente mantem a previa ligada se o primeiro link do texto novo e o mesmo dela, e a
+  tira se mudou ou sumiu; `null` a tira; um `id` passa pelas conferencias do envio (R9)
+  e, falhando, a mensagem fica sem previa, sem erro. A previa tirada volta a nao ter
+  mensagem e vence na hora, para a limpeza das nao usadas apaga-la (N13);
 - o aviso `messageUpdated` vai por `pg_notify` na transacao, e o PostgreSQL so o entrega
   depois do commit; a auditoria e emitida depois do commit, sem o texto (ADR-059, item 7);
 - nada aqui registra o texto em log (R8): o log da requisicao leva so a correlacao, a
@@ -53,6 +58,8 @@ Remocao pela moderacao (T069; pesquisa R4 e R7; ADR-063, itens 2, 3, 5 e 6):
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from enum import Enum
+from typing import Final
 from uuid import uuid4
 
 from chat_api.application.errors import (
@@ -73,6 +80,8 @@ from chat_api.application.ports.repositories import Repositories, UnitOfWork
 from chat_api.application.profile_resolver import ChatProfile, ProfileResolver
 from chat_api.domain.audit import AuditAction, AuditEvent
 from chat_api.domain.conversation import Conversation, ConversationType, ViewerContext
+from chat_api.domain.link_preview import AttachedLinkPreview
+from chat_api.domain.markdown import first_link
 from chat_api.domain.member import MemberStatus
 from chat_api.domain.message import (
     DeleteRefusal,
@@ -89,12 +98,22 @@ from chat_api.domain.permissions import (
     CHANNELS_MANAGE,
     GENERAL_CHANNEL_PUBLISH,
     MESSAGES_MODERATE,
+    RESTRICTED_PROFILES_CONTACT,
     Principal,
 )
 from chat_api.settings import DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
 
 # `resource_type` dos eventos de auditoria da mensagem (modelo de dados, "Auditoria").
 MESSAGE_RESOURCE = "chatMessage"
+
+
+class _KeepLinkPreview(Enum):
+    KEEP = "keep"
+
+
+# `linkPreviewId` ausente na edicao (SPEC-032, N12): diferente de `null`, que tira a previa.
+KEEP_LINK_PREVIEW: Final = _KeepLinkPreview.KEEP
+LinkPreviewChoice = str | None | _KeepLinkPreview
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,7 +123,8 @@ class _ChangeFacts:
     conversation: Conversation
     participation: Participation
     sender_active: bool
-    counterpart_id: str | None
+    # Periodo vigente do colega na 1 pra 1, com a autorizacao de continuacao (SPEC-023).
+    counterpart: Participation | None
 
 
 class MessageChangeService:
@@ -134,6 +154,7 @@ class MessageChangeService:
         *,
         access_token: str | None,
         correlation_id: str | None,
+        link_preview_id: LinkPreviewChoice = KEEP_LINK_PREVIEW,
     ) -> MessageView:
         user_id = _user_id(principal)
         # Vazio, so espacos, longo demais ou com controle: HTTP 400 em `body`.
@@ -145,7 +166,7 @@ class MessageChangeService:
             facts.conversation,
             facts.participation,
             sender_active=facts.sender_active,
-            counterpart_id=facts.counterpart_id,
+            counterpart=facts.counterpart,
             correlation_id=correlation_id,
         )
         author = self._profile(user_id, access_token, correlation_id)
@@ -172,16 +193,24 @@ class MessageChangeService:
                     publish_refusal=publish_refusal,
                 )
             )
+            current_preview = repos.link_previews.for_messages([message.id]).get(message.id)
             if message.body == body:
-                # Repeticao sem mudanca (N8): nada gravado, nem aviso, nem auditoria.
-                return self._view(message, author)
+                # Repeticao sem mudanca (N8): nada gravado, nem aviso, nem auditoria; a
+                # previa fica como esta, sem olhar `linkPreviewId`.
+                return self._view(message, author, current_preview)
 
             edited = self._save_edit(repos, message, body, editor_user_id=user_id)
-            # SPEC-032 (T075): a previa de link da edicao entra aqui, na transacao.
+            link_preview = self._apply_link_preview(
+                repos,
+                edited,
+                current_preview,
+                link_preview_id,
+                author_user_id=user_id,
+            )
             self._notify_updated(repos, edited, correlation_id)
 
         self._audit_edit(edited, user_id, correlation_id)
-        return self._view(edited, author)
+        return self._view(edited, author, link_preview)
 
     # --- Passos nomeados da edicao -------------------------------------------------------
 
@@ -204,6 +233,51 @@ class MessageChangeService:
         )
         repos.messages.save_edit(message.id, body, edited_at)
         return replace(message, body=body, edited_at=edited_at)
+
+    def _apply_link_preview(
+        self,
+        repos: Repositories,
+        message: Message,
+        current: AttachedLinkPreview | None,
+        link_preview_id: LinkPreviewChoice,
+        *,
+        author_user_id: str,
+    ) -> AttachedLinkPreview | None:
+        """A previa da mensagem editada (SPEC-032, N12; pesquisa da SPEC-032, R10).
+
+        Devolve a previa que fica ligada, ou nenhuma. A que sai deixa a mensagem e vence
+        na hora (`detach_from_message`), para a rotina apaga-la (N13). O servidor nunca
+        busca a previa aqui.
+        """
+
+        # `kind: text`, o unico editavel, sempre tem texto; `edited_at` acabou de ser gravado.
+        assert message.body is not None and message.edited_at is not None
+        now = message.edited_at
+        new_first_link = first_link(message.body)
+        keeps_current = current is not None and current.url == new_first_link
+        if link_preview_id is KEEP_LINK_PREVIEW or (
+            current is not None and link_preview_id == current.id
+        ):
+            # Ausente, ou o `id` da previa que a mensagem ja tem: fica se o primeiro
+            # link e o mesmo.
+            if keeps_current:
+                return current
+            if current is not None:
+                repos.link_previews.detach_from_message(message.id, now=now)
+            return None
+        if current is not None:
+            repos.link_previews.detach_from_message(message.id, now=now)
+        if link_preview_id is None:
+            # `null`: o autor tirou a previa.
+            return None
+        # Um `id` novo: as conferencias do envio (R9); falhando, sem previa e sem erro.
+        return repos.link_previews.attach_to_message(
+            link_preview_id=link_preview_id,
+            message_id=message.id,
+            author_user_id=author_user_id,
+            message_first_link=new_first_link,
+            now=now,
+        )
 
     def _notify_updated(
         self, repos: Repositories, message: Message, correlation_id: str | None
@@ -384,11 +458,11 @@ class MessageChangeService:
             if conversation is None or participation is None:
                 raise ConversationNotFoundError
             member = repos.members.get(user_id)
-            counterpart_id = None
+            counterpart = None
             if conversation.shape.type is ConversationType.DIRECT:
-                counterpart_id = next(
+                counterpart = next(
                     (
-                        p.user_id
+                        p
                         for p in repos.conversations.list_current_participations(
                             conversation.id
                         )
@@ -400,7 +474,7 @@ class MessageChangeService:
             conversation=conversation,
             participation=participation,
             sender_active=member is None or member.status is MemberStatus.ACTIVE,
-            counterpart_id=counterpart_id,
+            counterpart=counterpart,
         )
 
     def _profile(
@@ -411,9 +485,16 @@ class MessageChangeService:
         )
         return profile_or_unavailable(user_id, profiles)
 
-    def _view(self, message: Message, author: ChatProfile) -> MessageView:
+    def _view(
+        self,
+        message: Message,
+        author: ChatProfile,
+        link_preview: AttachedLinkPreview | None,
+    ) -> MessageView:
         # So o autor edita, entao a resposta e sempre a do autor.
-        return MessageView(message, author, True, self._edit_window_seconds)
+        return MessageView(
+            message, author, True, self._edit_window_seconds, link_preview=link_preview
+        )
 
 
 def _raise_edit_refusal(refusal: EditRefusal | None) -> None:
@@ -423,6 +504,9 @@ def _raise_edit_refusal(refusal: EditRefusal | None) -> None:
         raise MessageNotFoundError
     if refusal is EditRefusal.MISSING_PERMISSION:
         raise PermissionDeniedError(GENERAL_CHANNEL_PUBLISH)
+    if refusal is EditRefusal.RESTRICTED_COUNTERPART:
+        # A mesma recusa do envio (SPEC-023, R7).
+        raise PermissionDeniedError(RESTRICTED_PROFILES_CONTACT)
     if refusal is EditRefusal.WINDOW_EXPIRED:
         raise MessageWindowExpiredError
     # Outra pessoa, sem poder escrever ou `kind` nao editavel.

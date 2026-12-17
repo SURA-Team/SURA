@@ -167,14 +167,14 @@ Vão na descrição do PR, com a solução adotada:
 - USR 15.08: ícones de erro soltos sob as datas, omitidos;
 - USR 15.09: falta "Limpar filtros", que existe no USR 15.03; a tela mostra sempre. No USR 15.03, "8 usuários" e "3 de 3" não batem;
 - só o USR 15.01 tem a seta de ordem, e os outros têm chevron; a tela usa a seta;
-- sem desenho: selos de convite expirado, cancelado e de bloqueado (cores atuais), "nenhum resultado" só com busca ou só com filtros, período com uma data só ou com anos diferentes e lista vazia para quem não convida (só o título);
+- sem desenho: selos de convite expirado, cancelado e de bloqueado (cores atuais), "nenhum resultado" só com filtros (com busca, vale o texto do USR 15.12), período com uma data só ou com anos diferentes e lista vazia para quem não convida (só o título);
 - campos de data com ícone de calendário, sem seletor de data no aplicativo (D9);
 - USR 15.20, 15.26 e 15.27 e PROP 13.24 a 13.26: nomes com artigo, no lugar da forma da DEC-078 q1 (D11); os USR 15.50, 15.56 e 15.57 já usam a forma da decisão;
 - USR 15.55: sem internet, "Inativar usuário" continua ligado, ao contrário do convite (USR 15.35); a tela segue o frame;
 - o ícone do bloqueio é o X vermelho no USR 15.50 e o de alerta no PROP 13.26; a tela segue o USR 15.50;
 - inativação sem frame para a falha ao carregar e para o usuário não encontrado no envio; a tela reaproveita os estados do detalhe;
 - a nota da página ainda mostra a máscara `ma***@`;
-- USR 15.24: mostra só o erro da propriedade; a tela marca todos os campos que faltam (FR-008);
+- USR 15.24: mostra só o erro da propriedade; a tela segue o frame: sem propriedade, setor e cargo não são marcados, e sem setor, o cargo não é marcado (conferência com o Figma de 2026-12-15);
 - USR 15.20: sem frame para a folha de cargo sem setor, sem opções ou sem escolha; a tela usa "Escolha o setor primeiro" e "Nenhuma opção disponível", com "Confirmar" desabilitado;
 - "Corrija os campos destacados para enviar." aparece só com mais de um erro, como se deduz dos USR 15.23 a 15.30;
 - USR 15.51 diz que o acesso "continua ativo" (DEC-105 q4), mas a inativação pode já estar gravada quando só a revogação das sessões falha (contrato de `inactivateUser`); recomendado: "Não foi possível confirmar a inativação de <nome>. Você pode tentar novamente sem problema.";

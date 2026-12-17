@@ -625,11 +625,15 @@ def lookup_users_by_ids(
 )
 def list_user_directory(request: Request, queries: ChatDirectoryQueriesDep) -> SuccessResponse:
     """Colaboradores ativos para o Chat e para Tarefas, pelo nome, sem contato (SPEC-022,
-    DEC-003 q3, SPEC-035)."""
+    DEC-003 q3, SPEC-035), com as permissoes `chat.*` de cada um (SPEC-023, ADR-045)."""
 
     query = _validate_query(UserDirectoryQuery, request)
     result = queries.list_active(
-        query.search, query.page, query.pageSize, property_id=query.propertyId
+        query.search,
+        query.page,
+        query.pageSize,
+        property_id=query.propertyId,
+        exclude_chat_permission=query.excludeChatPermission,
     )
 
     return build_success_response(
@@ -803,6 +807,7 @@ def inactivate_user(
     body: Annotated[InactivationInput, Body()],
     principal: PrincipalDep,
     service: InactivationServiceDep,
+    access_token: AccessTokenDep,
     correlation_id: CorrelationIdDep,
 ) -> SuccessResponse:
     """Inativa o usuario e so responde depois da revogacao das sessoes (ADR-016, ADR-025).
@@ -817,6 +822,7 @@ def inactivate_user(
         body.reason,
         correlation_id,
         primary_managers=primary_manager_choices(body.primaryManagers),
+        access_token=access_token,
     )
 
     return build_success_response(_present_inactivated(user, viewer=principal))
@@ -1174,11 +1180,12 @@ def _official_link_fields(property_id: str | None, job_title_id: str | None) -> 
     return {key: value for key, value in optional.items() if value is not None}
 
 
-def _present_directory_entry(entry: UserDirectoryEntry) -> dict[str, str]:
+def _present_directory_entry(entry: UserDirectoryEntry) -> dict[str, object]:
     """`UserDirectoryEntry` do contrato: nunca e-mail, telefone, CPF ou endereco. Os campos
-    opcionais so aparecem quando preenchidos."""
+    opcionais so aparecem quando preenchidos; `chatPermissions` vem sempre, vazio quando
+    nao ha nenhuma (SPEC-023)."""
 
-    item = {"id": entry.user_id}
+    item: dict[str, object] = {"id": entry.user_id}
     if entry.name is not None:
         item["name"] = entry.name
     item["status"] = entry.status.value
@@ -1189,7 +1196,11 @@ def _present_directory_entry(entry: UserDirectoryEntry) -> dict[str, str]:
         "jobTitleId": entry.job_title_id,
     }
 
-    return item | {key: value for key, value in optional.items() if value is not None}
+    return (
+        item
+        | {key: value for key, value in optional.items() if value is not None}
+        | {"chatPermissions": list(entry.chat_permissions)}
+    )
 
 
 def _validate_list_query[ModelT: BaseModel](model: type[ModelT], request: Request) -> ModelT:
