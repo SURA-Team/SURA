@@ -29,6 +29,10 @@ export const TRANSFER_MESSAGES = Object.freeze({
   lowerJobTitlesHint: "Só aparecem cargos abaixo do seu.",
   loadingOptions: "Carregando os destinos…",
   lockedNote: "Definida pela sua permissão.",
+  // Setor travado pelo escopo `sector` (USR 19.20).
+  lockedSectorNote: "Definido pela sua permissão.",
+  // Cargo sem opção no alcance (USR 19.21).
+  noLowerJobTitles: "Não há cargos abaixo do seu neste setor.",
   unavailableValue: "Indisponível",
   noOptions: "Nenhuma opção disponível",
   doneDescription: "A mudança já vale. Onde trabalhava antes fica no histórico.",
@@ -53,11 +57,12 @@ export const TRANSFER_ALERTS = Object.freeze({
 });
 
 /**
- * Aviso dos campos travados pelo escopo (USR 19.11). O escopo `sector` trava
- * também o setor (DEC-070 q2), mas ainda não tem frame: usa o texto do USR 19.11,
- * até a UX/UI desenhar o próprio.
+ * Aviso dos campos travados pelo escopo: `property` (USR 19.11) ou `sector`,
+ * que trava também o setor (USR 19.20, DEC-070 q2).
  */
 export function describeTransferLock(scope = {}) {
+  if (scope.sectorId) return "Você só pode transferir dentro do seu setor.";
+
   return scope.propertyId ? "Você só pode transferir dentro da sua propriedade." : "";
 }
 

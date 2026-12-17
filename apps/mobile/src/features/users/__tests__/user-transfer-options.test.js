@@ -252,10 +252,12 @@ describe("escopo e campos (USR 19.08 e 19.11)", () => {
     await choose("Setor", "sector-vazio");
 
     expect(lockedFields()).toContainEqual(["Cargo", "Nenhuma opção disponível"]);
+    // USR 19.21.
+    expect(texts()).toContain("Não há cargos abaixo do seu neste setor.");
     expect(findButton("Transferir").props.disabled).toBe(true);
   });
 
-  it("o escopo `sector` trava a propriedade e o setor, e só o cargo é escolhido (DEC-070 q2)", async () => {
+  it("o escopo `sector` trava a propriedade e o setor, e só o cargo é escolhido (USR 19.20, DEC-070 q2)", async () => {
     jest.spyOn(usersService, "getTransferOptions").mockResolvedValue({
       ...PROPERTY_SCOPED,
       scope: { propertyId: "property-1", sectorId: "sector-atendimento" },
@@ -267,6 +269,15 @@ describe("escopo e campos (USR 19.08 e 19.11)", () => {
       ["Propriedade", "Sede Curitiba"],
       ["Setor", "Atendimento"],
     ]);
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Alguns campos não podem ser mudados",
+        "Você só pode transferir dentro do seu setor.",
+        "Definida pela sua permissão.",
+        "Definido pela sua permissão.",
+      ]),
+    );
+    expect(texts()).not.toContain("Você só pode transferir dentro da sua propriedade.");
     expect(selectFields()).toEqual(["Cargo"]);
     await choose("Cargo", "job-title-atendente");
     expect(findButton("Transferir").props.disabled).toBe(false);
@@ -360,6 +371,9 @@ describe("regras da tela", () => {
     expect(describeTransferLock({})).toBe("");
     expect(describeTransferLock({ propertyId: "p1" })).toBe(
       "Você só pode transferir dentro da sua propriedade.",
+    );
+    expect(describeTransferLock({ propertyId: "p1", sectorId: "s1" })).toBe(
+      "Você só pode transferir dentro do seu setor.",
     );
     expect(
       describeTransferConfirmation("Bia", { jobTitleName: "Copeira", sectorName: "Copa", propertyName: "Hotel X" }),

@@ -369,17 +369,23 @@ export default function TransferUserScreen() {
     );
   }
 
-  function selectOrLocked({ field, label, placeholder, options: fieldOptions, locked, lockedName }) {
+  function selectOrLocked({
+    field,
+    label,
+    placeholder,
+    options: fieldOptions,
+    locked,
+    lockedName,
+    lockedNote = TRANSFER_MESSAGES.lockedNote,
+    emptyNote,
+  }) {
     if (locked) {
-      return <LockedField label={label} note={TRANSFER_MESSAGES.lockedNote} value={lockedName ?? ""} />;
+      return <LockedField label={label} note={lockedNote} value={lockedName ?? ""} />;
     }
     // DEC-070 q2: o campo sem opção no alcance aparece desabilitado.
     if (!fieldOptions.length && (field === INVITATION_FIELDS.PROPERTY || values[previousField(field)])) {
       return (
-        <LockedField
-          label={label}
-          value={TRANSFER_MESSAGES.noOptions}
-        />
+        <LockedField label={label} note={emptyNote} value={TRANSFER_MESSAGES.noOptions} />
       );
     }
 
@@ -418,6 +424,7 @@ export default function TransferUserScreen() {
           options: choices.sectors,
           locked: Boolean(scope.sectorId),
           lockedName: choices.sector?.name,
+          lockedNote: TRANSFER_MESSAGES.lockedSectorNote,
         })}
         {selectOrLocked({
           field: INVITATION_FIELDS.JOB_TITLE,
@@ -425,6 +432,7 @@ export default function TransferUserScreen() {
           placeholder: "Selecione o cargo",
           options: choices.jobTitles,
           locked: false,
+          emptyNote: TRANSFER_MESSAGES.noLowerJobTitles,
         })}
         {/* O ADR-030 só corta os cargos de quem tem escopo; para os demais, a
             dica do USR 19.08 não seria verdadeira. */}
