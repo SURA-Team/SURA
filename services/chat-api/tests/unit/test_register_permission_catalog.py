@@ -58,6 +58,8 @@ def test_PayloadTrazOCatalogoCompletoComDescricaoESemEscopo() -> None:
         "chat.generalChannel.publish",
         "chat.channels.create",
         "chat.channels.manage",
+        "chat.restrictedProfile.apply",
+        "chat.restrictedProfiles.contact",
         "chat.messages.moderate",
     }
 

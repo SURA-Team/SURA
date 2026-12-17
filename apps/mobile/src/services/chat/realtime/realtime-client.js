@@ -6,6 +6,7 @@ import { CHAT_ERROR_CODES, REALTIME_CLOSE_REASON, REALTIME_EVENT } from "../chat
 import { MockRealtimeSocket } from "./realtime-client.mock";
 import { subscribeMessageUpdated } from "./message-updated-events";
 import { subscribePinnedMessagesUpdated } from "./pinned-messages-events";
+import { deliveryConfirmationOf, subscribeReceiptUpdated } from "./receipt-events";
 import {
   hasRecentInteraction,
   markUserInteraction,
@@ -33,6 +34,9 @@ import {
 //   inatividade da sessão (ADR-043, item 4); sem ela, espera a próxima. Assim
 //   a conexão em tempo real não estende a sessão.
 // - Com `connection.closing` e `userInactivated`, não reconecta (item 5).
+// - SPEC-025 (T032): confirma cada `message.created` de outro autor com
+//   `confirmDelivery`, pela própria conexão, e entrega `receipt.updated` às
+//   telas (`subscribeReceiptUpdated`).
 //
 // Nada é guardado no aparelho (DEC-017 q4).
 
@@ -84,6 +88,16 @@ function detach(socket) {
   socket.onmessage = null;
   socket.onerror = null;
   socket.onclose = null;
+}
+
+/** Manda pela conexão aberta; a falha é seguida do fechamento, tratado em `onclose`. */
+function sendQuietly(socket, data) {
+  if (socket.readyState !== SOCKET_OPEN) return;
+  try {
+    socket.send(data);
+  } catch {
+    // O fechamento chega em seguida.
+  }
 }
 
 function closeQuietly(socket) {
@@ -266,6 +280,9 @@ export function createRealtimeClient({
         return;
       }
 
+      // SPEC-025: a entrega é confirmada antes de as telas receberem o evento.
+      const confirmation = deliveryConfirmationOf(event, context?.userId);
+      if (confirmation) sendQuietly(ws, confirmation);
       emitEvent(event);
     };
     // A falha sempre vem seguida do fechamento, tratado em `onclose`.
@@ -478,6 +495,8 @@ export function createRealtimeClient({
       subscribePinnedMessagesUpdated(eventListeners, conversationId, listener),
     /** `message.updated` (SPEC-031): a mensagem editada ou excluída, de qualquer conversa. */
     subscribeMessageUpdated: (listener) => subscribeMessageUpdated(eventListeners, listener),
+    /** `receipt.updated` (SPEC-025): `{ conversationId, recipientId, items }`, só nas conexões do autor. */
+    subscribeReceiptUpdated: (listener) => subscribeReceiptUpdated(eventListeners, listener),
   };
 }
 

@@ -10,7 +10,7 @@ com a SPEC-031"). `sendMessage`, os eventos e as fixadas continuam sem o campo (
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields, replace
 
 from chat_api.application.message_service import MessagePageView, MessageView
 from chat_api.application.ports.repositories import MarksReader
@@ -32,21 +32,19 @@ def attach_viewer_marks(
     if not page.items:
         return page
     marks = marks_reader.marks_for(user_id, [item.message.id for item in page.items])
-    return MessagePageView(
+    # `replace` guarda o resto da pagina (`hasMoreBefore` e `hasMoreAfter`, SPEC-026).
+    return replace(
+        page,
         items=tuple(
             # A excluida (SPEC-031) fica sem `viewerMarks`: o campo esta fora da lista
             # fechada da mensagem excluida, e a exclusao apaga as marcacoes (T068).
             item
             if item.message.is_deleted
             else MarkedMessageView(
-                message=item.message,
-                author=item.author,
-                show_client_message_id=item.show_client_message_id,
-                edit_window_seconds=item.edit_window_seconds,
-                link_preview=item.link_preview,
+                # Todos os campos da `MessageView`, inclusive os da SPEC-025.
+                **{field.name: getattr(item, field.name) for field in fields(MessageView)},
                 viewer_marks=marks.get(item.message.id, NO_MARKS),
             )
             for item in page.items
         ),
-        has_more=page.has_more,
     )

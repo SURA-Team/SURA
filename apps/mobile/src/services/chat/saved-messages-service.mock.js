@@ -36,9 +36,9 @@ import {
 // A mensagem fixada, favorita ou categorizada é guardada como estava na
 // marcação; a edição e a exclusão do mock do Chat (SPEC-031) chamam
 // `syncMockSavedMessage`, que troca o texto da guardada ou tira a excluída de
-// tudo (T068 e T069). Até o merge da
-// SPEC-026, ler é só no período vigente (contrato, `favoriteMessage`): quem saiu
-// recebe 404 `CONVERSATION_NOT_FOUND`, como no mock do Chat.
+// tudo (T068 e T069). Com a SPEC-026, o mock do Chat abre a conversa também a
+// quem saiu (`viewer.leftAt`); favoritar e categorizar continuam exigindo a
+// participação vigente (D-034-3): quem saiu recebe 404 `CONVERSATION_NOT_FOUND`.
 //
 // Os testes chamam `resetSavedMessagesMock` junto com `resetChatMock`.
 
@@ -117,6 +117,10 @@ function actionNotAllowed() {
     CHAT_ERROR_CODES.CONVERSATION_ACTION_NOT_ALLOWED,
     "Esta ação não está disponível nesta conversa.",
   );
+}
+
+function conversationNotFound() {
+  return error(404, CHAT_ERROR_CODES.CONVERSATION_NOT_FOUND, "Conversa não encontrada.");
 }
 
 function messageNotFound() {
@@ -234,6 +238,8 @@ async function findReadableMessage(conversationId, messageId, context) {
 /** A conversa e a mensagem que quem pergunta lê hoje, ou o 404 correspondente. */
 async function readConversationAndMessage(conversationId, messageId, context) {
   const conversation = await chatMock.getConversation(conversationId, context);
+  // Quem saiu ainda lê pela SPEC-026, mas não marca (D-034-3).
+  if (conversation.viewer?.leftAt) throw conversationNotFound();
   const id = readPathId(messageId, messageNotFound);
   const message = await findReadableMessage(conversation.id, id, context);
 

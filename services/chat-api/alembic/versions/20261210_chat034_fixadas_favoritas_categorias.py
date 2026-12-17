@@ -1,7 +1,7 @@
 """mensagens fixadas, favoritas, categorias pessoais e marcacoes de categoria
 
 Revision ID: 20261210_chat034
-Revises: 20261210_chat032
+Revises: 20261210_chat_s025_recibos
 Create Date: 2026-12-10 00:00:00.000000
 """
 
@@ -14,8 +14,9 @@ from alembic import op
 
 revision: str = "20261210_chat034"
 # Criada sobre a chat002; no merge com a `dev` (SPEC-031 e SPEC-032), o `down_revision`
-# passou a ser a chat032, para ficar uma cabeca so (T3 do plano).
-down_revision: str | None = "20261210_chat032"
+# passou a ser a chat032, e no merge seguinte (SPEC-023, SPEC-025 e SPEC-026), a
+# chat_s025_recibos, para ficar uma cabeca so (T3 do plano).
+down_revision: str | None = "20261210_chat_s025_recibos"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

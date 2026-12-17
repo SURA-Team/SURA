@@ -60,6 +60,8 @@ def _deps(current: list[Participation]) -> tuple[Any, Any]:
         conversations=SimpleNamespace(
             get=lambda cid: conversation,
             get_current_participation=lambda cid, uid: mine if uid == ME else None,
+            # SPEC-026: os periodos de quem consulta.
+            list_user_participations=lambda cid, uid: [mine] if uid == ME else [],
             list_current_participations=lambda cid: list(current),
             count_current=lambda cid: len(current),
             get_current_owner=lambda cid: None,
@@ -77,6 +79,8 @@ def _deps(current: list[Participation]) -> tuple[Any, Any]:
             uid: ChatProfile(id=uid, name=uid, status="active") for uid in ids
         },
         properties=lambda ids, correlation_id: {},
+        # SPEC-023: sem perfil restrito.
+        chat_permissions=lambda ids, correlation_id: {},
     )
     return unit_of_work, profiles
 

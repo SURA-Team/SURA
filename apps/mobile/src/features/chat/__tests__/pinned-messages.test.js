@@ -321,13 +321,18 @@ describe("mensagem fixada editada ou excluída", () => {
     );
   }
 
-  it("um menu só: as ações desta spec e as da SPEC-031 na mesma folha (T070)", async () => {
+  it("um menu só: as ações desta spec, as da SPEC-031 e a da SPEC-025 na mesma folha (T070)", async () => {
     const sent = await sendAsAdmin("Mensagem recente do dono");
     await render(ConversationScreen, ADMIN, IDS.group);
 
     await openActions(sent.id);
 
-    expect(actions().props.sections.map((section) => section.id)).toEqual(["saved", "change"]);
+    // No grupo, a seção das informações (SPEC-025, T047) vem depois da SPEC-031.
+    expect(actions().props.sections.map((section) => section.id)).toEqual([
+      "saved",
+      "change",
+      "message-info",
+    ]);
     expect(texts()).toEqual(
       expect.arrayContaining(["Fixar no topo", "Favoritar", "Categorizar", "Editar", "Excluir"]),
     );

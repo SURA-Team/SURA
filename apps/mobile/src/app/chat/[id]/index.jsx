@@ -4,7 +4,6 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import { BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
-import SkeletonList from "@/components/ui/SkeletonList";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import { FloatingNotice, OfflineBanner } from "@/features/chat/components/ChatParts";
 import Composer from "@/features/chat/components/Composer";
@@ -12,39 +11,77 @@ import ConversationHeader, {
   ConversationHeaderPlaceholder,
 } from "@/features/chat/components/ConversationHeader";
 import ConversationIcon from "@/features/chat/components/ConversationIcon";
-import MessageArea from "@/features/chat/components/MessageArea";
+import { JoinedAfterStartNotice, ReadOnlyBar } from "@/features/chat/components/HistoryAccess";
+import HistoryStart from "@/features/chat/components/HistoryStart";
+import MessageArea, { LoadingBubbles } from "@/features/chat/components/MessageArea";
 import MessageActions from "@/features/chat/components/MessageActions";
 import useMessageChangeActions, {
   CHANGE_SECTION_ID,
   offlineNoticeOfSection,
 } from "@/features/chat/components/MessageActions/change-sections";
+import { messageInfoSectionOf } from "@/features/chat/components/MessageActions/info-section";
 import useSavedMessageActions from "@/features/chat/components/MessageActions/saved-sections";
 import MessageBubble from "@/features/chat/components/MessageBubble";
 import PinnedBanner from "@/features/chat/components/PinnedBanner";
+import { AuthorizeBanner, RequestFooter } from "@/features/chat/components/RequestParts";
 import {
   CANNOT_WRITE_NOTICE,
   composerStateOf,
   CONVERSATION_KIND,
   conversationKindOf,
   describeConversation,
+  DETAIL_SEPARATOR,
   firstNameOf,
   loadFailureOf,
   removedNoticeOf,
 } from "@/features/chat/conversation-presentation";
-import { CREATE_KIND, hasParticipantHistory, historyNoticesOf } from "@/features/chat/group-model";
+import { CREATE_KIND } from "@/features/chat/group-model";
+import { isFormerParticipant } from "@/features/chat/history-access";
+import {
+  conversationNoticesOf,
+  departureSubtitleOf,
+  historyStartOf,
+  joinedAfterStartNoticeOf,
+  loadsHistoryOf,
+  openingOf,
+  readOnlyBarOf,
+} from "@/features/chat/history-presentation";
 import { deletionConnectionErrorOf, deletionRefusalOf } from "@/features/chat/message-change-feedback";
-import { SEND_REFUSAL } from "@/features/chat/message-model";
+import { awaitingAcceptanceNoticeOf, rememberMessageForInfo } from "@/features/chat/message-info-model";
+import { SEND_REFUSAL, unreadDividerOf } from "@/features/chat/message-model";
 import { setOpenConversation } from "@/features/chat/open-conversation";
+import {
+  ACCEPTED_NOTICE,
+  archiveConfirmationOf,
+  authorizeContinuationOf,
+  continuationAuthorizedOf,
+  deleteConfirmationOf,
+  INACTIVE_SENDER_LOCK,
+  inactiveSenderNoticeOf,
+  isRequest,
+  isRestrictedCounterpart,
+  requestActionsOf,
+  requestIntroOf,
+  RESTRICTED_SUBTITLE,
+  restrictedReadOnlyOf,
+} from "@/features/chat/request-model";
 import useConversationMessages, { LOAD_STATUS } from "@/features/chat/useConversationMessages";
 import useFavoriteMessage from "@/features/chat/useFavoriteMessage";
 import usePinnedMessages from "@/features/chat/usePinnedMessages";
 import useMessageDeletion, { DELETION_KIND } from "@/features/chat/useMessageDeletion";
 import useMessageEditDraft from "@/features/chat/useMessageEditDraft";
-import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
+import useRealtimeStatus, { RECEIPTS_OFFLINE_NOTICE } from "@/features/chat/useRealtimeStatus";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import useServiceLoad from "@/hooks/useServiceLoad";
-import { getConversation, listConversationHistory } from "@/services/chat/chat-service";
+import {
+  acceptConversationRequest,
+  archiveConversationRequest,
+  authorizeConversationContinuation,
+  deleteConversationRequest,
+  getConversation,
+  listConversationHistory,
+} from "@/services/chat/chat-service";
 import { markUserInteraction } from "@/services/chat/realtime/user-activity";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -56,9 +93,12 @@ const CREATED_NOTICES = Object.freeze({
 
 // Sem conexão na conversa (cenário 3.1; CHAT 24.09): as mensagens escritas
 // esperam a internet e são enviadas sozinhas quando ela volta (DEC-111, que
-// substitui a DEC-050 q1).
+// substitui a DEC-050 q1). Sem mensagens esperando, o aviso fala dos sinais de
+// entrega e leitura (SPEC-025, CHAT 25.03; `RECEIPTS_OFFLINE_NOTICE`).
 const OFFLINE_NOTICE = "Sem internet. As mensagens serão enviadas quando a internet voltar.";
-const OFFLINE_SUBTITLE = "Aguardando conexão";
+// No cabeçalho da conversa 1 pra 1 (CHAT 24.09 e 26.12); grupo e canal
+// mantêm a linha de sempre (resposta da UX/UI à SPEC-026, 026-3).
+const OFFLINE_SUBTITLE = "Sem internet";
 
 // Edição salva (SPEC-031, CHAT 31.06).
 const EDITED_NOTICE = "Mensagem editada.";
@@ -123,13 +163,24 @@ function flushedNoticeOf(count) {
  * (`?created=group|channel`), o aviso flutuante confirma que deu certo.
  *
  * Enquanto a conexão em tempo real está fora, a faixa de sem conexão aparece
- * no topo e o cabeçalho diz "Aguardando conexão" (CHAT 24.09). Quando ela
+ * no topo e, na conversa 1 pra 1, o cabeçalho diz "Sem internet" (CHAT 24.09
+ * e 26.12). Quando ela
  * volta, as mensagens que esperavam são enviadas sozinhas, e o aviso flutuante
  * diz quantas foram (CHAT 24.10); sem mensagens esperando, o aviso é
  * "Conectado de novo.".
+ *
+ * SPEC-023: com `viewer.requestStatus`, a conversa é uma solicitação e, no
+ * lugar do campo de escrever, mostra aceitar, arquivar e excluir, com a
+ * confirmação antes de arquivar e de excluir (CHAT 23.07 a 23.10); com quem
+ * enviou inativado, só excluir (CHAT 23.13). Com `viewer.publishRestriction`,
+ * a conversa fica só leitura pelo perfil restrito do colega (CHAT 23.16); com
+ * `viewer.canAuthorizeContinuation`, a pessoa restrita vê a faixa para
+ * autorizar a continuação (CHAT 23.17 e 23.18). Sem conexão, essas ações ficam
+ * bloqueadas (CHAT 23.20).
  */
 export default function ConversationScreen() {
-  const { id, created } = useLocalSearchParams();
+  const routeParams = useLocalSearchParams();
+  const { id, created } = routeParams;
   const conversationId = Array.isArray(id) ? id[0] : id;
   const createdKind = Array.isArray(created) ? created[0] : created;
   const context = useServiceContext();
@@ -137,6 +188,13 @@ export default function ConversationScreen() {
   const [createdNotice, setCreatedNotice] = useState(CREATED_NOTICES[createdKind] ?? null);
   const hideCreatedNotice = useCallback(() => setCreatedNotice(null), []);
   const { isOffline, reconnectedNotice, hideReconnectedNotice } = useRealtimeStatus();
+  const [requestNotice, setRequestNotice] = useState(null);
+  const hideRequestNotice = useCallback(() => setRequestNotice(null), []);
+  const [confirming, setConfirming] = useState(null);
+  const [isActing, setIsActing] = useState(false);
+  // Aviso na conversa depois de autorizar a continuação (CHAT 23.18); fica só
+  // nesta tela, porque o servidor não guarda a autorização no histórico.
+  const [authorizedAt, setAuthorizedAt] = useState(null);
 
   // A cada foco: a participação e a publicação podem mudar enquanto a conversa
   // fica fechada (transferência, liberação no canal manual).
@@ -144,7 +202,8 @@ export default function ConversationScreen() {
     useCallback(() => getConversation(conversationId, context), [context, conversationId]),
     { onFocus: true },
   );
-  const showsHistory = Boolean(conversation) && hasParticipantHistory(conversation);
+  // SPEC-026 (T046): também no canal da propriedade, pelos avisos 26.10 e 22.19.
+  const showsHistory = Boolean(conversation) && loadsHistoryOf(conversation);
   const { data: history } = useServiceLoad(
     useCallback(() => listConversationHistory(conversationId, {}, context), [context, conversationId]),
     { enabled: showsHistory, onFocus: true },
@@ -159,7 +218,31 @@ export default function ConversationScreen() {
     },
     [reload],
   );
-  const messages = useConversationMessages(conversationId, context, { onRefusal: handleRefusal });
+  // SPEC-026 (T030; D4 do plano): por onde a conversa abre, decidido uma vez.
+  // Da lista, vem pela rota (`hasUnread` e `viewer.lastReadSeq` do item); por
+  // outro caminho, espera `getConversation`. A conversa buscada de novo a cada
+  // foco não muda a abertura nem a divisão de não lidas.
+  const [opening, setOpening] = useState(() => ({
+    id: conversationId,
+    value: openingOf(routeParams, null),
+  }));
+  let currentOpening = opening.id === conversationId ? opening.value : null;
+  if (!currentOpening) {
+    const value = openingOf(routeParams, conversation);
+    if (value) {
+      currentOpening = value;
+      setOpening({ id: conversationId, value });
+    }
+  }
+
+  // SPEC-026 (T046): quem não participa mais só lê, sem marca de leitura;
+  // enquanto a conversa não chega, a marca espera.
+  const messages = useConversationMessages(conversationId, context, {
+    onRefusal: handleRefusal,
+    readOnly: conversation ? isFormerParticipant(conversation) : null,
+    aroundSeq: currentOpening?.aroundSeq,
+    enabled: Boolean(currentOpening),
+  });
   const { hideFlushed } = messages;
   const hideFlushedAndReconnected = useCallback(() => {
     hideFlushed();
@@ -226,11 +309,30 @@ export default function ConversationScreen() {
     () => new Set(pinned.pinnedMessages.map((item) => item.message?.id)),
     [pinned.pinnedMessages],
   );
-  // Um menu só (SPEC-034, T070; plano, N15): as seções desta spec e as da SPEC-031.
-  const actionSections = [
-    ...savedActions.sectionsFor(actionsMessage),
-    ...changeActions.sectionsFor(actionsMessage),
-  ];
+  // "Informações da mensagem" (SPEC-025, T047 e T053; CHAT 25.04 e 25.07):
+  // seção própria depois da SPEC-031, só nas mensagens próprias em grupo.
+  const openMessageInfo = useCallback(
+    (message) => {
+      rememberMessageForInfo(message);
+      router.push(
+        `/chat/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(message.id)}/info`,
+      );
+    },
+    [conversationId],
+  );
+  // Um menu só (SPEC-034, T070; plano, N15): as seções desta spec, as da
+  // SPEC-031 e a das informações da SPEC-025.
+  const actionSections = actionsMessage
+    ? [
+        ...savedActions.sectionsFor(actionsMessage),
+        ...changeActions.sectionsFor(actionsMessage),
+        messageInfoSectionOf(actionsMessage, {
+          conversation,
+          viewerId: context.userId,
+          onOpenInfo: openMessageInfo,
+        }),
+      ]
+    : [];
   const changeSection = actionSections.find((section) => section.id === CHANGE_SECTION_ID);
 
   // A conversa aberta não fica como não lida na lista, e abri-la conta como
@@ -249,9 +351,9 @@ export default function ConversationScreen() {
     return (
       <View style={styles.screen}>
         <ConversationHeaderPlaceholder onBack={leave} />
-        <ScrollView contentContainerStyle={styles.stateContent}>
+        <ScrollView contentContainerStyle={[styles.stateContent, isLoading && styles.stateAtEnd]}>
           {isLoading ? (
-            <SkeletonList count={3} label="Carregando conversa…" />
+            <LoadingBubbles />
           ) : (
             <ChatLoadFailure
               errorTitle="Não foi possível carregar a conversa"
@@ -266,34 +368,111 @@ export default function ConversationScreen() {
   }
 
   const isDirect = conversationKindOf(conversation) === CONVERSATION_KIND.DIRECT;
-  const { canWrite, lockNotice } = composerStateOf(conversation);
-  const notices = showsHistory
-    ? historyNoticesOf(history?.items, conversation, new Date(), context.userId)
-    : [];
+  const isGroup = conversationKindOf(conversation) === CONVERSATION_KIND.GROUP;
+  const { canWrite, lockNotice: baseLockNotice } = composerStateOf(conversation);
+  const requestActions = requestActionsOf(conversation);
+  const isRestricted = isDirect && !conversation.readOnly && isRestrictedCounterpart(conversation);
+  // A faixa do CHAT 23.17 é da conversa que já existia: na conversa ainda sem
+  // mensagens vale o convite do CHAT 24.03, e a primeira mensagem da pessoa
+  // restrita já autoriza a continuação no servidor (pesquisa da SPEC-023, R8).
+  const canAuthorize =
+    isDirect && Boolean(conversation.viewer?.canAuthorizeContinuation) && messages.messages.length > 0;
+  const restricted = isRestricted ? restrictedReadOnlyOf(conversation) : null;
+  const authorize = canAuthorize ? authorizeContinuationOf(conversation) : null;
+  const lockNotice = restricted?.lock ?? baseLockNotice;
+  const notices = [
+    ...(showsHistory
+      ? conversationNoticesOf(history?.items, conversation, new Date(), context.userId)
+      : []),
+    ...statusNoticesOf(conversation, messages.messages, { restricted, authorize, authorizedAt }),
+  ];
   // O detalhe existe para grupos e canais; a conversa 1 pra 1 não tem.
   const openDetails = isDirect
     ? undefined
     : () => router.push(`/chat/${encodeURIComponent(conversationId)}/details`);
 
+  // SPEC-026 (T046): faixa de quem só lê pela saída (CHAT 26.08 a 26.10) ou
+  // pelo canal de propriedade inativada (CHAT 22.19).
+  const readOnlyBar = readOnlyBarOf(conversation, history?.items, context.userId);
+  const joinedNotice = joinedAfterStartNoticeOf(conversation);
+
+  async function runRequestAction(action, onDone) {
+    setIsActing(true);
+    try {
+      await action(conversationId, context);
+      onDone();
+    } catch {
+      // O frame não desenha a falha da ação: a conversa é buscada de novo, e o
+      // rodapé mostra o que vale agora.
+      reload();
+    } finally {
+      setIsActing(false);
+    }
+  }
+
+  function accept() {
+    runRequestAction(acceptConversationRequest, () => {
+      setRequestNotice(ACCEPTED_NOTICE);
+      reload();
+    });
+  }
+
+  function confirmRequestAction() {
+    const action = confirming === "delete" ? deleteConversationRequest : archiveConversationRequest;
+
+    return runRequestAction(action, () => router.replace("/chat/requests"));
+  }
+
+  function authorizeContinuation() {
+    runRequestAction(authorizeConversationContinuation, () => {
+      const authorized = continuationAuthorizedOf(conversation);
+      setAuthorizedAt(new Date().toISOString());
+      setRequestNotice(authorized.toast);
+      reload();
+    });
+  }
+
   let footerNotice = null;
-  if (messages.refusal === SEND_REFUSAL.REMOVED) {
+  if (requestActions) {
+    // A solicitação troca o rodapé inteiro pelas ações (CHAT 23.07 e 23.13).
+  } else if (messages.refusal === SEND_REFUSAL.REMOVED) {
     footerNotice = { icon: "logout", text: removedNoticeOf(conversation) };
   } else if (messages.refusal === SEND_REFUSAL.CANNOT_WRITE) {
     // O aviso neutro só quando a conversa não diz o motivo (pendente com a UX/UI).
     footerNotice = { icon: "lock", text: lockNotice ?? CANNOT_WRITE_NOTICE };
-  } else if (lockNotice) {
+  } else if (lockNotice && !isFormerParticipant(conversation)) {
+    // SPEC-026 (CHAT 26.17 e 26.21): quem não participa mais não vê o cadeado
+    // de quem não publica; a faixa, quando o frame a desenha, é `readOnlyBar`.
     footerNotice = { icon: "lock", text: lockNotice };
   }
-  const showsComposer = canWrite && !messages.refusal;
+  const showsComposer = canWrite && !messages.refusal && !readOnlyBar && !requestActions;
 
   // Durante o envio sozinho, o aviso de reconexão espera: no fim, vem o aviso
   // de quantas foram enviadas, que também cobre a reconexão.
   const flushedNotice = messages.flushed ? flushedNoticeOf(messages.flushed.count) : null;
   const waitsForFlush = messages.isWaiting || messages.isFlushing;
   const floatingNotice =
-    createdNotice ?? editedNotice ?? flushedNotice ?? (waitsForFlush ? null : reconnectedNotice);
+    createdNotice ??
+    requestNotice ??
+    editedNotice ??
+    flushedNotice ??
+    (waitsForFlush ? null : reconnectedNotice);
   let hideFloatingNotice = createdNotice ? hideCreatedNotice : hideFlushedAndReconnected;
   if (!createdNotice && editedNotice) hideFloatingNotice = hideEditedNotice;
+  if (!createdNotice && requestNotice) hideFloatingNotice = hideRequestNotice;
+  const requestConfirmation =
+    confirming === "delete"
+      ? deleteConfirmationOf(conversation)
+      : confirming === "archive"
+        ? archiveConfirmationOf(conversation)
+        : null;
+  // "Sem internet" só na conversa 1 pra 1 (SPEC-026, 026-3); quem não
+  // participa mais vê o motivo da saída (CHAT 26.08 a 26.10).
+  let subtitle =
+    isOffline && isDirect ? OFFLINE_SUBTITLE : (departureSubtitleOf(conversation) ?? undefined);
+  if (!subtitle && isRestricted) {
+    subtitle = [conversation.counterpart?.jobTitle?.name, RESTRICTED_SUBTITLE].filter(Boolean).join(DETAIL_SEPARATOR);
+  }
 
   return (
     <View style={styles.screen}>
@@ -301,16 +480,22 @@ export default function ConversationScreen() {
         conversation={conversation}
         onBack={leave}
         onOpenDetails={openDetails}
-        subtitle={isOffline ? OFFLINE_SUBTITLE : undefined}
+        subtitle={subtitle}
       />
       <PinnedBanner onPress={openPinnedList} pinnedMessages={pinned.pinnedMessages} />
       {isOffline ? (
-        <OfflineBanner message={offlineNoticeOfSection(changeSection) ?? OFFLINE_NOTICE} />
+        <OfflineBanner
+          message={
+            offlineNoticeOfSection(changeSection) ??
+            (messages.isWaiting ? OFFLINE_NOTICE : RECEIPTS_OFFLINE_NOTICE)
+          }
+        />
       ) : null}
       <View style={styles.body}>
         {messages.status === LOAD_STATUS.ERROR ? (
-          <ScrollView contentContainerStyle={styles.stateContent}>
+          <ScrollView contentContainerStyle={[styles.stateContent, styles.stateAtEnd]}>
             <ChatLoadFailure
+              errorDescription="Confira sua internet e tente novamente."
               errorTitle="Não foi possível carregar as mensagens"
               failure={loadFailureOf(messages.error)}
               onBack={leave}
@@ -320,30 +505,78 @@ export default function ConversationScreen() {
         ) : (
           <MessageArea
             context={context}
-            empty={isDirect && showsComposer ? <DirectEmpty conversation={conversation} /> : undefined}
+            deletionRefusal={deletionRefusal}
+            // SPEC-025 (T061; CHAT 25.09): o colega ainda não aceitou a conversa.
+            endNotice={awaitingAcceptanceNoticeOf(conversation)}
+            empty={
+              isDirect && showsComposer && !canAuthorize ? <DirectEmpty conversation={conversation} /> : undefined
+            }
+            expiredEditMessageId={edit.expired?.messageId}
+            hasMoreAfter={messages.hasMoreAfter}
+            hasMoreBefore={messages.hasMoreBefore}
+            historyStart={
+              joinedNotice ? (
+                <JoinedAfterStartNotice text={joinedNotice} />
+              ) : (
+                <HistoryStart start={historyStartOf(conversation, history?.items, context.userId)} />
+              )
+            }
             isLoading={messages.isLoading}
             linkPreviewUnavailable={messages.linkPreviewUnavailable}
             messages={messages.messages}
-            deletionRefusal={deletionRefusal}
-            expiredEditMessageId={edit.expired?.messageId}
+            newCount={messages.newCount}
+            newerStatus={messages.newerStatus}
             notices={notices}
+            olderStatus={messages.olderStatus}
             onDismissExpiredEdit={edit.dismissExpired}
-            onLongPressMessage={setActionsMessage}
+            onFollowingChange={messages.setFollowing}
+            onGoToEnd={messages.goToEnd}
+            onLoadNewer={messages.loadAfter}
+            onLoadOlder={messages.loadBefore}
+            // SPEC-026: quem não participa mais só lê, sem as ações da mensagem.
+            onLongPressMessage={isFormerParticipant(conversation) ? undefined : setActionsMessage}
+            // SPEC-026: quem não participa mais também não abre as informações.
+            onOpenMessageInfo={isGroup && !isFormerParticipant(conversation) ? openMessageInfo : undefined}
             onRetry={messages.retry}
+            onRetryOlder={messages.loadBefore}
             onSendAsNew={edit.sendAsNew}
             pending={messages.pending}
             pinnedMessageIds={pinnedMessageIds}
             showAuthors={!isDirect}
+            // CHAT 25.08: o canal não tem indicador de entrega e leitura.
+            showDeliveryStatus={isDirect || isGroup}
+            unreadDivider={unreadDividerOf(messages.messages, currentOpening?.unread ?? {})}
             viewerId={context.userId}
           />
         )}
         <FloatingNotice message={floatingNotice} onHide={hideFloatingNotice} />
       </View>
-      {footerNotice ? (
+      <ReadOnlyBar bar={readOnlyBar} />
+      {footerNotice && !readOnlyBar ? (
         <View accessibilityLiveRegion="polite" style={styles.lock}>
           <Icon color={colors.icon.muted} name={footerNotice.icon} size={18} />
           <Text style={styles.lockText}>{footerNotice.text}</Text>
         </View>
+      ) : null}
+      {requestActions ? (
+        <RequestFooter
+          actions={requestActions}
+          disabled={isOffline || isActing}
+          intro={requestIntroOf(conversation)}
+          lock={conversation.readOnly ? INACTIVE_SENDER_LOCK : null}
+          onAccept={accept}
+          onArchive={() => setConfirming("archive")}
+          onDelete={() => setConfirming("delete")}
+        />
+      ) : null}
+      {authorize && showsComposer ? (
+        <AuthorizeBanner
+          actionLabel={authorize.action}
+          busy={isActing}
+          disabled={isOffline || isActing}
+          message={authorize.banner}
+          onPress={authorizeContinuation}
+        />
       ) : null}
       {showsComposer ? <Composer context={context} edit={edit} isOffline={isOffline} onSend={messages.send} /> : null}
       <MessageActions
@@ -363,37 +596,94 @@ export default function ConversationScreen() {
         sections={actionSections}
       />
       {savedActions.overlays}
-      <AppModal
-        description={confirmation?.description}
-        // Círculo do "Pop-Up / Ícone do estado" (DEC-078 q7; CHAT 31.08 e 31.09).
-        iconBackgroundColor={colors.palette.red[50]}
-        iconColor={colors.palette.red[700]}
-        iconName={confirmation?.iconName}
-        iconSize={32}
-        onRequestClose={deletion.cancel}
-        primaryAction={{
-          label: confirmation?.confirmLabel,
-          buttonStyle: BUTTON_STYLES.DANGER,
-          disabled: !deletion.canConfirm,
-          // A confirmação fecha sozinha quando a exclusão termina; na falha de
-          // rede, fica aberta para confirmar de novo.
-          closeOnPress: false,
-          onPress: deletion.confirm,
-        }}
-        secondaryAction={{ label: "Cancelar" }}
-        title={confirmation?.title}
-        variant="frame"
-        visible={Boolean(confirmation)}
-      >
-        {confirmationError ? (
-          <View accessibilityLiveRegion="polite" accessible style={styles.confirmationError}>
-            <Icon color={colors.palette.red[700]} name="alert-circle" size={16} />
-            <Text style={styles.confirmationErrorText}>{confirmationError}</Text>
-          </View>
-        ) : null}
-      </AppModal>
+      {/* Na solicitação, a confirmação é a de arquivar ou excluir; quem a recebe ainda não
+          tem mensagem própria para apagar. */}
+      {requestActions ? (
+        <AppModal
+          description={requestConfirmation?.description}
+          iconColor={confirming === "delete" ? colors.status.danger : colors.brand.primary}
+          iconName={confirming === "delete" ? "trash" : "archive"}
+          iconSize={40}
+          onRequestClose={() => setConfirming(null)}
+          primaryAction={{
+            buttonStyle: confirming === "delete" ? BUTTON_STYLES.DANGER : BUTTON_STYLES.PRIMARY,
+            label: confirming === "delete" ? "Sim, excluir" : "Arquivar",
+            onPress: confirmRequestAction,
+          }}
+          secondaryAction={{ label: "Cancelar" }}
+          title={requestConfirmation?.title}
+          visible={Boolean(confirming)}
+        />
+      ) : (
+        <AppModal
+          description={confirmation?.description}
+          // Círculo do "Pop-Up / Ícone do estado" (DEC-078 q7; CHAT 31.08 e 31.09).
+          iconBackgroundColor={colors.palette.red[50]}
+          iconColor={colors.palette.red[700]}
+          iconName={confirmation?.iconName}
+          iconSize={32}
+          onRequestClose={deletion.cancel}
+          primaryAction={{
+            label: confirmation?.confirmLabel,
+            buttonStyle: BUTTON_STYLES.DANGER,
+            disabled: !deletion.canConfirm,
+            // A confirmação fecha sozinha quando a exclusão termina; na falha de
+            // rede, fica aberta para confirmar de novo.
+            closeOnPress: false,
+            onPress: deletion.confirm,
+          }}
+          secondaryAction={{ label: "Cancelar" }}
+          title={confirmation?.title}
+          variant="frame"
+          visible={Boolean(confirmation)}
+        >
+          {confirmationError ? (
+            <View accessibilityLiveRegion="polite" accessible style={styles.confirmationError}>
+              <Icon color={colors.palette.red[700]} name="alert-circle" size={16} />
+              <Text style={styles.confirmationErrorText}>{confirmationError}</Text>
+            </View>
+          ) : null}
+        </AppModal>
+      )}
     </View>
   );
+}
+
+/**
+ * Avisos de situação na conversa 1 pra 1, sem data no servidor: o colega
+ * inativado, depois da última mensagem (CHAT 23.13); o perfil restrito e a
+ * autorização, em "Hoje" (CHAT 23.16 a 23.18).
+ */
+function statusNoticesOf(conversation, messages, { restricted, authorize, authorizedAt }) {
+  const notices = [];
+  const now = new Date().toISOString();
+  const last = messages?.[messages.length - 1]?.createdAt;
+
+  if (isRequest(conversation) && conversation.readOnly) {
+    const at = last ? new Date(Date.parse(last) + 1).toISOString() : now;
+    notices.push({ id: "status-inactive", icon: "info", text: inactiveSenderNoticeOf(conversation), occurredAt: at });
+  }
+  if (restricted) {
+    notices.push({ id: "status-restricted", icon: "shield-check", text: restricted.notice, occurredAt: now });
+  }
+  if (authorize || authorizedAt) {
+    notices.push({
+      id: "status-restricted-self",
+      icon: "shield-check",
+      text: authorizeContinuationOf(conversation).notice,
+      occurredAt: authorizedAt ? new Date(Date.parse(authorizedAt) - 1).toISOString() : now,
+    });
+  }
+  if (authorizedAt) {
+    notices.push({
+      id: "status-authorized",
+      icon: "check-circle",
+      text: continuationAuthorizedOf(conversation).notice,
+      occurredAt: authorizedAt,
+    });
+  }
+
+  return notices;
 }
 
 /** Conversa 1 pra 1 sem mensagens: o convite para começar (CHAT 24.03). */
@@ -419,6 +709,8 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     padding: 16,
   },
+  // Falha das mensagens no fim da área, acima do campo de escrever (CHAT 26.11).
+  stateAtEnd: { flexGrow: 1, justifyContent: "flex-end" },
   empty: { alignItems: "center", gap: 8, paddingHorizontal: 24 },
   emptyTitle: {
     marginTop: 8,

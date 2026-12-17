@@ -77,6 +77,12 @@ class ConversationModel(Base):
             "name IS NULL OR (char_length(name) BETWEEN 1 AND 80 AND name = btrim(name))",
             name="ck_conversations_name",
         ),
+        # Aviso de propriedade inativada so no canal de propriedade (SPEC-026, chat_s026).
+        CheckConstraint(
+            "property_inactivated_at IS NULL"
+            " OR (channel_kind IS NOT NULL AND channel_kind = 'property')",
+            name="ck_conversations_property_inactivated",
+        ),
         Index(
             "uq_conversations_general_channel",
             "channel_kind",
@@ -118,6 +124,10 @@ class ConversationModel(Base):
     last_seq: Mapped[int] = mapped_column(
         BigInteger, nullable=False, default=0, server_default=text("0")
     )
+    # Primeira vez que a reconciliacao viu a propriedade inativa (SPEC-026, pesquisa R4).
+    property_inactivated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class ConversationParticipantModel(Base):
@@ -144,6 +154,13 @@ class ConversationParticipantModel(Base):
         CheckConstraint(
             "left_at IS NULL OR left_at >= joined_at", name="ck_participants_period_order"
         ),
+        # Limites do periodo por `seq` (SPEC-026, pesquisa R1; migracao chat_s026).
+        CheckConstraint(
+            "(left_at IS NULL) = (left_seq IS NULL)", name="ck_participants_left_seq"
+        ),
+        CheckConstraint(
+            "left_seq IS NULL OR left_seq >= joined_seq", name="ck_participants_seq_order"
+        ),
         Index(
             "uq_participants_current_period",
             "conversation_id",
@@ -158,6 +175,22 @@ class ConversationParticipantModel(Base):
             postgresql_where=text("role = 'owner' AND left_at IS NULL"),
         ),
         Index("ix_participants_user_left_at", "user_id", "left_at"),
+        # Estado da solicitacao (SPEC-023, migracao chat003).
+        CheckConstraint(
+            "(request_status IS NULL AND request_status_changed_at IS NULL)"
+            " OR (request_status IN ('accepted', 'pending', 'archived', 'deleted')"
+            " AND request_status_changed_at IS NOT NULL)",
+            name="ck_participants_request_status",
+        ),
+        Index(
+            "ix_participants_request_folder",
+            "user_id",
+            "request_status",
+            "conversation_id",
+            postgresql_where=text(
+                "left_at IS NULL AND request_status IN ('pending', 'archived')"
+            ),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -174,6 +207,29 @@ class ConversationParticipantModel(Base):
     # Ultimo `seq` visto no periodo (SPEC-024, pesquisa R9): so avanca.
     last_read_seq: Mapped[int] = mapped_column(
         BigInteger, nullable=False, default=0, server_default=text("0")
+    )
+    # Ate onde a entrega implicita e a leitura gravaram recibos (SPEC-025, R2 e R4): so
+    # avanca, limitado ao `last_seq`.
+    delivered_seq: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default=text("0")
+    )
+    # `last_seq` da conversa na entrada e na saida, gravados dentro da trava da conversa
+    # (SPEC-026, pesquisa R1). `left_seq` e nulo no periodo vigente.
+    joined_seq: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default=text("0")
+    )
+    left_seq: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # Estado da conversa 1 pra 1 para este participante (SPEC-023, R4); nulo nos grupos e
+    # canais.
+    request_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    request_status_changed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # `seq` da primeira mensagem da solicitacao atual (SPEC-023, R10 e R11).
+    request_first_seq: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # Na participacao da pessoa restrita: quando autorizou o outro lado (SPEC-023, R8).
+    continuation_authorized_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
 
 
@@ -205,6 +261,8 @@ class MessageModel(Base):
         ),
         Index("uq_messages_conversation_seq", "conversation_id", "seq", unique=True),
         Index("uq_messages_author_client_id", "author_user_id", "client_message_id", unique=True),
+        # Lotes do expurgo (SPEC-026, pesquisa R7).
+        Index("ix_messages_created_at", "created_at"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -252,8 +310,14 @@ class ConversationHistoryModel(Base):
         CheckConstraint(
             "action IN ('conversationCreated', 'participantAdded', 'participantRemoved', "
             "'participantLeft', 'participantJoined', 'participantDeparted', 'ownerChanged', "
-            "'publisherGranted', 'publisherRevoked')",
+            "'publisherGranted', 'publisherRevoked', 'propertyInactivated')",
             name="ck_history_action",
+        ),
+        # Propriedade de destino so na saida por transferencia (SPEC-026, pesquisa R5).
+        CheckConstraint(
+            "target_property_id IS NULL"
+            " OR (action = 'participantDeparted' AND reason IS NOT NULL AND reason = 'transfer')",
+            name="ck_history_target_property",
         ),
         CheckConstraint(
             "reason IS NULL OR reason IN ('activation', 'transfer', 'inactivation', "
@@ -278,6 +342,8 @@ class ConversationHistoryModel(Base):
     reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     correlation_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    # Propriedade de destino da transferencia (SPEC-026, pesquisa R5).
+    target_property_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
 
 # SPEC-034: mensagens fixadas, favoritas e categorias (migracao chat034). Toda chave para
@@ -458,3 +524,33 @@ class MessageVersionModel(Base):
     body: Mapped[str] = mapped_column(Text, nullable=False)
     replaced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     edited_by_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class MessageReceiptModel(Base):
+    """Recibo de entrega e leitura de uma mensagem para um destinatario (modelo de dados da
+    SPEC-025, `message_receipts`). So em conversa 1 pra 1 e grupo; `delivered_at` e
+    `read_at` nunca mudam depois de gravados."""
+
+    __tablename__ = "message_receipts"
+    __table_args__ = (
+        CheckConstraint(
+            "read_at IS NULL OR read_at >= delivered_at",
+            name="ck_message_receipts_read_after_delivery",
+        ),
+        Index(
+            "ix_message_receipts_conversation_recipient",
+            "conversation_id",
+            "recipient_user_id",
+        ),
+    )
+
+    # O expurgo da mensagem leva os recibos na mesma transacao (ADR-059, item 3).
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("messages.id", ondelete="CASCADE"), primary_key=True
+    )
+    recipient_user_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("conversations.id"), nullable=False
+    )
+    delivered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

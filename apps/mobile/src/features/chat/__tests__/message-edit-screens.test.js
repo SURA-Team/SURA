@@ -438,12 +438,18 @@ describe("na conversa, sobre o mock (cenário 1.1)", () => {
       await new Promise((resolve) => setTimeout(resolve, 1100));
     });
 
-    // Sem "Editar" nem "Excluir"; no menu único (SPEC-034, T070), a folha continua
-    // com "Favoritar" e "Categorizar".
+    // Sem "Editar" nem "Excluir". No menu único (SPEC-034, T070), a folha
+    // continua com "Favoritar" e "Categorizar" e, no grupo, com "Informações da
+    // mensagem" (SPEC-025, T047).
     expect(editItems()).toHaveLength(0);
     expect(menuOpen()).toBe(true);
     expect(texts()).not.toContain("Excluir");
     expect(texts()).toContain("Favoritar");
+    expect(
+      renderer.root
+        .findAll((node) => node.props.accessibilityRole === "menuitem", { deep: false })
+        .map((node) => node.props.accessibilityLabel),
+    ).toContain("Informações da mensagem");
     expect(texts().some((text) => /^Editar e excluir disponíveis por mais/.test(String(text)))).toBe(false);
   });
 

@@ -20,11 +20,14 @@ from chat_api.domain.conversation import (
     ConversationShape,
     ParticipantRole,
 )
+from chat_api.domain.conversation_request import RequestState, RequestStatus
 from chat_api.domain.history import HistoryEntry
 from chat_api.domain.member import MemberState
 from chat_api.domain.message import DeletionReason, Message, MessageKind
-from chat_api.domain.participation import LeftReason, Participation
+from chat_api.domain.message_window import MessageWindow, WindowMode
+from chat_api.domain.participation import LeftReason, Participation, SeqRange
 from chat_api.domain.realtime import IssuedTicket, TicketGrant
+from chat_api.domain.receipts import ParticipationPeriod, Receipt
 from chat_api.domain.saved_messages import PinDuration, ViewerMarks
 
 
@@ -34,6 +37,30 @@ class CurrentParticipation:
 
     conversation: Conversation
     participation: Participation
+
+
+@dataclass(frozen=True, slots=True)
+class ListedConversation:
+    """Item da lista de conversas (SPEC-026, DEC-086 q1 e D9 do plano).
+
+    `participation` e o periodo vigente ou, sem ele, o ultimo periodo encerrado.
+    `activity_at` e o valor da ordem e do cursor: a `last_activity_at` da conversa para
+    quem participa; para quem nao participa mais, a data da ultima mensagem visivel ou,
+    sem ela, o `left_at` do ultimo periodo.
+    """
+
+    conversation: Conversation
+    participation: Participation
+    activity_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class PropertyChannel:
+    """Canal de propriedade e se o aviso de inativacao esta marcado (SPEC-026, R4)."""
+
+    conversation_id: str
+    property_id: str
+    inactivated: bool
 
 
 class MemberRepository(Protocol):
@@ -80,6 +107,12 @@ class ConversationRepository(Protocol):
 
     def list_current_participations(self, conversation_id: str) -> list[Participation]: ...
 
+    def list_user_participations(
+        self, conversation_id: str, user_id: str
+    ) -> list[Participation]:
+        """Todos os periodos de `user_id` na conversa, vigente e encerrados (SPEC-026)."""
+        ...
+
     def get_current_participation(
         self, conversation_id: str, user_id: str
     ) -> Participation | None: ...
@@ -88,11 +121,32 @@ class ConversationRepository(Protocol):
 
     def list_visible_page(
         self, user_id: str, after: tuple[datetime, str] | None, limit: int
-    ) -> list[CurrentParticipation]: ...
+    ) -> list[ListedConversation]:
+        """Conversas com periodo vigente e, pela DEC-086 q1, as de ultimo periodo
+        encerrado, por `(activity_at, id)` decrescente; `after` e o cursor (D9)."""
+        ...
 
     def current_participations_for(
         self, conversation_ids: list[str]
     ) -> dict[str, list[Participation]]: ...
+
+    def user_participations_for(
+        self, user_id: str, conversation_ids: list[str]
+    ) -> dict[str, list[Participation]]:
+        """Todos os periodos de `user_id` em varias conversas, por conversa (SPEC-026)."""
+        ...
+
+    def list_property_channels(self) -> list[PropertyChannel]:
+        """Todos os canais de propriedade, para o passo da reconciliacao (SPEC-026, R4)."""
+        ...
+
+    def mark_property_inactivated(self, conversation_id: str, at: datetime) -> bool:
+        """Grava `property_inactivated_at` se ainda nao estiver gravada; devolve se gravou."""
+        ...
+
+    def clear_property_inactivated(self, conversation_id: str) -> bool:
+        """Limpa `property_inactivated_at`; devolve se havia valor."""
+        ...
 
     def count_current(self, conversation_id: str) -> int: ...
 
@@ -105,7 +159,11 @@ class ConversationRepository(Protocol):
         ...
 
     def open_participation(self, conversation_id: str, participation: Participation) -> bool:
-        """Abre o periodo; devolve False se o colaborador ja tinha um periodo vigente."""
+        """Abre o periodo; devolve False se o colaborador ja tinha um periodo vigente.
+
+        Grava `joined_seq` com o `last_seq` da conversa: exige `lock_conversation` antes,
+        na mesma transacao (SPEC-026, pesquisa R1).
+        """
         ...
 
     def close_participation(
@@ -116,7 +174,11 @@ class ConversationRepository(Protocol):
         reason: LeftReason,
         removed_by: str | None = None,
     ) -> bool:
-        """Encerra o periodo vigente; devolve False se nao havia um."""
+        """Encerra o periodo vigente; devolve False se nao havia um.
+
+        Grava `left_seq` com o `last_seq` da conversa: exige `lock_conversation` antes,
+        na mesma transacao (SPEC-026, pesquisa R1).
+        """
         ...
 
     def update_current_participation(
@@ -127,6 +189,50 @@ class ConversationRepository(Protocol):
         role: ParticipantRole | None = None,
         can_publish: bool | None = None,
     ) -> bool: ...
+
+    # Solicitacoes e perfil restrito (SPEC-023).
+
+    def lock_current_participation(
+        self, conversation_id: str, user_id: str
+    ) -> Participation | None:
+        """Le o periodo vigente com trava da linha ate o fim da transacao (acoes de R5)."""
+        ...
+
+    def save_request_state(
+        self, conversation_id: str, user_id: str, state: RequestState, at: datetime
+    ) -> bool:
+        """Grava `request_status`, `request_status_changed_at` e `request_first_seq` do
+        periodo vigente; devolve False se nao havia um."""
+        ...
+
+    def authorize_continuation(self, conversation_id: str, user_id: str, at: datetime) -> bool:
+        """Preenche `continuation_authorized_at` do periodo vigente, se ainda vazio.
+
+        Devolve True so quando preencheu agora; uma vez preenchida, nao muda (R8).
+        """
+        ...
+
+    def list_request_page(
+        self,
+        user_id: str,
+        status: RequestStatus,
+        after: tuple[datetime, str] | None,
+        limit: int,
+    ) -> list[CurrentParticipation]:
+        """Pagina de Solicitacoes (`pending`) ou Arquivadas (`archived`), da atividade mais
+        recente, so com `last_message_at` e `request_first_seq` preenchidos. `after` e
+        `(last_activity_at, id)` do ultimo item da pagina anterior."""
+        ...
+
+    def list_request_folder(
+        self, user_id: str, status: RequestStatus
+    ) -> list[CurrentParticipation]:
+        """A pasta inteira, na mesma ordem, para a busca e o filtro (R10)."""
+        ...
+
+    def count_pending_requests(self, user_id: str) -> int:
+        """`pendingCount`: solicitacoes `pending` ja visiveis (com mensagem)."""
+        ...
 
 
 class HistoryRepository(Protocol):
@@ -148,19 +254,23 @@ class HistoryRepository(Protocol):
 
 
 @dataclass(frozen=True, slots=True)
-class MessagePage:
-    """Mensagens em ordem crescente de `seq` e se ha mais alem delas."""
-
-    items: tuple[Message, ...]
-    has_more: bool
-
-
-@dataclass(frozen=True, slots=True)
 class ConversationMessageFacts:
     """Ultima mensagem visivel e indicacao de nao lida de uma conversa (pesquisa R9)."""
 
     last_message: Message | None
     has_unread: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ReadAdvance:
+    """O `last_read_seq` do periodo antes e depois de `advance_read` (SPEC-025, T011)."""
+
+    previous: int
+    current: int
+
+    @property
+    def advanced(self) -> bool:
+        return self.current > self.previous
 
 
 class MessageRepository(Protocol):
@@ -188,25 +298,65 @@ class MessageRepository(Protocol):
 
     def get(self, message_id: str) -> Message | None: ...
 
-    def list_page(
+    def list_window(
         self,
         conversation_id: str,
-        *,
-        since: datetime,
-        after_seq: int | None,
+        ranges: Sequence[SeqRange],
+        mode: WindowMode,
+        point: int | None,
         limit: int,
-    ) -> MessagePage:
-        """Mais recentes, ou as primeiras depois de `after_seq`, gravadas desde `since`."""
+    ) -> MessageWindow[Message]:
+        """Janela de mensagens dentro das faixas visiveis (SPEC-026, pesquisa R2).
+
+        So mensagens com `seq` dentro de `ranges` (`visible_ranges`); sem faixa, nada. Os
+        itens vem em ordem crescente de `seq`, com `hasMoreBefore` e `hasMoreAfter`.
+        """
         ...
 
     def facts_for(
-        self, user_id: str, periods: Sequence[tuple[str, datetime, int]]
+        self, user_id: str, periods: Sequence[tuple[str, Sequence[SeqRange], int]]
     ) -> dict[str, ConversationMessageFacts]:
-        """Por conversa `(id, joined_at, last_read_seq)` do periodo vigente de `user_id`."""
+        """Por conversa `(id, faixas visiveis, last_read_seq)` de `user_id`.
+
+        A ultima mensagem e a ultima dentro das faixas; a nao lida so conta na faixa do
+        periodo vigente (`up_to_seq` nulo), acima de `last_read_seq` (SPEC-026, R1).
+        """
         ...
 
-    def advance_read(self, conversation_id: str, user_id: str, last_read_seq: int) -> None:
-        """Avanca o `last_read_seq` do periodo vigente, so para cima e ate o `last_seq`."""
+    def advance_read(
+        self, conversation_id: str, user_id: str, last_read_seq: int
+    ) -> ReadAdvance | None:
+        """Avanca o `last_read_seq` do periodo vigente, so para cima e ate o `last_seq`.
+
+        Trava a linha da participacao e devolve a marca anterior e a nova (SPEC-025, T011),
+        ou `None` sem periodo vigente.
+        """
+        ...
+
+    def retention_cutoff(self, retention_months: int) -> datetime:
+        """Corte do expurgo: `now() - make_interval(months => retention_months)`, no banco.
+
+        SPEC-026, pesquisa R7; o caso de uso fica em `application/message_purge.py`.
+        """
+        ...
+
+    def lock_expired_batch(self, cutoff: datetime, limit: int) -> list[str]:
+        """Ids de ate `limit` mensagens com `created_at < cutoff`, das mais antigas.
+
+        As linhas ficam travadas ate o fim da transacao (`FOR UPDATE SKIP LOCKED`): outra
+        execucao ao mesmo tempo pula as linhas travadas, sem esperar nem repetir.
+        """
+        ...
+
+    def delete_messages(self, message_ids: Sequence[str]) -> int:
+        """Apaga as mensagens pelos ids e devolve quantas foram apagadas."""
+        ...
+
+    def get_many_by_seq(
+        self, keys: Sequence[tuple[str, int]]
+    ) -> dict[tuple[str, int], Message]:
+        """Mensagens por `(conversation_id, seq)`, numa consulta; a chave sem mensagem
+        nao volta. Base do `excerpt` de Solicitacoes (SPEC-023)."""
         ...
 
     # SPEC-031 (T035): edicao da mensagem, na transacao do caso de uso.
@@ -289,6 +439,130 @@ class RealtimeRepository(Protocol):
 
 
 @dataclass(frozen=True, slots=True)
+class ReceiptChange:
+    """Recibos que mudaram numa gravacao (SPEC-025): o intervalo de `seq` das mensagens
+    afetadas, que vai no aviso `receipts`, e quantas foram."""
+
+    from_seq: int
+    to_seq: int
+    messages: int
+
+
+@dataclass(frozen=True, slots=True)
+class ReceiptCounts:
+    """Contagens do status resumido de uma mensagem (data-model, "Status resumido"):
+    quantos participantes do envio contam e, entre eles, quantos receberam e leram."""
+
+    counting: int
+    delivered: int
+    read: int
+
+
+@dataclass(frozen=True, slots=True)
+class MessageReceipts:
+    """Os periodos que podem cobrir o envio de uma mensagem e os recibos dela, por
+    destinatario, para "Informacoes da mensagem" e o evento de recibo."""
+
+    periods: tuple[ParticipationPeriod, ...]
+    receipts: dict[str, Receipt]
+
+
+@dataclass(frozen=True, slots=True)
+class RecipientReceipt:
+    """O recibo de um destinatario numa mensagem de outro autor, para o evento
+    `receipt.updated` (SPEC-025, T030)."""
+
+    message_id: str
+    seq: int
+    author_user_id: str
+    delivered_at: datetime
+    read_at: datetime | None
+
+
+class ReceiptRepository(Protocol):
+    """Recibos de entrega e leitura (`message_receipts`) e a marca `delivered_seq` da
+    participacao - SPEC-025.
+
+    As gravacoes so preenchem o que esta nulo: `delivered_at` e `read_at` nunca voltam
+    nem mudam de valor. A data e hora e a do relogio do banco. Quem chama confere o tipo
+    da conversa (nunca canal); o repositorio grava so mensagens de outro autor gravadas a
+    partir da entrada do periodo vigente de quem recebe.
+    """
+
+    def record_delivery(
+        self, conversation_id: str, message_id: str, recipient_user_id: str
+    ) -> bool:
+        """Grava a entrega de uma mensagem (`confirmDelivery`), sem mexer em
+        `delivered_seq`. Devolve se o recibo foi criado agora."""
+        ...
+
+    def record_delivery_up_to(
+        self, conversation_id: str, recipient_user_id: str, up_to_seq: int
+    ) -> ReceiptChange | None:
+        """Entrega implicita: grava a entrega das mensagens com `seq` em
+        (`delivered_seq`, `up_to_seq`] e avanca `delivered_seq`, limitado ao `last_seq`.
+        Trava a linha da participacao. Devolve `None` quando nenhum recibo mudou."""
+        ...
+
+    def record_read(
+        self,
+        conversation_id: str,
+        recipient_user_id: str,
+        after_seq: int,
+        up_to_seq: int,
+        *,
+        hide_read: bool = False,
+    ) -> ReceiptChange | None:
+        """Leitura das mensagens com `seq` em (`after_seq`, `up_to_seq`]: `read_at` e, se
+        faltava, `delivered_at`. Com `hide_read` (Solicitacoes, DEC-015 q6), so a entrega.
+        Avanca `delivered_seq` ate `up_to_seq`. Devolve `None` quando nenhum recibo mudou."""
+        ...
+
+    def record_read_on_accept(
+        self, conversation_id: str, recipient_user_id: str
+    ) -> ReceiptChange | None:
+        """Leitura no aceite (decisao D4): `read_at` agora nas mensagens do colega com
+        `seq` ate o `last_read_seq` de quem aceitou e `read_at` nulo."""
+        ...
+
+    def counts_for_messages(
+        self, conversation_id: str, message_ids: Sequence[str]
+    ) -> dict[str, ReceiptCounts]:
+        """Contagens do status resumido de cada mensagem, numa consulta so (uma pagina)."""
+        ...
+
+    def message_receipts(self, conversation_id: str, message_id: str) -> MessageReceipts:
+        """Periodos da conversa e recibos de uma mensagem."""
+        ...
+
+    def recipient_receipts(
+        self,
+        conversation_id: str,
+        recipient_user_id: str,
+        from_seq: int,
+        to_seq: int,
+        author_user_ids: Sequence[str],
+    ) -> list[RecipientReceipt]:
+        """Recibos de `recipient_user_id` nas mensagens com `seq` de `from_seq` a `to_seq`
+        cujos autores estao em `author_user_ids`, em ordem de `seq`, sem as excluidas, que
+        nao mostram status (SPEC-031) - SPEC-025, T030."""
+        ...
+
+
+# Situacao de Solicitacoes do colaborador numa conversa (SPEC-023, `request_status`).
+REQUEST_STATUS_ACCEPTED = "accepted"
+
+
+class RequestStatusReader(Protocol):
+    """Le a situacao de Solicitacoes de um colaborador numa conversa (SPEC-023), na
+    transacao de quem chama. Sem o estado (grupo e canal), `accepted`."""
+
+    def request_status(
+        self, repositories: Repositories, conversation_id: str, user_id: str
+    ) -> str: ...
+
+
+@dataclass(frozen=True, slots=True)
 class Repositories:
     """Os repositorios de uma transacao."""
 
@@ -306,6 +580,8 @@ class Repositories:
     link_previews: LinkPreviewRepository
     # SPEC-031 (T034): so inclusao.
     message_versions: MessageVersionRepository
+    # SPEC-025 (T009): recibos de entrega e leitura.
+    receipts: ReceiptRepository
 
 
 class UnitOfWork(Protocol):

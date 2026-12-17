@@ -36,6 +36,10 @@ DEFAULT_REALTIME_PUBLIC_URL = ""
 DEFAULT_REALTIME_FANOUT_CONCURRENCY = 50
 DEFAULT_REALTIME_FANOUT_TIMEOUT_SECONDS = 2.0
 DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS = 30
+# Expurgo das mensagens (SPEC-026, pesquisa R7; ADR-059, itens 1 e 2): prazo de guarda em
+# meses, contado do envio, e tamanho de cada lote apagado numa transacao.
+DEFAULT_MESSAGE_RETENTION_MONTHS = 60
+DEFAULT_MESSAGE_PURGE_BATCH_SIZE = 500
 # Previa de links (SPEC-032, ADR-051; pesquisa R6 e R9). Os padroes sao os do modelo de
 # dados da spec. `CHAT_LINK_PREVIEW_TEST_ALLOWED_HOSTS` libera nomes internos para a busca
 # nos testes de integracao e so e aceita nos mesmos ambientes sem token de servico (N14).
@@ -106,6 +110,8 @@ class ChatSettings:
     realtime_fanout_concurrency: int = DEFAULT_REALTIME_FANOUT_CONCURRENCY
     realtime_fanout_timeout_seconds: float = DEFAULT_REALTIME_FANOUT_TIMEOUT_SECONDS
     realtime_expiry_check_seconds: int = DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS
+    message_retention_months: int = DEFAULT_MESSAGE_RETENTION_MONTHS
+    message_purge_batch_size: int = DEFAULT_MESSAGE_PURGE_BATCH_SIZE
     link_preview: LinkPreviewSettings = LinkPreviewSettings()
     message_edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
 
@@ -149,6 +155,14 @@ def load_chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
         ),
         realtime_expiry_check_seconds=_read_positive_int(
             source, "CHAT_REALTIME_EXPIRY_CHECK_SECONDS", DEFAULT_REALTIME_EXPIRY_CHECK_SECONDS
+        ),
+        # Valor invalido (zero, negativo ou texto) impede a carga e, com ela, a rotina de
+        # expurgo de comecar, sem apagar nada (pesquisa R7).
+        message_retention_months=_read_positive_int(
+            source, "CHAT_MESSAGE_RETENTION_MONTHS", DEFAULT_MESSAGE_RETENTION_MONTHS
+        ),
+        message_purge_batch_size=_read_positive_int(
+            source, "CHAT_MESSAGE_PURGE_BATCH_SIZE", DEFAULT_MESSAGE_PURGE_BATCH_SIZE
         ),
         message_edit_window_seconds=_read_positive_int(
             source, "CHAT_MESSAGE_EDIT_WINDOW_SECONDS", DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS

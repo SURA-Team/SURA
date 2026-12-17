@@ -1,5 +1,5 @@
 """Rotas das mensagens: `sendMessage`, `listConversationMessages`, `markConversationRead`
-e, da SPEC-031, `editMessage` e `deleteMessage`."""
+e, da SPEC-031, `editMessage` e `deleteMessage`, e, da SPEC-025, `getMessageInfo`."""
 
 from __future__ import annotations
 
@@ -14,6 +14,8 @@ from chat_api.api.dependencies import (
     get_message_change_service,
     get_message_service,
     get_principal,
+    get_profile_resolver,
+    get_receipt_service,
 )
 from chat_api.api.schemas.messages import (
     EditMessageInput,
@@ -21,6 +23,7 @@ from chat_api.api.schemas.messages import (
     MessagesQuery,
     SendMessageInput,
     present_message,
+    present_message_info,
 )
 from chat_api.api.schemas.saved_messages import present_listed_message
 from chat_api.api.validation import NoQuery, validate_query
@@ -29,6 +32,8 @@ from chat_api.application.message_change_service import (
     MessageChangeService,
 )
 from chat_api.application.message_service import MessageService
+from chat_api.application.profile_resolver import ProfileResolver
+from chat_api.application.receipt_service import ReceiptService
 from chat_api.domain.permissions import Principal
 
 router = APIRouter(prefix="/api/v1/chat", tags=["Mensagens"])
@@ -77,19 +82,23 @@ def list_conversation_messages(
     access_token: AccessTokenDep,
     correlation_id: CorrelationIdDep,
 ) -> SuccessResponse:
-    """Mensagens do periodo vigente, em ordem crescente de `seq`."""
+    """Janela de mensagens dos periodos da pessoa, em ordem crescente de `seq` (SPEC-026)."""
 
     query = validate_query(MessagesQuery, request)
     page = service.list_conversation_messages(
         principal,
         conversation_id,
-        after_seq=query.afterSeq,
-        limit=query.limit,
+        window=query.window(),
         access_token=access_token,
         correlation_id=correlation_id,
     )
     return build_success_response(
-        {"items": [present_listed_message(item) for item in page.items], "hasMore": page.has_more}
+        {
+            "items": [present_listed_message(item) for item in page.items],
+            "hasMore": page.has_more,
+            "hasMoreBefore": page.has_more_before,
+            "hasMoreAfter": page.has_more_after,
+        }
     )
 
 
@@ -104,11 +113,14 @@ def mark_conversation_read(
     body: Annotated[MarkReadInput, Body()],
     principal: PrincipalDep,
     service: ServiceDep,
+    correlation_id: CorrelationIdDep,
 ) -> Response:
     """Avanca o ultimo `seq` visto; valor menor que o gravado nao muda nada (204)."""
 
     validate_query(NoQuery, request)
-    service.mark_conversation_read(principal, conversation_id, body.lastReadSeq)
+    service.mark_conversation_read(
+        principal, conversation_id, body.lastReadSeq, correlation_id=correlation_id
+    )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -182,3 +194,39 @@ def delete_message(
         correlation_id=correlation_id,
     )
     return build_success_response(present_message(view))
+
+
+# --- SPEC-025 (T045): informacoes da mensagem -----------------------------------------
+
+ReceiptServiceDep = Annotated[ReceiptService, Depends(get_receipt_service)]
+ProfileResolverDep = Annotated[ProfileResolver, Depends(get_profile_resolver)]
+
+
+@router.get(
+    "/conversations/{conversationId}/messages/{messageId}/info",
+    operation_id="getMessageInfo",
+)
+def get_message_info(
+    request: Request,
+    conversation_id: ConversationIdPath,
+    message_id: MessageIdPath,
+    principal: PrincipalDep,
+    receipts: ReceiptServiceDep,
+    profiles: ProfileResolverDep,
+    access_token: AccessTokenDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Quem recebeu e quem leu a propria mensagem, participante por participante (FR-003,
+    FR-007); so o autor, nunca no canal (FR-004)."""
+
+    validate_query(NoQuery, request)
+    assert principal.user_id is not None  # `get_principal` recusa o token sem `sub`.
+    view = receipts.get_message_info(
+        principal.user_id,
+        conversation_id,
+        message_id,
+        profiles=profiles,
+        access_token=access_token,
+        correlation_id=correlation_id,
+    )
+    return build_success_response(present_message_info(view))
