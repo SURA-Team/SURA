@@ -37,8 +37,10 @@ export async function inactivateUser(id, { reason, primaryManagers } = {}, conte
 
 /**
  * `transferUser` (TASK-USER-018): `{ propertyId, sectorId, jobTitleId, roles?,
- * primaryManagers? }`. `roles` só vai quando o cargo muda; `primaryManagers`,
- * opcional, é o novo principal da origem (SPEC-013). Devolve `{ user, warnings }`:
+ * primaryManagers?, expectedLink? }`. `roles` só vai quando o cargo muda;
+ * `primaryManagers`, opcional, é o novo principal da origem (SPEC-013);
+ * `expectedLink`, opcional, é o vínculo mostrado a quem transfere, e outro
+ * vínculo volta `USER_LINK_CHANGED` (SPEC-018). Devolve `{ user, warnings }`:
  * o usuário com o novo vínculo e os avisos sobre os responsáveis da propriedade,
  * como `PROPERTY_MANAGERS_LIMIT_REACHED`.
  */

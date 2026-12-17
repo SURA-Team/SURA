@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 
 import pytest
@@ -21,6 +21,8 @@ from users_api.application.errors import (
     AuthorizationCacheUnavailableError,
     InvalidFieldError,
     PermissionDeniedError,
+    TransferSameDestinationError,
+    UserLinkChangedError,
 )
 from users_api.application.ports.invitation import StructureUnavailableError
 from users_api.application.ports.property_managers import (
@@ -484,6 +486,47 @@ def test_PrimaryManagersVazioNaMesmaPropriedadeEAceito(fakes: Fakes) -> None:
     assert fakes.committed
     # Na mesma propriedade, `primaryManagers` nao vai ao org-api.
     assert {change.primary_managers for _, _, change in fakes.changes} == {None}
+
+
+# Vinculo esperado (SPEC-018, pesquisa D2) ------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "subject_link",
+    [
+        OfficialLinkIds("property-3", "sector-reception", "jt-recep"),
+        OfficialLinkIds("property-1", "sector-kitchen", "jt-recep"),
+        OfficialLinkIds("property-1", "sector-reception", "jt-gerente"),
+        None,
+    ],
+    ids=["propriedade", "setor", "cargo", "sem-vinculo"],
+)
+def test_VinculoDiferenteDoEsperadoERecusadoAntesDeQualquerChamada(fakes: Fakes, subject_link) -> None:
+    fakes.subject_link = subject_link
+    service, audit = _service(fakes)
+
+    with pytest.raises(UserLinkChangedError):
+        service.transfer(
+            _principal(), "recep", replace(OTHER_PROPERTY, expected_link=ORIGIN), "token-1", "corr-1"
+        )
+
+    assert fakes.events == []
+    assert audit.events == []
+
+
+def test_VinculoEsperadoIgualAoAtualTransfere(fakes: Fakes) -> None:
+    _transfer(fakes, replace(OTHER_PROPERTY, expected_link=ORIGIN))
+
+    assert fakes.committed
+
+
+def test_DestinoIgualAoAtualRespondeAntesDoVinculoEsperado(fakes: Fakes) -> None:
+    fakes.subject_link = OTHER_PROPERTY.target
+
+    with pytest.raises(TransferSameDestinationError):
+        _transfer(fakes, replace(OTHER_PROPERTY, expected_link=ORIGIN))
+
+    assert fakes.events == []
 
 
 # Avisos ---------------------------------------------------------------------------------

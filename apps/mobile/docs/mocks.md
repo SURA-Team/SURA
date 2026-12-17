@@ -148,6 +148,7 @@ deriva as permissões do access token.
 | --- | --- |
 | `listProperties({ page, pageSize, search, filters, sortOrder })` | `{ items, pagination }`, ordenado pelo nome (`asc` por padrão, `desc` com `sortOrder: "desc"`). Sem `filters.status`, só `active` e `implementation`; `status: "inactive"` devolve as inativas. A busca ignora caixa, acento e a máscara do CNPJ. Os itens não trazem `history` nem `sectors`. Página além da última devolve a última. |
 | `getProperty(id)` | `{ property, etag }`. Inexistente: 404 `PROPERTY_NOT_FOUND`. |
+| `listPropertyLinkedUsers(id, { page, pageSize, search }, { roles })` | `{ items, pagination }` com os usuários do mock vinculados à propriedade, sem os convites, por nome e com quem não tem nome por último (SPEC-018). A busca é só no nome. Na primeira página sem busca, traz `pendingInvitationsCount`. Sem `users.links.read`: 403. |
 | `getPropertyFormOptions()` | `{ types, statuses, states }`, cada opção `{ label, value }`. |
 | `listPropertyManagers({ query, limit })` | `{ items }` com `id`, `name`, `phone` e `email`, no máximo `limit` (padrão 8). Ignora caixa e acento; `query` vazia devolve o início da lista. |
 | `createProperty(input, { roles })` | A propriedade criada, com `code` (`PRO-0001`), `collaboratorsCount: 0` e os setores do seu tipo. |
@@ -555,6 +556,9 @@ sempre dentro do prazo e "expirado" sempre fora dele.
 | Troca de cargo sem perfis | `transferUser` com cargo novo e `roles: []` | 409 `USER_WITHOUT_ROLES`, exceto para Marina Souza (`MOCK_ADMIN_USER_EMAILS`) |
 | Destino igual | `transferUser` com a propriedade, o setor e o cargo atuais | 409 `TRANSFER_SAME_DESTINATION` (a tela desabilita "Transferir" antes) |
 | Transferência indisponível | Transferir **Paulo Indisponível** | 503 `SERVICE_UNAVAILABLE`; o vínculo continua o mesmo |
+| Fora do alcance | Transferir **Patrícia Alves**, da Sede São Paulo (`MOCK_TRANSFER_OUT_OF_REACH_EMAIL`) | 403 `FORBIDDEN`, sempre |
+| Vínculo mudou | `transferUser` com `expectedLink` diferente do vínculo atual | 409 `USER_LINK_CHANGED`; incompleto ou com campo desconhecido, 400 `VALIDATION_ERROR` em `expectedLink` |
+| Transferência em lote | `/properties/property-4/collaborators` (Rede Andrade Manaus), com `admin@sura.test` | Seis colaboradores, um sem nome, e o bloco de convites. Para a Rede Andrade Belém, todos vão. Para uma sede, quem é da Recepção é recusado, porque o setor não existe lá |
 | E-mail já usado | Convidar `carlos.menezes@redeandrade.com.br` ou `debora.campos@gmail.com` | 409 `USER_EMAIL_ALREADY_IN_USE` |
 | Convite pendente | Convidar `ana.lima@gmail.com` | 409 `USER_INVITATION_ALREADY_PENDING` |
 | Usuário inativo | Convidar `joao.pereira@redeandrade.com.br` | 409 `USER_EMAIL_BELONGS_TO_INACTIVE_USER` |

@@ -69,7 +69,7 @@ Inativar:
 | Cadastro que informa a situação | O cadastro é recusado: a propriedade é criada sempre Ativa |
 | Edição que leva a propriedade para Inativa ou a tira de Inativa | A edição é recusada: a inativação e a reativação têm ações próprias |
 | Propriedade alterada por outra pessoa durante a edição | A edição não é salva; o colaborador recarrega a propriedade e vê o que mudou |
-| Inativação com usuários de vínculo ativo | A inativação é bloqueada, e o colaborador é informado da quantidade de usuários a transferir ou inativar antes e, separada, da quantidade de convites pendentes que seriam cancelados. **Ver colaboradores** abre a tela de usuários filtrada pela propriedade |
+| Inativação com usuários de vínculo ativo | A inativação é bloqueada, e o colaborador é informado da quantidade de usuários a transferir ou inativar antes e, separada, da quantidade de convites pendentes que seriam cancelados. **Ver colaboradores** abre a lista dos colaboradores vinculados à propriedade, de onde eles são transferidos |
 | Inativação com convites pendentes | A inativação não é bloqueada: os convites são cancelados, quem enviou cada convite é notificado no aplicativo, com o motivo, e o convidado pode receber novo convite para outra propriedade |
 | Propriedade já inativa | A inativação é recusada |
 | Serviço de Arquivos indisponível | A propriedade é exibida sem a foto, e o restante dos dados aparece normalmente |
@@ -115,7 +115,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 - [ ] Uma edição feita sobre uma versão desatualizada da propriedade é recusada.
 - [ ] Uma edição que informa a situação é recusada.
 - [ ] A inativação de propriedade com usuários de vínculo ativo é bloqueada, com a quantidade de usuários informada e, separada, a de convites pendentes que seriam cancelados.
-- [ ] No bloqueio da inativação, **Ver colaboradores** abre a tela de usuários filtrada pela propriedade.
+- [ ] No bloqueio da inativação, **Ver colaboradores** abre a lista dos colaboradores vinculados à propriedade.
 - [ ] A inativação de propriedade com convites pendentes é concluída, e esses convites passam à situação cancelado.
 - [ ] A confirmação da inativação informa, separada da de usuários, a quantidade de convites pendentes que serão cancelados.
 - [ ] Uma transferência pendente não impede a inativação da propriedade.
@@ -145,7 +145,7 @@ Os campos obrigatórios, a situação na criação, o código interno, a retirad
 
 Os convites pendentes não impedem a inativação: são cancelados automaticamente, e quem enviou cada convite é notificado no aplicativo, com o motivo; o convidado pode receber novo convite para outra propriedade. A confirmação informa a quantidade de convites que serão cancelados, separada da de usuários. Fonte: decisões de Eduardo Kipper de 2026-10-31, registradas na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: os convites pendentes impedirem a inativação, como na `RN-ORG-16` (em revisão); a soma de usuários e convites em um único número, decidida por Guilherme Fischer em 2026-10-31. O bloqueio mostra os usuários e, separados, os convites pendentes que seriam cancelados, por decisão de Guilherme Fischer de 2026-11-07, registrada na TASK-DOC-066. Opção não escolhida: o bloqueio mostrar só os usuários.
 
-**Ver colaboradores**, no bloqueio, abre a tela de usuários com o filtro da propriedade que se tentou inativar, por decisão de Eduardo Kipper e Bianca Volpato de 2026-11-03, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: a tela de colaboradores vinculados da TASK-ORG-034, com o rótulo "Ver colaboradores" ou "Ver vínculos", e o bloqueio sem ação.
+**Ver colaboradores**, no bloqueio, abre a lista dos colaboradores vinculados à propriedade, para transferi-los, pela [DEC-075](https://suricatotask.lovable.app/decisoes) q6, aplicada na [SPEC-018 — Transferência de colaboradores](../../../../specs/018-transferencia-de-colaboradores/spec.md). Ela substitui, só para a propriedade, a decisão de Eduardo Kipper e Bianca Volpato de 2026-11-03, que abria a tela de usuários filtrada, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas em 2026-11-03: a tela de colaboradores vinculados da TASK-ORG-034, com o rótulo "Ver colaboradores" ou "Ver vínculos", e o bloqueio sem ação.
 
 A notificação do cancelamento dos convites vai, no aplicativo, para quem enviou cada convite, por decisão de Eduardo Kipper de 2026-11-05, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md). Opções não escolhidas: por e-mail, ou por e-mail e no aplicativo.
 

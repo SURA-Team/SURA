@@ -9,6 +9,7 @@ const {
   getPropertyFormOptions,
   inactivateProperty,
   listProperties,
+  listPropertyLinkedUsers,
   listPropertyManagers,
   lookupPropertyAddress,
   updateProperty,
@@ -28,6 +29,7 @@ const {
 } = require("../mocks/fixtures/property-form-fixtures");
 const { ROLES } = require("../permissions/roles");
 const { listUsers } = require("../users/users-service");
+const { listPropertyUserLinks } = require("../users/users-service.mock");
 const { PENDING_INVITATION_STATUSES, USER_STATUS } = require("../users/user-status");
 
 // Situações que contam como vínculo com a propriedade (`countPropertyLinks`).
@@ -977,5 +979,86 @@ describe("SPEC-013 — responsáveis na edição", () => {
 
     expect(property.status).toBe("inactive");
     expect(property).not.toHaveProperty("managers");
+  });
+});
+
+// SPEC-018, T005: os colaboradores vinculados, com os usuários do mock.
+describe("SPEC-018 — listPropertyLinkedUsers (mock)", () => {
+  const ADMIN = { roles: [ROLES.ADMIN] };
+
+  async function namesOf(params, context = ADMIN) {
+    const { items } = await listPropertyLinkedUsers("property-4", { pageSize: 10, ...params }, context);
+    return items.map((item) => item.name ?? null);
+  }
+
+  it("traz só quem tem vínculo, por nome, com quem não tem nome por último", async () => {
+    // Rede Andrade Manaus também tem convites, pendentes e cancelado, que não
+    // entram. Débora Campos ainda não fez o autocadastro: vem sem nome.
+    expect(await namesOf()).toEqual([
+      "Bruno Tavares",
+      "Carlos Menezes",
+      "Fernanda Lima",
+      "Otávio Prates",
+      "Rafael Costa",
+      null,
+    ]);
+    expect(await usersOf("property-4", LINKED_STATUSES)).toBe(6);
+  });
+
+  it("devolve os campos do `LinkedUser`, com o setor e o cargo do vínculo", async () => {
+    const { items } = await listPropertyLinkedUsers("property-4", { pageSize: 10 }, ADMIN);
+
+    expect(items[1]).toEqual({
+      id: "user-2",
+      name: "Carlos Menezes",
+      email: "carlos.menezes@redeandrade.com.br",
+      sector: { id: "sector-recepcao", name: "Recepção" },
+      jobTitle: { id: "job-title-recepcionista", name: "Recepcionista" },
+    });
+    expect(items[5]).not.toHaveProperty("name");
+  });
+
+  it("sem `users.personalData.read`, o e-mail não existe no objeto", () => {
+    // Nenhum perfil do mock lê os vínculos sem ler os dados pessoais: a regra é
+    // conferida na função que monta os itens.
+    const { items } = listPropertyUserLinks("property-4", { page: 1, pageSize: 10 }, MANAGER);
+
+    expect(items).toHaveLength(6);
+    items.forEach((item) => expect(item).not.toHaveProperty("email"));
+  });
+
+  it("pagina e busca no nome, sem diferenciar maiúsculas e acentos", async () => {
+    const third = await listPropertyLinkedUsers("property-4", { page: 3, pageSize: 2 }, ADMIN);
+
+    expect(third.items.map((item) => item.name)).toEqual(["Rafael Costa", undefined]);
+    expect(third.pagination).toEqual({ page: 3, pageSize: 2, totalItems: 6, totalPages: 3 });
+    expect(await namesOf({ search: "OTAVIO" })).toEqual(["Otávio Prates"]);
+    // Não procura no e-mail nem no cargo.
+    expect(await namesOf({ search: "redeandrade" })).toEqual([]);
+    expect(await namesOf({ search: "recepcionista" })).toEqual([]);
+  });
+
+  it("a quantidade de convites só vem na primeira página, sem busca", async () => {
+    const pendingInvitationsCount = await usersOf("property-4", PENDING_INVITATION_STATUSES);
+    const read = (params) => listPropertyLinkedUsers("property-4", { pageSize: 2, ...params }, ADMIN);
+
+    expect(await read({ page: 1 })).toMatchObject({ pendingInvitationsCount });
+    expect(await read({ page: 2 })).not.toHaveProperty("pendingInvitationsCount");
+    expect(await read({ page: 1, search: "ana" })).not.toHaveProperty("pendingInvitationsCount");
+  });
+
+  it("sem `users.links.read`, recusa com a permissão que falta", async () => {
+    await expect(listPropertyLinkedUsers("property-4", {}, HR)).rejects.toMatchObject({
+      status: 403,
+      code: "FORBIDDEN",
+      details: { requiredPermission: "users.links.read" },
+    });
+  });
+
+  it("responde 404 para a propriedade que não existe", async () => {
+    await expect(listPropertyLinkedUsers("property-999", {}, ADMIN)).rejects.toMatchObject({
+      status: 404,
+      code: "PROPERTY_NOT_FOUND",
+    });
   });
 });

@@ -1179,7 +1179,7 @@ O usuário em situação de convite — convidado, convite expirado ou convite c
 
 Fonte: decisão [DOC-069](https://suricatotask.lovable.app/decisoes), pergunta q2, do Tech Lead, confirmada em 2026-11-06 na aba Decisões do Suricato e registrada na [TASK-DOC-069](../../09-tasks/documentacao/task-doc-069-decidir-a-transferencia-em-lote-e-o-vinculo-do-colaborador.md): o convite "permanece na propriedade/setor/cargo" e é cancelado na inativação ou na retirada do vínculo. A regra é coerente com a operação `transferUser` do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), aprovado, que recusa o convite com `USER_INVALID_STATE` por decisão do Tech Lead de 2026-10-23; com a FEAT-USER-012, aprovada, que prevê o cancelamento e o novo convite; com a `RN-ORG-16` e a `RN-ORG-58`, por decisão do Tech Lead de 2026-10-07; e com o `users-api` da branch `dev`. A [TASK-ORG-034](../../09-tasks/frontend/task-org-034-atualizar-colaboradores-vinculados-e-transferencia.md) lista os convites pendentes na tela de colaboradores vinculados, mas não define que eles sejam transferidos.
 
-> **PENDENTE:** como a tela de colaboradores vinculados da propriedade trata os convites pendentes. Recomendação do executor: mostrá-los separados dos colaboradores, com aviso de que não são transferidos. Responsável: UX/UI.
+A tela de colaboradores vinculados da propriedade mostra os convites pendentes num bloco separado, fora da seleção, com o aviso de que serão cancelados ao inativar a propriedade, por decisão da UX/UI na [DEC-075](https://suricatotask.lovable.app/decisoes) q2, aplicada na [SPEC-018 — Transferência de colaboradores](../../../specs/018-transferencia-de-colaboradores/spec.md).
 
 ### RN-USER-109 — Transferência imediata
 

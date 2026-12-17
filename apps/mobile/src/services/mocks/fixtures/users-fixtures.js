@@ -206,6 +206,16 @@ export const MOCK_ADMIN_USER_EMAILS = Object.freeze(["marina.souza@redeandrade.c
 /** Cenário determinístico de indisponibilidade, pelo e-mail do usuário. */
 export const MOCK_INACTIVATION_UNAVAILABLE_EMAIL = "paulo.indisponivel@redeandrade.com.br";
 
+/**
+ * Cargo igual ou superior ao de quem transfere (ADR-030): o mock não tem a
+ * árvore de cargos, e a transferência deste usuário é sempre recusada com
+ * `FORBIDDEN` (SPEC-018). Ele fica na Sede São Paulo, com quem falha por
+ * indisponibilidade e com quem pode ser transferido para outra sede; para um
+ * hotel, que não tem os setores da sede, a recusa é `VALIDATION_ERROR` em
+ * `sectorId`.
+ */
+export const MOCK_TRANSFER_OUT_OF_REACH_EMAIL = "patricia.alves@redeandrade.com.br";
+
 function emailOf(firstName, lastName) {
   return `${slugOf(firstName)}.${slugOf(lastName)}@redeandrade.com.br`.replace(/-/g, "");
 }

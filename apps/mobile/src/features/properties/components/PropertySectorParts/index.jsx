@@ -22,7 +22,7 @@ export function SectorInfoNote({ message, style }) {
  * Aviso flutuante do PROP 09.23 ("Aviso flutuante"), que some sozinho. Quem usa
  * guarda a mensagem e a apaga em `onHide`.
  */
-export function SectorSavedNotice({ message, onHide }) {
+export function SectorSavedNotice({ message, onHide, style }) {
   useEffect(() => {
     if (!message) return undefined;
 
@@ -38,7 +38,7 @@ export function SectorSavedNotice({ message, onHide }) {
       accessibilityLiveRegion="polite"
       accessibilityRole="alert"
       pointerEvents="none"
-      style={styles.saved}
+      style={[styles.saved, style]}
     >
       <Icon color={SAVED_ICON} name="check-circle" size={20} />
       <Text style={styles.savedText}>{message}</Text>

@@ -46,6 +46,21 @@ export async function getProperty(id) {
   return { property: data, etag };
 }
 
+/**
+ * `listPropertyLinkedUsers` (SPEC-018): a propriedade inteira, sem `sectorId`.
+ * `search` procura no nome, sem diferenciar maiúsculas e acentos.
+ */
+export async function listPropertyLinkedUsers(id, { page = 1, pageSize, search = "" } = {}) {
+  return apiRequest(
+    `/properties/${encodeURIComponent(id)}/linked-users${toQueryString({
+      page,
+      pageSize,
+      search: search.trim(),
+    })}`,
+    { authenticated: true },
+  );
+}
+
 export async function getPropertyFormOptions() {
   return apiRequest("/properties/form-options", { authenticated: true });
 }

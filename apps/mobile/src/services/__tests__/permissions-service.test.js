@@ -67,6 +67,15 @@ describe("getUserPermissions", () => {
     });
   });
 
+  it("só o administrador lê os colaboradores vinculados (SPEC-018)", async () => {
+    const LINKS_READ_PERMISSION = "users.links.read";
+
+    await expect(getUserPermissions({ roles: [ROLES.ADMIN] })).resolves.toContain(LINKS_READ_PERMISSION);
+    for (const role of [ROLES.HR, ROLES.MANAGER, ROLES.EMPLOYEE]) {
+      await expect(getUserPermissions({ roles: [role] })).resolves.not.toContain(LINKS_READ_PERMISSION);
+    }
+  });
+
   describe("edição de setores", () => {
     const SECTORS_UPDATE_PERMISSION = "structures.sectors.update";
 

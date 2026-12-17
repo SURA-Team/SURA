@@ -85,6 +85,8 @@ ERROR_CODE_CATALOG = frozenset(
         "ADDRESS_NOT_FOUND",
         # `transferUser` no contrato de Usuarios (TASK-USER-017)
         "TRANSFER_SAME_DESTINATION",
+        # `transferUser` com `expectedLink` no contrato de Usuarios (SPEC-018)
+        "USER_LINK_CHANGED",
         # `transferUser` e `inactivateUser` no contrato de Usuarios (SPEC-013, ADR-040)
         "USER_IS_PRIMARY_PROPERTY_MANAGER",
         # Perfis e permissoes (contrato de Usuarios e ADR-030)

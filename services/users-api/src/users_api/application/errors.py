@@ -141,6 +141,10 @@ class TransferSameDestinationError(Exception):
     """O destino da transferencia e o vinculo atual (`TRANSFER_SAME_DESTINATION`)."""
 
 
+class UserLinkChangedError(Exception):
+    """O vinculo atual nao e o `expectedLink` da transferencia (`USER_LINK_CHANGED`, SPEC-018)."""
+
+
 class CpfAlreadyInUseError(Exception):
     """O CPF do autocadastro ja esta em outro usuario (`USER_CPF_ALREADY_IN_USE`)."""
 
