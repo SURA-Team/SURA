@@ -55,7 +55,7 @@ from users_api.application.ports.permission_resolver import (
 )
 from users_api.application.ports.property_managers import PropertyManagers
 from users_api.application.ports.structure_names import StructureNames
-from users_api.application.ports.transfer import JobTitleHierarchy
+from users_api.application.ports.transfer import JobTitleHierarchy, TransferRepository
 from users_api.application.ports.user_directory import UserDirectory
 from users_api.application.ports.user_link_repository import UserLinkRepository
 from users_api.application.ports.user_lookup_repository import UserLookupRepository
@@ -130,6 +130,9 @@ from users_api.infrastructure.postgres_job_title_roles_repository import (
 )
 from users_api.infrastructure.postgres_official_link_repository import (
     PostgresOfficialLinkRepository,
+)
+from users_api.infrastructure.postgres_transfer_repository import (
+    PostgresTransferRepository,
 )
 from users_api.infrastructure.postgres_user_directory import PostgresUserDirectory
 from users_api.infrastructure.postgres_user_link_repository import (
@@ -351,6 +354,22 @@ def get_chat_member_sync() -> ChatMemberSync:
     )
 
 
+@lru_cache
+def get_job_title_hierarchy() -> JobTitleHierarchy:
+    """Arvore de cargos de Estrutura, da transferencia e do convite (ADR-030).
+
+    Mesmo cliente e circuit breaker da validacao do vinculo.
+    """
+
+    return OrgApiJobTitleHierarchy(cast(OrgApiStructureDirectory, get_structure_directory()))
+
+
+def get_inactivation_requester_links() -> TransferRepository:
+    """Vinculo e `admin` de quem inativa e de quem e inativado (travas do ADR-030)."""
+
+    return PostgresTransferRepository(get_session_factory())
+
+
 def get_user_inactivation_service(
     repository: Annotated[InactivationRepository, Depends(get_inactivation_repository)],
     revoker: Annotated[SessionRevoker, Depends(get_session_revoker)],
@@ -359,6 +378,8 @@ def get_user_inactivation_service(
     names: Annotated[UserRepository, Depends(get_user_repository)],
     chat_members: Annotated[ChatMemberSync, Depends(get_chat_member_sync)],
     structure_names: Annotated[StructureNames, Depends(get_structure_names)],
+    transfers: Annotated[TransferRepository, Depends(get_inactivation_requester_links)],
+    hierarchy: Annotated[JobTitleHierarchy, Depends(get_job_title_hierarchy)],
 ) -> UserInactivationService:
     return UserInactivationService(
         repository,
@@ -367,6 +388,8 @@ def get_user_inactivation_service(
         chat_members,
         property_managers=property_managers,
         names=names,
+        transfers=transfers,
+        hierarchy=hierarchy,
         structure_names=structure_names,
     )
 
@@ -471,16 +494,6 @@ def get_temporary_password_revoker() -> TemporaryPasswordRevoker:
         max_retries=settings.auth_api_max_retries,
         env=settings.sura_env,
     )
-
-
-@lru_cache
-def get_job_title_hierarchy() -> JobTitleHierarchy:
-    """Arvore de cargos de Estrutura, da transferencia e do convite (ADR-030).
-
-    Mesmo cliente e circuit breaker da validacao do vinculo.
-    """
-
-    return OrgApiJobTitleHierarchy(cast(OrgApiStructureDirectory, get_structure_directory()))
 
 
 def get_invitation_service(

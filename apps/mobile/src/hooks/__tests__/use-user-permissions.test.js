@@ -192,6 +192,35 @@ describe("useUserPermissionsState", () => {
     expect(result.current.permissions).toEqual(["users.users.read", "users.users.transfer"]);
   });
 
+  // SPEC-015, research D6: o escopo do convite sai das concessões e do vínculo.
+  it("expõe as concessões com o escopo e o vínculo lido", async () => {
+    const grants = [{ code: "users.invitations.create", scope: "sector" }];
+    getUserGrants.mockResolvedValue(grants);
+    getMyProfile.mockResolvedValue(OWN_PROFILE);
+
+    const result = renderHook();
+    expect(result.current).toMatchObject({ grants: [], link: null });
+    await flushPromises();
+
+    expect(result.current.grants).toEqual(grants);
+    expect(result.current.link).toEqual(OWN_LINK);
+
+    // No logout, as concessões e o vínculo saem na hora.
+    mockAuth.user = null;
+    result.rerender();
+    expect(result.current).toMatchObject({ grants: [], link: null });
+  });
+
+  it("sem concessão com escopo, o vínculo exposto é nulo", async () => {
+    getUserGrants.mockResolvedValue(codes("users.invitations.create"));
+
+    const result = renderHook();
+    await flushPromises();
+
+    expect(result.current.grants).toEqual(codes("users.invitations.create"));
+    expect(result.current.link).toBeNull();
+  });
+
   it("a concessão sem escopo, de outro perfil, prevalece", async () => {
     getUserGrants.mockResolvedValue([
       { code: "users.users.read", scope: "property" },
@@ -230,6 +259,7 @@ describe("useUserPermissionsState", () => {
 
     expect(result.current).toMatchObject({
       permissions: ["files.files.read"],
+      link: null,
       isLoaded: true,
       hasError: true,
     });

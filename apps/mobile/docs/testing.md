@@ -222,7 +222,7 @@ conversas" pelo cursor, o convite do primeiro acesso (CHAT 22.03), o botão
 `conversation-screen.test.js` (T038) abre a conversa: no canal geral, sem a
 permissão de publicar, a área das mensagens aparece e o campo de escrever não
 (cenário 2.6); com a permissão (cenário 2.7) e no canal da propriedade (cenário
-2.8), o campo aparece, desabilitado até a SPEC-024; sem o campo, aparece o
+2.8), o campo aparece, com o enviar desabilitado enquanto está vazio; sem o campo, aparece o
 aviso com o cadeado, também na conversa só leitura, e, na conversa 1 pra 1 com o colega inativo (T057,
 cenário 1.4), o nome com "(inativo)" e sem o campo, mesmo com `canPublish`; e os
 estados de sem conexão e de conversa não encontrada.
@@ -258,6 +258,40 @@ publicar (cenário 4.6); e sem "Sair" nem ações de dono no canal geral e no da
 propriedade (cenário 4.5), em que o detalhe mostra só a quantidade de participantes e o
 aviso de que o canal acompanha a lotação (CHAT 22.14).
 
+As mensagens da SPEC-024 rodam sobre o mock de cliente e o mock da conexão em
+tempo real, com o `expo-crypto` e o `expo-network` simulados.
+`src/features/chat/__tests__/conversation-messages.test.js` (T033) abre a
+conversa: as mensagens em ordem, com autor, data e hora (cenário 1.1); a nova
+pelo evento, sem recarregar; o evento repetido sem duplicar; a enviada na
+posição do `seq` (cenário 1.3); a de outro aparelho do mesmo colaborador
+(cenário 1.4); o "Enviando…"; emoji e quebras de linha; a marca de leitura ao
+abrir e, para o que chega, só com interação recente; e a conversa 1 pra 1 vazia
+(CHAT 24.03). `conversation-list-realtime.test.js` (T034) cobre a lista: a
+prévia ("Você: …", "<autor>: …" ou só o texto) e o ponto de não lida; a
+conversa que recebe mensagem no topo, sem recarregar a lista; a conversa que
+ainda não estava na lista; e a conversa aberta, que não fica como não lida.
+`composer.test.js` (T035) cobre o campo de escrever: o enviar desabilitado sem
+texto ou só com espaços (cenário 1.5), o aviso acima de 4.000 caracteres
+(cenário 1.6) e o toque duplo com um envio só. `send-permission.test.js` (T051)
+cobre quem escreve: o campo ausente sem `canPublish` ou com `readOnly` (CHAT
+24.08), as recusas 404, 409 e 403 do envio e a sessão expirada, com o mesmo
+`clientMessageId` depois da renovação. `offline-and-retry.test.js` (T060 e
+T077) cobre a falta de conexão: o aviso com o `expo-network` sem rede ou com a
+conexão fechada há mais de 5 segundos (cenário 3.1), "Conectado de novo.", a
+mensagem "Esperando a internet" (cenário 3.2), o envio sozinho na ordem, uma
+vez só, com "Internet de volta. N mensagens enviadas." (cenário 3.3), a espera
+pela interação (cenário 3.6), a recusa 4xx e a falha que marca as seguintes, a
+mensagem não enviada com "Tentar novamente" (cenário 3.5), a recuperação do
+intervalo ao reconectar (cenário 3.4), a lista recarregada e a busca da lacuna
+com `afterSeq`, adiada sem interação.
+`src/services/chat/realtime/__tests__/realtime-client.test.js` (T059) cobre a
+conexão em tempo real com um `WebSocket` simulado: o ticket a cada abertura, o
+`ping` de 5 minutos, a espera de 1 a 30 segundos entre as tentativas, a
+reconexão na volta da rede e do primeiro plano, a renovação pelo 401 do ticket
+ao fim da conexão, sem renovar o token por tempo, a espera pela interação e o
+fim depois de `userInactivated`. `src/services/__tests__/chat.test.js` (T025)
+cobre também as quatro operações de mensagens na API e no mock.
+
 `src/features/links/__tests__/link-model.test.js` cobre as permissões de cada
 tipo de vínculo, a seleção, os textos do Conteúdo e Mensagens — Vínculos e a
 montagem das permissões do perfil. `link-screens.test.js` abre as telas de
@@ -270,6 +304,15 @@ seletor de cargo superior sem o próprio cargo e sem os descendentes diretos e
 indiretos (TASK-ORG-067), o ciclo que surge depois de a tela carregar, o
 próprio cargo como superior, as duas gravações independentes de
 Cargos, o `admin` sem edição em Perfis e os escopos aceitos.
+
+`src/features/users/__tests__/user-list-screen.test.js` abre a lista de usuários
+(SPEC-015, história 1): abertura, "Mostrar mais" e a falha dele, filtros, ordem,
+cada estado e o descarte das respostas antigas. A folha de filtros tem os testes
+dela em `user-filter-panel.test.js`.
+
+`src/features/users/__tests__/user-detail-screen.test.js` abre o detalhe do
+usuário (SPEC-015, história 3): grupos, dados mascarados, usuário inativo, estados
+de carregamento e de falha e as ações conforme a permissão.
 
 `src/features/users/__tests__/user-transfer-screen.test.js` abre o detalhe e a
 transferência de usuário sobre o mock (TASK-USER-018): o botão só com
@@ -508,24 +551,58 @@ Figma (Especificação de UX/UI — Vínculos, seção 7):
 ### Arquivos
 
 Cenários do mock em [mocks.md](mocks.md#arquivos). Os testes de
-`src/features/files/__tests__/file-screens.test.js` cobrem os estados das três
-telas sobre o mock; o checklist confere o que eles não alcançam.
+`src/features/files/__tests__/` cobrem os estados das telas sobre o mock: a
+lista e a pré-visualização em `file-screens.test.js`, o envio em
+`file-upload-flow.test.js` e o resultado em `file-upload-result.test.js`; o
+checklist confere o que eles não alcançam.
 
 - [ ] "Arquivos" aparece no menu para admin, RH e gestor, e não para as demais
       contas.
-- [ ] A galeria abre em Android e iOS, e uma foto HEIC do iPhone é aceita.
+- [ ] "Selecionar arquivos" abre a folha com galeria, arquivos e câmera, em
+      Android e iOS. No iOS, cada seletor abre depois que a folha fecha.
+- [ ] A galeria escolhe várias fotos de uma vez, limitada às vagas que restam
+      até 10, e uma foto HEIC do iPhone é aceita.
+- [ ] Sem a permissão da câmera, "Tirar foto" mostra o aviso para permitir nas
+      configurações.
 - [ ] Busca, filtros, chips e "Limpar filtros" restringem e devolvem a lista.
 - [ ] Um envio aparece como "Em verificação" e, cerca de 5 s depois, como
       "Liberado", já na lista ao voltar.
 - [ ] Um arquivo com `recusad` no nome termina como "Arquivo recusado".
 - [ ] A pré-visualização de "Teste – acesso que expira em 30 s" some aos 30 s,
       e "Solicitar novo acesso" a traz de volta.
-- [ ] Sair do envio com arquivo escolhido pede "Descartar este envio?".
+- [ ] "Cancelar" com arquivo escolhido sai do envio sem pop-up, e o envio
+      reaberto começa do zero (`DEC-079` q2).
+- [ ] Um arquivo com `falha-envio` no nome mostra "Não foi possível enviar o
+      arquivo" e "Tentar novamente", com o nome preenchido mantido.
 - [ ] O voltar do Android volta uma etapa do envio e, na primeira, sai dele.
 - [ ] Sem mocks, no Android e no iOS, a foto da propriedade e o envio por
       Arquivos chegam ao armazenamento: o `PUT` na URL assinada responde 200, e
       o `sizeBytes` do `POST /files` é o tamanho do arquivo escolhido
       (TASK-ARQ-007).
+
+### Mensagens do Chat (SPEC-024)
+
+Cenários do mock em [mocks.md](mocks.md#chat-spec-022-e-spec-024). Os testes
+automatizados cobrem os cenários de aceite; o checklist confere o que eles não
+alcançam.
+
+- [ ] No Android e no iOS, o campo de escrever sobe com o teclado e fica logo
+      acima dele, sem espaço vazio nem sobreposição com a barra de navegação.
+- [ ] A conversa abre no fim, e a mensagem nova rola a área quando o
+      colaborador está perto do fim, mas não quando ele está lendo mensagens
+      antigas.
+- [ ] Em dois aparelhos, sem mocks, com o `chat-api` no Compose, a mensagem
+      enviada num aparece no outro sem recarregar a conversa, e a lista do
+      outro leva a conversa ao topo com o ponto de não lida.
+- [ ] Com o modo avião ligado, a faixa "Sem internet. As mensagens serão
+      enviadas quando a internet voltar." aparece, e a mensagem escrita fica
+      "Esperando a internet"; ao desligá-lo, ela é enviada sozinha, aparece
+      "Internet de volta. 1 mensagem enviada." (ou "Conectado de novo.", sem
+      mensagens esperando), e as mensagens enviadas pelo colega nesse
+      intervalo aparecem em ordem.
+- [ ] O leitor de tela (TalkBack e VoiceOver) lê o autor, o texto, a hora e a
+      situação ("Enviando…", "Esperando a internet", "Não enviada") de cada
+      balão.
 
 ### Teclado
 

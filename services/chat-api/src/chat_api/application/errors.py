@@ -57,6 +57,22 @@ class OwnerPromotionFailedError(Exception):
     """
 
 
+class MessageClientIdConflictError(Exception):
+    """O autor ja usou o `clientMessageId` em outra mensagem, com texto ou conversa
+    diferente (HTTP 409 `MESSAGE_CLIENT_ID_CONFLICT`, pesquisa da SPEC-024, R4)."""
+
+
+class MessageNotFoundError(Exception):
+    """Mensagem inexistente, de outra conversa, expurgada ou anterior a entrada do
+    colaborador no periodo vigente (HTTP 404 `MESSAGE_NOT_FOUND`, pesquisa da SPEC-031,
+    R4 e R10). A conversa existe para ele; senao, `ConversationNotFoundError`."""
+
+
+class MessageWindowExpiredError(Exception):
+    """O autor pediu para editar ou excluir a propria mensagem depois do prazo, pelo
+    relogio do banco (HTTP 409 `MESSAGE_WINDOW_EXPIRED`, SPEC-031, R3 e R10)."""
+
+
 class InvalidFieldError(Exception):
     """Regra de entrada que o esquema nao expressa (HTTP 400 `VALIDATION_ERROR`).
 

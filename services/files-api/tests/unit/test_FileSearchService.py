@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 import pytest
-from storage_fakes import file_record
+from storage_fakes import RecordingUsers, file_record
 
 from files_api.application.errors import PermissionDeniedError
 from files_api.application.file_search_service import (
@@ -46,11 +46,16 @@ def test_BuscaSoLiberadosESemFotoDePerfil() -> None:
         ),
     )
 
-    result = FileSearchService(repository).search(READER, FileSearchCriteria())
+    result = FileSearchService(repository, RecordingUsers()).search(READER, FileSearchCriteria())
 
-    assert [record.file_id for record in result.items] == ["liberado"]
+    assert [view.record.file_id for view in result.items] == ["liberado"]
     assert repository.searches[0].status is FileStatus.RELEASED
-    assert repository.searches[0].excluded_purposes == {FilePurpose.PROFILE_PHOTO}
+    # SPEC-001: a busca e so a biblioteca (`general`).
+    assert repository.searches[0].excluded_purposes == {
+        FilePurpose.PROFILE_PHOTO,
+        FilePurpose.PROPERTY_PHOTO,
+        FilePurpose.CHAT_ATTACHMENT,
+    }
 
 
 def test_CriteriosDoUsuarioChegamAoRepositorio() -> None:
@@ -65,7 +70,7 @@ def test_CriteriosDoUsuarioChegamAoRepositorio() -> None:
         descending=False,
     )
 
-    FileSearchService(repository).search(READER, criteria)
+    FileSearchService(repository, RecordingUsers()).search(READER, criteria)
 
     query = repository.searches[0]
     assert (query.offset, query.limit) == (20, 10)
@@ -80,7 +85,7 @@ def test_PaginaAlemDaUltimaBuscaAUltima() -> None:
         *(file_record(file_id=f"f-{index}", status=FileStatus.RELEASED) for index in range(3))
     )
 
-    result = FileSearchService(repository).search(
+    result = FileSearchService(repository, RecordingUsers()).search(
         READER, FileSearchCriteria(page=5, page_size=2)
     )
 
@@ -90,7 +95,7 @@ def test_PaginaAlemDaUltimaBuscaAUltima() -> None:
 
 
 def test_SemResultadosMantemAPaginaPedidaEZeroPaginas() -> None:
-    result = FileSearchService(RecordingRepository()).search(
+    result = FileSearchService(RecordingRepository(), RecordingUsers()).search(
         READER, FileSearchCriteria(page=4)
     )
 
@@ -114,9 +119,28 @@ def test_SemFilesReadIrrestritaERecusadoAntesDaBusca(permissions) -> None:
     repository = RecordingRepository()
 
     with pytest.raises(PermissionDeniedError) as error:
-        FileSearchService(repository).search(
+        FileSearchService(repository, RecordingUsers()).search(
             Principal(user_id="user-2", permissions=permissions), FileSearchCriteria()
         )
 
     assert error.value.required_permission == FILES_READ
     assert repository.searches == []
+
+
+def test_UmaConsultaDeNomesPorPaginaSemRepetirQuemEnviou() -> None:
+    released = FileStatus.RELEASED
+    repository = RecordingRepository(
+        file_record(file_id="a", status=released),
+        file_record(file_id="b", status=released),
+        replace(file_record(file_id="c", status=released), uploaded_by_id="user-2"),
+    )
+    users = RecordingUsers(names={"user-1": "Ana Prado"})
+
+    result = FileSearchService(repository, users).search(READER, FileSearchCriteria(), "corr-1")
+
+    assert [(view.record.file_id, view.uploaded_by_name) for view in result.items] == [
+        ("c", None),
+        ("b", "Ana Prado"),
+        ("a", "Ana Prado"),
+    ]
+    assert users.calls == [(["user-2", "user-1"], "corr-1")]

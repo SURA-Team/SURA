@@ -1,52 +1,48 @@
 import { StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 const TONES = Object.freeze({
-  neutral: { background: colors.surface.tint, color: colors.brand.primary },
-  warning: { background: colors.status.warningBackground, color: colors.status.warningText },
-  danger: { background: colors.status.neutralBackground, color: colors.status.danger },
+  neutral: { background: colors.palette.grey[100], color: colors.palette.grey[500] },
+  // Cadeado escuro do "sem acesso" (ARQ 01.28).
+  strong: { background: colors.palette.grey[100], color: colors.palette.grey[900] },
+  warning: {
+    background: colors.wireframe.warningNoticeSurface,
+    color: colors.palette.yellow[700],
+  },
 });
 
 /**
- * Estado da lista ou da pré-visualização de Arquivos: vazio, nenhum resultado,
- * erro, sem permissão, em verificação, acesso expirado e indisponível.
+ * Cartão de estado da pré-visualização (ARQ 01.25 e 01.27 a 01.31): formato sem
+ * prévia, em verificação, sem permissão, acesso expirado, indisponível e erro.
  *
- * @param {{ label: string, onPress: () => void, iconLeft?: string }} [action]
- *   botão do estado, como "Tentar novamente".
- * @param {boolean} [compact] dentro de um cartão, com menos respiro.
+ * @param {"neutral" | "strong" | "warning"} [tone]
+ * @param {{ label: string, onPress: () => void }} [action] botão do estado, como
+ *   "Tentar novamente".
  */
-export default function FileStateMessage({
-  iconName,
-  tone = "neutral",
-  title,
-  description,
-  action,
-  compact = false,
-  style,
-}) {
+export default function FileStateMessage({ iconName, tone = "neutral", title, description, action }) {
   const toneColors = TONES[tone] ?? TONES.neutral;
 
   return (
     <View
       accessibilityLiveRegion="polite"
-      accessibilityRole={tone === "neutral" ? undefined : "alert"}
-      style={[styles.container, compact && styles.compact, style]}
+      accessibilityRole={tone === "warning" ? "alert" : undefined}
+      style={styles.card}
     >
-      <View style={[styles.iconCircle, { backgroundColor: toneColors.background }]}>
-        <Icon color={toneColors.color} name={iconName} size={24} />
+      <View style={[styles.circle, { backgroundColor: toneColors.background }]}>
+        <Icon color={toneColors.color} name={iconName} size={32} />
       </View>
       <Text style={styles.title}>{title}</Text>
-      {description ? <Text style={styles.description}>{description}</Text> : null}
+      <Text style={styles.description}>{description}</Text>
       {action ? (
         <Button
-          buttonStyle={action.buttonStyle ?? BUTTON_STYLES.OUTLINE}
-          iconLeft={action.iconLeft}
+          buttonStyle={BUTTON_STYLES.OUTLINE}
           label={action.label}
           onPress={action.onPress}
-          size={BUTTON_SIZES.MEDIUM}
+          size={BUTTON_SIZES.LARGE}
           style={styles.action}
+          textStyle={styles.actionText}
         />
       ) : null}
     </View>
@@ -54,35 +50,42 @@ export default function FileStateMessage({
 }
 
 const styles = StyleSheet.create({
-  container: {
-    minHeight: 260,
+  card: {
     paddingHorizontal: 24,
     paddingVertical: 32,
     alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 16,
+    backgroundColor: colors.surface.default,
   },
-  compact: { minHeight: 0, paddingVertical: 24 },
-  iconCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    marginBottom: 4,
+  circle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     alignItems: "center",
     justifyContent: "center",
   },
   title: {
-    ...typography.h6,
     ...fontVariants.inter.bold,
-    color: colors.text.input,
+    fontSize: 18,
+    lineHeight: 26,
+    color: colors.palette.grey[900],
     textAlign: "center",
   },
   description: {
-    ...typography.p,
     ...fontVariants.inter.regular,
-    maxWidth: 420,
-    color: colors.text.secondary,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.palette.grey[500],
     textAlign: "center",
   },
-  action: { marginTop: 8, minWidth: 180, borderRadius: 10 },
+  action: {
+    alignSelf: "center",
+    paddingHorizontal: 28,
+    borderRadius: 12,
+    backgroundColor: colors.surface.default,
+  },
+  actionText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },
 });

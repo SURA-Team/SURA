@@ -1,0 +1,207 @@
+"""Conexao em tempo real do Chat: `createRealtimeTicket` e o WebSocket `/chat/realtime`.
+
+- O ticket vai so na *query string* da conexao; o access token nunca vai na URL
+  (ADR-043, item 2; constituicao, principio IV). Nem o ticket nem a URL vao a log.
+- O ticket e conferido antes de aceitar a conexao. Recusado, o *handshake* recebe HTTP
+  401, pela resposta de recusa do ASGI (`send_denial_response`), sem aceitar a conexao.
+- O `ping` do aparelho e respondido com `pong` pelo proprio chat-api, sem consultar a
+  Auth API nem o banco, e nao renova a sessao (pesquisa R2).
+- Cada conexao recebe um identificador de correlacao proprio, usado nos logs dela.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+import binascii
+import contextlib
+import json
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Request, Response, WebSocket, status
+from fastapi.responses import JSONResponse
+from sura_common.responses import SuccessResponse, build_success_response
+from sura_common.tracing import generate_correlation_id
+
+from chat_api.api.dependencies import (
+    get_access_token,
+    get_principal,
+    get_realtime_connection_service,
+)
+from chat_api.api.errors import (
+    AUTH_ACCESS_TOKEN_FAILED_CODE,
+    AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
+    SERVICE_UNAVAILABLE_CODE,
+    SERVICE_UNAVAILABLE_MESSAGE,
+    error_response,
+)
+from chat_api.api.realtime_runtime import RealtimeRuntime
+from chat_api.api.schemas.messages import pong_event, present_ticket
+from chat_api.api.validation import NoQuery, validate_query
+from chat_api.application.ports.permission_resolver import AccessTokenRejectedError
+from chat_api.application.ports.realtime import RealtimeConnection
+from chat_api.application.realtime_connection_service import RealtimeConnectionService
+from chat_api.domain.permissions import Principal
+
+router = APIRouter(prefix="/api/v1/chat", tags=["Mensagens"])
+
+ServiceDep = Annotated[RealtimeConnectionService, Depends(get_realtime_connection_service)]
+# Codigo de fechamento sem a extensao de recusa do ASGI: violacao de politica (RFC 6455).
+CLOSE_POLICY_VIOLATION = 1008
+CLIENT_CLOSED = "clientClosed"
+INVALID_TICKET = "invalidTicket"
+UNAVAILABLE = "unavailable"
+
+
+@dataclass(frozen=True, slots=True)
+class SessionClaims:
+    session_id: str
+    expires_at: datetime
+
+
+@router.post(
+    "/realtime/tickets",
+    operation_id="createRealtimeTicket",
+    status_code=status.HTTP_201_CREATED,
+)
+def create_realtime_ticket(
+    request: Request,
+    response: Response,
+    principal: Annotated[Principal, Depends(get_principal)],
+    access_token: Annotated[str, Depends(get_access_token)],
+    service: ServiceDep,
+) -> SuccessResponse:
+    """Ticket de uso unico, valido por 60 segundos, para abrir a conexao (ADR-043)."""
+
+    validate_query(NoQuery, request)
+    claims = session_claims(access_token)
+    if claims is None or principal.user_id is None:
+        raise AccessTokenRejectedError
+    view = service.issue_ticket(principal.user_id, claims.session_id, claims.expires_at)
+    response.headers["Cache-Control"] = "no-store"
+    return build_success_response(present_ticket(view))
+
+
+@router.websocket("/realtime")
+async def realtime_connection(websocket: WebSocket, service: ServiceDep) -> None:
+    correlation_id = generate_correlation_id()
+    runtime: RealtimeRuntime | None = getattr(websocket.app.state, "realtime", None)
+    if runtime is None:
+        await _deny(
+            websocket,
+            error_response(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                SERVICE_UNAVAILABLE_CODE,
+                SERVICE_UNAVAILABLE_MESSAGE,
+            ),
+        )
+        return
+
+    ticket = websocket.query_params.get("ticket", "")
+    try:
+        grant = await asyncio.to_thread(service.open_connection, ticket)
+    except Exception:  # noqa: BLE001 - banco fora do ar: recusa sem detalhe
+        runtime.log.connection_refused(correlation_id=correlation_id, reason=UNAVAILABLE)
+        await _deny(
+            websocket,
+            error_response(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                SERVICE_UNAVAILABLE_CODE,
+                SERVICE_UNAVAILABLE_MESSAGE,
+            ),
+        )
+        return
+    if grant is None:
+        runtime.log.connection_refused(correlation_id=correlation_id, reason=INVALID_TICKET)
+        await _deny(
+            websocket,
+            error_response(
+                status.HTTP_401_UNAUTHORIZED,
+                AUTH_ACCESS_TOKEN_FAILED_CODE,
+                AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
+            ),
+        )
+        return
+
+    await websocket.accept()
+    connection = RealtimeConnection(
+        connection_id=str(uuid.uuid4()),
+        user_id=grant.user_id,
+        session_id=grant.session_id,
+        expires_at=grant.connection_expires_at,
+        socket=websocket,
+        correlation_id=correlation_id,
+    )
+    runtime.registry.register(connection)
+    runtime.log.connection_opened(
+        correlation_id=correlation_id, connection_id=connection.connection_id
+    )
+    try:
+        # O socket pode ser fechado pelo registro (prazo, inativacao) ou pela rede.
+        with contextlib.suppress(Exception):
+            while True:
+                message = await websocket.receive()
+                if message["type"] == "websocket.disconnect":
+                    break
+                if _is_ping(message.get("text")):
+                    await websocket.send_json(pong_event())
+    finally:
+        # Se o registro ja a fechou (prazo, inativacao, falha), o log ja foi feito.
+        if runtime.registry.is_registered(connection):
+            runtime.registry.unregister(connection)
+            runtime.log.connection_closed(
+                correlation_id=correlation_id,
+                connection_id=connection.connection_id,
+                reason=CLIENT_CLOSED,
+            )
+
+
+def session_claims(access_token: str) -> SessionClaims | None:
+    """Le `sessionId` e `exp` do access token, sem conferir a assinatura.
+
+    O token acabou de ser aceito pela Auth API em `get_principal`, que e quem o valida.
+    Sem uma das claims, ou com o prazo ja vencido, o pedido e recusado com 401.
+    """
+
+    parts = access_token.split(".")
+    if len(parts) != 3:
+        return None
+    payload = parts[1] + "=" * (-len(parts[1]) % 4)
+    try:
+        claims = json.loads(base64.urlsafe_b64decode(payload))
+    except (binascii.Error, ValueError):
+        return None
+    if not isinstance(claims, dict):
+        return None
+    session_id = claims.get("sessionId")
+    exp = claims.get("exp")
+    if not isinstance(session_id, str) or not session_id:
+        return None
+    if isinstance(exp, bool) or not isinstance(exp, int | float):
+        return None
+    expires_at = datetime.fromtimestamp(exp, UTC)
+    if expires_at <= datetime.now(UTC):
+        return None
+    return SessionClaims(session_id=session_id, expires_at=expires_at)
+
+
+def _is_ping(text: Any) -> bool:
+    if not isinstance(text, str):
+        return False
+    try:
+        payload = json.loads(text)
+    except ValueError:
+        return False
+    return isinstance(payload, dict) and payload.get("action") == "ping"
+
+
+async def _deny(websocket: WebSocket, response: JSONResponse) -> None:
+    """Recusa o *handshake* com a resposta HTTP; sem a extensao, fecha com 1008."""
+
+    if "websocket.http.response" in websocket.scope.get("extensions", {}):
+        await websocket.send_denial_response(response)
+    else:
+        await websocket.close(code=CLOSE_POLICY_VIOLATION)
