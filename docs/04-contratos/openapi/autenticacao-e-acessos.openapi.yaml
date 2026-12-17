@@ -1124,6 +1124,12 @@ paths:
         Se o envio de e-mail falhar, nada muda na credencial, e a chamada pode ser
         repetida. A repetição com a mesma `Idempotency-Key` devolve a emissão original,
         sem outra senha nem outro e-mail, e revoga de novo as sessões.
+
+        A revogação das sessões vem depois da emissão confirmada. Se só ela falhar, a
+        resposta é `SERVICE_UNAVAILABLE`, mas a senha definitiva já foi apagada, e a
+        temporária nova já vale e já foi enviada; o usuário continua `inactive` no
+        Serviço de Usuários. A repetição com a mesma `Idempotency-Key` conclui a
+        revogação, sem outra senha nem outro e-mail.
       parameters:
         - name: userId
           in: path

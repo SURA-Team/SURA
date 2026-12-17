@@ -135,7 +135,8 @@ function loginInvitee(invitee, password) {
     if (password !== MOCK_TEMPORARY_PASSWORD) throw invalidCredentialsError();
 
     throw new ApiRequestError(
-      "Sua senha temporária venceu. Peça um novo convite ao seu gestor ou a quem cuidou da sua contratação.",
+      // O mesmo texto do app, para o convidado e o reativado (DEC-108 q1).
+      'Sua senha temporária venceu. Se você recebeu um convite, peça um novo a quem convidou. Se o seu acesso foi reativado, toque em "Esqueci minha senha".',
       { status: 401, code: "AUTH_TEMPORARY_PASSWORD_EXPIRED" },
     );
   }

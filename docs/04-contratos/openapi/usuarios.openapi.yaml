@@ -2517,7 +2517,11 @@ paths:
         convite, e os perfis de antes da inativação saem. O `admin` não volta pela
         reativação, só por `replaceUserRoles` (ADR-030; ADR-056, item 7). Cargo sem perfil
         retorna `JOB_TITLE_WITHOUT_ROLES`, porque o reativado não conseguiria autenticar
-        (`RN-AUTH-12`).
+        (`RN-AUTH-12`). Se o cargo perder os perfis enquanto a reativação aguarda a Auth
+        API, a recusa chega na confirmação, depois da emissão: a senha definitiva já foi
+        invalidada e o e-mail da reativação já saiu, mas o usuário continua `inactive` e
+        não entra. Com o cargo corrigido, a repetição com a mesma chave, dentro das 24
+        horas da senha temporária, conclui a reativação sem outro e-mail.
 
         **Ordem (ADR-056, item 2).** O Serviço de Usuários grava a reativação como
         pendente, com o usuário ainda `inactive`, e solicita à Auth API a emissão da senha
@@ -2544,7 +2548,7 @@ paths:
 
         | Situação da reativação com a chave | Resposta |
         |---|---|
-        | Concluída, com o mesmo vínculo | A mesma resposta 200, sem novo efeito, histórico ou evento |
+        | Concluída, com o mesmo vínculo | A mesma resposta 200, sem novo efeito, histórico ou evento. Os nomes do vínculo são lidos de novo em Estrutura Organizacional: com ela fora, a resposta é `SERVICE_UNAVAILABLE`, e sem a leitura dela, `FORBIDDEN`; nada muda, e a repetição feita com Estrutura disponível e com a leitura dela devolve o 200 |
         | Pendente, com o mesmo vínculo | Confere o vínculo de novo e retoma a reativação, sem segunda senha temporária |
         | Feita com outro vínculo | `IDEMPOTENCY_KEY_REUSED`, sem alterar nada |
 

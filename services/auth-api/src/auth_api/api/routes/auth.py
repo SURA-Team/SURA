@@ -575,7 +575,9 @@ def issue_temporary_password(
             status.HTTP_409_CONFLICT, USER_INVALID_STATE_CODE, USER_INVALID_STATE_MESSAGE
         )
     # Servico de Usuarios ou envio de e-mail fora: nenhuma senha nova ficou valida. Na
-    # reativacao, tambem a falha na revogacao das sessoes: repetir a chave a conclui.
+    # reativacao, a revogacao das sessoes vem depois do commit: se so ela falhar, a senha
+    # definitiva ja foi apagada e a temporaria nova ja vale, com o usuario ainda inativo
+    # no Servico de Usuarios. Repetir a mesma chave conclui a revogacao.
     except Exception:
         logger.warning("Falha ao emitir a senha temporaria.", exc_info=True)
         return _service_unavailable_response()
