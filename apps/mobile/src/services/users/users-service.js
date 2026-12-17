@@ -73,17 +73,16 @@ export async function cancelInvitation(id, context = {}) {
 }
 
 /**
- * Escopo do convite e opções do vínculo. Fora do contrato: na API, montadas a
- * partir de Estrutura Organizacional, sem escopo.
+ * Opções do vínculo no convite (`getInvitationOptions`, SPEC-019):
+ * `{ scope, properties }`, com o que o escopo da permissão trava em `scope`.
  */
 export async function getInvitationOptions(context = {}) {
   return implementation().getInvitationOptions(context);
 }
 
 /**
- * Propriedades, setores e cargos dos filtros da lista. Na API, ainda montadas a
- * partir de Estrutura Organizacional; o mock já segue `getUserFilterOptions` do
- * contrato (SPEC-019) e usa `context` para o escopo.
+ * Propriedades, setores e cargos dos filtros da lista (`getUserFilterOptions`,
+ * SPEC-019), em listas planas e na árvore, já no escopo da permissão de leitura.
  */
 export async function getUserFilterOptions(context = {}) {
   return implementation().getUserFilterOptions(context);

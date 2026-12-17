@@ -1,27 +1,14 @@
 import { uploadImage } from "../files/files-service.api";
 import { apiRequest } from "../http/client";
 import { toQueryString } from "../http/query-string";
-import { listJobTitles } from "../job-titles/job-titles-service.api";
 import { INVITATIONS_PAGE_SIZE, USERS_PAGE_SIZE } from "../mocks/fixtures/users-fixtures";
-import { toTransferOptions } from "./structure-options";
-import { listProperties } from "../properties/properties-service.api";
-import {
-  getPropertyTypeSectors,
-  getSectorJobTitles,
-  listSectors,
-} from "../sectors/sectors-service.api";
+import { toFilterOptions, toInvitationOptions, toTransferOptions } from "./structure-options";
 
 // Implementação real do contrato `usuarios.openapi.yaml`: consulta, inativação e
 // convites (TASK-USER-002, TASK-USER-005, TASK-USER-006 e TASK-USER-007). Os
 // papéis e o identificador de quem pergunta não vão para o servidor: ele os
 // deriva do access token. Por isso `context` é ignorado aqui e só existe na
 // assinatura para o mock.
-
-// Maior página aceita pelos serviços (`PageSize` dos contratos).
-const MAX_PAGE_SIZE = 100;
-
-const collator = new Intl.Collator("pt-BR");
-const byName = (a, b) => collator.compare(a.name, b.name);
 
 /**
  * `listUsers`: sem `filters.status`, o servidor não devolve os inativos.
@@ -148,109 +135,26 @@ export async function uploadProfilePhoto({ uri, fileName, mimeType } = {}) {
   return { fileId, verification: "pending" };
 }
 
-/** Todos os itens de uma listagem paginada, uma página de 100 por vez. */
-async function listAll(list, params = {}) {
-  const items = [];
-  let page = 1;
-  let totalPages = 1;
-
-  do {
-    const response = await list({ ...params, page, pageSize: MAX_PAGE_SIZE });
-    items.push(...response.items);
-    totalPages = response.pagination.totalPages;
-    page += 1;
-  } while (page <= totalPages);
-
-  return items;
-}
-
-const toOption = ({ id, name }) => ({ id, name });
-
 /**
- * Opções dos filtros da lista. **Não existe no contrato de Usuários:** monta as
- * propriedades, os setores e os cargos ativos a partir das listagens de
- * Estrutura Organizacional, que exigem permissões de leitura próprias.
- *
- * Uma listagem recusada com `FORBIDDEN` deixa a chave ausente, e a tela não
- * mostra aquele filtro (SPEC-015, research D7). Com outra falha, o filtro fica
- * sem opções e `isIncomplete` vem verdadeiro, para a tela pedir de novo ao
- * reabrir o painel; sem nenhuma listagem respondida, o erro chega à tela.
+ * `getUserFilterOptions`: `GET /users/filter-options` (SPEC-019, T037). Uma só
+ * chamada, com as propriedades ativas do escopo de leitura e todos os cargos dos
+ * setores; o adaptador devolve as listas planas do painel e a árvore.
  */
 export async function getUserFilterOptions() {
-  const keys = ["properties", "sectors", "jobTitles"];
-  const results = await Promise.allSettled([
-    listAll(listProperties),
-    listAll(listSectors),
-    listAll(listJobTitles),
-  ]);
-  const isForbidden = (result) =>
-    result.status === "rejected" && result.reason?.code === "FORBIDDEN";
-  const failure = results.find((result) => result.status === "rejected" && !isForbidden(result));
-  if (failure && results.every((result) => result.status === "rejected")) throw failure.reason;
+  const { data } = await apiRequest("/users/filter-options", { authenticated: true });
 
-  const options = Object.fromEntries(
-    results
-      .map((result, index) => [keys[index], result])
-      .filter(([, result]) => !isForbidden(result))
-      .map(([key, result]) => [
-        key,
-        result.status === "fulfilled" ? result.value.map(toOption).sort(byName) : [],
-      ]),
-  );
-
-  return failure ? { ...options, isIncomplete: true } : options;
+  return toFilterOptions(data);
 }
 
 /**
- * Opções do vínculo no convite. **Não existe no contrato:** a operação que
- * informa o escopo do convite está pendente na Especificação de UX/UI —
- * Usuários (seção 5.1). Sem ela, `scope` vem vazio e nada é travado; o servidor
- * continua recusando o que estiver fora do escopo com `FORBIDDEN`.
- *
- * Monta, em Estrutura Organizacional, as propriedades não inativas, os setores
- * do tipo de cada uma (ADR-017) e os cargos ativos de cada setor.
+ * `getInvitationOptions`: `GET /users/invitation-options` (SPEC-019, T029). Uma
+ * só chamada, com as opções no escopo de `users.invitations.create` e o que esse
+ * escopo trava em `scope`.
  */
 export async function getInvitationOptions() {
-  const properties = await listAll(listProperties);
+  const { data } = await apiRequest("/users/invitation-options", { authenticated: true });
 
-  const types = [...new Set(properties.map((property) => property.type))];
-  const sectorsByType = new Map(
-    await Promise.all(
-      types.map(async (type) => [type, (await getPropertyTypeSectors(type)).sectors]),
-    ),
-  );
-
-  const sectorIds = [
-    ...new Set([...sectorsByType.values()].flat().map((sector) => sector.id)),
-  ];
-  const jobTitlesBySector = new Map(
-    await Promise.all(
-      sectorIds.map(async (id) => {
-        const { jobTitles } = await getSectorJobTitles(id);
-
-        return [
-          id,
-          jobTitles
-            .filter((jobTitle) => jobTitle.status !== "inactive")
-            .map(toOption)
-            .sort(byName),
-        ];
-      }),
-    ),
-  );
-
-  return {
-    scope: {},
-    properties: properties.sort(byName).map((property) => ({
-      id: property.id,
-      name: property.name,
-      sectors: (sectorsByType.get(property.type) ?? []).map((sector) => ({
-        id: sector.id,
-        name: sector.name,
-        jobTitles: jobTitlesBySector.get(sector.id) ?? [],
-      })),
-    })),
-  };
+  return toInvitationOptions(data);
 }
 
 /**

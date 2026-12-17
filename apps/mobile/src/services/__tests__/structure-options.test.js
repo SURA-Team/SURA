@@ -126,12 +126,14 @@ describe("toFilterOptions", () => {
         { id: "c-ger", name: "Gerente de recepção" },
         { id: "c-rec", name: "Recepcionista" },
       ],
+      // A árvore, para o painel restringir setor e cargo (USR 19.02).
+      tree: toInvitationOptions({ properties: TREE }).properties,
     });
   });
 
   it("sem propriedades, listas vazias", () => {
     expect(toFilterOptions({ fixed: { propertyId: null, sectorId: null }, properties: [] })).toEqual(
-      { properties: [], sectors: [], jobTitles: [] },
+      { properties: [], sectors: [], jobTitles: [], tree: [] },
     );
   });
 });

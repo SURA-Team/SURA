@@ -58,7 +58,9 @@ export function toTransferOptions(options = {}) {
 
 /**
  * `StructureOptions` do filtro da lista: as listas planas de propriedades,
- * setores e cargos, sem repetição e em ordem alfabética.
+ * setores e cargos, sem repetição e em ordem alfabética, e a árvore `tree`
+ * (`toTree`), com que o painel restringe setor e cargo ao que está acima
+ * deles (USR 19.02).
  */
 export function toFilterOptions(options = {}) {
   const properties = new Map();
@@ -79,5 +81,6 @@ export function toFilterOptions(options = {}) {
     properties: sorted(properties),
     sectors: sorted(sectors),
     jobTitles: sorted(jobTitles),
+    tree: toTree(options.properties),
   };
 }

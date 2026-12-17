@@ -4,7 +4,9 @@ const React = require("react");
 const { StyleSheet, Text, TextInput } = require("react-native");
 const { act, create } = require("react-test-renderer");
 const InlineSelect = require("@/components/ui/InlineSelect").default;
+const OptionsLoadingField = require("../components/OptionsLoadingField").default;
 const UserFilterPanel = require("../components/UserFilterPanel").default;
+const { OPTIONS_STATE } = require("../structure-options-state");
 const { EMPTY_USER_FILTERS } = require("../user-list-model");
 
 const PERIOD_ERROR = "A data inicial não pode ser depois da final";
@@ -201,15 +203,99 @@ describe("UserFilterPanel", () => {
     expect(texts()).toContain("Limpar (2)");
   });
 
-  it("não mostra o campo que falta nas opções; enquanto elas carregam, mostra todos", async () => {
-    await render({ options: undefined });
-    expect(renderer.root.findAllByType(InlineSelect)).toHaveLength(3);
+  it("com as opções carregando, mostra o esqueleto da propriedade e esmaece setor e cargo (USR 19.01)", async () => {
+    await render({ options: undefined, optionsState: OPTIONS_STATE.LOADING });
 
-    const { jobTitles: _jobTitles, ...allowed } = OPTIONS;
-    await render({ options: allowed });
-    expect(
-      renderer.root.findAllByType(InlineSelect).map((node) => node.props.label),
-    ).toEqual(["Propriedade", "Setor"]);
+    expect(renderer.root.findAllByType(InlineSelect)).toHaveLength(0);
+    expect(renderer.root.findAllByType(OptionsLoadingField)).toHaveLength(1);
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Carregando as opções…",
+        "Todos os setores",
+        "Todos os cargos",
+        "Ver 122 usuários",
+      ]),
+    );
+    // Situação e período continuam valendo.
+    await press("Ativo");
+    expect(dateInputs()).toHaveLength(2);
+  });
+
+  it("com erro nas opções, mostra o alerta do USR 19.03 com os campos indisponíveis, sem cadeado", async () => {
+    const onRetryOptions = jest.fn();
+    await render({ options: undefined, optionsState: OPTIONS_STATE.UNAVAILABLE, onRetryOptions });
+
+    expect(texts()).toContain(
+      "Não foi possível carregar propriedades, setores e cargos. Os filtros de situação e data continuam funcionando.",
+    );
+    expect(texts().filter((text) => text === "Indisponível")).toHaveLength(3);
+    expect(renderer.root.findAll((node) => node.props.name === "lock")).toHaveLength(0);
+
+    await press("Tentar novamente");
+    expect(onRetryOptions).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem internet, mostra o aviso do USR 19.04", async () => {
+    const onRetryOptions = jest.fn();
+    await render({ options: undefined, optionsState: OPTIONS_STATE.OFFLINE, onRetryOptions });
+
+    expect(texts()).toContain("Sem internet. As opções voltam quando a internet voltar.");
+    expect(texts().filter((text) => text === "Indisponível")).toHaveLength(3);
+    await press("Tentar novamente");
+    expect(onRetryOptions).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem permissão para as opções, não oferece propriedade, setor e cargo (DEC-114 q8)", async () => {
+    await render({ options: undefined, optionsState: OPTIONS_STATE.FORBIDDEN });
+
+    expect(renderer.root.findAllByType(InlineSelect)).toHaveLength(0);
+    expect(texts()).not.toContain("Indisponível");
+    expect(dateInputs()).toHaveLength(2);
+  });
+
+  it("com a árvore, restringe setor e cargo ao que está acima e mostra as dicas do USR 19.02", async () => {
+    const tree = [
+      {
+        id: "property-1",
+        name: "Hotel Batel",
+        sectors: [{ id: "sector-1", name: "Recepção", jobTitles: [OPTIONS.jobTitles[0]] }],
+      },
+      {
+        id: "property-2",
+        name: "Hotel Centro",
+        sectors: [
+          { id: "sector-2", name: "Cozinha", jobTitles: [{ id: "job-title-2", name: "Cozinheiro" }] },
+        ],
+      },
+    ];
+    await render({
+      options: {
+        properties: tree.map(({ id, name }) => ({ id, name })),
+        sectors: [OPTIONS.sectors[0], { id: "sector-2", name: "Cozinha" }],
+        jobTitles: [OPTIONS.jobTitles[0], { id: "job-title-2", name: "Cozinheiro" }],
+        tree,
+      },
+    });
+
+    expect(select("Propriedade").props.hint).toBe("Só propriedades ativas que você pode ver.");
+    await act(async () => select("Propriedade").props.onChange("property-2"));
+    expect(select("Setor").props.hint).toBe("Setores do Hotel Centro.");
+    expect(select("Setor").props.options.map((option) => option.label)).toEqual([
+      "Todos os setores",
+      "Cozinha",
+    ]);
+
+    await act(async () => select("Setor").props.onChange("sector-2"));
+    expect(select("Cargo").props.hint).toBe("Cargos da Cozinha.");
+    expect(select("Cargo").props.options.map((option) => option.label)).toEqual([
+      "Todos os cargos",
+      "Cozinheiro",
+    ]);
+
+    // Trocar a propriedade solta o setor e o cargo que não são dela.
+    await act(async () => select("Propriedade").props.onChange("property-1"));
+    expect(select("Setor").props.value).toBe("");
+    expect(select("Cargo").props.value).toBe("");
   });
 
   it("descarta a contagem antiga e, se a atual falhar, mostra \"Ver usuários\"", async () => {

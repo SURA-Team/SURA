@@ -306,14 +306,15 @@ describe("filtros (cenários 1.3, 1.4 e 1.5)", () => {
     expect(texts()).toContain("Filtros");
   });
 
-  it("pede as opções de novo ao reabrir o painel quando uma listagem falhou", async () => {
-    usersService.getUserFilterOptions
-      .mockResolvedValueOnce({ properties: [property], sectors: [], jobTitles: [], isIncomplete: true });
+  it("pede as opções de novo ao reabrir o painel quando elas falharam (USR 19.03)", async () => {
+    usersService.getUserFilterOptions.mockRejectedValueOnce(
+      Object.assign(new Error("indisponível"), { status: 503, code: "SERVICE_UNAVAILABLE" }),
+    );
     await open();
     await press("Filtros");
     expect(usersService.getUserFilterOptions).toHaveBeenCalledTimes(1);
-    expect(select("Setor").props.options).not.toContainEqual(
-      expect.objectContaining({ label: "Recepção" }),
+    expect(texts()).toContain(
+      "Não foi possível carregar propriedades, setores e cargos. Os filtros de situação e data continuam funcionando.",
     );
 
     await press("Filtros");
