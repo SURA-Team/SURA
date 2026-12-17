@@ -67,4 +67,11 @@ def _parse_ref(item: Any) -> StructureRef:
     values = (item["id"], item["name"], item["status"])
     if not all(isinstance(value, str) for value in values):
         raise TypeError("Campo de texto em formato invalido.")
-    return StructureRef(id=item["id"], name=item["name"], status=item["status"])
+    # `type` so vem nas propriedades (`PropertyLookupItem`); serve ao filtro de
+    # Solicitacoes (SPEC-023, R10).
+    property_type = item.get("type")
+    if property_type is not None and not isinstance(property_type, str):
+        raise TypeError("Campo de texto em formato invalido.")
+    return StructureRef(
+        id=item["id"], name=item["name"], status=item["status"], type=property_type
+    )

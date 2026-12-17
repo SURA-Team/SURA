@@ -6,7 +6,7 @@ import SearchField from "@/components/ui/SearchField";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard from "@/components/ui/StateCard";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
-import { ListCard, SelectedChip } from "@/features/chat/components/ChatParts";
+import { Caption, ListCard, SelectedChip } from "@/features/chat/components/ChatParts";
 import ColleagueRow from "@/features/chat/components/ColleagueRow";
 import {
   counterpartNameOf,
@@ -59,7 +59,7 @@ export function SelectedColleagues({ picker, label = "Participantes", error, dis
  * `search`). Tocar num colega o marca ou desmarca. `lockedIds` são os que já
  * participam: aparecem apagados, com `lockedNote` ("Já participa do grupo").
  */
-export function ColleagueResults({ picker, disabled = false, lockedIds, lockedNote }) {
+export function ColleagueResults({ picker, disabled = false, lockedIds, lockedNote, caption }) {
   const { results, selectedIds } = picker;
   const locked = new Set((lockedIds ?? []).map(String));
 
@@ -124,6 +124,7 @@ export function ColleagueResults({ picker, disabled = false, lockedIds, lockedNo
             tone={ALERT_TONES.DANGER}
           />
         ) : null}
+        {caption ? <Caption>{caption}</Caption> : null}
         {results.hasMore ? (
           <Button
             buttonStyle={BUTTON_STYLES.OUTLINE}

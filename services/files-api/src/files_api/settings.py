@@ -4,9 +4,9 @@ As variaveis `S3_*` tem os mesmos nomes do `infra/compose/.env.example` (ADR-022
 `S3_PUBLIC_ENDPOINT_URL` assina as URLs que o cliente abre, e `S3_ENDPOINT_URL` e o
 endereco que o proprio servico usa nas rotinas internas.
 Os valores de timeout, retentativa e circuit breaker sao padroes de desenvolvimento:
-o HLD geral exige esses mecanismos, mas nao fixa os numeros. A validade da URL de
-escrita e PENDENTE no contrato de Arquivos; o padrao de 10 minutos segue o exemplo
-do `createFile` e pode ser ajustado sem mudar o codigo.
+o HLD geral exige esses mecanismos, mas nao fixa os numeros. A URL de escrita vale 10
+minutos (contrato de Arquivos, `FileUpload`; decisao tecnica do Tech Lead de 2026-12-09,
+SPEC-001), ajustavel sem mudar o codigo.
 
 `S3_BUCKET_QUARENTENA` recebe os envios ate a verificacao do ADR-023, e
 `S3_BUCKET_ARQUIVOS` guarda so o conteudo liberado. Os dois precisam ser diferentes.
@@ -15,9 +15,15 @@ do `createFile` e pode ser ajustado sem mudar o codigo.
 nenhuma varredura esta configurada e nenhum arquivo e liberado. `simulated` so e aceito
 com `SURA_ENV` `local` ou `test`: em qualquer outro ambiente, a configuracao e recusada.
 
-As variaveis `USERS_API_*` so sao usadas pelo comando de registro do catalogo de
-permissoes (`files_api.register_permission_catalog`, TASK-ARQ-006): a API nao chama o
-Servico de Usuarios.
+As variaveis `USERS_API_*` servem ao comando de registro do catalogo de permissoes
+(`files_api.register_permission_catalog`, TASK-ARQ-006) e, desde a SPEC-001, a consulta
+do nome de quem enviou (`lookupUsersByIds`, R6): timeout de 2 s, uma retentativa e
+circuit breaker de 5 falhas e 30 s. Ate a SPEC-009, `USERS_API_BASE_URL` aponta para o
+mock de Usuarios do Compose (ADR-021).
+
+`SERVICE_CLIENT_SECRET` e o segredo de `arquivos` para pedir o token de servico a Auth
+API (ADR-031). Vazio, o servico nao envia o token, o que so `local` e `test` aceitam;
+fora deles, a carga da configuracao recusa.
 """
 
 from __future__ import annotations
@@ -44,6 +50,11 @@ DEFAULT_AUTH_API_CIRCUIT_RESET_SECONDS = 30.0
 DEFAULT_USERS_API_BASE_URL = "http://localhost:8020/api/v1"
 DEFAULT_USERS_API_TIMEOUT_SECONDS = 2.0
 DEFAULT_USERS_API_MAX_RETRIES = 1
+DEFAULT_USERS_API_CIRCUIT_FAILURE_THRESHOLD = 5
+DEFAULT_USERS_API_CIRCUIT_RESET_SECONDS = 30.0
+# Ambientes em que o servico sobe sem o segredo do token de servico (ADR-031), como no
+# chat-api.
+ENVS_WITHOUT_SERVICE_TOKEN = frozenset({"local", "test"})
 DEFAULT_REPOSITORY_BACKEND = "memory"
 DEFAULT_DATABASE_URL = ""
 DEFAULT_SURA_ENV = "local"
@@ -66,6 +77,8 @@ class FilesSettings:
     users_api_base_url: str = DEFAULT_USERS_API_BASE_URL
     users_api_timeout_seconds: float = DEFAULT_USERS_API_TIMEOUT_SECONDS
     users_api_max_retries: int = DEFAULT_USERS_API_MAX_RETRIES
+    users_api_circuit_failure_threshold: int = DEFAULT_USERS_API_CIRCUIT_FAILURE_THRESHOLD
+    users_api_circuit_reset_seconds: float = DEFAULT_USERS_API_CIRCUIT_RESET_SECONDS
     repository_backend: str = DEFAULT_REPOSITORY_BACKEND
     database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)
     sura_env: str = DEFAULT_SURA_ENV
@@ -80,6 +93,7 @@ class FilesSettings:
     upload_url_ttl_seconds: int = DEFAULT_UPLOAD_URL_TTL_SECONDS
     scan_backend: str = SCAN_BACKEND_NONE
     simulated_scan_result: str = DEFAULT_SIMULATED_SCAN_RESULT
+    service_client_secret: str = field(default="", repr=False)
 
 
 def load_files_settings(env: Mapping[str, str] | None = None) -> FilesSettings:
@@ -125,6 +139,10 @@ def load_files_settings(env: Mapping[str, str] | None = None) -> FilesSettings:
             "FILES_SCAN_SIMULATED_RESULT deve ser approve, reject, no_response ou unavailable."
         )
 
+    service_client_secret = _read_string(source, "SERVICE_CLIENT_SECRET", "")
+    if sura_env not in ENVS_WITHOUT_SERVICE_TOKEN and not service_client_secret:
+        raise ValueError("SERVICE_CLIENT_SECRET e obrigatorio fora de local e test (ADR-031).")
+
     return FilesSettings(
         auth_api_base_url=_read_string(source, "AUTH_API_BASE_URL", DEFAULT_AUTH_API_BASE_URL),
         auth_api_timeout_seconds=_read_positive_float(
@@ -158,6 +176,16 @@ def load_files_settings(env: Mapping[str, str] | None = None) -> FilesSettings:
             "USERS_API_MAX_RETRIES",
             DEFAULT_USERS_API_MAX_RETRIES,
         ),
+        users_api_circuit_failure_threshold=_read_positive_int(
+            source,
+            "USERS_API_CIRCUIT_FAILURE_THRESHOLD",
+            DEFAULT_USERS_API_CIRCUIT_FAILURE_THRESHOLD,
+        ),
+        users_api_circuit_reset_seconds=_read_positive_float(
+            source,
+            "USERS_API_CIRCUIT_RESET_SECONDS",
+            DEFAULT_USERS_API_CIRCUIT_RESET_SECONDS,
+        ),
         repository_backend=repository_backend,
         database_url=database_url,
         sura_env=sura_env,
@@ -176,6 +204,7 @@ def load_files_settings(env: Mapping[str, str] | None = None) -> FilesSettings:
         ),
         scan_backend=scan_backend,
         simulated_scan_result=simulated_scan_result,
+        service_client_secret=service_client_secret,
     )
 
 

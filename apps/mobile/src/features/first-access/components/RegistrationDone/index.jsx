@@ -1,45 +1,41 @@
-import { StyleSheet, Text, View } from "react-native";
-import Button, { BUTTON_SIZES } from "@/components/ui/Button";
+import { StyleSheet, View } from "react-native";
 import Icon from "@/components/ui/Icon";
 import AuthScreenHeader from "@/features/auth/components/AuthScreenHeader";
-import { colors, fontVariants, typography } from "@/theme";
+import RegistrationAlert, { ALERT_TONES } from "@/features/first-access/components/RegistrationAlert";
+import { colors } from "@/theme";
 
-/** "Conta criada!" (USR 03.17): só depois da resposta de sucesso. */
-export default function RegistrationDone({ onGoHome }) {
+/**
+ * "Conta criada!" (USR 17.20): só depois da resposta de sucesso. "Ir para o
+ * início" fica na barra fixa da tela.
+ */
+export default function RegistrationDone() {
   return (
     <View accessibilityLiveRegion="polite" style={styles.container}>
+      <View style={styles.iconCircle}>
+        <Icon color={colors.status.successText} name="check-circle" size={32} />
+      </View>
       <AuthScreenHeader
-        description="Seu acesso foi liberado."
+        description="Sua conta está pronta e você já entrou."
         eyebrow="Tudo pronto"
         title="Conta criada!"
       />
-      <View style={styles.iconCircle}>
-        <Icon color={colors.status.successText} name="check" size={28} />
-      </View>
-      <Text style={styles.text}>
-        Você já está conectado. Se enviou uma foto de perfil, ela passa por uma verificação rápida.
-      </Text>
-      <Button label="Ir para o início" onPress={onGoHome} size={BUTTON_SIZES.LARGE} style={styles.button} />
+      <RegistrationAlert
+        title="Se você enviou uma foto de perfil, ela passa por uma verificação rápida."
+        tone={ALERT_TONES.INFO}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { gap: 24 },
+  // À esquerda, como no frame.
   iconCircle: {
     width: 64,
     height: 64,
-    alignSelf: "center",
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 32,
     backgroundColor: colors.status.successBackground,
   },
-  text: {
-    ...typography.p,
-    ...fontVariants.montserrat.regular,
-    color: colors.text.secondary,
-    textAlign: "center",
-  },
-  button: { marginTop: 24, borderRadius: 14 },
 });

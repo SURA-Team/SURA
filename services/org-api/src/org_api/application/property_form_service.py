@@ -3,7 +3,10 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from org_api.application.errors import DependencyUnavailableError, PermissionDeniedError
+from org_api.application.official_link_names import OfficialLinkNameResolver
 from org_api.application.ports.official_link import OfficialLinkReader
 from org_api.application.ports.property_manager_directory import (
     PropertyManager,
@@ -25,9 +28,11 @@ class PropertyFormService:
         self,
         manager_directory: PropertyManagerDirectory,
         official_links: OfficialLinkReader | None = None,
+        link_names: OfficialLinkNameResolver | None = None,
     ) -> None:
         self._manager_directory = manager_directory
         self._official_links = official_links
+        self._link_names = link_names
 
     def form_options(self, principal: Principal) -> PropertyFormOptions:
         """Tipos, situacoes e UFs.
@@ -65,6 +70,32 @@ class PropertyFormService:
             raise PermissionDeniedError(PROPERTIES_READ)
 
         try:
-            return tuple(self._manager_directory.search(query, limit, property_id))
+            managers = tuple(self._manager_directory.search(query, limit, property_id))
         except PropertyManagerDirectoryUnavailableError as exc:
             raise DependencyUnavailableError from exc
+
+        return self._with_link_names(managers)
+
+    def _with_link_names(
+        self, managers: tuple[PropertyManager, ...]
+    ) -> tuple[PropertyManager, ...]:
+        """Cargo e propriedade do vinculo de cada candidato, pelos nomes do proprio banco
+        (SPEC-013, research D10). Sem vinculo, os dois ficam de fora."""
+
+        if self._link_names is None:
+            return managers
+
+        names = self._link_names.resolve(
+            {manager.id: (manager.property_id, manager.job_title_id) for manager in managers}
+        )
+
+        return tuple(
+            replace(
+                manager,
+                job_title_name=names[manager.id].job_title_name,
+                link_property_name=names[manager.id].link_property_name,
+            )
+            if manager.id in names
+            else manager
+            for manager in managers
+        )

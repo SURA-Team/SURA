@@ -17,6 +17,7 @@ from chat_api.domain.conversation import (
     build_viewer,
     send_refusal,
 )
+from chat_api.domain.restricted_profile import ChatPermissionFlags
 
 SHAPES = {
     "geral": ConversationShape(type=ConversationType.CHANNEL, channel_kind=ChannelKind.GENERAL),
@@ -93,3 +94,76 @@ def test_canal_geral_sem_permissao_e_403_e_os_demais_sao_409() -> None:
     assert send_refusal(SHAPES["propriedade"], inactive_property, sender_active=True) is (
         SendRefusal.NOT_ALLOWED
     )
+
+
+# Perfil restrito (SPEC-023, T016; pesquisa R7).
+
+COMUM = ChatPermissionFlags(restricted=False, can_contact_restricted=False)
+LIDERANCA = ChatPermissionFlags(restricted=False, can_contact_restricted=True)
+RESTRITA = ChatPermissionFlags(restricted=True, can_contact_restricted=False)
+
+RESTRICTED_CONTEXTS = [
+    ViewerContext(
+        role=ParticipantRole.MEMBER,
+        participant_can_publish=False,
+        has_general_channel_publish=False,
+        has_channels_manage=False,
+        counterpart_inactive=inactive,
+        viewer_permissions=viewer,
+        counterpart_permissions=counterpart,
+        counterpart_authorized_continuation=authorized,
+    )
+    for inactive, viewer, counterpart, authorized in itertools.product(
+        [False, True], [COMUM, LIDERANCA, RESTRITA], [COMUM, LIDERANCA, RESTRITA], [False, True]
+    )
+]
+
+
+@pytest.mark.parametrize("shape_name", list(SHAPES))
+def test_envio_com_perfil_restrito_segue_viewer_can_publish(shape_name: str) -> None:
+    shape = SHAPES[shape_name]
+    for context in RESTRICTED_CONTEXTS:
+        accepted = send_refusal(shape, context, sender_active=True) is None
+        assert accepted == build_viewer(shape, context).can_publish, (shape_name, context)
+
+
+def test_colega_restrito_sem_permissao_e_403() -> None:
+    context = ViewerContext(
+        role=ParticipantRole.MEMBER,
+        participant_can_publish=False,
+        has_general_channel_publish=False,
+        has_channels_manage=False,
+        counterpart_permissions=RESTRITA,
+    )
+
+    assert send_refusal(SHAPES["1-pra-1"], context, sender_active=True) is (
+        SendRefusal.RESTRICTED_COUNTERPART
+    )
+
+
+def test_so_leitura_prevalece_sobre_o_perfil_restrito() -> None:
+    context = ViewerContext(
+        role=ParticipantRole.MEMBER,
+        participant_can_publish=False,
+        has_general_channel_publish=False,
+        has_channels_manage=False,
+        counterpart_inactive=True,
+        counterpart_permissions=RESTRITA,
+    )
+
+    assert send_refusal(SHAPES["1-pra-1"], context, sender_active=True) is (
+        SendRefusal.NOT_ALLOWED
+    )
+
+
+def test_perfil_restrito_nao_vale_em_grupo_nem_canal() -> None:
+    context = ViewerContext(
+        role=ParticipantRole.MEMBER,
+        participant_can_publish=False,
+        has_general_channel_publish=True,
+        has_channels_manage=False,
+        counterpart_permissions=RESTRITA,
+    )
+
+    for shape_name in ("geral", "propriedade", "grupo"):
+        assert send_refusal(SHAPES[shape_name], context, sender_active=True) is None

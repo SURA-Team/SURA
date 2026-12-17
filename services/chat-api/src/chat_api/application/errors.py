@@ -62,6 +62,17 @@ class MessageClientIdConflictError(Exception):
     diferente (HTTP 409 `MESSAGE_CLIENT_ID_CONFLICT`, pesquisa da SPEC-024, R4)."""
 
 
+class MessageNotFoundError(Exception):
+    """Mensagem inexistente, de outra conversa, expurgada ou anterior a entrada do
+    colaborador no periodo vigente (HTTP 404 `MESSAGE_NOT_FOUND`, pesquisa da SPEC-031,
+    R4 e R10). A conversa existe para ele; senao, `ConversationNotFoundError`."""
+
+
+class MessageWindowExpiredError(Exception):
+    """O autor pediu para editar ou excluir a propria mensagem depois do prazo, pelo
+    relogio do banco (HTTP 409 `MESSAGE_WINDOW_EXPIRED`, SPEC-031, R3 e R10)."""
+
+
 class InvalidFieldError(Exception):
     """Regra de entrada que o esquema nao expressa (HTTP 400 `VALIDATION_ERROR`).
 
@@ -83,3 +94,25 @@ class DependencyUnavailableError(Exception):
     def __init__(self, dependency: str) -> None:
         super().__init__(dependency)
         self.dependency = dependency
+
+
+# SPEC-034: mensagens fixadas, favoritas e categorias. A mensagem que a pessoa nao ve, ou
+# excluida, usa o `MessageNotFoundError` da SPEC-031 (uma copia so depois do merge).
+
+
+class MessageCategoryNotFoundError(Exception):
+    """Categoria inexistente ou de outra pessoa, com a mesma resposta nos dois casos
+    (HTTP 404 `MESSAGE_CATEGORY_NOT_FOUND`)."""
+
+
+class PinnedMessagesLimitReachedError(Exception):
+    """A conversa ja tem 3 fixadas vigentes (HTTP 409 `PINNED_MESSAGES_LIMIT_REACHED`)."""
+
+
+class MessageCategoryNameTakenError(Exception):
+    """O colaborador ja tem uma categoria com esse nome (HTTP 409
+    `MESSAGE_CATEGORY_NAME_TAKEN`)."""
+
+
+class MessageCategoryLimitReachedError(Exception):
+    """O colaborador ja tem 20 categorias (HTTP 409 `MESSAGE_CATEGORY_LIMIT_REACHED`)."""

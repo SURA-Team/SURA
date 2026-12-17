@@ -176,7 +176,10 @@ describe("ordem e paginação", () => {
     await act(async () => {
       rows()[0].props.onPress(rows()[0].props.conversation);
     });
-    expect(router.push).toHaveBeenCalledWith(`/chat/${encodeURIComponent(items[0].id)}`);
+    // SPEC-026 (T030): a rota leva por onde abrir, do próprio item da lista.
+    expect(router.push.mock.calls[0][0]).toMatch(
+      new RegExp(`^/chat/${encodeURIComponent(items[0].id)}\\?open=(latest|unread&)`),
+    );
   });
 
   it("carrega a página seguinte pelo cursor e junta as conversas", async () => {
@@ -211,6 +214,50 @@ describe("ordem e paginação", () => {
       { id: "b" },
       { id: "c" },
     ]);
+  });
+});
+
+describe("conversa de que a pessoa saiu (cenário 2.7; DEC-086 q1; CHAT 26.14; T063)", () => {
+  const Icon = require("@/components/ui/Icon").default;
+  const { colors } = require("@/theme");
+  const {
+    MOCK_CHAT_HISTORY_FIXTURE: FIXTURE,
+    propertyChannelIdOf,
+  } = require("@/services/mocks/fixtures/chat-fixtures");
+  const PERSON_ACCOUNT = MOCK_ACCOUNTS.find((account) => account.email === "gestor-setor@sura.test");
+  const PERSON = Object.freeze({ id: PERSON_ACCOUNT.id, roles: [...PERSON_ACCOUNT.roles] });
+  const flat = (node) => Object.assign({}, ...[node.props.style].flat(3).filter(Boolean));
+  const rowOf = (id) => rows().find((row) => row.props.conversation.id === id);
+
+  it.each([
+    ["saiu", IDS.formerLeftGroup, "Você saiu deste grupo"],
+    ["removida", IDS.formerRemovedGroup, "Participação encerrada"],
+    ["transferida", propertyChannelIdOf(FIXTURE.oldPropertyId), "Transferência para outra propriedade"],
+  ])("o mock lista a conversa (%s) e a linha fica só leitura, com a prévia do motivo", async (_, id, preview) => {
+    await render(PERSON);
+    const row = rowOf(id);
+
+    expect(row).toBeDefined();
+    expect(row.props.conversation.viewer.leftAt).toBeTruthy();
+    const previewText = row.findAllByType(Text).find((node) => node.props.children === preview);
+    expect(previewText).toBeDefined();
+    expect(flat(previewText).color).toBe(colors.text.muted);
+    const title = row.findAllByType(Text)[0];
+    expect(flat(title).color).toBe(colors.text.muted);
+    expect(row.findAllByType(Icon).map((node) => node.props.name)).toContain("lock");
+    expect(row.findAllByProps({ accessibilityLabel: "Mensagem não lida" })).toHaveLength(0);
+  });
+
+  it("o toque abre a conversa", async () => {
+    await render(PERSON);
+    const row = rowOf(IDS.formerRemovedGroup);
+
+    await act(async () => {
+      row.findByProps({ accessibilityRole: "button" }).props.onPress();
+    });
+    expect(router.push).toHaveBeenCalledWith(
+      `/chat/${encodeURIComponent(IDS.formerRemovedGroup)}?open=latest`,
+    );
   });
 });
 

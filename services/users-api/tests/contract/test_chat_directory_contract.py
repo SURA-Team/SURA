@@ -1,8 +1,13 @@
-"""`listUserDirectory` e `lookupUserDirectory` do contrato de Usuarios (SPEC-022, T024).
+"""`listUserDirectory` e `lookupUserDirectory` do contrato de Usuarios (SPEC-022, T024;
+SPEC-035, T048).
 
-Diretorio de colaboradores consumido so pelo Servico de Chat (DEC-003 q3, ADR-042): so
-`id`, `name`, `status`, `photoFileId`, `propertyId` e `jobTitleId`, nunca e-mail,
-telefone, CPF ou endereco. A autenticacao do servico chamador segue o ADR-031.
+Diretorio de colaboradores consumido pelo Servico de Chat (DEC-003 q3, ADR-042) e pelo
+Servico de Gerenciamento de Tarefas (ADR-047): so `id`, `name`, `status`, `photoFileId`,
+`propertyId`, `sectorId` e `jobTitleId`, nunca e-mail, telefone, CPF ou endereco. A
+autenticacao do servico chamador segue o ADR-031.
+
+A SPEC-023 (T008, ADR-045) acrescenta `chatPermissions` aos itens e o parametro
+`excludeChatPermission` a `listUserDirectory`.
 """
 
 from __future__ import annotations
@@ -22,8 +27,12 @@ from users_api.api.dependencies import get_chat_directory, get_users_settings
 from users_api.api.internal_auth import SERVICE_IDENTIFIER, get_service_token_verifier
 from users_api.infrastructure.database import (
     Base,
+    PermissionModel,
+    RoleModel,
+    RolePermissionModel,
     UserModel,
     UserOfficialLinkModel,
+    UserRoleModel,
     create_database_engine,
     create_session_factory,
 )
@@ -33,7 +42,16 @@ from users_api.settings import load_users_settings
 
 LIST_PATH = "/api/v1/users/directory"
 LOOKUP_PATH = "/api/v1/users/directory/lookup"
-ENTRY_FIELDS = {"id", "name", "status", "photoFileId", "propertyId", "jobTitleId"}
+ENTRY_FIELDS = {
+    "id",
+    "name",
+    "status",
+    "photoFileId",
+    "propertyId",
+    "sectorId",
+    "jobTitleId",
+    "chatPermissions",
+}
 CONTACT_FIELDS = {"email", "phone", "cpf", "address"}
 ISSUER = ServiceTokenIssuer()
 
@@ -144,7 +162,10 @@ def _assert_entry_schema(item: dict[str, Any]) -> None:
     assert set(item) <= ENTRY_FIELDS
     assert {"id", "status"} <= set(item)
     assert CONTACT_FIELDS.isdisjoint(item)
-    assert all(isinstance(value, str) for value in item.values())
+    assert all(isinstance(value, str) for key, value in item.items() if key != "chatPermissions")
+    # `chatPermissions` vem sempre: so codigos `chat.*`, vazio quando nao ha nenhum.
+    assert isinstance(item["chatPermissions"], list)
+    assert all(code.startswith("chat.") for code in item["chatPermissions"])
 
 
 def _assert_validation_error(response: Any, *secrets: str) -> None:
@@ -182,11 +203,22 @@ def test_list_traz_foto_e_vinculo_oficial_so_quando_existem(harness: Harness) ->
         "status": "active",
         "photoFileId": "file-ana",
         "propertyId": "property-1",
+        "sectorId": "sector-1",
         "jobTitleId": "job-recepcao",
+        "chatPermissions": [],
     }
-    assert items["user-bruno"] == {"id": "user-bruno", "name": "Bruno Costa", "status": "active"}
+    assert items["user-bruno"] == {
+        "id": "user-bruno",
+        "name": "Bruno Costa",
+        "status": "active",
+        "chatPermissions": [],
+    }
     # Ativo sem nome: `name` ausente, como em `User`.
-    assert items["user-sem-nome"] == {"id": "user-sem-nome", "status": "active"}
+    assert items["user-sem-nome"] == {
+        "id": "user-sem-nome",
+        "status": "active",
+        "chatPermissions": [],
+    }
 
 
 def test_lookup_responde_no_formato_do_contrato_sem_contato(harness: Harness) -> None:
@@ -312,6 +344,9 @@ def test_search_com_2_e_com_100_caracteres_e_aceita(harness: Harness) -> None:
         "pageSize=101",
         "desconhecido=valor-secreto",
         "email=valor-secreto",
+        "propertyId=",
+        "propertyId=" + "x" * 65,
+        "propertyId=property-1&propertyId=property-2",
     ],
     ids=[
         "search-1",
@@ -324,6 +359,9 @@ def test_search_com_2_e_com_100_caracteres_e_aceita(harness: Harness) -> None:
         "pageSize-101",
         "parametro-desconhecido",
         "email",
+        "propertyId-vazio",
+        "propertyId-65",
+        "propertyId-repetido",
     ],
 )
 def test_list_parametro_invalido_retorna_400_sem_ecoar_o_valor(
@@ -332,6 +370,42 @@ def test_list_parametro_invalido_retorna_400_sem_ecoar_o_valor(
     response = harness.client.get(f"{LIST_PATH}?{query_string}")
 
     _assert_validation_error(response, "valor-secreto", "bruno", "x" * 101, "abc")
+
+
+# `propertyId` em `listUserDirectory` (SPEC-035, T045).
+
+
+def test_list_com_propertyId_traz_so_os_ativos_da_propriedade(harness: Harness) -> None:
+    # Inativo, convidado e com cadastro pendente da property-1 ficam de fora.
+    assert [item["id"] for item in harness.list_items(propertyId="property-1")] == [
+        "user-ana",
+        "user-joao",
+    ]
+
+
+def test_list_com_propertyId_mantem_o_formato_e_traz_o_setor(harness: Harness) -> None:
+    for item in harness.list_items(propertyId="property-2"):
+        _assert_entry_schema(item)
+        assert item["propertyId"] == "property-2"
+        assert item["sectorId"] == "sector-1"
+
+
+@pytest.mark.parametrize("property_id", ["property-inexistente", "x" * 64])
+def test_list_com_propertyId_sem_colaboradores_devolve_lista_vazia(
+    harness: Harness, property_id: str
+) -> None:
+    response = harness.client.get(LIST_PATH, params={"propertyId": property_id})
+
+    assert response.status_code == 200
+    assert response.json()["data"]["items"] == []
+    assert response.json()["data"]["pagination"]["totalItems"] == 0
+
+
+def test_list_com_propertyId_e_busca_combina_os_dois(harness: Harness) -> None:
+    assert [
+        item["id"] for item in harness.list_items(propertyId="property-1", search="joao")
+    ] == ["user-joao"]
+    assert harness.list_items(propertyId="property-2", search="joao") == []
 
 
 # `lookupUserDirectory`: qualquer situacao, ordem dos identificadores, inexistente fora
@@ -362,6 +436,7 @@ def test_lookup_inativo_sai_sem_vinculo(harness: Harness) -> None:
             "name": "Ana Inativa",
             "status": "inactive",
             "photoFileId": "file-inativo",
+            "chatPermissions": [],
         }
     ]
 
@@ -425,7 +500,8 @@ def test_lookup_parametro_invalido_retorna_400_sem_ecoar_o_valor(
     _assert_validation_error(response, "valor-secreto", "u" * 65)
 
 
-# Consumidor diferente de `chat` recusado com o token exigido (ADR-031).
+# Consumidor diferente de `chat` e de `gerenciamento-de-tarefas` recusado com o token
+# exigido (ADR-031).
 
 
 def _use_environment(env: str) -> None:
@@ -464,7 +540,7 @@ def test_sem_token_de_servico_retorna_401(
     "caller", ["estrutura-organizacional", "autenticacao-e-acessos", "arquivos", "usuarios"]
 )
 @pytest.mark.parametrize(("path", "params"), REQUESTS, ids=REQUEST_IDS)
-def test_consumidor_diferente_de_chat_retorna_403(
+def test_consumidor_fora_da_lista_retorna_403(
     harness: Harness, caller: str, path: str, params: dict[str, str]
 ) -> None:
     _use_environment("production")
@@ -476,14 +552,205 @@ def test_consumidor_diferente_de_chat_retorna_403(
     assert "user-ana" not in response.text
 
 
+@pytest.mark.parametrize("caller", ["chat", "gerenciamento-de-tarefas"])
 @pytest.mark.parametrize("env", ["development", "production"])
 @pytest.mark.parametrize(("path", "params"), REQUESTS, ids=REQUEST_IDS)
-def test_chat_com_token_de_servico_e_atendido(
-    harness: Harness, env: str, path: str, params: dict[str, str]
+def test_consumidor_da_lista_com_token_de_servico_e_atendido(
+    harness: Harness, env: str, caller: str, path: str, params: dict[str, str]
 ) -> None:
     _use_environment(env)
 
-    response = harness.client.get(path, params=params, headers=_bearer("chat"))
+    response = harness.client.get(path, params=params, headers=_bearer(caller))
 
     assert response.status_code == 200
     assert "user-ana" in {item["id"] for item in response.json()["data"]["items"]}
+
+
+# `chatPermissions` e `excludeChatPermission` (SPEC-023, T008, ADR-045).
+
+RESTRICTED = "chat.restrictedProfile.apply"
+CONTACT = "chat.restrictedProfiles.contact"
+CHAT_CODES = (
+    "chat.generalChannel.publish",
+    "chat.channels.create",
+    "chat.channels.manage",
+    RESTRICTED,
+    CONTACT,
+)
+
+
+def _grant_roles(harness: Harness) -> None:
+    """Perfis de teste: restrito, com contato so com escopo, com permissao descontinuada,
+    o `admin` e um perfil com permissao de outro modulo."""
+
+    with harness.factory.begin() as session:
+        for code in CHAT_CODES:
+            session.add(
+                PermissionModel(code=code, service="chat", description=code, allowed_scopes=[])
+            )
+        session.add_all(
+            [
+                PermissionModel(
+                    code="chat.legacy.read",
+                    service="chat",
+                    description="descontinuada",
+                    allowed_scopes=[],
+                    discontinued=True,
+                ),
+                PermissionModel(
+                    code="users.users.read",
+                    service="users",
+                    description="outro modulo",
+                    allowed_scopes=["property"],
+                ),
+            ]
+        )
+        session.add_all(
+            [
+                RoleModel(code="admin", name="Administrador", protected=True),
+                RoleModel(code="rh", name="RH"),
+                RoleModel(code="lideranca", name="Liderança"),
+                RoleModel(code="escopo", name="Só com escopo"),
+            ]
+        )
+        session.flush()
+        session.add_all(
+            [
+                RolePermissionModel(role_code="rh", permission_code=RESTRICTED),
+                RolePermissionModel(role_code="rh", permission_code="users.users.read"),
+                RolePermissionModel(role_code="rh", permission_code="chat.legacy.read"),
+                RolePermissionModel(role_code="lideranca", permission_code=CONTACT),
+                RolePermissionModel(
+                    role_code="lideranca", permission_code="chat.channels.create"
+                ),
+                RolePermissionModel(
+                    role_code="escopo", permission_code=CONTACT, scope="property"
+                ),
+                # Ana: restrita e lideranca ao mesmo tempo (uniao dos perfis).
+                UserRoleModel(user_id="user-ana", role_code="rh"),
+                UserRoleModel(user_id="user-ana", role_code="lideranca"),
+                UserRoleModel(user_id="user-joao", role_code="rh"),
+                UserRoleModel(user_id="user-alvaro", role_code="admin"),
+                UserRoleModel(user_id="user-bruno", role_code="escopo"),
+                UserRoleModel(user_id="user-inativo", role_code="rh"),
+            ]
+        )
+
+
+def _permissions(items: list[dict[str, Any]]) -> dict[str, list[str]]:
+    return {item["id"]: item["chatPermissions"] for item in items}
+
+
+def test_chat_permissions_pela_uniao_dos_perfis_so_sem_escopo(harness: Harness) -> None:
+    _grant_roles(harness)
+
+    permissions = _permissions(harness.list_items(pageSize=100))
+
+    # Uniao dos perfis, sem a permissao de outro modulo nem a descontinuada.
+    assert permissions["user-ana"] == ["chat.channels.create", RESTRICTED, CONTACT]
+    assert permissions["user-joao"] == [RESTRICTED]
+    # A concessao so com escopo nao conta (fail closed).
+    assert permissions["user-bruno"] == []
+    # Sem perfil nenhum: lista vazia.
+    assert permissions["user-sem-nome"] == []
+
+
+def test_admin_recebe_todas_as_permissoes_chat_ativas(harness: Harness) -> None:
+    _grant_roles(harness)
+
+    permissions = _permissions(harness.list_items(pageSize=100))
+
+    assert permissions["user-alvaro"] == sorted(CHAT_CODES)
+    assert "chat.legacy.read" not in permissions["user-alvaro"]
+
+
+def test_lookup_traz_chat_permissions_em_qualquer_situacao(harness: Harness) -> None:
+    _grant_roles(harness)
+
+    response = harness.client.get(
+        LOOKUP_PATH, params={"id": ["user-inativo", "user-joao", "user-bruno"]}
+    )
+
+    assert _permissions(response.json()["data"]["items"]) == {
+        "user-inativo": [RESTRICTED],
+        "user-joao": [RESTRICTED],
+        "user-bruno": [],
+    }
+
+
+def test_exclude_chat_permission_tira_antes_da_paginacao(harness: Harness) -> None:
+    _grant_roles(harness)
+
+    # Sem ana e joao (restritos) e alvaro (admin, tem todas); as paginas continuam cheias.
+    excluded = {"user-ana", "user-joao", "user-alvaro"}
+    expected = [user_id for user_id in ACTIVE_ORDER if user_id not in excluded]
+    response = harness.client.get(
+        LIST_PATH, params={"excludeChatPermission": RESTRICTED, "pageSize": 2}
+    )
+    data = response.json()["data"]
+
+    assert response.status_code == 200
+    assert [item["id"] for item in data["items"]] == expected[:2]
+    assert data["pagination"] == {
+        "page": 1,
+        "pageSize": 2,
+        "totalItems": len(expected),
+        "totalPages": 2,
+    }
+    pages = [
+        harness.list_items(excludeChatPermission=RESTRICTED, page=page, pageSize=2)
+        for page in (1, 2)
+    ]
+    assert [item["id"] for page in pages for item in page] == expected
+
+
+def test_exclude_chat_permission_ignora_a_concessao_com_escopo(harness: Harness) -> None:
+    _grant_roles(harness)
+
+    ids = [item["id"] for item in harness.list_items(excludeChatPermission=CONTACT, pageSize=100)]
+
+    # Bruno so tem `contact` com escopo: continua na lista; Ana e Alvaro (admin) saem.
+    assert "user-bruno" in ids
+    assert "user-ana" not in ids
+    assert "user-alvaro" not in ids
+
+
+def test_exclude_chat_permission_combina_com_a_busca(harness: Harness) -> None:
+    _grant_roles(harness)
+
+    assert harness.list_items(search="ana", excludeChatPermission=RESTRICTED) == []
+    assert [
+        item["id"] for item in harness.list_items(search="ana", excludeChatPermission=CONTACT)
+    ] == []
+    assert [
+        item["id"]
+        for item in harness.list_items(search="bruno", excludeChatPermission=RESTRICTED)
+    ] == ["user-bruno"]
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "users.users.read",
+        "auth.sessions.revoke",
+        "chat",
+        "chat.restrictedProfile",
+        "chat.restricted.profile.apply",
+        "Chat.restrictedProfile.apply",
+        "",
+    ],
+)
+def test_exclude_chat_permission_com_outro_prefixo_responde_400(
+    harness: Harness, value: str
+) -> None:
+    response = harness.client.get(LIST_PATH, params={"excludeChatPermission": value})
+
+    _assert_validation_error(response)
+
+
+def test_exclude_chat_permission_repetido_responde_400(harness: Harness) -> None:
+    response = harness.client.get(
+        f"{LIST_PATH}?excludeChatPermission={RESTRICTED}&excludeChatPermission={CONTACT}"
+    )
+
+    _assert_validation_error(response)

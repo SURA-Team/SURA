@@ -8,7 +8,8 @@ import useAuth from "@/hooks/useAuth";
 import { markUserInteraction } from "@/services/chat/realtime/user-activity";
 import { colors } from "@/theme";
 
-// Chat (SPEC-022): lista de conversas, nova conversa 1 pra 1, criar grupo ou
+// Chat (SPEC-022 e SPEC-023): lista de conversas, Solicitações, o aviso da
+// pessoa de perfil restrito, nova conversa 1 pra 1, criar grupo ou
 // canal, a conversa e, a partir dela, o detalhe do grupo ou canal, a adição de
 // participantes e a escolha do novo dono antes de sair (histórias 1 a 4).
 //
@@ -49,12 +50,15 @@ export default function ChatLayout() {
           }}
         >
           <Stack.Screen name="index" options={{ animation: "none" }} />
+          <Stack.Screen name="requests/index" options={{ animation: "none" }} />
+          <Stack.Screen name="restricted" />
           <Stack.Screen name="new" />
           <Stack.Screen name="create" />
           <Stack.Screen name="[id]/index" />
           <Stack.Screen name="[id]/details" />
           <Stack.Screen name="[id]/add-participants" />
           <Stack.Screen name="[id]/new-owner" />
+          <Stack.Screen name="[id]/messages/[messageId]/info" />
         </Stack>
       </View>
     </View>

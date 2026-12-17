@@ -1,26 +1,33 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors, fontVariants, typography } from "@/theme";
+import FieldError from "@/components/ui/FieldError";
+import Icon from "@/components/ui/Icon";
+import { FieldLabel, fieldStyles } from "@/components/ui/TextField";
+import { colors, fontVariants } from "@/theme";
 
 /**
- * Campo preenchido pelo escopo da permissão e sem edição (USR 02.7). Não abre
- * lista de opções, e o selo "Travado" e a nota dizem por quê — sem depender
- * só da cor esmaecida.
+ * Campo preenchido pelo escopo da permissão e sem edição (USR 15.19). Não abre
+ * lista de opções, e o cadeado e a nota dizem por quê — sem depender só do
+ * fundo cinza.
+ *
+ * @param {string} [error] recusa do servidor para este campo, que a pessoa não
+ *   pode mudar, mas precisa ver.
  */
-export default function LockedField({ label, value, note }) {
+export default function LockedField({ label, value, note, error }) {
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
+      <FieldLabel label={label} />
       <View
-        accessibilityLabel={`${label}: ${value}. Travado. ${note}`}
+        accessibilityLabel={`${label}: ${value}. Não pode ser mudado. ${note}`}
         accessibilityState={{ disabled: true }}
         accessible
-        style={styles.field}
+        style={[fieldStyles.input, fieldStyles.locked, error && fieldStyles.inputError]}
       >
-        <Text numberOfLines={1} style={styles.value}>
+        <Text numberOfLines={1} style={[fieldStyles.lockedText, styles.value]}>
           {value}
         </Text>
-        <Text style={styles.lockedBadge}>Travado</Text>
+        <Icon color={colors.palette.grey[900]} name="lock" size={20} />
       </View>
+      <FieldError message={error} />
       <Text style={styles.note}>{note}</Text>
     </View>
   );
@@ -28,37 +35,11 @@ export default function LockedField({ label, value, note }) {
 
 const styles = StyleSheet.create({
   container: { gap: 6 },
-  // Mesmo rótulo do `TextField` e do `SelectField` vizinhos.
-  label: {
-    ...typography.p,
-    ...fontVariants.inter.semiBold,
-    color: colors.text.input,
-  },
-  field: {
-    height: 46,
-    paddingHorizontal: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 8,
-    backgroundColor: colors.status.neutralBackground,
-  },
-  value: {
-    ...typography.p,
-    ...fontVariants.inter.regular,
-    flex: 1,
-    color: colors.text.muted,
-  },
-  lockedBadge: {
-    ...typography.small,
-    ...fontVariants.inter.medium,
-    color: colors.text.subtle,
-  },
+  value: { color: colors.palette.grey[600] },
   note: {
-    ...typography.small,
     ...fontVariants.inter.regular,
-    color: colors.text.subtle,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
   },
 });

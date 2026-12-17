@@ -45,6 +45,17 @@ def test_NaoExisteRotaQueTransfiraOuInativeUsuario(api: ContractContext, path: s
         assert response.status_code in (404, 405), (method, path)
 
 
+# Rotas internas da SPEC-013 (ADR-040): o Servico de Usuarios as chama na transferencia e
+# na inativacao para conferir e aplicar o efeito nos responsaveis da propriedade, que sao
+# dados deste servico. A lotacao e a situacao do usuario continuam so no Servico de Usuarios.
+PROPERTY_MANAGER_USER_CHANGE_ROUTES = frozenset(
+    {
+        "/api/v1/property-managers/user-changes/check",
+        "/api/v1/property-managers/user-changes/{operation_id}",
+    }
+)
+
+
 def test_NenhumaRotaDoServicoAlteraLotacaoOuSituacaoDeUsuario() -> None:
     mutating_user_routes = [
         (sorted(route.methods or ()), route.path)
@@ -52,6 +63,7 @@ def test_NenhumaRotaDoServicoAlteraLotacaoOuSituacaoDeUsuario() -> None:
         if hasattr(route, "methods")
         and set(route.methods or ()) & set(MUTATING_METHODS)
         and ("user" in route.path.lower() or "linked" in route.path.lower())
+        and route.path not in PROPERTY_MANAGER_USER_CHANGE_ROUTES
     ]
 
     assert mutating_user_routes == []

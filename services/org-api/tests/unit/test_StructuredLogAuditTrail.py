@@ -93,3 +93,49 @@ def test_LoggerPadraoEscreveNaSaidaMesmoComORaizEmWarning(
 
     out = capsys.readouterr().out
     assert json.loads(out.strip().splitlines()[-1])["resourceId"] == "property-1"
+
+
+def test_EventosDosResponsaveisDoSetorTrazemSoIdentificadores() -> None:
+    """SPEC-009, T017: os eventos da troca e do encerramento nao trazem nome, e-mail,
+    telefone nem CPF (research D10)."""
+
+    from org_api.domain.property_sector_managers import (
+        ENDED_USER_TRANSFERRED,
+        SectorManagersChange,
+        sector_managers_audit_metadata,
+    )
+
+    change = SectorManagersChange(("user-3",), ("user-1",), "user-1", "user-3")
+    events = [
+        _event(
+            action=AuditAction.PROPERTY_SECTOR_MANAGERS_REPLACED,
+            resource_type="propertySector",
+            metadata=sector_managers_audit_metadata("property-1", "sector-a", change, 4),
+        ),
+        _event(
+            action=AuditAction.PROPERTY_SECTOR_MANAGERS_ENDED,
+            resource_type="propertySector",
+            metadata=sector_managers_audit_metadata(
+                "property-1", "sector-a", change, 5, ENDED_USER_TRANSFERRED, "transfer-9"
+            ),
+        ),
+    ]
+
+    for event in events:
+        record = build_audit_log_record(event, env="test")
+        text = json.dumps(record, ensure_ascii=False).lower()
+        assert record["action"] in ("PropertySectorManagersReplaced", "PropertySectorManagersEnded")
+        for forbidden in ("name", "email", "e-mail", "phone", "telefone", "cpf"):
+            assert forbidden not in text
+
+    assert events[1].metadata == {
+        "propertyId": "property-1",
+        "sectorId": "sector-a",
+        "addedUserIds": ["user-3"],
+        "removedUserIds": ["user-1"],
+        "previousPrimaryUserId": "user-1",
+        "newPrimaryUserId": "user-3",
+        "version": 5,
+        "reason": "userTransferred",
+        "operationId": "transfer-9",
+    }

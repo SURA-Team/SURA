@@ -2,7 +2,7 @@
 tipo: hld
 status: aprovado
 area: arquitetura
-atualizado_em: 2026-12-04
+atualizado_em: 2026-12-09
 tags:
   - tipo/hld
   - status/aprovado
@@ -318,12 +318,13 @@ O que depende desses itens, como a retenção imutável do [ADR-008](../adrs/ADR
 
 ### Retenção e integridade
 
-O [ADR-008](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) define três categorias de registro:
+O [ADR-008](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) define quatro categorias de registro:
 
 | Categoria | Conteúdo | Retenção | Destino |
 | --- | --- | --- | --- |
 | Segurança | Login, falha de autenticação, sessão, renovação, autorização negada | 5 anos | Serviço de logs para consulta operacional e arquivamento com retenção imutável |
 | Alterações de cadastro | Criação, edição, movimentação e inativação de registros | 5 anos | Serviço de logs para consulta operacional e arquivamento com retenção imutável |
+| Acesso excepcional a arquivos | Acesso de emergência do `admin` às pastas e acesso individual a pasta ou arquivo ([ADR-054](../adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md)) | 5 anos | Serviço de logs para consulta operacional e arquivamento com retenção imutável |
 | Log técnico | Registro de aplicação e infraestrutura sem valor probatório | 90 dias | Somente o serviço de logs, sem arquivamento |
 
 * O arquivamento de longo prazo usa armazenamento de objetos com **retenção imutável (WORM)**: nenhuma identidade, inclusive a conta administrativa, pode apagar ou sobrescrever o objeto antes do término do prazo. Versionamento sozinho não atende a essa exigência;

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
+from datetime import datetime
 
 from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.orm import Session
@@ -86,3 +87,26 @@ class PostgresRealtimeRepository:
             .execution_options(synchronize_session=False)
         )
         return int(result.rowcount or 0)
+
+    def current_participants_joined_by(
+        self, conversation_id: str, user_ids: Sequence[str], sent_at: datetime
+    ) -> set[str]:
+        """Destinatarios do `message.updated` (SPEC-031, R6): periodo vigente e
+        `joined_at <= created_at` da mensagem, o mesmo corte da listagem."""
+
+        if not user_ids:
+            return set()
+        try:
+            parsed = uuid.UUID(conversation_id)
+        except (ValueError, AttributeError, TypeError):
+            return set()
+        return set(
+            self._session.execute(
+                select(ConversationParticipantModel.user_id).where(
+                    ConversationParticipantModel.conversation_id == parsed,
+                    ConversationParticipantModel.left_at.is_(None),
+                    ConversationParticipantModel.joined_at <= sent_at,
+                    ConversationParticipantModel.user_id.in_(list(user_ids)),
+                )
+            ).scalars()
+        )

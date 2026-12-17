@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-ARQ-001
 modulo: arquivos
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-09
 tags:
   - tipo/feature
   - status/aprovado
@@ -44,7 +44,8 @@ Permitir que um colaborador anexe um arquivo ao SURA, informando os detalhes que
 | Conteúdo real diferente do tipo declarado | O arquivo é removido, e o colaborador é informado da recusa |
 | Código malicioso encontrado | O arquivo é removido e é registrado evento de segurança, conforme o ADR-023 e o [ADR-008](../../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) |
 | Verificação sem resultado no prazo do ADR-023 | O arquivo é removido, sem liberação por omissão |
-| Arquivo enviado e não vinculado a nenhum registro | É removido pela rotina de órfãos depois de 24 horas, conforme o ADR-015 |
+| Foto ou anexo enviado e não vinculado a nenhum registro | É removido pela rotina de órfãos depois de 24 horas, conforme o ADR-015 |
+| Arquivo da biblioteca cujo conteúdo nunca chegou | O registro é removido pela rotina de órfãos depois de 24 horas; o arquivo da biblioteca liberado não é removido por ela, conforme o ADR-015 |
 
 ## Regras relacionadas
 
