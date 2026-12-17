@@ -2,10 +2,10 @@ import { StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import { formatDate } from "@/features/users/user-presentation";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 /**
- * "Convite enviado!" (USR 02.3). Só aparece depois da resposta de sucesso do
+ * "Convite enviado!" (USR 15.33). Só aparece depois da resposta de sucesso do
  * `inviteUser`, com o resumo do que foi enviado.
  */
 export default function InvitationSent({ invitedUser, onInviteAnother, onBackToUsers }) {
@@ -20,14 +20,13 @@ export default function InvitationSent({ invitedUser, onInviteAnother, onBackToU
   return (
     <View accessibilityLiveRegion="polite" style={styles.card}>
       <View style={styles.icon}>
-        <Icon name="confirmed" size={64} />
+        <Icon color={colors.status.successText} name="check-circle" size={32} />
       </View>
       <Text accessibilityRole="header" style={styles.title}>
         Convite enviado!
       </Text>
       <Text style={styles.description}>
-        Enviamos o e-mail para <Text style={styles.strong}>{invitedUser.email}</Text>: o convite e a
-        senha temporária de primeiro acesso. Quando ele concluir o cadastro, o acesso será liberado.
+        {`Enviamos o e-mail para ${invitedUser.email}: o convite e a senha temporária de primeiro acesso. Quando ele concluir o cadastro, o acesso será liberado.`}
       </Text>
 
       <View style={styles.summary}>
@@ -39,70 +38,80 @@ export default function InvitationSent({ invitedUser, onInviteAnother, onBackToU
         ))}
       </View>
 
-      <View style={styles.actions}>
-        <Button
-          iconLeft="plus"
-          label="Convidar outro colaborador"
-          onPress={onInviteAnother}
-          size={BUTTON_SIZES.LARGE}
-          style={styles.button}
-        />
-        <Button
-          buttonStyle={BUTTON_STYLES.OUTLINE}
-          label="Voltar para usuários"
-          onPress={onBackToUsers}
-          size={BUTTON_SIZES.LARGE}
-          style={styles.button}
-        />
-      </View>
+      <Button
+        label="Convidar outro colaborador"
+        onPress={onInviteAnother}
+        size={BUTTON_SIZES.LARGE}
+        style={styles.button}
+        textStyle={styles.buttonText}
+      />
+      <Button
+        buttonStyle={BUTTON_STYLES.OUTLINE}
+        label="Voltar para usuários"
+        onPress={onBackToUsers}
+        size={BUTTON_SIZES.LARGE}
+        style={[styles.button, styles.outlineButton]}
+        textStyle={styles.buttonText}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    padding: 20,
-    gap: 12,
+    padding: 24,
+    gap: 14,
     borderWidth: 1,
-    borderColor: colors.border.default,
+    borderColor: colors.palette.grey[200],
     borderRadius: 16,
     backgroundColor: colors.surface.default,
-    ...shadows.card,
   },
-  icon: { alignItems: "center" },
+  icon: {
+    width: 64,
+    height: 64,
+    alignItems: "center",
+    alignSelf: "center",
+    justifyContent: "center",
+    borderRadius: 32,
+    backgroundColor: colors.status.successBackground,
+  },
   title: {
-    ...typography.h4,
-    ...fontVariants.montserrat.bold,
-    color: colors.text.input,
+    ...fontVariants.inter.bold,
+    fontSize: 22,
+    lineHeight: 32,
+    color: colors.palette.grey[900],
     textAlign: "center",
   },
   description: {
-    ...typography.p,
     ...fontVariants.inter.regular,
-    color: colors.text.secondary,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.palette.grey[500],
     textAlign: "center",
   },
-  strong: { ...fontVariants.inter.bold, color: colors.text.input },
   summary: {
-    marginTop: 4,
-    paddingTop: 12,
     gap: 8,
-    borderTopWidth: 1,
-    borderTopColor: colors.border.subtle,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: colors.palette.primary[50],
   },
   summaryRow: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
   summaryLabel: {
-    ...typography.p,
     ...fontVariants.inter.regular,
-    color: colors.text.subtle,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[600],
   },
   summaryValue: {
-    ...typography.p,
     ...fontVariants.inter.semiBold,
-    flexShrink: 1,
-    color: colors.text.input,
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[900],
     textAlign: "right",
   },
-  actions: { marginTop: 8, gap: 10 },
-  button: { borderRadius: 8 },
+  button: { borderRadius: 12 },
+  outlineButton: { borderWidth: 1.5 },
+  buttonText: { ...fontVariants.inter.semiBold, lineHeight: 20 },
 });

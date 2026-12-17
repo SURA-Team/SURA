@@ -12,7 +12,11 @@ function implementation() {
   return selectServiceImplementation(apiImplementation, mockImplementation);
 }
 
-/** `{ items, pagination }`, com itens no formato `User`. */
+/**
+ * `{ items, pagination }`, com itens no formato `User`. `params`: `page`,
+ * `pageSize`, `search`, `filters` e a ordem, `sortBy` (`name` ou `createdAt`) e
+ * `sortOrder` (`asc` ou `desc`).
+ */
 export async function listUsers(params = {}, context = {}) {
   return implementation().listUsers(params, context);
 }

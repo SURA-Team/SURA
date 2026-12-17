@@ -31,6 +31,11 @@ export const PENDING_INVITATION_STATUSES = Object.freeze([
   USER_STATUS.INVITATION_EXPIRED,
 ]);
 
+// Valor do filtro `status` de `listUsers` que reúne as situações de
+// `PENDING_INVITATION_STATUSES` numa só consulta (DEC-012). Não é situação de
+// usuário.
+export const PENDING_INVITATION_FILTER = "pendingInvitation";
+
 // Situações que `transferUser` aceita; o convite pendente é recusado com
 // `USER_INVALID_STATE` (contrato de Usuários).
 export const TRANSFERABLE_USER_STATUSES = Object.freeze([

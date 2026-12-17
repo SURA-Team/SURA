@@ -28,7 +28,7 @@
 
 **Plataforma alvo**: [por exemplo: serviço em contêiner gerenciado (ADR-002), app Android e iOS, web, ou NEEDS CLARIFICATION]
 
-**Partes afetadas**: [por exemplo: services/users-api, apps/mobile, apps/web, ou NEEDS CLARIFICATION]
+**Partes afetadas**: [por exemplo: services/users-api, apps/mobile, ou NEEDS CLARIFICATION]
 
 **Metas de desempenho**: [do domínio, por exemplo: p95 abaixo de 200 ms, ou NEEDS CLARIFICATION]
 
@@ -97,10 +97,7 @@ apps/mobile/src/
 ├── features/
 └── services/
 
-# [REMOVA SE NÃO FOR USADA] Parte 3: frontend web
-apps/web/src/
-
-# [REMOVA SE NÃO FOR USADA] Parte 4: pacote comum Python
+# [REMOVA SE NÃO FOR USADA] Parte 3: pacote comum Python
 packages/python/sura-common/
 ```
 

@@ -360,7 +360,6 @@ export default function TransferUserScreen() {
       <View style={styles.fields}>
         {["Propriedade", "Setor", "Cargo"].map((label) => (
           <LockedField
-            badge={TRANSFER_MESSAGES.unavailableValue}
             key={label}
             label={label}
             value={TRANSFER_MESSAGES.unavailableValue}
@@ -378,7 +377,6 @@ export default function TransferUserScreen() {
     if (!fieldOptions.length && (field === INVITATION_FIELDS.PROPERTY || values[previousField(field)])) {
       return (
         <LockedField
-          badge={TRANSFER_MESSAGES.noOptions}
           label={label}
           value={TRANSFER_MESSAGES.noOptions}
         />

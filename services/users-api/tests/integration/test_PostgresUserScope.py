@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 import sys
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -20,8 +21,15 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from users_api.domain.scope import Reach, reach_of
 from users_api.domain.user import UserStatus
-from users_api.domain.user_query import OfficialLinkIds, UserSearch
+from users_api.domain.user_query import (
+    OfficialLinkIds,
+    UserSearch,
+    UserStatusFilter,
+    statuses_of,
+)
 from users_api.infrastructure.database import (
+    UserModel,
+    UserOfficialLinkModel,
     create_database_engine,
     create_session_factory,
 )
@@ -91,11 +99,60 @@ def test_PaginaETotalUsamOMesmoAlcance(
 @pytest.mark.parametrize("reach", [_reach("property"), _reach("sector")])
 def test_InativoFicaForaDeQualquerEscopo(factory: sessionmaker[Session], reach: Reach) -> None:
     page = PostgresUserDirectory(factory).list(
-        UserSearch(status=UserStatus.INACTIVE, reach=reach), offset=0, limit=50
+        UserSearch(statuses=frozenset({UserStatus.INACTIVE}), reach=reach), offset=0, limit=50
     )
 
     assert page.items == ()
     assert page.total_items == 0
+
+
+@pytest.mark.parametrize(
+    "reach, expected",
+    [
+        (Reach.everything(), {"conv-p1", "conv-p1-expirado", "conv-p2"}),
+        (_reach("property"), {"conv-p1", "conv-p1-expirado"}),
+        (_reach("sector"), {"conv-p1"}),
+    ],
+)
+def test_ConvitePendenteEBuscaPorEmailRespeitamOAlcance(
+    factory: sessionmaker[Session], reach: Reach, expected: set[str]
+) -> None:
+    # SPEC-015, cenario 1.6 e SC-004.
+    guests = [
+        ("conv-p1", "invited", "property-1", "sector-reception"),
+        ("conv-p1-expirado", "invitation_expired", "property-1", "sector-kitchen"),
+        ("conv-p2", "invited", "property-2", "sector-reception"),
+    ]
+    with factory.begin() as session:
+        for user_id, status, _, _ in guests:
+            session.add(
+                UserModel(
+                    id=user_id,
+                    email=f"{user_id}@exemplo.com",
+                    status=status,
+                    invitation_sent_at=datetime(2026, 12, 1, 10, 0, tzinfo=UTC),
+                )
+            )
+        session.flush()
+        for user_id, _, property_id, sector_id in guests:
+            session.add(
+                UserOfficialLinkModel(
+                    user_id=user_id,
+                    property_id=property_id,
+                    sector_id=sector_id,
+                    job_title_id="jt-recepcionista",
+                )
+            )
+    directory = PostgresUserDirectory(factory)
+    pending = UserSearch(statuses=statuses_of(UserStatusFilter.PENDING_INVITATION), reach=reach)
+    by_email = UserSearch(text="conv-p", search_email=True, reach=reach)
+
+    for search in (pending, by_email):
+        first = directory.list(search, offset=0, limit=1)
+        everything = directory.list(search, offset=0, limit=50)
+
+        assert {item.user_id for item in everything.items} == expected
+        assert first.total_items == everything.total_items == len(expected)
 
 
 def test_FiltroForaDoAlcanceDevolveVazio(factory: sessionmaker[Session]) -> None:
