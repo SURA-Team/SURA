@@ -14,6 +14,7 @@ from chat_database import (
     postgres_url,
     truncate_except_general_channel,
 )
+from chat_realtime import wait_listening
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
@@ -47,3 +48,13 @@ def chat_app(clean_engine: Engine) -> ChatTestApp:
     """App real com o banco de teste limpo e dubles das outras dependencias."""
 
     return build_chat_app(clean_engine)
+
+
+@pytest.fixture
+def realtime_app(clean_engine: Engine) -> Iterator[ChatTestApp]:
+    """App com o tempo real ligado ao banco de teste e a escuta `LISTEN` ja escutando."""
+
+    app = build_chat_app(clean_engine, realtime=True, database_url=postgres_url())
+    with app.client:
+        wait_listening(app)
+        yield app

@@ -207,7 +207,10 @@ def transfer_user(
     )
 
     envelope: dict[str, Any] = dict(
-        build_success_response(_present_user(outcome.view, with_manager=True))
+        # A mascara desta resposta e da SPEC-018 (ADR-055, consequencias).
+        build_success_response(
+            _present_user(outcome.view, with_manager=True, with_full_email=True)
+        )
     )
     # `warnings` e omitido quando nao ha aviso (`TransferEnvelope`).
     if outcome.warnings:

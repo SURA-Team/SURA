@@ -19,11 +19,13 @@ from pydantic import (
 
 from users_api.domain.address import POSTAL_CODE_PATTERN
 from users_api.domain.authorization import PermissionScope
-from users_api.domain.user import UserStatus
+from users_api.domain.user_query import UserStatusFilter
 
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 SERVICE_PREFIX_PATTERN = r"^[a-z][a-zA-Z]*$"
 PERMISSION_CODE_PATTERN = r"^[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*$"
+# `excludeChatPermission` de `listUserDirectory`: so codigos com o prefixo `chat` (SPEC-023).
+CHAT_PERMISSION_CODE_PATTERN = r"^chat\.[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*$"
 # `RoleCode` do contrato de Usuarios (ADR-013).
 ROLE_CODE_PATTERN = r"^[a-z][a-z0-9-]{1,49}$"
 # Limites do contrato de Usuarios (`Page` e `PageSize` int32, `countPropertyUserLinks`,
@@ -91,7 +93,7 @@ class UserListQuery(BaseModel):
     page: Annotated[int, Field(ge=1, le=MAX_PAGE)] = 1
     pageSize: Annotated[int, Field(ge=1, le=MAX_PAGE_SIZE)] = 20
     search: FilterText | None = None
-    status: UserStatus | None = None
+    status: UserStatusFilter | None = None
     role: Annotated[str, StringConstraints(pattern=ROLE_CODE_PATTERN)] | None = None
     propertyId: FilterText | None = None
     sectorId: FilterText | None = None
@@ -178,7 +180,8 @@ class UserLookupQuery(BaseModel):
 
 class UserDirectoryQuery(BaseModel):
     """`listUserDirectory`: `propertyId` opcional, de 1 a 64 caracteres (SPEC-035), `search`
-    opcional, de 2 a 100 caracteres, e paginacao padrao 20."""
+    opcional, de 2 a 100 caracteres, paginacao padrao 20 e `excludeChatPermission` opcional,
+    so com o prefixo `chat` (SPEC-023)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -194,6 +197,11 @@ class UserDirectoryQuery(BaseModel):
     ) = None
     page: Annotated[int, Field(ge=1, le=MAX_PAGE)] = 1
     pageSize: Annotated[int, Field(ge=1, le=MAX_PAGE_SIZE)] = 20
+    # Tira da busca, antes da paginacao, quem tem o codigo sem escopo (SPEC-023, R9).
+    excludeChatPermission: (
+        Annotated[str, StringConstraints(max_length=150, pattern=CHAT_PERMISSION_CODE_PATTERN)]
+        | None
+    ) = None
 
 
 class UserDirectoryLookupQuery(BaseModel):

@@ -34,33 +34,24 @@ describe("users-service.api", () => {
     );
   });
 
-  it("aceita a situação em lista de um item só", async () => {
-    apiRequest.mockResolvedValue(page([]));
-
-    await api.listUsers({ filters: { status: ["inactive"] } });
-
-    expect(apiRequest).toHaveBeenCalledWith("/users?page=1&pageSize=6&status=inactive", {
-      authenticated: true,
-    });
-  });
-
-  it("com mais de uma situação, pede uma por vez e junta por nome", async () => {
-    apiRequest.mockImplementation(async (path) =>
-      path.includes("status=invited")
-        ? page([{ id: "u2", email: "zeca@exemplo.com" }], { totalItems: 7, totalPages: 2 })
-        : page([{ id: "u1", email: "bia@exemplo.com" }], { totalItems: 1 }),
-    );
+  it("pede o convite pendente numa só consulta, com a ordem escolhida", async () => {
+    const response = page([{ id: "u2", email: "zeca@exemplo.com" }], { totalItems: 7 });
+    apiRequest.mockResolvedValue(response);
 
     const result = await api.listUsers({
-      filters: { status: ["invited", "invitation_expired"] },
+      pageSize: 10,
+      filters: { status: "pendingInvitation" },
+      sortBy: "createdAt",
+      sortOrder: "desc",
     });
 
-    expect(apiRequest.mock.calls.map(([path]) => path)).toEqual([
-      "/users?page=1&pageSize=6&status=invited",
-      "/users?page=1&pageSize=6&status=invitation_expired",
+    expect(apiRequest.mock.calls).toEqual([
+      [
+        "/users?page=1&pageSize=10&status=pendingInvitation&sortBy=createdAt&sortOrder=desc",
+        { authenticated: true },
+      ],
     ]);
-    expect(result.items.map((item) => item.id)).toEqual(["u1", "u2"]);
-    expect(result.pagination).toEqual({ page: 1, pageSize: 6, totalItems: 8, totalPages: 2 });
+    expect(result).toBe(response);
   });
 
   it("consulta, inativa com o motivo e convida", async () => {
@@ -220,21 +211,47 @@ describe("users-service.api", () => {
     ]);
   });
 
-  it("deixa sem opções só o filtro cuja listagem foi recusada", async () => {
+  it("omite o filtro cuja listagem foi recusada por permissão", async () => {
     const forbidden = Object.assign(new Error("Sem permissão."), { status: 403, code: "FORBIDDEN" });
     apiRequest.mockImplementation(async (path) => {
       if (path.startsWith("/job-titles")) throw forbidden;
       return page([{ id: "x1", name: "Item" }]);
     });
 
-    await expect(api.getUserFilterOptions()).resolves.toEqual({
+    const options = await api.getUserFilterOptions();
+    expect(options).toEqual({
       properties: [{ id: "x1", name: "Item" }],
       sectors: [{ id: "x1", name: "Item" }],
-      jobTitles: [],
     });
+    expect(options).not.toHaveProperty("jobTitles");
 
     apiRequest.mockRejectedValue(forbidden);
-    await expect(api.getUserFilterOptions()).rejects.toBe(forbidden);
+    await expect(api.getUserFilterOptions()).resolves.toEqual({});
+  });
+
+  it("com outra falha, deixa o filtro sem opções; sem nenhuma resposta, propaga o erro", async () => {
+    const unavailable = Object.assign(new Error("Fora do ar."), {
+      status: 503,
+      code: "SERVICE_UNAVAILABLE",
+    });
+    apiRequest.mockImplementation(async (path) => {
+      if (path.startsWith("/job-titles")) throw unavailable;
+      return page([{ id: "x1", name: "Item" }]);
+    });
+    await expect(api.getUserFilterOptions()).resolves.toMatchObject({
+      jobTitles: [],
+      isIncomplete: true,
+    });
+
+    apiRequest.mockRejectedValue(unavailable);
+    await expect(api.getUserFilterOptions()).rejects.toBe(unavailable);
+
+    // Duas recusadas por permissão e uma fora do ar: também não há o que mostrar.
+    const forbidden = Object.assign(new Error("Sem permissão."), { status: 403, code: "FORBIDDEN" });
+    apiRequest.mockImplementation(async (path) => {
+      throw path.startsWith("/sectors") ? unavailable : forbidden;
+    });
+    await expect(api.getUserFilterOptions()).rejects.toBe(unavailable);
   });
 
   it("monta o convite com os setores do tipo e os cargos ativos do setor, sem escopo", async () => {
