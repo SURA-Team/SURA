@@ -408,7 +408,7 @@ def _format_reason(error: Any) -> str | None:
 def _present_self(profile: SelfProfileView) -> dict[str, Any]:
     """`User` com os campos restritos, que o proprio usuario sempre ve (`getMyProfile`)."""
 
-    item = _present_user(profile.view, with_manager=True)
+    item = _present_user(profile.view, with_manager=True, with_full_email=True)
     personal = profile.personal
     if personal.cpf is not None:
         item["cpf"] = personal.cpf

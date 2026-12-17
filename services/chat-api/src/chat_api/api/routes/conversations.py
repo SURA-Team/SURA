@@ -10,6 +10,7 @@ from sura_common.responses import SuccessResponse, build_success_response
 from chat_api.api.dependencies import (
     get_access_token,
     get_conversation_queries,
+    get_conversation_request_service,
     get_correlation_id,
     get_direct_conversation_service,
     get_group_and_channel_service,
@@ -24,6 +25,7 @@ from chat_api.api.schemas.conversations import (
 )
 from chat_api.api.validation import NoQuery, validate_query
 from chat_api.application.conversation_queries import ConversationQueries
+from chat_api.application.conversation_request_service import ConversationRequestService
 from chat_api.application.direct_conversation_service import DirectConversationService
 from chat_api.application.group_and_channel_service import GroupAndChannelService
 from chat_api.domain.permissions import Principal
@@ -146,3 +148,22 @@ def create_channel(
         principal, conversation_id, access_token=access_token, correlation_id=correlation_id
     )
     return build_success_response(present_conversation(view))
+
+
+@router.post(
+    "/conversations/{conversationId}/continuation",
+    operation_id="authorizeConversationContinuation",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def authorize_conversation_continuation(
+    request: Request,
+    conversation_id: Annotated[ConversationIdPath, Path(alias="conversationId")],
+    principal: PrincipalDep,
+    service: Annotated[ConversationRequestService, Depends(get_conversation_request_service)],
+    correlation_id: CorrelationIdDep,
+) -> Response:
+    """A pessoa restrita libera o outro lado a escrever (SPEC-023, DEC-015 q5)."""
+
+    validate_query(NoQuery, request)
+    service.authorize_continuation(principal, conversation_id, correlation_id=correlation_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

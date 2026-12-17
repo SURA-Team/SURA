@@ -12,6 +12,7 @@ from chat_api.domain.conversation import (
     InvalidConversationError,
     InvalidConversationNameError,
     ParticipantRole,
+    PublishRestriction,
     SameParticipantDirectConversationError,
     ViewerContext,
     build_viewer,
@@ -19,6 +20,8 @@ from chat_api.domain.conversation import (
     is_read_only,
     normalize_name,
 )
+from chat_api.domain.conversation_request import RequestStatus
+from chat_api.domain.restricted_profile import ChatPermissionFlags
 
 GENERAL = ConversationShape(ConversationType.CHANNEL, ChannelKind.GENERAL)
 PROPERTY = ConversationShape(ConversationType.CHANNEL, ChannelKind.PROPERTY, property_id="p-1")
@@ -170,6 +173,90 @@ def test_so_leitura() -> None:
     # O motivo de uma conversa nao vale em outra.
     assert is_read_only(GROUP, _context(counterpart_inactive=True, property_inactive=True)) is False
     assert is_read_only(GENERAL, _context(property_inactive=True)) is False
+
+
+# `viewer` com o perfil restrito e o estado da solicitacao (SPEC-023, T016).
+
+COMUM = ChatPermissionFlags(restricted=False, can_contact_restricted=False)
+LIDERANCA = ChatPermissionFlags(restricted=False, can_contact_restricted=True)
+RESTRITA = ChatPermissionFlags(restricted=True, can_contact_restricted=False)
+
+
+def test_colega_restrito_fecha_a_conversa_para_quem_nao_tem_a_permissao() -> None:
+    viewer = build_viewer(DIRECT, _context(counterpart_permissions=RESTRITA))
+
+    assert viewer.can_publish is False
+    assert viewer.publish_restriction is PublishRestriction.RESTRICTED_COUNTERPART
+    assert viewer.can_authorize_continuation is False
+
+
+def test_com_a_permissao_ou_com_autorizacao_escreve() -> None:
+    with_contact = build_viewer(
+        DIRECT, _context(viewer_permissions=LIDERANCA, counterpart_permissions=RESTRITA)
+    )
+    authorized = build_viewer(
+        DIRECT,
+        _context(counterpart_permissions=RESTRITA, counterpart_authorized_continuation=True),
+    )
+
+    for viewer in (with_contact, authorized):
+        assert viewer.can_publish is True
+        assert viewer.publish_restriction is None
+
+
+def test_colega_deixa_de_ser_restrito_e_a_regra_deixa_de_valer() -> None:
+    viewer = build_viewer(DIRECT, _context(counterpart_permissions=COMUM))
+
+    assert viewer.can_publish is True
+    assert viewer.publish_restriction is None
+
+
+def test_so_a_pessoa_restrita_pode_autorizar() -> None:
+    restrita = build_viewer(DIRECT, _context(viewer_permissions=RESTRITA))
+    ja_autorizou = build_viewer(
+        DIRECT, _context(viewer_permissions=RESTRITA, viewer_authorized_continuation=True)
+    )
+    outro_lado_com_permissao = build_viewer(
+        DIRECT, _context(viewer_permissions=RESTRITA, counterpart_permissions=LIDERANCA)
+    )
+
+    assert restrita.can_authorize_continuation is True
+    assert ja_autorizou.can_authorize_continuation is False
+    assert outro_lado_com_permissao.can_authorize_continuation is False
+
+
+def test_perfil_restrito_nao_vale_fora_da_conversa_1_pra_1() -> None:
+    for shape in (GROUP, GENERAL, PROPERTY):
+        viewer = build_viewer(
+            shape,
+            _context(
+                counterpart_permissions=RESTRITA,
+                viewer_permissions=RESTRITA,
+                has_general_channel_publish=True,
+            ),
+        )
+        assert viewer.publish_restriction is None
+        assert viewer.can_authorize_continuation is False
+
+
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [
+        (None, None),
+        (RequestStatus.ACCEPTED, None),
+        (RequestStatus.PENDING, RequestStatus.PENDING),
+        (RequestStatus.ARCHIVED, RequestStatus.ARCHIVED),
+        (RequestStatus.DELETED, RequestStatus.DELETED),
+    ],
+)
+def test_request_status_so_fora_de_accepted(
+    status: RequestStatus | None, expected: RequestStatus | None
+) -> None:
+    assert build_viewer(DIRECT, _context(request_status=status)).request_status is expected
+
+
+def test_request_status_ausente_em_grupo() -> None:
+    assert build_viewer(GROUP, _context(request_status=RequestStatus.PENDING)).request_status is None
 
 
 # canModerateMessages (SPEC-031, T063; pesquisa R4; ADR-063, item 2). Espera a T068.

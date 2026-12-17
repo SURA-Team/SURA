@@ -18,7 +18,19 @@ Envio (pesquisa R3, R4 e R11):
   sem gravar;
 - a gravacao trava a conversa, confere de novo a participacao, grava, avanca o ultimo
   visto do autor ate o proprio `seq` e envia o aviso `pg_notify`, tudo na mesma
-  transacao: o aviso so sai depois do commit (pesquisa R2).
+  transacao: o aviso so sai depois do commit (pesquisa R2);
+- perfil restrito (SPEC-023, R7): na conversa 1 pra 1 com colega de
+  `chat.restrictedProfile.apply`, sem `chat.restrictedProfiles.contact` e sem a
+  autorizacao de continuacao, HTTP 403 com `requiredPermission`. As permissoes do colega
+  vem da mesma consulta sem cache da situacao dele; a conversa so leitura vem antes (409).
+  A mensagem de quem tem perfil restrito grava a autorizacao de continuacao (R8);
+- na conversa 1 pra 1, a mesma transacao aplica as transicoes de Solicitacoes (SPEC-023,
+  modelo de dados): responder aceita, e a mensagem do colega abre ou reabre a
+  solicitacao de quem recebe. As duas participacoes sao lidas com trava da linha, como nas
+  acoes de aceitar, arquivar e excluir, para nenhuma mudanca se perder;
+- o efeito do envio para o push (`request_effect`, R11) volta no resultado, sem ser
+  gravado. A mensagem que abre uma solicitacao gera o log `chat_request_opened`, com a
+  correlacao e sem o texto (R12).
 
 Previa de link (SPEC-032, T058; pesquisa R9): com `linkPreviewId`, a previa e ligada na
 mesma transacao, depois do `INSERT` da mensagem, so se confere; senao, a mensagem sai sem
@@ -31,6 +43,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Protocol
 
 from chat_api.application.errors import (
     ConversationActionNotAllowedError,
@@ -50,6 +63,12 @@ from chat_api.domain.conversation import (
     ViewerContext,
     send_refusal,
 )
+from chat_api.domain.conversation_request import (
+    RequestEffect,
+    RequestState,
+    RequestStatus,
+    on_message_sent,
+)
 from chat_api.domain.link_preview import AttachedLinkPreview
 from chat_api.domain.markdown import first_link
 from chat_api.domain.member import MemberStatus
@@ -58,9 +77,28 @@ from chat_api.domain.participation import Participation
 from chat_api.domain.permissions import (
     CHANNELS_MANAGE,
     GENERAL_CHANNEL_PUBLISH,
+    RESTRICTED_PROFILES_CONTACT,
     Principal,
 )
+from chat_api.domain.restricted_profile import (
+    ChatPermissionFlags,
+    flags_of,
+    records_continuation,
+)
 from chat_api.settings import DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
+
+REQUEST_OPENED_EVENT = "chat_request_opened"
+
+
+class RequestOpenedLog(Protocol):
+    def event(
+        self,
+        event_type: str,
+        *,
+        correlation_id: str | None,
+        conversation_id: str,
+        user_id: str,
+    ) -> None: ...
 
 DEFAULT_PAGE_LIMIT = 50
 MAX_PAGE_LIMIT = 100
@@ -85,6 +123,9 @@ class MessageView:
 class SendResult:
     view: MessageView
     created: bool
+    # Efeito do envio sobre quem recebe, para o push da SPEC-028 (SPEC-023, R11). Nao e
+    # gravado; `none` fora da conversa 1 pra 1 e na repeticao do mesmo envio.
+    request_effect: RequestEffect = RequestEffect.NONE
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,6 +141,8 @@ class _SendFacts:
     existing: Message | None
     sender_active: bool
     counterpart_id: str | None
+    # Periodo vigente do colega na conversa 1 pra 1 (autorizacao de continuacao).
+    counterpart: Participation | None = None
     existing_link_preview: AttachedLinkPreview | None = None
 
 
@@ -111,6 +154,7 @@ class MessageService:
         profiles: ProfileResolver,
         clock: Callable[[], datetime] = utc_now,
         edit_window_seconds: int = DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS,
+        request_log: RequestOpenedLog | None = None,
     ) -> None:
         self._unit_of_work = unit_of_work
         # Consulta sem cache, para a situacao do colega na conversa 1 pra 1 (R11).
@@ -118,6 +162,7 @@ class MessageService:
         self._profiles = profiles
         self._clock = clock
         self._edit_window_seconds = edit_window_seconds
+        self._request_log = request_log
 
     def send_message(
         self,
@@ -151,6 +196,8 @@ class MessageService:
         )
         if refusal is SendRefusal.MISSING_PERMISSION:
             raise PermissionDeniedError(GENERAL_CHANNEL_PUBLISH)
+        if refusal is SendRefusal.RESTRICTED_COUNTERPART:
+            raise PermissionDeniedError(RESTRICTED_PROFILES_CONTACT)
         if refusal is SendRefusal.NOT_ALLOWED:
             raise ConversationActionNotAllowedError
 
@@ -164,6 +211,7 @@ class MessageService:
             message, created = repos.messages.append(
                 conversation_id, user_id, client_message_id, body, kind=message_kind
             )
+            effect = RequestEffect.NONE
             link_preview = None
             if created:
                 if link_preview_id is not None:
@@ -175,13 +223,75 @@ class MessageService:
                         now=self._clock(),
                     )
                 repos.messages.advance_read(conversation_id, user_id, message.seq)
+                if facts.conversation.shape.type is ConversationType.DIRECT:
+                    effect = self._apply_request_transitions(
+                        repos,
+                        conversation_id,
+                        user_id,
+                        facts.counterpart_id,
+                        message.seq,
+                        flags_of(principal),
+                    )
                 repos.notifier.notify_message(conversation_id, message.id, correlation_id)
             else:
                 link_preview = repos.link_previews.for_messages([message.id]).get(message.id)
         if not created:
             # Outro envio com o mesmo `clientMessageId` gravou primeiro.
             _ensure_same(message, conversation_id, body, message_kind)
-        return SendResult(self._view(message, author, True, link_preview), created=created)
+        if effect is RequestEffect.REQUEST_OPENED and self._request_log is not None:
+            # Quem age e quem enviou; o destinatario fica so na conversa (R12).
+            self._request_log.event(
+                REQUEST_OPENED_EVENT,
+                correlation_id=correlation_id,
+                conversation_id=conversation_id,
+                user_id=user_id,
+            )
+        return SendResult(
+            self._view(message, author, True, link_preview),
+            created=created,
+            request_effect=effect,
+        )
+
+    def _apply_request_transitions(
+        self,
+        repos: Repositories,
+        conversation_id: str,
+        sender_id: str,
+        recipient_id: str | None,
+        seq: int,
+        sender_flags: ChatPermissionFlags,
+    ) -> RequestEffect:
+        """Transicoes de `request_status` do envio, na transacao da mensagem (SPEC-023),
+        e a autorizacao de continuacao de quem tem perfil restrito (R8)."""
+
+        sender = repos.conversations.lock_current_participation(conversation_id, sender_id)
+        recipient = (
+            repos.conversations.lock_current_participation(conversation_id, recipient_id)
+            if recipient_id is not None
+            else None
+        )
+        if sender is None or sender.request_state is None:
+            return RequestEffect.NONE
+        at = self._clock()
+        if records_continuation(sender_flags, already_authorized=sender.authorized_continuation):
+            repos.conversations.authorize_continuation(conversation_id, sender_id, at)
+        recipient_state = recipient.request_state if recipient is not None else None
+
+        # Sem o colega vigente (nao acontece na 1 pra 1), so quem escreve muda.
+        transition = on_message_sent(
+            sender.request_state, recipient_state or RequestState(RequestStatus.ACCEPTED), seq
+        )
+        if transition.sender_changed:
+            repos.conversations.save_request_state(
+                conversation_id, sender_id, transition.sender, at
+            )
+        if recipient_state is None or recipient_id is None:
+            return RequestEffect.NONE
+        if transition.recipient_changed:
+            repos.conversations.save_request_state(
+                conversation_id, recipient_id, transition.recipient, at
+            )
+        return transition.effect
 
     def list_conversation_messages(
         self,
@@ -255,11 +365,11 @@ class MessageService:
                 else None
             )
             member = repos.members.get(user_id)
-            counterpart_id = None
+            counterpart = None
             if conversation.shape.type is ConversationType.DIRECT:
-                counterpart_id = next(
+                counterpart = next(
                     (
-                        p.user_id
+                        p
                         for p in repos.conversations.list_current_participations(conversation.id)
                         if p.user_id != user_id
                     ),
@@ -270,7 +380,8 @@ class MessageService:
             participation=participation,
             existing=existing,
             sender_active=member is None or member.status is MemberStatus.ACTIVE,
-            counterpart_id=counterpart_id,
+            counterpart_id=counterpart.user_id if counterpart is not None else None,
+            counterpart=counterpart,
             existing_link_preview=existing_link_preview,
         )
 
@@ -279,6 +390,7 @@ class MessageService:
     ) -> ViewerContext:
         shape = facts.conversation.shape
         counterpart_inactive = False
+        counterpart_permissions = ChatPermissionFlags.from_codes(())
         if shape.type is ConversationType.DIRECT:
             # Sem o cache: o colega inativo ha menos de 60 segundos ja recusa o envio.
             # Sem o Servico de Usuarios, `DependencyUnavailableError` (HTTP 503).
@@ -289,6 +401,11 @@ class MessageService:
             )
             colleague = entries.get(facts.counterpart_id) if facts.counterpart_id else None
             counterpart_inactive = colleague is None or colleague.status != ACTIVE
+            if colleague is not None:
+                # Na mesma consulta sem cache: a permissao retirada vale ja (FR-013).
+                counterpart_permissions = ChatPermissionFlags.from_codes(
+                    colleague.chat_permissions
+                )
         property_inactive = False
         if shape.channel_kind is ChannelKind.PROPERTY and shape.property_id:
             ref = self._profiles.properties([shape.property_id], correlation_id).get(
@@ -302,6 +419,11 @@ class MessageService:
             has_channels_manage=principal.has_unrestricted(CHANNELS_MANAGE),
             counterpart_inactive=counterpart_inactive,
             property_inactive=property_inactive,
+            viewer_permissions=flags_of(principal),
+            counterpart_permissions=counterpart_permissions,
+            counterpart_authorized_continuation=(
+                facts.counterpart is not None and facts.counterpart.authorized_continuation
+            ),
         )
 
     def _view(
@@ -336,10 +458,18 @@ class MessageService:
         participation: Participation,
         *,
         sender_active: bool,
-        counterpart_id: str | None,
+        counterpart: Participation | None,
         correlation_id: str | None,
     ) -> SendRefusal | None:
-        facts = _SendFacts(conversation, participation, None, sender_active, counterpart_id)
+        # O periodo do colega leva a autorizacao de continuacao (SPEC-023, R8).
+        facts = _SendFacts(
+            conversation=conversation,
+            participation=participation,
+            existing=None,
+            sender_active=sender_active,
+            counterpart_id=counterpart.user_id if counterpart is not None else None,
+            counterpart=counterpart,
+        )
         context = self._viewer_context(principal, facts, correlation_id)
         return send_refusal(conversation.shape, context, sender_active=sender_active)
 

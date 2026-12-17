@@ -9,6 +9,12 @@ export const ALERT_TONES = Object.freeze({
   DANGER: "danger",
 });
 
+/** Desenho do aviso com `action`: o do PROP 09.27 ou o dos frames de Usuários. */
+export const ALERT_APPEARANCES = Object.freeze({
+  DEFAULT: "default",
+  USERS: "users",
+});
+
 const TONE_STYLES = {
   info: {
     background: colors.status.infoBackground,
@@ -47,6 +53,9 @@ const TONE_STYLES = {
  * @param {string} [icon] troca o ícone do tom, para telas cujo frame usa outro.
  * @param {object} [titleStyle] acrescentado ao estilo do título.
  * @param {object} [descriptionStyle] acrescentado ao estilo da frase de apoio.
+ * @param {"default" | "users"} [appearance] `ALERT_APPEARANCES`. Com `users` e
+ *   `action`, o aviso segue os frames USR 15.14 e 15.34: o de erro fica sem
+ *   borda, com o texto em vermelho.
  */
 export default function InlineAlert({
   tone = ALERT_TONES.INFO,
@@ -56,10 +65,13 @@ export default function InlineAlert({
   icon,
   titleStyle,
   descriptionStyle,
+  appearance = ALERT_APPEARANCES.DEFAULT,
   style,
 }) {
   const toneStyle = TONE_STYLES[tone] ?? TONE_STYLES.info;
   const announces = tone !== ALERT_TONES.INFO;
+  const usersAction = Boolean(action) && appearance === ALERT_APPEARANCES.USERS;
+  const isErrorWithAction = usersAction && tone === ALERT_TONES.DANGER;
 
   return (
     <View
@@ -68,22 +80,80 @@ export default function InlineAlert({
       style={[
         styles.container,
         { backgroundColor: toneStyle.background, borderColor: toneStyle.border },
+        usersAction && actionStyles.container,
+        isErrorWithAction && actionStyles.errorContainer,
         style,
       ]}
     >
-      <Icon color={toneStyle.iconColor} name={icon ?? toneStyle.icon} size={20} />
-      <View style={styles.texts}>
-        <Text style={[styles.title, titleStyle]}>{title}</Text>
-        {description ? <Text style={[styles.description, descriptionStyle]}>{description}</Text> : null}
+      <Icon
+        color={isErrorWithAction ? colors.wireframe.alertErrorText : toneStyle.iconColor}
+        name={icon ?? toneStyle.icon}
+        size={20}
+      />
+      <View style={[styles.texts, usersAction && actionStyles.texts]}>
+        <Text
+          style={[
+            styles.title,
+            usersAction && (description ? actionStyles.title : actionStyles.titleOnly),
+            isErrorWithAction && actionStyles.errorText,
+            titleStyle,
+          ]}
+        >
+          {title}
+        </Text>
+        {description ? (
+          <Text
+            style={[
+              styles.description,
+              usersAction && actionStyles.description,
+              isErrorWithAction && actionStyles.errorText,
+              descriptionStyle,
+            ]}
+          >
+            {description}
+          </Text>
+        ) : null}
         {action ? (
-          <Pressable accessibilityRole="button" hitSlop={10} onPress={action.onPress} style={styles.action}>
-            <Text style={styles.actionText}>{action.label}</Text>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={usersAction ? ACTION_HIT_SLOP : 10}
+            onPress={action.onPress}
+            style={({ pressed }) => [
+              usersAction ? actionStyles.action : styles.action,
+              pressed && actionStyles.pressed,
+            ]}
+          >
+            <Text style={usersAction ? actionStyles.actionText : styles.actionText}>
+              {action.label}
+            </Text>
           </Pressable>
         ) : null}
       </View>
     </View>
   );
 }
+
+// O link tem 19 de altura; a área de toque chega aos 44 do frame.
+const ACTION_HIT_SLOP = { top: 13, bottom: 13, left: 8, right: 8 };
+
+// Valores do USR 15.14 (só o título) e do USR 15.34 (título e descrição).
+const actionStyles = StyleSheet.create({
+  container: { paddingHorizontal: 14, borderRadius: 12 },
+  errorContainer: { borderWidth: 0, backgroundColor: colors.wireframe.alertErrorSurface },
+  texts: { gap: 4 },
+  title: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+  titleOnly: { ...fontVariants.inter.medium, fontSize: 13, lineHeight: 19 },
+  description: { fontSize: 13, lineHeight: 19 },
+  errorText: { color: colors.wireframe.alertErrorText },
+  action: { alignSelf: "flex-start" },
+  actionText: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.brand.primary,
+  },
+  pressed: { opacity: 0.72 },
+});
 
 const styles = StyleSheet.create({
   container: {

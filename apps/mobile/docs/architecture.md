@@ -56,8 +56,9 @@ Fachada dos serviços (escolhe a implementação)
   `job-titles/index.jsx` e `job-titles/[id].jsx` (perfis e cargo superior) e
   `roles/index.jsx` e `roles/[code].jsx` (permissões do perfil). A seleção
   abre só para consulta sem a permissão de edição do tipo.
-- `src/app/users/index.jsx`: lista de usuários com busca, filtros e paginação
-  (TASK-USER-008). Exige `users.users.read`; sem ela mostra o estado de acesso
+- `src/app/users/index.jsx`: lista de usuários com busca, ordem, filtros e
+  "Mostrar mais" (TASK-USER-008 e SPEC-015). As páginas acumuladas ficam em
+  `features/users/useUserList.js`. Exige `users.users.read`; sem ela mostra o estado de acesso
   negado.
 - `src/app/users/invite.jsx`: convite de funcionário, com os campos travados pelo
   escopo da permissão de convite e a tela de convite enviado.

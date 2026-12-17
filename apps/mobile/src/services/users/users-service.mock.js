@@ -28,6 +28,7 @@ import {
 } from "../mocks/fixtures/files-fixtures";
 import { isAcceptedImageContentType } from "../files/file-rules";
 import {
+  PENDING_INVITATION_FILTER,
   PENDING_INVITATION_STATUSES,
   TRANSFERABLE_USER_STATUSES,
   USER_STATUS,
@@ -143,10 +144,42 @@ function paginate(items, page, pageSize) {
   };
 }
 
+/** Dados pessoais completos: com a permissão ou da própria pessoa (ADR-055). */
+function canSeeFullData(user, context) {
+  return (
+    hasPermission(context, PERMISSIONS.USERS_PERSONAL_DATA_READ) || user.id === context?.userId
+  );
+}
+
+// Máscaras do ADR-055, item 4. Sem o dado, ou fora do formato, devolvem
+// `undefined`, e o campo mascarado é omitido, como no servidor.
+
+/** `52998224725` → `***.982.247-**`. */
+function maskCpf(cpf) {
+  const match = /^\d{3}(\d{3})(\d{3})\d{2}$/.exec(cpf ?? "");
+
+  return match ? `***.${match[1]}.${match[2]}-**` : undefined;
+}
+
+/** `adriana@exemplo.com` → `a***@exemplo.com`. */
+function maskEmail(email) {
+  const match = /^([^@])[^@]*(@.+)$/.exec(email ?? "");
+
+  return match ? `${match[1]}***${match[2]}` : undefined;
+}
+
+/** `41999998888` → `(41) *****-8888`; `4133334444` → `(41) ****-4444`. */
+function maskPhone(phone) {
+  const match = /^(\d{2})(\d{4,5})(\d{4})$/.exec(phone ?? "");
+
+  return match ? `(${match[1]}) ${"*".repeat(match[2].length)}-${match[3]}` : undefined;
+}
+
 /**
- * Cópia do usuário como o servidor a devolveria a quem pergunta: CPF e
- * endereço de outro usuário só com `users.personalData.read`; sem ela, os
- * campos são omitidos, e os documentos vêm vazios.
+ * Usuário com o e-mail completo (`UserWithEmail` do contrato), das respostas do
+ * próprio perfil, dos convites e da transferência. CPF e endereço de outro
+ * usuário só com `users.personalData.read`; sem ela, os campos são omitidos, e
+ * os documentos vêm vazios.
  */
 function present(user, context) {
   const copy = {
@@ -157,7 +190,7 @@ function present(user, context) {
     documentFileIds: [...user.documentFileIds],
   };
 
-  if (!hasPermission(context, PERMISSIONS.USERS_PERSONAL_DATA_READ)) {
+  if (!canSeeFullData(user, context)) {
     delete copy.cpf;
     delete copy.address;
     copy.documentFileIds = [];
@@ -170,9 +203,33 @@ function present(user, context) {
   return copy;
 }
 
+/**
+ * Usuário de `listUsers`, `getUser` e `inactivateUser` (`User` do contrato): a
+ * quem não pode ver os dados completos, o CPF, o e-mail e o telefone vêm só
+ * mascarados (ADR-055).
+ */
+function presentMasked(user, context) {
+  const copy = present(user, context);
+  if (canSeeFullData(user, context)) return copy;
+
+  delete copy.email;
+  delete copy.phone;
+
+  const masked = {
+    maskedEmail: maskEmail(user.email),
+    maskedCpf: maskCpf(user.cpf),
+    maskedPhone: maskPhone(user.phone),
+  };
+  for (const [key, value] of Object.entries(masked)) {
+    if (value) copy[key] = value;
+  }
+
+  return copy;
+}
+
 // Situações que contam como vínculo com a propriedade; os convites pendentes
 // são os de `PENDING_INVITATION_STATUSES`. A lista sem filtro de situação
-// mostra os dois grupos (`matchesFilters`).
+// mostra os dois grupos e os convites cancelados (`matchesStatus`).
 const LINKED_STATUSES = Object.freeze([
   USER_STATUS.ACTIVE,
   USER_STATUS.BLOCKED,
@@ -196,29 +253,31 @@ export function countPropertyLinks(propertyId) {
   };
 }
 
-/** O usuário pelo id; convite cancelado conta como inexistente. */
+/** O usuário pelo id, em qualquer situação, inclusive o convite cancelado. */
 function findVisibleUser(id) {
   const normalizedId = String(id ?? "").trim();
   const user = users.find((item) => item.id === normalizedId);
-  if (!user || user.status === USER_STATUS.INVITATION_CANCELLED) throw userNotFound();
+  if (!user) throw userNotFound();
 
   return user;
 }
 
+function matchesStatus(user, status) {
+  // Sem filtro de situação, só os inativos não aparecem (`RN-ORG-167`; DEC-072
+  // q6).
+  if (!status || status.length === 0) return user.status !== USER_STATUS.INACTIVE;
+
+  return [].concat(status).some((value) =>
+    value === PENDING_INVITATION_FILTER
+      ? PENDING_INVITATION_STATUSES.includes(user.status)
+      : value === user.status,
+  );
+}
+
 function matchesFilters(user, filters) {
-  const statuses = [].concat(filters.status ?? []).filter(Boolean);
   const createdOn = user.createdAt.slice(0, 10);
 
-  // Sem filtro de situação, os inativos não aparecem (`RN-ORG-167`). Convites
-  // cancelados também ficam de fora: não são usuários da rede.
-  if (statuses.length > 0) {
-    if (!statuses.includes(user.status)) return false;
-  } else if (
-    user.status === USER_STATUS.INACTIVE ||
-    user.status === USER_STATUS.INVITATION_CANCELLED
-  ) {
-    return false;
-  }
+  if (!matchesStatus(user, filters.status)) return false;
 
   // `role`: só o `admin` tem usuários no mock (ADR-030).
   if (filters.role && !(filters.role === "admin" && MOCK_ADMIN_USER_EMAILS.includes(user.email))) {
@@ -234,15 +293,37 @@ function matchesFilters(user, filters) {
 }
 
 /**
- * `listUsers`: página de usuários por nome crescente, com busca no nome e no
- * e-mail e os filtros do contrato.
- *
- * `filters.status` aceita também uma lista: o filtro "Convite pendente" da
- * tela reúne `invited` e `invitation_expired`, que o contrato filtra
- * separadamente (pendência registrada na Especificação de UX/UI — Usuários).
+ * Ordem da lista, como no servidor: pelo nome, com quem ainda não tem nome
+ * sempre no fim, ou pela data de cadastro; o empate é resolvido pelo id.
+ */
+function compareUsers(a, b, sortBy, sortOrder) {
+  const direction = sortOrder === "desc" ? -1 : 1;
+  const byId = collator.compare(a.id, b.id);
+
+  if (sortBy === "createdAt") {
+    return direction * (Date.parse(a.createdAt) - Date.parse(b.createdAt)) || byId;
+  }
+  if (!a.name || !b.name) return Number(!a.name) - Number(!b.name) || byId;
+
+  return (
+    direction * collator.compare(normalizeSearchValue(a.name), normalizeSearchValue(b.name)) || byId
+  );
+}
+
+/**
+ * `listUsers`: página de usuários com a busca, os filtros e a ordem do
+ * contrato. Sem `users.personalData.read`, a busca considera só o nome
+ * (ADR-055, item 5).
  */
 export async function listUsers(
-  { page = 1, pageSize = USERS_PAGE_SIZE, search = "", filters = {} } = {},
+  {
+    page = 1,
+    pageSize = USERS_PAGE_SIZE,
+    search = "",
+    filters = {},
+    sortBy = "name",
+    sortOrder = "asc",
+  } = {},
   context = {},
 ) {
   await mockLatency();
@@ -252,6 +333,7 @@ export async function listUsers(
     throw validationError("createdFrom");
   }
 
+  const searchesEmail = hasPermission(context, PERMISSIONS.USERS_PERSONAL_DATA_READ);
   const normalizedSearch = normalizeSearchValue(search);
   const matches = users
     .filter((user) => matchesFilters(user, filters))
@@ -259,11 +341,9 @@ export async function listUsers(
       (user) =>
         !normalizedSearch ||
         normalizeSearchValue(user.name).includes(normalizedSearch) ||
-        normalizeSearchValue(user.email).includes(normalizedSearch),
+        (searchesEmail && normalizeSearchValue(user.email).includes(normalizedSearch)),
     )
-    .map((user) => ({ user, sortKey: normalizeSearchValue(user.name ?? user.email) }))
-    .sort((a, b) => collator.compare(a.sortKey, b.sortKey))
-    .map(({ user }) => user);
+    .sort((a, b) => compareUsers(a, b, sortBy, sortOrder));
 
   const result = paginate(matches, page, pageSize);
 
@@ -271,7 +351,7 @@ export async function listUsers(
     ...result,
     items: result.items.map((user) => {
       // O gestor pode ser omitido na listagem.
-      const { manager: _manager, ...item } = present(user, context);
+      const { manager: _manager, ...item } = presentMasked(user, context);
 
       return item;
     }),
@@ -283,7 +363,7 @@ export async function getUser(id, context = {}) {
   await mockLatency();
   requirePermission(context, PERMISSIONS.USERS_READ);
 
-  return present(findVisibleUser(id), context);
+  return presentMasked(findVisibleUser(id), context);
 }
 
 /**
@@ -319,6 +399,7 @@ export async function inactivateUser(id, { reason, primaryManagers } = {}, conte
   if (user.status === USER_STATUS.INACTIVE) {
     throw error(409, "USER_ALREADY_INACTIVE", "O usuário já está inativo.");
   }
+  if (user.status === USER_STATUS.INVITATION_CANCELLED) throw invalidState();
 
   const change = managerChangeOf(user, { kind: "inactivation", primaryManagers });
   checkUserPropertyManagerChange(change);
@@ -331,7 +412,7 @@ export async function inactivateUser(id, { reason, primaryManagers } = {}, conte
   delete user.officialLink;
   delete user.manager;
 
-  return present(user, context);
+  return presentMasked(user, context);
 }
 
 /**
@@ -489,14 +570,14 @@ function validateInvitation(input) {
   if (!EMAIL_PATTERN.test(email)) throw validationError("email");
 
   const link = input.officialLink ?? {};
-  if (!link.propertyId) throw validationError("officialLink.propertyId");
-  if (!link.sectorId) throw validationError("officialLink.sectorId");
-  if (!link.jobTitleId) throw validationError("officialLink.jobTitleId");
+  if (!link.propertyId) throw validationError("propertyId");
+  if (!link.sectorId) throw validationError("sectorId");
+  if (!link.jobTitleId) throw validationError("jobTitleId");
 
   const { property, sector, jobTitle } = findLinkInStructure(link);
-  if (!property) throw validationError("officialLink.propertyId");
-  if (!sector) throw validationError("officialLink.sectorId");
-  if (!jobTitle) throw validationError("officialLink.jobTitleId");
+  if (!property) throw validationError("propertyId");
+  if (!sector) throw validationError("sectorId");
+  if (!jobTitle) throw validationError("jobTitleId");
 
   const admissionDate = String(input.admissionDate ?? "");
   if (

@@ -822,6 +822,21 @@ class FakeRevoker:
         self.events.add("revoke")
 
 
+class _AdminRequester:
+    """Quem inativa tem o `admin`: as travas do ADR-030 nao sao o assunto aqui."""
+
+    def subject(self, user_id: str):
+        return None
+
+    def requester(self, user_id: str | None):
+        from users_api.domain.transfer import Requester
+
+        return Requester(None, True)
+
+    def ancestors(self, job_title_id: str, access_token: str, correlation_id: str | None):
+        return ()
+
+
 def _inactivate(chat, *, fail: bool = False, resumed: bool = False) -> tuple[InactivatedUser, Events]:
     events = chat.events if isinstance(chat, FakeChatMembers) else Events()
     service = UserInactivationService(
@@ -832,6 +847,8 @@ def _inactivate(chat, *, fail: bool = False, resumed: bool = False) -> tuple[Ina
         clock=Clock(),
         property_managers=NoManagerChanges(),
         names=NoManagerChanges(),
+        transfers=_AdminRequester(),
+        hierarchy=_AdminRequester(),
     )
     principal = Principal(permissions=(GrantedPermission(USERS_INACTIVATE),), user_id="admin-1")
 

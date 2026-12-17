@@ -6,6 +6,10 @@
 // SPEC-024 (T025): as operações de mensagens e o ticket da conexão em tempo
 // real, os formatos `Message` e `MessagePreview`, a idempotência por
 // `clientMessageId` e as recusas 400, 403, 404 e 409 do mock de cliente.
+//
+// SPEC-023 (T003 e T004): as seis operações de Solicitações e do perfil
+// restrito, `excludeRestricted`, `contactRestricted` e os campos novos de
+// `viewer`, no cliente e no mock.
 jest.mock("../storage/token-storage", () => ({
   getAccessToken: jest.fn(async () => "access-1"),
 }));
@@ -896,11 +900,20 @@ describe("chat-service pelo mock", () => {
       expect(body.startsWith(lastMessage.body)).toBe(true);
     });
 
-    it("a primeira mensagem faz a conversa 1 pra 1 aparecer para o colega", async () => {
+    it("a primeira mensagem faz a conversa 1 pra 1 aparecer para o colega em Solicitações", async () => {
       const opened = await chat.openDirectConversation({ userId: FERNANDA.userId }, CARLOS);
       expect((await allConversations(FERNANDA)).map((item) => item.id)).not.toContain(opened.id);
 
       await chat.sendMessage(opened.id, { clientMessageId: nextClientId(), body: "Oi!" }, CARLOS);
+
+      // SPEC-023: a conversa nova chega em Solicitações, fora da lista principal.
+      expect((await allConversations(FERNANDA)).map((item) => item.id)).not.toContain(opened.id);
+      const requests = await chat.listConversationRequests({}, FERNANDA);
+      expect(requests.items).toEqual([
+        expect.objectContaining({ conversationId: opened.id, status: "pending", excerpt: "Oi!" }),
+      ]);
+
+      await chat.acceptConversationRequest(opened.id, FERNANDA);
 
       expect(await summaryOf(opened.id, FERNANDA)).toMatchObject({
         hasUnread: true,
@@ -1119,6 +1132,241 @@ describe("chat-service pelo mock", () => {
         expect(author.events).toHaveLength(1);
 
         for (const { socket } of [author, colleague, outsider]) socket.close();
+      });
+    });
+  });
+});
+
+describe("SPEC-023 — Solicitações e perfil restrito", () => {
+  describe("pela API", () => {
+    let calls;
+
+    beforeEach(() => {
+      process.env.EXPO_PUBLIC_USE_MOCKS = "false";
+      calls = [];
+      global.fetch = jest.fn(async (url, init) => {
+        calls.push({ url, method: init.method ?? "GET" });
+        const body = String(url).includes("/summary")
+          ? { success: true, data: { pendingCount: 2 } }
+          : { success: true, data: { items: [], nextCursor: null } };
+
+        return { ok: true, status: 200, text: async () => JSON.stringify(body) };
+      });
+    });
+
+    it("monta rota e método das seis operações novas", async () => {
+      await chat.listConversationRequests({
+        folder: "archived",
+        search: " ana ",
+        propertyType: "hotel",
+      });
+      await chat.getConversationRequestsSummary();
+      await chat.acceptConversationRequest("conv 1");
+      await chat.archiveConversationRequest("conv-1");
+      await chat.deleteConversationRequest("conv-1");
+      await chat.authorizeConversationContinuation("conv-1");
+
+      expect(calls).toEqual([
+        {
+          url: `${API_BASE_URL}/api/v1/chat/conversation-requests?folder=archived&search=ana&propertyType=hotel&limit=30`,
+          method: "GET",
+        },
+        { url: `${API_BASE_URL}/api/v1/chat/conversation-requests/summary`, method: "GET" },
+        {
+          url: `${API_BASE_URL}/api/v1/chat/conversation-requests/conv%201/accept`,
+          method: "POST",
+        },
+        { url: `${API_BASE_URL}/api/v1/chat/conversation-requests/conv-1/archive`, method: "POST" },
+        { url: `${API_BASE_URL}/api/v1/chat/conversation-requests/conv-1`, method: "DELETE" },
+        { url: `${API_BASE_URL}/api/v1/chat/conversations/conv-1/continuation`, method: "POST" },
+      ]);
+    });
+
+    it("só manda excludeRestricted quando verdadeiro", async () => {
+      await chat.searchChatDirectory({ search: "ana" });
+      await chat.searchChatDirectory({ search: "ana", excludeRestricted: true });
+
+      expect(calls.map((call) => call.url)).toEqual([
+        `${API_BASE_URL}/api/v1/chat/directory?search=ana&page=1&pageSize=20`,
+        `${API_BASE_URL}/api/v1/chat/directory?search=ana&page=1&pageSize=20&excludeRestricted=true`,
+      ]);
+    });
+  });
+
+  describe("pelo mock", () => {
+    const CAMILA_RESTRICTED = "user-11";
+    const MARINA = "user-1";
+    let uuidSequence = 0;
+    const nextClientId = () => {
+      uuidSequence += 1;
+
+      return `00000000-0000-4000-8023-${String(uuidSequence).padStart(12, "0")}`;
+    };
+
+    beforeEach(() => {
+      process.env.EXPO_PUBLIC_USE_MOCKS = "true";
+      resetChatMock();
+    });
+
+    async function inbox(context, params = {}) {
+      return (await chat.listConversationRequests(params, context)).items;
+    }
+
+    it("traz as solicitações pendentes, o contador e as arquivadas", async () => {
+      const pending = await inbox(ADMIN);
+
+      expect(pending.map((item) => item.conversationId)).toEqual([
+        IDS.requestHeadquarters,
+        IDS.requestHotel,
+        IDS.requestInactive,
+      ]);
+      expect(pending[2].sender.status).toBe("inactive");
+      expect(pending[0].excerpt.length).toBeLessThanOrEqual(120);
+      await expect(chat.getConversationRequestsSummary(ADMIN)).resolves.toEqual({
+        pendingCount: 3,
+      });
+      expect(
+        (await inbox(ADMIN, { folder: "archived" })).map((item) => item.conversationId),
+      ).toEqual([IDS.requestArchived]);
+
+      const listed = (await chat.listConversations({ limit: 100 }, ADMIN)).items.map(
+        (item) => item.id,
+      );
+      expect(listed).not.toContain(IDS.requestHeadquarters);
+      expect(listed).not.toContain(IDS.requestArchived);
+    });
+
+    it("filtra pelo tipo da propriedade e busca pelo nome sem acento", async () => {
+      expect(
+        (await inbox(ADMIN, { propertyType: "headquarters" })).map((item) => item.conversationId),
+      ).toEqual([IDS.requestHeadquarters]);
+      expect(
+        (await inbox(ADMIN, { propertyType: "hotel" })).map((item) => item.conversationId),
+      ).toEqual([IDS.requestHotel]);
+      expect((await inbox(ADMIN, { search: "BEATRIZ" })).map((item) => item.conversationId)).toEqual(
+        [IDS.requestHotel],
+      );
+      await expect(inbox(ADMIN, { search: "ninguém", propertyType: "hotel" })).resolves.toEqual([]);
+    });
+
+    it("aceitar leva à lista principal; excluir e arquivar tiram de Solicitações", async () => {
+      await chat.acceptConversationRequest(IDS.requestHeadquarters, ADMIN);
+      await chat.deleteConversationRequest(IDS.requestHotel, ADMIN);
+      await chat.archiveConversationRequest(IDS.requestInactive, ADMIN);
+
+      expect(await inbox(ADMIN)).toEqual([]);
+      const summary = (await chat.listConversations({ limit: 100 }, ADMIN)).items.find(
+        (item) => item.id === IDS.requestHeadquarters,
+      );
+      expect(summary.viewer).not.toHaveProperty("requestStatus");
+      await expectApiError(chat.archiveConversationRequest(IDS.requestHeadquarters, ADMIN), {
+        status: 409,
+        code: CHAT_ERROR_CODES.CONVERSATION_ACTION_NOT_ALLOWED,
+      });
+      await expectApiError(chat.acceptConversationRequest(IDS.group, ADMIN), {
+        status: 409,
+        code: CHAT_ERROR_CODES.CONVERSATION_ACTION_NOT_ALLOWED,
+      });
+    });
+
+    it("a mensagem do colega reabre a solicitação excluída", async () => {
+      await chat.deleteConversationRequest(IDS.requestHotel, ADMIN);
+      simulateIncomingMessage(IDS.requestHotel, "user-7", "Conseguiu ver?");
+
+      const reopened = (await inbox(ADMIN)).find(
+        (item) => item.conversationId === IDS.requestHotel,
+      );
+      expect(reopened.excerpt).toBe("Conseguiu ver?");
+    });
+
+    it("sem a permissão, a pessoa restrita aparece no diretório e recusa a conversa nova", async () => {
+      const { items } = await chat.searchChatDirectory({ search: "camila" }, CARLOS);
+
+      expect(items).toEqual([
+        expect.objectContaining({ id: CAMILA_RESTRICTED, contactRestricted: true }),
+      ]);
+      await expectApiError(chat.openDirectConversation({ userId: CAMILA_RESTRICTED }, CARLOS), {
+        status: 403,
+        code: "FORBIDDEN",
+      });
+      await expect(
+        chat.searchChatDirectory({ search: "camila", excludeRestricted: true }, CARLOS),
+      ).resolves.toMatchObject({ items: [] });
+      await expectApiError(
+        chat.createGroup({ name: "Equipe", participantIds: [CAMILA_RESTRICTED] }, CARLOS),
+        { status: 403, code: "FORBIDDEN" },
+      );
+    });
+
+    it("no canal manual, vale a regra do grupo (DEC-121, ADR-064)", async () => {
+      const input = { name: "Avisos", participantIds: [CAMILA_RESTRICTED] };
+      const contact = { requiredPermission: "chat.restrictedProfiles.contact" };
+      const created = await expectApiError(chat.createChannel(input, MANAGER), {
+        status: 403,
+        code: "FORBIDDEN",
+      });
+      expect(created.details).toEqual(contact);
+
+      const own = await chat.createChannel({ ...input, participantIds: ["user-2"] }, MANAGER);
+      const added = await expectApiError(
+        chat.addConversationParticipants(own.id, { userIds: [CAMILA_RESTRICTED] }, MANAGER),
+        { status: 403, code: "FORBIDDEN" },
+      );
+      expect(added.details).toEqual(contact);
+
+      // Com a permissão, entra; e quem já participa não é recusado depois.
+      const channel = await chat.createChannel(input, ADMIN);
+      const ownerWithoutContact = { roles: MANAGER.roles, userId: ADMIN.userId };
+      await expect(
+        chat.addConversationParticipants(
+          channel.id,
+          { userIds: [CAMILA_RESTRICTED, "user-2"] },
+          ownerWithoutContact,
+        ),
+      ).resolves.toBeNull();
+    });
+
+    it("com a permissão, a conversa chega em Solicitações da pessoa restrita", async () => {
+      const { items } = await chat.searchChatDirectory({ search: "camila" }, ADMIN);
+      expect(items[0].contactRestricted).toBe(false);
+
+      const opened = await chat.openDirectConversation({ userId: CAMILA_RESTRICTED }, ADMIN);
+      await chat.sendMessage(opened.id, { clientMessageId: nextClientId(), body: "Olá!" }, ADMIN);
+
+      const camila = { roles: [ROLES.EMPLOYEE], userId: CAMILA_RESTRICTED };
+      expect((await inbox(camila)).map((item) => item.conversationId)).toEqual([opened.id]);
+    });
+
+    it("conversa antiga fica só leitura até a pessoa restrita autorizar", async () => {
+      // HR (restrita, sem contato) e Marina (comum): Marina abre antes de a regra valer.
+      const opened = await chat.openDirectConversation({ userId: MARINA }, HR);
+      const marina = { roles: [ROLES.EMPLOYEE], userId: MARINA };
+      const asMarina = await chat.getConversation(opened.id, marina);
+
+      // A pessoa restrita abriu, mas ainda não escreveu: Marina não escreve.
+      expect(asMarina.viewer).toMatchObject({
+        canPublish: false,
+        publishRestriction: "restrictedCounterpart",
+      });
+      expect((await chat.getConversation(opened.id, HR)).viewer.canAuthorizeContinuation).toBe(
+        true,
+      );
+      await expectApiError(
+        chat.sendMessage(opened.id, { clientMessageId: nextClientId(), body: "Oi" }, marina),
+        { status: 403, code: "FORBIDDEN" },
+      );
+
+      await chat.authorizeConversationContinuation(opened.id, HR);
+
+      expect((await chat.getConversation(opened.id, marina)).viewer).toMatchObject({
+        canPublish: true,
+      });
+      expect((await chat.getConversation(opened.id, HR)).viewer).not.toHaveProperty(
+        "canAuthorizeContinuation",
+      );
+      await expectApiError(chat.authorizeConversationContinuation(opened.id, marina), {
+        status: 403,
+        code: "FORBIDDEN",
       });
     });
   });

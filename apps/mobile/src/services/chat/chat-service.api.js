@@ -1,10 +1,15 @@
 import { apiRequest } from "../http/client";
 import { toQueryString } from "../http/query-string";
-import { CHAT_CURSOR_LIMIT, CHAT_MESSAGES_LIMIT, CHAT_PAGE_SIZE } from "./chat-types";
+import {
+  CHAT_CURSOR_LIMIT,
+  CHAT_MESSAGES_LIMIT,
+  CHAT_PAGE_SIZE,
+  REQUEST_FOLDER,
+} from "./chat-types";
 export { loadLinkPreviewImage } from "./link-preview-image";
 
-// Implementação real do contrato `chat.openapi.yaml` (SPEC-022 e SPEC-024): as
-// 16 operações públicas do Serviço de Chat. A operação interna `syncChatMember` é chamada só
+// Implementação real do contrato `chat.openapi.yaml` (SPEC-022, SPEC-023, SPEC-024,
+// SPEC-031 e SPEC-032): as 26 operações públicas do Serviço de Chat. A operação interna `syncChatMember` é chamada só
 // pelo Serviço de Usuários e não existe no aplicativo.
 //
 // Quem pergunta não vai para o servidor: ele obtém o colaborador e as permissões
@@ -124,12 +129,88 @@ export async function listConversationHistory(
 /**
  * `searchChatDirectory`: colegas ativos no formato `ChatProfile`, sem telefone
  * nem e-mail. Sem `search`, todos; a busca vazia ou só com espaços não vai.
+ * `excludeRestricted` (SPEC-023) tira quem tem perfil restrito, para a escolha
+ * de participantes do grupo e do canal manual; só vai quando verdadeiro.
  */
-export async function searchChatDirectory({ search = "", page = 1, pageSize = CHAT_PAGE_SIZE } = {}) {
+export async function searchChatDirectory({
+  search = "",
+  page = 1,
+  pageSize = CHAT_PAGE_SIZE,
+  excludeRestricted = false,
+} = {}) {
   return apiRequest(
-    `/chat/directory${toQueryString({ search: search.trim(), page, pageSize })}`,
+    `/chat/directory${toQueryString({
+      search: search.trim(),
+      page,
+      pageSize,
+      ...(excludeRestricted ? { excludeRestricted: true } : {}),
+    })}`,
     { authenticated: true },
   );
+}
+
+const requestPath = (id) => `/chat/conversation-requests/${encodeURIComponent(id)}`;
+
+/**
+ * `listConversationRequests` (SPEC-023): `{ items, nextCursor }`, com itens no
+ * formato `ConversationRequest`, da atividade mais recente. `folder`: `inbox`
+ * (Solicitações) ou `archived`; `search` pelo nome de quem enviou;
+ * `propertyType`: `headquarters` ou `hotel`.
+ */
+export async function listConversationRequests({
+  folder = REQUEST_FOLDER.INBOX,
+  search = "",
+  propertyType,
+  cursor,
+  limit = CHAT_CURSOR_LIMIT,
+} = {}) {
+  return apiRequest(
+    `/chat/conversation-requests${toQueryString({
+      folder,
+      search: search.trim(),
+      propertyType,
+      cursor,
+      limit,
+    })}`,
+    { authenticated: true },
+  );
+}
+
+/** `getConversationRequestsSummary` (SPEC-023): `{ pendingCount }`, para o contador. */
+export async function getConversationRequestsSummary() {
+  return apiRequest("/chat/conversation-requests/summary", { authenticated: true });
+}
+
+/** `acceptConversationRequest` (SPEC-023): sem corpo de resposta (HTTP 204). */
+export async function acceptConversationRequest(conversationId) {
+  return apiRequest(`${requestPath(conversationId)}/accept`, {
+    method: "POST",
+    authenticated: true,
+  });
+}
+
+/** `archiveConversationRequest` (SPEC-023): sem corpo de resposta (HTTP 204). */
+export async function archiveConversationRequest(conversationId) {
+  return apiRequest(`${requestPath(conversationId)}/archive`, {
+    method: "POST",
+    authenticated: true,
+  });
+}
+
+/** `deleteConversationRequest` (SPEC-023): sem corpo de resposta (HTTP 204). */
+export async function deleteConversationRequest(conversationId) {
+  return apiRequest(requestPath(conversationId), { method: "DELETE", authenticated: true });
+}
+
+/**
+ * `authorizeConversationContinuation` (SPEC-023, `chat.restrictedProfile.apply`):
+ * a pessoa restrita libera o outro lado a escrever. Sem corpo (HTTP 204).
+ */
+export async function authorizeConversationContinuation(conversationId) {
+  return apiRequest(`${conversationPath(conversationId)}/continuation`, {
+    method: "POST",
+    authenticated: true,
+  });
 }
 
 /**

@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-USER-004
 modulo: usuarios
 area: produto
-atualizado_em: 2026-11-26
+atualizado_em: 2026-12-14
 tags:
   - tipo/feature
   - status/aprovado
@@ -39,7 +39,7 @@ No MVP, nenhum usuário edita os dados de outro. Cada pessoa altera os próprios
 | Situação | Resultado esperado |
 | --- | --- |
 | Colaborador fora do escopo do usuário | O usuário não aparece na lista e não pode ser aberto |
-| Colaborador sem a permissão de dados pessoais (`users.personalData.read`) | O CPF de outro usuário aparece mascarado (DOC-072); o endereço e os documentos não aparecem |
+| Colaborador sem a permissão de dados pessoais (`users.personalData.read`) | O CPF, o e-mail e o telefone de outro usuário aparecem mascarados (DOC-072, DEC-072 q5 e [ADR-055 — Mascaramento de dados pessoais em Usuários](../../../02-arquitetura/adrs/ADR-055-mascaramento-de-dados-pessoais-em-usuarios.md)); o endereço e os documentos não aparecem. A própria pessoa vê os próprios dados completos |
 | Correção de nome, sobrenome, CPF, e-mail, telefone ou data de admissão de outro usuário | Não existe no MVP (DOC-072). O próprio usuário altera os dados que a FEAT-USER-014 permite |
 | Mudança de lotação, situação ou gestor | Não é feita por esta feature: lotação e situação mudam pela [FEAT-USER-005](feat-user-005-transferencia-de-usuario.md) e pela [FEAT-USER-006](feat-user-006-inativacao-de-usuario.md), conforme o ADR-016, e o gestor é derivado da estrutura (`RN-ORG-113`) |
 | Usuário inativo | Pode ser reativado pela [FEAT-USER-015 — Reativação de usuário](feat-user-015-reativacao-de-usuario.md) |
@@ -57,13 +57,13 @@ No MVP, nenhum usuário edita os dados de outro. Cada pessoa altera os próprios
 | Elemento | Comportamento |
 | --- | --- |
 | Estados da tela | Carregando, lista vazia, nenhum resultado, erro e sem permissão, conforme a seção 17 do Mapa do Módulo (status: em revisão). O estado "alteração salva" não se aplica no MVP, porque não há edição de outro usuário |
-| CPF de outro usuário | Completo para quem tem `users.personalData.read`; mascarado para os demais (DOC-072) |
+| CPF, e-mail e telefone de outro usuário | Completos para quem tem `users.personalData.read`; mascarados para os demais, nos formatos do ADR-055 |
 
 ## Critérios de aceite
 
 - [ ] A lista mostra os usuários ativos e só mostra inativos com o filtro de situação.
 - [ ] O detalhe mostra dados cadastrais, situação, vínculo oficial, gestor e perfis.
-- [ ] Sem `users.personalData.read`, o detalhe de outro usuário mostra o CPF mascarado e não mostra endereço nem documentos.
+- [ ] Sem `users.personalData.read`, o detalhe de outro usuário mostra o CPF, o e-mail e o telefone mascarados e não mostra endereço nem documentos.
 - [ ] O detalhe não oferece a edição dos dados de outro usuário.
 - [ ] Um colaborador fora do escopo não consegue abrir o usuário.
 
@@ -78,6 +78,6 @@ No MVP, nenhum usuário edita os dados de outro. Cada pessoa altera os próprios
 
 ## Pendências
 
-> **PENDENTE:** a DOC-072 decidiu que o CPF aparece mascarado para quem não tem `users.personalData.read`, mas não definiu o formato da máscara, se ela é aplicada pelo Serviço de Usuários, e quem faz a avaliação de LGPD. Até a decisão, o contrato continua omitindo o CPF para quem não tem a permissão. A decisão de mão única que completa a DOC-072 precisa ser registrada na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). Decide: Eduardo Kipper.
+Nenhuma. O formato da máscara, o campo da resposta e quem a aplica foram decididos no [ADR-055 — Mascaramento de dados pessoais em Usuários](../../../02-arquitetura/adrs/ADR-055-mascaramento-de-dados-pessoais-em-usuarios.md).
 
 O escopo da consulta segue a [Matriz de Permissões — Usuários](../matriz-de-permissoes.md): `users.users.read` aceita `property` e `sector`. A avaliação está na seção "Avaliação do escopo nas operações" do [ADR-007 — Modelo de autorização](../../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), implementada pela [SPEC-020 — Escopo das permissões no backend e no aplicativo](../../../../specs/020-escopo-de-permissoes/spec.md).

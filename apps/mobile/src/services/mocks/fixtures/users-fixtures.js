@@ -135,7 +135,9 @@ function buildCpf(seed) {
   return [...base, first, second].join("");
 }
 
-// [nome, sobrenome, propriedade, setor, cargo, situação, cadastro]
+// [nome, sobrenome, propriedade, setor, cargo, situação, cadastro, dados fixos]
+//
+// `dados fixos` é opcional e troca os campos gerados, como o CPF e o telefone.
 //
 // A propriedade é o índice em `MOCK_PROPERTIES`. A ordem é a de cadastro; a
 // lista ordena por nome.
@@ -187,6 +189,13 @@ const USER_SEEDS = [
   // R da SPEC-013: vínculo oficial na Sede Curitiba e responsável adicional em
   // dois hotéis; a transferência não mexe neles (FR-014).
   ["Gabriel", "Assunção", 0, "Operações", "Coordenador de Operações", USER_STATUS.ACTIVE, "2025-03-10"],
+  // Massa da SPEC-015 que os demais não cobrem: CPF e celular conhecidos, para
+  // conferir as máscaras do ADR-055, telefone fixo e acesso bloqueado. O CPF não
+  // é o 52998224725 da tabela de casos, porque ele precisa ficar livre para o
+  // autocadastro.
+  ["Adriana", "Almeida", 0, "Recursos Humanos", "Assistente de RH", USER_STATUS.ACTIVE, "2025-08-25", { cpf: "11144477735", phone: "41999998888" }],
+  ["Bruno", "Tavares", 3, "Manutenção", "Eletricista", USER_STATUS.ACTIVE, "2025-09-15", { phone: "4133334444" }],
+  ["Elisa", "Duarte", 26, "Lavanderia", "Auxiliar de Lavanderia", USER_STATUS.BLOCKED, "2025-11-12"],
 ];
 
 // Usuários com o perfil `admin`, para o filtro `role` de `listUsers`. Há um só
@@ -222,7 +231,16 @@ function managerOf(property, user) {
 }
 
 function buildActiveOrInactiveUser(seed, index) {
-  const [firstName, lastName, propertyIndex, sectorName, jobTitleName, status, createdOn] = seed;
+  const [
+    firstName,
+    lastName,
+    propertyIndex,
+    sectorName,
+    jobTitleName,
+    status,
+    createdOn,
+    fixedData = {},
+  ] = seed;
   const property = MOCK_PROPERTIES[propertyIndex];
   const name = `${firstName} ${lastName}`;
   // DDD da lista da Anatel e a forma gravada da SPEC-021: só os dígitos, sem o +55.
@@ -248,6 +266,7 @@ function buildActiveOrInactiveUser(seed, index) {
     officialLink: officialLinkOf(property, sectorName, jobTitleName),
     documentFileIds: [],
     createdAt: `${createdOn}T13:00:00Z`,
+    ...fixedData,
   };
 
   user.manager = managerOf(property, user);
@@ -294,8 +313,8 @@ const INVITATION_SEEDS = [
   // autocadastro.
   ["primeiro.acesso@gmail.com", 3, "Recepção", "Recepcionista", USER_STATUS.INVITED, "hr", 1],
   ["falha-cadastro@gmail.com", 3, "Copa", "Garçom", USER_STATUS.INVITED, "hr", 1],
-  // Convite cancelado: não aparece em lugar nenhum, e o e-mail aceita um novo
-  // convite (FEAT-USER-012).
+  // Convite cancelado: sai da lista de convites, continua na de usuários (DEC-072
+  // q6), e o e-mail aceita um novo convite (FEAT-USER-012).
   ["convite.cancelado@gmail.com", 3, "Copa", "Garçom", USER_STATUS.INVITATION_CANCELLED, "manager", 30],
 ];
 
