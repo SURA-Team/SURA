@@ -13,6 +13,8 @@ import {
   MOCK_INVITATION_SCOPES,
   MOCK_INVITE_FAILURE_PREFIX,
   MOCK_JOB_TITLE_WITHOUT_ROLES_PREFIX,
+  MOCK_PROFILE_PHOTO_LATE_REJECTED_PATTERN,
+  MOCK_PROFILE_PHOTO_VERIFYING_PATTERN,
   MOCK_REGISTRATION_FAILURE_PREFIX,
   MOCK_RESEND_FAILURE_EMAIL,
   MOCK_STRUCTURE,
@@ -21,6 +23,12 @@ import {
   inviterFor,
 } from "../mocks/fixtures/users-fixtures";
 import {
+  MOCK_FILE_REJECTED_PATTERN,
+  MOCK_FILE_UPLOAD_FAILURE_PATTERN,
+} from "../mocks/fixtures/files-fixtures";
+import { isAcceptedImageContentType } from "../files/file-rules";
+import {
+  PENDING_INVITATION_FILTER,
   PENDING_INVITATION_STATUSES,
   TRANSFERABLE_USER_STATUSES,
   USER_STATUS,
@@ -48,17 +56,27 @@ let users = buildInitialUsers();
 // E-mails cujo convite ou autocadastro já falhou uma vez nesta execução.
 const failedInviteEmails = new Set();
 const failedRegistrationEmails = new Set();
+// Recusas por CPF em uso no autocadastro, por usuário (ADR-057):
+// `{ count, windowStartedAt }`, como as colunas `cpf_refusals_*` do servidor.
+const cpfRefusals = new Map();
 
 /** Volta ao estado inicial das fixtures. Só para os testes automatizados. */
 export function resetUsersMock() {
   users = buildInitialUsers();
   failedInviteEmails.clear();
   failedRegistrationEmails.clear();
+  cpfRefusals.clear();
+  rejectedPhotoIds.clear();
+  lateRejectedPhotoIds.clear();
+  verifyingPhotoIds.clear();
+  failedPhotoUploads.clear();
 }
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 // `lookupAddressByPostalCode` (ADR-027): 8 dígitos, com ou sem hífen.
 const LOOKUP_POSTAL_CODE_PATTERN = /^\d{5}-?\d{3}$/;
+// CEP que simula o Serviço de Usuários fora do ar na consulta (USR 17.10).
+const MOCK_UNAVAILABLE_POSTAL_CODE = "99999503";
 
 function error(status, code, message, details) {
   return new ApiRequestError(message, { status, code, details });
@@ -126,10 +144,42 @@ function paginate(items, page, pageSize) {
   };
 }
 
+/** Dados pessoais completos: com a permissão ou da própria pessoa (ADR-055). */
+function canSeeFullData(user, context) {
+  return (
+    hasPermission(context, PERMISSIONS.USERS_PERSONAL_DATA_READ) || user.id === context?.userId
+  );
+}
+
+// Máscaras do ADR-055, item 4. Sem o dado, ou fora do formato, devolvem
+// `undefined`, e o campo mascarado é omitido, como no servidor.
+
+/** `52998224725` → `***.982.247-**`. */
+function maskCpf(cpf) {
+  const match = /^\d{3}(\d{3})(\d{3})\d{2}$/.exec(cpf ?? "");
+
+  return match ? `***.${match[1]}.${match[2]}-**` : undefined;
+}
+
+/** `adriana@exemplo.com` → `a***@exemplo.com`. */
+function maskEmail(email) {
+  const match = /^([^@])[^@]*(@.+)$/.exec(email ?? "");
+
+  return match ? `${match[1]}***${match[2]}` : undefined;
+}
+
+/** `41999998888` → `(41) *****-8888`; `4133334444` → `(41) ****-4444`. */
+function maskPhone(phone) {
+  const match = /^(\d{2})(\d{4,5})(\d{4})$/.exec(phone ?? "");
+
+  return match ? `(${match[1]}) ${"*".repeat(match[2].length)}-${match[3]}` : undefined;
+}
+
 /**
- * Cópia do usuário como o servidor a devolveria a quem pergunta: CPF e
- * endereço de outro usuário só com `users.personalData.read`; sem ela, os
- * campos são omitidos, e os documentos vêm vazios.
+ * Usuário com o e-mail completo (`UserWithEmail` do contrato), das respostas do
+ * próprio perfil, dos convites e da transferência. CPF e endereço de outro
+ * usuário só com `users.personalData.read`; sem ela, os campos são omitidos, e
+ * os documentos vêm vazios.
  */
 function present(user, context) {
   const copy = {
@@ -140,7 +190,7 @@ function present(user, context) {
     documentFileIds: [...user.documentFileIds],
   };
 
-  if (!hasPermission(context, PERMISSIONS.USERS_PERSONAL_DATA_READ)) {
+  if (!canSeeFullData(user, context)) {
     delete copy.cpf;
     delete copy.address;
     copy.documentFileIds = [];
@@ -153,9 +203,33 @@ function present(user, context) {
   return copy;
 }
 
+/**
+ * Usuário de `listUsers`, `getUser` e `inactivateUser` (`User` do contrato): a
+ * quem não pode ver os dados completos, o CPF, o e-mail e o telefone vêm só
+ * mascarados (ADR-055).
+ */
+function presentMasked(user, context) {
+  const copy = present(user, context);
+  if (canSeeFullData(user, context)) return copy;
+
+  delete copy.email;
+  delete copy.phone;
+
+  const masked = {
+    maskedEmail: maskEmail(user.email),
+    maskedCpf: maskCpf(user.cpf),
+    maskedPhone: maskPhone(user.phone),
+  };
+  for (const [key, value] of Object.entries(masked)) {
+    if (value) copy[key] = value;
+  }
+
+  return copy;
+}
+
 // Situações que contam como vínculo com a propriedade; os convites pendentes
 // são os de `PENDING_INVITATION_STATUSES`. A lista sem filtro de situação
-// mostra os dois grupos (`matchesFilters`).
+// mostra os dois grupos e os convites cancelados (`matchesStatus`).
 const LINKED_STATUSES = Object.freeze([
   USER_STATUS.ACTIVE,
   USER_STATUS.BLOCKED,
@@ -179,29 +253,31 @@ export function countPropertyLinks(propertyId) {
   };
 }
 
-/** O usuário pelo id; convite cancelado conta como inexistente. */
+/** O usuário pelo id, em qualquer situação, inclusive o convite cancelado. */
 function findVisibleUser(id) {
   const normalizedId = String(id ?? "").trim();
   const user = users.find((item) => item.id === normalizedId);
-  if (!user || user.status === USER_STATUS.INVITATION_CANCELLED) throw userNotFound();
+  if (!user) throw userNotFound();
 
   return user;
 }
 
+function matchesStatus(user, status) {
+  // Sem filtro de situação, só os inativos não aparecem (`RN-ORG-167`; DEC-072
+  // q6).
+  if (!status || status.length === 0) return user.status !== USER_STATUS.INACTIVE;
+
+  return [].concat(status).some((value) =>
+    value === PENDING_INVITATION_FILTER
+      ? PENDING_INVITATION_STATUSES.includes(user.status)
+      : value === user.status,
+  );
+}
+
 function matchesFilters(user, filters) {
-  const statuses = [].concat(filters.status ?? []).filter(Boolean);
   const createdOn = user.createdAt.slice(0, 10);
 
-  // Sem filtro de situação, os inativos não aparecem (`RN-ORG-167`). Convites
-  // cancelados também ficam de fora: não são usuários da rede.
-  if (statuses.length > 0) {
-    if (!statuses.includes(user.status)) return false;
-  } else if (
-    user.status === USER_STATUS.INACTIVE ||
-    user.status === USER_STATUS.INVITATION_CANCELLED
-  ) {
-    return false;
-  }
+  if (!matchesStatus(user, filters.status)) return false;
 
   // `role`: só o `admin` tem usuários no mock (ADR-030).
   if (filters.role && !(filters.role === "admin" && MOCK_ADMIN_USER_EMAILS.includes(user.email))) {
@@ -217,15 +293,37 @@ function matchesFilters(user, filters) {
 }
 
 /**
- * `listUsers`: página de usuários por nome crescente, com busca no nome e no
- * e-mail e os filtros do contrato.
- *
- * `filters.status` aceita também uma lista: o filtro "Convite pendente" da
- * tela reúne `invited` e `invitation_expired`, que o contrato filtra
- * separadamente (pendência registrada na Especificação de UX/UI — Usuários).
+ * Ordem da lista, como no servidor: pelo nome, com quem ainda não tem nome
+ * sempre no fim, ou pela data de cadastro; o empate é resolvido pelo id.
+ */
+function compareUsers(a, b, sortBy, sortOrder) {
+  const direction = sortOrder === "desc" ? -1 : 1;
+  const byId = collator.compare(a.id, b.id);
+
+  if (sortBy === "createdAt") {
+    return direction * (Date.parse(a.createdAt) - Date.parse(b.createdAt)) || byId;
+  }
+  if (!a.name || !b.name) return Number(!a.name) - Number(!b.name) || byId;
+
+  return (
+    direction * collator.compare(normalizeSearchValue(a.name), normalizeSearchValue(b.name)) || byId
+  );
+}
+
+/**
+ * `listUsers`: página de usuários com a busca, os filtros e a ordem do
+ * contrato. Sem `users.personalData.read`, a busca considera só o nome
+ * (ADR-055, item 5).
  */
 export async function listUsers(
-  { page = 1, pageSize = USERS_PAGE_SIZE, search = "", filters = {} } = {},
+  {
+    page = 1,
+    pageSize = USERS_PAGE_SIZE,
+    search = "",
+    filters = {},
+    sortBy = "name",
+    sortOrder = "asc",
+  } = {},
   context = {},
 ) {
   await mockLatency();
@@ -235,6 +333,7 @@ export async function listUsers(
     throw validationError("createdFrom");
   }
 
+  const searchesEmail = hasPermission(context, PERMISSIONS.USERS_PERSONAL_DATA_READ);
   const normalizedSearch = normalizeSearchValue(search);
   const matches = users
     .filter((user) => matchesFilters(user, filters))
@@ -242,11 +341,9 @@ export async function listUsers(
       (user) =>
         !normalizedSearch ||
         normalizeSearchValue(user.name).includes(normalizedSearch) ||
-        normalizeSearchValue(user.email).includes(normalizedSearch),
+        (searchesEmail && normalizeSearchValue(user.email).includes(normalizedSearch)),
     )
-    .map((user) => ({ user, sortKey: normalizeSearchValue(user.name ?? user.email) }))
-    .sort((a, b) => collator.compare(a.sortKey, b.sortKey))
-    .map(({ user }) => user);
+    .sort((a, b) => compareUsers(a, b, sortBy, sortOrder));
 
   const result = paginate(matches, page, pageSize);
 
@@ -254,7 +351,7 @@ export async function listUsers(
     ...result,
     items: result.items.map((user) => {
       // O gestor pode ser omitido na listagem.
-      const { manager: _manager, ...item } = present(user, context);
+      const { manager: _manager, ...item } = presentMasked(user, context);
 
       return item;
     }),
@@ -266,7 +363,7 @@ export async function getUser(id, context = {}) {
   await mockLatency();
   requirePermission(context, PERMISSIONS.USERS_READ);
 
-  return present(findVisibleUser(id), context);
+  return presentMasked(findVisibleUser(id), context);
 }
 
 /**
@@ -302,6 +399,7 @@ export async function inactivateUser(id, { reason, primaryManagers } = {}, conte
   if (user.status === USER_STATUS.INACTIVE) {
     throw error(409, "USER_ALREADY_INACTIVE", "O usuário já está inativo.");
   }
+  if (user.status === USER_STATUS.INVITATION_CANCELLED) throw invalidState();
 
   const change = managerChangeOf(user, { kind: "inactivation", primaryManagers });
   checkUserPropertyManagerChange(change);
@@ -314,7 +412,7 @@ export async function inactivateUser(id, { reason, primaryManagers } = {}, conte
   delete user.officialLink;
   delete user.manager;
 
-  return present(user, context);
+  return presentMasked(user, context);
 }
 
 /**
@@ -472,14 +570,14 @@ function validateInvitation(input) {
   if (!EMAIL_PATTERN.test(email)) throw validationError("email");
 
   const link = input.officialLink ?? {};
-  if (!link.propertyId) throw validationError("officialLink.propertyId");
-  if (!link.sectorId) throw validationError("officialLink.sectorId");
-  if (!link.jobTitleId) throw validationError("officialLink.jobTitleId");
+  if (!link.propertyId) throw validationError("propertyId");
+  if (!link.sectorId) throw validationError("sectorId");
+  if (!link.jobTitleId) throw validationError("jobTitleId");
 
   const { property, sector, jobTitle } = findLinkInStructure(link);
-  if (!property) throw validationError("officialLink.propertyId");
-  if (!sector) throw validationError("officialLink.sectorId");
-  if (!jobTitle) throw validationError("officialLink.jobTitleId");
+  if (!property) throw validationError("propertyId");
+  if (!sector) throw validationError("sectorId");
+  if (!jobTitle) throw validationError("jobTitleId");
 
   const admissionDate = String(input.admissionDate ?? "");
   if (
@@ -686,9 +784,22 @@ function findSelf(context) {
   );
 }
 
-/** Cópia completa, como o próprio usuário a vê em `getMyProfile`. */
+/** Situação da foto (`photoStatus`, SPEC-017, data-model seção 2). */
+function photoStatusOf(photoFileId) {
+  if (rejectedPhotoIds.has(photoFileId) || lateRejectedPhotoIds.has(photoFileId)) {
+    return "rejected";
+  }
+  return verifyingPhotoIds.has(photoFileId) ? "verifying" : "approved";
+}
+
+/**
+ * Cópia completa, como o próprio usuário a vê em `getMyProfile`, com o
+ * `photoStatus` quando há foto.
+ */
 function selfView(user) {
-  return present(user, { roles: ["admin"] });
+  const view = present(user, { roles: ["admin"] });
+  if (!user.photoFileId) return view;
+  return { ...view, photoStatus: photoStatusOf(user.photoFileId) };
 }
 
 /**
@@ -732,7 +843,8 @@ export async function getMyProfile(context = {}) {
 
 /**
  * `lookupAddressByPostalCode`. CEP fora de `MOCK_ADDRESSES` responde
- * `ADDRESS_NOT_FOUND`, que também cobre o ViaCEP indisponível (ADR-027).
+ * `ADDRESS_NOT_FOUND`, que também cobre o ViaCEP indisponível (ADR-027);
+ * `99999-503` responde 503, como o próprio serviço fora do ar.
  */
 export async function lookupAddressByPostalCode(postalCode) {
   await mockLatency();
@@ -743,6 +855,7 @@ export async function lookupAddressByPostalCode(postalCode) {
   }
 
   const digits = onlyDigits(postalCode);
+  if (digits === MOCK_UNAVAILABLE_POSTAL_CODE) throw serviceUnavailable();
   const address = MOCK_ADDRESSES[digits];
   if (!address) {
     throw error(
@@ -757,6 +870,16 @@ export async function lookupAddressByPostalCode(postalCode) {
 
 const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 
+// Fotos reprovadas na verificação simulada: o cadastro que as cita é recusado.
+const rejectedPhotoIds = new Set();
+// Fotos aceitas no autocadastro e reprovadas depois dele: o perfil passa a
+// trazer `photoStatus: rejected`, que abre o aviso do USR 17.21 (SPEC-017, US6).
+const lateRejectedPhotoIds = new Set();
+// Fotos que não saem da verificação: o perfil traz `photoStatus: verifying`.
+const verifyingPhotoIds = new Set();
+// Nomes de arquivo cujo envio já falhou uma vez nesta execução.
+const failedPhotoUploads = new Set();
+
 /**
  * Envio da foto de perfil. **Não é do contrato de Usuários:** no backend a
  * foto vai ao Serviço de Arquivos (ADR-015) e passa pela verificação do
@@ -769,50 +892,144 @@ export async function uploadProfilePhoto(file = {}) {
 
   if (!file.uri) throw validationError("file");
   if (file.fileSize && file.fileSize > PHOTO_MAX_BYTES) throw validationError("file");
+  // Tipo fora do ADR-015, como a fachada real recusa antes do `createFile`.
+  if (file.mimeType && !isAcceptedImageContentType(file.mimeType)) {
+    throw validationError("contentType");
+  }
 
-  const rejected = /recusad/i.test(String(file.fileName ?? ""));
+  const fileName = String(file.fileName ?? "");
+  // Falha na primeira tentativa de cada nome, como a falta de conexão (USR 17.24).
+  if (MOCK_FILE_UPLOAD_FAILURE_PATTERN.test(fileName) && !failedPhotoUploads.has(fileName)) {
+    failedPhotoUploads.add(fileName);
+    throw serviceUnavailable();
+  }
+
+  const rejected = MOCK_FILE_REJECTED_PATTERN.test(fileName);
+  const fileId = `file-photo-${Date.now()}`;
+  if (rejected) rejectedPhotoIds.add(fileId);
+  if (MOCK_PROFILE_PHOTO_LATE_REJECTED_PATTERN.test(fileName)) lateRejectedPhotoIds.add(fileId);
+  if (MOCK_PROFILE_PHOTO_VERIFYING_PATTERN.test(fileName)) verifyingPhotoIds.add(fileId);
 
   return {
-    fileId: `file-photo-${Date.now()}`,
+    fileId,
     verification: rejected ? "rejected" : "pending",
   };
 }
 
 const REQUIRED_ADDRESS_FIELDS = Object.freeze(["street", "district", "city"]);
 
+/**
+ * Como o servidor (SPEC-017, D3): `details.fields` traz todos os campos
+ * recusados, na ordem do corpo; `details.field` e `details.reason` se referem
+ * ao primeiro.
+ */
 function validateRegistration(input) {
-  if (!String(input.firstName ?? "").trim()) throw validationError("firstName");
-  if (!String(input.lastName ?? "").trim()) throw validationError("lastName");
-  if (!/^\d{11}$/.test(String(input.cpf ?? "")) || !isValidCpf(input.cpf)) {
-    throw validationError("cpf");
-  }
+  const refused = [];
+  const refuse = (field, reason) => refused.push({ field, reason });
+
+  if (!String(input.firstName ?? "").trim()) refuse("firstName");
+  if (!String(input.lastName ?? "").trim()) refuse("lastName");
+  if (!/^\d{11}$/.test(String(input.cpf ?? "")) || !isValidCpf(input.cpf)) refuse("cpf");
   const phone = normalizePhone(input.phone);
-  if (!phone.ok) throw validationError("phone", phone.reason);
+  if (!phone.ok) refuse("phone", phone.reason);
 
   const address = input.address ?? {};
   const postalCode = normalizePostalCode(address.postalCode);
-  if (!postalCode.ok) throw validationError("address.postalCode", postalCode.reason);
+  if (!postalCode.ok) refuse("address.postalCode", postalCode.reason);
   for (const field of REQUIRED_ADDRESS_FIELDS) {
-    if (!String(address[field] ?? "").trim()) throw validationError(`address.${field}`);
+    if (!String(address[field] ?? "").trim()) refuse(`address.${field}`);
   }
-  if (!/^[A-Z]{2}$/.test(String(address.state ?? ""))) throw validationError("address.state");
+  if (!/^[A-Z]{2}$/.test(String(address.state ?? ""))) refuse("address.state");
+
+  if (refused.length === 0) return;
+
+  const [first] = refused;
+  throw error(400, "VALIDATION_ERROR", "Um ou mais campos são inválidos.", {
+    field: first.field,
+    ...(first.reason ? { reason: first.reason } : {}),
+    fields: refused.map((item) => item.field),
+  });
+}
+
+/**
+ * `updateMyProfile`, só com a foto: o mock troca o `photoFileId` (ou o remove
+ * com `null`). Exige `active`, como o servidor.
+ */
+export async function updateMyProfile(input = {}, context = {}) {
+  await mockLatency();
+
+  const user = findSelf(context);
+  if (!user || user.status !== USER_STATUS.ACTIVE) throw invalidState();
+
+  if ("photoFileId" in input) {
+    if (input.photoFileId === null) delete user.photoFileId;
+    else user.photoFileId = input.photoFileId;
+  }
+
+  return selfView(user);
+}
+
+const CPF_REFUSALS_LIMIT = 5;
+const CPF_REFUSALS_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Segundos até o fim do bloqueio por recusas de CPF em uso, ou 0 sem bloqueio:
+ * 5 recusas e menos de 24 horas desde a primeira contada (ADR-057).
+ */
+function cpfAttemptsRetryAfter(userId, now) {
+  const refusals = cpfRefusals.get(userId);
+  if (!refusals || refusals.count < CPF_REFUSALS_LIMIT) return 0;
+
+  const remainingMs = refusals.windowStartedAt + CPF_REFUSALS_WINDOW_MS - now;
+  return remainingMs > 0 ? Math.ceil(remainingMs / 1000) : 0;
+}
+
+/** Conta a recusa; janela vazia ou vencida começa outra (ADR-057). */
+function registerCpfRefusal(userId, now) {
+  const refusals = cpfRefusals.get(userId);
+  if (!refusals || now >= refusals.windowStartedAt + CPF_REFUSALS_WINDOW_MS) {
+    cpfRefusals.set(userId, { count: 1, windowStartedAt: now });
+  } else {
+    refusals.count += 1;
+  }
 }
 
 /**
  * `completeMyRegistration`: dados obrigatórios do primeiro acesso. Exige
- * `registration_pending`; concluído, o usuário passa a `active`.
+ * `registration_pending`; concluído, o usuário passa a `active`. As
+ * verificações seguem a ordem do contrato: corpo, situação, limite de recusas,
+ * CPF em uso e vínculo da foto.
  */
 export async function completeMyRegistration(input = {}, context = {}) {
   await mockLatency();
 
+  validateRegistration(input);
+
   const user = findSelf(context);
   if (!user || user.status !== USER_STATUS.REGISTRATION_PENDING) throw invalidState();
 
-  validateRegistration(input);
+  const now = Date.now();
+  const retryAfterSeconds = cpfAttemptsRetryAfter(user.id, now);
+  if (retryAfterSeconds > 0) {
+    throw new ApiRequestError(
+      "Muitas tentativas com CPF já cadastrado. Tente de novo mais tarde.",
+      { status: 429, code: "USER_CPF_ATTEMPTS_EXCEEDED", retryAfterSeconds },
+    );
+  }
 
   const cpfOwner = users.find((item) => item.cpf === input.cpf && item.id !== user.id);
   if (cpfOwner) {
+    registerCpfRefusal(user.id, now);
     throw error(409, "USER_CPF_ALREADY_IN_USE", "Este CPF já está cadastrado.");
+  }
+
+  // No servidor, o vínculo da foto reprovada falha depois das outras
+  // verificações, e só ela é recusada.
+  if (input.photoFileId && rejectedPhotoIds.has(input.photoFileId)) {
+    throw error(400, "VALIDATION_ERROR", "Um ou mais campos são inválidos.", {
+      field: "photoFileId",
+      fields: ["photoFileId"],
+    });
   }
 
   // Falha na primeira tentativa do cenário. A repetição é segura: nada foi

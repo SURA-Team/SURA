@@ -1,14 +1,16 @@
-import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
+import { Stack, router, useLocalSearchParams } from "expo-router";
+import { useCallback, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
+import { avatarColor } from "@/components/ui/Avatar";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import DiscardChangesModal from "@/components/ui/DiscardChangesModal";
 import FormSection from "@/components/ui/FormSection";
 import SkeletonList from "@/components/ui/SkeletonList";
 import TextField from "@/components/ui/TextField";
-import { UserUnavailableState } from "@/features/users/components/LoadStates";
+import { LoadErrorState, UserUnavailableState } from "@/features/users/components/LoadStates";
 import NewPrimaryManagersField from "@/features/users/components/NewPrimaryManagersField";
+import OfflineRetryBanner from "@/features/users/components/OfflineRetryBanner";
 import UsersScreenFrame from "@/features/users/components/UsersScreenFrame";
 import {
   keepValidChoices,
@@ -16,14 +18,19 @@ import {
   toPrimaryManagers,
 } from "@/features/users/new-primary-managers";
 import {
+  DIALOG_ACTION,
   FORBIDDEN_DIALOG,
   INACTIVATION_OUTCOME,
+  OFFLINE_MESSAGE,
+  getConfirmationTexts,
+  getDoneTexts,
   getInactivationOutcome,
   validateInactivationReason,
 } from "@/features/users/user-inactivation";
 import {
   describeJobAndSector,
   getDisplayName,
+  getInitials,
   getUserStatusPresentation,
 } from "@/features/users/user-presentation";
 import useServiceContext from "@/features/users/useServiceContext";
@@ -32,7 +39,7 @@ import useServiceLoad from "@/hooks/useServiceLoad";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { getUserFilterOptions, getUser, inactivateUser } from "@/services/users/users-service";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 // Pop-ups do fluxo. Só um fica aberto por vez; o desfecho de uma recusa fica
 // em `outcomeDialog`.
@@ -57,19 +64,60 @@ async function resolvePropertyNames(propertyIds = []) {
   }
 }
 
+/** Iniciais, nome e "Cargo • Setor • Situação" (USR 15.44). */
+function UserSummary({ user }) {
+  const meta = [describeJobAndSector(user, " • "), getUserStatusPresentation(user.status).label]
+    .filter(Boolean)
+    .join(" • ");
+
+  return (
+    <View style={styles.summary}>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[
+          styles.avatar,
+          { backgroundColor: user.name ? avatarColor(user.name) : colors.palette.grey[500] },
+        ]}
+      >
+        <Text style={styles.initials}>{getInitials(user)}</Text>
+      </View>
+      <View style={styles.summaryTexts}>
+        <Text style={styles.summaryName}>{getDisplayName(user)}</Text>
+        <Text style={styles.summaryMeta}>{meta}</Text>
+      </View>
+    </View>
+  );
+}
+
 export default function InactivateUserScreen() {
   const { id } = useLocalSearchParams();
   const userId = Array.isArray(id) ? id[0] : id;
   const context = useServiceContext();
-  const { permissions, isLoading: isLoadingPermissions } = usePermissionsState();
+  const {
+    permissions,
+    isLoading: isLoadingPermissions,
+    hasError: permissionsFailed,
+    reload: reloadPermissions,
+  } = usePermissionsState();
   const canInactivate = permissions.includes(PERMISSIONS.USERS_INACTIVATE);
-  const { data: loadedUser, error: loadError } = useServiceLoad(
-    useCallback(() => getUser(userId, context), [context, userId]),
-  );
+  const isForbidden = !isLoadingPermissions && !permissionsFailed && !canInactivate;
+  const {
+    data: loadedUser,
+    error: loadError,
+    isLoading: isLoadingUser,
+    reload: reloadUser,
+  } = useServiceLoad(useCallback(() => getUser(userId, context), [context, userId]));
   const [inactivatedUser, setInactivatedUser] = useState(null);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // A tela só bloqueia na renderização seguinte; a trava segura o toque duplo.
+  const isSendingRef = useRef(false);
+  // Envio que não saiu por falta de conexão, com os dados daquele envio.
+  const [offlineAttempt, setOfflineAttempt] = useState(null);
+  // O servidor não achou mais o usuário no envio.
+  const [isMissing, setIsMissing] = useState(false);
   const [dialog, setDialog] = useState(null);
   const [outcomeDialog, setOutcomeDialog] = useState(null);
   // Escolha do novo principal (SPEC-013, research D12): os blocos só existem
@@ -78,24 +126,34 @@ export default function InactivateUserScreen() {
   const [primaryChoices, setPrimaryChoices] = useState({});
   const [showPrimaryErrors, setShowPrimaryErrors] = useState(false);
   const user = inactivatedUser ?? loadedUser;
+  const isUnavailable =
+    isMissing || (loadError && ["USER_NOT_FOUND", "FORBIDDEN"].includes(loadError.code));
+  const showsForm = Boolean(user) && !loadError && !isMissing && !permissionsFailed;
+  const hasChanges =
+    !inactivatedUser &&
+    !isMissing &&
+    Boolean(reason.trim() || Object.keys(primaryChoices).length);
 
   const backToDetails = useLeave(`/users/${userId}`);
+  const backToUsers = useCallback(() => router.dismissTo("/users"), []);
 
   const handleCancel = useCallback(() => {
     if (isSubmitting) return;
 
-    if (reason.trim() || Object.keys(primaryChoices).length) setDialog(DIALOG.DISCARD);
+    if (hasChanges) setDialog(DIALOG.DISCARD);
     else backToDetails();
-  }, [backToDetails, isSubmitting, primaryChoices, reason]);
+  }, [backToDetails, hasChanges, isSubmitting]);
 
   useHardwareBackAction(handleCancel);
 
   function handleInactivatePress() {
+    if (isSubmitting) return;
+
     const error = validateInactivationReason(reason);
     const missingPrimary = primaryBlocks ? missingPrimaryChoices(primaryBlocks, primaryChoices) : [];
 
     setReasonError(error);
-    // Sem o novo principal de cada propriedade, nem pede confirmação (PROP 13.25).
+    // Sem o novo principal de cada propriedade, nem pede confirmação (USR 15.57).
     if (missingPrimary.length) setShowPrimaryErrors(true);
     if (!error && !missingPrimary.length) setDialog(DIALOG.CONFIRM);
   }
@@ -104,10 +162,44 @@ export default function InactivateUserScreen() {
     setPrimaryChoices((current) => ({ ...current, [propertyId]: managerId }));
   }
 
+  function showOutcome(outcome) {
+    switch (outcome.type) {
+      case INACTIVATION_OUTCOME.FIELD:
+        setReasonError(outcome.message);
+        break;
+      case INACTIVATION_OUTCOME.OFFLINE:
+        setOfflineAttempt({ reason, primaryChoices });
+        break;
+      case INACTIVATION_OUTCOME.NOT_FOUND:
+        setIsMissing(true);
+        break;
+      case INACTIVATION_OUTCOME.PRIMARY_CHOICE:
+        // O motivo fica; o bloco aparece sem ninguém escolhido, com a mensagem
+        // do USR 15.57. Quem já foi escolhido e continua valendo fica.
+        setPrimaryBlocks(outcome.blocks);
+        setPrimaryChoices((current) => keepValidChoices(outcome.blocks, current));
+        setShowPrimaryErrors(true);
+        break;
+      case INACTIVATION_OUTCOME.PRIMARY_RESET:
+        setPrimaryBlocks(null);
+        setPrimaryChoices({});
+        setShowPrimaryErrors(false);
+        setOutcomeDialog(outcome.dialog);
+        break;
+      default:
+        setOutcomeDialog(outcome.dialog);
+    }
+  }
+
   // A inativação só é enviada depois da confirmação, e só aparece como
   // concluída depois da resposta de sucesso.
-  async function submitInactivation() {
+  async function sendInactivation() {
+    if (isSendingRef.current) return;
+    isSendingRef.current = true;
+
     setDialog(null);
+    setOutcomeDialog(null);
+    setOfflineAttempt(null);
     setIsSubmitting(true);
 
     try {
@@ -117,53 +209,58 @@ export default function InactivateUserScreen() {
       );
       setDialog(DIALOG.DONE);
     } catch (error) {
-      // Sem `details.properties` (research D11), os nomes vêm das opções.
+      // Sem `details.properties` (SPEC-013, research D11), os nomes vêm das opções.
       const propertyNames = error?.details?.properties
         ? []
         : await resolvePropertyNames(error?.details?.propertyIds);
-      const outcome = getInactivationOutcome(error, user, propertyNames);
 
-      if (outcome.type === INACTIVATION_OUTCOME.FIELD) setReasonError(outcome.message);
-      else if (outcome.type === INACTIVATION_OUTCOME.PRIMARY_CHOICE) {
-        // O motivo fica; o bloco aparece sem ninguém escolhido, com a mensagem
-        // de PROP 13.25. Quem já foi escolhido e continua valendo fica.
-        setPrimaryBlocks(outcome.blocks);
-        setPrimaryChoices((current) => keepValidChoices(outcome.blocks, current));
-        setShowPrimaryErrors(true);
-      } else if (outcome.type === INACTIVATION_OUTCOME.PRIMARY_RESET) {
-        setPrimaryBlocks(null);
-        setPrimaryChoices({});
-        setShowPrimaryErrors(false);
-        setOutcomeDialog(outcome.dialog);
-      } else setOutcomeDialog(outcome.dialog);
+      showOutcome(getInactivationOutcome(error, user, { propertyNames, canInactivate }));
+      // A permissão pode ter sido retirada com a tela aberta (research D10).
+      if (error?.code === "FORBIDDEN") reloadPermissions();
     } finally {
+      isSendingRef.current = false;
       setIsSubmitting(false);
     }
   }
 
-  function closeOutcome(dialogToClose) {
-    setOutcomeDialog(null);
-    if (dialogToClose?.action === "details") backToDetails();
+  // Sem edição, repete os mesmos dados, sem pedir de novo a confirmação
+  // (SPEC-015, research D12). Com edição, é um envio novo.
+  function handleOfflineRetry() {
+    const isSameAttempt =
+      offlineAttempt?.reason === reason && offlineAttempt.primaryChoices === primaryChoices;
+
+    if (isSameAttempt) sendInactivation();
+    else handleInactivatePress();
   }
 
-  const status = user ? getUserStatusPresentation(user.status) : null;
-  const summaryLine = user
-    ? [describeJobAndSector(user, " • "), status.label].filter(Boolean).join(" • ")
-    : "";
+  function closeOutcome(dialogToClose) {
+    setOutcomeDialog(null);
+    if (dialogToClose?.action === DIALOG_ACTION.DETAILS) backToDetails();
+  }
 
   function renderBody() {
-    if (loadError) return <UserUnavailableState onBack={() => router.replace("/users")} />;
+    if (isUnavailable) return <UserUnavailableState onBack={() => router.replace("/users")} />;
 
-    if (!user) return <SkeletonList count={2} label="Carregando usuário…" />;
+    if (isLoadingUser) return <SkeletonList count={2} label="Carregando usuário…" />;
+
+    if (!showsForm) {
+      return (
+        <LoadErrorState
+          onRetry={loadError ? reloadUser : reloadPermissions}
+          title="Não foi possível carregar o usuário"
+        />
+      );
+    }
 
     return (
       <>
-        <View style={styles.summaryCard}>
-          <Text style={styles.summaryName}>{getDisplayName(user)}</Text>
-          <Text style={styles.summaryMeta}>{summaryLine}</Text>
-        </View>
+        {offlineAttempt ? (
+          <OfflineRetryBanner message={OFFLINE_MESSAGE} onRetry={handleOfflineRetry} />
+        ) : null}
 
-        {/* Antes do motivo, como no PROP 13.24. */}
+        <UserSummary user={user} />
+
+        {/* Antes do motivo, como no USR 15.56. */}
         {primaryBlocks ? (
           <NewPrimaryManagersField
             blocks={primaryBlocks}
@@ -180,139 +277,208 @@ export default function InactivateUserScreen() {
           description="Informe por que o acesso está sendo encerrado."
           title="Motivo da inativação"
         >
-          <View style={isSubmitting && styles.dimmed}>
-            <TextField
-              editable={!isSubmitting}
-              error={reasonError}
-              label="Motivo"
-              multiline
-              onChangeText={(text) => {
-                setReason(text);
-                if (reasonError) setReasonError("");
-              }}
-              placeholder="Descreva o motivo para o registro interno."
-              value={reason}
-            />
-          </View>
+          <TextField
+            editable={!isSubmitting}
+            error={reasonError}
+            label="Motivo"
+            multiline
+            onChangeText={(text) => {
+              setReason(text);
+              if (reasonError) setReasonError("");
+            }}
+            placeholder="Escreva o motivo. Ele fica no histórico."
+            value={reason}
+          />
         </FormSection>
 
-        <View style={styles.actions}>
-          <Button
-            buttonStyle={BUTTON_STYLES.OUTLINE}
-            disabled={isSubmitting}
-            label="Cancelar"
-            onPress={handleCancel}
-            size={BUTTON_SIZES.LARGE}
-            style={styles.actionButton}
-          />
-          <Button
-            accessibilityState={{ busy: isSubmitting, disabled: isSubmitting }}
-            buttonStyle={BUTTON_STYLES.DANGER}
-            disabled={isSubmitting || !canInactivate}
-            label={isSubmitting ? "Inativando…" : "Inativar usuário"}
-            onPress={handleInactivatePress}
-            size={BUTTON_SIZES.LARGE}
-            style={styles.actionButton}
-          />
-        </View>
         <Text style={styles.footnote}>A inativação será registrada no histórico do usuário.</Text>
       </>
     );
   }
 
-  // Sem a permissão, a ação nem é oferecida no detalhe; quem chega aqui por
-  // outro caminho vê o pop-up do USR 07.
-  const activeOutcome = !isLoadingPermissions && !canInactivate ? FORBIDDEN_DIALOG : outcomeDialog;
+  const isSendBlocked = isSubmitting || !canInactivate;
+  const footer = showsForm ? (
+    <View style={styles.actions}>
+      <Button
+        buttonStyle={BUTTON_STYLES.CLEAR}
+        disabled={isSubmitting}
+        label="Cancelar"
+        onPress={handleCancel}
+        size={BUTTON_SIZES.LARGE}
+        style={[styles.cancel, isSubmitting && styles.disabled]}
+        textStyle={[styles.actionText, isSubmitting && styles.disabledText]}
+      />
+      <Button
+        accessibilityState={{ busy: isSubmitting, disabled: isSendBlocked }}
+        buttonStyle={BUTTON_STYLES.DANGER}
+        disabled={isSendBlocked}
+        label={isSubmitting ? "Inativando…" : "Inativar usuário"}
+        onPress={handleInactivatePress}
+        size={BUTTON_SIZES.LARGE}
+        style={[styles.inactivate, isSendBlocked && [styles.disabled, styles.inactivateDisabled]]}
+        textStyle={[styles.actionText, isSendBlocked && styles.disabledText]}
+      />
+    </View>
+  ) : null;
+
+  const confirmation = getConfirmationTexts(user);
+  const done = getDoneTexts(user);
+  const isRetry = outcomeDialog?.action === DIALOG_ACTION.RETRY;
 
   const overlays = (
     <>
       <AppModal
-        description="A ação será registrada no histórico e pode alterar fluxos em andamento."
+        description={confirmation.description}
         iconName="alert"
         onRequestClose={() => setDialog(null)}
         primaryAction={{
           buttonStyle: BUTTON_STYLES.DANGER,
           closeOnPress: false,
-          label: "Confirmar",
+          label: "Sim, inativar usuário",
           // Sem devolver a promessa: o andamento aparece no botão da tela
           // ("Inativando…"), e não no pop-up, que fecha na hora.
           onPress: () => {
-            submitInactivation();
+            sendInactivation();
           },
         }}
-        secondaryAction={{ label: "Cancelar" }}
-        title="Antes de confirmar"
+        secondaryAction={{ label: "Manter ativo" }}
+        title={confirmation.title}
+        variant="frame"
         visible={dialog === DIALOG.CONFIRM}
       />
 
       <DiscardChangesModal
+        description="O motivo que você escreveu será perdido."
+        destructive
+        discardLabel="Sim, descartar"
         onClose={() => setDialog(null)}
         onDiscard={backToDetails}
         visible={dialog === DIALOG.DISCARD}
       />
 
       <AppModal
-        description="O colaborador foi inativado e não terá mais acesso ao sistema."
+        description={done.description}
         iconName="confirmed"
         onRequestClose={() => {
           setDialog(null);
-          backToDetails();
+          backToUsers();
         }}
-        primaryAction={{ label: "Fechar" }}
-        title="Inativado com sucesso"
+        primaryAction={{ label: "Voltar para usuários" }}
+        title={done.title}
+        variant="frame"
         visible={dialog === DIALOG.DONE}
       />
 
       <AppModal
-        description={activeOutcome?.description}
-        iconName={activeOutcome?.iconName}
-        onRequestClose={() => closeOutcome(activeOutcome)}
-        primaryAction={{ label: activeOutcome?.actionLabel ?? "Entendi" }}
-        title={activeOutcome?.title}
-        visible={Boolean(activeOutcome)}
+        description={outcomeDialog?.description}
+        iconColor={outcomeDialog?.iconName === "info" ? colors.brand.primary : undefined}
+        iconName={outcomeDialog?.iconName}
+        onRequestClose={() => closeOutcome(outcomeDialog)}
+        primaryAction={{
+          closeOnPress: !isRetry,
+          label: outcomeDialog?.actionLabel,
+          onPress: isRetry
+            ? () => {
+                sendInactivation();
+              }
+            : undefined,
+        }}
+        secondaryAction={isRetry ? { label: "Fechar" } : undefined}
+        title={outcomeDialog?.title}
+        variant="frame"
+        visible={Boolean(outcomeDialog)}
+      />
+
+      {/* Sem a permissão, a ação nem é oferecida no detalhe; quem chega aqui
+          por outro caminho, ou a perde com a tela aberta, vê o USR 15.54. */}
+      <AppModal
+        description={FORBIDDEN_DIALOG.description}
+        iconName={FORBIDDEN_DIALOG.iconName}
+        onRequestClose={backToDetails}
+        primaryAction={{ label: FORBIDDEN_DIALOG.actionLabel }}
+        title={FORBIDDEN_DIALOG.title}
+        variant="frame"
+        visible={isForbidden && !outcomeDialog && !inactivatedUser}
       />
     </>
   );
 
   return (
-    <UsersScreenFrame
-      keyboardAware
-      onBack={handleCancel}
-      overlays={overlays}
-      subtitle="O acesso será bloqueado, mas o histórico é mantido."
-      title="Inativar usuário"
-    >
-      {renderBody()}
-    </UsersScreenFrame>
+    <>
+      {/* O gesto de voltar do iOS sairia sem a confirmação de descartar, ou no
+          meio do envio (SPEC-015, research D17). */}
+      <Stack.Screen options={{ gestureEnabled: !hasChanges && !isSubmitting }} />
+      <UsersScreenFrame
+        footer={footer}
+        keyboardAware
+        onBack={handleCancel}
+        overlays={overlays}
+        revised
+        subtitle="O acesso será bloqueado, mas o histórico é mantido."
+        title="Inativar usuário"
+      >
+        {renderBody()}
+      </UsersScreenFrame>
+    </>
   );
 }
 
+// Valores dos USR 15.44 a 15.48.
 const styles = StyleSheet.create({
-  summaryCard: {
-    padding: 16,
-    gap: 6,
-    borderWidth: 1,
-    borderColor: colors.border.default,
+  summary: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
     borderRadius: 12,
-    backgroundColor: colors.surface.default,
-    ...shadows.card,
+    backgroundColor: colors.palette.primary[50],
   },
+  avatar: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 20,
+  },
+  initials: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 18,
+    lineHeight: 28,
+    color: colors.text.onBrand,
+  },
+  summaryTexts: { flex: 1, minWidth: 0, gap: 2 },
   summaryName: {
-    ...typography.h5,
-    ...fontVariants.montserrat.bold,
-    color: colors.text.input,
+    ...fontVariants.inter.bold,
+    fontSize: 16,
+    lineHeight: 23,
+    color: colors.brand.deep,
   },
   summaryMeta: {
-    ...typography.small,
     ...fontVariants.inter.regular,
-    color: colors.text.secondary,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[600],
   },
-  dimmed: { opacity: 0.55 },
-  actions: { gap: 12 },
-  actionButton: { borderRadius: 8 },
   footnote: {
-    ...typography.small,
     ...fontVariants.inter.regular,
-    color: colors.text.secondary,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
   },
+  actions: { flexDirection: "row", gap: 12 },
+  cancel: { paddingHorizontal: 12, borderRadius: 12 },
+  inactivate: {
+    flex: 1,
+    borderRadius: 12,
+    backgroundColor: colors.palette.red[700],
+    borderColor: colors.palette.red[700],
+  },
+  actionText: { ...fontVariants.inter.semiBold, lineHeight: 20 },
+  disabled: { opacity: 1 },
+  inactivateDisabled: {
+    backgroundColor: colors.palette.grey[200],
+    borderColor: colors.palette.grey[200],
+  },
+  disabledText: { color: colors.palette.grey[400] },
 });

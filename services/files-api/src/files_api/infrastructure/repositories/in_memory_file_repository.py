@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from datetime import datetime
 
-from files_api.application.ports.file_repository import FilePage, FileSearch, FileSortBy
-from files_api.domain.file import FileLink, FileRecord, FileStatus
+from files_api.application.ports.file_repository import (
+    BatchFile,
+    FilePage,
+    FileSearch,
+    FileSortBy,
+    UploaderPage,
+)
+from files_api.domain.file import FileLink, FilePurpose, FileRecord, FileStatus
 
 _LinkKey = tuple[str, str, str]
 
@@ -40,6 +46,31 @@ class InMemoryFileRepository:
         return FilePage(
             items=tuple(matches[query.offset : query.offset + query.limit]),
             total_items=len(matches),
+        )
+
+    def get_batch(self, file_ids: Sequence[str], link_type: str) -> dict[str, BatchFile]:
+        linked = {
+            file_id for file_id, resource_type, _ in self._links if resource_type == link_type
+        }
+        return {
+            file_id: BatchFile(record=self._records[file_id], linked=file_id in linked)
+            for file_id in file_ids
+            if file_id in self._records
+        }
+
+    def list_uploaders(
+        self, status: FileStatus, purpose: FilePurpose, offset: int, limit: int
+    ) -> UploaderPage:
+        latest: dict[str, datetime] = {}
+        for record in self._records.values():
+            if record.status is status and record.purpose is purpose:
+                user_id = record.uploaded_by_id
+                latest[user_id] = max(latest.get(user_id, record.uploaded_at), record.uploaded_at)
+        # A ordenacao e estavel: o identificador so decide o empate.
+        ordered = sorted(sorted(latest), key=lambda user_id: latest[user_id], reverse=True)
+
+        return UploaderPage(
+            user_ids=tuple(ordered[offset : offset + limit]), total_items=len(ordered)
         )
 
     def add_link(self, link: FileLink) -> bool:
@@ -116,11 +147,7 @@ class InMemoryFileRepository:
         return True
 
     def _is_orphan(self, record: FileRecord, unlinked_before: datetime) -> bool:
-        return (
-            record.status is not FileStatus.REMOVED
-            and record.unlinked_at < unlinked_before
-            and not self.has_links(record.file_id)
-        )
+        return record.is_orphan(unlinked_before, self.has_links(record.file_id))
 
 
 def _matches(record: FileRecord, query: FileSearch) -> bool:

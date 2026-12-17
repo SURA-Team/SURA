@@ -11,7 +11,7 @@ import { colors, fontVariants } from "@/theme";
  * Com `onPress`, a etiqueta é tocável (o "+5 setores" do PROP 03).
  *
  * @param {object} [textStyle] estilo do texto da etiqueta, para quem segue um
- *   frame com outra tipografia, como os setores do PROP 05.12.
+ *   frame com outra tipografia, como os setores do PROP 09.01.
  */
 export default function Chip({ label, onPress, onRemove, removeLabel, style, textStyle }) {
   if (onRemove) {

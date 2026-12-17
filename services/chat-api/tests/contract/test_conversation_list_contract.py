@@ -30,9 +30,22 @@ PUBLISH_GENERAL = "chat.generalChannel.publish"
 SUMMARY_KEYS = {
     "id", "type", "channelKind", "name", "counterpart", "property", "readOnly",
     "lastActivityAt", "viewer",
+    # SPEC-024: ultima mensagem, ultimo `seq` e marca de nao lida.
+    "lastMessage", "lastSeq", "hasUnread",
 }
-DETAIL_KEYS = SUMMARY_KEYS | {"createdAt", "participantsCount", "owner"}
-VIEWER_KEYS = {"role", "canPublish", "canManageParticipants", "canLeave"}
+# SPEC-034: `pinnedMessages` no detalhe e `canPinMessages` no viewer.
+DETAIL_KEYS = SUMMARY_KEYS | {"createdAt", "participantsCount", "owner", "pinnedMessages"}
+# `joinedAt` e `lastReadSeq` desde a SPEC-026 (T026); `canModerateMessages` desde a SPEC-031.
+VIEWER_KEYS = {
+    "role",
+    "canPublish",
+    "canManageParticipants",
+    "canLeave",
+    "canModerateMessages",
+    "canPinMessages",
+    "joinedAt",
+    "lastReadSeq",
+}
 ISO_UTC = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$")
 
 
@@ -53,7 +66,8 @@ def _list(chat_app: ChatTestApp, user_id: str, *permissions: str, **params: Any)
     assert set(body["data"]) == {"items", "nextCursor"}
     for item in body["data"]["items"]:
         assert set(item) <= SUMMARY_KEYS
-        assert set(item["viewer"]) == VIEWER_KEYS
+        # SPEC-025 (decisao D10): o aviso de quem enviou, so quando o colega nao aceitou.
+        assert set(item["viewer"]) - {"awaitingCounterpartAcceptance"} == VIEWER_KEYS
         assert ISO_UTC.match(item["lastActivityAt"])
     return body["data"]
 
@@ -79,12 +93,14 @@ def test_cenario_2_1_geral_e_canal_da_propriedade_na_lista(chat_app: ChatTestApp
 def test_cenario_2_6_geral_sem_permissao_nao_publica(chat_app: ChatTestApp) -> None:
     _sync(chat_app, "u-1", None)
     general = _by_kind(_list(chat_app, "u-1")["items"])["general"]
-    assert general["viewer"] == {
+    assert general["viewer"].items() >= {
         "role": "member",
         "canPublish": False,
         "canManageParticipants": False,
         "canLeave": False,
-    }
+        "canModerateMessages": False,
+        "canPinMessages": False,
+    }.items()
     assert general["readOnly"] is False
 
 
@@ -280,6 +296,13 @@ def test_1_pra_1_aparece_para_o_colega_so_depois_da_primeira_mensagem(
             {"id": conversation_id},
         )
 
+    # SPEC-023: para o colega, a conversa nova fica em Solicitacoes ate o aceite.
+    assert conversation_id not in [i["id"] for i in _list(chat_app, "u-2")["items"]]
+    accepted = chat_app.client.post(
+        f"/api/v1/chat/conversation-requests/{conversation_id}/accept", headers=token("u-2")
+    )
+    assert accepted.status_code == 204
+
     assert conversation_id in [i["id"] for i in _list(chat_app, "u-2")["items"]]
 
 
@@ -314,3 +337,26 @@ def test_participantes_do_canal_geral_quem_consulta_ve_a_propria_publicacao(
     assert response.status_code == 200, response.text
     publica = {i["profile"]["id"]: i["canPublish"] for i in response.json()["data"]["items"]}
     assert publica == {"u-1": True, "u-2": False}
+
+
+# A conversa em Solicitacoes fica fora de `listConversations` (SPEC-023, T023).
+
+
+def test_solicitacao_fica_fora_da_lista_e_o_detalhe_traz_request_status(
+    chat_app: ChatTestApp,
+) -> None:
+    conversation_id = _direct(chat_app)
+    with chat_app.session_factory.begin() as session:
+        session.execute(
+            text("UPDATE conversations SET last_message_at = now() WHERE id = :id"),
+            {"id": conversation_id},
+        )
+
+    assert conversation_id not in [i["id"] for i in _list(chat_app, "u-2")["items"]]
+    detail = chat_app.client.get(
+        f"/api/v1/chat/conversations/{conversation_id}", headers=token("u-2")
+    )
+    assert detail.status_code == 200
+    assert detail.json()["data"]["viewer"]["requestStatus"] == "pending"
+    for item in _list(chat_app, "u-1")["items"]:
+        assert "requestStatus" not in item["viewer"]

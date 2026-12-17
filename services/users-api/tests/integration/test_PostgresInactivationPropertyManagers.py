@@ -33,6 +33,7 @@ from users_api.application.ports.property_managers import (
 from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.domain.permissions import USERS_INACTIVATE, GrantedPermission, Principal
 from users_api.domain.property_managers import PropertyManagerChangeResult
+from users_api.domain.transfer import Requester
 from users_api.infrastructure.audit_trail import InMemoryAuditTrail
 from users_api.infrastructure.database import (
     UserInactivationModel,
@@ -121,6 +122,19 @@ class Doubles:
         self.calls.append(("revoke", idempotency_key))
 
 
+class _AdminRequester:
+    """Quem inativa tem o `admin`: as travas do ADR-030 tem teste de contrato proprio."""
+
+    def subject(self, user_id: str):
+        return None
+
+    def requester(self, user_id: str | None) -> Requester:
+        return Requester(None, True)
+
+    def ancestors(self, job_title_id: str, access_token: str, correlation_id: str | None):
+        return ()
+
+
 def _service(factory: sessionmaker[Session], doubles: Doubles) -> UserInactivationService:
     return UserInactivationService(
         PostgresInactivationRepository(factory),
@@ -130,6 +144,8 @@ def _service(factory: sessionmaker[Session], doubles: Doubles) -> UserInactivati
         clock=lambda: NOW,
         property_managers=doubles,
         names=PostgresUserRepository(factory),
+        transfers=_AdminRequester(),
+        hierarchy=_AdminRequester(),
     )
 
 

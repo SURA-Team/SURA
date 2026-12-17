@@ -29,6 +29,7 @@ from org_api.application.ports.sector_catalog import SectorCatalog, SectorRef
 from org_api.application.ports.sector_link_counter import (
     SectorLinkCountUnavailableError,
 )
+from org_api.application.sector_manager_endings import record_ended_sector_managers
 from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.permissions import (
     PROPERTY_TYPES_SECTORS_UPDATE,
@@ -36,6 +37,7 @@ from org_api.domain.permissions import (
     Principal,
 )
 from org_api.domain.property import PropertyType
+from org_api.domain.property_sector_managers import ENDED_SECTOR_REMOVED_FROM_TYPE
 from org_api.domain.property_type_sectors import PropertyTypeSectors, unique_in_order
 
 PROPERTY_TYPE_RESOURCE_TYPE = "property_type"
@@ -119,10 +121,23 @@ class PropertyTypeSectorService:
         self._ensure_sectors_exist(wanted)
         self._ensure_removal_allowed(property_type, current, wanted)
 
-        replaced = self._repository.replace(property_type, wanted, expected_version)
+        # O setor retirado perde os responsaveis nas propriedades do tipo, na mesma
+        # transacao, com o motivo `sectorRemovedFromType` (SPEC-009, research D7).
+        replacement = self._repository.replace_with_ended_managers(
+            property_type, wanted, expected_version
+        )
         self._audit(property_type, principal, correlation_id)
+        record_ended_sector_managers(
+            self._audit_trail,
+            replacement.ended_sector_managers,
+            ENDED_SECTOR_REMOVED_FROM_TYPE,
+            principal.user_id,
+            correlation_id,
+            self._audit_event_id_factory,
+            self._clock,
+        )
 
-        return self._view(replaced)
+        return self._view(replacement.sectors)
 
     def _ensure_sectors_exist(self, sector_ids: tuple[str, ...]) -> None:
         """So setores cadastrados e ativos entram no vinculo (TASK-ORG-015)."""

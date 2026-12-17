@@ -17,12 +17,15 @@ import useNumberedPages from "./useNumberedPages";
  * @param {string} term trecho do nome, já sem os espaços das pontas.
  * @param {{ roles?: string[], userId?: string }} context quem pergunta; só o
  *   mock o usa.
+ * @param {{ excludeRestricted?: boolean }} [options] sem as pessoas de perfil
+ *   restrito, quando quem busca não tem a permissão (SPEC-023, CHAT 23.19).
  */
-export default function useDirectorySearch(term, context) {
+export default function useDirectorySearch(term, context, { excludeRestricted = false } = {}) {
   const search = isSearchable(term) ? term : "";
   const fetchPage = useCallback(
-    (page) => searchChatDirectory({ search, page }, context),
-    [context, search],
+    (page) =>
+      searchChatDirectory({ search, page, ...(excludeRestricted ? { excludeRestricted } : {}) }, context),
+    [context, excludeRestricted, search],
   );
 
   return { isSuggestion: !search, ...useNumberedPages(fetchPage) };

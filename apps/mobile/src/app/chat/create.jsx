@@ -29,6 +29,7 @@ import {
   validateGroupForm,
   validationFieldOf,
 } from "@/features/chat/group-model";
+import { RESTRICTED_PARTICIPANTS_CAPTION } from "@/features/chat/request-model";
 import useColleaguePicker from "@/features/chat/useColleaguePicker";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
@@ -206,6 +207,10 @@ export default function CreateConversationScreen() {
           title: isChannel ? "Não é possível criar canais" : "Não é possível criar grupos",
           description: "Seu acesso ao Chat ainda não está ativo.",
         });
+        return;
+      case GROUP_FAILURE.RESTRICTED_PROFILE:
+        setNotice({ title: config.errorTitle, description: RESTRICTED_PARTICIPANTS_CAPTION });
+        picker.results.reload();
         return;
       case GROUP_FAILURE.FORBIDDEN:
         setNotice({

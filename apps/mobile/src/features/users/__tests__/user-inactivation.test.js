@@ -12,6 +12,7 @@ const mockSession = { user: { id: "account-admin", roles: ["admin"] }, params: {
 jest.mock("expo-router", () => {
   const { useEffect } = require("react");
   return {
+    Stack: { Screen: () => null },
     router: {
       push: jest.fn(),
       replace: jest.fn(),
@@ -83,9 +84,16 @@ async function pressInactivate() {
   });
 }
 
+/** "Inativar <nome>?", o título da confirmação (USR 15.47). */
+function confirmationTitle() {
+  return renderer.root.find(
+    (node) => "visible" in node.props && /^Inativar .+\?$/.test(node.props.title),
+  ).props.title;
+}
+
 async function confirm() {
   await act(async () => {
-    await modal("Antes de confirmar").props.primaryAction.onPress();
+    await modal(confirmationTitle()).props.primaryAction.onPress();
   });
 }
 
@@ -176,7 +184,7 @@ describe("inativação de responsável da propriedade (SPEC-013)", () => {
 
     await pressInactivate();
 
-    expect(modal("Antes de confirmar").props.visible).toBe(false);
+    expect(modal(confirmationTitle()).props.visible).toBe(false);
     expect(texts()).toContain("Escolha o novo principal da propriedade Rede Andrade Belém para inativar Carla Meneses.");
   });
 
@@ -197,7 +205,7 @@ describe("inativação de responsável da propriedade (SPEC-013)", () => {
       reason: "Pedido de desligamento.",
       primaryManagers: [{ propertyId: "property-5", userId: "manager-eduarda-nogueira" }],
     });
-    expect(modal("Inativado com sucesso").props.visible).toBe(true);
+    expect(modal("Usuário inativado").props.visible).toBe(true);
     const { property } = await propertiesService.getProperty("property-5");
     expect(property.managers.map((manager) => [manager.name, manager.primary])).toEqual([
       ["Eduarda Nogueira", true],
@@ -230,7 +238,7 @@ describe("inativação de responsável da propriedade (SPEC-013)", () => {
     await render(id);
     await inactivateWithReason();
 
-    expect(modal("Inativado com sucesso").props.visible).toBe(true);
+    expect(modal("Usuário inativado").props.visible).toBe(true);
   });
 });
 
@@ -295,6 +303,90 @@ describe("getInactivationOutcome (SPEC-013)", () => {
   });
 });
 
+// Cenários 4.6 a 4.8, 4.10 e 4.12; USR 15.50 a 15.52, 15.54, 15.55, 15.58 e 15.59.
+describe("getInactivationOutcome: um resultado por código do contrato (SPEC-015)", () => {
+  const user = { name: "Marina Souza" };
+
+  it.each([
+    [
+      "USER_IS_LAST_PROPERTY_MANAGER",
+      { details: { properties: [{ propertyId: "p1", propertyName: "Sede Curitiba" }] } },
+      "Não é possível inativar",
+      "Marina Souza é a última pessoa responsável ativa pela propriedade Sede Curitiba. Defina outro responsável antes de inativar.",
+      "stay",
+      "Entendi",
+    ],
+    [
+      "USER_ALREADY_INACTIVE",
+      {},
+      "Este usuário já está inativo",
+      "O acesso de Marina Souza já está bloqueado. Nenhuma ação é necessária.",
+      "details",
+      "Voltar aos detalhes",
+    ],
+    [
+      "USER_ADMIN_MINIMUM",
+      {},
+      "Não é possível inativar",
+      "Não é possível inativar o único administrador.",
+      "stay",
+      "Entendi",
+    ],
+    [
+      "SERVICE_UNAVAILABLE",
+      {},
+      "A inativação não foi concluída",
+      "O sistema não respondeu. O acesso de Marina Souza continua ativo. Você pode tentar novamente sem problema.",
+      "retry",
+      "Tentar novamente",
+    ],
+  ])("%s", (code, extra, title, description, action, actionLabel) => {
+    const outcome = getInactivationOutcome({ code, ...extra }, user);
+
+    expect(outcome.type).toBe(INACTIVATION_OUTCOME.DIALOG);
+    expect(outcome.dialog).toMatchObject({ title, description, action, actionLabel });
+  });
+
+  it("FORBIDDEN com a permissão é a trava de cargo (cenário 4.12; research D10)", () => {
+    const outcome = getInactivationOutcome({ code: "FORBIDDEN" }, user, { canInactivate: true });
+
+    expect(outcome.dialog).toMatchObject({
+      title: "Não é possível inativar",
+      description: "Você só pode inativar quem tem cargo abaixo do seu.",
+      action: "stay",
+      actionLabel: "Entendi",
+    });
+  });
+
+  it("FORBIDDEN sem a permissão é o aviso do USR 15.54 (cenário 4.10)", () => {
+    expect(getInactivationOutcome({ code: "FORBIDDEN" }, user).dialog).toMatchObject({
+      title: "Sem permissão para esta ação",
+      description:
+        "Você não tem permissão para inativar usuários. Fale com o administrador do SURA.",
+      action: "details",
+    });
+  });
+
+  it.each([{ code: "NETWORK_ERROR" }, { code: "REQUEST_TIMEOUT" }, { status: 0 }])(
+    "sem conexão não se confunde com a indisponibilidade: %j (cenário 4.7)",
+    (error) => {
+      expect(getInactivationOutcome(error, user)).toEqual({ type: INACTIVATION_OUTCOME.OFFLINE });
+    },
+  );
+
+  it("USER_NOT_FOUND não diz que o acesso continua ativo", () => {
+    expect(getInactivationOutcome({ code: "USER_NOT_FOUND", status: 404 }, user)).toEqual({
+      type: INACTIVATION_OUTCOME.NOT_FOUND,
+    });
+  });
+
+  it("sem o nome, o texto continua", () => {
+    expect(getInactivationOutcome({ code: "SERVICE_UNAVAILABLE" }, {}).dialog.description).toContain(
+      "O acesso do usuário continua ativo.",
+    );
+  });
+});
+
 describe("getInactivationOutcome: último responsável e escolha recusada (SPEC-013)", () => {
   it("usa o nome da propriedade de `details.properties` (research D11; PROP 13.26)", () => {
     const outcome = getInactivationOutcome(
@@ -307,7 +399,7 @@ describe("getInactivationOutcome: último responsável e escolha recusada (SPEC-
         },
       },
       { name: "Gabriel Assunção" },
-      ["Outro nome"],
+      { propertyNames: ["Outro nome"] },
     );
 
     expect(outcome.dialog.description).toBe(

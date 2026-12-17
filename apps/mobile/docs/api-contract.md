@@ -271,7 +271,8 @@ conforme a [SPEC-020](../../../specs/020-escopo-de-permissoes/spec.md) e a seç�
 [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md).
 Quando alguma concessão tem escopo, o hook lê o vínculo oficial da própria
 pessoa em `getMyProfile` (`GET /users/me`) e expõe `can(code, alvo)`, com o alvo
-`{ propertyId, sectorId }`. A interface usa o escopo só para não oferecer a
+`{ propertyId, sectorId }`, as concessões em `grants` e o vínculo em `link`
+(nulo quando nenhuma concessão tem escopo). A interface usa o escopo só para não oferecer a
 ação; o servidor continua decidindo, e o 403 mostra o aviso de sem permissão.
 Se o vínculo não puder ser lido, as concessões com escopo não valem e `hasError`
 fica verdadeiro. `listPropertyManagers` envia `propertyId` na edição e na
@@ -390,8 +391,8 @@ ao mock: o servidor deriva papéis e identidade do access token.
 
 | Fachada | Operação do contrato |
 | --- | --- |
-| `listUsers({ page, pageSize, search, filters })` | `GET /users?page=&pageSize=&search=&status=&role=&propertyId=&sectorId=&jobTitleId=&createdFrom=&createdTo=` (`users.users.read`) |
-| `getUser(id)` | `GET /users/{id}` (`users.users.read`) |
+| `listUsers({ page, pageSize, search, filters, sortBy, sortOrder })` | `GET /users?page=&pageSize=&search=&status=&role=&propertyId=&sectorId=&jobTitleId=&createdFrom=&createdTo=&sortBy=&sortOrder=` (`users.users.read`); `status=pendingInvitation` reúne `invited` e `invitation_expired` |
+| `getUser(id)` | `GET /users/{id}` (`users.users.read`); sem `users.personalData.read`, o CPF, o e-mail e o telefone de outra pessoa vêm em `maskedCpf`, `maskedEmail` e `maskedPhone`, como em `listUsers` e `inactivateUser` (ADR-055) |
 | `inactivateUser(id, { reason, primaryManagers? })` | `POST /users/{id}/inactivate` com `InactivationInput` (`users.users.inactivate`); 409 `USER_IS_LAST_PROPERTY_MANAGER` (com `details.properties`, para o nome da propriedade) ou `USER_IS_PRIMARY_PROPERTY_MANAGER` (com `details.properties[].remainingManagers`, que podem trazer `jobTitleName` e `linkPropertyName`). O primeiro envio vai sem `primaryManagers`; com o 409 do principal, a tela mostra a escolha do novo principal e reenvia com ela (SPEC-013, research D10 a D12) |
 | `transferUser(id, { propertyId, sectorId, jobTitleId, roles?, primaryManagers? })` | `POST /users/{id}/transfer` com `TransferInput` (`users.users.transfer`); `roles` só quando o cargo muda (TASK-USER-018); devolve `{ user, warnings }`, com `warnings` do nível de topo do envelope, lido por `apiRequest(path, { withWarnings: true })`, e os mesmos 409 da inativação (SPEC-013) |
 | `inviteUser(input)` | `POST /users/invitations` com `InvitationInput` (`users.invitations.create`) |
@@ -401,25 +402,23 @@ ao mock: o servidor deriva papéis e identidade do access token.
 
 Divergências conhecidas:
 
-- O filtro "Convite pendente" reúne `invited` e `invitation_expired`, e o
-  contrato aceita uma situação por vez. Com mais de uma, `listUsers` pede a
-  mesma página de cada situação e junta as respostas por nome: cada usuário
-  aparece uma vez, mas a página pode ter até `pageSize` itens por situação,
-  `totalPages` é o maior dos dois, as últimas páginas podem trazer uma
-  situação só e a ordem por nome vale dentro de cada página.
 - `getUserFilterOptions` e `getInvitationOptions` não existem no contrato. No
   modo real, as duas são montadas com `listProperties`, `listSectors`,
   `listJobTitles`, `getPropertyTypeSectors` e `getSectorJobTitles`, de
   Estrutura Organizacional. O escopo do convite (seção 5.1 da Especificação de
-  UX/UI — Usuários) continua pendente: `scope` vem vazio, nenhum campo é
-  travado e o servidor recusa com `FORBIDDEN` o que estiver fora do escopo.
+  UX/UI — Usuários) vem de `resolveInvitationScope`
+  (`features/users/invitation-scope.js`), pelas concessões de
+  `users.invitations.create` e pelo vínculo da própria pessoa; um `scope`
+  preenchido nas opções prevalece. A tela trava a propriedade e o setor fora do
+  alcance, e o servidor continua recusando com `FORBIDDEN` (SPEC-015, D6).
 - Por isso, no modo real, o convite e os filtros também dependem de
   `structures.properties.read`, `structures.sectors.read` e, nos filtros,
   `structures.jobTitles.read`, além das permissões de Usuários. A tela de
   convite só mostra "Sem permissão para esta ação" sem
   `users.invitations.create`; um `FORBIDDEN` das opções vira o erro de
-  carregamento do formulário. Nos filtros, a listagem recusada deixa só o seu
-  filtro sem opções, sem aviso na tela. Falta decidir se todo perfil que
+  carregamento do formulário. Nos filtros, a listagem recusada com `FORBIDDEN`
+  vem sem a chave, e o painel não mostra aquele filtro; com outra falha, ele
+  fica só com "Todos". Falta decidir se todo perfil que
   convida ou consulta usuários tem essas leituras.
 - `getTransferOptions` também não existe no contrato: devolve as mesmas
   propriedades, setores e cargos de `getInvitationOptions`, sem escopo, e o
@@ -443,8 +442,22 @@ Divergências conhecidas:
   (TASK-ORG-025); `ADDRESS_NOT_FOUND`, falha de conexão e 503 levam ao
   preenchimento manual (ADR-027). `uploadProfilePhoto` envia a foto ao Serviço de
   Arquivos com `purpose: "profilePhoto"` (ADR-015) e devolve
-  `verification: "pending"`, porque a verificação do ADR-023 é assíncrona: a
-  recusa posterior da foto não aparece na tela do autocadastro.
+  `verification: "pending"`, porque a verificação do ADR-023 é assíncrona. Tipo
+  fora do ADR-015 é recusado antes do `createFile`, com `VALIDATION_ERROR` em
+  `contentType`.
+- Na SPEC-017, o autocadastro lê da resposta de `completeMyRegistration`:
+  - `details.fields` no `VALIDATION_ERROR`, com todos os campos recusados;
+    `details.field` e `details.reason` continuam se referindo ao primeiro;
+  - `VALIDATION_ERROR` em `photoFileId` quando a foto já foi reprovada na
+    verificação;
+  - 429 `USER_CPF_ATTEMPTS_EXCEEDED` (ADR-057), com o `Retry-After` guardado
+    pelo `apiRequest` em `retryAfterSeconds`. Outro 429 é tratado como falha
+    genérica.
+- `getMyProfile`, `completeMyRegistration` e `updateMyProfile` trazem
+  `photoStatus` (`approved`, `verifying` ou `rejected`) quando há foto; o campo
+  vem omitido quando o Serviço de Arquivos não responde. O `rejected` abre o
+  aviso de foto recusada depois da conclusão, e a foto nova vai por
+  `updateMyProfile` com o `photoFileId`.
 
 ## Cargos
 
@@ -494,9 +507,42 @@ fica sem perfil: a tela não volta ao formulário, que o criaria de novo, e most
 para Vínculos", que abre os perfis do cargo em Vínculos → Cargos. A edição do
 cargo não oferece perfis.
 
-O setor dentro da propriedade (PROP 05, 05.1 e 05.2) não tem operação no
-contrato e usa só o mock (`services/property-sectors/`). No modo API, os chips
-de setor do detalhe não abrem essas telas (`isPropertySectorDetailAvailable`).
+### Setor na propriedade (SPEC-009)
+
+`src/services/property-sectors/property-sectors-service.js` escolhe entre a API
+real e o mock por `selectServiceImplementation`, como as outras fachadas. As
+telas do detalhe do setor (PROP 09.03 a 09.13, com "Ver todos" em PROP 09.05 e
+09.42 a 09.47) e da troca dos responsáveis (PROP 09.14 a 09.29 e 09.48) usam:
+
+| Função | Operação do contrato |
+| --- | --- |
+| `getPropertySector(propertyId, sectorId)` | `GET /properties/{id}/sectors/{sectorId}`, com o `ETag` da lista de responsáveis em `etag` (`structures.properties.read`) |
+| `getPropertySectorManagers(propertyId, sectorId)` | `GET /properties/{id}/sectors/{sectorId}/managers`, para reler a lista depois do HTTP 412 |
+| `replacePropertySectorManagers(propertyId, sectorId, { managers }, { etag })` | `PUT /properties/{id}/sectors/{sectorId}/managers` com `{ managers: [{ userId, primary }] }` e `If-Match` (`structures.propertySectorManagers.update`) |
+| `listPropertySectorCollaborators(propertyId, sectorId, { page, pageSize, search })` | `GET /properties/{id}/linked-users` com `sectorId`, `page`, `pageSize` e `search` |
+
+O detalhe do setor não traz a situação da propriedade. Como só a propriedade
+inativa fica sem principal (RN-ORG-21 e RN-ORG-34), a tela a trata como inativa
+quando não há responsável próprio nem `reference.manager`: mostra "Sem
+responsável" e esconde "Editar" (DEC-057, q8). A recusa de
+`listPropertySectorCollaborators` com HTTP 403 (sem `users.links.read`, DEC-059)
+vira a mensagem de sem permissão na lista do detalhe (DEC-057, q9).
+
+O nome da propriedade não vem no detalhe do setor: o detalhe da propriedade o
+passa na rota (`propertyName`), e quem chega direto lê a propriedade; o "Ver
+todos" recebe também o nome do setor (`sectorName`). Na troca, a tela trata o
+400 pelo `details.field` (a pessoa recusada, PROP 09.20), o 412 e o 428 com o
+pop-up "Esta lista foi alterada" e "Atualizar a tela", o 403 e o 409
+`PROPERTY_ALREADY_INACTIVE` com pop-up, o 503 com o aviso na tela, e o 404 com
+o estado de não encontrado e "Voltar à propriedade". O contrato não traz o cargo
+dos responsáveis do setor (`PropertySectorManager`), e o detalhe os mostra só
+com o nome. No detalhe da propriedade, os setores
+com `linkStatus` igual a `withoutCollaborators` ficam ocultos; sem o campo,
+todos aparecem.
+
+O histórico do setor na propriedade (PROP 09.30 a 09.41) é da SPEC-012
+(DEC-020): fica só no mock, e o acesso "Histórico do setor nesta propriedade"
+não aparece no modo API (`isPropertySectorHistoryAvailable`).
 
 ## Arquivos
 
@@ -511,16 +557,32 @@ Todas as chamadas são autenticadas.
 | `searchFiles` | `GET /files` (`searchFiles`) | Lista e busca. O app envia `page`, `pageSize` (10 na lista e 1 na contagem do painel de filtros), `search`, `contentType`, `uploadedById`, `uploadedFrom`, `uploadedTo`, `sortBy` e `sortOrder`. A lista abre em `uploadedAt` decrescente (TASK-ARQ-008) |
 | `getFile` | `GET /files/{fileId}` (`getFile`) | Detalhe da pré-visualização e acompanhamento da verificação |
 | `getFilePreviewUrl` | `GET /files/{fileId}/preview-url` (`getFilePreviewUrl`) | Acesso de leitura da pré-visualização |
-| `sendFile` | `POST /files` (`createFile`) e envio do binário à `uploadUrl` | Envio em duas etapas do ADR-015 |
+| `downloadFileBytes` | `GET` na URL de leitura, fora da API | Conteúdo do PDF baixado para a memória, para o visualizador |
+| `sendFile` | `POST /files` (`createFile`), envio do binário à `uploadUrl` e `POST /files/{fileId}/upload-completion` (`completeFileUpload`) | Envio em três chamadas da SPEC-001: a verificação só começa com a confirmação |
+| `getFileUploadPolicy` | `GET /files/upload-policy` (`getFileUploadPolicy`) | Tipos e limites aceitos em cada finalidade, guardados durante a sessão |
+| `completeFileUpload` | `POST /files/{fileId}/upload-completion` (`completeFileUpload`) | Confirmação do envio, também usada por `uploadImage` |
+| `renewFileUploadUrl` | `POST /files/{fileId}/upload-url` (`renewFileUploadUrl`) | Nova URL de escrita para o mesmo registro, numa nova tentativa |
+| `getFileUploaderOptions` | `GET /files/uploaders` (`getFileUploaderOptions`) | Quem enviou, para o filtro "Responsável pelo envio", percorrendo as páginas de 100 |
+| `getFileReadUrls` | `POST /files/read-urls` (`getFileReadUrls`) | URLs de leitura em lote, só dos arquivos liberados |
 
 Comportamento do app:
 
 - **Envio.** `sendFile` cria o registro com `name`, `contentType`, `sizeBytes` e,
-  se informado, `purpose`, e envia o binário direto ao armazenamento com `PUT` e
-  o `Content-Type` declarado, sem o access token. O contrato ainda não define o
-  método nem os cabeçalhos do envio; se mudarem, só `uploadFileContent`, em
-  `files-service.api.js`, muda. O app confere tipo e tamanho antes de enviar, e o
-  servidor confere de novo.
+  se informado, `purpose`; envia o binário direto ao armazenamento com `PUT` e o
+  `Content-Type` declarado, sem o access token; e confirma o envio com
+  `completeFileUpload`, que dá início à verificação (SPEC-001). O binário vai
+  por `services/files/upload-binary.js` (o `File.createUploadTask` do
+  `expo-file-system`, direto do disco) ou, na web, por `upload-binary.web.js`
+  (`XMLHttpRequest`), com o andamento em bytes em `onProgress` e o cancelamento
+  por `signal`. Um envio parado por 60 s sem andamento vira `REQUEST_TIMEOUT`.
+  Numa falha, o erro leva `pendingUpload`, e a nova tentativa reaproveita o
+  registro: primeiro tenta confirmar, porque o conteúdo pode ter chegado sem a
+  resposta (resposta 5xx ou sem resposta); com `FILE_CONTENT_NOT_RECEIVED`,
+  reenvia pela mesma URL enquanto ela vale ou pede outra com `renewFileUploadUrl`.
+  Só cria outro registro quando o anterior não aceita mais envio (404, 403 ou
+  `FILE_UPLOAD_CLOSED`). O cancelamento é conferido antes de cada chamada. O app
+  confere tipo e tamanho pela política de envio (`getFileUploadPolicy`; sem
+  resposta, só imagens) antes de enviar, e o servidor confere de novo.
 - **Verificação.** Depois do envio, a tela consulta `getFile` a cada 5 s
   enquanto a situação for `quarantined`, até o prazo de 15 minutos do ADR-023
   mais uma margem. Nada é mostrado como liberado antes de `released`. A
@@ -529,25 +591,45 @@ Comportamento do app:
   seguinte, porque o contrato trata `uploadedTo` como exclusivo.
 - **Leitura.** A URL de `getFilePreviewUrl` fica só em memória e é descartada em
   `expiresAt`, nunca depois de 15 minutos da resposta (ADR-015). A imagem é
-  carregada com `cachePolicy="none"`.
+  carregada com `cachePolicy="none"`. Só imagem e PDF têm pré-visualização
+  (SPEC-001, FR-018); para os outros tipos a tela não pede a URL.
+- **PDF.** `downloadFileBytes` baixa o conteúdo pela URL de leitura com
+  `cache: "no-store"` e sem credenciais, direto para a memória, com prazo de
+  120 s. O visualizador (`features/files/components/PdfPreview`) é uma página
+  local com o PDF.js, gerada por `npm run build:pdf-viewer` em
+  `assets/pdf-viewer/viewer.html`: no Android e no iOS, dentro da
+  `react-native-webview`, sem cache e sem navegação, recebendo os bytes em partes
+  de 768 KB; na web, num `iframe` com `sandbox="allow-scripts"`, recebendo os
+  bytes transferidos por `postMessage`. A página não acessa a rede (política de
+  conteúdo `default-src 'none'`) e não tem barra nem "baixar" (FR-019). Os bytes
+  saem da memória do app ao serem entregues ou quando a tela sai, como ao
+  expirar o acesso.
+- **URLs em lote.** `useFileReadUrls` pede `getFileReadUrls` uma vez por página
+  carregada, só com os arquivos novos e em lotes de até 100; pede de novo 1
+  minuto antes de `expiresAt`; e, sem resposta, tira a URL em `expiresAt`. O
+  arquivo que o servidor não devolve, como a foto sem vínculo vigente, não é
+  pedido de novo (ADR-049).
 - **Recusas.** `FORBIDDEN` vira os estados de sem permissão (o envio usa o
   pop-up "Sem permissão para enviar"); `FILE_IN_QUARANTINE` e `quarantined`, o
   estado em verificação; `FILE_NOT_FOUND` e `removed`, "Arquivo indisponível";
   `VALIDATION_ERROR` em `contentType` ou `sizeBytes` volta à etapa Arquivo, e em
   `name`, à etapa Detalhes.
-- **Responsável pelo envio.** O contrato devolve só `uploadedById`, e a forma de
-  obter o nome no Serviço de Usuários ainda não foi definida. O cartão da lista
-  ("Enviado por <nome>") e o bloco "Informações" da pré-visualização tiram o
-  nome de `getFileUploaderOptions`, as mesmas opções do filtro. Contra a API
-  real, essa função devolve lista vazia: o filtro oferece só "Todos os
-  responsáveis", o cartão omite a linha e "Informações" mostra "Não
-  identificado".
+- **Responsável pelo envio.** `getFile` e `searchFiles` devolvem
+  `uploadedByName`, resolvido pelo Serviço de Arquivos na consulta de usuários
+  em lote (SPEC-001, FR-020). O cartão da lista mostra "Enviado por <nome> ·
+  <data>" e o bloco "Informações" da pré-visualização, a linha "Enviado por";
+  sem o nome, o cartão mostra só "Enviado em <data>" e a linha não aparece. O
+  filtro lista as pessoas de `getFileUploaderOptions` em ordem alfabética,
+  deixando de fora quem vem sem nome.
+- **Tamanho.** `getFile` e `searchFiles` devolvem `sizeBytes`, opcional. O
+  bloco "Informações" da pré-visualização mostra a linha "Tamanho", depois de
+  "Tipo", com `formatFileSize` ("2,4 MB"); sem o campo, a linha não aparece.
 
 ## Chat
 
-`src/services/chat/chat-service.js` consome as 12 operações públicas do
+`src/services/chat/chat-service.js` consome as 18 operações públicas do
 [Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml)
-(SPEC-022) pela API real ou pelo mock. Todas as chamadas são autenticadas. A
+(SPEC-022, SPEC-024 e SPEC-032) pela API real ou pelo mock. Todas as chamadas são autenticadas. A
 operação interna `syncChatMember` é do Serviço de Usuários e não existe no app.
 
 | Função | Operação |
@@ -564,6 +646,14 @@ operação interna `syncChatMember` é do Serviço de Usuários e não existe no
 | `leaveConversation` | `POST /chat/conversations/{conversationId}/leave`, com corpo só quando há `newOwnerId` |
 | `listConversationHistory` | `GET /chat/conversations/{conversationId}/history`, com `cursor` e `limit` |
 | `searchChatDirectory` | `GET /chat/directory`, com `search` (sem espaços nas pontas; vazio não vai), `page` e `pageSize` |
+| `sendMessage` | `POST /chat/conversations/{conversationId}/messages`, com `clientMessageId` (UUID do `expo-crypto`) e `body` como foi escrito; `linkPreviewId` só quando há prévia pronta e não removida (SPEC-032) |
+| `listConversationMessages` | `GET /chat/conversations/{conversationId}/messages`, com no máximo um entre `afterSeq`, `beforeSeq` e `aroundSeq`, e `limit` (padrão 50); lê `hasMoreBefore` e `hasMoreAfter` (SPEC-026) |
+| `markConversationRead` | `POST /chat/conversations/{conversationId}/read`, com `lastReadSeq` |
+| `createRealtimeTicket` | `POST /chat/realtime/tickets` |
+| `createLinkPreview` | `POST /chat/link-previews`, com `url` (o primeiro link do texto); devolve `{ status, url, preview?, expiresAt? }`, sempre HTTP 200 |
+| `loadLinkPreviewImage` | `GET /chat/link-previews/{linkPreviewId}/image` (`getLinkPreviewImage`); no Android e no iOS, o `expo-image` busca a rota com o cabeçalho `Authorization` e `cachePolicy: memory`; no web, o cliente HTTP busca a imagem e a mostra por `URL.createObjectURL`, liberado por `release` |
+| `editMessage` | `PATCH /chat/conversations/{conversationId}/messages/{messageId}`, com `body` (SPEC-031) |
+| `deleteMessage` | `DELETE /chat/conversations/{conversationId}/messages/{messageId}` (SPEC-031) |
 
 As operações sem corpo de resposta (HTTP 204) devolvem `null`. Os erros chegam
 como `ApiRequestError`, com o `code` do contrato (`CONVERSATION_*`, listados em
@@ -579,7 +669,9 @@ Quem usa cada operação:
 | Lista de conversas | `listConversations` |
 | Nova conversa | `searchChatDirectory` (sem `search`, as sugestões) e `openDirectConversation` |
 | Criar grupo ou canal | `searchChatDirectory`, `createGroup` e `createChannel` |
-| Conversa | `getConversation` e, no grupo e no canal manual, `listConversationHistory` (só a primeira página, para os avisos de criação, de quem foi adicionado e de quem saiu) |
+| Lista de conversas, pela conexão em tempo real | `getConversation`, para a conversa que recebe mensagem e ainda não está na lista; `listConversations` de novo quando a conexão volta |
+| Conversa | `getConversation` e, no grupo e no canal manual, `listConversationHistory` (só a primeira página, para os avisos de criação, de quem foi adicionado e de quem saiu); `listConversationMessages`, `sendMessage` e `markConversationRead` |
+| Layout do Chat | `createRealtimeTicket`, a cada abertura da conexão em tempo real |
 | Detalhe do grupo ou canal | `getConversation`, `listConversationParticipants`, `removeConversationParticipant`, `updateConversationParticipant` e `leaveConversation` |
 | Adicionar participantes | `getConversation`, `listConversationParticipants` (quem já participa aparece apagado), `searchChatDirectory` e `addConversationParticipants` (sem `canPublish`: no canal manual, quem entra só lê até ser liberado no detalhe) |
 | Escolher o novo dono | `getConversation`, `listConversationParticipants` e `leaveConversation` com `newOwnerId` |
@@ -597,8 +689,147 @@ Como as respostas viram tela:
 - Erro de rede ou tempo esgotado (`status` 0) bloqueia a criação e a ação até
   "Tentar novamente".
 
-O código não diverge do contrato nas operações do Chat. O envio de mensagens e
-o contrato WebSocket são da SPEC-024 e ainda não existem no app.
+- No envio, o 404 `CONVERSATION_NOT_FOUND` troca o campo de escrever pelo
+  aviso de que a pessoa não participa mais; o 403 `FORBIDDEN` e o 409
+  `CONVERSATION_ACTION_NOT_ALLOWED`, pelo aviso de que não pode escrever, e a
+  conversa é buscada de novo. Nos três, a mensagem fica como não enviada, sem
+  "Tentar novamente". O 400 e o 409 `MESSAGE_CLIENT_ID_CONFLICT` também não
+  oferecem "Tentar novamente"; as demais falhas, sim, com o mesmo
+  `clientMessageId`. O 401 passa pela renovação do cliente HTTP e repete o
+  envio uma vez, com o mesmo `clientMessageId`.
+- Sem conexão, o app não chama o `sendMessage`: a mensagem espera a internet
+  e é enviada sozinha quando a conexão em tempo real volta, uma por vez, na
+  ordem e com o mesmo `clientMessageId`, só com interação recente (DEC-111;
+  ADR-043, item 4). A falha de rede no envio, com a conexão fora, também põe a
+  mensagem na espera. No envio sozinho, uma recusa 4xx marca só aquela
+  mensagem; a falha de rede, 5xx ou da renovação da sessão marca aquela e as
+  seguintes como não enviadas.
+- O app valida antes do envio só para responder rápido: o texto só de espaços
+  e o limite de 4.000 caracteres, contados por ponto de código
+  (`Array.from(texto).length`). A regra vale no servidor.
+- Formatação e prévia de links (SPEC-032): o `body` vai como foi escrito, com
+  a marcação, e `MessagePreview.body` já chega sem ela; a prévia montada no
+  app para a mensagem que chega pelo tempo real passa pelo `plainText` antes
+  do corte. Nenhuma tela chama ainda `createLinkPreview` nem
+  `loadLinkPreviewImage`: quem as usa são os ganchos `useLinkPreviewDraft` e
+  `useLinkPreviewImage`, que esperam as telas da SPEC-032. `createLinkPreview`
+  com falha ou `unavailable` deixa a mensagem só com o link, sem erro; a
+  imagem que responde 404 `LINK_PREVIEW_NOT_FOUND` (no Android e no iOS, o
+  erro do `Image`) deixa a prévia sem imagem. A imagem da mensagem que chegou
+  pelo tempo real só é pedida com interação recente, porque o pedido
+  autenticado renova a sessão. O aparelho nunca acessa o site do link nem a
+  imagem na origem.
+
+#### Conexão em tempo real
+
+O app segue o
+[Contrato WebSocket de Chat](../../../docs/04-contratos/websocket/chat.asyncapi.yaml):
+abre o `url` devolvido por `createRealtimeTicket` (o ticket vai na query e vale
+uma abertura), recebe `message.created` e `connection.closing` e manda
+`{ "action": "ping" }` a cada 5 minutos; o `pong` é ignorado. A entrega é de no
+máximo uma vez: o app guarda até onde cada conversa está completa e, quando
+falta um `seq`, busca o intervalo com `listConversationMessages` e `afterSeq`.
+O evento repetido não duplica a mensagem (pelo `id`), e o evento da própria
+mensagem confirma a pendente pelo `clientMessageId`.
+
+#### Edição e exclusão de mensagens
+
+`editMessage` e `deleteMessage` (SPEC-031) devolvem a mensagem como ficou, no
+formato de `Message`, e cada mudança gravada chega às conexões abertas como
+`message.updated` (operação `enviarMensagemAlterada` do
+[Contrato WebSocket de Chat](../../../docs/04-contratos/websocket/chat.asyncapi.yaml)).
+`subscribeMessageUpdated`, em `src/services/chat/realtime/message-updated-events.js`,
+entrega a mensagem a `useConversationMessages`, que a troca na conversa aberta
+pelo `id`, e a `useConversationPages`, que atualiza a prévia da lista. O modelo
+da tela fica em `src/features/chat/message-change-model.js`.
+
+- O app não recalcula regra: o prazo vem de `editableUntil` (só na mensagem do
+  autor), quem modera, de `viewer.canModerateMessages`, e quem escreve, de
+  `viewer.canPublish`. O prazo vale no servidor, configurado no `chat-api` por
+  `CHAT_MESSAGE_EDIT_WINDOW_SECONDS` (padrão de 15 minutos).
+- A mensagem excluída vem com `deletion` e sem o texto, também na prévia; o
+  balão mostra o aviso no lugar do conteúdo.
+- Na edição (`useMessageEditDraft`), o 409 `MESSAGE_WINDOW_EXPIRED` mantém o
+  rascunho e oferece "Enviar como nova mensagem" pelo `sendMessage`; o 404
+  `MESSAGE_NOT_FOUND` fecha a edição e recarrega a página mais recente; o 400
+  mantém o rascunho com erro.
+- Na exclusão (`useMessageDeletion`), o 409 `MESSAGE_WINDOW_EXPIRED` fecha a
+  confirmação com erro e o 404 `MESSAGE_NOT_FOUND` tira a mensagem. Excluir de
+  novo responde 200 com o mesmo aviso, então repetir depois de falha de rede é
+  seguro.
+- Nas duas, o 404 da conversa, o 403 e o 409 `CONVERSATION_ACTION_NOT_ALLOWED`
+  levam a buscar a conversa de novo; rede, 5xx e sessão deixam tentar de novo.
+- A permissão `chat.messages.moderate` está em `permissions-service.js` e nas
+  fixtures, mas o `chat-api` ainda não a confere: a remoção da mensagem de
+  outra pessoa pela moderação depende do ADR-063 (#210, sem merge) e, até lá,
+  responde 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
+
+O código não diverge do contrato nas operações do Chat.
+
+### Mensagens fixadas, favoritas e categorias
+
+`src/services/chat/saved-messages-service.js` consome as 11 operações da tag
+"Mensagens fixadas e salvas" do
+[Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml)
+(SPEC-034) pela API real ou pelo mock, com a mesma escolha de
+`chat-service.js`. Todas as chamadas são autenticadas.
+
+| Função | Operação |
+| --- | --- |
+| `pinMessage` | `PUT /chat/conversations/{conversationId}/messages/{messageId}/pin`, com `duration` (`PIN_DURATION`); devolve as fixadas da conversa |
+| `unpinMessage` | `DELETE /chat/conversations/{conversationId}/messages/{messageId}/pin` |
+| `favoriteMessage` | `PUT /chat/conversations/{conversationId}/messages/{messageId}/favorite` |
+| `unfavoriteMessage` | `DELETE /chat/conversations/{conversationId}/messages/{messageId}/favorite` |
+| `setMessageCategories` | `PUT /chat/conversations/{conversationId}/messages/{messageId}/categories`, com `categoryIds` (substitui o conjunto) |
+| `listFavoriteMessages` | `GET /chat/favorites`, com `cursor` e `limit` (padrão 30) |
+| `listMessageCategories` | `GET /chat/categories`; devolve `items` e `maxCategories` |
+| `createMessageCategory` | `POST /chat/categories`, com `name` |
+| `renameMessageCategory` | `PATCH /chat/categories/{categoryId}`, com `name` |
+| `deleteMessageCategory` | `DELETE /chat/categories/{categoryId}` |
+| `listCategoryMessages` | `GET /chat/categories/{categoryId}/messages`, com `cursor` e `limit` (padrão 30) |
+
+As operações sem corpo de resposta (HTTP 204) devolvem `null`. Os códigos de
+erro novos (`PINNED_MESSAGES_LIMIT_REACHED`, `MESSAGE_CATEGORY_NAME_TAKEN`,
+`MESSAGE_CATEGORY_LIMIT_REACHED`, `MESSAGE_CATEGORY_NOT_FOUND` e
+`MESSAGE_NOT_FOUND`) estão em `SAVED_MESSAGES_ERROR_CODES`, de
+`chat-types.js`. As fixadas e a opção de fixar vêm de `getConversation`
+(`pinnedMessages` e `viewer.canPinMessages`), e a marcação de favorita e as
+categorias de cada mensagem, de `viewerMarks`, nas mensagens lidas pela própria
+pessoa. O app decide o que mostrar por esses campos, por `expiresAt` e por
+`maxCategories`; as regras ficam no servidor.
+
+Quem usa cada operação:
+
+| Módulo | Operações |
+| --- | --- |
+| `usePinnedMessages` | `getConversation`, `pinMessage` e `unpinMessage`, e o evento `conversation.pinnedMessagesUpdated` |
+| `useFavoriteMessage` | `favoriteMessage` e `unfavoriteMessage` |
+| `useMessageCategories` | `listMessageCategories`, `createMessageCategory`, `renameMessageCategory`, `deleteMessageCategory` e `setMessageCategories` |
+
+Como as respostas viram estado:
+
+- A fixada com `expiresAt` sai do topo nessa hora, por um temporizador; o
+  servidor também deixa de devolvê-la.
+- Uma resposta de `getConversation` pedida antes do último evento das fixadas
+  é descartada, para não voltar a uma lista mais velha.
+- Favoritar e desfavoritar mudam `viewerMarks` na hora e voltam atrás se a
+  chamada falhar; sem conexão, não chamam o serviço e nada fica em fila.
+- A recusa das fixadas e das categorias (limite, nome repetido, sem permissão)
+  volta a quem chamou, para a tela avisar.
+
+#### Evento das fixadas
+
+O cliente em tempo real recebe `conversation.pinnedMessagesUpdated`, do
+[Contrato WebSocket de Chat](../../../docs/04-contratos/websocket/chat.asyncapi.yaml),
+e o entrega, por `realtimeClient.subscribePinnedMessages(conversationId,
+listener)`, a quem assinou aquela conversa
+(`src/services/chat/realtime/pinned-messages-events.js`). O evento traz a lista
+inteira de fixadas, que substitui a anterior. Ao reconectar e ao voltar ao
+primeiro plano, `usePinnedMessages` busca a conversa de novo. Favoritas e
+categorias não têm evento.
+
+O código não diverge do contrato nas operações das mensagens fixadas, favoritas
+e categorias.
 
 ## Sessão e refresh
 
@@ -689,7 +920,10 @@ código ainda precisa mudar.
 | 2026-10-19 | Conferência com o contrato de Estrutura Organizacional aprovado em 2026-10-18: `PUT /properties/{id}` como substituição completa, bloqueio da inativação com `pendingInvitationsCount` e 503 `SERVICE_UNAVAILABLE` (TASK-ORG-012) | Compatível: o app já enviava o corpo completo; o mock passou a dar a cada propriedade os setores do seu tipo |
 | 2026-10-20 | Setores pela API do contrato, com `presence` em lista, relatório como arquivo baixado com `Authorization`, setores do tipo com `If-Match` e catálogo em `/job-titles` (TASK-ORG-006) | Incompatível com o mock anterior: `presence` deixa de ser texto único e o relatório deixa de vir em JSON |
 | 2026-10-20 | Consumo do contrato de Arquivos: busca, detalhe, acesso de leitura e envio em duas etapas (TASK-ARQ-005) | Sem impacto nas operações existentes |
+| 2026-12-11 | Envio em três chamadas com `completeFileUpload`, política de envio, documentos e áudio, renovação da URL de escrita, quem enviou e URLs de leitura em lote (SPEC-001) | Incompatível com o files-api anterior à SPEC-001: ele não tem `completeFileUpload`, e a confirmação recebe 404, o que faz `sendFile` e `uploadImage` falharem depois do envio do conteúdo. O files-api novo aceita o app anterior: o arquivo enviado sem a confirmação é verificado pela rotina de contingência |
 | 2026-10-21 | Cadastro, consulta, edição e inativação de setor com `If-Match`, lista de cargos do setor (leitura no detalhe; alteração só no serviço), e cadastro, consulta, edição e inativação de cargo (TASK-ORG-013) | Compatível: operações novas |
 | 2026-10-22 | Menu Vínculos: `updateJobTitleParent`, `getRole`, `listPermissions` e `replaceRolePermissions`, telas dos setores do tipo e dos cargos do setor, e permissões `structures.propertyTypeSectors.update` e `structures.sectorJobTitles.update` (TASK-ORG-018) | Incompatível com o mock anterior: os nomes `structures.propertyTypes.sectors.update` e `structures.sectors.jobTitles.update` deixam de existir |
 | 2026-12-03 | Vários responsáveis da propriedade: `managers` na leitura e na escrita, `managerId` recusado na escrita e mantido só como fallback de leitura; `primaryManagers`, `warnings` e os 409 `USER_IS_LAST_PROPERTY_MANAGER` e `USER_IS_PRIMARY_PROPERTY_MANAGER` na transferência e na inativação de usuário (SPEC-013, ADR-040) | Incompatível com o servidor anterior: o cadastro, a edição e a reativação passam a enviar `managers` |
 | 2026-12-09 | Revisão da SPEC-013 com os frames PROP 13.01 a 13.30: `jobTitleName` e `linkPropertyName` nos responsáveis, nos candidatos e nos responsáveis que ficam do 409 do principal; `details.properties` no 409 do último responsável; escolha do novo principal depois do primeiro envio, com `primaryManagers` no reenvio (research D10 a D12) | Só campos opcionais a mais; sem impacto nas operações existentes |
+| 2026-12-14 | Formatação e prévia de links no Chat: `createLinkPreview`, `getLinkPreviewImage` e `linkPreviewId` opcional em `sendMessage` (SPEC-032) | Compatível: operações novas e campos opcionais |
+| 2026-12-14 | Mensagens fixadas, favoritas e categorias: as 11 operações da tag "Mensagens fixadas e salvas", `pinnedMessages` e `viewer.canPinMessages` em `getConversation`, `viewerMarks` nas mensagens e o evento `conversation.pinnedMessagesUpdated` (SPEC-034) | Compatível: operações novas e campos opcionais |
