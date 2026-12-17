@@ -1,0 +1,133 @@
+"""Modelos SQLAlchemy do banco `sura_tarefas` (data-model.md da SPEC-035).
+
+Usuario, propriedade, setor, conversa e mensagem sao de outros servicos: ficam como texto
+opaco de ate 64 caracteres, sem chave estrangeira entre bancos. As restricoes e os indices
+ficam na migracao `tar001a` e sao repetidos aqui para que os modelos descrevam o banco por
+inteiro.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime, time
+from typing import Any
+
+from sqlalchemy import (
+    JSON,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    Time,
+    UniqueConstraint,
+    Uuid,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tasks_api.infrastructure.database.base import Base
+
+# `jsonb` no PostgreSQL; JSON comum no SQLite do teste das migracoes.
+CHANGES_TYPE = JSON().with_variant(JSONB(), "postgresql")
+
+TITLE_MAX_LENGTH = 200
+DESCRIPTION_MAX_LENGTH = 4000
+EXTERNAL_ID_MAX_LENGTH = 64
+IDEMPOTENCY_KEY_MAX_LENGTH = 255
+
+
+class TaskModel(Base):
+    """Tarefa: um titulo, um responsavel e, opcionalmente, prazo e origem."""
+
+    __tablename__ = "tasks"
+    __table_args__ = (
+        UniqueConstraint("created_by", "idempotency_key", name="uq_tasks_created_by_idempotency"),
+        CheckConstraint("status IN ('todo', 'inProgress', 'done')", name="ck_tasks_status"),
+        # Origem: as duas colunas so com `source_type`, e as duas juntas (D9).
+        CheckConstraint(
+            "(source_type IS NULL AND source_conversation_id IS NULL"
+            " AND source_message_id IS NULL)"
+            " OR (source_type IS NOT NULL AND source_type = 'chatMessage'"
+            " AND source_conversation_id IS NOT NULL"
+            " AND source_message_id IS NOT NULL)",
+            name="ck_tasks_source",
+        ),
+        CheckConstraint(
+            "due_time IS NULL OR due_date IS NOT NULL", name="ck_tasks_due_time_with_date"
+        ),
+        # Reconciliacao e listas da SPEC-036: so as tarefas em aberto.
+        Index(
+            "ix_tasks_open_assignee",
+            "assignee_id",
+            postgresql_where=text("status <> 'done' AND deleted_at IS NULL"),
+        ),
+        Index("ix_tasks_created_by", "created_by"),
+        # Expurgo (D14).
+        Index("ix_tasks_retention", func.coalesce(text("completed_at"), text("deleted_at"))),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    title: Mapped[str] = mapped_column(String(TITLE_MAX_LENGTH), nullable=False)
+    description: Mapped[str | None] = mapped_column(
+        String(DESCRIPTION_MAX_LENGTH), nullable=True
+    )
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    created_by: Mapped[str] = mapped_column(String(EXTERNAL_ID_MAX_LENGTH), nullable=False)
+    assignee_id: Mapped[str] = mapped_column(String(EXTERNAL_ID_MAX_LENGTH), nullable=False)
+    assignee_property_id: Mapped[str | None] = mapped_column(
+        String(EXTERNAL_ID_MAX_LENGTH), nullable=True
+    )
+    assignee_sector_id: Mapped[str | None] = mapped_column(
+        String(EXTERNAL_ID_MAX_LENGTH), nullable=True
+    )
+    created_by_property_id: Mapped[str | None] = mapped_column(
+        String(EXTERNAL_ID_MAX_LENGTH), nullable=True
+    )
+    created_by_sector_id: Mapped[str | None] = mapped_column(
+        String(EXTERNAL_ID_MAX_LENGTH), nullable=True
+    )
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    due_time: Mapped[time | None] = mapped_column(Time, nullable=True)
+    source_type: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    source_conversation_id: Mapped[str | None] = mapped_column(
+        String(EXTERNAL_ID_MAX_LENGTH), nullable=True
+    )
+    source_message_id: Mapped[str | None] = mapped_column(
+        String(EXTERNAL_ID_MAX_LENGTH), nullable=True
+    )
+    idempotency_key: Mapped[str] = mapped_column(
+        String(IDEMPOTENCY_KEY_MAX_LENGTH), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deletion_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
+
+
+class TaskHistoryModel(Base):
+    """Item do historico da tarefa (ADR-029): so inclusao e leitura para o servico."""
+
+    __tablename__ = "task_history"
+    __table_args__ = (
+        CheckConstraint(
+            "actor_type <> 'user' OR actor_id IS NOT NULL", name="ck_task_history_user_actor"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    # Sem cascata: o expurgo apaga o historico explicitamente, junto com a tarefa (D14).
+    task_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("tasks.id", name="fk_task_history_task_id"), nullable=False
+    )
+    action: Mapped[str] = mapped_column(String(32), nullable=False)
+    actor_type: Mapped[str] = mapped_column(String(8), nullable=False)
+    actor_id: Mapped[str | None] = mapped_column(String(EXTERNAL_ID_MAX_LENGTH), nullable=True)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    changes: Mapped[list[dict[str, Any]]] = mapped_column(CHANGES_TYPE, nullable=False)
+    reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    correlation_id: Mapped[str | None] = mapped_column(String(128), nullable=True)

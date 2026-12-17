@@ -17,6 +17,10 @@ class ObjectStorage(Protocol):
         """Conteudo do objeto, ou `None` quando ele nao existe."""
         ...
 
+    def exists(self, storage_key: str) -> bool:
+        """Indica se o objeto existe, sem ler o conteudo (`completeFileUpload`)."""
+        ...
+
     def write(self, storage_key: str, content: bytes, content_type: str) -> None:
         """Grava o objeto, substituindo o que existir na mesma chave."""
         ...

@@ -5,6 +5,7 @@ from collections.abc import Iterator
 import pytest
 
 from files_api.api import dependencies
+from files_api.infrastructure.clients import UsersApiLookupClient
 from files_api.infrastructure.repositories import (
     InMemoryFileRepository,
     PostgresFileRepository,
@@ -133,3 +134,17 @@ def test_VarreduraSimuladaEEscolhidaSoPelaVariavelDeAmbiente() -> None:
 
     assert isinstance(scanner, SimulatedMalwareScanner)
     assert scanner._result is SimulatedScanResult.REJECT
+
+
+def test_ConsultaDeNomesSoEnviaOTokenDeServicoComOSegredo() -> None:
+    env = {"USERS_API_BASE_URL": "http://users/api/v1"}
+
+    without = dependencies.build_user_directory(load_files_settings(env))
+    secret = "segredo-de-teste-com-mais-de-32-caracteres"
+    with_secret = dependencies.build_user_directory(
+        load_files_settings({**env, "SERVICE_CLIENT_SECRET": secret})
+    )
+
+    assert isinstance(without, UsersApiLookupClient)
+    assert without._service_tokens is None
+    assert with_secret._service_tokens is not None

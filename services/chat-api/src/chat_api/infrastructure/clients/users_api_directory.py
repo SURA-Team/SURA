@@ -4,7 +4,7 @@
 (`GET /users/directory/lookup`) sao operacoes internas sem credencial de usuario: o
 chamador e o Chat, com o token de servico para `usuarios` (ADR-031, T086), que
 `InternalHttpCaller` envia. As respostas trazem so `id`, `name`, `status`,
-`photoFileId`, `propertyId` e `jobTitleId`.
+`photoFileId`, `propertyId`, `jobTitleId` e, desde a SPEC-023, `chatPermissions`.
 """
 
 from __future__ import annotations
@@ -37,10 +37,13 @@ class UsersApiDirectoryClient:
         page: int,
         page_size: int,
         correlation_id: str | None,
+        exclude_chat_permission: str | None = None,
     ) -> DirectoryPage:
         params: list[tuple[str, str | int]] = [("page", page), ("pageSize", page_size)]
         if search is not None:
             params.append(("search", search))
+        if exclude_chat_permission is not None:
+            params.append(("excludeChatPermission", exclude_chat_permission))
         response = self._caller.get(LIST_PATH, params=params, correlation_id=correlation_id)
 
         try:
@@ -98,7 +101,18 @@ def _parse_entry(item: Any) -> DirectoryEntry:
         photo_file_id=_optional_str(item.get("photoFileId")),
         property_id=_optional_str(item.get("propertyId")),
         job_title_id=_optional_str(item.get("jobTitleId")),
+        chat_permissions=_chat_permissions(item.get("chatPermissions")),
     )
+
+
+def _chat_permissions(value: Any) -> tuple[str, ...]:
+    """`chatPermissions` e opcional no contrato: ausente, nenhuma permissao."""
+
+    if value is None:
+        return ()
+    if not isinstance(value, list):
+        raise TypeError("chatPermissions deve ser uma lista.")
+    return tuple(_str(code) for code in value)
 
 
 def _str(value: Any) -> str:

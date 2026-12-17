@@ -12,11 +12,13 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
     Text,
     Uuid,
@@ -112,6 +114,10 @@ class ConversationModel(Base):
     last_message_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Ultimo `seq` usado (SPEC-024, migracao chat002).
+    last_seq: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default=text("0")
+    )
 
 
 class ConversationParticipantModel(Base):
@@ -152,6 +158,22 @@ class ConversationParticipantModel(Base):
             postgresql_where=text("role = 'owner' AND left_at IS NULL"),
         ),
         Index("ix_participants_user_left_at", "user_id", "left_at"),
+        # Estado da solicitacao (SPEC-023, migracao chat003).
+        CheckConstraint(
+            "(request_status IS NULL AND request_status_changed_at IS NULL)"
+            " OR (request_status IN ('accepted', 'pending', 'archived', 'deleted')"
+            " AND request_status_changed_at IS NOT NULL)",
+            name="ck_participants_request_status",
+        ),
+        Index(
+            "ix_participants_request_folder",
+            "user_id",
+            "request_status",
+            "conversation_id",
+            postgresql_where=text(
+                "left_at IS NULL AND request_status IN ('pending', 'archived')"
+            ),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -165,6 +187,89 @@ class ConversationParticipantModel(Base):
     left_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     left_reason: Mapped[str | None] = mapped_column(String(16), nullable=True)
     removed_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Ultimo `seq` visto no periodo (SPEC-024, pesquisa R9): so avanca.
+    last_read_seq: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default=text("0")
+    )
+    # Estado da conversa 1 pra 1 para este participante (SPEC-023, R4); nulo nos grupos e
+    # canais.
+    request_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    request_status_changed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # `seq` da primeira mensagem da solicitacao atual (SPEC-023, R10 e R11).
+    request_first_seq: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # Na participacao da pessoa restrita: quando autorizou o outro lado (SPEC-023, R8).
+    continuation_authorized_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
+class MessageModel(Base):
+    """Mensagem de texto de uma conversa (modelo de dados da SPEC-024, `messages`)."""
+
+    __tablename__ = "messages"
+    __table_args__ = (
+        CheckConstraint(
+            "body IS NULL OR char_length(body) BETWEEN 1 AND 4000",
+            name="ck_messages_body_length",
+        ),
+        CheckConstraint("seq >= 1", name="ck_messages_seq_positive"),
+        # SPEC-031 (migracao `chat031`): `kind: text` sempre tem texto.
+        CheckConstraint("kind <> 'text' OR body IS NOT NULL", name="ck_messages_text_has_body"),
+        # SPEC-031 (T054): exclusao logica, com as tres colunas preenchidas juntas.
+        CheckConstraint(
+            "(deleted_at IS NULL) = (deleted_by_user_id IS NULL)"
+            " AND (deleted_at IS NULL) = (deletion_reason IS NULL)",
+            name="ck_messages_deletion_complete",
+        ),
+        CheckConstraint(
+            "deletion_reason IS NULL OR deletion_reason IN ('author', 'moderation')",
+            name="ck_messages_deletion_reason",
+        ),
+        CheckConstraint(
+            "deletion_reason <> 'author' OR deleted_by_user_id = author_user_id",
+            name="ck_messages_author_deletion_by_author",
+        ),
+        Index("uq_messages_conversation_seq", "conversation_id", "seq", unique=True),
+        Index("uq_messages_author_client_id", "author_user_id", "client_message_id", unique=True),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("conversations.id"), nullable=False
+    )
+    seq: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    author_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    client_message_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    body: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # Tipo da mensagem (SPEC-031, `MessageKind`), sem `CHECK` da lista (plano, N12).
+    kind: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="text", server_default=text("'text'")
+    )
+    # SPEC-031 (T033): hora da ultima edicao, pelo relogio do banco.
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # SPEC-031 (T054): exclusao logica. `deleted_by_user_id` fica so no banco e na auditoria.
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deleted_by_user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    deletion_reason: Mapped[str | None] = mapped_column(String(16), nullable=True)
+
+
+class RealtimeTicketModel(Base):
+    """Ticket de uso unico da conexao em tempo real (ADR-043): so o hash e gravado."""
+
+    __tablename__ = "realtime_tickets"
+    __table_args__ = (Index("ix_realtime_tickets_expires_at", "expires_at"),)
+
+    ticket_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    session_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    connection_expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class ConversationHistoryModel(Base):
@@ -201,3 +306,88 @@ class ConversationHistoryModel(Base):
     reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     correlation_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+
+
+class LinkPreviewModel(Base):
+    """Previa de link (modelo de dados da SPEC-032, `link_previews`; migracao chat032)."""
+
+    __tablename__ = "link_previews"
+    __table_args__ = (
+        CheckConstraint("status IN ('ready', 'unavailable')", name="ck_link_previews_status"),
+        CheckConstraint(
+            "status <> 'ready' OR title IS NOT NULL OR description IS NOT NULL"
+            " OR image_source_url IS NOT NULL",
+            name="ck_link_previews_ready_has_data",
+        ),
+        CheckConstraint(
+            "status = 'ready' OR (title IS NULL AND description IS NULL"
+            " AND site_name IS NULL AND image_source_url IS NULL AND message_id IS NULL)",
+            name="ck_link_previews_unavailable_empty",
+        ),
+        Index(
+            "uq_link_previews_message_id",
+            "message_id",
+            unique=True,
+            postgresql_where=text("message_id IS NOT NULL"),
+        ),
+        Index("ix_link_previews_requester_created", "requested_by_user_id", "created_at"),
+        Index(
+            "ix_link_previews_expires_unattached",
+            "expires_at",
+            postgresql_where=text("message_id IS NULL"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    requested_by_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    url: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    title: Mapped[str | None] = mapped_column(Text, nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    site_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Endereco da imagem na origem: nunca sai do servidor.
+    image_source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    message_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("messages.id", ondelete="CASCADE"), nullable=True
+    )
+
+
+class LinkPreviewImageFetchModel(Base):
+    """Imagem da previa buscada na origem, so para o limite por minuto da rota da imagem
+    (modelo de dados da SPEC-032, `link_preview_image_fetches`; migracao chat032)."""
+
+    __tablename__ = "link_preview_image_fetches"
+    __table_args__ = (
+        Index(
+            "ix_link_preview_image_fetches_requester_fetched",
+            "requested_by_user_id",
+            "fetched_at",
+        ),
+        Index("ix_link_preview_image_fetches_fetched_at", "fetched_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    requested_by_user_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+class MessageVersionModel(Base):
+    """Versao anterior da mensagem editada (modelo de dados da SPEC-031,
+    `message_versions`; ADR-059). So inclusao para a aplicacao: nenhuma rota le."""
+
+    __tablename__ = "message_versions"
+    __table_args__ = (
+        CheckConstraint("version >= 1", name="ck_message_versions_version_positive"),
+        Index("uq_message_versions_message_version", "message_id", "version", unique=True),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    # O expurgo da mensagem leva as versoes na mesma transacao (ADR-059, item 3).
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("messages.id", ondelete="CASCADE"), nullable=False
+    )
+    # 1 para o texto original, 2 para o da primeira edicao, e assim por diante.
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    replaced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    edited_by_user_id: Mapped[str] = mapped_column(String(64), nullable=False)

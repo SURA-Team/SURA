@@ -127,8 +127,9 @@ def test_perfil_completo_so_com_nome_foto_cargo_e_propriedade(deps, clock) -> No
         )
     }
     # Nenhum campo de contato existe no perfil (FR-003, SC-003).
+    # `contact_restricted` e da SPEC-023 e so vale no diretorio.
     assert set(asdict(profiles["u-1"])) == {
-        "id", "name", "status", "photo_url", "job_title", "property"
+        "id", "name", "status", "photo_url", "job_title", "property", "contact_restricted"
     }
 
 
@@ -286,3 +287,45 @@ def test_consulta_fresca_vai_sempre_a_usuarios_e_alimenta_o_cache(deps, clock) -
     profile = resolver.resolve(["u-1"], access_token=None, correlation_id=None)["u-1"]
     assert profile.name == "Ana Souza"
     assert users.calls == [["u-1"]]
+
+
+# Permissoes do perfil restrito no cache e consulta sem cache (SPEC-023, T019; R3).
+
+RESTRITA = DirectoryEntry(
+    id="u-9", status="active", name="Rita RH", chat_permissions=("chat.restrictedProfile.apply",)
+)
+
+
+def _permission_resolver(users: FakeUsers, clock: Clock) -> ProfileResolver:
+    return ProfileResolver(users, FakeStructure(), FakeFiles(), clock=clock)
+
+
+def test_chat_permissions_vem_do_cache_de_perfis() -> None:
+    users, clock = FakeUsers([RESTRITA, ANA]), Clock()
+    resolver = _permission_resolver(users, clock)
+
+    first = resolver.chat_permissions(["u-9", "u-1"], "corr")
+    users.entries["u-9"] = DirectoryEntry(id="u-9", status="active", name="Rita RH")
+    second = resolver.chat_permissions(["u-9"], "corr")
+
+    assert first["u-9"].restricted is True
+    assert first["u-1"].restricted is False
+    # Dentro dos 60 segundos, a tela ainda ve a regra antiga.
+    assert second["u-9"].restricted is True
+    assert users.calls == [["u-9", "u-1"]]
+
+
+def test_consulta_sem_cache_vai_sempre_ao_servico_de_usuarios() -> None:
+    users, clock = FakeUsers([RESTRITA]), Clock()
+    resolver = _permission_resolver(users, clock)
+
+    resolver.chat_permissions(["u-9"], "corr")
+    users.entries["u-9"] = DirectoryEntry(id="u-9", status="active", name="Rita RH")
+    fresh = resolver.fresh_directory_entries(["u-9", "u-9"], "corr")
+
+    # A permissao retirada vale na requisicao seguinte (FR-013).
+    assert fresh["u-9"].chat_permissions == ()
+    assert users.calls == [["u-9"], ["u-9"]]
+    # E a resposta nova fica no cache para as telas.
+    assert resolver.chat_permissions(["u-9"], "corr")["u-9"].restricted is False
+    assert len(users.calls) == 2

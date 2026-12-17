@@ -21,3 +21,18 @@ export function cancelPhotoUploads() {
 export function isLatestPhotoUpload(uploadId) {
   return uploadId === latestUploadId;
 }
+
+/**
+ * Pedido de envio da foto escolhida ao Serviço de Arquivos, com a finalidade
+ * própria da foto da propriedade (`propertyPhoto`, D1 da SPEC-001): fora da
+ * biblioteca, sem nome obrigatório e só com imagem.
+ */
+export function propertyPhotoUploadRequest(asset) {
+  return {
+    uri: asset.uri,
+    name: asset.fileName ?? undefined,
+    contentType: asset.mimeType,
+    sizeBytes: asset.fileSize,
+    purpose: "propertyPhoto",
+  };
+}

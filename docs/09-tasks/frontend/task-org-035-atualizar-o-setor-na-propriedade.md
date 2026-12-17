@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-ORG-035
 modulo: estrutura-organizacional
 area: frontend
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/frontend
   - modulo/estrutura-organizacional
 ---
 
 # TASK-ORG-035 — Atualizar as telas de setor na propriedade conforme a revisão de telas
+
+Substituída pela spec specs/009-setor-na-propriedade/ (ADR-039).
 
 ## Objetivo
 

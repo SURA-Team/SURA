@@ -5,7 +5,7 @@ identificador: ADR-050
 decisao: aceito
 modulo: chat
 area: arquitetura
-atualizado_em: 2026-12-04
+atualizado_em: 2026-12-10
 tags:
   - tipo/adr
   - status/aprovado
@@ -34,7 +34,7 @@ A decisão é de mão única pelo [ADR-032 — Quem decide e como se aprova](ADR
 ## Decisão
 
 1. **Presença só online e ausente (DEC-017 q1).** Online quer dizer ao menos um aparelho conectado ao Chat; fora disso, ausente. O Chat não guarda nem mostra a última vez em que a pessoa esteve online. O colaborador inativado não tem presença.
-2. **Presença de quem tem perfil restrito (DEC-018 q2).** Ela só chega a quem tem `chat.restrictedProfiles.contact`; para os demais, não há indicador. O servidor aplica a regra e não envia a presença a quem não tem a permissão.
+2. **Presença de quem tem perfil restrito (DEC-018 q2).** Ela só chega a quem tem `chat.restrictedProfiles.contact`; para os demais, não há indicador. O servidor aplica a regra e não envia a presença a quem não tem a permissão. Quando e por quanto tempo a permissão de quem recebe é conferida estão no [ADR-062 — Mensagens do aparelho na conexão em tempo real e permissão de quem vê a presença](ADR-062-mensagens-do-aparelho-na-conexao-e-permissao-da-presenca.md) (2026-12-10).
 3. **Push de grupo e de canal (DEC-017 q5).** Mostra "Remetente em Nome da conversa", sem o texto da mensagem nem o nome de anexo.
 4. **@todos na conversa silenciada (DEC-018 q1).** O @todos gera push mesmo com a conversa silenciada, como a menção direta @pessoa (DEC-006 q3). Nos canais, só quem pode publicar usa o @todos (DEC-008 q1).
 5. **Prazo da mensagem fixada (DEC-018 q3).** Quem fixa escolhe 24 horas, 7 dias ou sempre, e a mensagem sai do topo sozinha quando o prazo acaba. Continua o limite de até 3 fixadas por conversa.
@@ -44,7 +44,7 @@ A decisão é de mão única pelo [ADR-032 — Quem decide e como se aprova](ADR
 - Como o "visto por último" não é guardado, não há histórico de presença para recuperar se a decisão mudar.
 - O evento de presença é filtrado por destinatário, pela permissão de quem recebe, e não só por conversa.
 - A mensagem fixada ganha um dado novo: até quando fica fixada. O Tech Lead o considera no `plan.md` da SPEC-034.
-- O push depende do ADR do envio por FCM e APNs, pedido pela DEC-006 q2, que ainda não foi escrito. Este ADR define só o conteúdo do push.
+- O envio do push por FCM e APNs, pedido pela DEC-006 q2, está no [ADR-060 — Push do aplicativo por FCM e APNs, com o registro do aparelho no Serviço de Chat](ADR-060-push-do-aplicativo-por-fcm-e-apns.md). Este ADR define só o conteúdo do push.
 - O @todos alcança quem silenciou a conversa. O alcance é limitado pela DEC-008 q1, que nos canais só deixa publicar quem tem a permissão.
 
 ## Alternativas consideradas

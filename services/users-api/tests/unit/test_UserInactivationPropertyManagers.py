@@ -38,6 +38,7 @@ from users_api.domain.property_managers import (
     PropertyManagerChangeResult,
     RemainingManager,
 )
+from users_api.domain.transfer import Requester
 from users_api.infrastructure.audit_trail import InMemoryAuditTrail
 
 NOW = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
@@ -113,6 +114,19 @@ class Managers:
         return PropertyManagerChangeResult()
 
 
+class AdminRequester:
+    """Quem inativa tem o `admin`: as travas do ADR-030 nao entram nestes testes."""
+
+    def subject(self, user_id: str):
+        return None
+
+    def requester(self, user_id: str | None) -> Requester:
+        return Requester(None, True)
+
+    def ancestors(self, job_title_id: str, access_token: str, correlation_id: str | None):
+        return ()
+
+
 @pytest.fixture
 def fakes() -> Fakes:
     return Fakes()
@@ -128,6 +142,8 @@ def _service(fakes: Fakes) -> tuple[UserInactivationService, InMemoryAuditTrail]
         clock=lambda: NOW,
         property_managers=Managers(fakes),
         names=fakes,
+        transfers=AdminRequester(),
+        hierarchy=AdminRequester(),
     )
     return service, audit
 

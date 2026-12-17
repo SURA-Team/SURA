@@ -9,6 +9,7 @@ from sura_common.responses import SuccessResponse, build_success_response
 from org_api.api.errors import register_error_handlers
 from org_api.api.routes import (
     job_titles_router,
+    organizational_managers_router,
     properties_router,
     property_manager_changes_router,
     property_types_router,
@@ -25,6 +26,7 @@ app.include_router(properties_router)
 app.include_router(job_titles_router)
 app.include_router(sectors_router)
 app.include_router(property_types_router)
+app.include_router(organizational_managers_router)
 # Rotas internas, so para o Servico de Usuarios (SPEC-013, ADR-031).
 app.include_router(property_manager_changes_router)
 

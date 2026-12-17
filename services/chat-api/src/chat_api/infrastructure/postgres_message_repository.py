@@ -1,0 +1,365 @@
+"""Repositorio PostgreSQL das mensagens (`messages`) - SPEC-024.
+
+- Ordem: a gravacao trava a linha da conversa com `UPDATE conversations SET last_seq =
+  last_seq + 1 ... RETURNING`, e a data e hora e o `clock_timestamp()` lido depois da
+  trava. Envios na mesma conversa sao serializados; conversas diferentes nao disputam a
+  trava (pesquisa R3).
+- Uma gravacao por mensagem: o indice unico `(author_user_id, client_message_id)`. A
+  mensagem ja gravada e procurada antes; se outra transacao gravar a mesma no meio do
+  caminho, a violacao do indice desfaz so o ponto de salvamento, inclusive o `last_seq`
+  avancado, e a gravada e devolvida (pesquisa R4).
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Sequence
+from datetime import datetime
+
+from sqlalchemy import func, insert, select, text, tuple_, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from chat_api.application.ports.repositories import (
+    ConversationMessageFacts,
+    MessagePage,
+)
+from chat_api.domain.message import DeletionReason, Message, MessageKind
+from chat_api.infrastructure.database.models import ConversationModel, MessageModel
+
+CLIENT_ID_UNIQUE_INDEX = "uq_messages_author_client_id"
+
+
+class PostgresMessageRepository:
+    """Le e grava mensagens na sessao recebida."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def find_by_client_id(self, author_user_id: str, client_message_id: str) -> Message | None:
+        client_uuid = _parse_uuid(client_message_id)
+        if client_uuid is None:
+            return None
+        model = self._session.execute(
+            select(MessageModel).where(
+                MessageModel.author_user_id == author_user_id,
+                MessageModel.client_message_id == client_uuid,
+            )
+        ).scalar_one_or_none()
+        return _to_message(model) if model is not None else None
+
+    def append(
+        self,
+        conversation_id: str,
+        author_user_id: str,
+        client_message_id: str,
+        body: str | None,
+        *,
+        kind: MessageKind = MessageKind.TEXT,
+    ) -> tuple[Message, bool]:
+        existing = self.find_by_client_id(author_user_id, client_message_id)
+        if existing is not None:
+            return existing, False
+
+        conversation_uuid = uuid.UUID(conversation_id)
+        message_id = uuid.uuid4()
+        try:
+            with self._session.begin_nested():
+                seq = self._session.execute(
+                    update(ConversationModel)
+                    .where(ConversationModel.id == conversation_uuid)
+                    .values(last_seq=ConversationModel.last_seq + 1)
+                    .returning(ConversationModel.last_seq)
+                    .execution_options(synchronize_session=False)
+                ).scalar_one()
+                created_at = self._session.execute(
+                    insert(MessageModel)
+                    .values(
+                        id=message_id,
+                        conversation_id=conversation_uuid,
+                        seq=seq,
+                        author_user_id=author_user_id,
+                        client_message_id=uuid.UUID(client_message_id),
+                        body=body,
+                        kind=kind.value,
+                        # Lida depois da trava: a data e hora acompanha o `seq` (R3).
+                        created_at=func.clock_timestamp(),
+                    )
+                    .returning(MessageModel.created_at)
+                ).scalar_one()
+                self._session.execute(
+                    update(ConversationModel)
+                    .where(ConversationModel.id == conversation_uuid)
+                    .values(last_message_at=created_at, last_activity_at=created_at)
+                    .execution_options(synchronize_session=False)
+                )
+        except IntegrityError as exc:
+            if _constraint_name(exc) != CLIENT_ID_UNIQUE_INDEX:
+                raise
+            # Outra transacao gravou a mesma mensagem primeiro (toque duplo, nova tentativa).
+            existing = self.find_by_client_id(author_user_id, client_message_id)
+            if existing is None:  # pragma: no cover - o indice unico garante a linha
+                raise
+            return existing, False
+
+        return (
+            Message(
+                id=str(message_id),
+                conversation_id=conversation_id,
+                seq=int(seq),
+                author_user_id=author_user_id,
+                client_message_id=client_message_id,
+                body=body,
+                created_at=created_at,
+                kind=kind,
+            ),
+            True,
+        )
+
+    def get(self, message_id: str) -> Message | None:
+        parsed = _parse_uuid(message_id)
+        if parsed is None:
+            return None
+        model = self._session.get(MessageModel, parsed)
+        return _to_message(model) if model is not None else None
+
+    def list_page(
+        self,
+        conversation_id: str,
+        *,
+        since: datetime,
+        after_seq: int | None,
+        limit: int,
+    ) -> MessagePage:
+        parsed = _parse_uuid(conversation_id)
+        if parsed is None:
+            return MessagePage(items=(), has_more=False)
+        statement = select(MessageModel).where(
+            MessageModel.conversation_id == parsed,
+            # So as do periodo vigente: quem entra so ve dali em diante (DEC-017 q3).
+            MessageModel.created_at >= since,
+        )
+        if after_seq is None:
+            rows = list(
+                self._session.execute(
+                    statement.order_by(MessageModel.seq.desc()).limit(limit + 1)
+                ).scalars()
+            )
+            page = list(reversed(rows[:limit]))
+        else:
+            rows = list(
+                self._session.execute(
+                    statement.where(MessageModel.seq > after_seq)
+                    .order_by(MessageModel.seq.asc())
+                    .limit(limit + 1)
+                ).scalars()
+            )
+            page = rows[:limit]
+        return MessagePage(
+            items=tuple(_to_message(model) for model in page), has_more=len(rows) > limit
+        )
+
+    def facts_for(
+        self, user_id: str, periods: Sequence[tuple[str, datetime, int]]
+    ) -> dict[str, ConversationMessageFacts]:
+        valid = [
+            (parsed, joined_at, last_read_seq)
+            for conversation_id, joined_at, last_read_seq in periods
+            if (parsed := _parse_uuid(conversation_id)) is not None
+        ]
+        if not valid:
+            return {}
+        rows = self._session.execute(
+            text(
+                """
+                SELECT v.conversation_id,
+                       m.id, m.seq, m.author_user_id, m.client_message_id, m.body,
+                       m.created_at, m.kind,
+                       m.deleted_at, m.deleted_by_user_id, m.deletion_reason,
+                       EXISTS (
+                           SELECT 1 FROM messages AS u
+                           WHERE u.conversation_id = v.conversation_id
+                             AND u.seq > v.last_read_seq
+                             AND u.author_user_id <> :user_id
+                       ) AS has_unread
+                FROM unnest(
+                    CAST(:conversation_ids AS uuid[]),
+                    CAST(:joined_ats AS timestamptz[]),
+                    CAST(:last_read_seqs AS bigint[])
+                ) AS v(conversation_id, joined_at, last_read_seq)
+                LEFT JOIN LATERAL (
+                    SELECT * FROM messages AS l
+                    WHERE l.conversation_id = v.conversation_id
+                      AND l.created_at >= v.joined_at
+                    ORDER BY l.seq DESC
+                    LIMIT 1
+                ) AS m ON TRUE
+                """
+            ),
+            {
+                "user_id": user_id,
+                "conversation_ids": [item[0] for item in valid],
+                "joined_ats": [item[1] for item in valid],
+                "last_read_seqs": [item[2] for item in valid],
+            },
+        ).all()
+        facts: dict[str, ConversationMessageFacts] = {}
+        for row in rows:
+            conversation_id = str(row.conversation_id)
+            last_message = (
+                Message(
+                    id=str(row.id),
+                    conversation_id=conversation_id,
+                    seq=int(row.seq),
+                    author_user_id=row.author_user_id,
+                    client_message_id=str(row.client_message_id),
+                    body=row.body,
+                    created_at=row.created_at,
+                    kind=MessageKind(row.kind),
+                    # SPEC-031 (T054): a previa da excluida sai sem o texto (T012).
+                    deleted_at=row.deleted_at,
+                    deleted_by_user_id=row.deleted_by_user_id,
+                    deletion_reason=_deletion_reason(row.deletion_reason),
+                )
+                if row.id is not None
+                else None
+            )
+            facts[conversation_id] = ConversationMessageFacts(
+                last_message=last_message, has_unread=bool(row.has_unread)
+            )
+        return facts
+
+    def advance_read(self, conversation_id: str, user_id: str, last_read_seq: int) -> None:
+        parsed = _parse_uuid(conversation_id)
+        if parsed is None:
+            return
+        # So avanca (o valor menor nao muda nada) e nunca passa do `last_seq` (R9).
+        self._session.execute(
+            text(
+                """
+                UPDATE conversation_participants AS p
+                SET last_read_seq = LEAST(GREATEST(p.last_read_seq, :last_read_seq), c.last_seq)
+                FROM conversations AS c
+                WHERE c.id = p.conversation_id
+                  AND p.conversation_id = :conversation_id
+                  AND p.user_id = :user_id
+                  AND p.left_at IS NULL
+                """
+            ),
+            {"conversation_id": parsed, "user_id": user_id, "last_read_seq": last_read_seq},
+        )
+
+    def get_many_by_seq(
+        self, keys: Sequence[tuple[str, int]]
+    ) -> dict[tuple[str, int], Message]:
+        parsed = [
+            (conversation_uuid, seq)
+            for conversation_uuid, seq in (
+                (_parse_uuid(conversation_id), seq) for conversation_id, seq in keys
+            )
+            if conversation_uuid is not None
+        ]
+        if not parsed:
+            return {}
+        models = self._session.execute(
+            select(MessageModel).where(
+                tuple_(MessageModel.conversation_id, MessageModel.seq).in_(parsed)
+            )
+        ).scalars()
+        return {(str(model.conversation_id), int(model.seq)): _to_message(model) for model in models}
+
+    # --- SPEC-031 (T035): edicao -------------------------------------------------------
+
+    def database_now(self) -> datetime:
+        # `clock_timestamp()`, e nao `now()`: o instante em que o pedido chega a esta
+        # instrucao, pelo mesmo relogio que gravou `created_at` (pesquisa R3).
+        return self._session.execute(select(func.clock_timestamp())).scalar_one()
+
+    def lock_for_change(
+        self, conversation_id: str, message_id: str, *, since: datetime
+    ) -> Message | None:
+        conversation_uuid = _parse_uuid(conversation_id)
+        message_uuid = _parse_uuid(message_id)
+        if conversation_uuid is None or message_uuid is None:
+            return None
+        # A trava da linha serializa edicoes e exclusoes da mesma mensagem: a segunda
+        # espera o commit da primeira e le o texto e a exclusao que ela gravou (R5).
+        model = self._session.execute(
+            select(MessageModel)
+            .where(
+                MessageModel.id == message_uuid,
+                MessageModel.conversation_id == conversation_uuid,
+                # So as do periodo vigente de quem pede (DEC-017 q3).
+                MessageModel.created_at >= since,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        ).scalar_one_or_none()
+        return _to_message(model) if model is not None else None
+
+    def save_edit(self, message_id: str, body: str, edited_at: datetime) -> None:
+        # So o texto e `edited_at` (T033): `seq` e as datas da conversa nao mudam (R5).
+        self._session.execute(
+            update(MessageModel)
+            .where(MessageModel.id == uuid.UUID(message_id))
+            .values(body=body, edited_at=edited_at)
+            .execution_options(synchronize_session=False)
+        )
+
+    # --- SPEC-031 (T055): exclusao logica ------------------------------------------------
+
+    def save_deletion(
+        self,
+        message_id: str,
+        *,
+        deleted_at: datetime,
+        deleted_by_user_id: str,
+        reason: DeletionReason,
+    ) -> None:
+        # Exclusao logica: `body` e as versoes continuam gravados ate o expurgo (ADR-059,
+        # item 5), e nenhuma leitura publica os devolve (a montagem usa a lista fechada).
+        # `seq` e as datas da conversa nao mudam (R5).
+        self._session.execute(
+            update(MessageModel)
+            .where(MessageModel.id == uuid.UUID(message_id))
+            .values(
+                deleted_at=deleted_at,
+                deleted_by_user_id=deleted_by_user_id,
+                deletion_reason=reason.value,
+            )
+            .execution_options(synchronize_session=False)
+        )
+
+
+def _constraint_name(exc: IntegrityError) -> str | None:
+    diag = getattr(exc.orig, "diag", None)
+    return getattr(diag, "constraint_name", None)
+
+
+def _parse_uuid(value: str) -> uuid.UUID | None:
+    try:
+        return uuid.UUID(value)
+    except (ValueError, AttributeError, TypeError):
+        return None
+
+
+def _to_message(model: MessageModel) -> Message:
+    return Message(
+        id=str(model.id),
+        conversation_id=str(model.conversation_id),
+        seq=int(model.seq),
+        author_user_id=model.author_user_id,
+        client_message_id=str(model.client_message_id),
+        body=model.body,
+        created_at=model.created_at,
+        kind=MessageKind(model.kind),
+        edited_at=model.edited_at,
+        # SPEC-031 (T054): a exclusao lida do banco.
+        deleted_at=model.deleted_at,
+        deleted_by_user_id=model.deleted_by_user_id,
+        deletion_reason=_deletion_reason(model.deletion_reason),
+    )
+
+
+def _deletion_reason(value: str | None) -> DeletionReason | None:
+    return DeletionReason(value) if value is not None else None
