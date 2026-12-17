@@ -20,6 +20,10 @@ import { clearRejectedPhotoNotices } from "../features/first-access/rejected-pho
 import { revokeServerSession } from "../services/auth/session-logout";
 import { resetUploadPolicyCache } from "../services/files/files-service";
 import {
+  isPushDeviceRegistered,
+  unregisterPushDevice,
+} from "../services/notifications/push-registration";
+import {
   isLocalSessionActive,
   markSessionStarted,
   resetSessionActivity,
@@ -322,6 +326,11 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
   const signOut = useCallback(async () => {
     cancelResume();
     const currentSession = sessionRef.current;
+    // O aparelho para de receber push antes de o token sair; a falha não
+    // prende o logout (SPEC-040, D9).
+    if (isPushDeviceRegistered()) {
+      await unregisterPushDevice({ context: { userId: currentSession?.user?.id } });
+    }
     await clearSession();
     // A marca de aviso de foto recusada visto sai com a conta (SPEC-017, US6).
     await clearRejectedPhotoNotices();

@@ -134,7 +134,7 @@ export async function getFileReadUrls(fileIds, context) {
  * @throws a falha que permite nova tentativa no mesmo registro leva `pendingUpload`.
  */
 export async function sendFile(
-  { uri, name, contentType, sizeBytes, purpose },
+  { uri, name, contentType, sizeBytes, purpose, uploadBatchId },
   context,
   { pendingUpload, onProgress, signal } = {},
 ) {
@@ -159,7 +159,10 @@ export async function sendFile(
   throwIfCanceled(signal, upload);
   const created =
     upload ??
-    (await service.createFile({ name, contentType, sizeBytes: resolvedSize, purpose }, context));
+    (await service.createFile(
+      { name, contentType, sizeBytes: resolvedSize, purpose, uploadBatchId },
+      context,
+    ));
   throwIfCanceled(signal, created);
 
   try {

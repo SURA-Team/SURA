@@ -1,0 +1,64 @@
+// Notificações desligadas no celular (SPEC-040, T035; cenário 1.5; NOTIF 40.11).
+// O registro sem permissão está em `push-registration.test.js`.
+const React = require("react");
+const { Linking, Platform, Text } = require("react-native");
+const { act, create } = require("react-test-renderer");
+const NotificationsOffNotice = require("@/features/notifications/components/NotificationsOffNotice").default;
+const {
+  DEFAULT_NOTIFICATIONS_VALUE,
+  NotificationsContext,
+} = require("@/providers/notifications-context");
+
+let renderer;
+
+function render(permission) {
+  act(() => {
+    renderer = create(
+      React.createElement(
+        NotificationsContext.Provider,
+        { value: { ...DEFAULT_NOTIFICATIONS_VALUE, permission } },
+        React.createElement(NotificationsOffNotice),
+      ),
+    );
+  });
+}
+
+function texts() {
+  return renderer.root.findAllByType(Text).map((node) => [].concat(node.props.children).join(""));
+}
+
+beforeEach(() => {
+  Platform.OS = "ios";
+});
+
+afterEach(() => act(() => renderer?.unmount()));
+
+it("sem permissão, mostra o 40.11, e o botão abre os ajustes do celular", () => {
+  const openSettings = jest.spyOn(Linking, "openSettings").mockResolvedValue();
+  render("denied");
+  expect(texts()).toEqual(
+    expect.arrayContaining([
+      "As notificações do S.U.R.A. estão desligadas",
+      "Você não vai saber quando chegar um aviso de conversa, tarefa, arquivo ou convite. Para ligar: Ajustes do celular › S.U.R.A. › Notificações › Permitir.",
+    ]),
+  );
+  const button = renderer.root.findAll(
+    (node) => node.props.accessibilityLabel === "Abrir ajustes do celular" && node.props.onPress,
+  )[0];
+  act(() => button.props.onPress());
+  expect(openSettings).toHaveBeenCalled();
+  openSettings.mockRestore();
+});
+
+it("some quando a permissão volta", () => {
+  render("denied");
+  expect(renderer.toJSON()).not.toBeNull();
+  render("granted");
+  expect(renderer.toJSON()).toBeNull();
+});
+
+it("nada na web", () => {
+  Platform.OS = "web";
+  render("denied");
+  expect(renderer.toJSON()).toBeNull();
+});

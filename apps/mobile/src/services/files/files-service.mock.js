@@ -121,6 +121,16 @@ const CONTINGENCY_DELAY_FACTOR = 40;
 export function resetFilesMock() {
   files = buildInitialFiles();
   uploadedContent = new Map();
+  uploadBatchIds = new Map();
+}
+
+// Envio de cada arquivo criado, como o servidor grava em `files.upload_batch_id`
+// (SPEC-040, D5). Não volta nas respostas.
+let uploadBatchIds = new Map();
+
+/** Envio informado na criação do arquivo; só para os testes. */
+export function getMockUploadBatchId(fileId) {
+  return uploadBatchIds.get(fileId) ?? null;
 }
 
 function error(status, code, message, details) {
@@ -329,11 +339,15 @@ function uploadUrlFor(fileId, now = Date.now()) {
 
 // `createFile`: permissão da finalidade antes da política, como no servidor.
 export async function createFile(
-  { name, contentType, sizeBytes, purpose = FILE_PURPOSES.GENERAL } = {},
+  { name, contentType, sizeBytes, purpose = FILE_PURPOSES.GENERAL, uploadBatchId } = {},
   context,
 ) {
   await mockLatency();
   if (!Object.values(FILE_PURPOSES).includes(purpose)) throw validationError("purpose");
+  // Identificador opcional do envio, gerado pelo aplicativo (SPEC-040, D5).
+  if (uploadBatchId !== undefined && (typeof uploadBatchId !== "string" || !uploadBatchId)) {
+    throw validationError("uploadBatchId");
+  }
   requireCreatePermission(context, purpose);
 
   if (name !== undefined && (typeof name !== "string" || !name.trim())) {
@@ -359,6 +373,7 @@ export async function createFile(
     uploadedAt: new Date(now).toISOString(),
   });
   files = [file, ...files];
+  if (uploadBatchId) uploadBatchIds.set(file.id, uploadBatchId);
 
   return { fileId: file.id, status: file.status, ...uploadUrlFor(file.id, now) };
 }
