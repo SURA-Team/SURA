@@ -4,13 +4,14 @@
 # Status: aprovado
 # atualizado_em: 2026-12-13
 # Origem: SPEC-035 — Criar e atribuir tarefa (`specs/035-criar-e-atribuir-tarefa/`, branch `feat/SPEC-035-criar-e-atribuir-tarefa`). Contrato novo, com `createTask`, `getTask` e `listAssigneeOptions` e as permissões `tasks.tasks.create` e `tasks.tasks.read`, pelas decisões DEC-023 e DEC-024 do Suricato (ADR-047 e ADR-046) e pelas decisões técnicas do plano da spec.
+# Origem da alteração: SPEC-030 — Menções, reações, citações e criar tarefa pelo Chat: a operação interna `getTaskSummary`, consumida pelo Serviço de Chat com o token de serviço (ADR-031) para conferir a tarefa antes de publicar o aviso "Fulano criou a tarefa X" (`publishTaskNotice`, DEC-034 e D9 do plano da SPEC-035), conforme o plano da spec (`specs/030-mencoes-e-reacoes/plan.md`). Só acréscimo; o esquema `serviceToken` e as duas respostas de serviço entram no contrato, como no contrato do Chat. Versão 0.2.0.
 # Origem da alteração: SPEC-035 (revisão do PR #177, bloqueio 1): a descrição de `listAssigneeOptions` explica a paginação, com `totalPages` do Serviço de Usuários, para nenhum colega sumir da última página. Alteração anterior — SPEC-035 (T090): `createTask`, `getTask` e `listAssigneeOptions` passam a `IMPLEMENTADO`, com o `tasks-api`. Só a situação das operações muda.
 
 openapi: 3.0.3
 
 info:
   title: SURA — Gerenciamento de Tarefas
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Contrato das operações do Serviço de Gerenciamento de Tarefas (`tasks-api`) do SURA —
     Sistema Unificado Rede Andrade: criação de tarefa e de lembrete, consulta de uma
@@ -69,6 +70,10 @@ servers:
 tags:
   - name: Tarefas
     description: Criação e consulta de tarefas e lembretes e escolha do responsável.
+  - name: Interno
+    description: |
+      Operações consumidas apenas por outros serviços do SURA, e não pelos clientes
+      (ADR-021). A extensão `x-sura-consumidor` lista os módulos consumidores.
 
 paths:
 
@@ -202,6 +207,56 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /tasks/{taskId}/summary:
+    get:
+      tags: [Interno]
+      summary: Conferir uma tarefa para o aviso do Chat
+      operationId: getTaskSummary
+      security:
+        - serviceToken: []
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-consumidor: [chat]
+      x-sura-permissao: >-
+        Não exige permissão de usuário: o chamador é o Serviço de Chat. A autenticação do
+        serviço chamador segue o ADR-031: token de serviço em `Authorization`, aceito só
+        para os serviços de `x-sura-consumidor`.
+      x-sura-adrs: [ADR-031]
+      description: |
+        Operação de consumo interno (SPEC-030). Devolve só o necessário para o Chat
+        publicar o aviso "Fulano criou a tarefa X" na conversa de origem (DEC-034): o
+        título, quem criou, quando e a origem. Não devolve descrição, responsável, prazo
+        nem status. A decisão de quem pode pedir o aviso é do Chat, que compara
+        `createdById` com quem pede. Tarefa inexistente ou lembrete excluído na
+        inativação: HTTP 404 `TASK_NOT_FOUND`.
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      responses:
+        '200':
+          description: Resumo da tarefa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskSummaryEnvelope'
+              example:
+                success: true
+                data:
+                  id: tsk-91
+                  title: Trocar a lâmpada do corredor do 2º andar
+                  createdById: usr-12
+                  createdAt: '2026-12-18T12:00:00Z'
+                  source:
+                    type: chatMessage
+                    conversationId: 7d1f0c1e-2b4a-4e0f-9c55-3a1d2b6f8e90
+                    messageId: 0b8e5c3a-91d2-4f6b-8a7e-5c4d3e2f1a0b
+        '401':
+          $ref: '#/components/responses/ServiceTokenFailed'
+        '403':
+          $ref: '#/components/responses/ServiceNotAllowed'
+        '404':
+          $ref: '#/components/responses/TaskNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
   /tasks/assignee-options:
     get:
       tags: [Tarefas]
@@ -289,6 +344,17 @@ paths:
 components:
 
   securitySchemes:
+    serviceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Token de serviço do ADR-031, emitido por `issueServiceToken` do contrato de
+        Autenticação e Acessos e enviado pelo serviço chamador no header
+        `Authorization: Bearer <serviceToken>` das operações internas que o declaram.
+        Fora de `local` e `test`, é obrigatório. O `aud` do token é o identificador deste
+        serviço, `tasks`.
+
     bearerAuth:
       type: http
       scheme: bearer
@@ -394,6 +460,33 @@ components:
           description: Hora do prazo (`HH:MM`), no horário local. Só com `dueDate`.
         source:
           $ref: '#/components/schemas/TaskSource'
+
+    TaskSummaryEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [id, title, createdById, createdAt]
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              maxLength: 64
+            title:
+              type: string
+            createdById:
+              type: string
+              maxLength: 64
+            createdAt:
+              type: string
+              format: date-time
+            source:
+              $ref: '#/components/schemas/TaskSource'
 
     Task:
       type: object
@@ -605,6 +698,35 @@ components:
               message: Você não tem permissão para esta ação.
               details:
                 requiredPermission: tasks.tasks.create
+
+    ServiceTokenFailed:
+      description: |
+        `AUTH_ACCESS_TOKEN_FAILED` — token de serviço ausente, inválido ou expirado, com
+        `aud` de outro serviço ou sem `tokenUse: service` (ADR-031 e ADR-019).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: AUTH_ACCESS_TOKEN_FAILED
+              message: Sessão inválida ou expirada.
+
+    ServiceNotAllowed:
+      description: |
+        `FORBIDDEN` — token de serviço válido, mas o serviço chamador não está em
+        `x-sura-consumidor` da operação (ADR-031). Sem `details.requiredPermission`
+        (ADR-019, exceção do "Detalhe do 403").
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FORBIDDEN
+              message: Você não tem permissão para esta ação.
 
     TaskNotFound:
       description: |
