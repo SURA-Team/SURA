@@ -18,10 +18,13 @@ import {
   REGION_OPTIONS_STATE,
   buildFilterChips,
   buildPropertySelectFilterFields,
+  clearPanelFilters,
   buildRegionField,
   formatClearFiltersLabel,
+  formatStatusPillLabel,
   formatPreviewLabel,
   hasActiveFilters,
+  STATUS_ALL_HINT,
   statusChipKey,
   statusFromChipKey,
   toPropertyListFilters,
@@ -65,6 +68,7 @@ export default function PropertiesScreen() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search.trim());
   const [filtersVisible, setFiltersVisible] = useState(false);
+  const [statusPillOpen, setStatusPillOpen] = useState(false);
   const [draftFilters, setDraftFilters] = useState(EMPTY_PROPERTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_PROPERTY_FILTERS);
   const [sortOrder, setSortOrder] = useState(PROPERTY_SORT_ORDERS.ASC);
@@ -243,8 +247,15 @@ export default function PropertiesScreen() {
     setAppliedFilters(nextFilters);
   }
 
+  // Limpa tipo e região; a situação fica na pílula (PROP 19.01).
   function handleClearFilters() {
-    applyFilters(EMPTY_PROPERTY_FILTERS);
+    applyFilters(clearPanelFilters(appliedFilters));
+  }
+
+  function handleStatusChange(key) {
+    const status = statusFromChipKey(key);
+    applyFilters({ ...appliedFilters, status });
+    setStatusPillOpen(false);
   }
 
   // "Limpar busca" limpa a busca e os filtros (decisão de 2026-10-08, seção
@@ -394,27 +405,15 @@ export default function PropertiesScreen() {
               variant={SEARCH_FILTER_VARIANTS.PILL}
             />
             {filtersVisible ? (
-              // PROP 01.1: situação em chips, tipo e região em seletores.
-              // "Limpar (n)" volta tudo ao padrão e já aplica na lista.
+              // PROP 01.1: tipo e região em seletores; a situação está na pílula
+              // da lista (PROP 19.01). "Limpar (n)" volta tipo e região ao padrão
+              // e já aplica na lista.
               <FilterPanel
                 applyLabel={formatPreviewLabel(previewTotal)}
                 clearButtonStyle={BUTTON_STYLES.OUTLINE}
                 clearLabel={formatClearFiltersLabel(draftFilters)}
                 fields={buildPropertySelectFilterFields(regionField)}
                 fillApply
-                leading={
-                  <ChipGroup
-                    label="Situação"
-                    onChange={(key) =>
-                      setDraftFilters((current) => ({
-                        ...current,
-                        status: statusFromChipKey(key),
-                      }))
-                    }
-                    options={PROPERTY_STATUS_CHIP_OPTIONS}
-                    value={statusChipKey(draftFilters.status)}
-                  />
-                }
                 onApply={() => {
                   applyFilters(draftFilters);
                   setFiltersVisible(false);
@@ -426,6 +425,35 @@ export default function PropertiesScreen() {
                 title="Filtrar propriedades"
                 values={draftFilters}
               />
+            ) : null}
+            {/* Pílula "Situação" da lista (PROP 19.01, DEC-114 q3). Aberta, mostra
+                os chips de situação; o frame dela está pedido à UX/UI. */}
+            {!filtersVisible ? (
+              <View style={styles.statusPill}>
+                <Pressable
+                  accessibilityHint="Escolhe a situação das propriedades da lista"
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: statusPillOpen }}
+                  onPress={() => setStatusPillOpen((open) => !open)}
+                  style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
+                >
+                  <Text style={styles.pillText}>{formatStatusPillLabel(appliedFilters.status)}</Text>
+                  <Icon
+                    color={colors.brand.primary}
+                    name={statusPillOpen ? "chevron-up" : "chevron-down"}
+                    size={16}
+                  />
+                </Pressable>
+                {statusPillOpen ? (
+                  <ChipGroup
+                    label="Situação"
+                    onChange={handleStatusChange}
+                    options={PROPERTY_STATUS_CHIP_OPTIONS}
+                    value={statusChipKey(appliedFilters.status)}
+                  />
+                ) : null}
+                {!appliedFilters.status ? <Text style={styles.pillHint}>{STATUS_ALL_HINT}</Text> : null}
+              </View>
             ) : null}
             {/* PROP 01.8: o total e a ordem ficam acima dos chips dos filtros.
                 Com o painel aberto, a lista vem logo abaixo dele (PROP 01.1). */}
@@ -509,6 +537,22 @@ const styles = StyleSheet.create({
   },
   sortButton: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 12 },
   sortText: { ...fontVariants.inter.medium, fontSize: 14, color: colors.brand.primary },
+  // "Situação: Todas" (PROP 19.01).
+  statusPill: { gap: 8 },
+  pill: {
+    alignSelf: "flex-start",
+    minHeight: 44,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 999,
+    backgroundColor: colors.surface.default,
+  },
+  pillText: { ...fontVariants.inter.medium, fontSize: 14, color: colors.palette.grey[900] },
+  pillHint: { ...fontVariants.inter.regular, fontSize: 13, lineHeight: 19, color: colors.palette.grey[500] },
   pressed: { opacity: 0.7 },
   loadMore: { gap: 12 },
   // "Mostrando X de Y propriedades" e "Mostrar mais N" como no PROP 01.

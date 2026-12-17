@@ -2,12 +2,15 @@ const {
   EMPTY_PROPERTY_FILTERS,
   PROPERTY_STATUS_CHIP_OPTIONS,
   REGION_OPTIONS_STATE,
+  STATUS_ALL_HINT,
   buildFilterChips,
+  clearPanelFilters,
   buildPropertySelectFilterFields,
   buildRegionField,
   countActiveFilters,
   findPageOutOfRange,
   formatClearFiltersLabel,
+  formatStatusPillLabel,
   formatPreviewLabel,
   hasActiveFilters,
   statusChipKey,
@@ -30,10 +33,20 @@ describe("filtros da lista de propriedades", () => {
     ]);
   });
 
-  it("rotula o filtro de situação", () => {
-    expect(buildFilterChips({ ...EMPTY_PROPERTY_FILTERS, status: "inactive" })).toEqual([
-      { key: "status", label: "Situação: Inativas" },
-    ]);
+  // SPEC-019, PROP 19.01 (DEC-114 q3): a situação vai na pílula da lista.
+  it("rotula a pílula de situação e não repete a situação nos chips", () => {
+    expect(formatStatusPillLabel("")).toBe("Situação: Todas");
+    expect(formatStatusPillLabel("active")).toBe("Situação: Ativas");
+    expect(formatStatusPillLabel("inactive")).toBe("Situação: Inativas");
+    expect(STATUS_ALL_HINT).toBe('"Todas" inclui ativos e inativos.');
+    expect(buildFilterChips({ ...EMPTY_PROPERTY_FILTERS, status: "inactive" })).toEqual([]);
+  });
+
+  it("limpar o painel volta tipo e região ao padrão e mantém a situação", () => {
+    expect(clearPanelFilters({ type: "hotel", region: "south", status: "inactive" })).toEqual({
+      ...EMPTY_PROPERTY_FILTERS,
+      status: "inactive",
+    });
   });
 
   it("sabe quando há filtro aplicado", () => {
@@ -70,12 +83,9 @@ describe("painel de filtros de propriedades (PROP 01.1, TASK-ORG-029)", () => {
     );
   });
 
-  it("\"Todas\" não conta como filtro aplicado; \"Ativas\" conta", () => {
-    expect(countActiveFilters({ ...EMPTY_PROPERTY_FILTERS, status: "" })).toBe(0);
-    expect(countActiveFilters({ ...EMPTY_PROPERTY_FILTERS, status: "active" })).toBe(1);
-    expect(buildFilterChips({ ...EMPTY_PROPERTY_FILTERS, status: "active" })).toEqual([
-      { key: "status", label: "Situação: Ativas" },
-    ]);
+  it("a situação, na pílula, não conta no painel; ainda conta como lista filtrada", () => {
+    expect(countActiveFilters({ ...EMPTY_PROPERTY_FILTERS, status: "active" })).toBe(0);
+    expect(hasActiveFilters({ ...EMPTY_PROPERTY_FILTERS, status: "active" })).toBe(true);
   });
 
   it("\"Limpar (n)\" conta só o que difere do padrão", () => {
@@ -84,7 +94,7 @@ describe("painel de filtros de propriedades (PROP 01.1, TASK-ORG-029)", () => {
     expect(formatClearFiltersLabel({ ...EMPTY_PROPERTY_FILTERS, type: "hotel" })).toBe("Limpar (1)");
     expect(
       formatClearFiltersLabel({ type: "hotel", region: "south", status: "inactive" }),
-    ).toBe("Limpar (3)");
+    ).toBe("Limpar (2)");
   });
 
   it("\"Ver N propriedades\" com o total, ou \"Ver propriedades\" sem ele", () => {

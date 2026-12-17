@@ -87,14 +87,30 @@ export function buildPropertySelectFilterFields(regionField) {
   return [typeField, regionField];
 }
 
-// Chips de situação do painel (PROP 01.1), com "Todas" como padrão (SPEC-019,
-// D3). A DEC-114 q3 leva a situação para a pílula "Situação" da própria lista;
-// até a UX/UI desenhar o frame dela, os chips ficam no painel.
+// Situação na pílula "Situação: Todas" da própria lista, fora do painel
+// "Filtrar propriedades" (PROP 19.01, DEC-114 q3, SPEC-019 FR-012). A pílula
+// aberta ainda não tem frame: ela mostra estes chips, os mesmos que ficavam no
+// painel (PROP 01.1), até a UX/UI desenhá-la.
 export const PROPERTY_STATUS_CHIP_OPTIONS = Object.freeze([
   { key: "all", label: "Todas" },
   { key: "active", label: "Ativas" },
   { key: "inactive", label: "Inativas" },
 ]);
+
+/** Dica abaixo da pílula com "Todas" (PROP 19.01). */
+export const STATUS_ALL_HINT = '"Todas" inclui ativos e inativos.';
+
+/** "Situação: Todas", "Situação: Ativas" ou "Situação: Inativas". */
+export function formatStatusPillLabel(status) {
+  const option = PROPERTY_STATUS_CHIP_OPTIONS.find((item) => item.key === statusChipKey(status));
+
+  return `Situação: ${option.label}`;
+}
+
+/** Os filtros do painel (tipo e região) voltam ao padrão; a situação fica. */
+export function clearPanelFilters(filters) {
+  return { ...EMPTY_PROPERTY_FILTERS, status: filters.status };
+}
 
 export function statusChipKey(status) {
   return status === "active" || status === "inactive" ? status : "all";
@@ -113,11 +129,11 @@ export function toPropertyListFilters(filters) {
 }
 
 /**
- * Quantos filtros diferem do padrão: tipo, região e a situação "Ativas" ou
- * "Inativas". "Todas", o padrão, não conta.
+ * Quantos filtros do painel diferem do padrão: tipo e região. A situação fica na
+ * pílula da lista (PROP 19.01) e não conta.
  */
 export function countActiveFilters(filters) {
-  return Object.values(filters).filter(Boolean).length;
+  return [filters.type, filters.region].filter(Boolean).length;
 }
 
 /** "Limpar (n)", ou "Limpar" quando nada difere do padrão. */
@@ -136,13 +152,14 @@ export function formatPreviewLabel(totalItems) {
 }
 
 /**
- * Chips dos filtros aplicados, como "Tipo: Hotel" e "Região: Sul". O rótulo da
- * região vem do campo montado com as opções do servidor (`buildRegionField`).
+ * Chips dos filtros aplicados no painel, como "Tipo: Hotel" e "Região: Sul". O
+ * rótulo da região vem do campo montado com as opções do servidor
+ * (`buildRegionField`). A situação aparece na pílula (PROP 19.01), não aqui.
  */
 export function buildFilterChips(filters, regionField = buildRegionField()) {
-  const [typeField, statusField] = PROPERTY_FILTER_FIELDS;
+  const [typeField] = PROPERTY_FILTER_FIELDS;
 
-  return [typeField, regionField, statusField].filter((field) => filters[field.key]).map(
+  return [typeField, regionField].filter((field) => filters[field.key]).map(
     (field) => {
       const option = field.options.find(
         (item) => item.value === filters[field.key],

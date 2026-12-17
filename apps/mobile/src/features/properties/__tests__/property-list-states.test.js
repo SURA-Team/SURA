@@ -445,15 +445,65 @@ describe("painel \"Filtrar propriedades\" (TASK-ORG-029; PROP 01.1)", () => {
     );
   }
 
-  it("situação em chips; \"Ver N propriedades\" conta com a busca antes de aplicar", async () => {
+  function statusPill() {
+    return renderer.root.find(
+      (node) =>
+        node.props.accessibilityHint === "Escolhe a situação das propriedades da lista" &&
+        node.props.onPress,
+    );
+  }
+
+  const radios = () =>
+    renderer.root.findAll((node) => node.props.accessibilityRole === "radio" && node.props.onPress);
+
+  // SPEC-019, história 1 (PROP 19.01, DEC-114 q3): a situação fica na pílula da
+  // lista, fora do painel.
+  it("a pílula \"Situação: Todas\" mostra a dica; escolher \"Inativas\" aplica na lista", async () => {
+    useUserPermissionsState.mockReturnValue(permissionsState(READER));
+    listProperties.mockImplementation(async () => page([PROPERTY], 58));
+
+    await render();
+
+    expect(hasText("Situação: Todas")).toBe(true);
+    expect(hasText('"Todas" inclui ativos e inativos.')).toBe(true);
+    expect(listProperties).toHaveBeenCalledWith(
+      expect.objectContaining({ pageSize: 10, filters: expect.objectContaining({ status: "all" }) }),
+    );
+    expect(radios()).toHaveLength(0);
+
+    await act(async () => {
+      statusPill().props.onPress();
+    });
+    expect(radios()).toHaveLength(3);
+    expect(chip("Todas").props.accessibilityState).toEqual({ checked: true });
+
+    await act(async () => {
+      chip("Inativas").props.onPress();
+    });
+
+    expect(listProperties).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1, pageSize: 10, filters: expect.objectContaining({ status: "inactive" }) }),
+    );
+    expect(hasText("Situação: Inativas")).toBe(true);
+    expect(hasText('"Todas" inclui ativos e inativos.')).toBe(false);
+    expect(radios()).toHaveLength(0);
+  });
+
+  it("o painel não tem a situação; \"Ver N propriedades\" conta com a busca e a situação da pílula", async () => {
     useUserPermissionsState.mockReturnValue(permissionsState(READER));
     listProperties.mockImplementation(async ({ pageSize, filters }) =>
       pageSize === 1
-        ? page([], filters.status === "inactive" ? 12 : 58)
+        ? page([], filters.type === "hotel" ? 12 : 58)
         : page([PROPERTY], 58),
     );
 
     await render();
+    await act(async () => {
+      statusPill().props.onPress();
+    });
+    await act(async () => {
+      chip("Inativas").props.onPress();
+    });
     const searchInput = renderer.root.find(
       (node) => node.props.placeholder === "Buscar propriedade" && node.props.onChangeText,
     );
@@ -463,49 +513,45 @@ describe("painel \"Filtrar propriedades\" (TASK-ORG-029; PROP 01.1)", () => {
     await openPanel();
 
     expect(hasText("Filtrar propriedades")).toBe(true);
-    // SPEC-019, história 1: "Todas" é o padrão e a lista abre com `status=all`.
-    expect(chip("Todas").props.accessibilityState).toEqual({ checked: true });
-    expect(
-      renderer.root.findAll((node) => node.props.accessibilityRole === "radio" && node.props.onPress),
-    ).toHaveLength(3);
-    expect(listProperties).toHaveBeenCalledWith(
-      expect.objectContaining({ pageSize: 10, filters: expect.objectContaining({ status: "all" }) }),
-    );
-    expect(hasText("Ver 58 propriedades")).toBe(true);
+    expect(radios()).toHaveLength(0);
     // Com o painel aberto, o total e a ordenação saem de cima da lista.
     expect(texts()).not.toContain("58 propriedades encontradas");
 
-    const listCallsBefore = listProperties.mock.calls.filter(([args]) => args.pageSize !== 1).length;
+    const InlineSelect = require("@/components/ui/InlineSelect").default;
     await act(async () => {
-      chip("Inativas").props.onPress();
+      renderer.root
+        .find((node) => node.type === InlineSelect && node.props.label === "Tipo de propriedade")
+        .props.onChange("hotel");
     });
 
     expect(listProperties).toHaveBeenLastCalledWith(
-      expect.objectContaining({ pageSize: 1, search: "Rede", filters: expect.objectContaining({ status: "inactive" }) }),
+      expect.objectContaining({
+        pageSize: 1,
+        search: "Rede",
+        filters: expect.objectContaining({ type: "hotel", status: "inactive" }),
+      }),
     );
     expect(hasText("Ver 12 propriedades")).toBe(true);
     expect(hasText("Limpar (1)")).toBe(true);
-    // A lista só muda ao aplicar.
-    expect(listProperties.mock.calls.filter(([args]) => args.pageSize !== 1)).toHaveLength(listCallsBefore);
-
-    const Button = require("@/components/ui/Button").default;
-    await act(async () => {
-      renderer.root.find((node) => node.type === Button && node.props.label === "Ver 12 propriedades").props.onPress();
-    });
-
-    expect(listProperties).toHaveBeenLastCalledWith(
-      expect.objectContaining({ page: 1, pageSize: 10, filters: expect.objectContaining({ status: "inactive" }) }),
-    );
   });
 
-  it("\"Limpar (n)\" volta ao padrão e aplica na lista", async () => {
+  it("\"Limpar (n)\" volta tipo e região ao padrão, mantém a situação e aplica na lista", async () => {
     useUserPermissionsState.mockReturnValue(permissionsState(READER));
     listProperties.mockImplementation(async () => page([PROPERTY], 58));
 
     await render();
-    await openPanel();
     await act(async () => {
-      chip("Inativas").props.onPress();
+      statusPill().props.onPress();
+    });
+    await act(async () => {
+      chip("Ativas").props.onPress();
+    });
+    await openPanel();
+    const InlineSelect = require("@/components/ui/InlineSelect").default;
+    await act(async () => {
+      renderer.root
+        .find((node) => node.type === InlineSelect && node.props.label === "Tipo de propriedade")
+        .props.onChange("hotel");
     });
     const Button = require("@/components/ui/Button").default;
     await act(async () => {
@@ -519,9 +565,8 @@ describe("painel \"Filtrar propriedades\" (TASK-ORG-029; PROP 01.1)", () => {
     });
 
     expect(hasText("Limpar (1)")).toBe(false);
-    expect(chip("Todas").props.accessibilityState).toEqual({ checked: true });
     const listCalls = listProperties.mock.calls.filter(([args]) => args.pageSize === 10);
-    expect(listCalls[listCalls.length - 1][0].filters.status).toBe("all");
+    expect(listCalls[listCalls.length - 1][0].filters).toMatchObject({ type: "", status: "active" });
   });
 });
 
