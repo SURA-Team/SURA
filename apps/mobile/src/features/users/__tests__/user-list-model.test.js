@@ -248,3 +248,16 @@ describe("filtros iniciais pela rota", () => {
     expect(initialUserFilters()).toEqual(EMPTY_USER_FILTERS);
   });
 });
+
+// "Ver colaboradores" do bloqueio da inativação do setor (SPEC-006, D15).
+describe("filtros iniciais pela rota (SPEC-006)", () => {
+  it("com `sectorId`, abre com o filtro de setor aplicado (SPEC-006, D15)", () => {
+    expect(initialUserFilters({ sectorId: "sector-recepcao" })).toEqual({
+      ...EMPTY_USER_FILTERS,
+      sectorId: "sector-recepcao",
+    });
+    expect(toServiceFilters(initialUserFilters({ sectorId: ["sector-recepcao"] }))).toEqual({
+      filters: { sectorId: "sector-recepcao" },
+    });
+  });
+});

@@ -200,3 +200,24 @@ describe("lista de usuários aberta pela propriedade (SPEC-005, história 3, cen
     expect(texts()).toContain(property.name);
   });
 });
+
+describe("lista de usuários aberta pelo setor (SPEC-006, história 3, cenário 5)", () => {
+  it("com `sectorId` na rota, já filtra pelo setor e mostra o chip", async () => {
+    jest
+      .spyOn(permissionsService, "getUserGrants")
+      .mockResolvedValue([{ code: PERMISSIONS.USERS_READ }]);
+    const list = jest.spyOn(usersService, "listUsers");
+    const { sectors } = await usersService.getUserFilterOptions();
+    const sector = sectors[0];
+
+    await render(UsersScreen, { sectorId: sector.id });
+    await act(async () => {});
+
+    expect(list).toHaveBeenCalledWith(
+      expect.objectContaining({ filters: { sectorId: sector.id } }),
+      expect.anything(),
+    );
+    // O chip mostra só o nome, como o da propriedade (SPEC-015).
+    expect(texts()).toContain(sector.name);
+  });
+});

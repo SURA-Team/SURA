@@ -238,3 +238,18 @@ def test_ServicoDeUsuariosForaDoArDaNullEAbreOCircuito(integ: IntegrationContext
     assert listed.status_code == 200
     assert listed.json()["data"]["items"][0]["collaboratorsCount"] is None
     assert len(integ.users.requests) == calls
+
+
+def test_RelatorioComServicoDeUsuariosForaDoArDeixaColaboradoresVazio(
+    api: ContractContext,
+) -> None:
+    # SPEC-006, história 5 (caso de borda; D3): o relatório sai, só sem a contagem.
+    _create(api, "Recepção")
+    api.sector_collaborators.available = False
+
+    response = api.client.get("/api/v1/sectors/report", headers=api.headers())
+
+    assert response.status_code == 200
+    lines = response.content.decode("utf-8-sig").split("\r\n")
+    assert lines[0] == "Setor;Tipo;Presença;Propriedades;Colaboradores;Status"
+    assert lines[1] == "Recepção;Operacional;;0;;Ativo"

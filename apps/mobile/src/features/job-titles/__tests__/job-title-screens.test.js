@@ -467,3 +467,13 @@ describe("reativação de cargo", () => {
     expect(texts()).toContain("Auditor Noturno");
   });
 });
+
+// SPEC-006, D12: o ReviewStepForm ganhou progresso e barra fixa opcionais; o
+// cadastro de cargo continua sem eles.
+describe("cadastro de cargo sem as opções novas do ReviewStepForm", () => {
+  it("não mostra o texto de progresso", async () => {
+    await render(NewJobTitleScreen);
+
+    expect(texts().some((text) => text.startsWith("Etapa "))).toBe(false);
+  });
+});

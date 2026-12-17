@@ -778,3 +778,29 @@ describe("Perfis → permissões do perfil", () => {
     expect(renderer.root.findAll((node) => node.props.accessibilityRole === "checkbox")).toHaveLength(0);
   });
 });
+
+// SPEC-006, D7: Vínculos → Setores continua só com os setores ativos, sem
+// "Todas", enquanto a lista de setores passa a abrir em "Todas".
+describe("Vínculos → Setores, sem a situação \"Todas\"", () => {
+  const sectorsService = require("@/services/sectors/sectors-service");
+  const FilterPanel = require("@/components/ui/FilterPanel").default;
+  const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
+  const LinkSectorsScreen = require("../../../app/links/sectors/index").default;
+
+  it("a primeira chamada não envia `status` e o filtro não oferece \"Todas\"", async () => {
+    const list = jest.spyOn(sectorsService, "listSectors");
+    await render(LinkSectorsScreen);
+    await act(async () => {});
+
+    expect(list.mock.calls[0][0].filters.status).toBe("");
+    await act(async () => {
+      renderer.root.findByType(SearchFilterBar).props.onFilterPress();
+    });
+    const status = renderer.root
+      .findByType(FilterPanel)
+      .props.fields.find((field) => field.key === "status");
+
+    expect(status.options.map((option) => option.label)).toEqual(["Ativas", "Inativas"]);
+    list.mockRestore();
+  });
+});
