@@ -1126,9 +1126,12 @@ describe("telas das categorias", () => {
       expect(texts().filter((text) => text === "Hóspedes VIP")).toHaveLength(1);
     });
 
-    it("tocar numa mensagem abre a conversa dela", async () => {
+    it("tocar numa mensagem abre a conversa nela", async () => {
       const vip = await saved.createMessageCategory({ name: "Hóspedes VIP" }, ADMIN);
       await saved.setMessageCategories(IDS.group, "msg-group-1", { categoryIds: [vip.id] }, ADMIN);
+      const {
+        items: [item],
+      } = await saved.listCategoryMessages(vip.id, {}, ADMIN);
       await renderScreen(CategoryMessagesScreen, ADMIN_USER, { categoryId: vip.id });
 
       const [row] = screen.root.findAll(
@@ -1140,7 +1143,7 @@ describe("telas das categorias", () => {
       );
       await act(async () => row.props.onPress());
 
-      expect(router.push).toHaveBeenCalledWith(`/chat/${IDS.group}`);
+      expect(router.push).toHaveBeenCalledWith(`/chat/${IDS.group}?open=message&seq=${item.message.seq}`);
     });
 
     it("vazia: Nenhuma mensagem nesta categoria (CHAT 34.17)", async () => {

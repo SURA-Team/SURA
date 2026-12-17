@@ -8,6 +8,7 @@ import PageHeading from "@/components/ui/PageHeading";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import { ListCard, OfflineBanner, SkeletonRows } from "@/features/chat/components/ChatParts";
 import SavedMessageRow from "@/features/chat/components/SavedMessageRow";
+import { messageRouteOf } from "@/features/chat/history-presentation";
 import { LOAD_FAILURE, loadFailureOf } from "@/features/chat/conversation-presentation";
 import useMessageCategories from "@/features/chat/useMessageCategories";
 import useSavedMessages from "@/features/chat/useSavedMessages";
@@ -57,7 +58,13 @@ export default function CategoryMessagesScreen() {
 
   function openConversation(item) {
     const conversationId = item.conversation?.id ?? item.message?.conversationId;
-    if (conversationId) router.push(`/chat/${encodeURIComponent(conversationId)}`);
+    if (!conversationId) return;
+
+    // Abre em volta da mensagem, como a favorita (`aroundSeq` da SPEC-026).
+    const seq = item.message?.seq;
+    router.push(
+      Number.isInteger(seq) ? messageRouteOf(conversationId, seq) : `/chat/${encodeURIComponent(conversationId)}`,
+    );
   }
 
   async function unfavorite(item) {
