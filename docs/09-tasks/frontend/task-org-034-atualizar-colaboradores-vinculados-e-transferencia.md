@@ -14,7 +14,7 @@ tags:
 
 # TASK-ORG-034 — Atualizar os colaboradores vinculados e a transferência conforme a revisão de telas
 
-Substituída pela spec specs/018-transferencia-de-colaboradores/ (ADR-039).
+Substituída pela [SPEC-018 — Transferência de colaboradores](../../../specs/018-transferencia-de-colaboradores/spec.md) (ADR-039).
 
 ## Objetivo
 

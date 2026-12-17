@@ -295,7 +295,7 @@ describe("conclusão (cenários 1.5 e 1.6)", () => {
     expect(texts()).not.toContain("Carlos Menezes");
     await settle();
 
-    expect(texts()).toContain("0 de 3 selecionados");
+    expect(texts()).toContain("0 de 4 selecionados");
     expect(texts()).toContain("Otávio Prates");
     expect(texts()).not.toContain("Carlos Menezes");
     expect(texts()).not.toContain("Fernanda Lima");
@@ -340,7 +340,7 @@ describe("volta à lista depois do resultado", () => {
     expect(texts()).toContain("1 colaborador transferido.");
     // Quem foi recusado continua na lista e marcado; a contagem já é a nova.
     expect(row(FERNANDA.row).props.accessibilityState).toEqual({ checked: true });
-    expect(texts()).toContain("1 de 4 selecionado");
+    expect(texts()).toContain("1 de 5 selecionado");
     expect(button("Transferir").props.label).toBe("Transferir (1)");
   });
 
@@ -430,7 +430,7 @@ describe("volta à lista depois do resultado", () => {
     );
 
     await goBack();
-    expect(texts()).toContain("1 de 5 selecionado");
+    expect(texts()).toContain("1 de 6 selecionado");
     expect(row(CARLOS.row)).toBeDefined();
   });
 

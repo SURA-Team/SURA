@@ -558,7 +558,7 @@ sempre dentro do prazo e "expirado" sempre fora dele.
 | Transferência indisponível | Transferir **Paulo Indisponível** | 503 `SERVICE_UNAVAILABLE`; o vínculo continua o mesmo |
 | Fora do alcance | Transferir **Patrícia Alves**, da Sede São Paulo (`MOCK_TRANSFER_OUT_OF_REACH_EMAIL`) | 403 `FORBIDDEN`, sempre |
 | Vínculo mudou | `transferUser` com `expectedLink` diferente do vínculo atual | 409 `USER_LINK_CHANGED`; incompleto ou com campo desconhecido, 400 `VALIDATION_ERROR` em `expectedLink` |
-| Transferência em lote | `/properties/property-4/collaborators` (Rede Andrade Manaus), com `admin@sura.test` | Cinco colaboradores, um sem nome, e o bloco de convites. Para a Rede Andrade Belém, todos vão. Para uma sede, quem é da Recepção é recusado, porque o setor não existe lá |
+| Transferência em lote | `/properties/property-4/collaborators` (Rede Andrade Manaus), com `admin@sura.test` | Seis colaboradores, um sem nome, e o bloco de convites. Para a Rede Andrade Belém, todos vão. Para uma sede, quem é da Recepção é recusado, porque o setor não existe lá |
 | E-mail já usado | Convidar `carlos.menezes@redeandrade.com.br` ou `debora.campos@gmail.com` | 409 `USER_EMAIL_ALREADY_IN_USE` |
 | Convite pendente | Convidar `ana.lima@gmail.com` | 409 `USER_INVITATION_ALREADY_PENDING` |
 | Usuário inativo | Convidar `joao.pereira@redeandrade.com.br` | 409 `USER_EMAIL_BELONGS_TO_INACTIVE_USER` |

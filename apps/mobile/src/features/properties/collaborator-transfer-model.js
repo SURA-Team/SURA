@@ -95,19 +95,39 @@ export function resultsToRetry(results) {
       id: result.id,
       status: TRANSFER_STATUS.PENDING,
       ...(result.unanswered ? { unanswered: true } : null),
+      ...(result.stillFinishing ? { stillFinishing: true } : null),
       ...(result.failure ? { stoppedBatch: true } : null),
     };
   });
 }
 
+/** Por que o lote parou, para o texto do resultado. */
+export const STOP_CAUSE = Object.freeze({
+  CONNECTION: "connection",
+  SESSION_ENDED: "sessionEnded",
+  RATE_LIMITED: "rateLimited",
+  SERVICE: "service",
+});
+
 /**
- * Se o lote parou por falta de conexão. O tempo esgotado também vem sem `status`,
- * mas a causa é a demora do serviço.
+ * Causa da parada do lote. O tempo esgotado também vem sem `status`, mas a causa
+ * é a demora do serviço. A sessão encerrada já levou o app ao login (cliente
+ * HTTP), e o 429 é o excesso de pedidos (ADR-009): nenhum dos dois é o serviço
+ * indisponível.
  */
+export function stopCause(results) {
+  const failure = results.find((result) => result.failure)?.failure;
+
+  if (failure?.status === 0 && failure.code !== "REQUEST_TIMEOUT") return STOP_CAUSE.CONNECTION;
+  if (failure?.status === 401) return STOP_CAUSE.SESSION_ENDED;
+  if (failure?.status === 429) return STOP_CAUSE.RATE_LIMITED;
+
+  return STOP_CAUSE.SERVICE;
+}
+
+/** Se o lote parou por falta de conexão. */
 export function hasLostConnection(results) {
-  return results.some(
-    ({ failure }) => failure?.status === 0 && failure.code !== "REQUEST_TIMEOUT",
-  );
+  return stopCause(results) === STOP_CAUSE.CONNECTION;
 }
 
 /**

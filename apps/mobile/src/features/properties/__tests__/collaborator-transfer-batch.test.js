@@ -265,6 +265,7 @@ describe("nova tentativa (D7)", () => {
       id: "sem-resposta",
       status: TRANSFER_STATUS.NOT_PROCESSED,
       unanswered: true,
+      stillFinishing: true,
     });
 
     const transfer = jest.fn().mockRejectedValue(SAME_DESTINATION);
@@ -275,6 +276,29 @@ describe("nova tentativa (D7)", () => {
     );
     expect(idsOf(transfer)).toEqual(["sem-resposta"]);
     expect(confirmed[0].status).toBe(TRANSFER_STATUS.TRANSFERRED);
+  });
+
+  it("a segunda resposta igual seguida vira recusa, e não fica sem motivo", async () => {
+    const batch = batchOf(item("sem-resposta"));
+    const { results } = await retryAfter(
+      batch,
+      [refusal(0, "REQUEST_TIMEOUT")],
+      [refusal(409, "USER_INVALID_STATE")],
+    );
+    expect(results[0].status).toBe(TRANSFER_STATUS.NOT_PROCESSED);
+
+    const transfer = jest.fn().mockRejectedValue(refusal(409, "USER_INVALID_STATE"));
+    const again = await createTransferBatchRunner(transfer).run(
+      batch,
+      () => {},
+      resultsToRetry(results),
+    );
+
+    expect(again[0]).toEqual({
+      id: "sem-resposta",
+      status: TRANSFER_STATUS.REFUSED,
+      reason: TRANSFER_REASON.LINK_CHANGED,
+    });
   });
 
   it("a marca de sem resposta continua se a nova tentativa também para", async () => {

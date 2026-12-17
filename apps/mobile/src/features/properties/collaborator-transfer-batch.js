@@ -45,9 +45,11 @@ function sendingOrder(results) {
  * - `stop()`: não começa o próximo colaborador; o da vez termina. Os que faltam
  *   ficam não processados.
  *
- * Resultado: `{ id, status, warnings?, reason?, failure?, unanswered? }`, com
- * `reason` (`TRANSFER_REASON`) no recusado, `failure` (`{ status, code }`) em
- * quem parou o lote e `unanswered` em quem ficou sem resposta, agora ou antes.
+ * Resultado: `{ id, status, warnings?, reason?, failure?, unanswered?,
+ * stillFinishing? }`, com `reason` (`TRANSFER_REASON`) no recusado, `failure`
+ * (`{ status, code }`) em quem parou o lote, `unanswered` em quem ficou sem
+ * resposta, agora ou antes, e `stillFinishing` em quem, sem resposta antes,
+ * recebeu `USER_INVALID_STATE` na nova tentativa.
  *
  * @param {(userId: string, input: object) => Promise<{ warnings?: object[] }>} transfer
  */
@@ -55,7 +57,7 @@ export function createTransferBatchRunner(transfer) {
   let isRunning = false;
   let isStopped = false;
 
-  async function transferItem(batch, item, wasUnanswered) {
+  async function transferItem(batch, item, { unanswered: wasUnanswered, stillFinishing } = {}) {
     // Sem cargo não há corpo válido: a recusa é daqui, sem chamada (D4).
     if (!item.jobTitleId) {
       return { status: TRANSFER_STATUS.REFUSED, reason: TRANSFER_REASON.JOB_TITLE_MISSING };
@@ -75,9 +77,11 @@ export function createTransferBatchRunner(transfer) {
         if (wasUnanswered && reason === TRANSFER_REASON.ALREADY_THERE) {
           return { status: TRANSFER_STATUS.TRANSFERRED, warnings: [] };
         }
-        // Ainda não dá para saber: a próxima tentativa confirma.
-        if (wasUnanswered && isStillFinishing(error)) {
-          return { status: TRANSFER_STATUS.NOT_PROCESSED, unanswered: true };
+        // Ainda não dá para saber: a próxima tentativa confirma. Na segunda resposta
+        // igual seguida, o servidor já concluiu, e o vínculo é outro: vira recusa,
+        // para a pessoa não ficar sempre sem motivo.
+        if (wasUnanswered && isStillFinishing(error) && !stillFinishing) {
+          return { status: TRANSFER_STATUS.NOT_PROCESSED, unanswered: true, stillFinishing: true };
         }
 
         return { status: TRANSFER_STATUS.REFUSED, reason };
@@ -103,7 +107,7 @@ export function createTransferBatchRunner(transfer) {
         if (isStopped) break;
         const item = batch.items[index];
 
-        const result = await transferItem(batch, item, results[index].unanswered);
+        const result = await transferItem(batch, item, results[index]);
         results = results.map((current, position) =>
           position === index ? { id: item.id, ...result } : current,
         );

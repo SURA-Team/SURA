@@ -10,7 +10,8 @@ import {
   TRANSFER_STATUS,
   concludeBatch,
   countByStatus,
-  hasLostConnection,
+  STOP_CAUSE,
+  stopCause,
   hasStaleRefusal,
 } from "@/features/properties/collaborator-transfer-model";
 import {
@@ -117,7 +118,7 @@ const CIRCLES = Object.freeze({
 });
 
 /** Ícone e textos de cada conclusão (PROP 18.20 a 18.23). */
-function headingOf({ conclusion, items, destination, results, transferredCount, originName, lostConnection }) {
+function headingOf({ conclusion, items, destination, results, transferredCount, originName, cause }) {
   switch (conclusion) {
     case BATCH_CONCLUSION.COMPLETED:
       return {
@@ -128,8 +129,8 @@ function headingOf({ conclusion, items, destination, results, transferredCount, 
     case BATCH_CONCLUSION.INTERRUPTED:
       return {
         circle: CIRCLES.warning,
-        icon: lostConnection ? "offline" : "alert",
-        ...interruptedTexts(lostConnection),
+        icon: cause === STOP_CAUSE.CONNECTION ? "offline" : "alert",
+        ...interruptedTexts(cause),
       };
     case BATCH_CONCLUSION.PARTIAL:
       return {
@@ -159,7 +160,7 @@ export default function TransferBatchResult({
   const conclusion = concludeBatch(results);
   const isCompleted = conclusion === BATCH_CONCLUSION.COMPLETED;
   const isInterrupted = conclusion === BATCH_CONCLUSION.INTERRUPTED;
-  const lostConnection = hasLostConnection(results);
+  const cause = stopCause(results);
   const people = items.map((item, index) => ({ item, result: results[index] }));
   const transferred = people
     .filter(({ result }) => result.status === TRANSFER_STATUS.TRANSFERRED)
@@ -174,7 +175,7 @@ export default function TransferBatchResult({
       lines: [
         result.status === TRANSFER_STATUS.REFUSED
           ? describeReason(result.reason)
-          : notProcessedText(result, lostConnection),
+          : notProcessedText(result, cause),
       ],
     }));
   const { circle, icon, title, description } = headingOf({
@@ -184,7 +185,7 @@ export default function TransferBatchResult({
     results,
     transferredCount: transferred.length,
     originName,
-    lostConnection,
+    cause,
   });
 
   return (
@@ -200,7 +201,7 @@ export default function TransferBatchResult({
         <Text accessibilityRole="header" style={styles.title}>
           {title}
         </Text>
-        <Text style={styles.description}>{description}</Text>
+        {description ? <Text style={styles.description}>{description}</Text> : null}
 
         <PeopleSection people={transferred} title="TRANSFERIDOS" transferred />
         <PeopleSection

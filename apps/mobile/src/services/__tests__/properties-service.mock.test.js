@@ -995,26 +995,27 @@ describe("SPEC-018 — listPropertyLinkedUsers (mock)", () => {
     // Rede Andrade Manaus também tem convites, pendentes e cancelado, que não
     // entram. Débora Campos ainda não fez o autocadastro: vem sem nome.
     expect(await namesOf()).toEqual([
+      "Bruno Tavares",
       "Carlos Menezes",
       "Fernanda Lima",
       "Otávio Prates",
       "Rafael Costa",
       null,
     ]);
-    expect(await usersOf("property-4", LINKED_STATUSES)).toBe(5);
+    expect(await usersOf("property-4", LINKED_STATUSES)).toBe(6);
   });
 
   it("devolve os campos do `LinkedUser`, com o setor e o cargo do vínculo", async () => {
     const { items } = await listPropertyLinkedUsers("property-4", { pageSize: 10 }, ADMIN);
 
-    expect(items[0]).toEqual({
+    expect(items[1]).toEqual({
       id: "user-2",
       name: "Carlos Menezes",
       email: "carlos.menezes@redeandrade.com.br",
       sector: { id: "sector-recepcao", name: "Recepção" },
       jobTitle: { id: "job-title-recepcionista", name: "Recepcionista" },
     });
-    expect(items[4]).not.toHaveProperty("name");
+    expect(items[5]).not.toHaveProperty("name");
   });
 
   it("sem `users.personalData.read`, o e-mail não existe no objeto", () => {
@@ -1022,15 +1023,15 @@ describe("SPEC-018 — listPropertyLinkedUsers (mock)", () => {
     // conferida na função que monta os itens.
     const { items } = listPropertyUserLinks("property-4", { page: 1, pageSize: 10 }, MANAGER);
 
-    expect(items).toHaveLength(5);
+    expect(items).toHaveLength(6);
     items.forEach((item) => expect(item).not.toHaveProperty("email"));
   });
 
   it("pagina e busca no nome, sem diferenciar maiúsculas e acentos", async () => {
-    const second = await listPropertyLinkedUsers("property-4", { page: 2, pageSize: 2 }, ADMIN);
+    const third = await listPropertyLinkedUsers("property-4", { page: 3, pageSize: 2 }, ADMIN);
 
-    expect(second.items.map((item) => item.name)).toEqual(["Otávio Prates", "Rafael Costa"]);
-    expect(second.pagination).toEqual({ page: 2, pageSize: 2, totalItems: 5, totalPages: 3 });
+    expect(third.items.map((item) => item.name)).toEqual(["Rafael Costa", undefined]);
+    expect(third.pagination).toEqual({ page: 3, pageSize: 2, totalItems: 6, totalPages: 3 });
     expect(await namesOf({ search: "OTAVIO" })).toEqual(["Otávio Prates"]);
     // Não procura no e-mail nem no cargo.
     expect(await namesOf({ search: "redeandrade" })).toEqual([]);

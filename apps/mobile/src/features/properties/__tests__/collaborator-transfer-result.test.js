@@ -267,9 +267,9 @@ describe("lote interrompido (cenário 3.2; PROP 18.22)", () => {
   });
 
   it.each([
-    [429, "RATE_LIMITED"],
     // O cliente HTTP desiste sem `status`, mas a internet não caiu.
     [0, "REQUEST_TIMEOUT"],
+    [503, "SERVICE_UNAVAILABLE"],
   ])("falha do serviço (%i %s): a causa é a do PROP 18.09 (DEC-109 q3)", async (status, code) => {
     await send([MARINA, CARLOS], refusal(status, code));
 
@@ -283,6 +283,30 @@ describe("lote interrompido (cenário 3.2; PROP 18.22)", () => {
     );
     expect(texts().some((text) => text.startsWith("TRANSFERIDOS"))).toBe(false);
     expect(texts().join(" ")).not.toContain("internet");
+  });
+
+  it("excesso de pedidos (429): não aparece como serviço indisponível", async () => {
+    await send([MARINA, CARLOS], refusal(429, "RATE_LIMITED"));
+
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "A transferência foi interrompida",
+        "Aguarde alguns minutos e tente novamente.",
+        "AINDA NÃO TRANSFERIDOS (2)",
+        "Não foi transferido.",
+      ]),
+    );
+    expect(texts().join(" ")).not.toContain("indisponível");
+    expect(texts().join(" ")).not.toContain("internet");
+  });
+
+  it("sessão encerrada (401): não aparece como serviço indisponível", async () => {
+    await send([MARINA, CARLOS], refusal(401, "SESSION_ENDED"));
+
+    expect(texts()).toEqual(
+      expect.arrayContaining(["A transferência foi interrompida", "Não foi transferido."]),
+    );
+    expect(texts().join(" ")).not.toContain("indisponível");
   });
 
   it("na nova tentativa, quem já está no destino conta como transferido (D7)", async () => {

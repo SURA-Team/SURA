@@ -3,6 +3,8 @@
 // têm o mesmo gênero. Os motivos de recusa ficam em
 // `collaborator-transfer-reasons.js`.
 
+import { STOP_CAUSE } from "./collaborator-transfer-model";
+
 const PENDING_NAME = "Cadastro pendente";
 // Nomes escritos por extenso numa frase; os demais entram na quantidade.
 const NAMES_IN_SENTENCE = 2;
@@ -103,16 +105,25 @@ export function partialTexts({ transferredCount, originName, staysInOrigin }) {
   };
 }
 
+const INTERRUPTED_DESCRIPTIONS = Object.freeze({
+  [STOP_CAUSE.CONNECTION]:
+    "A internet caiu no meio da transferência. Confira quem foi transferido antes de tentar novamente.",
+  // Sem frame: o texto do excesso de pedidos já usado no app (recuperação de senha).
+  [STOP_CAUSE.RATE_LIMITED]: "Aguarde alguns minutos e tente novamente.",
+  // A sessão encerrada já levou o app ao login: nada a acrescentar ao título.
+  [STOP_CAUSE.SESSION_ENDED]: "",
+  [STOP_CAUSE.SERVICE]:
+    "Serviço indisponível no momento. Confira quem foi transferido antes de tentar novamente em alguns instantes.",
+});
+
 /**
  * Lote interrompido (PROP 18.22). Na falha do serviço, e não da conexão, a causa
- * é a do PROP 18.09 (DEC-109, q3).
+ * é a do PROP 18.09 (DEC-109, q3). A sessão encerrada e o 429 não têm frame.
  */
-export function interruptedTexts(isConnectionFailure) {
+export function interruptedTexts(cause) {
   return {
     title: "A transferência foi interrompida",
-    description: isConnectionFailure
-      ? "A internet caiu no meio da transferência. Confira quem foi transferido antes de tentar novamente."
-      : "Serviço indisponível no momento. Confira quem foi transferido antes de tentar novamente em alguns instantes.",
+    description: INTERRUPTED_DESCRIPTIONS[cause] ?? INTERRUPTED_DESCRIPTIONS[STOP_CAUSE.SERVICE],
   };
 }
 
@@ -120,12 +131,13 @@ export function interruptedTexts(isConnectionFailure) {
  * Por que o colaborador não foi processado. De quem ficou sem resposta, não dá
  * para dizer que não foi transferido (D7): a nova tentativa confirma.
  */
-export function notProcessedText({ unanswered }, isConnectionFailure) {
+export function notProcessedText({ unanswered }, cause) {
   if (unanswered) return "A resposta não chegou. Tente novamente para confirmar.";
+  if (cause === STOP_CAUSE.CONNECTION) return "Não foi transferido: a internet caiu antes.";
+  if (cause === STOP_CAUSE.SERVICE) return "Não foi transferido: o serviço ficou indisponível antes.";
 
-  return isConnectionFailure
-    ? "Não foi transferido: a internet caiu antes."
-    : "Não foi transferido: o serviço ficou indisponível antes.";
+  // Sessão encerrada ou 429: sem frame, só o começo do texto do PROP 18.22.
+  return "Não foi transferido.";
 }
 
 /** Ninguém transferido (PROP 18.23). */
