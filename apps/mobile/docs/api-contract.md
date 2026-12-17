@@ -402,12 +402,13 @@ ao mock: o servidor deriva papéis e identidade do access token.
 
 Divergências conhecidas:
 
-- `getUserFilterOptions`, `getInvitationOptions` e `getUserTransferOptions`
-  existem no contrato desde a SPEC-019, e o mock já as segue, pelo adaptador
-  `services/users/structure-options.js`. No modo real, só a transferência já
-  chama a sua (abaixo); até as tarefas de tela da SPEC-019, `getUserFilterOptions` e `getInvitationOptions` são montadas com `listProperties`, `listSectors`,
-  `listJobTitles`, `getPropertyTypeSectors` e `getSectorJobTitles`, de
-  Estrutura Organizacional. O escopo do convite (seção 5.1 da Especificação de
+- `getUserFilterOptions` (`GET /users/filter-options`), `getInvitationOptions`
+  (`GET /users/invitation-options`) e `getUserTransferOptions`
+  (`GET /users/{id}/transfer-options`) existem no contrato desde a SPEC-019. A
+  API e o mock passam pelo mesmo adaptador, `services/users/structure-options.js`,
+  e cada tela faz uma só chamada de opções, sem as listagens de Estrutura
+  Organizacional. O filtro recebe também a árvore (`tree`), com que restringe
+  setor e cargo ao que está acima deles (USR 19.02). O escopo do convite (seção 5.1 da Especificação de
   UX/UI — Usuários) vem de `resolveInvitationScope`
   (`features/users/invitation-scope.js`), pelas concessões de
   `users.invitations.create` e pelo vínculo da própria pessoa; um `scope`

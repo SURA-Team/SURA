@@ -520,15 +520,15 @@ entre a API (`users-service.api.js`) e o mock, como as demais.
 As três operações de opções seguem o contrato de Usuários desde a SPEC-019. No
 mock, elas montam a resposta no formato do contrato (`StructureOptions` e
 `TransferOptions`) e passam pelo adaptador `services/users/structure-options.js`,
-o mesmo que o modo real vai usar. No modo real, ainda são montadas a partir de
-Estrutura Organizacional (veja [api-contract.md](api-contract.md#usuários)):
+o mesmo que o modo real usa, com uma chamada por tela (veja
+[api-contract.md](api-contract.md#usuários)):
 
 - `getInvitationOptions(context)`: o que o escopo trava, em `scope`, e as
   propriedades, setores e cargos ativos no alcance. Com escopo, só os cargos
   inferiores ao da conta (ADR-030).
 - `getUserFilterOptions(context)`: propriedades, setores e cargos dos filtros da
-  lista, no alcance da conta, com todos os cargos do setor. Sem `context`, como
-  nas telas atuais, nada é cortado.
+  lista, no alcance da conta, com todos os cargos do setor, e a árvore (`tree`).
+  Sem `context`, nada é cortado.
 - `getTransferOptions(userId, context)`: os destinos da transferência, cortados
   como no convite, e `current`, o vínculo oficial do usuário (TASK-USER-018,
   SPEC-019); exige `users.users.transfer`, devolve 404 para usuário que não
