@@ -66,7 +66,7 @@ description: "Lista de tarefas da SPEC-017 — Autocadastro no primeiro acesso"
 - [X] T007 [P] [US1] Teste de tela do cenário 2 (dados válidos + "Continuar" → Endereço, etapa Dados marcada como concluída no indicador) em `apps/mobile/src/features/first-access/__tests__/registration-screen.test.js`
 - [X] T008 [P] [US1] Teste de tela do cenário 3 ("Editar" de cada bloco da Revisão volta à etapa com os dados mantidos) e do caso de borda "voltar a uma etapa anterior mantém os dados" em `apps/mobile/src/features/first-access/__tests__/registration-screen.test.js`
 - [X] T009 [P] [US1] Teste de tela do cenário 4 ("Criar conta" com sucesso → USR 17.20 com "Ir para o início"; antes da resposta, a home não é aberta) e do caso de borda "o app fecha antes da conclusão e volta ao formulário" (o `accessStage` continua de cadastro pendente) em `apps/mobile/src/features/first-access/__tests__/registration-screen.test.js`
-- [ ] T010 [US1] Teste do cenário 5 (barra de ação fixa no rodapé): automatizar que os botões de ação ficam fora do conteúdo rolável em `apps/mobile/src/features/first-access/__tests__/registration-screen.test.js`; verificação manual num aparelho Android e num iOS, rolando cada etapa, com o resultado na descrição do PR
+- [X] T010 [US1] Teste do cenário 5 (barra de ação fixa no rodapé): automatizar que os botões de ação ficam fora do conteúdo rolável em `apps/mobile/src/features/first-access/__tests__/registration-screen.test.js`; verificação manual num aparelho Android e num iOS, rolando cada etapa, com o resultado na descrição do PR
 
 ### Implementação da história de usuário 1
 
