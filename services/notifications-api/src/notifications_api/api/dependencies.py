@@ -19,10 +19,15 @@ from sqlalchemy.orm import Session, sessionmaker
 from sura_common.service_auth import ServiceTokenProvider
 from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
 
+from notifications_api.application.dispatch_notifications import (
+    DispatchNotifications,
+    DispatchPolicy,
+)
 from notifications_api.application.ports.identity import (
     AccessTokenRejectedError,
     Identity,
 )
+from notifications_api.application.ports.push_sender import PushSender
 from notifications_api.application.ports.repositories import UnitOfWork
 from notifications_api.application.ports.user_directory import UserDirectory
 from notifications_api.domain.catalog import CATALOG, Catalog
@@ -43,7 +48,9 @@ from notifications_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
 )
+from notifications_api.infrastructure.json_logging import json_stdout_logger
 from notifications_api.infrastructure.postgres_unit_of_work import PostgresUnitOfWork
+from notifications_api.infrastructure.push.routing_sender import build_push_sender
 from notifications_api.settings import (
     DependencySettings,
     NotificationsSettings,
@@ -145,6 +152,46 @@ def get_identity() -> Identity:
         circuit_breaker=build_circuit_breaker(settings.auth_api),
         max_retries=settings.auth_api.max_retries,
         failure_log=DependencyFailureLog("auth-api", env=settings.sura_env),
+    )
+
+
+@lru_cache
+def get_push_sender() -> PushSender:
+    """Emissor do ambiente (D8): simulado em `local` e `test`; FCM e APNs fora deles."""
+
+    return build_push_sender(get_notifications_settings())
+
+
+def build_dispatch_policy(settings: NotificationsSettings) -> DispatchPolicy:
+    return DispatchPolicy(
+        lease_seconds=settings.dispatch_lease_seconds,
+        retry_min_seconds=settings.dispatch_retry_min_seconds,
+        retry_max_seconds=settings.dispatch_retry_max_seconds,
+        batch_size=settings.dispatch_batch_size,
+        push_cutoff_seconds=settings.push_cutoff_seconds,
+        retention_days=settings.retention_days,
+    )
+
+
+def get_dispatcher(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    directory: Annotated[UserDirectory, Depends(get_user_directory)],
+    sender: Annotated[PushSender, Depends(get_push_sender)],
+    catalog: Annotated[Catalog, Depends(get_catalog)],
+    clock: Annotated[Callable[[], datetime], Depends(get_clock)],
+    settings: Annotated[NotificationsSettings, Depends(get_notifications_settings)],
+) -> DispatchNotifications:
+    """Despacho dos eventos (D4), usado logo depois do 202 da publicacao."""
+
+    return DispatchNotifications(
+        unit_of_work=unit_of_work,
+        directory=directory,
+        sender=sender,
+        catalog=catalog,
+        clock=clock,
+        policy=build_dispatch_policy(settings),
+        env=settings.sura_env,
+        logger=json_stdout_logger("notifications_api.dispatch"),
     )
 
 

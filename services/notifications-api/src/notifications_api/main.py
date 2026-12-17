@@ -16,7 +16,7 @@ from sura_common.tracing import CORRELATION_ID_HEADER
 
 from notifications_api.api.dependencies import get_correlation_id
 from notifications_api.api.errors import register_error_handlers
-from notifications_api.api.routes import events
+from notifications_api.api.routes import center, events, push_devices
 from notifications_api.api.routes.common import API_PREFIX
 
 __all__ = ["API_PREFIX", "app", "create_app"]
@@ -30,6 +30,8 @@ def create_app() -> FastAPI:
 
     application = FastAPI(title="S.U.R.A. Notifications API", version="0.0.1")
     register_error_handlers(application)
+    application.include_router(center.router)
+    application.include_router(push_devices.router)
     application.include_router(events.router)
 
     @application.middleware("http")

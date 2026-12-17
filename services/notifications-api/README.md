@@ -6,7 +6,7 @@ Este README descreve só como o código funciona e como trabalhar nele.
 
 ## Situação
 
-Entregue a base (Fases 1 e 2 do [`tasks.md`](../../specs/040-notificacoes-do-sura/tasks.md)): o banco, o catálogo de tipos e a publicação interna `publishNotifications`, que grava o evento e responde 202. O processamento dos eventos, o push, o registro do aparelho e a central são das histórias seguintes; até lá, as rotas públicas respondem 404.
+Entregues a base e a parte do servidor das histórias 1 e 2 (Fases 1 a 4 do [`tasks.md`](../../specs/040-notificacoes-do-sura/tasks.md)): o banco, o catálogo de tipos, a publicação interna `publishNotifications`, o despacho (central e push), o registro do aparelho e as cinco operações da central. A rotina diária de guarda é da Fase 8.
 
 ## Camadas
 
@@ -16,7 +16,7 @@ src/notifications_api/
 |-- application/     casos de uso e portas (identidade, diretório de Usuários, push, repositórios)
 |-- domain/          catálogo de tipos (título, resumo, push, destino e agrupamento), sem banco nem HTTP
 |-- infrastructure/  modelos SQLAlchemy, repositórios PostgreSQL e clientes HTTP
-|-- jobs/            rotinas do despacho e da guarda (histórias seguintes)
+|-- jobs/            passagem do despacho (dispatch_pending); a da guarda vem na Fase 8
 `-- main.py
 ```
 
@@ -26,6 +26,8 @@ src/notifications_api/
 - O pedido repetido com a mesma chave (`eventKey`) não grava de novo: a resposta diz `duplicate`. O lote é tudo ou nada: um evento inválido recusa o pedido inteiro com 400.
 - O serviço não guarda nome nem situação dos colaboradores: busca-os em Usuários (`lookupUserDirectory`, em lotes de 100). O access token é validado pela Auth API, em `getCurrentUserPermissions`.
 - Os clientes HTTP (`infrastructure/clients/`) têm timeout, retentativa só de leitura, circuit breaker por serviço e propagam `X-Correlation-ID`. Com `SERVICE_CLIENT_SECRET`, enviam o token de serviço, um por destino.
+- Depois do 202, o despacho dos eventos aceitos começa em segundo plano no próprio processo: confere em Usuários quem recebe, descarta o inativado (e apaga os aparelhos dele), o desconhecido e o autor, grava os avisos e apaga os dados do evento numa transação, e então envia um push por destinatário e grupo. O laço `notifications-dispatch` do Compose roda `python -m notifications_api.jobs.dispatch_pending` a cada `NOTIFICATIONS_DISPATCH_INTERVAL_SECONDS` e pega o que sobrou (Usuários fora, reserva vencida).
+- O push vai ao emissor simulado em `local` e `test` (`infrastructure/push/fake_sender.py`); fora deles, ao FCM no Android e ao APNs no iPhone, cada um só com a própria credencial. Os logs levam só o resumo do token (`tokenRef`).
 - Os módulos emissores publicam com o cliente `sura_common.notifications`; veja o [README do sura-common](../../packages/python/sura-common/README.md).
 
 ## Como rodar

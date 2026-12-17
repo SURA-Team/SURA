@@ -55,3 +55,10 @@ def notifications_app(clean_engine: Engine) -> NotificationsTestApp:
     """App real com o banco de teste limpo e dubles das outras dependencias."""
 
     return build_notifications_app(clean_engine)
+
+
+@pytest.fixture
+def dispatch_app(clean_engine: Engine) -> NotificationsTestApp:
+    """App real com o despacho imediato ligado e o push no emissor simulado (D4)."""
+
+    return build_notifications_app(clean_engine, dispatch=True)

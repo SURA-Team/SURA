@@ -807,10 +807,10 @@ services:
   # gateway, na porta interna 8060, e a publicação (publishNotifications) só dentro da rede
   # do Compose. O Dockerfile aplica as migrações antes de subir o uvicorn.
   notifications-api:
-    build:
+    build: &notifications-api-build
       context: ../..
       dockerfile: infra/docker/notifications-api.Dockerfile
-    environment:
+    environment: &notifications-api-environment
       # A publicação dispensa o token de serviço só em local e test (ADR-031).
       SURA_ENV: local
       DATABASE_URL: postgresql+psycopg://sura_notificacoes:${NOTIFICACOES_DB_PASSWORD:?Defina NOTIFICACOES_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_notificacoes
@@ -848,6 +848,27 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+  # Despacho dos avisos que sobraram (SPEC-040, D4), como o tasks-assignee-reconciliation:
+  # uma passagem a cada NOTIFICATIONS_DISPATCH_INTERVAL_SECONDS. O despacho imediato
+  # depois do 202 entrega o resto; este laço pega o evento com Usuários fora do ar.
+  notifications-dispatch:
+    init: true
+    build: *notifications-api-build
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m notifications_api.jobs.dispatch_pending; sleep \"$${NOTIFICATIONS_DISPATCH_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *notifications-api-environment
+      NOTIFICATIONS_DISPATCH_INTERVAL_SECONDS: ${NOTIFICATIONS_DISPATCH_INTERVAL_SECONDS:-30}
+    depends_on:
+      notifications-api:
+        condition: service_healthy
+      users-api:
+        condition: service_started
+    restart: unless-stopped
 
   # Ponto de entrada único (TASK-INFRA-015): encaminha /api/v1/<recurso> ao
   # serviço dono. As rotas estão em gateway/nginx.conf.

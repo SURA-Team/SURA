@@ -62,6 +62,33 @@ class NewNotification:
 
 
 @dataclass(frozen=True, slots=True)
+class StoredNotification:
+    """Aviso lido da central, para a lista (D10)."""
+
+    id: uuid.UUID
+    type: str
+    module: str
+    item_id: str
+    title: str
+    summary: str
+    actor_id: str | None
+    actor_name: str | None
+    target_screen: str
+    target_params: Mapping[str, str]
+    occurred_at: datetime
+    read_at: datetime | None
+
+
+@dataclass(frozen=True, slots=True)
+class ModuleUnread:
+    """Nao lidos de um modulo: avisos e itens distintos (D10)."""
+
+    module: str
+    unread_count: int
+    unread_item_count: int
+
+
+@dataclass(frozen=True, slots=True)
 class RegisteredDevice:
     """Registro de aparelho para push (D9); `device_key` e o SHA-256 do identificador."""
 
@@ -98,8 +125,11 @@ class EventRepository(Protocol):
         """Devolve o evento para a espera, sem a reserva (Usuarios fora, por exemplo)."""
         ...
 
-    def complete(self, event_id: uuid.UUID, processed_at: datetime) -> None:
-        """Conclui o evento e apaga os dados dele (`payload` nulo; D15)."""
+    def complete(self, event_id: uuid.UUID, processed_at: datetime) -> bool:
+        """Conclui o evento e apaga os dados dele (`payload` nulo; D15).
+
+        Devolve `False` quando outro despachante ja o concluiu: o push nao sai de novo.
+        """
         ...
 
 
@@ -115,6 +145,56 @@ class NotificationRepository(Protocol):
         self, recipient_id: str, module: str, group_key: str, since: datetime
     ) -> dict[str, int]:
         """Quantos avisos de cada tipo o grupo do destinatario tem desde `since` (D7)."""
+        ...
+
+    def count_group_items(
+        self, recipient_id: str, module: str, group_key: str, since: datetime
+    ) -> int:
+        """Quantos itens distintos o grupo do destinatario tem desde `since` (D7)."""
+        ...
+
+    # Central (D10 e D11). `since` e o inicio da guarda: o aviso mais antigo fica de fora
+    # mesmo antes da rotina apaga-lo (FR-019).
+
+    def page(
+        self,
+        recipient_id: str,
+        since: datetime,
+        before: tuple[datetime, uuid.UUID] | None,
+        limit: int,
+    ) -> list[StoredNotification]:
+        """Avisos do mais novo para o mais antigo, por `occurred_at` e `id`, antes do cursor."""
+        ...
+
+    def unread_by_module(self, recipient_id: str, since: datetime) -> list[ModuleUnread]:
+        """Nao lidos por modulo, so dos modulos que tem algum."""
+        ...
+
+    def unread_items(
+        self, recipient_id: str, module: str, since: datetime, limit: int
+    ) -> list[str]:
+        """Itens do modulo com aviso nao lido, do aviso mais novo para o mais antigo."""
+        ...
+
+    def mark_read(
+        self,
+        recipient_id: str,
+        since: datetime,
+        read_at: datetime,
+        *,
+        notification_ids: Sequence[uuid.UUID] | None = None,
+        module: str | None = None,
+        item_ids: Sequence[str] | None = None,
+    ) -> int:
+        """Marca como lidos os nao lidos do destinatario; sem filtro, todos.
+
+        O aviso ja lido mantem `read_at`; o de outra pessoa ou vencido fica de fora.
+        Devolve quantos mudaram.
+        """
+        ...
+
+    def unread_count(self, recipient_id: str, since: datetime) -> int:
+        """Total de avisos nao lidos do destinatario."""
         ...
 
 

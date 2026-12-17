@@ -44,15 +44,8 @@ EXPECTED = {
     "publishNotifications": ("post", "/notifications/events", {"202", "400", "401", "403", "503"}),
 }
 
-NOT_IMPLEMENTED: set[str] = {
-    "listNotifications",
-    "getNotificationUnreadSummary",
-    "listUnreadNotificationItems",
-    "markNotificationsAsRead",
-    "markAllNotificationsAsRead",
-    "registerPushDevice",
-    "removePushDevice",
-}
+# Vazia desde a T069: toda operacao do contrato tem rota.
+NOT_IMPLEMENTED: set[str] = set()
 
 
 def _contract_operations() -> dict[str, tuple[str, str, set[str]]]:

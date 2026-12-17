@@ -106,10 +106,16 @@ class PostgresEventRepository:
             .execution_options(synchronize_session=False)
         )
 
-    def complete(self, event_id: uuid.UUID, processed_at: datetime) -> None:
-        self._session.execute(
+    def complete(self, event_id: uuid.UUID, processed_at: datetime) -> bool:
+        # So o primeiro a concluir muda a linha: o segundo despachante, com a reserva
+        # vencida no meio do caminho, recebe `False` e nao envia o push de novo.
+        result = self._session.execute(
             update(NotificationEventModel)
-            .where(NotificationEventModel.id == event_id)
+            .where(
+                NotificationEventModel.id == event_id,
+                NotificationEventModel.processed_at.is_(None),
+            )
             .values(processed_at=processed_at, payload=null(), lease_until=None)
             .execution_options(synchronize_session=False)
         )
+        return bool(getattr(result, "rowcount", 0))
