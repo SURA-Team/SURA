@@ -9,7 +9,9 @@ Uma passagem:
    (convite, bloqueado) nao mudam a participacao (modelo de dados, `chat_members`).
 
 Antes de tudo, a passagem apaga os tickets da conexao em tempo real ja vencidos
-(SPEC-024, pesquisa R12): a limpeza nao depende do Servico de Usuarios.
+(SPEC-024, pesquisa R12) e as previas de link vencidas que nao entraram em mensagem
+(SPEC-032, N13), com as imagens buscadas fora da janela do limite da rota da imagem: a
+limpeza nao depende do Servico de Usuarios.
 
 Depois, o passo da situacao das propriedades (SPEC-026, pesquisa R4; DEC-036 q2 e DEC-038
 q1): consulta `lookupPropertiesByIds` dos canais de propriedade, em lotes de ate 100, e,
@@ -38,6 +40,7 @@ from chat_api.application.ports.directory import (
 )
 from chat_api.application.ports.repositories import PropertyChannel, UnitOfWork
 from chat_api.domain.history import HistoryAction, HistoryEntry
+from chat_api.domain.link_preview import rate_limit_window_start
 from chat_api.domain.member import MemberStatus
 
 PAGE_SIZE = 100
@@ -54,6 +57,7 @@ class ReconciliationReport:
     inactivated: int = 0
     unchanged_other_status: int = 0
     expired_tickets_deleted: int = 0
+    expired_link_previews_deleted: int = 0
     failures: list[tuple[str, str]] = field(default_factory=list)
     # Passo da situacao das propriedades (SPEC-026, pesquisa R4).
     property_channels_checked: int = 0
@@ -89,6 +93,12 @@ class MemberReconciliation:
 
         with self._unit_of_work() as repos:
             report.expired_tickets_deleted = repos.realtime.delete_expired_tickets()
+            report.expired_link_previews_deleted = (
+                repos.link_previews.delete_expired_unattached(self._clock())
+            )
+            repos.link_previews.delete_image_fetches_before(
+                rate_limit_window_start(self._clock())
+            )
 
         # Antes dos colaboradores: Usuarios fora do ar nao impede o aviso (SPEC-026, R4).
         self._sync_property_channels(report, correlation_id)

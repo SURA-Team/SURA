@@ -2,28 +2,37 @@
 #
 # Nome: Contrato OpenAPI — Chat
 # Status: aprovado
-# atualizado_em: 2026-12-14
-# Tasks: SPEC-022, SPEC-024, SPEC-026
-# Origem da alteração: SPEC-026 — Histórico persistente e rolagem, conforme o plano da spec (`specs/026-historico-de-mensagens/plan.md`) e o `contracts/README.md` dela: `beforeSeq` e `aroundSeq` em `listConversationMessages`, com `hasMoreBefore` e `hasMoreAfter` na resposta (T6 do mapa de contrato do Chat); leitura de `getConversation`, `listConversationMessages` e `listConversationHistory` por quem participou da conversa, limitada aos períodos de participação (ADR-042, item 6; DEC-017 q2), com `joinedAt`, `lastReadSeq`, `leftAt` e `leftReason` em `ConversationViewer`, este com o valor `inactivated` pela decisão da Tech Lead de 2026-12-14; a ação `propertyInactivated` em `HistoryAction` (DEC-036 q2 e DEC-038 q1) e `toProperty` em `HistoryItem` (CHAT 26.10); e, pela DEC-086 q1, as conversas de que o colaborador saiu, foi removido ou foi transferido em `listConversations`, só para leitura, sem campo novo. Só acréscimos; as quatro operações voltam a `IMPLEMENTADO` com o código da spec. Alteração anterior — SPEC-022 (T086, DEC-032 q1): `syncChatMember` declara o token de serviço do ADR-031 (`security: serviceToken`), no lugar do `bearerAuth` herdado da raiz, com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Usuários passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos, e sai da operação a nota de que a credencial não era declarada. O `chat-api` já exigia o token fora de `local` e `test`, e o Serviço de Usuários é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: as mensagens (`sendMessage`, `listConversationMessages` e `markConversationRead`), o ticket da conexão em tempo real (`createRealtimeTicket`), a prévia da última mensagem e a indicação de não lida na lista de conversas, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), o `contracts/README.md` dela e o ADR-043. Todas as alterações são acréscimos. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: primeira versão do contrato REST do Serviço de Chat, com as conversas, os participantes, o diretório de colegas, o histórico das conversas e a sincronização interna da participação com a lotação, conforme o plano da spec (`specs/022-conversas/plan.md`), a DEC-003, a DEC-007 q2, a DEC-017 q2 e q3 e o ADR-042. As mensagens e o contrato WebSocket ficam para a SPEC-024.
+# atualizado_em: 2026-12-17
+# Tasks: SPEC-022, SPEC-023, SPEC-024, SPEC-026, SPEC-031, SPEC-032
+# Origem da alteração: SPEC-026 — Histórico persistente e rolagem, conforme o plano da spec (`specs/026-historico-de-mensagens/plan.md`) e o `contracts/README.md` dela: `beforeSeq` e `aroundSeq` em `listConversationMessages`, com `hasMoreBefore` e `hasMoreAfter` na resposta (T6 do mapa de contrato do Chat); leitura de `getConversation`, `listConversationMessages` e `listConversationHistory` por quem participou da conversa, limitada aos períodos de participação (ADR-042, item 6; DEC-017 q2), com `joinedAt`, `lastReadSeq`, `leftAt` e `leftReason` em `ConversationViewer`, este com o valor `inactivated` pela decisão da Tech Lead de 2026-12-14; a ação `propertyInactivated` em `HistoryAction` (DEC-036 q2 e DEC-038 q1) e `toProperty` em `HistoryItem` (CHAT 26.10); e, pela DEC-086 q1, as conversas de que o colaborador saiu, foi removido ou foi transferido em `listConversations`, só para leitura, sem campo novo. Só acréscimos; as quatro operações voltam a `IMPLEMENTADO` com o código da spec. Junção com a `dev` em 2026-12-17, depois das SPEC-023, SPEC-031 e SPEC-032: os campos da SPEC-026 em `ConversationViewer` se somam a `requestStatus`, `publishRestriction`, `canAuthorizeContinuation` e `canModerateMessages`, e a leitura por quem saiu vale também para a mensagem apagada, que continua só com o aviso.
+# Origem da alteração: SPEC-023 — Solicitações de conversa e perfil restrito: Solicitações e Solicitações Arquivadas, o perfil restrito, a autorização de continuação e as duas permissões novas, conforme o plano da spec (`specs/023-solicitacoes-e-perfil-restrito/plan.md`), a DEC-015 e o ADR-045; só acréscimos. Com a implementação na mesma branch (T070, conferida contra o código em 2026-12-13), as seis operações novas e as sete alteradas, inclusive `sendMessage`, passam a `IMPLEMENTADO`. Versão 0.5.0, a seguinte à da SPEC-032. Em 2026-12-16, `createChannel` e `addConversationParticipants` documentam o 403 do perfil restrito também no canal manual (DEC-121, ADR-064), sem mudar o formato.
+# Origem da alteração: SPEC-032 — Formatação em markdown e prévia de links: a prévia de link pedida antes do envio (`createLinkPreview`) e a imagem dela servida pelo próprio Serviço de Chat (`getLinkPreviewImage`), o campo opcional `linkPreviewId` em `SendMessageInput` e em `EditMessageInput` (este aceita `null`), com a regra da prévia na edição em `editMessage`, o campo opcional `linkPreview` em `Message`, os esquemas `LinkPreview`, `LinkPreviewInput` e `LinkPreviewResult`, a resposta `LinkPreviewNotFound` (`LINK_PREVIEW_NOT_FOUND`) e a descrição da marcação em `body` e do texto sem marcação em `MessagePreview.body`, conforme o plano da spec (`specs/032-formatacao-e-previa-de-links/plan.md`) e o ADR-051. Todas as alterações são acréscimos; os campos novos se somam à forma de `Message` e `SendMessageInput` da SPEC-031, dona dos dois esquemas, e `linkPreview` fica fora da lista fechada da mensagem excluída. Versão 0.4.0, a seguinte à da SPEC-031. Alteração anterior — SPEC-031 — Edição e exclusão de mensagens: as operações `editMessage` e `deleteMessage`, o discriminador `kind` em `Message` e `SendMessageInput`, com `body` opcional fora de `kind: text`, a mensagem apagada pelo autor ou removida pela moderação no próprio `Message` (`deletion`), `editedAt` e `editableUntil`, a prévia da última mensagem apagada, `viewer.canModerateMessages`, a permissão `chat.messages.moderate` e os códigos `MESSAGE_NOT_FOUND` e `MESSAGE_WINDOW_EXPIRED`, conforme o plano da spec (`specs/031-edicao-e-exclusao-de-mensagens/plan.md`), a DEC-004 e o ADR-059. `kind` passa a vir em toda mensagem e em toda prévia; o aplicativo do Chat ainda não foi publicado nas lojas, então a mudança é de mão dupla (mapa do Chat, T1). Alteração anterior — SPEC-022 (T086, DEC-032 q1): `syncChatMember` declara o token de serviço do ADR-031 (`security: serviceToken`), no lugar do `bearerAuth` herdado da raiz, com as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed`, porque o Serviço de Usuários passa a enviá-lo; o esquema `serviceToken` e as duas respostas entram no contrato, como no contrato de Autenticação e Acessos, e sai da operação a nota de que a credencial não era declarada. O `chat-api` já exigia o token fora de `local` e `test`, e o Serviço de Usuários é o único consumidor: a mudança só declara o que já valia. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: as mensagens (`sendMessage`, `listConversationMessages` e `markConversationRead`), o ticket da conexão em tempo real (`createRealtimeTicket`), a prévia da última mensagem e a indicação de não lida na lista de conversas, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), o `contracts/README.md` dela e o ADR-043. Todas as alterações são acréscimos. Alteração anterior — SPEC-022 — Conversas — 1 pra 1, grupos e canais: primeira versão do contrato REST do Serviço de Chat, com as conversas, os participantes, o diretório de colegas, o histórico das conversas e a sincronização interna da participação com a lotação, conforme o plano da spec (`specs/022-conversas/plan.md`), a DEC-003, a DEC-007 q2, a DEC-017 q2 e q3 e o ADR-042. As mensagens e o contrato WebSocket ficam para a SPEC-024.
 
 openapi: 3.0.3
 
 info:
   title: SURA — Chat
-  version: 0.2.0
+  version: 0.5.0
   description: |
     Contrato REST do Serviço de Chat do SURA — Sistema Unificado Rede Andrade: conversas
     1 pra 1, grupos, canal geral, canais das propriedades e canais com participantes
     selecionados, com os participantes de cada conversa, o diretório de colegas, o
-    histórico das conversas e as mensagens de texto.
+    histórico das conversas e as mensagens de texto, com a edição e a exclusão delas, a
+    formatação em markdown e a prévia de links.
 
     Elaborado pela SPEC-022 (`specs/022-conversas/`), a partir das decisões DEC-003,
     DEC-007 q2 e DEC-017 q2 e q3 da aba Decisões do Suricato e do ADR-042, e ampliado
     pela SPEC-024 (`specs/024-mensagens-em-tempo-real/`) com as mensagens e o ticket da
-    conexão em tempo real (ADR-043). A entrega das mensagens novas em tempo real está no
+    conexão em tempo real (ADR-043), pela SPEC-031
+    (`specs/031-edicao-e-exclusao-de-mensagens/`) com a edição e a exclusão das
+    mensagens (DEC-004 e ADR-059), e pela SPEC-032
+    (`specs/032-formatacao-e-previa-de-links/`) com a formatação e a prévia de links
+    (ADR-051). A entrega das mensagens novas em tempo real está no
     Contrato WebSocket do Chat (`docs/04-contratos/websocket/chat.asyncapi.yaml`), que
-    usa o esquema `Message` deste contrato. O módulo ainda não tem Overview, requisitos
-    nem regras de negócio próprias; as operações citam as decisões e as specs.
+    usa o esquema `Message` deste contrato. A SPEC-023
+    (`specs/023-solicitacoes-e-perfil-restrito/`) acrescenta Solicitações e o perfil
+    restrito, a partir da DEC-015 e do ADR-045. O módulo ainda não tem Overview,
+    requisitos nem regras de negócio próprias; as operações citam as decisões e as specs.
 
     Documentos relacionados:
       - Organização dos contratos: `docs/04-contratos/openapi/README.md`
@@ -46,10 +55,32 @@ info:
       - `chat.generalChannel.publish` — publicar no canal geral (DEC-003 q2);
       - `chat.channels.create` — criar canal com participantes selecionados (DEC-003 q4);
       - `chat.channels.manage` — gerenciar participantes e quem publica em qualquer canal
-        criado manualmente, mesmo sem ser o dono.
+        criado manualmente, mesmo sem ser o dono;
+      - `chat.restrictedProfile.apply` — marca o perfil como restrito: quem a tem só
+        recebe conversa nova de quem tem `chat.restrictedProfiles.contact` (DEC-015 q1 e
+        q2). O `admin`, que recebe todas as permissões registradas (ADR-030), também a tem;
+      - `chat.restrictedProfiles.contact` — iniciar conversa com quem tem perfil restrito,
+        escrever a ele e adicioná-lo a grupos e canais manuais (DEC-015 q1, q2 e q4;
+        DEC-121 q1);
+      - `chat.messages.moderate` — remover mensagens de outras pessoas em grupos e
+        canais, a qualquer tempo, com o aviso "removida pela moderação" (DEC-004 q4).
+        O dono do grupo e o do canal manual removem sem ela.
 
     O uso comum do Chat — ver as conversas, conversar 1 pra 1 e criar grupos — exige só
-    autenticação (DEC-003 q3 e q4).
+    autenticação (DEC-003 q3 e q4), salvo com quem tem perfil restrito (DEC-015).
+
+    **Solicitações.** A conversa 1 pra 1 nova chega a quem recebe em Solicitações, e não
+    na lista principal, inclusive quando quem envia tem `chat.restrictedProfiles.contact`
+    (DEC-015 q3). Quem recebe aceita, arquiva ou exclui; responder também aceita. O
+    estado é de cada participante (`viewer.requestStatus`). Grupos e canais não passam
+    por Solicitações.
+
+    **Perfil restrito.** Na conversa 1 pra 1, quem não tem
+    `chat.restrictedProfiles.contact` não inicia conversa nem escreve a quem tem
+    `chat.restrictedProfile.apply`, salvo quando a pessoa restrita autorizou a
+    continuação — explicitamente, ao aceitar a solicitação ou ao escrever na conversa
+    (DEC-015 q1 e q5). A lotação não conta. A recusa é HTTP 403 `FORBIDDEN` com
+    `details.requiredPermission: chat.restrictedProfiles.contact` (ADR-019).
 
     **Quem participa.** A participação é guardada pelo Serviço de Chat com a data de
     entrada e de saída (ADR-042). O canal geral reúne todos os colaboradores ativos, e o
@@ -80,10 +111,13 @@ tags:
     description: Participantes de grupos e canais, saída e histórico da conversa.
   - name: Diretório
     description: Busca de colegas para conversar e para adicionar a grupos e canais.
+  - name: Solicitações
+    description: Conversas 1 pra 1 novas que esperam o aceite de quem recebe (DEC-015).
   - name: Mensagens
     description: |
-      Envio, leitura e marcação de leitura das mensagens de texto, e o ticket da conexão
-      em tempo real. A entrega das mensagens novas está no Contrato WebSocket do Chat.
+      Envio, leitura, edição, exclusão e marcação de leitura das mensagens, a prévia de
+      links e o ticket da conexão em tempo real. A entrega das mensagens novas está no
+      Contrato WebSocket do Chat.
   - name: Interno
     description: |
       Operações consumidas apenas por outros serviços do SURA, e não pelos clientes.
@@ -108,6 +142,10 @@ x-sura-adrs:
   - ADR-031 — Autenticação entre serviços e exposição das rotas internas
   - ADR-042 — Canais automáticos e participação nas conversas do Chat
   - ADR-043 — Conexão em tempo real do Chat
+  - ADR-045 — Perfil restrito e Solicitações no Chat
+  - ADR-051 — Prévia de links no Chat
+  - ADR-059 — Retenção e exclusão das mensagens do Chat
+  - ADR-064 — Perfil restrito no canal manual
 
 x-sura-pendencias:
   - >-
@@ -148,6 +186,10 @@ paths:
         **Conversa 1 pra 1.** Aparece para quem a abriu desde a abertura e, para o
         colega, só depois da primeira mensagem (`sendMessage`). Com o colega inativo,
         `counterpart.status` é `inactive` e `readOnly` é verdadeiro (DEC-007 q2).
+
+        **Solicitações.** A conversa 1 pra 1 em que o estado de quem consulta é
+        `pending`, `archived` ou `deleted` não aparece aqui: fica em
+        `listConversationRequests` até ser aceita (DEC-015 q3).
 
         **Participação conferida no acesso.** Antes de responder, o serviço confere a
         situação e a lotação do próprio colaborador no Serviço de Usuários
@@ -276,7 +318,9 @@ paths:
       summary: Abrir a conversa 1 pra 1 com um colega
       operationId: openDirectConversation
       x-sura-status: IMPLEMENTADO
-      x-sura-permissao: nenhuma; exige apenas autenticação (DEC-003 q3)
+      x-sura-permissao: >-
+        Nenhuma; exige apenas autenticação (DEC-003 q3). Com colega de perfil restrito,
+        `chat.restrictedProfiles.contact` (DEC-015 q1 e q2).
       description: |
         Devolve a conversa 1 pra 1 do colaborador autenticado com o colega informado,
         criando-a se ainda não existir. Existe no máximo uma conversa por par de
@@ -284,7 +328,8 @@ paths:
         conversa criada pelo primeiro.
 
         A conversa criada aparece para o colega só depois da primeira mensagem
-        (`sendMessage`).
+        (`sendMessage`), e em Solicitações, e não na lista principal: para quem abre, o
+        estado é `accepted`; para o colega, `pending` (DEC-015 q3).
 
         **Recusas.**
 
@@ -294,9 +339,13 @@ paths:
           devolvida, só leitura.
         - Colaborador autenticado que não está ativo: HTTP 409
           `CONVERSATION_ACTION_NOT_ALLOWED`.
-
-        A recusa para colega de perfil restrito e o envio para Solicitações são da
-        SPEC-023 (DEC-015).
+        - Colega com `chat.restrictedProfile.apply`, sem conversa existente, e
+          colaborador autenticado sem `chat.restrictedProfiles.contact`: HTTP 403
+          `FORBIDDEN`, com `details.requiredPermission`, e nada é criado (DEC-015 q1 e
+          q2). Com conversa existente, ela é devolvida, com `viewer.canPublish` falso e
+          `viewer.publishRestriction`, até a pessoa restrita autorizar a continuação
+          (DEC-015 q5). A permissão do colega é conferida no Serviço de Usuários na hora,
+          sem cache.
       requestBody:
         required: true
         content:
@@ -323,7 +372,7 @@ paths:
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
-          $ref: '#/components/responses/PasswordChangeRequired'
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
         '409':
           $ref: '#/components/responses/ConversationConflict'
         '503':
@@ -335,7 +384,9 @@ paths:
       summary: Criar um grupo
       operationId: createGroup
       x-sura-status: IMPLEMENTADO
-      x-sura-permissao: nenhuma; exige apenas autenticação (DEC-003 q4)
+      x-sura-permissao: >-
+        Nenhuma; exige apenas autenticação (DEC-003 q4). Com colega de perfil restrito
+        entre os participantes, `chat.restrictedProfiles.contact` (DEC-015 q4).
       description: |
         Cria um grupo com nome e participantes. Quem cria entra como dono (`owner`) e não
         precisa constar de `participantIds`; se constar, é ignorado. O grupo aparece para
@@ -349,6 +400,13 @@ paths:
 
         Nomes repetidos são aceitos: a conversa é identificada pelo `id`. A criação entra
         no histórico da conversa (ADR-029).
+
+        **Perfil restrito.** Se algum colega de `participantIds` tem
+        `chat.restrictedProfile.apply` e quem cria não tem
+        `chat.restrictedProfiles.contact`, nada é criado, e a resposta é HTTP 403
+        `FORBIDDEN`, com `details.requiredPermission` (DEC-015 q4). A permissão dos
+        colegas é conferida no Serviço de Usuários na hora, sem cache. O grupo não passa
+        por Solicitações.
       requestBody:
         required: true
         content:
@@ -370,7 +428,7 @@ paths:
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
-          $ref: '#/components/responses/PasswordChangeRequired'
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
         '409':
           $ref: '#/components/responses/ConversationConflict'
         '503':
@@ -382,14 +440,20 @@ paths:
       summary: Criar um canal com participantes selecionados
       operationId: createChannel
       x-sura-status: IMPLEMENTADO
-      x-sura-permissao: chat.channels.create
+      x-sura-permissao: >-
+        `chat.channels.create`. Com colega de perfil restrito entre os participantes,
+        também `chat.restrictedProfiles.contact` (DEC-121 q1, ADR-064).
       description: |
         Cria um canal manual, com nome e participantes (DEC-003 q4). Quem cria entra como
         dono, gerencia o canal e sempre publica. Os demais só leem e reagem, salvo os
         informados em `publisherIds`, que precisam constar de `participantIds`.
 
-        As regras de participantes ativos, de `details.unavailableUserIds` e de nomes
-        repetidos são as de `createGroup`.
+        As regras de participantes ativos, de `details.unavailableUserIds`, de nomes
+        repetidos e de perfil restrito são as de `createGroup`: com colega de perfil
+        restrito em `participantIds` e sem `chat.restrictedProfiles.contact`, HTTP 403
+        `FORBIDDEN`, com `details.requiredPermission`, e nada é criado (DEC-121 q1,
+        ADR-064). Sem `chat.channels.create`, a recusa vem antes, com essa permissão em
+        `details.requiredPermission`.
       requestBody:
         required: true
         content:
@@ -475,7 +539,8 @@ paths:
       x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Dono do grupo ou do canal manual. No canal manual, também
-        `chat.channels.manage`.
+        `chat.channels.manage`. Com colega de perfil restrito entre os adicionados,
+        também `chat.restrictedProfiles.contact` (DEC-015 q4; DEC-121 q1).
       description: |
         Adiciona colaboradores ativos ao grupo ou ao canal manual (DEC-003 q4). Quem
         entra passa a receber as mensagens novas e não vê as anteriores à entrada
@@ -493,7 +558,12 @@ paths:
         - Colaborador inexistente, inativo ou ainda não ativo: HTTP 409
           `CONVERSATION_USER_UNAVAILABLE`, e ninguém é adicionado.
 
-        A adição de colega de perfil restrito segue a SPEC-023 (DEC-015 q4).
+        - Colaborador com `chat.restrictedProfile.apply`, adicionado a grupo ou canal
+          manual por quem não tem `chat.restrictedProfiles.contact`, mesmo que gerencie o
+          canal por `chat.channels.manage`: HTTP 403 `FORBIDDEN`, com
+          `details.requiredPermission`, e ninguém é adicionado (DEC-015 q4; DEC-121 q1,
+          ADR-064). A permissão é conferida no Serviço de Usuários na hora, sem cache.
+          Quem já participa do canal manual continua nele.
       requestBody:
         required: true
         content:
@@ -733,7 +803,9 @@ paths:
       x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Participação vigente na conversa e `viewer.canPublish`; no canal geral, também
-        `chat.generalChannel.publish` (DEC-003 q2).
+        `chat.generalChannel.publish` (DEC-003 q2); na conversa 1 pra 1 com colega de
+        perfil restrito, `chat.restrictedProfiles.contact`, salvo autorização de
+        continuação (DEC-015 q1 e q5).
       description: |
         Grava uma mensagem de texto na conversa e a entrega, depois da gravação, às
         conexões em tempo real abertas dos participantes, inclusive aos outros aparelhos
@@ -747,14 +819,35 @@ paths:
           saiu ou foi removido: HTTP 404 `CONVERSATION_NOT_FOUND`;
         - canal geral sem `chat.generalChannel.publish`: HTTP 403 `FORBIDDEN`, com
           `details.requiredPermission` (ADR-019);
+        - conversa 1 pra 1 com colega de perfil restrito (`chat.restrictedProfile.apply`),
+          sem `chat.restrictedProfiles.contact` e sem a autorização de continuação da
+          pessoa restrita (`viewer.publishRestriction`): HTTP 403 `FORBIDDEN`, com
+          `details.requiredPermission: chat.restrictedProfiles.contact`, e nada é gravado
+          (DEC-015 q1, q2 e q5);
         - conversa só leitura (1 pra 1 com o colega inativo, canal de propriedade
           inativa), canal manual sem liberação para publicar ou colaborador que não está
           ativo no Chat: HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED` (DEC-007 q2).
 
         Na conversa 1 pra 1, a situação do colega é conferida no Serviço de Usuários na
-        hora do envio, sem cache; sem resposta dele, HTTP 503, e nada é gravado. A
-        primeira mensagem faz a conversa aparecer para o colega. A regra do perfil
-        restrito é da SPEC-023 (DEC-015 q1) e entra na mesma regra de `canPublish`.
+        hora do envio, sem cache, com a situação e as permissões dele; sem resposta
+        dele, HTTP 503, e nada é gravado. A conversa só leitura prevalece sobre o perfil
+        restrito: com o colega inativo, a resposta é 409.
+
+        **Efeitos sobre Solicitações (DEC-015 q3).** Só na conversa 1 pra 1, na mesma
+        gravação da mensagem:
+
+        - a primeira mensagem faz a conversa aparecer para o colega em Solicitações
+          (`viewer.requestStatus` `pending`), e não na lista principal;
+        - responder aceita: a mensagem de quem tem a conversa em Solicitações, em
+          Solicitações Arquivadas ou excluída a leva para a lista principal dele;
+        - a mensagem do colega reabre em Solicitações a solicitação que quem recebe
+          excluiu; em Solicitações Arquivadas, a conversa continua lá;
+        - a mensagem de quem tem `chat.restrictedProfile.apply` autoriza a continuação:
+          o outro lado volta a escrever, mesmo sem `chat.restrictedProfiles.contact`
+          (DEC-015 q5).
+
+        Quem enviou não é avisado de que a conversa está em Solicitações, arquivada ou
+        excluída.
 
         **Uma gravação por mensagem.** O aplicativo gera `clientMessageId` ao tocar em
         enviar e repete o mesmo valor em toda nova tentativa. Se a mensagem do autor com
@@ -765,16 +858,46 @@ paths:
         **Texto.** `body` de 1 a 4.000 caracteres, contados por ponto de código Unicode,
         gravado como foi escrito, com quebras de linha e emoji. Vazio, só com espaços em
         branco, acima do limite ou com caractere de controle além de quebra de linha e
-        tabulação: HTTP 400 `VALIDATION_ERROR`, com `details.field` igual a `body`.
+        tabulação: HTTP 400 `VALIDATION_ERROR`, com `details.field` igual a `body`. A
+        marcação de formatação faz parte do texto e conta no limite; o servidor não a
+        valida nem a converte (SPEC-032).
+
+        **Prévia de link (SPEC-032, ADR-051).** O aplicativo pede a prévia antes do envio
+        em `createLinkPreview` e manda só o identificador, em `linkPreviewId`; título,
+        descrição e imagem nunca vêm do aplicativo. A prévia entra na mensagem
+        (`linkPreview`) só se foi pedida por quem envia, está pronta, não venceu, não foi
+        usada em outro envio e é do primeiro link do texto. Se qualquer conferência
+        falhar, a mensagem é gravada sem prévia, sem erro (ADR-051, item 4). Sem
+        `linkPreviewId`, a mensagem sai sem prévia: é assim que o autor a remove. O
+        servidor nunca busca a prévia no envio. `linkPreviewId` fora do formato de UUID:
+        HTTP 400 `VALIDATION_ERROR`, com `details.field` igual a `linkPreviewId`. A
+        repetição com o mesmo `clientMessageId` não olha `linkPreviewId` e devolve a
+        mensagem como foi gravada.
+
+        **Tipo da mensagem.** `kind` é opcional e vale `text` quando ausente. Em
+        `kind: text`, `body` é obrigatório; sem ele, HTTP 400 `VALIDATION_ERROR` com
+        `details.field` igual a `body`. Os outros valores de `kind` e os campos que eles
+        exigem são acrescentados pelas specs donas deles (SPEC-031, plano). O mesmo
+        `clientMessageId` com outro `kind` também recebe HTTP 409
+        `MESSAGE_CLIENT_ID_CONFLICT`.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/SendMessageInput'
-            example:
-              clientMessageId: 3f1c2b7e-8a4d-4c55-9a51-7d2f0e6b1a90
-              body: Bom dia! O quarto 204 já está liberado.
+            examples:
+              texto:
+                summary: Mensagem com formatação
+                value:
+                  clientMessageId: 3f1c2b7e-8a4d-4c55-9a51-7d2f0e6b1a90
+                  body: Bom dia! O quarto **204** já está liberado.
+              comPrevia:
+                summary: Mensagem com a prévia do primeiro link
+                value:
+                  clientMessageId: 9b0e4a12-5c7d-4f3e-8a21-6d4c2b1e0f37
+                  body: Escala da semana em https://exemplo.com.br/escala
+                  linkPreviewId: 1d6f0c3a-2b84-4e57-9c1d-8a7e5f4b3c20
       responses:
         '200':
           description: Mensagem já gravada antes com o mesmo `clientMessageId`. Nada é gravado de novo.
@@ -798,9 +921,11 @@ paths:
                     id: user-1
                     name: Ana Lima
                     status: active
+                  kind: text
                   body: Bom dia! O quarto 204 já está liberado.
                   createdAt: '2026-12-04T12:00:00Z'
                   clientMessageId: 3f1c2b7e-8a4d-4c55-9a51-7d2f0e6b1a90
+                  editableUntil: '2026-12-04T12:15:00Z'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -857,6 +982,11 @@ paths:
         do ponto pedido. `hasMore` continua por compatibilidade: igual a `hasMoreBefore`
         sem parâmetro e com `beforeSeq`, igual a `hasMoreAfter` com `afterSeq`, e
         verdadeiro com `aroundSeq` quando um dos dois é verdadeiro.
+
+        A mensagem apagada pelo autor ou removida pela moderação continua na lista, no
+        mesmo `seq`, só com o aviso (`deletion`), sem `body` nem outro conteúdo (DEC-004
+        q2 e q4, ADR-059, itens 5 e 6). A mensagem editada vem com o texto atual e
+        `editedAt`; as versões anteriores nunca são devolvidas (DEC-004 q3).
       parameters:
         - name: afterSeq
           in: query
@@ -968,6 +1098,223 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /chat/conversations/{conversationId}/messages/{messageId}:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+      - $ref: '#/components/parameters/MessageId'
+    patch:
+      tags: [Mensagens]
+      summary: Editar o texto da própria mensagem
+      operationId: editMessage
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: >-
+        Autor da mensagem, com participação vigente na conversa e `viewer.canPublish`;
+        no canal geral, também `chat.generalChannel.publish` (DEC-003 q2). Só até
+        `editableUntil` (DEC-004 q1).
+      description: |
+        Troca o texto (`body`) da própria mensagem e a marca como editada (`editedAt`).
+        O texto anterior fica guardado no banco do Chat, como versão anterior, até o
+        expurgo da mensagem (ADR-059, itens 1 e 5), e nunca é devolvido por nenhuma
+        operação (DEC-004 q3, ADR-059, item 6). Depois da gravação, os participantes
+        recebem o evento `message.updated` do Contrato WebSocket do Chat, com a mensagem
+        completa. A auditoria registra quem editou, a mensagem, a conversa e a hora, sem
+        o texto (ADR-059, item 7).
+
+        **Prazo.** O autor edita até 15 minutos depois do envio, medidos pelo relógio do
+        servidor na hora em que ele recebe o pedido (DEC-004 q1). `editableUntil`, na
+        mensagem devolvida ao autor, é esse limite. Pedido recebido depois dele: HTTP 409
+        `MESSAGE_WINDOW_EXPIRED`, sem gravar. Cada edição conta o prazo a partir do
+        envio, e não da edição anterior.
+
+        **Quem edita.** Só o autor, e só enquanto pode escrever na conversa, pela mesma
+        regra de `sendMessage` (`viewer.canPublish`):
+
+        - conversa inexistente ou de que o colaborador não participa hoje: HTTP 404
+          `CONVERSATION_NOT_FOUND`;
+        - mensagem inexistente, de outra conversa, já apagada ou removida, ou anterior à
+          entrada do colaborador na conversa (DEC-017 q3): HTTP 404 `MESSAGE_NOT_FOUND`
+          (ADR-019);
+        - canal geral sem `chat.generalChannel.publish`: HTTP 403 `FORBIDDEN`, com
+          `details.requiredPermission`;
+        - conversa 1 pra 1 com pessoa de perfil restrito, sem
+          `chat.restrictedProfiles.contact` e sem a continuação autorizada: HTTP 403
+          `FORBIDDEN`, com `details.requiredPermission`, como em `sendMessage` (DEC-015 q1
+          e q5);
+        - mensagem de outra pessoa, conversa só leitura ou canal manual sem liberação para publicar: HTTP 409
+          `CONVERSATION_ACTION_NOT_ALLOWED`.
+
+        **Texto.** A mesma regra do envio: `body` de 1 a 4.000 caracteres, não só espaços
+        em branco, sem caractere de controle além de quebra de linha e tabulação. Texto
+        vazio é recusado com HTTP 400 `VALIDATION_ERROR` e `details.field` igual a
+        `body`; para tirar a mensagem, o autor a exclui (`deleteMessage`). O mesmo texto
+        que a mensagem já tem responde HTTP 200 com a mensagem como está, sem nova versão,
+        sem evento e sem auditoria, para que a repetição do pedido não grave de novo.
+
+        **Prévia de link (SPEC-032, ADR-051).** A formatação vale no texto novo, que é o
+        mesmo `body`. A prévia segue `linkPreviewId`:
+
+        - ausente: a prévia ligada fica se o primeiro link do texto novo é o mesmo dela;
+          se o primeiro link mudou ou sumiu, a prévia sai;
+        - `null`: a prévia sai (o autor a removeu);
+        - um identificador de `createLinkPreview`: a prévia nova entra pelas mesmas
+          conferências de `sendMessage` (pedida pelo autor, pronta, não vencida, não usada
+          em outra mensagem e do primeiro link do texto novo), no lugar da anterior; se
+          qualquer conferência falhar, a mensagem fica sem prévia, sem erro (ADR-051,
+          item 4). O identificador da prévia que a mensagem já tem a mantém, se ainda é
+          do primeiro link.
+
+        A prévia que sai deixa de ser da mensagem e é apagada pela limpeza das prévias não
+        usadas. O servidor nunca busca a prévia na edição. `linkPreviewId` fora do formato
+        de UUID: HTTP 400 `VALIDATION_ERROR`, com `details.field` igual a `linkPreviewId`.
+        O mesmo texto que a mensagem já tem não olha `linkPreviewId` e devolve a mensagem
+        como está. A mudança chega aos participantes pelo `message.updated`, com a
+        mensagem completa.
+
+        **Tipo da mensagem.** Esta operação só troca `body`. Em `kind: text`, o texto é a
+        mensagem. Os outros valores de `kind` dizem, na spec dona deles, se `body` (a
+        legenda) pode ser editado; quando não pode, HTTP 409
+        `CONVERSATION_ACTION_NOT_ALLOWED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditMessageInput'
+            example:
+              body: Bom dia! O quarto 206 já está liberado.
+      responses:
+        '200':
+          description: Mensagem editada, ou já com o texto pedido. Traz a mensagem como ficou.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageEnvelope'
+              example:
+                success: true
+                data:
+                  id: msg-1
+                  conversationId: conv-1
+                  seq: 42
+                  author:
+                    id: user-1
+                    name: Ana Lima
+                    status: active
+                  kind: text
+                  body: Bom dia! O quarto 206 já está liberado.
+                  createdAt: '2026-12-04T12:00:00Z'
+                  editedAt: '2026-12-04T12:03:10Z'
+                  clientMessageId: 3f1c2b7e-8a4d-4c55-9a51-7d2f0e6b1a90
+                  editableUntil: '2026-12-04T12:15:00Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationOrMessageNotFound'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      tags: [Mensagens]
+      summary: Excluir a própria mensagem ou remover a de outra pessoa pela moderação
+      operationId: deleteMessage
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: >-
+        Autor da mensagem, com participação vigente e só até `editableUntil` (DEC-004
+        q1). Em grupos e canais, para a mensagem de outra pessoa, a qualquer tempo: dono
+        do grupo ou do canal manual, ou `chat.messages.moderate` (DEC-004 q4, ADR-063).
+      description: |
+        Exclui a mensagem de forma lógica: no lugar dela fica o aviso, com o autor e a
+        hora (`deletion`), e nenhuma operação devolve mais o texto, as versões anteriores
+        nem outro conteúdo dela (DEC-004 q2, ADR-059, itens 5 e 6). O texto e as versões
+        anteriores ficam guardados no banco do Chat até o expurgo, 5 anos depois do envio
+        (ADR-059, item 1). Depois da gravação, os participantes recebem o evento
+        `message.updated` do Contrato WebSocket do Chat. A auditoria registra quem
+        excluiu, de quem era a mensagem, a conversa e a hora, sem o texto (ADR-059,
+        item 7). Não há exclusão em massa (DEC-007 q3): uma mensagem por pedido.
+
+        **Quem exclui.** O servidor decide pelo autor da mensagem:
+
+        - **a própria mensagem:** o autor, com participação vigente, até `editableUntil`,
+          15 minutos depois do envio pelo relógio do servidor (DEC-004 q1). Fica
+          `deletion.by: author` ("mensagem apagada"). Depois do prazo: HTTP 409
+          `MESSAGE_WINDOW_EXPIRED`. Não exige `viewer.canPublish`: o autor exclui a
+          própria mensagem mesmo numa conversa que ficou só leitura;
+        - **a mensagem de outra pessoa (moderação):** só em grupos e canais, a qualquer
+          tempo, pelo dono do grupo ou do canal manual ou por quem tem
+          `chat.messages.moderate` (`viewer.canModerateMessages`). Fica
+          `deletion.by: moderation` ("removida pela moderação"), sem identificar quem
+          removeu. Na conversa 1 pra 1: HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED`. Em
+          grupo ou canal, sem ser o dono e sem a permissão: HTTP 403 `FORBIDDEN`, com
+          `details.requiredPermission: chat.messages.moderate`.
+
+        **Demais recusas.** Conversa inexistente ou de que o colaborador não participa
+        hoje: HTTP 404 `CONVERSATION_NOT_FOUND`. Mensagem inexistente, de outra conversa
+        ou anterior à entrada do colaborador na conversa: HTTP 404 `MESSAGE_NOT_FOUND`.
+
+        **Repetição.** A mensagem que já está apagada ou removida responde HTTP 200 com o
+        aviso como está, sem nova gravação, sem evento e sem auditoria. É a exceção do
+        ADR-019 ao `MESSAGE_NOT_FOUND` da mensagem excluída: a nova tentativa depois de
+        falha de rede não vira erro.
+      responses:
+        '200':
+          description: Mensagem excluída, ou já excluída antes. Traz o aviso que fica no lugar dela.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageEnvelope'
+              examples:
+                apagadaPeloAutor:
+                  summary: Excluída pelo autor
+                  value:
+                    success: true
+                    data:
+                      id: msg-1
+                      conversationId: conv-1
+                      seq: 42
+                      author:
+                        id: user-1
+                        name: Ana Lima
+                        status: active
+                      kind: text
+                      createdAt: '2026-12-04T12:00:00Z'
+                      clientMessageId: 3f1c2b7e-8a4d-4c55-9a51-7d2f0e6b1a90
+                      deletion:
+                        by: author
+                        deletedAt: '2026-12-04T12:05:00Z'
+                removidaPelaModeracao:
+                  summary: Removida pelo dono do grupo
+                  value:
+                    success: true
+                    data:
+                      id: msg-7
+                      conversationId: conv-2
+                      seq: 108
+                      author:
+                        id: user-2
+                        name: Bruno Costa
+                        status: active
+                      kind: text
+                      createdAt: '2026-11-30T09:00:00Z'
+                      deletion:
+                        by: moderation
+                        deletedAt: '2026-12-04T12:05:00Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationOrMessageNotFound'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
   /chat/conversations/{conversationId}/read:
     parameters:
       - $ref: '#/components/parameters/ConversationId'
@@ -1008,6 +1355,161 @@ paths:
           $ref: '#/components/responses/PasswordChangeRequired'
         '404':
           $ref: '#/components/responses/ConversationNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/link-previews:
+    post:
+      tags: [Mensagens]
+      summary: Pedir a prévia de um link antes do envio
+      operationId: createLinkPreview
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e o colaborador ativo no Chat
+      description: |
+        O Serviço de Chat busca a página do endereço e guarda a prévia com um
+        identificador opaco, que o aplicativo manda depois em `sendMessage`
+        (`linkPreviewId`). Só o servidor busca a página; o aparelho nunca acessa o
+        endereço (ADR-051, item 1; DEC-017 q6). O aplicativo pede a prévia só do primeiro
+        link do texto (ADR-051, item 3).
+
+        **Resposta.** Sempre HTTP 200:
+
+        - `status: ready`, com `preview` e `expiresAt`, quando a página oferece título,
+          descrição ou imagem;
+        - `status: unavailable`, sem `preview`, em qualquer outro caso: endereço interno
+          da rede ou do próprio SURA, porta fora de 80 e 443, tempo esgotado, resposta
+          grande demais, página sem os dados ou com erro, limite de pedidos atingido ou
+          prévia desligada. O motivo não é devolvido. O aplicativo mostra só o link
+          (ADR-051, item 4).
+
+        **Proteções da busca (ADR-051, item 2).** Tempo limite, tamanho máximo, limite de
+        redirecionamentos (cada salto conferido de novo), sem cookies, sem
+        `Authorization`, sem `Referer` e sem nenhum dado do colaborador, e bloqueio dos
+        endereços internos da rede e dos servidores do SURA. Os valores estão no plano da
+        SPEC-032.
+
+        **Uso da prévia.** Só quem pediu a usa num envio, até `expiresAt` (60 minutos
+        depois do pedido), uma vez. Depois disso, o envio sai sem prévia. Cada colaborador
+        faz até 20 pedidos por minuto; acima disso, `status: unavailable`.
+
+        `url` sem esquema `http` ou `https`, sem nome de servidor ou acima de 2.048
+        caracteres: HTTP 400 `VALIDATION_ERROR`, com `details.field` igual a `url`.
+        Colaborador que não está ativo no Chat: HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkPreviewInput'
+            example:
+              url: https://exemplo.com.br/escala
+      responses:
+        '200':
+          description: Resultado do pedido, com ou sem a prévia.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/LinkPreviewResult'
+              examples:
+                pronta:
+                  summary: Página com os dados
+                  value:
+                    success: true
+                    data:
+                      status: ready
+                      url: https://exemplo.com.br/escala
+                      preview:
+                        id: 1d6f0c3a-2b84-4e57-9c1d-8a7e5f4b3c20
+                        url: https://exemplo.com.br/escala
+                        title: Escala da semana
+                        description: Plantões de 8 a 14 de dezembro.
+                        siteName: Exemplo
+                        hasImage: true
+                      expiresAt: '2026-12-10T13:00:00Z'
+                indisponivel:
+                  summary: Sem prévia
+                  value:
+                    success: true
+                    data:
+                      status: unavailable
+                      url: https://exemplo.com.br/escala
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/link-previews/{linkPreviewId}/image:
+    parameters:
+      - $ref: '#/components/parameters/LinkPreviewId'
+    get:
+      tags: [Mensagens]
+      summary: Imagem da prévia de um link
+      operationId: getLinkPreviewImage
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: >-
+        Prévia ainda não enviada: só quem a pediu. Prévia de uma mensagem: participante
+        com período vigente que entrou na conversa até o envio da mensagem (DEC-017 q3).
+      description: |
+        Imagem da prévia, buscada na origem pelo Serviço de Chat a cada pedido, com as
+        mesmas proteções de `createLinkPreview`, conferida pelo conteúdo (JPEG, PNG, GIF
+        ou WebP; nunca SVG) e recodificada em JPEG de até 800 pixels no maior lado, sem
+        metadados. O aparelho nunca acessa a origem (ADR-051, item 1), e a imagem não é
+        guardada no Serviço de Arquivos.
+
+        A resposta pode ficar em cache curto no aparelho (`Cache-Control: private,
+        max-age=600`), só na memória. Cada pedido autenticado renova a janela de
+        inatividade da sessão (ADR-005); por isso o aplicativo só carrega a imagem de uma
+        mensagem recebida em tempo real depois de interação do colaborador (ADR-043,
+        item 4).
+
+        **Limite.** Cada colaborador tem até 60 imagens buscadas na origem por minuto,
+        contadas entre todas as instâncias do serviço (configurável no servidor). A imagem
+        servida do cache da instância não conta. Acima do limite, a origem não é buscada, e
+        a resposta é o HTTP 404 `LINK_PREVIEW_NOT_FOUND` abaixo.
+
+        Prévia inexistente, sem imagem, que o colaborador não vê, de mensagem excluída,
+        imagem que a origem não serve dentro dos limites, limite de imagens por minuto
+        atingido ou prévia desligada: HTTP 404 `LINK_PREVIEW_NOT_FOUND`, a mesma resposta
+        para todos os casos (ADR-019). O aplicativo mostra a prévia sem a imagem.
+      responses:
+        '200':
+          description: Imagem recodificada.
+          headers:
+            Cache-Control:
+              description: Sempre `private, max-age=600`.
+              schema:
+                type: string
+                enum: ['private, max-age=600']
+            X-Content-Type-Options:
+              description: Sempre `nosniff`.
+              schema:
+                type: string
+                enum: [nosniff]
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/LinkPreviewNotFound'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -1081,6 +1583,14 @@ paths:
         Os dados vêm do Serviço de Usuários (`listUserDirectory`); sem ele, HTTP 503.
         Sem Estrutura Organizacional ou Arquivos, os itens voltam sem cargo, propriedade
         ou foto.
+
+        **Perfil restrito.** Quem tem perfil restrito aparece na busca. Quando quem busca
+        não tem `chat.restrictedProfiles.contact`, o item vem com `contactRestricted`
+        verdadeiro, e o aplicativo mostra que a pessoa recebe mensagens pela liderança
+        (DEC-015 q1). Com `excludeRestricted`, usado na escolha de participantes de
+        grupo e de canal manual, essas pessoas não aparecem (DEC-015 q4; DEC-121 q1). A
+        regra vale no servidor, em `openDirectConversation`, `createGroup`,
+        `createChannel` e `addConversationParticipants`.
       parameters:
         - name: search
           in: query
@@ -1090,6 +1600,16 @@ paths:
             type: string
             minLength: 2
             maxLength: 100
+        - name: excludeRestricted
+          in: query
+          required: false
+          description: |
+            Com `true`, tira da busca, antes da paginação, quem tem perfil restrito, quando
+            quem busca não tem `chat.restrictedProfiles.contact`. Com a permissão, não muda
+            nada. Padrão `false`.
+          schema:
+            type: boolean
+            default: false
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
       responses:
@@ -1122,6 +1642,287 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/PasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversation-requests:
+    get:
+      tags: [Solicitações]
+      summary: Listar as solicitações de conversa
+      operationId: listConversationRequests
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      description: |
+        Lista as conversas 1 pra 1 que esperam o aceite do colaborador autenticado
+        (DEC-015 q3): em `inbox`, as de estado `pending`; em `archived`, Solicitações
+        Arquivadas. Só entram as conversas que já têm mensagem. Ordem pela atividade mais
+        recente (`lastActivityAt`).
+
+        **Busca e filtro (DEC-015 q7).** `search` compara com o nome de quem enviou, sem
+        diferença de maiúsculas e acentos. `propertyType` filtra pelo tipo da propriedade
+        da lotação vigente de quem enviou; quem enviou sem lotação não corresponde a
+        nenhum tipo. Os dois combinam. Sem resultado, a lista vem vazia, e não erro.
+
+        **Quem enviou inativo.** A solicitação continua na lista, com `sender.status`
+        `inactive` (DEC-007 q2).
+
+        **Dependências.** Sem o Serviço de Usuários, HTTP 503. Com `propertyType` e sem
+        Estrutura Organizacional, HTTP 503; sem `propertyType`, os itens voltam sem a
+        propriedade.
+
+        **Paginação.** Por cursor, como `listConversations`.
+      parameters:
+        - name: folder
+          in: query
+          required: false
+          description: "`inbox` — Solicitações; `archived` — Solicitações Arquivadas. Padrão `inbox`."
+          schema:
+            type: string
+            enum: [inbox, archived]
+            default: inbox
+        - name: search
+          in: query
+          required: false
+          description: Trecho do nome de quem enviou, de 2 a 100 caracteres.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 100
+        - name: propertyType
+          in: query
+          required: false
+          description: |
+            Tipo da propriedade de quem enviou: `headquarters` (Sede) ou `hotel` (Hotel).
+          schema:
+            $ref: '#/components/schemas/PropertyType'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Página de solicitações.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, nextCursor]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ConversationRequest'
+                      nextCursor:
+                        type: string
+                        nullable: true
+              example:
+                success: true
+                data:
+                  items:
+                    - conversationId: conv-7
+                      status: pending
+                      sender:
+                        id: user-4
+                        name: Carla Mendes
+                        status: active
+                        jobTitle:
+                          id: job-title-receptionist
+                          name: Recepcionista
+                        property:
+                          id: property-1
+                          name: Hotel Centro
+                      requestedAt: '2026-12-04T10:00:00Z'
+                      lastActivityAt: '2026-12-04T10:05:00Z'
+                      excerpt: Bom dia! Preciso tirar uma dúvida sobre as minhas férias
+                  nextCursor: null
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversation-requests/summary:
+    get:
+      tags: [Solicitações]
+      summary: Contar as solicitações pendentes
+      operationId: getConversationRequestsSummary
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      description: |
+        Quantidade de solicitações em `inbox` (estado `pending`, com mensagem), mostrada
+        na lista principal sem misturar as solicitações às conversas. Solicitações
+        Arquivadas não têm contador (DEC-015 q3 e q6).
+      responses:
+        '200':
+          description: Contagem das solicitações.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [pendingCount]
+                    additionalProperties: false
+                    properties:
+                      pendingCount:
+                        type: integer
+                        format: int32
+                        minimum: 0
+              example:
+                success: true
+                data:
+                  pendingCount: 3
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversation-requests/{conversationId}/accept:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    post:
+      tags: [Solicitações]
+      summary: Aceitar uma solicitação
+      operationId: acceptConversationRequest
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e participação na conversa 1 pra 1
+      description: |
+        A conversa passa para a lista principal de quem aceita e fica lá; as próximas
+        mensagens do colega entram direto (DEC-015 q3). Vale em Solicitações, em
+        Solicitações Arquivadas, o que desfaz o arquivamento, e numa solicitação excluída
+        aberta de novo pelo diretório.
+
+        Quando quem aceita tem `chat.restrictedProfile.apply`, aceitar também autoriza a
+        continuação: o colega escreve mesmo sem `chat.restrictedProfiles.contact`
+        (DEC-015 q5).
+
+        Conversa já aceita: HTTP 204, sem mudança. Grupo ou canal: HTTP 409
+        `CONVERSATION_ACTION_NOT_ALLOWED`. Conversa de que o colaborador não participa:
+        HTTP 404.
+      responses:
+        '204':
+          description: Solicitação aceita, ou conversa já aceita. Sem corpo.
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversation-requests/{conversationId}/archive:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    post:
+      tags: [Solicitações]
+      summary: Arquivar uma solicitação
+      operationId: archiveConversationRequest
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e participação na conversa 1 pra 1
+      description: |
+        A conversa vai para Solicitações Arquivadas, e as mensagens futuras do colega vão
+        para lá, sem notificação nem contador (DEC-015 q3 e q6). Quem enviou não é
+        avisado.
+
+        Já arquivada: HTTP 204, sem mudança. Conversa já aceita, grupo ou canal: HTTP 409
+        `CONVERSATION_ACTION_NOT_ALLOWED`. Conversa de que o colaborador não participa:
+        HTTP 404.
+      responses:
+        '204':
+          description: Solicitação arquivada, ou já arquivada. Sem corpo.
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversation-requests/{conversationId}:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    delete:
+      tags: [Solicitações]
+      summary: Excluir uma solicitação
+      operationId: deleteConversationRequest
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação e participação na conversa 1 pra 1
+      description: |
+        A conversa some da caixa de quem exclui, em Solicitações ou em Solicitações
+        Arquivadas. Quem enviou não é avisado, e nada é apagado: as mensagens seguem o
+        prazo de guarda da DEC-007 q1. Uma mensagem nova do colega volta a abrir a
+        solicitação (DEC-015 q3).
+
+        Já excluída: HTTP 204, sem mudança. Conversa já aceita, grupo ou canal: HTTP 409
+        `CONVERSATION_ACTION_NOT_ALLOWED`. Conversa de que o colaborador não participa:
+        HTTP 404.
+      responses:
+        '204':
+          description: Solicitação excluída da caixa, ou já excluída. Sem corpo.
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/conversations/{conversationId}/continuation:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    post:
+      tags: [Conversas]
+      summary: Autorizar o colega a continuar a conversa
+      operationId: authorizeConversationContinuation
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: "`chat.restrictedProfile.apply` e participação na conversa 1 pra 1"
+      description: |
+        A pessoa de perfil restrito libera o colega a escrever na conversa 1 pra 1 que
+        ficou só leitura para ele, mesmo sem `chat.restrictedProfiles.contact` (DEC-015
+        q5). A autorização vale para essa conversa e não é desfeita. Escrever na conversa
+        ou aceitar a solicitação, com o perfil restrito, já autoriza da mesma forma.
+
+        Já autorizada: HTTP 204, sem mudança. Sem `chat.restrictedProfile.apply`: HTTP
+        403 `FORBIDDEN`. Grupo ou canal: HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED`.
+        Conversa de que o colaborador não participa: HTTP 404.
+      responses:
+        '204':
+          description: Continuação autorizada, ou já autorizada. Sem corpo.
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrPasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/ConversationNotFound'
+        '409':
+          $ref: '#/components/responses/ConversationConflict'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -1234,11 +2035,30 @@ components:
         minLength: 1
         maxLength: 64
 
+    LinkPreviewId:
+      name: linkPreviewId
+      in: path
+      required: true
+      description: Identificador opaco da prévia de link, devolvido por `createLinkPreview`.
+      schema:
+        type: string
+        format: uuid
+
     UserId:
       name: userId
       in: path
       required: true
       description: Identificador do usuário no Serviço de Usuários.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 64
+
+    MessageId:
+      name: messageId
+      in: path
+      required: true
+      description: Identificador opaco da mensagem (`Message.id`).
       schema:
         type: string
         minLength: 1
@@ -1376,6 +2196,61 @@ components:
           $ref: '#/components/schemas/NamedRef'
         property:
           $ref: '#/components/schemas/NamedRef'
+        contactRestricted:
+          type: boolean
+          description: |
+            Só em `searchChatDirectory`. Verdadeiro quando o colaborador tem perfil
+            restrito e quem busca não tem `chat.restrictedProfiles.contact`: não é possível
+            iniciar conversa com ele nem adicioná-lo a grupos e canais manuais (DEC-015 q1 e
+            q4; DEC-121 q1). Ausente
+            nos demais casos.
+
+    PropertyType:
+      type: string
+      description: |
+        Tipo da propriedade, com os valores de `PropertyType` do contrato de Estrutura
+        Organizacional: `headquarters` — Sede; `hotel` — Hotel (FEAT-ORG-002).
+      enum: [headquarters, hotel]
+
+    RequestStatus:
+      type: string
+      description: |
+        Estado da conversa 1 pra 1 para o colaborador autenticado (DEC-015 q3):
+        `pending` — em Solicitações; `archived` — em Solicitações Arquivadas;
+        `deleted` — excluída da caixa dele. A conversa aceita não tem estado.
+      enum: [pending, archived, deleted]
+
+    ConversationRequest:
+      type: object
+      description: Item de Solicitações ou de Solicitações Arquivadas.
+      required: [conversationId, status, sender, requestedAt, lastActivityAt, excerpt]
+      additionalProperties: false
+      properties:
+        conversationId:
+          type: string
+          example: conv-7
+        status:
+          type: string
+          enum: [pending, archived]
+        sender:
+          allOf:
+            - $ref: '#/components/schemas/ChatProfile'
+          description: Quem enviou. Com `status` `inactive`, o aplicativo mostra "(inativo)".
+        requestedAt:
+          type: string
+          format: date-time
+          description: Quando a solicitação abriu, pela primeira mensagem dela.
+        lastActivityAt:
+          type: string
+          format: date-time
+        excerpt:
+          type: string
+          maxLength: 120
+          description: |
+            Começo do texto da primeira mensagem da solicitação, sem os símbolos da
+            marcação de formatação (SPEC-032), com até 120 caracteres, contados em pontos
+            de código Unicode, como o texto da mensagem. Vazio quando essa mensagem foi
+            apagada (ADR-059, item 5).
 
     ConversationViewer:
       type: object
@@ -1393,8 +2268,10 @@ components:
             Se escreve na conversa. No canal geral, só com `chat.generalChannel.publish`
             (DEC-003 q2); no canal manual, o dono e quem ele liberou; no canal da
             propriedade, no grupo e na conversa 1 pra 1, todos os participantes. Sempre
-            falso na conversa só leitura (`readOnly`). Aplicada no servidor por
-            `sendMessage`.
+            falso na conversa só leitura (`readOnly`). Na conversa 1 pra 1 com pessoa de
+            perfil restrito, falso sem `chat.restrictedProfiles.contact`, salvo quando a
+            pessoa restrita autorizou a continuação (`publishRestriction`). Aplicada no
+            servidor por `sendMessage`.
         canManageParticipants:
           type: boolean
           description: Dono do grupo ou do canal manual, ou `chat.channels.manage` no canal manual.
@@ -1429,6 +2306,35 @@ components:
             transferência (CHAT 26.10); `inactivated` — o período terminou pela inativação
             do colaborador (decisão da Tech Lead de 2026-12-14). Presente só junto com
             `leftAt`.
+        requestStatus:
+          allOf:
+            - $ref: '#/components/schemas/RequestStatus'
+          description: |
+            Só na conversa 1 pra 1 que o colaborador ainda não aceitou. O aplicativo mostra
+            aceitar, excluir e arquivar. Ausente na conversa aceita, nos grupos e nos
+            canais.
+        publishRestriction:
+          type: string
+          enum: [restrictedCounterpart]
+          description: |
+            Por que `canPublish` é falso, quando é pelo perfil restrito:
+            `restrictedCounterpart` — o colega tem perfil restrito, o colaborador não tem
+            `chat.restrictedProfiles.contact` e o colega não autorizou a continuação
+            (DEC-015 q1 e q5). Ausente nos demais casos.
+        canAuthorizeContinuation:
+          type: boolean
+          description: |
+            Verdadeiro quando o colaborador tem perfil restrito, o colega não tem
+            `chat.restrictedProfiles.contact` e a continuação ainda não foi autorizada
+            (`authorizeConversationContinuation`, DEC-015 q5). Ausente nos demais casos.
+        canModerateMessages:
+          type: boolean
+          description: |
+            Se remove mensagens de outras pessoas na conversa, a qualquer tempo, com o
+            aviso "removida pela moderação" (DEC-004 q4): em grupos e canais, o dono do
+            grupo ou do canal manual e quem tem `chat.messages.moderate`; falso na
+            conversa 1 pra 1. Aplicada no servidor por `deleteMessage`. Sempre presente a
+            partir da SPEC-031.
 
     ConversationSummary:
       type: object
@@ -1736,12 +2642,51 @@ components:
           format: date-time
           description: Momento da mudança no Serviço de Usuários, usado para ignorar avisos fora de ordem.
 
+    MessageKind:
+      type: string
+      enum: [text]
+      description: |
+        Tipo da mensagem. A SPEC-031 cria o discriminador com o valor `text`; as specs do
+        Chat que trazem outros tipos (anexo, figurinha, aviso de sistema) acrescentam
+        valores a esta lista, nunca os trocam. O aplicativo mostra o `kind` que não
+        conhece como "mensagem não suportada nesta versão", e ignora os campos que não
+        conhece em qualquer esquema de resposta.
+
+    MessageDeletion:
+      type: object
+      description: |
+        Aviso que fica no lugar da mensagem excluída (DEC-004 q2 e q4). Não identifica
+        quem removeu pela moderação.
+      required: [by, deletedAt]
+      additionalProperties: false
+      properties:
+        by:
+          type: string
+          enum: [author, moderation]
+          description: |
+            `author`: o autor excluiu ("mensagem apagada"). `moderation`: o dono do grupo
+            ou do canal, ou quem tem `chat.messages.moderate`, removeu ("removida pela
+            moderação").
+        deletedAt:
+          type: string
+          format: date-time
+          description: Data e hora do servidor na exclusão.
+
     Message:
       type: object
       description: |
-        Mensagem de texto de uma conversa. É o mesmo formato do evento `message.created`
-        do Contrato WebSocket do Chat.
-      required: [id, conversationId, seq, author, body, createdAt]
+        Mensagem de uma conversa. É o mesmo formato dos eventos `message.created` e
+        `message.updated` do Contrato WebSocket do Chat.
+
+        **Mensagem excluída.** Com `deletion` presente, a mensagem traz só `id`,
+        `conversationId`, `seq`, `author`, `kind`, `createdAt`, `deletion` e, para o
+        autor, `clientMessageId`. Nenhum outro campo de conteúdo, presente ou futuro
+        (`body`, anexos, prévia de link, reações), é devolvido (ADR-059, itens 5 e 6).
+
+        **Extensão.** As specs do Chat acrescentam valores a `kind` e campos opcionais a
+        este esquema, no contrato, na branch delas, sem tornar obrigatório um campo que
+        hoje é opcional (plano da SPEC-031).
+      required: [id, conversationId, seq, author, kind, createdAt]
       additionalProperties: false
       properties:
         id:
@@ -1758,24 +2703,55 @@ components:
           example: 42
         author:
           $ref: '#/components/schemas/ChatProfile'
+        kind:
+          $ref: '#/components/schemas/MessageKind'
         body:
           type: string
           minLength: 1
           maxLength: 4000
-          description: Texto como foi escrito, com quebras de linha e emoji.
+          description: |
+            Texto atual, como foi escrito, com quebras de linha e emoji, e com a marcação
+            de formatação do Chat, que o aplicativo desenha (SPEC-032): negrito
+            (`**texto**`), itálico (`*texto*` ou `_texto_`), tachado (`~~texto~~`), código
+            (`` `texto` `` e bloco entre linhas com três crases), lista (linha começando por
+            `- `, `* ` ou número seguido de `. ` ou `) `) e link (endereço `http`, `https` ou
+            `www.`, ou `[texto](endereço)`). Outra marcação e a que não fecha aparecem como
+            foram escritas. Nada no texto é executado. Sempre presente em `kind: text` sem
+            `deletion`; ausente na mensagem excluída. Nos outros valores de `kind`, a spec
+            dona diz se existe (por exemplo, a legenda de um anexo).
         createdAt:
           type: string
           format: date-time
           description: Data e hora do servidor na gravação.
+        editedAt:
+          type: string
+          format: date-time
+          description: |
+            Data e hora do servidor na última edição. Presente só na mensagem editada e
+            não excluída; o aplicativo mostra "(editada)" (DEC-004 q3).
+        deletion:
+          $ref: '#/components/schemas/MessageDeletion'
         clientMessageId:
           type: string
           format: uuid
           description: Presente só para o autor, para o aparelho casar a mensagem enviada com a confirmada.
+        editableUntil:
+          type: string
+          format: date-time
+          description: |
+            Presente só para o autor, na mensagem não excluída: até quando ele pode editar
+            e excluir (`createdAt` mais 15 minutos, DEC-004 q1). O aplicativo esconde as
+            ações depois dele; o servidor confere o prazo pelo relógio dele, e não pelo do
+            aparelho.
+        linkPreview:
+          $ref: '#/components/schemas/LinkPreview'
 
     MessagePreview:
       type: object
-      description: Prévia da última mensagem, na lista e no detalhe da conversa.
-      required: [id, seq, authorId, authorName, body, createdAt]
+      description: |
+        Prévia da última mensagem, na lista e no detalhe da conversa. A mensagem excluída
+        aparece com `deletion` e sem `body`; a editada, com o texto atual.
+      required: [id, seq, authorId, authorName, kind, createdAt]
       additionalProperties: false
       properties:
         id:
@@ -1791,7 +2767,14 @@ components:
         body:
           type: string
           maxLength: 200
-          description: Começo do texto, até 200 caracteres, cortado pelo servidor.
+          description: |
+            Começo do texto atual, sem os símbolos da marcação de formatação, até 200
+            caracteres, cortado pelo servidor depois de tirar a marcação (SPEC-032). Ausente
+            na mensagem excluída e nos tipos sem texto.
+        kind:
+          $ref: '#/components/schemas/MessageKind'
+        deletion:
+          $ref: '#/components/schemas/MessageDeletion'
         createdAt:
           type: string
           format: date-time
@@ -1809,21 +2792,123 @@ components:
 
     SendMessageInput:
       type: object
-      required: [clientMessageId, body]
+      description: |
+        Campo desconhecido é recusado com HTTP 400 (ADR-011). As specs do Chat acrescentam
+        valores a `kind` e campos opcionais a este esquema, no contrato, na branch delas.
+      required: [clientMessageId]
       additionalProperties: false
       properties:
         clientMessageId:
           type: string
           format: uuid
           description: Gerado pelo aplicativo ao tocar em enviar e repetido em toda nova tentativa da mesma mensagem.
+        kind:
+          allOf:
+            - $ref: '#/components/schemas/MessageKind'
+          description: Opcional; ausente, vale `text`.
         body:
           type: string
           minLength: 1
           maxLength: 4000
           description: |
-            De 1 a 4.000 caracteres, contados por ponto de código Unicode. Não pode ser só
-            espaços em branco nem ter caractere de controle além de quebra de linha e
-            tabulação.
+            Obrigatório em `kind: text`. De 1 a 4.000 caracteres, contados por ponto de
+            código Unicode. Não pode ser só espaços em branco nem ter caractere de
+            controle além de quebra de linha e tabulação.
+        linkPreviewId:
+          type: string
+          format: uuid
+          description: |
+            Opcional. Identificador devolvido por `createLinkPreview` para o primeiro link
+            do texto. A prévia que não confere é ignorada, e a mensagem sai sem ela
+            (SPEC-032, ADR-051).
+
+
+    EditMessageInput:
+      type: object
+      required: [body]
+      additionalProperties: false
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: |
+            O texto novo, com a mesma regra de `SendMessageInput.body`. Vazio é recusado:
+            para tirar a mensagem, use `deleteMessage`.
+        linkPreviewId:
+          type: string
+          format: uuid
+          nullable: true
+          description: |
+            Opcional (SPEC-032, ADR-051). Ausente, mantém a prévia se o primeiro link do
+            texto não mudou; `null`, tira a prévia; um identificador devolvido por
+            `createLinkPreview`, troca pela prévia nova, se ela confere (regra em
+            `editMessage`).
+
+    LinkPreview:
+      type: object
+      description: |
+        Prévia do primeiro link de uma mensagem, buscada e guardada pelo Serviço de Chat
+        (ADR-051). Título, descrição e nome do site são texto simples, sem formatação. A
+        imagem, quando `hasImage`, é lida em `getLinkPreviewImage`, nunca na origem. Na
+        mensagem excluída (SPEC-031), a prévia não é devolvida.
+      required: [id, url, hasImage]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+          maxLength: 2048
+          description: O endereço da prévia, o primeiro link do texto.
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 300
+        siteName:
+          type: string
+          maxLength: 100
+        hasImage:
+          type: boolean
+          description: A página oferece uma imagem, servida por `getLinkPreviewImage`.
+
+    LinkPreviewInput:
+      type: object
+      required: [url]
+      additionalProperties: false
+      properties:
+        url:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: |
+            O primeiro link do texto, com esquema `http` ou `https` (`www.` vira
+            `https://`).
+
+    LinkPreviewResult:
+      type: object
+      required: [status, url]
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum: [ready, unavailable]
+          description: |
+            `ready`: a prévia está em `preview`, e `expiresAt` diz até quando ela pode
+            entrar num envio. `unavailable`: sem prévia, sem o motivo; o aplicativo mostra
+            só o link.
+        url:
+          type: string
+          maxLength: 2048
+          description: O endereço pedido.
+        preview:
+          $ref: '#/components/schemas/LinkPreview'
+        expiresAt:
+          type: string
+          format: date-time
 
     MarkReadInput:
       type: object
@@ -1991,7 +3076,23 @@ components:
               code: FORBIDDEN
               message: Você não tem permissão para esta ação.
               details:
-                requiredPermission: chat.channels.create
+                requiredPermission: chat.restrictedProfiles.contact
+
+    LinkPreviewNotFound:
+      description: |
+        `LINK_PREVIEW_NOT_FOUND` — prévia inexistente, sem imagem, que o colaborador não
+        vê, de mensagem excluída, imagem que a origem não serve dentro dos limites, limite
+        de imagens por minuto atingido ou prévia desligada. Todos os casos têm a mesma
+        resposta, para não revelar a prévia (ADR-019).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: LINK_PREVIEW_NOT_FOUND
+              message: Imagem indisponível.
 
     ConversationNotFound:
       description: |
@@ -2011,6 +3112,36 @@ components:
               code: CONVERSATION_NOT_FOUND
               message: Conversa não encontrada.
 
+    ConversationOrMessageNotFound:
+      description: |
+        Um destes códigos:
+
+        - `CONVERSATION_NOT_FOUND` — conversa inexistente ou de que o colaborador não
+          participa hoje, como em `ConversationNotFound`;
+        - `MESSAGE_NOT_FOUND` — a conversa existe para o colaborador, mas a mensagem não
+          existe nela, já foi apagada ou removida (exceto na repetição de
+          `deleteMessage`), já foi expurgada (ADR-059, item 2) ou é anterior à entrada dele
+          na conversa (DEC-017 q3).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            conversaNaoEncontrada:
+              summary: Conversa de que o colaborador não participa
+              value:
+                success: false
+                error:
+                  code: CONVERSATION_NOT_FOUND
+                  message: Conversa não encontrada.
+            mensagemNaoEncontrada:
+              summary: Mensagem inexistente na conversa
+              value:
+                success: false
+                error:
+                  code: MESSAGE_NOT_FOUND
+                  message: Mensagem não encontrada.
+
     ConversationConflict:
       description: |
         Um destes códigos:
@@ -2019,15 +3150,25 @@ components:
           pediu: sair do canal geral, do canal da propriedade ou da conversa 1 pra 1;
           gerenciar participantes de conversa 1 pra 1 ou canal automático; gerenciar um
           grupo sem ser o dono; remover o dono; escrever numa conversa só leitura ou num
-          canal manual sem liberação para publicar (`sendMessage`); ou o colaborador
-          autenticado ainda não está ativo;
+          canal manual sem liberação para publicar (`sendMessage`); aceitar, arquivar ou
+          excluir uma solicitação num grupo ou canal; arquivar ou excluir uma conversa já
+          aceita; autorizar a continuação num grupo ou canal; ou o colaborador autenticado
+          ainda não está ativo;
         - `CONVERSATION_USER_UNAVAILABLE` — colega inexistente, inativo ou ainda não
           ativo, ou que não participa da conversa quando precisaria;
           `details.unavailableUserIds` lista os identificadores recusados;
         - `CONVERSATION_OWNER_SUCCESSOR_REQUIRED` — o dono saiu sem indicar em
           `newOwnerId` um participante vigente para ser o novo dono;
         - `MESSAGE_CLIENT_ID_CONFLICT` — o autor já usou o mesmo `clientMessageId` em
-          outra mensagem, com texto ou conversa diferente (`sendMessage`). Nada é gravado.
+          outra mensagem, com texto, tipo ou conversa diferente (`sendMessage`). Nada é
+          gravado;
+        - `MESSAGE_WINDOW_EXPIRED` — o autor pediu para editar ou excluir a própria
+          mensagem depois de 15 minutos do envio, pelo relógio do servidor (`editMessage`
+          e `deleteMessage`, DEC-004 q1). Nada é gravado.
+
+        Em `editMessage` e `deleteMessage`, `CONVERSATION_ACTION_NOT_ALLOWED` também cobre
+        editar a mensagem de outra pessoa, editar sem poder escrever na
+        conversa e excluir a mensagem de outra pessoa na conversa 1 pra 1.
       content:
         application/json:
           schema:
@@ -2063,6 +3204,13 @@ components:
                 error:
                   code: MESSAGE_CLIENT_ID_CONFLICT
                   message: Esta mensagem já foi enviada com outro conteúdo.
+            prazoVencido:
+              summary: Edição pedida depois de 15 minutos do envio
+              value:
+                success: false
+                error:
+                  code: MESSAGE_WINDOW_EXPIRED
+                  message: O prazo para editar ou excluir esta mensagem terminou.
 
     ServiceUnavailable:
       description: |

@@ -81,6 +81,9 @@ def test_cenario_1_2_mensagem_de_outro_marca_nao_lida_ate_a_leitura(
         assert preview["authorName"] == "Bruno Costa"
         assert preview["body"] == "Bom dia, equipe"
         assert preview["seq"] == 1
+        # SPEC-031: `kind` sempre; sem `deletion` na mensagem nao excluida.
+        assert preview["kind"] == "text"
+        assert "deletion" not in preview
     # A propria mensagem ja conta como lida para o autor.
     assert _summary(chat_app, conversation_id, "u-2")["hasUnread"] is False
 

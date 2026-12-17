@@ -46,6 +46,7 @@ def test_cenario_3_1_cria_o_grupo_com_quem_criou_como_dono(chat_app: ChatTestApp
         "canPublish": True,
         "canManageParticipants": True,
         "canLeave": True,
+        "canModerateMessages": True,
     }.items()
     for user_id in ("dono", "u-2", "u-3", "u-4"):
         assert data["id"] in _ids(chat_app, user_id)
@@ -168,3 +169,27 @@ def test_usuarios_fora_do_ar_depois_de_gravar_nao_vira_503(chat_app: ChatTestApp
             text("SELECT count(*) FROM conversations WHERE type = 'group'")
         ).scalar_one()
     assert grupos == 1
+
+
+# Perfil restrito na criacao do grupo (SPEC-023, T053; DEC-015 q4).
+
+
+def test_grupo_com_pessoa_restrita_sem_a_permissao_responde_403_sem_criar(
+    chat_app: ChatTestApp,
+) -> None:
+    _seed(chat_app, "u-2")
+    chat_app.users.put("rh", "active", chat_permissions=["chat.restrictedProfile.apply"])
+
+    response = _create(chat_app, {"name": "Equipe", "participantIds": ["u-2", "rh"]})
+
+    assert response.status_code == 403
+    assert response.json()["error"]["details"] == {
+        "requiredPermission": "chat.restrictedProfiles.contact"
+    }
+    assert _ids(chat_app, "dono") == []
+    allowed = chat_app.client.post(
+        URL,
+        json={"name": "Equipe", "participantIds": ["u-2", "rh"]},
+        headers=token("dono", "chat.restrictedProfiles.contact"),
+    )
+    assert allowed.status_code == 201

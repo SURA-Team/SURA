@@ -27,6 +27,8 @@ HTTP_METHODS = {"get", "put", "post", "delete", "patch", "options", "head", "tra
 # quando a SPEC-031 chegar, cabe em `/messages/{messageId}`.
 ALLOWED_DELETE = re.compile(
     r"^/chat/conversations/\{conversationId\}/(participants/\{userId\}|messages/\{messageId\})$"
+    # A exclusao da solicitacao de uma conversa (SPEC-023) nao apaga mensagens.
+    r"|^/chat/conversation-requests/\{conversationId\}$"
 )
 MESSAGES_COLLECTION = "/chat/conversations/{conversationId}/messages"
 # Nomes que denunciariam uma exclusao em massa disfarcada de outro verbo.
@@ -70,7 +72,7 @@ def _assert_no_bulk_delete(operations: list[tuple[str, str, str]]) -> None:
         if path == MESSAGES_COLLECTION:
             assert method in {"get", "post"}, f"{method} na colecao de mensagens ({name})"
         else:
-            assert not path.startswith(f"{MESSAGES_COLLECTION}/") or method in {"get", "delete"}, (
+            assert not path.startswith(f"{MESSAGES_COLLECTION}/") or method in {"get", "patch", "delete"}, (
                 f"{method} {path} ({name})"
             )
 
@@ -82,7 +84,12 @@ def test_o_contrato_nao_tem_exclusao_em_massa_de_mensagens() -> None:
         ("get", "listConversationMessages"),
         ("post", "sendMessage"),
     }
-    assert [n for m, _, n in operations if m == "delete"] == ["removeConversationParticipant"]
+    # Exclusoes de um item so: participante, mensagem (SPEC-031) e solicitacao (SPEC-023).
+    assert sorted(n for m, _, n in operations if m == "delete") == [
+        "deleteConversationRequest",
+        "deleteMessage",
+        "removeConversationParticipant",
+    ]
 
 
 def test_nenhuma_rota_do_servico_apaga_mensagens_em_massa() -> None:
@@ -92,7 +99,12 @@ def test_nenhuma_rota_do_servico_apaga_mensagens_em_massa() -> None:
         ("get", "listConversationMessages"),
         ("post", "sendMessage"),
     }
-    assert [n for m, _, n in routes if m == "delete"] == ["removeConversationParticipant"]
+    # Exclusoes de um item so: participante, mensagem (SPEC-031) e solicitacao (SPEC-023).
+    assert sorted(n for m, _, n in routes if m == "delete") == [
+        "deleteConversationRequest",
+        "deleteMessage",
+        "removeConversationParticipant",
+    ]
 
 
 def test_nenhuma_rota_fora_do_prefixo_do_chat_apaga_algo() -> None:

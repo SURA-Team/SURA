@@ -13,6 +13,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from chat_api.domain.conversation import ParticipantRole
+from chat_api.domain.conversation_request import RequestState, RequestStatus
 
 
 class LeftReason(StrEnum):
@@ -53,6 +54,24 @@ class Participation:
     # entrada e na saida, gravados pelo repositorio dentro da trava da conversa.
     joined_seq: int = 0
     left_seq: int | None = None
+    # So na conversa 1 pra 1 (SPEC-023, modelo de dados): o estado da solicitacao para
+    # este participante, o `seq` da primeira mensagem da solicitacao atual e quando a
+    # pessoa restrita autorizou o outro lado a escrever.
+    request_status: RequestStatus | None = None
+    request_first_seq: int | None = None
+    continuation_authorized_at: datetime | None = None
+
+    @property
+    def request_state(self) -> RequestState | None:
+        """Estado da solicitacao; None nos grupos e canais."""
+
+        if self.request_status is None:
+            return None
+        return RequestState(self.request_status, self.request_first_seq)
+
+    @property
+    def authorized_continuation(self) -> bool:
+        return self.continuation_authorized_at is not None
 
     @property
     def is_current(self) -> bool:
@@ -93,14 +112,22 @@ def open_period(
     *,
     role: ParticipantRole = ParticipantRole.MEMBER,
     can_publish: bool = False,
+    request_status: RequestStatus | None = None,
 ) -> Participation:
     """Abre um periodo novo, sempre numa linha nova.
 
     O `last_read_seq` do periodo e o `last_seq` da conversa na entrada, gravado pelo
-    repositorio na mesma instrucao que abre o periodo (DEC-017 q3).
+    repositorio na mesma instrucao que abre o periodo (DEC-017 q3). `request_status` so
+    na conversa 1 pra 1 (SPEC-023).
     """
 
-    return Participation(user_id=user_id, role=role, can_publish=can_publish, joined_at=at)
+    return Participation(
+        user_id=user_id,
+        role=role,
+        can_publish=can_publish,
+        joined_at=at,
+        request_status=request_status,
+    )
 
 
 def successor_on_leave(

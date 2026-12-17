@@ -26,7 +26,7 @@ tags:
 | Status | Aceito |
 | Data | 2026-10-02 |
 | Decisores | Tech Lead |
-| Revisão | Substitui a versão aceita em 2026-09-23 quanto à propriedade de perfil e permissão. Em 2026-11-24, acrescenta a seção "Avaliação do escopo nas operações" (SPEC-020), completada em 2026-11-25 pela decisão DEC-016 do Suricato |
+| Revisão | Substitui a versão aceita em 2026-09-23 quanto à propriedade de perfil e permissão. Em 2026-11-24, acrescenta a seção "Avaliação do escopo nas operações" (SPEC-020), completada em 2026-11-25 pela decisão DEC-016 do Suricato. Em 2026-12-04, o [ADR-045 — Perfil restrito e Solicitações no Chat](ADR-045-perfil-restrito-e-solicitacoes-no-chat.md) abre uma exceção à resolução em tempo de requisição, para o Chat ler as permissões `chat.*` de outros colaboradores |
 
 ## Contexto
 
@@ -76,7 +76,7 @@ O formato do código e a operação de registro pertencem ao contrato do Serviç
 ### Resolução em tempo de requisição
 
 - A Auth API consulta o Serviço de Usuários e mantém o resultado em cache no Redis, conforme o [ADR-009](ADR-009-redis-para-limite-de-requisicoes-e-cache.md);
-- os serviços de domínio consultam a **Auth API**, nunca o Serviço de Usuários diretamente, para resolver autorização;
+- os serviços de domínio consultam a **Auth API**, nunca o Serviço de Usuários diretamente, para resolver autorização. A única exceção é a do [ADR-045](ADR-045-perfil-restrito-e-solicitacoes-no-chat.md): o Chat lê no diretório interno do Serviço de Usuários as permissões `chat.*` de **outros** colaboradores, para aplicar a regra do perfil restrito; as de quem faz a requisição continuam vindo da Auth API;
 - o Serviço de Usuários não recebe a carga de autorização de todas as requisições do sistema, e existe um único ponto de cache e de invalidação;
 - cada serviço continua validando a autorização da operação que executa, como exige a [seção 7 do HLD geral do SURA](../hld/hld-geral-sura.md#7-segurança-e-lgpd). A validação do JWT na entrada não substitui essa verificação.
 

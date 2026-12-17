@@ -77,12 +77,23 @@ class _Repos:
     history: Any
     realtime: Any
     members: Any
+    link_previews: Any
+
+
+class _LinkPreviews:
+    """Limpeza das previas da SPEC-032, que roda antes do passo das propriedades."""
+
+    def delete_expired_unattached(self, now: Any) -> int:
+        return 0
+
+    def delete_image_fetches_before(self, before: Any) -> None:
+        return None
 
 
 def _unit_of_work(store: _Store) -> Any:
     @contextmanager
     def unit() -> Iterator[_Repos]:
-        yield _Repos(_Conversations(store), _History(store), _Realtime(), _Members())
+        yield _Repos(_Conversations(store), _History(store), _Realtime(), _Members(), _LinkPreviews())
 
     return unit
 

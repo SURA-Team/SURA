@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-ORG-063
 modulo: estrutura-organizacional
 area: backend
 atualizado_em: 2026-11-17
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/backend
   - modulo/estrutura-organizacional
 ---
 
 # TASK-ORG-063 — Implementar as operações do setor na propriedade
+
+Substituída pela spec specs/009-setor-na-propriedade/ (ADR-039).
 
 ## Objetivo
 

@@ -228,22 +228,32 @@ foto é removida.
 
 ### Setor na propriedade (PROP 05, 05.1 e 05.2)
 
-O contrato não tem essas operações (pendência da seção 5.7 da especificação de
-UX/UI de Estrutura Organizacional), então `property-sectors-service.js` usa o
-mock nos dois modos. A equipe, os responsáveis e o histórico são gerados em
-`fixtures/property-sector-fixtures.js` a partir do setor e da propriedade.
+`property-sectors-service.mock.js` responde no formato do contrato de
+Estrutura Organizacional (SPEC-009). A equipe e o histórico são gerados em
+`fixtures/property-sector-fixtures.js` a partir do setor e da propriedade, e o
+estado vale para a execução, por propriedade e setor.
 
-- `getPropertySector(propertyId, sectorId)`: resumo, responsáveis, até 5
-  colaboradores e as 3 entradas mais recentes do histórico. Setor fora da
-  propriedade: 404 `SECTOR_NOT_FOUND`.
-- `listPropertySectorManagerCandidates` e `replacePropertySectorManagers`: a
-  equipe do setor e a troca da lista completa de responsáveis. Exige
-  `structures.sectors.update`.
-- `inactivatePropertySector`: inativa o setor na propriedade; a segunda vez
-  responde 409 `SECTOR_ALREADY_INACTIVE`.
-- `listPropertySectorHistory`, `exportPropertySectorHistory` e
-  `exportPropertySectorData`: histórico com os filtros de período, tipo de
-  alteração e responsável, e os CSVs (`;` e BOM) que a tela só confirma.
+- `getPropertySector(propertyId, sectorId)`: o `PropertySectorDetail`, com o
+  `etag` da lista de responsáveis (`"v<versão>"`). Setor fora do tipo da
+  propriedade: 404 `SECTOR_NOT_FOUND`; propriedade inexistente: 404
+  `PROPERTY_NOT_FOUND`.
+- `getPropertySectorManagers(propertyId, sectorId)`: a lista, a referência e o
+  mesmo `etag`.
+- `replacePropertySectorManagers(propertyId, sectorId, { managers }, { etag, roles })`:
+  confere, nesta ordem, a permissão `structures.propertySectorManagers.update`
+  (403), o `etag` ausente (428), a propriedade inativa (409
+  `PROPERTY_ALREADY_INACTIVE`), a lista (400 com `details.field` igual a
+  `managers` ou `managers[<posição>].userId`, inclusive para quem não é da
+  equipe do setor) e o `etag` antigo (412). Um único item vira o principal, e a
+  troca que não muda nada não gera nova versão.
+- `listPropertySectorCollaborators(propertyId, sectorId, { page, pageSize, search })`:
+  a equipe paginada, com busca no nome sem diferenciar maiúsculas e acentos.
+- `listPropertySectorHistory` e `exportPropertySectorHistory`: histórico com os
+  filtros de período, tipo de alteração e responsável, e o CSV (`;` e BOM) que
+  a tela só confirma. Só no mock, até a SPEC-012 (DEC-020).
+
+Não há "Inativar" nem "Exportar dados" do setor na propriedade (DOC-068, q11 e
+q15).
 
 ### `getUserPermissions({ roles })`
 
@@ -529,9 +539,10 @@ sempre dentro do prazo e "expirado" sempre fora dele.
 
 | Cenário | Como reproduzir | Resultado |
 | --- | --- | --- |
-| Inativos só com filtro | Lista sem filtro de situação | Inativos e convites cancelados não aparecem |
+| Inativos só com filtro | Lista sem filtro de situação | Só os inativos não aparecem; convites cancelados e bloqueados aparecem |
+| Busca por e-mail | Buscar `carlos.menezes@` com `gestor@sura.test` e com `admin@sura.test` | Sem `users.personalData.read`, só o nome é considerado e nada aparece (ADR-055); com ela, Carlos Menezes |
 | Administrador único | `listUsers` com `filters.role: "admin"` e `status: "active"` (aviso no topo de Vínculos para a conta `admin`) | `totalItems` 1: só Marina Souza tem o `admin` (`MOCK_ADMIN_USER_EMAILS`); os demais perfis não têm usuários no mock |
-| CPF e endereço restritos | Detalhe com `gestor@sura.test` | Os dois campos não vêm na resposta |
+| Dados pessoais restritos | Lista e detalhe com `gestor@sura.test` | CPF, e-mail e telefone vêm mascarados (`maskedCpf`, `maskedEmail` e `maskedPhone`), e o endereço não vem; no próprio cadastro, vem tudo |
 | Último responsável | Inativar **Ana Prado**, ou transferi-la para outra propriedade | 409 `USER_IS_LAST_PROPERTY_MANAGER`, com `details.propertyIds`; nada muda |
 | Principal com outros responsáveis | Inativar **Carla Meneses**, ou transferi-la para outra propriedade, sem `primaryManagers` | 409 `USER_IS_PRIMARY_PROPERTY_MANAGER`, com `details.properties` (`propertyId`, `propertyName` e `remainingManagers`); nada muda. Com `primaryManagers` de um dos que ficam, conclui e troca o principal |
 | `primaryManagers` inválido | Propriedade em que a pessoa não é a principal, propriedade repetida ou alguém que não fica | 400 `VALIDATION_ERROR`, `details.field: "primaryManagers"` |
@@ -596,8 +607,10 @@ O mock segue o [contrato de Arquivos](https://github.com/SURA-Team/docs-sura/blo
 e serve às telas da
 [TASK-ARQ-005](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-arq-005-telas-de-arquivos.md).
 `src/services/mocks/fixtures/files-fixtures.js` traz 18 imagens liberadas, dois
-arquivos de cenário que aparecem na busca e dois que só abrem pelo endereço
-direto. As imagens servidas são as fotos locais das propriedades.
+documentos liberados ("Manual do colaborador", em PDF, e "Escala de dezembro",
+em XLSX), dois arquivos de cenário que aparecem na busca e dois que só abrem
+pelo endereço direto. As imagens servidas são as fotos locais das propriedades,
+e o PDF é `assets/mocks/manual-do-colaborador.pdf`, de 3 páginas.
 
 Permissões por papel, só no mock (o contrato ainda não tem matriz):
 
@@ -611,23 +624,37 @@ Permissões por papel, só no mock (o contrato ainda não tem matriz):
 | --- | --- | --- |
 | Erro de carregamento da lista | Buscar `falha` | HTTP 503 |
 | Período inválido | `uploadedFrom` igual ou posterior a `uploadedTo` | HTTP 400 `VALIDATION_ERROR` |
-| Liberação | Enviar uma imagem qualquer | `quarantined` e, depois de 20 vezes a latência (5 s no padrão), `released`; o arquivo passa a aparecer na busca |
+| Liberação | Enviar uma imagem ou um documento qualquer | `quarantined` e, depois de 20 vezes a latência (5 s no padrão) contadas da confirmação (`completeFileUpload`), `released`; o arquivo passa a aparecer na busca. Sem a confirmação, a contingência verifica depois de 40 vezes a latência (10 s no padrão) contadas da chegada do conteúdo |
+| Andamento do envio | Enviar um arquivo qualquer | `onProgress` em 4 passos até o tamanho total |
 | Recusa na verificação | Nome do arquivo com `recusad` | `removed` depois do mesmo intervalo |
-| Falha no envio do conteúdo | Nome do arquivo com `falha-envio` | `NETWORK_ERROR` no envio do binário; o registro criado fica órfão |
-| Tipo ou tamanho recusado | Escolher um arquivo que não seja JPEG, PNG, WebP ou HEIC, ou acima de 10 MB | O app recusa antes de enviar; o mock também responde `VALIDATION_ERROR` em `contentType` ou `sizeBytes` |
+| Falha no envio do conteúdo | Nome do arquivo com `falha-envio` | `NETWORK_ERROR` depois da metade do andamento; a nova tentativa reaproveita o registro |
+| Tipo ou tamanho recusado | Escolher um tipo fora da política da finalidade (`MOCK_UPLOAD_POLICY`), ou acima do limite do tipo | O app recusa antes de enviar; o mock também responde `VALIDATION_ERROR` em `contentType` ou `sizeBytes` |
 | Acesso expirado | Abrir "Teste – acesso que expira em 30 s" | O acesso de leitura vale 30 s, em vez dos 15 minutos do ADR-015 |
 | Falha ao carregar a pré-visualização | Abrir "Teste – falha ao carregar" | HTTP 503 em `getFilePreviewUrl` |
 | Em verificação | Abrir `/files/file-em-verificacao` | `getFilePreviewUrl` responde 409 `FILE_IN_QUARANTINE` |
 | Arquivo indisponível | Abrir `/files/file-removido` ou um identificador inexistente | HTTP 404 `FILE_NOT_FOUND` |
+| Pré-visualização de PDF (SPEC-001) | Abrir "Manual do colaborador" | O PDF de exemplo é baixado para a memória e aberto no visualizador local |
+| Prévia indisponível (SPEC-001) | Abrir "Escala de dezembro" | Tipo sem pré-visualização: a tela mostra só as informações, sem pedir URL de leitura |
+| Responsável pelo envio (SPEC-001) | Abrir o filtro da lista | `getFileUploaderOptions` devolve quem enviou arquivos liberados da biblioteca, do envio mais recente para o mais antigo; o app as mostra em ordem alfabética |
+| URLs em lote (SPEC-001) | `getFileReadUrls` com até 100 identificadores | Só os liberados que a pessoa pode ler. A foto de perfil vai a qualquer pessoa autenticada; o mock não guarda o vínculo de perfil e trata toda foto liberada como vigente |
 
-A busca devolve só arquivos `released`: removidos e fotos de perfil nunca
-aparecem, como no contrato, e os em verificação também ficam de fora enquanto a
-pendência da TASK-ARQ-004 não for decidida. O nome do responsável pelo envio sai
-de `MOCK_FILE_UPLOADERS`; no contrato ele pertence ao Serviço de Usuários.
+A política do mock (`MOCK_UPLOAD_POLICY`) aceita imagens em todas as
+finalidades, documentos na biblioteca (`general`) e no Chat, e áudio só no
+Chat. O anexo do Chat exige `files.chatAttachments.create`, que nenhuma conta do
+mock tem por enquanto; as demais finalidades, `files.files.create`.
 
-### Chat (SPEC-022 e SPEC-024)
+A busca devolve só arquivos `released` da biblioteca (`purpose: general`):
+removidos, fotos de perfil e de propriedade e anexos do Chat nunca aparecem, como no contrato, e os em verificação também ficam de fora enquanto a
+pendência da TASK-ARQ-004 não for decidida. O nome do responsável pelo envio
+(`uploadedByName`, em `getFile` e `searchFiles`) sai de `MOCK_FILE_UPLOADERS`; no
+contrato ele é resolvido pelo Serviço de Usuários e pode não vir, e então a tela
+mostra só a data.
+Os arquivos da base inicial têm `sizeBytes` de 2,4 MB, e os enviados guardam o
+tamanho informado no `createFile`.
 
-`src/services/chat/chat-service.js` segue as 16 operações públicas do
+### Chat (SPEC-022, SPEC-024 e SPEC-032)
+
+`src/services/chat/chat-service.js` segue as 18 operações públicas do
 [Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml),
 com o contexto de quem pergunta (`{ roles, userId }`) no último argumento. A
 operação interna `syncChatMember` não existe no app. O mock
@@ -650,6 +677,21 @@ operação interna `syncChatMember` não existe no app. O mock
   Menezes e o grupo "Equipe de Manaus" chegam com mensagem não lida, e o canal
   geral fica sem mensagens. Cada participante vê só as mensagens a partir da
   entrada dele na conversa.
+- **Formatação** (SPEC-032): no grupo "Equipe de Manaus", duas mensagens de
+  exemplo trazem os seis formatos como o colaborador os digita (negrito,
+  itálico, tachado, código, listas e links). A prévia da última mensagem na
+  lista (`lastMessage.body`) vem sem a marcação, pelo `plainText`, como no
+  servidor.
+- **Prévias de link** (SPEC-032), em `link-preview.mock.js`, sem buscar página
+  nenhuma: `createLinkPreview` devolve `ready` para `exemplo.com.br` e
+  `www.exemplo.com.br`, com título, descrição, nome do site e uma imagem de
+  exemplo local, e a prévia vale 60 minutos; os demais, `unavailable`. O
+  `sendMessage` com `linkPreviewId` liga a prévia à mensagem só quando ela é de
+  quem envia, pronta, não vencida, ainda não usada e do primeiro link do texto;
+  senão, a mensagem sai sem prévia, sem erro. A mensagem ligada traz
+  `linkPreview`. `loadLinkPreviewImage` devolve a imagem de exemplo, a da
+  prévia pendente só a quem a pediu e a da mensagem só a quem a vê no período
+  vigente.
 
 Permissões por papel, só no mock:
 
@@ -672,6 +714,10 @@ Permissões por papel, só no mock:
 | Envio repetido | Repetir `sendMessage` com o mesmo `clientMessageId` | O mesmo texto devolve a mesma mensagem (HTTP 200); outro texto, HTTP 409 `MESSAGE_CLIENT_ID_CONFLICT` |
 | Sem permissão de escrever | Enviar no canal geral sem `chat.generalChannel.publish` | HTTP 403 `FORBIDDEN`, com `details.requiredPermission` |
 | Conversa que não aceita mensagem | Enviar na conversa só leitura, no canal manual sem liberação ou com a conta inativa | HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED` |
+| Prévia indisponível | `createLinkPreview` com um endereço fora de `exemplo.com.br` | HTTP 200 com `status: unavailable`, sem `preview` |
+| Endereço ou prévia inválidos | `createLinkPreview` com `url` que não seja `http` ou `https` ou acima de 2.048 caracteres; `sendMessage` com `linkPreviewId` que não seja UUID (inclusive `null`) | HTTP 400 `VALIDATION_ERROR`, em `url` ou `linkPreviewId` |
+| Prévia com conta inativa | `createLinkPreview` com `inativo@sura.test` | HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED` |
+| Imagem que a pessoa não vê | `loadLinkPreviewImage` de prévia inexistente, `unavailable`, pendente de outra conta ou de mensagem fora do período vigente | HTTP 404 `LINK_PREVIEW_NOT_FOUND` |
 
 A lista e o histórico paginam por cursor: o cursor é opaco, só vale com o
 mesmo `limit` e, inválido, responde `VALIDATION_ERROR` em `cursor`. A conversa
@@ -699,6 +745,15 @@ todas as conexões abertas dos participantes, inclusive às do autor, com o
 `clientMessageId` só para ele. Nos testes, `simulateIncomingMessage` (do mock
 de cliente) faz um colega escrever, e `simulateMockRealtimeDrop` derruba as
 conexões abertas. As mensagens ficam só na memória, como o resto do Chat.
+
+Edição e exclusão (SPEC-031): `editMessage` e `deleteMessage` aplicam o prazo
+de 15 minutos do envio (`editableUntil`, só ao autor; depois, 409
+`MESSAGE_WINDOW_EXPIRED`) e a moderação por `viewer.canModerateMessages` (dono
+do grupo ou do canal manual, ou `chat.messages.moderate`, que o perfil `admin`
+tem). A mensagem excluída sai só com os campos do aviso (`deletion`), também
+na prévia; editar a excluída responde 404 `MESSAGE_NOT_FOUND`, e excluir de
+novo devolve o aviso. Cada mudança chega como `message.updated` a quem entrou
+na conversa até o envio. Nos testes, `Date.now` adiantado passa do prazo.
 
 ### Tarefas (SPEC-035)
 
@@ -776,7 +831,8 @@ src/services/files/
   files-service.api.js                envio em duas etapas (`POST /files` e URL assinada)
   files-service.mock.js               implementação mockada
 src/services/property-sectors/
-  property-sectors-service.js         fachada pública (só mock, sem contrato)
+  property-sectors-service.js         fachada pública (API ou mock)
+  property-sectors-service.api.js     implementação real (SPEC-009)
   property-sectors-service.mock.js    implementação local
 src/services/permissions/
   permissions-service.js              fachada pública: escolhe entre API e mock
@@ -807,11 +863,13 @@ src/services/chat/
   chat-service.api.js                 implementação real (contrato de Chat)
   chat-service.mock.js                implementação mockada
   chat-types.js                       vocabulário do contrato (tipos, papéis, ações, códigos de erro e eventos)
+  link-preview.mock.js                prévias de link do mock (SPEC-032)
+  link-preview-image.js               imagem da prévia no Android e no iOS (`expo-image` com `Authorization`)
+  link-preview-image.web.js           imagem da prévia no web (busca autenticada e `URL.createObjectURL`)
+  link-preview-image-route.js         rota e `cachePolicy` da imagem, comuns às duas
   realtime/realtime-client.js         conexão em tempo real (WebSocket), reconexão e interação
   realtime/realtime-client.mock.js    conexão em tempo real mockada (MockRealtimeSocket)
   realtime/user-activity.js           última interação do colaborador, só na memória
-
-  chat-types.js                       vocabulário do contrato (tipos, papéis, ações e códigos de erro)
 src/services/tasks/
   tasks-service.js                    fachada pública: escolhe entre API e mock
   tasks-service.api.js                implementação real (contrato de Gerenciamento de Tarefas)
@@ -835,7 +893,7 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `createProperty(input, { roles })`
 - `updateProperty(id, input, { etag, roles })`
 - `inactivateProperty(id, { etag, roles })`
-- `uploadImage({ uri, name, contentType, sizeBytes })`
+- `uploadImage({ uri, name, contentType, sizeBytes, purpose })`
 - `getUserPermissions({ roles })`
 - `getUserGrants({ roles })`
 - `listSectors({ page, pageSize, search, filters, sortOrder })`
@@ -844,8 +902,13 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `searchFiles(params, { roles })`
 - `getFile(fileId, { roles })`
 - `getFilePreviewUrl(fileId, { roles })`
-- `sendFile({ uri, name, contentType, sizeBytes, purpose }, { roles, userId }, { pendingUpload })`
-- `getFileUploaderOptions({ roles })`
+- `sendFile({ uri, name, contentType, sizeBytes, purpose }, { roles, userId }, { pendingUpload, onProgress, signal })`
+- `getFileUploadPolicy()`
+- `completeFileUpload(fileId, { roles, userId })`
+- `renewFileUploadUrl(fileId, { roles, userId })`
+- `getFileUploaderOptions({ page, pageSize }, { roles })`
+- `getFileReadUrls(fileIds, { roles, userId })`
+- `downloadFileBytes(url, { signal })`, que baixa o conteúdo para a memória e, no mock, lê do aparelho o arquivo enviado na execução
 - `getPropertyTypeSectors(type)`
 - `replacePropertyTypeSectors(type, { sectorIds }, { etag, roles })`
 - `getSectorFormOptions()`
@@ -877,9 +940,10 @@ armazenamento local do dispositivo e não dependem de rede.
 ## Limitações conhecidas
 
 - No mock, a foto "enviada" é só a URI local, guardada na memória da execução.
-- As operações do setor na propriedade ainda usam a implementação local nos
-  dois modos. O perfil próprio e o autocadastro passaram à API real com os
-  mocks desligados (TASK-USER-022). Quando os endpoints
+- O histórico do setor na propriedade ainda usa a implementação local nos dois
+  modos, até a SPEC-012 (DEC-020); no modo API, a tela não o oferece. O perfil
+  próprio e o autocadastro passaram à API real com os mocks desligados
+  (TASK-USER-022). Quando os endpoints
   existirem, basta criar `*-service.api.js` e trocar o re-export por
   `selectServiceImplementation`, como em `properties-service.js`.
 - O mock não persiste alterações entre execuções: cada início do aplicativo volta

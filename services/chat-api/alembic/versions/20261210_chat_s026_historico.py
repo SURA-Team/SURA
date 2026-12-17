@@ -2,7 +2,7 @@
 propriedade de destino da transferencia e indice do expurgo
 
 Revision ID: chat_s026_historico
-Revises: 20261202_chat002
+Revises: 20261213_chat003
 Create Date: 2026-12-10 00:00:00.000000
 """
 
@@ -14,7 +14,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "chat_s026_historico"
-down_revision: str | None = "20261202_chat002"
+down_revision: str | None = "20261213_chat003"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

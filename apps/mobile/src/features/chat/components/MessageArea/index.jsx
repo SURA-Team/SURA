@@ -36,6 +36,18 @@ const INITIAL_ROWS = 100;
  * 24.02). Sem mensagens nem avisos, o estado vazio: `empty`, quando a tela
  * tem um próprio (CHAT 24.03), ou o da SPEC-022.
  *
+ * A mensagem enviada daqui com a prévia do link indisponível
+ * (`linkPreviewUnavailable`, os `clientMessageId` de `useConversationMessages`)
+ * ganha, depois de confirmada, a nota "Sem prévia" abaixo do balão (SPEC-032,
+ * CHAT 32.08).
+ * O toque longo na mensagem já confirmada chama `onLongPressMessage`, que abre
+ * as ações dela (SPEC-031, T022; o mesmo da SPEC-034); a pendente não tem ações.
+ * A mensagem de `expiredEditMessageId` mostra abaixo do balão a recusa da
+ * edição pelo prazo e "Enviar como nova mensagem" (`onSendAsNew`; CHAT 31.07),
+ * com o "x" que chama `onDismissExpiredEdit`. `deletionRefusal` (`{ messageId,
+ * text, onDismiss }`) põe a recusa da exclusão ou da remoção abaixo do balão
+ * da mensagem (CHAT 31.12 e 31.13).
+ *
  * SPEC-026 (T029; pesquisa, R6): a lista é uma `FlatList` com
  * `maintainVisibleContentPosition`, para o trecho antigo entrar acima sem mover
  * a leitura (FR-007). As propriedades da janela são opcionais; sem elas, a área
@@ -58,6 +70,7 @@ export default function MessageArea({
   viewerId,
   showAuthors = false,
   isLoading = false,
+  linkPreviewUnavailable = [],
   onRetry,
   empty,
   unreadDivider = null,
@@ -72,6 +85,12 @@ export default function MessageArea({
   newCount = 0,
   onGoToEnd,
   onFollowingChange,
+  context,
+  onLongPressMessage,
+  expiredEditMessageId,
+  onSendAsNew,
+  onDismissExpiredEdit,
+  deletionRefusal,
 }) {
   const listRef = useRef(null);
   const nearEndRef = useRef(true);
@@ -89,6 +108,10 @@ export default function MessageArea({
     [isLoading, notices, messages, pending, unreadDivider],
   );
   const hasContent = rows.length > 0;
+  const rowExtras = useMemo(
+    () => ({ expiredEditMessageId, deletionRefusal, linkPreviewUnavailable, onLongPressMessage }),
+    [expiredEditMessageId, deletionRefusal, linkPreviewUnavailable, onLongPressMessage],
+  );
 
   useEffect(() => {
     if (isLoading) positionedRef.current = false;
@@ -194,10 +217,27 @@ export default function MessageArea({
         return (
           <MessageBubble
             canRetry={Boolean(entry.pending?.canRetry)}
+            context={context}
             day={day}
+            deletionRefusal={
+              deletionRefusal && !entry.pending && entry.message?.id === deletionRefusal.messageId
+                ? deletionRefusal
+                : undefined
+            }
+            editExpired={Boolean(expiredEditMessageId) && entry.message?.id === expiredEditMessageId && !entry.pending}
             isOwn={entry.pending ? true : entry.message.author?.id === viewerId}
+            linkPreviewUnavailable={
+              !entry.pending &&
+              !entry.message.linkPreview &&
+              linkPreviewUnavailable.includes(entry.message.clientMessageId)
+            }
             message={entry.message}
+            onLongPress={
+              !entry.pending && onLongPressMessage ? () => onLongPressMessage(entry.message) : undefined
+            }
+            onDismissEditExpired={onDismissExpiredEdit}
             onRetry={entry.pending ? () => onRetry?.(entry.pending.clientMessageId) : undefined}
+            onSendAsNew={onSendAsNew}
             showAuthor={showAuthors}
             status={entry.status}
           />
@@ -220,6 +260,9 @@ export default function MessageArea({
         accessibilityLabel="Mensagens da conversa"
         contentContainerStyle={[styles.content, hasContent || isLoading ? styles.toBottom : styles.centered]}
         data={rows}
+        // As recusas e a nota "Sem prévia" mudam o balão sem mudar as linhas
+        // (SPEC-031 e SPEC-032).
+        extraData={rowExtras}
         initialNumToRender={INITIAL_ROWS}
         keyExtractor={(row) => row.key}
         keyboardShouldPersistTaps="handled"

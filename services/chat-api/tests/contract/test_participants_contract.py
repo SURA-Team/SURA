@@ -211,3 +211,20 @@ def test_historico_paginado_por_cursor(chat_app: ChatTestApp) -> None:
     assert second["nextCursor"] is None
     ids = [i["id"] for i in first["items"] + second["items"]]
     assert len(ids) == len(set(ids)) == 4
+
+
+# Perfil restrito na adicao ao grupo (SPEC-023, T053).
+
+
+def test_adicionar_pessoa_restrita_sem_a_permissao_responde_403(chat_app: ChatTestApp) -> None:
+    group_id = _group(chat_app, "u-2")
+    chat_app.users.put("rh", "active", chat_permissions=["chat.restrictedProfile.apply"])
+
+    response = _add(chat_app, group_id, "dono", {"userIds": ["u-novo", "rh"]})
+
+    assert response.status_code == 403
+    assert response.json()["error"]["details"]["requiredPermission"] == (
+        "chat.restrictedProfiles.contact"
+    )
+    ids = [item["profile"]["id"] for item in _participants(chat_app, group_id)["items"]]
+    assert "u-novo" not in ids and "rh" not in ids

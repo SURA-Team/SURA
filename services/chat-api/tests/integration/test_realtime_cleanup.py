@@ -66,8 +66,10 @@ def test_limpeza_acontece_mesmo_sem_o_servico_de_usuarios(clean_engine: Engine) 
 
 def test_instancia_fecha_a_conexao_vencida_com_expired(realtime_app: ChatTestApp) -> None:
     open_ticket(realtime_app, "u-1")  # ticket que nao sera usado
-    with connect(realtime_app, "u-1", expires_in_seconds=1) as websocket:
-        later = now() + timedelta(seconds=2)
+    # Com 2 s, o token vale de 1 a 2 s (o `exp` e um segundo inteiro), e nao vence antes do
+    # pedido do ticket.
+    with connect(realtime_app, "u-1", expires_in_seconds=2) as websocket:
+        later = now() + timedelta(seconds=3)
         closed = realtime_app.run(lambda: realtime_app.realtime.registry.close_expired(later))
 
         assert closed == 1

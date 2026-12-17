@@ -110,6 +110,7 @@ def main(
                 inactivated=report.inactivated,
                 unchangedOtherStatus=report.unchanged_other_status,
                 expiredTicketsDeleted=report.expired_tickets_deleted,
+                expiredLinkPreviewsDeleted=report.expired_link_previews_deleted,
                 failures=len(report.failures),
                 failedUserIds=[user_id for user_id, _ in report.failures],
                 propertyChannelsChecked=report.property_channels_checked,

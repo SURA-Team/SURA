@@ -163,11 +163,16 @@ def test_destino_recusado_nas_demais_acoes(
 # Permissoes
 
 
-def test_tres_permissoes_sem_escopo_e_com_descricao() -> None:
+def test_cinco_permissoes_sem_escopo_e_com_descricao() -> None:
+    # As duas ultimas sao do perfil restrito (SPEC-023, T005).
     assert PERMISSION_CATALOG == (
         "chat.generalChannel.publish",
         "chat.channels.create",
         "chat.channels.manage",
+        "chat.restrictedProfile.apply",
+        "chat.restrictedProfiles.contact",
+        # SPEC-031 (T067; ADR-063, item 1).
+        "chat.messages.moderate",
     )
     assert all(PERMISSION_ALLOWED_SCOPES[code] == () for code in PERMISSION_CATALOG)
     assert set(PERMISSION_DESCRIPTIONS) == set(PERMISSION_CATALOG)

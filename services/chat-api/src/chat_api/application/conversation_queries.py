@@ -15,6 +15,8 @@
   dentro dos periodos da pessoa, o ultimo `seq` da conversa e se ha mensagem de outro
   autor acima do ultimo `seq` visto, lidos na mesma transacao da lista. Para quem nao
   participa mais, `lastSeq` e o `left_seq` do ultimo periodo e `hasUnread` e falso.
+- A lista principal nao traz a conversa 1 pra 1 em Solicitacoes, em Arquivadas nem
+  excluida; o detalhe a mostra, com `viewer.requestStatus` (SPEC-023, R10).
 """
 
 from __future__ import annotations
@@ -45,14 +47,17 @@ from chat_api.domain.conversation import (
     build_viewer,
     is_read_only,
 )
+from chat_api.domain.markdown import strip_markdown
 from chat_api.domain.member import MemberStatus
-from chat_api.domain.message import preview_body
+from chat_api.domain.message import DeletionReason, MessageKind, preview_body
 from chat_api.domain.participation import LeftReason, Participation, visible_ranges
 from chat_api.domain.permissions import (
     CHANNELS_MANAGE,
     GENERAL_CHANNEL_PUBLISH,
+    MESSAGES_MODERATE,
     Principal,
 )
+from chat_api.domain.restricted_profile import NO_RESTRICTION, flags_of
 
 DEFAULT_LIMIT = 30
 MAX_LIMIT = 100
@@ -80,14 +85,20 @@ class PropertyView:
 
 @dataclass(frozen=True, slots=True)
 class MessagePreviewView:
-    """`MessagePreview` do contrato: o comeco do texto, ate 200 caracteres."""
+    """`MessagePreview` do contrato: o comeco do texto sem marcacao, ate 200 caracteres.
+
+    SPEC-031: com `kind`; na excluida, sem texto e com o aviso (`deletion_reason`).
+    """
 
     id: str
     seq: int
     author_id: str
     author_name: str
-    body: str
+    body: str | None
     created_at: datetime
+    kind: MessageKind = MessageKind.TEXT
+    deletion_reason: DeletionReason | None = None
+    deleted_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -310,6 +321,15 @@ class ConversationQueries:
             and row.conversation.shape.property_id
         ]
         properties = self._profiles.properties(property_ids, correlation_id) if property_ids else {}
+        # Perfil restrito do colega pelo cache de perfis (SPEC-023, R3): a mesma leitura do
+        # diretorio que montou os perfis, sem chamada a mais.
+        counterpart_ids = [uid for uid in counterparts.values() if uid]
+        counterpart_flags = (
+            self._profiles.chat_permissions(counterpart_ids, correlation_id)
+            if counterpart_ids
+            else {}
+        )
+        viewer_flags = flags_of(principal)
 
         views = []
         for row in rows:
@@ -317,15 +337,37 @@ class ConversationQueries:
             participation = row.participation
             current = participation.is_current
             message_facts = facts.get(conversation.id)
-            counterpart = _profile_or_unavailable(counterparts.get(conversation.id), profiles)
+            counterpart_id = counterparts.get(conversation.id)
+            counterpart = _profile_or_unavailable(counterpart_id, profiles)
+            counterpart_period = next(
+                (
+                    p
+                    for p in participants.get(conversation.id, [])
+                    if counterpart_id is not None and p.user_id == counterpart_id
+                ),
+                None,
+            )
             property_view = _property_view(conversation, properties)
             context = ViewerContext(
                 role=row.participation.role,
                 participant_can_publish=row.participation.can_publish,
                 has_general_channel_publish=principal.has_unrestricted(GENERAL_CHANNEL_PUBLISH),
                 has_channels_manage=principal.has_unrestricted(CHANNELS_MANAGE),
-                counterpart_inactive=counterpart is not None and counterpart.status != ACTIVE,
+                # Sem o colega vigente, a 1 pra 1 fica so leitura, como em `sendMessage`, que
+                # recusa com 409 (pesquisa R11: `readOnly` e `canPublish` iguais a recusa).
+                counterpart_inactive=conversation.shape.type is ConversationType.DIRECT
+                and (counterpart is None or counterpart.status != ACTIVE),
                 property_inactive=property_view is not None and property_view.status == INACTIVE,
+                # Estado da solicitacao de quem consulta (SPEC-023, `viewer.requestStatus`).
+                request_status=row.participation.request_status,
+                # Perfil restrito (SPEC-023, `publishRestriction` e `canPublish`).
+                viewer_permissions=viewer_flags,
+                counterpart_permissions=counterpart_flags.get(counterpart_id or "", NO_RESTRICTION),
+                viewer_authorized_continuation=row.participation.authorized_continuation,
+                counterpart_authorized_continuation=(
+                    counterpart_period is not None and counterpart_period.authorized_continuation
+                ),
+                has_messages_moderate=principal.has_unrestricted(MESSAGES_MODERATE),
             )
             viewer = build_viewer(conversation.shape, context)
             if not current:
@@ -335,6 +377,7 @@ class ConversationQueries:
                     can_publish=False,
                     can_manage_participants=False,
                     can_leave=False,
+                    can_moderate_messages=False,
                 )
             views.append(
                 ConversationView(
@@ -445,8 +488,19 @@ def _preview(
         seq=message.seq,
         author_id=message.author_user_id,
         author_name=author.name if author is not None else "",
-        body=preview_body(message.body),
+        # SPEC-031: a excluida nao leva o texto; a editada, o texto atual. A limpeza da
+        # marcacao vem antes do corte (SPEC-032, data-model.md, `MessagePreview.body`).
+        body=(
+            preview_body(strip_markdown(message.body))
+            if message.body is not None and not message.is_deleted
+            else None
+        ),
         created_at=message.created_at,
+        kind=message.kind,
+        deletion_reason=(
+            (message.deletion_reason or DeletionReason.AUTHOR) if message.is_deleted else None
+        ),
+        deleted_at=message.deleted_at,
     )
 
 
@@ -614,10 +668,14 @@ class ConversationDetailsQueries:
         for participation in chunk:
             profile = _profile_or_unavailable(participation.user_id, profiles)
             assert profile is not None
-            counterpart_inactive = conversation.shape.type is ConversationType.DIRECT and any(
-                _profile_or_unavailable(p.user_id, profiles).status != ACTIVE  # type: ignore[union-attr]
-                for p in current
-                if p.user_id != participation.user_id
+            # Na 1 pra 1, sem o colega vigente tambem e so leitura, como em `sendMessage`.
+            colleagues = [p for p in current if p.user_id != participation.user_id]
+            counterpart_inactive = conversation.shape.type is ConversationType.DIRECT and (
+                not colleagues
+                or any(
+                    _profile_or_unavailable(p.user_id, profiles).status != ACTIVE  # type: ignore[union-attr]
+                    for p in colleagues
+                )
             )
             # As permissoes so sao conhecidas para quem consulta, pelo proprio token: a
             # linha dele segue `viewer.canPublish`. As dos demais nao chegam ao Chat, e no

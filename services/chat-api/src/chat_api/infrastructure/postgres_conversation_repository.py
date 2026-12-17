@@ -4,6 +4,9 @@ As unicidades (um canal geral, um canal por propriedade, uma conversa por par, u
 vigente por pessoa e um dono vigente por conversa) sao garantidas pelos indices unicos
 parciais da migracao 0001. A criacao concorrente usa `INSERT ... ON CONFLICT DO NOTHING`
 e le a linha que venceu.
+
+O estado das Solicitacoes e a autorizacao de continuacao ficam no periodo de participacao
+da conversa 1 pra 1 (SPEC-023, migracao chat003).
 """
 
 from __future__ import annotations
@@ -11,7 +14,18 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import and_, case, func, or_, select, text, true, update
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    and_,
+    case,
+    func,
+    or_,
+    select,
+    text,
+    true,
+    update,
+)
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, aliased
 
@@ -27,6 +41,7 @@ from chat_api.domain.conversation import (
     ConversationType,
     ParticipantRole,
 )
+from chat_api.domain.conversation_request import RequestState, RequestStatus
 from chat_api.domain.participation import LeftReason, Participation
 from chat_api.infrastructure.database.models import (
     GENERAL_CHANNEL_ID,
@@ -281,6 +296,13 @@ class PostgresConversationRepository:
                     conversation.created_by == user_id,
                     conversation.last_message_at.is_not(None),
                 ),
+                # A conversa em Solicitacoes, em Arquivadas ou excluida nao entra na lista
+                # principal (SPEC-023, R10).
+                or_(
+                    ConversationParticipantModel.request_status.is_(None),
+                    ConversationParticipantModel.request_status
+                    == RequestStatus.ACCEPTED.value,
+                ),
             )
             .cte("listed")
         )
@@ -315,6 +337,31 @@ class PostgresConversationRepository:
                 activity_at=row_activity_at,
             )
             for conversation_model, participant_model, row_activity_at in rows
+        ]
+
+    def _page(
+        self, statement: Select, after: tuple[datetime, str] | None, limit: int | None
+    ) -> list[CurrentParticipation]:
+        """Pastas de Solicitacoes (SPEC-023): ordena da atividade mais recente e corta
+        depois de `after`, se houver."""
+
+        if after is not None:
+            condition = _after(after)
+            if condition is None:
+                return []
+            statement = statement.where(condition)
+        statement = statement.order_by(
+            ConversationModel.last_activity_at.desc(), ConversationModel.id.desc()
+        )
+        if limit is not None:
+            statement = statement.limit(limit)
+        rows = self._session.execute(statement).all()
+        return [
+            CurrentParticipation(
+                conversation=_to_conversation(conversation),
+                participation=_to_participation(participant),
+            )
+            for conversation, participant in rows
         ]
 
     def current_participations_for(
@@ -481,6 +528,17 @@ class PostgresConversationRepository:
                 last_read_seq=last_seq,
                 # Limite de entrada do periodo: so ve `seq > joined_seq` (SPEC-026, R1).
                 joined_seq=last_seq,
+                # Estado inicial da conversa 1 pra 1 (SPEC-023, R4); nulo nos demais.
+                request_status=(
+                    participation.request_status.value
+                    if participation.request_status is not None
+                    else None
+                ),
+                request_status_changed_at=(
+                    participation.joined_at if participation.request_status is not None else None
+                ),
+                request_first_seq=participation.request_first_seq,
+                continuation_authorized_at=participation.continuation_authorized_at,
             )
             .on_conflict_do_nothing(
                 index_elements=[
@@ -551,6 +609,93 @@ class PostgresConversationRepository:
         )
         return result.rowcount == 1
 
+    # Solicitacoes e perfil restrito (SPEC-023)
+
+    def lock_current_participation(
+        self, conversation_id: str, user_id: str
+    ) -> Participation | None:
+        parsed = _parse_uuid(conversation_id)
+        if parsed is None:
+            return None
+        model = self._session.execute(
+            select(ConversationParticipantModel)
+            .where(
+                ConversationParticipantModel.conversation_id == parsed,
+                ConversationParticipantModel.user_id == user_id,
+                ConversationParticipantModel.left_at.is_(None),
+            )
+            .with_for_update()
+        ).scalar_one_or_none()
+        return _to_participation(model) if model is not None else None
+
+    def save_request_state(
+        self, conversation_id: str, user_id: str, state: RequestState, at: datetime
+    ) -> bool:
+        result = self._session.execute(
+            update(ConversationParticipantModel)
+            .where(*_current(conversation_id, user_id))
+            .values(
+                request_status=state.status.value,
+                request_status_changed_at=at,
+                request_first_seq=state.first_seq,
+            )
+        )
+        return result.rowcount == 1
+
+    def authorize_continuation(self, conversation_id: str, user_id: str, at: datetime) -> bool:
+        result = self._session.execute(
+            update(ConversationParticipantModel)
+            .where(
+                *_current(conversation_id, user_id),
+                ConversationParticipantModel.continuation_authorized_at.is_(None),
+            )
+            .values(continuation_authorized_at=at)
+        )
+        return result.rowcount == 1
+
+    def list_request_page(
+        self,
+        user_id: str,
+        status: RequestStatus,
+        after: tuple[datetime, str] | None,
+        limit: int,
+    ) -> list[CurrentParticipation]:
+        return self._page(self._request_folder(user_id, status), after, limit)
+
+    def list_request_folder(
+        self, user_id: str, status: RequestStatus
+    ) -> list[CurrentParticipation]:
+        return self._page(self._request_folder(user_id, status), None, None)
+
+    def count_pending_requests(self, user_id: str) -> int:
+        statement = self._request_folder(user_id, RequestStatus.PENDING)
+        return int(
+            self._session.execute(
+                select(func.count()).select_from(statement.subquery())
+            ).scalar_one()
+        )
+
+    def _request_folder(self, user_id: str, status: RequestStatus) -> Select:
+        """Periodos vigentes de `user_id` em conversas 1 pra 1 com o estado `status`, so as
+        que ja tem a primeira mensagem da solicitacao (modelo de dados,
+        `ConversationRequest`). Usa o indice parcial `ix_participants_request_folder`."""
+
+        return (
+            select(ConversationModel, ConversationParticipantModel)
+            .join(
+                ConversationParticipantModel,
+                ConversationParticipantModel.conversation_id == ConversationModel.id,
+            )
+            .where(
+                ConversationParticipantModel.user_id == user_id,
+                ConversationParticipantModel.left_at.is_(None),
+                ConversationParticipantModel.request_status == status.value,
+                ConversationParticipantModel.request_first_seq.is_not(None),
+                ConversationModel.type == ConversationType.DIRECT.value,
+                ConversationModel.last_message_at.is_not(None),
+            )
+        )
+
     def _participations(
         self, conversation_id: str, *, current_only: bool, user_id: str | None = None
     ) -> list[Participation]:
@@ -568,6 +713,32 @@ class PostgresConversationRepository:
             ConversationParticipantModel.joined_at, ConversationParticipantModel.user_id
         )
         return [_to_participation(model) for model in self._session.execute(statement).scalars()]
+
+
+def _current(conversation_id: str, user_id: str) -> tuple[ColumnElement[bool], ...]:
+    """Condicao do periodo vigente de `user_id` na conversa."""
+
+    return (
+        ConversationParticipantModel.conversation_id == uuid.UUID(conversation_id),
+        ConversationParticipantModel.user_id == user_id,
+        ConversationParticipantModel.left_at.is_(None),
+    )
+
+
+def _after(after: tuple[datetime, str]) -> ColumnElement[bool] | None:
+    """Itens depois do cursor `(last_activity_at, id)`; None com identificador invalido."""
+
+    after_at, after_id = after
+    after_uuid = _parse_uuid(after_id)
+    if after_uuid is None:
+        return None
+    return or_(
+        ConversationModel.last_activity_at < after_at,
+        and_(
+            ConversationModel.last_activity_at == after_at,
+            ConversationModel.id < after_uuid,
+        ),
+    )
 
 
 def _parse_uuid(value: str) -> uuid.UUID | None:
@@ -609,4 +780,7 @@ def _to_participation(model: ConversationParticipantModel) -> Participation:
         last_read_seq=model.last_read_seq,
         joined_seq=model.joined_seq,
         left_seq=model.left_seq,
+        request_status=RequestStatus(model.request_status) if model.request_status else None,
+        request_first_seq=model.request_first_seq,
+        continuation_authorized_at=model.continuation_authorized_at,
     )
