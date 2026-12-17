@@ -2,8 +2,8 @@
 #
 # Nome: Contrato OpenAPI — Notificações
 # Status: aprovado
-# atualizado_em: 2026-12-14
-# Origem: SPEC-040 — Notificações do SURA (`specs/040-notificacoes-do-sura/`, branch `feat/SPEC-040-notificacoes-do-sura`). Contrato novo, do Serviço de Notificações (`notifications-api`), pelo ADR-060 revisto em 2026-12-14 e pela DEC-110 do Suricato: a central de avisos, o registro do aparelho para push e a operação interna por onde todos os módulos publicam avisos.
+# atualizado_em: 2026-12-17
+# Origem: SPEC-040 — implementação (`specs/040-notificacoes-do-sura/`, T113): `listNotifications`, `getNotificationUnreadSummary`, `listUnreadNotificationItems`, `markNotificationsAsRead`, `markAllNotificationsAsRead`, `registerPushDevice`, `removePushDevice` e `publishNotifications` passam a `IMPLEMENTADO`, atendidas pelo `notifications-api`. Origem anterior — SPEC-040 — Notificações do SURA (`specs/040-notificacoes-do-sura/`, branch `feat/SPEC-040-notificacoes-do-sura`): contrato novo, do Serviço de Notificações (`notifications-api`), pelo ADR-060 revisto em 2026-12-14 e pela DEC-110 do Suricato: a central de avisos, o registro do aparelho para push e a operação interna por onde todos os módulos publicam avisos.
 
 openapi: 3.0.3
 
@@ -73,7 +73,7 @@ paths:
       tags: [Central]
       summary: Listar os avisos da central
       operationId: listNotifications
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       x-sura-adrs: [ADR-011, ADR-060]
       description: |
@@ -169,7 +169,7 @@ paths:
       tags: [Central]
       summary: Consultar a quantidade de avisos não lidos
       operationId: getNotificationUnreadSummary
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       x-sura-adrs: [ADR-060]
       description: |
@@ -209,7 +209,7 @@ paths:
       tags: [Central]
       summary: Listar os itens de um módulo com aviso não lido
       operationId: listUnreadNotificationItems
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       x-sura-adrs: [ADR-060, ADR-061]
       description: |
@@ -254,7 +254,7 @@ paths:
       tags: [Central]
       summary: Marcar avisos como lidos
       operationId: markNotificationsAsRead
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       x-sura-adrs: [ADR-011, ADR-060]
       description: |
@@ -310,7 +310,7 @@ paths:
       tags: [Central]
       summary: Marcar todos os avisos como lidos
       operationId: markAllNotificationsAsRead
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       x-sura-adrs: [ADR-060]
       description: |
@@ -341,7 +341,7 @@ paths:
       tags: [Aparelho]
       summary: Registrar ou renovar o aparelho para push
       operationId: registerPushDevice
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       x-sura-adrs: [ADR-005, ADR-011, ADR-060]
       description: |
@@ -385,7 +385,7 @@ paths:
       tags: [Aparelho]
       summary: Remover o registro do aparelho para push
       operationId: removePushDevice
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação
       x-sura-adrs: [ADR-005, ADR-011, ADR-060]
       description: |
@@ -423,7 +423,7 @@ paths:
       operationId: publishNotifications
       security:
         - serviceToken: []
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-consumidor: [usuarios, arquivos, chat, gerenciamento-de-tarefas]
       x-sura-permissao: >-
         Não exige permissão nem credencial de usuário: quem chama é o serviço em que o fato

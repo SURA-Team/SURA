@@ -19,7 +19,9 @@ O app pode processar:
 - nome, telefone e e-mail do responsável e o contato de cada propriedade;
 - a foto da propriedade, enviada ao Serviço de Arquivos (ADR-015);
 - as conversas e as mensagens do Chat (SPEC-022 e SPEC-024), só em memória,
-  inclusive as mensagens ainda não enviadas (DEC-017 q4).
+  inclusive as mensagens ainda não enviadas (DEC-017 q4);
+- os avisos da central de notificações e o token de push do aparelho
+  (SPEC-040), só em memória.
 
 A `photoUrl` de uma propriedade é temporária (ADR-015): o app a usa direto na
 imagem e não a guarda. O envio do binário vai para a URL assinada devolvida
@@ -183,6 +185,26 @@ e no [ADR-023](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitet
   mais de 15 minutos no app. A imagem é carregada sem cache (`cachePolicy="none"`).
 - Um arquivo em verificação não tem pré-visualização, e a interface não diz o
   motivo de uma recusa na verificação.
+
+## Notificações
+
+Comportamento do app com o Serviço de Notificações
+([SPEC-040](../../../specs/040-notificacoes-do-sura/spec.md)); as regras estão no
+[ADR-060](../../../docs/02-arquitetura/adrs/ADR-060-push-do-aplicativo-por-fcm-e-apns.md)
+e no [Contrato OpenAPI de Notificações](../../../docs/04-contratos/openapi/notificacoes.openapi.yaml).
+
+- A permissão do sistema é pedida uma vez, depois do primeiro login com o acesso
+  liberado. Sem ela, o app não registra o aparelho e apaga o registro anterior.
+- O token de push vai só ao `registerPushDevice`, junto com o identificador de
+  dispositivo; nunca vai a log nem é gravado pelo app. No logout, o registro é
+  removido antes de os tokens da sessão saírem.
+- O conteúdo do push e o texto dos avisos vêm prontos do servidor. O app não
+  guarda avisos no aparelho: o resumo do sino e a última lista da central ficam
+  em memória e saem no logout.
+- O aviso tocado só abre o item depois de o serviço do módulo confirmar o acesso.
+  O toque sem sessão fica pendente, em memória, até o login, e é descartado se
+  quem entra for outra pessoa.
+- Na web não há push.
 
 ## Suporte e anexos
 

@@ -120,6 +120,20 @@ jobs:
       || needs.changes.outputs.users_api == 'true'
       || needs.changes.outputs.files_api == 'true' }}
     runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
+    services:
+      # Testes de integracao do users-api e do files-api contra PostgreSQL de verdade
+      # (USERS_TEST_POSTGRES_URL e FILES_TEST_POSTGRES_URL), sem os quais sao pulados.
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         shell: bash
@@ -169,6 +183,9 @@ jobs:
 
       - name: Lint e testes do users-api
         if: ${{ !cancelled() && needs.changes.outputs.users_api == 'true' }}
+        env:
+          PGPASSWORD: postgres
+          USERS_TEST_POSTGRES_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:5432/users_test
         run: |
           set -euo pipefail
           VENV="$RUNNER_TEMP/venv-users-api"
@@ -176,11 +193,15 @@ jobs:
           "$VENV/bin/python" -m pip install --upgrade pip
           "$VENV/bin/python" -m pip install -e "packages/python/sura-common[dev]"
           "$VENV/bin/python" -m pip install -e "services/users-api[dev]"
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE users_test"
           (cd services/users-api && "$VENV/bin/python" -m ruff check src tests alembic)
           "$VENV/bin/python" -m pytest services/users-api
 
       - name: Lint e testes do files-api
         if: ${{ !cancelled() && needs.changes.outputs.files_api == 'true' }}
+        env:
+          PGPASSWORD: postgres
+          FILES_TEST_POSTGRES_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:5432/files_test
         run: |
           set -euo pipefail
           VENV="$RUNNER_TEMP/venv-files-api"
@@ -188,6 +209,7 @@ jobs:
           "$VENV/bin/python" -m pip install --upgrade pip
           "$VENV/bin/python" -m pip install -e "packages/python/sura-common[dev]"
           "$VENV/bin/python" -m pip install -e "services/files-api[dev]"
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE files_test"
           (cd services/files-api && "$VENV/bin/python" -m ruff check src tests alembic)
           "$VENV/bin/python" -m pytest services/files-api
 

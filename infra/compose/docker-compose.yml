@@ -317,6 +317,9 @@ services:
       # Chat: aviso syncChatMember depois do autocadastro, da transferencia e da
       # inativacao (SPEC-022). Para o mock pelo Toxiproxy, USERS_CHAT_API_BASE_URL no .env.
       CHAT_API_BASE_URL: ${USERS_CHAT_API_BASE_URL:-http://chat-api:8040/api/v1}
+      # Notificações: publicação dos avisos do pedido de envio pelo laço users-notifications
+      # (SPEC-040, D3). Para o mock pelo Toxiproxy, veja NOTIFICATIONS_API_BASE_URL no .env.
+      NOTIFICATIONS_API_BASE_URL: ${NOTIFICATIONS_API_BASE_URL:-http://notifications-api:8060/api/v1}
       # Sem e-mail no convite: o e-mail unico, com a senha e o link de download, e da
       # auth-api (ADR-026, TASK-USER-020).
     depends_on:
@@ -537,6 +540,9 @@ services:
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Defina S3_SECRET_ACCESS_KEY em infra/compose/.env}
       FILES_SCAN_BACKEND: simulated
       FILES_SCAN_SIMULATED_RESULT: ${FILES_SCAN_SIMULATED_RESULT:-approve}
+      # Notificações: publicação dos avisos do pedido de envio pelo laço files-notifications
+      # (SPEC-040, D3). Para o mock pelo Toxiproxy, veja NOTIFICATIONS_API_BASE_URL no .env.
+      NOTIFICATIONS_API_BASE_URL: ${NOTIFICATIONS_API_BASE_URL:-http://notifications-api:8060/api/v1}
     depends_on:
       postgres:
         condition: service_healthy
@@ -888,6 +894,50 @@ services:
     depends_on:
       notifications-api:
         condition: service_healthy
+    restart: unless-stopped
+
+  # Pedido de envio dos avisos de Usuários (SPEC-040, D3), como o notifications-dispatch:
+  # cada execução publica os pedidos vencidos no notifications-api e termina, e o laço a
+  # repete a cada USERS_NOTIFICATIONS_INTERVAL_SECONDS. Com o notifications-api fora do
+  # ar, o pedido volta na passagem seguinte.
+  users-notifications:
+    init: true
+    build: *users-api-build
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m users_api.jobs.publish_notifications; sleep \"$${USERS_NOTIFICATIONS_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *users-api-env
+      USERS_NOTIFICATIONS_INTERVAL_SECONDS: ${USERS_NOTIFICATIONS_INTERVAL_SECONDS:-30}
+    depends_on:
+      users-api-init:
+        condition: service_completed_successfully
+      notifications-api:
+        condition: service_started
+    restart: unless-stopped
+
+  # Pedido de envio dos avisos de Arquivos (SPEC-040, D3), como o users-notifications.
+  files-notifications:
+    init: true
+    build:
+      context: ../..
+      dockerfile: infra/docker/files-api.Dockerfile
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m files_api.jobs.publish_notifications; sleep \"$${FILES_NOTIFICATIONS_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *files-api-environment
+      FILES_NOTIFICATIONS_INTERVAL_SECONDS: ${FILES_NOTIFICATIONS_INTERVAL_SECONDS:-30}
+    depends_on:
+      # O files-api aplica as migrations ao subir.
+      files-api:
+        condition: service_healthy
+      notifications-api:
+        condition: service_started
     restart: unless-stopped
 
   # Ponto de entrada único (TASK-INFRA-015): encaminha /api/v1/<recurso> ao
