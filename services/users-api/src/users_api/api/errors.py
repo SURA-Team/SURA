@@ -209,6 +209,8 @@ def register_error_handlers(app: FastAPI) -> None:
         details = {"field": exc.field}
         if exc.reason is not None:
             details["reason"] = exc.reason
+        if exc.fields:
+            details["fields"] = list(exc.fields)
         return error_response(
             status.HTTP_400_BAD_REQUEST,
             VALIDATION_ERROR_CODE,

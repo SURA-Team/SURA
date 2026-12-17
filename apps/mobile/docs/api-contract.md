@@ -442,8 +442,22 @@ Divergências conhecidas:
   (TASK-ORG-025); `ADDRESS_NOT_FOUND`, falha de conexão e 503 levam ao
   preenchimento manual (ADR-027). `uploadProfilePhoto` envia a foto ao Serviço de
   Arquivos com `purpose: "profilePhoto"` (ADR-015) e devolve
-  `verification: "pending"`, porque a verificação do ADR-023 é assíncrona: a
-  recusa posterior da foto não aparece na tela do autocadastro.
+  `verification: "pending"`, porque a verificação do ADR-023 é assíncrona. Tipo
+  fora do ADR-015 é recusado antes do `createFile`, com `VALIDATION_ERROR` em
+  `contentType`.
+- Na SPEC-017, o autocadastro lê da resposta de `completeMyRegistration`:
+  - `details.fields` no `VALIDATION_ERROR`, com todos os campos recusados;
+    `details.field` e `details.reason` continuam se referindo ao primeiro;
+  - `VALIDATION_ERROR` em `photoFileId` quando a foto já foi reprovada na
+    verificação;
+  - 429 `USER_CPF_ATTEMPTS_EXCEEDED` (ADR-057), com o `Retry-After` guardado
+    pelo `apiRequest` em `retryAfterSeconds`. Outro 429 é tratado como falha
+    genérica.
+- `getMyProfile`, `completeMyRegistration` e `updateMyProfile` trazem
+  `photoStatus` (`approved`, `verifying` ou `rejected`) quando há foto; o campo
+  vem omitido quando o Serviço de Arquivos não responde. O `rejected` abre o
+  aviso de foto recusada depois da conclusão, e a foto nova vai por
+  `updateMyProfile` com o `photoFileId`.
 
 ## Cargos
 

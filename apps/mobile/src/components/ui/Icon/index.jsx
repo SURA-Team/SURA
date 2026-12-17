@@ -719,6 +719,21 @@ const icons = {
     viewBox: "0 0 256 256",
     content: (color) => <Path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z" fill={color} />,
   },
+  // Câmera: a área vazia da foto de perfil no autocadastro (USR 17.12).
+  camera: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Path
+          d="M4 8.5C4 7.67 4.67 7 5.5 7H8L9.5 5H14.5L16 7H18.5C19.33 7 20 7.67 20 8.5V17.5C20 18.33 19.33 19 18.5 19H5.5C4.67 19 4 18.33 4 17.5V8.5Z"
+          stroke={color}
+          strokeWidth={1.6}
+          strokeLinejoin="round"
+        />
+        <Circle cx={12} cy={13} r={3.2} stroke={color} strokeWidth={1.6} />
+      </>
+    ),
+  },
   // Caixa de entrada: Solicitações do Chat (SPEC-023, CHAT 23.01 e 23.04).
   inbox: {
     viewBox: "0 0 24 24",
