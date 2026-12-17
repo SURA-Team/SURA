@@ -7,7 +7,7 @@ import LinkPreviewCard, {
   LINK_PREVIEW_CARD_VARIANTS,
   linkPreviewLabel,
 } from "@/features/chat/components/LinkPreviewCard";
-import { formatMessageTime } from "@/features/chat/conversation-presentation";
+import { counterpartNameOf, formatMessageTime } from "@/features/chat/conversation-presentation";
 import { authorColorOf } from "@/features/chat/author-color";
 import { firstLink, plainText } from "@/features/chat/markdown";
 import { EDIT_EXPIRED_TEXT } from "@/features/chat/message-change-feedback";
@@ -42,6 +42,9 @@ export const OPEN_LINK_ACTION = Object.freeze({ name: "openLink", label: "Abrir 
  *   a mensagem ser enviada sozinha (DEC-111).
  * - `failed`: "Não enviada" abaixo do balão e, quando der para tentar de novo
  *   (`canRetry`), "Tentar novamente", que chama `onRetry` (CHAT 24.07).
+ *
+ * O autor inativado aparece como "Paulo Mendes (inativo)", com a foto a 50%
+ * (SPEC-026, CHAT 26.17 e 26.21; DEC-007 q2).
  *
  * Com `message.linkPreview` (SPEC-032, CHAT 32.07), a prévia do link aparece
  * no alto do balão, antes do texto. A imagem da mensagem que chegou pelo tempo
@@ -106,7 +109,8 @@ export default function MessageBubble({
   onDismissEditExpired,
   deletionRefusal,
 }) {
-  const authorName = isOwn ? "Você" : message.author?.name?.trim() || "Colega";
+  const authorName = isOwn ? "Você" : counterpartNameOf(message.author);
+  const inactiveAuthor = message.author?.status === "inactive";
   const time = formatMessageTime(message.createdAt);
   const isSending = status === MESSAGE_STATUS.SENDING;
   const isWaiting = status === MESSAGE_STATUS.WAITING;
@@ -135,13 +139,18 @@ export default function MessageBubble({
   const row = (
     <View style={[styles.row, isOwn ? styles.rowOwn : styles.rowReceived]}>
       {withAvatar ? (
-        <Avatar name={message.author?.name} size={AVATAR_SIZE} uri={message.author?.photoUrl} />
+        <View
+          style={inactiveAuthor && styles.inactiveAvatar}
+          testID={inactiveAuthor ? "inactive-author-avatar" : undefined}
+        >
+          <Avatar name={message.author?.name} size={AVATAR_SIZE} uri={message.author?.photoUrl} />
+        </View>
       ) : null}
       <View style={[styles.column, isOwn ? styles.columnOwn : styles.columnReceived]}>
         {notice ? (
           <MessageNotice
             authorColor={authorColor?.color}
-            authorName={withAvatar ? message.author?.name?.trim() || "Colega" : undefined}
+            authorName={withAvatar ? authorName : undefined}
             isOwn={isOwn}
             notice={notice}
             situation={[day, time].filter(Boolean).join(", ")}
@@ -160,7 +169,7 @@ export default function MessageBubble({
           >
             {withAvatar ? (
               <Text numberOfLines={1} style={[styles.author, authorColor, inset]}>
-                {message.author?.name?.trim() || "Colega"}
+                {authorName}
               </Text>
             ) : null}
             {linkPreview ? (
@@ -249,6 +258,8 @@ export default function MessageBubble({
 }
 
 const styles = StyleSheet.create({
+  // Foto do autor inativado (CHAT 26.17 e 26.21).
+  inactiveAvatar: { opacity: 0.5 },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   rowOwn: { justifyContent: "flex-end" },
   rowReceived: { justifyContent: "flex-start" },

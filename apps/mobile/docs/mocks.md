@@ -723,6 +723,19 @@ A lista e o histórico paginam por cursor: o cursor é opaco, só vale com o
 mesmo `limit` e, inválido, responde `VALIDATION_ERROR` em `cursor`. A conversa
 1 pra 1 nova aparece só para quem a abriu até a primeira mensagem.
 
+Histórico por períodos (SPEC-026): o mock guarda o `seq` da entrada e da
+saída de cada período e mostra a cada pessoa só as mensagens dos próprios
+períodos. `listConversationMessages` aceita `afterSeq`, `beforeSeq` ou
+`aroundSeq` (um por chamada; dois respondem `VALIDATION_ERROR` com o segundo
+em `details.field`) e devolve `hasMoreBefore` e `hasMoreAfter`, em
+`chat-message-window.mock.js`. Quem saiu, foi removido ou foi transferido lê a
+conversa, as mensagens e o histórico só para leitura, e a conversa continua na
+lista, com `viewer.leftAt` e `viewer.leftReason`. Entre com
+`gestor-setor@sura.test` para ver as quatro conversas de exemplo de que a
+conta não participa mais: "Comissão de eventos" (dois períodos, saiu), "Escala
+de feriados" (removida), o canal da Sede São Paulo (transferida) e o canal do
+Rede Andrade Goiânia (propriedade inativada).
+
 A conexão em tempo real (SPEC-024) também é simulada, em
 `src/services/chat/realtime/realtime-client.mock.js`: o
 `createRealtimeTicket` do mock devolve um ticket de 60 segundos e uma conexão

@@ -14,6 +14,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
+from fastapi.exceptions import RequestValidationError
 from pydantic import Field, StringConstraints, field_validator
 
 from chat_api.api.schemas.conversations import present_profile
@@ -32,6 +33,7 @@ from chat_api.application.profile_resolver import ChatProfile
 from chat_api.application.realtime_connection_service import RealtimeTicketView
 from chat_api.domain.link_preview import AttachedLinkPreview
 from chat_api.domain.message import BODY_MAX_LENGTH, Message, MessageKind
+from chat_api.domain.message_window import WindowFieldError, WindowQuery, window_query
 from chat_api.settings import DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
 
 MESSAGE_CREATED = "message.created"
@@ -63,8 +65,28 @@ class MarkReadInput(StrictModel):
 
 
 class MessagesQuery(StrictModel):
+    """Consulta de `listConversationMessages`: um modo no maximo (SPEC-026, pesquisa R2)."""
+
     afterSeq: int | None = Field(default=None, ge=0)
+    beforeSeq: int | None = Field(default=None, ge=1)
+    aroundSeq: int | None = Field(default=None, ge=1)
     limit: int = Field(default=DEFAULT_PAGE_LIMIT, ge=1, le=MAX_PAGE_LIMIT)
+
+    def window(self) -> WindowQuery:
+        """Modo, ponto e tamanho pedidos. Dois modos ou mais: HTTP 400 `VALIDATION_ERROR`
+        com `details.field` no segundo, na ordem `afterSeq`, `beforeSeq`, `aroundSeq`."""
+
+        try:
+            return window_query(
+                after_seq=self.afterSeq,
+                before_seq=self.beforeSeq,
+                around_seq=self.aroundSeq,
+                limit=self.limit,
+            )
+        except WindowFieldError as exc:
+            raise RequestValidationError(
+                [{"loc": ("query", exc.field), "msg": "Modo recusado.", "type": "value_error"}]
+            ) from exc
 
 
 def present_message(view: MessageView) -> dict[str, Any]:

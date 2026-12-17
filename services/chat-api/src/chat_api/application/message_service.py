@@ -72,8 +72,13 @@ from chat_api.domain.conversation_request import (
 from chat_api.domain.link_preview import AttachedLinkPreview
 from chat_api.domain.markdown import first_link
 from chat_api.domain.member import MemberStatus
-from chat_api.domain.message import Message, MessageKind, validate_send_input
-from chat_api.domain.participation import Participation
+from chat_api.domain.message import (
+    Message,
+    MessageKind,
+    validate_send_input,
+)
+from chat_api.domain.message_window import WindowQuery
+from chat_api.domain.participation import Participation, visible_ranges
 from chat_api.domain.permissions import (
     CHANNELS_MANAGE,
     GENERAL_CHANNEL_PUBLISH,
@@ -132,6 +137,9 @@ class SendResult:
 class MessagePageView:
     items: tuple[MessageView, ...]
     has_more: bool
+    # Se ha mensagem visivel antes da primeira e depois da ultima (SPEC-026, R2).
+    has_more_before: bool = False
+    has_more_after: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -298,21 +306,34 @@ class MessageService:
         principal: Principal,
         conversation_id: str,
         *,
-        after_seq: int | None,
-        limit: int,
+        window: WindowQuery,
         access_token: str | None,
         correlation_id: str | None,
     ) -> MessagePageView:
-        """Mensagens do periodo vigente, em ordem crescente de `seq` (DEC-017 q3)."""
+        """Janela de mensagens de quem participa ou participou, em ordem crescente de `seq`.
+
+        Modos e `hasMore*` da pesquisa R2 da SPEC-026. As faixas sao as de todos os
+        periodos da pessoa na conversa, vigente e encerrados (DEC-017 q2 e q3; ADR-042,
+        item 6): quem saiu le ate a saida. Quem nunca participou recebe 404, a mesma
+        resposta da conversa inexistente (SPEC-026, pesquisa R3).
+        """
 
         user_id = _user_id(principal)
         with self._unit_of_work() as repos:
-            participation = _current_participation(repos, conversation_id, user_id)
-            page = repos.messages.list_page(
+            conversation = repos.conversations.get(conversation_id)
+            periods = (
+                repos.conversations.list_user_participations(conversation_id, user_id)
+                if conversation is not None
+                else []
+            )
+            if not periods:
+                raise ConversationNotFoundError
+            page = repos.messages.list_window(
                 conversation_id,
-                since=participation.joined_at,
-                after_seq=after_seq,
-                limit=limit,
+                visible_ranges(periods),
+                window.mode,
+                window.point,
+                window.limit,
             )
             link_previews = repos.link_previews.for_messages([m.id for m in page.items])
 
@@ -334,7 +355,12 @@ class MessageService:
             )
             for message in page.items
         )
-        return MessagePageView(items=items, has_more=page.has_more)
+        return MessagePageView(
+            items=items,
+            has_more=page.has_more,
+            has_more_before=page.has_more_before,
+            has_more_after=page.has_more_after,
+        )
 
     def mark_conversation_read(
         self, principal: Principal, conversation_id: str, last_read_seq: int

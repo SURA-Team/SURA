@@ -34,6 +34,20 @@ export const HISTORY_ACTION = Object.freeze({
   OWNER_CHANGED: "ownerChanged",
   PUBLISHER_GRANTED: "publisherGranted",
   PUBLISHER_REVOKED: "publisherRevoked",
+  // SPEC-026: a propriedade do canal foi inativada (CHAT 22.19).
+  PROPERTY_INACTIVATED: "propertyInactivated",
+});
+
+/**
+ * `ConversationViewer.leftReason` (SPEC-026): como terminou o último período.
+ * `inactivated`: pela inativação do colaborador (decisão da Tech Lead de
+ * 2026-12-14).
+ */
+export const VIEWER_LEFT_REASON = Object.freeze({
+  LEFT: "left",
+  REMOVED: "removed",
+  TRANSFERRED: "transferred",
+  INACTIVATED: "inactivated",
 });
 
 /**

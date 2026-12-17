@@ -145,6 +145,15 @@ def present_conversation(view: ConversationView) -> dict[str, Any]:
         "lastActivityAt": _datetime(view.last_activity_at),
         "viewer": _present_viewer(view),
     }
+    if view.viewer_joined_at is not None:
+        body["viewer"]["joinedAt"] = _datetime(view.viewer_joined_at)
+    if view.viewer_last_read_seq is not None:
+        body["viewer"]["lastReadSeq"] = view.viewer_last_read_seq
+    # So para quem nao participa mais (SPEC-026).
+    if view.viewer_left_at is not None:
+        body["viewer"]["leftAt"] = _datetime(view.viewer_left_at)
+    if view.viewer_left_reason is not None:
+        body["viewer"]["leftReason"] = view.viewer_left_reason
     if view.channel_kind is not None:
         body["channelKind"] = view.channel_kind.value
     if view.name is not None:
@@ -268,4 +277,6 @@ def present_history_item(view: HistoryItemView) -> dict[str, Any]:
         body["subject"] = present_profile(view.subject)
     if view.reason is not None:
         body["reason"] = view.reason
+    if view.to_property is not None:
+        body["toProperty"] = _present_property(view.to_property)
     return body

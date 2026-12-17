@@ -245,13 +245,16 @@ export async function createLinkPreview({ url } = {}) {
  * `listConversationMessages` (SPEC-024): `{ items, hasMore }`, em ordem
  * crescente de `seq`. Sem `afterSeq`, as mais recentes; com ele, as que vieram
  * depois, para recuperar o que chegou sem conexão.
+ *
+ * SPEC-026: `beforeSeq` (as anteriores a ele) e `aroundSeq` (a janela em volta
+ * dele), um modo por chamada, e `hasMoreBefore` e `hasMoreAfter` na resposta.
  */
 export async function listConversationMessages(
   conversationId,
-  { afterSeq, limit = CHAT_MESSAGES_LIMIT } = {},
+  { afterSeq, beforeSeq, aroundSeq, limit = CHAT_MESSAGES_LIMIT } = {},
 ) {
   return apiRequest(
-    `${conversationPath(conversationId)}/messages${toQueryString({ afterSeq, limit })}`,
+    `${conversationPath(conversationId)}/messages${toQueryString({ afterSeq, beforeSeq, aroundSeq, limit })}`,
     { authenticated: true },
   );
 }

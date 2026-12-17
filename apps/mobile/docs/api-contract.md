@@ -633,7 +633,7 @@ operação interna `syncChatMember` é do Serviço de Usuários e não existe no
 | `listConversationHistory` | `GET /chat/conversations/{conversationId}/history`, com `cursor` e `limit` |
 | `searchChatDirectory` | `GET /chat/directory`, com `search` (sem espaços nas pontas; vazio não vai), `page` e `pageSize` |
 | `sendMessage` | `POST /chat/conversations/{conversationId}/messages`, com `clientMessageId` (UUID do `expo-crypto`) e `body` como foi escrito; `linkPreviewId` só quando há prévia pronta e não removida (SPEC-032) |
-| `listConversationMessages` | `GET /chat/conversations/{conversationId}/messages`, com `afterSeq` e `limit` (padrão 50) |
+| `listConversationMessages` | `GET /chat/conversations/{conversationId}/messages`, com no máximo um entre `afterSeq`, `beforeSeq` e `aroundSeq`, e `limit` (padrão 50); lê `hasMoreBefore` e `hasMoreAfter` (SPEC-026) |
 | `markConversationRead` | `POST /chat/conversations/{conversationId}/read`, com `lastReadSeq` |
 | `createRealtimeTicket` | `POST /chat/realtime/tickets` |
 | `createLinkPreview` | `POST /chat/link-previews`, com `url` (o primeiro link do texto); devolve `{ status, url, preview?, expiresAt? }`, sempre HTTP 200 |

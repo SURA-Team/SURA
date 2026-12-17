@@ -128,7 +128,8 @@ export async function sendMessage(conversationId, input, context = {}) {
 
 /**
  * `listConversationMessages` (SPEC-024): `{ items, hasMore }`, em ordem
- * crescente de `seq`. `params`: `{ afterSeq?, limit? }`.
+ * crescente de `seq`. `params`: `{ afterSeq?, beforeSeq?, aroundSeq?, limit? }`,
+ * no máximo um modo (SPEC-026), com `hasMoreBefore` e `hasMoreAfter` na resposta.
  */
 export async function listConversationMessages(conversationId, params = {}, context = {}) {
   return implementation().listConversationMessages(conversationId, params, context);

@@ -34,7 +34,16 @@ SUMMARY_KEYS = {
     "lastMessage", "lastSeq", "hasUnread",
 }
 DETAIL_KEYS = SUMMARY_KEYS | {"createdAt", "participantsCount", "owner"}
-VIEWER_KEYS = {"role", "canPublish", "canManageParticipants", "canLeave", "canModerateMessages"}
+# `joinedAt` e `lastReadSeq` desde a SPEC-026 (T026); `canModerateMessages` desde a SPEC-031.
+VIEWER_KEYS = {
+    "role",
+    "canPublish",
+    "canManageParticipants",
+    "canLeave",
+    "canModerateMessages",
+    "joinedAt",
+    "lastReadSeq",
+}
 ISO_UTC = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$")
 
 
@@ -81,13 +90,13 @@ def test_cenario_2_1_geral_e_canal_da_propriedade_na_lista(chat_app: ChatTestApp
 def test_cenario_2_6_geral_sem_permissao_nao_publica(chat_app: ChatTestApp) -> None:
     _sync(chat_app, "u-1", None)
     general = _by_kind(_list(chat_app, "u-1")["items"])["general"]
-    assert general["viewer"] == {
+    assert general["viewer"].items() >= {
         "role": "member",
         "canPublish": False,
         "canManageParticipants": False,
         "canLeave": False,
         "canModerateMessages": False,
-    }
+    }.items()
     assert general["readOnly"] is False
 
 

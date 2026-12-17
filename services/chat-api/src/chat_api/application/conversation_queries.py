@@ -1,17 +1,20 @@
 """Lista e detalhe das conversas do colaborador (`listConversations`, `getConversation`).
 
-- So entram os periodos vigentes; quem nao participa hoje recebe 404, a mesma resposta da
-  conversa inexistente (revisao de 2026-12-01 do ADR-019).
-- A lista e paginada por cursor opaco, que codifica `(last_activity_at, id)` e o `limit`
-  (pesquisa R10).
+- Quem participa ou participou da conversa a le (SPEC-026, pesquisa R3; ADR-042, item 6);
+  quem nunca participou recebe 404, a mesma resposta da conversa inexistente (revisao do
+  ADR-019). Quem nao participa mais recebe a conversa so para leitura, recortada pelos
+  proprios periodos, e ela continua na lista (DEC-086 q1).
+- A lista e paginada por cursor opaco, que codifica `(lastActivityAt, id)` e o `limit`
+  (pesquisa R10; D9 do plano da SPEC-026).
 - Antes da lista, a participacao do proprio colaborador e conferida no Servico de Usuarios
   e corrigida se o aviso `syncChatMember` nao chegou (correcao no acesso; R3 e SC-002). O
   colaborador que nao esta ativo recebe a lista vazia.
 - `viewer` e `readOnly` seguem as regras puras de `domain/conversation.py`; nome e
   situacao do canal da propriedade e o perfil do colega vem do `ProfileResolver` (R4).
-- `lastMessage`, `lastSeq` e `hasUnread` (SPEC-024, pesquisa R9): a ultima mensagem do
-  periodo vigente, o ultimo `seq` da conversa e se ha mensagem de outro autor acima do
-  ultimo `seq` visto, lidos na mesma transacao da lista.
+- `lastMessage`, `lastSeq` e `hasUnread` (SPEC-024, pesquisa R9): a ultima mensagem
+  dentro dos periodos da pessoa, o ultimo `seq` da conversa e se ha mensagem de outro
+  autor acima do ultimo `seq` visto, lidos na mesma transacao da lista. Para quem nao
+  participa mais, `lastSeq` e o `left_seq` do ultimo periodo e `hasUnread` e falso.
 - A lista principal nao traz a conversa 1 pra 1 em Solicitacoes, em Arquivadas nem
   excluida; o detalhe a mostra, com `viewer.requestStatus` (SPEC-023, R10).
 """
@@ -29,7 +32,7 @@ from chat_api.application.member_sync_service import MemberSyncService
 from chat_api.application.ports.directory import StructureRef
 from chat_api.application.ports.repositories import (
     ConversationMessageFacts,
-    CurrentParticipation,
+    ListedConversation,
     Repositories,
     UnitOfWork,
 )
@@ -47,7 +50,7 @@ from chat_api.domain.conversation import (
 from chat_api.domain.markdown import strip_markdown
 from chat_api.domain.member import MemberStatus
 from chat_api.domain.message import DeletionReason, MessageKind, preview_body
-from chat_api.domain.participation import Participation
+from chat_api.domain.participation import LeftReason, Participation, visible_ranges
 from chat_api.domain.permissions import (
     CHANNELS_MANAGE,
     GENERAL_CHANNEL_PUBLISH,
@@ -60,6 +63,15 @@ DEFAULT_LIMIT = 30
 MAX_LIMIT = 100
 ACTIVE = "active"
 INACTIVE = "inactive"
+
+# `viewer.leftReason` do contrato (SPEC-026). `inactivated`: o periodo terminou pela
+# inativacao do colaborador (decisao da Tech Lead de 2026-12-14).
+_LEFT_REASONS = {
+    LeftReason.LEFT: "left",
+    LeftReason.REMOVED: "removed",
+    LeftReason.TRANSFERRED: "transferred",
+    LeftReason.INACTIVATED: "inactivated",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,6 +120,13 @@ class ConversationView:
     last_message: MessagePreviewView | None = None
     last_seq: int = 0
     has_unread: bool = False
+    # `viewer.joinedAt` e `viewer.lastReadSeq` (SPEC-026, data-model.md): entrada e
+    # ultimo `seq` visto no periodo vigente.
+    viewer_joined_at: datetime | None = None
+    viewer_last_read_seq: int | None = None
+    # `viewer.leftAt` e `viewer.leftReason`: so para quem nao participa mais (SPEC-026).
+    viewer_left_at: datetime | None = None
+    viewer_left_reason: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,7 +178,10 @@ class ConversationQueries:
                 if row.conversation.shape.type is ConversationType.DIRECT
             ]
             participants = repos.conversations.current_participations_for(direct_ids)
-            facts = _message_facts(repos, user_id, page_rows)
+            periods = repos.conversations.user_participations_for(
+                user_id, [row.conversation.id for row in page_rows]
+            )
+            facts = _message_facts(repos, user_id, page_rows, periods)
 
         items = self._views(
             principal,
@@ -172,8 +194,9 @@ class ConversationQueries:
         )
         next_cursor = None
         if len(rows) > limit and page_rows:
-            last = page_rows[-1].conversation
-            next_cursor = encode_cursor(last.last_activity_at, last.id, limit)
+            # O mesmo valor da ordem e de `lastActivityAt` (D9 do plano da SPEC-026).
+            last = page_rows[-1]
+            next_cursor = encode_cursor(last.activity_at, last.conversation.id, limit)
         return ConversationPage(items=tuple(items), next_cursor=next_cursor)
 
     def get_conversation(
@@ -187,13 +210,16 @@ class ConversationQueries:
         user_id = _user_id(principal)
         with self._unit_of_work() as repos:
             conversation = repos.conversations.get(conversation_id)
-            participation = (
-                repos.conversations.get_current_participation(conversation_id, user_id)
+            periods = (
+                repos.conversations.list_user_participations(conversation_id, user_id)
                 if conversation is not None
-                else None
+                else []
             )
-            if conversation is None or participation is None:
+            # Quem nunca participou recebe o mesmo 404 da conversa inexistente (ADR-042,
+            # item 6; revisao do ADR-019).
+            if conversation is None or not periods:
                 raise ConversationNotFoundError
+            participation = _listed_period(periods)
             # O canal geral reune todos os ativos: conta no banco, sem carregar os periodos.
             # Os periodos so vem na 1 pra 1, que tem dois, para achar o colega.
             participants = (
@@ -210,8 +236,16 @@ class ConversationQueries:
                 participants_count=repos.conversations.count_current(conversation.id),
                 owner_id=owner.user_id if owner is not None else None,
             )
-            row = CurrentParticipation(conversation=conversation, participation=participation)
-            facts = _message_facts(repos, user_id, [row])
+            facts = _message_facts(
+                repos, user_id, [(conversation, participation)], {conversation.id: periods}
+            )
+            row = ListedConversation(
+                conversation=conversation,
+                participation=participation,
+                activity_at=_activity_at(
+                    conversation.last_activity_at, participation, facts.get(conversation.id)
+                ),
+            )
 
         [view] = self._views(
             principal,
@@ -250,7 +284,7 @@ class ConversationQueries:
     def _views(
         self,
         principal: Principal,
-        rows: list[CurrentParticipation],
+        rows: list[ListedConversation],
         participants: dict[str, list[Participation]],
         facts: dict[str, ConversationMessageFacts],
         access_token: str | None,
@@ -300,6 +334,8 @@ class ConversationQueries:
         views = []
         for row in rows:
             conversation = row.conversation
+            participation = row.participation
+            current = participation.is_current
             message_facts = facts.get(conversation.id)
             counterpart_id = counterparts.get(conversation.id)
             counterpart = _profile_or_unavailable(counterpart_id, profiles)
@@ -333,6 +369,16 @@ class ConversationQueries:
                 ),
                 has_messages_moderate=principal.has_unrestricted(MESSAGES_MODERATE),
             )
+            viewer = build_viewer(conversation.shape, context)
+            if not current:
+                # Quem nao participa mais so le (SPEC-026, pesquisa R3).
+                viewer = ConversationViewer(
+                    role=participation.role,
+                    can_publish=False,
+                    can_manage_participants=False,
+                    can_leave=False,
+                    can_moderate_messages=False,
+                )
             views.append(
                 ConversationView(
                     id=conversation.id,
@@ -342,16 +388,23 @@ class ConversationQueries:
                     counterpart=counterpart,
                     property=property_view,
                     read_only=is_read_only(conversation.shape, context),
-                    last_activity_at=conversation.last_activity_at,
-                    viewer=build_viewer(conversation.shape, context),
+                    last_activity_at=row.activity_at,
+                    viewer=viewer,
                     created_at=conversation.created_at if detail is not None else None,
                     participants_count=detail.participants_count if detail is not None else None,
                     owner=_profile_or_unavailable(owner_id, profiles)
                     if detail is not None and conversation.shape.is_managed
                     else None,
                     last_message=_preview(message_facts, profiles),
-                    last_seq=conversation.last_seq,
-                    has_unread=message_facts.has_unread if message_facts else False,
+                    # Para quem nao participa mais, o `seq` da saida (SPEC-026, R3).
+                    last_seq=conversation.last_seq if current else participation.left_seq or 0,
+                    has_unread=current and message_facts is not None and message_facts.has_unread,
+                    viewer_joined_at=participation.joined_at,
+                    viewer_last_read_seq=participation.last_read_seq if current else None,
+                    viewer_left_at=None if current else participation.left_at,
+                    viewer_left_reason=None
+                    if current or participation.left_reason is None
+                    else _LEFT_REASONS.get(participation.left_reason),
                 )
             )
         return views
@@ -364,17 +417,63 @@ def _user_id(principal: Principal) -> str:
 
 
 def _message_facts(
-    repos: Repositories, user_id: str, rows: list[CurrentParticipation]
+    repos: Repositories,
+    user_id: str,
+    rows: list[ListedConversation] | list[tuple[Conversation, Participation]],
+    periods: dict[str, list[Participation]],
 ) -> dict[str, ConversationMessageFacts]:
+    """Ultima mensagem dentro de todos os periodos da pessoa e a nao lida do vigente.
+
+    Os periodos anteriores entram na `lastMessage` (decisoes da Fase 2 do plano da
+    SPEC-026, ligadas na T047); a nao lida so conta no periodo vigente (`facts_for`).
+    """
+
     if not rows:
         return {}
+    pairs = [
+        (row.conversation, row.participation) if isinstance(row, ListedConversation) else row
+        for row in rows
+    ]
     return repos.messages.facts_for(
         user_id,
         [
-            (row.conversation.id, row.participation.joined_at, row.participation.last_read_seq)
-            for row in rows
+            (
+                conversation.id,
+                visible_ranges(periods.get(conversation.id) or [participation]),
+                participation.last_read_seq,
+            )
+            for conversation, participation in pairs
         ],
     )
+
+
+def _listed_period(periods: list[Participation]) -> Participation:
+    """O periodo vigente ou, sem ele, o ultimo encerrado (o mesmo da lista)."""
+
+    current = next((p for p in periods if p.is_current), None)
+    if current is not None:
+        return current
+    return max(periods, key=lambda p: (p.left_at, p.joined_at))  # type: ignore[arg-type,return-value]
+
+
+def _activity_at(
+    last_activity_at: datetime,
+    participation: Participation,
+    facts: ConversationMessageFacts | None,
+) -> datetime:
+    """`lastActivityAt` pela D9 do plano da SPEC-026, a mesma regra da lista.
+
+    Quem participa ve a atividade da conversa. Quem nao participa mais ve a data da
+    ultima mensagem visivel ou, sem ela, o fim do ultimo periodo: nada posterior a saida.
+    """
+
+    if participation.is_current:
+        return last_activity_at
+    message = facts.last_message if facts is not None else None
+    if message is not None:
+        return message.created_at
+    assert participation.left_at is not None
+    return participation.left_at
 
 
 def _preview(
@@ -425,6 +524,15 @@ def _property_view(
     if conversation.shape.channel_kind is not ChannelKind.PROPERTY:
         return None
     property_id = conversation.shape.property_id or ""
+    ref = properties.get(property_id)
+    if ref is None:
+        return PropertyView(id=property_id)
+    return PropertyView(id=property_id, name=ref.name, status=ref.status)
+
+
+def _property_ref(property_id: str, properties: dict[str, StructureRef]) -> PropertyView:
+    """`PropertyRef`: sem Estrutura Organizacional, so o identificador."""
+
     ref = properties.get(property_id)
     if ref is None:
         return PropertyView(id=property_id)
@@ -494,6 +602,8 @@ class HistoryItemView:
     actor: ChatProfile | None = None
     subject: ChatProfile | None = None
     reason: str | None = None
+    # Destino da transferencia, so para o proprio transferido (SPEC-026, pesquisa R5).
+    to_property: PropertyView | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -503,7 +613,8 @@ class HistoryPage:
 
 
 class ConversationDetailsQueries:
-    """Participantes vigentes e historico da conversa, so para quem participa hoje."""
+    """Participantes vigentes, so para quem participa hoje, e historico da conversa, para
+    quem participa ou participou (SPEC-026, pesquisa R3)."""
 
     def __init__(self, unit_of_work: UnitOfWork, profiles: ProfileResolver) -> None:
         self._unit_of_work = unit_of_work
@@ -605,22 +716,25 @@ class ConversationDetailsQueries:
         access_token: str | None,
         correlation_id: str | None,
     ) -> HistoryPage:
-        """Itens dentro dos periodos de quem consulta (DEC-017 q3), do mais recente."""
+        """Itens dentro dos periodos de quem consulta, do mais recente.
+
+        Quem entrou nao ve o que aconteceu antes (DEC-017 q3), e quem saiu ve ate a saida
+        (DEC-017 q2; ADR-042, item 6). `propertyInactivated` vai a quem tem qualquer
+        periodo no canal (SPEC-026, pesquisa R4). Quem nunca participou recebe 404.
+        """
 
         user_id = _user_id(principal)
         after = decode_cursor(cursor, limit) if cursor is not None else None
         with self._unit_of_work() as repos:
             conversation = repos.conversations.get(conversation_id)
-            if (
-                conversation is None
-                or repos.conversations.get_current_participation(conversation_id, user_id) is None
-            ):
+            participations = (
+                repos.conversations.list_user_participations(conversation_id, user_id)
+                if conversation is not None
+                else []
+            )
+            if conversation is None or not participations:
                 raise ConversationNotFoundError
-            periods = [
-                (p.joined_at, p.left_at)
-                for p in repos.conversations.list_participations(conversation.id)
-                if p.user_id == user_id
-            ]
+            periods = [(p.joined_at, p.left_at) for p in participations]
             rows = list(repos.history.list_page(conversation.id, periods, after, limit + 1))
 
         page_rows = rows[:limit]
@@ -637,6 +751,17 @@ class ConversationDetailsQueries:
             if people
             else {}
         )
+        # O destino da transferencia so vai ao proprio transferido (SPEC-026, R5).
+        destinations = {
+            row.id: row.entry.target_property_id
+            for row in page_rows
+            if row.entry.target_property_id and row.entry.subject_user_id == user_id
+        }
+        properties = (
+            self._profiles.properties(list(destinations.values()), correlation_id)
+            if destinations
+            else {}
+        )
         items = tuple(
             HistoryItemView(
                 id=row.id,
@@ -645,6 +770,9 @@ class ConversationDetailsQueries:
                 actor=_profile_or_unavailable(row.entry.actor_user_id, profiles),
                 subject=_profile_or_unavailable(row.entry.subject_user_id, profiles),
                 reason=row.entry.reason.value if row.entry.reason else None,
+                to_property=_property_ref(destinations[row.id], properties)
+                if row.id in destinations
+                else None,
             )
             for row in page_rows
         )

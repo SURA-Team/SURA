@@ -50,6 +50,10 @@ class Participation:
     # grava o `last_seq` da conversa naquele momento: quem entra so ve dali em diante
     # (DEC-017 q3). Depois, so avanca.
     last_read_seq: int = 0
+    # Limites do periodo por `seq` (SPEC-026, pesquisa R1): o `last_seq` da conversa na
+    # entrada e na saida, gravados pelo repositorio dentro da trava da conversa.
+    joined_seq: int = 0
+    left_seq: int | None = None
     # So na conversa 1 pra 1 (SPEC-023, modelo de dados): o estado da solicitacao para
     # este participante, o `seq` da primeira mensagem da solicitacao atual e quando a
     # pessoa restrita autorizou o outro lado a escrever.
@@ -160,3 +164,45 @@ def successor_on_inactivation(
     if not candidates:
         return None
     return min(candidates, key=lambda p: (p.joined_at, p.user_id)).user_id
+
+
+@dataclass(frozen=True, slots=True)
+class SeqRange:
+    """Faixa de `seq` visivel: `seq > after_seq` e (`up_to_seq` nulo ou `seq <= up_to_seq`).
+
+    `up_to_seq` nulo e o periodo vigente, aberto para as mensagens que ainda vao chegar.
+    """
+
+    after_seq: int
+    up_to_seq: int | None = None
+
+    def contains(self, seq: int) -> bool:
+        return seq > self.after_seq and (self.up_to_seq is None or seq <= self.up_to_seq)
+
+
+def visible_ranges(periods: Sequence[Participation]) -> tuple[SeqRange, ...]:
+    """Faixas de `seq` que uma pessoa ve numa conversa (SPEC-026, data-model.md).
+
+    A mensagem e visivel quando esta em pelo menos um dos periodos da pessoa. Sem periodo,
+    nenhuma faixa. O periodo encerrado sem mensagem (`left_seq == joined_seq`) nao gera
+    faixa, e as faixas que se encostam viram uma so. A ordem e crescente de `seq`.
+    """
+
+    ordered = sorted(periods, key=lambda p: p.joined_seq)
+    ranges: list[SeqRange] = []
+    for period in ordered:
+        if period.left_seq is not None and period.left_seq <= period.joined_seq:
+            continue
+        if ranges:
+            last = ranges[-1]
+            if last.up_to_seq is None:
+                # O periodo vigente ja cobre tudo dali em diante.
+                break
+            if period.joined_seq <= last.up_to_seq:
+                up_to = (
+                    None if period.left_seq is None else max(period.left_seq, last.up_to_seq)
+                )
+                ranges[-1] = SeqRange(last.after_seq, up_to)
+                continue
+        ranges.append(SeqRange(period.joined_seq, period.left_seq))
+    return tuple(ranges)

@@ -104,6 +104,7 @@ class DirectConversationService:
             with self._unit_of_work() as repos:
                 conversation, created = repos.conversations.create_direct(key, user_id, at)
                 if created:
+                    repos.conversations.lock_conversation(conversation.id)
                     repos.conversations.open_participation(
                         conversation.id,
                         open_period(user_id, at, request_status=OPENER_INITIAL_STATUS),
