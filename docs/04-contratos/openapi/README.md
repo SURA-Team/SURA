@@ -44,9 +44,9 @@ TASK-DOC-033 e pela TASK-DOC-040, a partir do
 [ADR-023](../../02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md) e
 das Feature Specs de Arquivos.
 
-O contrato REST do Chat nasceu na SPEC-022, com as conversas e os participantes; a
-SPEC-023 acrescenta Solicitações e o perfil restrito; as mensagens e o contrato WebSocket
-entram pela SPEC-024.
+O contrato REST do Chat nasceu na SPEC-022, com as conversas e os participantes; as
+mensagens e o contrato WebSocket entram pela SPEC-024. A SPEC-023 acrescenta Solicitações
+e o perfil restrito.
 
 O contrato de Gerenciamento de Tarefas foi elaborado na SPEC-035 (`specs/035-criar-e-atribuir-tarefa/`), a partir do
 [ADR-047](../../02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md) e do

@@ -15,6 +15,7 @@ import {
   SkeletonRows,
 } from "@/features/chat/components/ChatParts";
 import ConversationRow from "@/features/chat/components/ConversationRow";
+import { PillTabs, RequestSummaryCard } from "@/features/chat/components/RequestParts";
 import {
   CONVERSATION_KIND,
   conversationKindOf,
@@ -22,7 +23,10 @@ import {
   LOAD_FAILURE,
   loadFailureOf,
 } from "@/features/chat/conversation-presentation";
+import { openingParamsOf } from "@/features/chat/history-presentation";
+import { CHAT_TAB } from "@/features/chat/request-model";
 import useConversationPages from "@/features/chat/useConversationPages";
+import useConversationRequestsSummary from "@/features/chat/useConversationRequestsSummary";
 import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
@@ -66,6 +70,8 @@ export default function ConversationListScreen() {
   const { items, error, isLoading, reload, hasMore, isLoadingMore, loadMoreError, loadMore } =
     useConversationPages(context);
   const { isOffline: isRealtimeOffline } = useRealtimeStatus();
+  // Solicitações ficam fora desta lista (SPEC-023, CHAT 23.01).
+  const requestsSummary = useConversationRequestsSummary(context);
 
   useBackTo("/home");
   // Voltar à lista conta como interação para a conexão em tempo real
@@ -76,12 +82,21 @@ export default function ConversationListScreen() {
     }, []),
   );
 
+  // A conversa abre pelo item da lista: na primeira não lida ou nas mais
+  // recentes (SPEC-026, T030), sem esperar `getConversation`.
   function openConversation(conversation) {
-    router.push(`/chat/${encodeURIComponent(conversation.id)}`);
+    const query = Object.entries(openingParamsOf(conversation))
+      .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+      .join("&");
+    router.push(`/chat/${encodeURIComponent(conversation.id)}?${query}`);
   }
 
   function startConversation() {
     router.push("/chat/new");
+  }
+
+  function openRequests() {
+    router.replace("/chat/requests");
   }
 
   const failure = isLoading ? null : loadFailureOf(error);
@@ -192,6 +207,20 @@ export default function ConversationListScreen() {
           <OfflineBanner message="Sem conexão. Mostrando as conversas já carregadas." />
         ) : null}
         <ScreenHeader subtitle="Converse com a equipe da rede." title="Chat" />
+        <PillTabs
+          accessibilityLabel="Chat"
+          onChange={(tab) => (tab === CHAT_TAB.REQUESTS ? openRequests() : undefined)}
+          tabs={[
+            { value: CHAT_TAB.CONVERSATIONS, label: "Conversas" },
+            { value: CHAT_TAB.REQUESTS, label: "Solicitações", count: requestsSummary.pendingCount },
+          ]}
+          value={CHAT_TAB.CONVERSATIONS}
+        />
+        <RequestSummaryCard
+          count={requestsSummary.pendingCount}
+          onPress={openRequests}
+          preview={requestsSummary.preview}
+        />
         {renderContent()}
       </ScrollView>
       <ActionBar

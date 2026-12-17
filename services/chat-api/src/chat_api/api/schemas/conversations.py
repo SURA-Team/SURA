@@ -27,6 +27,11 @@ from chat_api.application.conversation_queries import (
     ParticipantView,
     PropertyView,
 )
+from chat_api.application.conversation_request_queries import (
+    ConversationRequestView,
+    PropertyType,
+    RequestFolder,
+)
 from chat_api.application.profile_resolver import ChatProfile
 
 IdentifierStr = Annotated[str, StringConstraints(min_length=1, max_length=64)]
@@ -43,10 +48,25 @@ class DirectConversationInput(StrictModel):
     userId: IdentifierStr
 
 
+SearchStr = Annotated[str, StringConstraints(min_length=2, max_length=100)]
+
+
 class DirectoryQuery(StrictModel):
-    search: Annotated[str, StringConstraints(min_length=2, max_length=100)] | None = None
+    search: SearchStr | None = None
     page: int = Field(default=1, ge=1)
     pageSize: int = Field(default=20, ge=1, le=100)
+    # Tira quem tem perfil restrito, para a escolha de participantes do grupo (SPEC-023).
+    excludeRestricted: bool = False
+
+
+class ConversationRequestListQuery(StrictModel):
+    """`listConversationRequests`: pasta, busca pelo nome, tipo da propriedade e cursor."""
+
+    folder: RequestFolder = RequestFolder.INBOX
+    search: SearchStr | None = None
+    propertyType: PropertyType | None = None
+    cursor: Annotated[str, StringConstraints(min_length=1, max_length=512)] | None = None
+    limit: int = Field(default=DEFAULT_LIMIT, ge=1, le=MAX_LIMIT)
 
 
 NameStr = Annotated[str, StringConstraints(min_length=1, max_length=80)]
@@ -123,14 +143,17 @@ def present_conversation(view: ConversationView) -> dict[str, Any]:
         "type": view.type.value,
         "readOnly": view.read_only,
         "lastActivityAt": _datetime(view.last_activity_at),
-        "viewer": {
-            "role": view.viewer.role.value,
-            "canPublish": view.viewer.can_publish,
-            "canManageParticipants": view.viewer.can_manage_participants,
-            "canLeave": view.viewer.can_leave,
-            "canModerateMessages": view.viewer.can_moderate_messages,
-        },
+        "viewer": _present_viewer(view),
     }
+    if view.viewer_joined_at is not None:
+        body["viewer"]["joinedAt"] = _datetime(view.viewer_joined_at)
+    if view.viewer_last_read_seq is not None:
+        body["viewer"]["lastReadSeq"] = view.viewer_last_read_seq
+    # So para quem nao participa mais (SPEC-026).
+    if view.viewer_left_at is not None:
+        body["viewer"]["leftAt"] = _datetime(view.viewer_left_at)
+    if view.viewer_left_reason is not None:
+        body["viewer"]["leftReason"] = view.viewer_left_reason
     if view.channel_kind is not None:
         body["channelKind"] = view.channel_kind.value
     if view.name is not None:
@@ -150,6 +173,38 @@ def present_conversation(view: ConversationView) -> dict[str, Any]:
     body["lastSeq"] = view.last_seq
     body["hasUnread"] = view.has_unread
     return body
+
+
+def _present_viewer(view: ConversationView) -> dict[str, Any]:
+    viewer = view.viewer
+    body: dict[str, Any] = {
+        "role": viewer.role.value,
+        "canPublish": viewer.can_publish,
+        "canManageParticipants": viewer.can_manage_participants,
+        "canLeave": viewer.can_leave,
+        "canModerateMessages": viewer.can_moderate_messages,
+    }
+    # Campos da SPEC-023, ausentes quando nao se aplicam (contrato, `ConversationViewer`).
+    if viewer.request_status is not None:
+        body["requestStatus"] = viewer.request_status.value
+    if viewer.publish_restriction is not None:
+        body["publishRestriction"] = viewer.publish_restriction.value
+    if viewer.can_authorize_continuation:
+        body["canAuthorizeContinuation"] = True
+    return body
+
+
+def present_conversation_request(view: ConversationRequestView) -> dict[str, Any]:
+    """`ConversationRequest`: item de Solicitacoes ou de Solicitacoes Arquivadas."""
+
+    return {
+        "conversationId": view.conversation_id,
+        "status": view.status.value,
+        "sender": present_profile(view.sender),
+        "requestedAt": _datetime(view.requested_at),
+        "lastActivityAt": _datetime(view.last_activity_at),
+        "excerpt": view.excerpt,
+    }
 
 
 def _present_preview(view: MessagePreviewView) -> dict[str, Any]:
@@ -183,6 +238,8 @@ def present_profile(profile: ChatProfile) -> dict[str, Any]:
         body["jobTitle"] = {"id": profile.job_title.id, "name": profile.job_title.name}
     if profile.property is not None:
         body["property"] = {"id": profile.property.id, "name": profile.property.name}
+    if profile.contact_restricted is not None:
+        body["contactRestricted"] = profile.contact_restricted
     return body
 
 
@@ -220,4 +277,6 @@ def present_history_item(view: HistoryItemView) -> dict[str, Any]:
         body["subject"] = present_profile(view.subject)
     if view.reason is not None:
         body["reason"] = view.reason
+    if view.to_property is not None:
+        body["toProperty"] = _present_property(view.to_property)
     return body

@@ -13,6 +13,7 @@ from datetime import UTC, date, datetime
 
 import pytest
 from fastapi.testclient import TestClient
+from openapi_support import assert_matches, schema_enum
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -40,6 +41,7 @@ from users_api.infrastructure.audit_trail import InMemoryAuditTrail
 from users_api.infrastructure.database import (
     Base,
     RoleModel,
+    UserInactivationModel,
     UserModel,
     UserOfficialLinkModel,
     UserRoleModel,
@@ -200,6 +202,7 @@ def api() -> Iterator[Api]:
                 link=("property-2", "sector-kitchen", "jt-cook"),
                 roles=("cozinha",),
                 cpf="52998224725",
+                phone="41999998888",
                 address_postal_code="80010000",
                 address_street="Rua XV de Novembro",
                 address_district="Centro",
@@ -264,6 +267,7 @@ def test_detalhe_devolve_dados_cadastrais_situacao_vinculo_gestor_e_documentos(a
             "name": "Ana Prado",
             "firstName": "Ana",
             "lastName": "Prado",
+            # A propria Ana consulta: ve os proprios dados completos (ADR-055).
             "email": "user-ana@exemplo.com",
             "status": "active",
             "officialLink": {
@@ -355,12 +359,212 @@ def test_detalhe_com_personal_data_read_devolve_cpf_e_endereco(api: Api) -> None
     assert data["documentFileIds"] == []
 
 
-def test_detalhe_sem_personal_data_read_omite_cpf_e_endereco(api: Api) -> None:
-    data = api.get(f"{PATH}/user-bruno", token="pode-ler").json()["data"]
+def test_detalhe_com_personal_data_read_devolve_email_e_telefone_sem_mascara(api: Api) -> None:
+    body = api.get(f"{PATH}/user-bruno", token="pode-ler-pessoais").json()
 
-    assert "cpf" not in data
-    assert "address" not in data
+    assert_matches(body, "UserDetailEnvelope")
+    assert body["data"]["email"] == "user-bruno@exemplo.com"
+    assert body["data"]["phone"] == "41999998888"
+    assert not MASKED & set(body["data"])
+
+
+# Dados mascarados (SPEC-015, cenarios 3.1, 3.2 e 3.7; FR-026; ADR-055) ----------------
+
+RESTRICTED = {"cpf", "email", "phone", "address"}
+MASKED = {"maskedCpf", "maskedEmail", "maskedPhone"}
+
+
+def _item(api: Api, user_id: str, token: str = "pode-ler") -> dict:
+    """O item de `user_id` em `listUsers`, conferido com o contrato."""
+
+    [item] = [
+        item for item in api.get(token=token).json()["data"]["items"] if item["id"] == user_id
+    ]
+    assert_matches(item, "User")
+    return item
+
+
+def _detail(api: Api, user_id: str, token: str = "pode-ler") -> dict:
+    """O usuario em `getUser`, conferido com o contrato."""
+
+    body = api.get(f"{PATH}/{user_id}", token=token).json()
+    assert_matches(body, "UserDetailEnvelope")
+    return body["data"]
+
+
+@pytest.mark.parametrize("read", [_detail, _item], ids=["detalhe", "lista"])
+def test_sem_personal_data_read_os_dados_de_outra_pessoa_saem_mascarados(api: Api, read) -> None:
+    data = read(api, "user-bruno")
+
+    assert not RESTRICTED & set(data)
+    assert {name: data[name] for name in MASKED} == {
+        "maskedCpf": "***.982.247-**",
+        "maskedEmail": "u***@exemplo.com",
+        "maskedPhone": "(41) *****-8888",
+    }
     assert data["documentFileIds"] == []
+
+
+@pytest.mark.parametrize("path", [f"{PATH}/user-bruno", PATH], ids=["detalhe", "lista"])
+def test_sem_personal_data_read_o_dado_completo_nao_aparece_em_nenhum_ponto(
+    api: Api, path: str
+) -> None:
+    text = api.get(path).text
+
+    for value in ("52998224725", "41999998888", "user-bruno@exemplo.com", "Rua XV", "80010000"):
+        assert value not in text
+
+
+def test_telefone_fixo_sai_com_a_mascara_de_dez_digitos(api: Api) -> None:
+    with api.factory.begin() as session:
+        session.get(UserModel, "user-bruno").phone = "4133334444"
+
+    assert _detail(api, "user-bruno")["maskedPhone"] == "(41) ****-4444"
+
+
+@pytest.mark.parametrize("read", [_detail, _item], ids=["detalhe", "lista"])
+def test_campo_mascarado_e_omitido_quando_o_dado_nao_existe(api: Api, read) -> None:
+    data = read(api, "admin-inicial")
+
+    assert data["maskedEmail"] == "a***@exemplo.com"
+    assert not {"maskedCpf", "maskedPhone"} & set(data)
+
+
+def test_lista_com_personal_data_read_devolve_os_campos_completos(api: Api) -> None:
+    data = _item(api, "user-bruno", "pode-ler-pessoais")
+
+    assert (data["cpf"], data["email"], data["phone"]) == (
+        "52998224725",
+        "user-bruno@exemplo.com",
+        "41999998888",
+    )
+    assert not MASKED & set(data)
+    # O endereco so sai no detalhe.
+    assert "address" not in data
+
+
+def test_a_propria_pessoa_ve_os_proprios_dados_completos_sem_a_permissao(api: Api) -> None:
+    with api.factory.begin() as session:
+        ana = session.get(UserModel, "user-ana")
+        ana.cpf, ana.phone = "11144477735", "41988887777"
+        ana.address_postal_code, ana.address_street = "80010000", "Rua XV de Novembro"
+        ana.address_district, ana.address_city, ana.address_state = "Centro", "Curitiba", "PR"
+
+    detail, item = _detail(api, "user-ana"), _item(api, "user-ana")
+
+    for data in (detail, item):
+        assert (data["cpf"], data["email"], data["phone"]) == (
+            "11144477735",
+            "user-ana@exemplo.com",
+            "41988887777",
+        )
+        assert not MASKED & set(data)
+    assert detail["address"]["street"] == "Rua XV de Novembro"
+    assert "address" not in item
+
+
+INACTIVATION_REASON = "Pedido de desligamento do colaborador."
+
+
+def _inactive_with_personal_data(api: Api) -> None:
+    """A Carla, inativa, com motivo registrado, CPF, telefone e endereco."""
+
+    with api.factory.begin() as session:
+        carla = session.get(UserModel, "user-carla")
+        carla.cpf, carla.phone = "11144477735", "41988887777"
+        carla.address_postal_code, carla.address_street = "80010000", "Rua XV de Novembro"
+        carla.address_district, carla.address_city, carla.address_state = "Centro", "Curitiba", "PR"
+        session.add(
+            UserInactivationModel(
+                id="inativacao-1",
+                user_id="user-carla",
+                reason=INACTIVATION_REASON,
+                requested_at=datetime(2026, 11, 1, 10, 0, tzinfo=UTC),
+                revoked_at=datetime(2026, 11, 1, 10, 0, tzinfo=UTC),
+            )
+        )
+
+
+def test_inativo_sai_com_o_motivo_sem_vinculo_e_mascarado_sem_personal_data_read(
+    api: Api,
+) -> None:
+    # Cenario 3.3 e D16: o servidor segue a regra do contrato tambem no inativo.
+    _inactive_with_personal_data(api)
+
+    data = _detail(api, "user-carla")
+
+    assert data["status"] == "inactive"
+    assert data["inactivationReason"] == INACTIVATION_REASON
+    assert not {"officialLink", "manager"} & set(data)
+    assert not RESTRICTED & set(data)
+    assert {name: data[name] for name in MASKED} == {
+        "maskedCpf": "***.444.777-**",
+        "maskedEmail": "u***@exemplo.com",
+        "maskedPhone": "(41) *****-7777",
+    }
+
+
+def test_inativo_com_personal_data_read_sai_com_os_dados_completos_e_o_endereco(
+    api: Api,
+) -> None:
+    # D16: quem esconde os dados restritos do inativo e a tela, e nao a resposta.
+    _inactive_with_personal_data(api)
+
+    data = _detail(api, "user-carla", "pode-ler-pessoais")
+
+    assert data["inactivationReason"] == INACTIVATION_REASON
+    assert not {"officialLink", "manager"} & set(data)
+    assert not MASKED & set(data)
+    assert (data["cpf"], data["email"], data["phone"]) == (
+        "11144477735",
+        "user-carla@exemplo.com",
+        "41988887777",
+    )
+    assert data["address"]["street"] == "Rua XV de Novembro"
+
+
+def _nameless_inviter(api: Api, inviter_id: str) -> None:
+    """O convidado `conv-1` passa a ter sido convidado por `inviter_id`, sem nome."""
+
+    with api.factory.begin() as session:
+        inviter = session.get(UserModel, inviter_id)
+        inviter.first_name = inviter.last_name = None
+        session.get(UserModel, "conv-1").invited_by = inviter_id
+
+
+@pytest.mark.parametrize("read", [_detail, _item], ids=["detalhe", "lista"])
+@pytest.mark.parametrize(
+    ("inviter_id", "token", "expected"),
+    [
+        ("user-bruno", "pode-ler", "u***@exemplo.com"),
+        ("user-bruno", "pode-ler-pessoais", "user-bruno@exemplo.com"),
+        # A Ana consulta e foi ela quem convidou: o e-mail e o dela.
+        ("user-ana", "pode-ler", "user-ana@exemplo.com"),
+    ],
+    ids=["sem-permissao", "com-permissao", "a-propria-pessoa"],
+)
+def test_email_de_quem_convidou_sem_nome_segue_a_mesma_regra(
+    api: Api, read, inviter_id: str, token: str, expected: str
+) -> None:
+    _nameless_inviter(api, inviter_id)
+
+    data = read(api, "conv-1", token)
+
+    assert data["invitation"]["invitedBy"] == {"id": inviter_id, "name": expected}
+
+
+def test_convidado_que_ve_o_proprio_detalhe_nao_ve_o_email_de_quem_o_convidou(api: Api) -> None:
+    _nameless_inviter(api, "user-bruno")
+    with api.factory.begin() as session:
+        # A Ana, que consulta, passa a ser a convidada.
+        ana = session.get(UserModel, "user-ana")
+        ana.status, ana.invited_by = "invited", "user-bruno"
+        ana.invitation_sent_at, ana.invitation_expires_at = PAST, FUTURE
+
+    data = _detail(api, "user-ana")
+
+    assert data["email"] == "user-ana@exemplo.com"
+    assert data["invitation"]["invitedBy"]["name"] == "u***@exemplo.com"
 
 
 # Erros -------------------------------------------------------------------------------
@@ -433,8 +637,28 @@ def test_busca_por_nome_devolve_quem_contem_o_texto_sem_diferenciar_maiusculas(a
     assert _ids(api.get(search=text)) == ["user-ana"]
 
 
-def test_busca_tambem_procura_no_email_e_encontra_convidados(api: Api) -> None:
-    assert _ids(api.get(search="conv-1@")) == ["conv-1"]
+# Busca sem revelar o e-mail (SPEC-015, cenario 1.8; ADR-055, item 5).
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"), [("prado", ["user-ana"]), ("conv-1@", ["conv-1"])], ids=["nome", "email"]
+)
+def test_com_personal_data_read_a_busca_encontra_pelo_nome_e_pelo_email(
+    api: Api, text: str, expected: list[str]
+) -> None:
+    assert _ids(api.get(token="pode-ler-pessoais", search=text)) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["conv-1@", "exemplo.com", "user-ana@exemplo.com"],
+    ids=["convidado", "dominio", "o-proprio-email"],
+)
+def test_sem_personal_data_read_a_busca_nao_procura_no_email_nem_conta(api: Api, text: str) -> None:
+    response = api.get(search=text)
+
+    assert _ids(response) == []
+    assert response.json()["data"]["pagination"]["totalItems"] == 0
 
 
 def test_busca_trata_curingas_como_texto(api: Api) -> None:
@@ -464,7 +688,9 @@ def test_cada_filtro_restringe_ao_valor_escolhido(api: Api, params: dict, expect
 
 
 def test_filtros_se_combinam(api: Api) -> None:
-    assert _ids(api.get(propertyId="property-2", search="conv-1")) == ["conv-1"]
+    filters = {"propertyId": "property-2", "search": "conv-1"}
+
+    assert _ids(api.get(token="pode-ler-pessoais", **filters)) == ["conv-1"]
 
 
 def test_admins_ativos_sao_contados_pelo_total(api: Api) -> None:
@@ -485,6 +711,46 @@ def test_inativos_aparecem_com_o_filtro_de_situacao_e_sem_vinculo(api: Api) -> N
 
     assert _ids(response) == ["user-carla"]
     assert "officialLink" not in response.json()["data"]["items"][0]
+
+
+# "Convite pendente" numa so consulta (SPEC-015, cenarios 1.3 e 1.5; FR-004 e SC-004).
+
+
+@pytest.mark.parametrize("page_size", ["20", "1"])
+def test_convite_pendente_junta_convidado_e_expirado_com_total_exato(
+    api: Api, page_size: str
+) -> None:
+    response = api.get(status="pendingInvitation", pageSize=page_size)
+
+    assert _ids(response) == ["conv-1", "conv-vencido"][: int(page_size)]
+    assert response.json()["data"]["pagination"]["totalItems"] == 2
+
+
+def test_convite_pendente_mantem_a_situacao_de_cada_usuario(api: Api) -> None:
+    items = api.get(status="pendingInvitation").json()["data"]["items"]
+
+    # O agregado so existe no filtro: `User.status` segue o `UserStatus` do contrato.
+    for item in items:
+        assert_matches(item, "User")
+    assert [item["status"] for item in items] == ["invited", "invitation_expired"]
+
+
+def test_todo_valor_do_filtro_do_contrato_e_aceito(api: Api) -> None:
+    for value in schema_enum("UserStatusFilter"):
+        assert api.get(status=value).status_code == 200, value
+
+
+def test_sem_situacao_aparecem_o_convite_cancelado_e_o_bloqueado_e_nenhum_inativo(api: Api) -> None:
+    with api.factory.begin() as session:
+        session.get(UserModel, "conv-1").status = "invitation_cancelled"
+        session.get(UserModel, "user-bruno").status = "blocked"
+
+    response = api.get()
+
+    assert _ids(response) == DEFAULT_ORDER
+    statuses = {item["id"]: item["status"] for item in response.json()["data"]["items"]}
+    assert (statuses["conv-1"], statuses["user-bruno"]) == ("invitation_cancelled", "blocked")
+    assert "inactive" not in statuses.values()
 
 
 def test_filtro_de_vinculo_nao_encontra_o_inativo(api: Api) -> None:

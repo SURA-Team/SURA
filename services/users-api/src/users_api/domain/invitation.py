@@ -141,3 +141,5 @@ class Inviter:
 
     user_id: str
     name: str
+    # `name` traz o e-mail, por falta de nome, e segue a regra do e-mail (ADR-055).
+    name_is_email: bool = False

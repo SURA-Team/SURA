@@ -1,6 +1,7 @@
 import {
   CHAT_ERROR_CODES,
   CHAT_MAX_PAGE_SIZE,
+  CHAT_RESTRICTED_PERMISSIONS,
   HISTORY_ACTION,
   PARTICIPANT_ROLE,
 } from "@/services/chat/chat-types";
@@ -74,12 +75,13 @@ export const GROUP_FAILURE = Object.freeze({
   NOT_ALLOWED: "not-allowed",
   SUCCESSOR_REQUIRED: "successor-required",
   FORBIDDEN: "forbidden",
+  RESTRICTED_PROFILE: "restricted-profile",
   VALIDATION: "validation",
   ERROR: "error",
 });
 
 /**
- * Motivo da recusa de `createGroup`, `addConversationParticipants`,
+ * Motivo da recusa de `createGroup`, `createChannel`, `addConversationParticipants`,
  * `removeConversationParticipant` e `leaveConversation`, pelo `code` do
  * contrato (pesquisa, R9).
  */
@@ -99,9 +101,12 @@ export function groupFailureOf(error) {
       return GROUP_FAILURE.SUCCESSOR_REQUIRED;
     case "VALIDATION_ERROR":
       return GROUP_FAILURE.VALIDATION;
-    // Falta `chat.channels.create` ou `chat.channels.manage` (ADR-019).
+    // Falta `chat.channels.create` ou `chat.channels.manage` (ADR-019), ou há uma
+    // pessoa de perfil restrito entre os escolhidos (SPEC-023, ADR-064).
     case "FORBIDDEN":
-      return GROUP_FAILURE.FORBIDDEN;
+      return error.details?.requiredPermission === CHAT_RESTRICTED_PERMISSIONS.CONTACT
+        ? GROUP_FAILURE.RESTRICTED_PROFILE
+        : GROUP_FAILURE.FORBIDDEN;
     default:
       return GROUP_FAILURE.ERROR;
   }
@@ -266,7 +271,9 @@ export function historyNoticesOf(items, conversation, now = new Date(), viewerId
       });
     } else if (item.action === HISTORY_ACTION.PARTICIPANT_ADDED) {
       const previous = notices[notices.length - 1];
-      const subject = item.subject ? counterpartNameOf(item.subject) : null;
+      // SPEC-026 (CHAT 26.07): "Carlos Pereira adicionou você ao grupo".
+      const isViewerSubject = Boolean(viewerId) && String(item.subject?.id) === String(viewerId);
+      const subject = isViewerSubject ? "você" : item.subject ? counterpartNameOf(item.subject) : null;
 
       if (
         previous?.kind === HISTORY_ACTION.PARTICIPANT_ADDED &&
@@ -281,7 +288,9 @@ export function historyNoticesOf(items, conversation, now = new Date(), viewerId
         notices.push({
           id: item.id,
           icon: "user-plus",
-          text: `${actorName} adicionou ${subjects.length > 0 ? joinNames(subjects) : "participantes"}`,
+          text: isViewerSubject
+            ? `${actorName} adicionou você ao ${noun}`
+            : `${actorName} adicionou ${subjects.length > 0 ? joinNames(subjects) : "participantes"}`,
           time,
           day,
           kind: HISTORY_ACTION.PARTICIPANT_ADDED,

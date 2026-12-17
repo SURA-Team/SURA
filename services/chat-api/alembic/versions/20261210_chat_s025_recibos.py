@@ -1,7 +1,7 @@
 """recibos de entrega e leitura (message_receipts) e delivered_seq
 
 Revision ID: 20261210_chat_s025_recibos
-Revises: 20261210_chat032
+Revises: chat_s026_historico
 Create Date: 2026-12-10 00:00:00.000000
 """
 
@@ -16,7 +16,7 @@ from alembic import op
 # `chat002`; no merge da `dev` com a SPEC-031 e a SPEC-032, passou a vir depois da
 # `chat032`, a cabeca da `dev`, sem migracao de juncao.
 revision: str = "20261210_chat_s025_recibos"
-down_revision: str | None = "20261210_chat032"
+down_revision: str | None = "chat_s026_historico"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

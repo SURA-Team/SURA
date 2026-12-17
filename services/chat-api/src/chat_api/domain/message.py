@@ -181,6 +181,9 @@ class EditRefusal(StrEnum):
     MESSAGE_NOT_FOUND = "messageNotFound"
     # Canal geral sem `chat.generalChannel.publish`: HTTP 403 `FORBIDDEN`.
     MISSING_PERMISSION = "missingPermission"
+    # Colega de perfil restrito, sem `chat.restrictedProfiles.contact` e sem autorizacao de
+    # continuacao: HTTP 403 `FORBIDDEN`, como no envio (SPEC-023, R7).
+    RESTRICTED_COUNTERPART = "restrictedCounterpart"
     # Mensagem de outra pessoa: HTTP 409 `CONVERSATION_ACTION_NOT_ALLOWED` (cenario 1.4).
     NOT_AUTHOR = "notAuthor"
     # Sem poder escrever na conversa (`viewer.canPublish` falso): HTTP 409
@@ -226,6 +229,8 @@ def edit_refusal(
         return EditRefusal.MESSAGE_NOT_FOUND
     if publish_refusal is SendRefusal.MISSING_PERMISSION:
         return EditRefusal.MISSING_PERMISSION
+    if publish_refusal is SendRefusal.RESTRICTED_COUNTERPART:
+        return EditRefusal.RESTRICTED_COUNTERPART
     if message.author_user_id != editor_user_id:
         return EditRefusal.NOT_AUTHOR
     if publish_refusal is not None:

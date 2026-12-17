@@ -164,8 +164,8 @@ describe("aviso de sem conexão (cenário 3.1)", () => {
     await settle();
 
     expect(textsOf(conversation)).toContain(CONVERSATION_OFFLINE);
-    // CHAT 24.09: o cabeçalho também diz que está sem conexão.
-    expect(textsOf(conversation)).toContain("Aguardando conexão");
+    // No grupo, o cabeçalho mantém a linha de sempre (resposta da UX/UI, 026-3).
+    expect(textsOf(conversation)).not.toContain("Sem internet");
     expect(textsOf(list)).toContain(LIST_OFFLINE);
 
     await act(async () => {
@@ -177,6 +177,20 @@ describe("aviso de sem conexão (cenário 3.1)", () => {
     expect(textsOf(list)).not.toContain(LIST_OFFLINE);
     // Sem mensagens esperando, o aviso de que a conexão voltou.
     expect(textsOf(conversation)).toContain(RECONNECTED);
+  });
+
+  it("(CHAT 24.09 e 26.12) na conversa 1 pra 1, o cabeçalho diz \"Sem internet\"", async () => {
+    const conversation = await openConversation(ADMIN, IDS.direct);
+    expect(textsOf(conversation)).not.toContain("Sem internet");
+
+    await act(async () => {
+      mockNetwork.emit(false);
+      realtimeMock.simulateMockRealtimeDrop();
+    });
+    await settle();
+
+    expect(textsOf(conversation)).toContain(CONVERSATION_OFFLINE);
+    expect(textsOf(conversation)).toContain("Sem internet");
   });
 
   it("aparece com a conexão em tempo real fechada há mais de 5 segundos", async () => {

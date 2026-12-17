@@ -139,7 +139,7 @@ def test_cenario_1_3_lista_as_mais_recentes_e_as_depois_de_after_seq(
     for response in (latest, after, tail):
         assert response.status_code == 200
         data = response.json()["data"]
-        assert set(data) == {"items", "hasMore"}
+        assert set(data) == {"items", "hasMore", "hasMoreBefore", "hasMoreAfter"}
         for item in data["items"]:
             assert_openapi_schema(item, "Message")
     assert [m["seq"] for m in latest.json()["data"]["items"]] == [3, 4, 5]
@@ -161,7 +161,7 @@ def test_cenario_1_3_lista_as_mais_recentes_e_as_depois_de_after_seq(
 
 @pytest.mark.parametrize(
     "params",
-    [{"limit": 0}, {"limit": 101}, {"afterSeq": -1}, {"beforeSeq": 3}],
+    [{"limit": 0}, {"limit": 101}, {"afterSeq": -1}, {"desdeSeq": 3}],
     ids=["limit-0", "limit-101", "after-negativo", "parametro-desconhecido"],
 )
 def test_consulta_invalida_responde_400(

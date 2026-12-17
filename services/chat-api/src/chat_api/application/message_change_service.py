@@ -98,6 +98,7 @@ from chat_api.domain.permissions import (
     CHANNELS_MANAGE,
     GENERAL_CHANNEL_PUBLISH,
     MESSAGES_MODERATE,
+    RESTRICTED_PROFILES_CONTACT,
     Principal,
 )
 from chat_api.settings import DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
@@ -122,7 +123,8 @@ class _ChangeFacts:
     conversation: Conversation
     participation: Participation
     sender_active: bool
-    counterpart_id: str | None
+    # Periodo vigente do colega na 1 pra 1, com a autorizacao de continuacao (SPEC-023).
+    counterpart: Participation | None
 
 
 class MessageChangeService:
@@ -164,7 +166,7 @@ class MessageChangeService:
             facts.conversation,
             facts.participation,
             sender_active=facts.sender_active,
-            counterpart_id=facts.counterpart_id,
+            counterpart=facts.counterpart,
             correlation_id=correlation_id,
         )
         author = self._profile(user_id, access_token, correlation_id)
@@ -456,11 +458,11 @@ class MessageChangeService:
             if conversation is None or participation is None:
                 raise ConversationNotFoundError
             member = repos.members.get(user_id)
-            counterpart_id = None
+            counterpart = None
             if conversation.shape.type is ConversationType.DIRECT:
-                counterpart_id = next(
+                counterpart = next(
                     (
-                        p.user_id
+                        p
                         for p in repos.conversations.list_current_participations(
                             conversation.id
                         )
@@ -472,7 +474,7 @@ class MessageChangeService:
             conversation=conversation,
             participation=participation,
             sender_active=member is None or member.status is MemberStatus.ACTIVE,
-            counterpart_id=counterpart_id,
+            counterpart=counterpart,
         )
 
     def _profile(
@@ -502,6 +504,9 @@ def _raise_edit_refusal(refusal: EditRefusal | None) -> None:
         raise MessageNotFoundError
     if refusal is EditRefusal.MISSING_PERMISSION:
         raise PermissionDeniedError(GENERAL_CHANNEL_PUBLISH)
+    if refusal is EditRefusal.RESTRICTED_COUNTERPART:
+        # A mesma recusa do envio (SPEC-023, R7).
+        raise PermissionDeniedError(RESTRICTED_PROFILES_CONTACT)
     if refusal is EditRefusal.WINDOW_EXPIRED:
         raise MessageWindowExpiredError
     # Outra pessoa, sem poder escrever ou `kind` nao editavel.

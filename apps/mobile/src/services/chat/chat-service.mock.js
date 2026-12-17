@@ -10,6 +10,7 @@ import {
   MOCK_CHAT_CONVERSATION_IDS,
   namedPropertyOf,
   propertyChannelIdOf,
+  propertyTypeOf,
 } from "../mocks/fixtures/chat-fixtures";
 import {
   CHANNEL_KIND,
@@ -20,12 +21,19 @@ import {
   CHAT_MESSAGE_PREVIEW_MAX_LENGTH,
   CHAT_MESSAGES_LIMIT,
   CHAT_PAGE_SIZE,
+  CHAT_REQUEST_EXCERPT_MAX_LENGTH,
   CONVERSATION_TYPE,
   HISTORY_ACTION,
   MESSAGE_DELIVERY_STATUS,
   PARTICIPANT_ROLE,
+  PROPERTY_TYPE,
+  PUBLISH_RESTRICTION,
   REALTIME_EVENT,
+  VIEWER_LEFT_REASON,
+  REQUEST_FOLDER,
+  REQUEST_STATUS,
 } from "./chat-types";
+import { messageWindowOf, readMessageWindowMode } from "./chat-message-window.mock";
 import {
   buildMockRealtimeEvent,
   publishMockReceiptUpdated,
@@ -70,6 +78,20 @@ import {
 // `getMessageInfo`; `viewer.awaitingCounterpartAcceptance`; a entrega pela
 // confirmação do aparelho e pelas buscas, a leitura pelo avanço da marca e o
 // `receipt.updated` às conexões do autor. Detalhes na seção da SPEC-025, no fim.
+// SPEC-026 (T013): cada período guarda `joinedSeq` e `leftSeq` (o `lastSeq`
+// da conversa na entrada e na saída) e `leftReason`; a pessoa vê as mensagens
+// dos próprios períodos, por `seq` (pesquisa, R1). Quem participou e não
+// participa mais lê a conversa, as mensagens e o histórico, só para leitura,
+// e a conversa continua na lista (ADR-042, item 6; DEC-086 q1). As mensagens
+// saem em janelas (`afterSeq`, `beforeSeq` e `aroundSeq`, pesquisa R2), em
+// `chat-message-window.mock.js`. A pessoa fixa de teste desse histórico está
+// nas fixtures (`MOCK_CHAT_HISTORY_FIXTURE`).
+// SPEC-023: Solicitações e perfil restrito. Cada período da conversa 1 pra 1
+// guarda `requestStatus`, `requestFirstSeq` e `continuationAuthorizedAt`, com as
+// transições do modelo de dados da spec; `listConversations` deixa de trazer as
+// solicitações; as recusas 403 do perfil restrito; e as seis operações novas.
+// As permissões do colega vêm de `chatPermissions` do membro, como o
+// `chatPermissions` do diretório de Usuários.
 //
 // `context` é `{ roles, userId }` de quem pergunta; na API, o servidor o obtém
 // do token. As permissões vêm do papel, pelas fixtures de permissões.
@@ -129,6 +151,12 @@ function loadInitialMessages() {
 
   for (const period of participants) {
     period.lastReadSeq = conversationById(period.conversationId)?.lastSeq ?? 0;
+    // Limites dos períodos de exemplo pela data, como na migração da SPEC-026
+    // (pesquisa, R1).
+    period.joinedSeq = seqBefore(period.conversationId, period.joinedAt);
+    if (period.leftAt) {
+      period.leftSeq = Math.max(period.joinedSeq, seqUntil(period.conversationId, period.leftAt));
+    }
   }
   for (const mark of readMarks) {
     const period = participants.find(
@@ -140,6 +168,20 @@ function loadInitialMessages() {
 
 function conversationById(conversationId) {
   return conversations.find((item) => item.id === conversationId);
+}
+
+/** Maior `seq` da conversa com `createdAt` anterior a `iso`, ou 0. */
+function seqBefore(conversationId, iso) {
+  return messages
+    .filter((item) => item.conversationId === conversationId && item.createdAt < iso)
+    .reduce((max, item) => Math.max(max, item.seq), 0);
+}
+
+/** Maior `seq` da conversa com `createdAt` até `iso`, inclusive, ou 0. */
+function seqUntil(conversationId, iso) {
+  return messages
+    .filter((item) => item.conversationId === conversationId && item.createdAt <= iso)
+    .reduce((max, item) => Math.max(max, item.seq), 0);
 }
 
 const nowIso = () => new Date().toISOString();
@@ -209,6 +251,62 @@ function isActiveMember(userId) {
   return members.get(userId)?.status === "active";
 }
 
+// --- Perfil restrito (SPEC-023, pesquisa R7 e R8) --------------------------------
+
+/** As duas permissões do perfil restrito de quem pergunta, pelo papel. */
+function viewerFlagsOf(context) {
+  return {
+    restricted: hasPermission(context, PERMISSIONS.CHAT_RESTRICTED_PROFILE_APPLY),
+    canContact: hasPermission(context, PERMISSIONS.CHAT_RESTRICTED_PROFILES_CONTACT),
+  };
+}
+
+/** As do colega, por `chatPermissions` do membro. */
+function memberFlagsOf(userId) {
+  const codes = members.get(userId)?.chatPermissions ?? [];
+
+  return {
+    restricted: codes.includes(PERMISSIONS.CHAT_RESTRICTED_PROFILE_APPLY),
+    canContact: codes.includes(PERMISSIONS.CHAT_RESTRICTED_PROFILES_CONTACT),
+  };
+}
+
+/** Quem age não pode iniciar conversa com o colega nem pô-lo num grupo ou canal manual. */
+function blocksNewContact(actorFlags, colleagueId) {
+  return memberFlagsOf(colleagueId).restricted && !actorFlags.canContact;
+}
+
+function restrictedForbidden() {
+  return forbidden(PERMISSIONS.CHAT_RESTRICTED_PROFILES_CONTACT);
+}
+
+/** A conversa 1 pra 1 está fechada para quem pergunta pelo perfil restrito do colega. */
+function isRestrictedForViewer(conversation, viewerId, context) {
+  if (conversation.type !== CONVERSATION_TYPE.DIRECT) return false;
+
+  const counterpartId = counterpartIdOf(conversation, viewerId);
+  if (!counterpartId) return false;
+
+  const counterpartPeriod = currentPeriod(conversation.id, counterpartId);
+
+  return (
+    blocksNewContact(viewerFlagsOf(context), counterpartId) &&
+    !counterpartPeriod?.continuationAuthorizedAt
+  );
+}
+
+/** Grava a autorização de continuação, se quem age tem perfil restrito (R8). */
+function recordContinuation(period, flags) {
+  if (flags.restricted && !period.continuationAuthorizedAt) {
+    period.continuationAuthorizedAt = nowIso();
+  }
+}
+
+function setRequestStatus(period, status, firstSeq = period.requestFirstSeq) {
+  period.requestStatus = status;
+  period.requestFirstSeq = firstSeq;
+}
+
 // --- Participação -------------------------------------------------------------
 
 function currentPeriod(conversationId, userId) {
@@ -239,7 +337,19 @@ function addHistory(
 
 // Quem entra só vê dali em diante (DEC-017 q3): a marca de leitura começa no
 // último `seq` da conversa.
-function openPeriod(conversationId, userId, { role = PARTICIPANT_ROLE.MEMBER, canPublish = false, joinedAt = nowIso() } = {}) {
+function openPeriod(
+  conversationId,
+  userId,
+  {
+    role = PARTICIPANT_ROLE.MEMBER,
+    canPublish = false,
+    joinedAt = nowIso(),
+    joinedSeq,
+    requestStatus = null,
+  } = {},
+) {
+  const lastSeq = conversationById(conversationId)?.lastSeq ?? 0;
+
   participants.push({
     conversationId,
     userId,
@@ -247,12 +357,22 @@ function openPeriod(conversationId, userId, { role = PARTICIPANT_ROLE.MEMBER, ca
     canPublish,
     joinedAt,
     leftAt: null,
-    lastReadSeq: conversationById(conversationId)?.lastSeq ?? 0,
+    lastReadSeq: lastSeq,
+    // SPEC-026: a pessoa vê as mensagens com `seq` maior que este (pesquisa, R1).
+    joinedSeq: joinedSeq ?? lastSeq,
+    // Só na conversa 1 pra 1 (SPEC-023).
+    requestStatus,
+    requestFirstSeq: null,
+    continuationAuthorizedAt: null,
   });
 }
 
-function closePeriod(period) {
+// `leftReason` como o `left_reason` do período (SPEC-022): `left`, `removed`,
+// `transferred` ou `inactivated`.
+function closePeriod(period, leftReason) {
   period.leftAt = nowIso();
+  period.leftSeq = conversationById(period.conversationId)?.lastSeq ?? 0;
+  period.leftReason = leftReason;
 }
 
 function isAutomaticChannel(conversation) {
@@ -309,7 +429,7 @@ function syncAutomaticChannels(member, reason = "activation") {
       (channel.channelKind === CHANNEL_KIND.GENERAL || channel.propertyId === member.propertyId);
 
     if (period && !belongs) {
-      closePeriod(period);
+      closePeriod(period, member.status === "active" ? "transferred" : "inactivated");
       record(channel.id, HISTORY_ACTION.PARTICIPANT_DEPARTED);
     }
   }
@@ -325,7 +445,11 @@ function syncAutomaticChannels(member, reason = "activation") {
     // Na carga inicial, a entrada é a criação do canal, para que o histórico
     // de exemplo fique visível a quem já participa.
     const channel = conversations.find((item) => item.id === conversationId);
-    openPeriod(conversationId, member.id, { joinedAt: reason ? nowIso() : channel.createdAt });
+    openPeriod(
+      conversationId,
+      member.id,
+      reason ? {} : { joinedAt: channel.createdAt, joinedSeq: seqBefore(conversationId, channel.createdAt) },
+    );
     record(conversationId, HISTORY_ACTION.PARTICIPANT_JOINED);
   }
 }
@@ -340,13 +464,46 @@ function findVisibleConversation(conversationId, viewerId) {
   return conversation;
 }
 
+/** Todos os períodos de quem pergunta na conversa, do mais antigo ao mais recente. */
+function periodsOf(conversationId, userId) {
+  return participants.filter(
+    (item) => item.conversationId === conversationId && item.userId === userId,
+  );
+}
+
+/** O período vigente ou, sem ele, o último encerrado (SPEC-026). */
+function latestPeriod(conversationId, userId) {
+  const periods = periodsOf(conversationId, userId);
+
+  return currentPeriod(conversationId, userId) ?? periods[periods.length - 1];
+}
+
+/**
+ * A conversa das três leituras da SPEC-026 (`getConversation`,
+ * `listConversationMessages` e `listConversationHistory`): de quem participa
+ * ou participou (ADR-042, item 6). Quem nunca participou recebe 404.
+ */
+function findReadableConversation(conversationId, viewerId) {
+  const id = String(conversationId ?? "").trim();
+  const conversation = conversations.find((item) => item.id === id);
+
+  if (!conversation || !latestPeriod(conversation.id, viewerId)) throw conversationNotFound();
+
+  return conversation;
+}
+
 /**
  * Se a conversa aparece na lista de quem pergunta. A conversa 1 pra 1 aparece
- * ao colega só depois da primeira mensagem (`sendMessage`).
+ * ao colega só depois da primeira mensagem (`sendMessage`). Pela DEC-086 q1,
+ * a conversa de que ele não participa mais continua na lista (SPEC-026).
  */
 function isListed(conversation, viewerId) {
-  if (!currentPeriod(conversation.id, viewerId)) return false;
+  // SPEC-026: a conversa de que a pessoa não participa mais continua na lista.
+  const period = latestPeriod(conversation.id, viewerId);
+  if (!period) return false;
   if (conversation.type !== CONVERSATION_TYPE.DIRECT) return true;
+  // A solicitação fica fora da lista principal (SPEC-023, R10).
+  if (period.requestStatus && period.requestStatus !== "accepted") return false;
 
   return conversation.createdBy === viewerId || Boolean(conversation.lastMessageAt);
 }
@@ -386,7 +543,28 @@ function isReadOnly(conversation, viewerId) {
   return false;
 }
 
+const CONTRACT_LEFT_REASONS = new Set(Object.values(VIEWER_LEFT_REASON));
+
+/**
+ * `viewer` de quem não participa mais (SPEC-026, pesquisa R3): o papel do
+ * último período, permissões falsas, `joinedAt`, `leftAt` e `leftReason`. Motivo
+ * fora do contrato não sai.
+ */
+function formerViewerOf(period) {
+  return {
+    role: period.role,
+    canPublish: false,
+    canManageParticipants: false,
+    canLeave: false,
+    joinedAt: period.joinedAt,
+    leftAt: period.leftAt,
+    ...(CONTRACT_LEFT_REASONS.has(period.leftReason) ? { leftReason: period.leftReason } : {}),
+  };
+}
+
 function viewerOf(conversation, period, readOnly, context) {
+  if (period.leftAt) return formerViewerOf(period);
+
   const isOwner = period.role === PARTICIPANT_ROLE.OWNER;
   const canManageManual =
     isOwner || hasPermission(context, PERMISSIONS.CHAT_CHANNELS_MANAGE);
@@ -397,7 +575,7 @@ function viewerOf(conversation, period, readOnly, context) {
     canPublish = hasPermission(context, PERMISSIONS.CHAT_GENERAL_CHANNEL_PUBLISH);
   } else if (isManualChannel(conversation)) canPublish = isOwner || period.canPublish;
 
-  return {
+  const viewer = {
     role: period.role,
     canPublish,
     canManageParticipants:
@@ -405,15 +583,42 @@ function viewerOf(conversation, period, readOnly, context) {
         ? isOwner
         : isManualChannel(conversation) && canManageManual,
     canLeave: conversation.type === CONVERSATION_TYPE.GROUP || isManualChannel(conversation),
+    // SPEC-026: entrada no período vigente (CHAT 26.07) e última leitura, para
+    // abrir na primeira não lida (pesquisa, R6).
+    joinedAt: period.joinedAt,
+    lastReadSeq: period.lastReadSeq ?? 0,
     canModerateMessages: canModerateMessagesIn(conversation, period, context),
     ...awaitingAcceptanceOf(conversation, period.userId),
   };
+
+  if (conversation.type !== CONVERSATION_TYPE.DIRECT) return viewer;
+
+  // SPEC-023: perfil restrito e estado da solicitação.
+  const viewerId = period.userId;
+  const counterpartId = counterpartIdOf(conversation, viewerId);
+  if (isRestrictedForViewer(conversation, viewerId, context)) {
+    viewer.canPublish = false;
+    viewer.publishRestriction = PUBLISH_RESTRICTION.RESTRICTED_COUNTERPART;
+  }
+  if (
+    viewerFlagsOf(context).restricted &&
+    counterpartId &&
+    !memberFlagsOf(counterpartId).canContact &&
+    !period.continuationAuthorizedAt
+  ) {
+    viewer.canAuthorizeContinuation = true;
+  }
+  if (period.requestStatus && period.requestStatus !== "accepted") {
+    viewer.requestStatus = period.requestStatus;
+  }
+
+  return viewer;
 }
 
 /** `ConversationSummary` como o servidor devolveria a quem pergunta. */
 function presentSummary(conversation, context) {
   const viewerId = viewerIdOf(context);
-  const period = currentPeriod(conversation.id, viewerId);
+  const period = latestPeriod(conversation.id, viewerId);
   const readOnly = isReadOnly(conversation, viewerId);
   const summary = { id: conversation.id, type: conversation.type };
 
@@ -426,36 +631,64 @@ function presentSummary(conversation, context) {
     summary.property = chatPropertyOf(conversation.propertyId);
   }
 
-  const lastMessage = lastVisibleMessage(conversation, period);
+  const lastMessage = lastVisibleMessage(conversation, viewerId);
+  // Quem não participa mais (SPEC-026, pesquisa R3): `lastSeq` é o da saída e
+  // não há não lidas.
+  const former = Boolean(period.leftAt);
 
   return {
     ...summary,
     readOnly,
-    lastActivityAt: conversation.lastActivityAt,
+    lastActivityAt: activityOf(conversation, viewerId),
     viewer: viewerOf(conversation, period, readOnly, context),
     ...(lastMessage ? { lastMessage: presentPreview(lastMessage) } : {}),
-    lastSeq: conversation.lastSeq ?? 0,
-    hasUnread: hasUnreadFor(conversation, period),
+    lastSeq: former ? period.leftSeq ?? 0 : conversation.lastSeq ?? 0,
+    hasUnread: !former && hasUnreadFor(conversation, period, viewerId),
   };
 }
 
-/** As mensagens do período vigente de quem pergunta (DEC-017 q3), por `seq`. */
-function visibleMessages(conversation, period) {
+/**
+ * As mensagens dos períodos de quem pergunta, por `seq` (SPEC-026, pesquisa
+ * R1): `seq` maior que `joinedSeq` e até `leftSeq`, quando o período acabou.
+ * Quem entra só vê dali em diante (DEC-017 q3), e quem saiu, até a saída.
+ */
+function visibleMessages(conversation, viewerId) {
+  const periods = periodsOf(conversation.id, viewerId);
+
   return messages
-    .filter((item) => item.conversationId === conversation.id && item.createdAt >= period.joinedAt)
+    .filter(
+      (item) =>
+        item.conversationId === conversation.id &&
+        periods.some(
+          (period) =>
+            item.seq > (period.joinedSeq ?? 0) &&
+            (period.leftSeq === undefined || period.leftSeq === null || item.seq <= period.leftSeq),
+        ),
+    )
     .sort((a, b) => a.seq - b.seq);
 }
 
-function lastVisibleMessage(conversation, period) {
-  const visible = visibleMessages(conversation, period);
+function lastVisibleMessage(conversation, viewerId) {
+  const visible = visibleMessages(conversation, viewerId);
 
   return visible[visible.length - 1];
 }
 
-function hasUnreadFor(conversation, period) {
-  const last = lastVisibleMessage(conversation, period);
+function hasUnreadFor(conversation, period, viewerId) {
+  const last = lastVisibleMessage(conversation, viewerId);
 
   return Boolean(last) && last.seq > (period.lastReadSeq ?? 0);
+}
+
+/**
+ * `lastActivityAt` e a ordem da lista. Para quem não participa mais, a data da
+ * última mensagem visível ou, sem ela, a da saída (D9 do plano da SPEC-026).
+ */
+function activityOf(conversation, viewerId) {
+  const period = latestPeriod(conversation.id, viewerId);
+  if (!period?.leftAt) return conversation.lastActivityAt;
+
+  return lastVisibleMessage(conversation, viewerId)?.createdAt ?? period.leftAt;
 }
 
 /**
@@ -543,12 +776,16 @@ function presentParticipant(period, conversation) {
   };
 }
 
-function presentHistoryItem(item) {
+function presentHistoryItem(item, viewerId) {
   const result = { id: item.id, action: item.action, occurredAt: item.occurredAt };
 
   if (item.actorId) result.actor = profileOf(item.actorId);
   if (item.subjectId) result.subject = profileOf(item.subjectId);
   if (item.reason) result.reason = item.reason;
+  // SPEC-026 (pesquisa, R5): o destino da transferência, só para o transferido.
+  if (item.toPropertyId && item.subjectId === viewerId) {
+    result.toProperty = chatPropertyOf(item.toPropertyId);
+  }
 
   return result;
 }
@@ -707,7 +944,7 @@ export async function listConversations({ cursor, limit } = {}, context = {}) {
 
   const page = paginateByCursor(
     conversations.filter((conversation) => isListed(conversation, viewerId)),
-    (conversation) => conversation.lastActivityAt,
+    (conversation) => activityOf(conversation, viewerId),
     { cursor, limit: pageLimit },
   );
   // SPEC-025 (decisão D2): a lista conta como entrega até o `lastSeq`.
@@ -723,8 +960,9 @@ export async function listConversations({ cursor, limit } = {}, context = {}) {
 export async function getConversation(conversationId, context = {}) {
   await mockLatency();
 
-  const conversation = findVisibleConversation(conversationId, viewerIdOf(context));
+  const conversation = findReadableConversation(conversationId, viewerIdOf(context));
   // SPEC-025 (decisão D2): abrir a conversa conta como entrega até o `lastSeq`.
+  // Quem não participa mais (SPEC-026) não tem período vigente e nada entrega.
   recordImplicitDelivery(conversation, viewerIdOf(context));
 
   return presentConversation(conversation, context);
@@ -750,6 +988,8 @@ export async function openDirectConversation({ userId } = {}, context = {}) {
   if (existing) return presentConversation(existing, context);
 
   requireAvailable([userId]);
+  // Colega com perfil restrito, sem a permissão de contato: nada é criado.
+  if (blocksNewContact(viewerFlagsOf(context), userId)) throw restrictedForbidden();
 
   const createdAt = nowIso();
   const conversation = {
@@ -762,8 +1002,12 @@ export async function openDirectConversation({ userId } = {}, context = {}) {
   };
   conversations.push(conversation);
   conversation.lastSeq = 0;
-  openPeriod(conversation.id, viewerId, { joinedAt: createdAt });
-  openPeriod(conversation.id, userId, { joinedAt: createdAt });
+  // Quem abre fica com a conversa aceita; o colega a recebe em Solicitações.
+  openPeriod(conversation.id, viewerId, { joinedAt: createdAt, requestStatus: "accepted" });
+  openPeriod(conversation.id, userId, {
+    joinedAt: createdAt,
+    requestStatus: REQUEST_STATUS.PENDING,
+  });
 
   return presentConversation(conversation, context);
 }
@@ -782,8 +1026,14 @@ function createOwnedConversation({ name, participantIds, publisherIds = [] }, co
   requireActiveViewer(viewerId);
   requireAvailable(others);
 
-  const createdAt = nowIso();
   const isChannel = kind === CHANNEL_KIND.MANUAL;
+  // Grupo ou canal manual com pessoa de perfil restrito, sem a permissão de
+  // contato (SPEC-023, R9; ADR-064).
+  if (others.some((id) => blocksNewContact(viewerFlagsOf(context), id))) {
+    throw restrictedForbidden();
+  }
+
+  const createdAt = nowIso();
   const conversation = {
     id: nextId(isChannel ? "conv-channel" : "conv-group"),
     type: isChannel ? CONVERSATION_TYPE.CHANNEL : CONVERSATION_TYPE.GROUP,
@@ -898,10 +1148,13 @@ export async function addConversationParticipants(
     throw validationError("canPublish");
   }
   requireAvailable(ids);
+  // Só quem entra agora: quem já participa é ignorado, mesmo restrito (ADR-064, item 4).
+  const newIds = ids.filter((id) => !currentPeriod(conversation.id, id));
+  if (newIds.some((id) => blocksNewContact(viewerFlagsOf(context), id))) {
+    throw restrictedForbidden();
+  }
 
-  for (const id of ids) {
-    if (currentPeriod(conversation.id, id)) continue;
-
+  for (const id of newIds) {
     openPeriod(conversation.id, id, { canPublish: Boolean(canPublish) });
     addHistory(conversation.id, HISTORY_ACTION.PARTICIPANT_ADDED, {
       actorId: viewerId,
@@ -955,7 +1208,7 @@ export async function removeConversationParticipant(conversationId, userId, cont
   if (!period) return null;
   if (period.role === PARTICIPANT_ROLE.OWNER) throw actionNotAllowed();
 
-  closePeriod(period);
+  closePeriod(period, "removed");
   addHistory(conversation.id, HISTORY_ACTION.PARTICIPANT_REMOVED, {
     actorId: viewerId,
     subjectId: userId,
@@ -986,7 +1239,7 @@ export async function leaveConversation(conversationId, { newOwnerId } = {}, con
     if (!successor) throw successorRequired();
   }
 
-  closePeriod(period);
+  closePeriod(period, "left");
   addHistory(conversation.id, HISTORY_ACTION.PARTICIPANT_LEFT, { subjectId: viewerId });
 
   if (successor) {
@@ -1001,7 +1254,12 @@ export async function leaveConversation(conversationId, { newOwnerId } = {}, con
   return null;
 }
 
-/** `listConversationHistory`: só o que ocorreu nos períodos de quem consulta (DEC-017 q3). */
+/**
+ * `listConversationHistory`: só o que ocorreu nos períodos de quem consulta
+ * (DEC-017 q3), também para quem não participa mais (SPEC-026). O aviso
+ * `propertyInactivated` aparece a quem participou do canal em qualquer período
+ * (pesquisa, R4).
+ */
 export async function listConversationHistory(
   conversationId,
   { cursor, limit } = {},
@@ -1009,21 +1267,23 @@ export async function listConversationHistory(
 ) {
   await mockLatency();
   const viewerId = viewerIdOf(context);
-  const conversation = findVisibleConversation(conversationId, viewerId);
-  const periods = participants.filter(
-    (item) => item.conversationId === conversation.id && item.userId === viewerId,
-  );
+  const conversation = findReadableConversation(conversationId, viewerId);
+  const periods = periodsOf(conversation.id, viewerId);
   const visible = history.filter(
     (item) =>
       item.conversationId === conversation.id &&
-      periods.some(
-        (period) =>
-          item.occurredAt >= period.joinedAt && (!period.leftAt || item.occurredAt <= period.leftAt),
-      ),
+      (item.action === HISTORY_ACTION.PROPERTY_INACTIVATED ||
+        periods.some(
+          (period) =>
+            item.occurredAt >= period.joinedAt && (!period.leftAt || item.occurredAt <= period.leftAt),
+        )),
   );
   const page = paginateByCursor(visible, (item) => item.occurredAt, { cursor, limit });
 
-  return { items: page.items.map(presentHistoryItem), nextCursor: page.nextCursor };
+  return {
+    items: page.items.map((item) => presentHistoryItem(item, viewerId)),
+    nextCursor: page.nextCursor,
+  };
 }
 
 // --- Mensagens (SPEC-024) -------------------------------------------------------
@@ -1095,7 +1355,36 @@ function requireCanSend(conversation, period, viewerId, context) {
   requireActiveViewer(viewerId);
 
   const readOnly = isReadOnly(conversation, viewerId);
+  // A conversa só leitura prevalece sobre o perfil restrito (SPEC-023, R7).
+  if (readOnly) throw actionNotAllowed();
+  if (isRestrictedForViewer(conversation, viewerId, context)) throw restrictedForbidden();
   if (!viewerOf(conversation, period, readOnly, context).canPublish) throw actionNotAllowed();
+}
+
+/**
+ * Transições do envio na conversa 1 pra 1 (SPEC-023, modelo de dados): quem
+ * envia aceita, e quem tem perfil restrito autoriza a continuação; quem recebe
+ * tem a solicitação aberta ou reaberta.
+ */
+function applyRequestTransitions(conversation, authorId, seq, authorFlags) {
+  if (conversation.type !== CONVERSATION_TYPE.DIRECT) return;
+
+  const authorPeriod = currentPeriod(conversation.id, authorId);
+  if (authorPeriod) {
+    if (authorPeriod.requestStatus !== "accepted") setRequestStatus(authorPeriod, "accepted");
+    recordContinuation(authorPeriod, authorFlags);
+  }
+
+  const counterpartId = counterpartIdOf(conversation, authorId);
+  const recipient = counterpartId ? currentPeriod(conversation.id, counterpartId) : null;
+  if (!recipient) return;
+
+  if (
+    recipient.requestStatus === REQUEST_STATUS.DELETED ||
+    (recipient.requestStatus === REQUEST_STATUS.PENDING && !recipient.requestFirstSeq)
+  ) {
+    setRequestStatus(recipient, REQUEST_STATUS.PENDING, seq);
+  }
 }
 
 /** Entrega `message.created` às conexões abertas dos participantes de hoje. */
@@ -1109,7 +1398,7 @@ function publishMessageCreated(message) {
   );
 }
 
-function writeMessage(conversation, authorId, body, clientMessageId, linkPreviewId = null) {
+function writeMessage(conversation, authorId, body, clientMessageId, authorFlags, linkPreviewId = null) {
   const createdAt = nowIso();
   conversation.lastSeq = (conversation.lastSeq ?? 0) + 1;
 
@@ -1132,6 +1421,13 @@ function writeMessage(conversation, authorId, body, clientMessageId, linkPreview
   const period = currentPeriod(conversation.id, authorId);
   const previousReadSeq = period?.lastReadSeq ?? 0;
   if (period) period.lastReadSeq = Math.max(period.lastReadSeq ?? 0, message.seq);
+
+  applyRequestTransitions(
+    conversation,
+    authorId,
+    message.seq,
+    authorFlags ?? memberFlagsOf(authorId),
+  );
 
   publishMessageCreated(message);
   // SPEC-025: o avanço da marca do autor lê as mensagens dos outros no intervalo.
@@ -1171,7 +1467,10 @@ export async function sendMessage(
   const period = currentPeriod(conversation.id, viewerId);
   requireCanSend(conversation, period, viewerId, context);
 
-  return presentMessage(writeMessage(conversation, viewerId, text, id, previewId), viewerId);
+  return presentMessage(
+    writeMessage(conversation, viewerId, text, id, viewerFlagsOf(context), previewId),
+    viewerId,
+  );
 }
 
 /**
@@ -1204,41 +1503,37 @@ export async function loadLinkPreviewImage(linkPreviewId, context = {}) {
 }
 
 /**
- * `listConversationMessages`: só o período vigente (DEC-017 q3), em ordem
- * crescente de `seq`. Sem `afterSeq`, as mais recentes; com ele, as primeiras
- * depois dele.
+ * `listConversationMessages`: as mensagens dos períodos de quem participa ou
+ * participou (SPEC-026), em ordem crescente de `seq`, numa janela: sem modo,
+ * as mais recentes; `afterSeq`, `beforeSeq` ou `aroundSeq`, um por chamada
+ * (pesquisa, R2). Traz `hasMoreBefore` e `hasMoreAfter`, e `hasMore` como na
+ * SPEC-024.
  */
 export async function listConversationMessages(
   conversationId,
-  { afterSeq, limit } = {},
+  { afterSeq, beforeSeq, aroundSeq, limit } = {},
   context = {},
 ) {
   await mockLatency();
   const viewerId = viewerIdOf(context);
   const pageLimit = readMessagesLimit(limit);
-  const after =
-    afterSeq === undefined || afterSeq === null ? null : readSeq(Number(afterSeq), "afterSeq");
-  const conversation = findVisibleConversation(conversationId, viewerId);
-  const visible = visibleMessages(conversation, currentPeriod(conversation.id, viewerId));
+  const { mode, point, invalidField } = readMessageWindowMode({ afterSeq, beforeSeq, aroundSeq });
+  if (invalidField) throw validationError(invalidField);
 
-  if (after === null) {
-    const items = visible.slice(-pageLimit);
-    // SPEC-025: a busca conta como entrega até o maior `seq` devolvido.
-    recordImplicitDelivery(conversation, viewerId, items[items.length - 1]?.seq ?? 0);
-
-    return {
-      items: items.map((item) => presentMessage(item, viewerId)),
-      hasMore: visible.length > items.length,
-    };
-  }
-
-  const following = visible.filter((item) => item.seq > after);
-  const items = following.slice(0, pageLimit);
-  recordImplicitDelivery(conversation, viewerId, items[items.length - 1]?.seq ?? 0);
+  const conversation = findReadableConversation(conversationId, viewerId);
+  const page = messageWindowOf(visibleMessages(conversation, viewerId), {
+    mode,
+    point,
+    limit: pageLimit,
+  });
+  // SPEC-025: a busca conta como entrega até o maior `seq` devolvido.
+  recordImplicitDelivery(conversation, viewerId, page.items[page.items.length - 1]?.seq ?? 0);
 
   return {
-    items: items.map((item) => presentMessage(item, viewerId)),
-    hasMore: following.length > items.length,
+    items: page.items.map((item) => presentMessage(item, viewerId)),
+    hasMore: page.hasMore,
+    hasMoreBefore: page.hasMoreBefore,
+    hasMoreAfter: page.hasMoreAfter,
   };
 }
 
@@ -1298,22 +1593,176 @@ export function simulateIncomingMessage(conversationId, authorId, body) {
   return presentMessage(writeMessage(conversation, authorId, body, null), authorId);
 }
 
-/** `searchChatDirectory`: colegas ativos, pelo nome, sem o próprio colaborador. */
-export async function searchChatDirectory({ search, page, pageSize } = {}, context = {}) {
+/**
+ * `searchChatDirectory`: colegas ativos, pelo nome, sem o próprio colaborador.
+ * Cada colega traz `contactRestricted` (SPEC-023); com `excludeRestricted`, quem
+ * tem perfil restrito sai antes da paginação, se quem busca não tem a permissão.
+ */
+export async function searchChatDirectory(
+  { search, page, pageSize, excludeRestricted = false } = {},
+  context = {},
+) {
   await mockLatency();
   const viewerId = viewerIdOf(context);
   const term = typeof search === "string" ? search.trim() : "";
 
   if (term && (term.length < 2 || term.length > 100)) throw validationError("search");
+  if (typeof excludeRestricted !== "boolean") throw validationError("excludeRestricted");
 
+  const flags = viewerFlagsOf(context);
   const normalizedTerm = normalizeSearchValue(term);
   const matches = [...members.values()]
     .filter((member) => member.status === "active" && member.id !== viewerId)
     .filter((member) => !normalizedTerm || normalizeSearchValue(member.name).includes(normalizedTerm))
+    .filter((member) => !excludeRestricted || !blocksNewContact(flags, member.id))
     .sort((a, b) => collator.compare(a.name, b.name));
   const result = paginateByPage(matches, { page, pageSize });
 
-  return { items: result.items.map((member) => profileOf(member.id)), pagination: result.pagination };
+  return {
+    items: result.items.map((member) => ({
+      ...profileOf(member.id),
+      contactRestricted: blocksNewContact(flags, member.id),
+    })),
+    pagination: result.pagination,
+  };
+}
+
+// --- Solicitações (SPEC-023) -------------------------------------------------------
+
+/** A conversa 1 pra 1 de quem pergunta; grupo e canal recebem 409. */
+function findDirectForRequest(conversationId, viewerId) {
+  const conversation = findVisibleConversation(conversationId, viewerId);
+  if (conversation.type !== CONVERSATION_TYPE.DIRECT) throw actionNotAllowed();
+
+  return { conversation, period: currentPeriod(conversation.id, viewerId) };
+}
+
+/** `ConversationRequest`. */
+function presentRequest(conversation, period) {
+  const senderId = counterpartIdOf(conversation, period.userId);
+  const first = messages.find(
+    (item) => item.conversationId === conversation.id && item.seq === period.requestFirstSeq,
+  );
+
+  return {
+    conversationId: conversation.id,
+    status: period.requestStatus,
+    sender: profileOf(senderId),
+    requestedAt: first?.createdAt ?? conversation.createdAt,
+    lastActivityAt: conversation.lastActivityAt,
+    excerpt: Array.from(first?.deletion ? "" : plainText(first?.body ?? ""))
+      .slice(0, CHAT_REQUEST_EXCERPT_MAX_LENGTH)
+      .join(""),
+  };
+}
+
+function requestsIn(viewerId, status) {
+  return conversations
+    .filter((conversation) => conversation.type === CONVERSATION_TYPE.DIRECT)
+    .filter((conversation) => conversation.lastMessageAt)
+    .map((conversation) => ({ conversation, period: currentPeriod(conversation.id, viewerId) }))
+    .filter(({ period }) => period?.requestStatus === status && period.requestFirstSeq);
+}
+
+/**
+ * `listConversationRequests`: Solicitações (`inbox`) ou Solicitações
+ * Arquivadas (`archived`), da atividade mais recente, com busca pelo nome de
+ * quem enviou e filtro pelo tipo da propriedade dele.
+ */
+export async function listConversationRequests(
+  { folder = REQUEST_FOLDER.INBOX, search, propertyType, cursor, limit } = {},
+  context = {},
+) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  const term = typeof search === "string" ? search.trim() : "";
+
+  if (!Object.values(REQUEST_FOLDER).includes(folder)) throw validationError("folder");
+  if (term && (term.length < 2 || term.length > 100)) throw validationError("search");
+  if (propertyType !== undefined && !Object.values(PROPERTY_TYPE).includes(propertyType)) {
+    throw validationError("propertyType");
+  }
+
+  const status = folder === REQUEST_FOLDER.ARCHIVED ? REQUEST_STATUS.ARCHIVED : REQUEST_STATUS.PENDING;
+  const normalizedTerm = normalizeSearchValue(term);
+  const items = requestsIn(viewerId, status)
+    .map(({ conversation, period }) => ({
+      id: conversation.id,
+      conversation,
+      period,
+      sender: members.get(counterpartIdOf(conversation, viewerId)),
+    }))
+    .filter(({ sender }) => !normalizedTerm || normalizeSearchValue(sender?.name).includes(normalizedTerm))
+    .filter(
+      ({ sender }) =>
+        !propertyType || (sender?.propertyId && propertyTypeOf(sender.propertyId) === propertyType),
+    );
+  const page = paginateByCursor(items, (item) => item.conversation.lastActivityAt, {
+    cursor,
+    limit,
+  });
+
+  return {
+    items: page.items.map(({ conversation, period }) => presentRequest(conversation, period)),
+    nextCursor: page.nextCursor,
+  };
+}
+
+/** `getConversationRequestsSummary`: `pendingCount`, sem as arquivadas. */
+export async function getConversationRequestsSummary(context = {}) {
+  await mockLatency();
+
+  return { pendingCount: requestsIn(viewerIdOf(context), REQUEST_STATUS.PENDING).length };
+}
+
+/** `acceptConversationRequest`: qualquer estado vira aceito; idempotente. */
+export async function acceptConversationRequest(conversationId, context = {}) {
+  await mockLatency();
+  const { period } = findDirectForRequest(conversationId, viewerIdOf(context));
+
+  if (period.requestStatus !== "accepted") setRequestStatus(period, "accepted");
+  recordContinuation(period, viewerFlagsOf(context));
+
+  return null;
+}
+
+/** `archiveConversationRequest`: de `pending` ou `deleted`; a conversa aceita recebe 409. */
+export async function archiveConversationRequest(conversationId, context = {}) {
+  await mockLatency();
+  const { period } = findDirectForRequest(conversationId, viewerIdOf(context));
+
+  if (period.requestStatus === REQUEST_STATUS.ARCHIVED) return null;
+  if (period.requestStatus === "accepted") throw actionNotAllowed();
+  setRequestStatus(period, REQUEST_STATUS.ARCHIVED);
+
+  return null;
+}
+
+/** `deleteConversationRequest`: de `pending` ou `archived`; nada é apagado. */
+export async function deleteConversationRequest(conversationId, context = {}) {
+  await mockLatency();
+  const { period } = findDirectForRequest(conversationId, viewerIdOf(context));
+
+  if (period.requestStatus === REQUEST_STATUS.DELETED) return null;
+  if (period.requestStatus === "accepted") throw actionNotAllowed();
+  setRequestStatus(period, REQUEST_STATUS.DELETED);
+
+  return null;
+}
+
+/** `authorizeConversationContinuation`: só quem tem perfil restrito; idempotente. */
+export async function authorizeConversationContinuation(conversationId, context = {}) {
+  await mockLatency();
+  const viewerId = viewerIdOf(context);
+  const conversation = findVisibleConversation(conversationId, viewerId);
+
+  if (!viewerFlagsOf(context).restricted) {
+    throw forbidden(PERMISSIONS.CHAT_RESTRICTED_PROFILE_APPLY);
+  }
+  if (conversation.type !== CONVERSATION_TYPE.DIRECT) throw actionNotAllowed();
+  recordContinuation(currentPeriod(conversation.id, viewerId), { restricted: true });
+
+  return null;
 }
 
 // --- SPEC-031: edição e exclusão de mensagens -------------------------------------
@@ -1589,8 +2038,15 @@ function receivableMessages(conversation, userId, fromSeq, toSeq) {
   const period = currentPeriod(conversation.id, userId);
   if (!period || !hasReceipts(conversation)) return [];
 
-  return visibleMessages(conversation, period).filter(
-    (item) => item.authorId !== userId && !item.deletion && item.seq > fromSeq && item.seq <= toSeq,
+  // Só as do período vigente (decisão D7): `visibleMessages` traz também as dos
+  // períodos anteriores (SPEC-026).
+  return visibleMessages(conversation, userId).filter(
+    (item) =>
+      item.createdAt >= period.joinedAt &&
+      item.authorId !== userId &&
+      !item.deletion &&
+      item.seq > fromSeq &&
+      item.seq <= toSeq,
   );
 }
 

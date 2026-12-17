@@ -110,6 +110,7 @@ class FakeUsers:
     down: bool = False
     lookups: list[list[str]] = field(default_factory=list)
     page_size_seen: list[int] = field(default_factory=list)
+    excluded_seen: list[str | None] = field(default_factory=list)
 
     def put(
         self,
@@ -119,6 +120,7 @@ class FakeUsers:
         *,
         name: str | None = None,
         photo_file_id: str | None = None,
+        chat_permissions: Sequence[str] = (),
     ) -> None:
         self.entries[user_id] = DirectoryEntry(
             id=user_id,
@@ -127,19 +129,31 @@ class FakeUsers:
             photo_file_id=photo_file_id,
             property_id=property_id,
             job_title_id="job-1" if property_id else None,
+            # `chatPermissions` do diretorio (SPEC-023).
+            chat_permissions=tuple(chat_permissions),
         )
 
     def list_active(
-        self, *, search: str | None, page: int, page_size: int, correlation_id: str | None
+        self,
+        *,
+        search: str | None,
+        page: int,
+        page_size: int,
+        correlation_id: str | None,
+        exclude_chat_permission: str | None = None,
     ) -> DirectoryPage:
         if self.down:
             raise DependencyUnavailableError("users-api")
         self.page_size_seen.append(page_size)
+        self.excluded_seen.append(exclude_chat_permission)
         active = sorted(
             (
                 e
                 for e in self.entries.values()
-                if e.status == "active" and (search is None or _fold(search) in _fold(e.name))
+                if e.status == "active"
+                and (search is None or _fold(search) in _fold(e.name))
+                # `excludeChatPermission` antes da paginacao (SPEC-023).
+                and (exclude_chat_permission not in e.chat_permissions)
             ),
             key=lambda e: (_fold(e.name), e.id),
         )
@@ -166,8 +180,13 @@ class FakeStructure:
     properties: dict[str, StructureRef] = field(default_factory=dict)
     down: bool = False
 
-    def put_property(self, property_id: str, status: str = "active") -> None:
-        self.properties[property_id] = StructureRef(property_id, f"Hotel {property_id}", status)
+    def put_property(
+        self, property_id: str, status: str = "active", property_type: str = "hotel"
+    ) -> None:
+        # `type` de `PropertyLookupItem`, para o filtro de Solicitacoes (SPEC-023).
+        self.properties[property_id] = StructureRef(
+            property_id, f"Hotel {property_id}", status, type=property_type
+        )
 
     def lookup_properties(
         self, ids: Sequence[str], correlation_id: str | None

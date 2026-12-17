@@ -81,19 +81,23 @@ def list_conversation_messages(
     access_token: AccessTokenDep,
     correlation_id: CorrelationIdDep,
 ) -> SuccessResponse:
-    """Mensagens do periodo vigente, em ordem crescente de `seq`."""
+    """Janela de mensagens dos periodos da pessoa, em ordem crescente de `seq` (SPEC-026)."""
 
     query = validate_query(MessagesQuery, request)
     page = service.list_conversation_messages(
         principal,
         conversation_id,
-        after_seq=query.afterSeq,
-        limit=query.limit,
+        window=query.window(),
         access_token=access_token,
         correlation_id=correlation_id,
     )
     return build_success_response(
-        {"items": [present_message(item) for item in page.items], "hasMore": page.has_more}
+        {
+            "items": [present_message(item) for item in page.items],
+            "hasMore": page.has_more,
+            "hasMoreBefore": page.has_more_before,
+            "hasMoreAfter": page.has_more_after,
+        }
     )
 
 

@@ -16,6 +16,8 @@ from chat_api.main import create_app
 CONTRACT = Path(__file__).resolve().parents[4] / "docs/04-contratos/openapi/chat.openapi.yaml"
 PREFIX = "/api/v1"
 MESSAGE_PATH = "/chat/conversations/{conversationId}/messages/{messageId}"
+# Tira a solicitacao so da caixa de quem recebe, sem apagar mensagens (SPEC-023, FR-004).
+REQUEST_PATH = "/chat/conversation-requests/{conversationId}"
 
 
 def _deletes(paths: dict[str, Any], prefix: str = "") -> dict[str, dict[str, Any]]:
@@ -45,10 +47,10 @@ def test_o_contrato_so_exclui_uma_mensagem_por_pedido() -> None:
         for method, op in item.items():
             if method == "parameters" or op["operationId"] == "deleteConversationRequest":
                 continue
-            assert "delete" not in op["operationId"].lower() or path == MESSAGE_PATH, (
-                path,
-                method,
-            )
+            assert "delete" not in op["operationId"].lower() or path in (
+                MESSAGE_PATH,
+                REQUEST_PATH,
+            ), (path, method)
 
 
 def test_o_servico_so_exclui_uma_mensagem_por_pedido() -> None:

@@ -26,6 +26,7 @@ import {
   openFailureNoticeOf,
   openFailureOf,
 } from "@/features/chat/new-conversation-model";
+import { RESTRICTED_CONTACT_TAG } from "@/features/chat/request-model";
 import useDirectorySearch from "@/features/chat/useDirectorySearch";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
@@ -70,6 +71,13 @@ export default function NewConversationScreen() {
 
   async function openWith(profile) {
     if (openingId || isOfflineBlocked) return;
+
+    // Pessoa de perfil restrito, sem a permissão: o aviso, sem criar conversa
+    // (SPEC-023, cenário 2.1; CHAT 23.15). O servidor recusaria com 403.
+    if (profile.contactRestricted) {
+      router.push(`/chat/restricted?profile=${encodeURIComponent(JSON.stringify(profile))}`);
+      return;
+    }
 
     setOpeningId(profile.id);
     setOpenFailure(null);
@@ -144,6 +152,7 @@ export default function NewConversationScreen() {
               key={profile.id}
               onPress={openWith}
               profile={profile}
+              tag={profile.contactRestricted ? RESTRICTED_CONTACT_TAG : undefined}
             />
           ))}
         </ListCard>

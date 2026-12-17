@@ -44,19 +44,35 @@ describe("validateInvitationForm", () => {
     expect(validateInvitationForm(VALID, { today: TODAY })).toEqual({});
   });
 
-  it("indica cada campo ausente com a mensagem do USR 02.8", () => {
+  it("sem propriedade, marca só ela entre os campos de onde trabalha (USR 15.24)", () => {
     expect(validateInvitationForm(EMPTY_INVITATION_VALUES, { today: TODAY })).toEqual({
       email: "Informe um e-mail válido.",
-      propertyId: "Selecione a propriedade.",
-      sectorId: "Selecione o setor.",
-      jobTitleId: "Selecione o cargo.",
+      propertyId: "Escolha a propriedade.",
       admissionDate: "Informe a data de admissão.",
+    });
+    expect(
+      validateInvitationForm(
+        { ...VALID, propertyId: "", sectorId: "", jobTitleId: "" },
+        { today: TODAY },
+      ),
+    ).toEqual({ propertyId: "Escolha a propriedade." });
+  });
+
+  it("sem setor, marca o setor e não o cargo", () => {
+    expect(
+      validateInvitationForm({ ...VALID, sectorId: "", jobTitleId: "" }, { today: TODAY }),
+    ).toEqual({ sectorId: "Escolha o setor." });
+  });
+
+  it("com propriedade e setor, marca o cargo ausente (USR 15.23)", () => {
+    expect(validateInvitationForm({ ...VALID, jobTitleId: "" }, { today: TODAY })).toEqual({
+      jobTitleId: "Escolha o cargo.",
     });
   });
 
   it.each(["31/12/1999", "21/10/2026", "99/99/9999"])("recusa a data %s", (admissionDate) => {
     expect(validateInvitationForm({ ...VALID, admissionDate }, { today: TODAY })).toEqual({
-      admissionDate: "Informe uma data entre 01/01/2000 e hoje.",
+      admissionDate: "Use uma data entre 01/01/2000 e hoje.",
     });
   });
 
@@ -81,8 +97,11 @@ describe("escopo e campos dependentes", () => {
     );
     expect(getLockedFields(scope)).toEqual({ propertyId: true, sectorId: true });
     expect(getLockedFields({})).toEqual({ propertyId: false, sectorId: false });
+    expect(describeLockedFields(scope)).toBe(
+      "Você só pode convidar para a sua propriedade e o seu setor.",
+    );
     expect(describeLockedFields({ propertyId: "p" })).toBe(
-      "Você só pode convidar para a propriedade do seu escopo.",
+      "Você só pode convidar para a sua propriedade.",
     );
     expect(describeLockedFields({})).toBe("");
   });
@@ -129,35 +148,66 @@ describe("toInvitationInput", () => {
 });
 
 describe("getInvitationErrorFeedback", () => {
+  const NAMES = { propertyName: "Hotel Batel", sectorName: "Recepção" };
+  const refused = (field) => ({ code: "VALIDATION_ERROR", status: 400, details: { field } });
+
   it.each([
-    ["USER_EMAIL_ALREADY_IN_USE", "error", "Este e-mail já tem um acesso na rede."],
-    ["USER_INVITATION_ALREADY_PENDING", "warning", "Já existe um convite pendente para este e-mail."],
-    ["USER_EMAIL_BELONGS_TO_INACTIVE_USER", "warning", "Este e-mail pertence a um usuário inativo."],
-  ])("%s destaca o e-mail", (code, tone, message) => {
-    expect(getInvitationErrorFeedback({ code })).toEqual(
-      expect.objectContaining({ type: INVITATION_FEEDBACK.FIELD, field: "email", tone, message }),
+    ["USER_EMAIL_ALREADY_IN_USE", "Este e-mail já tem uma conta no SURA."],
+    ["USER_INVITATION_ALREADY_PENDING", "Já existe um convite pendente para este e-mail."],
+    ["USER_EMAIL_BELONGS_TO_INACTIVE_USER", "Este e-mail pertence a um usuário inativo."],
+  ])("%s destaca o e-mail", (code, message) => {
+    expect(getInvitationErrorFeedback({ code, status: 409 })).toEqual(
+      expect.objectContaining({ type: INVITATION_FEEDBACK.FIELD, field: "email", message }),
     );
   });
 
-  it("oferece o link para os convites pendentes", () => {
-    expect(
-      getInvitationErrorFeedback({ code: "USER_INVITATION_ALREADY_PENDING" })
-        .showPendingInvitationsLink,
-    ).toBe(true);
+  it("oferece o link para os convites pendentes só no convite pendente", () => {
+    const link = (code) => getInvitationErrorFeedback({ code }).showPendingInvitationsLink;
+
+    expect(link("USER_INVITATION_ALREADY_PENDING")).toBe(true);
+    expect(link("USER_EMAIL_ALREADY_IN_USE")).toBeUndefined();
+    expect(link("USER_EMAIL_BELONGS_TO_INACTIVE_USER")).toBeUndefined();
   });
 
-  it("leva o VALIDATION_ERROR ao campo do contrato", () => {
-    expect(
-      getInvitationErrorFeedback({
-        code: "VALIDATION_ERROR",
-        details: { field: "officialLink.jobTitleId" },
-      }),
-    ).toEqual(
-      expect.objectContaining({
-        field: "jobTitleId",
-        message: "Este cargo não pertence ao setor escolhido.",
-      }),
+  it("no usuário inativo, orienta a reativar em vez de convidar de novo", () => {
+    expect(getInvitationErrorFeedback({ code: "USER_EMAIL_BELONGS_TO_INACTIVE_USER" }).hint).toBe(
+      "Para devolver o acesso, reative o usuário em vez de convidar de novo.",
     );
+  });
+
+  it.each([
+    ["email", "email", "Informe um e-mail válido."],
+    ["propertyId", "propertyId", "Escolha a propriedade."],
+    [
+      "sectorId",
+      "sectorId",
+      "Este setor não está ativo na propriedade Hotel Batel. Escolha outro.",
+    ],
+    [
+      "jobTitleId",
+      "jobTitleId",
+      "Este cargo não faz parte do setor Recepção. Escolha outro.",
+    ],
+    ["admissionDate", "admissionDate", "Use uma data entre 01/01/2000 e hoje."],
+  ])("leva a recusa de `%s` ao campo %s", (contractField, field, message) => {
+    expect(getInvitationErrorFeedback(refused(contractField), NAMES)).toEqual({
+      type: INVITATION_FEEDBACK.FIELD,
+      field,
+      message,
+    });
+  });
+
+  it("sem os nomes, a recusa do setor e do cargo continua legível", () => {
+    expect(getInvitationErrorFeedback(refused("sectorId")).message).toBe(
+      "Este setor não está ativo nesta propriedade. Escolha outro.",
+    );
+    expect(getInvitationErrorFeedback(refused("jobTitleId")).message).toBe(
+      "Este cargo não faz parte do setor escolhido. Escolha outro.",
+    );
+  });
+
+  it("trata o campo desconhecido como falha no envio", () => {
+    expect(getInvitationErrorFeedback(refused("outro")).type).toBe(INVITATION_FEEDBACK.UNAVAILABLE);
   });
 
   // TASK-USER-019: repetir o envio seria recusado de novo, então não é falha
@@ -166,23 +216,22 @@ describe("getInvitationErrorFeedback", () => {
     expect(getInvitationErrorFeedback({ code: "JOB_TITLE_WITHOUT_ROLES" })).toEqual({
       type: INVITATION_FEEDBACK.FIELD,
       field: "jobTitleId",
-      tone: "error",
       message:
         "Este cargo ainda não tem perfil e não pode receber convites. Escolha outro cargo ou vincule perfis a ele em Vínculos → Cargos.",
       showJobTitleRolesLink: true,
     });
   });
 
-  it("trata indisponibilidade e falha de conexão como não enviado", () => {
-    expect(getInvitationErrorFeedback({ code: "SERVICE_UNAVAILABLE" }).type).toBe(
+  it("separa a falta de internet da falha no envio e da falta de permissão", () => {
+    const typeOf = (error) => getInvitationErrorFeedback(error).type;
+
+    expect(typeOf({ code: "NETWORK_ERROR", status: 0 })).toBe(INVITATION_FEEDBACK.OFFLINE);
+    expect(typeOf({ code: "REQUEST_TIMEOUT" })).toBe(INVITATION_FEEDBACK.OFFLINE);
+    expect(typeOf({ code: "SERVICE_UNAVAILABLE", status: 503 })).toBe(
       INVITATION_FEEDBACK.UNAVAILABLE,
     );
-    expect(getInvitationErrorFeedback(new Error("rede")).type).toBe(
-      INVITATION_FEEDBACK.UNAVAILABLE,
-    );
-    expect(getInvitationErrorFeedback({ code: "FORBIDDEN" }).type).toBe(
-      INVITATION_FEEDBACK.FORBIDDEN,
-    );
+    expect(typeOf(new Error("inesperado"))).toBe(INVITATION_FEEDBACK.UNAVAILABLE);
+    expect(typeOf({ code: "FORBIDDEN", status: 403 })).toBe(INVITATION_FEEDBACK.FORBIDDEN);
   });
 });
 

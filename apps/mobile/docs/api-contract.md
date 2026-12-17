@@ -271,7 +271,8 @@ conforme a [SPEC-020](../../../specs/020-escopo-de-permissoes/spec.md) e a seç�
 [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md).
 Quando alguma concessão tem escopo, o hook lê o vínculo oficial da própria
 pessoa em `getMyProfile` (`GET /users/me`) e expõe `can(code, alvo)`, com o alvo
-`{ propertyId, sectorId }`. A interface usa o escopo só para não oferecer a
+`{ propertyId, sectorId }`, as concessões em `grants` e o vínculo em `link`
+(nulo quando nenhuma concessão tem escopo). A interface usa o escopo só para não oferecer a
 ação; o servidor continua decidindo, e o 403 mostra o aviso de sem permissão.
 Se o vínculo não puder ser lido, as concessões com escopo não valem e `hasError`
 fica verdadeiro. `listPropertyManagers` envia `propertyId` na edição e na
@@ -390,8 +391,8 @@ ao mock: o servidor deriva papéis e identidade do access token.
 
 | Fachada | Operação do contrato |
 | --- | --- |
-| `listUsers({ page, pageSize, search, filters })` | `GET /users?page=&pageSize=&search=&status=&role=&propertyId=&sectorId=&jobTitleId=&createdFrom=&createdTo=` (`users.users.read`) |
-| `getUser(id)` | `GET /users/{id}` (`users.users.read`) |
+| `listUsers({ page, pageSize, search, filters, sortBy, sortOrder })` | `GET /users?page=&pageSize=&search=&status=&role=&propertyId=&sectorId=&jobTitleId=&createdFrom=&createdTo=&sortBy=&sortOrder=` (`users.users.read`); `status=pendingInvitation` reúne `invited` e `invitation_expired` |
+| `getUser(id)` | `GET /users/{id}` (`users.users.read`); sem `users.personalData.read`, o CPF, o e-mail e o telefone de outra pessoa vêm em `maskedCpf`, `maskedEmail` e `maskedPhone`, como em `listUsers` e `inactivateUser` (ADR-055) |
 | `inactivateUser(id, { reason, primaryManagers? })` | `POST /users/{id}/inactivate` com `InactivationInput` (`users.users.inactivate`); 409 `USER_IS_LAST_PROPERTY_MANAGER` (com `details.properties`, para o nome da propriedade) ou `USER_IS_PRIMARY_PROPERTY_MANAGER` (com `details.properties[].remainingManagers`, que podem trazer `jobTitleName` e `linkPropertyName`). O primeiro envio vai sem `primaryManagers`; com o 409 do principal, a tela mostra a escolha do novo principal e reenvia com ela (SPEC-013, research D10 a D12) |
 | `transferUser(id, { propertyId, sectorId, jobTitleId, roles?, primaryManagers? })` | `POST /users/{id}/transfer` com `TransferInput` (`users.users.transfer`); `roles` só quando o cargo muda (TASK-USER-018); devolve `{ user, warnings }`, com `warnings` do nível de topo do envelope, lido por `apiRequest(path, { withWarnings: true })`, e os mesmos 409 da inativação (SPEC-013) |
 | `inviteUser(input)` | `POST /users/invitations` com `InvitationInput` (`users.invitations.create`) |
@@ -401,25 +402,23 @@ ao mock: o servidor deriva papéis e identidade do access token.
 
 Divergências conhecidas:
 
-- O filtro "Convite pendente" reúne `invited` e `invitation_expired`, e o
-  contrato aceita uma situação por vez. Com mais de uma, `listUsers` pede a
-  mesma página de cada situação e junta as respostas por nome: cada usuário
-  aparece uma vez, mas a página pode ter até `pageSize` itens por situação,
-  `totalPages` é o maior dos dois, as últimas páginas podem trazer uma
-  situação só e a ordem por nome vale dentro de cada página.
 - `getUserFilterOptions` e `getInvitationOptions` não existem no contrato. No
   modo real, as duas são montadas com `listProperties`, `listSectors`,
   `listJobTitles`, `getPropertyTypeSectors` e `getSectorJobTitles`, de
   Estrutura Organizacional. O escopo do convite (seção 5.1 da Especificação de
-  UX/UI — Usuários) continua pendente: `scope` vem vazio, nenhum campo é
-  travado e o servidor recusa com `FORBIDDEN` o que estiver fora do escopo.
+  UX/UI — Usuários) vem de `resolveInvitationScope`
+  (`features/users/invitation-scope.js`), pelas concessões de
+  `users.invitations.create` e pelo vínculo da própria pessoa; um `scope`
+  preenchido nas opções prevalece. A tela trava a propriedade e o setor fora do
+  alcance, e o servidor continua recusando com `FORBIDDEN` (SPEC-015, D6).
 - Por isso, no modo real, o convite e os filtros também dependem de
   `structures.properties.read`, `structures.sectors.read` e, nos filtros,
   `structures.jobTitles.read`, além das permissões de Usuários. A tela de
   convite só mostra "Sem permissão para esta ação" sem
   `users.invitations.create`; um `FORBIDDEN` das opções vira o erro de
-  carregamento do formulário. Nos filtros, a listagem recusada deixa só o seu
-  filtro sem opções, sem aviso na tela. Falta decidir se todo perfil que
+  carregamento do formulário. Nos filtros, a listagem recusada com `FORBIDDEN`
+  vem sem a chave, e o painel não mostra aquele filtro; com outra falha, ele
+  fica só com "Todos". Falta decidir se todo perfil que
   convida ou consulta usuários tem essas leituras.
 - `getTransferOptions` também não existe no contrato: devolve as mesmas
   propriedades, setores e cargos de `getInvitationOptions`, sem escopo, e o
@@ -634,7 +633,7 @@ operação interna `syncChatMember` é do Serviço de Usuários e não existe no
 | `listConversationHistory` | `GET /chat/conversations/{conversationId}/history`, com `cursor` e `limit` |
 | `searchChatDirectory` | `GET /chat/directory`, com `search` (sem espaços nas pontas; vazio não vai), `page` e `pageSize` |
 | `sendMessage` | `POST /chat/conversations/{conversationId}/messages`, com `clientMessageId` (UUID do `expo-crypto`) e `body` como foi escrito; `linkPreviewId` só quando há prévia pronta e não removida (SPEC-032) |
-| `listConversationMessages` | `GET /chat/conversations/{conversationId}/messages`, com `afterSeq` e `limit` (padrão 50) |
+| `listConversationMessages` | `GET /chat/conversations/{conversationId}/messages`, com no máximo um entre `afterSeq`, `beforeSeq` e `aroundSeq`, e `limit` (padrão 50); lê `hasMoreBefore` e `hasMoreAfter` (SPEC-026) |
 | `markConversationRead` | `POST /chat/conversations/{conversationId}/read`, com `lastReadSeq` |
 | `createRealtimeTicket` | `POST /chat/realtime/tickets` |
 | `createLinkPreview` | `POST /chat/link-previews`, com `url` (o primeiro link do texto); devolve `{ status, url, preview?, expiresAt? }`, sempre HTTP 200 |

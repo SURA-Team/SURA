@@ -539,9 +539,10 @@ sempre dentro do prazo e "expirado" sempre fora dele.
 
 | Cenário | Como reproduzir | Resultado |
 | --- | --- | --- |
-| Inativos só com filtro | Lista sem filtro de situação | Inativos e convites cancelados não aparecem |
+| Inativos só com filtro | Lista sem filtro de situação | Só os inativos não aparecem; convites cancelados e bloqueados aparecem |
+| Busca por e-mail | Buscar `carlos.menezes@` com `gestor@sura.test` e com `admin@sura.test` | Sem `users.personalData.read`, só o nome é considerado e nada aparece (ADR-055); com ela, Carlos Menezes |
 | Administrador único | `listUsers` com `filters.role: "admin"` e `status: "active"` (aviso no topo de Vínculos para a conta `admin`) | `totalItems` 1: só Marina Souza tem o `admin` (`MOCK_ADMIN_USER_EMAILS`); os demais perfis não têm usuários no mock |
-| CPF e endereço restritos | Detalhe com `gestor@sura.test` | Os dois campos não vêm na resposta |
+| Dados pessoais restritos | Lista e detalhe com `gestor@sura.test` | CPF, e-mail e telefone vêm mascarados (`maskedCpf`, `maskedEmail` e `maskedPhone`), e o endereço não vem; no próprio cadastro, vem tudo |
 | Último responsável | Inativar **Ana Prado**, ou transferi-la para outra propriedade | 409 `USER_IS_LAST_PROPERTY_MANAGER`, com `details.propertyIds`; nada muda |
 | Principal com outros responsáveis | Inativar **Carla Meneses**, ou transferi-la para outra propriedade, sem `primaryManagers` | 409 `USER_IS_PRIMARY_PROPERTY_MANAGER`, com `details.properties` (`propertyId`, `propertyName` e `remainingManagers`); nada muda. Com `primaryManagers` de um dos que ficam, conclui e troca o principal |
 | `primaryManagers` inválido | Propriedade em que a pessoa não é a principal, propriedade repetida ou alguém que não fica | 400 `VALIDATION_ERROR`, `details.field: "primaryManagers"` |
@@ -721,6 +722,19 @@ Permissões por papel, só no mock:
 A lista e o histórico paginam por cursor: o cursor é opaco, só vale com o
 mesmo `limit` e, inválido, responde `VALIDATION_ERROR` em `cursor`. A conversa
 1 pra 1 nova aparece só para quem a abriu até a primeira mensagem.
+
+Histórico por períodos (SPEC-026): o mock guarda o `seq` da entrada e da
+saída de cada período e mostra a cada pessoa só as mensagens dos próprios
+períodos. `listConversationMessages` aceita `afterSeq`, `beforeSeq` ou
+`aroundSeq` (um por chamada; dois respondem `VALIDATION_ERROR` com o segundo
+em `details.field`) e devolve `hasMoreBefore` e `hasMoreAfter`, em
+`chat-message-window.mock.js`. Quem saiu, foi removido ou foi transferido lê a
+conversa, as mensagens e o histórico só para leitura, e a conversa continua na
+lista, com `viewer.leftAt` e `viewer.leftReason`. Entre com
+`gestor-setor@sura.test` para ver as quatro conversas de exemplo de que a
+conta não participa mais: "Comissão de eventos" (dois períodos, saiu), "Escala
+de feriados" (removida), o canal da Sede São Paulo (transferida) e o canal do
+Rede Andrade Goiânia (propriedade inativada).
 
 A conexão em tempo real (SPEC-024) também é simulada, em
 `src/services/chat/realtime/realtime-client.mock.js`: o

@@ -26,7 +26,7 @@ src/chat_api/
 |-- application/     casos de uso, portas e o ProfileResolver (perfil exibido, com cache em memória)
 |-- domain/          conversa, participação, membro, histórico e permissões, sem banco nem HTTP
 |-- infrastructure/  modelos SQLAlchemy, repositórios PostgreSQL, clientes HTTP e auditoria em log
-|-- jobs/            registro do catálogo de permissões e rotina de reconciliação
+|-- jobs/            registro do catálogo de permissões e rotinas de reconciliação e de expurgo
 `-- main.py
 ```
 
@@ -52,6 +52,38 @@ src/chat_api/
 
 A escuta usa o `DATABASE_URL` numa conexão própria e longa: ela precisa ser direta ao PostgreSQL, sem *pooler* em modo de transação, que não repassa o `LISTEN`.
 
+## Situação das propriedades e expurgo
+
+A [SPEC-026 — Histórico persistente e rolagem](../../specs/026-historico-de-mensagens/spec.md) acrescenta duas rotinas de fundo. As decisões técnicas estão no [plano da SPEC-026](../../specs/026-historico-de-mensagens/plan.md) e na [pesquisa](../../specs/026-historico-de-mensagens/research.md), R4 e R7; as de mão única, no [ADR-059 — Retenção e exclusão das mensagens do Chat](../../docs/02-arquitetura/adrs/ADR-059-retencao-e-exclusao-de-mensagens-do-chat.md).
+
+- **Passo da propriedade na reconciliação (R4).** Antes dos colaboradores, cada passagem da `chat-member-reconciliation` consulta `lookupPropertiesByIds` em Estrutura Organizacional para os canais de propriedade, em lotes de até 100. Na primeira vez que vê a propriedade `inactive`, grava `property_inactivated_at` no canal e o item `propertyInactivated` no histórico, numa transação por canal; vendo-a `active` de novo, só limpa a coluna. Sem resposta de Estrutura, nada é gravado e a passagem sai com código 1.
+- **Expurgo (R7).** A rotina `chat-message-purge` apaga as mensagens enviadas há mais de `CHAT_MESSAGE_RETENTION_MONTHS` meses (`messages.created_at`), em lotes de `CHAT_MESSAGE_PURGE_BATCH_SIZE`, cada lote numa transação: escolhe as mais antigas antes do corte com `FOR UPDATE SKIP LOCKED`, chama as extensões registradas (`MessagePurgeExtension.before_delete`) e apaga com `DELETE`, até não sobrar nenhuma. Duas execuções ao mesmo tempo não disputam as mesmas linhas. Conversas, períodos e histórico funcional ficam, e o `last_seq` não volta.
+
+```bash
+python -m chat_api.jobs.purge_expired_messages
+```
+
+- O que outra spec guardar no banco do Chat ligado a uma mensagem sai pela chave estrangeira para `messages.id` (`ON DELETE CASCADE`, ou `SET NULL` quando o dado fica sem a citação). O que precisa de ação fora do banco, como o desvínculo dos anexos, registra uma `MessagePurgeExtension` em `EXTENSIONS`, em `jobs/purge_expired_messages.py`; na SPEC-026 a lista é vazia. A falha de uma extensão desfaz o lote.
+- Cada execução escreve uma linha JSON de log técnico (`chat_message_purge_finished`) com o corte, o prazo, a quantidade apagada, os lotes e a duração, sem identificar mensagens nem conversas. O código de saída é 1 quando a configuração é inválida, sem apagar nada, ou quando um lote falha; o que sobrou sai na execução seguinte.
+- **Agendamento.** A rotina faz uma passagem e termina: precisa rodar uma vez por dia. No Compose, o serviço `chat-message-purge` a repete a cada `CHAT_MESSAGE_PURGE_INTERVAL_SECONDS`. Na nuvem, o agendamento diário fica fora do repositório até haver Terraform (ADR-024) e precisa ser criado à mão em cada ambiente: com uma execução por dia, nenhuma mensagem passa de 5 anos e 30 dias (SC-003), mesmo com falhas em dias seguidos.
+
+| Variável | Para |
+| --- | --- |
+| `CHAT_MESSAGE_RETENTION_MONTHS` | Prazo de guarda, em meses contados do envio (padrão 60, mínimo 1). Zero, negativo ou texto impedem a carga da configuração. Diminuir o prazo apaga de vez, na execução seguinte, o que já passou do novo prazo (ADR-059). |
+| `CHAT_MESSAGE_PURGE_BATCH_SIZE` | Mensagens apagadas por lote (padrão 500). |
+| `CHAT_MESSAGE_PURGE_INTERVAL_SECONDS` | Só no Compose: intervalo do laço do `chat-message-purge` (padrão 86400, 1 dia). |
+## Solicitações e perfil restrito
+
+A [SPEC-023 — Solicitações de conversa e perfil restrito](../../specs/023-solicitacoes-e-perfil-restrito/spec.md) guarda o estado da conversa 1 pra 1 de cada participante em `conversation_participants` (migração `chat003`). As regras ficam em `domain/conversation_request.py` e `domain/restricted_profile.py`, conforme o [modelo de dados da SPEC-023](../../specs/023-solicitacoes-e-perfil-restrito/data-model.md); as decisões, no [plano](../../specs/023-solicitacoes-e-perfil-restrito/plan.md) e no [ADR-045 — Perfil restrito e Solicitações no Chat](../../docs/02-arquitetura/adrs/ADR-045-perfil-restrito-e-solicitacoes-no-chat.md).
+
+- As permissões `chat.*` dos colegas vêm de `chatPermissions` do diretório do `users-api`: do cache de perfis nas telas, sem cache nas ações que recusam.
+- As ações de Solicitações geram logs JSON (`chat_request_accepted`, `chat_request_archived`, `chat_request_deleted`, `chat_request_opened` e `chat_continuation_authorized`, em `infrastructure/request_log.py`), com a correlação e sem o texto das mensagens.
+
+Pontos de integração para as specs seguintes, sem gravar nada a mais:
+
+- **Push (SPEC-028):** `MessageService.send_message` devolve `SendResult.request_effect` (`requestOpened`, `requestQuiet` ou `none`), calculado por `domain/conversation_request.on_message_sent`. O significado de cada valor está no [modelo de dados da SPEC-023, efeito do envio para o push](../../specs/023-solicitacoes-e-perfil-restrito/data-model.md#efeito-do-envio-para-o-push-request_effect).
+- **Entrega e leitura (SPEC-025):** o estado de quem recebe é `conversation_participants.request_status`, lido pelo repositório em `Participation.request_status`. O `last_read_seq` continua avançando enquanto a conversa está em Solicitações; o que mostrar antes do aceite é regra da SPEC-025.
+
 ## Prévia de links
 
 A [SPEC-032 — Formatação e prévia de links](../../specs/032-formatacao-e-previa-de-links/spec.md) acrescenta `createLinkPreview` e `getLinkPreviewImage`; as regras estão no [plano da SPEC-032](../../specs/032-formatacao-e-previa-de-links/plan.md) e no [ADR-051 — Prévia de links no Chat](../../docs/02-arquitetura/adrs/ADR-051-previa-de-links-no-chat.md). A busca fica em `infrastructure/link_preview/`, com um cliente HTTP próprio, separado dos clientes internos, e o log `chat_link_preview_fetch` e `chat_link_preview_image` em `link_preview_log.py`.
@@ -68,6 +100,7 @@ O serviço passa a precisar de saída para a internet nas portas 80 e 443. Os me
 | `CHAT_LINK_PREVIEW_MAX_REDIRECTS` | Redirecionamentos seguidos por busca (padrão 3). |
 | `CHAT_LINK_PREVIEW_BLOCKED_HOSTS` | Domínios que a busca nunca acessa, separados por vírgula, com os subdomínios. Os servidores das URLs-base da configuração já ficam bloqueados. |
 | `CHAT_LINK_PREVIEW_TEST_ALLOWED_HOSTS` | Nomes liberados para a busca nos testes, separados por vírgula, inclusive em porta alta. Só em `SURA_ENV` `local` e `test`; em outro ambiente, o serviço não sobe com ela preenchida. |
+
 ## Edição e exclusão de mensagens
 
 A [SPEC-031 — Edição e exclusão de mensagens](../../specs/031-edicao-e-exclusao-de-mensagens/spec.md) acrescenta `editMessage` (`PATCH /chat/conversations/{conversationId}/messages/{messageId}`, com `body`) e `deleteMessage` (`DELETE` no mesmo caminho) do [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml) e o evento `message.updated` (operação `enviarMensagemAlterada`) do [Contrato WebSocket de Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml). As decisões técnicas estão no [plano da SPEC-031](../../specs/031-edicao-e-exclusao-de-mensagens/plan.md); a retenção e a exclusão, no ADR-059.
@@ -96,7 +129,7 @@ A [SPEC-025 — Status de envio, entrega e leitura](../../specs/025-status-de-en
 
 ## Como rodar
 
-Com o Compose da raiz, o serviço sobe com o banco, as migrações (`chat-api-init`), o registro do catálogo (`chat-api-catalogo`) e a rotina `chat-member-reconciliation`; o acesso é pelo gateway, em `/api/v1/chat/`. Veja o [README da raiz](../../README.md).
+Com o Compose da raiz, o serviço sobe com o banco, as migrações (`chat-api-init`), o registro do catálogo (`chat-api-catalogo`) e as rotinas `chat-member-reconciliation` e `chat-message-purge`; o acesso é pelo gateway, em `/api/v1/chat/`. Veja o [README da raiz](../../README.md).
 
 Fora do Docker, copie `.env.example` para `.env`, ajuste as URLs e rode:
 

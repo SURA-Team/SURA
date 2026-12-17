@@ -26,7 +26,7 @@ from chat_api.domain.conversation import ConversationType
 pytestmark = requires_postgres
 
 REVISION = "20261210_chat_s025_recibos"
-PREVIOUS = "20261210_chat032"
+PREVIOUS = "chat_s026_historico"
 T0 = datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
 
 
@@ -52,7 +52,7 @@ def alembic_config(clean_engine: Engine) -> Iterator[Config]:
             os.environ["DATABASE_URL"] = previous
 
 
-def test_a_migracao_vem_depois_da_chat032_e_e_a_unica_cabeca() -> None:
+def test_a_migracao_vem_depois_da_s026_e_e_a_unica_cabeca() -> None:
     script = ScriptDirectory.from_config(_config())
 
     assert script.get_heads() == [REVISION]
