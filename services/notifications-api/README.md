@@ -1,0 +1,74 @@
+# notifications-api — Serviço de Notificações
+
+Serviço de Notificações do SURA, criado pela [SPEC-040 — Notificações do SURA](../../specs/040-notificacoes-do-sura/spec.md). Recebe dos módulos os eventos que geram aviso, monta a central de cada colaborador e envia o push, e expõe o [Contrato OpenAPI de Notificações](../../docs/04-contratos/openapi/notificacoes.openapi.yaml). As decisões técnicas estão no [plano da SPEC-040](../../specs/040-notificacoes-do-sura/plan.md), na [pesquisa](../../specs/040-notificacoes-do-sura/research.md) e no [modelo de dados](../../specs/040-notificacoes-do-sura/data-model.md).
+
+Este README descreve só como o código funciona e como trabalhar nele.
+
+## Situação
+
+Entregue a base (Fases 1 e 2 do [`tasks.md`](../../specs/040-notificacoes-do-sura/tasks.md)): o banco, o catálogo de tipos e a publicação interna `publishNotifications`, que grava o evento e responde 202. O processamento dos eventos, o push, o registro do aparelho e a central são das histórias seguintes; até lá, as rotas públicas respondem 404.
+
+## Camadas
+
+```text
+src/notifications_api/
+|-- api/             dependências (autenticação, token de serviço, correlação), erros, validação estrita e rotas
+|-- application/     casos de uso e portas (identidade, diretório de Usuários, push, repositórios)
+|-- domain/          catálogo de tipos (título, resumo, push, destino e agrupamento), sem banco nem HTTP
+|-- infrastructure/  modelos SQLAlchemy, repositórios PostgreSQL e clientes HTTP
+|-- jobs/            rotinas do despacho e da guarda (histórias seguintes)
+`-- main.py
+```
+
+- O banco é o `sura_notificacoes`, com migrações em `alembic/`: `notification_events` (a caixa de entrada dos eventos), `notifications` (a central) e `push_devices`.
+- Cada tipo de aviso fica no catálogo do código (`domain/catalog.py`): o módulo dono, os parâmetros aceitos, o título, o resumo, o push e o destino do toque. Um tipo novo entra no catálogo e no contrato, na mesma spec.
+- A publicação aceita só os tipos do módulo de quem chama (`usuarios`, `arquivos`, `chat` e `gerenciamento-de-tarefas`), com o token de serviço do ADR-031. Em `local` e `test`, o token é dispensado e o módulo não é conferido. O gateway responde 404 para `/api/v1/notifications/events`.
+- O pedido repetido com a mesma chave (`eventKey`) não grava de novo: a resposta diz `duplicate`. O lote é tudo ou nada: um evento inválido recusa o pedido inteiro com 400.
+- O serviço não guarda nome nem situação dos colaboradores: busca-os em Usuários (`lookupUserDirectory`, em lotes de 100). O access token é validado pela Auth API, em `getCurrentUserPermissions`.
+- Os clientes HTTP (`infrastructure/clients/`) têm timeout, retentativa só de leitura, circuit breaker por serviço e propagam `X-Correlation-ID`. Com `SERVICE_CLIENT_SECRET`, enviam o token de serviço, um por destino.
+- Os módulos emissores publicam com o cliente `sura_common.notifications`; veja o [README do sura-common](../../packages/python/sura-common/README.md).
+
+## Como rodar
+
+Com o Compose da raiz, o serviço sobe com o banco e aplica as migrações antes do uvicorn; o acesso público é pelo gateway, em `/api/v1/notifications`, e a publicação só pela rede interna, em `http://notifications-api:8060/api/v1/notifications/events`. Quem já tinha o volume do banco cria o `sura_notificacoes` com os comandos do [README da raiz](../../README.md#bancos-por-serviço).
+
+Fora do Docker:
+
+```bash
+cd services/notifications-api
+python -m pip install -e "../../packages/python/sura-common[dev]" -e ".[dev]"
+alembic upgrade head
+uvicorn notifications_api.main:app --port 8060
+```
+
+### Variáveis
+
+Lidas em `src/notifications_api/settings.py`.
+
+| Variável | Padrão | Para |
+| --- | --- | --- |
+| `DATABASE_URL` | — | Banco do serviço |
+| `SURA_ENV` | `local` | Ambiente. Fora de `local` e `test`, `SERVICE_CLIENT_SECRET` é obrigatório |
+| `SERVICE_CLIENT_SECRET` | — | Segredo do cliente de serviço `notificacoes` na Auth API |
+| `AUTH_API_BASE_URL`, `USERS_API_BASE_URL` | `http://localhost:<porta>/api/v1` | URLs-base das dependências, já com `/api/v1` |
+| `<DEPENDÊNCIA>_TIMEOUT_SECONDS`, `_MAX_RETRIES`, `_CIRCUIT_FAILURE_THRESHOLD`, `_CIRCUIT_RESET_SECONDS` | `2`, `1`, `5`, `30` | Limites de cada dependência (prefixos `AUTH_API` e `USERS_API`) |
+| `NOTIFICATIONS_DISPATCH_LEASE_SECONDS` | `60` | Reserva de um evento pelo despacho |
+| `NOTIFICATIONS_DISPATCH_RETRY_MIN_SECONDS`, `NOTIFICATIONS_DISPATCH_RETRY_MAX_SECONDS` | `5`, `300` | Espera entre as tentativas de um evento |
+| `NOTIFICATIONS_DISPATCH_INTERVAL_SECONDS`, `NOTIFICATIONS_DISPATCH_BATCH_SIZE` | `30`, `50` | Passagem do despacho |
+| `NOTIFICATIONS_PUSH_CUTOFF_SECONDS` | `900` | Evento mais antigo que isso vai à central sem push |
+| `NOTIFICATIONS_PUSH_TIMEOUT_SECONDS` | `5` | Tempo limite do FCM e do APNs |
+| `NOTIFICATIONS_DEVICE_TTL_DAYS` | `7` | Validade do registro do aparelho |
+| `NOTIFICATIONS_RETENTION_DAYS` | `30` | Guarda dos avisos |
+| `NOTIFICATIONS_FCM_PROJECT_ID`, `_FCM_CLIENT_EMAIL`, `_FCM_PRIVATE_KEY` | — | Credenciais do FCM. Sem elas, o push é simulado |
+| `NOTIFICATIONS_APNS_TEAM_ID`, `_APNS_KEY_ID`, `_APNS_PRIVATE_KEY`, `_APNS_BUNDLE_ID`, `_APNS_USE_SANDBOX` | — | Credenciais do APNs. Sem elas, o push é simulado |
+
+As chaves do FCM e do APNs nunca entram no repositório nem no log.
+
+## Testes
+
+```bash
+python -m ruff check services/notifications-api/src services/notifications-api/tests services/notifications-api/alembic
+python -m pytest services/notifications-api
+```
+
+Os testes de integração e de contrato usam PostgreSQL de verdade, num banco vazio cujo dono seja o usuário da URL, em `NOTIFICATIONS_TEST_POSTGRES_URL` (ex.: `postgresql+psycopg://sura_notificacoes:<senha>@127.0.0.1:5432/notificacoes_test`). Sem a variável, eles são pulados; no CI, o job `Python lint/test notifications-api` cria o banco e roda todos.

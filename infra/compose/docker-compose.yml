@@ -220,6 +220,30 @@ services:
       retries: 5
       start_period: 10s
 
+  # Serviço de Notificações (SPEC-040), para quem consome antes do notifications-api.
+  mock-notificacoes:
+    image: stoplight/prism:5.14.2
+    command:
+      [
+        "mock",
+        "--host", "0.0.0.0",
+        "--port", "4010",
+        "/contratos/notificacoes.openapi.yaml"
+      ]
+    volumes:
+      - type: bind
+        source: ../../docs/04-contratos/openapi
+        target: /contratos
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4010/notifications/unread-summary', {headers: {authorization: 'Bearer healthcheck'}}).then(() => process.exit(0), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
   toxiproxy:
     image: ghcr.io/shopify/toxiproxy:2.12.0
     command: ["-host", "0.0.0.0", "-config", "/config/toxiproxy.json"]
@@ -233,6 +257,7 @@ services:
       - "127.0.0.1:8669:8669"
       - "127.0.0.1:8670:8670"
       - "127.0.0.1:8671:8671"
+      - "127.0.0.1:8672:8672"
     volumes:
       - ./mocks/toxiproxy.json:/config/toxiproxy.json:ro
     depends_on:
@@ -247,6 +272,8 @@ services:
       mock-chat:
         condition: service_healthy
       mock-tarefas:
+        condition: service_healthy
+      mock-notificacoes:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "/toxiproxy-cli", "list"]
@@ -776,6 +803,52 @@ services:
         condition: service_healthy
     restart: "no"
 
+  # Serviço de Notificações (SPEC-040). Sem porta publicada: o acesso público é pelo
+  # gateway, na porta interna 8060, e a publicação (publishNotifications) só dentro da rede
+  # do Compose. O Dockerfile aplica as migrações antes de subir o uvicorn.
+  notifications-api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/notifications-api.Dockerfile
+    environment:
+      # A publicação dispensa o token de serviço só em local e test (ADR-031).
+      SURA_ENV: local
+      DATABASE_URL: postgresql+psycopg://sura_notificacoes:${NOTIFICACOES_DB_PASSWORD:?Defina NOTIFICACOES_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_notificacoes
+      # Padrão: os serviços reais. Para os mocks pelo Toxiproxy (ADR-021), que servem as
+      # rotas sem /api/v1, defina no .env NOTIFICATIONS_AUTH_API_BASE_URL e
+      # NOTIFICATIONS_USERS_API_BASE_URL (veja o .env.example).
+      AUTH_API_BASE_URL: ${NOTIFICATIONS_AUTH_API_BASE_URL:-http://auth-api:8000/api/v1}
+      USERS_API_BASE_URL: ${NOTIFICATIONS_USERS_API_BASE_URL:-http://users-api:8020/api/v1}
+      # Segredo de `notificacoes` para o token de serviço (ADR-031). Opcional em local.
+      SERVICE_CLIENT_SECRET: ${NOTIFICATIONS_SERVICE_CLIENT_SECRET:-}
+      # Sem credenciais do FCM e do APNs, o push é simulado (D9).
+      NOTIFICATIONS_FCM_PROJECT_ID: ${NOTIFICATIONS_FCM_PROJECT_ID:-}
+      NOTIFICATIONS_FCM_CLIENT_EMAIL: ${NOTIFICATIONS_FCM_CLIENT_EMAIL:-}
+      NOTIFICATIONS_FCM_PRIVATE_KEY: ${NOTIFICATIONS_FCM_PRIVATE_KEY:-}
+      NOTIFICATIONS_APNS_TEAM_ID: ${NOTIFICATIONS_APNS_TEAM_ID:-}
+      NOTIFICATIONS_APNS_KEY_ID: ${NOTIFICATIONS_APNS_KEY_ID:-}
+      NOTIFICATIONS_APNS_PRIVATE_KEY: ${NOTIFICATIONS_APNS_PRIVATE_KEY:-}
+      NOTIFICATIONS_APNS_BUNDLE_ID: ${NOTIFICATIONS_APNS_BUNDLE_ID:-}
+    # As dependências são consultadas a cada requisição: uma delas fora do ar não impede o
+    # notifications-api de subir (as operações que dependem dela respondem 503).
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth-api:
+        condition: service_started
+      users-api:
+        condition: service_started
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8060/health', timeout=2).read()\""
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
   # Ponto de entrada único (TASK-INFRA-015): encaminha /api/v1/<recurso> ao
   # serviço dono. As rotas estão em gateway/nginx.conf.
   # Como as demais portas, só escuta em 127.0.0.1 por padrão: os serviços
@@ -815,6 +888,9 @@ services:
         condition: service_started
       # E o tasks-api (SPEC-035).
       tasks-api:
+        condition: service_started
+      # E o notifications-api (SPEC-040).
+      notifications-api:
         condition: service_started
 
 # Sub-rede fixa, para o gateway ter IP fixo (SPEC-003, R8). Os IPs automáticos ficam
