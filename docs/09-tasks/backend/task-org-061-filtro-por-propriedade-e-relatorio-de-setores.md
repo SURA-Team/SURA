@@ -1,18 +1,20 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-ORG-061
 modulo: estrutura-organizacional
 area: backend
 atualizado_em: 2026-11-12
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/backend
   - modulo/estrutura-organizacional
 ---
 
 # TASK-ORG-061 — Implementar o filtro por propriedade e o relatório de setores decididos
+
+Substituída pela spec specs/006-setores/ (ADR-039).
 
 ## Objetivo
 

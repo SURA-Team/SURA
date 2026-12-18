@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from sqlalchemy import func, or_, select
+from collections.abc import Iterable, Sequence
+from datetime import UTC, datetime
+
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -10,11 +13,34 @@ from org_api.application.errors import (
     PreconditionFailedError,
     PropertyAlreadyExistsError,
 )
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.property_repository import PropertyPage, PropertyQuery
+from org_api.application.ports.property_sector_manager_repository import (
+    EndedSectorManagers,
+)
 from org_api.domain.property import Property, PropertyStatus, PropertyType
-from org_api.infrastructure.database.models import PropertyModel
+from org_api.domain.property_managers import PropertyManagerAssignment, order_managers
+from org_api.infrastructure.database.models import PropertyManagerModel, PropertyModel
+from org_api.infrastructure.repositories.postgres_history_repository import (
+    PostgresHistoryRepository,
+)
+from org_api.infrastructure.repositories.postgres_property_sector_manager_repository import (
+    end_sector_lists,
+)
 
+# Restricao de CNPJ unico, criada sem nome pela migration 20261005_org008a: o nome e o
+# padrao do PostgreSQL. O SQLite dos testes unitarios nao da o nome, so a coluna na
+# mensagem.
+_DOCUMENT_UNIQUE = "properties_document_key"
+_DOCUMENT_COLUMN = "properties.document"
+
+
+def _is_document_conflict(exc: IntegrityError) -> bool:
+    constraint = getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
+    if constraint is not None:
+        return constraint == _DOCUMENT_UNIQUE
+    return _DOCUMENT_COLUMN in str(exc.orig)
 _LISTING_ORDER = (func.lower(PropertyModel.name), PropertyModel.id)
 _NOT_INACTIVE = PropertyModel.status != PropertyStatus.INACTIVE.value
 
@@ -25,34 +51,67 @@ class PostgresPropertyRepository:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 
-    def save(self, prop: Property) -> None:
-
+    def save(self, prop: Property, history: HistoryWriter) -> None:
         try:
             with self._session_factory.begin() as session:
-                # A linha fica bloqueada ate o fim da transacao: duas escritas a partir da
-                # mesma versao nao passam juntas pela comparacao (ADR-017).
-                model = session.get(PropertyModel, prop.property_id, with_for_update=True)
-                if model is None:
-                    session.add(PropertyModel.create(prop))
-                else:
-                    if model.version != prop.version - 1:
-                        raise PreconditionFailedError
-                    model.update_from_domain(prop)
+                previous = save_property(session, prop)
+                PostgresHistoryRepository.append(session, history(previous, prop))
         except IntegrityError as exc:
-            # A restricao de CNPJ unico cobre o cadastro simultaneo do mesmo CNPJ.
+            # A restricao de CNPJ unico cobre o cadastro simultaneo do mesmo CNPJ. Outra
+            # violacao, como a de `property_managers`, segue como erro, para nao virar
+            # "CNPJ ja cadastrado" (revisao do QA no #150).
+            if not _is_document_conflict(exc):
+                raise
             raise PropertyAlreadyExistsError from exc
+
+    def inactivate(
+        self, prop: Property, history: HistoryWriter
+    ) -> tuple[EndedSectorManagers, ...]:
+        """A propriedade inativa, o fim dos responsaveis dos setores e o historico, numa
+        transacao."""
+
+        with self._session_factory.begin() as session:
+            previous = save_property(session, prop)
+            ended = end_sector_lists(session, property_id=prop.property_id)
+            PostgresHistoryRepository.append(session, history(previous, prop, ended))
+
+            return ended
 
     def get_by_id(self, property_id: str) -> Property | None:
         with self._session_factory() as session:
             model = session.get(PropertyModel, property_id)
-            return model.to_domain() if model is not None else None
+            return _to_domain(session, [model])[0] if model is not None else None
+
+    def get_by_ids(self, property_ids: tuple[str, ...]) -> dict[str, Property]:
+        if not property_ids:
+            return {}
+
+        with self._session_factory() as session:
+            models = session.scalars(
+                select(PropertyModel).where(PropertyModel.id.in_(property_ids))
+            )
+            return {model.id: model.to_domain() for model in models}
 
     def get_by_document(self, document: str) -> Property | None:
         with self._session_factory() as session:
             model = session.scalars(
                 select(PropertyModel).where(PropertyModel.document == document)
             ).first()
-            return model.to_domain() if model is not None else None
+            return _to_domain(session, [model])[0] if model is not None else None
+
+    def list_by_manager(self, user_id: str) -> tuple[Property, ...]:
+        """Propriedades em que o usuario e responsavel, para a transferencia e a
+        inativacao (SPEC-013, research D6), pelo indice em `property_managers.user_id`."""
+
+        with self._session_factory() as session:
+            models = session.scalars(
+                select(PropertyModel)
+                .join(PropertyManagerModel, PropertyManagerModel.property_id == PropertyModel.id)
+                .where(PropertyManagerModel.user_id == user_id)
+                .order_by(*_LISTING_ORDER)
+            ).all()
+
+            return _to_domain(session, models)
 
     def list_page(self, query: PropertyQuery) -> PropertyPage:
         conditions = _conditions(query)
@@ -70,10 +129,7 @@ class PostgresPropertyRepository:
                 .limit(query.limit)
             ).all()
 
-            return PropertyPage(
-                items=tuple(model.to_domain() for model in models),
-                total_items=total_items,
-            )
+            return PropertyPage(items=_to_domain(session, models), total_items=total_items)
 
     def list_selectable(self) -> tuple[Property, ...]:
         with self._session_factory() as session:
@@ -81,7 +137,7 @@ class PostgresPropertyRepository:
                 select(PropertyModel).where(_NOT_INACTIVE).order_by(*_LISTING_ORDER)
             ).all()
 
-            return tuple(model.to_domain() for model in models)
+            return _to_domain(session, models)
 
     def list_by_type(self, property_type: PropertyType) -> tuple[Property, ...]:
         """Todas as propriedades do tipo, inclusive as inativas (TASK-USER-012)."""
@@ -93,7 +149,7 @@ class PostgresPropertyRepository:
                 .order_by(*_LISTING_ORDER)
             ).all()
 
-            return tuple(model.to_domain() for model in models)
+            return _to_domain(session, models)
 
     def count_by_type(self) -> dict[PropertyType, int]:
         with self._session_factory() as session:
@@ -108,6 +164,84 @@ class PostgresPropertyRepository:
             counts[PropertyType(property_type)] = count
 
         return counts
+
+
+def save_property(session: Session, prop: Property) -> Property | None:
+    """Grava a propriedade e a lista de responsaveis na transacao recebida (SPEC-013).
+
+    A linha da propriedade fica bloqueada ate o fim da transacao: duas escritas a partir
+    da mesma versao nao passam juntas pela comparacao (ADR-017). A lista guarda so os
+    responsaveis em vigor; o encerramento fica no historico e na auditoria (research D2).
+
+    Devolve a propriedade anterior, lida com a linha bloqueada, para o historico de quem
+    chama (SPEC-012, D3); None quando ela e nova.
+    """
+
+    previous = None
+    model = session.get(PropertyModel, prop.property_id, with_for_update=True)
+    if model is None:
+        session.add(PropertyModel.create(prop))
+        session.flush()
+    else:
+        if model.version != prop.version - 1:
+            raise PreconditionFailedError
+        previous = _to_domain(session, [model])[0]
+        model.update_from_domain(prop)
+
+    session.execute(
+        delete(PropertyManagerModel).where(PropertyManagerModel.property_id == prop.property_id)
+    )
+    # Remocoes antes das insercoes: o indice unico parcial do principal nunca ve o
+    # principal antigo e o novo ao mesmo tempo.
+    session.flush()
+    for manager in prop.data.managers:
+        session.add(
+            PropertyManagerModel(
+                property_id=prop.property_id,
+                user_id=manager.user_id,
+                is_primary=manager.primary,
+                started_at=manager.started_at or prop.updated_at,
+            )
+        )
+
+    return previous
+
+
+def _to_domain(session: Session, models: Sequence[PropertyModel]) -> tuple[Property, ...]:
+    """Monta as propriedades com os responsaveis, lidos numa so consulta (SPEC-013, T013)."""
+
+    managers = _managers_by_property(session, [model.id for model in models])
+
+    return tuple(model.to_domain(managers.get(model.id, ())) for model in models)
+
+
+def _managers_by_property(
+    session: Session, property_ids: Iterable[str]
+) -> dict[str, tuple[PropertyManagerAssignment, ...]]:
+    ids = list(property_ids)
+    if not ids:
+        return {}
+
+    rows = session.scalars(
+        select(PropertyManagerModel).where(PropertyManagerModel.property_id.in_(ids))
+    ).all()
+    grouped: dict[str, list[PropertyManagerAssignment]] = {}
+    for row in rows:
+        grouped.setdefault(row.property_id, []).append(
+            PropertyManagerAssignment(
+                user_id=row.user_id,
+                primary=row.is_primary,
+                started_at=_ensure_aware_utc(row.started_at),
+            )
+        )
+
+    return {property_id: order_managers(items) for property_id, items in grouped.items()}
+
+
+def _ensure_aware_utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
 
 
 def _escape_like(text: str) -> str:

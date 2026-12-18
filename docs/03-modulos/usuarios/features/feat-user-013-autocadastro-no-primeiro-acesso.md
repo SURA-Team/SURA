@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-USER-013
 modulo: usuarios
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-12-13
 tags:
   - tipo/feature
   - status/aprovado
@@ -51,7 +51,8 @@ Outros dados, como a data de nascimento, não são pedidos aqui. Eles são opcio
 | ViaCEP indisponível ou sem resposta no tempo limite | O funcionário preenche o endereço manualmente, sem bloquear o autocadastro, conforme o ADR-027 |
 | CEP em formato inválido | O campo é indicado, sem consulta ao ViaCEP |
 | CPF com dígito verificador inválido ou com todos os números iguais | O autocadastro não é concluído, e o campo é indicado |
-| CPF já usado por outro usuário | O autocadastro não é concluído, e a mensagem informa que o CPF já está cadastrado |
+| CPF já usado por outro usuário | O autocadastro não é concluído, e a mensagem informa que o CPF já está cadastrado, sem dizer a quem ele pertence nem a situação dessa pessoa |
+| 5 recusas por CPF já usado em 24 horas | O autocadastro do funcionário é recusado com qualquer CPF, sem consultar o CPF, até completar 24 horas da primeira recusa contada, e cada recusa fica na auditoria sem o CPF ([ADR-057 — CPF já em uso no autocadastro e limite de tentativas](../../../02-arquitetura/adrs/ADR-057-cpf-ja-em-uso-e-limite-de-tentativas.md)) |
 | Campo obrigatório ausente | O autocadastro não é concluído, e o campo ausente é indicado |
 | Foto recusada na verificação de conteúdo | A foto não é gravada, o funcionário é informado e pode concluir o autocadastro sem foto |
 | O aplicativo fecha antes da conclusão | No próximo acesso, o aplicativo volta ao formulário de autocadastro |
@@ -64,6 +65,7 @@ Outros dados, como a data de nascimento, não são pedidos aqui. Eles são opcio
 | ADR-023 | A foto passa pela verificação de conteúdo antes de ser usada |
 | ADR-026 | A situação cadastro pendente permite o login; o autocadastro leva o usuário à situação ativo |
 | ADR-027 | Endereço preenchido pelo CEP, com preenchimento manual em caso de falha |
+| ADR-057 | Limite de 5 recusas por CPF já usado em 24 horas, por funcionário |
 
 ## Estados e validações
 
@@ -72,7 +74,7 @@ Outros dados, como a data de nascimento, não são pedidos aqui. Eles são opcio
 | Nome | Obrigatório | Não vazio |
 | Sobrenome | Obrigatório | Não vazio |
 | CPF | Obrigatório | 11 dígitos, dígito verificador válido, não composto de números iguais e único entre os usuários |
-| Telefone | Obrigatório | Ver pendência |
+| Telefone | Obrigatório | Só do Brasil, com DDD: DDD + 8 números (fixo) ou DDD + 9 números começando com 9 (celular), guardado só com números (DOC-062 q4 a q6) |
 | CEP | Obrigatório | 8 dígitos |
 | Logradouro, bairro, cidade e UF | Obrigatórios | Preenchidos pelo CEP ou manualmente |
 | Número | Opcional | — |
@@ -109,10 +111,6 @@ Outros dados, como a data de nascimento, não são pedidos aqui. Eles são opcio
 
 ## Pendências
 
-> **PENDENTE:** definir se há outro dado obrigatório no autocadastro além de nome, sobrenome, CPF, telefone e CEP. A decisão de 2026-10-06 admite "outro dado que mantenha o cadastro simplificado, mas que seja essencial", sem nomeá-lo. Pendência P-03 da TASK-DOC-041.
-
-> **PENDENTE:** definir a validação do telefone, como DDD obrigatório, celular ou fixo e quantidade de dígitos.
-
-> **PENDENTE:** definir se o primeiro acesso exige ciência ou aceite de termo de uso e privacidade, conforme a LGPD, e o texto do termo. Pendência P-05 da TASK-DOC-041.
+Não há outro dado obrigatório além de nome, sobrenome, CPF, telefone e endereço, nem aceite de termo de uso e privacidade no MVP (DEC-074 q3, que responde às pendências P-03 e P-05 da TASK-DOC-041).
 
 > **PENDENTE:** definir o nome da permissão específica que permite ver CPF e endereço de outros usuários, no contrato de Usuários.

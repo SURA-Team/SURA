@@ -1,7 +1,10 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback } from "react";
-import SkeletonList from "@/components/ui/SkeletonList";
-import { LoadErrorState, UserUnavailableState } from "@/features/users/components/LoadStates";
+import {
+  UserDetailErrorState,
+  UserDetailSkeleton,
+  UserNotFoundState,
+} from "@/features/users/components/UserDetailStates";
 import UserDetails from "@/features/users/components/UserDetails";
 import UsersScreenFrame from "@/features/users/components/UsersScreenFrame";
 import { canInactivateUser } from "@/features/users/user-inactivation";
@@ -18,7 +21,13 @@ export default function UserDetailsScreen() {
   const { id } = useLocalSearchParams();
   const userId = Array.isArray(id) ? id[0] : id;
   const context = useServiceContext();
-  const { permissions, can, isLoading: isLoadingPermissions } = usePermissionsState();
+  const {
+    permissions,
+    can,
+    isLoading: isLoadingPermissions,
+    hasError: permissionsFailed,
+    reload: reloadPermissions,
+  } = usePermissionsState();
   const canInactivate = permissions.includes(PERMISSIONS.USERS_INACTIVATE);
   const { user: currentUser } = useAuth();
   // A transferência é conferida com o vínculo do usuário como alvo: com escopo,
@@ -42,15 +51,19 @@ export default function UserDetailsScreen() {
 
   function renderContent() {
     if (isLoading || isLoadingPermissions) {
-      return <SkeletonList count={2} label="Carregando usuário…" lines={4} />;
+      return <UserDetailSkeleton />;
     }
 
     // `USER_NOT_FOUND` e `FORBIDDEN` (fora do escopo) não se distinguem.
     if (error && !["USER_NOT_FOUND", "FORBIDDEN"].includes(error.code)) {
-      return <LoadErrorState onRetry={reload} title="Não foi possível carregar o usuário" />;
+      return <UserDetailErrorState error={error} onRetry={reload} />;
     }
 
-    if (error || !user) return <UserUnavailableState onBack={leaveDetails} />;
+    if (error || !user) return <UserNotFoundState onBack={leaveDetails} />;
+
+    // Sem as permissões, as ações sumiriam como se a pessoa não as tivesse: é
+    // erro, e não falta de acesso (SPEC-020, FR-022).
+    if (permissionsFailed) return <UserDetailErrorState onRetry={reloadPermissions} />;
 
     return (
       <UserDetails
@@ -67,7 +80,8 @@ export default function UserDetailsScreen() {
     <UsersScreenFrame
       backLabel="Voltar para usuários"
       onBack={leaveDetails}
-      subtitle="Dados cadastrais do usuário."
+      revised
+      subtitle="Veja os dados deste usuário."
       title="Detalhes do usuário"
     >
       {renderContent()}

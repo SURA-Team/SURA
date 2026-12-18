@@ -10,7 +10,7 @@ from storage_fakes import file_record
 
 from files_api.application.errors import StoredFileNotFoundError
 from files_api.application.file_link_service import FileLinkService
-from files_api.domain.file import FileLink, FileStatus
+from files_api.domain.file import FileLink, FilePurpose, FileStatus
 from files_api.infrastructure.repositories import InMemoryFileRepository
 
 CREATED_AT = datetime(2026, 10, 10, 12, 0, tzinfo=UTC)
@@ -22,7 +22,8 @@ def _service(repository: InMemoryFileRepository) -> FileLinkService:
 
 
 def test_VincularMarcaOArquivoComoEmUso() -> None:
-    repository = InMemoryFileRepository([file_record()])
+    # A foto da propriedade e a finalidade vinculada e sujeita a rotina de orfaos (SPEC-001, D1).
+    repository = InMemoryFileRepository([file_record(purpose=FilePurpose.PROPERTY_PHOTO)])
 
     _service(repository).link("file-1", "property", "prop-1")
 

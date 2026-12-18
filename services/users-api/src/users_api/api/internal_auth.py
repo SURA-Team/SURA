@@ -43,6 +43,9 @@ from users_api.settings import UsersSettings
 SERVICE_IDENTIFIER = "usuarios"
 _STRUCTURE = frozenset({"estrutura-organizacional"})
 _AUTH = frozenset({"autenticacao-e-acessos"})
+# Arquivos mostra o nome de quem enviou o arquivo (SPEC-001, T089).
+_STRUCTURE_AND_FILES = frozenset({"estrutura-organizacional", "arquivos"})
+_CHAT_AND_TASKS = frozenset({"chat", "gerenciamento-de-tarefas"})
 # Copia de `x-sura-consumidor` do contrato de Usuarios, conferida por teste de contrato.
 # `registerPermissionCatalog` e consumida por todos os servicos do SURA.
 INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
@@ -51,12 +54,24 @@ INTERNAL_OPERATION_CONSUMERS: dict[str, frozenset[str]] = {
     "countSectorUserLinks": _STRUCTURE,
     "listPropertyJobTitles": _STRUCTURE,
     "listPropertyManagerCandidates": _STRUCTURE,
+    "lookupUsersByIds": _STRUCTURE_AND_FILES,
     "getUserOfficialLink": _STRUCTURE,
     "findUserIdentityByEmail": _AUTH,
     "getUserIdentity": _AUTH,
     "getUserAuthorization": _AUTH,
+    # Diretorio de colaboradores do Chat (SPEC-022) e de Tarefas (SPEC-035).
+    "listUserDirectory": _CHAT_AND_TASKS,
+    "lookupUserDirectory": _CHAT_AND_TASKS,
+    # O Chat (SPEC-022, T086) e Tarefas (SPEC-035) tambem registram o proprio catalogo.
     "registerPermissionCatalog": frozenset(
-        {"autenticacao-e-acessos", "usuarios", "estrutura-organizacional", "arquivos"}
+        {
+            "autenticacao-e-acessos",
+            "usuarios",
+            "estrutura-organizacional",
+            "arquivos",
+            "chat",
+            "gerenciamento-de-tarefas",
+        }
     ),
 }
 SERVICE_TOKEN_EXEMPT_ENVIRONMENTS = frozenset({"local", "test"})

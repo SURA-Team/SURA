@@ -22,59 +22,37 @@ const MAX_PAGE_SIZE = 100;
 const collator = new Intl.Collator("pt-BR");
 const byName = (a, b) => collator.compare(a.name, b.name);
 
-function requestUsers({ page, pageSize, search, status, filters }) {
-  return apiRequest(
-    `/users${toQueryString({
-      page,
-      pageSize,
-      search: search.trim(),
-      status,
-      role: filters.role,
-      propertyId: filters.propertyId,
-      sectorId: filters.sectorId,
-      jobTitleId: filters.jobTitleId,
-      createdFrom: filters.createdFrom,
-      createdTo: filters.createdTo,
-    })}`,
-    { authenticated: true },
-  );
-}
-
 /**
  * `listUsers`: sem `filters.status`, o servidor não devolve os inativos.
- *
- * O contrato filtra uma situação por vez, e o filtro "Convite pendente" da tela
- * reúne `invited` e `invitation_expired` (pendência da Especificação de UX/UI —
- * Usuários). Com mais de uma situação, pede a mesma página de cada uma e junta
- * as respostas: cada usuário aparece uma vez, mas a página pode ter até
- * `pageSize` itens por situação.
+ * `status` é um valor só, e `pendingInvitation` reúne os convites enviados e os
+ * expirados (DEC-012). Sem `sortBy` e `sortOrder`, vale o padrão do contrato:
+ * nome, de A a Z.
  */
 export async function listUsers({
   page = 1,
   pageSize = USERS_PAGE_SIZE,
   search = "",
   filters = {},
+  sortBy,
+  sortOrder,
 } = {}) {
-  const statuses = [].concat(filters.status ?? []).filter(Boolean);
-  if (statuses.length <= 1) {
-    return requestUsers({ page, pageSize, search, status: statuses[0], filters });
-  }
-
-  const responses = await Promise.all(
-    statuses.map((status) => requestUsers({ page, pageSize, search, status, filters })),
-  );
-
-  return {
-    items: responses
-      .flatMap((response) => response.items)
-      .sort((a, b) => collator.compare(a.name ?? a.email, b.name ?? b.email)),
-    pagination: {
+  return apiRequest(
+    `/users${toQueryString({
       page,
       pageSize,
-      totalItems: responses.reduce((sum, response) => sum + response.pagination.totalItems, 0),
-      totalPages: Math.max(...responses.map((response) => response.pagination.totalPages)),
-    },
-  };
+      search: search.trim(),
+      status: filters.status,
+      role: filters.role,
+      propertyId: filters.propertyId,
+      sectorId: filters.sectorId,
+      jobTitleId: filters.jobTitleId,
+      createdFrom: filters.createdFrom,
+      createdTo: filters.createdTo,
+      sortBy,
+      sortOrder,
+    })}`,
+    { authenticated: true },
+  );
 }
 
 /** `getUser`: o usuário, inclusive inativo. */
@@ -82,12 +60,16 @@ export async function getUser(id) {
   return apiRequest(`/users/${encodeURIComponent(id)}`, { authenticated: true });
 }
 
-/** `inactivateUser`: motivo obrigatório; só responde depois da revogação das sessões. */
-export async function inactivateUser(id, { reason } = {}) {
+/**
+ * `inactivateUser`: motivo obrigatório; só responde depois da revogação das
+ * sessões. `primaryManagers`, opcional, leva o novo principal de cada
+ * propriedade em que o usuário é o principal (SPEC-013); vai só quando vem.
+ */
+export async function inactivateUser(id, { reason, primaryManagers } = {}) {
   return apiRequest(`/users/${encodeURIComponent(id)}/inactivate`, {
     method: "POST",
     authenticated: true,
-    body: { reason },
+    body: { reason, ...(primaryManagers ? { primaryManagers } : {}) },
   });
 }
 
@@ -132,6 +114,15 @@ export async function getMyProfile() {
   return apiRequest("/users/me", { authenticated: true });
 }
 
+/** `updateMyProfile`: só os campos enviados mudam (SPEC-017, D5). */
+export async function updateMyProfile(input) {
+  return apiRequest("/users/me", {
+    method: "PATCH",
+    authenticated: true,
+    body: input,
+  });
+}
+
 /** `completeMyRegistration`: `input` no formato de `RegistrationInput`. */
 export async function completeMyRegistration(input) {
   return apiRequest("/users/me/registration", {
@@ -149,7 +140,8 @@ export async function lookupAddressByPostalCode(postalCode) {
 }
 
 /**
- * Foto de perfil: envio em duas etapas ao Serviço de Arquivos com
+ * Foto de perfil: envio pelo `uploadImage` do Serviço de Arquivos (criação do
+ * registro, envio do binário e `completeFileUpload`, SPEC-001) com
  * `purpose: "profilePhoto"`, que a deixa fora das pastas e da busca. A
  * verificação do ADR-023 é assíncrona, então o resultado começa `pending`; uma
  * recusa posterior não impede o autocadastro (FEAT-USER-013).
@@ -186,23 +178,36 @@ const toOption = ({ id, name }) => ({ id, name });
 /**
  * Opções dos filtros da lista. **Não existe no contrato de Usuários:** monta as
  * propriedades, os setores e os cargos ativos a partir das listagens de
- * Estrutura Organizacional, que exigem permissões de leitura próprias. Uma
- * listagem recusada ou indisponível deixa só o seu filtro sem opções; as três
- * falhando, o erro chega à tela.
+ * Estrutura Organizacional, que exigem permissões de leitura próprias.
+ *
+ * Uma listagem recusada com `FORBIDDEN` deixa a chave ausente, e a tela não
+ * mostra aquele filtro (SPEC-015, research D7). Com outra falha, o filtro fica
+ * sem opções e `isIncomplete` vem verdadeiro, para a tela pedir de novo ao
+ * reabrir o painel; sem nenhuma listagem respondida, o erro chega à tela.
  */
 export async function getUserFilterOptions() {
+  const keys = ["properties", "sectors", "jobTitles"];
   const results = await Promise.allSettled([
     listAll(listProperties),
     listAll(listSectors),
     listAll(listJobTitles),
   ]);
-  if (results.every((result) => result.status === "rejected")) throw results[0].reason;
+  const isForbidden = (result) =>
+    result.status === "rejected" && result.reason?.code === "FORBIDDEN";
+  const failure = results.find((result) => result.status === "rejected" && !isForbidden(result));
+  if (failure && results.every((result) => result.status === "rejected")) throw failure.reason;
 
-  const [properties, sectors, jobTitles] = results.map((result) =>
-    result.status === "fulfilled" ? result.value.map(toOption).sort(byName) : [],
+  const options = Object.fromEntries(
+    results
+      .map((result, index) => [keys[index], result])
+      .filter(([, result]) => !isForbidden(result))
+      .map(([key, result]) => [
+        key,
+        result.status === "fulfilled" ? result.value.map(toOption).sort(byName) : [],
+      ]),
   );
 
-  return { properties, sectors, jobTitles };
+  return failure ? { ...options, isIncomplete: true } : options;
 }
 
 /**
@@ -259,14 +264,29 @@ export async function getInvitationOptions() {
 
 /**
  * `transferUser`: `POST /users/{id}/transfer` com `TransferInput`. `roles` só
- * vai quando o cargo muda (TASK-USER-018).
+ * vai quando o cargo muda (TASK-USER-018), e `primaryManagers`, só quando vem
+ * (SPEC-013). A resposta é o `TransferEnvelope`: devolve `{ user, warnings }`,
+ * com os avisos sobre os responsáveis da propriedade, que ficam no nível de topo
+ * do envelope, ao lado de `data`.
  */
-export async function transferUser(id, { propertyId, sectorId, jobTitleId, roles } = {}) {
-  return apiRequest(`/users/${encodeURIComponent(id)}/transfer`, {
+export async function transferUser(
+  id,
+  { propertyId, sectorId, jobTitleId, roles, primaryManagers } = {},
+) {
+  const { data, warnings } = await apiRequest(`/users/${encodeURIComponent(id)}/transfer`, {
     method: "POST",
     authenticated: true,
-    body: { propertyId, sectorId, jobTitleId, ...(roles ? { roles } : {}) },
+    body: {
+      propertyId,
+      sectorId,
+      jobTitleId,
+      ...(roles ? { roles } : {}),
+      ...(primaryManagers ? { primaryManagers } : {}),
+    },
+    withWarnings: true,
   });
+
+  return { user: data, warnings: warnings ?? [] };
 }
 
 /**

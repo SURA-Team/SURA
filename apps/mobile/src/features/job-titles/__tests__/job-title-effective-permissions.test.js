@@ -92,7 +92,7 @@ describe("permissões efetivas nas telas de cargos", () => {
 
     expect(apiRequest).toHaveBeenCalledWith("/auth/me/permissions", { authenticated: true });
     expect(texts()).toContain("Nenhum cargo cadastrado ainda");
-    expect(hasAction("Adicionar cargo")).toBe(false);
+    expect(hasAction("Cadastrar cargo")).toBe(false);
   });
 
   it("oferece o cadastro quando as permissões efetivas do formulário o concedem", async () => {
@@ -105,7 +105,7 @@ describe("permissões efetivas nas telas de cargos", () => {
 
     await render(JobTitlesScreen);
 
-    expect(hasAction("Adicionar cargo")).toBe(true);
+    expect(hasAction("Cadastrar cargo")).toBe(true);
   });
 
   // SPEC-020, pesquisa D11: o cadastro só aparece a quem consegue concluí-lo.
@@ -114,7 +114,7 @@ describe("permissões efetivas nas telas de cargos", () => {
 
     await render(JobTitlesScreen);
 
-    expect(hasAction("Adicionar cargo")).toBe(false);
+    expect(hasAction("Cadastrar cargo")).toBe(false);
   });
 
   it("o cadastro de cargo sem `structures.jobTitles.create` mostra sem permissão, sem \"Cadastrar cargo\"", async () => {

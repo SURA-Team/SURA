@@ -46,7 +46,10 @@ PERMISSION_CATALOG: tuple[PermissionDefinition, ...] = (
     ),
     PermissionDefinition(INVITATIONS_CREATE, "Convidar funcionários.", _PROPERTY_OR_SECTOR),
     PermissionDefinition(
-        PERSONAL_DATA_READ, "Ver CPF, endereço e documentos de outros usuários.", ()
+        PERSONAL_DATA_READ,
+        "Ver CPF, e-mail, telefone, endereço e documentos de outros usuários, e buscar "
+        "usuários pelo e-mail.",
+        (),
     ),
     PermissionDefinition(
         LINKS_READ, "Consultar os vínculos e as contagens de colaboradores.", _PROPERTY

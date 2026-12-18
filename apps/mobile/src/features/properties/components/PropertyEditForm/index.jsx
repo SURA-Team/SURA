@@ -1,20 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Keyboard, StyleSheet, Text, View } from "react-native";
+import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import SectionSelect from "@/components/ui/SectionSelect";
+import { HINT_TONES } from "@/components/ui/TextField";
 import PropertyAddressStep from "@/features/properties/components/PropertyAddressStep";
 import PropertyContactStep from "@/features/properties/components/PropertyContactStep";
 import PropertyDataStep from "@/features/properties/components/PropertyDataStep";
 import PropertyPhotoStep from "@/features/properties/components/PropertyPhotoStep";
 import InlineNotice from "@/components/ui/InlineNotice";
-import { discardChangesDialog } from "@/features/properties/property-dialogs";
+import { propertyEditDiscardChangesDialog } from "@/features/properties/property-dialogs";
 import {
+  PROPERTY_FIELD_MESSAGES,
   findStepByField,
   getFormErrorNotice,
   hasStepChanges,
   mergeStepValues,
   PROPERTY_EDIT_SECTIONS,
+  REVISION_MARKS,
+  getRevisionMarks,
   readSubmitError,
   validatePropertyFormStep,
 } from "@/features/properties/property-form-model";
@@ -36,6 +41,18 @@ const SECTION_OPTIONS = PROPERTY_EDIT_SECTIONS.map((section) => ({
   value: section.key,
 }));
 
+// Destaque dos campos ao revisar sobre a versão atual (HIST 12.25).
+const REVISION_HINTS = Object.freeze({
+  [REVISION_MARKS.CURRENT]: Object.freeze({
+    hint: "Valor atual, alterado por outra pessoa.",
+    hintTone: HINT_TONES.DEFAULT,
+  }),
+  [REVISION_MARKS.KEPT]: Object.freeze({
+    hint: "Sua alteração foi mantida.",
+    hintTone: HINT_TONES.KEPT,
+  }),
+});
+
 function findSection(key) {
   return (
     PROPERTY_EDIT_SECTIONS.find((section) => section.key === key) ??
@@ -44,7 +61,10 @@ function findSection(key) {
 }
 
 /**
- * Edição de uma propriedade, uma seção por vez.
+ * Edição de uma propriedade, uma seção por vez (PROP 05.29 a 05.48), com o
+ * seletor "O que editar" (DEC-062 q2) e a barra de ações fixa no rodapé, com
+ * "Salvando…" durante o envio (PROP 13.15 a 13.17; DEC-082 q2; SPEC-005,
+ * FR-027).
  *
  * Em vez de percorrer as quatro etapas do cadastro até o fim, o usuário escolhe
  * a seção que quer mudar e a salva ali mesmo. Só a seção aberta pode ter
@@ -56,17 +76,27 @@ function findSection(key) {
  * @param {string} section chave da seção aberta (`PROPERTY_EDIT_SECTIONS`).
  * @param {(values: object) => Promise<void>} onSubmit recebe a propriedade
  *   inteira, com só a seção aberta alterada. Rejeitar mostra o erro na tela.
+ * @param {object} [restoredDraft] valores a pôr no formulário por cima do que
+ *   está gravado, como em "Revisar com a versão mais nova" depois do conflito
+ *   (SPEC-005, D10). Cada objeto novo é aplicado uma vez.
+ * @param {{ values: object, marks: object }} [revision] `buildRevision`: a seção
+ *   aberta está em revisão sobre a versão atual, com os campos destacados e sem
+ *   o seletor nem o rodapé (HIST 12.25).
+ * @param {React.ReactNode} [header] o que vem antes do seletor, na mesma
+ *   rolagem: título, avisos e o resumo da propriedade.
  */
 export default function PropertyEditForm({
   options,
   savedValues,
-  currentStatus,
+  restoredDraft,
+  revision = null,
   section,
   onSectionChange,
   onSubmit,
   onCancel,
   onDirtyChange,
   propertyId,
+  header,
 }) {
   const [values, setValues] = useState(savedValues);
   const [valuesSource, setValuesSource] = useState(savedValues);
@@ -81,10 +111,19 @@ export default function PropertyEditForm({
   const addressLookup = usePropertyAddressLookup();
   const isAddressBlocked = addressLookup.isLookingUp || isZipCodeIncomplete(values.zipCode);
 
+  const [draftSource, setDraftSource] = useState(null);
+
   // Depois de salvar, o que foi gravado passa a ser o ponto de partida.
   if (savedValues !== valuesSource) {
     setValuesSource(savedValues);
     setValues(savedValues);
+    setErrors({});
+  }
+
+  // O rascunho revisado sobre a versão atual entra por cima dela.
+  if (restoredDraft && restoredDraft !== draftSource) {
+    setDraftSource(restoredDraft);
+    setValues(restoredDraft);
     setErrors({});
   }
 
@@ -136,6 +175,11 @@ export default function PropertyEditForm({
 
     const stepErrors = validatePropertyFormStep(step, values);
 
+    // Na edição, faltar o principal quer dizer que ele foi retirado (PROP 13.12).
+    if (stepErrors.managers === PROPERTY_FIELD_MESSAGES.managersPrimary) {
+      stepErrors.managers = PROPERTY_FIELD_MESSAGES.managersPrimaryRemoved;
+    }
+
     if (Object.keys(stepErrors).length > 0) {
       setErrors(stepErrors);
       return;
@@ -176,61 +220,90 @@ export default function PropertyEditForm({
 
   useHardwareBack(handleHardwareBack);
 
+  // PROP 13.12: retirado o principal, a moldura de erro e a mensagem aparecem
+  // na hora, sem esperar o salvamento; o aviso do topo continua só no envio.
+  const managers = values.managers ?? [];
+  const isPrimaryRemoved = managers.length > 0 && !managers.some((manager) => manager.primary);
+  const shownErrors =
+    isPrimaryRemoved && !errors.managers
+      ? { ...errors, managers: PROPERTY_FIELD_MESSAGES.managersPrimaryRemoved }
+      : errors;
+
+  const fieldHints = Object.fromEntries(
+    Object.entries(getRevisionMarks(revision, values)).map(([field, mark]) => [
+      field,
+      REVISION_HINTS[mark],
+    ]),
+  );
+
   return (
-    <View style={styles.container}>
-      <SectionSelect
-        label="Seção da edição"
-        onChange={handleSectionChange}
-        options={SECTION_OPTIONS}
-        value={section}
-      />
+    <View style={styles.screen}>
+      <KeyboardAwareScrollView
+        contentContainerStyle={styles.content}
+        extraBottomInset={24}
+        showsVerticalScrollIndicator={false}
+      >
+        {header}
 
-      <StepComponent
-        addressLookup={addressLookup}
-        currentStatus={currentStatus}
-        errors={errors}
-        isEditing
-        notice={getFormErrorNotice(errors)}
-        onChange={updateValue}
-        options={options}
-        propertyId={propertyId}
-        values={values}
-      />
+        {revision ? null : (
+          <SectionSelect
+            label="O que editar"
+            onChange={handleSectionChange}
+            options={SECTION_OPTIONS}
+            value={section}
+          />
+        )}
 
-      {submitError ? <InlineNotice message={submitError} /> : null}
-
-      <View style={styles.actions}>
-        <Button
-          buttonStyle={BUTTON_STYLES.OUTLINE}
-          disabled={isSubmitting}
-          label="Cancelar"
-          onPress={onCancel}
-          size={BUTTON_SIZES.LARGE}
-          style={[styles.actionButton, isSubmitting && styles.dimmed]}
-          textStyle={styles.actionText}
+        <StepComponent
+          addressLookup={addressLookup}
+          errors={shownErrors}
+          fieldHints={fieldHints}
+          isEditing
+          notice={getFormErrorNotice(errors, { action: "salvar" })}
+          onChange={updateValue}
+          options={options}
+          propertyId={propertyId}
+          values={values}
         />
-        <Button
-          disabled={!isDirty || isAddressBlocked}
-          label="Salvar alterações"
-          loading={isSubmitting}
-          loadingLabel="Enviando…"
-          onPress={handleSubmit}
-          size={BUTTON_SIZES.LARGE}
-          style={[
-            styles.actionButton,
-            (!isDirty || isAddressBlocked) && !isSubmitting && styles.dimmed,
-          ]}
-          textStyle={styles.actionText}
-        />
+
+        {submitError ? <InlineNotice message={submitError} /> : null}
+
+        {revision ? null : (
+          <Text style={styles.footnote}>As mudanças ficam no histórico da propriedade.</Text>
+        )}
+      </KeyboardAwareScrollView>
+
+      {/* Barra de ações fixa (PROP 05.29 e 13.15; FR-027). */}
+      <View style={styles.actionBar}>
+        <View style={styles.actions}>
+          <Button
+            buttonStyle={BUTTON_STYLES.CLEAR}
+            disabled={isSubmitting}
+            label="Cancelar"
+            onPress={onCancel}
+            size={BUTTON_SIZES.LARGE}
+            style={[styles.secondaryAction, isSubmitting && styles.dimmed]}
+            textStyle={styles.actionText}
+          />
+          <Button
+            disabled={!isDirty || isAddressBlocked}
+            label="Salvar alterações"
+            loading={isSubmitting}
+            loadingLabel="Salvando…"
+            onPress={handleSubmit}
+            size={BUTTON_SIZES.LARGE}
+            style={[
+              styles.primaryAction,
+              (!isDirty || isAddressBlocked) && !isSubmitting && styles.dimmed,
+            ]}
+            textStyle={styles.actionText}
+          />
+        </View>
       </View>
 
-      <Text style={styles.footnote}>
-        As alterações serão registradas no histórico da propriedade.
-      </Text>
-
-      {/* PROP 04.8: trocar de seção com algo por salvar pede o descarte. */}
+      {/* PROP 05.41: trocar de seção com algo por salvar pede o descarte. */}
       <AppModal
-        {...discardChangesDialog(() => openSection(pendingSection))}
+        {...propertyEditDiscardChangesDialog(() => openSection(pendingSection))}
         onRequestClose={() => setPendingSection(null)}
         visible={Boolean(pendingSection)}
       />
@@ -239,10 +312,34 @@ export default function PropertyEditForm({
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 16, paddingBottom: 20 },
-  actions: { gap: 16 },
-  actionButton: { borderRadius: 8 },
-  actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+  screen: { flex: 1 },
+  content: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    paddingHorizontal: 16,
+    paddingTop: 24,
+    paddingBottom: 20,
+    gap: 16,
+  },
+  actionBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.palette.grey[200],
+    backgroundColor: colors.surface.default,
+  },
+  actions: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  secondaryAction: { alignSelf: "auto", paddingHorizontal: 16 },
+  primaryAction: { flex: 1, alignSelf: "auto", borderRadius: 12 },
+  actionText: { ...fontVariants.inter.semiBold, fontSize: 16 },
   dimmed: { opacity: 0.5 },
   footnote: {
     ...typography.small,

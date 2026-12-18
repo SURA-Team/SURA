@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -85,6 +86,16 @@ DEFAULT_PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS = 300
 # `changePassword`: os mesmos valores do forgot e do reset (decisao de 2026-10-21, TASK-AUTH-039).
 DEFAULT_PASSWORD_CHANGE_RATE_LIMIT_MAX_REQUESTS = 5
 DEFAULT_PASSWORD_CHANGE_RATE_LIMIT_WINDOW_SECONDS = 300
+# Bloqueio do login por tentativas invalidas (SPEC-003, ADR-041, data-model.md): 5 falhas
+# consecutivas bloqueiam por 5 minutos; 15 minutos sem falha zeram a contagem; no maximo
+# um e-mail de aviso por hora.
+DEFAULT_LOGIN_LOCKOUT_MAX_FAILURES = 5
+DEFAULT_LOGIN_LOCKOUT_DURATION_SECONDS = 300
+DEFAULT_LOGIN_LOCKOUT_FAILURE_WINDOW_SECONDS = 900
+DEFAULT_LOGIN_LOCKOUT_NOTICE_INTERVAL_SECONDS = 3600
+# Redes dos proxies cujo `X-Forwarded-For` e aceito (SPEC-003, FR-008, R8). Vazio: a origem
+# e sempre o endereco da conexao.
+DEFAULT_TRUSTED_PROXY_CIDRS: tuple[str, ...] = ()
 DEFAULT_SURA_ENV = "local"
 DEFAULT_PASSWORD_RESET_EMAIL_SENDER_BACKEND = "noop"
 DEFAULT_PASSWORD_RESET_EMAIL_FROM = ""
@@ -175,6 +186,11 @@ class AuthSettings:
     password_change_rate_limit_window_seconds: int = (
         DEFAULT_PASSWORD_CHANGE_RATE_LIMIT_WINDOW_SECONDS
     )
+    login_lockout_max_failures: int = DEFAULT_LOGIN_LOCKOUT_MAX_FAILURES
+    login_lockout_duration_seconds: int = DEFAULT_LOGIN_LOCKOUT_DURATION_SECONDS
+    login_lockout_failure_window_seconds: int = DEFAULT_LOGIN_LOCKOUT_FAILURE_WINDOW_SECONDS
+    login_lockout_notice_interval_seconds: int = DEFAULT_LOGIN_LOCKOUT_NOTICE_INTERVAL_SECONDS
+    trusted_proxy_cidrs: tuple[str, ...] = DEFAULT_TRUSTED_PROXY_CIDRS
     sura_env: str = DEFAULT_SURA_ENV
     password_reset_email_sender_backend: str = DEFAULT_PASSWORD_RESET_EMAIL_SENDER_BACKEND
     password_reset_email_from: str = DEFAULT_PASSWORD_RESET_EMAIL_FROM
@@ -490,6 +506,31 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             "PASSWORD_CHANGE_RATE_LIMIT_WINDOW_SECONDS",
             DEFAULT_PASSWORD_CHANGE_RATE_LIMIT_WINDOW_SECONDS,
         ),
+        login_lockout_max_failures=_read_positive_int(
+            source,
+            "LOGIN_LOCKOUT_MAX_FAILURES",
+            DEFAULT_LOGIN_LOCKOUT_MAX_FAILURES,
+        ),
+        login_lockout_duration_seconds=_read_positive_int(
+            source,
+            "LOGIN_LOCKOUT_DURATION_SECONDS",
+            DEFAULT_LOGIN_LOCKOUT_DURATION_SECONDS,
+        ),
+        login_lockout_failure_window_seconds=_read_positive_int(
+            source,
+            "LOGIN_LOCKOUT_FAILURE_WINDOW_SECONDS",
+            DEFAULT_LOGIN_LOCKOUT_FAILURE_WINDOW_SECONDS,
+        ),
+        login_lockout_notice_interval_seconds=_read_positive_int(
+            source,
+            "LOGIN_LOCKOUT_NOTICE_INTERVAL_SECONDS",
+            DEFAULT_LOGIN_LOCKOUT_NOTICE_INTERVAL_SECONDS,
+        ),
+        trusted_proxy_cidrs=_read_cidr_tuple(
+            source,
+            "TRUSTED_PROXY_CIDRS",
+            DEFAULT_TRUSTED_PROXY_CIDRS,
+        ),
         sura_env=sura_env,
         password_reset_email_sender_backend=password_reset_email_sender_backend,
         password_reset_email_from=password_reset_email_from,
@@ -733,6 +774,40 @@ def _read_csv_tuple(
         return default
 
     return tuple(part.strip() for part in raw_value.split(",") if part.strip())
+
+
+def _read_cidr_tuple(
+    source: Mapping[str, str],
+    name: str,
+    default: tuple[str, ...],
+) -> tuple[str, ...]:
+    """Le redes IPv4 ou IPv6 separadas por virgula, na forma normalizada.
+
+    Um endereco sozinho vira a rede de um endereco so. Rede com bits de host ligados
+    (`10.0.0.1/16`) e recusada, para que um erro de digitacao nao amplie a rede confiavel.
+    """
+
+    raw_value = source.get(name)
+
+    if raw_value is None or not raw_value.strip():
+        return default
+
+    networks: list[str] = []
+
+    for part in raw_value.split(","):
+        candidate = part.strip()
+
+        try:
+            network = ipaddress.ip_network(candidate, strict=True)
+        except ValueError as exc:
+            raise ValueError(
+                f"{name} deve listar redes CIDR validas separadas por virgula; "
+                f"valor invalido: {candidate!r}."
+            ) from exc
+
+        networks.append(str(network))
+
+    return tuple(networks)
 
 
 def _validate_auth_dev_user_settings(

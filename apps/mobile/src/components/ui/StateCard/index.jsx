@@ -6,6 +6,17 @@ import { colors, fontVariants } from "@/theme";
 export const STATE_CARD_TONES = Object.freeze({
   BRAND: "brand",
   WARNING: "warning",
+  // Disco cinza: sem resultados e não encontrado nos frames de cargo (CARG
+  // 07.09 e 07.32) e nos estados de busca e de acesso (PROP 09.10, 09.11 e 09.48).
+  NEUTRAL: "neutral",
+});
+
+export const STATE_CARD_APPEARANCES = Object.freeze({
+  DEFAULT: "default",
+  // Cartões de estado dos frames de cargo (CARG 07.08 a 07.12, 07.32 e 07.33):
+  // ícone de 32, disco âmbar no aviso e botão de contorno de raio 12 sobre o
+  // fundo da tela (SPEC-007, D18).
+  FRAME: "frame",
 });
 
 const TONES = {
@@ -17,6 +28,27 @@ const TONES = {
     circle: colors.palette.yellow[50],
     icon: colors.palette.yellow[800],
   },
+  [STATE_CARD_TONES.NEUTRAL]: {
+    circle: colors.palette.grey[100],
+    icon: colors.palette.grey[600],
+  },
+};
+
+// Nos dois modos de frame, o ícone do disco cinza é grey 500.
+const PROPERTY_FRAME_TONES = {
+  ...TONES,
+  [STATE_CARD_TONES.NEUTRAL]: {
+    circle: colors.palette.grey[100],
+    icon: colors.palette.grey[500],
+  },
+};
+
+const FRAME_TONES = {
+  ...PROPERTY_FRAME_TONES,
+  [STATE_CARD_TONES.WARNING]: {
+    circle: colors.frames.warningSurface,
+    icon: colors.frames.warningIcon,
+  },
 };
 
 /**
@@ -25,9 +57,15 @@ const TONES = {
  * mesmos estados de setores e cargos).
  *
  * @param {string} icon nome do `Icon`.
- * @param {"brand" | "warning"} [tone] `STATE_CARD_TONES`.
+ * @param {"brand" | "warning" | "neutral"} [tone] `STATE_CARD_TONES`.
  * @param {{ label: string, onPress: () => void, primary?: boolean }} [action]
  *   botão único do cartão; contorno por padrão, preenchido com `primary`.
+ * @param {"default" | "frame"} [appearance] `STATE_CARD_APPEARANCES`, para os
+ *   frames de cargo.
+ * @param {"default" | "frame"} [variant] `frame` segue o "Estado" das páginas
+ *   SPEC 009 e SPEC 013 do Figma (PROP 09.10 e 09.48): 32 em cima e embaixo,
+ *   ícone de 32, título e frase com altura de linha 145% e botão com texto
+ *   em 16 e borda de 1,5.
  */
 export default function StateCard({
   icon,
@@ -35,32 +73,56 @@ export default function StateCard({
   title,
   description,
   action,
+  appearance = STATE_CARD_APPEARANCES.DEFAULT,
+  variant = "default",
   style,
 }) {
-  const config = TONES[tone] ?? TONES[STATE_CARD_TONES.BRAND];
+  const isJobTitleFrame = appearance === STATE_CARD_APPEARANCES.FRAME;
+  const isPropertyFrame = !isJobTitleFrame && variant === "frame";
+  const isFrame = isJobTitleFrame || isPropertyFrame;
+  const tones = isJobTitleFrame ? FRAME_TONES : isPropertyFrame ? PROPERTY_FRAME_TONES : TONES;
+  const config = tones[tone] ?? tones[STATE_CARD_TONES.BRAND];
+  const frameStyles = isJobTitleFrame ? jobTitleFrameStyles : propertyFrameStyles;
 
   return (
-    <View accessibilityLiveRegion="polite" style={[styles.card, style]}>
+    <View accessibilityLiveRegion="polite" style={[styles.card, isFrame && frameStyles.card, style]}>
       <View style={[styles.circle, { backgroundColor: config.circle }]}>
-        <Icon color={config.icon} name={icon} size={28} />
+        <Icon color={config.icon} name={icon} size={isFrame ? 32 : 28} />
       </View>
-      <Text accessibilityRole="header" style={styles.title}>
+      <Text accessibilityRole="header" style={[styles.title, isFrame && frameStyles.title]}>
         {title}
       </Text>
-      {description ? <Text style={styles.description}>{description}</Text> : null}
+      {description ? (
+        <Text style={[styles.description, isFrame && frameStyles.description]}>{description}</Text>
+      ) : null}
       {action ? (
         <Button
           buttonStyle={action.primary ? BUTTON_STYLES.PRIMARY : BUTTON_STYLES.OUTLINE}
           label={action.label}
           onPress={action.onPress}
           size={BUTTON_SIZES.LARGE}
-          style={[styles.action, !action.primary && styles.actionOutline]}
-          textStyle={styles.actionText}
+          style={[
+            styles.action,
+            !action.primary && styles.actionOutline,
+            isFrame && frameStyles.action,
+            isFrame && !action.primary && frameStyles.actionOutline,
+          ]}
+          textStyle={[styles.actionText, isFrame && frameStyles.actionText]}
         />
       ) : null}
     </View>
   );
 }
+
+// `variant="frame"`: valores do PROP 09.10 ("Estado — Setor ou propriedade não encontrados").
+const propertyFrameStyles = StyleSheet.create({
+  card: { paddingVertical: 32 },
+  title: { lineHeight: 26 },
+  description: { lineHeight: 20 },
+  action: { paddingHorizontal: 20, borderRadius: 12 },
+  actionOutline: { borderWidth: 1.5 },
+  actionText: { fontSize: 16, lineHeight: 20 },
+});
 
 const styles = StyleSheet.create({
   card: {
@@ -97,4 +159,15 @@ const styles = StyleSheet.create({
   action: { alignSelf: "center", paddingHorizontal: 24, borderRadius: 10 },
   actionOutline: { backgroundColor: colors.surface.default },
   actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+});
+
+// `STATE_CARD_APPEARANCES.FRAME` (CARG 07.08 a 07.12, 07.32 e 07.33).
+const jobTitleFrameStyles = StyleSheet.create({
+  card: { paddingVertical: 32 },
+  title: { lineHeight: 26 },
+  description: { lineHeight: 20 },
+  // Botão do tamanho do texto: 20 + 8 de cada lado, raio 12.
+  action: { paddingHorizontal: 28, borderRadius: 12 },
+  actionOutline: { borderWidth: 2, backgroundColor: "transparent" },
+  actionText: { fontSize: 16, lineHeight: 20 },
 });

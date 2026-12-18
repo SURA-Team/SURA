@@ -1,6 +1,10 @@
-import { FILE_READ_ACCESS_MS, FILE_STATUS } from "@/services/files/files-service";
+import {
+  FILE_CONTENT_TYPES,
+  FILE_READ_ACCESS_MS,
+  FILE_STATUS,
+} from "@/services/files/files-service";
 
-// Estados da pré-visualização (especificação de UX/UI de Arquivos, seção 7).
+// Estados da pré-visualização (ARQ 01.23 a 01.31).
 export const PREVIEW_STATE = Object.freeze({
   LOADING: "loading",
   READY: "ready",
@@ -13,12 +17,15 @@ export const PREVIEW_STATE = Object.freeze({
 });
 
 /**
- * Tipos exibidos na área de pré-visualização. Quais tipos têm pré-visualização
- * ainda está pendente na FEAT-ARQ-002; os quatro tipos aceitos são imagens, e
- * o HEIC é servido convertido para JPEG (ADR-015).
+ * Como o conteúdo aparece na pré-visualização (SPEC-001, FR-018): imagem, PDF ou
+ * `null`, para os tipos que mostram "Prévia indisponível" (ARQ 01.25). O HEIC é
+ * servido convertido para JPEG (ADR-015).
+ *
+ * @returns {"image" | "pdf" | null}
  */
-export function canPreviewContentType(contentType) {
-  return String(contentType ?? "").startsWith("image/");
+export function previewKindFor(contentType) {
+  if (contentType === FILE_CONTENT_TYPES.PDF) return "pdf";
+  return String(contentType ?? "").startsWith("image/") ? "image" : null;
 }
 
 /** Estado da tela para uma recusa de `getFile` ou de `getFilePreviewUrl`. */
@@ -39,7 +46,7 @@ export function previewStateForError(error) {
 export function previewStateForFile(file) {
   if (file.status === FILE_STATUS.REMOVED) return PREVIEW_STATE.UNAVAILABLE;
   if (file.status === FILE_STATUS.QUARANTINED) return PREVIEW_STATE.QUARANTINED;
-  if (!canPreviewContentType(file.contentType)) return PREVIEW_STATE.UNSUPPORTED;
+  if (!previewKindFor(file.contentType)) return PREVIEW_STATE.UNSUPPORTED;
   return null;
 }
 
