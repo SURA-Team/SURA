@@ -22,8 +22,12 @@ const SETTLE_DURATION = 220;
 const HORIZONTAL_ACTIVATION = 6;
 const VERTICAL_FAILURE = 10;
 
-/** Rótulo cuja cor vai da marca ao branco conforme o marcador se afasta. */
-function SegmentLabel({ index, label, position }) {
+/** Fundo escuro da marca, ou claro, como as abas de Minhas tarefas (TAR 36.01). */
+export const SEGMENTED_CONTROL_APPEARANCES = Object.freeze({ BRAND: "brand", SOFT: "soft" });
+
+/** Rótulo cuja cor vai da marca à do rótulo em repouso conforme o marcador se afasta. */
+function SegmentLabel({ index, isSelected, isSoft, label, position }) {
+  const restingColor = isSoft ? colors.palette.grey[600] : colors.text.onBrand;
   const colorStyle = useAnimatedStyle(() => {
     const distance = Math.min(Math.abs(position.get() - index), 1);
 
@@ -31,13 +35,16 @@ function SegmentLabel({ index, label, position }) {
       color: interpolateColor(
         distance,
         [0, 1],
-        [colors.brand.primary, colors.text.onBrand],
+        [colors.brand.primary, restingColor],
       ),
     };
   });
 
   return (
-    <Animated.Text numberOfLines={1} style={[styles.label, colorStyle]}>
+    <Animated.Text
+      numberOfLines={1}
+      style={[styles.label, isSoft && !isSelected && styles.softLabel, colorStyle]}
+    >
       {label}
     </Animated.Text>
   );
@@ -48,14 +55,20 @@ function SegmentLabel({ index, label, position }) {
  * marcador; para listas maiores, use `SelectField`.
  *
  * Controlado: o marcador sempre volta para onde `value` estiver.
+ *
+ * @param {"brand" | "soft"} [appearance] `SEGMENTED_CONTROL_APPEARANCES`.
+ * @param {boolean} [disabled] não troca; a aparência fica com quem usa, em `style`.
  */
 export default function SegmentedControl({
   options = [],
   value,
   onChange,
   accessibilityLabel,
+  appearance = SEGMENTED_CONTROL_APPEARANCES.BRAND,
+  disabled = false,
   style,
 }) {
+  const isSoft = appearance === SEGMENTED_CONTROL_APPEARANCES.SOFT;
   const count = options.length;
   const selectedIndex = Math.max(
     options.findIndex((option) => option.value === value),
@@ -79,7 +92,7 @@ export default function SegmentedControl({
   function commitIndex(index) {
     const option = options[index];
 
-    if (option && option.value !== value) {
+    if (option && option.value !== value && !disabled) {
       onChange?.(option.value);
       return;
     }
@@ -91,6 +104,7 @@ export default function SegmentedControl({
   }
 
   const pan = Gesture.Pan()
+    .enabled(!disabled)
     .activeOffsetX([-HORIZONTAL_ACTIVATION, HORIZONTAL_ACTIVATION])
     .failOffsetY([-VERTICAL_FAILURE, VERTICAL_FAILURE])
     .onBegin((event) => {
@@ -133,6 +147,7 @@ export default function SegmentedControl({
     });
 
   const tap = Gesture.Tap()
+    .enabled(!disabled)
     .maxDistance(10)
     .onEnd((event, success) => {
       if (!success) return;
@@ -154,7 +169,7 @@ export default function SegmentedControl({
     <View
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="tablist"
-      style={[styles.container, style]}
+      style={[styles.container, isSoft && styles.softContainer, style]}
     >
       <GestureDetector gesture={Gesture.Race(pan, tap)}>
         <View
@@ -165,7 +180,7 @@ export default function SegmentedControl({
           }
           style={styles.track}
         >
-          <Animated.View pointerEvents="none" style={[styles.thumb, thumbStyle]} />
+          <Animated.View pointerEvents="none" style={[styles.thumb, isSoft && styles.softThumb, thumbStyle]} />
 
           {options.map((option, index) => (
             // O toque é tratado pelo gesto; aqui fica só a acessibilidade.
@@ -173,14 +188,16 @@ export default function SegmentedControl({
               accessibilityActions={[{ name: "activate" }]}
               accessibilityLabel={option.label}
               accessibilityRole="tab"
-              accessibilityState={{ selected: index === selectedIndex }}
+              accessibilityState={{ disabled, selected: index === selectedIndex }}
               accessible
               key={String(option.value)}
               onAccessibilityAction={() => commitIndex(index)}
-              style={styles.segment}
+              style={[styles.segment, isSoft && styles.softSegment]}
             >
               <SegmentLabel
                 index={index}
+                isSelected={index === selectedIndex}
+                isSoft={isSoft}
                 label={option.label}
                 position={position}
               />
@@ -218,4 +235,8 @@ const styles = StyleSheet.create({
     ...typography.p,
     ...fontVariants.inter.semiBold,
   },
+  softContainer: { borderRadius: 12, backgroundColor: colors.surface.tintStrong },
+  softThumb: { borderRadius: 10 },
+  softSegment: { minHeight: 44, paddingHorizontal: 4 },
+  softLabel: { ...fontVariants.inter.medium },
 });

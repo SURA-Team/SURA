@@ -135,8 +135,10 @@ describe("tasks-service pelo mock", () => {
       reminder: true,
       createdById: "user-2",
       assigneeId: "user-2",
+      returned: false,
       overdue: false,
       createdAt: expect.any(String),
+      version: 1,
     });
   });
 
@@ -196,7 +198,7 @@ describe("tasks-service pelo mock", () => {
   it("só quem criou vê o lembrete; os demais recebem TASK_NOT_FOUND", async () => {
     const task = await tasks.createTask({ title: "Conferir o cofre" }, "chave-1", ANA);
 
-    await expect(tasks.getTask(task.id, ANA)).resolves.toEqual(task);
+    await expect(tasks.getTask(task.id, ANA)).resolves.toMatchObject(task);
     await expectApiError(tasks.getTask(task.id, BRUNO), {
       status: 404,
       code: TASK_ERROR_CODES.TASK_NOT_FOUND,
@@ -208,7 +210,7 @@ describe("tasks-service pelo mock", () => {
     const task = await tasks.createTask({ title: "Repor toalhas", assigneeId: "user-3" }, "k", ANA);
 
     expect(task).toMatchObject({ reminder: false, createdById: "user-2", assigneeId: "user-3" });
-    await expect(tasks.getTask(task.id, BRUNO)).resolves.toEqual(task);
+    await expect(tasks.getTask(task.id, BRUNO)).resolves.toMatchObject(task);
     await expectApiError(tasks.getTask(task.id, OUTRA_PROPRIEDADE), { status: 404 });
   });
 

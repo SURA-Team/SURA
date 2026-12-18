@@ -13,7 +13,8 @@ export const PAGE_HEADING_APPEARANCES = Object.freeze({
  * Topo das telas internas dos wireframes de Estrutura Organizacional: o link
  * "Voltar", o título e o subtítulo opcional (PROP 02.1, 03, 04.1 e 05).
  *
- * Sem `onBack`, o link não aparece.
+ * Sem `onBack`, o link não aparece. Sem `title`, só o link: a tela mostra o título
+ * em outro lugar (TAR 36.11).
  *
  * @param {string} [backIconColor] cor da seta do "Voltar"; nos frames de cargo
  *   a seta é azul-marinho como o texto (CARG 07.14 e 07.27). Sem ela, a seta é
@@ -53,9 +54,11 @@ export default function PageHeading({
           <Text style={[styles.backLabel, isFrame && styles.backLabelFrame]}>{backLabel}</Text>
         </Pressable>
       ) : null}
-      <Text accessibilityRole="header" style={[styles.title, isFrame && styles.titleFrame]}>
-        {title}
-      </Text>
+      {title ? (
+        <Text accessibilityRole="header" style={[styles.title, isFrame && styles.titleFrame]}>
+          {title}
+        </Text>
+      ) : null}
       {subtitle ? (
         <Text style={[styles.subtitle, isFrame && styles.subtitleFrame]}>{subtitle}</Text>
       ) : null}

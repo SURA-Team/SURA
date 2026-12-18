@@ -1,9 +1,9 @@
-"""Modelos SQLAlchemy do banco `sura_tarefas` (data-model.md da SPEC-035).
+"""Modelos SQLAlchemy do banco `sura_tarefas` (data-model.md da SPEC-035 e da SPEC-036).
 
 Usuario, propriedade, setor, conversa e mensagem sao de outros servicos: ficam como texto
 opaco de ate 64 caracteres, sem chave estrangeira entre bancos. As restricoes e os indices
-ficam na migracao `tar001a` e sao repetidos aqui para que os modelos descrevam o banco por
-inteiro.
+ficam nas migracoes `tar001a` e `tar002a` e sao repetidos aqui para que os modelos descrevam
+o banco por inteiro.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
     Time,
     UniqueConstraint,
@@ -38,6 +39,7 @@ TITLE_MAX_LENGTH = 200
 DESCRIPTION_MAX_LENGTH = 4000
 EXTERNAL_ID_MAX_LENGTH = 64
 IDEMPOTENCY_KEY_MAX_LENGTH = 255
+RETURN_REASON_MAX_LENGTH = 500
 
 
 class TaskModel(Base):
@@ -59,6 +61,21 @@ class TaskModel(Base):
         CheckConstraint(
             "due_time IS NULL OR due_date IS NOT NULL", name="ck_tasks_due_time_with_date"
         ),
+        # Devolucao (SPEC-036, D5): os tres dados juntos, e so a devolvida sem responsavel.
+        CheckConstraint(
+            "(returned_by IS NULL) = (returned_at IS NULL)"
+            " AND (returned_at IS NULL) = (return_reason IS NULL)",
+            name="ck_tasks_return_complete",
+        ),
+        CheckConstraint(
+            "(assignee_id IS NULL) = (returned_at IS NOT NULL)",
+            name="ck_tasks_assignee_or_returned",
+        ),
+        CheckConstraint(
+            "deletion_reason IN ('assignee_inactivated', 'deleted_by_creator')",
+            name="ck_tasks_deletion_reason",
+        ),
+        CheckConstraint("version >= 1", name="ck_tasks_version"),
         # Reconciliacao e listas da SPEC-036: so as tarefas em aberto.
         Index(
             "ix_tasks_open_assignee",
@@ -66,8 +83,21 @@ class TaskModel(Base):
             postgresql_where=text("status <> 'done' AND deleted_at IS NULL"),
         ),
         Index("ix_tasks_created_by", "created_by"),
-        # Expurgo (D14).
-        Index("ix_tasks_retention", func.coalesce(text("completed_at"), text("deleted_at"))),
+        # Concluidas recentes de Minhas tarefas (SPEC-036, D3).
+        Index(
+            "ix_tasks_done_assignee",
+            "assignee_id",
+            text("completed_at DESC"),
+            postgresql_where=text("status = 'done' AND deleted_at IS NULL"),
+        ),
+        Index(
+            "ix_tasks_done_created_by",
+            "created_by",
+            text("completed_at DESC"),
+            postgresql_where=text("status = 'done' AND deleted_at IS NULL"),
+        ),
+        # Expurgo (SPEC-035, D14): a guarda da excluida conta da exclusao (SPEC-036, D24).
+        Index("ix_tasks_retention", func.coalesce(text("deleted_at"), text("completed_at"))),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -77,7 +107,10 @@ class TaskModel(Base):
     )
     status: Mapped[str] = mapped_column(String(16), nullable=False)
     created_by: Mapped[str] = mapped_column(String(EXTERNAL_ID_MAX_LENGTH), nullable=False)
-    assignee_id: Mapped[str] = mapped_column(String(EXTERNAL_ID_MAX_LENGTH), nullable=False)
+    # Nulo so na tarefa devolvida.
+    assignee_id: Mapped[str | None] = mapped_column(
+        String(EXTERNAL_ID_MAX_LENGTH), nullable=True
+    )
     assignee_property_id: Mapped[str | None] = mapped_column(
         String(EXTERNAL_ID_MAX_LENGTH), nullable=True
     )
@@ -107,6 +140,15 @@ class TaskModel(Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     deletion_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # Controle otimista (SPEC-036, D4): soma 1 a cada alteracao, da pessoa ou do sistema.
+    version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    returned_by: Mapped[str | None] = mapped_column(
+        String(EXTERNAL_ID_MAX_LENGTH), nullable=True
+    )
+    returned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    return_reason: Mapped[str | None] = mapped_column(
+        String(RETURN_REASON_MAX_LENGTH), nullable=True
+    )
 
 
 class TaskHistoryModel(Base):

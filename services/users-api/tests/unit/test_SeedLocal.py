@@ -254,7 +254,7 @@ def test_SemOCatalogoDeTarefasAvisaUmaVezSo(factory, capsys) -> None:
     assert capsys.readouterr().out.count(MISSING_TASKS_PERMISSION_MESSAGE) == 1
 
 
-def test_ComOCatalogoDeTarefasTodosOsPerfisLocaisRecebemAsDuasSemDuplicar(
+def test_ComOCatalogoDeTarefasTodosOsPerfisLocaisRecebemAsTresSemDuplicar(
     factory, capsys
 ) -> None:
     _register_tasks_permissions(factory)
@@ -262,6 +262,7 @@ def test_ComOCatalogoDeTarefasTodosOsPerfisLocaisRecebemAsDuasSemDuplicar(
     seed_local_users(LOCAL, factory)
     seed_local_users(LOCAL, factory)
 
+    assert TASKS_PERMISSIONS == ("tasks.tasks.create", "tasks.tasks.read", "tasks.tasks.update")
     assert MISSING_TASKS_PERMISSION_MESSAGE not in capsys.readouterr().out
     with factory() as session:
         grants = session.execute(
