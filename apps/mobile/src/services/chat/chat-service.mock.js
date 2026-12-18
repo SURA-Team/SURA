@@ -6,6 +6,7 @@ import {
   buildInitialChatConversations,
   buildInitialChatMembers,
   buildInitialChatMessages,
+  buildInitialChatMutes,
   chatPropertyOf,
   MOCK_CHAT_CONVERSATION_IDS,
   namedPropertyOf,
@@ -141,6 +142,15 @@ export function resetChatMock() {
   loadInitialReceipts();
 
   for (const member of members.values()) syncAutomaticChannels(member, null);
+  loadInitialMutes();
+}
+
+/** Silêncios de exemplo (SPEC-028, T002), sempre sem prazo. */
+function loadInitialMutes() {
+  for (const { conversationId, userId, duration } of buildInitialChatMutes()) {
+    const period = currentPeriod(conversationId, userId);
+    if (period) mutes.set(period, { duration });
+  }
 }
 
 /**

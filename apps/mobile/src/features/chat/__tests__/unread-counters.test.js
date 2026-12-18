@@ -6,14 +6,29 @@
 // - o modelo: o contador da linha a partir do servidor, das mensagens que
 //   chegaram e do evento;
 // - o hook `useUnreadCounters`, com dependências falsas: soma local,
-//   `notificationState.updated`, reconexão e sem conexão (último valor).
+//   `notificationState.updated`, reconexão e sem conexão (último valor);
+// - as telas (T014): o número na linha, cinza e com o sino cortado na
+//   silenciada, e o total na aba "Conversas" (CHAT 28.01).
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
+jest.setTimeout(20000);
+
+const mockSession = { user: null };
+
 jest.mock("expo-router", () => {
   const { useEffect } = require("react");
-  return { useFocusEffect: (effect) => useEffect(effect, [effect]) };
+  return {
+    router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false },
+    useFocusEffect: (effect) => useEffect(effect, [effect]),
+    useLocalSearchParams: () => ({}),
+  };
 });
+jest.mock("@/hooks/useHardwareBack", () => () => {});
+jest.mock("@/hooks/useAuth", () => () => ({
+  user: mockSession.user,
+  session: { sessionInactivityTimeout: 1800 },
+}));
 jest.mock("expo-network", () => ({
   getNetworkStateAsync: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
   addNetworkStateListener: jest.fn(() => ({ remove: jest.fn() })),
@@ -73,7 +88,9 @@ describe("mock de cliente: contadores (T002)", () => {
 
   test("o total soma as conversas da lista; chegar mensagem soma 1 (cenário 1.1)", async () => {
     const page = await chatService.listConversations({ limit: 100 }, ADMIN);
-    const sum = page.items.reduce((total, item) => total + (item.unreadCount ?? 0), 0);
+    const sum = page.items
+      .filter((item) => !item.mute)
+      .reduce((total, item) => total + (item.unreadCount ?? 0), 0);
 
     expect(await chatService.getChatUnreadSummary(ADMIN)).toEqual({ unreadTotal: sum });
 
@@ -386,5 +403,106 @@ describe("useUnreadCounters", () => {
 
     expect(events.size).toBe(0);
     expect(resyncs.size).toBe(0);
+  });
+});
+
+// --- Telas (T014) ---------------------------------------------------------------
+
+const { Text } = require("react-native");
+const Icon = require("@/components/ui/Icon").default;
+const ConversationRow = require("@/features/chat/components/ConversationRow").default;
+const { colors } = require("@/theme");
+
+const textsIn = (node) =>
+  node.findAllByType(Text).map((item) => [item.props.children].flat().join(""));
+const flat = (node) => Object.assign({}, ...[node.props.style].flat(3).filter(Boolean));
+
+describe("linha da conversa (CHAT 28.01)", () => {
+  let tree;
+  const base = {
+    id: "c1",
+    type: "group",
+    name: "Recepção — Turno da noite",
+    lastActivityAt: new Date().toISOString(),
+    lastSeq: 5,
+    readOnly: false,
+    viewer: {},
+  };
+
+  function render(conversation) {
+    act(() => {
+      tree = create(<ConversationRow conversation={conversation} onPress={jest.fn()} />);
+    });
+  }
+
+  afterEach(() => {
+    act(() => tree?.unmount());
+    tree = null;
+  });
+
+  test("mostra o número de não lidas (cenário 1.1)", () => {
+    render({ ...base, hasUnread: true, unreadCount: 2 });
+
+    expect(textsIn(tree.root)).toContain("2");
+    expect(tree.root.findAllByProps({ accessibilityRole: "button" })[0].props.accessibilityLabel).toContain(
+      "2 mensagens não lidas",
+    );
+    const badge = tree.root.findAllByProps({ accessibilityLabel: "Mensagem não lida" }).at(-1);
+    expect(flat(badge).backgroundColor).toBe(colors.palette.primary[600]);
+  });
+
+  test("na silenciada, o número fica cinza e aparece o sino cortado (cenário 1.3)", () => {
+    render({ ...base, hasUnread: true, unreadCount: 12, mute: { duration: MUTE_DURATION.ALWAYS } });
+
+    expect(textsIn(tree.root)).toContain("12");
+    const badge = tree.root.findAllByProps({ accessibilityLabel: "Mensagem não lida" }).at(-1);
+    expect(flat(badge).backgroundColor).toBe(colors.palette.grey[200]);
+    expect(tree.root.findAllByType(Icon).map((node) => node.props.name)).toContain("bell-off");
+    expect(tree.root.findAllByProps({ accessibilityRole: "button" })[0].props.accessibilityLabel).toContain("silenciada");
+  });
+
+  test("silenciada sem não lidas: só o sino cortado", () => {
+    render({ ...base, hasUnread: false, unreadCount: 0, mute: { duration: MUTE_DURATION.ALWAYS } });
+
+    expect(tree.root.findAllByProps({ accessibilityLabel: "Mensagem não lida" })).toHaveLength(0);
+    expect(tree.root.findAllByType(Icon).map((node) => node.props.name)).toContain("bell-off");
+  });
+
+  test("sem não lidas, sem número", () => {
+    render({ ...base, hasUnread: false, unreadCount: 0 });
+
+    expect(tree.root.findAllByProps({ accessibilityLabel: "Mensagem não lida" })).toHaveLength(0);
+    expect(tree.root.findAllByType(Icon).map((node) => node.props.name)).not.toContain("bell-off");
+  });
+});
+
+describe("lista de conversas: total na aba (CHAT 28.01)", () => {
+  let tree;
+
+  beforeEach(() => chatMock.resetChatMock());
+
+  afterEach(() => {
+    act(() => tree?.unmount());
+    tree = null;
+  });
+
+  test("a aba \"Conversas\" mostra o total sem as silenciadas; a linha silenciada, o sino cortado", async () => {
+    const ConversationListScreen = require("../../../app/chat/index").default;
+    mockSession.user = { id: ADMIN.userId, roles: ADMIN.roles };
+    await act(async () => {
+      tree = create(<ConversationListScreen />);
+    });
+    await settle();
+
+    const { unreadTotal } = await chatService.getChatUnreadSummary(ADMIN);
+    expect(unreadTotal).toBeGreaterThan(0);
+    expect(
+      tree.root.findAllByProps({ accessibilityRole: "tab", accessibilityLabel: `Conversas, ${unreadTotal}` }).length,
+    ).toBeGreaterThan(0);
+
+    const rows = tree.root.findAllByType(ConversationRow);
+    const general = rows.find((row) => row.props.conversation.id === IDS.general);
+    expect(general.props.conversation.mute).toBeDefined();
+    expect(general.findAllByType(Icon).map((node) => node.props.name)).toContain("bell-off");
   });
 });

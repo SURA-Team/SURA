@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import { BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
+import OptionSheet from "@/components/ui/OptionSheet";
 import { ChatLoadFailure } from "@/features/chat/components/ChatLoadStates";
 import { FloatingNotice, OfflineBanner } from "@/features/chat/components/ChatParts";
 import Composer from "@/features/chat/components/Composer";
@@ -22,6 +23,8 @@ import useMessageChangeActions, {
 import { messageInfoSectionOf } from "@/features/chat/components/MessageActions/info-section";
 import useSavedMessageActions from "@/features/chat/components/MessageActions/saved-sections";
 import MessageBubble from "@/features/chat/components/MessageBubble";
+import MuteDurationSheet from "@/features/chat/components/MuteDurationSheet";
+import MutedBanner from "@/features/chat/components/MutedBanner";
 import PinnedBanner from "@/features/chat/components/PinnedBanner";
 import { AuthorizeBanner, RequestFooter } from "@/features/chat/components/RequestParts";
 import {
@@ -50,6 +53,7 @@ import {
 import { deletionConnectionErrorOf, deletionRefusalOf } from "@/features/chat/message-change-feedback";
 import { awaitingAcceptanceNoticeOf, rememberMessageForInfo } from "@/features/chat/message-info-model";
 import { SEND_REFUSAL, unreadDividerOf } from "@/features/chat/message-model";
+import { mutedBannerTextOf, muteSubtitleOf, muteSuccessOf } from "@/features/chat/mute-presentation";
 import { setOpenConversation } from "@/features/chat/open-conversation";
 import {
   ACCEPTED_NOTICE,
@@ -67,6 +71,7 @@ import {
   restrictedReadOnlyOf,
 } from "@/features/chat/request-model";
 import useConversationMessages, { LOAD_STATUS } from "@/features/chat/useConversationMessages";
+import useConversationMute from "@/features/chat/useConversationMute";
 import useFavoriteMessage from "@/features/chat/useFavoriteMessage";
 import usePinnedMessages from "@/features/chat/usePinnedMessages";
 import useMessageDeletion, { DELETION_KIND } from "@/features/chat/useMessageDeletion";
@@ -296,6 +301,15 @@ export default function ConversationScreen() {
   const deletionRefusal = refusal ? { ...refusal, onDismiss: deletion.cancel } : undefined;
   // Fixadas no topo e ações desta spec no menu (SPEC-034, CHAT 34.01 a 34.05).
   const pinned = usePinnedMessages(conversationId, context, { conversation });
+  // Silêncio da conversa (SPEC-028, T021; CHAT 28.05 a 28.07): menu do "⋮",
+  // folha do período, aviso de sucesso, faixa com "Ativar avisos" e o sino
+  // cortado no cabeçalho.
+  const mute = useConversationMute(conversationId, context, { conversation });
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [muteSheetOpen, setMuteSheetOpen] = useState(false);
+  const [muteNotice, setMuteNotice] = useState(null);
+  const hideMuteNotice = useCallback(() => setMuteNotice(null), []);
+  const [isUnmuting, setIsUnmuting] = useState(false);
   const openPinnedList = useCallback(
     () => router.push(`/chat/${encodeURIComponent(conversationId)}/pinned`),
     [conversationId],
@@ -407,6 +421,40 @@ export default function ConversationScreen() {
   const openDetails = isDirect
     ? undefined
     : () => router.push(`/chat/${encodeURIComponent(conversationId)}/details`);
+  // SPEC-028: o "⋮" abre o menu da conversa, com o silêncio, para quem
+  // participa; quem não participa mais não silencia e segue com o detalhe.
+  const canMute = !isFormerParticipant(conversation);
+  const menuOptions = [
+    ...(openDetails ? [{ value: "details", label: "Detalhes" }] : []),
+    { value: "mute", label: mute.isMuted ? "Ativar avisos" : "Silenciar conversa" },
+  ];
+
+  async function activateNotifications() {
+    if (isUnmuting) return;
+
+    setIsUnmuting(true);
+    try {
+      await mute.unmute();
+    } catch {
+      // O frame não desenha a falha: a faixa continua, e o toque pode repetir.
+    } finally {
+      setIsUnmuting(false);
+    }
+  }
+
+  function selectMenuOption(option) {
+    setMenuOpen(false);
+    if (option.value === "details") openDetails?.();
+    if (option.value !== "mute") return;
+    if (mute.isMuted) activateNotifications();
+    else setMuteSheetOpen(true);
+  }
+
+  async function confirmMute(duration) {
+    const result = await mute.muteFor(duration);
+    setMuteSheetOpen(false);
+    setMuteNotice(muteSuccessOf(result));
+  }
 
   // SPEC-026 (T046): faixa de quem só lê pela saída (CHAT 26.08 a 26.10) ou
   // pelo canal de propriedade inativada (CHAT 22.19).
@@ -472,11 +520,13 @@ export default function ConversationScreen() {
     createdNotice ??
     requestNotice ??
     editedNotice ??
+    muteNotice ??
     flushedNotice ??
     (waitsForFlush ? null : reconnectedNotice);
   let hideFloatingNotice = createdNotice ? hideCreatedNotice : hideFlushedAndReconnected;
   if (!createdNotice && editedNotice) hideFloatingNotice = hideEditedNotice;
   if (!createdNotice && requestNotice) hideFloatingNotice = hideRequestNotice;
+  if (!createdNotice && !requestNotice && !editedNotice && muteNotice) hideFloatingNotice = hideMuteNotice;
   const requestConfirmation =
     confirming === "delete"
       ? deleteConfirmationOf(conversation)
@@ -490,15 +540,22 @@ export default function ConversationScreen() {
   if (!subtitle && isRestricted) {
     subtitle = [conversation.counterpart?.jobTitle?.name, RESTRICTED_SUBTITLE].filter(Boolean).join(DETAIL_SEPARATOR);
   }
+  // SPEC-028 (CHAT 28.06 e 28.07): "Grupo · Silenciada até hoje, 18:31".
+  if (!subtitle && mute.isMuted) subtitle = muteSubtitleOf(conversation, mute.mute);
 
   return (
     <View style={styles.screen}>
       <ConversationHeader
         conversation={conversation}
+        muted={mute.isMuted}
         onBack={leave}
         onOpenDetails={openDetails}
+        onOpenMenu={canMute ? () => setMenuOpen(true) : undefined}
         subtitle={subtitle}
       />
+      {mute.isMuted && canMute ? (
+        <MutedBanner disabled={isUnmuting} onActivate={activateNotifications} text={mutedBannerTextOf(mute.mute)} />
+      ) : null}
       <PinnedBanner
         onOpenList={openPinnedList}
         onPress={jumpToPinned}
@@ -572,7 +629,11 @@ export default function ConversationScreen() {
             viewerId={context.userId}
           />
         )}
-        <FloatingNotice message={floatingNotice} onHide={hideFloatingNotice} />
+        <FloatingNotice
+          isProminent={Boolean(muteNotice) && floatingNotice === muteNotice}
+          message={floatingNotice}
+          onHide={hideFloatingNotice}
+        />
       </View>
       <ReadOnlyBar bar={readOnlyBar} />
       {footerNotice && !readOnlyBar ? (
@@ -619,6 +680,21 @@ export default function ConversationScreen() {
         sections={actionSections}
       />
       {savedActions.overlays}
+      {/* SPEC-028 (T021): menu do "⋮" e folha do período (CHAT 28.05). */}
+      {menuOpen ? (
+        <OptionSheet
+          onClose={() => setMenuOpen(false)}
+          onSelect={selectMenuOption}
+          options={menuOptions}
+          title="Opções da conversa"
+          visible
+        />
+      ) : null}
+      <MuteDurationSheet
+        onClose={() => setMuteSheetOpen(false)}
+        onConfirm={confirmMute}
+        visible={muteSheetOpen}
+      />
       {/* Na solicitação, a confirmação é a de arquivar ou excluir; quem a recebe ainda não
           tem mensagem própria para apagar. */}
       {requestActions ? (
