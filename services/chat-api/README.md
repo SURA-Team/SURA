@@ -168,6 +168,15 @@ python -m chat_api.jobs.backfill_search_text
 | --- | --- |
 | `CHAT_SEARCH_BACKFILL_BATCH_SIZE` | Mensagens por lote do `chat-search-backfill` (padrão 500, de 1 a 10.000). |
 
+## Não lidas e silêncio
+
+A [SPEC-028 — Notificações e silenciar conversa](../../specs/028-notificacoes/spec.md) acrescenta, no bloco A do [plano](../../specs/028-notificacoes/plan.md), `unreadCount` e `mute` em `listConversations` e `getConversation`, as operações `getChatUnreadSummary` (`GET /chat/unread-summary`), `muteConversation` e `unmuteConversation` (`PUT` e `DELETE /chat/conversations/{conversationId}/mute`) do [Contrato OpenAPI de Chat](../../docs/04-contratos/openapi/chat.openapi.yaml) e o evento `notificationState.updated` do [Contrato WebSocket de Chat](../../docs/04-contratos/websocket/chat.asyncapi.yaml). Os avisos por push são do bloco B, sobre o Serviço de Notificações (SPEC-040).
+
+- **Tabela `conversation_mutes`** (migração `20261218_chat_s028_silencio`): um silêncio por período de participação (`participant_id`, com `ON DELETE CASCADE`), com `duration`, `muted_until` (nulo só em `always`) e `muted_at`. O silêncio vencido não é apagado por rotina: a consulta só considera o vigente (`duration = 'always'` ou `muted_until > now()`), e silenciar de novo substitui a linha. Quem sai e volta à conversa começa sem silêncio, porque o período é outro.
+- **Onde fica a regra:** o prazo, em `domain/mute.py`; a gravação e as consultas, em `infrastructure/postgres_mute_repository.py`; os casos de uso e o total, em `application/notification_state_service.py`; as rotas, em `api/routes/notifications.py`.
+- **Contador e total:** `unreadCount` é `last_seq - last_read_seq` do período vigente (zero para quem saiu). O total soma os períodos vigentes sem as conversas silenciadas e só com `request_status` nulo ou `accepted`: Solicitações, Arquivadas e excluídas ficam de fora.
+- **Aviso `notificationState`:** `markConversationRead` (só quando a marca avança), `muteConversation` e `unmuteConversation` (só quando havia silêncio vigente) mandam, na mesma transação, `pg_notify('chat_realtime', ...)` com o tipo `notificationState` e só identificadores. Os avisos da mesma pessoa entram numa fila própria (`notice_queue_key`), e `application/notification_state_fanout.py` lê o estado na hora e entrega `notificationState.updated` só às conexões dela, em qualquer instância. A mensagem nova não gera o evento: o aplicativo soma sozinho.
+
 ## Como rodar
 
 Com o Compose da raiz, o serviço sobe com o banco, as migrações (`chat-api-init`), o registro do catálogo (`chat-api-catalogo`) e as rotinas `chat-member-reconciliation`, `chat-message-purge` e `chat-search-backfill`; o acesso é pelo gateway, em `/api/v1/chat/`. Veja o [README da raiz](../../README.md).

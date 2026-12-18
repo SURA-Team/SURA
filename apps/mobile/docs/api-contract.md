@@ -877,6 +877,25 @@ categorias não têm evento.
 O código não diverge do contrato nas operações das mensagens fixadas, favoritas
 e categorias.
 
+### Não lidas e silêncio (SPEC-028)
+
+`chat-service.js` consome, pela API real ou pelo mock, as três operações da SPEC-028 do
+[Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml), todas
+autenticadas, e lê `unreadCount` e `mute` de `listConversations` e `getConversation`.
+
+| Função | Operação |
+| --- | --- |
+| `getChatUnreadSummary` | `GET /chat/unread-summary`; devolve `{ unreadTotal }`, o número da aba "Conversas" |
+| `muteConversation` | `PUT /chat/conversations/{conversationId}/mute`, com `duration` (`MUTE_DURATION`); devolve o silêncio vigente |
+| `unmuteConversation` | `DELETE /chat/conversations/{conversationId}/mute` (HTTP 204) |
+
+`useUnreadCounters` busca o total a cada foco da lista e ao reconectar, soma 1 na linha
+(e no total, se a conversa não está silenciada) ao receber `message.created` de outro
+autor fora da conversa aberta e troca a linha e o total pelos valores do evento
+`notificationState.updated`. Sem conexão, fica o último valor; nada é guardado no
+aparelho (DEC-017 q4). `useConversationMute` silencia, tira o silêncio e acompanha o
+evento vindo de outro aparelho.
+
 ## Sessão e refresh
 
 Validades, rotação e revogação estão definidas no
@@ -973,3 +992,4 @@ código ainda precisa mudar.
 | 2026-12-09 | Revisão da SPEC-013 com os frames PROP 13.01 a 13.30: `jobTitleName` e `linkPropertyName` nos responsáveis, nos candidatos e nos responsáveis que ficam do 409 do principal; `details.properties` no 409 do último responsável; escolha do novo principal depois do primeiro envio, com `primaryManagers` no reenvio (research D10 a D12) | Só campos opcionais a mais; sem impacto nas operações existentes |
 | 2026-12-14 | Formatação e prévia de links no Chat: `createLinkPreview`, `getLinkPreviewImage` e `linkPreviewId` opcional em `sendMessage` (SPEC-032) | Compatível: operações novas e campos opcionais |
 | 2026-12-14 | Mensagens fixadas, favoritas e categorias: as 11 operações da tag "Mensagens fixadas e salvas", `pinnedMessages` e `viewer.canPinMessages` em `getConversation`, `viewerMarks` nas mensagens e o evento `conversation.pinnedMessagesUpdated` (SPEC-034) | Compatível: operações novas e campos opcionais |
+| 2026-12-18 | Não lidas e silêncio no Chat: `getChatUnreadSummary`, `muteConversation`, `unmuteConversation`, `unreadCount` e `mute` nas conversas e o evento `notificationState.updated` (SPEC-028, bloco A) | Compatível: operações novas e campos opcionais |

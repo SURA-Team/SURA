@@ -4,7 +4,7 @@
 # Status: aprovado
 # atualizado_em: 2026-12-18
 # Tasks: SPEC-024, SPEC-025, SPEC-028, SPEC-031, SPEC-034
-# Origem da alteração: SPEC-028 — Notificações e silenciar conversa: o evento `notificationState.updated`, enviado só aos aparelhos do próprio colaborador quando o contador ou o silêncio de uma conversa muda, conforme o plano da spec (`specs/028-notificacoes/plan.md`). Só acréscimo. Versão 0.4.0.
+# Origem da alteração: SPEC-028 — Notificações e silenciar conversa: o evento `notificationState.updated`, enviado só aos aparelhos do próprio colaborador quando o contador ou o silêncio de uma conversa muda, conforme o plano da spec (`specs/028-notificacoes/plan.md`). Só acréscimo. Com o código do bloco A da spec (2026-12-18), o evento passa a `IMPLEMENTADO`. Versão 0.4.0.
 # Origem da alteração: SPEC-034 — Mensagens fixadas, favoritas e categorias: o evento `conversation.pinnedMessagesUpdated`, com as fixadas da conversa, enviado aos participantes a cada fixação e desafixação, conforme o plano da spec (`specs/034-mensagens-categorizadas/plan.md`), a DEC-008 q2 e a DEC-018 q3. Acréscimo; as favoritas e as categorias são pessoais e não têm evento. Ao lado do `message.updated` da SPEC-031, que não muda; versão 0.3.0, a seguinte à da SPEC-031. Junção com a `dev` em 2026-12-17, depois das SPEC-023, SPEC-025 e SPEC-026: só acréscimos dos dois lados.
 # Origem da alteração: SPEC-025 — Status de envio, entrega e leitura: a confirmação de entrega pelo aparelho (`confirmDelivery`, operação `receive`) e o evento `receipt.updated`, enviado só ao autor, com os campos opcionais `readCount` e `recipientsCount` nos itens ("Lida por X de Y", só no grupo, DEC-085 q1), conforme o plano da spec (`specs/025-status-de-entrega-e-leitura/plan.md`); só acréscimos. Versão 0.3.0, a seguinte à da SPEC-031. Alteração anterior — SPEC-031 — Edição e exclusão de mensagens: o evento genérico `message.updated`, com a `Message` completa, enviado aos participantes quando uma mensagem é editada ou excluída, e a recuperação das mudanças ao reconectar, conforme o plano da spec (`specs/031-edicao-e-exclusao-de-mensagens/plan.md`), a DEC-004 e o ADR-059. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: primeira versão do contrato WebSocket do Serviço de Chat, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), a seção 5.5 do HLD geral, o ADR-012 e o ADR-043.
 
@@ -274,7 +274,7 @@ operations:
       quando a conversa não está silenciada. O valor do servidor (`listConversations` e
       `getChatUnreadSummary`) vale ao reconectar e ao voltar ao primeiro plano, como em
       "Mensagens não entregues".
-    x-sura-status: APROVADO_NAO_IMPLEMENTADO
+    x-sura-status: IMPLEMENTADO
     security:
       - $ref: '#/components/securitySchemes/ticket'
     messages:
