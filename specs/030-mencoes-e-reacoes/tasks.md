@@ -46,7 +46,7 @@ description: "Lista de tarefas da SPEC-030 — Menções, reações, citações,
 
 **⚠️ CRÍTICO**: nenhuma história começa antes de esta fase terminar
 
-- [ ] T004 Criar a migração `20261218_chat030_mencoes_reacoes` com as colunas novas de `messages` (`data-model.md` `messages.mentions`, `messages.reply_to_message_id`, `messages.thread_root_id`, `messages.sticker_id`, `messages.task_id` e `messages.task_title`), as restrições `CHECK` e o índice `ix_messages_thread`, e as tabelas `message_reactions` (`data-model.md` `message_reactions.emoji`) e `task_notices`, com descida em `services/chat-api/alembic/versions/20261218_chat030_mencoes_reacoes.py`
+- [ ] T004 Criar a migração `20261218_chat030_mencoes_reacoes` com as colunas novas de `messages` (`data-model.md` `messages.mentions`, `messages.reply_to_message_id`, `messages.thread_root_id`, `messages.sticker_id`, `messages.task_id` e `messages.task_title`), as restrições `CHECK` e o índice `ix_messages_thread`, e as tabelas `message_reactions` (`data-model.md` `message_reactions.emoji`) e `task_notices`, com descida, incluindo a chave `(message_id, user_id)` de uma reação por pessoa (`data-model.md` `message_reactions.message_id` e `message_reactions.user_id`), `data-model.md` `message_reactions.created_at`, e `data-model.md` `task_notices.message_id` (com `ON DELETE CASCADE`) e `task_notices.created_at`, em `services/chat-api/alembic/versions/20261218_chat030_mencoes_reacoes.py`
 - [ ] T005 Teste de migração (subida, descida, restrições `CHECK` e `ON DELETE CASCADE` do expurgo) em `services/chat-api/tests/integration/test_migration_chat030.py`
 - [ ] T006 [P] Acrescentar os modelos `MessageReactionModel` e `TaskNoticeModel` e as colunas novas de `MessageModel` em `services/chat-api/src/chat_api/infrastructure/database/models.py`
 - [ ] T007 [P] Acrescentar `sticker` e `taskCreated` a `MessageKind` e os campos novos a `Message` em `services/chat-api/src/chat_api/domain/message.py`
@@ -79,13 +79,13 @@ description: "Lista de tarefas da SPEC-030 — Menções, reações, citações,
 ### Implementação da história 1
 
 - [ ] T020 [P] [US1] Criar a validação do emoji e as regras de quem reage (`data-model.md` `message_reactions.emoji`) em `services/chat-api/src/chat_api/domain/reaction.py`
-- [ ] T021 [P] [US1] Criar o repositório de reações (gravar com `ON CONFLICT`, retirar, agregar por mensagem em lote, listar por cursor) em `services/chat-api/src/chat_api/infrastructure/postgres_reaction_repository.py`
+- [ ] T021 [P] [US1] Criar o repositório de reações (gravar com `ON CONFLICT (message_id, user_id)`, conforme `data-model.md` `message_reactions.message_id` e `message_reactions.user_id`; `data-model.md` `message_reactions.created_at` atualizado na troca; retirar, agregar por mensagem em lote, listar por cursor) em `services/chat-api/src/chat_api/infrastructure/postgres_reaction_repository.py`
 - [ ] T022 [US1] Implementar os casos de uso `setMessageReaction`, `removeMessageReaction` e `listMessageReactions` em `services/chat-api/src/chat_api/application/reaction_service.py` (depende de T020 e T021)
 - [ ] T023 [US1] Implementar o fanout de `message.reactionsUpdated` depois do commit, só a quem lê a mensagem (R2) em `services/chat-api/src/chat_api/application/reaction_fanout.py`
 - [ ] T024 [US1] Implementar as rotas e os esquemas em `services/chat-api/src/chat_api/api/routes/reactions.py` e `services/chat-api/src/chat_api/api/schemas/reactions.py`
 - [ ] T025 [P] [US1] Aplicativo: modelo e serviço de reações (real e mock) em `apps/mobile/src/features/chat/reaction-model.js` e `apps/mobile/src/services/chat/reactions-service{,.api,.mock}.js`
 - [ ] T026 [US1] Aplicativo: ações da mensagem (CHAT 30.01), seletor de emojis (30.02), barra de reações (30.05) e lista de quem reagiu (30.04), com o evento em tempo real e o estado sem conexão (30.21), em `apps/mobile/src/features/chat/components/{MessageActions,ReactionBar,ReactionSheet,EmojiPicker}/`
-- [ ] T027 [US1] Aplicativo: decidir o seletor de emoji (biblioteca ou lista própria); dependência nova volta ao Tech Lead como ajuste do plano (princípio IX) — registrar a escolha na descrição do PR
+- [ ] T027 [US1] Aplicativo: implementar o seletor de emoji com a opção que o Tech Lead aprovar (biblioteca ou lista própria); dependência nova volta ao Tech Lead como ajuste do plano (princípio IX), e a escolha vai na descrição do PR
 - [ ] T028 [US1] Conferir tela por tela com os frames CHAT 30.01, 30.02, 30.04, 30.05 e 30.21 pelo MCP do Figma e registrar o resultado na descrição do PR (`AGENTS.md`, regra 8); lembrar que "Copiar texto" e "Buscar emoji" dependem da PO
 
 **Ponto de verificação**: a história 1 funciona sozinha
@@ -115,7 +115,7 @@ description: "Lista de tarefas da SPEC-030 — Menções, reações, citações,
 - [ ] T038 [P] [US2] Aplicativo: modelo das menções (inserir `@Nome`, guardar `offset` e `length`, descartar o item cujo trecho foi alterado) em `apps/mobile/src/features/chat/mention-model.js` e `useMentionSuggestions.js`
 - [ ] T039 [US2] Aplicativo: lista de sugestões (CHAT 30.06, 30.07 e 30.09), destaque na bolha (30.08) em `apps/mobile/src/features/chat/components/MentionList/` e no balão de mensagem
 - [ ] T040 [US2] Conferir tela por tela com os frames CHAT 30.06 a 30.09 e registrar o resultado na descrição do PR
-- [ ] T041 [US2] Quando a SPEC-028 estiver na `dev`, ligar o dado real de menção e de `@todos` e repetir o teste de ponta a ponta (SC-002); enquanto não estiver, o teste usa a regra com dados de teste
+- [ ] T041 [US2] **Depende do merge da SPEC-028; não bloqueia o PR desta spec.** Quando a SPEC-028 estiver na `dev`, ligar o dado real de menção e de `@todos` e repetir o teste de ponta a ponta (SC-002); enquanto não estiver, o teste usa a regra com dados de teste
 
 **Ponto de verificação**: as histórias 1 e 2 funcionam sozinhas
 
@@ -134,6 +134,7 @@ description: "Lista de tarefas da SPEC-030 — Menções, reações, citações,
 - [ ] T044 [P] [US3] Teste de contrato de `listThreadMessages` e dos campos `replyToMessageId` e `threadRootId` em `services/chat-api/tests/contract/test_thread_contract.py`
 - [ ] T045 [US3] Testes de integração dos cenários 3.1 e 3.2 (citação e `aroundSeq` até a original) e 3.3 (original apagada mostra o aviso) em `services/chat-api/tests/integration/test_reply_quote_flow.py`
 - [ ] T046 [US3] Testes de integração dos cenários 3.4 (a resposta fica fora da lista principal e a raiz traz `thread.replyCount` por `message.updated`) e 3.5 (`thread_audience_user_ids` no resultado do envio) em `services/chat-api/tests/integration/test_thread_flow.py`
+- [ ] T086 [US3] Teste do aplicativo do cenário 3.2: tocar no trecho citado leva a conversa à mensagem original (`aroundSeq`) e, com a original apagada, mostra o aviso, em `apps/mobile/src/features/chat/__tests__/reply-quote-jump.test.js`
 - [ ] T047 [US3] Teste de integração do cenário 3.6: quem só lê o canal geral não responde em thread, direto na API, em `services/chat-api/tests/integration/test_thread_general_channel.py`
 - [ ] T048 [US3] Teste de integração: a resposta em thread não entra na prévia, no `hasUnread` nem no contador, e a raiz excluída mantém a thread aberta (N7), em `services/chat-api/tests/integration/test_thread_counters.py`
 
@@ -189,6 +190,7 @@ description: "Lista de tarefas da SPEC-030 — Menções, reações, citações,
 - [ ] T067 [P] [US5] Teste unitário das regras do aviso (criada pelo próprio, até 10 minutos, origem desta conversa, idempotência) em `services/chat-api/tests/unit/test_task_notice_rules.py`
 - [ ] T068 [US5] Testes de integração dos cenários 5.1 e 5.2 (aviso "Fulano criou a tarefa X" para todos, também sem `source`) e do N9 (tarefa alheia, antiga ou de outra conversa: 404; repetição: 200 sem duplicar), com o `tasks-api` simulado pelo contrato, em `services/chat-api/tests/integration/test_task_notice_flow.py`
 - [ ] T069 [US5] Testes de integração do cenário 5.3 (`getMessageReference` 404 para quem não participa e para mensagem de antes da entrada; 200 para quem participa e para quem saiu, só do que viu) e do 5.6 (`deleted` e `removed`) em `services/chat-api/tests/integration/test_message_reference.py`
+- [ ] T087 [P] [US5] Teste do aplicativo do cenário 5.1: a ação "Criar tarefa" abre `/tasks/new` com o texto e a origem da mensagem e, ao salvar, chama `publishTaskNotice`, em `apps/mobile/src/features/chat/__tests__/create-task-action.test.js`
 - [ ] T070 [P] [US5] Teste do aplicativo do cenário 5.4: sem `tasks.tasks.create` a ação não aparece, e o 403 mostra o aviso (CHAT 30.19), em `apps/mobile/src/features/chat/__tests__/create-task-permission.test.js`
 - [ ] T071 [P] [US5] Teste do aplicativo do `/tarefa` (abre o formulário com o texto e não envia nada) e do cenário 5.5 (`/tarefas` mostra o aviso, não envia e mantém o texto) em `apps/mobile/src/features/chat/__tests__/command-model.test.js`
 - [ ] T072 [US5] Teste do aplicativo do cenário 5.6: a tarefa continua e o link mostra o aviso da SPEC-031 quando a origem foi apagada ou removida (TAR 35.18 e 35.19), em `apps/mobile/src/features/tasks/__tests__/task-source-deleted.test.js`
@@ -197,11 +199,11 @@ description: "Lista de tarefas da SPEC-030 — Menções, reações, citações,
 
 - [ ] T073 [P] [US5] Implementar `getTaskSummary` (token de serviço, só `id`, `title`, `createdById`, `createdAt` e `source`) em `services/tasks-api/src/tasks_api/api/routes/task_summary.py` e `services/tasks-api/src/tasks_api/application/task_summary.py`
 - [ ] T074 [P] [US5] Criar o cliente do `tasks-api` com o token de serviço (ADR-031) em `services/chat-api/src/chat_api/infrastructure/clients/tasks_client.py` e a porta `services/chat-api/src/chat_api/application/ports/tasks_client.py`
-- [ ] T075 [P] [US5] Criar o repositório de avisos (`data-model.md` `task_notices.conversation_id` e `task_notices.task_id`; `messages.task_id` e `messages.task_title`) em `services/chat-api/src/chat_api/infrastructure/postgres_task_notice_repository.py`
+- [ ] T075 [P] [US5] Criar o repositório de avisos (`data-model.md` `task_notices.conversation_id`, `task_notices.task_id`, `task_notices.message_id` e `task_notices.created_at`; `data-model.md` `messages.task_id` e `messages.task_title`) em `services/chat-api/src/chat_api/infrastructure/postgres_task_notice_repository.py`
 - [ ] T076 [US5] Implementar `publishTaskNotice` e `getMessageReference` em `services/chat-api/src/chat_api/application/task_notice_service.py` e as rotas em `services/chat-api/src/chat_api/api/routes/task_notices.py` (depende de T074 e T075)
 - [ ] T077 [US5] Registrar o erro `TASK_NOT_FOUND` do Chat e o 503 sem resposta do `tasks-api` em `services/chat-api/src/chat_api/api/errors.py`
-- [ ] T078 [P] [US5] Aplicativo: modelo do comando (`/tarefa` e comando desconhecido) em `apps/mobile/src/features/chat/command-model.js`
-- [ ] T079 [US5] Aplicativo: ação "Criar tarefa" na mensagem, abertura do formulário `/tasks/new` com o texto e a origem, chamada de `publishTaskNotice` ao salvar e a bolha do aviso, em `apps/mobile/src/features/chat/components/{MessageActions,TaskNoticeBubble}/` e `useTaskNotice.js`
+- [ ] T078 [P] [US5] Aplicativo: modelo do comando (`/tarefa` e reconhecimento de comando desconhecido, sem tela) em `apps/mobile/src/features/chat/command-model.js`; **o aviso visual de comando inexistente fica bloqueado até a UX/UI desenhá-lo (AGENTS.md, regra 8)**
+- [ ] T079 [US5] Aplicativo: ação "Criar tarefa" na mensagem, abertura do formulário `/tasks/new` com o texto e a origem, chamada de `publishTaskNotice` ao salvar em `apps/mobile/src/features/chat/components/MessageActions/` e `useTaskNotice.js`; **a bolha do aviso (`TaskNoticeBubble`) fica bloqueada até a UX/UI desenhar o aviso "Fulano criou a tarefa X"**; o restante da tarefa segue
 - [ ] T080 [US5] Aplicativo: `TaskSourceLink` passa a consultar `getMessageReference` e mostra "Mensagem do Chat" sem link quando a resposta é 404, em `apps/mobile/src/features/tasks/components/TaskSourceLink/index.jsx`
 - [ ] T081 [US5] Conferir tela por tela com os frames CHAT 30.16 a 30.20 e TAR 35.17 a 35.19 e registrar o resultado na descrição do PR; o aviso "criou a tarefa" e o de comando inexistente não têm frame e seguem como pedido à UX/UI
 
