@@ -10,6 +10,8 @@ import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
+import RecentHistory from "@/features/history/components/RecentHistory";
+import { HISTORY_SUBJECTS } from "@/features/history/history-presentation";
 import PropertyDetails from "@/features/properties/components/PropertyDetails";
 import PropertyManagersField from "@/features/properties/components/PropertyManagersField";
 import {
@@ -57,7 +59,9 @@ function loadStateForError(error) {
 
 /**
  * Detalhe da propriedade e inativação (PROP 05.12 a 05.28; SPEC-005, história
- * 3). "Editar propriedade" fica na barra fixa do rodapé (PROP 05.12).
+ * 3). "Editar propriedade" fica na barra fixa do rodapé (PROP 05.12). O bloco
+ * "Histórico recente" usa o campo `history` do próprio detalhe (HIST 12.01;
+ * SPEC-012, história 3).
  */
 export default function PropertyDetailsScreen() {
   const { id } = useLocalSearchParams();
@@ -66,8 +70,10 @@ export default function PropertyDetailsScreen() {
   // A ação é conferida com a propriedade do detalhe como alvo (SPEC-020, D11).
   const { can } = useUserPermissionsState();
   const canUpdate = can(PERMISSIONS.PROPERTIES_UPDATE, { propertyId });
+  const canReadHistory = can(PERMISSIONS.HISTORY_READ, { propertyId });
   const [record, setRecord] = useState(null);
   const [loadState, setLoadState] = useState("loading");
+  const [isHistoryLoading, setIsHistoryLoading] = useState(false);
   const [dialog, setDialog] = useState(null);
   // Consulta prévia da inativação em andamento (PROP 10.01 a 10.03).
   const [checkingInactivation, setCheckingInactivation] = useState(false);
@@ -179,6 +185,18 @@ export default function PropertyDetailsScreen() {
     return openInactivation();
   }
 
+  // Só `getProperty` traz `history` (SPEC-012, pesquisa D10): a nova tentativa do
+  // bloco e o fim de uma alteração recarregam o detalhe. Sem a permissão, nada é
+  // consultado.
+  async function reloadHistory() {
+    if (!canReadHistory) return;
+
+    setIsHistoryLoading(true);
+    // Na falha, o bloco mostra o erro do HIST 12.06.
+    await loadProperty().catch(() => {});
+    setIsHistoryLoading(false);
+  }
+
   async function confirmInactivation() {
     try {
       const result = await inactivateProperty(propertyId, {
@@ -187,6 +205,7 @@ export default function PropertyDetailsScreen() {
       });
 
       setRecord(result);
+      reloadHistory();
       // Com convites cancelados, o aviso flutuante do PROP 10.04 e o aviso da
       // tela; sem eles, a conclusão do PROP 05.24 (SPEC-010, D19).
       const cancelledNotice = cancelledInvitationsNotice(
@@ -203,7 +222,7 @@ export default function PropertyDetailsScreen() {
         setFloatingNotice(cancelledNotice);
         return;
       }
-
+      // Conclusão do PROP 05.24 no lugar do aviso curto.
       setDialog(
         inactivatedDialog(result.property?.name ?? record.property.name, {
           onShowProperties: () => router.replace("/properties"),
@@ -267,6 +286,7 @@ export default function PropertyDetailsScreen() {
       );
 
       setRecord(result);
+      reloadHistory();
       setActivation(null);
       setFloatingNotice("Propriedade reativada.");
     } catch (error) {
@@ -406,6 +426,20 @@ export default function PropertyDetailsScreen() {
           <InlineNotice message={notice.message} tone={notice.tone} />
         ) : null}
         {renderContent()}
+        {loadState === "ready" && canReadHistory ? (
+          <RecentHistory
+            entries={record.property.history}
+            isLoading={isHistoryLoading}
+            onRetry={reloadHistory}
+            onShowAll={() =>
+              router.push({
+                pathname: "/properties/[id]/history",
+                params: { id: propertyId, name: record.property.name },
+              })
+            }
+            subject={HISTORY_SUBJECTS.PROPERTY}
+          />
+        ) : null}
       </ScrollView>
 
       {/* PROP 05.12: "Editar propriedade" na barra fixa do rodapé. */}

@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 
 from structure_integration_support import IntegrationContext
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 
 
@@ -47,7 +48,7 @@ def test_LeituraDoVinculoMostraSetorVinculadoQueFicouInativo(integ: IntegrationC
     sector = integ.create_sector()
     assert integ.replace_type_sectors("hotel", [sector["id"]]).status_code == 200
     stored = integ.sectors.get_by_id(sector["id"])
-    integ.sectors.save(stored.inactivated(stored.updated_at))  # type: ignore[union-attr]
+    integ.sectors.save(stored.inactivated(stored.updated_at), NO_HISTORY)  # type: ignore[union-attr]
 
     listed = integ.client.get("/api/v1/property-types/hotel/sectors", headers=integ.headers)
 
@@ -87,7 +88,7 @@ def _hotel(integ: IntegrationContext, property_id: str, *, inactive: bool = Fals
             ),
             created_at=now,
             updated_at=now,
-        )
+        ), NO_HISTORY
     )
 
 

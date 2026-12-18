@@ -6,6 +6,7 @@ import pytest
 from job_title_fixtures import BASE_TIME, make_job_title
 
 from org_api.application.errors import JobTitleAlreadyExistsError, JobTitleNotFoundError
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.job_title_repository import JobTitleQuery, JobTitleSortBy
 from org_api.domain.job_title import JobTitleData, JobTitleStatus
 from org_api.infrastructure.repositories import InMemoryJobTitleRepository
@@ -33,7 +34,7 @@ def test_SalvaEConsultaPorIdentificadorENomeNormalizado() -> None:
     repository = InMemoryJobTitleRepository()
     job_title = make_job_title(1, name="Recepcionista")
 
-    repository.save(job_title)
+    repository.save(job_title, NO_HISTORY)
 
     assert repository.get_by_id("job-title-1") == job_title
     assert repository.get_by_name_key("recepcionista") == job_title
@@ -45,14 +46,14 @@ def test_NomeDeOutroCargoComOutraCaixaOuAcentoERecusado() -> None:
     repository = InMemoryJobTitleRepository([make_job_title(1, name="Recepcionista")])
 
     with pytest.raises(JobTitleAlreadyExistsError):
-        repository.save(make_job_title(2, name="RECEPCIONÍSTA"))
+        repository.save(make_job_title(2, name="RECEPCIONÍSTA"), NO_HISTORY)
 
 
 def test_CargoPodeSerSalvoDeNovoComOMesmoNome() -> None:
     repository = InMemoryJobTitleRepository([make_job_title(1, name="Recepcionista")])
     edited = make_job_title(1, name="Recepcionista", description="Nova descrição")
 
-    repository.save(edited)
+    repository.save(edited, NO_HISTORY)
 
     assert repository.get_by_id("job-title-1") == edited
 
@@ -132,7 +133,7 @@ def test_ExcluirRemoveOCargoELiberaONome() -> None:
     repository = InMemoryJobTitleRepository([make_job_title(1, name="Recepcionista")])
 
     repository.delete("job-title-1", updated_at=BASE_TIME)
-    repository.save(make_job_title(2, name="Recepcionista"))
+    repository.save(make_job_title(2, name="Recepcionista"), NO_HISTORY)
 
     assert repository.get_by_id("job-title-1") is None
     assert repository.get_by_id("job-title-2") is not None
@@ -146,7 +147,7 @@ def test_ExcluirCargoInexistenteERecusado() -> None:
 def test_DadosDoCargoNaoMudamAoSalvarOutroCargo() -> None:
     repository = InMemoryJobTitleRepository([make_job_title(1, name="A", description="x")])
 
-    repository.save(make_job_title(2, name="B"))
+    repository.save(make_job_title(2, name="B"), NO_HISTORY)
 
     assert repository.get_by_id("job-title-1").data == JobTitleData(name="A", description="x")
 
@@ -154,7 +155,7 @@ def test_DadosDoCargoNaoMudamAoSalvarOutroCargo() -> None:
 def test_BuscaVariosCargosDeixaDeForaOsQueNaoExistem() -> None:
     repository = InMemoryJobTitleRepository()
     job_title = make_job_title(1)
-    repository.save(job_title)
+    repository.save(job_title, NO_HISTORY)
 
     assert repository.get_by_ids((job_title.job_title_id, "nao-existe")) == {
         job_title.job_title_id: job_title

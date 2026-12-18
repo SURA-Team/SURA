@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from history_support import history_recorder
 from invitation_cancellation_support import build_cancellations
 from sqlalchemy import text
 
@@ -76,6 +77,7 @@ def _service(engine) -> SectorService:
     return SectorService(
         repository=PostgresSectorRepository(session_factory),
         audit_trail=InMemoryAuditTrail(),
+        history_recorder=history_recorder(),
         link_inspector=PropertyTypeSectorLinkInspector(
             type_sectors, _SemVinculos(), PostgresSectorJobTitleRepository(session_factory)
         ),

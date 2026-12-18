@@ -13,6 +13,7 @@ from org_api.application.errors import (
     PreconditionFailedError,
     PropertyAlreadyExistsError,
 )
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.property_repository import PropertyPage, PropertyQuery
 from org_api.application.ports.property_sector_manager_repository import (
@@ -21,6 +22,9 @@ from org_api.application.ports.property_sector_manager_repository import (
 from org_api.domain.property import Property, PropertyStatus, PropertyType
 from org_api.domain.property_managers import PropertyManagerAssignment, order_managers
 from org_api.infrastructure.database.models import PropertyManagerModel, PropertyModel
+from org_api.infrastructure.repositories.postgres_history_repository import (
+    PostgresHistoryRepository,
+)
 from org_api.infrastructure.repositories.postgres_property_sector_manager_repository import (
     end_sector_lists,
 )
@@ -47,10 +51,16 @@ class PostgresPropertyRepository:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 
-    def save(self, prop: Property, before_commit: Callable[[], None] | None = None) -> None:
+    def save(
+        self,
+        prop: Property,
+        history: HistoryWriter,
+        before_commit: Callable[[], None] | None = None,
+    ) -> None:
         try:
             with self._session_factory.begin() as session:
-                save_property(session, prop)
+                previous = save_property(session, prop)
+                PostgresHistoryRepository.append(session, history(previous, prop))
                 if before_commit is not None:
                     # As restricoes do banco aparecem no `flush`, antes do cancelamento dos
                     # convites, que nao se desfaz (SPEC-010, D1).
@@ -65,13 +75,18 @@ class PostgresPropertyRepository:
             raise PropertyAlreadyExistsError from exc
 
     def inactivate(
-        self, prop: Property, before_commit: Callable[[], None] | None = None
+        self,
+        prop: Property,
+        history: HistoryWriter,
+        before_commit: Callable[[], None] | None = None,
     ) -> tuple[EndedSectorManagers, ...]:
-        """A propriedade inativa e o fim dos responsaveis dos setores, numa transacao."""
+        """A propriedade inativa, o fim dos responsaveis dos setores e o historico, numa
+        transacao."""
 
         with self._session_factory.begin() as session:
-            save_property(session, prop)
+            previous = save_property(session, prop)
             ended = end_sector_lists(session, property_id=prop.property_id)
+            PostgresHistoryRepository.append(session, history(previous, prop, ended))
             if before_commit is not None:
                 # Por ultimo: so o cancelamento dos convites, que nao se desfaz, vem depois
                 # de tudo o que pode falhar no banco (SPEC-010, D1).
@@ -168,14 +183,18 @@ class PostgresPropertyRepository:
         return counts
 
 
-def save_property(session: Session, prop: Property) -> None:
+def save_property(session: Session, prop: Property) -> Property | None:
     """Grava a propriedade e a lista de responsaveis na transacao recebida (SPEC-013).
 
     A linha da propriedade fica bloqueada ate o fim da transacao: duas escritas a partir
     da mesma versao nao passam juntas pela comparacao (ADR-017). A lista guarda so os
     responsaveis em vigor; o encerramento fica no historico e na auditoria (research D2).
+
+    Devolve a propriedade anterior, lida com a linha bloqueada, para o historico de quem
+    chama (SPEC-012, D3); None quando ela e nova.
     """
 
+    previous = None
     model = session.get(PropertyModel, prop.property_id, with_for_update=True)
     if model is None:
         session.add(PropertyModel.create(prop))
@@ -183,6 +202,7 @@ def save_property(session: Session, prop: Property) -> None:
     else:
         if model.version != prop.version - 1:
             raise PreconditionFailedError
+        previous = _to_domain(session, [model])[0]
         model.update_from_domain(prop)
 
     session.execute(
@@ -200,6 +220,8 @@ def save_property(session: Session, prop: Property) -> None:
                 started_at=manager.started_at or prop.updated_at,
             )
         )
+
+    return previous
 
 
 def _to_domain(session: Session, models: Sequence[PropertyModel]) -> tuple[Property, ...]:

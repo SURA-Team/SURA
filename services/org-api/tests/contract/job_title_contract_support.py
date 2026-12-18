@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from fastapi.testclient import TestClient
+from history_support import history_recorder
 from invitation_cancellation_support import build_cancellations
 from users_api_official_link_stub import OfficialLinkStub
 
@@ -19,6 +20,7 @@ from org_api.api.dependencies import (
     get_official_link_reader,
     get_permission_resolver,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.job_title_service import JobTitleService
 from org_api.application.ports.job_title_usage_inspector import JobTitleUsage
 from org_api.application.ports.permission_resolver import (
@@ -127,7 +129,7 @@ class JobTitleContractContext:
 
         job_title = self.repository.get_by_id(job_title_id)
         assert job_title is not None
-        self.repository.save(replace(job_title, updated_at=BACKDATED_AT))
+        self.repository.save(replace(job_title, updated_at=BACKDATED_AT), NO_HISTORY)
         return BACKDATED_AT.isoformat().replace("+00:00", "Z")
 
 
@@ -151,6 +153,7 @@ def job_title_contract_context() -> Iterator[JobTitleContractContext]:
             code_sequence=sequence,
             audit_trail=audit,
             cancellations=build_cancellations(audit),
+            history_recorder=history_recorder(),
             usage_inspector=usage,
         )
 

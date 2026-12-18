@@ -15,6 +15,7 @@ from sector_fixtures import FIXED_NOW, SECTOR_ADMIN, build_sector_context
 from sqlalchemy.pool import StaticPool
 
 from org_api.application.errors import PreconditionFailedError
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.audit import AuditAction
 from org_api.domain.sector import Sector, SectorType
 from org_api.infrastructure.database import (
@@ -41,7 +42,7 @@ class Repositories:
     def inactivate(self, sector_id: str, before_commit: Callable[[], None]) -> int:
         current = self.sectors.get_by_id(sector_id)
 
-        return self.sectors.inactivate(current.inactivated(FIXED_NOW), before_commit)
+        return self.sectors.inactivate(current.inactivated(FIXED_NOW), NO_HISTORY, before_commit)
 
 
 def _in_memory() -> Repositories:
@@ -80,12 +81,13 @@ def repositories(request: pytest.FixtureRequest) -> Repositories:
                 SectorType.OPERATIONAL,
                 FIXED_NOW,
                 code=f"SET-000{number}",
-            )
+            ),
+            NO_HISTORY
         )
     for number in (1, 2):
-        built.job_titles.save(make_job_title(number))
+        built.job_titles.save(make_job_title(number), NO_HISTORY)
     for sector_id in ("s-1", "s-2"):
-        built.lists.replace(sector_id, ("job-title-1", "job-title-2"), expected_version=1)
+        built.lists.replace(sector_id, ("job-title-1", "job-title-2"), expected_version=1, history=NO_HISTORY)
 
     return built
 
@@ -128,11 +130,12 @@ def test_ARecusaAntesDaConfirmacaoMantemOSetorEALista(repositories: Repositories
 def test_AVersaoDesatualizadaNaoEsvaziaALista(repositories: Repositories) -> None:
     stale = repositories.sectors.get_by_id("s-1").inactivated(FIXED_NOW)
     repositories.sectors.save(
-        repositories.sectors.get_by_id("s-1").edited("Novo", SectorType.SUPPORT, FIXED_NOW)
+        repositories.sectors.get_by_id("s-1").edited("Novo", SectorType.SUPPORT, FIXED_NOW),
+        NO_HISTORY
     )
 
     with pytest.raises(PreconditionFailedError):
-        repositories.sectors.inactivate(stale, lambda: None)
+        repositories.sectors.inactivate(stale, NO_HISTORY, lambda: None)
 
     assert repositories.lists.get("s-1").version == 2
 
@@ -142,9 +145,10 @@ def test_D13_AAuditoriaLevaAQuantidadeDeCargosRetirados() -> None:
     job_titles = InMemoryJobTitleRepository([make_job_title(1), make_job_title(2)])
     lists = InMemorySectorJobTitleRepository(ctx.repository, job_titles)
     ctx.repository.save(
-        Sector.new("s-1", "Recepção", SectorType.OPERATIONAL, FIXED_NOW, code="SET-0001")
+        Sector.new("s-1", "Recepção", SectorType.OPERATIONAL, FIXED_NOW, code="SET-0001"),
+        NO_HISTORY
     )
-    lists.replace("s-1", ("job-title-1", "job-title-2"), expected_version=1)
+    lists.replace("s-1", ("job-title-1", "job-title-2"), expected_version=1, history=NO_HISTORY)
 
     ctx.service.inactivate(SECTOR_ADMIN, "s-1", expected_version=1)
 

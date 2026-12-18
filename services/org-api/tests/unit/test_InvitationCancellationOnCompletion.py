@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 
 import httpx
 import pytest
+from history_support import history_recorder
 from invitation_cancellation_support import FakeInvitationCanceller, build_cancellations
 from job_title_fixtures import ADMIN as JOB_TITLE_ADMIN
 from job_title_fixtures import build_job_title_context, make_job_title
@@ -26,6 +27,7 @@ from org_api.application.errors import (
     PropertyHasLinkedUsersError,
     SectorHasLinkedUsersError,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.invitation_canceller import (
     CancellationRequest,
     CancellationTarget,
@@ -140,7 +142,8 @@ def _property() -> Case:
 def _sector() -> Case:
     ctx = build_sector_context()
     ctx.repository.save(
-        Sector.new("s-1", "Recepção", SectorType.OPERATIONAL, FIXED_NOW, code="SET-0001")
+        Sector.new("s-1", "Recepção", SectorType.OPERATIONAL, FIXED_NOW, code="SET-0001"),
+        NO_HISTORY
     )
 
     def block() -> None:
@@ -163,7 +166,7 @@ def _sector() -> Case:
 def _job_title() -> Case:
     usage = _JobTitleUsage()
     ctx = build_job_title_context(usage_inspector=usage)
-    ctx.repository.save(make_job_title(1))
+    ctx.repository.save(make_job_title(1), NO_HISTORY)
 
     def block() -> None:
         usage.usage = JobTitleUsage(linked_users_count=2)
@@ -193,7 +196,7 @@ class TypeContext:
 
 def _type_context() -> TypeContext:
     repository = InMemoryPropertyTypeSectorRepository()
-    repository.replace(PropertyType.HOTEL, ("s-1", "s-2", "s-3"), expected_version=1)
+    repository.replace(PropertyType.HOTEL, ("s-1", "s-2", "s-3"), expected_version=1, history=NO_HISTORY)
     inspector = _TypeLinks()
     canceller = FakeInvitationCanceller()
     audit = InMemoryAuditTrail()
@@ -204,6 +207,7 @@ def _type_context() -> TypeContext:
         ),
         audit_trail=audit,
         cancellations=build_cancellations(audit, canceller),
+        history_recorder=history_recorder(),
         inspector=inspector,
     )
 
@@ -251,7 +255,7 @@ def _list_context() -> ListContext:
     )
     job_titles = InMemoryJobTitleRepository([make_job_title(number) for number in range(1, 5)])
     repository = InMemorySectorJobTitleRepository(sectors, job_titles)
-    repository.replace("s-1", ("job-title-1", "job-title-2", "job-title-3"), expected_version=1)
+    repository.replace("s-1", ("job-title-1", "job-title-2", "job-title-3"), expected_version=1, history=NO_HISTORY)
     counter = _JobTitleLinks()
     canceller = FakeInvitationCanceller()
     audit = InMemoryAuditTrail()
@@ -262,6 +266,7 @@ def _list_context() -> ListContext:
         audit_trail=audit,
         link_counter=counter,  # type: ignore[arg-type]
         cancellations=build_cancellations(audit, canceller),
+        history_recorder=history_recorder(),
     )
 
     return ListContext(service, repository, counter, canceller, audit)

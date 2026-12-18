@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 import pytest
+from history_support import history_names, history_recorder, history_summary
 from invitation_cancellation_support import FakeInvitationCanceller, build_cancellations
 
 from org_api.application.errors import (
@@ -18,6 +19,7 @@ from org_api.application.errors import (
     SectorNotFoundError,
     UnknownJobTitlesError,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.structure_link_counter import (
     StructureLinkCount,
     StructureLinkCountUnavailableError,
@@ -77,17 +79,17 @@ def _context() -> Context:
 
     sectors = InMemorySectorRepository()
     for sector_id in ("s1", "s2", "s3"):
-        sectors.save(Sector.new(sector_id, sector_id, SectorType.OPERATIONAL, NOW, code=f"SET-{sector_id}"))
-    sectors.save(sectors.get_by_id("s3").inactivated(NOW))
+        sectors.save(Sector.new(sector_id, sector_id, SectorType.OPERATIONAL, NOW, code=f"SET-{sector_id}"), NO_HISTORY)
+    sectors.save(sectors.get_by_id("s3").inactivated(NOW), NO_HISTORY)
 
     job_titles = InMemoryJobTitleRepository()
     for number, job_title_id in enumerate(("a", "b", "x"), start=1):
         job_titles.save(
-            JobTitle.new(job_title_id, f"CAR-{number:04d}", JobTitleData(name=job_title_id), NOW)
+            JobTitle.new(job_title_id, f"CAR-{number:04d}", JobTitleData(name=job_title_id), NOW), NO_HISTORY
         )
-    job_titles.save(job_titles.get_by_id("x").inactivate(NOW))
+    job_titles.save(job_titles.get_by_id("x").inactivate(NOW), NO_HISTORY)
 
-    repository = InMemorySectorJobTitleRepository()
+    repository = InMemorySectorJobTitleRepository(sectors, job_titles)
     audit = InMemoryAuditTrail()
     counter = FakeLinkCounter()
     canceller = FakeInvitationCanceller()
@@ -98,6 +100,7 @@ def _context() -> Context:
         audit_trail=audit,
         link_counter=counter,
         cancellations=build_cancellations(audit, canceller),
+        history_recorder=history_recorder(),
         audit_event_id_factory=lambda: "audit-1",
         clock=lambda: NOW,
     )
@@ -215,7 +218,7 @@ def test_PermissoesExigidasNaLeituraENaSubstituicao() -> None:
 
 def _inactivate_job_title(context: Context, job_title_id: str) -> None:
     job_titles = context.service._job_titles
-    job_titles.save(job_titles.get_by_id(job_title_id).inactivate(NOW))
+    job_titles.save(job_titles.get_by_id(job_title_id).inactivate(NOW), NO_HISTORY)
 
 
 def test_CargoInativadoDepoisDeEntrarNaListaPodeContinuarNela() -> None:
@@ -310,3 +313,37 @@ def test_O403DoServicoDeUsuariosNaRetiradaERepassado() -> None:
         context.service.replace(ADMIN, "s1", [], expected_version=2)
 
     assert denied.value.required_permission == "users.links.read"
+
+
+# Historico (SPEC-012, T013; cenario 1.9)
+
+
+def test_ListaDeCargosGravaItemNoSetorEEmCadaCargoMudado() -> None:
+    context = _context()
+    context.service.replace(ADMIN, "s2", ["b"], expected_version=1)
+    context.service.replace(ADMIN, "s1", ["a"], expected_version=1)
+    before = len(context.repository.history.entries)
+
+    context.service.replace(ADMIN, "s1", ["b"], expected_version=2)
+
+    entries = context.repository.history.entries[before:]
+    assert history_summary(entries) == [
+        ("s1", "linksChanged", None, {"jobTitles": (["a"], ["b"])}),
+        ("a", "linksChanged", None, {"sectors": (["s1"], [])}),
+        ("b", "linksChanged", None, {"sectors": (["s2"], ["s2", "s1"])}),
+    ]
+    assert history_names(entries[0], "jobTitles") == (["a"], ["b"])
+    assert history_names(entries[2], "sectors") == (["s2"], ["s2", "s1"])
+    assert {(entry.actor.id, entry.actor.name, entry.occurred_at) for entry in entries} == {
+        ("admin-1", "Nome admin-1", NOW)
+    }
+
+
+def test_MesmosCargosNaoGravamItem() -> None:
+    context = _context()
+    context.service.replace(ADMIN, "s1", ["a", "b"], expected_version=1)
+    before = context.repository.history.entries
+
+    context.service.replace(ADMIN, "s1", ["b", "a"], expected_version=2)
+
+    assert context.repository.history.entries == before

@@ -22,6 +22,7 @@ from org_api.application.errors import (
     DependencyUnavailableError,
     StructureConfirmationError,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.invitation_canceller import (
     CancellationFailure,
     CancellationOutcome,
@@ -241,7 +242,8 @@ def test_D24_BlocoQueFalhaDepoisDeOutroConcluidoEParcial(last: Reply) -> None:
 def _context() -> SectorContext:
     ctx = build_sector_context()
     ctx.repository.save(
-        Sector.new("s-1", "Recepção", SectorType.OPERATIONAL, FIXED_NOW, code="SET-0001")
+        Sector.new("s-1", "Recepção", SectorType.OPERATIONAL, FIXED_NOW, code="SET-0001"),
+        NO_HISTORY
     )
 
     return ctx
@@ -332,7 +334,7 @@ def test_D13_AConfirmacaoQueFalhaDepoisDoCancelamentoERegistrada(
     ctx = _context()
     ctx.canceller.cancelled_count = 2
 
-    def inactivate(sector: Sector, before_commit: Callable[[], None]) -> int:
+    def inactivate(sector: Sector, history: object, before_commit: Callable[[], None]) -> int:
         before_commit()
         raise ConnectionError("valor-sensivel-da-linha")
 
@@ -361,7 +363,7 @@ def test_D13_AConfirmacaoQueFalhaDepoisDoCancelamentoERegistrada(
 def test_AFalhaAntesDoCancelamentoNaoEAExcecaoDaSpec(monkeypatch: pytest.MonkeyPatch) -> None:
     ctx = _context()
 
-    def inactivate(sector: Sector, before_commit: Callable[[], None]) -> int:
+    def inactivate(sector: Sector, history: object, before_commit: Callable[[], None]) -> int:
         raise ConnectionError
 
     monkeypatch.setattr(ctx.repository, "inactivate", inactivate)

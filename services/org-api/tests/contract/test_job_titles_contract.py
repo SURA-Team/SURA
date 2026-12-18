@@ -18,6 +18,7 @@ from job_title_contract_support import (
     JobTitleContractContext,
 )
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.audit import AuditAction
 
 JOB_TITLE_FIELDS = {"id", "code", "name", "status", "updatedAt"}
@@ -100,7 +101,7 @@ def test_ListagemNaoDevolveInativosPorPadraoEFiltraPorSituacao(
 ) -> None:
     jt.create("Ativo")
     inactive = jt.create("Inativo")
-    jt.repository.save(jt.repository.get_by_id(inactive["id"]).inactivate())
+    jt.repository.save(jt.repository.get_by_id(inactive["id"]).inactivate(), NO_HISTORY)
 
     default = jt.client.get("/api/v1/job-titles", headers=jt.headers())
     only_inactive = jt.client.get("/api/v1/job-titles?status=inactive", headers=jt.headers())
@@ -114,7 +115,7 @@ def test_StatusAllDevolveAtivosEInativosComOTotalDosDois(jt: JobTitleContractCon
 
     jt.create("Ativo")
     inactive = jt.create("Inativo")
-    jt.repository.save(jt.repository.get_by_id(inactive["id"]).inactivate())
+    jt.repository.save(jt.repository.get_by_id(inactive["id"]).inactivate(), NO_HISTORY)
 
     every = jt.client.get("/api/v1/job-titles?status=all", headers=jt.headers())
     only_active = jt.client.get("/api/v1/job-titles?status=active", headers=jt.headers())
@@ -278,7 +279,7 @@ def test_DetalheDeCargoInexistenteRetorna404(jt: JobTitleContractContext) -> Non
 
 def test_DetalheDevolveCargoInativo(jt: JobTitleContractContext) -> None:
     created = jt.create("Recepcionista")
-    jt.repository.save(jt.repository.get_by_id(created["id"]).inactivate())
+    jt.repository.save(jt.repository.get_by_id(created["id"]).inactivate(), NO_HISTORY)
 
     response = jt.client.get(f"/api/v1/job-titles/{created['id']}", headers=jt.headers())
 

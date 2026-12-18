@@ -31,6 +31,7 @@ from org_api.api.dependencies import (
     get_property_sector_manager_repository,
 )
 from org_api.api.internal_auth import SERVICE_IDENTIFIER, get_service_token_verifier
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.audit import AuditAction
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 from org_api.domain.property_managers import PropertyManagerAssignment
@@ -396,7 +397,7 @@ def _seed_sector(api: Internal, property_id: str, sector_id: str, *roles: tuple[
             SectorManager(user_id, primary, position, NOW, "admin-antigo")
             for position, (user_id, primary) in enumerate(roles)
         ),
-        expected_version=current.version,
+        expected_version=current.version, history=NO_HISTORY,
     )
 
 

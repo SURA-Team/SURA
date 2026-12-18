@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
+from history_support import history_recorder
 from invitation_cancellation_support import build_cancellations
 from job_title_fixtures import BASE_TIME, build_job_title_context, make_job_title
 from property_fixtures import build_context
@@ -21,6 +22,7 @@ from org_api.application.errors import (
     DependencyUnavailableError,
     PermissionDeniedError,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
 )
@@ -102,10 +104,10 @@ def _job_title_service(links: Links):  # type: ignore[no-untyped-def]
 
     ctx = build_job_title_context(usage_inspector=links)  # type: ignore[arg-type]
     for number in range(1, 5):
-        ctx.repository.save(make_job_title(number))
+        ctx.repository.save(make_job_title(number), NO_HISTORY)
     for child, parent in ((2, 1), (3, 1), (4, 2)):
-        ctx.repository.update_parent(f"job-title-{child}", f"job-title-{parent}", BASE_TIME)
-    ctx.repository.save(ctx.repository.get_by_id("job-title-3").inactivate(BASE_TIME))
+        ctx.repository.update_parent(f"job-title-{child}", f"job-title-{parent}", BASE_TIME, NO_HISTORY)
+    ctx.repository.save(ctx.repository.get_by_id("job-title-3").inactivate(BASE_TIME), NO_HISTORY)
 
     return ctx.service
 
@@ -116,6 +118,7 @@ def _assess_type_removal(links: Links) -> OperationImpact:
         sector_catalog=InMemorySectorCatalog([]),
         audit_trail=InMemoryAuditTrail(),
         cancellations=build_cancellations(),
+        history_recorder=history_recorder(),
         inspector=links,
     )
 
@@ -129,6 +132,7 @@ def _assess_list_removal(links: Links) -> OperationImpact:
         job_titles=InMemoryJobTitleRepository([make_job_title(1), make_job_title(2)]),
         audit_trail=InMemoryAuditTrail(),
         cancellations=build_cancellations(),
+        history_recorder=history_recorder(),
         link_counter=links,  # type: ignore[arg-type]
     )
 

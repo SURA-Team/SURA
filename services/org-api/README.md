@@ -25,6 +25,9 @@ As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.
 | `getPropertyInactivationImpact` | `GET /api/v1/properties/{id}/inactivation-impact` |
 | `activateProperty` | `POST /api/v1/properties/{id}/activate` |
 | `listPropertyLinkedUsers` | `GET /api/v1/properties/{id}/linked-users` |
+| `listPropertyHistory` | `GET /api/v1/properties/{id}/history` |
+| `listPropertySectorHistory` | `GET /api/v1/properties/{id}/sectors/{sectorId}/history` |
+| `exportPropertySectorHistory` | `GET /api/v1/properties/{id}/sectors/{sectorId}/history/export` |
 | `checkUserPropertyManagerChange` | `POST /api/v1/property-managers/user-changes/check` (consumo interno do Serviço de Usuários) |
 | `applyUserPropertyManagerChange` | `PUT /api/v1/property-managers/user-changes/{operationId}` (consumo interno do Serviço de Usuários) |
 | `listJobTitles` | `GET /api/v1/job-titles` |
@@ -36,6 +39,7 @@ As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.
 | `activateJobTitle` | `POST /api/v1/job-titles/{id}/activate` |
 | `inactivateJobTitle` | `POST /api/v1/job-titles/{id}/inactivate` |
 | `getJobTitleInactivationImpact` | `GET /api/v1/job-titles/{id}/inactivation-impact` |
+| `listJobTitleHistory` | `GET /api/v1/job-titles/{id}/history` |
 | `listSectors` | `GET /api/v1/sectors` |
 | `createSector` | `POST /api/v1/sectors` |
 | `getSector` | `GET /api/v1/sectors/{id}` |
@@ -43,6 +47,7 @@ As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.
 | `inactivateSector` | `POST /api/v1/sectors/{id}/inactivate` |
 | `getSectorInactivationImpact` | `GET /api/v1/sectors/{id}/inactivation-impact` |
 | `activateSector` | `POST /api/v1/sectors/{id}/activate` |
+| `listSectorHistory` | `GET /api/v1/sectors/{id}/history` |
 | `getSectorJobTitles` | `GET /api/v1/sectors/{id}/job-titles` |
 | `replaceSectorJobTitles` | `PUT /api/v1/sectors/{id}/job-titles` |
 | `getSectorJobTitlesRemovalImpact` | `GET /api/v1/sectors/{id}/job-titles/removal-impact?jobTitleId=` (repetido, até 100) |
@@ -301,17 +306,32 @@ A resposta traz `managers`, com o principal primeiro, e mantém `managerId` e `m
 
 As operações internas `checkUserPropertyManagerChange` e `applyUserPropertyManagerChange` calculam e aplicam o efeito da transferência e da inativação de usuário sobre os responsáveis (`domain/user_manager_change.py`). O `apply` é idempotente pela chave da operação, guardada em `property_manager_changes`. As duas verificam o token de serviço do ADR-031 fora de `local` e `test` (`api/internal_auth.py`, variável `JWT_ISSUER`); token ausente ou inválido responde 401 `AUTH_ACCESS_TOKEN_FAILED`, e outro serviço, 403 `FORBIDDEN`. Até a TASK-USER-034, o Serviço de Usuários as chama sem o token, como as demais chamadas internas.
 
-Toda mudança na lista gera o evento de auditoria `PropertyManagersChanged`, com a origem e, nas operações internas, a chave da operação. A entrada `managersChanged` do histórico da propriedade espera o histórico da SPEC-012.
+Toda mudança na lista gera o evento de auditoria `PropertyManagersChanged`, com a origem e, nas operações internas, a chave da operação. A mesma mudança grava o item `managersChanged` no histórico da propriedade, na mesma transação (veja "Histórico da estrutura").
 
 ## Auditoria
 
-Cadastro, edição, inativação e reativação de propriedade (`PropertyActivated` na reativação), as operações de setor (`SectorCreated`, `SectorUpdated`, `SectorInactivated` e `SectorActivated`), a substituição dos setores de um tipo (`PropertyTypeSectorsReplaced`), a substituição dos cargos de um setor (`SectorJobTitlesReplaced`) e as cinco operações de cargo (`JobTitleCreated`, `JobTitleUpdated`, `JobTitleActivated`, `JobTitleInactivated` e `JobTitleDeleted`) emitem um evento da categoria "Alterações de cadastro" do [ADR-008](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) como uma linha JSON na saída padrão, pelo logger `org_api.audit`, com `sura_common.logging`. O evento não é gravado no banco: o ADR-008 rejeita a tabela de auditoria no PostgreSQL, e o [ADR-029](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md) confirma que a trilha vai para a saída do processo. O histórico funcional do ADR-029 não faz parte desta versão.
+Cadastro, edição, inativação e reativação de propriedade (`PropertyActivated` na reativação), as operações de setor (`SectorCreated`, `SectorUpdated`, `SectorInactivated` e `SectorActivated`), a substituição dos setores de um tipo (`PropertyTypeSectorsReplaced`), a substituição dos cargos de um setor (`SectorJobTitlesReplaced`) e as cinco operações de cargo (`JobTitleCreated`, `JobTitleUpdated`, `JobTitleActivated`, `JobTitleInactivated` e `JobTitleDeleted`) emitem um evento da categoria "Alterações de cadastro" do [ADR-008](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) como uma linha JSON na saída padrão, pelo logger `org_api.audit`, com `sura_common.logging`. O evento não é gravado no banco: o ADR-008 rejeita a tabela de auditoria no PostgreSQL, e o [ADR-029](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md) confirma que a trilha vai para a saída do processo. O histórico funcional, mostrado ao usuário, é outro registro: veja "Histórico da estrutura".
 
 Exemplo de evento:
 
 ```json
 {"timestamp": "2026-10-08T12:00:00+00:00", "level": "INFO", "service": "org-api", "env": "local", "message": "Evento de auditoria", "eventType": "audit", "auditEventId": "audit-…", "category": "registration_changes", "action": "PropertyCreated", "resourceType": "property", "resourceId": "property-…", "userId": "user-1", "result": "success", "correlationId": "…", "occurredAt": "2026-10-08T12:00:00+00:00"}
 ```
+
+## Histórico da estrutura
+
+As alterações de propriedade, setor, setores do tipo, cargos do setor, cargo e responsáveis ficam na tabela `structure_history_entries` (SPEC-012, [ADR-058](../../docs/02-arquitetura/adrs/ADR-058-historico-da-estrutura-so-de-insercao.md)). O item é gravado na transação da alteração e não é alterado nem excluído: no PostgreSQL, um gatilho recusa as duas operações.
+
+**Todo método de escrita novo de um repositório recebe `history`**, sem valor padrão. O serviço pede o escritor ao `HistoryRecorder` (`application/history_recorder.py`) antes da transação, e o repositório o chama dentro dela, com o estado anterior lido com a linha travada. Os itens são montados por funções de `domain/history.py`. `NO_HISTORY` é só para a carga local e para testes.
+
+A consulta exige `structures.history.read`. Com a permissão só no escopo `property`, quem consulta alcança a própria propriedade e os setores nela; o histórico do setor e o do cargo exigem a permissão sem escopo. `getProperty` traz os 5 itens mais recentes em `history` e omite o campo para quem não pode vê-los ou quando o vínculo não pode ser consultado.
+
+A exportação devolve o CSV em fluxo, em blocos de 1.000 itens, no mesmo formato do relatório de setores. Antes do primeiro byte, ela confere o teto, lê o primeiro bloco e emite o evento `PropertySectorHistoryExported`, da categoria Segurança, com os filtros e o número de linhas. As colunas estão em `domain/history_report.py`.
+
+| Variável | Uso | Padrão |
+| --- | --- | --- |
+| `HISTORY_NAMES_TIMEOUT_SECONDS` | Limite, em segundos, da consulta dos nomes gravados no item (`lookupUsersByIds`): uma tentativa por lote de 100 nomes. Sem resposta, a alteração é gravada e o item fica sem o nome | `1` |
+| `HISTORY_EXPORT_MAX_ITEMS` | Máximo de itens de uma exportação. Acima dele, a resposta é HTTP 400 com `details.reason` `export_limit_exceeded`, sem arquivo parcial | `50000` |
 
 ## Dependências de outros serviços
 
@@ -357,7 +377,7 @@ O contrato marca estes pontos como provisórios ou PENDENTES, e esta versão nã
 
 - **Filtro `sectorType`** ([TASK-ORG-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-017-filtro-sectortype-pelos-setores-do-cargo.md)): o cargo não tem tipo próprio. O filtro devolve os cargos listados por pelo menos um setor **ativo** do tipo, lidos das listas de cargos dos setores (`sector_job_titles`, TASK-ORG-010), antes da paginação, então `totalItems` e `totalPages` acompanham o resultado filtrado. Um cargo em setores de dois tipos aparece nos dois filtros; um cargo que nenhum setor ativo lista não aparece em nenhum. O registro dessa base no contrato de Estrutura Organizacional segue no pull request irmão da Task, no `docs-sura`.
 - **Formato do código:** `CAR-NNNN` segue o exemplo do contrato, que marca o formato como PENDENTE.
-- **Histórico da renomeação** (`RN-ORG-90`): a troca de nome emite o evento `JobTitleUpdated`, mas o histórico funcional (ADR-029) não faz parte desta versão.
+- **Histórico da renomeação** (`RN-ORG-90`): a troca de nome emite o evento `JobTitleUpdated` e grava um item no histórico do cargo (SPEC-012).
 - **Permissão de ativar e inativar:** usa `structures.jobTitles.update`, o desenho provisório do contrato; a Matriz de permissões (em revisão) diferencia essas ações da edição.
 - **Migrations:** a `20261014_org004a` parte da `20261014_org002b`, no fim da cadeia `20261005_org008a → 20261005_org009a → 20261013_org009b → 20261014_org002a → 20261014_org002b`, e o Alembic tem uma só head.
 

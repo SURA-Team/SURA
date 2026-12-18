@@ -168,7 +168,7 @@ def test_D13_AConfirmacaoQueFalhaResponde500(
 ) -> None:
     operation = OPERATIONS["inactivateSector"](integ)
 
-    def inactivate(sector: object, before_commit: Any) -> int:
+    def inactivate(sector: object, history: Any, before_commit: Any) -> int:
         before_commit()
         raise ConnectionError("detalhe-do-banco")
 

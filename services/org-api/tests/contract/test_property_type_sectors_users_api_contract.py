@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 
 from structure_integration_support import IntegrationContext
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 
 
@@ -40,7 +41,7 @@ def _property(
             ),
             created_at=now,
             updated_at=now,
-        )
+        ), NO_HISTORY
     )
 
 

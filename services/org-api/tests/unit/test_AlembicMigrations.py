@@ -7,7 +7,10 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, inspect, text
+from alembic.script import ScriptDirectory
+from sqlalchemy import CheckConstraint, create_engine, inspect, text
+from sqlalchemy.engine import Engine
+from sqlalchemy.schema import CreateIndex
 
 from org_api.infrastructure.database import Base
 
@@ -204,3 +207,83 @@ def test_MigrationDaSituacaoPassaEmImplantacaoAAtivaSoUmaVez(
 
     assert _rows() == after_first
     assert len(recorded) == 1
+
+
+# SPEC-012 (T006): tabela do historico.
+
+HISTORY_MIGRATION = "20261213_spec012a"
+HISTORY_TABLE = "structure_history_entries"
+
+
+def _sqlite_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Config, Engine]:
+    database_url = f"sqlite+pysqlite:///{tmp_path / 'org.db'}"
+    monkeypatch.setenv("DATABASE_URL", database_url)
+    config = Config(str(SERVICE_ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(SERVICE_ROOT / "alembic"))
+
+    return config, create_engine(database_url)
+
+
+def test_MigrationsTemUmaCabecaSo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    config, _ = _sqlite_config(tmp_path, monkeypatch)
+
+    assert len(ScriptDirectory.from_config(config).get_heads()) == 1
+
+
+def test_MigrationDoHistoricoSobeEDesceComAsRestricoesEOsIndicesDoModelo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config, engine = _sqlite_config(tmp_path, monkeypatch)
+    model = Base.metadata.tables[HISTORY_TABLE]
+
+    command.upgrade(config, HISTORY_MIGRATION)
+
+    inspector = inspect(engine)
+    migrated_checks = {
+        item["name"]: item["sqltext"] for item in inspector.get_check_constraints(HISTORY_TABLE)
+    }
+    assert migrated_checks == {
+        item.name: str(item.sqltext)
+        for item in model.constraints
+        if isinstance(item, CheckConstraint)
+    }
+    assert len(migrated_checks) == 4
+    with engine.connect() as connection:
+        migrated_indexes = dict(
+            connection.execute(
+                text(
+                    "SELECT name, sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL"
+                    " AND tbl_name = :table"
+                ),
+                {"table": HISTORY_TABLE},
+            ).all()
+        )
+    assert migrated_indexes == {
+        index.name: str(CreateIndex(index).compile(dialect=engine.dialect))
+        for index in model.indexes
+    }
+    assert len(migrated_indexes) == 4
+    # O historico sobrevive a exclusao do registro.
+    assert inspector.get_foreign_keys(HISTORY_TABLE) == []
+
+    command.downgrade(config, f"{HISTORY_MIGRATION}-1")
+
+    assert HISTORY_TABLE not in inspect(engine).get_table_names()
+    command.upgrade(config, "head")
+    assert HISTORY_TABLE in inspect(engine).get_table_names()
+
+
+def test_MigrationDoHistoricoNaoPreencheItens(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """O historico comeca na entrega: nada vem dos registros nem da auditoria (ADR-058)."""
+
+    config, engine = _sqlite_config(tmp_path, monkeypatch)
+    command.upgrade(config, f"{HISTORY_MIGRATION}-1")
+    with engine.begin() as connection:
+        _insert_property(connection, "p-1", "11111111000111", "PRO-0001", "active")
+
+    command.upgrade(config, HISTORY_MIGRATION)
+
+    with engine.connect() as connection:
+        assert connection.scalar(text(f"SELECT count(*) FROM {HISTORY_TABLE}")) == 0

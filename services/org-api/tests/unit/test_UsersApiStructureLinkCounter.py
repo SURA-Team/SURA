@@ -10,6 +10,7 @@ import pytest
 from users_api_sector_stub import UsersApiSectorStub
 
 from org_api.application.errors import DependencyForbiddenError
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.job_title_usage_inspector import JobTitleUsage
 from org_api.application.ports.sector_link_inspector import SectorBlockingLinks
 from org_api.application.ports.structure_link_counter import (
@@ -180,10 +181,10 @@ def test_OInspetorDoSetorTrazAsContagensReais() -> None:
     stub = UsersApiSectorStub()
     stub.structure_counts[("s-1", None)] = (7, 3)
     types = InMemoryPropertyTypeSectorRepository()
-    types.replace(PropertyType.HOTEL, ("s-1",), expected_version=1)
+    types.replace(PropertyType.HOTEL, ("s-1",), expected_version=1, history=NO_HISTORY)
     lists = InMemorySectorJobTitleRepository()
-    lists.replace("s-1", ("c-1", "c-2"), expected_version=1)
-    lists.replace("s-2", ("c-3",), expected_version=1)
+    lists.replace("s-1", ("c-1", "c-2"), expected_version=1, history=NO_HISTORY)
+    lists.replace("s-2", ("c-3",), expected_version=1, history=NO_HISTORY)
 
     links = PropertyTypeSectorLinkInspector(
         types, _counter(stub.client()), lists
@@ -201,7 +202,7 @@ def test_OInspetorDoCargoTrazAsContagensReais() -> None:
     stub = UsersApiSectorStub()
     stub.structure_counts[(None, "c-1")] = (4, 2)
     lists = InMemorySectorJobTitleRepository()
-    lists.replace("s-1", ("c-1",), expected_version=1)
+    lists.replace("s-1", ("c-1",), expected_version=1, history=NO_HISTORY)
 
     usage = SectorListJobTitleUsageInspector(lists, _counter(stub.client())).inspect("c-1")
 

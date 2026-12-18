@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-ORG-006
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-11-26
+atualizado_em: 2026-12-14
 tags:
   - tipo/feature
   - status/aprovado
@@ -49,7 +49,13 @@ Eventos, campos exibidos, quantidade de itens no detalhe e filtros: decisão de 
 | Troca de responsáveis | Um responsável é incluído, substituído ou encerrado (`RN-ORG-23`) |
 | Vínculos | Um vínculo do registro é criado ou encerrado, como o vínculo Setor × Propriedade (`RN-ORG-20`) |
 
-> **PENDENTE:** definir quais vínculos entram como ação "Vínculos" em cada registro: setores do tipo de propriedade, cargos do setor, cargo superior na árvore de cargos e vínculos de colaboradores, que pertencem ao Serviço de Usuários (ADR-016). A decisão de 2026-11-06 cita "vínculos" sem detalhar. Registro nesta Feature e no contrato.
+Os vínculos que entram na ação "Vínculos" são três, por decisão de Eduardo Kipper de 2026-12-02, registrada na [SPEC-012 — Histórico de propriedades, setores e cargos](../../../../specs/012-historico-da-estrutura/spec.md) (FR-013):
+
+- o setor na propriedade, criado ou encerrado pela mudança dos setores do tipo de propriedade, no histórico da propriedade e no do setor;
+- o cargo na lista de cargos do setor, no histórico do setor e no do cargo;
+- o cargo superior na árvore de cargos, no histórico do cargo.
+
+Os vínculos de colaboradores ficam fora: pertencem ao Serviço de Usuários (ADR-016) e têm histórico próprio.
 
 ## Fluxos alternativos e exceções
 
@@ -103,6 +109,6 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 - [Fluxos principais do usuário de Estrutura Organizacional](../../../05-experiencia-do-usuario/userflows/fluxos-principais-do-usuario-estrutura-organizacional.md), seção 8
 - [TASK-ORG-058 — Implementar o histórico de propriedades, setores e cargos](../../../09-tasks/backend/task-org-058-operacoes-de-historico.md)
 
-## Pendências
+## Escopo da permissão
 
-> **PENDENTE:** o escopo `property` da permissão `structures.history.read` se aplica diretamente à propriedade. Falta definir como ele se aplica ao setor, presente em várias propriedades (ADR-017), e ao cargo, que é um catálogo sem propriedade (`RN-ORG-201`). Registro nesta Feature e na Matriz de permissões.
+Com o escopo `property`, `structures.history.read` dá acesso só ao histórico da própria propriedade e ao do setor nela. O histórico do setor e o do cargo, que não são de uma propriedade só, exigem a permissão sem escopo. A decisão, de Eduardo Kipper em 2026-11-24, está na [SPEC-020 — Escopo das permissões no backend e no aplicativo](../../../../specs/020-escopo-de-permissoes/spec.md) (FR-009), e a [SPEC-012 — Histórico de propriedades, setores e cargos](../../../../specs/012-historico-da-estrutura/spec.md) (FR-008) a aplica.

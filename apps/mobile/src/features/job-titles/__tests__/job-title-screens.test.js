@@ -1183,7 +1183,17 @@ describe("detalhe do cargo (SPEC-007)", () => {
     );
     expect(shown).not.toContain("Resumo do cargo");
     expect(showsInternalCode()).toBe(false);
-    expect(shown.some((text) => /setor|propriedades/i.test(text))).toBe(false);
+    // O bloco "Histórico recente" (SPEC-012, história 3) pode citar o setor nos
+    // itens; a regra vale para o conteúdo do cargo.
+    const RecentHistory = require("@/features/history/components/RecentHistory").default;
+    const historyTexts = new Set(
+      renderer.root
+        .findAllByType(RecentHistory)
+        .flatMap((block) => block.findAll((node) => typeof node.props.children === "string"))
+        .map((node) => node.props.children),
+    );
+    const outsideHistory = shown.filter((text) => !historyTexts.has(text));
+    expect(outsideHistory.some((text) => /setor|propriedades/i.test(text))).toBe(false);
   });
 
   it("com users.roles.read, o card Perfis do cargo mostra um chip por perfil, em ordem alfabética (cenário 5)", async () => {
@@ -1448,5 +1458,109 @@ describe("detalhe do cargo (SPEC-007)", () => {
     await openDetails("job-title-concierge");
     expect(texts()).toContain("Concierge");
     expect(texts().some((text) => /excluir/i.test(text))).toBe(false);
+  });
+});
+
+// SPEC-012, história 3 (T056): "Histórico recente" no detalhe do cargo, com a
+// primeira página do histórico (cenários 3.1, 3.2 e 3.3; HIST 12.01 a 12.07).
+describe("\"Histórico recente\" no detalhe do cargo (SPEC-012, história 3)", () => {
+  const historyService = require("@/services/history/history-service");
+  const { router: historyRouter } = require("expo-router");
+  const permissionsService = require("@/services/permissions/permissions-service");
+  const { PERMISSIONS } = permissionsService;
+  const FAILURE = "Não foi possível carregar o histórico recente.";
+
+  afterEach(() => jest.restoreAllMocks());
+
+  async function open() {
+    await render(JobTitleDetailsScreen, { params: { id: "job-title-concierge" } });
+    await act(async () => {});
+  }
+
+  it("consulta a primeira página com pageSize=5 e mostra o bloco (cenário 3.1; HIST 12.01)", async () => {
+    const list = jest.spyOn(historyService, "listJobTitleHistory");
+    await open();
+
+    expect(list).toHaveBeenCalledWith("job-title-concierge", { page: 1, pageSize: 5 }, { roles: ["admin"] });
+    expect(texts()).toContain("Histórico recente");
+    expect(texts()).toContain("Últimas mudanças.");
+    const { items } = await list.mock.results[0].value;
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.length).toBeLessThanOrEqual(5);
+  });
+
+  it("\"Ver histórico completo\" abre o histórico do cargo em 1 toque (SC-002)", async () => {
+    await open();
+    historyRouter.push.mockClear();
+    await pressButton("Ver histórico completo");
+
+    expect(historyRouter.push).toHaveBeenCalledWith({
+      pathname: "/job-titles/[id]/history",
+      params: { id: "job-title-concierge", name: "Concierge" },
+    });
+  });
+
+  it("com a permissão só com escopo, o bloco não aparece e nada é consultado (cenário 3.2; HIST 12.07)", async () => {
+    jest.spyOn(permissionsService, "getUserGrants").mockResolvedValue([
+      { code: PERMISSIONS.JOB_TITLES_READ },
+      { code: PERMISSIONS.HISTORY_READ, scope: "property" },
+    ]);
+    const list = jest.spyOn(historyService, "listJobTitleHistory");
+    await open();
+
+    const shown = texts().join(" ");
+    expect(shown).toContain("Concierge");
+    expect(shown).not.toContain("Histórico recente");
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it("sem a permissão, o bloco não aparece, nada o substitui e nada é consultado (cenário 3.2; HIST 12.07)", async () => {
+    jest
+      .spyOn(permissionsService, "getUserGrants")
+      .mockResolvedValue([{ code: PERMISSIONS.JOB_TITLES_READ }]);
+    const list = jest.spyOn(historyService, "listJobTitleHistory");
+    await open();
+
+    const shown = texts().join(" ");
+    expect(shown).toContain("Concierge");
+    expect(shown).not.toContain("Histórico recente");
+    expect(shown).not.toContain(FAILURE);
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it("sem alterações registradas, mostra o vazio do HIST 12.04 (cenário 3.3)", async () => {
+    jest.spyOn(historyService, "listJobTitleHistory").mockResolvedValue({
+      items: [],
+      pagination: { page: 1, pageSize: 5, totalItems: 0, totalPages: 0 },
+    });
+    await open();
+
+    expect(texts()).toContain("Histórico recente");
+    expect(texts()).toContain("Nenhuma alteração registrada ainda.");
+    expect(texts()).not.toContain("Ver histórico completo");
+  });
+
+  it("na falha, mostra o erro do HIST 12.06, e a nova tentativa consulta de novo", async () => {
+    const list = jest
+      .spyOn(historyService, "listJobTitleHistory")
+      .mockRejectedValueOnce(new Error("falhou"));
+    await open();
+
+    expect(texts()).toContain(FAILURE);
+    expect(texts()).not.toContain("Ver histórico completo");
+    const retry = renderer.root.find(
+      (node) =>
+        node.props.accessibilityRole === "button" &&
+        typeof node.props.onPress === "function" &&
+        node.findAll((child) => child.props.children === "Tentar novamente").length > 0,
+    );
+    await act(async () => {
+      retry.props.onPress();
+    });
+    await act(async () => {});
+
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(texts()).not.toContain(FAILURE);
+    expect(texts()).toContain("Ver histórico completo");
   });
 });

@@ -980,3 +980,107 @@ describe("edição de setor — \"Ver alterações\" (SPEC-006, história 4, cen
     );
   });
 });
+
+// SPEC-012, história 3 (T055): "Histórico recente" no detalhe do setor, com a
+// primeira página do histórico (cenários 3.1, 3.2 e 3.3; HIST 12.01 a 12.07).
+describe("\"Histórico recente\" no detalhe do setor (SPEC-012, história 3)", () => {
+  const historyService = require("@/services/history/history-service");
+  const { router: historyRouter } = require("expo-router");
+  const permissionsService = require("@/services/permissions/permissions-service");
+  const { PERMISSIONS } = permissionsService;
+  const FAILURE = "Não foi possível carregar o histórico recente.";
+
+  afterEach(() => jest.restoreAllMocks());
+
+  async function open() {
+    await render(SectorDetailsScreen, { params: { id: "sector-recepcao" } });
+    await act(async () => {});
+  }
+
+  it("consulta a primeira página com pageSize=5 e mostra o bloco (cenário 3.1; HIST 12.01)", async () => {
+    const list = jest.spyOn(historyService, "listSectorHistory");
+    await open();
+
+    expect(list).toHaveBeenCalledWith("sector-recepcao", { page: 1, pageSize: 5 }, { roles: ["admin"] });
+    expect(texts()).toContain("Histórico recente");
+    expect(texts()).toContain("Últimas mudanças.");
+    const { items } = await list.mock.results[0].value;
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.length).toBeLessThanOrEqual(5);
+  });
+
+  it("\"Ver histórico completo\" abre o histórico do setor em 1 toque (SC-002)", async () => {
+    await open();
+    historyRouter.push.mockClear();
+    await pressButton("Ver histórico completo");
+
+    expect(historyRouter.push).toHaveBeenCalledWith({
+      pathname: "/sectors/[id]/history",
+      params: { id: "sector-recepcao", name: "Recepção" },
+    });
+  });
+
+  it("com a permissão só com escopo, o bloco não aparece e nada é consultado (cenário 3.2; HIST 12.07)", async () => {
+    jest.spyOn(permissionsService, "getUserGrants").mockResolvedValue([
+      { code: PERMISSIONS.SECTORS_READ },
+      { code: PERMISSIONS.HISTORY_READ, scope: "property" },
+    ]);
+    const list = jest.spyOn(historyService, "listSectorHistory");
+    await open();
+
+    const shown = texts().join(" ");
+    expect(shown).toContain("Recepção");
+    expect(shown).not.toContain("Histórico recente");
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it("sem a permissão, o bloco não aparece, nada o substitui e nada é consultado (cenário 3.2; HIST 12.07)", async () => {
+    jest
+      .spyOn(permissionsService, "getUserGrants")
+      .mockResolvedValue([{ code: PERMISSIONS.SECTORS_READ }]);
+    const list = jest.spyOn(historyService, "listSectorHistory");
+    await open();
+
+    const shown = texts().join(" ");
+    expect(shown).toContain("Recepção");
+    expect(shown).not.toContain("Histórico recente");
+    expect(shown).not.toContain(FAILURE);
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it("sem alterações registradas, mostra o vazio do HIST 12.04 (cenário 3.3)", async () => {
+    jest.spyOn(historyService, "listSectorHistory").mockResolvedValue({
+      items: [],
+      pagination: { page: 1, pageSize: 5, totalItems: 0, totalPages: 0 },
+    });
+    await open();
+
+    expect(texts()).toContain("Histórico recente");
+    expect(texts()).toContain("Nenhuma alteração registrada ainda.");
+    expect(texts()).not.toContain("Ver histórico completo");
+  });
+
+  it("na falha, mostra o erro do HIST 12.06, e a nova tentativa consulta de novo", async () => {
+    const list = jest
+      .spyOn(historyService, "listSectorHistory")
+      .mockRejectedValueOnce(new Error("falhou"));
+    await open();
+
+    expect(texts()).toContain(FAILURE);
+    expect(texts()).not.toContain("Ver histórico completo");
+    const retry = renderer.root.find(
+      (node) =>
+        node.props.accessibilityRole === "button" &&
+        typeof node.props.onPress === "function" &&
+        node.findAll((child) => child.props.children === "Tentar novamente").length > 0,
+    );
+    await act(async () => {
+      retry.props.onPress();
+    });
+    await act(async () => {});
+
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(texts()).not.toContain(FAILURE);
+    expect(texts()).toContain("Ver histórico completo");
+  });
+});

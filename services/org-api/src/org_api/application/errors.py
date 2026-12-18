@@ -150,6 +150,11 @@ class SectorHasLinkedUsersError(OperationBlockedError):
     code = "SECTOR_HAS_LINKED_USERS"
 
 
+class ExportLimitExceededError(Exception):
+    """O filtro da exportacao traz mais itens que o teto (HTTP 400, `VALIDATION_ERROR`, com
+    `details.reason` `export_limit_exceeded`; SPEC-012, D9)."""
+
+
 class PreconditionRequiredError(Exception):
     """A operacao exige o header `If-Match` (HTTP 428, `PRECONDITION_REQUIRED`, ADR-017)."""
 

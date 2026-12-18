@@ -19,6 +19,7 @@ from org_api.application.errors import (
     PropertyHasLinkedUsersError,
     PropertyNotFoundError,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.audit import AuditAction
 from org_api.domain.permissions import (
     PROPERTIES_CREATE,
@@ -141,7 +142,7 @@ def test_InactivateEncerraTodosOsResponsaveisERegistraNaAuditoria(ctx: ServiceCo
 def test_InactivateSemResponsavelNaoRegistraEncerramento(ctx: ServiceContext) -> None:
     created = ctx.service.create(ADMIN, property_data()).property
     # Propriedade antiga, gravada sem responsavel antes da regra.
-    ctx.repository.save(created.with_data(replace(created.data, managers=())))
+    ctx.repository.save(created.with_data(replace(created.data, managers=())), NO_HISTORY)
     property_id = created.property_id
 
     inactivate_current(ctx, ADMIN, property_id)

@@ -185,14 +185,18 @@ describe("inativação", () => {
 describe("conflito da edição da propriedade", () => {
   it("\"Ver alterações\" e \"Carregar a versão mais nova\"", () => {
     const onShowChanges = jest.fn();
-    const dialog = propertyEditConflictDialog({ onShowChanges });
+    const onLoadLatest = jest.fn();
+    const dialog = propertyEditConflictDialog({ onShowChanges, onLoadLatest });
 
     expect(dialog.title).toBe("Outra pessoa salvou antes de você");
     expect(dialog.description).toBe(
       "Outra pessoa mudou esta propriedade enquanto você editava. Suas mudanças ainda não foram salvas.",
     );
     expect(dialog.primaryAction).toMatchObject({ label: "Ver alterações", onPress: onShowChanges });
-    expect(dialog.secondaryAction.label).toBe("Carregar a versão mais nova");
+    expect(dialog.secondaryAction).toMatchObject({
+      label: "Carregar a versão mais nova",
+      onPress: onLoadLatest,
+    });
   });
 });
 

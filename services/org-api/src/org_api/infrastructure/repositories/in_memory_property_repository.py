@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import nullcontext
 from threading import RLock
 
 from org_api.application.errors import PreconditionFailedError
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.property_repository import PropertyPage, PropertyQuery
 from org_api.application.ports.property_sector_manager_repository import (
@@ -13,6 +15,9 @@ from org_api.application.ports.property_sector_manager_repository import (
 )
 from org_api.domain.property import Property, PropertyType
 from org_api.domain.search_text import normalize_search_text
+from org_api.infrastructure.repositories.in_memory_history_repository import (
+    InMemoryHistoryRepository,
+)
 from org_api.infrastructure.repositories.in_memory_property_sector_manager_repository import (
     InMemoryPropertySectorManagerRepository,
 )
@@ -22,21 +27,28 @@ class InMemoryPropertyRepository:
     """Guarda as propriedades em dicionario, com a ordenacao da listagem.
 
     Com `sector_managers`, a inativacao encerra os responsaveis dos setores sob a trava
-    deles, como a transacao unica do PostgreSQL (SPEC-009, research D7).
+    deles, como a transacao unica do PostgreSQL (SPEC-009, research D7). `history` guarda os
+    itens do historico (SPEC-012).
     """
 
     def __init__(
         self,
         properties: list[Property] | None = None,
         sector_managers: InMemoryPropertySectorManagerRepository | None = None,
+        history: InMemoryHistoryRepository | None = None,
     ) -> None:
         self._properties: dict[str, Property] = {}
         self._lock = RLock()
         self.sector_managers = sector_managers
+        self.history = history or InMemoryHistoryRepository()
         for prop in properties or []:
-            self.save(prop)
+            self.write(prop)
 
-    def save(self, prop: Property, before_commit: Callable[[], None] | None = None) -> None:
+    def write(
+        self, prop: Property, before_commit: Callable[[], None] | None = None
+    ) -> Property | None:
+        """Grava a propriedade, sem historico, e devolve a anterior, como `save_property`."""
+
         with self._lock:
             stored = self._properties.get(prop.property_id)
             if stored is not None and stored.version != prop.version - 1:
@@ -46,16 +58,33 @@ class InMemoryPropertyRepository:
 
             self._properties[prop.property_id] = prop
 
-    def inactivate(
-        self, prop: Property, before_commit: Callable[[], None] | None = None
-    ) -> tuple[EndedSectorManagers, ...]:
-        if self.sector_managers is None:
-            self.save(prop, before_commit)
-            return ()
+            return stored
 
-        with self.sector_managers.lock:
-            self.save(prop, before_commit)
-            return self.sector_managers.end_where(property_id=prop.property_id)
+    def save(
+        self,
+        prop: Property,
+        history: HistoryWriter,
+        before_commit: Callable[[], None] | None = None,
+    ) -> None:
+        with self._lock:
+            self.history.append(None, history(self.write(prop, before_commit), prop))
+
+    def inactivate(
+        self,
+        prop: Property,
+        history: HistoryWriter,
+        before_commit: Callable[[], None] | None = None,
+    ) -> tuple[EndedSectorManagers, ...]:
+        with self.sector_managers.lock if self.sector_managers is not None else nullcontext():
+            previous = self.write(prop, before_commit)
+            ended = (
+                self.sector_managers.end_where(property_id=prop.property_id)
+                if self.sector_managers is not None
+                else ()
+            )
+            self.history.append(None, history(previous, prop, ended))
+
+            return ended
 
     def get_by_id(self, property_id: str) -> Property | None:
         return self._properties.get(property_id)

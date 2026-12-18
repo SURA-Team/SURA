@@ -6,9 +6,13 @@ from collections.abc import Callable
 from threading import RLock
 
 from org_api.application.errors import PreconditionFailedError
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.sector_repository import SectorPage, SectorQuery
 from org_api.domain.sector import Sector
+from org_api.infrastructure.repositories.in_memory_history_repository import (
+    InMemoryHistoryRepository,
+)
 
 
 class InMemorySectorRepository:
@@ -16,36 +20,57 @@ class InMemorySectorRepository:
 
     `lock` serializa as gravacoes. Os repositorios em memoria dos setores por tipo
     (TASK-ORG-015) e dos cargos por setor (TASK-ORG-010) usam a mesma trava: a inativacao,
-    com a sua verificacao, e esses vinculos nao se intercalam, como no PostgreSQL.
+    com a sua verificacao, e esses vinculos nao se intercalam, como no PostgreSQL. `history`
+    guarda os itens do historico (SPEC-012).
 
     `clear_job_titles` esvazia a lista de cargos do setor inativado e devolve quantos cargos
     sairam (SPEC-010, D8); quem o define e o repositorio das listas, que guarda os dados.
     """
 
-    def __init__(self, sectors: list[Sector] | None = None) -> None:
-        self._sectors: dict[str, Sector] = {}
+    def __init__(
+        self,
+        sectors: list[Sector] | None = None,
+        history: InMemoryHistoryRepository | None = None,
+    ) -> None:
+        self._sectors: dict[str, Sector] = {sector.sector_id: sector for sector in sectors or []}
+        self.history = history or InMemoryHistoryRepository()
         self.lock = RLock()
         self.clear_job_titles: Callable[[str], int] = lambda sector_id: 0
-        for sector in sectors or []:
-            self.save(sector)
 
-    def save(self, sector: Sector) -> None:
+    def save(
+        self,
+        sector: Sector,
+        history: HistoryWriter,
+        check: Callable[[], None] | None = None,
+    ) -> None:
         with self.lock:
-            self._ensure_previous_version(sector)
+            current = self._ensure_previous_version(sector)
+            if current is not None and check is not None:
+                check()
+
             self._sectors[sector.sector_id] = sector
+            self.history.append(None, history(current, sector))
 
-    def inactivate(self, sector: Sector, before_commit: Callable[[], None]) -> int:
+    def inactivate(
+        self,
+        sector: Sector,
+        history: HistoryWriter,
+        before_commit: Callable[[], None],
+    ) -> int:
         with self.lock:
-            self._ensure_previous_version(sector)
+            current = self._ensure_previous_version(sector)
             before_commit()
             self._sectors[sector.sector_id] = sector
+            self.history.append(None, history(current, sector))
 
             return self.clear_job_titles(sector.sector_id)
 
-    def _ensure_previous_version(self, sector: Sector) -> None:
+    def _ensure_previous_version(self, sector: Sector) -> Sector | None:
         current = self._sectors.get(sector.sector_id)
         if current is not None and current.version != sector.version - 1:
             raise PreconditionFailedError
+
+        return current
 
     def get_by_id(self, sector_id: str) -> Sector | None:
         return self._sectors.get(sector_id)

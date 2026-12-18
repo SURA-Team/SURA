@@ -9,6 +9,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from org_api.application.errors import PreconditionFailedError, UnknownJobTitlesError
+from org_api.application.ports.history_repository import HistoryWriter
+from org_api.domain.history import HistoryReference
 from org_api.domain.job_title import JobTitleStatus
 from org_api.domain.sector import SectorAlreadyInactiveError, SectorStatus, SectorType
 from org_api.domain.sector_job_titles import SectorJobTitles
@@ -17,6 +19,9 @@ from org_api.infrastructure.database.models import (
     SectorJobTitleModel,
     SectorJobTitleVersionModel,
     SectorModel,
+)
+from org_api.infrastructure.repositories.postgres_history_repository import (
+    PostgresHistoryRepository,
 )
 
 
@@ -35,6 +40,7 @@ class PostgresSectorJobTitleRepository:
         sector_id: str,
         job_title_ids: tuple[str, ...],
         expected_version: int,
+        history: HistoryWriter,
         before_commit: Callable[[], None] | None = None,
     ) -> SectorJobTitles:
         try:
@@ -53,7 +59,9 @@ class PostgresSectorJobTitleRepository:
                 if version_row.version != expected_version:
                     raise PreconditionFailedError
 
-                _lock_job_titles(session, sector_id, job_title_ids)
+                previous_ids = _read(session, sector_id).job_title_ids
+                _lock_job_titles(session, previous_ids, job_title_ids)
+                links = _links_before(session, sector_id, previous_ids, job_title_ids)
 
                 session.execute(
                     delete(SectorJobTitleModel).where(SectorJobTitleModel.sector_id == sector_id)
@@ -67,6 +75,7 @@ class PostgresSectorJobTitleRepository:
                     for position, job_title_id in enumerate(job_title_ids)
                 )
                 version_row.version = expected_version + 1
+                PostgresHistoryRepository.append(session, history(*links))
                 if before_commit is not None:
                     # As restricoes do banco aparecem no `flush`, antes do cancelamento dos
                     # convites, que nao se desfaz (SPEC-010, D1).
@@ -128,40 +137,80 @@ def _lock_active_sector(session: Session, sector_id: str) -> None:
         raise SectorAlreadyInactiveError
 
 
-def _lock_job_titles(session: Session, sector_id: str, job_title_ids: tuple[str, ...]) -> None:
-    """Bloqueia os cargos para leitura, exige que existam e que os novos estejam ativos.
+def _lock_job_titles(
+    session: Session, previous_ids: tuple[str, ...], job_title_ids: tuple[str, ...]
+) -> None:
+    """Bloqueia os cargos, exige que os da lista nova existam e que os que entram estejam ativos.
 
     So o cargo que entra na lista agora precisa estar ativo (`RN-ORG-98`); o que ja
     estava nela pode continuar mesmo inativo (`RN-ORG-99`).
 
-    O bloqueio segue a ordem do identificador, como em `_lock_with_children` do repositorio
-    de cargos, que bloqueia varios cargos na mesma transacao: em ordens diferentes, as duas
-    se esperariam em ciclo (SPEC-010, D7).
+    Os retirados tambem sao bloqueados, e o bloqueio (`FOR NO KEY UPDATE`) exclui o de outro
+    setor: duas substituicoes simultaneas com o mesmo cargo gravariam no historico dele a
+    lista anterior de setores errada (SPEC-012, D3). O bloqueio segue a ordem do
+    identificador, como em `_lock_with_children` do repositorio de cargos, que bloqueia
+    varios cargos na mesma transacao: em ordens diferentes, as duas se esperariam em ciclo
+    (SPEC-010, D7).
     """
 
-    if not job_title_ids:
+    if not job_title_ids and not previous_ids:
         return
 
     rows = session.execute(
         select(JobTitleModel.id, JobTitleModel.status)
-        .where(JobTitleModel.id.in_(job_title_ids))
+        .where(JobTitleModel.id.in_({*job_title_ids, *previous_ids}))
         .order_by(JobTitleModel.id)
-        .with_for_update(read=True)
+        .with_for_update(key_share=True)
     )
     status_by_id = {job_title_id: status for job_title_id, status in rows}
-    kept = set(
-        session.scalars(
-            select(SectorJobTitleModel.job_title_id).where(
-                SectorJobTitleModel.sector_id == sector_id
-            )
-        )
-    )
+    kept = set(previous_ids)
     for job_title_id in job_title_ids:
         status = status_by_id.get(job_title_id)
         if status is None:
             raise UnknownJobTitlesError
         if status != JobTitleStatus.ACTIVE.value and job_title_id not in kept:
             raise UnknownJobTitlesError
+
+
+def _links_before(
+    session: Session,
+    sector_id: str,
+    previous_ids: tuple[str, ...],
+    job_title_ids: tuple[str, ...],
+) -> tuple[
+    HistoryReference,
+    tuple[HistoryReference, ...],
+    tuple[HistoryReference, ...],
+    dict[str, list[HistoryReference]],
+]:
+    """O que o historico precisa, lido com as linhas bloqueadas e antes da gravacao (D6): o
+    setor, os cargos anteriores e os novos, com o nome, e os setores anteriores de cada cargo
+    que entra ou sai."""
+
+    sector_name = session.scalar(select(SectorModel.name).where(SectorModel.id == sector_id))
+    job_title_rows = session.execute(
+        select(JobTitleModel.id, JobTitleModel.name).where(
+            JobTitleModel.id.in_({*previous_ids, *job_title_ids})
+        )
+    )
+    names = {job_title_id: name for job_title_id, name in job_title_rows}
+    previous_sectors: dict[str, list[HistoryReference]] = {}
+    for job_title_id, listed_sector_id, listed_sector_name in session.execute(
+        select(SectorJobTitleModel.job_title_id, SectorModel.id, SectorModel.name)
+        .join(SectorModel, SectorModel.id == SectorJobTitleModel.sector_id)
+        .where(SectorJobTitleModel.job_title_id.in_({*previous_ids} ^ {*job_title_ids}))
+        .order_by(SectorModel.normalized_name, SectorModel.id)
+    ):
+        previous_sectors.setdefault(job_title_id, []).append(
+            HistoryReference(listed_sector_id, listed_sector_name)
+        )
+
+    return (
+        HistoryReference(sector_id, sector_name),
+        tuple(HistoryReference(item, names.get(item)) for item in previous_ids),
+        tuple(HistoryReference(item, names.get(item)) for item in job_title_ids),
+        previous_sectors,
+    )
 
 
 def _read(session: Session, sector_id: str) -> SectorJobTitles:

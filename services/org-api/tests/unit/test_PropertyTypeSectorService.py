@@ -5,8 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import pytest
+from history_support import history_names, history_recorder, history_summary
 from invitation_cancellation_support import FakeInvitationCanceller, build_cancellations
-from property_fixtures import principal_with
+from property_fixtures import FIXED_NOW, principal_with, property_data
 
 from org_api.application.errors import (
     DependencyUnavailableError,
@@ -16,6 +17,7 @@ from org_api.application.errors import (
     PropertyTypeSectorRemovalBlockedError,
     UnknownSectorsError,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.property_type_sector_inspector import (
     BlockedSector,
     BlockingProperty,
@@ -33,11 +35,17 @@ from org_api.domain.permissions import (
     GrantedPermission,
     Principal,
 )
-from org_api.domain.property import PropertyType
+from org_api.domain.property import Property, PropertyType
+from org_api.domain.property_sector_managers import SectorManager
+from org_api.domain.sector import Sector, SectorType
 from org_api.infrastructure.audit import InMemoryAuditTrail
 from org_api.infrastructure.repositories import (
+    InMemoryPropertyRepository,
+    InMemoryPropertySectorManagerRepository,
     InMemoryPropertyTypeSectorRepository,
     InMemorySectorCatalog,
+    InMemorySectorRepository,
+    RepositorySectorCatalog,
 )
 
 SECTORS = [
@@ -86,6 +94,7 @@ def _context() -> Context:
         sector_catalog=InMemorySectorCatalog(SECTORS),
         audit_trail=audit,
         cancellations=build_cancellations(audit, canceller),
+        history_recorder=history_recorder(),
         inspector=inspector,
     )
     return Context(service, repository, audit, inspector)
@@ -329,3 +338,104 @@ def test_CA8_SoAcrescentarSetoresNaoConsultaOInspetor() -> None:
 
     assert [sector.sector_id for sector in view.sectors] == ["sector-reception", "sector-hr"]
     assert ctx.inspector.calls == []
+
+
+# Historico (SPEC-012, T013; cenarios 1.4 e 1.9)
+
+
+@dataclass
+class HistoryTypeContext:
+    """Setores s-a, s-b e s-c ativos, dois hoteis (um inativo) e uma sede."""
+
+    service: PropertyTypeSectorService
+    repository: InMemoryPropertyTypeSectorRepository
+    sector_managers: InMemoryPropertySectorManagerRepository
+
+
+def _property(property_id: str, property_type: PropertyType, active: bool = True) -> Property:
+    prop = Property(
+        property_id=property_id,
+        code=f"PRO-{property_id}",
+        data=property_data(type=property_type),
+        created_at=FIXED_NOW,
+        updated_at=FIXED_NOW,
+    )
+
+    return prop if active else prop.inactivate(updated_at=FIXED_NOW)
+
+
+def _history_context() -> HistoryTypeContext:
+    sectors = InMemorySectorRepository(
+        [
+            Sector.new(sector_id, name, SectorType.OPERATIONAL, FIXED_NOW, code=f"SET-{sector_id}")
+            for sector_id, name in (("s-a", "Recepção"), ("s-b", "Cozinha"), ("s-c", "Lazer"))
+        ]
+    )
+    sector_managers = InMemoryPropertySectorManagerRepository()
+    repository = InMemoryPropertyTypeSectorRepository(
+        sectors,
+        properties=InMemoryPropertyRepository(
+            [
+                _property("hotel-1", PropertyType.HOTEL),
+                _property("hotel-2", PropertyType.HOTEL, active=False),
+                _property("sede", PropertyType.HEADQUARTERS),
+            ]
+        ),
+        sector_managers=sector_managers,
+    )
+    service = PropertyTypeSectorService(
+        repository=repository,
+        sector_catalog=RepositorySectorCatalog(sectors),
+        audit_trail=InMemoryAuditTrail(),
+        cancellations=build_cancellations(),
+        history_recorder=history_recorder(),
+        clock=lambda: FIXED_NOW,
+    )
+
+    return HistoryTypeContext(service, repository, sector_managers)
+
+
+def test_SetoresDoTipoGravamItemEmCadaPropriedadeEEmCadaSetorMudado() -> None:
+    ctx = _history_context()
+    ctx.repository.replace(PropertyType.HEADQUARTERS, ("s-c",), 1, NO_HISTORY)
+    ctx.repository.replace(PropertyType.HOTEL, ("s-a", "s-b"), 1, NO_HISTORY)
+
+    ctx.service.replace(ADMIN, PropertyType.HOTEL, ["s-b", "s-c"], expected_version=2)
+
+    entries = ctx.repository.history.entries
+    sectors = {"sectors": (["s-a", "s-b"], ["s-b", "s-c"])}
+    assert history_summary(entries) == [
+        ("hotel-1", "linksChanged", "propertyTypeSectorsChanged", sectors),
+        ("hotel-2", "linksChanged", "propertyTypeSectorsChanged", sectors),
+        ("s-a", "linksChanged", None, {"propertyTypes": (["hotel"], [])}),
+        ("s-c", "linksChanged", None, {"propertyTypes": (["headquarters"], ["hotel", "headquarters"])}),
+    ]
+    assert history_names(entries[0], "sectors") == (["Recepção", "Cozinha"], ["Cozinha", "Lazer"])
+
+
+def test_SetorRetiradoDoTipoEncerraOsResponsaveisNoHistorico() -> None:
+    ctx = _history_context()
+    ctx.repository.replace(PropertyType.HOTEL, ("s-a", "s-b"), 1, NO_HISTORY)
+    for sector_id, user_id in (("s-a", "u-1"), ("s-b", "u-2")):
+        ctx.sector_managers.replace(
+            "hotel-1", sector_id, (SectorManager(user_id, True, 0, FIXED_NOW, "x"),), 1, NO_HISTORY
+        )
+
+    ctx.service.replace(ADMIN, PropertyType.HOTEL, ["s-b"], expected_version=2)
+
+    last = ctx.repository.history.entries[-1]
+    assert history_summary([last]) == [
+        ("hotel-1/s-a", "managersChanged", "sectorRemovedFromType", {"managers": (["u-1"], [])})
+    ]
+    assert history_names(last, "managers") == (["Nome u-1"], [])
+    assert len(ctx.repository.history.entries) == 4
+
+
+@pytest.mark.parametrize("sector_ids", [["s-a", "s-b"], ["s-b", "s-a"]], ids=["igual", "ordem"])
+def test_MesmosSetoresDoTipoNaoGravamItem(sector_ids: list[str]) -> None:
+    ctx = _history_context()
+    ctx.repository.replace(PropertyType.HOTEL, ("s-a", "s-b"), 1, NO_HISTORY)
+
+    ctx.service.replace(ADMIN, PropertyType.HOTEL, sector_ids, expected_version=2)
+
+    assert ctx.repository.history.entries == ()

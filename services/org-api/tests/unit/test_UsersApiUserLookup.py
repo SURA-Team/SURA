@@ -2,17 +2,22 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
 import pytest
 
+from org_api.api import dependencies
 from org_api.application.ports.user_lookup import (
     UserLookupItem,
     UserLookupUnavailableError,
 )
+from org_api.domain.history import HistoryActor, job_title_entries
+from org_api.domain.job_title import JobTitle, JobTitleData
 from org_api.infrastructure.clients import CircuitBreaker, UsersApiUserLookupClient
+from org_api.settings import load_org_settings
 
 Handler = Callable[[httpx.Request], httpx.Response]
 
@@ -234,3 +239,86 @@ def test_VinculoEmFormatoInvalidoViraIndisponibilidade() -> None:
 
     with pytest.raises(UserLookupUnavailableError):
         _client(handler).for_request("corr-1").lookup(["user-10"])
+
+
+# SPEC-012 (T009): consulta de nomes do historico, com limite e circuito proprios.
+
+
+@pytest.fixture
+def slow_users_api(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[httpx.Request]]:
+    """Os clientes de `dependencies.py` contra um Servico de Usuarios que nao responde;
+    devolve as chamadas que sairam. O circuito abre na segunda falha."""
+
+    cached = (
+        dependencies.get_users_api_circuit_breaker,
+        dependencies.get_user_lookup_client,
+        dependencies.get_history_names_client,
+    )
+    for provider in cached:
+        provider.cache_clear()
+    settings = load_org_settings({"USERS_API_CIRCUIT_FAILURE_THRESHOLD": "2"})
+    monkeypatch.setattr(dependencies, "get_org_settings", lambda: settings)
+    calls: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        raise httpx.ReadTimeout("demorou")
+
+    real_client = httpx.Client
+    monkeypatch.setattr(
+        dependencies.httpx,
+        "Client",
+        lambda **options: real_client(transport=httpx.MockTransport(handler), **options),
+    )
+
+    yield calls
+
+    for provider in cached:
+        provider.cache_clear()
+
+
+def _fail(client: UsersApiUserLookupClient) -> None:
+    with pytest.raises(UserLookupUnavailableError):
+        client.for_request("corr-1").lookup(["user-10"])
+
+
+def test_HistoricoConsultaUmaVezSoComOLimiteDeUmSegundo(slow_users_api) -> None:
+    _fail(dependencies.get_history_names_client())
+
+    [request] = slow_users_api
+    assert request.extensions["timeout"] == {"connect": 1, "read": 1, "write": 1, "pool": 1}
+    assert request.headers["X-Correlation-ID"] == "corr-1"
+
+
+def test_FalhaDoHistoricoNaoAbreOCircuitoDasOutrasConsultas(slow_users_api) -> None:
+    for _ in range(3):
+        _fail(dependencies.get_history_names_client())
+    # O circuito do historico abriu: a terceira consulta nem saiu.
+    assert len(slow_users_api) == 2
+    assert dependencies.get_users_api_circuit_breaker().is_open is False
+    slow_users_api.clear()
+
+    _fail(dependencies.get_user_lookup_client())
+
+    # A conferencia dos responsaveis continua saindo, com a retentativa dela.
+    assert len(slow_users_api) == 2
+
+
+def test_RegistradorUsaOClienteDoHistoricoEDeixaONomeNulo(slow_users_api) -> None:
+    for _ in range(2):
+        _fail(dependencies.get_user_lookup_client())
+    assert dependencies.get_users_api_circuit_breaker().is_open is True
+    slow_users_api.clear()
+
+    recorder = dependencies.get_history_recorder(dependencies.get_history_names_client(), "corr-1")
+    history = recorder.prepare(
+        job_title_entries, actor_id="user-10", occurred_at=datetime(2026, 12, 14, tzinfo=UTC)
+    )
+
+    # O circuito das outras consultas, aberto, nao impede a do historico.
+    assert len(slow_users_api) == 1
+    job_title = JobTitle.new(
+        "c-1", "CAR-0001", JobTitleData("Gerente"), datetime(2026, 12, 14, tzinfo=UTC)
+    )
+    [entry] = history(None, job_title)
+    assert entry.actor == HistoryActor("user-10", None)

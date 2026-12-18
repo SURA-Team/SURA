@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from fastapi.testclient import TestClient
+from history_support import history_recorder
 from invitation_cancellation_support import build_cancellations
 from users_api_official_link_stub import OfficialLinkStub
 
@@ -143,6 +144,7 @@ def type_contract_context() -> Iterator[TypeContractContext]:
             sector_catalog=InMemorySectorCatalog(SECTORS),
             audit_trail=audit,
             cancellations=build_cancellations(audit),
+            history_recorder=history_recorder(),
             inspector=inspector,
         )
 

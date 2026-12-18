@@ -7,6 +7,7 @@ import pytest
 from sector_query_support import sector_query
 
 from org_api.application.errors import PreconditionFailedError
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.sector import Sector, SectorStatus, SectorType
 from org_api.infrastructure.repositories import InMemorySectorRepository
 
@@ -22,7 +23,7 @@ def test_SaveEGetByIdDevolvemOSetor() -> None:
     repository = InMemorySectorRepository()
     sector = _sector("s-1", "Recepção")
 
-    repository.save(sector)
+    repository.save(sector, NO_HISTORY)
 
     assert repository.get_by_id("s-1") == sector
     assert repository.get_by_id("s-2") is None
@@ -67,10 +68,10 @@ def test_ListPageRespeitaOffsetELimit() -> None:
 def test_SaveDeVersaoSeguinteSubstituiOSetor() -> None:
     repository = InMemorySectorRepository()
     sector = _sector("s-1", "Recepção")
-    repository.save(sector)
+    repository.save(sector, NO_HISTORY)
 
     edited = sector.edited("Recepção e Concierge", SectorType.SUPPORT, NOW)
-    repository.save(edited)
+    repository.save(edited, NO_HISTORY)
 
     assert repository.get_by_id("s-1") == edited
 
@@ -78,11 +79,11 @@ def test_SaveDeVersaoSeguinteSubstituiOSetor() -> None:
 def test_SaveDeVersaoDesatualizadaLancaPreconditionFailed() -> None:
     repository = InMemorySectorRepository()
     sector = _sector("s-1", "Recepção")
-    repository.save(sector)
-    repository.save(sector.edited("Reservas", SectorType.OPERATIONAL, NOW))
+    repository.save(sector, NO_HISTORY)
+    repository.save(sector.edited("Reservas", SectorType.OPERATIONAL, NOW), NO_HISTORY)
 
     with pytest.raises(PreconditionFailedError):
-        repository.save(sector.edited("Governança", SectorType.OPERATIONAL, NOW))
+        repository.save(sector.edited("Governança", SectorType.OPERATIONAL, NOW), NO_HISTORY)
 
     stored = repository.get_by_id("s-1")
     assert stored is not None
@@ -99,6 +100,6 @@ def test_AInativacaoNaoGravaQuandoAVerificacaoRecusa() -> None:
         raise RuntimeError("vinculado")
 
     with pytest.raises(RuntimeError):
-        repository.inactivate(sector.inactivated(NOW), before_commit=recusar)
+        repository.inactivate(sector.inactivated(NOW), NO_HISTORY, before_commit=recusar)
 
     assert repository.get_by_id("s-1") == sector

@@ -28,6 +28,7 @@ from org_api.application.errors import (
     SectorNotFoundError,
     raise_forbidden_from,
 )
+from org_api.application.history_recorder import HistoryRecorder
 from org_api.application.invitation_cancellation import (
     INACTIVATE_SECTOR,
     InvitationCancellations,
@@ -35,6 +36,7 @@ from org_api.application.invitation_cancellation import (
 from org_api.application.pagination import Slice, paginate
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.invitation_canceller import CancellationTarget
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.property_counter import PropertyCounter
@@ -52,6 +54,7 @@ from org_api.application.ports.structure_link_counter import (
 )
 from org_api.domain.audit import AuditAction, AuditCategory, AuditEvent
 from org_api.domain.csv_report import build_csv
+from org_api.domain.history import sector_entries
 from org_api.domain.operation_impact import OperationImpact
 from org_api.domain.permissions import (
     SECTORS_CREATE,
@@ -62,6 +65,7 @@ from org_api.domain.permissions import (
 from org_api.domain.property import PropertyType
 from org_api.domain.search_text import normalize_search_text
 from org_api.domain.sector import (
+    SECTOR_TYPE_LABELS,
     Sector,
     SectorAlreadyInactiveError,
     SectorPresence,
@@ -76,11 +80,6 @@ SECTOR_RESOURCE_TYPE = "sector"
 SECTORS_REPORT_RESOURCE_ID = "sectors-report"
 REPORT_BLOCK_SIZE = 500
 REPORT_HEADER = ("Setor", "Tipo", "Presença", "Propriedades", "Colaboradores", "Status")
-SECTOR_TYPE_LABELS = {
-    SectorType.OPERATIONAL: "Operacional",
-    SectorType.ADMINISTRATIVE: "Administrativo",
-    SectorType.SUPPORT: "Suporte",
-}
 SECTOR_STATUS_LABELS = {SectorStatus.ACTIVE: "Ativo", SectorStatus.INACTIVE: "Inativo"}
 SECTOR_PRESENCE_LABELS = {
     SectorPresence.HOTELS: "Hotéis",
@@ -172,6 +171,7 @@ class SectorService:
         code_sequence: CodeSequence,
         collaborator_counter: SectorCollaboratorCounter,
         cancellations: InvitationCancellations,
+        history_recorder: HistoryRecorder,
         sector_id_factory: Callable[[], str] = _new_sector_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -184,6 +184,7 @@ class SectorService:
         self._property_counter = property_counter
         self._code_sequence = code_sequence
         self._collaborator_counter = collaborator_counter
+        self._history_recorder = history_recorder
         self._sector_id_factory = sector_id_factory
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -216,7 +217,7 @@ class SectorService:
             # (`RN-ORG-66`): se a gravacao falhar, ele fica sem uso.
             code=format_sector_code(self._code_sequence.next_value()),
         )
-        self._repository.save(sector)
+        self._repository.save(sector, self._history_of(principal, sector))
         self._audit(AuditAction.SECTOR_CREATED, sector, principal, correlation_id)
 
         # O setor acabou de ser cadastrado: ninguem tem vinculo com ele ainda.
@@ -266,7 +267,7 @@ class SectorService:
             raise SectorAlreadyExistsError
 
         updated = current.edited(name, sector_type, self._clock())
-        self._repository.save(updated)
+        self._repository.save(updated, self._history_of(principal, updated))
         self._audit(AuditAction.SECTOR_UPDATED, updated, principal, correlation_id)
 
         return self._view(updated)
@@ -302,7 +303,9 @@ class SectorService:
             cancellation.cancel((CancellationTarget(sector_id=sector_id),))
 
         with cancellation.guard():
-            removed_job_titles = self._repository.inactivate(inactive, before_commit)
+            removed_job_titles = self._repository.inactivate(
+                inactive, self._history_of(principal, inactive), before_commit
+            )
         self._audit(
             AuditAction.SECTOR_INACTIVATED,
             inactive,
@@ -336,10 +339,19 @@ class SectorService:
         current = self._get_for_write(sector_id, expected_version)
 
         active = current.activated(self._clock())
-        self._repository.save(active)
+        self._repository.save(active, self._history_of(principal, active))
         self._audit(AuditAction.SECTOR_ACTIVATED, active, principal, correlation_id)
 
         return self._view(active)
+
+    def _history_of(self, principal: Principal, changed: Sector) -> HistoryWriter:
+        """Historico da gravacao do setor, com o instante gravado nela (SPEC-012, D3 e D5)."""
+
+        return self._history_recorder.prepare(
+            sector_entries,
+            actor_id=principal.user_id or "",
+            occurred_at=changed.updated_at,
+        )
 
     def _ensure_can_inactivate(self, sector_id: str) -> None:
         """Lanca o 409 `SECTOR_HAS_LINKED_USERS`; unico ponto do erro."""

@@ -13,6 +13,7 @@ from typing import Any
 
 from structure_integration_support import IntegrationContext
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 
 NOW = datetime(2026, 12, 14, tzinfo=UTC)
@@ -72,7 +73,8 @@ def save_property(
             ),
             created_at=NOW,
             updated_at=NOW,
-        )
+        ),
+        NO_HISTORY,
     )
 
     return property_id

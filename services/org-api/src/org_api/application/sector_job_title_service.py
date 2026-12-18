@@ -24,6 +24,7 @@ from org_api.application.errors import (
     UnknownJobTitlesError,
     raise_forbidden_from,
 )
+from org_api.application.history_recorder import HistoryRecorder
 from org_api.application.invitation_cancellation import (
     REPLACE_SECTOR_JOB_TITLES,
     InvitationCancellations,
@@ -40,6 +41,7 @@ from org_api.application.ports.structure_link_counter import (
     StructureLinkCountUnavailableError,
 )
 from org_api.domain.audit import AuditAction, AuditEvent
+from org_api.domain.history import sector_job_titles_entries
 from org_api.domain.job_title import JobTitle
 from org_api.domain.operation_impact import OperationImpact
 from org_api.domain.permissions import SECTOR_JOB_TITLES_UPDATE, SECTORS_READ, Principal
@@ -82,6 +84,7 @@ class SectorJobTitleService:
         audit_trail: AuditTrail,
         link_counter: StructureLinkCounter,
         cancellations: InvitationCancellations,
+        history_recorder: HistoryRecorder,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
     ) -> None:
@@ -91,6 +94,7 @@ class SectorJobTitleService:
         self._audit_trail = audit_trail
         self._link_counter = link_counter
         self._cancellations = cancellations
+        self._history_recorder = history_recorder
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
 
@@ -154,6 +158,12 @@ class SectorJobTitleService:
             REPLACE_SECTOR_JOB_TITLES, sector_id, principal, correlation_id
         )
 
+        history = self._history_recorder.prepare(
+            sector_job_titles_entries,
+            actor_id=principal.user_id or "",
+            occurred_at=self._clock(),
+        )
+
         def before_commit() -> None:
             if not removed:
                 return
@@ -169,7 +179,7 @@ class SectorJobTitleService:
 
         with cancellation.guard():
             replaced = self._repository.replace(
-                sector_id, wanted, expected_version, before_commit=before_commit
+                sector_id, wanted, expected_version, history, before_commit=before_commit
             )
         self._audit(sector, principal, correlation_id, cancellation.audit_metadata())
 

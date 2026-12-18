@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.listing import ListSortBy
 from org_api.domain.sector import Sector, SectorStatus, SectorType
 
@@ -46,8 +47,14 @@ class SectorRepository(Protocol):
     inativos nao sao devolvidos (`listSectors`, `RN-ORG-167` e `RN-ORG-168`).
     """
 
-    def save(self, sector: Sector) -> None:
-        """Grava o setor.
+    def save(
+        self,
+        sector: Sector,
+        history: HistoryWriter,
+        check: Callable[[], None] | None = None,
+    ) -> None:
+        """Grava o setor e, na mesma transacao, os itens de `history(anterior, novo)`
+        (SPEC-012, D3); no cadastro, o anterior e None.
 
         Lanca SectorAlreadyExistsError quando o nome normalizado ja existe e
         PreconditionFailedError quando o setor gravado nao esta na versao anterior a do
@@ -55,8 +62,15 @@ class SectorRepository(Protocol):
         """
         ...
 
-    def inactivate(self, sector: Sector, before_commit: Callable[[], None]) -> int:
+    def inactivate(
+        self,
+        sector: Sector,
+        history: HistoryWriter,
+        before_commit: Callable[[], None],
+    ) -> int:
         """Grava o setor ja inativado e esvazia a lista de cargos dele, numa so operacao.
+
+        Na mesma transacao, grava os itens de `history(anterior, novo)` (SPEC-012, D3).
 
         Devolve quantos cargos sairam da lista, cuja versao sobe mesmo quando ela ja estava
         vazia; os cargos nao mudam e continuam nas listas dos demais setores (SPEC-010, D8).

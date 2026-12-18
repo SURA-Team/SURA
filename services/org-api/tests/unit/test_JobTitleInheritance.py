@@ -19,6 +19,7 @@ from job_title_fixtures import (
 )
 from sqlalchemy.pool import StaticPool
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.job_title_repository import JobTitleRemoval
 from org_api.domain.audit import AuditAction
 from org_api.domain.job_title import JobTitleAlreadyActiveError
@@ -52,10 +53,10 @@ def _build_tree(repository: Any) -> None:
     """1 > 2 > (3, 4 inativo); 3 > 5."""
 
     for number in range(1, 6):
-        repository.save(make_job_title(number))
+        repository.save(make_job_title(number), NO_HISTORY)
     for child, parent in ((2, 1), (3, 2), (4, 2), (5, 3)):
-        repository.update_parent(f"job-title-{child}", f"job-title-{parent}", updated_at=BASE_TIME)
-    repository.save(repository.get_by_id("job-title-4").inactivate(updated_at=BASE_TIME))
+        repository.update_parent(f"job-title-{child}", f"job-title-{parent}", updated_at=BASE_TIME, history=NO_HISTORY)
+    repository.save(repository.get_by_id("job-title-4").inactivate(updated_at=BASE_TIME), NO_HISTORY)
 
 
 @pytest.fixture(params=[InMemoryJobTitleRepository, _sql_repository], ids=["memoria", "sql"])
@@ -67,7 +68,7 @@ def repository(request: pytest.FixtureRequest) -> Any:
 
 
 def _inactivate(repository: Any, job_title_id: str) -> JobTitleRemoval:
-    return repository.inactivate(job_title_id, updated_at=LATER, before_commit=lambda: None)
+    return repository.inactivate(job_title_id, updated_at=LATER, history=NO_HISTORY, before_commit=lambda: None)
 
 
 def _delete(repository: Any, job_title_id: str) -> JobTitleRemoval:
@@ -123,7 +124,7 @@ def test_ARecusaAntesDaConfirmacaoMantemAArvore(repository: Any) -> None:
         raise RuntimeError("recusado")
 
     with pytest.raises(RuntimeError):
-        repository.inactivate("job-title-2", updated_at=LATER, before_commit=refuse)
+        repository.inactivate("job-title-2", updated_at=LATER, history=NO_HISTORY, before_commit=refuse)
 
     assert repository.get_by_id("job-title-2").is_active
     assert _parents(repository, 3, 4) == ["job-title-2", "job-title-2"]
@@ -134,12 +135,12 @@ def test_AReativacaoUsaOSuperiorGravado(repository: Any) -> None:
 
     _inactivate(repository, "job-title-2")
 
-    activated = repository.activate("job-title-4", updated_at=LATER)
+    activated = repository.activate("job-title-4", updated_at=LATER, history=NO_HISTORY)
 
     assert activated == repository.get_by_id("job-title-4")
     assert (activated.is_active, activated.parent_job_title_id) == (True, "job-title-1")
     with pytest.raises(JobTitleAlreadyActiveError):
-        repository.activate("job-title-4", updated_at=LATER)
+        repository.activate("job-title-4", updated_at=LATER, history=NO_HISTORY)
 
 
 @pytest.mark.parametrize(

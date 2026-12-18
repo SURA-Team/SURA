@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from threading import RLock
 
 from org_api.application.errors import PreconditionFailedError
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.property_sector_manager_repository import (
     EndedSectorManagers,
 )
@@ -19,11 +20,15 @@ from org_api.domain.property_sector_managers import (
     SectorManager,
     order_sector_managers,
 )
+from org_api.infrastructure.repositories.in_memory_history_repository import (
+    InMemoryHistoryRepository,
+)
 
 
 class InMemoryPropertySectorManagerRepository:
-    def __init__(self) -> None:
+    def __init__(self, history: InMemoryHistoryRepository | None = None) -> None:
         self._lists: dict[tuple[str, str], PropertySectorManagers] = {}
+        self.history = history or InMemoryHistoryRepository()
         self.lock = RLock()
 
     def get(self, property_id: str, sector_id: str) -> PropertySectorManagers:
@@ -38,11 +43,16 @@ class InMemoryPropertySectorManagerRepository:
         sector_id: str,
         managers: Sequence[SectorManager],
         expected_version: int,
+        history: HistoryWriter,
     ) -> PropertySectorManagers:
         updated = PropertySectorManagers(
             property_id, sector_id, order_sector_managers(managers), expected_version + 1
         )
-        self.write_lists((updated,))
+        with self.lock:
+            (previous,) = self.write_lists((updated,))
+            self.history.append(
+                None, history(property_id, sector_id, previous.managers, updated.managers)
+            )
 
         return updated
 
@@ -62,15 +72,21 @@ class InMemoryPropertySectorManagerRepository:
                 if pair[0] == property_id and self._lists[pair].managers
             )
 
-    def write_lists(self, updated: Sequence[PropertySectorManagers]) -> None:
-        """Confere todas as versoes antes de gravar qualquer lista, como a transacao."""
+    def write_lists(
+        self, updated: Sequence[PropertySectorManagers]
+    ) -> tuple[PropertySectorManagers, ...]:
+        """Confere todas as versoes antes de gravar qualquer lista, como a transacao, e
+        devolve as anteriores, na ordem recebida."""
 
         with self.lock:
-            for item in updated:
-                if self.get(item.property_id, item.sector_id).version != item.version - 1:
+            previous = tuple(self.get(item.property_id, item.sector_id) for item in updated)
+            for before, item in zip(previous, updated, strict=True):
+                if before.version != item.version - 1:
                     raise PreconditionFailedError
             for item in updated:
                 self._lists[(item.property_id, item.sector_id)] = item
+
+            return previous
 
     def end_where(
         self,

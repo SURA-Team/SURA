@@ -156,7 +156,7 @@ Aplica-se à edição e à inativação da propriedade e do setor, à alteraçã
 
 Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1689) e [SET 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1942) trazem o pop-up "Edição em conflito" / "Outra pessoa atualizou <esta propriedade ou este setor> enquanto você editava. Suas alterações não foram salvas e nada foi sobrescrito.", com as ações "Ver alterações" e "Recarregar versão atual". O texto está na seção 3.5 das Mensagens. O frame [CARG 04.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2188) deixa de ser usado, porque o cargo não tem controle otimista.
 
-**Ver alterações:** por decisão de Eduardo Kipper de 2026-11-06, registrada na decisão DOC-064 do Suricato, "Ver alterações" mostra os campos que a outra pessoa alterou, cada um com o valor anterior e o novo, quem alterou e quando. Em seguida, o colaborador escolhe entre:
+**Ver alterações:** por decisão de Eduardo Kipper de 2026-11-06, registrada na decisão DOC-064 do Suricato, "Ver alterações" mostra os campos que a outra pessoa alterou, cada um com o valor de quando o colaborador abriu a edição e o da versão atual. Não mostra quem alterou nem quando: a [SPEC-012 — Histórico de propriedades, setores e cargos](../../../specs/012-historico-da-estrutura/spec.md) (FR-015), de 2026-12-09, segue o [HIST 12.22](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3136-6283) e substitui nesse ponto a DOC-064 (q3). Quem precisa desse dado consulta o histórico (4.6), com a permissão. Em seguida, o colaborador escolhe entre:
 
 - descartar as próprias mudanças e ficar com a versão atual; ou
 - revisar as próprias mudanças sobre a versão atual, com os campos em conflito destacados, e salvar de novo com o `ETag` da versão atual.
@@ -168,9 +168,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 > **Direção:** por sugestão de Bianca Volpato na revisão de 2026-11-15 do SURA-Team/docs-sura#242, os campos alterados pela outra pessoa, com o valor anterior e o novo, saem da comparação entre a versão que o colaborador abriu e a versão atual, recarregada depois do HTTP 412. Assim, "Ver alterações" não depende das operações de histórico (4.6) para mostrar os campos.
 
-> **PENDENTE:** definir de onde o aplicativo lê quem alterou e quando. As operações de histórico (4.6) exigem `structures.history.read`, que no MVP só o Administrador recebe, enquanto a edição pode ser concedida a outros perfis, com `structures.properties.update` (seção 8), e o registro não traz campo de última alteração. Registro nesta especificação e no [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml).
-
-> **PENDENTE:** os textos de "Ver alterações" e das duas escolhas não constam da seção 3.5 do [Conteúdo e Mensagens — Estrutura Organizacional](../conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) nem de frame.
+> Os textos de "Ver alterações" e das duas escolhas estão nos frames [HIST 12.22 · Preenchido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3136-6283), [HIST 12.23 · Erro ao carregar a versão atual](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3136-6355), [HIST 12.24 · Descartar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3136-6429) e [HIST 12.25 · Revisar sobre a versão atual](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3136-6434).
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, a edição e a inativação de setores teriam o mesmo controle otimista da propriedade, e o contrato as declara com `If-Match` (`updateSector` e `inactivateSector`). Por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md), a edição e a inativação de cargo não têm controle otimista.
 
@@ -265,9 +263,9 @@ Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Hist
 
 > **Decisão:** por Bianca Volpato em 2026-11-11, na revisão do SURA-Team/docs-sura#242, os campos alterados aparecem com o rótulo e os valores de situação e de tipo do cadastro e da edição (5.2, 5.4, 6.2, 6.4 e 7.4), e os campos que são referências, como o responsável e os setores, aparecem com o nome da referência no momento da alteração. Cada item traz em `changes` o nome técnico do campo (`field`, por exemplo `name`) e os valores no tipo do campo: as situações e os tipos vêm como código (por exemplo, `active`), e as referências, como identificadores.
 
-> **PENDENTE:** definir se o item do histórico guarda, junto do identificador, o nome da referência no momento da alteração, para a tela não depender do Serviço de Usuários na leitura. É uma decisão do contrato (`HistoryChange`), de Eduardo Kipper, e vale decidi-la junto com a pendência de `actor.name` (nome de quem fez a alteração).
+> **Decisão:** por Eduardo Kipper em 2026-12-02, o item guarda o nome de quem fez a alteração e o das referências, como eram no momento dela, e a leitura não consulta o Serviço de Usuários. A decisão está no [ADR-058 — Histórico da Estrutura Organizacional só de inserção, com os nomes gravados no item](../../02-arquitetura/adrs/ADR-058-historico-da-estrutura-so-de-insercao.md).
 
-> **PENDENTE:** o frame [SET 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2019-3441) não tem o bloco "Histórico recente", que aparece em PROP 03 e CARG 03, e nenhum frame mostra o histórico completo nem os filtros (seção 11).
+> **Frames:** os do histórico estão na página [SPEC 012 — HISTÓRICO DA ESTRUTURA](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3136-4590): "Histórico recente" na propriedade, no setor e no cargo (HIST 12.01 a 12.07), histórico completo, filtros e estados (HIST 12.08 a 12.21) e histórico do setor na propriedade, com a exportação (HIST 12.26 e PROP 09.30 a 09.41). A lista, com o link de cada um, está na [SPEC-012 — Histórico de propriedades, setores e cargos](../../../specs/012-historico-da-estrutura/spec.md).
 
 ## 5. Propriedades
 
@@ -567,7 +565,7 @@ Quem não é candidato, ou aparece repetido, é recusado com `VALIDATION_ERROR`,
 - **Ver todos os colaboradores:** [09.42 Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-41353), [09.43 Vazio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-41483), [09.44 Erro ao carregar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-41590), [09.45 Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-41702), [09.46 Serviço indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-41814), [09.47 Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-41926).
 - **Edição dos responsáveis do setor:** [09.14 Inicial](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5904), [09.15 Buscar colaborador](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6011), [09.16 Com alterações](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6116), [09.17 Limite de 5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6231), [09.18 Principal obrigatório](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6373), [09.19 Lista vazia](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6477), [09.20 Pessoa fora do setor](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6603), [09.21 Descartar alterações](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6732), [09.22 Salvando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6737), [09.23 Alterações salvas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6854), [09.24 Lista alterada (conflito)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-7026), [09.25 Propriedade inativa](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-7038), [09.26 Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-7050), [09.27 Serviço indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-7062), [09.28 Erro ao salvar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-7182), [09.29 Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-7302), [09.48 Busca sem resultados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-42037). Os textos de conflito, propriedade inativa e serviço indisponível estão na seção 4.6 das Mensagens.
 
-O histórico do setor na propriedade não tem frame na página SPEC 009.
+Os frames do histórico do setor na propriedade são o [HIST 12.26](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3346-5038) e os PROP 09.30 a 09.41, na página da SPEC 012 (4.6).
 
 **Decisão:** as ações do setor na propriedade seguem a decisão [DOC-068](https://suricatotask.lovable.app/decisoes) do Suricato, do Tech Lead. Entram no MVP o detalhe (q1), a troca de responsáveis (q6) e o histórico, com exportação em CSV (q17 e q18). "Inativar" não existe, porque a inativação do setor vale para todas as propriedades (q11 e q13, ADR-017), e "Exportar dados do Financeiro" foi removido do Figma (q15).
 
@@ -577,7 +575,7 @@ O histórico do setor na propriedade não tem frame na página SPEC 009.
 
 **Edição dos responsáveis** (PROP 09.14 a 09.29 e 09.48): "Editar responsáveis", com a lista "Responsáveis do setor" ("Até 5 pessoas do setor <setor> nesta propriedade. Uma delas é a principal.", com "do setor <setor>" no lugar do nome com artigo do frame, pela DEC-078 q1) e a contagem "<n> de 5 responsáveis". Cada pessoa mostra o selo "Principal" ou a ação "Tornar principal", e o "x" de retirar; "Adicionar responsável" abre a busca entre os colaboradores. O setor tem de 0 a 5 responsáveis (q7), escolhidos só entre os colaboradores do setor naquela propriedade (q8). "Salvar alterações" registra a troca no histórico do setor na propriedade, e "Cancelar" descarta.
 
-**Histórico:** lista as alterações do setor e as trocas de responsáveis nesta propriedade, com os filtros de período e de ação do histórico da seção 4.6, e exporta o resultado em CSV (q17 e q18).
+**Histórico:** lista as alterações do setor e as trocas de responsáveis nesta propriedade, com os filtros de período e de ação do histórico da seção 4.6, sem a entrada e a saída de colaboradores, que são do histórico de Usuários (ADR-016), e exporta o resultado em CSV (q17 e q18).
 
 **Contrato:** o detalhe usa `getPropertySector` (`GET /properties/{id}/sectors/{sectorId}`, com `structures.properties.read`), que traz a situação (`link.status`), os responsáveis com o principal, a indicação de que vale o responsável da propriedade quando não há responsável específico, a contagem de colaboradores ativos e os cargos. A lista de colaboradores e a escolha do responsável usam `listPropertyLinkedUsers` com o filtro `sectorId`. A edição do responsável usa `replacePropertySectorManagers` (`PUT /properties/{id}/sectors/{sectorId}/managers`), com `structures.propertySectorManagers.update` (ADR-036), `If-Match` e o corpo `{managers: [{userId, primary}]}`; `getPropertySectorManagers` relê a lista. O histórico usa `listPropertySectorHistory` e a exportação, `exportPropertySectorHistory`, com `structures.history.read`. O contrato aceita qualquer fluxo de tela que envie a lista completa.
 
@@ -670,7 +668,7 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 > **PENDENTE:** o detalhe não mostra os botões de editar e inativar, que aparecem só em SET 04.1. O rótulo "Gestão por unidade" não tem origem identificada.
 
-> **PENDENTE:** o frame SET 03 não tem o bloco "Histórico recente", que aparece em PROP 03 e CARG 03 (seção 11).
+> O bloco "Histórico recente" do setor está no [HIST 12.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3136-4705) (4.6).
 
 > O detalhe do setor vem de `getSector`; os cargos do setor, de `getSectorJobTitles`; e o "Histórico recente", de `listSectorHistory` (4.6).
 
@@ -923,8 +921,6 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 | Reativação de setor (detalhe, SET 03) | Ação "Reativar" no detalhe do setor inativo, pop-up de confirmação, aviso de reativado e setor já ativo (6.7) |
 | Reativação de cargo (detalhe, CARG 03) | Ação "Reativar cargo" no detalhe do cargo inativo, pop-up de confirmação, aviso de reativado e cargo já ativo (7.6) |
 | Ação sem permissão (PROP 07, SET 07, CARG 07) | Variante "reativar" do pop-up "Sem permissão para esta ação" |
-| Histórico (PROP 03, SET 03, CARG 03) | Bloco "Histórico recente" no detalhe do setor, tela do histórico completo com os filtros de período e de tipo de ação, e seus estados (4.6) |
-| Conflito de edição (PROP 04.6, SET 04.6) | Tela de "Ver alterações", com os campos alterados pela outra pessoa e as escolhas de descartar ou revisar as próprias mudanças (4.3) |
 | Listas da REVIEW TELAS (PROP, SET, CARG) | "Mostrar mais 10" e a contagem "Mostrando 10 de <total>", no lugar de 6 e 7 itens; estados de carregando e de erro do "Mostrar mais"; opções de "Ordenar" e o controle na lista de cargos; botão de filtros com 0 e sem número (4.4) |
 | Cadastros da REVIEW TELAS (PROP 02, SET 02, CARG 02) | O mesmo tempo estimado em todas as etapas do SET 02; aviso "Continuar de onde parou?"; "Cancelar" sem o pop-up de descarte no cadastro (4.5) |
 | Cadastro de propriedade (PROP 02.1 e PROP 02.2) | Estados da consulta por CNPJ: consultando, nome sugerido e CNPJ não encontrado (5.2.2) |
@@ -990,7 +986,7 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 - [ ] Nenhuma tela de setor oferece a tela de relatório SET 05 nem a escolha de cargos no cadastro ou na edição.
 - [ ] O detalhe da propriedade, do setor e do cargo mostra as 5 alterações mais recentes a quem tem `structures.history.read`, e não mostra o histórico a quem não tem.
 - [ ] O histórico completo mostra as alterações da mais recente para a mais antiga e filtra por período e por tipo de ação.
-- [ ] Em "Ver alterações", o colaborador vê os campos alterados pela outra pessoa, com o valor anterior e o novo, quem alterou e quando, e pode descartar as próprias mudanças ou revisá-las sobre a versão atual, com os campos em conflito destacados.
+- [ ] Em "Ver alterações", o colaborador vê os campos alterados pela outra pessoa, com o valor de quando abriu a edição e o atual, e pode descartar as próprias mudanças ou revisá-las sobre a versão atual, com os campos em conflito destacados.
 
 ## 13. Referências
 

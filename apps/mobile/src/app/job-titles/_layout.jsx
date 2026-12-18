@@ -39,6 +39,7 @@ export default function JobTitlesLayout() {
             <Stack.Screen name="new" />
             <Stack.Screen name="[id]/index" />
             <Stack.Screen name="[id]/edit" />
+            <Stack.Screen name="[id]/history" />
           </Stack>
         </View>
       </IconSetProvider>

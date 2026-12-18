@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
+from history_support import history_recorder
 from invitation_cancellation_support import FakeInvitationCanceller, build_cancellations
 from job_title_fixtures import BASE_TIME, build_job_title_context, make_job_title
 from property_fixtures import FIXED_NOW, build_context, property_data
@@ -24,6 +25,7 @@ from org_api.application.errors import (
     SectorNotFoundError,
     SectorsNotListedError,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.property_type_sector_service import PropertyTypeSectorService
 from org_api.application.sector_job_title_service import SectorJobTitleService
 from org_api.domain.job_title import JobTitleAlreadyInactiveError
@@ -87,7 +89,7 @@ def _property_case(property_id: str) -> Case:
             created_at=FIXED_NOW,
             updated_at=FIXED_NOW,
         )
-        ctx.repository.save(prop if number == 1 else prop.inactivate(FIXED_NOW))
+        ctx.repository.save(prop if number == 1 else prop.inactivate(FIXED_NOW), NO_HISTORY)
 
     return Case(
         ctx.service,
@@ -109,9 +111,9 @@ def _save_sectors(repository: InMemorySectorRepository) -> InMemorySectorReposit
             FIXED_NOW,
             code=f"SET-000{number}",
         )
-        repository.save(sector)
+        repository.save(sector, NO_HISTORY)
         if number == 2:
-            repository.save(sector.inactivated(FIXED_NOW))
+            repository.save(sector.inactivated(FIXED_NOW), NO_HISTORY)
 
     return repository
 
@@ -133,8 +135,8 @@ def _job_title_case(job_title_id: str) -> Case:
     """Cargos 1 ativo e 2 inativo."""
 
     ctx = build_job_title_context()
-    ctx.repository.save(make_job_title(1))
-    ctx.repository.save(make_job_title(2).inactivate(BASE_TIME))
+    ctx.repository.save(make_job_title(1), NO_HISTORY)
+    ctx.repository.save(make_job_title(2).inactivate(BASE_TIME), NO_HISTORY)
 
     return Case(
         ctx.service,
@@ -149,13 +151,14 @@ def _type_case(*sector_ids: str) -> Case:
     """A lista do tipo tem s-1, s-2 e s-3, nessa ordem."""
 
     repository = InMemoryPropertyTypeSectorRepository()
-    repository.replace(PropertyType.HOTEL, ("s-1", "s-2", "s-3"), expected_version=1)
+    repository.replace(PropertyType.HOTEL, ("s-1", "s-2", "s-3"), expected_version=1, history=NO_HISTORY)
     audit, canceller = InMemoryAuditTrail(), FakeInvitationCanceller()
     service = PropertyTypeSectorService(
         repository=repository,
         sector_catalog=InMemorySectorCatalog([]),
         audit_trail=audit,
         cancellations=build_cancellations(audit, canceller),
+        history_recorder=history_recorder(),
     )
 
     return Case(
@@ -171,7 +174,7 @@ def _list_case(sector_id: str, *job_title_ids: str) -> Case:
     """A lista do setor s-1 tem c-1, c-2 e c-3, nessa ordem."""
 
     repository = InMemorySectorJobTitleRepository()
-    repository.replace("s-1", ("c-1", "c-2", "c-3"), expected_version=1)
+    repository.replace("s-1", ("c-1", "c-2", "c-3"), expected_version=1, history=NO_HISTORY)
     audit, canceller = InMemoryAuditTrail(), FakeInvitationCanceller()
     service = SectorJobTitleService(
         repository=repository,
@@ -179,6 +182,7 @@ def _list_case(sector_id: str, *job_title_ids: str) -> Case:
         job_titles=InMemoryJobTitleRepository(),
         audit_trail=audit,
         cancellations=build_cancellations(audit, canceller),
+        history_recorder=history_recorder(),
         link_counter=None,  # type: ignore[arg-type]
     )
 

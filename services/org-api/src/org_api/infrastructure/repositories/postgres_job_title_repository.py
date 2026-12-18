@@ -16,14 +16,20 @@ from org_api.application.errors import (
     JobTitleInUseError,
     JobTitleNotFoundError,
 )
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.job_title_repository import (
     JobTitlePage,
     JobTitleQuery,
     JobTitleRemoval,
     JobTitleSortBy,
 )
+from org_api.domain.history import HistoryReference
 from org_api.domain.job_title import JobTitle, JobTitleData, JobTitleStatus
 from org_api.infrastructure.database.models import JobTitleModel, SectorJobTitleModel
+from org_api.infrastructure.repositories.integrity_errors import violates
+from org_api.infrastructure.repositories.postgres_history_repository import (
+    PostgresHistoryRepository,
+)
 
 
 class PostgresJobTitleRepository:
@@ -32,19 +38,27 @@ class PostgresJobTitleRepository:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 
-    def save(self, job_title: JobTitle) -> None:
+    def save(self, job_title: JobTitle, history: HistoryWriter) -> None:
         """Grava o cargo sob a trava da arvore, que a inativacao tambem toma (SPEC-010, D18)."""
 
+        previous = None
         try:
             with self._session_factory.begin() as session:
                 _lock_job_title_tree(session)
-                model = session.get(JobTitleModel, job_title.job_title_id)
+                # A linha fica travada para o valor anterior do historico ser o da gravacao
+                # que veio antes (SPEC-012, D3): o cargo nao tem versao.
+                model = session.get(JobTitleModel, job_title.job_title_id, with_for_update=True)
                 if model is None:
                     session.add(JobTitleModel.create(job_title))
                 else:
+                    previous = model.to_domain()
                     model.update_from_domain(job_title)
+                PostgresHistoryRepository.append(session, history(previous, job_title))
         except IntegrityError as exc:
             # A restricao de nome normalizado unico cobre o cadastro simultaneo do mesmo nome.
+            # Outra violacao, como a do historico, segue como erro.
+            if not violates(exc, _NAME_UNIQUE, "job_titles.name_key"):
+                raise
             raise JobTitleAlreadyExistsError from exc
 
     def get_by_id(self, job_title_id: str) -> JobTitle | None:
@@ -121,6 +135,7 @@ class PostgresJobTitleRepository:
         job_title_id: str,
         parent_job_title_id: str | None,
         updated_at: datetime,
+        history: HistoryWriter,
     ) -> JobTitle:
         """Confere o superior e grava na mesma transacao, sob uma trava da arvore.
 
@@ -142,13 +157,26 @@ class PostgresJobTitleRepository:
                 if parent_job_title_id in _descendant_ids(session, job_title_id):
                     raise JobTitleHierarchyCycleError
 
+            previous_parent_id = model.parent_job_title_id
             model.parent_job_title_id = parent_job_title_id
             model.updated_at = updated_at
             session.flush()
+            PostgresHistoryRepository.append(
+                session,
+                history(
+                    job_title_id,
+                    _reference(session, previous_parent_id),
+                    _reference(session, parent_job_title_id),
+                ),
+            )
             return model.to_domain()
 
     def update_data(
-        self, job_title_id: str, data: JobTitleData, updated_at: datetime
+        self,
+        job_title_id: str,
+        data: JobTitleData,
+        updated_at: datetime,
+        history: HistoryWriter,
     ) -> JobTitle:
         try:
             with self._session_factory.begin() as session:
@@ -157,23 +185,31 @@ class PostgresJobTitleRepository:
                 if model is None:
                     raise JobTitleNotFoundError
 
-                updated = model.to_domain().with_data(data, updated_at=updated_at)
+                previous = model.to_domain()
+                updated = previous.with_data(data, updated_at=updated_at)
                 model.update_from_domain(updated)
+                PostgresHistoryRepository.append(session, history(previous, updated))
         except IntegrityError as exc:
             # O nome normalizado e unico, como em `save`.
+            if not violates(exc, _NAME_UNIQUE, "job_titles.name_key"):
+                raise
             raise JobTitleAlreadyExistsError from exc
 
         return updated
 
-    def activate(self, job_title_id: str, updated_at: datetime) -> JobTitle:
+    def activate(
+        self, job_title_id: str, updated_at: datetime, history: HistoryWriter
+    ) -> JobTitle:
         with self._session_factory.begin() as session:
             _lock_job_title_tree(session)
             model = session.get(JobTitleModel, job_title_id, with_for_update=True)
             if model is None:
                 raise JobTitleNotFoundError
 
-            active = model.to_domain().activate(updated_at=updated_at)
+            previous = model.to_domain()
+            active = previous.activate(updated_at=updated_at)
             model.update_from_domain(active)
+            PostgresHistoryRepository.append(session, history(previous, active))
 
         return active
 
@@ -181,6 +217,7 @@ class PostgresJobTitleRepository:
         self,
         job_title_id: str,
         updated_at: datetime,
+        history: HistoryWriter,
         before_commit: Callable[[], None],
     ) -> JobTitleRemoval:
         """Trava a arvore, depois os cargos, e confirma so depois do `before_commit`.
@@ -194,9 +231,11 @@ class PostgresJobTitleRepository:
             _lock_job_title_tree(session)
             model, children = _lock_with_children(session, job_title_id)
 
-            inactive = model.to_domain().inactivate(updated_at=updated_at)
+            previous = model.to_domain()
+            inactive = previous.inactivate(updated_at=updated_at)
             model.update_from_domain(inactive)
             removal = _relink_children(inactive, children, updated_at)
+            PostgresHistoryRepository.append(session, history(previous, inactive))
             session.flush()
             before_commit()
 
@@ -240,6 +279,10 @@ class PostgresJobTitleRepository:
 
         return removal
 
+
+# Restricao do nome unico, criada sem nome pela migration 20261014_org004a: o nome e o padrao
+# do PostgreSQL.
+_NAME_UNIQUE = "job_titles_name_key_key"
 
 # Chave estrangeira de `sector_job_titles` para `job_titles` (migration 20261020_org010a).
 _SECTOR_LIST_FK = "fk_sector_job_titles_job_title_id_job_titles"
@@ -299,6 +342,18 @@ def _relink_children(
         child.updated_at = updated_at
 
     return JobTitleRemoval(removed, tuple(child.id for child in children))
+
+
+def _reference(session: Session, job_title_id: str | None) -> HistoryReference | None:
+    """Cargo superior com o nome do momento, para o historico; None e o topo da arvore."""
+
+    if job_title_id is None:
+        return None
+
+    return HistoryReference(
+        job_title_id,
+        session.scalar(select(JobTitleModel.name).where(JobTitleModel.id == job_title_id)),
+    )
 
 
 def _descendant_ids(session: Session, job_title_id: str) -> frozenset[str]:
