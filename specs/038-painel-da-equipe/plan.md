@@ -94,7 +94,6 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
   - **#179, SPEC-037:** a entrada do painel no menu (TAR 38.07) é acrescentada sobre a entrada de Minhas tarefas dela (TAR 37.07). Como não há empilhamento em dois níveis, essa tarefa espera o merge da 037 (D11). Sem outro conflito de contrato: a 037 só altera Notificações.
   - **#181, SPEC-039:** o filtro "Minhas/Equipe" usa `getTeamPanel` e a regra de equipe desta spec; o plano dela espera o merge desta.
   - **#167 (SPEC-030):** o contrato de Tarefas dela passa também a 0.2.0 (`getTaskSummary`). O merge de uma delas renumera a versão do cabeçalho; as operações não colidem.
-  - **Premissa desta spec:** cita o ADR-045 no lugar do ADR-047 (PR #180).
 
 ## Decisões técnicas
 
@@ -124,7 +123,7 @@ Todas são **proposta do Tech Lead no modo direto** (2026-12-18), listadas para 
   - o filtro com nenhuma pessoa na unidade escolhida (a lista vazia com o filtro aplicado, sem frame);
   - a hora da última atualização no estado sem conexão (TAR 38.05) e o texto do TAR 38.16 dependem dos frames;
   - a entrada do painel no menu (TAR 38.07) depende da entrada de Minhas tarefas (SPEC-035, SPEC-036 e SPEC-037).
-- **Specs irmãs:** corrigir o ADR-045 para ADR-047 nas premissas desta spec (PR #180).
+- **Specs irmãs:** nada em aberto.
 - **Implantação:** o `org-api` só devolve a fonte `sector` quando guardar os responsáveis específicos do setor; até lá, só a fonte `property` aparece (como em `resolveOrganizationalManager`).
 
 ## Dependências
@@ -212,7 +211,7 @@ Os frames não foram abertos neste planejamento. Na implementação, cada tarefa
 
 ## Ajustes sugeridos ao `spec.md`
 
-- Trocar ADR-045 por ADR-047 na premissa (PR #180).
+- Feito na análise de 2026-12-18: ADR-045 trocado por ADR-047 no `spec.md`.
 - Citar a DEC-093 (pendente) onde a spec trata de quem é gestor.
 
 ## Acompanhamento de complexidade
