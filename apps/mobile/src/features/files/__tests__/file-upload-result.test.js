@@ -154,7 +154,7 @@ afterEach(() => {
 });
 
 describe("resultado do envio (SPEC-001, Histórias 1 e 2)", () => {
-  it("mostra enviado e em verificação, sem abrir nem prometer aviso (US1-c7, ARQ 01.19)", async () => {
+  it("mostra enviado e em verificação, sem abrir e com a promessa do aviso (US1-c7, ARQ 01.19; SPEC-040)", async () => {
     await render();
     await sendFiles(pdf("relatorio-mensal.pdf"));
 
@@ -167,7 +167,8 @@ describe("resultado do envio (SPEC-001, Histórias 1 e 2)", () => {
     expect(button("Ver arquivos")).toBeDefined();
     expect(button("Ver arquivo")).toBeUndefined();
     expect(texts().some((value) => /baixar/i.test(value))).toBe(false);
-    expect(texts().some((value) => /avisad|notifica/i.test(value))).toBe(false);
+    // A promessa do aviso voltou com as notificações (SPEC-040, FR-016; DEC-065 q1).
+    expect(texts()).toContain("Você será avisado nas notificações quando o arquivo for liberado.");
   });
 
   it('mostra o liberado com "Ver arquivo" (US2-c2, ARQ 01.20)', async () => {

@@ -22,6 +22,7 @@ from users_api.api.internal_auth import (
     SERVICE_IDENTIFIER,
     build_jwks_fetcher,
     get_service_token_verifier,
+    require_internal_consumer,
 )
 from users_api.application.ports.permission_resolver import AccessTokenRejectedError
 from users_api.domain.permissions import Principal
@@ -45,6 +46,7 @@ USERS = "usuarios"
 FILES = "arquivos"
 CHAT = "chat"
 TASKS = "gerenciamento-de-tarefas"
+NOTIFICATIONS = "notificacoes"
 # Servico fora do cadastro da Auth API: unico chamador recusado por `registerPermissionCatalog`,
 # que aceita todos os servicos do SURA.
 UNREGISTERED = "servico-sem-cadastro"
@@ -185,7 +187,8 @@ def test_ListaDeConsumidoresEAMesmaDoContratoDeUsuarios() -> None:
         "getUserIdentity": {AUTH},
         "getUserAuthorization": {AUTH},
         "listUserDirectory": {CHAT, TASKS},
-        "lookupUserDirectory": {CHAT, TASKS},
+        # O Servico de Notificacoes so consulta o diretorio por identificador (SPEC-040).
+        "lookupUserDirectory": {CHAT, TASKS, NOTIFICATIONS},
         # "todos os servicos do SURA, cada um para o proprio prefixo".
         "registerPermissionCatalog": {AUTH, USERS, STRUCTURE, FILES, CHAT, TASKS},
     }
@@ -254,6 +257,35 @@ def test_ServicoForaDaListaDeConsumidoresRetorna403(
     assert _error(response)["code"] == "FORBIDDEN"
     # Nao e falta de permissao do usuario: nenhuma permissao e informada.
     assert not _error(response).get("details")
+
+
+def test_NotificacoesSoConsomeLookupUserDirectory(
+    client: TestClient, resolver: RecordingResolver
+) -> None:
+    _use_environment("production")
+    token = _service_token(NOTIFICATIONS)
+
+    # SPEC-040, T013: `notificacoes` so entra em `lookupUserDirectory`.
+    assert [
+        operation
+        for operation, consumers in INTERNAL_OPERATION_CONSUMERS.items()
+        if NOTIFICATIONS in consumers
+    ] == ["lookupUserDirectory"]
+    for operation in OPERATIONS:
+        if operation == "lookupUserDirectory":
+            continue
+        response = _call(client, operation, token, user_token="usuario")
+        assert response.status_code == 403, operation
+        assert _error(response)["code"] == "FORBIDDEN"
+    # Em `lookupUserDirectory`, a autenticacao do servico aceita o token.
+    settings = load_users_settings(
+        {"SURA_ENV": "production", "SERVICE_CLIENT_SECRET": "segredo-de-teste"}
+    )
+    verifier = ServiceTokenVerifier(
+        fetch_jwks=ISSUER.jwks, issuer=settings.jwt_issuer, audience=SERVICE_IDENTIFIER
+    )
+    dependency = require_internal_consumer("lookupUserDirectory")
+    assert dependency(settings, verifier, f"Bearer {token}") is None
 
 
 @pytest.mark.parametrize("env", PROTECTED_ENVS)

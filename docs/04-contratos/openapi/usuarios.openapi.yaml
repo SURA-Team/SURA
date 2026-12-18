@@ -2,8 +2,9 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
-# atualizado_em: 2026-12-16
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057, TASK-DOC-072, TASK-DOC-084, TASK-USER-009, SPEC-021, SPEC-020, SPEC-022, SPEC-013, SPEC-035, SPEC-009, SPEC-023, SPEC-036 e TASK-USER-034
+# atualizado_em: 2026-12-17
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016, TASK-USER-017, TASK-USER-014, TASK-ARQ-006, TASK-DOC-078, TASK-ORG-056, TASK-DOC-074, TASK-DOC-057, TASK-DOC-072, TASK-DOC-084, TASK-USER-009, SPEC-021, SPEC-020, SPEC-022, SPEC-013, SPEC-035, SPEC-009, SPEC-023, SPEC-036, TASK-USER-034 e SPEC-040
+# Origem da alteração: SPEC-040 (`specs/040-notificacoes-do-sura/`): `lookupUserDirectory` ganha o consumidor `notificacoes`, o Serviço de Notificações (ADR-060), que confere a situação de quem recebe o aviso e o nome de quem fez a ação. Só acréscimo. Implementação (T113): o `users-api` aceita o token de serviço de `notificacoes` em `lookupUserDirectory`, que segue `IMPLEMENTADO`.
 # Origem da alteração: TASK-USER-034 (ADR-031): as operações internas consumidas por Estrutura Organizacional (`listPropertyUserLinks`, `countPropertyUserLinks`, `countSectorUserLinks`, `listPropertyJobTitles`, `listPropertyManagerCandidates`, `lookupUsersByIds` e `getUserOfficialLink`) declaram o token de serviço (`security: serviceToken`), porque Estrutura Organizacional passa a enviá-lo; as quatro que usam as permissões de quem faz a requisição recebem o access token dele no novo parâmetro `ForwardedUserToken` (`X-Forwarded-Authorization`), e as três sem usuário ganham as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed` e perdem a pendência de credencial. O `users-api` já exigia o token fora de `local` e `test` (SURA#126). As três consumidas pela Auth API (`findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization`) também declaram o token de serviço, que a Auth API assina ela mesma com a chave dos tokens de serviço (DEC-118 q1, de Eduardo Kipper, de 2026-12-15), ganham as respostas 401 `ServiceTokenFailed` e 403 `ServiceNotAllowed` e perdem a pendência de credencial; `getUserAuthorization` deixa de receber o access token do usuário.
 # Origem da alteração: SPEC-023 — Solicitações de conversa e perfil restrito: campo opcional `chatPermissions` em `UserDirectoryEntry` e parâmetro opcional `excludeChatPermission` em `listUserDirectory`, para o Serviço de Chat aplicar a regra do perfil restrito a outros colaboradores (DEC-015, ADR-045 e plano da spec, `specs/023-solicitacoes-e-perfil-restrito/plan.md`). `listUserDirectory` e `lookupUserDirectory` passam a `AJUSTE_APROVADO`. Só acréscimos.
 # Origem da alteração: SPEC-036 (2026-12-08): a descrição de `lookupUserDirectory` cita o uso do Gerenciamento de Tarefas para o nome e a foto em Minhas tarefas, sem mudar a operação.
@@ -1849,10 +1850,10 @@ paths:
       security:
         - serviceToken: []
       x-sura-status: IMPLEMENTADO
-      x-sura-consumidor: [chat, gerenciamento-de-tarefas]
+      x-sura-consumidor: [chat, gerenciamento-de-tarefas, notificacoes]
       x-sura-permissao: >-
-        Não exige permissão nem credencial de usuário: o chamador é o Serviço de Chat ou o
-        Serviço de Gerenciamento de Tarefas, como em `listUserDirectory`. A autenticação do serviço chamador segue o ADR-031:
+        Não exige permissão nem credencial de usuário: o chamador é o Serviço de Chat, o
+        Serviço de Gerenciamento de Tarefas ou o Serviço de Notificações. A autenticação do serviço chamador segue o ADR-031:
         token de serviço em `Authorization`, aceito só para os serviços de
         `x-sura-consumidor`.
         Pelo ADR-031, a rota nunca é exposta no gateway de API.
@@ -1866,6 +1867,9 @@ paths:
         setor do vínculo oficial (SPEC-035, ADR-047 e ADR-046). Também a chama para
         mostrar o nome e a foto de quem criou e do responsável na lista Minhas tarefas e
         no detalhe da tarefa, inclusive de quem já foi inativado (SPEC-036).
+        O Serviço de Notificações a chama para não guardar aviso nem enviar push a quem foi
+        inativado e para mostrar o nome de quem fez a ação (SPEC-040 e ADR-060, item 5).
+        Ele usa só `id`, `name` e `status`.
 
         **Resposta.** Um item para cada identificador que corresponde a um usuário, em
         qualquer situação, com os campos de `listUserDirectory`. O identificador sem
