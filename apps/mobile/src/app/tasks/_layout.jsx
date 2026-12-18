@@ -23,8 +23,15 @@ export default function TasksLayout() {
     <View style={styles.layout}>
       <StatusBar style="light" />
       <AppHeader onLogout={handleLogout} user={user} />
-      <View style={[styles.content, { paddingBottom: insets.bottom }]}>
-        <Stack screenOptions={{ contentStyle: styles.screen, headerShown: false }}>
+      <View style={styles.content}>
+        {/* O espaço de baixo fica dentro de cada tela, e não aqui: assim o branco da
+            barra de botão chega ao fim da tela (TAR 38.11 a 38.15). */}
+        <Stack
+          screenOptions={{
+            contentStyle: [styles.screen, { paddingBottom: insets.bottom }],
+            headerShown: false,
+          }}
+        >
           <Stack.Screen name="index" />
           <Stack.Screen name="new" />
           <Stack.Screen name="team/index" />
