@@ -2,17 +2,21 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
+import Avatar from "@/components/ui/Avatar";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import CheckboxGroup from "@/components/ui/CheckboxGroup";
 import DiscardChangesModal from "@/components/ui/DiscardChangesModal";
 import FormSection from "@/components/ui/FormSection";
-import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
+import Icon from "@/components/ui/Icon";
+import InlineAlert, { ALERT_APPEARANCES, ALERT_TONES } from "@/components/ui/InlineAlert";
 import SelectField from "@/components/ui/SelectField";
 import SkeletonList from "@/components/ui/SkeletonList";
 import { listAllRoles } from "@/features/links/link-loaders";
 import { UserUnavailableState } from "@/features/users/components/LoadStates";
 import LockedField from "@/features/users/components/LockedField";
 import NewPrimaryManagersField from "@/features/users/components/NewPrimaryManagersField";
+import OfflineRetryBanner from "@/features/users/components/OfflineRetryBanner";
+import OptionsLoadingField from "@/features/users/components/OptionsLoadingField";
 import UsersScreenFrame from "@/features/users/components/UsersScreenFrame";
 import {
   INVITATION_FIELDS,
@@ -50,7 +54,7 @@ import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { getJobTitleRoles } from "@/services/job-title-roles/job-title-roles-service";
 import { PERMISSIONS, ROLES } from "@/services/permissions/permissions-service";
 import { getTransferOptions, getUser, transferUser } from "@/services/users/users-service";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 // Transferência de usuário (TASK-USER-018), pelos frames USR 19.08 a 19.19 da
 // SPEC-019 (FR-017, DEC-114 q1): cartão "Hoje", bloco "Onde vai trabalhar",
@@ -345,10 +349,13 @@ export default function TransferUserScreen() {
     );
   }
 
+  // USR 19.09: os três campos em esqueleto e a mensagem abaixo do cargo.
   function renderLoadingDestination() {
     return (
       <View style={styles.fields}>
-        <SkeletonList count={3} label={TRANSFER_MESSAGES.loadingOptions} lines={1} />
+        {["Propriedade", "Setor", "Cargo"].map((label) => (
+          <OptionsLoadingField key={label} label={label} />
+        ))}
         <Text style={styles.stateText}>{TRANSFER_MESSAGES.loadingOptions}</Text>
       </View>
     );
@@ -445,39 +452,35 @@ export default function TransferUserScreen() {
   function renderAlerts() {
     if (optionsError && !optionsForbidden && !isLoadingOptions) {
       return (
-        <View style={styles.alert}>
-          <InlineAlert
-            description={TRANSFER_ALERTS.optionsUnavailable.description}
-            title={TRANSFER_ALERTS.optionsUnavailable.title}
-            tone={ALERT_TONES.DANGER}
-          />
-          <Button
-            buttonStyle={BUTTON_STYLES.OUTLINE}
-            label="Tentar novamente"
-            onPress={reloadOptions}
-            size={BUTTON_SIZES.MEDIUM}
-          />
-        </View>
+        // USR 19.17: "Tentar novamente" dentro do alerta, como no convite.
+        <InlineAlert
+          action={{ label: "Tentar novamente", onPress: reloadOptions }}
+          appearance={ALERT_APPEARANCES.USERS}
+          description={TRANSFER_ALERTS.optionsUnavailable.description}
+          title={TRANSFER_ALERTS.optionsUnavailable.title}
+          tone={ALERT_TONES.DANGER}
+        />
       );
     }
     if (sendAlert) {
-      const alert = sendAlert === SEND_ALERT.OFFLINE ? TRANSFER_ALERTS.offline : TRANSFER_ALERTS.sendFailed;
+      // USR 19.19: sem internet, a faixa escura do convite (USR 15.30).
+      if (sendAlert === SEND_ALERT.OFFLINE) {
+        return (
+          <OfflineRetryBanner
+            message={`${TRANSFER_ALERTS.offline.title} ${TRANSFER_ALERTS.offline.description}`}
+            onRetry={isSubmitting ? undefined : submitTransfer}
+          />
+        );
+      }
 
       return (
-        <View style={styles.alert}>
-          <InlineAlert
-            description={alert.description}
-            title={alert.title}
-            tone={sendAlert === SEND_ALERT.OFFLINE ? ALERT_TONES.INFO : ALERT_TONES.DANGER}
-          />
-          <Button
-            buttonStyle={BUTTON_STYLES.OUTLINE}
-            disabled={isSubmitting}
-            label="Tentar novamente"
-            onPress={submitTransfer}
-            size={BUTTON_SIZES.MEDIUM}
-          />
-        </View>
+        <InlineAlert
+          action={isSubmitting ? undefined : { label: "Tentar novamente", onPress: submitTransfer }}
+          appearance={ALERT_APPEARANCES.USERS}
+          description={TRANSFER_ALERTS.sendFailed.description}
+          title={TRANSFER_ALERTS.sendFailed.title}
+          tone={ALERT_TONES.DANGER}
+        />
       );
     }
     if (options && scope.propertyId) {
@@ -501,17 +504,35 @@ export default function TransferUserScreen() {
 
     return (
       <View style={styles.done}>
-        <Text accessibilityRole="header" style={styles.doneTitle}>
-          {`Transferência de ${getDisplayName(transferredUser)} concluída`}
-        </Text>
-        <Text style={styles.stateText}>{TRANSFER_MESSAGES.doneDescription}</Text>
         {warning ? <InlineAlert description={warning} title="Atenção" tone={ALERT_TONES.WARNING} /> : null}
-        <View style={styles.summaryCard}>
-          <Text style={styles.summaryMeta}>{`Propriedade: ${link.property?.name ?? choices.property?.name ?? ""}`}</Text>
-          <Text style={styles.summaryMeta}>{`Setor: ${link.sector?.name ?? choices.sector?.name ?? ""}`}</Text>
-          <Text style={styles.summaryMeta}>{`Cargo: ${link.jobTitle?.name ?? choices.jobTitle?.name ?? ""}`}</Text>
+        <View accessibilityLiveRegion="polite" style={styles.doneCard}>
+          <View style={styles.doneIcon}>
+            <Icon color={colors.status.successText} name="check-circle" size={32} />
+          </View>
+          <Text accessibilityRole="header" style={styles.doneTitle}>
+            {`Transferência de ${getDisplayName(transferredUser)} concluída`}
+          </Text>
+          <Text style={styles.doneDescription}>{TRANSFER_MESSAGES.doneDescription}</Text>
+          <View style={styles.doneSummary}>
+            {[
+              ["Propriedade", link.property?.name ?? choices.property?.name],
+              ["Setor", link.sector?.name ?? choices.sector?.name],
+              ["Cargo", link.jobTitle?.name ?? choices.jobTitle?.name],
+            ].map(([label, value]) => (
+              <View key={label} style={styles.doneRow}>
+                <Text style={styles.doneLabel}>{label}</Text>
+                <Text style={styles.doneValue}>{value ?? ""}</Text>
+              </View>
+            ))}
+          </View>
+          <Button
+            label="Voltar ao usuário"
+            onPress={backToDetails}
+            size={BUTTON_SIZES.LARGE}
+            style={styles.doneButton}
+            textStyle={styles.actionText}
+          />
         </View>
-        <Button label="Voltar ao usuário" onPress={backToDetails} size={BUTTON_SIZES.LARGE} style={styles.actionButton} />
       </View>
     );
   }
@@ -531,9 +552,13 @@ export default function TransferUserScreen() {
       <>
         {renderAlerts()}
 
-        <View style={styles.summaryCard}>
-          <Text style={styles.summaryName}>{getDisplayName(user)}</Text>
-          <Text style={styles.summaryMeta}>{today || "Sem vínculo oficial"}</Text>
+        {/* Cartão "Hoje" do USR 19.08: avatar, nome e o vínculo atual. */}
+        <View style={styles.todayCard}>
+          <Avatar colored name={getDisplayName(user)} size={40} />
+          <View style={styles.todayText}>
+            <Text style={styles.todayName}>{getDisplayName(user)}</Text>
+            <Text style={styles.summaryMeta}>{today || "Sem vínculo oficial"}</Text>
+          </View>
         </View>
 
         <FormSection
@@ -544,28 +569,35 @@ export default function TransferUserScreen() {
         </FormSection>
 
         {renderRoles()}
-
-        <View style={styles.actions}>
-          <Button
-            buttonStyle={BUTTON_STYLES.OUTLINE}
-            disabled={isSubmitting}
-            label="Cancelar"
-            onPress={handleCancel}
-            size={BUTTON_SIZES.LARGE}
-            style={styles.actionButton}
-          />
-          <Button
-            accessibilityState={{ busy: isSubmitting, disabled: !canSubmit }}
-            disabled={!canSubmit}
-            label={isSubmitting ? "Transferindo…" : "Transferir"}
-            onPress={handleTransferPress}
-            size={BUTTON_SIZES.LARGE}
-            style={styles.actionButton}
-          />
-        </View>
       </>
     );
   }
+
+  // Rodapé fixo do USR 19.08, como o do convite: "Cancelar" à esquerda e
+  // "Transferir" à direita. Só aparece com o formulário na tela.
+  const showsForm = !loadError && Boolean(user) && !transferredUser;
+  const footer = showsForm ? (
+    <View style={styles.actions}>
+      <Button
+        buttonStyle={BUTTON_STYLES.CLEAR}
+        disabled={isSubmitting}
+        label="Cancelar"
+        onPress={handleCancel}
+        size={BUTTON_SIZES.LARGE}
+        style={[styles.cancel, isSubmitting && styles.disabled]}
+        textStyle={[styles.actionText, isSubmitting && styles.disabledText]}
+      />
+      <Button
+        accessibilityState={{ busy: isSubmitting, disabled: !canSubmit }}
+        disabled={!canSubmit}
+        label={isSubmitting ? "Transferindo…" : "Transferir"}
+        onPress={handleTransferPress}
+        size={BUTTON_SIZES.LARGE}
+        style={[styles.send, !canSubmit && [styles.disabled, styles.sendDisabled]]}
+        textStyle={[styles.actionText, !canSubmit && styles.disabledText]}
+      />
+    </View>
+  ) : null;
 
   const confirmDescription = user
     ? describeTransferConfirmation(
@@ -600,7 +632,12 @@ export default function TransferUserScreen() {
               )
             : confirmDescription
         }
-        iconName="alert"
+        // USR 19.12: setas em círculo lilás; com o novo responsável principal
+        // (PROP 13.27), o alerta de antes.
+        iconBackgroundColor={primaryBlocks ? undefined : colors.palette.primary[50]}
+        iconColor={primaryBlocks ? undefined : colors.brand.primary}
+        iconName={primaryBlocks ? "alert" : "refresh"}
+        iconSize={primaryBlocks ? 64 : 32}
         onRequestClose={() => setDialog(null)}
         primaryAction={{
           closeOnPress: false,
@@ -649,7 +686,8 @@ export default function TransferUserScreen() {
 
   return (
     <UsersScreenFrame
-      onBack={handleCancel}
+      footer={footer}
+      onBack={transferredUser ? undefined : handleCancel}
       overlays={overlays}
       subtitle={
         user && !transferredUser
@@ -658,7 +696,7 @@ export default function TransferUserScreen() {
           ? undefined
           : "Escolha onde o colaborador vai trabalhar."
       }
-      title="Transferir usuário"
+      title={transferredUser ? undefined : "Transferir usuário"}
     >
       {renderBody()}
     </UsersScreenFrame>
@@ -666,19 +704,19 @@ export default function TransferUserScreen() {
 }
 
 const styles = StyleSheet.create({
-  summaryCard: {
-    padding: 16,
-    gap: 6,
-    borderWidth: 1,
-    borderColor: colors.border.default,
+  todayCard: {
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
     borderRadius: 12,
-    backgroundColor: colors.surface.default,
-    ...shadows.card,
+    backgroundColor: colors.palette.primary[50],
   },
-  summaryName: {
-    ...typography.h5,
-    ...fontVariants.montserrat.bold,
-    color: colors.text.input,
+  todayText: { flex: 1, gap: 2 },
+  todayName: {
+    ...typography.p,
+    ...fontVariants.inter.bold,
+    color: colors.palette.primary[900],
   },
   summaryMeta: {
     ...typography.small,
@@ -686,12 +724,60 @@ const styles = StyleSheet.create({
     color: colors.text.secondary,
   },
   fields: { gap: 16 },
-  alert: { gap: 12 },
+  // Conclusão do USR 19.15: cartão centralizado, como o "Convite enviado!".
   done: { gap: 16 },
+  doneCard: {
+    padding: 24,
+    gap: 14,
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 16,
+    backgroundColor: colors.surface.default,
+  },
+  doneIcon: {
+    width: 64,
+    height: 64,
+    alignItems: "center",
+    alignSelf: "center",
+    justifyContent: "center",
+    borderRadius: 32,
+    backgroundColor: colors.status.successBackground,
+  },
   doneTitle: {
-    ...typography.h5,
-    ...fontVariants.montserrat.bold,
-    color: colors.text.input,
+    ...fontVariants.inter.bold,
+    fontSize: 22,
+    lineHeight: 32,
+    color: colors.palette.grey[900],
+    textAlign: "center",
+  },
+  doneDescription: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[500],
+    textAlign: "center",
+  },
+  doneSummary: {
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: colors.palette.primary[50],
+  },
+  doneButton: { borderRadius: 12 },
+  doneRow: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
+  doneLabel: {
+    ...fontVariants.inter.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[600],
+  },
+  doneValue: {
+    ...fontVariants.inter.semiBold,
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[900],
+    textAlign: "right",
   },
   rolesState: { gap: 12 },
   stateText: {
@@ -700,8 +786,17 @@ const styles = StyleSheet.create({
     color: colors.text.secondary,
   },
   dimmed: { opacity: 0.55 },
-  actions: { gap: 12 },
-  actionButton: { borderRadius: 8 },
+  actions: { flexDirection: "row", gap: 12 },
+  cancel: { paddingHorizontal: 12, borderRadius: 12 },
+  send: { flex: 1, borderRadius: 12 },
+  actionText: { ...fontVariants.inter.semiBold, lineHeight: 20 },
+  // Desabilitado em cinza, como o "Enviar convite" (USR 19.09).
+  disabled: { opacity: 1 },
+  sendDisabled: {
+    backgroundColor: colors.palette.grey[200],
+    borderColor: colors.palette.grey[200],
+  },
+  disabledText: { color: colors.palette.grey[400] },
   footnote: {
     ...typography.small,
     ...fontVariants.inter.regular,

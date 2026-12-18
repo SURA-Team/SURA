@@ -104,10 +104,10 @@ export default function InvitationForm({
   const jobTitleError = errors[INVITATION_FIELDS.JOB_TITLE];
 
   function selectOrLocked({ field, label, placeholder, items, selected, lockedNote, emptyNote }) {
-    // O esqueleto leva a mensagem só no primeiro campo (USR 19.05).
+    // A mensagem fica só abaixo do último dos três campos, o cargo (USR 19.05).
     if (isLoadingOptions && !locked[field]) {
       return (
-        <OptionsLoadingField label={label} showsMessage={field === INVITATION_FIELDS.PROPERTY} />
+        <OptionsLoadingField label={label} showsMessage={field === INVITATION_FIELDS.JOB_TITLE} />
       );
     }
     if (isBlocked && !locked[field]) {

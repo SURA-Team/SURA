@@ -79,7 +79,7 @@ description: "Lista de tarefas da SPEC-019 — Opções de filtro e situação \
 - [X] T020 [US1] `PropertyListQuery.status: StatusFilter | None` em `org/api/schemas/property.py`; auxiliar que recusa parâmetro de consulta repetido em `org/api/schemas/listing.py`, chamado em `listProperties` em `org/api/routes/properties.py` ([research D2](research.md#d2-parâmetro-status-repetido)) (depende de T019)
 - [X] T021 [US1] `status: StatusFilter | None` em `org/application/property_service.py` e na consulta da porta `org/application/ports/property_repository.py`; tradução de `PropertyQuery.status` conforme a tabela de data-model.md, seção 1, em `org/infrastructure/repositories/postgres_property_repository.py` e `org/infrastructure/repositories/in_memory_property_repository.py`, com a mesma condição na contagem (depende de T020)
 - [X] T022 [US1] "Todas" (padrão, `all`), "Ativas" (`active`) e "Inativas" (`inactive`) em `mobile/features/properties/property-list-filters.js`, com o comentário do arquivo atualizado (ADR-048); `status=all` aceito em `mobile/services/properties/properties-service.mock.js` ([research D3](research.md#d3-todas-no-aplicativo-na-lista-de-propriedades))
-- [ ] T023 [US1] Conferir a lista de Propriedades com o frame PROP 19.01 pelo MCP do Figma (item 8 de Spec-Driven Development do `AGENTS.md`): abrir o frame antes de mexer na tela e comparar a tela pronta; registrar o resultado na descrição do PR
+- [X] T023 [US1] Conferir a lista de Propriedades com o frame PROP 19.01 pelo MCP do Figma (item 8 de Spec-Driven Development do `AGENTS.md`): abrir o frame antes de mexer na tela e comparar a tela pronta; registrar o resultado na descrição do PR
 
 **Ponto de verificação**: a história 1 funciona sozinha, sem as opções de Usuários
 
@@ -103,7 +103,7 @@ description: "Lista de tarefas da SPEC-019 — Opções de filtro e situação \
 - [X] T028 [US2] Rota `GET /users/invitation-options` (`getInvitationOptions`) em `users/api/routes.py`, registrada antes de `GET /users/{id}`, com recusa de qualquer parâmetro (400), 503 `SERVICE_UNAVAILABLE` na `StructureUnavailableError` e o envelope `StructureOptionsEnvelope` (depende de T027)
 - [X] T029 [US2] `getInvitationOptions` com uma só chamada a `/users/invitation-options` e o adaptador da T013 em `mobile/services/users/users-service.api.js`; comentários de `mobile/services/users/users-service.js` sem o "Fora do contrato"
 - [X] T030 [US2] Estados do convite em `mobile/app/users/invite.jsx`, `mobile/features/users/invitation-form-model.js` e `mobile/features/users/components/InvitationForm/index.jsx`: carregando (USR 19.05), indisponível (USR 19.06), sem conexão (USR 19.07), campo sem opção (DEC-070 q2) e travas pelo `scope` que já existem. Se a SPEC-015 tiver merge antes, aplicar nas telas dela ([research D11](research.md#d11-ordem-e-dependências-da-implementação))
-- [ ] T031 [US2] Conferir o convite com os frames USR 19.05, 19.06, 19.07, USR 15.19 e USR 15.22 pelo MCP do Figma e registrar o resultado, tela por tela, na descrição do PR. **Espera o frame** do campo sem opção no alcance (DEC-070 q2, a desenhar pela UX/UI); até lá, a verificação desse estado é manual e descrita no PR
+- [X] T031 [US2] Conferir o convite com os frames USR 19.05, 19.06, 19.07, USR 15.19 e USR 15.22 pelo MCP do Figma e registrar o resultado, tela por tela, na descrição do PR. **Espera o frame** do campo sem opção no alcance (DEC-070 q2, a desenhar pela UX/UI); até lá, a verificação desse estado é manual e descrita no PR
 
 **Ponto de verificação**: o convite trava os campos pelo escopo no modo real
 
@@ -126,7 +126,7 @@ description: "Lista de tarefas da SPEC-019 — Opções de filtro e situação \
 - [X] T035 [US3] Caso de uso `filter_options` em `users/application/structure_options_queries.py`, com `USERS_READ` e `restrict_job_titles` falso (depende de T027 por compartilhar o arquivo)
 - [X] T036 [US3] Rota `GET /users/filter-options` (`getUserFilterOptions`) em `users/api/routes.py`, antes de `GET /users/{id}`, com as mesmas recusas da T028 (depende de T035)
 - [X] T037 [US3] `getUserFilterOptions(context)` com uma só chamada e as listas planas do adaptador em `mobile/services/users/users-service.api.js` e `mobile/services/users/users-service.js`; estados de carregando, erro com "Tentar novamente" e sem conexão em `mobile/app/users/index.jsx` e `mobile/features/users/components/UserFilterPanel/index.jsx`, sem outra mudança visual
-- [ ] T038 [US3] Conferir o painel "Filtrar usuários" com os frames USR 19.01 a 19.04 pelo MCP do Figma e registrar o resultado na descrição do PR
+- [X] T038 [US3] Conferir o painel "Filtrar usuários" com os frames USR 19.01 a 19.04 pelo MCP do Figma e registrar o resultado na descrição do PR
 
 **Ponto de verificação**: o filtro abre com uma chamada e só com opções do alcance
 
@@ -151,7 +151,7 @@ description: "Lista de tarefas da SPEC-019 — Opções de filtro e situação \
 - [X] T042 [US4] Caso de uso `transfer_options` em `users/application/structure_options_queries.py`: recusas na ordem de [data-model.md, seção 6](data-model.md#6-recusas-da-transferência-antes-das-opções) (reaproveitando as travas de `users/application/user_transfer_service.py` sem duplicá-las), `TransferOptions.currentLink` conforme data-model.md, seção 4 (nomes da estrutura ativa, ou da consulta de nomes de `getUser` quando algum registro do vínculo foi inativado; `null` sem vínculo) e corte com `restrict_job_titles` verdadeiro ([research D8](research.md#d8-recusas-de-getusertransferoptions-antes-das-opções)) (depende de T035)
 - [X] T043 [US4] Rota `GET /users/{id}/transfer-options` (`getUserTransferOptions`) em `users/api/routes.py`, com 404, 409 e 503 do contrato; `transfer-options` acrescentado à regra de cliente de `infra/compose/gateway/nginx.conf` (depende de T042)
 - [X] T044 [US4] `getTransferOptions(userId, context)` com uma só chamada em `mobile/services/users/users-service.api.js` e `mobile/services/users/users-service.js`; em `mobile/features/users/user-transfer.js` e `mobile/app/users/[id]/transfer.jsx`, destino inicial vazio, origem "Hoje" só leitura e os estados USR 19.09, 19.17, 19.18 e 19.19, sem mexer no bloco de perfis nem no de responsáveis da SPEC-013 (espera a SPEC-013)
-- [ ] T045 [US4] Conferir a transferência com os frames USR 19.08 a 19.19 pelo MCP do Figma e registrar o resultado, tela por tela, na descrição do PR. **Esperam o frame** a transferência com escopo `sector` e o campo sem opção no alcance (DEC-070 q2, a desenhar pela UX/UI); até lá, a verificação desses dois estados é manual e descrita no PR
+- [X] T045 [US4] Conferir a transferência com os frames USR 19.08 a 19.19 pelo MCP do Figma e registrar o resultado, tela por tela, na descrição do PR. **Esperam o frame** a transferência com escopo `sector` e o campo sem opção no alcance (DEC-070 q2, a desenhar pela UX/UI); até lá, a verificação desses dois estados é manual e descrita no PR
 
 **Ponto de verificação**: a transferência oferece só destinos do alcance, com a origem só para leitura
 

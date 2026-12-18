@@ -21,13 +21,16 @@ export const OPTIONS_STATE = Object.freeze({
  * "indisponível".
  */
 export function getOptionsState({ data, error, isLoading }) {
+  // "Tentar novamente" volta ao carregamento (USR 19.01 e 19.05): o erro
+  // anterior só vale até a nova resposta chegar.
+  if (isLoading) return OPTIONS_STATE.LOADING;
   if (error) {
     if (error.code === "FORBIDDEN" || error.status === 403) return OPTIONS_STATE.FORBIDDEN;
     if (isNetworkFailure(error)) return OPTIONS_STATE.OFFLINE;
 
     return OPTIONS_STATE.UNAVAILABLE;
   }
-  if (isLoading || !data) return OPTIONS_STATE.LOADING;
+  if (!data) return OPTIONS_STATE.LOADING;
 
   return OPTIONS_STATE.READY;
 }

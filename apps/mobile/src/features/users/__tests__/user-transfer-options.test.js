@@ -97,16 +97,27 @@ function texts() {
     .map((node) => node.props.children);
 }
 
-function findButton(label) {
-  return renderer.root.find(
-    (node) => node.props.label === label && typeof node.props.onPress === "function",
+// Um botão é um `Button` (prop `label`) ou um link de aviso (`Pressable` com o
+// texto do rótulo), como o "Tentar novamente" do InlineAlert (USR 19.17).
+function isButton(node, label) {
+  if (typeof node.props.onPress !== "function") return false;
+  if (node.props.label === label) return true;
+  return (
+    node.props.accessibilityRole === "button" &&
+    node.findAll((child) => child.props.children === label).length > 0
   );
+}
+
+function findButton(label) {
+  const [button] = renderer.root.findAll((node) => isButton(node, label));
+  if (!button) throw new Error(`Botão "${label}" não encontrado.`);
+  return button;
 }
 
 function hasButton(label) {
   return (
     renderer.root.findAll(
-      (node) => node.props.label === label && typeof node.props.onPress === "function",
+      (node) => isButton(node, label),
     ).length > 0
   );
 }

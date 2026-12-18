@@ -42,8 +42,8 @@ const NO_PREVIEW = Object.freeze({ key: null, total: null });
 const isNull = (value) => value === null;
 
 /**
- * Campo sem lista enquanto as opções não chegaram: esmaecido e sem cadeado
- * (USR 19.01, 19.03 e 19.04), porque não é uma trava da permissão.
+ * Campo sem lista enquanto as opções não chegaram: esmaecido, com a seta e sem
+ * cadeado (USR 19.01, 19.03 e 19.04), porque não é uma trava da permissão.
  */
 function DisabledSelect({ label, text }) {
   return (
@@ -58,6 +58,7 @@ function DisabledSelect({ label, text }) {
         <Text numberOfLines={1} style={[styles.selectText, styles.dimmedText]}>
           {text}
         </Text>
+        <Icon color={colors.palette.grey[500]} name="chevron-down" size={24} />
       </View>
     </View>
   );
@@ -189,7 +190,7 @@ export default function UserFilterPanel({
 
       return SELECT_FIELDS.map(([key, label, allLabel]) =>
         isLoading && key === "propertyId" ? (
-          <OptionsLoadingField key={key} label={label} showsMessage />
+          <OptionsLoadingField key={key} label={label} rows={3} showsMessage />
         ) : (
           <DisabledSelect
             key={key}
@@ -241,6 +242,9 @@ export default function UserFilterPanel({
       title="Filtrar usuários"
       visible={visible}
     >
+      <StatusChips onChange={(key) => change("statusKey", key)} value={draft.statusKey} />
+
+      {/* O aviso fica entre a situação e os campos que ele afeta (USR 19.03 e 19.04). */}
       {optionsState === OPTIONS_STATE.OFFLINE ? (
         <OfflineRetryBanner message={OPTIONS_TEXTS.filter.offline} onRetry={onRetryOptions} />
       ) : optionsState === OPTIONS_STATE.UNAVAILABLE ? (
@@ -251,8 +255,6 @@ export default function UserFilterPanel({
           tone={ALERT_TONES.DANGER}
         />
       ) : null}
-
-      <StatusChips onChange={(key) => change("statusKey", key)} value={draft.statusKey} />
 
       {renderSelectFields()}
 
@@ -355,7 +357,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: colors.brand.primary,
   },
-  dimmed: { opacity: 0.6 },
-  dimmedText: { color: colors.palette.grey[500] },
+  dimmed: { opacity: 0.6, flexDirection: "row", alignItems: "center", gap: 12 },
+  dimmedText: { flex: 1, color: colors.palette.grey[500] },
   pressed: { opacity: 0.72 },
 });
