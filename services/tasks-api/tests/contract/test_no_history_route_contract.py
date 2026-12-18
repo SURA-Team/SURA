@@ -1,7 +1,8 @@
-"""Nenhuma rota trata do historico nem altera ou apaga tarefas (T067; cenario 4.2).
+"""Nenhuma rota trata do historico (SPEC-035, T067; cenario 4.2).
 
 Vale para as rotas do app (`app.openapi()`) e para o contrato oficial: o historico nao se
-le, nao se altera e nao se apaga por HTTP nesta spec.
+le, nao se altera e nao se apaga por HTTP. A SPEC-036 (T003) trouxe as operacoes que
+alteram a tarefa; fora delas, nenhum `PUT`, `PATCH` ou `DELETE` existe.
 """
 
 from __future__ import annotations
@@ -10,14 +11,20 @@ from pathlib import Path
 
 import yaml
 
-from tasks_api.main import create_app
+from tasks_api.main import API_PREFIX, create_app
 
 CONTRACT = (
     Path(__file__).resolve().parents[4]
     / "docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml"
 )
 HTTP_METHODS = {"get", "post", "put", "patch", "delete", "head", "options", "trace"}
-FORBIDDEN_METHODS = {"put", "patch", "delete"}
+CHANGING_METHODS = {"put", "patch", "delete"}
+# `updateTask`, `deleteTask` e `changeTaskStatus`.
+ALLOWED_CHANGES = {
+    ("/tasks/{taskId}", "patch"),
+    ("/tasks/{taskId}", "delete"),
+    ("/tasks/{taskId}/status", "put"),
+}
 
 
 def _operations(paths: dict) -> list[tuple[str, str]]:
@@ -44,7 +51,11 @@ def test_nenhuma_rota_trata_do_historico() -> None:
             assert "historico" not in path.lower(), (source, path)
 
 
-def test_nenhuma_rota_altera_ou_apaga() -> None:
+def test_so_as_operacoes_do_contrato_alteram_ou_apagam() -> None:
     for source, operations in _all_operations().items():
-        methods = {method for _, method in operations}
-        assert methods.isdisjoint(FORBIDDEN_METHODS), (source, methods)
+        changes = {
+            (path.removeprefix(API_PREFIX), method)
+            for path, method in operations
+            if method in CHANGING_METHODS
+        }
+        assert changes <= ALLOWED_CHANGES, (source, changes - ALLOWED_CHANGES)

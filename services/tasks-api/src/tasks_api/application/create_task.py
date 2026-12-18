@@ -2,12 +2,9 @@
 
 Sem responsavel, ou com quem cria como responsavel, a tarefa e um lembrete (D6), sem
 consulta a Usuarios (D5), com a propriedade e o setor nulos, que a reconciliacao preenche
-(Fase 6). Com um colega, uma chamada a `lookupUserDirectory` com quem cria e o
-responsavel: o responsavel precisa existir, estar ativo e ter a mesma propriedade de quem
-cria; senao, `assigneeId`/`assignee_not_eligible`, a mesma resposta nos tres casos, para
-nao revelar qual e (FR-007). A tarefa atribuida guarda a propriedade e o setor do
-responsavel e os de quem criou (DEC-035). Sem Usuarios, `DependencyUnavailableError`
-(HTTP 503) e nada e gravado.
+(Fase 6). Com um colega, a conferencia e a de `assignee_eligibility.py`, que tambem guarda
+a propriedade e o setor do responsavel e os de quem criou (DEC-035). Sem Usuarios,
+`DependencyUnavailableError` (HTTP 503) e nada e gravado.
 
 A chave repetida e procurada antes da chamada a Usuarios, e a chamada sai fora da
 transacao, para nao segurar o banco enquanto espera outro servico.
@@ -21,11 +18,11 @@ corpo dele e ignorado (D8).
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 from uuid import uuid4
 
-from tasks_api.application.errors import InvalidFieldError
+from tasks_api.application.assignee_eligibility import with_eligible_assignee
 from tasks_api.application.ports.audit_trail import AuditTrail
 from tasks_api.application.ports.repositories import (
     DuplicateIdempotencyKeyError,
@@ -35,12 +32,7 @@ from tasks_api.application.ports.user_directory import UserDirectory
 from tasks_api.domain.audit import AuditAction, AuditEvent
 from tasks_api.domain.history import creation_entry
 from tasks_api.domain.permissions import Principal
-from tasks_api.domain.task import (
-    REASON_ASSIGNEE_NOT_ELIGIBLE,
-    Task,
-    TaskSource,
-    new_task,
-)
+from tasks_api.domain.task import Task, TaskSource, new_task
 
 TASK_RESOURCE = "task"
 
@@ -120,7 +112,7 @@ class CreateTask:
             source=command.source,
         )
         if not task.reminder:
-            task = self._with_eligible_assignee(task, correlation_id)
+            task = with_eligible_assignee(self._users, task, correlation_id)
 
         with self._unit_of_work() as repos:
             try:
@@ -145,29 +137,3 @@ class CreateTask:
             )
         )
         return CreateTaskResult(task, created=True)
-
-    def _with_eligible_assignee(self, task: Task, correlation_id: str | None) -> Task:
-        """Confere o colega e guarda a propriedade e o setor dos dois (D5 e DEC-035)."""
-
-        found = {
-            entry.id: entry
-            for entry in self._users.lookup([task.created_by, task.assignee_id], correlation_id)
-        }
-        creator = found.get(task.created_by)
-        assignee = found.get(task.assignee_id)
-        if (
-            creator is None
-            or assignee is None
-            or not assignee.active
-            or assignee.property_id is None
-            or assignee.property_id != creator.property_id
-        ):
-            raise InvalidFieldError("assigneeId", REASON_ASSIGNEE_NOT_ELIGIBLE)
-
-        return replace(
-            task,
-            assignee_property_id=assignee.property_id,
-            assignee_sector_id=assignee.sector_id,
-            created_by_property_id=creator.property_id,
-            created_by_sector_id=creator.sector_id,
-        )

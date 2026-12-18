@@ -163,6 +163,42 @@ Fachada dos serviços (escolhe a implementação)
 - `src/app/_layout.jsx` também instala o `NotificationsProvider` dentro do
   `AuthProvider` e chama `useNotificationResponseRouting`, que abre o destino do
   push tocado ou o guarda até o login.
+- `src/app/tasks/index.jsx`: Minhas tarefas (SPEC-036, TAR 36.01 a 36.10), com
+  as abas Lembretes, Recebidas e Enviadas, os grupos por prazo e as concluídas
+  recolhidas. O estado das abas e os textos do item ficam em
+  `features/tasks/my-tasks-model.js`, e as cargas, em
+  `features/tasks/useMyTasks.js`: cada aba é pedida ao ser aberta, a página
+  seguinte, ao rolar, e a aba aberta é recarregada quando a tela volta ao foco. A
+  página pedida durante a recarga espera por ela, e as abertas são recarregadas
+  quando as contagens que vêm com as concluídas as contradizem. O grupo, o atraso, a ordem e as contagens são os do servidor. O círculo do item
+  conclui a tarefa (`features/tasks/useTaskCompletion.js`): ela fica riscada no
+  lugar enquanto o aviso com "Desfazer" está na tela, e depois a aba é
+  recarregada. O aviso fica em `features/tasks/task-notice.js`, por cima da
+  navegação.
+- `features/tasks/components/TaskStatusControl`: o seletor de andamento e o botão
+  de concluir ou reabrir, para o detalhe da tarefa (SPEC-036, história 3). As duas
+  peças usam o mesmo `useTaskStatusChange`. O que cada pessoa vê e a classificação
+  das recusas (404, 409, 412 e 428) ficam em
+  `features/tasks/task-actions-model.js`; quem decide é o servidor.
+- `src/app/tasks/[id]/index.jsx` e `src/app/tasks/[id]/edit.jsx`: detalhe e edição
+  da tarefa (SPEC-036, TAR 36.11 a 36.26), com a carga em
+  `features/tasks/useTask.js` e os textos do detalhe em
+  `features/tasks/task-detail-model.js`. O detalhe consulta a tarefa sempre que
+  ganha o foco, também na volta da edição. A edição usa os campos da criação
+  (`features/tasks/components/TaskFormFields`) e envia só o que mudou, com a versão
+  lida ao abrir: a tarefa não é recarregada com o formulário aberto. Se ela mudou
+  nesse meio-tempo, a edição volta ao detalhe, que mostra o aviso
+  (`features/tasks/task-refusal.js`). As duas telas saem uma vez só e só em foco
+  (`features/tasks/useLeaveOnce.js`).
+- Devolver e excluir partem do detalhe (SPEC-036, histórias 4 e 5). A devolução fica
+  em `features/tasks/components/ReturnTaskSheet`, com o motivo obrigatório, e a
+  exclusão do lembrete, em `AppModal`. As ações da barra vêm de `detailActionsOf`
+  (`features/tasks/task-detail-model.js`). As duas, e as mudanças de status, passam
+  por `features/tasks/task-change-request.js`, que classifica a recusa e, se a tarefa
+  mudou, busca como ela está agora. Depois de devolver ou excluir, a pessoa volta à
+  lista, com o aviso em `LIST_NOTICE_OPTIONS`. Na devolvida, "Atribuir a outra
+  pessoa" abre a edição já na escolha do responsável
+  (`/tasks/[id]/edit?chooseAssignee=1`).
 - `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
   (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
 - `src/app/first-access/registration.jsx`: autocadastro em quatro etapas
@@ -256,7 +292,9 @@ componente (`<Nome>/index.jsx`):
   em `sector-dialogs.js`) e `job-titles` (`JobTitleCard` e `JobTitleDataFields`,
   com `job-title-presentation.js`, `job-title-form-model.js` e
   `job-title-dialogs.js`) e `links` (`LinkCard`, `LinkChecklist`,
-  `PermissionGroup`, `SelectionActions` e os estados de `LinkStates`, com as
+  `LinkBlockedItems`, `LinkToast`, `ParentJobTitlePicker`, `PermissionGroup`,
+  `SelectionActions` e os estados de `LinkStates`, com a árvore de cargos em
+  `job-title-tree.js`, a volta do cadastro em `item-handoff.js`, as
   permissões por tipo em `link-permissions.js` e `use-link-permissions.js`, os
   textos e regras em `link-messages.js`, os pop-ups em `link-dialogs.js`, os
   selos em `link-presentation.js`, as leituras completas das seleções em
