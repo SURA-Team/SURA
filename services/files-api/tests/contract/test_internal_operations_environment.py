@@ -79,7 +79,7 @@ SUCCESS_STATUS = {"issueFileReadUrl": 409, "linkFile": 204, "unlinkFile": 204}
 def test_ListaDeConsumidoresEAMesmaDoContratoDeArquivos() -> None:
     # `x-sura-consumidor` das operacoes com a tag `Interno` do contrato de Arquivos.
     assert INTERNAL_OPERATION_CONSUMERS == {
-        "issueFileReadUrl": {STRUCTURE, CHAT, TASKS},
+        "issueFileReadUrl": {STRUCTURE, CHAT, TASKS, USERS},
         "linkFile": {STRUCTURE, USERS},
         "unlinkFile": {STRUCTURE, USERS},
     }
@@ -141,7 +141,6 @@ def test_CredencialDeServicoInvalidaRetorna401(
 @pytest.mark.parametrize(
     ("operation", "caller"),
     [
-        ("issueFileReadUrl", USERS),
         ("issueFileReadUrl", AUTH),
         ("linkFile", AUTH),
         ("linkFile", CHAT),
@@ -171,6 +170,7 @@ def test_ServicoForaDaListaDeConsumidoresRetorna403(
         ("issueFileReadUrl", STRUCTURE),
         ("issueFileReadUrl", CHAT),
         ("issueFileReadUrl", TASKS),
+        ("issueFileReadUrl", USERS),
         ("linkFile", STRUCTURE),
         ("linkFile", USERS),
         ("unlinkFile", STRUCTURE),

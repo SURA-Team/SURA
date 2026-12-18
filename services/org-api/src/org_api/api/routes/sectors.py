@@ -14,12 +14,15 @@ from sura_common.responses import SuccessResponse, build_success_response
 
 from org_api.api.dependencies import (
     get_correlation_id,
+    get_history_service,
     get_principal,
     get_sector_job_title_service,
     get_sector_service,
 )
 from org_api.api.etag import format_etag, parse_if_match
+from org_api.api.history_presenters import present_history_page
 from org_api.api.job_title_presenters import present_sector_job_titles
+from org_api.api.schemas.history import HistoryListQuery, parse_history_query
 from org_api.api.schemas.listing import SortOrder
 from org_api.api.schemas.sector import (
     SectorFormOptionsQuery,
@@ -36,6 +39,7 @@ from org_api.api.sector_presenters import (
     present_sector_form_options,
     present_sector_list,
 )
+from org_api.application.history_service import HistoryService
 from org_api.application.sector_job_title_service import (
     SectorJobTitleService,
     SectorJobTitlesView,
@@ -48,6 +52,7 @@ router = APIRouter(prefix="/api/v1/sectors", tags=["Setores"])
 
 ServiceDep = Annotated[SectorService, Depends(get_sector_service)]
 JobTitlesServiceDep = Annotated[SectorJobTitleService, Depends(get_sector_job_title_service)]
+HistoryServiceDep = Annotated[HistoryService, Depends(get_history_service)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
 CorrelationDep = Annotated[str, Depends(get_correlation_id)]
 IfMatchDep = Annotated[str | None, Header(alias="If-Match")]
@@ -216,6 +221,23 @@ def activate_sector(
     )
 
     return _with_etag(response, view)
+
+
+@router.get("/{sector_id}/history", operation_id="listSectorHistory")
+def list_sector_history(
+    sector_id: str,
+    request: Request,
+    service: HistoryServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    """Historico do setor, do mais novo para o mais antigo (SPEC-012)."""
+
+    query = parse_history_query(HistoryListQuery, request)
+    result = service.list_sector(
+        principal, sector_id, query.to_domain(), page=query.page, page_size=query.pageSize
+    )
+
+    return build_success_response(present_history_page(result))
 
 
 @router.get("/{sector_id}/job-titles", operation_id="getSectorJobTitles")

@@ -117,6 +117,51 @@ def test_pong_valida() -> None:
     assert_asyncapi_payload({"action": "ping"}, "ping")
 
 
+# SPEC-034 (T022): `conversation.pinnedMessagesUpdated`, como a distribuicao o envia.
+
+
+def test_pinned_messages_updated_valida_com_e_sem_prazo_e_vazio() -> None:
+    from chat_api.api.schemas.saved_messages import pinned_messages_event
+    from chat_api.application.pinned_message_service import PinnedMessageView
+    from chat_api.application.ports.repositories import PinnedMessageRecord
+    from chat_api.domain.saved_messages import PinDuration
+
+    def view(duration: PinDuration, expires_at: datetime | None) -> PinnedMessageView:
+        record = PinnedMessageRecord(
+            message=MESSAGE,
+            duration=duration,
+            pinned_at=NOW,
+            expires_at=expires_at,
+            pinned_by_user_id="u-2",
+        )
+        return PinnedMessageView(record=record, author=AUTHOR)
+
+    registry = _registry()
+    socket = FakeWebSocket()
+    connection = _connection("u-2", socket, NOW + timedelta(minutes=15))
+    events = [
+        pinned_messages_event(
+            MESSAGE.conversation_id,
+            [view(PinDuration.ONE_DAY, NOW + timedelta(hours=24)), view(PinDuration.ALWAYS, None)],
+        ),
+        pinned_messages_event(MESSAGE.conversation_id, []),
+    ]
+
+    result = run_async(registry.deliver([(connection, event) for event in events]))
+
+    assert (result.delivered, result.failed) == (2, 0)
+    received = socket.events("conversation.pinnedMessagesUpdated")
+    assert len(received) == 2
+    for event in received:
+        assert_asyncapi_schema(event, "PinnedMessagesUpdatedEvent")
+        assert event["data"]["conversationId"] == MESSAGE.conversation_id
+    with_pins, empty = received
+    assert [pin["duration"] for pin in with_pins["data"]["pinnedMessages"]] == ["oneDay", "always"]
+    assert "expiresAt" not in with_pins["data"]["pinnedMessages"][1]
+    assert "clientMessageId" not in with_pins["data"]["pinnedMessages"][0]["message"]
+    assert empty["data"]["pinnedMessages"] == []
+
+
 def test_message_created_com_a_previa_de_link_valida() -> None:
     """SPEC-032, T039 (cenario 2.1): o evento leva `linkPreview` pelo esquema `Message`."""
 
@@ -145,3 +190,88 @@ def test_message_created_com_a_previa_de_link_valida() -> None:
         "siteName": "Exemplo",
         "hasImage": False,
     }
+
+
+# --- SPEC-025 (T018): `confirmDelivery` e `receipt.updated` ------------------------------
+
+
+def _receipt_items(count: int) -> list:
+    from chat_api.application.receipt_fanout import ReceiptItem
+    from chat_api.domain.receipts import DeliveryStatus
+
+    return [
+        ReceiptItem(
+            message_id=str(uuid.uuid4()),
+            seq=index + 1,
+            delivery_status=DeliveryStatus.READ if index % 2 else DeliveryStatus.DELIVERED,
+            delivered_at=NOW,
+            read_at=NOW + timedelta(seconds=5) if index % 2 else None,
+        )
+        for index in range(count)
+    ]
+
+
+def test_confirm_delivery_valida_e_campo_a_mais_nao() -> None:
+    import pytest
+
+    assert_asyncapi_payload(
+        {"action": "confirmDelivery", "messageId": str(uuid.uuid4())}, "confirmDelivery"
+    )
+    with pytest.raises(AssertionError):
+        assert_asyncapi_payload({"action": "confirmDelivery"}, "confirmDelivery")
+    with pytest.raises(AssertionError):
+        assert_asyncapi_payload(
+            {"action": "confirmDelivery", "messageId": "m-1", "seq": 3}, "confirmDelivery"
+        )
+
+
+def test_receipt_updated_valida_com_e_sem_read_at_ate_100_itens() -> None:
+    from chat_api.api.schemas.messages import receipt_updated_event
+
+    registry = _registry()
+    socket = FakeWebSocket()
+    connection = _connection("u-1", socket, NOW + timedelta(minutes=15))
+    items = _receipt_items(100)
+
+    run_async(registry.deliver([(connection, receipt_updated_event("conv-1", "u-2", items))]))
+
+    [event] = socket.events("receipt.updated")
+    assert_asyncapi_schema(event, "ReceiptUpdatedEvent")
+    data = event["data"]
+    assert (data["conversationId"], data["recipientId"], len(data["items"])) == (
+        "conv-1",
+        "u-2",
+        100,
+    )
+    first, second = data["items"][:2]
+    assert first == {
+        "messageId": items[0].message_id,
+        "seq": 1,
+        "deliveryStatus": "delivered",
+        "deliveredAt": "2026-12-08T12:00:00Z",
+    }
+    assert second["readAt"] == "2026-12-08T12:00:05Z"
+    assert second["deliveryStatus"] == "read"
+
+
+def test_receipt_updated_com_mais_de_100_itens_nao_valida() -> None:
+    import pytest
+
+    from chat_api.api.schemas.messages import receipt_updated_event
+
+    with pytest.raises(AssertionError):
+        assert_asyncapi_schema(
+            receipt_updated_event("conv-1", "u-2", _receipt_items(101)), "ReceiptUpdatedEvent"
+        )
+
+
+def test_message_created_ao_autor_com_delivery_status_valida() -> None:
+    from chat_api.domain.receipts import DeliveryStatus
+
+    for_author = message_created_event(MESSAGE, AUTHOR, True, delivery_status=DeliveryStatus.SENT)
+    for_other = message_created_event(MESSAGE, AUTHOR, False, delivery_status=DeliveryStatus.SENT)
+
+    assert_asyncapi_schema(for_author, "MessageCreatedEvent")
+    assert for_author["data"]["message"]["deliveryStatus"] == "sent"
+    # FR-007: so o autor ve o status.
+    assert "deliveryStatus" not in for_other["data"]["message"]

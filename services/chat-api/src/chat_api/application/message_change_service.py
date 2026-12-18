@@ -352,6 +352,7 @@ class MessageChangeService:
                 deleted = self._save_deletion(
                     repos, message, deleted_by_user_id=user_id, reason=reason
                 )
+                self._remove_saved_entries(repos, deleted, correlation_id)
                 self._notify_updated(repos, deleted, correlation_id)
             # Ja excluida: a repeticao responde com o aviso como esta (D-031-1).
 
@@ -405,7 +406,7 @@ class MessageChangeService:
         """Exclusao logica: marca quem, quando e por que, sem apagar `body` nem as versoes
         (ADR-059, item 5). A hora e lida depois da trava, pelo relogio do banco.
 
-        SPEC-034 (T068): a remocao das marcacoes da mensagem entra aqui, na transacao.
+        As marcacoes da SPEC-034 saem em `_remove_saved_entries`, na mesma transacao.
         """
 
         deleted_at = repos.messages.database_now()
@@ -421,6 +422,18 @@ class MessageChangeService:
             deleted_by_user_id=deleted_by_user_id,
             deletion_reason=reason,
         )
+
+    def _remove_saved_entries(
+        self, repos: Repositories, message: Message, correlation_id: str | None
+    ) -> None:
+        """SPEC-034 (T068; pesquisa da SPEC-034, R9): a excluida sai das fixadas, das
+        favoritas e das categorias de todos, na transacao da exclusao. Se estava fixada e
+        vigente, a vaga fica livre e os participantes recebem as fixadas novas
+        (`pinnedMessages`, entregue depois do commit, como o `messageUpdated`)."""
+
+        if repos.pinned_messages.delete(message.conversation_id, message.id):
+            repos.notifier.notify_pinned_messages(message.conversation_id, correlation_id)
+        repos.saved_messages.delete_marks_for_message(message.id)
 
     def _audit_deletion(
         self, message: Message, deleter_user_id: str, correlation_id: str | None

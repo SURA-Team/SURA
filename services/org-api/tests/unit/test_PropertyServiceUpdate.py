@@ -15,6 +15,7 @@ from org_api.application.errors import (
     PropertyAlreadyExistsError,
     PropertyNotFoundError,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.audit import AuditAction
 from org_api.domain.permissions import (
     PROPERTIES_CREATE,
@@ -104,7 +105,7 @@ def test_UpdateDePropriedadeAtivaSemResponsavelERecusado(ctx: ServiceContext) ->
 def test_UpdateEditaPropriedadeInativaSemReativar(ctx: ServiceContext) -> None:
     created = ctx.service.create(ADMIN, property_data())
     inactive: Property = created.property.inactivate()
-    ctx.repository.save(inactive)
+    ctx.repository.save(inactive, NO_HISTORY)
 
     view = update_current(ctx,
         ADMIN,
@@ -121,7 +122,7 @@ def test_UpdateDePropriedadeInativaComResponsavelERecusado(ctx: ServiceContext) 
     # recebe responsavel pela edicao; para definir um, ela e reativada.
     created = ctx.service.create(ADMIN, property_data())
     inactive: Property = created.property.inactivate()
-    ctx.repository.save(inactive)
+    ctx.repository.save(inactive, NO_HISTORY)
 
     with pytest.raises(PropertyManagersInvalidError) as exc:
         update_current(ctx,

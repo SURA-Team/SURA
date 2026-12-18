@@ -218,11 +218,16 @@ Como o app monta os corpos (`features/properties/property-form-model.js`):
 
 `apiRequest(path, { withEtag: true })` devolve `{ data, etag }`, com o header
 `ETag`. Com HTTP 412 (`PRECONDITION_FAILED`) ou 428 (`PRECONDITION_REQUIRED`,
-quando a leitura não trouxe `ETag`), a tela não repete o envio: recarrega a
-propriedade antes de mostrar o pop-up de conflito, e a próxima tentativa já
-usa o `ETag` novo. "Ver alterações" lista os campos que mudaram entre a versão
-editada e a recarregada (`describePropertyChanges`); o texto desse pop-up é
-provisório, porque não está nos frames nem no Conteúdo e Mensagens. Na web, o servidor precisa expor o header `ETag` por CORS
+quando a leitura não trouxe `ETag`), a tela não repete o envio. Na inativação e
+na reativação, ela recarrega a propriedade antes de mostrar o pop-up de conflito.
+Na edição (SPEC-012, história 4), o formulário e o `ETag` ficam como estão até a
+pessoa escolher no pop-up, e só então a versão atual é lida. "Ver alterações"
+lista os campos que mudaram entre a versão aberta e a atual
+(`describePropertyChanges`), sem consultar o histórico. "Revisar com a versão
+mais nova" põe o que foi digitado sobre a versão atual e envia com o `ETag` dela
+(`buildRevision`). "Descartar minhas alterações" pede confirmação e fecha a
+edição. Se a leitura da versão atual falhar, a tela oferece nova tentativa, e
+nada do que foi digitado se perde. Na web, o servidor precisa expor o header `ETag` por CORS
 (`Access-Control-Expose-Headers`); sem isso, o app não o lê e toda edição cai
 no 428. Com HTTP 403 (`FORBIDDEN`) ao abrir o detalhe ou a edição, a tela
 mostra o estado de sem permissão. Com HTTP 503 (`SERVICE_UNAVAILABLE`, quando o
@@ -442,8 +447,22 @@ Divergências conhecidas:
   (TASK-ORG-025); `ADDRESS_NOT_FOUND`, falha de conexão e 503 levam ao
   preenchimento manual (ADR-027). `uploadProfilePhoto` envia a foto ao Serviço de
   Arquivos com `purpose: "profilePhoto"` (ADR-015) e devolve
-  `verification: "pending"`, porque a verificação do ADR-023 é assíncrona: a
-  recusa posterior da foto não aparece na tela do autocadastro.
+  `verification: "pending"`, porque a verificação do ADR-023 é assíncrona. Tipo
+  fora do ADR-015 é recusado antes do `createFile`, com `VALIDATION_ERROR` em
+  `contentType`.
+- Na SPEC-017, o autocadastro lê da resposta de `completeMyRegistration`:
+  - `details.fields` no `VALIDATION_ERROR`, com todos os campos recusados;
+    `details.field` e `details.reason` continuam se referindo ao primeiro;
+  - `VALIDATION_ERROR` em `photoFileId` quando a foto já foi reprovada na
+    verificação;
+  - 429 `USER_CPF_ATTEMPTS_EXCEEDED` (ADR-057), com o `Retry-After` guardado
+    pelo `apiRequest` em `retryAfterSeconds`. Outro 429 é tratado como falha
+    genérica.
+- `getMyProfile`, `completeMyRegistration` e `updateMyProfile` trazem
+  `photoStatus` (`approved`, `verifying` ou `rejected`) quando há foto; o campo
+  vem omitido quando o Serviço de Arquivos não responde. O `rejected` abre o
+  aviso de foto recusada depois da conclusão, e a foto nova vai por
+  `updateMyProfile` com o `photoFileId`.
 
 ## Cargos
 
@@ -526,9 +545,40 @@ com o nome. No detalhe da propriedade, os setores
 com `linkStatus` igual a `withoutCollaborators` ficam ocultos; sem o campo,
 todos aparecem.
 
-O histórico do setor na propriedade (PROP 09.30 a 09.41) é da SPEC-012
-(DEC-020): fica só no mock, e o acesso "Histórico do setor nesta propriedade"
-não aparece no modo API (`isPropertySectorHistoryAvailable`).
+### Histórico da estrutura (SPEC-012)
+
+`src/services/history/history-service.js` escolhe entre a API real e o mock. As
+quatro consultas exigem `structures.history.read` e recebem
+`{ page, pageSize, occurredFrom, occurredTo, actions }`:
+
+| Função | Operação do contrato |
+| --- | --- |
+| `listPropertyHistory(propertyId, query)` | `GET /properties/{id}/history` |
+| `listSectorHistory(sectorId, query)` | `GET /sectors/{id}/history` |
+| `listJobTitleHistory(jobTitleId, query)` | `GET /job-titles/{id}/history` |
+| `listPropertySectorHistory(propertyId, sectorId, query)` | `GET /properties/{id}/sectors/{sectorId}/history` |
+| `exportPropertySectorHistory(propertyId, sectorId, { occurredFrom, occurredTo, actions })` | `GET /properties/{id}/sectors/{sectorId}/history/export`, baixado como arquivo e entregue com `deliverFile` (ADR-018) |
+
+Cada tipo de evento vai em um `action` repetido na query. O período digitado
+vira o primeiro instante do dia inicial e o último do dia final, no fuso do
+aparelho, e segue em UTC; período inválido não gera consulta. A tela não mostra
+código: ação, campo ou origem que o aplicativo não conhece recebe um texto
+neutro, e o nome nulo do autor aparece como "Nome indisponível no momento". O
+HTTP 400 da exportação com `details.reason` igual a `export_limit_exceeded` pede
+um período menor. O 403 mostra o estado de sem permissão, o 404, o de não
+encontrado, e o 503 e o tempo esgotado, o de indisponível.
+
+A rota recebe o nome do registro (`name`, ou `propertyName` e `sectorName` no
+setor na propriedade) para o subtítulo, e quem chega direto o lê no registro.
+Sem a permissão, nenhuma consulta é feita; com a permissão de escopo
+`property`, só a própria propriedade e os setores dela abrem. O acesso
+"Histórico do setor nesta propriedade" só aparece com a permissão.
+
+O bloco "Histórico recente" do detalhe da propriedade usa o campo `history` de
+`getProperty`, com até 5 itens, sem outra consulta. Só `getProperty` traz o campo:
+depois de inativar ou reativar, o detalhe é recarregado. Com a permissão e o
+campo ausente, o bloco mostra o erro, e "Tentar novamente" recarrega o detalhe.
+Sem a permissão naquela propriedade, o bloco não aparece.
 
 ## Arquivos
 
@@ -633,7 +683,7 @@ operação interna `syncChatMember` é do Serviço de Usuários e não existe no
 | `listConversationHistory` | `GET /chat/conversations/{conversationId}/history`, com `cursor` e `limit` |
 | `searchChatDirectory` | `GET /chat/directory`, com `search` (sem espaços nas pontas; vazio não vai), `page` e `pageSize` |
 | `sendMessage` | `POST /chat/conversations/{conversationId}/messages`, com `clientMessageId` (UUID do `expo-crypto`) e `body` como foi escrito; `linkPreviewId` só quando há prévia pronta e não removida (SPEC-032) |
-| `listConversationMessages` | `GET /chat/conversations/{conversationId}/messages`, com `afterSeq` e `limit` (padrão 50) |
+| `listConversationMessages` | `GET /chat/conversations/{conversationId}/messages`, com no máximo um entre `afterSeq`, `beforeSeq` e `aroundSeq`, e `limit` (padrão 50); lê `hasMoreBefore` e `hasMoreAfter` (SPEC-026) |
 | `markConversationRead` | `POST /chat/conversations/{conversationId}/read`, com `lastReadSeq` |
 | `createRealtimeTicket` | `POST /chat/realtime/tickets` |
 | `createLinkPreview` | `POST /chat/link-previews`, com `url` (o primeiro link do texto); devolve `{ status, url, preview?, expiresAt? }`, sempre HTTP 200 |
@@ -752,6 +802,71 @@ da tela fica em `src/features/chat/message-change-model.js`.
 
 O código não diverge do contrato nas operações do Chat.
 
+### Mensagens fixadas, favoritas e categorias
+
+`src/services/chat/saved-messages-service.js` consome as 11 operações da tag
+"Mensagens fixadas e salvas" do
+[Contrato OpenAPI de Chat](../../../docs/04-contratos/openapi/chat.openapi.yaml)
+(SPEC-034) pela API real ou pelo mock, com a mesma escolha de
+`chat-service.js`. Todas as chamadas são autenticadas.
+
+| Função | Operação |
+| --- | --- |
+| `pinMessage` | `PUT /chat/conversations/{conversationId}/messages/{messageId}/pin`, com `duration` (`PIN_DURATION`); devolve as fixadas da conversa |
+| `unpinMessage` | `DELETE /chat/conversations/{conversationId}/messages/{messageId}/pin` |
+| `favoriteMessage` | `PUT /chat/conversations/{conversationId}/messages/{messageId}/favorite` |
+| `unfavoriteMessage` | `DELETE /chat/conversations/{conversationId}/messages/{messageId}/favorite` |
+| `setMessageCategories` | `PUT /chat/conversations/{conversationId}/messages/{messageId}/categories`, com `categoryIds` (substitui o conjunto) |
+| `listFavoriteMessages` | `GET /chat/favorites`, com `cursor` e `limit` (padrão 30) |
+| `listMessageCategories` | `GET /chat/categories`; devolve `items` e `maxCategories` |
+| `createMessageCategory` | `POST /chat/categories`, com `name` |
+| `renameMessageCategory` | `PATCH /chat/categories/{categoryId}`, com `name` |
+| `deleteMessageCategory` | `DELETE /chat/categories/{categoryId}` |
+| `listCategoryMessages` | `GET /chat/categories/{categoryId}/messages`, com `cursor` e `limit` (padrão 30) |
+
+As operações sem corpo de resposta (HTTP 204) devolvem `null`. Os códigos de
+erro novos (`PINNED_MESSAGES_LIMIT_REACHED`, `MESSAGE_CATEGORY_NAME_TAKEN`,
+`MESSAGE_CATEGORY_LIMIT_REACHED`, `MESSAGE_CATEGORY_NOT_FOUND` e
+`MESSAGE_NOT_FOUND`) estão em `SAVED_MESSAGES_ERROR_CODES`, de
+`chat-types.js`. As fixadas e a opção de fixar vêm de `getConversation`
+(`pinnedMessages` e `viewer.canPinMessages`), e a marcação de favorita e as
+categorias de cada mensagem, de `viewerMarks`, nas mensagens lidas pela própria
+pessoa. O app decide o que mostrar por esses campos, por `expiresAt` e por
+`maxCategories`; as regras ficam no servidor.
+
+Quem usa cada operação:
+
+| Módulo | Operações |
+| --- | --- |
+| `usePinnedMessages` | `getConversation`, `pinMessage` e `unpinMessage`, e o evento `conversation.pinnedMessagesUpdated` |
+| `useFavoriteMessage` | `favoriteMessage` e `unfavoriteMessage` |
+| `useMessageCategories` | `listMessageCategories`, `createMessageCategory`, `renameMessageCategory`, `deleteMessageCategory` e `setMessageCategories` |
+
+Como as respostas viram estado:
+
+- A fixada com `expiresAt` sai do topo nessa hora, por um temporizador; o
+  servidor também deixa de devolvê-la.
+- Uma resposta de `getConversation` pedida antes do último evento das fixadas
+  é descartada, para não voltar a uma lista mais velha.
+- Favoritar e desfavoritar mudam `viewerMarks` na hora e voltam atrás se a
+  chamada falhar; sem conexão, não chamam o serviço e nada fica em fila.
+- A recusa das fixadas e das categorias (limite, nome repetido, sem permissão)
+  volta a quem chamou, para a tela avisar.
+
+#### Evento das fixadas
+
+O cliente em tempo real recebe `conversation.pinnedMessagesUpdated`, do
+[Contrato WebSocket de Chat](../../../docs/04-contratos/websocket/chat.asyncapi.yaml),
+e o entrega, por `realtimeClient.subscribePinnedMessages(conversationId,
+listener)`, a quem assinou aquela conversa
+(`src/services/chat/realtime/pinned-messages-events.js`). O evento traz a lista
+inteira de fixadas, que substitui a anterior. Ao reconectar e ao voltar ao
+primeiro plano, `usePinnedMessages` busca a conversa de novo. Favoritas e
+categorias não têm evento.
+
+O código não diverge do contrato nas operações das mensagens fixadas, favoritas
+e categorias.
+
 ## Sessão e refresh
 
 Validades, rotação e revogação estão definidas no
@@ -847,3 +962,4 @@ código ainda precisa mudar.
 | 2026-12-03 | Vários responsáveis da propriedade: `managers` na leitura e na escrita, `managerId` recusado na escrita e mantido só como fallback de leitura; `primaryManagers`, `warnings` e os 409 `USER_IS_LAST_PROPERTY_MANAGER` e `USER_IS_PRIMARY_PROPERTY_MANAGER` na transferência e na inativação de usuário (SPEC-013, ADR-040) | Incompatível com o servidor anterior: o cadastro, a edição e a reativação passam a enviar `managers` |
 | 2026-12-09 | Revisão da SPEC-013 com os frames PROP 13.01 a 13.30: `jobTitleName` e `linkPropertyName` nos responsáveis, nos candidatos e nos responsáveis que ficam do 409 do principal; `details.properties` no 409 do último responsável; escolha do novo principal depois do primeiro envio, com `primaryManagers` no reenvio (research D10 a D12) | Só campos opcionais a mais; sem impacto nas operações existentes |
 | 2026-12-14 | Formatação e prévia de links no Chat: `createLinkPreview`, `getLinkPreviewImage` e `linkPreviewId` opcional em `sendMessage` (SPEC-032) | Compatível: operações novas e campos opcionais |
+| 2026-12-14 | Mensagens fixadas, favoritas e categorias: as 11 operações da tag "Mensagens fixadas e salvas", `pinnedMessages` e `viewer.canPinMessages` em `getConversation`, `viewerMarks` nas mensagens e o evento `conversation.pinnedMessagesUpdated` (SPEC-034) | Compatível: operações novas e campos opcionais |

@@ -12,6 +12,11 @@ import { realtimeClient } from "@/services/chat/realtime/realtime-client";
 
 export const RECONNECTED_NOTICE = "Conectado de novo.";
 
+// Sem conexão na conversa sem mensagens esperando a internet (SPEC-025, T033;
+// CHAT 25.03; pesquisa, R9): os status mostrados são os últimos conhecidos.
+// Com mensagens esperando, vale o aviso do CHAT 24.09 (SPEC-024).
+export const RECEIPTS_OFFLINE_NOTICE = "Sem internet. Os sinais de entrega e leitura podem estar desatualizados.";
+
 export default function useRealtimeStatus() {
   const snapshot = useSyncExternalStore(
     realtimeClient.subscribeStatus,

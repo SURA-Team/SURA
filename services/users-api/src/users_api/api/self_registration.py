@@ -1,7 +1,8 @@
 """`getMyProfile` e `completeMyRegistration` (`/api/v1/users/me`, TASK-USER-021).
 
 Fica num modulo proprio, como a transferencia, com os schemas, as dependencias e o
-tratamento do `USER_CPF_ALREADY_IN_USE`. O router entra no app antes do de `/{id}`, para
+tratamento do `USER_CPF_ALREADY_IN_USE` e do `USER_CPF_ATTEMPTS_EXCEEDED` (ADR-057). O
+router entra no app antes do de `/{id}`, para
 `me` nao ser lido como identificador em `getUser`.
 """
 
@@ -47,6 +48,8 @@ from users_api.api.routes import _present_user, _validate_query
 from users_api.api.schemas import NoQuery
 from users_api.application.errors import (
     CpfAlreadyInUseError,
+    CpfAttemptsExceededError,
+    CpfRefusalsUnavailableError,
     InvalidFieldError,
     ProfilePhotoUnavailableError,
 )
@@ -73,6 +76,9 @@ from users_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from users_api.infrastructure.clients.files_api_profile_photo_links import (
     FilesApiProfilePhotoLinksClient,
 )
+from users_api.infrastructure.clients.files_api_profile_photo_status import (
+    FilesApiProfilePhotoStatusClient,
+)
 from users_api.infrastructure.clients.service_token import (
     FILES_AUDIENCE,
     build_service_token_provider,
@@ -84,6 +90,11 @@ from users_api.infrastructure.postgres_self_profile_repository import (
 
 USER_CPF_ALREADY_IN_USE_CODE = "USER_CPF_ALREADY_IN_USE"
 USER_CPF_ALREADY_IN_USE_MESSAGE = "Este CPF já está cadastrado."
+# Limite de recusas por CPF em uso (ADR-057), resposta `CpfAttemptsExceeded`.
+USER_CPF_ATTEMPTS_EXCEEDED_CODE = "USER_CPF_ATTEMPTS_EXCEEDED"
+USER_CPF_ATTEMPTS_EXCEEDED_MESSAGE = (
+    "Muitas tentativas com CPF já cadastrado. Tente de novo mais tarde."
+)
 
 self_registration_router = APIRouter(prefix="/api/v1/users", tags=["Perfil próprio"])
 
@@ -229,6 +240,27 @@ def get_files_api_links_client() -> FilesApiProfilePhotoLinksClient:
     )
 
 
+@lru_cache
+def get_files_api_photo_status_client() -> FilesApiProfilePhotoStatusClient:
+    """Situacao da verificacao da foto em `issueFileReadUrl` (SPEC-017, T065)."""
+
+    settings = get_users_settings()
+
+    return FilesApiProfilePhotoStatusClient(
+        client=httpx.Client(
+            base_url=settings.files_api_base_url,
+            timeout=settings.files_api_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.files_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.files_api_circuit_reset_seconds,
+        ),
+        max_retries=settings.files_api_max_retries,
+        env=settings.sura_env,
+        service_tokens=build_service_token_provider(settings),
+    )
+
+
 def get_self_registration_service(
     repository: Annotated[SelfProfileRepository, Depends(get_self_profile_repository)],
     users: Annotated[UserDirectory, Depends(get_user_directory)],
@@ -244,6 +276,9 @@ AccessTokenDep = Annotated[str, Depends(get_access_token)]
 CorrelationIdDep = Annotated[str, Depends(get_correlation_id)]
 ServiceDep = Annotated[SelfRegistrationService, Depends(get_self_registration_service)]
 LinksClientDep = Annotated[FilesApiProfilePhotoLinksClient, Depends(get_files_api_links_client)]
+PhotoStatusClientDep = Annotated[
+    FilesApiProfilePhotoStatusClient, Depends(get_files_api_photo_status_client)
+]
 
 
 @self_registration_router.get("/me", operation_id="getMyProfile")
@@ -252,12 +287,18 @@ def get_my_profile(
     principal: PrincipalDep,
     access_token: AccessTokenDep,
     service: ServiceDep,
+    photo_status_client: PhotoStatusClientDep,
     correlation_id: CorrelationIdDep,
 ) -> SuccessResponse:
     """O proprio perfil, inclusive CPF e endereco; passa o convidado a cadastro pendente."""
 
     _validate_query(NoQuery, request)
-    profile = service.my_profile(principal, access_token, correlation_id)
+    profile = service.my_profile(
+        principal,
+        access_token,
+        correlation_id,
+        photo_status_client.for_request(access_token, correlation_id),
+    )
 
     return build_success_response(_present_self(profile))
 
@@ -269,14 +310,24 @@ def update_my_profile(
     principal: PrincipalDep,
     access_token: AccessTokenDep,
     service: ServiceDep,
+    links_client: LinksClientDep,
+    photo_status_client: PhotoStatusClientDep,
     correlation_id: CorrelationIdDep,
 ) -> SuccessResponse:
-    """Edita os dados do proprio perfil; exige a situacao `active` (FEAT-USER-014)."""
+    """Edita os dados do proprio perfil; exige a situacao `active` (FEAT-USER-014).
+
+    Uma foto nova e vinculada no Servico de Arquivos antes de gravar (SPEC-017, D5).
+    """
 
     _validate_query(NoQuery, request)
     update = _validate_profile_update(body)
     profile = service.update_profile(
-        principal, update.to_domain(), access_token, correlation_id
+        principal,
+        update.to_domain(),
+        access_token,
+        correlation_id,
+        links_client.for_request(access_token, correlation_id),
+        photo_status_client.for_request(access_token, correlation_id),
     )
 
     return build_success_response(_present_self(profile))
@@ -290,6 +341,7 @@ def complete_my_registration(
     access_token: AccessTokenDep,
     service: ServiceDep,
     links_client: LinksClientDep,
+    photo_status_client: PhotoStatusClientDep,
     correlation_id: CorrelationIdDep,
 ) -> SuccessResponse:
     """Conclui o autocadastro; o usuario passa a `active` (FEAT-USER-013)."""
@@ -302,6 +354,7 @@ def complete_my_registration(
         links_client.for_request(access_token, correlation_id),
         access_token,
         correlation_id,
+        photo_status_client.for_request(access_token, correlation_id),
     )
 
     return build_success_response(_present_self(profile))
@@ -321,15 +374,33 @@ def _validate_profile_update(body: dict[str, Any]) -> ProfileUpdateInput:
 
 
 def _validate_registration(body: dict[str, Any]) -> RegistrationInput:
-    """Valida o corpo e informa o campo recusado com o caminho completo, como
-    `address.postalCode`, que o aplicativo usa para voltar a etapa do campo."""
+    """Valida o corpo e informa os campos recusados com o caminho completo, como
+    `address.postalCode`, que o aplicativo usa para voltar a etapa do campo.
+
+    `details.fields` traz todos os campos recusados, sem repeticao, na ordem do corpo
+    do contrato; `details.field` e `details.reason` se referem ao primeiro (SPEC-017,
+    FR-002 e D3 do plano).
+    """
 
     try:
         return RegistrationInput.model_validate(body)
     except ValidationError as exc:
-        [first, *_] = exc.errors()
-        field = ".".join(str(part) for part in first["loc"] if isinstance(part, str))
-        raise InvalidFieldError(field, _format_reason(first)) from exc
+        errors = exc.errors()
+        fields: list[str] = []
+        for error in errors:
+            path = _field_path(error)
+            if path and path not in fields:
+                fields.append(path)
+        first = errors[0]
+        raise InvalidFieldError(
+            _field_path(first), _format_reason(first), tuple(fields)
+        ) from exc
+
+
+def _field_path(error: Any) -> str:
+    """Caminho do campo recusado, como `address.postalCode`, sem os indices de lista."""
+
+    return ".".join(str(part) for part in error["loc"] if isinstance(part, str))
 
 
 def _format_reason(error: Any) -> str | None:
@@ -361,6 +432,9 @@ def _present_self(profile: SelfProfileView) -> dict[str, Any]:
         }
     if personal.photo_file_id is not None:
         item["photoFileId"] = personal.photo_file_id
+        # Situacao da verificacao; omitida quando Arquivos nao responde (SPEC-017).
+        if profile.photo_status is not None:
+            item["photoStatus"] = profile.photo_status
     if personal.birth_date is not None:
         item["birthDate"] = personal.birth_date.isoformat()
 
@@ -376,9 +450,21 @@ def register_self_registration_error_handlers(app: FastAPI) -> None:
             USER_CPF_ALREADY_IN_USE_MESSAGE,
         )
 
-    async def on_photo_unavailable(
-        request: Request, exc: ProfilePhotoUnavailableError
+    async def on_cpf_attempts_exceeded(
+        request: Request, exc: CpfAttemptsExceededError
     ) -> JSONResponse:
+        del request
+        response = error_response(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            USER_CPF_ATTEMPTS_EXCEEDED_CODE,
+            USER_CPF_ATTEMPTS_EXCEEDED_MESSAGE,
+        )
+        response.headers["Retry-After"] = str(exc.retry_after_seconds)
+        return response
+
+    # A foto sem resposta de Arquivos e a recusa por CPF que nao pode ser contada
+    # (*fail closed*, ADR-057) respondem 503.
+    async def on_unavailable(request: Request, exc: Exception) -> JSONResponse:
         del request, exc
         return error_response(
             status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -387,4 +473,6 @@ def register_self_registration_error_handlers(app: FastAPI) -> None:
         )
 
     app.add_exception_handler(CpfAlreadyInUseError, on_cpf_in_use)
-    app.add_exception_handler(ProfilePhotoUnavailableError, on_photo_unavailable)
+    app.add_exception_handler(CpfAttemptsExceededError, on_cpf_attempts_exceeded)
+    app.add_exception_handler(ProfilePhotoUnavailableError, on_unavailable)
+    app.add_exception_handler(CpfRefusalsUnavailableError, on_unavailable)

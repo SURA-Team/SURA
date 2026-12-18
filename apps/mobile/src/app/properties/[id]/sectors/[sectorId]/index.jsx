@@ -23,10 +23,7 @@ import usePropertySector, {
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { useUserPermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
-import {
-  isPropertySectorHistoryAvailable,
-  listPropertySectorCollaborators,
-} from "@/services/property-sectors/property-sectors-service";
+import { listPropertySectorCollaborators } from "@/services/property-sectors/property-sectors-service";
 import { colors, fontVariants, typography } from "@/theme";
 
 function Tile({ value, label }) {
@@ -114,13 +111,15 @@ function personLink(person, propertyName) {
  *   frames muda com o nome ("da Recepção no Hotel Batel").
  *
  * Não há "Inativar" nem "Exportar dados" (DOC-068, q11 e q15). O acesso ao
- * histórico só aparece no modo mock, até a SPEC-012 (DEC-020; FR-006).
+ * histórico só aparece com `structures.history.read` no alcance da propriedade
+ * (SPEC-012, cenário 2.6; HIST 12.26).
  */
 export default function PropertySectorScreen() {
   const { can } = useUserPermissionsState();
   const { propertyId, sectorId, propertyName, propertyCity, data, loadState, isOffline, reload } =
     usePropertySector();
   const canEditManagers = can(PERMISSIONS.PROPERTY_SECTOR_MANAGERS_UPDATE, { propertyId });
+  const canReadHistory = can(PERMISSIONS.HISTORY_READ, { propertyId });
   const team = useFirstCollaborators(propertyId, sectorId, loadState === "ready");
   // Aviso da edição salva (PROP 09.23), deixado pela tela de edição.
   const [notice, setNotice] = useState(null);
@@ -334,13 +333,15 @@ export default function PropertySectorScreen() {
               {renderTeam()}
             </Card>
 
-            {isPropertySectorHistoryAvailable() ? (
+            {canReadHistory ? (
               <Card>
                 <OptionRow
                   description="Alterações e trocas de responsáveis"
                   icon="clock"
                   onPress={() =>
-                    router.push(propertySectorRoute(propertyId, sectorId, { name: propertyName, city: propertyCity }, "history"))
+                    router.push(
+                      propertySectorRoute(propertyId, sectorId, { name: propertyName, city: propertyCity }, "history", sectorName),
+                    )
                   }
                   title="Histórico do setor nesta propriedade"
                 />

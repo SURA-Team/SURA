@@ -4,6 +4,7 @@ import pytest
 from property_fixtures import ADMIN, ServiceContext, principal_with, property_data
 
 from org_api.application.errors import PermissionDeniedError
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.permissions import PROPERTIES_CREATE, PROPERTIES_READ
 
 
@@ -77,7 +78,7 @@ def test_ListOmiteInativas(ctx: ServiceContext) -> None:
     _create_many(ctx, 3)
     inactive = ctx.repository.get_by_document(f"{2:014d}")
     assert inactive is not None
-    ctx.repository.save(inactive.inactivate())
+    ctx.repository.save(inactive.inactivate(), NO_HISTORY)
 
     result = ctx.service.list(ADMIN, page=1, page_size=10)
 
@@ -96,7 +97,7 @@ def test_ListSelectableOmiteInativaQueContinuaConsultavel(ctx: ServiceContext) -
     _create_many(ctx, 2)
     inactive = ctx.repository.get_by_id("property-1")
     assert inactive is not None
-    ctx.repository.save(inactive.inactivate())
+    ctx.repository.save(inactive.inactivate(), NO_HISTORY)
 
     selectable = ctx.service.list_selectable(ADMIN)
 

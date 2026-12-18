@@ -6,6 +6,10 @@
   401, pela resposta de recusa do ASGI (`send_denial_response`), sem aceitar a conexao.
 - O `ping` do aparelho e respondido com `pong` pelo proprio chat-api, sem consultar a
   Auth API nem o banco, e nao renova a sessao (pesquisa R2).
+- `confirmDelivery` (SPEC-025, T029; ADR-062, item 1; decisao D1): grava a entrega da
+  mensagem para o usuario da conexao, sem resposta. E tratada no mesmo laco do `ping`,
+  uma de cada vez, com o banco fora do laco de eventos; a invalida e ignorada sem fechar
+  a conexao.
 - Cada conexao recebe um identificador de correlacao proprio, usado nos logs dela.
 """
 
@@ -30,6 +34,7 @@ from chat_api.api.dependencies import (
     get_access_token,
     get_principal,
     get_realtime_connection_service,
+    get_receipt_service,
 )
 from chat_api.api.errors import (
     AUTH_ACCESS_TOKEN_FAILED_CODE,
@@ -44,11 +49,15 @@ from chat_api.api.validation import NoQuery, validate_query
 from chat_api.application.ports.permission_resolver import AccessTokenRejectedError
 from chat_api.application.ports.realtime import RealtimeConnection
 from chat_api.application.realtime_connection_service import RealtimeConnectionService
+from chat_api.application.receipt_service import ReceiptService
 from chat_api.domain.permissions import Principal
 
 router = APIRouter(prefix="/api/v1/chat", tags=["Mensagens"])
 
 ServiceDep = Annotated[RealtimeConnectionService, Depends(get_realtime_connection_service)]
+ReceiptServiceDep = Annotated[ReceiptService, Depends(get_receipt_service)]
+# `messageId` de `confirmDelivery` no Contrato WebSocket do Chat.
+MESSAGE_ID_MAX_LENGTH = 64
 # Codigo de fechamento sem a extensao de recusa do ASGI: violacao de politica (RFC 6455).
 CLOSE_POLICY_VIOLATION = 1008
 CLIENT_CLOSED = "clientClosed"
@@ -86,7 +95,9 @@ def create_realtime_ticket(
 
 
 @router.websocket("/realtime")
-async def realtime_connection(websocket: WebSocket, service: ServiceDep) -> None:
+async def realtime_connection(
+    websocket: WebSocket, service: ServiceDep, receipts: ReceiptServiceDep
+) -> None:
     correlation_id = generate_correlation_id()
     runtime: RealtimeRuntime | None = getattr(websocket.app.state, "realtime", None)
     if runtime is None:
@@ -146,8 +157,13 @@ async def realtime_connection(websocket: WebSocket, service: ServiceDep) -> None
                 message = await websocket.receive()
                 if message["type"] == "websocket.disconnect":
                     break
-                if _is_ping(message.get("text")):
+                action, message_id = _client_message(message.get("text"))
+                if action == "ping":
                     await websocket.send_json(pong_event())
+                elif action == "confirmDelivery" and message_id is not None:
+                    await asyncio.to_thread(
+                        receipts.confirm_delivery, connection.user_id, message_id, correlation_id
+                    )
     finally:
         # Se o registro ja a fechou (prazo, inativacao, falha), o log ja foi feito.
         if runtime.registry.is_registered(connection):
@@ -188,14 +204,28 @@ def session_claims(access_token: str) -> SessionClaims | None:
     return SessionClaims(session_id=session_id, expires_at=expires_at)
 
 
-def _is_ping(text: Any) -> bool:
+def _client_message(text: Any) -> tuple[str | None, str | None]:
+    """A `action` da mensagem do aparelho e, em `confirmDelivery`, o `messageId` valido.
+
+    Texto que nao e JSON, sem `action` ou com `messageId` fora do contrato vira
+    `(None, None)` ou `("confirmDelivery", None)`, e e ignorado.
+    """
+
     if not isinstance(text, str):
-        return False
+        return None, None
     try:
         payload = json.loads(text)
     except ValueError:
-        return False
-    return isinstance(payload, dict) and payload.get("action") == "ping"
+        return None, None
+    if not isinstance(payload, dict) or not isinstance(payload.get("action"), str):
+        return None, None
+    message_id = payload.get("messageId")
+    valid_id = (
+        message_id
+        if isinstance(message_id, str) and 0 < len(message_id) <= MESSAGE_ID_MAX_LENGTH
+        else None
+    )
+    return payload["action"], valid_id
 
 
 async def _deny(websocket: WebSocket, response: JSONResponse) -> None:

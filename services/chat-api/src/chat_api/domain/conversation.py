@@ -166,6 +166,8 @@ class ViewerContext:
     viewer_authorized_continuation: bool = False
     counterpart_authorized_continuation: bool = False
     request_status: RequestStatus | None = None
+    # Estado da solicitacao do periodo vigente do colega (SPEC-025, decisao D10).
+    counterpart_request_status: RequestStatus | None = None
     # `chat.messages.moderate` de quem consulta (SPEC-031; ADR-063, item 1).
     has_messages_moderate: bool = False
 
@@ -179,10 +181,14 @@ class ConversationViewer:
     can_manage_participants: bool
     can_leave: bool
     can_moderate_messages: bool
+    # SPEC-034: `canPinMessages`, pela regra de `domain/saved_messages.py`.
+    can_pin_messages: bool = False
     # SPEC-023: `publishRestriction`, `canAuthorizeContinuation` e `requestStatus`.
     publish_restriction: PublishRestriction | None = None
     can_authorize_continuation: bool = False
     request_status: RequestStatus | None = None
+    # SPEC-025 (decisao D10): o colega ainda nao aceitou a conversa 1 pra 1.
+    awaiting_counterpart_acceptance: bool = False
 
 
 class PublishRestriction(StrEnum):
@@ -289,6 +295,9 @@ def send_refusal(
 
 
 def build_viewer(shape: ConversationShape, context: ViewerContext) -> ConversationViewer:
+    # Importado aqui: `domain/saved_messages.py` usa as regras deste modulo.
+    from chat_api.domain.saved_messages import can_pin_messages
+
     is_direct = shape.type is ConversationType.DIRECT
     # `restrictedCounterpart` quando a restricao vale para quem consulta (modelo de dados).
     restricted = is_restricted_by_counterpart(shape, context)
@@ -298,6 +307,7 @@ def build_viewer(shape: ConversationShape, context: ViewerContext) -> Conversati
         can_manage_participants=can_manage_participants(shape, context),
         can_leave=can_leave(shape),
         can_moderate_messages=can_moderate_messages(shape, context),
+        can_pin_messages=can_pin_messages(shape, context),
         publish_restriction=PublishRestriction.RESTRICTED_COUNTERPART if restricted else None,
         can_authorize_continuation=is_direct
         and can_authorize_continuation(
@@ -311,6 +321,9 @@ def build_viewer(shape: ConversationShape, context: ViewerContext) -> Conversati
             if is_direct and context.request_status not in (None, RequestStatus.ACCEPTED)
             else None
         ),
+        # Sem dizer se o colega arquivou ou excluiu (DEC-015 q3); nulo conta como aceito.
+        awaiting_counterpart_acceptance=is_direct
+        and context.counterpart_request_status not in (None, RequestStatus.ACCEPTED),
     )
 
 

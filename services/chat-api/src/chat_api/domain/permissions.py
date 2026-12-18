@@ -40,6 +40,7 @@ PERMISSION_DESCRIPTIONS: dict[str, str] = {
     CHANNELS_CREATE: "Criar canais com participantes selecionados no Chat",
     CHANNELS_MANAGE: (
         "Gerenciar participantes e quem publica em qualquer canal do Chat criado manualmente"
+        ", e fixar e desafixar mensagens em qualquer canal"
     ),
     RESTRICTED_PROFILE_APPLY: (
         "Ter perfil restrito no Chat: só recebe conversa nova de quem pode conversar com "

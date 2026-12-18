@@ -6,8 +6,10 @@ from datetime import UTC, datetime
 from itertools import count
 
 import pytest
+from sqlalchemy import func, select
 from sqlalchemy.pool import StaticPool
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.job_title import JobTitle, JobTitleData
 from org_api.domain.property import PropertyStatus, PropertyType
 from org_api.domain.sector import Sector, SectorType
@@ -16,6 +18,7 @@ from org_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
 )
+from org_api.infrastructure.database.models import StructureHistoryEntryModel
 from org_api.infrastructure.repositories import (
     PostgresJobTitleRepository,
     PostgresPropertyRepository,
@@ -119,8 +122,8 @@ def test_repetir_nao_duplica_nem_muda_versoes(factory):
 
 def test_preserva_vinculos_existentes_e_acrescenta_os_que_faltam(factory):
     sectors = PostgresSectorRepository(factory)
-    sectors.save(Sector.new("sector-own", "Governança", SectorType.SUPPORT, NOW, code="SET-0900"))
-    PostgresPropertyTypeSectorRepository(factory).replace(PropertyType.HOTEL, ("sector-own",), 1)
+    sectors.save(Sector.new("sector-own", "Governança", SectorType.SUPPORT, NOW, code="SET-0900"), NO_HISTORY)
+    PostgresPropertyTypeSectorRepository(factory).replace(PropertyType.HOTEL, ("sector-own",), 1, NO_HISTORY)
 
     _seed(factory)
 
@@ -131,7 +134,7 @@ def test_preserva_vinculos_existentes_e_acrescenta_os_que_faltam(factory):
 def test_nome_ja_usado_vira_aviso_e_nao_derruba_a_carga(factory):
     _, name = LOCAL_JOB_TITLES[0]
     PostgresJobTitleRepository(factory).save(
-        JobTitle.new("job-title-own", "CAR-0900", JobTitleData(name=name), NOW)
+        JobTitle.new("job-title-own", "CAR-0900", JobTitleData(name=name), NOW), NO_HISTORY
     )
 
     result = _seed(factory)
@@ -140,3 +143,26 @@ def test_nome_ja_usado_vira_aviso_e_nao_derruba_a_carga(factory):
     assert result.job_titles == 1
     assert result.properties == 2
     assert any("job-title-receptionist" in warning for warning in result.warnings)
+
+
+def test_a_carga_nao_grava_item_no_historico(factory):
+    # SPEC-012, T027: so as operacoes feitas pela API tem autor para mostrar.
+    _seed(factory)
+
+    with factory() as session:
+        assert session.scalar(select(func.count()).select_from(StructureHistoryEntryModel)) == 0
+
+
+def test_codigo_ja_usado_avisa_e_segue_com_os_demais(factory):
+    PostgresJobTitleRepository(factory).save(
+        JobTitle.new("outro-cargo", "CAR-0001", JobTitleData(name="Outro cargo"), NOW), NO_HISTORY
+    )
+    PostgresSectorRepository(factory).save(
+        Sector.new("outro-setor", "Outro setor", SectorType.SUPPORT, NOW, code="SET-0001"),
+        NO_HISTORY,
+    )
+
+    result = _seed(factory)
+
+    assert (result.job_titles, result.sectors) == (1, 1)
+    assert any("nome ou código já usado" in warning for warning in result.warnings)

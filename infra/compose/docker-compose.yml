@@ -372,6 +372,14 @@ services:
       RATE_LIMIT_BACKEND: ${RATE_LIMIT_BACKEND:-redis}
       AUTHORIZATION_CACHE_BACKEND: ${AUTHORIZATION_CACHE_BACKEND:-redis}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      # Bloqueio do login por tentativas inválidas (SPEC-003, ADR-041); padrões do código.
+      LOGIN_LOCKOUT_MAX_FAILURES: ${LOGIN_LOCKOUT_MAX_FAILURES:-5}
+      LOGIN_LOCKOUT_DURATION_SECONDS: ${LOGIN_LOCKOUT_DURATION_SECONDS:-300}
+      LOGIN_LOCKOUT_FAILURE_WINDOW_SECONDS: ${LOGIN_LOCKOUT_FAILURE_WINDOW_SECONDS:-900}
+      LOGIN_LOCKOUT_NOTICE_INTERVAL_SECONDS: ${LOGIN_LOCKOUT_NOTICE_INTERVAL_SECONDS:-3600}
+      # Só o gateway, pelo IP fixo abaixo, informa a origem no X-Forwarded-For (SPEC-003,
+      # R8). Uma chamada direta à porta 8000 chega por outro endereço, e o cabeçalho é ignorado.
+      TRUSTED_PROXY_CIDRS: 172.30.0.10/32
       # E-mail e situação vêm do Serviço de Usuários (ADR-025, TASK-AUTH-030). Padrão: o
       # users-api real (TASK-INFRA-019); para o mock pelo Toxiproxy (ADR-021),
       # AUTH_USERS_API_BASE_URL=http://toxiproxy:8667 no .env.
@@ -667,6 +675,29 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Expurgo das mensagens que passaram do prazo de guarda (SPEC-026, pesquisa R7; ADR-059),
+  # como o chat-member-reconciliation: cada execução apaga, em lotes, as mensagens enviadas
+  # há mais de CHAT_MESSAGE_RETENTION_MONTHS meses e termina, e o laço a repete a cada
+  # CHAT_MESSAGE_PURGE_INTERVAL_SECONDS (1 dia). Depende só do banco, migrado pelo
+  # chat-api-init. init: true repassa o SIGTERM ao laço.
+  chat-message-purge:
+    init: true
+    build: *chat-api-build
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m chat_api.jobs.purge_expired_messages; sleep \"$${CHAT_MESSAGE_PURGE_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *chat-api-environment
+      CHAT_MESSAGE_PURGE_INTERVAL_SECONDS: ${CHAT_MESSAGE_PURGE_INTERVAL_SECONDS:-86400}
+      CHAT_MESSAGE_RETENTION_MONTHS: ${CHAT_MESSAGE_RETENTION_MONTHS:-60}
+      CHAT_MESSAGE_PURGE_BATCH_SIZE: ${CHAT_MESSAGE_PURGE_BATCH_SIZE:-500}
+    depends_on:
+      chat-api-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
   # Gerenciamento de Tarefas (SPEC-035). As migrações rodam com o dono do banco,
   # sura_tarefas; o serviço usa sura_tarefas_app, que só tem as permissões dadas pela
   # migração (D12): por isso o tasks-api sobe só o uvicorn, sem o alembic do Dockerfile.
@@ -772,6 +803,10 @@ services:
     volumes:
       - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./gateway:/etc/nginx/gateway:ro
+    # IP fixo: é a única origem confiável da auth-api (TRUSTED_PROXY_CIDRS, SPEC-003, R8).
+    networks:
+      default:
+        ipv4_address: 172.30.0.10
     depends_on:
       org-api:
         condition: service_healthy
@@ -791,6 +826,16 @@ services:
       # E o tasks-api (SPEC-035).
       tasks-api:
         condition: service_started
+
+# Sub-rede fixa, para o gateway ter IP fixo (SPEC-003, R8). Os IPs automáticos ficam
+# só na metade de cima (ip_range): sem isso, outro serviço pode pegar o 172.30.0.10
+# antes do gateway, e o gateway não sobe.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+          ip_range: 172.30.0.128/25
 
 volumes:
   postgres-data:

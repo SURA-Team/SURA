@@ -11,6 +11,12 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 import pytest
+from history_support import (
+    HistoryNames,
+    history_names,
+    history_recorder,
+    history_summary,
+)
 from property_fixtures import property_data
 
 from org_api.application.errors import (
@@ -21,6 +27,7 @@ from org_api.application.errors import (
     PropertyNotFoundError,
     SectorNotFoundError,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.official_link import OfficialLink
 from org_api.application.ports.sector_link_counter import (
     SectorLinkCount,
@@ -138,6 +145,7 @@ class Ctx:
     counter: FakeCounter
     lookup: FakeLookup
     audit: InMemoryAuditTrail
+    history_names: HistoryNames
 
 
 def _sector(sector_id: str) -> Sector:
@@ -156,13 +164,14 @@ def ctx() -> Ctx:
             ),
             created_at=BEFORE,
             updated_at=BEFORE,
-        )
+        ), NO_HISTORY
     )
     sectors = InMemorySectorRepository([_sector(S1), _sector(S_OUTSIDE)])
     type_sectors = InMemoryPropertyTypeSectorRepository(sectors)
-    type_sectors.replace(PropertyType.HOTEL, (S1,), expected_version=1)
+    type_sectors.replace(PropertyType.HOTEL, (S1,), expected_version=1, history=NO_HISTORY)
     managers = InMemoryPropertySectorManagerRepository()
     counter, lookup, audit = FakeCounter(), FakeLookup(), InMemoryAuditTrail()
+    names = HistoryNames()
     service = PropertySectorService(
         properties=properties,
         sectors=sectors,
@@ -171,13 +180,14 @@ def ctx() -> Ctx:
         sector_job_titles=InMemorySectorJobTitleRepository(sectors),
         job_titles=InMemoryJobTitleRepository(),
         audit_trail=audit,
+        history_recorder=history_recorder(names),
         link_counter=counter,
         user_lookup=lookup,
         official_links=FakeLinks({"escopo": OfficialLink(P1, S1, "jt")}),
         audit_event_id_factory=lambda: "audit-1",
         clock=lambda: NOW,
     )
-    return Ctx(service, properties, managers, counter, lookup, audit)
+    return Ctx(service, properties, managers, counter, lookup, audit, names)
 
 
 def _seed(ctx: Ctx, *roles: tuple[str, bool]) -> None:
@@ -186,7 +196,7 @@ def _seed(ctx: Ctx, *roles: tuple[str, bool]) -> None:
         P1,
         S1,
         tuple(SectorManager(u, p, i, BEFORE, "antigo") for i, (u, p) in enumerate(roles)),
-        current.version,
+        current.version, NO_HISTORY,
     )
 
 
@@ -202,7 +212,7 @@ def _replace(ctx: Ctx, version: int | None, *roles: tuple[str, bool]):  # type: 
 def _inactivate(ctx: Ctx) -> None:
     prop = ctx.properties.get_by_id(P1)
     assert prop is not None
-    ctx.properties.save(prop.inactivate(updated_at=NOW))
+    ctx.properties.save(prop.inactivate(updated_at=NOW), NO_HISTORY)
 
 
 # Detalhe
@@ -361,3 +371,41 @@ def test_TrocaSemQuemEntraPassaComOUsersApiFora(ctx: Ctx) -> None:
 
     assert view.version == 3
     assert view.names == {}
+
+
+# Historico (SPEC-012, T012; cenario 1.4)
+
+
+def test_TrocaGravaManagersChangedNoSetorNaPropriedade(ctx: Ctx) -> None:
+    _seed(ctx, ("u-1", True), ("u-2", False))
+
+    _replace(ctx, 2, ("u-3", True), ("u-1", False))
+
+    (entry,) = ctx.managers.history.entries
+    assert history_summary([entry]) == [
+        (f"{P1}/{S1}", "managersChanged", None, {"managers": (["u-1", "u-2"], ["u-3", "u-1"])})
+    ]
+    assert history_names(entry, "managers") == (
+        ["Nome u-1", "Nome u-2"],
+        ["Nome u-3", "Nome u-1"],
+    )
+    assert (entry.actor.id, entry.actor.name, entry.occurred_at) == ("admin", "Nome admin", NOW)
+    # Quem ficou ou entrou ja veio com nome na conferencia (research D3).
+    assert ctx.history_names.calls == [("admin", "u-2")]
+
+
+def test_TrocaPelaMesmaListaNaoGravaItem(ctx: Ctx) -> None:
+    _seed(ctx, ("u-1", True), ("u-2", False))
+
+    _replace(ctx, 2, ("u-1", True), ("u-2", False))
+
+    assert ctx.managers.history.entries == ()
+
+
+def test_TrocaRecusadaNaoGravaItem(ctx: Ctx) -> None:
+    _seed(ctx, ("u-1", True))
+
+    with pytest.raises(PreconditionFailedError):
+        _replace(ctx, 1, ("u-2", True))
+
+    assert ctx.managers.history.entries == ()

@@ -46,7 +46,7 @@ das Feature Specs de Arquivos.
 
 O contrato REST do Chat nasceu na SPEC-022, com as conversas e os participantes; as
 mensagens e o contrato WebSocket entram pela SPEC-024. A SPEC-023 acrescenta Solicitações
-e o perfil restrito.
+e o perfil restrito, e as mensagens fixadas, favoritas e categorizadas entram pela SPEC-034.
 
 O contrato de Gerenciamento de Tarefas foi elaborado na SPEC-035 (`specs/035-criar-e-atribuir-tarefa/`), a partir do
 [ADR-047](../../02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md) e do
@@ -143,10 +143,11 @@ mantidos porque descrevem falhas de domínio com tratamentos distintos no client
 | Limite de requisições | `AUTH_RATE_LIMIT_EXCEEDED` (429), `AUTH_RATE_LIMIT_UNAVAILABLE` (503) | ADR-019 e ADR-009 |
 | Recuperação de senha | `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED`, `PASSWORD_CODE_ALREADY_USED`, `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED`, `PASSWORD_RESET_TOKEN_ALREADY_USED` | ADR-019 e [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) |
 | Estrutura Organizacional | `PROPERTY_NOT_FOUND`, `PROPERTY_ALREADY_EXISTS`, `PROPERTY_ALREADY_INACTIVE`, `PROPERTY_HAS_LINKED_USERS`, `SECTOR_ALREADY_EXISTS` | ADR-019 |
-| Usuários | `USER_NOT_FOUND` (404), `USER_EMAIL_ALREADY_IN_USE`, `USER_INVITATION_ALREADY_PENDING`, `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, `USER_CPF_ALREADY_IN_USE`, `USER_INVALID_STATE` (409), `ADDRESS_NOT_FOUND` (404) | Contrato de Usuários; códigos de convite e autocadastro decididos pelo Tech Lead em 2026-10-07 (TASK-DOC-041) |
+| Usuários | `USER_NOT_FOUND` (404), `USER_EMAIL_ALREADY_IN_USE`, `USER_INVITATION_ALREADY_PENDING`, `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, `USER_CPF_ALREADY_IN_USE`, `USER_INVALID_STATE` (409), `ADDRESS_NOT_FOUND` (404), `USER_CPF_ATTEMPTS_EXCEEDED` (429) | Contrato de Usuários; códigos de convite e autocadastro decididos pelo Tech Lead em 2026-10-07 (TASK-DOC-041); `USER_CPF_ATTEMPTS_EXCEEDED` pelo [ADR-057](../../02-arquitetura/adrs/ADR-057-cpf-ja-em-uso-e-limite-de-tentativas.md) e pela decisão D4 do [plano da SPEC-017](../../../specs/017-autocadastro/plan.md) |
 | Perfis e permissões | `ROLE_NOT_FOUND` (404), `ROLE_ALREADY_EXISTS`, `ROLE_IN_USE`, `ROLE_IS_PROTECTED`, `JOB_TITLE_WITHOUT_ROLES`, `USER_ADMIN_MINIMUM`, `USER_WITHOUT_ROLES` (409) | Contrato de Usuários e [ADR-030](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) |
 | Árvore de cargos | `JOB_TITLE_HIERARCHY_CYCLE`, `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` (409) | Contrato de Estrutura Organizacional e ADR-030 |
 | Chat | `CONVERSATION_NOT_FOUND` (404), `CONVERSATION_ACTION_NOT_ALLOWED`, `CONVERSATION_USER_UNAVAILABLE`, `CONVERSATION_OWNER_SUCCESSOR_REQUIRED` (409) | Contrato de Chat e revisão de 2026-12-01 do ADR-019 (SPEC-022) |
+| Chat — mensagens fixadas e salvas | `MESSAGE_NOT_FOUND`, `MESSAGE_CATEGORY_NOT_FOUND` (404), `PINNED_MESSAGES_LIMIT_REACHED`, `MESSAGE_CATEGORY_NAME_TAKEN`, `MESSAGE_CATEGORY_LIMIT_REACHED` (409). `MESSAGE_NOT_FOUND` é da SPEC-031 | Contrato de Chat (SPEC-034) |
 | Gerenciamento de Tarefas | `TASK_NOT_FOUND` (404) | ADR-019 e [ADR-047](../../02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md) |
 
 Toda falha de validação usa `VALIDATION_ERROR`, conforme o ADR-011. As falhas específicas
@@ -250,7 +251,7 @@ reutilizado.
 | --- | --- |
 | Usuários | `users.users.read`, `users.users.transfer`, `users.users.inactivate`, `users.links.read`, `users.invitations.create` e `users.personalData.read`. `users.users.create` foi removido com o `createUser`, em 2026-10-07 (TASK-DOC-041). Perfis e permissões: `users.roles.read`, `users.roles.create`, `users.roles.update`, `users.roles.delete`, `users.jobTitleRoles.update`, `users.userRoles.update` e `users.adminRole.assign`, esta reservada ao `admin` (ADR-030) |
 | Autenticação e Acessos | `auth.audit.read` — consultar e exportar a auditoria exigida pelo [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), sem escopo. Código decidido pelo Tech Lead em 2026-10-08 (ADR-030) |
-| Chat | `chat.generalChannel.publish`, `chat.channels.create` e `chat.channels.manage`, sem escopo (SPEC-022 e [ADR-042](../../02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md)). `chat.messages.moderate` — remover mensagens de outras pessoas em grupos e canais, sem escopo ([SPEC-031](../../../specs/031-edicao-e-exclusao-de-mensagens/plan.md), DEC-004 q4, [ADR-063](../../02-arquitetura/adrs/ADR-063-moderacao-e-fixacao-de-mensagens-no-chat.md)) `chat.restrictedProfile.apply` e `chat.restrictedProfiles.contact`, sem escopo (SPEC-023 e [ADR-045](../../02-arquitetura/adrs/ADR-045-perfil-restrito-e-solicitacoes-no-chat.md)) |
+| Chat | `chat.generalChannel.publish`, `chat.channels.create` e `chat.channels.manage`, sem escopo (SPEC-022 e [ADR-042](../../02-arquitetura/adrs/ADR-042-canais-automaticos-e-participacao-no-chat.md)); `chat.restrictedProfile.apply` e `chat.restrictedProfiles.contact`, sem escopo (SPEC-023 e [ADR-045](../../02-arquitetura/adrs/ADR-045-perfil-restrito-e-solicitacoes-no-chat.md)). `chat.channels.manage` também fixa e desafixa mensagens em qualquer canal (DEC-008 q2, SPEC-034, [ADR-063](../../02-arquitetura/adrs/ADR-063-moderacao-e-fixacao-de-mensagens-no-chat.md)). `chat.messages.moderate` — remover mensagens de outras pessoas em grupos e canais, sem escopo ([SPEC-031](../../../specs/031-edicao-e-exclusao-de-mensagens/plan.md), DEC-004 q4, [ADR-063](../../02-arquitetura/adrs/ADR-063-moderacao-e-fixacao-de-mensagens-no-chat.md)) |
 | Arquivos | `files.files.read`, `files.files.create` e `files.chatAttachments.create`, sem escopo. A última é do anexo do Chat (SPEC-001 e [ADR-054](../../02-arquitetura/adrs/ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md)) |
 | Gerenciamento de Tarefas | `tasks.tasks.create` e `tasks.tasks.read`, sem escopo e concedidas a todos os perfis (SPEC-035 e [ADR-047](../../02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md)) |
 
@@ -339,7 +340,8 @@ HTTP 428 (`PRECONDITION_REQUIRED`).
 ## Pastas relacionadas
 
 - `docs/04-contratos/websocket/` — [Contrato WebSocket do Chat](../websocket/chat.asyncapi.yaml),
-  em AsyncAPI 3.0, com os eventos que o servidor envia ao aparelho (SPEC-024 e ADR-043);
+  em AsyncAPI 3.0, com os eventos que o servidor envia ao aparelho (SPEC-024, SPEC-034 e
+  ADR-043);
 - `docs/04-contratos/eventos/` — contratos de eventos, a serem criados somente quando sua
   adoção estiver confirmada.
 

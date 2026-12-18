@@ -12,10 +12,19 @@ from org_api.application.errors import (
     PreconditionFailedError,
     SectorAlreadyExistsError,
 )
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.sector_repository import SectorPage, SectorQuery
-from org_api.domain.sector import Sector, SectorStatus
+from org_api.domain.sector import Sector
 from org_api.infrastructure.database.models.sector import SectorModel
+from org_api.infrastructure.repositories.integrity_errors import violates
+from org_api.infrastructure.repositories.postgres_history_repository import (
+    PostgresHistoryRepository,
+)
+
+# Restricao do nome unico, criada sem nome pela migration 20261005_org009a: o nome e o padrao
+# do PostgreSQL.
+_NAME_UNIQUE = "sectors_normalized_name_key"
 
 
 class PostgresSectorRepository:
@@ -24,7 +33,13 @@ class PostgresSectorRepository:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 
-    def save(self, sector: Sector, check: Callable[[], None] | None = None) -> None:
+    def save(
+        self,
+        sector: Sector,
+        history: HistoryWriter,
+        check: Callable[[], None] | None = None,
+    ) -> None:
+        previous = None
         try:
             with self._session_factory.begin() as session:
                 # A linha fica bloqueada ate o fim da transacao: duas escritas a partir da
@@ -41,10 +56,15 @@ class PostgresSectorRepository:
                         # (`_lock_active_sectors`): ou o vinculo gravou antes, e `check` o
                         # le, ou ele espera esta transacao e encontra o setor inativo.
                         check()
+                    previous = model.to_domain()
                     model.update_from_domain(sector)
+                PostgresHistoryRepository.append(session, history(previous, sector))
         except IntegrityError as exc:
             # A restricao unica de normalized_name cobre o cadastro simultaneo do mesmo
-            # nome, com outra caixa ou outro acento.
+            # nome, com outra caixa ou outro acento. Outra violacao, como a do historico,
+            # segue como erro.
+            if not violates(exc, _NAME_UNIQUE, "sectors.normalized_name"):
+                raise
             raise SectorAlreadyExistsError from exc
 
     def get_by_id(self, sector_id: str) -> Sector | None:
@@ -96,8 +116,11 @@ def _escape_like(text: str) -> str:
 
 
 def _conditions(query: SectorQuery) -> list:
-    status = query.status or SectorStatus.ACTIVE
-    conditions = [SectorModel.status == status.value]
+    conditions = []
+
+    # Vazio: sem filtro de situacao, como `status=all` (SPEC-006, D1).
+    if query.statuses:
+        conditions.append(SectorModel.status.in_([status.value for status in query.statuses]))
 
     if query.sector_type is not None:
         conditions.append(SectorModel.type == query.sector_type.value)

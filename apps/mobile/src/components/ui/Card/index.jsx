@@ -6,12 +6,16 @@ export const CARD_VARIANTS = Object.freeze({
   DEFAULT: "default",
   // Cartões da edição e do setor (PROP 04 e 05): borda bege, radius 12.
   WARM: "warm",
+  // Cartões dos frames de cargo (CARG 07.27 e 07.17): borda cinza, raio 16, 12
+  // entre os itens, título com entrelinha de 23 e descrição cinza de 14
+  // (SPEC-007, D18).
+  FRAME: "frame",
 });
 
 /**
  * Cartão branco com borda, com título e descrição opcionais.
  *
- * @param {"default" | "warm"} [variant] `CARD_VARIANTS`.
+ * @param {"default" | "warm" | "frame"} [variant] `CARD_VARIANTS`.
  * @param {boolean} [elevated] sombra suave, como nos cartões de resumo.
  * @param {React.ReactNode} [headerRight] conteúdo à direita do título, como o
  *   link "Ver mais" do histórico.
@@ -30,6 +34,7 @@ export default function Card({
   style,
 }) {
   const isWarm = variant === CARD_VARIANTS.WARM;
+  const isFrame = variant === CARD_VARIANTS.FRAME;
   const hasHeader = Boolean(title || headerRight);
 
   return (
@@ -37,6 +42,7 @@ export default function Card({
       style={[
         styles.card,
         isWarm ? styles.warm : styles.default,
+        isFrame && styles.frame,
         elevated && (isWarm ? styles.elevatedWarm : styles.elevated),
         style,
       ]}
@@ -47,13 +53,18 @@ export default function Card({
             {title ? (
               <Text
                 accessibilityRole="header"
-                style={[isWarm ? styles.titleWarm : styles.title, titleStyle]}
+                style={[
+                  isWarm ? styles.titleWarm : [styles.title, isFrame && styles.titleFrame],
+                  titleStyle,
+                ]}
               >
                 {title}
               </Text>
             ) : null}
             {description ? (
-              <Text style={[styles.description, descriptionStyle]}>{description}</Text>
+              <Text style={[styles.description, isFrame && styles.descriptionFrame, descriptionStyle]}>
+                {description}
+              </Text>
             ) : null}
           </View>
           {headerRight}
@@ -73,6 +84,7 @@ const styles = StyleSheet.create({
   },
   default: { borderColor: colors.palette.grey[200], borderRadius: 16 },
   warm: { borderColor: colors.wireframe.cardBorderWarm, borderRadius: 12 },
+  frame: { gap: 12 },
   elevated: {
     shadowColor: "#000000",
     shadowOffset: { width: 0, height: 4 },
@@ -109,4 +121,6 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     color: colors.palette.grey[800],
   },
+  titleFrame: { lineHeight: 23 },
+  descriptionFrame: { ...typography.p, color: colors.palette.grey[500] },
 });

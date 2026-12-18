@@ -206,7 +206,7 @@ export function lockNoticeOf(conversation) {
       return `${name} foi inativado. Você vê o histórico, mas não pode enviar mensagens.`;
     }
     if (kind === CONVERSATION_KIND.PROPERTY_CHANNEL) {
-      return "Canal somente leitura. Não há participantes nem mensagens novas.";
+      return "Canal só para leitura. Não há participantes nem mensagens novas.";
     }
 
     return "Conversa somente leitura. Você vê o histórico, mas não há mensagens novas.";
