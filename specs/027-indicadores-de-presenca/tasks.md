@@ -153,7 +153,7 @@ description: "Lista de tarefas da SPEC-027 — Indicadores de presença"
 ## Fase 6: Polimento e pontos transversais
 
 - [x] T044 [P] Documentar no README do `chat-api` a tabela `UNLOGGED`, as variáveis `CHAT_PRESENCE_*` e a exigência de conexão direta ao PostgreSQL para o `LISTEN`, sem copiar decisões, em services/chat-api/README.md
-- [ ] T045 Seguir o [quickstart](quickstart.md) no ambiente local e registrar o roteiro manual na descrição do PR; para o SC-001, repetir 20 vezes os passos 2 e 4 e informar a porcentagem de trocas em até 1 minuto (meta: 95%) e os tempos do passo 14; medir o p95 do estado inicial da assinatura de 100 colegas (meta do plano: 500 ms)
+- [x] T045 Seguir o [quickstart](quickstart.md) no ambiente local e registrar o roteiro manual na descrição do PR; para o SC-001, repetir 20 vezes os passos 2 e 4 e informar a porcentagem de trocas em até 1 minuto (meta: 95%) e os tempos do passo 14; medir o p95 do estado inicial da assinatura de 100 colegas (meta do plano: 500 ms)
 - [x] T046 Passar `x-sura-status` de `receberAssinaturaDePresenca` e `enviarPresenca` a `IMPLEMENTADO` quando o código estiver pronto, em docs/04-contratos/websocket/chat.asyncapi.yaml
 - [ ] T047 Rodar `python -m ruff check services/chat-api/src services/chat-api/tests`, `python -m pytest services/chat-api`, `npm --prefix apps/mobile run lint` e `npm --prefix apps/mobile run test`, e registrar na descrição do PR as decisões D1 a D6 (Decisão / Motivo / Como desfazer), o estado do #209 (ADR-062) e da DEC da contagem e a conferência com o Figma
 
