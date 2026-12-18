@@ -25,6 +25,7 @@ description: "Lista de tarefas da SPEC-037 — Prazos e avisos de tarefa"
 
 - [ ] T001 Conferir `alembic heads` do `tasks-api` e confirmar `20261208_tar002a` como `down_revision` da migração nova; se a SPEC-039 entrar antes, refazer em `services/tasks-api/alembic/versions/20261218_tar003a_deadline_notices.py`
 - [ ] T002 [P] Regenerar o mock do contrato de Notificações em `infra/compose/mocks/` (ADR-021)
+- [ ] T039 Criar o job `python-tasks-api` em `.github/workflows/ci.yml` (filtro de mudanças, PostgreSQL 16, `TASKS_TEST_POSTGRES_URL`, `ruff` e `pytest`), no padrão do `python-chat-api`: o CI ainda não roda o `tasks-api`, e a constituição (VI) exige testes e CI verdes. Se a SPEC-037, a 038 ou a 039 já o tiver criado, só conferir. Commit à parte, porque o gancho do Spec Kit não leva `.github/`
 
 ---
 
