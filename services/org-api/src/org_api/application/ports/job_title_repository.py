@@ -155,7 +155,9 @@ class JobTitleRepository(Protocol):
         """
         ...
 
-    def delete(self, job_title_id: str, updated_at: datetime) -> JobTitleRemoval:
+    def delete(
+        self, job_title_id: str, updated_at: datetime, history: HistoryWriter
+    ) -> JobTitleRemoval:
         """Religa os cargos diretamente abaixo, como `inactivate`, e apaga o cargo.
 
         Lanca JobTitleNotFoundError e JobTitleInUseError; na recusa, nada e gravado.

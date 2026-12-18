@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -46,7 +46,13 @@ from org_api.application.ports.structure_link_counter import (
     StructureLinkCountUnavailableError,
 )
 from org_api.domain.audit import AuditAction, AuditEvent
-from org_api.domain.history import job_title_entries, job_title_parent_entries
+from org_api.domain.history import (
+    HistoryEntry,
+    job_title_deletion_entries,
+    job_title_entries,
+    job_title_inactivation_entries,
+    job_title_parent_entries,
+)
 from org_api.domain.job_title import (
     JobTitle,
     JobTitleAlreadyInactiveError,
@@ -405,7 +411,7 @@ class JobTitleService:
             removal = self._repository.inactivate(
                 job_title_id,
                 updated_at=now,
-                history=self._history_of(principal, now),
+                history=self._history_of(principal, now, job_title_inactivation_entries),
                 before_commit=before_commit,
             )
         self._audit(
@@ -442,7 +448,12 @@ class JobTitleService:
         if impact.blocked:
             raise JobTitleInUseError(impact.details)
 
-        removal = self._repository.delete(job_title_id, updated_at=self._clock())
+        now = self._clock()
+        removal = self._repository.delete(
+            job_title_id,
+            updated_at=now,
+            history=self._history_of(principal, now, job_title_deletion_entries),
+        )
         self._audit(
             AuditAction.JOB_TITLE_DELETED,
             removal.job_title,
@@ -514,11 +525,16 @@ class JobTitleService:
             raise_forbidden_from(exc)
             raise DependencyUnavailableError from exc
 
-    def _history_of(self, principal: Principal, occurred_at: datetime) -> HistoryWriter:
+    def _history_of(
+        self,
+        principal: Principal,
+        occurred_at: datetime,
+        entries: Callable[..., Iterable[HistoryEntry]] = job_title_entries,
+    ) -> HistoryWriter:
         """Historico da gravacao do cargo, com o instante gravado nela (SPEC-012, D3 e D5)."""
 
         return self._history_recorder.prepare(
-            job_title_entries, actor_id=principal.user_id or "", occurred_at=occurred_at
+            entries, actor_id=principal.user_id or "", occurred_at=occurred_at
         )
 
     def _get_existing(self, job_title_id: str) -> JobTitle:

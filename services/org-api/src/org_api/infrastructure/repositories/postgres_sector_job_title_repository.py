@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -23,6 +23,10 @@ from org_api.infrastructure.database.models import (
 from org_api.infrastructure.repositories.postgres_history_repository import (
     PostgresHistoryRepository,
 )
+
+# Espaco das travas consultivas de `lock_sector_lists_of`; a forma de duas chaves nao colide
+# com a de uma, usada pela arvore de cargos.
+_SECTOR_LISTS_LOCK_SPACE = 57_002
 
 
 class PostgresSectorJobTitleRepository:
@@ -60,8 +64,9 @@ class PostgresSectorJobTitleRepository:
                     raise PreconditionFailedError
 
                 previous_ids = _read(session, sector_id).job_title_ids
-                _lock_job_titles(session, previous_ids, job_title_ids)
-                links = _links_before(session, sector_id, previous_ids, job_title_ids)
+                lock_sector_lists_of(session, {*previous_ids} ^ {*job_title_ids})
+                lock_job_titles(session, previous_ids, job_title_ids)
+                links = links_before(session, sector_id, previous_ids, job_title_ids)
 
                 session.execute(
                     delete(SectorJobTitleModel).where(SectorJobTitleModel.sector_id == sector_id)
@@ -137,7 +142,27 @@ def _lock_active_sector(session: Session, sector_id: str) -> None:
         raise SectorAlreadyInactiveError
 
 
-def _lock_job_titles(
+def lock_sector_lists_of(session: Session, job_title_ids: Iterable[str]) -> None:
+    """Serializa quem muda em que setores cada cargo esta: a substituicao da lista de um setor
+    e a inativacao do setor, que grava os setores anteriores do cargo no historico (SPEC-012,
+    D3; SPEC-010, FR-025).
+
+    E uma trava consultiva, e nao a da linha do cargo: a inativacao do cargo segura a linha
+    durante a chamada ao Servico de Usuarios, e a do setor nao deve esperar por ela. A ordem
+    do identificador evita a espera em ciclo. O SQLite dos testes ja serializa as escritas.
+    """
+
+    if session.get_bind().dialect.name != "postgresql":
+        return
+
+    for job_title_id in sorted(job_title_ids):
+        session.execute(
+            text("SELECT pg_advisory_xact_lock(:space, hashtext(:job_title_id))"),
+            {"space": _SECTOR_LISTS_LOCK_SPACE, "job_title_id": job_title_id},
+        )
+
+
+def lock_job_titles(
     session: Session, previous_ids: tuple[str, ...], job_title_ids: tuple[str, ...]
 ) -> None:
     """Bloqueia os cargos, exige que os da lista nova existam e que os que entram estejam ativos.
@@ -172,7 +197,7 @@ def _lock_job_titles(
             raise UnknownJobTitlesError
 
 
-def _links_before(
+def links_before(
     session: Session,
     sector_id: str,
     previous_ids: tuple[str, ...],

@@ -11,7 +11,7 @@ de `countSectorUserLinks`, do Servico de Usuarios, e e None quando ele nao respo
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from enum import Enum
@@ -54,7 +54,11 @@ from org_api.application.ports.structure_link_counter import (
 )
 from org_api.domain.audit import AuditAction, AuditCategory, AuditEvent
 from org_api.domain.csv_report import build_csv
-from org_api.domain.history import sector_entries
+from org_api.domain.history import (
+    HistoryEntry,
+    sector_entries,
+    sector_inactivation_entries,
+)
 from org_api.domain.operation_impact import OperationImpact
 from org_api.domain.permissions import (
     SECTORS_CREATE,
@@ -304,7 +308,9 @@ class SectorService:
 
         with cancellation.guard():
             removed_job_titles = self._repository.inactivate(
-                inactive, self._history_of(principal, inactive), before_commit
+                inactive,
+                self._history_of(principal, inactive, sector_inactivation_entries),
+                before_commit,
             )
         self._audit(
             AuditAction.SECTOR_INACTIVATED,
@@ -344,11 +350,16 @@ class SectorService:
 
         return self._view(active)
 
-    def _history_of(self, principal: Principal, changed: Sector) -> HistoryWriter:
+    def _history_of(
+        self,
+        principal: Principal,
+        changed: Sector,
+        entries: Callable[..., Iterable[HistoryEntry]] = sector_entries,
+    ) -> HistoryWriter:
         """Historico da gravacao do setor, com o instante gravado nela (SPEC-012, D3 e D5)."""
 
         return self._history_recorder.prepare(
-            sector_entries,
+            entries,
             actor_id=principal.user_id or "",
             occurred_at=changed.updated_at,
         )

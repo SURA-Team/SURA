@@ -23,6 +23,7 @@ from org_api.application.errors import (
     StructureConfirmationError,
     UnknownJobTitlesError,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.invitation_canceller import (
     InvitationCancellationError,
 )
@@ -194,6 +195,7 @@ def test_ARestricaoDoBancoApareceAntesDoCancelamento(structure: Structure) -> No
     with pytest.raises(SectorAlreadyExistsError):
         structure.sectors.inactivate(
             current.edited("Setor 2", SectorType.OPERATIONAL, NOW),
+            NO_HISTORY,
             before_commit=lambda: calls.append(1),
         )
 

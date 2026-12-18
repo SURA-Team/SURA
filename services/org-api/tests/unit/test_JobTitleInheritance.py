@@ -72,7 +72,7 @@ def _inactivate(repository: Any, job_title_id: str) -> JobTitleRemoval:
 
 
 def _delete(repository: Any, job_title_id: str) -> JobTitleRemoval:
-    return repository.delete(job_title_id, updated_at=LATER)
+    return repository.delete(job_title_id, updated_at=LATER, history=NO_HISTORY)
 
 
 @pytest.fixture(params=[_inactivate, _delete], ids=["inativar", "excluir"])

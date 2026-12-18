@@ -15,6 +15,7 @@ from org_api.application.errors import (
 from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.sector_repository import SectorPage, SectorQuery
+from org_api.domain.history import HistoryReference
 from org_api.domain.sector import Sector
 from org_api.infrastructure.database.models import (
     SectorJobTitleModel,
@@ -24,6 +25,10 @@ from org_api.infrastructure.database.models import (
 from org_api.infrastructure.repositories.integrity_errors import violates
 from org_api.infrastructure.repositories.postgres_history_repository import (
     PostgresHistoryRepository,
+)
+from org_api.infrastructure.repositories.postgres_sector_job_title_repository import (
+    links_before,
+    lock_sector_lists_of,
 )
 
 # Restricao do nome unico, criada sem nome pela migration 20261005_org009a: o nome e o padrao
@@ -72,8 +77,8 @@ class PostgresSectorRepository:
         try:
             with self._session_factory.begin() as session:
                 previous = _write(session, sector)
-                removed = _clear_job_titles(session, sector.sector_id)
-                PostgresHistoryRepository.append(session, history(previous, sector))
+                removed, links = _clear_job_titles(session, sector.sector_id)
+                PostgresHistoryRepository.append(session, history(previous, sector, *links))
                 # As restricoes do banco aparecem no `flush`, antes do cancelamento dos
                 # convites, que nao se desfaz (SPEC-010, D1).
                 session.flush()
@@ -153,8 +158,14 @@ def _write(
     return previous
 
 
-def _clear_job_titles(session: Session, sector_id: str) -> int:
-    """Esvazia a lista de cargos do setor e sobe a versao dela; devolve quantos sairam (D8)."""
+def _clear_job_titles(
+    session: Session, sector_id: str
+) -> tuple[int, tuple[tuple[HistoryReference, ...], dict[str, list[HistoryReference]]]]:
+    """Esvazia a lista de cargos do setor e sobe a versao dela (D8).
+
+    Devolve quantos sairam e o que o historico precisa: os cargos retirados, com o nome, e os
+    setores em que cada um estava antes.
+    """
 
     version_row = session.get(SectorJobTitleVersionModel, sector_id, with_for_update=True)
     if version_row is None:
@@ -163,9 +174,19 @@ def _clear_job_titles(session: Session, sector_id: str) -> int:
     else:
         version_row.version += 1
 
-    return session.execute(
-        delete(SectorJobTitleModel).where(SectorJobTitleModel.sector_id == sector_id)
-    ).rowcount
+    job_title_ids = tuple(
+        session.scalars(
+            select(SectorJobTitleModel.job_title_id)
+            .where(SectorJobTitleModel.sector_id == sector_id)
+            .order_by(SectorJobTitleModel.position)
+        )
+    )
+    # A mesma ordem de travas da substituicao da lista: setor, versao e cargos.
+    lock_sector_lists_of(session, job_title_ids)
+    _, previous, _, previous_sectors = links_before(session, sector_id, job_title_ids, ())
+    session.execute(delete(SectorJobTitleModel).where(SectorJobTitleModel.sector_id == sector_id))
+
+    return len(job_title_ids), (previous, previous_sectors)
 
 
 def _escape_like(text: str) -> str:

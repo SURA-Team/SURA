@@ -235,13 +235,17 @@ class PostgresJobTitleRepository:
             inactive = previous.inactivate(updated_at=updated_at)
             model.update_from_domain(inactive)
             removal = _relink_children(inactive, children, updated_at)
-            PostgresHistoryRepository.append(session, history(previous, inactive))
+            PostgresHistoryRepository.append(
+                session, history(previous, inactive, *_relink_history(session, removal))
+            )
             session.flush()
             before_commit()
 
         return removal
 
-    def delete(self, job_title_id: str, updated_at: datetime) -> JobTitleRemoval:
+    def delete(
+        self, job_title_id: str, updated_at: datetime, history: HistoryWriter
+    ) -> JobTitleRemoval:
         """Religa os cargos de baixo e apaga o cargo, com as travas de `inactivate`.
 
         Os cargos sao religados antes: a chave estrangeira `ON DELETE SET NULL` mandaria
@@ -260,6 +264,9 @@ class PostgresJobTitleRepository:
                 model, children = _lock_with_children(session, job_title_id)
 
                 removal = _relink_children(model.to_domain(), children, updated_at)
+                PostgresHistoryRepository.append(
+                    session, history(*_relink_history(session, removal))
+                )
                 session.flush()
                 session.execute(delete(JobTitleModel).where(JobTitleModel.id == job_title_id))
         except IntegrityError as exc:
@@ -342,6 +349,20 @@ def _relink_children(
         child.updated_at = updated_at
 
     return JobTitleRemoval(removed, tuple(child.id for child in children))
+
+
+def _relink_history(
+    session: Session, removal: JobTitleRemoval
+) -> tuple[tuple[str, ...], HistoryReference, HistoryReference | None]:
+    """Os cargos religados, o removido e o superior que os recebeu, para o historico."""
+
+    removed = removal.job_title
+
+    return (
+        removal.relinked_job_title_ids,
+        HistoryReference(removed.job_title_id, removed.name),
+        _reference(session, removed.parent_job_title_id),
+    )
 
 
 def _reference(session: Session, job_title_id: str | None) -> HistoryReference | None:

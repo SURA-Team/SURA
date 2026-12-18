@@ -178,16 +178,23 @@ class InMemoryJobTitleRepository:
         with self._lock:
             current = self._get(job_title_id)
             inactive = current.inactivate(updated_at=updated_at)
+            # Os itens sao montados antes do cancelamento: a falha neles nao grava nada.
+            entries = history(current, inactive, *self._relink_history(inactive))
             before_commit()
 
             self._job_titles[job_title_id] = inactive
-            self.history.append(None, history(current, inactive))
+            self.history.append(None, entries)
             return self._relink_children(inactive, updated_at)
 
-    def delete(self, job_title_id: str, updated_at: datetime) -> JobTitleRemoval:
+    def delete(
+        self, job_title_id: str, updated_at: datetime, history: HistoryWriter
+    ) -> JobTitleRemoval:
         with self._lock:
-            removal = self._relink_children(self._get(job_title_id), updated_at)
+            removed = self._get(job_title_id)
+            entries = history(*self._relink_history(removed))
+            removal = self._relink_children(removed, updated_at)
             del self._job_titles[job_title_id]
+            self.history.append(None, entries)
 
             return removal
 
@@ -210,6 +217,17 @@ class InMemoryJobTitleRepository:
             )
 
         return JobTitleRemoval(removed, children)
+
+    def _relink_history(
+        self, removed: JobTitle
+    ) -> tuple[tuple[str, ...], HistoryReference, HistoryReference | None]:
+        """Os cargos a religar, o removido e o superior que os recebe, para o historico."""
+
+        return (
+            tuple(sorted(self.child_ids(removed.job_title_id))),
+            HistoryReference(removed.job_title_id, removed.name),
+            self._reference(removed.parent_job_title_id),
+        )
 
     def _reference(self, job_title_id: str | None) -> HistoryReference | None:
         if job_title_id is None:

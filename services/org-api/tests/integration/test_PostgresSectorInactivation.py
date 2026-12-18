@@ -12,6 +12,7 @@ import pytest
 from postgres_structure_support import ADMIN, Structure, run_during
 
 from org_api.application.errors import DependencyUnavailableError
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.invitation_canceller import InvitationCancellationError
 from org_api.domain.sector import SectorAlreadyInactiveError
 
@@ -25,7 +26,7 @@ pytestmark = pytest.mark.skipif(
 def listed(structure: Structure) -> Structure:
     """`s-1`, que pode ser inativado, com os cargos `c-1` e `c-3` na lista."""
 
-    structure.sector_job_titles.replace("s-1", ("c-1", "c-3"), expected_version=1)
+    structure.sector_job_titles.replace("s-1", ("c-1", "c-3"), expected_version=1, history=NO_HISTORY)
 
     return structure
 

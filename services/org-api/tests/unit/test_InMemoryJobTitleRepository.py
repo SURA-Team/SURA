@@ -132,7 +132,7 @@ def test_PaginacaoDevolveAFatiaEOTotalSemCorte() -> None:
 def test_ExcluirRemoveOCargoELiberaONome() -> None:
     repository = InMemoryJobTitleRepository([make_job_title(1, name="Recepcionista")])
 
-    repository.delete("job-title-1", updated_at=BASE_TIME)
+    repository.delete("job-title-1", updated_at=BASE_TIME, history=NO_HISTORY)
     repository.save(make_job_title(2, name="Recepcionista"), NO_HISTORY)
 
     assert repository.get_by_id("job-title-1") is None
@@ -141,7 +141,7 @@ def test_ExcluirRemoveOCargoELiberaONome() -> None:
 
 def test_ExcluirCargoInexistenteERecusado() -> None:
     with pytest.raises(JobTitleNotFoundError):
-        InMemoryJobTitleRepository().delete("inexistente", updated_at=BASE_TIME)
+        InMemoryJobTitleRepository().delete("inexistente", updated_at=BASE_TIME, history=NO_HISTORY)
 
 
 def test_DadosDoCargoNaoMudamAoSalvarOutroCargo() -> None:

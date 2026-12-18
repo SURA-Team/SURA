@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from alembic.config import Config
+from history_support import history_recorder
 from invitation_cancellation_support import (
     FakeInvitationCanceller,
     RecordingCancellationFailureLog,
@@ -18,6 +19,7 @@ from invitation_cancellation_support import (
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.job_title_service import JobTitleService
 from org_api.application.ports.collaborator_counter import PropertyLinkCount
 from org_api.application.ports.invitation_canceller import (
@@ -137,6 +139,7 @@ class Structure:
         self.canceller = _Canceller(cancelled_count=2)
         self.audit = InMemoryAuditTrail()
         self.failures = RecordingCancellationFailureLog()
+        recorder = history_recorder()
         cancellations = build_cancellations(self.audit, self.canceller, self.failures)
         links: Any = _NoLinks()
         codes = InMemoryCodeSequence()
@@ -148,6 +151,7 @@ class Structure:
             photo_url_resolver=links,
             photo_file_links=links,
             cancellations=cancellations,
+            history_recorder=recorder,
         )
         self.sector_service = SectorService(
             repository=self.sectors,
@@ -160,18 +164,21 @@ class Structure:
             code_sequence=codes,
             collaborator_counter=links,
             cancellations=cancellations,
+            history_recorder=recorder,
         )
         self.job_title_service = JobTitleService(
             repository=self.job_titles,
             code_sequence=codes,
             audit_trail=self.audit,
             cancellations=cancellations,
+            history_recorder=recorder,
         )
         self.type_service = PropertyTypeSectorService(
             repository=self.type_sectors,
             sector_catalog=RepositorySectorCatalog(self.sectors),
             audit_trail=self.audit,
             cancellations=cancellations,
+            history_recorder=recorder,
             inspector=links,
         )
         self.list_service = SectorJobTitleService(
@@ -181,6 +188,7 @@ class Structure:
             audit_trail=self.audit,
             link_counter=links,
             cancellations=cancellations,
+            history_recorder=recorder,
         )
 
     def seed(self) -> None:
@@ -201,7 +209,8 @@ class Structure:
                 ),
                 created_at=NOW,
                 updated_at=NOW,
-            )
+            ),
+            NO_HISTORY,
         )
         for number in (1, 2):
             self.sectors.save(
@@ -211,17 +220,19 @@ class Structure:
                     SectorType.OPERATIONAL,
                     NOW,
                     code=f"SET-000{number}",
-                )
+                ),
+                NO_HISTORY,
             )
         for number in (1, 2, 3):
             self.job_titles.save(
                 JobTitle.new(
                     f"c-{number}", f"CAR-000{number}", JobTitleData(f"Cargo {number}"), NOW
-                )
+                ),
+                NO_HISTORY,
             )
         # `s-2` fica vinculado ao tipo e com a lista de cargos; `s-1` e o que pode ser inativado.
-        self.type_sectors.replace(PropertyType.HOTEL, ("s-2",), expected_version=1)
-        self.sector_job_titles.replace("s-2", ("c-1", "c-2"), expected_version=1)
+        self.type_sectors.replace(PropertyType.HOTEL, ("s-2",), expected_version=1, history=NO_HISTORY)
+        self.sector_job_titles.replace("s-2", ("c-1", "c-2"), expected_version=1, history=NO_HISTORY)
 
 
 def wait_for_blocked(engine: Engine, future: Future[Any], count: int = 1) -> None:

@@ -126,7 +126,7 @@ def test_ExclusaoQuePerdeACorridaParaUmVinculoRespondeCargoEmUso(banco) -> None:
     job_titles = PostgresJobTitleRepository(create_session_factory(banco))
 
     with pytest.raises(JobTitleInUseError) as error:
-        job_titles.delete("a", updated_at=NOW)
+        job_titles.delete("a", updated_at=NOW, history=NO_HISTORY)
 
     assert error.value.details == {"sectorsCount": 1, "linkedUsersCount": 0}
     assert job_titles.get_by_id("a") is not None

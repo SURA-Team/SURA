@@ -9,10 +9,16 @@ from org_api.application.errors import PreconditionFailedError
 from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.sector_repository import SectorPage, SectorQuery
+from org_api.domain.history import HistoryReference
 from org_api.domain.sector import Sector
 from org_api.infrastructure.repositories.in_memory_history_repository import (
     InMemoryHistoryRepository,
 )
+
+# Os cargos da lista de um setor e os setores em que cada um esta, para o historico.
+ListedJobTitles = tuple[
+    tuple[HistoryReference, ...], dict[str, tuple[HistoryReference, ...]]
+]
 
 
 class InMemorySectorRepository:
@@ -23,8 +29,8 @@ class InMemorySectorRepository:
     com a sua verificacao, e esses vinculos nao se intercalam, como no PostgreSQL. `history`
     guarda os itens do historico (SPEC-012).
 
-    `clear_job_titles` esvazia a lista de cargos do setor inativado e devolve quantos cargos
-    sairam (SPEC-010, D8); quem o define e o repositorio das listas, que guarda os dados.
+    `listed_job_titles` e `clear_job_titles` leem e esvaziam a lista de cargos do setor
+    inativado (SPEC-010, D8); quem os define e o repositorio das listas, que guarda os dados.
     """
 
     def __init__(
@@ -35,7 +41,8 @@ class InMemorySectorRepository:
         self._sectors: dict[str, Sector] = {sector.sector_id: sector for sector in sectors or []}
         self.history = history or InMemoryHistoryRepository()
         self.lock = RLock()
-        self.clear_job_titles: Callable[[str], int] = lambda sector_id: 0
+        self.listed_job_titles: Callable[[str], ListedJobTitles] = lambda sector_id: ((), {})
+        self.clear_job_titles: Callable[[str], None] = lambda sector_id: None
 
     def save(
         self,
@@ -59,11 +66,15 @@ class InMemorySectorRepository:
     ) -> int:
         with self.lock:
             current = self._ensure_previous_version(sector)
+            job_titles, previous_sectors = self.listed_job_titles(sector.sector_id)
+            # Os itens sao montados antes do cancelamento: a falha neles nao grava nada.
+            entries = history(current, sector, job_titles, previous_sectors)
             before_commit()
             self._sectors[sector.sector_id] = sector
-            self.history.append(None, history(current, sector))
+            self.clear_job_titles(sector.sector_id)
+            self.history.append(None, entries)
 
-            return self.clear_job_titles(sector.sector_id)
+            return len(job_titles)
 
     def _ensure_previous_version(self, sector: Sector) -> Sector | None:
         current = self._sectors.get(sector.sector_id)

@@ -146,11 +146,12 @@ def tree(structure: Structure) -> Structure:
 
     for number in (5, 9):
         structure.job_titles.save(
-            JobTitle.new(f"c-{number}", f"CAR-000{number}", JobTitleData(f"Cargo {number}"), NOW)
+            JobTitle.new(f"c-{number}", f"CAR-000{number}", JobTitleData(f"Cargo {number}"), NOW),
+            NO_HISTORY,
         )
     for child, parent in (("c-9", "c-3"), ("c-1", "c-9"), ("c-5", "c-9")):
-        structure.job_titles.update_parent(child, parent, updated_at=NOW)
-    structure.sector_job_titles.replace("s-2", (), expected_version=2)
+        structure.job_titles.update_parent(child, parent, updated_at=NOW, history=NO_HISTORY)
+    structure.sector_job_titles.replace("s-2", (), expected_version=2, history=NO_HISTORY)
 
     return structure
 

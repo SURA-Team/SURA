@@ -390,6 +390,53 @@ def job_title_parent_entries(
     )
 
 
+def job_title_inactivation_entries(
+    context: HistoryContext,
+    previous: JobTitle,
+    current: JobTitle,
+    relinked_ids: Sequence[str],
+    removed: HistoryReference,
+    parent: HistoryReference | None,
+) -> tuple[HistoryEntry, ...]:
+    """Itens da inativacao do cargo e de cada cargo religado por ela (SPEC-010, FR-025)."""
+
+    origin = HistoryOrigin.PARENT_JOB_TITLE_INACTIVATED
+
+    return (
+        *job_title_entries(context, previous, current),
+        *_relink_entries(context, relinked_ids, removed, parent, origin),
+    )
+
+
+def job_title_deletion_entries(
+    context: HistoryContext,
+    relinked_ids: Sequence[str],
+    removed: HistoryReference,
+    parent: HistoryReference | None,
+) -> tuple[HistoryEntry, ...]:
+    """Itens dos cargos religados pela exclusao do superior, que nao tem item proprio."""
+
+    origin = HistoryOrigin.PARENT_JOB_TITLE_DELETED
+
+    return _relink_entries(context, relinked_ids, removed, parent, origin)
+
+
+def _relink_entries(
+    context: HistoryContext,
+    relinked_ids: Sequence[str],
+    removed: HistoryReference,
+    parent: HistoryReference | None,
+    origin: HistoryOrigin,
+) -> tuple[HistoryEntry, ...]:
+    """O item de cargo superior em cada cargo que passou do removido ao superior dele."""
+
+    return tuple(
+        entry
+        for job_title_id in relinked_ids
+        for entry in job_title_parent_entries(context, job_title_id, removed, parent, origin)
+    )
+
+
 # --- Vinculos ----------------------------------------------------------------------------
 
 
@@ -476,6 +523,28 @@ def sector_job_titles_entries(
         )
 
     return tuple(entries)
+
+
+def sector_inactivation_entries(
+    context: HistoryContext,
+    previous: Sector,
+    current: Sector,
+    job_titles: Sequence[HistoryReference],
+    previous_sectors: Mapping[str, Sequence[HistoryReference]],
+) -> tuple[HistoryEntry, ...]:
+    """Itens da inativacao do setor e da lista de cargos que ela retira (SPEC-010, FR-025)."""
+
+    return (
+        *sector_entries(context, previous, current),
+        *sector_job_titles_entries(
+            context,
+            HistoryReference(current.sector_id, current.name),
+            job_titles,
+            (),
+            previous_sectors,
+            HistoryOrigin.SECTOR_INACTIVATED,
+        ),
+    )
 
 
 # --- Apoio -------------------------------------------------------------------------------

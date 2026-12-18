@@ -44,6 +44,7 @@ class InMemorySectorJobTitleRepository:
         self.history = history or InMemoryHistoryRepository()
         self._lock = sectors.lock if sectors is not None else RLock()
         if sectors is not None:
+            sectors.listed_job_titles = self.listed_by
             sectors.clear_job_titles = self.clear
 
     def get(self, sector_id: str) -> SectorJobTitles:
@@ -85,14 +86,27 @@ class InMemorySectorJobTitleRepository:
 
             return replaced
 
-    def clear(self, sector_id: str) -> int:
-        """Esvazia a lista e sobe a versao dela; devolve quantos cargos sairam."""
+    def listed_by(
+        self, sector_id: str
+    ) -> tuple[tuple[HistoryReference, ...], dict[str, tuple[HistoryReference, ...]]]:
+        """Os cargos da lista e os setores em que cada um esta, com os nomes do momento."""
 
         with self._lock:
-            current = self.get(sector_id)
-            self._by_sector[sector_id] = current.replaced_by(())
+            job_title_ids = self.get(sector_id).job_title_ids
 
-            return len(current.job_title_ids)
+            return (
+                self._job_title_references(job_title_ids),
+                {
+                    job_title_id: self._sector_references(self.sectors_listing(job_title_id))
+                    for job_title_id in job_title_ids
+                },
+            )
+
+    def clear(self, sector_id: str) -> None:
+        """Esvazia a lista e sobe a versao dela."""
+
+        with self._lock:
+            self._by_sector[sector_id] = self.get(sector_id).replaced_by(())
 
     def sectors_listing(self, job_title_id: str) -> tuple[str, ...]:
         return tuple(
