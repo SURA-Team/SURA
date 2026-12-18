@@ -9,29 +9,40 @@ from sura_common.responses import SuccessResponse, build_success_response
 
 from org_api.api.dependencies import (
     get_correlation_id,
+    get_history_service,
     get_job_title_service,
     get_principal,
+    get_structure_lookup_queries,
 )
+from org_api.api.history_presenters import present_history_page
+from org_api.api.internal_auth import require_internal_consumer
 from org_api.api.job_title_presenters import (
     present_job_title,
     present_job_title_ancestors,
     present_job_title_list,
 )
+from org_api.api.schemas.history import HistoryListQuery, parse_history_query
 from org_api.api.schemas.job_title import (
     JobTitleInput,
     JobTitleListQuery,
     JobTitleParentInput,
 )
 from org_api.api.schemas.listing import SortOrder
+from org_api.api.schemas.structure_lookup import parse_lookup_ids
+from org_api.application.history_service import HistoryService
 from org_api.application.job_title_service import JobTitleService
+from org_api.application.structure_lookup_queries import StructureLookupQueries
+from org_api.domain.job_title import JobTitle
 from org_api.domain.permissions import Principal
 from org_api.domain.sector import SectorType
 
 router = APIRouter(prefix="/api/v1/job-titles", tags=["Cargos"])
 
 ServiceDep = Annotated[JobTitleService, Depends(get_job_title_service)]
+HistoryServiceDep = Annotated[HistoryService, Depends(get_history_service)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
 CorrelationDep = Annotated[str, Depends(get_correlation_id)]
+LookupQueriesDep = Annotated[StructureLookupQueries, Depends(get_structure_lookup_queries)]
 
 
 @router.get("", operation_id="listJobTitles")
@@ -68,6 +79,24 @@ def create_job_title(
     return build_success_response(present_job_title(job_title))
 
 
+@router.get(
+    "/lookup",
+    operation_id="lookupJobTitlesByIds",
+    tags=["Interno"],
+    dependencies=[Depends(require_internal_consumer("lookupJobTitlesByIds"))],
+)
+def lookup_job_titles_by_ids(request: Request, queries: LookupQueriesDep) -> SuccessResponse:
+    """Cargos por identificador, em qualquer situacao, para o Servico de Chat.
+
+    Sem permissao de usuario: o chamador e autenticado pelo token de servico (ADR-031),
+    conferido antes da validacao dos `id`. Declarada antes de `/{job_title_id}` (SPEC-022).
+    """
+
+    job_titles = queries.lookup_job_titles(parse_lookup_ids(request))
+
+    return build_success_response({"items": [_present_lookup_item(jt) for jt in job_titles]})
+
+
 @router.get("/{job_title_id}", operation_id="getJobTitle")
 def get_job_title(
     job_title_id: str,
@@ -88,6 +117,23 @@ def get_job_title_ancestors(
     ancestors = service.ancestors(principal, job_title_id)
 
     return build_success_response(present_job_title_ancestors(job_title_id, ancestors))
+
+
+@router.get("/{job_title_id}/history", operation_id="listJobTitleHistory")
+def list_job_title_history(
+    job_title_id: str,
+    request: Request,
+    service: HistoryServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    """Historico do cargo, do mais novo para o mais antigo (SPEC-012)."""
+
+    query = parse_history_query(HistoryListQuery, request)
+    result = service.list_job_title(
+        principal, job_title_id, query.to_domain(), page=query.page, page_size=query.pageSize
+    )
+
+    return build_success_response(present_history_page(result))
 
 
 @router.put("/{job_title_id}", operation_id="updateJobTitle")
@@ -166,3 +212,13 @@ def inactivate_job_title(
     job_title = service.inactivate(principal, job_title_id, correlation_id=correlation_id)
 
     return build_success_response(present_job_title(job_title))
+
+
+def _present_lookup_item(job_title: JobTitle) -> dict[str, str]:
+    """`JobTitleLookupItem`: so `id`, `name` e `status` (SPEC-022)."""
+
+    return {
+        "id": job_title.job_title_id,
+        "name": job_title.name,
+        "status": job_title.status.value,
+    }

@@ -30,7 +30,30 @@ class FileInQuarantineError(Exception):
 
 
 class FileContentNotReceivedError(Exception):
-    """O registro existe, mas o binario ainda nao chegou ao armazenamento."""
+    """O registro existe, mas o binario ainda nao chegou ao armazenamento.
+
+    Em `completeFileUpload`, HTTP 409, `FILE_CONTENT_NOT_RECEIVED` (SPEC-001).
+    """
+
+
+class FileUploadClosedError(Exception):
+    """O envio do registro ja foi encerrado: a verificacao comecou, ou o arquivo foi
+    liberado ou removido (`renewFileUploadUrl`, SPEC-001).
+
+    HTTP 409, `FILE_UPLOAD_CLOSED`.
+    """
+
+
+class InvalidFileInputError(Exception):
+    """Detalhe do envio recusado pela politica da finalidade (SPEC-001).
+
+    HTTP 400, `VALIDATION_ERROR`, com o campo recusado em `details.field` e sem o valor
+    recebido (ADR-011).
+    """
+
+    def __init__(self, field: str) -> None:
+        super().__init__(field)
+        self.field = field
 
 
 class ImageNotConvertibleError(Exception):

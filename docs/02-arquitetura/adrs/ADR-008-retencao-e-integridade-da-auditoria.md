@@ -4,7 +4,7 @@ status: aprovado
 identificador: ADR-008
 decisao: aceito
 area: arquitetura
-atualizado_em: 2026-12-04
+atualizado_em: 2026-12-09
 tags:
   - tipo/adr
   - status/aprovado
@@ -19,6 +19,7 @@ tags:
 | Status | Aceito |
 | Data | 2026-09-23 |
 | Decisores | Tech Lead |
+| Revisão | Revisão de 2026-12-09: categoria "Acesso excepcional a arquivos", conforme o [ADR-054 — Modelo de acesso às pastas de Arquivos](ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md) |
 
 ## Contexto
 
@@ -34,6 +35,7 @@ Os eventos de autenticação contêm identificadores, endereço IP e outros dado
 | ---------------------- | ------------------------------------------------------------------- | -------- |
 | Segurança              | Login, falha de autenticação, sessão, renovação, autorização negada | 5 anos   |
 | Alterações de cadastro | Criação, edição, movimentação e inativação de registros             | 5 anos   |
+| Acesso excepcional a arquivos | Acesso de emergência do `admin` às pastas (abertura, fim e cada arquivo acessado) e acesso individual a pasta ou arquivo (concessão, retirada e vencimento), conforme o [ADR-054](ADR-054-modelo-de-acesso-as-pastas-de-arquivos.md) | 5 anos |
 | Log técnico            | Registro de aplicação e infraestrutura sem valor probatório         | 90 dias  |
 
 Os cinco anos acompanham o prazo prescricional comum no Brasil e ficam sujeitos à validação jurídica e à política corporativa da Rede Andrade, que podem ajustá-lo.

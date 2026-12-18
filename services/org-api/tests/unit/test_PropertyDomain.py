@@ -44,9 +44,14 @@ def test_PropertyDerivaNomeDaUfERegiaoDoStateCode() -> None:
     assert prop.region == "south"
 
 
-def test_PropertyAtivaEEmImplantacaoAceitamNovosVinculos() -> None:
+def test_PropertyStatusSoTemAtivaEInativa() -> None:
+    """Sem "Em implantacao" (ADR-037; SPEC-005, cenario 5)."""
+
+    assert [status.value for status in PropertyStatus] == ["active", "inactive"]
+
+
+def test_PropertyAtivaAceitaNovosVinculos() -> None:
     assert _property(PropertyStatus.ACTIVE).accepts_new_links is True
-    assert _property(PropertyStatus.IMPLEMENTATION).accepts_new_links is True
 
 
 def test_PropertyInativaNaoAceitaNovosVinculos() -> None:
@@ -78,14 +83,17 @@ def test_WithDataSubstituiOsDadosEditaveisSemTrocarOIdentificador() -> None:
     assert updated.data.name == "Sede Nova"
 
 
-def test_PropertyUpdatePreservaOTipoAtualEAplicaOsDemaisCampos() -> None:
-    """O tipo e imutavel depois do cadastro (revisao de 2026-10-05 do ADR-017)."""
+@pytest.mark.parametrize("status", [PropertyStatus.ACTIVE, PropertyStatus.INACTIVE])
+def test_PropertyUpdatePreservaOTipoEASituacaoAtuaisEAplicaOsDemaisCampos(
+    status: PropertyStatus,
+) -> None:
+    """O tipo e imutavel depois do cadastro (revisao de 2026-10-05 do ADR-017), e a
+    situacao so muda por inativar e reativar (ADR-037)."""
 
-    current = _property().data
+    current = _property(status).data
     changes = PropertyUpdate(
         name="Sede Londrina",
         document=current.document,
-        status=PropertyStatus.IMPLEMENTATION,
         state_code="PR",
         city="Londrina",
         zip_code="86000000",
@@ -97,13 +105,14 @@ def test_PropertyUpdatePreservaOTipoAtualEAplicaOsDemaisCampos() -> None:
 
     assert data.type is PropertyType.HEADQUARTERS
     assert data.name == "Sede Londrina"
-    assert data.status is PropertyStatus.IMPLEMENTATION
+    assert data.status is status
     assert data.city == "Londrina"
     assert data.phone == "4333330000"
 
 
-def test_PropertyUpdateNaoTemCampoDeTipo() -> None:
+def test_PropertyUpdateNaoTemCampoDeTipoNemDeSituacao() -> None:
     assert "type" not in PropertyUpdate.__dataclass_fields__
+    assert "status" not in PropertyUpdate.__dataclass_fields__
 
 
 def test_PropriedadeNovaComecaNaVersaoUm() -> None:

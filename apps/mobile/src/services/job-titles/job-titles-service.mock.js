@@ -4,15 +4,18 @@ import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
 import { mockLatency } from "../mocks/mock-latency";
 import {
   JOB_TITLE_STATUS,
+  JOB_TITLE_STATUS_FILTER,
   JOB_TITLES_MAX_PAGE_SIZE,
   JOB_TITLES_PAGE_SIZE,
   MOCK_JOB_TITLE_ERROR_NAME,
-  MOCK_JOB_TITLE_LINKED_USERS,
+  isMockJobTitleUsersServiceAvailable,
 } from "../mocks/fixtures/job-titles-fixtures";
 import {
   addJobTitleRecord,
   allJobTitleRecords,
+  cancelJobTitleInvitations,
   findJobTitleRecord,
+  jobTitleUsage,
   saveJobTitleRecord,
 } from "../mocks/job-titles-store";
 import { sectorIdsListingJobTitle } from "../mocks/sector-job-titles-store";
@@ -82,8 +85,12 @@ function sectorTypesOf(jobTitle) {
 }
 
 /**
- * `listJobTitles`: paginado por página e tamanho e ordenado por nome (ADR-020).
- * Sem `status`, os inativos ficam de fora; `search` procura trecho do nome;
+ * `listJobTitles`: paginado por página e tamanho e ordenado por nome (ADR-020)
+ * ou pela data de cadastro (`sortBy=createdAt`). O cargo do mock não guarda a
+ * data de cadastro: a posição invertida no store conta como a ordem de
+ * cadastro, e os cadastrados na execução são os mais novos.
+ * Sem `status`, os inativos ficam de fora, e `all` traz ativos e inativos
+ * (SPEC-007, D1); `search` procura trecho do nome;
  * `sectorType` considera os setores que listam o cargo (TASK-ORG-017);
  * `descendantOf` devolve os cargos inferiores e, se o cargo não existir, página
  * vazia. `pageSize` acima de 100 é 400. Exige `structures.jobTitles.read`.
@@ -98,6 +105,7 @@ export async function listJobTitles(
     status,
     sectorType,
     descendantOf,
+    sortBy = "name",
     sortOrder = "asc",
   } = {},
   { roles } = {},
@@ -109,7 +117,7 @@ export async function listJobTitles(
   if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > JOB_TITLES_MAX_PAGE_SIZE) {
     throw validationError("pageSize");
   }
-  if (status && !Object.values(JOB_TITLE_STATUS).includes(status)) {
+  if (status && !Object.values(JOB_TITLE_STATUS_FILTER).includes(status)) {
     throw validationError("status");
   }
 
@@ -122,10 +130,16 @@ export async function listJobTitles(
   }
 
   const descendants = descendantOf ? descendantIdsOf(descendantOf) : null;
-  const filtered = allJobTitleRecords().filter((jobTitle) => {
-    const matchesStatus = status
-      ? jobTitle.status === status
-      : jobTitle.status !== JOB_TITLE_STATUS.INACTIVE;
+  // `allJobTitleRecords` traz primeiro os cadastrados na execução, do mais novo
+  // ao mais antigo: a posição invertida serve de ordem de cadastro.
+  const records = allJobTitleRecords();
+  const createdRank = new Map(
+    records.map((jobTitle, index) => [jobTitle.id, records.length - index]),
+  );
+  const filtered = records.filter((jobTitle) => {
+    const matchesStatus =
+      status === JOB_TITLE_STATUS_FILTER.ALL ||
+      (status ? jobTitle.status === status : jobTitle.status !== JOB_TITLE_STATUS.INACTIVE);
     const matchesSearch =
       !normalizedSearch || normalizeSearchValue(jobTitle.name).includes(normalizedSearch);
     const matchesSectorType = !sectorType || sectorTypesOf(jobTitle).includes(sectorType);
@@ -133,7 +147,10 @@ export async function listJobTitles(
 
     return matchesStatus && matchesSearch && matchesSectorType && matchesDescendant;
   }).sort((a, b) => {
-    const order = a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" });
+    const order =
+      sortBy === "createdAt"
+        ? createdRank.get(a.id) - createdRank.get(b.id)
+        : a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" });
     return sortOrder === "desc" ? -order : order;
   });
 
@@ -292,8 +309,13 @@ export async function updateJobTitleParent(id, { parentJobTitleId } = {}, { role
 }
 
 /**
- * `inactivateJobTitle`. Recusada com ocupantes ativos ou convites pendentes
- * (RN-ORG-84 e RN-ORG-100) ou com cargos inferiores ativos (ADR-030). O cargo
+ * `inactivateJobTitle`, conforme o contrato (TASK-DOC-066; SPEC-007, D12). Só os
+ * ocupantes ativos bloqueiam (RN-ORG-84), com 409 `JOB_TITLE_HAS_LINKED_USERS`,
+ * `details.linkedUsersCount` e, à parte, `details.effects` com os convites que
+ * seriam cancelados e os cargos diretamente abaixo, presentes mesmo com 0. Sem
+ * ocupantes, inativa: cancela os convites pendentes do cargo e passa cada cargo
+ * diretamente abaixo ao cargo superior do inativado, ou ao topo. Com o Serviço
+ * de Usuários fora do ar, 503 `SERVICE_UNAVAILABLE`, e nada muda. O cargo
  * inativo continua nas listas dos setores, sem poder ser escolhido de novo.
  */
 export async function inactivateJobTitle(id, { roles } = {}) {
@@ -310,27 +332,36 @@ export async function inactivateJobTitle(id, { roles } = {}) {
     });
   }
 
-  const linked = MOCK_JOB_TITLE_LINKED_USERS[current.id];
-  if (linked && (linked.linkedUsersCount > 0 || linked.pendingInvitationsCount > 0)) {
+  if (!isMockJobTitleUsersServiceAvailable()) {
+    throw new ApiRequestError("Serviço indisponível.", {
+      status: 503,
+      code: "SERVICE_UNAVAILABLE",
+    });
+  }
+
+  const usage = jobTitleUsage(current.id);
+  const subordinates = allJobTitleRecords().filter(
+    (jobTitle) => jobTitle.parentJobTitleId === current.id,
+  );
+
+  if (usage.linkedUsersCount > 0) {
     throw new ApiRequestError("O cargo possui ocupantes ativos.", {
       status: 409,
       code: "JOB_TITLE_HAS_LINKED_USERS",
-      details: { ...linked },
+      details: {
+        linkedUsersCount: usage.linkedUsersCount,
+        effects: {
+          pendingInvitationsCount: usage.pendingInvitationsCount,
+          subordinatesCount: subordinates.length,
+        },
+      },
     });
   }
 
-  const subordinatesCount = allJobTitleRecords().filter(
-    (jobTitle) =>
-      jobTitle.parentJobTitleId === current.id && jobTitle.status === JOB_TITLE_STATUS.ACTIVE,
-  ).length;
-
-  if (subordinatesCount > 0) {
-    throw new ApiRequestError("O cargo possui cargos inferiores ativos.", {
-      status: 409,
-      code: "JOB_TITLE_HAS_ACTIVE_SUBORDINATES",
-      details: { subordinatesCount },
-    });
-  }
+  cancelJobTitleInvitations(current.id);
+  subordinates.forEach((jobTitle) =>
+    saveJobTitleRecord(jobTitle, { parentJobTitleId: current.parentJobTitleId ?? null }),
+  );
 
   return saveJobTitleRecord(current, { status: JOB_TITLE_STATUS.INACTIVE });
 }

@@ -6,7 +6,7 @@ aliases:
 status: aprovado
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-11-12
+atualizado_em: 2026-11-27
 tags:
   - tipo/regra
   - status/aprovado
@@ -239,7 +239,7 @@ O usuário deve ser bloqueado quando atingir o limite vigente de tentativas cons
 
 Requisito relacionado: `RF-AUTH-06` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
-> **PENDENTE:** validar a proposta legada de 5 tentativas consecutivas e definir o critério de contagem.
+O limite vigente é de 5 tentativas inválidas consecutivas, de qualquer origem. A contagem é zerada pelo login bem-sucedido, pelo fim do bloqueio, por 15 minutos sem nova tentativa inválida e pela redefinição de senha concluída, conforme o [ADR-041 — Bloqueio de login por tentativas inválidas](../../02-arquitetura/adrs/ADR-041-bloqueio-de-login-por-tentativas-invalidas.md).
 
 ### RN-AUTH-15 — Duração limitada do bloqueio
 
@@ -247,7 +247,7 @@ O bloqueio por tentativas inválidas deve possuir duração limitada.
 
 Requisito relacionado: `RF-AUTH-06` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
-> **PENDENTE:** validar a proposta legada de 5 minutos e definir a forma de recuperação.
+O bloqueio dura 5 minutos. Ele termina antes disso quando a pessoa conclui a redefinição de senha, conforme o [ADR-041 — Bloqueio de login por tentativas inválidas](../../02-arquitetura/adrs/ADR-041-bloqueio-de-login-por-tentativas-invalidas.md).
 
 ## Auditoria de login
 

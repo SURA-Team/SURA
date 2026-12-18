@@ -10,6 +10,7 @@ from auth_api.api.dependencies import (
     get_auth_settings,
     get_rate_limiter,
 )
+from auth_api.application.ports.login_lockout import LoginLockoutUnavailableError
 from auth_api.domain.refresh_token import RefreshTokenStatus
 from auth_api.domain.session import SessionStatus
 from auth_api.settings import AuthSettings
@@ -546,3 +547,49 @@ def test_auth_password_reset_rate_limit_por_ip_bloqueia_e_nao_chama_service(
     for token in tokens:
         assert token not in keys
         assert token not in responses[2].text
+
+def test_auth_password_verify_code_falha_fechado_quando_rate_limiter_falha(
+    auth_http_context,
+) -> None:
+    # US4-C2, FR-006 (SPEC-003, T034).
+    counting_service = CountingAuthService()
+    auth_http_context.Client.app.dependency_overrides[get_auth_service] = lambda: counting_service
+    auth_http_context.Client.app.dependency_overrides[get_rate_limiter] = lambda: FailingRateLimiter()
+
+    response = auth_http_context.Client.post(
+        "/api/v1/auth/password/verify-code",
+        json={"email": "alice@example.com", "code": "123456"},
+    )
+
+    _assert_rate_limit_unavailable(response)
+    assert counting_service.VerifyPasswordCodeCalls == []
+
+
+def test_auth_login_com_bloqueio_vencido_e_redis_fora_segue_503(
+    auth_http_lockout_context,
+) -> None:
+    # Caso de borda da SPEC-003: o fim do bloqueio nao libera o login sem contagem (T034).
+    context = auth_http_lockout_context
+    context.PasswordService.VerificationResult = False
+    for _ in range(5):
+        context.Client.post(
+            "/api/v1/auth/login",
+            json={"email": context.User.email, "password": "errada", "deviceIdentifier": "d-1"},
+        )
+    context.PasswordService.VerificationResult = True
+    context.Clock.CurrentTime += timedelta(seconds=301)
+    chamadas_antes = context.PasswordService.VerificationCalls
+
+    def reserve_indisponivel(fp: str):
+        del fp
+        raise LoginLockoutUnavailableError("redis fora do ar em teste")
+
+    context.LoginLockout.reserve = reserve_indisponivel
+
+    response = context.Client.post(
+        "/api/v1/auth/login",
+        json={"email": context.User.email, "password": "senha-segura", "deviceIdentifier": "d-1"},
+    )
+
+    _assert_rate_limit_unavailable(response)
+    assert context.PasswordService.VerificationCalls == chamadas_antes

@@ -17,7 +17,10 @@ from sura_common.responses import build_error_response
 
 from files_api.api.internal_auth import ServiceNotAllowedError
 from files_api.application.errors import (
+    FileContentNotReceivedError,
     FileInQuarantineError,
+    FileUploadClosedError,
+    InvalidFileInputError,
     PermissionDeniedError,
     StoredFileNotFoundError,
 )
@@ -41,6 +44,10 @@ FILE_NOT_FOUND_CODE = "FILE_NOT_FOUND"
 FILE_NOT_FOUND_MESSAGE = "Arquivo não encontrado."
 FILE_IN_QUARANTINE_CODE = "FILE_IN_QUARANTINE"
 FILE_IN_QUARANTINE_MESSAGE = "O arquivo ainda está em verificação."
+FILE_UPLOAD_CLOSED_CODE = "FILE_UPLOAD_CLOSED"
+FILE_UPLOAD_CLOSED_MESSAGE = "O envio deste arquivo já foi encerrado."
+FILE_CONTENT_NOT_RECEIVED_CODE = "FILE_CONTENT_NOT_RECEIVED"
+FILE_CONTENT_NOT_RECEIVED_MESSAGE = "O conteúdo do arquivo ainda não foi recebido."
 
 
 def error_response(
@@ -137,7 +144,37 @@ def register_error_handlers(app: FastAPI) -> None:
             FILE_IN_QUARANTINE_MESSAGE,
         )
 
+    async def on_invalid_file_input(request: Request, exc: InvalidFileInputError) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_400_BAD_REQUEST,
+            VALIDATION_ERROR_CODE,
+            VALIDATION_ERROR_MESSAGE,
+            {"field": exc.field},
+        )
+
+    async def on_upload_closed(request: Request, exc: FileUploadClosedError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            FILE_UPLOAD_CLOSED_CODE,
+            FILE_UPLOAD_CLOSED_MESSAGE,
+        )
+
+    async def on_content_not_received(
+        request: Request, exc: FileContentNotReceivedError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            FILE_CONTENT_NOT_RECEIVED_CODE,
+            FILE_CONTENT_NOT_RECEIVED_MESSAGE,
+        )
+
     app.add_exception_handler(RequestValidationError, on_request_validation)
+    app.add_exception_handler(InvalidFileInputError, on_invalid_file_input)
+    app.add_exception_handler(FileUploadClosedError, on_upload_closed)
+    app.add_exception_handler(FileContentNotReceivedError, on_content_not_received)
     app.add_exception_handler(StoredFileNotFoundError, on_file_not_found)
     app.add_exception_handler(FileInQuarantineError, on_file_in_quarantine)
     app.add_exception_handler(ValidationError, on_validation)

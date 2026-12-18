@@ -43,6 +43,11 @@ STRUCTURE = "estrutura-organizacional"
 AUTH = "autenticacao-e-acessos"
 USERS = "usuarios"
 FILES = "arquivos"
+CHAT = "chat"
+TASKS = "gerenciamento-de-tarefas"
+# Servico fora do cadastro da Auth API: unico chamador recusado por `registerPermissionCatalog`,
+# que aceita todos os servicos do SURA.
+UNREGISTERED = "servico-sem-cadastro"
 # O `users-api` nao tem um SURA_ENV proprio de homologacao: ela roda como `production`.
 PROTECTED_ENVS = ["development", "production"]
 ISSUER = ServiceTokenIssuer()
@@ -66,6 +71,7 @@ REQUESTS: dict[str, tuple[str, str, dict[str, Any]]] = {
         {"params": {"propertyId": "p-1"}},
     ),
     "listPropertyManagerCandidates": ("GET", "/api/v1/users/property-manager-candidates", {}),
+    "lookupUsersByIds": ("GET", "/api/v1/users/lookup", {"params": {"id": "user-1"}}),
     "findUserIdentityByEmail": (
         "GET",
         "/api/v1/users/identity",
@@ -74,6 +80,8 @@ REQUESTS: dict[str, tuple[str, str, dict[str, Any]]] = {
     "getUserIdentity": ("GET", "/api/v1/users/user-1/identity", {}),
     "getUserOfficialLink": ("GET", "/api/v1/users/user-1/official-link", {}),
     "getUserAuthorization": ("GET", "/api/v1/users/user-1/authorization", {}),
+    "listUserDirectory": ("GET", "/api/v1/users/directory", {}),
+    "lookupUserDirectory": ("GET", "/api/v1/users/directory/lookup", {"params": {"id": "user-1"}}),
     "registerPermissionCatalog": (
         "PUT",
         "/api/v1/permission-catalogs/users",
@@ -126,7 +134,8 @@ def resolver(client: TestClient) -> RecordingResolver:
 
 
 def _use_environment(env: str, fetch_jwks: Any = ISSUER.jwks) -> None:
-    settings = load_users_settings({"SURA_ENV": env})
+    # Fora de local e test, o users-api nao sobe sem o segredo do token de servico (T086).
+    settings = load_users_settings({"SURA_ENV": env, "SERVICE_CLIENT_SECRET": "segredo-de-teste"})
     verifier = ServiceTokenVerifier(
         fetch_jwks=fetch_jwks, issuer=settings.jwt_issuer, audience=SERVICE_IDENTIFIER
     )
@@ -170,12 +179,15 @@ def test_ListaDeConsumidoresEAMesmaDoContratoDeUsuarios() -> None:
         "countSectorUserLinks": {STRUCTURE},
         "listPropertyJobTitles": {STRUCTURE},
         "listPropertyManagerCandidates": {STRUCTURE},
+        "lookupUsersByIds": {STRUCTURE, FILES},
         "getUserOfficialLink": {STRUCTURE},
         "findUserIdentityByEmail": {AUTH},
         "getUserIdentity": {AUTH},
         "getUserAuthorization": {AUTH},
+        "listUserDirectory": {CHAT, TASKS},
+        "lookupUserDirectory": {CHAT, TASKS},
         # "todos os servicos do SURA, cada um para o proprio prefixo".
-        "registerPermissionCatalog": {AUTH, USERS, STRUCTURE, FILES},
+        "registerPermissionCatalog": {AUTH, USERS, STRUCTURE, FILES, CHAT, TASKS},
     }
     assert set(REQUESTS) == set(INTERNAL_OPERATION_CONSUMERS)
 
@@ -232,7 +244,7 @@ def test_ServicoForaDaListaDeConsumidoresRetorna403(
     _use_environment("production")
     outsider = next(
         service
-        for service in (FILES, AUTH, "chat")
+        for service in (FILES, AUTH, CHAT, UNREGISTERED)
         if service not in INTERNAL_OPERATION_CONSUMERS[operation]
     )
 
@@ -302,7 +314,11 @@ def test_EmLocalETestOTokenDeServicoNaoEExigido(
 def test_JwkSetELidoNoCaminhoDaAuthApiSemDuplicarOPrefixo() -> None:
     # Valor do Compose: `AUTH_API_BASE_URL` ja termina em `/api/v1`.
     settings = load_users_settings(
-        {"SURA_ENV": "production", "AUTH_API_BASE_URL": "http://auth-api:8000/api/v1"}
+        {
+            "SURA_ENV": "production",
+            "AUTH_API_BASE_URL": "http://auth-api:8000/api/v1",
+            "SERVICE_CLIENT_SECRET": "segredo-de-teste",
+        }
     )
     urls: list[str] = []
 

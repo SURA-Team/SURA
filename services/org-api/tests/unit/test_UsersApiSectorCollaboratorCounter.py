@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 import pytest
 from users_api_sector_stub import UsersApiSectorStub
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.sector_collaborator_counter import (
     SectorCollaboratorCountUnavailableError,
 )
@@ -44,7 +45,7 @@ def _property(
             ),
             created_at=NOW,
             updated_at=NOW,
-        )
+        ), NO_HISTORY
     )
 
 

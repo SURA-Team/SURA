@@ -4,6 +4,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
+from history_support import HistoryNames, history_recorder
+
 from org_api.application.ports.sector_collaborator_counter import (
     SectorCollaboratorCountUnavailableError,
 )
@@ -19,6 +21,7 @@ from org_api.domain.permissions import (
 from org_api.infrastructure.audit import InMemoryAuditTrail
 from org_api.infrastructure.repositories import (
     InMemoryCodeSequence,
+    InMemoryHistoryRepository,
     InMemoryPropertyRepository,
     InMemoryPropertyTypeSectorRepository,
     InMemorySectorRepository,
@@ -62,6 +65,8 @@ class SectorContext:
     type_sectors: InMemoryPropertyTypeSectorRepository
     properties: InMemoryPropertyRepository
     collaborators: FakeSectorCollaboratorCounter
+    history: InMemoryHistoryRepository
+    history_names: HistoryNames
 
 
 def sector_principal(*codes: str, user_id: str = "user-1") -> Principal:
@@ -76,7 +81,9 @@ SECTOR_ADMIN = sector_principal(SECTORS_READ, SECTORS_CREATE, SECTORS_UPDATE)
 
 def build_sector_context() -> SectorContext:
     audit = InMemoryAuditTrail()
-    repository = InMemorySectorRepository()
+    history = InMemoryHistoryRepository()
+    history_names = HistoryNames()
+    repository = InMemorySectorRepository(history=history)
     links = FakeSectorLinkInspector()
     type_sectors = InMemoryPropertyTypeSectorRepository(repository)
     properties = InMemoryPropertyRepository()
@@ -85,6 +92,7 @@ def build_sector_context() -> SectorContext:
     service = SectorService(
         repository=repository,
         audit_trail=audit,
+        history_recorder=history_recorder(history_names),
         link_inspector=links,
         property_type_sectors=type_sectors,
         property_counter=properties,
@@ -102,4 +110,6 @@ def build_sector_context() -> SectorContext:
         type_sectors=type_sectors,
         properties=properties,
         collaborators=collaborators,
+        history=history,
+        history_names=history_names,
     )

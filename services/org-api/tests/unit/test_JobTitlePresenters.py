@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import datetime, timedelta, timezone
 
 from job_title_fixtures import make_job_title
 
@@ -21,6 +22,7 @@ def test_CargoComDescricaoTemTodosOsCampos() -> None:
         "description": "Atende.",
         "status": "active",
         "parentJobTitleId": None,
+        "updatedAt": "2026-10-14T09:01:00Z",
     }
 
 
@@ -38,6 +40,28 @@ def test_CargoInativoApresentaASituacao() -> None:
     assert present_job_title(make_job_title(1, status=JobTitleStatus.INACTIVE))["status"] == (
         "inactive"
     )
+
+
+def test_UpdatedAtDoCargoRecemCriadoEIgualACriacaoEmUtcComZ() -> None:
+    job_title = make_job_title(1)
+
+    assert job_title.updated_at == job_title.created_at
+    assert present_job_title(job_title)["updatedAt"] == "2026-10-14T09:01:00Z"
+
+
+def test_UpdatedAtConverteOutroFusoParaUtc() -> None:
+    local = datetime(2026, 10, 14, 6, 30, 15, tzinfo=timezone(timedelta(hours=-3)))
+    job_title = replace(make_job_title(1), updated_at=local)
+
+    assert present_job_title(job_title)["updatedAt"] == "2026-10-14T09:30:15Z"
+
+
+def test_UpdatedAtSemFusoETratadoComoUtc() -> None:
+    # Sem fuso de proposito: o banco pode devolver o instante sem `tzinfo`.
+    naive = datetime(2026, 10, 15, 12, 0)  # noqa: DTZ001
+    job_title = replace(make_job_title(1), updated_at=naive)
+
+    assert present_job_title(job_title)["updatedAt"] == "2026-10-15T12:00:00Z"
 
 
 def test_ListagemTemItensEPaginacao() -> None:

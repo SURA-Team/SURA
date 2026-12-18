@@ -57,6 +57,20 @@ def test_ConsultaOVinculoSemTokenEComCorrelacao() -> None:
     assert request.headers["X-Correlation-ID"] == "corr-1"
 
 
+def test_VinculoEConsultadoUmaVezPorRequisicao() -> None:
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        return _ok({"id": request.url.path.split("/")[-2], "officialLink": LINK})
+
+    reader = _reader(handler)
+
+    assert reader.official_link("user-1") == reader.official_link("user-1")
+    reader.official_link("user-2")
+    assert len(calls) == 2
+
+
 def test_SemOfficialLinkDevolveNone() -> None:
     assert _reader(lambda _: _ok({"id": "user-1"})).official_link("user-1") is None
 

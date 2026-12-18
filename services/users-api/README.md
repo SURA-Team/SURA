@@ -15,6 +15,7 @@ Serviço de Usuários do SURA. Nesta versão, expõe à Auth API as duas consult
 | `countSectorUserLinks` | `GET /api/v1/users/sector-link-counts?sectorId=&propertyId=` (cada um repetido, até 100) | Estrutura Organizacional |
 | `listPropertyJobTitles` | `GET /api/v1/users/property-job-titles?propertyId=` (repetido, até 100) | Estrutura Organizacional |
 | `listPropertyManagerCandidates` | `GET /api/v1/users/property-manager-candidates?query=&limit=` | Estrutura Organizacional |
+| `lookupUsersByIds` | `GET /api/v1/users/lookup?id=&propertyId=` (`id` repetido, até 100) | Estrutura Organizacional |
 | `listRoles` | `GET /api/v1/roles?page=&pageSize=` | aplicativo |
 | `getRole` | `GET /api/v1/roles/{code}` | aplicativo |
 | `replaceRolePermissions` | `PUT /api/v1/roles/{code}/permissions` | aplicativo |
@@ -24,6 +25,10 @@ Serviço de Usuários do SURA. Nesta versão, expõe à Auth API as duas consult
 | `completeMyRegistration` | `POST /api/v1/users/me/registration` | aplicativo, pelo gateway |
 | `transferUser` | `POST /api/v1/users/{id}/transfer` | aplicativo, pelo gateway |
 | Health check | `GET /health` | — |
+
+`lookupUsersByIds` devolve `id`, `name` e `managerCandidate` de cada identificador encontrado, em qualquer situação, com o mesmo critério de candidato de `listPropertyManagerCandidates`, inclusive o `propertyId` (SPEC-013, SPEC-020).
+
+Na transferência para outra propriedade e na inativação, o serviço consulta `checkUserPropertyManagerChange` em Estrutura Organizacional antes de gravar e chama `applyUserPropertyManagerChange` antes do commit, com o identificador da transferência ou o `inactivationId` como chave (SPEC-013, ADR-040). Os bloqueios voltam como 409 `USER_IS_LAST_PROPERTY_MANAGER` e `USER_IS_PRIMARY_PROPERTY_MANAGER`, e o aviso de limite, em `warnings` da transferência. Se o commit falhar depois do `apply`, o log JSON `property_managers_applied_without_commit` traz a chave, para a correção manual.
 
 As consultas de identidade devolvem só `id`, `email` e `status`. O serviço não guarda nem recebe senha: a credencial fica na Auth API. O e-mail é gravado em minúsculas e comparado de forma exata. O log de acesso troca os valores da query string por `***`, para não gravar o e-mail.
 
@@ -82,7 +87,7 @@ O log da falha do ViaCEP não grava o CEP consultado.
 
 ### Transferência
 
-`transferUser` (`POST /api/v1/users/{id}/transfer`, [TASK-USER-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-017-transferir-usuario.md)) troca o vínculo oficial pelo destino do corpo e devolve o usuário como no `getUser`. O vínculo vigente continua em `user_official_links`, um por usuário; o anterior vai para `user_official_link_history`, com `ended_at` e `ended_by`, na mesma transação.
+`transferUser` (`POST /api/v1/users/{id}/transfer`, [TASK-USER-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-017-transferir-usuario.md)) troca o vínculo oficial pelo destino do corpo e devolve o usuário com os campos do `getUser`, menos os dados pessoais: só o e-mail, sempre completo. A máscara do [ADR-055](../../docs/02-arquitetura/adrs/ADR-055-mascaramento-de-dados-pessoais-em-usuarios.md) nesta resposta é da SPEC-018. O vínculo vigente continua em `user_official_links`, um por usuário; o anterior vai para `user_official_link_history`, com `ended_at` e `ended_by`, na mesma transação.
 
 - Exige `users.users.transfer`. Sem escopo, vale para qualquer destino; com `property` ou `sector`, a origem (vínculo atual) e o destino precisam estar na propriedade (ou na propriedade e no setor) de quem transfere, e o cargo de destino precisa estar abaixo do cargo dele na árvore de cargos. Quem não tem o `admin` só transfere quem está abaixo dele na árvore, e só quem tem o `admin` transfere um `admin` ou um usuário sem vínculo. Recusas respondem 403 `FORBIDDEN`.
 - A árvore vem de `getJobTitleAncestors` do org-api (`GET /job-titles/{id}/ancestors`), pelo mesmo cliente da validação do vínculo; resposta inutilizável responde 503. A transferência do `admin` com a permissão sem escopo não a consulta.
@@ -90,6 +95,14 @@ O log da falha do ViaCEP não grava o CEP consultado.
 - Na troca de cargo, `roles` é obrigatório e substitui os perfis, mantendo o `admin` que o usuário já tenha; a lista vazia só é aceita para quem tem o `admin` (sem ele, 409 `USER_WITHOUT_ROLES`).
 - Em toda transferência, o serviço chama `POST /auth/authorization-cache/invalidations` com o `userId` antes de confirmar a transação e, sem a confirmação, responde 503 sem mudar nada. Depois do commit, repete a chamada como melhor esforço: a falha só gera log.
 - Cada transferência gera o evento de auditoria `UserTransferred`, com o vínculo anterior, o novo e, quando mudam, os perfis.
+
+### Aviso ao Chat
+
+Depois do commit de `completeMyRegistration`, de `transferUser` (só quando a propriedade muda) e de `inactivateUser` (depois de confirmada a revogação), o serviço chama `syncChatMember` do Chat (`PUT /chat/members/{userId}`, `CHAT_API_*` no [`.env.example`](.env.example)), conforme a pesquisa da [SPEC-022](../../specs/022-conversas/research.md), R3.
+
+- O corpo leva o estado atual, lido depois do commit, e não o evento: `active` com a propriedade do vínculo oficial vigente (nula sem vínculo), ou `inactive` sem propriedade. O `effectiveAt` é tomado antes dessa leitura. Usuário em outra situação, como o autocadastro pendente ou o bloqueado, não é enviado.
+- Timeout de 2 segundos, até 3 tentativas e circuit breaker. A falha não desfaz nem impede a operação: vai para o log JSON como `chat_member_sync_failed`, com a correlação e sem dado pessoal, e o Chat corrige a diferença no acesso e na reconciliação.
+- Com `SERVICE_CLIENT_SECRET`, o aviso leva o token de serviço do `usuarios` para o `chat` (ADR-031, T086 da SPEC-022), pedido à Auth API e guardado em cache pelo `ServiceTokenProvider` do `sura-common`. Sem o segredo, o aviso sai sem o token, o que só `local` e `test` aceitam. A falha na Auth API vai para o log com o motivo `service_token_unavailable`. O `X-Correlation-ID` da requisição é repassado.
 
 ## Como rodar
 
