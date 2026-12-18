@@ -365,7 +365,9 @@ nada:
 | Sem `etag` | 428 `PRECONDITION_REQUIRED` |
 | `etag` de uma versão anterior (outra substituição antes) | 412 `PRECONDITION_FAILED` |
 | `sectorIds` ausente, com item que não é texto ou com id inexistente | 400 `VALIDATION_ERROR`, `details.field: "sectorIds"` |
-| Retirar setor com colaboradores em alguma propriedade do tipo | 409 `SECTOR_HAS_LINKED_USERS`, com `details.sectors[].properties[]` (`id`, `name`, `linkedUsersCount`, `pendingInvitationsCount`) |
+| Retirar setor com colaboradores em alguma propriedade do tipo (só o setor que já estava no tipo nas fixtures; o incluído durante a execução não tem usuários nas propriedades do tipo e é retirado) | 409 `SECTOR_HAS_LINKED_USERS`, com `details.sectors[].properties[]` (`id`, `name`, `linkedUsersCount`, `effects.pendingInvitationsCount`) e o total da operação em `details.effects.pendingInvitationsCount` |
+| Retirar setor só com convites pendentes (`MOCK_TYPE_SECTOR_PENDING_INVITATIONS`) | Grava a retirada: convites não impedem (TASK-DOC-066) |
+| Retirar Jurídico da Sede (`MOCK_TYPE_SECTORS_UNAVAILABLE`) | 503 `SERVICE_UNAVAILABLE`, como o Serviço de Usuários fora do ar |
 
 Só setores com zero colaboradores (Qualidade e Marketing) podem ser retirados de
 um tipo; para exercitar a retirada, inclua Qualidade e depois a retire.
@@ -426,12 +428,13 @@ a lista só para leitura; a alteração fica em Vínculos → Setores (TASK-ORG-
 | Sem `etag` / `etag` desatualizado | 428 / 412 |
 | Setor inativo | 409 `SECTOR_ALREADY_INACTIVE` |
 | Cargo inexistente, ou inativo que ainda não estava na lista | 400 `VALIDATION_ERROR`, `details.field: "jobTitleIds"` |
-| Retirar, de setor com colaboradores, cargo com ocupantes ou convites (`MOCK_JOB_TITLE_LINKED_USERS`) | 409 `JOB_TITLE_HAS_LINKED_USERS`, com `details.jobTitles[]` |
+| Retirar, de setor com colaboradores, cargo com ocupantes (`MOCK_JOB_TITLE_LINKED_USERS`) | 409 `JOB_TITLE_HAS_LINKED_USERS`, com `details.jobTitles[]` (`id`, `name`, `linkedUsersCount`, `effects.pendingInvitationsCount`) e o total em `details.effects.pendingInvitationsCount`; cargo só com convites, como o Concierge na Recepção, é retirado |
+| Retirar Auxiliar de Copa da Copa (`MOCK_SECTOR_JOB_TITLES_UNAVAILABLE`) | 503 `SERVICE_UNAVAILABLE` |
 
 A lista gravada vale para o filtro `sectorType` de `listJobTitles`.
 
-Para ver a retirada bloqueada em Vínculos → Setores, desmarque Recepcionista ou
-Concierge na Recepção. Para ver o conflito (412), grave a lista de outro
+Para ver a retirada bloqueada em Vínculos → Setores, desmarque Recepcionista na
+Recepção. Para ver o conflito (412), grave a lista de outro
 aparelho, ou pelo serviço, com a tela aberta.
 
 ### Cargos (TASK-ORG-006 e TASK-ORG-013)
@@ -796,17 +799,19 @@ fazem um colega receber e ler, e `setMockConversationRequestPending` deixa a
 conversa 1 pra 1 em Solicitações para ele: quem enviou recebe
 `viewer.awaitingCounterpartAcceptance` e vê só "entregue" até o aceite.
 
-### Tarefas (SPEC-035)
+### Tarefas (SPEC-035 e SPEC-036)
 
-`src/services/tasks/tasks-service.js` segue `createTask`, `getTask` e
-`listAssigneeOptions` do
+`src/services/tasks/tasks-service.js` segue `createTask`, `getTask`,
+`listAssigneeOptions`, `listMyTasks`, `updateTask`, `changeTaskStatus`,
+`returnTask` e `deleteTask` do
 [Contrato OpenAPI de Gerenciamento de Tarefas](../../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml),
-com a chave do pedido (`Idempotency-Key`) e o contexto de quem pergunta
+com a chave do pedido (`Idempotency-Key`), a versão da tarefa (`If-Match`) nas
+alterações e o contexto de quem pergunta
 (`{ roles, userId }`). O mock (`tasks-service.mock.js`) começa sem tarefas e
 guarda as criadas em memória:
 
-- **Permissões:** todas as contas têm `tasks.tasks.create` e `tasks.tasks.read`,
-  como no backend (ADR-047).
+- **Permissões:** todas as contas têm `tasks.tasks.create`, `tasks.tasks.read` e
+  `tasks.tasks.update`, como no backend (ADR-047).
 - **Lembrete:** sem `assigneeId`, ou com o `id` de quem cria, a tarefa é um
   lembrete (`reminder: true`).
 - **Colegas:** os colaboradores das fixtures do Chat, com a propriedade da
@@ -825,6 +830,17 @@ guarda as criadas em memória:
   `messageId` (frame 35.15).
 - **Atraso:** `overdue` é calculado com o relógio do aparelho, só no mock; no
   servidor, vale o fuso `TASKS_TIME_ZONE`.
+- **Minhas tarefas:** `listMyTasks` monta os blocos (`reminders`, `received` e
+  `sent`), os grupos, a ordem, as contagens e as páginas. As concluídas são as
+  dos últimos 30 dias. Como o mock começa sem tarefas, as três abas abrem vazias
+  até a primeira criação; para ver uma tarefa em **Recebidas**, crie-a com uma
+  conta para um colega da mesma propriedade e entre com a conta dele sem
+  recarregar o aplicativo, porque as tarefas ficam em memória.
+- **Pessoas:** `getTask` devolve quem criou, o responsável e quem devolveu, com
+  o cargo; o item da lista, só a pessoa que o bloco mostra, sem o cargo. As
+  alterações respondem sem as pessoas.
+- **Versão:** cada alteração soma 1 à `version`. O pedido que não muda nada
+  devolve a tarefa sem somar.
 
 | Cenário | Como reproduzir | Resultado |
 | --- | --- | --- |
@@ -836,6 +852,11 @@ guarda as criadas em memória:
 | Nenhum colega | `setTasksMockScenario("empty")` | Lista vazia em `listAssigneeOptions` |
 | Falha ao carregar colegas | `setTasksMockScenario("error")` | HTTP 503 em `listAssigneeOptions` |
 | Tarefa de outra pessoa | Consultar o lembrete de outra conta, ou um `id` inexistente | HTTP 404 `TASK_NOT_FOUND` |
+| Versão antiga | Alterar a tarefa com a `version` de antes de outra alteração | HTTP 412 `PRECONDITION_FAILED` |
+| Alteração sem versão | Alterar a tarefa sem a `version` | HTTP 428 `PRECONDITION_REQUIRED` |
+| Ação que não cabe | O responsável edita a tarefa que outra pessoa criou; excluir tarefa que não é lembrete; devolver lembrete | HTTP 409 `TASK_ACTION_NOT_ALLOWED` |
+| Edição sem campo | Enviar `updateTask` com o corpo vazio | HTTP 400 `VALIDATION_ERROR`, `details.reason = empty_update` |
+| Tarefa devolvida | `returnTask` com o motivo | Sem corpo; quem devolveu deixa de ver a tarefa (404), e quem criou a vê em Enviadas com `returned` |
 
 ## Organização do código
 

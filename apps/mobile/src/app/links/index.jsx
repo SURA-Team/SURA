@@ -173,7 +173,7 @@ export default function LinksScreen() {
     if (!permissionsLoaded) return <LinkLoading count={5} entity="os tipos de vínculo" />;
 
     if (!canSeeLinks(permissions)) {
-      return <LinkNoAccess access="o acesso aos tipos de vínculo" />;
+      return <LinkNoAccess />;
     }
 
     return (

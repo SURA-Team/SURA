@@ -698,6 +698,20 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  # Preenchimento do texto buscável das mensagens antigas (SPEC-033, pesquisa R2), como o
+  # chat-message-purge, mas uma vez só: grava messages.search_text em lotes de
+  # CHAT_SEARCH_BACKFILL_BATCH_SIZE e termina. É idempotente; rodar de novo não muda nada.
+  chat-search-backfill:
+    build: *chat-api-build
+    command: ["python", "-m", "chat_api.jobs.backfill_search_text"]
+    environment:
+      <<: *chat-api-environment
+      CHAT_SEARCH_BACKFILL_BATCH_SIZE: ${CHAT_SEARCH_BACKFILL_BATCH_SIZE:-500}
+    depends_on:
+      chat-api-init:
+        condition: service_completed_successfully
+    restart: "no"
+
   # Gerenciamento de Tarefas (SPEC-035). As migrações rodam com o dono do banco,
   # sura_tarefas; o serviço usa sura_tarefas_app, que só tem as permissões dadas pela
   # migração (D12): por isso o tasks-api sobe só o uvicorn, sem o alembic do Dockerfile.

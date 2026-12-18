@@ -91,7 +91,7 @@ export default function LinkRolesScreen() {
     }
 
     if ((permissionsLoaded && !canRead) || loadState === "forbidden") {
-      return <LinkNoAccess access="a visualização de perfis" />;
+      return <LinkNoAccess />;
     }
 
     if (!permissionsLoaded || loadState === "loading") return <LinkLoading entity="perfis" />;

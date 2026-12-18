@@ -1,8 +1,9 @@
-"""Eventos de auditoria do Servico de Gerenciamento de Tarefas (ADR-008; D12).
+"""Eventos de auditoria do Servico de Gerenciamento de Tarefas (ADR-008; D12 da SPEC-035
+e da SPEC-036).
 
 O evento registra usuario, acao, recurso, resultado, data e hora e identificador de
-correlacao, conforme a secao 7 do HLD geral. Leva identificadores, nunca titulo nem
-descricao da tarefa, token, nome, e-mail ou telefone. O historico funcional da tarefa e
+correlacao, conforme a secao 7 do HLD geral. Leva identificadores, nunca titulo, descricao
+nem motivo da devolucao da tarefa, token, nome, e-mail ou telefone. O historico funcional da tarefa e
 outra coisa e fica em `task_history` (ADR-029).
 """
 
@@ -28,6 +29,11 @@ class AuditAction(str, Enum):
     TASK_ASSIGNEE_CHANGED_BY_SYSTEM = "TaskAssigneeChangedBySystem"
     REMINDER_DELETED_BY_SYSTEM = "ReminderDeletedBySystem"
     TASKS_PURGED = "TasksPurged"
+    # Alteracoes feitas pela pessoa (SPEC-036).
+    TASK_UPDATED = "TaskUpdated"
+    TASK_STATUS_CHANGED = "TaskStatusChanged"
+    TASK_RETURNED = "TaskReturned"
+    REMINDER_DELETED = "ReminderDeleted"
     # Leitura recusada, na categoria `security`.
     TASK_ACCESS_DENIED = "TaskAccessDenied"
     # Acesso negado na rota, na categoria `security`, como no Chat e na Estrutura: o 401
@@ -41,13 +47,17 @@ ACTION_CATEGORIES: dict[AuditAction, AuditCategory] = {
     AuditAction.TASK_ASSIGNEE_CHANGED_BY_SYSTEM: AuditCategory.REGISTRATION_CHANGES,
     AuditAction.REMINDER_DELETED_BY_SYSTEM: AuditCategory.REGISTRATION_CHANGES,
     AuditAction.TASKS_PURGED: AuditCategory.REGISTRATION_CHANGES,
+    AuditAction.TASK_UPDATED: AuditCategory.REGISTRATION_CHANGES,
+    AuditAction.TASK_STATUS_CHANGED: AuditCategory.REGISTRATION_CHANGES,
+    AuditAction.TASK_RETURNED: AuditCategory.REGISTRATION_CHANGES,
+    AuditAction.REMINDER_DELETED: AuditCategory.REGISTRATION_CHANGES,
     AuditAction.TASK_ACCESS_DENIED: AuditCategory.SECURITY,
     AuditAction.ACCESS_TOKEN_VALIDATION_FAILED: AuditCategory.SECURITY,
     AuditAction.ACCESS_FORBIDDEN: AuditCategory.SECURITY,
 }
 
 # Conteudo da tarefa que nunca vai para a auditoria (D12).
-FORBIDDEN_METADATA_KEYS = frozenset({"title", "description"})
+FORBIDDEN_METADATA_KEYS = frozenset({"title", "description", "returnReason"})
 
 
 class InvalidAuditEventError(ValueError):
@@ -70,7 +80,9 @@ class AuditEvent:
 
     def __post_init__(self) -> None:
         if FORBIDDEN_METADATA_KEYS & set(self.metadata):
-            raise InvalidAuditEventError("A auditoria nao leva titulo nem descricao (D12).")
+            raise InvalidAuditEventError(
+                "A auditoria nao leva titulo, descricao nem motivo da devolucao (D12)."
+            )
 
     @property
     def category(self) -> AuditCategory:
