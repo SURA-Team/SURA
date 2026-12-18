@@ -79,7 +79,7 @@ description: "Lista de tarefas da SPEC-037 — Prazos e avisos de tarefa"
 ### Testes
 
 - [ ] T020 [P] [US1] Testes unitários do domínio: 1.2, 1.3, 1.7, horário já passado na criação, prazo no passado, devolvida e tolerância de 2 horas, em `services/tasks-api/tests/unit/test_deadline_notices.py`
-- [ ] T021 [US1] Testes de integração de 1.1, 1.4 (segunda passagem não repete), 1.5 (lembrete), 1.6, 1.7, 1.8, 1.9 e SC-001, com relógio injetado, em `services/tasks-api/tests/integration/test_publish_deadline_notices.py`
+- [ ] T021 [US1] Testes de integração de 1.1, 1.4 (segunda passagem não repete), 1.5 (lembrete), 1.6, 1.7, 1.8, 1.9, SC-001 e o caso de borda do responsável transferido (os avisos passam a quem criou), com relógio injetado, em `services/tasks-api/tests/integration/test_publish_deadline_notices.py`
 
 ### Implementação
 
@@ -101,8 +101,8 @@ description: "Lista de tarefas da SPEC-037 — Prazos e avisos de tarefa"
 
 ### Testes
 
-- [ ] T027 [P] [US3] Testes do push dos oito tipos sem título nem descrição (3.1), sem silêncio de conversa (3.5) em `services/notifications-api/tests/unit/test_task_push.py`, e sem push a inativado ou sessão encerrada (3.6) em `services/notifications-api/tests/integration/test_dispatch_recipients.py`
-- [ ] T028 [P] [US3] Testes do destino `taskDetail`: abre o detalhe, "indisponível" em 403 ou 404 e últimos dados sem internet (3.2) em `apps/mobile/src/services/notifications/__tests__/task-targets.test.js`
+- [ ] T027 [P] [US3] Testes do push dos oito tipos sem título nem descrição (3.1), sem silêncio de conversa (3.5) em `services/notifications-api/tests/unit/test_task_push.py`, e um push só para avisos de prazo do mesmo tipo e horário (TAR 37.03, D10), e sem push a inativado ou sessão encerrada (3.6) em `services/notifications-api/tests/integration/test_dispatch_recipients.py`
+- [ ] T028 [P] [US3] Testes do destino `taskDetail`: abre o detalhe, "indisponível" em 403 ou 404, últimos dados sem internet (3.2) e o push agrupado abrindo a central com o `groupId` em `apps/mobile/src/services/notifications/__tests__/task-targets.test.js`
 - [ ] T029 [P] [US3] Testes do contador na entrada e da marca de novo (3.3) e do lido ao abrir o detalhe (3.4) em `apps/mobile/src/features/tasks/__tests__/task-news.test.js`
 
 ### Implementação

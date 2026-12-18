@@ -91,7 +91,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
   - **#178, SPEC-036:** base desta spec. A devolvida sem responsável, a reabertura e a mudança de prazo desta spec já estão lá.
   - **#216 (ADR-060 e ADR-061, SPEC-040):** o ADR-061 ainda descreve o aviso guardado em Tarefas (itens 5 e 6). Com a decisão D1, o aviso e a guarda de 30 dias são do `notifications-api`; o PR #216 já ajusta isso. Se não ajustar, este PR leva a revisão do ADR-061.
   - **#165, SPEC-028:** o silêncio do Chat não vale para tarefas (FR-009): o `notifications-api` não conhece silêncio, então não há conflito.
-  - **#180 (SPEC-038) e #181 (SPEC-039):** sem efeito nesta spec. As duas citam o ADR-045 no lugar do ADR-047.
+  - **#180 (SPEC-038) e #181 (SPEC-039):** sem efeito nesta spec.
 
 ## Decisões técnicas
 
@@ -127,7 +127,7 @@ Todas são **proposta do Tech Lead no modo direto** (2026-12-18), listadas para 
   - os textos do push e da central de cada tipo e do agrupamento (TAR 37.10) são conferidos com o frame na implementação; o plano usa textos provisórios;
   - o TAR 37.05 (tarefa indisponível) é o NOTIF 40.10 da SPEC-040 ou uma tela própria? Recomendação: reaproveitar a de Notificações;
   - a entrada de Minhas tarefas no menu (TAR 37.07 e 37.08), pendência herdada da SPEC-035 e da SPEC-036.
-- **Specs irmãs:** corrigir o ADR-045 para ADR-047 nas premissas desta spec e das SPEC-038 e SPEC-039, nos PRs #179, #180 e #181.
+- **Specs irmãs:** nada em aberto.
 - **Implantação:** registrar o catálogo `tasks` no `notifications-api` e subir a rotina `publish_deadline_notices`, a cada 60 segundos, e a `publish_notifications`, a cada 30 segundos, em cada ambiente.
 
 ## Dependências
@@ -215,7 +215,7 @@ Os frames não foram abertos neste planejamento. Na implementação, cada tarefa
 
 ## Ajustes sugeridos ao `spec.md`
 
-- Trocar ADR-045 por ADR-047 nas referências e premissas (PR #179).
+- Feito na análise de 2026-12-18: ADR-045 trocado por ADR-047 no `spec.md`.
 - Citar o fuso `TASKS_TIME_ZONE` e a hora do aviso de atraso sem hora quando a PO responder a P1 e a P2.
 
 ## Acompanhamento de complexidade
