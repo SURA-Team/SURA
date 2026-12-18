@@ -134,6 +134,7 @@ export default function TaskFormFields({
         disabled={isLocked}
         editable={!isSubmitting}
         error={TASK_FORM_ERROR_MESSAGES[errors.title]}
+        highlightOnFocus
         hint={titleHint}
         label="TÍTULO"
         maxLength={TASK_TITLE_MAX_LENGTH}
@@ -147,6 +148,7 @@ export default function TaskFormFields({
         editable={!isSubmitting}
         error={TASK_FORM_ERROR_MESSAGES[errors.description]}
         frameInputStyle={isFromTeam ? styles.descriptionFromTeam : undefined}
+        highlightOnFocus
         label="DESCRIÇÃO"
         labelAside={optionalAside}
         maxLength={TASK_DESCRIPTION_MAX_LENGTH}
@@ -214,6 +216,7 @@ export default function TaskFormFields({
             disabled={isLocked}
             editable={!isSubmitting}
             error={TASK_FORM_ERROR_MESSAGES[errors.dueDate]}
+            highlightOnFocus
             icon={isEditing ? "calendar" : undefined}
             keyboardType="number-pad"
             label="PRAZO"
@@ -230,6 +233,7 @@ export default function TaskFormFields({
             disabled={isLocked || !form.dueDate}
             editable={!isSubmitting}
             error={TASK_FORM_ERROR_MESSAGES[errors.dueTime]}
+            highlightOnFocus
             icon={isEditing ? "clock-outline" : undefined}
             keyboardType="number-pad"
             label=" "
