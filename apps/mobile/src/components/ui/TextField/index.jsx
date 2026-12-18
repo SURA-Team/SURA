@@ -206,6 +206,7 @@ export default function TextField({
               error && errorTone === "task" && styles.inputTaskError,
               error && errorStyle,
               disabled && styles.inputDisabled,
+              isFrame && disabled && frameFieldStyles.inputTextDisabled,
               icon && styles.inputWithIconOverlay,
             ]}
             value={value}
@@ -314,6 +315,8 @@ export const frameFieldStyles = StyleSheet.create({
   // recuo do texto (CARG 07.19).
   inputError: { borderWidth: 2, borderColor: colors.frames.error },
   inputErrorSingleLine: { height: 53 },
+  // Campo travado: texto cinza 600 sobre o fundo cinza (TAR 36.19).
+  inputTextDisabled: { color: colors.palette.grey[600] },
   hintText: {
     ...fontVariants.inter.regular,
     fontSize: 13,

@@ -142,7 +142,8 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[900],
   },
   titleDone: { color: colors.palette.grey[500], textDecorationLine: "line-through" },
-  dateRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
+  // Ícone, texto e selo a 6 um do outro (TAR 36.01).
+  dateRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
   date: { flexDirection: "row", alignItems: "center", gap: 6 },
   detail: {
     ...fontVariants.inter.regular,

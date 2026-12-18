@@ -190,6 +190,7 @@ function EditTaskForm({ task, context, leave, canLeave, startsChoosingAssignee }
           onBack={goBack}
           subtitle={TEXTS.subtitle}
           title={task.reminder ? TEXTS.reminderTitle : TEXTS.title}
+          variant="frame"
         />
         {isOffline ? <OfflineBanner message={TEXTS.offline} /> : null}
         {hasServerError ? (
@@ -299,7 +300,7 @@ export default function EditTaskScreen() {
         />
       ) : (
         <View style={styles.content}>
-          <PageHeading onBack={leave} title={TEXTS.title} />
+          <PageHeading onBack={leave} title={TEXTS.title} variant="frame" />
           {hasError ? (
             <StateCard
               action={{

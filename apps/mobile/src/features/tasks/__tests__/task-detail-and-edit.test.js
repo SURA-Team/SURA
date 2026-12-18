@@ -78,8 +78,9 @@ jest.mock("@/services/network/network-service", () => ({
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
-const { Text, TextInput, View } = require("react-native");
+const { StyleSheet, Text, TextInput, View } = require("react-native");
 const Button = require("@/components/ui/Button").default;
+const PageHeading = require("@/components/ui/PageHeading").default;
 const StateCard = require("@/components/ui/StateCard").default;
 const AssigneePicker = require("@/features/tasks/components/AssigneePicker").default;
 const TaskListItem = require("@/features/tasks/components/TaskListItem").default;
@@ -92,6 +93,7 @@ const { isOnline } = require("@/services/network/network-service");
 const { PERMISSIONS } = require("@/services/permissions/permissions-service");
 const tasksService = require("@/services/tasks/tasks-service");
 const tasksMock = require("@/services/tasks/tasks-service.mock");
+const { colors, fontVariants } = require("@/theme");
 const TaskDetailScreen = require("../../../app/tasks/[id]/index").default;
 const EditTaskScreen = require("../../../app/tasks/[id]/edit").default;
 const MyTasksScreen = require("../../../app/tasks/index").default;
@@ -304,6 +306,44 @@ describe("detalhe", () => {
     expect(texts().some((text) => text.includes("14:00"))).toBe(true);
     expect(texts().some((text) => text.startsWith("Criada em "))).toBe(true);
     expect(screen().findByType(TaskSourceLink).props.source).toEqual(SOURCE);
+  });
+
+  it("o aviso de quem não criou, o Voltar e o prazo atrasado seguem os frames", async () => {
+    const task = await createTask({ title: "Levar berço", assigneeId: BRUNO.id });
+    jest.spyOn(tasksService, "getTask").mockResolvedValue({ ...task, overdue: true });
+    await render(BRUNO, ["/tasks", detailPath(task)]);
+
+    // TAR 36.11: fundo lilás, ícone e texto azul-marinho.
+    const note = screen()
+      .findAllByType(Text)
+      .find((node) => node.props.children === ONLY_CREATOR_MESSAGE);
+    expect(StyleSheet.flatten(note.props.style)).toMatchObject({
+      fontSize: 13,
+      lineHeight: 19,
+      color: colors.brand.deep,
+    });
+    const noteBox = screen().find(
+      (node) =>
+        node.type === View &&
+        node.props.style &&
+        StyleSheet.flatten(node.props.style).backgroundColor === colors.palette.primary[50],
+    );
+    expect(StyleSheet.flatten(noteBox.props.style)).toMatchObject({
+      gap: 10,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      borderRadius: 12,
+    });
+    expect(screen().findByType(PageHeading).props.variant).toBe("frame");
+    // TAR 36.21: o prazo atrasado em SemiBold vermelho.
+    const due = screen()
+      .findAllByType(Text)
+      .find((node) => {
+        const style = StyleSheet.flatten(node.props.style);
+
+        return style?.color === colors.tasks.overdue && style.fontSize === 14;
+      });
+    expect(StyleSheet.flatten(due.props.style)).toMatchObject(fontVariants.inter.semiBold);
   });
 
   it("mostra o cargo de cada pessoa (D23)", async () => {
@@ -639,6 +679,11 @@ describe("edição", () => {
     expect(button("Salvando…").props.disabled).toBe(true);
     expect(button("Cancelar").props.disabled).toBe(true);
     expect(input("TÍTULO").props.editable).toBe(false);
+    // TAR 36.19: o texto dos campos travados fica cinza 600.
+    expect(StyleSheet.flatten(input("TÍTULO").props.style).color).toBe(colors.palette.grey[600]);
+    expect(screen().findAllByType(PageHeading).every((node) => node.props.variant === "frame")).toBe(
+      true,
+    );
     // Sair não desfaz a mudança: a tela espera a resposta.
     await press(pressable("Voltar"));
     expect(path()).toBe(editPath(task));

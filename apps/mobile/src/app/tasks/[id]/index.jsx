@@ -8,12 +8,7 @@ import Icon from "@/components/ui/Icon";
 import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
-import {
-  ActionBar,
-  FLOATING_NOTICE_TONES,
-  InfoNote,
-  OfflineBanner,
-} from "@/features/chat/components/ChatParts";
+import { ActionBar, FLOATING_NOTICE_TONES, OfflineBanner } from "@/features/chat/components/ChatParts";
 import ReturnTaskSheet from "@/features/tasks/components/ReturnTaskSheet";
 import TaskSourceLink from "@/features/tasks/components/TaskSourceLink";
 import TaskStatusBadge from "@/features/tasks/components/TaskStatusBadge";
@@ -27,6 +22,7 @@ import {
 } from "@/features/tasks/task-actions-model";
 import { taskButtonStyles } from "@/features/tasks/task-button-styles";
 import { requestTaskChange } from "@/features/tasks/task-change-request";
+import { taskOfflineBannerStyles } from "@/features/tasks/task-offline-banner-styles";
 import {
   assigneeLineOf,
   boxLabelOf,
@@ -161,12 +157,18 @@ function TaskData({ task, userId }) {
   );
 }
 
-/** Aviso amarelo no corpo da tela (TAR 36.15 e, com o motivo da devolução, 36.24). */
-function AttentionNote({ message, icon = "alert-triangle", ...props }) {
+/**
+ * Aviso amarelo no corpo da tela (TAR 36.15 e, com o motivo da devolução, 36.24).
+ * Com `isInfo`, o aviso lilás de "Só quem criou…", com ícone e texto azul-marinho
+ * (TAR 36.11).
+ */
+function AttentionNote({ message, icon = "alert-triangle", isInfo = false, ...props }) {
+  const color = isInfo ? colors.brand.deep : colors.tasks.returnedText;
+
   return (
-    <View style={styles.attention} {...props}>
-      <Icon color={colors.tasks.returnedText} name={icon} size={20} />
-      <Text style={styles.attentionText}>{message}</Text>
+    <View style={[styles.attention, isInfo && styles.attentionInfo]} {...props}>
+      <Icon color={color} name={icon} size={20} />
+      <Text style={[styles.attentionText, { color }]}>{message}</Text>
     </View>
   );
 }
@@ -339,7 +341,7 @@ export default function TaskDetailScreen() {
     return (
       <View style={styles.screen}>
         <View style={styles.content}>
-          <PageHeading onBack={leave} />
+          <PageHeading onBack={leave} variant="frame" />
           {renderState()}
         </View>
       </View>
@@ -360,7 +362,15 @@ export default function TaskDetailScreen() {
 
   function renderNotice() {
     if (isOffline) {
-      return <OfflineBanner icon="wifi-off" iconSize={20} message={offlineMessageOf(actions)} />;
+      return (
+        <OfflineBanner
+          icon="wifi-off"
+          iconSize={20}
+          message={offlineMessageOf(actions)}
+          style={taskOfflineBannerStyles.banner}
+          textStyle={taskOfflineBannerStyles.text}
+        />
+      );
     }
     if (isRefused) {
       return (
@@ -372,7 +382,7 @@ export default function TaskDetailScreen() {
       );
     }
     if (task.createdById !== userId && !isDone) {
-      return <InfoNote message={TEXTS.onlyCreatorEdits} />;
+      return <AttentionNote icon="info" isInfo message={TEXTS.onlyCreatorEdits} />;
     }
 
     return null;
@@ -381,7 +391,7 @@ export default function TaskDetailScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <PageHeading onBack={leave} />
+        <PageHeading onBack={leave} variant="frame" />
         <View style={styles.statusRow}>
           <TaskStatusBadge badge={detailBadgeOf(task)} />
           <Text style={styles.box}>{boxLabelOf(task, userId)}</Text>
@@ -532,6 +542,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.tasks.returnedBackground,
   },
+  attentionInfo: { backgroundColor: colors.palette.primary[50] },
   attentionText: {
     ...fontVariants.inter.medium,
     flex: 1,
@@ -562,7 +573,8 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: colors.palette.grey[900],
   },
-  dataValueOverdue: { color: colors.tasks.overdue },
+  // Prazo atrasado em SemiBold vermelho (TAR 36.21).
+  dataValueOverdue: { ...fontVariants.inter.semiBold, color: colors.tasks.overdue },
   dataValueEmpty: { color: colors.palette.grey[500] },
   person: { flexDirection: "row", alignItems: "center", gap: 10 },
   personTexts: { flex: 1, minWidth: 0 },

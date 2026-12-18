@@ -756,7 +756,7 @@ const icons = {
       />
     ),
   },
-  // Bandeja (Phosphor Tray): aba vazia de Minhas tarefas (TAR 36.06).
+  // Bandeja (Phosphor Tray): aba vazia de Minhas tarefas (TAR 36.07).
   tray: {
     viewBox: "0 0 32 32",
     content: (color) => (

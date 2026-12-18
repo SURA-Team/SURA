@@ -9,9 +9,9 @@ export const STATE_CARD_TONES = Object.freeze({
   // Disco cinza: sem resultados e não encontrado nos frames de cargo (CARG
   // 07.09 e 07.32) e nos estados de busca e de acesso (PROP 09.10, 09.11 e 09.48).
   NEUTRAL: "neutral",
-  // Vazio de Minhas tarefas (TAR 36.06 e 36.08): disco cinza com ícone grey 500.
+  // Vazio de Minhas tarefas (TAR 36.06 e 36.07): disco cinza com ícone grey 500.
   TASK_NEUTRAL: "taskNeutral",
-  // Erro de Minhas tarefas (TAR 36.07).
+  // Erro de Minhas tarefas (TAR 36.08).
   ATTENTION: "attention",
 });
 

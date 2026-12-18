@@ -68,13 +68,28 @@ export function ActionBar({ action, secondaryAction, caption, note, children }) 
  *
  * @param {string} [icon] `wifi-off` é o ícone branco do TAR 36.09; o padrão, o
  * `offline`, tem cor própria.
+ * @param {object} [style] opcional: ajuste da faixa, como o recuo 14/12, o espaço
+ * de 10 e o ícone no alto das telas de tarefas (TAR 36.09 e 36.16).
+ * @param {object} [textStyle] opcional: ajuste do texto, pelo mesmo motivo. Sem
+ * os dois, a faixa fica como no Chat.
  */
-export function OfflineBanner({ message, action, icon = "offline", iconSize = 18 }) {
+export function OfflineBanner({
+  message,
+  action,
+  icon = "offline",
+  iconSize = 18,
+  style,
+  textStyle,
+}) {
   return (
-    <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.offlineBanner}>
+    <View
+      accessibilityLiveRegion="polite"
+      accessibilityRole="alert"
+      style={[styles.offlineBanner, style]}
+    >
       <Icon color={colors.text.onBrand} name={icon} size={iconSize} />
       <View style={styles.offlineTexts}>
-        <Text style={styles.offlineText}>{message}</Text>
+        <Text style={[styles.offlineText, textStyle]}>{message}</Text>
         {/* Ação opcional, como "Tentar novamente" (PROP 09.13). */}
         {action ? (
           <Pressable accessibilityRole="button" hitSlop={8} onPress={action.onPress}>
@@ -243,14 +258,19 @@ export function SkeletonRows({ count = 3 }) {
   ));
 }
 
-/** Texto do carregamento abaixo do cartão: "Carregando conversas…" (CHAT 22.02). */
-export function ListLoadingCaption({ label }) {
+/**
+ * Texto do carregamento abaixo do cartão: "Carregando conversas…" (CHAT 22.02).
+ *
+ * @param {object} [style] opcional: ajuste do texto, como o 13 cinza 500 de
+ * "Carregando suas tarefas…" (TAR 36.05). Sem ele, fica como no Chat.
+ */
+export function ListLoadingCaption({ label, style }) {
   return (
     <Text
       accessibilityLiveRegion="polite"
       accessibilityRole="progressbar"
       accessibilityState={{ busy: true }}
-      style={styles.caption}
+      style={[styles.caption, style]}
     >
       {label}
     </Text>

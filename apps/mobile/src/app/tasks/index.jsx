@@ -11,6 +11,7 @@ import TaskListItem from "@/features/tasks/components/TaskListItem";
 import TaskListSkeleton, { TaskSkeletonCard } from "@/features/tasks/components/TaskListSkeleton";
 import { groupsOf, hasMorePages, isBoxEmpty } from "@/features/tasks/my-tasks-model";
 import { taskButtonStyles } from "@/features/tasks/task-button-styles";
+import { taskOfflineBannerStyles } from "@/features/tasks/task-offline-banner-styles";
 import { TASK_FAILURE, taskFailureOf } from "@/features/tasks/task-form-model";
 import useConnection from "@/features/tasks/useConnection";
 import useMyTasks from "@/features/tasks/useMyTasks";
@@ -86,26 +87,33 @@ const COMPLETED_KEY = "completed";
 const NOTICE_GAP = 16;
 
 function GroupHeading({ title, isOverdue = false, onCollapse }) {
+  const titleText = (
+    <Text
+      accessibilityRole={onCollapse ? undefined : "header"}
+      style={[styles.groupTitle, isOverdue && styles.groupTitleOverdue]}
+    >
+      {title}
+    </Text>
+  );
+  if (!onCollapse) return <View style={styles.groupHeading}>{titleText}</View>;
+
+  // Com "Recolher", a linha inteira, de 44, é a área de toque (TAR 36.04).
   return (
-    <View style={styles.groupHeading}>
-      <Text
-        accessibilityRole="header"
-        style={[styles.groupTitle, isOverdue && styles.groupTitleOverdue]}
-      >
-        {title}
-      </Text>
-      {onCollapse ? (
-        <Pressable
-          accessibilityLabel="Recolher concluídas"
-          accessibilityRole="button"
-          accessibilityState={{ expanded: true }}
-          onPress={onCollapse}
-          style={({ pressed }) => [styles.collapse, pressed && styles.pressed]}
-        >
-          <Text style={styles.collapseLabel}>{TEXTS.collapse}</Text>
-        </Pressable>
-      ) : null}
-    </View>
+    <Pressable
+      accessibilityLabel="Recolher concluídas"
+      accessibilityRole="button"
+      accessibilityState={{ expanded: true }}
+      onPress={onCollapse}
+      style={({ pressed }) => [
+        styles.groupHeading,
+        styles.groupHeadingPressable,
+        pressed && styles.pressed,
+      ]}
+      testID="completed-collapse"
+    >
+      {titleText}
+      <Text style={styles.collapseLabel}>{TEXTS.collapse}</Text>
+    </Pressable>
   );
 }
 
@@ -144,15 +152,15 @@ function FailureNotice({ message, onRetry }) {
   );
 }
 
-/** Cartão dos estados sem lista, com as medidas dos TAR 36.06 a 36.08. */
+/**
+ * Cartão dos estados sem lista, com as medidas dos TAR 36.06 a 36.08: o
+ * `variant="frame"` dá 32 em cima e embaixo, ícone de 32, título 18/26, frase
+ * 14/20 e botão de borda 1,5, raio 12 e texto 16/20; aqui, o botão de 48 com
+ * recuo de 28 (20 + 8 do texto).
+ */
 function TaskStateCard({ action, ...props }) {
   return (
-    <StateCard
-      action={action && { ...action, style: styles.stateAction, textStyle: styles.stateActionText }}
-      iconSize={32}
-      style={styles.stateCard}
-      {...props}
-    />
+    <StateCard action={action && { ...action, style: styles.stateAction }} variant="frame" {...props} />
   );
 }
 
@@ -325,7 +333,7 @@ export default function MyTasksScreen() {
     return (
       <>
         <TaskListSkeleton />
-        <ListLoadingCaption label={TEXTS.loading} />
+        <ListLoadingCaption label={TEXTS.loading} style={styles.loadingCaption} />
       </>
     );
   }
@@ -333,7 +341,7 @@ export default function MyTasksScreen() {
   function renderFooter() {
     if (!hasList) return null;
     if (open.isLoadingMore || completed.isLoadingMore) {
-      return <ListLoadingCaption label={TEXTS.loading} />;
+      return <ListLoadingCaption label={TEXTS.loading} style={styles.loadingCaption} />;
     }
     if (open.moreError || (isExpanded && completed.moreError)) {
       return <FailureNotice message={TEXTS.moreError} onRetry={() => loadMore({ retry: true })} />;
@@ -371,7 +379,13 @@ export default function MyTasksScreen() {
               />
             )}
             {hasList && isOffline ? (
-              <OfflineBanner icon="wifi-off" iconSize={20} message={TEXTS.offline} />
+              <OfflineBanner
+                icon="wifi-off"
+                iconSize={20}
+                message={TEXTS.offline}
+                style={taskOfflineBannerStyles.banner}
+                textStyle={taskOfflineBannerStyles.text}
+              />
             ) : null}
             {hasList && !isOffline && open.error ? (
               <FailureNotice message={TEXTS.reloadError} onRetry={reload} />
@@ -446,8 +460,9 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[600],
   },
   groupTitleOverdue: { color: colors.tasks.overdue },
-  // A área de toque tem 44 sem afastar o cartão: a margem negativa a compensa.
-  collapse: { minHeight: 44, marginVertical: -13, paddingLeft: 12, justifyContent: "center" },
+  // A linha de 44 ocupa o mesmo espaço do cabeçalho sem toque: 16 + 4 + 19 + 16
+  // (TAR 36.04).
+  groupHeadingPressable: { minHeight: 44, marginVertical: 5.5 },
   collapseLabel: {
     ...fontVariants.inter.semiBold,
     fontSize: 13,
@@ -502,8 +517,8 @@ const styles = StyleSheet.create({
   },
   failure: { gap: 8 },
   failureRetry: { alignSelf: "flex-start" },
-  stateCard: { paddingVertical: 32 },
-  stateAction: { height: 48, borderWidth: 1.5, borderRadius: 12 },
-  stateActionText: { fontSize: 16, lineHeight: 22 },
+  stateAction: { height: 48, paddingHorizontal: 28 },
+  // "Carregando suas tarefas…" em 13/19, cinza 500 (TAR 36.05).
+  loadingCaption: { fontSize: 13, lineHeight: 19, color: colors.palette.grey[500] },
   pressed: { opacity: 0.72 },
 });

@@ -239,7 +239,13 @@ describe("abas e grupos", () => {
     expect(texts()).toContain("CONCLUÍDAS · ÚLTIMOS 30 DIAS");
     expect(requests().at(-1)).toEqual({ box: "reminders", section: "completed", page: 1 });
 
-    await press(pressable("Recolher concluídas"));
+    // TAR 36.04: o cabeçalho inteiro, de 44, é a área de toque de "Recolher".
+    const collapse = pressable("Recolher concluídas");
+    const collapseTexts = collapse.findAllByType(Text).map((node) => node.props.children);
+    expect(collapseTexts).toEqual(["CONCLUÍDAS · ÚLTIMOS 30 DIAS", "Recolher"]);
+    expect(collapse.props.accessibilityRole).toBe("button");
+    expect(StyleSheet.flatten(collapse.props.style({ pressed: false })).minHeight).toBe(44);
+    await press(collapse);
     expect(titles()).toEqual(["Aberta"]);
   });
 
@@ -350,6 +356,15 @@ describe("estados", () => {
 
     expect(renderer.root.findAllByType(TaskListSkeleton)).toHaveLength(1);
     expect(texts()).toContain("Carregando suas tarefas…");
+    // TAR 36.05: a legenda em 13/19, cinza 500.
+    const caption = renderer.root
+      .findAllByType(Text)
+      .find((node) => node.props.children === "Carregando suas tarefas…");
+    expect(StyleSheet.flatten(caption.props.style)).toMatchObject({
+      fontSize: 13,
+      lineHeight: 19,
+      color: colors.palette.grey[500],
+    });
     expect(button("Nova tarefa")).toBeUndefined();
   });
 
@@ -397,6 +412,15 @@ describe("estados", () => {
       color: colors.text.onBrand,
       name: "wifi-off",
     });
+    // A faixa usa o recuo, o espaço e o texto das tarefas, não o padrão do Chat.
+    expect(StyleSheet.flatten(renderer.root.findByType(OfflineBanner).props.style)).toMatchObject({
+      alignItems: "flex-start",
+      gap: 10,
+      paddingHorizontal: 14,
+    });
+    expect(StyleSheet.flatten(renderer.root.findByType(OfflineBanner).props.textStyle)).toMatchObject(
+      { fontSize: 13, lineHeight: 19 },
+    );
     expect(button("Nova tarefa").props.disabled).toBe(true);
     expect(StyleSheet.flatten(button("Nova tarefa").props.style)).toMatchObject({
       backgroundColor: colors.palette.grey[200],
