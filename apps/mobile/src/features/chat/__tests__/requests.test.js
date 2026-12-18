@@ -232,7 +232,8 @@ describe("Solicitações (CHAT 23.02 a 23.06, 23.11, 23.12 e 23.21)", () => {
 });
 
 describe("solicitação aberta (CHAT 23.07 a 23.10 e 23.13)", () => {
-  const modal = () => renderer.root.findByType("AppModal").props;
+  // A tela também tem os pop-ups das mensagens salvas (SPEC-034); vale o aberto.
+  const modal = () => renderer.root.findAllByType("AppModal").find((node) => node.props.visible).props;
 
   async function confirmModal() {
     await act(async () => {

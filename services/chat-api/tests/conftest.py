@@ -15,6 +15,7 @@ from chat_database import (
     truncate_except_general_channel,
 )
 from chat_realtime import wait_listening
+from chat_receipts import StatusReader
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
@@ -58,3 +59,11 @@ def realtime_app(clean_engine: Engine) -> Iterator[ChatTestApp]:
     with app.client:
         wait_listening(app)
         yield app
+
+
+@pytest.fixture
+def request_status() -> StatusReader:
+    """`RequestStatusReader` falso (SPEC-025, T014): o estado de Solicitacoes da SPEC-023
+    simulado ate o merge do #160; sem estado definido, a conversa conta como aceita."""
+
+    return StatusReader()

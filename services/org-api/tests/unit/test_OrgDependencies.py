@@ -6,6 +6,7 @@ import httpx
 import pytest
 
 from org_api.api import dependencies
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.infrastructure.audit import StructuredLogAuditTrail
 from org_api.infrastructure.repositories import (
     InMemoryPropertyRepository,
@@ -109,7 +110,7 @@ def test_BackendMemoryLigaOVinculoPorTipoAoCadastroDeSetores() -> None:
     )
 
     with pytest.raises(UnknownSectorsError):
-        repository.replace(PropertyType.HOTEL, ("inativo",), expected_version=1)
+        repository.replace(PropertyType.HOTEL, ("inativo",), expected_version=1, history=NO_HISTORY)
 
 
 def test_BackendMemoryLigaACargosDoSetorAoCadastroDeSetores() -> None:
@@ -127,7 +128,7 @@ def test_BackendMemoryLigaACargosDoSetorAoCadastroDeSetores() -> None:
     )
 
     with pytest.raises(SectorAlreadyInactiveError):
-        repository.replace("inativo", (), expected_version=1)
+        repository.replace("inativo", (), expected_version=1, history=NO_HISTORY)
 
 
 def test_BackendPostgresUsaRepositorioDeSetoresPorTipoDoPostgres(
@@ -230,3 +231,20 @@ def test_ClienteDoVinculoOficialECompartilhadoPeloServico(
         dependencies.get_official_link_client.cache_clear()
 
     assert primeiro is segundo
+
+
+def test_BackendMemoryDivideOHistoricoEntreOsRepositorios() -> None:
+    # SPEC-012, T027: uma operacao que muda varios registros grava num historico so.
+    settings = load_org_settings({})
+    history = dependencies.get_in_memory_history_repository()
+
+    repositories = (
+        dependencies.build_property_repository(settings),
+        dependencies.build_sector_repository(settings),
+        dependencies.build_job_title_repository(settings),
+        dependencies.build_property_type_sector_repository(settings),
+        dependencies.build_sector_job_title_repository(settings),
+        dependencies.build_property_sector_manager_repository(settings),
+    )
+
+    assert all(repository.history is history for repository in repositories)

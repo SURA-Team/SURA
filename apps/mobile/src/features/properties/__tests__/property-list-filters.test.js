@@ -120,11 +120,22 @@ describe("página fora do intervalo", () => {
   });
 });
 
-// Propriedades ganham "Todas" (SPEC-019, D3; ADR-048). Setores continuam sem
-// ela até a SPEC-006 (DEC-070 q1).
+// Propriedades ganham "Todas" (SPEC-019, D3; ADR-048), e a lista de setores
+// também (`status=all`, SPEC-006, D7). Vínculos → Setores continua só com uma
+// situação por vez (TASK-ORG-027).
 describe("filtro de situação das listas de Estrutura Organizacional", () => {
   const { PROPERTY_FILTER_FIELDS } = require("../property-list-filters");
-  const { SECTOR_FILTER_FIELDS } = require("@/features/sectors/sector-list-filters");
+  const {
+    buildSectorFilterFields,
+    buildSectorListFilterFields,
+  } = require("@/features/sectors/sector-list-filters");
+
+  it("a lista de setores oferece Todas, o padrão, Ativas e Inativas", () => {
+    const status = buildSectorListFilterFields([]).find((field) => field.key === "status");
+
+    expect(status.placeholder).toBe("Todas");
+    expect(status.options.map((option) => option.value)).toEqual(["all", "active", "inactive"]);
+  });
 
   it("oferece Todas, o padrão, Ativas e Inativas em propriedades", () => {
     const status = PROPERTY_FILTER_FIELDS.find((field) => field.key === "status");
@@ -137,7 +148,9 @@ describe("filtro de situação das listas de Estrutura Organizacional", () => {
     ]);
   });
 
-  it.each([["setores", SECTOR_FILTER_FIELDS]])("oferece só Ativas, o padrão sem `status`, e Inativas em %s", (_name, fields) => {
+  it.each([
+    ["Vínculos → Setores", buildSectorFilterFields([])],
+  ])("oferece só Ativas, o padrão sem `status`, e Inativas em %s", (_name, fields) => {
     const status = fields.find((field) => field.key === "status");
 
     expect(status.placeholder).toBe("Ativas");

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.sector_catalog import SectorRef
 from org_api.domain.sector import Sector, SectorType
 from org_api.infrastructure.repositories import (
@@ -39,7 +40,7 @@ def test_SetorInativoApareceMarcadoComoInativo() -> None:
     """A resposta do vinculo mostra o setor inativo; quem o recusa e o servico."""
 
     repository = InMemorySectorRepository([_sector("a", "Recepção")])
-    repository.save(repository.get_by_id("a").inactivated(NOW))  # type: ignore[union-attr]
+    repository.save(repository.get_by_id("a").inactivated(NOW), NO_HISTORY)  # type: ignore[union-attr]
 
     assert RepositorySectorCatalog(repository).find_by_ids(["a"]) == {
         "a": SectorRef("a", "Recepção", active=False)

@@ -27,6 +27,7 @@ from org_api.application.errors import (
     PropertyNotFoundError,
     SectorNotFoundError,
 )
+from org_api.application.history_recorder import HistoryRecorder
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.job_title_repository import JobTitleRepository
 from org_api.application.ports.official_link import OfficialLinkReader
@@ -50,6 +51,7 @@ from org_api.application.ports.user_lookup import UserLookup, UserLookupUnavaila
 from org_api.application.scope_checks import resolve_property_reach
 from org_api.application.sector_job_title_service import resolve_listed_job_titles
 from org_api.domain.audit import AuditAction, AuditEvent
+from org_api.domain.history import sector_managers_entries
 from org_api.domain.job_title import JobTitle
 from org_api.domain.permissions import (
     PROPERTIES_READ,
@@ -131,6 +133,28 @@ def _utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+def existing_property_sector(
+    properties: PropertyRepository,
+    sectors: SectorRepository,
+    type_sectors: PropertyTypeSectorRepository,
+    property_id: str,
+    sector_id: str,
+) -> tuple[Property, Sector]:
+    """A propriedade (404 `PROPERTY_NOT_FOUND`) e o setor do tipo dela (404
+    `SECTOR_NOT_FOUND`, tambem para o setor que existe fora do tipo). Quem chama ja conferiu
+    o alcance."""
+
+    prop = properties.get_by_id(property_id)
+    if prop is None:
+        raise PropertyNotFoundError
+
+    sector = sectors.get_by_id(sector_id)
+    if sector is None or sector_id not in type_sectors.get(prop.data.type).sector_ids:
+        raise SectorNotFoundError
+
+    return prop, sector
+
+
 class PropertySectorService:
     """Orquestra alcance, existencia, contagens, nomes, troca e auditoria do par."""
 
@@ -143,6 +167,7 @@ class PropertySectorService:
         sector_job_titles: SectorJobTitleRepository,
         job_titles: JobTitleRepository,
         audit_trail: AuditTrail,
+        history_recorder: HistoryRecorder,
         link_counter: SectorLinkCounter | None = None,
         user_lookup: UserLookup | None = None,
         official_links: OfficialLinkReader | None = None,
@@ -156,6 +181,7 @@ class PropertySectorService:
         self._sector_job_titles = sector_job_titles
         self._job_titles = job_titles
         self._audit_trail = audit_trail
+        self._history_recorder = history_recorder
         self._link_counter = link_counter
         self._user_lookup = user_lookup
         self._official_links = official_links
@@ -262,8 +288,9 @@ class PropertySectorService:
         property_id = prop.property_id
         sector_id = target.sector.sector_id
         current = self._sector_managers.get(property_id, sector_id)
+        now = self._clock()
         managers = resolve_sector_managers(
-            requested, current.managers, principal.user_id or "", self._clock()
+            requested, current.managers, principal.user_id or "", now
         )
 
         if prop.is_inactive:
@@ -282,8 +309,15 @@ class PropertySectorService:
         if same_sector_managers(current.managers, managers):
             return self._managers_view(prop, current, names)
 
+        history = self._history_recorder.prepare(
+            sector_managers_entries,
+            actor_id=principal.user_id or "",
+            occurred_at=now,
+            user_ids=[manager.user_id for manager in (*current.managers, *managers)],
+            known_names=names,
+        )
         replaced = self._sector_managers.replace(
-            property_id, sector_id, managers, target.expected_version
+            property_id, sector_id, managers, target.expected_version, history
         )
         self._audit_replacement(principal, current, replaced, correlation_id)
 
@@ -300,15 +334,9 @@ class PropertySectorService:
         if not reach.covers(property_id):
             raise PermissionDeniedError(permission)
 
-        prop = self._properties.get_by_id(property_id)
-        if prop is None:
-            raise PropertyNotFoundError
-
-        sector = self._sectors.get_by_id(sector_id)
-        if sector is None or sector_id not in self._type_sectors.get(prop.data.type).sector_ids:
-            raise SectorNotFoundError
-
-        return prop, sector
+        return existing_property_sector(
+            self._properties, self._sectors, self._type_sectors, property_id, sector_id
+        )
 
     def _ensure_eligible(
         self,

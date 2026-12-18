@@ -184,7 +184,16 @@ describe("getProperty", () => {
         jobTitlesCount: expect.any(Number),
       }),
     );
-    expect(property.history[0].occurredAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    // SPEC-012, FR-006: os 5 itens mais recentes, no formato `HistoryEntry`.
+    expect(property.history).toHaveLength(5);
+    expect(property.history[0]).toEqual(
+      expect.objectContaining({
+        id: expect.any(String),
+        occurredAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+        action: expect.any(String),
+        changes: expect.any(Array),
+      }),
+    );
   });
 
   it("recusa id inexistente com `PROPERTY_NOT_FOUND`", async () => {

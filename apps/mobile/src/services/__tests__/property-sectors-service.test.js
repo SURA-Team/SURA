@@ -1,16 +1,13 @@
 // Setor na propriedade no modo mock (SPEC-009, pesquisa D9; PROP 05 e 05.1),
 // no formato do contrato `estrutura-organizacional.openapi.yaml`. O histórico
-// (PROP 05.2) continua só no mock, até a SPEC-012 (DEC-020).
+// tem serviço próprio (SPEC-012): `history-service.test.js`.
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
 const {
-  exportPropertySectorHistory,
   getPropertySector,
   getPropertySectorManagers,
-  isPropertySectorHistoryAvailable,
   listPropertySectorCollaborators,
-  listPropertySectorHistory,
   replacePropertySectorManagers,
 } = require("../property-sectors/property-sectors-service");
 const { MOCK_PROPERTIES } = require("../mocks/fixtures/properties-fixtures");
@@ -232,27 +229,5 @@ describe("troca dos responsáveis do setor na propriedade (mock)", () => {
         { etag: inactive.etag, roles: HR },
       ),
     ).rejects.toMatchObject({ status: 409, code: "PROPERTY_ALREADY_INACTIVE" });
-  });
-});
-
-describe("histórico do setor na propriedade (só mock, DEC-020)", () => {
-  it("fica disponível no modo mock", () => {
-    expect(isPropertySectorHistoryAvailable()).toBe(true);
-  });
-
-  it("filtra o histórico por tipo e exporta o CSV filtrado", async () => {
-    const { items } = await listPropertySectorHistory(property.id, sectorAt(1), {
-      periodDays: "30",
-      changeType: "collaborator",
-    });
-    const report = await exportPropertySectorHistory(property.id, sectorAt(1), {
-      periodDays: "30",
-      changeType: "collaborator",
-    });
-
-    expect(items.length).toBeGreaterThan(0);
-    expect(items.every((entry) => entry.changeType === "collaborator")).toBe(true);
-    expect(report.totalItems).toBe(items.length);
-    expect(report.content.startsWith("﻿Data;Responsável;Alteração;Detalhe")).toBe(true);
   });
 });

@@ -242,6 +242,19 @@ def _sync_automatic(
         if item.conversation.shape.channel_kind is ChannelKind.PROPERTY
         and item.conversation.shape.property_id in decision.leave_property_ids
     ]
+    targets = []
+    if decision.join_general:
+        targets.append(conversations.get_general_channel())
+    if decision.join_property_id is not None:
+        targets.append(conversations.get_or_create_property_channel(decision.join_property_id, at))
+
+    # Os limites do periodo por `seq` sao lidos sob a trava da conversa (SPEC-026,
+    # pesquisa R1). A ordem fixa das travas evita impasse entre duas sincronizacoes.
+    for conversation_id in sorted(
+        {item.conversation.id for item in leaving} | {c.id for c in targets}
+    ):
+        conversations.lock_conversation(conversation_id)
+
     for item in leaving:
         if conversations.close_participation(
             item.conversation.id, user_id, at, LeftReason.TRANSFERRED
@@ -255,14 +268,11 @@ def _sync_automatic(
                     subject_user_id=user_id,
                     reason=HistoryReason.TRANSFER,
                     correlation_id=correlation_id,
+                    # Destino, para o aviso do proprio transferido (CHAT 26.10; SPEC-026,
+                    # pesquisa R5). Sem propriedade nova, fica sem destino.
+                    target_property_id=decision.join_property_id,
                 ),
             )
-
-    targets = []
-    if decision.join_general:
-        targets.append(conversations.get_general_channel())
-    if decision.join_property_id is not None:
-        targets.append(conversations.get_or_create_property_channel(decision.join_property_id, at))
 
     for conversation in targets:
         if conversations.open_participation(conversation.id, open_period(user_id, at)):
@@ -298,8 +308,11 @@ def _inactivate(
     depois da leitura de `current`.
     """
 
+    # Os canais automaticos tambem: o `left_seq` e lido sob a trava (SPEC-026, R1).
     for conversation_id in sorted(
-        item.conversation.id for item in current if item.conversation.shape.is_managed
+        item.conversation.id
+        for item in current
+        if item.conversation.shape.type is not ConversationType.DIRECT
     ):
         conversations.lock_conversation(conversation_id)
 

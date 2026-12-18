@@ -28,6 +28,9 @@ from org_api.infrastructure.database.models.sector_job_titles import (
     SectorJobTitleModel,
     SectorJobTitleVersionModel,
 )
+from org_api.infrastructure.database.models.structure_history import (
+    StructureHistoryEntryModel,
+)
 
 __all__ = [
     "JOB_TITLE_CODE_SEQUENCE_NAME",
@@ -44,4 +47,5 @@ __all__ = [
     "SectorJobTitleModel",
     "SectorJobTitleVersionModel",
     "SectorModel",
+    "StructureHistoryEntryModel",
 ]

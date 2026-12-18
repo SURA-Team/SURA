@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import uuid4
@@ -16,7 +16,11 @@ from org_api.application.errors import (
     UnknownSectorsError,
     raise_forbidden_from,
 )
+from org_api.application.history_recorder import HistoryRecorder
 from org_api.application.ports.audit_trail import AuditTrail
+from org_api.application.ports.property_sector_manager_repository import (
+    EndedSectorManagers,
+)
 from org_api.application.ports.property_type_sector_inspector import (
     BlockedSector,
     NoPropertyTypeSectorInspector,
@@ -31,6 +35,14 @@ from org_api.application.ports.sector_link_counter import (
 )
 from org_api.application.sector_manager_endings import record_ended_sector_managers
 from org_api.domain.audit import AuditAction, AuditEvent
+from org_api.domain.history import (
+    HistoryContext,
+    HistoryEntry,
+    HistoryOrigin,
+    HistoryReference,
+    ended_sector_managers_entries,
+    property_type_sectors_entries,
+)
 from org_api.domain.permissions import (
     PROPERTY_TYPES_SECTORS_UPDATE,
     SECTORS_READ,
@@ -68,6 +80,7 @@ class PropertyTypeSectorService:
         repository: PropertyTypeSectorRepository,
         sector_catalog: SectorCatalog,
         audit_trail: AuditTrail,
+        history_recorder: HistoryRecorder,
         inspector: PropertyTypeSectorInspector | None = None,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -75,6 +88,7 @@ class PropertyTypeSectorService:
         self._repository = repository
         self._sector_catalog = sector_catalog
         self._audit_trail = audit_trail
+        self._history_recorder = history_recorder
         self._inspector = inspector or NoPropertyTypeSectorInspector()
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -123,8 +137,18 @@ class PropertyTypeSectorService:
 
         # O setor retirado perde os responsaveis nas propriedades do tipo, na mesma
         # transacao, com o motivo `sectorRemovedFromType` (SPEC-009, research D7).
+        # Os responsaveis que saem sao lidos antes so para os nomes; valem as listas
+        # encerradas na transacao (SPEC-012, D3).
+        history = self._history_recorder.prepare(
+            _replacement_entries,
+            actor_id=principal.user_id or "",
+            occurred_at=self._clock(),
+            user_ids=self._repository.managers_of_sectors(
+                property_type, current.removed_in(wanted)
+            ),
+        )
         replacement = self._repository.replace_with_ended_managers(
-            property_type, wanted, expected_version
+            property_type, wanted, expected_version, history
         )
         self._audit(property_type, principal, correlation_id)
         record_ended_sector_managers(
@@ -199,6 +223,25 @@ class PropertyTypeSectorService:
                 created_at=self._clock(),
             )
         )
+
+
+def _replacement_entries(
+    context: HistoryContext,
+    property_type: PropertyType,
+    property_ids: Sequence[str],
+    previous: Sequence[HistoryReference],
+    current: Sequence[HistoryReference],
+    previous_types: Mapping[str, Sequence[PropertyType]],
+    ended: Sequence[EndedSectorManagers],
+) -> tuple[HistoryEntry, ...]:
+    """Os vinculos em cada propriedade e em cada setor, e o fim dos responsaveis (D5 e D6)."""
+
+    return (
+        *property_type_sectors_entries(
+            context, property_type, property_ids, previous, current, previous_types
+        ),
+        *ended_sector_managers_entries(context, ended, HistoryOrigin.SECTOR_REMOVED_FROM_TYPE),
+    )
 
 
 def _blocked_details(blocked: tuple[BlockedSector, ...]) -> list[dict[str, object]]:

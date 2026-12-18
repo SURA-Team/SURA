@@ -145,7 +145,7 @@ class ActiveStructureTreeQueries:
         while True:
             page = self.sectors.list_page(
                 SectorQuery(
-                    status=SectorStatus.ACTIVE,
+                    statuses=frozenset({SectorStatus.ACTIVE}),
                     search_text=None,
                     sector_type=None,
                     sector_ids=None,
@@ -165,7 +165,7 @@ class ActiveStructureTreeQueries:
         while True:
             page = self.job_titles.list_page(
                 JobTitleQuery(
-                    status=JobTitleStatus.ACTIVE,
+                    statuses=frozenset({JobTitleStatus.ACTIVE}),
                     search=None,
                     sort_by=JobTitleSortBy.NAME,
                     descending=False,

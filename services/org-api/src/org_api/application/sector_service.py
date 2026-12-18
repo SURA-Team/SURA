@@ -25,9 +25,11 @@ from org_api.application.errors import (
     SectorHasLinkedUsersError,
     SectorNotFoundError,
 )
+from org_api.application.history_recorder import HistoryRecorder
 from org_api.application.pagination import Slice, paginate
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.property_counter import PropertyCounter
 from org_api.application.ports.property_type_sector_repository import (
@@ -44,6 +46,7 @@ from org_api.application.ports.sector_link_inspector import (
 from org_api.application.ports.sector_repository import SectorQuery, SectorRepository
 from org_api.domain.audit import AuditAction, AuditCategory, AuditEvent
 from org_api.domain.csv_report import build_csv
+from org_api.domain.history import sector_entries
 from org_api.domain.permissions import (
     SECTORS_CREATE,
     SECTORS_READ,
@@ -53,6 +56,7 @@ from org_api.domain.permissions import (
 from org_api.domain.property import PropertyType
 from org_api.domain.search_text import normalize_search_text
 from org_api.domain.sector import (
+    SECTOR_TYPE_LABELS,
     Sector,
     SectorPresence,
     SectorStatus,
@@ -60,16 +64,12 @@ from org_api.domain.sector import (
     format_sector_code,
 )
 from org_api.domain.sector_name import normalize_sector_name
+from org_api.domain.status_filter import StatusFilter, sector_statuses
 
 SECTOR_RESOURCE_TYPE = "sector"
 SECTORS_REPORT_RESOURCE_ID = "sectors-report"
 REPORT_BLOCK_SIZE = 500
 REPORT_HEADER = ("Setor", "Tipo", "Presença", "Propriedades", "Colaboradores", "Status")
-SECTOR_TYPE_LABELS = {
-    SectorType.OPERATIONAL: "Operacional",
-    SectorType.ADMINISTRATIVE: "Administrativo",
-    SectorType.SUPPORT: "Suporte",
-}
 SECTOR_STATUS_LABELS = {SectorStatus.ACTIVE: "Ativo", SectorStatus.INACTIVE: "Inativo"}
 SECTOR_PRESENCE_LABELS = {
     SectorPresence.HOTELS: "Hotéis",
@@ -158,6 +158,7 @@ class SectorService:
         property_counter: PropertyCounter,
         code_sequence: CodeSequence,
         collaborator_counter: SectorCollaboratorCounter,
+        history_recorder: HistoryRecorder,
         sector_id_factory: Callable[[], str] = _new_sector_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -169,6 +170,7 @@ class SectorService:
         self._property_counter = property_counter
         self._code_sequence = code_sequence
         self._collaborator_counter = collaborator_counter
+        self._history_recorder = history_recorder
         self._sector_id_factory = sector_id_factory
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -201,7 +203,7 @@ class SectorService:
             # (`RN-ORG-66`): se a gravacao falhar, ele fica sem uso.
             code=format_sector_code(self._code_sequence.next_value()),
         )
-        self._repository.save(sector)
+        self._repository.save(sector, self._history_of(principal, sector))
         self._audit(AuditAction.SECTOR_CREATED, sector, principal, correlation_id)
 
         # O setor acabou de ser cadastrado: ninguem tem vinculo com ele ainda.
@@ -251,7 +253,7 @@ class SectorService:
             raise SectorAlreadyExistsError
 
         updated = current.edited(name, sector_type, self._clock())
-        self._repository.save(updated)
+        self._repository.save(updated, self._history_of(principal, updated))
         self._audit(AuditAction.SECTOR_UPDATED, updated, principal, correlation_id)
 
         return self._view(updated)
@@ -277,7 +279,11 @@ class SectorService:
 
         inactive = current.inactivated(self._clock())
 
-        self._repository.save(inactive, check=lambda: self._ensure_unlinked(sector_id))
+        self._repository.save(
+            inactive,
+            self._history_of(principal, inactive),
+            check=lambda: self._ensure_unlinked(sector_id),
+        )
         self._audit(AuditAction.SECTOR_INACTIVATED, inactive, principal, correlation_id)
 
         return SectorView(
@@ -303,10 +309,19 @@ class SectorService:
         current = self._get_for_write(sector_id, expected_version)
 
         active = current.activated(self._clock())
-        self._repository.save(active)
+        self._repository.save(active, self._history_of(principal, active))
         self._audit(AuditAction.SECTOR_ACTIVATED, active, principal, correlation_id)
 
         return self._view(active)
+
+    def _history_of(self, principal: Principal, changed: Sector) -> HistoryWriter:
+        """Historico da gravacao do setor, com o instante gravado nela (SPEC-012, D3 e D5)."""
+
+        return self._history_recorder.prepare(
+            sector_entries,
+            actor_id=principal.user_id or "",
+            occurred_at=changed.updated_at,
+        )
 
     def _ensure_unlinked(self, sector_id: str) -> None:
         """Lanca o 409 `SECTOR_HAS_LINKED_USERS` quando ha vinculo ativo; unico ponto do erro."""
@@ -320,7 +335,7 @@ class SectorService:
         principal: Principal,
         page: int,
         page_size: int,
-        status: SectorStatus | None = None,
+        status: StatusFilter | None = None,
         search: str | None = None,
         presence: SectorPresence | None = None,
         sector_type: SectorType | None = None,
@@ -329,8 +344,8 @@ class SectorService:
     ) -> SectorListResult:
         """Lista os setores paginados, ordenados por nome e ascendentes por padrao.
 
-        Sem `status`, so os ativos aparecem; com `inactive`, so os inativos
-        (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-170`). A busca procura o nome sem
+        Sem `status`, so os ativos aparecem; com `inactive`, so os inativos; com `all`,
+        ativos e inativos (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-170`; DEC-012). A busca procura o nome sem
         diferenciar caixa e acento. `presence` seleciona os setores vinculados ao tipo de
         propriedade correspondente (`hotels` e `headquarters`, ADR-017). Quando a pagina pedida passa da ultima e ha
         resultados, devolve a ultima pagina e o numero dela, como descreve o parametro
@@ -342,10 +357,12 @@ class SectorService:
         search_text = normalize_search_text(search) if search else ""
         presence_ids = self._sector_ids_of(presence) if presence is not None else None
 
+        statuses = sector_statuses(status)
+
         def fetch(offset: int, limit: int) -> Slice[Sector]:
             result = self._repository.list_page(
                 SectorQuery(
-                    status=status,
+                    statuses=statuses,
                     search_text=search_text or None,
                     sector_type=sector_type,
                     sector_ids=presence_ids,
@@ -432,7 +449,7 @@ class SectorService:
 
         _require(principal, SECTORS_READ)
 
-        sectors = self._all_sectors(status=SectorStatus.ACTIVE)
+        sectors = self._all_sectors(statuses=frozenset({SectorStatus.ACTIVE}))
         types_by_sector = self._types_by_sector() if sectors else {}
         linked = any(sector.sector_id in types_by_sector for sector in sectors)
         counts = self._property_counter.count_by_type() if linked else {}
@@ -487,7 +504,7 @@ class SectorService:
 
     def _all_sectors(
         self,
-        status: SectorStatus | None = None,
+        statuses: frozenset[SectorStatus],
         search_text: str | None = None,
         sector_type: SectorType | None = None,
         sector_ids: tuple[str, ...] | None = None,
@@ -500,7 +517,7 @@ class SectorService:
         while True:
             result = self._repository.list_page(
                 SectorQuery(
-                    status=status,
+                    statuses=statuses,
                     search_text=search_text,
                     sector_type=sector_type,
                     sector_ids=sector_ids,
@@ -531,7 +548,7 @@ class SectorService:
         self,
         principal: Principal,
         correlation_id: str | None = None,
-        status: SectorStatus | None = None,
+        status: StatusFilter | None = None,
         search: str | None = None,
         presence: SectorPresence | None = None,
         sector_type: SectorType | None = None,
@@ -553,7 +570,7 @@ class SectorService:
         search_text = normalize_search_text(search) if search else ""
         presence_ids = self._sector_ids_of(presence) if presence is not None else None
         sectors = self._all_sectors(
-            status=status,
+            statuses=sector_statuses(status),
             search_text=search_text or None,
             sector_type=sector_type,
             sector_ids=presence_ids,

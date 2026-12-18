@@ -106,7 +106,8 @@ export default function UsersScreen() {
   // Sem ela, o servidor busca só pelo nome (ADR-055, item 5; DEC-105 q2).
   const canSearchByEmail = permissions.includes(PERMISSIONS.USERS_PERSONAL_DATA_READ);
 
-  // "Ver colaboradores" da propriedade abre a lista com `propertyId` na rota.
+  // "Ver colaboradores" da propriedade ou do cargo abre a lista com
+  // `propertyId` ou `jobTitleId` na rota.
   const params = useLocalSearchParams();
   const [initialFilters] = useState(() => initialUserFilters(params));
   const [search, setSearch] = useState("");

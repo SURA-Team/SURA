@@ -6,18 +6,16 @@ import { MOCK_PROPERTIES } from "../mocks/fixtures/properties-fixtures";
 import { findSectorRecord } from "../mocks/sectors-store";
 import { sectorRefsOfType } from "../mocks/property-type-sectors-store";
 import { readPropertyManagers } from "../properties/property-managers";
-import {
-  buildSectorHistory,
-  buildSectorTeam,
-} from "../mocks/fixtures/property-sector-fixtures";
+import { buildSectorTeam } from "../mocks/fixtures/property-sector-fixtures";
+import { recordPropertySectorManagers } from "../mocks/history-store";
 
 // Setor dentro de uma propriedade no modo mock (SPEC-009, pesquisa D9), no
 // formato do contrato `estrutura-organizacional.openapi.yaml`:
 // `getPropertySector`, `getPropertySectorManagers`,
 // `replacePropertySectorManagers` (lista `{userId, primary}` com `If-Match`) e
 // `listPropertyLinkedUsers` com `sectorId`. Sem "Inativar" nem "Exportar
-// dados" (DOC-068, q11 e q15). O histórico continua simulado como estava, até
-// a SPEC-012 (DEC-020).
+// dados" (DOC-068, q11 e q15). O histórico é do `history-service` (SPEC-012):
+// aqui a troca dos responsáveis só grava o item dela.
 
 const MAX_MANAGERS = 5;
 const DEFAULT_PAGE_SIZE = 20;
@@ -92,9 +90,6 @@ function stateOf(propertyId, sectorId) {
     managers:
       team.length > 0 && property.status !== "inactive" ? [{ id: team[0].id, primary: true }] : [],
     version: 1,
-    history: buildSectorHistory(
-      team.map((person) => ({ ...person, jobTitle: person.jobTitle.name })),
-    ),
   };
 
   states.set(key, state);
@@ -103,6 +98,13 @@ function stateOf(propertyId, sectorId) {
 
 function personOf(state, id) {
   return state.team.find((person) => person.id === id);
+}
+
+/** Responsáveis como referências do histórico, com o principal primeiro. */
+function managerReferences(state, managers) {
+  return [...managers]
+    .sort((a, b) => Number(b.primary) - Number(a.primary))
+    .map(({ id }) => ({ id, name: personOf(state, id)?.name ?? null }));
 }
 
 function presentManagers(state) {
@@ -249,15 +251,14 @@ export async function replacePropertySectorManagers(
 
   // A troca que não muda nada não gera nova versão (pesquisa D10).
   if (changed) {
+    recordPropertySectorManagers(
+      state.property,
+      state.sector,
+      managerReferences(state, state.managers),
+      managerReferences(state, next),
+    );
     state.managers = next;
     state.version += 1;
-    state.history.unshift({
-      occurredAt: new Date().toISOString(),
-      changeType: "manager",
-      actorName: "Você",
-      title: "Você alterou o responsável",
-      description: `${before || "—"} → ${after || "—"}`,
-    });
   }
 
   return presentManagersPayload(state);
@@ -290,69 +291,5 @@ export async function listPropertySectorCollaborators(
       jobTitle: { ...person.jobTitle },
     })),
     pagination: { page, pageSize, totalItems: matching.length, totalPages },
-  };
-}
-
-function filterHistory(state, { periodDays, changeType, actorName }, now) {
-  const since = periodDays ? now.getTime() - Number(periodDays) * 86400000 : null;
-
-  return state.history.filter(
-    (entry) =>
-      (!since || Date.parse(entry.occurredAt) >= since) &&
-      (!changeType || entry.changeType === changeType) &&
-      (!actorName || entry.actorName === actorName),
-  );
-}
-
-/** Histórico do setor na propriedade, com os filtros do PROP 05.2 (só mock). */
-export async function listPropertySectorHistory(
-  propertyId,
-  sectorId,
-  filters = {},
-) {
-  await mockLatency();
-
-  const state = stateOf(propertyId, sectorId);
-  const items = filterHistory(state, filters, new Date());
-
-  return {
-    items: items.map((entry) => ({ ...entry })),
-    actors: [...new Set(state.history.map((entry) => entry.actorName))],
-  };
-}
-
-function csvCell(value) {
-  const text = String(value ?? "");
-  return /[;"\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
-/**
- * CSV do histórico filtrado, com `;` e BOM, no padrão do relatório de setores
- * (ADR-018). Devolve o conteúdo; a tela decide como entregá-lo (só mock).
- */
-export async function exportPropertySectorHistory(
-  propertyId,
-  sectorId,
-  filters = {},
-) {
-  await mockLatency();
-
-  const state = stateOf(propertyId, sectorId);
-  const items = filterHistory(state, filters, new Date());
-  const rows = [
-    ["Data", "Responsável", "Alteração", "Detalhe"],
-    ...items.map((entry) => [
-      entry.occurredAt,
-      entry.actorName,
-      entry.title,
-      entry.description,
-    ]),
-  ];
-
-  return {
-    fileName: `historico-${state.sector.id}-${state.property.id}.csv`,
-    mimeType: "text/csv;charset=utf-8",
-    totalItems: items.length,
-    content: `﻿${rows.map((row) => row.map(csvCell).join(";")).join("\r\n")}`,
   };
 }

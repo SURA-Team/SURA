@@ -25,6 +25,7 @@ org_main = pytest.importorskip("org_api.main")
 
 from fastapi.testclient import TestClient
 from org_api.api import dependencies as org_dependencies
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.job_title import JobTitle, JobTitleData
 from org_api.domain.property import (
     Property,
@@ -97,8 +98,8 @@ def org_client() -> Iterator[TestClient]:
         ],
         start=1,
     ):
-        properties.save(_property(property_id, name, property_type, number))
-    properties.save(properties.get_by_id("p-velha").inactivate(NOW))
+        properties.save(_property(property_id, name, property_type, number), NO_HISTORY)
+    properties.save(properties.get_by_id("p-velha").inactivate(NOW), NO_HISTORY)
 
     for sector_id, name, sector_type in [
         ("s-recepcao", "Recepção", SectorType.OPERATIONAL),
@@ -106,7 +107,7 @@ def org_client() -> Iterator[TestClient]:
         ("s-antigo", "Setor antigo", SectorType.OPERATIONAL),
         ("s-financeiro", "Financeiro", SectorType.ADMINISTRATIVE),
     ]:
-        sectors.save(Sector.new(sector_id, name, sector_type, NOW, code=f"SET-{sector_id}"))
+        sectors.save(Sector.new(sector_id, name, sector_type, NOW, code=f"SET-{sector_id}"), NO_HISTORY)
 
     for number, (job_title_id, name, parent) in enumerate(
         [
@@ -120,22 +121,26 @@ def org_client() -> Iterator[TestClient]:
         ],
         start=1,
     ):
-        job_titles.save(_job_title(job_title_id, name, number, parent))
+        job_titles.save(_job_title(job_title_id, name, number, parent), NO_HISTORY)
 
     type_sectors.replace(
-        PropertyType.HOTEL, ("s-recepcao", "s-governanca", "s-antigo"), expected_version=1
+        PropertyType.HOTEL,
+        ("s-recepcao", "s-governanca", "s-antigo"),
+        expected_version=1,
+        history=NO_HISTORY,
     )
-    type_sectors.replace(PropertyType.HEADQUARTERS, ("s-financeiro",), expected_version=1)
+    type_sectors.replace(PropertyType.HEADQUARTERS, ("s-financeiro",), expected_version=1, history=NO_HISTORY)
     sector_job_titles.replace(
         "s-recepcao",
         ("c-gerente-recepcao", "c-recepcionista", "c-extinto"),
         expected_version=1,
+        history=NO_HISTORY,
     )
-    sector_job_titles.replace("s-governanca", ("c-camareira",), expected_version=1)
-    sector_job_titles.replace("s-financeiro", ("c-analista", "c-diretor"), expected_version=1)
+    sector_job_titles.replace("s-governanca", ("c-camareira",), expected_version=1, history=NO_HISTORY)
+    sector_job_titles.replace("s-financeiro", ("c-analista", "c-diretor"), expected_version=1, history=NO_HISTORY)
 
-    sectors.save(sectors.get_by_id("s-antigo").inactivated(NOW))
-    job_titles.save(job_titles.get_by_id("c-extinto").inactivate(NOW))
+    sectors.save(sectors.get_by_id("s-antigo").inactivated(NOW), NO_HISTORY)
+    job_titles.save(job_titles.get_by_id("c-extinto").inactivate(NOW), NO_HISTORY)
 
     settings = load_org_settings({"SURA_ENV": "test"})
     overrides = {

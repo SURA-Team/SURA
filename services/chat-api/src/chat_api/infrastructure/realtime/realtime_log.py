@@ -84,6 +84,26 @@ class RealtimeLog:
             **extra,
         )
 
+    def receipts_fanout(
+        self,
+        *,
+        correlation_id: str | None,
+        conversation_id: str,
+        connections: int,
+        failures: int,
+    ) -> None:
+        """Distribuicao do `receipt.updated` (SPEC-025, pesquisa R14), so com quantidades."""
+
+        self._write(
+            "INFO",
+            "Distribuicao de recibo em tempo real",
+            eventType="chat_realtime_receipts_fanout",
+            correlationId=correlation_id,
+            conversationId=conversation_id,
+            connections=connections,
+            failures=failures,
+        )
+
     def fanout_skipped(
         self, *, correlation_id: str | None, conversation_id: str, reason: str
     ) -> None:

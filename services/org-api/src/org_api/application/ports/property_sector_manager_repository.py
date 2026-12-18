@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.domain.property_sector_managers import (
     PropertySectorManagers,
     SectorManager,
@@ -38,8 +39,12 @@ class PropertySectorManagerRepository(Protocol):
         sector_id: str,
         managers: Sequence[SectorManager],
         expected_version: int,
+        history: HistoryWriter,
     ) -> PropertySectorManagers:
         """Substitui a lista completa numa transacao e sobe a versao.
+
+        Na mesma transacao, grava os itens de `history(property_id, sector_id, anteriores,
+        novos)` (SPEC-012, D3).
 
         Lanca PreconditionFailedError quando a versao gravada nao e `expected_version`,
         inclusive quando outra transacao cria antes a primeira linha de versao do par.

@@ -23,6 +23,7 @@ from org_api.api.internal_auth import (
     SERVICE_IDENTIFIER,
     get_service_token_verifier,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.job_title import JobTitle, JobTitleData
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 from org_api.domain.sector import Sector, SectorType
@@ -75,11 +76,10 @@ def tree(api: ContractContext) -> ContractContext:
     sector_job_titles = InMemorySectorJobTitleRepository(api.sector_repository, api.job_titles)
     app.dependency_overrides[get_sector_job_title_repository] = lambda: sector_job_titles
 
-    api.repository.save(_property("property-2", "Hotel Batel", PropertyType.HOTEL))
-    api.repository.save(_property("property-1", "Sede Curitiba", PropertyType.HEADQUARTERS))
+    api.repository.save(_property("property-2", "Hotel Batel", PropertyType.HOTEL), NO_HISTORY)
+    api.repository.save(_property("property-1", "Sede Curitiba", PropertyType.HEADQUARTERS), NO_HISTORY)
     api.repository.save(
-        _property("property-3", "Hotel Antigo", PropertyType.HOTEL).inactivate(NOW)
-    )
+        _property("property-3", "Hotel Antigo", PropertyType.HOTEL).inactivate(NOW), NO_HISTORY)
 
     for sector_id, name, sector_type in [
         ("sector-reception", "Recepção", SectorType.OPERATIONAL),
@@ -88,48 +88,48 @@ def tree(api: ContractContext) -> ContractContext:
         ("sector-laundry", "Lavanderia", SectorType.OPERATIONAL),
     ]:
         api.sector_repository.save(
-            Sector.new(sector_id, name, sector_type, NOW, code=f"SET-{sector_id[-3:]}")
-        )
+            Sector.new(sector_id, name, sector_type, NOW, code=f"SET-{sector_id[-3:]}"), NO_HISTORY)
 
-    api.job_titles.save(_job_title("job-title-hotel-manager", "Gerente de hotel"))
+    api.job_titles.save(_job_title("job-title-hotel-manager", "Gerente de hotel"), NO_HISTORY)
     api.job_titles.save(
-        _job_title("job-title-reception-manager", "Gerente de recepção", "job-title-hotel-manager")
-    )
+        _job_title("job-title-reception-manager", "Gerente de recepção", "job-title-hotel-manager"), NO_HISTORY)
     api.job_titles.save(
-        _job_title("job-title-receptionist", "Recepcionista", "job-title-reception-manager")
-    )
-    api.job_titles.save(_job_title("job-title-old-boss", "Chefe antigo"))
+        _job_title("job-title-receptionist", "Recepcionista", "job-title-reception-manager"), NO_HISTORY)
+    api.job_titles.save(_job_title("job-title-old-boss", "Chefe antigo"), NO_HISTORY)
     api.job_titles.save(
-        _job_title("job-title-housekeeper", "Camareira", "job-title-old-boss")
-    )
-    api.job_titles.save(_job_title("job-title-valet", "Manobrista"))
+        _job_title("job-title-housekeeper", "Camareira", "job-title-old-boss"), NO_HISTORY)
+    api.job_titles.save(_job_title("job-title-valet", "Manobrista"), NO_HISTORY)
 
     api.type_sectors.replace(
         PropertyType.HOTEL,
         ("sector-reception", "sector-laundry", "sector-housekeeping"),
         expected_version=api.type_sectors.get(PropertyType.HOTEL).version,
+        history=NO_HISTORY,
     )
     api.type_sectors.replace(
         PropertyType.HEADQUARTERS,
         ("sector-finance",),
         expected_version=api.type_sectors.get(PropertyType.HEADQUARTERS).version,
+        history=NO_HISTORY,
     )
     sector_job_titles.replace(
         "sector-reception",
         ("job-title-receptionist", "job-title-valet", "job-title-reception-manager"),
         expected_version=sector_job_titles.get("sector-reception").version,
+        history=NO_HISTORY,
     )
     sector_job_titles.replace(
         "sector-housekeeping",
         ("job-title-housekeeper",),
         expected_version=sector_job_titles.get("sector-housekeeping").version,
+        history=NO_HISTORY,
     )
 
     # Inativos depois dos vinculos: setor, cargo e cargo superior.
     laundry = api.sector_repository.get_by_id("sector-laundry")
-    api.sector_repository.save(laundry.inactivated(NOW))
-    api.job_titles.save(api.job_titles.get_by_id("job-title-valet").inactivate(NOW))
-    api.job_titles.save(api.job_titles.get_by_id("job-title-old-boss").inactivate(NOW))
+    api.sector_repository.save(laundry.inactivated(NOW), NO_HISTORY)
+    api.job_titles.save(api.job_titles.get_by_id("job-title-valet").inactivate(NOW), NO_HISTORY)
+    api.job_titles.save(api.job_titles.get_by_id("job-title-old-boss").inactivate(NOW), NO_HISTORY)
 
     return api
 

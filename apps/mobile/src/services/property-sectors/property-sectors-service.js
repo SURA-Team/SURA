@@ -55,21 +55,3 @@ export async function listPropertySectorCollaborators(
     search,
   });
 }
-
-/**
- * Se o histórico do setor na propriedade pode ser aberto: só no modo mock. No
- * modo API, "Ver histórico" fica oculto até a SPEC-012 (DEC-020).
- */
-export function isPropertySectorHistoryAvailable() {
-  return selectServiceImplementation(false, true);
-}
-
-// O histórico continua só no mock (DEC-020).
-export {
-  exportPropertySectorHistory,
-  listPropertySectorHistory,
-} from "./property-sectors-service.mock";
-export {
-  SECTOR_HISTORY_CHANGE_TYPES,
-  SECTOR_HISTORY_PERIODS,
-} from "../mocks/fixtures/property-sector-fixtures";
