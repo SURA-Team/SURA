@@ -2,13 +2,15 @@
 // Estrutura Organizacional (seções 3 e 5). Cada um é o objeto de props do
 // `AppModal`, sem `visible` nem `onRequestClose`, que ficam com a tela.
 
-import { BUTTON_STYLES } from "@/components/ui/Button";
-import { conflictDialog } from "@/features/properties/property-dialogs";
 import {
-  describeLeavingJobTitles,
-  describePendingInvitationsEffect,
-  getBlockingPropertyTypeLabels,
-} from "@/features/sectors/sector-presentation";
+  destructiveAction,
+  IMPACT_ICON_STYLES,
+  IMPACT_ICONS,
+  impactUnavailableDialog,
+  invitationsEffectRows,
+} from "@/features/impact/impact-messages";
+import { HISTORY_KEPT_TEXT, conflictDialog } from "@/features/properties/property-dialogs";
+import { getBlockingPropertyTypeNames } from "@/features/sectors/sector-presentation";
 import { colors } from "@/theme";
 
 const LINE_BREAK = "\n";
@@ -23,84 +25,69 @@ export function sectorForbiddenDialog(action) {
   };
 }
 
-// Linhas fixas da caixa de efeitos do SET 06.42, com o ícone de cada uma
-// (`SectorInactivationEffects`).
-export const SECTOR_INACTIVATION_EFFECTS = Object.freeze({
-  INVITATIONS_CANCELLED: Object.freeze({
-    icon: "user-plus",
-    text: "Convites pendentes para este setor são cancelados, e quem enviou cada um é avisado.",
-  }),
-  HISTORY_KEPT: Object.freeze({
-    icon: "clock-outline",
-    text: "Histórico mantido · dá para reativar depois.",
-  }),
-});
+export const JOB_TITLES_LEAVE_TEXT = "Os cargos saem da lista deste setor e continuam ativos nos demais.";
 
 /**
- * SET 06.42, com "Inativando…" no botão durante o envio (SET 06.43). A linha
- * dos cargos só aparece com algum cargo na lista já carregada (D15). Não se
- * fecha sozinho: `onConfirm` decide o pop-up seguinte.
+ * SET 10.01 e 10.02, no lugar do SET 06.42: a caixa de efeitos traz a saída
+ * dos cargos da lista, os convites pendentes a cancelar, só com algum, e o
+ * histórico mantido (SPEC-010, D16 e D8). "Inativando…" no botão durante o
+ * envio (SET 06.43). Não se fecha sozinho: `onConfirm` decide o pop-up
+ * seguinte.
  */
-export function sectorInactivationConfirmDialog(name, onConfirm, { jobTitlesCount } = {}) {
-  const jobTitlesLine = describeLeavingJobTitles(jobTitlesCount);
-
+export function sectorInactivationConfirmDialog(
+  name,
+  onConfirm,
+  { pendingInvitationsCount } = {},
+) {
   return {
-    iconName: "alert",
+    ...IMPACT_ICON_STYLES.WARNING,
     title: `Inativar ${name}?`,
     description: "O setor sai das listas e não recebe novos cargos nem pessoas.",
-    effects: [
-      ...(jobTitlesLine ? [{ icon: "menu", text: jobTitlesLine }] : []),
-      SECTOR_INACTIVATION_EFFECTS.INVITATIONS_CANCELLED,
-      SECTOR_INACTIVATION_EFFECTS.HISTORY_KEPT,
+    sections: [
+      {
+        rows: [
+          { icon: "menu", text: JOB_TITLES_LEAVE_TEXT },
+          ...invitationsEffectRows(pendingInvitationsCount),
+          { icon: IMPACT_ICONS.HISTORY, text: HISTORY_KEPT_TEXT },
+        ],
+      },
     ],
-    primaryAction: {
-      label: "Sim, inativar setor",
-      loadingLabel: "Inativando…",
-      buttonStyle: BUTTON_STYLES.DANGER,
-      onPress: onConfirm,
-      closeOnPress: false,
-    },
+    primaryAction: destructiveAction("Sim, inativar setor", onConfirm),
     secondaryAction: { label: "Manter ativo" },
   };
 }
 
 /**
- * SET 06.44: bloqueio pelo vínculo com tipo de propriedade, com os tipos de
- * `details.propertyTypes` em "Vinculado a" e, com algum convite pendente, o
- * complemento dos convites (D15). "Ver colaboradores" abre a lista de usuários
- * filtrada pelo setor.
+ * SET 10.03, no lugar do SET 06.44: bloqueio só pelo vínculo com tipo de
+ * propriedade, com os tipos de `details.propertyTypes` em "O que impede" e sem
+ * citar convites, que não impedem. "Abrir Vínculos → Propriedades" leva ao que
+ * desfaz o bloqueio (DEC-083 q4), "Ver colaboradores" abre a lista de usuários
+ * filtrada pelo setor, e "Entendi" fecha.
  */
-export function sectorInactivationBlockedDialog(name, details = {}, { onShowCollaborators } = {}) {
+export function sectorInactivationBlockedDialog(
+  name,
+  details = {},
+  { onShowCollaborators, onOpenLinks } = {},
+) {
   return {
-    iconName: "x-circle",
-    iconColor: colors.status.danger,
-    title: `Não é possível inativar ${name}`,
-    description:
-      "O setor ainda está vinculado a tipos de propriedade. Retire-o desses tipos em Vínculos antes de inativar.",
-    blockingTypes: getBlockingPropertyTypeLabels(details.propertyTypes),
-    note: describePendingInvitationsEffect(details.effects?.pendingInvitationsCount),
-    primaryAction: { label: "Ver colaboradores", onPress: onShowCollaborators },
-    secondaryAction: { label: "Entendi" },
+    ...IMPACT_ICON_STYLES.BLOCKED,
+    title: "Não é possível inativar",
+    description: `O ${name} ainda está nos setores destes tipos de propriedade. Retire-o desses tipos antes de inativar.`,
+    blockingTypes: getBlockingPropertyTypeNames(details.propertyTypes),
+    primaryAction: { label: "Abrir Vínculos → Propriedades", onPress: onOpenLinks },
+    secondaryAction: { label: "Ver colaboradores", onPress: onShowCollaborators },
+    tertiaryAction: { label: "Entendi" },
   };
 }
 
 /**
- * SET 06.45: o Serviço de Usuários não respondeu (503). Nada foi alterado;
- * "Tentar novamente" repete a inativação (`onRetry` decide o pop-up seguinte).
+ * SET 10.05, no lugar do SET 06.45: o Serviço de Usuários não respondeu na ação
+ * ou na consulta prévia. Nada foi alterado e nenhum convite foi cancelado;
+ * "Tentar novamente" repete a ação ou a consulta (`onRetry` decide o pop-up
+ * seguinte).
  */
 export function sectorInactivationUnavailableDialog(onRetry) {
-  return {
-    iconName: "alert",
-    title: "Não foi possível inativar agora",
-    description: "O sistema não respondeu. Nada foi alterado e o setor continua ativo.",
-    primaryAction: {
-      label: "Tentar novamente",
-      loadingLabel: "Inativando…",
-      onPress: onRetry,
-      closeOnPress: false,
-    },
-    secondaryAction: { label: "Fechar" },
-  };
+  return impactUnavailableDialog(onRetry);
 }
 
 /**
