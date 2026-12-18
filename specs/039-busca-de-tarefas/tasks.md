@@ -24,6 +24,7 @@ description: "Lista de tarefas da SPEC-039 — Busca e filtros de tarefas"
 
 - [ ] T001 Conferir `alembic heads` e ajustar o `down_revision` previsto em `services/tasks-api/alembic/versions/20261218_tar004a_task_search.py` (a SPEC-037 também parte de `20261208_tar002a`)
 - [ ] T002 [P] Regenerar o mock do contrato de Tarefas em `infra/compose/mocks/` e acrescentar `searchTasks` e `listSearchAssignees` na fachada e no mock em `apps/mobile/src/services/tasks/`
+- [ ] T032 Criar o job `python-tasks-api` em `.github/workflows/ci.yml` (filtro de mudanças, PostgreSQL 16, `TASKS_TEST_POSTGRES_URL`, `ruff` e `pytest`), no padrão do `python-chat-api`: o CI ainda não roda o `tasks-api`, e a constituição (VI) exige testes e CI verdes. Se a SPEC-037, a 038 ou a 039 já o tiver criado, só conferir. Commit à parte, porque o gancho do Spec Kit não leva `.github/`
 
 ---
 
@@ -56,7 +57,7 @@ description: "Lista de tarefas da SPEC-039 — Busca e filtros de tarefas"
 - [ ] T011 [US1] Consulta com `scope=mine`, ordem, página e total (`data-model.md`, "Consulta de busca") em `infrastructure/postgres_task_repository.py`
 - [ ] T012 [US1] `application/search_tasks.py`, com `box`, nomes e fotos que degradam, e a rota em `api/routes/search.py`, registrada antes de `/tasks/{taskId}`
 - [ ] T013 [US1] Log com contagens e correlação, sem `q`, título nem nome, sem evento de auditoria (D9), com teste em `services/tasks-api/tests/unit/test_logging.py`
-- [ ] T014 [US1] Tela `apps/mobile/src/app/tasks/search.jsx`, modelo com espera de 400 ms em `features/tasks/search/`, `components/TaskSearchItem` e o campo "Buscar tarefas" em `app/tasks/index.jsx` (DEC-052 q2)
+- [ ] T014 [US1] Tela `apps/mobile/src/app/tasks/search.jsx`, modelo com espera de 400 ms em `features/tasks/search/`, `components/TaskSearchItem` e o campo "Buscar tarefas" em `app/tasks/index.jsx` (DEC-052 q2), limitado a 100 caracteres, o `maxLength` de `q` no contrato
 - [ ] T015 [US1] **Conferência com o Figma**: TAR 39.01, 39.04, 39.05, 39.06, 39.11 e 39.12, e o campo em TAR 36.01, pelo MCP, com o resultado no PR
 
 **Ponto de verificação**: a busca por texto funciona de ponta a ponta.
