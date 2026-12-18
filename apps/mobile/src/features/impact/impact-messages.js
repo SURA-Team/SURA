@@ -17,12 +17,12 @@ export const IMPACT_ICONS = Object.freeze({
 /** Círculo do ícone dos pop-ups dos frames 10.x: âmbar na confirmação e no aviso, vermelho no bloqueio. */
 export const IMPACT_ICON_STYLES = Object.freeze({
   WARNING: Object.freeze({
-    iconName: "alert",
+    iconName: "warning-phosphor",
     iconColor: colors.frames.warningIcon,
     iconBackgroundColor: colors.frames.warningSurface,
   }),
   BLOCKED: Object.freeze({
-    iconName: "x-circle",
+    iconName: "x-circle-phosphor",
     iconColor: colors.frames.error,
     iconBackgroundColor: colors.frames.errorSurface,
   }),
