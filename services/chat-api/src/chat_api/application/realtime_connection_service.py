@@ -56,9 +56,18 @@ class RealtimeConnectionService:
         self._clock = clock
 
     def issue_ticket(
-        self, user_id: str, session_id: str, connection_expires_at: datetime
+        self,
+        user_id: str,
+        session_id: str,
+        connection_expires_at: datetime,
+        can_contact_restricted: bool = False,
     ) -> RealtimeTicketView:
-        """Emite o ticket; `connection_expires_at` e o `exp` do access token do pedido."""
+        """Emite o ticket; `connection_expires_at` e o `exp` do access token do pedido.
+
+        `can_contact_restricted` e a permissao `chat.restrictedProfiles.contact` do
+        `Principal` resolvido pela Auth API; vale para a presenca da conexao ate o prazo
+        dela (SPEC-027; ADR-062, item 2).
+        """
 
         if not self._public_url:
             # Sem o endereco publico, o aparelho nao teria onde conectar.
@@ -67,7 +76,7 @@ class RealtimeConnectionService:
         with self._unit_of_work() as repos:
             if not _is_active_in_chat(repos, user_id):
                 raise ConversationActionNotAllowedError
-            repos.realtime.save_ticket(ticket, user_id, session_id)
+            repos.realtime.save_ticket(ticket, user_id, session_id, can_contact_restricted)
         return RealtimeTicketView(
             ticket=ticket.value,
             url=f"{self._public_url}?ticket={quote(ticket.value, safe='')}",

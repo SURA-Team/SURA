@@ -8,6 +8,11 @@ Cada instancia guarda as conexoes que aceitou, por usuario. A entrega e em paral
 As conversas sao distribuidas ao mesmo tempo (fila por conversa da escuta). Por isso a
 conexao sai do registro antes da primeira espera: quem chega depois ja nao a encontra, e
 ela nao e fechada nem avisada duas vezes.
+
+Presenca (SPEC-027, data-model, "Assinatura de presenca"): o registro guarda tambem o
+indice inverso, do colega assinado para as conexoes que o assinam, para a entrega do
+aviso `presence` nao percorrer todas as conexoes. A conexao que sai do registro sai do
+indice junto.
 """
 
 from __future__ import annotations
@@ -44,11 +49,16 @@ class InMemoryConnectionRegistry:
         self._closing_event = closing_event
         self._log = log or RealtimeLog()
         self._by_user: dict[str, dict[str, RealtimeConnection]] = {}
+        # Colega assinado -> conexoes que o assinam (por `connection_id`).
+        self._subscribers: dict[str, dict[str, RealtimeConnection]] = {}
+        # Conexao -> colegas que ela assina.
+        self._subscriptions: dict[str, tuple[str, ...]] = {}
 
     def register(self, connection: RealtimeConnection) -> None:
         self._by_user.setdefault(connection.user_id, {})[connection.connection_id] = connection
 
     def unregister(self, connection: RealtimeConnection) -> None:
+        self._forget_subscription(connection)
         connections = self._by_user.get(connection.user_id)
         if connections is None:
             return
@@ -58,6 +68,39 @@ class InMemoryConnectionRegistry:
 
     def is_registered(self, connection: RealtimeConnection) -> bool:
         return connection.connection_id in self._by_user.get(connection.user_id, {})
+
+    def all_connections(self) -> list[RealtimeConnection]:
+        """Todas as conexoes registradas, para o batimento da presenca."""
+
+        return [c for connections in self._by_user.values() for c in connections.values()]
+
+    def subscribe_presence(
+        self, connection: RealtimeConnection, user_ids: Sequence[str]
+    ) -> None:
+        """Troca a assinatura de presenca da conexao; a lista vazia cancela."""
+
+        self._forget_subscription(connection)
+        if not self.is_registered(connection):
+            return
+        self._subscriptions[connection.connection_id] = tuple(user_ids)
+        for user_id in user_ids:
+            self._subscribers.setdefault(user_id, {})[connection.connection_id] = connection
+
+    def presence_subscribers(self, user_id: str) -> list[RealtimeConnection]:
+        return list(self._subscribers.get(user_id, {}).values())
+
+    def has_presence_subscribers(self, user_id: str) -> bool:
+        return bool(self._subscribers.get(user_id))
+
+    def _forget_subscription(self, connection: RealtimeConnection) -> None:
+        for user_id in self._subscriptions.pop(connection.connection_id, ()):
+            subscribers = self._subscribers.get(user_id)
+            if subscribers is None:
+                continue
+            subscribers.pop(connection.connection_id, None)
+            if not subscribers:
+                del self._subscribers[user_id]
+        connection.presence_sent = {}
 
     def count(self) -> int:
         return sum(len(connections) for connections in self._by_user.values())
@@ -101,6 +144,8 @@ class InMemoryConnectionRegistry:
 
     async def close_user(self, user_id: str, reason: str) -> int:
         connections = list(self._by_user.pop(user_id, {}).values())
+        for connection in connections:
+            self._forget_subscription(connection)
         await asyncio.gather(*(self._close_with_event(c, reason) for c in connections))
         return len(connections)
 

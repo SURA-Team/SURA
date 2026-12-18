@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import Any, Protocol
 
 from chat_api.application.ports.link_preview import LinkPreviewRepository
+from chat_api.application.ports.presence import PresenceRepository
 from chat_api.application.ports.realtime import RealtimeNotifier
 from chat_api.domain.conversation import (
     Conversation,
@@ -432,7 +433,13 @@ class MessageVersionRepository(Protocol):
 class RealtimeRepository(Protocol):
     """Tickets da conexao em tempo real (`realtime_tickets`) e destinatarios - SPEC-024."""
 
-    def save_ticket(self, ticket: IssuedTicket, user_id: str, session_id: str) -> None: ...
+    def save_ticket(
+        self,
+        ticket: IssuedTicket,
+        user_id: str,
+        session_id: str,
+        can_contact_restricted: bool = False,
+    ) -> None: ...
 
     def use_ticket(self, ticket_hash: str) -> TicketGrant | None:
         """Usa o ticket de forma atomica: so uma vez e dentro da validade."""
@@ -600,6 +607,8 @@ class Repositories:
     receipts: ReceiptRepository
     # SPEC-033 (T011): busca no historico, so leitura.
     message_search: MessageSearchRepository
+    # SPEC-027 (T008): linhas de presenca; a inativacao as apaga na mesma transacao.
+    presence: PresenceRepository
 
 
 class UnitOfWork(Protocol):

@@ -176,6 +176,47 @@ class RealtimeLog:
             errorType=error_type,
         )
 
+    # Presenca (SPEC-027, pesquisa R9): so quantidades e a correlacao, nunca o colaborador
+    # nem a hora em que ele entrou ou saiu, para o log nao virar "visto por ultimo".
+
+    def presence_subscribed(self, *, correlation_id: str | None, users: int) -> None:
+        self._write(
+            "INFO",
+            "Assinatura de presenca",
+            eventType="chat_presence_subscribed",
+            correlationId=correlation_id,
+            users=users,
+        )
+
+    def presence_delivered(
+        self, *, correlation_id: str | None, connections: int, failures: int
+    ) -> None:
+        self._write(
+            "INFO",
+            "Entrega de presenca",
+            eventType="chat_presence_delivered",
+            correlationId=correlation_id,
+            connections=connections,
+            failures=failures,
+        )
+
+    def presence_swept(self, *, removed_users: int) -> None:
+        self._write(
+            "INFO",
+            "Varredura de presenca",
+            eventType="chat_presence_swept",
+            users=removed_users,
+        )
+
+    def presence_failure(self, *, step: str, error_type: str) -> None:
+        self._write(
+            "WARNING",
+            "Falha na presenca",
+            eventType="chat_presence_failure",
+            step=step,
+            errorType=error_type,
+        )
+
     def _write(self, level: str, message: str, **context: object) -> None:
         record = build_log_record(
             level=level, service=SERVICE_NAME, env=self._env, message=message, **context
