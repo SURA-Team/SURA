@@ -404,7 +404,7 @@ describe("edição em conflito e \"Ver alterações\" (SPEC-005, história 4, ce
     expect(openModalProps().secondaryAction.label).toBe("Carregar a versão mais nova");
   });
 
-  it("\"Ver alterações\" abre o PROP 05.40 e \"Revisar\" mantém o digitado sobre a versão atual (cenário 9)", async () => {
+  it("\"Ver alterações\" abre o HIST 12.22 e \"Revisar\" mantém o digitado sobre a versão atual (cenário 9)", async () => {
     const property = propertyWith("active", 9);
     await render({ id: property.id });
     await saveAsAnotherPerson(property.id, { phone: "41988880002" });
@@ -414,14 +414,18 @@ describe("edição em conflito e \"Ver alterações\" (SPEC-005, história 4, ce
     });
     await pressButton("Salvar alterações");
     await pressModal("primaryAction");
+    // O `AppModal` fecha depois da ação.
+    await act(async () => {
+      openModalProps().onRequestClose();
+    });
 
     expect(openModalProps()).toBeUndefined();
     expect(texts()).toEqual(expect.arrayContaining([
       "Ver alterações",
       "Campos que outra pessoa mudou depois que você abriu a edição.",
       "Telefone de contato",
-      "Antes",
-      "Agora",
+      "Quando você abriu",
+      "Versão atual",
       "(41) 98888-0002",
       "Escolha como continuar. Suas mudanças ainda não foram salvas.",
     ]));
@@ -438,7 +442,7 @@ describe("edição em conflito e \"Ver alterações\" (SPEC-005, história 4, ce
     expect(texts()).toContain("Alterações salvas. O histórico da propriedade foi atualizado.");
   });
 
-  it("\"descartar\" deixa o formulário com a versão atual (cenário 9)", async () => {
+  it("\"descartar\", depois de confirmar, fecha a edição, e o detalhe mostra a versão atual (cenário 9; HIST 12.24)", async () => {
     const property = propertyWith("active", 10);
     await render({ id: property.id });
     await saveAsAnotherPerson(property.id, { name: `${property.name} (outra pessoa)` });
@@ -450,6 +454,11 @@ describe("edição em conflito e \"Ver alterações\" (SPEC-005, história 4, ce
     await pressModal("primaryAction");
     await pressButton("Descartar minhas alterações");
 
-    expect(field("Nome da propriedade").props.value).toBe(`${property.name} (outra pessoa)`);
+    expect(openModalProps().title).toBe("Descartar suas alterações?");
+    await pressModal("primaryAction");
+
+    const { router } = require("expo-router");
+    expect(router.replace).toHaveBeenCalledWith(`/properties/${property.id}`);
+    expect(propertiesService.updateProperty).toHaveBeenCalledTimes(1);
   });
 });

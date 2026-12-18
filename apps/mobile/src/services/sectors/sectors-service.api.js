@@ -6,6 +6,11 @@ import { toQueryString } from "../http/query-string";
 // papéis do usuário não vão para o servidor: ele os deriva do access token. Por
 // isso `context` é ignorado aqui e só existe na assinatura para o mock.
 
+/**
+ * Filtros de `listSectors` e de `exportSectorsReport`: `status` só quando quem
+ * chama o informa (a lista de setores sempre informa; Vínculos não), e `search`
+ * só quando não vazio (SPEC-006, D2).
+ */
 function sectorFilterParams({ search = "", filters = {} } = {}) {
   return {
     status: filters.status,
@@ -15,7 +20,10 @@ function sectorFilterParams({ search = "", filters = {} } = {}) {
   };
 }
 
-/** `listSectors`: sem `status`, o servidor não devolve os inativos. */
+/**
+ * `listSectors`: sem `status`, o servidor não devolve os inativos. Com
+ * `sortOrder`, ordena pelo nome (`sortBy=name`).
+ */
 export async function listSectors({
   page = 1,
   pageSize,
@@ -27,6 +35,7 @@ export async function listSectors({
     `/sectors${toQueryString({
       page,
       pageSize,
+      sortBy: sortOrder ? "name" : undefined,
       sortOrder,
       ...sectorFilterParams({ search, filters }),
     })}`,

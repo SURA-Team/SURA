@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import FormSection from "@/components/ui/FormSection";
 import InlineNotice from "@/components/ui/InlineNotice";
-import TextField, { FIELD_APPEARANCES } from "@/components/ui/TextField";
+import TextField, { FIELD_APPEARANCES, HintedField } from "@/components/ui/TextField";
 import PropertyManagersField from "@/features/properties/components/PropertyManagersField";
 import { maskPhone } from "@/features/properties/property-form-model";
 import { listPropertyManagers, PROPERTY_STATUS } from "@/services/properties/properties-service";
@@ -19,6 +19,8 @@ import { listPropertyManagers, PROPERTY_STATUS } from "@/services/properties/pro
  *
  * @param {(available: boolean) => void} [onManagersAvailabilityChange] avisa
  *   quando os candidatos não puderam ser carregados (PROP 13.06).
+ * @param {object} [fieldHints] dica de cada campo ao revisar sobre a versão
+ *   atual (HIST 12.25): `{ [campo]: { hint, hintTone } }`.
  */
 export default function PropertyContactStep({
   values,
@@ -28,6 +30,7 @@ export default function PropertyContactStep({
   notice,
   propertyId,
   onManagersAvailabilityChange,
+  fieldHints,
 }) {
   const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
   const managers = values.managers ?? [];
@@ -69,14 +72,16 @@ export default function PropertyContactStep({
       {notice ? <InlineNotice message={notice} /> : null}
 
       {isInactive ? null : (
-        <PropertyManagersField
-          error={errors.managers}
-          isEditing={isEditing}
-          managers={managers}
-          onAvailabilityChange={onManagersAvailabilityChange}
-          onChange={handleManagersChange}
-          onSearch={searchManagers}
-        />
+        <HintedField {...fieldHints?.managers}>
+          <PropertyManagersField
+            error={errors.managers}
+            isEditing={isEditing}
+            managers={managers}
+            onAvailabilityChange={onManagersAvailabilityChange}
+            onChange={handleManagersChange}
+            onSearch={searchManagers}
+          />
+        </HintedField>
       )}
 
       <TextField
@@ -88,6 +93,7 @@ export default function PropertyContactStep({
         onChangeText={(value) => onChange("phone", maskPhone(value))}
         placeholder="Ex.: (41) 99999-0000"
         value={values.phone}
+        {...fieldHints?.phone}
       />
 
       <TextField
@@ -100,6 +106,7 @@ export default function PropertyContactStep({
         onChangeText={(value) => onChange("email", value)}
         placeholder="Ex.: unidade@redeandrade.com.br"
         value={values.email}
+        {...fieldHints?.email}
       />
 
       {isEditing ? (
@@ -112,6 +119,7 @@ export default function PropertyContactStep({
           optional
           placeholder="Informações adicionais sobre a propriedade..."
           value={values.notes}
+          {...fieldHints?.notes}
         />
       ) : null}
     </FormSection>

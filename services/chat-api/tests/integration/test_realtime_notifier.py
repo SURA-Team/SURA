@@ -167,6 +167,8 @@ def test_aviso_invalido_ou_tratador_com_erro_nao_param_a_escuta(clean_engine: En
 
 def test_fila_do_aviso_e_a_conversa_da_mensagem() -> None:
     assert notice_queue_key({"type": "message", "conversationId": "c-1"}) == "c-1"
+    # SPEC-025 (decisao D15): o recibo entra na fila da conversa, depois da mensagem.
+    assert notice_queue_key({"type": "receipts", "conversationId": "c-1"}) == "c-1"
     assert notice_queue_key({"type": "closeUser", "userId": "u-1"}) is None
     assert notice_queue_key({"type": "message"}) is None
     assert notice_queue_key({"type": "outro", "conversationId": "c-1"}) is None

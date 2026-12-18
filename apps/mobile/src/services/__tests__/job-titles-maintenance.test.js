@@ -34,6 +34,7 @@ describe("createJobTitle", () => {
       description: "Cuida da carta de vinhos.",
       parentJobTitleId: null,
       status: "active",
+      updatedAt: expect.any(String),
     });
 
     const { items } = await listJobTitles({ search: "MELI" }, HR);
@@ -114,20 +115,71 @@ describe("inactivateJobTitle", () => {
     expect(items.some((item) => item.id === "job-title-it-support")).toBe(false);
   });
 
-  it("bloqueia com ocupantes ou convites (RN-ORG-84 e RN-ORG-100)", async () => {
+  // SPEC-007, D12: o mock segue o contrato (TASK-DOC-066); só os ocupantes bloqueiam.
+  it("bloqueia só por ocupantes, com `details.effects` presentes mesmo com 0 (cenário 2)", async () => {
     await expect(inactivateJobTitle("job-title-room-attendant", HR)).rejects.toMatchObject({
       status: 409,
       code: "JOB_TITLE_HAS_LINKED_USERS",
-      details: { linkedUsersCount: 12, pendingInvitationsCount: 1 },
+      details: {
+        linkedUsersCount: 12,
+        effects: { pendingInvitationsCount: 1, subordinatesCount: 0 },
+      },
+    });
+    await expect(inactivateJobTitle("job-title-receptionist", HR)).rejects.toMatchObject({
+      details: {
+        linkedUsersCount: 6,
+        effects: { pendingInvitationsCount: 0, subordinatesCount: 0 },
+      },
+    });
+    expect((await getJobTitle("job-title-room-attendant", HR)).status).toBe("active");
+  });
+
+  it("com convites e sem ocupantes, inativa e zera os convites (cenário 3)", async () => {
+    const { jobTitleUsage } = require("../mocks/job-titles-store");
+    expect(jobTitleUsage("job-title-concierge").pendingInvitationsCount).toBe(1);
+
+    const result = await inactivateJobTitle("job-title-concierge", HR);
+
+    expect(result.status).toBe("inactive");
+    expect(jobTitleUsage("job-title-concierge").pendingInvitationsCount).toBe(0);
+  });
+
+  it("com cargos abaixo, inativa e passa cada um ao cargo superior do inativado (cenário 4)", async () => {
+    await inactivateJobTitle("job-title-reception-manager", HR);
+
+    for (const id of ["job-title-receptionist", "job-title-concierge"]) {
+      expect((await getJobTitle(id, HR)).parentJobTitleId).toBe("job-title-hotel-manager");
+    }
+  });
+
+  it("com o inativado no topo, os cargos abaixo passam ao topo (cenário 4)", async () => {
+    await inactivateJobTitle("job-title-hotel-manager", HR);
+
+    for (const id of ["job-title-reception-manager", "job-title-kitchen-assistant"]) {
+      expect((await getJobTitle(id, HR)).parentJobTitleId).toBeNull();
+    }
+  });
+
+  it("`JOB_TITLE_HAS_ACTIVE_SUBORDINATES` não existe mais", async () => {
+    await expect(inactivateJobTitle("job-title-hotel-manager", HR)).resolves.toMatchObject({
+      status: "inactive",
     });
   });
 
-  it("bloqueia com cargos inferiores ativos (ADR-030)", async () => {
-    await expect(inactivateJobTitle("job-title-hotel-manager", HR)).rejects.toMatchObject({
-      status: 409,
-      code: "JOB_TITLE_HAS_ACTIVE_SUBORDINATES",
-      details: { subordinatesCount: 4 },
-    });
+  it("com o Serviço de Usuários fora do ar, 503 e nada muda", async () => {
+    const {
+      setMockJobTitleUsersServiceAvailable,
+    } = require("../mocks/fixtures/job-titles-fixtures");
+    setMockJobTitleUsersServiceAvailable(false);
+    try {
+      await expect(inactivateJobTitle("job-title-concierge", HR)).rejects.toMatchObject({
+        status: 503,
+        code: "SERVICE_UNAVAILABLE",
+      });
+      expect((await getJobTitle("job-title-concierge", HR)).status).toBe("active");
+    } finally {
+      setMockJobTitleUsersServiceAvailable(true);
+    }
   });
 
   it("recusa o já inativo e a falta de permissão", async () => {

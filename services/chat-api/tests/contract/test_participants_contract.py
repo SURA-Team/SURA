@@ -88,11 +88,16 @@ def test_cenario_3_3_dono_remove_e_o_removido_perde_o_acesso(chat_app: ChatTestA
 
     assert _remove(chat_app, group_id, "dono", "u-3").status_code == 204
 
+    # Perde a participacao e continua lendo ate a remocao (SPEC-026; ADR-042, item 6).
+    participants = chat_app.client.get(f"{BASE}/{group_id}/participants", headers=token("u-3"))
+    assert participants.status_code == 404
+    assert participants.json()["error"]["code"] == "CONVERSATION_NOT_FOUND"
     detail = chat_app.client.get(f"{BASE}/{group_id}", headers=token("u-3"))
-    assert detail.status_code == 404
-    assert detail.json()["error"]["code"] == "CONVERSATION_NOT_FOUND"
+    assert detail.status_code == 200
+    assert detail.json()["data"]["viewer"]["leftReason"] == "removed"
     listing = chat_app.client.get(BASE, headers=token("u-3")).json()["data"]["items"]
-    assert group_id not in [item["id"] for item in listing]
+    [item] = [item for item in listing if item["id"] == group_id]
+    assert item["viewer"]["canPublish"] is False and item["hasUnread"] is False
     [removed] = [
         i for i in _history(chat_app, group_id, "dono")["items"] if i["action"] == "participantRemoved"
     ]

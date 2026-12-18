@@ -174,7 +174,8 @@ describe("conversa só leitura", () => {
     await render(ADMIN, "conv-property-property-9");
 
     expect(composers()).toHaveLength(0);
-    expect(texts()).toContain("Canal somente leitura. Não há participantes nem mensagens novas.");
+    // Texto do frame CHAT 22.19 (SPEC-026, T046).
+    expect(texts()).toContain("Canal só para leitura. Não há participantes nem mensagens novas.");
     expect(texts()).toContain("Canal · somente leitura");
   });
 });

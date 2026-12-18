@@ -17,7 +17,17 @@ const {
 const { listJobTitles } = require("../job-titles/job-titles-service");
 const { resetSectors } = require("../mocks/sectors-store");
 const { resetSectorJobTitles } = require("../mocks/sector-job-titles-store");
-const { resetPropertyTypeSectors } = require("../mocks/property-type-sectors-store");
+const {
+  propertyTypesOfSector,
+  replaceSectorIdsOfType,
+  resetPropertyTypeSectors,
+  sectorIdsOfType,
+} = require("../mocks/property-type-sectors-store");
+const { setMockUsersServiceAvailable } = require("../mocks/fixtures/sectors-fixtures");
+const {
+  countSectorPendingInvitations,
+  resetUsersMock,
+} = require("../users/users-service.mock");
 const { ROLES } = require("../permissions/roles");
 
 const HR = { roles: [ROLES.HR] };
@@ -27,7 +37,19 @@ afterEach(() => {
   resetSectors();
   resetSectorJobTitles();
   resetPropertyTypeSectors();
+  resetUsersMock();
+  setMockUsersServiceAvailable(true);
 });
+
+/** Tira o setor de todos os tipos de propriedade, como Vínculos faria. */
+function detachFromPropertyTypes(sectorId) {
+  for (const type of propertyTypesOfSector(sectorId)) {
+    replaceSectorIdsOfType(
+      type,
+      sectorIdsOfType(type).filter((id) => id !== sectorId),
+    );
+  }
+}
 
 describe("createSector", () => {
   it("cria ativo, sem presença e com código gerado; aparece na lista e no detalhe", async () => {
@@ -160,19 +182,77 @@ describe("inactivateSector", () => {
     expect(items.some((sector) => sector.id === "sector-qualidade")).toBe(false);
   });
 
-  it("bloqueia o setor com vínculos ativos, com o que bloqueou em `details`", async () => {
-    const { etag } = await getSector("sector-recepcao");
+  it("bloqueia só pelo tipo de propriedade, com os tipos e os convites em `details` (cenário 5)", async () => {
+    const { etag } = await getSector("sector-copa");
+    const pendingInvitationsCount = countSectorPendingInvitations("sector-copa");
+    expect(pendingInvitationsCount).toBeGreaterThan(0);
 
-    await expect(inactivateSector("sector-recepcao", { etag, ...HR })).rejects.toMatchObject({
+    await expect(inactivateSector("sector-copa", { etag, ...HR })).rejects.toMatchObject({
       status: 409,
       code: "SECTOR_HAS_LINKED_USERS",
-      details: {
-        propertyTypes: ["hotel"],
-        linkedUsersCount: 700,
-        pendingInvitationsCount: 3,
-        activeResponsibilitiesCount: 0,
-      },
+      details: { propertyTypes: ["hotel"], effects: { pendingInvitationsCount } },
     });
+  });
+
+  it("devolve `pendingInvitationsCount` mesmo com 0", async () => {
+    const { etag } = await getSector("sector-manutencao");
+    const error = await inactivateSector("sector-manutencao", { etag, ...HR }).catch((e) => e);
+
+    expect(error.details).toEqual({
+      propertyTypes: ["hotel", "headquarters"],
+      effects: { pendingInvitationsCount: 0 },
+    });
+  });
+
+  it("inativa o setor sem tipo com colaboradores, convites e cargos; os cargos saem só da lista dele (cenário 4)", async () => {
+    detachFromPropertyTypes("sector-recepcao");
+    const { jobTitles, etag: jobTitlesEtag } = await getSectorJobTitles("sector-recepcao");
+    const shared = jobTitles[0].id;
+    const governanca = await getSectorJobTitles("sector-governanca");
+    await replaceSectorJobTitles(
+      "sector-governanca",
+      { jobTitleIds: [...governanca.jobTitles.map((item) => item.id), shared] },
+      { etag: governanca.etag, ...HR },
+    );
+    expect(jobTitles.length).toBeGreaterThan(0);
+    expect(jobTitlesEtag).toBeTruthy();
+
+    const { etag } = await getSector("sector-recepcao");
+    const result = await inactivateSector("sector-recepcao", { etag, ...HR });
+
+    expect(result.sector.status).toBe("inactive");
+    expect((await getSectorJobTitles("sector-recepcao")).jobTitles).toEqual([]);
+    const after = await getSectorJobTitles("sector-governanca");
+    expect(after.jobTitles.map((item) => item.id)).toContain(shared);
+    const { items } = await listJobTitles({ pageSize: 100 }, HR);
+    expect(items.find((item) => item.id === shared)?.status).toBe("active");
+  });
+
+  it("cancela os convites pendentes do setor inativado (cenário 6)", async () => {
+    detachFromPropertyTypes("sector-recepcao");
+    expect(countSectorPendingInvitations("sector-recepcao")).toBeGreaterThan(0);
+
+    const { etag } = await getSector("sector-recepcao");
+    await inactivateSector("sector-recepcao", { etag, ...HR });
+
+    expect(countSectorPendingInvitations("sector-recepcao")).toBe(0);
+  });
+
+  it("com o Serviço de Usuários fora do ar, 503 e nada muda (cenário 7)", async () => {
+    detachFromPropertyTypes("sector-recepcao");
+    const before = await getSectorJobTitles("sector-recepcao");
+    const invitations = countSectorPendingInvitations("sector-recepcao");
+    setMockUsersServiceAvailable(false);
+
+    const { etag } = await getSector("sector-recepcao");
+    await expect(inactivateSector("sector-recepcao", { etag, ...HR })).rejects.toMatchObject({
+      status: 503,
+      code: "SERVICE_UNAVAILABLE",
+    });
+
+    expect((await getSector("sector-recepcao")).sector.status).toBe("active");
+    expect((await getSectorJobTitles("sector-recepcao")).jobTitles).toEqual(before.jobTitles);
+    expect(countSectorPendingInvitations("sector-recepcao")).toBe(invitations);
   });
 
   it("recusa o setor já inativo com `SECTOR_ALREADY_INACTIVE`", async () => {

@@ -15,6 +15,7 @@ from org_api.application.errors import (
     JobTitleNotFoundError,
     PermissionDeniedError,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.audit import AuditAction
 from org_api.domain.job_title import JobTitleData, JobTitleStatus
 from org_api.domain.permissions import (
@@ -104,8 +105,8 @@ def test_CadastroGeraEventoDeAuditoriaComUsuarioECorrelacao() -> None:
 
 def test_ConsultaDevolveCargoAtivoOuInativo() -> None:
     ctx = build_job_title_context()
-    ctx.repository.save(make_job_title(1, name="Ativo"))
-    ctx.repository.save(make_job_title(2, name="Inativo", status=JobTitleStatus.INACTIVE))
+    ctx.repository.save(make_job_title(1, name="Ativo"), NO_HISTORY)
+    ctx.repository.save(make_job_title(2, name="Inativo", status=JobTitleStatus.INACTIVE), NO_HISTORY)
 
     assert ctx.service.get(ADMIN, "job-title-1").name == "Ativo"
     assert ctx.service.get(ADMIN, "job-title-2").status is JobTitleStatus.INACTIVE
@@ -118,7 +119,7 @@ def test_ConsultaDeCargoInexistenteRetorna404() -> None:
 
 def test_ConsultaSemPermissaoDeLeituraRetorna403() -> None:
     ctx = build_job_title_context()
-    ctx.repository.save(make_job_title(1))
+    ctx.repository.save(make_job_title(1), NO_HISTORY)
 
     with pytest.raises(PermissionDeniedError) as error:
         ctx.service.get(principal_with(JOB_TITLES_CREATE), "job-title-1")
@@ -170,7 +171,7 @@ def test_EdicaoDeCargoInexistenteRetorna404() -> None:
 
 def test_EdicaoSemPermissaoRetorna403() -> None:
     ctx = build_job_title_context()
-    ctx.repository.save(make_job_title(1))
+    ctx.repository.save(make_job_title(1), NO_HISTORY)
 
     with pytest.raises(PermissionDeniedError) as error:
         ctx.service.update(

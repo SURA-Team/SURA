@@ -1,4 +1,4 @@
-import { REALTIME_CLOSE_REASON, REALTIME_EVENT } from "../chat-types";
+import { CONFIRM_DELIVERY_ACTION, REALTIME_CLOSE_REASON, REALTIME_EVENT } from "../chat-types";
 
 // Mock da conexão em tempo real do Chat (SPEC-024, ADR-021): faz no próprio
 // processo o papel do Serviço de Chat do lado do WebSocket, para as telas e os
@@ -13,7 +13,12 @@ import { REALTIME_CLOSE_REASON, REALTIME_EVENT } from "../chat-types";
 //   registra aqui; ticket desconhecido, vencido ou já usado recusa a abertura,
 //   como o HTTP 401 do *handshake*: `onerror` e `onclose` sem `onopen`;
 // - `{ "action": "ping" }` é respondido com `{ "type": "pong" }`;
-// - no `connectionExpiresAt`, envia `connection.closing` com `expired` e fecha.
+// - no `connectionExpiresAt`, envia `connection.closing` com `expired` e fecha;
+// - `{ "action": "confirmDelivery", "messageId" }` (SPEC-025) vai ao mock de
+//   cliente do Chat, que grava a entrega para o colaborador da conexão; não há
+//   resposta, e a confirmação inválida é ignorada sem fechar a conexão;
+// - `receipt.updated` (SPEC-025) vai só às conexões do autor, com um
+//   destinatário e até 100 mensagens por evento (`publishMockReceiptUpdated`).
 //
 // O mock de cliente do Chat publica `message.created` aqui depois de gravar a
 // mensagem, e os testes podem simular a queda da conexão e a inativação.
@@ -31,6 +36,13 @@ const NORMAL_CLOSURE = 1000;
 let tickets = new Map();
 let sockets = new Set();
 let eventSequence = 0;
+// Quem grava a confirmação de entrega: o mock de cliente do Chat (SPEC-025).
+let deliveryConfirmationHandler = null;
+
+// Mensagens por `receipt.updated` (Contrato WebSocket do Chat, `maxItems`).
+export const RECEIPT_ITEMS_PER_EVENT = 100;
+// Tamanho de `messageId` em `confirmDelivery`.
+const MESSAGE_ID_MAX_LENGTH = 64;
 
 /** Entrega no próximo ciclo, como a rede: o chamador nunca recebe na mesma pilha. */
 function later(callback) {
@@ -119,6 +131,7 @@ export class MockRealtimeSocket {
     if (message?.action === "ping") {
       later(() => this.deliver({ type: REALTIME_EVENT.PONG }));
     }
+    if (message?.action === CONFIRM_DELIVERY_ACTION) this.confirmDelivery(message.messageId);
   }
 
   close(code = NORMAL_CLOSURE, reason = "") {
@@ -126,6 +139,16 @@ export class MockRealtimeSocket {
 
     this.readyState = CLOSING;
     this.finish(code, reason, code === NORMAL_CLOSURE);
+  }
+
+  /** `confirmDelivery`: sem resposta; a inválida é ignorada (SPEC-025, decisão D1). */
+  confirmDelivery(messageId) {
+    const valid =
+      typeof messageId === "string" && messageId.length > 0 && messageId.length <= MESSAGE_ID_MAX_LENGTH;
+    if (!valid || !deliveryConfirmationHandler) return;
+
+    const userId = this.userId;
+    later(() => deliveryConfirmationHandler?.(userId, messageId));
   }
 
   // --- Lado do servidor --------------------------------------------------------
@@ -180,6 +203,32 @@ export function publishMockRealtimeEvent(userIds, event) {
   }
 }
 
+/**
+ * Registra quem grava a confirmação de entrega: `handler(userId, messageId)`.
+ * Chamado pelo mock de cliente do Chat (SPEC-025); `null` desliga.
+ */
+export function setMockDeliveryConfirmationHandler(handler) {
+  deliveryConfirmationHandler = handler;
+}
+
+/**
+ * Entrega `receipt.updated` às conexões abertas do autor (SPEC-025, FR-007),
+ * com um destinatário por evento e as mensagens em lotes de até 100.
+ * `items`: `{ messageId, seq, deliveryStatus, deliveredAt, readAt? }`.
+ */
+export function publishMockReceiptUpdated(authorId, { conversationId, recipientId, items }) {
+  for (let start = 0; start < items.length; start += RECEIPT_ITEMS_PER_EVENT) {
+    publishMockRealtimeEvent(
+      [authorId],
+      buildMockRealtimeEvent(REALTIME_EVENT.RECEIPT_UPDATED, {
+        conversationId,
+        recipientId,
+        items: items.slice(start, start + RECEIPT_ITEMS_PER_EVENT),
+      }),
+    );
+  }
+}
+
 /** Fecha as conexões de um colaborador com `connection.closing` (inativação, prazo). */
 export function closeMockRealtimeConnections(userId, reason) {
   for (const socket of [...sockets]) {
@@ -205,4 +254,5 @@ export function resetMockRealtime() {
   tickets = new Map();
   sockets = new Set();
   eventSequence = 0;
+  deliveryConfirmationHandler = null;
 }

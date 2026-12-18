@@ -23,7 +23,7 @@ export const PRESENCE_BY_PROPERTY_TYPE = Object.freeze({
 export const SECTOR_TYPE_OPTIONS = Object.freeze([
   Object.freeze({ label: "Operacional", value: "operational" }),
   Object.freeze({ label: "Administrativo", value: "administrative" }),
-  Object.freeze({ label: "Apoio", value: "support" }),
+  Object.freeze({ label: "Suporte", value: "support" }),
 ]);
 
 export const SECTOR_STATUS = Object.freeze({
@@ -35,14 +35,22 @@ export const SECTOR_STATUS = Object.freeze({
 // nome no cadastro ou na edição, dispara o mesmo erro ao salvar.
 export const MOCK_SECTOR_ERROR_NAME = "erro";
 
+// Interruptor do Serviço de Usuários fora do ar no mock de setores (SPEC-006,
+// D8): contagens e ranking de colaboradores nulos, como o `org-api` devolve.
+// Só os testes o ligam; o padrão é disponível.
+let mockUsersServiceAvailable = true;
+
+export function setMockUsersServiceAvailable(available) {
+  mockUsersServiceAvailable = Boolean(available);
+}
+
+export function isMockUsersServiceAvailable() {
+  return mockUsersServiceAvailable;
+}
+
 // Salvar a edição com este nome simula outra pessoa salvando antes: a resposta
 // é o HTTP 412 `PRECONDITION_FAILED` do controle otimista (ADR-017).
 export const MOCK_SECTOR_CONFLICT_NAME = "conflito";
-
-// Convites pendentes por setor, que também bloqueiam a inativação (RN-ORG-63).
-export const MOCK_SECTOR_PENDING_INVITATIONS = Object.freeze({
-  "sector-recepcao": 3,
-});
 
 // Incluir este setor neste tipo simula outra pessoa salvando antes: HTTP 412.
 export const MOCK_TYPE_SECTORS_CONFLICT = Object.freeze({

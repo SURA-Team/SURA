@@ -22,6 +22,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import AppOpening from "@/components/ui/AppOpening";
 import Loading from "@/components/ui/Loading";
 import SessionResumeOverlay from "@/features/auth/components/SessionResumeOverlay";
+import RejectedPhotoNoticeHost from "@/features/first-access/components/RejectedPhotoNoticeHost";
 import TaskNoticeHost from "@/features/tasks/components/TaskNoticeHost";
 import useAuth from "@/hooks/useAuth";
 import AuthProvider from "@/providers/AuthProvider";
@@ -63,6 +64,7 @@ function AppNavigator() {
         onRetry={onResumeAction}
         onGoToLogin={onResumeAction}
       />
+      <RejectedPhotoNoticeHost />
     </View>
   );
 }

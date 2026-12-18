@@ -37,11 +37,14 @@ export function Caption({ children, style }) {
 /**
  * Barra fixa no rodapé, fora da rolagem, com a ação principal, uma ação
  * secundária opcional e uma legenda (CHAT 22.01, 22.07, 22.17 e 22.21).
+ * `note`, opcional, fica acima do botão, como o aviso do limite de categorias
+ * (SPEC-034, CHAT 34.20).
  */
-export function ActionBar({ action, secondaryAction, caption }) {
+export function ActionBar({ action, secondaryAction, caption, note }) {
   return (
     <View style={styles.actionBar}>
       <View style={styles.actionBarContent}>
+        {note ? <Text style={styles.actionBarNote}>{note}</Text> : null}
         <Button size={BUTTON_SIZES.LARGE} style={styles.actionButton} {...action} />
         {secondaryAction ? (
           <Button
@@ -92,7 +95,7 @@ const FLOATING_NOTICE_DURATION = 4000;
  * podem conversar." (CHAT 22.10). Quem usa guarda a mensagem e a apaga em
  * `onHide`, chamado depois de alguns segundos.
  */
-export function FloatingNotice({ message, onHide }) {
+export function FloatingNotice({ message, onHide, style }) {
   useEffect(() => {
     if (!message) return undefined;
 
@@ -108,7 +111,7 @@ export function FloatingNotice({ message, onHide }) {
       accessibilityLiveRegion="polite"
       accessibilityRole="alert"
       pointerEvents="none"
-      style={styles.floating}
+      style={[styles.floating, style]}
     >
       <Icon color={colors.palette.green[500]} name="check-circle" size={18} />
       <Text style={styles.floatingText}>{message}</Text>
@@ -328,6 +331,13 @@ const styles = StyleSheet.create({
   },
   actionBarContent: { width: "100%", maxWidth: 720, alignSelf: "center", gap: 8 },
   actionButton: { borderRadius: 12 },
+  actionBarNote: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.medium,
+    color: colors.palette.grey[600],
+    textAlign: "center",
+  },
   offlineBanner: {
     flexDirection: "row",
     alignItems: "center",

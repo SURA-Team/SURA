@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy.pool import StaticPool
 
 from org_api.application.errors import PreconditionFailedError
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.property import PropertyType
 from org_api.domain.sector import Sector, SectorType
 from org_api.infrastructure.database import (
@@ -36,7 +37,7 @@ def _repository() -> PostgresPropertyTypeSectorRepository:
     sectors = PostgresSectorRepository(session_factory)
     for sector_id in SECTOR_IDS:
         sectors.save(
-            Sector.new(sector_id, sector_id, SectorType.OPERATIONAL, datetime(2026, 10, 20, tzinfo=UTC), code=f"SET-{sector_id}")
+            Sector.new(sector_id, sector_id, SectorType.OPERATIONAL, datetime(2026, 10, 20, tzinfo=UTC), code=f"SET-{sector_id}"), NO_HISTORY
         )
     return PostgresPropertyTypeSectorRepository(session_factory)
 
@@ -50,7 +51,7 @@ def test_TipoSemLinhaDeVersaoDevolveListaVaziaNaVersaoUm() -> None:
 def test_SubstituirGravaAListaNaOrdemEnviadaESobeAVersao() -> None:
     repository = _repository()
 
-    replaced = repository.replace(PropertyType.HOTEL, ("b", "a", "c"), expected_version=1)
+    replaced = repository.replace(PropertyType.HOTEL, ("b", "a", "c"), expected_version=1, history=NO_HISTORY)
 
     assert (replaced.sector_ids, replaced.version) == (("b", "a", "c"), 2)
     assert repository.get(PropertyType.HOTEL) == replaced
@@ -58,10 +59,10 @@ def test_SubstituirGravaAListaNaOrdemEnviadaESobeAVersao() -> None:
 
 def test_SubstituirTrocaAListaInteiraEMantemOsOutrosTipos() -> None:
     repository = _repository()
-    repository.replace(PropertyType.HOTEL, ("a", "b"), expected_version=1)
-    repository.replace(PropertyType.HEADQUARTERS, ("z",), expected_version=1)
+    repository.replace(PropertyType.HOTEL, ("a", "b"), expected_version=1, history=NO_HISTORY)
+    repository.replace(PropertyType.HEADQUARTERS, ("z",), expected_version=1, history=NO_HISTORY)
 
-    repository.replace(PropertyType.HOTEL, ("c",), expected_version=2)
+    repository.replace(PropertyType.HOTEL, ("c",), expected_version=2, history=NO_HISTORY)
 
     assert repository.get(PropertyType.HOTEL).sector_ids == ("c",)
     assert repository.get(PropertyType.HEADQUARTERS).sector_ids == ("z",)
@@ -70,10 +71,10 @@ def test_SubstituirTrocaAListaInteiraEMantemOsOutrosTipos() -> None:
 
 def test_VersaoDesatualizadaFalhaENadaMuda() -> None:
     repository = _repository()
-    repository.replace(PropertyType.HOTEL, ("a",), expected_version=1)
+    repository.replace(PropertyType.HOTEL, ("a",), expected_version=1, history=NO_HISTORY)
 
     with pytest.raises(PreconditionFailedError):
-        repository.replace(PropertyType.HOTEL, ("b",), expected_version=1)
+        repository.replace(PropertyType.HOTEL, ("b",), expected_version=1, history=NO_HISTORY)
 
     stored = repository.get(PropertyType.HOTEL)
     assert (stored.sector_ids, stored.version) == (("a",), 2)
@@ -81,9 +82,9 @@ def test_VersaoDesatualizadaFalhaENadaMuda() -> None:
 
 def test_ListaVaziaLimpaOTipo() -> None:
     repository = _repository()
-    repository.replace(PropertyType.HOTEL, ("a",), expected_version=1)
+    repository.replace(PropertyType.HOTEL, ("a",), expected_version=1, history=NO_HISTORY)
 
-    cleared = repository.replace(PropertyType.HOTEL, (), expected_version=2)
+    cleared = repository.replace(PropertyType.HOTEL, (), expected_version=2, history=NO_HISTORY)
 
     assert (cleared.sector_ids, cleared.version) == ((), 3)
     assert repository.get(PropertyType.HOTEL).sector_ids == ()
@@ -91,12 +92,12 @@ def test_ListaVaziaLimpaOTipo() -> None:
 
 def test_PresencaSaiDosTiposVinculadosEFicaVaziaSemVinculo() -> None:
     repository = _repository()
-    repository.replace(PropertyType.HOTEL, ("a", "b"), expected_version=1)
-    repository.replace(PropertyType.HEADQUARTERS, ("b",), expected_version=1)
+    repository.replace(PropertyType.HOTEL, ("a", "b"), expected_version=1, history=NO_HISTORY)
+    repository.replace(PropertyType.HEADQUARTERS, ("b",), expected_version=1, history=NO_HISTORY)
 
     assert repository.types_of_sector("a") == (PropertyType.HOTEL,)
     assert repository.types_of_sector("b") == (PropertyType.HOTEL, PropertyType.HEADQUARTERS)
     assert repository.types_of_sector("nenhum") == ()
 
-    repository.replace(PropertyType.HOTEL, (), expected_version=2)
+    repository.replace(PropertyType.HOTEL, (), expected_version=2, history=NO_HISTORY)
     assert repository.types_of_sector("a") == ()

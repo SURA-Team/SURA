@@ -1,7 +1,10 @@
 import { ApiRequestError } from "../http/errors";
 import { PERMISSIONS } from "../permissions/permissions-service";
 import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
-import { JOB_TITLE_STATUS } from "../mocks/fixtures/job-titles-fixtures";
+import {
+  JOB_TITLE_STATUS,
+  isMockJobTitleUsersServiceAvailable,
+} from "../mocks/fixtures/job-titles-fixtures";
 import {
   MOCK_JOB_TITLE_ROLE_SEEDS,
   MOCK_JOB_TITLE_ROLES_FAILURE_NAME,
@@ -173,6 +176,10 @@ export async function getJobTitleRoles(jobTitleId, { roles } = {}) {
   await mockLatency();
 
   assertPermission({ roles }, PERMISSIONS.ROLES_READ);
+
+  // O mesmo interruptor da inativação representa o Serviço de Usuários fora do
+  // ar nas telas de cargo (SPEC-007, D15; CARG 07.43).
+  if (!isMockJobTitleUsersServiceAvailable()) throw serviceUnavailable();
 
   return { jobTitleId, roles: roleCodesOfJobTitle(jobTitleId).map(roleRefOf) };
 }
