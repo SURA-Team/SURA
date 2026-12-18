@@ -13,6 +13,7 @@ from org_api.application.ports.property_sector_manager_repository import (
 )
 from org_api.domain.property import Property, PropertyType
 from org_api.domain.search_text import normalize_search_text
+from org_api.domain.status_filter import StatusFilter
 from org_api.infrastructure.repositories.in_memory_history_repository import (
     InMemoryHistoryRepository,
 )
@@ -135,7 +136,7 @@ def _matches(prop: Property, query: PropertyQuery) -> bool:
     if query.status is None:
         if prop.is_inactive:
             return False
-    elif prop.status is not query.status:
+    elif query.status is not StatusFilter.ALL and prop.status.value != query.status.value:
         return False
 
     if query.property_type is not None and prop.data.type is not query.property_type:

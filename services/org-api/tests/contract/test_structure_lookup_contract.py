@@ -125,6 +125,8 @@ def test_ConsumidoresSaoOsDoContrato() -> None:
     assert INTERNAL_OPERATION_CONSUMERS["lookupJobTitlesByIds"] == {CHAT, USERS, TASKS}
     # SPEC-035, T072: conferida em `test_organizational_manager_contract.py`.
     assert INTERNAL_OPERATION_CONSUMERS["resolveOrganizationalManager"] == {TASKS}
+    # SPEC-019, T009: conferida em `test_active_structure_tree_contract.py`.
+    assert INTERNAL_OPERATION_CONSUMERS["getActiveStructureTree"] == {USERS}
     assert SERVICE_IDENTIFIER == "estrutura-organizacional"
 
 

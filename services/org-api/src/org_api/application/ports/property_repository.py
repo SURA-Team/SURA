@@ -10,20 +10,22 @@ from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.property_sector_manager_repository import (
     EndedSectorManagers,
 )
-from org_api.domain.property import Property, PropertyStatus, PropertyType
+from org_api.domain.property import Property, PropertyType
+from org_api.domain.status_filter import StatusFilter
 
 
 @dataclass(frozen=True, slots=True)
 class PropertyQuery:
     """Filtros, ordenacao e fatia da listagem de propriedades (FEAT-ORG-007).
 
-    Sem `status`, a listagem traz as propriedades ativas; com `inactive`,
-    so as inativas (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-169`). `search_text` ja chega
+    Sem `status`, a listagem traz as propriedades ativas; com `active` ou `inactive`,
+    so essa situacao (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-169`); com `all`, todas
+    (DEC-012, SPEC-019). `search_text` ja chega
     normalizado (sem caixa e sem acento) e `document_digits` so quando o texto parece um
     CNPJ. `state_codes` e a regiao ja convertida nas siglas dos estados.
     """
 
-    status: PropertyStatus | None
+    status: StatusFilter | None
     search_text: str | None
     document_digits: str | None
     property_type: PropertyType | None

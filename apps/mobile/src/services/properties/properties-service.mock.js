@@ -196,8 +196,12 @@ function digitsOf(value) {
   return String(value ?? "").replace(/\D/g, "");
 }
 
+// Situações aceitas em `status` (SPEC-019, FR-012): `all` traz todas.
+const LIST_STATUS_VALUES = ["all", PROPERTY_STATUS.ACTIVE, PROPERTY_STATUS.INACTIVE];
+
 /**
- * `listProperties`. Sem `status`, só as ativas (RN-ORG-167 a RN-ORG-169). A busca ignora caixa, acento e a máscara do CNPJ. Ordena pelo
+ * `listProperties`. Sem `status`, só as ativas (RN-ORG-167 a RN-ORG-169); `all`,
+ * `active` e `inactive` escolhem a situação, e outro valor é 400 (SPEC-019). A busca ignora caixa, acento e a máscara do CNPJ. Ordena pelo
  * nome, em ordem crescente por padrão, como o contrato.
  */
 export async function listProperties({
@@ -208,6 +212,9 @@ export async function listProperties({
   sortOrder = "asc",
 } = {}) {
   await mockLatency();
+  if (filters.status && !LIST_STATUS_VALUES.includes(filters.status)) {
+    throw validationError("status");
+  }
 
   const normalizedSearch = normalizeSearchValue(search);
   const searchDigits = digitsOf(search);
@@ -218,9 +225,11 @@ export async function listProperties({
       (searchDigits.length > 0 && property.document.includes(searchDigits));
     const matchesType = !filters.type || property.type === filters.type;
     const matchesRegion = !filters.region || property.region === filters.region;
-    const matchesStatus = filters.status
-      ? property.status === filters.status
-      : property.status !== PROPERTY_STATUS.INACTIVE;
+    const matchesStatus =
+      filters.status === "all" ||
+      (filters.status
+        ? property.status === filters.status
+        : property.status !== PROPERTY_STATUS.INACTIVE);
 
     return matchesSearch && matchesType && matchesRegion && matchesStatus;
   }).sort((a, b) => {
