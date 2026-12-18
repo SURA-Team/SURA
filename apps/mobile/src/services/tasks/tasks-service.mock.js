@@ -749,6 +749,7 @@ const TEAM_PEOPLE = buildInitialUsers()
     name: user.name,
     active: user.status === "active",
     propertyId: user.officialLink.property.id,
+    propertyName: user.officialLink.property.name,
     sectorId: user.officialLink.sector.id,
     sectorName: user.officialLink.sector.name,
     jobTitleName: user.officialLink.jobTitle?.name,
@@ -888,6 +889,7 @@ export async function getTeamPanel({ propertyId, sectorId } = {}, context = {}) 
         {
           id: person.id,
           name: person.name,
+          propertyName: person.propertyName,
           openCount: mine.length,
           overdueCount: mine.filter((task) => isOverdue(task, now)).length,
           canAssign: managerProperty !== null && person.propertyId === managerProperty,

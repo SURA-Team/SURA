@@ -3,9 +3,11 @@
 A equipe e derivada a cada pedido, sem tabela nem cache (ADR-061, item 2): Estrutura
 Organizacional diz as unidades (propriedade, setor) de que a pessoa e gestor
 (`getUserManagedUnits`), e o Servico de Usuarios diz quem esta ativo nelas, pelo vinculo
-oficial vigente (`listUserDirectory` com `sectorId`, uma chamada por propriedade). O proprio
-gestor fica fora (FR-002). Quem sai da unidade, por transferencia, inativacao ou troca do
-responsavel principal, sai da equipe no pedido seguinte (FR-009).
+oficial vigente (`listUserDirectory` com `sectorId`, uma chamada por propriedade). O principal
+de um setor responde ao principal da propriedade (DEC-093): a unidade dele traz so ele, que e
+conferido por `lookupUserDirectory`. O proprio gestor fica fora (FR-002). Quem sai da unidade,
+por transferencia, inativacao ou troca do responsavel principal, sai da equipe no pedido
+seguinte (FR-009).
 
 Qualquer dependencia fora do ar devolve HTTP 503 (*fail closed*): sem saber a equipe, nada e
 mostrado.
@@ -19,7 +21,11 @@ from dataclasses import dataclass, field
 
 from tasks_api.application.errors import InvalidFieldError, TeamNotManagerError
 from tasks_api.application.ports.managed_units import ManagedUnitRef, ManagedUnits
-from tasks_api.application.ports.user_directory import DirectoryEntry, UserDirectory
+from tasks_api.application.ports.user_directory import (
+    LOOKUP_MAX_IDS,
+    DirectoryEntry,
+    UserDirectory,
+)
 
 # Limite de pessoas do painel, sem paginacao (D9).
 MAX_TEAM_MEMBERS = 200
@@ -32,6 +38,8 @@ class TeamMemberRef:
 
     entry: DirectoryEntry
     can_assign: bool
+    # Nome da propriedade do vinculo, para o gestor de mais de uma (TAR 38.08 e 38.16).
+    property_name: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,16 +91,28 @@ class TeamScope:
 
         by_property: dict[str, list[str]] = {}
         for unit in chosen:
-            by_property.setdefault(unit.property_id, []).append(unit.sector_id)
+            if unit.only_user_id is None:
+                by_property.setdefault(unit.property_id, []).append(unit.sector_id)
         entries: dict[str, DirectoryEntry] = {}
         for prop_id, sector_ids in by_property.items():
             for entry in self._users.list_in_sectors(prop_id, sector_ids, correlation_id):
-                if entry.active and entry.id != manager_id:
+                if entry.active and entry.id != manager_id and _covered(chosen, entry):
                     entries[entry.id] = entry
 
-        manager_property = self._manager_property(manager_id, correlation_id)
+        # O gestor, para `canAssign` (FR-007, D9), e os principais de setor (DEC-093).
+        primaries = {unit.only_user_id for unit in chosen if unit.only_user_id is not None}
+        people = self._lookup([manager_id, *sorted(primaries - {manager_id})], correlation_id)
+        manager = people.pop(manager_id, None)
+        for entry in people.values():
+            if entry.active and _covered(chosen, entry):
+                entries[entry.id] = entry
+        manager_property = (
+            manager.property_id if manager is not None and manager.active else None
+        )
         users_ms = _elapsed_ms(started)
         members = sorted(entries.values(), key=lambda entry: (_fold(entry.name), entry.id))
+        # Toda pessoa da equipe esta numa das unidades pedidas, que trazem o nome.
+        property_names = {unit.property_id: unit.property_name for unit in chosen}
         return Team(
             latencies_ms={"org-api": org_ms, "users-api": users_ms},
             units=units,
@@ -101,6 +121,7 @@ class TeamScope:
                     entry=entry,
                     can_assign=manager_property is not None
                     and entry.property_id == manager_property,
+                    property_name=property_names[entry.property_id or ""],
                 )
                 for entry in members[:MAX_TEAM_MEMBERS]
             ),
@@ -135,22 +156,19 @@ class TeamScope:
             (item for item in self._users.lookup([user_id], correlation_id) if item.id == user_id),
             None,
         )
-        if entry is None or not entry.active:
-            return False
-        return any(
-            unit.property_id == entry.property_id and unit.sector_id == entry.sector_id
-            for unit in units
-        )
+        return entry is not None and entry.active and _covered(units, entry)
 
-    def _manager_property(self, manager_id: str, correlation_id: str | None) -> str | None:
-        """A propriedade do vinculo oficial do gestor, para `canAssign` (FR-007, D9)."""
+    def _lookup(self, ids: list[str], correlation_id: str | None) -> dict[str, DirectoryEntry]:
+        found: dict[str, DirectoryEntry] = {}
+        for start in range(0, len(ids), LOOKUP_MAX_IDS):
+            chunk = ids[start : start + LOOKUP_MAX_IDS]
+            for entry in self._users.lookup(chunk, correlation_id):
+                found[entry.id] = entry
+        return found
 
-        entry = next(
-            (item for item in self._users.lookup([manager_id], correlation_id)
-             if item.id == manager_id),
-            None,
-        )
-        return entry.property_id if entry is not None and entry.active else None
+
+def _covered(units: tuple[ManagedUnitRef, ...], entry: DirectoryEntry) -> bool:
+    return any(unit.covers(entry.id, entry.property_id, entry.sector_id) for unit in units)
 
 
 def _elapsed_ms(started: float) -> int:

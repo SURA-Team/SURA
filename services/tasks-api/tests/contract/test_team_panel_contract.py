@@ -104,6 +104,7 @@ def test_cenario_1_4_pessoa_sem_posicao_nem_ranking(tasks_app: TasksTestApp) -> 
         "id",
         "name",
         "jobTitleName",
+        "propertyName",
         "photoUrl",
         "openCount",
         "overdueCount",

@@ -655,7 +655,7 @@ paths:
       tags: [Equipe]
       summary: Saber se quem pede é gestor de alguma equipe
       operationId: getTeamAccess
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: tasks.tasks.read, sem escopo (ADR-061)
       x-sura-adrs: [ADR-007, ADR-061]
       description: |
@@ -689,7 +689,7 @@ paths:
       tags: [Equipe]
       summary: Consultar o Painel da equipe
       operationId: getTeamPanel
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: tasks.tasks.read, sem escopo (DEC-023 q2, ADR-061)
       x-sura-adrs: [ADR-007, ADR-015, ADR-019, ADR-047, ADR-061]
       description: |
@@ -698,7 +698,9 @@ paths:
         item 4).
 
         **Equipe.** As pessoas ativas cujo vínculo oficial vigente está numa das unidades
-        de que quem pede é gestor, sem o próprio gestor. Estrutura Organizacional diz as
+        de que quem pede é gestor, sem o próprio gestor. O responsável principal de um setor
+        responde ao responsável principal da propriedade (DEC-093): na equipe deste, entra só
+        ele, e não os demais colaboradores do setor. Estrutura Organizacional diz as
         unidades (`getUserManagedUnits`) e o Serviço de Usuários diz quem está ativo nelas
         (`listUserDirectory`), a cada pedido e sem cache; qualquer um fora do ar devolve
         HTTP 503 `SERVICE_UNAVAILABLE` (*fail closed*).
@@ -718,8 +720,8 @@ paths:
         é `VALIDATION_ERROR`. `units` traz sempre todas as unidades dele, para o filtro; o
         aplicativo só o mostra com mais de uma (FR-008).
 
-        **Pessoas.** Cada uma traz nome, cargo, foto, as abertas e as atrasadas dela, sem
-        posição nem ordenação por desempenho: a ordem é pelo nome. `canAssign` é verdadeiro
+        **Pessoas.** Cada uma traz nome, cargo, propriedade, foto, as abertas e as atrasadas
+        dela, sem posição nem ordenação por desempenho: a ordem é pelo nome. `canAssign` é verdadeiro
         quando a pessoa é da mesma propriedade do gestor (FR-007); `createTask` aplica a
         mesma regra. O nome vem do Serviço de Usuários, o cargo de Estrutura
         Organizacional e a foto é uma URL assinada de curta validade (ADR-003 e ADR-015);
@@ -768,6 +770,7 @@ paths:
                     - id: usr-7
                       name: Carla Mendes
                       jobTitleName: Recepcionista
+                      propertyName: Hotel Batel
                       openCount: 5
                       overdueCount: 2
                       canAssign: true
@@ -786,7 +789,7 @@ paths:
       tags: [Equipe]
       summary: Listar as tarefas atribuídas a uma pessoa da equipe
       operationId: listTeamMemberTasks
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: tasks.tasks.read, sem escopo (DEC-023 q2, ADR-061)
       x-sura-adrs: [ADR-007, ADR-015, ADR-019, ADR-047, ADR-061]
       description: |
@@ -1251,7 +1254,7 @@ components:
 
     TeamMember:
       type: object
-      required: [id, name, openCount, overdueCount, canAssign]
+      required: [id, name, propertyName, openCount, overdueCount, canAssign]
       additionalProperties: false
       properties:
         id:
@@ -1262,6 +1265,11 @@ components:
         jobTitleName:
           type: string
           description: Ausente sem cargo ou com Estrutura Organizacional indisponível.
+        propertyName:
+          type: string
+          description: |
+            Nome da propriedade do vínculo oficial vigente da pessoa, uma das de `units`
+            (TAR 38.08 e 38.16).
         photoUrl:
           type: string
           format: uri

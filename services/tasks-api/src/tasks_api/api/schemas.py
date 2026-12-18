@@ -542,6 +542,7 @@ class TeamMemberOut(BaseModel):
     id: str
     name: str
     jobTitleName: str | None = None
+    propertyName: str
     photoUrl: str | None = None
     openCount: int
     overdueCount: int
@@ -598,6 +599,7 @@ def present_team_panel(view: TeamPanelView) -> TeamPanelEnvelope:
                     id=member.id,
                     name=member.name,
                     jobTitleName=member.job_title_name,
+                    propertyName=member.property_name,
                     photoUrl=member.photo_url,
                     openCount=member.open_count,
                     overdueCount=member.overdue_count,

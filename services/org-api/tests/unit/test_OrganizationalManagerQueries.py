@@ -48,6 +48,21 @@ def test_SetorComPrincipalProprioResolvePeloSetor() -> None:
     assert queries.resolve("property-1", "sector-2").manager_id == "user-10"
 
 
+def test_OPrincipalDoSetorTemComoGestorOPrincipalDaPropriedade() -> None:
+    # DEC-093: ninguem e gestor de si mesmo pelo setor.
+    structure = _structure()
+    structure.set_sector_managers("property-1", "sector-1", "user-20", "user-21")
+    queries = structure.queries()
+
+    assert queries.resolve("property-1", "sector-1", "user-20") == OrganizationalManager(
+        manager_id="user-10", source="property"
+    )
+    # O adicional e os demais colaboradores continuam com o principal do setor.
+    assert queries.resolve("property-1", "sector-1", "user-21") == OrganizationalManager(
+        manager_id="user-20", source="sector"
+    )
+
+
 def test_PropriedadeInativaFicaSemGestorMesmoComPrincipalDoSetor() -> None:
     structure = _structure(build_property("property-1", "Hotel Batel").inactivate(NOW))
     structure.set_sector_managers("property-1", "sector-1", "user-20")

@@ -79,12 +79,16 @@ def test_fr_009_transferencia_e_troca_do_principal_valem_no_pedido_seguinte(
 
 def test_can_assign_so_para_a_mesma_propriedade_do_gestor(users: FakeUsers) -> None:
     units = FakeManagedUnits()
-    units.give("gestor", "hotel-1", "recepcao")
-    units.give("gestor", "hotel-2", "recepcao")
+    units.give("gestor", "hotel-1", "recepcao", property_name="Hotel Batel")
+    units.give("gestor", "hotel-2", "recepcao", property_name="Hotel Centro")
 
     members = TeamScope(units, users).team("gestor", "corr").members
 
-    assert [(m.entry.id, m.can_assign) for m in members] == [("ana", True), ("eva", False)]
+    # A propriedade de cada pessoa distingue as equipes (TAR 38.08 e 38.16).
+    assert [(m.entry.id, m.can_assign, m.property_name) for m in members] == [
+        ("ana", True, "Hotel Batel"),
+        ("eva", False, "Hotel Centro"),
+    ]
 
 
 def test_filtro_por_unidade_e_unidade_que_nao_e_do_gestor(
@@ -134,3 +138,41 @@ def test_mede_a_latencia_de_cada_dependencia(units: FakeManagedUnits, users: Fak
     team = TeamScope(units, users).team("gestor", "corr")
 
     assert set(team.latencies_ms) == {"org-api", "users-api"}
+
+
+def test_principal_de_setor_entra_sozinho_na_equipe_do_principal_da_propriedade(
+    units: FakeManagedUnits, users: FakeUsers
+) -> None:
+    # DEC-093: Caio e o principal da cozinha; Fabio trabalha nela e responde a ele.
+    units.give("gestor", "hotel-1", "cozinha", only_user_id="caio")
+    users.put("fabio", "active", "hotel-1", "cozinha", name="Fabio")
+    scope = TeamScope(units, users)
+
+    assert _ids(scope) == ["ana", "bia", "caio"]
+    assert _ids(scope, property_id="hotel-1", sector_id="cozinha") == ["caio"]
+    assert scope.reads("gestor", "caio", "corr")
+    assert not scope.reads("gestor", "fabio", "corr")
+    # A cozinha inteira nunca e pedida ao Servico de Usuarios.
+    assert all("cozinha" not in sectors for _, sectors in users.team_listings)
+
+
+def test_principal_de_setor_sem_vinculo_vigente_no_par_fica_fora(
+    units: FakeManagedUnits, users: FakeUsers
+) -> None:
+    units.give("gestor", "hotel-1", "cozinha", only_user_id="caio")
+    scope = TeamScope(units, users)
+
+    users.put("caio", "active", "hotel-2", "cozinha", name="Caio")
+    assert _ids(scope) == ["ana", "bia"]
+    assert not scope.reads("gestor", "caio", "corr")
+
+    users.put("caio", "inactive", "hotel-1", "cozinha", name="Caio")
+    assert _ids(scope) == ["ana", "bia"]
+
+
+def test_quem_so_tem_principais_de_setor_tambem_e_gestor(users: FakeUsers) -> None:
+    units = FakeManagedUnits()
+    units.give("gestor", "hotel-1", "cozinha", only_user_id="caio")
+
+    assert _ids(TeamScope(units, users)) == ["caio"]
+    assert users.team_listings == []

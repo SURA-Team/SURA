@@ -43,4 +43,4 @@ def test_dubles_fora_do_ar_ficam_indisponiveis(tasks_app: TasksTestApp) -> None:
     with pytest.raises(DependencyUnavailableError):
         tasks_app.users.lookup(["u-1"], correlation_id=None)
     with pytest.raises(DependencyUnavailableError):
-        tasks_app.managers.resolve("p-1", None, correlation_id=None)
+        tasks_app.managers.resolve("p-1", None, None, correlation_id=None)

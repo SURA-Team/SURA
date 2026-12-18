@@ -21,9 +21,11 @@ Cada item traz a decisão do [plano](plan.md), o motivo, as alternativas e como 
 - o setor em que ela é o responsável específico principal (`RN-ORG-114`);
 - cada setor ativo de uma propriedade ativa em que ela é o responsável principal e que não tem principal específico (`RN-ORG-115`).
 
+Os responsáveis principais de setor que respondem a ela vêm à parte, em `sectorManagers` (DEC-093): ela é gestora só deles, e não do setor inteiro. Em separado, quem ignorar o campo vê de menos, e não de mais. `resolveOrganizationalManager` ganha `userId` opcional, para a mesma regra valer na inativação (DEC-024 q2).
+
 **Motivo:** o ADR-061 prevê uma rota interna só para os pares. Os nomes vêm de uma vez porque o filtro (TAR 38.09) precisa deles, e o `tasks-api` não deve consultar Estrutura de novo só para isso. O contrato já nomeia o par `getUserManagedUnits` no ADR-061.
 
-**Estado do código:** o `org-api` ainda calcula só a fonte `property` (`organizational_manager_queries.py`), mas os responsáveis específicos do setor já estão na `dev` (`property_sector_manager_repository`, SPEC-009). Esta operação calcula as duas fontes desde o começo (`RN-ORG-114` e `RN-ORG-115`).
+**Estado do código:** a operação está em `organizational_manager_queries.py` do `org-api`, com as duas fontes (`RN-ORG-114` e `RN-ORG-115`) e os responsáveis principais de setor (DEC-093).
 
 **Alternativas:** estender `resolveOrganizationalManager`, que responde "quem é o gestor deste par" e não "de quais pares ele é gestor", o inverso.
 

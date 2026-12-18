@@ -39,7 +39,7 @@ def resolve_organizational_manager(request: Request, queries: QueriesDep) -> Suc
     """
 
     query = parse_organizational_manager_query(request)
-    manager = queries.resolve(query.propertyId, query.sectorId)
+    manager = queries.resolve(query.propertyId, query.sectorId, query.userId)
 
     return build_success_response(present_organizational_manager(manager))
 
@@ -53,9 +53,9 @@ def get_user_managed_units(request: Request, queries: QueriesDep) -> SuccessResp
     """Unidades de que a pessoa e gestor, para o Painel da equipe (SPEC-038, ADR-061).
 
     Sem permissao de usuario: o chamador e autenticado pelo token de servico (ADR-031),
-    conferido antes da validacao dos parametros. Quem nao e gestor recebe a lista vazia.
+    conferido antes da validacao dos parametros. Quem nao e gestor recebe as listas vazias.
     """
 
     query = parse_managed_units_query(request)
 
-    return build_success_response(present_managed_units(queries.managed_units(query.userId)))
+    return build_success_response(present_managed_units(queries.managed_people(query.userId)))

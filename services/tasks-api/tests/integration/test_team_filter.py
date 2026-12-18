@@ -36,7 +36,9 @@ def _two_properties(tasks_app: TasksTestApp) -> None:
 
     freeze_clock(tasks_app)
     set_up_team(tasks_app)
-    tasks_app.managed_units.give(MANAGER, HOTEL, KITCHEN, sector_name="Cozinha")
+    tasks_app.managed_units.give(
+        MANAGER, HOTEL, KITCHEN, property_name="Hotel Batel", sector_name="Cozinha"
+    )
     tasks_app.managed_units.give(
         MANAGER,
         OTHER_HOTEL,
@@ -85,7 +87,9 @@ def test_quem_e_de_outra_propriedade_nao_pode_receber_atribuicao(
     members = {member["id"]: member for member in panel(tasks_app)["members"]}
 
     assert members["davi"]["canAssign"] is False
+    assert members["davi"]["propertyName"] == "Hotel Centro"
     assert members["zeca"]["canAssign"] is True
+    assert members["zeca"]["propertyName"] == "Hotel Batel"
 
 
 def test_usuarios_e_chamado_uma_vez_por_propriedade(tasks_app: TasksTestApp) -> None:

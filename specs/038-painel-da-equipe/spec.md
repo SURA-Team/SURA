@@ -134,6 +134,7 @@ O gestor que responde por mais de uma equipe, em outro setor ou em outra proprie
 ### Casos de borda
 
 - **O próprio gestor**: não entra na própria equipe, mesmo que seja do setor.
+- **Responsável principal do setor**: entra na equipe do responsável principal da propriedade, só ele, e não os demais colaboradores do setor (DEC-093).
 - **Tarefa devolvida, sem responsável**: não entra nos indicadores nem na lista (SPEC-036).
 - **Tarefa que passou ao gestor na inativação** (SPEC-035, DEC-024 q2): é dele, aparece em Minhas tarefas e não entra no painel, porque ele não é da própria equipe.
 - **Tarefa atribuída a alguém da equipe por pessoa de fora**: entra no painel, porque o que conta é o responsável.
@@ -153,7 +154,7 @@ O gestor que responde por mais de uma equipe, em outro setor ou em outra proprie
 ### Requisitos funcionais
 
 - **FR-001**: O painel DEVE estar disponível só para quem é gestor organizacional de ao menos uma pessoa (`RN-ORG-113` a `RN-ORG-115`; DEC-023 q2). O servidor DEVE recusar os outros.
-- **FR-002**: A equipe DEVE ser formada pelas pessoas ativas cujo gestor organizacional é quem abre o painel, sem o próprio gestor.
+- **FR-002**: A equipe DEVE ser formada pelas pessoas ativas cujo gestor organizacional é quem abre o painel, sem o próprio gestor. O gestor do responsável principal do setor é o responsável principal da propriedade (DEC-093).
 - **FR-003**: Os indicadores DEVEM considerar só as tarefas cujo responsável é da equipe, e NUNCA os lembretes. As definições são as do cenário 2 da história 1.
 - **FR-004**: "Concluídas no prazo (%)" DEVE excluir as tarefas sem prazo e mostrar "sem dado" quando não houver tarefa com prazo concluída no período (decisão da PO de 2026-12-02).
 - **FR-005**: A lista DEVE mostrar cada pessoa da equipe com abertas e atrasadas, sem ordenação por desempenho nem ranking.

@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from org_api.application.organizational_manager_queries import (
-    ManagedUnit,
+    ManagedPeople,
     OrganizationalManager,
 )
 
@@ -16,7 +16,7 @@ IDENTIFIER_MAX_LENGTH = 64
 
 
 class OrganizationalManagerQuery(BaseModel):
-    """`propertyId` obrigatorio e `sectorId` opcional, de 1 a 64 caracteres; outro
+    """`propertyId` obrigatorio, `sectorId` e `userId` opcionais, de 1 a 64 caracteres; outro
     parametro e recusado com 400 (ADR-011)."""
 
     model_config = ConfigDict(extra="forbid")
@@ -25,6 +25,7 @@ class OrganizationalManagerQuery(BaseModel):
     sectorId: str | None = Field(
         default=None, min_length=1, max_length=IDENTIFIER_MAX_LENGTH
     )
+    userId: str | None = Field(default=None, min_length=1, max_length=IDENTIFIER_MAX_LENGTH)
 
 
 class ManagedUnitsQuery(BaseModel):
@@ -58,7 +59,7 @@ def present_organizational_manager(manager: OrganizationalManager) -> dict[str, 
     return {"managerId": manager.manager_id, "source": manager.source}
 
 
-def present_managed_units(units: tuple[ManagedUnit, ...]) -> dict[str, list[dict[str, str]]]:
+def present_managed_units(people: ManagedPeople) -> dict[str, list[dict[str, str]]]:
     """`ManagedUnitsResult` do contrato."""
 
     return {
@@ -70,6 +71,16 @@ def present_managed_units(units: tuple[ManagedUnit, ...]) -> dict[str, list[dict
                 "sectorName": unit.sector_name,
                 "source": unit.source,
             }
-            for unit in units
-        ]
+            for unit in people.units
+        ],
+        "sectorManagers": [
+            {
+                "propertyId": manager.property_id,
+                "propertyName": manager.property_name,
+                "sectorId": manager.sector_id,
+                "sectorName": manager.sector_name,
+                "userId": manager.user_id,
+            }
+            for manager in people.sector_managers
+        ],
     }

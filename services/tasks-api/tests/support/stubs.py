@@ -120,6 +120,7 @@ class FakeManagedUnits:
         property_name: str | None = None,
         sector_name: str | None = None,
         source: str = "property",
+        only_user_id: str | None = None,
     ) -> None:
         self.units.setdefault(manager_id, []).append(
             ManagedUnitRef(
@@ -128,6 +129,7 @@ class FakeManagedUnits:
                 sector_id,
                 sector_name or f"Setor {sector_id}",
                 source,
+                only_user_id,
             )
         )
 
@@ -179,16 +181,23 @@ class FakeManagers:
     by_sector: dict[tuple[str, str], str] = field(default_factory=dict)
     by_property: dict[str, str] = field(default_factory=dict)
     down: bool = False
-    calls: list[tuple[str, str | None]] = field(default_factory=list)
+    # (propriedade, setor, de quem se procura o gestor) de cada consulta.
+    calls: list[tuple[str, str | None, str | None]] = field(default_factory=list)
 
     def resolve(
-        self, property_id: str, sector_id: str | None, correlation_id: str | None
+        self,
+        property_id: str,
+        sector_id: str | None,
+        user_id: str | None,
+        correlation_id: str | None,
     ) -> ManagerResolution:
-        self.calls.append((property_id, sector_id))
+        self.calls.append((property_id, sector_id, user_id))
         if self.down:
             raise DependencyUnavailableError("org-api")
-        if sector_id is not None and (property_id, sector_id) in self.by_sector:
-            return ManagerResolution(self.by_sector[(property_id, sector_id)], "sector")
+        primary = self.by_sector.get((property_id, sector_id or ""))
+        # O principal do setor nao e gestor de si mesmo (DEC-093).
+        if primary is not None and primary != user_id:
+            return ManagerResolution(primary, "sector")
         if property_id in self.by_property:
             return ManagerResolution(self.by_property[property_id], "property")
         return ManagerResolution(None, None)

@@ -86,9 +86,9 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
   - [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml): `sectorId` em `listUserDirectory`;
   - [README dos contratos](../../docs/04-contratos/openapi/README.md): o código `TASK_TEAM_NOT_MANAGER`.
 - **ADRs:**
-  - **Revistos, neste PR, como o ADR-061 manda:** [ADR-019](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (o código e a segunda exceção do 403), [ADR-046](../../docs/02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md) e [ADR-047](../../docs/02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md) (linha "Revisão" para o ADR-061).
+  - **Revistos, neste PR, como o ADR-061 manda:** [ADR-019](../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (o código e a segunda exceção do 403), [ADR-046](../../docs/02-arquitetura/adrs/ADR-046-guarda-e-troca-automatica-de-responsavel-das-tarefas.md) e [ADR-047](../../docs/02-arquitetura/adrs/ADR-047-quem-atribui-e-quem-ve-tarefas.md) (linha "Revisão" para o ADR-061) e o [ADR-061](../../docs/02-arquitetura/adrs/ADR-061-avisos-de-tarefa-e-painel-da-equipe.md) (resposta da DEC-093).
   - **Seguidos:** ADR-001, ADR-002, ADR-003, ADR-007, ADR-010, ADR-011, ADR-012, ADR-015, ADR-029, ADR-031, ADR-046, ADR-047 e ADR-061.
-- **Decisões do Suricato:** DEC-023 q2, DEC-024 q2, DEC-093 (pendente, ver pendências) e as decisões da PO de 2026-12-02 citadas no `spec.md`, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes).
+- **Decisões do Suricato:** DEC-023 q2, DEC-024 q2, DEC-093 (o gestor do principal do setor é o principal da propriedade) e as decisões da PO de 2026-12-02 citadas no `spec.md`, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes).
 - **Conflitos com PRs abertos** (AGENTS.md, "Como agir", item 5):
   - **#178, SPEC-036:** base desta spec. O contrato de Tarefas desta branch parte da versão 0.2.0 dela.
   - **#179, SPEC-037:** a entrada do painel no menu (TAR 38.07) é acrescentada sobre a entrada de Minhas tarefas dela (TAR 37.07). Como não há empilhamento em dois níveis, essa tarefa espera o merge da 037 (D11). Sem outro conflito de contrato: a 037 só altera Notificações.
@@ -117,7 +117,7 @@ Todas são **proposta do Tech Lead no modo direto** (2026-12-18), listadas para 
 ## Pendências que não bloqueiam o plano
 
 - **PO:**
-  - **P1. DEC-093** (quem é gestor do responsável principal do setor), pendente no Suricato. Até a resposta, vale o ADR-061: o principal do setor é gestor de si mesmo, e o principal da propriedade não vê as tarefas dele. A resposta muda as `RN-ORG-113` a `RN-ORG-115` e é registrada numa revisão do ADR-061.
+  - **P1. DEC-093** (quem é gestor do responsável principal do setor): respondida em 2026-12-10 e confirmada em 2026-12-11. É o principal da propriedade. A implementação, nesta branch, acrescenta `sectorManagers` a `getUserManagedUnits` e `userId` opcional a `resolveOrganizationalManager` (D2), e registra a regra nas `RN-ORG-114` e `RN-ORG-115` e numa revisão do ADR-061.
   - **P2. Arredondamento de `onTimePercent`.** Recomendação: inteiro (D8).
 - **UX/UI:**
   - o filtro com nenhuma pessoa na unidade escolhida (a lista vazia com o filtro aplicado, sem frame);
@@ -213,7 +213,7 @@ Os frames não foram abertos neste planejamento. Na implementação, cada tarefa
 ## Ajustes sugeridos ao `spec.md`
 
 - Feito na análise de 2026-12-18: ADR-045 trocado por ADR-047 no `spec.md`.
-- Citar a DEC-093 (pendente) onde a spec trata de quem é gestor.
+- Feito em 2026-12-18: DEC-093 citada no FR-002 e nos casos de borda do `spec.md`.
 
 ## Acompanhamento de complexidade
 

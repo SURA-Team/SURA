@@ -7,6 +7,7 @@ com o tasks-api como consumidor e o token de servico para `estrutura-organizacio
 
 from __future__ import annotations
 
+import unicodedata
 from typing import Any
 
 from tasks_api.application.errors import DependencyUnavailableError
@@ -28,23 +29,53 @@ class OrgApiManagedUnitsClient:
             MANAGED_UNITS_PATH, params={"userId": user_id}, correlation_id=correlation_id
         )
         try:
-            units = response.json()["data"]["units"]
-            if not isinstance(units, list):
-                raise TypeError("units deve ser uma lista.")
-            result = tuple(_parse(unit) for unit in units)
+            data = response.json()["data"]
+            units, sector_managers = data["units"], data["sectorManagers"]
+            if not isinstance(units, list) or not isinstance(sector_managers, list):
+                raise TypeError("units e sectorManagers devem ser listas.")
+            result = [_parse(unit) for unit in units]
+            result.extend(_parse_sector_manager(manager) for manager in sector_managers)
         except (ValueError, KeyError, TypeError) as exc:
             self._caller.record_invalid_response(correlation_id, exc)
             raise DependencyUnavailableError(self._caller.dependency) from exc
         self._caller.record_success()
 
-        return result
+        # As duas listas viram uma so, na ordem dos nomes, para o filtro do painel.
+        return tuple(
+            sorted(
+                result,
+                key=lambda unit: (
+                    _fold(unit.property_name), _fold(unit.sector_name), unit.property_id, unit.sector_id
+                ),
+            )
+        )
+
+
+PAIR_FIELDS = ("propertyId", "propertyName", "sectorId", "sectorName")
 
 
 def _parse(unit: Any) -> ManagedUnitRef:
     if not isinstance(unit, dict) or unit.get("source") not in SOURCES:
         raise TypeError("Unidade em formato invalido.")
-    values = [unit[name] for name in ("propertyId", "propertyName", "sectorId", "sectorName")]
+    return ManagedUnitRef(*_texts(unit, PAIR_FIELDS), source=unit["source"])
+
+
+def _parse_sector_manager(manager: Any) -> ManagedUnitRef:
+    """O principal do setor responde ao da propriedade (DEC-093): a unidade so com ele."""
+
+    if not isinstance(manager, dict):
+        raise TypeError("Principal de setor em formato invalido.")
+    *pair, user_id = _texts(manager, (*PAIR_FIELDS, "userId"))
+    return ManagedUnitRef(*pair, source="property", only_user_id=user_id)
+
+
+def _texts(item: dict[str, Any], names: tuple[str, ...]) -> list[str]:
+    values = [item[name] for name in names]
     if not all(isinstance(value, str) and value for value in values):
         raise TypeError("Unidade em formato invalido.")
-    property_id, property_name, sector_id, sector_name = values
-    return ManagedUnitRef(property_id, property_name, sector_id, sector_name, unit["source"])
+    return values
+
+
+def _fold(name: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", name)
+    return "".join(char for char in decomposed if not unicodedata.combining(char)).casefold()

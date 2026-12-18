@@ -3,24 +3,27 @@ ADR-061).
 
 Atende `resolveOrganizationalManager`, chamada pelo Servico de Gerenciamento de Tarefas para
 passar ao gestor a tarefa cujo responsavel foi inativado, e `getUserManagedUnits`, o inverso:
-as unidades (propriedade, setor) de que uma pessoa e gestor, para o Painel da equipe. Nao
-confere permissao de usuario: o chamador e autenticado pelo token de servico (ADR-031).
+as unidades (propriedade, setor) de que uma pessoa e gestor e os principais de setor que
+respondem a ela, para o Painel da equipe. Nao confere permissao de usuario: o chamador e
+autenticado pelo token de servico (ADR-031).
 
 A regra e uma so nas duas operacoes (`RN-ORG-113`):
 
 1. o responsavel especifico principal do setor na propriedade e o gestor do par, com a fonte
    `sector` (`RN-ORG-114`, SPEC-009);
 2. sem principal especifico, vale o responsavel principal da propriedade, com a fonte
-   `property` (`RN-ORG-115`, SPEC-013).
+   `property` (`RN-ORG-115`, SPEC-013);
+3. o principal do setor nao e gestor de si mesmo: o gestor dele e o responsavel principal da
+   propriedade, com a fonte `property` (`RN-ORG-114` e `RN-ORG-115`, DEC-093).
 
 Os responsaveis adicionais nunca contam (`RN-ORG-116`). A propriedade inativa nao tem gestor
-(`RN-ORG-21`), e o setor inativo ou fora do tipo da propriedade nao gera unidade. Enquanto a
-DEC-093 nao for respondida, o principal do setor e gestor de si mesmo (ADR-061).
+(`RN-ORG-21`), e o setor inativo ou fora do tipo da propriedade nao gera unidade.
 """
 
 from __future__ import annotations
 
 import unicodedata
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from org_api.application.ports.property_repository import PropertyRepository
@@ -61,6 +64,26 @@ class ManagedUnit:
     source: str
 
 
+@dataclass(frozen=True, slots=True)
+class ManagedSectorManager:
+    """`ManagedSectorManager` do contrato: o principal de um setor, de quem a pessoa e gestor
+    por ser o responsavel principal da propriedade (DEC-093). So ele, e nao o setor."""
+
+    property_id: str
+    property_name: str
+    sector_id: str
+    sector_name: str
+    user_id: str
+
+
+@dataclass(frozen=True, slots=True)
+class ManagedPeople:
+    """De quem a pessoa e gestor: os setores inteiros e os principais de setor."""
+
+    units: tuple[ManagedUnit, ...] = ()
+    sector_managers: tuple[ManagedSectorManager, ...] = ()
+
+
 class OrganizationalManagerQueries:
     """Leitura do gestor organizacional, sem efeito colateral."""
 
@@ -77,8 +100,11 @@ class OrganizationalManagerQueries:
         self._sectors = sectors
 
     def resolve(
-        self, property_id: str, sector_id: str | None = None
+        self, property_id: str, sector_id: str | None = None, user_id: str | None = None
     ) -> OrganizationalManager:
+        """O gestor do par; com `user_id`, o gestor dessa pessoa no par, que pula o principal
+        do setor quando e ela mesma (DEC-093)."""
+
         prop = self._properties.get_by_id(property_id)
         # Propriedade inexistente ou inativa: sem gestor, sem 404 (RN-ORG-21).
         if prop is None or prop.status is not PropertyStatus.ACTIVE:
@@ -87,7 +113,7 @@ class OrganizationalManagerQueries:
             primary = primary_sector_manager(
                 self._sector_managers.get(property_id, sector_id).managers
             )
-            if primary is not None:
+            if primary is not None and primary.user_id != user_id:
                 return OrganizationalManager(manager_id=primary.user_id, source=SOURCE_SECTOR)
         # So o principal; os responsaveis adicionais nao sao gestor (RN-ORG-116).
         primary_id = prop.data.primary_manager_id
@@ -96,16 +122,20 @@ class OrganizationalManagerQueries:
 
         return OrganizationalManager(manager_id=primary_id, source=SOURCE_PROPERTY)
 
-    def managed_units(self, user_id: str) -> tuple[ManagedUnit, ...]:
-        """As unidades de que `user_id` e gestor, pelo nome da propriedade e do setor.
+    def managed_people(self, user_id: str) -> ManagedPeople:
+        """As unidades e os principais de setor de que `user_id` e gestor, pelo nome da
+        propriedade e do setor.
 
         Concorda com `resolve`: cada unidade devolvida resolve para `user_id` com a mesma
-        fonte, e nenhum outro par ativo resolve para ele.
+        fonte, nenhum outro par ativo resolve para ele, e o par de cada principal de setor,
+        com o `user_id` do principal, tambem resolve para ele.
         """
 
         # (propriedade, setor) -> fonte; a fonte `sector` vence a `property` do mesmo par.
         found: dict[tuple[str, str], str] = {}
         properties: dict[str, Property] = {}
+        # (propriedade, setor) -> principal do setor que responde a `user_id` (DEC-093).
+        primaries: dict[tuple[str, str], str] = {}
 
         for sector_list in self._sector_managers.lists_of_user(user_id):
             primary = primary_sector_manager(sector_list.managers)
@@ -123,26 +153,43 @@ class OrganizationalManagerQueries:
                 specific = primary_sector_manager(
                     self._sector_managers.get(prop.property_id, sector_id).managers
                 )
-                # O setor com principal proprio e do principal dele (RN-ORG-114).
+                # O setor com principal proprio e do principal dele (RN-ORG-114), e so o
+                # principal do setor responde ao da propriedade (DEC-093).
                 if specific is None:
                     found[key] = SOURCE_PROPERTY
+                else:
+                    primaries[key] = specific.user_id
 
-        return self._units(found, properties)
+        names = self._active_names([*found, *primaries], properties)
+        return ManagedPeople(
+            units=tuple(
+                ManagedUnit(key[0], property_name, key[1], sector_name, found[key])
+                for key, (property_name, sector_name) in names.items()
+                if key in found
+            ),
+            sector_managers=tuple(
+                ManagedSectorManager(key[0], property_name, key[1], sector_name, primaries[key])
+                for key, (property_name, sector_name) in names.items()
+                if key in primaries
+            ),
+        )
 
-    def _units(
-        self, found: dict[tuple[str, str], str], properties: dict[str, Property]
-    ) -> tuple[ManagedUnit, ...]:
-        missing = tuple({p for p, _ in found} - set(properties))
+    def _active_names(
+        self, pairs: Sequence[tuple[str, str]], properties: dict[str, Property]
+    ) -> dict[tuple[str, str], tuple[str, str]]:
+        """Nome da propriedade e do setor dos pares ativos, na ordem dos nomes."""
+
+        missing = tuple({p for p, _ in pairs} - set(properties))
         if missing:
             properties = {**properties, **self._properties.get_by_ids(missing)}
-        sectors = self._sectors.get_by_ids(tuple({s for _, s in found}))
+        sectors = self._sectors.get_by_ids(tuple({s for _, s in pairs}))
         type_sector_ids: dict[str, frozenset[str]] = {}
 
-        units: list[ManagedUnit] = []
-        for (property_id, sector_id), source in found.items():
+        names: dict[tuple[str, str], tuple[str, str]] = {}
+        for property_id, sector_id in pairs:
             prop = properties.get(property_id)
             sector = sectors.get(sector_id)
-            # Propriedade ou setor inativo, ou setor que saiu do tipo, nao geram unidade.
+            # Propriedade ou setor inativo, ou setor que saiu do tipo, ficam fora.
             if prop is None or prop.status is not PropertyStatus.ACTIVE:
                 continue
             if sector is None or sector.status is not SectorStatus.ACTIVE:
@@ -153,20 +200,11 @@ class OrganizationalManagerQueries:
             )
             if sector_id not in allowed:
                 continue
-            units.append(
-                ManagedUnit(
-                    property_id=property_id,
-                    property_name=prop.data.name,
-                    sector_id=sector_id,
-                    sector_name=sector.name,
-                    source=source,
-                )
-            )
+            names[(property_id, sector_id)] = (prop.data.name, sector.name)
 
-        units.sort(
-            key=lambda unit: (_fold(unit.property_name), _fold(unit.sector_name), unit.sector_id)
+        return dict(
+            sorted(names.items(), key=lambda item: (_fold(item[1][0]), _fold(item[1][1]), item[0]))
         )
-        return tuple(units)
 
 
 def _fold(name: str) -> str:

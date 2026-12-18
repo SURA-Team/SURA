@@ -43,6 +43,7 @@ class TeamMemberView:
     open_count: int
     overdue_count: int
     can_assign: bool
+    property_name: str
     job_title_name: str | None = None
     photo_url: str | None = None
 
@@ -143,6 +144,7 @@ class GetTeamPanel:
                     open_count=counts.get(member.entry.id, (0, 0))[0],
                     overdue_count=counts.get(member.entry.id, (0, 0))[1],
                     can_assign=member.can_assign,
+                    property_name=member.property_name,
                     job_title_name=job_titles.get(member.entry.job_title_id or ""),
                     photo_url=photos.get(member.entry.photo_file_id or ""),
                 )

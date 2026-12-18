@@ -86,11 +86,15 @@ def seeded(api: ContractContext) -> ContractContext:
     return api
 
 
-def _units(response: Any) -> list[dict[str, Any]]:
+def _data(response: Any) -> dict[str, Any]:
     assert response.status_code == 200, response.text
     body = response.json()
     assert_matches_response(body, OPERATION, 200)
-    return body["data"]["units"]
+    return body["data"]
+
+
+def _units(response: Any) -> list[dict[str, Any]]:
+    return _data(response)["units"]
 
 
 def test_consumidor_e_o_servico_de_tarefas() -> None:
@@ -119,6 +123,24 @@ def test_principal_da_propriedade_e_principal_do_setor(seeded: ContractContext) 
     ]
 
 
+def test_principal_do_setor_vem_a_parte_para_o_principal_da_propriedade(
+    seeded: ContractContext,
+) -> None:
+    # DEC-093: a Governanca nao e unidade do user-10, mas o principal dela responde a ele.
+    data = _data(seeded.client.get(PATH, params={"userId": "user-10"}))
+
+    assert data["sectorManagers"] == [
+        {
+            "propertyId": "property-1",
+            "propertyName": "Hotel Batel",
+            "sectorId": "sector-housekeeping",
+            "sectorName": "Governança",
+            "userId": "user-20",
+        }
+    ]
+    assert _data(seeded.client.get(PATH, params={"userId": "user-20"}))["sectorManagers"] == []
+
+
 def test_resolve_concorda_com_as_unidades(seeded: ContractContext) -> None:
     response = seeded.client.get(
         "/api/v1/organizational-managers/resolve",
@@ -127,9 +149,23 @@ def test_resolve_concorda_com_as_unidades(seeded: ContractContext) -> None:
 
     assert response.json()["data"] == {"managerId": "user-20", "source": "sector"}
 
+    # Com `userId` do proprio principal, o gestor e o da propriedade (DEC-093).
+    response = seeded.client.get(
+        "/api/v1/organizational-managers/resolve",
+        params={
+            "propertyId": "property-1",
+            "sectorId": "sector-housekeeping",
+            "userId": "user-20",
+        },
+    )
+
+    assert response.json()["data"] == {"managerId": "user-10", "source": "property"}
+
 
 def test_quem_nao_e_gestor_recebe_a_lista_vazia(seeded: ContractContext) -> None:
-    assert _units(seeded.client.get(PATH, params={"userId": "user-99"})) == []
+    data = _data(seeded.client.get(PATH, params={"userId": "user-99"}))
+
+    assert data == {"units": [], "sectorManagers": []}
 
 
 def test_nao_exige_token_de_usuario(seeded: ContractContext) -> None:
@@ -155,7 +191,7 @@ def test_parametro_fora_do_formato_e_400_sem_ecoar(
 
 
 def _use_environment(env: str) -> None:
-    settings = load_org_settings({"SURA_ENV": env})
+    settings = load_org_settings({"SURA_ENV": env, "SERVICE_CLIENT_SECRET": "segredo-de-teste"})
     verifier = ServiceTokenVerifier(
         fetch_jwks=ISSUER.jwks, issuer=settings.jwt_issuer, audience=SERVICE_IDENTIFIER
     )
