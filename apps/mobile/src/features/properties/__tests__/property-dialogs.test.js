@@ -48,18 +48,25 @@ describe("conflito de edição", () => {
 
 // SPEC-005, história 3; frames PROP 05.20 a 05.28.
 describe("inativação", () => {
-  it("pede a confirmação do PROP 05.20, com \"Inativando…\" no envio (cenário 4; PROP 05.22)", () => {
+  it("com convites, a confirmação do PROP 10.01 diz quantos serão cancelados, sem avisar quem convidou (cenário 4.1)", () => {
     const onConfirm = jest.fn();
-    const dialog = inactivationConfirmDialog("Hotel Praia Grande", onConfirm, {
-      collaboratorsCount: 0,
+    const dialog = inactivationConfirmDialog("Sede Curitiba", onConfirm, {
+      pendingInvitationsCount: 3,
     });
 
-    expect(dialog.title).toBe("Inativar Hotel Praia Grande?");
-    expect(dialog.description).toBe("Ela sai das listas e não recebe novas pessoas nem setores.");
-    expect(dialog.impacts).toEqual([
-      "Nenhum colaborador ativo nela",
-      "Histórico mantido · dá para reativar depois",
+    expect(dialog.title).toBe("Inativar Sede Curitiba?");
+    expect(dialog.description).toBe(
+      "A propriedade sai das listas e não recebe novas pessoas nem setores.",
+    );
+    expect(dialog.sections).toEqual([
+      {
+        rows: [
+          { icon: "user-plus", text: "3 convites pendentes serão cancelados." },
+          { icon: "clock-outline", text: "Histórico mantido · dá para reativar depois." },
+        ],
+      },
     ]);
+    expect(JSON.stringify(dialog)).not.toMatch(/avisad/i);
     expect(dialog.primaryAction).toMatchObject({
       label: "Sim, inativar propriedade",
       loadingLabel: "Inativando…",
@@ -69,30 +76,73 @@ describe("inativação", () => {
     expect(dialog.secondaryAction.label).toBe("Manter ativa");
   });
 
-  it.each([[3], [undefined]])(
-    "sem contagem zero (%s), não afirma que não há colaboradores ativos",
-    (collaboratorsCount) => {
-      const dialog = inactivationConfirmDialog("Hotel", jest.fn(), { collaboratorsCount });
+  it("com um convite, usa o singular", () => {
+    const dialog = inactivationConfirmDialog("Sede", jest.fn(), { pendingInvitationsCount: 1 });
 
-      expect(dialog.impacts).toEqual(["Histórico mantido · dá para reativar depois"]);
+    expect(dialog.sections[0].rows[0].text).toBe("1 convite pendente será cancelado.");
+  });
+
+  it.each([[0], [undefined], [null]])(
+    "sem convites (%s), a linha dos convites não aparece (PROP 10.02)",
+    (pendingInvitationsCount) => {
+      const dialog = inactivationConfirmDialog("Sede", jest.fn(), { pendingInvitationsCount });
+
+      expect(dialog.sections[0].rows).toEqual([
+        { icon: "clock-outline", text: "Histórico mantido · dá para reativar depois." },
+      ]);
     },
   );
 
-  it("o bloqueio oferece \"Ver colaboradores\" e \"Entendi\" (cenário 5; PROP 05.23; DOC-066, a13)", () => {
+  it("o bloqueio do PROP 10.03 separa o que impede do que seria cancelado (cenário 4.2)", () => {
     const onShowCollaborators = jest.fn();
     const dialog = inactivationBlockedDialog(
-      { description: "Descrição", impacts: ["Item"] },
+      "Sede Curitiba",
+      { linkedUsersCount: 120, effects: { pendingInvitationsCount: 3 } },
       { onShowCollaborators },
     );
 
     expect(dialog.title).toBe("Não é possível inativar");
-    expect(dialog.description).toBe("Descrição");
-    expect(dialog.impacts).toEqual(["Item"]);
+    expect(dialog.description).toBe(
+      "A Sede Curitiba ainda tem pessoas ativas. Transfira ou inative essas pessoas antes.",
+    );
+    expect(dialog.sections).toMatchObject([
+      { title: "O que impede", rows: [{ icon: "users", text: "120 pessoas ativas" }] },
+      {
+        title: "Ao inativar, também",
+        rows: [{ icon: "user-plus", text: "3 convites pendentes seriam cancelados. Eles não impedem." }],
+      },
+    ]);
     expect(dialog.primaryAction).toMatchObject({
       label: "Ver colaboradores",
       onPress: onShowCollaborators,
     });
     expect(dialog.secondaryAction.label).toBe("Entendi");
+  });
+
+  it("o bloqueio, com uma pessoa e um convite, usa o singular; sem convites, não mostra a segunda caixa", () => {
+    const withOne = inactivationBlockedDialog("Sede", {
+      linkedUsersCount: 1,
+      effects: { pendingInvitationsCount: 1 },
+    });
+    const withoutInvitations = inactivationBlockedDialog("Sede", {
+      linkedUsersCount: 2,
+      effects: { pendingInvitationsCount: 0 },
+    });
+
+    expect(withOne.sections[0].rows[0].text).toBe("1 pessoa ativa");
+    expect(withOne.sections[1].rows[0].text).toBe("1 convite pendente seria cancelado. Ele não impede.");
+    expect(withoutInvitations.sections[1].rows).toEqual([]);
+  });
+
+  it("o bloqueio não cita convites como impedimento nem promete aviso a quem convidou (cenário 4.5; DEC-060)", () => {
+    const dialog = inactivationBlockedDialog("Sede", {
+      linkedUsersCount: 2,
+      effects: { pendingInvitationsCount: 4 },
+    });
+    const impedes = JSON.stringify(dialog.sections[0]);
+
+    expect(impedes).not.toMatch(/convite/i);
+    expect(JSON.stringify(dialog)).not.toMatch(/avisad/i);
   });
 
   it("a conclusão do PROP 05.24 não traz o número de convites (cenário 6; DEC-061 q1)", () => {
@@ -111,14 +161,13 @@ describe("inativação", () => {
     });
   });
 
-  it("sem resposta do serviço, o PROP 05.28 oferece tentar de novo (cenário 8)", () => {
+  it("sem resposta do serviço, o PROP 10.05 diz que nada mudou e oferece tentar de novo (cenário 4.8)", () => {
     const onRetry = jest.fn();
     expect(inactivationUnavailableDialog(onRetry)).toMatchObject({
       title: "Não foi possível inativar agora",
-      description:
-        "O sistema não respondeu. Nada foi alterado. Tente novamente em alguns instantes.",
+      description: "O sistema não respondeu. Nada foi alterado e nenhum convite foi cancelado.",
       primaryAction: { label: "Tentar novamente", onPress: onRetry, closeOnPress: false },
-      secondaryAction: { label: "Cancelar" },
+      secondaryAction: { label: "Fechar" },
     });
   });
 

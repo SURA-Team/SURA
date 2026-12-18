@@ -85,6 +85,15 @@ function withRecord(overrides) {
   return property;
 }
 
+// Resposta da consulta prévia da inativação (PROP 10.01 a 10.03; SPEC-010, D16).
+function impactIs({ blocked = false, linkedUsersCount = 0, pendingInvitationsCount = 0 } = {}) {
+  return jest.spyOn(propertiesService, "getPropertyInactivationImpact").mockResolvedValue({
+    blocked,
+    code: blocked ? "PROPERTY_HAS_LINKED_USERS" : null,
+    details: { linkedUsersCount, effects: { pendingInvitationsCount } },
+  });
+}
+
 afterEach(() => {
   act(() => renderer?.unmount());
   renderer = null;
@@ -151,25 +160,72 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
     expect(shown).not.toContain("Não foi possível carregar a propriedade");
   });
 
-  it("\"Inativar\" abre a confirmação do PROP 05.20 (cenário 4; DEC-049, q1)", async () => {
+  it("\"Inativar\" consulta antes e abre a confirmação com os convites a cancelar (cenário 4.1; PROP 10.01)", async () => {
     const property = withRecord({ collaboratorsCount: 0 });
+    const impact = impactIs({ pendingInvitationsCount: 3 });
     await render(property.id);
 
     await pressButton("Inativar");
 
+    expect(impact).toHaveBeenCalledWith(property.id, expect.anything());
     expect(openModal().title).toBe(`Inativar ${property.name}?`);
     expect(openModal().primaryAction.label).toBe("Sim, inativar propriedade");
     expect(openModal().secondaryAction.label).toBe("Manter ativa");
     expect(texts()).toEqual(
       expect.arrayContaining([
-        "Nenhum colaborador ativo nela",
-        "Histórico mantido · dá para reativar depois",
+        "3 convites pendentes serão cancelados.",
+        "Histórico mantido · dá para reativar depois.",
       ]),
     );
+    expect(texts().join(" ")).not.toMatch(/avisad/i);
   });
 
-  it("o bloqueio mostra as duas quantidades e \"Ver colaboradores\" abre os usuários da propriedade (cenário 5)", async () => {
+  it("sem convites, a linha dos convites não aparece (cenário 4.1; PROP 10.02)", async () => {
+    const property = withRecord({});
+    impactIs({ pendingInvitationsCount: 0 });
+    await render(property.id);
+
+    await pressButton("Inativar");
+
+    expect(texts()).toContain("Histórico mantido · dá para reativar depois.");
+    expect(texts().join(" ")).not.toMatch(/convite/i);
+  });
+
+  it("consulta com `blocked` abre o bloqueio sem a confirmação, com os usuários em \"O que impede\" e os convites à parte (cenário 4.2; PROP 10.03)", async () => {
     const property = activeWith();
+    impactIs({ blocked: true, linkedUsersCount: 120, pendingInvitationsCount: 3 });
+    const inactivate = jest.spyOn(propertiesService, "inactivateProperty");
+    await render(property.id);
+
+    await pressButton("Inativar");
+
+    expect(openModal().title).toBe("Não é possível inativar");
+    expect(openModal().description).toBe(
+      `A ${property.name} ainda tem pessoas ativas. Transfira ou inative essas pessoas antes.`,
+    );
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "O que impede",
+        "120 pessoas ativas",
+        "Ao inativar, também",
+        "3 convites pendentes seriam cancelados. Eles não impedem.",
+      ]),
+    );
+    expect(openModal().primaryAction.label).toBe("Ver colaboradores");
+    expect(openModal().secondaryAction.label).toBe("Entendi");
+    expect(inactivate).not.toHaveBeenCalled();
+
+    await pressModal("primaryAction");
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/users",
+      params: { propertyId: property.id },
+    });
+  });
+
+  it("o 409 da ação, com a consulta livre, abre o mesmo bloqueio (cenário 5)", async () => {
+    const property = activeWith();
+    impactIs();
     jest.spyOn(propertiesService, "inactivateProperty").mockRejectedValue(
       new ApiRequestError("Bloqueada", {
         status: 409,
@@ -183,25 +239,35 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
     await pressModal("primaryAction");
 
     expect(openModal().title).toBe("Não é possível inativar");
-    // PROP 05.23.
-    expect(openModal().description).toBe(
-      `${property.name} ainda tem 3 colaboradores ativos. Transfira ou inative essas pessoas antes.`,
-    );
     expect(texts()).toEqual(
-      expect.arrayContaining([
-        "3 colaboradores para transferir ou inativar",
-        "Além disso, 2 convites pendentes serão cancelados na inativação",
-      ]),
+      expect.arrayContaining(["3 pessoas ativas", "2 convites pendentes seriam cancelados. Eles não impedem."]),
     );
-    expect(openModal().primaryAction.label).toBe("Ver colaboradores");
-    expect(openModal().secondaryAction.label).toBe("Entendi");
+  });
+
+  it("falha da consulta prévia: a confirmação não abre, e \"Tentar novamente\" repete a consulta (cenário 4.9)", async () => {
+    const impact = jest
+      .spyOn(propertiesService, "getPropertyInactivationImpact")
+      .mockRejectedValueOnce(new ApiRequestError("Indisponível", { status: 503 }))
+      .mockResolvedValue({
+        blocked: false,
+        code: null,
+        details: { linkedUsersCount: 0, effects: { pendingInvitationsCount: 1 } },
+      });
+    await render(activeWith().id);
+
+    await pressButton("Inativar");
+
+    expect(openModal().title).toBe("Não foi possível inativar agora");
+    expect(openModal().description).toBe(
+      "O sistema não respondeu. Nada foi alterado e nenhum convite foi cancelado.",
+    );
+    expect(openModal().secondaryAction.label).toBe("Fechar");
 
     await pressModal("primaryAction");
 
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: "/users",
-      params: { propertyId: property.id },
-    });
+    expect(impact).toHaveBeenCalledTimes(2);
+    expect(openModal().primaryAction.label).toBe("Sim, inativar propriedade");
+    expect(texts()).toContain("1 convite pendente será cancelado.");
   });
 
   it("sem usuários, inativa e mostra a conclusão (cenário 6)", async () => {
@@ -218,12 +284,13 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
       },
       { roles: ["admin"] },
     );
+    impactIs();
     await render(created.id);
 
     await pressButton("Inativar");
     await pressModal("primaryAction");
 
-    // Conclusão do PROP 05.24.
+    // Conclusão do PROP 05.24, sem convites cancelados.
     expect(openModal().title).toBe("Propriedade inativada");
     expect(openModal().description).toBe(
       "Hotel Para Inativar foi inativada e não aparece mais nas listas de propriedades ativas.",
@@ -236,8 +303,58 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
     expect(router.replace).toHaveBeenCalledWith("/properties");
   });
 
+  it("com convites cancelados, avisa a quantidade no aviso flutuante e na tela (cenário 4.7; PROP 10.04)", async () => {
+    const property = activeWith();
+    impactIs({ pendingInvitationsCount: 3 });
+    jest.spyOn(propertiesService, "inactivateProperty").mockResolvedValue({
+      property: { ...property, status: "inactive" },
+      etag: '"v2"',
+      effects: { cancelledInvitationsCount: 3 },
+    });
+    await render(property.id);
+
+    await pressButton("Inativar");
+    await pressModal("primaryAction");
+
+    expect(openModal()).toBeUndefined();
+    expect(texts()).toEqual(
+      expect.arrayContaining([
+        "Propriedade inativada. 3 convites pendentes foram cancelados.",
+        "Os detalhes já mostram a nova situação.",
+      ]),
+    );
+  });
+
+  it("com um convite cancelado, usa o singular; com zero, vale a conclusão do PROP 05.24 (cenário 4.7)", async () => {
+    const property = activeWith();
+    impactIs();
+    const inactivate = jest.spyOn(propertiesService, "inactivateProperty").mockResolvedValue({
+      property: { ...property, status: "inactive" },
+      etag: '"v2"',
+      effects: { cancelledInvitationsCount: 1 },
+    });
+    await render(property.id);
+
+    await pressButton("Inativar");
+    await pressModal("primaryAction");
+    expect(texts()).toContain("Propriedade inativada. 1 convite pendente foi cancelado.");
+
+    act(() => renderer.unmount());
+    inactivate.mockResolvedValue({
+      property: { ...property, status: "inactive" },
+      etag: '"v3"',
+      effects: { cancelledInvitationsCount: 0 },
+    });
+    await render(property.id);
+    await pressButton("Inativar");
+    await pressModal("primaryAction");
+
+    expect(openModal().title).toBe("Propriedade inativada");
+  });
+
   it("já inativa recarrega a situação e avisa (cenário 8)", async () => {
     const property = activeWith();
+    impactIs();
     jest.spyOn(propertiesService, "inactivateProperty").mockRejectedValue(
       new ApiRequestError("Já inativa", { status: 409, code: "PROPERTY_ALREADY_INACTIVE" }),
     );
@@ -258,6 +375,7 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
     jest.spyOn(propertiesService, "inactivateProperty").mockRejectedValue(
       new ApiRequestError("Conflito", { status: 412, code: "PRECONDITION_FAILED" }),
     );
+    impactIs();
     const read = jest.spyOn(propertiesService, "getProperty");
     await render(activeWith().id);
     const readsBefore = read.mock.calls.length;
@@ -270,7 +388,8 @@ describe("detalhe da propriedade (SPEC-005, história 3)", () => {
     expect(openModal().primaryAction.label).toBe("Carregar a versão mais nova");
   });
 
-  it("sem resposta do serviço, o PROP 05.28 tenta de novo (cenário 8)", async () => {
+  it("sem resposta do serviço na ação, o PROP 10.05 tenta de novo (cenário 4.8)", async () => {
+    impactIs();
     const inactivate = jest
       .spyOn(propertiesService, "inactivateProperty")
       .mockRejectedValue(new ApiRequestError("Indisponível", { status: 503 }));
