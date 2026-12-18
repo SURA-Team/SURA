@@ -95,7 +95,7 @@ const FLOATING_NOTICE_DURATION = 4000;
  * podem conversar." (CHAT 22.10). Quem usa guarda a mensagem e a apaga em
  * `onHide`, chamado depois de alguns segundos.
  */
-export function FloatingNotice({ message, onHide }) {
+export function FloatingNotice({ message, onHide, style }) {
   useEffect(() => {
     if (!message) return undefined;
 
@@ -111,7 +111,7 @@ export function FloatingNotice({ message, onHide }) {
       accessibilityLiveRegion="polite"
       accessibilityRole="alert"
       pointerEvents="none"
-      style={styles.floating}
+      style={[styles.floating, style]}
     >
       <Icon color={colors.palette.green[500]} name="check-circle" size={18} />
       <Text style={styles.floatingText}>{message}</Text>

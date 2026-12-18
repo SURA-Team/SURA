@@ -54,7 +54,7 @@ class InMemoryJobTitleRepository:
         matching = [
             job_title
             for job_title in self._job_titles.values()
-            if job_title.status is query.status
+            if (not query.statuses or job_title.status in query.statuses)
             and _matches_search(job_title, query.search)
             and (query.job_title_ids is None or job_title.job_title_id in query.job_title_ids)
         ]

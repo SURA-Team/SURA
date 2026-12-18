@@ -4,6 +4,14 @@
 
 import { BUTTON_STYLES } from "@/components/ui/Button";
 import { conflictDialog } from "@/features/properties/property-dialogs";
+import {
+  describeLeavingJobTitles,
+  describePendingInvitationsEffect,
+  getBlockingPropertyTypeLabels,
+} from "@/features/sectors/sector-presentation";
+import { colors } from "@/theme";
+
+const LINE_BREAK = "\n";
 
 /** SET 07, 07.1 e 07.2: o servidor recusou com `FORBIDDEN`. */
 export function sectorForbiddenDialog(action) {
@@ -15,32 +23,105 @@ export function sectorForbiddenDialog(action) {
   };
 }
 
-/** SET 03.1. Não se fecha sozinho: `onConfirm` decide o pop-up seguinte. */
-export function sectorInactivationConfirmDialog(onConfirm) {
+// Linhas fixas da caixa de efeitos do SET 06.42, com o ícone de cada uma
+// (`SectorInactivationEffects`).
+export const SECTOR_INACTIVATION_EFFECTS = Object.freeze({
+  INVITATIONS_CANCELLED: Object.freeze({
+    icon: "user-plus",
+    text: "Convites pendentes para este setor são cancelados, e quem enviou cada um é avisado.",
+  }),
+  HISTORY_KEPT: Object.freeze({
+    icon: "clock-outline",
+    text: "Histórico mantido · dá para reativar depois.",
+  }),
+});
+
+/**
+ * SET 06.42, com "Inativando…" no botão durante o envio (SET 06.43). A linha
+ * dos cargos só aparece com algum cargo na lista já carregada (D15). Não se
+ * fecha sozinho: `onConfirm` decide o pop-up seguinte.
+ */
+export function sectorInactivationConfirmDialog(name, onConfirm, { jobTitlesCount } = {}) {
+  const jobTitlesLine = describeLeavingJobTitles(jobTitlesCount);
+
   return {
     iconName: "alert",
-    title: "Inativar setor?",
-    description:
-      "Este setor deixa de aparecer nas listas e não recebe novos vínculos. O histórico é mantido.",
+    title: `Inativar ${name}?`,
+    description: "O setor sai das listas e não recebe novos cargos nem pessoas.",
+    effects: [
+      ...(jobTitlesLine ? [{ icon: "menu", text: jobTitlesLine }] : []),
+      SECTOR_INACTIVATION_EFFECTS.INVITATIONS_CANCELLED,
+      SECTOR_INACTIVATION_EFFECTS.HISTORY_KEPT,
+    ],
     primaryAction: {
-      label: "Inativar",
+      label: "Sim, inativar setor",
+      loadingLabel: "Inativando…",
       buttonStyle: BUTTON_STYLES.DANGER,
       onPress: onConfirm,
       closeOnPress: false,
     },
-    secondaryAction: { label: "Cancelar" },
+    secondaryAction: { label: "Manter ativo" },
   };
 }
 
 /**
- * SET 03.2, com o texto da seção 5.2 das Mensagens. "Ver vínculos" fica de fora
- * até a especificação definir o destino.
+ * SET 06.44: bloqueio pelo vínculo com tipo de propriedade, com os tipos de
+ * `details.propertyTypes` em "Vinculado a" e, com algum convite pendente, o
+ * complemento dos convites (D15). "Ver colaboradores" abre a lista de usuários
+ * filtrada pelo setor.
  */
-export const SECTOR_INACTIVATION_BLOCKED_DIALOG = Object.freeze({
-  iconName: "alert",
-  title: "Não é possível inativar",
+export function sectorInactivationBlockedDialog(name, details = {}, { onShowCollaborators } = {}) {
+  return {
+    iconName: "x-circle",
+    iconColor: colors.status.danger,
+    title: `Não é possível inativar ${name}`,
+    description:
+      "O setor ainda está vinculado a tipos de propriedade. Retire-o desses tipos em Vínculos antes de inativar.",
+    blockingTypes: getBlockingPropertyTypeLabels(details.propertyTypes),
+    note: describePendingInvitationsEffect(details.effects?.pendingInvitationsCount),
+    primaryAction: { label: "Ver colaboradores", onPress: onShowCollaborators },
+    secondaryAction: { label: "Entendi" },
+  };
+}
+
+/**
+ * SET 06.45: o Serviço de Usuários não respondeu (503). Nada foi alterado;
+ * "Tentar novamente" repete a inativação (`onRetry` decide o pop-up seguinte).
+ */
+export function sectorInactivationUnavailableDialog(onRetry) {
+  return {
+    iconName: "alert",
+    title: "Não foi possível inativar agora",
+    description: "O sistema não respondeu. Nada foi alterado e o setor continua ativo.",
+    primaryAction: {
+      label: "Tentar novamente",
+      loadingLabel: "Inativando…",
+      onPress: onRetry,
+      closeOnPress: false,
+    },
+    secondaryAction: { label: "Fechar" },
+  };
+}
+
+/**
+ * SET 06.46: HTTP 412 (ou 428) na inativação. Nada foi inativado, e a tela já
+ * recarregou a versão atual: "Ver situação atual" só fecha.
+ */
+export const SECTOR_INACTIVATION_CONFLICT_DIALOG = Object.freeze({
+  iconName: "refresh",
+  iconColor: colors.brand.primary,
+  title: "Este setor foi alterado",
   description:
-    "Este setor ainda tem colaboradores, convites pendentes, responsabilidades ativas ou tipos de propriedade vinculados. Resolva esses vínculos antes de inativá-lo.",
+    "Outra pessoa mudou o setor enquanto você confirmava. Nada foi inativado. Veja como ele está agora.",
+  primaryAction: { label: "Ver situação atual" },
+});
+
+/** SET 06.47: o servidor recusou a inativação com `FORBIDDEN`. */
+export const SECTOR_INACTIVATION_FORBIDDEN_DIALOG = Object.freeze({
+  iconName: "lock",
+  iconColor: colors.palette.grey[600],
+  title: "Sem permissão para esta ação",
+  description: "Você não tem permissão para inativar setores. Fale com o administrador do SURA.",
   primaryAction: { label: "Entendi" },
 });
 
@@ -58,29 +139,65 @@ export function sectorConflictDialog({ onShowChanges }) {
 }
 
 /**
- * O que a outra pessoa mudou. PENDENTE na especificação (seção 4.3): como "Ver
- * alterações" apresenta a mudança. O texto é provisório.
+ * "Ver alterações" (seção 4.3 da especificação de UX/UI; SPEC-006, D16): os
+ * campos que a outra pessoa mudou, com o valor anterior e o novo
+ * (`describeSectorVersionChanges`). Na edição, oferece revisar as próprias
+ * mudanças sobre a versão atual ou descartá-las; sem escolhas, só informa.
+ *
+ * Aprovado pela UX/UI na DEC-029 q6 (item 8 do plano da SPEC-006): cada campo
+ * com o valor anterior e o novo e as duas escolhas, como na SPEC-005.
  */
-export function sectorChangesDialog(changedLabels) {
+export function sectorChangesDialog(changes, { onReview, onDiscard } = {}) {
+  const lines = changes.map((change) => `${change.label}: ${change.before} → ${change.after}`);
+  const description =
+    lines.length > 0
+      ? ["Campos alterados pela outra pessoa:", ...lines].join(LINE_BREAK)
+      : "A tela já mostra a versão atual do setor.";
+
+  if (!onReview) {
+    return {
+      iconName: "alert",
+      title: "O que mudou",
+      description,
+      primaryAction: { label: "Entendi" },
+    };
+  }
+
   return {
     iconName: "alert",
-    title: "O que mudou",
-    description:
-      changedLabels.length > 0
-        ? `Campos alterados pela outra pessoa: ${changedLabels.join(", ")}. A tela já mostra a versão atual.`
-        : "A tela já mostra a versão atual do setor.",
-    primaryAction: { label: "Entendi" },
+    title: "Ver alterações",
+    description,
+    primaryAction: { label: "Revisar sobre a versão atual", onPress: onReview },
+    secondaryAction: { label: "Descartar minhas alterações", onPress: onDiscard },
+  };
+}
+
+/**
+ * "Antes de confirmar" (SET 04; seção 6.4 da especificação de UX/UI): só na
+ * troca de nome (clarificação de 2026-11-27). Não se fecha sozinho: `onConfirm`
+ * decide o pop-up seguinte.
+ */
+export function sectorNameChangeDialog(onConfirm) {
+  return {
+    iconName: "alert",
+    title: "Antes de confirmar",
+    description: "A troca será registrada no histórico e pode alterar fluxos em andamento.",
+    primaryAction: { label: "Confirmar mesmo assim", onPress: onConfirm, closeOnPress: false },
+    secondaryAction: { label: "Cancelar" },
   };
 }
 
 /** SET 02.8 (seção 3.3 das Mensagens). */
-export function sectorCreatedDialog(name, { onShowSector, onBackToList }) {
+export function sectorCreatedDialog(name, { onLinkProperties, onShowSector, onCreateAnother }) {
+  // Ações do frame SET 02.8 (clarificação da SPEC-006 de 2026-11-27); título e
+  // texto das Mensagens.
   return {
     iconName: "confirmed",
     title: "Setor cadastrado",
     description: `${name} foi criado e já aparece na lista de setores.`,
-    primaryAction: { label: "Ver setor", onPress: onShowSector },
-    secondaryAction: { label: "Voltar à lista", onPress: onBackToList },
+    primaryAction: { label: "Vincular a propriedades", onPress: onLinkProperties },
+    secondaryAction: { label: "Ver setor", onPress: onShowSector },
+    tertiaryAction: { label: "Cadastrar outro setor", onPress: onCreateAnother },
   };
 }
 
@@ -106,3 +223,41 @@ export const SECTOR_ALREADY_ACTIVE_DIALOG = Object.freeze({
   description: "Este setor já está ativo. Atualizamos a tela com a situação atual.",
   primaryAction: { label: "Entendi" },
 });
+
+/** Seção 5.3 das Mensagens: a mensagem de sucesso não repete os filtros. */
+export const SECTORS_REPORT_DOWNLOADED_DIALOG = Object.freeze({
+  iconName: "confirmed",
+  title: "Relatório de setores baixado.",
+  description: "",
+  primaryAction: { label: "Fechar" },
+});
+
+/**
+ * Seção 5.3 das Mensagens (falha na geração), com "Tentar novamente", que
+ * repete a exportação com os mesmos filtros (SPEC-006, D10). O pop-up não
+ * fecha sozinho: `onRetry` decide o pop-up seguinte, de sucesso ou de falha.
+ */
+export function sectorsReportFailedDialog(onRetry) {
+  return {
+    iconName: "error",
+    title: "Não foi possível gerar o relatório",
+    description: "Tente novamente em instantes. Se o problema continuar, fale com o suporte.",
+    primaryAction: { label: "Tentar novamente", onPress: onRetry, closeOnPress: false },
+    secondaryAction: { label: "Fechar" },
+  };
+}
+
+/**
+ * Exportação sem conexão (SPEC-006, D11).
+ * Texto aprovado pela UX/UI na DEC-029 q5 (item 7 do plano da SPEC-006).
+ * Como na falha, "Tentar novamente" deixa `onRetry` decidir o pop-up seguinte.
+ */
+export function sectorsReportOfflineDialog(onRetry) {
+  return {
+    iconName: "offline",
+    title: "Sem conexão",
+    description: "Verifique a internet e tente novamente.",
+    primaryAction: { label: "Tentar novamente", onPress: onRetry, closeOnPress: false },
+    secondaryAction: { label: "Fechar" },
+  };
+}
