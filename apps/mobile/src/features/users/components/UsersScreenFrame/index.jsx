@@ -1,18 +1,21 @@
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import BackButton from "@/components/ui/BackButton";
 import ScreenHeader from "@/components/ui/ScreenHeader";
-import { colors } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
 /**
  * Estrutura comum das telas de Usuários: rolagem, "Voltar" opcional, título e
- * o conteúdo. `overlays` (pop-ups) ficam fora da rolagem.
+ * o conteúdo. `overlays` (pop-ups) ficam fora da rolagem. Sem `title`, a
+ * tela fica sem cabeçalho, como o "Convite enviado!" (USR 15.33).
  *
  * `keyboardAware` para telas com campos de texto, que precisam subir acima do
  * teclado.
  *
  * `footer`: barra de ação fixa abaixo da rolagem, como "Convidar colaborador"
  * no USR 08. A área segura inferior já fica no layout de Usuários.
+ *
+ * `revised`: título e subtítulo com a tipografia dos frames USR 15 (SPEC-015).
  */
 export default function UsersScreenFrame({
   title,
@@ -22,12 +25,22 @@ export default function UsersScreenFrame({
   keyboardAware = false,
   overlays,
   footer,
+  revised = false,
   children,
 }) {
   const body = (
     <>
       {onBack ? <BackButton accessibilityLabel={backLabel} onPress={onBack} /> : null}
-      <ScreenHeader subtitle={subtitle} title={title} />
+      {revised ? (
+        <View style={styles.heading}>
+          <Text accessibilityRole="header" style={styles.title}>
+            {title}
+          </Text>
+          <Text style={styles.subtitle}>{subtitle}</Text>
+        </View>
+      ) : title ? (
+        <ScreenHeader subtitle={subtitle} title={title} />
+      ) : null}
       {children}
     </>
   );
@@ -63,6 +76,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 24,
     gap: 16,
+  },
+  heading: { gap: 4 },
+  title: {
+    ...fontVariants.inter.bold,
+    fontSize: 22,
+    lineHeight: 32,
+    color: colors.palette.grey[900],
+  },
+  subtitle: {
+    ...fontVariants.inter.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.palette.grey[500],
   },
   // Medidas da "Barra de ação fixa" do USR 08 (TASK-USER-025).
   footer: {

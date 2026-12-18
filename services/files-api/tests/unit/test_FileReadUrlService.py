@@ -136,3 +136,17 @@ def test_LeituraInternaDaFotoDePerfilNaoVerificaQuemEnviou() -> None:
     service.issue("file-1")
 
     assert signer.calls == ["file-1"]
+
+
+@pytest.mark.parametrize("purpose", [FilePurpose.PROPERTY_PHOTO, FilePurpose.CHAT_ATTACHMENT])
+def test_PreVisualizacaoDaFotoDaPropriedadeEDoAnexoSoParaQuemEnviou(purpose: FilePurpose) -> None:
+    # SPEC-001 (T069): mesma regra da foto de perfil (ADR-054, item 6).
+    service, signer = _service(file_record(purpose=purpose, status=FileStatus.RELEASED))
+    uploader = Principal(user_id="user-1", permissions=(GrantedPermission(FILES_READ),))
+
+    with pytest.raises(PermissionDeniedError):
+        service.issue_preview(READER, "file-1")
+    assert signer.calls == []
+
+    service.issue_preview(uploader, "file-1")
+    assert signer.calls == ["file-1"]

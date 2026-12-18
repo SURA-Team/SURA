@@ -5,7 +5,8 @@ tem credencial: a autenticacao entre servicos depende de ADR proprio, ainda nao 
 as rotas nao podem ser expostas fora do ambiente local ate la. Por isso, a recusa de
 consumidor nao previsto no contrato ainda nao e aplicada (TASK-USER-004). A busca de
 candidatos a responsavel de propriedade, de Estrutura Organizacional, tambem nao tem
-credencial (TASK-USER-011). As de vinculos,
+credencial (TASK-USER-011), nem a consulta de usuarios por identificador (`lookupUsersByIds`,
+SPEC-013). As de vinculos,
 consumidas por Estrutura Organizacional (contagens por propriedade e por setor e cargos por
 propriedade, TASK-USER-003 e TASK-USER-012), exigem o Bearer de quem chama e a permissao
 `users.links.read`; a inativacao exige `users.users.inactivate` (TASK-USER-002), e o
@@ -40,6 +41,7 @@ from users_api.api.dependencies import (
     get_role_service,
     get_user_inactivation_service,
     get_user_link_queries,
+    get_user_lookup_queries,
     get_user_queries,
     get_user_roles_service,
 )
@@ -58,6 +60,7 @@ from users_api.api.schemas import (
     NoQuery,
     PermissionCatalogInput,
     PermissionListQuery,
+    PrimaryManagerReplacementInput,
     PropertyJobTitlesQuery,
     PropertyManagerCandidatesQuery,
     RoleCodesInput,
@@ -71,6 +74,7 @@ from users_api.api.schemas import (
     UserLinkCountsQuery,
     UserLinksQuery,
     UserListQuery,
+    UserLookupQuery,
 )
 from users_api.application.address_lookup_service import AddressLookupService
 from users_api.application.authorization_queries import AuthorizationQueries
@@ -86,6 +90,7 @@ from users_api.application.property_manager_candidate_queries import (
 from users_api.application.role_service import RoleService
 from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
+from users_api.application.user_lookup_queries import UserLookupQueries
 from users_api.application.user_queries import UserQueries, UserView
 from users_api.application.user_roles_service import UserRolesService
 from users_api.domain.address import normalize_postal_code
@@ -97,18 +102,31 @@ from users_api.domain.authorization import (
     UserAuthorization,
 )
 from users_api.domain.inactivation import InactivatedUser
-from users_api.domain.invitation import InvitationRequest
+from users_api.domain.invitation import InvitationRequest, Inviter
 from users_api.domain.job_title_roles import RoleRef
-from users_api.domain.permissions import PERSONAL_DATA_READ, Principal
+from users_api.domain.permissions import Principal
+from users_api.domain.personal_data import (
+    can_see_full_data,
+    mask_cpf,
+    mask_email,
+    mask_phone,
+)
+from users_api.domain.property_managers import PrimaryManagerChoice
 from users_api.domain.registration import PersonalAddress
 from users_api.domain.user import (
     PropertyManagerCandidate,
     UserDirectoryEntry,
     UserIdentity,
     UserLink,
+    UserLookupItem,
     UserStatus,
 )
-from users_api.domain.user_query import INVITATION_STATUSES, UserSearch, UserSortField
+from users_api.domain.user_query import (
+    INVITATION_STATUSES,
+    UserSearch,
+    UserSortField,
+    statuses_of,
+)
 
 router = APIRouter(prefix="/api/v1/users", tags=["Interno"])
 catalog_router = APIRouter(prefix="/api/v1/permission-catalogs", tags=["Interno"])
@@ -135,6 +153,7 @@ UserQueriesDep = Annotated[UserQueries, Depends(get_user_queries)]
 CandidateQueriesDep = Annotated[
     PropertyManagerCandidateQueries, Depends(get_property_manager_candidate_queries)
 ]
+LookupQueriesDep = Annotated[UserLookupQueries, Depends(get_user_lookup_queries)]
 AccessTokenDep = Annotated[str, Depends(get_access_token)]
 ChatDirectoryQueriesDep = Annotated[ChatDirectoryQueries, Depends(get_chat_directory_queries)]
 AddressLookupServiceDep = Annotated[AddressLookupService, Depends(get_address_lookup_service)]
@@ -450,7 +469,14 @@ def list_property_user_links(
     queries: LinkQueriesDep,
 ) -> SuccessResponse:
     query = _validate_query(UserLinksQuery, request)
-    result = queries.list_links(principal, query.propertyId, query.page, query.pageSize)
+    result = queries.list_links(
+        principal,
+        query.propertyId,
+        query.page,
+        query.pageSize,
+        sector_id=query.sectorId,
+        search=query.search,
+    )
 
     return build_success_response(
         {
@@ -562,6 +588,35 @@ def list_property_manager_candidates(
     return build_success_response({"items": [_present_candidate(c) for c in candidates]})
 
 
+# Tambem antes de qualquer `/{id}`, para `lookup` nao virar identificador.
+@router.get(
+    "/lookup",
+    operation_id="lookupUsersByIds",
+    dependencies=[Depends(require_internal_consumer("lookupUsersByIds"))],
+)
+def lookup_users_by_ids(
+    request: Request,
+    queries: LookupQueriesDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Usuarios por identificador, em qualquer situacao, para Estrutura Organizacional.
+
+    Somente leitura e idempotente (SPEC-013, T006; TASK-DOC-084). `managerCandidate` segue
+    o criterio de `listPropertyManagerCandidates`, com o escopo por `propertyId` (SPEC-020);
+    `status` e, com `sectorId`, `sectorCollaborator` vem da SPEC-009 (D4).
+    """
+
+    query = _validate_list_query(UserLookupQuery, request)
+    if query.sectorId is not None and query.propertyId is None:
+        # `sectorCollaborator` e calculado no par setor e propriedade (SPEC-009, D4).
+        raise RequestValidationError(
+            [{"loc": ("query", "propertyId"), "msg": "Obrigatorio com sectorId.", "type": "missing"}]
+        )
+    items = queries.lookup(query.id, query.propertyId, correlation_id, query.sectorId)
+
+    return build_success_response({"items": [_present_lookup_item(item) for item in items]})
+
+
 # Antes de qualquer `/{id}`, para `directory` nao virar identificador.
 @router.get(
     "/directory",
@@ -569,10 +624,17 @@ def list_property_manager_candidates(
     dependencies=[Depends(require_internal_consumer("listUserDirectory"))],
 )
 def list_user_directory(request: Request, queries: ChatDirectoryQueriesDep) -> SuccessResponse:
-    """Colaboradores ativos para o Chat, pelo nome, sem contato (SPEC-022, DEC-003 q3)."""
+    """Colaboradores ativos para o Chat e para Tarefas, pelo nome, sem contato (SPEC-022,
+    DEC-003 q3, SPEC-035), com as permissoes `chat.*` de cada um (SPEC-023, ADR-045)."""
 
     query = _validate_query(UserDirectoryQuery, request)
-    result = queries.list_active(query.search, query.page, query.pageSize)
+    result = queries.list_active(
+        query.search,
+        query.page,
+        query.pageSize,
+        property_id=query.propertyId,
+        exclude_chat_permission=query.excludeChatPermission,
+    )
 
     return build_success_response(
         {
@@ -745,14 +807,36 @@ def inactivate_user(
     body: Annotated[InactivationInput, Body()],
     principal: PrincipalDep,
     service: InactivationServiceDep,
+    access_token: AccessTokenDep,
     correlation_id: CorrelationIdDep,
 ) -> SuccessResponse:
-    """Inativa o usuario e so responde depois da revogacao das sessoes (ADR-016, ADR-025)."""
+    """Inativa o usuario e so responde depois da revogacao das sessoes (ADR-016, ADR-025).
+
+    Encerra as responsabilidades pela propriedade antes da revogacao (SPEC-013, ADR-040).
+    """
 
     _validate_query(NoQuery, request)
-    user = service.inactivate(principal, user_id, body.reason, correlation_id)
+    user = service.inactivate(
+        principal,
+        user_id,
+        body.reason,
+        correlation_id,
+        primary_managers=primary_manager_choices(body.primaryManagers),
+        access_token=access_token,
+    )
 
-    return build_success_response(_present_inactivated(user))
+    return build_success_response(_present_inactivated(user, viewer=principal))
+
+
+def primary_manager_choices(
+    items: list[PrimaryManagerReplacementInput] | None,
+) -> tuple[PrimaryManagerChoice, ...] | None:
+    """`primaryManagers` do corpo; nulo quando nao veio (SPEC-013, FR-013)."""
+
+    if items is None:
+        return None
+
+    return tuple(PrimaryManagerChoice(item.propertyId, item.userId) for item in items)
 
 
 @router.get("", operation_id="listUsers")
@@ -770,7 +854,7 @@ def list_users(
         principal,
         UserSearch(
             text=query.search,
-            status=query.status,
+            statuses=statuses_of(query.status),
             role=query.role,
             property_id=query.propertyId,
             sector_id=query.sectorId,
@@ -789,7 +873,9 @@ def list_users(
     return build_success_response(
         {
             # O contrato permite omitir `manager` nos itens da lista.
-            "items": [_present_user(item, with_manager=False) for item in result.items],
+            "items": [
+                _present_user(item, with_manager=False, viewer=principal) for item in result.items
+            ],
             "pagination": {
                 "page": result.page,
                 "pageSize": result.page_size,
@@ -802,7 +888,7 @@ def list_users(
 
 # Depois das rotas fixas de `GET /users/...`, para `{id}` nao capturar `invitations`,
 # `identity`, `links`, `link-counts`, `sector-link-counts`, `property-job-titles`,
-# `property-manager-candidates` e `directory`.
+# `property-manager-candidates`, `lookup` e `directory`.
 @router.get("/{id}", operation_id="getUser")
 def get_user(
     request: Request,
@@ -818,11 +904,7 @@ def get_user(
     view = queries.get(principal, user_id, access_token, correlation_id)
 
     return build_success_response(
-        _present_user(
-            view,
-            with_manager=True,
-            with_personal_data=principal.has_unrestricted(PERSONAL_DATA_READ),
-        )
+        _present_user(view, with_manager=True, viewer=principal, with_address=True)
     )
 
 
@@ -874,9 +956,10 @@ def _present_authorization(authorization: UserAuthorization) -> dict[str, object
     }
 
 
-def _present_inactivated(user: InactivatedUser) -> dict[str, Any]:
+def _present_inactivated(user: InactivatedUser, *, viewer: Principal) -> dict[str, Any]:
     """`User` do contrato. Sem `officialLink` (inativo) e sem documentos, que ainda nao
-    existem no servico; o motivo vai em `inactivationReason`."""
+    existem no servico; o motivo vai em `inactivationReason`. O e-mail segue a regra de
+    `getUser` (ADR-055, item 1)."""
 
     item: dict[str, Any] = {"id": user.user_id}
     if user.first_name and user.last_name:
@@ -886,11 +969,14 @@ def _present_inactivated(user: InactivatedUser) -> dict[str, Any]:
             "lastName": user.last_name,
         }
 
+    item |= _present_personal_data(
+        can_see_full_data(viewer, user.user_id), email=user.email
+    )
+
     return item | {
-        "email": user.email,
         "status": UserStatus.INACTIVE.value,
         "documentFileIds": [],
-        "createdAt": user.created_at.isoformat(),
+        "createdAt": _utc(user.created_at),
         "inactivationReason": user.reason,
     }
 
@@ -923,15 +1009,27 @@ def _present_invited(user: InvitedUser) -> dict[str, Any]:
 
 
 def _present_user(
-    view: UserView, *, with_manager: bool, with_personal_data: bool = False
+    view: UserView,
+    *,
+    with_manager: bool,
+    viewer: Principal | None = None,
+    with_address: bool = False,
+    with_full_email: bool = False,
 ) -> dict[str, Any]:
-    """`User` do contrato. CPF e endereco so saem com `with_personal_data`
-    (`users.personalData.read`, TASK-USER-032); senao, ficam de fora. Telefone e foto so o
-    proprio usuario os ve, em `getMyProfile`. Documentos ainda nao existem no servico, e
-    `documentFileIds` vem sempre vazio. O inativo traz o motivo em `inactivationReason`
-    (TASK-USER-007)."""
+    """`User` do contrato, com os dados pessoais que `viewer` pode ver (ADR-055).
+
+    CPF, e-mail e telefone saem completos para quem tem `users.personalData.read` e para a
+    propria pessoa; para os demais, e sem `viewer`, saem mascarados. O endereco so sai com
+    `with_address`, no detalhe, para quem ve o dado completo. `with_full_email` e de
+    `getMyProfile`, que acrescenta os proprios dados, e de `transferUser`, ate a SPEC-018:
+    o e-mail sai completo, e o CPF e o telefone ficam de fora, sem mascara.
+
+    A foto so a propria pessoa ve, em `getMyProfile`. Documentos ainda nao existem no
+    servico, e `documentFileIds` vem sempre vazio. O inativo traz o motivo em
+    `inactivationReason` (TASK-USER-007)."""
 
     record = view.record
+    full_data = viewer is not None and can_see_full_data(viewer, record.user_id)
     item: dict[str, Any] = {"id": record.user_id}
     if record.first_name and record.last_name:
         item |= {
@@ -939,7 +1037,13 @@ def _present_user(
             "firstName": record.first_name,
             "lastName": record.last_name,
         }
-    item |= {"email": record.email, "status": record.status.value}
+    if with_full_email:
+        item["email"] = record.email
+    else:
+        item |= _present_personal_data(
+            full_data, email=record.email, cpf=record.cpf, phone=record.phone
+        )
+    item["status"] = record.status.value
     if view.link is not None:
         item["officialLink"] = {
             "property": {"id": view.link.property.id, "name": view.link.property.name},
@@ -950,24 +1054,23 @@ def _present_user(
         item["admissionDate"] = record.admission_date.isoformat()
     if with_manager and view.manager is not None:
         item["manager"] = {"id": view.manager.id, "name": view.manager.name}
-    # `Invitation` so nas situacoes de convite e com um envio concluido.
+    # `Invitation` so nas situacoes de convite, com um envio concluido e com quem convidou.
+    inviter_name = _inviter_name(record.inviter, viewer, with_full_email)
     if (
         record.status in INVITATION_STATUSES
         and record.inviter is not None
+        and inviter_name is not None
         and record.sent_at is not None
         and record.expires_at is not None
     ):
         item["invitation"] = {
-            "invitedBy": {"id": record.inviter.user_id, "name": record.inviter.name},
+            "invitedBy": {"id": record.inviter.user_id, "name": inviter_name},
             "sentAt": _utc(record.sent_at),
             "expiresAt": _utc(record.expires_at),
         }
 
-    if with_personal_data:
-        if record.cpf is not None:
-            item["cpf"] = record.cpf
-        if record.address is not None:
-            item["address"] = _present_address(record.address)
+    if with_address and full_data and record.address is not None:
+        item["address"] = _present_address(record.address)
 
     # Documentos ainda nao existem no servico: `documentFileIds` vem sempre vazio.
     item |= {"documentFileIds": [], "createdAt": _utc(record.created_at)}
@@ -975,6 +1078,40 @@ def _present_user(
         item["inactivationReason"] = record.inactivation_reason
 
     return item
+
+
+def _present_personal_data(
+    full_data: bool, *, email: str, cpf: str | None = None, phone: str | None = None
+) -> dict[str, str]:
+    """CPF, e-mail e telefone, completos ou mascarados, nunca os dois; o dado que nao existe
+    ou esta fora do formato fica de fora (ADR-055, itens 3 e 4)."""
+
+    if full_data:
+        fields = {"email": email, "cpf": cpf, "phone": phone}
+    else:
+        fields = {
+            "maskedEmail": mask_email(email),
+            "maskedCpf": mask_cpf(cpf),
+            "maskedPhone": mask_phone(phone),
+        }
+
+    return {name: value for name, value in fields.items() if value is not None}
+
+
+def _inviter_name(
+    inviter: Inviter | None, viewer: Principal | None, with_full_email: bool
+) -> str | None:
+    """Nome de quem convidou. Sem nome, o valor e o e-mail da pessoa, com a mesma regra do
+    `email` dela, e nao a do usuario consultado."""
+
+    if inviter is None:
+        return None
+    if not inviter.name_is_email or with_full_email:
+        return inviter.name
+    if viewer is not None and can_see_full_data(viewer, inviter.user_id):
+        return inviter.name
+
+    return mask_email(inviter.name)
 
 
 def _present_address(address: PersonalAddress) -> dict[str, str]:
@@ -1015,26 +1152,55 @@ def _present_link(link: UserLink) -> dict[str, Any]:
 
 
 def _present_candidate(candidate: PropertyManagerCandidate) -> dict[str, str | None]:
-    """`PropertyManagerCandidate` do contrato; `phone` omitido, porque nao e guardado."""
+    """`PropertyManagerCandidate` do contrato; `phone` omitido, porque nao e guardado.
+    `propertyId` e `jobTitleId` so com vinculo oficial (SPEC-013, research D10)."""
 
-    return {"id": candidate.user_id, "name": candidate.name, "email": candidate.email}
+    data = {"id": candidate.user_id, "name": candidate.name, "email": candidate.email}
+
+    return data | _official_link_fields(candidate.property_id, candidate.job_title_id)
 
 
-def _present_directory_entry(entry: UserDirectoryEntry) -> dict[str, str]:
+def _present_lookup_item(item: UserLookupItem) -> dict[str, Any]:
+    """`UserLookupItem` do contrato; sem `name` enquanto o autocadastro nao e concluido.
+    `propertyId` e `jobTitleId` so com vinculo oficial (SPEC-013, research D10)."""
+
+    data: dict[str, Any] = {"id": item.user_id}
+    if item.name is not None:
+        data["name"] = item.name
+    data |= {"managerCandidate": item.manager_candidate, "status": item.status.value}
+    if item.sector_collaborator is not None:
+        data["sectorCollaborator"] = item.sector_collaborator
+
+    return data | _official_link_fields(item.property_id, item.job_title_id)
+
+
+def _official_link_fields(property_id: str | None, job_title_id: str | None) -> dict[str, str]:
+    optional = {"propertyId": property_id, "jobTitleId": job_title_id}
+
+    return {key: value for key, value in optional.items() if value is not None}
+
+
+def _present_directory_entry(entry: UserDirectoryEntry) -> dict[str, object]:
     """`UserDirectoryEntry` do contrato: nunca e-mail, telefone, CPF ou endereco. Os campos
-    opcionais so aparecem quando preenchidos."""
+    opcionais so aparecem quando preenchidos; `chatPermissions` vem sempre, vazio quando
+    nao ha nenhuma (SPEC-023)."""
 
-    item = {"id": entry.user_id}
+    item: dict[str, object] = {"id": entry.user_id}
     if entry.name is not None:
         item["name"] = entry.name
     item["status"] = entry.status.value
     optional = {
         "photoFileId": entry.photo_file_id,
         "propertyId": entry.property_id,
+        "sectorId": entry.sector_id,
         "jobTitleId": entry.job_title_id,
     }
 
-    return item | {key: value for key, value in optional.items() if value is not None}
+    return (
+        item
+        | {key: value for key, value in optional.items() if value is not None}
+        | {"chatPermissions": list(entry.chat_permissions)}
+    )
 
 
 def _validate_list_query[ModelT: BaseModel](model: type[ModelT], request: Request) -> ModelT:

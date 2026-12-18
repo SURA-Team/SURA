@@ -304,12 +304,14 @@ Conforme o [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publ
 
 | Grupo | Eventos |
 | --- | --- |
-| Login e bloqueio | `loginSuccess`, `loginFailure`, `usuarioBloqueado`, `usuarioDesbloqueado` |
+| Login e bloqueio | `loginSuccess`, `loginFailure`, `loginBlocked`, `loginUnblocked` |
 | Emissão e logout | `tokenEmitido`, `logout` |
 | Renovação — referência de negócio | `tokenRenovado` |
 | Renovação — nomes técnicos | `tokenRefreshSucceeded`, `refreshTokenRotated`, `refreshTokenReuseDetected`, `tokenRefreshDeniedExpiredToken`, `tokenRefreshDeniedExpiredSession`, `tokenRefreshDeniedRevokedToken`, `tokenRefreshDeniedInvalidToken`, `tokenRefreshDeniedInactiveUser`, `tokenRefreshDeniedBlockedUser`, `tokenRefreshDeniedRateLimited` |
 | Senha | `senhaResetSolicitada`, `senhaAlterada`, `senhaResetFalha` |
 | Acesso negado | `acessoNegadoAutenticacao`, `acessoNegadoAutorizacao` |
+
+Os eventos de bloqueio e desbloqueio do login são `loginBlocked` e `loginUnblocked`, os nomes gravados pela Auth API, que substituem `usuarioBloqueado` e `usuarioDesbloqueado` da fonte legada, conforme o [ADR-041 — Bloqueio de login por tentativas inválidas](../../02-arquitetura/adrs/ADR-041-bloqueio-de-login-por-tentativas-invalidas.md).
 
 Campos propostos para os eventos de renovação, quando disponíveis: `userId`, `refreshTokenId`, `ipAddress`, `userAgent`, `eventType`, `failureReason`, `createdAt` e `correlationId` ou `requestId`.
 

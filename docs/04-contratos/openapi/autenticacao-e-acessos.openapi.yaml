@@ -1,12 +1,12 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Autenticação e Acessos
-# Data: 2026-12-07
+# Data: 2026-12-13
 # Responsável: Eduardo Kipper
 # Revisor: Eduardo Kipper
 # Status: aprovado
-# Task: TASK-DOC-029, TASK-AUTH-014, TASK-DOC-074, SPEC-004 e SPEC-022
-# Origem da alteração: SPEC-022 (`specs/022-conversas/`, T086): `chat` entra em `ServiceIdentifier`, para o Serviço de Chat pedir o token de serviço do ADR-031 e ser aceito como destino da emissão. A T086 voltou para a SPEC-022 porque o #137 entrou na `dev` antes do #159, conforme a DEC-032 q1. Só acréscimo. Alteração anterior — SPEC-004 (`specs/004-token-de-servico/`): nova operação interna `issueServiceToken`, que emite o token de serviço do ADR-031; novo esquema `serviceToken`; `ServiceIdentifier` com os serviços cadastrados; `getJwks` passa a publicar também a chave do token de serviço; as quatro operações internas passam a exigir o token de serviço, respondem HTTP 401 e 403 e deixam de responder como rota inexistente fora de `local` e `test`; `x-sura-consumidor` de `invalidateAuthorizationCache` passa a lista. Alteração anterior — TASK-DOC-074: em `revokeUserSessions`, `issueTemporaryPassword` e `revokeTemporaryPassword`, a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`; a restrição a `local` e `test` continua até a implementação do ADR-031 no `auth-api`. Alteração anterior — TASK-AUTH-014 (`SURA-Team/SURA#121`): nova operação interna `getJwks` (`GET /.well-known/jwks.json`), que publica as chaves públicas do access token em JWK Set, e valores das claims `iss` (`sura-auth-api`) e `aud` (`sura`) em `bearerAuth`, por decisões de Henrique Gravi de 2026-11-10; o ADR-005 define que a Auth API publica a chave pública, mas não define rota, formato nem os valores das claims. Recriado em 2026-11-11 sobre a versão aprovada com a TASK-DOC-029 (`SURA-Team/docs-sura#233`), a pedido de João Emanuel Danielski, mantendo as mudanças dela
+# Task: TASK-DOC-029, TASK-AUTH-014, TASK-DOC-074, SPEC-004, SPEC-022 e SPEC-035
+# Origem da alteração: SPEC-035 (`specs/035-criar-e-atribuir-tarefa/`): `gerenciamento-de-tarefas` entra em `ServiceIdentifier`, para o Serviço de Gerenciamento de Tarefas pedir o token de serviço do ADR-031. A SPEC-004 (#137) já está na `dev`, então o valor entra por esta spec, como diz o plano dela (revisão do PR #177, bloqueio 2). Só acréscimo. Alteração anterior — SPEC-022 (`specs/022-conversas/`, T086): `chat` entra em `ServiceIdentifier`, para o Serviço de Chat pedir o token de serviço do ADR-031 e ser aceito como destino da emissão. A T086 voltou para a SPEC-022 porque o #137 entrou na `dev` antes do #159, conforme a DEC-032 q1. Só acréscimo. Alteração anterior — SPEC-004 (`specs/004-token-de-servico/`): nova operação interna `issueServiceToken`, que emite o token de serviço do ADR-031; novo esquema `serviceToken`; `ServiceIdentifier` com os serviços cadastrados; `getJwks` passa a publicar também a chave do token de serviço; as quatro operações internas passam a exigir o token de serviço, respondem HTTP 401 e 403 e deixam de responder como rota inexistente fora de `local` e `test`; `x-sura-consumidor` de `invalidateAuthorizationCache` passa a lista. Alteração anterior — TASK-DOC-074: em `revokeUserSessions`, `issueTemporaryPassword` e `revokeTemporaryPassword`, a pendência de autenticação entre serviços dá lugar ao ADR-031, aceito em `SURA-Team/docs-sura#235`; a restrição a `local` e `test` continua até a implementação do ADR-031 no `auth-api`. Alteração anterior — TASK-AUTH-014 (`SURA-Team/SURA#121`): nova operação interna `getJwks` (`GET /.well-known/jwks.json`), que publica as chaves públicas do access token em JWK Set, e valores das claims `iss` (`sura-auth-api`) e `aud` (`sura`) em `bearerAuth`, por decisões de Henrique Gravi de 2026-11-10; o ADR-005 define que a Auth API publica a chave pública, mas não define rota, formato nem os valores das claims. Recriado em 2026-11-11 sobre a versão aprovada com a TASK-DOC-029 (`SURA-Team/docs-sura#233`), a pedido de João Emanuel Danielski, mantendo as mudanças dela
 # Branch: feat/SPEC-022-conversas
 
 openapi: 3.0.3
@@ -83,6 +83,7 @@ x-sura-adrs:
   - ADR-026 — Convite e credencial temporária
   - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Aceito)
   - ADR-031 — Autenticação entre serviços e exposição das rotas internas (Aceito)
+  - ADR-041 — Bloqueio de login por tentativas inválidas (Aceito)
 
 x-sura-pendencias:
   - >-
@@ -132,7 +133,7 @@ paths:
       security: []
       x-sura-status: AJUSTE_APROVADO
       x-sura-requisitos: [RF-AUTH-01, RF-AUTH-02, RF-AUTH-03, RF-AUTH-06, RF-AUTH-10, RF-AUTH-18, RF-AUTH-26]
-      x-sura-regras: [RN-AUTH-01, RN-AUTH-02, RN-AUTH-04, RN-AUTH-14, RN-AUTH-15, RN-AUTH-16, RN-AUTH-38, RN-AUTH-39]
+      x-sura-regras: [RN-AUTH-01, RN-AUTH-02, RN-AUTH-04, RN-AUTH-14, RN-AUTH-15, RN-AUTH-16, RN-AUTH-17, RN-AUTH-38, RN-AUTH-39]
       description: |
         `email` é normalizado com remoção de espaços nas extremidades e conversão para
         minúsculas. `deviceIdentifier` é obrigatório e identifica de forma opaca o
@@ -149,6 +150,16 @@ paths:
         a resposta é `AUTH_TEMPORARY_PASSWORD_EXPIRED`, para orientar o pedido de reenvio
         do convite. Como só ocorre com a senha correta, ela não revela a existência do
         e-mail a quem não recebeu o convite. Decisão de Eduardo Kipper de 2026-10-07.
+
+        **Bloqueio por tentativas inválidas (ADR-041; `RF-AUTH-06`, `RN-AUTH-14` e
+        `RN-AUTH-15`).** Status de implementação: IMPLEMENTADO (SPEC-003).
+        Cinco recusas `AUTH_LOGIN_FAILED` consecutivas para o mesmo `email`, vindas de
+        qualquer origem, bloqueiam o login desse `email` por 5 minutos. Durante o bloqueio,
+        toda tentativa recebe a resposta 429, mesmo com a senha correta, sem conferir a
+        credencial, e o `Retry-After` traz os segundos que faltam para o bloqueio acabar.
+        A contagem é zerada pelo login bem-sucedido, pelo fim do bloqueio, por 15 minutos
+        sem nova recusa e pela redefinição de senha concluída (`resetPassword`). A
+        resposta é idêntica para `email` cadastrado ou não (`RNF-SEG-07`).
         Senha temporária incorreta ou de convite cancelado usa a resposta neutra
         `AUTH_LOGIN_FAILED`.
       requestBody:
@@ -377,10 +388,14 @@ paths:
       security: []
       x-sura-status: AJUSTE_APROVADO
       x-sura-requisitos: [RF-AUTH-08, RF-AUTH-15]
-      x-sura-regras: [RN-AUTH-10, RN-AUTH-11, RN-AUTH-21]
+      x-sura-regras: [RN-AUTH-10, RN-AUTH-11, RN-AUTH-18, RN-AUTH-21]
       description: |
         No sucesso, o token é marcado como utilizado e todas as sessões e refresh tokens
         do usuário são revogados (`RN-AUTH-10`).
+
+        No sucesso, o bloqueio de login por tentativas inválidas da conta, se houver,
+        termina na hora, e a contagem de tentativas é zerada (ADR-041, `RN-AUTH-18`).
+        Status de implementação: IMPLEMENTADO (SPEC-003).
       requestBody:
         required: true
         content:
@@ -691,7 +706,7 @@ paths:
       tags: [Permissões]
       summary: Consultar as permissões efetivas do usuário autenticado
       operationId: getCurrentUserPermissions
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-requisitos: [RF-AUTH-09]
       x-sura-regras: [RN-AUTH-13]
       description: |
@@ -1295,6 +1310,7 @@ components:
         - estrutura-organizacional
         - arquivos
         - chat
+        - gerenciamento-de-tarefas
       example: usuarios
 
     ServiceTokenRequest:

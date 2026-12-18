@@ -98,23 +98,21 @@ def _rows() -> Select:
 
 def _conditions(search: UserSearch) -> list[ColumnElement[bool]]:
     conditions = [_VISIBLE]
-    if search.status is None:
+    if search.statuses is None:
         # Sem o filtro de situacao, os inativos ficam de fora (RN-ORG-167).
         conditions.append(UserModel.status != UserStatus.INACTIVE.value)
     else:
-        conditions.append(UserModel.status == search.status.value)
+        conditions.append(UserModel.status.in_(sorted(search.statuses)))
 
     if search.reach is not None and not search.reach.unrestricted:
         conditions.append(reach_condition(search.reach))
 
     if search.text is not None:
         pattern = f"%{_escape_like(search.text)}%"
-        conditions.append(
-            or_(
-                FULL_NAME.ilike(pattern, escape="\\"),
-                UserModel.email.ilike(pattern, escape="\\"),
-            )
-        )
+        matches = [FULL_NAME.ilike(pattern, escape="\\")]
+        if search.search_email:
+            matches.append(UserModel.email.ilike(pattern, escape="\\"))
+        conditions.append(or_(*matches))
 
     if search.role is not None:
         conditions.append(
@@ -187,6 +185,7 @@ def _record(
         expires_at=user.invitation_expires_at,
         inactivation_reason=inactivation_reason if inactive else None,
         cpf=user.cpf,
+        phone=user.phone,
         address=_address(user),
     )
 

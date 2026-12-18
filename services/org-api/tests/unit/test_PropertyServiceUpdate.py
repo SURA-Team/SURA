@@ -11,12 +11,11 @@ from property_fixtures import (
 )
 
 from org_api.application.errors import (
-    InvalidStatusChangeError,
     PermissionDeniedError,
     PropertyAlreadyExistsError,
-    PropertyManagerNotAllowedError,
     PropertyNotFoundError,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.audit import AuditAction
 from org_api.domain.permissions import (
     PROPERTIES_CREATE,
@@ -24,6 +23,7 @@ from org_api.domain.permissions import (
     PROPERTIES_UPDATE,
 )
 from org_api.domain.property import Property, PropertyStatus, PropertyType
+from org_api.domain.property_managers import PropertyManagersInvalidError
 
 
 def test_UpdateAlteraOsDadosEOProximoDetalheMostraAAlteracao(ctx: ServiceContext) -> None:
@@ -74,38 +74,43 @@ def test_UpdateExigePermissaoDeEdicao(ctx: ServiceContext) -> None:
     assert error.value.required_permission == PROPERTIES_UPDATE
 
 
-def test_UpdateAlternaEntreAtivaEEmImplantacao(ctx: ServiceContext) -> None:
+def test_UpdatePreservaASituacaoAtiva(ctx: ServiceContext) -> None:
+    """A edicao nao muda a situacao (ADR-037; SPEC-005, historia 1, cenario 6)."""
+
     created = ctx.service.create(ADMIN, property_data())
 
-    view = update_current(ctx, 
-        ADMIN,
-        created.property.property_id,
-        property_update(status=PropertyStatus.IMPLEMENTATION),
+    view = update_current(ctx,
+        ADMIN, created.property.property_id, property_update(name="Hotel Centro")
     )
 
-    assert view.property.status is PropertyStatus.IMPLEMENTATION
-
-
-def test_UpdateSemSituacaoMantemAEmImplantacao(ctx: ServiceContext) -> None:
-    created = ctx.service.create(ADMIN, property_data(status=PropertyStatus.IMPLEMENTATION))
-
-    view = update_current(ctx, 
-        ADMIN, created.property.property_id, property_update(status=None, name="Hotel Centro")
-    )
-
-    assert view.property.status is PropertyStatus.IMPLEMENTATION
+    assert view.property.status is PropertyStatus.ACTIVE
     assert view.property.data.name == "Hotel Centro"
 
 
-def test_UpdateSemSituacaoEditaPropriedadeInativaSemReativar(ctx: ServiceContext) -> None:
+def test_UpdateDePropriedadeAtivaSemResponsavelERecusado(ctx: ServiceContext) -> None:
+    """Responsavel obrigatorio na propriedade Ativa, unica situacao alem de Inativa
+    (`RN-ORG-198`; SPEC-005, historia 1, cenario 6)."""
+
+    created = ctx.service.create(ADMIN, property_data())
+
+    with pytest.raises(PropertyManagersInvalidError) as exc:
+        update_current(ctx,
+            ADMIN, created.property.property_id, property_update(managers=())
+        )
+
+    assert exc.value.field == "managers"
+    assert ctx.repository.get_by_id(created.property.property_id).version == 1
+
+
+def test_UpdateEditaPropriedadeInativaSemReativar(ctx: ServiceContext) -> None:
     created = ctx.service.create(ADMIN, property_data())
     inactive: Property = created.property.inactivate()
-    ctx.repository.save(inactive)
+    ctx.repository.save(inactive, NO_HISTORY)
 
     view = update_current(ctx,
         ADMIN,
         inactive.property_id,
-        property_update(status=None, name="Hotel Centro", manager_id=None),
+        property_update(name="Hotel Centro", managers=()),
     )
 
     assert view.property.status is PropertyStatus.INACTIVE
@@ -117,34 +122,21 @@ def test_UpdateDePropriedadeInativaComResponsavelERecusado(ctx: ServiceContext) 
     # recebe responsavel pela edicao; para definir um, ela e reativada.
     created = ctx.service.create(ADMIN, property_data())
     inactive: Property = created.property.inactivate()
-    ctx.repository.save(inactive)
+    ctx.repository.save(inactive, NO_HISTORY)
 
-    with pytest.raises(PropertyManagerNotAllowedError):
+    with pytest.raises(PropertyManagersInvalidError) as exc:
         update_current(ctx,
-            ADMIN, inactive.property_id, property_update(status=None, name="Hotel Centro")
+            ADMIN, inactive.property_id, property_update(name="Hotel Centro")
         )
 
+    assert exc.value.field == "managers"
     assert ctx.repository.get_by_id(inactive.property_id).data.name == inactive.data.name
 
 
-def test_UpdateNaoInativaPelaEdicao(ctx: ServiceContext) -> None:
-    created = ctx.service.create(ADMIN, property_data())
+def test_PropertyUpdateNaoLevaSituacao() -> None:
+    """A edicao nao inativa nem reativa: a situacao nem chega ao servico (ADR-037)."""
 
-    with pytest.raises(InvalidStatusChangeError):
-        update_current(ctx, 
-            ADMIN,
-            created.property.property_id,
-            property_update(status=PropertyStatus.INACTIVE),
-        )
-
-
-def test_UpdateNaoReativaPelaEdicao(ctx: ServiceContext) -> None:
-    created = ctx.service.create(ADMIN, property_data())
-    inactive: Property = created.property.inactivate()
-    ctx.repository.save(inactive)
-
-    with pytest.raises(InvalidStatusChangeError):
-        update_current(ctx, ADMIN, inactive.property_id, property_update())
+    assert "status" not in property_update().__dataclass_fields__
 
 
 def test_UpdateRegistraEventoDeAuditoria(ctx: ServiceContext) -> None:

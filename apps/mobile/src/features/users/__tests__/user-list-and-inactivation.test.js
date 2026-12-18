@@ -1,12 +1,4 @@
 const {
-  EMPTY_USER_FILTERS,
-  INVALID_PERIOD_MESSAGE,
-  buildUserFilterChips,
-  isListNarrowed,
-  removeUserFilter,
-  toServiceFilters,
-} = require("../user-list-model");
-const {
   INACTIVATION_OUTCOME,
   canInactivateUser,
   getInactivationOutcome,
@@ -20,92 +12,6 @@ const {
   getDisplayName,
   getInitials,
 } = require("../user-presentation");
-
-describe("toServiceFilters", () => {
-  it("sem filtro de situação não envia status: os inativos ficam ocultos", () => {
-    expect(toServiceFilters(EMPTY_USER_FILTERS)).toEqual({ filters: {} });
-  });
-
-  it("traduz os chips e as datas", () => {
-    expect(
-      toServiceFilters({
-        ...EMPTY_USER_FILTERS,
-        statusKey: "inactive",
-        propertyId: "property-1",
-        createdFrom: "01/10/2026",
-        createdTo: "31/10/2026",
-      }),
-    ).toEqual({
-      filters: {
-        status: "inactive",
-        propertyId: "property-1",
-        createdFrom: "2026-10-01",
-        createdTo: "2026-10-31",
-      },
-    });
-  });
-
-  it("reúne as duas situações de convite pendente", () => {
-    expect(toServiceFilters({ ...EMPTY_USER_FILTERS, statusKey: "pending-invitation" })).toEqual({
-      filters: { status: ["invited", "invitation_expired"] },
-    });
-  });
-
-  it("recusa período invertido", () => {
-    expect(
-      toServiceFilters({ ...EMPTY_USER_FILTERS, createdFrom: "02/10/2026", createdTo: "01/10/2026" }),
-    ).toEqual({ error: INVALID_PERIOD_MESSAGE });
-  });
-
-  it("sabe quando a lista está restrita", () => {
-    expect(isListNarrowed("", {})).toBe(false);
-    expect(isListNarrowed(" ana ", {})).toBe(true);
-    expect(isListNarrowed("", { status: "inactive" })).toBe(true);
-  });
-});
-
-describe("chips dos filtros aplicados", () => {
-  const options = {
-    sectors: [{ id: "sector-1", name: "Governança" }],
-    jobTitles: [],
-    properties: [{ id: "property-1", name: "Sede Curitiba" }],
-  };
-
-  it("sem filtros, não mostra chips; Todos não vira chip", () => {
-    expect(buildUserFilterChips(EMPTY_USER_FILTERS, options)).toEqual([]);
-  });
-
-  it("mostra a situação, os nomes e as datas como foram escolhidos", () => {
-    expect(
-      buildUserFilterChips(
-        {
-          ...EMPTY_USER_FILTERS,
-          statusKey: "active",
-          sectorId: "sector-1",
-          propertyId: "property-1",
-          createdFrom: "01/10/2026",
-          createdTo: "31/10/2026",
-        },
-        options,
-      ),
-    ).toEqual([
-      { key: "statusKey", label: "Status: Ativo" },
-      { key: "sectorId", label: "Setor: Governança" },
-      { key: "propertyId", label: "Propriedade: Sede Curitiba" },
-      { key: "createdFrom", label: "Cadastro de: 01/10/2026" },
-      { key: "createdTo", label: "Cadastro até: 31/10/2026" },
-    ]);
-  });
-
-  it("retirar um chip volta só aquele filtro ao padrão", () => {
-    const applied = { ...EMPTY_USER_FILTERS, statusKey: "inactive", sectorId: "sector-1" };
-
-    expect(removeUserFilter(applied, "statusKey")).toEqual({
-      ...EMPTY_USER_FILTERS,
-      sectorId: "sector-1",
-    });
-  });
-});
 
 describe("inativação", () => {
   it("só é oferecida para usuário ativo e com a permissão", () => {
@@ -124,7 +30,7 @@ describe("inativação", () => {
 
     expect(outcome.type).toBe(INACTIVATION_OUTCOME.DIALOG);
     expect(outcome.dialog).toEqual(
-      expect.objectContaining({ title: "Inativação indisponível", action: "stay" }),
+      expect.objectContaining({ title: "A inativação não foi concluída", action: "retry" }),
     );
   });
 
@@ -132,7 +38,7 @@ describe("inativação", () => {
     const outcome = getInactivationOutcome(
       { code: "USER_IS_LAST_PROPERTY_MANAGER" },
       { name: "Ana Prado" },
-      ["Sede Curitiba"],
+      { propertyNames: ["Sede Curitiba"] },
     );
 
     expect(outcome.dialog.description).toContain("Ana Prado");
@@ -151,7 +57,7 @@ describe("apresentação", () => {
   it("usa o e-mail quando o usuário ainda não tem nome", () => {
     expect(getDisplayName({ email: "a@b.com" })).toBe("a@b.com");
     expect(getInitials({ name: "Marina Souza" })).toBe("MS");
-    expect(getInitials({ email: "joao@b.com" })).toBe("J");
+    expect(getInitials({ email: "joao@b.com" })).toBe("JO");
   });
 
   it("formata CPF, telefone e endereço", () => {

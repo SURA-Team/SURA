@@ -3,7 +3,7 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-11-26
+atualizado_em: 2026-12-14
 tags:
   - tipo/ux
   - status/aprovado
@@ -77,10 +77,13 @@ Os frames foram consultados no Figma em 2026-10-08. Os textos entre aspas nesta 
 | --- | --- | --- | --- |
 | Carregando | Ao abrir a lista, buscar, filtrar ou ordenar | Cards em esqueleto no lugar dos registros e o texto "Carregando propriedades…", "Carregando setores…" ou "Carregando cargos…"; busca e filtros permanecem visíveis | [PROP 01.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1136), [SET 01.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1653), [CARG 01.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-2541) |
 | Preenchido | A consulta retorna registros | Cards, contagem acumulada "Mostrando <carregados> de <total> <entidade>", controle "Ordenar" e o botão "Mostrar mais" (4.4) | PROP 01, SET 01, CARG 01 |
-| Vazio | Não há nenhum registro cadastrado | Bloco com título, texto e o botão de adicionar dentro dele; o botão de adicionar do topo não aparece | PROP 01.3, SET 01.3, CARG 01.3 |
-| Nenhum resultado | A busca ou os filtros não retornam registros | Bloco com título, texto que repete o termo buscado e o botão "Limpar busca", que limpa a busca e os filtros; contagem e "Mostrar mais" não aparecem | PROP 01.2, SET 01.2, CARG 01.2 |
-| Erro de carregamento | A consulta falha | Bloco com título, "Verifique sua conexão e tente novamente." e o botão "Tentar novamente", que repete a consulta | PROP 01.4, SET 01.4, CARG 01.4 |
+| Vazio | Não há nenhum registro cadastrado | Bloco com título, texto e o botão de adicionar dentro dele; o botão de adicionar continua fixo no rodapé | PROP 01.3, SET 01.3, [CARG 07.08](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-5545) |
+| Nenhum resultado | A busca ou os filtros não retornam registros | Bloco com título, texto que repete o termo buscado e o botão "Limpar busca", que limpa a busca e os filtros; a contagem continua visível, com zero ("0 propriedades", "0 setores", "0 cargos"); "Mostrar mais" não aparece | PROP 01.2, SET 01.2, [CARG 07.09](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-5610) |
+| Erro de carregamento | A consulta falha, ou falta conexão antes de qualquer registro ser carregado | Bloco com título, "Verifique sua conexão e tente novamente." e o botão "Tentar novamente", que repete a consulta | PROP 01.4, SET 01.4, [CARG 07.10](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-5679) |
+| Sem conexão | Falta conexão com registros já na tela | Faixa de sem conexão com o texto e o comportamento do frame da tela; os registros, a busca e os filtros ficam na tela. A faixa só tem "Tentar novamente" quando o frame o mostra; sem o botão, o aplicativo tira a faixa sozinho quando a conexão volta. O que o frame bloqueia, como o botão de adicionar, volta a ser liberado com a conexão | [CARG 07.13](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3124-5919) |
 | Sem permissão | O colaborador não tem a permissão de leitura da entidade | A lista e a busca não são exibidas (FEAT-ORG-007). A tela mantém o título e o subtítulo e mostra "Você não tem acesso a esta área", "Fale com um administrador para liberar a visualização de <entidade>." e o botão "Voltar ao início" | [PROP 01.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1309), [SET 01.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1874), [CARG 01.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-2841) |
+
+> **Decisão:** por Bianca Volpato em 2026-12-10, na [DEC-096](https://suricatotask.lovable.app/decisoes), a partir da conferência das telas de Cargos da SPEC-007: nas listas de propriedades, setores e cargos, o botão de adicionar fica fixo no rodapé também no estado vazio (q1), e a contagem continua visível, com zero, no estado de nenhum resultado (q2). Cada faixa de sem conexão segue o texto e o comportamento do seu frame, sem "Tentar novamente" quando o frame não o mostra (q3). A q3 substitui o texto único "Sem conexão. Verifique a internet e tente novamente." da DEC-029 q5 e da DEC-031 q3. O erro de carregamento mantém o texto das Mensagens.
 
 Regras comuns de busca e paginação (FEAT-ORG-007):
 
@@ -153,7 +156,7 @@ Aplica-se à edição e à inativação da propriedade e do setor, à alteraçã
 
 Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1689) e [SET 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1942) trazem o pop-up "Edição em conflito" / "Outra pessoa atualizou <esta propriedade ou este setor> enquanto você editava. Suas alterações não foram salvas e nada foi sobrescrito.", com as ações "Ver alterações" e "Recarregar versão atual". O texto está na seção 3.5 das Mensagens. O frame [CARG 04.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2188) deixa de ser usado, porque o cargo não tem controle otimista.
 
-**Ver alterações:** por decisão de Eduardo Kipper de 2026-11-06, registrada na decisão DOC-064 do Suricato, "Ver alterações" mostra os campos que a outra pessoa alterou, cada um com o valor anterior e o novo, quem alterou e quando. Em seguida, o colaborador escolhe entre:
+**Ver alterações:** por decisão de Eduardo Kipper de 2026-11-06, registrada na decisão DOC-064 do Suricato, "Ver alterações" mostra os campos que a outra pessoa alterou, cada um com o valor de quando o colaborador abriu a edição e o da versão atual. Não mostra quem alterou nem quando: a [SPEC-012 — Histórico de propriedades, setores e cargos](../../../specs/012-historico-da-estrutura/spec.md) (FR-015), de 2026-12-09, segue o [HIST 12.22](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3136-6283) e substitui nesse ponto a DOC-064 (q3). Quem precisa desse dado consulta o histórico (4.6), com a permissão. Em seguida, o colaborador escolhe entre:
 
 - descartar as próprias mudanças e ficar com a versão atual; ou
 - revisar as próprias mudanças sobre a versão atual, com os campos em conflito destacados, e salvar de novo com o `ETag` da versão atual.
@@ -165,9 +168,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 > **Direção:** por sugestão de Bianca Volpato na revisão de 2026-11-15 do SURA-Team/docs-sura#242, os campos alterados pela outra pessoa, com o valor anterior e o novo, saem da comparação entre a versão que o colaborador abriu e a versão atual, recarregada depois do HTTP 412. Assim, "Ver alterações" não depende das operações de histórico (4.6) para mostrar os campos.
 
-> **PENDENTE:** definir de onde o aplicativo lê quem alterou e quando. As operações de histórico (4.6) exigem `structures.history.read`, que no MVP só o Administrador recebe, enquanto a edição pode ser concedida a outros perfis, com `structures.properties.update` (seção 8), e o registro não traz campo de última alteração. Registro nesta especificação e no [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml).
-
-> **PENDENTE:** os textos de "Ver alterações" e das duas escolhas não constam da seção 3.5 do [Conteúdo e Mensagens — Estrutura Organizacional](../conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) nem de frame.
+> Os textos de "Ver alterações" e das duas escolhas estão nos frames [HIST 12.22 · Preenchido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3136-6283), [HIST 12.23 · Erro ao carregar a versão atual](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3136-6355), [HIST 12.24 · Descartar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3136-6429) e [HIST 12.25 · Revisar sobre a versão atual](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3136-6434).
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, a edição e a inativação de setores teriam o mesmo controle otimista da propriedade, e o contrato as declara com `If-Match` (`updateSector` e `inactivateSector`). Por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md), a edição e a inativação de cargo não têm controle otimista.
 
@@ -262,9 +263,9 @@ Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Hist
 
 > **Decisão:** por Bianca Volpato em 2026-11-11, na revisão do SURA-Team/docs-sura#242, os campos alterados aparecem com o rótulo e os valores de situação e de tipo do cadastro e da edição (5.2, 5.4, 6.2, 6.4 e 7.4), e os campos que são referências, como o responsável e os setores, aparecem com o nome da referência no momento da alteração. Cada item traz em `changes` o nome técnico do campo (`field`, por exemplo `name`) e os valores no tipo do campo: as situações e os tipos vêm como código (por exemplo, `active`), e as referências, como identificadores.
 
-> **PENDENTE:** definir se o item do histórico guarda, junto do identificador, o nome da referência no momento da alteração, para a tela não depender do Serviço de Usuários na leitura. É uma decisão do contrato (`HistoryChange`), de Eduardo Kipper, e vale decidi-la junto com a pendência de `actor.name` (nome de quem fez a alteração).
+> **Decisão:** por Eduardo Kipper em 2026-12-02, o item guarda o nome de quem fez a alteração e o das referências, como eram no momento dela, e a leitura não consulta o Serviço de Usuários. A decisão está no [ADR-058 — Histórico da Estrutura Organizacional só de inserção, com os nomes gravados no item](../../02-arquitetura/adrs/ADR-058-historico-da-estrutura-so-de-insercao.md).
 
-> **PENDENTE:** o frame [SET 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2019-3441) não tem o bloco "Histórico recente", que aparece em PROP 03 e CARG 03, e nenhum frame mostra o histórico completo nem os filtros (seção 11).
+> **Frames:** os do histórico estão na página [SPEC 012 — HISTÓRICO DA ESTRUTURA](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3136-4590): "Histórico recente" na propriedade, no setor e no cargo (HIST 12.01 a 12.07), histórico completo, filtros e estados (HIST 12.08 a 12.21) e histórico do setor na propriedade, com a exportação (HIST 12.26 e PROP 09.30 a 09.41). A lista, com o link de cada um, está na [SPEC-012 — Histórico de propriedades, setores e cargos](../../../specs/012-historico-da-estrutura/spec.md).
 
 ## 5. Propriedades
 
@@ -286,6 +287,7 @@ Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Hist
 | Elemento | Origem | Observação |
 | --- | --- | --- |
 | Nome e "CNPJ: <CNPJ com máscara>" | `name` e `document` | O contrato guarda o CNPJ só com dígitos; a máscara é da interface |
+| Responsável principal | O item de `managers` com `primary` verdadeiro | Entre o nome e o CNPJ, só o principal ([PROP 13.10 · Lista — Principal no card](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-5672); 5.2.3). Omitido na propriedade inativa, que não tem responsáveis (`RN-ORG-40`), e quando o nome do principal não vem do Serviço de Usuários |
 | Situação | `status` | Texto e indicação visual que não dependem só de cor (4.1) |
 | Colaboradores | `collaboratorsCount` | "<n> colaboradores" ou "Nenhum colaborador"; omitido se o Serviço de Usuários estiver indisponível, com o texto da seção 4.2 das Mensagens |
 
@@ -305,7 +307,7 @@ Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Hist
 | --- | --- | --- |
 | 1. Dados básicos | Nome da propriedade; Tipo de propriedade; CNPJ | Todos obrigatórios (`RN-ORG-198`). Tipo: Hotel ou Sede (`hotel`, `headquarters`), **definido no cadastro e imutável depois** (ADR-017). CNPJ único entre as propriedades; duplicidade recusada com `PROPERTY_ALREADY_EXISTS`. O CNPJ sugere o nome, conforme 5.2.2. A propriedade entra como Ativa, sem campo de situação (`RN-ORG-199`) |
 | 2. Endereço | CEP; Estado; Cidade; Logradouro; Número; Complemento; Bairro | CEP, Estado, Cidade e Logradouro obrigatórios (`RN-ORG-198`); Complemento opcional; Número e Bairro: ver pendência em 5.2.1. Estado com sigla de 2 letras (`stateCode`); a região é derivada do estado pelo servidor. O CEP preenche Estado, Cidade, Logradouro e Bairro, e o aplicativo compõe `addressLine`, conforme 5.2.1 |
-| 3. Contato e observações | Responsável; Telefone de contato; E-mail; Observações | Responsável obrigatório desde o cadastro (`RN-ORG-32` e `RN-ORG-198`); telefone, e-mail e observações opcionais. E-mail em formato válido |
+| 3. Contato e observações | Responsáveis; Telefone de contato; E-mail; Observações | Responsáveis obrigatórios desde o cadastro, de 1 a 5, com um principal (`RN-ORG-31` a `RN-ORG-35` e `RN-ORG-198`), conforme 5.2.3; telefone, e-mail e observações opcionais. E-mail em formato válido |
 | 4. Foto (opcional) | Área "Adicione uma foto" / "Toque para selecionar ou tirar uma foto"; "Selecionar foto"; Descrição da foto ("Até 500 caracteres; o texto será usado como descrição acessível.") | A foto é enviada ao Serviço de Arquivos **antes** de salvar, e o cadastro leva o `photoFileId` (ADR-015). Formatos e tamanho: ver pendência |
 
 **Resultados:**
@@ -325,7 +327,7 @@ Aplica-se à propriedade, ao setor e ao cargo, conforme a [FEAT-ORG-006 — Hist
 
 > A orientação dos frames cita "JPG ou PNG de até 10 MB", os formatos mais comuns. O ADR-015 continua definindo os formatos aceitos (JPEG, PNG, WebP e HEIC).
 
-> **PENDENTE:** as regras preveem vários responsáveis com um principal (`RN-ORG-33` e `RN-ORG-34`); o frame e o contrato (`managerId`) têm um único responsável. As opções do campo "Responsável" vêm de `listPropertyManagers`.
+> O responsável único (`managerId`) deu lugar à lista de responsáveis, com um principal (`managers`), pela decisão do Tech Lead de 2026-10-28, registrada na [TASK-DOC-083 — Definir os responsáveis de propriedade e de setor](../../09-tasks/documentacao/task-doc-083-definir-os-responsaveis-de-propriedade-e-de-setor.md), pela [SPEC-013 — Responsáveis de propriedade e de setor](../../../specs/013-responsaveis-de-propriedade-e-setor/spec.md) e pelo [ADR-040 — Responsáveis da propriedade: lista, migração e efeitos da transferência](../../02-arquitetura/adrs/ADR-040-responsaveis-da-propriedade-lista-e-transferencia.md). O campo e os frames estão em 5.2.3.
 
 > O frame de pré-visualização da foto mostra o nome e o tamanho do arquivo, "Trocar foto" e "Remover foto".
 
@@ -395,16 +397,48 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 
 > **PENDENTE:** a mensagem de CEP inválido da propriedade ("Informe um CEP válido.", seção 3.4 das Mensagens) difere da do autocadastro ("CEP inválido. Confira os números digitados.", Especificação de UX/UI — Usuários). Definir se os textos devem ser iguais.
 
+#### 5.2.3 Responsáveis da propriedade
+
+O comportamento dos responsáveis, com os cenários de aceite e as divergências já resolvidas entre os frames e as regras, está na [SPEC-013 — Responsáveis de propriedade e de setor](../../../specs/013-responsaveis-de-propriedade-e-setor/spec.md), seção "Telas e frames do Figma". Os frames ficam na página [SPEC 013 — Responsáveis de propriedade e setor](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-4590) do Figma e substituem, nas telas de propriedade, os de responsável único da página REVIEW TELAS.
+
+**Frames do cadastro:** [PROP 13.01 · Contato (inicial)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-4593), [PROP 13.02 · Escolher responsáveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-4728), [PROP 13.03 · Contato (preenchido)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-4844), [PROP 13.04 · Sem responsável](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-4991), [PROP 13.05 · Principal obrigatório](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-5109) e [PROP 13.06 · Pessoas indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-5251).
+
+**Lista de responsáveis.** É a mesma no cadastro, na edição (5.4) e na reativação (5.8):
+
+- cada pessoa aparece com o `Avatar`, o nome e, abaixo do nome, o cargo e a propriedade do vínculo oficial vigente dela, separados por " · " (`jobTitleName` e `linkPropertyName`). A propriedade do vínculo pode ser outra que não a do cadastro. Sem vínculo, ou com o Serviço de Usuários indisponível, aparece só o nome;
+- o principal tem o selo "Principal" (`Badge & Chip`); os demais, a ação "Tornar principal" (`Text Button`). O "x" retira a pessoa, e o contador de responsáveis fica acima da lista;
+- "Adicionar responsável" abre a folha inferior com busca por nome e seleção múltipla. As pessoas vêm de `listPropertyManagers`, que oferece só os candidatos: usuários ativos com `structures.properties.manage` (`listPropertyManagerCandidates`, do Serviço de Usuários). Uma mesma pessoa não entra duas vezes;
+- a lista tem de 1 a 5 pessoas e exatamente um principal (`RN-ORG-31` a `RN-ORG-34`). O limite de 5 é o do setor (`RN-ORG-42`), estendido à propriedade pelo FR-011 da SPEC-013. Com uma pessoa, ela é a principal (`RN-ORG-35`); quem é acrescentado depois entra como adicional (`RN-ORG-36`). Com 5 pessoas, "Adicionar responsável" fica desabilitado.
+
+**Estados no cadastro (etapa Contato):**
+
+| Estado | Frame | Comportamento |
+| --- | --- | --- |
+| Inicial | PROP 13.01 | A lista está vazia, com "Adicionar responsável" |
+| Escolha dos responsáveis | PROP 13.02 | A folha inferior, com a busca por nome e a seleção de uma ou mais pessoas |
+| Preenchido | PROP 13.03 | A lista com as pessoas escolhidas e o principal em destaque |
+| Sem responsável | PROP 13.04 | O cadastro não segue sem responsável; o campo fica em destaque (`RN-ORG-31`) |
+| Sem principal | PROP 13.05 | Com duas ou mais pessoas e nenhum principal, ou com mais de um, o cadastro é recusado com `VALIDATION_ERROR` no campo dos responsáveis, e nada é gravado (SPEC-013, história 1, cenário 3) |
+| Pessoas indisponíveis | PROP 13.06 | Com o Serviço de Usuários indisponível, a busca não traz pessoas, e o cadastro enviado nessas condições é recusado com `SERVICE_UNAVAILABLE`, sem gravar nada (história 1, cenário 5) |
+
+Quem não é candidato, ou aparece repetido, é recusado com `VALIDATION_ERROR`, sem expor o valor (história 1, cenário 4). Enviando, sucesso e sem permissão seguem o cadastro (5.2).
+
+**Contrato:** `managers` em `PropertyInput`, `PropertyUpdateInput` e `PropertyActivateInput`, com itens `{id, primary}` (`PropertyManagerInput`). Na leitura, `Property.managers` traz `id`, `primary` e, quando o Serviço de Usuários responde, `name`, `jobTitleName` e `linkPropertyName` (`PropertyManager`). `managerId` deixou de ser aceito (ADR-040).
+
+> A escolha do novo principal na inativação e na transferência de usuário (PROP 13.24 a PROP 13.29) é das telas de Usuários. O comportamento está na história de usuário 5 da SPEC-013.
+
+> **PENDENTE:** a UX/UI ainda desenha o aviso de limite de 5 no cadastro e na reativação (só a edição tem o PROP 13.30) e, na folha de busca, a busca em andamento e a busca sem resultado, com os textos provisórios do aplicativo. A lista completa está no aviso "Telas a desenhar" da SPEC-013.
+
 ### 5.3 Detalhe da propriedade
 
-**Frame:** [PROP 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15477).
+**Frame:** [PROP 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15477). Os responsáveis seguem [PROP 13.07 · Detalhe — Responsáveis com principal](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-5425), [PROP 13.08 · Detalhe — Responsáveis carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-5511) e [PROP 13.09 · Detalhe — Nome indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-5585) (5.2.3).
 
 **Conteúdo** ("Detalhes da propriedade" / "Consulte as informações cadastrais e organizacionais desta propriedade."), conforme `RN-ORG-163`:
 
 | Bloco | Conteúdo | Comportamento |
 | --- | --- | --- |
 | Resumo | Foto, nome, situação, "Tipo • Cidade, Estado", CNPJ | Sem foto, o resumo aparece sem a foto e sem erro. Com o Serviço de Arquivos indisponível, o resumo aparece sem a foto, com o texto da seção 4.2 das Mensagens. A foto vem de `photoUrl`, que é temporária e não deve ser guardada além da validade (TASK-ORG-006) |
-| Informações cadastrais | CNPJ, Tipo de propriedade, Endereço completo, Cidade e estado, Responsável, Telefone de contato, E-mail | — |
+| Informações cadastrais | CNPJ, Tipo de propriedade, Endereço completo, Cidade e estado, Responsáveis, Telefone de contato, E-mail | "Responsáveis" mostra todos, com o principal em destaque, na lista de 5.2.3 (PROP 13.07). Enquanto os nomes carregam, segue o PROP 13.08. Sem o nome de um responsável, quando o Serviço de Usuários não responde, a linha aparece sem o nome, com um aviso, sem impedir a tela (PROP 13.09). A propriedade inativa não tem responsáveis (`RN-ORG-40`) |
 | Setores vinculados | "<n> setores associados a esta propriedade" e os nomes dos setores | Somente leitura: são os setores do tipo da propriedade (ADR-017). Ver 5.6 |
 | Resumo organizacional | Colaboradores, Cargos, Setores, Situação | Colaboradores omitido se o Serviço de Usuários estiver indisponível |
 | Histórico recente | As 5 alterações mais recentes (4.6) | Só para quem tem `structures.history.read` |
@@ -413,7 +447,7 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 
 **Estados:** carregando e erro de carregamento seguem 4.1; propriedade inexistente (`PROPERTY_NOT_FOUND`) mostra o texto da seção 3.2 das Mensagens e volta à lista.
 
-> **PENDENTE:** o frame não mostra "Observações", que existe no cadastro e na edição, e mostra um único responsável, enquanto as regras preveem principal e adicionais.
+> **PENDENTE:** o frame não mostra "Observações", que existe no cadastro e na edição. O responsável único do PROP 03 foi substituído pelos frames PROP 13.07 a PROP 13.09 (5.2.3).
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, ao tocar no chip "+<n> setores", a tela mostra os demais setores vinculados, da mesma forma que os setores já exibidos. **PENDENTE:** definir se tocar em um setor abre o detalhe do setor na propriedade (5.7).
 
@@ -435,6 +469,19 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 - **A situação não é editável.** Ela aparece só para leitura na seção Dados gerais e muda só por inativar (5.5) e reativar (`RN-ORG-08`).
 - A inativação também tem ação própria (5.5).
 - O conflito de edição segue 4.3.
+
+**Responsáveis na edição** (seção Contato; SPEC-013, história de usuário 2): [PROP 13.11 · Responsáveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-5786), [PROP 13.12 · Principal removido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-5903), [PROP 13.13 · Único responsável](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6021), [PROP 13.14 · Trocar o principal](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6141), [PROP 13.15 · Salvando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6146), [PROP 13.16 · Alterações salvas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6265), [PROP 13.17 · Conflito de edição](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6371) e [PROP 13.30 · Limite de 5 responsáveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3258-42033). A lista é a de 5.2.3, já preenchida com os responsáveis atuais.
+
+| Situação | Comportamento |
+| --- | --- |
+| Responsável acrescentado | Quem entra é adicional, e o principal não muda (`RN-ORG-36`; PROP 13.11) |
+| Troca do principal | Tocar em "Tornar principal" pede confirmação (PROP 13.14). A confirmação não salva nada: a troca é gravada no salvamento da edição, com as demais mudanças, e o principal anterior pode continuar como adicional (`RN-ORG-37`) |
+| Principal retirado | Se sobram outros responsáveis, a edição não é salva até a escolha do novo principal; o servidor não promove ninguém (`RN-ORG-38`; PROP 13.12) |
+| Último responsável retirado | A propriedade ativa não fica sem responsável: a edição é recusada, e a tela orienta acrescentar outra pessoa antes (`RN-ORG-31` e `RN-ORG-39`; PROP 13.13) |
+| Limite de 5 | Com 5 responsáveis, "Adicionar responsável" fica desabilitado; a lista com mais de 5 é recusada com `VALIDATION_ERROR` (FR-011; PROP 13.30) |
+| Propriedade inativa | A edição não mostra nem aceita responsáveis: eles são definidos na reativação (5.8, `RN-ORG-40`) |
+
+> **Frame sem requisito:** a barra de ações fixa, o "Salvando…" (PROP 13.15), o rodapé e o conflito do PROP 13.17 diferem da edição de propriedade já entregue e valeriam para todas as seções, não só para os responsáveis. Até a PO e a UX/UI decidirem se viram spec própria, a edição segue o fluxo acima, com o conflito de 4.3 (SPEC-013, seção "Telas e frames do Figma").
 
 | Situação | Comportamento |
 | --- | --- |
@@ -511,7 +558,14 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 
 ### 5.7 Setor na propriedade
 
-**Frames** da página REVIEW TELAS, conforme a [DOC-068](https://suricatotask.lovable.app/decisoes), pergunta q19: [PROP 05 · Setor — Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8049), [PROP 05.1 · Setor — Editar — Responsável](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8145) e [PROP 05.2 · Setor — Histórico — Versão A](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2541-8649). Os nós são os da [TASK-ORG-035](../../09-tasks/frontend/task-org-035-atualizar-o-setor-na-propriedade.md).
+**Frames** da página SPEC 009 do Figma ([DEC-078](https://suricatotask.lovable.app/decisoes) q8), que substituem os PROP 05, 05.1 e 05.2 da página REVIEW TELAS, que deixou de ser usada:
+
+- **Setores no detalhe da propriedade e detalhe do setor:** [PROP 09.01 · Propriedade — Setores em chips](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-4593), [PROP 09.02 · "+4 setores" aberto](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-4666), [PROP 09.03 · Setor — Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-4732), [PROP 09.04 · Sem responsável específico](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-4884), [PROP 09.05 · Ver todos os colaboradores](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5028), [PROP 09.06 · Só leitura](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5174).
+- **Estados do detalhe do setor:** [09.07 Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5314), [09.08 Sem colaboradores](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5377), [09.09 Erro ao carregar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5477), [09.10 Não encontrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5529), [09.11 Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5581), [09.12 Serviço indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5633), [09.13 Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5752), [09.49 Propriedade inativa](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3341-8905), [09.50 Sem permissão para ver colaboradores](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3341-9201).
+- **Ver todos os colaboradores:** [09.42 Carregando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-41353), [09.43 Vazio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-41483), [09.44 Erro ao carregar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-41590), [09.45 Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-41702), [09.46 Serviço indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-41814), [09.47 Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-41926).
+- **Edição dos responsáveis do setor:** [09.14 Inicial](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-5904), [09.15 Buscar colaborador](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6011), [09.16 Com alterações](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6116), [09.17 Limite de 5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6231), [09.18 Principal obrigatório](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6373), [09.19 Lista vazia](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6477), [09.20 Pessoa fora do setor](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6603), [09.21 Descartar alterações](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6732), [09.22 Salvando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6737), [09.23 Alterações salvas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-6854), [09.24 Lista alterada (conflito)](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-7026), [09.25 Propriedade inativa](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-7038), [09.26 Sem permissão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-7050), [09.27 Serviço indisponível](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-7062), [09.28 Erro ao salvar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-7182), [09.29 Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3132-7302), [09.48 Busca sem resultados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3257-42037). Os textos de conflito, propriedade inativa e serviço indisponível estão na seção 4.6 das Mensagens.
+
+Os frames do histórico do setor na propriedade são o [HIST 12.26](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3346-5038) e os PROP 09.30 a 09.41, na página da SPEC 012 (4.6).
 
 **Decisão:** as ações do setor na propriedade seguem a decisão [DOC-068](https://suricatotask.lovable.app/decisoes) do Suricato, do Tech Lead. Entram no MVP o detalhe (q1), a troca de responsáveis (q6) e o histórico, com exportação em CSV (q17 e q18). "Inativar" não existe, porque a inativação do setor vale para todas as propriedades (q11 e q13, ADR-017), e "Exportar dados do Financeiro" foi removido do Figma (q15).
 
@@ -519,9 +573,9 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 
 **Situação:** o selo mostra só "Com colaboradores" (q5). No detalhe da propriedade, os setores sem colaboradores ficam ocultos e só aparecem no convite e nas operações que dependem deles; o setor volta a aparecer quando alguém é transferido ou convidado para ele (q13).
 
-**Edição do responsável:** "Responsável pelo setor" ("A pessoa responsável concentra decisões e aprovações."), com "Responsável atual", "Novo responsável", "Remover" e "Adicionar novo responsável". O setor tem de 0 a 5 responsáveis (q7), escolhidos só entre os colaboradores do setor naquela propriedade (q8). "Salvar alterações" registra a troca no histórico do setor na propriedade.
+**Edição dos responsáveis** (PROP 09.14 a 09.29 e 09.48): "Editar responsáveis", com a lista "Responsáveis do setor" ("Até 5 pessoas do setor <setor> nesta propriedade. Uma delas é a principal.", com "do setor <setor>" no lugar do nome com artigo do frame, pela DEC-078 q1) e a contagem "<n> de 5 responsáveis". Cada pessoa mostra o selo "Principal" ou a ação "Tornar principal", e o "x" de retirar; "Adicionar responsável" abre a busca entre os colaboradores. O setor tem de 0 a 5 responsáveis (q7), escolhidos só entre os colaboradores do setor naquela propriedade (q8). "Salvar alterações" registra a troca no histórico do setor na propriedade, e "Cancelar" descarta.
 
-**Histórico (PROP 05.2):** lista as alterações do setor e as trocas de responsáveis nesta propriedade, com os filtros de período e de ação do histórico da seção 4.6, e exporta o resultado em CSV (q17 e q18).
+**Histórico:** lista as alterações do setor e as trocas de responsáveis nesta propriedade, com os filtros de período e de ação do histórico da seção 4.6, sem a entrada e a saída de colaboradores, que são do histórico de Usuários (ADR-016), e exporta o resultado em CSV (q17 e q18).
 
 **Contrato:** o detalhe usa `getPropertySector` (`GET /properties/{id}/sectors/{sectorId}`, com `structures.properties.read`), que traz a situação (`link.status`), os responsáveis com o principal, a indicação de que vale o responsável da propriedade quando não há responsável específico, a contagem de colaboradores ativos e os cargos. A lista de colaboradores e a escolha do responsável usam `listPropertyLinkedUsers` com o filtro `sectorId`. A edição do responsável usa `replacePropertySectorManagers` (`PUT /properties/{id}/sectors/{sectorId}/managers`), com `structures.propertySectorManagers.update` (ADR-036), `If-Match` e o corpo `{managers: [{userId, primary}]}`; `getPropertySectorManagers` relê a lista. O histórico usa `listPropertySectorHistory` e a exportação, `exportPropertySectorHistory`, com `structures.history.read`. O contrato aceita qualquer fluxo de tela que envie a lista completa.
 
@@ -531,31 +585,32 @@ Por decisão de Eduardo Kipper de 2026-11-06 (decisão DOC-061 do Suricato), na 
 
 ### 5.8 Reativação de propriedade
 
-**Frames:** ainda não desenhados (seção 11). A ação fica no detalhe da propriedade inativa ([PROP 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15477)), no lugar de "Inativar".
+**Frames:** a ação fica no detalhe da propriedade inativa ([PROP 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15477)), no lugar de "Inativar". O pop-up está em [PROP 13.18 · Inicial](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6390), [PROP 13.19 · Responsáveis escolhidos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6422), [PROP 13.20 · Sem responsável](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6480), [PROP 13.21 · Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6517), [PROP 13.22 · Propriedade reativada](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6561) e [PROP 13.23 · Pessoas indisponíveis](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3137-6666), da página SPEC 013 do Figma (SPEC-013, história de usuário 3).
 
-**Contrato:** `activateProperty` (`POST /properties/{id}/activate`), com a permissão `structures.properties.update`, `If-Match` e, no corpo, o responsável da propriedade reativada em `managerId`, obrigatório. A propriedade volta sempre a `active`. Decisões de Eduardo Kipper de 2026-10-22 e 2026-10-23, registradas pela [TASK-DOC-047 — Registrar no contrato a reativação de setor e de propriedade](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md).
+**Contrato:** `activateProperty` (`POST /properties/{id}/activate`), com a permissão `structures.properties.update`, `If-Match` e, no corpo, os responsáveis da propriedade reativada em `managers`, obrigatório, com as regras do cadastro (`PropertyActivateInput`; 5.2.3). A propriedade volta sempre a `active`. Decisões de Eduardo Kipper de 2026-10-22 e 2026-10-23, registradas pela [TASK-DOC-047 — Registrar no contrato a reativação de setor e de propriedade](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md), e da SPEC-013 ([ADR-040](../../02-arquitetura/adrs/ADR-040-responsaveis-da-propriedade-lista-e-transferencia.md)), que trocou `managerId` pela lista.
 
 **Fluxo** (`RN-ORG-10` e `RN-ORG-31`):
 
 1. O colaborador encontra a propriedade inativa pelo filtro de situação da lista (4.1) e abre o detalhe.
 2. No detalhe da propriedade inativa, a ação "Reativar" aparece no lugar de "Inativar", somente para quem tem `structures.properties.update`.
-3. O aplicativo abre o pop-up de confirmação, que informa que os vínculos anteriores não são restaurados e pede o responsável da propriedade reativada. O texto está na seção 4.6 das Mensagens.
-4. O colaborador escolhe o responsável no campo "Responsável", obrigatório. As opções vêm de `listPropertyManagers`, como no campo "Responsável" do cadastro (5.2). Enquanto nenhum responsável for escolhido, "Reativar" fica desabilitado.
-5. Confirmada, a reativação é enviada com o `managerId` escolhido e o `ETag` da leitura em `If-Match`.
+3. O aplicativo abre o pop-up "Reativar <nome da propriedade>?", que pede os responsáveis da propriedade reativada (PROP 13.18).
+4. O colaborador escolhe uma ou mais pessoas, uma delas a principal, na lista de 5.2.3 (PROP 13.19). As pessoas vêm de `listPropertyManagers`, como no cadastro. "Reativar" fica habilitado: sem ninguém escolhido, o pop-up mostra o erro do PROP 13.20, sem enviar.
+5. Confirmada, a reativação é enviada com os responsáveis escolhidos em `managers` e o `ETag` da leitura em `If-Match`. Durante o envio, o pop-up continua à vista, com "Reativando…" (PROP 13.21).
 
-> **Decisão:** por Bianca Volpato em 2026-10-23, a escolha do responsável fica no próprio pop-up de confirmação, com um campo "Responsável" no lugar de uma etapa própria, porque o contrato pede só esse dado.
+> **Decisão:** por Bianca Volpato em 2026-10-23, a escolha do responsável fica no próprio pop-up de confirmação, com um campo "Responsável" no lugar de uma etapa própria, porque o contrato pede só esse dado. Com a SPEC-013, o pop-up passa a ter a lista de responsáveis dos frames PROP 13.18 a PROP 13.23.
 
-**Vínculos não restaurados:** a reativação não restaura os vínculos nem as responsabilidades encerrados durante a inativação (`RN-ORG-21` e `RN-ORG-27`). Usuários e demais vínculos são associados de novo, de forma explícita (`RN-ORG-28`), e os convites cancelados não são reenviados (`RN-ORG-29`). O histórico anterior à inativação continua consultável (`RN-ORG-30`). O responsável escolhido na confirmação é o único vínculo criado pela reativação.
+**Vínculos não restaurados:** a reativação não restaura os vínculos nem as responsabilidades encerrados durante a inativação (`RN-ORG-21` e `RN-ORG-27`); os responsáveis anteriores não voltam sozinhos (`RN-ORG-40`). Usuários e demais vínculos são associados de novo, de forma explícita (`RN-ORG-28`), e os convites cancelados não são reenviados (`RN-ORG-29`). O histórico anterior à inativação continua consultável (`RN-ORG-30`). Os responsáveis escolhidos na confirmação são os únicos vínculos criados pela reativação.
 
 | Resultado | Comportamento |
 | --- | --- |
-| Reativada | A situação passa a "Ativa" no detalhe (`RN-ORG-10`), o responsável aparece em "Informações cadastrais", a ação volta a ser "Inativar", e a propriedade aparece como ativa na lista. A tela mostra o aviso da seção 3.3 das Mensagens |
+| Reativada | O pop-up fecha, e o detalhe mostra a situação "Ativa" (`RN-ORG-10`), os responsáveis em "Informações cadastrais" e a ação "Inativar" de volta, com o aviso flutuante da seção 3.3 das Mensagens (PROP 13.22). A propriedade aparece como ativa na lista |
 | Propriedade não inativa | `PROPERTY_NOT_INACTIVE` (HTTP 409): a propriedade está ativa. Nada é alterado; a tela recarrega a situação atual, com o texto da seção 4.6 das Mensagens |
-| Responsável ausente ou que não pode ser responsável | `VALIDATION_ERROR` (HTTP 400) com `details.field` igual a `managerId`. Nada é alterado; o pop-up continua aberto, com o campo "Responsável" em destaque e o texto da seção 4.6 das Mensagens |
+| Sem responsável, sem principal, mais de 5 ou pessoa que não pode ser responsável | `VALIDATION_ERROR` (HTTP 400) com `details.field` em `managers` ou num item dele. Nada é alterado; o pop-up continua aberto, com a lista em destaque (PROP 13.20) e o texto da seção 4.6 das Mensagens |
+| Pessoas indisponíveis | Com o Serviço de Usuários indisponível, a busca não traz pessoas (PROP 13.23) |
 | Propriedade inexistente | `PROPERTY_NOT_FOUND`; texto da seção 3.2 das Mensagens e volta à lista |
 | Sem permissão | `FORBIDDEN`; segue 4.2 |
 | Versão desatualizada | `PRECONDITION_FAILED` (HTTP 412); segue 4.3 |
-| Serviço indisponível | `SERVICE_UNAVAILABLE` (HTTP 503), inclusive quando o Serviço de Usuários não confere o responsável. Nada é gravado; o pop-up continua aberto, com o texto "Não foi possível salvar. Tente novamente." da seção 3.2 das Mensagens |
+| Serviço indisponível | `SERVICE_UNAVAILABLE` (HTTP 503), inclusive quando o Serviço de Usuários não confere os responsáveis. Nada é gravado; o pop-up continua aberto, com o texto "Não foi possível salvar. Tente novamente." da seção 3.2 das Mensagens |
 
 > **PENDENTE:** a `RN-ORG-28` (em revisão), repetida na descrição de `activateProperty`, pede que os setores sejam associados de novo após a reativação, mas, pelo [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), os setores da propriedade vêm do tipo dela e não são associados a uma propriedade isolada (5.6). Conciliar a regra e o contrato com o ADR. Até lá, a mensagem de confirmação não cita setores.
 
@@ -613,7 +668,7 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 > **PENDENTE:** o detalhe não mostra os botões de editar e inativar, que aparecem só em SET 04.1. O rótulo "Gestão por unidade" não tem origem identificada.
 
-> **PENDENTE:** o frame SET 03 não tem o bloco "Histórico recente", que aparece em PROP 03 e CARG 03 (seção 11).
+> O bloco "Histórico recente" do setor está no [HIST 12.02](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=3136-4705) (4.6).
 
 > O detalhe do setor vem de `getSector`; os cargos do setor, de `getSectorJobTitles`; e o "Histórico recente", de `listSectorHistory` (4.6).
 
@@ -862,12 +917,10 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 | Cadastros de propriedade e de setor | Indicação dos campos obrigatórios e opcionais (`RN-ORG-198` e `RN-ORG-200`) |
 | Endereço da propriedade, no cadastro (PROP 02.2) e na edição (PROP 04.2) | Campos Logradouro, Número, Complemento e Bairro no lugar de "Endereço completo", e os estados consultando o CEP, CEP encontrado, CEP não encontrado e CEP inválido (5.2.1), no modelo de USR 03.12, 03.2, 03.3 e 03.4 |
 | Situação da propriedade, na página REVIEW TELAS (PROP 02.1 e 04.1) | Aviso de PROP 02.1 sem "Você pode mudar depois"; valor "Ativa" no lugar de "Ativo" em PROP 04.1 (5.2 e 5.4) |
-| Reativação de propriedade (detalhe, PROP 03) | Ação "Reativar" no detalhe da propriedade inativa, pop-up de confirmação com o campo "Responsável", responsável recusado, aviso de reativada e propriedade não inativa (5.8) |
+| Reativação de propriedade (detalhe, PROP 03) | O pop-up com os responsáveis foi desenhado em PROP 13.18 a PROP 13.23, que não trazem a propriedade não inativa (5.8). Falta também o aviso de limite de 5 responsáveis no cadastro e na reativação, que só a edição tem (PROP 13.30), e a busca em andamento e sem resultado na folha de responsáveis (5.2.3) |
 | Reativação de setor (detalhe, SET 03) | Ação "Reativar" no detalhe do setor inativo, pop-up de confirmação, aviso de reativado e setor já ativo (6.7) |
 | Reativação de cargo (detalhe, CARG 03) | Ação "Reativar cargo" no detalhe do cargo inativo, pop-up de confirmação, aviso de reativado e cargo já ativo (7.6) |
 | Ação sem permissão (PROP 07, SET 07, CARG 07) | Variante "reativar" do pop-up "Sem permissão para esta ação" |
-| Histórico (PROP 03, SET 03, CARG 03) | Bloco "Histórico recente" no detalhe do setor, tela do histórico completo com os filtros de período e de tipo de ação, e seus estados (4.6) |
-| Conflito de edição (PROP 04.6, SET 04.6) | Tela de "Ver alterações", com os campos alterados pela outra pessoa e as escolhas de descartar ou revisar as próprias mudanças (4.3) |
 | Listas da REVIEW TELAS (PROP, SET, CARG) | "Mostrar mais 10" e a contagem "Mostrando 10 de <total>", no lugar de 6 e 7 itens; estados de carregando e de erro do "Mostrar mais"; opções de "Ordenar" e o controle na lista de cargos; botão de filtros com 0 e sem número (4.4) |
 | Cadastros da REVIEW TELAS (PROP 02, SET 02, CARG 02) | O mesmo tempo estimado em todas as etapas do SET 02; aviso "Continuar de onde parou?"; "Cancelar" sem o pop-up de descarte no cadastro (4.5) |
 | Cadastro de propriedade (PROP 02.1 e PROP 02.2) | Estados da consulta por CNPJ: consultando, nome sugerido e CNPJ não encontrado (5.2.2) |
@@ -933,7 +986,7 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 - [ ] Nenhuma tela de setor oferece a tela de relatório SET 05 nem a escolha de cargos no cadastro ou na edição.
 - [ ] O detalhe da propriedade, do setor e do cargo mostra as 5 alterações mais recentes a quem tem `structures.history.read`, e não mostra o histórico a quem não tem.
 - [ ] O histórico completo mostra as alterações da mais recente para a mais antiga e filtra por período e por tipo de ação.
-- [ ] Em "Ver alterações", o colaborador vê os campos alterados pela outra pessoa, com o valor anterior e o novo, quem alterou e quando, e pode descartar as próprias mudanças ou revisá-las sobre a versão atual, com os campos em conflito destacados.
+- [ ] Em "Ver alterações", o colaborador vê os campos alterados pela outra pessoa, com o valor de quando abriu a edição e o atual, e pode descartar as próprias mudanças ou revisá-las sobre a versão atual, com os campos em conflito destacados.
 
 ## 13. Referências
 

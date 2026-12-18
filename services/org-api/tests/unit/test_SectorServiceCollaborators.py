@@ -17,6 +17,7 @@ from sector_fixtures import (
 )
 
 from org_api.application.errors import PermissionDeniedError
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.sector_service import PresenceRankingMetric
 from org_api.domain.permissions import SECTORS_CREATE
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
@@ -51,7 +52,7 @@ def _property(ctx: SectorContext, property_id: str, property_type: PropertyType)
             ),
             created_at=NOW,
             updated_at=NOW,
-        )
+        ), NO_HISTORY
     )
 
 
@@ -144,8 +145,8 @@ def test_RankingSemMetricaOrdenaPorPropriedadesSoComSetoresAtivos(ctx: SectorCon
     _property(ctx, "hotel-1", PropertyType.HOTEL)
     _property(ctx, "hotel-2", PropertyType.HOTEL)
     _property(ctx, "sede-1", PropertyType.HEADQUARTERS)
-    ctx.type_sectors.replace(PropertyType.HOTEL, (kitchen, reception), 1)
-    ctx.type_sectors.replace(PropertyType.HEADQUARTERS, (reception, finance), 1)
+    ctx.type_sectors.replace(PropertyType.HOTEL, (kitchen, reception), 1, NO_HISTORY)
+    ctx.type_sectors.replace(PropertyType.HEADQUARTERS, (reception, finance), 1, NO_HISTORY)
     ctx.collaborators.calls.clear()
 
     result = ctx.service.presence_ranking(SECTOR_ADMIN)

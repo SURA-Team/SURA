@@ -30,7 +30,7 @@ jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
-const AutocompleteField = require("@/components/ui/AutocompleteField").default;
+const PropertyManagersSheet = require("../components/PropertyManagersSheet").default;
 const permissionsService = require("@/services/permissions/permissions-service");
 const propertiesService = require("@/services/properties/properties-service");
 const usersService = require("@/services/users/users-service");
@@ -123,6 +123,42 @@ describe("detalhe da propriedade com escopo", () => {
     expect(texts()).not.toContain("Inativar");
   });
 
+  it("sem permissão de editar, \"Inativar\" não é oferecido (SPEC-005, história 3, cenário 7)", async () => {
+    grant({ code: PERMISSIONS.PROPERTIES_READ });
+
+    await render(PropertyDetailsScreen, { id: OTHER_PROPERTY });
+
+    expect(texts()).not.toContain("Inativar");
+    expect(texts()).not.toContain("Inativar propriedade");
+    expect(texts()).not.toContain("Editar propriedade");
+  });
+
+  it("a recusa 403 da inativação mostra o aviso do PROP 05.27 (SPEC-005, história 3, cenário 7)", async () => {
+    const { ApiRequestError } = require("@/services/http/errors");
+    const AppModal = require("@/components/ui/AppModal").default;
+    grant({ code: PERMISSIONS.PROPERTIES_READ }, { code: PERMISSIONS.PROPERTIES_UPDATE });
+    jest
+      .spyOn(propertiesService, "inactivateProperty")
+      .mockRejectedValue(new ApiRequestError("Sem permissão", { status: 403, code: "FORBIDDEN" }));
+
+    await render(PropertyDetailsScreen, { id: OTHER_PROPERTY });
+    await act(async () => {
+      renderer.root
+        .find((node) => node.props.label === "Inativar" && typeof node.props.onPress === "function")
+        .props.onPress();
+    });
+    const confirm = renderer.root.findAllByType(AppModal).find((modal) => modal.props.visible);
+    await act(async () => {
+      await confirm.props.primaryAction.onPress();
+    });
+    const shown = renderer.root.findAllByType(AppModal).find((modal) => modal.props.visible);
+
+    expect(shown.props.title).toBe("Sem permissão para esta ação");
+    expect(shown.props.description).toBe(
+      "Você não tem permissão para inativar propriedades. Fale com o administrador do SURA.",
+    );
+  });
+
   it("na reativação, busca os responsáveis com a propriedade", async () => {
     grant({ code: PERMISSIONS.PROPERTIES_READ }, { code: PERMISSIONS.PROPERTIES_UPDATE });
     const search = jest.spyOn(propertiesService, "listPropertyManagers");
@@ -134,7 +170,13 @@ describe("detalhe da propriedade com escopo", () => {
     await act(async () => {
       await reactivate.props.onPress();
     });
-    const field = renderer.root.findAllByType(AutocompleteField)[0];
+    const add = renderer.root.find(
+      (node) => node.props.label === "Adicionar responsável" && typeof node.props.onPress === "function",
+    );
+    await act(async () => {
+      add.props.onPress();
+    });
+    const field = renderer.root.findAllByType(PropertyManagersSheet)[0];
     await act(async () => {
       await field.props.onSearch("ana");
     });
@@ -144,7 +186,7 @@ describe("detalhe da propriedade com escopo", () => {
 });
 
 describe("setor na propriedade com escopo", () => {
-  it("\"Editar setor\" só aparece com os responsáveis do setor no alcance (ADR-036)", async () => {
+  it("\"Editar\" dos responsáveis do setor só aparece no alcance (ADR-036)", async () => {
     grant(
       { code: PERMISSIONS.PROPERTIES_READ, scope: "property" },
       { code: PERMISSIONS.PROPERTY_SECTOR_MANAGERS_UPDATE, scope: "property" },
@@ -152,24 +194,23 @@ describe("setor na propriedade com escopo", () => {
     ownLink();
 
     await render(PropertySectorScreen, { id: OWN_PROPERTY, sectorId: firstSectorOf(OWN_PROPERTY) });
-    expect(texts()).toContain("Editar setor");
-    // Inativar exige `structures.sectors.update`, que a pessoa não tem.
-    expect(texts()).not.toContain("Inativar");
+    expect(texts()).toContain("Editar");
     act(() => renderer.unmount());
 
     await render(PropertySectorScreen, {
       id: OTHER_PROPERTY,
       sectorId: firstSectorOf(OTHER_PROPERTY),
     });
-    expect(texts()).not.toContain("Editar setor");
+    expect(texts()).not.toContain("Editar");
   });
 
-  it("sem os responsáveis do setor, \"Editar setor\" não aparece", async () => {
+  it("sem os responsáveis do setor, \"Editar\" não aparece, nem \"Inativar\" (SPEC-009, SC-005)", async () => {
     grant({ code: PERMISSIONS.PROPERTIES_READ }, { code: PERMISSIONS.SECTORS_UPDATE });
 
     await render(PropertySectorScreen, { id: OWN_PROPERTY, sectorId: firstSectorOf(OWN_PROPERTY) });
 
-    expect(texts()).toContain("Inativar");
-    expect(texts()).not.toContain("Editar setor");
+    expect(texts()).toContain("Detalhes do setor");
+    expect(texts()).not.toContain("Inativar");
+    expect(texts()).not.toContain("Editar");
   });
 });

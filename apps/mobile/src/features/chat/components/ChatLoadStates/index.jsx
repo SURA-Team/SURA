@@ -20,12 +20,19 @@ export function ChatOfflineState({
   );
 }
 
-/** Erro (CHAT 22.22): mensagem de falha com "Tentar novamente". */
-export function ChatErrorState({ title, onRetry }) {
+/**
+ * Erro (CHAT 22.22): mensagem de falha com "Tentar novamente". `description`
+ * troca o texto quando o frame da tela tem outro (CHAT 26.11).
+ */
+export function ChatErrorState({
+  title,
+  onRetry,
+  description = "Verifique sua conexão e tente novamente.",
+}) {
   return (
     <StateCard
       action={{ label: "Tentar novamente", onPress: onRetry }}
-      description="Verifique sua conexão e tente novamente."
+      description={description}
       icon="alert-circle"
       title={title}
       tone={STATE_CARD_TONES.WARNING}
@@ -49,11 +56,18 @@ export function ConversationNotFoundState({ onBack }) {
 }
 
 /** O estado de falha certo para `loadFailureOf(error)`. */
-export function ChatLoadFailure({ failure, errorTitle, offlineDescription, onRetry, onBack }) {
+export function ChatLoadFailure({
+  failure,
+  errorTitle,
+  errorDescription,
+  offlineDescription,
+  onRetry,
+  onBack,
+}) {
   if (failure === LOAD_FAILURE.OFFLINE) {
     return <ChatOfflineState description={offlineDescription} onRetry={onRetry} />;
   }
   if (failure === LOAD_FAILURE.NOT_FOUND) return <ConversationNotFoundState onBack={onBack} />;
 
-  return <ChatErrorState onRetry={onRetry} title={errorTitle} />;
+  return <ChatErrorState description={errorDescription} onRetry={onRetry} title={errorTitle} />;
 }
