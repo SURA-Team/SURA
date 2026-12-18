@@ -41,9 +41,9 @@ description: "Lista de tarefas da SPEC-029 — Envio de arquivos no Chat"
 
 **⚠️ CRÍTICO**: nenhuma história começa antes de esta fase terminar
 
-- [ ] T005 Implementar no `files-api` o parâmetro `authorUserId` de `linkFile`, o consumidor `chat` de `linkFile` e `unlinkFile` e a operação interna `getFileSummary` (token de serviço, ADR-031) em `services/files-api/src/files_api/api/routes/files.py` e na camada de aplicação correspondente
+- [ ] T005 Implementar no `files-api` (confirmar aqui que a conversão de HEIC do FR-001 já é do Serviço de Arquivos, ADR-023) o parâmetro `authorUserId` de `linkFile`, o consumidor `chat` de `linkFile` e `unlinkFile` e a operação interna `getFileSummary` (token de serviço, ADR-031) em `services/files-api/src/files_api/api/routes/files.py` e na camada de aplicação correspondente
 - [ ] T006 [P] Teste de contrato de `getFileSummary`, `linkFile` com `authorUserId` e do consumidor `chat` contra `docs/04-contratos/openapi/arquivos.openapi.yaml` em `services/files-api/tests/contract/test_chat_attachments_contract.py`
-- [ ] T007 Criar a migração `20261217_chat029_anexos` com `message_attachments` (`data-model.md` `message_attachments.type`, `message_attachments.status`, `message_attachments.duration_seconds`, `message_attachments.size_bytes`, `message_attachments.position` e `message_attachments.name`) e `pending_file_unlinks` (`data-model.md` `pending_file_unlinks.attempts`), com descida, em `services/chat-api/alembic/versions/20261217_chat029_anexos.py`
+- [ ] T007 Criar a migração `20261217_chat029_anexos` com `message_attachments` (`data-model.md` `message_attachments.id`, `message_attachments.message_id` (com `ON DELETE CASCADE`), `message_attachments.status_changed_at`, `message_attachments.created_at`, `message_attachments.type`, `message_attachments.status`, `message_attachments.duration_seconds`, `message_attachments.size_bytes`, `message_attachments.position` e `message_attachments.name`) e `pending_file_unlinks` (`data-model.md` `pending_file_unlinks.file_id`, `pending_file_unlinks.message_id` sem chave estrangeira, `pending_file_unlinks.created_at`, `pending_file_unlinks.attempts` e `pending_file_unlinks.last_attempt_at`), com descida, em `services/chat-api/alembic/versions/20261217_chat029_anexos.py`
 - [ ] T008 Teste de migração (subida, descida, `CHECK`, `ON DELETE CASCADE` do expurgo e ausência de chave estrangeira em `pending_file_unlinks`) em `services/chat-api/tests/integration/test_migration_chat029.py`
 - [ ] T009 [P] Acrescentar os modelos `MessageAttachmentModel` e `PendingFileUnlinkModel` em `services/chat-api/src/chat_api/infrastructure/database/models.py`
 - [ ] T010 [P] Criar o domínio dos anexos (`validate_attachments`, estados, quem vê cada estado) em `services/chat-api/src/chat_api/domain/attachment.py`
@@ -71,15 +71,18 @@ description: "Lista de tarefas da SPEC-029 — Envio de arquivos no Chat"
 - [ ] T019 [US1] Testes de integração dos cenários 1.4 (em verificação, os participantes veem "processando" e a imagem só aparece depois de aprovada, SC-002) e 1.5 (reprovada: indisponível, e o autor vê o aviso) com a rotina de verificação em `services/chat-api/tests/integration/test_verify_attachments.py`
 - [ ] T020 [US1] Teste de integração do cenário 1.7 e do SC-004: quem não participa não abre o arquivo (404) em `services/chat-api/tests/integration/test_attachment_url_access.py`
 - [ ] T021 [US1] Verificação manual do cenário 1.6 (abrir em tela cheia) e do SC-001 (foto de 5 MB em até 10 s em 4G), com o resultado na descrição do PR
+- [ ] T052 [US1] Teste de integração do FR-007 (mesmas regras de quem escreve da SPEC-024): anexo recusado no canal geral sem `chat.generalChannel.publish`, na conversa 1 pra 1 com a restrição de perfil restrito e na conversa só leitura, e nada é vinculado nem gravado, em `services/chat-api/tests/integration/test_attachment_publish_rules.py`
+- [ ] T053 [US1] Teste de integração da legenda não editável (A6): `editMessage` de mensagem com anexo responde 409 `KIND_NOT_EDITABLE`, em `services/chat-api/tests/integration/test_attachment_caption_not_editable.py`
 - [ ] T022 [P] [US1] Teste de integração: falha do `unlinkFile` grava `pending_file_unlinks`, e o expurgo da mensagem leva os anexos (ADR-059, item 3), em `services/chat-api/tests/integration/test_attachment_purge.py`
 
 ### Implementação da história 1
 
 - [ ] T023 [US1] Implementar o envio com anexo: resumo do arquivo, vínculo, gravação e compensação, com o `messageId` gerado antes, em `services/chat-api/src/chat_api/application/message_service.py` (A2)
 - [ ] T024 [P] [US1] Criar o repositório de anexos (`data-model.md` `message_attachments.file_id` e `message_attachments.content_type`) em `services/chat-api/src/chat_api/infrastructure/postgres_attachment_repository.py`
+- [ ] T054 [US1] Recusar a edição da legenda de mensagem com anexo com `KIND_NOT_EDITABLE` em `services/chat-api/src/chat_api/application/message_change_service.py` (A6)
 - [ ] T025 [US1] Implementar `getMessageAttachmentUrl` (leitura pelos períodos, URL assinada de validade curta) em `services/chat-api/src/chat_api/application/attachment_service.py` e na rota de `services/chat-api/src/chat_api/api/routes/messages.py`
 - [ ] T026 [US1] Implementar a rotina `verify_attachments` (200 disponível, 404 reprovado, 409 em verificação, 30 minutos sem resposta reprova) com o `message.updated` em `services/chat-api/src/chat_api/jobs/verify_attachments.py` e a rotina no Compose local
-- [ ] T027 [US1] Implementar a extensão do expurgo e o reprocessamento de `pending_file_unlinks` em `services/chat-api/src/chat_api/application/attachment_purge.py`
+- [ ] T027 [US1] Implementar a extensão do expurgo e o reprocessamento de `pending_file_unlinks` (`data-model.md` `pending_file_unlinks.attempts` e `pending_file_unlinks.last_attempt_at`, atualizados a cada tentativa) em `services/chat-api/src/chat_api/application/attachment_purge.py`
 - [ ] T028 [P] [US1] Aplicativo: regras locais, estados e álbum em `apps/mobile/src/features/chat/attachment-model.js` e o envio com até 3 arquivos em paralelo em `useAttachmentUpload.js`
 - [ ] T029 [US1] Aplicativo: menu de anexos (CHAT 29.01), prévia e álbum (29.02 e 29.03), indicador de verificação e reprovação (29.04, 29.05 e 29.07), bolha da imagem (29.06) e tela cheia (29.08) em `apps/mobile/src/features/chat/components/{AttachMenu,AttachmentPreview,AlbumPreview,AttachmentBubble,ImageViewer}/`, com `useAttachmentUrl.js` renovando a URL vencida
 - [ ] T030 [US1] Aplicativo: estado "não enviada" com tentar de novo na queda de conexão (caso de borda) e o texto da última mensagem de imagem na lista de conversas em `apps/mobile/src/features/chat/components/ConversationRow/` (texto definitivo depende da PO)
@@ -164,5 +167,6 @@ description: "Lista de tarefas da SPEC-029 — Envio de arquivos no Chat"
 
 ## Observações
 
+- O nome do arquivo não aparece no push: a verificação é da SPEC-028, que monta o push sem conteúdo (ADR-060, item 6); aqui o nome fica fora dos logs (T014).
 - O Figma é conferido pelo MCP antes de escrever cada tela (T031, T039, T047); o que o frame não desenha não é preenchido por escolha de quem implementa.
 - Dúvida durante a implementação vai ao Tech Lead como proposta de ajuste do `plan.md`.
