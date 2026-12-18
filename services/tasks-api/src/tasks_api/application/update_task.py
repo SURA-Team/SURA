@@ -32,6 +32,7 @@ from tasks_api.application.errors import (
 from tasks_api.application.ports.audit_trail import AuditTrail
 from tasks_api.application.ports.repositories import UnitOfWork
 from tasks_api.application.ports.user_directory import UserDirectory
+from tasks_api.application.team_scope import TeamScope
 from tasks_api.application.visible_task import read_visible_task
 from tasks_api.domain.audit import AuditAction, AuditEvent
 from tasks_api.domain.history import (
@@ -78,7 +79,9 @@ class UpdateTask:
         users: UserDirectory,
         *,
         now: Callable[[], datetime] = utc_now,
+        team: TeamScope | None = None,
     ) -> None:
+        self._team = team
         self._unit_of_work = unit_of_work
         self._audit = audit_trail
         self._users = users
@@ -147,7 +150,12 @@ class UpdateTask:
 
     def _read(self, principal: Principal, task_id: str, correlation_id: str | None) -> Task:
         return read_visible_task(
-            self._unit_of_work, self._audit, principal, task_id, correlation_id=correlation_id
+            self._unit_of_work,
+            self._audit,
+            principal,
+            task_id,
+            correlation_id=correlation_id,
+            team=self._team,
         )
 
 

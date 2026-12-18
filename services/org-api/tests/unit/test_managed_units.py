@@ -1,0 +1,114 @@
+"""Unidades de que a pessoa e gestor organizacional (SPEC-038, T005; D2; RN-ORG-113 a
+RN-ORG-116).
+
+As unidades concordam com `resolveOrganizationalManager`: cada uma resolve para a pessoa com a
+mesma fonte, e nenhum outro par ativo resolve para ela.
+"""
+
+from __future__ import annotations
+
+from managed_units_support import NOW, Structure, build_property
+
+from org_api.application.history_recorder import NO_HISTORY
+from org_api.application.organizational_manager_queries import ManagedUnit
+from org_api.domain.property import PropertyType
+
+
+def _hotel_with_three_sectors(primary: str = "user-10") -> Structure:
+    structure = Structure()
+    structure.add_sector("sector-a", "Recepção")
+    structure.add_sector("sector-b", "Governança")
+    structure.add_sector("sector-c", "Manutenção")
+    structure.link_sectors(PropertyType.HOTEL, "sector-a", "sector-b", "sector-c")
+    structure.add_property(build_property("property-1", "Hotel Batel", primary=primary))
+    return structure
+
+
+def _pairs(units: tuple[ManagedUnit, ...]) -> list[tuple[str, str, str]]:
+    return [(unit.property_id, unit.sector_id, unit.source) for unit in units]
+
+
+def test_principal_da_propriedade_gere_todos_os_setores_do_tipo() -> None:
+    units = _hotel_with_three_sectors().queries().managed_units("user-10")
+
+    assert [unit.sector_name for unit in units] == ["Governança", "Manutenção", "Recepção"]
+    assert {unit.source for unit in units} == {"property"}
+    assert units[0] == ManagedUnit("property-1", "Hotel Batel", "sector-b", "Governança", "property")
+
+
+def test_principal_do_setor_tira_o_setor_do_principal_da_propriedade() -> None:
+    structure = _hotel_with_three_sectors()
+    structure.set_sector_managers("property-1", "sector-a", "user-20", "user-21")
+    queries = structure.queries()
+
+    assert _pairs(queries.managed_units("user-10")) == [
+        ("property-1", "sector-b", "property"),
+        ("property-1", "sector-c", "property"),
+    ]
+    assert _pairs(queries.managed_units("user-20")) == [("property-1", "sector-a", "sector")]
+    # O adicional do setor nao e gestor (RN-ORG-116).
+    assert queries.managed_units("user-21") == ()
+
+
+def test_as_unidades_concordam_com_resolve() -> None:
+    structure = _hotel_with_three_sectors()
+    structure.set_sector_managers("property-1", "sector-c", "user-20")
+    queries = structure.queries()
+
+    for user_id in ("user-10", "user-20"):
+        for unit in queries.managed_units(user_id):
+            resolved = queries.resolve(unit.property_id, unit.sector_id)
+            assert (resolved.manager_id, resolved.source) == (user_id, unit.source)
+
+
+def test_responsavel_adicional_da_propriedade_nao_gere_nada() -> None:
+    structure = Structure()
+    structure.add_sector("sector-a", "Recepção")
+    structure.link_sectors(PropertyType.HOTEL, "sector-a")
+    structure.add_property(
+        build_property("property-1", "Hotel Batel", primary="user-10", additional=("user-11",))
+    )
+
+    assert structure.queries().managed_units("user-11") == ()
+
+
+def test_setor_inativo_e_setor_fora_do_tipo_nao_geram_unidade() -> None:
+    structure = _hotel_with_three_sectors()
+    finance = structure.add_sector("sector-d", "Financeiro")
+    structure.add_sector("sector-e", "Lavanderia")
+    structure.link_sectors(PropertyType.HOTEL, "sector-a", "sector-b", "sector-c", "sector-d")
+    # Inativado depois do vinculo: continua no tipo, mas nao gera unidade.
+    structure.sectors.save(finance.inactivated(NOW), NO_HISTORY)
+    # Principal de um setor que nao e do tipo da propriedade.
+    structure.set_sector_managers("property-1", "sector-e", "user-30")
+    queries = structure.queries()
+
+    assert "sector-d" not in [unit.sector_id for unit in queries.managed_units("user-10")]
+    assert queries.managed_units("user-30") == ()
+
+
+def test_propriedade_inativa_nao_gera_unidade() -> None:
+    structure = _hotel_with_three_sectors()
+    structure.set_sector_managers("property-1", "sector-a", "user-20")
+    structure.add_property(build_property("property-1", "Hotel Batel").inactivate(NOW))
+    queries = structure.queries()
+
+    assert queries.managed_units("user-10") == ()
+    assert queries.managed_units("user-20") == ()
+
+
+def test_quem_nao_e_gestor_recebe_a_lista_vazia() -> None:
+    assert _hotel_with_three_sectors().queries().managed_units("user-99") == ()
+
+
+def test_gestor_de_duas_propriedades_vem_pelo_nome_da_propriedade() -> None:
+    structure = _hotel_with_three_sectors()
+    structure.add_sector("sector-x", "Cozinha")
+    structure.link_sectors(PropertyType.HEADQUARTERS, "sector-x")
+    structure.add_property(
+        build_property("property-2", "Água Doce", property_type=PropertyType.HEADQUARTERS)
+    )
+
+    units = structure.queries().managed_units("user-10")
+
+    assert [unit.property_name for unit in units] == ["Água Doce"] + ["Hotel Batel"] * 3

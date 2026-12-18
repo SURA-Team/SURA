@@ -4,8 +4,8 @@ Operacao interna do Servico de Gerenciamento de Tarefas, com o token de servico 
 ADR-031. Os campos e os consumidores sao copias do contrato de Estrutura Organizacional
 (`OrganizationalManagerResolution` e `x-sura-consumidor`), conferidas aqui.
 
-A SPEC-009 (responsaveis especificos do setor) ainda nao esta na `dev`: so a fonte
-`property` existe, e o `sectorId` informado nao muda a resposta.
+Sem responsavel especifico do setor (SPEC-009), o `sectorId` informado resolve pela
+propriedade; com ele, pelo setor (SPEC-038, T003; `test_managed_units_contract.py`).
 """
 
 from __future__ import annotations

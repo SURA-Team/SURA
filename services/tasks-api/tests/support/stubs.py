@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 
 from tasks_api.application.errors import DependencyUnavailableError
 from tasks_api.application.ports.job_titles import JobTitleRef
+from tasks_api.application.ports.managed_units import ManagedUnitRef
 from tasks_api.application.ports.organizational_manager import ManagerResolution
 from tasks_api.application.ports.user_directory import DirectoryEntry, DirectoryPage
 
@@ -25,6 +26,8 @@ class FakeUsers:
     down: bool = False
     lookups: list[list[str]] = field(default_factory=list)
     listings: list[str] = field(default_factory=list)
+    # (propriedade, setores) de cada `list_in_sectors` (SPEC-038).
+    team_listings: list[tuple[str, tuple[str, ...]]] = field(default_factory=list)
 
     def put(
         self,
@@ -84,6 +87,55 @@ class FakeUsers:
             total_items=len(active),
             total_pages=total_pages,
         )
+
+
+    def list_in_sectors(
+        self, property_id: str, sector_ids: Sequence[str], correlation_id: str | None
+    ) -> list[DirectoryEntry]:
+        self.team_listings.append((property_id, tuple(sector_ids)))
+        if self.down:
+            raise DependencyUnavailableError("users-api")
+        wanted = set(sector_ids)
+        return [
+            entry
+            for entry in self.entries.values()
+            if entry.active and entry.property_id == property_id and entry.sector_id in wanted
+        ]
+
+
+@dataclass
+class FakeManagedUnits:
+    """Unidades do gestor em Estrutura Organizacional (`getUserManagedUnits`, SPEC-038)."""
+
+    units: dict[str, list[ManagedUnitRef]] = field(default_factory=dict)
+    down: bool = False
+    calls: list[str] = field(default_factory=list)
+
+    def give(
+        self,
+        manager_id: str,
+        property_id: str,
+        sector_id: str,
+        *,
+        property_name: str | None = None,
+        sector_name: str | None = None,
+        source: str = "property",
+    ) -> None:
+        self.units.setdefault(manager_id, []).append(
+            ManagedUnitRef(
+                property_id,
+                property_name or f"Propriedade {property_id}",
+                sector_id,
+                sector_name or f"Setor {sector_id}",
+                source,
+            )
+        )
+
+    def units_of(self, user_id: str, correlation_id: str | None) -> tuple[ManagedUnitRef, ...]:
+        self.calls.append(user_id)
+        if self.down:
+            raise DependencyUnavailableError("org-api")
+        return tuple(self.units.get(user_id, ()))
 
 
 @dataclass
