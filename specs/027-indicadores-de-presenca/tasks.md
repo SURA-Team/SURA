@@ -132,7 +132,7 @@ description: "Lista de tarefas da SPEC-027 — Indicadores de presença"
 
 - [x] T036 [US2] Mostrar a presença por participante no detalhe do grupo, assinando a página de participantes exibida (CHAT 27.04), em apps/mobile/src/features/chat/components/ParticipantRow/index.jsx e apps/mobile/src/app/chat/[id]/details.jsx
 - [x] T037 [US2] No detalhe do canal, não assinar nem mostrar presença e exibir o texto do frame CHAT 27.05, em apps/mobile/src/app/chat/[id]/details.jsx
-- [ ] T038 [US2] **Espera a DEC-097** (contagem "· N online" no resumo do grupo, [plano](plan.md#decisões-pendentes-de-tela-e-escopo)): aplicar a resposta no resumo do detalhe do grupo e no teste, em apps/mobile/src/app/chat/[id]/details.jsx e apps/mobile/src/features/chat/__tests__/group.test.js
+- [x] T038 [US2] **Espera a DEC-097** (contagem "· N online" no resumo do grupo, [plano](plan.md#decisões-pendentes-de-tela-e-escopo)): aplicar a resposta no resumo do detalhe do grupo e no teste, em apps/mobile/src/app/chat/[id]/details.jsx e apps/mobile/src/features/chat/__tests__/group.test.js
 - [x] T039 [US2] Conferir com o Figma, pelo MCP, as telas da história 2 contra os frames CHAT 27.04 e 27.05 antes de pedir a revisão, e registrar o resultado tela por tela na descrição do PR
 
 **Ponto de verificação**: histórias 1 e 2 funcionando.

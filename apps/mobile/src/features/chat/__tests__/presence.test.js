@@ -285,6 +285,9 @@ describe("detalhe do grupo e do canal (T035 a T037)", () => {
     const viewer = rows.find((row) => row.props.participant.profile.id === ADMIN.id);
     expect(viewer.props.presence).toBe("online");
     expect(textsOf(screen)).not.toContain(CHANNEL_PRESENCE_CAPTION);
+    // DEC-097 (T038): o resumo do grupo não leva a contagem "· N online".
+    const summary = textsOf(screen).flat(Infinity).filter((text) => typeof text === "string");
+    expect(summary.filter((text) => /\d+\s*online/i.test(text))).toEqual([]);
   });
 
   it("no canal, nenhum indicador, o texto do frame e nenhuma assinatura (cenário 2.2)", async () => {
