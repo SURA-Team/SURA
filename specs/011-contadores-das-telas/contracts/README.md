@@ -11,9 +11,10 @@ Esta pasta não substitui o contrato oficial. Os contratos estão em `docs/04-co
 | Operação | Mudança | Consumidor |
 | --- | --- | --- |
 | `countJobTitleUserLinks` (`GET /users/job-title-link-counts`) | Nova, interna, `users.links.read`. Até 100 cargos e `sectorId` opcional; devolve `linkedUsersCount` e `propertiesCount`. `FORBIDDEN` com o escopo `property` | `org-api` |
+| `listJobTitleUserPreviews` (`GET /users/job-title-user-previews`) | Nova, interna, `users.users.read`, com o token de quem consulta. Até 5 pessoas do cargo, sem convidados, e `totalCount`, omitido com escopo `property` | `org-api` |
 | `listPropertyUserPreviews` (`GET /users/property-user-previews`) | Nova, interna, `users.users.read`, com o token de quem consulta. Até 100 propriedades e `limit` de 1 a 5; devolve `id` e `name` | `org-api` |
 
-Situação das duas: `APROVADO_NAO_IMPLEMENTADO`. Cabeçalho: `atualizado_em` 2026-12-18 e a linha de origem da SPEC-011. A versão do documento não muda (só acrescenta).
+Situação das três: `APROVADO_NAO_IMPLEMENTADO`. Cabeçalho: `atualizado_em` 2026-12-18 e a linha de origem da SPEC-011. A versão do documento não muda (só acrescenta).
 
 ### [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml)
 
@@ -41,7 +42,7 @@ Cada cenário do `spec.md` tem ao menos um teste automatizado (constituição, V
 | H1.2 Indicadores com busca e filtro | I: com `status=active`, `inactiveCount` é 0; com `search` e `sectorType`, só o resultado conta. U: soma dos lotes de 100 |
 | H1.3 "N vinculados" no card | C: `collaboratorsCount` por item. A: "N vinculados" e "Nenhum vinculado" |
 | H1.4 Resumo do cargo | C: `getJobTitle` traz as duas contagens. I: `propertiesCount` conta propriedades distintas |
-| H1.5 Colaboradores vinculados | I: `linkedUsers` com 3 pessoas, propriedade e `totalCount`. A: **Ver todos (N)** abre `listUsers` filtrada pelo cargo |
+| H1.5 Colaboradores vinculados | I: `linkedUsers` com 3 pessoas, propriedade e `totalCount`, sem convidado pendente. A: **Ver todos (N)** abre `listUsers` filtrada pelo cargo |
 | H1.6 Escopo parcial e sem permissão | I: escopo `property` omite `totalCount` e os números somados; sem `users.users.read`, `linkedUsers` some. A: **Ver todos** sem número; seção ausente |
 | H2.1 Cargos do setor | C e I: `getSectorJobTitles` com `collaboratorsCount` somado nas propriedades. A: número em cada cargo |
 | H2.2 Gestão por unidade | C: `listSectorPropertyManagement`. A: nome, situação, "Responsável principal" e "Equipe" |
@@ -62,4 +63,4 @@ Cada cenário do `spec.md` tem ao menos um teste automatizado (constituição, V
 | H5.3 Sem `users.users.read` | I: `collaboratorPreviews` omitido e o número presente. A: só "N colaboradores" |
 | Estados e telas sem automação | M: conferência com o Figma de cada frame, tela por tela, no PR |
 
-Os testes de contrato conferem as respostas contra os dois contratos, e os de integração usam o `users-api` real ou o mock gerado do contrato (ADR-021) enquanto as duas rotas novas não existirem.
+Os testes de contrato conferem as respostas contra os dois contratos, e os de integração usam o `users-api` real ou o mock gerado do contrato (ADR-021) enquanto as três rotas novas não existirem.

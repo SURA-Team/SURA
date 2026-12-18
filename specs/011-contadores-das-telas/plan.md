@@ -13,7 +13,7 @@ As telas de propriedades, cargos, setores e Vínculos passam a mostrar números 
 A abordagem técnica, detalhada na [pesquisa](research.md):
 
 - **Nada de banco novo e nenhuma migração.** Os números são calculados na hora da consulta (D9). O `org-api` os monta e o `users-api` dá só as contagens de colaboradores, porque quem ocupa cada cargo é dado de Usuários (ADR-001 e ADR-016, DEC-068 q2).
-- **Duas operações internas novas em Usuários:** `countJobTitleUserLinks` (colaboradores e propriedades por cargo, e por cargo dentro de um setor) e `listPropertyUserPreviews` (até três colaboradores por propriedade) (D1 e D5).
+- **Três operações internas novas em Usuários:** `countJobTitleUserLinks` (colaboradores e propriedades por cargo, e por cargo dentro de um setor), `listPropertyUserPreviews` (até três colaboradores por propriedade) e `listJobTitleUserPreviews` (até três colaboradores de um cargo e o total) (D1, D5 e D6).
 - **Uma regra de representação só** para todos os números: `null` é "indisponível"; campo omitido é "fora do alcance de quem consulta", sem total parcial (D3).
 - **Uma operação nova em Estrutura:** `listSectorPropertyManagement`, o bloco "Gestão por unidade", com busca, filtros e "Mostrar mais" (D7). Os demais dados entram como campos novos de respostas que já existem.
 - **Aplicativo:** os componentes dos frames PROP 11, CARG 11, SET 11 e VINC 11 dentro das telas atuais (D10). A história 3 (Vínculos) espera o merge da SPEC-008, sem empilhar (D11).
@@ -36,7 +36,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 
 **Partes afetadas**:
 
-- `services/users-api`: duas rotas internas de leitura;
+- `services/users-api`: três rotas internas de leitura;
 - `services/org-api`: campos novos em `listProperties`, `listJobTitles`, `getJobTitle`, `getSectorJobTitles` e `getPropertyTypeSectors`; a rota `listSectorPropertyManagement`; o cliente de Usuários;
 - `apps/mobile`: as quatro áreas de telas acima;
 - no acervo, já alterados nesta branch: os contratos de [Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml) e de [Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml).
@@ -57,7 +57,7 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 
 **Escala e escopo**:
 
-- 3 operações novas (2 em Usuários, 1 em Estrutura) e 8 campos novos, sem tabela;
+- 4 operações novas (3 em Usuários, 1 em Estrutura) e 8 campos novos, sem tabela;
 - no aplicativo, 4 áreas de tela e 1 bloco novo, "Gestão por unidade".
 
 ## Verificação da constituição
@@ -81,9 +81,9 @@ A abordagem técnica, detalhada na [pesquisa](research.md):
 ## Contratos e decisões do acervo
 
 - **Contratos:**
-  - **Alterado, neste PR:** [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml), com `countJobTitleUserLinks` e `listPropertyUserPreviews`.
+  - **Alterado, neste PR:** [Contrato OpenAPI de Usuários](../../docs/04-contratos/openapi/usuarios.openapi.yaml), com `countJobTitleUserLinks`, `listPropertyUserPreviews` e `listJobTitleUserPreviews`.
   - **Alterado, neste PR:** [Contrato OpenAPI de Estrutura Organizacional](../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), com `listSectorPropertyManagement` e os campos novos. O resumo está em [contracts/README.md](contracts/README.md).
-  - **Usa, sem alterar:** `countPropertyUserLinks`, `countSectorUserLinks`, `lookupUsersByIds` e `listUsers`, de Usuários.
+  - **Usa, sem alterar:** `countPropertyUserLinks`, `countSectorUserLinks` e `lookupUsersByIds`, de Usuários.
 - **ADRs seguidos:** ADR-001, ADR-002, ADR-007, ADR-010, ADR-011, ADR-012, ADR-016, ADR-017, ADR-019 e ADR-030. Nenhum é alterado.
 - **Decisões do Suricato:** DOC-065 q1 e q2, DEC-028 q2, DOC-068 q6 a q8, DOC-070 q4, DEC-012, DEC-067 q1 a q3 e DEC-068 q1 e q2, citadas no `spec.md`, na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes). A DOC-065 q1 precisa ser atualizada no Suricato (avatares e "Colaboradores vinculados" entraram), como o `spec.md` já registra.
 - **Conflitos com PRs abertos** (AGENTS.md, "Como agir", item 5):
@@ -104,7 +104,7 @@ Todas são **proposta do Tech Lead no modo direto** (2026-12-18), listadas para 
 | D3 | `null` = indisponível; campo **omitido** = fora do alcance (Usuários recusa com `FORBIDDEN` porque o escopo é só `property`). Nenhum dos dois vira zero | FR-004, FR-009, DEC-067 q3 e ADR-007: nem total parcial, nem zero | Trocar a omissão por um campo `scope` |
 | D4 | `Property.collaboratorsCount` passa a `nullable` no contrato; o código já devolve `null` (`property_service.py`) | O contrato dizia inteiro e o código não, então o contrato é que estava errado (FR-010) | Reverter a linha do contrato |
 | D5 | `listPropertyUserPreviews` (Usuários, `users.users.read`, até 100 propriedades, `limit` 3) e `collaboratorPreviews` em `listProperties`, com o token de quem consulta | FR-016 e FR-017: só pessoas que ele pode ver; uma consulta por página, não por card | Remover o campo; o card mostra só o número |
-| D6 | `getJobTitle` traz `linkedUsers` (até 3 pessoas e `totalCount`), de `listUsers` com o token de quem consulta; o escopo de `users.users.read` vem do `Principal` | O app não conhece escopo (VIII); o servidor omite o total quando o escopo é `property` | Remover o campo; a seção usa `listUsers` direto |
+| D6 | `getJobTitle` traz `linkedUsers`, de `listJobTitleUserPreviews` (até 3 pessoas e `totalCount`), com o token de quem consulta; Usuários omite o total quando o escopo é `property` | `listUsers` inclui convidados (FR-006); o app não conhece escopo (VIII) | Remover o campo |
 | D7 | `listSectorPropertyManagement`: as propriedades dos tipos de `presence`, o principal do setor da tabela própria, nomes por `lookupUsersByIds`, `teamCount` por `countSectorUserLinks` só da página; busca por nome do responsável em memória | O bloco é por propriedade e a busca cruza dois serviços (FR-012 e FR-013); a lista de hotéis de um setor é pequena (dezenas) | Busca só pelo nome da propriedade |
 | D8 | Reaproveitar o cliente de Usuários do `org-api` (`users_api_collaborator_counter`): timeout, retentativa só em leitura, circuit breaker e a conversão de 403 em "fora do alcance" | Constituição, IX; mesmo comportamento das contagens atuais | — |
 | D9 | Sem migração, sem tabela e sem cache novo: cada número é calculado na consulta | Premissa da spec ("valor calculado na hora") e simplicidade | — |
@@ -116,7 +116,9 @@ Todas são **proposta do Tech Lead no modo direto** (2026-12-18), listadas para 
 - **UX/UI** (já constam da spec, em "Telas a desenhar"):
   - a seção "Colaboradores vinculados" do detalhe do cargo **sem** nenhum colaborador;
   - no bloco "Gestão por unidade": a busca, o painel de Filtros, o card com 0 e com vários responsáveis, e os estados vazio e sem resultados. Até haver frame, vale o padrão da lista de propriedades (DEC-067 q3).
-- **PO:** atualizar a DOC-065 q1 no Suricato, que ainda diz que os avatares e a "Equipe" ficam fora.
+- **PO:**
+  - atualizar a DOC-065 q1 no Suricato, que ainda diz que os avatares e a "Equipe" ficam fora;
+  - o **Ver todos (N)** conta só colaboradores (FR-006), mas a lista de usuários que ele abre também mostra convidados com o cargo, e por isso pode trazer mais nomes que N. Recomendação: manter o N de colaboradores e a lista como está.
 - **Specs irmãs:** a SPEC-008 precisa do merge antes da história 3.
 - **Implantação:** nenhuma etapa, além da ordem: `users-api` antes do `org-api`. Com o `users-api` antigo, as chamadas novas dão 404, e o `org-api` as trata como indisponível (D3), sem derrubar a tela.
 
@@ -149,9 +151,9 @@ specs/011-contadores-das-telas/
 ```text
 services/users-api/src/users_api/
 ├── application/
-│   ├── job_title_link_count_queries.py     # D1
+│   ├── job_title_link_count_queries.py     # D1 e D6
 │   └── property_user_preview_queries.py    # D5
-└── api/routes/                              # as duas rotas internas, junto de `/users/link-counts`
+└── api/routes.py e api/schemas.py           # as três rotas internas, junto de `/users/link-counts`
 
 services/org-api/src/org_api/
 ├── application/
@@ -180,7 +182,7 @@ apps/mobile/src/features/
 
 Tudo nesta branch e neste PR (ADR-039, item 3):
 
-1. **Fundação:** as duas rotas de Usuários e o cliente do `org-api`, com a regra de `null` e de omissão (D1, D3, D5, D8). É o que tudo usa.
+1. **Fundação:** as três rotas de Usuários e o cliente do `org-api`, com a regra de `null` e de omissão (D1, D3, D5, D8). É o que tudo usa.
 2. **História 1 (P1):** indicadores, "N vinculados", resumo e "Colaboradores vinculados" (D1, D2, D6) e as telas de cargos.
 3. **História 2 (P1):** "Cargos do setor" e "Gestão por unidade" (D7) e as telas do setor.
 4. **História 4 (P1):** a indisponibilidade e o alcance, com os testes de integração com Usuários fora e com escopo `property`. Cruza as outras histórias, então é conferida tela por tela.

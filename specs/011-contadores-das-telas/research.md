@@ -45,11 +45,12 @@ Cada item é uma decisão do Tech Lead, em modo direto, para veto. Não há `[NE
 
 ## D6 — "Colaboradores vinculados" no detalhe do cargo
 
-- **Decisão:** `getJobTitle` traz `linkedUsers` com até 3 pessoas e `totalCount`. Estrutura chama `listUsers` com `jobTitleId`, `pageSize` 3 e o token de quem consulta, e lê o escopo de `users.users.read` no `Principal` (que já traz as permissões com escopo).
-- **Motivo:** FR-015 e FR-017. O aplicativo não conhece escopo (constituição, VIII), então o servidor entrega o total só quando ele é completo. O nome da propriedade já vem no `officialLink` do `listUsers`.
+- **Decisão:** `getJobTitle` traz `linkedUsers` com até 3 pessoas e `totalCount`, de `listJobTitleUserPreviews` (operação interna nova de Usuários), chamada com o token de quem consulta. Estrutura troca o `propertyId` pelo nome da propriedade.
+- **Motivo:** FR-006, FR-015 e FR-017. `listUsers` não serve: o convite já grava o vínculo em `user_official_links`, e a lista traz os convidados (achado da análise de 2026-12-18). Usuários é quem conhece o escopo de `users.users.read`, então é ele que omite o total.
 - **Casos:** sem `users.users.read` → campo omitido (a seção não aparece); só escopo `property` → pessoas no alcance, sem `totalCount`; Usuários fora → `linkedUsers` `null` (CARG 11.04, **Tentar novamente** repete `getJobTitle`).
-- **Alternativas:** o app chamar `listUsers` direto (teria de saber o escopo); rota nova só para isso.
-- **Como desfazer:** remover o campo; a seção usa `listUsers` direto.
+- **Limite conhecido:** **Ver todos (N)** abre `listUsers`, que também mostra convidados. Pendência da PO no `plan.md`.
+- **Alternativas:** `listUsers` com três filtros de situação (três chamadas e sem total confiável); o app montar a prévia (teria de saber o escopo).
+- **Como desfazer:** remover o campo e a rota.
 
 ## D7 — "Gestão por unidade"
 

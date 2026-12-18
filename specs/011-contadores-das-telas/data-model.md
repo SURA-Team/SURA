@@ -14,7 +14,7 @@
 | Indicador "Colaboradores" | `indicators.collaboratorsCount` | Usuários, `countJobTitleUserLinks` | Soma dos `linkedUsersCount` dos cargos do resultado (D2) |
 | "N vinculados" e "Colaboradores" do cargo | `JobTitle.collaboratorsCount` | Usuários, `countJobTitleUserLinks` | `linkedUsersCount` do cargo, todas as propriedades |
 | "Propriedades" do cargo | `JobTitle.propertiesCount` (só `getJobTitle`) | Usuários, `countJobTitleUserLinks` | Propriedades distintas em que o cargo é ocupado |
-| Prévia de "Colaboradores vinculados" | `JobTitle.linkedUsers` (só `getJobTitle`) | Usuários, `listUsers` com `jobTitleId` | Até 3 em ordem do nome; `totalCount` só com escopo geral de `users.users.read` (D6) |
+| Prévia de "Colaboradores vinculados" | `JobTitle.linkedUsers` (só `getJobTitle`) | Usuários, `listJobTitleUserPreviews` (nova) | Até 3 colaboradores em ordem do nome, sem convidados; `totalCount` só com escopo geral de `users.users.read` (D6) |
 | Colaboradores por cargo do setor | `JobTitle.collaboratorsCount` em `getSectorJobTitles` | Usuários, `countJobTitleUserLinks` com `sectorId` | Vínculo oficial no setor, somado nas propriedades |
 | "Gestão por unidade" | `SectorPropertyManagement` | Estrutura (propriedades e responsáveis) + Usuários (nomes e equipe) | D7 |
 | "Equipe" do hotel | `teamCount` | Usuários, `countSectorUserLinks` (já existe) | `linkedUsersCount` do setor na propriedade; 0 é válido; `null` com Usuários fora |
@@ -35,7 +35,7 @@
 - **`JobTitleLinkedUsers`:** `items` (até 3 de `JobTitleLinkedUser`: `id`, `name`, `propertyName?`) e `totalCount?`.
 - **`SectorPropertyManagement`:** `property` (`id`, `name`, `status`, `region`), `primaryManager?` (`id` e `name?`) e `teamCount?` (`null` = indisponível).
 - **`PropertyCollaboratorPreview`:** `id` e `name`.
-- **Usuários:** `JobTitleUserLinkCount` (`jobTitleId`, `linkedUsersCount`, `propertiesCount`) e `PropertyUserPreviews` (`propertyId` e `users` de `UserPreview`).
+- **Usuários:** `JobTitleUserLinkCount` (`jobTitleId`, `linkedUsersCount`, `propertiesCount`), `PropertyUserPreviews` (`propertyId` e `users` de `UserPreview`) e `JobTitleUserPreviews` (`items` com `id`, `name` e `propertyId`, e `totalCount?`).
 
 ## Limites
 

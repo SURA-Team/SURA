@@ -5459,9 +5459,10 @@ components:
           readOnly: true
           description: |
             Prévia da seção "Colaboradores vinculados", só em `getJobTitle` (SPEC-011,
-            CARG 11.03). Vem de `listUsers`, do contrato de Usuários, filtrada pelo cargo e
+            CARG 11.03). Vem de `listJobTitleUserPreviews`, do contrato de Usuários,
             consultada com o token de quem faz a requisição, de modo que traz só as pessoas
-            que ele pode ver por `users.users.read` e pelo escopo (FR-017). É **omitido**
+            que ele pode ver por `users.users.read` e pelo escopo (FR-017); convite
+            pendente não conta (FR-006). É **omitido**
             quando quem consulta não tem `users.users.read`: a seção não aparece. É null
             quando o Serviço de Usuários não responde: a tela mostra "Não foi possível
             carregar os colaboradores agora." com **Tentar novamente** (CARG 11.04).
