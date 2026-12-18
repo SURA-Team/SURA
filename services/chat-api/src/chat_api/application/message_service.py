@@ -55,7 +55,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Protocol
+from typing import Any, Protocol
 
 from chat_api.application.errors import (
     ConversationActionNotAllowedError,
@@ -145,6 +145,9 @@ class MessageView:
     # SPEC-025 (DEC-085 q1): `readCount` e `recipientsCount`, so para o autor e no grupo.
     read_count: int | None = None
     recipients_count: int | None = None
+    # SPEC-030 (T008): `Message.reactions`, com `reactedByMe` de quem consulta; vazio sem
+    # reacao e na mensagem excluida. Os itens sao `ReactionSummaryView`.
+    reactions: tuple[Any, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -411,6 +414,10 @@ class MessageService:
                 window.limit,
             )
             link_previews = repos.link_previews.for_messages([m.id for m in page.items])
+            # SPEC-030 (T008): reacoes da pagina, em lote (R1). Importado aqui por ser ciclico.
+            from chat_api.application.reaction_service import reactions_by_message
+
+            reactions = reactions_by_message(repos.reactions, user_id, page.items)
             summaries = (
                 self._receipts.delivery_summaries(
                     repos,
@@ -437,6 +444,7 @@ class MessageService:
                 show_client_message_id=message.author_user_id == user_id,
                 link_preview=link_previews.get(message.id),
                 edit_window_seconds=self._edit_window_seconds,
+                reactions=reactions.get(message.id, ()),
                 **_delivery_fields(summaries.get(message.id)),
             )
             for message in page.items
@@ -616,6 +624,27 @@ class MessageService:
             [user_id], access_token=access_token, correlation_id=correlation_id
         )
         return profile_or_unavailable(user_id, profiles)
+
+    # SPEC-030 (T022): a reacao usa o mesmo contexto do envio (conversa so leitura e perfil
+    # restrito, com a situacao do colega 1 pra 1 sem cache), sem olhar `canPublish` (N12).
+    def action_context(
+        self,
+        principal: Principal,
+        conversation: Conversation,
+        participation: Participation,
+        *,
+        counterpart: Participation | None,
+        correlation_id: str | None,
+    ) -> ViewerContext:
+        facts = _SendFacts(
+            conversation=conversation,
+            participation=participation,
+            existing=None,
+            sender_active=True,
+            counterpart_id=counterpart.user_id if counterpart is not None else None,
+            counterpart=counterpart,
+        )
+        return self._viewer_context(principal, facts, correlation_id)
 
     # SPEC-031 (T037): a edicao usa a mesma regra de quem escreve (`viewer.canPublish`),
     # com a situacao do colega 1 pra 1 consultada sem cache, como o envio (R4).

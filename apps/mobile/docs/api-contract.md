@@ -788,6 +788,19 @@ O código não diverge do contrato nas operações do Chat.
 | `deleteMessageCategory` | `DELETE /chat/categories/{categoryId}` |
 | `listCategoryMessages` | `GET /chat/categories/{categoryId}/messages`, com `cursor` e `limit` (padrão 30) |
 
+`src/services/chat/reactions-service.js` consome as 3 operações de reação da
+tag "Reações, respostas e tarefas" (SPEC-030, história 1), com a mesma escolha
+de `chat-service.js`. O evento `message.reactionsUpdated` chega pelo cliente em
+tempo real (`subscribeReactionsUpdated`), com as contagens sem `reactedByMe`;
+a tela refaz a marca pelo `actor`. O `message.updated` não traz `reactions`, e
+a conversa aberta mantém as que já tinha.
+
+| Função | Operação |
+| --- | --- |
+| `setMessageReaction` | `PUT /chat/conversations/{conversationId}/messages/{messageId}/reaction`, com `emoji`; devolve a mensagem com `reactions` |
+| `removeMessageReaction` | `DELETE /chat/conversations/{conversationId}/messages/{messageId}/reaction` |
+| `listMessageReactions` | `GET /chat/conversations/{conversationId}/messages/{messageId}/reactions`, com `emoji`, `cursor` e `limit` (padrão 30); devolve `summary`, `items` e `nextCursor` |
+
 As operações sem corpo de resposta (HTTP 204) devolvem `null`. Os códigos de
 erro novos (`PINNED_MESSAGES_LIMIT_REACHED`, `MESSAGE_CATEGORY_NAME_TAKEN`,
 `MESSAGE_CATEGORY_LIMIT_REACHED`, `MESSAGE_CATEGORY_NOT_FOUND` e
@@ -927,3 +940,4 @@ código ainda precisa mudar.
 | 2026-12-09 | Revisão da SPEC-013 com os frames PROP 13.01 a 13.30: `jobTitleName` e `linkPropertyName` nos responsáveis, nos candidatos e nos responsáveis que ficam do 409 do principal; `details.properties` no 409 do último responsável; escolha do novo principal depois do primeiro envio, com `primaryManagers` no reenvio (research D10 a D12) | Só campos opcionais a mais; sem impacto nas operações existentes |
 | 2026-12-14 | Formatação e prévia de links no Chat: `createLinkPreview`, `getLinkPreviewImage` e `linkPreviewId` opcional em `sendMessage` (SPEC-032) | Compatível: operações novas e campos opcionais |
 | 2026-12-14 | Mensagens fixadas, favoritas e categorias: as 11 operações da tag "Mensagens fixadas e salvas", `pinnedMessages` e `viewer.canPinMessages` em `getConversation`, `viewerMarks` nas mensagens e o evento `conversation.pinnedMessagesUpdated` (SPEC-034) | Compatível: operações novas e campos opcionais |
+| 2026-12-18 | Reações: `setMessageReaction`, `removeMessageReaction`, `listMessageReactions`, `reactions` nas mensagens e o evento `message.reactionsUpdated` (SPEC-030, história 1) | Compatível: operações novas e campos opcionais; os `kind` novos aparecem como "Mensagem não suportada nesta versão" |

@@ -26,6 +26,7 @@ import { markArrivedByRealtime } from "./realtime-arrivals";
 import { removeMessageById, replaceKnownMessages, replaceMessageById } from "./message-change-model";
 import { applyReceiptItems, keepDeliveryStatus } from "./receipt-model";
 import { keepViewerMarks } from "./saved-messages-model";
+import { applyReactionsEvent, keepReactions } from "./reaction-model";
 
 // Mensagens da conversa aberta (SPEC-024, T044, T055 e T063; pesquisa, R5, R6
 // e R9).
@@ -110,6 +111,9 @@ const DEFAULT_DEPS = Object.freeze({
   getRealtimeSnapshot: () => realtimeClient.getSnapshot(),
   subscribeMessageUpdated: (listener) => realtimeClient.subscribeMessageUpdated(listener),
   subscribeReceiptUpdated: (listener) => realtimeClient.subscribeReceiptUpdated(listener),
+  // SPEC-030: os testes antigos trocam o cliente em tempo real sem esta assinatura.
+  subscribeReactionsUpdated: (listener) =>
+    realtimeClient.subscribeReactionsUpdated?.(listener) ?? (() => {}),
 });
 
 /**
@@ -695,12 +699,12 @@ export function createConversationMessagesStore(conversationId, context, options
       return;
     }
 
-    // O evento não traz `deliveryStatus` (SPEC-025) nem `viewerMarks` (SPEC-034,
-    // T069): fica o que a tela tinha.
+    // O evento não traz `deliveryStatus` (SPEC-025), `viewerMarks` (SPEC-034,
+    // T069) nem `reactions` (SPEC-030): fica o que a tela tinha.
     const known = state.messages.find((item) => item.id === message.id);
     const messages = replaceMessageById(
       state.messages,
-      keepViewerMarks(known, keepDeliveryStatus(state.messages, message)),
+      keepReactions(known, keepViewerMarks(known, keepDeliveryStatus(state.messages, message))),
     );
     if (messages !== state.messages) setState({ messages });
   }
@@ -715,6 +719,17 @@ export function createConversationMessagesStore(conversationId, context, options
 
     const messages = applyReceiptItems(state.messages, receipt.items);
     if (messages !== state.messages) setState({ messages });
+  }
+
+  /**
+   * `message.reactionsUpdated` (SPEC-030, T026): as reações novas da mensagem,
+   * pelo `id`. Antes de a conversa carregar, o evento é ignorado: a página que
+   * vai chegar já traz as reações.
+   */
+  function applyReactions(data) {
+    if (data?.conversationId !== conversationId || state.status !== LOAD_STATUS.READY) return;
+
+    patchMessage(data.messageId, (message) => applyReactionsEvent(message, data, viewerId));
   }
 
   /** A exclusão respondeu 404 `MESSAGE_NOT_FOUND`: tira a mensagem (pesquisa, R10). */
@@ -760,6 +775,7 @@ export function createConversationMessagesStore(conversationId, context, options
       deps.subscribeRealtimeStatus(handleRealtimeStatus),
       deps.subscribeMessageUpdated(applyUpdated),
       deps.subscribeReceiptUpdated(applyReceipt),
+      deps.subscribeReactionsUpdated(applyReactions),
     ];
     load();
   }

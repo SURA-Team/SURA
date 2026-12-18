@@ -34,8 +34,8 @@ description: "Lista de tarefas da SPEC-030 — Menções, reações, citações,
 
 **Objetivo**: mocks e verificação do ponto de partida
 
-- [ ] T001 Conferir `alembic heads` do `chat-api` e registrar a ponta em `services/chat-api/alembic/versions/20261218_chat030_mencoes_reacoes.py` como `down_revision` (T3 do mapa de contrato; se a SPEC-029 ou a SPEC-033 entrar antes, refazer)
-- [ ] T002 [P] Regenerar o mock de contrato do Chat e o do `tasks-api` a partir dos três contratos alterados (ADR-021) em `infra/compose/mocks/`
+- [X] T001 Conferir `alembic heads` do `chat-api` e registrar a ponta em `services/chat-api/alembic/versions/20261218_chat030_mencoes_reacoes.py` como `down_revision` (T3 do mapa de contrato; se a SPEC-029 ou a SPEC-033 entrar antes, refazer)
+- [X] T002 [P] Regenerar o mock de contrato do Chat e o do `tasks-api` a partir dos três contratos alterados (ADR-021) em `infra/compose/mocks/`
 - [ ] T003 [P] Acrescentar os tipos e o mock do aplicativo no formato do contrato em `apps/mobile/src/services/chat/chat-types.js` e `apps/mobile/src/services/chat/chat-service.mock.js`
 
 ---
@@ -46,15 +46,15 @@ description: "Lista de tarefas da SPEC-030 — Menções, reações, citações,
 
 **⚠️ CRÍTICO**: nenhuma história começa antes de esta fase terminar
 
-- [ ] T004 Criar a migração `20261218_chat030_mencoes_reacoes` com as colunas novas de `messages` (`data-model.md` `messages.mentions`, `messages.reply_to_message_id`, `messages.thread_root_id`, `messages.sticker_id`, `messages.task_id` e `messages.task_title`), as restrições `CHECK` e o índice `ix_messages_thread`, e as tabelas `message_reactions` (`data-model.md` `message_reactions.emoji`) e `task_notices`, com descida, incluindo a chave `(message_id, user_id)` de uma reação por pessoa (`data-model.md` `message_reactions.message_id` e `message_reactions.user_id`), `data-model.md` `message_reactions.created_at`, e `data-model.md` `task_notices.message_id` (com `ON DELETE CASCADE`) e `task_notices.created_at`, em `services/chat-api/alembic/versions/20261218_chat030_mencoes_reacoes.py`
-- [ ] T005 Teste de migração (subida, descida, restrições `CHECK` e `ON DELETE CASCADE` do expurgo) em `services/chat-api/tests/integration/test_migration_chat030.py`
-- [ ] T006 [P] Acrescentar os modelos `MessageReactionModel` e `TaskNoticeModel` e as colunas novas de `MessageModel` em `services/chat-api/src/chat_api/infrastructure/database/models.py`
-- [ ] T007 [P] Acrescentar `sticker` e `taskCreated` a `MessageKind` e os campos novos a `Message` em `services/chat-api/src/chat_api/domain/message.py`
+- [X] T004 Criar a migração `20261218_chat030_mencoes_reacoes` com as colunas novas de `messages` (`data-model.md` `messages.mentions`, `messages.reply_to_message_id`, `messages.thread_root_id`, `messages.sticker_id`, `messages.task_id` e `messages.task_title`), as restrições `CHECK` e o índice `ix_messages_thread`, e as tabelas `message_reactions` (`data-model.md` `message_reactions.emoji`) e `task_notices`, com descida, incluindo a chave `(message_id, user_id)` de uma reação por pessoa (`data-model.md` `message_reactions.message_id` e `message_reactions.user_id`), `data-model.md` `message_reactions.created_at`, e `data-model.md` `task_notices.message_id` (com `ON DELETE CASCADE`) e `task_notices.created_at`, em `services/chat-api/alembic/versions/20261218_chat030_mencoes_reacoes.py`
+- [X] T005 Teste de migração (subida, descida, restrições `CHECK` e `ON DELETE CASCADE` do expurgo) em `services/chat-api/tests/integration/test_migration_chat030.py`
+- [X] T006 [P] Acrescentar os modelos `MessageReactionModel` e `TaskNoticeModel` e as colunas novas de `MessageModel` em `services/chat-api/src/chat_api/infrastructure/database/models.py`
+- [X] T007 [P] Acrescentar `sticker` e `taskCreated` a `MessageKind` e os campos novos a `Message` em `services/chat-api/src/chat_api/domain/message.py`
 - [ ] T008 Estender a montagem de `Message` (`MessageView`) para devolver `reactions`, `mentions`, `replyTo`, `threadRootId`, `thread`, `sticker` e `task`, em lote por página, e manter a mensagem excluída só com o aviso e `threadRootId` (ADR-059) em `services/chat-api/src/chat_api/application/message_service.py`
-- [ ] T009 Teste de contrato dos campos novos de `Message` e da mensagem excluída contra `docs/04-contratos/openapi/chat.openapi.yaml` em `services/chat-api/tests/contract/test_message_fields_chat030.py`
-- [ ] T010 [P] Filtrar `thread_root_id IS NULL` em `listConversationMessages`, na prévia da última mensagem e no `hasUnread` em `services/chat-api/src/chat_api/infrastructure/postgres_message_reader.py` e `services/chat-api/src/chat_api/application/conversation_queries.py` (N7)
-- [ ] T011 [P] Logs técnicos em JSON das operações novas, sem texto, emoji nem título (R10) em `services/chat-api/src/chat_api/infrastructure/json_logging.py`
-- [ ] T012 [P] Tratamento dos valores de `kind` desconhecidos e dos campos novos no aplicativo (T1) em `apps/mobile/src/features/chat/message-model.js`
+- [X] T009 Teste de contrato dos campos novos de `Message` e da mensagem excluída contra `docs/04-contratos/openapi/chat.openapi.yaml` em `services/chat-api/tests/contract/test_message_fields_chat030.py`
+- [X] T010 [P] Filtrar `thread_root_id IS NULL` em `listConversationMessages`, na prévia da última mensagem e no `hasUnread` em `services/chat-api/src/chat_api/infrastructure/postgres_message_reader.py` e `services/chat-api/src/chat_api/application/conversation_queries.py` (N7)
+- [X] T011 [P] Logs técnicos em JSON das operações novas, sem texto, emoji nem título (R10) em `services/chat-api/src/chat_api/infrastructure/json_logging.py`
+- [X] T012 [P] Tratamento dos valores de `kind` desconhecidos e dos campos novos no aplicativo (T1) em `apps/mobile/src/features/chat/message-model.js`
 
 **Ponto de verificação**: migração e montagem prontas; as histórias podem começar
 
@@ -68,23 +68,23 @@ description: "Lista de tarefas da SPEC-030 — Menções, reações, citações,
 
 ### Testes da história 1
 
-- [ ] T013 [P] [US1] Teste unitário do emoji (aceitos: emoji simples, tom de pele, junção, bandeira, teclado; recusados: letra, número, espaço, mais de 16 pontos) em `services/chat-api/tests/unit/test_reaction_emoji.py`
-- [ ] T014 [P] [US1] Teste unitário das regras de reação (uma por pessoa, troca, repetição sem mudança, mensagem excluída, conversa só leitura, restrição de perfil, leitor do canal geral) em `services/chat-api/tests/unit/test_reaction_rules.py`
-- [ ] T015 [P] [US1] Teste de contrato de `setMessageReaction`, `removeMessageReaction` e `listMessageReactions` em `services/chat-api/tests/contract/test_reactions_contract.py`
-- [ ] T016 [P] [US1] Teste de contrato do evento `message.reactionsUpdated` contra o AsyncAPI em `services/chat-api/tests/contract/test_reactions_event_contract.py`
-- [ ] T017 [US1] Testes de integração dos cenários 1.1 (contagem para todos), 1.2 (tocar de novo retira), 1.3 (lista de quem reagiu), 1.4 (leitor do canal geral reage) e 1.5 (troca de emoji), mais o 404 de mensagem de antes da entrada, em `services/chat-api/tests/integration/test_reactions_flow.py`
-- [ ] T018 [US1] Teste de integração do SC-001: tempo entre a resposta do `PUT` e a chegada do evento a três conexões, p95 abaixo de 500 ms, em `services/chat-api/tests/integration/test_reactions_latency.py`
-- [ ] T019 [P] [US1] Teste de integração: o expurgo da mensagem apaga as reações (N13) em `services/chat-api/tests/integration/test_reactions_purge.py`
+- [X] T013 [P] [US1] Teste unitário do emoji (aceitos: emoji simples, tom de pele, junção, bandeira, teclado; recusados: letra, número, espaço, mais de 16 pontos) em `services/chat-api/tests/unit/test_reaction_emoji.py`
+- [X] T014 [P] [US1] Teste unitário das regras de reação (uma por pessoa, troca, repetição sem mudança, mensagem excluída, conversa só leitura, restrição de perfil, leitor do canal geral) em `services/chat-api/tests/unit/test_reaction_rules.py`
+- [X] T015 [P] [US1] Teste de contrato de `setMessageReaction`, `removeMessageReaction` e `listMessageReactions` em `services/chat-api/tests/contract/test_reactions_contract.py`
+- [X] T016 [P] [US1] Teste de contrato do evento `message.reactionsUpdated` contra o AsyncAPI em `services/chat-api/tests/contract/test_reactions_event_contract.py`
+- [X] T017 [US1] Testes de integração dos cenários 1.1 (contagem para todos), 1.2 (tocar de novo retira), 1.3 (lista de quem reagiu), 1.4 (leitor do canal geral reage) e 1.5 (troca de emoji), mais o 404 de mensagem de antes da entrada, em `services/chat-api/tests/integration/test_reactions_flow.py`
+- [X] T018 [US1] Teste de integração do SC-001: tempo entre a resposta do `PUT` e a chegada do evento a três conexões, p95 abaixo de 500 ms, em `services/chat-api/tests/integration/test_reactions_latency.py`
+- [X] T019 [P] [US1] Teste de integração: o expurgo da mensagem apaga as reações (N13) em `services/chat-api/tests/integration/test_reactions_purge.py`
 
 ### Implementação da história 1
 
-- [ ] T020 [P] [US1] Criar a validação do emoji e as regras de quem reage (`data-model.md` `message_reactions.emoji`) em `services/chat-api/src/chat_api/domain/reaction.py`
-- [ ] T021 [P] [US1] Criar o repositório de reações (gravar com `ON CONFLICT (message_id, user_id)`, conforme `data-model.md` `message_reactions.message_id` e `message_reactions.user_id`; `data-model.md` `message_reactions.created_at` atualizado na troca; retirar, agregar por mensagem em lote, listar por cursor) em `services/chat-api/src/chat_api/infrastructure/postgres_reaction_repository.py`
-- [ ] T022 [US1] Implementar os casos de uso `setMessageReaction`, `removeMessageReaction` e `listMessageReactions` em `services/chat-api/src/chat_api/application/reaction_service.py` (depende de T020 e T021)
-- [ ] T023 [US1] Implementar o fanout de `message.reactionsUpdated` depois do commit, só a quem lê a mensagem (R2) em `services/chat-api/src/chat_api/application/reaction_fanout.py`
-- [ ] T024 [US1] Implementar as rotas e os esquemas em `services/chat-api/src/chat_api/api/routes/reactions.py` e `services/chat-api/src/chat_api/api/schemas/reactions.py`
-- [ ] T025 [P] [US1] Aplicativo: modelo e serviço de reações (real e mock) em `apps/mobile/src/features/chat/reaction-model.js` e `apps/mobile/src/services/chat/reactions-service{,.api,.mock}.js`
-- [ ] T026 [US1] Aplicativo: ações da mensagem (CHAT 30.01), seletor de emojis (30.02), barra de reações (30.05) e lista de quem reagiu (30.04), com o evento em tempo real e o estado sem conexão (30.21), em `apps/mobile/src/features/chat/components/{MessageActions,ReactionBar,ReactionSheet,EmojiPicker}/`
+- [X] T020 [P] [US1] Criar a validação do emoji e as regras de quem reage (`data-model.md` `message_reactions.emoji`) em `services/chat-api/src/chat_api/domain/reaction.py`
+- [X] T021 [P] [US1] Criar o repositório de reações (gravar com `ON CONFLICT (message_id, user_id)`, conforme `data-model.md` `message_reactions.message_id` e `message_reactions.user_id`; `data-model.md` `message_reactions.created_at` atualizado na troca; retirar, agregar por mensagem em lote, listar por cursor) em `services/chat-api/src/chat_api/infrastructure/postgres_reaction_repository.py`
+- [X] T022 [US1] Implementar os casos de uso `setMessageReaction`, `removeMessageReaction` e `listMessageReactions` em `services/chat-api/src/chat_api/application/reaction_service.py` (depende de T020 e T021)
+- [X] T023 [US1] Implementar o fanout de `message.reactionsUpdated` depois do commit, só a quem lê a mensagem (R2) em `services/chat-api/src/chat_api/application/reaction_fanout.py`
+- [X] T024 [US1] Implementar as rotas e os esquemas em `services/chat-api/src/chat_api/api/routes/reactions.py` e `services/chat-api/src/chat_api/api/schemas/reactions.py`
+- [X] T025 [P] [US1] Aplicativo: modelo e serviço de reações (real e mock) em `apps/mobile/src/features/chat/reaction-model.js` e `apps/mobile/src/services/chat/reactions-service{,.api,.mock}.js`
+- [X] T026 [US1] Aplicativo: ações da mensagem (CHAT 30.01), seletor de emojis (30.02), barra de reações (30.05) e lista de quem reagiu (30.04), com o evento em tempo real e o estado sem conexão (30.21), em `apps/mobile/src/features/chat/components/{MessageActions,ReactionBar,ReactionSheet,EmojiPicker}/`
 - [ ] T027 [US1] Aplicativo: implementar o seletor de emoji com a opção que o Tech Lead aprovar (biblioteca ou lista própria); dependência nova volta ao Tech Lead como ajuste do plano (princípio IX), e a escolha vai na descrição do PR
 - [ ] T028 [US1] Conferir tela por tela com os frames CHAT 30.01, 30.02, 30.04, 30.05 e 30.21 pelo MCP do Figma e registrar o resultado na descrição do PR (`AGENTS.md`, regra 8); lembrar que "Copiar texto" e "Buscar emoji" dependem da PO
 

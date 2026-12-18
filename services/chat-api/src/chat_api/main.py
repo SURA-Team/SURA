@@ -35,6 +35,7 @@ from chat_api.api.routes import (
     link_previews,
     messages,
     participants,
+    reactions,
     realtime,
     saved_messages,
 )
@@ -91,6 +92,8 @@ def create_app(realtime_factory: RealtimeFactory = default_realtime_runtime) -> 
     application.include_router(directory.router)
     application.include_router(internal.router)
     application.include_router(saved_messages.router)
+    # SPEC-030: reacoes.
+    application.include_router(reactions.router)
 
     @application.middleware("http")
     async def propagate_correlation_id(

@@ -41,6 +41,7 @@ from chat_api.domain.receipts import DeliveryStatus, conversation_has_receipts
 
 if TYPE_CHECKING:
     from chat_api.application.pinned_fanout import PinnedFanout
+    from chat_api.application.reaction_fanout import ReactionFanout
 
 NOTICE_MESSAGE = "message"
 NOTICE_CLOSE_USER = "closeUser"
@@ -66,6 +67,9 @@ class MessageFanout:
     # SPEC-034: distribuicao das fixadas, ligada pelo `realtime_runtime` (aviso
     # `pinnedMessages`).
     pinned: PinnedFanout | None = None
+    # SPEC-030: distribuicao das reacoes (aviso `reactionsUpdated`), ligada pelo
+    # `realtime_runtime`.
+    reactions: ReactionFanout | None = None
 
     def __init__(
         self,
@@ -108,6 +112,8 @@ class MessageFanout:
             await self._updated.on_notice(payload)
         elif notice_type == NOTICE_RECEIPTS and self._receipts is not None:
             await self._receipts.on_notice(payload)
+        elif notice_type == "reactionsUpdated" and self.reactions is not None:
+            await self.reactions.on_notice(payload)
 
     async def deliver(
         self, conversation_id: str, message_id: str, correlation_id: str | None

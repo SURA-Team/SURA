@@ -28,6 +28,9 @@ from chat_api.infrastructure.postgres_message_version_repository import (
 from chat_api.infrastructure.postgres_pinned_message_repository import (
     PostgresPinnedMessageRepository,
 )
+from chat_api.infrastructure.postgres_reaction_repository import (
+    PostgresReactionRepository,
+)
 from chat_api.infrastructure.postgres_realtime_repository import (
     PostgresRealtimeRepository,
 )
@@ -64,4 +67,5 @@ class PostgresUnitOfWork:
                 link_previews=PostgresLinkPreviewRepository(session),
                 message_versions=PostgresMessageVersionRepository(session),
                 receipts=PostgresReceiptRepository(session),
+                reactions=PostgresReactionRepository(session),
             )

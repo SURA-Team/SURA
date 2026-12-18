@@ -764,6 +764,16 @@ na prévia; editar a excluída responde 404 `MESSAGE_NOT_FOUND`, e excluir de
 novo devolve o aviso. Cada mudança chega como `message.updated` a quem entrou
 na conversa até o envio. Nos testes, `Date.now` adiantado passa do prazo.
 
+Reações (SPEC-030): `reactions-service.mock.js` guarda uma reação por pessoa
+por mensagem; o mesmo emoji de novo não muda nada nem gera evento, outro troca,
+e a retirada sem reação não faz nada. Reage quem participa hoje, inclusive quem
+só lê o canal geral; a conversa só leitura e a 1 pra 1 com a restrição recebem
+409, a mensagem excluída ou invisível 404 e o emoji inválido 400 (validação
+mínima: até 16 pontos de código, sem letra, espaço, controle nem só dígitos). Cada
+mudança chega como `message.reactionsUpdated` aos participantes de hoje, e
+`listConversationMessages` traz `reactions` com o `reactedByMe` de quem pergunta.
+Os testes chamam `resetReactionsMock` junto com `resetChatMock`.
+
 Status de entrega e leitura (SPEC-025): o mock guarda o recibo de cada
 mensagem e destinatário, fora dos canais, e devolve `deliveryStatus` só nas
 mensagens do próprio colaborador; no grupo, também `readCount` e

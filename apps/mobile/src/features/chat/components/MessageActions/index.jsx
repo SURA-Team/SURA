@@ -5,6 +5,8 @@ import Icon from "@/components/ui/Icon";
 import { colors, fontVariants } from "@/theme";
 
 const NO_INSETS = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
+// O aviso do topo fica logo abaixo do cabeçalho do app e da conversa (CHAT 30.21).
+const TOP_NOTICE_OFFSET = 140;
 
 /**
  * Ações da mensagem no toque longo (SPEC-034, T015; CHAT 34.01 e 34.02): uma
@@ -37,16 +39,21 @@ const NO_INSETS = Object.freeze({ top: 0, right: 0, bottom: 0, left: 0 });
  *   badge?: { icon: string, text: string },
  *   note?: string }[]} props.sections
  * @param {import("react").ReactNode} [props.preview] a mensagem como aparece na conversa.
+ * @param {import("react").ReactNode} [props.header] SPEC-030 (T026; CHAT 30.01):
+ *   as reações rápidas, no topo da folha, abaixo do puxador. Com o cabeçalho,
+ *   o menu abre mesmo sem item.
+ * @param {string} [props.topNotice] SPEC-030 (CHAT 30.21): o aviso no topo da
+ *   tela, como o de sem internet.
  * @param {() => void} props.onClose
  */
-export default function MessageActions({ message, sections = [], preview, onClose }) {
+export default function MessageActions({ message, sections = [], preview, header, topNotice, onClose }) {
   // Sem o provedor (testes), a folha usa só o espaço do frame.
   const insets = useContext(SafeAreaInsetsContext) ?? NO_INSETS;
   const shown = sections.filter((section) => section.items?.length || section.note);
   const withItems = shown.filter((section) => section.items?.length);
   const notes = shown.map((section) => section.note).filter(Boolean);
   const badges = withItems.map((section) => section.badge).filter(Boolean);
-  const visible = Boolean(message) && withItems.length > 0;
+  const visible = Boolean(message) && (withItems.length > 0 || Boolean(header));
 
   function choose(item) {
     onClose?.();
@@ -56,6 +63,12 @@ export default function MessageActions({ message, sections = [], preview, onClos
   return (
     <Modal animationType="fade" onRequestClose={onClose} statusBarTranslucent transparent visible={visible}>
       <Pressable accessibilityLabel="Fechar ações da mensagem" onPress={onClose} style={styles.overlay}>
+        {topNotice ? (
+          <View accessibilityLiveRegion="polite" style={[styles.topNotice, { top: insets.top + TOP_NOTICE_OFFSET }]}>
+            <Icon color={colors.surface.default} name="wifi-off" size={18} />
+            <Text style={styles.topNoticeText}>{topNotice}</Text>
+          </View>
+        ) : null}
         {preview ? (
           <View pointerEvents="none" style={styles.preview}>
             {preview}
@@ -69,6 +82,7 @@ export default function MessageActions({ message, sections = [], preview, onClos
           style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 32) }]}
         >
           <View style={styles.handle} />
+          {header}
           {badges.map((badge) => (
             <View accessibilityLiveRegion="polite" key={badge.text} style={styles.badge}>
               <Icon color={colors.palette.yellow[900]} name={badge.icon} size={16} />
@@ -189,6 +203,28 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     ...fontVariants.inter.semiBold,
     color: colors.palette.yellow[900],
+  },
+  // Aviso no topo da tela (SPEC-030, CHAT 30.21).
+  topNotice: {
+    position: "absolute",
+    left: 12,
+    right: 12,
+    maxWidth: 696,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: colors.palette.grey[700],
+  },
+  topNoticeText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.regular,
+    color: colors.surface.default,
   },
   pressed: { opacity: 0.72 },
   // Sem frame do item indisponível: o esmaecido dos botões desabilitados.

@@ -24,6 +24,7 @@ from sqlalchemy import (
     Uuid,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from chat_api.infrastructure.database.base import Base
@@ -263,6 +264,30 @@ class MessageModel(Base):
         Index("uq_messages_author_client_id", "author_user_id", "client_message_id", unique=True),
         # Lotes do expurgo (SPEC-026, pesquisa R7).
         Index("ix_messages_created_at", "created_at"),
+        # SPEC-030 (migracao `chat030`): citar e responder em thread sao excludentes (N6).
+        CheckConstraint(
+            "reply_to_message_id IS NULL OR thread_root_id IS NULL",
+            name="ck_messages_reply_or_thread",
+        ),
+        CheckConstraint(
+            "(kind = 'sticker') = (sticker_id IS NOT NULL)"
+            " AND (kind <> 'sticker' OR body IS NULL)",
+            name="ck_messages_sticker",
+        ),
+        CheckConstraint(
+            "(kind = 'taskCreated') = (task_id IS NOT NULL)"
+            " AND (task_id IS NULL) = (task_title IS NULL)"
+            " AND (kind <> 'taskCreated' OR body IS NULL)",
+            name="ck_messages_task_notice",
+        ),
+        CheckConstraint("mentions IS NULL OR kind = 'text'", name="ck_messages_mentions_text"),
+        Index(
+            "ix_messages_thread",
+            "conversation_id",
+            "thread_root_id",
+            "seq",
+            postgresql_where=text("thread_root_id IS NOT NULL"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -284,6 +309,14 @@ class MessageModel(Base):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     deleted_by_user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     deletion_reason: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # SPEC-030 (modelo de dados, "Colunas novas em `messages`"). Citacao e thread sem chave
+    # estrangeira: a citada ou a raiz podem ser expurgadas antes (pesquisa R9).
+    mentions: Mapped[list[dict[str, object]] | None] = mapped_column(JSONB, nullable=True)
+    reply_to_message_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True)
+    thread_root_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True)
+    sticker_id: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    task_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    task_title: Mapped[str | None] = mapped_column(String(200), nullable=True)
 
 
 class RealtimeTicketModel(Base):
@@ -554,3 +587,44 @@ class MessageReceiptModel(Base):
     )
     delivered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class MessageReactionModel(Base):
+    """Reacao de uma pessoa a uma mensagem (SPEC-030, `message_reactions`): uma por pessoa
+    por mensagem, pela chave (N1). O expurgo da mensagem leva a reacao (`ON DELETE CASCADE`)."""
+
+    __tablename__ = "message_reactions"
+    __table_args__ = (
+        CheckConstraint(
+            "char_length(emoji) BETWEEN 1 AND 16", name="ck_message_reactions_emoji_length"
+        ),
+        Index("ix_message_reactions_message_emoji", "message_id", "emoji"),
+        Index(
+            "ix_message_reactions_message_created",
+            "message_id",
+            text("created_at DESC"),
+            "user_id",
+        ),
+    )
+
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("messages.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    emoji: Mapped[str] = mapped_column(String(32), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class TaskNoticeModel(Base):
+    """Aviso "Fulano criou a tarefa X" ja publicado numa conversa (SPEC-030,
+    `task_notices`): um por tarefa e conversa (N9)."""
+
+    __tablename__ = "task_notices"
+    __table_args__ = (Index("ix_task_notices_message", "message_id"),)
+
+    conversation_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    task_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("messages.id", ondelete="CASCADE"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

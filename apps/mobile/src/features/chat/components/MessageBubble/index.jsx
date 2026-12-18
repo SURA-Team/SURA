@@ -20,6 +20,7 @@ import { MESSAGE_DELIVERY_STATUS } from "@/services/chat/chat-types";
 import { colors, fontVariants } from "@/theme";
 import ChangeRefusal from "./ChangeRefusal";
 import MessageNotice from "./MessageNotice";
+import ReactionBar from "@/features/chat/components/ReactionBar";
 
 // Largura máxima do balão no frame de 390 pontos (CHAT 24.01).
 const BUBBLE_MAX_WIDTH = 274;
@@ -131,6 +132,13 @@ export const OPEN_LINK_ACTION = Object.freeze({ name: "openLink", label: "Abrir 
  * status.
  *
  * @param {boolean} [props.showDelivery]
+ *
+ * SPEC-030 (T026; CHAT 30.05): as reações abaixo do balão (`ReactionBar`).
+ * `onToggleReaction(emoji)` reage ou retira; `onOpenReactions(emoji)` abre quem
+ * reagiu. O aviso de mensagem excluída não mostra reações.
+ *
+ * @param {(emoji: string) => void} [props.onToggleReaction]
+ * @param {(emoji: string) => void} [props.onOpenReactions]
  */
 export default function MessageBubble({
   message,
@@ -150,6 +158,8 @@ export default function MessageBubble({
   deletionRefusal,
   onOpenInfo,
   showDelivery = true,
+  onToggleReaction,
+  onOpenReactions,
 }) {
   const authorName = isOwn ? "Você" : counterpartNameOf(message.author);
   const inactiveAuthor = message.author?.status === "inactive";
@@ -262,6 +272,14 @@ export default function MessageBubble({
             </View>
           </Bubble>
         )}
+        {!notice ? (
+          <ReactionBar
+            isOwn={isOwn}
+            onOpenList={onOpenReactions}
+            onToggle={onToggleReaction}
+            reactions={message.reactions}
+          />
+        ) : null}
         {isFailed ? (
           <View accessibilityLiveRegion="polite" style={styles.failure}>
             <Icon color={colors.palette.red[700]} name="alert-circle" size={14} />

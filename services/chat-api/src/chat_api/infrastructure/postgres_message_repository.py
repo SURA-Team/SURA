@@ -159,7 +159,11 @@ class PostgresMessageRepository:
         if parsed is None or not ranges:
             return assemble(query, [], [])
         visible = select(MessageModel).where(
-            MessageModel.conversation_id == parsed, _within(ranges)
+            MessageModel.conversation_id == parsed,
+            _within(ranges),
+            # SPEC-030 (N6 e N7): a resposta em thread fica fora da lista principal e sai
+            # so em `listThreadMessages`.
+            MessageModel.thread_root_id.is_(None),
         )
         split = query.split
 
@@ -226,6 +230,8 @@ class PostgresMessageRepository:
                         WHERE l.conversation_id = v.conversation_id
                           AND l.seq > v.after_seq
                           AND (v.up_to_seq IS NULL OR l.seq <= v.up_to_seq)
+                          -- SPEC-030 (N7): a resposta em thread nao e a previa.
+                          AND l.thread_root_id IS NULL
                         ORDER BY l.seq DESC
                         LIMIT 1
                     ) AS m ON TRUE
@@ -239,6 +245,8 @@ class PostgresMessageRepository:
                                    WHERE u.conversation_id = v.conversation_id
                                      AND u.seq > GREATEST(v.after_seq, v.last_read_seq)
                                      AND u.author_user_id <> :user_id
+                                     -- SPEC-030 (N7): nem conta como nao lida.
+                                     AND u.thread_root_id IS NULL
                                )
                            ) AS has_unread
                     FROM v
@@ -472,7 +480,25 @@ def _to_message(model: MessageModel) -> Message:
         deleted_at=model.deleted_at,
         deleted_by_user_id=model.deleted_by_user_id,
         deletion_reason=_deletion_reason(model.deletion_reason),
+        **message_extra_fields(model),
     )
+
+
+def message_extra_fields(model: MessageModel) -> dict[str, object]:
+    """Colunas da SPEC-030 (modelo de dados, "Colunas novas em `messages`")."""
+
+    return {
+        "mentions": tuple(model.mentions) if model.mentions is not None else None,
+        "reply_to_message_id": _optional_str(model.reply_to_message_id),
+        "thread_root_id": _optional_str(model.thread_root_id),
+        "sticker_id": model.sticker_id,
+        "task_id": model.task_id,
+        "task_title": model.task_title,
+    }
+
+
+def _optional_str(value: uuid.UUID | None) -> str | None:
+    return str(value) if value is not None else None
 
 
 def _deletion_reason(value: str | None) -> DeletionReason | None:

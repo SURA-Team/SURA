@@ -177,3 +177,13 @@ export const SAVED_MESSAGES_ERROR_CODES = Object.freeze({
 export const SAVED_MESSAGES_REALTIME_EVENT = Object.freeze({
   PINNED_MESSAGES_UPDATED: "conversation.pinnedMessagesUpdated",
 });
+
+// --- SPEC-030: reações -------------------------------------------------------
+
+/** Evento do Contrato WebSocket do Chat que a SPEC-030 acrescenta para as reações (pesquisa, R2). */
+export const REACTIONS_REALTIME_EVENT = Object.freeze({
+  REACTIONS_UPDATED: "message.reactionsUpdated",
+});
+
+/** Tamanho máximo do emoji de `SetReactionInput`, em pontos de código (pesquisa, R1). */
+export const REACTION_EMOJI_MAX_CODE_POINTS = 16;

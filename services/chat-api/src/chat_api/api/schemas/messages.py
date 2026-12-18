@@ -15,6 +15,7 @@ as conexoes do autor, e "Informacoes da mensagem" (`MessageInfo`).
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
@@ -40,6 +41,7 @@ from chat_api.application.receipt_service import MessageInfoView, MessageRecipie
 from chat_api.domain.link_preview import AttachedLinkPreview
 from chat_api.domain.message import BODY_MAX_LENGTH, Message, MessageKind
 from chat_api.domain.message_window import WindowFieldError, WindowQuery, window_query
+from chat_api.domain.reaction import ReactionCount
 from chat_api.domain.receipts import DeliveryStatus
 from chat_api.settings import DEFAULT_MESSAGE_EDIT_WINDOW_SECONDS
 
@@ -98,7 +100,7 @@ class MessagesQuery(StrictModel):
 
 
 def present_message(view: MessageView) -> dict[str, Any]:
-    return _message_body(
+    body = _message_body(
         view.message,
         view.author,
         view.show_client_message_id,
@@ -108,6 +110,16 @@ def present_message(view: MessageView) -> dict[str, Any]:
         read_count=view.read_count,
         recipients_count=view.recipients_count,
     )
+    # SPEC-030 (T008): a excluida sai so com a lista fechada da SPEC-031 (ADR-059).
+    if view.reactions and not view.message.is_deleted:
+        body["reactions"] = [present_reaction_summary(item) for item in view.reactions]
+    return body
+
+
+def present_reaction_summary(item: Any) -> dict[str, Any]:
+    """`MessageReactionSummary` (SPEC-030)."""
+
+    return {"emoji": item.emoji, "count": item.count, "reactedByMe": item.reacted_by_me}
 
 
 def present_message_info(view: MessageInfoView) -> dict[str, Any]:
@@ -267,6 +279,28 @@ def _datetime(value: datetime) -> str:
 
 
 MESSAGE_UPDATED = "message.updated"
+REACTIONS_UPDATED = "message.reactionsUpdated"
+
+
+def reactions_updated_event(
+    conversation_id: str,
+    message_id: str,
+    counts: Sequence[ReactionCount],
+    actor_user_id: str,
+    emoji: str | None,
+) -> dict[str, Any]:
+    """`message.reactionsUpdated` (SPEC-030, R2): as contagens em ordem, sem
+    `reactedByMe`, e quem mudou, com o emoji que ficou (nulo ao retirar)."""
+
+    return _event(
+        REACTIONS_UPDATED,
+        {
+            "conversationId": conversation_id,
+            "messageId": message_id,
+            "reactions": [{"emoji": c.emoji, "count": c.count} for c in counts],
+            "actor": {"userId": actor_user_id, "emoji": emoji},
+        },
+    )
 
 
 def message_updated_event(

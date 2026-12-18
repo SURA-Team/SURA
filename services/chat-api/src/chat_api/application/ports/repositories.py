@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 from typing import Any, Protocol
 
 from chat_api.application.ports.link_preview import LinkPreviewRepository
@@ -26,6 +27,7 @@ from chat_api.domain.member import MemberState
 from chat_api.domain.message import DeletionReason, Message, MessageKind
 from chat_api.domain.message_window import MessageWindow, WindowMode
 from chat_api.domain.participation import LeftReason, Participation, SeqRange
+from chat_api.domain.reaction import ReactionCount, ReactionRow
 from chat_api.domain.realtime import IssuedTicket, TicketGrant
 from chat_api.domain.receipts import ParticipationPeriod, Receipt
 from chat_api.domain.saved_messages import PinDuration, ViewerMarks
@@ -582,6 +584,8 @@ class Repositories:
     message_versions: MessageVersionRepository
     # SPEC-025 (T009): recibos de entrega e leitura.
     receipts: ReceiptRepository
+    # SPEC-030 (T021): reacoes as mensagens.
+    reactions: ReactionRepository
 
 
 class UnitOfWork(Protocol):
@@ -753,4 +757,53 @@ class MessageReader(Protocol):
         Ate o merge da SPEC-026, so o periodo vigente, com o filtro da SPEC-024; a SPEC-026
         troca pela leitura dos periodos dela.
         """
+        ...
+
+
+# SPEC-030: reacoes (modelo de dados, `message_reactions`; pesquisa R1).
+
+
+class ReactionChange(StrEnum):
+    """O que a gravacao da reacao mudou."""
+
+    SET = "set"
+    CHANGE = "change"
+    UNCHANGED = "unchanged"
+
+
+@dataclass(frozen=True, slots=True)
+class ReactionPageRecord:
+    """Pagina de quem reagiu, da reacao mais recente para a mais antiga."""
+
+    items: tuple[ReactionRow, ...]
+    has_more: bool
+
+
+class ReactionRepository(Protocol):
+    """Reacoes das mensagens (`message_reactions`), uma por pessoa por mensagem."""
+
+    def save(self, message_id: str, user_id: str, emoji: str) -> ReactionChange:
+        """Grava ou troca a reacao na mesma instrucao; o mesmo emoji nao muda nada."""
+        ...
+
+    def delete(self, message_id: str, user_id: str) -> bool:
+        """Retira; devolve False se a pessoa nao tinha reacao."""
+        ...
+
+    def counts_for(self, message_ids: Sequence[str]) -> dict[str, list[ReactionCount]]:
+        """Totais por emoji de cada mensagem, em uma consulta; sem reacao, fora do dicionario."""
+        ...
+
+    def mine_for(self, user_id: str, message_ids: Sequence[str]) -> dict[str, str]:
+        """O emoji da pessoa em cada mensagem a que reagiu."""
+        ...
+
+    def list_page(
+        self,
+        message_id: str,
+        emoji: str | None,
+        after: tuple[datetime, str] | None,
+        limit: int,
+    ) -> ReactionPageRecord:
+        """`after` e o cursor `(created_at, user_id)` da ultima reacao vista."""
         ...

@@ -28,6 +28,8 @@ from chat_api.main import create_app
 BASE = "/api/v1/chat/conversations"
 # Marcacoes da mensagem da SPEC-034 (fixar, favoritar e categorizar): nao leem versoes.
 SAVED_MARKS = ("pin", "favorite", "categories")
+# SPEC-030: reacao, quem reagiu, thread e a referencia da origem de tarefa, sem texto antigo.
+SPEC030_RESOURCES = ("reaction", "reactions", "thread", "reference")
 # Nomes que indicariam versao anterior, historico de texto ou texto original.
 FORBIDDEN_FIELD = re.compile(
     r"version|previous|original|history.*body|body.*history|oldBody|edits$", re.IGNORECASE
@@ -75,7 +77,8 @@ def test_nenhuma_rota_do_contrato_nem_do_servico_le_versoes() -> None:
     message_path = "/chat/conversations/{conversationId}/messages/{messageId}"
     message_resources = [p for p in contract_paths if "{messageId}" in p]
     assert sorted(message_resources) == sorted(
-        [message_path, f"{message_path}/info"] + [f"{message_path}/{mark}" for mark in SAVED_MARKS]
+        [message_path, f"{message_path}/info"]
+        + [f"{message_path}/{mark}" for mark in SAVED_MARKS + SPEC030_RESOURCES]
     )
 
 

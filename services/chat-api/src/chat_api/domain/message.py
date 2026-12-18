@@ -75,6 +75,14 @@ class MessageKind(StrEnum):
     tipos acrescentam valores aqui; o banco nao tem `CHECK` da lista (plano, N12)."""
 
     TEXT = "text"
+    # SPEC-030 (T1): figurinha do pacote fixo (N8) e aviso de tarefa criada (N9).
+    STICKER = "sticker"
+    TASK_CREATED = "taskCreated"
+
+
+# Tipos que o aparelho manda em `sendMessage`. `taskCreated` so nasce de
+# `publishTaskNotice` (N9); `sticker` entra com o `stickerId` da historia 4 (T061).
+SENDABLE_KINDS: frozenset[MessageKind] = frozenset({MessageKind.TEXT})
 
 
 class DeletionReason(StrEnum):
@@ -117,6 +125,14 @@ class Message:
     deleted_at: datetime | None = None
     deleted_by_user_id: str | None = None
     deletion_reason: DeletionReason | None = None
+    # SPEC-030 (modelo de dados, "Colunas novas em `messages`"). Na mensagem excluida
+    # ficam no objeto, como `body`; quem monta a resposta usa a lista fechada de campos.
+    mentions: tuple[dict[str, object], ...] | None = None
+    reply_to_message_id: str | None = None
+    thread_root_id: str | None = None
+    sticker_id: str | None = None
+    task_id: str | None = None
+    task_title: str | None = None
 
     @property
     def is_deleted(self) -> bool:
@@ -155,6 +171,9 @@ def validate_send_input(kind: str | None, body: str | None) -> tuple[MessageKind
     """
 
     parsed = parse_kind(kind)
+    if parsed not in SENDABLE_KINDS:
+        # SPEC-030: o aviso de tarefa nao e enviado pelo aparelho (N9).
+        raise InvalidMessageKindError("kind")
     if parsed is MessageKind.TEXT:
         if body is None:
             raise InvalidMessageBodyError(BodyProblem.EMPTY)

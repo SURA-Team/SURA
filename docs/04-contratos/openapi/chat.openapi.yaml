@@ -1175,7 +1175,7 @@ paths:
       tags: [Reações, respostas e tarefas]
       summary: Reagir a uma mensagem ou trocar a reação
       operationId: setMessageReaction
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: >-
         Participação vigente na conversa; vale também para quem só lê o canal geral
         (DEC-003 q2). Não vale na conversa só leitura nem na 1 pra 1 com a restrição de
@@ -1224,7 +1224,7 @@ paths:
       tags: [Reações, respostas e tarefas]
       summary: Retirar a própria reação
       operationId: removeMessageReaction
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: A mesma de `setMessageReaction`.
       description: |
         Retira a reação do colaborador (CHAT 30.04). Sem reação dele, HTTP 204 sem mudança
@@ -1251,7 +1251,7 @@ paths:
       tags: [Reações, respostas e tarefas]
       summary: Listar quem reagiu a uma mensagem
       operationId: listMessageReactions
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: nenhuma; exige apenas autenticação e participação vigente na conversa
       description: |
         Quem reagiu, com o emoji de cada um (CHAT 30.04), da reação mais recente para a

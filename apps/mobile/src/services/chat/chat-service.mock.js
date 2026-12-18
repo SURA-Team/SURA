@@ -64,6 +64,7 @@ import {
   syncMockSavedMessage,
   withMockViewerMarks,
 } from "./saved-messages-service.mock";
+import { withMockReactions } from "./reactions-service.mock";
 
 // Mock de cliente do Serviço de Chat (SPEC-022, ADR-021), com o comportamento
 // mínimo do contrato `chat.openapi.yaml`: participação vigente, canais
@@ -517,6 +518,11 @@ function isListed(conversation, viewerId) {
 // --- Apresentação ----------------------------------------------------------
 
 /** `ChatProfile`: nome, cargo e propriedade, nunca telefone nem e-mail (DEC-003 q3). */
+/** `ChatProfile` do colega, para o mock das reações (SPEC-030), que não lê o estado deste mock. */
+export function mockChatProfileOf(userId) {
+  return profileOf(userId);
+}
+
 function profileOf(userId) {
   const member = members.get(userId);
   if (!member) return { id: userId, name: "Colaborador", status: "inactive" };
@@ -1541,7 +1547,9 @@ export async function listConversationMessages(
   recordImplicitDelivery(conversation, viewerId, page.items[page.items.length - 1]?.seq ?? 0);
 
   return {
-    items: page.items.map((item) => withMockViewerMarks(presentMessage(item, viewerId), viewerId)),
+    items: page.items.map((item) =>
+      withMockReactions(withMockViewerMarks(presentMessage(item, viewerId), viewerId), viewerId),
+    ),
     hasMore: page.hasMore,
     hasMoreBefore: page.hasMoreBefore,
     hasMoreAfter: page.hasMoreAfter,

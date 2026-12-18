@@ -47,6 +47,7 @@ from chat_api.domain.conversation import (
     SameParticipantDirectConversationError,
 )
 from chat_api.domain.message import InvalidMessageBodyError, InvalidMessageKindError
+from chat_api.domain.reaction import InvalidEmojiError
 from chat_api.domain.saved_messages import InvalidCategoryNameError
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
@@ -236,6 +237,11 @@ def register_error_handlers(app: FastAPI) -> None:
         del request, exc
         return validation_error_response([{"loc": ("body", "kind")}])
 
+    async def on_invalid_emoji(request: Request, exc: InvalidEmojiError) -> JSONResponse:
+        # SPEC-030 (T024): emoji recusado, sem ecoar o valor (ADR-011).
+        del request, exc
+        return validation_error_response([{"loc": ("body", "emoji")}])
+
     async def on_message_not_found(request: Request, exc: MessageNotFoundError) -> JSONResponse:
         del request, exc
         return error_response(
@@ -290,6 +296,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(MessageClientIdConflictError, on_client_id_conflict)
     app.add_exception_handler(InvalidMessageBodyError, on_invalid_body)
     app.add_exception_handler(InvalidMessageKindError, on_invalid_kind)
+    app.add_exception_handler(InvalidEmojiError, on_invalid_emoji)
     app.add_exception_handler(MessageNotFoundError, on_message_not_found)
     app.add_exception_handler(MessageWindowExpiredError, on_window_expired)
     app.add_exception_handler(DependencyUnavailableError, on_unavailable)

@@ -20,9 +20,11 @@ import useMessageChangeActions, {
   offlineNoticeOfSection,
 } from "@/features/chat/components/MessageActions/change-sections";
 import { messageInfoSectionOf } from "@/features/chat/components/MessageActions/info-section";
+import ReactionRow from "@/features/chat/components/MessageActions/reaction-row";
 import useSavedMessageActions from "@/features/chat/components/MessageActions/saved-sections";
 import MessageBubble from "@/features/chat/components/MessageBubble";
 import PinnedBanner from "@/features/chat/components/PinnedBanner";
+import ReactionSheet from "@/features/chat/components/ReactionSheet";
 import { AuthorizeBanner, RequestFooter } from "@/features/chat/components/RequestParts";
 import {
   CANNOT_WRITE_NOTICE,
@@ -71,6 +73,8 @@ import useFavoriteMessage from "@/features/chat/useFavoriteMessage";
 import usePinnedMessages from "@/features/chat/usePinnedMessages";
 import useMessageDeletion, { DELETION_KIND } from "@/features/chat/useMessageDeletion";
 import useMessageEditDraft from "@/features/chat/useMessageEditDraft";
+import useMessageReactions from "@/features/chat/useMessageReactions";
+import { myReactionOf } from "@/features/chat/reaction-model";
 import useRealtimeStatus, { RECEIPTS_OFFLINE_NOTICE } from "@/features/chat/useRealtimeStatus";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
@@ -179,6 +183,9 @@ function flushedNoticeOf(count) {
  * autorizar a continuação (CHAT 23.17 e 23.18). Sem conexão, essas ações ficam
  * bloqueadas (CHAT 23.20).
  */
+// Aviso do CHAT 30.21 nas ações da mensagem sem conexão (SPEC-030).
+const REACTIONS_OFFLINE_NOTICE = "Sem internet. Reagir, mencionar e criar tarefa voltam quando a internet voltar.";
+
 export default function ConversationScreen() {
   const routeParams = useLocalSearchParams();
   const { id, created } = routeParams;
@@ -351,6 +358,32 @@ export default function ConversationScreen() {
       ]
     : [];
   const changeSection = actionSections.find((section) => section.id === CHANGE_SECTION_ID);
+  // Reações (SPEC-030, T026; CHAT 30.01, 30.04, 30.05 e 30.21). Reage quem
+  // participa hoje, inclusive quem só lê o canal geral (DEC-003 q2), fora da
+  // conversa só leitura e da 1 pra 1 com a restrição de perfil (N12); sem
+  // conexão, a fileira fica esmaecida e o aviso do CHAT 30.21 aparece.
+  const reactions = useMessageReactions(conversationId, context, messages.patchMessage, { onRefused: reload });
+  const reactsHere = Boolean(
+    conversation &&
+      !isFormerParticipant(conversation) &&
+      !conversation.readOnly &&
+      !conversation.viewer?.publishRestriction,
+  );
+  const [reactionList, setReactionList] = useState(null);
+  const openReactions = useCallback((message, emoji) => setReactionList({ messageId: message.id, emoji }), []);
+  const closeReactions = useCallback(() => setReactionList(null), []);
+  const reactionListMessage = reactionList
+    ? (messages.messages.find((item) => item.id === reactionList.messageId) ?? null)
+    : null;
+  const { toggle: toggleReaction, remove: removeReaction } = reactions;
+  const chooseQuickReaction = useCallback(
+    (emoji) => {
+      const message = actionsMessage;
+      closeActions();
+      toggleReaction(message, emoji);
+    },
+    [actionsMessage, closeActions, toggleReaction],
+  );
 
   // A conversa aberta não fica como não lida na lista, e abri-la conta como
   // interação para a conexão em tempo real (pesquisa, R9; ADR-043, item 4).
@@ -560,6 +593,8 @@ export default function ConversationScreen() {
             onLongPressMessage={isFormerParticipant(conversation) ? undefined : setActionsMessage}
             // SPEC-026: quem não participa mais também não abre as informações.
             onOpenMessageInfo={isGroup && !isFormerParticipant(conversation) ? openMessageInfo : undefined}
+            onOpenReactions={isFormerParticipant(conversation) ? undefined : openReactions}
+            onToggleReaction={reactsHere && !isOffline ? toggleReaction : undefined}
             onRetry={messages.retry}
             onRetryOlder={messages.loadBefore}
             onSendAsNew={edit.sendAsNew}
@@ -603,8 +638,14 @@ export default function ConversationScreen() {
       ) : null}
       {showsComposer ? <Composer context={context} edit={edit} isOffline={isOffline} onSend={messages.send} /> : null}
       <MessageActions
+        header={
+          actionsMessage && reactsHere ? (
+            <ReactionRow disabled={isOffline} mine={myReactionOf(actionsMessage)} onChoose={chooseQuickReaction} />
+          ) : null
+        }
         message={actionsMessage}
         onClose={closeActions}
+        topNotice={actionsMessage && isOffline ? REACTIONS_OFFLINE_NOTICE : undefined}
         preview={
           actionsMessage ? (
             <MessageBubble
@@ -617,6 +658,22 @@ export default function ConversationScreen() {
           ) : null
         }
         sections={actionSections}
+      />
+      <ReactionSheet
+        context={context}
+        conversationId={conversationId}
+        initialEmoji={reactionList?.emoji ?? null}
+        key={reactionList ? `${reactionList.messageId}:${reactionList.emoji}` : "fechada"}
+        message={reactionListMessage}
+        onClose={closeReactions}
+        onRemoveMine={
+          reactsHere && !isOffline && reactionListMessage
+            ? () => {
+                closeReactions();
+                removeReaction(reactionListMessage);
+              }
+            : undefined
+        }
       />
       {savedActions.overlays}
       {/* Na solicitação, a confirmação é a de arquivar ou excluir; quem a recebe ainda não
