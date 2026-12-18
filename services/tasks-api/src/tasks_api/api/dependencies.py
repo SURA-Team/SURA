@@ -27,6 +27,7 @@ from tasks_api.application.errors import PermissionDeniedError
 from tasks_api.application.get_task import GetTask
 from tasks_api.application.list_assignee_options import ListAssigneeOptions
 from tasks_api.application.list_my_tasks import ListMyTasks
+from tasks_api.application.list_search_assignees import ListSearchAssignees
 from tasks_api.application.ports.audit_trail import AuditTrail
 from tasks_api.application.ports.job_titles import JobTitles
 from tasks_api.application.ports.organizational_manager import OrganizationalManagers
@@ -36,8 +37,10 @@ from tasks_api.application.ports.permission_resolver import (
 )
 from tasks_api.application.ports.photo_urls import PhotoUrls
 from tasks_api.application.ports.repositories import UnitOfWork
+from tasks_api.application.ports.search_log import SearchLog
 from tasks_api.application.ports.user_directory import UserDirectory
 from tasks_api.application.return_task import ReturnTask
+from tasks_api.application.search_tasks import SearchTasks
 from tasks_api.application.task_people import TaskPeople
 from tasks_api.application.update_task import UpdateTask
 from tasks_api.domain.permissions import Principal
@@ -63,6 +66,7 @@ from tasks_api.infrastructure.database import (
     create_session_factory,
 )
 from tasks_api.infrastructure.postgres_unit_of_work import PostgresUnitOfWork
+from tasks_api.infrastructure.search_log import StructuredSearchLog
 from tasks_api.settings import DependencySettings, TasksSettings, load_tasks_settings
 
 CORRELATION_ID_STATE = "correlation_id"
@@ -215,6 +219,32 @@ def get_list_my_tasks(
     clock: Annotated[Callable[[], datetime], Depends(get_clock)],
 ) -> ListMyTasks:
     return ListMyTasks(unit_of_work, people, time_zone=settings.time_zone, now=clock)
+
+
+@lru_cache
+def get_search_log() -> SearchLog:
+    return StructuredSearchLog(env=get_tasks_settings().sura_env)
+
+
+def get_search_tasks(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    people: Annotated[TaskPeople, Depends(get_task_people)],
+    search_log: Annotated[SearchLog, Depends(get_search_log)],
+    settings: Annotated[TasksSettings, Depends(get_tasks_settings)],
+    clock: Annotated[Callable[[], datetime], Depends(get_clock)],
+) -> SearchTasks:
+    return SearchTasks(
+        unit_of_work, people, search_log, time_zone=settings.time_zone, now=clock
+    )
+
+
+def get_list_search_assignees(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
+    photos: Annotated[PhotoUrls, Depends(get_photo_urls)],
+    search_log: Annotated[SearchLog, Depends(get_search_log)],
+) -> ListSearchAssignees:
+    return ListSearchAssignees(unit_of_work, users, photos, search_log)
 
 
 def get_change_task_status(

@@ -13,6 +13,12 @@ import {
   TASK_DUE_GROUPS,
   TASK_ERROR_CODES,
   TASK_RETURN_REASON_MAX_LENGTH,
+  TASK_SEARCH_DUE,
+  TASK_SEARCH_MAX_LENGTH,
+  TASK_SEARCH_MIN_LENGTH,
+  TASK_SEARCH_PAGE_SIZE,
+  TASK_SEARCH_SCOPES,
+  TASK_SEARCH_STATUS,
   TASK_SECTIONS,
   TASK_STATUS,
   TASK_TITLE_MAX_LENGTH,
@@ -36,6 +42,10 @@ import {
 // `listMyTasks`, a `version` de cada tarefa e as alterações, com 404 para quem
 // não vê a tarefa, 409 para a ação que não cabe, 428 sem versão e 412 com a
 // versão antiga. "Hoje" e o atraso são os do aparelho, só no mock.
+//
+// Busca (SPEC-039): o texto sem acento e sem caixa, pelo começo das palavras, só
+// no que quem pede vê, com os filtros e a ordem do servidor. `scope = team`
+// responde 403 `TASK_TEAM_NOT_MANAGER`, como o servidor até a SPEC-038.
 //
 // `context` é `{ roles, userId }` de quem pergunta; na API, o servidor o obtém
 // do token. As permissões vêm do papel, pelas fixtures de permissões.
@@ -688,4 +698,207 @@ export async function listAssigneeOptions({ search, page, pageSize } = {}, conte
   const result = paginate(colleagues, requestedPage, size);
 
   return { items: result.items.map(presentOption), pagination: result.pagination };
+}
+
+// --- Busca (SPEC-039) ----------------------------------------------------------
+
+const SEARCH_STATUS_MAX_ITEMS = 4;
+
+/** Palavras do texto sem acento e sem caixa, com os símbolos como espaço (D2). */
+function searchWordsOf(value = "") {
+  return normalizeSearchValue(value)
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .split(" ")
+    .filter(Boolean);
+}
+
+function teamNotManager() {
+  return error(403, TASK_ERROR_CODES.TASK_TEAM_NOT_MANAGER, "Você não é gestor de uma equipe.");
+}
+
+function readScope(scope) {
+  if (scope === undefined || scope === TASK_SEARCH_SCOPES.MINE) return TASK_SEARCH_SCOPES.MINE;
+  if (scope === TASK_SEARCH_SCOPES.TEAM) throw teamNotManager();
+  throw validationError("scope", REASONS.INVALID_FORMAT);
+}
+
+function readPage(page, pageSize) {
+  const requestedPage = readPositiveInteger(page, 1);
+  if (requestedPage === null) throw validationError("page", REASONS.INVALID_FORMAT);
+  const size = readPositiveInteger(pageSize, TASK_SEARCH_PAGE_SIZE, PAGE_SIZE_MAX);
+  if (size === null) throw validationError("pageSize", REASONS.INVALID_FORMAT);
+
+  return { requestedPage, size };
+}
+
+/** Confere os parâmetros de `searchTasks` na ordem do servidor. */
+function validateSearch({ q, status = [], assigneeId, due, dueFrom, dueTo }) {
+  if (q !== undefined && (typeof q !== "string" || q.length < TASK_SEARCH_MIN_LENGTH || q.length > TASK_SEARCH_MAX_LENGTH)) {
+    throw validationError("q", REASONS.INVALID_FORMAT);
+  }
+  const statuses = Array.isArray(status) ? status : [status];
+  if (
+    statuses.length > SEARCH_STATUS_MAX_ITEMS ||
+    statuses.some((value) => !Object.values(TASK_SEARCH_STATUS).includes(value)) ||
+    new Set(statuses).size !== statuses.length
+  ) {
+    throw validationError("status", REASONS.INVALID_FORMAT);
+  }
+  if (assigneeId !== undefined && !isIdentifier(assigneeId)) {
+    throw validationError("assigneeId", REASONS.INVALID_FORMAT);
+  }
+  if (due !== undefined && !Object.values(TASK_SEARCH_DUE).includes(due)) {
+    throw validationError("due", REASONS.INVALID_FORMAT);
+  }
+  if (dueFrom !== undefined && !isRealDate(dueFrom)) {
+    throw validationError("dueFrom", REASONS.INVALID_FORMAT);
+  }
+  if (dueTo !== undefined && !isRealDate(dueTo)) {
+    throw validationError("dueTo", REASONS.INVALID_FORMAT);
+  }
+  if (due !== undefined && (dueFrom !== undefined || dueTo !== undefined)) {
+    throw validationError("due", REASONS.INVALID_FORMAT);
+  }
+  if (dueFrom !== undefined && dueTo !== undefined && dueTo < dueFrom) {
+    throw validationError("dueTo", REASONS.INVALID_FORMAT);
+  }
+  const hasFilter =
+    statuses.length > 0 ||
+    [assigneeId, due, dueFrom, dueTo].some((value) => value !== undefined);
+  if (q === undefined && !hasFilter) throw validationError("q", REASONS.REQUIRED);
+
+  return { terms: q === undefined ? null : [...new Set(searchWordsOf(q))], statuses };
+}
+
+/** O que quem pede vê pela regra de `getTask`: sem a excluída. */
+function visibleTasks(userId) {
+  return [...tasks.values()].filter(
+    (task) => !task.deletedAt && [task.createdById, task.assigneeId].includes(userId),
+  );
+}
+
+function addDays(isoDay, days) {
+  const [year, month, day] = isoDay.split("-").map(Number);
+
+  return isoDate(new Date(year, month - 1, day + days));
+}
+
+function matchesDue(task, due, now) {
+  const today = isoDate(now);
+  if (due === TASK_SEARCH_DUE.OVERDUE) return isOverdue(task, now);
+  if (due === TASK_SEARCH_DUE.TODAY) return task.dueDate === today;
+  if (due === TASK_SEARCH_DUE.NEXT_7_DAYS) {
+    return Boolean(task.dueDate) && task.dueDate >= today && task.dueDate <= addDays(today, 7);
+  }
+
+  return !task.dueDate;
+}
+
+function compareSearch(a, b) {
+  const aDone = a.status === TASK_STATUS.DONE;
+  const bDone = b.status === TASK_STATUS.DONE;
+  if (aDone !== bDone) return aDone ? 1 : -1;
+  if (aDone) return b.completedAt.localeCompare(a.completedAt);
+  // Sem prazo, no fim; sem hora, o fim do dia.
+  const key = (task) => (task.dueDate ? `${task.dueDate}T${task.dueTime ?? "24:00"}` : "\uffff");
+
+  return key(a).localeCompare(key(b));
+}
+
+/** `TaskSearchItem`: o bloco e as duas pessoas, com o nome (D8). */
+function presentSearchItem(task, userId, now) {
+  const view = {
+    id: task.id,
+    title: task.title,
+    status: task.status,
+    reminder: task.createdById === task.assigneeId,
+    returned: isReturned(task),
+    overdue: isOverdue(task, now),
+    version: task.version,
+    box: boxOf(task, userId),
+  };
+
+  return assignPresent(view, {
+    dueDate: task.dueDate,
+    dueTime: task.dueTime,
+    completedAt: task.completedAt,
+    createdBy: personOf(task.createdById),
+    assignee: personOf(task.assigneeId),
+  });
+}
+
+/** `searchTasks`: busca por texto e filtros no que quem pede vê. */
+export async function searchTasks(params = {}, context = {}) {
+  await mockLatency();
+  requireAccess(context, PERMISSIONS.TASKS_READ);
+
+  readScope(params.scope);
+  const { terms, statuses } = validateSearch(params);
+  const { requestedPage, size } = readPage(params.page, params.pageSize);
+
+  const now = new Date();
+  const found = visibleTasks(context.userId)
+    .filter((task) => {
+      if (terms !== null) {
+        const words = searchWordsOf(`${task.title} ${task.description ?? ""}`);
+        if (!terms.length || !terms.every((term) => words.some((word) => word.startsWith(term)))) {
+          return false;
+        }
+      }
+      if (
+        statuses.length &&
+        !statuses.some((value) =>
+          value === TASK_SEARCH_STATUS.RETURNED ? isReturned(task) : task.status === value,
+        )
+      ) {
+        return false;
+      }
+      if (params.assigneeId !== undefined && task.assigneeId !== params.assigneeId) return false;
+      if (params.due !== undefined && !matchesDue(task, params.due, now)) return false;
+      if (params.dueFrom !== undefined && !(task.dueDate && task.dueDate >= params.dueFrom)) {
+        return false;
+      }
+
+      return params.dueTo === undefined || Boolean(task.dueDate && task.dueDate <= params.dueTo);
+    })
+    .sort(compareSearch);
+
+  const result = paginate(found, requestedPage, size);
+
+  return {
+    items: result.items.map((task) => presentSearchItem(task, context.userId, now)),
+    pagination: result.pagination,
+  };
+}
+
+/** `listSearchAssignees`: quem é responsável do que quem pede vê, pelo nome (D7). */
+export async function listSearchAssignees({ scope, search, page, pageSize } = {}, context = {}) {
+  await mockLatency();
+  requireAccess(context, PERMISSIONS.TASKS_READ);
+
+  readScope(scope);
+  if (
+    search !== undefined &&
+    search !== "" &&
+    (typeof search !== "string" ||
+      search.length < TASK_SEARCH_MIN_LENGTH ||
+      search.length > TASK_SEARCH_MAX_LENGTH)
+  ) {
+    throw validationError("search", REASONS.INVALID_FORMAT);
+  }
+  const { requestedPage, size } = readPage(page, pageSize);
+
+  const term = normalizeSearchValue(search ?? "");
+  const ids = new Set(visibleTasks(context.userId).map((task) => task.assigneeId).filter(Boolean));
+  const people = [...ids]
+    .map((id) => members.get(id))
+    .filter((member) => member?.name && (!term || normalizeSearchValue(member.name).includes(term)))
+    .sort((a, b) => collator.compare(a.name, b.name) || a.id.localeCompare(b.id));
+
+  const result = paginate(people, requestedPage, size);
+
+  return {
+    items: result.items.map((member) => ({ id: member.id, name: member.name })),
+    pagination: result.pagination,
+  };
 }

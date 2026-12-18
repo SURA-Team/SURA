@@ -1,19 +1,44 @@
-"""Repositorio PostgreSQL de `tasks` (data-model.md da SPEC-035 e da SPEC-036)."""
+"""Repositorio PostgreSQL de `tasks` (data-model.md da SPEC-035, da SPEC-036 e da SPEC-039).
+
+O texto buscavel (`search_text`, SPEC-039, D2) sai do titulo e da descricao na propria
+gravacao, em `add` e em `save_if_version`: toda tarefa criada ou editada ja o tem, na mesma
+transacao, sem somar `version`. As tarefas antigas recebem o texto pela rotina de
+preenchimento (`jobs/backfill_search_text.py`).
+"""
 
 from __future__ import annotations
 
 import uuid
 from dataclasses import replace
 from datetime import date, datetime, time
+from typing import Any
 
-from sqlalchemy import ColumnElement, and_, case, func, or_, select, update
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    and_,
+    case,
+    false,
+    func,
+    literal_column,
+    or_,
+    select,
+    update,
+)
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from tasks_api.application.errors import PreconditionFailedError, TaskNotFoundError
 from tasks_api.application.ports.repositories import DuplicateIdempotencyKeyError
 from tasks_api.domain.my_tasks import BoxCounts, TaskBox, TaskSection
+from tasks_api.domain.search_text import search_document, tsquery
 from tasks_api.domain.task import SourceType, Task, TaskSource, TaskStatus
+from tasks_api.domain.task_search import (
+    LocalNow,
+    SearchDue,
+    SearchFilters,
+    SearchStatus,
+)
 from tasks_api.infrastructure.database.models import TaskModel
 
 IDEMPOTENCY_CONSTRAINT = "uq_tasks_created_by_idempotency"
@@ -37,7 +62,11 @@ EDITABLE_COLUMNS = (
     "returned_by",
     "returned_at",
     "return_reason",
+    # Acompanha o titulo e a descricao (SPEC-039, D2).
+    "search_text",
 )
+# Limite de responsaveis distintos do filtro da busca (SPEC-039, D7).
+SEARCH_ASSIGNEES_LIMIT = 500
 
 
 class PostgresTaskRepository:
@@ -204,6 +233,89 @@ class PostgresTaskRepository:
         return BoxCounts(*row)
 
 
+    def search_visible(
+        self,
+        actor_id: str,
+        filters: SearchFilters,
+        *,
+        local_now: LocalNow,
+        page: int,
+        page_size: int,
+    ) -> list[Task]:
+        """Uma pagina da busca no que `actor_id` ve (SPEC-039, D3, D5 e D6).
+
+        As abertas primeiro, do prazo mais cedo ao mais tarde, com o prazo sem hora no fim
+        do dia e as sem prazo no fim; depois as concluidas, da mais recente para a mais
+        antiga. O `id` desempata, para nenhum item se repetir nem faltar entre as paginas.
+        """
+
+        is_open = _is_open()
+        query = _search_query(select(TaskModel), actor_id, filters, local_now).order_by(
+            TaskModel.status == TaskStatus.DONE.value,
+            case((is_open, TaskModel.due_date)).asc().nulls_last(),
+            case((is_open, TaskModel.due_time)).asc().nulls_last(),
+            TaskModel.completed_at.desc().nulls_last(),
+            TaskModel.created_at,
+            TaskModel.id,
+        )
+        rows = self._session.execute(
+            query.limit(page_size).offset((page - 1) * page_size)
+        ).scalars()
+        return [_to_task(row) for row in rows]
+
+    def count_visible(
+        self, actor_id: str, filters: SearchFilters, *, local_now: LocalNow
+    ) -> int:
+        """Quantos resultados a busca tem, com os mesmos filtros de `search_visible`."""
+
+        query = _search_query(select(func.count()), actor_id, filters, local_now)
+        return self._session.execute(query.select_from(TaskModel)).scalar_one()
+
+    def visible_assignee_ids(self, actor_id: str) -> list[str]:
+        """Os responsaveis distintos das tarefas que `actor_id` ve, ate 500 (SPEC-039, D7).
+
+        Sem o texto e sem os outros filtros; a devolvida, sem responsavel, nao entra.
+        """
+
+        rows = self._session.execute(
+            select(TaskModel.assignee_id)
+            .where(_visible_to(actor_id), TaskModel.assignee_id.is_not(None))
+            .distinct()
+            .order_by(TaskModel.assignee_id)
+            .limit(SEARCH_ASSIGNEES_LIMIT)
+        ).scalars()
+        return [assignee_id for assignee_id in rows if assignee_id is not None]
+
+    def list_without_search_text(self, *, after_id: str | None, limit: int) -> list[Task]:
+        """Tarefas ainda sem texto buscavel, na ordem do `id`, depois de `after_id`.
+
+        Para a rotina de preenchimento (SPEC-039, D2): a ordem pelo `id` garante que cada
+        passagem avanca, mesmo se uma tarefa do lote mudar no meio.
+        """
+
+        query = select(TaskModel).where(TaskModel.search_text.is_(None))
+        if after_id is not None:
+            query = query.where(TaskModel.id > uuid.UUID(after_id))
+        rows = self._session.execute(query.order_by(TaskModel.id).limit(limit)).scalars()
+        return [_to_task(row) for row in rows]
+
+    def fill_search_text(self, task: Task) -> bool:
+        """Grava o texto da tarefa lida, se ela ainda nao o tem.
+
+        Nao toca em `version` nem em `updated_at`. A tarefa editada depois da leitura ja
+        ganhou o texto novo na propria edicao, e a condicao `search_text IS NULL` impede de
+        troca-lo pelo antigo. Devolve se gravou.
+        """
+
+        updated = self._session.execute(
+            update(TaskModel)
+            .where(TaskModel.id == uuid.UUID(task.id), TaskModel.search_text.is_(None))
+            .values(search_text=search_document(task.title, task.description))
+            .returning(TaskModel.id)
+        ).scalar_one_or_none()
+        return updated is not None
+
+
 # Grupos da aberta como numero, na ordem em que aparecem (SPEC-036, D11).
 _OVERDUE, _TODAY, _UPCOMING, _NO_DUE_DATE = range(4)
 
@@ -243,6 +355,82 @@ def _due_group(today: date, now_time: time) -> ColumnElement[int]:
     )
 
 
+# A configuracao do indice `ix_tasks_search_text`, escrita na consulta como no indice, para o
+# planejador usa-lo.
+_SIMPLE = literal_column("'simple'")
+
+
+def _visible_to(actor_id: str) -> ColumnElement[bool]:
+    """O que a pessoa ve pela regra de `getTask` (SPEC-039, D3; DEC-023 e ADR-047).
+
+    Os lembretes dela, as tarefas que criou e as de que e responsavel. O lembrete de outra
+    pessoa nao casa, e a devolvida so casa para quem a criou, porque fica sem responsavel.
+    A excluida nunca entra; a expurgada nem existe mais.
+    """
+
+    return and_(
+        TaskModel.deleted_at.is_(None),
+        or_(TaskModel.created_by == actor_id, TaskModel.assignee_id == actor_id),
+    )
+
+
+def _search_query[QueryT: Select[Any]](
+    query: QueryT, actor_id: str, filters: SearchFilters, local_now: LocalNow
+) -> QueryT:
+    """O alcance e os filtros da busca (data-model.md da SPEC-039, "Consulta de busca")."""
+
+    query = query.where(_visible_to(actor_id))
+    if filters.terms is not None:
+        if not filters.terms:
+            # So simbolos: nenhuma palavra a procurar, nenhum resultado.
+            return query.where(false())
+        query = query.where(
+            TaskModel.search_text.is_not(None),
+            func.to_tsvector(_SIMPLE, TaskModel.search_text).op("@@")(
+                func.to_tsquery(_SIMPLE, tsquery(filters.terms))
+            ),
+        )
+    if filters.statuses:
+        query = query.where(or_(*(_has_status(status) for status in filters.statuses)))
+    if filters.assignee_id is not None:
+        query = query.where(TaskModel.assignee_id == filters.assignee_id)
+    if filters.due is not None:
+        query = query.where(_due_option(filters.due, local_now))
+    if filters.due_from is not None:
+        query = query.where(TaskModel.due_date >= filters.due_from)
+    if filters.due_to is not None:
+        query = query.where(TaskModel.due_date <= filters.due_to)
+    return query
+
+
+def _has_status(status: SearchStatus) -> ColumnElement[bool]:
+    """`returned` e a devolvida, ainda sem responsavel (SPEC-036, D5); os outros, o status."""
+
+    if status is SearchStatus.RETURNED:
+        return TaskModel.returned_at.is_not(None)
+    return TaskModel.status == status.value
+
+
+def _due_option(due: SearchDue, local_now: LocalNow) -> ColumnElement[bool]:
+    """As opcoes rapidas do prazo, no dia e na hora locais (SPEC-039, D5)."""
+
+    today = local_now.today
+    if due is SearchDue.OVERDUE:
+        # A regra de `is_overdue`: so a aberta; sem hora, vence no fim do dia.
+        return and_(
+            _is_open(),
+            or_(
+                TaskModel.due_date < today,
+                and_(TaskModel.due_date == today, TaskModel.due_time < local_now.time),
+            ),
+        )
+    if due is SearchDue.TODAY:
+        return TaskModel.due_date == today
+    if due is SearchDue.NEXT_7_DAYS:
+        return TaskModel.due_date.between(today, local_now.last_upcoming_day)
+    return TaskModel.due_date.is_(None)
+
+
 def _to_row(task: Task) -> dict[str, object]:
     return {
         "id": uuid.UUID(task.id),
@@ -270,6 +458,7 @@ def _to_row(task: Task) -> dict[str, object]:
         "returned_by": task.returned_by,
         "returned_at": task.returned_at,
         "return_reason": task.return_reason,
+        "search_text": search_document(task.title, task.description),
     }
 
 

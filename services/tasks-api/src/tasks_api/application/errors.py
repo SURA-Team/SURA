@@ -25,6 +25,11 @@ class TaskActionNotAllowedError(Exception):
     (HTTP 409 `TASK_ACTION_NOT_ALLOWED`, SPEC-036, D8)."""
 
 
+class TeamNotManagerError(Exception):
+    """`scope = team` pedido por quem nao e gestor organizacional de ninguem (HTTP 403
+    `TASK_TEAM_NOT_MANAGER`, ADR-061, item 4; SPEC-039, D3)."""
+
+
 class PreconditionRequiredError(Exception):
     """A operacao exige o header `If-Match` (HTTP 428 `PRECONDITION_REQUIRED`, ADR-017)."""
 

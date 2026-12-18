@@ -22,9 +22,9 @@ description: "Lista de tarefas da SPEC-039 — Busca e filtros de tarefas"
 
 ## Fase 1: Preparação
 
-- [ ] T001 Conferir `alembic heads` e ajustar o `down_revision` previsto em `services/tasks-api/alembic/versions/20261218_tar004a_task_search.py` (a SPEC-037 também parte de `20261208_tar002a`)
-- [ ] T002 [P] Regenerar o mock do contrato de Tarefas em `infra/compose/mocks/` e acrescentar `searchTasks` e `listSearchAssignees` na fachada e no mock em `apps/mobile/src/services/tasks/`
-- [ ] T032 Criar o job `python-tasks-api` em `.github/workflows/ci.yml` (filtro de mudanças, PostgreSQL 16, `TASKS_TEST_POSTGRES_URL`, `ruff` e `pytest`), no padrão do `python-chat-api`: o CI ainda não roda o `tasks-api`, e a constituição (VI) exige testes e CI verdes. Se a SPEC-037, a 038 ou a 039 já o tiver criado, só conferir. Commit à parte, porque o gancho do Spec Kit não leva `.github/`
+- [X] T001 Conferir `alembic heads` e ajustar o `down_revision` previsto em `services/tasks-api/alembic/versions/20261218_tar004a_task_search.py` (a SPEC-037 também parte de `20261208_tar002a`)
+- [X] T002 [P] Regenerar o mock do contrato de Tarefas em `infra/compose/mocks/` e acrescentar `searchTasks` e `listSearchAssignees` na fachada e no mock em `apps/mobile/src/services/tasks/`
+- [X] T032 Criar o job `python-tasks-api` em `.github/workflows/ci.yml` (filtro de mudanças, PostgreSQL 16, `TASKS_TEST_POSTGRES_URL`, `ruff` e `pytest`), no padrão do `python-chat-api`: o CI ainda não roda o `tasks-api`, e a constituição (VI) exige testes e CI verdes. Se a SPEC-037, a 038 ou a 039 já o tiver criado, só conferir. Commit à parte, porque o gancho do Spec Kit não leva `.github/`
 
 ---
 
@@ -32,10 +32,10 @@ description: "Lista de tarefas da SPEC-039 — Busca e filtros de tarefas"
 
 **⚠️ CRÍTICO**: nenhuma história começa antes desta fase.
 
-- [ ] T003 Migração com `data-model.md` `tasks.search_text` e os índices `ix_tasks_search_text` (GIN, omitido no SQLite) e `ix_tasks_assignee_visible`, em `services/tasks-api/alembic/versions/20261218_tar004a_task_search.py`, com teste em `services/tasks-api/tests/unit/test_alembic_migrations.py`
-- [ ] T004 [P] `search_document` e `search_query` em `services/tasks-api/src/tasks_api/domain/search_text.py`, com os casos de texto da SPEC-033 (1.2: "lampada", "LÂMPADA", "Lâmpada"; símbolo vira espaço; só começo de palavra) em `services/tasks-api/tests/unit/test_search_text.py`
-- [ ] T005 Coluna no modelo (`infrastructure/database/models.py`) e gravação na mesma transação em `create_task.py` e `update_task.py`, sem somar `version`, com teste em `services/tasks-api/tests/unit/test_search_text_writes.py`
-- [ ] T006 Preenchimento das tarefas antigas em `application/backfill_search_text.py` e `jobs/backfill_search_text.py`, em lotes, sem tocar em `version` nem `updated_at`, idempotente, com teste em `services/tasks-api/tests/integration/test_backfill_search_text.py`
+- [X] T003 Migração com `data-model.md` `tasks.search_text` e os índices `ix_tasks_search_text` (GIN, omitido no SQLite) e `ix_tasks_assignee_visible`, em `services/tasks-api/alembic/versions/20261218_tar004a_task_search.py`, com teste em `services/tasks-api/tests/unit/test_alembic_migrations.py`
+- [X] T004 [P] `search_document` e `search_query` em `services/tasks-api/src/tasks_api/domain/search_text.py`, com os casos de texto da SPEC-033 (1.2: "lampada", "LÂMPADA", "Lâmpada"; símbolo vira espaço; só começo de palavra) em `services/tasks-api/tests/unit/test_search_text.py`
+- [X] T005 Coluna no modelo (`infrastructure/database/models.py`) e gravação na mesma transação em `create_task.py` e `update_task.py`, sem somar `version`, com teste em `services/tasks-api/tests/unit/test_search_text_writes.py`
+- [X] T006 Preenchimento das tarefas antigas em `application/backfill_search_text.py` e `jobs/backfill_search_text.py`, em lotes, sem tocar em `version` nem `updated_at`, idempotente, com teste em `services/tasks-api/tests/integration/test_backfill_search_text.py`
 
 **Ponto de verificação**: toda tarefa nova, editada ou antiga tem texto buscável.
 
@@ -47,16 +47,16 @@ description: "Lista de tarefas da SPEC-039 — Busca e filtros de tarefas"
 
 ### Testes
 
-- [ ] T007 [US1] Integração de 1.1, 1.2, 1.4, 1.5, 1.8 e da "origem no Chat não é buscada" em `services/tasks-api/tests/integration/test_search_tasks.py`
-- [ ] T008 [P] [US1] Contrato de `searchTasks`, inclusive 1.1 e 1.3 (400 no campo `q`), em `services/tasks-api/tests/contract/test_search_tasks_contract.py`
-- [ ] T009 [US1] Carga de SC-001 (10 mil visíveis, primeira página em até 2 s), conferindo o uso dos índices com `EXPLAIN`, em `services/tasks-api/tests/integration/test_search_load.py`
+- [X] T007 [US1] Integração de 1.1, 1.2, 1.4, 1.5, 1.8 e da "origem no Chat não é buscada" em `services/tasks-api/tests/integration/test_search_tasks.py`
+- [X] T008 [P] [US1] Contrato de `searchTasks`, inclusive 1.1 e 1.3 (400 no campo `q`), em `services/tasks-api/tests/contract/test_search_tasks_contract.py`
+- [X] T009 [US1] Carga de SC-001 (10 mil visíveis, primeira página em até 2 s), conferindo o uso dos índices com `EXPLAIN`, em `services/tasks-api/tests/integration/test_search_load.py`
 - [ ] T010 [P] [US1] App: 1.3 (orientação do TAR 39.06 sem chamar), 1.6, 1.7, 1.8, descarte de resposta de texto antigo, TAR 39.11 e TAR 39.12 em `apps/mobile/src/features/tasks/__tests__/task-search.test.js`
 
 ### Implementação
 
-- [ ] T011 [US1] Consulta com `scope=mine`, ordem, página e total (`data-model.md`, "Consulta de busca") em `infrastructure/postgres_task_repository.py`
-- [ ] T012 [US1] `application/search_tasks.py`, com `box`, nomes e fotos que degradam, e a rota em `api/routes/search.py`, registrada antes de `/tasks/{taskId}`
-- [ ] T013 [US1] Log com contagens e correlação, sem `q`, título nem nome, sem evento de auditoria (D9), com teste em `services/tasks-api/tests/unit/test_logging.py`
+- [X] T011 [US1] Consulta com `scope=mine`, ordem, página e total (`data-model.md`, "Consulta de busca") em `infrastructure/postgres_task_repository.py`
+- [X] T012 [US1] `application/search_tasks.py`, com `box`, nomes e fotos que degradam, e a rota em `api/routes/search.py`, registrada antes de `/tasks/{taskId}`
+- [X] T013 [US1] Log com contagens e correlação, sem `q`, título nem nome, sem evento de auditoria (D9), com teste em `services/tasks-api/tests/unit/test_logging.py`
 - [ ] T014 [US1] Tela `apps/mobile/src/app/tasks/search.jsx`, modelo com espera de 400 ms em `features/tasks/search/`, `components/TaskSearchItem` e o campo "Buscar tarefas" em `app/tasks/index.jsx` (DEC-052 q2), limitado a 100 caracteres, o `maxLength` de `q` no contrato
 - [ ] T015 [US1] **Conferência com o Figma**: TAR 39.01, 39.04, 39.05, 39.06, 39.11 e 39.12, e o campo em TAR 36.01, pelo MCP, com o resultado no PR
 
@@ -68,9 +68,9 @@ description: "Lista de tarefas da SPEC-039 — Busca e filtros de tarefas"
 
 ### Testes
 
-- [ ] T016 [US2] Integração de 2.1, 2.2, 2.4 (parte `mine`), 2.6, 2.7, da devolvida visível só a quem criou e de SC-002 (o que a busca devolve é o que `getTask` abre) em `services/tasks-api/tests/integration/test_search_scope.py`
+- [X] T016 [US2] Integração de 2.1, 2.2, 2.4 (parte `mine`), 2.6, 2.7, da devolvida visível só a quem criou e de SC-002 (o que a busca devolve é o que `getTask` abre) em `services/tasks-api/tests/integration/test_search_scope.py`
 - [ ] T017 [US2] **Depois do merge da SPEC-038**: integração de 2.3, 2.4 (parte `team`) e da dependência fora (503) em `services/tasks-api/tests/integration/test_search_team_scope.py`
-- [ ] T018 [P] [US2] Contrato de 2.5 (403 `TASK_TEAM_NOT_MANAGER`) e 2.8 (nenhum parâmetro amplia o alcance) em `services/tasks-api/tests/contract/test_search_scope_contract.py`
+- [X] T018 [P] [US2] Contrato de 2.5 (403 `TASK_TEAM_NOT_MANAGER`) e 2.8 (nenhum parâmetro amplia o alcance) em `services/tasks-api/tests/contract/test_search_scope_contract.py`
 - [ ] T019 [P] [US2] App: filtro "Minhas / Equipe" ausente para não gestor (2.5) e presente para gestor em `apps/mobile/src/features/tasks/__tests__/task-search-scope.test.js`
 
 ### Implementação
@@ -85,14 +85,14 @@ description: "Lista de tarefas da SPEC-039 — Busca e filtros de tarefas"
 
 ### Testes
 
-- [ ] T023 [US3] Unitário e integração de 3.1, 3.3, 3.4 e 3.5 (inclusive os 400 de `due` com período e de `dueTo` antes de `dueFrom`), com o relógio injetado, em `services/tasks-api/tests/integration/test_search_filters.py`
-- [ ] T024 [P] [US3] Contrato de `listSearchAssignees` (3.2) e de 3.6 (só filtros; sem nada, 400) em `services/tasks-api/tests/contract/test_search_assignees_contract.py`
+- [X] T023 [US3] Unitário e integração de 3.1, 3.3, 3.4 e 3.5 (inclusive os 400 de `due` com período e de `dueTo` antes de `dueFrom`), com o relógio injetado, em `services/tasks-api/tests/integration/test_search_filters.py`
+- [X] T024 [P] [US3] Contrato de `listSearchAssignees` (3.2) e de 3.6 (só filtros; sem nada, 400) em `services/tasks-api/tests/contract/test_search_assignees_contract.py`
 - [ ] T025 [P] [US3] App: seletor de responsável (3.2), busca só com filtros (3.6) e vazio com "limpar filtros" (3.7) em `apps/mobile/src/features/tasks/__tests__/task-search-filters.test.js`
 
 ### Implementação
 
-- [ ] T026 [US3] Filtros de status, responsável e prazo, no fuso `TASKS_TIME_ZONE`, em `search_tasks.py` e no repositório
-- [ ] T027 [US3] `application/list_search_assignees.py` (até 500 ids distintos, nomes de Usuários, filtro em memória) e a rota em `api/routes/search.py`
+- [X] T026 [US3] Filtros de status, responsável e prazo, no fuso `TASKS_TIME_ZONE`, em `search_tasks.py` e no repositório
+- [X] T027 [US3] `application/list_search_assignees.py` (até 500 ids distintos, nomes de Usuários, filtro em memória) e a rota em `api/routes/search.py`
 - [ ] T028 [US3] `TaskSearchFilters` e `AssigneeFilterPicker` em `apps/mobile/src/features/tasks/components/`, com o período de datas
 - [ ] T029 [US3] **Conferência com o Figma**: TAR 39.07, 39.08 e 39.09, com o resultado no PR
 

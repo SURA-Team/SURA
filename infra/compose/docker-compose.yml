@@ -691,11 +691,16 @@ services:
   # Gerenciamento de Tarefas (SPEC-035). As migrações rodam com o dono do banco,
   # sura_tarefas; o serviço usa sura_tarefas_app, que só tem as permissões dadas pela
   # migração (D12): por isso o tasks-api sobe só o uvicorn, sem o alembic do Dockerfile.
+  # Depois da migração, o texto buscável das tarefas antigas é preenchido (SPEC-039, D2);
+  # repetir a cada subida não muda nada.
   tasks-api-init:
     build: &tasks-api-build
       context: ../..
       dockerfile: infra/docker/tasks-api.Dockerfile
-    command: ["alembic", "upgrade", "head"]
+    command:
+      - sh
+      - -c
+      - alembic upgrade head && python -m tasks_api.jobs.backfill_search_text
     environment: &tasks-api-environment
       # As rotas internas dispensam o token de serviço só em local e test (ADR-031).
       SURA_ENV: local

@@ -15,6 +15,7 @@ from typing import Protocol
 from tasks_api.domain.history import HistoryEntry
 from tasks_api.domain.my_tasks import BoxCounts, TaskBox, TaskSection
 from tasks_api.domain.task import Task
+from tasks_api.domain.task_search import LocalNow, SearchFilters
 
 
 class DuplicateIdempotencyKeyError(Exception):
@@ -89,6 +90,39 @@ class TaskRepository(Protocol):
         completed_since: datetime,
     ) -> BoxCounts:
         """As contagens do bloco inteiro, com os mesmos filtros e grupos de `list_by_box`."""
+        ...
+
+    def search_visible(
+        self,
+        actor_id: str,
+        filters: SearchFilters,
+        *,
+        local_now: LocalNow,
+        page: int,
+        page_size: int,
+    ) -> list[Task]:
+        """Uma pagina da busca no que `actor_id` ve, sem as excluidas (SPEC-039, D3 a D6).
+
+        As abertas pelo prazo, com as sem prazo no fim, e depois as concluidas, da mais
+        recente para a mais antiga, inclusive as de mais de 30 dias.
+        """
+        ...
+
+    def count_visible(self, actor_id: str, filters: SearchFilters, *, local_now: LocalNow) -> int:
+        """Quantos resultados `search_visible` tem com os mesmos filtros."""
+        ...
+
+    def visible_assignee_ids(self, actor_id: str) -> list[str]:
+        """Os responsaveis distintos do que `actor_id` ve, ate 500 (SPEC-039, D7)."""
+        ...
+
+    def list_without_search_text(self, *, after_id: str | None, limit: int) -> list[Task]:
+        """Tarefas sem texto buscavel, pelo `id`, depois de `after_id` (SPEC-039, D2)."""
+        ...
+
+    def fill_search_text(self, task: Task) -> bool:
+        """Grava o texto da tarefa se ela ainda nao o tem, sem tocar em `version` nem em
+        `updated_at`; devolve se gravou."""
         ...
 
 

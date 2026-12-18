@@ -17,6 +17,7 @@ from sura_common.logging import install_access_log_filter, redact_query_values
 from sura_common.service_auth import ServiceTokenProvider, ServiceTokenUnavailableError
 
 from tasks_api.application.errors import DependencyUnavailableError
+from tasks_api.application.ports.search_log import SearchLogEntry
 from tasks_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from tasks_api.infrastructure.clients.dependency_failure_log import (
     HTTP_STATUS,
@@ -26,6 +27,7 @@ from tasks_api.infrastructure.clients.dependency_failure_log import (
 )
 from tasks_api.infrastructure.clients.internal_http import InternalHttpCaller
 from tasks_api.infrastructure.json_logging import json_stdout_logger
+from tasks_api.infrastructure.search_log import StructuredSearchLog
 
 TOKEN = "eyJhbGciOiJSUzI1NiJ9.segredo.assinatura"
 NAME = "Ana Souza"
@@ -260,3 +262,38 @@ def test_identificador_do_servico_e_o_do_plano() -> None:
     )
 
     assert TASKS_SERVICE_ID == SERVICE_ID
+
+
+# Log da busca (SPEC-039, T013; D9)
+
+
+def test_d9_o_log_da_busca_leva_contagens_e_correlacao_sem_texto_nem_nome() -> None:
+    capture = Capture()
+    logger = logging.getLogger("tests.tasks.search_log")
+    logger.handlers = [capture]
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+
+    StructuredSearchLog(env="test", logger=logger).record(
+        SearchLogEntry(
+            operation="searchTasks",
+            scope="mine",
+            filters=("q", "assigneeId"),
+            results=3,
+            latency_ms=12,
+            correlation_id="corr-9",
+        )
+    )
+
+    (record,) = capture.records
+    assert record["eventType"] == "tasks_search"
+    assert record["service"] == "tasks-api"
+    assert record["correlationId"] == "corr-9"
+    assert (record["operation"], record["scope"], record["filters"]) == (
+        "searchTasks",
+        "mine",
+        ["q", "assigneeId"],
+    )
+    assert (record["results"], record["latencyMs"]) == (3, 12)
+    # Sem campo para o texto, o titulo ou o nome: a entrada nem os recebe.
+    assert not {"q", "query", "title", "name", "search"} & set(record)

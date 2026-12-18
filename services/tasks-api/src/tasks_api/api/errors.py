@@ -25,6 +25,7 @@ from tasks_api.application.errors import (
     PreconditionRequiredError,
     TaskActionNotAllowedError,
     TaskNotFoundError,
+    TeamNotManagerError,
 )
 from tasks_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -51,6 +52,8 @@ TASK_NOT_FOUND_CODE = "TASK_NOT_FOUND"
 TASK_NOT_FOUND_MESSAGE = "Tarefa não encontrada."
 TASK_ACTION_NOT_ALLOWED_CODE = "TASK_ACTION_NOT_ALLOWED"
 TASK_ACTION_NOT_ALLOWED_MESSAGE = "Esta ação não está disponível para esta tarefa."
+TASK_TEAM_NOT_MANAGER_CODE = "TASK_TEAM_NOT_MANAGER"
+TASK_TEAM_NOT_MANAGER_MESSAGE = "Você não é gestor de uma equipe."
 PRECONDITION_FAILED_CODE = "PRECONDITION_FAILED"
 PRECONDITION_FAILED_MESSAGE = (
     "A tarefa foi alterada por outra pessoa. Recarregue e tente novamente."
@@ -176,6 +179,15 @@ def register_error_handlers(app: FastAPI) -> None:
             TASK_ACTION_NOT_ALLOWED_MESSAGE,
         )
 
+    async def on_team_not_manager(request: Request, exc: TeamNotManagerError) -> JSONResponse:
+        # `details` vazio: nao ha permissao a informar (excecao do ADR-019, `TeamForbidden`).
+        del request, exc
+        return error_response(
+            status.HTTP_403_FORBIDDEN,
+            TASK_TEAM_NOT_MANAGER_CODE,
+            TASK_TEAM_NOT_MANAGER_MESSAGE,
+        )
+
     async def on_precondition_failed(
         request: Request, exc: PreconditionFailedError
     ) -> JSONResponse:
@@ -222,6 +234,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(PermissionDeniedError, on_forbidden)
     app.add_exception_handler(TaskNotFoundError, on_task_not_found)
     app.add_exception_handler(TaskActionNotAllowedError, on_action_not_allowed)
+    app.add_exception_handler(TeamNotManagerError, on_team_not_manager)
     app.add_exception_handler(PreconditionFailedError, on_precondition_failed)
     app.add_exception_handler(PreconditionRequiredError, on_precondition_required)
     app.add_exception_handler(DependencyUnavailableError, on_unavailable)

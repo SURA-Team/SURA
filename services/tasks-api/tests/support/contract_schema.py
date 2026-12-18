@@ -122,3 +122,18 @@ def _check_string(value: Any, schema: dict[str, Any], path: str) -> Iterator[str
             yield f"{path}: nao e URI"
     except ValueError:
         yield f"{path}: formato {fmt} invalido"
+
+
+def assert_validation_error(response: Response) -> dict[str, Any]:
+    """HTTP 400 `VALIDATION_ERROR`, com a mensagem dos exemplos do contrato; devolve o
+    `details` (SPEC-039)."""
+
+    assert response.status_code == 400, response.text
+    assert_matches(response.json(), "Error")
+    examples = _contract()["components"]["responses"]["ValidationError"]["content"][
+        "application/json"
+    ]["examples"]
+    expected = next(iter(examples.values()))["value"]["error"]
+    error = response.json()["error"]
+    assert (error["code"], error["message"]) == (expected["code"], expected["message"])
+    return error["details"]
