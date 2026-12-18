@@ -867,6 +867,53 @@ categorias não têm evento.
 O código não diverge do contrato nas operações das mensagens fixadas, favoritas
 e categorias.
 
+## Notificações
+
+`src/services/notifications/notifications-service.js` consome as sete operações
+públicas do
+[Contrato OpenAPI de Notificações](../../../docs/04-contratos/openapi/notificacoes.openapi.yaml)
+([SPEC-040](../../../specs/040-notificacoes-do-sura/spec.md)) pela API real ou
+pelo mock. Todas as chamadas são autenticadas, e quem pergunta vem do access
+token. A operação interna `publishNotifications` é dos serviços emissores e não
+existe no app.
+
+| Função | Operação |
+| --- | --- |
+| `listNotifications` | `GET /notifications`, com `cursor` e `limit` (padrão 30) |
+| `getNotificationUnreadSummary` | `GET /notifications/unread-summary` |
+| `listUnreadNotificationItems` | `GET /notifications/unread-items`, com `module` |
+| `markNotificationsAsRead` | `POST /notifications/read`, com `notificationIds` ou `items`, nunca os dois |
+| `markAllNotificationsAsRead` | `POST /notifications/read-all` |
+| `registerPushDevice` | `PUT /notifications/push-device` |
+| `removePushDevice` | `POST /notifications/push-device/remove` |
+
+Comportamento do app:
+
+- **Sino e central.** O `NotificationsProvider` pede o resumo ao entrar, ao
+  voltar ao primeiro plano, ao reconectar, quando chega um push com o app aberto
+  e quando a tela principal de um módulo abre, no máximo uma vez a cada 30 s,
+  nunca por temporizador (toda chamada autenticada renova a inatividade da
+  sessão, ADR-005). Depois de marcar como lido, o contador vem da resposta. Os
+  textos, o lido e o destino vêm do servidor.
+- **Toque.** `notification-targets.js` confere o item no serviço do módulo
+  (`getFile` ou `getMyProfile`) antes de navegar: 404 ou 403 abre o NOTIF 40.10;
+  sem conexão ou outro erro, abre a tela do item, que trata o estado. O arquivo
+  recusado abre a tela de recusado sem consultar o arquivo.
+- **Registro do aparelho.** `push-registration.js` envia o `deviceIdentifier`
+  (o mesmo do login), a plataforma e o token nativo do FCM ou do APNs depois do
+  login, a cada volta ao primeiro plano e quando o sistema troca o token; com a
+  permissão negada, remove o registro. No logout, remove o registro desta
+  execução antes de apagar os tokens, esperando no máximo 3 s, sem prender o
+  logout numa falha.
+- **Push com o app aberto.** `notification-handler.js` esconde o push do item
+  que está na tela, informado por `useOpenNotificationItem`, e o aviso é marcado
+  como lido por `markNotificationsAsRead` com `items`.
+- **Envio de arquivos.** `FileUploadFlow` gera um `uploadBatchId` por envio
+  confirmado e o manda em `createFile`, igual em todos os arquivos do envio,
+  para o Serviço de Notificações agrupar os avisos de verificação.
+
+O código não diverge do contrato nas operações de Notificações.
+
 ## Sessão e refresh
 
 Validades, rotação e revogação estão definidas no
@@ -963,3 +1010,4 @@ código ainda precisa mudar.
 | 2026-12-09 | Revisão da SPEC-013 com os frames PROP 13.01 a 13.30: `jobTitleName` e `linkPropertyName` nos responsáveis, nos candidatos e nos responsáveis que ficam do 409 do principal; `details.properties` no 409 do último responsável; escolha do novo principal depois do primeiro envio, com `primaryManagers` no reenvio (research D10 a D12) | Só campos opcionais a mais; sem impacto nas operações existentes |
 | 2026-12-14 | Formatação e prévia de links no Chat: `createLinkPreview`, `getLinkPreviewImage` e `linkPreviewId` opcional em `sendMessage` (SPEC-032) | Compatível: operações novas e campos opcionais |
 | 2026-12-14 | Mensagens fixadas, favoritas e categorias: as 11 operações da tag "Mensagens fixadas e salvas", `pinnedMessages` e `viewer.canPinMessages` em `getConversation`, `viewerMarks` nas mensagens e o evento `conversation.pinnedMessagesUpdated` (SPEC-034) | Compatível: operações novas e campos opcionais |
+| 2026-12-17 | Notificações: as sete operações públicas do contrato de Notificações, e `uploadBatchId` opcional em `createFile` (SPEC-040) | Compatível: operações novas e campo opcional |

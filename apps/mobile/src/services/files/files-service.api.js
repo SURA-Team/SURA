@@ -66,12 +66,13 @@ export async function getFilePreviewUrl(fileId) {
 }
 
 // `createFile`: primeira etapa do envio em duas etapas (ADR-015).
-export async function createFile({ name, contentType, sizeBytes, purpose }) {
+// `uploadBatchId` junta os arquivos de um mesmo envio num aviso só (SPEC-040, D5).
+export async function createFile({ name, contentType, sizeBytes, purpose, uploadBatchId }) {
   return apiRequest("/files", {
     method: "POST",
     authenticated: true,
     // `undefined` sai no `JSON.stringify`: campos ausentes não vão no corpo.
-    body: { name, contentType, sizeBytes, purpose },
+    body: { name, contentType, sizeBytes, purpose, uploadBatchId },
   });
 }
 

@@ -181,6 +181,13 @@ Fachada dos serviços (escolhe a implementação)
   lista, com o aviso em `LIST_NOTICE_OPTIONS`. Na devolvida, "Atribuir a outra
   pessoa" abre a edição já na escolha do responsável
   (`/tasks/[id]/edit?chooseAssignee=1`).
+- `src/app/notifications/index.jsx`: central de notificações
+  ([SPEC-040](../../../specs/040-notificacoes-do-sura/spec.md), NOTIF 40.03 a
+  40.07), aberta pelo sino do `AppHeader` (`NotificationBell`). A lista e as
+  ações ficam em `features/notifications/useNotificationCenter.js` e
+  `notification-list-model.js`. `unavailable.jsx` é o item que não está mais
+  disponível (NOTIF 40.10), e `profile-photo.jsx`, a foto de perfil recusada
+  aberta pelo aviso.
 - `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
   (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
 - `src/app/first-access/registration.jsx`: autocadastro em quatro etapas
@@ -532,6 +539,21 @@ também recebe HTTP 401.
   lacuna e conversa nova na lista) esperam a próxima interação. Com
   `EXPO_PUBLIC_USE_MOCKS=true`, o `WebSocket` dá lugar ao
   `MockRealtimeSocket` de `realtime-client.mock.js`.
+- `services/notifications/notifications-service.js`: fachada das sete operações
+  públicas do
+  [Contrato OpenAPI de Notificações](../../../docs/04-contratos/openapi/notificacoes.openapi.yaml)
+  (central, contadores, lido e registro do aparelho), com a API e o mock. Em
+  volta dela, na mesma pasta: `notifications-native.js` carrega o
+  `expo-notifications` só no Android e no iPhone; `push-registration.js` pede a
+  permissão e registra ou remove o token nativo; `notification-channels.js` cria
+  os dois canais do Android; `notification-handler.js` decide se o push com o app
+  aberto aparece; `notification-response.js` guarda e abre o aviso tocado; e
+  `notification-targets.js` confere o item no serviço do módulo antes de navegar
+  ([ADR-060](../../../docs/02-arquitetura/adrs/ADR-060-push-do-aplicativo-por-fcm-e-apns.md)
+  e plano da [SPEC-040](../../../specs/040-notificacoes-do-sura/plan.md)). O
+  estado fica no `NotificationsProvider` (resumo do sino, última lista da
+  central, permissão e registro), lido por `useNotifications`; as telas de item
+  informam o que está aberto por `useOpenNotificationItem`.
 - `services/service-mode.js`: único ponto de escolha entre implementação real e
   mockada.
 - `services/mocks/`: latência artificial e fixtures do modo mock.
@@ -576,6 +598,10 @@ ambiente.
 - `expo-local-authentication`, `expo-crypto`, `expo-network` e
   `expo-file-system` são módulos nativos: depois desta mudança o dev client
   precisa de um build novo.
+- `expo-notifications` (SPEC-040) é módulo nativo: depois desta mudança o dev
+  client precisa de um build novo. O push só chega com as contas do FCM e do
+  APNs, ainda `PENDENTE`; sem o `google-services.json`, o Android não registra o
+  aparelho, e na web não há push.
 - O cliente HTTP não implementa retry, exceto a repetição única depois de
   recuperar o acesso num HTTP 401.
 - Cores, tipografia e sombras reutilizadas entre componentes estão centralizadas

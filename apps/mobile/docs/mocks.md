@@ -855,6 +855,40 @@ guarda as criadas em memória:
 | Edição sem campo | Enviar `updateTask` com o corpo vazio | HTTP 400 `VALIDATION_ERROR`, `details.reason = empty_update` |
 | Tarefa devolvida | `returnTask` com o motivo | Sem corpo; quem devolveu deixa de ver a tarefa (404), e quem criou a vê em Enviadas com `returned` |
 
+### Notificações (SPEC-040)
+
+`src/services/notifications/notifications-service.js` segue as sete operações
+públicas do
+[Contrato OpenAPI de Notificações](../../../docs/04-contratos/openapi/notificacoes.openapi.yaml).
+O mock (`notifications-service.mock.js`) guarda em memória uma central por
+colaborador (`{ userId }` de quem pergunta) e os aparelhos registrados:
+
+- **Avisos iniciais:** cada conta recebe, na primeira leitura, uma cópia dos
+  avisos de `src/services/mocks/fixtures/notifications-fixtures.js`: dois de
+  hoje, não lidos (arquivo liberado e convite cancelado), e três de ontem e de dias antes,
+  já lidos (arquivo recusado, foto de perfil recusada e um arquivo que não existe
+  mais, cujo toque abre o NOTIF 40.10). As datas contam do momento da leitura, e
+  os textos são os do catálogo do
+  [modelo de dados da SPEC-040](../../../specs/040-notificacoes-do-sura/data-model.md).
+- **Lido:** idempotente; o aviso de outra conta é ignorado sem erro. A resposta
+  traz o `unreadCount` atualizado.
+- **Aparelho:** um registro por `deviceIdentifier`; o mesmo token em outro
+  aparelho substitui o anterior. `getMockPushDevices()` mostra os registros.
+- **Push:** não há push no modo mock. `addMockNotification(userId, aviso)` põe
+  um aviso na central, como se o servidor o tivesse processado; serve aos testes.
+- **Variações:** `setNotificationsMockScenario("empty")` (central vazia),
+  `"error"` (HTTP 503) e `"offline"` (sem conexão, `status: 0`), até
+  `resetNotificationsMock()` ou `setNotificationsMockScenario(null)`.
+
+| Cenário | Como reproduzir | Resultado |
+| --- | --- | --- |
+| Lista de IDs vazia ou com mais de 100 | `markNotificationsAsRead({ notificationIds: [] })` | HTTP 400 `VALIDATION_ERROR`, `details.field = notificationIds` |
+| As duas formas juntas | Enviar `notificationIds` e `items` | HTTP 400 `VALIDATION_ERROR` |
+| Módulo desconhecido | `items.module` fora da lista | HTTP 400 `VALIDATION_ERROR`, `details.field = items.module` |
+| Plataforma inválida | `registerPushDevice` com `platform` diferente de `android` e `ios` | HTTP 400 `VALIDATION_ERROR`, `details.field = platform` |
+| Central vazia | `setNotificationsMockScenario("empty")` | Lista vazia e contador zero |
+| Serviço fora do ar | `setNotificationsMockScenario("error")` | HTTP 503 `SERVICE_UNAVAILABLE` |
+
 ## Organização do código
 
 ```text
@@ -935,6 +969,11 @@ src/services/tasks/
   tasks-service.api.js                implementação real (contrato de Gerenciamento de Tarefas)
   tasks-service.mock.js               implementação mockada
   tasks-types.js                      vocabulário do contrato (status, limites e códigos de erro)
+src/services/notifications/
+  notifications-service.js            fachada pública: escolhe entre API e mock
+  notifications-service.api.js        implementação real (contrato de Notificações)
+  notifications-service.mock.js       implementação mockada
+  notification-types.js               vocabulário do contrato (módulos, tipos, telas e limites)
 ```
 
 A decisão entre mock e API real acontece **apenas** em

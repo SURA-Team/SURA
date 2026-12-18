@@ -29,6 +29,7 @@ import { CHAT_TAB } from "@/features/chat/request-model";
 import useConversationPages from "@/features/chat/useConversationPages";
 import useConversationRequestsSummary from "@/features/chat/useConversationRequestsSummary";
 import useRealtimeStatus from "@/features/chat/useRealtimeStatus";
+import NotificationsOffNotice from "@/features/notifications/components/NotificationsOffNotice";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import { markUserInteraction } from "@/services/chat/realtime/user-activity";
@@ -238,6 +239,8 @@ export default function ConversationListScreen() {
           ]}
           value={CHAT_TAB.CONVERSATIONS}
         />
+        {/* Notificações desligadas no celular, entre as abas e a lista (NOTIF 40.11). */}
+        <NotificationsOffNotice />
         <RequestSummaryCard
           count={requestsSummary.pendingCount}
           onPress={openRequests}

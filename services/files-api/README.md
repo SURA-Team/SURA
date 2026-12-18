@@ -118,6 +118,21 @@ python -m files_api.jobs.verify_quarantine
 
 Cada execução faz uma passagem e termina. O agendamento fica com o ambiente que executa o serviço, com intervalo bem menor que 15 minutos. No Docker Compose local, o contêiner `files-quarantine` repete a rotina a cada `FILES_QUARANTINE_INTERVAL_SECONDS` segundos (padrão `30`, TASK-INFRA-016), e um envio pela URL assinada chega a `released` sem execução manual; veja [Serviço de Arquivos e rotina da quarentena](../../README.md#serviço-de-arquivos-e-rotina-da-quarentena). Fora do Docker, rode o comando acima à mão ou em laço. A rotina precisa de `FILES_REPOSITORY_BACKEND=postgres`: com `memory`, cada processo tem os próprios registros, e a rotina não vê os arquivos criados pela API. A saída é uma linha JSON por arquivo tratado ou com falha e um resumo (`quarantine_pass_finished`); o código de saída é 1 quando algum arquivo falhou.
 
+## Avisos do resultado da verificação
+
+Quando um arquivo sai da quarentena, o serviço avisa quem o enviou pelo Serviço de Notificações (`publishNotifications`, [Contrato OpenAPI de Notificações](../../docs/04-contratos/openapi/notificacoes.openapi.yaml); [SPEC-040](../../specs/040-notificacoes-do-sura/plan.md), D3, D17 e D18; [ADR-060](../../docs/02-arquitetura/adrs/ADR-060-push-do-aplicativo-por-fcm-e-apns.md)). Quais arquivos geram aviso está em `application/file_notifications.py`: o da biblioteca liberado ou recusado, agrupado pelo `uploadBatchId` de `createFile`, e a foto de perfil recusada já vinculada. O motivo da recusa nunca vai no evento.
+
+- O evento é gravado na tabela `notification_outbox` dentro de `transition`, na transação da mudança do arquivo, por qualquer um dos caminhos (verificação imediata, rotina da quarentena, prazo vencido).
+- Depois do commit, o serviço tenta publicar na hora (`publish_now`); o que não foi aceito fica para a rotina `python -m files_api.jobs.publish_notifications`, que faz uma passagem e termina. No Compose, o laço `files-notifications` a repete a cada `FILES_NOTIFICATIONS_INTERVAL_SECONDS` (padrão `30`). O aceito é apagado, os outros voltam com espera crescente, e o pedido com mais de 30 dias é apagado sem publicar.
+- Variáveis `NOTIFICATIONS_API_BASE_URL` (no Compose, `http://notifications-api:8060/api/v1`) e `NOTIFICATIONS_API_TIMEOUT_SECONDS` (padrão `3`). O token de serviço é o de `arquivos`, com `SERVICE_CLIENT_SECRET`. Os avisos só saem com `FILES_REPOSITORY_BACKEND=postgres`.
+
+`tests/integration/test_FileNotifications.py` confere o pedido contra um PostgreSQL de verdade e é pulado sem `FILES_TEST_POSTGRES_URL`, apontando para um banco descartável (cada teste recria o esquema `public`):
+
+```bash
+FILES_TEST_POSTGRES_URL=postgresql+psycopg://postgres:SENHA@127.0.0.1:5432/files_test \
+    python -m pytest services/files-api/tests/integration/test_FileNotifications.py
+```
+
 ## Como rodar
 
 Da raiz do monorepo:
@@ -207,6 +222,7 @@ FILES_POSTGRES_URL=postgresql://<usuario>:<senha>@localhost:5432/postgres python
 | --- | --- | --- |
 | Auth API | `GET /auth/me/permissions` (`getCurrentUserPermissions`), com o access token recebido, para resolver as permissões (ADR-007). Variáveis `AUTH_API_*` | Mesmo cliente do `org-api`: timeout, uma retentativa, circuit breaker e `X-Correlation-ID` (HLD geral, seção 5.4). Indisponível, a operação responde HTTP 503 com `SERVICE_UNAVAILABLE` (fail closed) |
 | Serviço de Usuários | `PUT /permission-catalogs/files` (`registerPermissionCatalog`), no comando de registro do catálogo, sem access token; e `lookupUsersByIds`, com o token de serviço, para o nome de quem enviou (`uploadedByName`) em `getFile`, `searchFiles` e `getFileUploaderOptions` (SPEC-001, FR-020). Variáveis `USERS_API_*` | Implementadas no `users-api`: o registro do catálogo pela TASK-USER-004 e a consulta de nomes pela SPEC-009, com `arquivos` entre os consumidores. Com o Serviço de Usuários fora do ar, o circuito abre e as respostas saem sem `uploadedByName`, sem falhar |
+| Serviço de Notificações | `publishNotifications`, com o token de serviço, para os avisos do resultado da verificação (SPEC-040). Variáveis `NOTIFICATIONS_API_*` | Fora do ar, o pedido fica no banco e é repetido pela rotina `files_api.jobs.publish_notifications`, sem afetar a verificação |
 | Auth API, token de serviço | `issueServiceToken`, com o identificador `arquivos` e `SERVICE_CLIENT_SECRET` (ADR-031) | O token fica guardado até pouco antes de vencer; sem ele, a consulta de nomes fica indisponível e as respostas saem sem o nome |
 | Armazenamento compatível com S3 | Assinatura das URLs de escrita e de leitura, calculada localmente, sem chamada de rede; leitura, gravação e remoção de objetos pelas rotinas da quarentena e de órfãos | No ambiente local, o S3 da TASK-INFRA-003, com os buckets de quarentena e de liberados |
 | Varredura antimalware | Pedido de varredura do JPEG reprocessado e recebimento do resultado (ADR-023), pela interface `MalwareScanner` | Serviço externo ainda não escolhido (TASK-INFRA-006). No ambiente local, a varredura simulada do ADR-021 (`FILES_SCAN_BACKEND=simulated`); fora dele, nenhuma, e nenhum arquivo é liberado |
