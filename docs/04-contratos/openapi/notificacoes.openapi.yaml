@@ -4,6 +4,7 @@
 # Status: aprovado
 # atualizado_em: 2026-12-18
 # Origem: SPEC-040 — DEC-115 (q1, q2 e q5): `Notification` ganha o campo opcional `groupId`, o `notificationCenter` aceita `groupId` em `params` (push agrupado de itens diferentes abre a central com o grupo no topo), o toque no convite cancelado fica na central, e os resumos dos cinco motivos do convite cancelado. Origem anterior — SPEC-040 — implementação (`specs/040-notificacoes-do-sura/`, T113): `listNotifications`, `getNotificationUnreadSummary`, `listUnreadNotificationItems`, `markNotificationsAsRead`, `markAllNotificationsAsRead`, `registerPushDevice`, `removePushDevice` e `publishNotifications` passam a `IMPLEMENTADO`, atendidas pelo `notifications-api`. Origem anterior — SPEC-040 — Notificações do SURA (`specs/040-notificacoes-do-sura/`, branch `feat/SPEC-040-notificacoes-do-sura`): contrato novo, do Serviço de Notificações (`notifications-api`), pelo ADR-060 revisto em 2026-12-14 e pela DEC-110 do Suricato: a central de avisos, o registro do aparelho para push e a operação interna por onde todos os módulos publicam avisos.
+# Origem da alteração: SPEC-037 — Prazos e avisos (`specs/037-prazos-e-avisos/`, branch `feat/SPEC-037-prazos-e-avisos`). Acrescenta os oito tipos `tasks.*` ao catálogo (`NotificationType`), a tela `taskDetail` (`NotificationScreen`) e o parâmetro `taskId` do destino do toque. Nenhuma operação muda (SC-005 da SPEC-040).
 
 openapi: 3.0.3
 
@@ -582,6 +583,14 @@ components:
         | `files.fileReleased` | Sim | `fileName` | — | Arquivo liberado | `groupKey`: o envio, junto com os recusados |
         | `files.fileRejected` | Sim | `fileName` | — | Arquivo recusado | `groupKey`: o envio, junto com os liberados |
         | `profile.photoRejected` | Sim | — | — | Foto de perfil recusada | Item |
+        | `tasks.taskAssigned` | Sim | — | — | Nova tarefa | Item |
+        | `tasks.taskCompleted` | Sim | — | — | Tarefa concluída | Item |
+        | `tasks.taskReturned` | Sim | — | — | Tarefa devolvida | Item |
+        | `tasks.taskReassigned` | Sim | — | — | Tarefa passada a outra pessoa | Item |
+        | `tasks.dueDateChanged` | Sim | — | — | Prazo alterado | Item |
+        | `tasks.dueEve` | Sim | — | — | Prazo amanhã | `groupKey`: o tipo e o horário previsto |
+        | `tasks.dueToday` | Sim | — | — | Prazo hoje | `groupKey`: o tipo e o horário previsto |
+        | `tasks.taskOverdue` | Sim | — | — | Tarefa atrasada | `groupKey`: o tipo e o horário previsto |
 
         `reason` é o motivo gravado pelo Serviço de Usuários no cancelamento (SPEC-010):
         `property_inactivated`, `sector_inactivated`, `job_title_inactivated`,
@@ -593,6 +602,23 @@ components:
         propriedade" e "…retirou o cargo {nome} do setor", com o nome em `resourceName`.
         Sem o autor ou sem o nome que o motivo usa, o resumo termina em "foi cancelado.". O
         toque no aviso deixa a pessoa na central e o marca como lido (DEC-115, q1).
+
+        Os tipos `tasks.*` são publicados pelo Serviço de Tarefas (SPEC-037), sempre com o
+        módulo `tasks`, o `itemId` igual ao identificador da tarefa e nenhum `param`: o aviso
+        guarda só o tipo, a tarefa, quem recebe, quem agiu e a hora, sem título nem
+        descrição (ADR-061, item 5). Quem recebe cada tipo:
+
+        | Tipo | Quem recebe | `actorId` |
+        |---|---|---|
+        | `tasks.taskAssigned` | O novo responsável | Quem atribuiu; ausente quando o sistema passa a tarefa ao gestor |
+        | `tasks.taskCompleted` | Quem criou a tarefa | O responsável que concluiu |
+        | `tasks.taskReturned` | Quem criou a tarefa | O responsável que devolveu |
+        | `tasks.taskReassigned` | O antigo responsável | Quem trocou o responsável |
+        | `tasks.dueDateChanged` | O responsável | Quem mudou o prazo |
+        | `tasks.dueEve`, `tasks.dueToday`, `tasks.taskOverdue` | O responsável | Ausente: é o sistema |
+
+        O aviso de prazo é publicado uma vez por tarefa e por etapa, no horário previsto, e
+        `occurredAt` é esse horário. O toque abre o detalhe da tarefa (`taskDetail`).
 
         **Tipo novo.** A spec dona do aviso acrescenta o valor a esta lista, a linha à
         tabela e a entrada ao catálogo do `notifications-api`; nada mais muda neste
@@ -607,6 +633,14 @@ components:
         - files.fileReleased
         - files.fileRejected
         - profile.photoRejected
+        - tasks.taskAssigned
+        - tasks.taskCompleted
+        - tasks.taskReturned
+        - tasks.taskReassigned
+        - tasks.dueDateChanged
+        - tasks.dueEve
+        - tasks.dueToday
+        - tasks.taskOverdue
 
     NotificationScreen:
       type: string
@@ -614,7 +648,7 @@ components:
         Tela que o toque abre, no aplicativo. `notificationCenter` é a própria central. O
         tipo novo que abre outra tela acrescenta o valor aqui. O cliente que não conhece o
         valor abre a central.
-      enum: [notificationCenter, file, rejectedFile, profilePhoto]
+      enum: [notificationCenter, file, rejectedFile, profilePhoto, taskDetail]
 
     NotificationTarget:
       type: object
@@ -627,7 +661,7 @@ components:
           type: object
           description: |
             Só identificadores, nunca nome, texto ou título: `fileId` em `file` e
-            `rejectedFile`; `groupId` em `notificationCenter` quando o toque vem do push
+            `rejectedFile`; `taskId` em `taskDetail`; `groupId` em `notificationCenter` quando o toque vem do push
             agrupado de itens diferentes, para a central mostrar os avisos do grupo no topo
             (DEC-115, q2); vazio nas demais telas.
           maxProperties: 5
