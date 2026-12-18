@@ -9,14 +9,14 @@ sem Arquivos ou sem Estrutura Organizacional, o item sai sem eles (ADR-015). Sem
 nao ha nome para mostrar: `DependencyUnavailableError` (503).
 
 Quem ainda nao tem nome (autocadastro nao concluido) fica de fora, porque
-`AssigneeOption.name` e obrigatorio no contrato. `scope = team` espera a SPEC-038 (T020).
+`AssigneeOption.name` e obrigatorio no contrato. Em `scope = team`, sao os responsaveis das
+tarefas da equipe, com a mesma equipe de `searchTasks` (T020).
 """
 
 from __future__ import annotations
 
 import time as clock
 
-from tasks_api.application.errors import TeamNotManagerError
 from tasks_api.application.job_title_names import lookup_job_title_names
 from tasks_api.application.list_assignee_options import (
     AssigneeOptionPageView,
@@ -28,6 +28,8 @@ from tasks_api.application.ports.photo_urls import PhotoUrls
 from tasks_api.application.ports.repositories import UnitOfWork
 from tasks_api.application.ports.search_log import SearchLog, SearchLogEntry
 from tasks_api.application.ports.user_directory import UserDirectory
+from tasks_api.application.search_tasks import team_reach
+from tasks_api.application.team_scope import TeamScope
 from tasks_api.domain.permissions import Principal
 from tasks_api.domain.search_text import fold, name_matches
 from tasks_api.domain.task_search import SearchScope
@@ -41,12 +43,15 @@ class ListSearchAssignees:
         photos: PhotoUrls,
         job_titles: JobTitles,
         search_log: SearchLog,
+        *,
+        team: TeamScope,
     ) -> None:
         self._unit_of_work = unit_of_work
         self._users = users
         self._photos = photos
         self._job_titles = job_titles
         self._log = search_log
+        self._team = team
 
     def __call__(
         self,
@@ -61,13 +66,11 @@ class ListSearchAssignees:
     ) -> AssigneeOptionPageView:
         actor_id = principal.user_id
         assert actor_id is not None, "get_principal recusa o token sem usuario"
-        if scope is SearchScope.TEAM:
-            # T020: a equipe vem da SPEC-038. Ate la, ninguem e gestor aqui.
-            raise TeamNotManagerError
 
         started = clock.perf_counter()
+        team = team_reach(self._team, scope, actor_id, correlation_id)
         with self._unit_of_work() as repos:
-            ids = repos.tasks.visible_assignee_ids(actor_id)
+            ids = repos.tasks.visible_assignee_ids(actor_id, team=team)
         entries = self._users.lookup(ids, correlation_id) if ids else []
         people = sorted(
             (

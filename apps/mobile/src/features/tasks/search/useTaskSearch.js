@@ -9,6 +9,7 @@ import { searchTasks, TASK_SEARCH_PAGE_SIZE } from "@/services/tasks/tasks-servi
 
 const IDLE_STATE = Object.freeze({
   items: [],
+  scope: null,
   page: 0,
   totalPages: 0,
   totalItems: 0,
@@ -28,7 +29,8 @@ const IDLE_STATE = Object.freeze({
  * descartada. As páginas seguintes vêm por `loadMore`, sem repetir item.
  *
  * `onFailure(error)` é chamado a cada falha, para a tela marcar a falta de
- * conexão. A falha não é repetida sozinha: quem usa chama `reload` ou
+ * conexão. `scope` é o alcance dos itens na tela: durante a carga, ainda são os do
+ * pedido anterior. A falha não é repetida sozinha: quem usa chama `reload` ou
  * `loadMore({ retry: true })`.
  */
 export default function useTaskSearch({ request, context, enabled = true, onFailure }) {
@@ -58,6 +60,7 @@ export default function useTaskSearch({ request, context, enabled = true, onFail
       setState({
         ...IDLE_STATE,
         items: result.items,
+        scope: JSON.parse(key).scope,
         page: result.pagination.page,
         totalPages: result.pagination.totalPages,
         totalItems: result.pagination.totalItems,

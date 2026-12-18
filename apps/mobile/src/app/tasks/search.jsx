@@ -7,9 +7,11 @@ import Icon from "@/components/ui/Icon";
 import InlineNotice from "@/components/ui/InlineNotice";
 import PageHeading from "@/components/ui/PageHeading";
 import SearchField from "@/components/ui/SearchField";
+import SegmentedControl, { SEGMENTED_CONTROL_APPEARANCES } from "@/components/ui/SegmentedControl";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import { ListLoadingCaption, OfflineBanner } from "@/features/chat/components/ChatParts";
 import AssigneeFilterPicker from "@/features/tasks/components/AssigneeFilterPicker";
+import TaskNote from "@/features/tasks/components/TaskNote";
 import TaskSearchFilters, {
   draftOfFilters,
 } from "@/features/tasks/components/TaskSearchFilters";
@@ -26,17 +28,23 @@ import {
   filterChipLabelsOf,
   searchSectionsOf,
   TASK_SEARCH_FILTER_TEXTS,
+  TASK_SEARCH_SCOPE_OPTIONS,
   TASK_SEARCH_TEXTS,
 } from "@/features/tasks/search/task-search-presentation";
 import useTaskSearch from "@/features/tasks/search/useTaskSearch";
 import { taskOfflineBannerStyles } from "@/features/tasks/task-offline-banner-styles";
 import { TASK_FAILURE, taskFailureOf } from "@/features/tasks/task-form-model";
+import useTeamAccess from "@/features/tasks/team/useTeamAccess";
 import useConnection from "@/features/tasks/useConnection";
 import useServiceContext from "@/features/users/useServiceContext";
 import useBackTo from "@/hooks/useBackTo";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
-import { TASK_SEARCH_MAX_LENGTH, TASK_SEARCH_SCOPES } from "@/services/tasks/tasks-service";
+import {
+  TASK_ERROR_CODES,
+  TASK_SEARCH_MAX_LENGTH,
+  TASK_SEARCH_SCOPES,
+} from "@/services/tasks/tasks-service";
 import { colors, fontVariants } from "@/theme";
 
 const TEXTS = TASK_SEARCH_TEXTS;
@@ -114,6 +122,9 @@ function FilterChip({ filterKey, value, disabled, onOpen, onRemove }) {
   );
 }
 
+/** O servidor diz que quem busca já não é gestor de ninguém. */
+const isNotManager = (error) => error?.code === TASK_ERROR_CODES.TASK_TEAM_NOT_MANAGER;
+
 /** Os estados sem lista, com as medidas do cartão de Minhas tarefas (TAR 36.06 a 36.08). */
 function SearchStateCard({ action, ...props }) {
   return (
@@ -122,8 +133,8 @@ function SearchStateCard({ action, ...props }) {
 }
 
 /**
- * Busca de tarefas (SPEC-039, histórias 1 e 3; frames TAR 39.01 a 39.09, 39.11 e
- * 39.12), aberta pelo campo "Buscar tarefas" de Minhas tarefas (TAR 36.01).
+ * Busca de tarefas (SPEC-039; frames TAR 39.01 a 39.12), aberta pelo campo
+ * "Buscar tarefas" de Minhas tarefas (TAR 36.01).
  *
  * O texto vai ao servidor com 2 letras ou mais, depois de 400 ms sem digitar
  * (D10); com uma letra e nenhum filtro, a tela orienta sem chamar (cenário 1.3).
@@ -131,14 +142,17 @@ function SearchStateCard({ action, ...props }) {
  * (TAR 39.08). Quem vê, a ordem e os filtros são do servidor. O toque no
  * resultado abre o detalhe (cenário 1.6), e a rolagem traz a página seguinte.
  *
- * O filtro "Minhas / Equipe" do gestor (TAR 39.02 e 39.10) chega com a SPEC-038
- * (T021): até lá, a busca é sempre a do que a pessoa vê.
+ * Só o gestor tem o filtro "Minhas / Equipe" (história 2; TAR 39.02 e 39.10), que
+ * começa em "Minhas" (D11). Em "Equipe", a busca é nas tarefas atribuídas às
+ * pessoas da equipe, sem os lembretes delas. Quem deixa de ser gestor com a tela
+ * aberta volta a "Minhas", e o filtro some.
  */
 export default function TaskSearchScreen() {
   const permissions = usePermissionsState();
   const context = useServiceContext();
   const { online, markOffline } = useConnection();
   const [query, setQuery] = useState("");
+  const [scope, setScope] = useState(TASK_SEARCH_SCOPES.MINE);
   const [filters, setFilters] = useState(emptyTaskSearchFilters);
   const [draft, setDraft] = useState(() => draftOfFilters(emptyTaskSearchFilters()));
   const [isSheetOpen, setSheetOpen] = useState(false);
@@ -151,23 +165,36 @@ export default function TaskSearchScreen() {
   const phase = taskSearchPhaseOf(query, filters);
   const hasFilters = hasTaskSearchFilters(filters);
 
+  const { isManager, revoke } = useTeamAccess({
+    context,
+    enabled: isPermissionsReady && canRead && online,
+  });
+  const isTeam = scope === TASK_SEARCH_SCOPES.TEAM;
+
   const handleFailure = useCallback(
     (error) => {
       if (taskFailureOf(error) === TASK_FAILURE.OFFLINE) markOffline();
+      if (isNotManager(error)) {
+        revoke();
+        setScope(TASK_SEARCH_SCOPES.MINE);
+      }
     },
-    [markOffline],
+    [markOffline, revoke],
   );
   const search = useTaskSearch({
-    request: taskSearchRequestOf(query, filters, TASK_SEARCH_SCOPES.MINE),
+    request: taskSearchRequestOf(query, filters, scope),
     context,
     enabled: isPermissionsReady && canRead && online,
     onFailure: handleFailure,
   });
+  // A recusa da equipe não é falta de permissão: a busca já volta a "Minhas".
+  const searchError = isNotManager(search.error) ? null : search.error;
   const isForbidden =
     (isPermissionsReady && !canRead) ||
-    (search.error !== null && taskFailureOf(search.error) === TASK_FAILURE.FORBIDDEN);
+    (searchError !== null && taskFailureOf(searchError) === TASK_FAILURE.FORBIDDEN);
   const searchedText = search.request?.q ?? "";
-  const hasResults = search.items.length > 0;
+  // Os resultados de "Minhas" não ficam na tela enquanto os de "Equipe" carregam.
+  const hasResults = search.items.length > 0 && search.scope === scope;
 
   function openTask(task) {
     router.push(`/tasks/${encodeURIComponent(task.id)}`);
@@ -211,6 +238,7 @@ export default function TaskSearchScreen() {
           context={context}
           onBack={backFromPicker}
           onSelect={chooseAssignee}
+          scope={scope}
           selectedId={draft.assignee?.id ?? null}
           selfId={context.userId}
         />
@@ -221,7 +249,7 @@ export default function TaskSearchScreen() {
   const chipLabels = filterChipLabelsOf(filters);
   const sections =
     hasResults && !isOffline && !isForbidden
-      ? searchSectionsOf(search.items, search.totalItems)
+      ? searchSectionsOf(search.items, search.totalItems, scope)
       : [];
   // A lista acompanha o teclado (`KeyboardAwareFlatList`): os grupos viram linhas.
   const rows = sections.flatMap((section) => [
@@ -250,7 +278,7 @@ export default function TaskSearchScreen() {
     if (phase === TASK_SEARCH_PHASES.IDLE) {
       return (
         <SearchStateCard
-          description={TEXTS.idleDescription}
+          description={isManager ? TEXTS.managerIdleDescription : TEXTS.idleDescription}
           icon="search"
           title={TEXTS.idleTitle}
           tone={STATE_CARD_TONES.BRAND}
@@ -267,7 +295,7 @@ export default function TaskSearchScreen() {
         />
       );
     }
-    if (permissions.hasError || search.error) {
+    if (permissions.hasError || searchError) {
       return (
         <SearchStateCard
           action={{
@@ -335,7 +363,12 @@ export default function TaskSearchScreen() {
     return (
       <View style={[styles.cardRow, row.isFirst && styles.cardTop, row.isLast && styles.cardBottom]}>
         {row.isFirst ? null : <View style={styles.divider} />}
-        <TaskSearchItem item={row.item} onPress={openTask} query={searchedText} />
+        <TaskSearchItem
+          item={row.item}
+          onPress={openTask}
+          query={searchedText}
+          selfId={context.userId}
+        />
       </View>
     );
   }
@@ -359,7 +392,9 @@ export default function TaskSearchScreen() {
         </View>
       );
     }
-    if (search.hasMore || !searchedText) return null;
+    if (search.hasMore) return null;
+    if (isTeam) return <TaskNote icon="eye" isInfo message={TEXTS.teamNote} />;
+    if (!searchedText) return null;
 
     return <Text style={styles.footerNote}>{TEXTS.footer}</Text>;
   }
@@ -377,7 +412,7 @@ export default function TaskSearchScreen() {
           <View style={styles.header}>
             <PageHeading
               onBack={leave}
-              subtitle={TEXTS.subtitle}
+              subtitle={isManager ? TEXTS.managerSubtitle : TEXTS.subtitle}
               title={TEXTS.title}
               variant="frame"
             />
@@ -406,6 +441,18 @@ export default function TaskSearchScreen() {
                   value={query}
                   variant="frame"
                 />
+                {isManager ? (
+                  <SegmentedControl
+                    accessibilityLabel="Minhas ou Equipe"
+                    appearance={SEGMENTED_CONTROL_APPEARANCES.SOFT}
+                    disabled={isOffline}
+                    onChange={setScope}
+                    options={TASK_SEARCH_SCOPE_OPTIONS}
+                    // PENDENTE (UX/UI): o filtro sem conexão não está nos frames.
+                    style={isOffline && styles.scopeDisabled}
+                    value={scope}
+                  />
+                ) : null}
                 <View style={styles.chips}>
                   {FILTER_KEYS.map((key) => (
                     <FilterChip
@@ -459,6 +506,7 @@ const styles = StyleSheet.create({
   header: { gap: GAP },
   search: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", borderRadius: 12 },
   searchDisabled: { backgroundColor: colors.palette.grey[100] },
+  scopeDisabled: { opacity: 0.5 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     paddingHorizontal: 12,

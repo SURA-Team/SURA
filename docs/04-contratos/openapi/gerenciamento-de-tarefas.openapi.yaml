@@ -848,7 +848,7 @@ paths:
       tags: [Busca]
       summary: Buscar tarefas e lembretes por texto e filtros
       operationId: searchTasks
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: tasks.tasks.read, sem escopo (DEC-023 q2, ADR-047, ADR-061)
       x-sura-adrs: [ADR-007, ADR-015, ADR-019, ADR-047, ADR-061]
       description: |
@@ -990,7 +990,7 @@ paths:
       tags: [Busca]
       summary: Listar os responsáveis para o filtro da busca
       operationId: listSearchAssignees
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: tasks.tasks.read, sem escopo (DEC-023 q2, ADR-047, ADR-061)
       x-sura-adrs: [ADR-007, ADR-015, ADR-019, ADR-047, ADR-061]
       description: |

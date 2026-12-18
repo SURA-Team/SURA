@@ -115,20 +115,34 @@ class TaskRepository(Protocol):
         local_now: LocalNow,
         page: int,
         page_size: int,
+        team: Sequence[str] | None = None,
     ) -> list[Task]:
         """Uma pagina da busca no que `actor_id` ve, sem as excluidas (SPEC-039, D3 a D6).
+
+        Com `team`, o alcance e outro: as tarefas atribuidas a essas pessoas por outra, sem
+        os lembretes delas (`scope = team`).
 
         As abertas pelo prazo, com as sem prazo no fim, e depois as concluidas, da mais
         recente para a mais antiga, inclusive as de mais de 30 dias.
         """
         ...
 
-    def count_visible(self, actor_id: str, filters: SearchFilters, *, local_now: LocalNow) -> int:
+    def count_visible(
+        self,
+        actor_id: str,
+        filters: SearchFilters,
+        *,
+        local_now: LocalNow,
+        team: Sequence[str] | None = None,
+    ) -> int:
         """Quantos resultados `search_visible` tem com os mesmos filtros."""
         ...
 
-    def visible_assignee_ids(self, actor_id: str) -> list[str]:
-        """Os responsaveis distintos do que `actor_id` ve, ate 500 (SPEC-039, D7)."""
+    def visible_assignee_ids(
+        self, actor_id: str, *, team: Sequence[str] | None = None
+    ) -> list[str]:
+        """Os responsaveis distintos do que `actor_id` ve, ou das tarefas de `team`, ate 500
+        (SPEC-039, D7)."""
         ...
 
     def list_without_search_text(self, *, after_id: str | None, limit: int) -> list[Task]:

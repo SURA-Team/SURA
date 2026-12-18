@@ -108,7 +108,9 @@ export async function listTeamMemberTasks(userId, params = {}, context = {}) {
  * `{ items: TaskSearchItem[], pagination }`. `q` de 2 a 100 caracteres; sem
  * `q`, ao menos um filtro. `status` é uma lista de `TASK_SEARCH_STATUS`; `due`,
  * um de `TASK_SEARCH_DUE`, que não vai junto com `dueFrom` e `dueTo`. Quem vê,
- * a ordem e os filtros são do servidor (D3 a D6).
+ * a ordem e os filtros são do servidor (D3 a D6). `scope: "team"` busca nas
+ * tarefas da equipe do gestor; quem não é gestor recebe `TASK_TEAM_NOT_MANAGER`
+ * (403).
  */
 export async function searchTasks(params = {}, context = {}) {
   return implementation().searchTasks(params, context);

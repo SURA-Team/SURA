@@ -28,9 +28,10 @@ export function assigneeSearchOf(search) {
  * As pessoas do filtro de responsável (`listSearchAssignees`, SPEC-039, T028;
  * D7), no modelo de `useAssigneeOptions`: a primeira página ao abrir e a cada
  * busca pelo nome, com espera, e as seguintes por `loadMore`. A resposta de uma
- * busca antiga que chega depois da nova é descartada.
+ * busca antiga que chega depois da nova é descartada. `scope` é o alcance da
+ * busca: em "Equipe", só quem é responsável por tarefa da equipe.
  */
-export default function useSearchAssignees(search, context) {
+export default function useSearchAssignees(search, scope, context) {
   const term = useDebouncedValue(assigneeSearchOf(search), 300, {
     isImmediate: (value) => value === "",
   });
@@ -44,7 +45,7 @@ export default function useSearchAssignees(search, context) {
     setState((current) => ({ ...current, isLoading: true, error: null, loadMoreError: null }));
     try {
       const result = await listSearchAssignees(
-        { search: term, page: 1, pageSize: TASK_SEARCH_PAGE_SIZE },
+        { scope, search: term, page: 1, pageSize: TASK_SEARCH_PAGE_SIZE },
         contextRef.current,
       );
       if (request !== requestRef.current) return;
@@ -60,7 +61,7 @@ export default function useSearchAssignees(search, context) {
       if (request !== requestRef.current) return;
       setState({ ...INITIAL_STATE, isLoading: false, error });
     }
-  }, [term]);
+  }, [scope, term]);
 
   useEffect(() => {
     load();
@@ -72,7 +73,7 @@ export default function useSearchAssignees(search, context) {
     setState((current) => ({ ...current, isLoadingMore: true, loadMoreError: null }));
     try {
       const result = await listSearchAssignees(
-        { search: term, page: state.page + 1, pageSize: TASK_SEARCH_PAGE_SIZE },
+        { scope, search: term, page: state.page + 1, pageSize: TASK_SEARCH_PAGE_SIZE },
         contextRef.current,
       );
       if (request !== requestRef.current) return;
@@ -91,7 +92,7 @@ export default function useSearchAssignees(search, context) {
       if (request !== requestRef.current) return;
       setState((current) => ({ ...current, isLoadingMore: false, loadMoreError: error }));
     }
-  }, [state.isLoadingMore, state.page, state.totalPages, term]);
+  }, [scope, state.isLoadingMore, state.page, state.totalPages, term]);
 
   return {
     ...state,

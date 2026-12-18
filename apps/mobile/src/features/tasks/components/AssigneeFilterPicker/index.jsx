@@ -64,15 +64,22 @@ function PersonRow({ name, avatarName, detail, photoUrl, selected, isLast, onPre
 /**
  * Escolha da pessoa do filtro de responsável (SPEC-039, cenário 3.2; TAR 39.08),
  * em tela cheia, com "Voltar" para os filtros. Só aparecem as pessoas
- * responsáveis por tarefas que quem busca vê (`listSearchAssignees`); quem busca
- * aparece como "Você", no topo.
+ * responsáveis por tarefas que a busca alcança em `scope` (`listSearchAssignees`);
+ * quem busca aparece como "Você", no topo.
  *
  * `onSelect` recebe `{ id, name }`, ou `null` quando a pessoa escolhida é tocada
  * de novo.
  */
-export default function AssigneeFilterPicker({ selectedId, selfId, context, onSelect, onBack }) {
+export default function AssigneeFilterPicker({
+  scope,
+  selectedId,
+  selfId,
+  context,
+  onSelect,
+  onBack,
+}) {
   const [search, setSearch] = useState("");
-  const people = useSearchAssignees(search, context);
+  const people = useSearchAssignees(search, scope, context);
   const texts = ASSIGNEE_FILTER_TEXTS;
   // Quem busca, quando é responsável de alguma tarefa, vem primeiro.
   const items = [

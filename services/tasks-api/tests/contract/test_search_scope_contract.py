@@ -1,8 +1,8 @@
 """Contrato do alcance da busca (SPEC-039, T018): cenarios 2.5 e 2.8.
 
 2.5: quem nao e gestor e pede `scope = team` recebe HTTP 403 `TASK_TEAM_NOT_MANAGER`, com
-`details` vazio (`TeamForbidden`). Ate a SPEC-038 (T020), ninguem e gestor para a busca, e o
-resultado e o mesmo para todos. 2.8: nenhum parametro amplia o que a pessoa ve. Rodam com
+`details` vazio (`TeamForbidden`). O que o gestor encontra esta em
+`tests/integration/test_search_team_scope.py`. 2.8: nenhum parametro amplia o que a pessoa ve. Rodam com
 `TASKS_TEST_POSTGRES_URL`.
 """
 

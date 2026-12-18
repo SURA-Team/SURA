@@ -14,21 +14,22 @@ import { TASK_STATUS } from "@/services/tasks/tasks-service";
 import { colors, fontVariants } from "@/theme";
 
 /**
- * Resultado da busca de tarefas (TAR 39.04 e 39.09): o título, com o termo
+ * Resultado da busca de tarefas (TAR 39.04, 39.09 e 39.10): o título, com o termo
  * buscado em negrito; os selos do status, do atraso e do bloco; o prazo ou a
  * conclusão; e a pessoa. O toque abre o detalhe da tarefa, que mostra as ações
  * que cabem a quem buscou (cenário 1.6).
  *
  * @param {object} item `TaskSearchItem` do contrato.
  * @param {string} [query] o texto buscado, para o destaque.
+ * @param {string} [selfId] quem busca, para o "De você" das tarefas da equipe.
  */
-export default function TaskSearchItem({ item, query = "", onPress }) {
+export default function TaskSearchItem({ item, query = "", selfId, onPress }) {
   const isDone = item.status === TASK_STATUS.DONE;
   const isOverdue = item.overdue && !isDone;
   const badges = searchBadgesOf(item);
-  const boxLabel = boxLabelOf(item.box);
+  const boxLabel = boxLabelOf(item);
   const dateLabel = isDone ? searchCompletedLabelOf(item) : searchDueLabelOf(item);
-  const personLine = searchPersonLineOf(item);
+  const personLine = searchPersonLineOf(item, selfId);
   const accessibilityLabel = [
     item.title,
     ...badges.map(taskBadgeLabelOf),

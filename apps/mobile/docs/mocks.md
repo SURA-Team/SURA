@@ -863,9 +863,11 @@ guarda as criadas em memória:
 - **Busca:** `searchTasks` procura o texto no título e na descrição, sem acento
   e sem caixa, pelo começo das palavras, só no que quem pede vê, com os filtros
   de status, responsável e prazo e a ordem do servidor (abertas pelo prazo, sem
-  prazo no fim, depois as concluídas). `scope = team` responde 403
-  `TASK_TEAM_NOT_MANAGER`, como o servidor até a SPEC-038. `listSearchAssignees`
-  devolve os responsáveis do que quem pede vê, pelo nome, com o cargo.
+  prazo no fim, depois as concluídas). Com `scope = team`, o gestor procura nas
+  tarefas atribuídas à equipe dele por outra pessoa, sem os lembretes dela, e cada
+  item vem com `box = team`; quem não é gestor recebe 403
+  `TASK_TEAM_NOT_MANAGER`. `listSearchAssignees` devolve os responsáveis do mesmo
+  alcance, pelo nome, com o cargo.
 
 | Cenário | Como reproduzir | Resultado |
 | --- | --- | --- |
@@ -891,7 +893,8 @@ guarda as criadas em memória:
 | Busca com uma letra | `searchTasks` com `q` de 1 caractere | HTTP 400 `VALIDATION_ERROR`, `details.field = q` |
 | Busca sem texto e sem filtro | `searchTasks` sem parâmetros | HTTP 400 `VALIDATION_ERROR`, `details.reason = required` |
 | Prazo rápido com período | `due` junto com `dueFrom` ou `dueTo` | HTTP 400 `VALIDATION_ERROR`, `details.field = due` |
-| Busca da equipe | `searchTasks` com `scope = team` | HTTP 403 `TASK_TEAM_NOT_MANAGER` |
+| Busca da equipe | `gestor@sura.test` atribui uma tarefa a alguém da equipe e busca com `scope = team` | A tarefa, com `box = team` |
+| Busca da equipe por quem não é gestor | `searchTasks` com `scope = team` e outra conta | HTTP 403 `TASK_TEAM_NOT_MANAGER` |
 | Falha da busca | `setTasksMockScenario("error")` | HTTP 503 em `searchTasks` |
 
 ### Notificações (SPEC-040)

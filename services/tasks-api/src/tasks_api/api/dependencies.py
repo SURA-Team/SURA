@@ -263,11 +263,12 @@ def get_search_tasks(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     people: Annotated[TaskPeople, Depends(get_task_people)],
     search_log: Annotated[SearchLog, Depends(get_search_log)],
+    team: Annotated[TeamScope, Depends(get_team_scope)],
     settings: Annotated[TasksSettings, Depends(get_tasks_settings)],
     clock: Annotated[Callable[[], datetime], Depends(get_clock)],
 ) -> SearchTasks:
     return SearchTasks(
-        unit_of_work, people, search_log, time_zone=settings.time_zone, now=clock
+        unit_of_work, people, search_log, team=team, time_zone=settings.time_zone, now=clock
     )
 
 
@@ -277,8 +278,9 @@ def get_list_search_assignees(
     photos: Annotated[PhotoUrls, Depends(get_photo_urls)],
     job_titles: Annotated[JobTitles, Depends(get_job_titles)],
     search_log: Annotated[SearchLog, Depends(get_search_log)],
+    team: Annotated[TeamScope, Depends(get_team_scope)],
 ) -> ListSearchAssignees:
-    return ListSearchAssignees(unit_of_work, users, photos, job_titles, search_log)
+    return ListSearchAssignees(unit_of_work, users, photos, job_titles, search_log, team=team)
 
 
 def get_change_task_status(

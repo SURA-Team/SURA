@@ -233,7 +233,6 @@ class PostgresTaskRepository:
         ).one()
         return BoxCounts(*row)
 
-
     def team_open_counts(
         self, member_ids: Sequence[str], *, today: date, now_time: time
     ) -> dict[str, tuple[int, int]]:
@@ -279,8 +278,10 @@ class PostgresTaskRepository:
         local_now: LocalNow,
         page: int,
         page_size: int,
+        team: Sequence[str] | None = None,
     ) -> list[Task]:
-        """Uma pagina da busca no que `actor_id` ve (SPEC-039, D3, D5 e D6).
+        """Uma pagina da busca no que `actor_id` ve, ou nas tarefas de `team` (SPEC-039, D3,
+        D5 e D6).
 
         As abertas primeiro, do prazo mais cedo ao mais tarde, com o prazo sem hora no fim
         do dia e as sem prazo no fim; depois as concluidas, da mais recente para a mais
@@ -288,7 +289,8 @@ class PostgresTaskRepository:
         """
 
         is_open = _is_open()
-        query = _search_query(select(TaskModel), actor_id, filters, local_now).order_by(
+        query = _search_query(select(TaskModel), _reach(actor_id, team), filters, local_now)
+        query = query.order_by(
             TaskModel.status == TaskStatus.DONE.value,
             case((is_open, TaskModel.due_date)).asc().nulls_last(),
             case((is_open, TaskModel.due_time)).asc().nulls_last(),
@@ -302,22 +304,32 @@ class PostgresTaskRepository:
         return [_to_task(row) for row in rows]
 
     def count_visible(
-        self, actor_id: str, filters: SearchFilters, *, local_now: LocalNow
+        self,
+        actor_id: str,
+        filters: SearchFilters,
+        *,
+        local_now: LocalNow,
+        team: Sequence[str] | None = None,
     ) -> int:
         """Quantos resultados a busca tem, com os mesmos filtros de `search_visible`."""
 
-        query = _search_query(select(func.count()), actor_id, filters, local_now)
+        query = _search_query(
+            select(func.count()), _reach(actor_id, team), filters, local_now
+        )
         return self._session.execute(query.select_from(TaskModel)).scalar_one()
 
-    def visible_assignee_ids(self, actor_id: str) -> list[str]:
-        """Os responsaveis distintos das tarefas que `actor_id` ve, ate 500 (SPEC-039, D7).
+    def visible_assignee_ids(
+        self, actor_id: str, *, team: Sequence[str] | None = None
+    ) -> list[str]:
+        """Os responsaveis distintos das tarefas que `actor_id` ve, ou das de `team`, ate 500
+        (SPEC-039, D7).
 
         Sem o texto e sem os outros filtros; a devolvida, sem responsavel, nao entra.
         """
 
         rows = self._session.execute(
             select(TaskModel.assignee_id)
-            .where(_visible_to(actor_id), TaskModel.assignee_id.is_not(None))
+            .where(_reach(actor_id, team), TaskModel.assignee_id.is_not(None))
             .distinct()
             .order_by(TaskModel.assignee_id)
             .limit(SEARCH_ASSIGNEES_LIMIT)
@@ -422,12 +434,19 @@ def _visible_to(actor_id: str) -> ColumnElement[bool]:
     )
 
 
+def _reach(actor_id: str, team: Sequence[str] | None) -> ColumnElement[bool]:
+    """O alcance da busca (SPEC-039, D3): o que a pessoa ve ou, em `scope = team`, as tarefas
+    atribuidas a equipe por outra pessoa, as mesmas do painel (SPEC-038)."""
+
+    return _visible_to(actor_id) if team is None else _assigned_to_team(team)
+
+
 def _search_query[QueryT: Select[Any]](
-    query: QueryT, actor_id: str, filters: SearchFilters, local_now: LocalNow
+    query: QueryT, reach: ColumnElement[bool], filters: SearchFilters, local_now: LocalNow
 ) -> QueryT:
     """O alcance e os filtros da busca (data-model.md da SPEC-039, "Consulta de busca")."""
 
-    query = query.where(_visible_to(actor_id))
+    query = query.where(reach)
     if filters.terms is not None:
         if not filters.terms:
             # So simbolos: nenhuma palavra a procurar, nenhum resultado.

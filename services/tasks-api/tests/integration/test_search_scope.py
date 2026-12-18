@@ -1,8 +1,8 @@
 """Quem ve o que na busca, contra o PostgreSQL: historia 2 da SPEC-039 (T016).
 
 Cenarios 2.1, 2.2, 2.4 (parte `mine`), 2.6 e 2.7, a devolvida e o SC-002: tudo o que a
-busca devolve, `getTask` abre para a mesma pessoa. A parte `team` (2.3, 2.4 e o 503) espera
-a SPEC-038 (T017). Rodam com `TASKS_TEST_POSTGRES_URL`.
+busca devolve, `getTask` abre para a mesma pessoa. A parte `team` (2.3, 2.4 e o 503) esta em
+`test_search_team_scope.py` (T017). Rodam com `TASKS_TEST_POSTGRES_URL`.
 """
 
 from __future__ import annotations

@@ -169,8 +169,9 @@ class MemoryTasks:
         local_now: LocalNow,
         page: int,
         page_size: int,
+        team=None,
     ) -> list[Task]:
-        rows = self._searched(actor_id, filters, local_now)
+        rows = self._searched(actor_id, filters, local_now, team)
         rows.sort(
             key=lambda t: (
                 t.status is TaskStatus.DONE,
@@ -181,12 +182,14 @@ class MemoryTasks:
         )
         return rows[(page - 1) * page_size : page * page_size]
 
-    def count_visible(self, actor_id: str, filters: SearchFilters, *, local_now: LocalNow) -> int:
-        return len(self._searched(actor_id, filters, local_now))
+    def count_visible(
+        self, actor_id: str, filters: SearchFilters, *, local_now: LocalNow, team=None
+    ) -> int:
+        return len(self._searched(actor_id, filters, local_now, team))
 
-    def visible_assignee_ids(self, actor_id: str) -> list[str]:
+    def visible_assignee_ids(self, actor_id: str, *, team=None) -> list[str]:
         return sorted(
-            {t.assignee_id for t in self._visible(actor_id) if t.assignee_id is not None}
+            {t.assignee_id for t in self._reach(actor_id, team) if t.assignee_id is not None}
         )
 
     def list_without_search_text(self, *, after_id: str | None, limit: int) -> list[Task]:
@@ -209,7 +212,12 @@ class MemoryTasks:
             if t.deleted_at is None and actor_id in (t.created_by, t.assignee_id)
         ]
 
-    def _searched(self, actor_id: str, filters: SearchFilters, now: LocalNow) -> list[Task]:
+    def _reach(self, actor_id: str, team) -> list[Task]:
+        return self._visible(actor_id) if team is None else self._assigned_to_team(team)
+
+    def _searched(
+        self, actor_id: str, filters: SearchFilters, now: LocalNow, team=None
+    ) -> list[Task]:
         def keep(task: Task) -> bool:
             if filters.terms is not None:
                 words = search_document(task.title, task.description).split()
@@ -241,7 +249,7 @@ class MemoryTasks:
                 return False
             return filters.due_to is None or (due is not None and due <= filters.due_to)
 
-        return [task for task in self._visible(actor_id) if keep(task)]
+        return [task for task in self._reach(actor_id, team) if keep(task)]
 
     def _in_box(self, actor_id: str, box: TaskBox) -> list[Task]:
         mine = {

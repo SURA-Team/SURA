@@ -11,8 +11,10 @@ Cada item leva quem criou e o responsavel, com nome e foto, numa chamada a Usuar
 pagina, fora da transacao; sem Usuarios, os itens saem sem as pessoas, e sem Arquivos, sem a
 foto (ADR-015). Nada do texto buscado vai para log nem auditoria (D9).
 
-`scope = team` depende da equipe da SPEC-038 (T020): ate la, e recusado como se quem pede
-nao fosse gestor, sem devolver nada (*fail closed*).
+Em `scope = team`, o alcance sao as tarefas atribuidas a equipe por outra pessoa, com a
+equipe da SPEC-038 derivada a cada pedido (T020; ADR-061, item 2): quem nao e gestor recebe
+403, e sem Estrutura Organizacional ou Usuarios a busca e recusada com 503 (*fail closed*).
+`mine` nao consulta nenhum dos dois para o alcance.
 """
 
 from __future__ import annotations
@@ -24,10 +26,10 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from tasks_api.application.create_task import utc_now
-from tasks_api.application.errors import TeamNotManagerError
 from tasks_api.application.ports.repositories import UnitOfWork
 from tasks_api.application.ports.search_log import SearchLog, SearchLogEntry
 from tasks_api.application.task_people import TaskPeople, TaskPersonView
+from tasks_api.application.team_scope import TeamScope
 from tasks_api.domain.permissions import Principal
 from tasks_api.domain.task import Task, is_overdue
 from tasks_api.domain.task_search import (
@@ -64,6 +66,20 @@ def local_now(now: datetime, time_zone: str) -> LocalNow:
     return LocalNow(today=local.date(), time=local.time().replace(second=0, microsecond=0))
 
 
+def team_reach(
+    team: TeamScope, scope: SearchScope, actor_id: str, correlation_id: str | None
+) -> tuple[str, ...] | None:
+    """As pessoas da equipe de quem busca, em `team`; `None` em `mine` (D3).
+
+    Quem nao e gestor de nada: `TeamNotManagerError` (403). Dependencia fora do ar:
+    `DependencyUnavailableError` (503).
+    """
+
+    if scope is not SearchScope.TEAM:
+        return None
+    return tuple(member.entry.id for member in team.team(actor_id, correlation_id).members)
+
+
 def present_filters(filters: SearchFilters) -> tuple[str, ...]:
     """Os nomes dos filtros presentes, sem os valores, para o log (D9)."""
 
@@ -85,12 +101,14 @@ class SearchTasks:
         people: TaskPeople,
         search_log: SearchLog,
         *,
+        team: TeamScope,
         time_zone: str,
         now: Callable[[], datetime] = utc_now,
     ) -> None:
         self._unit_of_work = unit_of_work
         self._people = people
         self._log = search_log
+        self._team = team
         self._time_zone = time_zone
         self._now = now
 
@@ -107,21 +125,26 @@ class SearchTasks:
     ) -> TaskSearchPageView:
         actor_id = principal.user_id
         assert actor_id is not None, "get_principal recusa o token sem usuario"
-        if scope is SearchScope.TEAM:
-            # T020: a equipe vem da SPEC-038. Ate la, ninguem e gestor aqui.
-            raise TeamNotManagerError
 
         started = clock.perf_counter()
+        team = team_reach(self._team, scope, actor_id, correlation_id)
         now = self._now()
         today = local_now(now, self._time_zone)
         tasks: list[Task] = []
         with self._unit_of_work() as repos:
-            total_items = repos.tasks.count_visible(actor_id, filters, local_now=today)
+            total_items = repos.tasks.count_visible(
+                actor_id, filters, local_now=today, team=team
+            )
             total_pages = -(-total_items // page_size)
             if total_pages:
                 page = min(page, total_pages)
                 tasks = repos.tasks.search_visible(
-                    actor_id, filters, local_now=today, page=page, page_size=page_size
+                    actor_id,
+                    filters,
+                    local_now=today,
+                    page=page,
+                    page_size=page_size,
+                    team=team,
                 )
 
         people = self._people(

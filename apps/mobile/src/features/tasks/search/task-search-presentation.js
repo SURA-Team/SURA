@@ -3,6 +3,7 @@ import { hasTaskSearchFilters } from "@/features/tasks/search/task-search-model"
 import {
   TASK_SEARCH_BOXES,
   TASK_SEARCH_DUE,
+  TASK_SEARCH_SCOPES,
   TASK_SEARCH_STATUS,
   TASK_STATUS,
 } from "@/services/tasks/tasks-service";
@@ -16,6 +17,11 @@ import {
 export const TASK_SEARCH_TEXTS = Object.freeze({
   title: "Buscar tarefas",
   subtitle: "Em tudo o que você pode ver, até nas tarefas concluídas antigas.",
+  // Do gestor (TAR 39.02 e 39.10).
+  managerSubtitle: "Nas suas tarefas e nas da sua equipe.",
+  managerIdleDescription:
+    "Em Equipe aparecem as tarefas das pessoas da sua equipe. Os lembretes pessoais delas não aparecem.",
+  teamNote: "Tarefas da equipe abrem só para ver, menos as que você criou.",
   placeholder: "Buscar no título ou na descrição",
   idleTitle: "Busque pelo título ou pela descrição",
   idleDescription:
@@ -51,6 +57,12 @@ export const TASK_SEARCH_FILTER_TEXTS = Object.freeze({
   due: "Prazo",
 });
 
+/** O filtro do gestor, na ordem do TAR 39.02. */
+export const TASK_SEARCH_SCOPE_OPTIONS = Object.freeze([
+  { value: TASK_SEARCH_SCOPES.MINE, label: "Minhas" },
+  { value: TASK_SEARCH_SCOPES.TEAM, label: "Equipe" },
+]);
+
 /** As opções de status do filtro, na ordem do TAR 39.07. */
 export const TASK_SEARCH_STATUS_OPTIONS = Object.freeze([
   { value: TASK_SEARCH_STATUS.TODO, label: "A fazer" },
@@ -78,12 +90,19 @@ const BOX_LABELS = Object.freeze({
   [TASK_SEARCH_BOXES.REMINDERS]: "Lembrete",
   [TASK_SEARCH_BOXES.RECEIVED]: "Recebida",
   [TASK_SEARCH_BOXES.SENT]: "Enviada",
-  // PENDENTE (UX/UI): o bloco da equipe (TAR 39.10) chega com a SPEC-038.
   [TASK_SEARCH_BOXES.TEAM]: "Equipe",
 });
 
-/** O rótulo do bloco do resultado: "Recebida", "Lembrete" ou "Enviada" (TAR 39.04). */
-export const boxLabelOf = (box) => BOX_LABELS[box] ?? null;
+/**
+ * O rótulo do bloco do resultado: "Recebida", "Lembrete" ou "Enviada" (TAR 39.04) e, na
+ * equipe, "Equipe · Lúcia Martins", com o responsável (TAR 39.10).
+ */
+export function boxLabelOf(item) {
+  const label = BOX_LABELS[item.box] ?? null;
+  if (item.box !== TASK_SEARCH_BOXES.TEAM || !item.assignee) return label;
+
+  return `${label} · ${item.assignee.name}`;
+}
 
 // --- Destaque do termo --------------------------------------------------------
 
@@ -191,9 +210,10 @@ export function searchBadgesOf(item) {
 /**
  * A linha da pessoa (TAR 39.04 e 39.09): "De Carla Souza para você", "Lembrete
  * pessoal", "De você para Roberto Lima" ou, na equipe, "De Ana Souza para
- * Roberto Lima". Sem o nome que o servidor não mandou, a linha não aparece.
+ * Roberto Lima", com "De você" na que o gestor criou (TAR 39.10). Sem o nome que
+ * o servidor não mandou, a linha não aparece.
  */
-export function searchPersonLineOf(item) {
+export function searchPersonLineOf(item, selfId) {
   if (item.box === TASK_SEARCH_BOXES.REMINDERS) return "Lembrete pessoal";
   if (item.box === TASK_SEARCH_BOXES.RECEIVED) {
     return item.createdBy ? `De ${item.createdBy.name} para você` : null;
@@ -205,9 +225,10 @@ export function searchPersonLineOf(item) {
     return item.assignee ? `De você para ${item.assignee.name}` : null;
   }
 
-  return item.createdBy && item.assignee
-    ? `De ${item.createdBy.name} para ${item.assignee.name}`
-    : null;
+  if (!item.createdBy || !item.assignee) return null;
+  const author = item.createdBy.id === selfId ? "você" : item.createdBy.name;
+
+  return `De ${author} para ${item.assignee.name}`;
 }
 
 // --- Grupos -------------------------------------------------------------------
@@ -215,15 +236,15 @@ export function searchPersonLineOf(item) {
 /**
  * Os resultados em grupos. Abertas e concluídas juntas ganham os títulos
  * "ABERTAS · 3" e "CONCLUÍDAS · 1" (TAR 39.04); só um dos dois tipos, uma lista
- * sem título (TAR 39.09).
+ * sem título (TAR 39.09). Na equipe, é sempre uma lista só (TAR 39.10).
  *
  * Como as abertas vêm antes, a primeira concluída já carregada diz que todas as
  * abertas estão na tela: as duas contagens são exatas quando os títulos aparecem.
  */
-export function searchSectionsOf(items, totalItems) {
+export function searchSectionsOf(items, totalItems, scope = TASK_SEARCH_SCOPES.MINE) {
   const open = items.filter((item) => item.status !== TASK_STATUS.DONE);
   const done = items.filter((item) => item.status === TASK_STATUS.DONE);
-  if (!open.length || !done.length) return [{ key: "all", title: null, data: items }];
+  if (scope === TASK_SEARCH_SCOPES.TEAM || !open.length || !done.length) return [{ key: "all", title: null, data: items }];
 
   return [
     { key: "open", title: TASK_SEARCH_TEXTS.openGroup(open.length), data: open },

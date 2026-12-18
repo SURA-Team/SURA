@@ -112,3 +112,20 @@ def test_sc_001_primeira_pagina_so_com_filtro_em_ate_2_segundos(
     plans = [_plan(clean_engine, *captured) for captured in list(loaded)]
     assert plans and all("ix_tasks_created_by" in plan for plan in plans), plans
     assert all("ix_tasks_assignee_visible" in plan for plan in plans), plans
+
+
+def test_sc_001_busca_da_equipe_em_ate_2_segundos(
+    tasks_app: TasksTestApp, loaded: list[tuple[str, Any]]
+) -> None:
+    """O gestor de 25 colegas com 5 mil tarefas, criadas por "ana" (T020)."""
+
+    tasks_app.managed_units.give("ana", "hotel-1", "recepcao")
+    tasks_app.users.put("ana", "active", "hotel-1", "recepcao", name="Ana")
+    for index in range(0, 50, 2):
+        tasks_app.users.put(f"colega-{index}", "active", "hotel-1", "recepcao", name=f"C {index}")
+
+    for params, total in (({"q": "lampada"}, MATCHING // 2), ({"due": "noDueDate"}, None)):
+        elapsed, data = _timed(tasks_app, scope="team", **params)
+        assert elapsed <= SC_001_SECONDS, f"{elapsed:.2f} s"
+        assert data["pagination"]["totalItems"] == total or total is None
+        assert data["items"]

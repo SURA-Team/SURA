@@ -1,7 +1,7 @@
 """Casos de uso da busca, com o repositorio em memoria (SPEC-039, T012, T013, T027 e T006).
 
-`searchTasks`: o bloco, as pessoas que degradam, a ultima pagina, o `scope = team` recusado
-ate a SPEC-038 e a linha de log sem o texto. `listSearchAssignees`: so quem e responsavel do
+`searchTasks`: o bloco, as pessoas que degradam, a ultima pagina, o alcance da equipe
+(T020) e a linha de log sem o texto. `listSearchAssignees`: so quem e responsavel do
 que a pessoa ve, com o trecho do nome e a ordem pelo nome. A rotina de preenchimento.
 """
 
@@ -12,7 +12,7 @@ from dataclasses import replace
 import pytest
 from memory_uow import MemoryUnitOfWork
 from stored_tasks import NOW, RETURNED_BY_BRUNO, build_task
-from stubs import FakeJobTitles, FakePhotoUrls, FakeUsers
+from stubs import FakeJobTitles, FakeManagedUnits, FakePhotoUrls, FakeUsers
 
 from tasks_api.application.backfill_search_text import BackfillSearchText
 from tasks_api.application.errors import DependencyUnavailableError, TeamNotManagerError
@@ -20,6 +20,7 @@ from tasks_api.application.list_search_assignees import ListSearchAssignees
 from tasks_api.application.ports.search_log import SearchLogEntry
 from tasks_api.application.search_tasks import SearchTasks
 from tasks_api.application.task_people import TaskPeople
+from tasks_api.application.team_scope import TeamScope
 from tasks_api.domain.permissions import TASKS_READ, GrantedPermission, Principal
 from tasks_api.domain.task_search import SearchBox, SearchFilters, SearchScope
 
@@ -61,11 +62,32 @@ def log() -> MemorySearchLog:
     return MemorySearchLog()
 
 
+def _team(users: FakeUsers, *, down: bool = False) -> TeamScope:
+    """`gestor` responde pela Recepcao do Hotel 1, com Bruno e Carla."""
+
+    units = FakeManagedUnits(down=down)
+    units.give("gestor", "hotel-1", "recepcao")
+    for user_id in ("gestor", "bruno", "carla"):
+        users.put(user_id, "active", "hotel-1", "recepcao", name=user_id.title())
+    return TeamScope(units, users)
+
+
 def _search(
-    uow: MemoryUnitOfWork, users: FakeUsers, photos: FakePhotoUrls, log: MemorySearchLog
+    uow: MemoryUnitOfWork,
+    users: FakeUsers,
+    photos: FakePhotoUrls,
+    log: MemorySearchLog,
+    team: TeamScope | None = None,
 ) -> SearchTasks:
     people = TaskPeople(users, photos, FakeJobTitles())
-    return SearchTasks(uow, people, log, time_zone=TIME_ZONE, now=lambda: NOW)
+    return SearchTasks(
+        uow,
+        people,
+        log,
+        team=team or TeamScope(FakeManagedUnits(), users),
+        time_zone=TIME_ZONE,
+        now=lambda: NOW,
+    )
 
 
 def _store(uow: MemoryUnitOfWork, **changes: object) -> str:
@@ -144,7 +166,35 @@ def test_nenhum_resultado_nao_consulta_usuarios(
     assert users.lookups == []
 
 
-def test_escopo_da_equipe_e_recusado_ate_a_spec_038(
+def test_cenario_2_4_equipe_traz_o_atribuido_a_ela_por_outra_pessoa(
+    uow: MemoryUnitOfWork, users: FakeUsers, photos: FakePhotoUrls, log: MemorySearchLog
+) -> None:
+    sent = _store(uow, title="Trocar lâmpada")
+    _store(uow, title="Trocar lâmpada", created_by="bruno", assignee_id="bruno")
+    _store(uow, title="Trocar lâmpada", created_by="bruno", assignee_id="ana")
+    search = _search(uow, users, photos, log, _team(users))
+
+    view = _run(search, "gestor", "lampada", scope=SearchScope.TEAM)
+
+    assert [(item.task.id, item.box) for item in view.items] == [(sent, SearchBox.TEAM)]
+    assert [(entry.scope, entry.results) for entry in log.entries] == [("team", 1)]
+    # Em "Minhas", o gestor nao ve a tarefa da equipe que nao criou nem recebeu.
+    assert _run(search, "gestor", "lampada").items == ()
+
+
+def test_equipe_com_estrutura_fora_e_recusada_e_minhas_nao_depende_dela(
+    uow: MemoryUnitOfWork, users: FakeUsers, photos: FakePhotoUrls, log: MemorySearchLog
+) -> None:
+    _store(uow, title="Trocar lâmpada")
+    search = _search(uow, users, photos, log, _team(users, down=True))
+
+    with pytest.raises(DependencyUnavailableError):
+        _run(search, "gestor", "lampada", scope=SearchScope.TEAM)
+    assert log.entries == []
+    assert len(_run(search, "ana", "lampada").items) == 1
+
+
+def test_cenario_2_5_quem_nao_e_gestor_e_recusado_no_escopo_da_equipe(
     uow: MemoryUnitOfWork, users: FakeUsers, photos: FakePhotoUrls, log: MemorySearchLog
 ) -> None:
     _store(uow, title="Trocar lâmpada")
@@ -176,9 +226,21 @@ def test_d9_o_log_leva_o_alcance_os_filtros_e_o_total_sem_o_texto(
 
 
 def _assignees(
-    uow: MemoryUnitOfWork, users: FakeUsers, photos: FakePhotoUrls, log: MemorySearchLog
+    uow: MemoryUnitOfWork,
+    users: FakeUsers,
+    photos: FakePhotoUrls,
+    log: MemorySearchLog,
+    team: TeamScope | None = None,
+    job_titles: FakeJobTitles | None = None,
 ) -> ListSearchAssignees:
-    return ListSearchAssignees(uow, users, photos, FakeJobTitles(), log)
+    return ListSearchAssignees(
+        uow,
+        users,
+        photos,
+        job_titles or FakeJobTitles(),
+        log,
+        team=team or TeamScope(FakeManagedUnits(), users),
+    )
 
 
 def _list(use_case: ListSearchAssignees, user_id: str, **kwargs: object):
@@ -253,9 +315,18 @@ def test_sem_tarefa_visivel_a_lista_vem_vazia_sem_consultar_usuarios(
     assert users.lookups == []
 
 
-def test_responsaveis_da_equipe_esperam_a_spec_038(
+def test_responsaveis_da_equipe_so_para_o_gestor(
     uow: MemoryUnitOfWork, users: FakeUsers, photos: FakePhotoUrls, log: MemorySearchLog
 ) -> None:
+    _store(uow, assignee_id="carla")
+    _store(uow, created_by="bruno", assignee_id="bruno")
+    _store(uow, created_by="bruno", assignee_id="ana")
+
+    view = _list(
+        _assignees(uow, users, photos, log, _team(users)), "gestor", scope=SearchScope.TEAM
+    )
+
+    assert [item.id for item in view.items] == ["carla"]
     with pytest.raises(TeamNotManagerError):
         _list(_assignees(uow, users, photos, log), "ana", scope=SearchScope.TEAM)
 
@@ -281,9 +352,9 @@ def test_o_cargo_sai_para_os_itens_da_pagina_e_some_sem_estrutura(
     _store(uow)
     job_titles = FakeJobTitles()
 
-    view = _list(ListSearchAssignees(uow, users, photos, job_titles, log), "ana")
+    view = _list(_assignees(uow, users, photos, log, job_titles=job_titles), "ana")
     assert view.items[0].job_title_name == "Cargo cargo-1"
 
     job_titles.down = True
-    view = _list(ListSearchAssignees(uow, users, photos, job_titles, log), "ana")
+    view = _list(_assignees(uow, users, photos, log, job_titles=job_titles), "ana")
     assert view.items[0].job_title_name is None

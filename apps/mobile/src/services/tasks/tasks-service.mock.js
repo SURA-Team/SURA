@@ -15,6 +15,7 @@ import {
   TASK_DUE_GROUPS,
   TASK_ERROR_CODES,
   TASK_RETURN_REASON_MAX_LENGTH,
+  TASK_SEARCH_BOXES,
   TASK_SEARCH_DUE,
   TASK_SEARCH_MAX_LENGTH,
   TASK_SEARCH_MIN_LENGTH,
@@ -54,8 +55,9 @@ import {
 // atribuídas a eles, sem nenhuma ação que não seja de quem criou (409).
 //
 // Busca (SPEC-039): o texto sem acento e sem caixa, pelo começo das palavras, só
-// no que quem pede vê, com os filtros e a ordem do servidor. `scope = team`
-// responde 403 `TASK_TEAM_NOT_MANAGER`, como o servidor até a SPEC-038.
+// no que quem pede vê, com os filtros e a ordem do servidor. Com `scope = team`,
+// as tarefas atribuídas à equipe do gestor por outra pessoa, sem os lembretes
+// dela; quem não é gestor recebe 403 `TASK_TEAM_NOT_MANAGER`.
 //
 // `context` é `{ roles, userId }` de quem pergunta; na API, o servidor o obtém
 // do token. As permissões vêm do papel, pelas fixtures de permissões.
@@ -941,8 +943,19 @@ function searchWordsOf(value = "") {
 
 function readScope(scope) {
   if (scope === undefined || scope === TASK_SEARCH_SCOPES.MINE) return TASK_SEARCH_SCOPES.MINE;
-  if (scope === TASK_SEARCH_SCOPES.TEAM) throw teamNotManager();
+  if (scope === TASK_SEARCH_SCOPES.TEAM) return TASK_SEARCH_SCOPES.TEAM;
   throw validationError("scope", REASONS.INVALID_FORMAT);
+}
+
+/** O alcance da busca (D3): o que a pessoa vê ou, em `team`, as tarefas da equipe dela. */
+function tasksInReach(scope, userId) {
+  if (scope !== TASK_SEARCH_SCOPES.TEAM) return visibleTasks(userId);
+  if (managedUnitsOf(userId).length === 0) throw teamNotManager();
+  const team = new Set(
+    TEAM_PEOPLE.filter((person) => isInTeamOf(userId, person.id)).map((person) => person.id),
+  );
+
+  return [...tasks.values()].filter((task) => assignedToTeam(task, team));
 }
 
 function readPage(page, pageSize) {
@@ -1029,7 +1042,7 @@ function compareSearch(a, b) {
 }
 
 /** `TaskSearchItem`: o bloco e as duas pessoas, com o nome (D8). */
-function presentSearchItem(task, userId, now) {
+function presentSearchItem(task, scope, userId, now) {
   const view = {
     id: task.id,
     title: task.title,
@@ -1038,7 +1051,7 @@ function presentSearchItem(task, userId, now) {
     returned: isReturned(task),
     overdue: isOverdue(task, now),
     version: task.version,
-    box: boxOf(task, userId),
+    box: scope === TASK_SEARCH_SCOPES.TEAM ? TASK_SEARCH_BOXES.TEAM : boxOf(task, userId),
   };
 
   return assignPresent(view, {
@@ -1050,12 +1063,12 @@ function presentSearchItem(task, userId, now) {
   });
 }
 
-/** `searchTasks`: busca por texto e filtros no que quem pede vê. */
+/** `searchTasks`: busca por texto e filtros no que quem pede vê, ou na equipe dele. */
 export async function searchTasks(params = {}, context = {}) {
   await mockLatency();
   requireAccess(context, PERMISSIONS.TASKS_READ);
 
-  readScope(params.scope);
+  const scope = readScope(params.scope);
   const { terms, statuses } = validateSearch(params);
   const { requestedPage, size } = readPage(params.page, params.pageSize);
   if (scenario === TASKS_MOCK_SCENARIOS.ERROR) {
@@ -1063,7 +1076,7 @@ export async function searchTasks(params = {}, context = {}) {
   }
 
   const now = new Date();
-  const found = visibleTasks(context.userId)
+  const found = tasksInReach(scope, context.userId)
     .filter((task) => {
       if (terms !== null) {
         const words = searchWordsOf(`${task.title} ${task.description ?? ""}`);
@@ -1092,17 +1105,17 @@ export async function searchTasks(params = {}, context = {}) {
   const result = paginate(found, requestedPage, size);
 
   return {
-    items: result.items.map((task) => presentSearchItem(task, context.userId, now)),
+    items: result.items.map((task) => presentSearchItem(task, scope, context.userId, now)),
     pagination: result.pagination,
   };
 }
 
-/** `listSearchAssignees`: quem é responsável do que quem pede vê, pelo nome (D7). */
-export async function listSearchAssignees({ scope, search, page, pageSize } = {}, context = {}) {
+/** `listSearchAssignees`: quem é responsável do que a busca alcança, pelo nome (D7). */
+export async function listSearchAssignees({ scope: requestedScope, search, page, pageSize } = {}, context = {}) {
   await mockLatency();
   requireAccess(context, PERMISSIONS.TASKS_READ);
 
-  readScope(scope);
+  const scope = readScope(requestedScope);
   if (
     search !== undefined &&
     search !== "" &&
@@ -1115,7 +1128,11 @@ export async function listSearchAssignees({ scope, search, page, pageSize } = {}
   const { requestedPage, size } = readPage(page, pageSize);
 
   const term = normalizeSearchValue(search ?? "");
-  const ids = new Set(visibleTasks(context.userId).map((task) => task.assigneeId).filter(Boolean));
+  const ids = new Set(
+    tasksInReach(scope, context.userId)
+      .map((task) => task.assigneeId)
+      .filter(Boolean),
+  );
   const people = [...ids]
     .map((id) => members.get(id))
     .filter((member) => member?.name && (!term || normalizeSearchValue(member.name).includes(term)))
