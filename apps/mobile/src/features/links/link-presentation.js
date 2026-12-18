@@ -16,10 +16,6 @@ const READ_ONLY_BADGE = Object.freeze({
   color: colors.status.neutralText,
 });
 
-export function editabilityBadge(canEdit) {
-  return canEdit ? EDITABLE_BADGE : READ_ONLY_BADGE;
-}
-
 // Selos dos cartões da tela de tipos revisada (VINC 02 da página REVIEW TELAS;
 // TASK-ORG-045): com o lápis ou o cadeado e as cores do frame. O cinza do
 // fundo de "Só consulta" (#F1F2F4) não tem token; o grey 100 é o mais próximo.
@@ -37,9 +33,18 @@ const TYPE_READ_ONLY_BADGE = Object.freeze({
   color: colors.palette.grey[500],
 });
 
-/** "Pode editar" ou "Só consulta" no cartão do tipo de vínculo (VINC 02). */
+/** "Pode editar" ou "Só consulta" no cartão do tipo de vínculo (VINC 02 e 03.1). */
 export function typeEditabilityBadge(canEdit) {
   return canEdit ? TYPE_EDITABLE_BADGE : TYPE_READ_ONLY_BADGE;
+}
+
+// "Só ver" no cartão do tipo de propriedade (VINC 08.02). O menu de Vínculos
+// continua com "Só consulta" (D16 da pesquisa da SPEC-008).
+const PROPERTY_TYPE_VIEW_ONLY_BADGE = Object.freeze({ ...TYPE_READ_ONLY_BADGE, label: "Só ver" });
+
+/** "Pode editar" ou "Só ver" no cartão do tipo de propriedade (VINC 08.01 e 08.02). */
+export function propertyTypeEditabilityBadge(canEdit) {
+  return canEdit ? TYPE_EDITABLE_BADGE : PROPERTY_TYPE_VIEW_ONLY_BADGE;
 }
 
 /** Selo do cargo sem perfil na lista de Cargos (seção 6.1 das Mensagens). */
