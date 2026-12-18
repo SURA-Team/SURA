@@ -30,6 +30,8 @@ REGISTERED_SERVICES = frozenset(
         "chat",
         # Servico de Gerenciamento de Tarefas (SPEC-035, revisao do PR #177, bloqueio 2).
         "gerenciamento-de-tarefas",
+        # Servico de Notificacoes (SPEC-040, D1).
+        "notificacoes",
     }
 )
 

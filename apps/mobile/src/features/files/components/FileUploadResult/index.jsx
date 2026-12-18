@@ -12,8 +12,10 @@ import {
   getContentTypeLabel,
 } from "@/features/files/file-presentation";
 import { describeVerification } from "@/features/files/file-upload-model";
-import { fileItemMeta } from "@/features/files/file-upload-texts";
+import { fileItemMeta, NOTIFICATION_PROMISE } from "@/features/files/file-upload-texts";
+import useOpenNotificationItem from "@/features/notifications/useOpenNotificationItem";
 import { FILE_STATUS } from "@/services/files/files-service";
+import { NOTIFICATION_MODULES } from "@/services/notifications/notification-types";
 import { colors, fontVariants } from "@/theme";
 
 const TONES = Object.freeze({
@@ -37,6 +39,42 @@ function itemStatus(verification) {
   return status;
 }
 
+/**
+ * Arquivo recusado aberto pelo aviso (ARQ 01.21; SPEC-040, D12): o arquivo já
+ * foi removido, e a tela abre sem consultá-lo, por isso sem nome, tipo e
+ * tamanho, e sem o motivo da recusa.
+ */
+export function RejectedFileResult({ onSendAnother, onViewFiles }) {
+  const text = describeVerification(FILE_STATUS.REMOVED, "");
+  const tone = TONES[text.tone];
+  return (
+    <View accessibilityLiveRegion="polite" style={styles.card}>
+      <View style={[styles.iconCircle, { backgroundColor: tone.background }]}>
+        <Icon color={tone.color} name={text.icon} size={32} />
+      </View>
+      <Text accessibilityRole="header" style={styles.title}>
+        {text.title}
+      </Text>
+      <Text style={styles.description}>{text.description}</Text>
+      <View style={styles.actions}>
+        {[
+          { label: "Enviar nova versão", onPress: onSendAnother },
+          { label: "Ver arquivos", onPress: onViewFiles },
+        ].map((action, index) => (
+          <Button
+            buttonStyle={index === 0 ? undefined : BUTTON_STYLES.OUTLINE}
+            key={action.label}
+            label={action.label}
+            onPress={action.onPress}
+            size={BUTTON_SIZES.LARGE}
+            style={styles.button}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
 /** Resultado de um arquivo só (ARQ 01.19 a 01.21). */
 function SingleResult({ item, verification, onSendAnother, onViewFiles, onViewFile }) {
   const status = itemStatus(verification);
@@ -45,6 +83,7 @@ function SingleResult({ item, verification, onSendAnother, onViewFiles, onViewFi
   });
   const tone = TONES[text.tone];
   const size = Number.isFinite(item.file.sizeBytes) ? formatFileSize(item.file.sizeBytes) : "—";
+  const promisesNotification = status === FILE_STATUS.QUARANTINED && !verification?.isUnconfirmed;
 
   // Ações de cada frame: "Ver arquivo" no liberado (ARQ 01.20) e "Enviar nova
   // versão", um novo envio simples, no recusado (ARQ 01.21; FR-012).
@@ -75,6 +114,7 @@ function SingleResult({ item, verification, onSendAnother, onViewFiles, onViewFi
         {text.title}
       </Text>
       <Text style={styles.description}>{text.description}</Text>
+      {promisesNotification ? <Text style={styles.description}>{NOTIFICATION_PROMISE}</Text> : null}
 
       <View style={styles.summary}>
         {[
@@ -124,6 +164,7 @@ function MultipleResult({ items, verifications, onSendAnother }) {
         <Text style={styles.pageSubtitle}>
           {'Acompanhe cada arquivo por aqui. Cada um aparece em "Ver arquivos" quando for liberado.'}
         </Text>
+        <Text style={styles.pageSubtitle}>{NOTIFICATION_PROMISE}</Text>
       </View>
 
       <View accessibilityLiveRegion="polite" style={styles.list}>
@@ -163,6 +204,13 @@ export default function FileUploadResult({
   onViewFiles,
   onViewFile,
 }) {
+  // Com o resultado aberto, os avisos destes arquivos ficam lidos e o push
+  // deles não aparece (SPEC-040, cenário 4.4; D11 e D12).
+  useOpenNotificationItem(
+    NOTIFICATION_MODULES.FILES,
+    items.map((item) => item.fileId),
+  );
+
   if (items.length === 1) {
     return (
       <SingleResult

@@ -30,6 +30,7 @@ jobs:
       files_api: ${{ steps.filter.outputs.files_api }}
       chat_api: ${{ steps.filter.outputs.chat_api }}
       tasks_api: ${{ steps.filter.outputs.tasks_api }}
+      notifications_api: ${{ steps.filter.outputs.notifications_api }}
       common_python: ${{ steps.filter.outputs.common_python }}
       docker_images: ${{ steps.filter.outputs.docker_images }}
     steps:
@@ -77,6 +78,7 @@ jobs:
           FILES_API="$(changed '^(services/files-api/|packages/python/sura-common/)')"
           CHAT_API="$(changed '^(services/chat-api/|packages/python/sura-common/|docs/04-contratos/openapi/|docs/04-contratos/websocket/|infra/compose/mocks/)')"
           TASKS_API="$(changed '^(services/tasks-api/|packages/python/sura-common/|docs/04-contratos/openapi/|infra/compose/mocks/)')"
+          NOTIFICATIONS_API="$(changed '^(services/notifications-api/|packages/python/sura-common/|docs/04-contratos/openapi/)')"
           COMMON_PYTHON="$(changed '^packages/python/sura-common/')"
           # As imagens so sao montadas quando muda o que pode quebrar o build: Dockerfile,
           # .dockerignore ou dependencias. Mudanca de codigo ja passa pelos testes.
@@ -90,6 +92,7 @@ jobs:
             FILES_API="true"
             CHAT_API="true"
             TASKS_API="true"
+            NOTIFICATIONS_API="true"
             COMMON_PYTHON="true"
             DOCKER_IMAGES="true"
           fi
@@ -101,6 +104,7 @@ jobs:
             echo "files_api=$FILES_API"
             echo "chat_api=$CHAT_API"
             echo "tasks_api=$TASKS_API"
+            echo "notifications_api=$NOTIFICATIONS_API"
             echo "common_python=$COMMON_PYTHON"
             echo "docker_images=$DOCKER_IMAGES"
           } >> "$GITHUB_OUTPUT"
@@ -120,6 +124,20 @@ jobs:
       || needs.changes.outputs.users_api == 'true'
       || needs.changes.outputs.files_api == 'true' }}
     runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
+    services:
+      # Testes de integracao do users-api e do files-api contra PostgreSQL de verdade
+      # (USERS_TEST_POSTGRES_URL e FILES_TEST_POSTGRES_URL), sem os quais sao pulados.
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         shell: bash
@@ -169,6 +187,9 @@ jobs:
 
       - name: Lint e testes do users-api
         if: ${{ !cancelled() && needs.changes.outputs.users_api == 'true' }}
+        env:
+          PGPASSWORD: postgres
+          USERS_TEST_POSTGRES_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:5432/users_test
         run: |
           set -euo pipefail
           VENV="$RUNNER_TEMP/venv-users-api"
@@ -176,11 +197,15 @@ jobs:
           "$VENV/bin/python" -m pip install --upgrade pip
           "$VENV/bin/python" -m pip install -e "packages/python/sura-common[dev]"
           "$VENV/bin/python" -m pip install -e "services/users-api[dev]"
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE users_test"
           (cd services/users-api && "$VENV/bin/python" -m ruff check src tests alembic)
           "$VENV/bin/python" -m pytest services/users-api
 
       - name: Lint e testes do files-api
         if: ${{ !cancelled() && needs.changes.outputs.files_api == 'true' }}
+        env:
+          PGPASSWORD: postgres
+          FILES_TEST_POSTGRES_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:5432/files_test
         run: |
           set -euo pipefail
           VENV="$RUNNER_TEMP/venv-files-api"
@@ -188,6 +213,7 @@ jobs:
           "$VENV/bin/python" -m pip install --upgrade pip
           "$VENV/bin/python" -m pip install -e "packages/python/sura-common[dev]"
           "$VENV/bin/python" -m pip install -e "services/files-api[dev]"
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE files_test"
           (cd services/files-api && "$VENV/bin/python" -m ruff check src tests alembic)
           "$VENV/bin/python" -m pytest services/files-api
 
@@ -370,6 +396,57 @@ jobs:
 
       - name: Rodar testes
         run: python -m pytest services/tasks-api
+
+  python-notifications-api:
+    name: Python lint/test notifications-api
+    needs: changes
+    if: ${{ needs.changes.outputs.notifications_api == 'true' }}
+    runs-on: ubuntu-24.04 # O ubuntu-latest (26.04) nao tem o Python 3.12.10 exigido pelos servicos.
+    services:
+      # Os testes de integracao e de contrato do notifications-api usam PostgreSQL de verdade
+      # (FOR UPDATE SKIP LOCKED, indices parciais e JSONB; SPEC-040).
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Usuario do servico, dono do banco e sem ser superusuario, como no Compose.
+      NOTIFICATIONS_TEST_POSTGRES_URL: postgresql+psycopg://sura_notificacoes:sura_notificacoes@127.0.0.1:5432/notificacoes_test
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.10"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e "packages/python/sura-common[dev]"
+          python -m pip install -e "services/notifications-api[dev]"
+
+      - name: Preparar banco de teste
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "CREATE ROLE sura_notificacoes LOGIN PASSWORD 'sura_notificacoes'"
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE notificacoes_test OWNER sura_notificacoes"
+
+      - name: Rodar lint
+        working-directory: services/notifications-api
+        run: python -m ruff check src tests alembic
+
+      - name: Rodar testes
+        run: python -m pytest services/notifications-api
 
   docker-images:
     name: Build de imagens Docker

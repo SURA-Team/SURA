@@ -17,6 +17,7 @@ import { LINK_MENU_PERMISSIONS } from "@/services/permissions/permissions-servic
 import Icon from "@/components/ui/Icon";
 import Loading from "@/components/ui/Loading";
 import Logo from "@/components/ui/Logo";
+import NotificationBell from "@/features/notifications/components/NotificationBell";
 import { colors, fontVariants, typography } from "@/theme";
 
 const HEADER_ELEMENT_HEIGHT = 52;
@@ -336,7 +337,11 @@ export default function AppHeader({ user, permissions, onLogout }) {
           style={[styles.headerTop, headerTopLayoutStyle]}
         >
           <Brand />
-          <RoundButton icon="menu" label="Abrir menu" onPress={openMenu} />
+          {/* Sino à esquerda do menu (NOTIF 40.01 e 40.02; SPEC-040). */}
+          <View style={styles.headerActions}>
+            <NotificationBell />
+            <RoundButton icon="menu" label="Abrir menu" onPress={openMenu} />
+          </View>
         </View>
       </View>
 
@@ -536,6 +541,11 @@ const styles = StyleSheet.create({
     ...typography.small,
     ...fontVariants.montserrat.regular,
     color: colors.text.onBrandMuted,
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
   },
   roundButton: {
     width: 48,
