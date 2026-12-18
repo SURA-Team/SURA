@@ -29,7 +29,9 @@ def _clock_and_people(tasks_app: TasksTestApp) -> None:
     freeze_clock(tasks_app)
     tasks_app.users.put("ana", name="Ana Souza", photo_file_id="foto-ana")
     tasks_app.users.put("bruno", name="Bruno Lima")
-    tasks_app.users.put("carla", name="Carla Mendes", photo_file_id="foto-carla")
+    tasks_app.users.put(
+        "carla", name="Carla Mendes", photo_file_id="foto-carla", job_title_id="cargo-gov"
+    )
     tasks_app.users.put("diego", name="Diego Alves", status="inactive")
     tasks_app.users.put("elisa", name="Élida Ramos")
 
@@ -55,6 +57,8 @@ def test_cenario_3_2_so_responsaveis_do_que_a_pessoa_ve_ordenados_pelo_nome(
 
     assert [item["name"] for item in data["items"]] == ["Bruno Lima", "Carla Mendes", "Diego Alves"]
     assert data["items"][1]["photoUrl"] == "https://arquivos.local/foto-carla?assinatura=x"
+    assert data["items"][1]["jobTitleName"] == "Cargo cargo-gov"
+    assert "jobTitleName" not in data["items"][0]
     assert data["pagination"] == {"page": 1, "pageSize": 50, "totalItems": 3, "totalPages": 1}
 
 

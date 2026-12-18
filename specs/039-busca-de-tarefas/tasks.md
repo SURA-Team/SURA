@@ -50,15 +50,15 @@ description: "Lista de tarefas da SPEC-039 — Busca e filtros de tarefas"
 - [X] T007 [US1] Integração de 1.1, 1.2, 1.4, 1.5, 1.8 e da "origem no Chat não é buscada" em `services/tasks-api/tests/integration/test_search_tasks.py`
 - [X] T008 [P] [US1] Contrato de `searchTasks`, inclusive 1.1 e 1.3 (400 no campo `q`), em `services/tasks-api/tests/contract/test_search_tasks_contract.py`
 - [X] T009 [US1] Carga de SC-001 (10 mil visíveis, primeira página em até 2 s), conferindo o uso dos índices com `EXPLAIN`, em `services/tasks-api/tests/integration/test_search_load.py`
-- [ ] T010 [P] [US1] App: 1.3 (orientação do TAR 39.06 sem chamar), 1.6, 1.7, 1.8, descarte de resposta de texto antigo, TAR 39.11 e TAR 39.12 em `apps/mobile/src/features/tasks/__tests__/task-search.test.js`
+- [X] T010 [P] [US1] App: 1.3 (orientação do TAR 39.06 sem chamar), 1.6, 1.7, 1.8, descarte de resposta de texto antigo, TAR 39.11 e TAR 39.12 em `apps/mobile/src/features/tasks/__tests__/task-search.test.js`
 
 ### Implementação
 
 - [X] T011 [US1] Consulta com `scope=mine`, ordem, página e total (`data-model.md`, "Consulta de busca") em `infrastructure/postgres_task_repository.py`
 - [X] T012 [US1] `application/search_tasks.py`, com `box`, nomes e fotos que degradam, e a rota em `api/routes/search.py`, registrada antes de `/tasks/{taskId}`
 - [X] T013 [US1] Log com contagens e correlação, sem `q`, título nem nome, sem evento de auditoria (D9), com teste em `services/tasks-api/tests/unit/test_logging.py`
-- [ ] T014 [US1] Tela `apps/mobile/src/app/tasks/search.jsx`, modelo com espera de 400 ms em `features/tasks/search/`, `components/TaskSearchItem` e o campo "Buscar tarefas" em `app/tasks/index.jsx` (DEC-052 q2), limitado a 100 caracteres, o `maxLength` de `q` no contrato
-- [ ] T015 [US1] **Conferência com o Figma**: TAR 39.01, 39.04, 39.05, 39.06, 39.11 e 39.12, e o campo em TAR 36.01, pelo MCP, com o resultado no PR
+- [X] T014 [US1] Tela `apps/mobile/src/app/tasks/search.jsx`, modelo com espera de 400 ms em `features/tasks/search/`, `components/TaskSearchItem` e o campo "Buscar tarefas" em `app/tasks/index.jsx` (DEC-052 q2), limitado a 100 caracteres, o `maxLength` de `q` no contrato
+- [X] T015 [US1] **Conferência com o Figma**: TAR 39.01, 39.04, 39.05, 39.06, 39.11 e 39.12, e o campo em TAR 36.01, pelo MCP, com o resultado no PR
 
 **Ponto de verificação**: a busca por texto funciona de ponta a ponta.
 
@@ -87,20 +87,20 @@ description: "Lista de tarefas da SPEC-039 — Busca e filtros de tarefas"
 
 - [X] T023 [US3] Unitário e integração de 3.1, 3.3, 3.4 e 3.5 (inclusive os 400 de `due` com período e de `dueTo` antes de `dueFrom`), com o relógio injetado, em `services/tasks-api/tests/integration/test_search_filters.py`
 - [X] T024 [P] [US3] Contrato de `listSearchAssignees` (3.2) e de 3.6 (só filtros; sem nada, 400) em `services/tasks-api/tests/contract/test_search_assignees_contract.py`
-- [ ] T025 [P] [US3] App: seletor de responsável (3.2), busca só com filtros (3.6) e vazio com "limpar filtros" (3.7) em `apps/mobile/src/features/tasks/__tests__/task-search-filters.test.js`
+- [X] T025 [P] [US3] App: seletor de responsável (3.2), busca só com filtros (3.6) e vazio com "limpar filtros" (3.7) em `apps/mobile/src/features/tasks/__tests__/task-search-filters.test.js`
 
 ### Implementação
 
 - [X] T026 [US3] Filtros de status, responsável e prazo, no fuso `TASKS_TIME_ZONE`, em `search_tasks.py` e no repositório
 - [X] T027 [US3] `application/list_search_assignees.py` (até 500 ids distintos, nomes de Usuários, filtro em memória) e a rota em `api/routes/search.py`
-- [ ] T028 [US3] `TaskSearchFilters` e `AssigneeFilterPicker` em `apps/mobile/src/features/tasks/components/`, com o período de datas
-- [ ] T029 [US3] **Conferência com o Figma**: TAR 39.07, 39.08 e 39.09, com o resultado no PR
+- [X] T028 [US3] `TaskSearchFilters` e `AssigneeFilterPicker` em `apps/mobile/src/features/tasks/components/`, com o período de datas
+- [X] T029 [US3] **Conferência com o Figma**: TAR 39.07, 39.08 e 39.09, com o resultado no PR
 
 ---
 
 ## Fase 6: Acabamento
 
-- [ ] T030 [P] Atualizar `services/tasks-api/README.md` (com a rotina de preenchimento) e `apps/mobile/docs/architecture.md`
+- [X] T030 [P] Atualizar `services/tasks-api/README.md` (com a rotina de preenchimento) e `apps/mobile/docs/architecture.md`
 - [ ] T031 Rodar `ruff`, `pytest` com PostgreSQL, as verificações do app, o lint do contrato e o `quickstart.md`, com o resultado no PR
 
 ---

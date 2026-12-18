@@ -181,6 +181,18 @@ Fachada dos serviços (escolhe a implementação)
   lista, com o aviso em `LIST_NOTICE_OPTIONS`. Na devolvida, "Atribuir a outra
   pessoa" abre a edição já na escolha do responsável
   (`/tasks/[id]/edit?chooseAssignee=1`).
+- `src/app/tasks/search.jsx`: busca de tarefas (SPEC-039, TAR 39.01 a 39.09,
+  39.11 e 39.12), aberta pelo campo "Buscar tarefas" de Minhas tarefas. O pedido
+  sai de `features/tasks/search/task-search-model.js`: o texto vai com 2 letras
+  ou mais, e os filtros só os escolhidos. `features/tasks/search/useTaskSearch.js`
+  espera 400 ms sem digitar, descarta a resposta de um pedido antigo e traz a
+  página seguinte ao rolar. Os textos, o destaque do termo no título, os selos e os
+  grupos "Abertas" e "Concluídas" ficam em
+  `features/tasks/search/task-search-presentation.js`. Os filtros abrem na folha
+  `features/tasks/components/TaskSearchFilters`, e o responsável, na tela
+  `features/tasks/components/AssigneeFilterPicker`, que lê `listSearchAssignees`
+  por `features/tasks/search/useSearchAssignees.js`. Quem vê, a ordem e os filtros
+  são do servidor. O filtro "Minhas / Equipe" do gestor chega com a SPEC-038.
 - `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
   (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
 - `src/app/first-access/registration.jsx`: autocadastro em quatro etapas

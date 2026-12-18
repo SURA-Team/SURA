@@ -93,6 +93,7 @@ const tasksMock = require("@/services/tasks/tasks-service.mock");
 const TaskDetailScreen = require("../../../app/tasks/[id]/index").default;
 const EditTaskScreen = require("../../../app/tasks/[id]/edit").default;
 const MyTasksScreen = require("../../../app/tasks/index").default;
+const TaskSearchScreen = require("../../../app/tasks/search").default;
 
 // Das fixtures do Chat: user-2, user-3 e user-6 são ativos da mesma propriedade.
 const ANA = Object.freeze({ id: "user-2", roles: ["employee"] });
@@ -110,16 +111,23 @@ let sequence = 0;
 /** Uma tela da pilha. As de baixo continuam montadas, como no app. */
 function StackScreen({ href, focused }) {
   const [, id, page, query] = /^\/tasks(?:\/([^/?]+))?(?:\/(edit))?(?:\?(.*))?$/.exec(href);
-  const Screen = page ? EditTaskScreen : id ? TaskDetailScreen : MyTasksScreen;
+  const isSearch = id === "search" && !page;
+  const Screen = page
+    ? EditTaskScreen
+    : isSearch
+      ? TaskSearchScreen
+      : id
+        ? TaskDetailScreen
+        : MyTasksScreen;
   const value = React.useMemo(
     () => ({
       params: {
         ...Object.fromEntries(new URLSearchParams(query ?? "")),
-        ...(id ? { id: decodeURIComponent(id) } : {}),
+        ...(id && !isSearch ? { id: decodeURIComponent(id) } : {}),
       },
       focused,
     }),
-    [focused, id, query],
+    [focused, id, isSearch, query],
   );
 
   return React.createElement(

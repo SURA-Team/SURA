@@ -796,11 +796,11 @@ fazem um colega receber e ler, e `setMockConversationRequestPending` deixa a
 conversa 1 pra 1 em Solicitações para ele: quem enviou recebe
 `viewer.awaitingCounterpartAcceptance` e vê só "entregue" até o aceite.
 
-### Tarefas (SPEC-035 e SPEC-036)
+### Tarefas (SPEC-035, SPEC-036 e SPEC-039)
 
 `src/services/tasks/tasks-service.js` segue `createTask`, `getTask`,
 `listAssigneeOptions`, `listMyTasks`, `updateTask`, `changeTaskStatus`,
-`returnTask` e `deleteTask` do
+`returnTask`, `deleteTask`, `searchTasks` e `listSearchAssignees` do
 [Contrato OpenAPI de Gerenciamento de Tarefas](../../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml),
 com a chave do pedido (`Idempotency-Key`), a versão da tarefa (`If-Match`) nas
 alterações e o contexto de quem pergunta
@@ -815,10 +815,11 @@ guarda as criadas em memória:
   lotação. `listAssigneeOptions` devolve os ativos da mesma propriedade de quem
   pede, sem ele, pelo nome, com o cargo e sem foto (`photoUrl` ausente). Só
   esses colegas podem ser o responsável.
-- **Variações da escolha do responsável:** `setTasksMockScenario("empty")`
-  devolve a lista vazia, e `setTasksMockScenario("error")`, HTTP 503, até
-  `resetTasksMock()` ou `setTasksMockScenario(null)`. Nenhuma conta de teste
-  tem a lista vazia por padrão.
+- **Variações da escolha do responsável e da busca:**
+  `setTasksMockScenario("empty")` devolve a lista de colegas vazia, e
+  `setTasksMockScenario("error")`, HTTP 503 em `listAssigneeOptions` e em
+  `searchTasks`, até `resetTasksMock()` ou `setTasksMockScenario(null)`. Nenhuma
+  conta de teste tem a lista vazia por padrão.
 - **Repetição:** a mesma chave da mesma conta devolve a tarefa já criada, e o
   corpo repetido é ignorado.
 - **Origem no Chat:** `source` (`chatMessage`, `conversationId` e `messageId`)
@@ -838,6 +839,12 @@ guarda as criadas em memória:
   alterações respondem sem as pessoas.
 - **Versão:** cada alteração soma 1 à `version`. O pedido que não muda nada
   devolve a tarefa sem somar.
+- **Busca:** `searchTasks` procura o texto no título e na descrição, sem acento
+  e sem caixa, pelo começo das palavras, só no que quem pede vê, com os filtros
+  de status, responsável e prazo e a ordem do servidor (abertas pelo prazo, sem
+  prazo no fim, depois as concluídas). `scope = team` responde 403
+  `TASK_TEAM_NOT_MANAGER`, como o servidor até a SPEC-038. `listSearchAssignees`
+  devolve os responsáveis do que quem pede vê, pelo nome, com o cargo.
 
 | Cenário | Como reproduzir | Resultado |
 | --- | --- | --- |
@@ -854,6 +861,11 @@ guarda as criadas em memória:
 | Ação que não cabe | O responsável edita a tarefa que outra pessoa criou; excluir tarefa que não é lembrete; devolver lembrete | HTTP 409 `TASK_ACTION_NOT_ALLOWED` |
 | Edição sem campo | Enviar `updateTask` com o corpo vazio | HTTP 400 `VALIDATION_ERROR`, `details.reason = empty_update` |
 | Tarefa devolvida | `returnTask` com o motivo | Sem corpo; quem devolveu deixa de ver a tarefa (404), e quem criou a vê em Enviadas com `returned` |
+| Busca com uma letra | `searchTasks` com `q` de 1 caractere | HTTP 400 `VALIDATION_ERROR`, `details.field = q` |
+| Busca sem texto e sem filtro | `searchTasks` sem parâmetros | HTTP 400 `VALIDATION_ERROR`, `details.reason = required` |
+| Prazo rápido com período | `due` junto com `dueFrom` ou `dueTo` | HTTP 400 `VALIDATION_ERROR`, `details.field = due` |
+| Busca da equipe | `searchTasks` com `scope = team` | HTTP 403 `TASK_TEAM_NOT_MANAGER` |
+| Falha da busca | `setTasksMockScenario("error")` | HTTP 503 em `searchTasks` |
 
 ## Organização do código
 

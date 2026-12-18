@@ -6,8 +6,8 @@ import AppHeader from "@/components/layout/AppHeader";
 import useAuth from "@/hooks/useAuth";
 import { colors } from "@/theme";
 
-// Tarefas: Minhas tarefas, em `/tasks`, o detalhe e a edição (SPEC-036) e a
-// criação, em `/tasks/new` (SPEC-035). Onde o módulo entra no app ainda é decisão
+// Tarefas: Minhas tarefas, em `/tasks`, o detalhe e a edição (SPEC-036), a
+// criação, em `/tasks/new` (SPEC-035), e a busca, em `/tasks/search` (SPEC-039). Onde o módulo entra no app ainda é decisão
 // da UX/UI (plan.md da SPEC-035, "Pendências").
 export default function TasksLayout() {
   const { signOut, user } = useAuth();
@@ -26,6 +26,7 @@ export default function TasksLayout() {
         <Stack screenOptions={{ contentStyle: styles.screen, headerShown: false }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="new" />
+          <Stack.Screen name="search" />
           <Stack.Screen name="[id]/index" />
           <Stack.Screen name="[id]/edit" />
         </Stack>

@@ -51,6 +51,9 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {boolean} [disabled] campo que ainda não aceita digitação, com o fundo
  *   cinza, como a hora do prazo antes da data (TAR 35.01).
  * @param {string} [icon] nome do `Icon` sobre o campo, à esquerda (TAR 36.17).
+ * @param {boolean} [hideLabel] sem o rótulo visível, para campos que o frame
+ *   desenha só com o texto de exemplo, como "De" e "Até" (TAR 39.07). `label`
+ *   continua sendo o nome do campo para o leitor de tela.
  *   O `iconLeft` desenha o ícone dentro da borda, numa linha com o campo.
  *   O erro e o campo indisponível valem sobre o `inputStyle` (TAR 36.21).
  * @param {string} [counter] opcional: contador à direita da linha do erro ou
@@ -135,6 +138,7 @@ export default function TextField({
   labelStyle,
   inputStyle,
   iconLeft,
+  hideLabel = false,
   ...textInputProps
 }) {
   const internalRef = useRef(null);
@@ -145,7 +149,7 @@ export default function TextField({
 
   return (
     <View style={[styles.container, style]}>
-      {labelAside ? (
+      {hideLabel ? null : labelAside ? (
         <View style={styles.labelRow}>
           <Text style={[resolvedLabelStyle, styles.labelFlex]}>{label}</Text>
           <Text style={[styles.labelAside, isFrame && frameFieldStyles.hintText]}>

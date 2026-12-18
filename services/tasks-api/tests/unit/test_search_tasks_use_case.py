@@ -178,7 +178,7 @@ def test_d9_o_log_leva_o_alcance_os_filtros_e_o_total_sem_o_texto(
 def _assignees(
     uow: MemoryUnitOfWork, users: FakeUsers, photos: FakePhotoUrls, log: MemorySearchLog
 ) -> ListSearchAssignees:
-    return ListSearchAssignees(uow, users, photos, log)
+    return ListSearchAssignees(uow, users, photos, FakeJobTitles(), log)
 
 
 def _list(use_case: ListSearchAssignees, user_id: str, **kwargs: object):
@@ -212,6 +212,7 @@ def test_cenario_3_2_so_quem_e_responsavel_do_que_a_pessoa_ve_ordenado_pelo_nome
 
     assert [item.name for item in view.items] == ["Ana", "Bruno", "Carla"]
     assert view.total_items == 3
+    assert view.items[0].job_title_name is None
     assert view.items[0].photo_url == "https://arquivos.local/foto-ana?assinatura=x"
 
 
@@ -271,3 +272,18 @@ def test_preenchimento_em_lotes_e_idempotente(uow: MemoryUnitOfWork) -> None:
     assert (report.filled, report.batches) == (5, 3)
     assert set(uow.tasks.search_texts.values()) == {f"tarefa {i}" for i in range(5)}
     assert BackfillSearchText(uow, batch_size=2).run().filled == 0
+
+
+def test_o_cargo_sai_para_os_itens_da_pagina_e_some_sem_estrutura(
+    uow: MemoryUnitOfWork, users: FakeUsers, photos: FakePhotoUrls, log: MemorySearchLog
+) -> None:
+    users.put("bruno", name="Bruno", job_title_id="cargo-1")
+    _store(uow)
+    job_titles = FakeJobTitles()
+
+    view = _list(ListSearchAssignees(uow, users, photos, job_titles, log), "ana")
+    assert view.items[0].job_title_name == "Cargo cargo-1"
+
+    job_titles.down = True
+    view = _list(ListSearchAssignees(uow, users, photos, job_titles, log), "ana")
+    assert view.items[0].job_title_name is None

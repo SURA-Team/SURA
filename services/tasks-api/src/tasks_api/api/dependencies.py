@@ -242,9 +242,10 @@ def get_list_search_assignees(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     users: Annotated[UserDirectory, Depends(get_user_directory)],
     photos: Annotated[PhotoUrls, Depends(get_photo_urls)],
+    job_titles: Annotated[JobTitles, Depends(get_job_titles)],
     search_log: Annotated[SearchLog, Depends(get_search_log)],
 ) -> ListSearchAssignees:
-    return ListSearchAssignees(unit_of_work, users, photos, search_log)
+    return ListSearchAssignees(unit_of_work, users, photos, job_titles, search_log)
 
 
 def get_change_task_status(

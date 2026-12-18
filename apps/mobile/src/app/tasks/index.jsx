@@ -28,6 +28,7 @@ import { colors, fontVariants } from "@/theme";
 const TEXTS = Object.freeze({
   title: "Minhas tarefas",
   subtitle: "O que é seu e o que você pediu aos colegas.",
+  search: "Buscar tarefas",
   create: "Nova tarefa",
   loading: "Carregando suas tarefas…",
   offline:
@@ -175,7 +176,8 @@ function TaskStateCard({ action, ...props }) {
  * `tasks.tasks.create`; na volta da criação, a aba é recarregada (DEC-034 q2).
  * Sem `tasks.tasks.read`, ou com o 403 do servidor, a tela mostra o aviso de
  * acesso negado. Sem conexão, o que já carregou continua na tela, e criar fica
- * indisponível. O campo "Buscar tarefas" dos frames é da SPEC-039 (DEC-052 q2).
+ * indisponível. O campo "Buscar tarefas" abre a busca da SPEC-039 (DEC-052 q2;
+ * TAR 36.01).
  *
  * O círculo conclui a tarefa com um toque (história 2; TAR 36.10), com
  * `tasks.tasks.update` e conexão: o item fica riscado no lugar enquanto o aviso
@@ -239,6 +241,10 @@ export default function MyTasksScreen() {
 
   function startTask() {
     router.push("/tasks/new");
+  }
+
+  function openSearch() {
+    router.push("/tasks/search");
   }
 
   function buildSections() {
@@ -370,6 +376,19 @@ export default function MyTasksScreen() {
               <Text style={styles.subtitle}>{TEXTS.subtitle}</Text>
             </View>
             {isForbidden ? null : (
+              <Pressable
+                accessibilityHint="Abre a busca de tarefas"
+                accessibilityLabel={TEXTS.search}
+                accessibilityRole="search"
+                onPress={openSearch}
+                style={({ pressed }) => [styles.searchEntry, pressed && styles.pressed]}
+                testID="tasks-search-entry"
+              >
+                <Icon color={colors.palette.grey[500]} name="search" size={20} />
+                <Text style={styles.searchPlaceholder}>{TEXTS.search}</Text>
+              </Pressable>
+            )}
+            {isForbidden ? null : (
               <SegmentedControl
                 accessibilityLabel={TEXTS.title}
                 appearance={SEGMENTED_CONTROL_APPEARANCES.SOFT}
@@ -430,6 +449,25 @@ const styles = StyleSheet.create({
   },
   header: { gap: GAP },
   heading: { gap: 4 },
+  // Campo "Buscar tarefas" do TAR 36.01: abre a busca, que tem o próprio campo.
+  searchEntry: {
+    minHeight: 48,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    borderWidth: 1,
+    borderColor: CARD_BORDER,
+    borderRadius: 12,
+    backgroundColor: colors.surface.default,
+  },
+  searchPlaceholder: {
+    ...fontVariants.inter.regular,
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.palette.grey[500],
+  },
   title: {
     ...fontVariants.inter.bold,
     fontSize: 22,

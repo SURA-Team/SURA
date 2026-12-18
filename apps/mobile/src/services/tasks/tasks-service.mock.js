@@ -67,12 +67,13 @@ let sequence;
 let members;
 let scenario;
 
-/** Variações da escolha do responsável: `"empty"` (nenhum colega) e `"error"`. */
+/** Variações da escolha do responsável e da busca: `"empty"` (nenhum colega) e `"error"`. */
 export const TASKS_MOCK_SCENARIOS = Object.freeze({ EMPTY: "empty", ERROR: "error" });
 
 /**
- * Liga uma variação de `listAssigneeOptions` até o próximo `resetTasksMock`:
- * `"empty"` devolve a lista vazia, e `"error"`, HTTP 503. `null` desliga.
+ * Liga uma variação até o próximo `resetTasksMock`: `"empty"` devolve a lista
+ * de colegas vazia, e `"error"`, HTTP 503 em `listAssigneeOptions` e em
+ * `searchTasks` (TAR 39.11). `null` desliga.
  */
 export function setTasksMockScenario(value) {
   scenario = value;
@@ -835,6 +836,9 @@ export async function searchTasks(params = {}, context = {}) {
   readScope(params.scope);
   const { terms, statuses } = validateSearch(params);
   const { requestedPage, size } = readPage(params.page, params.pageSize);
+  if (scenario === TASKS_MOCK_SCENARIOS.ERROR) {
+    throw error(503, "SERVICE_UNAVAILABLE", "Serviço temporariamente indisponível.");
+  }
 
   const now = new Date();
   const found = visibleTasks(context.userId)
@@ -898,7 +902,7 @@ export async function listSearchAssignees({ scope, search, page, pageSize } = {}
   const result = paginate(people, requestedPage, size);
 
   return {
-    items: result.items.map((member) => ({ id: member.id, name: member.name })),
+    items: result.items.map(presentOption),
     pagination: result.pagination,
   };
 }

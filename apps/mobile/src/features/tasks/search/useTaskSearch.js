@@ -105,6 +105,8 @@ export default function useTaskSearch({ request, context, enabled = true, onFail
 
   return {
     ...state,
+    /** O pedido que a busca fez por último (`null` sem pedido), para o destaque do texto. */
+    request: key ? JSON.parse(key) : null,
     /** Se o pedido da tela ainda espera a pausa na digitação. */
     isWaiting: taskSearchKeyOf(request) !== key,
     hasMore: state.page < state.totalPages,
