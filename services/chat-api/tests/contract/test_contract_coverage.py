@@ -177,7 +177,11 @@ EXPECTED = {
         "get",
         "/chat/categories/{categoryId}/messages",
         {"200", "400", "401", "403", "404", "503"},
+    ),    # SPEC-033: busca no historico.
+    "searchMessages": (
+        "get", "/chat/search/messages", {"200", "400", "401", "403", "404", "503"}
     ),
+    "listSearchPeople": ("get", "/chat/search/people", {"200", "400", "401", "403", "503"}),
 }
 
 

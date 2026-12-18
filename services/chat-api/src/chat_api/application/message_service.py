@@ -90,6 +90,7 @@ from chat_api.domain.message import (
     MessageKind,
     validate_send_input,
 )
+from chat_api.domain.message_search import search_document
 from chat_api.domain.message_window import WindowQuery
 from chat_api.domain.participation import Participation, visible_ranges
 from chat_api.domain.permissions import (
@@ -250,7 +251,13 @@ class MessageService:
             if repos.conversations.get_current_participation(conversation_id, user_id) is None:
                 raise ConversationNotFoundError
             message, created = repos.messages.append(
-                conversation_id, user_id, client_message_id, body, kind=message_kind
+                conversation_id,
+                user_id,
+                client_message_id,
+                body,
+                kind=message_kind,
+                # SPEC-033 (T009): o texto buscavel, na mesma instrucao do envio.
+                search_text=search_document(body),
             )
             effect = RequestEffect.NONE
             sender_accepted = False
