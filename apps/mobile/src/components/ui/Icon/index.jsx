@@ -1,6 +1,8 @@
 import { Platform } from "react-native";
 import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
 import { colors } from "@/theme";
+import { ICON_SETS, useIconSet } from "./icon-sets";
+import { PHOSPHOR_NAME_BY_ICON, PHOSPHOR_REGULAR_PATHS } from "./phosphor-regular";
 
 const icons = {
   // Phosphor Regular `WarningCircle`.
@@ -392,6 +394,15 @@ const icons = {
     viewBox: "0 0 24 24",
     content: (color) => (
       <Path d="M4.5 10.5L12 4.5L19.5 10.5V19H14.5V14H9.5V19H4.5V10.5Z" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
+    ),
+  },
+  // Ícones do histórico (SPEC-012): cargos do setor (HIST 12.09). O período do
+  // filtro e os responsáveis (HIST 12.08) usam o `calendar` e o `user` do
+  // Phosphor, que vieram da dev (SPEC-001 e SPEC-007).
+  list: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M9 6.5H20M9 12H20M9 17.5H20M4.5 6.5H4.6M4.5 12H4.6M4.5 17.5H4.6" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
     ),
   },
   users: {
@@ -816,6 +827,17 @@ const icons = {
     viewBox: "0 0 256 256",
     content: (color) => <Path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z" fill={color} />,
   },
+  // Cadeado com um ponto: pop-up de sem permissão (CARG 07.25 e 07.35).
+  "lock-dot": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Rect x={4.5} y={10.5} width={15} height={10} rx={2} stroke={color} strokeWidth={1.6} />
+        <Path d="M8 10.5V7.5C8 5.29 9.79 3.5 12 3.5C14.21 3.5 16 5.29 16 7.5V10.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+        <Circle cx={12} cy={15.5} r={1.1} fill={color} />
+      </>
+    ),
+  },
   // Phosphor Regular (ic/pin): fixar mensagem (SPEC-034, CHAT 34.01 a 34.07).
   "pin": {
     viewBox: "0 0 20 20",
@@ -901,7 +923,13 @@ const icons = {
 };
 
 export const iconNames = Object.keys(icons);
+export { ICON_SETS, IconSetProvider } from "./icon-sets";
 
+/**
+ * Ícone pelo nome. Dentro de um `IconSetProvider` com `ICON_SETS.PHOSPHOR`, o
+ * nome com equivalente no Phosphor Regular usa esse desenho (telas de cargo;
+ * SPEC-007, D18).
+ */
 export default function Icon({
   name,
   size = 24,
@@ -909,7 +937,14 @@ export default function Icon({
   accessibilityLabel,
   ...props
 }) {
-  const icon = icons[name];
+  const iconSet = useIconSet();
+  const phosphorPath =
+    iconSet === ICON_SETS.PHOSPHOR
+      ? PHOSPHOR_REGULAR_PATHS[PHOSPHOR_NAME_BY_ICON[name]]
+      : undefined;
+  const icon = phosphorPath
+    ? { viewBox: "0 0 256 256", content: (fill) => <Path d={phosphorPath} fill={fill} /> }
+    : icons[name];
 
   if (!icon) {
     if (__DEV__) {

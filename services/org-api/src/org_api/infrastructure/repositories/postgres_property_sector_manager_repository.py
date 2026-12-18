@@ -19,6 +19,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from org_api.application.errors import PreconditionFailedError, SectorNotFoundError
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.property_sector_manager_repository import (
     EndedSectorManagers,
 )
@@ -36,6 +37,16 @@ from org_api.infrastructure.database.models import (
     PropertySectorManagerVersionModel,
     PropertyTypeSectorModel,
     PropertyTypeSectorVersionModel,
+)
+from org_api.infrastructure.repositories.integrity_errors import violates
+from org_api.infrastructure.repositories.postgres_history_repository import (
+    PostgresHistoryRepository,
+)
+
+# Chave primaria da linha de versao do par, com o nome padrao do PostgreSQL.
+_VERSION_KEY = "property_sector_manager_versions_pkey"
+_VERSION_COLUMNS = (
+    "property_sector_manager_versions.property_id, property_sector_manager_versions.sector_id"
 )
 
 
@@ -55,6 +66,7 @@ class PostgresPropertySectorManagerRepository:
         sector_id: str,
         managers: Sequence[SectorManager],
         expected_version: int,
+        history: HistoryWriter,
     ) -> PropertySectorManagers:
         updated = PropertySectorManagers(
             property_id, sector_id, order_sector_managers(managers), expected_version + 1
@@ -62,9 +74,15 @@ class PostgresPropertySectorManagerRepository:
         try:
             with self._session_factory.begin() as session:
                 _ensure_still_open(session, property_id, sector_id)
-                write_sector_lists(session, (updated,))
+                (previous,) = write_sector_lists(session, (updated,))
+                PostgresHistoryRepository.append(
+                    session, history(property_id, sector_id, previous, updated.managers)
+                )
         except IntegrityError as exc:
-            # Duas primeiras trocas simultaneas de um par sem linha de versao.
+            # Duas primeiras trocas simultaneas de um par sem linha de versao. Outra
+            # violacao, como a do historico, segue como erro.
+            if not violates(exc, _VERSION_KEY, _VERSION_COLUMNS):
+                raise
             raise PreconditionFailedError from exc
 
         return updated
@@ -91,13 +109,18 @@ class PostgresPropertySectorManagerRepository:
             return tuple(_read(session, property_id, sector_id) for sector_id in sector_ids)
 
 
-def write_sector_lists(session: Session, updated: Sequence[PropertySectorManagers]) -> None:
+def write_sector_lists(
+    session: Session, updated: Sequence[PropertySectorManagers]
+) -> tuple[tuple[SectorManager, ...], ...]:
     """Grava cada lista, com a versao `updated.version`, na sessao de quem chama.
 
     A linha de versao fica bloqueada ate o fim da transacao, e a versao gravada precisa ser
-    `updated.version - 1`; senao, PreconditionFailedError, e a transacao e desfeita.
+    `updated.version - 1`; senao, PreconditionFailedError, e a transacao e desfeita. Devolve os
+    responsaveis anteriores de cada lista, na ordem recebida, lidos com a linha bloqueada,
+    para o historico de quem chama (SPEC-012, D3).
     """
 
+    previous = []
     for item in updated:
         version_row = session.get(
             PropertySectorManagerVersionModel,
@@ -115,6 +138,7 @@ def write_sector_lists(session: Session, updated: Sequence[PropertySectorManager
             session.flush()
         else:
             version_row.version = item.version
+        previous.append(_read_managers(session, item.property_id, item.sector_id))
 
         session.execute(
             delete(PropertySectorManagerModel).where(
@@ -135,6 +159,8 @@ def write_sector_lists(session: Session, updated: Sequence[PropertySectorManager
             for manager in item.managers
         )
         session.flush()
+
+    return tuple(previous)
 
 
 def end_sector_lists(

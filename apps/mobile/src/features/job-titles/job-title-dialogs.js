@@ -3,12 +3,69 @@
 // `AppModal`, sem `visible` nem `onRequestClose`, que ficam com a tela. O cargo
 // não tem controle otimista, então não há pop-up de conflito (TASK-DOC-042).
 
+import { APP_MODAL_APPEARANCES } from "@/components/ui/AppModal";
 import { BUTTON_STYLES } from "@/components/ui/Button";
+import { colors, fontVariants } from "@/theme";
 
-/** CARG 07, 07.1 e 07.2: o servidor recusou com `FORBIDDEN`. */
+// Ícone de 32 num disco colorido e título em Inter, como nos pop-ups dos
+// frames (CARG 07.25 e 07.35 a 07.41). Só os pop-ups de cargo usam.
+const DIALOG_TITLE_STYLE = Object.freeze({ ...fontVariants.inter.bold, fontSize: 22, lineHeight: 32 });
+const DIALOG_LOOK = Object.freeze({
+  iconSize: 32,
+  titleStyle: DIALOG_TITLE_STYLE,
+  appearance: APP_MODAL_APPEARANCES.FRAME,
+});
+
+export const JOB_TITLE_DIALOG_LOOKS = Object.freeze({
+  lock: Object.freeze({
+    ...DIALOG_LOOK,
+    iconName: "lock-dot",
+    iconColor: colors.palette.grey[500],
+    iconBackground: colors.palette.grey[100],
+  }),
+  warning: Object.freeze({
+    ...DIALOG_LOOK,
+    iconName: "alert-triangle",
+    iconColor: colors.frames.warningIcon,
+    iconBackground: colors.frames.warningSurface,
+    // CARG 07.37: durante "Inativando…", o ícone de carregando em disco lilás.
+    loadingLook: Object.freeze({
+      iconName: "loader",
+      iconColor: colors.brand.primary,
+      iconBackground: colors.palette.primary[50],
+    }),
+  }),
+  error: Object.freeze({
+    ...DIALOG_LOOK,
+    iconName: "x-circle",
+    iconColor: colors.frames.error,
+    iconBackground: colors.frames.errorSurface,
+  }),
+  refresh: Object.freeze({
+    ...DIALOG_LOOK,
+    iconName: "refresh",
+    iconColor: colors.brand.primary,
+    iconBackground: colors.palette.primary[50],
+  }),
+});
+
+/**
+ * Mensagens das confirmações de inativação (seção 6.2 das Mensagens) e de
+ * reativação (seção 6.4). O bloco de ações do detalhe as usa como explicação
+ * do efeito, para o mesmo efeito ter um só texto (DEC-031 q2 e DEC-029 q2).
+ */
+export const JOB_TITLE_INACTIVATION_MESSAGE =
+  "Este cargo deixa de aparecer nas listas e não pode ser atribuído a novos colaboradores. O histórico é mantido.";
+export const JOB_TITLE_ACTIVATION_MESSAGE =
+  "Este cargo volta a ficar ativo e pode ser atribuído a novos colaboradores. Os colaboradores que o ocupavam não voltam a ele.";
+
+/**
+ * CARG 07.25 e 07.35: sem permissão para cadastrar, editar ou inativar. O
+ * cadeado é o dos frames; o texto é o da seção 3.1 das Mensagens.
+ */
 export function jobTitleForbiddenDialog(action) {
   return {
-    iconName: "alert",
+    ...JOB_TITLE_DIALOG_LOOKS.lock,
     title: "Sem permissão para esta ação",
     description: `Seu perfil não permite ${action} cargos. Fale com o administrador do SURA.`,
     primaryAction: { label: "Entendi" },
@@ -22,7 +79,7 @@ export function jobTitleForbiddenDialog(action) {
  */
 export function jobTitleDiscardChangesDialog(onDiscard) {
   return {
-    iconName: "alert",
+    ...JOB_TITLE_DIALOG_LOOKS.warning,
     title: "Descartar alterações?",
     description:
       "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.",
@@ -35,68 +92,113 @@ export function jobTitleDiscardChangesDialog(onDiscard) {
   };
 }
 
-/** CARG 03.1. Não se fecha sozinho: `onConfirm` decide o pop-up seguinte. */
+/**
+ * CARG 03.1. Não se fecha sozinho: `onConfirm` decide o pop-up seguinte.
+ *
+ * Botões **Sim, inativar** e **Manter ativo**, do frame e da spec, conforme a
+ * DEC-031 q1; a seção 6.2 das Mensagens passa a seguir o mesmo texto (D12).
+ */
 export function jobTitleInactivationConfirmDialog(onConfirm) {
   return {
-    iconName: "alert",
+    ...JOB_TITLE_DIALOG_LOOKS.warning,
     title: "Inativar cargo?",
-    description:
-      "Este cargo deixa de aparecer nas listas e não pode ser atribuído a novos colaboradores. O histórico é mantido.",
+    description: JOB_TITLE_INACTIVATION_MESSAGE,
     primaryAction: {
-      label: "Inativar",
+      label: "Sim, inativar",
+      // CARG 07.37: o pop-up continua, com "Inativando…" e Manter ativo indisponível.
+      loadingLabel: "Inativando…",
       buttonStyle: BUTTON_STYLES.DANGER,
       onPress: onConfirm,
       closeOnPress: false,
     },
-    secondaryAction: { label: "Cancelar" },
+    secondaryAction: { label: "Manter ativo" },
   };
 }
 
 /**
- * CARG 03.2. "Ver vínculos" fica de fora até a especificação definir o
- * destino.
+ * CARG 03.2, com a mensagem e os complementos de
+ * `describeJobTitleInactivationBlock`. **Ver colaboradores** abre a lista de
+ * usuários filtrada pelo cargo (SPEC-007, D12).
  */
-export function jobTitleInactivationBlockedDialog(description) {
+export function jobTitleInactivationBlockedDialog(description, { onShowUsers } = {}) {
   return {
-    iconName: "alert",
+    // CARG 07.39: o bloqueio é erro (X vermelho); o aviso é o da falha (07.40).
+    ...JOB_TITLE_DIALOG_LOOKS.error,
     title: "Não é possível inativar",
     description,
-    primaryAction: { label: "Entendi" },
-  };
-}
-
-/** `JOB_TITLE_ALREADY_INACTIVE`. Texto provisório, no padrão da propriedade. */
-export const JOB_TITLE_ALREADY_INACTIVE_DIALOG = Object.freeze({
-  iconName: "alert",
-  title: "Cargo já inativo",
-  description: "Este cargo já está inativo. Atualizamos a tela com a situação atual.",
-  primaryAction: { label: "Entendi" },
-});
-
-/** CARG 02.8, com o texto proposto na seção 3.3 das Mensagens. */
-export function jobTitleCreatedDialog(name, { onShowJobTitle, onBackToList }) {
-  return {
-    iconName: "confirmed",
-    title: "Cargo cadastrado",
-    description: `${name} foi criado e já aparece na lista de cargos.`,
-    primaryAction: { label: "Ver cargo", onPress: onShowJobTitle },
-    secondaryAction: { label: "Voltar à lista", onPress: onBackToList },
+    primaryAction: { label: "Ver colaboradores", onPress: onShowUsers },
+    secondaryAction: { label: "Entendi" },
   };
 }
 
 /**
- * Cargo criado, perfis não gravados (VINC 07.5; seção 6.3 do Conteúdo e
- * Mensagens — Vínculos; ADR-030): o cargo fica sem perfil e não recebe convite
- * até concluir em Vínculos → Cargos, que "Ir para Vínculos" abre.
+ * 503 ou falha genérica na inativação (CARG 07.40; SPEC-007, D12): nada mudou.
+ * **Tentar novamente** reabre a confirmação.
  */
-export function jobTitleRolesNotSavedDialog({ onGoToLinks, onBackToList }) {
+export function jobTitleInactivationFailedDialog({ onRetry }) {
   return {
-    iconName: "alert",
-    title: "Perfis não gravados",
-    description:
-      "O cargo foi cadastrado, mas os perfis não foram gravados. Conclua em Vínculos → Cargos.",
-    primaryAction: { label: "Ir para Vínculos", onPress: onGoToLinks },
-    secondaryAction: { label: "Agora não", onPress: onBackToList },
+    ...JOB_TITLE_DIALOG_LOOKS.warning,
+    title: "Não foi possível salvar",
+    description: "Não foi possível salvar. Tente novamente. Nada foi alterado e o cargo continua ativo.",
+    primaryAction: { label: "Tentar novamente", onPress: onRetry, closeOnPress: false },
+    secondaryAction: { label: "Fechar" },
+  };
+}
+
+/**
+ * `JOB_TITLE_ALREADY_INACTIVE` (CARG 07.41; SPEC-007, D12): outra pessoa
+ * inativou o cargo. **Ver situação atual** recarrega o detalhe. Ícone e texto
+ * de apoio do frame.
+ */
+export function jobTitleAlreadyInactiveDialog({ onShowCurrent }) {
+  return {
+    ...JOB_TITLE_DIALOG_LOOKS.refresh,
+    title: "Este cargo já foi inativado",
+    description: "Outra pessoa inativou o cargo enquanto você confirmava. Veja como ele está agora.",
+    primaryAction: { label: "Ver situação atual", onPress: onShowCurrent },
+  };
+}
+
+/**
+ * Cargo cadastrado (CARG 07.18): cartão na própria página, no lugar do
+ * formulário (resposta da UX/UI de 2026-12-10), com o resumo de perfis e
+ * situação, sem setor e sem código. O texto é o da seção 3.3 das Mensagens
+ * (tabela de divergências da spec).
+ */
+export function jobTitleCreatedResult(
+  name,
+  roleNames,
+  { onShowJobTitle, onBackToList, onCreateAnother },
+) {
+  return {
+    iconName: "confirmed",
+    tone: "success",
+    title: "Cargo cadastrado",
+    description: `${name} foi criado e já aparece na lista de cargos.`,
+    summary: [
+      { label: roleNames.length === 1 ? "Perfil" : "Perfis", value: roleNames.join(", ") },
+      { label: "Situação", value: "Ativo" },
+    ],
+    primaryAction: { label: "Ver cargo", onPress: onShowJobTitle },
+    secondaryAction: { label: "Voltar à lista", onPress: onBackToList },
+    tertiaryAction: { label: "Cadastrar outro cargo", onPress: onCreateAnother },
+  };
+}
+
+/**
+ * Cargo criado, perfis não gravados (CARG 07.23; SPEC-007, D9; ADR-030): o cargo
+ * fica sem perfil e não recebe convite até concluir em Vínculos → Cargos.
+ * Cartão na própria página, com o texto do frame (resposta da UX/UI de
+ * 2026-12-10, que vale no lugar do da seção 6.3 das Mensagens de Vínculos).
+ */
+export function jobTitleCreatedWithoutRolesResult(name, { onCompleteInLinks, onShowJobTitle }) {
+  return {
+    iconName: "alert-triangle",
+    tone: "warning",
+    title: "Cargo criado sem perfis",
+    description: `"${name}" foi cadastrado, mas os perfis não foram salvos. Sem perfil, o cargo não pode ser usado em convites.`,
+    primaryAction: { label: "Concluir em Vínculos → Cargos", onPress: onCompleteInLinks },
+    secondaryAction: { label: "Ver cargo", onPress: onShowJobTitle },
   };
 }
 
@@ -106,10 +208,9 @@ export function jobTitleRolesNotSavedDialog({ onGoToLinks, onBackToList }) {
  */
 export function jobTitleActivationConfirmDialog(onConfirm) {
   return {
-    iconName: "alert",
+    ...JOB_TITLE_DIALOG_LOOKS.warning,
     title: "Reativar cargo?",
-    description:
-      "Este cargo volta a ficar ativo e pode ser atribuído a novos colaboradores. Os colaboradores que o ocupavam não voltam a ele.",
+    description: JOB_TITLE_ACTIVATION_MESSAGE,
     primaryAction: { label: "Reativar", onPress: onConfirm, closeOnPress: false },
     secondaryAction: { label: "Cancelar" },
   };
@@ -117,7 +218,7 @@ export function jobTitleActivationConfirmDialog(onConfirm) {
 
 /** `JOB_TITLE_ALREADY_ACTIVE` (seção 6.4 das Mensagens). */
 export const JOB_TITLE_ALREADY_ACTIVE_DIALOG = Object.freeze({
-  iconName: "alert",
+  ...JOB_TITLE_DIALOG_LOOKS.warning,
   title: "Cargo já ativo",
   description: "Este cargo já está ativo. Atualizamos a tela com a situação atual.",
   primaryAction: { label: "Entendi" },

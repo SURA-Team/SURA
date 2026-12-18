@@ -31,6 +31,14 @@ const {
   listPropertySectorCollaborators,
   replacePropertySectorManagers,
 } = require("../property-sectors/property-sectors-service");
+const {
+  exportPropertySectorHistory,
+  listJobTitleHistory,
+  listPropertyHistory,
+  listPropertySectorHistory,
+  listSectorHistory,
+} = require("../history/history-service");
+const { MOCK_JOB_TITLES } = require("../mocks/fixtures/job-titles-fixtures");
 const { MOCK_PROPERTIES } = require("../mocks/fixtures/properties-fixtures");
 const { sectorRefsOfType } = require("../mocks/property-type-sectors-store");
 const { listJobTitles } = require("../job-titles/job-titles-service");
@@ -106,6 +114,17 @@ describe("modo mock não executa rede", () => {
     ).resolves.toBeTruthy();
     await expect(
       replacePropertySectorManagers(property.id, sectorId, { managers: [] }, { etag, roles: ["admin"] }),
+    ).resolves.toBeTruthy();
+    // Histórico da estrutura (SPEC-012, T046).
+    const admin = { roles: ["admin"] };
+    await expect(listPropertyHistory(property.id, {}, admin)).resolves.toBeTruthy();
+    await expect(listSectorHistory(sectorId, {}, admin)).resolves.toBeTruthy();
+    await expect(listJobTitleHistory(MOCK_JOB_TITLES[0].id, {}, admin)).resolves.toBeTruthy();
+    await expect(
+      listPropertySectorHistory(property.id, sectorId, {}, admin),
+    ).resolves.toBeTruthy();
+    await expect(
+      exportPropertySectorHistory(property.id, sectorId, {}, admin),
     ).resolves.toBeTruthy();
     await expect(listJobTitles({}, { roles: ["admin"] })).resolves.toBeTruthy();
     await expect(listUsers({}, { roles: ["admin"] })).resolves.toBeTruthy();

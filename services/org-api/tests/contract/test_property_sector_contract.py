@@ -72,6 +72,8 @@ def test_DetalheComColaboradoresResponsaveisECargos(api: ContractContext) -> Non
                     "name": "Recepcionista",
                     "status": "active",
                     "parentJobTitleId": None,
+                    # SPEC-007: o `JobTitle` do contrato ganhou `updatedAt`.
+                    "updatedAt": "2026-11-20T09:00:00Z",
                 }
             ],
         },

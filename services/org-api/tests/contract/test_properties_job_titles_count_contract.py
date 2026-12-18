@@ -19,6 +19,7 @@ from org_api.api.dependencies import (
     get_property_job_titles_reader,
     get_users_api_client,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.job_title import JobTitle, JobTitleData
 from org_api.infrastructure.clients import CircuitBreaker, UsersApiLinkCountClient
 from org_api.main import app
@@ -63,7 +64,7 @@ def api(users: UsersApiStub) -> Iterator[ContractContext]:
             job_title = JobTitle.new(
                 f"job-title-{number}", f"CAR-{number:04d}", JobTitleData(f"Cargo {number}"), NOW
             )
-            context.job_titles.save(job_title if active else job_title.inactivate(NOW))
+            context.job_titles.save(job_title if active else job_title.inactivate(NOW), NO_HISTORY)
         yield context
 
 

@@ -16,6 +16,7 @@ from property_contract_support import (
     property_update_body,
 )
 
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.application.ports.property_user_links import PropertyUserLink
 from org_api.domain.property import PropertyType
 
@@ -46,7 +47,7 @@ def _link(user_id: str, sector_id: str, name: str | None = "Adriana Almeida") ->
 def test_DetalheDevolveOsSetoresDoTipoComoSectorRef(api: ContractContext) -> None:
     reception = _create_sector(api, "Recepção")
     finance = _create_sector(api, "Financeiro")
-    api.type_sectors.replace(PropertyType.HOTEL, (reception, finance), expected_version=1)
+    api.type_sectors.replace(PropertyType.HOTEL, (reception, finance), expected_version=1, history=NO_HISTORY)
     created = api.create(type="hotel")
 
     response = api.client.get(f"/api/v1/properties/{created['id']}", headers=api.headers())
@@ -69,7 +70,7 @@ def test_DetalheDeTipoSemSetoresDevolveListaVazia(api: ContractContext) -> None:
 
 def test_SetoresDoDetalheSaoOsDoProprioTipo(api: ContractContext) -> None:
     reception = _create_sector(api, "Recepção")
-    api.type_sectors.replace(PropertyType.HOTEL, (reception,), expected_version=1)
+    api.type_sectors.replace(PropertyType.HOTEL, (reception,), expected_version=1, history=NO_HISTORY)
     created = api.create(type="headquarters")
 
     response = api.client.get(f"/api/v1/properties/{created['id']}", headers=api.headers())

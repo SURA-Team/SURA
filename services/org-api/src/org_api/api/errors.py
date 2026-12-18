@@ -21,6 +21,7 @@ from org_api.application.errors import (
     AddressNotFoundError,
     CompanyNotFoundError,
     DependencyUnavailableError,
+    ExportLimitExceededError,
     InvalidJobTitleParentError,
     JobTitleAlreadyExistsError,
     JobTitleHasActiveSubordinatesError,
@@ -67,6 +68,7 @@ from org_api.domain.user_manager_change import (
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
 VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
+EXPORT_LIMIT_EXCEEDED_REASON = "export_limit_exceeded"
 AUTH_ACCESS_TOKEN_FAILED_CODE = "AUTH_ACCESS_TOKEN_FAILED"
 AUTH_ACCESS_TOKEN_FAILED_MESSAGE = "Não foi possível autenticar com o token informado."
 AUTH_PASSWORD_CHANGE_REQUIRED_CODE = "AUTH_PASSWORD_CHANGE_REQUIRED"
@@ -177,6 +179,15 @@ def register_error_handlers(app: FastAPI) -> None:
     async def on_validation(request: Request, exc: ValidationError) -> JSONResponse:
         del request
         return validation_error_response(list(exc.errors()))
+
+    async def on_export_limit(request: Request, exc: ExportLimitExceededError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_400_BAD_REQUEST,
+            VALIDATION_ERROR_CODE,
+            VALIDATION_ERROR_MESSAGE,
+            {"reason": EXPORT_LIMIT_EXCEEDED_REASON},
+        )
 
     async def on_managers_invalid(
         request: Request, exc: PropertyManagersInvalidError
@@ -569,6 +580,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(PropertyAlreadyInactiveError, on_already_inactive)
     app.add_exception_handler(PropertyNotInactiveError, on_not_inactive)
     app.add_exception_handler(PropertyHasLinkedUsersError, on_linked_users)
+    app.add_exception_handler(ExportLimitExceededError, on_export_limit)
     app.add_exception_handler(SectorAlreadyExistsError, on_sector_already_exists)
     app.add_exception_handler(UnknownJobTitlesError, on_unknown_job_titles)
     app.add_exception_handler(SectorNotFoundError, on_sector_not_found)
