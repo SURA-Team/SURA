@@ -56,15 +56,37 @@ def test_contratos_sem_ultima_vez_online(contract: str) -> None:
     assert not LAST_SEEN.search((CONTRACTS / contract).read_text(encoding="utf-8"))
 
 
+def _capture_logs(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Cada registro de log, de qualquer logger, como no teste de dados sensiveis.
+
+    O `fileConfig` do `alembic/env.py`, rodado pela migracao do banco de teste, desliga
+    os loggers que ja existiam; eles voltam a registrar durante o teste.
+    """
+
+    lines: list[str] = []
+    original = logging.Logger.callHandlers
+
+    def capture(self: logging.Logger, record: logging.LogRecord) -> None:
+        lines.append(record.getMessage())
+        original(self, record)
+
+    monkeypatch.setattr(logging.Logger, "callHandlers", capture)
+    for logger in logging.Logger.manager.loggerDict.values():
+        if isinstance(logger, logging.Logger) and logger.disabled:
+            monkeypatch.setattr(logger, "disabled", False)
+    return lines
+
+
 def test_linha_vencida_e_apagada_e_logs_sem_o_colaborador(
-    clean_engine: Engine, caplog: pytest.LogCaptureFixture
+    clean_engine: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    lines = _capture_logs(monkeypatch)
     users = FakeUsers()
     for user_id in ("u-1", SECRET_USER):
         users.put(user_id)
         add_active_member(clean_engine, user_id)
     app = presence_app(clean_engine, users)
-    with caplog.at_level(logging.INFO, logger="chat_api.realtime"), app.client:
+    with app.client:
         wait_listening(app)
         with connect_as(app, "u-1") as viewer:
             subscribe(viewer, SECRET_USER)
@@ -79,8 +101,6 @@ def test_linha_vencida_e_apagada_e_logs_sem_o_colaborador(
             {"u": SECRET_USER},
         ).scalar_one()
     assert remaining == 0
-    presence_logs = [
-        r.getMessage() for r in caplog.records if "presence" in r.getMessage()
-    ]
+    presence_logs = [line for line in lines if "chat_presence_" in line]
     assert presence_logs
-    assert all(SECRET_USER not in message for message in presence_logs)
+    assert all(SECRET_USER not in line for line in presence_logs)

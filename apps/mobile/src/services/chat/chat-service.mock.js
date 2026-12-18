@@ -39,8 +39,10 @@ import {
   publishMockReceiptUpdated,
   publishMockRealtimeEvent,
   registerMockRealtimeTicket,
+  refreshMockPresence,
   resetMockRealtime,
   setMockDeliveryConfirmationHandler,
+  setMockPresenceMemberResolver,
 } from "./realtime/realtime-client.mock";
 import { plainText } from "@/features/chat/markdown";
 import {
@@ -131,6 +133,8 @@ export function resetChatMock() {
   messageInfoScenario = null;
   resetMockRealtime();
   setMockDeliveryConfirmationHandler(confirmMockDelivery);
+  // SPEC-027: a presença confere a situação e o perfil restrito do colega.
+  setMockPresenceMemberResolver(presenceMemberOf);
   resetLinkPreviewMock();
   loadInitialMessages();
   loadInitialReceipts();
@@ -282,6 +286,13 @@ function blocksNewContact(actorFlags, colleagueId) {
   return memberFlagsOf(colleagueId).restricted && !actorFlags.canContact;
 }
 
+/** Situação do colega para a presença (SPEC-027): `{ active, restricted }` ou `null`. */
+function presenceMemberOf(userId) {
+  if (!members.has(userId)) return null;
+
+  return { active: isActiveMember(userId), restricted: memberFlagsOf(userId).restricted };
+}
+
 function restrictedForbidden() {
   return forbidden(PERMISSIONS.CHAT_RESTRICTED_PROFILES_CONTACT);
 }
@@ -427,6 +438,8 @@ function syncAutomaticChannels(member, reason = "activation") {
   const record = (conversationId, action) => {
     if (reason) addHistory(conversationId, action, { subjectId: member.id, reason });
   };
+  // SPEC-027: inativação e reativação mudam a presença de quem assina.
+  if (reason) refreshMockPresence();
 
   for (const channel of automatic) {
     const period = currentPeriod(channel.id, member.id);
@@ -1581,7 +1594,13 @@ export async function createRealtimeTicket(context = {}) {
   const expiresAt = new Date(now + TICKET_TTL_MS).toISOString();
   const connectionExpiresAt = new Date(now + CONNECTION_TTL_MS).toISOString();
 
-  registerMockRealtimeTicket(ticket, { userId: viewerId, expiresAt, connectionExpiresAt });
+  // SPEC-027 (ADR-062): a permissão de ver o perfil restrito fica no ticket.
+  registerMockRealtimeTicket(ticket, {
+    userId: viewerId,
+    expiresAt,
+    connectionExpiresAt,
+    canContactRestricted: viewerFlagsOf(context).canContact,
+  });
 
   return {
     ticket,

@@ -2,7 +2,13 @@ import * as Network from "expo-network";
 import { AppState } from "react-native";
 import { selectServiceImplementation } from "../../service-mode";
 import { createRealtimeTicket } from "../chat-service";
-import { CHAT_ERROR_CODES, REALTIME_CLOSE_REASON, REALTIME_EVENT } from "../chat-types";
+import {
+  CHAT_ERROR_CODES,
+  PRESENCE_SUBSCRIBE_ACTION,
+  PRESENCE_SUBSCRIPTION_MAX,
+  REALTIME_CLOSE_REASON,
+  REALTIME_EVENT,
+} from "../chat-types";
 import { MockRealtimeSocket } from "./realtime-client.mock";
 import { subscribeMessageUpdated } from "./message-updated-events";
 import { subscribePinnedMessagesUpdated } from "./pinned-messages-events";
@@ -37,6 +43,12 @@ import {
 // - SPEC-025 (T032): confirma cada `message.created` de outro autor com
 //   `confirmDelivery`, pela própria conexão, e entrega `receipt.updated` às
 //   telas (`subscribeReceiptUpdated`).
+// - SPEC-027 (T018 e T031): guarda a assinatura de presença atual
+//   (`subscribePresence`), manda `presence.subscribe` com a conexão aberta e de
+//   novo a cada abertura, e entrega `presence.updated` às telas. No segundo
+//   plano (`background`, não `inactive`), fecha a conexão por conta própria,
+//   sem agendar reconexão nem armar o aviso de sem conexão, para o colaborador
+//   aparecer como ausente; reconecta ao voltar (decisão D4; pesquisa, R7).
 //
 // Nada é guardado no aparelho (DEC-017 q4).
 
@@ -155,6 +167,10 @@ export function createRealtimeClient({
   let waitingInteraction = false;
   // O aviso de sem conexão apareceu desde a última abertura.
   let wasOffline = false;
+  // SPEC-027: aplicativo no segundo plano, com a conexão fechada de propósito.
+  let backgrounded = false;
+  // SPEC-027: colegas assinados agora, reenviados a cada abertura.
+  let presenceIds = [];
   let unsubscribers = [];
   const timers = { retry: null, ping: null, expiry: null, offline: null };
 
@@ -219,7 +235,7 @@ export function createRealtimeClient({
   // --- Abertura ---------------------------------------------------------------
 
   function connect() {
-    if (!state.active || blocked || socket || connecting) return;
+    if (!state.active || blocked || backgrounded || socket || connecting) return;
     // Sem rede, a tentativa espera a rede voltar.
     if (state.isNetworkConnected === false) return;
 
@@ -235,6 +251,11 @@ export function createRealtimeClient({
         (ticket) => {
           if (current !== generation) return;
           connecting = false;
+          // Foi para o segundo plano enquanto o ticket chegava: não abre.
+          if (backgrounded) {
+            setState({ status: REALTIME_STATUS.OFFLINE });
+            return;
+          }
           openSocket(ticket);
         },
         (error) => {
@@ -332,7 +353,23 @@ export function createRealtimeClient({
       );
     }
 
+    if (presenceIds.length > 0) sendPresenceSubscription(ws);
     if (reopened) emitResync();
+  }
+
+  function sendPresenceSubscription(ws) {
+    sendQuietly(ws, JSON.stringify({ action: PRESENCE_SUBSCRIBE_ACTION, userIds: presenceIds }));
+  }
+
+  /** Assinatura nova; com a conexão aberta, vai já, e a cada abertura. */
+  function subscribePresence(userIds) {
+    const unique = [...new Set((userIds ?? []).filter((id) => typeof id === "string" && id))];
+    const next = unique.slice(0, PRESENCE_SUBSCRIPTION_MAX);
+    const same = next.length === presenceIds.length && next.every((id, i) => id === presenceIds[i]);
+    if (same) return;
+
+    presenceIds = next;
+    if (socket && snapshot.status === REALTIME_STATUS.OPEN) sendPresenceSubscription(socket);
   }
 
   // --- Fechamento e reconexão --------------------------------------------------
@@ -404,8 +441,27 @@ export function createRealtimeClient({
     else waitingInteraction = true;
   }
 
+  /** Segundo plano: fecha a conexão sem reconectar nem avisar (SPEC-027, D4). */
+  function closeForBackground() {
+    backgrounded = true;
+    for (const name of ["retry", "ping", "expiry", "offline"]) clearTimer(name);
+    if (socket) {
+      const ws = socket;
+      detach(ws);
+      socket = null;
+      closeQuietly(ws);
+    }
+    setState({ status: REALTIME_STATUS.OFFLINE, closedSince: null, closedLong: false });
+  }
+
   function handleAppState(appState) {
-    if (appState !== "active" || !state.active || blocked) return;
+    if (!state.active || blocked) return;
+    if (appState === "background") {
+      closeForBackground();
+      return;
+    }
+    if (appState !== "active") return;
+    backgrounded = false;
 
     // A volta ao primeiro plano é uma interação (pesquisa, R5, passo 3).
     if (socket && !connecting && snapshot.status === REALTIME_STATUS.OPEN) emitResync();
@@ -420,7 +476,9 @@ export function createRealtimeClient({
     blocked = false;
     waitingInteraction = false;
     wasOffline = false;
+    backgrounded = false;
     hasOpened = false;
+    presenceIds = [];
     attempt = 0;
     for (const name of Object.keys(timers)) clearTimer(name);
     for (const unsubscribe of unsubscribers) unsubscribe();
@@ -495,6 +553,21 @@ export function createRealtimeClient({
       subscribePinnedMessagesUpdated(eventListeners, conversationId, listener),
     /** `message.updated` (SPEC-031): a mensagem editada ou excluída, de qualquer conversa. */
     subscribeMessageUpdated: (listener) => subscribeMessageUpdated(eventListeners, listener),
+    /**
+     * SPEC-027: assina a presença destes colegas (até 100, sem repetir); a lista
+     * substitui a anterior, e a vazia cancela.
+     */
+    subscribePresence,
+    /** SPEC-027: `presence.updated`, como `[{ userId, status }]`. */
+    subscribePresenceUpdated(listener) {
+      const handler = (event) => {
+        if (event?.type !== REALTIME_EVENT.PRESENCE_UPDATED) return;
+        const presences = event.data?.presences;
+        if (Array.isArray(presences)) listener(presences);
+      };
+      eventListeners.add(handler);
+      return () => eventListeners.delete(handler);
+    },
     /** `receipt.updated` (SPEC-025): `{ conversationId, recipientId, items }`, só nas conexões do autor. */
     subscribeReceiptUpdated: (listener) => subscribeReceiptUpdated(eventListeners, listener),
   };

@@ -365,7 +365,7 @@ operations:
       (conversa 1 pra 1, busca de colegas, detalhe do grupo) e a cada conexão nova. Não
       renova a sessão (ADR-005): o Serviço de Chat responde sem consultar a Auth API.
       Inválida, é ignorada, sem resposta.
-    x-sura-status: APROVADO_NAO_IMPLEMENTADO
+    x-sura-status: IMPLEMENTADO
     security:
       - $ref: '#/components/securitySchemes/ticket'
     messages:
@@ -388,7 +388,7 @@ operations:
       (ADR-050, item 2): a presença de quem tem perfil restrito só chega a quem tem
       `chat.restrictedProfiles.contact`; para os demais, vem `hidden` e nenhuma mudança
       depois. Sem "visto por último" (ADR-050, item 1).
-    x-sura-status: APROVADO_NAO_IMPLEMENTADO
+    x-sura-status: IMPLEMENTADO
     security:
       - $ref: '#/components/securitySchemes/ticket'
     messages:
