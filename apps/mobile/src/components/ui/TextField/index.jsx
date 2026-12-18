@@ -48,6 +48,8 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {object} [labelStyle] ajuste do rótulo para frames que o desenham
  *   diferente, como os do envio de arquivo (ARQ 01.03 e 01.04).
  * @param {object} [inputStyle] ajuste da caixa do campo, pelo mesmo motivo.
+ * @param {object} [frameInputStyle] ajuste da caixa por cima da aparência, quando um
+ *   frame a desenha com outra medida, como a descrição do TAR 38.15.
  * @param {boolean} [disabled] campo que ainda não aceita digitação, com o fundo
  *   cinza, como a hora do prazo antes da data (TAR 35.01).
  * @param {string} [icon] nome do `Icon` sobre o campo, à esquerda (TAR 36.17).
@@ -134,6 +136,7 @@ export default function TextField({
   style,
   labelStyle,
   inputStyle,
+  frameInputStyle,
   iconLeft,
   ...textInputProps
 }) {
@@ -223,6 +226,7 @@ export default function TextField({
               disabled && styles.inputDisabled,
               isFrame && disabled && frameFieldStyles.inputTextDisabled,
               icon && styles.inputWithIconOverlay,
+              frameInputStyle,
             ]}
             value={value}
             {...textInputProps}

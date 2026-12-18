@@ -21,7 +21,10 @@ import {
   taskFailureOf,
   validateTaskForm,
 } from "@/features/tasks/task-form-model";
+import { taskButtonStyles } from "@/features/tasks/task-button-styles";
 import { showTaskNotice } from "@/features/tasks/task-notice";
+import { taskOfflineBannerStyles } from "@/features/tasks/task-offline-banner-styles";
+import { assignTargetOf } from "@/features/tasks/team/assign-target";
 import useConnection from "@/features/tasks/useConnection";
 import useServiceContext from "@/features/users/useServiceContext";
 import useAuth from "@/hooks/useAuth";
@@ -38,6 +41,8 @@ const TEXTS = Object.freeze({
   subtitle: "Anote algo para você ou peça a um colega.",
   // Frame 35.15: aberta a partir de uma mensagem do Chat.
   subtitleFromChat: "A partir de uma mensagem do Chat.",
+  // Frame 38.15: aberta em "Atribuir tarefa", no Painel da equipe.
+  subtitleFromTeam: (name) => `Para ${name}, da sua equipe.`,
   titleFromChatHint: "Começo da mensagem. Ajuste se quiser.",
   pastDue: "Esse prazo já passou. A tarefa vai ser criada como atrasada.",
   submit: "Criar lembrete",
@@ -83,6 +88,11 @@ const SELF_INITIALS_FALLBACK = "Eu";
  * texto, que pode ser mudado, e a origem aparece abaixo da descrição e vai no
  * `source` de `createTask`. Salvar volta para a conversa; cancelar não cria
  * nada (cenários 3.1, 3.3, 3.4 e 3.8).
+ *
+ * Aberta em "Atribuir tarefa" no Painel da equipe (SPEC-038, cenário 3.1; frame 38.15),
+ * recebe na rota `assigneeId` e começa com a pessoa como responsável. A rota leva só o
+ * id: depois de recarregar a página, sem os dados da pessoa em memória, abre na escolha
+ * do responsável.
  */
 export default function NewTaskScreen() {
   const { can, isLoading, hasError, reload } = usePermissionsState();
@@ -93,21 +103,25 @@ export default function NewTaskScreen() {
   // Aberta a partir do Chat (história 3; SPEC-030, história 5): o texto da
   // mensagem e a origem chegam como parâmetros da rota.
   const params = useLocalSearchParams();
+  const isFromTeam = Boolean(params.assigneeId);
   const [form, setForm] = useState(() =>
     createInitialTaskForm(undefined, {
       text: Array.isArray(params.text) ? params.text[0] : params.text,
       source: chatSourceOf(params),
+      assignee: assignTargetOf(params.assigneeId),
     }),
   );
   const [errors, setErrors] = useState({});
   const [hasServerError, setHasServerError] = useState(false);
   const [isForbidden, setIsForbidden] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [isPickerOpen, setIsPickerOpen] = useState(isFromTeam && form.assignee === null);
   // O estado do React só muda no próximo render: a trava do toque duplo é síncrona.
   const submittingRef = useRef(false);
 
   const isOffline = !connection.online;
+  // Trocado o responsável, "da sua equipe" pode não valer para o novo.
+  const isForTeamMember = isFromTeam && form.assignee?.id === params.assigneeId;
   // A sessão não traz o nome: sem ele, as iniciais do avatar saem de "Eu", e não do
   // rótulo "Eu (lembrete)", que daria "E(".
   const selfName = user?.name || user?.fullName || SELF_INITIALS_FALLBACK;
@@ -198,6 +212,10 @@ export default function NewTaskScreen() {
     );
   }
 
+  let subtitle = TEXTS.subtitle;
+  if (form.source) subtitle = TEXTS.subtitleFromChat;
+  else if (isForTeamMember) subtitle = TEXTS.subtitleFromTeam(form.assignee.name);
+
   if (isPickerOpen) {
     return (
       <View style={styles.screen}>
@@ -219,16 +237,27 @@ export default function NewTaskScreen() {
   return (
     <View style={styles.screen}>
       <KeyboardAwareScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, isFromTeam && styles.contentFromTeam]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <PageHeading
           onBack={leave}
-          subtitle={form.source ? TEXTS.subtitleFromChat : TEXTS.subtitle}
+          subtitle={subtitle}
           title={TEXTS.title}
+          variant={isFromTeam ? "frame" : "default"}
         />
-        {isOffline ? <OfflineBanner message={TEXTS.offline} /> : null}
+        {isOffline ? (
+          <OfflineBanner
+            message={TEXTS.offline}
+            {...(isFromTeam && {
+              icon: "wifi-off",
+              iconSize: 20,
+              style: taskOfflineBannerStyles.banner,
+              textStyle: taskOfflineBannerStyles.text,
+            })}
+          />
+        ) : null}
         {hasServerError ? (
           <View style={styles.serverError}>
             <InlineNotice message={TEXTS.serverError} />
@@ -244,6 +273,7 @@ export default function NewTaskScreen() {
         <TaskFormFields
           errors={errors}
           form={form}
+          isFromTeam={isFromTeam}
           isSubmitting={isSubmitting}
           onChange={update}
           onChangeAssignee={() => setIsPickerOpen(true)}
@@ -259,8 +289,14 @@ export default function NewTaskScreen() {
           loading: isSubmitting,
           loadingLabel: TEXTS.submitting,
           onPress: submit,
+          ...(isFromTeam && taskButtonStyles({ disabled: isOffline })),
         }}
-        secondaryAction={{ disabled: isSubmitting, label: TEXTS.cancel, onPress: leave }}
+        secondaryAction={{
+          disabled: isSubmitting,
+          label: TEXTS.cancel,
+          onPress: leave,
+          ...(isFromTeam && taskButtonStyles({ buttonStyle: BUTTON_STYLES.CLEAR })),
+        }}
       />
     </View>
   );
@@ -277,6 +313,8 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     gap: 16,
   },
+  // O "Voltar" do frame já tem 13 em cima do texto: 11 + 13 dão os 24.
+  contentFromTeam: { paddingTop: 11 },
   serverError: { gap: 4 },
   retry: { alignSelf: "flex-start" },
 });

@@ -55,7 +55,7 @@ description: "Lista de tarefas da SPEC-038 — Painel da equipe"
 - [X] T012 [US1] Testes de integração de 1.1, 1.2, 1.3, 1.5 (SC-002), 1.7 e dos casos de borda (devolvida, passada ao gestor, atribuída por alguém de fora e da equipe para fora) em `services/tasks-api/tests/integration/test_team_panel.py`
 - [X] T013 [P] [US1] Testes de contrato de `getTeamAccess` e `getTeamPanel`, inclusive 1.4 e 1.6 (403), em `services/tasks-api/tests/contract/test_team_panel_contract.py`
 - [X] T014 [US1] Teste de carga de SC-001 (50 pessoas, 2.000 abertas, até 3 s) em `services/tasks-api/tests/integration/test_team_panel_load.py`
-- [ ] T015 [P] [US1] Testes da tela: indicadores e pessoas sem ranking (1.4), "sem dado" (1.3), zeros (1.7) e acesso direto de não gestor com o TAR 38.06 (1.6) em `apps/mobile/src/features/tasks/__tests__/team-panel.test.js`
+- [X] T015 [P] [US1] Testes da tela: indicadores e pessoas sem ranking (1.4), "sem dado" (1.3), zeros (1.7) e acesso direto de não gestor com o TAR 38.06 (1.6) em `apps/mobile/src/features/tasks/__tests__/team-panel.test.js`
 
 ### Implementação
 
@@ -63,8 +63,8 @@ description: "Lista de tarefas da SPEC-038 — Painel da equipe"
 - [X] T017 [US1] Consulta agregada por `assignee_id` (`data-model.md`, "Consulta agregada da equipe") em `services/tasks-api/src/tasks_api/infrastructure/postgres_task_repository.py`
 - [X] T018 [US1] `get_team_access.py` e `get_team_panel.py` em `services/tasks-api/src/tasks_api/application/`, com nome, foto e cargo (degradam com serviço fora) e sem ordem por desempenho (FR-005)
 - [X] T019 [US1] Rotas em `services/tasks-api/src/tasks_api/api/routes/team.py`, registradas antes de `/tasks/{taskId}`, e log sem nomes nem títulos (D12), com teste em `services/tasks-api/tests/unit/test_logging.py`
-- [ ] T020 [US1] Tela `apps/mobile/src/app/tasks/team/index.jsx` e o modelo em `apps/mobile/src/features/tasks/team/`, com os estados carregando, vazio, erro, sem permissão e sem conexão (hora da última atualização, TAR 38.05)
-- [ ] T021 [US1] **Conferência com o Figma**: TAR 38.01, 38.03, 38.05 e 38.06 e os demais frames do painel no `spec.md`, pelo MCP, com o resultado no PR
+- [X] T020 [US1] Tela `apps/mobile/src/app/tasks/team/index.jsx` e o modelo em `apps/mobile/src/features/tasks/team/`, com os estados carregando, vazio, erro, sem permissão e sem conexão (hora da última atualização, TAR 38.05)
+- [X] T021 [US1] **Conferência com o Figma**: TAR 38.01, 38.03, 38.05 e 38.06 e os demais frames do painel no `spec.md`, pelo MCP, com o resultado no PR
 
 **Ponto de verificação**: o painel funciona pela rota.
 
@@ -78,39 +78,39 @@ description: "Lista de tarefas da SPEC-038 — Painel da equipe"
 
 - [X] T022 [US2] Testes de integração de 2.1, 2.2, 2.3 (409 `TASK_ACTION_NOT_ALLOWED` em `updateTask`, `changeTaskStatus` e `returnTask`), 2.4, 2.5 (404), FR-006 (404 e `TaskAccessDenied`) e Estrutura ou Usuários fora (503) em `services/tasks-api/tests/integration/test_team_member_tasks.py`
 - [X] T023 [P] [US2] Teste de contrato de `listTeamMemberTasks` em `services/tasks-api/tests/contract/test_team_member_tasks_contract.py`
-- [ ] T024 [P] [US2] Testes da tela da pessoa e do detalhe sem ações (2.3) e com as ações de quem criou (2.4) em `apps/mobile/src/features/tasks/__tests__/team-member.test.js`
+- [X] T024 [P] [US2] Testes da tela da pessoa e do detalhe sem ações (2.3) e com as ações de quem criou (2.4) em `apps/mobile/src/features/tasks/__tests__/team-member.test.js`
 
 ### Implementação
 
 - [X] T025 [US2] Terceira via de leitura (gestor, só leitura, *fail closed*) em `services/tasks-api/src/tasks_api/application/visible_task.py`, sem abrir ação nova em `domain/task_actions.py`
 - [X] T026 [US2] `list_team_member_tasks.py` com grupos e ordem de `listMyTasks`, a consulta no repositório e a rota em `api/routes/team.py`
-- [ ] T027 [US2] Tela `apps/mobile/src/app/tasks/team/[userId].jsx` (grupos por prazo e concluídas recolhidas), abrindo o detalhe existente
-- [ ] T028 [US2] **Conferência com o Figma**: TAR 38.11 a 38.14, com o resultado no PR
+- [X] T027 [US2] Tela `apps/mobile/src/app/tasks/team/[userId].jsx` (grupos por prazo e concluídas recolhidas), abrindo o detalhe existente
+- [X] T028 [US2] **Conferência com o Figma**: TAR 38.11 a 38.14, com o resultado no PR
 
 ---
 
 ## Fase 5: História 3 — Atribuir tarefa a alguém da equipe (P2)
 
 - [X] T029 [US3] Testes de integração de 3.2 e de 3.3 (`canAssign` falso e `createTask` recusa) em `services/tasks-api/tests/integration/test_team_assign.py`
-- [ ] T030 [P] [US3] Testes do app de 3.1 e 3.3 (aviso do TAR 38.16) em `apps/mobile/src/features/tasks/__tests__/team-assign.test.js`
-- [ ] T031 [US3] "Atribuir tarefa" na pessoa e `apps/mobile/src/app/tasks/new.jsx` aceitando o responsável já escolhido (TAR 38.15); indisponível sem conexão (TAR 38.05)
-- [ ] T032 [US3] **Conferência com o Figma**: TAR 38.15 e 38.16, com o resultado no PR
+- [X] T030 [P] [US3] Testes do app de 3.1 e 3.3 (aviso do TAR 38.16) em `apps/mobile/src/features/tasks/__tests__/team-assign.test.js`
+- [X] T031 [US3] "Atribuir tarefa" na pessoa e `apps/mobile/src/app/tasks/new.jsx` aceitando o responsável já escolhido (TAR 38.15); indisponível sem conexão (TAR 38.05)
+- [X] T032 [US3] **Conferência com o Figma**: TAR 38.15 e 38.16, com o resultado no PR
 
 ---
 
 ## Fase 6: História 4 — Filtrar por propriedade e setor (P3)
 
 - [X] T033 [US4] Testes de integração e contrato de 4.1 e 4.2 (unidade que não é do gestor devolve 400) em `services/tasks-api/tests/integration/test_team_filter.py` e `tests/contract/test_team_panel_contract.py`
-- [ ] T034 [P] [US4] Testes do filtro no app, que não aparece com uma unidade só (4.3), em `apps/mobile/src/features/tasks/__tests__/team-filter.test.js`
-- [ ] T035 [US4] `propertyId` e `sectorId` em `get_team_panel.py` e o filtro em `apps/mobile/src/features/tasks/team/`
-- [ ] T036 [US4] **Conferência com o Figma**: TAR 38.08 a 38.10, com o resultado no PR
+- [X] T034 [P] [US4] Testes do filtro no app, que não aparece com uma unidade só (4.3), em `apps/mobile/src/features/tasks/__tests__/team-filter.test.js`
+- [X] T035 [US4] `propertyId` e `sectorId` em `get_team_panel.py` e o filtro em `apps/mobile/src/features/tasks/team/`
+- [X] T036 [US4] **Conferência com o Figma**: TAR 38.08 a 38.10, com o resultado no PR
 
 ---
 
 ## Fase 7: Entrada no menu e acabamento
 
 - [ ] T037 Entrada do gestor por `getTeamAccess`, abaixo de Minhas tarefas (TAR 38.07, D11): **espera o merge da SPEC-037**; teste em `apps/mobile/src/features/tasks/__tests__/team-panel.test.js` (1.6)
-- [ ] T038 [P] Atualizar os `README.md` de `tasks-api` e `org-api` e `apps/mobile/docs/architecture.md`
+- [X] T038 [P] Atualizar os `README.md` de `tasks-api` e `org-api` e `apps/mobile/docs/architecture.md`
 - [ ] T039 Rodar `ruff` e `pytest` dos três serviços, as verificações do app, o lint dos contratos e o `quickstart.md`, com o resultado no PR
 
 ---

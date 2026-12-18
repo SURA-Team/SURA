@@ -25,6 +25,9 @@ import { colors, fontVariants } from "@/theme";
  * círculo só mostra a situação.
  * @param {boolean} [isCompleting] a conclusão foi pedida e ainda não respondeu.
  * @param {boolean} [isJustCompleted] concluída agora, ainda no lugar (TAR 36.10).
+ * @param {boolean} [hasCircle] `false` na lista da pessoa da equipe, que é só para
+ * ver (TAR 38.11).
+ * @param {string | null} [personLine] a linha da pessoa; sem ela, a da aba.
  */
 export default function TaskListItem({
   item,
@@ -34,21 +37,22 @@ export default function TaskListItem({
   onComplete,
   isCompleting = false,
   isJustCompleted = false,
+  hasCircle = true,
+  personLine = personLineOf(item, box),
 }) {
   const isDone = item.status === TASK_STATUS.DONE;
   const isOverdue = item.overdue && !isDone;
   const isCircleDisabled = isOffline || isCompleting;
   const doneLabel = isJustCompleted ? "Concluída agora" : completedLabelOf(item);
   const dateLabel = isDone ? doneLabel : dueLabelOf(item);
-  const personLine = personLineOf(item, box);
   const badge = listBadgeOf(item);
   const accessibilityLabel = [item.title, dateLabel, taskBadgeLabelOf(badge), personLine]
     .filter(Boolean)
     .join(", ");
 
-  return (
-    <View style={styles.row}>
-      {onComplete && !isDone ? (
+  function renderCircle() {
+    if (onComplete && !isDone) {
+      return (
         <Pressable
           accessibilityLabel={`Concluir ${item.title}`}
           accessibilityRole="button"
@@ -66,20 +70,28 @@ export default function TaskListItem({
         >
           <View style={[styles.circle, isOverdue && styles.circleOverdue]} />
         </Pressable>
-      ) : (
-        <View
-          importantForAccessibility="no-hide-descendants"
-          style={[styles.circleSlot, isCircleDisabled && styles.circleDisabled]}
-          testID="task-circle"
-        >
-          {isDone ? (
-            // O desenho do ícone ocupa 20 de 24: com 26, o círculo fica com os 22 do frame.
-            <Icon color={colors.tasks.done} name="check-circle-fill" size={26} />
-          ) : (
-            <View style={[styles.circle, isOverdue && styles.circleOverdue]} />
-          )}
-        </View>
-      )}
+      );
+    }
+
+    return (
+      <View
+        importantForAccessibility="no-hide-descendants"
+        style={[styles.circleSlot, isCircleDisabled && styles.circleDisabled]}
+        testID="task-circle"
+      >
+        {isDone ? (
+          // O desenho do ícone ocupa 20 de 24: com 26, o círculo fica com os 22 do frame.
+          <Icon color={colors.tasks.done} name="check-circle-fill" size={26} />
+        ) : (
+          <View style={[styles.circle, isOverdue && styles.circleOverdue]} />
+        )}
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.row}>
+      {hasCircle ? renderCircle() : null}
       <Pressable
         accessibilityHint="Abre a tarefa"
         accessibilityLabel={accessibilityLabel}

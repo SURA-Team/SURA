@@ -125,7 +125,7 @@ Todas são **proposta do Tech Lead no modo direto** (2026-12-18), listadas para 
   - a entrada do painel no menu (TAR 38.07) depende da entrada de Minhas tarefas (SPEC-035, SPEC-036 e SPEC-037).
 - **Specs irmãs:** nada em aberto.
 - **Implantação:** nenhuma etapa além de publicar o `org-api` e o `users-api` antes do `tasks-api`.
-- **Divergência no código, fora desta spec:** os responsáveis de setor já estão na `dev` (SPEC-009), mas `organizational_manager_queries.py` ainda resolve só a fonte `property`. `getUserManagedUnits` calcula as duas fontes (D2); sem corrigir também `resolveOrganizationalManager` (usada pela SPEC-035), as duas operações divergem quando o setor tem principal próprio. Recomendação: corrigir as duas na mesma tarefa de código (T003), porque a regra é a mesma (`RN-ORG-114` e `RN-ORG-115`).
+- **Divergência no código, resolvida nesta branch:** `organizational_manager_queries.py` resolvia só a fonte `property`, embora os responsáveis de setor já estivessem na `dev` (SPEC-009). `resolveOrganizationalManager` (usada pela SPEC-035) e `getUserManagedUnits` agora calculam as duas fontes pela mesma regra (`RN-ORG-114` e `RN-ORG-115`), na T003.
 
 ## Dependências
 

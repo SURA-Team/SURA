@@ -188,6 +188,15 @@ describe("Painel da equipe pelo mock", () => {
     expect(panel.units.length).toBeGreaterThan(1);
   });
 
+  it("diz a propriedade de cada pessoa, a do setor em que ela trabalha", async () => {
+    const panel = await tasks.getTeamPanel({}, MANAGER);
+    const nameOf = new Map(panel.units.map((unit) => [unit.propertyId, unit.propertyName]));
+    const propertyOf = (id) => panel.members.find((member) => member.id === id).propertyName;
+
+    expect(propertyOf("user-2")).toBe(nameOf.get("property-4"));
+    expect(propertyOf("user-7")).toBe(nameOf.get("property-8"));
+  });
+
   it("filtra por unidade do gestor e recusa a que não é dele (4.2)", async () => {
     const { units } = await tasks.getTeamPanel({}, MANAGER);
     const reception = units.find((unit) => unit.propertyId === "property-4" && unit.sectorName === "Recepção");

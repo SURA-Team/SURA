@@ -73,6 +73,8 @@ const FRAME_TONES = {
  *   `STATE_CARD_TONES`.
  * @param {number} [iconSize] tamanho do ícone dentro do círculo; sem ele, 28, ou 32
  *   nos frames.
+ * @param {string} [iconColor] cor do ícone, para o frame que a desenha diferente da
+ *   do tom, como o cadeado preto do TAR 38.06.
  * @param {{ label: string, onPress: () => void, primary?: boolean, disabled?: boolean,
  *   style?: object, textStyle?: object }} [action] botão único do cartão; contorno
  *   por padrão, preenchido com `primary`.
@@ -86,6 +88,7 @@ const FRAME_TONES = {
 export default function StateCard({
   icon,
   iconSize,
+  iconColor,
   tone = STATE_CARD_TONES.BRAND,
   title,
   description,
@@ -104,7 +107,7 @@ export default function StateCard({
   return (
     <View accessibilityLiveRegion="polite" style={[styles.card, isFrame && frameStyles.card, style]}>
       <View style={[styles.circle, { backgroundColor: config.circle }]}>
-        <Icon color={config.icon} name={icon} size={iconSize ?? (isFrame ? 32 : 28)} />
+        <Icon color={iconColor ?? config.icon} name={icon} size={iconSize ?? (isFrame ? 32 : 28)} />
       </View>
       <Text accessibilityRole="header" style={[styles.title, isFrame && frameStyles.title]}>
         {title}

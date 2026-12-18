@@ -15,6 +15,8 @@ Alterado em 2026-12-18, antes do código, sobre a versão 0.2.0 da SPEC-036. Com
 
 Também mudam: o código `TASK_TEAM_NOT_MANAGER` (403, `details` vazio), a resposta `TeamForbidden`, a tag `Equipe` e o texto de "Quem vê". Nenhum campo de operação existente muda.
 
+Acrescentado durante a implementação: `propertyName`, obrigatório em `TeamMember`. Os TAR 38.08 e 38.16 mostram a propriedade de cada pessoa, e o painel não a trazia.
+
 As rotas `/tasks/team/*` são registradas antes de `/tasks/{taskId}`, como `assignee-options`.
 
 ## Contrato de Estrutura Organizacional, nesta branch
