@@ -5,6 +5,15 @@
 
 import { APP_MODAL_APPEARANCES } from "@/components/ui/AppModal";
 import { BUTTON_STYLES } from "@/components/ui/Button";
+import {
+  IMPACT_ICONS,
+  activePeopleText,
+  destructiveAction,
+  impactUnavailableDialog,
+  invitationsEffectRows,
+  toCount,
+} from "@/features/impact/impact-messages";
+import { HISTORY_KEPT_TEXT } from "@/features/properties/property-dialogs";
 import { colors, fontVariants } from "@/theme";
 
 // Ícone de 32 num disco colorido e título em Inter, como nos pop-ups dos
@@ -92,57 +101,94 @@ export function jobTitleDiscardChangesDialog(onDiscard) {
   };
 }
 
+/** Linha dos cargos logo abaixo na confirmação (CARG 10.01); sem cargos, nenhuma (DEC-083 q3). */
+export function subordinatesEffectText(count, parentName) {
+  const destination = parentName
+    ? `a responder ao ${parentName}`
+    : "ao topo da hierarquia";
+
+  return count === 1
+    ? `O cargo logo abaixo passa ${destination}.`
+    : `Os ${count} cargos logo abaixo passam ${destination}.`;
+}
+
+/** Linha dos cargos abaixo na caixa "Não impedem" do bloqueio (CARG 10.03). */
+export function subordinatesWouldMoveText(count) {
+  return count === 1
+    ? "1 cargo abaixo passaria a responder ao cargo de cima"
+    : `${count} cargos abaixo passariam a responder ao cargo de cima`;
+}
+
 /**
- * CARG 03.1. Não se fecha sozinho: `onConfirm` decide o pop-up seguinte.
- *
- * Botões **Sim, inativar** e **Manter ativo**, do frame e da spec, conforme a
- * DEC-031 q1; a seção 6.2 das Mensagens passa a seguir o mesmo texto (D12).
+ * CARG 10.01 e 10.02: a confirmação com o que a inativação faz além de
+ * inativar. Não se fecha sozinha: `onConfirm` decide o pop-up seguinte. Sem
+ * convites nem cargos abaixo, só o histórico (CARG 10.02).
  */
-export function jobTitleInactivationConfirmDialog(onConfirm) {
+export function jobTitleInactivationConfirmDialog(
+  onConfirm,
+  { pendingInvitationsCount = 0, subordinatesCount = 0, parentName = null } = {},
+) {
+  const subordinates = toCount(subordinatesCount);
+  const rows = [
+    ...invitationsEffectRows(pendingInvitationsCount),
+    ...(subordinates > 0
+      ? [{ icon: "arrow-down", text: subordinatesEffectText(subordinates, parentName) }]
+      : []),
+    { icon: IMPACT_ICONS.HISTORY, text: HISTORY_KEPT_TEXT },
+  ];
+
   return {
     ...JOB_TITLE_DIALOG_LOOKS.warning,
     title: "Inativar cargo?",
-    description: JOB_TITLE_INACTIVATION_MESSAGE,
-    primaryAction: {
-      label: "Sim, inativar",
-      // CARG 07.37: o pop-up continua, com "Inativando…" e Manter ativo indisponível.
-      loadingLabel: "Inativando…",
-      buttonStyle: BUTTON_STYLES.DANGER,
-      onPress: onConfirm,
-      closeOnPress: false,
-    },
+    description:
+      "Este cargo sai das listas e não pode ser dado a novos colaboradores. O histórico fica guardado.",
+    sections: [{ rows }],
+    primaryAction: destructiveAction("Sim, inativar cargo", onConfirm),
     secondaryAction: { label: "Manter ativo" },
   };
 }
 
 /**
- * CARG 03.2, com a mensagem e os complementos de
- * `describeJobTitleInactivationBlock`. **Ver colaboradores** abre a lista de
- * usuários filtrada pelo cargo (SPEC-007, D12).
+ * CARG 10.03: o bloqueio por ocupantes, com "O que impede" e "Não impedem"
+ * (convites e cargos abaixo, também com zero). **Ver colaboradores** abre a
+ * lista de usuários filtrada pelo cargo.
  */
-export function jobTitleInactivationBlockedDialog(description, { onShowUsers } = {}) {
+export function jobTitleInactivationBlockedDialog(details = {}, { onShowUsers } = {}) {
+  const users = toCount(details.linkedUsersCount);
+  const invitations = toCount(details.effects?.pendingInvitationsCount);
+  const subordinates = toCount(details.effects?.subordinatesCount);
+
   return {
-    // CARG 07.39: o bloqueio é erro (X vermelho); o aviso é o da falha (07.40).
     ...JOB_TITLE_DIALOG_LOOKS.error,
     title: "Não é possível inativar",
-    description,
+    description:
+      users === 1
+        ? "1 colaborador ativo tem este cargo. Passe essa pessoa para outro cargo antes de inativar."
+        : `${users} colaboradores ativos têm este cargo. Passe essas pessoas para outro cargo antes de inativar.`,
+    sections: [
+      { title: "O que impede", rows: [{ icon: IMPACT_ICONS.USERS, text: activePeopleText(users) }] },
+      {
+        title: "Não impedem",
+        rows: [
+          {
+            icon: IMPACT_ICONS.INVITATIONS,
+            text: invitations === 1 ? "1 convite pendente" : `${invitations} convites pendentes`,
+          },
+          { icon: "arrow-down", text: subordinatesWouldMoveText(subordinates) },
+        ],
+      },
+    ],
     primaryAction: { label: "Ver colaboradores", onPress: onShowUsers },
     secondaryAction: { label: "Entendi" },
   };
 }
 
 /**
- * 503 ou falha genérica na inativação (CARG 07.40; SPEC-007, D12): nada mudou.
- * **Tentar novamente** reabre a confirmação.
+ * CARG 10.05: serviço indisponível na ação ou falha da consulta prévia. Nada
+ * mudou; **Tentar novamente** repete a ação ou a consulta.
  */
-export function jobTitleInactivationFailedDialog({ onRetry }) {
-  return {
-    ...JOB_TITLE_DIALOG_LOOKS.warning,
-    title: "Não foi possível salvar",
-    description: "Não foi possível salvar. Tente novamente. Nada foi alterado e o cargo continua ativo.",
-    primaryAction: { label: "Tentar novamente", onPress: onRetry, closeOnPress: false },
-    secondaryAction: { label: "Fechar" },
-  };
+export function jobTitleInactivationUnavailableDialog(onRetry) {
+  return impactUnavailableDialog(onRetry, { hint: "Tente novamente." });
 }
 
 /**

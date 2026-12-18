@@ -10,7 +10,9 @@ import PageHeading, { PAGE_HEADING_APPEARANCES } from "@/components/ui/PageHeadi
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_APPEARANCES, STATE_CARD_TONES } from "@/components/ui/StateCard";
 import StatusBadge from "@/components/ui/StatusBadge";
-import Icon from "@/components/ui/Icon";
+import ImpactSections from "@/components/ui/ImpactSections";
+import LoadingOverlay from "@/components/ui/LoadingOverlay";
+import { cancelledInvitationsNotice, toCount } from "@/features/impact/impact-messages";
 import JobTitleOfflineBanner, {
   JOB_TITLE_OFFLINE_MESSAGES,
 } from "@/features/job-titles/components/JobTitleOfflineBanner";
@@ -24,10 +26,9 @@ import {
   jobTitleForbiddenDialog,
   jobTitleInactivationBlockedDialog,
   jobTitleInactivationConfirmDialog,
-  jobTitleInactivationFailedDialog,
+  jobTitleInactivationUnavailableDialog,
 } from "@/features/job-titles/job-title-dialogs";
 import {
-  describeJobTitleInactivationBlockParts,
   formatJobTitleUpdatedDate,
   getJobTitleStatusPresentation,
 } from "@/features/job-titles/job-title-presentation";
@@ -39,6 +40,7 @@ import {
   JOB_TITLE_STATUS,
   activateJobTitle,
   getJobTitle,
+  getJobTitleInactivationImpact,
   inactivateJobTitle,
 } from "@/services/job-titles/job-titles-service";
 import { getJobTitleRoles } from "@/services/job-title-roles/job-title-roles-service";
@@ -50,32 +52,6 @@ const WITHOUT_DESCRIPTION = "Nenhuma descrição informada.";
 // Texto do card "Reativar cargo" do CARG 07.29 e 07.38. A confirmação usa o da
 // seção 6.4 das Mensagens.
 const ACTIVATION_CARD_TEXT = "O cargo volta a aparecer nos setores e nos convites.";
-
-/** Caixa da confirmação de inativação (CARG 07.36 e 07.37). */
-function InactivationNote() {
-  return (
-    <View style={styles.note}>
-      <Icon color={colors.palette.grey[500]} name="clock-outline" size={16} />
-      <Text style={styles.noteText}>Histórico mantido · dá para reativar depois</Text>
-    </View>
-  );
-}
-
-/** Complementos do bloqueio, cada um com o ícone "i" (CARG 07.39). */
-function InactivationBlockComplements({ complements }) {
-  return (
-    <View style={styles.note}>
-      <View style={styles.complements}>
-        {complements.map((complement) => (
-          <View key={complement} style={styles.complement}>
-            <Icon color={colors.palette.grey[500]} name="info" size={16} />
-            <Text style={styles.noteText}>{complement}</Text>
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
 
 /** Falha de rede ou tempo esgotado (SPEC-007, D8). */
 function isOfflineError(error) {
@@ -153,6 +129,7 @@ export default function JobTitleDetailsScreen() {
     jobTitleRef.current = jobTitle;
   }, [jobTitle]);
   const [dialog, setDialog] = useState(null);
+  const [checkingInactivation, setCheckingInactivation] = useState(false);
   const [notice, setNotice] = useState(null);
   // CARG 07.38: "Cargo inativado." num aviso escuro no rodapé (toast).
   const [toast, setToast] = useState(null);
@@ -207,12 +184,67 @@ export default function JobTitleDetailsScreen() {
 
   useFocusEffect(loadDetails);
 
-  function openInactivationConfirm() {
+  // Consulta prévia ao tocar em inativar (SPEC-010, D16): bloqueado, abre o
+  // CARG 10.03 sem a confirmação; livre, o CARG 10.01 ou 10.02 com os convites
+  // a cancelar e os cargos abaixo que sobem. Falha da consulta: CARG 10.05, e
+  // "Tentar novamente" repete a consulta (DEC-083 q1).
+  async function openInactivationConfirm() {
     setIsInactivationOffline(false);
-    setDialog({
-      ...jobTitleInactivationConfirmDialog(confirmInactivation),
-      children: <InactivationNote />,
-    });
+    setCheckingInactivation(true);
+
+    try {
+      const impact = await getJobTitleInactivationImpact(jobTitleId, { roles });
+
+      if (impact.blocked) {
+        setDialog(
+          jobTitleInactivationBlockedDialog(impact.details, {
+            onShowUsers: () =>
+              router.push(`/users?jobTitleId=${encodeURIComponent(jobTitleId)}`),
+          }),
+        );
+        return;
+      }
+
+      const subordinatesCount = toCount(impact.details?.effects?.subordinatesCount);
+      const parentId = jobTitle?.parentJobTitleId;
+      const parentName =
+        subordinatesCount > 0 && parentId
+          ? (await getJobTitle(parentId, { roles }).catch(() => null))?.name ?? null
+          : null;
+
+      setDialog(
+        jobTitleInactivationConfirmDialog(confirmInactivation, {
+          pendingInvitationsCount: toCount(impact.details?.effects?.pendingInvitationsCount),
+          subordinatesCount,
+          parentName,
+        }),
+      );
+    } catch (error) {
+      switch (error?.code) {
+        case "JOB_TITLE_ALREADY_INACTIVE":
+          setDialog(jobTitleAlreadyInactiveDialog({ onShowCurrent: loadDetails }));
+          return;
+        case "FORBIDDEN":
+          setDialog(jobTitleForbiddenDialog("editar ou inativar"));
+          return;
+        case "NETWORK_ERROR":
+        case "REQUEST_TIMEOUT":
+          setDialog(null);
+          setIsInactivationOffline(true);
+          scrollRef.current?.scrollTo?.({ y: 0, animated: true });
+          return;
+        default:
+          setDialog(jobTitleInactivationUnavailableDialog(openInactivationAgain));
+      }
+    } finally {
+      setCheckingInactivation(false);
+    }
+  }
+
+  // "Tentar novamente" da consulta prévia: fecha o aviso e consulta de novo.
+  function openInactivationAgain() {
+    setDialog(null);
+    return openInactivationConfirm();
   }
 
   // A confirmação fica com "Inativando…" até a resposta, sem segundo envio
@@ -224,27 +256,23 @@ export default function JobTitleDetailsScreen() {
       setJobTitle(result);
       setDialog(null);
       setNotice(null);
-      setToast("Cargo inativado.");
+      // CARG 10.04: o aviso traz os convites cancelados, quando houve.
+      setToast(
+        cancelledInvitationsNotice("Cargo inativado.", result.effects?.cancelledInvitationsCount) ??
+          "Cargo inativado.",
+      );
     } catch (error) {
       // Cada recusa vira o seu pop-up; o `AppModal` fecha o de confirmação.
       switch (error?.code) {
-        case "JOB_TITLE_HAS_LINKED_USERS": {
-          const { message, complements } = describeJobTitleInactivationBlockParts(
-            error.details,
-            { hasParent: Boolean(jobTitle?.parentJobTitleId) },
-          );
-          setDialog({
-            ...jobTitleInactivationBlockedDialog(message, {
+        // Ocupante entrou entre a consulta e a confirmação: o bloqueio.
+        case "JOB_TITLE_HAS_LINKED_USERS":
+          setDialog(
+            jobTitleInactivationBlockedDialog(error.details, {
               onShowUsers: () =>
                 router.push(`/users?jobTitleId=${encodeURIComponent(jobTitleId)}`),
             }),
-            children:
-              complements.length > 0 ? (
-                <InactivationBlockComplements complements={complements} />
-              ) : undefined,
-          });
+          );
           return;
-        }
         case "JOB_TITLE_ALREADY_INACTIVE":
           // CARG 07.41: a recarga fica para o toque em Ver situação atual.
           setDialog(jobTitleAlreadyInactiveDialog({ onShowCurrent: loadDetails }));
@@ -263,10 +291,10 @@ export default function JobTitleDetailsScreen() {
           scrollRef.current?.scrollTo?.({ y: 0, animated: true });
           return;
         default:
-          // 503 e falha genérica (CARG 07.40): nada mudou no servidor; recarrega
-          // para mostrar a situação atual.
+          // 503 e falha genérica (CARG 10.05): nada mudou no servidor;
+          // "Tentar novamente" repete a ação.
           await reloadJobTitle();
-          setDialog(jobTitleInactivationFailedDialog({ onRetry: openInactivationConfirm }));
+          setDialog(jobTitleInactivationUnavailableDialog(confirmInactivation));
       }
     }
   }
@@ -469,6 +497,9 @@ export default function JobTitleDetailsScreen() {
     return renderDetails(jobTitle);
   }
 
+  // `sections` é o conteúdo dos CARG 10.01 a 10.03; o resto vai para o `AppModal`.
+  const { sections, ...dialogProps } = dialog ?? {};
+
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -515,10 +546,13 @@ export default function JobTitleDetailsScreen() {
       <Toast message={toast} onHide={() => setToast(null)} />
 
       <AppModal
-        {...(dialog ?? {})}
+        {...dialogProps}
         onRequestClose={() => setDialog(null)}
         visible={Boolean(dialog)}
-      />
+      >
+        {sections ? <ImpactSections sections={sections} /> : null}
+      </AppModal>
+      <LoadingOverlay accessibilityLabel="Verificando a inativação" visible={checkingInactivation} />
     </View>
   );
 }
@@ -599,27 +633,4 @@ const styles = StyleSheet.create({
   inactivateButton: { borderColor: colors.palette.red[700] },
   inactivateText: { color: colors.palette.red[700] },
   activateButton: { borderColor: colors.brand.primary },
-  // Caixa branca com borda das notas dos pop-ups (CARG 07.36 e 07.39): raio
-  // 12, ícone de 16 e texto cinza de 13.
-  note: {
-    alignSelf: "stretch",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: colors.palette.grey[200],
-    borderRadius: 12,
-    backgroundColor: colors.surface.default,
-  },
-  complements: { flex: 1, gap: 8 },
-  complement: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  noteText: {
-    ...fontVariants.inter.regular,
-    flex: 1,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.palette.grey[600],
-  },
 });
