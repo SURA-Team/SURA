@@ -24,6 +24,7 @@ description: "Lista de tarefas da SPEC-038 — Painel da equipe"
 
 - [ ] T001 [P] Regenerar os mocks dos três contratos em `infra/compose/mocks/` (ADR-021)
 - [ ] T002 [P] Acrescentar as três funções da equipe, com o formato do contrato, na fachada e no mock em `apps/mobile/src/services/tasks/`
+- [ ] T040 Criar o job `python-tasks-api` em `.github/workflows/ci.yml` (filtro de mudanças, PostgreSQL 16, `TASKS_TEST_POSTGRES_URL`, `ruff` e `pytest`), no padrão do `python-chat-api`: o CI ainda não roda o `tasks-api`, e a constituição (VI) exige testes e CI verdes. Se a SPEC-037, a 038 ou a 039 já o tiver criado, só conferir. Commit à parte, porque o gancho do Spec Kit não leva `.github/`
 
 ---
 
