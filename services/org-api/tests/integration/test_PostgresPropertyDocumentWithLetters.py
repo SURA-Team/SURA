@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from history_support import history_recorder
 from sqlalchemy import text
 
 from org_api.api.schemas.property import PropertyInput
@@ -88,6 +89,7 @@ def _service(engine) -> PropertyService:  # type: ignore[no-untyped-def]
         code_sequence=PostgresCodeSequence(session_factory, PROPERTY_CODE_SEQUENCE_NAME),
         collaborator_counter=_NoCollaborators(),
         audit_trail=InMemoryAuditTrail(),
+        history_recorder=history_recorder(),
         photo_url_resolver=_NoPhotos(),
         photo_file_links=_NoPhotos(),
     )
@@ -99,12 +101,11 @@ def _input(name: str, document: str) -> PropertyInput:
             "name": name,
             "document": document,
             "type": "hotel",
-            "status": "active",
             "zipCode": "80000100",
             "stateCode": "PR",
             "city": "Curitiba",
             "addressLine": "Rua A, 1",
-            "managerId": "user-10",
+            "managers": [{"id": "user-10", "primary": True}],
         }
     )
 

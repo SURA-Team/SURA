@@ -1,29 +1,57 @@
-// Fachada do setor dentro de uma propriedade (frames PROP 05, 05.1 e 05.2).
-//
-// O contrato de Estrutura Organizacional ainda não tem essas operações
-// (especificação de UX/UI, seção 5.7), então os dois modos usam o mock. Quando
-// o contrato as definir, criar `property-sectors-service.api.js` e trocar este
-// re-export por `selectServiceImplementation`, como em `properties-service.js`.
 import { selectServiceImplementation } from "../service-mode";
+import * as apiImplementation from "./property-sectors-service.api";
+import * as mockImplementation from "./property-sectors-service.mock";
 
-/**
- * Diz se as telas do setor na propriedade podem ser abertas. Só no modo mock:
- * no modo API, o setor de uma propriedade real não existe no mock.
- */
-export function isPropertySectorDetailAvailable() {
-  return selectServiceImplementation(false, true);
+// Fachada do setor dentro de uma propriedade (SPEC-009, pesquisa D9; frames
+// PROP 05 e 05.1). As telas importam sempre este módulo; a escolha entre a API
+// do contrato `estrutura-organizacional.openapi.yaml` e o mock acontece aqui.
+//
+// `context.roles` só é usado pelo mock, que não tem sessão; a API real deriva as
+// permissões do access token.
+function implementation() {
+  return selectServiceImplementation(apiImplementation, mockImplementation);
 }
 
-export {
-  exportPropertySectorData,
-  exportPropertySectorHistory,
-  getPropertySector,
-  inactivatePropertySector,
-  listPropertySectorHistory,
-  listPropertySectorManagerCandidates,
-  replacePropertySectorManagers,
-} from "./property-sectors-service.mock";
-export {
-  SECTOR_HISTORY_CHANGE_TYPES,
-  SECTOR_HISTORY_PERIODS,
-} from "../mocks/fixtures/property-sector-fixtures";
+/**
+ * `{ propertyId, sector, link, managers, reference, collaboratorsCount,
+ * jobTitles, etag }`.
+ */
+export async function getPropertySector(propertyId, sectorId) {
+  return implementation().getPropertySector(propertyId, sectorId);
+}
+
+/** `{ propertyId, sectorId, managers, reference, etag }`. */
+export async function getPropertySectorManagers(propertyId, sectorId) {
+  return implementation().getPropertySectorManagers(propertyId, sectorId);
+}
+
+/**
+ * Substitui a lista completa de responsáveis, `[{ userId, primary }]`, com o
+ * `ETag` lido em `If-Match`. Devolve `{ managers, reference, etag, ... }`.
+ */
+export async function replacePropertySectorManagers(
+  propertyId,
+  sectorId,
+  { managers } = {},
+  { etag, roles } = {},
+) {
+  return implementation().replacePropertySectorManagers(
+    propertyId,
+    sectorId,
+    { managers },
+    { etag, roles },
+  );
+}
+
+/** Colaboradores do setor na propriedade: `{ items, pagination }`. */
+export async function listPropertySectorCollaborators(
+  propertyId,
+  sectorId,
+  { page, pageSize, search } = {},
+) {
+  return implementation().listPropertySectorCollaborators(propertyId, sectorId, {
+    page,
+    pageSize,
+    search,
+  });
+}

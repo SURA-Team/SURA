@@ -40,13 +40,18 @@ def _repository() -> PostgresFileRepository:
     return PostgresFileRepository(create_session_factory(engine))
 
 
-def _record(file_id: str = "file-1", name: str | None = "fachada.jpg") -> FileRecord:
+def _record(
+    file_id: str = "file-1",
+    name: str | None = "fachada.jpg",
+    purpose: FilePurpose = FilePurpose.PROPERTY_PHOTO,
+) -> FileRecord:
+    # A foto da propriedade e a finalidade vinculada a um recurso (SPEC-001, D1).
     return FileRecord.create(
         file_id=file_id,
         data=NewFile(
             content_type=FileContentType.JPEG,
             size_bytes=10_485_760,
-            purpose=FilePurpose.GENERAL,
+            purpose=purpose,
             name=name,
         ),
         uploaded_by_id="user-1",
@@ -152,6 +157,31 @@ def test_OrfaosSaoOsSemVinculoAntesDoLimiteENaoRemovidos(any_repository) -> None
     orphans = any_repository.list_orphans(NOW + timedelta(hours=24, seconds=1))
 
     assert [record.file_id for record in orphans] == ["orfao"]
+
+
+def test_OrfaosDaBibliotecaSaoSoOsSemConteudo(any_repository) -> None:
+    # SPEC-001, D1: na biblioteca, so o registro cujo conteudo nunca chegou.
+    general = FilePurpose.GENERAL
+    any_repository.save(_record("sem-conteudo", purpose=general))
+    any_repository.save(
+        replace(_record("liberado", purpose=general), status=FileStatus.RELEASED)
+    )
+    any_repository.save(
+        replace(_record("em-varredura", purpose=general), scan_requested_at=NOW)
+    )
+    later = NOW + timedelta(hours=30)
+    any_repository.save(
+        replace(_record("recente", purpose=general), uploaded_at=later, unlinked_at=later)
+    )
+    cutoff = NOW + timedelta(hours=24, seconds=1)
+
+    orphans = any_repository.list_orphans(cutoff)
+
+    assert [record.file_id for record in orphans] == ["sem-conteudo"]
+    deleted: list[str] = []
+    assert any_repository.remove_orphan("liberado", cutoff, later, deleted.append) is False
+    assert any_repository.remove_orphan("sem-conteudo", cutoff, later, deleted.append) is True
+    assert deleted == ["sem-conteudo"]
 
 
 def test_LimiteDosOrfaosEExclusivo(any_repository) -> None:
@@ -422,3 +452,48 @@ def test_FatiaEOTotalDosQueAtendemAosFiltros(any_repository) -> None:
 
     assert [record.file_id for record in page.items] == ["f-3", "f-2"]
     assert page.total_items == 5
+
+
+# SPEC-001: lote das URLs de leitura (R9) e quem enviou (R7).
+
+
+def test_LoteDevolveOsEncontradosEOVinculoDoTipoPedido(any_repository) -> None:
+    for file_id in ("perfil", "propriedade", "solto"):
+        any_repository.save(_record(file_id))
+    any_repository.add_link(FileLink("perfil", "userProfile", "user-1", NOW))
+    any_repository.add_link(_link("propriedade"))
+
+    batch = any_repository.get_batch(["solto", "perfil", "propriedade", "x"], "userProfile")
+
+    assert {file_id: item.linked for file_id, item in batch.items()} == {
+        "perfil": True,
+        "propriedade": False,
+        "solto": False,
+    }
+    assert batch["perfil"].record == any_repository.get_by_id("perfil")
+
+
+def test_QuemEnviouUmaVezCadaDoMaisRecenteParaOMaisAntigo(any_repository) -> None:
+    for file_id, user_id, minutes in (
+        ("f-1", "ana", 0),
+        ("f-2", "bia", 10),
+        ("f-3", "ana", 20),
+        ("f-4", "caio", 10),
+    ):
+        any_repository.save(_searchable(file_id, uploaded_by_id=user_id, minutes=minutes))
+    any_repository.save(
+        _searchable("f-5", uploaded_by_id="davi", status=FileStatus.QUARANTINED, minutes=30)
+    )
+    any_repository.save(
+        _searchable("f-6", uploaded_by_id="eva", purpose=FilePurpose.PROFILE_PHOTO, minutes=30)
+    )
+
+    def page(offset: int, limit: int):
+        return any_repository.list_uploaders(
+            FileStatus.RELEASED, FilePurpose.GENERAL, offset, limit
+        )
+
+    # `bia` e `caio` empatam: decide o identificador.
+    assert page(0, 10).user_ids == ("ana", "bia", "caio")
+    assert page(1, 1).user_ids == ("bia",)
+    assert page(1, 1).total_items == 3

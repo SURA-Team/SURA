@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import pytest
 from sector_fixtures import FIXED_NOW, SECTOR_ADMIN, SectorContext, sector_principal
 
@@ -7,9 +9,10 @@ from org_api.application.errors import (
     PermissionDeniedError,
     SectorAlreadyExistsError,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.audit import AuditAction, AuditCategory
 from org_api.domain.permissions import SECTORS_CREATE, SECTORS_READ
-from org_api.domain.property import PropertyType
+from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 from org_api.domain.sector import SectorPresence, SectorStatus, SectorType
 
 
@@ -163,7 +166,7 @@ def test_ListLeOsVinculosUmaVezPorPaginaEContaSoComSetorVinculado(
     assert leituras_por_tipo.chamadas == len(PropertyType)
     assert contagens.chamadas == 0
 
-    sector_ctx.type_sectors.replace(PropertyType.HOTEL, (ids[2],), expected_version=1)
+    sector_ctx.type_sectors.replace(PropertyType.HOTEL, (ids[2],), expected_version=1, history=NO_HISTORY)
     leituras_por_tipo.chamadas = 0
     result = sector_ctx.service.list(SECTOR_ADMIN, page=1, page_size=10)
 
@@ -173,3 +176,36 @@ def test_ListLeOsVinculosUmaVezPorPaginaEContaSoComSetorVinculado(
     assert [view.sector.presence for view in result.items if view.sector.sector_id == ids[2]] == [
         (SectorPresence.HOTELS,)
     ]
+
+
+def test_PropertiesCountDoSetorContaSoPropriedadesAtivas(sector_ctx: SectorContext) -> None:
+    """Sem "Em implantacao", "nao inativa" e Ativa (ADR-037; SPEC-005, historia 1, cenario 6)."""
+
+    def _hotel(property_id: str, document: str, status: PropertyStatus) -> Property:
+        now = datetime(2026, 12, 6, 12, 0, tzinfo=UTC)
+        return Property(
+            property_id=property_id,
+            code=f"PRO-{property_id[-1]}",
+            data=PropertyData(
+                name=f"Hotel {property_id}",
+                document=document,
+                type=PropertyType.HOTEL,
+                status=status,
+                state_code="PR",
+                city="Curitiba",
+                zip_code="80000100",
+                address_line="Avenida Central, 120 — Centro",
+            ),
+            created_at=now,
+            updated_at=now,
+        )
+
+    sector_id = _create(sector_ctx).sector.sector_id
+    sector_ctx.type_sectors.replace(PropertyType.HOTEL, (sector_id,), expected_version=1, history=NO_HISTORY)
+    sector_ctx.properties.save(_hotel("p-1", "46905193000120", PropertyStatus.ACTIVE), NO_HISTORY)
+    sector_ctx.properties.save(_hotel("p-2", "11222333000181", PropertyStatus.ACTIVE), NO_HISTORY)
+    sector_ctx.properties.save(_hotel("p-3", "11444777000161", PropertyStatus.INACTIVE), NO_HISTORY)
+
+    view = sector_ctx.service.get(SECTOR_ADMIN, sector_id)
+
+    assert view.properties_count == 2

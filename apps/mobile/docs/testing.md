@@ -62,8 +62,16 @@ Cobertos hoje em `src/services/__tests__`:
   recusas do servidor;
 - filtros e chips da lista, texto do bloqueio da inativação, tamanho do arquivo
   e iniciais do avatar;
-- mock do setor na propriedade (responsáveis, histórico, exportação e
-  inativação);
+- setor na propriedade (SPEC-009): a API real (`property-sectors-service.api.test.js`),
+  o mock no formato do contrato (`property-sectors-service.test.js`), o
+  rascunho da troca (`property-sector-managers-model.test.js`) e as telas no
+  modo API: o detalhe (`property-sector-screen.test.js`), "Ver todos" e os
+  setores do detalhe da propriedade (`property-sector-collaborators.test.js`) e
+  a troca dos responsáveis (`property-sector-managers-screen.test.js`);
+- histórico da estrutura (SPEC-012): a API real
+  (`history-service.api.test.js`), o mock no formato do contrato
+  (`history-service.test.js`) e os textos, o principal dos responsáveis, os
+  filtros e o período (`history-models.test.js`);
 - mock de setores conforme o contrato (TASK-ORG-006, `sectors-service.test.js`):
   presença em lista, com setor nos dois tipos e setor sem vínculo com lista
   vazia; inativos só com `status`; relatório como bytes em UTF-8 com BOM, `;`,
@@ -149,14 +157,16 @@ propriedades". O mesmo `property-list-states.test.js` cobre o painel de
 filtros (chips de situação, "Ver N propriedades" e "Limpar (n)") e o botão
 fixo "Adicionar propriedade". `property-routes-without-permission.test.js`
 abre o cadastro e a edição com o perfil `manager` e confere "Sem permissão para
-esta ação" (PROP 07.1 e 07.2); na web, abrir essas URLs direto reinicia o app e
+esta ação" (PROP 05.42); na web, abrir essas URLs direto reinicia o app e
 pede login.
 
-`property-create-screen.test.js` cobre o cadastro revisado (TASK-ORG-030): a
-linha "Etapa X de 4 · cerca de 2 min", a etapa 1 na ordem CNPJ, nome, tipo e
-situação, os rótulos "(opcional)" do contato, a barra fixa fora da rolagem com
-"Cancelar" e "Continuar: Endereço", o aviso de campos destacados e o pop-up de
-cadastro concluído com "Vincular setores agora", "Ver propriedade" e
+`property-create-screen.test.js` cobre o cadastro (TASK-ORG-030; SPEC-005,
+FR-026): as barras de etapa Dados, Endereço, Contato e Revisão com "Etapa X de
+4" e "cerca de 2 min", a etapa 1 na ordem CNPJ, nome e tipo, o "Opcional" ao
+lado do rótulo no contato, sem Observações, a barra fixa fora da rolagem com
+"Cancelar" e "Continuar: Endereço", o aviso de campos destacados, a etapa
+Revisão (blocos com "Alterar", foto opcional e "Cadastrar propriedade") e o
+pop-up de cadastro concluído com "Vincular setores agora", "Ver propriedade" e
 "Cadastrar outra propriedade".
 
 `src/features/sectors/__tests__/sector-screens.test.js` (TASK-ORG-013) abre as
@@ -186,6 +196,102 @@ inativo e o ciclo são recusados.
 textos dos setores do tipo: o bloqueio com até 3 propriedades, as mensagens de
 400 e 403 e os pop-ups de alcance e de bloqueio.
 
+`src/features/history/__tests__/history-screens.test.js` (SPEC-012, T037) abre o
+histórico da propriedade, do setor e do cargo: itens, filtros, período inválido
+sem consulta, "Mostrar mais" sem repetir item, descarte da resposta antiga, sem
+permissão sem consulta e os demais estados.
+`property-sector-history-screen.test.js` (T038) cobre o setor na propriedade: os
+30 dias iniciais, a exportação (toque duplo, falha, limite e sem conexão) e o
+acesso no detalhe só com a permissão naquela propriedade.
+`recent-history.test.js` (T054) cobre o bloco "Histórico recente": até 5 itens,
+datas, vazio, carregando e erro; o bloco no detalhe da propriedade, com e sem a
+permissão, está em `property-details-screen.test.js`.
+
+`src/features/properties/__tests__/property-edit-conflict.test.js` (SPEC-012,
+T063) provoca o 412 com outra pessoa salvando pelo mesmo mock: a comparação
+depois de várias edições, sem autor nem data, a falha ao ler a versão atual, o
+descarte com confirmação, a revisão com os campos destacados e o `ETag` atual e
+um segundo 412 durante a revisão, sem perder o que foi digitado.
+
+`src/features/chat/__tests__/conversation-list.test.js` (SPEC-022, T046) abre a
+lista de conversas sobre o mock: o canal geral e o canal da propriedade
+identificáveis pelo tipo (cenário 2.1), a conversa 1 pra 1, o grupo e o canal
+manual, o colega inativo com "(inativo)", a ordem da API, "Carregar mais
+conversas" pelo cursor, o convite do primeiro acesso (CHAT 22.03), o botão
+único "Nova conversa" e os estados de carregamento, erro e sem conexão.
+`conversation-screen.test.js` (T038) abre a conversa: no canal geral, sem a
+permissão de publicar, a área das mensagens aparece e o campo de escrever não
+(cenário 2.6); com a permissão (cenário 2.7) e no canal da propriedade (cenário
+2.8), o campo aparece, com o enviar desabilitado enquanto está vazio; sem o campo, aparece o
+aviso com o cadeado, também na conversa só leitura, e, na conversa 1 pra 1 com o colega inativo (T057,
+cenário 1.4), o nome com "(inativo)" e sem o campo, mesmo com `canPublish`; e os
+estados de sem conexão e de conversa não encontrada.
+`new-conversation.test.js` (T051 e T056) abre a nova conversa: a busca mostra
+nome, foto, cargo e propriedade, sem telefone nem e-mail (cenário 1.1);
+"Nenhum colega encontrado", com "Limpar busca"; as sugestões antes de digitar;
+a busca pelo nome só com 2 caracteres ou mais; "Carregar
+mais colegas"; o toque abre a conversa existente (cenário 1.3) ou a criada; o
+colega indisponível recebe o aviso, sem conversa nova (cenário 1.4); os estados
+de erro e sem conexão, com a criação bloqueada; o colega inativo com "(inativo)"
+na lista; e "Nova conversa" na lista, bloqueada sem conexão.
+`group.test.js` (T063 e T067) cobre os grupos: sem "Adicionar" e "Remover" para
+quem não é dono, e a recusa do servidor direto na API (cenário 3.4); o dono
+primeiro, com as ações de dono só para ele; a confirmação antes de remover e
+antes de sair; o dono com outros participantes levado à escolha do novo dono,
+que exige a escolha antes da confirmação e passa o grupo à pessoa escolhida
+(cenário 3.6), inclusive quando a saída volta com o 409 de sucessor; os avisos
+de criação, de quem foi adicionado e de quem saiu na conversa (cenário 3.5,
+CHAT 22.10) e o aviso flutuante de criação; a criação, com o nome sem os espaços das
+pontas, o grupo aberto e quem criou como dono (cenário 3.1), os erros de nome e
+de participante e o colega recusado pelo 409 retirado da seleção; a criação
+bloqueada sem conexão, com o aviso (CHAT 22.29); e a adição de participantes
+pelo dono (cenário 3.2), com quem já participa apagado (CHAT 22.23).
+`channel.test.js` (T071 e T074) cobre os canais manuais: a opção de canal na
+criação só com `chat.channels.create` nas permissões da sessão, e a recusa 403
+do servidor sem ela (cenário 4.2); a criação com quem publica sempre dentro dos
+participantes (cenário 4.1); o campo de escrever do dono, de quem foi liberado
+e de quem só lê (cenário 4.3); quem publica e quem só lê no detalhe, a
+liberação e a retirada com confirmação pelo dono e por quem tem
+`chat.channels.manage`, e as recusas do mock iguais às do servidor (403 e 409);
+a saída do participante (cenário 4.4) e a do dono, com o novo dono passando a
+publicar (cenário 4.6); e sem "Sair" nem ações de dono no canal geral e no da
+propriedade (cenário 4.5), em que o detalhe mostra só a quantidade de participantes e o
+aviso de que o canal acompanha a lotação (CHAT 22.14).
+
+As mensagens da SPEC-024 rodam sobre o mock de cliente e o mock da conexão em
+tempo real, com o `expo-crypto` e o `expo-network` simulados.
+`src/features/chat/__tests__/conversation-messages.test.js` (T033) abre a
+conversa: as mensagens em ordem, com autor, data e hora (cenário 1.1); a nova
+pelo evento, sem recarregar; o evento repetido sem duplicar; a enviada na
+posição do `seq` (cenário 1.3); a de outro aparelho do mesmo colaborador
+(cenário 1.4); o "Enviando…"; emoji e quebras de linha; a marca de leitura ao
+abrir e, para o que chega, só com interação recente; e a conversa 1 pra 1 vazia
+(CHAT 24.03). `conversation-list-realtime.test.js` (T034) cobre a lista: a
+prévia ("Você: …", "<autor>: …" ou só o texto) e o ponto de não lida; a
+conversa que recebe mensagem no topo, sem recarregar a lista; a conversa que
+ainda não estava na lista; e a conversa aberta, que não fica como não lida.
+`composer.test.js` (T035) cobre o campo de escrever: o enviar desabilitado sem
+texto ou só com espaços (cenário 1.5), o aviso acima de 4.000 caracteres
+(cenário 1.6) e o toque duplo com um envio só. `send-permission.test.js` (T051)
+cobre quem escreve: o campo ausente sem `canPublish` ou com `readOnly` (CHAT
+24.08), as recusas 404, 409 e 403 do envio e a sessão expirada, com o mesmo
+`clientMessageId` depois da renovação. `offline-and-retry.test.js` (T060 e
+T077) cobre a falta de conexão: o aviso com o `expo-network` sem rede ou com a
+conexão fechada há mais de 5 segundos (cenário 3.1), "Conectado de novo.", a
+mensagem "Esperando a internet" (cenário 3.2), o envio sozinho na ordem, uma
+vez só, com "Internet de volta. N mensagens enviadas." (cenário 3.3), a espera
+pela interação (cenário 3.6), a recusa 4xx e a falha que marca as seguintes, a
+mensagem não enviada com "Tentar novamente" (cenário 3.5), a recuperação do
+intervalo ao reconectar (cenário 3.4), a lista recarregada e a busca da lacuna
+com `afterSeq`, adiada sem interação.
+`src/services/chat/realtime/__tests__/realtime-client.test.js` (T059) cobre a
+conexão em tempo real com um `WebSocket` simulado: o ticket a cada abertura, o
+`ping` de 5 minutos, a espera de 1 a 30 segundos entre as tentativas, a
+reconexão na volta da rede e do primeiro plano, a renovação pelo 401 do ticket
+ao fim da conexão, sem renovar o token por tempo, a espera pela interação e o
+fim depois de `userInactivated`. `src/services/__tests__/chat.test.js` (T025)
+cobre também as quatro operações de mensagens na API e no mock.
+
 `src/features/links/__tests__/link-model.test.js` cobre as permissões de cada
 tipo de vínculo, a seleção, os textos do Conteúdo e Mensagens — Vínculos e a
 montagem das permissões do perfil. `link-screens.test.js` abre as telas de
@@ -198,6 +304,15 @@ seletor de cargo superior sem o próprio cargo e sem os descendentes diretos e
 indiretos (TASK-ORG-067), o ciclo que surge depois de a tela carregar, o
 próprio cargo como superior, as duas gravações independentes de
 Cargos, o `admin` sem edição em Perfis e os escopos aceitos.
+
+`src/features/users/__tests__/user-list-screen.test.js` abre a lista de usuários
+(SPEC-015, história 1): abertura, "Mostrar mais" e a falha dele, filtros, ordem,
+cada estado e o descarte das respostas antigas. A folha de filtros tem os testes
+dela em `user-filter-panel.test.js`.
+
+`src/features/users/__tests__/user-detail-screen.test.js` abre o detalhe do
+usuário (SPEC-015, história 3): grupos, dados mascarados, usuário inativo, estados
+de carregamento e de falha e as ações conforme a permissão.
 
 `src/features/users/__tests__/user-transfer-screen.test.js` abre o detalhe e a
 transferência de usuário sobre o mock (TASK-USER-018): o botão só com
@@ -357,17 +472,25 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
 - [ ] Na edição, o tipo aparece com cadeado e "O tipo não pode ser alterado
       depois do cadastro." (PROP 04.1); salvar mostra "Alterações salvas"
       (PROP 04.5).
-- [ ] Salvar com o nome `conflito` mostra "Edição em conflito", e "Recarregar
-      versão atual" traz os valores gravados (PROP 04.6).
+- [ ] Salvar com o nome `conflito` mostra "Outra pessoa salvou antes de você", e
+      "Carregar a versão mais nova" traz os valores gravados (PROP 05.39).
 - [ ] Remover a foto pede confirmação (PROP 04.7); sem foto, a seção mostra
       "Nenhuma foto adicionada" e o "Salvar alterações" esmaecido (PROP 04.9).
 - [ ] Sair com alterações pendentes pede "Descartar alterações?" (PROP 04.8).
 - [ ] "Inativar" na Sede Curitiba pede confirmação e depois mostra "Não é
       possível inativar" com a soma de usuários e convites (PROP 03.1 e 03.2);
       uma propriedade recém-cadastrada é inativada.
-- [ ] Tocar num setor do detalhe abre "Detalhes do setor" (PROP 05); "Editar
-      setor" troca o responsável (PROP 05.1) e "Ver histórico" filtra e exporta
-      (PROP 05.2).
+- [ ] Tocar num setor do detalhe abre "Detalhes do setor" (PROP 09.03), sem
+      "Inativar" nem "Exportar dados", com a contagem dos cargos ativos, sem a
+      lista deles (DEC-057, q6); com mais de 5 colaboradores, "Ver todos (N)"
+      lista de 10 em 10. Na propriedade inativa, o cartão dos responsáveis mostra
+      "Sem responsável", sem "Editar" (DEC-057, q8); sem `users.links.read`, a
+      lista de colaboradores mostra a mensagem de sem permissão, sem "Tentar
+      novamente" (DEC-057, q9). "Editar", no cartão dos
+      responsáveis, abre "Editar responsáveis" (PROP 09.14), com o principal,
+      "Tornar principal", o limite de 5 e a folha de busca dos colaboradores do
+      setor; salvo, volta ao detalhe com o aviso flutuante. O acesso ao
+      histórico filtra e exporta (só no modo mock).
 
 ### Setores
 
@@ -428,24 +551,58 @@ Figma (Especificação de UX/UI — Vínculos, seção 7):
 ### Arquivos
 
 Cenários do mock em [mocks.md](mocks.md#arquivos). Os testes de
-`src/features/files/__tests__/file-screens.test.js` cobrem os estados das três
-telas sobre o mock; o checklist confere o que eles não alcançam.
+`src/features/files/__tests__/` cobrem os estados das telas sobre o mock: a
+lista e a pré-visualização em `file-screens.test.js`, o envio em
+`file-upload-flow.test.js` e o resultado em `file-upload-result.test.js`; o
+checklist confere o que eles não alcançam.
 
 - [ ] "Arquivos" aparece no menu para admin, RH e gestor, e não para as demais
       contas.
-- [ ] A galeria abre em Android e iOS, e uma foto HEIC do iPhone é aceita.
+- [ ] "Selecionar arquivos" abre a folha com galeria, arquivos e câmera, em
+      Android e iOS. No iOS, cada seletor abre depois que a folha fecha.
+- [ ] A galeria escolhe várias fotos de uma vez, limitada às vagas que restam
+      até 10, e uma foto HEIC do iPhone é aceita.
+- [ ] Sem a permissão da câmera, "Tirar foto" mostra o aviso para permitir nas
+      configurações.
 - [ ] Busca, filtros, chips e "Limpar filtros" restringem e devolvem a lista.
 - [ ] Um envio aparece como "Em verificação" e, cerca de 5 s depois, como
       "Liberado", já na lista ao voltar.
 - [ ] Um arquivo com `recusad` no nome termina como "Arquivo recusado".
 - [ ] A pré-visualização de "Teste – acesso que expira em 30 s" some aos 30 s,
       e "Solicitar novo acesso" a traz de volta.
-- [ ] Sair do envio com arquivo escolhido pede "Descartar este envio?".
+- [ ] "Cancelar" com arquivo escolhido sai do envio sem pop-up, e o envio
+      reaberto começa do zero (`DEC-079` q2).
+- [ ] Um arquivo com `falha-envio` no nome mostra "Não foi possível enviar o
+      arquivo" e "Tentar novamente", com o nome preenchido mantido.
 - [ ] O voltar do Android volta uma etapa do envio e, na primeira, sai dele.
 - [ ] Sem mocks, no Android e no iOS, a foto da propriedade e o envio por
       Arquivos chegam ao armazenamento: o `PUT` na URL assinada responde 200, e
       o `sizeBytes` do `POST /files` é o tamanho do arquivo escolhido
       (TASK-ARQ-007).
+
+### Mensagens do Chat (SPEC-024)
+
+Cenários do mock em [mocks.md](mocks.md#chat-spec-022-e-spec-024). Os testes
+automatizados cobrem os cenários de aceite; o checklist confere o que eles não
+alcançam.
+
+- [ ] No Android e no iOS, o campo de escrever sobe com o teclado e fica logo
+      acima dele, sem espaço vazio nem sobreposição com a barra de navegação.
+- [ ] A conversa abre no fim, e a mensagem nova rola a área quando o
+      colaborador está perto do fim, mas não quando ele está lendo mensagens
+      antigas.
+- [ ] Em dois aparelhos, sem mocks, com o `chat-api` no Compose, a mensagem
+      enviada num aparece no outro sem recarregar a conversa, e a lista do
+      outro leva a conversa ao topo com o ponto de não lida.
+- [ ] Com o modo avião ligado, a faixa "Sem internet. As mensagens serão
+      enviadas quando a internet voltar." aparece, e a mensagem escrita fica
+      "Esperando a internet"; ao desligá-lo, ela é enviada sozinha, aparece
+      "Internet de volta. 1 mensagem enviada." (ou "Conectado de novo.", sem
+      mensagens esperando), e as mensagens enviadas pelo colega nesse
+      intervalo aparecem em ordem.
+- [ ] O leitor de tela (TalkBack e VoiceOver) lê o autor, o texto, a hora e a
+      situação ("Enviando…", "Esperando a internet", "Não enviada") de cada
+      balão.
 
 ### Teclado
 
@@ -508,8 +665,12 @@ telas sobre o mock; o checklist confere o que eles não alcançam.
 - [ ] Com mocks e sem mocks, o detalhe de um cargo, de um setor e de uma
       propriedade inativos mostra "Reativar" a quem tem a permissão de edição,
       e o item ativo mostra "Inativar" (TASK-ORG-024).
-- [ ] A confirmação avisa que os vínculos anteriores não são restaurados; na
-      propriedade, "Reativar" só habilita depois de escolher o responsável.
+- [ ] No cargo e no setor, a confirmação avisa que os vínculos anteriores não
+      são restaurados. Na propriedade, o pop-up "Reativar <nome>?" pede os
+      responsáveis (PROP 13.18 a 13.23): sem ninguém escolhido, "Reativar"
+      mostra "Escolha pelo menos um responsável para reativar." sem enviar;
+      durante o envio, o botão mostra "Reativando…"; depois, o detalhe mostra
+      o aviso flutuante "Propriedade reativada.".
 - [ ] Depois de reativar, o detalhe mostra o item ativo e a lista, sem filtro de
       situação, volta a listá-lo.
 - [ ] Sem mocks, reativar um item que outra pessoa reativou antes mostra o

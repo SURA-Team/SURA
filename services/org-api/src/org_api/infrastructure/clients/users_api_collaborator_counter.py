@@ -131,12 +131,23 @@ class UsersApiLinkCountClient:
         page_size: int,
         access_token: str,
         correlation_id: str | None,
+        sector_id: str | None = None,
+        search: str | None = None,
     ) -> PropertyUserLinkPage:
-        """Uma pagina de `listPropertyUserLinks`, sem cache: os itens trazem o e-mail."""
+        """Uma pagina de `listPropertyUserLinks`, sem cache: os itens trazem o e-mail.
+
+        `sectorId` e `search` so vao quando informados (SPEC-009, research D5).
+        """
+
+        params = [("propertyId", property_id), ("page", str(page)), ("pageSize", str(page_size))]
+        if sector_id is not None:
+            params.append(("sectorId", sector_id))
+        if search is not None:
+            params.append(("search", search))
 
         return self._fetch(
             PROPERTY_USER_LINKS_PATH,
-            [("propertyId", property_id), ("page", str(page)), ("pageSize", str(page_size))],
+            params,
             _parse_user_links,
             access_token,
             correlation_id,
@@ -432,9 +443,22 @@ class UsersApiPropertyUserLinks:
         self._access_token = access_token
         self._correlation_id = correlation_id
 
-    def list_links(self, property_id: str, page: int, page_size: int) -> PropertyUserLinkPage:
+    def list_links(
+        self,
+        property_id: str,
+        page: int,
+        page_size: int,
+        sector_id: str | None = None,
+        search: str | None = None,
+    ) -> PropertyUserLinkPage:
         return self._client.list_property_user_links(
-            property_id, page, page_size, self._access_token, self._correlation_id
+            property_id,
+            page,
+            page_size,
+            self._access_token,
+            self._correlation_id,
+            sector_id=sector_id,
+            search=search,
         )
 
 

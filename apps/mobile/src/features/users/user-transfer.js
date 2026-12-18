@@ -3,6 +3,11 @@
 // aqui só se evita oferecer o que seria recusado e se traduz a resposta. Os
 // textos marcados como propostos na especificação estão como lá.
 
+import {
+  describeLastManagerBlock,
+  describePrimaryManagerBlock,
+} from "@/features/users/property-manager-blocks";
+import { lastManagerPropertyNames, primaryBlocksFrom } from "@/features/users/new-primary-managers";
 import { ROLES } from "@/services/permissions/permissions-service";
 import { TRANSFERABLE_USER_STATUSES } from "@/services/users/users-service";
 
@@ -74,8 +79,11 @@ export function validateTransferDestination(values) {
   );
 }
 
-/** Corpo do `transferUser`; `roles` só na troca de cargo, sem o `admin`. */
-export function toTransferInput(user, values, roles) {
+/**
+ * Corpo do `transferUser`; `roles` só na troca de cargo, sem o `admin`, e
+ * `primaryManagers` só no reenvio depois do 409 do principal (research D12).
+ */
+export function toTransferInput(user, values, roles, primaryManagers) {
   const input = {
     propertyId: values.propertyId,
     sectorId: values.sectorId,
@@ -85,6 +93,7 @@ export function toTransferInput(user, values, roles) {
   if (isJobTitleChanged(user, values)) {
     input.roles = roles.filter((code) => code !== ROLES.ADMIN);
   }
+  if (primaryManagers?.length) input.primaryManagers = primaryManagers;
 
   return input;
 }
@@ -94,6 +103,12 @@ export const TRANSFER_OUTCOME = Object.freeze({
   ROLES: "roles",
   DIALOG: "dialog",
   CONNECTION: "connection",
+  // 409 `USER_IS_PRIMARY_PROPERTY_MANAGER`: o pop-up de confirmação volta com a
+  // escolha do novo principal, com `blocks` (SPEC-013, research D12; PROP 13.27).
+  PRIMARY_CHOICE: "primaryChoice",
+  // 400 em `primaryManagers`: quem foi escolhido não fica mais; a tela limpa a
+  // escolha e mostra `dialog`.
+  PRIMARY_RESET: "primaryReset",
 });
 
 function dialog(title, description, { action = "stay", iconName = "alert", actionLabel = "Entendi" } = {}) {
@@ -115,6 +130,18 @@ const REJECTED_DIALOG = dialog(
   "Não foi possível transferir o colaborador",
   "O servidor recusou os dados enviados. O vínculo atual foi mantido.",
 );
+
+/**
+ * O novo principal escolhido não está mais entre os que ficam (cenário 5.8):
+ * alguém mudou os responsáveis durante a escolha. Texto proposto.
+ */
+const PRIMARY_RESET_OUTCOME = Object.freeze({
+  type: TRANSFER_OUTCOME.PRIMARY_RESET,
+  dialog: dialog(
+    "A lista de responsáveis mudou",
+    "Alguém alterou os responsáveis da propriedade durante a escolha. Transfira de novo para ver quem fica e escolher o novo principal. O vínculo atual foi mantido.",
+  ).dialog,
+});
 
 /** Pop-up de sem permissão (seção 12.5). */
 export const TRANSFER_FORBIDDEN_DIALOG = dialog(
@@ -140,6 +167,7 @@ export function getTransferOutcome(error, user, destination = {}) {
     case "VALIDATION_ERROR": {
       const field = error.details?.field;
 
+      if (field === "primaryManagers") return PRIMARY_RESET_OUTCOME;
       if (field === "roles") return { type: TRANSFER_OUTCOME.ROLES, message: TRANSFER_MESSAGES.reviewRoles };
       if (["propertyId", "sectorId", "jobTitleId"].includes(field)) {
         return { type: TRANSFER_OUTCOME.FIELD, field, message: TRANSFER_MESSAGES.unavailableOption };
@@ -170,6 +198,32 @@ export function getTransferOutcome(error, user, destination = {}) {
         action: "details",
         actionLabel: "Voltar aos detalhes",
       });
+    // SPEC-013 (cenário 5.3; PROP 13.28): o único responsável da origem não
+    // sai. Nada foi alterado, e o formulário continua. O nome da propriedade vem
+    // de `details.properties` (research D11); sem ele, o da origem.
+    case "USER_IS_LAST_PROPERTY_MANAGER": {
+      const names = lastManagerPropertyNames(error);
+      const origin = user?.officialLink?.property;
+      const isOrigin = Boolean(origin?.name) && (error.details?.propertyIds ?? []).includes(origin.id);
+      const fallback = isOrigin ? [origin.name] : [];
+
+      return dialog(
+        "Não é possível transferir",
+        describeLastManagerBlock(name, names.length ? names : fallback, "transferir"),
+      );
+    }
+    // SPEC-013 (cenário 5.6; PROP 13.27): o pop-up de confirmação volta com o
+    // bloco "Novo principal" de cada propriedade. Sem os responsáveis que ficam
+    // na resposta, só a mensagem.
+    case "USER_IS_PRIMARY_PROPERTY_MANAGER": {
+      const blocks = primaryBlocksFrom(error);
+
+      if (blocks.length) return { type: TRANSFER_OUTCOME.PRIMARY_CHOICE, blocks };
+      return dialog(
+        "Não é possível transferir",
+        describePrimaryManagerBlock(name, error.details?.properties, "transferir"),
+      );
+    }
     case "USER_NOT_FOUND":
       return dialog(
         "Usuário não encontrado ou sem acesso",
@@ -185,4 +239,24 @@ export function getTransferOutcome(error, user, destination = {}) {
         ? { type: TRANSFER_OUTCOME.CONNECTION }
         : UNAVAILABLE_DIALOG;
   }
+}
+
+/**
+ * Avisos da transferência concluída (`TransferEnvelope.warnings`, SPEC-013,
+ * cenário 5.7), num texto só, para o pop-up de conclusão (PROP 13.29, com o nome
+ * depois de "propriedade", como nas outras mensagens). Códigos desconhecidos
+ * ficam de fora; sem aviso, devolve "".
+ */
+export function describeTransferWarnings(warnings, user) {
+  const name = user?.name || "O colaborador";
+
+  return (warnings ?? [])
+    .filter((warning) => warning?.code === "PROPERTY_MANAGERS_LIMIT_REACHED")
+    .map(
+      (warning) =>
+        warning.propertyName
+          ? `${name} passou para a propriedade ${warning.propertyName}, mas não virou responsável por ela: a propriedade ${warning.propertyName} já tem 5 responsáveis.`
+          : `${name} passou para a propriedade de destino, mas não virou responsável por ela: a propriedade já tem 5 responsáveis.`,
+    )
+    .join(" ");
 }

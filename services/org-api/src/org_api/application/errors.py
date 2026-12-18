@@ -51,8 +51,9 @@ class CompanyNotFoundError(Exception):
     ou com o circuito aberto (HTTP 404, `COMPANY_NOT_FOUND`, ADR-033)."""
 
 
-class InvalidStatusChangeError(Exception):
-    """A edicao tentou entrar ou sair de `inactive`, que tem rota propria (HTTP 400 em `status`)."""
+class AddressNotFoundError(Exception):
+    """Endereco do CEP nao encontrado automaticamente, inclusive com o ViaCEP sem resposta ou
+    com o circuito aberto (HTTP 404, `ADDRESS_NOT_FOUND`, ADR-027; SPEC-005, D4)."""
 
 
 class PropertyHasLinkedUsersError(Exception):
@@ -62,24 +63,6 @@ class PropertyHasLinkedUsersError(Exception):
     def __init__(self, linked_users_count: int) -> None:
         super().__init__(linked_users_count)
         self.linked_users_count = linked_users_count
-
-
-class PropertyManagerNotEligibleError(Exception):
-    """O `managerId` informado nao e candidato a responsavel de propriedade: nao esta na
-    lista de `listPropertyManagerCandidates` do Servico de Usuarios (HTTP 400,
-    `VALIDATION_ERROR` no campo `managerId`; o contrato nao tem codigo proprio)."""
-
-
-class PropertyManagerRequiredError(Exception):
-    """A edicao de uma propriedade que nao esta inativa veio sem `managerId` (HTTP 400,
-    `VALIDATION_ERROR` no campo `managerId`, TASK-ORG-056)."""
-
-
-class PropertyManagerNotAllowedError(Exception):
-    """A edicao de uma propriedade inativa veio com `managerId` (HTTP 400,
-    `VALIDATION_ERROR` no campo `managerId`): a propriedade inativa fica sem responsavel,
-    e para definir um e preciso reativa-la (decisao de Eduardo Kipper de 2026-11-06,
-    TASK-ORG-056)."""
 
 
 class DependencyUnavailableError(Exception):
@@ -153,6 +136,11 @@ class SectorHasLinkedUsersError(Exception):
     def __init__(self, details: dict[str, object]) -> None:
         super().__init__(details)
         self.details = details
+
+
+class ExportLimitExceededError(Exception):
+    """O filtro da exportacao traz mais itens que o teto (HTTP 400, `VALIDATION_ERROR`, com
+    `details.reason` `export_limit_exceeded`; SPEC-012, D9)."""
 
 
 class PreconditionRequiredError(Exception):

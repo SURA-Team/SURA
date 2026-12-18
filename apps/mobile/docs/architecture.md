@@ -41,10 +41,15 @@ Fachada dos serviços (escolhe a implementação)
 - `src/app/properties/[id]/edit.jsx`: edição por seção. O usuário escolhe a
   seção (dados gerais, endereço, contato ou foto) e salva só ela, com o `ETag`
   da leitura em `If-Match`. Exige `structures.properties.update`.
-- `src/app/properties/[id]/sectors/[sectorId]/index.jsx`, `edit.jsx` e
-  `history.jsx`: o setor na propriedade (PROP 05, 05.1 e 05.2), aberto pelos
-  chips de setor do detalhe. Só sobre mock, porque o contrato ainda não tem
-  essas operações; no modo API, os chips não abrem essas telas.
+- `src/app/properties/[id]/sectors/[sectorId]/index.jsx`, `collaborators.jsx`,
+  `edit.jsx` e `history.jsx`: o setor na propriedade (PROP 09.03, "Ver todos",
+  a edição dos responsáveis em PROP 09.14 e o histórico), aberto pelos chips de setor do detalhe, com o nome da
+  propriedade na rota (`propertyName`). O detalhe, a lista e a troca dos
+  responsáveis (SPEC-009) e o histórico (SPEC-012) usam a API real.
+- `src/app/properties/[id]/history.jsx`, `src/app/sectors/[id]/history.jsx` e
+  `src/app/job-titles/[id]/history.jsx`: o histórico da propriedade, do setor e
+  do cargo (HIST 12.08 a 12.21, SPEC-012). Com o histórico do setor na
+  propriedade, as quatro rotas usam a mesma `HistoryScreen`.
 - `src/app/sectors/index.jsx`: listagem de setores, com o gráfico de presença,
   busca, filtros, paginação e exportação do relatório.
 - `src/app/links/`: menu Vínculos (TASK-ORG-018). `index.jsx` escolhe o tipo
@@ -54,8 +59,9 @@ Fachada dos serviços (escolhe a implementação)
   `job-titles/index.jsx` e `job-titles/[id].jsx` (perfis e cargo superior) e
   `roles/index.jsx` e `roles/[code].jsx` (permissões do perfil). A seleção
   abre só para consulta sem a permissão de edição do tipo.
-- `src/app/users/index.jsx`: lista de usuários com busca, filtros e paginação
-  (TASK-USER-008). Exige `users.users.read`; sem ela mostra o estado de acesso
+- `src/app/users/index.jsx`: lista de usuários com busca, ordem, filtros e
+  "Mostrar mais" (TASK-USER-008 e SPEC-015). As páginas acumuladas ficam em
+  `features/users/useUserList.js`. Exige `users.users.read`; sem ela mostra o estado de acesso
   negado.
 - `src/app/users/invite.jsx`: convite de funcionário, com os campos travados pelo
   escopo da permissão de convite e a tela de convite enviado.
@@ -67,6 +73,77 @@ Fachada dos serviços (escolhe a implementação)
 - `src/app/files/upload.jsx`: envio de arquivo, sobre o componente reutilizável
   `features/files/components/FileUploadFlow`.
 - `src/app/files/[id]/index.jsx`: pré-visualização e detalhe do arquivo.
+- `src/app/chat/index.jsx`: lista de conversas do Chat (SPEC-022, CHAT 22.01 a
+  22.03, 22.21 e 22.22), na ordem da API, com a etiqueta do tipo de cada
+  conversa, "Carregar mais conversas" pelo cursor e um só botão fixo, "Nova
+  conversa". Sem conexão, a lista já carregada continua na tela, com a faixa de
+  aviso (DEC-017 q4). Com a SPEC-024 (CHAT 24.11), a linha mostra a prévia da
+  última mensagem (`previewOf`) e o ponto de não lida (`hasUnread`), e a
+  conversa que recebe mensagem sobe para o topo pelo evento `message.created`,
+  sem recarregar a lista: `useConversationPages` aplica o evento sobre as
+  páginas já carregadas, busca com `getConversation` a conversa que ainda não
+  está na lista e recarrega tudo quando a conexão em tempo real volta. A faixa
+  de sem conexão aparece também com a conexão em tempo real fora. As peças que se repetem nos frames (cartão de lista,
+  barra fixa, faixa de sem conexão, aviso flutuante, etiquetas e marcas de
+  seleção) ficam em `features/chat/components/ChatParts`.
+- `src/app/chat/new.jsx`: nova conversa (SPEC-022, histórias 1, 3 e 4; CHAT
+  22.04 a 22.06), com as opções "Novo grupo" e, com `chat.channels.create`,
+  "Novo canal", que abrem `/chat/create` e `/chat/create?kind=channel`. Antes de
+  digitar, mostra as sugestões (`searchChatDirectory` sem `search`); com 2
+  caracteres ou mais, busca pelo nome, pelo
+  `features/chat/useDirectorySearch.js`, e abre a conversa do colega tocado com
+  `openDirectConversation`, trocando a busca pela conversa (`router.replace`).
+  As recusas viram aviso pelo `features/chat/new-conversation-model.js`; sem
+  conexão, os colegas ficam bloqueados até a busca voltar a responder.
+- `src/app/chat/[id]/index.jsx`: conversa, com cabeçalho, área das mensagens e,
+  no rodapé, o campo de escrever, só com `viewer.canPublish` e sem `readOnly`,
+  ou, no lugar dele, o aviso com o cadeado (`lockNoticeOf`, CHAT 22.18 a 22.20
+  e 22.25). As mensagens (SPEC-024, CHAT 24.01 a 24.10) vêm de
+  `features/chat/useConversationMessages.js`: a carga ao abrir, as novas pelo
+  evento `message.created`, a busca com `afterSeq` quando falta um `seq` ou a
+  conexão volta, a marca de leitura e o envio, com "Enviando…" e "Não enviada"
+  e "Tentar novamente" com o mesmo `clientMessageId`. Sem conexão, a mensagem
+  fica "Esperando a internet" e é enviada sozinha quando a conexão em tempo
+  real volta, na ordem, com interação recente (DEC-111). As mensagens ainda não
+  confirmadas ficam só na memória. A ordem, os grupos por dia e as recusas do
+  envio ficam em `features/chat/message-model.js`; o balão, em
+  `components/MessageBubble`, e o campo de escrever, em `components/Composer`,
+  que acompanha o teclado por conta própria (exceção da regra de `TextInput`
+  do `eslint.config.js`). A recusa 404 troca o campo pelo aviso de que a pessoa
+  não participa mais; a 403 ou 409, pelo aviso de que não pode escrever, e a
+  conversa é buscada de novo. Sem conexão em tempo real, a faixa de aviso e o
+  "Aguardando conexão" no cabeçalho (`useRealtimeStatus`); quando ela volta, o
+  aviso flutuante "Internet de volta. N mensagens enviadas.", se havia
+  mensagens esperando, ou "Conectado de novo.". Os modelos de apresentação ficam em
+  `features/chat/conversation-presentation.js`, e a paginação, em
+  `features/chat/useConversationPages.js`; nada do Chat é guardado no aparelho.
+  No grupo e no canal, o cabeçalho e o "⋮" abrem o detalhe, e a área das
+  mensagens mostra, sob a divisão de data, a criação, quem foi adicionado e quem
+  saiu, lidos de `listConversationHistory` (`historyNoticesOf`, CHAT 22.10 e
+  22.28). Logo depois da criação (`?created=group|channel`), o aviso flutuante
+  confirma.
+- `src/app/chat/create.jsx`: criar grupo ou canal (SPEC-022, histórias 3 e 4;
+  CHAT 22.07 a 22.09 e 22.29), com nome sem os espaços das pontas e
+  participantes escolhidos pela busca de colegas
+  (`features/chat/useColleaguePicker.js` e os componentes `SelectedColleagues` e
+  `ColleagueResults`). O grupo criado abre por cima da lista, com o aviso de
+  criação; colegas recusados pelo 409 saem da seleção; sem conexão, o
+  formulário continua preenchível, e a criação fica bloqueada. Com
+  `?kind=channel` e `chat.channels.create` (`usePermissionsState`), a tela cria
+  o canal manual (`CREATE_KIND`), com o interruptor de quem publica para cada
+  participante (`publisherIds`); enquanto as permissões carregam, "Criar" fica
+  desabilitado, para o canal pedido não virar grupo.
+- `src/app/chat/[id]/details.jsx`: detalhe do grupo ou canal, com os
+  participantes (dono primeiro, pelo `features/chat/useParticipantPages.js`),
+  "Adicionar" e "Remover" só com `viewer.canManageParticipants`, "Sair" só com
+  `viewer.canLeave` e as confirmações em `AppModal`. No canal manual, cada
+  participante aparece como "Publica" ou "Só lê", e quem gerencia libera ou
+  retira a publicação com `updateConversationParticipant`. O dono com outros
+  participantes vai a `src/app/chat/[id]/new-owner.jsx`, que exige a escolha do
+  novo dono antes da confirmação de saída. `src/app/chat/[id]/add-participants.jsx`
+  adiciona colegas pela mesma busca. As regras de apresentação e a tradução das
+  recusas (`GROUP_FAILURE`) ficam em `features/chat/group-model.js`, e as listas
+  numeradas (diretório e participantes), em `features/chat/useNumberedPages.js`.
 
 - `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
   (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
@@ -80,8 +157,9 @@ pendente, e `ready`. Fora de `ready`, `Stack.Protected` só libera
 `first-access`; o restante do app fica bloqueado até a etapa terminar.
 
 Propriedades e setores ficam sob "Estruturas" no menu do `AppHeader`; a seção
-abre expandida quando a rota atual é uma das suas. "Vínculos", "Usuários" e
-"Arquivos" são itens de primeiro nível; um item de primeiro nível com
+abre expandida quando a rota atual é uma das suas. "Vínculos", "Usuários",
+"Arquivos" e "Chat" são itens de primeiro nível ("Chat" sem permissão, porque a
+lista de conversas exige só a autenticação); um item de primeiro nível com
 `permission` some do menu sem ela, como os filhos de uma seção ("Usuários" exige
 `users.users.read`, e "Arquivos", `files.files.read`), e um item com
 `anyPermission` some sem nenhuma delas ("Vínculos" aparece com a leitura de
@@ -97,19 +175,25 @@ telas não podem recarregar e perder uma edição em andamento. As telas de
 Vínculos recebem o mesmo cuidado no contexto dos serviços (`serviceContext`, de
 `features/links/use-link-permissions.js`).
 
-As rotas de propriedades, de usuários e de arquivos são as únicas empilhadas
+As rotas de propriedades, de usuários, de arquivos e do Chat são as únicas empilhadas
 sobre outra (as demais navegam com `replace`), então mantêm a animação padrão da
 pilha e voltam com `router.back()`.
 
-`FileUploadFlow` concentra as três etapas, o envio em duas etapas e o
-acompanhamento da verificação (`useFileVerification`), e recebe de quem o usa
-só o contexto do usuário e o que fazer ao sair. As regras puras ficam em
+`FileUploadFlow` concentra as três etapas, o envio dos itens um por vez
+(`sendUploadItems`) e o acompanhamento da verificação de cada um
+(`useFileVerification`), e recebe de quem o usa só o contexto do usuário e o que
+fazer ao sair e ao abrir um arquivo. Cada etapa é um componente próprio
+(`FileSelectStep`, `FileDetailsStep`, `FileReviewStep` e `FileUploadResult`),
+com `FileItemRow`, `FileUploadAlert` e `FileUploadProgress` em comum. A origem
+dos arquivos (galeria, arquivos ou câmera) é escolhida no `FileSourceSheet`, e os
+textos que variam com a quantidade e com a política ficam em
+`file-upload-texts.js`. As regras puras ficam em
 `features/files/file-list-model.js`, `file-upload-model.js` e
 `file-preview-model.js`.
 
 A navegação para `/home` ocorre depois de autenticar e persistir a sessão.
 `AppNavigator` aguarda a restauração e usa `Stack.Protected` para separar a
-tela de acesso da área autenticada (home, propriedades, setores, cargos, vínculos, usuários e arquivos). Depois da
+tela de acesso da área autenticada (home, propriedades, setores, cargos, vínculos, usuários, arquivos e Chat). Depois da
 abertura, a tela de acesso mostra a landing com o painel de login fechado,
 inclusive durante o desbloqueio local; o painel abre por **Continuar** ou
 sozinho quando uma retomada não pode ser concluída. Uma sessão guardada não libera as rotas sozinha: com
@@ -181,7 +265,23 @@ Um domínio também pode ter módulos que não são componentes, ao lado de
 - `property-list-filters.js`: campos e chips dos filtros da lista;
 - `property-dialogs.js`: os pop-ups com os textos dos frames;
 - `property-images.js`: a fonte da imagem a partir da `photoUrl`;
-- `use-property-sector.js`: carregamento do setor na propriedade.
+- `use-property-sector.js`: carregamento do setor na propriedade, os estados de
+  falha (não encontrado, sem permissão, indisponível, offline e erro) e a rota
+  das telas do setor;
+- `property-sector-managers-model.js`: o rascunho da troca dos responsáveis do
+  setor (limite de 5, principal obrigatório e "Tornar principal").
+
+Em `features/history/` (SPEC-012):
+
+- `history-presentation.js`: o título, o ícone e os campos alterados de cada
+  item, e o agrupamento por dia;
+- `components/RecentHistory`: o bloco "Histórico recente" dos detalhes, que
+  recebe os itens prontos e não consulta nada; hoje, só o da propriedade o usa;
+- `history-filters.js`: períodos, tipos de evento por registro, máscara e
+  validação das datas e a tradução dos filtros para a consulta;
+- `use-history-list.js`: as páginas do histórico, com descarte da resposta de um
+  filtro ou registro anterior, e os estados de falha;
+- `use-history-heading.js`: o nome do registro para o subtítulo.
 
 O `PropertyForm` concentra o fluxo de quatro etapas do cadastro: estado dos
 campos, validação por etapa e transição animada entre elas.
@@ -355,7 +455,10 @@ também recebe HTTP 401.
   com `expo-file-system` e abrem a folha de compartilhamento do `expo-sharing`;
   na web, salvam por um `Blob` local. Nenhum dos dois navega até a rota da API.
 - `services/property-sectors/property-sectors-service.js`: setor na
-  propriedade, só mock.
+  propriedade (detalhe, responsáveis e colaboradores), pela API ou pelo mock.
+- `services/history/history-service.js`: histórico da propriedade, do setor, do
+  cargo e do setor na propriedade, com a exportação do último, pela API ou pelo
+  mock (SPEC-012).
 - `services/sectors/sectors-service.js`: fachada de setores (`listSectors`,
   `getSectorPresenceRanking`, `exportSectorsReport`, `getSectorFormOptions`,
   `getSector`, `createSector`, `updateSector`, `inactivateSector`,
@@ -377,6 +480,22 @@ também recebe HTTP 401.
 - `services/permissions/permissions-service.js`: fachada de permissões, que
   escolhe entre `GET /auth/me/permissions` e o mock (TASK-AUTH-040), e o
   vocabulário `PERMISSIONS` consumido pelas telas.
+- `services/chat/chat-service.js`: fachada do Chat (SPEC-022 e SPEC-024), com a
+  API e o mock. As mensagens chegam pela conexão em tempo real de
+  `services/chat/realtime/realtime-client.js` (ADR-043): o `WebSocket` do React
+  Native, aberto com o ticket de uso único de `createRealtimeTicket`, um por
+  colaborador, enquanto ele está nas telas do Chat (`useRealtimeConnection`, no
+  layout do Chat). O cliente manda `ping` a cada 5 minutos, reconecta com espera
+  de 1, 2, 4, 8, 16 e 30 segundos, com variação aleatória, e reconecta na hora
+  quando o `expo-network` diz que a rede voltou ou o app volta ao primeiro
+  plano; não reconecta depois de `connection.closing` com `userInactivated`. A
+  conexão não renova o token: ao fim dela, o novo ticket passa pela renovação
+  do cliente HTTP no 401. Sem interação do colaborador dentro da janela de
+  inatividade da sessão (`services/chat/realtime/user-activity.js`), a
+  reconexão e as chamadas disparadas por evento (marca de leitura, busca da
+  lacuna e conversa nova na lista) esperam a próxima interação. Com
+  `EXPO_PUBLIC_USE_MOCKS=true`, o `WebSocket` dá lugar ao
+  `MockRealtimeSocket` de `realtime-client.mock.js`.
 - `services/service-mode.js`: único ponto de escolha entre implementação real e
   mockada.
 - `services/mocks/`: latência artificial e fixtures do modo mock.
@@ -412,8 +531,7 @@ ambiente.
 - O armazenamento é diferente por plataforma: SecureStore em native e
   `sessionStorage` na web. Ele não é mockado: é armazenamento local e continua
   real mesmo com `EXPO_PUBLIC_USE_MOCKS=true`.
-- Permissões e o setor na propriedade ainda usam dados locais nos dois modos.
-  Ver limitações em [mocks.md](mocks.md).
+- O modo mock tem limitações próprias. Ver [mocks.md](mocks.md).
 - `expo-sharing` é módulo nativo (TASK-ORG-006): depois desta mudança o dev
   client precisa de um build novo.
 - A foto da propriedade é escolhida com `expo-image-picker` e enviada ao Serviço

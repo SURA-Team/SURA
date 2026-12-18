@@ -22,6 +22,10 @@ import { colors, fontVariants, typography } from "@/theme";
  *   correspondência entre as opções também cai nesse caso.
  * @param {boolean} [isOpen] estado controlado. Omitir deixa o controle interno.
  * @param {(isOpen: boolean) => void} [onOpenChange] par de `isOpen`.
+ * @param {string} [hint] texto de ajuda abaixo do campo.
+ * @param {object} [labelStyle] @param {object} [selectStyle] @param {object} [textStyle]
+ *   ajustes do rótulo, da moldura e do valor, para frames com outras medidas
+ *   (USR 15.06).
  */
 export default function InlineSelect({
   label,
@@ -32,7 +36,11 @@ export default function InlineSelect({
   isOpen,
   onOpenChange,
   emptyLabel = "Nenhuma opção disponível",
+  hint,
   style,
+  labelStyle,
+  selectStyle,
+  textStyle,
 }) {
   const [isOpenInternally, setIsOpenInternally] = useState(false);
   const isControlled = isOpen !== undefined;
@@ -55,7 +63,7 @@ export default function InlineSelect({
 
   return (
     <View style={[styles.fieldContainer, style]}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      <Text style={[styles.fieldLabel, labelStyle]}>{label}</Text>
 
       <Pressable
         accessibilityLabel={label}
@@ -65,6 +73,7 @@ export default function InlineSelect({
         onPress={() => setExpanded(!isExpanded)}
         style={({ pressed }) => [
           styles.select,
+          selectStyle,
           isExpanded && styles.selectOpen,
           pressed && styles.pressed,
         ]}
@@ -73,7 +82,7 @@ export default function InlineSelect({
             anunciar que nada está escolhido do que deixar o campo vazio. */}
         <Text
           numberOfLines={1}
-          style={[styles.selectText, !selectedOption && styles.placeholderText]}
+          style={[styles.selectText, !selectedOption && styles.placeholderText, textStyle]}
         >
           {selectedOption?.label ?? placeholder}
         </Text>
@@ -126,6 +135,8 @@ export default function InlineSelect({
           )}
         </View>
       )}
+
+      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
     </View>
   );
 }
@@ -161,6 +172,11 @@ const styles = StyleSheet.create({
     color: colors.palette.grey[900],
   },
   placeholderText: { color: colors.palette.grey[500] },
+  hint: {
+    ...typography.label,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[700],
+  },
   options: {
     padding: 4,
     borderWidth: 1,

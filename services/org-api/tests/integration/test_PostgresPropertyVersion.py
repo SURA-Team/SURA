@@ -22,6 +22,7 @@ from alembic.config import Config
 from sqlalchemy import text
 
 from org_api.application.errors import PreconditionFailedError
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 from org_api.infrastructure.database import (
     create_database_engine,
@@ -80,13 +81,13 @@ def _property() -> Property:
 def test_DuasEscritasSimultaneasAPartirDaMesmaVersaoSoUmaPassa(banco) -> None:
     repository = PostgresPropertyRepository(create_session_factory(banco))
     original = _property()
-    repository.save(original)
+    repository.save(original, NO_HISTORY)
     barrier = Barrier(2)
 
     def write(city: str) -> str:
         barrier.wait()
         try:
-            repository.save(original.with_data(replace(original.data, city=city)))
+            repository.save(original.with_data(replace(original.data, city=city)), NO_HISTORY)
         except PreconditionFailedError:
             return "412"
         return "ok"

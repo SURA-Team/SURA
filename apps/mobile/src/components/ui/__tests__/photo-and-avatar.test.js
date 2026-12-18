@@ -22,3 +22,14 @@ describe("getInitials", () => {
     expect(getInitials("")).toBe("");
   });
 });
+
+describe("avatarColor", () => {
+  const { avatarColor } = require("../Avatar");
+  const { colors } = require("@/theme");
+
+  it("dá sempre a mesma cor da paleta dos frames PROP 09 e PROP 13 para o mesmo nome", () => {
+    expect(colors.wireframe.avatarPalette).toContain(avatarColor("Fernanda Rocha"));
+    expect(avatarColor("Fernanda Rocha")).toBe(avatarColor("Fernanda Rocha"));
+    expect(colors.wireframe.avatarPalette).toContain(avatarColor(""));
+  });
+});

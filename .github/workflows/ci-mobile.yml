@@ -2,7 +2,10 @@
 name: CI do aplicativo
 
 on:
+  # PR em rascunho nao roda o CI: ele roda quando o PR passa a pronto para revisao
+  # e a cada push depois disso. Para rodar num rascunho, use o disparo manual.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [dev, main]
     paths:
       - "apps/mobile/**"
@@ -12,6 +15,7 @@ on:
     paths:
       - "apps/mobile/**"
       - ".github/workflows/ci-mobile.yml"
+  workflow_dispatch:
 
 concurrency:
   group: ci-mobile-${{ github.ref }}
@@ -23,6 +27,7 @@ permissions:
 jobs:
   validar:
     name: Testes, lint e tipos
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
