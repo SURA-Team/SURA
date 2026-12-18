@@ -123,7 +123,7 @@ A inativação do setor só é bloqueada pelo vínculo com algum tipo de proprie
 
 Os cargos da lista do setor não impedem a inativação: ao inativar o setor, eles são retirados automaticamente da lista desse setor, e cada cargo continua ativo e nas listas dos demais setores, por decisão de Eduardo Kipper de 2026-11-10, na revisão do PR #240, registrada na [TASK-DOC-066](../../../09-tasks/documentacao/task-doc-066-bloqueios-de-inativacao-e-de-retirada-de-vinculo.md).
 
-> **PENDENTE:** se o bloqueio ou a confirmação da inativação informam quantos cargos seriam retirados da lista do setor, a decidir por Eduardo Kipper.
+A confirmação da inativação informa quantos cargos saem da lista do setor, e o bloqueio não informa, conforme a sessão de clarificação de 2026-11-27 da [SPEC-006 — Setores](../../../../specs/006-setores/spec.md).
 
 O bloqueio detalha só os tipos de propriedade em que o setor está, por decisão de Eduardo Kipper de 2026-11-10, que substitui o detalhe por tipo e por propriedade decidido por ele em 2026-10-31. A forma de mostrar o bloqueio na tela e a ação dele ficam com a [TASK-UX-022](../../../09-tasks/ux-ui/task-ux-022-especificar-o-aviso-de-convites-cancelados-e-o-detalhe-dos-bloqueios.md).
 

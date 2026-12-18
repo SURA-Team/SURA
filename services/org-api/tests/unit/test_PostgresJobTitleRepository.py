@@ -29,7 +29,7 @@ def _repository() -> PostgresJobTitleRepository:
 
 def _query(**overrides: object) -> JobTitleQuery:
     values: dict[str, object] = {
-        "status": JobTitleStatus.ACTIVE,
+        "statuses": frozenset({JobTitleStatus.ACTIVE}),
         "search": None,
         "sort_by": JobTitleSortBy.NAME,
         "descending": False,
@@ -81,11 +81,17 @@ def test_ListagemOrdenaPorNomeFiltraSituacaoEPagina() -> None:
     repository.save(make_job_title(5, name="Inativo", status=JobTitleStatus.INACTIVE))
 
     page = repository.list_page(_query(offset=1, limit=2))
-    inactive = repository.list_page(_query(status=JobTitleStatus.INACTIVE))
+    inactive = repository.list_page(_query(statuses=frozenset({JobTitleStatus.INACTIVE})))
+    every = repository.list_page(_query(statuses=frozenset(), limit=2))
 
     assert [item.name for item in page.items] == ["camareira", "Recepcionista"]
     assert page.total_items == 4
     assert [item.name for item in inactive.items] == ["Inativo"]
+    # Conjunto vazio: sem filtro de situacao, na pagina e na contagem (SPEC-007, D1).
+    assert ([item.name for item in every.items], every.total_items) == (
+        ["Auxiliar", "camareira"],
+        5,
+    )
 
 
 def test_ListagemOrdenaPorCriacaoDescendente() -> None:

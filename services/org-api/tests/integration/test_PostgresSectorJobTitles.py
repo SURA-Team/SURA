@@ -153,7 +153,7 @@ def test_CargosDoTipoDeSetorSoDeSetoresAtivosEFiltroNaListagem(banco) -> None:
 
     page = job_titles.list_page(
         JobTitleQuery(
-            status=JobTitleStatus.ACTIVE,
+            statuses=frozenset({JobTitleStatus.ACTIVE}),
             search=None,
             sort_by=JobTitleSortBy.NAME,
             descending=False,

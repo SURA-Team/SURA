@@ -430,8 +430,10 @@ A mensagem de nome já usado vale para o cadastro e para a troca de nome, confor
 | --- | --- |
 | Título | **Inativar cargo?** |
 | Mensagem | **Este cargo deixa de aparecer nas listas e não pode ser atribuído a novos colaboradores. O histórico é mantido.** |
-| Ação principal | **Inativar** |
-| Ação secundária | **Cancelar** |
+| Ação principal | **Sim, inativar** |
+| Ação secundária | **Manter ativo** |
+
+Os botões seguem o frame CARG 03.1, por decisão de 2026-12-03 registrada na [DEC-031](https://suricatotask.lovable.app/decisoes) (q1). Opção não escolhida: **Inativar** e **Cancelar**, como na inativação de propriedade e de setor.
 
 **Convites e cargos inferiores na confirmação, na conclusão e no serviço indisponível** (CARG 10.01, CARG 10.02, CARG 10.04 e CARG 10.05)
 

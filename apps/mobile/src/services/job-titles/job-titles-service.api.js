@@ -7,7 +7,12 @@ import { toQueryString } from "../http/query-string";
 // (ADR-020). `context` só existe na assinatura para o mock. A edição e a
 // inativação de cargo não têm controle otimista (TASK-DOC-042).
 
-/** `listJobTitles`: sem `status`, o servidor não devolve os inativos. */
+/**
+ * `listJobTitles`: `status` vai só quando quem chama o informa, sem valor
+ * padrão aqui. A lista de cargos sempre o envia, `all` na opção "Todas"; sem
+ * ele, como em Vínculos, o servidor não devolve os inativos (SPEC-007, D1).
+ * `search` vazio não vai na query.
+ */
 export async function listJobTitles({
   page = 1,
   pageSize,
@@ -15,12 +20,14 @@ export async function listJobTitles({
   status,
   sectorType,
   descendantOf,
+  sortBy,
   sortOrder,
 } = {}) {
   return apiRequest(
     `/job-titles${toQueryString({
       page,
       pageSize,
+      sortBy,
       sortOrder,
       descendantOf,
       status,

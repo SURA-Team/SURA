@@ -14,14 +14,14 @@ from org_api.domain.sector import Sector, SectorStatus, SectorType
 class SectorQuery:
     """Filtros, ordenacao e fatia da listagem de setores (FEAT-ORG-007).
 
-    Sem `status`, so os setores ativos; com `inactive`, so os inativos (`RN-ORG-167`,
-    `RN-ORG-168` e `RN-ORG-170`). `search_text` ja chega normalizado (sem caixa e sem
+    `statuses` sao as situacoes aceitas; vazio quer dizer sem filtro de situacao. O
+    servico o monta a partir do `StatusFilter` (SPEC-006, D1). `search_text` ja chega normalizado (sem caixa e sem
     acento). `sector_ids` restringe a listagem aos setores indicados, e e como o filtro de
     presenca chega ao repositorio: o servico resolve os setores vinculados ao tipo de
     propriedade e passa os identificadores.
     """
 
-    status: SectorStatus | None
+    statuses: frozenset[SectorStatus]
     search_text: str | None
     sector_type: SectorType | None
     sector_ids: tuple[str, ...] | None
