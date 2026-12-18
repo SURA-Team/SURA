@@ -396,6 +396,15 @@ const icons = {
       <Path d="M4.5 10.5L12 4.5L19.5 10.5V19H14.5V14H9.5V19H4.5V10.5Z" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
     ),
   },
+  // Ícones do histórico (SPEC-012): cargos do setor (HIST 12.09). O período do
+  // filtro e os responsáveis (HIST 12.08) usam o `calendar` e o `user` do
+  // Phosphor, que vieram da dev (SPEC-001 e SPEC-007).
+  list: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M9 6.5H20M9 12H20M9 17.5H20M4.5 6.5H4.6M4.5 12H4.6M4.5 17.5H4.6" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+    ),
+  },
   users: {
     viewBox: "0 0 24 24",
     content: (color) => (

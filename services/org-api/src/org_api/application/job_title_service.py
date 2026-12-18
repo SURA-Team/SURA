@@ -18,8 +18,10 @@ from org_api.application.errors import (
     JobTitleNotFoundError,
     PermissionDeniedError,
 )
+from org_api.application.history_recorder import HistoryRecorder
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.job_title_repository import (
     JobTitleQuery,
     JobTitleRepository,
@@ -33,6 +35,7 @@ from org_api.application.ports.sector_job_title_repository import (
     SectorJobTitleRepository,
 )
 from org_api.domain.audit import AuditAction, AuditEvent
+from org_api.domain.history import job_title_entries, job_title_parent_entries
 from org_api.domain.job_title import (
     JobTitle,
     JobTitleData,
@@ -84,6 +87,7 @@ class JobTitleService:
         repository: JobTitleRepository,
         code_sequence: CodeSequence,
         audit_trail: AuditTrail,
+        history_recorder: HistoryRecorder,
         usage_inspector: JobTitleUsageInspector | None = None,
         sector_job_titles: SectorJobTitleRepository | None = None,
         job_title_id_factory: Callable[[], str] = _new_job_title_id,
@@ -93,6 +97,7 @@ class JobTitleService:
         self._repository = repository
         self._code_sequence = code_sequence
         self._audit_trail = audit_trail
+        self._history_recorder = history_recorder
         self._usage_inspector = usage_inspector or NoJobTitleUsageInspector()
         self._sector_job_titles = sector_job_titles
         self._job_title_id_factory = job_title_id_factory
@@ -122,7 +127,7 @@ class JobTitleService:
             data=data,
             created_at=self._clock(),
         )
-        self._repository.save(job_title)
+        self._repository.save(job_title, self._history_of(principal, job_title.updated_at))
         self._audit(AuditAction.JOB_TITLE_CREATED, job_title, principal, correlation_id)
 
         return job_title
@@ -268,10 +273,16 @@ class JobTitleService:
             if parent_job_title_id == job_title_id or parent is None or not parent.is_active:
                 raise InvalidJobTitleParentError
 
+        now = self._clock()
         updated = self._repository.update_parent(
             job_title_id,
             parent_job_title_id,
-            updated_at=self._clock(),
+            updated_at=now,
+            history=self._history_recorder.prepare(
+                job_title_parent_entries,
+                actor_id=principal.user_id or "",
+                occurred_at=now,
+            ),
         )
         self._audit(
             AuditAction.JOB_TITLE_PARENT_UPDATED,
@@ -305,8 +316,10 @@ class JobTitleService:
         if owner is not None and owner.job_title_id != current.job_title_id:
             raise JobTitleAlreadyExistsError
 
-        updated = current.with_data(data, updated_at=self._clock())
-        self._repository.save(updated)
+        now = self._clock()
+        updated = self._repository.update_data(
+            job_title_id, data, updated_at=now, history=self._history_of(principal, now)
+        )
         self._audit(AuditAction.JOB_TITLE_UPDATED, updated, principal, correlation_id)
 
         return updated
@@ -322,7 +335,7 @@ class JobTitleService:
         _require(principal, JOB_TITLES_UPDATE)
 
         activated = self._get_existing(job_title_id).activate(updated_at=self._clock())
-        self._repository.save(activated)
+        self._repository.save(activated, self._history_of(principal, activated.updated_at))
         self._audit(AuditAction.JOB_TITLE_ACTIVATED, activated, principal, correlation_id)
 
         return activated
@@ -359,7 +372,7 @@ class JobTitleService:
                 usage.pending_invitations_count,
             )
 
-        self._repository.save(inactive)
+        self._repository.save(inactive, self._history_of(principal, inactive.updated_at))
         self._audit(AuditAction.JOB_TITLE_INACTIVATED, inactive, principal, correlation_id)
 
         return inactive
@@ -387,6 +400,13 @@ class JobTitleService:
 
         self._repository.delete(job_title_id)
         self._audit(AuditAction.JOB_TITLE_DELETED, current, principal, correlation_id)
+
+    def _history_of(self, principal: Principal, occurred_at: datetime) -> HistoryWriter:
+        """Historico da gravacao do cargo, com o instante gravado nela (SPEC-012, D3 e D5)."""
+
+        return self._history_recorder.prepare(
+            job_title_entries, actor_id=principal.user_id or "", occurred_at=occurred_at
+        )
 
     def _get_existing(self, job_title_id: str) -> JobTitle:
         job_title = self._repository.get_by_id(job_title_id)

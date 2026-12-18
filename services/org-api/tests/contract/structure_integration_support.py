@@ -14,11 +14,13 @@ from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
 from fastapi.testclient import TestClient
+from history_support import history_recorder
 from users_api_official_link_stub import OfficialLinkStub
 from users_api_sector_stub import UsersApiSectorStub
 
 from org_api.api.dependencies import (
     get_audit_trail,
+    get_history_recorder,
     get_job_title_code_sequence,
     get_job_title_repository,
     get_official_link_reader,
@@ -30,6 +32,7 @@ from org_api.api.dependencies import (
     get_sector_repository,
     get_users_api_client,
 )
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.permissions import (
     JOB_TITLES_CREATE,
     JOB_TITLES_DELETE,
@@ -97,7 +100,7 @@ class SectorJobTitleCascade:
         for job_title_id in self.by_sector.get(sector_id, ()):
             job_title = self.job_titles.get_by_id(job_title_id)
             if job_title is not None and job_title.is_active:
-                self.job_titles.save(job_title.inactivate())
+                self.job_titles.save(job_title.inactivate(), NO_HISTORY)
                 inactivated.append(job_title_id)
 
         return tuple(inactivated)
@@ -202,6 +205,8 @@ def integration_context() -> Iterator[IntegrationContext]:
     app.dependency_overrides[get_job_title_repository] = lambda: job_titles
     app.dependency_overrides[get_job_title_code_sequence] = lambda: job_title_codes
     app.dependency_overrides[get_sector_job_title_repository] = lambda: sector_job_titles
+    recorder = history_recorder()
+    app.dependency_overrides[get_history_recorder] = lambda: recorder
     app.dependency_overrides[get_users_api_client] = lambda: users_client
 
     try:

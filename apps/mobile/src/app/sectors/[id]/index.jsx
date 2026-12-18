@@ -8,6 +8,9 @@ import PageHeading from "@/components/ui/PageHeading";
 import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import { FloatingNotice } from "@/features/chat/components/ChatParts";
+import RecentHistory from "@/features/history/components/RecentHistory";
+import { HISTORY_SUBJECTS } from "@/features/history/history-presentation";
+import useRecentHistory from "@/features/history/use-recent-history";
 import SectorDetails from "@/features/sectors/components/SectorDetails";
 import SectorInactivationContent from "@/features/sectors/components/SectorInactivationContent";
 import {
@@ -30,6 +33,7 @@ import {
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { useUserPermissionsState } from "@/hooks/useUserPermissions";
+import { listSectorHistory } from "@/services/history/history-service";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { listProperties } from "@/services/properties/properties-service";
 import {
@@ -88,9 +92,18 @@ export default function SectorDetailsScreen() {
   const { id } = useLocalSearchParams();
   const sectorId = Array.isArray(id) ? id[0] : id;
   const { user } = useAuth();
-  const { permissions, isLoaded: permissionsLoaded } = useUserPermissionsState();
+  const { permissions, can, isLoaded: permissionsLoaded } = useUserPermissionsState();
   const canUpdate = permissions.includes(PERMISSIONS.SECTORS_UPDATE);
   const canReadProperties = permissions.includes(PERMISSIONS.PROPERTIES_READ);
+  // O setor vale para todas as propriedades do tipo: a permissão com escopo não
+  // basta (SPEC-012, pesquisa D12). Sem ela, o bloco não aparece (HIST 12.07).
+  const canReadHistory = can(PERMISSIONS.HISTORY_READ, {});
+  const roles = user?.roles;
+  const listHistory = useCallback(
+    (query) => listSectorHistory(sectorId, query, { roles }),
+    [roles, sectorId],
+  );
+  const recentHistory = useRecentHistory(listHistory, canReadHistory);
   const [record, setRecord] = useState(null);
   const [loadState, setLoadState] = useState("loading");
   const [properties, setProperties] = useState({ state: "loading", items: [] });
@@ -451,6 +464,20 @@ export default function SectorDetailsScreen() {
           </View>
         ) : null}
         {renderContent()}
+        {loadState === "ready" && canReadHistory ? (
+          <RecentHistory
+            entries={recentHistory.entries}
+            isLoading={recentHistory.isLoading}
+            onRetry={recentHistory.retry}
+            onShowAll={() =>
+              router.push({
+                pathname: "/sectors/[id]/history",
+                params: { id: sectorId, name: sector?.name },
+              })
+            }
+            subject={HISTORY_SUBJECTS.SECTOR}
+          />
+        ) : null}
       </ScrollView>
 
       {/* SET 06.32: "Editar setor" na barra fixa do rodapé. Sem internet, desabilitado,

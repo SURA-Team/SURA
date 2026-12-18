@@ -5,8 +5,13 @@ from __future__ import annotations
 from threading import RLock
 
 from org_api.application.errors import PreconditionFailedError, UnknownJobTitlesError
+from org_api.application.ports.history_repository import HistoryWriter
+from org_api.domain.history import HistoryReference
 from org_api.domain.sector import SectorAlreadyInactiveError, SectorType
 from org_api.domain.sector_job_titles import SectorJobTitles
+from org_api.infrastructure.repositories.in_memory_history_repository import (
+    InMemoryHistoryRepository,
+)
 from org_api.infrastructure.repositories.in_memory_job_title_repository import (
     InMemoryJobTitleRepository,
 )
@@ -21,17 +26,20 @@ class InMemorySectorJobTitleRepository:
     Com `sectors`, a trava e a do repositorio de setores, e a substituicao confere de novo,
     sob ela, que o setor esta ativo; com `job_titles`, confere tambem que os cargos existem
     e que os que entram agora estao ativos. E o mesmo invariante do PostgreSQL: uma
-    inativacao simultanea nao deixa setor inativo receber cargos.
+    inativacao simultanea nao deixa setor inativo receber cargos. `history` guarda os itens do
+    historico (SPEC-012).
     """
 
     def __init__(
         self,
         sectors: InMemorySectorRepository | None = None,
         job_titles: InMemoryJobTitleRepository | None = None,
+        history: InMemoryHistoryRepository | None = None,
     ) -> None:
         self._by_sector: dict[str, SectorJobTitles] = {}
         self._sectors = sectors
         self._job_titles = job_titles
+        self.history = history or InMemoryHistoryRepository()
         self._lock = sectors.lock if sectors is not None else RLock()
 
     def get(self, sector_id: str) -> SectorJobTitles:
@@ -42,6 +50,7 @@ class InMemorySectorJobTitleRepository:
         sector_id: str,
         job_title_ids: tuple[str, ...],
         expected_version: int,
+        history: HistoryWriter,
     ) -> SectorJobTitles:
         with self._lock:
             self._ensure_sector_active(sector_id)
@@ -52,7 +61,20 @@ class InMemorySectorJobTitleRepository:
 
             self._ensure_job_titles_allowed(job_title_ids, kept=set(current.job_title_ids))
             replaced = current.replaced_by(job_title_ids)
+            previous_sectors = {
+                job_title_id: self._sector_references(self.sectors_listing(job_title_id))
+                for job_title_id in {*current.job_title_ids} ^ {*job_title_ids}
+            }
             self._by_sector[sector_id] = replaced
+            self.history.append(
+                None,
+                history(
+                    self._sector_references((sector_id,))[0],
+                    self._job_title_references(current.job_title_ids),
+                    self._job_title_references(job_title_ids),
+                    previous_sectors,
+                ),
+            )
 
             return replaced
 
@@ -77,6 +99,28 @@ class InMemorySectorJobTitleRepository:
                     found.update(job_titles.job_title_ids)
 
         return frozenset(found)
+
+    def _sector_references(self, sector_ids: tuple[str, ...]) -> tuple[HistoryReference, ...]:
+        """Setores com o nome do momento; sem o repositorio de setores, o nome fica nulo."""
+
+        found = self._sectors.get_by_ids(sector_ids) if self._sectors is not None else {}
+
+        return tuple(
+            HistoryReference(sector_id, found[sector_id].name if sector_id in found else None)
+            for sector_id in sector_ids
+        )
+
+    def _job_title_references(
+        self, job_title_ids: tuple[str, ...]
+    ) -> tuple[HistoryReference, ...]:
+        found = self._job_titles.get_by_ids(job_title_ids) if self._job_titles is not None else {}
+
+        return tuple(
+            HistoryReference(
+                job_title_id, found[job_title_id].name if job_title_id in found else None
+            )
+            for job_title_id in job_title_ids
+        )
 
     def _ensure_sector_active(self, sector_id: str) -> None:
         """Recusa setor inexistente ou inativo, sob a trava dos setores."""

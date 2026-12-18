@@ -10,6 +10,7 @@ from property_query_support import property_query
 from sqlalchemy.pool import StaticPool
 
 from org_api.application.errors import PropertyAlreadyExistsError
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 from org_api.domain.property_managers import PropertyManagerAssignment
 from org_api.infrastructure.database import (
@@ -69,7 +70,7 @@ def test_SaveEGetByIdPersistemAPropriedade() -> None:
     repository = _repository()
     prop = _property("p-1", "Hotel A", "11111111000111")
 
-    repository.save(prop)
+    repository.save(prop, NO_HISTORY)
 
     assert repository.get_by_id("p-1") == prop
     assert repository.get_by_id("p-2") is None
@@ -78,10 +79,10 @@ def test_SaveEGetByIdPersistemAPropriedade() -> None:
 def test_SaveDePropriedadeExistenteAtualizaOsDados() -> None:
     repository = _repository()
     prop = _property("p-1", "Hotel A", "11111111000111")
-    repository.save(prop)
+    repository.save(prop, NO_HISTORY)
 
     updated = prop.with_data(replace(prop.data, city="Londrina"), updated_at=NOW)
-    repository.save(updated)
+    repository.save(updated, NO_HISTORY)
 
     assert repository.get_by_id("p-1") == updated
 
@@ -89,7 +90,7 @@ def test_SaveDePropriedadeExistenteAtualizaOsDados() -> None:
 def test_GetByDocumentEncontraPeloCnpj() -> None:
     repository = _repository()
     prop = _property("p-1", "Hotel A", "11111111000111")
-    repository.save(prop)
+    repository.save(prop, NO_HISTORY)
 
     assert repository.get_by_document("11111111000111") == prop
     assert repository.get_by_document("22222222000122") is None
@@ -97,17 +98,17 @@ def test_GetByDocumentEncontraPeloCnpj() -> None:
 
 def test_SaveComCnpjRepetidoLancaPropertyAlreadyExists() -> None:
     repository = _repository()
-    repository.save(_property("p-1", "Hotel A", "11111111000111"))
+    repository.save(_property("p-1", "Hotel A", "11111111000111"), NO_HISTORY)
 
     with pytest.raises(PropertyAlreadyExistsError):
-        repository.save(_property("p-2", "Hotel B", "11111111000111"))
+        repository.save(_property("p-2", "Hotel B", "11111111000111"), NO_HISTORY)
 
 
 def test_ListPageOmiteInativasEOrdenaPorNome() -> None:
     repository = _repository()
-    repository.save(_property("p-1", "Hotel C", "11111111000111"))
-    repository.save(_property("p-2", "Hotel A", "22222222000122", PropertyStatus.INACTIVE))
-    repository.save(_property("p-3", "hotel b", "33333333000133", PropertyStatus.ACTIVE))
+    repository.save(_property("p-1", "Hotel C", "11111111000111"), NO_HISTORY)
+    repository.save(_property("p-2", "Hotel A", "22222222000122", PropertyStatus.INACTIVE), NO_HISTORY)
+    repository.save(_property("p-3", "hotel b", "33333333000133", PropertyStatus.ACTIVE), NO_HISTORY)
 
     page = repository.list_page(property_query())
 
@@ -117,8 +118,8 @@ def test_ListPageOmiteInativasEOrdenaPorNome() -> None:
 
 def test_ListSelectableOmiteInativas() -> None:
     repository = _repository()
-    repository.save(_property("p-1", "Hotel A", "11111111000111"))
-    repository.save(_property("p-2", "Hotel B", "22222222000122", PropertyStatus.INACTIVE))
+    repository.save(_property("p-1", "Hotel A", "11111111000111"), NO_HISTORY)
+    repository.save(_property("p-2", "Hotel B", "22222222000122", PropertyStatus.INACTIVE), NO_HISTORY)
 
     assert [prop.property_id for prop in repository.list_selectable()] == ["p-1"]
 
@@ -133,9 +134,9 @@ def test_ModeloGuardaAVersaoDaPropriedade() -> None:
 def test_SaveAceitaAVersaoSeguinteEAtualizaAGravada() -> None:
     repository = _repository()
     prop = _property("p-1", "Hotel A", "11111111000111")
-    repository.save(prop)
+    repository.save(prop, NO_HISTORY)
 
-    repository.save(prop.with_data(replace(prop.data, city="Londrina")))
+    repository.save(prop.with_data(replace(prop.data, city="Londrina")), NO_HISTORY)
 
     assert repository.get_by_id("p-1").version == 2
 
@@ -145,11 +146,11 @@ def test_SaveRecusaEscritaAPartirDeVersaoDesatualizada() -> None:
 
     repository = _repository()
     prop = _property("p-1", "Hotel A", "11111111000111")
-    repository.save(prop)
-    repository.save(prop.with_data(replace(prop.data, city="Londrina")))  # versao 2
+    repository.save(prop, NO_HISTORY)
+    repository.save(prop.with_data(replace(prop.data, city="Londrina")), NO_HISTORY)  # versao 2
 
     with pytest.raises(PreconditionFailedError):
-        repository.save(prop.with_data(replace(prop.data, city="Maringa")))  # tambem a partir da 1
+        repository.save(prop.with_data(replace(prop.data, city="Maringa")), NO_HISTORY)  # tambem a partir da 1
 
     stored = repository.get_by_id("p-1")
     assert (stored.version, stored.data.city) == (2, "Londrina")
@@ -159,11 +160,11 @@ def test_CountByTypeContaSoAsAtivasDeCadaTipo() -> None:
     """TASK-ORG-015: base do `propertiesCount` do setor (ADR-017)."""
 
     repository = _repository()
-    repository.save(_property("p1", "Hotel A", "11111111000101"))
-    repository.save(_property("p2", "Hotel B", "11111111000102", PropertyStatus.ACTIVE))
-    repository.save(_property("p3", "Hotel C", "11111111000103", PropertyStatus.INACTIVE))
+    repository.save(_property("p1", "Hotel A", "11111111000101"), NO_HISTORY)
+    repository.save(_property("p2", "Hotel B", "11111111000102", PropertyStatus.ACTIVE), NO_HISTORY)
+    repository.save(_property("p3", "Hotel C", "11111111000103", PropertyStatus.INACTIVE), NO_HISTORY)
     sede = _property("p4", "Sede", "11111111000104")
-    repository.save(replace(sede, data=replace(sede.data, type=PropertyType.HEADQUARTERS)))
+    repository.save(replace(sede, data=replace(sede.data, type=PropertyType.HEADQUARTERS)), NO_HISTORY)
 
     assert repository.count_by_type() == {PropertyType.HOTEL: 2, PropertyType.HEADQUARTERS: 1}
 
@@ -176,10 +177,10 @@ def test_ListByTypeTrazTodasAsPropriedadesDoTipoInclusiveInativasPorNome() -> No
     """Base da retirada de setor do tipo (TASK-USER-012)."""
 
     repository = _repository()
-    repository.save(_property("p-b", "Hotel B", "11111111000111"))
-    repository.save(_property("p-a", "Hotel A", "22222222000122", PropertyStatus.INACTIVE))
+    repository.save(_property("p-b", "Hotel B", "11111111000111"), NO_HISTORY)
+    repository.save(_property("p-a", "Hotel A", "22222222000122", PropertyStatus.INACTIVE), NO_HISTORY)
     sede = _property("p-sede", "Sede", "33333333000133")
-    repository.save(replace(sede, data=replace(sede.data, type=PropertyType.HEADQUARTERS)))
+    repository.save(replace(sede, data=replace(sede.data, type=PropertyType.HEADQUARTERS)), NO_HISTORY)
 
     hotels = repository.list_by_type(PropertyType.HOTEL)
 

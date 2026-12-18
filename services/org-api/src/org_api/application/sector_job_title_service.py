@@ -19,6 +19,7 @@ from org_api.application.errors import (
     SectorNotFoundError,
     UnknownJobTitlesError,
 )
+from org_api.application.history_recorder import HistoryRecorder
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.job_title_repository import JobTitleRepository
 from org_api.application.ports.sector_job_title_repository import (
@@ -26,6 +27,7 @@ from org_api.application.ports.sector_job_title_repository import (
 )
 from org_api.application.ports.sector_repository import SectorRepository
 from org_api.domain.audit import AuditAction, AuditEvent
+from org_api.domain.history import sector_job_titles_entries
 from org_api.domain.job_title import JobTitle
 from org_api.domain.permissions import SECTOR_JOB_TITLES_UPDATE, SECTORS_READ, Principal
 from org_api.domain.property_type_sectors import unique_in_order
@@ -61,6 +63,7 @@ class SectorJobTitleService:
         sectors: SectorRepository,
         job_titles: JobTitleRepository,
         audit_trail: AuditTrail,
+        history_recorder: HistoryRecorder,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
     ) -> None:
@@ -68,6 +71,7 @@ class SectorJobTitleService:
         self._sectors = sectors
         self._job_titles = job_titles
         self._audit_trail = audit_trail
+        self._history_recorder = history_recorder
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
 
@@ -123,7 +127,12 @@ class SectorJobTitleService:
         wanted = unique_in_order(job_title_ids)
         self._ensure_job_titles_allowed(wanted, kept=set(current.job_title_ids))
 
-        replaced = self._repository.replace(sector_id, wanted, expected_version)
+        history = self._history_recorder.prepare(
+            sector_job_titles_entries,
+            actor_id=principal.user_id or "",
+            occurred_at=self._clock(),
+        )
+        replaced = self._repository.replace(sector_id, wanted, expected_version, history)
         self._audit(sector, principal, correlation_id)
 
         return self._view(replaced)
