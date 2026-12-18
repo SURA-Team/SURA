@@ -23,6 +23,9 @@ import { colors, fontVariants, typography } from "@/theme";
  * @param {boolean} [isOpen] estado controlado. Omitir deixa o controle interno.
  * @param {(isOpen: boolean) => void} [onOpenChange] par de `isOpen`.
  * @param {string} [hint] texto de ajuda abaixo do campo.
+ * @param {object} [labelStyle] @param {object} [selectStyle] @param {object} [textStyle]
+ *   ajustes do rótulo, da moldura e do valor, para frames com outras medidas
+ *   (USR 15.06).
  */
 export default function InlineSelect({
   label,
@@ -35,6 +38,9 @@ export default function InlineSelect({
   emptyLabel = "Nenhuma opção disponível",
   hint,
   style,
+  labelStyle,
+  selectStyle,
+  textStyle,
 }) {
   const [isOpenInternally, setIsOpenInternally] = useState(false);
   const isControlled = isOpen !== undefined;
@@ -57,7 +63,7 @@ export default function InlineSelect({
 
   return (
     <View style={[styles.fieldContainer, style]}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      <Text style={[styles.fieldLabel, labelStyle]}>{label}</Text>
 
       <Pressable
         accessibilityLabel={label}
@@ -67,6 +73,7 @@ export default function InlineSelect({
         onPress={() => setExpanded(!isExpanded)}
         style={({ pressed }) => [
           styles.select,
+          selectStyle,
           isExpanded && styles.selectOpen,
           pressed && styles.pressed,
         ]}
@@ -75,7 +82,7 @@ export default function InlineSelect({
             anunciar que nada está escolhido do que deixar o campo vazio. */}
         <Text
           numberOfLines={1}
-          style={[styles.selectText, !selectedOption && styles.placeholderText]}
+          style={[styles.selectText, !selectedOption && styles.placeholderText, textStyle]}
         >
           {selectedOption?.label ?? placeholder}
         </Text>

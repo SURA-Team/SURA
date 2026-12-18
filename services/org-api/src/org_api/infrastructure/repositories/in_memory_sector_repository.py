@@ -8,7 +8,7 @@ from threading import RLock
 from org_api.application.errors import PreconditionFailedError
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.sector_repository import SectorPage, SectorQuery
-from org_api.domain.sector import Sector, SectorStatus
+from org_api.domain.sector import Sector
 
 
 class InMemorySectorRepository:
@@ -66,9 +66,8 @@ def _listing_order(sector: Sector) -> tuple[str, str]:
 
 
 def _matches(sector: Sector, query: SectorQuery) -> bool:
-    wanted = query.status or SectorStatus.ACTIVE
-
-    if sector.status is not wanted:
+    # Vazio: sem filtro de situacao, como `status=all` (SPEC-006, D1).
+    if query.statuses and sector.status not in query.statuses:
         return False
 
     if query.sector_type is not None and sector.type is not query.sector_type:

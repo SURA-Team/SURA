@@ -309,7 +309,7 @@ export default function TaskDetailScreen() {
           description={TEXTS.forbiddenDescription}
           icon="lock"
           title={TEXTS.forbiddenTitle}
-          tone={STATE_CARD_TONES.NEUTRAL}
+          tone={STATE_CARD_TONES.TASK_NEUTRAL}
         />
       );
     }

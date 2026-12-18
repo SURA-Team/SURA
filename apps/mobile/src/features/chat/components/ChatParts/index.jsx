@@ -36,13 +36,16 @@ export function Caption({ children, style }) {
 
 /**
  * Barra fixa no rodapé, fora da rolagem, com a ação principal, uma ação
- * secundária opcional e uma legenda (CHAT 22.01, 22.07, 22.17 e 22.21). Com
- * `children`, a barra mostra os botões de quem usa (TAR 36.11 a 36.14).
+ * secundária opcional e uma legenda (CHAT 22.01, 22.07, 22.17 e 22.21).
+ * `note`, opcional, fica acima do botão, como o aviso do limite de categorias
+ * (SPEC-034, CHAT 34.20). Com `children`, a barra mostra os botões de quem usa
+ * (TAR 36.11 a 36.14).
  */
-export function ActionBar({ action, secondaryAction, caption, children }) {
+export function ActionBar({ action, secondaryAction, caption, note, children }) {
   return (
     <View style={styles.actionBar}>
       <View style={styles.actionBarContent}>
+        {note ? <Text style={styles.actionBarNote}>{note}</Text> : null}
         {children ?? (
           <Button size={BUTTON_SIZES.LARGE} style={styles.actionButton} {...action} />
         )}
@@ -66,11 +69,19 @@ export function ActionBar({ action, secondaryAction, caption, children }) {
  * @param {string} [icon] `wifi-off` é o ícone branco do TAR 36.09; o padrão, o
  * `offline`, tem cor própria.
  */
-export function OfflineBanner({ message, icon = "offline", iconSize = 18 }) {
+export function OfflineBanner({ message, action, icon = "offline", iconSize = 18 }) {
   return (
     <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.offlineBanner}>
       <Icon color={colors.text.onBrand} name={icon} size={iconSize} />
-      <Text style={styles.offlineText}>{message}</Text>
+      <View style={styles.offlineTexts}>
+        <Text style={styles.offlineText}>{message}</Text>
+        {/* Ação opcional, como "Tentar novamente" (PROP 09.13). */}
+        {action ? (
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={action.onPress}>
+            <Text style={styles.offlineAction}>{action.label}</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -108,6 +119,7 @@ export function FloatingNotice({
   tone = FLOATING_NOTICE_TONES.SUCCESS,
   bottom,
   isProminent = Boolean(action),
+  style,
 }) {
   useEffect(() => {
     if (!message) return undefined;
@@ -128,6 +140,7 @@ export function FloatingNotice({
         styles.floating,
         isProminent && styles.floatingProminent,
         bottom !== undefined && { bottom },
+        style,
       ]}
     >
       {tone === FLOATING_NOTICE_TONES.ATTENTION ? (
@@ -369,6 +382,13 @@ const styles = StyleSheet.create({
   },
   actionBarContent: { width: "100%", maxWidth: 720, alignSelf: "center", gap: 8 },
   actionButton: { borderRadius: 12 },
+  actionBarNote: {
+    fontSize: 13,
+    lineHeight: 19,
+    ...fontVariants.inter.medium,
+    color: colors.palette.grey[600],
+    textAlign: "center",
+  },
   offlineBanner: {
     flexDirection: "row",
     alignItems: "center",
@@ -378,10 +398,15 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.palette.grey[600],
   },
+  offlineTexts: { flex: 1, gap: 6 },
   offlineText: {
     ...typography.small,
     ...fontVariants.inter.medium,
-    flex: 1,
+    color: colors.text.onBrand,
+  },
+  offlineAction: {
+    ...typography.small,
+    ...fontVariants.inter.semiBold,
     color: colors.text.onBrand,
   },
   infoNote: {

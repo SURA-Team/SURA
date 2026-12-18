@@ -139,6 +139,15 @@ async function readFileResponse(response) {
   };
 }
 
+// `Retry-After` em segundos inteiros, como os contratos o descrevem (ex.:
+// `USER_CPF_ATTEMPTS_EXCEEDED`, ADR-057). Ausente ou em outro formato fica de fora.
+function retryAfterSecondsOf(response) {
+  const value = response.headers?.get?.("Retry-After");
+  if (!value || !/^\d+$/.test(value.trim())) return undefined;
+
+  return Number(value.trim());
+}
+
 // `withEtag: true` devolve `{ data, etag }` em vez de só `data`, para as
 // operações com controle otimista de concorrência (ADR-017), que reenviam o
 // `ETag` da leitura em `If-Match`.
@@ -195,6 +204,7 @@ async function sendRequest(
           status: response.status,
           code: apiError?.code,
           details: apiError?.details,
+          retryAfterSeconds: retryAfterSecondsOf(response),
         },
       );
     }

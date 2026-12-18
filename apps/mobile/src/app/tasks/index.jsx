@@ -66,7 +66,7 @@ const EMPTY_STATES = Object.freeze({
     actionLabel: "Criar lembrete",
   },
   [TASK_BOXES.RECEIVED]: {
-    icon: "inbox",
+    icon: "tray",
     title: "Nada recebido por enquanto",
     description: "Quando um colega te atribuir uma tarefa, ela aparece aqui.",
     actionLabel: "Criar tarefa",
@@ -290,7 +290,7 @@ export default function MyTasksScreen() {
           description={TEXTS.forbiddenDescription}
           icon="lock"
           title={TEXTS.forbiddenTitle}
-          tone={STATE_CARD_TONES.NEUTRAL}
+          tone={STATE_CARD_TONES.TASK_NEUTRAL}
         />
       );
     }
@@ -317,7 +317,7 @@ export default function MyTasksScreen() {
           action={
             canCreate ? { label: actionLabel, onPress: startTask, disabled: isOffline } : undefined
           }
-          tone={STATE_CARD_TONES.NEUTRAL}
+          tone={STATE_CARD_TONES.TASK_NEUTRAL}
         />
       );
     }

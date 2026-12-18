@@ -82,6 +82,7 @@ const HR = accountOf("rh@sura.test");
 const MANAGER = accountOf("gestor@sura.test");
 const CARLOS = Object.freeze({ id: "user-2", roles: ["employee"] });
 const RAFAEL_ID = "user-6";
+const CAMILA_RESTRICTED_ID = "user-11";
 
 let renderer;
 
@@ -322,6 +323,42 @@ describe("criar canal (cenários 4.1 e 4.2)", () => {
     expect(router.push).not.toHaveBeenCalled();
     expect(alerts()[0].props.title).toBe("Não é possível criar canais");
   });
+
+  it("(SPEC-023, cenário 4.7) a pessoa restrita não aparece, e a recusa do servidor diz o motivo", async () => {
+    const directory = jest.spyOn(chatService, "searchChatDirectory");
+    await render(CreateConversationScreen, MANAGER, undefined, "channel");
+    await search("Camila");
+
+    expect(directory).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: "Camila", excludeRestricted: true }),
+      expect.anything(),
+    );
+    expect(
+      renderer.root.findAllByType(ColleagueRow).map((row) => row.props.profile.id),
+    ).not.toContain(CAMILA_RESTRICTED_ID);
+
+    // Rafael passou a ter perfil restrito depois da busca: só o servidor sabe.
+    jest.spyOn(chatService, "createChannel").mockRejectedValue(
+      Object.assign(new Error("Sem permissão"), {
+        status: 403,
+        code: "FORBIDDEN",
+        details: { requiredPermission: "chat.restrictedProfiles.contact" },
+      }),
+    );
+    await act(async () => {
+      renderer.root.findByType(TextField).props.onChangeText("Recepção");
+    });
+    await search("Rafael");
+    await pick(RAFAEL_ID);
+    await press(buttonWithLabel("Criar canal"));
+
+    expect(router.push).not.toHaveBeenCalled();
+    expect(alerts()[0].props).toMatchObject({
+      title: "Não foi possível criar o canal",
+      description:
+        "Algumas pessoas só podem ser adicionadas a grupos e canais por quem tem permissão da liderança.",
+    });
+  });
 });
 
 describe("campo de escrever no canal manual (cenário 4.3)", () => {
@@ -414,9 +451,11 @@ describe("detalhe do canal manual (CHAT 22.13)", () => {
   });
 
   it("quem tem `chat.channels.manage` gerencia o canal de outro dono", async () => {
+    // O administrador tem perfil restrito: só entra no canal de quem tem
+    // `chat.restrictedProfiles.contact` (SPEC-023, ADR-064).
     const channel = await chatService.createChannel(
       { name: "Supervisores", participantIds: [ADMIN.id, CARLOS.id] },
-      contextOf(MANAGER),
+      { roles: ADMIN.roles, userId: MANAGER.id },
     );
 
     await render(ConversationDetailsScreen, ADMIN, channel.id);
@@ -482,7 +521,8 @@ describe("sair do canal", () => {
     expect(leave).toHaveBeenCalledWith(IDS.manualChannel, {}, contextOf(MANAGER));
     expect(router.dismissTo).toHaveBeenCalledWith("/chat");
     const { items } = await chatService.listConversations({}, contextOf(MANAGER));
-    expect(items.map((item) => item.id)).not.toContain(IDS.manualChannel);
+    // DEC-086 q1 (SPEC-026): o canal continua na lista, só para leitura.
+    expect(items.find((item) => item.id === IDS.manualChannel).viewer.leftReason).toBe("left");
   });
 
   it("(cenário 4.6) o dono escolhe o novo dono, que passa a publicar", async () => {

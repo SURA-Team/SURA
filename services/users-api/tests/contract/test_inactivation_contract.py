@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 
 import pytest
 from fastapi.testclient import TestClient
+from openapi_support import assert_matches
 from org_api_property_managers_double import (
     OrgApiDouble,
     invalid_primary_managers,
@@ -28,7 +29,9 @@ from users_api.api.dependencies import (
     get_audit_trail,
     get_chat_member_sync,
     get_inactivation_repository,
+    get_inactivation_requester_links,
     get_invitation_repository,
+    get_job_title_hierarchy,
     get_official_link_repository,
     get_permission_resolver,
     get_property_managers,
@@ -45,11 +48,14 @@ from users_api.application.ports.permission_resolver import (
 )
 from users_api.domain.audit import AuditAction
 from users_api.domain.permissions import (
+    PERSONAL_DATA_READ,
     USERS_INACTIVATE,
     USERS_READ,
     GrantedPermission,
     Principal,
 )
+from users_api.domain.transfer import Requester, TransferSubject
+from users_api.domain.user_query import OfficialLinkIds
 from users_api.infrastructure.audit_trail import InMemoryAuditTrail
 from users_api.infrastructure.database import (
     Base,
@@ -97,6 +103,14 @@ class FakeResolver:
         if access_token == "com-permissao":
             # `user_id` e quem pede a inativacao: `requestedBy` nos responsaveis (SPEC-013).
             return Principal(permissions=(GrantedPermission(USERS_INACTIVATE),), user_id="gestor-1")
+        if access_token == "com-permissao-e-pessoais":
+            return Principal(
+                permissions=(
+                    GrantedPermission(USERS_INACTIVATE),
+                    GrantedPermission(PERSONAL_DATA_READ),
+                ),
+                user_id="gestor-1",
+            )
         if access_token == "pode-ler":
             return Principal(permissions=(GrantedPermission(USERS_READ),))
         return Principal(permissions=())
@@ -122,12 +136,41 @@ class FakeRevoker:
 
 
 @dataclass
+class FakeTrava:
+    """Vinculo e `admin` de quem inativa e de quem e inativado, e a arvore de cargos (ADR-030).
+
+    Por padrao, quem inativa tem o `admin` e nao sujeita a trava.
+    """
+
+    requester_admin: bool = True
+    requester_link: OfficialLinkIds | None = None
+    subject_admin: bool = False
+    subject_link: OfficialLinkIds | None = None
+    ancestors_of_subject: tuple[str, ...] = ()
+
+    def subject(self, user_id: str) -> TransferSubject | None:
+        if user_id == "user-999":
+            return None
+        roles = frozenset({"admin"}) if self.subject_admin else frozenset()
+        return TransferSubject(user_id, "active", self.subject_link, roles)
+
+    def requester(self, user_id: str | None) -> Requester:
+        return Requester(self.requester_link, self.requester_admin)
+
+    def ancestors(
+        self, job_title_id: str, access_token: str, correlation_id: str | None
+    ) -> tuple[str, ...]:
+        return self.ancestors_of_subject
+
+
+@dataclass
 class Api:
     client: TestClient
     factory: sessionmaker[Session]
     revoker: FakeRevoker
     audit: InMemoryAuditTrail
     org: OrgApiDouble
+    trava: FakeTrava = field(default_factory=FakeTrava)
 
     def inactivate(self, user_id: str, body: dict | None = None, token: str = "com-permissao"):
         return self.client.post(
@@ -205,9 +248,12 @@ def api() -> Iterator[Api]:
     app.dependency_overrides[get_structure_names] = org.structure_names
     app.dependency_overrides[get_user_repository] = lambda: PostgresUserRepository(factory)
     app.dependency_overrides[get_chat_member_sync] = FakeChatMembers
+    trava = FakeTrava()
+    app.dependency_overrides[get_inactivation_requester_links] = lambda: trava
+    app.dependency_overrides[get_job_title_hierarchy] = lambda: trava
 
     try:
-        yield Api(TestClient(app), factory, revoker, audit, org)
+        yield Api(TestClient(app), factory, revoker, audit, org, trava)
     finally:
         app.dependency_overrides.clear()
 
@@ -222,7 +268,8 @@ def test_inativacao_responde_200_so_depois_da_revogacao(api: Api) -> None:
         "name": "Adriana Almeida",
         "firstName": "Adriana",
         "lastName": "Almeida",
-        "email": "user-1@exemplo.com",
+        # Sem `users.personalData.read`, o e-mail sai mascarado (ADR-055, item 1).
+        "maskedEmail": "u***@exemplo.com",
         "status": "inactive",
         "documentFileIds": [],
         "inactivationReason": REASON,
@@ -232,6 +279,41 @@ def test_inativacao_responde_200_so_depois_da_revogacao(api: Api) -> None:
     assert api.revoker.calls == [("user-1", inactivation.id, "corr-1")]
     assert api.status("user-1") == "inactive"
     assert inactivation.revoked_at is not None
+
+
+# O e-mail na resposta (SPEC-015, research D5; ADR-055, item 1) ------------------------
+
+
+def test_sem_personal_data_read_o_email_do_inativado_sai_mascarado(api: Api) -> None:
+    response = api.inactivate("user-1")
+
+    assert response.status_code == 200
+    assert_matches(response.json(), "UserDetailEnvelope")
+    data = response.json()["data"]
+    assert data["maskedEmail"] == "u***@exemplo.com"
+    assert "email" not in data
+    assert "user-1@exemplo.com" not in response.text
+
+
+def test_com_personal_data_read_o_email_do_inativado_sai_completo(api: Api) -> None:
+    response = api.inactivate("user-1", token="com-permissao-e-pessoais")
+
+    assert response.status_code == 200
+    assert_matches(response.json(), "UserDetailEnvelope")
+    data = response.json()["data"]
+    assert data["email"] == "user-1@exemplo.com"
+    assert "maskedEmail" not in data
+
+
+def test_na_retomada_o_email_segue_a_permissao_de_quem_retoma(api: Api) -> None:
+    api.revoker.answers = [False]
+    assert api.inactivate("user-1", token="com-permissao-e-pessoais").status_code == 503
+
+    response = api.inactivate("user-1")
+
+    assert response.status_code == 200
+    assert_matches(response.json(), "UserDetailEnvelope")
+    assert "user-1@exemplo.com" not in response.text
 
 
 @pytest.mark.parametrize("user_id", ["user-4", "user-7"])
@@ -683,3 +765,70 @@ def test_recusa_local_vem_antes_do_org_api(api: Api) -> None:
         assert api.inactivate(user_id).status_code in {404, 409}
 
     assert api.org.calls == []
+
+
+# Travas do ADR-030 (TASK-USER-002): valem mesmo com a permissao sem escopo ---------------
+
+GESTOR = OfficialLinkIds("property-1", "sector-1", "job-title-gestor")
+COLABORADOR = OfficialLinkIds("property-1", "sector-1", "job-title-colaborador")
+
+
+def _sem_admin(api: Api, *, subject_link=COLABORADOR, ancestors=("job-title-gestor",)) -> None:
+    api.trava.requester_admin = False
+    api.trava.requester_link = GESTOR
+    api.trava.subject_link = subject_link
+    api.trava.ancestors_of_subject = ancestors
+
+
+def test_sem_admin_inativa_quem_tem_cargo_abaixo(api: Api) -> None:
+    _sem_admin(api)
+
+    response = api.inactivate("user-1")
+
+    assert response.status_code == 200
+    assert api.status("user-1") == "inactive"
+
+
+def test_sem_admin_nao_inativa_quem_tem_o_mesmo_cargo_ou_um_cargo_acima(api: Api) -> None:
+    _sem_admin(api, ancestors=("job-title-diretor",))
+
+    response = api.inactivate("user-1")
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "FORBIDDEN"
+    assert api.status("user-1") == "active"
+    assert api.inactivations("user-1") == []
+    assert api.revoker.calls == []
+
+
+def test_sem_admin_e_sem_vinculo_oficial_nao_inativa(api: Api) -> None:
+    _sem_admin(api)
+    api.trava.requester_link = None
+
+    response = api.inactivate("user-1")
+
+    assert response.status_code == 403
+    assert api.status("user-1") == "active"
+    assert api.revoker.calls == []
+
+
+def test_usuario_admin_so_e_inativado_por_quem_tambem_tem_o_admin(api: Api) -> None:
+    api.make_admin("admin-1", "admin-2", "user-1")
+    _sem_admin(api)
+    api.trava.subject_admin = True
+
+    response = api.inactivate("user-1")
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "FORBIDDEN"
+    assert api.status("user-1") == "active"
+    assert api.revoker.calls == []
+
+
+def test_admin_nao_esta_sujeito_a_trava_de_cargo(api: Api) -> None:
+    api.trava.requester_link = None
+    api.trava.subject_link = None
+
+    response = api.inactivate("user-1")
+
+    assert response.status_code == 200

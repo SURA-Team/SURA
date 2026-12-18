@@ -20,7 +20,7 @@ from job_title_contract_support import (
 
 from org_api.domain.audit import AuditAction
 
-JOB_TITLE_FIELDS = {"id", "code", "name", "status"}
+JOB_TITLE_FIELDS = {"id", "code", "name", "status", "updatedAt"}
 
 
 def test_ListagemRespondeComPaginacaoEOrdenaPorNome(jt: JobTitleContractContext) -> None:
@@ -109,6 +109,35 @@ def test_ListagemNaoDevolveInativosPorPadraoEFiltraPorSituacao(
     assert [item["name"] for item in only_inactive.json()["data"]["items"]] == ["Inativo"]
 
 
+def test_StatusAllDevolveAtivosEInativosComOTotalDosDois(jt: JobTitleContractContext) -> None:
+    """Opcao "Todas" do filtro de situacao (SPEC-007, D1; DEC-012)."""
+
+    jt.create("Ativo")
+    inactive = jt.create("Inativo")
+    jt.repository.save(jt.repository.get_by_id(inactive["id"]).inactivate())
+
+    every = jt.client.get("/api/v1/job-titles?status=all", headers=jt.headers())
+    only_active = jt.client.get("/api/v1/job-titles?status=active", headers=jt.headers())
+
+    assert every.status_code == 200
+    data = every.json()["data"]
+    assert [(item["name"], item["status"]) for item in data["items"]] == [
+        ("Ativo", "active"),
+        ("Inativo", "inactive"),
+    ]
+    assert data["pagination"]["totalItems"] == 2
+    assert [item["name"] for item in only_active.json()["data"]["items"]] == ["Ativo"]
+
+
+def test_StatusForaDoContratoRetorna400NoCampoStatus(jt: JobTitleContractContext) -> None:
+    response = jt.client.get("/api/v1/job-titles?status=todos", headers=jt.headers())
+
+    assert response.status_code == 400
+    error = response.json()["error"]
+    assert error["code"] == "VALIDATION_ERROR"
+    assert error["details"]["field"] == "status"
+
+
 @pytest.mark.parametrize(
     "query",
     [
@@ -117,7 +146,7 @@ def test_ListagemNaoDevolveInativosPorPadraoEFiltraPorSituacao(
         "pageSize=0",
         "sortBy=code",
         "sortOrder=up",
-        "status=all",
+        "status=todos",
         "sectorType=hotel",
         "desconhecido=1",
     ],
@@ -129,6 +158,36 @@ def test_ParametroDeConsultaInvalidoOuDesconhecidoRetorna400(
 
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_UpdatedAtSaiNaListagemNoCadastroENoDetalheEMudaNaEdicao(
+    jt: JobTitleContractContext,
+) -> None:
+    """`updatedAt` em UTC com `Z` em todas as respostas com `JobTitle` (SPEC-007, D2)."""
+
+    created = jt.create("Recepcionista")
+    assert created["updatedAt"].endswith("Z")
+
+    listed = jt.client.get("/api/v1/job-titles", headers=jt.headers()).json()["data"]["items"]
+    detail = jt.client.get(f"/api/v1/job-titles/{created['id']}", headers=jt.headers())
+    assert listed[0]["updatedAt"] == created["updatedAt"]
+    assert detail.json()["data"]["updatedAt"] == created["updatedAt"]
+
+    before = jt.backdate(created["id"])
+    assert (
+        jt.client.get(f"/api/v1/job-titles/{created['id']}", headers=jt.headers()).json()[
+            "data"
+        ]["updatedAt"]
+        == before
+    )
+    updated = jt.client.put(
+        f"/api/v1/job-titles/{created['id']}",
+        json={"name": "Recepcionista Sênior"},
+        headers=jt.headers(),
+    )
+
+    assert updated.status_code == 200
+    assert updated.json()["data"]["updatedAt"] > before
 
 
 def test_RotaAntigaDeCargosNaoExiste(jt: JobTitleContractContext) -> None:

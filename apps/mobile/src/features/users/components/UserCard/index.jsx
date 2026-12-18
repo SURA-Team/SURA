@@ -1,105 +1,109 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { avatarColor } from "@/components/ui/Avatar";
 import Icon from "@/components/ui/Icon";
 import StatusBadge from "@/components/ui/StatusBadge";
 import {
   describeJobAndSector,
   getDisplayName,
   getInitials,
-  getUserStatusPresentation,
+  getUserListBadge,
 } from "@/features/users/user-presentation";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { USER_STATUS } from "@/services/users/users-service";
+import { colors, fontVariants } from "@/theme";
 
-/** Cartão de um usuário na lista (USR 01): iniciais, nome, vínculo e situação. */
+/**
+ * Um usuário na lista (USR 15.01 a 15.03): iniciais, nome, "Cargo · Setor",
+ * situação e propriedade. Sem nome, aparece o e-mail, no avatar cinza. O inativo
+ * não tem vínculo (`RN-USER-82`): fica só com o nome e a situação.
+ */
 export default function UserCard({ user, onPress }) {
   const name = getDisplayName(user);
   const jobAndSector = describeJobAndSector(user);
-  const status = getUserStatusPresentation(user.status);
+  const badge = getUserListBadge(user.status);
   const property = user.officialLink?.property?.name;
+  const avatarBackground = user.name ? avatarColor(user.name) : colors.palette.grey[500];
 
   return (
     <Pressable
       accessibilityHint="Abre os detalhes do usuário"
-      accessibilityLabel={[name, jobAndSector, status.label, property].filter(Boolean).join(", ")}
+      accessibilityLabel={[name, jobAndSector, badge.label, property].filter(Boolean).join(", ")}
       accessibilityRole="button"
       onPress={() => onPress?.(user)}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <View style={styles.headerRow}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{getInitials(user)}</Text>
-        </View>
-        <View style={styles.identity}>
-          <Text numberOfLines={1} style={styles.name}>
-            {name}
+      <View style={[styles.avatar, { backgroundColor: avatarBackground }]}>
+        <Text style={styles.initials}>{getInitials(user)}</Text>
+      </View>
+      <View style={styles.texts}>
+        <Text
+          numberOfLines={1}
+          style={[styles.name, user.status === USER_STATUS.INACTIVE && styles.nameInactive]}
+        >
+          {name}
+        </Text>
+        {jobAndSector ? (
+          <Text numberOfLines={2} style={styles.meta}>
+            {jobAndSector}
           </Text>
-          {jobAndSector ? (
-            <Text numberOfLines={1} style={styles.meta}>
-              {jobAndSector}
+        ) : null}
+        <View style={styles.situation}>
+          <StatusBadge
+            background={badge.background}
+            color={badge.color}
+            label={badge.label}
+            style={styles.badge}
+            textStyle={styles.badgeText}
+          />
+          {property ? (
+            <Text numberOfLines={1} style={styles.property}>
+              {property}
             </Text>
           ) : null}
         </View>
-        <Icon color={colors.icon.default} name="chevron-right" size={18} />
       </View>
-
-      <View style={styles.footerRow}>
-        <StatusBadge
-          background={status.background}
-          color={status.color}
-          label={status.label}
-          style={styles.badge}
-        />
-        {property ? (
-          <Text numberOfLines={1} style={styles.property}>
-            {property}
-          </Text>
-        ) : null}
-      </View>
+      <Icon color={colors.palette.grey[400]} name="chevron-right" size={16} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    padding: 15,
-    gap: 14,
-    borderRadius: 17,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    backgroundColor: colors.surface.default,
-    ...shadows.card,
-  },
-  pressed: { opacity: 0.84, transform: [{ scale: 0.99 }] },
-  headerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  row: { paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12 },
+  pressed: { opacity: 0.72 },
   avatar: {
     width: 40,
     height: 40,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 8,
-    backgroundColor: colors.surface.tint,
+    borderRadius: 20,
   },
-  avatarText: {
-    ...typography.p,
-    ...fontVariants.inter.bold,
-    color: colors.brand.primary,
+  initials: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 18,
+    lineHeight: 24,
+    color: colors.text.onBrand,
   },
-  identity: { flex: 1, minWidth: 0, gap: 2 },
+  texts: { flex: 1, minWidth: 0, gap: 4 },
   name: {
-    ...typography.h6,
-    ...fontVariants.inter.bold,
-    color: colors.text.primary,
+    ...fontVariants.inter.semiBold,
+    fontSize: 16,
+    lineHeight: 22,
+    color: colors.palette.grey[900],
   },
+  nameInactive: { color: colors.palette.grey[500] },
   meta: {
-    ...typography.p,
     ...fontVariants.inter.regular,
-    color: colors.text.secondary,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[500],
   },
-  footerRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  badge: { minHeight: 22, paddingVertical: 2 },
+  situation: { flexDirection: "row", alignItems: "center", gap: 8 },
+  badge: { minHeight: 0, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
+  badgeText: { fontSize: 11, lineHeight: 16 },
   property: {
-    ...typography.small,
     ...fontVariants.inter.regular,
-    flex: 1,
-    color: colors.text.subtle,
+    flexShrink: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[600],
   },
 });

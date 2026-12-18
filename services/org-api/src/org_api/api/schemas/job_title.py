@@ -12,7 +12,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from org_api.api.schemas.listing import PAGE_SIZE_MAX, SortOrder
 from org_api.application.ports.job_title_repository import JobTitleSortBy
-from org_api.domain.job_title import JobTitleData, JobTitleStatus
+from org_api.domain.job_title import JobTitleData
+from org_api.domain.status_filter import StatusFilter
 
 
 class JobTitleInput(BaseModel):
@@ -77,7 +78,7 @@ class JobTitleListQuery(BaseModel):
     pageSize: int = Field(default=20, ge=1, le=PAGE_SIZE_MAX)
     sortBy: JobTitleSortBy = JobTitleSortBy.NAME
     sortOrder: SortOrder = SortOrder.ASC
-    status: JobTitleStatus | None = None
+    status: StatusFilter | None = None
     search: str | None = None
     sectorType: SectorTypeFilter | None = None
     descendantOf: str | None = Field(default=None, min_length=1)

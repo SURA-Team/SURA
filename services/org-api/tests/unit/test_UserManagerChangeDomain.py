@@ -7,6 +7,8 @@ responsavel pelo destino e transferencia na mesma propriedade.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import replace
 from datetime import UTC, datetime
 
@@ -17,6 +19,7 @@ from org_api.domain.property_managers import PropertyManagerAssignment
 from org_api.domain.user_manager_change import (
     PrimaryManagerBlock,
     PrimaryManagerReplacement,
+    SectorManagerChangeEffect,
     UserIsLastPropertyManagerError,
     UserIsPrimaryPropertyManagerError,
     UserManagerChange,
@@ -230,8 +233,21 @@ def test_TransferenciaDeQuemNaoRespondePelaOrigemNaoMudaNada() -> None:
         (_change(A, TRANSFER, "p2", "inexistente"), None, "destinationPropertyId"),
         (_change(A, INACTIVATION, "p2", None), None, "originPropertyId"),
         (_change(A, INACTIVATION, None, "p1"), None, "destinationPropertyId"),
+        # SPEC-009, research D3: o setor de destino so vale na transferencia.
+        (
+            replace(_change(A, INACTIVATION, None, None), destination_sector_id="s-1"),
+            None,
+            "destinationSectorId",
+        ),
     ],
-    ids=["sem-origem", "sem-destino", "destino-inexistente", "inativacao-com-origem", "inativacao-com-destino"],
+    ids=[
+        "sem-origem",
+        "sem-destino",
+        "destino-inexistente",
+        "inativacao-com-origem",
+        "inativacao-com-destino",
+        "inativacao-com-setor-de-destino",
+    ],
 )
 def test_OrigemEDestinoConformeOTipoDaOperacao(
     change: UserManagerChange, destination: Property | None, field: str
@@ -266,8 +282,34 @@ def test_ResultadoVaiEVoltaDoFormatoDoContrato() -> None:
         "warnings": [
             {"code": "PROPERTY_MANAGERS_LIMIT_REACHED", "propertyId": "p5", "propertyName": "Hotel p5"}
         ],
+        "sectorEffects": [],
     }
     assert UserManagerChangeResult.from_dict(data) == computed.result
+
+
+def test_EfeitosNoSetorVaoEVoltamDoFormatoDoContrato() -> None:
+    result = UserManagerChangeResult(
+        user_id=A,
+        kind=TRANSFER,
+        sector_effects=(
+            SectorManagerChangeEffect("p2", "s-1", "ended", "user-d"),
+            SectorManagerChangeEffect("p2", "s-2", "ended"),
+        ),
+    )
+
+    data = result.to_dict()
+
+    assert data["sectorEffects"] == [
+        {"propertyId": "p2", "sectorId": "s-1", "change": "ended", "newPrimaryUserId": "user-d"},
+        {"propertyId": "p2", "sectorId": "s-2", "change": "ended"},
+    ]
+    assert UserManagerChangeResult.from_dict(data) == result
+
+
+def test_ResultadoGravadoAntesDaSpec009NaoTemEfeitosNoSetor() -> None:
+    data = {"userId": A, "kind": "transfer", "effects": [], "warnings": []}
+
+    assert UserManagerChangeResult.from_dict(data).sector_effects == ()
 
 
 def test_ResumoIdentificaSoAOperacao() -> None:
@@ -281,3 +323,16 @@ def test_ResumoIdentificaSoAOperacao() -> None:
     assert one.request_hash() != _change(B, INACTIVATION).request_hash()
     assert one.request_hash() != _change(A, TRANSFER, "p1", "p2").request_hash()
     assert _change(A, TRANSFER, "p1", "p2").request_hash() != _change(A, TRANSFER, "p1", "p3").request_hash()
+
+
+def test_ResumoIncluiOSetorDeDestinoQuandoInformado() -> None:
+    # DEC-058, q3: a mesma chave com outro setor de destino e outra operacao (conflito).
+    to_s1 = replace(_change(A, TRANSFER, "p1", "p2"), destination_sector_id="s-1")
+    to_s2 = replace(to_s1, destination_sector_id="s-2")
+
+    assert to_s1.request_hash() != to_s2.request_hash()
+    assert to_s1.request_hash() != _change(A, TRANSFER, "p1", "p2").request_hash()
+    # Sem o setor, o resumo continua o de antes, sem a chave `destinationSectorId`.
+    canonical = {"userId": A, "kind": "transfer", "originPropertyId": "p1", "destinationPropertyId": "p2"}
+    encoded = json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    assert _change(A, TRANSFER, "p1", "p2").request_hash() == hashlib.sha256(encoded).hexdigest()

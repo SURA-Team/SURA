@@ -1,97 +1,288 @@
-import { StyleSheet, Text, View } from "react-native";
-import ChipGroup from "@/components/ui/ChipGroup";
-import FilterPanel from "@/components/ui/FilterPanel";
+import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import BottomSheet from "@/components/ui/BottomSheet";
+import Icon from "@/components/ui/Icon";
+import InlineSelect from "@/components/ui/InlineSelect";
 import TextField from "@/components/ui/TextField";
-import { STATUS_FILTER_OPTIONS } from "@/features/users/user-presentation";
+import UserActionButton from "@/features/users/components/UserActionButton";
 import { maskDate } from "@/features/users/invitation-form-model";
-import { colors, fontVariants, typography } from "@/theme";
+import {
+  EMPTY_USER_FILTERS,
+  INVALID_PERIOD_MESSAGE,
+  formatClearFiltersLabel,
+  formatPreviewLabel,
+  toServiceFilters,
+} from "@/features/users/user-list-model";
+import { STATUS_FILTER_OPTIONS } from "@/features/users/user-presentation";
+import useDebouncedValue from "@/hooks/useDebouncedValue";
+import { colors, fontVariants } from "@/theme";
 
-const withAll = (label, items = []) => [
-  { label, value: "" },
-  ...items.map((item) => ({ label: item.name, value: item.id })),
+const SELECT_FIELDS = [
+  ["propertyId", "Propriedade", "Todas as propriedades", "properties"],
+  ["sectorId", "Setor", "Todos os setores", "sectors"],
+  ["jobTitleId", "Cargo", "Todos os cargos", "jobTitles"],
 ];
 
+const DATE_FIELDS = [
+  ["createdFrom", "De"],
+  ["createdTo", "Até"],
+];
+
+const NO_PREVIEW = Object.freeze({ key: null, total: null });
+
+const isNull = (value) => value === null;
+
+function StatusChips({ value, onChange }) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>Situação</Text>
+      <View accessibilityLabel="Situação" accessibilityRole="radiogroup" style={styles.chips}>
+        {STATUS_FILTER_OPTIONS.map((option) => {
+          const selected = option.key === value;
+
+          return (
+            <Pressable
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selected }}
+              key={option.key}
+              onPress={() => onChange(option.key)}
+              style={({ pressed }) => [
+                styles.chip,
+                selected && styles.chipSelected,
+                pressed && styles.pressed,
+              ]}
+            >
+              {selected ? <Icon color={colors.brand.primary} name="check" size={16} /> : null}
+              <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                {option.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 /**
- * "Filtrar usuários" (USR 01.1 e USR 01.7) sobre o `FilterPanel`, com a
- * situação em chips antes dos seletores e o período de cadastro depois deles.
- * `values` é o rascunho; a lista só muda em `onApply`. As datas ficam como
- * digitadas (`dd/mm/aaaa`).
+ * "Filtrar usuários" (USR 15.06 a 15.08): situação, propriedade, setor, cargo e
+ * período de cadastro. A folha guarda o rascunho, que começa nos filtros
+ * aplicados a cada abertura; a lista só muda em `onApply`. Fechar descarta.
  *
- * @param {{ properties, sectors, jobTitles }} options opções ativas.
- * @param {string} [dateError] erro do período, abaixo dos campos de data.
+ * "Ver N usuários" mostra quantos a lista terá, contados depois de uma pausa na
+ * edição. Com o período inválido, nada é consultado nem aplicado.
+ *
+ * @param {object} applied filtros aplicados, no formato de `EMPTY_USER_FILTERS`.
+ * @param {{ properties?, sectors?, jobTitles? }} [options] opções ativas. A que
+ *   faltar é de uma consulta que a pessoa não pode fazer, e o campo não aparece;
+ *   sem `options`, ainda carregando, aparecem todos.
+ * @param {(filters: object) => Promise<number>} countUsers total com os filtros
+ *   do `listUsers`; memorizado com `useCallback`.
  */
 export default function UserFilterPanel({
-  values,
+  visible,
+  applied,
   options,
-  dateError,
-  onChange,
-  onClear,
+  countUsers,
   onApply,
+  onClose,
 }) {
-  const fields = [
-    ["sectorId", "Setor", withAll("Todos os setores", options?.sectors)],
-    ["jobTitleId", "Cargo", withAll("Todos os cargos", options?.jobTitles)],
-    ["propertyId", "Propriedade", withAll("Todas as propriedades", options?.properties)],
-  ].map(([key, label, items]) => ({ key, label, options: items, placeholder: items[0].label }));
+  const [wasVisible, setWasVisible] = useState(false);
+  const [draft, setDraft] = useState(applied);
+  const [openSelect, setOpenSelect] = useState(null);
+  // A data incompleta só é recusada ao aplicar, para o erro não aparecer a cada
+  // dígito.
+  const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [preview, setPreview] = useState(NO_PREVIEW);
+
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) {
+      setDraft(applied);
+      setOpenSelect(null);
+      setHasSubmitted(false);
+      setPreview(NO_PREVIEW);
+    }
+  }
+
+  const { filters, error, fields = [] } = toServiceFilters(draft);
+  const shownError = error === INVALID_PERIOD_MESSAGE || hasSubmitted ? error : undefined;
+
+  const previewKey = visible && filters ? JSON.stringify(filters) : null;
+  const countedKey = useDebouncedValue(previewKey, undefined, { isImmediate: isNull });
+
+  useEffect(() => {
+    if (countedKey === null) return undefined;
+
+    let isCurrent = true;
+    const show = (total) => {
+      if (isCurrent) setPreview({ key: countedKey, total });
+    };
+    countUsers(JSON.parse(countedKey)).then(show, () => show(null));
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [countUsers, countedKey]);
+
+  // Com o período inválido, o botão mantém o último total (USR 15.08).
+  const total = previewKey === null || preview.key === previewKey ? preview.total : null;
+
+  function change(key, value) {
+    setDraft((current) => ({ ...current, [key]: value }));
+    setHasSubmitted(false);
+  }
+
+  function clear() {
+    setDraft(EMPTY_USER_FILTERS);
+    setOpenSelect(null);
+    setHasSubmitted(false);
+  }
+
+  function apply() {
+    if (error) setHasSubmitted(true);
+    else onApply(draft);
+  }
 
   return (
-    <FilterPanel
-      fields={fields}
-      leading={
-        <ChipGroup
-          label="Status"
-          onChange={(key) => onChange("statusKey", key)}
-          options={STATUS_FILTER_OPTIONS}
-          value={values.statusKey}
-        />
+    <BottomSheet
+      footer={
+        <>
+          <UserActionButton label={formatPreviewLabel(total)} onPress={apply} primary />
+          <Pressable
+            accessibilityRole="button"
+            onPress={clear}
+            style={({ pressed }) => [styles.clear, pressed && styles.pressed]}
+          >
+            <Text style={styles.clearText}>{formatClearFiltersLabel(draft)}</Text>
+          </Pressable>
+        </>
       }
-      onApply={onApply}
-      onChange={onChange}
-      onClear={onClear}
+      onClose={onClose}
       title="Filtrar usuários"
-      values={values}
+      visible={visible}
     >
-      <View style={styles.dates}>
-        <Text style={styles.label}>Data de cadastro</Text>
-        <View style={styles.dateRow}>
-          {[
-            ["createdFrom", "De"],
-            ["createdTo", "Até"],
-          ].map(([key, label]) => (
-            <TextField
-              key={key}
-              keyboardType="number-pad"
-              label={label}
-              maxLength={10}
-              onChangeText={(text) => onChange(key, maskDate(text))}
-              placeholder="dd/mm/aaaa"
-              style={styles.dateField}
-              value={values[key]}
-            />
-          ))}
+      <StatusChips onChange={(key) => change("statusKey", key)} value={draft.statusKey} />
+
+      {SELECT_FIELDS.filter(([, , , optionsKey]) => !options || options[optionsKey]).map(
+        ([key, label, allLabel, optionsKey]) => (
+          <InlineSelect
+            isOpen={openSelect === key}
+            key={key}
+            label={label}
+            labelStyle={styles.label}
+            onChange={(value) => change(key, value)}
+            onOpenChange={(isOpen) => setOpenSelect(isOpen ? key : null)}
+            options={[
+              { label: allLabel, value: "" },
+              ...(options?.[optionsKey] ?? []).map(({ id, name }) => ({ label: name, value: id })),
+            ]}
+            placeholder={allLabel}
+            selectStyle={styles.select}
+            textStyle={styles.selectText}
+            value={draft[key]}
+          />
+        ),
+      )}
+
+      <View style={styles.period}>
+        <View style={styles.dates}>
+          {DATE_FIELDS.map(([key, label]) => {
+            const isInvalid = Boolean(shownError) && fields.includes(key);
+
+            // O erro é um só, abaixo das duas datas (USR 15.08).
+            return (
+              <TextField
+                accessibilityHint={isInvalid ? shownError : undefined}
+                accessibilityLabel={`Data de cadastro, ${label.toLowerCase()}`}
+                inputStyle={[styles.dateInput, isInvalid && styles.dateInputInvalid]}
+                key={key}
+                keyboardType="number-pad"
+                label={label}
+                labelStyle={styles.label}
+                maxLength={10}
+                onChangeText={(text) => change(key, maskDate(text))}
+                placeholder="dd/mm/aaaa"
+                style={styles.date}
+                value={draft[key]}
+              />
+            );
+          })}
         </View>
-        {dateError ? (
-          <Text accessibilityLiveRegion="polite" style={styles.errorText}>
-            {dateError}
-          </Text>
+        {shownError ? (
+          <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.error}>
+            <Icon color={colors.wireframe.alertErrorText} name="alert-circle" size={16} />
+            <Text style={styles.errorText}>{shownError}</Text>
+          </View>
         ) : null}
       </View>
-    </FilterPanel>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
+  field: { gap: 6 },
   label: {
-    ...typography.label,
     ...fontVariants.inter.semiBold,
-    color: colors.text.input,
+    fontSize: 13,
+    lineHeight: 19,
+    letterSpacing: 0,
+    textTransform: "uppercase",
+    color: colors.palette.grey[600],
   },
-  dates: { gap: 8 },
-  dateRow: { flexDirection: "row", gap: 12 },
-  dateField: { flex: 1 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: {
+    minHeight: 44,
+    paddingHorizontal: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderWidth: 1,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 999,
+    backgroundColor: colors.surface.default,
+  },
+  chipSelected: {
+    borderColor: colors.brand.primary,
+    backgroundColor: colors.palette.primary[50],
+  },
+  chipText: {
+    ...fontVariants.inter.medium,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.palette.grey[600],
+  },
+  chipTextSelected: { color: colors.brand.primary },
+  select: { minHeight: 50, paddingHorizontal: 14, borderWidth: 1 },
+  selectText: {
+    fontSize: 16,
+    lineHeight: 22,
+    color: colors.palette.grey[900],
+  },
+  period: { gap: 6 },
+  dates: { flexDirection: "row", gap: 10 },
+  date: { flex: 1, minWidth: 0 },
+  dateInput: { height: 50, borderRadius: 12, fontSize: 16, color: colors.palette.grey[900] },
+  // A borda cresce para dentro: o texto não se move.
+  dateInputInvalid: {
+    paddingHorizontal: 13,
+    borderWidth: 2,
+    borderColor: colors.wireframe.alertErrorText,
+  },
+  error: { flexDirection: "row", alignItems: "center", gap: 6 },
   errorText: {
-    ...typography.small,
     ...fontVariants.inter.regular,
-    color: colors.status.dangerText,
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.wireframe.alertErrorText,
   },
+  clear: { height: 48, alignItems: "center", justifyContent: "center" },
+  clearText: {
+    ...fontVariants.inter.semiBold,
+    fontSize: 16,
+    lineHeight: 20,
+    color: colors.brand.primary,
+  },
+  pressed: { opacity: 0.72 },
 });
