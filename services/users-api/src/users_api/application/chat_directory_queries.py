@@ -45,6 +45,7 @@ class ChatDirectoryQueries:
         page_size: int,
         property_id: str | None = None,
         exclude_chat_permission: str | None = None,
+        sector_ids: tuple[str, ...] | None = None,
     ) -> ChatDirectoryPage:
         """Pagina dos usuarios `active`, ordenados pelo nome e, no empate, pelo `id`.
 
@@ -58,9 +59,15 @@ class ChatDirectoryQueries:
         `exclude_chat_permission` tira, antes da paginacao, quem tem aquele codigo `chat.*`
         sem escopo em `chat_permissions`, para as paginas ficarem cheias (SPEC-023, R9).
         O prefixo e conferido pela rota.
+
+        `sector_ids`, so com `property_id` (conferido pela rota), deixa so os ativos cujo
+        setor do vinculo oficial vigente e um dos informados (SPEC-038, D3).
         """
 
         entries = list(self._directory.list_active(property_id))
+        if sector_ids is not None:
+            wanted = frozenset(sector_ids)
+            entries = [entry for entry in entries if entry.sector_id in wanted]
         if exclude_chat_permission is not None:
             entries = [
                 entry

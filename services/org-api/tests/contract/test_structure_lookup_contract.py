@@ -268,7 +268,7 @@ def test_IdentificadorCom64CaracteresEAceito(
 
 
 def _use_environment(env: str) -> None:
-    settings = load_org_settings({"SURA_ENV": env})
+    settings = load_org_settings({"SURA_ENV": env, "SERVICE_CLIENT_SECRET": "segredo-de-teste"})
     verifier = ServiceTokenVerifier(
         fetch_jwks=ISSUER.jwks, issuer=settings.jwt_issuer, audience=SERVICE_IDENTIFIER
     )

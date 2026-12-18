@@ -30,6 +30,7 @@ CONTRACT_SERVICE_IDENTIFIERS = {
     "arquivos",
     "chat",
     "gerenciamento-de-tarefas",
+    "notificacoes",
 }
 
 

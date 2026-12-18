@@ -365,7 +365,9 @@ nada:
 | Sem `etag` | 428 `PRECONDITION_REQUIRED` |
 | `etag` de uma versão anterior (outra substituição antes) | 412 `PRECONDITION_FAILED` |
 | `sectorIds` ausente, com item que não é texto ou com id inexistente | 400 `VALIDATION_ERROR`, `details.field: "sectorIds"` |
-| Retirar setor com colaboradores em alguma propriedade do tipo | 409 `SECTOR_HAS_LINKED_USERS`, com `details.sectors[].properties[]` (`id`, `name`, `linkedUsersCount`, `pendingInvitationsCount`) |
+| Retirar setor com colaboradores em alguma propriedade do tipo (só o setor que já estava no tipo nas fixtures; o incluído durante a execução não tem usuários nas propriedades do tipo e é retirado) | 409 `SECTOR_HAS_LINKED_USERS`, com `details.sectors[].properties[]` (`id`, `name`, `linkedUsersCount`, `effects.pendingInvitationsCount`) e o total da operação em `details.effects.pendingInvitationsCount` |
+| Retirar setor só com convites pendentes (`MOCK_TYPE_SECTOR_PENDING_INVITATIONS`) | Grava a retirada: convites não impedem (TASK-DOC-066) |
+| Retirar Jurídico da Sede (`MOCK_TYPE_SECTORS_UNAVAILABLE`) | 503 `SERVICE_UNAVAILABLE`, como o Serviço de Usuários fora do ar |
 
 Só setores com zero colaboradores (Qualidade e Marketing) podem ser retirados de
 um tipo; para exercitar a retirada, inclua Qualidade e depois a retire.
@@ -426,12 +428,13 @@ a lista só para leitura; a alteração fica em Vínculos → Setores (TASK-ORG-
 | Sem `etag` / `etag` desatualizado | 428 / 412 |
 | Setor inativo | 409 `SECTOR_ALREADY_INACTIVE` |
 | Cargo inexistente, ou inativo que ainda não estava na lista | 400 `VALIDATION_ERROR`, `details.field: "jobTitleIds"` |
-| Retirar, de setor com colaboradores, cargo com ocupantes ou convites (`MOCK_JOB_TITLE_LINKED_USERS`) | 409 `JOB_TITLE_HAS_LINKED_USERS`, com `details.jobTitles[]` |
+| Retirar, de setor com colaboradores, cargo com ocupantes (`MOCK_JOB_TITLE_LINKED_USERS`) | 409 `JOB_TITLE_HAS_LINKED_USERS`, com `details.jobTitles[]` (`id`, `name`, `linkedUsersCount`, `effects.pendingInvitationsCount`) e o total em `details.effects.pendingInvitationsCount`; cargo só com convites, como o Concierge na Recepção, é retirado |
+| Retirar Auxiliar de Copa da Copa (`MOCK_SECTOR_JOB_TITLES_UNAVAILABLE`) | 503 `SERVICE_UNAVAILABLE` |
 
 A lista gravada vale para o filtro `sectorType` de `listJobTitles`.
 
-Para ver a retirada bloqueada em Vínculos → Setores, desmarque Recepcionista ou
-Concierge na Recepção. Para ver o conflito (412), grave a lista de outro
+Para ver a retirada bloqueada em Vínculos → Setores, desmarque Recepcionista na
+Recepção. Para ver o conflito (412), grave a lista de outro
 aparelho, ou pelo serviço, com a tela aberta.
 
 ### Cargos (TASK-ORG-006 e TASK-ORG-013)
@@ -674,6 +677,11 @@ contrato ele é resolvido pelo Serviço de Usuários e pode não vir, e então a
 mostra só a data.
 Os arquivos da base inicial têm `sizeBytes` de 2,4 MB, e os enviados guardam o
 tamanho informado no `createFile`.
+O `createFile` aceita o `uploadBatchId` opcional (SPEC-040): valor que não é
+texto, ou texto vazio, recebe 400 `VALIDATION_ERROR` com `details.field =
+uploadBatchId`. O mock o guarda à parte, sem devolvê-lo nas respostas;
+`getMockUploadBatchId(fileId)` o mostra aos testes. O mock de Arquivos não cria
+avisos na central.
 
 ### Chat (SPEC-022, SPEC-024 e SPEC-032)
 
@@ -796,11 +804,12 @@ fazem um colega receber e ler, e `setMockConversationRequestPending` deixa a
 conversa 1 pra 1 em Solicitações para ele: quem enviou recebe
 `viewer.awaitingCounterpartAcceptance` e vê só "entregue" até o aceite.
 
-### Tarefas (SPEC-035, SPEC-036 e SPEC-039)
+### Tarefas (SPEC-035, SPEC-036, SPEC-038 e SPEC-039)
 
 `src/services/tasks/tasks-service.js` segue `createTask`, `getTask`,
 `listAssigneeOptions`, `listMyTasks`, `updateTask`, `changeTaskStatus`,
-`returnTask`, `deleteTask`, `searchTasks` e `listSearchAssignees` do
+`returnTask`, `deleteTask`, `getTeamAccess`, `getTeamPanel`,
+`listTeamMemberTasks`, `searchTasks` e `listSearchAssignees` do
 [Contrato OpenAPI de Gerenciamento de Tarefas](../../../docs/04-contratos/openapi/gerenciamento-de-tarefas.openapi.yaml),
 com a chave do pedido (`Idempotency-Key`), a versão da tarefa (`If-Match`) nas
 alterações e o contexto de quem pergunta
@@ -839,6 +848,18 @@ guarda as criadas em memória:
   alterações respondem sem as pessoas.
 - **Versão:** cada alteração soma 1 à `version`. O pedido que não muda nada
   devolve a tarefa sem somar.
+- **Painel da equipe (SPEC-038):** `gestor@sura.test` é gestor dos setores do
+  Hotel de Manaus (propriedade 4) que têm gente nas fixtures de usuários
+  (Recepção, Governança, Copa e Manutenção) e da Recepção da propriedade 8, de
+  outra propriedade: o painel mostra o filtro, e quem é da propriedade 8 vem com
+  `canAssign` falso. `gestor-setor@sura.test` é gestor só do Financeiro da
+  propriedade 1, sem filtro. As demais contas não são gestor de ninguém. A
+  equipe são os usuários ativos das fixtures nessas unidades. Os indicadores e
+  os números de cada pessoa contam as tarefas atribuídas a ela por outra pessoa,
+  sem lembretes, devolvidas nem excluídas; como o mock começa sem tarefas, o
+  painel abre zerado até `gestor@sura.test` atribuir uma tarefa a alguém da
+  equipe. O gestor lê, pelo painel, as tarefas das pessoas da equipe; as
+  alterações dele numa tarefa que não criou respondem 409.
 - **Busca:** `searchTasks` procura o texto no título e na descrição, sem acento
   e sem caixa, pelo começo das palavras, só no que quem pede vê, com os filtros
   de status, responsável e prazo e a ordem do servidor (abertas pelo prazo, sem
@@ -861,11 +882,55 @@ guarda as criadas em memória:
 | Ação que não cabe | O responsável edita a tarefa que outra pessoa criou; excluir tarefa que não é lembrete; devolver lembrete | HTTP 409 `TASK_ACTION_NOT_ALLOWED` |
 | Edição sem campo | Enviar `updateTask` com o corpo vazio | HTTP 400 `VALIDATION_ERROR`, `details.reason = empty_update` |
 | Tarefa devolvida | `returnTask` com o motivo | Sem corpo; quem devolveu deixa de ver a tarefa (404), e quem criou a vê em Enviadas com `returned` |
+| Quem não é gestor | `getTeamPanel` ou `listTeamMemberTasks` com uma conta que não é gestor | HTTP 403 `TASK_TEAM_NOT_MANAGER`, `details` vazio; `getTeamAccess` responde `isManager: false` |
+| Unidade que não é do gestor | `getTeamPanel` com `propertyId` ou `sectorId` de outra unidade | HTTP 400 `VALIDATION_ERROR` no campo |
+| Pessoa fora da equipe | `listTeamMemberTasks` de quem não é da equipe | HTTP 404 `TASK_NOT_FOUND` |
+| Gestor altera tarefa da equipe | `updateTask`, `changeTaskStatus` ou `returnTask` do gestor numa tarefa que ele não criou | HTTP 409 `TASK_ACTION_NOT_ALLOWED` |
+| Equipe sem ninguém | `setTasksMockScenario("empty")` | `getTeamPanel` com `members` vazio |
+| Falha ao carregar o painel | `setTasksMockScenario("error")` | HTTP 503 em `getTeamPanel` |
 | Busca com uma letra | `searchTasks` com `q` de 1 caractere | HTTP 400 `VALIDATION_ERROR`, `details.field = q` |
 | Busca sem texto e sem filtro | `searchTasks` sem parâmetros | HTTP 400 `VALIDATION_ERROR`, `details.reason = required` |
 | Prazo rápido com período | `due` junto com `dueFrom` ou `dueTo` | HTTP 400 `VALIDATION_ERROR`, `details.field = due` |
 | Busca da equipe | `searchTasks` com `scope = team` | HTTP 403 `TASK_TEAM_NOT_MANAGER` |
 | Falha da busca | `setTasksMockScenario("error")` | HTTP 503 em `searchTasks` |
+
+### Notificações (SPEC-040)
+
+`src/services/notifications/notifications-service.js` segue as sete operações
+públicas do
+[Contrato OpenAPI de Notificações](../../../docs/04-contratos/openapi/notificacoes.openapi.yaml).
+O mock (`notifications-service.mock.js`) guarda em memória uma central por
+colaborador (`{ userId }` de quem pergunta) e os aparelhos registrados:
+
+- **Avisos iniciais:** cada conta recebe, na primeira leitura, uma cópia dos
+  avisos de `src/services/mocks/fixtures/notifications-fixtures.js`: dois de
+  hoje, não lidos (arquivo liberado e convite cancelado), e três de ontem e de dias antes,
+  já lidos (arquivo recusado, foto de perfil recusada e um arquivo que não existe
+  mais, cujo toque abre o NOTIF 40.10). As datas contam do momento da leitura, e
+  os textos são os do catálogo do
+  [modelo de dados da SPEC-040](../../../specs/040-notificacoes-do-sura/data-model.md).
+  O convite cancelado existe só no mock: o `users-api` ainda não o publica
+  (história 3 da SPEC-040, que espera a SPEC-010). O toque nele só o marca como
+  lido, e a central continua aberta. Os avisos do mock não trazem `groupId`.
+- **Lido:** idempotente; o aviso de outra conta é ignorado sem erro. A resposta
+  traz o `unreadCount` atualizado.
+- **Aparelho:** um registro por `deviceIdentifier`; o mesmo token em outro
+  aparelho substitui o anterior. `getMockPushDevices()` mostra os registros.
+- **Push:** não há push no modo mock. `addMockNotification(userId, aviso)` põe
+  um aviso na central, como se o servidor o tivesse processado; serve aos testes.
+- **Variações:** `setNotificationsMockScenario("empty")` (central vazia),
+  `"error"` (HTTP 503) e `"offline"` (sem conexão, `status: 0`), até
+  `resetNotificationsMock()` ou `setNotificationsMockScenario(null)`.
+
+| Cenário | Como reproduzir | Resultado |
+| --- | --- | --- |
+| Lista de IDs vazia ou com mais de 100 | `markNotificationsAsRead({ notificationIds: [] })` | HTTP 400 `VALIDATION_ERROR`, `details.field = notificationIds` |
+| As duas formas juntas | Enviar `notificationIds` e `items` | HTTP 400 `VALIDATION_ERROR` |
+| Módulo desconhecido | `items.module` fora da lista | HTTP 400 `VALIDATION_ERROR`, `details.field = items.module` |
+| Plataforma inválida | `registerPushDevice` com `platform` diferente de `android` e `ios` | HTTP 400 `VALIDATION_ERROR`, `details.field = platform` |
+| Sem conexão | `setNotificationsMockScenario("offline")` | Falha de rede (`status: 0`); com a central já carregada, NOTIF 40.06; sem nada carregado, 40.07 |
+| Central vazia | `setNotificationsMockScenario("empty")` | Lista vazia e contador zero |
+| Serviço fora do ar | `setNotificationsMockScenario("error")` | HTTP 503 `SERVICE_UNAVAILABLE` |
 
 ## Organização do código
 
@@ -947,6 +1012,11 @@ src/services/tasks/
   tasks-service.api.js                implementação real (contrato de Gerenciamento de Tarefas)
   tasks-service.mock.js               implementação mockada
   tasks-types.js                      vocabulário do contrato (status, limites e códigos de erro)
+src/services/notifications/
+  notifications-service.js            fachada pública: escolhe entre API e mock
+  notifications-service.api.js        implementação real (contrato de Notificações)
+  notifications-service.mock.js       implementação mockada
+  notification-types.js               vocabulário do contrato (módulos, tipos, telas e limites)
 ```
 
 A decisão entre mock e API real acontece **apenas** em

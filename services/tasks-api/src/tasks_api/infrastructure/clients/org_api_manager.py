@@ -25,11 +25,17 @@ class OrgApiManagerClient:
         self._caller = caller
 
     def resolve(
-        self, property_id: str, sector_id: str | None, correlation_id: str | None
+        self,
+        property_id: str,
+        sector_id: str | None,
+        user_id: str | None,
+        correlation_id: str | None,
     ) -> ManagerResolution:
         params = {"propertyId": property_id}
         if sector_id is not None:
             params["sectorId"] = sector_id
+        if user_id is not None:
+            params["userId"] = user_id
         response = self._caller.get(
             RESOLVE_MANAGER_PATH, params=params, correlation_id=correlation_id
         )

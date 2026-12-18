@@ -220,6 +220,30 @@ services:
       retries: 5
       start_period: 10s
 
+  # Serviço de Notificações (SPEC-040), para quem consome antes do notifications-api.
+  mock-notificacoes:
+    image: stoplight/prism:5.14.2
+    command:
+      [
+        "mock",
+        "--host", "0.0.0.0",
+        "--port", "4010",
+        "/contratos/notificacoes.openapi.yaml"
+      ]
+    volumes:
+      - type: bind
+        source: ../../docs/04-contratos/openapi
+        target: /contratos
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4010/notifications/unread-summary', {headers: {authorization: 'Bearer healthcheck'}}).then(() => process.exit(0), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
   toxiproxy:
     image: ghcr.io/shopify/toxiproxy:2.12.0
     command: ["-host", "0.0.0.0", "-config", "/config/toxiproxy.json"]
@@ -233,6 +257,7 @@ services:
       - "127.0.0.1:8669:8669"
       - "127.0.0.1:8670:8670"
       - "127.0.0.1:8671:8671"
+      - "127.0.0.1:8672:8672"
     volumes:
       - ./mocks/toxiproxy.json:/config/toxiproxy.json:ro
     depends_on:
@@ -247,6 +272,8 @@ services:
       mock-chat:
         condition: service_healthy
       mock-tarefas:
+        condition: service_healthy
+      mock-notificacoes:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "/toxiproxy-cli", "list"]
@@ -290,6 +317,9 @@ services:
       # Chat: aviso syncChatMember depois do autocadastro, da transferencia e da
       # inativacao (SPEC-022). Para o mock pelo Toxiproxy, USERS_CHAT_API_BASE_URL no .env.
       CHAT_API_BASE_URL: ${USERS_CHAT_API_BASE_URL:-http://chat-api:8040/api/v1}
+      # Notificações: publicação dos avisos do pedido de envio pelo laço users-notifications
+      # (SPEC-040, D3). Para o mock pelo Toxiproxy, veja NOTIFICATIONS_API_BASE_URL no .env.
+      NOTIFICATIONS_API_BASE_URL: ${NOTIFICATIONS_API_BASE_URL:-http://notifications-api:8060/api/v1}
       # Sem e-mail no convite: o e-mail unico, com a senha e o link de download, e da
       # auth-api (ADR-026, TASK-USER-020).
     depends_on:
@@ -428,8 +458,15 @@ services:
     environment:
       SURA_ENV: ${SURA_ENV:-development}
       USERS_API_BASE_URL: http://users-api:8020/api/v1
+      # Com o segredo, o registro pede o token de serviço à auth-api (TASK-USER-034): o
+      # mesmo endereço do org-api; sem ele, o padrão do serviço é o localhost do contêiner.
+      AUTH_API_BASE_URL: ${ORG_AUTH_API_BASE_URL:-http://auth-api:8000/api/v1}
+      # Fora de local e test, o org-api não inicia sem o segredo (ADR-031, TASK-USER-034).
+      SERVICE_CLIENT_SECRET: ${ORG_SERVICE_CLIENT_SECRET:-}
     depends_on:
       users-api:
+        condition: service_healthy
+      auth-api:
         condition: service_healthy
     restart: "no"
 
@@ -447,6 +484,9 @@ services:
       USERS_API_BASE_URL: ${ORG_USERS_API_BASE_URL:-http://users-api:8020/api/v1}
       # Serviço de Arquivos real (TASK-INFRA-016), já sob /api/v1.
       FILES_API_BASE_URL: http://files-api:8030/api/v1
+      # Segredo do org-api para pedir o token de serviço à auth-api (ADR-031,
+      # TASK-USER-034). Com SURA_ENV=development, o org-api não inicia sem ele.
+      SERVICE_CLIENT_SECRET: ${ORG_SERVICE_CLIENT_SECRET:-}
     # A auth-api e o users-api são consultados a cada requisição: um deles fora do ar não
     # impede o org-api de subir (as operações respondem 503 até ele voltar).
     depends_on:
@@ -510,6 +550,9 @@ services:
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Defina S3_SECRET_ACCESS_KEY em infra/compose/.env}
       FILES_SCAN_BACKEND: simulated
       FILES_SCAN_SIMULATED_RESULT: ${FILES_SCAN_SIMULATED_RESULT:-approve}
+      # Notificações: publicação dos avisos do pedido de envio pelo laço files-notifications
+      # (SPEC-040, D3). Para o mock pelo Toxiproxy, veja NOTIFICATIONS_API_BASE_URL no .env.
+      NOTIFICATIONS_API_BASE_URL: ${NOTIFICATIONS_API_BASE_URL:-http://notifications-api:8060/api/v1}
     depends_on:
       postgres:
         condition: service_healthy
@@ -688,6 +731,20 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  # Preenchimento do texto buscável das mensagens antigas (SPEC-033, pesquisa R2), como o
+  # chat-message-purge, mas uma vez só: grava messages.search_text em lotes de
+  # CHAT_SEARCH_BACKFILL_BATCH_SIZE e termina. É idempotente; rodar de novo não muda nada.
+  chat-search-backfill:
+    build: *chat-api-build
+    command: ["python", "-m", "chat_api.jobs.backfill_search_text"]
+    environment:
+      <<: *chat-api-environment
+      CHAT_SEARCH_BACKFILL_BATCH_SIZE: ${CHAT_SEARCH_BACKFILL_BATCH_SIZE:-500}
+    depends_on:
+      chat-api-init:
+        condition: service_completed_successfully
+    restart: "no"
+
   # Gerenciamento de Tarefas (SPEC-035). As migrações rodam com o dono do banco,
   # sura_tarefas; o serviço usa sura_tarefas_app, que só tem as permissões dadas pela
   # migração (D12): por isso o tasks-api sobe só o uvicorn, sem o alembic do Dockerfile.
@@ -781,6 +838,137 @@ services:
         condition: service_healthy
     restart: "no"
 
+  # Serviço de Notificações (SPEC-040). Sem porta publicada: o acesso público é pelo
+  # gateway, na porta interna 8060, e a publicação (publishNotifications) só dentro da rede
+  # do Compose. O Dockerfile aplica as migrações antes de subir o uvicorn.
+  notifications-api:
+    build: &notifications-api-build
+      context: ../..
+      dockerfile: infra/docker/notifications-api.Dockerfile
+    environment: &notifications-api-environment
+      # A publicação dispensa o token de serviço só em local e test (ADR-031).
+      SURA_ENV: local
+      DATABASE_URL: postgresql+psycopg://sura_notificacoes:${NOTIFICACOES_DB_PASSWORD:?Defina NOTIFICACOES_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_notificacoes
+      # Padrão: os serviços reais. Para os mocks pelo Toxiproxy (ADR-021), que servem as
+      # rotas sem /api/v1, defina no .env NOTIFICATIONS_AUTH_API_BASE_URL e
+      # NOTIFICATIONS_USERS_API_BASE_URL (veja o .env.example).
+      AUTH_API_BASE_URL: ${NOTIFICATIONS_AUTH_API_BASE_URL:-http://auth-api:8000/api/v1}
+      USERS_API_BASE_URL: ${NOTIFICATIONS_USERS_API_BASE_URL:-http://users-api:8020/api/v1}
+      # Segredo de `notificacoes` para o token de serviço (ADR-031). Opcional em local.
+      SERVICE_CLIENT_SECRET: ${NOTIFICATIONS_SERVICE_CLIENT_SECRET:-}
+      # Sem credenciais do FCM e do APNs, o push é simulado (D9).
+      NOTIFICATIONS_FCM_PROJECT_ID: ${NOTIFICATIONS_FCM_PROJECT_ID:-}
+      NOTIFICATIONS_FCM_CLIENT_EMAIL: ${NOTIFICATIONS_FCM_CLIENT_EMAIL:-}
+      NOTIFICATIONS_FCM_PRIVATE_KEY: ${NOTIFICATIONS_FCM_PRIVATE_KEY:-}
+      NOTIFICATIONS_APNS_TEAM_ID: ${NOTIFICATIONS_APNS_TEAM_ID:-}
+      NOTIFICATIONS_APNS_KEY_ID: ${NOTIFICATIONS_APNS_KEY_ID:-}
+      NOTIFICATIONS_APNS_PRIVATE_KEY: ${NOTIFICATIONS_APNS_PRIVATE_KEY:-}
+      NOTIFICATIONS_APNS_BUNDLE_ID: ${NOTIFICATIONS_APNS_BUNDLE_ID:-}
+    # As dependências são consultadas a cada requisição: uma delas fora do ar não impede o
+    # notifications-api de subir (as operações que dependem dela respondem 503).
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth-api:
+        condition: service_started
+      users-api:
+        condition: service_started
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8060/health', timeout=2).read()\""
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # Despacho dos avisos que sobraram (SPEC-040, D4), como o tasks-assignee-reconciliation:
+  # uma passagem a cada NOTIFICATIONS_DISPATCH_INTERVAL_SECONDS. O despacho imediato
+  # depois do 202 entrega o resto; este laço pega o evento com Usuários fora do ar.
+  notifications-dispatch:
+    init: true
+    build: *notifications-api-build
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m notifications_api.jobs.dispatch_pending; sleep \"$${NOTIFICATIONS_DISPATCH_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *notifications-api-environment
+      NOTIFICATIONS_DISPATCH_INTERVAL_SECONDS: ${NOTIFICATIONS_DISPATCH_INTERVAL_SECONDS:-30}
+    depends_on:
+      notifications-api:
+        condition: service_healthy
+      users-api:
+        condition: service_started
+    restart: unless-stopped
+
+  # Guarda dos avisos (SPEC-040, D15), como o chat-message-purge: cada execução apaga os
+  # avisos e os eventos com mais de NOTIFICATIONS_RETENTION_DAYS dias e os aparelhos
+  # vencidos e termina, e o laço a repete a cada NOTIFICATIONS_PURGE_INTERVAL_SECONDS
+  # (1 dia). Depende só do banco, migrado pelo notifications-api ao subir.
+  notifications-purge:
+    init: true
+    build: *notifications-api-build
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m notifications_api.jobs.purge_expired; sleep \"$${NOTIFICATIONS_PURGE_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *notifications-api-environment
+      NOTIFICATIONS_PURGE_INTERVAL_SECONDS: ${NOTIFICATIONS_PURGE_INTERVAL_SECONDS:-86400}
+    depends_on:
+      notifications-api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Pedido de envio dos avisos de Usuários (SPEC-040, D3), como o notifications-dispatch:
+  # cada execução publica os pedidos vencidos no notifications-api e termina, e o laço a
+  # repete a cada USERS_NOTIFICATIONS_INTERVAL_SECONDS. Com o notifications-api fora do
+  # ar, o pedido volta na passagem seguinte.
+  users-notifications:
+    init: true
+    build: *users-api-build
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m users_api.jobs.publish_notifications; sleep \"$${USERS_NOTIFICATIONS_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *users-api-env
+      USERS_NOTIFICATIONS_INTERVAL_SECONDS: ${USERS_NOTIFICATIONS_INTERVAL_SECONDS:-30}
+    depends_on:
+      users-api-init:
+        condition: service_completed_successfully
+      notifications-api:
+        condition: service_started
+    restart: unless-stopped
+
+  # Pedido de envio dos avisos de Arquivos (SPEC-040, D3), como o users-notifications.
+  files-notifications:
+    init: true
+    build:
+      context: ../..
+      dockerfile: infra/docker/files-api.Dockerfile
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m files_api.jobs.publish_notifications; sleep \"$${FILES_NOTIFICATIONS_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *files-api-environment
+      FILES_NOTIFICATIONS_INTERVAL_SECONDS: ${FILES_NOTIFICATIONS_INTERVAL_SECONDS:-30}
+    depends_on:
+      # O files-api aplica as migrations ao subir.
+      files-api:
+        condition: service_healthy
+      notifications-api:
+        condition: service_started
+    restart: unless-stopped
+
   # Ponto de entrada único (TASK-INFRA-015): encaminha /api/v1/<recurso> ao
   # serviço dono. As rotas estão em gateway/nginx.conf.
   # Como as demais portas, só escuta em 127.0.0.1 por padrão: os serviços
@@ -820,6 +1008,9 @@ services:
         condition: service_started
       # E o tasks-api (SPEC-035).
       tasks-api:
+        condition: service_started
+      # E o notifications-api (SPEC-040).
+      notifications-api:
         condition: service_started
 
 # Sub-rede fixa, para o gateway ter IP fixo (SPEC-003, R8). Os IPs automáticos ficam

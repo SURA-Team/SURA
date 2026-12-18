@@ -145,6 +145,24 @@ Fachada dos serviços (escolhe a implementação)
   recusas (`GROUP_FAILURE`) ficam em `features/chat/group-model.js`, e as listas
   numeradas (diretório e participantes), em `features/chat/useNumberedPages.js`.
 
+- `src/app/notifications/index.jsx`: central de notificações
+  ([SPEC-040](../../../specs/040-notificacoes-do-sura/spec.md), NOTIF 40.03 a
+  40.07), aberta pelo sino do `AppHeader` (`NotificationBell`). A lista e as
+  ações ficam em `features/notifications/useNotificationCenter.js` e
+  `notification-list-model.js`. `unavailable.jsx` é o item que não está mais
+  disponível (NOTIF 40.10), e `profile-photo.jsx`, a foto de perfil recusada
+  aberta pelo aviso. Aberta pelo push agrupado, a central recebe `groupId` e
+  mostra primeiro os avisos desse grupo (NOTIF 40.09; DEC-115 q2). O aviso
+  cujo destino é a própria central, como o convite cancelado, só fica lido, e a
+  pessoa continua na central (DEC-115 q1).
+- `src/app/files/rejected.jsx`: arquivo recusado aberto pelo aviso (ARQ 01.21,
+  SPEC-040), sem consultar o arquivo, que já foi removido.
+- O aviso de notificações desligadas (NOTIF 40.11,
+  `features/notifications/components/NotificationsOffNotice`) aparece na lista do
+  Chat e na `home.jsx`, só com a permissão negada e fora da web.
+- `src/app/_layout.jsx` também instala o `NotificationsProvider` dentro do
+  `AuthProvider` e chama `useNotificationResponseRouting`, que abre o destino do
+  push tocado ou o guarda até o login.
 - `src/app/tasks/index.jsx`: Minhas tarefas (SPEC-036, TAR 36.01 a 36.10), com
   as abas Lembretes, Recebidas e Enviadas, os grupos por prazo e as concluídas
   recolhidas. O estado das abas e os textos do item ficam em
@@ -181,6 +199,25 @@ Fachada dos serviços (escolhe a implementação)
   lista, com o aviso em `LIST_NOTICE_OPTIONS`. Na devolvida, "Atribuir a outra
   pessoa" abre a edição já na escolha do responsável
   (`/tasks/[id]/edit?chooseAssignee=1`).
+- `src/app/tasks/team/index.jsx`: Painel da equipe (SPEC-038, TAR 38.01 a 38.10),
+  com os indicadores, as pessoas pelo nome e o filtro por propriedade e setor, que só
+  aparece para quem responde por mais de uma unidade. Os textos e as opções do filtro
+  ficam em `features/tasks/team/team-panel-model.js`, e a carga, em
+  `features/tasks/team/useTeamPanel.js`: recarrega quando a tela ganha o foco, mantém
+  os últimos números quando a atualização falha e volta a todas as unidades quando a
+  do filtro deixa de ser do gestor. Os números são os do servidor.
+- `src/app/tasks/team/[userId].jsx`: as tarefas de uma pessoa da equipe (TAR 38.11,
+  38.12 e 38.16), só para leitura. Usa a mesma lista por prazo de Minhas tarefas
+  (`features/tasks/components/TaskGroupList`) e o mesmo `useMyTasks`, com
+  `listTeamMemberTasks` no lugar de `listMyTasks`. O detalhe é o de
+  `src/app/tasks/[id]/index.jsx`, aberto com `?from=team`: sem papel na tarefa, o
+  gestor vê os dados e o aviso "Só para ver", sem nenhuma ação, e
+  `features/tasks/useConversationAbsence.js` pergunta ao Chat se ele participa da
+  conversa de origem.
+- "Atribuir tarefa" abre `src/app/tasks/new.jsx` com `?assigneeId=`. A rota leva só o
+  `id`; o nome, a foto e o cargo vão em memória
+  (`features/tasks/team/assign-target.js`). Sem eles, como depois de recarregar a
+  página na web, a tela abre na escolha do responsável.
 - `src/app/tasks/search.jsx`: busca de tarefas (SPEC-039, TAR 39.01 a 39.09,
   39.11 e 39.12), aberta pelo campo "Buscar tarefas" de Minhas tarefas. O pedido
   sai de `features/tasks/search/task-search-model.js`: o texto vai com 2 letras
@@ -286,7 +323,9 @@ componente (`<Nome>/index.jsx`):
   em `sector-dialogs.js`) e `job-titles` (`JobTitleCard` e `JobTitleDataFields`,
   com `job-title-presentation.js`, `job-title-form-model.js` e
   `job-title-dialogs.js`) e `links` (`LinkCard`, `LinkChecklist`,
-  `PermissionGroup`, `SelectionActions` e os estados de `LinkStates`, com as
+  `LinkBlockedItems`, `LinkToast`, `ParentJobTitlePicker`, `PermissionGroup`,
+  `SelectionActions` e os estados de `LinkStates`, com a árvore de cargos em
+  `job-title-tree.js`, a volta do cadastro em `item-handoff.js`, as
   permissões por tipo em `link-permissions.js` e `use-link-permissions.js`, os
   textos e regras em `link-messages.js`, os pop-ups em `link-dialogs.js`, os
   selos em `link-presentation.js`, as leituras completas das seleções em
@@ -544,6 +583,21 @@ também recebe HTTP 401.
   lacuna e conversa nova na lista) esperam a próxima interação. Com
   `EXPO_PUBLIC_USE_MOCKS=true`, o `WebSocket` dá lugar ao
   `MockRealtimeSocket` de `realtime-client.mock.js`.
+- `services/notifications/notifications-service.js`: fachada das sete operações
+  públicas do
+  [Contrato OpenAPI de Notificações](../../../docs/04-contratos/openapi/notificacoes.openapi.yaml)
+  (central, contadores, lido e registro do aparelho), com a API e o mock. Em
+  volta dela, na mesma pasta: `notifications-native.js` carrega o
+  `expo-notifications` só no Android e no iPhone; `push-registration.js` pede a
+  permissão e registra ou remove o token nativo; `notification-channels.js` cria
+  os dois canais do Android; `notification-handler.js` decide se o push com o app
+  aberto aparece; `notification-response.js` guarda e abre o aviso tocado; e
+  `notification-targets.js` confere o item no serviço do módulo antes de navegar
+  ([ADR-060](../../../docs/02-arquitetura/adrs/ADR-060-push-do-aplicativo-por-fcm-e-apns.md)
+  e plano da [SPEC-040](../../../specs/040-notificacoes-do-sura/plan.md)). O
+  estado fica no `NotificationsProvider` (resumo do sino, última lista da
+  central, permissão e registro), lido por `useNotifications`; as telas de item
+  informam o que está aberto por `useOpenNotificationItem`.
 - `services/service-mode.js`: único ponto de escolha entre implementação real e
   mockada.
 - `services/mocks/`: latência artificial e fixtures do modo mock.
@@ -588,6 +642,11 @@ ambiente.
 - `expo-local-authentication`, `expo-crypto`, `expo-network` e
   `expo-file-system` são módulos nativos: depois desta mudança o dev client
   precisa de um build novo.
+- `expo-notifications` (SPEC-040) é módulo nativo: depois desta mudança o dev
+  client precisa de um build novo. O push só chega com as contas do FCM e do
+  APNs, ainda `PENDENTE`. O `google-services.json` fica fora do repositório, e o
+  `app.json` ainda não aponta `android.googleServicesFile`: sem ele, o Android
+  não registra o aparelho (`isPushConfigured`). Na web não há push.
 - O cliente HTTP não implementa retry, exceto a repetição única depois de
   recuperar o acesso num HTTP 401.
 - Cores, tipografia e sombras reutilizadas entre componentes estão centralizadas

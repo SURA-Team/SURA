@@ -40,6 +40,7 @@ export const TASK_ERROR_CODES = Object.freeze({
   TASK_ACTION_NOT_ALLOWED: "TASK_ACTION_NOT_ALLOWED",
   PRECONDITION_FAILED: "PRECONDITION_FAILED",
   PRECONDITION_REQUIRED: "PRECONDITION_REQUIRED",
+  // SPEC-038: quem tem a permissão e não é gestor de ninguém (ADR-061, item 4).
   TASK_TEAM_NOT_MANAGER: "TASK_TEAM_NOT_MANAGER",
 });
 
@@ -58,6 +59,8 @@ export const ASSIGNEE_OPTIONS_PAGE_SIZE = 50;
 /** Tamanho do parâmetro `search` de `listAssigneeOptions`. */
 export const ASSIGNEE_SEARCH_MIN_LENGTH = 2;
 export const ASSIGNEE_SEARCH_MAX_LENGTH = 100;
+/** Página padrão de `listTeamMemberTasks` (SPEC-038), a mesma de `listMyTasks`. */
+export const TEAM_MEMBER_TASKS_PAGE_SIZE = MY_TASKS_PAGE_SIZE;
 
 // Busca (SPEC-039).
 

@@ -9,16 +9,19 @@ import logging
 from datetime import UTC, datetime
 
 import pytest
+from sura_common.service_auth import ServiceTokenVerifier
 
 from auth_api.application.service_client_registry import ServiceClientRegistry
 from auth_api.application.service_token_service import (
     SERVICE_TOKEN_TTL_SECONDS,
+    OwnServiceTokenSigner,
     ServiceAudienceNotRegisteredError,
     ServiceTokenFailedError,
     ServiceTokenService,
 )
 from auth_api.application.signing_keys import SigningKeySet, generate_private_key
 from auth_api.domain.audit import AuditEventType, AuditResourceType
+from auth_api.domain.service_client import AUTH_SERVICE_ID
 from auth_api.infrastructure.repositories import InMemoryAuditRepository
 
 SEGREDO = "segredo-do-usuarios-com-mais-de-32-caracteres"
@@ -179,3 +182,54 @@ def test_LogsDeEmissaoEDeRecusaSemSegredoHashChaveNemToken(
         for valor in proibidos:
             assert valor not in texto
         assert "BEGIN PRIVATE KEY" not in texto
+
+
+# --- Token da propria Auth API (DEC-118 q1; TASK-USER-034) -------------------------------
+
+
+def test_AssinaOProprioTokenComAChaveDosTokensDeServico(chaves: SigningKeySet) -> None:
+    # A Auth API chama as rotas internas do Servico de Usuarios com um token que ela mesma
+    # assina, sem pedido nem segredo (DEC-118 q1, Eduardo Kipper, 2026-12-15).
+    assinador = OwnServiceTokenSigner(signing_keys=chaves, issuer="sura-auth-api", clock=lambda: AGORA)
+
+    emitido = assinador.issue_own("usuarios", correlation_id=CORRELACAO)
+    cabecalho, carga, assinatura = emitido.token.split(".")
+    iat = int(AGORA.timestamp())
+
+    assert AUTH_SERVICE_ID == "autenticacao-e-acessos"
+    assert emitido.expires_in == SERVICE_TOKEN_TTL_SECONDS
+    assert _decode(cabecalho) == {"alg": "RS256", "typ": "JWT", "kid": chaves.kid}
+    assert _decode(carga) == {
+        "iss": "sura-auth-api",
+        "sub": "autenticacao-e-acessos",
+        "aud": "usuarios",
+        "tokenUse": "service",
+        "iat": iat,
+        "exp": iat + SERVICE_TOKEN_TTL_SECONDS,
+    }
+    assert chaves.verify(
+        chaves.kid,
+        f"{cabecalho}.{carga}".encode("ascii"),
+        base64.urlsafe_b64decode(assinatura + "=" * (-len(assinatura) % 4)),
+    )
+
+
+def test_OProprioTokenEAceitoPeloVerificadorDosServicos(chaves: SigningKeySet) -> None:
+    # O mesmo verificador que o Servico de Usuarios usa nas rotas internas (sura-common).
+    token = OwnServiceTokenSigner(signing_keys=chaves, issuer="sura-auth-api").issue_own("usuarios").token
+    verificador = ServiceTokenVerifier(
+        fetch_jwks=chaves.to_jwks, issuer="sura-auth-api", audience="usuarios"
+    )
+
+    assert verificador.verify(token) == "autenticacao-e-acessos"
+
+
+def test_OProprioTokenRecusaDestinoForaDoCadastro(chaves: SigningKeySet) -> None:
+    assinador = OwnServiceTokenSigner(signing_keys=chaves, issuer="sura-auth-api")
+
+    with pytest.raises(ServiceAudienceNotRegisteredError):
+        assinador.issue_own("servico-desconhecido")
+
+
+def test_OAssinadorNaoMostraAChaveNoRepr(chaves: SigningKeySet) -> None:
+    assert chaves.kid not in repr(OwnServiceTokenSigner(signing_keys=chaves, issuer="sura-auth-api"))

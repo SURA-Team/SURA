@@ -16,7 +16,7 @@ from sura_common.tracing import CORRELATION_ID_HEADER
 
 from tasks_api.api.dependencies import get_correlation_id
 from tasks_api.api.errors import register_error_handlers
-from tasks_api.api.routes import search, tasks
+from tasks_api.api.routes import search, tasks, team
 
 # Prefixo das rotas do contrato (`servers: /api/v1`, ADR-012).
 API_PREFIX = tasks.API_PREFIX
@@ -30,6 +30,8 @@ def create_app() -> FastAPI:
 
     application = FastAPI(title="S.U.R.A. Tasks API", version="0.0.1")
     register_error_handlers(application)
+    # O painel antes: `/tasks/team` nao pode cair em `/tasks/{taskId}` (SPEC-038).
+    application.include_router(team.router)
     # A busca antes: `/tasks/search` nao pode cair em `/tasks/{taskId}` (SPEC-039).
     application.include_router(search.router)
     application.include_router(tasks.router)

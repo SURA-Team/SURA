@@ -122,7 +122,18 @@ def test_gestor_so_e_resolvido_para_o_responsavel_inativado(scenario: Scenario) 
     scenario.use_case.run_pass(None)
 
     # So a tarefa 1; quem criou (ana) esta ativa, entao o gestor dela nao e pedido.
-    assert scenario.managers.calls == [("p-1", "s-1")]
+    assert scenario.managers.calls == [("p-1", "s-1", "bruno")]
+
+
+def test_principal_do_setor_inativado_passa_ao_principal_da_propriedade(
+    scenario: Scenario,
+) -> None:
+    # DEC-093: ele ainda consta como principal do setor, e nao e gestor de si mesmo.
+    scenario.managers.by_sector[("p-1", "s-1")] = "bruno"
+
+    scenario.use_case.run_pass(None)
+
+    assert scenario.task(1).assignee_id == "gestora"
 
 
 def test_usuarios_e_gestores_de_100_em_100() -> None:

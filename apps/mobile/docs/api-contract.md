@@ -354,7 +354,7 @@ As telas de setor da TASK-ORG-013 usam essas operações assim:
   A tela `/links/properties/[type]` usa as duas operações. Com HTTP
   409 `SECTOR_HAS_LINKED_USERS`, o pop-up cita os setores e as 3 primeiras
   propriedades de `details`, com as contagens não zeradas, e resume as demais
-  ("e mais N propriedades").
+  ("E mais N propriedades.").
 
 ### Vínculos
 
@@ -369,19 +369,29 @@ lista completa:
 | Perfis → permissões | `getRole` e `listPermissions` | `replaceRolePermissions` |
 
 - HTTP 412 ou 428 nos setores do tipo e nos cargos do setor: nada foi salvo, a
-  seleção fica na tela com o aviso "Esta lista foi alterada", e "Salvar" vira
-  "Recarregar", que lê a lista e o `ETag` atuais; o app não repete o envio.
-- `JOB_TITLE_HAS_LINKED_USERS` lista os cargos de `details.jobTitles`, com as
-  contagens; `SECTOR_ALREADY_INACTIVE` e o HTTP 400 aparecem acima da seleção.
+  seleção fica na tela com o aviso "Esta lista foi alterada", e "Salvar
+  alterações" vira "Atualizar e revisar", que lê a lista e o `ETag` atuais; o
+  app não repete o envio.
+- `SECTOR_HAS_LINKED_USERS` e `JOB_TITLE_HAS_LINKED_USERS` listam as
+  propriedades ou os cargos de `details`, com as contagens de usuários ativos,
+  e só "Entendi" (DEC-033 q5). Os convites pendentes não impedem: o pop-up diz
+  que eles serão cancelados, sem usar a quantidade de `details.effects`.
+  Esse formato de `details` é o do contrato; no modo API, depende do `org-api`
+  da SPEC-010. `SECTOR_ALREADY_INACTIVE` abre o pop-up "Este setor está
+  inativo", e o HTTP 400 aparece acima da seleção.
+- `replaceSectorJobTitles` com `jobTitleIds: []` só é enviado depois da
+  confirmação "O setor vai ficar sem cargos" (DEC-064 q2).
 - O campo "Cargo superior" não oferece o próprio cargo nem os cargos abaixo
   dele, lidos de `listJobTitles` com `descendantOf` (TASK-ORG-067).
 - `JOB_TITLE_HIERARCHY_CYCLE` e o `VALIDATION_ERROR` em `parentJobTitleId`
   aparecem no campo "Cargo superior". O ciclo só ocorre se a árvore mudar depois
-  que a tela carregou: o cargo recusado sai das opções, e o campo volta ao cargo
-  superior gravado.
+  que a tela carregou: a escolha fica no campo, com a mensagem, e o salvar fica
+  desabilitado até outra escolha (SPEC-008, FR-011).
 - `FORBIDDEN` na gravação abre "Sem permissão para esta ação", sem o nome da
-  permissão (ADR-019). HTTP 503 e as demais falhas mostram o erro de gravação
-  da seleção, e nada é dado como salvo.
+  permissão (ADR-019). Nos setores do tipo, nos cargos do setor e no cargo
+  superior, o HTTP 503 e a falta de resposta mostram um aviso com "Tentar
+  novamente", que repete a gravação; as demais falhas, o erro de gravação da
+  seleção. Nada é dado como salvo.
 - O aviso de administrador único usa `listUsers` com `role=admin` e
   `status=active` (`pagination.totalItems` igual a 1). Se a consulta falha, o
   topo da tela mostra "Não foi possível verificar os administradores.", com
@@ -867,6 +877,67 @@ categorias não têm evento.
 O código não diverge do contrato nas operações das mensagens fixadas, favoritas
 e categorias.
 
+## Notificações
+
+`src/services/notifications/notifications-service.js` consome as sete operações
+públicas do
+[Contrato OpenAPI de Notificações](../../../docs/04-contratos/openapi/notificacoes.openapi.yaml)
+([SPEC-040](../../../specs/040-notificacoes-do-sura/spec.md)) pela API real ou
+pelo mock. Todas as chamadas são autenticadas, e quem pergunta vem do access
+token. A operação interna `publishNotifications` é dos serviços emissores e não
+existe no app.
+
+| Função | Operação |
+| --- | --- |
+| `listNotifications` | `GET /notifications`, com `cursor` e `limit` (padrão 30) |
+| `getNotificationUnreadSummary` | `GET /notifications/unread-summary` |
+| `listUnreadNotificationItems` | `GET /notifications/unread-items`, com `module` |
+| `markNotificationsAsRead` | `POST /notifications/read`, com `notificationIds` ou `items`, nunca os dois |
+| `markAllNotificationsAsRead` | `POST /notifications/read-all` |
+| `registerPushDevice` | `PUT /notifications/push-device` |
+| `removePushDevice` | `POST /notifications/push-device/remove` |
+
+Comportamento do app:
+
+- **Sino e central.** O `NotificationsProvider` pede o resumo ao entrar, ao
+  voltar ao primeiro plano, ao reconectar e quando chega um push com o app
+  aberto. O `NotificationBell` também o pede a cada troca de tela que mostra o
+  cabeçalho, no máximo uma vez a cada 30 s. Nunca por temporizador (toda chamada
+  autenticada renova a inatividade da sessão, ADR-005). Depois de marcar como
+  lido, o contador vem da resposta. Os textos, o lido e o destino vêm do
+  servidor.
+- **Toque.** `notification-targets.js` confere o item no serviço do módulo
+  antes de navegar: no arquivo liberado, `getFile`, em que 404 ou 403 abre o
+  NOTIF 40.10 e sem conexão ou outro erro abre a tela do arquivo, que trata o
+  estado; na foto de perfil, `getMyProfile`, em que 404 ou 403 abre o 40.10,
+  outro erro abre a central, e a foto que não é mais a recusada do perfil abre
+  o 40.10. O arquivo recusado abre a tela de recusado sem consultar o arquivo.
+  `notificationCenter` com `groupId` (push agrupado) abre a central com o grupo
+  no topo; tocado na central, o aviso com esse destino, como o convite
+  cancelado, só fica lido (DEC-115 q1 e q2). A tela que o app não conhece abre
+  a central.
+- **Registro do aparelho.** `push-registration.js` envia o `deviceIdentifier`
+  (o mesmo do login), a plataforma e o token nativo do FCM ou do APNs depois do
+  login, a cada volta ao primeiro plano e quando o sistema troca o token; com a
+  permissão negada, remove o registro. No logout, remove o registro desta
+  execução antes de apagar os tokens, esperando no máximo 3 s, sem prender o
+  logout numa falha.
+- **Push com o app aberto.** `notification-handler.js` esconde o push do item
+  que está na tela, informado por `useOpenNotificationItem`, e o aviso é marcado
+  como lido por `markNotificationsAsRead`, com `notificationIds` quando o push
+  traz `notificationId` e com `items` quando não traz.
+- **Tela de item aberta.** `useOpenNotificationItem` marca como lidos, com
+  `items`, os avisos dos itens mostrados ao abrir a tela, quando chega um push
+  deles e quando a tela sai. Usam o gancho o detalhe do arquivo, o resultado do
+  envio, a tela de arquivo recusado e a de foto recusada.
+- **Itens não lidos por módulo.** `listUnreadNotificationItems` existe na
+  fachada e no mock, mas nenhuma tela o chama ainda.
+- **Envio de arquivos.** `FileUploadFlow` gera um `uploadBatchId` por envio
+  confirmado e o manda em `createFile`, igual em todos os arquivos do envio,
+  para o Serviço de Notificações agrupar os avisos de verificação.
+
+O código não diverge do contrato nas operações de Notificações.
+
 ## Sessão e refresh
 
 Validades, rotação e revogação estão definidas no
@@ -963,3 +1034,5 @@ código ainda precisa mudar.
 | 2026-12-09 | Revisão da SPEC-013 com os frames PROP 13.01 a 13.30: `jobTitleName` e `linkPropertyName` nos responsáveis, nos candidatos e nos responsáveis que ficam do 409 do principal; `details.properties` no 409 do último responsável; escolha do novo principal depois do primeiro envio, com `primaryManagers` no reenvio (research D10 a D12) | Só campos opcionais a mais; sem impacto nas operações existentes |
 | 2026-12-14 | Formatação e prévia de links no Chat: `createLinkPreview`, `getLinkPreviewImage` e `linkPreviewId` opcional em `sendMessage` (SPEC-032) | Compatível: operações novas e campos opcionais |
 | 2026-12-14 | Mensagens fixadas, favoritas e categorias: as 11 operações da tag "Mensagens fixadas e salvas", `pinnedMessages` e `viewer.canPinMessages` em `getConversation`, `viewerMarks` nas mensagens e o evento `conversation.pinnedMessagesUpdated` (SPEC-034) | Compatível: operações novas e campos opcionais |
+| 2026-12-17 | Notificações: as sete operações públicas do contrato de Notificações, e `uploadBatchId` opcional em `createFile` (SPEC-040) | Compatível: operações novas e campo opcional |
+| 2026-12-18 | Notificações: `groupId` opcional em `Notification` e em `params` de `notificationCenter`, e o toque no convite cancelado na própria central (SPEC-040, DEC-115 q1 e q2) | Compatível: campo opcional |

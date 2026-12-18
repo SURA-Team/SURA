@@ -625,15 +625,23 @@ def lookup_users_by_ids(
 )
 def list_user_directory(request: Request, queries: ChatDirectoryQueriesDep) -> SuccessResponse:
     """Colaboradores ativos para o Chat e para Tarefas, pelo nome, sem contato (SPEC-022,
-    DEC-003 q3, SPEC-035), com as permissoes `chat.*` de cada um (SPEC-023, ADR-045)."""
+    DEC-003 q3, SPEC-035), com as permissoes `chat.*` de cada um (SPEC-023, ADR-045). Com
+    `sectorId`, so os dos setores informados da propriedade, para a equipe do gestor
+    (SPEC-038, D3)."""
 
-    query = _validate_query(UserDirectoryQuery, request)
+    query = _validate_list_query(UserDirectoryQuery, request)
+    if query.sectorId is not None and query.propertyId is None:
+        # O setor so tem sentido dentro da propriedade (SPEC-038, D3).
+        raise RequestValidationError(
+            [{"loc": ("query", "propertyId"), "msg": "Obrigatorio com sectorId.", "type": "missing"}]
+        )
     result = queries.list_active(
         query.search,
         query.page,
         query.pageSize,
         property_id=query.propertyId,
         exclude_chat_permission=query.excludeChatPermission,
+        sector_ids=tuple(query.sectorId) if query.sectorId is not None else None,
     )
 
     return build_success_response(

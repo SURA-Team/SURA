@@ -23,8 +23,10 @@ import {
   getFileDisplayName,
 } from "@/features/files/file-presentation";
 import useFileServiceContext from "@/features/files/useFileServiceContext";
+import useOpenNotificationItem from "@/features/notifications/useOpenNotificationItem";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { getFile, getFilePreviewUrl } from "@/services/files/files-service";
+import { NOTIFICATION_MODULES } from "@/services/notifications/notification-types";
 import { colors, fontVariants } from "@/theme";
 
 const BACK_TO_FILES = "Voltar para arquivos";
@@ -64,6 +66,8 @@ export default function FilePreviewScreen() {
   const { id } = useLocalSearchParams();
   const fileId = Array.isArray(id) ? id[0] : id;
   const context = useFileServiceContext();
+  // O aviso do arquivo liberado fica lido com o arquivo aberto (SPEC-040, D11).
+  useOpenNotificationItem(NOTIFICATION_MODULES.FILES, fileId ? [fileId] : []);
   const [file, setFile] = useState(null);
   const [state, setState] = useState(PREVIEW_STATE.LOADING);
   // O acesso de leitura vive só em memória e sai ao expirar (ADR-015).

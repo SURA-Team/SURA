@@ -5,7 +5,7 @@ identificador: ADR-047
 decisao: aceito
 modulo: gerenciamento-de-tarefas
 area: arquitetura
-atualizado_em: 2026-12-08
+atualizado_em: 2026-12-18
 tags:
   - tipo/adr
   - status/aprovado
@@ -22,7 +22,7 @@ tags:
 | Data | 2026-12-04 |
 | Decisores | Tech Lead |
 | Decisão no Suricato | `DEC-023` (q1 e q2, decididas em 2026-12-02 e confirmadas em reunião em 2026-12-04), na aba [Decisões do Suricato](https://suricatotask.lovable.app/decisoes) |
-| Revisão | Em 2026-12-08, pela [SPEC-036 — Minhas tarefas](../../../specs/036-minhas-tarefas/spec.md), decisão do Tech Lead: entra a terceira permissão, `tasks.tasks.update`, para alterar as próprias tarefas, concedida a todos os perfis como as outras duas (item 2). A DEC-023 não muda |
+| Revisão | Em 2026-12-18, pela [SPEC-038 — Painel da equipe](../../../specs/038-painel-da-equipe/spec.md), decisão do Tech Lead: o mecanismo da leitura da tarefa da equipe pelo gestor, a recusa do painel e o uso de `tasks.tasks.read` para ele estão no [ADR-061 — Avisos de tarefa e painel da equipe](ADR-061-avisos-de-tarefa-e-painel-da-equipe.md), sem mudar a DEC-023. Em 2026-12-08, pela [SPEC-036 — Minhas tarefas](../../../specs/036-minhas-tarefas/spec.md), decisão do Tech Lead: entra a terceira permissão, `tasks.tasks.update`, para alterar as próprias tarefas, concedida a todos os perfis como as outras duas (item 2). A DEC-023 não muda |
 
 ## Contexto
 

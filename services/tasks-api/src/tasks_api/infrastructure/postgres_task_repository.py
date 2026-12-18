@@ -9,6 +9,7 @@ preenchimento (`jobs/backfill_search_text.py`).
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date, datetime, time
 from typing import Any
@@ -233,6 +234,43 @@ class PostgresTaskRepository:
         return BoxCounts(*row)
 
 
+    def team_open_counts(
+        self, member_ids: Sequence[str], *, today: date, now_time: time
+    ) -> dict[str, tuple[int, int]]:
+        """Abertas e atrasadas de cada pessoa da equipe (SPEC-038, D4).
+
+        So as tarefas atribuidas a pessoa por outra, sem as excluidas: o lembrete e a
+        devolvida ficam de fora por construcao. Pelo indice `ix_tasks_open_assignee`.
+        """
+
+        if not member_ids:
+            return {}
+        rows = self._session.execute(
+            select(
+                TaskModel.assignee_id,
+                func.count(),
+                func.count().filter(_due_group(today, now_time) == _OVERDUE),
+            )
+            .where(_assigned_to_team(member_ids), _is_open())
+            .group_by(TaskModel.assignee_id)
+        ).all()
+        return {assignee_id: (opened, overdue) for assignee_id, opened, overdue in rows}
+
+    def team_completed_since(
+        self, member_ids: Sequence[str], since: datetime
+    ) -> list[tuple[date | None, time | None, datetime]]:
+        """Prazo e conclusao das concluidas da equipe desde `since`, para os indicadores de
+        conclusao (SPEC-038, D4). Pelo indice `ix_tasks_done_assignee`."""
+
+        if not member_ids:
+            return []
+        rows = self._session.execute(
+            select(TaskModel.due_date, TaskModel.due_time, TaskModel.completed_at).where(
+                _assigned_to_team(member_ids), _recently_completed(since)
+            )
+        ).all()
+        return [(due_date, due_time, completed_at) for due_date, due_time, completed_at in rows]
+
     def search_visible(
         self,
         actor_id: str,
@@ -314,6 +352,16 @@ class PostgresTaskRepository:
             .returning(TaskModel.id)
         ).scalar_one_or_none()
         return updated is not None
+
+
+def _assigned_to_team(member_ids: Sequence[str]) -> ColumnElement[bool]:
+    """Atribuida a alguem da equipe por outra pessoa, e nao excluida (data-model.md)."""
+
+    return and_(
+        TaskModel.assignee_id.in_(list(member_ids)),
+        TaskModel.created_by != TaskModel.assignee_id,
+        TaskModel.deleted_at.is_(None),
+    )
 
 
 # Grupos da aberta como numero, na ordem em que aparecem (SPEC-036, D11).

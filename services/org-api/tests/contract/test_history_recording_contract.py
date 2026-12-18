@@ -320,7 +320,7 @@ def test_Cenario1_5_MudancaDeUsuarioRecusadaNaoDeixaItem(structure: Structure) -
     _refused(structure, 400, "PUT", path, {**body, "kind": "outro"})
 
     # O token de servico (ADR-031) so e exigido fora de `local` e `test`.
-    settings = load_org_settings({"SURA_ENV": "production"})
+    settings = load_org_settings({"SURA_ENV": "production", "SERVICE_CLIENT_SECRET": "segredo-de-teste"})
     verifier = ServiceTokenVerifier(
         fetch_jwks=ISSUER.jwks, issuer=settings.jwt_issuer, audience=SERVICE_IDENTIFIER
     )

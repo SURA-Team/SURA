@@ -26,8 +26,9 @@ class TaskActionNotAllowedError(Exception):
 
 
 class TeamNotManagerError(Exception):
-    """`scope = team` pedido por quem nao e gestor organizacional de ninguem (HTTP 403
-    `TASK_TEAM_NOT_MANAGER`, ADR-061, item 4; SPEC-039, D3)."""
+    """Quem pede o painel, as tarefas de uma pessoa ou a busca com `scope = team` nao e
+    gestor organizacional de ninguem (HTTP 403 `TASK_TEAM_NOT_MANAGER`, ADR-061, item 4;
+    SPEC-038, D6; SPEC-039, D3)."""
 
 
 class PreconditionRequiredError(Exception):
