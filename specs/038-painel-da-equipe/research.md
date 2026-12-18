@@ -23,7 +23,7 @@ Cada item traz a decisão do [plano](plan.md), o motivo, as alternativas e como 
 
 **Motivo:** o ADR-061 prevê uma rota interna só para os pares. Os nomes vêm de uma vez porque o filtro (TAR 38.09) precisa deles, e o `tasks-api` não deve consultar Estrutura de novo só para isso. O contrato já nomeia o par `getUserManagedUnits` no ADR-061.
 
-**Estado do código:** o `org-api` ainda calcula só a fonte `property` (`organizational_manager_queries.py`); a fonte `sector` entra com os responsáveis específicos do setor, sem mudar a resposta.
+**Estado do código:** o `org-api` ainda calcula só a fonte `property` (`organizational_manager_queries.py`), mas os responsáveis específicos do setor já estão na `dev` (`property_sector_manager_repository`, SPEC-009). Esta operação calcula as duas fontes desde o começo (`RN-ORG-114` e `RN-ORG-115`).
 
 **Alternativas:** estender `resolveOrganizationalManager`, que responde "quem é o gestor deste par" e não "de quais pares ele é gestor", o inverso.
 
