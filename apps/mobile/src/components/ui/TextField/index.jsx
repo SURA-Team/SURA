@@ -28,9 +28,10 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {string} label rótulo acima do campo, em caixa alta, também usado como
  *   `accessibilityLabel` do input.
  * @param {string} [error] mensagem de erro. Marca o campo como inválido.
- * @param {"error" | "warning"} [errorTone] "warning" troca o vermelho pelo
+ * @param {"error" | "warning" | "task"} [errorTone] "warning" troca o vermelho pelo
  *   destaque de aviso, para recusas que pedem outra ação e não uma correção
- *   de digitação (e-mail com convite pendente, por exemplo).
+ *   de digitação (e-mail com convite pendente, por exemplo). "task" é o das
+ *   telas de tarefas (TAR 36.22).
  * @param {string} [hint] texto de apoio, exibido só quando não há erro.
  * @param {"default" | "info" | "success" | "kept"} [hintTone] `HINT_TONES`.
  *   "info" e "success" mostram a dica com ícone e cor, como o "Buscando o
@@ -49,6 +50,9 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {object} [inputStyle] ajuste da caixa do campo, pelo mesmo motivo.
  * @param {boolean} [disabled] campo que ainda não aceita digitação, com o fundo
  *   cinza, como a hora do prazo antes da data (TAR 35.01).
+ * @param {string} [icon] nome do `Icon` sobre o campo, à esquerda (TAR 36.17).
+ *   O `iconLeft` desenha o ícone dentro da borda, numa linha com o campo.
+ *   O erro e o campo indisponível valem sobre o `inputStyle` (TAR 36.21).
  * @param {string} [counter] opcional: contador à direita da linha do erro ou
  *   da dica, como o "14/40" do nome da categoria (SPEC-034, CHAT 34.13 e
  *   34.19). Sem ele, a linha abaixo do campo fica como antes.
@@ -121,6 +125,7 @@ export default function TextField({
   locked = false,
   optional = false,
   disabled = false,
+  icon,
   appearance = FIELD_APPEARANCES.DEFAULT,
   counter,
   accessibilityState,
@@ -190,35 +195,45 @@ export default function TextField({
           />
         </View>
       ) : (
-        <TextInput
-          accessibilityLabel={label}
-          accessibilityState={{ ...accessibilityState, disabled, invalid: Boolean(error) }}
-          multiline={multiline}
-          onChangeText={onChangeText}
-          onFocus={handleFocus}
-          placeholder={placeholder}
-          placeholderTextColor={colors.palette.grey[500]}
-          ref={effectiveRef}
-          style={[
-            styles.input,
-            styles.inputText,
-            inputStyle,
-            appearance === FIELD_APPEARANCES.EDIT && styles.inputEdit,
-            isFrame && frameFieldStyles.input,
-            isFrame && frameFieldStyles.inputText,
-            multiline && styles.inputMultiline,
-            isFrame && multiline && frameFieldStyles.inputMultiline,
-            error && styles.inputError,
-            error && errorTone === "warning" && styles.inputWarning,
-            isFrame && error && errorTone !== "warning" && frameFieldStyles.inputError,
-            isFrame && error && errorTone !== "warning" && !multiline && frameFieldStyles.inputErrorSingleLine,
-            error && errorStyle,
-            disabled && styles.inputDisabled,
-          ]}
-          value={value}
-          {...textInputProps}
-          editable={disabled ? false : textInputProps.editable}
-        />
+        <View>
+          <TextInput
+            accessibilityLabel={label}
+            accessibilityState={{ ...accessibilityState, disabled, invalid: Boolean(error) }}
+            multiline={multiline}
+            onChangeText={onChangeText}
+            onFocus={handleFocus}
+            placeholder={placeholder}
+            placeholderTextColor={colors.palette.grey[500]}
+            ref={effectiveRef}
+            style={[
+              styles.input,
+              styles.inputText,
+              inputStyle,
+              appearance === FIELD_APPEARANCES.EDIT && styles.inputEdit,
+              isFrame && frameFieldStyles.input,
+              isFrame && frameFieldStyles.inputText,
+              multiline && styles.inputMultiline,
+              isFrame && multiline && frameFieldStyles.inputMultiline,
+              error && styles.inputError,
+              error && errorTone === "warning" && styles.inputWarning,
+              isFrame && error && errorTone !== "warning" && frameFieldStyles.inputError,
+              isFrame && error && errorTone !== "warning" && !multiline && frameFieldStyles.inputErrorSingleLine,
+              error && errorTone === "task" && styles.inputTaskError,
+              error && errorStyle,
+              disabled && styles.inputDisabled,
+              isFrame && disabled && frameFieldStyles.inputTextDisabled,
+              icon && styles.inputWithIconOverlay,
+            ]}
+            value={value}
+            {...textInputProps}
+            editable={disabled ? false : textInputProps.editable}
+          />
+          {icon ? (
+            <View pointerEvents="none" style={styles.inputIcon}>
+              <Icon color={colors.palette.grey[500]} name={icon} size={20} />
+            </View>
+          ) : null}
+        </View>
       )}
 
       {counter ? (
@@ -315,6 +330,8 @@ export const frameFieldStyles = StyleSheet.create({
   // recuo do texto (CARG 07.19).
   inputError: { borderWidth: 2, borderColor: colors.frames.error },
   inputErrorSingleLine: { height: 53 },
+  // Campo travado: texto cinza 600 sobre o fundo cinza (TAR 36.19).
+  inputTextDisabled: { color: colors.palette.grey[600] },
   hintText: {
     ...fontVariants.inter.regular,
     fontSize: 13,
@@ -351,6 +368,10 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     color: colors.palette.grey[600],
   },
+  inputTaskError: { borderColor: colors.tasks.overdue },
+  // Espaço do ícone sobreposto (`icon`, TAR 36.17).
+  inputWithIconOverlay: { paddingLeft: 42 },
+  inputIcon: { position: "absolute", left: 14, top: 0, bottom: 0, justifyContent: "center" },
   hintToneText: { ...fontVariants.inter.medium, flex: 1 },
   inputText: {
     ...typography.p,

@@ -1,18 +1,43 @@
-"""Repositorio PostgreSQL de `tasks` (data-model.md da SPEC-035)."""
+"""Repositorio PostgreSQL de `tasks` (data-model.md da SPEC-035 e da SPEC-036)."""
 
 from __future__ import annotations
 
 import uuid
+from dataclasses import replace
+from datetime import date, datetime, time
 
-from sqlalchemy import select, update
+from sqlalchemy import ColumnElement, and_, case, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from tasks_api.application.errors import PreconditionFailedError, TaskNotFoundError
 from tasks_api.application.ports.repositories import DuplicateIdempotencyKeyError
+from tasks_api.domain.my_tasks import BoxCounts, TaskBox, TaskSection
 from tasks_api.domain.task import SourceType, Task, TaskSource, TaskStatus
 from tasks_api.infrastructure.database.models import TaskModel
 
 IDEMPOTENCY_CONSTRAINT = "uq_tasks_created_by_idempotency"
+# O que as alteracoes da pessoa mudam; o resto da linha e da criacao.
+EDITABLE_COLUMNS = (
+    "title",
+    "description",
+    "status",
+    "assignee_id",
+    "assignee_property_id",
+    "assignee_sector_id",
+    "created_by_property_id",
+    "created_by_sector_id",
+    "due_date",
+    "due_time",
+    "updated_at",
+    "completed_at",
+    "deleted_at",
+    "deletion_reason",
+    "version",
+    "returned_by",
+    "returned_at",
+    "return_reason",
+)
 
 
 class PostgresTaskRepository:
@@ -87,8 +112,135 @@ class PostgresTaskRepository:
                 deleted_at=task.deleted_at,
                 deletion_reason=task.deletion_reason,
                 updated_at=task.updated_at,
+                version=task.version,
+                returned_by=task.returned_by,
+                returned_at=task.returned_at,
+                return_reason=task.return_reason,
             )
         )
+
+    def save_if_version(self, task: Task, expected_version: int) -> Task:
+        """`UPDATE ... WHERE version = :esperada` (SPEC-036, D4).
+
+        O pedido concorrente espera a linha travada e ja encontra a versao seguinte: so um
+        dos dois grava.
+        """
+
+        # A tarefa foi montada sobre outra versao: gravar apagaria a mudanca do meio.
+        if task.version != expected_version:
+            raise PreconditionFailedError
+
+        saved = replace(task, version=expected_version + 1)
+        key = uuid.UUID(task.id)
+        updated = self._session.execute(
+            update(TaskModel)
+            .where(TaskModel.id == key, TaskModel.version == expected_version)
+            .values(**{column: _to_row(saved)[column] for column in EDITABLE_COLUMNS})
+            .returning(TaskModel.id)
+        ).scalar_one_or_none()
+        if updated is None:
+            exists = self._session.execute(
+                select(TaskModel.id).where(TaskModel.id == key)
+            ).scalar_one_or_none()
+            raise TaskNotFoundError if exists is None else PreconditionFailedError
+        return saved
+
+    def list_by_box(
+        self,
+        actor_id: str,
+        box: TaskBox,
+        section: TaskSection,
+        *,
+        today: date,
+        now_time: time,
+        completed_since: datetime,
+        page: int,
+        page_size: int,
+    ) -> list[Task]:
+        query = select(TaskModel).where(_in_box(actor_id, box), TaskModel.deleted_at.is_(None))
+        if section is TaskSection.COMPLETED:
+            query = query.where(_recently_completed(completed_since)).order_by(
+                TaskModel.completed_at.desc(), TaskModel.id
+            )
+        else:
+            # Sem hora, o prazo conta como o fim do dia (FR-003); o `id` so desempata, para
+            # nenhum item se repetir nem faltar entre as paginas.
+            query = query.where(_is_open()).order_by(
+                _due_group(today, now_time),
+                TaskModel.due_date,
+                TaskModel.due_time.nulls_last(),
+                TaskModel.created_at,
+                TaskModel.id,
+            )
+        rows = self._session.execute(
+            query.limit(page_size).offset((page - 1) * page_size)
+        ).scalars()
+        return [_to_task(row) for row in rows]
+
+    def count_by_box(
+        self,
+        actor_id: str,
+        box: TaskBox,
+        *,
+        today: date,
+        now_time: time,
+        completed_since: datetime,
+    ) -> BoxCounts:
+        group = _due_group(today, now_time)
+        completed = _recently_completed(completed_since)
+        row = self._session.execute(
+            select(
+                *(
+                    func.count().filter(_is_open(), group == number)
+                    for number in (_OVERDUE, _TODAY, _UPCOMING, _NO_DUE_DATE)
+                ),
+                func.count().filter(completed),
+            ).where(
+                _in_box(actor_id, box),
+                TaskModel.deleted_at.is_(None),
+                or_(_is_open(), completed),
+            )
+        ).one()
+        return BoxCounts(*row)
+
+
+# Grupos da aberta como numero, na ordem em que aparecem (SPEC-036, D11).
+_OVERDUE, _TODAY, _UPCOMING, _NO_DUE_DATE = range(4)
+
+
+def _in_box(actor_id: str, box: TaskBox) -> ColumnElement[bool]:
+    """O filtro de cada bloco (data-model.md da SPEC-036, "Derivados")."""
+
+    if box is TaskBox.REMINDERS:
+        return and_(TaskModel.created_by == actor_id, TaskModel.assignee_id == actor_id)
+    if box is TaskBox.RECEIVED:
+        return and_(TaskModel.assignee_id == actor_id, TaskModel.created_by != actor_id)
+    # Enviadas: a devolvida, sem responsavel, tambem entra.
+    return and_(
+        TaskModel.created_by == actor_id,
+        or_(TaskModel.assignee_id.is_(None), TaskModel.assignee_id != actor_id),
+    )
+
+
+def _is_open() -> ColumnElement[bool]:
+    return TaskModel.status != TaskStatus.DONE.value
+
+
+def _recently_completed(since: datetime) -> ColumnElement[bool]:
+    return and_(TaskModel.status == TaskStatus.DONE.value, TaskModel.completed_at >= since)
+
+
+def _due_group(today: date, now_time: time) -> ColumnElement[int]:
+    """A regra de `due_group` do dominio em SQL, para a pagina e as contagens concordarem."""
+
+    return case(
+        (TaskModel.due_date.is_(None), _NO_DUE_DATE),
+        (TaskModel.due_date < today, _OVERDUE),
+        (TaskModel.due_date > today, _UPCOMING),
+        # Hoje: sem hora, vence no fim do dia; com hora, a partir do minuto seguinte.
+        (TaskModel.due_time < now_time, _OVERDUE),
+        else_=_TODAY,
+    )
 
 
 def _to_row(task: Task) -> dict[str, object]:
@@ -114,6 +266,10 @@ def _to_row(task: Task) -> dict[str, object]:
         "completed_at": task.completed_at,
         "deleted_at": task.deleted_at,
         "deletion_reason": task.deletion_reason,
+        "version": task.version,
+        "returned_by": task.returned_by,
+        "returned_at": task.returned_at,
+        "return_reason": task.return_reason,
     }
 
 
@@ -146,4 +302,8 @@ def _to_task(row: TaskModel) -> Task:
         completed_at=row.completed_at,
         deleted_at=row.deleted_at,
         deletion_reason=row.deletion_reason,
+        version=row.version,
+        returned_by=row.returned_by,
+        returned_at=row.returned_at,
+        return_reason=row.return_reason,
     )

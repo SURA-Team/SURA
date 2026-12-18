@@ -91,10 +91,11 @@ export const PERMISSIONS = Object.freeze({
   CHAT_RESTRICTED_PROFILES_CONTACT: "chat.restrictedProfiles.contact",
   // SPEC-031: remover mensagens de outras pessoas em grupos e canais (ADR-063).
   CHAT_MESSAGES_MODERATE: "chat.messages.moderate",
-  // Tarefas, conforme o contrato de Gerenciamento de Tarefas (SPEC-035). Todos
-  // os perfis recebem as duas (DEC-023 q1, ADR-047).
+  // Tarefas, conforme o contrato de Gerenciamento de Tarefas (SPEC-035 e
+  // SPEC-036). Todos os perfis recebem as três (DEC-023 q1, ADR-047).
   TASKS_CREATE: "tasks.tasks.create",
   TASKS_READ: "tasks.tasks.read",
+  TASKS_UPDATE: "tasks.tasks.update",
 });
 
 // Leituras que mostram o item Vínculos no menu: as dos tipos de vínculo, sem

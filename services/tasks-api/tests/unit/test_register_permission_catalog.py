@@ -51,6 +51,7 @@ def test_PayloadTrazOCatalogoCompletoComDescricaoESemEscopo() -> None:
     assert {item["code"] for item in payload["permissions"]} == {
         "tasks.tasks.create",
         "tasks.tasks.read",
+        "tasks.tasks.update",
     }
 
 

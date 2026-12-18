@@ -14,6 +14,12 @@ gestores organizacionais ja resolvidos, e decide o que muda. Segue as linhas de
 - responsavel ativo na mesma propriedade: so o setor guardado e atualizado;
 - quem criou, ativo: a propriedade e o setor dele guardados sao atualizados.
 
+A tarefa devolvida, sem responsavel, fica fora dessas linhas e tem as dela (SPEC-036, D13):
+
+- quem criou inativado: passa ao gestor ativo dele e deixa de estar devolvida; sem gestor,
+  nada muda, com o mesmo aviso;
+- quem criou ativo, inclusive transferido: so a propriedade e o setor dele guardados (D19).
+
 A atualizacao so da propriedade e do setor guardados nao gera historico nem auditoria.
 """
 
@@ -94,6 +100,27 @@ def decide_reassignment(
         creator,
     )
     return _links_only(task, updated)
+
+
+def decide_returned(
+    task: Task, *, creator: Person, creator_manager: Person | None, now: datetime
+) -> Reassignment:
+    """Decide a troca da tarefa devolvida aberta, que quem criou conduz (SPEC-036, D13).
+
+    `creator_manager` e o gestor resolvido com a propriedade e o setor guardados de quem
+    criou; `None` quando nao ha gestor.
+    """
+
+    if creator.active:
+        return _links_only(task, _with_links(task, creator))
+    if not _usable(creator_manager, creator):
+        return Reassignment(kind=ReassignmentKind.NONE, task=task, warning=WITHOUT_ACTIVE_OWNER)
+
+    assert creator_manager is not None
+    no_longer_returned = replace(task, returned_by=None, returned_at=None, return_reason=None)
+    return _change_assignee(
+        no_longer_returned, creator_manager, creator, HistoryReason.CREATOR_INACTIVATED, now
+    )
 
 
 def _assignee_inactivated(
