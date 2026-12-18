@@ -1,6 +1,7 @@
 // Detalhe do setor na propriedade no modo API (SPEC-009, T024; PROP 05,
 // história 1): os cenários 1, 2, 4 e 5, o 503, o offline e a ausência de
-// "Inativar", "Exportar dados" e "Ver histórico" no modo API (FR-006 e SC-005).
+// "Inativar" e "Exportar dados" (FR-006 e SC-005). O acesso ao histórico só
+// aparece com a permissão (SPEC-012).
 // O serviço é substituído na fachada: nenhuma chamada de rede acontece.
 process.env.EXPO_PUBLIC_USE_MOCKS = "false";
 process.env.EXPO_PUBLIC_API_BASE_URL = "https://api.sura.test/";
@@ -178,7 +179,7 @@ describe("detalhe do setor no modo API (PROP 09.03 a 09.13)", () => {
     expect(texts()).toContain("Sede Curitiba — Curitiba");
   });
 
-  it("não oferece \"Inativar\", \"Exportar dados\" nem \"Ver histórico\" no modo API (FR-006 e SC-005)", async () => {
+  it("não oferece \"Inativar\" nem \"Exportar dados\" e, sem a permissão, nem o histórico (FR-006 e SC-005)", async () => {
     grant(PERMISSIONS.PROPERTIES_READ, PERMISSIONS.SECTORS_UPDATE);
     serve();
 
@@ -188,21 +189,7 @@ describe("detalhe do setor no modo API (PROP 09.03 a 09.13)", () => {
     expect(shown).toContain("Detalhes do setor");
     expect(shown).not.toContain("Inativar");
     expect(shown.some((text) => String(text).startsWith("Exportar dados"))).toBe(false);
-    expect(button("Ver histórico")).toBeUndefined();
     expect(texts()).not.toContain("Histórico do setor nesta propriedade");
-  });
-
-  it("no modo mock, o acesso ao histórico continua até a SPEC-012 (DEC-020)", async () => {
-    grant(PERMISSIONS.PROPERTIES_READ);
-    serve();
-    process.env.EXPO_PUBLIC_USE_MOCKS = "true";
-
-    try {
-      await render();
-      expect(texts()).toContain("Histórico do setor nesta propriedade");
-    } finally {
-      process.env.EXPO_PUBLIC_USE_MOCKS = "false";
-    }
   });
 
   it("sem responsável específico, indica que vale o da propriedade (US1-2)", async () => {

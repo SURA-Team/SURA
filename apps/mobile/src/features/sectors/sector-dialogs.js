@@ -168,7 +168,45 @@ export function sectorChangesDialog(changes, { onReview, onDiscard } = {}) {
     title: "Ver alterações",
     description,
     primaryAction: { label: "Revisar sobre a versão atual", onPress: onReview },
-    secondaryAction: { label: "Descartar minhas alterações", onPress: onDiscard },
+    // Abre a confirmação do HIST 12.24 (SPEC-012, história 4): não fecha sozinho.
+    secondaryAction: { label: "Descartar minhas alterações", onPress: onDiscard, closeOnPress: false },
+  };
+}
+
+/**
+ * HIST 12.23: "Ver alterações" não conseguiu ler a versão atual (SPEC-012,
+ * história 4, cenário 1). Nada se perde: o formulário continua como estava, e
+ * "Tentar novamente" lê de novo. Texto igual ao da propriedade
+ * (`PropertyChangesView`).
+ */
+export function sectorLatestUnavailableDialog(onRetry) {
+  return {
+    iconName: "alert",
+    title: "Não foi possível carregar a versão atual",
+    description: "Confira sua internet e tente novamente.",
+    primaryAction: { label: "Tentar novamente", onPress: onRetry, closeOnPress: false },
+    secondaryAction: { label: "Voltar" },
+  };
+}
+
+/**
+ * HIST 12.24: confirma "Descartar minhas alterações" (SPEC-012, história 4,
+ * cenário 3). `onConfirm` deixa o formulário com a versão atual; `onBack` volta
+ * a "Ver alterações". Texto provisório, no padrão do da propriedade
+ * (`propertyEditDiscardDraftDialog`), até a conferência com o HIST 12.24 (T068).
+ */
+export function sectorDiscardDraftDialog({ onConfirm, onBack }) {
+  return {
+    iconName: "alert",
+    title: "Descartar suas alterações?",
+    description:
+      "O formulário vai mostrar a versão atual do setor. O que você mudou será perdido.",
+    primaryAction: {
+      label: "Sim, descartar",
+      buttonStyle: BUTTON_STYLES.DANGER,
+      onPress: onConfirm,
+    },
+    secondaryAction: { label: "Voltar", onPress: onBack, closeOnPress: false },
   };
 }
 

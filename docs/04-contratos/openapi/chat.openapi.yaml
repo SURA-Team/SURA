@@ -3,7 +3,8 @@
 # Nome: Contrato OpenAPI — Chat
 # Status: aprovado
 # atualizado_em: 2026-12-17
-# Tasks: SPEC-022, SPEC-023, SPEC-024, SPEC-025, SPEC-026, SPEC-031, SPEC-032, SPEC-034
+# Tasks: SPEC-022, SPEC-023, SPEC-024, SPEC-025, SPEC-026, SPEC-031, SPEC-032, SPEC-033, SPEC-034
+# Origem da alteração: SPEC-033 — Busca no histórico, conforme o plano da spec (`specs/033-busca-no-historico/plan.md`) e o `contracts/README.md` dela: a busca de mensagens (`searchMessages`) e a lista de pessoas do filtro (`listSearchPeople`), as duas já `IMPLEMENTADO`.
 # Origem da alteração: SPEC-034 — Mensagens fixadas, favoritas e categorias: fixar e desafixar (`pinMessage` e `unpinMessage`), favoritar (`favoriteMessage`, `unfavoriteMessage` e `listFavoriteMessages`) e as categorias pessoais (`listMessageCategories`, `createMessageCategory`, `renameMessageCategory`, `deleteMessageCategory`, `listCategoryMessages` e `setMessageCategories`); os campos opcionais `Conversation.pinnedMessages`, `ConversationViewer.canPinMessages` e `Message.viewerMarks`; os códigos `PINNED_MESSAGES_LIMIT_REACHED`, `MESSAGE_CATEGORY_NOT_FOUND`, `MESSAGE_CATEGORY_NAME_TAKEN` e `MESSAGE_CATEGORY_LIMIT_REACHED`; e o uso de `chat.channels.manage` para fixar em canais, conforme o plano da spec (`specs/034-mensagens-categorizadas/plan.md`), a DEC-008 q2 e a DEC-018 q3. Todas as alterações são acréscimos. O parâmetro `MessageId`, a resposta `ConversationOrMessageNotFound` e o código `MESSAGE_NOT_FOUND` são da SPEC-031, e ficou uma cópia só deles no merge; `viewerMarks` entra ao lado dos campos da SPEC-031 e da SPEC-032 em `Message`, fora da lista fechada da mensagem excluída, e fixar, favoritar e categorizar mensagem excluída respondem HTTP 404 `MESSAGE_NOT_FOUND`. Versão 0.5.0, a seguinte à da SPEC-032. Junção com a `dev` em 2026-12-17, depois das SPEC-023, SPEC-025 e SPEC-026: só acréscimos dos dois lados.
 # Origem da alteração: SPEC-025 — Status de envio, entrega e leitura: `getMessageInfo` ("Informações da mensagem", só para o autor), `Message.deliveryStatus` e `ConversationViewer.awaitingCounterpartAcceptance` opcionais, o parâmetro `MessageId` e a resposta `ConversationOrMessageNotFound` (`MESSAGE_NOT_FOUND`), já criados pela SPEC-031 e reaproveitados, a gravação dos recibos de entrega e leitura em `listConversations`, `getConversation`, `listConversationMessages`, `markConversationRead` e `sendMessage`, e os campos opcionais `Message.readCount` e `Message.recipientsCount` ("Lida por X de Y", só para o autor e só no grupo, DEC-085 q1), conforme o plano da spec (`specs/025-status-de-entrega-e-leitura/plan.md`), a DEC-006 q1, a DEC-015 q6, a DEC-053 q1 e a DEC-085 q1; só acréscimos. Versão 0.5.0, a seguinte à da SPEC-032. Junção com a `dev` em 2026-12-17, depois da SPEC-023 e da SPEC-026: `awaitingCounterpartAcceptance` se soma aos campos das duas em `ConversationViewer`, e quem não participa mais lê a conversa sem gravar entrega.
 # Origem da alteração: SPEC-026 — Histórico persistente e rolagem, conforme o plano da spec (`specs/026-historico-de-mensagens/plan.md`) e o `contracts/README.md` dela: `beforeSeq` e `aroundSeq` em `listConversationMessages`, com `hasMoreBefore` e `hasMoreAfter` na resposta (T6 do mapa de contrato do Chat); leitura de `getConversation`, `listConversationMessages` e `listConversationHistory` por quem participou da conversa, limitada aos períodos de participação (ADR-042, item 6; DEC-017 q2), com `joinedAt`, `lastReadSeq`, `leftAt` e `leftReason` em `ConversationViewer`, este com o valor `inactivated` pela decisão da Tech Lead de 2026-12-14; a ação `propertyInactivated` em `HistoryAction` (DEC-036 q2 e DEC-038 q1) e `toProperty` em `HistoryItem` (CHAT 26.10); e, pela DEC-086 q1, as conversas de que o colaborador saiu, foi removido ou foi transferido em `listConversations`, só para leitura, sem campo novo. Só acréscimos; as quatro operações voltam a `IMPLEMENTADO` com o código da spec. Junção com a `dev` em 2026-12-17, depois das SPEC-023, SPEC-031 e SPEC-032: os campos da SPEC-026 em `ConversationViewer` se somam a `requestStatus`, `publishRestriction`, `canAuthorizeContinuation` e `canModerateMessages`, e a leitura por quem saiu vale também para a mensagem apagada, que continua só com o aviso.
@@ -14,7 +15,7 @@ openapi: 3.0.3
 
 info:
   title: SURA — Chat
-  version: 0.5.0
+  version: 0.6.0
   description: |
     Contrato REST do Serviço de Chat do SURA — Sistema Unificado Rede Andrade: conversas
     1 pra 1, grupos, canal geral, canais das propriedades e canais com participantes
@@ -31,7 +32,8 @@ info:
     mensagens (DEC-004 e ADR-059), pela SPEC-032
     (`specs/032-formatacao-e-previa-de-links/`) com a formatação e a prévia de links
     (ADR-051), e pela SPEC-034 (`specs/034-mensagens-categorizadas/`) com as mensagens
-    fixadas, as favoritas e as categorias pessoais. A entrega das mensagens novas em
+    fixadas, as favoritas e as categorias pessoais, e pela SPEC-033
+    (`specs/033-busca-no-historico/`) com a busca no histórico. A entrega das mensagens novas em
     tempo real está no
     Contrato WebSocket do Chat (`docs/04-contratos/websocket/chat.asyncapi.yaml`), que
     usa o esquema `Message` deste contrato. A SPEC-023
@@ -126,6 +128,10 @@ tags:
       Envio, leitura, edição, exclusão e marcação de leitura das mensagens, a prévia de
       links e o ticket da conexão em tempo real. A entrega das mensagens novas está no
       Contrato WebSocket do Chat.
+  - name: Busca
+    description: |
+      Busca de mensagens no histórico das conversas do colaborador, com os filtros por
+      pessoa, período, conversa e categoria, e a lista de pessoas do filtro (SPEC-033).
   - name: Mensagens fixadas e salvas
     description: |
       Mensagens fixadas no topo da conversa, visíveis a todos os participantes, e as
@@ -2122,6 +2128,169 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /chat/search/messages:
+    get:
+      tags: [Busca]
+      summary: Buscar mensagens no histórico
+      operationId: searchMessages
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      description: |
+        Busca mensagens de texto nas conversas em que o colaborador autenticado participa
+        ou participou, da mais recente para a mais antiga (`message.createdAt`), com a
+        conversa e o trecho de cada uma (CHAT 33.02 e 33.03). Os filtros se combinam entre
+        si e com o texto (DEC-017 q2; SPEC-033).
+
+        **Texto.** `q` é comparado sem diferença de maiúsculas, minúsculas e acentos, e
+        com o texto da mensagem sem os símbolos de formatação (SPEC-032); cada palavra de
+        `q` casa com o começo de uma palavra da mensagem, na mesma ordem ("depo" acha
+        "Depósito"; "posito", não). Qualquer espaço, inclusive a quebra de linha,
+        vale como um espaço. `q` tem de 2 a 100 caracteres. Sem `q`, é preciso ao menos um
+        filtro (CHAT 33.01); sem `q` nem filtro, `VALIDATION_ERROR`.
+
+        **O que a busca alcança.** Só o que `listConversationMessages` devolveria ao
+        mesmo colaborador: as mensagens dentro dos períodos em que ele participou, e das
+        conversas de que saiu, só até a saída (ADR-042, item 6). Ficam de fora a mensagem
+        excluída pelo autor ou pela moderação, a versão anterior de mensagem editada, a
+        mensagem expurgada pelo prazo (ADR-059), a mensagem sem texto e a
+        conversa 1 pra 1 que o colaborador excluiu de Solicitações (DEC-015 q3). A
+        solicitação ainda não aceita entra, com `requestStatus`; abrir o resultado leva à
+        solicitação, sem aceitá-la.
+
+        **Filtros.** `senderId`: quem enviou. `createdFrom` e `createdTo`: o período, com
+        `createdTo` exclusivo; o aplicativo envia os limites do dia local. `conversationId`:
+        uma conversa; se o colaborador não pode ler essa conversa, a página vem vazia, sem
+        revelar que ela existe. `categoryId`: uma categoria pessoal do colaborador
+        (SPEC-034); de outra pessoa ou inexistente, HTTP 404 `MESSAGE_CATEGORY_NOT_FOUND`.
+
+        **Paginação.** Por cursor `(createdAt, id)`, como `listFavoriteMessages`, sem
+        `totalCount`. O cursor é opaco e só vale com os mesmos filtros e o mesmo `limit`.
+
+        O texto buscado e o trecho não vão a log (SPEC-033, plano).
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Texto buscado, de 2 a 100 caracteres.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 100
+        - name: senderId
+          in: query
+          required: false
+          description: Identificador de quem enviou a mensagem.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+        - name: createdFrom
+          in: query
+          required: false
+          description: Início do período, inclusive, em UTC.
+          schema:
+            type: string
+            format: date-time
+        - name: createdTo
+          in: query
+          required: false
+          description: Fim do período, exclusivo, em UTC. Tem de ser depois de `createdFrom`.
+          schema:
+            type: string
+            format: date-time
+        - name: conversationId
+          in: query
+          required: false
+          description: Restringe a busca a uma conversa.
+          schema:
+            type: string
+        - name: categoryId
+          in: query
+          required: false
+          description: Restringe a busca às mensagens marcadas com a categoria pessoal.
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Página de resultados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageSearchPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '404':
+          $ref: '#/components/responses/CategoryNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /chat/search/people:
+    get:
+      tags: [Busca]
+      summary: Listar as pessoas do filtro da busca
+      operationId: listSearchPeople
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      description: |
+        As pessoas que o colaborador pode escolher no filtro "Pessoa" da busca (CHAT
+        33.05): quem estava na conversa enquanto ele a podia ler, em qualquer conversa
+        dele, inclusive o próprio colaborador. Quem esteve só depois da saída dele, ou só
+        em conversa que ele nunca leu, não aparece (DEC-017 q2; cenário 3.6). Ordenada pelo
+        nome.
+
+        Os nomes vêm do Serviço de Usuários (`lookupUserDirectory`); sem ele, HTTP 503.
+        Sem `search`, lista todas.
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: Trecho do nome, de 2 a 100 caracteres, sem diferença de maiúsculas e acentos.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 100
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Página de pessoas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, nextCursor]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ChatProfile'
+                      nextCursor:
+                        type: string
+                        nullable: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
   /chat/directory:
     get:
       tags: [Diretório]
@@ -3824,6 +3993,53 @@ components:
           description: A mensagem, sempre com `viewerMarks`.
         conversation:
           $ref: '#/components/schemas/SavedMessageConversation'
+
+    MessageSearchResult:
+      type: object
+      description: Mensagem encontrada pela busca, com a conversa e o trecho (SPEC-033).
+      required: [message, conversation, excerpt]
+      additionalProperties: false
+      properties:
+        message:
+          allOf:
+            - $ref: '#/components/schemas/Message'
+          description: A mensagem, sempre com `viewerMarks`. `seq` leva à janela da conversa (`aroundSeq`).
+        conversation:
+          $ref: '#/components/schemas/SavedMessageConversation'
+        excerpt:
+          type: string
+          description: |
+            Trecho do texto sem os símbolos de formatação, de até 160 caracteres, em torno
+            da primeira ocorrência de `q`; sem `q`, o começo da mensagem. Não destaca a
+            ocorrência.
+          maxLength: 160
+        requestStatus:
+          type: string
+          description: |
+            Presente só quando a mensagem é de uma solicitação ainda não aceita: `pending`
+            (Solicitações) ou `archived` (Solicitações Arquivadas). A excluída não aparece.
+          enum: [pending, archived]
+
+    MessageSearchPage:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [items, nextCursor]
+          additionalProperties: false
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/MessageSearchResult'
+            nextCursor:
+              type: string
+              nullable: true
 
     SavedMessagePage:
       type: object

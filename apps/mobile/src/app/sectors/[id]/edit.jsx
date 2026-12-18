@@ -14,6 +14,8 @@ import SectorDataFields from "@/features/sectors/components/SectorDataFields";
 import {
   sectorChangesDialog,
   sectorConflictDialog,
+  sectorDiscardDraftDialog,
+  sectorLatestUnavailableDialog,
   sectorForbiddenDialog,
   sectorNameChangeDialog,
 } from "@/features/sectors/sector-dialogs";
@@ -145,7 +147,8 @@ export default function EditSectorScreen() {
   }
 
   // Recarrega a versão atual: o formulário recomeça a partir dela. Devolve o
-  // setor recarregado, ou `null` quando a leitura falha.
+  // setor recarregado, ou `null` quando a leitura falha; nesse caso o
+  // formulário continua como estava (HIST 12.23; SPEC-012, história 4).
   async function reloadSector() {
     try {
       const latest = await getSector(sectorId);
@@ -153,9 +156,35 @@ export default function EditSectorScreen() {
       setValues(toSectorFormValues(latest.sector));
       return latest.sector;
     } catch {
-      retryLoad();
       return null;
     }
+  }
+
+  // "Ver alterações" do conflito (SPEC-006, D16; SPEC-012, história 4): os campos
+  // que a outra pessoa mudou, sem quem nem quando e sem consultar o histórico.
+  // Sem conseguir ler a versão atual, mostra o erro do HIST 12.23, e "Tentar
+  // novamente" lê de novo. Descartar pede a confirmação do HIST 12.24.
+  async function showConflictChanges(opened, draft, latest) {
+    const current = latest ?? (await reloadSector());
+    if (!current) {
+      setDialog(sectorLatestUnavailableDialog(() => showConflictChanges(opened, draft)));
+      return;
+    }
+
+    const openChanges = () =>
+      setDialog(
+        sectorChangesDialog(describeSectorVersionChanges(opened, current), {
+          onReview: () => reviewOverCurrent(opened, current, draft),
+          onDiscard: () =>
+            setDialog(
+              sectorDiscardDraftDialog({
+                onConfirm: () => setErrors({}),
+                onBack: openChanges,
+              }),
+            ),
+        }),
+      );
+    openChanges();
   }
 
   function handleSubmit() {
@@ -220,22 +249,14 @@ export default function EditSectorScreen() {
       // recarregar também resolve.
       if (error?.code === "PRECONDITION_FAILED" || error?.code === "PRECONDITION_REQUIRED") {
         // Guarda as três versões: a aberta, a atual e a do formulário (D16). O
-        // formulário já recomeça da atual, com o `ETag` novo.
+        // formulário já recomeça da atual, com o `ETag` novo; sem conseguir lê-la,
+        // continua como estava, e "Ver alterações" tenta de novo.
         const opened = record.sector;
         const draft = values;
         const latest = await reloadSector();
-        const choices = latest
-          ? {
-              onReview: () => reviewOverCurrent(opened, latest, draft),
-              onDiscard: () => setErrors({}),
-            }
-          : {};
         setDialog(
           sectorConflictDialog({
-            onShowChanges: () =>
-              setDialog(
-                sectorChangesDialog(describeSectorVersionChanges(opened, latest), choices),
-              ),
+            onShowChanges: () => showConflictChanges(opened, draft, latest),
           }),
         );
         return;

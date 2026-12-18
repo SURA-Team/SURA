@@ -202,24 +202,6 @@ export function primaryManagerOf(property) {
   return (property?.managers ?? []).find((manager) => manager.primary);
 }
 
-// `occurredAt` em ISO 8601 UTC, como no contrato: a formatação é do cliente.
-function buildHistory(index, managerName, firstSector) {
-  return Object.freeze([
-    Object.freeze({
-      occurredAt: `2026-08-${String((index % 24) + 1).padStart(2, "0")}T13:00:00Z`,
-      description: `Responsável atualizado para ${managerName}`,
-    }),
-    Object.freeze({
-      occurredAt: `2026-05-${String((index % 20) + 1).padStart(2, "0")}T13:00:00Z`,
-      description: `Setor ${firstSector.name} vinculado à propriedade`,
-    }),
-    Object.freeze({
-      occurredAt: "2024-03-15T13:00:00Z",
-      description: "Propriedade cadastrada no S.U.R.A.",
-    }),
-  ]);
-}
-
 /**
  * Chave da imagem local de cada arquivo simulado. O mock devolve a `photoUrl`
  * como `mock-asset://<chave>`, e `property-images.js` resolve a imagem do
@@ -317,7 +299,6 @@ export const MOCK_PROPERTIES = Object.freeze(
         photoDescription: `Fachada da ${NAME_PREFIX_BY_TYPE[type].toLowerCase()} em ${city}`,
         sectors,
         jobTitlesCount: Math.max(1, Math.ceil(teamSize / 15)),
-        history: buildHistory(index, managerNames[0], sectors[0]),
       });
     },
   ),

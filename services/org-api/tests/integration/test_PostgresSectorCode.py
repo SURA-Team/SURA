@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from history_support import history_recorder
 from sqlalchemy import text
 
 from org_api.application.sector_service import SectorService
@@ -73,6 +74,7 @@ def _service(engine) -> SectorService:
     return SectorService(
         repository=PostgresSectorRepository(session_factory),
         audit_trail=InMemoryAuditTrail(),
+        history_recorder=history_recorder(),
         link_inspector=PropertyTypeSectorLinkInspector(type_sectors),
         property_type_sectors=type_sectors,
         property_counter=PostgresPropertyRepository(session_factory),
