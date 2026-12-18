@@ -233,6 +233,38 @@ class ConversationParticipantModel(Base):
     )
 
 
+class ConversationMuteModel(Base):
+    """Silêncio de uma conversa num período de participação (SPEC-028, modelo de dados,
+    `conversation_mutes`; migração `chat_s028_silencio`). Vale enquanto `duration` é
+    `always` ou `muted_until` está no futuro; o vencido só deixa de valer."""
+
+    __tablename__ = "conversation_mutes"
+    __table_args__ = (
+        CheckConstraint(
+            "duration IN ('eightHours', 'oneWeek', 'always')",
+            name="ck_conversation_mutes_duration",
+        ),
+        CheckConstraint(
+            "(duration = 'always') = (muted_until IS NULL)",
+            name="ck_conversation_mutes_until",
+        ),
+        CheckConstraint(
+            "muted_until IS NULL OR muted_until > muted_at",
+            name="ck_conversation_mutes_order",
+        ),
+    )
+
+    # Quem sai e volta ganha outro período e começa sem silêncio (pesquisa R1).
+    participant_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("conversation_participants.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    duration: Mapped[str] = mapped_column(String(16), nullable=False)
+    muted_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    muted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class MessageModel(Base):
     """Mensagem de texto de uma conversa (modelo de dados da SPEC-024, `messages`)."""
 

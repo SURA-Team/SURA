@@ -509,6 +509,10 @@ class MessageService:
                     current_seq=advance.current,
                     correlation_id=correlation_id,
                 )
+            # SPEC-028 (pesquisa R3): os aparelhos de quem leu recebem o contador novo
+            # depois do commit; a marca que nao avancou nao muda nada e nao avisa.
+            if advance is not None and advance.advanced:
+                repos.notifier.notify_notification_state(user_id, conversation_id, correlation_id)
 
     def _send_facts(
         self, user_id: str, conversation_id: str, client_message_id: str

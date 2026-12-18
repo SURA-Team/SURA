@@ -2,8 +2,9 @@
 #
 # Nome: Contrato WebSocket — Chat
 # Status: aprovado
-# atualizado_em: 2026-12-17
-# Tasks: SPEC-024, SPEC-025, SPEC-031, SPEC-034
+# atualizado_em: 2026-12-18
+# Tasks: SPEC-024, SPEC-025, SPEC-028, SPEC-031, SPEC-034
+# Origem da alteração: SPEC-028 — Notificações e silenciar conversa: o evento `notificationState.updated`, enviado só aos aparelhos do próprio colaborador quando o contador ou o silêncio de uma conversa muda, conforme o plano da spec (`specs/028-notificacoes/plan.md`). Só acréscimo. Versão 0.4.0.
 # Origem da alteração: SPEC-034 — Mensagens fixadas, favoritas e categorias: o evento `conversation.pinnedMessagesUpdated`, com as fixadas da conversa, enviado aos participantes a cada fixação e desafixação, conforme o plano da spec (`specs/034-mensagens-categorizadas/plan.md`), a DEC-008 q2 e a DEC-018 q3. Acréscimo; as favoritas e as categorias são pessoais e não têm evento. Ao lado do `message.updated` da SPEC-031, que não muda; versão 0.3.0, a seguinte à da SPEC-031. Junção com a `dev` em 2026-12-17, depois das SPEC-023, SPEC-025 e SPEC-026: só acréscimos dos dois lados.
 # Origem da alteração: SPEC-025 — Status de envio, entrega e leitura: a confirmação de entrega pelo aparelho (`confirmDelivery`, operação `receive`) e o evento `receipt.updated`, enviado só ao autor, com os campos opcionais `readCount` e `recipientsCount` nos itens ("Lida por X de Y", só no grupo, DEC-085 q1), conforme o plano da spec (`specs/025-status-de-entrega-e-leitura/plan.md`); só acréscimos. Versão 0.3.0, a seguinte à da SPEC-031. Alteração anterior — SPEC-031 — Edição e exclusão de mensagens: o evento genérico `message.updated`, com a `Message` completa, enviado aos participantes quando uma mensagem é editada ou excluída, e a recuperação das mudanças ao reconectar, conforme o plano da spec (`specs/031-edicao-e-exclusao-de-mensagens/plan.md`), a DEC-004 e o ADR-059. Alteração anterior — SPEC-024 — Envio e recebimento de mensagens em tempo real: primeira versão do contrato WebSocket do Serviço de Chat, conforme o plano da spec (`specs/024-mensagens-em-tempo-real/plan.md`), a seção 5.5 do HLD geral, o ADR-012 e o ADR-043.
 
@@ -11,7 +12,7 @@ asyncapi: 3.0.0
 
 info:
   title: SURA — Chat em tempo real
-  version: 0.3.0
+  version: 0.4.0
   description: |
     Contrato da conexão WebSocket do Serviço de Chat do SURA — Sistema Unificado Rede
     Andrade, pela qual o aparelho recebe as mensagens novas, editadas e excluídas sem
@@ -160,6 +161,8 @@ channels:
         $ref: '#/components/messages/connectionClosing'
       pinnedMessagesUpdated:
         $ref: '#/components/messages/pinnedMessagesUpdated'
+      notificationStateUpdated:
+        $ref: '#/components/messages/notificationStateUpdated'
       ping:
         $ref: '#/components/messages/ping'
       pong:
@@ -253,6 +256,29 @@ operations:
       - $ref: '#/components/securitySchemes/ticket'
     messages:
       - $ref: '#/channels/tempoReal/messages/connectionClosing'
+
+  avisarEstadoDeNotificacao:
+    action: send
+    channel:
+      $ref: '#/channels/tempoReal'
+    title: Contador e silêncio de uma conversa
+    summary: Avisa os aparelhos do próprio colaborador que o contador ou o silêncio de uma conversa mudou.
+    description: |
+      Enviado só às conexões abertas do colaborador que agiu, inclusive à de onde veio o
+      pedido, depois que `markConversationRead` avança a marca de leitura e depois de
+      `muteConversation` e `unmuteConversation` (SPEC-028, FR-008, história de usuário 3,
+      cenário 7). Nunca vai a outros participantes.
+
+      A mensagem nova não gera este evento: o aparelho soma 1 ao contador da conversa ao
+      receber `message.created` de outro autor, fora da conversa aberta, e ao total
+      quando a conversa não está silenciada. O valor do servidor (`listConversations` e
+      `getChatUnreadSummary`) vale ao reconectar e ao voltar ao primeiro plano, como em
+      "Mensagens não entregues".
+    x-sura-status: APROVADO_NAO_IMPLEMENTADO
+    security:
+      - $ref: '#/components/securitySchemes/ticket'
+    messages:
+      - $ref: '#/channels/tempoReal/messages/notificationStateUpdated'
 
   receberPing:
     action: receive
@@ -440,6 +466,26 @@ components:
                   duration: sevenDays
                   pinnedAt: '2026-12-10T12:00:00.100Z'
                   expiresAt: '2026-12-17T12:00:00.100Z'
+
+    notificationStateUpdated:
+      name: notificationState.updated
+      title: Contador e silêncio de uma conversa
+      payload:
+        $ref: '#/components/schemas/NotificationStateUpdatedEvent'
+      examples:
+        - name: conversaSilenciada
+          payload:
+            type: notificationState.updated
+            eventId: 1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f
+            occurredAt: '2026-12-10T13:31:00Z'
+            data:
+              conversationId: conv-2
+              unreadCount: 2
+              lastReadSeq: 40
+              mute:
+                duration: eightHours
+                until: '2026-12-10T21:31:00Z'
+              unreadTotal: 1
 
     ping:
       name: ping
@@ -687,3 +733,39 @@ components:
                     reconecta com ticket novo, se ainda não tiver aberto outra conexão.
                     `userInactivated`: o colaborador foi inativado (DEC-007 q2); o aparelho
                     não reconecta, e as operações REST respondem HTTP 401.
+
+    NotificationStateUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          required: [type, data]
+          properties:
+            type:
+              type: string
+              enum: [notificationState.updated]
+            data:
+              type: object
+              required: [conversationId, unreadCount, lastReadSeq, unreadTotal]
+              additionalProperties: false
+              properties:
+                conversationId:
+                  type: string
+                unreadCount:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: Como `unreadCount` em `ConversationSummary`.
+                lastReadSeq:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: Último `seq` que o colaborador viu na conversa.
+                mute:
+                  description: Silêncio vigente; ausente quando a conversa não está silenciada.
+                  allOf:
+                    - $ref: '../openapi/chat.openapi.yaml#/components/schemas/ConversationMute'
+                unreadTotal:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: Como `unreadTotal` em `getChatUnreadSummary`.

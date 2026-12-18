@@ -28,6 +28,7 @@ from chat_api.infrastructure.postgres_message_search_repository import (
 from chat_api.infrastructure.postgres_message_version_repository import (
     PostgresMessageVersionRepository,
 )
+from chat_api.infrastructure.postgres_mute_repository import PostgresMuteRepository
 from chat_api.infrastructure.postgres_pinned_message_repository import (
     PostgresPinnedMessageRepository,
 )
@@ -69,4 +70,6 @@ class PostgresUnitOfWork:
                 receipts=PostgresReceiptRepository(session),
                 # SPEC-033: busca no historico.
                 message_search=PostgresMessageSearchRepository(session),
+                # SPEC-028: silencio das conversas e total de nao lidas.
+                mutes=PostgresMuteRepository(session),
             )
