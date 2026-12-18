@@ -2,18 +2,22 @@ import { ApiRequestError } from "../http/errors";
 import { PERMISSIONS } from "../permissions/permissions-service";
 import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
 import { mockLatency } from "../mocks/mock-latency";
-import { MOCK_PROPERTIES } from "../mocks/fixtures/properties-fixtures";
+import { MOCK_PROPERTIES, sectorsOfType } from "../mocks/fixtures/properties-fixtures";
+import { PROPERTY_STATUS } from "../properties/property-status";
 import { JOB_TITLE_STATUS, MOCK_JOB_TITLE_LINKED_USERS } from "../mocks/fixtures/job-titles-fixtures";
 import {
   MOCK_SECTOR_CONFLICT_NAME,
   MOCK_SECTOR_ERROR_NAME,
-  MOCK_SECTOR_PENDING_INVITATIONS,
+  MOCK_SECTOR_JOB_TITLES_UNAVAILABLE,
+  MOCK_TYPE_SECTOR_PENDING_INVITATIONS,
   MOCK_TYPE_SECTORS_CONFLICT,
+  MOCK_TYPE_SECTORS_UNAVAILABLE,
   PRESENCE_BY_PROPERTY_TYPE,
   SECTOR_PRESENCE_OPTIONS,
   SECTOR_STATUS,
   SECTOR_TYPE_OPTIONS,
   SECTORS_PAGE_SIZE,
+  isMockUsersServiceAvailable,
 } from "../mocks/fixtures/sectors-fixtures";
 import { findJobTitleRecord } from "../mocks/job-titles-store";
 import {
@@ -37,6 +41,10 @@ import {
   saveSectorRecord,
   sectorEtagOf,
 } from "../mocks/sectors-store";
+import {
+  cancelSectorPendingInvitations,
+  countSectorPendingInvitations,
+} from "../users/users-service.mock";
 
 // Mock de cliente (ADR-021) das operações de setores, dos cargos do setor e dos
 // setores do tipo de propriedade do contrato
@@ -63,15 +71,22 @@ function assertPermission(context, permission) {
   });
 }
 
-/** `Sector` com `presence` e `propertiesCount` derivados dos tipos vigentes. */
+/**
+ * `Sector` com `presence` e `propertiesCount` derivados dos tipos vigentes.
+ * Como no org-api, o `propertiesCount` não conta as propriedades inativas.
+ */
 function present(sector) {
   const types = propertyTypesOfSector(sector.id);
 
   return {
     ...sector,
+    // Com o Serviço de Usuários fora do ar, a contagem sai nula (SPEC-006, D8).
+    collaboratorsCount: isMockUsersServiceAvailable() ? sector.collaboratorsCount : null,
     presence: types.map((type) => PRESENCE_BY_PROPERTY_TYPE[type]),
-    propertiesCount: MOCK_PROPERTIES.filter((property) => types.includes(property.type))
-      .length,
+    propertiesCount: MOCK_PROPERTIES.filter(
+      (property) =>
+        property.status !== PROPERTY_STATUS.INACTIVE && types.includes(property.type),
+    ).length,
   };
 }
 
@@ -93,7 +108,8 @@ function compareByName(a, b) {
 
 /**
  * Busca, filtros e ordenação de `listSectors` e de `exportSectorsReport`. Sem
- * `status`, os inativos ficam de fora (RN-ORG-167 e RN-ORG-168); `presence`
+ * `status`, os inativos ficam de fora (RN-ORG-167 e RN-ORG-168); `all` traz
+ * ativos e inativos (DEC-012; SPEC-006, D1); `presence`
  * seleciona os setores cuja lista contém o valor. Ordem padrão: nome, `asc`.
  */
 function filterSectors({ search = "", filters = {}, sortOrder = "asc" } = {}) {
@@ -107,9 +123,9 @@ function filterSectors({ search = "", filters = {}, sortOrder = "asc" } = {}) {
       const matchesPresence =
         !filters.presence || sector.presence.includes(filters.presence);
       const matchesType = !filters.type || sector.type === filters.type;
-      const matchesStatus = filters.status
-        ? sector.status === filters.status
-        : sector.status !== SECTOR_STATUS.INACTIVE;
+      let matchesStatus = sector.status !== SECTOR_STATUS.INACTIVE;
+      if (filters.status === "all") matchesStatus = true;
+      else if (filters.status) matchesStatus = sector.status === filters.status;
 
       return matchesSearch && matchesPresence && matchesType && matchesStatus;
     })
@@ -180,17 +196,22 @@ export async function getSectorPresenceRanking({
     (sector) => sector.status === SECTOR_STATUS.ACTIVE,
   );
 
-  const items = rankBy(active, field).slice(0, safeLimit).map((sector) => ({
+  // Sem o Serviço de Usuários, os colaboradores saem nulos e a lista fica na
+  // ordem por nome, como no `org-api` (TASK-ORG-026; SPEC-006, D8).
+  const withoutCounts =
+    safeMetric === SECTOR_PRESENCE_METRICS.COLLABORATORS && !isMockUsersServiceAvailable();
+  const ranked = withoutCounts ? [...active].sort(compareByName) : rankBy(active, field);
+  const items = ranked.slice(0, safeLimit).map((sector) => ({
     id: sector.id,
     name: sector.name,
     presence: sector.presence,
-    value: sector[field],
+    value: withoutCounts ? null : sector[field],
   }));
 
   return {
     metric: safeMetric,
     items,
-    max: items.reduce((max, item) => Math.max(max, item.value), 0),
+    max: withoutCounts ? null : items.reduce((max, item) => Math.max(max, item.value), 0),
   };
 }
 
@@ -304,28 +325,56 @@ function simulateConcurrentChange(type, sectorIds) {
   replaceSectorIdsOfType(type, [...current, sectorId]);
 }
 
-/** Propriedades do tipo que ainda têm colaboradores no setor. */
+/**
+ * Propriedades do tipo que ainda têm usuários ativos no setor, no formato de
+ * `details.sectors[].properties[]` do contrato: `linkedUsersCount` e, à parte,
+ * em `effects`, os convites que seriam cancelados (TASK-DOC-066). Os convites
+ * do setor no tipo ficam na primeira propriedade.
+ *
+ * Como no `org-api`, contam só os usuários do setor nas propriedades do tipo.
+ * As contagens do mock são sintéticas: só o setor que já estava no tipo nas
+ * fixtures tem usuários nele. O setor incluído no tipo durante a execução não
+ * tem ninguém nas propriedades dele e é retirado, mesmo com usuários em
+ * propriedades de outro tipo.
+ */
 function blockingPropertiesOf(type, sector) {
   if (sector.collaboratorsCount <= 0) return [];
+  if (!sectorsOfType(type).some((original) => original.id === sector.id)) return [];
 
   const sectorsCount = Math.max(1, sectorIdsOfType(type).length);
+  const invitations = typeSectorInvitationsOf(type, sector.id);
 
   return MOCK_PROPERTIES.filter(
-    (property) => property.type === type && property.collaboratorsCount > 0,
-  ).map((property) => ({
+    (property) => property.type === type && property.teamSize > 0,
+  ).map((property, index) => ({
     id: property.id,
     name: property.name,
-    linkedUsersCount: Math.max(1, Math.round(property.collaboratorsCount / sectorsCount)),
-    pendingInvitationsCount: 0,
+    linkedUsersCount: Math.max(1, Math.round(property.teamSize / sectorsCount)),
+    effects: { pendingInvitationsCount: index === 0 ? invitations : 0 },
   }));
+}
+
+/** Convites pendentes do setor nas propriedades do tipo. */
+function typeSectorInvitationsOf(type, sectorId) {
+  return MOCK_TYPE_SECTOR_PENDING_INVITATIONS[type]?.[sectorId] ?? 0;
+}
+
+/** HTTP 503 do Serviço de Usuários indisponível na retirada (contrato e TASK-DOC-066). */
+function usersServiceUnavailable() {
+  return new ApiRequestError("Serviço temporariamente indisponível.", {
+    status: 503,
+    code: "SERVICE_UNAVAILABLE",
+  });
 }
 
 /**
  * `replacePropertyTypeSectors`: substitui a lista completa, de uma vez, ou não
  * aplica nada (ADR-017). Repetidos contam uma vez; id inexistente é 400; retirar
- * setor com colaboradores em alguma propriedade do tipo é 409
- * `SECTOR_HAS_LINKED_USERS`, com `details.sectors`; sem `etag` é 428 e com
- * `etag` desatualizado é 412.
+ * setor com usuários ativos em alguma propriedade do tipo é 409
+ * `SECTOR_HAS_LINKED_USERS`, com `details.sectors` e o total dos convites que
+ * seriam cancelados em `details.effects`; convites pendentes não impedem a
+ * retirada (TASK-DOC-066); retirar `MOCK_TYPE_SECTORS_UNAVAILABLE` é 503; sem
+ * `etag` é 428 e com `etag` desatualizado é 412.
  *
  * `context.roles` existe só no mock, que não tem sessão: o servidor real deriva
  * as permissões do access token.
@@ -365,8 +414,16 @@ export async function replacePropertyTypeSectors(
     throw validationError("sectorIds");
   }
 
-  const blocked = sectorIdsOfType(type)
-    .filter((id) => !ids.includes(id))
+  const removedIds = sectorIdsOfType(type).filter((id) => !ids.includes(id));
+
+  if (
+    type === MOCK_TYPE_SECTORS_UNAVAILABLE.type &&
+    removedIds.includes(MOCK_TYPE_SECTORS_UNAVAILABLE.sectorId)
+  ) {
+    throw usersServiceUnavailable();
+  }
+
+  const blocked = removedIds
     .map(findSectorRecord)
     .map((sector) => ({
       id: sector.id,
@@ -378,7 +435,20 @@ export async function replacePropertyTypeSectors(
   if (blocked.length > 0) {
     throw new ApiRequestError(
       "O setor possui colaboradores vinculados em propriedades do tipo.",
-      { status: 409, code: "SECTOR_HAS_LINKED_USERS", details: { sectors: blocked } },
+      {
+        status: 409,
+        code: "SECTOR_HAS_LINKED_USERS",
+        details: {
+          sectors: blocked,
+          // O total da operação, inclusive dos setores retirados sem usuários ativos.
+          effects: {
+            pendingInvitationsCount: removedIds.reduce(
+              (total, id) => total + typeSectorInvitationsOf(type, id),
+              0,
+            ),
+          },
+        },
+      },
     );
   }
 
@@ -539,7 +609,7 @@ export async function createSector(input = {}, context = {}) {
 
 /**
  * `updateSector`: nome e tipo. Situação, cargos e presença têm operações
- * próprias. PENDENTE no contrato: o tipo editável é desenho provisório.
+ * próprias. O tipo continua editável e obrigatório (SPEC-006, FR-014).
  */
 export async function updateSector(id, input = {}, { etag, roles } = {}) {
   await mockLatency();
@@ -560,9 +630,12 @@ export async function updateSector(id, input = {}, { etag, roles } = {}) {
 }
 
 /**
- * `inactivateSector`. Recusada enquanto houver vínculos ativos: tipos de
- * propriedade, usuários, convites pendentes ou responsabilidades (RN-ORG-61 a
- * RN-ORG-64), com `details` do que bloqueou. O mock não tem responsabilidades.
+ * `inactivateSector`. Bloqueada só pelo vínculo com algum tipo de propriedade,
+ * com `details.propertyTypes` e `details.effects.pendingInvitationsCount`,
+ * presente mesmo com 0. Inativado, o setor sai da lista de cargos dele (os
+ * cargos continuam ativos e nos demais setores) e os convites pendentes dele
+ * são cancelados. Com o Serviço de Usuários fora do ar, 503 e nada muda
+ * (SPEC-006, D15; FR-012 e FR-013).
  */
 export async function inactivateSector(id, { etag, roles } = {}) {
   await mockLatency();
@@ -579,25 +652,28 @@ export async function inactivateSector(id, { etag, roles } = {}) {
     });
   }
 
-  const details = {
-    propertyTypes: propertyTypesOfSector(current.id),
-    linkedUsersCount: current.collaboratorsCount ?? 0,
-    pendingInvitationsCount: MOCK_SECTOR_PENDING_INVITATIONS[current.id] ?? 0,
-    activeResponsibilitiesCount: 0,
-  };
-
-  if (
-    details.propertyTypes.length > 0 ||
-    details.linkedUsersCount > 0 ||
-    details.pendingInvitationsCount > 0
-  ) {
-    throw new ApiRequestError("O setor possui vínculos ativos.", {
-      status: 409,
-      code: "SECTOR_HAS_LINKED_USERS",
-      details,
+  if (!isMockUsersServiceAvailable()) {
+    throw new ApiRequestError("Serviço temporariamente indisponível.", {
+      status: 503,
+      code: "SERVICE_UNAVAILABLE",
     });
   }
 
+  const propertyTypes = propertyTypesOfSector(current.id);
+
+  if (propertyTypes.length > 0) {
+    throw new ApiRequestError("O setor possui vínculos ativos.", {
+      status: 409,
+      code: "SECTOR_HAS_LINKED_USERS",
+      details: {
+        propertyTypes,
+        effects: { pendingInvitationsCount: countSectorPendingInvitations(current.id) },
+      },
+    });
+  }
+
+  replaceJobTitleIdsOfSector(current.id, []);
+  cancelSectorPendingInvitations(current.id);
   const sector = saveSectorRecord(current, { status: SECTOR_STATUS.INACTIVE });
 
   return { sector: present(sector), etag: sectorEtagOf(sector.id) };
@@ -644,9 +720,11 @@ export async function getSectorJobTitles(id) {
 /**
  * `replaceSectorJobTitles`: substitui a lista completa, de uma vez, ou não
  * aplica nada (RN-ORG-98). Setor inativo é 409 `SECTOR_ALREADY_INACTIVE`;
- * retirar cargo com ocupantes ou convites, num setor com colaboradores, é 409
- * `JOB_TITLE_HAS_LINKED_USERS` com `details.jobTitles`; sem `etag` é 428 e com
- * `etag` desatualizado é 412.
+ * retirar cargo com ocupantes, num setor com colaboradores, é 409
+ * `JOB_TITLE_HAS_LINKED_USERS` com `details.jobTitles` e o total dos convites
+ * que seriam cancelados em `details.effects`; convites pendentes não impedem a
+ * retirada (TASK-DOC-066); retirar `MOCK_SECTOR_JOB_TITLES_UNAVAILABLE` é 503;
+ * sem `etag` é 428 e com `etag` desatualizado é 412.
  *
  * A tela da lista de cargos do setor é do menu Vínculos (TASK-DOC-043).
  */
@@ -681,26 +759,48 @@ export async function replaceSectorJobTitles(id, { jobTitleIds } = {}, { etag, r
   const currentIds = jobTitleIdsOfSector(sector.id);
   const ids = readJobTitleIds(jobTitleIds, currentIds);
 
-  const blocked =
+  const removedIds = currentIds.filter((jobTitleId) => !ids.includes(jobTitleId));
+
+  if (
+    sector.id === MOCK_SECTOR_JOB_TITLES_UNAVAILABLE.sectorId &&
+    removedIds.includes(MOCK_SECTOR_JOB_TITLES_UNAVAILABLE.jobTitleId)
+  ) {
+    throw usersServiceUnavailable();
+  }
+
+  // Ocupantes e convites só existem em setor com colaboradores.
+  const removed =
     sector.collaboratorsCount > 0
-      ? currentIds
-          .filter((jobTitleId) => !ids.includes(jobTitleId))
-          .map((jobTitleId) => ({
-            jobTitle: findJobTitleRecord(jobTitleId),
-            linked: MOCK_JOB_TITLE_LINKED_USERS[jobTitleId],
-          }))
-          .filter(
-            ({ linked }) =>
-              linked && (linked.linkedUsersCount > 0 || linked.pendingInvitationsCount > 0),
-          )
-          .map(({ jobTitle, linked }) => ({ id: jobTitle.id, name: jobTitle.name, ...linked }))
+      ? removedIds.map((jobTitleId) => ({
+          jobTitle: findJobTitleRecord(jobTitleId),
+          linkedUsersCount: MOCK_JOB_TITLE_LINKED_USERS[jobTitleId]?.linkedUsersCount ?? 0,
+          pendingInvitationsCount:
+            MOCK_JOB_TITLE_LINKED_USERS[jobTitleId]?.pendingInvitationsCount ?? 0,
+        }))
       : [];
+  const blocked = removed
+    .filter(({ linkedUsersCount }) => linkedUsersCount > 0)
+    .map(({ jobTitle, linkedUsersCount, pendingInvitationsCount }) => ({
+      id: jobTitle.id,
+      name: jobTitle.name,
+      linkedUsersCount,
+      effects: { pendingInvitationsCount },
+    }));
 
   if (blocked.length > 0) {
     throw new ApiRequestError("O cargo possui ocupantes no setor.", {
       status: 409,
       code: "JOB_TITLE_HAS_LINKED_USERS",
-      details: { jobTitles: blocked },
+      details: {
+        jobTitles: blocked,
+        // O total da operação, inclusive dos cargos retirados sem ocupantes.
+        effects: {
+          pendingInvitationsCount: removed.reduce(
+            (total, item) => total + item.pendingInvitationsCount,
+            0,
+          ),
+        },
+      },
     });
   }
 

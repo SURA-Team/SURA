@@ -158,3 +158,26 @@ def test_canal_manual_so_o_dono_e_os_liberados_publicam(
     assert _messages(clean_engine) == 0
     assert _send(chat_app, channel_id, token("dono")).status_code == 201
     assert _send(chat_app, channel_id, token("u-3")).status_code == 201
+
+
+# Perfil restrito no envio (SPEC-023, T037; cenarios 2.2 e 4.3).
+
+
+def test_colega_que_passou_a_restrito_recebe_403_com_a_permissao_exigida(
+    chat_app: ChatTestApp, clean_engine: Engine
+) -> None:
+    chat_app.users.put("u-1")
+    chat_app.users.put("u-2")
+    direct_id = chat_app.client.post(
+        "/api/v1/chat/direct-conversations", json={"userId": "u-2"}, headers=token("u-1")
+    ).json()["data"]["id"]
+    # O perfil de u-2 passa a ser restrito depois da conversa aberta.
+    chat_app.users.put("u-2", chat_permissions=["chat.restrictedProfile.apply"])
+
+    response = _send(chat_app, direct_id, token("u-1"))
+
+    error = _assert_error(response, 403, "FORBIDDEN")
+    assert error["details"] == {"requiredPermission": "chat.restrictedProfiles.contact"}
+    assert _messages(clean_engine) == 0
+    allowed = _send(chat_app, direct_id, token("u-1", "chat.restrictedProfiles.contact"))
+    assert allowed.status_code == 201

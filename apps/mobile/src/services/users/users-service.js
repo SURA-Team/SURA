@@ -12,7 +12,11 @@ function implementation() {
   return selectServiceImplementation(apiImplementation, mockImplementation);
 }
 
-/** `{ items, pagination }`, com itens no formato `User`. */
+/**
+ * `{ items, pagination }`, com itens no formato `User`. `params`: `page`,
+ * `pageSize`, `search`, `filters` e a ordem, `sortBy` (`name` ou `createdAt`) e
+ * `sortOrder` (`asc` ou `desc`).
+ */
 export async function listUsers(params = {}, context = {}) {
   return implementation().listUsers(params, context);
 }
@@ -22,14 +26,21 @@ export async function getUser(id, context = {}) {
   return implementation().getUser(id, context);
 }
 
-/** Devolve o usuário inativado, com `inactivationReason`. */
-export async function inactivateUser(id, { reason } = {}, context = {}) {
-  return implementation().inactivateUser(id, { reason }, context);
+/**
+ * Devolve o usuário inativado, com `inactivationReason`. `primaryManagers` é
+ * opcional (SPEC-013): o novo principal de cada propriedade em que o usuário é
+ * o principal, `{ propertyId, userId }`.
+ */
+export async function inactivateUser(id, { reason, primaryManagers } = {}, context = {}) {
+  return implementation().inactivateUser(id, { reason, primaryManagers }, context);
 }
 
 /**
- * `transferUser` (TASK-USER-018): `{ propertyId, sectorId, jobTitleId, roles? }`.
- * `roles` só vai quando o cargo muda. Devolve o usuário com o novo vínculo.
+ * `transferUser` (TASK-USER-018): `{ propertyId, sectorId, jobTitleId, roles?,
+ * primaryManagers? }`. `roles` só vai quando o cargo muda; `primaryManagers`,
+ * opcional, é o novo principal da origem (SPEC-013). Devolve `{ user, warnings }`:
+ * o usuário com o novo vínculo e os avisos sobre os responsáveis da propriedade,
+ * como `PROPERTY_MANAGERS_LIMIT_REACHED`.
  */
 export async function transferUser(id, input, context = {}) {
   return implementation().transferUser(id, input, context);
@@ -69,7 +80,10 @@ export async function getInvitationOptions(context = {}) {
   return implementation().getInvitationOptions(context);
 }
 
-/** Propriedades, setores e cargos dos filtros da lista. Fora do contrato. */
+/**
+ * Propriedades, setores e cargos dos filtros da lista. Fora do contrato. A chave
+ * que faltar é a da listagem que quem pergunta não pode consultar.
+ */
 export async function getUserFilterOptions() {
   return implementation().getUserFilterOptions();
 }
@@ -84,6 +98,14 @@ export async function getUserFilterOptions() {
  */
 export async function getMyProfile(context = {}) {
   return implementation().getMyProfile(context);
+}
+
+/**
+ * `updateMyProfile`: só os campos enviados mudam. Um `photoFileId` novo é
+ * vinculado ao perfil antes de gravar (SPEC-017, D5).
+ */
+export async function updateMyProfile(input, context = {}) {
+  return implementation().updateMyProfile(input, context);
 }
 
 /** `completeMyRegistration`: `input` no formato de `RegistrationInput`. */

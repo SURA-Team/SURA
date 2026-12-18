@@ -137,8 +137,76 @@ const colors = {
     divider: "#E3E3E8",
     heading: "#212430",
     avatarInitials: "#E8E5FF",
+    // Fundos dos avatares com iniciais brancas das listas de pessoas dos
+    // frames PROP 09 e PROP 13 (SPEC-009 e SPEC-013), na ordem em que aparecem.
+    avatarPalette: [
+      "#8A3B12",
+      "#8B1E5A",
+      "#6B2FA0",
+      "#256533",
+      "#1F5F8B",
+      "#5B3FB0",
+      "#4A45C0",
+      "#1A1265",
+      "#2F5D50",
+      "#7A4A00",
+    ],
     historyText: "#292B38",
     filterBorder: "#C2C4D1",
+    // Zona de atenção do "Inativar propriedade" (PROP 03, página REVIEW TELAS).
+    attentionSurface: "#FFF7F6",
+    attentionBorder: "#F4C7C3",
+    // Alerta de erro com ação (USR 15.14 e 15.34, SPEC-015).
+    alertErrorSurface: "#FDECEB",
+    alertErrorText: "#B3261E",
+    // Selos de situação e estado de atenção da lista de usuários (USR 15.01 a
+    // 15.16, SPEC-015).
+    badgeActiveSurface: "#E7F5EC",
+    badgeActiveText: "#1F6B3D",
+    badgePendingSurface: "#FFF3D6",
+    badgePendingText: "#7A4A00",
+    stateWarningSurface: "#FFF3D6",
+    stateWarningIcon: "#B26A00",
+    skeletonLineSoft: "#EEF0F2",
+    // Avisos e selos do envio de arquivo (ARQ 01.08, 01.12, 01.16 e 01.22;
+    // SPEC-001).
+    dangerNoticeSurface: "#FDECEB",
+    dangerNoticeText: "#B3261E",
+    warningNoticeSurface: "#FFF3D6",
+    warningNoticeText: "#7A4A00",
+    successBadgeSurface: "#E7F5EC",
+    successBadgeText: "#1F6B3D",
+    acceptedCheck: "#2E7D4F",
+  },
+  // Cores dos frames da página SPEC 007 — CARGOS que não estão nas escalas
+  // acima; usadas só nas telas de cargo (SPEC-007, D18).
+  frames: {
+    error: "#B3261E",
+    errorSurface: "#FDECEB",
+    stepTrack: "#E3E5EB",
+    warningIcon: "#B26A00",
+    warningSurface: "#FFF3D6",
+    successIcon: "#2E7D4F",
+    successSurface: "#E7F5EC",
+    successText: "#1F6B3D",
+    scrim: "rgba(19,25,39,0.5)",
+    toastIcon: "#7FD8A2",
+  },
+  // Valores dos frames TAR 36.01 a 36.10 que não estão nas escalas acima
+  // (SPEC-036).
+  tasks: {
+    overdue: "#B3261E",
+    overdueBackground: "#FDECEB",
+    done: "#2E7D4F",
+    doneBackground: "#E7F5EC",
+    doneText: "#1F6B3D",
+    returnedBackground: "#FFF3D6",
+    returnedText: "#7A4A00",
+    attentionIcon: "#B26A00",
+    skeletonSoft: "#EEF0F2",
+    // Aviso flutuante com ação (TAR 36.10).
+    noticeCheck: "#7FD8A2",
+    noticeAction: "#B9B6FF",
   },
   // Séries de gráfico: barra e texto de cada uma.
   chart: {

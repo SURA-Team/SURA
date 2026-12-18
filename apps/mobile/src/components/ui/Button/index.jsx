@@ -25,6 +25,15 @@ export const BUTTON_STYLES = Object.freeze({
   DANGER: "danger",
 });
 
+// Aparência do botão desabilitado: `FADED` (padrão) esmaece a cor do botão;
+// `NEUTRAL` troca por fundo e texto cinza, como nos frames de cargo (CARG 07.13
+// e 07.26). Com `NEUTRAL`, o envio com `loadingLabel` também fica cinza e só
+// com o texto, sem o indicador girando ("Enviando…", CARG 07.20).
+export const BUTTON_DISABLED_APPEARANCES = Object.freeze({
+  FADED: "faded",
+  NEUTRAL: "neutral",
+});
+
 export default function Button({
   label,
   onPress,
@@ -36,11 +45,15 @@ export default function Button({
   iconColor,
   iconSize,
   disabled = false,
+  disabledAppearance = BUTTON_DISABLED_APPEARANCES.FADED,
   loading = false,
   // Texto ao lado do indicador enquanto `loading`, como "Enviando…" (PROP 02.6).
   loadingLabel,
   style,
   textStyle,
+  // Encolhe o rótulo até 85% para caber numa linha, em vez de cortá-lo com
+  // reticências, em telas estreitas ou com a fonte do sistema maior.
+  shrinkLabel = false,
   accessibilityLabel,
   ...pressableProps
 }) {
@@ -58,7 +71,14 @@ export default function Button({
     "only icons",
   ].includes(normalizedContent);
   const iconOnlyName = iconLeft ?? iconRight;
-  const resolvedIconColor = iconColor ?? buttonStyleConfig.iconColor;
+  const isNeutralLoading =
+    loading && Boolean(loadingLabel) && disabledAppearance === BUTTON_DISABLED_APPEARANCES.NEUTRAL;
+  const isNeutralDisabled =
+    (disabled && !loading && disabledAppearance === BUTTON_DISABLED_APPEARANCES.NEUTRAL) ||
+    isNeutralLoading;
+  const resolvedIconColor = isNeutralDisabled
+    ? colors.palette.grey[400]
+    : (iconColor ?? buttonStyleConfig.iconColor);
   const resolvedIconSize = iconSize ?? sizeConfig.iconSize;
   const isDisabled = disabled || loading;
 
@@ -70,8 +90,9 @@ export default function Button({
         buttonStyleConfig.button,
         isIconOnly && sizeConfig.iconOnly,
         pressed && !isDisabled && styles.pressed,
-        disabled && !loading && styles.disabled,
-        loading && loadingLabel && styles.loadingWithLabel,
+        disabled && !loading && (isNeutralDisabled ? styles.disabledNeutral : styles.disabled),
+        isNeutralLoading && styles.disabledNeutral,
+        loading && loadingLabel && !isNeutralLoading && styles.loadingWithLabel,
         style,
       ]}
       accessibilityRole="button"
@@ -83,15 +104,23 @@ export default function Button({
     >
       {loading ? (
         <>
-          <Loading
-            accessible={false}
-            color={resolvedIconColor}
-            size={loadingLabel ? 18 : resolvedIconSize}
-          />
+          {isNeutralLoading ? null : (
+            <Loading
+              accessible={false}
+              color={resolvedIconColor}
+              size={loadingLabel ? 18 : resolvedIconSize}
+            />
+          )}
           {loadingLabel ? (
             <Text
               numberOfLines={1}
-              style={[styles.text, sizeConfig.text, buttonStyleConfig.text, textStyle]}
+              style={[
+                styles.text,
+                sizeConfig.text,
+                buttonStyleConfig.text,
+                textStyle,
+                isNeutralLoading && styles.disabledNeutralText,
+              ]}
             >
               {loadingLabel}
             </Text>
@@ -117,12 +146,15 @@ export default function Button({
 
           {label && (
             <Text
+              adjustsFontSizeToFit={shrinkLabel}
+              minimumFontScale={shrinkLabel ? 0.85 : undefined}
               numberOfLines={1}
               style={[
                 styles.text,
                 sizeConfig.text,
                 buttonStyleConfig.text,
                 textStyle,
+                isNeutralDisabled && styles.disabledNeutralText,
               ]}
             >
               {label}
@@ -158,6 +190,11 @@ const styles = StyleSheet.create({
   disabled: {
     opacity: 0.45,
   },
+  disabledNeutral: {
+    backgroundColor: colors.palette.grey[200],
+    borderColor: colors.palette.grey[200],
+  },
+  disabledNeutralText: { color: colors.palette.grey[400] },
   loadingWithLabel: {
     gap: 4,
     opacity: 0.85,

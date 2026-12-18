@@ -81,10 +81,14 @@ ERROR_CODE_CATALOG = frozenset(
         "USER_INVITATION_ALREADY_PENDING",
         "USER_EMAIL_BELONGS_TO_INACTIVE_USER",
         "USER_CPF_ALREADY_IN_USE",
+        # Limite de recusas por CPF em uso (ADR-057, plano da SPEC-017, D4)
+        "USER_CPF_ATTEMPTS_EXCEEDED",
         "USER_INVALID_STATE",
         "ADDRESS_NOT_FOUND",
         # `transferUser` no contrato de Usuarios (TASK-USER-017)
         "TRANSFER_SAME_DESTINATION",
+        # `transferUser` e `inactivateUser` no contrato de Usuarios (SPEC-013, ADR-040)
+        "USER_IS_PRIMARY_PROPERTY_MANAGER",
         # Perfis e permissoes (contrato de Usuarios e ADR-030)
         "ROLE_NOT_FOUND",
         "ROLE_ALREADY_EXISTS",
@@ -97,6 +101,8 @@ ERROR_CODE_CATALOG = frozenset(
         "PROPERTY_NOT_FOUND",
         "SECTOR_NOT_FOUND",
         "JOB_TITLE_NOT_FOUND",
+        # `applyUserPropertyManagerChange` (SPEC-013): vira indisponibilidade.
+        "OPERATION_ID_CONFLICT",
     }
 )
 

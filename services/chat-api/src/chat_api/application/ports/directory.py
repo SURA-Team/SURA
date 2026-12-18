@@ -25,6 +25,8 @@ class DirectoryEntry:
     photo_file_id: str | None = None
     property_id: str | None = None
     job_title_id: str | None = None
+    # Codigos `chat.*` sem escopo (`chatPermissions`, SPEC-023, ADR-045); vazio se ausente.
+    chat_permissions: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +45,8 @@ class StructureRef:
     id: str
     name: str
     status: str
+    # So nas propriedades: `headquarters` ou `hotel` (`PropertyType`, SPEC-023, R10).
+    type: str | None = None
 
 
 class UserDirectory(Protocol):
@@ -55,7 +59,11 @@ class UserDirectory(Protocol):
         page: int,
         page_size: int,
         correlation_id: str | None,
-    ) -> DirectoryPage: ...
+        exclude_chat_permission: str | None = None,
+    ) -> DirectoryPage:
+        """`exclude_chat_permission` tira, antes da paginacao, quem tem o codigo `chat.*`
+        sem escopo (SPEC-023, R9)."""
+        ...
 
     def lookup(self, ids: Sequence[str], correlation_id: str | None) -> list[DirectoryEntry]: ...
 

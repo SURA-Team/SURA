@@ -4,7 +4,7 @@ status: aprovado
 identificador: FEAT-AUTH-007
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-12-04
+atualizado_em: 2026-12-16
 tags:
   - tipo/feature
   - status/aprovado
@@ -20,7 +20,7 @@ tags:
 | --- | --- |
 | Status | Em revisão |
 | Data da revisão | 2026-09-23 |
-| Situação da implementação | Implementada com ajustes pendentes |
+| Situação da implementação | Implementada |
 | Fonte da implementação | `services/auth-api` no repositório `SURA`, rotas de login, senha e renovação |
 | Fonte do comportamento esperado | [Contrato OpenAPI de Autenticação e Acessos](../../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), respostas `RateLimitExceeded` e `RateLimiterUnavailable` |
 
@@ -56,7 +56,7 @@ Nenhum token, senha ou e-mail deve ser usado em claro na composição das chaves
 
 ## Regras relacionadas
 
-- `RN-AUTH-14` e `RN-AUTH-15` — Bloqueio por tentativas inválidas, capacidade distinta e ainda não implementada; ver [FEAT-AUTH-001](feat-auth-001-login-por-email-e-senha.md).
+- `RN-AUTH-14` e `RN-AUTH-15` — Bloqueio por tentativas inválidas, capacidade distinta deste limite por rota; ver [FEAT-AUTH-001](feat-auth-001-login-por-email-e-senha.md) e o [ADR-041 — Bloqueio de login por tentativas inválidas](../../../02-arquitetura/adrs/ADR-041-bloqueio-de-login-por-tentativas-invalidas.md).
 
 Requisitos não funcionais: `RNF-SEG-08` e `RNF-SEG-10`.
 
@@ -64,10 +64,15 @@ Requisitos não funcionais: `RNF-SEG-08` e `RNF-SEG-10`.
 
 | Rota | Chaves avaliadas | Limite implementado |
 | --- | --- | --- |
-| Login | Origem e e-mail informado | 5 requisições em 60 segundos |
-| Solicitação de redefinição de senha | Origem; depois e-mail | 5 requisições em 300 segundos por chave |
+| Login | Origem e impressão digital do e-mail | 5 requisições em 60 segundos |
+| Solicitação de redefinição de senha | Origem; depois impressão digital do e-mail | 5 requisições em 900 segundos por chave |
+| Verificação do código de recuperação | Origem; depois impressão digital do e-mail | 10 requisições em 900 segundos por chave |
 | Conclusão da redefinição de senha | Origem; depois origem e comprovação | 5 requisições em 300 segundos por chave |
 | Renovação do acesso | Origem; depois origem e refresh token | 30 em 60 segundos por origem; 10 em 60 segundos por token |
+
+Esses valores são os aprovados pelo FR-011 da [SPEC-003 — Limite de requisições entre gateway e Auth API](../../../../specs/003-limite-de-requisicoes/spec.md).
+
+A origem é o endereço da conexão. Quando a conexão vem de um proxy confiável (`TRUSTED_PROXY_CIDRS`), como o gateway de API, a origem é o endereço do cliente informado por ele no `X-Forwarded-For`; um cabeçalho enviado por quem não é proxy confiável é ignorado.
 
 As rotas de identidade do usuário autenticado, de logout e de verificação de disponibilidade não possuem limite.
 
@@ -82,10 +87,7 @@ As rotas de identidade do usuário autenticado, de logout e de verificação de 
 
 ## Ajustes necessários
 
-| # | Ajuste | Motivo | Task |
-| --- | --- | --- | --- |
-| 1 | A chave do limite de login contém o e-mail em claro, enquanto a solicitação de redefinição usa uma impressão digital do e-mail | Grava dado pessoal em claro no armazenamento compartilhado do limitador (`RNF-LGPD-01`) | Não registrada |
-| 2 | A origem é obtida apenas do endereço observado pela camada de aplicação, sem considerar cabeçalhos de proxy | Atrás de balanceador ou gateway, todas as requisições compartilham a mesma chave e o limite por origem passa a ser global | Não registrada |
+Nenhum. A chave do login com o e-mail em claro e a origem sem considerar o gateway foram corrigidas pela história 2 da SPEC-003.
 
 ## Referências
 
@@ -93,14 +95,16 @@ As rotas de identidade do usuário autenticado, de logout e de verificação de 
 - [HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md), seções 8 e 11
 - [Requisitos não funcionais de Autenticação e Acessos](../../../02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md)
 - [ADR-009 — Redis para limite de requisições e cache](../../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) (status: Aceito)
+- [ADR-041 — Bloqueio de login por tentativas inválidas](../../../02-arquitetura/adrs/ADR-041-bloqueio-de-login-por-tentativas-invalidas.md) (status: Aceito)
+- [SPEC-003 — Limite de requisições entre gateway e Auth API](../../../../specs/003-limite-de-requisicoes/spec.md)
 
 ## Pendências
 
 O [ADR-009](../../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) determina modo *fail closed* quando o Redis estiver indisponível: a operação protegida é impedida com HTTP 503 e `AUTH_RATE_LIMIT_UNAVAILABLE`.
 
-> **PENDENTE:** validar os limites e as janelas por rota. Os valores atuais são padrões da implementação e não constam de requisito, regra ou ADR aprovado.
+Os limites e as janelas por rota foram aprovados pelo FR-011 da [SPEC-003 — Limite de requisições entre gateway e Auth API](../../../../specs/003-limite-de-requisicoes/spec.md) e continuam configuráveis por ambiente.
 
-> **PENDENTE:** confirmar se o limite de requisições deve ser aplicado no serviço, no gateway de API ou em ambos, conforme a arquitetura de entrada ainda pendente na [seção 3.1 do HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md#31-visão-lógica).
+O limite fica nos dois lugares, como o ADR-009 determina: o gateway de API limita o volume bruto por endereço IP, antes de alcançar a Auth API, e a Auth API limita por identidade e por operação sensível, com os valores acima. A regra do gateway é a da decisão R9 da pesquisa da SPEC-003, é entregue pela SPEC-041, spec de continuação da SPEC-003 ([DEC-120](https://suricatotask.lovable.app/decisoes)), e depende da TASK-INFRA-009.
 
 ---
 

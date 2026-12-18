@@ -28,12 +28,19 @@ from chat_api.api.dependencies import (
 from chat_api.api.errors import register_error_handlers
 from chat_api.api.realtime_runtime import RealtimeRuntime, build_realtime_runtime
 from chat_api.api.routes import (
+    conversation_requests,
     conversations,
     directory,
     internal,
+    link_previews,
     messages,
     participants,
     realtime,
+    saved_messages,
+    search,
+)
+from chat_api.infrastructure.link_preview.link_preview_log import (
+    silence_http_client_logs,
 )
 from chat_api.infrastructure.realtime.realtime_log import install_websocket_log_filter
 
@@ -69,17 +76,24 @@ def create_app(realtime_factory: RealtimeFactory = default_realtime_runtime) -> 
     # nome, e `ticket` da conexao em tempo real nunca vai a log.
     install_access_log_filter()
     install_websocket_log_filter()
+    # O endereco pedido na previa de link nunca vai a log, nem com o raiz em INFO.
+    silence_http_client_logs()
 
     application = FastAPI(title="S.U.R.A. Chat API", version="0.0.1", lifespan=lifespan)
     application.state.realtime_factory = realtime_factory
     application.state.realtime = None
     register_error_handlers(application)
     application.include_router(conversations.router)
+    application.include_router(conversation_requests.router)
     application.include_router(participants.router)
     application.include_router(messages.router)
+    application.include_router(link_previews.router)
     application.include_router(realtime.router)
     application.include_router(directory.router)
     application.include_router(internal.router)
+    application.include_router(saved_messages.router)
+    # SPEC-033: busca no historico.
+    application.include_router(search.router)
 
     @application.middleware("http")
     async def propagate_correlation_id(

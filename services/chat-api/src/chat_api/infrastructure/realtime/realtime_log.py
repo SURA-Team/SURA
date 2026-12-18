@@ -69,11 +69,35 @@ class RealtimeLog:
         conversation_id: str,
         connections: int,
         failures: int,
+        notice_type: str | None = None,
     ) -> None:
+        # O tipo do aviso so vai quando nao e o `message` da SPEC-024 (SPEC-031, R8).
+        extra = {"noticeType": notice_type} if notice_type is not None else {}
         self._write(
             "INFO",
             "Distribuicao de mensagem em tempo real",
             eventType="chat_realtime_fanout",
+            correlationId=correlation_id,
+            conversationId=conversation_id,
+            connections=connections,
+            failures=failures,
+            **extra,
+        )
+
+    def receipts_fanout(
+        self,
+        *,
+        correlation_id: str | None,
+        conversation_id: str,
+        connections: int,
+        failures: int,
+    ) -> None:
+        """Distribuicao do `receipt.updated` (SPEC-025, pesquisa R14), so com quantidades."""
+
+        self._write(
+            "INFO",
+            "Distribuicao de recibo em tempo real",
+            eventType="chat_realtime_receipts_fanout",
             correlationId=correlation_id,
             conversationId=conversation_id,
             connections=connections,

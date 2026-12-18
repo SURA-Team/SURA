@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.listing import ListSortBy
 from org_api.domain.sector import Sector, SectorStatus, SectorType
 
@@ -14,14 +15,14 @@ from org_api.domain.sector import Sector, SectorStatus, SectorType
 class SectorQuery:
     """Filtros, ordenacao e fatia da listagem de setores (FEAT-ORG-007).
 
-    Sem `status`, so os setores ativos; com `inactive`, so os inativos (`RN-ORG-167`,
-    `RN-ORG-168` e `RN-ORG-170`). `search_text` ja chega normalizado (sem caixa e sem
+    `statuses` sao as situacoes aceitas; vazio quer dizer sem filtro de situacao. O
+    servico o monta a partir do `StatusFilter` (SPEC-006, D1). `search_text` ja chega normalizado (sem caixa e sem
     acento). `sector_ids` restringe a listagem aos setores indicados, e e como o filtro de
     presenca chega ao repositorio: o servico resolve os setores vinculados ao tipo de
     propriedade e passa os identificadores.
     """
 
-    status: SectorStatus | None
+    statuses: frozenset[SectorStatus]
     search_text: str | None
     sector_type: SectorType | None
     sector_ids: tuple[str, ...] | None
@@ -46,8 +47,14 @@ class SectorRepository(Protocol):
     inativos nao sao devolvidos (`listSectors`, `RN-ORG-167` e `RN-ORG-168`).
     """
 
-    def save(self, sector: Sector, check: Callable[[], None] | None = None) -> None:
-        """Grava o setor.
+    def save(
+        self,
+        sector: Sector,
+        history: HistoryWriter,
+        check: Callable[[], None] | None = None,
+    ) -> None:
+        """Grava o setor e, na mesma transacao, os itens de `history(anterior, novo)`
+        (SPEC-012, D3); no cadastro, o anterior e None.
 
         Lanca SectorAlreadyExistsError quando o nome normalizado ja existe e
         PreconditionFailedError quando o setor gravado nao esta na versao anterior a do

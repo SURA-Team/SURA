@@ -41,10 +41,15 @@ Fachada dos serviços (escolhe a implementação)
 - `src/app/properties/[id]/edit.jsx`: edição por seção. O usuário escolhe a
   seção (dados gerais, endereço, contato ou foto) e salva só ela, com o `ETag`
   da leitura em `If-Match`. Exige `structures.properties.update`.
-- `src/app/properties/[id]/sectors/[sectorId]/index.jsx`, `edit.jsx` e
-  `history.jsx`: o setor na propriedade (PROP 05, 05.1 e 05.2), aberto pelos
-  chips de setor do detalhe. Só sobre mock, porque o contrato ainda não tem
-  essas operações; no modo API, os chips não abrem essas telas.
+- `src/app/properties/[id]/sectors/[sectorId]/index.jsx`, `collaborators.jsx`,
+  `edit.jsx` e `history.jsx`: o setor na propriedade (PROP 09.03, "Ver todos",
+  a edição dos responsáveis em PROP 09.14 e o histórico), aberto pelos chips de setor do detalhe, com o nome da
+  propriedade na rota (`propertyName`). O detalhe, a lista e a troca dos
+  responsáveis (SPEC-009) e o histórico (SPEC-012) usam a API real.
+- `src/app/properties/[id]/history.jsx`, `src/app/sectors/[id]/history.jsx` e
+  `src/app/job-titles/[id]/history.jsx`: o histórico da propriedade, do setor e
+  do cargo (HIST 12.08 a 12.21, SPEC-012). Com o histórico do setor na
+  propriedade, as quatro rotas usam a mesma `HistoryScreen`.
 - `src/app/sectors/index.jsx`: listagem de setores, com o gráfico de presença,
   busca, filtros, paginação e exportação do relatório.
 - `src/app/links/`: menu Vínculos (TASK-ORG-018). `index.jsx` escolhe o tipo
@@ -54,8 +59,9 @@ Fachada dos serviços (escolhe a implementação)
   `job-titles/index.jsx` e `job-titles/[id].jsx` (perfis e cargo superior) e
   `roles/index.jsx` e `roles/[code].jsx` (permissões do perfil). A seleção
   abre só para consulta sem a permissão de edição do tipo.
-- `src/app/users/index.jsx`: lista de usuários com busca, filtros e paginação
-  (TASK-USER-008). Exige `users.users.read`; sem ela mostra o estado de acesso
+- `src/app/users/index.jsx`: lista de usuários com busca, ordem, filtros e
+  "Mostrar mais" (TASK-USER-008 e SPEC-015). As páginas acumuladas ficam em
+  `features/users/useUserList.js`. Exige `users.users.read`; sem ela mostra o estado de acesso
   negado.
 - `src/app/users/invite.jsx`: convite de funcionário, com os campos travados pelo
   escopo da permissão de convite e a tela de convite enviado.
@@ -96,7 +102,9 @@ Fachada dos serviços (escolhe a implementação)
   `features/chat/useConversationMessages.js`: a carga ao abrir, as novas pelo
   evento `message.created`, a busca com `afterSeq` quando falta um `seq` ou a
   conexão volta, a marca de leitura e o envio, com "Enviando…" e "Não enviada"
-  e "Tentar de novo" com o mesmo `clientMessageId`. As mensagens ainda não
+  e "Tentar novamente" com o mesmo `clientMessageId`. Sem conexão, a mensagem
+  fica "Esperando a internet" e é enviada sozinha quando a conexão em tempo
+  real volta, na ordem, com interação recente (DEC-111). As mensagens ainda não
   confirmadas ficam só na memória. A ordem, os grupos por dia e as recusas do
   envio ficam em `features/chat/message-model.js`; o balão, em
   `components/MessageBubble`, e o campo de escrever, em `components/Composer`,
@@ -104,8 +112,9 @@ Fachada dos serviços (escolhe a implementação)
   do `eslint.config.js`). A recusa 404 troca o campo pelo aviso de que a pessoa
   não participa mais; a 403 ou 409, pelo aviso de que não pode escrever, e a
   conversa é buscada de novo. Sem conexão em tempo real, a faixa de aviso e o
-  "Sem conexão" no cabeçalho (`useRealtimeStatus`); quando ela volta, o aviso
-  flutuante "Conectado de novo.". Os modelos de apresentação ficam em
+  "Aguardando conexão" no cabeçalho (`useRealtimeStatus`); quando ela volta, o
+  aviso flutuante "Internet de volta. N mensagens enviadas.", se havia
+  mensagens esperando, ou "Conectado de novo.". Os modelos de apresentação ficam em
   `features/chat/conversation-presentation.js`, e a paginação, em
   `features/chat/useConversationPages.js`; nada do Chat é guardado no aparelho.
   No grupo e no canal, o cabeçalho e o "⋮" abrem o detalhe, e a área das
@@ -136,6 +145,42 @@ Fachada dos serviços (escolhe a implementação)
   recusas (`GROUP_FAILURE`) ficam em `features/chat/group-model.js`, e as listas
   numeradas (diretório e participantes), em `features/chat/useNumberedPages.js`.
 
+- `src/app/tasks/index.jsx`: Minhas tarefas (SPEC-036, TAR 36.01 a 36.10), com
+  as abas Lembretes, Recebidas e Enviadas, os grupos por prazo e as concluídas
+  recolhidas. O estado das abas e os textos do item ficam em
+  `features/tasks/my-tasks-model.js`, e as cargas, em
+  `features/tasks/useMyTasks.js`: cada aba é pedida ao ser aberta, a página
+  seguinte, ao rolar, e a aba aberta é recarregada quando a tela volta ao foco. A
+  página pedida durante a recarga espera por ela, e as abertas são recarregadas
+  quando as contagens que vêm com as concluídas as contradizem. O grupo, o atraso, a ordem e as contagens são os do servidor. O círculo do item
+  conclui a tarefa (`features/tasks/useTaskCompletion.js`): ela fica riscada no
+  lugar enquanto o aviso com "Desfazer" está na tela, e depois a aba é
+  recarregada. O aviso fica em `features/tasks/task-notice.js`, por cima da
+  navegação.
+- `features/tasks/components/TaskStatusControl`: o seletor de andamento e o botão
+  de concluir ou reabrir, para o detalhe da tarefa (SPEC-036, história 3). As duas
+  peças usam o mesmo `useTaskStatusChange`. O que cada pessoa vê e a classificação
+  das recusas (404, 409, 412 e 428) ficam em
+  `features/tasks/task-actions-model.js`; quem decide é o servidor.
+- `src/app/tasks/[id]/index.jsx` e `src/app/tasks/[id]/edit.jsx`: detalhe e edição
+  da tarefa (SPEC-036, TAR 36.11 a 36.26), com a carga em
+  `features/tasks/useTask.js` e os textos do detalhe em
+  `features/tasks/task-detail-model.js`. O detalhe consulta a tarefa sempre que
+  ganha o foco, também na volta da edição. A edição usa os campos da criação
+  (`features/tasks/components/TaskFormFields`) e envia só o que mudou, com a versão
+  lida ao abrir: a tarefa não é recarregada com o formulário aberto. Se ela mudou
+  nesse meio-tempo, a edição volta ao detalhe, que mostra o aviso
+  (`features/tasks/task-refusal.js`). As duas telas saem uma vez só e só em foco
+  (`features/tasks/useLeaveOnce.js`).
+- Devolver e excluir partem do detalhe (SPEC-036, histórias 4 e 5). A devolução fica
+  em `features/tasks/components/ReturnTaskSheet`, com o motivo obrigatório, e a
+  exclusão do lembrete, em `AppModal`. As ações da barra vêm de `detailActionsOf`
+  (`features/tasks/task-detail-model.js`). As duas, e as mudanças de status, passam
+  por `features/tasks/task-change-request.js`, que classifica a recusa e, se a tarefa
+  mudou, busca como ela está agora. Depois de devolver ou excluir, a pessoa volta à
+  lista, com o aviso em `LIST_NOTICE_OPTIONS`. Na devolvida, "Atribuir a outra
+  pessoa" abre a edição já na escolha do responsável
+  (`/tasks/[id]/edit?chooseAssignee=1`).
 - `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
   (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
 - `src/app/first-access/registration.jsx`: autocadastro em quatro etapas
@@ -170,9 +215,15 @@ As rotas de propriedades, de usuários, de arquivos e do Chat são as únicas em
 sobre outra (as demais navegam com `replace`), então mantêm a animação padrão da
 pilha e voltam com `router.back()`.
 
-`FileUploadFlow` concentra as três etapas, o envio em duas etapas e o
-acompanhamento da verificação (`useFileVerification`), e recebe de quem o usa
-só o contexto do usuário e o que fazer ao sair. As regras puras ficam em
+`FileUploadFlow` concentra as três etapas, o envio dos itens um por vez
+(`sendUploadItems`) e o acompanhamento da verificação de cada um
+(`useFileVerification`), e recebe de quem o usa só o contexto do usuário e o que
+fazer ao sair e ao abrir um arquivo. Cada etapa é um componente próprio
+(`FileSelectStep`, `FileDetailsStep`, `FileReviewStep` e `FileUploadResult`),
+com `FileItemRow`, `FileUploadAlert` e `FileUploadProgress` em comum. A origem
+dos arquivos (galeria, arquivos ou câmera) é escolhida no `FileSourceSheet`, e os
+textos que variam com a quantidade e com a política ficam em
+`file-upload-texts.js`. As regras puras ficam em
 `features/files/file-list-model.js`, `file-upload-model.js` e
 `file-preview-model.js`.
 
@@ -223,7 +274,9 @@ componente (`<Nome>/index.jsx`):
   em `sector-dialogs.js`) e `job-titles` (`JobTitleCard` e `JobTitleDataFields`,
   com `job-title-presentation.js`, `job-title-form-model.js` e
   `job-title-dialogs.js`) e `links` (`LinkCard`, `LinkChecklist`,
-  `PermissionGroup`, `SelectionActions` e os estados de `LinkStates`, com as
+  `LinkBlockedItems`, `LinkToast`, `ParentJobTitlePicker`, `PermissionGroup`,
+  `SelectionActions` e os estados de `LinkStates`, com a árvore de cargos em
+  `job-title-tree.js`, a volta do cadastro em `item-handoff.js`, as
   permissões por tipo em `link-permissions.js` e `use-link-permissions.js`, os
   textos e regras em `link-messages.js`, os pop-ups em `link-dialogs.js`, os
   selos em `link-presentation.js`, as leituras completas das seleções em
@@ -250,7 +303,23 @@ Um domínio também pode ter módulos que não são componentes, ao lado de
 - `property-list-filters.js`: campos e chips dos filtros da lista;
 - `property-dialogs.js`: os pop-ups com os textos dos frames;
 - `property-images.js`: a fonte da imagem a partir da `photoUrl`;
-- `use-property-sector.js`: carregamento do setor na propriedade.
+- `use-property-sector.js`: carregamento do setor na propriedade, os estados de
+  falha (não encontrado, sem permissão, indisponível, offline e erro) e a rota
+  das telas do setor;
+- `property-sector-managers-model.js`: o rascunho da troca dos responsáveis do
+  setor (limite de 5, principal obrigatório e "Tornar principal").
+
+Em `features/history/` (SPEC-012):
+
+- `history-presentation.js`: o título, o ícone e os campos alterados de cada
+  item, e o agrupamento por dia;
+- `components/RecentHistory`: o bloco "Histórico recente" dos detalhes, que
+  recebe os itens prontos e não consulta nada; hoje, só o da propriedade o usa;
+- `history-filters.js`: períodos, tipos de evento por registro, máscara e
+  validação das datas e a tradução dos filtros para a consulta;
+- `use-history-list.js`: as páginas do histórico, com descarte da resposta de um
+  filtro ou registro anterior, e os estados de falha;
+- `use-history-heading.js`: o nome do registro para o subtítulo.
 
 O `PropertyForm` concentra o fluxo de quatro etapas do cadastro: estado dos
 campos, validação por etapa e transição animada entre elas.
@@ -424,7 +493,10 @@ também recebe HTTP 401.
   com `expo-file-system` e abrem a folha de compartilhamento do `expo-sharing`;
   na web, salvam por um `Blob` local. Nenhum dos dois navega até a rota da API.
 - `services/property-sectors/property-sectors-service.js`: setor na
-  propriedade, só mock.
+  propriedade (detalhe, responsáveis e colaboradores), pela API ou pelo mock.
+- `services/history/history-service.js`: histórico da propriedade, do setor, do
+  cargo e do setor na propriedade, com a exportação do último, pela API ou pelo
+  mock (SPEC-012).
 - `services/sectors/sectors-service.js`: fachada de setores (`listSectors`,
   `getSectorPresenceRanking`, `exportSectorsReport`, `getSectorFormOptions`,
   `getSector`, `createSector`, `updateSector`, `inactivateSector`,
@@ -497,8 +569,7 @@ ambiente.
 - O armazenamento é diferente por plataforma: SecureStore em native e
   `sessionStorage` na web. Ele não é mockado: é armazenamento local e continua
   real mesmo com `EXPO_PUBLIC_USE_MOCKS=true`.
-- Permissões e o setor na propriedade ainda usam dados locais nos dois modos.
-  Ver limitações em [mocks.md](mocks.md).
+- O modo mock tem limitações próprias. Ver [mocks.md](mocks.md).
 - `expo-sharing` é módulo nativo (TASK-ORG-006): depois desta mudança o dev
   client precisa de um build novo.
 - A foto da propriedade é escolhida com `expo-image-picker` e enviada ao Serviço

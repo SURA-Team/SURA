@@ -34,6 +34,8 @@ def test_acoes_e_motivos_do_modelo_de_dados() -> None:
         "ownerChanged",
         "publisherGranted",
         "publisherRevoked",
+        # SPEC-026 (T037): aviso de propriedade inativada (CHAT 22.19).
+        "propertyInactivated",
     }
     assert {r.value for r in HistoryReason} == {
         "activation",
@@ -104,14 +106,73 @@ def test_acoes_manuais_com_autor_e_afetado_sem_motivo(action: HistoryAction) -> 
         )
 
 
+# SPEC-026 (T037): aviso de propriedade inativada e destino da transferencia
+
+
+def test_propriedade_inativada_sem_autor_afetado_nem_motivo() -> None:
+    entry = HistoryEntry(HistoryAction.PROPERTY_INACTIVATED, T0)
+    assert entry.actor_user_id is None and entry.subject_user_id is None
+    for extra in (
+        {"actor_user_id": "u-1"},
+        {"subject_user_id": "u-1"},
+        {"reason": HistoryReason.INACTIVATION},
+        {"target_property_id": "p-2"},
+    ):
+        with pytest.raises(InvalidHistoryEntryError):
+            HistoryEntry(HistoryAction.PROPERTY_INACTIVATED, T0, **extra)  # type: ignore[arg-type]
+
+
+def test_destino_so_na_saida_por_transferencia() -> None:
+    entry = HistoryEntry(
+        HistoryAction.PARTICIPANT_DEPARTED,
+        T0,
+        subject_user_id="u-1",
+        reason=HistoryReason.TRANSFER,
+        target_property_id="p-2",
+    )
+    assert entry.target_property_id == "p-2"
+    # Sem destino continua valido: transferencia para nenhuma propriedade e itens antigos.
+    HistoryEntry(
+        HistoryAction.PARTICIPANT_DEPARTED, T0, subject_user_id="u-1", reason=HistoryReason.TRANSFER
+    )
+
+
+@pytest.mark.parametrize(
+    ("action", "kwargs"),
+    [
+        (
+            HistoryAction.PARTICIPANT_DEPARTED,
+            {"subject_user_id": "u-1", "reason": HistoryReason.INACTIVATION},
+        ),
+        (
+            HistoryAction.PARTICIPANT_JOINED,
+            {"subject_user_id": "u-1", "reason": HistoryReason.TRANSFER},
+        ),
+        (HistoryAction.PARTICIPANT_LEFT, {"actor_user_id": "u-1", "subject_user_id": "u-1"}),
+        (HistoryAction.CONVERSATION_CREATED, {"actor_user_id": "u-1"}),
+    ],
+)
+def test_destino_recusado_nas_demais_acoes(
+    action: HistoryAction, kwargs: dict[str, object]
+) -> None:
+    HistoryEntry(action, T0, **kwargs)  # type: ignore[arg-type]
+    with pytest.raises(InvalidHistoryEntryError):
+        HistoryEntry(action, T0, target_property_id="p-2", **kwargs)  # type: ignore[arg-type]
+
+
 # Permissoes
 
 
-def test_tres_permissoes_sem_escopo_e_com_descricao() -> None:
+def test_cinco_permissoes_sem_escopo_e_com_descricao() -> None:
+    # As duas ultimas sao do perfil restrito (SPEC-023, T005).
     assert PERMISSION_CATALOG == (
         "chat.generalChannel.publish",
         "chat.channels.create",
         "chat.channels.manage",
+        "chat.restrictedProfile.apply",
+        "chat.restrictedProfiles.contact",
+        # SPEC-031 (T067; ADR-063, item 1).
+        "chat.messages.moderate",
     )
     assert all(PERMISSION_ALLOWED_SCOPES[code] == () for code in PERMISSION_CATALOG)
     assert set(PERMISSION_DESCRIPTIONS) == set(PERMISSION_CATALOG)

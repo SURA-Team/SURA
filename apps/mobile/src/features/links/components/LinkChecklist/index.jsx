@@ -1,42 +1,128 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Card, { CARD_VARIANTS } from "@/components/ui/Card";
 import FieldError from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
-import { formatSelectionCounter } from "@/features/links/link-messages";
+import LinkSection from "@/features/links/components/LinkSection";
+import { SELECTION_BADGES, formatSelectionCounter } from "@/features/links/link-messages";
 import { colors, fontVariants, typography } from "@/theme";
 
-function ChecklistOption({ item, checked, disabled, single, onToggle }) {
+// Cores dos selos das seleções (FR-021; VINC 08.07, 08.11 e 08.13).
+const BADGE_STYLES = Object.freeze({
+  added: { background: colors.palette.primary[50], color: colors.brand.primary },
+  removed: { background: colors.status.warningBackground, color: colors.status.warningText },
+  created: { background: colors.status.successBackground, color: colors.status.successText },
+});
+
+function SelectionBadge({ kind }) {
+  const tone = BADGE_STYLES[kind];
+  if (!tone) return null;
+
   return (
-    <Pressable
-      accessibilityLabel={item.name}
-      accessibilityRole={single ? "radio" : "checkbox"}
-      accessibilityState={{ checked, disabled }}
-      disabled={disabled}
-      onPress={() => onToggle(item.id)}
-      style={({ pressed }) => [styles.option, pressed && !disabled && styles.pressed]}
-    >
-      {single ? (
+    <View style={[styles.badge, { backgroundColor: tone.background }]}>
+      <Text style={[styles.badgeText, { color: tone.color }]}>{SELECTION_BADGES[kind]}</Text>
+    </View>
+  );
+}
+
+/**
+ * Uma linha de seleção. Na seleção múltipla, segue os VINC 08.06 e 08.29:
+ * nome (em destaque quando marcado), selos, a linha secundária
+ * `item.description` e a caixa à direita, com um traço entre as linhas.
+ * `badges` traz as chaves de `SELECTION_BADGES` do item.
+ */
+export function ChecklistOption({ item, checked, disabled, single, onToggle, badges = [], divider }) {
+  const badgeLabels = badges.map((kind) => SELECTION_BADGES[kind]).filter(Boolean);
+  const accessibilityLabel = [item.name, ...badgeLabels].join(", ");
+
+  if (single) {
+    return (
+      <Pressable
+        accessibilityLabel={item.name}
+        accessibilityRole="radio"
+        accessibilityState={{ checked, disabled }}
+        disabled={disabled}
+        onPress={() => onToggle(item.id)}
+        style={({ pressed }) => [styles.option, pressed && !disabled && styles.pressed]}
+      >
         <View style={[styles.radio, disabled && styles.boxDisabled]}>
           {checked ? <View style={styles.radioDot} /> : null}
         </View>
-      ) : (
-        <View style={[styles.box, checked && styles.boxChecked, disabled && styles.boxDisabled]}>
-          {checked ? <Icon color={colors.text.onBrand} name="check" size={14} /> : null}
+        <Text style={[styles.optionText, disabled && styles.optionTextDisabled]}>{item.name}</Text>
+      </Pressable>
+    );
+  }
+
+  return (
+    <Pressable
+      accessibilityHint={item.description || undefined}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked, disabled }}
+      disabled={disabled}
+      onPress={() => onToggle(item.id)}
+      style={({ pressed }) => [
+        styles.row,
+        divider && styles.rowDivider,
+        pressed && !disabled && styles.pressed,
+      ]}
+    >
+      <View style={styles.rowTexts}>
+        <View style={styles.rowTitleLine}>
+          <Text style={[styles.rowText, checked && styles.rowTextChecked]}>{item.name}</Text>
+          {badges.map((kind) => (
+            <SelectionBadge key={kind} kind={kind} />
+          ))}
         </View>
-      )}
-      <Text style={[styles.optionText, disabled && styles.optionTextDisabled]}>{item.name}</Text>
+        {item.description ? <Text style={styles.rowDescription}>{item.description}</Text> : null}
+      </View>
+      <View
+        style={[
+          styles.box,
+          checked && styles.boxChecked,
+          disabled && (checked ? styles.boxCheckedDisabled : styles.boxDisabled),
+        ]}
+      >
+        {checked ? <Icon color={colors.text.onBrand} name="check" size={14} /> : null}
+      </View>
     </Pressable>
   );
 }
 
 /**
- * Bloco de seleção de Vínculos (VINC 03.2, 04.2 e 05.2): título, descrição, o
- * contador "<n> de <total> selecionados" e uma caixa por item. Sem permissão de
- * edição, as caixas ficam desabilitadas (seção 4 da especificação).
+ * "+ Adicionar setor" ou "+ Adicionar cargo" no fim da lista do bloco, como
+ * botão de texto (VINC 08.06 e 08.29; D5 da SPEC-008).
+ */
+export function ChecklistAddLink({ label, onPress }) {
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      hitSlop={8}
+      onPress={onPress}
+      style={({ pressed }) => [styles.addLink, pressed && styles.pressed]}
+    >
+      <Text style={styles.addLinkText}>{`+ ${label}`}</Text>
+    </Pressable>
+  );
+}
+
+/**
+ * Bloco de seleção de Vínculos (VINC 08.06, 08.29 e o bloco de perfis): título,
+ * descrição, o contador "<n> de <total> selecionados" e uma linha por item. Sem
+ * permissão de edição, as caixas ficam desabilitadas (seção 4 da
+ * especificação).
  *
- * @param {{ id: string, name: string }[]} choices itens oferecidos.
+ * @param {{ id: string, name: string, description?: string }[]} choices itens
+ *   oferecidos; `description` é a linha secundária, como os tipos de
+ *   propriedade do setor (VINC 08.06).
  * @param {string[]} selectedIds itens marcados.
- * @param {React.ReactNode} [headerRight] o "+ Adicionar", quando a pessoa pode cadastrar.
+ * @param {Record<string, string[]>} [badges] selos por item, de
+ *   `selectionBadges` (FR-021 da SPEC-008).
+ * @param {React.ReactNode} [headerRight] ação no cabeçalho do bloco.
+ * @param {React.ReactNode} [footer] mostrado depois das linhas, como o
+ *   "+ Adicionar setor" dos VINC 08.06 e 08.29 (D5 da SPEC-008).
+ * @param {() => void} [onClear] mostra "Limpar seleção" ao lado do contador,
+ *   desabilitado com 0 marcados ou com `disabled` (FR-005 da SPEC-008; DEC-033
+ *   q2). A tela só o passa a quem pode editar.
  * @param {boolean} [single] escolha de um só item, com botões de opção e sem o
  *   contador, como os perfis do cargo.
  * @param {React.ReactNode} [children] avisos do bloco, acima das caixas.
@@ -50,27 +136,56 @@ export default function LinkChecklist({
   disabled = false,
   single = false,
   error,
+  badges = {},
   headerRight,
+  footer,
+  onClear,
   children,
 }) {
+  const counter = (
+    <Text accessibilityLiveRegion="polite" style={styles.counter}>
+      {formatSelectionCounter(selectedIds.length, choices.length)}
+    </Text>
+  );
+
   return (
-    <Card description={description} headerRight={headerRight} title={title} variant={CARD_VARIANTS.WARM}>
+    <LinkSection description={description} headerRight={headerRight} title={title}>
       {children}
-      {single ? null : (
-        <Text accessibilityLiveRegion="polite" style={styles.counter}>
-          {formatSelectionCounter(selectedIds.length, choices.length)}
-        </Text>
+      {single ? null : onClear ? (
+        <View style={styles.counterRow}>
+          {counter}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: disabled || selectedIds.length === 0 }}
+            disabled={disabled || selectedIds.length === 0}
+            hitSlop={8}
+            onPress={onClear}
+          >
+            <Text
+              style={[
+                styles.clearText,
+                (disabled || selectedIds.length === 0) && styles.clearTextDisabled,
+              ]}
+            >
+              Limpar seleção
+            </Text>
+          </Pressable>
+        </View>
+      ) : (
+        counter
       )}
       {error ? <FieldError message={error} /> : null}
       <View
         accessibilityLabel={title}
         accessibilityRole={single ? "radiogroup" : "list"}
-        style={styles.options}
+        style={single ? styles.options : null}
       >
-        {choices.map((item) => (
+        {choices.map((item, index) => (
           <ChecklistOption
+            badges={badges[item.id]}
             checked={selectedIds.includes(item.id)}
             disabled={disabled}
+            divider={index > 0}
             item={item}
             key={item.id}
             onToggle={onToggle}
@@ -78,17 +193,56 @@ export default function LinkChecklist({
           />
         ))}
       </View>
-    </Card>
+      {footer}
+    </LinkSection>
   );
 }
 
 const styles = StyleSheet.create({
+  // "4 de 6 selecionados": 12 px, seminegrito, roxo (VINC 08.06 e 08.29).
   counter: {
-    ...typography.small,
+    fontSize: 12,
     ...fontVariants.inter.semiBold,
-    color: colors.text.primary,
+    color: colors.brand.primary,
   },
-  options: { gap: 4 },
+  counterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  addLink: { alignSelf: "flex-start", paddingVertical: 8 },
+  addLinkText: { ...fontVariants.inter.semiBold, fontSize: 14, color: colors.brand.primary },
+  clearText: { ...fontVariants.inter.semiBold, fontSize: 12, color: colors.brand.primary },
+  clearTextDisabled: { color: colors.palette.grey[400] },
+  options: { gap: 10 },
+  // Linha da seleção múltipla (VINC 08.06): traço entre as linhas, caixa à
+  // direita.
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 48,
+    paddingVertical: 10,
+  },
+  rowDivider: { borderTopWidth: 1, borderTopColor: colors.palette.grey[200] },
+  rowTexts: { flex: 1, gap: 2 },
+  rowTitleLine: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
+  rowText: {
+    fontSize: 15,
+    lineHeight: 22,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[900],
+  },
+  rowTextChecked: { ...fontVariants.inter.semiBold },
+  rowDescription: {
+    fontSize: 12,
+    lineHeight: 16,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[500],
+  },
+  badge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+  badgeText: { ...fontVariants.inter.medium, fontSize: 11, lineHeight: 16 },
   option: {
     flexDirection: "row",
     alignItems: "center",
@@ -101,12 +255,13 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 6,
-    borderWidth: 2,
-    borderColor: colors.brand.primary,
+    borderWidth: 1.5,
+    borderColor: colors.palette.grey[400],
     alignItems: "center",
     justifyContent: "center",
   },
-  boxChecked: { backgroundColor: colors.brand.primary },
+  boxChecked: { backgroundColor: colors.palette.primary[500], borderColor: colors.palette.primary[500] },
+  boxCheckedDisabled: { opacity: 0.45 },
   radio: {
     width: 22,
     height: 22,

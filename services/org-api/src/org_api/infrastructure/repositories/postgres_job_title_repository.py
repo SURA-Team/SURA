@@ -14,13 +14,19 @@ from org_api.application.errors import (
     JobTitleInUseError,
     JobTitleNotFoundError,
 )
+from org_api.application.ports.history_repository import HistoryWriter
 from org_api.application.ports.job_title_repository import (
     JobTitlePage,
     JobTitleQuery,
     JobTitleSortBy,
 )
-from org_api.domain.job_title import JobTitle
+from org_api.domain.history import HistoryReference
+from org_api.domain.job_title import JobTitle, JobTitleData
 from org_api.infrastructure.database.models import JobTitleModel, SectorJobTitleModel
+from org_api.infrastructure.repositories.integrity_errors import violates
+from org_api.infrastructure.repositories.postgres_history_repository import (
+    PostgresHistoryRepository,
+)
 
 
 class PostgresJobTitleRepository:
@@ -29,16 +35,24 @@ class PostgresJobTitleRepository:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 
-    def save(self, job_title: JobTitle) -> None:
+    def save(self, job_title: JobTitle, history: HistoryWriter) -> None:
+        previous = None
         try:
             with self._session_factory.begin() as session:
-                model = session.get(JobTitleModel, job_title.job_title_id)
+                # A linha fica travada para o valor anterior do historico ser o da gravacao
+                # que veio antes (SPEC-012, D3): o cargo nao tem versao.
+                model = session.get(JobTitleModel, job_title.job_title_id, with_for_update=True)
                 if model is None:
                     session.add(JobTitleModel.create(job_title))
                 else:
+                    previous = model.to_domain()
                     model.update_from_domain(job_title)
+                PostgresHistoryRepository.append(session, history(previous, job_title))
         except IntegrityError as exc:
             # A restricao de nome normalizado unico cobre o cadastro simultaneo do mesmo nome.
+            # Outra violacao, como a do historico, segue como erro.
+            if not violates(exc, _NAME_UNIQUE, "job_titles.name_key"):
+                raise
             raise JobTitleAlreadyExistsError from exc
 
     def get_by_id(self, job_title_id: str) -> JobTitle | None:
@@ -64,7 +78,11 @@ class PostgresJobTitleRepository:
             return model.to_domain() if model is not None else None
 
     def list_page(self, query: JobTitleQuery) -> JobTitlePage:
-        conditions = [JobTitleModel.status == query.status.value]
+        conditions = []
+        if query.statuses:
+            conditions.append(
+                JobTitleModel.status.in_(sorted(status.value for status in query.statuses))
+            )
         if query.search:
             # Escapa % e _ para que a busca trate o texto digitado como texto, nao como padrao.
             escaped = (
@@ -101,22 +119,17 @@ class PostgresJobTitleRepository:
         job_title_id: str,
         parent_job_title_id: str | None,
         updated_at: datetime,
+        history: HistoryWriter,
     ) -> JobTitle:
         """Confere o ciclo e grava o superior na mesma transacao, sob uma trava da arvore.
 
         Sem a trava, "A abaixo de B" e "B abaixo de A", gravados ao mesmo tempo, passariam
         os dois pela conferencia e formariam um ciclo, ou terminariam em deadlock entre a
-        trava da linha e a da chave estrangeira. A trava e de transacao: o PostgreSQL
-        a solta no commit ou no rollback. O SQLite dos testes unitarios nao tem essa
-        funcao e ja serializa as escritas.
+        trava da linha e a da chave estrangeira.
         """
 
         with self._session_factory.begin() as session:
-            if session.get_bind().dialect.name == "postgresql":
-                session.execute(
-                    text("SELECT pg_advisory_xact_lock(:key)"),
-                    {"key": _JOB_TITLE_TREE_LOCK_KEY},
-                )
+            _lock_job_title_tree(session)
             model = session.get(JobTitleModel, job_title_id, with_for_update=True)
             if model is None:
                 raise JobTitleNotFoundError
@@ -125,10 +138,45 @@ class PostgresJobTitleRepository:
             ):
                 raise JobTitleHierarchyCycleError
 
+            previous_parent_id = model.parent_job_title_id
             model.parent_job_title_id = parent_job_title_id
             model.updated_at = updated_at
             session.flush()
+            PostgresHistoryRepository.append(
+                session,
+                history(
+                    job_title_id,
+                    _reference(session, previous_parent_id),
+                    _reference(session, parent_job_title_id),
+                ),
+            )
             return model.to_domain()
+
+    def update_data(
+        self,
+        job_title_id: str,
+        data: JobTitleData,
+        updated_at: datetime,
+        history: HistoryWriter,
+    ) -> JobTitle:
+        try:
+            with self._session_factory.begin() as session:
+                _lock_job_title_tree(session)
+                model = session.get(JobTitleModel, job_title_id, with_for_update=True)
+                if model is None:
+                    raise JobTitleNotFoundError
+
+                previous = model.to_domain()
+                updated = previous.with_data(data, updated_at=updated_at)
+                model.update_from_domain(updated)
+                PostgresHistoryRepository.append(session, history(previous, updated))
+        except IntegrityError as exc:
+            # O nome normalizado e unico, como em `save`.
+            if not violates(exc, _NAME_UNIQUE, "job_titles.name_key"):
+                raise
+            raise JobTitleAlreadyExistsError from exc
+
+        return updated
 
     def delete(self, job_title_id: str) -> None:
         """Apaga o cargo; o que entrou na lista de um setor depois da conferencia do uso e recusado.
@@ -157,12 +205,41 @@ class PostgresJobTitleRepository:
             raise JobTitleInUseError(sectors_count or 0, 0) from exc
 
 
+# Restricao do nome unico, criada sem nome pela migration 20261014_org004a: o nome e o padrao
+# do PostgreSQL.
+_NAME_UNIQUE = "job_titles_name_key_key"
+
 # Chave estrangeira de `sector_job_titles` para `job_titles` (migration 20261020_org010a).
 _SECTOR_LIST_FK = "fk_sector_job_titles_job_title_id_job_titles"
 
 # Chave da trava de transacao que serializa as mudancas da arvore de cargos; o numero so
 # precisa ser unico entre as travas do banco de Estrutura Organizacional.
 _JOB_TITLE_TREE_LOCK_KEY = 57_001
+
+
+def _lock_job_title_tree(session: Session) -> None:
+    """Toma a trava de transacao da arvore; o PostgreSQL a solta no commit ou no rollback.
+
+    O SQLite dos testes unitarios nao tem essa funcao e ja serializa as escritas.
+    """
+
+    if session.get_bind().dialect.name == "postgresql":
+        session.execute(
+            text("SELECT pg_advisory_xact_lock(:key)"),
+            {"key": _JOB_TITLE_TREE_LOCK_KEY},
+        )
+
+
+def _reference(session: Session, job_title_id: str | None) -> HistoryReference | None:
+    """Cargo superior com o nome do momento, para o historico; None e o topo da arvore."""
+
+    if job_title_id is None:
+        return None
+
+    return HistoryReference(
+        job_title_id,
+        session.scalar(select(JobTitleModel.name).where(JobTitleModel.id == job_title_id)),
+    )
 
 
 def _descendant_ids(session: Session, job_title_id: str) -> frozenset[str]:

@@ -24,7 +24,6 @@ jobs:
     if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     outputs:
-      web: ${{ steps.filter.outputs.web }}
       auth_api: ${{ steps.filter.outputs.auth_api }}
       org_api: ${{ steps.filter.outputs.org_api }}
       users_api: ${{ steps.filter.outputs.users_api }}
@@ -71,7 +70,6 @@ jobs:
             fi
           }
 
-          WEB="$(changed '^(apps/web/|package\.json)$')"
           AUTH_API="$(changed '^(services/auth-api/|packages/python/sura-common/)')"
           ORG_API="$(changed '^(services/org-api/|packages/python/sura-common/)')"
           USERS_API="$(changed '^(services/users-api/|packages/python/sura-common/)')"
@@ -80,11 +78,10 @@ jobs:
           COMMON_PYTHON="$(changed '^packages/python/sura-common/')"
           # As imagens so sao montadas quando muda o que pode quebrar o build: Dockerfile,
           # .dockerignore ou dependencias. Mudanca de codigo ja passa pelos testes.
-          DOCKER_IMAGES="$(changed '^(\.dockerignore|infra/docker/|services/(auth-api|users-api)/pyproject\.toml|packages/python/sura-common/pyproject\.toml|apps/web/package(-lock)?\.json)')"
+          DOCKER_IMAGES="$(changed '^(\.dockerignore|infra/docker/|services/(auth-api|users-api)/pyproject\.toml|packages/python/sura-common/pyproject\.toml)')"
           CI_CONFIG="$(changed '^\.github/workflows/')"
 
           if [[ "$CI_CONFIG" == "true" ]]; then
-            WEB="true"
             AUTH_API="true"
             ORG_API="true"
             USERS_API="true"
@@ -95,7 +92,6 @@ jobs:
           fi
 
           {
-            echo "web=$WEB"
             echo "auth_api=$AUTH_API"
             echo "org_api=$ORG_API"
             echo "users_api=$USERS_API"
@@ -104,34 +100,6 @@ jobs:
             echo "common_python=$COMMON_PYTHON"
             echo "docker_images=$DOCKER_IMAGES"
           } >> "$GITHUB_OUTPUT"
-
-  frontend:
-    name: Frontend lint/test/build
-    needs: changes
-    if: ${{ needs.changes.outputs.web == 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Baixar codigo
-        uses: actions/checkout@v4
-
-      - name: Configurar Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24.14.1"
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
-
-      - name: Instalar dependencias
-        run: npm ci --prefix apps/web
-
-      - name: Rodar lint
-        run: npm --prefix apps/web run lint
-
-      - name: Rodar testes
-        run: npm --prefix apps/web run test
-
-      - name: Rodar build
-        run: npm --prefix apps/web run build
 
   # Um job so para os pacotes Python sem dependencias externas: cada job e cobrado
   # arredondando para cima por minuto, e jobs curtos separados gastavam mais minutos
@@ -324,8 +292,6 @@ jobs:
       - name: Build users-api
         run: docker build -f infra/docker/users-api.Dockerfile -t sura-users-api:ci .
 
-      - name: Build web
-        run: docker build -f infra/docker/web.Dockerfile -t sura-web:ci .
 
   dependency-scan:
     name: Scanning de dependencias

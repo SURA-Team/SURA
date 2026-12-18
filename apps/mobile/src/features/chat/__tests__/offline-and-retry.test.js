@@ -1,12 +1,17 @@
-// Sem conexão, falha e reconexão (SPEC-024, T060; história 3; pesquisa, R5 e
-// R15): o aviso de sem conexão aparece com o `expo-network` sem rede ou com a
-// conexão em tempo real fechada há mais de 5 segundos, e some ao reconectar
-// (cenário 3.1); o envio sem rede fica como não enviado, com "Tentar de novo",
-// e continua na tela (cenário 3.2); "Tentar de novo" reenvia com o mesmo
-// `clientMessageId`, uma vez só (cenário 3.3); a falha 503 marca como não
-// enviada (cenário 3.5); ao reconectar, as mensagens do intervalo aparecem na
-// ordem (cenário 3.4); e o evento com lacuna no `seq` dispara a busca com
-// `afterSeq`. Nada é guardado no aparelho (DEC-017 q4).
+// Sem conexão, falha e reconexão (SPEC-024, T060 e T077; história 3; FR-010;
+// pesquisa, R5 e R15; DEC-111, que substitui a DEC-050 q1): o aviso de sem
+// conexão aparece com o `expo-network` sem rede ou com a conexão em tempo real
+// fechada há mais de 5 segundos, e some ao reconectar (cenário 3.1); sem rede,
+// a mensagem fica "Esperando a internet" e continua na tela (cenário 3.2);
+// quando a conexão volta, as que esperavam são enviadas sozinhas, na ordem,
+// com o mesmo `clientMessageId`, uma vez só, com "Internet de volta. N
+// mensagens enviadas." (cenário 3.3); sem interação, esperam a próxima
+// (cenário 3.6); a recusa 4xx marca só aquela, e a falha de rede, do servidor
+// ou da sessão marca aquela e as seguintes; a falha com conexão marca como
+// "Não enviada", com "Tentar novamente" (cenário 3.5); ao reconectar, as
+// mensagens do intervalo aparecem na ordem (cenário 3.4); e o evento com
+// lacuna no `seq` dispara a busca com `afterSeq`. Nada é guardado no aparelho
+// (DEC-017 q4).
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
@@ -79,7 +84,8 @@ const ADMIN = Object.freeze({ id: ADMIN_ACCOUNT.id, roles: [...ADMIN_ACCOUNT.rol
 const CARLOS = Object.freeze({ id: "user-2", roles: ["employee"] });
 const contextOf = (user) => ({ roles: user.roles, userId: user.id });
 
-const CONVERSATION_OFFLINE = "Sem conexão.";
+// Sem mensagens esperando a internet, o aviso é o do CHAT 25.03 (SPEC-025, T033).
+const CONVERSATION_OFFLINE = "Sem internet. Os sinais de entrega e leitura podem estar desatualizados.";
 const LIST_OFFLINE = "Sem conexão. Mostrando as conversas já carregadas.";
 const RECONNECTED = "Conectado de novo.";
 
@@ -158,8 +164,8 @@ describe("aviso de sem conexão (cenário 3.1)", () => {
     await settle();
 
     expect(textsOf(conversation)).toContain(CONVERSATION_OFFLINE);
-    // CHAT 24.09: o cabeçalho também diz que está sem conexão.
-    expect(textsOf(conversation)).toContain("Sem conexão");
+    // No grupo, o cabeçalho mantém a linha de sempre (resposta da UX/UI, 026-3).
+    expect(textsOf(conversation)).not.toContain("Sem internet");
     expect(textsOf(list)).toContain(LIST_OFFLINE);
 
     await act(async () => {
@@ -169,8 +175,22 @@ describe("aviso de sem conexão (cenário 3.1)", () => {
 
     expect(textsOf(conversation)).not.toContain(CONVERSATION_OFFLINE);
     expect(textsOf(list)).not.toContain(LIST_OFFLINE);
-    // CHAT 24.10: o aviso de que a conexão voltou.
+    // Sem mensagens esperando, o aviso de que a conexão voltou.
     expect(textsOf(conversation)).toContain(RECONNECTED);
+  });
+
+  it("(CHAT 24.09 e 26.12) na conversa 1 pra 1, o cabeçalho diz \"Sem internet\"", async () => {
+    const conversation = await openConversation(ADMIN, IDS.direct);
+    expect(textsOf(conversation)).not.toContain("Sem internet");
+
+    await act(async () => {
+      mockNetwork.emit(false);
+      realtimeMock.simulateMockRealtimeDrop();
+    });
+    await settle();
+
+    expect(textsOf(conversation)).toContain(CONVERSATION_OFFLINE);
+    expect(textsOf(conversation)).toContain("Sem internet");
   });
 
   it("aparece com a conexão em tempo real fechada há mais de 5 segundos", async () => {
@@ -198,52 +218,145 @@ describe("aviso de sem conexão (cenário 3.1)", () => {
   });
 });
 
-describe("mensagem não enviada", () => {
-  it("(cenário 3.2) sem rede, fica como não enviada, com 'Tentar de novo', e continua na tela", async () => {
+async function goOffline() {
+  await act(async () => {
+    mockNetwork.emit(false);
+    realtimeMock.simulateMockRealtimeDrop();
+  });
+  await settle();
+}
+
+async function goOnline() {
+  await act(async () => {
+    mockNetwork.emit(true);
+  });
+  await settle();
+}
+
+const bodiesOf = (renderer) => bubblesOf(renderer).map((bubble) => bubble.props.message.body);
+const bubbleOf = (renderer, body) =>
+  bubblesOf(renderer).find((bubble) => bubble.props.message.body === body).props;
+
+describe("mensagem escrita sem conexão (FR-010; DEC-111)", () => {
+  it("(cenário 3.2) fica 'Esperando a internet', sem tentar enviar, e continua na tela", async () => {
     const conversation = await openConversation(ADMIN, IDS.group);
-    jest.spyOn(chatService, "sendMessage").mockRejectedValueOnce(networkError());
+    const send = jest.spyOn(chatService, "sendMessage");
+    await goOffline();
 
     await typeAndSend(conversation, "Sem rede");
 
-    expect(lastBubbleOf(conversation)).toMatchObject({
-      status: "failed",
-      canRetry: true,
-      message: { body: "Sem rede" },
-    });
-    expect(textsOf(conversation)).toContain("Não enviada");
-    expect(conversation.root.findAllByProps({ accessibilityLabel: "Tentar de novo" }).length).toBeGreaterThan(0);
+    expect(send).not.toHaveBeenCalled();
+    expect(lastBubbleOf(conversation)).toMatchObject({ status: "waiting", message: { body: "Sem rede" } });
+    expect(textsOf(conversation)).toContain("Esperando a internet");
   });
 
-  it("(cenário 3.3) 'Tentar de novo' reenvia com o mesmo clientMessageId, uma vez só", async () => {
+  it("(cenário 3.3) quando a conexão volta, envia sozinho, na ordem, uma vez só, e avisa quantas foram", async () => {
     const conversation = await openConversation(ADMIN, IDS.group);
-    const send = jest.spyOn(chatService, "sendMessage").mockRejectedValueOnce(networkError());
-    await typeAndSend(conversation, "De novo");
+    const send = jest.spyOn(chatService, "sendMessage");
+    await goOffline();
+    await typeAndSend(conversation, "Primeira sem rede");
+    await typeAndSend(conversation, "Segunda sem rede");
+    const ids = bubblesOf(conversation)
+      .filter((bubble) => bubble.props.status === "waiting")
+      .map((bubble) => bubble.props.message.clientMessageId);
 
-    // A conexão volta, e o aplicativo não reenvia sozinho.
-    await act(async () => {
-      realtimeMock.simulateMockRealtimeDrop();
-      mockNetwork.emit(false);
-      mockNetwork.emit(true);
-    });
-    await settle();
-    expect(send).toHaveBeenCalledTimes(1);
+    await goOnline();
 
-    await act(async () => {
-      conversation.root.findByProps({ accessibilityLabel: "Tentar de novo" }).props.onPress();
-    });
-    await settle();
-
-    expect(send).toHaveBeenCalledTimes(2);
-    expect(send.mock.calls[1][1].clientMessageId).toBe(send.mock.calls[0][1].clientMessageId);
-    expect(lastBubbleOf(conversation)).toMatchObject({ status: "sent", message: { body: "De novo" } });
-    expect(bubblesOf(conversation).filter((bubble) => bubble.props.message.body === "De novo")).toHaveLength(1);
+    expect(send.mock.calls.map((call) => call[1].body)).toEqual(["Primeira sem rede", "Segunda sem rede"]);
+    expect(send.mock.calls.map((call) => call[1].clientMessageId)).toEqual(ids);
+    expect(bubbleOf(conversation, "Primeira sem rede").status).toBe("sent");
+    expect(bubbleOf(conversation, "Segunda sem rede").status).toBe("sent");
+    expect(bodiesOf(conversation).filter((body) => body.endsWith("sem rede"))).toHaveLength(2);
+    // CHAT 24.10: o aviso diz quantas foram, no lugar de "Conectado de novo.".
+    expect(textsOf(conversation)).toContain("Internet de volta. 2 mensagens enviadas.");
+    expect(textsOf(conversation)).not.toContain(RECONNECTED);
     const { items } = await chatService.listConversationMessages(IDS.group, {}, contextOf(ADMIN));
-    expect(items.filter((item) => item.body === "De novo")).toHaveLength(1);
+    expect(items.filter((item) => item.body.endsWith("sem rede"))).toHaveLength(2);
   });
 
-  it("(cenário 3.5) a falha 503 do servidor marca como não enviada", async () => {
+  it("(cenário 3.3) com uma só, o aviso fica no singular", async () => {
     const conversation = await openConversation(ADMIN, IDS.group);
+    await goOffline();
+    await typeAndSend(conversation, "Única sem rede");
+
+    await goOnline();
+
+    expect(textsOf(conversation)).toContain("Internet de volta. 1 mensagem enviada.");
+  });
+
+  it("(cenário 3.6) sem interação na janela da sessão, nada é enviado até a próxima interação", async () => {
+    const conversation = await openConversation(ADMIN, IDS.group);
+    const send = jest.spyOn(chatService, "sendMessage");
+    await goOffline();
+    await typeAndSend(conversation, "Espera a interação");
+    resetUserActivity();
+
+    await goOnline();
+    expect(send).not.toHaveBeenCalled();
+    expect(bubbleOf(conversation, "Espera a interação").status).toBe("waiting");
+
+    await act(async () => {
+      markUserInteraction();
+    });
+    await settle();
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(bubbleOf(conversation, "Espera a interação").status).toBe("sent");
+  });
+
+  it("a recusa 4xx marca só aquela mensagem, e as seguintes continuam", async () => {
+    const conversation = await openConversation(ADMIN, IDS.group);
+    await goOffline();
+    await typeAndSend(conversation, "Recusada");
+    await typeAndSend(conversation, "Aceita depois");
     jest.spyOn(chatService, "sendMessage").mockRejectedValueOnce(
+      new ApiRequestError("Dados inválidos.", { status: 400, code: "VALIDATION_ERROR" }),
+    );
+
+    await goOnline();
+
+    expect(bubbleOf(conversation, "Recusada")).toMatchObject({ status: "failed", canRetry: false });
+    expect(bubbleOf(conversation, "Aceita depois").status).toBe("sent");
+    expect(textsOf(conversation)).toContain("Internet de volta. 1 mensagem enviada.");
+  });
+
+  it("a falha do servidor marca aquela e as seguintes como não enviadas, com 'Tentar novamente'", async () => {
+    const conversation = await openConversation(ADMIN, IDS.group);
+    await goOffline();
+    await typeAndSend(conversation, "Primeira que falha");
+    await typeAndSend(conversation, "Segunda que fica");
+    const send = jest.spyOn(chatService, "sendMessage").mockRejectedValueOnce(
+      new ApiRequestError("Serviço indisponível.", { status: 503, code: "SERVICE_UNAVAILABLE" }),
+    );
+
+    await goOnline();
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(bubbleOf(conversation, "Primeira que falha")).toMatchObject({ status: "failed", canRetry: true });
+    expect(bubbleOf(conversation, "Segunda que fica")).toMatchObject({ status: "failed", canRetry: true });
+    expect(textsOf(conversation)).toContain("Não enviada");
+    expect(conversation.root.findAllByProps({ accessibilityLabel: "Tentar novamente" }).length).toBeGreaterThan(0);
+    expect(textsOf(conversation)).not.toContain("Internet de volta. 1 mensagem enviada.");
+  });
+
+  it("a sessão que não pode ser renovada marca as que esperavam como não enviadas", async () => {
+    const conversation = await openConversation(ADMIN, IDS.group);
+    await goOffline();
+    await typeAndSend(conversation, "Sessão encerrada");
+    jest.spyOn(chatService, "sendMessage").mockRejectedValueOnce(
+      new ApiRequestError("A sessão foi encerrada.", { status: 401, code: "SESSION_ENDED" }),
+    );
+
+    await goOnline();
+
+    expect(bubbleOf(conversation, "Sessão encerrada")).toMatchObject({ status: "failed", canRetry: true });
+  });
+});
+
+describe("mensagem não enviada com conexão (cenário 3.5; CHAT 24.07)", () => {
+  it("a falha 503 marca como não enviada, e 'Tentar novamente' grava uma vez só", async () => {
+    const conversation = await openConversation(ADMIN, IDS.group);
+    const send = jest.spyOn(chatService, "sendMessage").mockRejectedValueOnce(
       new ApiRequestError("Serviço indisponível.", { status: 503, code: "SERVICE_UNAVAILABLE" }),
     );
 
@@ -251,6 +364,26 @@ describe("mensagem não enviada", () => {
 
     expect(lastBubbleOf(conversation)).toMatchObject({ status: "failed", canRetry: true });
     expect(textsOf(conversation)).toContain("Não enviada");
+
+    await act(async () => {
+      conversation.root.findByProps({ accessibilityLabel: "Tentar novamente" }).props.onPress();
+    });
+    await settle();
+
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[1][1].clientMessageId).toBe(send.mock.calls[0][1].clientMessageId);
+    expect(lastBubbleOf(conversation)).toMatchObject({ status: "sent", message: { body: "Servidor fora" } });
+    const { items } = await chatService.listConversationMessages(IDS.group, {}, contextOf(ADMIN));
+    expect(items.filter((item) => item.body === "Servidor fora")).toHaveLength(1);
+  });
+
+  it("a falha de rede com a conexão em tempo real aberta marca como não enviada", async () => {
+    const conversation = await openConversation(ADMIN, IDS.group);
+    jest.spyOn(chatService, "sendMessage").mockRejectedValueOnce(networkError());
+
+    await typeAndSend(conversation, "Rede caiu no envio");
+
+    expect(lastBubbleOf(conversation)).toMatchObject({ status: "failed", canRetry: true });
   });
 });
 

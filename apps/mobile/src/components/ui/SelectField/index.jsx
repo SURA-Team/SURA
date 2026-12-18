@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import FieldError from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
 import OptionSheet from "@/components/ui/OptionSheet";
-import { FIELD_APPEARANCES, fieldStyles } from "@/components/ui/TextField";
+import { FIELD_APPEARANCES, FieldLabel, fieldStyles } from "@/components/ui/TextField";
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
@@ -19,6 +19,10 @@ import { colors, fontVariants, typography } from "@/theme";
  *   opção, o campo mostra o `placeholder`.
  * @param {(value: unknown) => void} [onChange] chamado com o valor escolhido.
  *   A folha fecha em seguida.
+ * @param {() => void} [onOpen] chamado no toque, no lugar de abrir a folha do
+ *   campo, para quem mostra a própria lista, como o cargo do convite (USR 15.20).
+ * @param {boolean} [expanded] com `onOpen`, se a lista de quem chama está aberta,
+ *   para o leitor de tela.
  * @param {string} [error] mensagem de erro. Marca o campo como inválido.
  * @param {"field" | "link"} [variant] `field` é o campo com borda dos
  *   formulários. `link` mostra só o rótulo em caixa alta e o valor como texto
@@ -27,6 +31,10 @@ import { colors, fontVariants, typography } from "@/theme";
  * @param {object} [style] estilo da área de toque na variante `link` — quem
  *   envolve o campo num cartão passa o cartão aqui, para que tocar em qualquer
  *   parte dele abra a lista.
+ * @param {object} [labelStyle] estilo do rótulo na variante `field`, para a
+ *   tela que segue um frame com outro rótulo (Vínculos, VINC 05.2).
+ * @param {object} [fieldStyle] estilo da caixa na variante `field`.
+ * @param {object} [valueStyle] estilo do texto escolhido na variante `field`.
  */
 export default function SelectField({
   label,
@@ -34,10 +42,16 @@ export default function SelectField({
   options = [],
   value,
   onChange,
+  onOpen,
+  expanded,
   error,
   variant = "field",
   appearance = FIELD_APPEARANCES.DEFAULT,
+  optional = false,
   style,
+  labelStyle,
+  fieldStyle,
+  valueStyle,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const selectedOption = options.find((option) => option.value === value);
@@ -51,9 +65,9 @@ export default function SelectField({
   const triggerProps = {
     accessibilityLabel: label,
     accessibilityRole: "button",
-    accessibilityState: { expanded: isOpen, invalid: Boolean(error) },
+    accessibilityState: { expanded: expanded ?? isOpen, invalid: Boolean(error) },
     accessibilityValue: { text: selectedOption?.label ?? placeholder },
-    onPress: () => setIsOpen(true),
+    onPress: onOpen ?? (() => setIsOpen(true)),
   };
 
   return (
@@ -80,20 +94,21 @@ export default function SelectField({
         </Pressable>
       ) : (
         <>
-          <Text style={styles.label}>{label}</Text>
+          <FieldLabel label={label} optional={optional} style={labelStyle} />
 
           <Pressable
             {...triggerProps}
             style={({ pressed }) => [
               styles.field,
               appearance === FIELD_APPEARANCES.EDIT && fieldStyles.inputEdit,
+              fieldStyle,
               error && styles.fieldError,
               pressed && styles.pressed,
             ]}
           >
             <Text
               numberOfLines={1}
-              style={[styles.value, !selectedOption && styles.placeholder]}
+              style={[styles.value, valueStyle, !selectedOption && styles.placeholder]}
             >
               {selectedOption?.label ?? placeholder}
             </Text>

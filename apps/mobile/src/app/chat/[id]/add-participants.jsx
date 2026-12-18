@@ -25,6 +25,7 @@ import {
   unavailableNoticeOf,
   unavailableUserIdsOf,
 } from "@/features/chat/group-model";
+import { RESTRICTED_PARTICIPANTS_CAPTION } from "@/features/chat/request-model";
 import useColleaguePicker from "@/features/chat/useColleaguePicker";
 import useParticipantPages from "@/features/chat/useParticipantPages";
 import useServiceContext from "@/features/users/useServiceContext";
@@ -52,13 +53,13 @@ export default function AddParticipantsScreen() {
   const conversationId = Array.isArray(id) ? id[0] : id;
   const context = useServiceContext();
   const leave = useBackTo(`/chat/${encodeURIComponent(conversationId ?? "")}/details`);
-  const picker = useColleaguePicker(context);
   const {
     data: conversation,
     error: loadError,
     isLoading,
     reload,
   } = useServiceLoad(useCallback(() => getConversation(conversationId, context), [context, conversationId]));
+  const picker = useColleaguePicker(context);
   const participants = useParticipantPages(conversationId, context, { enabled: Boolean(conversation) });
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -139,6 +140,13 @@ export default function AddParticipantsScreen() {
             description: "Só o dono adiciona participantes.",
           });
           return;
+        case GROUP_FAILURE.RESTRICTED_PROFILE:
+          setNotice({
+            title: "Não foi possível adicionar os participantes",
+            description: RESTRICTED_PARTICIPANTS_CAPTION,
+          });
+          picker.results.reload();
+          return;
         case GROUP_FAILURE.FORBIDDEN:
           // Canal manual de outro dono sem `chat.channels.manage` (ADR-019).
           setNotice({
@@ -206,6 +214,7 @@ export default function AddParticipantsScreen() {
         <ColleagueResults
           disabled={isSubmitting}
           lockedIds={participants.items.map((participant) => participant.id)}
+          caption={RESTRICTED_PARTICIPANTS_CAPTION}
           lockedNote={`Já participa do ${noun}`}
           picker={{ ...picker, toggle: handleToggle }}
         />

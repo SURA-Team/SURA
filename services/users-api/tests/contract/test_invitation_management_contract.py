@@ -13,6 +13,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
+from openapi_support import assert_matches
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -305,6 +306,20 @@ def test_item_da_lista_e_o_user_do_contrato(api: Api) -> None:
         "createdAt": "2026-10-19T09:00:00Z",
     }
     assert (second["status"], second["officialLink"]["sector"]["name"]) == ("invitation_expired", "Cozinha")
+
+
+def test_lista_reenvio_e_cancelamento_sem_personal_data_read_devolvem_o_email_completo(
+    api: Api,
+) -> None:
+    # ADR-055, item 6: quem convidou continua vendo o e-mail que ele mesmo informou.
+    [listed, *_] = api.call("GET", LIST_PATH).json()["data"]["items"]
+    resent = api.call("POST", _resend("conv-1")).json()["data"]
+    cancelled = api.call("POST", _cancel("conv-1")).json()["data"]
+
+    for data in (listed, resent, cancelled):
+        assert_matches(data, "UserWithEmail")
+        assert data["email"] == "conv-1@exemplo.com"
+        assert "maskedEmail" not in data
 
 
 def test_filtro_por_situacao(api: Api) -> None:

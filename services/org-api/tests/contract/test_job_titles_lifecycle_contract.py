@@ -115,6 +115,22 @@ def test_InativacaoEReativacaoAlternamASituacao(jt: JobTitleContractContext) -> 
     assert active.json()["data"]["status"] == "active"
 
 
+def test_UpdatedAtMudaNaInativacaoENaReativacao(jt: JobTitleContractContext) -> None:
+    """SPEC-007, D2."""
+
+    created = jt.create("Recepcionista")
+    before = jt.backdate(created["id"])
+
+    inactive = jt.client.post(
+        f"/api/v1/job-titles/{created['id']}/inactivate", headers=jt.headers()
+    )
+    assert inactive.json()["data"]["updatedAt"] > before
+
+    before = jt.backdate(created["id"])
+    active = jt.client.post(f"/api/v1/job-titles/{created['id']}/activate", headers=jt.headers())
+    assert active.json()["data"]["updatedAt"] > before
+
+
 def test_InativarCargoJaInativoRetorna409(jt: JobTitleContractContext) -> None:
     created = jt.create("Recepcionista")
     jt.client.post(f"/api/v1/job-titles/{created['id']}/inactivate", headers=jt.headers())

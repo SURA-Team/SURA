@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy.pool import StaticPool
 
 from org_api.application.errors import PreconditionFailedError, UnknownJobTitlesError
+from org_api.application.history_recorder import NO_HISTORY
 from org_api.domain.job_title import JobTitle, JobTitleData
 from org_api.domain.sector import Sector, SectorAlreadyInactiveError, SectorType
 from org_api.infrastructure.database import (
@@ -37,15 +38,15 @@ def _repository() -> PostgresSectorJobTitleRepository:
 
     sectors = PostgresSectorRepository(session_factory)
     for sector_id in ("s1", "s2", "s3"):
-        sectors.save(Sector.new(sector_id, sector_id, SectorType.OPERATIONAL, NOW, code=f"SET-{sector_id}"))
-    sectors.save(sectors.get_by_id("s3").inactivated(NOW))
+        sectors.save(Sector.new(sector_id, sector_id, SectorType.OPERATIONAL, NOW, code=f"SET-{sector_id}"), NO_HISTORY)
+    sectors.save(sectors.get_by_id("s3").inactivated(NOW), NO_HISTORY)
 
     job_titles = PostgresJobTitleRepository(session_factory)
     for number, job_title_id in enumerate(("a", "b", "x"), start=1):
         job_titles.save(
-            JobTitle.new(job_title_id, f"CAR-{number:04d}", JobTitleData(name=job_title_id), NOW)
+            JobTitle.new(job_title_id, f"CAR-{number:04d}", JobTitleData(name=job_title_id), NOW), NO_HISTORY
         )
-    job_titles.save(job_titles.get_by_id("x").inactivate(NOW))
+    job_titles.save(job_titles.get_by_id("x").inactivate(NOW), NO_HISTORY)
 
     return PostgresSectorJobTitleRepository(session_factory)
 
@@ -59,7 +60,7 @@ def test_SetorSemLinhaDeVersaoDevolveListaVaziaNaVersaoUm() -> None:
 def test_SubstituirGravaAListaNaOrdemEnviadaESobeAVersao() -> None:
     repository = _repository()
 
-    replaced = repository.replace("s1", ("b", "a"), expected_version=1)
+    replaced = repository.replace("s1", ("b", "a"), expected_version=1, history=NO_HISTORY)
 
     assert (replaced.job_title_ids, replaced.version) == (("b", "a"), 2)
     assert repository.get("s1") == replaced
@@ -67,10 +68,10 @@ def test_SubstituirGravaAListaNaOrdemEnviadaESobeAVersao() -> None:
 
 def test_SubstituirTrocaAListaInteiraEMantemOsOutrosSetores() -> None:
     repository = _repository()
-    repository.replace("s1", ("a", "b"), expected_version=1)
-    repository.replace("s2", ("a",), expected_version=1)
+    repository.replace("s1", ("a", "b"), expected_version=1, history=NO_HISTORY)
+    repository.replace("s2", ("a",), expected_version=1, history=NO_HISTORY)
 
-    repository.replace("s1", ("b",), expected_version=2)
+    repository.replace("s1", ("b",), expected_version=2, history=NO_HISTORY)
 
     assert repository.get("s1").job_title_ids == ("b",)
     assert repository.get("s2").job_title_ids == ("a",)
@@ -79,10 +80,10 @@ def test_SubstituirTrocaAListaInteiraEMantemOsOutrosSetores() -> None:
 
 def test_VersaoDesatualizadaFalhaENadaMuda() -> None:
     repository = _repository()
-    repository.replace("s1", ("a",), expected_version=1)
+    repository.replace("s1", ("a",), expected_version=1, history=NO_HISTORY)
 
     with pytest.raises(PreconditionFailedError):
-        repository.replace("s1", ("b",), expected_version=1)
+        repository.replace("s1", ("b",), expected_version=1, history=NO_HISTORY)
 
     stored = repository.get("s1")
     assert (stored.job_title_ids, stored.version) == (("a",), 2)
@@ -92,7 +93,7 @@ def test_SetorInativoNaoRecebeCargosNaGravacao() -> None:
     repository = _repository()
 
     with pytest.raises(SectorAlreadyInactiveError):
-        repository.replace("s3", ("a",), expected_version=1)
+        repository.replace("s3", ("a",), expected_version=1, history=NO_HISTORY)
 
     assert repository.get("s3").job_title_ids == ()
 
@@ -102,7 +103,7 @@ def test_CargoInativoOuInexistenteERecusadoNaGravacao(job_title_id: str) -> None
     repository = _repository()
 
     with pytest.raises(UnknownJobTitlesError):
-        repository.replace("s1", ("a", job_title_id), expected_version=1)
+        repository.replace("s1", ("a", job_title_id), expected_version=1, history=NO_HISTORY)
 
     stored = repository.get("s1")
     assert (stored.job_title_ids, stored.version) == ((), 1)
@@ -110,12 +111,12 @@ def test_CargoInativoOuInexistenteERecusadoNaGravacao(job_title_id: str) -> None
 
 def test_CargoInativadoDepoisDeEntrarNaListaPodeContinuarNaGravacao() -> None:
     repository = _repository()
-    repository.replace("s1", ("a",), expected_version=1)
+    repository.replace("s1", ("a",), expected_version=1, history=NO_HISTORY)
     job_titles = PostgresJobTitleRepository(repository._session_factory)
-    job_titles.save(job_titles.get_by_id("a").inactivate(NOW))
+    job_titles.save(job_titles.get_by_id("a").inactivate(NOW), NO_HISTORY)
 
-    replaced = repository.replace("s1", ("a", "b"), expected_version=2)
+    replaced = repository.replace("s1", ("a", "b"), expected_version=2, history=NO_HISTORY)
 
     assert replaced.job_title_ids == ("a", "b")
     with pytest.raises(UnknownJobTitlesError):
-        repository.replace("s2", ("a",), expected_version=1)
+        repository.replace("s2", ("a",), expected_version=1, history=NO_HISTORY)

@@ -17,11 +17,13 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from history_support import history_recorder
 from sqlalchemy import text
 
 from org_api.application.property_service import PropertyService
 from org_api.domain.permissions import PROPERTIES_CREATE, GrantedPermission, Principal
 from org_api.domain.property import PropertyData, PropertyStatus, PropertyType
+from org_api.domain.property_managers import PropertyManagerAssignment
 from org_api.infrastructure.audit import InMemoryAuditTrail
 from org_api.infrastructure.database import (
     PROPERTY_CODE_SEQUENCE_NAME,
@@ -87,6 +89,7 @@ def _service(engine) -> PropertyService:
         code_sequence=PostgresCodeSequence(session_factory, PROPERTY_CODE_SEQUENCE_NAME),
         collaborator_counter=_NoCollaborators(),
         audit_trail=InMemoryAuditTrail(),
+        history_recorder=history_recorder(),
         photo_url_resolver=_NoPhotos(),
         photo_file_links=_NoPhotos(),
     )
@@ -102,7 +105,7 @@ def _data(document: str) -> PropertyData:
         city="Curitiba",
         zip_code="80000100",
         address_line="Rua A, 1",
-        manager_id="user-10",
+        managers=(PropertyManagerAssignment("user-10", primary=True),),
     )
 
 

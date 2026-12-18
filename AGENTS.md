@@ -200,7 +200,6 @@ Os princípios de engenharia — spec, contrato, dados, segurança, auditoria, t
 
 | Diretório | Responsabilidade |
 | --- | --- |
-| `apps/web/` | Frontend web. Não contém regra de negócio do backend e consome as APIs pelos contratos HTTP |
 | `apps/mobile/` | Aplicativo React Native (Expo), com instruções próprias em [`apps/mobile/AGENTS.md`](apps/mobile/AGENTS.md) |
 | `services/<nome-do-servico>/` | Um microsserviço Python por diretório, com `pyproject.toml`, testes e empacotamento próprios |
 | `packages/python/sura-common/` | Código transversal pequeno: envelopes de resposta, erros base, logs estruturados, propagação de correlação e validação de CNPJ, CEP e telefone (SPEC-021). Detalhes em [`packages/python/sura-common/README.md`](packages/python/sura-common/README.md) |
@@ -246,8 +245,6 @@ Comentários, docstrings, mensagens de log, arquivos de configuração, exemplos
 python -m ruff check services/auth-api/src services/auth-api/tests
 python -m pytest services/auth-api
 python -m pytest packages/python/sura-common
-npm --prefix apps/web run lint
-npm --prefix apps/web run test
 ```
 
 As verificações do aplicativo estão em [`apps/mobile/AGENTS.md`](apps/mobile/AGENTS.md). Rode as verificações da área alterada antes de abrir o pull request e não declare uma verificação como aprovada sem executá-la.
@@ -255,7 +252,6 @@ As verificações do aplicativo estão em [`apps/mobile/AGENTS.md`](apps/mobile/
 ### Documentação técnica do código
 
 - [`README.md`](README.md): comandos, infraestrutura local, portas e CI.
-- [`apps/web/README.md`](apps/web/README.md): frontend web.
 - [`apps/mobile/README.md`](apps/mobile/README.md): aplicativo.
 - [`scripts/README.md`](scripts/README.md): scripts auxiliares.
 - [`docs/skills.md`](docs/skills.md): skills dos agentes em `.claude/skills/`. São referência técnica; os ADRs, os contratos e este arquivo prevalecem sobre elas.
