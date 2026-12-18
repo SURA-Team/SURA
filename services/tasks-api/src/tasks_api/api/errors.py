@@ -21,6 +21,9 @@ from tasks_api.application.errors import (
     DependencyUnavailableError,
     InvalidFieldError,
     PermissionDeniedError,
+    PreconditionFailedError,
+    PreconditionRequiredError,
+    TaskActionNotAllowedError,
     TaskNotFoundError,
 )
 from tasks_api.application.ports.permission_resolver import (
@@ -30,6 +33,7 @@ from tasks_api.application.ports.permission_resolver import (
 )
 from tasks_api.domain.audit import AuditAction
 from tasks_api.domain.task import (
+    REASON_EMPTY_UPDATE,
     REASON_INVALID_FORMAT,
     REASON_REQUIRED,
     InvalidTaskFieldError,
@@ -45,6 +49,14 @@ FORBIDDEN_CODE = "FORBIDDEN"
 FORBIDDEN_MESSAGE = "Você não tem permissão para esta ação."
 TASK_NOT_FOUND_CODE = "TASK_NOT_FOUND"
 TASK_NOT_FOUND_MESSAGE = "Tarefa não encontrada."
+TASK_ACTION_NOT_ALLOWED_CODE = "TASK_ACTION_NOT_ALLOWED"
+TASK_ACTION_NOT_ALLOWED_MESSAGE = "Esta ação não está disponível para esta tarefa."
+PRECONDITION_FAILED_CODE = "PRECONDITION_FAILED"
+PRECONDITION_FAILED_MESSAGE = (
+    "A tarefa foi alterada por outra pessoa. Recarregue e tente novamente."
+)
+PRECONDITION_REQUIRED_CODE = "PRECONDITION_REQUIRED"
+PRECONDITION_REQUIRED_MESSAGE = "Informe a versão da tarefa no header If-Match."
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente."
 NOT_FOUND_CODE = "NOT_FOUND"
@@ -71,7 +83,8 @@ def validation_error_response(errors: list[Any]) -> JSONResponse:
     """HTTP 400 `VALIDATION_ERROR`, informando o campo recusado sem o valor (ADR-011).
 
     O motivo segue as razoes do contrato: `required` para o campo ausente e
-    `invalid_format` para o valor fora do formato. O campo desconhecido vai sem motivo.
+    `invalid_format` para o valor fora do formato. O campo desconhecido vai sem motivo, e
+    a edicao sem nenhum campo, so com o motivo `empty_update`.
     """
 
     field, error_type = _first_field_and_type(errors)
@@ -152,6 +165,37 @@ def register_error_handlers(app: FastAPI) -> None:
             status.HTTP_404_NOT_FOUND, TASK_NOT_FOUND_CODE, TASK_NOT_FOUND_MESSAGE
         )
 
+    async def on_action_not_allowed(
+        request: Request, exc: TaskActionNotAllowedError
+    ) -> JSONResponse:
+        # Sem auditoria: quem pede ve a tarefa (SPEC-036, D12).
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            TASK_ACTION_NOT_ALLOWED_CODE,
+            TASK_ACTION_NOT_ALLOWED_MESSAGE,
+        )
+
+    async def on_precondition_failed(
+        request: Request, exc: PreconditionFailedError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_412_PRECONDITION_FAILED,
+            PRECONDITION_FAILED_CODE,
+            PRECONDITION_FAILED_MESSAGE,
+        )
+
+    async def on_precondition_required(
+        request: Request, exc: PreconditionRequiredError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_428_PRECONDITION_REQUIRED,
+            PRECONDITION_REQUIRED_CODE,
+            PRECONDITION_REQUIRED_MESSAGE,
+        )
+
     async def on_unavailable(request: Request, exc: Exception) -> JSONResponse:
         del request, exc
         return error_response(
@@ -177,6 +221,9 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(PasswordChangeRequiredError, on_password_change_required)
     app.add_exception_handler(PermissionDeniedError, on_forbidden)
     app.add_exception_handler(TaskNotFoundError, on_task_not_found)
+    app.add_exception_handler(TaskActionNotAllowedError, on_action_not_allowed)
+    app.add_exception_handler(PreconditionFailedError, on_precondition_failed)
+    app.add_exception_handler(PreconditionRequiredError, on_precondition_required)
     app.add_exception_handler(DependencyUnavailableError, on_unavailable)
     app.add_exception_handler(PermissionResolutionUnavailableError, on_unavailable)
     app.add_exception_handler(StarletteHTTPException, on_http_exception)
@@ -194,6 +241,8 @@ def _reason(error_type: str | None) -> str | None:
         return None
     if error_type == "missing":
         return REASON_REQUIRED
+    if error_type == REASON_EMPTY_UPDATE:
+        return REASON_EMPTY_UPDATE
     return REASON_INVALID_FORMAT
 
 

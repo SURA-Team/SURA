@@ -22,14 +22,19 @@ TASK_FIELDS = {
     "description",
     "status",
     "reminder",
+    "returned",
+    "returnInfo",
     "createdById",
     "assigneeId",
+    "createdBy",
+    "assignee",
     "dueDate",
     "dueTime",
     "overdue",
     "source",
     "createdAt",
     "completedAt",
+    "version",
 }
 SOURCE_FIELDS = {"type", "conversationId", "messageId"}
 

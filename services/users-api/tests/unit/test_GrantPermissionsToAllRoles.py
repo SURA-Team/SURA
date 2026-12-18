@@ -1,6 +1,7 @@
-"""Concessao das permissoes de Tarefas a todos os perfis (SPEC-035, T027; D3).
+"""Concessao das permissoes de Tarefas a todos os perfis (SPEC-035, T027; SPEC-036, T018).
 
-Caso "Permissoes (D3)" do contracts/README.md da SPEC-035.
+Casos "Permissoes (D3)" do contracts/README.md da SPEC-035 e "Permissoes (D2)" do da
+SPEC-036.
 """
 
 from __future__ import annotations
@@ -128,6 +129,7 @@ def harness() -> Harness:
                 _permission("users.users.read", "users"),
                 _permission("tasks.tasks.create", "tasks"),
                 _permission("tasks.tasks.read", "tasks"),
+                _permission("tasks.tasks.update", "tasks"),
                 UserModel(id="u-1", email="u-1@exemplo.com", status="active"),
             ]
         )
@@ -165,7 +167,7 @@ def test_um_evento_de_auditoria_por_perfil_alterado(harness: Harness) -> None:
     assert ("u-1",) in harness.invalidator.calls
 
 
-def test_perfil_que_ja_tem_as_duas_nao_muda(harness: Harness) -> None:
+def test_perfil_que_ja_tem_as_tres_nao_muda(harness: Harness) -> None:
     grant_to_all_roles(harness.repository, harness.service, "corr-1")
     harness.audit.events.clear()
     before = harness.grants()
@@ -176,6 +178,30 @@ def test_perfil_que_ja_tem_as_duas_nao_muda(harness: Harness) -> None:
     assert set(summary.unchanged) == {"recepcao", "governanca"}
     assert harness.grants() == before
     assert harness.audit.events == []
+
+
+def test_perfil_com_as_duas_da_spec_035_recebe_so_a_terceira(harness: Harness) -> None:
+    # SPEC-036, D2: ambiente que ja tinha recebido as duas primeiras.
+    grant_to_all_roles(
+        harness.repository,
+        harness.service,
+        "corr-1",
+        permissions=("tasks.tasks.create", "tasks.tasks.read"),
+    )
+    harness.audit.events.clear()
+    before = harness.grants()
+
+    first = grant_to_all_roles(harness.repository, harness.service, "corr-2")
+    events = list(harness.audit.events)
+    second = grant_to_all_roles(harness.repository, harness.service, "corr-3")
+
+    assert set(first.changed) == {"recepcao", "governanca"}
+    assert harness.grants() == {
+        role: codes | {"tasks.tasks.update"} for role, codes in before.items()
+    }
+    assert sorted(event.resource_id for event in events) == ["governanca", "recepcao"]
+    assert second.changed == ()
+    assert harness.audit.events == events
 
 
 def test_catalogo_ausente_falha_sem_mudar_nada(harness: Harness) -> None:

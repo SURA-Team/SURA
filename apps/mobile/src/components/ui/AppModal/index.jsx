@@ -48,7 +48,7 @@ export const APP_MODAL_APPEARANCES = Object.freeze({
  *   é um Retoque à parte (DEC-078, q7).
  * @param {string} [iconBackgroundColor] opcional: desenha o ícone num círculo
  *   de 64 com esta cor de fundo ("Pop-Up / Ícone do estado", DEC-078 q7; CHAT
- *   31.08 e 31.09). Sem ela, o ícone fica sem círculo, como antes.
+ *   31.08 e 31.09; TAR 36.25). Sem ela, o ícone fica sem círculo, como antes.
  */
 export default function AppModal({
   visible,
